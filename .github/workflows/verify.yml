@@ -8,10 +8,11 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -23,39 +24,28 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Select checks from the merge result
+      - name: Find successful main pushes
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs" \
+            -f branch=main -f event=push -f status=success -F per_page=100 \
+            --jq '.workflow_runs[].head_sha' > "$RUNNER_TEMP/verified-main"; then
+            echo "Run history unavailable. The selector will request all checks."
+            : > "$RUNNER_TEMP/verified-main"
+          fi
+
+      - name: Select checks from the verified baseline
         id: changes
         shell: bash
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          # PR HEAD is GitHub's test merge. For a push, compare with the previous tip.
-          all='' core=false mathlib=false rust=false python=false workboard=false
-          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/paths"
-            while IFS= read -r -d '' path; do
-              case "$path" in
-                .github/workflows/verify.yml) all=true ;;
-                lean/mathlib/lean-toolchain) core=true; mathlib=true ;;
-                lean/core/*.lean|lean/core/verify.sh) core=true ;;
-                lean/mathlib/*.lean|lean/mathlib/verify.sh|lean/mathlib/lake*) mathlib=true ;;
-                rust/*.rs|rust/Cargo.*|rust/.cargo/*|rust/rust-toolchain*) rust=true ;;
-                checks/*.py) python=true ;;
-                tools/workboard.py|tests/*) workboard=true ;;
-              esac
-            done < "$RUNNER_TEMP/paths"
-          else
-            all=true
-          fi
-          {
-            echo "core=${all:-$core}"
-            echo "mathlib=${all:-$mathlib}"
-            echo "rust=${all:-$rust}"
-            echo "python=${all:-$python}"
-            echo "workboard=${all:-$workboard}"
-          } | tee -a "$GITHUB_OUTPUT"
+          bash .github/scripts/select-checks.sh "$GITHUB_EVENT_NAME" "${PR_BASE:-HEAD}" \
+            "$RUNNER_TEMP/verified-main" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Workboard tests
+      - name: Repository tooling tests
         if: steps.changes.outputs.workboard == 'true'
         run: python3 -m unittest discover -s tests
 
@@ -83,7 +73,11 @@ jobs:
 
       - name: Core Lean audit
         if: steps.changes.outputs.core == 'true'
-        run: ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh
+        run: |
+          export ELAN_TOOLCHAIN
+          ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)"
+          bash lean/core/verify.sh
+          bash lean/core/audit/test.sh
 
       - name: Mathlib dependencies
         if: steps.changes.outputs.mathlib == 'true'
