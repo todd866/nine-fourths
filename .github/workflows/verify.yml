@@ -1,0 +1,103 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select checks from the merge result
+        id: changes
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # PR HEAD is GitHub's test merge. For a push, compare with the previous tip.
+          all='' core=false mathlib=false rust=false python=false workboard=false
+          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/paths"
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                .github/workflows/verify.yml) all=true ;;
+                lean/mathlib/lean-toolchain) core=true; mathlib=true ;;
+                lean/core/*.lean|lean/core/verify.sh) core=true ;;
+                lean/mathlib/*.lean|lean/mathlib/verify.sh|lean/mathlib/lake*) mathlib=true ;;
+                rust/*.rs|rust/Cargo.*|rust/.cargo/*|rust/rust-toolchain*) rust=true ;;
+                checks/*.py) python=true ;;
+                tools/workboard.py|tests/*) workboard=true ;;
+              esac
+            done < "$RUNNER_TEMP/paths"
+          else
+            all=true
+          fi
+          {
+            echo "core=${all:-$core}"
+            echo "mathlib=${all:-$mathlib}"
+            echo "rust=${all:-$rust}"
+            echo "python=${all:-$python}"
+            echo "workboard=${all:-$workboard}"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Workboard tests
+        if: steps.changes.outputs.workboard == 'true'
+        run: python3 -m unittest discover -s tests
+
+      - name: Rust tests
+        if: steps.changes.outputs.rust == 'true'
+        run: cargo test --locked --release --manifest-path rust/Cargo.toml
+
+      - name: Python identity checks
+        if: steps.changes.outputs.python == 'true'
+        shell: bash
+        run: |
+          for check in checks/verify_*.py; do
+            echo "Running $check"
+            python3 "$check"
+          done
+
+      - name: Install the project's pinned Lean toolchain
+        if: steps.changes.outputs.core == 'true' || steps.changes.outputs.mathlib == 'true'
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: lean/mathlib
+          auto-config: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+
+      - name: Core Lean audit
+        if: steps.changes.outputs.core == 'true'
+        run: ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh
+
+      - name: Mathlib dependencies
+        if: steps.changes.outputs.mathlib == 'true'
+        id: packages
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: lean/mathlib/.lake/packages
+          key: packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean/mathlib/lean-toolchain', 'lean/mathlib/lakefile.*', 'lean/mathlib/lake-manifest.json') }}
+
+      - name: Download prebuilt Mathlib dependencies
+        if: steps.changes.outputs.mathlib == 'true' && steps.packages.outputs.cache-hit != 'true'
+        run: lake exe cache get
+        working-directory: lean/mathlib
+
+      - name: Mathlib build and axiom audit
+        if: steps.changes.outputs.mathlib == 'true'
+        run: bash lean/mathlib/verify.sh
