@@ -1,0 +1,142 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Chitambar et~al.(2008)Chitambar, Duan, and
+  Shi]{chitambar2008tripartite}
+Eric Chitambar, Runyao Duan, and Yaoyun Shi.
+\newblock Tripartite entanglement transformations and tensor rank.
+\newblock \emph{Physical Review Letters}, 101\penalty0 (14):\penalty0 140502,
+  2008.
+\newblock \doi{10.1103/PhysRevLett.101.140502}.
+
+\bibitem[Chen et~al.(2010)Chen, Chitambar, Duan, Ji, and
+  Winter]{chen2010tensor}
+Lin Chen, Eric Chitambar, Runyao Duan, Zhengfeng Ji, and Andreas Winter.
+\newblock Tensor rank and stochastic entanglement catalysis for multipartite
+  pure states.
+\newblock \emph{Physical Review Letters}, 105\penalty0 (20):\penalty0 200501,
+  2010.
+\newblock \doi{10.1103/PhysRevLett.105.200501}.
+
+\bibitem[Kolmogorov(1991)]{kolmogorov1991local}
+Andrei~Nikolaevich Kolmogorov.
+\newblock The local structure of turbulence in incompressible viscous fluid for
+  very large {R}eynolds numbers.
+\newblock \emph{Proceedings of the Royal Society of London. Series A:
+  Mathematical and Physical Sciences}, 434\penalty0 (1890):\penalty0 9--13,
+  1991.
+\newblock \doi{10.1098/rspa.1991.0075}.
+\newblock English translation of the 1941 original.
+
+\bibitem[Frisch(1995)]{frisch1995turbulence}
+Uriel Frisch.
+\newblock \emph{Turbulence: The Legacy of {A. N. Kolmogorov}}.
+\newblock Cambridge University Press, 1995.
+\newblock \doi{10.1017/CBO9781139170666}.
+
+\bibitem[{OpenAI}(2026)]{openai2026ninefourths}
+{OpenAI}.
+\newblock The matrix multiplication exponent is nine fourths, November 2026.
+\newblock
+  \href{https://github.com/openai/math/tree/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026}{Preprint
+  and Lean~4 formalisation}, 24 November 2026.
+
+\bibitem[Strassen(1969)]{strassen1969gaussian}
+Volker Strassen.
+\newblock Gaussian elimination is not optimal.
+\newblock \emph{Numerische Mathematik}, 13\penalty0 (4):\penalty0 354--356,
+  1969.
+\newblock \doi{10.1007/BF02165411}.
+
+\bibitem[B{\"u}rgisser et~al.(1997)B{\"u}rgisser, Clausen, and
+  Shokrollahi]{burgisser1997algebraic}
+Peter B{\"u}rgisser, Michael Clausen, and Mohammad~Amin Shokrollahi.
+\newblock \emph{Algebraic Complexity Theory}.
+\newblock Springer, Berlin, 1997.
+\newblock \doi{10.1007/978-3-662-03338-8}.
+
+\bibitem[Greenberger et~al.(1989)Greenberger, Horne, and
+  Zeilinger]{greenberger1989going}
+Daniel~M. Greenberger, Michael~A. Horne, and Anton Zeilinger.
+\newblock Going beyond {Bell}'s theorem.
+\newblock In \emph{Bell's Theorem, Quantum Theory and Conceptions of the
+  Universe}, pages 69--72. Springer, Dordrecht, 1989.
+\newblock \doi{10.1007/978-94-017-0849-4_10}.
+
+\bibitem[D{\"u}r et~al.(2000)D{\"u}r, Vidal, and Cirac]{dur2000three}
+W.~D{\"u}r, G.~Vidal, and J.~I. Cirac.
+\newblock Three qubits can be entangled in two inequivalent ways.
+\newblock \emph{Physical Review A}, 62\penalty0 (6):\penalty0 062314, 2000.
+\newblock \doi{10.1103/PhysRevA.62.062314}.
+
+\bibitem[Winograd(1971)]{winograd1971multiplication}
+S.~Winograd.
+\newblock On multiplication of $2 \times 2$ matrices.
+\newblock \emph{Linear Algebra and its Applications}, 4\penalty0 (4):\penalty0
+  381--388, 1971.
+\newblock \doi{10.1016/0024-3795(71)90009-7}.
+
+\bibitem[Strassen(1973)]{strassen1973vermeidung}
+Volker Strassen.
+\newblock Vermeidung von {D}ivisionen.
+\newblock \emph{Journal f{\"u}r die reine und angewandte Mathematik},
+  264:\penalty0 184--202, 1973.
+\newblock \doi{10.1515/crll.1973.264.184}.
+
+\bibitem[Strassen(1983)]{strassen1983rank}
+Volker Strassen.
+\newblock Rank and optimal computation of generic tensors.
+\newblock \emph{Linear Algebra and its Applications}, 52--53:\penalty0
+  645--685, 1983.
+\newblock \doi{10.1016/0024-3795(83)80041-X}.
+
+\bibitem[Zeitlin(1991)]{zeitlin1991finite}
+V.~Zeitlin.
+\newblock Finite-mode analogs of {2D} ideal hydrodynamics: Coadjoint orbits and
+  local canonical structure.
+\newblock \emph{Physica D: Nonlinear Phenomena}, 49\penalty0 (3):\penalty0
+  353--362, 1991.
+\newblock \doi{10.1016/0167-2789(91)90152-Y}.
+
+\bibitem[Hoppe(1989)]{hoppe1989diffeomorphism}
+Jens Hoppe.
+\newblock Diffeomorphism groups, quantization, and {SU($\infty$)}.
+\newblock \emph{International Journal of Modern Physics A}, 4\penalty0
+  (19):\penalty0 5235--5248, 1989.
+\newblock \doi{10.1142/S0217751X89002235}.
+
+\bibitem[Zeitlin(2004)]{zeitlin2004self}
+V.~Zeitlin.
+\newblock Self-consistent finite-mode approximations for the hydrodynamics of
+  an incompressible fluid on nonrotating and rotating spheres.
+\newblock \emph{Physical Review Letters}, 93\penalty0 (26):\penalty0 264501,
+  2004.
+\newblock \doi{10.1103/PhysRevLett.93.264501}.
+
+\bibitem[Modin and Viviani(2026)]{modin2026twodimensional}
+Klas Modin and Milo Viviani.
+\newblock Two-dimensional fluids via matrix hydrodynamics.
+\newblock \emph{Archive for Rational Mechanics and Analysis}, 250\penalty0
+  (1):\penalty0 10, 2026.
+\newblock \doi{10.1007/s00205-025-02154-4}.
+
+\bibitem[Modin and Viviani(2020)]{modin2019lie}
+Klas Modin and Milo Viviani.
+\newblock Lie--poisson methods for isospectral flows.
+\newblock \emph{Foundations of Computational Mathematics}, 20\penalty0
+  (4):\penalty0 889--921, 2020.
+\newblock \doi{10.1007/s10208-019-09428-w}.
+
+\bibitem[Busch(2003)]{busch2003quantum}
+Paul Busch.
+\newblock Quantum states and generalized observables: A simple proof of
+  {Gleason}'s theorem.
+\newblock \emph{Physical Review Letters}, 91\penalty0 (12):\penalty0 120403,
+  2003.
+\newblock \doi{10.1103/PhysRevLett.91.120403}.
+
+\end{thebibliography}

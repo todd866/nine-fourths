@@ -1,0 +1,421 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.05cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\linespread{1.03}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\emergencystretch=3em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{hypothesis}{Hypothesis}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\ifmmode\text{\ttfamily\small #1}\else{\ttfamily\small\def\_{\textunderscore\allowbreak}#1}\fi}
+\newcommand{\leantab}[1]{{\ttfamily\scriptsize\def\_{\textunderscore\allowbreak}#1}}
+\newcommand{\tagthm}{\textbf{[Theorem]}}
+\newcommand{\tagphys}{\textbf{[Standard mathematics or physics]}}
+\newcommand{\tagread}{\textbf{[Reading]}}
+\renewcommand{\Re}{\mathrm{Re}}
+\DeclareMathOperator{\rk}{rk}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\adj}{adj}
+\definecolor{iink}{RGB}{31,42,48}
+\definecolor{iteal}{RGB}{42,127,127}
+\definecolor{iamber}{RGB}{200,121,43}
+
+% Figures are produced by make_figures.py.
+\newcommand{\figinclude}[2]{\includegraphics[width=#2]{figures/#1}}
+
+\title{Entanglement in Matrix Models of Turbulence:\\
+Matrix Multiplication as a Closed Triangle of Entangled Pairs}
+\author{Ian Todd\\
+\small Sydney Medical School, University of Sydney}
+\date{Working paper, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This guide relates tripartite entanglement to finite algebraic models of turbulence. First, the tensor of $n\times n$ matrix multiplication, read as a three-party state, is a closed triangle of three maximally entangled pairs; this is a standard identification of algebraic complexity and quantum information theory, and its cut ranks and its lower rank bound are proved in the Lean~4 library \lean{Unification.Quantum}. Second, tensor rank is the cost of preparing that triangle from GHZ states by local operations, so the excess of the cost exponent over the cut exponent is $\omega-2$. Third, Kolmogorov's theory gives $\Re^{9/4}$ resolved cells to a flow at Reynolds number $\Re$, and Lean gives the largest matrix multiplication restriction of the finite Navier--Stokes vertex at the K41 cut-off. Its side is $\Re^{1+o(1)}$ under the additional hypothesis $\omega=9/4$. By system, the status is: matrix fluids are a theorem; Zeitlin's quantum model is a theorem for the finite model, with the classical limit proved pointwise on structure constants; the interpretation for real three-dimensional turbulence remains a hypothesis. The separating test can bound the border rank of measured response tables.
+\end{abstract}
+
+\section{Introduction and Status of the Claim}\label{sec:intro}
+
+The programme treats a high-dimensional whole without a central clock as the thing quantum theory describes, and the cells written into space and time as its record. Turbulence is the physical system in which the size of that record is known. This paper follows one junction of the programme: the relation between matrix multiplication, tripartite states and finite fluid models.
+
+Every claim carries one of three labels:
+\begin{itemize}
+  \item \tagthm{} A statement proved from stated definitions in the companion Lean~4 + Mathlib library, cited by the exact theorem name in \lean{lean/mathlib/Whole} or \lean{lean/mathlib/Unification}.
+  \item \tagphys{} A result of established mathematics or physics, cited to the literature.
+  \item \tagread{} An interpretation or a hypothesis. It is not a derivation and is never promoted.
+\end{itemize}
+
+The claim, in the form in which it can be defended, has three parts.
+
+\begin{enumerate}
+  \item \emph{The triangle.} The multiplication tensor $T_n$ is a closed triangle of three maximally entangled pairs of dimension $n$. Every cut through it has rank $n^{2}$, and it is not a sum of $n^{2}$ product terms. \tagphys{} for the identification \citep{chitambar2008tripartite}; \tagthm{} for the cut ranks and the lower bound.
+  \item \emph{The cost.} Tensor rank is the least dimension of a GHZ state that restricts to $T_n$ under stochastic local operations and classical communication. The exponent $\omega$ is therefore the GHZ cost of the triangle per unit of $\log n$, and the excess $\omega-2$ is the cost of closing the triangle above the cost of its pairs. \tagphys{} \citep{chitambar2008tripartite,chen2010tensor}.
+  \item \emph{The record.} A flow at Reynolds number $\Re$ resolves $\Re^{9/4}$ cells \citep{kolmogorov1991local,frisch1995turbulence}. At the K41 cut-off, the largest matrix multiplication restriction has side $\Re^{1+o(1)}$ if $\omega=9/4$ \citep{openai2026ninefourths}. \tagthm{} for the resolved equal-time Navier--Stokes vertex, conditional on K41 scaling and on the exponent; \tagread{} for a real three-dimensional flow.
+\end{enumerate}
+
+Table~\ref{tab:overview} gives the status by system, which is where overstatement most easily enters.
+
+\begin{table}[ht]
+\centering
+\caption{Status of the claim by system. ``Theorem'' means a Lean proof for the finite model; nothing in that column concerns a laboratory fluid.}
+\label{tab:overview}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.58\textwidth} @{}}
+\toprule
+System & Status & What holds \\
+\midrule
+Matrix fluids & \tagthm{} & Half-side lifts are proved on the torus and on the sphere, and a lift makes $T_{m}$, $m$ the half side, a linear restriction of the vector field. The inverse of the Laplacian up to scalars, which the theorem takes as input, is supplied by hand (\S\ref{sec:fluids}). \\
+Zeitlin's quantum model & \tagthm{} (finite model) & The bracket is a commutator with $\hbar_N=2\pi/N$, the flow is isospectral, states evolve unitarily, and the bracket tends to the Poisson bracket at fixed structure constants (\S\ref{sec:fluids}). \\
+Resolved 3D vertex & \tagthm{} (conditional) & The largest table multiplication inside the equal-time vertex at cut-off $\lfloor c\Re^{3/4}\rfloor$ has side $\Re^{(9/4)/\omega+o(1)}$, given K41 scaling and the exponent (\S\ref{sec:record}). \\
+Real 3D turbulence & \tagread{} & That a real flow is the record of such a whole is Hypothesis~\ref{hyp:3d}. The separating test is the stated check (\S\ref{sec:test}). \\
+Living matter & \tagread{} & Hypothesis~\ref{hyp:3d} extended; nothing in this paper tests it. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three non-claims govern the scope. The paper introduces no numerology: the only numbers that meet are the exponent of K41 cell growth and the exponent of matrix multiplication, and they meet through a proved theorem. It claims no priority for identifying matrix multiplication with a triangle of EPR pairs; that identification and its consequence for transformation rates are due to \citet{chitambar2008tripartite}. The proposed test estimates response rank under its stated conditions.
+
+\section{The Multiplication Tensor as a Triangle of Entangled Pairs}\label{sec:triangle}
+
+\tagphys{} Let $e_{ij}$ be the $n\times n$ matrix unit with a single $1$ in row $i$ and column $j$. The structure tensor of matrix multiplication is
+\begin{equation}\label{eq:Tn}
+T_n \;=\; \sum_{i,j,k=1}^{n} e_{ij}\otimes e_{jk}\otimes e_{ki},
+\end{equation}
+the tensor of Strassen's analysis \citep{strassen1969gaussian,burgisser1997algebraic}. Each of the three indices occurs on exactly two of the three factors. Reading the three tensor factors as three parties and each repeated index as a bond, $T_n$ is a loop of three maximally entangled states
+\begin{equation}\label{eq:phi}
+|\Phi_n\rangle \;=\; \frac{1}{\sqrt{n}}\sum_{s=1}^{n}|s\rangle|s\rangle,
+\end{equation}
+one for each index, closing a triangle (Fig.~\ref{fig:triangle}). For $n=2$ the parties hold two qubits each. In contrast the diagonal tensor
+\begin{equation}\label{eq:dn}
+D_{n^{2}} \;=\; \sum_{s=1}^{n^{2}} e_s\otimes e_s\otimes e_s
+\end{equation}
+is the Greenberger--Horne--Zeilinger state $\mathrm{GHZ}_{n^{2}}$ \citep{greenberger1989going}: one label of dimension $n^{2}$ broadcast to all three parties.
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.98\linewidth}{!}{%
+\begin{tikzpicture}[>=stealth, font=\small,
+  party/.style={rounded corners=3pt, draw=iink, fill=white, line width=0.6pt},
+  qubit/.style={circle, draw=iink, fill=white, line width=0.6pt, minimum size=6.6mm, inner sep=0pt, font=\footnotesize},
+  bond/.style={draw=iteal, line width=1.1pt},
+  blab/.style={font=\scriptsize, text=iteal!55!black}]
+  % ---------- left: T_2 as a closed triangle of three maximally entangled pairs
+  \draw[bond] (-0.55,3.6) -- (-3.1,-1.2);
+  \draw[bond] (0.55,3.6) -- (3.1,-1.2);
+  \draw[bond] (-3.1,-2.45) -- (3.1,-2.45);
+  \node[qubit, draw=iteal, text=iteal!55!black] at (-1.825,1.2) {$\Phi$};
+  \node[qubit, draw=iteal, text=iteal!55!black] at (1.825,1.2) {$\Phi$};
+  \node[qubit, draw=iteal, text=iteal!55!black] at (0,-2.45) {$\Phi$};
+  \node[blab, anchor=east] at (-2.3,1.2) {bond $j$};
+  \node[blab, anchor=west] at (2.3,1.2) {bond $i$};
+  \node[blab] at (0,-3.1) {bond $k$};
+  \draw[party] (-1.25,2.8) rectangle (1.25,4.05);
+  \draw[party] (-3.7,-3.0) rectangle (-2.5,-0.8);
+  \draw[party] (2.5,-3.0) rectangle (3.7,-0.8);
+  \node[qubit] at (-0.55,3.6) {$j$};
+  \node[qubit] at (0.55,3.6) {$i$};
+  \node[qubit] at (-3.1,-1.2) {$j$};
+  \node[qubit] at (-3.1,-2.45) {$k$};
+  \node[qubit] at (3.1,-1.2) {$i$};
+  \node[qubit] at (3.1,-2.45) {$k$};
+  \node[font=\scriptsize] at (0,3.02) {party 1};
+  \node[font=\scriptsize] at (-3.1,-1.825) {party 2};
+  \node[font=\scriptsize] at (3.1,-1.825) {party 3};
+  \draw[densely dashed, draw=iamber, line width=0.7pt] (0,3.4) ellipse (1.75 and 1.0);
+  \node[anchor=west, font=\scriptsize, text=iamber, align=left] at (2.0,4.35)
+    {cut $1\,|\,23$ crosses two bonds:\\ Schmidt rank $2\times 2=4$};
+  \node[align=center, font=\footnotesize] at (0,0.2)
+    {$|\Phi_2\rangle_{ij}\,|\Phi_2\rangle_{jk}\,|\Phi_2\rangle_{ki}$\\[1pt]
+     $\propto\sum_{i,j,k=1}^{2} e_{ij}\otimes e_{jk}\otimes e_{ki}$\\[1pt]
+     $=T_2$};
+  \node[font=\scriptsize] at (0,-3.62)
+    {$|\Phi_2\rangle=(|00\rangle+|11\rangle)/\sqrt{2}$ on each bond; every single cut has rank $4$};
+  \node[font=\footnotesize\bfseries] at (0,4.85) {$T_2$: a closed triangle of EPR pairs};
+  % ---------- right: D_4 as one shared label
+  \draw[draw=iamber, line width=1.1pt] (9.6,0.9) -- (9.6,3.35);
+  \draw[draw=iamber, line width=1.1pt] (9.6,0.9) -- (8.7,-1.9);
+  \draw[draw=iamber, line width=1.1pt] (9.6,0.9) -- (10.5,-1.9);
+  \draw[party] (9.05,2.8) rectangle (10.15,3.9);
+  \draw[party] (8.3,-3.0) rectangle (9.1,-0.8);
+  \draw[party] (10.1,-3.0) rectangle (10.9,-0.8);
+  \node[font=\footnotesize] at (9.6,3.35) {$e_s$};
+  \node[font=\footnotesize] at (8.7,-1.9) {$e_s$};
+  \node[font=\footnotesize] at (10.5,-1.9) {$e_s$};
+  \node[circle, fill=iamber, inner sep=0pt, minimum size=3.2mm] at (9.6,0.9) {};
+  \node[anchor=west, font=\scriptsize, text=iamber] at (9.8,0.9) {one label, $s=1,\dots,4$};
+  \node[font=\scriptsize] at (9.6,4.08) {party 1};
+  \node[font=\scriptsize] at (8.7,-0.6) {party 2};
+  \node[font=\scriptsize] at (10.5,-0.6) {party 3};
+  \node[font=\scriptsize] at (9.6,-3.62)
+    {$|\mathrm{GHZ}_4\rangle\propto\sum_{s=1}^{4} e_s\otimes e_s\otimes e_s=D_4$; every cut has rank $4$};
+  \node[font=\footnotesize\bfseries] at (9.6,4.85) {$D_4$: one shared label (GHZ$_4$)};
+\end{tikzpicture}}
+\caption{Two tensors with identical cut ranks. \textbf{Left:} the multiplication tensor $T_2$, Eq.~\eqref{eq:Tn}, as three parties joined by three maximally entangled pairs, one per index. Each party has dimension $4$ and every bipartition crosses two bonds. The dashed curve marks cut $1\,|\,23$ with Schmidt rank $2\times2=4$. \textbf{Right:} the diagonal tensor $D_4$, Eq.~\eqref{eq:dn}, as one label of dimension $4$ shared by all parties. The tensor ranks are $7$ and $4$, respectively.}
+\label{fig:triangle}
+\end{figure}
+
+\tagthm{} The library defines the tensor without normalisation. A site is a pair of indices in \lean{Fin n} (\lean{Site n}), and \lean{mulAmplitude p q r} is $1$ when $p.2 = q.1$, $p.1 = r.1$ and $q.2 = r.2$, and $0$ otherwise. The vector \lean{multiplicationVector n} in $(\mathbb{C}^{n^{2}})^{\otimes 3}$ is the tensor with those coefficients (\lean{Unification/Quantum/Entanglement.lean}). Three results are proved.
+\begin{itemize}
+  \item \emph{It is matrix multiplication.} \lean{mulAmplitude\_basis}: for matrix units $E_p, E_q$, the entry $(E_p E_q)_{r}$ equals \lean{mulAmplitude p q r}. The tensor is the structure tensor of the matrix product.
+  \item \emph{Every cut is full.} \lean{multiplication\_cut\_ranks}: for each of the three flattenings \lean{cuts} of the coefficient array, the rank is $n\cdot n$. The proof exhibits an identity minor of that size in each flattening. A party's space has dimension $n^{2}$, so no bipartition of the three parties can have a larger Schmidt rank: across every bipartition the triangle is maximally entangled.
+  \item \emph{The pairs do not suffice.} \lean{multiplication\_product\_lower\_bound}: for $n\ge 2$, if \lean{multiplicationVector n} is a sum of $t$ product vectors, then $n\cdot n+1\le t$. The proof reduces a shorter decomposition to a pointwise factorisation of the bilinear product and applies \lean{Whole.cuts\_do\_not\_fix\_whole}.
+\end{itemize}
+
+The file also proves the elementary Schmidt facts used in reading these statements: a nonzero bipartite vector is a product vector if and only if its Schmidt rank is one (\lean{product\_iff\_schmidt\_one}), and for a normalised vector the reduced density matrix \lean{reducedLeft}, the Gram matrix of the coefficient rows, is positive semidefinite of unit trace, with rank one exactly for a product vector (\lean{reduced\_pure\_iff\_product}, \lean{reduced\_projector\_iff\_product}).
+
+\begin{remark}
+The two tensors of Fig.~\ref{fig:triangle} have the same three cut ranks, and across every bipartition each is maximally entangled of Schmidt rank $n^{2}$. No bipartition distinguishes them. They differ in how the three pairs are joined, which is a tripartite property, and it is this that the rank records. For three qubits the same contrast appears as the two inequivalent classes of genuinely tripartite entanglement \citep{dur2000three}.
+\end{remark}
+
+\section{Tensor Rank Is the GHZ Cost of Closing the Triangle}\label{sec:cost}
+
+\tagphys{} A tensor $S$ is a \emph{linear restriction} of $T$, written $S\preceq T$, if $S$ is obtained from $T$ by linear maps on the three legs. The \emph{rank} $\rk(T)$ is the least $r$ with $T\preceq D_r$, the \emph{border rank} $\underline{\rk}(T)$ the least $r$ with $T$ a limit of tensors of rank at most $r$, and the exponent of matrix multiplication is
+\begin{equation}\label{eq:omega}
+\omega \;=\; \lim_{k\to\infty}\frac{1}{k}\log_{2}\rk\!\left(T_{2^{k}}\right),
+\end{equation}
+the limit existing because $T_{2}\otimes T_{2}\otimes\cdots\otimes T_{2}$ ($k$ factors) is $T_{2^{k}}$ \citep{burgisser1997algebraic}. Over $\mathbb{C}$, a source state can be converted to a target with nonzero probability by stochastic local operations and classical communication precisely when the target tensor is a linear restriction of the source \citep{chitambar2008tripartite}. Since $D_r$ is $\mathrm{GHZ}_r$, $\rk(T_n)$ is the least dimension of a GHZ state from which the triangle of pairs can be prepared by local operations, and \citet{chitambar2008tripartite} state the consequence: the fastest matrix multiplication algorithm is the optimal rate of conversion from a GHZ state to a triangle of three EPR pairs. Because $\mathrm{GHZ}_2\otimes\mathrm{GHZ}_2$ is $\mathrm{GHZ}_4$, a triangle of $k$ qubit pairs per bond, $T_{2^{k}}$, needs $\lceil\log_{2}\rk(T_{2^{k}})\rceil$ qubit GHZ states. Expressed per cut, which costs $2k$ qubits, the limiting rate is $\omega/2$.
+
+In this accounting the pairs taken one at a time cost the exponent $2$: the cut size $n^{2}$ is the number of pairwise entries. The remaining $\omega-2$ is the price of joining the pairs into a loop. When $\omega=9/4$ \citep{openai2026ninefourths} that price is one quarter.
+
+\tagphys{} The rank of $T_2$ is $7$: seven products suffice \citep{strassen1969gaussian} and six do not \citep{winograd1971multiplication}. Strassen's recursion gives $\rk(T_{2^{k}})\le 7^{k}$, and Strassen's equations give $\underline{\rk}(T_n)\ge 2n^{2}-1$ for $n\ge2$ \citep{strassen1973vermeidung,strassen1983rank}. Fig.~\ref{fig:rank} shows both bounds against the cut.
+
+\begin{figure}[ht]
+\centering
+\figinclude{fig_rank_vs_ghz.pdf}{\textwidth}
+\caption{Rank against GHZ cost, computed from the formulas of the text. \textbf{(a)} For $n=2^{k}$: the cut size $n^{2}$, the naive rank $n^{3}$, Strassen's upper bound $7^{k}$, and the border-rank lower bound $2n^{2}-1$. The rank of $T_n$ lies in the shaded band; at $n=2$ the band collapses to the exact value $7$. \textbf{(b)} The same bounds as a number of qubit GHZ states per cut qubit, $2k$. The lower bound tends to the cut (ratio $1$), Strassen's bound to $\tfrac12\log_{2}7\approx1.404$, and the true ratio tends to $\omega/2$; the dashed line is that limit if $\omega=9/4$.}
+\label{fig:rank}
+\end{figure}
+
+\tagthm{} The library proves the first step of that lower bound in exact form: \lean{multiplication\_product\_lower\_bound} gives $\rk(T_n)\ge n^{2}+1$ for every $n\ge2$ over $\mathbb{C}$, and \lean{Whole.matrix\_mul\_flattening\_ranks} with \lean{Whole.cuts\_do\_not\_fix\_whole} gives the cut ranks $n^{2}$ and the nonexistence of a bilinear equivalence with $D_{n^{2}}$ over any field. The stronger bound $2n^{2}-1$ and the identity of rank with GHZ restriction cost are not formalised; they are cited.
+
+\tagread{} The phrase \emph{entanglement cost of closing the triangle} is a name for the quantity $\omega-2$ in the GHZ accounting. It is a statement about tensors. That a physical system which evaluates the tensor pays this cost in physical entanglement is a further claim, taken up by system in the remaining sections.
+
+\section{The Record of a Turbulent Flow}\label{sec:record}
+
+\tagphys{} Kolmogorov's 1941 theory assigns to a flow of integral scale $L$, speed $U$ and viscosity $\nu$ a dissipation scale $\eta=(\nu^{3}/\epsilon)^{1/4}$ with energy flux $\epsilon\asymp U^{3}/L$, so that $L/\eta\asymp\Re^{3/4}$ per direction and the number of resolved cells is $(L/\eta)^{3}\asymp\Re^{9/4}$, where $\Re=UL/\nu$ \citep{kolmogorov1991local,frisch1995turbulence}.
+
+\tagthm{} In \lean{Unification/Turbulence.lean}, \lean{KolmogorovScaling.recordCells\_eq\_rpow} states $\mathrm{recordCells}=\Re^{9/4}$ for any structure satisfying $L/\eta=\Re^{3/4}$ in three directions, and \lean{recordCellsOfRe\_eq\_rpow} states $(\Re^{3/4})^{3}=\Re^{9/4}$ for every $\Re>0$.
+
+The library then compares that count with a tensor. The separate predicate \lean{Triads.IsEqualTimeRecord} in \lean{Unification/Triads.lean} means that a record on velocity fields is invariant under spatial translations. Let $K$ be a wavenumber cut-off and let \lean{resolvedVertex K} be the equal-time, real, advective vertex of the Navier--Stokes equations on divergence-free velocity fields with wavenumbers at most $K$ (\lean{Whole/RecordMatch.lean}). A \lean{RecordRestriction} is a restriction by real linear maps. Write \lean{recordMatrixRank n} for the real rank of $n\times n$ multiplication.
+
+\begin{theorem}[The K41 record holds a table of side $\Re^{(9/4)/\omega+o(1)}$; \tagthm{}]\label{thm:record}
+Let $c>0$ and let $K=\lean{k41Cutoff}\;c\;\Re=\lfloor c\Re^{3/4}\rfloor$.
+\begin{enumerate}
+  \item \lean{record\_finite\_bounds}:
+  \[ D_{\mathrm{retained}(K)} \;\preceq\; \lean{resolvedVertex}\;K \;\preceq\; D_{6(3K+1)^{3}}, \]
+  where
+  \[ \mathrm{retained}(K)=\bigl(2\lfloor\tfrac{K-1}{4}\rfloor+1\bigr)\bigl(2\lfloor\tfrac{K}{2}\rfloor+1\bigr)\,2\lfloor\tfrac{K}{2}\rfloor. \]
+  Evaluating the vertex needs at least $\mathrm{retained}(K)$ and at most $6(3K+1)^{3}$ separated products, and both counts grow as $K^{3}$.
+  \item The largest restriction side $n^{*}(K)$ exists (\lean{maximalRecordSide\_greatest}). It satisfies the bounds in \lean{record\_rank\_sandwich}:
+  \[ \lean{recordMatrixRank}\;n^{*}(K)\;\le\;6(3K+1)^{3}, \qquad \mathrm{retained}(K)\;<\;\lean{recordMatrixRank}\,(n^{*}(K)+1). \]
+  \item \lean{k41\_maximal\_record\_side}: if $\log(\lean{recordMatrixRank}n)/\log n\to\omega$ with $\omega>0$, then
+  \[ \frac{\log n^{*}(\lfloor c\Re^{3/4}\rfloor)}{\log\Re}\;\longrightarrow\;\frac{9/4}{\omega}. \]
+  \lean{record\_side\_nine\_fourths}: if $\omega=9/4$, the limit is $1$.
+\end{enumerate}
+\end{theorem}
+
+The theorem uses no numerical value of the exponent in its proof; the value enters only as the hypothesis of part~3. Under the exponent hypothesis, the logarithmic growth rate of the maximal restriction side is $(9/4)/\omega$ for the finite vertex. It equals one when $\omega=9/4$. Figure~\ref{fig:cells} evaluates the integer-valued bounds of part~1 from $\Re=10^3$ to $10^9$.
+
+\begin{figure}[ht]
+\centering
+\figinclude{fig_cell_count.pdf}{\textwidth}
+\caption{Cell count against Reynolds number, computed from the integer-valued functions of Theorem~\ref{thm:record} for $c=1$. \textbf{(a)} The lower bound $\mathrm{retained}(K)$ and the upper bound $6(3K+1)^{3}$ on the separated products of the resolved vertex, with $K=\lfloor\Re^{3/4}\rfloor$, against the reference powers $\Re^{9/4}$, $\Re^{2}$ and $\Re^{3}$. \textbf{(b)} Both bounds divided by $\Re^{9/4}$; they converge to $1/2$ and $162$, with finite-cut-off steps at the changes of $K$. \textbf{(c)} Power-law guides for $\hbar_N=2\pi/N$, based on the asymptotic slope $-(9/4)/\omega$ at the record side from \lean{hbar\_record\_side\_exponent}.}
+\label{fig:cells}
+\end{figure}
+
+\begin{hypothesis}[The three-dimensional turbulent whole]\label{hyp:3d}
+A real three-dimensional turbulent flow at Reynolds number $\Re$ is the physical record of a relational whole of side $n\sim\Re$, with the $\Re^{9/4}$ resolved cells interpreted as the whole's record. A similar reading has been proposed for living systems.
+\end{hypothesis}
+
+\tagread{} Theorem~\ref{thm:record} concerns a finite algebraic object built from the equations: the equal-time vertex at a cut-off. Hypothesis~\ref{hyp:3d} says that a flow is such an object. The next section describes a test of the restricted common-basis model on response tables. Identifying the physical mechanism would require further evidence.
+
+\section{The Separating Test: Wholes Against Cuts}\label{sec:test}
+
+\tagthm{} For three square matrices $M_0,M_1,M_2$ over a commutative ring, \lean{Whole.separatingTest} is
+\begin{equation}\label{eq:test}
+S \;=\; M_1\,\adj(M_0)\,M_2 \;-\; M_2\,\adj(M_0)\,M_1 .
+\end{equation}
+The module \lean{Whole/SeparatingTest.lean} proves:
+\begin{itemize}
+  \item \lean{separatingTest\_simultaneous\_diagonal}: if $M_i=U\,\mathrm{diag}(d_i)\,V$ for all $i$, with one pair $U,V$ for all three, then $S=0$, over any commutative ring.
+  \item \lean{separatingTest\_limit}: if a sequence of such triples converges entrywise to $(M_0,M_1,M_2)$ over a Hausdorff topological commutative ring, then $S=0$ (\lean{separatingTest\_limit\_real} over $\mathbb{R}$).
+  \item \lean{separatingTest\_witness\_eq}, \lean{separatingTest\_witness\_entry}, \lean{separatingTest\_witness\_ne\_zero}: on the $4\times4$ left-multiplication slices $(L_I, L_{E_{12}}, L_{E_{21}})$ of $T_2$ the test equals $L_{E_{11}-E_{22}}$, its $(E_{11},E_{11})$ entry is $1$, and it is nonzero over any nontrivial ring. By \lean{witness\_not\_limit\_of\_simultaneous\_diagonal} this triple is not even an entrywise limit of simultaneously diagonal triples.
+\end{itemize}
+
+\tagphys{} The vanishing of $S$ on tensors of border rank at most the square slice side $c$ is Strassen's equations \citep{strassen1983rank}.
+
+\tagthm{} The bridge from rank to the test is in \lean{Unification/CodeShadow.lean}. A slice triple has \lean{CodeShadow.HasProductRankLe} $r$ if it is a sum of $r$ terms $a_i(s)\,u_s(p)\,v_s(q)$, and \lean{CodeShadow.HasBorderRankLe} $r$ if it is an entrywise limit of such. Then \lean{productRankLe\_imp\_simultaneous\_diagonal} shows that a triple of rank at most $c$ has the form $U\,\mathrm{diag}(d_i)\,V$ with one pair $U,V$, \lean{separatingTest\_eq\_zero\_of\_borderRankLe} that a triple of border rank at most $c$ has $S=0$ over any Hausdorff topological commutative ring, and \lean{borderRank\_gt\_cut\_of\_triangleContent} the contrapositive: if $S\ne0$, the border rank is at least $c+1$. This certifies excess over every cut only when the largest flattening rank is at most $c$. In the minimal Navier--Stokes triad, $c=2$ but the third flattening has rank $3$, and both tensor rank and border rank are $3$ (\lean{Triads.nsSliceTripleLaw\_rank\_le\_three}, \lean{Triads.nsSliceTripleLaw\_third\_flattening\_rank}, \lean{Triads.nsSliceTripleLaw\_borderRank} in \lean{Unification/TriadRank.lean}). For a scalar $\lambda$, \lean{triangleObstruction\_smul} gives $S(\lambda W)=\lambda^{c+1}S(W)$.
+
+Two statements in \lean{Unification/Quantum/Entanglement.lean} use the test, and their scope needs to be stated exactly. The set \lean{productChannels} consists of the families $M_k=U\,\mathrm{diag}(d_k)\,V$ in which every slice shares one pair of factors $U,V$. This is a restricted common-basis model. It contains every family of rank at most $c$, and it is larger than the set of such families. \lean{separating\_excludes\_channel\_closure} proves that a triple with $S\ne0$ is not in the topological closure of this restricted model, and \lean{tensor\_excluded\_by\_slices} that a family of any first-leg dimension is not in that closure as soon as any three of its slices have $S\ne0$. The general closure statement, for arbitrary sequences of factors over an arbitrary Hausdorff topological commutative ring, is \lean{Whole.separatingTest\_limit}. Neither statement concerns separability of a quantum state: the test is a polynomial in the entries of response tables. Figure~\ref{fig:test} computes it on the witness, on banks of independent channels, on the slices of $T_n$, and on $T_2\oplus D_m$.
+
+\begin{figure}[ht]
+\centering
+\figinclude{fig_separating_test.pdf}{\textwidth}
+\caption{The separating test, Eq.~\eqref{eq:test}, computed on slice triples. The size is measured relative to the factors, $\|S\|_F/\|M_1\adj(M_0)M_2\|_F$, which removes the homogeneity of \lean{triangleObstruction\_smul}. \textbf{(a)} The witness on the slices of $T_2$: $L_{E_{11}-E_{22}}$. \textbf{(b)} Banks of $c$ independent channels $M_k=UD_kV$ give zero at the level of round-off; slices of $T_n$ give $\sqrt{2}$ for every $n$; adding $m$ diagonal channels only to the base slice keeps the sampled value at $\sqrt{2}$. A relative perturbation of $10^{-8}$ of a bank is reported at that level, so the test's floor is set by the noise in the tables. \textbf{(c)} For $T_2\oplus D_m$ the cut is $4+m$ and the rank is at most $7+m$, so rank divided by cut tends to $1$ while the test stays at $\sqrt{2}$: here the largest cut equals the slice side, so the test certifies excess over the cuts.}
+\label{fig:test}
+\end{figure}
+
+\tagread{} A robust nonzero result on three measured response slices would exclude the specified $c$-channel model. To certify excess over all cuts, the test also needs an upper bound of $c$ on the largest flattening rank of the response under study. A clocked model can give $S\ne0$, so inferring a role for pacing would require a separate comparison.
+
+\section{Matrix Fluids: Zeitlin's Model}\label{sec:fluids}
+
+\subsection{The finite quantum model}\label{sec:zeitlin-quantum}
+
+\tagphys{} Zeitlin discretises two-dimensional ideal flow as a Hamiltonian flow on matrices, with the Poisson bracket of functions replaced by a matrix commutator \citep{zeitlin1991finite,hoppe1989diffeomorphism}, and extends the construction to the sphere \citep{zeitlin2004self}. The resulting approximations conserve the Casimirs of the Lie--Poisson bracket and converge to the Euler equations \citep{modin2026twodimensional}.
+
+\tagthm{} \lean{Unification/Quantum/Dynamics.lean} fixes the torus model. With $\hbar_N=2\pi/N$ (\lean{hbar}), the \emph{clock-shift mode} \lean{clockShiftMode N a b} has entries $\omega^{aj}$ in row $j+b$ and zero elsewhere, $\omega=e^{2\pi i/N}$, and the \emph{Weyl modes} \lean{weylMode N m} are these modes with the symmetrising half-phase, labelled by $m\in\mathbb{Z}^{2}$.
+\begin{itemize}
+  \item \emph{Basis and product.} The Weyl modes with canonical labels form a basis of the matrix algebra (\lean{weylBasis}, \lean{weylBasis\_apply}). \lean{weylMode\_mul}: $W_mW_n=e^{\pi i(m_1n_2-m_2n_1)/N}W_{m+n}$. \lean{weylMode\_wrap} and \lean{weylMode\_translate\_periods} record the sign acquired when a label crosses a period.
+  \item \emph{Sine bracket.} \lean{weyl\_sine\_bracket}:
+  \[ W_mW_n-W_nW_m \;=\; 2i\,\sin\!\bigl(\tfrac{\pi}{N}(m_1n_2-m_2n_1)\bigr)\,W_{m+n}, \]
+  and \lean{modular\_weyl\_sine\_bracket} gives the same formula on the modular basis, with the carry sign made explicit.
+  \item \emph{Classical limit, pointwise.} \lean{rescaled\_weyl\_bracket} divides by $i\hbar_N$:
+  \[ \frac{1}{i\hbar_N}[W_m,W_n] \;=\; \frac{2\sin(\pi(m_1n_2-m_2n_1)/N)}{\hbar_N}\,W_{m+n}, \]
+  and \lean{poisson\_coefficient\_limit}: the coefficient tends to the oriented area $m_1n_2-m_2n_1$ as $N\to\infty$, for each fixed pair $m,n$. The limit is pointwise on structure constants. No convergence of trajectories is asserted.
+  \item \emph{Lax form.} For any differentiable trajectory with $\dot W=BW-WB$: every trace power $\tr(W^{k})$ is constant in time (\lean{lax\_trace\_powers}) and the characteristic polynomial is constant (\lean{lax\_isospectral}). No smoothness of $B$ is assumed.
+  \item \emph{States.} For Hermitian $H$, the propagator \lean{propagator} $=e^{-itH/\hbar}$ is unitary (\lean{propagator\_unitary}), every solution of the von Neumann equation starting at $\rho(0)$ equals $e^{-itH/\hbar}\rho(0)e^{itH/\hbar}$ (\lean{von\_neumann\_solution}), and unitary conjugation preserves positivity and trace (\lean{propagator\_preserves\_density}).
+\end{itemize}
+
+The finite model is thus a quantum system in the sense of a finite-dimensional matrix algebra with a commutator bracket scaled by $\hbar_N$. What the theorems do not give is a continuum limit: \lean{poisson\_coefficient\_limit} is a statement about two fixed structure constants.
+
+\subsection{The whole inside the matrix fluid}\label{sec:halfside}
+
+\tagthm{} The modules \lean{Whole/ZeitlinSide.lean}, \lean{ZeitlinWeyl.lean}, \lean{ZeitlinKernel.lean}, \lean{ZeitlinEven.lean} and \lean{ZeitlinSphere.lean} prove the half-side lifts by which the vector field of the matrix fluid contains matrix multiplication. A \lean{SideLift} for a linear map $\Delta$ on $N\times N$ matrices and index lists $I,J$ of length $m$ consists of a linear map \lean{SideLift.lift} from $m\times m$ to $N\times N$ matrices that is zero on the selected rows and columns and satisfies $\Delta(\mathrm{lift}\,X)(I\,i,J\,j)=X_{ij}$. The readout is:
+\begin{itemize}
+  \item \lean{sideLift\_one\_evaluation}: one encoding and one evaluation of $\Delta S\cdot S-S\cdot\Delta S$ return an arbitrary product $XY$ of $m\times m$ matrices.
+  \item \lean{sideLift\_field\_restriction}: if \texttt{inv} inverts $\Delta$ up to a scalar, $\mathrm{inv}(\Delta S)=S+c\,1$, then for $Q(W)=\mathrm{inv}(W)\,W-W\,\mathrm{inv}(W)$ there are linear encoders $E,F$ and a decoder $D$ with $D\bigl(Q(EX+FY)\bigr)=XY$, and the same for the polarised form $Q(EX+FY)-Q(EX)-Q(FY)$. So $T_m$ is a linear restriction of the field and of its polarised bilinear form.
+  \item \lean{inverse\_laplacian\_field}: a scalar ambiguity in $\mathrm{inv}$ does not change $Q$.
+\end{itemize}
+
+Table~\ref{tab:halfside} lists the lifts that are proved. In every row the side is $m=\lfloor N/2\rfloor$.
+
+\begin{table}[ht]
+\centering
+\caption{Half-side lifts proved in \lean{Whole}. Each entry gives the Laplacian, in the stencil form \lean{localLaplacian a plus minus}, $\Delta(W)_{ij}=a_{ij}W_{ij}+\mathrm{plus}_{ij}W_{i+1,j+1}+\mathrm{minus}_{ij}W_{i-1,j-1}$, or by its definition, and the theorem that produces the \lean{SideLift}.}
+\label{tab:halfside}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.10\textwidth} >{\raggedright\arraybackslash}p{0.45\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} @{}}
+\toprule
+Size & Laplacian & Theorem \\
+\midrule
+$N=2m+1$ & any stencil with $\mathrm{plus}_{ij}\ne0$ on the even--odd block & \leantab{odd\_stencil\_half\_lift}, \leantab{odd\_local\_half\_side} \\
+$N=2m+1$ & torus stencil, any diagonal multiplier $a$ & \leantab{odd\_torus\_half\_side} \\
+$N=2m+1$ & sphere: $\mathrm{plus}_{ij}=-s_is_j$, $s_i=\sqrt{(i+1)(2m-i)}$, any $a$, $\mathrm{minus}$ & \leantab{odd\_sphere\_half\_side}, \leantab{odd\_sphere\_complex\_half\_side} \\
+$N=2m+1$, $2m$ & centred symbol $a^{2}+b^{2}$ (\leantab{centeredLaplacian}) & \leantab{odd\_centered\_half\_side}, \leantab{even\_centered\_half\_side} \\
+$N=2m$, $m$ odd & torus stencil $\mathrm{plus}=\mathrm{minus}=-1$, any $a$ & \leantab{even\_standard\_torus\_half\_side} \\
+$N=2m$, $m$ even & cyclic Weyl basis, $q$ a primitive $2m$-th root, $\mathrm{plus}_{ij}=-(1+q^{j}/q^{i})$, $\mathrm{minus}_{ij}=-(1+q^{i}/q^{j})$, any $a$ & \leantab{twisted\_torus\_half\_side} \\
+$N=2m$ & sphere, perturbed spin operators, all but finitely many parameters & \leantab{even\_sphere\_half\_side}, \leantab{even\_sphere\_cyclic\_half\_side} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only the even--odd block of the stencil enters in the last two torus rows; its entries are evaluated at \lean{parityIndex} of the two coordinates. The centred-symbol rows use \lean{zeitlin\_minor\_lift}, which inverts the stencil on each difference diagonal when its selected minors are nonsingular; \lean{odd\_lattice\_kernel\_unit} and \lean{even\_lattice\_kernel\_unit} supply that nonsingularity for the centred symbol.
+
+\begin{theorem}[The torus Laplacian of the quantum model; \tagthm{}]\label{thm:stencil}
+\lean{weyl\_conjugation\_stencil}: for a primitive $N$-th root $q$ and $l\ne0$, with $u$ the forward shift of weight $w_i=lq^{i}$ and $v$ the forward shift of weight $1$ (\lean{forwardShift}, \lean{reverseShift}),
+\[ 4W-uWu^{-1}-u^{-1}Wu-vWv^{-1}-v^{-1}Wv \;=\; \Delta W, \]
+where $\Delta$ is \lean{localLaplacian} with $a=4$, $\mathrm{plus}_{ij}=-(1+q^{j}/q^{i})$ and $\mathrm{minus}_{ij}=-(1+q^{i}/q^{j})$. Further, \lean{clockShiftMode\_forwardShift}: $v$ is the clock-shift mode \lean{clockShiftMode N 0 1}.
+\end{theorem}
+
+The four-conjugation Laplacian on the left is the one built from the clock and shift of the quantum model. By Theorem~\ref{thm:stencil} it is the stencil of the twisted torus row of Table~\ref{tab:halfside}. So for $N=2m$ with $m$ even, such as $N=64$, the vector field $Q$ of the model contains $T_{N/2}$ as a linear restriction, provided with an \texttt{inv} inverting $\Delta$ up to a scalar and with the disjointness of the row and column lists. The lists have opposite parity, so they are disjoint and the column list is injective, by the definition of \lean{parityIndex}. The inverse is a linear map that exists because the Laplacian is diagonalisable with a one-dimensional kernel of scalars (Section~\ref{sec:simulation}); the library does not construct it, and this is the one step of the chain from the quantum model to $T_{N/2}$ that is not a Lean theorem.
+
+\subsection{The classical limit at the record side}\label{sec:scale}
+
+\tagthm{} \lean{Unification/Quantum/Scale.lean} chooses the matrix side to be the side admitted by the record of Theorem~\ref{thm:record}, $N(\Re)=\lean{maximalRecordSide}(\lean{k41Cutoff}\,c\,\Re)$. Then:
+\begin{itemize}
+  \item \lean{record\_side\_tendsto}: $N(\Re)\to\infty$, with no value of the exponent used;
+  \item \lean{record\_side\_classical\_limit}: $\hbar_{N(\Re)}\to0$ and every rescaled bracket coefficient $2\sin(\pi d/N(\Re))/\hbar_{N(\Re)}$ tends to $d$, again with no value of the exponent;
+  \item \lean{hbar\_record\_side\_exponent}: if $\omega=9/4$, $\log\hbar_{N(\Re)}/\log\Re\to-1$.
+\end{itemize}
+
+Along the K41 record the finite quantum models therefore have a deformation that vanishes and a bracket that tends, structure constant by structure constant, to the Poisson bracket. This compares two finite models; it says nothing about a trajectory.
+
+\subsection{A computed run}\label{sec:simulation}
+
+The figures of this section are computed by \texttt{make\_figures.py} for the torus model with $N=64$. The vorticity is a traceless Hermitian $64\times64$ matrix $W$. Its Lax equation is $\dot W=[-iP,W]$ with $P=\Delta^{-1}W$, so the generator in \lean{lax\_isospectral} is $B=-iP$. The Laplacian is the four-conjugation Laplacian of Theorem~\ref{thm:stencil}.
+
+\tagphys{} That $\Delta$ is diagonal in the clock-shift basis is two applications of the product rule \lean{clockShiftMode\_mul}, which gives $uC_{ab}u^{-1}=q^{b-a}C_{ab}$ and $vC_{ab}v^{-1}=q^{-a}C_{ab}$ for $C_{ab}=$ \lean{clockShiftMode N a b}. Hence
+\begin{equation}\label{eq:delta}
+\Delta C_{ab} \;=\; \delta_{ab}\,C_{ab}, \qquad \delta_{ab}=|1-q^{a}|^{2}+|1-q^{a-b}|^{2},
+\end{equation}
+with one-dimensional kernel spanned by $C_{00}$, and $\delta_{ab}=\hbar_N^{2}\bigl(a^{2}+(a-b)^{2}\bigr)\bigl(1+O(N^{-2})\bigr)$ for small integers $a$, $a-b$. This consequence is read off the library, not formalised in it. For rendering we use Weyl coefficients $\omega_{ab}$, defined by $W=\sum_{a,b}\omega_{ab}e^{\pi i ab/N}C_{ab}$, with centred representatives of $a$ and $a-b$. The Fourier symbol is $w(x,y)=\operatorname{Re}\sum_{a,b}\omega_{ab}e^{2\pi i(ax+(a-b)y)}$.
+
+The run starts from two like-signed Gaussian bumps of unit circulation on the unit torus. The exponential midpoint step conjugates $W$ by a unitary matrix, preserving the spectrum in exact arithmetic. It finds the midpoint generator by fixed-point iteration with a step-size safeguard. For Lie--Poisson methods for isospectral flows, see \citet{modin2019lie}. An explicit fourth-order Runge--Kutta integration of the same Lax equation at the same step is run alongside for comparison. The run uses the second shape moment about the centre to look for a change in vortex shape. In the displayed run it reaches the cap of 1,000 steps before this moment halves. Figure~\ref{fig:zeitlin} shows the first and last frames with the conservation diagnostics; the companion animation \texttt{figures/zeitlin\_vorticity.gif} plays the vorticity with the spectrum and the eigenvalue drift of both integrators, and \texttt{figures/triangle\_closing.gif} plays the straight path $(1-s)D_4+sT_2$ in tensor space, on which every cut keeps Schmidt rank $4$ and the separating test grows from $0$ to its $T_2$ value.
+
+\begin{figure}[ht]
+\centering
+\figinclude{fig_zeitlin_snapshot.pdf}{\textwidth}
+\caption{Zeitlin's model on the torus at $N=64$, the clock-and-shift model of \lean{Unification/Quantum/Dynamics.lean}. \textbf{(a)} The vorticity $w(x,y)$ of Eq.~\eqref{eq:delta} at $t=0$: two positive Gaussian bumps on a uniform negative background. \textbf{(b)} The same run at its final stored time. \textbf{(c)} The change of each eigenvalue of $W$ over the run, relative to the largest, for the isospectral midpoint method and for explicit RK4 at the same step; the dotted line is double-precision $\varepsilon$. \textbf{(d)} The same quantity against time, with the relative change of the energy $\sum_{ab}|\omega_{ab}|^{2}/\delta_{ab}$. By \lean{lax\_trace\_powers} and \lean{lax\_isospectral} the spectrum and the trace powers are conserved by the exact flow.}
+\label{fig:zeitlin}
+\end{figure}
+
+\tagread{} Two things are shown by such a run and one is not. The model is a quantum system whose vector field contains $T_{32}$ (Theorem~\ref{thm:stencil} and the half-side theorem), and the spectrum of the vorticity matrix, which numbers $64$, is a conserved quantity of the exact flow and is preserved numerically up to accumulated floating-point error. What the run does not show is entanglement of a fluid in the laboratory sense: the entries of $W$ are Fourier coefficients of a classical vorticity field in a truncation that happens to be a matrix algebra.
+
+\section{Records, States, and What the Library Does Not Show}\label{sec:records}
+
+The remaining modules of \lean{Unification/Quantum} support the step from an unclocked whole to a quantum description. Their statements are narrow, and the narrowness matters.
+
+\paragraph{Clock invariants.}
+\tagthm{} In \lean{Unification/Quantum/Records.lean}, the variables are the entries $X_{lij}$ of a family of matrices, indexed by a label and a source and a target part. An independent shift of clock origins multiplies each entry by $u_i/u_j$ (\lean{shiftEntries}; \lean{shiftEntries\_angles} writes it as $e^{i(s_i-s_j)}$), and a polynomial is an \lean{IsClockRecord} if its value does not change under any such shift. \lean{clockRecord\_iff\_closedLoops}: a polynomial is a clock record if and only if every monomial in its support is a union of closed directed walks (\lean{ClosedLoops}), equivalently has equal numbers of incoming and outgoing edge occurrences at every vertex (\lean{clockRecord\_iff\_balanced}, \lean{balanced\_iff\_closedLoops}). The shift is conjugation by a diagonal unitary (\lean{clockShift\_conjugation}), and the trace of a word in the matrices is a clock record (\lean{wordTrace\_clockRecord}) whose monomials are closed walks (\lean{wordTrace\_is\_loop\_sum}); \lean{closed\_walk\_trace} exhibits one walk as a trace with coordinate projectors inserted.
+
+The theorem for complex polynomials in the entries without conjugates is an if-and-only-if, so a product of two traces, such as $\tr(X)\,\tr(YZ)$, is also a clock record: its monomials are unions of two closed walks. It is not the trace of a word. For general functions invariant under phase shifts, magnitudes are additional invariants: $|X_{lij}|^2=X_{lij}\overline{X}_{lij}$ uses a conjugate. The orbit-completeness theorem for nonzero pair data instead allows all nonzero-scalar shifts (\lean{Clocks.sameOrbit\_iff\_cycles}); the phase-only counterexample is \lean{Clocks.equal\_cycles\_not\_phase\_orbit}.
+
+\paragraph{Busch gives existence of a density matrix.}
+\tagthm{} In \lean{Unification/Quantum/States.lean}, a \lean{RecordFunctional} on a finite matrix algebra is a complex-linear expectation that is nonnegative on squares $A^{\dagger}A$ and assigns $1$ to the identity, following the state axioms of \citet{busch2003quantum}. \lean{record\_density\_unique}: there is exactly one positive semidefinite $\rho$ of unit trace with $\omega(A)=\tr(\rho A)$. In \lean{Unification/Quantum/Effects.lean}, an \lean{EffectProbability} assigns a nonnegative number to every effect $0\le E\le1$, additively when the sum is again an effect, and $1$ to the identity. \lean{EffectProbability.born\_rule}: there exists a positive semidefinite $\rho$ of unit trace with $\mathrm{prob}(E)=\tr(\rho E)$ for every effect, and \lean{projective\_born\_rule} adds that the weights of a resolution of the identity sum to one. \lean{record\_hilbert\_realization} purifies the state on the doubled space.
+
+The input is an operational assignment of values; the output is that the assignment is represented by a density matrix, in finite dimension. The theorem is one of existence and does not say which physical systems admit an assignment of this kind, nor which density matrix a given system has.
+
+\paragraph{One preparation, chosen.}
+\tagthm{} For a slice triple $W$ with $S(W)\ne0$ (\lean{CodeShadow.HasTriangleContent}), \lean{triangleDensity} normalises $S^{\dagger}S$ by its trace. \lean{triangle\_preparation}: this is a density matrix; \lean{triangle\_record} and \lean{triangle\_born} give the record functional and the effect probability it defines; \lean{triangleDensity\_conjugate} and \lean{triangle\_expectation\_conjugate} show that the construction is covariant under a common unitary change of basis. The module states that the choice of preparation law is not determined by the hypothesis $S\ne0$. For the two-by-two slice probe of \lean{Unification/Triads.lean}, \lean{galerkin\_prepared\_density} evaluates the construction to the maximally mixed state $\tfrac12 I$.
+
+\paragraph{The finite theorem.}
+\tagthm{} \lean{quantum\_from\_nine\_fourths}: for $n\ge2$ and a slice triple over $\mathbb{C}^{n}$ with $S\ne0$, the structure \lean{FiniteQuantumLaws} holds, collecting the loop classification, the density matrix, purification, the Born rule, the sine bracket, the Casimirs, the unitary evolution, the pointwise Poisson limit and its version along the K41 record side, the Schmidt criterion, the cut ranks and the lower bound of Section~\ref{sec:triangle}, the preparation, and the exclusion from the closure of the restricted product-channel model. \lean{galerkin\_quantum} instantiates it at $n=2$ for the truncations that contain the two-dimensional Navier--Stokes witness. Every item is finite-dimensional, and the hypothesis $S\ne0$ is an input.
+
+\section{Concluding Remarks}\label{sec:conclusions}
+
+The exact results concern tripartite tensors and finite fluid models.
+
+\begin{enumerate}
+  \item The multiplication tensor is a closed triangle of maximally entangled pairs, with every cut full; its rank is the GHZ cost of the triangle, and the exponent $\omega$ is that cost above the cost of the pairs. This is standard mathematics, with the cut ranks and the bound $n^{2}+1$ proved in Lean.
+  \item The resolved equal-time vertex of the Navier--Stokes equations at a K41 cut-off holds a table multiplication of side $\Re^{(9/4)/\omega+o(1)}$ and no larger. This is a Lean theorem, conditional on K41 scaling and on the exponent; with $\omega=9/4$ the side is $\Re^{1+o(1)}$.
+  \item Zeitlin's matrix fluid is a finite quantum system whose vector field contains matrix multiplication at half side, with a classical limit that holds pointwise on structure constants. This is a Lean theorem for the finite model, with one step, the inverse of the Laplacian up to scalars, supplied by hand.
+  \item That a real three-dimensional flow, or a living interior, is the record of such a triangle is a hypothesis. The separating test can constrain a common-basis model of measured response tables.
+\end{enumerate}
+
+The K41 result determines an asymptotic restriction size for the finite vertex. Inferring the structure of a physical flow would require evidence from its responses.
+
+\paragraph{Reproducibility.}
+From \nolinkurl{lean/mathlib/}, check the dynamics module with the pinned toolchain:
+\begin{quote}
+\small\verb|lake env lean Unification/Quantum/Dynamics.lean|
+\end{quote}
+The module prints its axiom checks, and \texttt{./verify.sh} rebuilds and audits the library. In the guide folder, \texttt{make\_figures.py} regenerates the figures and animations.
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+
+\end{document}

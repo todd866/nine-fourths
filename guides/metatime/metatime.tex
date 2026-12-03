@@ -1,0 +1,478 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.05cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\linespread{1.06}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\emergencystretch=3em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{reading}{Reading}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\ifmmode\text{\ttfamily\small #1}\else{\ttfamily\small\def\_{\textunderscore\allowbreak}#1}\fi}
+\newcommand{\leantab}[1]{{\ttfamily\scriptsize\def\_{\textunderscore\allowbreak}#1}}
+\newcommand{\tagthm}{\textbf{[Theorem]}}
+\newcommand{\tagphys}{\textbf{[Standard physics or mathematics]}}
+\newcommand{\tagread}{\textbf{[Reading]}}
+\newcommand{\Rey}{\mathrm{Re}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\HS}{\mathrm{HS}}
+\DeclareMathOperator{\vol}{vol}
+\DeclareMathOperator{\dist}{dist}
+
+\title{Metatime: Change Without a Clock}
+\author{Ian Todd\\
+\small Sydney Medical School, University of Sydney}
+\date{Working paper, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A high-dimensional system need not carry an internal clock, yet it changes. Measured time is the record of change; metatime is change itself, registered or not. This guide paper sets out what the Lean~4 and Mathlib module \lean{Unification.Metatime} proves about that distinction and what it leaves to interpretation. Fourteen theorems are read in order. A registrar with a finite write rate counts its completed records in integers, and that count obeys the rate bound even after rounding. A continuous trajectory with distinct endpoints moves between two equal counter values, so some of its change falls outside every write; a unitary orbit supplies a concrete instance. A complete labelling of such a trajectory cannot be read off the write count, and for each finite deadline there is a truncation of a continuum law whose separated record cannot be written within it. No read-out of an event count that agrees across inertial frames can order events at every fixed position, and no read-out invariant under all nonzero-scalar shifts recovers an off-diagonal pair entry. Conditional on the hypothesis that a turbulent flow satisfies \lean{Hinge.H1} and on Kolmogorov's 1941 scaling, a registrar that has written a flow's record has spent at least $\Rey^{9/4}/B$ of its own time. The claim that metatime is unregistered change is a reading of these results and is kept separate from them. The scope of psychological experiments on subjective time is stated: they measure low-dimensional reports, so their null results do not bear on metatime. All figures and animations are computed from the proved formulas.
+\end{abstract}
+
+\section{Introduction and programme}\label{sec:intro}
+
+The models in this guide allow continuous change between completed writes. The programme reads measured time as a record of change and calls change itself \emph{metatime}, whether registered or not. Three established results motivate the separation. Special relativity gives no frame-independent simultaneity, so a common time has to be established by a physical synchronising process \cite{einstein1905}. Erasing a bit in a thermal environment has an irreducible heat cost, so a record is a physical thing with a cost and a rate \cite{landauer1961,bennett2003}. And a finite-bandwidth channel writes a finite number of symbols in a finite time, which is the content of the sampling theorems \cite{shannon1948,shannon1949}.
+
+This paper is a guide to the Lean~4 module \lean{Unification/Metatime.lean} and to the modules it imports (\lean{Clocks}, \lean{Simultaneity}, \lean{Consciousness}, \lean{InfiniteWhole}, \lean{Hinge}). Every claim carries one of three labels:
+\begin{itemize}
+  \item \tagthm{} A statement proved in the Lean~4 and Mathlib library from stated definitions and hypotheses, cited by its exact theorem name.
+  \item \tagphys{} An established result of physics or mathematics, cited to the literature.
+  \item \tagread{} An interpretation. A reading is never used as a premise.
+\end{itemize}
+The word \emph{theorem} in this paper means a Lean theorem. Where a theorem takes a hypothesis that is itself a physical claim, the hypothesis is named and its status is given; the implication is what is proved.
+
+Three non-claims govern the scope. First, no priority is claimed for the observation that time is tied to change or records; that idea has a long history in physics and in the study of time perception, and Section~\ref{sec:scope} credits it. Second, no numerology is introduced: the only exponent that appears is $9/4$, and it enters through Kolmogorov's 1941 scaling law \cite{kolmogorov1991,frisch1995} and nowhere else. Third, nothing here is a prediction about any measured quantity. The theorems are statements about a registrar, a trajectory and a counter; they say nothing about a physical system unless that system is shown to satisfy the hypotheses.
+
+Table~\ref{tab:overview} maps the steps of the argument to their status and to the theorems that carry them.
+
+\begin{table}[ht]
+\centering
+\caption{The steps of the argument, their status and their anchors in \lean{Unification.Metatime}.}
+\label{tab:overview}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.30\textwidth} >{\raggedright\arraybackslash}p{0.16\textwidth} >{\raggedright\arraybackslash}p{0.46\textwidth} @{}}
+\toprule
+Step & Status & Lean anchor \\
+\midrule
+A bounded-rate record counts in integers (Sec.~\ref{sec:records}) & \tagthm{}, \tagphys{} & \lean{RegisteredClock.count\_from\_reset}, \lean{RegisteredClock.writes\_in\_unit} \\
+Change runs between writes (Sec.~\ref{sec:silent}) & \tagthm{}, \tagphys{} & \lean{silent\_change\_on\_arc}, \lean{change\_without\_records}, \lean{unitary\_change\_without\_records}, \lean{subthreshold\_experience} \\
+A parameter beyond every count (Sec.~\ref{sec:parameter}) & \tagthm{} + \tagread{} & \lean{parameters\_of\_silent\_change}, \lean{metatime\_necessary} \\
+Change beyond every record (Sec.~\ref{sec:continuum}) & \tagthm{} & \lean{change\_beyond\_every\_record} \\
+No global registered time (Sec.~\ref{sec:global}) & \tagthm{}, \tagphys{} & \lean{no\_global\_registered\_time}, \lean{Simultaneity.no\_central\_clock}, \lean{Clocks.entry\_not\_shiftInvariant} \\
+Write time at least $\Rey^{9/4}/B$ (Sec.~\ref{sec:ninefourths}) & \tagthm{} conditional on \lean{Hinge.H1} and K41 & \lean{metatime\_from\_nine\_fourths} \\
+Metatime is change itself, registered or not (Sec.~\ref{sec:scope}) & \tagread{} & none; a reading of the steps above \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Records: a bounded-rate channel counts in integers}\label{sec:records}
+
+\tagthm{} In \lean{Unification.Metatime}, a registrar is a \lean{RegisteredClock}. It carries a cumulative work function $w:\mathbb{R}\to\mathbb{R}$ with $w\ge 0$ and $w$ monotone, a monotone own time $\tau:\mathbb{R}\to\mathbb{R}$, and a channel with rate $B>0$ (\lean{InfiniteWhole.BoundedRateChannel}), subject to
+\begin{equation}\label{eq:rate-bound}
+w(t)-w(s)\;\le\;B\,\bigl(\tau(t)-\tau(s)\bigr)\qquad(s\le t).
+\end{equation}
+The completed writes are numbered from the integer part of the work, $\mathrm{count}(t)=\lfloor w(t)\rfloor$ (\lean{RegisteredClock.count}), and the writes between two observations are the indices $\mathrm{writes}(s,t)=(\mathrm{count}(s),\mathrm{count}(t)]\cap\mathbb{N}$ (\lean{RegisteredClock.writes}). Three elementary theorems hold for every \lean{RegisteredClock}:
+\begin{itemize}
+  \item the count never decreases (\lean{RegisteredClock.count\_mono});
+  \item from an empty accumulator, the count obeys the rate bound in its own right: if $w(s)=0$ and $s\le t$, then $\mathrm{count}(t)\le B\,(\tau(t)-\tau(s))$ (\lean{RegisteredClock.count\_from\_reset});
+  \item in a unit window of own time, $\mathrm{count}(s)+|\mathrm{writes}(s,t)|=\mathrm{count}(t)$ and $|\mathrm{writes}(s,t)|\le\lceil B\rceil$ (\lean{RegisteredClock.writes\_in\_unit}); the ceiling allows for a partially written record carried into the window.
+\end{itemize}
+
+\tagphys{} The structure of a \lean{RegisteredClock} is the abstract form of a general fact: a physical record costs energy and takes time. Landauer's principle gives the energy: resetting a bit in a thermal environment at temperature $T$ dissipates at least $\kB T\ln 2$ of heat \cite{landauer1961,bennett2003}, where $\kB$ is Boltzmann's constant. The library derives it from the second law as \lean{Landauer.landauer\_bit\_erasure} and \lean{Landauer.landauer\_m\_bit\_erasure}. Bekenstein's bound limits the entropy that a system of a given energy and size can hold \cite{bekenstein1981}. The Margolus--Levitin theorem and its refinements bound the rate at which a system of given energy can pass from one orthogonal state to the next, so the number of distinguishable states visited in a time interval is an integer bounded in proportion to energy and time \cite{margolus1998,levitin2009}; Lloyd collects these and related limits \cite{lloyd2000}. Shannon's theorems bound how many distinguishable symbols a band-limited channel can carry \cite{shannon1948,shannon1949}.
+
+\tagread{} On the programme's reading, measured time is the count of completed records. A clock is a registrar of this kind: it reports an integer (or a decimal string of digits), and what it reports is how many of its own cycles have been completed. The rate bound \eqref{eq:rate-bound} is not an idealisation that a better clock removes; it is the statement that a record takes time to write.
+
+\section{Change between records}\label{sec:silent}
+
+\subsection{Silent change}
+
+\tagthm{} A trajectory $x:\mathbb{R}\to X$ in a metric space undergoes \emph{silent change} with respect to a registrar $C$ (\lean{SilentChange}) when there are $s<t$ such that
+\begin{equation}\label{eq:silent}
+\vol\{u\in(s,t)\mid x(u)\neq x(s)\}>0,\qquad C.\mathrm{count}(s)=C.\mathrm{count}(t),\qquad \dist\bigl(x(s),x(t)\bigr)>0.
+\end{equation}
+The state differs from its value at $s$ on a set of positive Lebesgue measure inside an interval throughout which no write is completed. The first condition follows from the others when the trajectory is continuous up to $t$: if $x(s)\neq x(t)$ and $x$ is continuous at $t$ within $[s,t]$, then the set in \eqref{eq:silent} has positive measure (\lean{positive\_measure\_of\_displacement}).
+
+\begin{theorem}[Change on any arc; \tagthm{}]\label{thm:arc}
+Let $C$ be any \lean{RegisteredClock}, let $a<b$, let $x$ be continuous on $[a,b]$, and let $x(a)\neq x(b)$. Then there are $s,t\in[a,b]$ with $s<t$, $C.\mathrm{count}(s)=C.\mathrm{count}(t)$ and $x(s)\neq x(t)$ (\lean{silent\_change\_on\_arc}).
+\end{theorem}
+
+The proof is a counting argument. The distances $\dist(x(a),x(u))$ for $u\in[a,b]$ cover a real interval, by the intermediate value theorem. Only finitely many counter values occur on $[a,b]$, since the count is monotone. If the state were constant on every set of times sharing a counter value, the interval would be covered by finitely many points. Hence some displacement occurs between two times that share a counter value, and \lean{positive\_measure\_of\_displacement} upgrades it to \eqref{eq:silent}. The module's own preamble records the limits of the argument: it concerns continuous paths in a metric state space, and a discontinuous history can jump exactly when its counter ticks.
+
+\subsection{Two concrete instances}
+
+\begin{theorem}[A law that changes while nothing is written; \tagthm{}]\label{thm:change-without-records}
+Let $W$ be a triple of slices with nonzero separating-test commutator $S(W)\neq0$ (\lean{CodeShadow.HasTriangleContent}). Then the trajectory $x(t)=e^{t}\,W$ is continuous and injective, each $x(t)$ carries triangle content and is synchronised with $W$ in the sense of \lean{InfiniteWhole.BaseSliceSync}, and $x$ undergoes silent change with respect to the clock \lean{syncClock}, which never writes (\lean{change\_without\_records}).
+\end{theorem}
+
+\begin{theorem}[A unitary orbit changes while nothing is written; \tagthm{}]\label{thm:unitary}
+Let $H$ be a Hermitian matrix with $\hbar=1$ and let $\rho$ be a matrix with $H\rho\neq\rho H$. Put $U(t)=e^{-iHt}$ (\lean{Quantum.propagator}). Then the orbit $x(t)=U(t)\,\rho\,U(t)^{*}$ undergoes silent change with respect to \lean{syncClock} (\lean{unitary\_change\_without\_records}). The library proves separately that $U(t)$ is unitary (\lean{Quantum.propagator\_unitary}) and that it carries a density matrix to a density matrix (\lean{Quantum.propagator\_preserves\_density}).
+\end{theorem}
+
+\tagphys{} The orbit in Theorem~\ref{thm:unitary} is the solution of the von Neumann equation $\dot\rho=-i[H,\rho]$, which is the Schr\"odinger-picture evolution of a closed quantum system \cite{nielsenchuang}. The hypothesis $H\rho\neq\rho H$ says that $\rho$ does not commute with the Hamiltonian, so that the state moves.
+
+\tagthm{} The proof of Theorem~\ref{thm:unitary} uses the derivative of the orbit at zero, $\dot\rho(0)=-i(H\rho-\rho H)$ (\lean{Quantum.unitary\_orbit\_deriv}). If the orbit were constant this derivative would vanish, forcing $H\rho=\rho H$.
+
+Figure~\ref{fig:silent} shows a computed instance of Theorem~\ref{thm:unitary}: a pure state of four parts ($16$ dimensions) under a generic Hermitian Hamiltonian, with a registrar that writes at integer crossings of its accumulated work. The state moves at every instant. The record moves only at the writes.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig1_silent_change.pdf}
+\caption{Silent change on a unitary orbit (\lean{unitary\_change\_without\_records}). (a)~Three expectation values of a 16-dimensional state under the evolution $\rho(t)=e^{-iHt}\rho(0)e^{iHt}$, for a random Hermitian $H$ and a basis state $\rho(0)$. The Hamiltonian is scaled so that the mean Hilbert--Schmidt speed is one. Ticks above the curve mark completed writes; the shaded band is one interval without a write. (b)~Hilbert--Schmidt distance from the last registered state against the threshold $\theta=1$. (c)~Cumulative work $\int\min(v/\theta,B)\,dt$ with $B=4$ and the integer count $\lfloor\cdot\rfloor$, as defined in \lean{Consciousness.CodeLayer}.}
+\label{fig:silent}
+\end{figure}
+
+\subsection{Threshold registrars}
+
+\tagthm{} The module \lean{Consciousness} defines a code-forming layer as a bandwidth $B>0$ and a threshold $\theta>0$ (\lean{Consciousness.CodeLayer}). For a nonnegative change rate $v$ the write rate is
+\begin{equation}\label{eq:rate}
+\mathrm{rate}(v)=\min\!\left(\frac{v}{\theta},\,B\right),
+\end{equation}
+and on an interval $[a,b]$ the layer accumulates $\mathrm{registeredTime}=\int_a^b\mathrm{rate}(v)$ (\lean{CodeLayer.registeredTime}) and writes $\mathrm{recordsWritten}=\bigl\lfloor\mathrm{registeredTime}\bigr\rfloor$ records (\lean{CodeLayer.recordsWritten}). The accumulated change of the whole is $A(a,b)=\int_a^b v$ (\lean{CodeLayer.accumulatedChange}). Two ceilings hold (\lean{CodeLayer.registeredTime\_le\_bandwidth\_mul}, \lean{CodeLayer.registeredTime\_le\_accumulatedChange\_div}):
+\begin{equation}\label{eq:ceilings}
+\mathrm{registeredTime}\le B\,(b-a),\qquad \mathrm{registeredTime}\le \frac{A(a,b)}{\theta}.
+\end{equation}
+
+\begin{theorem}[Experience below threshold; \tagthm{}]\label{thm:threshold}
+Let $L$ be a \lean{Consciousness.CodeLayer} and let $v\ge0$ be integrable on $[a,b]$, $a\le b$. If $L.\mathrm{recordsWritten}\,v\,a\,b>0$ then $\theta\le A(a,b)$ and there is $t\in[a,b]$ with $v(t)>0$ (\lean{Consciousness.IsConscious}). If $A(a,b)<\theta$ then $L.\mathrm{recordsWritten}\,v\,a\,b=0$ (\lean{experience\_and\_threshold}).
+\end{theorem}
+
+\begin{theorem}[Change before the first record; \tagthm{}]\label{thm:subthreshold}
+For every code layer $L$ there is $b>0$ such that the unit-speed history has metric speed one and is conscious throughout $[0,b]$, writes no record on $[0,t]$ for any $t\le b$, and yet has accumulated strictly positive registered time on $[0,b]$ (\lean{subthreshold\_experience}). The proof uses $b=\theta/2$.
+\end{theorem}
+
+Theorems~\ref{thm:threshold} and~\ref{thm:subthreshold} make the threshold explicit. Below $\theta$ of accumulated change nothing is written, although the registered time of the layer is already positive; the integer record and the real-valued work part company. Figure~\ref{fig:count} computes both ceilings \eqref{eq:ceilings} for a trajectory with varying speed and compares them with the integer record.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_write_count.pdf}
+\caption{Write count against Hilbert--Schmidt change for a threshold registrar (\lean{experience\_and\_threshold}, \lean{Consciousness.CodeLayer}). An eight-dimensional state evolves under a Hamiltonian whose strength varies in time, with the trajectory label rescaled to give mean speed $v=\|[H,\rho]\|_{\HS}=1$ on average. (a)~Change rate $v$ and write rate $\min(v/\theta,B)$ for $\theta=1$, $B=1.6$. (b)~Records against accumulated change $A(T)$. The integer record $\lfloor\int\min(v/\theta,B)\rfloor$ obeys both ceilings in \eqref{eq:ceilings}. The separate threshold-reset count (one write per displacement of at least $\theta$ from its last reset state) obeys the arc-length ceiling $A/\theta$. (c)~Records by a fixed horizon $T$ against the threshold $\theta$, for three bandwidths. Where $A(T)<\theta$ no record is written at all.}
+\label{fig:count}
+\end{figure}
+
+\tagread{} Theorems~\ref{thm:arc}--\ref{thm:subthreshold} are read as follows. The record is a step function. Change is not. Between two steps the state has moved, by an amount that no entry of the record reports. That motion is what the programme calls metatime: change that occurs whether or not it is registered.
+
+\section{A parameter beyond every count}\label{sec:parameter}
+
+\subsection{What the theorem says}
+
+\tagthm{} Two definitions frame the main local result. A parameter $p:\mathbb{R}\to\mathbb{R}$ is \emph{complete} for a trajectory $x$ (\lean{Complete}) when the state is a function of the parameter: there is $\mathrm{stateAt}:\mathbb{R}\to X$ with $\mathrm{stateAt}(p(t))=x(t)$ for all $t$. A parameter is \emph{registered} (\lean{Registered}) when it is a read-out of the write count: there is $\mathrm{read}:\mathbb{N}\to\mathbb{R}$ with $\mathrm{read}(C.\mathrm{count}(t))=p(t)$ for all $t$.
+
+\begin{theorem}[Consequences of silent change; \tagthm{}]\label{thm:parameters}
+If $x$ undergoes silent change with respect to $C$ (\lean{SilentChange}) then:
+\begin{enumerate}
+  \item there is a strictly monotone complete parameter for $x$;
+  \item no complete parameter for $x$ is registered;
+  \item for every monotone $\mathrm{read}:\mathbb{N}\to\mathbb{R}$, the read-out $\mathrm{read}\circ C.\mathrm{count}$ is monotone, is not injective, and is constant on every interval $[a,b]$ with $C.\mathrm{count}(a)=C.\mathrm{count}(b)$ (\lean{parameters\_of\_silent\_change}).
+\end{enumerate}
+\end{theorem}
+
+The first clause is witnessed by the identity parameter, $p=\mathrm{id}$. The theorem therefore does not assert that a particular system has a nontrivial complete parameter; it asserts that whenever silent change occurs, every complete parameter lies outside the reach of the counter. The second clause is the content: if a complete parameter were registered, two times with equal counts would have equal states, contrary to \eqref{eq:silent}. The third clause records what any count-based clock looks like: a monotone many-to-one read-out that is flat on every write-free interval.
+
+\begin{theorem}[Metatime is necessary; \tagthm{}]\label{thm:necessary}
+Assume \lean{CodeShadow.HasTriangleContent} for $W$ and let $C$ be a \lean{RegisteredClock}. Let $x:\mathbb{R}\to X$ be continuous on $[a,b]$ with $a<b$ and $x(a)\neq x(b)$. Then \lean{MetatimeDescription} $W\;x\;C$ holds (\lean{metatime\_necessary}).
+\end{theorem}
+
+\lean{MetatimeDescription} is a structure with seven fields, and it is worth saying exactly which of them depend on the arc. The field \lean{MetatimeDescription.synchronisation} is Theorem~\ref{thm:change-without-records} applied to $W$, and it uses only the triangle content of $W$. The fields \lean{MetatimeDescription.silent}, \lean{MetatimeDescription.parameter}, \lean{MetatimeDescription.necessary} and \lean{MetatimeDescription.projection} are Theorems~\ref{thm:arc} and~\ref{thm:parameters} applied to the arc; they use only that $x$ moves on a compact interval and that the count is monotone with finite range there. The fields \lean{MetatimeDescription.continuum} and \lean{MetatimeDescription.globalClock} are Theorems~\ref{thm:continuum} and~\ref{thm:global} below, and they hold for every channel and every set of parts, independently of $x$. The theorem bundles three separate things; the module's own preamble says so, noting that neither the continuum bound nor the relativistic obstruction by itself asserts that a particular trajectory changes.
+
+Figure~\ref{fig:chain} shows how the results depend on one another.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=black!60, rounded corners=1.5pt, align=center, inner sep=4pt, minimum height=1.05cm, text width=3.22cm},
+  hyp/.style={fill=black!6, dashed},
+  arr/.style={-{Stealth[length=2mm]}, draw=black!70, line width=0.5pt}]
+\node[box] (clock) at (0,3.5) {\lean{RegisteredClock}\\ rate bound \eqref{eq:rate-bound}};
+\node[box] (arc) at (4.6,3.5) {\lean{silent\_change\_on\_arc}\\ continuous arc with distinct ends};
+\node[box] (param) at (9.2,3.5) {\lean{parameters\_of\_silent\_change}\\ complete, never registered};
+\node[box] (law) at (0,1.3) {\lean{change\_without\_records}\\ triangle content};
+\node[box] (main) at (4.6,1.3) {\lean{metatime\_necessary}\\ \lean{MetatimeDescription}};
+\node[box] (cont) at (9.2,1.3) {\lean{change\_beyond\_every\_record}\\ no record within any deadline};
+\node[box] (glob) at (9.2,-0.9) {\lean{no\_global\_registered\_time}\\ frames and parts};
+\node[box, hyp] (h1) at (0,-0.9) {\lean{Hinge.H1} (hypothesis)\\ K41 record cells $\Rey^{9/4}$};
+\node[box] (nine) at (4.6,-0.9) {\lean{metatime\_from\_nine\_fourths}\\ own time $\ge\Rey^{9/4}/B$};
+\draw[arr] (clock) -- (arc);
+\draw[arr] (arc) -- (param);
+\draw[arr] (param) -- (main);
+\draw[arr] (law) -- (main);
+\draw[arr] (cont) -- (main);
+\draw[arr] (glob) -- (main);
+\draw[arr] (main) -- (nine);
+\draw[arr] (h1) -- (nine);
+\end{tikzpicture}
+\caption{How the results of \lean{Unification.Metatime} depend on one another. White boxes are unconditional theorems. The shaded box is a hypothesis of \lean{Unification.Hinge} together with Kolmogorov's scaling law, and \lean{metatime\_from\_nine\_fourths} is an implication from it. The continuum and frame obstructions enter \lean{metatime\_necessary} as fields that do not depend on the trajectory.}
+\label{fig:chain}
+\end{figure}
+
+\subsection{What the theorem does not say}
+
+Reading~\ref{read:metatime} in Section~\ref{sec:scope} names metatime. Three limits of Theorem~\ref{thm:necessary} should be stated first; they are properties of the theorem, not readings.
+\begin{enumerate}
+  \item The complete parameter is the real argument of the trajectory. The theorem shows that this argument cannot be recovered from a write count. It does not single out a parameter, and it places no metric on it beyond what the state space supplies.
+  \item The theorem is about a trajectory that is assumed to move. It is not a proof that any particular physical system moves between two writes of any particular registrar.
+  \item The theorem says nothing about dynamics. It does not say how fast the unregistered change proceeds, only that it occurs on a set of positive measure.
+\end{enumerate}
+
+\section{Change beyond every record}\label{sec:continuum}
+
+The results so far concern one registrar watching one trajectory. The next two concern the law itself, and neither depends on a trajectory.
+
+\tagthm{} A \emph{separated-product record} of size $r$ for a trilinear law $L$ is a sum of $r$ terms, each a product of three linear forms. \lean{InfiniteWhole.HasBorderRankLe} $r\;L$ holds when $L$ is a pointwise limit of laws with separated-product records of size at most $r$.
+
+\tagphys{} The least such $r$ is the border rank of the law \cite{strassen1983,burgisser1997}; the exact version is the tensor rank introduced in the study of matrix multiplication \cite{strassen1969}.
+
+\tagthm{} The object of study is the polarised triad law of the incompressible Navier--Stokes nonlinearity on solenoidal fields over $\mathbb{Z}^3$, \lean{InfiniteWhole.fullSymTriadLaw}, and its restriction \lean{InfiniteWhole.truncSymTriadLaw} $T$ to a finite truncation $T$ (\lean{InfiniteWhole.truncSymTriadLaw\_isRestriction\_full}).
+
+\begin{theorem}[No finite record; \tagthm{}]\label{thm:continuum}
+Let $r$ be a natural number and $ch$ a \lean{BoundedRateChannel} of rate $B$.
+\begin{enumerate}
+  \item The full triad law has no separated-product record of size $r$ (\lean{InfiniteWhole.fullSymTriadLaw\_no\_finite\_borderRank}).
+  \item \lean{ContinuumObstruction} $ch$ holds (\lean{change\_beyond\_every\_record}): there are no numbers of cells $n$ and duration $\Delta t$ with $n\le B\,\Delta t$ and \lean{InfiniteWhole.HasBorderRankLe} $n$ \lean{InfiniteWhole.fullSymTriadLaw}; and for every time budget there is a truncation $T$ for which there are no $n$ and $\Delta t$ within the budget with $n\le B\,\Delta t$ and \lean{InfiniteWhole.HasBorderRankLe} $n$ \lean{InfiniteWhole.truncSymTriadLaw} $T$.
+\end{enumerate}
+\end{theorem}
+
+The proof is constructive. For each $m\ge1$ the truncation \lean{InfiniteWhole.blockTrunc} $m$ consists of $m$ decoupled copies of a minimal triad at scales $3^t$, and its polarised law has border rank at least $2m+1$ (\lean{InfiniteWhole.blockTrunc\_sym\_borderRank\_ge}); the border rank of the truncations is therefore unbounded (\lean{InfiniteWhole.truncations\_borderRank\_unbounded}). The first clause follows because a record of the full law would restrict to every truncation. For the second, given a budget, choose $N>B\cdot\mathrm{budget}$ and take $T=\,$\lean{InfiniteWhole.blockTrunc} $(N+1)$ (\lean{InfiniteWhole.continuum\_measurement\_time\_unbounded}).
+
+\tagthm{} The same construction bounds the heat of the record. For every registrar and every heat bound $Q$ there is a truncation whose separated record dissipates more than $Q$ (\lean{InfiniteWhole.continuum\_registration\_heat\_unbounded}), and one truncation exceeds any given heat and time bounds together (\lean{InfiniteWhole.continuum\_registration\_heat\_and\_time\_unbounded}). The code layer of Section~\ref{sec:silent} is covered in the same form (\lean{InfiniteWhole.continuum\_codeLayer\_recordsWritten\_time\_unbounded}).
+
+\tagphys{} The heat statements take Landauer's principle through the registrar structure \lean{Unification.Registration} \cite{landauer1961,bennett2003}.
+
+\begin{reading}[Change beyond every record]\label{read:beyond}
+For any registrar and any deadline, part of the law cannot be written in time. On the programme's reading, that part of the law's change is metatime: it proceeds whether or not any record of it exists.
+\end{reading}
+
+The reading has a narrow base. Theorem~\ref{thm:continuum} is a statement about separated-product descriptions of a law. It does not assert that a trajectory changes, and it does not describe a physical experiment in which a law is written out. It says that the cost of the separated record has no finite ceiling.
+
+\section{No global registered time}\label{sec:global}
+
+\subsection{Across frames}
+
+\tagphys{} Einstein's 1905 analysis of simultaneity shows that two events simultaneous in one inertial frame are not simultaneous in another \cite{einstein1905}.
+
+\tagthm{} In \lean{Unification.Simultaneity} an event is a pair $(t,x)$ (\lean{Simultaneity.Event}, with $c=1$), and a boost of velocity $|v|<1$ acts by
+\begin{equation}\label{eq:boost}
+(t,x)\longmapsto\bigl(\gamma(v)(t-vx),\;\gamma(v)(x-vt)\bigr),\qquad \gamma(v)=(1-v^2)^{-1/2},
+\end{equation}
+the transformation forced by Einstein's two postulates (\lean{Simultaneity.einstein\_postulates\_force\_lorentz\_boost}), which preserves the interval $-t^2+x^2$ (\lean{Simultaneity.boost\_preserves\_interval}).
+
+\begin{theorem}[No central clock; \tagthm{}]\label{thm:noclock}
+Let $\tau:\mathbb{R}\times\mathbb{R}\to\mathbb{R}$ satisfy $\tau(\mathrm{boost}(v,e))=\tau(e)$ for every $v$ and every event $e$. Then for every $x\neq0$ it is not the case that $t_1<t_2$ implies $\tau(t_1,x)<\tau(t_2,x)$ (\lean{Simultaneity.no\_central\_clock\_at\_nonzero\_x}). Hence no such $\tau$ orders events at every fixed position (\lean{Simultaneity.not\_exists\_central\_clock}), and the structure \lean{Simultaneity.GlobalCentralClock} is empty (\lean{Simultaneity.no\_central\_clock}).
+\end{theorem}
+
+The proof uses the velocity $v=3/5$, for which $\gamma=5/4$. The event $(0,\tfrac45x)$ is carried to $(-\tfrac35x,\;x)$ by $v=3/5$ and to $(\tfrac35x,\;x)$ by $v=-3/5$. Both images lie on the line $x=\text{constant}$, at times $\mp\tfrac35x$, so $\tau$ takes the same value at two times that a clock at $x$ would have to order. Figure~\ref{fig:noclock} shows the orbit.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig5_no_central_clock.pdf}
+\caption{The obstruction of \lean{Simultaneity.no\_central\_clock\_at\_nonzero\_x}, computed from the boost \eqref{eq:boost}. (a)~Boost orbits $-t^2+x^2=\text{constant}$ through events on the line $x=x_0$. The highlighted orbit passes through $(0,\tfrac45x_0)$ and meets the line at $(-\tfrac35x_0,x_0)$ and $(\tfrac35x_0,x_0)$. A read-out that is the same along an orbit takes one value at two times on the line. (b)~The coordinates of $(0,\tfrac45x_0)$ under boosts $v\in(-0.9,0.9)$; at $v=\pm3/5$ the event has $x'=x_0$ and $t'=\mp\tfrac35x_0$.}
+\label{fig:noclock}
+\end{figure}
+
+\subsection{Across parts}
+
+\tagthm{} In \lean{Unification.Clocks} the parts form a finite type $\iota$ and the pair data is an array $X:\iota\to\iota\to\mathbb{R}$ with every entry nonzero. A clock-origin shift assigns a nonzero factor $u_i$ to each part and acts by
+\begin{equation}\label{eq:shift}
+X_{ij}\longmapsto u_i\,X_{ij}\,u_j^{-1}
+\end{equation}
+(\lean{Clocks.shiftAction}). A loop product is $\mathrm{cycleProd}(X,c)=\prod_r X_{c(r)c(r+1)}$ around a cycle $c$ (\lean{Clocks.cycleProd}); its cases of length one, two and three are the diagonal entries, the two-cycles $X_{ij}X_{ji}$ and the triangles $X_{ij}X_{jk}X_{ki}$ (\lean{Clocks.cycleProd\_len1}, \lean{Clocks.cycleProd\_len3}).
+
+\begin{theorem}[Entries move, loops do not; \tagthm{}]\label{thm:clock}
+Take a finite set of parts and allow each shift factor $u_i$ to range over all nonzero scalars of a field of characteristic zero. Then:
+\begin{enumerate}
+  \item loop products are unchanged by every clock shift (\lean{Clocks.cycleProd\_shiftAction});
+  \item two arrays with nonzero entries lie in the same shift orbit if and only if every loop product agrees on them (\lean{Clocks.sameOrbit\_iff\_cycles});
+  \item a function on nonzero pair data is unchanged by every clock shift if and only if it is a function of the loop products (\lean{Clocks.shiftInvariant\_iff\_factors\_through\_cycles});
+  \item for parts $i\neq j$ the entry $X\mapsto X_{ij}$ is not unchanged by every clock shift (\lean{Clocks.entry\_not\_shiftInvariant}); a shift that changes it is given explicitly by $u_i=c\neq1$, $u_k=1$ otherwise (\lean{Clocks.exists\_shift\_changing\_entry});
+  \item given a central clock, that is a synchronising process together with a choice of one representative per orbit (\lean{Clocks.CentralClock}), every entry becomes a function on the orbit space (\lean{Clocks.CentralClock.entry\_shiftInvariant}) and every loop product is preserved (\lean{Clocks.CentralClock.fix\_preserves\_cycles}). The explicit choice \lean{Clocks.masterClockFix} $i_0$ uses $u_k=X_{i_0k}$; it is unchanged by clock shifts (\lean{Clocks.masterClockFix\_shiftInvariant}) and makes the row of part $i_0$ constant (\lean{Clocks.masterClockFix\_baseRow}).
+\end{enumerate}
+\end{theorem}
+
+Figure~\ref{fig:clock} illustrates loop invariance for six parts using complex phase shifts. For that smaller group, every $|X_{ij}|$ is invariant as well. Identical loop products can therefore occur on different phase-shift orbits (\lean{Clocks.norm\_shiftAction\_of\_phase}, \lean{Clocks.equal\_cycles\_not\_phase\_orbit}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig4_clock_theorem.pdf}
+\caption{The clock theorem of \lean{Unification.Clocks}, computed for six parts with random nonzero pair data and random phase shifts. (a,~b)~Phases of $X_{ij}$ before and after the shifts \eqref{eq:shift}. (c)~Phase of each quantity before the shift against its phase after. Entries leave the diagonal (\lean{Clocks.entry\_not\_shiftInvariant}); triangles, two-cycles and diagonal entries stay on it (\lean{Clocks.cycleProd\_shiftAction}). (d)~After the clock fix \lean{Clocks.masterClockFix} the same entries return to the diagonal (\lean{Clocks.masterClockFix\_shiftInvariant}).}
+\label{fig:clock}
+\end{figure}
+
+\tagthm{} The two halves are combined in \lean{Unification.Metatime}.
+
+\begin{theorem}[No global registered time; \tagthm{}]\label{thm:global}
+For every finite set of parts $\iota$, \lean{GlobalObstruction} $\iota$ holds (\lean{no\_global\_registered\_time}):
+\begin{enumerate}
+  \item for every event count $\mathrm{count}:\mathrm{Event}\to\mathbb{N}$ and every read-out $\mathrm{read}:\mathbb{N}\to\mathbb{R}$ such that $\mathrm{read}\circ\mathrm{count}$ is the same in every boosted frame, it is not the case that $t<u$ implies $\mathrm{read}(\mathrm{count}(t,x))<\mathrm{read}(\mathrm{count}(u,x))$ for every $x$;
+  \item for every read-out $F$ of nonzero real pair data invariant under all nonzero-scalar shifts: $F$ factors through the loop products; for all $i\neq j$, $F$ is not injective; and there is no $\mathrm{decode}:\mathbb{R}\to\mathbb{R}$ with $\mathrm{decode}(F(X))=X_{ij}$ for all $X$.
+\end{enumerate}
+\end{theorem}
+
+The theorem's own preamble describes what it excludes. The first clause quantifies over all event counters and calibrations: no frame-independent count orders events at every fixed position. The second describes read-outs invariant under nonzero-scalar shifts on nonzero real pair data and excludes decoding an off-diagonal entry from any of them.
+
+\section{Metatime from nine-fourths}\label{sec:ninefourths}
+
+\tagphys{} Kolmogorov's 1941 theory gives the ratio of the integral scale to the dissipation scale in three-dimensional turbulence as $L/\eta=\Rey^{3/4}$, so that a flow of Reynolds number $\Rey$ has $(L/\eta)^3=\Rey^{9/4}$ resolved cells \cite{kolmogorov1991,frisch1995}.
+
+\tagthm{} In \lean{Unification.Turbulence}, \lean{Turbulence.KolmogorovScaling} is a structure whose field \lean{Turbulence.KolmogorovScaling.k41\_scale} states $L/\eta=\Rey^{3/4}$; the cell count is defined as $\mathrm{recordCells}=(L/\eta)^3$ and the theorem \lean{Turbulence.KolmogorovScaling.recordCells\_eq\_rpow} derives $\mathrm{recordCells}=\Rey^{9/4}$ from that field. In \lean{Unification.Hinge}, a \lean{Hinge.Flow} bundles a finite truncation of the Navier--Stokes law, a viscosity, a scaling and a finite record, and \lean{Hinge.H1} is the hypothesis with two fields: the truncation contains a minimal triad (\lean{Hinge.H1.has\_triad}), and the record resolves at least the Kolmogorov cell count (\lean{Hinge.H1.record\_resolves\_kolmogorov}). \lean{Hinge.H1} is a hypothesis of the library, not a theorem. Its first field gives the law triangle content (\lean{Hinge.H1.hasTriangleContent}); its second gives $\Rey^{9/4}\le|\mathrm{record}|$ (\lean{Hinge.record\_card\_ge\_re\_nine\_fourths}).
+
+\begin{theorem}[Write time from $\Rey^{9/4}$; \tagthm{}, conditional on \lean{Hinge.H1}]\label{thm:ninefourths}
+Let a flow satisfy \lean{Hinge.H1}. Let $x$ be continuous on $[a,b]$ with $a<b$ and $x(a)\neq x(b)$, and let $C$ be a \lean{RegisteredClock} of rate $B$. Then \lean{MetatimeDescription} holds for the law's slices, $x$ and $C$; and for all $s\le t$, if $C.\mathrm{work}(s)=0$ and $|\mathrm{record}|\le C.\mathrm{count}(t)$, then
+\begin{equation}\label{eq:ninefourths}
+\frac{\Rey^{9/4}}{B}\;\le\;C.\mathrm{ownTime}(t)-C.\mathrm{ownTime}(s)
+\end{equation}
+(\lean{metatime\_from\_nine\_fourths}).
+\end{theorem}
+
+The second part is the chain of three inequalities: $\Rey^{9/4}\le|\mathrm{record}|\le\mathrm{count}(t)\le B\,(\tau(t)-\tau(s))$, of which the first is \lean{Hinge.record\_card\_ge\_re\_nine\_fourths}, the second is the premise, and the third is \lean{RegisteredClock.count\_from\_reset}. In words: a registrar that has written as many records as the flow's record has cells has spent at least $\Rey^{9/4}/B$ of its own time. Figure~\ref{fig:bound} shows the bound.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_write_bound.pdf}
+\caption{The write-time bound \eqref{eq:ninefourths} (\lean{metatime\_from\_nine\_fourths}). (a)~Least own time $\Rey^{9/4}/B$ against Reynolds number for several channel rates $B$, in cells per second. The guide shows one decade in $\Rey$ raising the bound by $9/4$ decades. (b)~$\log_{10}$ of the bound over the $(\Rey,B)$ plane; the contours are straight lines because $\log_{10}t=\tfrac94\log_{10}\Rey-\log_{10}B$. (c)~The record that has to be held: $L/\eta=\Rey^{3/4}$ per direction and $N=(L/\eta)^3=\Rey^{9/4}$ cells (\lean{Turbulence.KolmogorovScaling.recordCells\_eq\_rpow}).}
+\label{fig:bound}
+\end{figure}
+
+Three things about Theorem~\ref{thm:ninefourths} should be kept in view. Its premise is a hypothesis; \lean{Hinge.H1} is stated in the library as a hypothesis and the Kolmogorov law is an input field of \lean{Turbulence.KolmogorovScaling}. The exponent $9/4$ enters through that law alone. And the bound is a lower bound on the registrar's own time: it says nothing about the flow, and nothing about how the flow changes while the record is being written.
+
+\subsection{Registered time when change outruns the layer}
+
+\tagthm{} The code layer of Section~\ref{sec:silent} has three proved limits when the change rate $v$ grows without bound (\lean{Consciousness.time\_dilation\_rate\_saturates}, \lean{Consciousness.time\_dilation\_ratio\_tendsto\_zero}, \lean{Consciousness.upstream\_fraction\_tendsto\_one}, collected in \lean{Consciousness.pushResponse\_time\_dilation}): the write rate tends to $B$; the ratio of registered time to change tends to $0$; and the fraction
+\begin{equation}\label{eq:upstream}
+\frac{v-\theta\,\mathrm{rate}(v)}{v}
+\end{equation}
+tends to $1$. Above saturation two change rates with $\mathrm{rate}=B$ produce exactly the same registered time (\lean{Consciousness.hinge\_recordTime\_blind\_above\_saturation}). Figure~\ref{fig:saturation} plots the three quantities.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig6_saturation.pdf}
+\caption{The code layer \lean{Consciousness.CodeLayer} in units of one threshold, with $\theta=1$ and $B=1$. (a)~Write rate $\min(v/\theta,B)$. (b)~Registered time per unit change, equal to $1/\theta$ below $v=B\theta$ and to $B/v$ above it (\lean{Consciousness.dilationRatio\_eq\_inv\_threshold\_of\_unsaturated}, \lean{Consciousness.dilationRatio\_lt\_unsaturated\_of\_saturated}). (c)~The fraction of change upstream of the record, which tends to $1$ (\lean{Consciousness.upstream\_fraction\_tendsto\_one}).}
+\label{fig:saturation}
+\end{figure}
+
+\begin{reading}[Registered time slows under hard push]\label{read:dilation}
+When the whole changes faster than the layer can write, the record keeps time at the rate $B$ regardless. What is registered grows more slowly than what changes. On the programme's reading, the excess is metatime: change that proceeds upstream of the record.
+\end{reading}
+
+\section{Prior work, the reading, and the scope of experiments}\label{sec:scope}
+
+\subsection{Time without an external clock in physics and in biology}
+
+\tagphys{} Several lines of work treat time as something recovered from a system rather than given in advance. Page and Wootters describe dynamics by stationary observables and recover time from correlations between a system and a clock subsystem \cite{pagewootters1983}. Rovelli's relational quantum mechanics takes physical quantities to be relative to other systems \cite{rovelli1996}. Connes and Rovelli derive a time flow from the state in generally covariant quantum theories \cite{connesrovelli1994}. Pattee separates rate-dependent dynamics from rate-independent symbols across an epistemic cut \cite{pattee2001}. These are prior statements of the theme. Nothing in this paper adds to them as physics; the contribution of \lean{Unification.Metatime} is to prove, for a registrar with a finite rate and a trajectory that moves, that the registrar's count cannot be a complete description of the trajectory.
+
+\begin{reading}[Metatime is change itself, registered or not]\label{read:metatime}
+A high-dimensional whole does not carry a clock. It changes. Measured time is the count of the records a registrar has written. Metatime is the change itself, of which that count reports a part. It is not a second clock beneath the first, because Theorem~\ref{thm:parameters} says that no read-out of the count is injective. It is not a frozen block, because the state moves between writes (Theorem~\ref{thm:arc}). In the terms of Section~\ref{sec:parameter}, the complete parameter whose existence Theorem~\ref{thm:parameters} records is the formal counterpart of metatime.
+\end{reading}
+
+The reading is consistent with the theorems, and the theorems do not establish it. What is proved is that a count cannot be complete for a trajectory that moves. That a particular whole should be called timeless, or that its change deserves a name distinct from time, is a reading.
+
+\subsection{Scope of experiments on subjective time}
+
+\tagphys{} The experimental psychology of time perception measures duration judgements, the production and reproduction of intervals, and their distortions \cite{grondin2010,eagleman2008}. In the best-known class of models a pacemaker emits pulses, an accumulator counts them, and the count is compared with a remembered reference \cite{treisman1963,gibbon1984}. Models have also been proposed that have no dedicated clock, timing being carried by the state of a network or by the dynamics of a neural population \cite{karmarkar2007,ivry2008,zhou2022}. In all of these designs the measured quantity is a report: one number per trial, or a few. One result may stand for the kind of finding that is discussed: Stetson and colleagues found that the apparent slowing of time during a frightening fall did not correspond to a heightened temporal resolution of perception \cite{stetson2007}.
+
+Such experiments are low-dimensional by design, and that is the appropriate design for their questions. \tagread{} The pacemaker--accumulator model has three elements, a pulse rate, an accumulated count and a comparison level, and they correspond to the bandwidth, the accumulated work and the threshold that \lean{Consciousness.CodeLayer} defines. A duration report is a read-out of the accumulator. When silent change occurs, the third clause of Theorem~\ref{thm:parameters} says that every monotone read-out of a count is constant on every write-free interval and is not injective. A report of this kind therefore does not measure change of a high-dimensional whole that the accumulator has not registered, in the same sense in which the write count does not.
+
+It follows that a null result in such an experiment, for instance no change in reported duration under some manipulation, shows that the report did not change. It does not show that no unregistered change occurred, and it is neither evidence for nor evidence against metatime. This is a statement of scope and not a criticism of the experiments or of the models: the experiments were not designed to measure the change of a high-dimensional whole, and their conclusions hold for what they do measure. The consequence for the programme is symmetrical. The reading is not threatened by these nulls, and it is not supported by any psychophysical result either. For a design of this kind the reading is not an empirical claim. It would become one only through data that resolve the state of the whole and not only a scalar report.
+
+\section{Verification and epistemic audit}\label{sec:audit}
+
+\lean{Unification/Metatime} contains fourteen theorems. Each is proved from the definitions of the module and the theorems of the modules it imports, and the file ends with an explicit \lean{\#print axioms} command for each. The repository's verification convention is Lean \texttt{v4.34.1} with Mathlib, no \lean{sorry} or \lean{admit}, and no axioms beyond \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}; the audit script \lean{./verify.sh} in \lean{lean/mathlib/} rebuilds the library and checks this.
+
+Table~\ref{tab:theorems} lists the fourteen theorems with their hypotheses. Table~\ref{tab:physics-reading} separates the standard physics and mathematics from the readings.
+
+\begin{table}[ht]
+\centering
+\caption{The fourteen theorems of \lean{Unification/Metatime}.}
+\label{tab:theorems}
+\scriptsize
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}p{0.39\textwidth} >{\raggedright\arraybackslash}p{0.23\textwidth} @{}}
+\toprule
+Theorem & Proved statement & Hypotheses \\
+\midrule
+\leantab{RegisteredClock.count\_mono} & the count never decreases & \leantab{RegisteredClock} \\
+\leantab{RegisteredClock.count\_from\_reset} & $\mathrm{count}(t)\le B(\tau(t)-\tau(s))$ & $s\le t$, $w(s)=0$ \\
+\leantab{RegisteredClock.writes\_in\_unit} & $\mathrm{count}(s)+|\mathrm{writes}(s,t)|=\mathrm{count}(t)$ and $|\mathrm{writes}(s,t)|\le\lceil B\rceil$ & own-time window of length at most $1$ \\
+\leantab{positive\_measure\_of\_displacement} & the state differs from $x(s)$ on a set of positive measure in $(s,t)$ & $s<t$, continuity at $t$ within $[s,t]$, $x(s)\neq x(t)$ \\
+\leantab{change\_without\_records} & $t\mapsto e^{t}W$ is a silent change for \leantab{syncClock} & \leantab{HasTriangleContent W} \\
+\leantab{unitary\_change\_without\_records} & $t\mapsto U(t)\rho U(t)^{*}$ is a silent change for \leantab{syncClock} & $H$ Hermitian, $H\rho\neq\rho H$ \\
+\leantab{silent\_change\_on\_arc} & some displacement occurs between two equal counts & $x$ continuous on $[a,b]$, $x(a)\neq x(b)$ \\
+\leantab{parameters\_of\_silent\_change} & a complete parameter exists; none is registered; every \texttt{read} $\circ$ count is monotone, not injective and flat on write-free intervals & \leantab{SilentChange} \\
+\leantab{change\_beyond\_every\_record} & \leantab{ContinuumObstruction} & none, for any channel \\
+\leantab{no\_global\_registered\_time} & \leantab{GlobalObstruction} & none, for any finite set of parts \\
+\leantab{metatime\_necessary} & \leantab{MetatimeDescription} & \leantab{HasTriangleContent W}; $x$ continuous on $[a,b]$ with $x(a)\neq x(b)$ \\
+\leantab{experience\_and\_threshold} & a record implies $\theta\le A$ and $v>0$ somewhere; $A<\theta$ implies no record & $v\ge0$ integrable on $[a,b]$ \\
+\leantab{subthreshold\_experience} & the unit-speed history is conscious, writes nothing and has positive registered time on $[0,\theta/2]$ & none \\
+\leantab{metatime\_from\_nine\_fourths} & \leantab{MetatimeDescription} and $\Rey^{9/4}/B\le\tau(t)-\tau(s)$ & \leantab{Hinge.H1}; arc as above; $w(s)=0$; $|\mathrm{record}|\le\mathrm{count}(t)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t!]
+\centering
+\caption{Standard physics and mathematics on one side, readings on the other.}
+\label{tab:physics-reading}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.13\textwidth} >{\raggedright\arraybackslash}p{0.46\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth} @{}}
+\toprule
+Category & Statement & Citation and scope \\
+\midrule
+\tagphys{} & Resetting a bit dissipates at least $\kB T\ln2$ & \cite{landauer1961,bennett2003}; formalised in \lean{Unification.Landauer} \\
+\tagphys{} & Entropy and the capacity of a channel; sampling & \cite{shannon1948,shannon1949} \\
+\tagphys{} & Bekenstein's bound; the Margolus--Levitin limit; physical limits to computation & \cite{bekenstein1981,margolus1998,levitin2009,lloyd2000} \\
+\tagphys{} & Von Neumann evolution of a closed quantum system & \cite{nielsenchuang} \\
+\tagphys{} & Border rank and separated-product records & \cite{strassen1969,strassen1983,burgisser1997} \\
+\tagphys{} & Relativity of simultaneity; the Lorentz transformation from Einstein's postulates & \cite{einstein1905}; formalised in \lean{Unification.Simultaneity} \\
+\tagphys{} & Kolmogorov's 1941 scaling, $L/\eta=\Rey^{3/4}$ & \cite{kolmogorov1991,frisch1995}; an input field of \lean{Turbulence.KolmogorovScaling} \\
+\tagphys{} & Time recovered from correlations, relations or state & \cite{pagewootters1983,rovelli1996,connesrovelli1994} \\
+\tagphys{} & Rate-dependent dynamics against rate-independent symbols & \cite{pattee2001} \\
+\tagphys{} & Models and measurements of subjective duration & \cite{treisman1963,gibbon1984,grondin2010,eagleman2008,karmarkar2007,ivry2008,zhou2022,stetson2007} \\
+\midrule
+\tagread{} & Measured time is the record of change & Section~\ref{sec:records} \\
+\tagread{} & Change between writes is metatime & Section~\ref{sec:silent}, after Theorem~\ref{thm:subthreshold} \\
+\tagread{} & Change beyond every record & Reading~\ref{read:beyond}; Theorem~\ref{thm:continuum} concerns descriptions of a law, not a trajectory \\
+\tagread{} & Registered time slows when change outruns the layer & Reading~\ref{read:dilation} \\
+\tagread{} & Metatime is change itself, registered or not & Reading~\ref{read:metatime}; not established by any theorem \\
+\midrule
+\multicolumn{3}{@{}l@{}}{\emph{Hypothesis of the library, not a theorem and not a reading:} \lean{Hinge.H1} (\lean{Unification.Hinge}), used only in Theorem~\ref{thm:ninefourths}.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reproducibility.}
+From \lean{lean/mathlib/} with the pinned toolchain and Mathlib cache in place, \lean{lake env lean Unification/Metatime.lean} checks the module and prints the axiom line of each of its fourteen theorems, and \lean{./verify.sh} audits the whole library. The folder \lean{turbulence-ninefourths/metatime/} holds this paper, its bibliography and \lean{make\_figures.py}, which recomputes every figure and both animations from the formulas proved above and checks the identities numerically as it runs: that the write rate stays under $v/\theta$ and $B$, that the record stays under both ceilings of \eqref{eq:ceilings}, that loop products are unchanged by clock shifts to machine precision, and that the boost orbit of Figure~\ref{fig:noclock} meets the line $x=x_0$ at $\pm\tfrac35x_0$.
+
+\section{Concluding remarks}\label{sec:end}
+
+The module \lean{Unification.Metatime} proves a chain of statements about a registrar and a trajectory. A bounded-rate record counts in integers, and the count inherits the rate bound. A trajectory that moves continuously between two distinct states must move somewhere between two equal counts, and a unitary orbit is an instance. Below the threshold of a code layer no record is written although change accumulates. A complete parameter for such a trajectory cannot be read off the count, and every count-based read-out is flat on write-free intervals. For every deadline there is a truncation of the continuum triad law whose separated record cannot be written in time. No frame-independent event count orders events at every fixed position, and no read-out invariant under all nonzero-scalar shifts recovers an off-diagonal pair entry, although a choice of orbit representative defines each entry in that representative. Conditional on the hypothesis \lean{Hinge.H1} and on Kolmogorov's scaling, a registrar that has written a turbulent flow's record has spent at least $\Rey^{9/4}/B$ of its own time.
+
+Each link is a theorem about an abstract registrar. None of them says that a physical system, a brain or a turbulent flow has unregistered change in a measurable sense. The claim that metatime is change itself, registered or not, is a reading of the chain, and it has been kept apart from the chain throughout. Experiments on subjective time report a scalar and do not test the reading either way.
+
+What would extend the result is not more readings. It would be a system, physical or biological, shown to satisfy the hypotheses of Theorem~\ref{thm:necessary} or Theorem~\ref{thm:ninefourths} with its registrar identified; a treatment of histories that jump exactly when the counter ticks, which Theorem~\ref{thm:arc} excludes by continuity; and a formal account of the rate at which unregistered change proceeds, which the module does not give.
+
+{\small
+\setlength{\bibsep}{1pt}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+
+\end{document}

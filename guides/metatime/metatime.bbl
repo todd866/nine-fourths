@@ -1,0 +1,203 @@
+\begin{thebibliography}{27}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Einstein(1905)]{einstein1905}
+Albert Einstein.
+\newblock Zur {E}lektrodynamik bewegter {K}{\"o}rper.
+\newblock \emph{Annalen der Physik}, 322\penalty0 (10):\penalty0 891--921,
+  1905.
+\newblock \doi{10.1002/andp.19053221004}.
+
+\bibitem[Landauer(1961)]{landauer1961}
+Rolf Landauer.
+\newblock Irreversibility and heat generation in the computing process.
+\newblock \emph{IBM Journal of Research and Development}, 5\penalty0
+  (3):\penalty0 183--191, 1961.
+\newblock \doi{10.1147/rd.53.0183}.
+
+\bibitem[Bennett(2003)]{bennett2003}
+Charles~H. Bennett.
+\newblock Notes on {L}andauer's principle, reversible computation, and
+  {M}axwell's {D}emon.
+\newblock \emph{Studies in History and Philosophy of Science Part B: Studies in
+  History and Philosophy of Modern Physics}, 34\penalty0 (3):\penalty0
+  501--510, 2003.
+\newblock \doi{10.1016/S1355-2198(03)00039-X}.
+
+\bibitem[Shannon(1948)]{shannon1948}
+Claude~E. Shannon.
+\newblock A mathematical theory of communication.
+\newblock \emph{Bell System Technical Journal}, 27\penalty0 (3):\penalty0
+  379--423, 1948.
+\newblock \doi{10.1002/j.1538-7305.1948.tb01338.x}.
+
+\bibitem[Shannon(1949)]{shannon1949}
+Claude~E. Shannon.
+\newblock Communication in the presence of noise.
+\newblock \emph{Proceedings of the IRE}, 37\penalty0 (1):\penalty0 10--21,
+  1949.
+\newblock \doi{10.1109/JRPROC.1949.232969}.
+
+\bibitem[Kolmogorov(1991)]{kolmogorov1991}
+Andrey~Nikolaevich Kolmogorov.
+\newblock The local structure of turbulence in incompressible viscous fluid for
+  very large {R}eynolds numbers.
+\newblock \emph{Proceedings of the Royal Society of London. Series A:
+  Mathematical and Physical Sciences}, 434\penalty0 (1890):\penalty0 9--13,
+  1991.
+\newblock \doi{10.1098/rspa.1991.0075}.
+\newblock English reprint of the 1941 original.
+
+\bibitem[Frisch(1995)]{frisch1995}
+Uriel Frisch.
+\newblock \emph{Turbulence: The Legacy of {A.N.} {K}olmogorov}.
+\newblock Cambridge University Press, 1995.
+\newblock \doi{10.1017/CBO9781139170666}.
+
+\bibitem[Bekenstein(1981)]{bekenstein1981}
+Jacob~D. Bekenstein.
+\newblock Universal upper bound on the entropy-to-energy ratio for bounded
+  systems.
+\newblock \emph{Physical Review D}, 23\penalty0 (2):\penalty0 287--298, 1981.
+\newblock \doi{10.1103/PhysRevD.23.287}.
+
+\bibitem[Margolus and Levitin(1998)]{margolus1998}
+Norman Margolus and Lev~B. Levitin.
+\newblock The maximum speed of dynamical evolution.
+\newblock \emph{Physica D: Nonlinear Phenomena}, 120\penalty0 (1--2):\penalty0
+  188--195, 1998.
+\newblock \doi{10.1016/S0167-2789(98)00054-2}.
+
+\bibitem[Levitin and Toffoli(2009)]{levitin2009}
+Lev~B. Levitin and Tommaso Toffoli.
+\newblock Fundamental limit on the rate of quantum dynamics: {T}he unified
+  bound is tight.
+\newblock \emph{Physical Review Letters}, 103\penalty0 (16):\penalty0 160502,
+  2009.
+\newblock \doi{10.1103/PhysRevLett.103.160502}.
+
+\bibitem[Lloyd(2000)]{lloyd2000}
+Seth Lloyd.
+\newblock Ultimate physical limits to computation.
+\newblock \emph{Nature}, 406\penalty0 (6799):\penalty0 1047--1054, 2000.
+\newblock \doi{10.1038/35023282}.
+
+\bibitem[Nielsen and Chuang(2012)]{nielsenchuang}
+Michael~A. Nielsen and Isaac~L. Chuang.
+\newblock \emph{Quantum Computation and Quantum Information}.
+\newblock Cambridge University Press, 10th anniversary edition, 2012.
+\newblock \doi{10.1017/CBO9780511976667}.
+
+\bibitem[Strassen(1983)]{strassen1983}
+Volker Strassen.
+\newblock Rank and optimal computation of generic tensors.
+\newblock \emph{Linear Algebra and its Applications}, 52--53:\penalty0
+  645--685, 1983.
+\newblock \doi{10.1016/0024-3795(83)80041-X}.
+
+\bibitem[B{\"u}rgisser et~al.(1997)B{\"u}rgisser, Clausen, and
+  Shokrollahi]{burgisser1997}
+Peter B{\"u}rgisser, Michael Clausen, and Mohammad~Amin Shokrollahi.
+\newblock \emph{Algebraic Complexity Theory}.
+\newblock Springer, 1997.
+\newblock \doi{10.1007/978-3-662-03338-8}.
+
+\bibitem[Strassen(1969)]{strassen1969}
+Volker Strassen.
+\newblock Gaussian elimination is not optimal.
+\newblock \emph{Numerische Mathematik}, 13\penalty0 (4):\penalty0 354--356,
+  1969.
+\newblock \doi{10.1007/BF02165411}.
+
+\bibitem[Page and Wootters(1983)]{pagewootters1983}
+Don~N. Page and William~K. Wootters.
+\newblock Evolution without evolution: {D}ynamics described by stationary
+  observables.
+\newblock \emph{Physical Review D}, 27\penalty0 (12):\penalty0 2885--2892,
+  1983.
+\newblock \doi{10.1103/PhysRevD.27.2885}.
+
+\bibitem[Rovelli(1996)]{rovelli1996}
+Carlo Rovelli.
+\newblock Relational quantum mechanics.
+\newblock \emph{International Journal of Theoretical Physics}, 35\penalty0
+  (8):\penalty0 1637--1678, 1996.
+\newblock \doi{10.1007/BF02302261}.
+
+\bibitem[Connes and Rovelli(1994)]{connesrovelli1994}
+Alain Connes and Carlo Rovelli.
+\newblock Von {N}eumann algebra automorphisms and time-thermodynamics relation
+  in generally covariant quantum theories.
+\newblock \emph{Classical and Quantum Gravity}, 11\penalty0 (12):\penalty0
+  2899--2917, 1994.
+\newblock \doi{10.1088/0264-9381/11/12/007}.
+
+\bibitem[Pattee(2001)]{pattee2001}
+Howard~H. Pattee.
+\newblock The physics of symbols: bridging the epistemic cut.
+\newblock \emph{BioSystems}, 60\penalty0 (1--3):\penalty0 5--21, 2001.
+\newblock \doi{10.1016/S0303-2647(01)00104-6}.
+
+\bibitem[Grondin(2010)]{grondin2010}
+Simon Grondin.
+\newblock Timing and time perception: {A} review of recent behavioral and
+  neuroscience findings and theoretical directions.
+\newblock \emph{Attention, Perception, \& Psychophysics}, 72\penalty0
+  (3):\penalty0 561--582, 2010.
+\newblock \doi{10.3758/APP.72.3.561}.
+
+\bibitem[Eagleman(2008)]{eagleman2008}
+David~M. Eagleman.
+\newblock Human time perception and its illusions.
+\newblock \emph{Current Opinion in Neurobiology}, 18\penalty0 (2):\penalty0
+  131--136, 2008.
+\newblock \doi{10.1016/j.conb.2008.06.002}.
+
+\bibitem[Treisman(1963)]{treisman1963}
+Michel Treisman.
+\newblock Temporal discrimination and the indifference interval: {I}mplications
+  for a model of the ``internal clock''.
+\newblock \emph{Psychological Monographs: General and Applied}, 77\penalty0
+  (13):\penalty0 1--31, 1963.
+\newblock \doi{10.1037/h0093864}.
+
+\bibitem[Gibbon et~al.(1984)Gibbon, Church, and Meck]{gibbon1984}
+John Gibbon, Russell~M. Church, and Warren~H. Meck.
+\newblock Scalar timing in memory.
+\newblock \emph{Annals of the New York Academy of Sciences}, 423\penalty0
+  (1):\penalty0 52--77, 1984.
+\newblock \doi{10.1111/j.1749-6632.1984.tb23417.x}.
+
+\bibitem[Karmarkar and Buonomano(2007)]{karmarkar2007}
+Upinder~S. Karmarkar and Dean~V. Buonomano.
+\newblock Timing in the absence of clocks: {E}ncoding time in neural network
+  states.
+\newblock \emph{Neuron}, 53\penalty0 (3):\penalty0 427--438, 2007.
+\newblock \doi{10.1016/j.neuron.2007.01.006}.
+
+\bibitem[Ivry and Schlerf(2008)]{ivry2008}
+Richard~B. Ivry and John~E. Schlerf.
+\newblock Dedicated and intrinsic models of time perception.
+\newblock \emph{Trends in Cognitive Sciences}, 12\penalty0 (7):\penalty0
+  273--280, 2008.
+\newblock \doi{10.1016/j.tics.2008.04.002}.
+
+\bibitem[Zhou and Buonomano(2022)]{zhou2022}
+Shanglin Zhou and Dean~V. Buonomano.
+\newblock Neural population clocks: {E}ncoding time in dynamic patterns of
+  neural activity.
+\newblock \emph{Behavioral Neuroscience}, 136\penalty0 (5):\penalty0 374--382,
+  2022.
+\newblock \doi{10.1037/bne0000515}.
+
+\bibitem[Stetson et~al.(2007)Stetson, Fiesta, and Eagleman]{stetson2007}
+Chess Stetson, Matthew~P. Fiesta, and David~M. Eagleman.
+\newblock Does time really slow down during a frightening event?
+\newblock \emph{PLoS ONE}, 2\penalty0 (12):\penalty0 e1295, 2007.
+\newblock \doi{10.1371/journal.pone.0001295}.
+
+\end{thebibliography}

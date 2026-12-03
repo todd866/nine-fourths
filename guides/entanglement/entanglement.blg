@@ -1,0 +1,46 @@
+This is BibTeX, Version 0.99d (TeX Live 2025)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: entanglement.aux
+The style file: unsrtnat.bst
+Database file #1: references.bib
+You've used 18 entries,
+            2481 wiz_defined-function locations,
+            682 strings with 7635 characters,
+and the built_in function-call counts, 6669 in all, are:
+= -- 619
+> -- 224
+< -- 14
++ -- 100
+- -- 64
+* -- 500
+:= -- 1057
+add.period$ -- 73
+call.type$ -- 18
+change.case$ -- 34
+chr.to.int$ -- 18
+cite$ -- 18
+duplicate$ -- 348
+empty$ -- 658
+format.name$ -- 86
+if$ -- 1426
+int.to.chr$ -- 1
+int.to.str$ -- 19
+missing$ -- 19
+newline$ -- 116
+num.names$ -- 54
+pop$ -- 127
+preamble$ -- 1
+purify$ -- 18
+quote$ -- 0
+skip$ -- 201
+stack$ -- 0
+substring$ -- 353
+swap$ -- 44
+text.length$ -- 1
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 120
+warning$ -- 0
+while$ -- 61
+width$ -- 0
+write$ -- 277

@@ -28,9 +28,8 @@ theorem is `Unification.Spine.spine`. Objections and answers are in
 
 ## The library: a machine-checked theory of measurement
 
-A November 2026 OpenAI preprint gives the exponent of matrix multiplication as
-$\omega = 9/4$, with a Lean formalisation for division-free circuits. Independent
-review has not yet appeared, and every statement below that uses the value is conditional on it. Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
+In November 2026 OpenAI proved that the exponent of matrix multiplication is
+$\omega = 9/4$ over every field, and released a Lean 4 proof of it (see "Status of ω = 9/4" below). Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
 scalar products, while every single cut through the product shows only $n^2$
 entries. Kolmogorov's 1941 theory gives a turbulent flow at Reynolds number
 $\mathrm{Re}$ about $\mathrm{Re}^{9/4}$ resolved cells, its number of degrees of
@@ -137,7 +136,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 1601 audited theorems.
+`lean/mathlib/Unification`: 1610 audited theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -152,6 +151,7 @@ global assumption, with its source.
 | `Geometry.lean` | From a smooth metric in coordinates: Christoffel symbols, Riemann and Ricci tensors; the **contracted Bianchi identity** proved pointwise in normal coordinates, and **Raychaudhuri focusing** (shear term included) proved at equilibrium pencils, Jacobson's setting. `einstein_of_coordinate_pencils` proves these two local identities rather than assuming them; the chart-to-global interface (divergence, differential, connected-region integration) and stress-energy conservation remain structure fields. | Local equilibrium of each horizon pencil (Jacobson's own assumption); the chart-to-global interface |
 | `CodeShadow.lean` | A code of dimension $k$ registers a shadow of a whole in at most $k$ cells and leaves its triangle content intact; registering the whole in separated products costs at least its rank and erases the triangle content. Both outcomes are built into the two registration policies as defined; deriving them from a coupled whole-and-code dynamics is open. | Landauer bound; H2 |
 | `Consciousness.lean` | A model of the code layer in which conscious activity is *defined* as registered change above a threshold. Consequences of that definition: a static whole writes no records; as change goes to zero, registered time slows to zero (highway hypnosis); past the code's bandwidth, registered time saturates and the unregistered share of the whole's activity tends to one. These are properties of the model, not a theory of consciousness. | The definition; code bandwidth and threshold |
+| `LoopsDetermine.lean` | **Loops determine the whole.** If two semisimple complex matrix actions have equal traces on every word, they are simultaneously similar (Brauer–Nesbitt in characteristic zero, proved here from Mathlib's Jacobson density theorem: `exists_conj_of_wordTrace_eq`). Applied to clock-free records, `loopRecords_determine_up_to_conjugacy` says loop records recover a semisimple whole up to a change of basis. With `clockRecord_iff_closedLoops` (a clock-free record can hold only loops), loops are exactly what such a record holds and all it needs. Semisimplicity is necessary: a nilpotent action has the same traces as zero. | Semisimplicity of the word action |
 | `Quantum.lean`, `Quantum/` | From the records of an unclocked whole to quantum mechanics. Clock shifts act by conjugation with a diagonal unitary, and the clock-invariant polynomials in the entries are exactly sums of closed-loop products; traces of matrix words are such loop sums, though not every invariant is a single trace. Every positive, normalised record functional is $A \mapsto \mathrm{tr}(\rho A)$ for a unique density matrix $\rho$, with a Hilbert-space realisation. **The Born rule** (Busch's theorem): every additive probability on effects is $\mathrm{tr}(\rho E)$ for a density matrix $\rho$ (existence). Zeitlin's fluid bracket is a commutator with $\hbar = 2\pi/N$ (sine-bracket structure constants, converging pointwise to the Poisson bracket's structure constants as $N \to \infty$); its dynamics is isospectral and unitary. **Entanglement is the whole exceeding its cuts**: $T_n$ has full Schmidt rank across every split yet no product description. The separating closure proved in `Quantum/` excludes a restricted model in which all parts share one basis; the general channel closure is `Whole/SeparatingTest`. `quantum_from_nine_fourths` builds a density matrix $S^\dagger S / \mathrm{tr}(S^\dagger S)$ from any whole that passes the separating test; it does not use the value $\omega = 9/4$ (the name will change), and the preparation is a construction, one choice among many, not a derivation. This is a quantum representation of clock-free records under the stated reconstruction inputs; that the physical records of a given system carry this algebra is the next theorem (in progress). | A finite complex observable algebra; positivity and normalisation of record functionals |
 | `Primes.lean` | Counting as a code: unique factorisation makes the positive integers a free code with one dimension per prime. The Riemann gas (Julia, Spector): one bosonic mode per prime; its partition function is $\zeta(\beta)$ for $\beta > 1$, with the Euler product as the product of single-mode partition functions. The matrix Euler identity $\det(1 - uA)^{-1} = \exp \sum_k \mathrm{tr}(A^k)\, u^k / k$ (traces as loop sums) in formal power series. A bridge of vocabulary to the Riemann hypothesis, not progress on it. | Mathlib's $\zeta$ |
 | `Metatime.lean` | **Metatime is necessary.** A registered clock counts completed writes in integers at a bounded rate. Any continuous history between two distinct states therefore contains a stretch of positive measure where the state changes and the count does not (intermediate value theorem). So no count-based parameter orders the change completely, every monotone calibration of the count is flat on write-free stretches, and yet a complete strictly increasing parameter of the change exists: the change runs in a time the records do not carry. With M2 (the continuum law has no finite record at a bounded rate) and M3 (no boost-invariant global time; clock-invariant readouts see only loops), neither a finer record nor a global clock removes the need. `metatime_necessary` packages this; a whole with triangle content changes without records (`change_without_records`), and so does any unitary orbit. | A continuous history; a registrar with bounded rate |
@@ -210,7 +210,7 @@ cited, not proved true.
 cd lean/core && ./verify.sh          # 209 theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 258 + 1601 theorems
+cd lean/mathlib && lake exe cache get && ./verify.sh   # 258 + 1610 theorems
 
 # Rust
 cd rust && cargo test --release      # 68 tests
@@ -222,10 +222,15 @@ Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 
 ## Status of $\omega = 9/4$
 
-$\omega = 9/4$ is taken from OpenAI's preprint of 24 November 2026, released with a
-Lean 4 formalisation of $\omega = 9/4$ and of the rectangular exponent formula.
-Amanov, van den Berg and Zuiddam (arXiv:2610.30054) extend the upper bound to
-every field.
+$\omega = 9/4$ is OpenAI's theorem (preprint of 24 November 2026,
+[github.com/openai/math](https://github.com/openai/math)), released with a Lean 4 proof.
+We rebuilt that proof at commit `3344da5` (598 modules) and checked its axioms. The
+headline `omega_eq` (over every field, with division allowed) and the
+division-free `square_exponent` use only `propext`, `Classical.choice` and
+`Quot.sound`, with no `sorry`. Some finite-size consequences in the preprint, such as
+its nonscalar gate count at each $n$, rest on its prose rather than on the Lean. The
+upper bound also has independent proofs: Amanov, van den Berg and Zuiddam
+(arXiv:2610.30054), and Doğan, Lysikov, Sakabe and Walter (arXiv:2611.09716).
 
 ## Licence
 

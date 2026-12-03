@@ -20,6 +20,7 @@ import Unification.Consciousness
 import Unification.Hinge
 import Unification.Chain
 import Unification.Quantum
+import Unification.LoopsDetermine
 import Unification.Primes
 import Unification.Metatime
 import Unification.Collapse
