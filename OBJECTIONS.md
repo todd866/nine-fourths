@@ -277,7 +277,7 @@ Record of objections raised against *Why a Warm Living System Requires a Quantum
 
 ### 23. The number of products needed to evaluate a law is not the number of memory cells or simultaneous degrees of freedom; operations can be sequential with reused memory.
 
-**Answer.** Sequential evaluation with reused memory needs a schedule, i.e. a central clock. Without one, the separated products cannot be ordered and reused; each must be a registered event in its own right. This identification is stated as a premise (step 3 of the five-step argument), not derived.
+**Answer.** Sequential evaluation with reused memory needs relative timing to be registered: something must establish that one product is finished before its memory is reused. That can be a master oscillator or local handshakes, as in asynchronous circuits; a handshake is a local clock, paid for once per event between two parts. "No central clock" in the thesis means no such registration is paid for across the whole, not merely no master oscillator. Under that definition each separated product is a registered event, and the heat bound applies to a registrar that must reset bounded memory in steady state; reversible evaluation with unbounded memory evades it. The identification of products with registered events remains a premise (P; step 3 of the five-step argument), not derived. An earlier version of this answer said reuse requires a central clock; that was broader than the formal results.
 
 **Where.** paper Section 5, step 3.
 

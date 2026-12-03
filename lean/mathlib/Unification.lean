@@ -19,3 +19,5 @@ import Unification.Consciousness
 import Unification.Hinge
 import Unification.Chain
 import Unification.Quantum
+import Unification.Primes
+import Unification.Metatime

@@ -25,7 +25,12 @@ relativity) and a whole bound to a code (intelligence). Biology is one applicati
 
 Upstream of any complex system with no central clock is a high-dimensional whole.
 It does matrix arithmetic on itself, at exponent $9/4$. Spacetime holds only its
-record, and writing a record costs heat. The physical claims rest on one premise
+record, and writing a record costs heat.
+
+A **clock** here is any physical process that registers relative timing between
+parts: a master oscillator, but equally a local handshake in an asynchronous circuit,
+which is a clock paid for once per event between two parts. "No central clock" means
+no such process is paid for across the whole. The physical claims rest on one premise
 and two hypotheses. **None of them is proved here; the Lean proves what follows
 from them.**
 
@@ -34,7 +39,10 @@ from them.**
   $\mathrm{Re}^{9/4}$ a fact of fluid mechanics, and neither says anything about
   the other.
 - **H1.** A turbulent flow is a high-dimensional whole upstream of spacetime: its
-  law carries triangle content, and spacetime holds only its record.
+  law carries triangle content, and spacetime holds only its record. In Lean, H1
+  is a finite structure (the Fourier truncation contains the witness triad; the
+  record holds at least the Kolmogorov cell count). "Upstream of spacetime" is the
+  reading of that structure, not a field of it.
 - **H2.** An intelligence is such a whole bound to a code-forming layer: a
   low-dimensional, rate-independent map that describes the whole's
   high-dimensional structure in records.
@@ -50,12 +58,12 @@ global assumption, with its source.
 
 `lean/mathlib/Whole`: 239 theorems. `lean/core` (no Mathlib): 172 theorems.
 
-1. **Cuts do not fix a whole.** The matrix-multiplication tensor $T_n$ and $n^2$
-   independent channels look identical across every single cut, yet $T_n$ cannot
+1. **Cut ranks do not determine the whole.** The matrix-multiplication tensor $T_n$
+   and $n^2$ independent channels have the same rank across every single cut, yet $T_n$ cannot
    be obtained from them, for every $n \ge 2$ over every field.
 2. **The clock theorem.** Let pair relations change by independent clock-origin
-   shifts, $X_{ij} \mapsto e^{i(s_i - s_j)} X_{ij}$. Then the only three-way laws
-   allowed are closed triangles $X_{ij} Y_{jk} Z_{ki}$. With a nonzero triangle
+   shifts, $X_{ij} \mapsto e^{i(s_i - s_j)} X_{ij}$. Then the only three-way laws with every index off the diagonal
+   are closed triangles $X_{ij} Y_{jk} Z_{ki}$; in general only loop products survive. With a nonzero triangle
    coefficient the law contains matrix multiplication, so it carries the excess
    $\omega - 2 = 1/4$. Without a common clock a record can hold only loop
    products; a clock shift can change any individual entry.
@@ -76,37 +84,44 @@ global assumption, with its source.
    so the cell count is $(L/\eta)^3 \sim \mathrm{Re}^{9/4}$ (exponent arithmetic).
    With $\omega = 9/4$, this equals the separated-product record of a whole of side
    $\mathrm{Re}$; the content is that the largest embedded matrix side scales as
-   $\mathrm{Re}$.
+   $\mathrm{Re}$. This is a size match, not a discriminator: a bank of independent
+   channels with the same budget embeds the same matrix side. What tells a whole
+   from a channel bank is the separating test on a physically selected response.
 7. **Why three dimensions and ordinary viscosity.** The cell exponent is $9/4$ if
    and only if the dimension is 3 (with diffusive viscosity), and in three
-   dimensions if and only if the damping is diffusive. Linear damping leaves the
+   dimensions, among dissipation exponents $\alpha > 1/3$, if and only if the damping
+   is diffusive ($\alpha = 1$). Linear damping leaves the
    interaction tensor unchanged. Junctions that respond only to differences of two
    readings carry no triangle content.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 638 theorems.
+`lean/mathlib/Unification`: over 700 audited theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
-| `Simultaneity.lean` | Lorentz boosts preserve the interval and form a group; events simultaneous in one frame are not simultaneous in another; **no boost-invariant global time exists**. | Lorentz transformation (Einstein 1905) |
-| `Clocks.lean`, `QuantumClassical.lean` | Clock-shift invariants are exactly loop products; entries exist only once a clock is supplied. An unclocked pair-data law with triangle content has no part-by-part description; a clocked single-part law has one. | none |
-| `Landauer.lean` | Erasing a bit costs at least $kT \ln 2$; $m$ cells cost $m\,kT \ln 2$; a write-and-reset registration cycle costs the same per event. | Second law (Clausius), plus the standard identification of a memory's Shannon entropy with thermodynamic entropy (the step Norton and others contest) |
-| `Registration.lean` | Heat to register a whole of side $n$ grows like $n^{9/4}$; heat for any cut like $n^2$; the ratio diverges. | Landauer bound; P |
+| `Simultaneity.lean` | Collinear Lorentz boosts preserve the interval and form a one-parameter group (1+1 dimensions; x-boosts in 3+1); events simultaneous in one frame are not simultaneous in another; **no boost-invariant global time exists**. | Lorentz transformation (Einstein 1905) |
+| `Clocks.lean`, `QuantumClassical.lean` | Clock-shift invariants are exactly loop products; entries exist only once a clock is supplied. An unclocked pair-data law with triangle content has no part-by-part description; a clocked single-part law has one. The loop products themselves remain a relational description; what fails is the entry-by-entry one. | none |
+| `Landauer.lean` | Erasing a bit costs at least $kT \ln 2$; $m$ cells cost $m\,kT \ln 2$; a write-and-reset registration cycle costs the same per event. The heat bound is for this registrar architecture: a lower bound on products becomes a lower bound on heat only for a registrar that must reset its memory (bounded memory in steady state); reversible computation with unbounded memory evades it. | Second law (Clausius), plus the standard identification of a memory's Shannon entropy with thermodynamic entropy (the step Norton and others contest) |
+| `Registration.lean` | Heat to register a whole of side $n$ is at least proportional to $n^{9/4}$; heat for any cut grows like $n^2$; the ratio diverges. | Landauer bound; P; the separated-product scaling $\omega = 9/4$ (taken as `WholeProductScaling`) |
 | `Turbulence.lean` | Records of $\mathrm{Re}^{9/4}$ cells; a faster viscous clock strictly shrinks the whole and its record; under H1 a turbulent flow fails the separating test and costs at least $kT \ln 2 \cdot \mathrm{Re}^{9/4}$ to record. Mostly exponent arithmetic on the results above. | Kolmogorov 1941; H1 |
 | `Triads.lean` | The Navier–Stokes nonlinearity couples only closed Fourier triads $k + p + q = 0$; spatial translations act on Fourier phases as clock shifts; no single phase can be registered from a time slice; truncated Navier–Stokes carries triangle content. | Navier–Stokes equations |
-| `InfiniteWhole.lean` | The continuum fluid law is matrix multiplication over an infinite matrix: its finite truncations have unbounded border rank, so it has **no finite record**, and at any bounded registration rate **measuring it takes longer than any finite time**. Two isomorphic wholes **synchronise without writing a record** and keep their triangle content. | Landauer bound; bounded registration rate |
-| `Jacobson.lean` | A symmetric form vanishing on every null vector is a multiple of the metric. Clausius $\delta Q = T\,dS$ at every local Rindler horizon, with the Unruh temperature, gives $R_{ab} + f g_{ab} \propto T_{ab}$; the contracted Bianchi identity fixes $f$. Result: **the Einstein equation, with $G = 1/(4\hbar\eta)$, and its converse**. | Horizon entropy $\propto$ area, Unruh temperature |
-| `Geometry.lean` | From a smooth metric in coordinates: Christoffel symbols, Riemann and Ricci tensors, the **contracted Bianchi identity** and **Raychaudhuri focusing** of a null congruence. These discharge the geometric inputs of `Jacobson.lean`: `einstein_of_coordinate_pencils` gives the Einstein equation with the geometry proved, not assumed. | Local equilibrium of each horizon pencil (Jacobson's own assumption) |
+| `InfiniteWhole.lean` | The continuum fluid law has **no finite record**: its finite truncations have unbounded border rank, and the same holds for matrix multiplication over an infinite matrix (the structure-preserving Zeitlin models contain arbitrary matrix products). At a bounded registration rate, recording ever finer truncations takes unboundedly long. A tensor isomorphism between two wholes preserves rank and the separating obstruction, and the record assigned to it is empty (a structural statement; the dynamical version is in progress). | Landauer bound; bounded registration rate |
+| `Jacobson.lean` | A symmetric form vanishing on every null vector is a multiple of the metric (proved). From Clausius $\delta Q = T\,dS$ at every local Rindler horizon with the Unruh temperature: $R_{ab} + f g_{ab} \propto T_{ab}$, and the contracted Bianchi identity fixes $f$. Result: the Einstein equation and its converse, with coupling $8\pi G$, $G = 1/(4\hbar\eta)$, in units with $c = 1$ (a normalisation fix for general $c$ is in progress). | Horizon entropy $\propto$ area, Unruh temperature, Clausius balance (structure fields, as in Jacobson) |
+| `Geometry.lean` | From a smooth metric in coordinates: Christoffel symbols, Riemann and Ricci tensors; the **contracted Bianchi identity** proved pointwise in normal coordinates, and **Raychaudhuri focusing** (shear term included) proved at equilibrium pencils, Jacobson's setting. `einstein_of_coordinate_pencils` proves these two local identities rather than assuming them; the chart-to-global interface (divergence, differential, connected-region integration) and stress-energy conservation remain structure fields. | Local equilibrium of each horizon pencil (Jacobson's own assumption); the chart-to-global interface |
 | `CodeShadow.lean` | A code of dimension $k$ registers a shadow of a whole in at most $k$ cells and leaves its triangle content intact; registering the whole in separated products costs at least its rank and erases the triangle content. | Landauer bound; H2 |
 | `Consciousness.lean` | A model of the code layer in which conscious activity is *defined* as registered change above a threshold. Consequences of that definition: a static whole writes no records; as change goes to zero, registered time slows to zero (highway hypnosis); past the code's bandwidth, registered time saturates and the unregistered share of the whole's activity tends to one. These are properties of the model, not a theory of consciousness. | The definition; code bandwidth and threshold |
-| `Quantum.lean`, `Quantum/` | From the records of an unclocked whole to quantum mechanics. Clock shifts act by conjugation with a diagonal unitary, and the clock-invariant polynomials are exactly sums over closed loops, i.e. traces of matrix words. Every positive, normalised record functional is $A \mapsto \mathrm{tr}(\rho A)$ for a unique density matrix $\rho$, with a Hilbert-space realisation. **The Born rule** (Busch's theorem): every additive probability on effects is $\mathrm{tr}(\rho E)$. Zeitlin's fluid bracket is a commutator with $\hbar = 2\pi/N$ (sine-bracket structure constants, converging to the Poisson bracket as $N \to \infty$); its dynamics is isospectral and unitary. **Entanglement is the whole exceeding its cuts**: $T_n$ has full Schmidt rank across every split yet no product description. `quantum_from_nine_fourths` builds a quantum state from any whole that passes the separating test. | A finite complex observable algebra; positivity and normalisation of record functionals |
+| `Quantum.lean`, `Quantum/` | From the records of an unclocked whole to quantum mechanics. Clock shifts act by conjugation with a diagonal unitary, and the clock-invariant polynomials are exactly sums over closed loops, i.e. traces of matrix words. Every positive, normalised record functional is $A \mapsto \mathrm{tr}(\rho A)$ for a unique density matrix $\rho$, with a Hilbert-space realisation. **The Born rule** (Busch's theorem): every additive probability on effects is $\mathrm{tr}(\rho E)$. Zeitlin's fluid bracket is a commutator with $\hbar = 2\pi/N$ (sine-bracket structure constants, converging to the Poisson bracket as $N \to \infty$); its dynamics is isospectral and unitary. **Entanglement is the whole exceeding its cuts**: $T_n$ has full Schmidt rank across every split yet no product description. `quantum_from_nine_fourths` builds a density matrix $S^\dagger S / \mathrm{tr}(S^\dagger S)$ from any whole that passes the separating test; it does not use the value $\omega = 9/4$ (the name will change), and the preparation is one choice among many. This is a quantum representation of clock-free records under the stated reconstruction inputs; that the physical records of a given system carry this algebra is the next theorem (in progress). | A finite complex observable algebra; positivity and normalisation of record functionals |
+| `Primes.lean` | Counting as a code: unique factorisation makes the positive integers a free code with one dimension per prime. The Riemann gas (Julia, Spector): one bosonic mode per prime; its partition function is $\zeta(\beta)$ for $\beta > 1$, with the Euler product as the product of single-mode partition functions. The matrix Euler identity $\det(1 - uA)^{-1} = \exp \sum_k \mathrm{tr}(A^k)\, u^k / k$ (traces as loop sums) in formal power series. A bridge of vocabulary to the Riemann hypothesis, not progress on it. | Mathlib's $\zeta$ |
+| `Metatime.lean` | **Metatime is necessary.** A registered clock counts completed writes in integers at a bounded rate. Any continuous history between two distinct states therefore contains a stretch of positive measure where the state changes and the count does not (intermediate value theorem). So no count-based parameter orders the change completely, every monotone calibration of the count is flat on write-free stretches, and yet a complete strictly increasing parameter of the change exists: the change runs in a time the records do not carry. With M2 (the continuum law has no finite record at a bounded rate) and M3 (no boost-invariant global time; clock-invariant readouts see only loops), neither a finer record nor a global clock removes the need. `metatime_necessary` packages this; a whole with triangle content changes without records (`change_without_records`), and so does any unitary orbit. | A continuous history; a registrar with bounded rate |
 | `Hinge.lean` | States H1 and H2 as structures. | H1, H2 |
-| `Chain.lean` | **`unification`**: one theorem that, from P, H1, H2 and the named principles, concludes every bridge at once, with gravity and turbulence priced in the same currency (heat per registered bit). It is a conditional theorem: it shows the pieces fit together, not that the hypotheses hold. | all of the above |
+| `Chain.lean` | **`unification`**: one theorem that, from P, H1, H2 and the named principles, concludes every bridge at once, with gravity and turbulence priced in the same currency (heat per registered bit). It is a conditional theorem and a conjunction: it shows the bridges hold together under one set of hypotheses and in one currency, not that the hypotheses hold, and it adds no derivation linking one bridge's inputs to another's. | all of the above |
 
 As far as a public search shows, `Jacobson.lean` with `Geometry.lean` is the first
-machine-checked version of Jacobson's thermodynamic derivation of the Einstein
-equation.
+machine-checked formalization of the logical structure of Jacobson's thermodynamic
+derivation of the Einstein equation: the null-cone algebra, the pointwise Bianchi
+identity and focusing are proved from coordinate metrics; the thermodynamic relations
+and the chart-to-global interface are inputs, as they are in Jacobson's paper.
 
 Modelling choices in `Chain.lean`: H1 is stated over finite Fourier truncations of
 Navier–Stokes (the continuum is treated in `InfiniteWhole.lean`); H2 bounds the
@@ -115,8 +130,16 @@ horizon entropy is converted to bits at $\eta / \ln 2$ per unit area.
 
 ## In progress
 
-- `Primes.lean`: counting as a code with one dimension per prime; $\zeta(\beta)$ as
-  the partition function of the Riemann gas; traces as sums over primitive loops.
+- `Correspondence.lean`: the ideal matrix fluid *is* a quantum system, not a
+  representation of one. Its flow $\dot W = [P(W), W]$ is unitary conjugation, so a
+  state built from $W$ obeys the von Neumann equation, its traces are conserved
+  records, and transported interventions are the effects: one correspondence for
+  state, records and dynamics. Viscosity breaks the unitarity (decoherence).
+- `Synchrony.lean`: two coupled wholes synchronising dynamically while a specified
+  readout channel writes nothing, with the coupling's energy counted separately.
+- `SteadyRegistrar.lean`: a registrar with finite memory in steady state must erase
+  as many bits as it writes, less its capacity.
+
 - A test of H1 on the Johns Hopkins turbulence database (single Fourier phases
   against closed-triad phase sums), with predictions registered before analysis.
 - The mathematical note, after its second referee pass.
@@ -146,14 +169,14 @@ cited, not proved true.
 cd lean/core && ./verify.sh          # 172 theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + 638 theorems
+cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + over 700 theorems
 
 # Rust
 cd rust && cargo test --release      # 68 tests
 ```
 
 Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
-`native_decide`, and checks that every theorem depends only on `propext`,
+`native_decide`, and checks that every audited theorem depends only on `propext`,
 `Classical.choice` and `Quot.sound`.
 
 ## Status of $\omega = 9/4$
@@ -166,3 +189,9 @@ every field.
 ## Licence
 
 Code and proofs: MIT. Text: CC BY 4.0.
+
+## Further reading
+
+- [docs/JACOBSON.md](docs/JACOBSON.md): the Jacobson formalization, step by step, with what is proved and what is an input.
+- [docs/MAP.md](docs/MAP.md): every file and its inputs.
+- [docs/SIGNIFICANCE.md](docs/SIGNIFICANCE.md) and [docs/USES.md](docs/USES.md): what the results mean and how to use them.
