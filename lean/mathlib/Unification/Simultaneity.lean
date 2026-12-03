@@ -26,8 +26,9 @@ synchronisation as a supplied structure.
   uniquely force the coordinate transformation to be `boost v`.
 - **(F1) Interval invariance**: `boost v` preserves `-t² + x²`, the Minkowski inner product,
   and the separation interval between any two events.
-- **(F2) Boost group structure**: boosts form an abelian group under relativistic velocity
-  addition `u ⊕ v = (u + v) / (1 + u v)`, with identity `boost 0` and inverse `boost (-v)`.
+- **(F2) Collinear boost group in 1+1**: the boosts along the single spatial axis
+  form an abelian group under `u ⊕ v = (u + v) / (1 + u v)`, with identity
+  `boost 0` and inverse `boost (-v)`.
 - **(F3) Relativity of simultaneity**: any two events with `Δt = 0` and `Δx ≠ 0` satisfy
   `Δt' = -γ v Δx ≠ 0` for every `v ≠ 0`, their temporal order reverses across opposite boost
   signs, and no two distinct events are simultaneous in all inertial frames.
@@ -40,8 +41,10 @@ synchronisation as a supplied structure.
   Annalen der Physik 322:891) reproduces `Δt = 0` in the chosen rest frame and fails by
   `-γ v Δx ≠ 0` in every boosted frame `v ≠ 0`. A central clock is a choice of frame plus a
   synchronising process.
-- **1+3 Minkowski extension**: `Event4 := Fin 4 → ℝ`, `boostX`, interval invariance, group
-  structure, relativity of simultaneity, and nonexistence of a global central clock in 1+3.
+- **1+3 Minkowski extension**: `boostX` acts along the fixed `x`-axis of
+  `Event4 := Fin 4 → ℝ`. The results cover interval invariance, composition and
+  inversion of those boosts, relativity of simultaneity for nonzero `Δx`, and
+  the obstruction to a global central clock invariant under the `x`-boosts.
 -/
 
 namespace Unification.Simultaneity
@@ -814,7 +817,8 @@ theorem boostX_zero (e : Event4) : boostX Velocity.zero e = e := by
   ext i
   fin_cases i <;> simp [boostX, gamma_zero]
 
-/-- (F2, 1+3 composition) Collinear 1+3 boosts compose via relativistic velocity addition. -/
+/-- (F2, 1+3 composition) Boosts along the fixed `x`-axis compose via relativistic
+velocity addition. -/
 theorem boostX_comp (u v : Velocity) (e : Event4) :
     boostX u (boostX v e) = boostX (Velocity.add u v) e := by
   have h11 := boost_comp u v (e 0, e 1)
@@ -926,3 +930,6 @@ end Unification.Simultaneity
 #print axioms Unification.Simultaneity.boostX_inv_right
 #print axioms Unification.Simultaneity.relativity_of_simultaneity_4d
 #print axioms Unification.Simultaneity.not_exists_central_clock_4d
+#print axioms Unification.Simultaneity.gamma_vThreeFifths
+#print axioms Unification.Simultaneity.boost_vThreeFifths_on_axis
+#print axioms Unification.Simultaneity.boost_neg_vThreeFifths_on_axis

@@ -16,29 +16,28 @@ import Unification.Hinge
 /-!
 # The Unification Chain: Four Bridges and the Master Theorem
 
-This module chains every proved result in the `Unification` library together with the
-two central hinge hypotheses (`Unification.Hinge.H1` and `Unification.Hinge.H2`) and the
+This module packages four bridge results under shared hypotheses, including
+the two central hinge hypotheses (`Unification.Hinge.H1` and `Unification.Hinge.H2`) and the
 named standard physical principles (Einstein 1905, Clausius 1865 / Landauer 1961,
 Kolmogorov 1941, Jacobson 1995):
 
 1. **Bridge 1 (`bridge_one_no_clock_to_whole`)**:
-   No frame-independent central clock (`Unification.Simultaneity`) ⇒ only closed loop
-   products are shift-invariant / registrable (`Unification.Clocks`) ⇒ the unclocked
-   triangle whole has no part-by-part description (`Unification.QuantumClassical`,
-   `Whole.CutsVsWhole`).
+   Gives the no-central-clock results, factorization of clock-shift invariants through
+   closed loop products, and the matrix whole's obstruction to a separated description.
 2. **Bridge 2 (`bridge_two_turbulent_whole`)**:
    With `H1`: the turbulent whole fails the separating test (`Unification.Triads`,
    `Whole.SeparatingTest`), and recording it through a Second-Law registrar
    (`Unification.Landauer`, `Unification.Registration`) costs at least
-   `k_B T ln 2 · |record|`, growing as `Re^(9/4)` (`Unification.Turbulence`) while every
-   cut grows as `Re^2`, with whole-to-cut heat ratio growing as `Re^(1/4)` and diverging
-   to `+∞`.
+   `k_B T ln 2 · |record|`, with a K41 lower bound proportional to `Re^(9/4)`.
+   The heat ratio against the ideal `Re^2` cut is bounded below by `Re^(1/4)`.
+   Along the Reynolds ladder the ratio also diverges for nonempty cuts of at most
+   `n^2` cells with uniformly bounded cell heat.
 3. **Bridge 3 (`bridge_three_horizon_gravity`, `bridge_three_einstein_of_registration_clausius`)**:
    Clausius equilibrium at every local Rindler horizon, expressed in the **exact same
    Landauer registration-heat currency** (`Registration.Registrar.minHeat`) as Bridge 2,
-   together with the coordinate differential geometry (`Unification.Geometry`,
-   `einstein_of_coordinate_pencils`), implies (and is equivalent to) Einstein's field
-   equation (`Unification.Jacobson`).
+   together with the coordinate geometry and region interface, implies Einstein's field
+   equation. The separate theorem `bridge_three_horizon_gravity` proves the equivalence
+   under the same interface.
 4. **Bridge 4 (`bridge_four_intelligence_and_time`)**:
    With `H2`: the intelligence registers a rate-independent low-dimensional shadow within
    its code bandwidth at Landauer cost `≤ k_B T ln 2 · k` and preserves its triangle
@@ -47,7 +46,8 @@ Kolmogorov 1941, Jacobson 1995):
    and write zero records, and registered time slows to zero both as change vanishes and
    per unit change under hard push (`Unification.Consciousness`).
 5. **Master Theorem (`unification`)**:
-   Bundles Bridges 1–4 as a single conjunction.
+   Conjoins the bridge conclusions under shared hypotheses, using the forward direction
+   of Bridge 3.
 -/
 
 namespace Unification.Chain
@@ -179,8 +179,8 @@ theorem horizon_minHeat_eq_clausius_rhs {M Cell : Type*} {d : ℕ} {s : Geometry
     horizon Landauer bit density `η_bits = η / ln 2`. -/
 theorem couplingConstant_in_bitDensity {M : Type*} {d : ℕ} {s : Geometry.Region M d}
     (l : Geometry.Pencils s) :
-    Jacobson.couplingConstant l.ħ l.η l.c =
-      2 * Real.pi / (l.ħ * (horizonBitDensity l * Real.log 2) * l.c) := by
+    Jacobson.couplingConstant l.ħ l.η =
+      2 * Real.pi / (l.ħ * (horizonBitDensity l * Real.log 2)) := by
   unfold Jacobson.couplingConstant horizonBitDensity
   have hlog2 : Real.log 2 ≠ 0 := ne_of_gt (Real.log_pos one_lt_two)
   rw [div_mul_cancel₀ _ hlog2]
@@ -267,9 +267,10 @@ end Adapters
 /-! ### Section 2: Bridge (1) — Simultaneity ⇒ Clocks ⇒ QuantumClassical -/
 
 /-- **Bridge (1a) (Einstein 1905 postulates ⇒ Lorentz boost & relativity of simultaneity)**:
-    Any linear orthochronous space-oriented interval-preserving transformation with nonzero
-    relative velocity `v` must be `Simultaneity.boost v`, and therefore breaks simultaneity
-    between any two rest-frame simultaneous, spatially separated events. -/
+    With the stated 1+1 Einstein postulates and nonzero relative velocity `v`, the
+    transformation is `Simultaneity.boost v` and breaks simultaneity between rest-frame
+    simultaneous, spatially separated events. The theorem also gives the emptiness of
+    `Simultaneity.GlobalCentralClock`. -/
 theorem bridge_one_from_einstein_postulates (v : Simultaneity.Velocity) (hv : v.val ≠ 0)
     (P : Simultaneity.EinsteinBoostPostulates v) {e₁ e₂ : Simultaneity.Event}
     (hdt : e₂.1 - e₁.1 = 0) (hdx : e₂.2 - e₁.2 ≠ 0) :
@@ -326,15 +327,15 @@ theorem bridge_one_no_clock_to_whole {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α 
     Given a Second-Law memory registrar model `M_reg`, a turbulent flow `flow` satisfying
     `H1`, and a Reynolds ladder `flows` satisfying `H1`:
     1. The polarized 3D Navier–Stokes interaction of `flow` at viscosity `flow.ν` fails
-       `Whole.separatingTest` (`S ≠ 0`), cannot be simultaneously diagonalized or approached
-       as a limit of diagonal triples, and its symmetric bilinear tensor is strictly
-       independent of viscosity `flow.ν`.
+       `Whole.separatingTest` (`S ≠ 0`) and cannot be simultaneously diagonalized.
+       Its symmetric bilinear tensor equals the zero-viscosity tensor.
     2. Writing `flow.record` through the Second-Law registrar `M_reg.toRegistrar` dissipates
        at least `|flow.record| * (k_B T ln 2)` and at least `(k_B T ln 2) * Re^(9/4)`.
     3. At `flow`, the whole-to-cut heat ratio against an `Re^2` cut is at least `Re^(1/4)`.
     4. Along the Reynolds ladder `flows`, the whole-to-cut heat ratio
-       `recordHeat (flows n).record / minHeat (n^2)` diverges to `+∞` as `n → ∞` (with K41
-       exponent `9/4` uniquely selected by `d = 3, α = 1`). -/
+       `recordHeat (flows n).record / minHeat (n^2)` diverges to `+∞` as `n → ∞`.
+       The ratio also diverges against records with at most `n^2` cells, nonempty for
+       `n ≥ 1`, and uniformly bounded heat per cell. -/
 theorem bridge_two_turbulent_whole {Cell : Type*}
     (M_reg : Landauer.MemoryRegistrarModel Cell)
     {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
@@ -404,7 +405,7 @@ theorem bridge_three_einstein_of_registration_clausius {M Cell : Type*} {d : ℕ
     ∃ Λ : ℝ, ∀ x : M,
       s.R x - ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (s.R x)) • Jacobson.minkowskiMatrix d +
         Λ • Jacobson.minkowskiMatrix d =
-        Jacobson.couplingConstant l.ħ l.η l.c • s.T x :=
+        Jacobson.couplingConstant l.ħ l.η • s.T x :=
   Geometry.einstein_of_coordinate_pencils hd s l
     ((clausius_iff_registration_heat l reg hkT).mp hClausiusBits)
 
@@ -424,7 +425,7 @@ theorem bridge_three_horizon_gravity {M Cell : Type*} {d : ℕ}
       (∃ Λ : ℝ, ∀ x : M,
         s.R x - ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (s.R x)) • Jacobson.minkowskiMatrix d +
           Λ • Jacobson.minkowskiMatrix d =
-          Jacobson.couplingConstant l.ħ l.η l.c • s.T x) := by
+          Jacobson.couplingConstant l.ħ l.η • s.T x) := by
   constructor
   · exact bridge_three_einstein_of_registration_clausius hd s l reg hkT
   · intro hEin
@@ -442,7 +443,7 @@ theorem bridge_three_canonical_horizon_gravity {M : Type*} {d : ℕ}
       (∃ Λ : ℝ, ∀ x : M,
         s.R x - ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (s.R x)) • Jacobson.minkowskiMatrix d +
           Λ • Jacobson.minkowskiMatrix d =
-          Jacobson.couplingConstant l.ħ l.η l.c • s.T x) :=
+          Jacobson.couplingConstant l.ħ l.η • s.T x) :=
   bridge_three_horizon_gravity hd s l (horizonRegistrar l) (horizonRegistrar_kT l)
 
 /-! ### Section 5: Bridge (4) — H2 + CodeShadow + Consciousness -/
@@ -510,7 +511,7 @@ theorem bridge_four_intelligence_and_time {Cell State Shadow : Type*}
       h2.toCodeShadowLayer
       h2.low_dim
       csReg
-  refine ⟨h2.rate_independent, ?_,
+  refine ⟨CodeShadow.pointwise_rate_independent system.code, ?_,
     fun v => system.rateLayer.registeredRate_le_bandwidth v,
     fun v τ => Consciousness.hinge_conscious_iff_codeDriven h2.toCodeBoundWhole v τ,
     fun v a b hab hstatic => by
@@ -539,19 +540,20 @@ theorem bridge_four_intelligence_and_time {Cell State Shadow : Type*}
 /-! ### Section 6: Master Theorem — `unification` -/
 
 /-- **Master Unification Theorem**:
-    Bundles all four bridges of the library into a single conjunction governed by the two
+    Conjoins four bridge conclusions under shared hypotheses, including the two
     central hinge hypotheses (`H1`, `H2`) and the named standard physical principles
     (Einstein 1905, Clausius 1865 / Landauer 1961, Kolmogorov 1941, Jacobson 1995):
     1. **Clock-free whole (`Simultaneity` ⇒ `Clocks` ⇒ `QuantumClassical` + `Whole.CutsVsWhole`)**:
-       no free central clock ⇒ only loop products are registrable ⇒ unclocked whole is not
-       part-by-part (`CarriesWhole`).
+       no free central clock, factorization of shift-invariant functions through loop
+       products, and the obstruction to a separated description (`CarriesWhole`).
     2. **Turbulent whole (`H1` + `Landauer` + `Registration` + `Turbulence` + `Triads`)**:
        Navier–Stokes triads fail `Whole.separatingTest` independently of viscosity, and
        recording the turbulent whole costs at least `k_B T ln 2 · |record| ≥ k_B T ln 2 · Re^(9/4)`,
-       outgrowing every `Re^2` cut by `Re^(1/4) → +∞`.
+       with ratio at least `Re^(1/4)` against the ideal cut and divergence along the
+       ladder for the cuts specified in Bridge 2.
     3. **Spacetime gravity (`Jacobson` + `Geometry` + `Landauer`/`Registration` currency)**:
-       Clausius equilibrium in Landauer registration-heat currency at every local Rindler
-       horizon is equivalent to Einstein's field equation (`einstein_of_coordinate_pencils`).
+       assuming Clausius equilibrium in Landauer registration-heat currency at every
+       local Rindler horizon yields Einstein's field equation with a constant `Λ`.
     4. **Intelligence & registered time (`H2` + `CodeShadow` + `Consciousness`)**:
        shadow coding stays within code bandwidth and Landauer cost `≤ k_B T ln 2 · k` while
        preserving triangle content (`S ≠ 0`), whereas full separated registration erases it;
@@ -623,7 +625,7 @@ theorem unification
     (∃ Λ : ℝ, ∀ x : M,
       s.R x - ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (s.R x)) • Jacobson.minkowskiMatrix d +
         Λ • Jacobson.minkowskiMatrix d =
-        Jacobson.couplingConstant l.ħ l.η l.c • s.T x) ∧
+        Jacobson.couplingConstant l.ħ l.η • s.T x) ∧
     -- (4) With H2: shadow registration preserves triangle content; static wholes write no records
     (CodeShadow.IsRateIndependent system.code ∧
       (∃ p : CodeShadow.RegistrationPolicy (Fin 2),

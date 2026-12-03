@@ -31,9 +31,9 @@ library over the concrete mathematical objects already formalized in `Whole/`,
   projection of `Unification.CodeShadow` with the finite-bandwidth, thresholded record
   dynamics of `Unification.Consciousness`.
 
-Everything downstream in `Unification.Chain` follows from `H1`, `H2`, proved mathematics,
-and named standard physical principles (Einstein 1905, Clausius 1865 / Landauer 1961,
-Kolmogorov 1941, Jacobson 1995).
+`Unification.Chain` uses `H1`, `H2`, the specified registrar and horizon hypotheses,
+and results formalizing Einstein 1905, Clausius 1865 / Landauer 1961,
+Kolmogorov 1941 and Jacobson 1995.
 -/
 
 namespace Unification.Hinge
@@ -135,12 +135,6 @@ theorem navierStokes_carries_triangle_content (h1 : H1 flow) :
         (∀ i r c, Tendsto (fun k => Mseq k i r c) atTop (nhds (M i r c)))) :=
   Triads.truncated_navierStokes_carries_triangle_content flow.trunc h1.has_triad flow.ν
 
-/-- From `H1` and Kolmogorov 1941 scaling, the spacetime record size is at least `Re^(9/4)`. -/
-theorem record_card_ge_re_nine_fourths (h1 : H1 flow) :
-    flow.scaling.Re ^ ((9 : ℝ) / 4) ≤ (flow.record.card : ℝ) := by
-  rw [← flow.scaling.toKolmogorovScaling.recordCells_eq_rpow]
-  exact h1.record_resolves_kolmogorov
-
 /-- Adapter from `H1 flow` into `Unification.Turbulence.TurbulentWhole (Fin 2) ℝ Cell`. -/
 noncomputable def toTurbulentWhole (h1 : H1 flow) :
     Turbulence.TurbulentWhole (Fin 2) ℝ Cell where
@@ -159,6 +153,40 @@ noncomputable def toWholeUpstream (State : Type*) [PseudoMetricSpace State] (h1 
   triangleContent := h1.hasTriangleContent
 
 end H1
+
+/-- A record covering the Kolmogorov cell count has at least `Re^(9/4)` cells. -/
+theorem record_card_ge_re_nine_fourths {Cell : Type*}
+    (scaling : Turbulence.KolmogorovScaling) (record : Registration.Record Cell)
+    (hRecord : scaling.recordCells ≤ (record.card : ℝ)) :
+    scaling.Re ^ ((9 : ℝ) / 4) ≤ (record.card : ℝ) := by
+  rwa [← scaling.recordCells_eq_rpow]
+
+/-- The six-mode Navier–Stokes witness with a finite record sized by K41, at any
+positive Reynolds number. The clock and viscosity are in units with sync rate one. -/
+noncomputable def witnessFlow (Re : ℝ) (hRe : 0 < Re) : Flow ℕ where
+  trunc := Triads.witnessTrunc
+  ν := 1
+  scaling :=
+    { L := Re ^ ((3 : ℝ) / 4)
+      η := 1
+      Re := Re
+      hL := Real.rpow_pos_of_pos hRe _
+      hη := one_pos
+      hRe := hRe
+      k41_scale := div_one _
+      dynamicRate := Re
+      syncRate := 1
+      hdyn := hRe
+      hsync := one_pos
+      re_eq_clock := (div_one _).symm }
+  record := Finset.range ⌈Re ^ ((9 : ℝ) / 4)⌉₊
+
+/-- The six-mode witness satisfies both H1 fields at any positive Reynolds number. -/
+theorem witnessFlow_h1 (Re : ℝ) (hRe : 0 < Re) : H1 (witnessFlow Re hRe) where
+  has_triad := Finset.Subset.refl _
+  record_resolves_kolmogorov := by
+    rw [(witnessFlow Re hRe).scaling.recordCells_eq_rpow]
+    simpa [witnessFlow] using (Nat.le_ceil (Re ^ ((9 : ℝ) / 4)))
 
 /-- A Reynolds-number ladder of turbulent flows satisfying `H1`, with `(flows n).scaling.Re = n`
     for every `n ≥ 1`. This packages the asymptotic `Re → ∞` sequence needed to compare the
@@ -188,7 +216,8 @@ noncomputable def toWholeProductScaling {Cell : Type*} {flows : ℕ → Flow Cel
 theorem record_card_ge_nat_nine_fourths {Cell : Type*} {flows : ℕ → Flow Cell}
     (L : ReynoldsLadder flows) {n : ℕ} (hn : 1 ≤ n) :
     (n : ℝ) ^ ((9 : ℝ) / 4) ≤ ((flows n).record.card : ℝ) := by
-  have h := (L.hH1 n).record_card_ge_re_nine_fourths
+  have h := record_card_ge_re_nine_fourths (flows n).scaling.toKolmogorovScaling
+    (flows n).record (L.hH1 n).record_resolves_kolmogorov
   rwa [L.re_eq_nat n hn] at h
 
 end ReynoldsLadder
@@ -220,11 +249,12 @@ structure IntelligentSystem (Cell State Shadow : Type*)
     low-dimensional, rate-independent, bandwidth-limited code-forming layer:
     1. (`whole`) The underlying turbulent flow satisfies `H1`.
     2. (`code_surjective`, `shadow_dim`) `system.code` surjects linearly onto the
-       `system.codeDim`-dimensional shadow space `Shadow` (rate-independence then holds
-       automatically by `CodeShadow.pointwise_rate_independent`).
+       `system.codeDim`-dimensional shadow space `Shadow`. Rate-independence follows
+       for every pointwise map by `CodeShadow.pointwise_rate_independent`.
     3. (`low_dim`) The shadow dimension fits within the `2 × 2` Navier–Stokes triad witness
-       cut (`system.codeDim ≤ Fintype.card (Fin 2)`), strictly below the separated-product
-       border rank (`≥ 3`) forced by `H1`. -/
+       cut (`system.codeDim ≤ Fintype.card (Fin 2)`). The theorem
+       `H2.codeDim_lt_separated_rank` combines this field with `H1` to show the
+       dimension lies below every separated-product border-rank bound on the witness slices. -/
 structure H2 {Cell State Shadow : Type*}
     [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
     [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
@@ -245,11 +275,14 @@ variable [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
 variable [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
 variable {system : IntelligentSystem Cell State Shadow}
 
-/-- Rate-independence of the code map is a proved theorem for every `H2` intelligence
-    (via `CodeShadow.pointwise_rate_independent`). -/
-theorem rate_independent (_h2 : H2 system) :
-    CodeShadow.IsRateIndependent system.code :=
-  CodeShadow.pointwise_rate_independent system.code
+/-- An H2 code has strictly fewer dimensions than any separated-product border-rank
+bound for the H1 witness slices, which require at least three products. -/
+theorem codeDim_lt_separated_rank (h2 : H2 system) {r : ℕ}
+    (hr : CodeShadow.HasBorderRankLe r (Triads.nsSlicesR system.flow.trunc)) :
+    system.codeDim < r :=
+  h2.low_dim.trans_lt
+    ((Nat.succ_le_iff).mp (CodeShadow.borderRank_gt_cut_of_triangleContent
+      h2.whole.hasTriangleContent hr))
 
 /-- Adapter constructing `CodeShadow.CodeLayer State Shadow system.codeDim` from `H2`. -/
 def toCodeShadowLayer (h2 : H2 system) :
@@ -277,6 +310,36 @@ theorem whole_hasTriangleContent (h2 : H2 system) :
 
 end H2
 
+/-- A one-coordinate code on the solenoidal Fourier state space of the witness flow.
+The code records the real transverse coefficient at wavevector `(1,0,0)`. -/
+noncomputable def witnessIntelligence (Re : ℝ) (hRe : 0 < Re) :
+    IntelligentSystem ℕ (Triads.SolenoidalRealSpace Triads.witnessTrunc) ℝ where
+  flow := witnessFlow Re hRe
+  codeDim := 1
+  rateLayer := ⟨1, 1, one_pos, one_pos⟩
+  code :=
+    let k : Triads.witnessTrunc.K := ⟨Triads.k1p, by
+      simp [Triads.witnessTrunc, Triads.witnessK]⟩
+    { toFun := fun u => (u.1 k 1).re
+      map_add' := fun _ _ => rfl
+      map_smul' := fun r u => by
+        change (r • u.1 k 1).re = r * (u.1 k 1).re
+        exact Complex.smul_re r _ }
+
+/-- The projection from the witness flow's Fourier state space onto one real codeword
+satisfies H2, with an explicit preimage along the first witness basis field. -/
+theorem witnessIntelligence_h2 (Re : ℝ) (hRe : 0 < Re) :
+    H2 (witnessIntelligence Re hRe) where
+  whole := witnessFlow_h1 Re hRe
+  code_surjective := by
+    intro r
+    refine ⟨r • Triads.wBasis Triads.witnessTrunc 0, ?_⟩
+    rw [map_smul]
+    change r * (Triads.wBasisVal 0 Triads.k1p 1).re = r
+    simp [Triads.wBasisVal]
+  shadow_dim := Module.finrank_self ℝ
+  low_dim := by simp [witnessIntelligence]
+
 end Unification.Hinge
 
 -- Axiom audit for every theorem proved in Unification.Hinge
@@ -285,8 +348,10 @@ end Unification.Hinge
 #print axioms Unification.Hinge.H1.not_simultaneous_diagonal
 #print axioms Unification.Hinge.H1.not_limit_of_simultaneous_diagonal
 #print axioms Unification.Hinge.H1.navierStokes_carries_triangle_content
-#print axioms Unification.Hinge.H1.record_card_ge_re_nine_fourths
+#print axioms Unification.Hinge.record_card_ge_re_nine_fourths
+#print axioms Unification.Hinge.witnessFlow_h1
 #print axioms Unification.Hinge.ReynoldsLadder.record_card_ge_nat_nine_fourths
-#print axioms Unification.Hinge.H2.rate_independent
+#print axioms Unification.Hinge.H2.codeDim_lt_separated_rank
 #print axioms Unification.Hinge.H2.shadow_cells_eq
 #print axioms Unification.Hinge.H2.whole_hasTriangleContent
+#print axioms Unification.Hinge.witnessIntelligence_h2

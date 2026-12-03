@@ -121,13 +121,29 @@ Together these check the algebraic half-size constructions (a)–(e) of Proposit
 - Passing from a diffeomorphism-equivariant bidifferential operator on a volume manifold to the homogeneous jet laws requires volume coordinates, extension of local volume-preserving germs, and translations to make coefficients constant. Straightening a nonvanishing first input by a volume-preserving flow box and passing to its zero set are also hand proofs. The required volume-coordinate and volume-preserving flow-box results are unavailable in this development. These steps are needed to conclude that every such operator on divergence-free fields on a connected closed volume three-manifold is a constant multiple of the Lie bracket.
 - The original two-block theorem concerns independent potentials. The side-length and equal-time results above specify their own operators, index sets and exponent hypotheses.
 
+## Unification results and scope
+
+### Jacobson’s equation of state
+
+`Unification.Jacobson` and `Unification.Geometry` formalize the logical structure of Jacobson’s 1995 argument. The null-cone algebra, pointwise contracted Bianchi identity in normal coordinates, and Raychaudhuri focusing at equilibrium pencils are proved. The pencils have zero expansion, shear and twist on the screen. Heat flux, Unruh temperature, entropy density and Clausius balance enter as structure fields. The field-level argument also uses the chart-to-global fields `div_in_frame`, `dtrace_in_frame` and `div_scalar_metric`, stress-energy conservation and `connected_const`. The shared positive pencil weight cancels between heat and area. The gravitational coupling is `2π/(ħη) = 8π G_N` with `G_N = 1/(4ħη)`. [Jacobson 1995](https://arxiv.org/abs/gr-qc/9504004)
+
+The flat witness supplies a constant Minkowski metric, normal frames, constant null congruences and pencils satisfying Clausius for every positive pencil weight. The abstract field operators in this witness use base-point differences and normalized tensor traces. Both chart identities hold because the local Ricci curvature and its scalar trace vanish. Vacuum realizes `T = 0` and `Λ = 0`. Constant stress-energy `T = σG` realizes `Λ = 2πσ`.
+
+### Hinges, bridges and continuum records
+
+The H1 witness uses the six-mode Navier–Stokes truncation and `ceil(Re^(9/4))` record cells at every positive Reynolds number. The H2 witness projects its real solenoidal Fourier state onto one real transverse coefficient. H1 triangle content forces at least three separated products in a border-rank bound on the witness slices. The H2 code dimension is at most two. Pointwise rate-independence comes from reparametrization of the code map.
+
+`unification` conjoins four conclusions under shared hypotheses. Its gravity conjunct derives Einstein’s equation from the horizon balance. The separate `bridge_three_horizon_gravity` proves the equivalence. The simultaneous-diagonal limit obstruction is available separately as `H1.not_limit_of_simultaneous_diagonal`. The boost group results concern collinear boosts in 1+1 and the fixed x-axis in 1+3.
+
+The infinite Fourier and infinite matrix laws each have infinite border rank. The finite Zeitlin brackets contain finite matrix multiplication by restriction. For any given heat and time bounds, a single finite Fourier truncation exceeds both bounds for adequate separated-product records on a bounded-rate channel. Linear synchronisation preserves infinite border rank and separating witnesses. The registrar’s empty record has zero heat.
+
 ## Verification
 
-Run `./verify.sh` from this directory with the pinned Lake cache in place. It builds the imported modules, checks the project sources for forbidden proof shortcuts, and runs every named result in `Audit.lean` through Lean’s axiom printer. The coverage check includes the named trace smoke test and the proof lemmas.
+Run `./verify.sh` with the pinned Lake cache in place. It builds the library and scans sources for forbidden proof shortcuts. It checks Whole’s declared theorems and lemmas against `Audit.lean` and generates one Lean audit command per Unification theorem or lemma, including private declarations. The totals count unique theorem names.
 
-Lean 4.34.1 built the project with the pinned Mathlib cache. The verification run ended with
+| Library | Unique theorems checked before | Unique theorems checked after |
+| --- | ---: | ---: |
+| Whole | 239 | 239 |
+| Unification | 728 | 889 |
 
-```text
-axiom audit: 86/86 theorems use only propext, Classical.choice, Quot.sound
-axiom audit: 191/191 theorems use only propext, Classical.choice, Quot.sound
-```
+The previous Unification summary counted 727 printed entries. That included four definitions and omitted five audited private theorems. The revised audits allow only `propext`, `Classical.choice` and `Quot.sound`.

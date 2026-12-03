@@ -1,0 +1,440 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,allcolors=blue!45!black]{hyperref}
+\graphicspath{{figures/}}
+\emergencystretch=2em
+\setlength{\textfloatsep}{16pt plus 4pt minus 3pt}
+
+\newcommand{\lean}[1]{\texttt{\small\def\_{\textunderscore\allowbreak}#1}}
+\newcommand{\proved}{\textbf{Lean.}\enspace}
+\newcommand{\standard}{\textbf{Standard.}\enspace}
+\newcommand{\reading}{\textbf{Reading.}\enspace}
+\newcommand{\Rey}{\mathrm{Re}}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\E}{\mathbb E}
+
+\title{Collapse, concentration and the loss of time}
+\author{Ian Todd\\\small Sydney Medical School, University of Sydney}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+\proved In a Kolmogorov cell-count model with diffusive damping, three is
+the least spatial dimension whose scaling exponent exceeds the matrix
+cut exponent~$2$. Independently, every phase-invariant polynomial on at most
+two relational parts factors through one- and two-part cycles. A second
+model shows that a fixed-resolution readout on a growing binary cube can
+lose all output entropy even when every coordinate changes. Expected
+completed writes also tend to zero if a registrar writes at most once
+when two endpoint records differ and never when they agree.
+\reading These results suggest a picture of collapse in which constraints remove
+resolved directions and leave many internal degrees of freedom inaccessible
+to measurement. The resulting loss concerns time counted by that record.
+The passage from geometric confinement to a concentrating state space
+is an interpretation. Standard Schwarzschild proper time and the static
+Buchdahl pressure limit supply separate comparisons.
+\end{abstract}
+
+\section{The finite-dimensional comparison}
+
+\standard Kolmogorov's similarity theory for three-dimensional,
+locally isotropic turbulence gives the velocity-increment scale
+$\delta u_\ell\asymp (\epsilon\ell)^{1/3}$ at separation $\ell$, with
+$\epsilon$ the mean energy dissipation rate per unit mass \citep{kolmogorov}.
+At integral length $L$ and speed $U$, taking $\epsilon\asymp U^3/L$
+and balancing the turnover time $\ell/\delta u_\ell$ against the
+diffusion time $\ell^2/\nu$ gives the per-direction scale ratio
+$L/\eta\asymp\Rey^{3/4}$, with $\Rey=UL/\nu$. A space-filling
+three-dimensional grid at that cutoff has order $\Rey^{9/4}$ cells.
+These cells count spatial resolution. Two-dimensional turbulence has
+its own energy and enstrophy cascade phenomenology \citep{kraichnan}.
+
+\reading The dimension dial extends the Kolmogorov balance to a damping
+operator $(-\Delta)^\alpha$ with coefficient $\nu_\alpha$. The model
+retains an eddy rate proportional to $\ell^{-2/3}$ and a damping rate
+proportional to $\nu_\alpha\ell^{-2\alpha}$. Equating them gives a side
+exponent $1/(2\alpha-2/3)$ in the dimensionless number
+$\Rey_\alpha=UL^{2\alpha-1}/\nu_\alpha$.
+
+\proved \lean{Collapse.dimension\_dial} formalises the resulting
+exponent arithmetic, for rational $d,\alpha$, as
+\begin{equation}
+  p(d,\alpha)=\frac{3d}{6\alpha-2},
+  \qquad p(d,1)=\frac{3d}{4},
+  \qquad p(d,1)>2\ \Longleftrightarrow\ d>\frac83 .
+  \label{eq:dial}
+\end{equation}
+The balance applies for $\alpha>1/3$. Under that hypothesis,
+\lean{Collapse.least\_dimension\_with\_excess} gives the first integer
+$d$ above the cut threshold as $\lfloor 2(6\alpha-2)/3\rfloor+1$.
+The plots use a continuous interpolation of the formula
+(Figs.~\ref{fig:dial} and~\ref{fig:threshold}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig01_dimension_dial}
+\caption{\textbf{Lean.} The exponent $p(d,\alpha)$ from
+Eq.~\eqref{eq:dial}. The solid contour is $p=2$. The dashed line is
+ordinary diffusion, and its marked point is the three-dimensional
+Kolmogorov case.}
+\label{fig:dial}
+\end{figure}
+
+\proved \lean{Collapse.matrix\_record\_cut\_floor} shows that a
+separated-product record of a real $m\times m$ matrix product needs
+at least $m^2$ scalar-product channels. Holding the other input equal
+to the identity forces the encoding of the first input to be
+injective, so the channel space must accommodate its $m^2$ independent
+entries. The exponent~$2$ in Eq.~\eqref{eq:dial} is this lower-bound
+exponent. The comparison is between exponents in their respective size
+parameters.
+
+\proved \lean{Collapse.three\_is\_least\_dimension\_with\_excess} gives
+the following diffusive values:
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Resolved dimension $d$ & $3$ & $2$ & $1$ \\
+\midrule
+Cell-count exponent $p(d,1)$ & $9/4$ & $3/2$ & $3/4$ \\
+Difference $p(d,1)-2$ & $1/4$ & $-1/2$ & $-5/4$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig02_diffusive_threshold}
+\caption{\textbf{Lean.} The diffusive line crosses the matrix cut
+floor at $d=8/3$. Ordinary diffusion gives a strictly positive
+difference first at the integer $d=3$.}
+\label{fig:threshold}
+\end{figure}
+
+\reading A geometric confinement idealisation removes one resolved
+direction at a time. In that comparison the familiar $1/4$ excess of
+the three-dimensional cell budget is lost at the two-dimensional
+stage, with a further reduction in the one-dimensional budget. This
+picture assumes the same turnover scaling when the geometry is dialled.
+It supplies a capacity comparison at a fixed scale convention.
+Information per recorded outcome and the number of completed writes
+require an observation model. The accompanying geometric animation
+projects nested dyadic cell centres onto a plane and then a line.
+
+\section{What a triangle lets a measurement register}
+
+\proved In the pair-data model of \lean{Unification.Clocks}, independent
+phases $u_i$ act on the directed entry $X_{ij}$ by
+$X_{ij}\mapsto u_i X_{ij}u_j^{-1}$. The factors cancel around the loop
+$X_{ij}X_{jk}X_{ki}$ by \lean{Clocks.triangle\_shiftAction}.
+\lean{Collapse.distinct\_triangle\_card} requires at least three
+parts for a loop with three distinct vertices.
+\lean{Collapse.triangle\_needs\_three\_parts} makes a stronger
+statement for at most two parts. Over complex pair data every polynomial
+invariant under the independent unit phases is itself a polynomial in
+$X_{ii}$ and $X_{ij}X_{ji}$, including on data with zero entries.
+The proof first extends phase invariance to nonzero complex shifts
+using the identity principle for polynomials. On nonzero pair data
+one can normalise one directed entry to~$1$, leaving its reverse equal
+to the two-cycle. Polynomial identity extends the factorisation to
+the zeros. Figure~\ref{fig:triangle} shows the change in available
+cycle records.
+
+\standard The invariant-polynomial result belongs to the theory of
+quiver invariants. Le Bruyn and Procesi showed that traces along
+oriented cycles generate the invariant ring for the base-change action
+on quiver representations \citep{lebruyn}. A related three-party index
+pattern occurs in matrix multiplication. For matrices $A,B$
+and an output probe $Z$ using the trace pairing,
+\[
+  \operatorname{tr}(ABZ)=\sum_{i,j,k} A_{ij} B_{jk} Z_{ki}.
+\]
+Each index is shared by two of the three factors. The multiplication
+tensor, grouped by those factors, has the tensor structure of a triangle
+of maximally entangled pairs \citep{chitambar}. Here the indices label
+matrix slots. The parts of the phase model label systems carrying
+pair data.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig03_triangle}
+\caption{\textbf{Lean.} Directed pair entries and their invariant
+products. The left panel shows the two-cycle. Diagonal entries are
+also allowed. The right panel shows a cycle with three distinct
+parts. See \lean{Collapse.triangle\_needs\_three\_parts} and
+\lean{Clocks.triangle\_shiftAction}.}
+\label{fig:triangle}
+\end{figure}
+
+\proved In the turbulence model \lean{Hinge.H1.hasTriangleContent},
+assumption \lean{Hinge.H1} retains a specified solenoidal Fourier
+triad in a three-dimensional incompressible Navier--Stokes
+Galerkin truncation and stipulates that the finite record resolves
+the Kolmogorov cells. The triangle conclusion is a nonzero
+separating test on three polarised response slices. The resolution
+assumption yields the record-cardinality lower bound
+$|\mathcal R|\ge\Rey^{9/4}$ by
+\lean{Hinge.record\_card\_ge\_re\_nine\_fourths}.
+The full matrix-multiplication comparison is explicit in
+\lean{Whole.k41\_maximal\_record\_side}. For its resolved bilinear
+Fourier vertex at a K41 cutoff, and assuming the real matrix rank
+exponent tends to $\omega>0$, the largest matrix product recoverable
+by linear encoders and a linear decoder has exponent $(9/4)/\omega$ in $\Rey$.
+That is a statement about a specified response law and the
+matrix-rank limit. The triad witness alone tests for triangle content.
+
+\reading To measure the whole in this sense, a record must retain
+the joint response that closes the triangle. In the trace pairing,
+two inputs and a probe together specify the three linked comparisons.
+If a measuring arrangement has only a system and an apparatus as
+independently phased parts, and its readouts satisfy the polynomial
+model, it can still record one- and two-part relations. A third
+relational leg, for example a shared reference, enables a genuinely
+three-part loop. Identifying that leg in a real apparatus is a
+physical modelling choice. Three spatial directions, three Fourier
+modes and three independently phased parts play different roles.
+Confinement by itself supplies no rule reducing the number of
+relational parts.
+
+\section{Concentration and distinguishable change}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig04_sphere_concentration}
+\caption{\textbf{Standard.} The first-coordinate density and exact
+overflow probabilities on the sphere. Shading marks
+$|x_1|<1/8$. The tails are evaluated for every integer ambient
+dimension from $3$ to $1{,}000$.}
+\label{fig:sphere}
+\end{figure}
+
+\proved The high-dimensional limit in \lean{Unification.Collapse}
+uses the uniform binary cube $\mathcal C_n=\{0,1\}^n$. If changing
+one coordinate can change $f_n$ by at most $b$, then
+\lean{Collapse.cube\_variance\_le} gives
+$\operatorname{Var}(f_n)\le nb^2/4$. The proof conditions on a
+coordinate, averages the two conditional variances and adds at
+most $b^2/4$ for the squared gap of the two conditional means.
+This is a product-measure variance argument of the type used in
+the Efron--Stein inequality \citep{efronstein}. Under sensitivity
+$b=c/n$ with $c\ge0$, \lean{Collapse.cube\_variance\_normalized}
+and \lean{Collapse.cube\_chebyshev} give, for $n>0$ and $\delta>0$,
+\begin{equation}
+ \operatorname{Var}(f_n)\le\frac{c^2}{4n},\qquad
+ p_n=\Prob\bigl(|f_n-\E f_n|\ge\delta\bigr)
+ \le \frac{c^2}{4n\delta^2}.
+ \label{eq:cube}
+\end{equation}
+With fixed $c$ and $\delta$, \lean{Collapse.concentration\_kills\_information}
+proves $p_n\to0$ and $-p_n\log p_n-(1-p_n)\log(1-p_n)\to0$.
+The latter is the Shannon entropy, in nats, of the central versus
+overflow bin \citep{shannon}. The limit uses a central bin around
+the mean of each ensemble. It concerns a single binary output
+distribution at that resolution.
+
+\proved In \lean{Collapse.antipode\_distance}, flipping every bit
+takes a cube state $x$ to $\bar x$ at Hamming distance~$n$.
+For $c=1$, \lean{Collapse.infinite\_whole\_changes\_unregistered}
+proves that any quantiser constant on the central
+$|f_n-\E f_n|<\delta$ bin gives the same output for the two endpoints
+with probability tending to one. The measure on endpoints is the
+uniform coupling $x\mapsto(x,\bar x)$. Disagreement requires at
+least one endpoint in a tail, so its probability is at most $2p_n$.
+The conclusion concerns paired endpoints and permits excursion through
+other bins along a path between them.
+
+\standard L\'evy concentration gives the continuous geometric
+comparison. On the unit sphere $S^{n-1}$ with uniform surface
+measure, a real $1$-Lipschitz readout in geodesic distance concentrates
+around any median, with a two-sided tail bounded by
+$C\exp[-c_0(n-2)\delta^2]$ for universal positive constants
+$C,c_0$ \citep{ledoux}. For the coordinate readout $z=x_1$, which is
+$1$-Lipschitz even for chord distance, the median and mean are both
+zero. The exact density on $(-1,1)$, its variance and its tail are
+\begin{equation}
+ f_{Z}(z)=
+ \frac{(1-z^2)^{(n-3)/2}}{B(1/2,(n-1)/2)},\qquad
+ \E Z^2=\frac1n,\qquad
+ \Prob(|Z|\ge\delta)=1-I_{\delta^2}\bigl(1/2,(n-1)/2\bigr).
+ \label{eq:sphere}
+\end{equation}
+Here $B$ is the beta function and $I$ the regularised incomplete beta
+function. The density follows from spherical area and the variance from
+symmetry and $\sum_i x_i^2=1$. For $0<\delta<1$, the tail follows by
+integrating the density with $u=z^2$ \citep{spruill}. The sphere plot
+and narrowing animation use this exact example (Fig.~\ref{fig:sphere}).
+The cube proof uses Eq.~\eqref{eq:cube}.
+
+\reading A thin observed image can come from a state with many
+unresolved coordinates. In the collapse picture, \emph{effectively
+infinite-dimensional} refers to taking $n$ arbitrarily large in the
+family of internal models while keeping the readout resolution fixed.
+A projected line has one resolved direction throughout. Connecting
+that line to a growing state space requires a physical mechanism
+that supplies the unresolved degrees of freedom, their distribution
+and the sensitivity bound. Concentration describes the behaviour of
+the given ensemble and readout when those assumptions hold.
+
+\section{When a record counts time}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig05_write_counts}
+\caption{\textbf{Lean.} The dashed line is the upper
+bound in Eq.~\eqref{eq:writes}. \textbf{Standard.} The solid line is the exact binomial
+example evaluated at integer cube dimensions. Its small steps arise
+when the integer threshold advances. The expectation is per sampled
+pair, with one window per pair.}
+\label{fig:writes}
+\end{figure}
+
+\proved \lean{Metatime.RegisteredClock} models a clock as nonnegative,
+nondecreasing accumulated work $W$, measured in units of a completed
+record. Its count is $N(t)=\lfloor W(t)\rfloor$ and its writes in
+$(s,t]$ are the indices $N(s)+1,\ldots,N(t)$. The rate bound is in
+the registrar's own elapsed time, and
+\lean{Metatime.RegisteredClock.writes\_in\_unit} bounds the count
+increment by the ceiling of its service rate over at most one unit
+of that time. Starting with an empty accumulator and requiring
+completed writes for every cell of the H1 record,
+\lean{Metatime.metatime\_from\_nine\_fourths} gives
+$\Delta\tau\ge\Rey^{9/4}/B$ for a service rate $B$ and such a
+completed cell record.
+
+\proved A flag whose entropy tends to zero can still be written
+unchanged. The bridge to a declining write count is \emph{Premise P}
+in \lean{Collapse.CollapseReadout}. In the model, the registrar
+completes at most one write in a unit observation window when the
+two sampled bins differ, and zero when they agree. For the binary
+tail record, with one window per antipodal pair,
+\begin{equation}
+  0\le \E|\mathrm{writes}(0,1)|\le
+  \Prob\bigl(\mathrm{bin}(x)\ne\mathrm{bin}(\bar x)\bigr)
+  \le \min\left(1,\frac{1}{2n\delta^2}\right).
+  \label{eq:writes}
+\end{equation}
+\lean{Collapse.collapse\_ends\_registered\_time} combines the H1
+witness and cell bound, the diffusive exponent differences and the
+short-loop factorisation with the antipodal distance and vanishing
+entropy and expected writes. Premise P applies to the
+last implication. Since the count per pair is either zero or one,
+its expectation is also the probability of completing a write.
+
+\standard Figure~\ref{fig:writes} computes an example using the
+binomial law for independent fair bits \citep{shannon}.
+Take $K=\sum_i x_i$, $f_n(x)=(K/n-1/2)_+$ and $\delta=1/8$.
+The positive part is $1$-Lipschitz on the real line, so a bit flip
+changes the readout by at most $1/n$. Its mean is
+\[
+ \mu_n=2^{-n}\sum_{k=0}^n \binom nk(k/n-1/2)_+ .
+\]
+Symmetry and the variance of $K/n$ give
+$\mu_n\le1/(4\sqrt n)<\delta$ for the plotted $n\ge16$.
+Overflow at either endpoint therefore requires an upper-tail
+deviation of the clipped readout, and the two events are disjoint
+because $K(\bar x)=n-K(x)$. A registrar that completes one write
+on every disagreement has expected count
+$2\Prob(K\ge\lceil n(1/2+\mu_n+\delta)\rceil)$.
+
+\proved \lean{Metatime.silent\_change\_on\_arc} gives a separate
+trajectory result. On a continuous arc with distinct endpoints,
+there are two ordered points with different states and the same
+completed-write count. Distance from the initial point takes
+continuously many values, while the count takes finitely many on
+the arc. By \lean{Metatime.positive\_measure\_of\_displacement},
+the state also differs from its initial value on a positive-measure
+set inside such a subinterval. By
+\lean{Metatime.parameters\_of\_silent\_change}, any parameter that
+recovers the trajectory states must distinguish states in that
+count fibre, so it cannot factor through the count. With triangle
+content, \lean{Metatime.metatime\_necessary} collects these
+consequences and exhibits an ordered complete parameter. The
+cube argument concerns two points sampled across a specified
+coupling. The arc result concerns an interval with continued change.
+
+\reading If measured time is defined by the change that this
+registrar writes, the limit in Eq.~\eqref{eq:writes} says its
+time almost always fails to advance over a sampled window.
+The term \emph{metatime} refers here to the ordering of the
+underlying change that the count cannot reconstruct.
+The information claim is about the distribution of one coarse
+flag and the probability of a write. A richer record, a resolution
+that changes with dimension, or a clock that writes repeated ticks
+would be a different measurement model. The dimension dial supplies
+no write law for the intermediate stages.
+
+\section{The gravitational comparison}
+
+\standard In the Schwarzschild exterior, with $G=c=1$ and
+$r_s=2M$, a family of static observers has proper-time lapse
+$\mathrm d\tau/\mathrm dt=\sqrt{1-r_s/r}$ for $r>r_s$.
+A freely falling observer released from rest outside the horizon
+reaches it in positive finite proper time, while the exterior
+Schwarzschild coordinate time diverges \citep[chap.~6]{wald}.
+The two statements apply to different clocks.
+
+\proved In \lean{BlackHole.horizon\_is\_silent\_change}, a
+continuous changing infall arc with a triangle witness satisfies the
+metatime description on its finite proper-time interval. A separate
+family of static registrars with a common upper bound $B$ on
+their proper service rate accumulates at most
+$B\sqrt{1-r_s/r}\,(t_1-t_0)$ work over the fixed far-away interval
+$[t_0,t_1]$. By
+\lean{BlackHole.registration\_stops\_at\_horizon}, the work increment
+tends to zero and the write count is eventually zero if each
+accumulator starts at an integer work value. A partial record at
+the start can affect the count even when the work increment is
+small. This suppression uses the lapse and a rate bound. The cube
+limit uses concentration and Premise P.
+
+\standard The static interior comparison has a different boundary.
+Schwarzschild's uniform-density fluid solution and Buchdahl's
+compactness bound place the limiting radius at $R=9M/4$ in
+geometrised units \citep{schwarzschild,buchdahl}. Buchdahl's bound
+applies to regular, static, spherically symmetric isotropic fluid
+spheres with density nonincreasing outwards. The constant-density
+pressure formula reaches its divergence at the limiting compactness
+$2M/R=8/9$.
+
+\proved For fixed $M>0$ and $R>0$, the Lean model assumes the
+uniform-density central-pressure formula, with
+$\lambda(R)=\sqrt{1-2M/R}$ and density $\rho(R)>0$ continuous at
+$9M/4$ across the family of stars:
+\[
+  p_c(R)=\rho(R)\,\frac{1-\lambda(R)}{3\lambda(R)-1}.
+\]
+It assumes the formula on $R>2M$ where the denominator is nonzero.
+\lean{Collapse.surfaceFactor\_gt\_third} shows
+$\lambda(R)>1/3$ exactly when $R>9M/4$.
+\lean{Collapse.buchdahl\_uniform\_density} then places finite,
+positive pressure precisely in that range, and
+\lean{Collapse.buchdahl\_pressure\_diverges} proves
+$p_c(R)\to+\infty$ as $R\downarrow9M/4$ from above.
+This is a static pressure limit outside the horizon. Its radius
+ratio and the turbulence scaling exponent enter independent formulas.
+
+\reading The collapse sequence is a proposed account of loss of
+registration. Its first step is the loss of a resolved
+three-dimensional cell budget under confinement. Its second requires
+a state space with many effectively unresolved degrees of freedom
+and a fixed-resolution readout satisfying a sensitivity bound. Where
+that readout controls all writes through Premise P, the registered
+clock loses ticks while substantial change can remain in the
+underlying description. To turn that account into a claim about
+gravitational collapse would require a dynamical model connecting the
+successive confinements to the high-dimensional ensemble and an
+observer model establishing the write rule. Schwarzschild redshift
+already gives a separate physical example of suppression relative to
+a distant clock, with continued infalling proper time.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

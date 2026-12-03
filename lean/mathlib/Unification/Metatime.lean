@@ -110,7 +110,7 @@ theorem positive_measure_of_displacement {X : Type*} [MetricSpace X] {x : ℝ �
 
 /-- The counter used by structural synchronisation. Its only possible record is empty. -/
 def syncClock : RegisteredClock where
-  work := fun _ => ((InfiniteWhole.syncRecord : Finset Unit).card : ℝ)
+  work := fun _ => ((∅ : Finset Unit).card : ℝ)
   work_nonneg := fun _ => Nat.cast_nonneg _
   work_mono := monotone_const
   ownTime := id
@@ -238,7 +238,7 @@ def ContinuumObstruction (ch : BoundedRateChannel) : Prop :=
 
 /-- M2. For each deadline, a finite truncation already exceeds it. -/
 theorem change_beyond_every_record (ch : BoundedRateChannel) : ContinuumObstruction ch := by
-  refine ⟨(InfiniteWhole.no_finite_time_measurement_of_continuum ch).1, fun budget => ?_⟩
+  refine ⟨fun ⟨n, _, _, hn⟩ => InfiniteWhole.fullSymTriadLaw_no_finite_borderRank n hn, fun budget => ?_⟩
   obtain ⟨T, hT⟩ := InfiniteWhole.continuum_measurement_time_unbounded ch budget
   exact ⟨T, fun ⟨n, dt, ht, hr, hn⟩ => (hT n dt hn hr).not_ge ht⟩
 
@@ -357,7 +357,8 @@ theorem metatime_from_nine_fourths {Cell X : Type*} [MetricSpace X] {flow : Hing
       flow.scaling.Re ^ ((9 : ℝ) / 4) / C.channel.rate ≤ C.ownTime t - C.ownTime s := by
   refine ⟨metatime_necessary h1.hasTriangleContent x C hab hx hne, fun s t hst hreset hcells => ?_⟩
   exact (div_le_iff₀' C.channel.rate_pos).mpr
-    ((h1.record_card_ge_re_nine_fourths.trans (Nat.cast_le.mpr hcells)).trans
+    (((Hinge.record_card_ge_re_nine_fourths flow.scaling.toKolmogorovScaling flow.record
+        h1.record_resolves_kolmogorov).trans (Nat.cast_le.mpr hcells)).trans
       (C.count_from_reset hst hreset))
 
 end Unification.Metatime

@@ -11,9 +11,13 @@ import Mathlib.Tactic.Ring
 /-!
 # Jacobson's Thermodynamic Derivation of Einstein's Equation (1995)
 
-Pointwise and field-level formalization of Ted Jacobson,
-"Thermodynamics of Spacetime: The Einstein Equation of State",
-Phys. Rev. Lett. 75, 1260 (1995).
+This module formalizes the logical structure of Jacobson's 1995 argument.
+It proves the null-cone algebra and draws the pointwise and field-level
+conclusions from explicit inputs. `Unification.Geometry` proves the pointwise
+contracted Bianchi identity in normal coordinates and Raychaudhuri focusing at
+equilibrium pencils from coordinate metrics. Thermodynamic relations, the
+chart-to-global interface, stress-energy conservation and connected-region
+integration are structure fields.
 
 * **Part C1**: Null-cone characterization of symmetric bilinear forms in
   Minkowski signature `(-, +, …, +)` for dimension `d ≥ 3`.
@@ -22,17 +26,16 @@ Phys. Rev. Lett. 75, 1260 (1995).
 * **Part C2**: Pointwise local Rindler horizon thermodynamics (`HorizonGeometry`,
   `HorizonThermo`). From Unruh temperature `T_U = ħ κ / (2π)`, entropy density
   `dS = η δA`, heat flux `δQ`, Raychaudhuri focusing `δA`, and the Clausius
-  relation `δQ = T_U η δA` for every null `k`, the boost parameter `κ` cancels
-  and we obtain `∃! f, (2π / (ħ η c)) • T = R + f • G`.
+  relation `δQ = T_U η δA` for every null `k`, the boost parameter `κ` and
+  shared pencil weight `c` cancel, giving `∃! f, (2π / (ħ η)) • T = R + f • G`.
 * **Part C3**: Abstract divergence and contracted Bianchi identity over a
   connected spacetime region (`SpacetimeDiffGeom`, `SpacetimeHorizonField`).
   Energy-momentum conservation `div T = 0`, the contracted Bianchi identity
   `div R = (1/2) • d (tr_G R)`, metric compatibility `div (f • G) = d f`, and
   connectedness fix `f = -(1/2) tr_G R + Λ` for an integration constant `Λ`,
   yielding Einstein's equation
-  `R - (1/2) (tr_G R) • G + Λ • G = (2π / (ħ η c)) • T`,
-  with `2π / (ħ η) = 8π G_N` and `G_N = 1 / (4 ħ η)` in Jacobson's
-  normalization (`c = 1`).
+  `R - (1/2) (tr_G R) • G + Λ • G = (2π / (ħ η)) • T`,
+  with `2π / (ħ η) = 8π G_N` and `G_N = 1 / (4 ħ η)` for any positive pencil weight.
 * **Part C4**: Converse direction and equivalence. If the Einstein equation
   holds with that coupling constant, the Clausius relation holds for every null
   vector `k` at every point, establishing `Clausius ⇔ Einstein` given the
@@ -269,32 +272,21 @@ theorem symm_eq_smul_minkowski_of_null_vanish {d : ℕ} (hd : 3 ≤ d)
 
 /-! ### Part C2: Local Rindler Horizon Thermodynamics and Clausius Relation -/
 
-/-- The gravitational coupling constant `(2π) / (ħ η c)` determined by horizon
-thermodynamics. Notice that the boost parameter `κ` cancels identically.
-In Jacobson's shared-pencil normalization (`c = 1`), this equals `2π / (ħ η)`. -/
-noncomputable def couplingConstant (ħ η c : ℝ) : ℝ :=
-  2 * Real.pi / (ħ * η * c)
+/-- Gravitational coupling after cancellation of the shared pencil weight (Jacobson 1995). -/
+noncomputable def couplingConstant (ħ η : ℝ) : ℝ :=
+  2 * Real.pi / (ħ * η)
 
 /-- Newton's gravitational constant in Jacobson's thermodynamic units (`c_light = 1`):
 `G_N = 1 / (4 ħ η)` (Jacobson 1995, matching Bekenstein–Hawking `η = 1 / (4 ħ G_N)`). -/
 noncomputable def newtonG (ħ η : ℝ) : ℝ :=
   1 / (4 * ħ * η)
 
-theorem couplingConstant_jacobson_norm (ħ η : ℝ) :
-    couplingConstant ħ η 1 = 2 * Real.pi / (ħ * η) := by
-  simp [couplingConstant]
-
-theorem couplingConstant_eq_eight_pi_newtonG (ħ η : ℝ) (hħ : ħ ≠ 0) (hη : η ≠ 0) :
-    couplingConstant ħ η 1 = 8 * Real.pi * newtonG ħ η := by
+/-- Jacobson's gravitational coupling in terms of Newton's constant. -/
+theorem couplingConstant_eq_eight_pi_newtonG (ħ η : ℝ) :
+    couplingConstant ħ η = 8 * Real.pi * newtonG ħ η := by
   unfold couplingConstant newtonG
-  field_simp
-  ring
-
-theorem couplingConstant_general_newtonG (ħ η c : ℝ)
-    (hħ : ħ ≠ 0) (hη : η ≠ 0) (hc : c ≠ 0) :
-    couplingConstant ħ η c = 8 * Real.pi * (newtonG ħ η / c) := by
-  unfold couplingConstant newtonG
-  field_simp
+  simp only [div_eq_mul_inv, mul_inv_rev, one_mul]
+  norm_num
   ring
 
 /-- Pointwise geometric and thermodynamic data of a local Rindler horizon at a
@@ -323,11 +315,10 @@ structure HorizonGeometry (d : ℕ) where
   κ : ℝ
   /-- Positivity of the boost parameter `κ > 0`. -/
   κ_pos : 0 < κ
-  /-- Positive affine-area pencil ratio `c > 0` relating the horizon area change
-  to `k ⬝ R k` (in Jacobson 1995 Eqs. (3) & (6), both `δQ` and `δA` share the
-  same positive past-horizon integral `∫ (-λ) dλ dA`, corresponding to `c = 1`). -/
+  /-- Shared positive past-horizon pencil weight `∫ (-λ) dλ dA` in the
+  first-order heat flux and area variation (Jacobson 1995). -/
   c : ℝ
-  /-- Positivity of the focusing normalization `c > 0`. -/
+  /-- Positivity of the shared pencil weight (Jacobson 1995). -/
   c_pos : 0 < c
   /-- Heat (energy) flux `δQ(k)` across the local Rindler horizon generated by null `k`. -/
   deltaQ : (Fin d → ℝ) → ℝ
@@ -336,21 +327,16 @@ structure HorizonGeometry (d : ℕ) where
   /-- Unruh temperature `T_U` of the local Rindler horizon. -/
   TU : ℝ
   /-- Energy / heat flux across the local past Rindler horizon
-  `δQ = -κ ∫ λ T_{ab} kᵃ kᵇ dλ dA` (Jacobson 1995, Eq. (3)), normalized by the
-  positive past-horizon affine-area integral `∫ (-λ) dλ dA > 0` (`λ < 0`). -/
-  heat_flux : ∀ k : Fin d → ℝ, IsNull k → deltaQ k = κ * (k ⬝ᵥ (T *ᵥ k))
+  `δQ = -κ ∫ λ T_{ab} kᵃ kᵇ dλ dA` (Jacobson 1995). At first order the
+  constant null contraction is weighted by the same `c` as the area variation. -/
+  heat_flux : ∀ k : Fin d → ℝ, IsNull k → deltaQ k = (κ * c) * (k ⬝ᵥ (T *ᵥ k))
   /-- Unruh temperature `T_U = ħ κ / (2π)` of a local Rindler horizon with
   boost parameter `κ` (Unruh 1976; Jacobson 1995). -/
   unruh_temp : TU = ħ * κ / (2 * Real.pi)
-  /-- First-order Raychaudhuri focusing `dθ/dλ = -R_{ab} kᵃ kᵇ` with vanishing
-  expansion (`θ = 0`) and shear (`σ = 0`) at the bifurcation point `λ = 0`,
-  integrated over the past local Rindler horizon (`λ < 0`), giving
-  `θ(λ) = -λ R_{ab} kᵃ kᵇ` and `δA = ∫ θ dλ dA = (∫ (-λ) dλ dA) R_{ab} kᵃ kᵇ = c (k ⬝ R k)`
-  with `c > 0` (`c = 1` in Jacobson's shared-pencil normalization).
-  This is a theorem of Lorentzian geometry not yet in Mathlib.
-  Note on sign: on the past horizon `λ < 0`, `-λ > 0` cancels the focusing minus
-  sign in `dθ/dλ = -R(k, k)`, matching `δQ = -κ ∫ λ T(k, k) dλ dA` (Jacobson 1995,
-  Eqs. (3) & (6)) and yielding attractive gravity `+8π G_N T`. -/
+  /-- First-order area variation from Raychaudhuri focusing at an equilibrium
+  pencil with zero expansion, shear and twist. The past-horizon sign gives
+  `δA = c (k ⬝ R k)` with `c > 0` (Jacobson 1995).
+  `Unification.Geometry` supplies this field from coordinate metrics. -/
   raychaudhuri_area : ∀ k : Fin d → ℝ, IsNull k → deltaA k = c * (k ⬝ᵥ (R *ᵥ k))
 
 /-- Local Rindler horizon thermodynamics at a spacetime point, adding the
@@ -363,11 +349,11 @@ structure HorizonThermo (d : ℕ) extends HorizonGeometry d where
 
 /-- **Part C2 (Pointwise Jacobson Equation from Clausius).**
 Given `HorizonThermo` at a point in dimension `d ≥ 3`, the boost parameter `κ`
-cancels and the stress-energy and Ricci tensors satisfy
-`(2π / (ħ η c)) • T = R + f • G` for a unique scalar `f : ℝ`. -/
+and pencil weight `c` cancel. The stress-energy and Ricci tensors satisfy
+`(2π / (ħ η)) • T = R + f • G` for a unique scalar `f : ℝ`. -/
 theorem jacobson_pointwise {d : ℕ} (hd : 3 ≤ d) (H : HorizonThermo d) :
-    ∃! f : ℝ, couplingConstant H.ħ H.η H.c • H.T = H.R + f • minkowskiMatrix d := by
-  let α : ℝ := couplingConstant H.ħ H.η H.c
+    ∃! f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d := by
+  let α : ℝ := couplingConstant H.ħ H.η
   have hħ : H.ħ ≠ 0 := ne_of_gt H.ħ_pos
   have hη : H.η ≠ 0 := ne_of_gt H.η_pos
   have hκ : H.κ ≠ 0 := ne_of_gt H.κ_pos
@@ -381,18 +367,17 @@ theorem jacobson_pointwise {d : ℕ} (hd : 3 ≤ d) (H : HorizonThermo d) :
     have hA := H.raychaudhuri_area k hk
     have hC := H.clausius k hk
     have hTU := H.unruh_temp
-    have hrel : H.κ * (k ⬝ᵥ (H.T *ᵥ k)) =
+    have hrel : (H.κ * H.c) * (k ⬝ᵥ (H.T *ᵥ k)) =
         (H.ħ * H.κ / (2 * Real.pi)) * H.η * (H.c * (k ⬝ᵥ (H.R *ᵥ k))) := by
       calc
-        H.κ * (k ⬝ᵥ (H.T *ᵥ k)) = H.deltaQ k := hQ.symm
+        (H.κ * H.c) * (k ⬝ᵥ (H.T *ᵥ k)) = H.deltaQ k := hQ.symm
         _ = H.TU * H.η * H.deltaA k := hC
         _ = (H.ħ * H.κ / (2 * Real.pi)) * H.η * (H.c * (k ⬝ᵥ (H.R *ᵥ k))) := by
           rw [hTU, hA]
     have hmatch : α * (k ⬝ᵥ (H.T *ᵥ k)) = k ⬝ᵥ (H.R *ᵥ k) := by
       dsimp only [α, couplingConstant]
-      have hdenom : H.ħ * H.η * H.c ≠ 0 := by positivity
-      field_simp [hpi, hκ] at hrel
-      field_simp [hdenom]
+      field_simp [hpi, hκ, hc] at hrel
+      field_simp [hħ, hη]
       linarith
     rw [Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
       hmatch, sub_self]
@@ -402,14 +387,10 @@ theorem jacobson_pointwise {d : ℕ} (hd : 3 ≤ d) (H : HorizonThermo d) :
   · intro f' hf'
     exact huniq f' (sub_eq_of_eq_add' hf')
 
-/-- Pointwise Jacobson equation in Jacobson's standard shared-pencil
-normalization (`c = 1`), giving coupling `2π / (ħ η) = 8π G_N`. -/
-theorem jacobson_pointwise_standard {d : ℕ} (hd : 3 ≤ d) (H : HorizonThermo d)
-    (hc : H.c = 1) :
+/-- Pointwise Jacobson equation with coupling `8π G_N` for every positive pencil weight. -/
+theorem jacobson_pointwise_standard {d : ℕ} (hd : 3 ≤ d) (H : HorizonThermo d) :
     ∃! f : ℝ, (8 * Real.pi * newtonG H.ħ H.η) • H.T = H.R + f • minkowskiMatrix d := by
-  have hconst : couplingConstant H.ħ H.η H.c = 8 * Real.pi * newtonG H.ħ H.η := by
-    rw [hc, couplingConstant_eq_eight_pi_newtonG H.ħ H.η (ne_of_gt H.ħ_pos) (ne_of_gt H.η_pos)]
-  simpa only [hconst] using jacobson_pointwise hd H
+  simpa only [couplingConstant_eq_eight_pi_newtonG] using jacobson_pointwise hd H
 
 /-! ### Part C3: Abstract Divergence, Contracted Bianchi Identity, and Einstein's Equation -/
 
@@ -435,12 +416,13 @@ structure SpacetimeDiffGeom (M : Type*) (d : ℕ) where
   /-- Local energy-momentum conservation `∇ᵃ T_{ab} = 0` (Einstein 1915; Jacobson 1995). -/
   div_T_eq_zero : div T = 0
   /-- Contracted second Bianchi identity `∇ᵃ R_{ab} = (1/2) ∇_b (tr_G R)`.
-  This is a theorem of Riemannian/Lorentzian geometry not yet in Mathlib. -/
+  The coordinate construction in `Unification.Geometry` supplies this field
+  using the normal-coordinate proof and the chart-to-global interface. -/
   contracted_bianchi :
     div R = ((1 / 2 : ℝ)) • extDeriv (fun x => minkowskiTrace (R x))
-  /-- Metric compatibility of the Levi-Civita connection `∇ᵃ (f g_{ab}) = ∇_b f`. -/
+  /-- Metric compatibility `∇ᵃ (f g_{ab}) = ∇_b f`, assumed at field level (Jacobson 1995). -/
   div_scalar_metric : ∀ f : M → ℝ, div (scalarMetricField d f) = extDeriv f
-  /-- Connectedness of the spacetime region `M`: every scalar field with
+  /-- Connected-region integration (Jacobson 1995): a scalar field with
   vanishing differential `d f = 0` is constant on `M`. -/
   connected_const : ∀ f : M → ℝ, extDeriv f = 0 → ∃ c : ℝ, ∀ x : M, f x = c
 
@@ -495,7 +477,7 @@ structure SpacetimeHorizonField (M : Type*) (d : ℕ) extends SpacetimeDiffGeom 
   /-- Universal reduced Planck constant `ħ > 0`. -/
   ħ : ℝ
   ħ_pos : 0 < ħ
-  /-- Universal positive focusing normalization `c > 0` (`c = 1` in Jacobson's normalization). -/
+  /-- Shared positive pencil weight for heat and area (Jacobson 1995). -/
   c : ℝ
   c_pos : 0 < c
   /-- Local Rindler horizon geometry at each spacetime point `x : M`. -/
@@ -508,7 +490,7 @@ structure SpacetimeHorizonField (M : Type*) (d : ℕ) extends SpacetimeDiffGeom 
   horizon_η : ∀ x : M, (horizon x).η = η
   /-- Compatibility of the pointwise Planck constant with `ħ`. -/
   horizon_ħ : ∀ x : M, (horizon x).ħ = ħ
-  /-- Compatibility of the pointwise focusing normalization with `c`. -/
+  /-- Compatibility of the pointwise pencil weight with `c`. -/
   horizon_c : ∀ x : M, (horizon x).c = c
 
 /-- **Part C3 (Jacobson's Derivation of Einstein's Equation).**
@@ -516,7 +498,7 @@ If the Clausius relation `δQ = T_U η δA` holds for every null horizon generat
 `k` at every point `x : M` of a connected `d`-dimensional spacetime region
 (`d ≥ 3`), then there exists a cosmological constant `Λ : ℝ` such that
 Einstein's field equation
-`R(x) - (1/2) (tr_G R(x)) G + Λ G = (2π / (ħ η c)) T(x)`
+`R(x) - (1/2) (tr_G R(x)) G + Λ G = (2π / (ħ η)) T(x)`
 holds at every point `x : M`. -/
 theorem jacobson_einstein_equation {M : Type*} {d : ℕ} (hd : 3 ≤ d)
     (F : SpacetimeHorizonField M d)
@@ -524,9 +506,9 @@ theorem jacobson_einstein_equation {M : Type*} {d : ℕ} (hd : 3 ≤ d)
       (F.horizon x).deltaQ k = (F.horizon x).TU * F.η * (F.horizon x).deltaA k) :
     ∃ Λ : ℝ, ∀ x : M,
       F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ F.η F.c • F.T x := by
+        Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
   have hPoint : ∀ x : M,
-      ∃ f : ℝ, couplingConstant F.ħ F.η F.c • F.T x = F.R x + f • minkowskiMatrix d := by
+      ∃ f : ℝ, couplingConstant F.ħ F.η • F.T x = F.R x + f • minkowskiMatrix d := by
     intro x
     let Hx : HorizonThermo d :=
       { toHorizonGeometry := F.horizon x
@@ -535,41 +517,38 @@ theorem jacobson_einstein_equation {M : Type*} {d : ℕ} (hd : 3 ≤ d)
           exact hClausius x k hk }
     obtain ⟨f, hf, _⟩ := jacobson_pointwise hd Hx
     refine ⟨f, ?_⟩
-    have hf' : couplingConstant (F.horizon x).ħ (F.horizon x).η (F.horizon x).c •
+    have hf' : couplingConstant (F.horizon x).ħ (F.horizon x).η •
         (F.horizon x).T = (F.horizon x).R + f • minkowskiMatrix d := hf
-    rwa [F.horizon_ħ x, F.horizon_η x, F.horizon_c x, F.horizon_T x, F.horizon_R x] at hf'
+    rwa [F.horizon_ħ x, F.horizon_η x, F.horizon_T x, F.horizon_R x] at hf'
   choose f hf using hPoint
   exact einstein_of_proportional_and_bianchi F.toSpacetimeDiffGeom
-    (couplingConstant F.ħ F.η F.c) f hf
+    (couplingConstant F.ħ F.η) f hf
 
-/-- **Part C3 (Jacobson's Einstein Equation in Standard Normalization `c = 1`).**
-With `c = 1`, the gravitational coupling is `8π G_N` where `G_N = 1 / (4 ħ η)`. -/
+/-- **Part C3 (Jacobson's Einstein equation in Newton's units).**
+The gravitational coupling is `8π G_N` where `G_N = 1 / (4 ħ η)`. -/
 theorem jacobson_einstein_equation_standard {M : Type*} {d : ℕ} (hd : 3 ≤ d)
-    (F : SpacetimeHorizonField M d) (hc : F.c = 1)
+    (F : SpacetimeHorizonField M d)
     (hClausius : ∀ x : M, ∀ k : Fin d → ℝ, IsNull k →
       (F.horizon x).deltaQ k = (F.horizon x).TU * F.η * (F.horizon x).deltaA k) :
     ∃ Λ : ℝ, ∀ x : M,
       F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
         Λ • minkowskiMatrix d = (8 * Real.pi * newtonG F.ħ F.η) • F.T x := by
-  have hconst : couplingConstant F.ħ F.η F.c = 8 * Real.pi * newtonG F.ħ F.η := by
-    rw [hc, couplingConstant_eq_eight_pi_newtonG F.ħ F.η (ne_of_gt F.ħ_pos) (ne_of_gt F.η_pos)]
-  simpa only [hconst] using jacobson_einstein_equation hd F hClausius
+  simpa only [couplingConstant_eq_eight_pi_newtonG] using jacobson_einstein_equation hd F hClausius
 
 /-! ### Part C4: Converse Direction and Clausius ⇔ Einstein Equivalence -/
 
 /-- **Part C4 (Pointwise Converse).**
-If `(2π / (ħ η c)) • T = R + f • G` holds for some scalar `f`, then the Clausius
+If `(2π / (ħ η)) • T = R + f • G` holds for some scalar `f`, then the Clausius
 relation `δQ(k) = T_U η δA(k)` holds for every null vector `k`. -/
 theorem clausius_of_proportional_plus_metric {d : ℕ} (H : HorizonGeometry d)
-    (hEq : ∃ f : ℝ, couplingConstant H.ħ H.η H.c • H.T = H.R + f • minkowskiMatrix d) :
+    (hEq : ∃ f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d) :
     ∀ k : Fin d → ℝ, IsNull k → H.deltaQ k = H.TU * H.η * H.deltaA k := by
   obtain ⟨f, hf⟩ := hEq
   intro k hk
   have hħ : H.ħ ≠ 0 := ne_of_gt H.ħ_pos
   have hη : H.η ≠ 0 := ne_of_gt H.η_pos
-  have hc : H.c ≠ 0 := ne_of_gt H.c_pos
   have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
-  have hquad : couplingConstant H.ħ H.η H.c * (k ⬝ᵥ (H.T *ᵥ k)) = k ⬝ᵥ (H.R *ᵥ k) := by
+  have hquad : couplingConstant H.ħ H.η * (k ⬝ᵥ (H.T *ᵥ k)) = k ⬝ᵥ (H.R *ᵥ k) := by
     have hmul := congrArg (fun A : Matrix (Fin d) (Fin d) ℝ => k ⬝ᵥ (A *ᵥ k)) hf
     rw [Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul,
       Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul] at hmul
@@ -579,15 +558,15 @@ theorem clausius_of_proportional_plus_metric {d : ℕ} (H : HorizonGeometry d)
   rw [H.heat_flux k hk, H.unruh_temp, H.raychaudhuri_area k hk]
   rw [← hquad]
   unfold couplingConstant
-  field_simp [hħ, hη, hc, hpi]
+  field_simp [hħ, hη, hpi]
 
 /-- **Part C4 (Pointwise Converse from Einstein's Equation).**
-If the Einstein equation `R - (1/2) (tr_G R) G + Λ G = (2π / (ħ η c)) T` holds
+If the Einstein equation `R - (1/2) (tr_G R) G + Λ G = (2π / (ħ η)) T` holds
 at a point for some `Λ : ℝ`, then the Clausius relation holds for every null `k`. -/
 theorem clausius_of_einstein_pointwise {d : ℕ} (H : HorizonGeometry d)
     (hEin : ∃ Λ : ℝ,
       H.R - ((1 / 2 : ℝ) * minkowskiTrace H.R) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant H.ħ H.η H.c • H.T) :
+        Λ • minkowskiMatrix d = couplingConstant H.ħ H.η • H.T) :
     ∀ k : Fin d → ℝ, IsNull k → H.deltaQ k = H.TU * H.η * H.deltaA k := by
   obtain ⟨Λ, hΛ⟩ := hEin
   apply clausius_of_proportional_plus_metric H
@@ -596,10 +575,10 @@ theorem clausius_of_einstein_pointwise {d : ℕ} (H : HorizonGeometry d)
 
 /-- **Part C4 (Pointwise Equivalence).**
 In dimension `d ≥ 3`, given `HorizonGeometry`, the Clausius relation holds for
-every null vector `k` if and only if `(2π / (ħ η c)) • T = R + f • G` for some `f`. -/
+every null vector `k` if and only if `(2π / (ħ η)) • T = R + f • G` for some `f`. -/
 theorem clausius_iff_proportional_plus_metric {d : ℕ} (hd : 3 ≤ d) (H : HorizonGeometry d) :
     (∀ k : Fin d → ℝ, IsNull k → H.deltaQ k = H.TU * H.η * H.deltaA k) ↔
-      ∃ f : ℝ, couplingConstant H.ħ H.η H.c • H.T = H.R + f • minkowskiMatrix d := by
+      ∃ f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d := by
   constructor
   · intro hC
     let HT : HorizonThermo d := { toHorizonGeometry := H, clausius := hC }
@@ -615,7 +594,7 @@ theorem clausius_of_einstein_field {M : Type*} {d : ℕ}
     (F : SpacetimeHorizonField M d)
     (hEin : ∃ Λ : ℝ, ∀ x : M,
       F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ F.η F.c • F.T x) :
+        Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x) :
     ∀ x : M, ∀ k : Fin d → ℝ, IsNull k →
       (F.horizon x).deltaQ k = (F.horizon x).TU * F.η * (F.horizon x).deltaA k := by
   obtain ⟨Λ, hΛ⟩ := hEin
@@ -623,7 +602,7 @@ theorem clausius_of_einstein_field {M : Type*} {d : ℕ}
   have hpoint : (F.horizon x).deltaQ k =
       (F.horizon x).TU * (F.horizon x).η * (F.horizon x).deltaA k := by
     apply clausius_of_einstein_pointwise (F.horizon x) ⟨Λ, ?_⟩ k hk
-    rw [F.horizon_R x, F.horizon_T x, F.horizon_ħ x, F.horizon_η x, F.horizon_c x]
+    rw [F.horizon_R x, F.horizon_T x, F.horizon_ħ x, F.horizon_η x]
     exact hΛ x
   rwa [F.horizon_η x] at hpoint
 
@@ -631,7 +610,7 @@ theorem clausius_of_einstein_field {M : Type*} {d : ℕ}
 Over a connected `d`-dimensional spacetime region `M` (`d ≥ 3`) equipped with
 `SpacetimeHorizonField`, the Clausius relation `δQ = T_U η δA` holds for every
 local Rindler horizon at every point if and only if Einstein's equation
-`R - (1/2) (tr_G R) G + Λ G = (2π / (ħ η c)) T`
+`R - (1/2) (tr_G R) G + Λ G = (2π / (ħ η)) T`
 holds at every point for some cosmological constant `Λ : ℝ`. -/
 theorem clausius_iff_einstein {M : Type*} {d : ℕ} (hd : 3 ≤ d)
     (F : SpacetimeHorizonField M d) :
@@ -639,20 +618,20 @@ theorem clausius_iff_einstein {M : Type*} {d : ℕ} (hd : 3 ≤ d)
       (F.horizon x).deltaQ k = (F.horizon x).TU * F.η * (F.horizon x).deltaA k) ↔
       (∃ Λ : ℝ, ∀ x : M,
         F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η F.c • F.T x) :=
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x) :=
   ⟨jacobson_einstein_equation hd F, clausius_of_einstein_field F⟩
 
-/-- **Part C4 (Master Equivalence in Standard Normalization `c = 1`, `G_N = 1 / (4 ħ η)`).** -/
+/-- **Part C4 (Master equivalence in Newton’s units, `G_N = 1 / (4 ħ η)`).** -/
 theorem clausius_iff_einstein_standard {M : Type*} {d : ℕ} (hd : 3 ≤ d)
-    (F : SpacetimeHorizonField M d) (hc : F.c = 1) :
+    (F : SpacetimeHorizonField M d) :
     (∀ x : M, ∀ k : Fin d → ℝ, IsNull k →
       (F.horizon x).deltaQ k = (F.horizon x).TU * F.η * (F.horizon x).deltaA k) ↔
       (∃ Λ : ℝ, ∀ x : M,
         F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
           Λ • minkowskiMatrix d = (8 * Real.pi * newtonG F.ħ F.η) • F.T x) := by
-  have hconst : couplingConstant F.ħ F.η F.c = 8 * Real.pi * newtonG F.ħ F.η := by
-    rw [hc, couplingConstant_eq_eight_pi_newtonG F.ħ F.η (ne_of_gt F.ħ_pos) (ne_of_gt F.η_pos)]
-  simpa only [hconst] using clausius_iff_einstein hd F
+  simpa only [couplingConstant_eq_eight_pi_newtonG] using clausius_iff_einstein hd F
+
+end Unification.Jacobson
 
 /-! ### Axiom Audit -/
 
@@ -670,9 +649,7 @@ theorem clausius_iff_einstein_standard {M : Type*} {d : ℕ} (hd : 3 ≤ d)
 #print axioms Unification.Jacobson.isNull_time_add_space
 #print axioms Unification.Jacobson.isNull_pythagorean
 #print axioms Unification.Jacobson.symm_eq_smul_minkowski_of_null_vanish
-#print axioms Unification.Jacobson.couplingConstant_jacobson_norm
 #print axioms Unification.Jacobson.couplingConstant_eq_eight_pi_newtonG
-#print axioms Unification.Jacobson.couplingConstant_general_newtonG
 #print axioms Unification.Jacobson.jacobson_pointwise
 #print axioms Unification.Jacobson.jacobson_pointwise_standard
 #print axioms Unification.Jacobson.bianchi_determines_scalar
@@ -685,5 +662,3 @@ theorem clausius_iff_einstein_standard {M : Type*} {d : ℕ} (hd : 3 ≤ d)
 #print axioms Unification.Jacobson.clausius_of_einstein_field
 #print axioms Unification.Jacobson.clausius_iff_einstein
 #print axioms Unification.Jacobson.clausius_iff_einstein_standard
-
-end Unification.Jacobson

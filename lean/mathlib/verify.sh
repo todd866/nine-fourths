@@ -12,63 +12,124 @@ else
   [[ $? == 1 ]] || exit 1
 fi
 
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
-lake env lean Audit.lean | tee "$log"
-python3 - "$log" <<'PY'
-from collections import Counter
+python3 - <<'PYTHON'
 from pathlib import Path
 import re
+import subprocess
 import sys
 
-# Local named results use unique short names in namespace Whole.
-sources = [Path("Whole.lean"), *Path("Whole").glob("*.lean")]
-declaration = re.compile(
-    r"^[ \t]*(?:@\[[^\]\n]*\][ \t]*)*"
-    r"(?:(?:private|protected|public|noncomputable)[ \t]+)*"
-    r"(?:theorem|lemma)\s+([\w.']+)", re.M,
+NAME = r"[\w.']+"
+DECLARATION = re.compile(
+    r"^[ \t]*(?:@\[[^\]]*\]\s*)*"
+    r"(?:(?:private|protected|public|noncomputable|local)[ \t]+)*"
+    rf"(?:theorem|lemma)\s+({NAME})"
 )
-declarations = Counter(
-    name
-    for path in sources
-    for name in declaration.findall(path.read_text())
+SCOPE = re.compile(
+    rf"^(namespace|(?:(?:public|noncomputable|meta) )*section|end)"
+    rf"(?:[ \t]+({NAME}))?[ \t]*$"
 )
-audit = Path(sys.argv[1]).read_text()
-entries = re.findall(
-    r"^'Whole\.([\w']+)'\s+(?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])",
-    audit, re.M,
+AUDIT_LINE = re.compile(rf"^[ \t]*#print[ \t]+axioms[ \t]+{NAME}[ \t]*$", re.M)
+AUDIT_RESULT = re.compile(
+    rf"^'({NAME})'\s+(?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])",
+    re.M,
 )
-checked = Counter(name for name, _ in entries)
-if not declarations or checked != declarations:
-    sys.exit(f"Audit coverage mismatch: missing {declarations - checked}, extra {checked - declarations}")
-allowed = {"propext", "Classical.choice", "Quot.sound"}
-for name, deps in entries:
-    bad = {dep.strip() for dep in deps.split(",") if dep.strip()} - allowed
-    if bad:
-        sys.exit(f"{name} uses forbidden axioms: {sorted(bad)}")
-print(f"axiom audit: {len(entries)}/{sum(declarations.values())} theorems use only "
-      "propext, Classical.choice, Quot.sound")
-PY
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
-# Unification: every file ends with `#print axioms` for its theorems; each must use only the
-# three standard axioms. (The forbidden-word scan above already covers these files.)
-ulog="$log.unification"
-for f in Unification/*.lean Unification/*/*.lean; do lake env lean "$f"; done > "$ulog"
-python3 - "$ulog" <<'PY'
-import re
-import sys
-from pathlib import Path
-text = Path(sys.argv[1]).read_text()
-entries = re.findall(
-    r"'(Unification\.[\w.']+)'\s+(?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])",
-    text,
-)
-allowed = {"propext", "Classical.choice", "Quot.sound"}
-for name, deps in entries:
-    bad = {d.strip() for d in deps.split(",") if d.strip()} - allowed
-    if bad:
-        sys.exit(f"{name} uses forbidden axioms: {sorted(bad)}")
-if not entries:
-    sys.exit("no Unification audit entries found")
-print(f"unification audit: {len(entries)} theorems use only propext, Classical.choice, Quot.sound")
-PY
+
+def without_comments(source):
+    tokens = re.compile(r'/-|--[^\n]*|"(?:\\.|[^"\\])*"', re.S)
+    delimiters = re.compile(r"/-|-/")
+    parts = []
+    end = 0
+    while match := tokens.search(source, end):
+        parts.append(source[end:match.start()])
+        end = match.end()
+        if match[0] == "/-":
+            depth = 1
+            while depth:
+                marker = delimiters.search(source, end)
+                end = marker.end()
+                depth += 1 if marker[0] == "/-" else -1
+            parts.append(re.sub(r"[^\n]", " ", source[match.start():end]))
+        else:
+            parts.append(re.sub(r"[^\n]", " ", match[0]))
+    return "".join(parts) + source[end:]
+
+
+def source_theorems(source):
+    scopes = []
+    names = []
+    pending_attributes = ""
+    for line in source.splitlines():
+        if line.lstrip().startswith("@[") and line.rstrip().endswith("]"):
+            pending_attributes += line + " "
+            continue
+        line = pending_attributes + line
+        pending_attributes = ""
+        if scope := SCOPE.fullmatch(line.strip()):
+            kind, name = scope.groups()
+            if kind == "end":
+                scopes.pop()
+            else:
+                scopes.append(name if kind == "namespace" else None)
+        elif match := DECLARATION.match(line):
+            name = match[1]
+            if name.startswith("_root_."):
+                names.append(name.removeprefix("_root_."))
+            else:
+                names.append(".".join([scope for scope in scopes if scope] + [name]))
+    return names
+
+
+def check_audit(label, declarations, output):
+    checked = set()
+    for printed_name, deps in AUDIT_RESULT.findall(output):
+        # Lean prints private declarations with a module-specific prefix.
+        name = re.sub(r"^_private\..*?\.\d+\.", "", printed_name)
+        bad = {dep.strip() for dep in deps.split(",") if dep.strip()} - ALLOWED
+        if bad:
+            sys.exit(f"{name} uses forbidden axioms: {sorted(bad)}")
+        checked.add(name)
+    if checked != declarations:
+        sys.exit(f"{label}: audit coverage mismatch. Missing {sorted(declarations - checked)}, "
+                 f"extra {sorted(checked - declarations)}")
+    return checked
+
+
+def lean_audit(*args, source=None):
+    result = subprocess.run(
+        ["lake", "env", "lean", *args], input=source, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if result.returncode:
+        sys.exit(result.stdout)
+    return result.stdout
+
+
+whole_sources = [Path("Whole.lean"), *sorted(Path("Whole").rglob("*.lean"))]
+whole_declarations = {
+    name for path in whole_sources for name in source_theorems(without_comments(path.read_text()))
+}
+whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
+
+# Replay each module with one audit command per declared theorem or lemma. Doing this
+# in the declaring module also permits auditing private lemmas. Existing source
+# audits are checked by Lake above. Replacing them here avoids duplicate commands,
+# fills gaps in source audit blocks and excludes audits of definitions from the count.
+unification = set()
+for path in [Path("Unification.lean"), *sorted(Path("Unification").rglob("*.lean"))]:
+    source = path.read_text()
+    uncommented = without_comments(source)
+    declarations = set(source_theorems(uncommented))
+    for match in reversed(list(AUDIT_LINE.finditer(uncommented))):
+        source = source[:match.start()] + source[match.end():]
+    commands = "\n".join(f"#print axioms {name}" for name in sorted(declarations))
+    checked = check_audit(path, declarations, lean_audit("--stdin", source=f"{source}\n{commands}\n"))
+    unification.update(checked)
+
+if not whole or not unification:
+    sys.exit("Expected nonempty theorem coverage for Whole and Unification")
+allowed_label = ", ".join(["propext", "Classical.choice", "Quot.sound"])
+print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorems use only {allowed_label}")
+print(f"unification audit: {len(unification)} unique theorems use only {allowed_label}")
+PYTHON

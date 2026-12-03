@@ -23,19 +23,15 @@ import Mathlib.Tactic.Ring
 /-!
 # The Continuum Fluid Whole Has No Finite Record (Infinite-Matrix Law, Measurement Time, and Synchronisation)
 
-This module proves that the continuum incompressible 3D fluid law — viewed either on finitely
-supported Fourier modes over all of `ℤ³` or directly as matrix multiplication over an infinite
-matrix (`ℕ × ℕ` finitely supported arrays, matched by Zeitlin's `u(N)` matrix-Euler truncations) —
-admits no finite separated-product description and no finite border rank, and draws the
-thermodynamic, temporal, and synchronisation consequences.
+The full 3D Fourier triad law on finitely supported modes over `ℤ³` and
+matrix multiplication on finitely supported `ℕ × ℕ` arrays each have unbounded
+separated-product border rank.
 
-## Physical Reading ("Upstream of Spacetime")
-The continuum incompressible Euler / Navier–Stokes advection law is matrix multiplication over an
-infinite matrix: Zeitlin's `su(N)` / `u(N)` matrix-Euler truncation converges to the continuum
-Euler bracket as `N → ∞`, and every finite `u(2m)` matrix-fluid bracket contains `m × m` matrix
-multiplication `T_m` as a linear restriction (`Whole/BlockMul.lean`), while on the Fourier side
-every finite wavevector truncation `K ⊆ ℤ³` embeds into larger truncations and into the full
-finitely-supported `ℤ³` law.
+Every finite `u(2m)` Zeitlin matrix-fluid bracket contains `m × m` matrix
+multiplication `T_m` as a linear restriction. The infinite matrix multiplication
+law also contains every `T_m`. On the Fourier side, each finite wavevector
+truncation embeds into the full finitely supported law. These are restriction
+results for the two families.
 
 Because `T_m` has border rank at least `m² + 1` for every `m ≥ 2` and the decoupled `3^t`-scaled
 3D solenoidal Fourier triad truncations have border rank at least `2m + 1` for every `m ≥ 1`,
@@ -46,15 +42,13 @@ every finite separated-product record is strictly a **cut** of the continuum who
 - **Unbounded thermodynamic cost (`(J5)`)**: under Landauer's principle
   (`Unification.Registration.Registrar`), the heat required to register separated-product records
   of the truncations exceeds every finite bound `Q : ℝ`.
-- **Measurement takes infinitely long (`(J6)`)**: at any bounded registration bandwidth `B > 0`
-  (`Unification.Consciousness.CodeLayer`), writing a separated-product record of the continuum
-  whole takes more registered time than every finite bound `T_max : ℝ` ("it takes infinitely long
-  to measure an infinitely dimensional system").
-- **Synchronisation without records (`(J7)`)**: two isomorphic wholes couple via a leg-wise
-  invertible linear equivalence (`TrilinearSync`, `SliceSync`, `BaseSliceSync`) forming a groupoid
-  that preserves border rank and the separating-test triangle obstruction (`S(W₁) ≠ 0 ↔ S(W₂) ≠ 0`)
-  at **zero** registration cost (`recordHeat ∅ = 0`), whereas any map onto a finite separated
-  record is a cut costing at least its rank.
+- **Unbounded measurement time (`(J6)`)**: at any bounded registration bandwidth
+  `B > 0` and for every time bound, a finite Fourier truncation exceeds that
+  bound for any separated-product record written within the bandwidth.
+- **Synchronisation invariants (`(J7)`)**: leg-wise invertible linear equivalences
+  preserve border rank and separating-witness existence. On slice triples the
+  obstruction is preserved in the sense specified by `SliceSync` and
+  `BaseSliceSync`. An empty record costs zero heat under the registrar model.
 
 Mathematically, this is what "upstream of spacetime" means: spacetime holds only finite records
 (cuts) of an infinite-dimensional whole whose continuum law cannot be written in finitely many
@@ -72,20 +66,21 @@ separated products — the very same obstruction that makes the continuum limit 
 - **(J3) No finite record (continuum fluid)**: `fullSymTriadLaw_no_finite_borderRank`,
   `fullSymTriadLaw_no_finite_rank`, `fullSymTriadLaw_borderRank_eq_top`,
   `fullTriadLaw_no_finite_borderRank`, `fullTriadLaw_no_finite_rank`,
-  `fullTriadLaw_borderRank_eq_top`, `continuum_finite_record_is_cut`.
+  `fullTriadLaw_borderRank_eq_top`, `continuum_finite_record_is_cut`,
+  `no_finite_separated_record`.
 - **(J4) Matrix side**: `matMulWitness_separatingTest_ne_zero`, `matMulLaw_borderRank_ge`,
   `matMulLaw_isRestriction_infMatMulLaw`, `infMatMulLaw_no_finite_borderRank`,
   `infMatMulLaw_no_finite_rank`, `infMatMulLaw_borderRank_eq_top`.
 - **(J5) Registration heat**: `continuum_registration_heat_unbounded`,
-  `infMat_registration_heat_unbounded`, `no_finite_heat_record_of_continuum`.
-- **(J6) Infinite measurement time**: `continuum_measurement_time_unbounded`,
-  `continuum_codeLayer_recordsWritten_time_unbounded`, `no_finite_time_measurement_of_continuum`,
-  `infMat_measurement_time_unbounded`.
-- **(J7) Synchronisation without records**: `TrilinearSync` (groupoid + rank/border-rank/witness
+  `infMat_registration_heat_unbounded`.
+- **(J6) Unbounded measurement time**: `continuum_measurement_time_unbounded`,
+  `continuum_codeLayer_recordsWritten_time_unbounded`, `infMat_measurement_time_unbounded`,
+  `continuum_registration_heat_and_time_unbounded`.
+- **(J7) Synchronisation invariants**: `TrilinearSync` (groupoid + rank/border-rank/witness
   invariance), `BaseSliceSync` (subgroupoid + exact equivariance formula for `Whole.separatingTest`
   giving `S(W₁) ≠ 0 ↔ S(W₂) ≠ 0`), `SliceSync` (full `GL(3) × GL(ι) × GL(ι)` groupoid +
-  basis-independent obstruction invariance), `sync_zero_registration_cost`,
-  `wholes_synchronise_without_records`.
+  basis-independent obstruction invariance), `empty_record_heat_eq_zero`,
+  `TrilinearSync.infinite_borderRank_and_witness`, `continuum_fluid_sync_invariants`.
 -/
 
 namespace Unification.InfiniteWhole
@@ -2382,6 +2377,16 @@ theorem infMatMulLaw_borderRank_eq_top :
     borderRank infMatMulLaw = ⊤ :=
   borderRank_eq_top_iff.mpr infMatMulLaw_no_finite_borderRank
 
+/-- (J3 and J4, no finite separated-product record) No finite record `R : Finset Cell` separates the continuum fluid
+    triad law or infinite matrix multiplication. -/
+theorem no_finite_separated_record {Cell : Type*} :
+    (¬ ∃ R : Finset Cell, HasBorderRankLe R.card fullSymTriadLaw) ∧
+    (¬ ∃ R : Finset Cell, HasBorderRankLe R.card fullTriadLaw) ∧
+    (¬ ∃ R : Finset Cell, HasBorderRankLe R.card infMatMulLaw) :=
+  ⟨fun ⟨R, hR⟩ => fullSymTriadLaw_no_finite_borderRank R.card hR,
+   fun ⟨R, hR⟩ => fullTriadLaw_no_finite_borderRank R.card hR,
+   fun ⟨R, hR⟩ => infMatMulLaw_no_finite_borderRank R.card hR⟩
+
 /-! ## Section 7: (J5) Thermodynamic Registration Heat Exceeds Every Finite Bound -/
 
 /-- Helper: given `Q : ℝ` and a positive per-cell cost `c > 0`, find `m ≥ 1` with `Q < (2m + 1) * c`. -/
@@ -2453,17 +2458,7 @@ theorem infMat_registration_heat_unbounded {Cell : Type*} (reg : Registrar Cell)
     exact lt_of_lt_of_le ((div_lt_iff₀ reg.landauerBit_pos).mp hlt)
       (reg.recordHeat_ge_card_mul_landauer R)
 
-/-- (J5, no finite record) No finite record `R : Finset Cell` separates the continuum fluid
-    triad law or infinite matrix multiplication. -/
-theorem no_finite_heat_record_of_continuum {Cell : Type*} :
-    (¬ ∃ R : Finset Cell, HasBorderRankLe R.card fullSymTriadLaw) ∧
-    (¬ ∃ R : Finset Cell, HasBorderRankLe R.card fullTriadLaw) ∧
-    (¬ ∃ R : Finset Cell, HasBorderRankLe R.card infMatMulLaw) :=
-  ⟨fun ⟨R, hR⟩ => fullSymTriadLaw_no_finite_borderRank R.card hR,
-   fun ⟨R, hR⟩ => fullTriadLaw_no_finite_borderRank R.card hR,
-   fun ⟨R, hR⟩ => infMatMulLaw_no_finite_borderRank R.card hR⟩
-
-/-! ## Section 8: (J6) Measurement Takes Infinitely Long -/
+/-! ## Section 8: (J6) Unbounded Measurement Time for Finite Truncations -/
 
 /-- A rate-bounded registration channel writing at most `B > 0` record cells per unit registered
     time (instantiated directly from `Unification.Consciousness.CodeLayer.bandwidth`). -/
@@ -2545,18 +2540,28 @@ theorem infMat_measurement_time_unbounded (ch : BoundedRateChannel) (T_max : ℝ
   have hlt_mul : T_max * ch.rate < Δt * ch.rate := by linarith
   exact (mul_lt_mul_iff_left₀ ch.rate_pos).mp hlt_mul
 
-/-- (J6, impossibility of finite-time measurement of the continuum whole) At any finite
-    registration rate `B > 0`, no finite duration `Δt` suffices to write a separated-product
-    record of `fullSymTriadLaw`, `fullTriadLaw`, or `infMatMulLaw`. -/
-theorem no_finite_time_measurement_of_continuum (ch : BoundedRateChannel) :
-    (¬ ∃ (cells : ℕ) (Δt : ℝ), (cells : ℝ) ≤ ch.rate * Δt ∧ HasBorderRankLe cells fullSymTriadLaw) ∧
-    (¬ ∃ (cells : ℕ) (Δt : ℝ), (cells : ℝ) ≤ ch.rate * Δt ∧ HasBorderRankLe cells fullTriadLaw) ∧
-    (¬ ∃ (cells : ℕ) (Δt : ℝ), (cells : ℝ) ≤ ch.rate * Δt ∧ HasBorderRankLe cells infMatMulLaw) :=
-  ⟨fun ⟨c, _, _, hc⟩ => fullSymTriadLaw_no_finite_borderRank c hc,
-   fun ⟨c, _, _, hc⟩ => fullTriadLaw_no_finite_borderRank c hc,
-   fun ⟨c, _, _, hc⟩ => infMatMulLaw_no_finite_borderRank c hc⟩
+/-- A single finite Fourier truncation exceeds any given heat and time bounds for
+every adequate separated-product record written within the channel bandwidth. -/
+theorem continuum_registration_heat_and_time_unbounded {Cell : Type*}
+    (reg : Registrar Cell) (ch : BoundedRateChannel) (Q T_max : ℝ) :
+    ∃ T : Truncation, IsRestriction (truncSymTriadLaw T) fullSymTriadLaw ∧
+      ∀ (R : Finset Cell) (Δt : ℝ),
+        HasBorderRankLe R.card (truncSymTriadLaw T) →
+        (R.card : ℝ) ≤ ch.rate * Δt →
+        Q < reg.recordHeat R ∧ T_max < Δt := by
+  obtain ⟨N, hN⟩ := exists_nat_gt (max (Q / (reg.kT * Real.log 2)) (T_max * ch.rate))
+  refine ⟨blockTrunc (N + 1), truncSymTriadLaw_isRestriction_full _, fun R Δt hR hrate => ?_⟩
+  have hcard : 2 * (N + 1) + 1 ≤ R.card :=
+    (blockTrunc_sym_borderRank_ge (m := N + 1) (by omega)).1 R.card hR
+  have hbound : max (Q / (reg.kT * Real.log 2)) (T_max * ch.rate) < (R.card : ℝ) :=
+    hN.trans_le (Nat.cast_le.mpr (by omega))
+  refine ⟨?_, ?_⟩
+  · have hQ := (div_lt_iff₀ reg.landauerBit_pos).mp ((le_max_left _ _).trans_lt hbound)
+    exact hQ.trans_le (reg.recordHeat_ge_card_mul_landauer R)
+  · have htime := ((le_max_right _ _).trans_lt hbound).trans_le hrate
+    exact (mul_lt_mul_iff_left₀ ch.rate_pos).mp (by simpa [mul_comm] using htime)
 
-/-! ## Section 9: (J7) Synchronisation Without Records -/
+/-! ## Section 9: (J7) Synchronisation as Linear Equivalence -/
 
 /-! ### Part 9A: General Trilinear Synchronisation (Groupoid, Border Rank, Triangle Obstruction) -/
 
@@ -3296,15 +3301,11 @@ theorem borderRank_eq {W₁ W₂ : SliceTriple ι ℝ} (s : BaseSliceSync W₁ W
 
 end BaseSliceSync
 
-/-! ### Part 9C: Zero Registration Cost of Synchronisation vs. Separated-Product Cuts -/
+/-! ### Part 9C: Empty and Separated-Product Records -/
 
-/-- Synchronisation writes zero record cells (`∅ : Finset Cell`). -/
-def syncRecord {Cell : Type*} : Finset Cell := ∅
-
-/-- (J7, zero thermodynamic cost of synchronisation) Under any Landauer `Registrar`,
-    synchronising two wholes dissipates zero heat. -/
-theorem sync_zero_registration_cost {Cell : Type*} (reg : Registrar Cell) :
-    reg.recordHeat (syncRecord : Finset Cell) = 0 :=
+/-- The empty record has zero heat under the registrar model. -/
+theorem empty_record_heat_eq_zero {Cell : Type*} (reg : Registrar Cell) :
+    reg.recordHeat (∅ : Finset Cell) = 0 :=
   reg.recordHeat_empty
 
 /-- Contrast: writing a separated-product record of any finite slice triple with `S(W) ≠ 0`
@@ -3318,75 +3319,36 @@ theorem separated_record_heat_ge_of_separatingTest_ne_zero {ι Cell : Type*}
     (borderRank_ge_card_succ_of_separatingTest_ne_zero hS (IsRestriction.refl _)).1 R.card hR
   exact reg.recordHeat_ge_of_le_card R (Nat.cast_le.mpr hcard)
 
-/-- (J7, main package theorem: `wholes_synchronise_without_records`)
-    Two isomorphic continuum wholes `L₁` and `L₂` (coupled by `s : TrilinearSync L₁ L₂`, e.g.,
-    with `L₁ = cycleSlots312 fullSymTriadLaw` or `infMatMulLaw`) can couple through
-    synchronisation at **zero** registration cost with triangle content intact on both sides,
-    while measuring either whole in separated products is impossible in any finite number of
-    cells, and measuring finite truncations of the continuum fluid exceeds every finite heat
-    bound `Q : ℝ` and every finite registered time bound `T_max : ℝ`. -/
-theorem wholes_synchronise_without_records {Cell : Type*}
+/-- Synchronised trilinear laws retain their common infinite border rank and their
+separating witnesses. Neither admits a finite separated-product description. -/
+theorem TrilinearSync.infinite_borderRank_and_witness
     {U₁ V₁ W₁ U₂ V₂ W₂ : Type*}
     [AddCommGroup U₁] [Module ℝ U₁] [AddCommGroup V₁] [Module ℝ V₁] [AddCommGroup W₁] [Module ℝ W₁]
     [AddCommGroup U₂] [Module ℝ U₂] [AddCommGroup V₂] [Module ℝ V₂] [AddCommGroup W₂] [Module ℝ W₂]
     {L₁ : TrilinearLaw U₁ V₁ W₁} {L₂ : TrilinearLaw U₂ V₂ W₂}
-    (s : TrilinearSync L₁ L₂)
-    (hinf : borderRank L₁ = ⊤)
-    (hS : HasSeparatingWitness L₁)
-    (reg : Registrar Cell)
-    (ch : BoundedRateChannel) :
-    -- (1) Zero registration cost for synchronisation coupling
-    reg.recordHeat (syncRecord : Finset Cell) = 0 ∧
-    -- (2) Both sides retain identical infinite border rank and intact triangle content
+    (s : TrilinearSync L₁ L₂) (hinf : borderRank L₁ = ⊤) (hS : HasSeparatingWitness L₁) :
     (borderRank L₁ = borderRank L₂ ∧ borderRank L₂ = ⊤) ∧
     (HasSeparatingWitness L₁ ∧ HasSeparatingWitness L₂) ∧
-    -- (3) Neither whole admits any finite separated-product record
-    ((∀ r : ℕ, ¬ HasBorderRankLe r L₁) ∧ (∀ r : ℕ, ¬ HasBorderRankLe r L₂)) ∧
-    -- (4) Measuring finite truncations of the continuum fluid exceeds every finite heat and time bound
-    (∀ Q : ℝ, ∃ T : Truncation,
-      ∀ R : Finset Cell, HasBorderRankLe R.card (truncSymTriadLaw T) → Q < reg.recordHeat R) ∧
-    (∀ T_max : ℝ, ∃ T : Truncation,
-      ∀ (cells : ℕ) (Δt : ℝ),
-        HasBorderRankLe cells (truncSymTriadLaw T) →
-        (cells : ℝ) ≤ ch.rate * Δt → T_max < Δt) := by
+    ((∀ r : ℕ, ¬ HasBorderRankLe r L₁) ∧ (∀ r : ℕ, ¬ HasBorderRankLe r L₂)) := by
   have hbr : borderRank L₁ = borderRank L₂ := s.borderRank_eq
   have hinf₂ : borderRank L₂ = ⊤ := hbr.symm.trans hinf
-  exact ⟨sync_zero_registration_cost reg,
-    ⟨hbr, hinf₂⟩,
-    ⟨hS, s.hasSeparatingWitness_iff.mp hS⟩,
-    ⟨borderRank_eq_top_iff.mp hinf, borderRank_eq_top_iff.mp hinf₂⟩,
-    fun Q => continuum_registration_heat_unbounded reg Q,
-    fun T_max => continuum_measurement_time_unbounded ch T_max⟩
+  exact ⟨⟨hbr, hinf₂⟩, ⟨hS, s.hasSeparatingWitness_iff.mp hS⟩,
+    ⟨borderRank_eq_top_iff.mp hinf, borderRank_eq_top_iff.mp hinf₂⟩⟩
 
-/-- Concrete instantiation of `wholes_synchronise_without_records` on the continuum 3D Fourier
-    triad whole `cycleSlots312 fullSymTriadLaw`. -/
-theorem continuum_fluid_synchronises_without_records {Cell : Type*}
+/-- A law synchronised with the permuted continuum Fourier triad law has infinite
+border rank, retains a separating witness, and admits no finite separated-product record. -/
+theorem continuum_fluid_sync_invariants
     {U₂ V₂ W₂ : Type*}
     [AddCommGroup U₂] [Module ℝ U₂] [AddCommGroup V₂] [Module ℝ V₂] [AddCommGroup W₂] [Module ℝ W₂]
     {L₂ : TrilinearLaw U₂ V₂ W₂}
-    (s : TrilinearSync (cycleSlots312 fullSymTriadLaw) L₂)
-    (reg : Registrar Cell)
-    (ch : BoundedRateChannel) :
-    reg.recordHeat (syncRecord : Finset Cell) = 0 ∧
-    borderRank L₂ = ⊤ ∧
-    HasSeparatingWitness L₂ ∧
-    (∀ r : ℕ, ¬ HasBorderRankLe r L₂) ∧
-    (∀ Q : ℝ, ∃ T : Truncation,
-      ∀ R : Finset Cell, HasBorderRankLe R.card (truncSymTriadLaw T) → Q < reg.recordHeat R) ∧
-    (∀ T_max : ℝ, ∃ T : Truncation,
-      ∀ (cells : ℕ) (Δt : ℝ),
-        HasBorderRankLe cells (truncSymTriadLaw T) →
-        (cells : ℝ) ≤ ch.rate * Δt → T_max < Δt) := by
+    (s : TrilinearSync (cycleSlots312 fullSymTriadLaw) L₂) :
+    borderRank L₂ = ⊤ ∧ HasSeparatingWitness L₂ ∧ (∀ r : ℕ, ¬ HasBorderRankLe r L₂) := by
   have hinf : borderRank (cycleSlots312 fullSymTriadLaw) = ⊤ := by
     rw [borderRank_eq_top_iff]
     intro r hr
-    have h2 : HasBorderRankLe r fullSymTriadLaw := by
-      -- cycleSlots312 applied 3 times is the identity
-      have h3 := hr.cycleSlots312.cycleSlots312
-      exact h3
-    exact fullSymTriadLaw_no_finite_borderRank r h2
-  have hpkg := wholes_synchronise_without_records s hinf fullSymTriadLaw_hasSeparatingWitness reg ch
-  exact ⟨hpkg.1, hpkg.2.1.2, hpkg.2.2.1.2, hpkg.2.2.2.1.2, hpkg.2.2.2.2.1, hpkg.2.2.2.2.2⟩
+    exact fullSymTriadLaw_no_finite_borderRank r hr.cycleSlots312.cycleSlots312
+  have h := s.infinite_borderRank_and_witness hinf fullSymTriadLaw_hasSeparatingWitness
+  exact ⟨h.1.2, h.2.1.2, h.2.2.2⟩
 
 end Unification.InfiniteWhole
 
@@ -3448,12 +3410,12 @@ end Unification.InfiniteWhole
 #print axioms Unification.InfiniteWhole.continuum_registration_heat_unbounded
 #print axioms Unification.InfiniteWhole.continuum_raw_registration_heat_unbounded
 #print axioms Unification.InfiniteWhole.infMat_registration_heat_unbounded
-#print axioms Unification.InfiniteWhole.no_finite_heat_record_of_continuum
+#print axioms Unification.InfiniteWhole.no_finite_separated_record
 #print axioms Unification.InfiniteWhole.measurement_time_ge_of_rate_bound
 #print axioms Unification.InfiniteWhole.continuum_measurement_time_unbounded
 #print axioms Unification.InfiniteWhole.continuum_codeLayer_recordsWritten_time_unbounded
 #print axioms Unification.InfiniteWhole.infMat_measurement_time_unbounded
-#print axioms Unification.InfiniteWhole.no_finite_time_measurement_of_continuum
+#print axioms Unification.InfiniteWhole.continuum_registration_heat_and_time_unbounded
 #print axioms Unification.InfiniteWhole.TrilinearSync.trans_assoc
 #print axioms Unification.InfiniteWhole.TrilinearSync.refl_trans
 #print axioms Unification.InfiniteWhole.TrilinearSync.trans_refl
@@ -3472,7 +3434,67 @@ end Unification.InfiniteWhole
 #print axioms Unification.InfiniteWhole.BaseSliceSync.separatingTest_eq
 #print axioms Unification.InfiniteWhole.BaseSliceSync.separatingTest_ne_zero_iff
 #print axioms Unification.InfiniteWhole.BaseSliceSync.borderRank_eq
-#print axioms Unification.InfiniteWhole.sync_zero_registration_cost
+#print axioms Unification.InfiniteWhole.empty_record_heat_eq_zero
 #print axioms Unification.InfiniteWhole.separated_record_heat_ge_of_separatingTest_ne_zero
-#print axioms Unification.InfiniteWhole.wholes_synchronise_without_records
-#print axioms Unification.InfiniteWhole.continuum_fluid_synchronises_without_records
+#print axioms Unification.InfiniteWhole.TrilinearSync.infinite_borderRank_and_witness
+#print axioms Unification.InfiniteWhole.continuum_fluid_sync_invariants
+#print axioms Unification.InfiniteWhole.sum_fin_pad
+#print axioms Unification.InfiniteWhole.pullbackLaw_apply
+#print axioms Unification.InfiniteWhole.cycleSlots312_apply
+#print axioms Unification.InfiniteWhole.sliceTripleLaw_single
+#print axioms Unification.InfiniteWhole.advectRaw_add_left
+#print axioms Unification.InfiniteWhole.advectRaw_rsmul_left
+#print axioms Unification.InfiniteWhole.advectRaw_add_right
+#print axioms Unification.InfiniteWhole.advectRaw_rsmul_right
+#print axioms Unification.InfiniteWhole.triForm_add_left
+#print axioms Unification.InfiniteWhole.triForm_rsmul_left
+#print axioms Unification.InfiniteWhole.triForm_add_mid
+#print axioms Unification.InfiniteWhole.triForm_rsmul_mid
+#print axioms Unification.InfiniteWhole.triForm_add_right
+#print axioms Unification.InfiniteWhole.triForm_rsmul_right
+#print axioms Unification.InfiniteWhole.truncSymTriadLaw_apply
+#print axioms Unification.InfiniteWhole.extendModeField_incomp
+#print axioms Unification.InfiniteWhole.extendModeField_real
+#print axioms Unification.InfiniteWhole.triForm_eq_double_sum
+#print axioms Unification.InfiniteWhole.fullTriForm_eq_sum_of_subset
+#print axioms Unification.InfiniteWhole.fullTriForm_add_left
+#print axioms Unification.InfiniteWhole.fullTriForm_rsmul_left
+#print axioms Unification.InfiniteWhole.fullTriForm_add_mid
+#print axioms Unification.InfiniteWhole.fullTriForm_rsmul_mid
+#print axioms Unification.InfiniteWhole.fullTriForm_add_right
+#print axioms Unification.InfiniteWhole.fullTriForm_rsmul_right
+#print axioms Unification.InfiniteWhole.embedFullMode_apply
+#print axioms Unification.InfiniteWhole.embedFullMode_support_subset
+#print axioms Unification.InfiniteWhole.embedFullMode_incomp
+#print axioms Unification.InfiniteWhole.embedFullMode_real
+#print axioms Unification.InfiniteWhole.scaleWave_neg
+#print axioms Unification.InfiniteWhole.scaleWave_add
+#print axioms Unification.InfiniteWhole.kDot_scaleWave
+#print axioms Unification.InfiniteWhole.witnessK_coord_abs_le_one
+#print axioms Unification.InfiniteWhole.witnessK_exists_coord_abs_eq_one
+#print axioms Unification.InfiniteWhole.scale_triad_no_strict_max
+#print axioms Unification.InfiniteWhole.scaledField_apply_scaleWave
+#print axioms Unification.InfiniteWhole.scaledField_apply_of_not_mem
+#print axioms Unification.InfiniteWhole.scaledField_support_subset
+#print axioms Unification.InfiniteWhole.scaledField_incomp
+#print axioms Unification.InfiniteWhole.scaledField_real
+#print axioms Unification.InfiniteWhole.embedFullMode_restrictToBlock
+#print axioms Unification.InfiniteWhole.blockBasis_support_subset
+#print axioms Unification.InfiniteWhole.blockProbeFull_support_subset
+#print axioms Unification.InfiniteWhole.blockProbeFull_incomp
+#print axioms Unification.InfiniteWhole.blockProbeFull_real
+#print axioms Unification.InfiniteWhole.fullTriForm_scaled_blocks
+#print axioms Unification.InfiniteWhole.reindex_mul_self
+#print axioms Unification.InfiniteWhole.reindex_sub_self
+#print axioms Unification.InfiniteWhole.trace_reindex_self
+#print axioms Unification.InfiniteWhole.trace_fromBlocks_zero
+#print axioms Unification.InfiniteWhole.rsmul_matC
+#print axioms Unification.InfiniteWhole.physicalW_skew
+#print axioms Unification.InfiniteWhole.infMatMulFun_eq_sum_of_subset
+#print axioms Unification.InfiniteWhole.exists_scale_heat_gt
+#print axioms Unification.InfiniteWhole.mixSlices_one
+#print axioms Unification.InfiniteWhole.mixSlices_mul
+#print axioms Unification.InfiniteWhole.separatingTest_add_base_left
+#print axioms Unification.InfiniteWhole.separatingTest_add_base_right
+#print axioms Unification.InfiniteWhole.separatingTest_linear_comb_12
+#print axioms Unification.InfiniteWhole.adjugate_smul_of_nonempty

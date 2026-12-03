@@ -8,6 +8,14 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 /-!
 # Curvature and local horizon focusing in coordinates
 
+A Lean formalization of the logical structure of Jacobson's 1995 argument.
+The null-cone algebra in `Unification.Jacobson`, the pointwise contracted
+Bianchi identity in normal coordinates, and Raychaudhuri focusing at equilibrium
+pencils are proved mathematically. Equilibrium means zero expansion, shear and
+twist on the screen. The thermodynamic relations and chart-to-global interface
+are structure fields, matching the thermodynamic and geometric inputs to Jacobson's
+argument.
+
 Indices range over a finite real coordinate chart on all of ℝᵈ. Matrices of
 smooth scalar functions let the same Christoffel symbols be differentiated,
 contracted and evaluated at a point. `Metric.ofComponents` constructs the
@@ -535,9 +543,11 @@ theorem area_second_derivative {u : Vec d} (q : Equilibrium m p u)
 /-! ## Jacobson interfaces
 
 A normal frame at each point supplies local curvature and its first derivative.
-The abstract region in Jacobson has no atlas or differentiable structure. The
-two component-identification fields below specify how its operators read those
-local derivatives. Connectedness and stress conservation remain inputs.
+The field-level contracted Bianchi identity uses `div_in_frame` and
+`dtrace_in_frame` to read the proved pointwise identity `contracted_bianchi_normal`.
+The chart-to-global interface also assumes `div_scalar_metric`. Stress-energy
+conservation (`conserved`) and connected-region integration (`connected_const`)
+are separate assumptions.
 -/
 
 structure Frames (M : Type*) (d : ℕ) where
@@ -622,7 +632,10 @@ theorem integrated_linearized_area (generators : ∀ u, IsNull u → Equilibrium
     intervalIntegral.integral_mul_const, integral_id]
   ring
 
-/-- Horizon measurements and physical inputs for Jacobson's construction. -/
+/-- Horizon measurements and physical inputs for Jacobson (1995). Entropy density,
+heat flux and Unruh temperature are stipulated here. `Clausius.balance` supplies the
+thermodynamic balance separately. Both heat and first-order area use the same
+positive pencil weight `c`. -/
 structure Pencils (s : Region M d) where
   /-- Universal entropy density per unit area (Jacobson 1995). -/
   η : ℝ
@@ -632,7 +645,7 @@ structure Pencils (s : Region M d) where
   ħ : ℝ
   /-- Positivity of the reduced Planck constant (Jacobson 1995). -/
   ħ_pos : 0 < ħ
-  /-- Positive normalization of the past-horizon pencil (Jacobson 1995). -/
+  /-- Shared affine-area weight of the past-horizon pencil (Jacobson 1995). -/
   c : ℝ
   /-- Positive affine-area weight on the past horizon (Jacobson 1995). -/
   c_pos : 0 < c
@@ -646,8 +659,8 @@ structure Pencils (s : Region M d) where
   T_symm : ∀ x, (s.T x).IsSymm
   /-- Local equilibrium pencil for each null generator (Jacobson 1995). -/
   generators : ∀ x u, IsNull u → Equilibrium (s.metric x) (s.origin x) u
-  /-- Boost energy flux through the past horizon (Jacobson 1995, Eq. 3). -/
-  heat_flux : ∀ x u, IsNull u → deltaQ x u = κ x * (u ⬝ᵥ (s.T x *ᵥ u))
+  /-- First-order boost energy flux with the shared pencil weight (Jacobson 1995, Eq. 3). -/
+  heat_flux : ∀ x u, IsNull u → deltaQ x u = (κ x * c) * (u ⬝ᵥ (s.T x *ᵥ u))
   /-- Unruh temperature of the boost observer (Unruh 1976, Jacobson 1995). -/
   unruh_temp : ∀ x, TU x = ħ * κ x / (2 * Real.pi)
 
@@ -691,13 +704,203 @@ structure Clausius {s : Region M d} (l : Pencils s) : Prop where
   balance : ∀ x u, IsNull u → l.deltaQ x u =
     l.TU x * l.η * areaCoefficient _ _ l.c (l.generators x) u
 
-/-- Jacobson's field equation with both local geometric identities discharged.
-Clausius is imposed on the normalized first-order horizon variation. -/
+/-- Jacobson's field equation from Clausius balance at every equilibrium pencil.
+The chart-to-global interface lifts pointwise Bianchi, and the shared positive
+pencil weight cancels from the coupling. -/
 theorem einstein_of_coordinate_pencils (hd : 3 ≤ d) (s : Region M d) (l : Pencils s)
     (clausius : Clausius l) :
     ∃ Λ : ℝ, ∀ x, s.R x - ((1/2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix d +
-      Λ • minkowskiMatrix d = couplingConstant l.ħ l.η l.c • s.T x :=
+      Λ • minkowskiMatrix d = couplingConstant l.ħ l.η • s.T x :=
   jacobson_einstein_equation hd l.toHorizonField clausius.balance
+
+/-! ## Flat Minkowski witnesses -/
+
+/-- The constant Minkowski metric on all of `ℝᵈ`, with the same matrix as its inverse. -/
+def flatMetric (d : ℕ) : Metric d where
+  g a b := C (minkowskiMatrix d a b)
+  inv a b := C (minkowskiMatrix d a b)
+  symm a b := congrArg C ((minkowskiMatrix_isSymm d).apply b a)
+  invSymm a b := congrArg C ((minkowskiMatrix_isSymm d).apply b a)
+  inverse := by
+    apply Matrix.ext
+    intro a b
+    apply Subtype.ext
+    funext p
+    let A : Tensor d := fun i j => C (minkowskiMatrix d i j)
+    change ev p ((A * A) a b) = ev p ((1 : Tensor d) a b)
+    rw [Matrix.mul_apply, map_sum]
+    simp only [map_mul]
+    change (minkowskiMatrix d * minkowskiMatrix d) a b = ev p ((1 : Tensor d) a b)
+    rw [minkowskiMatrix_mul_self]
+    by_cases hab : a = b <;> simp [Matrix.one_apply, hab]
+
+/-- The constant Minkowski chart is normal at every point. -/
+theorem flat_normal (p : Vec d) : NormalAt (flatMetric d) p where
+  metric_at a b := by
+    change minkowskiMatrix d a b = _
+    by_cases hab : a = b <;> simp [minkowskiMatrix, sign, hab]
+  dg_zero _ _ _ := by simp [flatMetric]
+
+/-- The constant Minkowski metric has zero Christoffel symbols. -/
+@[simp] theorem flat_gamma (a b c : Fin d) : gamma (flatMetric d) a b c = 0 := by
+  simp [gamma, firstKind, flatMetric]
+
+/-- The constant Minkowski metric has zero Ricci curvature. -/
+@[simp] theorem flat_ricci : ricci (flatMetric d) = 0 := by
+  ext a b
+  simp [ricci, riemann]
+
+/-- A constant null velocity field gives an affine equilibrium congruence in Minkowski space. -/
+def flatEquilibrium (p u : Vec d) (hu : IsNull u) : Equilibrium (flatMetric d) p u where
+  k a := C (u a)
+  tangent := rfl
+  nonzero := hu.2
+  null_near := Filter.Eventually.of_forall fun x => by
+    change ev x (tangentSquare (flatMetric d) (fun a => C (u a))) = 0
+    simpa [tangentSquare, flatMetric, ev, C, minkowskiForm, dotProduct, Matrix.mulVec,
+      Finset.mul_sum, mul_assoc, mul_comm, mul_left_comm] using hu.1
+  geodesic a := by
+    have h : acceleration (flatMetric d) (fun a => C (u a)) a = 0 := by
+      simp [acceleration, deformation]
+    rw [h]
+    exact Filter.Eventually.of_forall fun _ => rfl
+  screen_zero v _ := by
+    refine ⟨0, ?_⟩
+    have h : deformation (flatMetric d) (fun a => C (u a)) = 0 := by
+      ext a b
+      simp [deformation]
+    have hpoint : atPoint p (0 : Tensor d) = 0 := by
+      ext a b
+      simp [atPoint]
+    simp [h, hpoint]
+
+/-- Use a single global Minkowski chart, centred at each evaluation point. -/
+def flatFrames (d : ℕ) : Frames (Vec d) d where
+  metric _ := flatMetric d
+  origin x := x
+  normal := flat_normal
+
+/-- Ricci components vanish at each point of the flat frame field. -/
+@[simp] theorem flat_frames_R (x : Vec d) : (flatFrames d).R x = 0 := by
+  ext a b
+  simp [Frames.R, flatFrames, atPoint]
+
+/-- Base-point differences give a linear operator with exactly the constant fields in its
+kernel when `d > 0`. This realizes the abstract region interface on all functions. -/
+def flatFieldDifference (d : ℕ) : (Vec d → ℝ) →ₗ[ℝ] (Vec d → Vec d) where
+  toFun f x _ := f x - f 0
+  map_add' f g := by
+    funext x b
+    change (f x + g x) - (f 0 + g 0) = (f x - f 0) + (g x - g 0)
+    ring
+  map_smul' r f := by
+    funext x b
+    change r * f x - r * f 0 = r * (f x - f 0)
+    ring
+
+/-- A Minkowski region with constant metric-proportional stress-energy, including vacuum
+when `stress = 0`. The interface is realized by base-point differences of scalars and of
+normalized tensor traces. The chart equalities follow because Ricci and its trace vanish. -/
+def flatRegion (hd : 3 ≤ d) (stress : ℝ) : Region (Vec d) d where
+  toFrames := flatFrames d
+  T := scalarMetricField d (fun _ => stress)
+  div :=
+    { toFun := fun A => flatFieldDifference d (fun x => minkowskiTrace (A x) / d)
+      map_add' := fun A B => by
+        rw [← map_add]
+        congr 1
+        funext x
+        simp [minkowskiTrace, Matrix.mul_add, Matrix.trace_add, add_div]
+      map_smul' := fun r A => by
+        rw [← map_smul]
+        congr 1
+        funext x
+        simp [minkowskiTrace, Matrix.trace_smul, mul_div_assoc] }
+  extDeriv := flatFieldDifference d
+  div_in_frame := by
+    intro x b
+    change minkowskiTrace ((flatFrames d).R x) / d -
+      minkowskiTrace ((flatFrames d).R 0) / d = ev x (divTensor (flatMetric d) (ricci (flatMetric d)) b)
+    simp [divTensor, minkowskiTrace]
+  dtrace_in_frame := by
+    intro x b
+    change minkowskiTrace ((flatFrames d).R x) - minkowskiTrace ((flatFrames d).R 0) =
+      ev x (D b (scalarCurvature (flatMetric d)))
+    simp [scalarCurvature, minkowskiTrace]
+  conserved := by
+    funext x b
+    change minkowskiTrace (stress • minkowskiMatrix d) / d -
+      minkowskiTrace (stress • minkowskiMatrix d) / d = 0
+    exact sub_self _
+  div_scalar_metric := by
+    intro f
+    have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have htrace (x : Vec d) : minkowskiTrace (scalarMetricField d f x) / d = f x := by
+      have hmul : minkowskiTrace (f x • minkowskiMatrix d) =
+          f x * minkowskiTrace (minkowskiMatrix d) := by
+        simp [minkowskiTrace, Matrix.trace_smul]
+      change minkowskiTrace (f x • minkowskiMatrix d) / d = f x
+      rw [hmul, minkowskiTrace_minkowskiMatrix, mul_div_cancel_right₀ _ hd0]
+    funext x b
+    change minkowskiTrace (scalarMetricField d f x) / d -
+      minkowskiTrace (scalarMetricField d f 0) / d = f x - f 0
+    rw [htrace, htrace]
+  connected_const := by
+    intro f hf
+    refine ⟨f 0, fun x => sub_eq_zero.mp ?_⟩
+    exact congrFun (congrFun hf x) ⟨0, by omega⟩
+
+/-- The zero-stress Minkowski region has the vacuum stress-energy field. -/
+theorem flat_vacuum_stress (hd : 3 ≤ d) : (flatRegion hd 0).T = 0 := by
+  funext x
+  change (0 : ℝ) • minkowskiMatrix d = 0
+  exact zero_smul ℝ _
+
+/-- Equilibrium pencils for the flat region, at unit `ħ`, entropy density and boost
+acceleration, with arbitrary positive pencil weight. Null heat flux vanishes even
+for metric-proportional stress-energy. -/
+def flatPencils (hd : 3 ≤ d) (stress c : ℝ) (hc : 0 < c) : Pencils (flatRegion hd stress) where
+  η := 1
+  η_pos := one_pos
+  ħ := 1
+  ħ_pos := one_pos
+  c := c
+  c_pos := hc
+  κ _ := 1
+  κ_pos _ := one_pos
+  TU _ := 1 / (2 * Real.pi)
+  deltaQ _ _ := 0
+  T_symm _ := (minkowskiMatrix_isSymm d).smul stress
+  generators := flatEquilibrium
+  heat_flux := by
+    intro x u hu
+    have hnull : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 := hu.1
+    simp [flatRegion, scalarMetricField, Matrix.smul_mulVec, dotProduct_smul, hnull]
+  unruh_temp _ := by rw [mul_one]
+
+/-- Each flat pencil satisfies Clausius balance: its null heat flux and area variation vanish. -/
+theorem flat_clausius (hd : 3 ≤ d) (stress c : ℝ) (hc : 0 < c) :
+    Clausius (flatPencils hd stress c hc) where
+  balance x u hu := by
+    change 0 = (1 / (2 * Real.pi)) * 1 *
+      areaCoefficient (flatMetric d) x c (flatEquilibrium x) u
+    rw [raychaudhuri_area (flat_normal x) c (flatEquilibrium x) u hu]
+    change 0 = (1 / (2 * Real.pi)) * 1 * (c * (u ⬝ᵥ ((flatFrames d).R x *ᵥ u)))
+    simp
+
+/-- Flat Minkowski space realizes the coordinate equation with `Λ = (2π) * stress`.
+Vacuum has `stress = 0` and `Λ = 0`. A nonzero `Λ` is balanced by constant
+metric-proportional stress-energy. -/
+theorem flat_einstein (hd : 3 ≤ d) (stress : ℝ) (x : Vec d) :
+    (flatRegion hd stress).R x -
+        ((1/2 : ℝ) * minkowskiTrace ((flatRegion hd stress).R x)) • minkowskiMatrix d +
+        (couplingConstant 1 1 * stress) • minkowskiMatrix d =
+      couplingConstant 1 1 • (flatRegion hd stress).T x := by
+  change (flatFrames d).R x -
+    ((1/2 : ℝ) * minkowskiTrace ((flatFrames d).R x)) • minkowskiMatrix d +
+    (couplingConstant 1 1 * stress) • minkowskiMatrix d =
+      couplingConstant 1 1 • (stress • minkowskiMatrix d)
+  simp [minkowskiTrace, smul_smul]
 
 end
 end Unification.Geometry
@@ -742,7 +945,11 @@ end Unification.Geometry
 #print axioms Unification.Geometry.raychaudhuri_area
 #print axioms Unification.Geometry.integrated_linearized_area
 #print axioms Unification.Geometry.einstein_of_coordinate_pencils
-#print axioms Unification.Geometry.Metric.ofComponents
-#print axioms Unification.Geometry.Region.toDiffGeom
-#print axioms Unification.Geometry.Pencils.horizon
-#print axioms Unification.Geometry.Pencils.toHorizonField
+
+#print axioms Unification.Geometry.flat_normal
+#print axioms Unification.Geometry.flat_gamma
+#print axioms Unification.Geometry.flat_ricci
+#print axioms Unification.Geometry.flat_frames_R
+#print axioms Unification.Geometry.flat_vacuum_stress
+#print axioms Unification.Geometry.flat_clausius
+#print axioms Unification.Geometry.flat_einstein
