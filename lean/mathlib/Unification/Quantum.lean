@@ -13,8 +13,11 @@ import Whole.ZeitlinSphere
 /-!
 # Quantum records of a finite whole
 
-Independent clock origins select the loop polynomials. We then choose a finite
-complex observable algebra. Its Hilbert space is the coordinate space ℂⁿ.
+Independent phase shifts select the loop polynomials among polynomials in the
+entries without conjugates. For arbitrary observables on nonzero pair data, loop
+products characterize the full `ℂˣ` gauge orbits (`Clocks.sameOrbit_iff_cycles`).
+Phase orbits also retain entry magnitudes (`Clocks.equal_cycles_not_phase_orbit`).
+We then choose a finite complex observable algebra with coordinate Hilbert space ℂⁿ.
 Positivity and normalization specify the admissible expectations, and Busch
 additivity specifies the admissible probabilities on effects. The representation
 of these data by density matrices and the Born formula are theorems.
@@ -92,7 +95,8 @@ theorem born_unitary_transport (μ : EffectProbability ι) :
 witness. The operational laws quantify over admitted record functionals and
 effect probabilities. The dynamics uses the displayed finite matrix model. -/
 structure FiniteQuantumLaws (n : ℕ) [NeZero n] (W : Fin 3 → Matrix (Fin n) (Fin n) ℂ) : Prop where
-  /-- Polynomial records consist exactly of linear combinations of closed loop monomials. -/
+  /-- Among polynomials in the entries without conjugates, the phase-invariant records
+  consist exactly of linear combinations of closed loop monomials. -/
   loops : ∀ p : MvPolynomial (Entry (Fin 3) (Fin n)) ℂ,
     IsClockRecord p ↔ ∀ d ∈ p.support, ClosedLoops d
   /-- Each ordinary trace word expands in these loop monomials. -/

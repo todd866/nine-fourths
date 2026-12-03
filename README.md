@@ -1,7 +1,37 @@
-# Nine fourths: a machine-checked theory of measurement
+# Nine fourths
 
-In November 2026 OpenAI proved that the exponent of matrix multiplication is
-$\omega = 9/4$. Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
+## The paper
+
+**[Why a Warm Living System Requires a Quantum Description: Wholes, Records and the Exponent Nine Fourths](paper/whole-nine-fourths-draft.pdf)**,
+Ian Todd. *Draft preprint, not yet submitted; comments welcome.*
+
+> A living organism acts as one coherent whole, yet warm, wet tissue destroys fragile
+> quantum states faster than biology could use them, so living matter is usually
+> treated as classical. That conclusion assumes that a quantum description requires
+> cold and isolation. This paper argues that it requires instead the absence of a
+> central clock. Coupled parts that share no clock admit no part-by-part classical
+> description; invariance under independent clock-origin shifts forces their
+> interaction law into closed triangles, and a central clock removes that forcing.
+> The witness is matrix multiplication: every single cut sees $n^2$ entries, while
+> its cost is $n^{9/4}$. The exponent recurs in turbulence, where Kolmogorov's theory
+> gives $\mathrm{Re}^{9/4}$ resolved cells and viscosity acts as a central clock that
+> erodes the whole. Turbulence retains no record of its whole; living systems do,
+> through a code-forming layer that reads and steers it.
+
+A companion paper presents the formal theory on its own, without the biology:
+**[Records Without a Clock: A Machine-Checked Theory of Measurement, from Quantum States to the Einstein Equation](paper/records-without-a-clock-draft.pdf)**
+(*draft, not yet submitted*).
+
+The Lean library below is the machine-checked backbone of both papers. Its master
+theorem is `Unification.Spine.spine`. Objections and answers are in
+[OBJECTIONS.md](OBJECTIONS.md).
+
+## The library: a machine-checked theory of measurement
+
+A November 2026 OpenAI preprint gives the exponent of matrix multiplication as
+$\omega = 9/4$, with a Lean formalisation for division-free circuits. Its upper bound
+has independent confirmation; independent review of its lower bound has not yet
+appeared, and every statement below that uses the value is conditional on it. Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
 scalar products, while every single cut through the product shows only $n^2$
 entries. Kolmogorov's 1941 theory gives a turbulent flow at Reynolds number
 $\mathrm{Re}$ about $\mathrm{Re}^{9/4}$ resolved cells, its number of degrees of
@@ -9,9 +39,6 @@ freedom. This repository holds the mathematics connecting the two. It also holds
 Lean 4 library that builds bridges from it to special relativity, thermodynamics,
 turbulence, general relativity (through Jacobson's derivation of Einstein's
 equation), and a model of intelligence as a whole bound to a code.
-
-It is the companion repository to the paper *Why a Warm Living System Requires a
-Quantum Description: Wholes, Records and the Exponent Nine Fourths* (Ian Todd).
 
 **The paper is a biology paper; the Lean is not.** The paper asks one biological
 question: why living matter, warm and wet, needs a quantum description. The Lean
@@ -71,7 +98,7 @@ global assumption, with its source.
    $M_0, M_1, M_2$, the quantity $S = M_1 \mathrm{adj}(M_0) M_2 - M_2 \mathrm{adj}(M_0) M_1$ vanishes on every response built from independent channels and on their
    limits, and is nonzero for $2 \times 2$ matrix multiplication. $S \neq 0$ certifies
    border rank above the slice side $c$; that is a whole (excess over every cut) when
-   all three legs have dimension $c$, as for $T_n$. With a longer third leg it is not:
+   the largest flattening rank is at most $c$, as when all three legs have dimension $c$ ($T_n$). Otherwise it need not be:
    the minimal Navier–Stokes triad response gives $S \neq 0$ yet has rank 3, equal to
    its largest cut. It does not by itself detect the absence of a clock: a
    clocked computer multiplying matrices also gives $S \neq 0$, so an empirical
@@ -99,7 +126,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 1538 audited theorems.
+`lean/mathlib/Unification`: 1601 audited theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -127,6 +154,11 @@ global assumption, with its source.
 | `KerrNewman.lean` | Extends `BlackHole.lean` to rotating and charged horizons, reducing to Schwarzschild at $a = q = 0$: no static registrar inside the ergosphere; zero-angular-momentum observers co-rotate with the horizon and their registration stops there; the Christodoulou–Ruffini mass formula and Penrose extraction bound; the first law; extremal and greybody evaporation limits. | Kerr–Newman metric; Hawking temperature; area law |
 | `PageCurve.lean` | Finite-dimensional quantum information: purity and Rényi-2 entropy bounds, the Page bound $S_2(\rho_R) \le \min(k, N-k)\ln 2$ along any unitary evaporation schedule, an explicit Bell-pair schedule that attains it while the whole stays pure (`early_late_radiation_coexists_with_purity`, a toy model, not a resolution of the information problem), the Lubkin–Page average, and Knill–Laflamme code shadows. | Finite quantum mechanics |
 | `Cosmology.lean` | The outward dual of `BlackHole.lean`: static registrars stop writing at the de Sitter horizon while comoving observers cross it in finite time; Gibbons–Hawking thermodynamics; apparent-horizon heat balance is equivalent to the first Friedmann equation, with $\Lambda$ as the integration constant (as in Jacobson). Under H1 and a holographic capacity hypothesis, a turbulent record of $\mathrm{Re}^{9/4}$ cells (the Kolmogorov count) must fit in the horizon's bit capacity, which caps $\mathrm{Re}$. | de Sitter / FLRW metrics; Gibbons–Hawking temperature; holographic capacity (stated) ; H1 |
+| `TriadRank.lean` | Negative control for the separating test. The minimal Navier–Stokes triad response has rank, border rank and largest cut all equal to 3 (three products $a_0b_0$, $a_1b_1$, $(a_0+a_1)(b_0+b_1)$ reproduce it), so it passes the separating test without carrying a whole (`nsPaddedLaw_not_carriesWhole`). With phase-only clock shifts, entry magnitudes are invariants that loop products miss (`equal_cycles_not_phase_orbit`). | Navier–Stokes slices |
+| `OrderFinding.lean` | Order finding as an operation on the clock-and-shift algebra, with its cost. Multiplication by a unit $a$ modulo $M$ is unitary and relabels clock-and-shift operators, $C(p,q) \mapsto C(a^{-1}p, aq)$; the orbit of $a$ carries the phases $e^{2\pi i s/r}$, $r = \mathrm{ord}(a)$; a final state within trace distance $\varepsilon$ shifts every outcome probability by at most $\varepsilon$; and a single quantum system carrying the residues modulo $M$ needs at least $M$ levels (`fluid_full_register_bound`), exponential in the bit length of $M$. | Finite quantum mechanics |
+| `Scale.lean` | Resolved degrees of freedom grow without bound exactly as the relative cutoff goes to zero, with the K41 count $\mathrm{Re}^{3d/4}$; a hierarchy of rhythms has a common period iff all frequency ratios are rational, and one irrational ratio rules out any joint periodic clock while its gauge-invariant readouts factor through loop products. | K41; positive frequencies |
+| `Platonic.lean` | Patterns as clock-invariant functions of pair data: they separate clock orbits, stay fixed while the representative moves, and drive record updates of at most $k$ cells; stationary histories write nothing, and registered time is positive exactly when accumulated change is. | `CodeLayer`, registrar fields |
+| `OrchOR.lean` | A formal model in the spirit of Penrose–Hameroff: objective reductions as writes, registered time as their count, unitary stretches between them as silent change, and a race between environmental decoherence and reduction ($\gamma\tau$ against 1). It models the proposal; whether microtubules realise it is open, and published decoherence estimates are compared in `guides/orchor/`. | Lifetime and rate fields; H1, H2 |
 | `Hinge.lean` | States H1 and H2 as structures. The finite models realise H1 and H2 at every positive Reynolds number (`Hinge.witnessFlow_h1`, `Hinge.witnessIntelligence_h2`), so the two hypotheses are jointly satisfiable. Their identification with physical turbulence or intelligence is an empirical premise. | H1, H2 |
 | `Chain.lean` | **`unification`**: one theorem that, from P, H1, H2 and the named principles, concludes every bridge at once, with gravity and turbulence priced in the same currency (heat per registered bit). It is a conditional theorem and a conjunction: it shows the bridges hold together under one set of hypotheses and in one currency, not that the hypotheses hold, and it adds no derivation linking one bridge's inputs to another's. | all of the above |
 | `Spine.lean` | **`spine`**: `Chain.unification` together with the later bridges; the flow-based bridges share the H1 flow and registrar, while evaporation and primes are independent of the flow: a quantum description of that flow's Navier–Stokes slices; its Fourier truncation is a cut of a continuum law with no finite record (unbounded heat and time to record); metatime is necessary (write time at least $\mathrm{Re}^{9/4}/B$); collapse (premise P); Hawking evaporation at $dE/dN = k_B T_H \ln 2$; primes as a code; and the referee answers: the ideal matrix fluid is a quantum system and viscosity decoheres it; wholes synchronise without records (the matrix case driven by the same H1); the heat bound holds for bounded memory in steady state, priced in the same bath. Bridges 17–20 add the four modules below. One cross-link is new, `turbulent_record_exceeds_horizon`: if $\mathrm{Re}^{9/4}$ exceeds a horizon's Bekenstein–Hawking bit count, writing the flow's record at the Hawking temperature costs more than $Mc^2/2$. Apart from its cross-links it is a conjunction, like `unification`. | All of the above |
@@ -167,7 +199,7 @@ cited, not proved true.
 cd lean/core && ./verify.sh          # 209 theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + 1538 theorems
+cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + 1601 theorems
 
 # Rust
 cd rust && cargo test --release      # 68 tests

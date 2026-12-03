@@ -8,7 +8,9 @@ import Mathlib.Topology.Algebra.Ring.Real
 vanishes identically on simultaneously diagonalizable triples `Mᵢ = U Dᵢ V`
 over any commutative ring, passes to entrywise limits over the reals, and is
 nonzero on the 4 × 4 left-multiplication slices `(L I, L E₁₂, L E₂₁)` of
-2 × 2 matrix multiplication. -/
+2 × 2 matrix multiplication. On slices of side `c`, nonvanishing certifies
+border rank above `c`. This bound certifies excess over the largest flattening
+rank when all three legs have dimension `c`. -/
 
 namespace Whole
 

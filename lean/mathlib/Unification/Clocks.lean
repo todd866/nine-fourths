@@ -1,9 +1,13 @@
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Field.Defs
+import Mathlib.Analysis.Complex.Norm
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Logic.Equiv.Defs
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
@@ -15,6 +19,8 @@ Formalization of Assignment A (`Clocks.lean`) for the unification library:
 * Parts are indexed by a finite type `ι` (`[Fintype ι]`), and pair data is a matrix
   `X : ι → ι → K` over a field `K`.
 * A clock-origin shift `u : ι → Kˣ` acts by conjugation `X i j ↦ u i * X i j * (u j)⁻¹`.
+  Here `Kˣ` is the full gauge group at each part. Physical complex clock shifts use
+  only units of norm one, so the entry magnitudes are additional orbit invariants.
 * `(A1)` A function `F` on nonzero pair data is invariant under every clock-origin shift iff it
   factors through the loop products — equivalently, through all cycle products `cycleProd X c`,
   or (for `|ι| ≥ 1` with base part `i₀`) through the triangles `X i₀ i * X i j * X j i₀` through
@@ -362,7 +368,7 @@ theorem sameOrbit_iff_triangles_and_diag (X Y : NonzeroPairData ι K) :
       exact (hne ⟨i⟩).elim
 
 /-- **(A1, orbit characterization by all loop products)** Two nonzero pair-data arrays lie in the
-same clock-shift orbit iff every closed cycle product `cycleProd X c` agrees on them. -/
+same orbit under the full `Kˣ` gauge group iff every directed loop product agrees on them. -/
 theorem sameOrbit_iff_cycles (X Y : NonzeroPairData ι K) :
     SameOrbit X.1 Y.1 ↔
       ∀ (m : ℕ) (c : Fin (m + 1) → ι), cycleProd X.1 c = cycleProd Y.1 c := by
@@ -465,6 +471,37 @@ theorem shiftInvariant_iff_factors_through_cycles
     exact (sameOrbit_iff_cycles X Y).mp h m c
 
 end OrbitCharacterization
+
+section PhaseShifts
+
+/-- Physical complex clock shifts have unit modulus and preserve each entry's magnitude. -/
+theorem norm_shiftAction_of_phase {ι : Type*} (u : ClockShift ι ℂ)
+    (hu : ∀ i, ‖(u i : ℂ)‖ = 1) (X : PairData ι ℂ) (i j : ι) :
+    ‖shiftAction u X i j‖ = ‖X i j‖ := by
+  simp [shiftAction, ← div_eq_mul_inv, hu]
+
+/-- The all-ones array and `!![1, 2; 1/2, 1]` have the same directed loop products.
+Their `(0, 1)` entries have different magnitudes, which distinguishes their phase orbits. -/
+theorem equal_cycles_not_phase_orbit :
+    let X : PairData (Fin 2) ℂ := (onePairData (Fin 2) ℂ).val
+    let Y : PairData (Fin 2) ℂ := ![![1, 2], ![1 / 2, 1]]
+    (∀ (m : ℕ) (c : Fin (m + 1) → Fin 2), cycleProd X c = cycleProd Y c) ∧
+      ¬ ∃ u : ClockShift (Fin 2) ℂ, (∀ i, ‖(u i : ℂ)‖ = 1) ∧ shiftAction u X = Y := by
+  dsimp only
+  let g : ClockShift (Fin 2) ℂ := ![Units.mk0 2 (by norm_num), 1]
+  have hg : shiftAction g (onePairData (Fin 2) ℂ).val = ![![1, 2], ![1 / 2, 1]] := by
+    funext i j
+    fin_cases i <;> fin_cases j <;> norm_num [shiftAction, g, onePairData, one_div]
+  constructor
+  · intro m c
+    rw [← hg, cycleProd_shiftAction]
+  · rintro ⟨u, hu, hY⟩
+    have h := norm_shiftAction_of_phase u hu (onePairData (Fin 2) ℂ).val 0 1
+    rw [hY] at h
+    have hOne : ‖(1 : ℂ)‖ = 1 := by simpa only [Nat.cast_one] using Complex.norm_natCast 1
+    norm_num [onePairData, hOne] at h
+
+end PhaseShifts
 
 section NonInvarianceOfEntries
 
@@ -683,6 +720,8 @@ end Unification.Clocks
 #print axioms Unification.Clocks.exists_base_shiftInvariant_iff_factors
 #print axioms Unification.Clocks.shiftInvariant_iff_factors_through_triangles_and_diag
 #print axioms Unification.Clocks.shiftInvariant_iff_factors_through_cycles
+#print axioms Unification.Clocks.norm_shiftAction_of_phase
+#print axioms Unification.Clocks.equal_cycles_not_phase_orbit
 #print axioms Unification.Clocks.exists_shift_changing_entry
 #print axioms Unification.Clocks.entry_not_shiftInvariant_of_unit
 #print axioms Unification.Clocks.entry_not_shiftInvariant

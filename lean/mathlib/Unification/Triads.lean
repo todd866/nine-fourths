@@ -40,10 +40,10 @@ is pure mathematics:
   `Whole.symTensor_indep_linear`), the viscous term `-ν |k|² û(k)` vanishes identically
   under polarisation, leaving the symmetric bilinear interaction tensor and all of its
   invariants strictly independent of viscosity `ν`.
-- **(I4) The whole is not in any time slice**: Any translation-invariant equal-time
-  record sees only translation-invariant (e.g. closed-triad) observables. We prove the
-  Fourier-phase analogue of `Whole.clockEquiv_entry_not_invariant`: no single nonzero
-  Fourier mode is registrable from any translation-invariant equal-time record, and when
+- **(I4) Fourier phases depend on the spatial origin**: A record invariant under spatial
+  translations can recover only translation-invariant observables, such as closed-triad
+  products. We prove the Fourier-phase analogue of `Whole.clockEquiv_entry_not_invariant`:
+  the value of a nonzero Fourier mode cannot be recovered from such a record, and when
   `K` contains two linearly independent wavevectors `k₁, k₂`, the phase of `k₁` can be
   flipped by a translation while holding `k₂` and every triad invariant fixed.
 - **(I5) Concrete 3D solenoidal witness (`S ≠ 0`) & Galerkin extension**: On the explicit
@@ -1006,7 +1006,7 @@ theorem navierStokes_trilinear_polarize_indep_viscosity (T : Truncation) (ν : �
     simp [cDot, mul_sub, Finset.sum_sub_distrib]
   rw [hlin, hpol k, cDot_add_right]
 
-/-! ### Section 4: (I4) The Whole Is Not in Any Time Slice -/
+/-! ### Section 4: (I4) Spatial-Translation Invariance and Fourier-Phase Recovery -/
 
 /-- Translation equivalence of instantaneous Fourier velocity fields: `v` is obtained from `u`
     by a spatial translation `s ∈ ℝ³`. -/
@@ -1028,8 +1028,7 @@ lemma transEquiv_trans (T : Truncation) {u v w : ModeField T}
   rcases h2 with ⟨s₂, rfl⟩
   exact ⟨s₂ + s₁, (translate_add T s₂ s₁ u).symm⟩
 
-/-- An equal-time translation-invariant record: any observable on instantaneous velocity fields
-    invariant under spatial translations. -/
+/-- A record on instantaneous velocity fields that is invariant under changes of spatial origin. -/
 def IsEqualTimeRecord (T : Truncation) {α : Type*} (f : ModeField T → α) : Prop :=
   ∀ (s : Fin 3 → ℝ) (u : ModeField T), f (translate T s u) = f u
 

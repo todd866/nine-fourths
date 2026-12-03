@@ -1,0 +1,208 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor}
+\usepackage[colorlinks=true,allcolors=blue!45!black]{hyperref}
+\graphicspath{{figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\textfloatsep}{10pt plus 3pt minus 2pt}
+\emergencystretch=2em
+\newcommand{\lean}[1]{\texttt{\small\def\_{\textunderscore\allowbreak}#1}}
+\newcommand{\proved}{\textbf{Lean.}\enspace}
+\newcommand{\inputstatus}{\textbf{Physics input.}\enspace}
+\newcommand{\reading}{\textbf{Reading.}\enspace}
+
+\title{Orchestrated objective reduction as a write clock}
+\author{Ian Todd\\\small Sydney Medical School, University of Sydney}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This guide investigates Penrose--Hameroff orchestrated objective reduction
+(Orch OR) through a Lean model of finite-rate registration. A specified
+reduction schedule counts writes while a coherent state can evolve silently.
+An idealised microtubule has a seam triangle, and a deterministic comparison
+of reduction and environmental write times gives a sharp threshold. The
+formal results are conditional and neither endorse nor refute Orch OR.
+\end{abstract}
+
+\section{Objective reduction as registration}
+
+\inputstatus Penrose and Di\'osi connect the lifetime of a superposition to
+the gravitational self-energy of the difference between its mass distributions
+\cite{penrose,diosi87,diosi89}. Hameroff and Penrose propose that biologically
+orchestrated reductions can correspond to conscious moments \cite{hp}.
+The model fixes $E_G>0$, uses the characteristic relation as the equality
+$\tau=\hbar/E_G$, and idealises repeated, identical cycles as events at
+$n\tau$ for positive integers $n$.
+
+\proved \lean{OrchOR.clock} bounds the cumulative registration work by
+$E_G/\hbar$ per unit elapsed channel time. The clock reads
+$\lfloor \max(0,t)/\tau\rfloor$, which equals the cardinality of the
+positive reduction indices with $n\tau\le t$. An event assigned to a
+conscious moment completes a write at its reduction time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{fig01_lifetime}
+\caption{\textbf{Reading.} A linear energy model anchored to the reported
+$(2\times10^{10},25\,\mathrm{ms})$ example in \cite{hp} gives
+$\tau(N)=25\,\mathrm{ms}\,(2\times10^{10}/N)$.
+The diamond shows the lifetime obtained instead from the review's printed
+joule estimate at the same tubulin count. The curve assumes a constant
+per-tubulin contribution to $E_G$.}
+\end{figure}
+
+\clearpage
+\section{Which mechanism writes first?}
+
+\inputstatus The model treats an environmental coherence time $1/\gamma$
+as a deterministic first-write threshold. Tegmark's microtubule kink
+calculation gives a time of order $10^{-13}$ s. His full $10^{-20}$ to
+$10^{-13}$ s range covers several model systems \cite{tegmark}. Hagan
+et al.\ estimated $10^{-5}$ to $10^{-4}$ s under revised assumptions and
+proposed $10^{-2}$ to $10^{-1}$ s with additional protection \cite{hagan}.
+These are model estimates.
+
+\proved \lean{OrchOR.first\_write\_race} compares the two thresholds.
+\[
+\begin{array}{rcl@{\quad}l}
+ E_G<\hbar\gamma &\Longleftrightarrow& \gamma\tau>1 & \text{environment first},\\
+ E_G=\hbar\gamma &\Longleftrightarrow& \gamma\tau=1 & \text{tie},\\
+ E_G>\hbar\gamma &\Longleftrightarrow& \gamma\tau<1 & \text{OR first}.
+\end{array}
+\]
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{fig02_regimes}
+\caption{\textbf{Lean and physics input.} The diagonal is the exact
+threshold. Published decoherence estimates are evaluated on both energy
+levels. At 25 ms the boundary is $40\,\mathrm{s}^{-1}$, inside the proposed
+shielding range. The Tegmark microtubule point lies on the environment-first
+side at both energies.}
+\end{figure}
+
+\reading The 2014 review pairs $2\times10^{10}$ tubulins with 25 ms and
+also quotes $E_G$ of order $10^{-29}$ J (roughly $10^{-10}$ eV) for that
+example \cite{hp}. With the SI value $\hbar=h/(2\pi)$ \cite{nist}, 25 ms
+implies $4.22\times10^{-33}$ J. The printed joule estimate gives
+$10.5\,\mu\mathrm{s}$, and its rounded eV estimate gives
+$6.58\,\mu\mathrm{s}$. Treating these as separate inputs changes which
+side of the boundary some Hagan estimates occupy.
+
+\reading In the library's viscous Zeitlin model, damping can reduce
+purity and destroy unitary equivalence. The Orch OR comparison uses
+$\gamma\tau$ as the damping budget for one cycle. Given H2 separately,
+\lean{OrchOR.protected\_shadow\_write} combines reduction-first timing
+with preservation of the H1 separating witness by an ideal shadow
+write. The Gran Sasso radiation measurement of Donadi et al.\
+constrains a specific parameter-free Di\'osi--Penrose model \cite{donadi}.
+
+\clearpage
+\section{Three parts at the seam}
+
+\inputstatus The canonical 13-protofilament, three-start microtubule has
+a B-type bulk and an A-type seam \cite{katsuki}. The graph uses tubulin
+dimers as vertices and contracts monomer contacts to dimer adjacency.
+The three-monomer offset at the seam takes the two monomers of dimer
+$(12,k)$ to different dimers on protofilament 0.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{fig03_lattice}
+\caption{\textbf{Lean and physics input.} Exact adjacency of the model
+on an unrolled finite window. The repeated column $0'$ is the image of
+protofilament 0 across the seam. Vertices
+$a=(12,0)$, $b=(0,1)$ and $c=(0,2)$ close via two seam edges and one
+longitudinal edge. Coordinates use idealised three-start stagger in
+monomer spacings.}
+\end{figure}
+
+\proved \lean{OrchOR.seam\_triangle} gives this closed loop at every row.
+The product $X_{ab}X_{bc}X_{ca}$ survives local clock shifts because the
+phase at each vertex cancels. Changing the signs of $X_{ab}$ and $X_{ba}$
+together can reverse the three-edge product while preserving every
+diagonal and two-cycle record. On at most two parts the library
+factors every phase-invariant polynomial through those short loops.
+
+\reading The graph supplies possible triangle information.
+Whether actual microtubule couplings realise the distinguishing product
+or induce a law with $S(W)\ne0$ is a physical question. H1 concerns the
+law, and H2 additionally requires a low-dimensional rate-independent
+code.
+
+\section{Nested oscillation levels}
+
+\reading Hameroff, Bandyopadhyay and Lauretta propose a hierarchy of
+microtubule resonances \cite{timecrystals}. A frequency list would
+allow a test for a common period. Connecting an internal period to a
+registrar requires an environmental readout mechanism. The nested-clock
+Lean module is pending in this worktree.
+
+\clearpage
+\section{Silent change and the limits of records}
+
+\proved \lean{OrchOR.unitary\_segment\_is\_silent} uses a Hermitian
+Hamiltonian and a density matrix to describe a coherent segment. With
+nonzero displacement on a continuous subarc and an H1 separating
+witness, \lean{Metatime.metatime\_necessary} finds distinct states with
+the same completed-write count. Any parameter that depends only on that
+count consequently fails to recover the entire state history.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{fig04_unitary_drift}
+\caption{\textbf{Reading.} One qubit evolves from $|0\rangle$ under a
+Hamiltonian proportional to $\sigma_x$, with
+$\langle\sigma_z\rangle=\cos(3\pi(t\bmod\tau)/(2\tau))$. A scripted reset
+at each integer $t/\tau$ illustrates a discrete reduction. The counter
+increases once per reset. \href{run:figures/unitary-drift.gif}{Animated sequence} in the guide folder.}
+\end{figure}
+
+\proved \lean{OrchOR.or\_record\_limit} applies the continuum triad-law
+result to the OR clock's finite bandwidth. Every finite separated-product
+record misses some input. For every proposed recording duration, a finite
+Fourier truncation requires more time at that bandwidth.
+
+\reading The limitation concerns faithful separated-product records of
+a particular continuum law. Penrose's G\"odelian argument would require
+a different statement about computability.
+
+\small
+\begin{thebibliography}{99}\setlength{\itemsep}{1pt}
+\bibitem{penrose} R. Penrose, On gravity's role in quantum state reduction.
+  \href{https://doi.org/10.1007/BF02105068}{Gen. Relativ. Gravit. 28, 581--600 (1996)}.
+\bibitem{diosi87} L. Di\'osi, A universal master equation for the gravitational
+  violation of quantum mechanics.
+  \href{https://www.sciencedirect.com/science/article/pii/0375960187906815}
+  {Phys. Lett. A 120, 377--381 (1987)}.
+\bibitem{diosi89} L. Di\'osi, Models for universal reduction of macroscopic quantum
+  fluctuations. \href{https://journals.aps.org/pra/abstract/10.1103/PhysRevA.40.1165}
+  {Phys. Rev. A 40, 1165--1174 (1989)}.
+\bibitem{hp} S. Hameroff and R. Penrose, Consciousness in the universe: A review of
+  the Orch OR theory. \href{https://doi.org/10.1016/j.plrev.2013.08.002}
+  {Phys. Life Rev. 11, 39--78 (2014)}.
+\bibitem{tegmark} M. Tegmark, Importance of quantum decoherence in brain processes.
+  \href{https://doi.org/10.1103/PhysRevE.61.4194}{Phys. Rev. E 61, 4194--4206 (2000)}.
+\bibitem{hagan} S. Hagan, S. R. Hameroff and J. A. Tuszy\'nski, Quantum computation
+  in brain microtubules: Decoherence and biological feasibility.
+  \href{https://journals.aps.org/pre/abstract/10.1103/PhysRevE.65.061901}
+  {Phys. Rev. E 65, 061901 (2002)}.
+\bibitem{nist} NIST, \href{https://www.nist.gov/si-redefinition/meet-constants}
+  {Meet the Constants}, revised SI.
+\bibitem{donadi} S. Donadi et al., Underground test of gravity-related wave function
+  collapse. \href{https://arxiv.org/abs/2111.13490}{Nat. Phys. 17, 74--78 (2021)}.
+\bibitem{katsuki} M. Katsuki, D. R. Drummond and R. A. Cross,
+  Ectopic A-lattice seams destabilize microtubules.
+  \href{https://www.nature.com/articles/ncomms4094}{Nat. Commun. 5, 3094 (2014)}.
+\bibitem{timecrystals} S. Hameroff, A. Bandyopadhyay and D. S. Lauretta,
+  Microtubules are \lq Fractal Time Crystals\rq: Implications for Life and
+  Consciousness. \href{https://www.imprint.co.uk/open-access-journal-of-consciousness-studies/}
+  {J. Conscious. Stud. 33(1--2), 211--247 (2026)}.
+\end{thebibliography}
+
+\end{document}

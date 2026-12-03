@@ -306,3 +306,15 @@ Record of objections raised against *Why a Warm Living System Requires a Quantum
 **Where.** paper Section 6 (proteins); Zwanzig 1992.
 
 ---
+
+### 27. "Clock" slides between a coordinate choice, physical synchronisation and causal scheduling. A classical relational model (matrices modulo diagonal gauge, loop observables, gauge-equivariant dynamics) has every algebraic feature the argument uses. What classifies a system as clocked before the conclusion is known?
+
+**Answer.** A computer is a low-dimensional logic machine. The clock in the thesis is not a time coordinate. It is what makes a machine low-dimensional: it holds each part's state to a tolerance and advances it at counted events. The causally effective state is then a finite set of registered distinctions, and the machine's logic operates on those alone. It produces an outcome by colliding low-dimensional pieces: products of registered entries, each written and read at a counted step. To evaluate a whole this way, it pays the separated-product count, $n^{9/4}$ products for $T_n$ against the $n^2$ of any cut. Any difference inside a tolerance is suppressed before it reaches the next step.
+
+That definition classifies a system before any outcome is known. Perturb one part within its class. A clocked system restores the perturbation, so that it makes no difference downstream. An unclocked system carries it forward, so that its timing is causally significant at every grain. A local handshake in an asynchronous circuit is a clock under this definition: it holds each event to completion and counts it (Objection 23). A time coordinate is not a clock: writing $W(t)$ is a description and maintains no tolerance. The classical relational model, as written, is a mathematical object. Any machine that evaluates it holds entries to a tolerance at counted steps, which is the clocked case that the thesis grants (Objection 21). Whether a physical system is clocked is therefore an empirical question, settled in advance of the separating test: does the system maintain tolerances on its parts' relative timing?
+
+What remains is a premise, not a theorem: that a physical system maintaining no such tolerance is not faithfully described by a low-dimensional logic of registered entries. This premise is the thesis's own (P, step 3). The answer above locates the premise; it does not derive it. An earlier answer to Objection 15 said that writing $W(t)$ assumes a central clock. A time coordinate is notation; the classification rests on maintained tolerances.
+
+**Where.** Lean: `Metatime.lean` (a registered clock counts completed writes in integers at a bounded rate) and `SteadyRegistrar.lean` (with bounded memory, it must pay for resets). Paper: Section 3 (`sec:clocks`) and Section 5, step 3.
+
+---

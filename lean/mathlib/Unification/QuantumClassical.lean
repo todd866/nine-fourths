@@ -19,8 +19,9 @@ Formalization of Assignment A (`QuantumClassical.lean`) for the unification libr
 * `PartByPart μ` holds iff the real border rank of `μ` is at most `cutSize μ` (i.e., `μ` is an
   entrywise limit of bilinear laws factoring through pointwise multiplication of dimension
   `cutSize μ`), and `CarriesWhole μ := ¬ PartByPart μ`.
-* **Hinge bridge `(H1)`**: If `Whole.separatingTest` is nonzero on some triple of slices of `μ`,
-  then `CarriesWhole μ` (`carriesWhole_of_separatingTest`, `carriesWhole_of_hypothesis`).
+* **Hinge bridge `(H1)`**: For a law `μ` on three legs indexed by the same `ι`, a nonzero
+  `Whole.separatingTest` gives border rank above `|ι|`, which bounds every cut rank.
+  Thus `CarriesWhole μ` (`carriesWhole_of_separatingTest`, `carriesWhole_of_hypothesis`).
 * **`(A4)`**: The unclocked triangle law `matMulLaw n` (`T_n`, `n × n` matrix multiplication)
   has cut size `n²`, carries a nonzero separating-test witness, and satisfies `CarriesWhole`
   (`¬ PartByPart`) for every `n ≥ 2`.
@@ -304,8 +305,8 @@ theorem separatingTest_eq_zero_of_partByPart {μ : BilinearLaw ι} (h : PartByPa
     Whole.separatingTest (sliceMat μ x₀) (sliceMat μ x₁) (sliceMat μ x₂) = 0 :=
   separatingTest_eq_zero_of_hasBorderRankLe (cutSize_le_card μ) h x₀ x₁ x₂
 
-/-- Contrapositive (Hinge bridge): any bilinear law carrying a nonzero separating-test witness
-cannot be `PartByPart` — it `CarriesWhole` (its border rank strictly exceeds its cut size). -/
+/-- For a law with all three legs indexed by `ι`, a nonzero separating test gives border rank
+above `Fintype.card ι`, hence above the largest cut rank. -/
 theorem carriesWhole_of_separatingTest {μ : BilinearLaw ι} (hS : HasNonzeroSeparatingTest μ) :
     CarriesWhole μ := by
   intro hpart
@@ -321,7 +322,8 @@ structure WholeLawHypothesis (ι : Type*) [Fintype ι] [DecidableEq ι] where
   identically on slices of `law`. -/
   separatingTest_ne_zero : HasNonzeroSeparatingTest law
 
-/-- Any system satisfying Hinge `(H1)` (`S ≠ 0`) carries a whole (`CarriesWhole`). -/
+/-- A law satisfying Hinge `(H1)` with all three legs indexed by `ι` carries a whole
+(`CarriesWhole`). -/
 theorem carriesWhole_of_hypothesis (H : WholeLawHypothesis ι) :
     CarriesWhole H.law :=
   carriesWhole_of_separatingTest H.separatingTest_ne_zero

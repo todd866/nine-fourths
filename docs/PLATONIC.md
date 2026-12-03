@@ -1,0 +1,28 @@
+# Clock-invariant patterns and ingression
+
+Michael Levin, “[Ingressing Minds](https://doi.org/10.3390/philosophies11050161),”
+*Philosophies* 11(5), 161 (2026). The Lean module
+[`Unification.Platonic`](../lean/mathlib/Unification/Platonic.lean)
+models parts of the paper's three hypotheses.
+
+| Levin hypothesis | Status | What Lean proves |
+| --- | --- | --- |
+| 1. The spectrum runs from static truths to active patterns. | **Proved in the model** | `mem_patternAlgebra_iff_loop_sum` identifies polynomial patterns with sums of closed-loop monomials. `continuous_orbit_with_constant_patterns` gives changing pair data with every pattern value fixed in metatime. `stationary_patterns_write_nothing` gives zero writes for a stationary history. `accumulated_threshold_ingression` gives positive registered time once accumulated change reaches the threshold. `threshold_change_drives_ingression` gives a completed write when sustained change also meets the bandwidth window. |
+| 2. Mind relates to body as mathematical facts relate to physics. | **One conditional instance** | `whole_registration_heat_ge` combines a separated-product count growing at least as `C n^(9/4)` with Landauer's per-cell lower bound to constrain actual heat. `normalized_registration_heat_ge` gives coefficient one when `C ≥ 1`, as in the calibrated Kolmogorov Reynolds ladder. |
+| 3. Living beings have no monopoly on ingression. | **Substrate-generic bound** | Both heat theorems quantify over every registrar satisfying the Landauer interface. The bound depends on the cell-count requirement and bath temperature. The registrar's material-specific cell costs can vary. |
+
+**Ingression in the model.** A code reads selected loop-pattern values and updates a
+separate record. `ingress_eq_of_sameOrbit` gives identical updates for representatives
+of the same clock orbit. `ingress_cells_and_minHeat_le` bounds the number of independent
+record directions by the shadow dimension `k` and prices their minimum Landauer budget
+at at most `k k_B T ln 2`. Actual heat can exceed that budget. The model does not
+specify a finite-precision bit encoding for the loop values.
+`ingress_preserves_triangle` keeps the whole's separating test unchanged.
+
+**Scope.** The model leaves open the existence of a non-physical pattern space, a
+continuum of agency, the identity of the mind–body and mathematics–physics relations,
+and whether living or engineered systems gain competencies from such patterns.
+It treats the `9/4` whole-product law as a premise.
+`Hinge.ReynoldsLadder.toWholeProductScaling` supplies `C = 1` for the turbulent
+instance. The ladder's H1 field `record_resolves_kolmogorov` supplies the record-size
+requirement. Polynomial separation applies to one label with nonzero entries.

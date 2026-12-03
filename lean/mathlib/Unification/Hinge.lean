@@ -251,8 +251,8 @@ structure IntelligentSystem (Cell State Shadow : Type*)
     2. (`code_surjective`, `shadow_dim`) `system.code` surjects linearly onto the
        `system.codeDim`-dimensional shadow space `Shadow`. Rate-independence follows
        for every pointwise map by `CodeShadow.pointwise_rate_independent`.
-    3. (`low_dim`) The shadow dimension fits within the `2 × 2` Navier–Stokes triad witness
-       cut (`system.codeDim ≤ Fintype.card (Fin 2)`). The theorem
+    3. (`low_dim`) The shadow dimension is at most the side of the `2 × 2` Navier–Stokes
+       witness slices (`system.codeDim ≤ Fintype.card (Fin 2)`). The theorem
        `H2.codeDim_lt_separated_rank` combines this field with `H1` to show the
        dimension lies below every separated-product border-rank bound on the witness slices. -/
 structure H2 {Cell State Shadow : Type*}
@@ -265,7 +265,7 @@ structure H2 {Cell State Shadow : Type*}
   code_surjective : Function.Surjective system.code
   /-- Dimension of the shadow space equals `system.codeDim`. -/
   shadow_dim : Module.finrank ℝ Shadow = system.codeDim
-  /-- Low-dimensionality of the shadow code relative to the `2 × 2` Navier–Stokes triad cut. -/
+  /-- The shadow dimension is at most the side of the Navier–Stokes witness slices. -/
   low_dim : system.codeDim ≤ Fintype.card (Fin 2)
 
 namespace H2

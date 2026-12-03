@@ -1,0 +1,592 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.05cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\linespread{1.03}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.60}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\emergencystretch=3em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\ifmmode\text{\ttfamily\small #1}\else{\ttfamily\small\def\_{\textunderscore\allowbreak}#1}\fi}
+\newcommand{\leantab}[1]{{\ttfamily\scriptsize\def\_{\textunderscore\allowbreak}#1}}
+\newcommand{\tagthm}{\textbf{[Theorem]}}
+\newcommand{\tagphys}{\textbf{[Standard physics]}}
+\newcommand{\tagread}{\textbf{[Reading]}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\lP}{\ell_{\mathrm{P}}}
+\newcommand{\rs}{r_{\mathrm{s}}}
+\newcommand{\THawk}{T_{\mathrm{H}}}
+\newcommand{\NBH}{N_{\mathrm{BH}}}
+
+\title{Black Hole Horizons as Registration Boundaries:\\
+Metatime, Landauer Saturation, and Machine-Checked Thermodynamics}
+\author{Ian Todd\\
+\small Sydney Medical School, University of Sydney}
+\date{Working paper, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A high-dimensional system need not carry an internal global clock, yet it changes; measured time is the record of change, while metatime is change itself, registered or not. We test this distinction on the Schwarzschild black hole, separating machine-checked mathematics, standard physics, and interpretative reading. Using a Lean~4 and Mathlib formalisation (\lean{Unification.BlackHole}, 68 theorems verified against Lean's standard axioms alone), we prove four families of results in full units $(G,c,\hbar,\kB)$ and natural units: (i)~static redshift $f(r)=\sqrt{1-\rs/r}$ drives any uniformly rate-bounded static registrar's accumulated work over any finite far-away interval to zero, and its write count too when the registrar starts at an integer count at the horizon; (ii)~radial free fall crosses the horizon in finite proper time while exterior coordinate time diverges, realising silent change between writes; (iii)~Schwarzschild Hawking evaporation obeys the first law, Smarr's relation, a Bekenstein--Hawking bit-capacity cap, and exact Landauer saturation $\mathrm{d}E/\mathrm{d}N = \kB\THawk\ln 2$; and (iv)~Jacobson's entropy density $\eta = c^3/(4G\hbar)$ matches Bekenstein--Hawking capacity and Einstein's coupling. Code-shadow radiation and singularity scale exhaustion are stated strictly as readings, not resolutions of the information paradox.
+\end{abstract}
+
+\section{Introduction and Programme}\label{sec:intro}
+
+This section states the programme tested in this paper, defines the three epistemic labels used throughout, and summarises the status of each step of the argument.
+
+The underlying programme can be stated in one sentence: a high-dimensional system is timeless, yet it changes; measured time is the record of change, and \emph{metatime} is change itself, whether registered or not. In special relativity, Lorentz boosts exclude any frame-independent central clock \cite{einstein1905}, so synchronised time must be constructed operationally from light signals or physical clocks. In thermodynamics, writing a record cell into a thermal bath at temperature $T$ carries an irreducible heat cost of at least $\kB T \ln 2$ per bit \cite{clausius1865,landauer1961,bennett1982}. When a finite-bandwidth registrar monitors a continuously changing trajectory, displacement inevitably occurs between discrete completed writes; the trajectory's continuous change cannot be recovered from the integer write counter alone.
+
+The Schwarzschild spacetime \cite{schwarzschild1916,einstein1916} provides the sharpest concrete arena in general relativity in which to examine this separation between registered time and continued change. Near the event horizon, gravitational redshift suppresses the rate at which exterior static clocks accumulate proper time relative to far-away coordinate time, while a freely falling body crosses the horizon smoothly in finite proper time \cite{wald1984,carroll2019}. At the same time, black hole horizons carry a universal area-proportional entropy \cite{bekenstein1973,hawking1975}, radiate thermally at the Hawking temperature \cite{hawking1974,hawking1975}, and anchor Jacobson's thermodynamic derivation of Einstein's field equation from local Rindler horizons \cite{jacobson1995}.
+
+To avoid blurring mathematical proofs, established physical laws, and philosophical or structural interpretation, every claim in this paper carries one of three explicit labels:
+\begin{itemize}
+  \item \tagthm{} A statement proved from stated definitions and explicit structure hypotheses in the companion Lean~4 + Mathlib module \lean{Unification/BlackHole.lean} (or an imported module of the same formal library), cited by exact theorem name.
+  \item \tagphys{} An established result of general relativity, quantum field theory in curved spacetime, or statistical thermodynamics, cited to the peer-reviewed or archival literature.
+  \item \tagread{} An interpretative reading that maps mathematical structures onto black hole physics without claiming derivation from first-principles quantum gravity.
+\end{itemize}
+
+Three explicit non-claims govern the scope of this paper. First, we claim no priority for the observation that Schwarzschild Hawking evaporation saturates Landauer's bound; that observation has already been analysed in the literature, most directly by Cort\^es and Liddle \cite{cortes2024}, building on earlier studies of black holes as information erasers \cite{song2008,kim2010,herrera2020,bagchi2024}. Our contribution there is to link the exact differential identity and capacity bound directly to a machine-checked Second-Law derivation of Landauer's principle (\lean{Unification.Landauer}), a registration calculus (\lean{Unification.Registration}), and Jacobson's equation of state (\lean{Unification.Jacobson}). Second, we do \emph{not} claim to solve the black hole information paradox; Section~\ref{sec:shadow} states why the code-shadow reading is consistent with unitarity of the underlying whole and thermality of the exterior record without constructing a unitary microscopic evaporation map or deriving the Page curve \cite{page1993,almheiri2021}. Third, we introduce no numerology: no turbulence exponents or dimensionless constants are matched to black hole quantities unless forced by a proved theorem.
+
+Table~\ref{tab:overview} maps the five steps of the argument to their epistemic status and Lean theorem anchors.
+
+\begin{table}[ht]
+\centering
+\caption{Overview of the five-step argument, epistemic classification, and primary Lean~4 anchors in \lean{Unification.BlackHole}.}
+\label{tab:overview}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.52\textwidth} @{}}
+\toprule
+Argument step & Epistemic status & Primary Lean~4 anchor / literature basis \\
+\midrule
+1. Horizon as registration boundary (Sec.~\ref{sec:horizon}) &
+  \tagthm{}, \tagphys{}, \tagread{} &
+  \lean{redshift\_tendsto\_horizon}, \lean{registration\_stops\_at\_horizon}, \lean{horizonProperTime\_pos\_and\_finite}, \lean{infall\_coord\_time\_tendsto\_atTop}, \lean{horizon\_is\_silent\_change}; \cite{schwarzschild1916,wald1984,carroll2019}. \\
+2. Horizon entropy as record capacity \& Jacobson match (Sec.~\ref{sec:capacity}) &
+  \tagthm{}, \tagphys{}, \tagread{} &
+  \lean{bhEntropy\_eq\_planckArea}, \lean{horizon\_capacity\_cap}, \lean{bhEntropy\_eq\_jacobsonEta\_mul\_area}, \lean{jacobson\_field\_consistent\_with\_bh}; \cite{bekenstein1973,bekenstein1981,hawking1975,jacobson1995}. \\
+3. Hawking radiation at the Landauer bound (Sec.~\ref{sec:landauer}) &
+  \tagthm{}, \tagphys{} &
+  \lean{first\_law\_hasDerivAt\_entropy}, \lean{smarr\_schwarzschild}, \lean{evaporation\_at\_landauer\_bound}; \cite{bardeen1973,smarr1973,hawking1975,landauer1961,cortes2024}. \\
+4. Interior whole and radiation code shadow (Sec.~\ref{sec:shadow}) &
+  \tagthm{} (lemma) + \tagread{} &
+  \lean{radiation\_shadow\_preserves\_interior} (via \lean{Unification.CodeShadow}); \cite{hawking1976,page1993,almheiri2021}. Explicitly not a paradox solution. \\
+5. Singularity as scale exhaustion (Sec.~\ref{sec:singularity}) &
+  \tagphys{} + \tagread{} only &
+  \lean{infallProperTime\_pi}, \lean{singularityProperTime\_natural}; \cite{penrose1965,hawking_ellis1973,kolmogorov1991}. Conceptual reading only. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Horizon as a Registration Boundary}\label{sec:horizon}
+
+This section proves that static gravitational redshift drives any uniformly rate-bounded static registrar's exterior write rate to zero at the Schwarzschild radius, proves that radial free fall crosses the horizon in finite proper time while exterior coordinate time diverges, combines both results with \lean{Unification.Metatime} to establish silent change at the horizon, and separates the proved mathematics from the metatime reading.
+
+\subsection{Schwarzschild geometry and static redshift}\label{sec:redshift}
+
+\tagphys{} Outside a static, spherically symmetric mass $M > 0$ in vacuum, the Schwarzschild line element in coordinates $(t, r, \theta, \phi)$ with $r > \rs$ is \cite{schwarzschild1916,wald1984,carroll2019}
+\begin{equation}\label{eq:schwarzschild}
+\mathrm{d}s^2 = -\left(1 - \frac{\rs}{r}\right) c^2\,\mathrm{d}t^2
+  + \left(1 - \frac{\rs}{r}\right)^{-1}\mathrm{d}r^2
+  + r^2\left(\mathrm{d}\theta^2 + \sin^2\theta\,\mathrm{d}\phi^2\right),
+\end{equation}
+where the Schwarzschild radius and horizon area are
+\begin{equation}\label{eq:rs-area}
+\rs = \frac{2GM}{c^2}, \qquad A = 4\pi \rs^2 = \frac{16\pi G^2 M^2}{c^4}.
+\end{equation}
+For a static worldline at fixed $(r,\theta,\phi)$ with $r > \rs$, proper time $\tau$ is related to far-away coordinate time $t$ by $\mathrm{d}\tau = f(r)\,\mathrm{d}t$, where
+\begin{equation}\label{eq:redshift}
+f(r) = \sqrt{1 - \frac{\rs}{r}}
+\end{equation}
+is the static gravitational redshift factor.
+
+\tagthm{} In \lean{Unification.BlackHole}, the positive physical constants $(G, c, \hbar, \kB)$ are packaged as fields of \lean{PhysicalConstants}, with natural units $G=c=\hbar=\kB=1$ instantiated as \lean{naturalUnits}. We define \lean{schwarzschildRadius}, \lean{horizonArea}, and \lean{redshift}, and prove:
+\begin{itemize}
+  \item Positivity and area identity: $\rs > 0$ (\lean{schwarzschildRadius\_pos}), $A = 16\pi G^2 M^2/c^4 > 0$ (\lean{horizonArea\_eq}, \lean{horizonArea\_pos}), with natural-unit corollaries $\rs = 2M$ (\lean{schwarzschildRadius\_natural}) and $A = 16\pi M^2$ (\lean{horizonArea\_natural}).
+  \item Pointwise bounds: for $r > \rs > 0$, $0 < f(r) < 1$ (\lean{redshift\_pos}, \lean{redshift\_lt\_one}), $f(r)^2 = 1 - \rs/r$ (\lean{redshift\_sq}), and $f(\rs) = 0$ (\lean{redshift\_at\_horizon}).
+  \item Regularity, monotonicity, and limits: $f$ is continuous on $[\rs,\infty)$ and $(\rs,\infty)$ (\lean{redshift\_continuousOn}, \lean{redshift\_continuousOn\_Ioi}), strictly increasing on $[\rs,\infty)$ and $(\rs,\infty)$ (\lean{redshift\_strictMonoOn}, \lean{redshift\_strictMonoOn\_Ioi}), and satisfies
+  \begin{equation}\label{eq:redshift-limits}
+  \lim_{r \to \rs^+} f(r) = 0, \qquad \lim_{r \to +\infty} f(r) = 1
+  \end{equation}
+  (\lean{redshift\_tendsto\_horizon}, \lean{redshift\_tendsto\_atTop}).
+\end{itemize}
+
+\subsection{Static registrars and the vanishing exterior write rate}\label{sec:static-reg}
+
+In \lean{Unification.Metatime}, a finite-bandwidth observer is modelled by a \lean{RegisteredClock}: a monotone nonnegative cumulative work function $w : \mathbb{R} \to \mathbb{R}$, a monotone observer time $\tau : \mathbb{R} \to \mathbb{R}$, and a bounded-rate channel with rate $B > 0$ obeying
+\begin{equation}\label{eq:clock-bound}
+w(t) - w(s) \le B\bigl(\tau(t) - \tau(s)\bigr) \qquad (s \le t),
+\end{equation}
+with completed integer write count $\mathrm{count}(t) = \lfloor w(t) \rfloor$ and completed write set $\mathrm{writes}(s,t) = (\mathrm{count}(s), \mathrm{count}(t)] \cap \mathbb{N}$.
+
+To place a registrar at fixed Schwarzschild radius $r > \rs$, we define the structure \lean{StaticRegistrar rs r} containing a \lean{Metatime.RegisteredClock} parameterized by far-away Schwarzschild time $t$ together with one physical hypothesis field:
+\begin{equation}\label{eq:static-dilation}
+\tau(t) - \tau(s) = f(r)\,(t - s) \qquad (\forall\, s, t \in \mathbb{R}),
+\end{equation}
+encoding static gravitational time dilation \cite{schwarzschild1916} (\lean{StaticRegistrar.static\_proper\_time}).
+
+\begin{theorem}[Registration stops at the horizon; \tagthm{}]\label{thm:reg-stops}
+Let $\rs > 0$, $B > 0$, and $s \le t$ (formalised in \lean{StaticRegistrar.far\_rate\_bound}, \lean{StaticRegistrar.count\_from\_reset}, \lean{StaticRegistrar.writes\_card\_le\_of\_int\_start}, and \lean{registration\_stops\_at\_horizon}).
+\begin{enumerate}
+  \item Every \lean{StaticRegistrar} $S$ at radius $r > \rs$ induces a \lean{Metatime.RegisteredClock} in far-away coordinate time with effective channel rate $B_{\mathrm{eff}}(r) = B\,f(r)$ (\lean{StaticRegistrar.asFarClock}), and satisfies $w(t) - w(s) \le B\,f(r)\,(t - s)$ (\lean{StaticRegistrar.far\_rate\_bound}). From reset ($w(s)=0$), $\mathrm{count}(t) \le B\,f(r)\,(t-s)$ (\lean{StaticRegistrar.count\_from\_reset}).
+  \item For any family of static registrars $\{S_r\}_{r > \rs}$ with uniform proper-rate bound $B_r \le B$, the accumulated work over $[s,t]$ satisfies
+  \[
+  \lim_{r \to \rs^+} \bigl(w_r(t) - w_r(s)\bigr) = 0.
+  \]
+  If each registrar starts at an integer accumulator value $w_r(s) = \mathrm{count}_r(s)$ (no pre-existing fractional partial write, in particular from reset $w_r(s) = 0$), then the completed write count $|\mathrm{writes}_r(s,t)|$ is eventually identically $0$ as $r \to \rs^+$, hence $\lim_{r \to \rs^+} |\mathrm{writes}_r(s,t)| = 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Floor edge case]
+The integer-start clause in Theorem~\ref{thm:reg-stops}(2) is genuine and necessary. If a registrar begins at $w_r(s) = n + 1 - \varepsilon_r$ with $\varepsilon_r \to 0^+$ faster than $B f(r)(t-s)$, an arbitrarily small work increment can still push $\lfloor w_r(t) \rfloor$ from $n$ to $n+1$ by completing one pre-existing partial write. The real-valued work increment $w_r(t)-w_r(s)$ vanishes unconditionally without any initial-phase condition, and starting from a fixed or integer accumulator eliminates the fractional-carryover tick.
+\end{remark}
+
+Figure~\ref{fig:reg-freezing} plots the static redshift factor $f(r)$ together with the accumulated work envelope $B f(r)\Delta t$ and completed integer write bound $\lfloor B f(r)\Delta t \rfloor$ across a family of proper-rate budgets.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_registration_freezing.pdf}
+\caption{\textbf{Registration freezing at the Schwarzschild horizon} (\tagthm{}, \tagphys{}). (a)~Exact static gravitational redshift factor $f(r) = \sqrt{1 - \rs/r}$ from~\eqref{eq:redshift}, vanishing with a vertical square-root tangent $f(r) \approx \sqrt{r/\rs - 1}$ as $r \to \rs^+$ (\lean{redshift\_tendsto\_horizon}) and approaching $1$ as $r \to \infty$ (\lean{redshift\_tendsto\_atTop}); the photon sphere ($1.5\,\rs$) and ISCO ($3\,\rs$) are marked for scale. (b)~Maximum registration work $B f(r)\Delta t$ (dashed; \lean{StaticRegistrar.far\_rate\_bound}) and completed integer write count $\lfloor B f(r)\Delta t \rfloor$ from an integer accumulator start (solid staircases; \lean{StaticRegistrar.writes\_card\_le\_of\_int\_start}) over a fixed far-away interval $\Delta t$ for rate budgets $B\Delta t \in \{3, 6, 12, 24\}$. For every $B\Delta t$, completed writes drop identically to zero once $r < r_{\mathrm{stop}}(B\Delta t) = \rs/[1-(B\Delta t)^{-2}]$ (\lean{registration\_stops\_at\_horizon}).}
+\label{fig:reg-freezing}
+\end{figure}
+
+\subsection{Radial free fall: finite proper time versus divergent coordinate time}\label{sec:infall}
+
+\tagphys{} A test body released from rest at radius $r_0 > \rs$ falls radially along a timelike geodesic satisfying $(\mathrm{d}r/\mathrm{d}\tau)^2 = 2GM(r^{-1} - r_0^{-1})$ \cite{wald1984,carroll2019}. In cycloid parameter $\eta \in [0,\pi]$, the exact trajectory is
+\begin{equation}\label{eq:cycloid}
+r(\eta) = \frac{r_0}{2}(1 + \cos\eta), \qquad
+\tau(\eta) = \sqrt{\frac{r_0^3}{8GM}}\,(\eta + \sin\eta).
+\end{equation}
+Along the same radial geodesic, the exterior Schwarzschild coordinate time elapsed as radius decreases from $r_1 \in (\rs, r_0)$ to $r \in (\rs, r_1)$ is
+\begin{equation}\label{eq:coord-time}
+\Delta t(r_1 \to r) = \int_r^{r_1} \frac{1}{c}\,
+  \frac{\sqrt{1 - \rs/r_0}}{\bigl(1 - \rs/u\bigr)\sqrt{\rs/u - \rs/r_0}}\,\mathrm{d}u.
+\end{equation}
+
+\tagthm{} In \lean{Unification.BlackHole} we define \lean{infallRadius}, \lean{infallProperTime}, \lean{horizonCycloidAngle} ($\eta_{\mathrm{s}} = \arccos(2\rs/r_0 - 1)$), \lean{horizonProperTime} ($\tau_{\mathrm{H}} = \tau(\eta_{\mathrm{s}})$), \lean{singularityProperTime} ($\tau_{\mathrm{sing}} = (\pi/2)\sqrt{r_0^3/(2GM)}$), the tortoise antiderivative \lean{tortoise} ($r_*(u) = u + \rs\ln(u-\rs)$, defined up to the constant $\rs \ln \rs$), and \lean{infallCoordTimeIntegrand}. We prove:
+\begin{theorem}[Finite proper-time infall vs.\ divergent coordinate time; \tagthm{}]\label{thm:infall}
+Let $M > 0$ and $r_0 > \rs = 2GM/c^2$ (formalised in \lean{infall\_geodesic\_equation}, \lean{horizonProperTime\_pos\_and\_finite}, \lean{tortoise\_integral\_tendsto\_atTop}, and \lean{infall\_coord\_time\_tendsto\_atTop}).
+\begin{enumerate}
+  \item For every $\eta \in [0,\pi)$, $(r(\eta), \tau(\eta))$ satisfies the exact radial geodesic differential equation
+  \[
+  \left(\frac{\mathrm{d}r}{\mathrm{d}\eta}\right)^2 = 2GM\left(\frac{1}{r(\eta)} - \frac{1}{r_0}\right)\left(\frac{\mathrm{d}\tau}{\mathrm{d}\eta}\right)^2
+  \]
+  (\lean{infall\_geodesic\_equation}), with $r(0)=r_0$ (\lean{infallRadius\_zero}), $\tau(0)=0$ (\lean{infallProperTime\_zero}), $r$ strictly decreasing and $\tau$ strictly increasing on $[0,\pi]$ (\lean{infallRadius\_strictAntiOn}, \lean{infallProperTime\_strictMonoOn}).
+  \item The cycloid angle $\eta_{\mathrm{s}} = \arccos(2\rs/r_0 - 1)$ lies in $(0,\pi)$ (\lean{horizonCycloidAngle\_mem\_Ioo}) and hits the horizon exactly: $r(\eta_{\mathrm{s}}) = \rs$ (\lean{infallRadius\_horizon}). The proper time to reach the horizon is strictly positive and finite, obeying the exact closed-form bound
+  \begin{equation}\label{eq:tau-bound}
+  0 < \tau_{\mathrm{H}} < \tau_{\mathrm{sing}} = \frac{\pi}{2}\sqrt{\frac{r_0^3}{2GM}}
+  \end{equation}
+  (\lean{horizonProperTime\_pos\_and\_finite}, \lean{infallProperTime\_pi}; natural units \lean{singularityProperTime\_natural}).
+  \item For every $\rs < r \le r_0$, the tortoise integral evaluates exactly to
+  \begin{equation}\label{eq:tortoise-int}
+  \int_r^{r_0} \frac{\mathrm{d}u}{f(u)^2} = (r_0 - r) + \rs\ln\!\left(\frac{r_0 - \rs}{r - \rs}\right)
+  \end{equation}
+  (\lean{hasDerivAt\_tortoise}, \lean{tortoise\_integral\_eq}) and diverges to $+\infty$ as $r \to \rs^+$ (\lean{tortoise\_integral\_tendsto\_atTop}).
+  \item For every $u \in (\rs, r_0)$, the radial free-fall coordinate-time integrand dominates the null tortoise integrand: $(1/c)\,f(u)^{-2} \le \mathrm{d}t/\mathrm{d}(-u)$ (\lean{infallCoordTimeIntegrand\_ge\_tortoise}). Consequently, for any intermediate radius $r_1 \in (\rs, r_0)$,
+  \begin{equation}\label{eq:coord-div}
+  \lim_{r \to \rs^+} \Delta t(r_1 \to r) = +\infty
+  \end{equation}
+  (\lean{infall\_coord\_time\_tendsto\_atTop}).
+\end{enumerate}
+\end{theorem}
+
+Figure~\ref{fig:silent-change} computes the exact radial free-fall geodesic from rest at $r_0 = 4\,\rs$ using~\eqref{eq:cycloid}--\eqref{eq:tortoise-int}, contrasting smooth horizon crossing on ingoing Eddington--Finkelstein axes with the logarithmic divergence of exterior coordinate time $t(r)$ and its Lean tortoise lower bound.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_silent_change_geodesic.pdf}
+\caption{\textbf{Silent change across the event horizon} (\tagthm{}, \tagphys{}, \tagread{}). Computed from the exact cycloid radial geodesic~\eqref{eq:cycloid} released from rest at $r_0 = 4\,\rs$ ($\eta_{\mathrm{s}} = 2\pi/3$). (a)~Ingoing Eddington--Finkelstein coordinates $(r/\rs, c\tilde{t}/\rs)$ with $\tilde{t} = t + (\rs/c)\ln|r/\rs - 1|$: exact ingoing null rays ($\mathrm{d}\tilde{t}/\mathrm{d}r = -1$), outgoing null rays ($\mathrm{d}\tilde{t}/\mathrm{d}r = (r+\rs)/(r-\rs)$), tilted future light cones, and constant-exterior-$t$ slices piling up asymptotically at $r = \rs$. The infalling geodesic crosses $r = \rs$ smoothly at $\tau_{\mathrm{H}} = 11.84\,\rs/c$ (beads mark equal proper-time steps $\Delta\tau = 1.5\,\rs/c$) and hits $r = 0$ at $\tau_{\mathrm{sing}} = 4\pi\,\rs/c \approx 12.57\,\rs/c$ (\lean{horizonProperTime\_pos\_and\_finite}, \lean{infallProperTime\_pi}). (b)~Finite proper time $\tau(r)$ versus divergent exterior Schwarzschild coordinate time $t(r)$ from~\eqref{eq:coord-time} (\lean{infall\_coord\_time\_tendsto\_atTop}) and the exact tortoise lower bound $t(r_1) + c^{-1}\!\int_r^{r_1} f(u)^{-2}\,\mathrm{d}u$ from $r_1 = 3\,\rs$ (\lean{infallCoordTimeIntegrand\_ge\_tortoise}, \lean{tortoise\_integral\_eq}).}
+\label{fig:silent-change}
+\end{figure}
+
+\subsection{Metatime in the Schwarzschild metric}\label{sec:metatime-bh}
+
+\tagthm{} In \lean{Unification.Metatime}, any continuous trajectory $x : \mathbb{R} \to X$ in a metric space with distinct endpoints $x(a) \neq x(b)$ monitored by a finite-rate \lean{RegisteredClock} $C$ undergoes positive-measure displacement inside a single write-free interval (\lean{Metatime.silent\_change\_on\_arc}). When paired with a law carrying nonzero triangle obstruction $S(W) \neq 0$ (\lean{CodeShadow.HasTriangleContent}), \lean{Metatime.metatime\_necessary} derives a full \lean{MetatimeDescription}: silent change, existence of a strictly monotone complete parameter, impossibility of any complete parameter factoring through $C.\mathrm{count}$, continuum channel obstruction, and the relativistic exclusion of a boost-invariant global clock (\lean{Simultaneity.no\_central\_clock}).
+
+Combining Theorems~\ref{thm:reg-stops} and~\ref{thm:infall} with \lean{Metatime.metatime\_necessary} yields our synthesis theorem:
+
+\begin{theorem}[The horizon is silent change; \tagthm{}]\label{thm:horizon-silent}
+Let $M > 0$, $\rs < r_1 < r_0$, $B > 0$, and $t_0 \le t_1$ (\lean{horizon\_is\_silent\_change}). Let $x : \mathbb{R} \to X$ be continuous on the finite proper-time horizon-crossing arc $[0, \tau_{\mathrm{H}}]$ with $x(0) \neq x(\tau_{\mathrm{H}})$, let $W$ satisfy \lean{CodeShadow.HasTriangleContent W}, let $C$ be any \lean{Metatime.RegisteredClock}, and let $\{S_r\}_{r > \rs}$ be static registrars with uniform proper-rate bound $B$. Then:
+\begin{enumerate}
+  \item $0 < \tau_{\mathrm{H}} < \tau_{\mathrm{sing}} < \infty$, while $\Delta t(r_1 \to r) \to +\infty$ as $r \to \rs^+$;
+  \item \lean{Metatime.MetatimeDescription W x C} holds on $[0, \tau_{\mathrm{H}}]$;
+  \item there exists $\delta : \mathbb{R} \to \mathbb{R}$ with $\lim_{r\to\rs^+} \delta(r) = 0$ such that for all $r > \rs$,
+  \[
+  w_r(t_1) \le w_r(t_0) + \delta(r),
+  \]
+  and whenever $w_r(t_0) = \mathrm{count}_r(t_0)$, $\mathrm{count}_r(t_1) \le \mathrm{count}_r(t_0) + \delta(r)$.
+\end{enumerate}
+\end{theorem}
+
+\tagread{} Theorem~\ref{thm:horizon-silent} gives a concrete general-relativistic realisation of the distinction between registered time and metatime. Gravitational time dilation $f(r)$ governs the rate at which exterior observers can register events near the horizon; at $r = \rs$, registered exterior time stops. The infalling system's proper time $\tau$ measures continued change across the horizon that no exterior static record ever carries. In the language of the programme, the event horizon is a registration boundary: registered exterior time ends there, whereas metatime continues smoothly through $r = \rs$. Key frames from the companion infall animation (\lean{animations/anim\_infall\_clock.gif}) are shown in Figure~\ref{fig:anim-infall}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_anim_infall_stills.pdf}
+\caption{\textbf{Storyboard stills from the infall-clock animation} (\tagphys{}, \tagthm{}, \tagread{}). Four instants along radial free fall from rest at $r_0 = 4\,\rs$ showing the infaller's proper clock $\tau$ (teal dial, advancing uniformly) beside a distant observer's received tick rate $\mathrm{d}\tau/\mathrm{d}t_{\mathrm{obs}} = (1-\rs/r)/(\sqrt{1-\rs/r_0}+\sqrt{\rs/r-\rs/r_0})$ (vermilion dial) and arrival time $t_{\mathrm{obs}} = t - r_*(r)/c + r_*(r_0)/c$. Outgoing light pulses redden and stall as $r \to \rs^+$; by frame~(iv) inside $r < \rs$, exterior registration has frozen identically while proper change continues (\lean{horizon\_is\_silent\_change}).}
+\label{fig:anim-infall}
+\end{figure}
+
+\section{Horizon Entropy as Record Capacity and Jacobson Consistency}\label{sec:capacity}
+
+This section formalises the Bekenstein--Hawking entropy and bit capacity of the Schwarzschild horizon, proves a registration-capacity cap connecting \lean{Unification.Registration} to the Smarr relation, and proves exact consistency between the horizon entropy density and \lean{Unification.Jacobson}.
+
+\subsection{Bekenstein--Hawking entropy and horizon bit capacity}\label{sec:bh-cap}
+
+\tagphys{} Bekenstein \cite{bekenstein1973,bekenstein1974} argued that a black hole must carry entropy proportional to its event horizon area $A$ to preserve a generalised second law, and Hawking's semiclassical calculation \cite{hawking1975} fixed the dimensionless proportionality constant to $1/4$ in Planck units:
+\begin{equation}\label{eq:bh-entropy}
+S(M) = \frac{\kB A}{4 \lP^2} = \frac{A \kB c^3}{4 G \hbar} = \frac{4\pi G M^2 \kB}{\hbar c},
+\qquad \lP^2 = \frac{\hbar G}{c^3}.
+\end{equation}
+Expressed in binary units (bits, via $\ln 2$ nats per bit), the horizon information capacity is \cite{bekenstein1973,bekenstein1981,thooft1993,susskind1995}
+\begin{equation}\label{eq:bh-bits}
+\NBH(M) = \frac{S(M)}{\kB \ln 2} = \frac{A c^3}{4 G \hbar \ln 2} = \frac{4\pi G M^2}{\hbar c \ln 2}.
+\end{equation}
+
+\tagthm{} In \lean{Unification.BlackHole}, \lean{planckArea}, \lean{bhEntropy}, and \lean{bhBits} define $\lP^2$, $S(M)$, and $\NBH(M)$ for arbitrary positive constants $(G, c, \hbar, \kB)$. The theorems \lean{bhEntropy\_eq\_area}, \lean{bhEntropy\_eq\_planckArea}, and \lean{bhBits\_eq\_area} prove the exact equivalences in \eqref{eq:bh-entropy}--\eqref{eq:bh-bits}, together with positivity (\lean{planckArea\_pos}, \lean{bhEntropy\_pos}, \lean{bhBits\_pos}) and natural-unit corollaries $S(M) = 4\pi M^2 = A/4$ and $\NBH(M) = 4\pi M^2 / \ln 2$ (\lean{bhEntropy\_natural}, \lean{bhEntropy\_natural\_eq\_area\_div\_four}, \lean{bhBits\_natural}).
+
+\subsection{A registration cap from Landauer and Smarr}\label{sec:reg-cap}
+
+In \lean{Unification.Registration}, a \lean{Registrar Cell} operating at thermal scale $\kB T$ dissipates at least $\kB T \ln 2$ per written cell, so any finite record $R : \mathrm{Finset}\ \mathrm{Cell}$ dissipates at least $|R| \kB T \ln 2$ of heat (\lean{Registration.Registrar.recordHeat\_ge\_card\_mul\_landauer}). Combining this Landauer lower bound with the Schwarzschild Smarr identity $M c^2 = 2 \THawk S$ (proved in Section~\ref{sec:landauer} as \lean{smarr\_schwarzschild}) yields a quantitative capacity theorem.
+
+\begin{theorem}[Bekenstein--Hawking capacity cap; \tagthm{}]\label{thm:cap}
+Let $M > 0$ and let \lean{reg} be a \lean{Registration.\allowbreak Registrar Cell} operating at the instantaneous Hawking thermal scale $\mathrm{reg.kT} = \kB \THawk(M)$ (\lean{horizon\_capacity\_cap}). For every finite record $R : \mathrm{Finset}\ \mathrm{Cell}$:
+\begin{enumerate}
+  \item If $|R| > \NBH(M)$, then both $|R|\,\kB \ln 2 > S(M)$ and
+  \[
+  \mathrm{reg.recordHeat}(R) > \THawk(M)\,S(M) = \frac{1}{2} M c^2.
+  \]
+  \item Contrapositively, if $\mathrm{reg.recordHeat}(R) \le \frac{1}{2} M c^2$, then $|R| \le \NBH(M)$.
+\end{enumerate}
+\end{theorem}
+
+\tagread{} Under the registration programme, Bekenstein's entropy bound \cite{bekenstein1973,bekenstein1981} reads as a hard cap on the number of record cells that a horizon of area $A$ can hold: attempting to write more than $\NBH(M)$ bits through the horizon at temperature $\THawk(M)$ violates both the horizon entropy budget and the Smarr thermal energy $\THawk S = M c^2/2$. Notice that the factor of $1/2$ in $\THawk S = M c^2 / 2$ arises because the Hawking temperature rises as the black hole loses mass; integrating $\THawk(M')\,\mathrm{d}S(M')$ from $0$ to $M$ recovers the full mass-energy $M c^2$, whereas keeping $T = \THawk(M)$ fixed gives $\THawk(M) S(M) = M c^2/2$.
+
+\subsection{Consistency with Jacobson's local Rindler derivation}\label{sec:jacobson}
+
+\tagphys{} Jacobson \cite{jacobson1995} derived Einstein's field equation as a thermodynamic equation of state by applying the Clausius relation $\delta Q = T_{\mathrm{U}}\,\mathrm{d}S$ across local past Rindler horizons at every spacetime point, using the Unruh temperature $T_{\mathrm{U}} = \hbar \kappa / (2\pi)$ \cite{unruh1976} (in $c=1, \kB=1$ units) and an area-proportional entropy law $\mathrm{d}S = \eta\,\delta A$ with universal entropy density $\eta > 0$. In \lean{Unification.Jacobson}, this derivation and its converse are formalised as \lean{Jacobson.clausius\_iff\_einstein\_standard} in $c = 1$ units, with Newton's constant identified as $G_{\mathrm{N}} = 1/(4\hbar\eta)$ (\lean{Jacobson.newtonG}) and coupling $2\pi/(\hbar\eta) = 8\pi G_{\mathrm{N}}$.
+
+To connect the Schwarzschild horizon capacity in full units $(G,c,\hbar,\kB)$ to \lean{Unification.Jacobson} without modifying existing files, we define the entropy density in nats per unit area
+\begin{equation}\label{eq:eta}
+\eta = \frac{c^3}{4 G \hbar} = \frac{1}{4 \lP^2}
+\end{equation}
+(\lean{jacobsonEta}, with positivity \lean{jacobsonEta\_pos}).
+
+\begin{theorem}[Consistency with Jacobson's horizon thermodynamics; \tagthm{}]\label{thm:jacobson}
+Let \lean{pc : PhysicalConstants} and $\eta = \lean{jacobsonEta pc} = c^3/(4G\hbar)$ (formalised in \lean{bhEntropy\_eq\_jacobsonEta\_mul\_area}, \lean{jacobson\_newtonG\_consistent\_c\_eq\_one}, \lean{jacobson\_coupling\_general}, and \lean{jacobson\_field\_consistent\_with\_bh}).
+\begin{enumerate}
+  \item For every mass $M \in \mathbb{R}$, in arbitrary positive units $(G, c, \hbar, \kB)$,
+  \[
+  S(M) = \eta A \kB, \qquad \NBH(M) = \frac{\eta A}{\ln 2}
+  \]
+  (\lean{bhEntropy\_eq\_jacobsonEta\_mul\_area}).
+  \item In the $c = 1$ normalisation used by \lean{Unification.Jacobson}, $\lean{Jacobson.newtonG}(\hbar,\eta) = G$ and $\lean{Jacobson.couplingConstant}(\hbar,\eta,1) = 8\pi G$ (\lean{jacobson\_newtonG\_consistent\_c\_eq\_one}).
+  \item For arbitrary $c > 0$, $\lean{Jacobson.newtonG}(\hbar,\eta) = G/c^3$ and $\lean{Jacobson.couplingConstant}(\hbar,\eta,c) = 8\pi G/c^4$, matching the SI Einstein gravitational coupling (\lean{jacobson\_coupling\_general}).
+  \item For any connected $d$-dimensional ($d \ge 3$) \lean{Jacobson.SpacetimeHorizonField} $F$ with $F.c = 1$, $\mathrm{pc}.c = 1$, $F.\hbar = \hbar$, and $F.\eta = \eta$, local Rindler Clausius equilibrium on $F$ holds if and only if Einstein's equation $R_{ab} - \frac{1}{2} R g_{ab} + \Lambda g_{ab} = 8\pi G T_{ab}$ holds, and $F.\eta$ reproduces the exact Schwarzschild horizon entropy $F.\eta \cdot A \cdot \kB = S(M)$ (\lean{jacobson\_field\_consistent\_with\_bh}).
+\end{enumerate}
+\end{theorem}
+
+Thus the universal entropy density $\eta$ per unit area that fixes Newton's constant in local Rindler horizon thermodynamics (\lean{Unification.Jacobson}) is identically the record-cell density per unit area that bounds a macroscopic Schwarzschild black hole's information capacity (Figure~\ref{fig:horizon-capacity}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_horizon_capacity_jacobson.pdf}
+\caption{\textbf{Horizon as record capacity and Jacobson's universal density $\eta$} (\tagthm{}, \tagphys{}). (a)~Equal-area spherical Voronoi tiling of the Schwarzschild horizon into binary record cells, each occupying $\Delta A = 4\ln 2\,\lP^2 \approx 2.773\,\lP^2$ (\eqref{eq:bh-bits}, \lean{bhBits\_eq\_area}). (b)~Exact quadratic scaling $\NBH(M) = 4\pi G M^2/(\hbar c \ln 2)$ across 50 decades of black hole mass from the Planck mass $M_{\mathrm{P}}$ through primordial, stellar ($10\,M_\odot$), Sgr~A$^*$, and M87$^*$ black holes, with slope $2$ and normalisation fixed by $\eta = c^3/(4G\hbar)$. (c)~Consistency bridge proved in \lean{jacobson\_field\_consistent\_with\_bh}: the same $\eta = 1/(4\lP^2)$ sets both Schwarzschild horizon bit capacity and the gravitational coupling $8\pi G$ in Jacobson's local Rindler derivation of Einstein's equation.}
+\label{fig:horizon-capacity}
+\end{figure}
+
+\section{Hawking Evaporation at the Landauer Bound}\label{sec:landauer}
+
+This section proves the Schwarzschild first law and Smarr relation in full and natural units, proves that the energy radiated per bit of Bekenstein--Hawking entropy equals the Landauer bound $\kB \THawk \ln 2$ identically via \lean{Unification.Landauer}, and situates this result accurately in the existing literature.
+
+\subsection{First law and Smarr relation}\label{sec:first-law}
+
+\tagphys{} The four laws of black hole mechanics \cite{bardeen1973}, Smarr's integrated mass formula \cite{smarr1973}, and Hawking's discovery of thermal black hole radiance \cite{hawking1974,hawking1975} assign to a Schwarzschild black hole of mass $M > 0$ the Hawking temperature
+\begin{equation}\label{eq:hawking-temp}
+\THawk(M) = \frac{\hbar c^3}{8\pi G M \kB},
+\end{equation}
+satisfying the differential first law $\mathrm{d}(M c^2) = \THawk\,\mathrm{d}S$ and the algebraic Smarr relation $M c^2 = 2 \THawk S$.
+
+\tagthm{} In \lean{Unification.BlackHole}, we define \lean{massEnergy} ($E(M) = M c^2$), \lean{hawkingTemp} ($\THawk(M)$), \lean{massOfEntropy} ($M(S) = \sqrt{\hbar c S / (4\pi G \kB)}$), and \lean{energyOfEntropy} ($E(S) = M(S) c^2$). We prove:
+\begin{theorem}[First law and Smarr relation; \tagthm{}]\label{thm:first-law}
+For every \lean{pc : PhysicalConstants} and $M > 0$ (formalised in \lean{first\_law\_deriv\_mass}, \lean{first\_law\_hasDerivAt\_entropy}, and \lean{smarr\_schwarzschild}):
+\begin{enumerate}
+  \item $\mathrm{d}E/\mathrm{d}M = c^2$ (\lean{hasDerivAt\_massEnergy}), $\mathrm{d}S/\mathrm{d}M = 8\pi G M \kB / (\hbar c)$ (\lean{hasDerivAt\_bhEntropy}), and
+  \begin{equation}\label{eq:first-law-mass}
+  \frac{\mathrm{d}E}{\mathrm{d}M} = \THawk(M)\,\frac{\mathrm{d}S}{\mathrm{d}M}, \qquad
+  \frac{\mathrm{d}E/\mathrm{d}M}{\mathrm{d}S/\mathrm{d}M} = \THawk(M)
+  \end{equation}
+  (\lean{first\_law\_deriv\_mass}).
+  \item Directly as a derivative with respect to entropy at $S = S(M)$, $M(S(M)) = M$ (\lean{massOfEntropy\_bhEntropy}) and
+  \begin{equation}\label{eq:first-law-ent}
+  \left.\frac{\mathrm{d}E(S)}{\mathrm{d}S}\right|_{S = S(M)} = \THawk(M)
+  \end{equation}
+  (\lean{first\_law\_hasDerivAt\_entropy}, proved as an exact Mathlib \lean{HasDerivAt} statement).
+  \item The Schwarzschild Smarr relation holds identically:
+  \begin{equation}\label{eq:smarr}
+  M c^2 = 2\,\THawk(M)\,S(M)
+  \end{equation}
+  (\lean{smarr\_schwarzschild}; natural units $M = 2 \THawk S$ in \lean{smarr\_schwarzschild\_natural}).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Exact Landauer saturation}\label{sec:landauer-sat}
+
+\tagphys{} Landauer's principle \cite{landauer1961,bennett1982} states that erasing or resetting one uniformly distributed bit in contact with a thermal bath at temperature $T$ dissipates heat $Q \ge \kB T \ln 2$. In \lean{Unification.Landauer}, this bound is derived directly from the Clausius Second Law $\Delta S_{\mathrm{sys}} + Q/T \ge 0$ \cite{clausius1865} as \lean{Landauer.landauer\_bit\_erasure}.
+
+Instantiating \lean{Landauer.ThermalBath} at the Hawking temperature $\THawk(M)$ defines \lean{hawkingBath pc M hM}, with thermal scale $\mathrm{kT} = \kB \THawk(M)$ (\lean{hawkingBath\_kT}). Defining the single-bit erasure process \lean{hawkingBitErasure} that maps \lean{ProbDist.uniformBit} to a deterministic point mass while delivering heat $Q = (\mathrm{d}E/\mathrm{d}M)/(\mathrm{d}\NBH/\mathrm{d}M)$ to \lean{hawkingBath}, we prove that the Second Law field holds with zero slack and that Landauer's bound is met with exact equality.
+
+\begin{theorem}[Hawking evaporation saturates Landauer's bound; \tagthm{}]\label{thm:landauer-sat}
+For any positive physical constants \lean{pc} and mass $M > 0$ (formalised in \lean{evaporation\_at\_landauer\_bound} and \lean{evaporation\_at\_landauer\_bound\_natural}):
+\begin{enumerate}
+  \item The energy carried per bit of horizon entropy lost equals the Landauer bound identically:
+  \begin{equation}\label{eq:landauer-sat}
+  \frac{\mathrm{d}E/\mathrm{d}M}{\mathrm{d}\NBH/\mathrm{d}M} = \kB \THawk(M) \ln 2 = \frac{\hbar c^3 \ln 2}{8\pi G M}.
+  \end{equation}
+  In natural units ($G=c=\hbar=\kB=1$), $\mathrm{d}E/\mathrm{d}\NBH = \ln 2 / (8\pi M)$ (\lean{evaporation\_at\_landauer\_bound\_natural}).
+  \item Directly as a derivative of \lean{energyOfBits} $E(N) = E(N\,\kB \ln 2)$ with respect to bit count $N$,
+  \[
+  \left.\frac{\mathrm{d}E(N)}{\mathrm{d}N}\right|_{N = \NBH(M)} = \kB \THawk(M) \ln 2.
+  \]
+  \item For every reset state $b_0 \in \mathrm{Bool}$, the process \lean{hawkingBitErasure pc M hM b0} satisfies \lean{Landauer.landauer\_bit\_erasure} with equality ($Q = \kB \THawk(M) \ln 2$) and has zero total entropy production ($\Delta S_{\mathrm{sys}} + Q/\THawk = 0$).
+\end{enumerate}
+\end{theorem}
+
+We also construct the saturating \lean{Registration.Registrar} at the Hawking temperature (\lean{hawkingRegistrar}), tying black hole evaporation directly into the same registration-heat currency used across the formal library. Figure~\ref{fig:hawking-landauer} visualises the evaporation trajectory, exact Landauer saturation along the entire mass curve, and the geometric Smarr construction on $E(N)$; Figure~\ref{fig:anim-evap} displays four frames from the companion evaporation animation (\lean{animations/anim\_hawking\_evaporation.gif}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_hawking_landauer.pdf}
+\caption{\textbf{Hawking evaporation at the exact Landauer bound and Smarr geometry} (\tagthm{}, \tagphys{}). (a)~Standard semiclassical evaporation profile $M(t)/M_0 = (1-t/t_{\mathrm{evap}})^{1/3}$, remaining horizon bits $\NBH/N_0 = (1-t/t_{\mathrm{evap}})^{2/3}$, cumulative radiated bits $N_{\mathrm{rad}}/N_0$, and Hawking temperature $\THawk/\THawk{}_{,0} = (1-t/t_{\mathrm{evap}})^{-1/3}$ (\tagphys{}). (b)~The Landauer ratio $(\mathrm{d}E/\mathrm{d}\NBH)/(\kB\THawk\ln 2)$ equals $1$ identically at every instant (\eqref{eq:landauer-sat}, \lean{evaporation\_at\_landauer\_bound}), sitting with zero excess entropy production ($\Delta S_{\mathrm{tot}} = 0$) directly on the Second-Law floor (\lean{Landauer.landauer\_bit\_erasure}). (c)~State equation $E(N)/E_0 = \sqrt{N/N_0}$ (\lean{energyOfBits}): the tangent at any state has exact slope $\kB\THawk\ln 2$ and intercepts the energy axis at $\THawk S = \frac{1}{2}M c^2$, displaying Smarr's relation~\eqref{eq:smarr} (\lean{smarr\_schwarzschild}) and the capacity heat budget (\lean{horizon\_capacity\_cap}) geometrically.}
+\label{fig:hawking-landauer}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_anim_evap_stills.pdf}
+\caption{\textbf{Storyboard stills from the Hawking evaporation animation} (\tagthm{}, \tagphys{}). Four epochs $t/t_{\mathrm{evap}} \in \{0.05, 0.50, 0.85, 0.985\}$ as the horizon radius shrinks as $r_{\mathrm{s}}(t)/r_{\mathrm{s}}(0) = M(t)/M_0 = (1-t/t_{\mathrm{evap}})^{1/3}$, Hawking quanta stream outward at rising temperature $\THawk \propto M^{-1}$, and both the Landauer ratio $(\mathrm{d}E/\mathrm{d}\NBH)/(\kB\THawk\ln 2) = 1.0000$ and the Smarr ratio $M c^2/(2\THawk S) = 1.0000$ remain exact across the entire lifetime.}
+\label{fig:anim-evap}
+\end{figure}
+
+\subsection{Prior literature and physical scope}\label{sec:landauer-lit}
+
+\tagphys{} It is essential to state clearly what is already known in the literature and where the differential saturation identity stops. The connection between black hole thermodynamics and Landauer's erasure bound has a substantial prior history:
+\begin{itemize}
+  \item Song and Winstanley \cite{song2008} analysed information erasure near black hole horizons in relation to the generalised second law.
+  \item Kim, Lee, and Lee \cite{kim2010} framed black holes as information erasers, connecting horizon energy-entropy exchange to Landauer's principle.
+  \item Herrera \cite{herrera2020} examined Landauer's principle in general-relativistic settings including gravitational redshift and horizon thermodynamics.
+  \item Cort\^es and Liddle \cite{cortes2024} showed explicitly that Schwarzschild Hawking evaporation saturates the Landauer principle, with $\Delta E = \kB \THawk \ln 2$ per bit of horizon entropy lost, and used Landauer saturation as a diagnostic for non-standard horizon entropy models.
+  \item Bagchi, Ghosh, and Sen \cite{bagchi2024} analysed Landauer's principle in the context of black hole area quantisation.
+\end{itemize}
+Theorem~\ref{thm:landauer-sat} therefore makes no claim of priority for the physical observation of Landauer saturation in Hawking evaporation. What it provides is a machine-checked formalisation of the exact identity in full units $(G,c,\hbar,\kB)$, wired without gap to a proved Second-Law derivation of Landauer's principle (\lean{Unification.Landauer}), a finite-record registration calculus (\lean{Unification.Registration}), and Jacobson's derivation of Einstein's equation (\lean{Unification.Jacobson}).
+
+A physical caveat is equally important. Theorem~\ref{thm:landauer-sat} is a \emph{quasistatic first-law identity}: it evaluates the ratio of horizon mass-energy lost to Bekenstein--Hawking bit entropy lost at the black hole's own temperature $\THawk(M)$. When a real Schwarzschild black hole evaporates irreversibly into cold empty space ($T_{\mathrm{env}} \ll \THawk$), the emitted Hawking radiation (modified by greybody factors) carries strictly more thermodynamic entropy than the horizon loses ($\Delta S_{\mathrm{rad}} + \Delta S_{\mathrm{BH}} > 0$) \cite{zurek1982}. Saturation holds for the horizon's own energy-per-bit release at $\THawk(M)$, not as an assertion that free evaporation into vacuum is globally reversible.
+
+\section{Interior Information as a Code Shadow}\label{sec:shadow}
+
+This section recalls the black hole information problem as standard physics, states a proved algebraic lemma from \lean{Unification.CodeShadow}, and presents the code-shadow interpretation of Hawking radiation explicitly as a reading that does not solve the information paradox.
+
+\tagphys{} In Hawking's semiclassical calculation \cite{hawking1975,hawking1976}, radiation emitted by an evaporating black hole is locally thermal and depends only on the macroscopic parameters $(M, J, Q)$, suggesting an apparent evolution from a pure collapse state to a mixed final state once evaporation completes. Page \cite{page1993} showed that if black hole evolution is unitary, the entanglement entropy of the radiation must rise initially and then turn over near the half-entropy time (the Page time), returning to zero upon complete evaporation. Recent semiclassical gravitational path-integral calculations incorporating quantum extremal surfaces and entanglement islands recover the Page curve for the fine-grained entropy of Hawking radiation in controlled settings \cite{almheiri2021}, though the microscopic mechanism encoding fine-grained correlations in the radiation remains an active research question.
+
+\tagthm{} Independently of gravitational dynamics, \lean{Unification.CodeShadow} proves an algebraic separation between \emph{shadow registration} and \emph{direct separated-product decoherence}. A three-slice law $W$ carries genuine triangle content when its separating-test commutator $S(W) = W_1\,\mathrm{adj}(W_0)\,W_2 - W_2\,\mathrm{adj}(W_0)\,W_1$ is nonzero (\lean{CodeShadow.HasTriangleContent W}). A $k$-dimensional linear code layer $L$ projecting states onto a $k$-dimensional shadow space writes at most $k$ record cells per step into an external record without separating the underlying whole. Wrapping \lean{CodeShadow.shadow\_registration\_cost\_le} and \lean{CodeShadow.whole\_survives\_shadow\_step} in \lean{Unification.BlackHole} gives:
+
+\begin{lemma}[Shadow registration preserves interior triangle content; \tagthm{}]\label{lem:shadow}
+Let $W$ be a slice triple carrying triangle content (\lean{CodeShadow.HasTriangleContent W}), let $L$ be a $k$-dimensional \lean{CodeShadow.CodeLayer}, and let \lean{reg : CodeShadow.Registrar} (\lean{radiation\_shadow\_preserves\_interior}). Then registering a shadow write through $L.\mathrm{code}$ costs at most $k \cdot \mathrm{reg.cost\_per\_cell}$ and leaves the underlying whole's triangle content strictly intact:
+\begin{align*}
+\mathrm{reg.cost}\bigl(\mathrm{cellsWritten}(\mathrm{writeLin} \circ L.\mathrm{code})\bigr) &\le k\,\mathrm{reg.cost\_per\_cell}, \\
+S\bigl(\mathrm{shadowRegisterStep}(L, \mathrm{writeStep}, x, (W, \mathrm{rec}))_1\bigr) &\neq 0.
+\end{align*}
+\end{lemma}
+
+\tagread{} Within the registration programme, Lemma~\ref{lem:shadow} suggests a structural reading of the black hole interior and its radiation:
+\begin{enumerate}
+  \item The interior is an unregistered high-dimensional whole whose evolution continues in metatime beyond the exterior registration boundary (Section~\ref{sec:horizon}).
+  \item Outgoing Hawking radiation acts as a low-dimensional \emph{code shadow} written into the exterior record at the Landauer energy cost $\kB\THawk\ln 2$ per bit (Section~\ref{sec:landauer}). Because shadow registration writes at most $k$ cells into an external record while leaving the underlying whole unseparated, the mathematical form of shadow registration is compatible with a unitary, triangle-bearing interior whole coexisting with a coarse-grained, locally thermal exterior record.
+\end{enumerate}
+
+\paragraph{Explicit limitation: not a solution to the information paradox.}
+This reading does \emph{not} resolve the black hole information paradox. Resolving the paradox requires deriving, from a concrete theory of quantum gravity, how the microscopic quantum state of the radiation purifies after the Page time, how the Page curve is reproduced, and how bulk locality reconciles with unitarity \cite{page1993,almheiri2021}. Lemma~\ref{lem:shadow} is an abstract linear-algebraic invariance result about tensor-factorised records; it contains no gravitational Hamiltonian, no Hilbert-space factorisation of Hawking quanta, and no calculation of von~Neumann entropy. Its honest role here is strictly narrower: it shows that the programme's distinction between an unregistered whole and a low-dimensional registered shadow does not internally contradict the coexistence of unitary underlying evolution and thermal exterior records.
+
+\paragraph{Companion formalisation: dimensional constraint and measure concentration (\lean{Unification.Collapse}).}
+The companion module \lean{lean/mathlib/Unification/Collapse.lean} formalises two complementary mathematical obstructions to low-dimensional registration that reinforce this picture (\tagthm{}): (i)~under diffusive scaling, the record exponent $\omega(d) = 3d/4$ exceeds the matrix-side cut floor $2$ precisely for $d > 8/3$, giving proved excesses $+1/4$, $-1/2$, and $-5/4$ at $d = 3, 2, 1$ (\lean{three\_is\_least\_dimension\_with\_excess}), while phase-invariant polynomials on at most two parts factor through short 1- and 2-loops without a three-part triangle (\lean{triangle\_needs\_three\_parts}); and (ii)~on the uniform binary cube $\{0,1\}^d$, any readout with single-coordinate sensitivity $\le c/d$ has variance $\le c^2/(4d)$ (\lean{cube\_variance\_normalized}), forcing both fixed-resolution overflow probability and binary-record Shannon entropy to zero as $d \to \infty$ (\lean{concentration\_kills\_information}) even between antipodal states that differ in all $d$ coordinates (\lean{infinite\_whole\_changes\_unregistered}, \lean{collapse\_ends\_registered\_time}). In continuous geometry (\tagphys{}), L\'evy concentration of measure on the unit sphere $S^{n-1}$ \cite{levy1951} exhibits the same collapse exponentially fast: the marginal density $p_n(x_1) \propto (1-x_1^2)^{(n-3)/2}$ of a 1-Lipschitz coordinate readout concentrates within width $\sim n^{-1/2}$ around zero. Connecting either the dimension sequence or high-dimensional concentration to gravitational collapse is strictly a \tagread{}; \lean{Unification.Collapse} supplies no dynamical mechanism joining them. Figures~\ref{fig:collapse-conc} and~\ref{fig:anim-conc} compute these exact distributions and entropy curves alongside frames from \lean{animations/anim\_measure\_concentration.gif}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_collapse_concentration.pdf}
+\caption{\textbf{The collapse junction: dimensional constraint and concentration of measure} (\tagthm{} in \lean{Unification.Collapse}, \tagphys{}, \tagread{}). (a)~Diffusive record exponent $\omega(d) = 3d/4$ against the matrix-side cut floor $2$ (\lean{dimension\_dial}, \lean{three\_is\_least\_dimension\_with\_excess}): constraining a system from 3D (excess $+1/4$) to 2D ($-1/2$) or 1D ($-5/4$) drops below the cut floor and eliminates independent three-part loops (\lean{triangle\_needs\_three\_parts}). (b)~Exact marginal density $p_n(x_1) = \frac{\Gamma(n/2)}{\sqrt{\pi}\,\Gamma((n-1)/2)}(1-x_1^2)^{(n-3)/2}$ of a 1-Lipschitz readout on $S^{n-1}$ for $n \in \{3, 10, 100, 1000\}$ (\tagphys{}; \cite{levy1951}), collapsing inside a fixed central bin $|x_1| < \delta = 0.25$ with overflow probability dropping from $0.750$ to $9.9\times 10^{-16}$. (c)~Binary record Shannon entropy (bits) vanishing with ambient dimension $d$ for $S^{d-1}$, for the uniform binary cube $\{0,1\}^d$ ($\delta = 0.12$), and under the machine-checked Chebyshev bound $P \le 1/(4d\delta^2)$ (\lean{cube\_chebyshev}, \lean{concentration\_kills\_information}, \lean{infinite\_whole\_changes\_unregistered}).}
+\label{fig:collapse-conc}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig9_anim_conc_stills.pdf}
+\caption{\textbf{Storyboard stills from the measure-concentration animation} (\tagphys{}, \tagthm{}). Four dimensions $n \in \{3, 10, 100, 1000\}$ showing the 1-Lipschitz readout density $p_n(x_1)$ on $S^{n-1}$ narrowing from uniform on $[-1,1]$ into the fixed-resolution central bin $|x_1| < 0.25$, driving both overflow probability $P(|x_1|\ge\delta)$ and binary record entropy $H$ toward zero.}
+\label{fig:anim-conc}
+\end{figure}
+
+\section{The Singularity as Scale Exhaustion}\label{sec:singularity}
+
+This section recalls classical geodesic incompleteness at $r = 0$ as standard physics and states the scale-exhaustion analogy strictly as an interpretative reading, with no mathematical derivation or numerology.
+
+\tagphys{} Inside the Schwarzschild horizon ($0 < r < \rs$), the roles of the coordinates $t$ and $r$ reverse: decreasing $r$ is timelike, and every future-directed timelike curve that enters the horizon reaches the curvature singularity at $r = 0$ in finite proper time (null curves in finite affine parameter) \cite{penrose1965,hawking_ellis1973,wald1984}. In \lean{Unification.BlackHole}, the radial free-fall cycloid hits $r(\pi) = 0$ (\lean{infallRadius\_pi}) at the exact finite proper time $\tau(\pi) = (\pi/2)\sqrt{r_0^3/(2GM)}$ (\lean{infallProperTime\_pi}, \lean{singularityProperTime\_natural}). At $r = 0$, the Kretschmann curvature scalar $K = R_{abcd}R^{abcd} = 48 G^2 M^2 / (c^4 r^6)$ diverges, classical differential geometry ceases to define a smooth spacetime manifold, and timelike geodesics are incomplete \cite{penrose1965,hawking_ellis1973}.
+
+\tagread{} \emph{Reading only.} In three-dimensional incompressible turbulence, nonlinear cascade drives excitations down to the Kolmogorov dissipation scale $\eta_{\mathrm{K}}$ where viscosity converts structured motion into heat \cite{kolmogorov1991}; in the informal blow-up picture of an inviscid cascade, structure is driven below every finite resolution scale. By analogy, the classical black hole singularity may be read as the regime where gravitational focusing drives physical structure below every scale at which spacetime events can be registered (in particular below the Planck area $\lP^2 = \hbar G / c^3$). On this reading, what terminates at $r = 0$ is \emph{registered spacetime time}---the capacity of a four-dimensional metric manifold to support distinguishable local records---not necessarily metatime itself.
+
+This section proves no theorem about the singularity beyond the finite classical proper time \lean{infallProperTime\_pi}, proposes no quantum-gravity replacement for $r = 0$, and makes no numerical identification between Kolmogorov scaling exponents and black hole parameters.
+
+\paragraph{Compactness threshold for collapse: the Buchdahl bound (\lean{Unification.Collapse}).}
+Before a gravitating body ever forms an event horizon at $R = \rs = 2GM/c^2$, classical hydrostatic equilibrium already fails at a strictly larger radius (\tagphys{}). For any regular, static, isotropic fluid sphere with outward non-increasing density, Buchdahl \cite{buchdahl1959} proved the compactness bound $R > 9GM/(4c^2) = \frac{9}{8}\rs$ (equivalently $GM/(Rc^2) < 4/9$). In \lean{Unification.Collapse} (\tagthm{}), the uniform-density Schwarzschild interior central-pressure ratio $p_c/(\rho c^2) = [1 - f(R)]/[3 f(R) - 1]$ with surface lapse $f(R) = \sqrt{1 - 2GM/(Rc^2)}$ is proved to remain finite and positive precisely for $R > 9GM/(4c^2) \iff f(R) > 1/3$ (\lean{surfaceFactor\_gt\_third}, \lean{buchdahl\_uniform\_density}) and to diverge to $+\infty$ as $R \to (9GM/4c^2)^+$ (\lean{buchdahl\_pressure\_diverges}). As explicitly documented in \lean{Unification.Collapse}, the compactness ratio $9/4$ has no asserted relation to any turbulence exponent. Figure~\ref{fig:buchdahl} maps this central-pressure blow-up and the surface redshift factor across the photon sphere ($R = 3GM/c^2$), Buchdahl limit ($R = 9GM/(4c^2)$), and Schwarzschild horizon ($R = 2GM/c^2$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_buchdahl_compactness.pdf}
+\caption{\textbf{Buchdahl compactness bound and Schwarzschild landmarks} (\tagthm{} in \lean{Unification.Collapse}, \tagphys{}). (a)~Exact central pressure-to-density ratio $p_c/(\rho c^2) = (1 - f)/(3f - 1)$ for a uniform-density Schwarzschild interior star as a function of compactness $GM/(Rc^2)$ (top axis: surface radius $R/\rs$). Central pressure diverges as $GM/(Rc^2) \to (4/9)^-$ ($R \to \frac{9GM}{4c^2} = \frac{9}{8}\rs$; \lean{buchdahl\_uniform\_density}, \lean{buchdahl\_pressure\_diverges}; general isotropic fluid bound \cite{buchdahl1959}), leaving a forbidden static band between the Buchdahl limit and the event horizon $GM/(Rc^2) = 1/2$. (b)~Surface redshift factor $f(R) = \sqrt{1 - 2GM/(Rc^2)}$ across the photon sphere ($GM/(Rc^2) = 1/3$, $f = 1/\sqrt{3}$; \tagphys{}), Buchdahl threshold ($4/9$, $f = 1/3$; \lean{surfaceFactor\_gt\_third}), and Schwarzschild horizon ($1/2$, $f = 0$).}
+\label{fig:buchdahl}
+\end{figure}
+
+\clearpage
+\section{Verification and Epistemic Audit}\label{sec:verification}
+
+This section provides a complete machine-checked verification record for \lean{Unification/BlackHole.lean}, separating proved Lean theorems (with their exact hypothesis fields and axiom footprints), cited standard physics inputs, and interpretative readings.
+
+All 68 theorems in \lean{lean/mathlib/Unification/BlackHole.lean} compile under Lean~4 with zero \lean{sorry}, \lean{admit}, custom \lean{axiom}, or \lean{native\_decide} declarations. Every theorem is checked by an explicit \lean{\#print axioms} command at the end of the file, and the repository-wide audit script \lean{./verify.sh} confirms that every theorem in \lean{Whole} (239 theorems) and \lean{Unification} (809 theorems, including all 68 in \lean{Unification.BlackHole}) depends exclusively on Lean's three standard logical axioms: \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
+
+Table~\ref{tab:lean-audit} summarises the main proved theorems of \lean{Unification.BlackHole}, grouped by part (B1--B4 and shadow lemma), alongside the exact hypothesis structures they consume. Table~\ref{tab:physics-reading} separates the standard physics premises from the interpretative readings.
+
+\begin{table}[ht]
+\centering
+\caption{Main proved theorems in \lean{Unification.BlackHole} (all 68 module theorems audited with \lean{\#print axioms} $\subseteq \{\text{\lean{propext}}, \text{\lean{Classical.choice}}, \text{\lean{Quot.sound}}\}$).}
+\label{tab:lean-audit}
+\scriptsize
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.04\textwidth} >{\raggedright\arraybackslash}p{0.32\textwidth} >{\raggedright\arraybackslash}p{0.36\textwidth} >{\raggedright\arraybackslash}p{0.20\textwidth} @{}}
+\toprule
+Part & Lean theorem name & Proved statement & Hypothesis fields \\
+\midrule
+B1 & \leantab{schwarzschildRadius\_pos}, \leantab{horizonArea\_eq}, \leantab{horizonArea\_natural} &
+  $\rs > 0$, $A = 16\pi G^2 M^2/c^4$, natural units $\rs=2M, A=16\pi M^2$. &
+  \leantab{PhysicalConstants} \\
+B1 & \leantab{redshift\_continuousOn}, \leantab{redshift\_strictMonoOn}, \leantab{redshift\_tendsto\_horizon}, \leantab{redshift\_tendsto\_atTop} &
+  $f(r)=\sqrt{1-\rs/r}$ continuous, strictly increasing on $[\rs,\infty)$, $f\to 0$ as $r\to\rs^+$, $f\to 1$ as $r\to\infty$. &
+  $0 < \rs$ (pure analysis) \\
+B1 & \leantab{StaticRegistrar.\allowbreak far\_rate\_bound}, \leantab{StaticRegistrar.\allowbreak count\_from\_reset}, \leantab{StaticRegistrar.\allowbreak writes\_card\_le\_of\_int\_start} &
+  Static registrar at $r$ accumulates work $\le B f(r)(t-s)$ and integer writes $\le B f(r)(t-s)$ from integer start. &
+  \leantab{RegisteredClock}, \leantab{static\_proper\_time} \\
+B1 & \leantab{registration\_stops\_at\_horizon} &
+  Work increment $\to 0$ as $r\to\rs^+$; from integer start, write count is eventually $0$ and $\to 0$. &
+  \leantab{StaticRegistrar}, uniform rate $\le B$ \\
+\midrule
+B2 & \leantab{infall\_geodesic\_equation}, \leantab{infallRadius\_horizon}, \leantab{infallRadius\_strictAntiOn}, \leantab{infallProperTime\_strictMonoOn} &
+  Cycloid $(r(\eta),\tau(\eta))$ solves exact radial geodesic ODE; hits $\rs$ at $\eta_{\mathrm{s}}\in(0,\pi)$ strictly monotonically. &
+  \leantab{PhysicalConstants}, $M>0, r_0>\rs$ \\
+B2 & \leantab{horizonProperTime\_pos\_and\_finite}, \leantab{infallProperTime\_pi}, \leantab{singularityProperTime\_natural} &
+  $0 < \tau_{\mathrm{H}} < \tau_{\mathrm{sing}} = (\pi/2)\sqrt{r_0^3/(2GM)} < \infty$. &
+  \leantab{PhysicalConstants}, $M>0, r_0>\rs$ \\
+B2 & \leantab{hasDerivAt\_tortoise}, \leantab{tortoise\_integral\_eq}, \leantab{tortoise\_integral\_tendsto\_atTop} &
+  $\int_r^{r_0} f(u)^{-2}\,\mathrm{d}u = (r_0-r) + \rs\ln\frac{r_0-\rs}{r-\rs} \to +\infty$ as $r\to\rs^+$. &
+  $0 < \rs < r_0$ (pure analysis) \\
+B2 & \leantab{infallCoordTimeIntegrand\_ge\_tortoise}, \leantab{infall\_coord\_time\_tendsto\_atTop} &
+  Free-fall $\mathrm{d}t/\mathrm{d}(-u) \ge (1/c)f(u)^{-2}$; infall coordinate time $\Delta t(r_1\to r)\to +\infty$ as $r\to\rs^+$. &
+  \leantab{PhysicalConstants}, $M>0, \rs<r_1<r_0$ \\
+B2 & \leantab{horizon\_is\_silent\_change} &
+  Finite $\tau_{\mathrm{H}}$, divergent $\Delta t$, \leantab{MetatimeDescription W x C}, and far count/work increment bounded by $\delta(r)\to 0$. &
+  \leantab{PhysicalConstants}, \leantab{HasTriangleContent}, \leantab{StaticRegistrar} \\
+\midrule
+B3 & \leantab{bhEntropy\_eq\_area}, \leantab{bhEntropy\_eq\_planckArea}, \leantab{bhBits\_eq\_area}, \leantab{bhEntropy\_natural} &
+  $S = A\kB c^3/(4G\hbar) = \kB A/(4\lP^2)$, $\NBH = A c^3/(4G\hbar\ln 2)$, natural units $S = A/4$. &
+  \leantab{PhysicalConstants} \\
+B3 & \leantab{first\_law\_deriv\_mass}, \leantab{massOfEntropy\_bhEntropy}, \leantab{first\_law\_hasDerivAt\_entropy} &
+  $(\mathrm{d}E/\mathrm{d}M)/(\mathrm{d}S/\mathrm{d}M) = \THawk(M)$ and exact \leantab{HasDerivAt} $\mathrm{d}E(S)/\mathrm{d}S = \THawk(M)$. &
+  \leantab{PhysicalConstants}, $M>0$ \\
+B3 & \leantab{smarr\_schwarzschild}, \leantab{smarr\_schwarzschild\_natural} &
+  $M c^2 = 2\THawk(M) S(M)$; natural units $M = 2\THawk S$. &
+  \leantab{PhysicalConstants}, $M>0$ \\
+B3 & \leantab{evaporation\_at\_landauer\_bound}, \leantab{evaporation\_at\_landauer\_bound\_natural} &
+  $\mathrm{d}E/\mathrm{d}\NBH = \kB\THawk\ln 2$; \leantab{hawkingBitErasure} saturates \leantab{Landauer.\allowbreak landauer\_bit\_erasure} with $\Delta S_{\mathrm{tot}}=0$. &
+  \leantab{PhysicalConstants}, \leantab{Landauer} Second Law \\
+B3 & \leantab{horizon\_capacity\_cap} &
+  At $\mathrm{kT}=\kB\THawk$: $|R| > \NBH \implies \mathrm{recordHeat}(R) > M c^2/2$; budget $\le M c^2/2 \implies |R|\le \NBH$. &
+  \leantab{PhysicalConstants}, \leantab{Registration.\allowbreak Registrar} \\
+\midrule
+B4 & \leantab{bhEntropy\_eq\_jacobsonEta\_mul\_area}, \leantab{jacobson\_newtonG\_consistent\_c\_eq\_one}, \leantab{jacobson\_coupling\_general} &
+  With $\eta = c^3/(4G\hbar)$: $S = \eta A \kB$; for $c=1$, \leantab{Jacobson.newtonG} $= G$ and coupling $= 8\pi G$; in SI, coupling $= 8\pi G/c^4$. &
+  \leantab{PhysicalConstants} \\
+B4 & \leantab{jacobson\_field\_consistent\_with\_bh} &
+  \leantab{SpacetimeHorizonField} $F$ with $F.\eta=\eta$, $c=1$: $F.\eta A \kB = S(M)$ and Clausius $\iff$ Einstein with $8\pi G$. &
+  \leantab{Jacobson.\allowbreak SpacetimeHorizonField} \\
+--- & \leantab{radiation\_shadow\_preserves\_interior} &
+  $k$-dim shadow write costs $\le k\cdot\mathrm{cost\_per\_cell}$ and preserves \leantab{HasTriangleContent W}. &
+  \leantab{CodeShadow.\allowbreak CodeLayer}, \leantab{HasTriangleContent} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t!]
+\centering
+\caption{Separation of standard physics inputs from interpretative readings.}
+\label{tab:physics-reading}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.15\textwidth} >{\raggedright\arraybackslash}p{0.44\textwidth} >{\raggedright\arraybackslash}p{0.35\textwidth} @{}}
+\toprule
+Category & Statement & Citation / Scope \\
+\midrule
+\tagphys{} & Schwarzschild metric, static proper-time dilation $\mathrm{d}\tau = f(r)\,\mathrm{d}t$, radial free-fall geodesics & \cite{einstein1916,schwarzschild1916,wald1984,carroll2019} \\
+\tagphys{} & No frame-independent global clock in special relativity & \cite{einstein1905} (formalised in \lean{Simultaneity}) \\
+\tagphys{} & Clausius Second Law $\Delta S_{\mathrm{sys}} + Q/T \ge 0$ and Landauer erasure bound $Q \ge \kB T \ln 2$ & \cite{clausius1865,landauer1961,bennett1982} (formalised in \lean{Landauer}) \\
+\tagphys{} & Bekenstein--Hawking entropy $S = \kB A/(4\lP^2)$, Bekenstein capacity bound, four laws, Smarr formula, Hawking temperature $\THawk$ & \cite{bardeen1973,bekenstein1973,smarr1973,bekenstein1974,hawking1974,hawking1975,bekenstein1981} \\
+\tagphys{} & Unruh temperature and Jacobson's Clausius $\iff$ Einstein derivation & \cite{unruh1976,jacobson1995} (formalised in \lean{Jacobson}) \\
+\tagphys{} & Prior observation of Landauer saturation / erasure in black hole evaporation & \cite{song2008,kim2010,herrera2020,cortes2024,bagchi2024} \\
+\tagphys{} & Information paradox, Page curve, and classical singularity geodesic incompleteness & \cite{penrose1965,hawking_ellis1973,hawking1976,page1993,almheiri2021} \\
+\midrule
+\tagread{} & Event horizon as a registration boundary where exterior registered time halts while metatime continues & Structural reading of Theorems~\ref{thm:reg-stops}--\ref{thm:horizon-silent} \\
+\tagread{} & Interior as an unregistered whole and Hawking radiation as a low-dimensional code shadow & Structural reading of Lemma~\ref{lem:shadow}; \textbf{not} a solution to the information paradox \\
+\tagread{} & Singularity at $r=0$ as exhaustion of registrable scales (analogy with turbulence cutoff \cite{kolmogorov1991}) & Conceptual reading only; no proof, no quantum-gravity claim, no numerology \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reproducibility.}
+From \lean{lean/mathlib/} with the pinned Lean~4 toolchain and Mathlib cache in place, running \lean{lake env lean Unification/BlackHole.lean} checks the module directly and prints the axiom line for all 68 theorems; running \lean{./verify.sh} rebuilds the entire repository, scans all source files for forbidden proof shortcuts, and audits every \lean{\#print axioms} output automatically. All figures (vector PDF and 300-DPI PNG), storyboard stills, and companion animations (\lean{animations/anim\_infall\_clock.gif}, \lean{anim\_hawking\_evaporation.gif}, \lean{anim\_measure\_concentration.gif}, plus silent MP4s) are regenerated deterministically from the exact formulas in this paper by running \lean{make\_figures.py} in this directory (see \lean{README.md}).
+
+\clearpage
+\section{Concluding Remarks}\label{sec:conclusions}
+
+This section summarises what the Schwarzschild analysis establishes for the registration-and-metatime programme and lists the concrete open directions left untouched.
+
+The Schwarzschild black hole supplies a clean, non-speculative testbed for the distinction between registered time and metatime. At the level of proved mathematics tied to standard general relativity and thermodynamics, four facts interlock tightly:
+\begin{enumerate}
+  \item Gravitational redshift $f(r) = \sqrt{1 - \rs/r}$ bounds any static exterior registrar's rate per unit far-away time and drives its accumulated registration work (and, from integer initial accumulators, its write count) to zero at the event horizon (Theorem~\ref{thm:reg-stops}).
+  \item Radial free fall reaches the horizon in finite proper time $\tau_{\mathrm{H}} < (\pi/2)\sqrt{r_0^3/(2GM)}$ while exterior Schwarzschild coordinate time diverges, realizing silent change between exterior writes directly inside a classical metric (Theorems~\ref{thm:infall} and~\ref{thm:horizon-silent}).
+  \item Bekenstein--Hawking entropy $S = \kB A/(4\lP^2)$ sets a record-cell cap $\NBH = S/(\kB \ln 2)$ linked via Smarr's identity to the thermal budget $M c^2/2$ (Theorem~\ref{thm:cap}), shares the exact area density $\eta = c^3/(4G\hbar)$ that produces Einstein's field equation in Jacobson's local Rindler derivation (Theorem~\ref{thm:jacobson}), and satisfies exact differential Landauer saturation $\mathrm{d}E/\mathrm{d}\NBH = \kB \THawk \ln 2$ (Theorem~\ref{thm:landauer-sat}), confirming in machine-checked form the saturation highlighted by Cort\^es and Liddle \cite{cortes2024}.
+  \item Registering a low-dimensional code shadow leaves an underlying whole's triangle obstruction intact (Lemma~\ref{lem:shadow}), offering a structural reading of interior information and exterior thermal radiation that is compatible with---without solving---the black hole information problem.
+\end{enumerate}
+
+Three natural extensions remain open for future formalisation and physical analysis: (a)~extending B1--B3 to rotating (Kerr) and charged (Reissner--Nordstr\"om) horizons, where angular momentum and electrostatic work terms enter the first law and Smarr formula and the extremal limit $\THawk \to 0$ tests the Landauer identity directly; (b)~moving beyond the quasistatic horizon first law to include greybody transmission factors and the strictly positive exterior entropy production of evaporation into cold vacuum; and (c)~determining whether any quantum-gravitational calculation of fine-grained radiation entropy can be expressed in the code-shadow language without losing the quantitative Page-curve dynamics.
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+
+\end{document}

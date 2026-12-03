@@ -510,7 +510,7 @@ theorem hasRankLe_imp_simultaneous_diagonal {ι : Type*} [Fintype ι] [Decidable
   exact (sum_fin_pad hr (fun s =>
     α s (Pi.single i 1) * β s (Pi.single p 1) * γ s (Pi.single q 1))).symm
 
-/-- Any slice triple whose trilinear law has border rank at most its cut size `Fintype.card ι`
+/-- Any slice triple whose trilinear law has border rank at most the slice side `Fintype.card ι`
     has vanishing separating-test commutator `S(M) = 0`. -/
 theorem separatingTest_eq_zero_of_hasBorderRankLe {ι : Type*} [Fintype ι] [DecidableEq ι]
     {r : ℕ} {M : SliceTriple ι ℝ}
@@ -528,7 +528,7 @@ theorem separatingTest_eq_zero_of_hasBorderRankLe {ι : Type*} [Fintype ι] [Dec
 
 /-- Core separating-test lower bound: if `M : SliceTriple ι ℝ` has `Whole.separatingTest ≠ 0`,
     then any trilinear law `L` restricting to `sliceTripleLaw M` has border rank strictly
-    exceeding the cut size (`Fintype.card ι + 1 ≤ borderRank L`). -/
+    exceeding the slice side (`Fintype.card ι + 1 ≤ borderRank L`). -/
 theorem borderRank_ge_card_succ_of_separatingTest_ne_zero
     {ι U V W : Type*} [Fintype ι] [DecidableEq ι]
     [AddCommGroup U] [Module ℝ U] [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]

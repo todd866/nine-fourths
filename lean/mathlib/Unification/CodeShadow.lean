@@ -49,8 +49,8 @@ open scoped Topology TensorProduct
 
 /-! ### Section 1: Wholes, Trilinear Laws, Separating Test, and Border Rank -/
 
-/-- A three-slice presentation of a whole's bilinear/trilinear law across a cut indexed
-by `ι` (cut size `Fintype.card ι`), matching the slice triples of `Whole/SeparatingTest.lean`. -/
+/-- A three-slice presentation of a bilinear/trilinear law with square slices of side
+`Fintype.card ι`, matching the slice triples of `Whole/SeparatingTest.lean`. -/
 abbrev SliceTriple (ι R : Type*) := Fin 3 → Matrix ι ι R
 
 /-- The separating-test commutator `S(W) = W₁ adj(W₀) W₂ - W₂ adj(W₀) W₁` of a slice triple. -/
@@ -162,7 +162,7 @@ theorem hasBorderRankLe_mono {ι R : Type*} [CommRing R] [TopologicalSpace R]
   exact ⟨Wseq, fun k => hasProductRankLe_mono h (hseq k), hlim⟩
 
 /-- Every slice triple of exact separated-product rank `r ≤ Fintype.card ι` (at most the
-cut size) is simultaneously diagonalizable as `U * diagonal (d i) * V` by padding with
+slice side) is simultaneously diagonalizable as `U * diagonal (d i) * V` by padding with
 zeros to square matrices of size `Fintype.card ι`. -/
 theorem productRankLe_imp_simultaneous_diagonal {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] {r : ℕ} {W : SliceTriple ι R}
@@ -194,7 +194,7 @@ theorem productRankLe_imp_simultaneous_diagonal {ι R : Type*} [Fintype ι] [Dec
   rw [hreindex]
   exact (sum_fin_pad hr (fun s => a i s * u s p * v s q)).symm
 
-/-- Any slice triple of exact separated-product rank at most the cut size `Fintype.card ι`
+/-- Any slice triple of exact separated-product rank at most the slice side `Fintype.card ι`
 has vanishing separating-test commutator `S(W) = 0`. -/
 theorem separatingTest_eq_zero_of_productRankLe {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] {r : ℕ} {W : SliceTriple ι R}
@@ -204,7 +204,7 @@ theorem separatingTest_eq_zero_of_productRankLe {ι R : Type*} [Fintype ι] [Dec
   exact Whole.separatingTest_simultaneous_diagonal U V d W hdiag
 
 /-- Over any Hausdorff topological commutative ring (in particular `ℝ`), any slice triple
-of border rank at most the cut size `Fintype.card ι` has vanishing separating test `S = 0`. -/
+of border rank at most the slice side `Fintype.card ι` has vanishing separating test `S = 0`. -/
 theorem separatingTest_eq_zero_of_borderRankLe {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
     {r : ℕ} {W : SliceTriple ι R}
@@ -218,8 +218,8 @@ theorem separatingTest_eq_zero_of_borderRankLe {ι R : Type*} [Fintype ι] [Deci
   exact Whole.separatingTest_limit U V d Wseq W hUVd hlim
 
 /-- Contrapositive (from H1): if a whole carries triangle content (`S(W) ≠ 0`), then every
-border-rank decomposition of `W` requires strictly more separated products than the cut
-size (`Fintype.card ι + 1 ≤ r`). -/
+border-rank decomposition of `W` requires strictly more separated products than the slice
+side (`Fintype.card ι + 1 ≤ r`). -/
 theorem borderRank_gt_cut_of_triangleContent {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
     {W : SliceTriple ι R} (hW : HasTriangleContent W)
@@ -440,8 +440,8 @@ theorem separated_registration_cost_ge {ι : Type*} [Fintype ι] [DecidableEq ι
   reg.cost_mono (hr.2 m hm)
 
 /-- (D1, triangle lower bound from H1) For any whole carrying triangle content (`S(W) ≠ 0`),
-every separated-product registration of `W` writes at least `cutSize + 1` cells and costs
-at least `cost_per_cell * (cutSize + 1)`. -/
+every separated-product registration of `W` writes at least `Fintype.card ι + 1` cells and pays
+at least the per-cell cost times that bound. -/
 theorem triangle_registration_cost_gt_cut {ι : Type*} [Fintype ι] [DecidableEq ι]
     {W : SliceTriple ι ℝ} (hW : HasTriangleContent W)
     {m : ℕ} (hm : HasBorderRankLe m W) (reg : Registrar) :
@@ -742,7 +742,8 @@ theorem decoherence_erases_triangleContent {ι : Type*} [Fintype ι] [DecidableE
 
 /-- (D3, contrast) For a whole carrying triangle content (`S(W) ≠ 0`), shadow registration
 through `L.code` keeps `S ≠ 0`, whereas any decohering registration separating the whole
-within the cut (`HasBorderRankLe (Fintype.card ι) W'`) forces `S(W') = 0`. -/
+with border rank at most the slice side (`HasBorderRankLe (Fintype.card ι) W'`)
+forces `S(W') = 0`. -/
 theorem shadow_vs_decoherence_contrast {ι State Shadow Record : Type*}
     [Fintype ι] [DecidableEq ι]
     [AddCommGroup State] [Module ℝ State]
@@ -769,13 +770,13 @@ structure RegistrationPolicy (ι : Type*) where
 /-- A policy that registers the whole `W` directly in separated products:
 1. To represent `W` in separated products requires a border-rank decomposition of `W` into
    `cells` product terms (`approximates_whole`).
-2. Directly separating the whole decoheres it onto a cut-bounded separated law of border
+2. Directly separating the whole decoheres it onto a separated law of border
    rank at most `Fintype.card ι` (`after_separated`). -/
 structure SeparatedProductPolicy {ι : Type*} [Fintype ι] [DecidableEq ι]
     (W : SliceTriple ι ℝ) extends RegistrationPolicy ι where
   /-- Faithful separated-product readout of `W` into `cells` product cells. -/
   approximates_whole : HasBorderRankLe cells W
-  /-- Decoherence: direct separation leaves the whole with border rank at most the cut size. -/
+  /-- Decoherence: direct separation leaves a law of border rank at most the slice side. -/
   after_separated : HasBorderRankLe (Fintype.card ι) after
 
 /-- The shadow-registration policy induced by a code layer `L : CodeLayer State Shadow k`
@@ -832,8 +833,8 @@ theorem intelligence_resists_decoherence {ι State Shadow : Type*}
     (decoherence_erases_triangleContent q.after_separated le_rfl).1
   exact ⟨hq_ge, hp_lt_q, hq_zero⟩
 
-/-- (D4, cut-dimension corollary) Without naming `r` in advance: whenever `S(W) ≠ 0` (H1)
-and the code dimension satisfies `k ≤ Fintype.card ι` (at most the cut size), shadow
+/-- (D4, slice-side corollary) Without naming `r` in advance: whenever `S(W) ≠ 0` (H1)
+and the code dimension satisfies `k ≤ Fintype.card ι` (at most the slice side), shadow
 registration is strictly cheaper than every separated-product policy (`cost p < cost q`)
 because `S(W) ≠ 0` forces every separated-product policy to write at least
 `Fintype.card ι + 1` cells while still yielding `S(q.after) = 0`. -/
