@@ -40,7 +40,7 @@ The failure of scalar vorticity conservation rules out $d = 2$ (and collinear $d
 
 ## Formalisation map (`Unification/RecordAnomaly.lean`)
 
-| Result | Lean declarations (`Unification.RecordAnomaly`) |
+| Result | Lean declarations (`Unification/RecordAnomaly.lean`) |
 | --- | --- |
 | Ideal Euler–Zeitlin conserves Casimirs, $E$, $\Omega$ | `euler_casimir_deriv_zero`, `euler_enstrophy_deriv_zero`, `euler_energy_deriv_zero`, `ViscousZeitlin.inviscid_conservation` |
 | Only viscosity changes Casimirs ($\frac{d}{dt}\operatorname{tr}(W^{k+1})$, $\Omega = -\operatorname{Re}\operatorname{tr}(W^2)$) | `ViscousZeitlin.casimir_hasDerivAt`, `ViscousZeitlin.trace_sq_hasDerivAt`, `ViscousZeitlin.neg_trace_sq_re_hasDerivAt`, `ViscousZeitlin.hermitian_trace_sq_hasDerivAt` |

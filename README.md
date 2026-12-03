@@ -65,6 +65,13 @@ from them.**
   the other. P now splits into three parts (`Restoring.lean`). P1 is a definition:
   registered time counts completed writes. P2, that every product costs heat, is
   false in general, since reversible computation need not erase (Bennett 1982).
+  **P is now derived, not assumed (`Unification/RecordPrice.lean`).** A steady
+  registrar with finite memory that writes w fresh records dissipates at least
+  w k_B T ln 2 (`steady_registrar_heat`), and the long-run heat rate is at least
+  the write rate times k_B T ln 2 (`record_rate_heat`). What remains is the second law
+  (Clausius), a fixed finite memory, and one identification: a reset erases a
+  uniformly distributed bit. Bennett's reversible copies show both conditions are
+  needed (`reversible_copy_free`).
   P3 is a theorem: a machine that restores after each product
   (`RestoresAfterEachProduct`, an explicit hypothesis) registers $r$ events and pays
   at least $r\,k_B T \ln 2$ for $r$ products. P concerns the record, not the
@@ -89,6 +96,19 @@ from them.**
   flow) and is what the intelligence is built from. In Lean (`Hinge.H2Coherent`),
   the restated form implies the earlier one, and at overflow live read-and-steer
   keeps distinctions that every open-loop replay loses (`closedLoop_beats_replay`).
+  **Steering is bounded by information (`Unification/FeedbackBound.lean`).** The
+  Sagawa–Ueda second law with feedback (PRL 100, 080403, 2008) and its Jarzynski
+  equality (PRL 104, 090602, 2010) are proved for finite systems from the second law.
+  The steering advantage over open-loop replay is at most k_B T · I(code; whole)
+  (`steering_advantage_le_info`). A code that retains any entropy gives a strictly
+  positive closed-loop work k_B T · I > 0, while every open-loop replay gets none,
+  with no capacity premises (`H2InfoSteered.closedLoop_strictly_beats_openLoop`).
+- **Preregistered test of H1 (`tests/h1-dns/`).** A pipeline for the separating
+  statistic on real turbulence data, preregistered before any real data was fetched.
+  Synthetic validation: a random-phase field gives a null, and imposed triad coupling
+  is detected. A small forced Navier–Stokes run gives a null, because the original
+  statistic's sign comes only from in-plane (2D-like) triad transfer. A dated
+  amendment, also made before any real data, is in progress.
 - **Room for free will (`Premises.FW`).** Registration forces *that* a write
   happens, never *which*. No record recovers the selection
   (`no_selection_from_record`), and no system holds a complete record of itself
@@ -171,7 +191,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2473 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 2549 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -257,7 +277,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2473 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2549 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests
