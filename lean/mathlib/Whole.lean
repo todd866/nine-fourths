@@ -11,3 +11,4 @@ import Whole.ZeitlinEven
 import Whole.ZeitlinWeyl
 import Whole.ZeitlinSphere
 import Whole.RecordMatch
+import Whole.ZeitlinHardness

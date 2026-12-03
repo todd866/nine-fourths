@@ -29,9 +29,8 @@ theorem is `Unification.Spine.spine`. Objections and answers are in
 ## The library: a machine-checked theory of measurement
 
 A November 2026 OpenAI preprint gives the exponent of matrix multiplication as
-$\omega = 9/4$, with a Lean formalisation for division-free circuits. Its upper bound
-has independent confirmation; independent review of its lower bound has not yet
-appeared, and every statement below that uses the value is conditional on it. Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
+$\omega = 9/4$, with a Lean formalisation for division-free circuits. Independent
+review has not yet appeared, and every statement below that uses the value is conditional on it. Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
 scalar products, while every single cut through the product shows only $n^2$
 entries. Kolmogorov's 1941 theory gives a turbulent flow at Reynolds number
 $\mathrm{Re}$ about $\mathrm{Re}^{9/4}$ resolved cells, its number of degrees of
@@ -83,7 +82,7 @@ global assumption, with its source.
 
 ### The mathematics of wholes and cuts
 
-`lean/mathlib/Whole`: 239 theorems. `lean/core` (no Mathlib): 209 theorems, including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
+`lean/mathlib/Whole`: 258 theorems. `lean/core` (no Mathlib): 209 theorems, including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
 
 1. **Cut ranks do not determine the whole.** The matrix-multiplication tensor $T_n$
    and $n^2$ independent channels have the same rank across every single cut, yet $T_n$ cannot
@@ -123,6 +122,18 @@ global assumption, with its source.
    is diffusive ($\alpha = 1$). Linear damping leaves the
    interaction tensor unchanged. Junctions that respond only to differences of two
    readings carry no triangle content.
+8. **The Euler–Zeitlin field is as hard as matrix multiplication: a checked
+   skeleton** (`Whole/ZeitlinHardness.lean`). Proved without conditions: any scheme
+   computing side-$N$ matrix products with $r$ separated products evaluates the Zeitlin
+   field with $2r$ products of linear forms. The lower reduction
+   $R(\mathrm{MM}_m) \le 2L(Q) \le 4R(\mathrm{MM}_N)$ is proved *given* a side lift and the
+   inverse Laplacian as a named hypothesis (`InverseModScalars`), for the torus, the
+   sphere and the twisted torus, in odd and even sizes. So is the arithmetic consequence
+   $L \ge \tfrac12 \lfloor N/3 \rfloor^{9/4}$ for $N \ge 6$, from a lower bound on *rank*.
+   Not formalised: an inverse for a concrete Laplacian, the passage from straight-line
+   programs to products of linear forms (Strassen), the border-rank form of the premise,
+   and the specialisation of the exponent theorem to each $N$. This is the cost skeleton
+   of the note's Theorem A, not Theorem A itself.
 
 ### The bridges
 
@@ -199,7 +210,7 @@ cited, not proved true.
 cd lean/core && ./verify.sh          # 209 theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + 1601 theorems
+cd lean/mathlib && lake exe cache get && ./verify.sh   # 258 + 1601 theorems
 
 # Rust
 cd rust && cargo test --release      # 68 tests

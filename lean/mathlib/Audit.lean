@@ -277,3 +277,24 @@ import Whole
 #print axioms Whole.record_rank_sandwich
 #print axioms Whole.k41_maximal_record_side
 #print axioms Whole.record_side_nine_fourths
+
+-- ZeitlinHardness
+#print axioms Whole.separated_reindex
+#print axioms Whole.product_reindex
+#print axioms Whole.separated_naive
+#print axioms Whole.separatedRank_nonempty
+#print axioms Whole.zeitlin_upper
+#print axioms Whole.quadraticCount_nonempty
+#print axioms Whole.zeitlin_hardness
+#print axioms Whole.separated_side_le_rank
+#print axioms Whole.zeitlin_exponent
+#print axioms Whole.zeitlin_upper_power
+#print axioms Whole.zeitlin_corollary_A
+#print axioms Whole.odd_torus_hardness
+#print axioms Whole.odd_sphere_hardness
+#print axioms Whole.odd_zeitlin_hardness
+#print axioms Whole.even_zeitlin_hardness
+#print axioms Whole.parity_odd_injective
+#print axioms Whole.even_standard_torus_hardness
+#print axioms Whole.twisted_torus_hardness
+#print axioms Whole.even_sphere_hardness
