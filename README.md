@@ -85,7 +85,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 569 theorems.
+`lean/mathlib/Unification`: 638 theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -100,6 +100,7 @@ global assumption, with its source.
 | `Geometry.lean` | From a smooth metric in coordinates: Christoffel symbols, Riemann and Ricci tensors, the **contracted Bianchi identity** and **Raychaudhuri focusing** of a null congruence. These discharge the geometric inputs of `Jacobson.lean`: `einstein_of_coordinate_pencils` gives the Einstein equation with the geometry proved, not assumed. | Local equilibrium of each horizon pencil (Jacobson's own assumption) |
 | `CodeShadow.lean` | A code of dimension $k$ registers a shadow of a whole in at most $k$ cells and leaves its triangle content intact; registering the whole in separated products costs at least its rank and erases the triangle content. | Landauer bound; H2 |
 | `Consciousness.lean` | A model of the code layer in which conscious activity is *defined* as registered change above a threshold. Consequences of that definition: a static whole writes no records; as change goes to zero, registered time slows to zero (highway hypnosis); past the code's bandwidth, registered time saturates and the unregistered share of the whole's activity tends to one. These are properties of the model, not a theory of consciousness. | The definition; code bandwidth and threshold |
+| `Quantum.lean`, `Quantum/` | From the records of an unclocked whole to quantum mechanics. Clock shifts act by conjugation with a diagonal unitary, and the clock-invariant polynomials are exactly sums over closed loops, i.e. traces of matrix words. Every positive, normalised record functional is $A \mapsto \mathrm{tr}(\rho A)$ for a unique density matrix $\rho$, with a Hilbert-space realisation. **The Born rule** (Busch's theorem): every additive probability on effects is $\mathrm{tr}(\rho E)$. Zeitlin's fluid bracket is a commutator with $\hbar = 2\pi/N$ (sine-bracket structure constants, converging to the Poisson bracket as $N \to \infty$); its dynamics is isospectral and unitary. **Entanglement is the whole exceeding its cuts**: $T_n$ has full Schmidt rank across every split yet no product description. `quantum_from_nine_fourths` builds a quantum state from any whole that passes the separating test. | A finite complex observable algebra; positivity and normalisation of record functionals |
 | `Hinge.lean` | States H1 and H2 as structures. | H1, H2 |
 | `Chain.lean` | **`unification`**: one theorem that, from P, H1, H2 and the named principles, concludes every bridge at once, with gravity and turbulence priced in the same currency (heat per registered bit). It is a conditional theorem: it shows the pieces fit together, not that the hypotheses hold. | all of the above |
 
@@ -114,10 +115,6 @@ horizon entropy is converted to bits at $\eta / \ln 2$ per unit area.
 
 ## In progress
 
-- `Quantum.lean`: from the records of an unclocked whole to quantum mechanics.
-  Records are traces; positive normalised record functionals are density
-  matrices; the Born rule (Busch's theorem); Zeitlin's fluid bracket as a
-  commutator with $\hbar = 2\pi/N$; entanglement as the whole exceeding its cuts.
 - `Primes.lean`: counting as a code with one dimension per prime; $\zeta(\beta)$ as
   the partition function of the Riemann gas; traces as sums over primitive loops.
 - A test of H1 on the Johns Hopkins turbulence database (single Fourier phases
@@ -149,7 +146,7 @@ cited, not proved true.
 cd lean/core && ./verify.sh          # 172 theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + 569 theorems
+cd lean/mathlib && lake exe cache get && ./verify.sh   # 239 + 638 theorems
 
 # Rust
 cd rust && cargo test --release      # 68 tests

@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$PATH"
 
 lake build
-files=(Whole.lean Whole/*.lean Audit.lean Unification.lean Unification/*.lean)
+files=(Whole.lean Whole/*.lean Audit.lean Unification.lean Unification/*.lean Unification/*/*.lean)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
@@ -53,7 +53,7 @@ PY
 # Unification: every file ends with `#print axioms` for its theorems; each must use only the
 # three standard axioms. (The forbidden-word scan above already covers these files.)
 ulog="$log.unification"
-for f in Unification/*.lean; do lake env lean "$f"; done > "$ulog"
+for f in Unification/*.lean Unification/*/*.lean; do lake env lean "$f"; done > "$ulog"
 python3 - "$ulog" <<'PY'
 import re
 import sys

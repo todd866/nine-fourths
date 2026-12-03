@@ -18,3 +18,4 @@ import Unification.CodeShadow
 import Unification.Consciousness
 import Unification.Hinge
 import Unification.Chain
+import Unification.Quantum
