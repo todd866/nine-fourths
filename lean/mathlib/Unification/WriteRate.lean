@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Unification.Landauer
@@ -48,6 +49,9 @@ private theorem phase_norm (x : ℝ) : ‖phase x‖ = 1 := by
 
 private theorem phase_re (x : ℝ) : (phase x).re = Real.cos x := by
   simp [phase, Complex.exp_re, Complex.mul_re, Complex.mul_im]
+
+private theorem phase_im (x : ℝ) : (phase x).im = -Real.sin x := by
+  simp [phase, Complex.exp_im, Complex.mul_re, Complex.mul_im]
 
 /-- The sharp quadratic bound has equality at `x = ±π/2`. -/
 private theorem cos_quadratic (x : ℝ) : (Real.pi / 2) ^ 2 ≤ x ^ 2 + Real.pi * Real.cos x := by
@@ -591,6 +595,276 @@ theorem newtonian_energy_gap (G m₁ m₂ : ℝ) {d dx : ℝ}
   field_simp
   ring
 
+/-- Mean energy above a constant lower bound of the spectrum. -/
+def excitationAbove (p : ProbDist ι) (E : ι → ℝ) (E₀ : ℝ) : ℝ :=
+  meanEnergy p E - E₀
+
+/-- `cos y ≥ 1 - (2/π) (y + sin y)` for `y ≥ 0`. Equality holds at `0` and at `π`. -/
+private theorem ml_half_nonneg {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ Real.arctan (2 / Real.pi)) :
+    0 ≤ (2 / Real.pi) * Real.cos u - Real.sin u := by
+  have hu_lt : u < Real.pi / 2 := lt_of_le_of_lt hu (Real.arctan_lt_pi_div_two _)
+  have hmemu : u ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
+    ⟨lt_of_lt_of_le (neg_lt_zero.mpr (div_pos Real.pi_pos two_pos)) hu0, hu_lt⟩
+  have hmema : Real.arctan (2 / Real.pi) ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
+    ⟨Real.neg_pi_div_two_lt_arctan _, Real.arctan_lt_pi_div_two _⟩
+  have htan : Real.tan u ≤ 2 / Real.pi :=
+    (Real.strictMonoOn_tan.monotoneOn hmemu hmema hu).trans_eq (Real.tan_arctan _)
+  have hcos : 0 < Real.cos u := Real.cos_pos_of_mem_Ioo hmemu
+  rw [show Real.sin u = Real.tan u * Real.cos u by
+    rw [Real.tan_eq_sin_div_cos, div_mul_cancel₀ _ hcos.ne']]
+  have hprod : (2 / Real.pi) * Real.cos u - Real.tan u * Real.cos u =
+      ((2 / Real.pi) - Real.tan u) * Real.cos u := by ring
+  rw [hprod]
+  exact mul_nonneg (sub_nonneg.mpr htan) hcos.le
+
+private theorem ml_half_nonpos {u : ℝ} (hu : Real.arctan (2 / Real.pi) ≤ u)
+    (hu_lt : u < Real.pi / 2) :
+    (2 / Real.pi) * Real.cos u - Real.sin u ≤ 0 := by
+  have hlow : -(Real.pi / 2) < u := lt_of_lt_of_le (Real.neg_pi_div_two_lt_arctan _) hu
+  have hmemu : u ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) := ⟨hlow, hu_lt⟩
+  have hmema : Real.arctan (2 / Real.pi) ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
+    ⟨Real.neg_pi_div_two_lt_arctan _, Real.arctan_lt_pi_div_two _⟩
+  have htan : 2 / Real.pi ≤ Real.tan u :=
+    (Real.tan_arctan _).symm.trans_le (Real.strictMonoOn_tan.monotoneOn hmema hmemu hu)
+  have hcos : 0 < Real.cos u := Real.cos_pos_of_mem_Ioo hmemu
+  rw [show Real.sin u = Real.tan u * Real.cos u by
+    rw [Real.tan_eq_sin_div_cos, div_mul_cancel₀ _ hcos.ne']]
+  have hprod : (2 / Real.pi) * Real.cos u - Real.tan u * Real.cos u =
+      ((2 / Real.pi) - Real.tan u) * Real.cos u := by ring
+  rw [hprod]
+  exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr htan) hcos.le
+
+private theorem ml_deriv_factor (z : ℝ) :
+    -Real.sin z + (2 / Real.pi) * (1 + Real.cos z) =
+      2 * Real.cos (z / 2) * ((2 / Real.pi) * Real.cos (z / 2) - Real.sin (z / 2)) := by
+  have hz : z = 2 * (z / 2) := by ring
+  rw [hz, Real.sin_two_mul, Real.cos_two_mul]
+  ring_nf
+
+private theorem cos_ml_chord {y : ℝ} (hy : 0 ≤ y) :
+    1 - (2 / Real.pi) * (y + Real.sin y) ≤ Real.cos y := by
+  let φ := fun z : ℝ => Real.cos z - 1 + (2 / Real.pi) * (z + Real.sin z)
+  let x0 := 2 * Real.arctan (2 / Real.pi)
+  have hd (z : ℝ) : HasDerivAt φ (-Real.sin z + (2 / Real.pi) * (1 + Real.cos z)) z := by
+    convert ((Real.hasDerivAt_cos z).sub (hasDerivAt_const z (1 : ℝ))).add
+        (((hasDerivAt_id z).add (Real.hasDerivAt_sin z)).const_mul (2 / Real.pi)) using 1
+    · rfl
+    · ring_nf
+  have hdiff : Differentiable ℝ φ := fun z => (hd z).differentiableAt
+  have hx0_pos : 0 < x0 := by
+    dsimp [x0]
+    exact mul_pos two_pos ((Real.arctan_pos).2 (div_pos two_pos Real.pi_pos))
+  have hx0_lt : x0 < Real.pi := by
+    dsimp [x0]
+    linarith [Real.arctan_lt_pi_div_two (2 / Real.pi)]
+  have hφ0 : φ 0 = 0 := by simp [φ, Real.cos_zero, Real.sin_zero]
+  have hφπ : φ Real.pi = 0 := by
+    have hcancel : (2 / Real.pi) * Real.pi = 2 := by field_simp
+    simp [φ, Real.cos_pi, Real.sin_pi, hcancel]
+    norm_num
+  have hinc : MonotoneOn φ (Set.Icc 0 x0) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc ..) hdiff.continuous.continuousOn
+      hdiff.differentiableOn
+    intro z hz
+    rw [(hd z).deriv, ml_deriv_factor z]
+    have hz' : z ∈ Set.Icc 0 x0 := interior_subset hz
+    have hhalf : z / 2 ≤ Real.arctan (2 / Real.pi) := by
+      dsimp [x0] at hz'
+      rw [div_le_iff₀ two_pos, mul_comm]
+      exact hz'.2
+    have hgap := ml_half_nonneg (u := z / 2) (div_nonneg hz'.1 two_pos.le) hhalf
+    have hcos : 0 ≤ Real.cos (z / 2) :=
+      (Real.cos_pos_of_mem_Ioo
+        ⟨lt_of_lt_of_le (neg_lt_zero.mpr (div_pos Real.pi_pos two_pos))
+            (div_nonneg hz'.1 two_pos.le),
+          lt_of_le_of_lt hhalf (Real.arctan_lt_pi_div_two _)⟩).le
+    nlinarith
+  have hdec : AntitoneOn φ (Set.Icc x0 Real.pi) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Icc ..) hdiff.continuous.continuousOn
+      hdiff.differentiableOn
+    intro z hz
+    rw [(hd z).deriv, ml_deriv_factor z]
+    have hz' : z ∈ Set.Ioo x0 Real.pi := by rwa [interior_Icc] at hz
+    have hhalf : Real.arctan (2 / Real.pi) ≤ z / 2 := by
+      have hlt : 2 * Real.arctan (2 / Real.pi) < z := by simpa [x0] using hz'.1
+      exact (le_div_iff₀ two_pos).2 (le_of_lt (by simpa [mul_comm] using hlt))
+    have hupper : z / 2 < Real.pi / 2 := by
+      have hπ : (Real.pi / 2) * 2 = Real.pi := by ring
+      exact (div_lt_iff₀ two_pos).2 (by linarith [hz'.2, hπ])
+    have hgap := ml_half_nonpos (u := z / 2) hhalf hupper
+    have hcos : 0 ≤ Real.cos (z / 2) :=
+      (Real.cos_pos_of_mem_Ioo ⟨lt_of_lt_of_le (Real.neg_pi_div_two_lt_arctan _) hhalf, hupper⟩).le
+    nlinarith
+  have hmid : ∀ z, Real.pi ≤ z → z ≤ 2 * Real.pi → 0 ≤ φ z := by
+    intro z hzπ hz2
+    let w := z - Real.pi
+    have hw0 : 0 ≤ w := by dsimp [w]; linarith
+    have hw1 : w ≤ Real.pi := by dsimp [w]; linarith
+    let ψ := fun s : ℝ => 1 - Real.cos s + (2 / Real.pi) * s - (2 / Real.pi) * Real.sin s
+    have hψd (s : ℝ) : HasDerivAt ψ
+        (Real.sin s + 2 / Real.pi - (2 / Real.pi) * Real.cos s) s := by
+      have h1 : HasDerivAt (fun s => (1 : ℝ) - Real.cos s) (Real.sin s) s := by
+        convert (hasDerivAt_const s (1 : ℝ)).sub (Real.hasDerivAt_cos s) using 1
+        ring
+      have h2 : HasDerivAt (fun s => (2 / Real.pi) * s) (2 / Real.pi) s := by
+        simpa [id, mul_one] using (hasDerivAt_id s).const_mul (2 / Real.pi)
+      have h3 : HasDerivAt (fun s => (2 / Real.pi) * Real.sin s)
+          ((2 / Real.pi) * Real.cos s) s :=
+        (Real.hasDerivAt_sin s).const_mul _
+      have hsum := (h1.add h2).sub h3
+      convert hsum using 1
+    have hψdiff : Differentiable ℝ ψ := fun s => (hψd s).differentiableAt
+    have hψmono : MonotoneOn ψ (Set.Icc 0 Real.pi) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Icc ..) hψdiff.continuous.continuousOn
+        hψdiff.differentiableOn
+      intro s hs
+      rw [(hψd s).deriv]
+      have hs' : s ∈ Set.Icc 0 Real.pi := interior_subset hs
+      have hsin := Real.sin_nonneg_of_nonneg_of_le_pi hs'.1 hs'.2
+      have hrest : 0 ≤ 2 / Real.pi - (2 / Real.pi) * Real.cos s := by
+        have : 2 / Real.pi - (2 / Real.pi) * Real.cos s =
+            (2 / Real.pi) * (1 - Real.cos s) := by ring
+        rw [this]
+        exact mul_nonneg (div_nonneg two_pos.le Real.pi_pos.le)
+          (sub_nonneg.mpr (Real.cos_le_one s))
+      linarith
+    have hψ0 : ψ 0 = 0 := by simp [ψ, Real.cos_zero, Real.sin_zero]
+    have hshift : φ z = ψ w := by
+      have hyz : z = w + Real.pi := by dsimp [w]; ring
+      dsimp [φ, ψ]
+      rw [hyz, Real.cos_add_pi, Real.sin_add_pi]
+      ring_nf
+      rw [mul_inv_cancel₀ Real.pi_ne_zero]
+      ring
+    have hψ := hψmono (Set.mem_Icc.mpr ⟨le_rfl, Real.pi_pos.le⟩)
+      (Set.mem_Icc.mpr ⟨hw0, hw1⟩) hw0
+    linarith [hψ0, hshift]
+  have htail : 2 * Real.pi ≤ y → 0 ≤ φ y := by
+    intro hy2
+    have hcos := Real.neg_one_le_cos y
+    have hsin := Real.neg_one_le_sin y
+    have hcoef : 0 ≤ 2 / Real.pi := div_nonneg two_pos.le Real.pi_pos.le
+    have hdiv : 2 / Real.pi ≤ 1 := (div_le_one Real.pi_pos).2 Real.two_le_pi
+    have hbase : 0 ≤ (2 / Real.pi) * (2 * Real.pi - 1) - 2 := by
+      have h : (2 / Real.pi) * (2 * Real.pi - 1) - 2 = 2 - 2 / Real.pi := by field_simp; ring
+      linarith
+    have hgrow : (2 / Real.pi) * (2 * Real.pi - 1) - 2 ≤ (2 / Real.pi) * (y - 1) - 2 :=
+      sub_le_sub_right (mul_le_mul_of_nonneg_left (by linarith) hcoef) _
+    have hcos' : -2 ≤ Real.cos y - 1 := by linarith
+    have hsin' : (2 / Real.pi) * (y - 1) ≤ (2 / Real.pi) * (y + Real.sin y) :=
+      mul_le_mul_of_nonneg_left (by linarith) hcoef
+    dsimp [φ]
+    linarith
+  have hφ : 0 ≤ φ y := by
+    by_cases h2 : 2 * Real.pi ≤ y
+    · exact htail h2
+    · have h2' : y < 2 * Real.pi := lt_of_not_ge h2
+      by_cases hπ : y ≤ Real.pi
+      · by_cases hx : y ≤ x0
+        · have hle := hinc (Set.mem_Icc.mpr ⟨le_rfl, hx0_pos.le⟩)
+            (Set.mem_Icc.mpr ⟨hy, hx⟩) hy
+          linarith [hφ0]
+        · have hx' : x0 ≤ y := le_of_not_ge hx
+          have hle := hdec (Set.mem_Icc.mpr ⟨hx', hπ⟩)
+            (Set.mem_Icc.mpr ⟨hx0_lt.le, le_rfl⟩) hπ
+          linarith [hφπ]
+      · exact hmid y (le_of_not_ge hπ) h2'.le
+  have hdef : φ y = Real.cos y - 1 + (2 / Real.pi) * (y + Real.sin y) := rfl
+  linarith
+
+
+/-- Equal weights sit halfway above the lower branch. -/
+theorem two_level_excitationAbove (E : Bool → ℝ) :
+    excitationAbove ProbDist.uniformBit E (E false) = (E true - E false) / 2 := by
+  unfold excitationAbove meanEnergy
+  simp only [Fintype.sum_bool, uniformBit_prob]
+  ring
+
+/-- Orthogonality takes at least `π/2` units of action above a spectral lower bound. -/
+theorem margolus_levitin_action_ge (p : ProbDist ι) (E : ι → ℝ) (E₀ : ℝ)
+    (hE : ∀ i, E₀ ≤ E i) {ħ t : ℝ} (hħ : 0 < ħ) (ht : 0 ≤ t)
+    (hw : overlap p E ħ t = 0) :
+    Real.pi / 2 ≤ excitationAbove p E E₀ * (t / ħ) := by
+  let θ := fun i => (E i - E₀) * (t / ħ)
+  have hθ (i) : 0 ≤ θ i := mul_nonneg (sub_nonneg.mpr (hE i)) (div_nonneg ht hħ.le)
+  have hcenter : (∑ i, (p.prob i : ℂ) * phase (θ i)) = 0 := by
+    calc
+      (∑ i, (p.prob i : ℂ) * phase (θ i)) =
+          overlap p E ħ t * phase (-E₀ * (t / ħ)) := by
+        rw [overlap, Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [mul_assoc, ← phase_add]
+        congr 2
+        dsimp [θ]
+        ring
+      _ = 0 := by rw [hw, zero_mul]
+  have hcos : (∑ i, p.prob i * Real.cos (θ i)) = 0 := by
+    have h := congrArg Complex.reCLM hcenter
+    simpa only [map_sum, Complex.reCLM_apply, Complex.zero_re, Complex.mul_re,
+      Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, phase_re] using h
+  have hsin : (∑ i, p.prob i * Real.sin (θ i)) = 0 := by
+    have h := congrArg Complex.imCLM hcenter
+    simp only [map_sum, Complex.imCLM_apply, Complex.zero_im, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, mul_zero, add_zero, phase_im] at h
+    simpa using (neg_eq_zero.mp (by simpa [Finset.sum_neg_distrib] using h))
+  have hchord := Finset.sum_le_sum (s := (Finset.univ : Finset ι)) fun i _ =>
+    mul_le_mul_of_nonneg_left (cos_ml_chord (hθ i)) (p.nonneg i)
+  rw [hcos] at hchord
+  have hsum :
+      (∑ i, p.prob i * (1 - (2 / Real.pi) * (θ i + Real.sin (θ i)))) =
+        1 - (2 / Real.pi) * ∑ i, p.prob i * θ i := by
+    calc
+      _ = ∑ i, (p.prob i - (2 / Real.pi) * (p.prob i * (θ i + Real.sin (θ i)))) := by
+        exact Finset.sum_congr rfl fun _ _ => by ring
+      _ = ∑ i, p.prob i - (2 / Real.pi) * ∑ i, p.prob i * (θ i + Real.sin (θ i)) := by
+        rw [Finset.sum_sub_distrib, Finset.mul_sum]
+      _ = 1 - (2 / Real.pi) * (∑ i, p.prob i * θ i + ∑ i, p.prob i * Real.sin (θ i)) := by
+        have hsplit : ∑ i, p.prob i * (θ i + Real.sin (θ i)) =
+            ∑ i, (p.prob i * θ i + p.prob i * Real.sin (θ i)) :=
+          Finset.sum_congr rfl fun _ _ => by ring
+        rw [p.sum_eq_one, hsplit, Finset.sum_add_distrib]
+      _ = _ := by rw [hsin, add_zero]
+  rw [hsum] at hchord
+  have haction : Real.pi / 2 ≤ ∑ i, p.prob i * θ i := by
+    have hcoef : 0 ≤ Real.pi / 2 := Real.pi_div_two_pos.le
+    have hscaled := mul_le_mul_of_nonneg_left hchord hcoef
+    have hcancel : (Real.pi / 2) * (2 / Real.pi) = 1 := by field_simp
+    have hrew : (Real.pi / 2) * (1 - (2 / Real.pi) * ∑ i, p.prob i * θ i) =
+        Real.pi / 2 - ∑ i, p.prob i * θ i := by
+      rw [mul_sub, mul_one, ← mul_assoc, hcancel, one_mul]
+    rw [hrew] at hscaled
+    linarith
+  have hmean : ∑ i, p.prob i * θ i = excitationAbove p E E₀ * (t / ħ) := by
+    calc
+      ∑ i, p.prob i * θ i = (∑ i, p.prob i * (E i - E₀)) * (t / ħ) := by
+        dsimp [θ]
+        have hassoc : ∀ i, p.prob i * ((E i - E₀) * (t / ħ)) =
+            p.prob i * (E i - E₀) * (t / ħ) := by
+          intro i; ring
+        simp_rw [hassoc, ← Finset.sum_mul]
+      _ = (meanEnergy p E - E₀) * (t / ħ) := by
+        congr 1
+        unfold meanEnergy
+        have hsub : ∀ i, p.prob i * (E i - E₀) = p.prob i * E i - p.prob i * E₀ := by
+          intro i; ring
+        rw [Finset.sum_congr rfl fun i _ => hsub i, Finset.sum_sub_distrib, ← Finset.sum_mul,
+          p.sum_eq_one, one_mul]
+      _ = _ := rfl
+  linarith
+
+/-- The Margolus–Levitin orthogonality time for a finite diagonal coupling. -/
+theorem margolus_levitin_time_ge (p : ProbDist ι) (E : ι → ℝ) (E₀ : ℝ)
+    (hE : ∀ i, E₀ ≤ E i) {ħ t : ℝ} (hħ : 0 < ħ) (ht : 0 ≤ t)
+    (hw : overlap p E ħ t = 0) :
+    Real.pi * ħ / (2 * excitationAbove p E E₀) ≤ t := by
+  have h := margolus_levitin_action_ge p E E₀ hE hħ ht hw
+  have hexc : 0 < excitationAbove p E E₀ :=
+    pos_of_mul_pos_left (Real.pi_div_two_pos.trans_le h) (div_nonneg ht hħ.le)
+  rw [← mul_div_assoc, le_div_iff₀ hħ] at h
+  apply (div_le_iff₀ (mul_pos two_pos hexc)).mpr
+  linarith
+
 /-- Newtonian two-branch joint orthogonality requires equal weights, so its minimum time is
 `π ħ` divided by the full energy gap. -/
 theorem gravitational_write_time_ge {G m₁ m₂ d dx ħ t : ℝ}
@@ -599,18 +873,31 @@ theorem gravitational_write_time_ge {G m₁ m₂ d dx ħ t : ℝ}
     (hħ : 0 < ħ) (ht : 0 ≤ t)
     (hw : overlap p (newtonianEnergy G m₁ m₂ d dx) ħ t = 0) :
     Real.pi * ħ / (G * m₁ * m₂ * dx / (d * (d + dx))) ≤ t := by
-  have h := write_time_ge p _ hħ ht hw
-  rw [two_level_uniform_of_write p _ hw] at h
-  rw [two_level_energySpread, newtonian_energy_gap G m₁ m₂ hd hdx.le,
-    abs_of_nonneg (by positivity)] at h
-  convert h using 1
-  congr 1
-  ring
+  have hgap := newtonian_energy_gap G m₁ m₂ hd hdx.le
+  have hpos : 0 ≤ G * m₁ * m₂ * dx / (d * (d + dx)) := by positivity
+  have horder : newtonianEnergy G m₁ m₂ d dx false ≤
+      newtonianEnergy G m₁ m₂ d dx true := by linarith [hgap, hpos]
+  have hmin : ∀ b, newtonianEnergy G m₁ m₂ d dx false ≤
+      newtonianEnergy G m₁ m₂ d dx b := by
+    intro b
+    cases b
+    · exact le_rfl
+    · exact horder
+  have h := margolus_levitin_time_ge p (newtonianEnergy G m₁ m₂ d dx)
+    (newtonianEnergy G m₁ m₂ d dx false) hmin hħ ht hw
+  rw [two_level_uniform_of_write p _ hw, two_level_excitationAbove, hgap] at h
+  have hden : Real.pi * ħ / (G * m₁ * m₂ * dx / (d * (d + dx))) =
+      Real.pi * ħ / (2 * ((G * m₁ * m₂ * dx / (d * (d + dx))) / 2)) := by
+    field_simp
+  rw [hden]
+  exact h
 
 #print axioms phase_add
 #print axioms phase_norm
 #print axioms phase_re
+#print axioms phase_im
 #print axioms cos_quadratic
+#print axioms cos_ml_chord
 #print axioms write_action_ge
 #print axioms write_time_ge
 #print axioms max_write_rate
@@ -620,6 +907,7 @@ theorem gravitational_write_time_ge {G m₁ m₂ d dx ħ t : ℝ}
 #print axioms uniformBit_prob
 #print axioms two_level_uniform_of_write
 #print axioms two_level_energySpread
+#print axioms two_level_excitationAbove
 #print axioms two_level_overlap_norm
 #print axioms two_level_first_write
 #print axioms phase_conj
@@ -645,6 +933,8 @@ theorem gravitational_write_time_ge {G m₁ m₂ d dx ħ t : ℝ}
 #print axioms landauer_heat_rate_le
 #print axioms saturated_heat_rate_eq
 #print axioms newtonian_energy_gap
+#print axioms margolus_levitin_action_ge
+#print axioms margolus_levitin_time_ge
 #print axioms gravitational_write_time_ge
 
 end

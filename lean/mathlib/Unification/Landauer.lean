@@ -456,6 +456,25 @@ theorem heat_ge_k_mul_T_mul_entropy_drop {bath : ThermalBath}
     bath.k * bath.T * (shannonEntropy proc.initial - shannonEntropy proc.final) ≤ proc.heat :=
   heat_ge_of_second_law proc
 
+/-- Entropy production is nonnegative once the heat meets the entropy drop.
+    This is the converse bookkeeping identity for `heat_ge_of_second_law`: a transition
+    whose heat is at least `k_B T (S(initial) - S(final))` satisfies the Clausius field.
+    `Unification.GibbsClausius` supplies that heat bound from the Kullback–Leibler gap
+    for Gibbs relaxation and for detailed-balance protocols. -/
+theorem second_law_of_heat_ge_entropy_drop {bath : ThermalBath}
+    (initial final : ProbDist Ω) {heat : ℝ}
+    (hQ : bath.kT * (shannonEntropy initial - shannonEntropy final) ≤ heat) :
+    gibbsEntropy bath.k final - gibbsEntropy bath.k initial + bath.entropyChange heat ≥ 0 := by
+  unfold gibbsEntropy ThermalBath.entropyChange
+  have hrew :
+      bath.k * shannonEntropy final - bath.k * shannonEntropy initial + heat / bath.T =
+        (heat - bath.kT * (shannonEntropy initial - shannonEntropy final)) / bath.T := by
+    unfold ThermalBath.kT
+    field_simp [bath.hT.ne']
+    ring
+  rw [hrew]
+  exact div_nonneg (sub_nonneg.mpr hQ) bath.hT.le
+
 /-- Erasing any distribution `initial` to a deterministic point mass `ω₀` delivers heat
     at least `k_B T S(initial)` to the bath (Landauer 1961, IBM J. Res. Dev. 5:183). -/
 theorem erasure_to_pointMass_heat_ge [DecidableEq Ω] {bath : ThermalBath}
@@ -702,6 +721,7 @@ end Unification.Landauer
 #print axioms Unification.Landauer.ThermalBath.kT_pos
 #print axioms Unification.Landauer.heat_ge_of_second_law
 #print axioms Unification.Landauer.heat_ge_k_mul_T_mul_entropy_drop
+#print axioms Unification.Landauer.second_law_of_heat_ge_entropy_drop
 #print axioms Unification.Landauer.erasure_to_pointMass_heat_ge
 #print axioms Unification.Landauer.landauer_bit_erasure
 #print axioms Unification.Landauer.landauer_two_state_erasure

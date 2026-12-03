@@ -11,12 +11,15 @@ Matches the exact algebraic conventions formalised in:
 """
 
 from .triads import (
+    TriadChannels,
     TriadSet,
     adjugate_2x2,
     bicoherence_sq,
     bicoherence_triads,
     compute_triad_slices_batch,
     compute_triad_slices_exact,
+    compute_triad_slices_extended_exact,
+    extract_triad_channels,
     field_energy,
     is_pos_wave,
     leray_project_field,
@@ -26,6 +29,7 @@ from .triads import (
     scale_flux,
     select_band_triads,
     separating_test_2x2,
+    slice_m3_from_components,
     sym_tri_form_on_triad,
     to_fourier,
     to_physical,
@@ -40,7 +44,15 @@ from .surrogates import (
     translate_field,
     two_point_sign_symmetric,
 )
-from .stats import H1TestConfig, H1TestResult, evaluate_h1_test
+from .stats import (
+    ChannelAssay,
+    DistributionSummary,
+    H1EnsembleResult,
+    H1TestConfig,
+    H1TestResult,
+    evaluate_h1_ensemble,
+    evaluate_h1_test,
+)
 from .synthetic import (
     DNSResult,
     generate_coupled_triad_field,
@@ -49,12 +61,15 @@ from .synthetic import (
 )
 
 __all__ = [
+    "TriadChannels",
     "TriadSet",
     "adjugate_2x2",
     "bicoherence_sq",
     "bicoherence_triads",
     "compute_triad_slices_batch",
     "compute_triad_slices_exact",
+    "compute_triad_slices_extended_exact",
+    "extract_triad_channels",
     "field_energy",
     "is_pos_wave",
     "leray_project_field",
@@ -64,6 +79,7 @@ __all__ = [
     "scale_flux",
     "select_band_triads",
     "separating_test_2x2",
+    "slice_m3_from_components",
     "sym_tri_form_on_triad",
     "to_fourier",
     "to_physical",
@@ -75,8 +91,12 @@ __all__ = [
     "rademacher_surrogate_field",
     "translate_field",
     "two_point_sign_symmetric",
+    "ChannelAssay",
+    "DistributionSummary",
+    "H1EnsembleResult",
     "H1TestConfig",
     "H1TestResult",
+    "evaluate_h1_ensemble",
     "evaluate_h1_test",
     "DNSResult",
     "generate_coupled_triad_field",

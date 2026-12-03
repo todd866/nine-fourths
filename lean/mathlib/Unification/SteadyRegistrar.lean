@@ -237,12 +237,9 @@ noncomputable def quasistaticErasure (bath : ThermalBath) : ThermodynamicProcess
   initial := ProbDist.uniformBit
   final := ProbDist.pointMass false
   heat := bath.kT * Real.log 2
-  second_law := by
-    rw [gibbsEntropy_pointMass, gibbsEntropy_uniformBit, ThermalBath.entropyChange,
-      ThermalBath.kT]
-    have hT := bath.hT.ne'
-    field_simp
-    simp
+  second_law :=
+    second_law_of_heat_ge_entropy_drop _ _ <| by
+      rw [shannonEntropy_pointMass, shannonEntropy_uniformBit, sub_zero]
 
 /-- **Tightness.** For `w ≥ C ≥ 1` there is a registrar writing exactly `w` records with exactly
 `w − C` resets and heat exactly `(w − C) kT ln 2`. -/

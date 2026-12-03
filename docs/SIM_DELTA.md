@@ -39,6 +39,42 @@ Started 4 Dec 2026. The question: what do direct numerical simulations (DNS) of 
 | D3 | **Too early to tell.** Re ≤ 212 has essentially no inertial range. | Check the local slope across Re (Berera–Clark data). Larger runs are beyond our compute. |
 | D4 | **Forcing.** Band forcing and linear forcing set the large-scale phases differently. | Repeat D1 with both forcings. Hassanaly–Raman report insensitivity, but only at their lowest Re. |
 
+### D1 has a structural side (proof in text, two-model checked, not refereed)
+
+Status: a proof in text, checked by two models, not refereed.
+
+**Framing.** Turbulence is not a 3D system. It is a high-dimensional whole, and its *record* (the domain in which it is resolved and registered) is 3D. Below, "2D" and "3D" name the record domain, not the system.
+- K41's count reads Re^(9/4) = (Re^(3/4))³: the cube is the record dimension, and 3/4 is the scale law.
+- ω is a property of the whole's bracket, the three-way interaction.
+- The conjecture behind the programme, properly stated, is that the cost of the whole's interaction equals the size of the record it leaves. With a 2D record, the rigid-class version holds: cost = (record modes)^(ω/2). With a 3D record, it can only be shown at the writing interface, through dissipation.
+
+When the record domain is 2D, the structure-preserving discretisation (Zeitlin) works because the vorticity bracket on the sphere closes into the compact Lie algebras su(N). A rigidity argument (4 Dec 2026; `docs/CLOSURE_RIGIDITY.md` for the 2D-record case) asks the same question when the record domain is 3D.
+
+**Statement.** Consider sequences of finite-dimensional compact-type Lie algebras with these properties:
+- each receives a surjective, SO(4)-equivariant map from the divergence-free vector fields on S³;
+- their brackets are consistent on every fixed Lie word;
+- they converge in the L² norm.
+
+No such sequence exists. On S², the same class contains exactly the Zeitlin family. In words: *a whole whose record domain is 3D admits no finite compact-type closure; with a 2D record domain it admits exactly one (Zeitlin's).*
+
+**Sketch.**
+- Divergence-free fields on S³ split into Spin(4) types (a,b) with |a − b| = 1, each occurring once.
+- SO(4) is connected, so it acts by inner automorphisms. A parity rule on (a,b)⊗(a,b) then leaves only a short, bounded list of possible simple ideals (so(9), sp(6), g₂ and a few others), at most two of them, of dimension at most 248.
+- A bounded algebra cannot carry modes of arbitrarily high degree, so there is no converging family.
+
+**Limits, stated plainly.**
+- **Compact type is an assumption.** "Compact type" means a positive ad-invariant inner product. In 2D, enstrophy being a Casimir justifies it. In 3D nothing comparable does: helicity is indefinite, and enstrophy is not conserved.
+- **What exists is non-compact.** The known 3D closures are non-compact-type; Modin–Preston's axisymmetric model is su(N) ⋉ u(N)_ab. So the honest form of the result is: *the compact-type route that makes Zeitlin work in 2D is structurally closed in 3D*.
+- **The full connected SO(4) is needed.** Under one SU(2) factor alone, under SO(3), under O(4), or under a finite group, the argument fails.
+- **Higher dimensions (computed for d ≤ 6 within a search box; general d unproved).** The same search on S⁴, S⁵ and S⁶ under SO(d+1) (`check/closure_sd_search.py`, results in `check/closure_sd_results.txt`) finds only bounded algebras. The largest are so(14), so(20) and so(27), all built on the (2,0,…) representation. The box is classical types only, at most 3 summands and dim V ≤ 200. Run on S², the search recovers the Zeitlin family. Within this class, S² is the only dimension with a growing family.
+- **The torus is not a 3D/2D contrast.** Continuous translations on T³ give a no-go, but the same holds for T² in 2D, which is why Zeitlin's torus keeps only Z_N². The contrast is S² against S³.
+- **S²×S¹ is open.**
+- **Novelty is unknown.** No prior statement is known to us. Related mechanisms are Takhtajan's Nambu mechanics (CMP 160, 1994) and the non-associativity of fuzzy S³.
+
+**Consequence for D1.** When the record domain is 3D, no analogue of Zeitlin's method exists in this class. So every DNS on a 3D domain, including every published Lyapunov count, is computed on a non-structure-preserving truncation of the record.
+
+**The resolution study, reframed.** The resolution sweep compares the WHOLE (active unstable directions, D_KY) with the RECORD (resolved modes, ∝ (k_max)³). If the two separate as resolution increases at fixed Re, that is evidence that the whole and its record differ in size. If D_KY tracks the resolved-mode count, the count measures the record. Whether that truncation misses something the flow has is still the empirical question below.
+
 D1 and D2 are the experiments we can run ourselves on a single workstation. D1 is the resolution study neither paper did. Whichever way it comes out, the result is informative.
 
 ## Not claimed

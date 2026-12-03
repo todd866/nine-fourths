@@ -471,6 +471,74 @@ def compute_triad_slices_exact(
     return slices[0], slices[1], slices[2]
 
 
+def compute_triad_slices_extended_exact(
+    u_k1: np.ndarray,
+    u_k2: np.ndarray,
+    u_k3: np.ndarray,
+    k1: np.ndarray,
+    k2: np.ndarray,
+    k3: np.ndarray,
+    normalize: bool = False,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Compute ``(M0, M1, M2, M3)`` via literal ``Triads.symTriForm`` on ``(e0, e1)``.
+
+    ``M0, M1, M2`` match ``compute_triad_slices_exact`` (``Triads.wProbeVal 0, 1, 2``).
+    ``M3`` adds the in-plane quadrature probe ``p3(k2) = -i u2_par e2_par`` (the exact
+    in-plane counterpart to ``p2(k2) = -i u2_perp n_hat`` = ``Triads.wProbeVal 2``), giving
+        ``M3 = [[2 t_I, -t_R], [-t_R, 0]]``
+    so that the dual 3D separating commutator
+        ``S_perp = Whole.separatingTest(M2, M1, M3) = [[0, -4 y_I |T_par|^2], [4 y_I |T_par|^2, 0]]``
+    carries the sign of the 3D out-of-plane energy transfer ``-2 y_I`` into ``k2``.
+    """
+    e1_par, e2_par, e3_par, n_hat = triad_solenoidal_frame(k1, k2, k3)
+    u1_par = np.dot(u_k1, e1_par)
+    u2_par = np.dot(u_k2, e2_par)
+    u2_perp = np.dot(u_k2, n_hat)
+    u3_par = np.dot(u_k3, e3_par)
+    u3_perp = np.dot(u_k3, n_hat)
+
+    basis_k1 = [u1_par * e1_par, -1j * u1_par * e1_par]
+    basis_k3 = [u3_par * e3_par, u3_perp * n_hat]
+    probes_k2 = [
+        u2_par * e2_par + u2_perp * n_hat,
+        u2_par * e2_par,
+        -1j * u2_perp * n_hat,
+        -1j * u2_par * e2_par,
+    ]
+
+    slices = []
+    for r in range(4):
+        M = np.empty((2, 2), dtype=np.float64)
+        for i in range(2):
+            for j in range(2):
+                val = sym_tri_form_on_triad(
+                    basis_k1[i],
+                    basis_k3[i],
+                    basis_k1[j],
+                    basis_k3[j],
+                    probes_k2[r],
+                    k1,
+                    k2,
+                    k3,
+                )
+                M[i, j] = float(np.real(val))
+        slices.append(M)
+
+    if normalize:
+        w = (
+            float(np.linalg.norm(k2))
+            * float(np.linalg.norm(u_k1))
+            * float(np.linalg.norm(u_k2))
+            * float(np.linalg.norm(u_k3))
+        )
+        if w > 0.0:
+            slices = [M / w for M in slices]
+        else:
+            slices = [np.zeros((2, 2), dtype=np.float64) for _ in range(4)]
+
+    return slices[0], slices[1], slices[2], slices[3]
+
+
 # ---------------------------------------------------------------------------
 # Closed-Triad Selection in a Wavenumber Shell Band & Vectorised Batch Assay
 # ---------------------------------------------------------------------------
@@ -502,6 +570,7 @@ class TriadSet:
     n_hat: np.ndarray  # (N_T, 3) float64
     g_par: np.ndarray  # (N_T,) float64
     c13: np.ndarray  # (N_T,) float64
+    c31: np.ndarray  # (N_T,) float64
     k2_norm: np.ndarray  # (N_T,) float64
 
     @property
@@ -574,6 +643,7 @@ def build_triad_set(
         n_hat=n_hat,
         g_par=g_par,
         c13=c13,
+        c31=c31,
         k2_norm=k2_norm,
     )
 
@@ -857,6 +927,115 @@ def compute_triad_slices_batch(
         triads.g_par,
         triads.c13,
         weights=w if normalize else None,
+    )
+
+
+def slice_m3_from_components(
+    u1_par: np.ndarray,
+    u2_par: np.ndarray,
+    u3_par: np.ndarray,
+    g_par: np.ndarray,
+    weights: np.ndarray | None = None,
+) -> np.ndarray:
+    """Build batched ``2x2`` in-plane quadrature response slice ``M3`` of shape ``(N_T, 2, 2)``.
+
+    Algebraically identical to ``compute_triad_slices_extended_exact``'s 4th slice
+    (probe ``p3(k2) = -i u2_par e2_par`` on basis ``e0, e1``):
+        ``M3 = [[2 t_I, -t_R], [-t_R, 0]]``,
+    giving ``Whole.separatingTest(M2, M1, M3) = [[0, -4 y_I |T_par|^2], [4 y_I |T_par|^2, 0]]``.
+    """
+    t_par = 1j * g_par * (u1_par * u2_par * u3_par)
+    if weights is not None:
+        inv_w = np.where(weights > 0.0, 1.0 / np.where(weights > 0.0, weights, 1.0), 0.0)
+        t_par = t_par * inv_w
+
+    t_r = t_par.real
+    t_i = t_par.imag
+    n = t_r.shape[0]
+    M3 = np.empty((n, 2, 2), dtype=np.float64)
+    M3[:, 0, 0] = 2.0 * t_i
+    M3[:, 0, 1] = -t_r
+    M3[:, 1, 0] = -t_r
+    M3[:, 1, 1] = 0.0
+    return M3
+
+
+@dataclass(frozen=True)
+class TriadChannels:
+    """Per-triad normalised transfer channels and separating-test scalars (Amendment 1).
+
+    Every quantity is strictly invariant under ``O(3)`` rotations/reflections (including
+    ``n_hat -> -n_hat``), spatial translations (``Triads.translate``), and triad negation
+    ``(k1, k2, k3) -> (-k1, -k2, -k3)``.
+
+    Exact energy transfer into ``{+-k2}`` normalised by ``W = |k2| |u1| |u2| |u3|``:
+        ``transfer_full_k2 = Re(triForm(u, u, u_{+-k2})) / W``
+        ``                 = 2 t_R - 2 y_I - 2 y31_I``
+    where:
+    - ``2 t_R`` is the in-plane (2D-like, ``||,|| -> ||``) transfer into ``k2``,
+    - ``-2 y_I = -(M2)_{11}`` is the primary 3D out-of-plane (``u1_par u3_perp -> u2_perp``)
+      transfer into ``k2`` (matching ``Triads.wBasisVal`` / ``Triads.wProbeVal 2``),
+    - ``-2 y31_I`` is the complementary 3D out-of-plane (``u3_par u1_perp -> u2_perp``)
+      transfer into ``k2``,
+    - ``s_hat = 4 t_R |Y|^2 = Whole.separatingTest(M0, M1, M2)_{01}`` (original primary),
+    - ``s_perp = -4 y_I |T_par|^2 = Whole.separatingTest(M2, M1, M3)_{01}`` (Amendment 1
+      co-primary 3D out-of-plane separating scalar).
+    """
+
+    t_par_norm: np.ndarray  # (N_T,) complex128: T_par / W = t_R + i t_I
+    y_val_norm: np.ndarray  # (N_T,) complex128: Y / W = y_R + i y_I
+    y31_val_norm: np.ndarray  # (N_T,) complex128: Y_31 / W = y31_R + i y31_I
+    t_r: np.ndarray  # (N_T,) float64
+    y_i: np.ndarray  # (N_T,) float64
+    transfer_inplane: np.ndarray  # (N_T,) float64: 2 t_R
+    transfer_outplane: np.ndarray  # (N_T,) float64: -2 y_I
+    transfer_outplane_y31: np.ndarray  # (N_T,) float64: -2 y31_I
+    transfer_outplane_total: np.ndarray  # (N_T,) float64: -2 (y_I + y31_I)
+    transfer_full_k2: np.ndarray  # (N_T,) float64: 2 t_R - 2 y_I - 2 y31_I
+    s_hat: np.ndarray  # (N_T,) float64: 4 t_R |Y|^2
+    s_perp: np.ndarray  # (N_T,) float64: -4 y_I |T_par|^2
+    M3: np.ndarray  # (N_T, 2, 2) float64
+
+
+def extract_triad_channels(u_hat: np.ndarray, triads: TriadSet) -> TriadChannels:
+    """Compute all normalised per-triad transfer channels and separating scalars."""
+    u1_par, u2_par, u2_perp, u3_par, u3_perp, w = extract_triad_components(u_hat, triads)
+    u1 = u_hat[triads.idx1]
+    u1_perp = np.einsum("ij,ij->i", u1, triads.n_hat)
+
+    inv_w = np.where(w > 0.0, 1.0 / np.where(w > 0.0, w, 1.0), 0.0)
+    t_par_norm = 1j * triads.g_par * (u1_par * u2_par * u3_par) * inv_w
+    y_val_norm = triads.c13 * (u1_par * u2_perp * u3_perp) * inv_w
+    y31_val_norm = triads.c31 * (u3_par * u1_perp * u2_perp) * inv_w
+
+    t_r = t_par_norm.real
+    y_i = y_val_norm.imag
+    y31_i = y31_val_norm.imag
+
+    transfer_inplane = 2.0 * t_r
+    transfer_outplane = -2.0 * y_i
+    transfer_outplane_y31 = -2.0 * y31_i
+    transfer_outplane_total = transfer_outplane + transfer_outplane_y31
+    transfer_full_k2 = transfer_inplane + transfer_outplane_total
+
+    s_hat = 4.0 * t_r * (np.abs(y_val_norm) ** 2)
+    s_perp = -4.0 * y_i * (np.abs(t_par_norm) ** 2)
+    M3 = slice_m3_from_components(u1_par, u2_par, u3_par, triads.g_par, weights=w)
+
+    return TriadChannels(
+        t_par_norm=t_par_norm,
+        y_val_norm=y_val_norm,
+        y31_val_norm=y31_val_norm,
+        t_r=t_r,
+        y_i=y_i,
+        transfer_inplane=transfer_inplane,
+        transfer_outplane=transfer_outplane,
+        transfer_outplane_y31=transfer_outplane_y31,
+        transfer_outplane_total=transfer_outplane_total,
+        transfer_full_k2=transfer_full_k2,
+        s_hat=s_hat,
+        s_perp=s_perp,
+        M3=M3,
     )
 
 

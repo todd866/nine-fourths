@@ -10,6 +10,7 @@ import Unification.QuantumClassical
 import Unification.Landauer
 import Unification.WriteRate
 import Unification.WriteFluctuation
+import Unification.GibbsClausius
 import Unification.Registration
 import Unification.Turbulence
 import Unification.Triads
@@ -64,3 +65,4 @@ import Unification.BracketReductions
 import Unification.RecordAnomaly
 import Unification.RecordPrice
 import Unification.FeedbackBound
+import Unification.ClosureRigidity

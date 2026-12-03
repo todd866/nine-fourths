@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from h1_dns.stats import H1TestConfig, evaluate_h1_test
+from h1_dns.stats import H1TestConfig, evaluate_h1_ensemble, evaluate_h1_test
 from h1_dns.synthetic import (
     generate_coupled_triad_field,
     generate_gaussian_solenoidal_field,
@@ -75,10 +75,10 @@ def main() -> int:
     results["b_coupled"]["max_mode_energy_diff"] = max_spec_diff
 
     # ------------------------------------------------------------------
-    # (c) Forced 3D pseudo-spectral Navier-Stokes DNS (N = 48)
+    # (c) Forced 3D pseudo-spectral Navier-Stokes DNS (N = 48, original 4-snap run)
     # ------------------------------------------------------------------
     print("\n" + "=" * 72)
-    print("VALIDATION (c): Forced 3D pseudo-spectral Navier-Stokes DNS (N = 48)")
+    print("VALIDATION (c): Forced 3D pseudo-spectral Navier-Stokes DNS (N = 48, T = 8.0)")
     print("=" * 72)
     dns = run_forced_ns_dns(
         N=48,
@@ -126,12 +126,16 @@ def main() -> int:
             f"  snap {idx} (t={t_s:.2f}): T_S={r_s.T_S_vs_phase.observed:+.4e} "
             f"(z_ph={r_s.T_S_vs_phase.z_score:+.2f}, p_ph={r_s.T_S_vs_phase.p_value_two_sided:.4f}; "
             f"z_sg={r_s.T_S_vs_sign.z_score:+.2f}, p_sg={r_s.T_S_vs_sign.p_value_two_sided:.4f}) | "
-            f"T_band={r_s.T_band_vs_phase.observed:+.4e} (p_ph={r_s.T_band_vs_phase.p_value_two_sided:.4f}) | "
-            f"b2_par={r_s.b2_par_vs_phase.observed:.4e} (z={r_s.b2_par_vs_phase.z_score:+.2f}) | "
-            f"b2_perp={r_s.b2_perp_vs_phase.observed:.4e} (z={r_s.b2_perp_vs_phase.z_score:+.2f}) | "
-            f"Pi={r_s.scale_flux_mid:+.4e} | verdict={r_s.verdict}"
+            f"T_S_perp={r_s.T_S_perp_vs_phase.observed:+.4e} "
+            f"(z_ph={r_s.T_S_perp_vs_phase.z_score:+.2f}, p_ph={r_s.T_S_perp_vs_phase.p_value_two_sided:.4f}) | "
+            f"-2y_I={r_s.channels['transfer_outplane'].distribution.mean:+.4e} "
+            f"(z_ph={r_s.channels['transfer_outplane'].vs_phase.z_score:+.2f}) | "
+            f"Pi={r_s.scale_flux_mid:+.4e} | verdict={r_s.verdict} | verdict_perp={r_s.verdict_perp}"
         )
         snap_summaries.append({"t": t_s, **r_s.to_dict()})
+
+    ens_c_4 = evaluate_h1_ensemble(dns.snapshots, cfg_48, is_fourier=True, triads=triads_48)
+    print("\n" + ens_c_4.format_summary("Validation (c): 4-snapshot ensemble (N=48, N_T=2000)"))
 
     results["c_dns"] = {
         "dns_meta": {
@@ -154,6 +158,92 @@ def main() -> int:
         },
         "final_snapshot": res_c_final.to_dict(),
         "snapshots": snap_summaries,
+        "ensemble_4snaps_2k": ens_c_4.to_dict(),
+    }
+
+    # ------------------------------------------------------------------
+    # (c-long) Longer forced 3D NS DNS (N = 48, T = 20.0, 20 stationary snapshots)
+    # ------------------------------------------------------------------
+    print("\n" + "=" * 72)
+    print("VALIDATION (c-long): Forced 3D NS DNS (N = 48, T = 20.0, 20 stationary snapshots)")
+    print("=" * 72)
+    dns_long = run_forced_ns_dns(
+        N=48,
+        nu=0.018,
+        eps_force=0.30,
+        k_force_max=2.0,
+        dt=0.005,
+        n_steps=4000,
+        n_snapshots=20,
+        spinup_fraction=0.25,
+        seed=20261204,
+    )
+    print(
+        f"Long DNS finished in {dns_long.wall_seconds:.2f} s | N={dns_long.N}, nu={dns_long.nu}, "
+        f"T={dns_long.t_final:.2f} ({dns_long.eddy_turnovers:.2f} eddy turnovers)"
+    )
+    print(
+        f"Final state: E={dns_long.energy_history[-1]:.4f}, diss={dns_long.dissipation_history[-1]:.4f}, "
+        f"Re_lambda={dns_long.re_lambda_final:.1f}, kmax*eta={dns_long.kmax_eta_final:.3f}, "
+        f"Pi_mid={dns_long.scale_flux_history[-1]:+.5f}"
+    )
+
+    ens_long_2k = evaluate_h1_ensemble(dns_long.snapshots, cfg_48, is_fourier=True, triads=triads_48)
+    print("\n" + ens_long_2k.format_summary("Validation (c-long): 20-snapshot ensemble (N=48, N_T=2000)"))
+
+    cfg_48_10k = H1TestConfig(
+        k_min=3.0,
+        k_max=14.0,
+        n_triads=10000,
+        n_surrogates=500,
+        alpha=0.01,
+        z_floor=3.0,
+        triad_seed=20261204,
+        phase_seed=100001,
+        sign_seed=200001,
+    )
+    triads_48_10k = select_band_triads(
+        N=48,
+        k_min=cfg_48_10k.k_min,
+        k_max=cfg_48_10k.k_max,
+        n_triads=cfg_48_10k.n_triads,
+        seed=cfg_48_10k.triad_seed,
+    )
+    ens_long_10k = evaluate_h1_ensemble(
+        dns_long.snapshots, cfg_48_10k, is_fourier=True, triads=triads_48_10k
+    )
+    print("\n" + ens_long_10k.format_summary("Validation (c-long): 20-snapshot ensemble (N=48, N_T=10000)"))
+
+    res_long_final_10k = evaluate_h1_test(
+        dns_long.u_hat_final, cfg_48_10k, is_fourier=True, triads=triads_48_10k
+    )
+    print("\n" + res_long_final_10k.format_summary("Validation (c-long): Final snapshot only (N=48, N_T=10000)"))
+
+    results["c_dns_long"] = {
+        "dns_meta": {
+            "N": dns_long.N,
+            "nu": dns_long.nu,
+            "eps_force": dns_long.eps_force,
+            "dt": dns_long.dt,
+            "n_steps": dns_long.n_steps,
+            "t_final": dns_long.t_final,
+            "n_snapshots": len(dns_long.snapshots),
+            "snapshot_t_start": float(dns_long.snapshot_times[0]),
+            "snapshot_t_end": float(dns_long.snapshot_times[-1]),
+            "eddy_turnovers": dns_long.eddy_turnovers,
+            "wall_seconds": dns_long.wall_seconds,
+            "energy_final": float(dns_long.energy_history[-1]),
+            "dissipation_final": float(dns_long.dissipation_history[-1]),
+            "re_lambda_final": dns_long.re_lambda_final,
+            "kmax_eta_final": dns_long.kmax_eta_final,
+            "scale_flux_final": float(dns_long.scale_flux_history[-1]),
+            "scale_flux_stationary_mean": float(
+                np.mean(dns_long.scale_flux_history[len(dns_long.scale_flux_history) // 4 :])
+            ),
+        },
+        "ensemble_20snaps_2k": ens_long_2k.to_dict(),
+        "ensemble_20snaps_10k": ens_long_10k.to_dict(),
+        "final_snapshot_10k": res_long_final_10k.to_dict(),
     }
 
     out_json = Path(__file__).resolve().parent / "validation_summary.json"

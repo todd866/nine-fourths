@@ -1782,20 +1782,12 @@ noncomputable def coldBathBitErasure (envBath : Landauer.ThermalBath) (TH : ℝ)
   initial := Landauer.ProbDist.uniformBit
   final := Landauer.ProbDist.pointMass b₀
   heat := envBath.k * TH * Real.log 2
-  second_law := by
-    rw [Landauer.gibbsEntropy_pointMass, Landauer.gibbsEntropy_uniformBit]
-    unfold Landauer.ThermalBath.entropyChange
-    have hk := envBath.hk
-    have hTe := envBath.hT
-    have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
-    have hratio : 1 ≤ TH / envBath.T := (one_le_div hTe).mpr hT
-    have hrew : (0 : ℝ) - envBath.k * Real.log 2 +
-        (envBath.k * TH * Real.log 2) / envBath.T =
-        envBath.k * Real.log 2 * (TH / envBath.T - 1) := by
-      field_simp [hTe.ne']
-      ring
-    rw [hrew]
-    exact mul_nonneg (mul_nonneg hk.le hlog.le) (sub_nonneg.mpr hratio)
+  second_law :=
+    Landauer.second_law_of_heat_ge_entropy_drop _ _ <| by
+      rw [Landauer.shannonEntropy_pointMass, Landauer.shannonEntropy_uniformBit, sub_zero]
+      unfold Landauer.ThermalBath.kT
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hT envBath.hk.le) (Real.log_pos one_lt_two).le
 
 /-- (KN4, Cold-Bath Irreversibility) When horizon energy `δE = k_B T_H ln 2` per erased bit is
     absorbed by a colder exterior `Landauer.ThermalBath` (`0 < T_env < T_H`), total Clausius

@@ -10,7 +10,13 @@ import pytest
 
 import fetch_jhtdb
 from h1_dns.cli import apply_3d_tukey_window, main as cli_main
-from h1_dns.stats import H1TestConfig, _evaluate_surrogate_batch, evaluate_h1_test
+from h1_dns.stats import (
+    H1TestConfig,
+    _evaluate_channel_surrogates,
+    _evaluate_surrogate_batch,
+    evaluate_h1_ensemble,
+    evaluate_h1_test,
+)
 from h1_dns.surrogates import (
     TriadSurrogateSampler,
     gaussian_spectrum_matched_field,
@@ -32,7 +38,9 @@ from h1_dns.triads import (
     build_triad_set,
     compute_triad_slices_batch,
     compute_triad_slices_exact,
+    compute_triad_slices_extended_exact,
     dealias_mask,
+    extract_triad_channels,
     extract_triad_components,
     field_energy,
     grid_wavevectors,
@@ -47,6 +55,8 @@ from h1_dns.triads import (
     shell_spectrum,
     to_fourier,
     to_physical,
+    tri_form_on_triad,
+    triad_solenoidal_frame,
     wave_sign,
     witness_field_values,
 )
@@ -523,3 +533,203 @@ def test_fetch_jhtdb_spec_and_dry_run(monkeypatch: pytest.MonkeyPatch, capsys: p
     captured = capsys.readouterr().out
     assert "192.00 MiB" in captured
     assert "FAKE_SECRET_TOKEN_XYZ" not in captured
+
+
+# ---------------------------------------------------------------------------
+# 6. Amendment 1: 3D Out-of-Plane Separating Component & Channel Instrumentation
+# ---------------------------------------------------------------------------
+
+
+def test_m3_s_perp_and_full_transfer_match_exact_sym_tri_form():
+    """Verify M3, S_perp = S(M2, M1, M3) = -4 y_I |T_par|^2, full transfer, and alternating obstruction."""
+    N = 16
+    u_hat = generate_gaussian_solenoidal_field(N=N, k_min=1.0, k_max=5.0, seed=501)
+    triads = select_band_triads(N=N, k_min=1.0, k_max=5.0, n_triads=35, seed=502)
+
+    M0_b, M1_b, M2_b = compute_triad_slices_batch(u_hat, triads, normalize=True)
+    ch = extract_triad_channels(u_hat, triads)
+    S_perp_b = separating_test_2x2(M2_b, M1_b, ch.M3)
+
+    for t in range(triads.n_triads):
+        k1, k2, k3 = triads.k1[t], triads.k2[t], triads.k3[t]
+        u1 = u_hat[tuple(k1 % N)]
+        u2 = u_hat[tuple(k2 % N)]
+        u3 = u_hat[tuple(k3 % N)]
+        M0_e, M1_e, M2_e, M3_e = compute_triad_slices_extended_exact(
+            u1, u2, u3, k1, k2, k3, normalize=True
+        )
+        assert np.allclose(ch.M3[t], M3_e, atol=1e-13)
+        S_perp_e = separating_test_2x2(M2_e, M1_e, M3_e)
+        assert np.allclose(S_perp_b[t], S_perp_e, atol=1e-13)
+        assert np.allclose(
+            S_perp_e,
+            [[0.0, ch.s_perp[t]], [-ch.s_perp[t], 0.0]],
+            atol=1e-13,
+        )
+        # Verify alternating trilinear obstruction: every permutation of (M0, M1, M2) yields +-s_hat
+        s_orig = separating_test_2x2(M0_e, M1_e, M2_e)[0, 1]
+        assert np.isclose(separating_test_2x2(M1_e, M2_e, M0_e)[0, 1], s_orig, atol=1e-13)
+        assert np.isclose(separating_test_2x2(M2_e, M0_e, M1_e)[0, 1], s_orig, atol=1e-13)
+        assert np.isclose(separating_test_2x2(M2_e, M1_e, M0_e)[0, 1], -s_orig, atol=1e-13)
+
+        # Verify full normalised triad transfer into k2 matches literal triForm(u, u, u_{+-k2}) / W
+        w = (
+            float(np.linalg.norm(k2))
+            * float(np.linalg.norm(u1))
+            * float(np.linalg.norm(u2))
+            * float(np.linalg.norm(u3))
+        )
+        exact_full = tri_form_on_triad(u1, u3, u1, u3, u2, k1, k2, k3).real / w
+        assert np.isclose(ch.transfer_full_k2[t], exact_full, atol=1e-13)
+        assert np.isclose(
+            ch.transfer_full_k2[t],
+            2.0 * ch.t_r[t] - 2.0 * ch.y_i[t] + ch.transfer_outplane_y31[t],
+            atol=1e-13,
+        )
+
+
+def test_s_perp_and_channels_invariances_and_2d_null():
+    """Verify translation invariance, triad-negation invariance, 2D null, and sign-symmetry null."""
+    N = 16
+    u_hat = generate_gaussian_solenoidal_field(N=N, k_min=1.0, k_max=5.0, seed=511)
+    triads = select_band_triads(N=N, k_min=1.0, k_max=5.0, n_triads=30, seed=512)
+    ch0 = extract_triad_channels(u_hat, triads)
+
+    # Spatial translation invariance
+    u_shift = translate_field(u_hat, shift=(1.13, -0.87, 2.41))
+    ch_s = extract_triad_channels(u_shift, triads)
+    for field_name in ("t_r", "y_i", "transfer_outplane", "transfer_full_k2", "s_hat", "s_perp"):
+        assert np.allclose(getattr(ch_s, field_name), getattr(ch0, field_name), atol=1e-13)
+
+    # Triad negation (k1, k2, k3) -> (-k1, -k2, -k3) invariance
+    neg_triads = build_triad_set(N, -triads.k1, -triads.k2, -triads.k3)
+    ch_n = extract_triad_channels(u_hat, neg_triads)
+    for field_name in ("t_r", "y_i", "transfer_outplane", "transfer_full_k2", "s_hat", "s_perp"):
+        assert np.allclose(getattr(ch_n, field_name), getattr(ch0, field_name), atol=1e-13)
+
+    # Purely 2D flow (k_z = 0, u_z = 0) has y_i == 0 and s_perp == 0 identically
+    u_2d = np.zeros_like(u_hat)
+    u_2d[:, :, 0, 0] = u_hat[:, :, 0, 0]
+    u_2d[:, :, 0, 1] = u_hat[:, :, 0, 1]
+    u_2d = leray_project_field(u_2d, zero_mean=True)
+    triads_all = select_band_triads(N=N, k_min=1.0, k_max=5.0, n_triads=300, seed=513)
+    planar = (triads_all.k1[:, 2] == 0) & (triads_all.k2[:, 2] == 0) & (triads_all.k3[:, 2] == 0)
+    t_2d = build_triad_set(N, triads_all.k1[planar], triads_all.k2[planar], triads_all.k3[planar])
+    ch_2d = extract_triad_channels(u_2d, t_2d)
+    assert np.allclose(ch_2d.y_i, 0.0, atol=1e-14)
+    assert np.allclose(ch_2d.s_perp, 0.0, atol=1e-14)
+    assert np.allclose(ch_2d.transfer_full_k2, 2.0 * ch_2d.t_r, atol=1e-14)
+
+    # Exact two-point sign-symmetric ensemble {+u, -u} gives exact zero mean for s_perp
+    ch_neg = extract_triad_channels(-u_hat, triads)
+    assert np.allclose(ch_neg.s_perp, -ch0.s_perp, atol=1e-14)
+
+
+def test_fast_channel_surrogates_match_full_grid_surrogate():
+    """Verify _evaluate_channel_surrogates matches full-grid phase_surrogate_field for all channels."""
+    N = 16
+    u_hat = generate_gaussian_solenoidal_field(N=N, k_min=1.0, k_max=5.0, seed=521)
+    triads = select_band_triads(N=N, k_min=1.0, k_max=5.0, n_triads=45, seed=522)
+
+    u_surr = phase_surrogate_field(u_hat, np.random.default_rng(523))
+    ch_full = extract_triad_channels(u_surr, triads)
+
+    # Extract exact per-triad phase multiplier F_t = f1 f2 f3 from u_surr / u_hat
+    u1_0, u2_0, u3_0 = u_hat[triads.idx1], u_hat[triads.idx2], u_hat[triads.idx3]
+    u1_s, u2_s, u3_s = u_surr[triads.idx1], u_surr[triads.idx2], u_surr[triads.idx3]
+    f1 = np.einsum("ij,ij->i", np.conj(u1_0), u1_s) / np.sum(np.abs(u1_0) ** 2, axis=1)
+    f2 = np.einsum("ij,ij->i", np.conj(u2_0), u2_s) / np.sum(np.abs(u2_0) ** 2, axis=1)
+    f3 = np.einsum("ij,ij->i", np.conj(u3_0), u3_s) / np.sum(np.abs(u3_0) ** 2, axis=1)
+    F_t = (f1 * f2 * f3)[None, :]
+
+    ch0 = extract_triad_channels(u_hat, triads)
+    fast = _evaluate_channel_surrogates(ch0.t_par_norm, ch0.y_val_norm, ch0.y31_val_norm, F_t)
+
+    assert np.isclose(fast["t_R"][0], float(np.mean(ch_full.t_r)), atol=1e-13)
+    assert np.isclose(fast["y_I"][0], float(np.mean(ch_full.y_i)), atol=1e-13)
+    assert np.isclose(fast["transfer_outplane"][0], float(np.mean(ch_full.transfer_outplane)), atol=1e-13)
+    assert np.isclose(fast["transfer_outplane_y31"][0], float(np.mean(ch_full.transfer_outplane_y31)), atol=1e-13)
+    assert np.isclose(fast["transfer_outplane_total"][0], float(np.mean(ch_full.transfer_outplane_total)), atol=1e-13)
+    assert np.isclose(fast["transfer_full_k2"][0], float(np.mean(ch_full.transfer_full_k2)), atol=1e-13)
+    assert np.isclose(fast["s_hat"][0], float(np.mean(ch_full.s_hat)), atol=1e-13)
+    assert np.isclose(fast["s_perp"][0], float(np.mean(ch_full.s_perp)), atol=1e-13)
+
+
+def test_amendment1_s_perp_detects_pure_3d_outplane_coupling_when_ts_is_blind():
+    """Lock ONLY the 3D out-of-plane channel u2_perp: original T_S stays NULL while T_S_perp DETECTS."""
+    N = 24
+    cfg = H1TestConfig(
+        k_min=2.0,
+        k_max=7.0,
+        n_triads=600,
+        n_surrogates=200,
+        alpha=0.01,
+        z_floor=3.0,
+        triad_seed=20261204,
+        phase_seed=100001,
+        sign_seed=200001,
+    )
+    triads = select_band_triads(N=N, k_min=cfg.k_min, k_max=cfg.k_max, n_triads=cfg.n_triads, seed=cfg.triad_seed)
+    u_gauss = generate_gaussian_solenoidal_field(N=N, k_min=1.0, k_max=7.0, seed=531)
+
+    # First verify Gaussian null gives NULL on both original and Amendment 1 verdicts
+    res_null = evaluate_h1_test(u_gauss, cfg, is_fourier=True, triads=triads)
+    assert res_null.verdict == "NULL"
+    assert res_null.verdict_perp == "NULL"
+    assert abs(res_null.two_point_sign_mean_T_S_perp) < 1e-15
+
+    # Now lock ONLY u2_perp toward forward 3D transfer (-y_I > 0) while leaving u2_par untouched
+    u_3d = u_gauss.copy()
+    order = np.argsort(triads.k2_norm, kind="stable")
+    seen_k2 = set()
+    for idx in order:
+        k2 = triads.k2[idx]
+        key = (int(k2[0]), int(k2[1]), int(k2[2]))
+        if key in seen_k2:
+            continue
+        seen_k2.add(key)
+        k1, k3 = triads.k1[idx], triads.k3[idx]
+        i1 = (int(k1[0]) % N, int(k1[1]) % N, int(k1[2]) % N)
+        i2 = (int(k2[0]) % N, int(k2[1]) % N, int(k2[2]) % N)
+        i3 = (int(k3[0]) % N, int(k3[1]) % N, int(k3[2]) % N)
+        im2 = ((-int(k2[0])) % N, (-int(k2[1])) % N, (-int(k2[2])) % N)
+        e1_par, e2_par, e3_par, n_hat = triad_solenoidal_frame(k1, k2, k3)
+        u1p = complex(np.dot(u_3d[i1], e1_par))
+        u2p = complex(np.dot(u_3d[i2], e2_par))
+        u2o = complex(np.dot(u_3d[i2], n_hat))
+        u3o = complex(np.dot(u_3d[i3], n_hat))
+        if abs(u1p) < 1e-14 or abs(u2o) < 1e-14 or abs(u3o) < 1e-14:
+            continue
+        target_phi2o = -np.angle(u1p * u3o) + 0.5 * np.pi
+        new_u2o = abs(u2o) * np.exp(1j * target_phi2o)
+        new_u2 = u2p * e2_par + new_u2o * n_hat
+        u_3d[i2] = new_u2
+        u_3d[im2] = np.conj(new_u2)
+
+    res_3d = evaluate_h1_test(u_3d, cfg, is_fourier=True, triads=triads)
+    # Original primary T_S = mean(4 t_R |Y|^2) is blind to pure out-of-plane phase locking
+    assert res_3d.verdict != "DETECTED"
+    assert res_3d.T_S_vs_phase.p_value_two_sided > 0.05
+    assert res_3d.T_S_vs_sign.p_value_two_sided > 0.05
+    assert abs(res_3d.T_S_vs_phase.z_score) < 3.0
+    assert abs(res_3d.T_S_vs_sign.z_score) < 3.0
+    # Amendment 1 co-primary T_S_perp detects it cleanly against both surrogate nulls
+    assert res_3d.verdict_perp == "DETECTED"
+    assert res_3d.T_S_perp_vs_phase.p_value_two_sided < 0.01
+    assert res_3d.T_S_perp_vs_sign.p_value_two_sided < 0.01
+    assert res_3d.T_S_perp_vs_phase.z_score >= 3.0
+    assert res_3d.T_S_perp_vs_sign.z_score >= 3.0
+    assert res_3d.channels["transfer_outplane"].vs_phase.z_score >= 3.0
+
+    # Also verify multi-snapshot ensemble assay on independent Gaussian vs 3D-coupled snapshots
+    gauss_snaps = [generate_gaussian_solenoidal_field(N=N, k_min=1.0, k_max=7.0, seed=600 + i) for i in range(3)]
+    ens_null = evaluate_h1_ensemble(gauss_snaps, cfg, is_fourier=True, triads=triads)
+    assert ens_null.verdict_T_S == "NULL"
+    assert ens_null.verdict_perp == "NULL"
+    assert ens_null.n_snapshots == 3
+
+    ens_3d = evaluate_h1_ensemble([u_3d, u_3d], cfg, is_fourier=True, triads=triads)
+    assert ens_3d.verdict_T_S == "NULL"
+    assert ens_3d.verdict_perp == "DETECTED"
+    payload = json.dumps(ens_3d.to_dict())
+    assert '"verdict_perp": "DETECTED"' in payload

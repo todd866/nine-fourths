@@ -60,14 +60,7 @@ private noncomputable def idealRun {T bits : ℕ} {bath : ThermalBath}
     process :=
       { run.process with
         heat := bath.kT * (shannonEntropy run.process.initial - shannonEntropy run.process.final)
-        second_law := by
-          have hT := bath.hT.ne'
-          unfold ThermalBath.entropyChange ThermalBath.kT gibbsEntropy
-          have hcancel (x : ℝ) : bath.k * bath.T * x / bath.T = bath.k * x := by
-            apply (div_eq_iff hT).2
-            ring
-          rw [hcancel]
-          linarith } }
+        second_law := second_law_of_heat_ge_entropy_drop _ _ le_rfl } }
 
 /-- For an available, shorter code with positive record entropy, the ideal code
 beats complete erasure and every lossless no-write continuation exactly at and after
@@ -177,14 +170,7 @@ noncomputable def idealEncodingProcess {H O : Type*} [Fintype H] [Fintype O]
       { initial := init
         final := fin
         heat := bath.kT * (shannonEntropy init - shannonEntropy fin)
-        second_law := by
-          have hT := bath.hT.ne'
-          unfold ThermalBath.entropyChange ThermalBath.kT gibbsEntropy
-          have hcancel (x : ℝ) : bath.k * bath.T * x / bath.T = bath.k * x := by
-            apply (div_eq_iff hT).2
-            ring
-          rw [hcancel]
-          linarith }
+        second_law := second_law_of_heat_ge_entropy_drop _ _ le_rfl }
     initial_eq := rfl
     final_eq := rfl }
 

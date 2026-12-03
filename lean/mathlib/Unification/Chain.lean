@@ -203,22 +203,19 @@ noncomputable def idealBitCycle (bath : Landauer.ThermalBath) :
     { initial := Landauer.ProbDist.uniformBit.prod (Landauer.ProbDist.pointMass false)
       final := Landauer.ProbDist.copyDist Landauer.ProbDist.uniformBit
       heat := 0
-      second_law := by
-        unfold Landauer.gibbsEntropy Landauer.ThermalBath.entropyChange
-        rw [Landauer.shannonEntropy_copyDist, Landauer.shannonEntropy_prod_pointMass]
-        simp }
+      second_law :=
+        Landauer.second_law_of_heat_ge_entropy_drop _ _ <| by
+          rw [Landauer.shannonEntropy_copyDist, Landauer.shannonEntropy_prod_pointMass, sub_self,
+            mul_zero] }
   write_init := rfl
   write_final := rfl
   reset :=
     { initial := Landauer.ProbDist.uniformBit
       final := Landauer.ProbDist.pointMass false
       heat := bath.kT * Real.log 2
-      second_law := by
-        unfold Landauer.gibbsEntropy Landauer.ThermalBath.entropyChange Landauer.ThermalBath.kT
-        rw [Landauer.shannonEntropy_pointMass, Landauer.shannonEntropy_uniformBit]
-        have hT : bath.T ≠ 0 := bath.hT.ne'
-        field_simp [hT]
-        linarith }
+      second_law :=
+        Landauer.second_law_of_heat_ge_entropy_drop _ _ <| by
+          rw [Landauer.shannonEntropy_pointMass, Landauer.shannonEntropy_uniformBit, sub_zero] }
   reset_init := rfl
   reset_final := rfl
 

@@ -1,0 +1,113 @@
+Closure Search on S^d (d = 2, 3, 4, 5, 6) for Classical Lie Algebras
+==========================================================================
+Method: Freudenthal weight-multiset characters + dominant-weight peeling
+Search box: V = sum of <= 3 Spin(d+1)-irreps, |lambda_i| <= 4, dim V <= 200
+Allowed content A_d (multiplicity <= 1, no trivial summand):
+  d=2 (SO(3)):  (ell), ell >= 1
+  d=3 (SO(4)):  (ell, 1) and (ell, -1), ell >= 1
+  d>=4 (SO(d+1)): (ell, 1, 0, ..., 0), ell >= 1
+Scope caveat: Exceptional compact simple Lie algebras (G2, F4, E6, E7, E8)
+  are NOT searched by this script.
+
+SELF-TESTS & DIMENSION VERIFICATION
+--------------------------------------------------------------------------
+1. Coclosed 1-forms dimension check (Ikeda-Taniguchi 1978 vs vector harmonics):
+  S^2 (SO(3), B1): verified L=1..10 (at L=10, cum_dim = 120)
+  S^3 (SO(4), D2): verified L=1..10 (at L=10, cum_dim = 990)
+  S^4 (SO(5), B2): verified L=1..10 (at L=10, cum_dim = 5005)
+  S^5 (SO(6), D3): verified L=1..10 (at L=10, cum_dim = 19371)
+  S^6 (SO(7), B3): verified L=1..10 (at L=10, cum_dim = 62700)
+2. Known tensor & plethysm decompositions:
+  SO(5): (1,0)x(1,0) = (2,0)+(1,1)+(0,0) [dim 25=14+10+1] OK
+  SO(5): (1/2,1/2)x(1/2,1/2) = (1,1)+(1,0)+(0,0) [dim 16=10+5+1], FS=-1 OK
+  SO(6): (1/2,1/2,1/2)x(1/2,1/2,-1/2) = (1,1,0)+(0,0,0) [dim 16=15+1], FS=0 OK
+  SO(7): (1/2,1/2,1/2)x(1/2,1/2,1/2) = (1,1,1)+(1,1,0)+(1,0,0)+(0,0,0) [dim 64=35+21+7+1], FS=+1 OK
+3. Direct full-character vs pairwise-memoized adjoint check on reducible V: OK
+
+S^2  [G = SO(3), type B1, rank 1]
+--------------------------------------------------------------------------
+Irreps in box: 9 | Candidate V (<=3 irreps, dim<=200): 219 | Valid (V,type) checked: 354 | Hits: 18 | Time: 5 ms
+  sl(2)     dim_g=3     V = (1/2) (dim 2)  |  ad = (1)
+  sl(3)     dim_g=8     V = (1) (dim 3)  |  ad = (1) + (2)
+  sl(4)     dim_g=15    V = (3/2) (dim 4)  |  ad = (1) + (2) + (3)
+  sl(5)     dim_g=24    V = (2) (dim 5)  |  ad = (1) + (2) + (3) + (4)
+  sl(6)     dim_g=35    V = (5/2) (dim 6)  |  ad = (1) + (2) + (3) + (4) + (5)
+  sl(7)     dim_g=48    V = (3) (dim 7)  |  ad = (1) + (2) + (3) + (4) + (5) + (6)
+  sl(8)     dim_g=63    V = (7/2) (dim 8)  |  ad = (1) + (2) + (3) + (4) + (5) + (6) + (7)
+  sl(9)     dim_g=80    V = (4) (dim 9)  |  ad = (1) + (2) + (3) + (4) + (5) + (6) + (7) + (8)
+  so(3)     dim_g=3     V = (1) (dim 3)  |  ad = (1)  [note: so(3) ~= sl(2)]
+  so(5)     dim_g=10    V = (2) (dim 5)  |  ad = (1) + (3)
+  so(7)     dim_g=21    V = (3) (dim 7)  |  ad = (1) + (3) + (5)
+  so(9)     dim_g=36    V = (4) (dim 9)  |  ad = (1) + (3) + (5) + (7)
+  sp(2)     dim_g=3     V = (1/2) (dim 2)  |  ad = (1)  [note: sp(2) ~= sl(2)]
+  sp(4)     dim_g=10    V = (3/2) (dim 4)  |  ad = (1) + (3)
+  sp(6)     dim_g=21    V = (5/2) (dim 6)  |  ad = (1) + (3) + (5)
+  sp(8)     dim_g=36    V = (7/2) (dim 8)  |  ad = (1) + (3) + (5) + (7)
+  so(6)     dim_g=15    V = (0) + (2) (dim 6)  |  ad = (1) + (2) + (3)  [note: so(6) ~= sl(4) = sl((3/2))]
+  so(10)    dim_g=45    V = (0) + (4) (dim 10)  |  ad = (1) + (3) + (4) + (5) + (7)
+
+S^3  [G = SO(4), type D2, rank 2]
+--------------------------------------------------------------------------
+Irreps in box: 45 | Candidate V (<=3 irreps, dim<=200): 17295 | Valid (V,type) checked: 23382 | Hits: 10 | Time: 405 ms
+  sl(2)     dim_g=3     V = (1/2,-1/2)[Spin4:(0,1/2)] (dim 2)  |  ad = (1,-1)[Spin4:(0,1)]
+  sl(2)     dim_g=3     V = (1/2,1/2)[Spin4:(1/2,0)] (dim 2)  |  ad = (1,1)[Spin4:(1,0)]
+  so(3)     dim_g=3     V = (1,-1)[Spin4:(0,1)] (dim 3)  |  ad = (1,-1)[Spin4:(0,1)]  [note: so(3) ~= sl(2)]
+  so(3)     dim_g=3     V = (1,1)[Spin4:(1,0)] (dim 3)  |  ad = (1,1)[Spin4:(1,0)]  [note: so(3) ~= sl(2)]
+  so(4)     dim_g=6     V = (1,0)[Spin4:(1/2,1/2)] (dim 4)  |  ad = (1,1)[Spin4:(1,0)] + (1,-1)[Spin4:(0,1)]  [note: semisimple so(4) = su(2) + su(2)]
+  so(9)     dim_g=36    V = (2,0)[Spin4:(1,1)] (dim 9)  |  ad = (1,1)[Spin4:(1,0)] + (1,-1)[Spin4:(0,1)] + (3,1)[Spin4:(2,1)] + (3,-1)[Spin4:(1,2)]
+  sp(2)     dim_g=3     V = (1/2,-1/2)[Spin4:(0,1/2)] (dim 2)  |  ad = (1,-1)[Spin4:(0,1)]  [note: sp(2) ~= sl(2)]
+  sp(2)     dim_g=3     V = (1/2,1/2)[Spin4:(1/2,0)] (dim 2)  |  ad = (1,1)[Spin4:(1,0)]  [note: sp(2) ~= sl(2)]
+  sp(6)     dim_g=21    V = (3/2,-1/2)[Spin4:(1/2,1)] (dim 6)  |  ad = (1,1)[Spin4:(1,0)] + (1,-1)[Spin4:(0,1)] + (3,-1)[Spin4:(1,2)]
+  sp(6)     dim_g=21    V = (3/2,1/2)[Spin4:(1,1/2)] (dim 6)  |  ad = (1,1)[Spin4:(1,0)] + (1,-1)[Spin4:(0,1)] + (3,1)[Spin4:(2,1)]
+
+S^4  [G = SO(5), type B2, rank 2]
+--------------------------------------------------------------------------
+Irreps in box: 23 | Candidate V (<=3 irreps, dim<=200): 1550 | Valid (V,type) checked: 2258 | Hits: 4 | Time: 199 ms
+  so(5)     dim_g=10    V = (1,0) (dim 5)  |  ad = (1,1)
+  so(10)    dim_g=45    V = (1,1) (dim 10)  |  ad = (1,1) + (2,1)
+  so(14)    dim_g=91    V = (2,0) (dim 14)  |  ad = (1,1) + (3,1)
+  sp(4)     dim_g=10    V = (1/2,1/2) (dim 4)  |  ad = (1,1)  [note: sp(4) ~= so(5)]
+
+S^5  [G = SO(6), type D3, rank 3]
+--------------------------------------------------------------------------
+Irreps in box: 51 | Candidate V (<=3 irreps, dim<=200): 9034 | Valid (V,type) checked: 9300 | Hits: 4 | Time: 1485 ms
+  sl(4)     dim_g=15    V = (1/2,1/2,-1/2) (dim 4)  |  ad = (1,1,0)  [note: sl(4) ~= so(6)]
+  sl(4)     dim_g=15    V = (1/2,1/2,1/2) (dim 4)  |  ad = (1,1,0)  [note: sl(4) ~= so(6)]
+  so(6)     dim_g=15    V = (1,0,0) (dim 6)  |  ad = (1,1,0)
+  so(20)    dim_g=190   V = (2,0,0) (dim 20)  |  ad = (1,1,0) + (3,1,0)
+
+S^6  [G = SO(7), type B3, rank 3]
+--------------------------------------------------------------------------
+Irreps in box: 15 | Candidate V (<=3 irreps, dim<=200): 328 | Valid (V,type) checked: 661 | Hits: 2 | Time: 134 ms
+  so(7)     dim_g=21    V = (1,0,0) (dim 7)  |  ad = (1,1,0)
+  so(27)    dim_g=351   V = (2,0,0) (dim 27)  |  ad = (1,1,0) + (3,1,0)
+
+SUMMARY BY DIMENSION (d = 2..6)
+--------------------------------------------------------------------------
+  S^2 (SO(3)): 18 classical hits (12 distinct adjoint contents), max |lambda_i| among hits = 4, max dim(g) = 80
+  S^3 (SO(4)): 10 classical hits (6 distinct adjoint contents), max |lambda_i| among hits = 2, max dim(g) = 36
+  S^4 (SO(5)): 4 classical hits (3 distinct adjoint contents), max |lambda_i| among hits = 2, max dim(g) = 91
+  S^5 (SO(6)): 4 classical hits (2 distinct adjoint contents), max |lambda_i| among hits = 2, max dim(g) = 190
+  S^6 (SO(7)): 2 classical hits (2 distinct adjoint contents), max |lambda_i| among hits = 2, max dim(g) = 351
+
+BOUNDEDNESS & SANITY NOTES
+--------------------------------------------------------------------------
+  S^2 (SO(3)): UNBOUNDED — infinite families growing with highest weight:
+    sl(V_j) for all j >= 1/2, so(V_j) for integer j >= 1 (odd-ell content),
+    sp(V_j) for half-integer j >= 1/2 (odd-ell content), and reducible
+    so((2k) + (0)) for integer k >= 1 (where k=1 is so(6) ~= sl((3/2))).
+  S^3 (SO(4)): BOUNDED (max |lambda_i| = 2, max dim_g = 36) — exact match with
+    independent S^3 script: su(2)_L/R (as sl(2), sp(2), so(3)), so(4),
+    sp(6) on Spin(4) (1/2,1) & mirror, and so(9) on Spin(4) (1,1). No reducible hits.
+  S^4 (SO(5)): BOUNDED (max |lambda_i| = 2, max dim_g = 91) — 3 distinct algebras:
+    so(5) ~= sp(4), so(10) on V=(1,1) [ad=(1,1)+(2,1)], and so(14) on V=(2,0)
+    [ad=(1,1)+(3,1)]. No reducible hits; no growing family.
+  S^5 (SO(6)): BOUNDED (max |lambda_i| = 2, max dim_g = 190) — 2 distinct algebras:
+    so(6) ~= sl(4) and so(20) on V=(2,0,0) [ad=(1,1,0)+(3,1,0)].
+    No reducible hits; no growing family.
+  S^6 (SO(7)): BOUNDED (max |lambda_i| = 2, max dim_g = 351) — 2 distinct algebras:
+    so(7) and so(27) on V=(2,0,0) [ad=(1,1,0)+(3,1,0)].
+    No reducible hits; no growing family.
+  Across d = 3..6, all hits satisfy |lambda_i| <= 2 (well inside the search
+    boundary |lambda_i| <= 4); no infinite family appears for d >= 3.
+  Note: Exceptional compact simple Lie algebras (G2, F4, E6, E7, E8) were NOT searched.

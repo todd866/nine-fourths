@@ -107,8 +107,12 @@ from them.**
   statistic on real turbulence data, preregistered before any real data was fetched.
   Synthetic validation: a random-phase field gives a null, and imposed triad coupling
   is detected. A small forced Navier–Stokes run gives a null, because the original
-  statistic's sign comes only from in-plane (2D-like) triad transfer. A dated
-  amendment, also made before any real data, is in progress.
+  statistic's sign comes only from in-plane (2D-like) triad transfer. Amendment 1
+  (dated 4 Dec 2026, before any real data) adds a co-primary statistic that carries
+  the sign of the 3D out-of-plane transfer. It is detected on a longer simulation
+  ensemble (z ≈ 3.1–3.4), while the original statistic stays null. A detection is a
+  consistency check: the Kolmogorov 4/5 law already implies a signed triple
+  correlation.
 - **Room for free will (`Premises.FW`).** Registration forces *that* a write
   happens, never *which*. No record recovers the selection
   (`no_selection_from_record`), and no system holds a complete record of itself
@@ -126,6 +130,28 @@ from them.**
   hypothesis that the operator has no proper closed invariant subspace, no finite
   window predicts exactly and only the infinite record keeps every distinction.
   It applies to H2's code layer. `docs/SHADOW_CLOSURE.md`.
+- **Zeitlin's method is forced (`ClosureRigidity`).** Take discretisations of 2D
+  Euler on the sphere that are finite Lie algebras, receive a surjective,
+  rotation-equivariant map from the continuum algebra, and have word-consistent
+  brackets. The only ones are su(N), Zeitlin's family. Their exact evaluation costs
+  at least D^(ω/2 − o(1)) in the algebra dimension D, which Zeitlin attains. Within
+  this class, every structure-preserving method is Zeitlin's, and its cost is
+  forced. The SU(2) multiplicity step is a written lemma; the cost chain and two
+  escaping counterexamples (central padding, first-jet banks) are in Lean.
+  `docs/CLOSURE_RIGIDITY.md`.
+- **No compact-type closure for a 3D record (text proof, not refereed).**
+  Turbulence is a high-dimensional whole whose record domain is 3D. When the record
+  domain is S³, the same class with SO(4) in place of SO(3) admits no growing
+  family: only bounded algebras survive. A whole with a 2D record admits exactly
+  one closure (Zeitlin's); a whole with a 3D record admits none. The same holds for S⁴–S⁶ within a computed search box. This
+  covers compact type only; Modin–Preston's non-compact axisymmetric closure is
+  outside it. `docs/SIM_DELTA.md`.
+- **Bridges to established physics (`docs/BRIDGES.md`).** A table of all 31
+  physical inputs the spine uses, each marked derived, named input or ported. New
+  derivations: the Clausius inequality for finite Gibbs relaxation and for
+  detailed-balance protocols, from Kullback–Leibler divergence and Jarzynski
+  (`GibbsClausius`); and the Margolus–Levitin speed limit (`WriteRate`). Now 15
+  derived, 14 named inputs, 2 ported.
 
 Every other physical input is a named standard principle (Lorentz invariance, the
 second law, Kolmogorov scaling, the Navier–Stokes equations, horizon entropy and
@@ -191,7 +217,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2549 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 2615 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -277,7 +303,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2549 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2615 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests
@@ -297,12 +323,12 @@ same export (SHA-256 beginning `1d7475db`).
 
 ## Status of $\omega = 9/4$
 
-$\omega = 9/4$ is OpenAI's theorem (preprint of 24 November 2026,
-[github.com/openai/math](https://github.com/openai/math)), released with a Lean 4 proof.
+$\omega = 9/4$ is OpenAI's theorem (24 November 2026,
+[github.com/openai/math](https://github.com/openai/math)), proved in Lean 4.
 We rebuilt that proof at commit `3344da5` (598 modules) and checked its axioms. The
 headline `omega_eq` (over every field, with division allowed) and the
 division-free `square_exponent` use only `propext`, `Classical.choice` and
-`Quot.sound`, with no `sorry`. Some finite-size consequences in the preprint, such as
+`Quot.sound`, with no `sorry`. Some finite-size consequences in the paper, such as
 its nonscalar gate count at each $n$, rest on its prose rather than on the Lean. The
 upper bound also has independent proofs: Amanov, van den Berg and Zuiddam
 (arXiv:2610.30054), and Doğan, Lysikov, Sakabe and Walter (arXiv:2611.09716).
