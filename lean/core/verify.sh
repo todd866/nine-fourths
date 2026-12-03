@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 LEAN="${LEAN:-$HOME/.elan/bin/lean}"
-FILES=(NineFourths.lean WholeAndCuts.lean ClockTheorem.lean Chain.lean ThreeD.lean)
+FILES=(NineFourths.lean WholeAndCuts.lean ClockTheorem.lean Chain.lean ThreeD.lean BracketSides.lean)
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
@@ -34,7 +34,7 @@ for f in "${FILES[@]}"; do
   LOG+="$part"$'\n'
 done
 
-expected=172
+expected=265
 declared="$(cat "${FILES[@]}" | grep -c '^#print axioms ')"
 [ "$declared" -eq "$expected" ] || fail "expected $expected #print axioms audits, found $declared"
 LOG_FILE="$(mktemp)"

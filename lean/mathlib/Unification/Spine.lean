@@ -4,7 +4,14 @@ import Unification.InfiniteWhole
 import Unification.Metatime
 import Unification.Collapse
 import Unification.BlackHole
+import Unification.PhaseCascade
+import Unification.KerrNewman
+import Unification.PageCurve
+import Unification.Cosmology
 import Unification.Primes
+import Unification.Correspondence
+import Unification.Synchrony
+import Unification.SteadyRegistrar
 
 /-!
 # The spine: `Chain.unification` extended by the later bridges
@@ -14,8 +21,11 @@ Einstein's equation from registration heat, the code layer) under P, H1, H2 and 
 named principles. The library has since proved more from the same hypotheses:
 quantum description (`Quantum`), the continuum's lack of any finite record
 (`InfiniteWhole`), the necessity of metatime (`Metatime`), the collapse reading
-(`Collapse`), black-hole thermodynamics at the Landauer bound (`BlackHole`) and the
-primes as a code (`Primes`). This file adds them to the spine.
+(`Collapse`), Schwarzschild black-hole thermodynamics in heat-per-bit currency (`BlackHole`), the
+primes as a code (`Primes`), and the answers to the outside referee: the ideal matrix fluid
+is a quantum system and viscosity decoheres it (`Correspondence`), wholes synchronise
+without records (`Synchrony`), and the heat bound is scoped to bounded memory
+(`SteadyRegistrar`). This file adds them to the spine.
 
 What is shared, and what is not:
 
@@ -24,7 +34,9 @@ What is shared, and what is not:
   `Chain.unification`: the quantum laws hold for that flow's own Navier–Stokes slices, its
   own Fourier truncation sits inside the continuum law that has no finite record, its own
   Kolmogorov record bounds the metatime write-time and the horizon cost.
-* `continuumHeat` prices the continuum in the same registrar `M_reg` as bridge 2.
+* `continuumHeat` and `steadyHeat` price in the same registrar `M_reg` (and its bath) as
+  bridge 2. `wholesSync` takes the separating-test witness of each synchronising law from
+  this flow's H1 (`Synchrony.separatingWitness_of_hinge`).
 * Two links are new theorems here rather than citations: `turbulent_record_exceeds_horizon`
   (the K41 record of an H1 flow against the Bekenstein–Hawking capacity, via Smarr and
   Landauer) and `turbulent_truncation_in_continuum`.
@@ -42,6 +54,7 @@ caveat (no dynamics connects the dimension sequence and the cube limit) carry ov
 namespace Unification.Spine
 
 open Filter Topology Set
+open scoped ComplexOrder
 
 /-- **Turbulent record against a horizon.** Under H1 the record of a turbulent flow holds at
 least `Re^(9/4)` cells (Kolmogorov 1941). If that exceeds the Bekenstein–Hawking capacity
@@ -56,6 +69,26 @@ theorem turbulent_record_exceeds_horizon {Cell : Type*} {flow : Hinge.Flow Cell}
     BlackHole.bhEntropy pc M < (flow.record.card : ℝ) * (pc.kB * Real.log 2) ∧
       BlackHole.massEnergy pc M / 2 < reg.recordHeat flow.record :=
   (BlackHole.horizon_capacity_cap pc hM reg hTemp flow.record).1
+    (hcap.trans_le
+      (Hinge.record_card_ge_re_nine_fourths _ _ h1.record_resolves_kolmogorov))
+
+/-- **Turbulent record against a rotating, charged horizon.** Extending
+`turbulent_record_exceeds_horizon` from Schwarzschild to subextremal Kerr–Newman (`a² + q² < m²`):
+once `Re^(9/4)` exceeds `KerrNewman.knBits`, any registrar at the Kerr–Newman Hawking temperature
+writes `flow.record` with Gibbs bit entropy above `knEntropy` and pays strictly more heat than the
+work-adjusted Smarr thermal budget `(M c² - 2 Ω_H J - Φ_H Q) / 2`. -/
+theorem turbulent_record_exceeds_kerrNewman {Cell : Type*} {flow : Hinge.Flow Cell}
+    (h1 : Hinge.H1 flow) (pc : BlackHole.PhysicalConstants) {M a Q : ℝ} (hM : 0 < M)
+    (hsub : a ^ 2 + (KerrNewman.chargeLength pc Q) ^ 2 < (KerrNewman.gravRadius pc M) ^ 2)
+    (reg : Registration.Registrar Cell)
+    (hTemp : reg.kT = pc.kB * KerrNewman.knTemp pc M a (KerrNewman.chargeLength pc Q))
+    (hcap : KerrNewman.knBits pc M a (KerrNewman.chargeLength pc Q) <
+      flow.scaling.Re ^ ((9 : ℝ) / 4)) :
+    let q := KerrNewman.chargeLength pc Q
+    KerrNewman.knEntropy pc M a q < (flow.record.card : ℝ) * (pc.kB * Real.log 2) ∧
+      (BlackHole.massEnergy pc M - 2 * KerrNewman.horizonOmega pc M a q * (M * a * pc.c) -
+        KerrNewman.horizonPhi pc M a q Q * Q) / 2 < reg.recordHeat flow.record :=
+  (KerrNewman.kn_horizon_capacity_cap pc hM hsub reg hTemp flow.record).1
     (hcap.trans_le
       (Hinge.record_card_ge_re_nine_fourths _ _ h1.record_resolves_kolmogorov))
 
@@ -107,8 +140,9 @@ structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 fl
     (hTemp : reg.kT = pc.kB * BlackHole.hawkingTemp pc M)
     (hcap : BlackHole.bhBits pc M < flow.scaling.Re ^ ((9 : ℝ) / 4)),
     type_of% (turbulent_record_exceeds_horizon h1 pc hM reg hTemp hcap)
-  /-- (10) Hawking evaporation runs exactly at the Landauer bound, one `k T_H ln 2` per
-  horizon bit (`BlackHole.evaporation_at_landauer_bound`). Independent of the flow. -/
+  /-- (10) Along the Schwarzschild equilibrium family `dE/dN_BH = k_B T_H ln 2`, realised by an
+  ideal one-bit erasure at `T_H` with zero excess entropy
+  (`BlackHole.evaporation_at_landauer_bound`). Independent of the flow. -/
   evaporation : ∀ (pc : BlackHole.PhysicalConstants) {M : ℝ} (hM : 0 < M),
     type_of% (BlackHole.evaporation_at_landauer_bound pc hM)
   /-- (11) Counting as a code (`Primes.primes_bridge`): unique factorisation as an
@@ -118,6 +152,98 @@ structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 fl
     (S : Finset Nat.Primes) {V : Type} [Fintype V] [DecidableEq V]
     (A : Matrix V V ℝ) (u : Clocks.ClockShift V ℝ) {k : ℕ} (hk : 0 < k),
     type_of% (Primes.primes_bridge hβ Mp S A u hk)
+  /-- (12) The ideal matrix fluid is a quantum system (`Correspondence.fluid_is_quantum`):
+  one correspondence, conjugation by the fluid's own transport, makes its state a density
+  matrix obeying the von Neumann equation with `ħ_N = 2π/N`, its Casimirs conserved records
+  and its transported interventions the effects, with constant Born probabilities. -/
+  fluidQuantum : ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (F : Correspondence.ZeitlinFluid ι) (G : Correspondence.Propagator F)
+    {f : Matrix ι ι ℂ → Matrix ι ι ℂ} (hf : Correspondence.ConjEquivariant f)
+    (hpos : (f (F.hamiltonian 0)).PosSemidef) (htr : (f (F.hamiltonian 0)).trace ≠ 0),
+    type_of% (Correspondence.fluid_is_quantum F G hf hpos htr)
+  /-- (13) Viscosity decoheres (`Correspondence.ViscousZeitlinFluid.viscosity_decoheres`):
+  across any instant where the viscous term acts, enstrophy strictly falls, no unitary
+  conjugation links the endpoints, the spectrum changes and purity strictly falls. -/
+  viscosity : ∀ {ι : Type} [Fintype ι] [DecidableEq ι]
+    (F : Correspondence.ViscousZeitlinFluid ι) {a b t₀ : ℝ} (ha : a < t₀) (hb : t₀ < b)
+    (hL : F.L (F.W t₀) ≠ 0) {ε : ℝ} (hε : ε ≠ 0)
+    (hc : (1 + (ε : ℂ) • F.hamiltonian 0).trace ≠ 0),
+    type_of% (F.viscosity_decoheres ha hb hL hε hc)
+  /-- (14) Synchronisation without records, vector form
+  (`Synchrony.CoupledPair.pair_synchronises_without_records`): the synchrony error decays as
+  `e^{−2κt}` while a clocked readout of the mean below threshold writes nothing and costs no
+  registration heat; the coupling's energy is accounted for separately. -/
+  pairSync : ∀ {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : Synchrony.CoupledPair E) (R : Synchrony.ClockedReadout (E × E))
+    (hR : R.monitor = Synchrony.CoupledPair.meanMonitor) (hbelow : ‖S.mean 0‖ < R.threshold)
+    (reg : Registration.Registrar ℝ),
+    type_of% (S.pair_synchronises_without_records R hR hbelow reg)
+  /-- (15) Two matrix wholes synchronise dynamically (`Synchrony.wholes_synchronise_dynamically`),
+  with the separating-test witness of each law supplied by this flow's H1
+  (`Synchrony.separatingWitness_of_hinge`) whenever the flow's response slices restrict to it. -/
+  wholesSync : ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (S : Synchrony.CoadvectedPair ι)
+    {U : ℝ → Matrix ι ι ℂ} (hU : ∀ t, HasDerivAt U (S.B t * U t) t) (h0 : U 0 = 1)
+    (L₁ L₂ : InfiniteWhole.TrilinearLaw (Matrix ι ι ℂ) (Matrix ι ι ℂ) (Matrix ι ι ℂ))
+    (hres₁ : InfiniteWhole.IsRestriction
+      (InfiniteWhole.sliceTripleLaw (Triads.nsSlicesR flow.trunc)) L₁)
+    (hres₂ : InfiniteWhole.IsRestriction
+      (InfiniteWhole.sliceTripleLaw (Triads.nsSlicesR flow.trunc)) L₂),
+    type_of% (Synchrony.wholes_synchronise_dynamically S hU h0 L₁ L₂
+      (Synchrony.separatingWitness_of_hinge h1 hres₁)
+      (Synchrony.separatingWitness_of_hinge h1 hres₂))
+  /-- (16) Scope of the heat bound (`SteadyRegistrar.steady_registration_heat`), in the bath of
+  bridge 2's registrar: a finite memory in steady state pays `≥ (w − C) kT ln 2`, tending to
+  `kT ln 2` per event; with memory at least `w`, zero heat is possible. -/
+  steadyHeat : ∀ {C : Type} [DecidableEq C] [Fintype C] [Nonempty C],
+    type_of% (SteadyRegistrar.steady_registration_heat (Cell := C) M_reg.bath)
+  /-- (17) Fourier phase statistics and surrogate zero-cascade (`PhaseCascade.phase_cascade_synthesis`),
+  on this flow's truncation: translation averaging kills single-mode phases and open triples while
+  preserving closed triads, forward cascade requires coherent cross-cutoff closed triads,
+  phase-randomised and sign-symmetric spectrum-matched ensembles have zero expected cascade,
+  viscosity damps net high-scale power, and 1D collinear shear collapses to `S = 0` against this
+  flow's `S ≠ 0`. -/
+  phaseCascade : ∀ (regime : PhaseCascade.InertialCascadeRegime flow),
+    type_of% (PhaseCascade.phase_cascade_synthesis regime)
+  /-- (18) Rotating and charged Kerr–Newman horizons (`turbulent_record_exceeds_kerrNewman`,
+  `KerrNewman.smarr_kerr_newman`, `KerrNewman.kn_evaporation_at_landauer_bound`): this flow's
+  record against the work-adjusted Kerr–Newman Smarr budget, the general Smarr identity, and
+  `∂E/∂N_BH|_{J,Q} = k_B T_H ln 2` along the subextremal equilibrium family. -/
+  kerrNewman : ∀ (pc : BlackHole.PhysicalConstants) {M a Q : ℝ} (hM : 0 < M)
+    (hsub : a ^ 2 + (KerrNewman.chargeLength pc Q) ^ 2 < (KerrNewman.gravRadius pc M) ^ 2)
+    (reg : Registration.Registrar Cell)
+    (hTemp : reg.kT = pc.kB * KerrNewman.knTemp pc M a (KerrNewman.chargeLength pc Q))
+    (hcap : KerrNewman.knBits pc M a (KerrNewman.chargeLength pc Q) <
+      flow.scaling.Re ^ ((9 : ℝ) / 4)),
+    type_of% (turbulent_record_exceeds_kerrNewman h1 pc hM hsub reg hTemp hcap) ∧
+      type_of% (KerrNewman.smarr_kerr_newman pc hM hsub.le) ∧
+      type_of% (KerrNewman.kn_evaporation_at_landauer_bound pc hM hsub)
+  /-- (19) Quantum code-shadow decoupling of this flow's prepared triangle state and the
+  Bekenstein–Hawking Rényi-2 Page-curve bound (`PageCurve.codeShadow_hides_triangleDensity`,
+  `PageCurve.bhBits_page_time_cap`). -/
+  pageCurve : ∀ {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
+    (Q : PageCurve.QuantumCodeShadow (Fin 2) A B)
+    {W₂ : CodeShadow.SliceTriple (Fin 2) ℂ} (hW₂ : CodeShadow.HasTriangleContent W₂)
+    {pc : BlackHole.PhysicalConstants} {M : ℝ} {N : ℕ}
+    (sched : PageCurve.BekensteinBoundedSchedule pc M N) (k : Fin (N + 1)),
+    type_of% (PageCurve.codeShadow_hides_triangleDensity Q
+      (Triads.galerkin_separatingTest_complex_ne_zero flow.trunc h1.has_triad) hW₂) ∧
+      type_of% (PageCurve.bhBits_page_time_cap sched k)
+  /-- (20) Cosmological horizons (`Cosmology.cosmic_turbulence_reynolds_cap`,
+  `Cosmology.friedmann_first_equation_of_registration_and_continuity`): when this flow's record
+  fits inside a de Sitter patch of cosmological constant `Λ > 0`, `Re ≤ N_dS(Λ)^(4/9)`; and
+  apparent-horizon registration-heat balance with fluid continuity yields the First Friedmann
+  equation with a unique emergent `Λ`. -/
+  cosmology : ∀ {pc : BlackHole.PhysicalConstants} {Λ : ℝ} (hΛ : 0 < Λ)
+    (hcap : (flow.record.card : ℝ) ≤ Cosmology.deSitterBits pc Λ)
+    (U : Cosmology.ConservedFLRW pc)
+    (reg : ℝ → Registration.Registrar Cell)
+    (hTemp : ∀ t : ℝ, (reg t).kT = (Cosmology.apparentBath U.toFLRWHistory t).kT)
+    (hBalance : ∀ t : ℝ,
+      Cosmology.apparentHeatFlux U.toFLRWHistory t =
+        (reg t).minHeat (deriv (Cosmology.apparentBits U.toFLRWHistory) t)),
+    type_of% (Cosmology.cosmic_turbulence_reynolds_cap ⟨hΛ, flow, h1, hcap⟩) ∧
+      type_of% (Cosmology.friedmann_first_equation_of_registration_and_continuity
+        U reg hTemp hBalance)
 
 /-- The later bridges hold for every H1 flow and registrar. -/
 theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
@@ -132,10 +258,30 @@ theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow
   horizonRecord pc _ hM reg hTemp hcap := turbulent_record_exceeds_horizon h1 pc hM reg hTemp hcap
   evaporation pc _ hM := BlackHole.evaporation_at_landauer_bound pc hM
   primes hβ Mp S _ _ _ A u _ hk := Primes.primes_bridge hβ Mp S A u hk
+  fluidQuantum F G _ hf hpos htr := Correspondence.fluid_is_quantum F G hf hpos htr
+  viscosity F _ _ _ ha hb hL _ hε hc := F.viscosity_decoheres ha hb hL hε hc
+  pairSync S R hR hbelow reg := S.pair_synchronises_without_records R hR hbelow reg
+  wholesSync S _ hU h0 L₁ L₂ hres₁ hres₂ :=
+    Synchrony.wholes_synchronise_dynamically S hU h0 L₁ L₂
+      (Synchrony.separatingWitness_of_hinge h1 hres₁)
+      (Synchrony.separatingWitness_of_hinge h1 hres₂)
+  steadyHeat := SteadyRegistrar.steady_registration_heat M_reg.bath
+  phaseCascade regime := PhaseCascade.phase_cascade_synthesis regime
+  kerrNewman pc _ _ _ hM hsub reg hTemp hcap :=
+    ⟨turbulent_record_exceeds_kerrNewman h1 pc hM hsub reg hTemp hcap,
+      KerrNewman.smarr_kerr_newman pc hM hsub.le,
+      KerrNewman.kn_evaporation_at_landauer_bound pc hM hsub⟩
+  pageCurve Q _ hW₂ _ _ _ sched k :=
+    ⟨PageCurve.codeShadow_hides_triangleDensity Q
+      (Triads.galerkin_separatingTest_complex_ne_zero flow.trunc h1.has_triad) hW₂,
+      PageCurve.bhBits_page_time_cap sched k⟩
+  cosmology hΛ hcap U reg hTemp hBalance :=
+    ⟨Cosmology.cosmic_turbulence_reynolds_cap ⟨hΛ, flow, h1, hcap⟩,
+      Cosmology.friedmann_first_equation_of_registration_and_continuity U reg hTemp hBalance⟩
 
 /-- **The spine.** Under the hypotheses of `Chain.unification` (P through the registrar,
 H1, H2, the named principles), the four bridges of `Chain.unification` hold together with
-the later bridges (5)–(11) for the same turbulent flow and the same registrar. -/
+the later bridges (5)–(20) for the same turbulent flow and the same registrar. -/
 theorem spine
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
@@ -156,6 +302,7 @@ theorem spine
 end Unification.Spine
 
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
+#print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
 #print axioms Unification.Spine.turbulent_truncation_in_continuum
 #print axioms Unification.Spine.laterBridges
 #print axioms Unification.Spine.spine

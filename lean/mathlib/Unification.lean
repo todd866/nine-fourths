@@ -23,6 +23,10 @@ import Unification.Primes
 import Unification.Metatime
 import Unification.Collapse
 import Unification.BlackHole
+import Unification.PhaseCascade
+import Unification.KerrNewman
+import Unification.PageCurve
+import Unification.Cosmology
 import Unification.Spine
 import Unification.Correspondence
 import Unification.Synchrony
