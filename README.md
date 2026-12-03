@@ -62,7 +62,13 @@ from them.**
 - **P (registration).** Each separated scalar product is one registered event in
   measured time. Without P, $\omega = 9/4$ is a fact of complexity theory and
   $\mathrm{Re}^{9/4}$ a fact of fluid mechanics, and neither says anything about
-  the other.
+  the other. P now splits into three parts (`Restoring.lean`). P1 is a definition:
+  registered time counts completed writes. P2, that every product costs heat, is
+  false in general, since reversible computation need not erase (Bennett 1982).
+  P3 is a theorem: a machine that restores after each product
+  (`RestoresAfterEachProduct`, an explicit hypothesis) registers $r$ events and pays
+  at least $r\,k_B T \ln 2$ for $r$ products. What stays a premise is that a
+  physical system is such a restoring machine.
 - **H1.** A turbulent flow is a high-dimensional whole upstream of spacetime: its
   law carries triangle content, and spacetime holds only its record. In Lean, H1
   is a finite structure (the Fourier truncation contains the witness triad; the
@@ -136,7 +142,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 1610 audited theorems.
+`lean/mathlib/Unification`: 1640 audited theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -166,6 +172,8 @@ global assumption, with its source.
 | `PageCurve.lean` | Finite-dimensional quantum information: purity and Rényi-2 entropy bounds, the Page bound $S_2(\rho_R) \le \min(k, N-k)\ln 2$ along any unitary evaporation schedule, an explicit Bell-pair schedule that attains it while the whole stays pure (`early_late_radiation_coexists_with_purity`, a toy model, not a resolution of the information problem), the Lubkin–Page average, and Knill–Laflamme code shadows. | Finite quantum mechanics |
 | `Cosmology.lean` | The outward dual of `BlackHole.lean`: static registrars stop writing at the de Sitter horizon while comoving observers cross it in finite time; Gibbons–Hawking thermodynamics; apparent-horizon heat balance is equivalent to the first Friedmann equation, with $\Lambda$ as the integration constant (as in Jacobson). Under H1 and a holographic capacity hypothesis, a turbulent record of $\mathrm{Re}^{9/4}$ cells (the Kolmogorov count) must fit in the horizon's bit capacity, which caps $\mathrm{Re}$. | de Sitter / FLRW metrics; Gibbons–Hawking temperature; holographic capacity (stated) ; H1 |
 | `TriadRank.lean` | Negative control for the separating test. The minimal Navier–Stokes triad response has rank, border rank and largest cut all equal to 3 (three products $a_0b_0$, $a_1b_1$, $(a_0+a_1)(b_0+b_1)$ reproduce it), so it passes the separating test without carrying a whole (`nsPaddedLaw_not_carriesWhole`). With phase-only clock shifts, entry magnitudes are invariants that loop products miss (`equal_cycles_not_phase_orbit`). | Navier–Stokes slices |
+| `GalerkinRank.lean` | **The grid is the shadow.** The standard dealiased Fourier (Galerkin) truncation of 3D advection on the cube cutoff has separated rank at most $9m^3$ for padding $m > 3L$ (pointwise products on the grid, `galerkin_rank_le`). Its output cut is at least $2(\lvert K\rvert - 1)$ (`galerkin_cut_ge`), so rank is at most 18 times the cut at every cutoff (`galerkin_no_excess`) and the log-ratio tends to 1. This truncation carries no excess at any size. The matrix-multiplication content of `ZeitlinSide` and `ZeitlinHardness` comes from the structure-preserving truncations, whose bracket is a matrix commutator. | Navier–Stokes Fourier truncation |
+| `Restoring.lean` | Premise P, decomposed. A restoring step merges inputs and erases $\log_2 k$ bits on a uniform tolerance class of size $k$ (`restoring_erasure_bits`); a carry-forward step erases nothing but keeps every deviation (`carry_forward_preserves_deviation`); a machine that restores after each of $r$ separated products registers $r$ events and pays at least $r\,k_B T \ln 2$ (`premiseP_for_restoring_machines`). | Landauer; Bennett |
 | `OrderFinding.lean` | Order finding as an operation on the clock-and-shift algebra, with its cost. Multiplication by a unit $a$ modulo $M$ is unitary and relabels clock-and-shift operators, $C(p,q) \mapsto C(a^{-1}p, aq)$; the orbit of $a$ carries the phases $e^{2\pi i s/r}$, $r = \mathrm{ord}(a)$; a final state within trace distance $\varepsilon$ shifts every outcome probability by at most $\varepsilon$; and a single quantum system carrying the residues modulo $M$ needs at least $M$ levels (`fluid_full_register_bound`), exponential in the bit length of $M$. | Finite quantum mechanics |
 | `Scale.lean` | Resolved degrees of freedom grow without bound exactly as the relative cutoff goes to zero, with the K41 count $\mathrm{Re}^{3d/4}$; a hierarchy of rhythms has a common period iff all frequency ratios are rational, and one irrational ratio rules out any joint periodic clock while its gauge-invariant readouts factor through loop products. | K41; positive frequencies |
 | `Platonic.lean` | Patterns as clock-invariant functions of pair data: they separate clock orbits, stay fixed while the representative moves, and drive record updates of at most $k$ cells; stationary histories write nothing, and registered time is positive exactly when accumulated change is. | `CodeLayer`, registrar fields |
@@ -190,8 +198,12 @@ horizon entropy is converted to bits at $\eta / \ln 2$ per unit area.
 P, H1 and H2. Whether real turbulence and real tissue satisfy them is the physical
 claim, and it is tested by experiment: the separating test on measured responses
 with a clocked/unclocked contrast, and the prediction $r \sim c^{9/8}$ for the
-largest cut $c$ and record size $r$. The physical principles in the tables are
-cited, not proved true.
+largest cut $c$ and record size $r$. The separating test is a first check: it
+excludes a bank of independent channels of the slice size but does not by itself
+establish excess. A grid of point values carries no excess (`GalerkinRank.lean`), so
+excess in a flow, if present, is carried by a description that keeps its
+Lie–Poisson structure. The physical principles in the tables are cited, not proved
+true.
 
 ## Layout
 
@@ -210,7 +222,7 @@ cited, not proved true.
 cd lean/core && ./verify.sh          # 209 theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 258 + 1610 theorems
+cd lean/mathlib && lake exe cache get && ./verify.sh   # 258 + 1640 theorems
 
 # Rust
 cd rust && cargo test --release      # 68 tests

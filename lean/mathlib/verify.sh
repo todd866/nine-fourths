@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$PATH"
 
 lake build
-# Unification/*.lean includes Unification/OrderFinding.lean.
+# The globs below pick up every top-level Unification module.
 files=(Whole.lean Whole/*.lean Audit.lean Unification.lean Unification/*.lean Unification/*/*.lean)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2

@@ -317,4 +317,10 @@ What remains is a premise, not a theorem: that a physical system maintaining no 
 
 **Where.** Lean: `Metatime.lean` (a registered clock counts completed writes in integers at a bounded rate) and `SteadyRegistrar.lean` (with bounded memory, it must pay for resets). Paper: Section 3 (`sec:clocks`) and Section 5, step 3.
 
+#### Premise P, decomposed
+
+- **P1 (definition).** Registered time is the count of completed writes.
+- **P2 (scope).** The original premise is false for computation in general. Reversible computation need not dissipate heat for erasure. An injective carry-forward step preserves input distinctions, including a deviation that crosses a tolerance boundary, so it cannot merge those inputs into a single stable record state by restoration. [Bennett (1982), *International Journal of Theoretical Physics* 21:905–940](https://doi.org/10.1007/BF02084158).
+- **P3 (theorem).** With one nontrivial restoring write after each of $r$ separated products, registered time advances by $r$ and the restoration heat is at least $r k_B T_{\rm env}\ln 2$. For a largest occurring tolerance class with $k$ equally likely states, a restoring write erases $\log_2 k$ bits. The uniform ensemble is explicit in the heat model. Existing rank lower bounds therefore give heat lower bounds for machines satisfying `RestoresAfterEachProduct`. [`Unification/Restoring.lean`](lean/mathlib/Unification/Restoring.lean).
+
 ---

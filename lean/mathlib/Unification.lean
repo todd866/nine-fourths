@@ -12,6 +12,7 @@ import Unification.Registration
 import Unification.Turbulence
 import Unification.Triads
 import Unification.TriadRank
+import Unification.GalerkinRank
 import Unification.InfiniteWhole
 import Unification.Jacobson
 import Unification.Geometry
@@ -35,6 +36,7 @@ import Unification.Correspondence
 import Unification.OrderFinding
 import Unification.Synchrony
 import Unification.SteadyRegistrar
+import Unification.Restoring
 import Unification.Physlib.Bridges
 import Unification.Platonic
 import Unification.OrchOR
