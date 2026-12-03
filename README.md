@@ -92,7 +92,20 @@ from them.**
 - **Room for free will (`Premises.FW`).** Registration forces *that* a write
   happens, never *which*. No record recovers the selection
   (`no_selection_from_record`), and no system holds a complete record of itself
-  (`no_self_record`). `docs/PREMISES.md` restates P, H1 and H2 in this form.
+  (`no_self_record`, a finite form of Breuer 1995 and Wolpert 2008).
+  `docs/PREMISES.md` restates P, H1 and H2 in this form.
+- **Why three dimensions (`RecordAnomaly`).** Viscous Zeitlin flow on the 2D
+  matrix fluid has no dissipative anomaly: enstrophy only falls, so dissipation
+  is bounded uniformly in N and vanishes in the ideal limit. The 2D matrix fluid
+  pays the N^ω evaluation cost but writes no record, so cost and record-writing
+  are distinct. An explicit 3D Galerkin field has positive vortex-stretching
+  production, which is identically zero in 2D. The 3D anomaly itself (the zeroth
+  law) stays an empirical input, and d ≥ 4 is open. `docs/WHY_THREE.md`.
+- **Shadow closure (`ShadowClosure`).** A linear system's observed shadow has an
+  exact law of its own iff the hidden kernel is invariant. Under the stated
+  hypothesis that the operator has no proper closed invariant subspace, no finite
+  window predicts exactly and only the infinite record keeps every distinction.
+  It applies to H2's code layer. `docs/SHADOW_CLOSURE.md`.
 
 Every other physical input is a named standard principle (Lorentz invariance, the
 second law, Kolmogorov scaling, the Navier–Stokes equations, horizon entropy and
@@ -158,7 +171,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2346 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 2473 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -244,7 +257,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2346 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2473 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests

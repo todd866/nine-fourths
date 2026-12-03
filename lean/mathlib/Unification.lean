@@ -22,6 +22,7 @@ import Unification.Geometry
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.Hinge
+import Unification.ShadowClosure
 import Unification.Chain
 import Unification.Quantum
 import Unification.LoopsDetermine
@@ -60,3 +61,4 @@ import Unification.ZeitlinIntegrators
 import Unification.MidpointUnroll
 import Unification.Premises
 import Unification.BracketReductions
+import Unification.RecordAnomaly
