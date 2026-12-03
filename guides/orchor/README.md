@@ -1,6 +1,6 @@
 # Orchestrated objective reduction as a write clock
 
-The [Lean module](../../lean/mathlib/Unification/OrchOR.lean) gives
+The [Lean module](../../lean/mathlib/Speculative/OrchOR.lean) gives
 conditional results about a periodic reduction schedule, a dimer contact graph,
 and a deterministic race between reduction and environmental registration.
 The guide explains the assumptions, results and their interpretation.

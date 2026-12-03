@@ -21,7 +21,12 @@ section AlgebraicIdentity
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 
-/-- The separating test expression `M₁ * adjugate M₀ * M₂ - M₂ * adjugate M₀ * M₁`. -/
+/-- The separating test expression `M₁ * adjugate M₀ * M₂ - M₂ * adjugate M₀ * M₁`.
+The Fourier Galerkin witness in `Unification.Hinge.H1` exercises this test at slice
+side `c = 2 < 3`. The `n^(9/4)` term in its Reynolds ladder comes from the K41 record
+field. The structure-preserving Zeitlin truncation carries a matrix product restriction
+(`Unification.OmegaMoves.matrixMul_restricts_commutator`), which supplies the finite-size
+product rank gap. -/
 def separatingTest (M0 M1 M2 : Matrix ι ι R) : Matrix ι ι R :=
   M1 * adjugate M0 * M2 - M2 * adjugate M0 * M1
 

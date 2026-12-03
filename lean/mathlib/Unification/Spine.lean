@@ -289,6 +289,63 @@ theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow
     ⟨Cosmology.cosmic_turbulence_reynolds_cap ⟨hΛ, flow, h1, hcap⟩,
       Cosmology.friedmann_first_equation_of_registration_and_continuity U reg hTemp hBalance⟩
 
+/-- The matrix-multiplication slice witness lives inside the skew-Hermitian Zeitlin
+law, using the existing restriction on its three legs. -/
+theorem zeitlin_separatingWitness {Cell : Type*} {m : ℕ} {flow : Hinge.Flow Cell}
+    (hZ : Hinge.H1_zeitlin m flow) :
+    InfiniteWhole.HasSeparatingWitness (InfiniteWhole.zeitlinLaw (2 * m)) :=
+  (InfiniteWhole.matMulLaw_hasSeparatingWitness hZ.side_ge_two).of_restriction
+    (InfiniteWhole.matMulLaw_isRestriction_zeitlinLaw m)
+
+/-- The embedded square product supplies the finite-size border-rank lower
+bound for the structure-preserving bracket. -/
+theorem zeitlin_borderRank_ge {Cell : Type*} {m : ℕ} {flow : Hinge.Flow Cell}
+    (hZ : Hinge.H1_zeitlin m flow) :
+    ((m ^ 2 + 1 : ℕ) : ℕ∞) ≤ InfiniteWhole.borderRank (InfiniteWhole.zeitlinLaw (2 * m)) :=
+  InfiniteWhole.zeitlinLaw_borderRank_ge hZ.side_ge_two
+
+/-- The K41 record of the Zeitlin variant gives bridge 2's one-flow heat bounds. -/
+theorem zeitlin_registration {Cell : Type*} {m : ℕ} {flow : Hinge.Flow Cell}
+    (hZ : Hinge.H1_zeitlin m flow) (reg : Registration.Registrar Cell) :
+    reg.kT * Real.log 2 * flow.scaling.Re ^ ((9 : ℝ) / 4) ≤ reg.recordHeat flow.record ∧
+    flow.scaling.Re ^ ((1 : ℝ) / 4) ≤
+      reg.recordHeat flow.record / reg.minHeat (flow.scaling.Re ^ (2 : ℕ)) :=
+  ⟨Turbulence.turbulent_recordHeat_ge_landauer reg flow.scaling.toKolmogorovScaling
+      flow.record hZ.record_resolves_kolmogorov,
+    Chain.turbulent_whole_to_cut_ratio_ge_of_record reg (flow := flow)
+      hZ.record_resolves_kolmogorov⟩
+
+/-- A Zeitlin witness supplies the metatime description with its own slices.
+The write-time lower bound is the K41 bound of the same record. -/
+theorem zeitlin_metatime {Cell X : Type*} [MetricSpace X] {m : ℕ}
+    {flow : Hinge.Flow Cell} (hZ : Hinge.H1_zeitlin m flow)
+    (x : ℝ → X) (C : Metatime.RegisteredClock)
+    {a b : ℝ} (hab : a < b) (hx : ContinuousOn x (Icc a b)) (hne : x a ≠ x b) :
+    Metatime.MetatimeDescription (InfiniteWhole.matMulWitness m hZ.side_ge_two) x C ∧
+    ∀ s t : ℝ, s ≤ t → C.work s = 0 → flow.record.card ≤ C.count t →
+      flow.scaling.Re ^ ((9 : ℝ) / 4) / C.channel.rate ≤ C.ownTime t - C.ownTime s :=
+  Metatime.metatime_from_triangle_and_record
+    (InfiniteWhole.matMulWitness_separatingTest_ne_zero hZ.side_ge_two)
+    flow.scaling.toKolmogorovScaling flow.record hZ.record_resolves_kolmogorov
+    x C hab hx hne
+
+/-- The co-advected pair preserves the Zeitlin separating witness when its two laws
+    restrict to the chosen matrix bracket. The two restriction maps play the same
+    role as the Fourier-slice restriction maps in `LaterBridges.wholesSync`. -/
+theorem zeitlin_wholesSync {Cell ι : Type*} [Fintype ι] [DecidableEq ι] {m : ℕ}
+    {flow : Hinge.Flow Cell} (hZ : Hinge.H1_zeitlin m flow)
+    (S : Synchrony.CoadvectedPair ι) {U : ℝ → Matrix ι ι ℂ}
+    (hU : ∀ t, HasDerivAt U (S.B t * U t) t) (h0 : U 0 = 1)
+    (L₁ L₂ : InfiniteWhole.TrilinearLaw (Matrix ι ι ℂ) (Matrix ι ι ℂ) (Matrix ι ι ℂ))
+    (hres₁ : InfiniteWhole.IsRestriction (InfiniteWhole.zeitlinLaw (2 * m)) L₁)
+    (hres₂ : InfiniteWhole.IsRestriction (InfiniteWhole.zeitlinLaw (2 * m)) L₂) :
+    type_of% (Synchrony.wholes_synchronise_dynamically S hU h0 L₁ L₂
+      ((zeitlin_separatingWitness hZ).of_restriction hres₁)
+      ((zeitlin_separatingWitness hZ).of_restriction hres₂)) :=
+  Synchrony.wholes_synchronise_dynamically S hU h0 L₁ L₂
+    ((zeitlin_separatingWitness hZ).of_restriction hres₁)
+    ((zeitlin_separatingWitness hZ).of_restriction hres₂)
+
 /-- **The spine.** Under the hypotheses of `Chain.unification` (P through the registrar,
 H1, H2, the named principles), the four bridges of `Chain.unification` hold together with
 the later bridges (5)–(21) for the same turbulent flow and the same registrar. -/
@@ -309,6 +366,33 @@ theorem spine
       LaterBridges h1 M_reg X :=
   ⟨Chain.unification hn α β hd M_reg h1 ladder s l hClausiusBits h2, laterBridges h1 M_reg X⟩
 
+/-- The Zeitlin witness and the spine for the same K41 record.
+The Fourier-specific conclusions still require the indicated mode inclusion for the
+same flow: the commutator block restriction identifies no Galerkin modes or response
+slices of that flow. The supplied Reynolds ladder and H2 keep their own hypotheses. -/
+theorem spine_zeitlin
+    {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
+    {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
+    [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+    [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+    (M_reg : Landauer.MemoryRegistrarModel Cell)
+    {m : ℕ} {flow : Hinge.Flow Cell} (hZ : Hinge.H1_zeitlin m flow)
+    (htriad : Triads.witnessK ⊆ flow.trunc.K)
+    {flows : ℕ → Hinge.Flow Cell} (ladder : Hinge.ReynoldsLadder flows)
+    (s : Geometry.Region M d) (l : Geometry.Pencils s)
+    (hClausiusBits : ∀ x u, Jacobson.IsNull u →
+      l.deltaQ x u = (Chain.horizonRegistrar l x).minHeat (Chain.horizonBits l x u))
+    {system : Hinge.IntelligentSystem Cell State Shadow} (h2 : Hinge.H2 system)
+    (X : Type*) [MetricSpace X] :
+    let h1 := hZ.toH1 htriad
+    type_of% (Chain.unification (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits h2) ∧
+      LaterBridges h1 M_reg X ∧
+      InfiniteWhole.HasSeparatingWitness (InfiniteWhole.zeitlinLaw (2 * m)) ∧
+      type_of% (hZ.commutator_restriction) := by
+  obtain ⟨chain, later⟩ := spine (Obs := Obs) hn α β hd M_reg (hZ.toH1 htriad)
+    ladder s l hClausiusBits h2 X
+  exact ⟨chain, later, zeitlin_separatingWitness hZ, hZ.commutator_restriction⟩
+
 end Unification.Spine
 
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
@@ -316,3 +400,9 @@ end Unification.Spine
 #print axioms Unification.Spine.turbulent_truncation_in_continuum
 #print axioms Unification.Spine.laterBridges
 #print axioms Unification.Spine.spine
+#print axioms Unification.Spine.zeitlin_separatingWitness
+#print axioms Unification.Spine.zeitlin_metatime
+#print axioms Unification.Spine.spine_zeitlin
+#print axioms Unification.Spine.zeitlin_borderRank_ge
+#print axioms Unification.Spine.zeitlin_registration
+#print axioms Unification.Spine.zeitlin_wholesSync

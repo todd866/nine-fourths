@@ -1,6 +1,6 @@
 # Map of the Formal Library
 
-This page shows how the Lean 4 + Mathlib modules in `Whole/` and `Unification/` connect into one dependency graph, ending at `Unification.Chain.unification`, `Unification.Spine.spine` and `Unification.Quantum.quantum_from_nine_fourths`, followed by an accounting of every physical premise, hypothesis, and external input against the theorems that use it.
+This page shows how the Lean 4 + Mathlib modules in `Whole/`, `Unification/`, and `Speculative/` connect into one dependency graph, ending at `Unification.Chain.unification`, `Unification.Spine.spine`, and `Unification.Quantum.quantum_from_nine_fourths`, followed by an accounting of every physical premise, hypothesis, and external input against the theorems that use it.
 
 ---
 
@@ -36,9 +36,9 @@ flowchart TD
     Jacobson["Unification/Jacobson.lean: Null-cone lemma and Clausius ↔ Einstein with G_N = 1/(4 hbar eta)"]
     Geometry["Unification/Geometry.lean: Normal-frame Bianchi and equilibrium focusing; Region, Pencils and Clausius give the field equation in d ≥ 3"]
 
-    %% Bridge 4: CodeShadow & Consciousness
+    %% Bridge 4: CodeShadow & CodeTiming
     CodeShadow["Unification/CodeShadow.lean: Rate-independent shadow within cut size keeps S ≠ 0 at lower minimum heat than separation"]
-    Consc["Unification/Consciousness.lean: IsConscious ↔ CodeDriven; on min(v/θ,B) static writes 0 and unbounded response to hard push dilates time"]
+    Timing["Unification/CodeTiming.lean: SuppliesChange ↔ CodeDriven; on min(v/θ,B) static writes 0 and unbounded response to hard push dilates time"]
 
     %% Quantum branch
     Quantum["Unification/Quantum.lean + Quantum/*.lean: Loop traces, density matrices from positive normalised linear functionals, Busch rule for normalised additive effect probabilities, hbar = 2pi/N, entanglement"]
@@ -54,6 +54,9 @@ flowchart TD
     Cosmology["Unification/Cosmology.lean: De Sitter outward registration halt & comoving exit, Gibbons-Hawking fixed- vs varying-Lambda First Law, apparent-horizon heat iff Friedmann with emergent Lambda, holographic Reynolds cap from the K41 cell count"]
     Chain["Unification/Chain.lean: Master theorem Chain.unification bundling Bridges 1-4"]
     Spine["Unification/Spine.lean: Chain.unification AND fields for bridges (5)-(20), with field-specific inputs"]
+    Experience["Speculative/Consciousness.lean: Positive change and record-time in a code-bound whole"]
+    OrchOR["Speculative/OrchOR.lean: Objective reduction as a registration model"]
+    Platonic["Speculative/Platonic.lean: Clock-invariant forms and thresholded registration"]
 
     %% Edges: Whole -> Unification
     Clocks -->|"shiftAction and equivariance"| QC
@@ -73,7 +76,7 @@ flowchart TD
     Cuts -->|"flattening & rank bounds"| InfWhole
     SepTest -->|"separatingTest_limit_real"| InfWhole
     Reg -->|"Registrar.recordHeat"| InfWhole
-    Consc -->|"CodeLayer.bandwidth"| InfWhole
+    Timing -->|"CodeLayer.bandwidth"| InfWhole
 
     Jacobson -->|"jacobson_einstein_equation; IsNull"| Geometry
 
@@ -94,7 +97,7 @@ flowchart TD
     Turb -->|"TurbulentFlow; Re^(9/4)"| Hinge
     Reg -->|"Record; WholeProductScaling"| Hinge
     CodeShadow -->|"CodeLayer; triangleObstruction"| Hinge
-    Consc -->|"CodeLayer; WholeUpstream; CodeBoundWhole"| Hinge
+    Timing -->|"CodeLayer; WholeUpstream; CodeBoundWhole"| Hinge
 
     %% Edges: into Chain.unification
     Sim -->|"Bridge 1: no_central_clock"| Chain
@@ -108,7 +111,7 @@ flowchart TD
     Jacobson -->|"Bridge 3: couplingConstant, clausius_of_einstein_field"| Chain
     Geometry -->|"Bridge 3: einstein_of_coordinate_pencils"| Chain
     CodeShadow -->|"Bridge 4: intelligence_resists_decoherence_of_cut"| Chain
-    Consc -->|"Bridge 4: static silence, hypnosis, time dilation"| Chain
+    Timing -->|"Bridge 4: static silence, hypnosis, time dilation"| Chain
     Hinge -->|"H1, ReynoldsLadder, H2"| Chain
 
     %% Edges: gravity and collapse
@@ -143,6 +146,9 @@ flowchart TD
     BlackHole -->|"PhysicalConstants, jacobsonEta"| Cosmology
     Hinge -->|"H1 record_resolves_kolmogorov"| Cosmology
     Cosmology -->|"cosmic_turbulence_reynolds_cap; friedmann_first_equation_of_registration_and_continuity"| Spine
+    Timing -->|"CodeBoundWhole"| Experience
+    Timing -->|"CodeLayer"| Platonic
+    Metatime -->|"RegisteredClock"| OrchOR
     Landauer -->|"ThermalBath and ThermodynamicProcess for hawkingBitErasure"| BlackHole
     Reg -->|"Registrar interface for hawkingRegistrar and horizon_capacity_cap"| BlackHole
 ```
@@ -173,8 +179,8 @@ No physical assumption is entered as a global Lean `axiom`. Every premise, physi
 | **Premise P (record-to-product correspondence)** | Record size bounds the separated-product rank. For turbulence the record must resolve $N(\mathrm{Re})$ | `Registration.WholeProductScaling` together with `hwhole : ∀ n, W.r n ≤ (whole n).card`; `Hinge.H1.record_resolves_kolmogorov`; `CodeShadow.SeparatedProductPolicy.approximates_whole`; `InfiniteWhole` record-count hypotheses `HasBorderRankLe R.card ...`; `Collapse.CollapseReadout.premiseP` bounds completed writes by bin disagreement | `Registration.whole_to_cut_heat_ratio_ge`, `Registration.whole_to_cut_heat_ratio_tendsto_atTop`, `Registration.whole_to_arbitrary_cut_ratio_tendsto_atTop`, `Landauer.MemoryRegistrarModel.whole_to_cut_heat_ratio_of_second_law`, `CodeShadow.separated_registration_cost_ge`, `CodeShadow.triangle_registration_cost_gt_cut`, `CodeShadow.intelligence_resists_decoherence`, `CodeShadow.intelligence_resists_decoherence_of_cut`, `InfiniteWhole.continuum_registration_heat_unbounded`, `InfiniteWhole.continuum_registration_heat_and_time_unbounded`, `Collapse.collapse_ends_registered_time`, `Chain.bridge_two_turbulent_whole`, `Chain.bridge_four_intelligence_and_time`, `Chain.unification` |
 | **External input: $\omega = 9/4$** | $\log(\mathrm{rank}(T_n))/\log n \to 9/4$ for real separated-product rank ([OpenAI, 24 November 2026](https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf), with the upper bound over every field by [Amanov, van den Berg & Zuiddam](https://arxiv.org/abs/2610.30054)) | `exponent : Tendsto (fun n => Real.log (recordMatrixRank n) / Real.log n) atTop (𝓝 (9/4))` in `Whole/RecordMatch.lean` and `Quantum/Scale.lean` | `Whole.record_side_nine_fourths`, `Quantum.hbar_record_side_exponent` |
 | **Eventual $9/4$ lower bound** | The whole-product count is eventually at least $Cn^{9/4}$ for $C > 0$. The K41 Reynolds ladder supplies this bound for the cell count, and H1 supplies record adequacy | `Registration.WholeProductScaling`; `Hinge.ReynoldsLadder.toWholeProductScaling`; `CodeShadow.NineFourthsScaling` | `Registration.whole_to_cut_heat_ratio_ge`, `Registration.whole_to_cut_heat_ratio_tendsto_atTop`, `CodeShadow.nineFourths_beats_cut_shadow`, `CodeShadow.nineFourths_beats_fixed_shadow`, `CodeShadow.intelligence_resists_decoherence_nineFourths` |
-| **Hypothesis H1 (turbulent flow as whole upstream of spacetime)** | A turbulent flow's 3D Navier–Stokes truncation retains the triad witness (`witnessK ⊆ K`, hence $S \neq 0$) while spacetime holds only a finite record resolving at least the Kolmogorov cell count $N(\mathrm{Re}) = \mathrm{Re}^{9/4}$. The continuum bridge separately takes effective slices as the Galerkin limit of finite truncations | `Hinge.H1`, `Hinge.ReynoldsLadder`; `Triads.ContinuumTurbulenceBridge`; `Turbulence.TurbulentWhole`; `QuantumClassical.WholeLawHypothesis`; `Consciousness.WholeUpstream`; `CodeShadow.HasTriangleContent` | `Hinge.H1.separatingTest_ne_zero`, `Hinge.H1.navierStokes_carries_triangle_content`, `Hinge.record_card_ge_re_nine_fourths`, `Hinge.witnessFlow_h1`, `Triads.continuum_turbulence_carries_triangle_content`, `Turbulence.turbulentWhole_nonseparable_and_heat_bound`, `QuantumClassical.carriesWhole_of_hypothesis`, `Quantum.triangle_preparation`, `Quantum.triangle_born`, `Quantum.quantum_from_nine_fourths`, `Chain.bridge_two_turbulent_whole`, `Chain.unification` |
-| **Hypothesis H2 (intelligence = turbulent whole + code-forming layer)** | An intelligence is an `H1` turbulent whole coupled to a low-dimensional (`codeDim ≤ 2`), surjective, rate-independent linear shadow map and a finite-bandwidth, thresholded code-forming layer | `Hinge.H2`; `CodeShadow.CodeLayer`; `Consciousness.CodeBoundWhole`, `Consciousness.CodeLayer`, `Consciousness.PushResponse` | `Hinge.witnessIntelligence_h2`, `Hinge.H2.shadow_cells_eq`, `CodeShadow.shadow_registration_cost_le`, `CodeShadow.whole_survives_shadow_step`, `CodeShadow.intelligence_resists_decoherence_of_cut`, `Consciousness.hinge_conscious_iff_codeDriven`, `Consciousness.hinge_codeChange_implies_conscious`, `Consciousness.hinge_metatime_unrecoverable_of_static`, `Consciousness.pushResponse_time_dilation`, `Chain.bridge_four_intelligence_and_time`, `Chain.unification` |
+| **Hypothesis H1 (turbulent flow as whole upstream of spacetime)** | A turbulent flow's 3D Navier–Stokes truncation retains the triad witness (`witnessK ⊆ K`, hence $S \neq 0$) while spacetime holds only a finite record resolving at least the Kolmogorov cell count $N(\mathrm{Re}) = \mathrm{Re}^{9/4}$. The continuum bridge separately takes effective slices as the Galerkin limit of finite truncations | `Hinge.H1`, `Hinge.ReynoldsLadder`; `Triads.ContinuumTurbulenceBridge`; `Turbulence.TurbulentWhole`; `QuantumClassical.WholeLawHypothesis`; `CodeTiming.WholeUpstream`; `CodeShadow.HasTriangleContent` | `Hinge.H1.separatingTest_ne_zero`, `Hinge.H1.navierStokes_carries_triangle_content`, `Hinge.record_card_ge_re_nine_fourths`, `Hinge.witnessFlow_h1`, `Triads.continuum_turbulence_carries_triangle_content`, `Turbulence.turbulentWhole_nonseparable_and_heat_bound`, `QuantumClassical.carriesWhole_of_hypothesis`, `Quantum.triangle_preparation`, `Quantum.triangle_born`, `Quantum.quantum_from_nine_fourths`, `Chain.bridge_two_turbulent_whole`, `Chain.unification` |
+| **Hypothesis H2 (intelligence = turbulent whole + code-forming layer)** | An intelligence is an `H1` turbulent whole coupled to a low-dimensional (`codeDim ≤ 2`), surjective, rate-independent linear shadow map and a finite-bandwidth, thresholded code-forming layer | `Hinge.H2`; `CodeShadow.CodeLayer`; `CodeTiming.CodeBoundWhole`, `CodeTiming.CodeLayer`, `CodeTiming.PushResponse` | `Hinge.witnessIntelligence_h2`, `Hinge.H2.shadow_cells_eq`, `CodeShadow.shadow_registration_cost_le`, `CodeShadow.whole_survives_shadow_step`, `CodeShadow.intelligence_resists_decoherence_of_cut`, `CodeTiming.hinge_conscious_iff_codeDriven`, `Speculative.Consciousness.hinge_codeChange_implies_conscious`, `Speculative.Consciousness.hinge_metatime_unrecoverable_of_static`, `CodeTiming.pushResponse_time_dilation`, `Chain.bridge_four_intelligence_and_time`, `Chain.unification` |
 | **Einstein (1905) relativity & light-signal synchronisation** | Interval invariance, origin velocity, orientation (`EinsteinBoostPostulates`); null light round trips (`LightRoundTrip`); supplied physical synchronising process (`SyncProcess`, `CentralClock`, `ClockedSinglePartLaw`) | `Simultaneity.EinsteinBoostPostulates`, `Simultaneity.LightRoundTrip`, `Simultaneity.SuppliedCentralClock`; `Clocks.SyncProcess`, `Clocks.CentralClock`; `QuantumClassical.ClockedSinglePartLaw` | `Simultaneity.einstein_postulates_force_lorentz_boost`, `Simultaneity.relativity_of_simultaneity`, `Simultaneity.no_central_clock`, `Simultaneity.not_exists_central_clock_4d`, `Simultaneity.LightRoundTrip.einsteinSync_fails_in_boosted_frame`, `Clocks.CentralClock.stateOfOrbit_injective`, `QuantumClassical.ClockedSinglePartLaw.partByPart`, `Chain.bridge_one_from_einstein_postulates`, `Chain.bridge_one_no_clock_to_whole`, `Chain.unification` |
 | **Second Law of Thermodynamics (Clausius 1865)** | For any finite memory transition coupled to a single bath at $T > 0$, $\Delta S_{\mathrm{sys}} + Q / T \ge 0$ | `Landauer.ThermodynamicProcess.second_law` (sole physical field in `Landauer.lean`), `Landauer.MemoryRegistrarModel` | `Landauer.heat_ge_of_second_law`, `Landauer.landauer_bit_erasure`, `Landauer.landauer_m_bit_erasure`, `Landauer.BitRegistrationCycle.totalHeat_ge_landauer`, `Landauer.MemoryRegistrarModel.toRegistrar`, `Landauer.MemoryRegistrarModel.whole_to_cut_heat_ratio_of_second_law`, `Chain.bridge_two_turbulent_whole`, `Chain.bridge_three_canonical_horizon_gravity`, `Chain.bridge_four_intelligence_and_time`, `Chain.unification` |
 | **Landauer (1961) / Bennett (1982) registration cost** | A complete uniform-bit copy-and-reset cycle dissipates at least $k_B T \ln 2$ per cell (discharged from the Second Law via `Landauer.MemoryRegistrarModel.toRegistrar`) | `Registration.Registrar.landauer`; `CodeShadow.Registrar` | `Registration.Registrar.recordHeat_ge_card_mul_landauer`, `Registration.Registrar.recordHeat_strictMono`, `Registration.whole_to_cut_heat_ratio_tendsto_atTop`, `Turbulence.turbulent_recordHeat_ge_landauer`, `CodeShadow.shadow_registration_cost_le`, `InfiniteWhole.continuum_registration_heat_unbounded`, `InfiniteWhole.empty_record_heat_eq_zero` |
@@ -199,7 +205,7 @@ No physical assumption is entered as a global Lean `axiom`. Every premise, physi
 1. **Bridge 1 (`bridge_one_no_clock_to_whole`)**: `IsEmpty Simultaneity.GlobalCentralClock` and its 4D counterpart `not_exists_central_clock_4d`; shift-invariance iff factorisation through `Clocks.cycleProd`; non-invariance of off-diagonal entries; `QuantumClassical.CarriesWhole (matMulLaw n)`, `Whole.cuts_do_not_fix_whole`, and the dichotomy `CarriesWhole (pairDataLaw n α β) ↔ α ≠ 0`.
 2. **Bridge 2 (`bridge_two_turbulent_whole`)**: Under `H1` and `ReynoldsLadder`, 3D Navier–Stokes slices satisfy $S \neq 0$, excluding separated form (`Whole.separatingTest`) independently of viscosity $\nu$; writing `flow.record` through `M_reg.toRegistrar` dissipates at least $\lvert\mathrm{record}\rvert k_B T \ln 2$ and at least $k_B T \ln 2 \, \mathrm{Re}^{9/4}$; the ratio against an ideal $\mathrm{Re}^2$ cut at `minHeat` is at least $\mathrm{Re}^{1/4}$. Along the K41 ladder the heat ratio diverges against both `minHeat (n^2)` and any nonempty cut of size $\le n^2$ with uniformly bounded cell heat.
 3. **Bridge 3 (`bridge_three_einstein_of_registration_clausius`, `bridge_three_canonical_horizon_gravity`)**: Over a coordinate region `s : Geometry.Region M d` ($d \ge 3$) with horizon pencils `l : Geometry.Pencils s`, Clausius equilibrium written in the Second-Law Landauer currency `horizonRegistrar l x` ($k_B=1$, signed bit units) is equivalent to Einstein's field equation with coupling `couplingConstant l.ħ l.η`.
-4. **Bridge 4 (`bridge_four_intelligence_and_time`)**: Under `H2`, the rate-independent shadow policy for `system.code` writes `cellsWritten system.code` cells at minimum heat $\le k_B T \ln 2 \cdot \mathrm{codeDim}$ and preserves `HasTriangleContent`. Each `SeparatedProductPolicy` has higher minimum heat and a post-readout rank bound forcing `triangleObstruction = 0`. On the stipulated rate law $\min(v/\theta,B)$, `IsConscious ↔ CodeDriven` identifies positive change with positive registered rate. Static wholes write zero records. Slow positive change gives highway hypnosis (`registeredRate → 0`, `interRecordInterval → +∞`). Hard push with unbounded response dilates registered time (`dilationRatio → 0`, `upstreamFraction → 1`).
+4. **Bridge 4 (`bridge_four_intelligence_and_time`)**: Under `H2`, the rate-independent shadow policy for `system.code` writes `cellsWritten system.code` cells at minimum heat $\le k_B T \ln 2 \cdot \mathrm{codeDim}$ and preserves `HasTriangleContent`. Each `SeparatedProductPolicy` has higher minimum heat and a post-readout rank bound forcing `triangleObstruction = 0`. On the stipulated rate law $\min(v/\theta,B)$, `SuppliesChange ↔ CodeDriven` identifies positive change with positive registered rate. Static wholes write zero records. Slow positive change gives highway hypnosis (`registeredRate → 0`, `interRecordInterval → +∞`). Hard push with unbounded response dilates registered time (`dilationRatio → 0`, `upstreamFraction → 1`).
 
 Alongside `Chain.unification`, `Quantum.quantum_from_nine_fourths` and `Quantum.galerkin_quantum` package finite-dimensional quantum kinematics and the Busch Born rule under their operational axioms, a Gram preparation from the triad witness, the Weyl/Zeitlin $\hbar = 2\pi / N$ bracket and Poisson limit, and entanglement cut-vs-whole separation. No finite record of separated products captures the continuum fluid on finitely supported fields. For any heat and time bounds, one finite truncation defeats both for every adequate record obeying the channel rate bound (`InfiniteWhole.continuum_registration_heat_and_time_unbounded`). Linear synchronisation of two trilinear wholes keeps border rank and the existence of separating witnesses (`InfiniteWhole.TrilinearSync.infinite_borderRank_and_witness`, `InfiniteWhole.continuum_fluid_sync_invariants`). Independently, the empty record costs nothing for any registrar (`InfiniteWhole.empty_record_heat_eq_zero`).
 
@@ -207,7 +213,7 @@ Alongside `Chain.unification`, `Quantum.quantum_from_nine_fourths` and `Quantum.
 
 ## 4. The spine (`Unification.Spine.spine`)
 
-`Unification/Spine.lean` takes `Chain.unification` and adds the bridges proved after it. The table shows which of the eight `Spine.LaterBridges` fields reuse Bridge 2's `flow`, `h1 : Hinge.H1 flow` or registrar. The `quantum` and `continuum` conclusions are written out, and the other six use `type_of%` on theorem applications at the displayed arguments.
+`Unification/Spine.lean` takes `Chain.unification` and adds the bridges proved after it. The table shows which of the `Spine.LaterBridges` fields reuse Bridge 2's `flow`, `h1 : Hinge.H1 flow` or registrar. The `quantum` and `continuum` conclusions are written out, and the remaining fields use `type_of%` on theorem applications at the displayed arguments. Bridge 4's timed code layer uses `CodeTiming.SuppliesChange v τ`, which means `0 < v τ`; the consciousness-specific code-bound experience results live in `Speculative.Consciousness`.
 
 | Field | Theorem | Inputs |
 | --- | --- | --- |
@@ -231,3 +237,19 @@ Alongside `Chain.unification`, `Quantum.quantum_from_nine_fourths` and `Quantum.
 
 `Spine.spine` is the conjunction of `Chain.unification` and `Spine.LaterBridges h1 M_reg X`. Like `Chain.unification`, it is a conditional theorem and a conjunction: it does not prove P, H1 or H2. It adds one composed inequality and one pairing. In `turbulent_record_exceeds_horizon`, `Hinge.record_card_ge_re_nine_fourths` combines with the assumed strict threshold to give $N_{\rm BH}<\mathrm{Re}^{9/4}\le\lvert R\rvert$, supplying the premise of `BlackHole.horizon_capacity_cap`. `turbulent_truncation_in_continuum` pairs restriction at `flow.trunc` (`InfiniteWhole.truncSymTriadLaw_isRestriction_full`) with the infinite border rank of the full law (`InfiniteWhole.fullSymTriadLaw_no_finite_borderRank`).
 
+
+### H1 and the two truncations
+
+The Galerkin witness checks `2 × 2` slices, so the required rank of at least three exceeds
+the slice side `c = 2`. On centred Galerkin cubes the rank upper bound is 18 times the output
+cut. The Reynolds ladder's $n^{9/4}$ record requirement comes from the K41 field of H1.
+
+`Hinge.H1_zeitlin` uses the structure-preserving commutator. The block restriction
+`OmegaMoves.matrixMul_restricts_commutator` recovers matrix multiplication. Its embedded
+square product has the finite-size rank gap from `InfiniteWhole.matMulLaw_borderRank_ge`.
+The K41 requirement gives the one-flow heat bounds in `Spine.zeitlin_registration`. It
+also combines with the Zeitlin separating witness to give `Spine.zeitlin_metatime`.
+`Spine.zeitlin_wholesSync` uses that witness wherever the co-advected laws restrict to
+the Zeitlin bracket. The exact Fourier-specific conclusions in
+`Spine.spine_zeitlin` additionally require `Triads.witnessK ⊆ flow.trunc.K` for
+the same flow.

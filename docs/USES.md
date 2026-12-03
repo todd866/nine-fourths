@@ -15,7 +15,7 @@ By `Whole.separatingTest_simultaneous_diagonal` and `Whole.separatingTest_limit_
 ### Concrete data settings
 
 - **Turbulence data (DNS or laboratory PIV/PTV):** polarise the quadratic forcing-to-velocity or triad-transfer response across a retained wavevector sector, evaluate $S$ on three probe slices, and verify that changing viscosity $\nu$ leaves the polarised quadratic tensor unchanged (`Whole.symBilinearOfQuad_indep_linear`, `Triads.navierStokes_symBilinear_indep_viscosity`, `Triads.nsSlicesR_separatingTest_eq`, `Triads.truncated_navierStokes_carries_triangle_content`) while lowering the active side $\mathrm{Re}$ (`Turbulence.TurbulentFlow.raising_syncRate_lowers_whole_and_cells`).
-- **Neural recordings:** from paired-perturbation multi-unit or optical voltage-imaging response tables, test $S \neq 0$ across states and compare the high-dimensional coupled response against low-dimensional behavioural or spike-code readouts (`CodeShadow.triangleObstruction`, `CodeShadow.shadow_vs_decoherence_contrast`, `Consciousness.CodeLayer`).
+- **Neural recordings:** from paired-perturbation multi-unit or optical voltage-imaging response tables, test $S \neq 0$ across states and compare the high-dimensional coupled response against low-dimensional behavioural or spike-code readouts (`CodeShadow.triangleObstruction`, `CodeShadow.shadow_vs_decoherence_contrast`, `CodeTiming.CodeLayer`).
 - **Protein or tissue response tables:** on bioelectric voltage-dye tables across gap-junctionally coupled tissue or allosteric double-mutant / double-perturbation residue tables, test $S \neq 0$ at a single size $c$ and, across sizes, test the parameter-free scaling $r \sim c^{9/8}$ against the independent-channel baseline $r = c$ (`OBJECTIONS.md` #5 and #6). Note that purely ohmic endpoint-difference drive $G_{ij}(V_i - V_j)$ has identically zero closed-triangle sum (`Whole.ohmic_triangle_sum_zero`) and serves as a built-in negative control.
 
 ### Why a clocked/unclocked contrast is mandatory
@@ -60,13 +60,13 @@ A natural teaching sequence through the files:
 
 ## 4. Registration-cost and bandwidth bounds for record-keeping systems
 
-Any physical system that writes irreversible records into a finite memory coupled to a thermal bath — sensors, neural circuits, biological signalling pathways, or digital hardware — obeys the bounds in `Landauer.lean`, `Registration.lean`, `CodeShadow.lean`, and `Consciousness.lean`:
+Any physical system that writes irreversible records into a finite memory coupled to a thermal bath — sensors, neural circuits, biological signalling pathways, or digital hardware — obeys the bounds in `Landauer.lean`, `Registration.lean`, `CodeShadow.lean`, `CodeTiming.lean`, and `Speculative/Consciousness.lean`:
 
 - **Memory erasure and write/reset cycles:** `Landauer.heat_ge_of_second_law` ($Q \ge k_B T (S(p) - S(q))$), `Landauer.landauer_m_bit_erasure` ($Q \ge m k_B T \ln 2$), and `Landauer.BitRegistrationCycle.totalHeat_ge_landauer` (copying onto a blank cell costs $\ge 0$, resetting costs $\ge k_B T \ln 2$). `Landauer.MemoryRegistrarModel.toRegistrar` turns any concrete cycle model into a `Registration.Registrar`.
 - **Whole vs shadow architecture trade-off:** for a coupled system with border rank $r$ (or $n^{9/4}$ scaling) and a $k$-dimensional shadow encoder, `CodeShadow.shadow_registration_cost_le` bounds shadow writes at $\le k \cdot k_B T \ln 2$, `Registration.whole_to_cut_heat_ratio_ge` proves whole-to-cut heat grows at least as $n^{1/4}$, and `CodeShadow.intelligence_resists_decoherence` / `intelligence_resists_decoherence_of_cut` formalise why recording a low-dimensional rate-independent shadow beats full state readout on both energy and preservation of coupled dynamics.
-- **Bandwidth-limited sensors and brains:** `Consciousness.CodeLayer` models a thresholded, bandwidth-capped encoder ($\dot{t} = \min(v/\theta, B)$). Use `push_writes_record_of_bandwidth_window` and `push_writes_record_unsaturated` for minimum stimulus duration to emit a record, `highway_hypnosis_interval` for inter-event divergence at low input rate, and `time_dilation_ratio_tendsto_zero` / `upstream_fraction_tendsto_one` / `hinge_recordTime_blind_above_saturation` for saturation blindness under overload.
+- **Bandwidth-limited sensors and brains:** `CodeTiming.CodeLayer` models a thresholded, bandwidth-capped encoder ($\dot{t} = \min(v/\theta, B)$). Use `push_writes_record_of_bandwidth_window` and `push_writes_record_unsaturated` for minimum stimulus duration to emit a record, `highway_hypnosis_interval` for inter-event divergence at low input rate, and `time_dilation_ratio_tendsto_zero` / `upstream_fraction_tendsto_one` / `Speculative.Consciousness.hinge_recordTime_blind_above_saturation` for saturation blindness under overload.
 
-**Files to start from:** `Unification/Landauer.lean`, `Unification/Registration.lean`, `Unification/CodeShadow.lean`, `Unification/Consciousness.lean`.
+**Files to start from:** `Unification/Landauer.lean`, `Unification/Registration.lean`, `Unification/CodeShadow.lean`, `Unification/CodeTiming.lean`, `Speculative/Consciousness.lean`.
 
 ---
 

@@ -1,6 +1,6 @@
 import Unification.Correspondence
 import Unification.InfiniteWhole
-import Unification.Consciousness
+import Unification.CodeTiming
 import Unification.Hinge
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -271,15 +271,15 @@ theorem meanMonitor_invariant (τ : ℝ) :
   S.meanNorm_const τ 0
 
 /-- The monitored scalar `‖m(t)‖` has metric speed zero at every time: a code-forming layer
-(`Consciousness.CodeLayer`) driven by it writes no record on any interval. -/
-theorem codeLayer_silent (L : Unification.Consciousness.CodeLayer) {a b : ℝ} (hab : a ≤ b) :
-    (∀ τ, Unification.Consciousness.HasMetricSpeed (fun r => ‖S.mean r‖) 0 τ) ∧
+(`CodeTiming.CodeLayer`) driven by it writes no record on any interval. -/
+theorem codeLayer_silent (L : Unification.CodeTiming.CodeLayer) {a b : ℝ} (hab : a ≤ b) :
+    (∀ τ, Unification.CodeTiming.HasMetricSpeed (fun r => ‖S.mean r‖) 0 τ) ∧
     L.recordsWritten (fun _ => 0) a b = 0 := by
-  have hspeed : ∀ τ, Unification.Consciousness.HasMetricSpeed
+  have hspeed : ∀ τ, Unification.CodeTiming.HasMetricSpeed
       (fun r => ‖S.mean r‖) ((fun _ : ℝ => (0 : ℝ)) τ) τ := fun τ =>
-    Unification.Consciousness.hasMetricSpeed_zero_of_eventuallyEq
+    Unification.CodeTiming.hasMetricSpeed_zero_of_eventuallyEq
       (Filter.Eventually.of_forall fun r => S.meanNorm_const r τ)
-  exact ⟨hspeed, (Unification.Consciousness.static_trajectory_no_consciousness_no_record L hab
+  exact ⟨hspeed, (Unification.CodeTiming.static_trajectory_no_consciousness_no_record L hab
     hspeed (fun τ _ => S.meanNorm_const τ a)).2.2.2⟩
 
 /-- **(O3, vector form) `pair_synchronises_without_records`.** For two diffusively coupled

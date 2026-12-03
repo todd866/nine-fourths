@@ -2,7 +2,7 @@
 
 Michael Levin, “[Ingressing Minds](https://doi.org/10.3390/philosophies11050161),”
 *Philosophies* 11(5), 161 (2026). The Lean module
-[`Unification.Platonic`](../lean/mathlib/Unification/Platonic.lean)
+[`Speculative.Platonic`](../lean/mathlib/Speculative/Platonic.lean)
 models parts of the paper's three hypotheses.
 
 | Levin hypothesis | Status | What Lean proves |

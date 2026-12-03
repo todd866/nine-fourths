@@ -22,7 +22,9 @@ contact graph makes a loop available. A physical law with nonzero separating tes
 and computational limits apply within their stated models.
 -/
 
-namespace Unification.OrchOR
+namespace Speculative.OrchOR
+
+open Unification
 
 open Metatime
 open scoped BigOperators ComplexOrder Matrix Matrix.Norms.L2Operator
@@ -339,17 +341,17 @@ Reading. A future bridge can test whether commensurate oscillations yield
 a shared period. Excluding that period from the protected regime would require
 a separate premise connecting periodicity to environmental registration. -/
 
-end Unification.OrchOR
+end Speculative.OrchOR
 
-#print axioms Unification.OrchOR.lifetime_pos
-#print axioms Unification.OrchOR.clock_rate
-#print axioms Unification.OrchOR.reduction_completed
-#print axioms Unification.OrchOR.registered_time_eq_reduction_count
-#print axioms Unification.OrchOR.count_between_reductions
-#print axioms Unification.OrchOR.conscious_moment_is_write
-#print axioms Unification.OrchOR.unitary_segment_is_silent
-#print axioms Unification.OrchOR.seam_triangle
-#print axioms Unification.OrchOR.triangle_exceeds_pair_records
-#print axioms Unification.OrchOR.first_write_race
-#print axioms Unification.OrchOR.protected_shadow_write
-#print axioms Unification.OrchOR.or_record_limit
+#print axioms Speculative.OrchOR.lifetime_pos
+#print axioms Speculative.OrchOR.clock_rate
+#print axioms Speculative.OrchOR.reduction_completed
+#print axioms Speculative.OrchOR.registered_time_eq_reduction_count
+#print axioms Speculative.OrchOR.count_between_reductions
+#print axioms Speculative.OrchOR.conscious_moment_is_write
+#print axioms Speculative.OrchOR.unitary_segment_is_silent
+#print axioms Speculative.OrchOR.seam_triangle
+#print axioms Speculative.OrchOR.triangle_exceeds_pair_records
+#print axioms Speculative.OrchOR.first_write_race
+#print axioms Speculative.OrchOR.protected_shadow_write
+#print axioms Speculative.OrchOR.or_record_limit

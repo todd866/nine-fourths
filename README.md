@@ -150,7 +150,9 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2062 audited theorems.
+`lean/mathlib/Unification`: 2125 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+clock-invariant forms, code-bound experience; kept out of the core and audited separately):
+32 theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -234,7 +236,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2062 theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2125 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests

@@ -1,6 +1,6 @@
 import Unification.Quantum.Records
 import Unification.CodeShadow
-import Unification.Consciousness
+import Unification.CodeTiming
 import Unification.Registration
 
 /-!
@@ -18,7 +18,9 @@ model supplies a thermal bound and a distinction between static values and activ
 registration. Agency, minds, and their causal powers lie outside these definitions.
 -/
 
-namespace Unification.Platonic
+namespace Speculative.Platonic
+
+open Unification
 
 open Clocks MvPolynomial
 open scoped BigOperators
@@ -251,7 +253,7 @@ theorem normalized_registration_heat_ge {Cell : Type*}
 section Threshold
 
 open MeasureTheory Set
-open Consciousness
+open CodeTiming
 
 /-- Zero change of the whole on an interval gives zero registered time and zero
 completed writes. This is a timing result. Constancy of loop values by itself
@@ -336,20 +338,20 @@ end Threshold
 
 end
 
-end Unification.Platonic
+end Speculative.Platonic
 
-#print axioms Unification.Platonic.Pattern.value_eq_of_sameOrbit
-#print axioms Unification.Platonic.loopProduct_eval_shift
-#print axioms Unification.Platonic.mem_patternAlgebra_iff_loop_sum
-#print axioms Unification.Platonic.patterns_separate_orbits
-#print axioms Unification.Platonic.continuous_orbit_with_constant_patterns
-#print axioms Unification.Platonic.ingress_eq_of_sameOrbit
-#print axioms Unification.Platonic.ingress_cells_and_minHeat_le
-#print axioms Unification.Platonic.ingress_preserves_triangle
-#print axioms Unification.Platonic.whole_registration_heat_ge
-#print axioms Unification.Platonic.normalized_registration_heat_ge
-#print axioms Unification.Platonic.zero_change_no_ingression
-#print axioms Unification.Platonic.stationary_patterns_write_nothing
-#print axioms Unification.Platonic.registeredTime_pos_iff_accumulatedChange_pos
-#print axioms Unification.Platonic.accumulated_threshold_ingression
-#print axioms Unification.Platonic.threshold_change_drives_ingression
+#print axioms Speculative.Platonic.Pattern.value_eq_of_sameOrbit
+#print axioms Speculative.Platonic.loopProduct_eval_shift
+#print axioms Speculative.Platonic.mem_patternAlgebra_iff_loop_sum
+#print axioms Speculative.Platonic.patterns_separate_orbits
+#print axioms Speculative.Platonic.continuous_orbit_with_constant_patterns
+#print axioms Speculative.Platonic.ingress_eq_of_sameOrbit
+#print axioms Speculative.Platonic.ingress_cells_and_minHeat_le
+#print axioms Speculative.Platonic.ingress_preserves_triangle
+#print axioms Speculative.Platonic.whole_registration_heat_ge
+#print axioms Speculative.Platonic.normalized_registration_heat_ge
+#print axioms Speculative.Platonic.zero_change_no_ingression
+#print axioms Speculative.Platonic.stationary_patterns_write_nothing
+#print axioms Speculative.Platonic.registeredTime_pos_iff_accumulatedChange_pos
+#print axioms Speculative.Platonic.accumulated_threshold_ingression
+#print axioms Speculative.Platonic.threshold_change_drives_ingression

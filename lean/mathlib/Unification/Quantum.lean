@@ -5,7 +5,7 @@ import Unification.Quantum.Scale
 import Unification.Quantum.Entanglement
 import Unification.QuantumClassical
 import Unification.Triads
-import Unification.Consciousness
+import Unification.CodeTiming
 import Unification.CodeShadow
 import Whole.ZeitlinEven
 import Whole.ZeitlinSphere

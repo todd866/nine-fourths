@@ -10,7 +10,7 @@ import Unification.Triads
 import Unification.Jacobson
 import Unification.Geometry
 import Unification.CodeShadow
-import Unification.Consciousness
+import Unification.CodeTiming
 import Unification.Hinge
 
 /-!
@@ -42,9 +42,9 @@ Kolmogorov 1941, Jacobson 1995):
    With `H2`: the intelligence registers a rate-independent low-dimensional shadow within
    its code bandwidth at Landauer cost `≤ k_B T ln 2 · k` and preserves its triangle
    content (`S ≠ 0`), while every full separated-product registration costs strictly more
-   and erases triangle content (`Unification.CodeShadow`); static wholes are unconscious
+   and erases triangle content (`Unification.CodeShadow`); static wholes supply zero change
    and write zero records, and registered time slows to zero both as change vanishes and
-   per unit change under hard push (`Unification.Consciousness`).
+   per unit change under hard push (`Unification.CodeTiming`).
 5. **Master Theorem (`unification`)**:
    Conjoins the bridge conclusions under shared hypotheses, using the forward direction
    of Bridge 3.
@@ -96,11 +96,11 @@ theorem pairDataLaw_clocks_trilinear_shiftInvariant (n : ℕ) (α β : ℝ)
   rw [shiftAction_eq_clockConj, shiftAction_eq_clockConj, shiftAction_eq_clockConj]
   exact QuantumClassical.pairDataLaw_trilinear_shiftInvariant n α β u X Y Z
 
-/-- Adapter for Bridge 2: at any single turbulent flow satisfying `H1`, the ratio of the
-    flow's actual registration heat to the Landauer minimum heat of an `Re^2` cut is at
-    least `Re^(1/4)`. -/
-theorem turbulent_whole_to_cut_ratio_ge {Cell : Type*}
-    (reg : Registration.Registrar Cell) {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow) :
+/-- A K41-sized record has a registration-heat ratio against an `Re²` cut of at
+least `Re^(1/4)`. -/
+theorem turbulent_whole_to_cut_ratio_ge_of_record {Cell : Type*}
+    (reg : Registration.Registrar Cell) {flow : Hinge.Flow Cell}
+    (hRecord : flow.scaling.recordCells ≤ (flow.record.card : ℝ)) :
     flow.scaling.Re ^ ((1 : ℝ) / 4) ≤
       reg.recordHeat flow.record / reg.minHeat (flow.scaling.Re ^ (2 : ℕ)) := by
   have hRe : 0 < flow.scaling.Re := flow.scaling.hRe
@@ -110,7 +110,7 @@ theorem turbulent_whole_to_cut_ratio_ge {Cell : Type*}
   have hheat : reg.kT * Real.log 2 * flow.scaling.Re ^ ((9 : ℝ) / 4) ≤
       reg.recordHeat flow.record :=
     Turbulence.turbulent_recordHeat_ge_landauer reg flow.scaling.toKolmogorovScaling
-      flow.record h1.record_resolves_kolmogorov
+      flow.record hRecord
   have hpow : flow.scaling.Re ^ ((1 : ℝ) / 4) * flow.scaling.Re ^ (2 : ℕ) =
       flow.scaling.Re ^ ((9 : ℝ) / 4) := by
     rw [← Real.rpow_natCast flow.scaling.Re 2, ← Real.rpow_add hRe]
@@ -123,6 +123,15 @@ theorem turbulent_whole_to_cut_ratio_ge {Cell : Type*}
           ring
     _ = reg.kT * Real.log 2 * flow.scaling.Re ^ ((9 : ℝ) / 4) := by rw [hpow]
     _ ≤ reg.recordHeat flow.record := hheat
+
+/-- Adapter for Bridge 2: at any single turbulent flow satisfying `H1`, the ratio of the
+    flow's actual registration heat to the Landauer minimum heat of an `Re^2` cut is at
+    least `Re^(1/4)`. -/
+theorem turbulent_whole_to_cut_ratio_ge {Cell : Type*}
+    (reg : Registration.Registrar Cell) {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow) :
+    flow.scaling.Re ^ ((1 : ℝ) / 4) ≤
+      reg.recordHeat flow.record / reg.minHeat (flow.scaling.Re ^ (2 : ℕ)) :=
+  turbulent_whole_to_cut_ratio_ge_of_record reg (flow := flow) h1.record_resolves_kolmogorov
 
 /-- Adapter for Bridge 3: the local Unruh temperature `T_U(x) = ħ κ(x) / (2π)` of a
     coordinate horizon pencil is strictly positive at every point `x : M`. -/
@@ -446,9 +455,9 @@ theorem bridge_three_canonical_horizon_gravity {M : Type*} {d : ℕ}
           Jacobson.couplingConstant l.ħ l.η • s.T x) :=
   bridge_three_horizon_gravity hd s l (horizonRegistrar l) (horizonRegistrar_kT l)
 
-/-! ### Section 5: Bridge (4) — H2 + CodeShadow + Consciousness -/
+/-! ### Section 5: Bridge (4) — H2 + CodeShadow + CodeTiming -/
 
-/-- **Bridge (4) (Intelligence under H2: CodeShadow + Consciousness in Landauer currency)**:
+/-- **Bridge (4) (Intelligence under H2: CodeShadow + CodeTiming in Landauer currency)**:
     Given a Second-Law registrar model `M_reg` and an intelligent system `system` satisfying
     `H2`:
     1. **Rate-independent shadow registration preserves triangle content (`CodeShadow`)**:
@@ -459,11 +468,11 @@ theorem bridge_three_canonical_horizon_gravity {M : Type*} {d : ℕ}
        every full separated-product policy `q` on the Navier–Stokes witness costs strictly
        more (`M_reg.toRegistrar.minHeat p.cells < M_reg.toRegistrar.minHeat q.cells`) and
        erases triangle content (`CodeShadow.triangleObstruction q.after = 0`).
-    2. **Bandwidth-limited consciousness, static silence, and slowing registered time
-       (`Consciousness`)**:
+    2. **Bandwidth-limited writes, static silence, and slowing registered time
+       (`CodeTiming`)**:
        - registered-time rate is bounded by code bandwidth (`≤ system.rateLayer.bandwidth`),
-       - consciousness is equivalent to driving the code layer (`IsConscious ↔ CodeDriven`),
-       - every static interval (`v = 0` on `[a, b]`) is unconscious, produces `registeredTime = 0`,
+       - positive supplied change is equivalent to driving the code layer (`SuppliesChange ↔ CodeDriven`),
+       - every static interval (`v = 0` on `[a, b]`) produces `registeredTime = 0`
          and writes `0` records (`recordsWritten = 0`),
        - as change rate approaches `0` (highway hypnosis), registered-time rate tends to `0`
          and the inter-record interval diverges to `+∞`,
@@ -487,15 +496,15 @@ theorem bridge_four_intelligence_and_time {Cell State Shadow : Type*}
           CodeShadow.triangleObstruction q.after = 0) ∧
     (∀ v : ℝ, system.rateLayer.registeredRate v ≤ system.rateLayer.bandwidth) ∧
     (∀ (v : ℝ → ℝ) (τ : ℝ),
-        Consciousness.IsConscious v τ ↔ system.rateLayer.CodeDriven v τ) ∧
+        CodeTiming.SuppliesChange v τ ↔ system.rateLayer.CodeDriven v τ) ∧
     (∀ (v : ℝ → ℝ) (a b : ℝ), a ≤ b → (∀ τ ∈ Icc a b, v τ = 0) →
-        (∀ τ ∈ Icc a b, ¬ Consciousness.IsConscious v τ) ∧
+        (∀ τ ∈ Icc a b, ¬ CodeTiming.SuppliesChange v τ) ∧
         system.rateLayer.registeredTime v a b = 0 ∧
         system.rateLayer.recordsWritten v a b = 0) ∧
     (∀ (w : ℝ → State) (v : ℝ → ℝ) (a b : ℝ), a ≤ b →
-        (∀ τ, Consciousness.HasMetricSpeed w (v τ) τ) →
+        (∀ τ, CodeTiming.HasMetricSpeed w (v τ) τ) →
         (∀ τ ∈ Icc a b, w τ = w a) →
-        (∀ τ ∈ Ioo a b, ¬ Consciousness.IsConscious v τ) ∧
+        (∀ τ ∈ Ioo a b, ¬ CodeTiming.SuppliesChange v τ) ∧
         system.rateLayer.registeredTime v a b = 0 ∧
         system.rateLayer.recordsWritten v a b = 0) ∧
     Tendsto system.rateLayer.registeredRate (𝓝 0) (𝓝 0) ∧
@@ -513,19 +522,19 @@ theorem bridge_four_intelligence_and_time {Cell State Shadow : Type*}
       csReg
   refine ⟨CodeShadow.pointwise_rate_independent system.code, ?_,
     fun v => system.rateLayer.registeredRate_le_bandwidth v,
-    fun v τ => Consciousness.hinge_conscious_iff_codeDriven h2.toCodeBoundWhole v τ,
+    fun v τ => CodeTiming.hinge_conscious_iff_codeDriven h2.toCodeBoundWhole v τ,
     fun v a b hab hstatic => by
-      have hs := Consciousness.static_interval_no_consciousness_no_record system.rateLayer hab hstatic
+      have hs := CodeTiming.static_interval_no_consciousness_no_record system.rateLayer hab hstatic
       exact ⟨hs.1, hs.2.2.1, hs.2.2.2.1⟩,
     fun w v a b hab hspeed hconst => by
       have hs :=
-        Consciousness.static_trajectory_no_consciousness_no_record system.rateLayer hab hspeed hconst
+        CodeTiming.static_trajectory_no_consciousness_no_record system.rateLayer hab hspeed hconst
       exact ⟨hs.1, hs.2.2.1, hs.2.2.2⟩,
-    Consciousness.highway_hypnosis_rate system.rateLayer,
-    Consciousness.highway_hypnosis_interval system.rateLayer,
+    CodeTiming.highway_hypnosis_rate system.rateLayer,
+    CodeTiming.highway_hypnosis_interval system.rateLayer,
     fun v hv =>
-      ⟨Consciousness.time_dilation_ratio_tendsto_zero system.rateLayer hv,
-       Consciousness.upstream_fraction_tendsto_one system.rateLayer hv⟩⟩
+      ⟨CodeTiming.time_dilation_ratio_tendsto_zero system.rateLayer hv,
+       CodeTiming.upstream_fraction_tendsto_one system.rateLayer hv⟩⟩
   refine ⟨p, hp_cells, ?_, hp_tri, fun q => ?_⟩
   · rw [← toCodeShadowRegistrar_cost M_reg.toRegistrar]
     exact hp_le
@@ -554,7 +563,7 @@ theorem bridge_four_intelligence_and_time {Cell State Shadow : Type*}
     3. **Spacetime gravity (`Jacobson` + `Geometry` + `Landauer`/`Registration` currency)**:
        assuming Clausius equilibrium in Landauer registration-heat currency at every
        local Rindler horizon yields Einstein's field equation with a constant `Λ`.
-    4. **Intelligence & registered time (`H2` + `CodeShadow` + `Consciousness`)**:
+    4. **Intelligence & registered time (`H2` + `CodeShadow` + `CodeTiming`)**:
        shadow coding stays within code bandwidth and Landauer cost `≤ k_B T ln 2 · k` while
        preserving triangle content (`S ≠ 0`), whereas full separated registration erases it;
        static wholes write zero records and registered time slows to zero. -/
@@ -640,15 +649,15 @@ theorem unification
             CodeShadow.triangleObstruction q.after = 0) ∧
       (∀ v : ℝ, system.rateLayer.registeredRate v ≤ system.rateLayer.bandwidth) ∧
       (∀ (v : ℝ → ℝ) (τ : ℝ),
-          Consciousness.IsConscious v τ ↔ system.rateLayer.CodeDriven v τ) ∧
+          CodeTiming.SuppliesChange v τ ↔ system.rateLayer.CodeDriven v τ) ∧
       (∀ (v : ℝ → ℝ) (a b : ℝ), a ≤ b → (∀ τ ∈ Icc a b, v τ = 0) →
-          (∀ τ ∈ Icc a b, ¬ Consciousness.IsConscious v τ) ∧
+          (∀ τ ∈ Icc a b, ¬ CodeTiming.SuppliesChange v τ) ∧
           system.rateLayer.registeredTime v a b = 0 ∧
           system.rateLayer.recordsWritten v a b = 0) ∧
       (∀ (w : ℝ → State) (v : ℝ → ℝ) (a b : ℝ), a ≤ b →
-          (∀ τ, Consciousness.HasMetricSpeed w (v τ) τ) →
+          (∀ τ, CodeTiming.HasMetricSpeed w (v τ) τ) →
           (∀ τ ∈ Icc a b, w τ = w a) →
-          (∀ τ ∈ Ioo a b, ¬ Consciousness.IsConscious v τ) ∧
+          (∀ τ ∈ Ioo a b, ¬ CodeTiming.SuppliesChange v τ) ∧
           system.rateLayer.registeredTime v a b = 0 ∧
           system.rateLayer.recordsWritten v a b = 0) ∧
       Tendsto system.rateLayer.registeredRate (𝓝 0) (𝓝 0) ∧
@@ -684,3 +693,4 @@ end Unification.Chain
 #print axioms Unification.Chain.bridge_three_canonical_horizon_gravity
 #print axioms Unification.Chain.bridge_four_intelligence_and_time
 #print axioms Unification.Chain.unification
+#print axioms Unification.Chain.turbulent_whole_to_cut_ratio_ge_of_record

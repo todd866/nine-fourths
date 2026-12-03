@@ -3,7 +3,7 @@ import Whole.CutsVsWhole
 import Whole.SeparatingTest
 import Unification.Triads
 import Unification.Registration
-import Unification.Consciousness
+import Unification.CodeTiming
 import Mathlib.Data.ENat.Lattice
 import Mathlib.Data.Finsupp.Basic
 import Mathlib.Data.Finsupp.Pointwise
@@ -89,7 +89,7 @@ open Filter Finset Matrix
 open scoped BigOperators Topology Matrix ComplexConjugate
 open Unification.Triads
 open Unification.Registration
-open Unification.Consciousness
+open Unification.CodeTiming
 
 /-! ## Section 1: Trilinear Laws, Restriction, Exact Rank, and Border Rank -/
 
@@ -2461,14 +2461,14 @@ theorem infMat_registration_heat_unbounded {Cell : Type*} (reg : Registrar Cell)
 /-! ## Section 8: (J6) Unbounded Measurement Time for Finite Truncations -/
 
 /-- A rate-bounded registration channel writing at most `B > 0` record cells per unit registered
-    time (instantiated directly from `Unification.Consciousness.CodeLayer.bandwidth`). -/
+    time (instantiated directly from `Unification.CodeTiming.CodeLayer.bandwidth`). -/
 structure BoundedRateChannel where
   /-- Maximum registration rate `B > 0` (cells per unit registered time). -/
   rate : ℝ
   /-- Positivity of the maximum registration rate (`B > 0`). -/
   rate_pos : 0 < rate
 
-/-- Construct a `BoundedRateChannel` directly from a `Unification.Consciousness.CodeLayer`. -/
+/-- Construct a `BoundedRateChannel` directly from a `Unification.CodeTiming.CodeLayer`. -/
 def BoundedRateChannel.ofCodeLayer (L : CodeLayer) : BoundedRateChannel where
   rate := L.bandwidth
   rate_pos := L.bandwidth_pos
@@ -2500,7 +2500,7 @@ theorem continuum_measurement_time_unbounded (ch : BoundedRateChannel) (T_max : 
   have hlt_mul' : T_max * ch.rate < Δt * ch.rate := by linarith
   exact (mul_lt_mul_iff_left₀ ch.rate_pos).mp hlt_mul'
 
-/-- (J6, direct `Unification.Consciousness.CodeLayer` form) Under any `CodeLayer` `L` of
+/-- (J6, direct `Unification.CodeTiming.CodeLayer` form) Under any `CodeLayer` `L` of
     bandwidth `L.bandwidth > 0`, for every finite duration `T_max : ℝ`, there exists a finite
     Fourier truncation `T` such that any interval `[a, b]` on which `L.recordsWritten v a b`
     suffices to separate `truncSymTriadLaw T` must satisfy `T_max < b - a`. -/
@@ -2746,32 +2746,49 @@ theorem fullSymTriadLaw_hasSeparatingWitness :
     exact ⟨h, f, g, fun w u v => hEq u v w⟩
   exact h1.trans h2
 
-theorem infMatMulLaw_hasSeparatingWitness :
-    HasSeparatingWitness infMatMulLaw := by
-  let e : Fin 2 × Fin 2 ≃ Fin 4 := finProdFinEquiv
-  let M : SliceTriple (Fin 4) ℝ := fun r => Matrix.reindex e e (matMulWitness 2 (by omega) r)
+/-- A separating witness of a restriction also witnesses the larger law. -/
+theorem HasSeparatingWitness.of_restriction {U₁ V₁ W₁ U₂ V₂ W₂ : Type*}
+    [AddCommGroup U₁] [Module ℝ U₁] [AddCommGroup V₁] [Module ℝ V₁]
+    [AddCommGroup W₁] [Module ℝ W₁]
+    [AddCommGroup U₂] [Module ℝ U₂] [AddCommGroup V₂] [Module ℝ V₂]
+    [AddCommGroup W₂] [Module ℝ W₂]
+    {L₁ : TrilinearLaw U₁ V₁ W₁} {L₂ : TrilinearLaw U₂ V₂ W₂}
+    (h : HasSeparatingWitness L₁) (hres : IsRestriction L₁ L₂) :
+    HasSeparatingWitness L₂ := by
+  rcases h with ⟨n, M, hS, hM⟩
+  exact ⟨n, M, hS, hM.trans hres⟩
+
+/-- Matrix multiplication has a separating witness on a single `Fin` index. -/
+theorem matMulLaw_hasSeparatingWitness {n : ℕ} (hn : 2 ≤ n) :
+    HasSeparatingWitness (matMulLaw n) := by
+  let e : Fin n × Fin n ≃ Fin (n * n) := finProdFinEquiv
+  let M : SliceTriple (Fin (n * n)) ℝ := fun r => Matrix.reindex e e (matMulWitness n hn r)
   have hS : Whole.separatingTest (M 0) (M 1) (M 2) ≠ 0 := by
     intro h0
     have hre : Whole.separatingTest (M 0) (M 1) (M 2) =
-        Matrix.reindex e e (Whole.separatingTest (matMulWitness 2 (by omega) 0)
-          (matMulWitness 2 (by omega) 1) (matMulWitness 2 (by omega) 2)) := by
+        Matrix.reindex e e (Whole.separatingTest (matMulWitness n hn 0)
+          (matMulWitness n hn 1) (matMulWitness n hn 2)) := by
       unfold Whole.separatingTest M
       rw [Matrix.adjugate_reindex, reindex_mul_self, reindex_mul_self,
         reindex_mul_self, reindex_mul_self, reindex_sub_self]
     rw [hre] at h0
-    apply matMulWitness_separatingTest_ne_zero (n := 2) (by omega)
+    apply matMulWitness_separatingTest_ne_zero hn
     ext p q
     have h := congrFun (congrFun h0 (e p)) (e q)
     simpa [Matrix.reindex_apply] using h
-  have hres1 : IsRestriction (sliceTripleLaw M) (sliceTripleLaw (matMulWitness 2 (by omega))) := by
+  have hres1 : IsRestriction (sliceTripleLaw M) (sliceTripleLaw (matMulWitness n hn)) := by
     refine sliceTripleLaw_isRestriction_of_eval _ M
       (fun i => Pi.single i 1)
       (fun p => Pi.single (e.symm p) 1)
       (fun q => Pi.single (e.symm q) 1) fun i p q => ?_
     rw [sliceTripleLaw_single]
     rfl
-  exact ⟨4, M, hS, (hres1.trans (matMulWitness_isRestriction (n := 2) (by omega))).trans
-    (matMulLaw_isRestriction_infMatMulLaw 2)⟩
+  exact ⟨n * n, M, hS, hres1.trans (matMulWitness_isRestriction hn)⟩
+
+theorem infMatMulLaw_hasSeparatingWitness :
+    HasSeparatingWitness infMatMulLaw :=
+  (matMulLaw_hasSeparatingWitness (n := 2) (by omega)).of_restriction
+    (matMulLaw_isRestriction_infMatMulLaw 2)
 
 /-! ### Part 9B: Equivariance of `Whole.separatingTest` & Slice-Triple Synchronisation -/
 
@@ -3498,3 +3515,5 @@ end Unification.InfiniteWhole
 #print axioms Unification.InfiniteWhole.separatingTest_add_base_right
 #print axioms Unification.InfiniteWhole.separatingTest_linear_comb_12
 #print axioms Unification.InfiniteWhole.adjugate_smul_of_nonempty
+#print axioms Unification.InfiniteWhole.HasSeparatingWitness.of_restriction
+#print axioms Unification.InfiniteWhole.matMulLaw_hasSeparatingWitness

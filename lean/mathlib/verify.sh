@@ -3,13 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$PATH"
 
-# Regenerate the proof graph: lake build Whole Unification Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
+# Regenerate the proof graph: lake build Whole Unification Speculative Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
 lake build
 # Scan nested modules, including the QuantumClassical spectral rank port.
-files=(Whole.lean Audit.lean Unification.lean)
+files=(Whole.lean Audit.lean Unification.lean Speculative.lean)
 while IFS= read -r -d '' file; do
   files+=("$file")
-done < <(find Whole Unification -name '*.lean' -print0)
+done < <(find Whole Unification Speculative -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
@@ -121,20 +121,30 @@ whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
 # in the declaring module also permits auditing private lemmas. Existing source
 # audits are checked by Lake above. Replacing them here avoids duplicate commands,
 # fills gaps in source audit blocks and excludes audits of definitions from the count.
-unification = set()
-for path in [Path("Unification.lean"), *sorted(Path("Unification").rglob("*.lean"))]:
-    source = path.read_text()
-    uncommented = without_comments(source)
-    declarations = set(source_theorems(uncommented))
-    for match in reversed(list(AUDIT_LINE.finditer(uncommented))):
-        source = source[:match.start()] + source[match.end():]
-    commands = "\n".join(f"#print axioms {name}" for name in sorted(declarations))
-    checked = check_audit(path, declarations, lean_audit("--stdin", source=f"{source}\n{commands}\n"))
-    unification.update(checked)
+def audit_tier(tier):
+    audited = set()
+    for path in [Path(f"{tier}.lean"), *sorted(Path(tier).rglob("*.lean"))]:
+        source = path.read_text()
+        uncommented = without_comments(source)
+        declarations = set(source_theorems(uncommented))
+        for match in reversed(list(AUDIT_LINE.finditer(uncommented))):
+            source = source[:match.start()] + source[match.end():]
+        commands = "\n".join(f"#print axioms {name}" for name in sorted(declarations))
+        checked = check_audit(path, declarations,
+                              lean_audit("--stdin", source=f"{source}\n{commands}\n"))
+        audited.update(checked)
+    if not audited:
+        sys.exit(f"Expected nonempty theorem coverage for {tier}")
+    return audited
 
-if not whole or not unification:
-    sys.exit("Expected nonempty theorem coverage for Whole and Unification")
+
+unification = audit_tier("Unification")
+speculative = audit_tier("Speculative")
+
+if not whole:
+    sys.exit("Expected nonempty theorem coverage for Whole")
 allowed_label = ", ".join(["propext", "Classical.choice", "Quot.sound"])
 print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorems use only {allowed_label}")
 print(f"unification audit: {len(unification)} unique theorems use only {allowed_label}")
+print(f"speculative audit: {len(speculative)} unique theorems use only {allowed_label}")
 PYTHON

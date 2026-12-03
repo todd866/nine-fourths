@@ -1,7 +1,7 @@
 # Metatime: change without a clock
 
 Guide paper for the Lean module `lean/mathlib/Unification/Metatime.lean`
-(with `Clocks.lean`, `Simultaneity.lean`, `Consciousness.lean` and the parts of
+(with `Clocks.lean`, `Simultaneity.lean`, `CodeTiming.lean` and the parts of
 `InfiniteWhole.lean` it imports).
 
 - Paper ([PDF](metatime.pdf), [LaTeX](metatime.tex)), [bibliography](references.bib) and

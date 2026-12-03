@@ -7,50 +7,20 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# Consciousness, Code-Forming Layers, Highway Hypnosis, and Time Dilation
+# Timing of a thresholded code layer
 
-Formalization of Assignment E in the Unification library: a high-dimensional whole
-evolving along metatime `τ` bound to a finite-bandwidth, thresholded code-forming layer.
-
-Physical source (author's account, 3 December 2026):
-> "when you push on the high dimensional system it forms an output in the code-forming
-> layer. And if you push really hard then consciousness moves way upstream and you get
-> time dilation. Consciousness only exists when there's change. Likewise, highway
-> hypnosis, the high dimensional layer becomes *very* static and struggles to support
-> consciousness."
-
-Main results:
-- **(E1)** Push forms an output: sustained push keeping `change ≥ c > 0` over length `L`
-  with `c * L ≥ θ` crosses the threshold (`thresholdCrossings ≥ 1`), produces strictly
-  positive registered output, and writes at least one bandwidth-respecting record
-  (`recordsWritten ≥ 1`) whenever the window accommodates one bandwidth cycle
-  (`1 ≤ B * L`, automatic in the unsaturated regime `c ≤ B * θ`).
-- **(E2)** Consciousness only exists when there is change: `IsConscious ↔ CodeDriven`,
-  static intervals (`change = 0`) and constant metric trajectories produce zero
-  consciousness and zero records, and contrapositively any written record forces a
-  metatime at which the whole is conscious.
-- **(E3)** Highway hypnosis: as the change rate approaches `0`, the registered-time rate
-  tends to `0`, the inter-record interval tends to `+∞`, and interval registered time
-  tends to `0`.
-- **(E4)** Time dilation under hard push: once push drives `change / θ > B`, the
-  registered-time rate saturates at `B`, registered time per unit change drops strictly
-  below `1 / θ`, both the instantaneous ratio `registeredRate / change` and the
-  interval ratio `registeredTime / accumulatedChange` tend to `0` as `push → +∞`, and
-  the upstream unregistered fraction tends to `1`.
-- **(E5)** Connection to the Hinge (H1 & H2): under `CodeBoundWhole`, consciousness is
-  equivalent to driving the code layer; distinct code outputs require consciousness;
-  record-time is the only time held by the subject's record (factorization on equal-time
-  fibers, unrecoverability of metatime across static intervals, reparametrization
-  invariance of unsaturated record-time, and saturation blindness to excess upstream
-  speed).
+Metric speed, positive supplied change, and the counting and heat interfaces used by
+the core bridges. The registered rate is `min (v / θ) B`, with threshold `θ` and bandwidth
+`B`. This yields static silence, sparse writes at low change rates, and saturation under
+hard push. The code-bound interface couples that timing model to a law and a code map.
 -/
 
-namespace Unification.Consciousness
+namespace Unification.CodeTiming
 
 open Filter MeasureTheory Set
 open scoped Topology
 
-/-! ## Section 1: Metatime, Metric Speed, Consciousness, and Code-Forming Layer -/
+/-! ## Section 1: Metric Speed and the Code Layer -/
 
 section MetricSpeed
 
@@ -123,10 +93,8 @@ theorem hasMetricSpeed_of_hasDerivAt {W : Type*} [NormedAddCommGroup W] [NormedS
 
 end MetricSpeed
 
-/-- Consciousness at metatime `τ`: the high-dimensional whole is undergoing strictly
-positive change. (Author's account, 3 December 2026: "Consciousness only exists when
-there's change.") -/
-def IsConscious {T : Type*} (change : T → ℝ) (τ : T) : Prop :=
+/-- The supplied rate of change at the parameter value `τ` is positive. -/
+def SuppliesChange {T : Type*} (change : T → ℝ) (τ : T) : Prop :=
   0 < change τ
 
 /-- A code-forming layer coupled to a high-dimensional whole.
@@ -418,32 +386,30 @@ theorem drivenWhole_push_forms_output {W : Type*} [PseudoMetricSpace W]
 
 end PushFormsOutput
 
-/-! ## Section 3: (E2) Consciousness Only Exists When There Is Change -/
+/-! ## Section 3: (E2) Positive Change and Record Production -/
 
-section ConsciousnessAndChange
+section PositiveChange
 
-/-- **(E2a) Consciousness iff the code layer is actively driven**:
+/-- **(E2a) Positive supplied change iff the code layer is actively driven**:
 at any metatime `τ` (for any metatime type `T`), `change τ > 0` if and only if the code
 layer's registered-time rate is strictly positive. -/
 theorem conscious_iff_codeDriven (L : CodeLayer) {T : Type*} (change : T → ℝ) (τ : T) :
-    IsConscious change τ ↔ L.CodeDriven change τ := by
-  unfold IsConscious CodeLayer.CodeDriven
+    SuppliesChange change τ ↔ L.CodeDriven change τ := by
+  unfold SuppliesChange CodeLayer.CodeDriven
   exact (L.registeredRate_pos_iff (change τ)).symm
 
-/-- **(E2b) Static interval produces neither consciousness nor records**:
-if the whole is static on `[a, b]` (`change = 0` on `[a, b]`), then the subject is not
-conscious at any point of `[a, b]`, accumulated change and registered time vanish, and
-zero records are written. -/
+/-- **(E2b) A zero supplied rate on `[a, b]`** makes `SuppliesChange` false throughout
+the interval. Accumulated change, registered time, and the record count are zero. -/
 theorem static_interval_no_consciousness_no_record (L : CodeLayer) {v : ℝ → ℝ} {a b : ℝ}
     (hab : a ≤ b) (hstatic : ∀ τ ∈ Icc a b, v τ = 0) :
-    (∀ τ ∈ Icc a b, ¬ IsConscious v τ) ∧
+    (∀ τ ∈ Icc a b, ¬ SuppliesChange v τ) ∧
     CodeLayer.accumulatedChange v a b = 0 ∧
     L.registeredTime v a b = 0 ∧
     L.recordsWritten v a b = 0 ∧
     L.thresholdCrossings v a b = 0 := by
-  have hnotc : ∀ τ ∈ Icc a b, ¬ IsConscious v τ := by
+  have hnotc : ∀ τ ∈ Icc a b, ¬ SuppliesChange v τ := by
     intro τ hτ hpos
-    unfold IsConscious at hpos
+    unfold SuppliesChange at hpos
     linarith [hstatic τ hτ]
   have hacc : CodeLayer.accumulatedChange v a b = 0 := by
     unfold CodeLayer.accumulatedChange
@@ -465,22 +431,21 @@ theorem static_interval_no_consciousness_no_record (L : CodeLayer) {v : ℝ → 
 
 /-- **(E2c) Constant metric trajectory on `[a, b]`**:
 if the whole's trajectory `w : ℝ → W` is constant on `[a, b]` and `v` is its metric speed,
-then `w` is not conscious anywhere on the open interval `(a, b)`, and zero accumulated
-change, zero registered time, and zero records occur on `[a, b]` (even without assuming
-anything about `w` outside `[a, b]`). -/
+then the supplied rate is zero on the open interval `(a, b)`. Accumulated change,
+registered time, and record count on `[a, b]` are all zero. -/
 theorem static_trajectory_no_consciousness_no_record {W : Type*} [PseudoMetricSpace W]
     (L : CodeLayer) {w : ℝ → W} {v : ℝ → ℝ} {a b : ℝ}
     (hab : a ≤ b) (hspeed : ∀ τ, HasMetricSpeed w (v τ) τ)
     (hconst : ∀ τ ∈ Icc a b, w τ = w a) :
-    (∀ τ ∈ Ioo a b, ¬ IsConscious v τ) ∧
+    (∀ τ ∈ Ioo a b, ¬ SuppliesChange v τ) ∧
     CodeLayer.accumulatedChange v a b = 0 ∧
     L.registeredTime v a b = 0 ∧
     L.recordsWritten v a b = 0 := by
   have hv_zero : ∀ τ ∈ Ioo a b, v τ = 0 := fun τ hτ =>
     (hspeed τ).unique (hasMetricSpeed_zero_on_Ioo hconst hτ)
-  have hnotc : ∀ τ ∈ Ioo a b, ¬ IsConscious v τ := by
+  have hnotc : ∀ τ ∈ Ioo a b, ¬ SuppliesChange v τ := by
     intro τ hτ hpos
-    unfold IsConscious at hpos
+    unfold SuppliesChange at hpos
     linarith [hv_zero τ hτ]
   have hae : ∀ᵐ τ ∂volume, τ ∈ uIoc a b → v τ = 0 := by
     have hneq : ∀ᵐ τ ∂volume, τ ≠ b := by
@@ -501,11 +466,11 @@ theorem static_trajectory_no_consciousness_no_record {W : Type*} [PseudoMetricSp
   refine ⟨hnotc, hacc, hreg, ?_⟩
   simp [CodeLayer.recordsWritten, hreg]
 
-/-- **(E2d) Zero push on a `DrivenWhole` gives no consciousness and no records**. -/
+/-- **(E2d) Zero push on a `DrivenWhole` gives zero change and zero records**. -/
 theorem zero_push_no_consciousness_no_record {W : Type*} [PseudoMetricSpace W]
     (DW : DrivenWhole W) (L : CodeLayer) {a b : ℝ}
     (hab : a ≤ b) (hzero : ∀ τ ∈ Icc a b, DW.push τ = 0) :
-    (∀ τ ∈ Icc a b, ¬ IsConscious DW.change τ) ∧
+    (∀ τ ∈ Icc a b, ¬ SuppliesChange DW.change τ) ∧
     L.registeredTime DW.change a b = 0 ∧
     L.recordsWritten DW.change a b = 0 := by
   have hstatic : ∀ τ ∈ Icc a b, DW.change τ = 0 := fun τ hτ => by
@@ -516,11 +481,11 @@ theorem zero_push_no_consciousness_no_record {W : Type*} [PseudoMetricSpace W]
 
 /-- **(E2e) Contrapositive**: if strictly positive registered time accumulates on `[a, b]`
 (in particular, if at least one record is written on `[a, b]`), then there exists a
-metatime `τ ∈ [a, b]` at which the whole is conscious (`change τ > 0`). -/
+metatime `τ ∈ [a, b]` with positive supplied change (`change τ > 0`). -/
 theorem exists_conscious_of_registeredTime_pos (L : CodeLayer) {v : ℝ → ℝ} {a b : ℝ}
     (hab : a ≤ b) (hnonneg : ∀ τ ∈ Icc a b, 0 ≤ v τ)
     (hpos : 0 < L.registeredTime v a b) :
-    ∃ τ ∈ Icc a b, IsConscious v τ := by
+    ∃ τ ∈ Icc a b, SuppliesChange v τ := by
   by_contra hall
   push Not at hall
   have hstatic : ∀ τ ∈ Icc a b, v τ = 0 := by
@@ -530,22 +495,22 @@ theorem exists_conscious_of_registeredTime_pos (L : CodeLayer) {v : ℝ → ℝ}
   have ⟨_, _, hreg, _, _⟩ := static_interval_no_consciousness_no_record L hab hstatic
   linarith
 
-/-- Corollary of `(E2e)`: writing at least one record on `[a, b]` implies consciousness
+/-- Corollary of `(E2e)`: writing at least one record on `[a, b]` requires positive supplied change
 at some metatime in `[a, b]`. -/
 theorem exists_conscious_of_recordsWritten_pos (L : CodeLayer) {v : ℝ → ℝ} {a b : ℝ}
     (hab : a ≤ b) (hnonneg : ∀ τ ∈ Icc a b, 0 ≤ v τ)
     (hrec : 1 ≤ L.recordsWritten v a b) :
-    ∃ τ ∈ Icc a b, IsConscious v τ := by
+    ∃ τ ∈ Icc a b, SuppliesChange v τ := by
   have hge1 : 1 ≤ L.registeredTime v a b := by
     unfold CodeLayer.recordsWritten at hrec
     rwa [Nat.one_le_floor_iff] at hrec
   exact exists_conscious_of_registeredTime_pos L hab hnonneg (lt_of_lt_of_le zero_lt_one hge1)
 
-end ConsciousnessAndChange
+end PositiveChange
 
-/-! ## Section 4: (E3) Highway Hypnosis -/
+/-! ## Section 4: (E3) Small Changes and Sparse Records -/
 
-section HighwayHypnosis
+section SparseRecords
 
 /-- **(E3a) Highway hypnosis — registered-time rate vanishes**:
 as the high-dimensional change rate approaches `0`, the registered-time rate tends to `0`. -/
@@ -611,7 +576,7 @@ theorem highway_hypnosis_interval_registeredTime (L : CodeLayer) {α : Type*} {l
         mul_comm] using hm
     exact hle1.trans (div_le_div_of_nonneg_right hacc L.threshold_pos.le)
 
-end HighwayHypnosis
+end SparseRecords
 
 /-! ## Section 5: (E4) Time Dilation Under Hard Push -/
 
@@ -770,230 +735,58 @@ noncomputable def CodeBoundWhole.recordTime {W Law TestVal Record : Type*}
     (H : CodeBoundWhole W Law TestVal Record) (v : ℝ → ℝ) (τ₀ τ : ℝ) : ℝ :=
   H.layer.registeredTime v τ₀ τ
 
-/-- **(E5a) Under H2, consciousness is equivalent to driving the code layer**:
-for a whole upstream of spacetime (H1) bound to a code layer (H2), consciousness at any
-metatime `τ` holds if and only if the code layer is actively being driven (`dt/dτ > 0`). -/
+/-- The code layer of a code-bound whole is driven exactly when the supplied change is positive. -/
 theorem hinge_conscious_iff_codeDriven {W Law TestVal Record T : Type*}
     [PseudoMetricSpace W] [Zero TestVal]
     (H : CodeBoundWhole W Law TestVal Record) (v : T → ℝ) (τ : T) :
-    IsConscious v τ ↔ H.layer.CodeDriven v τ :=
+    SuppliesChange v τ ↔ H.layer.CodeDriven v τ :=
   conscious_iff_codeDriven H.layer v τ
-
-/-- **(E5b) Distinct code outputs require consciousness and positive registered time**:
-under H2 (with `W` a metric space), if the trajectory's distance is bounded by its
-accumulated change `dist (w a) (w b) ≤ ∫_a^b v`, then whenever the code output changes
-between `a` and `b` (`codeMap (w a) ≠ codeMap (w b)`), strictly positive accumulated
-change and registered time occur and the subject is conscious at some metatime in `[a, b]`. -/
-theorem hinge_codeChange_implies_conscious {W Law TestVal Record : Type*}
-    [MetricSpace W] [Zero TestVal]
-    (H : CodeBoundWhole W Law TestVal Record) {w : ℝ → W} {v : ℝ → ℝ} {a b : ℝ}
-    (hab : a ≤ b) (hv : IntervalIntegrable v volume a b)
-    (hnonneg : ∀ τ ∈ Icc a b, 0 ≤ v τ)
-    (harc : dist (w a) (w b) ≤ CodeLayer.accumulatedChange v a b)
-    (hcode : H.codeMap (w a) ≠ H.codeMap (w b)) :
-    0 < CodeLayer.accumulatedChange v a b ∧
-    0 < H.layer.registeredTime v a b ∧
-    ∃ τ ∈ Icc a b, IsConscious v τ := by
-  have hwne : w a ≠ w b := fun h => hcode (congrArg H.codeMap h)
-  have hdist_pos : 0 < dist (w a) (w b) := dist_pos.mpr hwne
-  have hacc_pos : 0 < CodeLayer.accumulatedChange v a b := lt_of_lt_of_le hdist_pos harc
-  have hreg_pos : 0 < H.layer.registeredTime v a b := by
-    by_contra hle
-    have hzero : H.layer.registeredTime v a b = 0 :=
-      le_antisymm (not_lt.mp hle) (H.layer.registeredTime_nonneg hab hnonneg)
-    have hint_reg : IntegrableOn (fun τ => H.layer.registeredRate (v τ)) (Ioc a b) volume :=
-      (H.layer.registeredRate_intervalIntegrable hv
-        (by simpa [uIcc_of_le hab] using hnonneg)).1
-    have hnn_ae : 0 ≤ᵐ[volume.restrict (Ioc a b)] fun τ => H.layer.registeredRate (v τ) := by
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with τ hτ
-      exact H.layer.registeredRate_nonneg (hnonneg τ (Ioc_subset_Icc_self hτ))
-    have hint_eq0 : ∫ τ in Ioc a b, H.layer.registeredRate (v τ) = 0 := by
-      simpa [CodeLayer.registeredTime, intervalIntegral.integral_of_le hab] using hzero
-    have hae_reg0 : (fun τ => H.layer.registeredRate (v τ)) =ᵐ[volume.restrict (Ioc a b)] 0 :=
-      (integral_eq_zero_iff_of_nonneg_ae hnn_ae hint_reg).mp hint_eq0
-    have hae_v0 : v =ᵐ[volume.restrict (Ioc a b)] 0 := by
-      filter_upwards [hae_reg0, ae_restrict_mem measurableSet_Ioc] with τ hτ0 hτmem
-      have hnn := hnonneg τ (Ioc_subset_Icc_self hτmem)
-      rcases lt_or_eq_of_le hnn with hpos | heq
-      · have hpos' : 0 < H.layer.registeredRate (v τ) :=
-          (H.layer.registeredRate_pos_iff (v τ)).mpr hpos
-        change H.layer.registeredRate (v τ) = 0 at hτ0
-        linarith
-      · exact heq.symm
-    have hacc_zero : CodeLayer.accumulatedChange v a b = 0 := by
-      unfold CodeLayer.accumulatedChange
-      rw [intervalIntegral.integral_of_le hab, integral_congr_ae hae_v0]
-      simp
-    linarith
-  exact ⟨hacc_pos, hreg_pos,
-    exists_conscious_of_registeredTime_pos H.layer hab hnonneg hreg_pos⟩
-
-/-- **(E5c) Record-time factorization**:
-an observable along metatime `obs : ℝ → α` factors through the subject's record-time
-`t := H.recordTime v τ₀` if and only if it cannot distinguish metatimes with equal
-record-time. -/
-theorem hinge_record_factors_through_recordTime {W Law TestVal Record α : Type*}
-    [PseudoMetricSpace W] [Zero TestVal]
-    (H : CodeBoundWhole W Law TestVal Record) (v : ℝ → ℝ) (τ₀ : ℝ) (obs : ℝ → α) :
-    (∃ f : ℝ → α, ∀ τ, obs τ = f (H.recordTime v τ₀ τ)) ↔
-      (∀ τ₁ τ₂, H.recordTime v τ₀ τ₁ = H.recordTime v τ₀ τ₂ → obs τ₁ = obs τ₂) := by
-  constructor
-  · rintro ⟨f, hf⟩ τ₁ τ₂ heq
-    rw [hf τ₁, hf τ₂, heq]
-  · intro hinv
-    classical
-    refine ⟨fun r => if hr : ∃ τ, H.recordTime v τ₀ τ = r then obs (Classical.choose hr)
-        else obs τ₀, fun τ => ?_⟩
-    have hex : ∃ τ', H.recordTime v τ₀ τ' = H.recordTime v τ₀ τ := ⟨τ, rfl⟩
-    dsimp only
-    simp only [hex, ↓reduceDIte]
-    exact hinv τ (Classical.choose hex) (Classical.choose_spec hex).symm
-
-/-- **(E5d) Metatime is not held in the subject's record**:
-if the whole is static on any nondegenerate interval `[a, b]` (`a < b`), then record-time
-takes the same value at `a` and `b`, so no function of record-time (and hence no readout
-from a record stream indexed by record-time) can recover metatime `τ`. -/
-theorem hinge_metatime_unrecoverable_of_static {W Law TestVal Record : Type*}
-    [PseudoMetricSpace W] [Zero TestVal]
-    (H : CodeBoundWhole W Law TestVal Record) {v : ℝ → ℝ} {τ₀ a b : ℝ}
-    (hab : a < b)
-    (hstatic : ∀ τ ∈ Icc a b, v τ = 0)
-    (hint₀a : IntervalIntegrable (fun τ => H.layer.registeredRate (v τ)) volume τ₀ a) :
-    H.recordTime v τ₀ a = H.recordTime v τ₀ b ∧
-    ¬ ∃ decode : ℝ → ℝ, ∀ τ, decode (H.recordTime v τ₀ τ) = τ := by
-  have hint_ab : IntervalIntegrable (fun τ => H.layer.registeredRate (v τ)) volume a b := by
-    have heq : EqOn (fun τ => H.layer.registeredRate (v τ)) (fun _ => (0 : ℝ)) (uIcc a b) := by
-      intro τ hτ
-      rw [uIcc_of_le hab.le] at hτ
-      simp [hstatic τ hτ, H.layer.registeredRate_zero]
-    exact intervalIntegrable_const.congr (fun τ hτ => (heq (uIoc_subset_uIcc hτ)).symm)
-  have hzero_ab : H.layer.registeredTime v a b = 0 :=
-    (static_interval_no_consciousness_no_record H.layer hab.le hstatic).2.2.1
-  have hrt_eq : H.recordTime v τ₀ a = H.recordTime v τ₀ b := by
-    unfold CodeBoundWhole.recordTime CodeLayer.registeredTime at hzero_ab ⊢
-    have hadd := intervalIntegral.integral_add_adjacent_intervals hint₀a hint_ab
-    linarith
-  refine ⟨hrt_eq, ?_⟩
-  rintro ⟨decode, hdec⟩
-  have ha := hdec a
-  have hb := hdec b
-  rw [hrt_eq] at ha
-  linarith
-
-/-- **(E5e) Rate-independence of record-time under metatime reparametrization**:
-for any continuous monotone reparametrization `φ : ℝ → ℝ` of metatime (`φ' ≥ 0` on
-`(min a b, max a b)`), as long as both the original and reparametrized change rates
-remain below bandwidth saturation (`≤ B * θ`), the record-time elapsed over `[a, b]`
-under the reparametrized metatime equals the record-time elapsed over `[φ a, φ b]` under
-the original metatime. -/
-theorem hinge_recordTime_reparametrization_invariant {W Law TestVal Record : Type*}
-    [PseudoMetricSpace W] [Zero TestVal]
-    (H : CodeBoundWhole W Law TestVal Record) {φ φ' v : ℝ → ℝ} {a b : ℝ}
-    (hφ_cont : ContinuousOn φ (uIcc a b))
-    (hφ : ∀ τ ∈ Ioo (min a b) (max a b), HasDerivAt φ (φ' τ) τ)
-    (hφ'_nonneg : ∀ τ ∈ Ioo (min a b) (max a b), 0 ≤ φ' τ)
-    (hunsat₁ : ∀ u ∈ uIcc (φ a) (φ b), v u ≤ H.layer.bandwidth * H.layer.threshold)
-    (hunsat₂ : ∀ τ ∈ uIcc a b, v (φ τ) * φ' τ ≤ H.layer.bandwidth * H.layer.threshold) :
-    H.layer.registeredTime (fun τ => v (φ τ) * φ' τ) a b =
-      H.layer.registeredTime v (φ a) (φ b) := by
-  unfold CodeLayer.registeredTime
-  have hlhs : EqOn (fun τ => H.layer.registeredRate (v (φ τ) * φ' τ))
-      (fun τ => ((fun u => v u / H.layer.threshold) ∘ φ) τ * φ' τ) (uIcc a b) := by
-    intro τ hτ
-    dsimp only [CodeLayer.registeredRate, Function.comp_apply]
-    have hle : (v (φ τ) * φ' τ) / H.layer.threshold ≤ H.layer.bandwidth :=
-      (div_le_iff₀ H.layer.threshold_pos).mpr (hunsat₂ τ hτ)
-    rw [min_eq_left hle, mul_div_right_comm]
-  have hrhs : EqOn (fun u => H.layer.registeredRate (v u))
-      (fun u => v u / H.layer.threshold) (uIcc (φ a) (φ b)) := by
-    intro u hu
-    dsimp only [CodeLayer.registeredRate]
-    have hle : v u / H.layer.threshold ≤ H.layer.bandwidth :=
-      (div_le_iff₀ H.layer.threshold_pos).mpr (hunsat₁ u hu)
-    exact min_eq_left hle
-  rw [intervalIntegral.integral_congr hlhs, intervalIntegral.integral_congr hrhs]
-  exact intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg hφ_cont hφ hφ'_nonneg
-
-/-- **(E5f) Record-time blindness above saturation**:
-once two change-rate profiles `v₁, v₂` both saturate the code layer on `[a, b]`
-(`B * θ ≤ v₁ τ` and `B * θ ≤ v₂ τ`), they produce the exact same record-time `B * (b - a)`
-regardless of how much faster one evolves upstream. -/
-theorem hinge_recordTime_blind_above_saturation {W Law TestVal Record : Type*}
-    [PseudoMetricSpace W] [Zero TestVal]
-    (H : CodeBoundWhole W Law TestVal Record) {v₁ v₂ : ℝ → ℝ} {a b : ℝ}
-    (hab : a ≤ b)
-    (hsat₁ : ∀ τ ∈ Icc a b, H.layer.bandwidth * H.layer.threshold ≤ v₁ τ)
-    (hsat₂ : ∀ τ ∈ Icc a b, H.layer.bandwidth * H.layer.threshold ≤ v₂ τ) :
-    H.layer.registeredTime v₁ a b = H.layer.bandwidth * (b - a) ∧
-    H.layer.registeredTime v₁ a b = H.layer.registeredTime v₂ a b := by
-  have heq : ∀ {v : ℝ → ℝ}, (∀ τ ∈ Icc a b, H.layer.bandwidth * H.layer.threshold ≤ v τ) →
-      H.layer.registeredTime v a b = H.layer.bandwidth * (b - a) := by
-    intro v hsat
-    unfold CodeLayer.registeredTime
-    have hcongr : EqOn (fun τ => H.layer.registeredRate (v τ)) (fun _ => H.layer.bandwidth)
-        (uIcc a b) := by
-      intro τ hτ
-      rw [uIcc_of_le hab] at hτ
-      exact registeredRate_eq_bandwidth_of_saturated H.layer
-        ((le_div_iff₀ H.layer.threshold_pos).mpr (hsat τ hτ))
-    rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_const,
-      smul_eq_mul, mul_comm]
-  have h1 := heq hsat₁
-  have h2 := heq hsat₂
-  exact ⟨h1, h1.trans h2.symm⟩
 
 end HingeConnection
 
-end Unification.Consciousness
+end Unification.CodeTiming
 
-/-! ## Axiom Audit -/
-
-#print axioms Unification.Consciousness.HasMetricSpeed.nonneg
-#print axioms Unification.Consciousness.HasMetricSpeed.unique
-#print axioms Unification.Consciousness.hasMetricSpeed_zero_of_eventuallyEq
-#print axioms Unification.Consciousness.hasMetricSpeed_zero_on_Ioo
-#print axioms Unification.Consciousness.hasMetricSpeed_of_hasDerivAt
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_nonneg
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_le_bandwidth
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_le_div_threshold
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_zero
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_pos_iff
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_mono
-#print axioms Unification.Consciousness.CodeLayer.continuous_registeredRate
-#print axioms Unification.Consciousness.CodeLayer.registeredRate_intervalIntegrable
-#print axioms Unification.Consciousness.CodeLayer.registeredTime_nonneg
-#print axioms Unification.Consciousness.CodeLayer.registeredTime_le_bandwidth_mul
-#print axioms Unification.Consciousness.CodeLayer.registeredTime_le_accumulatedChange_div
-#print axioms Unification.Consciousness.PushResponse.response_nonneg
-#print axioms Unification.Consciousness.DrivenWhole.change_nonneg
-#print axioms Unification.Consciousness.push_accumulates_threshold
-#print axioms Unification.Consciousness.push_writes_record_of_bandwidth_window
-#print axioms Unification.Consciousness.push_writes_record_unsaturated
-#print axioms Unification.Consciousness.drivenWhole_push_forms_output
-#print axioms Unification.Consciousness.conscious_iff_codeDriven
-#print axioms Unification.Consciousness.static_interval_no_consciousness_no_record
-#print axioms Unification.Consciousness.static_trajectory_no_consciousness_no_record
-#print axioms Unification.Consciousness.zero_push_no_consciousness_no_record
-#print axioms Unification.Consciousness.exists_conscious_of_registeredTime_pos
-#print axioms Unification.Consciousness.exists_conscious_of_recordsWritten_pos
-#print axioms Unification.Consciousness.highway_hypnosis_rate
-#print axioms Unification.Consciousness.highway_hypnosis_rate_nonneg
-#print axioms Unification.Consciousness.highway_hypnosis_rate_pos
-#print axioms Unification.Consciousness.highway_hypnosis_interval
-#print axioms Unification.Consciousness.highway_hypnosis_along_filter
-#print axioms Unification.Consciousness.highway_hypnosis_interval_registeredTime
-#print axioms Unification.Consciousness.registeredRate_eq_bandwidth_of_saturated
-#print axioms Unification.Consciousness.dilationRatio_eq_inv_threshold_of_unsaturated
-#print axioms Unification.Consciousness.dilationRatio_lt_unsaturated_of_saturated
-#print axioms Unification.Consciousness.dilationRatio_antitone_of_saturated
-#print axioms Unification.Consciousness.time_dilation_rate_saturates
-#print axioms Unification.Consciousness.time_dilation_ratio_tendsto_zero
-#print axioms Unification.Consciousness.time_dilation_interval_ratio_tendsto_zero
-#print axioms Unification.Consciousness.upstream_fraction_tendsto_one
-#print axioms Unification.Consciousness.pushResponse_time_dilation
-#print axioms Unification.Consciousness.hinge_conscious_iff_codeDriven
-#print axioms Unification.Consciousness.hinge_codeChange_implies_conscious
-#print axioms Unification.Consciousness.hinge_record_factors_through_recordTime
-#print axioms Unification.Consciousness.hinge_metatime_unrecoverable_of_static
-#print axioms Unification.Consciousness.hinge_recordTime_reparametrization_invariant
-#print axioms Unification.Consciousness.hinge_recordTime_blind_above_saturation
+#print axioms Unification.CodeTiming.HasMetricSpeed.nonneg
+#print axioms Unification.CodeTiming.HasMetricSpeed.unique
+#print axioms Unification.CodeTiming.hasMetricSpeed_zero_of_eventuallyEq
+#print axioms Unification.CodeTiming.hasMetricSpeed_zero_on_Ioo
+#print axioms Unification.CodeTiming.hasMetricSpeed_of_hasDerivAt
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_nonneg
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_le_bandwidth
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_le_div_threshold
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_zero
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_pos_iff
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_mono
+#print axioms Unification.CodeTiming.CodeLayer.continuous_registeredRate
+#print axioms Unification.CodeTiming.CodeLayer.registeredRate_intervalIntegrable
+#print axioms Unification.CodeTiming.CodeLayer.registeredTime_nonneg
+#print axioms Unification.CodeTiming.CodeLayer.registeredTime_le_bandwidth_mul
+#print axioms Unification.CodeTiming.CodeLayer.registeredTime_le_accumulatedChange_div
+#print axioms Unification.CodeTiming.PushResponse.response_nonneg
+#print axioms Unification.CodeTiming.DrivenWhole.change_nonneg
+#print axioms Unification.CodeTiming.push_accumulates_threshold
+#print axioms Unification.CodeTiming.push_writes_record_of_bandwidth_window
+#print axioms Unification.CodeTiming.push_writes_record_unsaturated
+#print axioms Unification.CodeTiming.drivenWhole_push_forms_output
+#print axioms Unification.CodeTiming.conscious_iff_codeDriven
+#print axioms Unification.CodeTiming.static_interval_no_consciousness_no_record
+#print axioms Unification.CodeTiming.static_trajectory_no_consciousness_no_record
+#print axioms Unification.CodeTiming.zero_push_no_consciousness_no_record
+#print axioms Unification.CodeTiming.exists_conscious_of_registeredTime_pos
+#print axioms Unification.CodeTiming.exists_conscious_of_recordsWritten_pos
+#print axioms Unification.CodeTiming.highway_hypnosis_rate
+#print axioms Unification.CodeTiming.highway_hypnosis_rate_nonneg
+#print axioms Unification.CodeTiming.highway_hypnosis_rate_pos
+#print axioms Unification.CodeTiming.highway_hypnosis_interval
+#print axioms Unification.CodeTiming.highway_hypnosis_along_filter
+#print axioms Unification.CodeTiming.highway_hypnosis_interval_registeredTime
+#print axioms Unification.CodeTiming.registeredRate_eq_bandwidth_of_saturated
+#print axioms Unification.CodeTiming.dilationRatio_eq_inv_threshold_of_unsaturated
+#print axioms Unification.CodeTiming.dilationRatio_lt_unsaturated_of_saturated
+#print axioms Unification.CodeTiming.dilationRatio_antitone_of_saturated
+#print axioms Unification.CodeTiming.time_dilation_rate_saturates
+#print axioms Unification.CodeTiming.time_dilation_ratio_tendsto_zero
+#print axioms Unification.CodeTiming.time_dilation_interval_ratio_tendsto_zero
+#print axioms Unification.CodeTiming.upstream_fraction_tendsto_one
+#print axioms Unification.CodeTiming.pushResponse_time_dilation
+#print axioms Unification.CodeTiming.hinge_conscious_iff_codeDriven

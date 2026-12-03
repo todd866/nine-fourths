@@ -5,7 +5,8 @@ import Unification.Landauer
 import Unification.Turbulence
 import Unification.Triads
 import Unification.CodeShadow
-import Unification.Consciousness
+import Unification.CodeTiming
+import Unification.OmegaMoves
 
 /-!
 # The Hinge of the Unification Library: Hypotheses (H1) and (H2)
@@ -18,7 +19,7 @@ import Unification.Consciousness
 This module states the **two central physical hypotheses** of the entire `Unification`
 library over the concrete mathematical objects already formalized in `Whole/`,
 `Unification.Triads`, `Unification.Turbulence`, `Unification.Registration`,
-`Unification.CodeShadow`, and `Unification.Consciousness`:
+`Unification.CodeShadow`, and `Unification.CodeTiming`:
 
 - **`H1 (flow)`**: A turbulent flow (truncated 3D incompressible Navier–Stokes law at
   viscosity `ν` and Reynolds number `Re`, together with its spacetime record) is a whole
@@ -29,7 +30,7 @@ library over the concrete mathematical objects already formalized in `Whole/`,
 - **`H2 (system)`**: An intelligence is such a turbulent whole (`H1`) bound to a
   code-forming layer combining the low-dimensional, rate-independent linear shadow
   projection of `Unification.CodeShadow` with the finite-bandwidth, thresholded record
-  dynamics of `Unification.Consciousness`.
+  dynamics of `Unification.CodeTiming`.
 
 `Unification.Chain` uses `H1`, `H2`, the specified registrar and horizon hypotheses,
 and results formalizing Einstein 1905, Clausius 1865 / Landauer 1961,
@@ -70,7 +71,15 @@ structure Flow (Cell : Type*) where
        minimal closed triad sector `Triads.witnessK ⊆ flow.trunc.K`, ensuring nonvanishing
        triangle content (`Whole.separatingTest ≠ 0`) regardless of viscosity `flow.ν`.
     2. (`record_resolves_kolmogorov`) Spacetime holds only its finite record `flow.record`,
-       resolving at least the Kolmogorov cell count `N(Re) = (L / η)³ = Re^(9/4)`. -/
+       resolving at least the Kolmogorov cell count `N(Re) = (L / η)³ = Re^(9/4)`.
+
+    The Galerkin witness exercises the separating test on `2 × 2` slices: its side
+    `c = 2` lies below the required rank `3`. On centred cubes the Galerkin rank is at
+    most `18` times the output cut (`Unification.GalerkinRank`), giving zero exponent
+    excess. The `n^(9/4)` term in the Reynolds ladder comes from the K41 record field.
+    The structure-preserving Zeitlin commutator carries a matrix multiplication
+    restriction (`OmegaMoves.matrixMul_restricts_commutator`), supplying the finite-size
+    excess witness on the product side. -/
 structure H1 {Cell : Type*} (flow : Flow Cell) where
   /-- Active 3D closed-triad content in the truncated Navier–Stokes law (Hinge H1):
       the Fourier truncation contains the minimal solenoidal 3D triad `Triads.witnessK`. -/
@@ -144,9 +153,9 @@ noncomputable def toTurbulentWhole (h1 : H1 flow) :
   record := flow.record
   hRecord := h1.record_resolves_kolmogorov
 
-/-- Adapter from `H1 flow` into `Unification.Consciousness.WholeUpstream`. -/
+/-- Adapter from `H1 flow` into `Unification.CodeTiming.WholeUpstream`. -/
 noncomputable def toWholeUpstream (State : Type*) [PseudoMetricSpace State] (h1 : H1 flow) :
-    Consciousness.WholeUpstream State (CodeShadow.SliceTriple (Fin 2) ℝ)
+    CodeTiming.WholeUpstream State (CodeShadow.SliceTriple (Fin 2) ℝ)
       (Matrix (Fin 2) (Fin 2) ℝ) where
   separatingTest := CodeShadow.triangleObstruction
   law := Triads.nsSlicesR flow.trunc
@@ -160,6 +169,45 @@ theorem record_card_ge_re_nine_fourths {Cell : Type*}
     (hRecord : scaling.recordCells ≤ (record.card : ℝ)) :
     scaling.Re ^ ((9 : ℝ) / 4) ≤ (record.card : ℝ) := by
   rwa [← scaling.recordCells_eq_rpow]
+
+/-- H1 with the structure-preserving matrix commutator on `m + m` modes as its
+    interaction witness. Two disjoint sides of size `m ≥ 2` allow a matrix product
+    restriction. The record still covers the K41 cell count of the flow. -/
+structure H1_zeitlin {Cell : Type*} (m : ℕ) (flow : Flow Cell) : Prop where
+  /-- Size of each of the exterior blocks in the commutator restriction. -/
+  side_ge_two : 2 ≤ m
+  /-- The record covers the K41 cell count. -/
+  record_resolves_kolmogorov : flow.scaling.recordCells ≤ (flow.record.card : ℝ)
+
+namespace H1_zeitlin
+
+variable {Cell : Type*} {m : ℕ} {flow : Flow Cell}
+
+/-- The rectangular product with full inner index is a linear restriction of the
+    commutator on the two blocks. -/
+theorem commutator_restriction (h : H1_zeitlin m flow) :
+    2 ≤ m ∧
+      ∃ (L : Matrix (Fin m) (Fin (m + m)) ℝ →ₗ[ℝ] Whole.Square (m + m) ℝ)
+        (R : Matrix (Fin (m + m)) (Fin m) ℝ →ₗ[ℝ] Whole.Square (m + m) ℝ)
+        (D : Whole.Square (m + m) ℝ →ₗ[ℝ] Whole.Square m ℝ),
+        ∀ A B, D (L A * R B - R B * L A) = A * B := by
+  refine ⟨h.side_ge_two, OmegaMoves.matrixMul_restricts_commutator
+    (Fin.castAddEmb m) (Fin.natAddEmb m) ?_⟩
+  intro i j heq
+  have hv : i.val = m + j.val := congrArg Fin.val heq
+  omega
+
+/-- The matrix commutator variant gives the same K41 record bound. -/
+theorem record_card_ge (h : H1_zeitlin m flow) :
+    flow.scaling.Re ^ ((9 : ℝ) / 4) ≤ (flow.record.card : ℝ) :=
+  record_card_ge_re_nine_fourths _ _ h.record_resolves_kolmogorov
+
+/-- Reinstates the Fourier witness when the same flow also retains the Galerkin
+    triad. The block commutator restriction supplies no Fourier mode inclusion. -/
+theorem toH1 (h : H1_zeitlin m flow) (htriad : Triads.witnessK ⊆ flow.trunc.K) : H1 flow :=
+  ⟨htriad, h.record_resolves_kolmogorov⟩
+
+end H1_zeitlin
 
 /-- The six-mode Navier–Stokes witness with a finite record sized by K41, at any
 positive Reynolds number. The clock and viscosity are in units with sync rate one. -/
@@ -226,7 +274,7 @@ end ReynoldsLadder
 
 /-- Specification of an intelligent system: a turbulent flow `flow` coupled to a
     `codeDim`-dimensional linear shadow code map `code : State →ₗ[ℝ] Shadow` and a
-    finite-bandwidth, thresholded code-forming layer `rateLayer : Consciousness.CodeLayer`. -/
+    finite-bandwidth, thresholded code-forming layer `rateLayer : CodeTiming.CodeLayer`. -/
 structure IntelligentSystem (Cell State Shadow : Type*)
     [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
     [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow] where
@@ -235,8 +283,8 @@ structure IntelligentSystem (Cell State Shadow : Type*)
   /-- Dimension `k` of the low-dimensional shadow/code space. -/
   codeDim : ℕ
   /-- Finite-bandwidth, thresholded code-forming layer governing registered time
-      (`Unification.Consciousness.CodeLayer`). -/
-  rateLayer : Consciousness.CodeLayer
+      (`Unification.CodeTiming.CodeLayer`). -/
+  rateLayer : CodeTiming.CodeLayer
   /-- Linear shadow code map from states of the whole onto low-dimensional codewords. -/
   code : State →ₗ[ℝ] Shadow
 
@@ -289,10 +337,10 @@ def toCodeShadowLayer (h2 : H2 system) :
     CodeShadow.CodeLayer State Shadow system.codeDim :=
   CodeShadow.CodeLayer.ofLinearSurjection system.code h2.code_surjective h2.shadow_dim
 
-/-- Adapter constructing `Consciousness.CodeBoundWhole` from `H2`, aligning the triangle
+/-- Adapter constructing `CodeTiming.CodeBoundWhole` from `H2`, aligning the triangle
     content from `H1` (`Triads.nsSlicesR`) with `system.rateLayer` and `system.code`. -/
 noncomputable def toCodeBoundWhole (h2 : H2 system) :
-    Consciousness.CodeBoundWhole State (CodeShadow.SliceTriple (Fin 2) ℝ)
+    CodeTiming.CodeBoundWhole State (CodeShadow.SliceTriple (Fin 2) ℝ)
       (Matrix (Fin 2) (Fin 2) ℝ) Shadow where
   toWholeUpstream := h2.whole.toWholeUpstream State
   layer := system.rateLayer
@@ -349,6 +397,9 @@ end Unification.Hinge
 #print axioms Unification.Hinge.H1.not_limit_of_simultaneous_diagonal
 #print axioms Unification.Hinge.H1.navierStokes_carries_triangle_content
 #print axioms Unification.Hinge.record_card_ge_re_nine_fourths
+#print axioms Unification.Hinge.H1_zeitlin.commutator_restriction
+#print axioms Unification.Hinge.H1_zeitlin.record_card_ge
+#print axioms Unification.Hinge.H1_zeitlin.toH1
 #print axioms Unification.Hinge.witnessFlow_h1
 #print axioms Unification.Hinge.ReynoldsLadder.record_card_ge_nat_nine_fourths
 #print axioms Unification.Hinge.H2.codeDim_lt_separated_rank

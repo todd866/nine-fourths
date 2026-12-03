@@ -4,7 +4,7 @@ open Lean
 
 namespace ExportGraph
 
-private def moduleRoots : Array Name := #[`Whole, `Unification, `Audit]
+private def moduleRoots : Array Name := #[`Whole, `Unification, `Speculative, `Audit]
 
 private def apexes : Array Name :=
   #[`Unification.Chain.unification, `Unification.Spine.spine]

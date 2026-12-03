@@ -27,7 +27,7 @@ open InfiniteWhole (BoundedRateChannel)
 
 /-- A registrar accumulates work in units of one completed record. Its own elapsed
 time bounds that work. This is the cumulative version of the finite-bandwidth model in
-`Consciousness.CodeLayer`. It allows partial progress between integer writes. -/
+`CodeTiming.CodeLayer`. It allows partial progress between integer writes. -/
 structure RegisteredClock where
   /-- Cumulative work since initialisation, measured in records (author, 3 December 2026). -/
   work : ℝ → ℝ
@@ -309,43 +309,60 @@ theorem metatime_necessary {ι X : Type*} [Fintype ι] [DecidableEq ι] [MetricS
 /-- M5. Starting with an empty accumulator, a completed record requires at least one
 threshold of accumulated change and positive change somewhere. Below threshold, the
 integer clock stays at zero even if the underlying trajectory moves. -/
-theorem experience_and_threshold (L : Consciousness.CodeLayer) {v : ℝ → ℝ} {a b : ℝ}
+theorem experience_and_threshold (L : CodeTiming.CodeLayer) {v : ℝ → ℝ} {a b : ℝ}
     (hab : a ≤ b) (hv : IntervalIntegrable v volume a b) (hn : ∀ t ∈ Icc a b, 0 ≤ v t) :
-    (0 < L.recordsWritten v a b → L.threshold ≤ Consciousness.CodeLayer.accumulatedChange v a b ∧
-      ∃ t ∈ Icc a b, Consciousness.IsConscious v t) ∧
-    (Consciousness.CodeLayer.accumulatedChange v a b < L.threshold → L.recordsWritten v a b = 0) := by
+    (0 < L.recordsWritten v a b → L.threshold ≤ CodeTiming.CodeLayer.accumulatedChange v a b ∧
+      ∃ t ∈ Icc a b, CodeTiming.SuppliesChange v t) ∧
+    (CodeTiming.CodeLayer.accumulatedChange v a b < L.threshold → L.recordsWritten v a b = 0) := by
   have enough (h : 1 ≤ L.recordsWritten v a b) := ((Nat.one_le_floor_iff _).mp h :
     1 ≤ L.registeredTime v a b).trans (L.registeredTime_le_accumulatedChange_div hab hv hn)
   have threshold (h : 1 ≤ L.recordsWritten v a b) :
-      L.threshold ≤ Consciousness.CodeLayer.accumulatedChange v a b := by
+      L.threshold ≤ CodeTiming.CodeLayer.accumulatedChange v a b := by
     simpa using (le_div_iff₀ L.threshold_pos).mp (enough h)
-  exact ⟨fun h => ⟨threshold h, Consciousness.exists_conscious_of_recordsWritten_pos L hab hn h⟩,
+  exact ⟨fun h => ⟨threshold h, CodeTiming.exists_conscious_of_recordsWritten_pos L hab hn h⟩,
     fun h => Nat.eq_zero_of_not_pos (fun hp => h.not_ge (threshold hp))⟩
 
 /-- A continuously active code layer can accumulate fractional registered time before
 writing its first integer record. The unit-speed history is conscious throughout this
 positive-length interval and its state differs at every pair of distinct times. -/
-theorem subthreshold_experience (L : Consciousness.CodeLayer) :
+theorem subthreshold_experience (L : CodeTiming.CodeLayer) :
     ∃ b : ℝ, 0 < b ∧
-      (∀ t ∈ Icc 0 b, Consciousness.HasMetricSpeed (fun s : ℝ => s) 1 t ∧
-        Consciousness.IsConscious (fun _ : ℝ => 1) t ∧ L.recordsWritten (fun _ => 1) 0 t = 0) ∧
+      (∀ t ∈ Icc 0 b, CodeTiming.HasMetricSpeed (fun s : ℝ => s) 1 t ∧
+        CodeTiming.SuppliesChange (fun _ : ℝ => 1) t ∧ L.recordsWritten (fun _ => 1) 0 t = 0) ∧
       0 < L.registeredTime (fun _ => 1) 0 b := by
   let b := L.threshold / 2
   have hb : 0 < b := half_pos L.threshold_pos
   refine ⟨b, hb, ?_, ?_⟩
   · intro t ht
     refine ⟨?_, zero_lt_one, ?_⟩
-    · unfold Consciousness.HasMetricSpeed
+    · unfold CodeTiming.HasMetricSpeed
       apply Filter.Tendsto.congr' _ tendsto_const_nhds
       filter_upwards [self_mem_nhdsWithin] with h hh
       have hh' : h ≠ 0 := hh
       simp [abs_ne_zero.mpr hh']
     · apply (experience_and_threshold L ht.1 intervalIntegrable_const (fun _ _ => zero_le_one)).2
-      simp only [Consciousness.CodeLayer.accumulatedChange, intervalIntegral.integral_const,
+      simp only [CodeTiming.CodeLayer.accumulatedChange, intervalIntegral.integral_const,
         sub_zero, smul_eq_mul, mul_one]
       exact ht.2.trans_lt (half_lt_self L.threshold_pos)
-  · simpa [Consciousness.CodeLayer.registeredTime, intervalIntegral.integral_const, smul_eq_mul]
+  · simpa [CodeTiming.CodeLayer.registeredTime, intervalIntegral.integral_const, smul_eq_mul]
       using mul_pos hb ((L.registeredRate_pos_iff 1).mpr zero_lt_one)
+
+/-- A finite separating witness gives the metatime description, and the K41
+record gives the write-time bound in the same clock. -/
+theorem metatime_from_triangle_and_record {Cell X ι : Type*} [MetricSpace X]
+    [Fintype ι] [DecidableEq ι] {W : CodeShadow.SliceTriple ι ℝ}
+    (hW : CodeShadow.HasTriangleContent W)
+    (scaling : Turbulence.KolmogorovScaling) (record : Registration.Record Cell)
+    (hRecord : scaling.recordCells ≤ (record.card : ℝ))
+    (x : ℝ → X) (C : RegisteredClock)
+    {a b : ℝ} (hab : a < b) (hx : ContinuousOn x (Icc a b)) (hne : x a ≠ x b) :
+    MetatimeDescription W x C ∧
+    ∀ s t : ℝ, s ≤ t → C.work s = 0 → record.card ≤ C.count t →
+      scaling.Re ^ ((9 : ℝ) / 4) / C.channel.rate ≤ C.ownTime t - C.ownTime s := by
+  refine ⟨metatime_necessary hW x C hab hx hne, fun s t hst hreset hcells => ?_⟩
+  exact (div_le_iff₀' C.channel.rate_pos).mpr
+    (((Hinge.record_card_ge_re_nine_fourths scaling record hRecord).trans
+      (Nat.cast_le.mpr hcells)).trans (C.count_from_reset hst hreset))
 
 /-- H1 and Kolmogorov's 1941 cell bound yield a write-time lower bound of Re^(9/4)/B.
 The same flow supplies the triangle witness for M1–M4 on any continuously changing arc. -/
@@ -354,12 +371,9 @@ theorem metatime_from_nine_fourths {Cell X : Type*} [MetricSpace X] {flow : Hing
     {a b : ℝ} (hab : a < b) (hx : ContinuousOn x (Icc a b)) (hne : x a ≠ x b) :
     MetatimeDescription (Triads.nsSlicesR flow.trunc) x C ∧
     ∀ s t : ℝ, s ≤ t → C.work s = 0 → flow.record.card ≤ C.count t →
-      flow.scaling.Re ^ ((9 : ℝ) / 4) / C.channel.rate ≤ C.ownTime t - C.ownTime s := by
-  refine ⟨metatime_necessary h1.hasTriangleContent x C hab hx hne, fun s t hst hreset hcells => ?_⟩
-  exact (div_le_iff₀' C.channel.rate_pos).mpr
-    (((Hinge.record_card_ge_re_nine_fourths flow.scaling.toKolmogorovScaling flow.record
-        h1.record_resolves_kolmogorov).trans (Nat.cast_le.mpr hcells)).trans
-      (C.count_from_reset hst hreset))
+      flow.scaling.Re ^ ((9 : ℝ) / 4) / C.channel.rate ≤ C.ownTime t - C.ownTime s :=
+  metatime_from_triangle_and_record h1.hasTriangleContent flow.scaling.toKolmogorovScaling
+    flow.record h1.record_resolves_kolmogorov x C hab hx hne
 
 end Unification.Metatime
 
@@ -377,3 +391,4 @@ end Unification.Metatime
 #print axioms Unification.Metatime.experience_and_threshold
 #print axioms Unification.Metatime.subthreshold_experience
 #print axioms Unification.Metatime.metatime_from_nine_fourths
+#print axioms Unification.Metatime.metatime_from_triangle_and_record
