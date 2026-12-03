@@ -36,9 +36,9 @@ operator, a single evaluation on a linearly encoded state returns an arbitrary p
 $\lfloor N/2\rfloor$-square matrices after linear decoding. Polarisation yields a lower bound in
 tensor rank, and the commutator gives the matching arithmetic exponent. A border-rank argument
 extends the lower bound to consistent explicit polynomial one-step maps evaluated symbolically
-in the step size. Cifani, Viviani and Modin's question about subcubic Lie--Poisson integration
-remains open here. The results leave the cost of a full step of their implicit method and
-numerical stability unresolved. For comparison, the corresponding polar tensor of a dealiased
+in the step size. The same bound holds for the quadratic part of the Modin--Viviani isospectral
+midpoint step. Subcubic Lie--Poisson integration, the cost of the full implicit solve, and
+numerical stability remain open here. For comparison, the corresponding polar tensor of a dealiased
 two-dimensional Fourier truncation has rank linear in the number of retained modes.
 \end{abstract}
 
@@ -58,9 +58,8 @@ ask for an improvement~\cite[\S1, p.~3]{cvm}.
 Their target, $O(N^2)$, is linear in the number of spatial degrees of freedom.
 Achieving it for one exact field evaluation requires $\omega=2$. Proposition~\ref{prop:steps}
 gives the same necessary condition for consistent explicit polynomial one-step maps with
-circuits valid symbolically in the step size. Subcubic Lie--Poisson integration, the cost
-of a full step of the implicit method in~\cite{cvm}, and numerical stability remain outside
-these conclusions.
+circuits valid symbolically in the step size. Remark~\ref{rem:steps} gives the lower bound
+for the quadratic part of the isospectral midpoint step.
 
 \paragraph{Related work.}
 McLachlan~\cite[arXiv version, \S3]{mclachlan} gives a Casimir-preserving explicit splitting
@@ -75,6 +74,8 @@ arguments. Theorem~\ref{thm:A} treats the quadratic field with the Laplacian con
 restriction and degeneration in the sense of B\"urgisser, Clausen and Shokrollahi~\cite{bcs}, and
 Bini's theorem~\cite{bini} to pass from border rank to an exponent bound for polynomial one-step
 maps.
+The most recent Zeitlin-type extension discussed here is Roop's Hamiltonian formulation
+and matrix discretisation of axisymmetric magnetohydrodynamics on the three-sphere~\cite{roop26}.
 
 \section{The matrix fluid}\label{sec:fluid}
 
@@ -130,7 +131,7 @@ are free in $L(Q)$ but counted in total scalar arithmetic~\cite{bcs}.
 
 \begin{samepage}
 \begin{mainresult}\label{thm:A}
-\standing{proof in text only; for the centred symbol the polar restriction in (i) is formalised in Lean}
+\standing{proof in text, with the centred torus polar restriction and both torus inverses modulo scalars formalised in Lean}
 Let $N\ge3$, let $m=\lfloor N/2\rfloor$, and take the Hoppe--Yau sphere Laplacian, the
 double-commutator torus Laplacian, or the centred-symbol torus Laplacian. Over $\mathbb C$:
 \begin{enumerate}
@@ -293,10 +294,16 @@ For the centred symbol, Lemmas~\ref{lem:lift} and~\ref{lem:reduction} already gi
 the product at side $r$ from both the polar form and one field evaluation.
 
 \begin{remark}[Real form]\label{rem:real}
-\standing{proof in text only}
+\standing{real-to-complex count inequality formalised in Lean on full real matrix spaces}
 The physical state space is $\mathfrak{su}(N)$ and the vector field is a real quadratic map whose
-complexification is $Q_N$ on trace-free complex matrices. A real program is a complex program,
-so the lower bound holds for the real map; the upper bound changes by a constant factor.
+complexification is $Q_N$ on trace-free complex matrices. Lean extends a products-of-linear-forms
+decomposition of the field on $M_N(\mathbb R)$ to its entrywise complexification at the same
+length, giving the real count at least the complex count whenever a real decomposition exists.
+For $\mathfrak{su}(N)$, the text uses a real basis whose complex span is
+$\mathfrak{sl}_N(\mathbb C)$. Extending the circuit in those coordinates gives the lower bound
+for the physical map. Conversely, simulating complex arithmetic by real arithmetic gives the
+upper bound up to a constant factor. The physical real form and circuit bounds are treated in
+the text.
 \end{remark}
 
 \section{Half-size products from one evaluation}\label{sec:half}
@@ -492,7 +499,7 @@ $d_i\mapsto2(t_{i+1}-t_i)^2h_i''(t_{i+1})\,d_i$.
 \section{Consequences for evaluation and integration}
 
 \begin{proposition}[Explicit polynomial one-step maps]\label{prop:steps}
-\standing{proof in text only}
+\standing{normalised polar decomposition formalised in Lean, border-rank argument in text}
 Let $\Phi_h(W)$ be polynomial in $(W,h)$ and satisfy $\Phi_h(W)=W+hQ_N(W)+O(h^2)$ as a formal
 expansion in $h$. If a straight-line program over $\mathbb C(h)$ evaluates $\Phi_h$ using $L$
 nonscalar multiplications and divisions, then
@@ -515,10 +522,29 @@ Runge--Kutta stages uses a fixed number of evaluations of $Q_N$ and $O(N^2)$ lin
 per stage.
 \end{proof}
 
-The argument requires a circuit valid as a function of $h$. A fixed numerical step size,
-an implicit solve, and stability analysis fall outside this result. The upper bound for
-Runge--Kutta uses its stage structure. Consistency alone permits an additional term of the form
-$h^2G_N(W)$ of arbitrary complexity.
+The argument requires a circuit valid as a function of $h$. The upper bound for Runge--Kutta
+uses its stage structure. Consistency alone permits an additional term of the form $h^2G_N(W)$
+of arbitrary complexity.
+
+\begin{remark}[Time steps]\label{rem:steps}
+\standing{midpoint identity formalised in Lean, implicit midpoint jet and its cost bound in text}
+In the Modin--Viviani isospectral midpoint method~\cite[eq.~(2.11)]{mv20}, write $Z$ for the
+implicit stage and $P=\Lap^{-1}Z$, using the trace-free inverse extended by zero on scalars.
+The input and output are
+\[
+W=(I-\tfrac h2P)Z(I+\tfrac h2P),\qquad
+\Phi_h(W)=(I+\tfrac h2P)Z(I-\tfrac h2P).
+\]
+The input equation has identity linear part in $Z$, so the local formal branch at zero has
+$Z=W+O(W^2)$ in the degree in $W$. Subtracting the two equations gives the exact identity
+$\Phi_h(W)-W=h[P,Z]$. The homogeneous quadratic part of the step is therefore $hQ_N(W)$.
+Its normalised polar form is exactly $B_{Q_N}$, so computing that quadratic part over
+$\mathbb C(h)$ takes at least $\tfrac12\underline R(\MM{\lfloor N/2\rfloor})$ nonscalar operations.
+Lean proves the subtraction identity for arbitrary $P,Z$ and the separated polar decomposition
+for a supplied quadratic product form. The inference through the implicit stage and the rank
+bound use the text argument. The cost of a full implicit solve, general implicit schemes,
+and numerical stability remain outside these results.
+\end{remark}
 
 \begin{proposition}[Two-dimensional Fourier Galerkin comparison]\label{prop:fourier}
 \standing{proof in text only}
@@ -558,6 +584,67 @@ a nonzero row of $Y-[M,W]$ annihilates a uniform $r$ with probability $1/q$.
 Thus the probability of accepting a wrong $Y$ is at most $q^{-t}$ after $t$
 independent probes. The calculation assumes exact field arithmetic and a known $M$.
 \end{remark}
+
+\section{Which brackets force the product}\label{sec:classification}
+
+For independent inputs, the constructions here recover a square product at a side proportional
+to $N$, giving a lower cost exponent of $\omega$ in the matrix size. The Lean names below are
+in \leanname{Unification.BracketClassification}.
+
+\paragraph{Classical matrix brackets.}
+Split the index set into blocks of sizes $p,m,q$ with $p+m+q=N$. Put $A$ in block $(1,2)$
+and $B$ in block $(2,3)$, in separate inputs. In $\mathfrak{so}_N$ reflect the blocks by
+negative transpose, and in $\mathfrak{su}_N\subseteq\mathfrak{u}_N$ by negative conjugate
+transpose. The latter construction is real-linear. Block $(1,3)$ of the commutator is
+$AB$. For $\mathfrak{sp}_{2N}$ use the same staircase inside the embedding
+$X\mapsto\operatorname{diag}(X,-X^{\mathsf T})$. Equal blocks with zero padding give side
+$\lfloor N/3\rfloor$ in each case.
+\standing{Lean: \leanname{skew_restricts_matmul},\allowbreak\ \leanname{specialUnitary_restricts_matmul},\allowbreak\
+\leanname{symplectic_restricts_matmul}}
+
+\paragraph{BFSS matrix mechanics.}
+Set the other coordinates to zero to isolate $[X,[X,Y]]$ in the bosonic force on $Y$.
+Take the Hermitian input
+$X=\operatorname{diag}(I_p,I_m,0)+A_{12}+A_{12}^*$ and $Y=B_{23}+B_{23}^*$, where
+subscripts denote block placement and $*$ is conjugate transpose. The $(1,3)$ block is $2AB$.
+Lean also bounds the separated rank of the background-linearised interaction on unrestricted
+matrices at $N=3m$. The circuit lower bound for the cubic force uses the affine input
+restriction and the quadratic extraction argument of Theorem~\ref{thm:A}.
+\standing{Lean: \leanname{double_commutator_hermitian_restricts_matmul},\allowbreak\
+\leanname{double_commutator_linearized_rank_ge}}
+
+\paragraph{Nahm equations.}
+\standing{application in text only}
+The component $\dot T_1=[T_2,T_3]$ sees two independent inputs, so the classical bracket
+restrictions apply directly to evaluation on dense matrix triples.
+
+\paragraph{Rigid bodies.}
+\standing{Lean: \leanname{casimirs_do_not_force_cost}}
+A bank on $(\mathfrak{so}(3)^*)^N$ has $N$ independent Casimirs $C_s=|m_s|^2$. Its bracket
+is a direct sum of cross products. Even with a dense linear inertia coupling, the field
+uses at most $6N$ products of linear forms. With independent bodies, total arithmetic is
+also $O(N)$.
+
+\paragraph{Toda and banded isospectral flows.}
+\standing{Lean for open Toda: \leanname{toda_rhs_linear_cost}; bandwidth bound in text}
+The tridiagonal Flaschka--Toda flow preserves all $\operatorname{tr}(L^k)$ and needs at most
+$2N$ products of linear forms. A Lax pair with bandwidth bounded by a fixed $w$ costs
+$O(w^2N)=O(N)$ arithmetic on its bands. In these comparisons, the cost comes from the density
+of the bracket, not from conservation.
+
+\paragraph{Zeitlin MHD and quasi-geostrophic flow.}
+\standing{Euler reductions in text only}
+Theorem~\ref{thm:A} applies on reductions that recover the Euler field, for example at
+zero magnetic field in two-dimensional MHD and in the QG Euler limit with both screening
+and background vorticity terms absent. Coupled MHD and screened QG lie outside this claim.
+
+The folklore objection is that Weyl quantisation already identifies the Zeitlin torus
+bracket with a scaled matrix commutator~\cite{zeitlin91}, giving a matrix-multiplication upper bound
+for the bracket. Theorem~\ref{thm:A} gives the reverse reduction for the tied field
+at side $\lfloor N/2\rfloor$ for all three Laplacians. The note also gives finite-size
+thresholds for the constructions (Propositions~\ref{prop:half}, \ref{prop:bracket}
+and~\ref{prop:n3}), records precisely which steps Lean verifies (Appendix~\ref{sec:lean}),
+and contrasts the result with the linear-in-modes Galerkin rank of Proposition~\ref{prop:fourier}.
 
 \section{Variants and finite-size bounds}
 
@@ -819,12 +906,10 @@ and~\ref{prop:n3} are new.
 \appendix
 \section{Correspondence with Lean}\label{sec:lean}
 
-The declarations below are from the papers repository at \texttt{main} (\texttt{12bd63df4c81}).
-The files \texttt{ZeitlinHardness.lean}, \texttt{ZeitlinSide.lean}, \texttt{ZeitlinWeyl.lean},
-\texttt{ZeitlinKernel.lean}, \texttt{ZeitlinEven.lean}, and \texttt{ZeitlinSphere.lean} are
-under \texttt{lean/mathlib/Whole/}. The Fourier comparison is in
-\texttt{lean/mathlib/Unification/GalerkinRank.lean}. The integer block certificates
-are in \texttt{lean/core/NineFourths.lean}.
+The declarations below are from the papers repository at \texttt{main} (\texttt{9e27189}).
+The \texttt{Whole} and \texttt{Unification} directories are under
+\leanname{lean/mathlib/}. The integer block certificates are in
+\leanname{lean/core/NineFourths.lean}.
 
 {\small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.65\textwidth}@{}}
@@ -853,6 +938,14 @@ Theorem~\ref{thm:A}(i)--(ii), product and rank bounds
     inverse modulo scalars from \leanname{Unification.CenteredKernel.centeredLaplacian_exists_inverseModScalars}.
     The full circuit statement is not formalised. \\
 \addlinespace
+Double-commutator torus, \S\ref{sec:fluid}
+  & \leanname{Unification.ZeitlinIntegrators.doubleCommTorus_exists_inverseModScalars}
+    gives the inverse unconditionally for a primitive root and $N\ge1$.
+    The lifts are \leanname{Whole.odd_torus_half_side},
+    \leanname{Whole.even_standard_torus_half_side}, and \leanname{Whole.twisted_torus_half_side}.
+    The double-commutator hardness specialisations below take an inverse as a hypothesis.
+    The assembled unconditional polar restriction is in the text. \\
+\addlinespace
 Theorem~\ref{thm:A}(iii), exponent
   & \leanname{Whole.zeitlin_exponent} proves the log-limit implication from two rank
     bounds. The concrete complex matrix family and its total arithmetic exponent
@@ -863,7 +956,11 @@ Smaller polar restriction, \S\ref{sec:result}
     applies to the centred-symbol construction given the lift. \\
 \addlinespace
 Remark~\ref{rem:real}, real physical form
-  & Not formalised. \\
+  & \leanname{Unification.ZeitlinIntegrators.complexify_productForm} and
+    \leanname{Unification.ZeitlinIntegrators.real_quadraticCount_ge_complex}
+    preserve product form length under entrywise complexification from $M_N(\mathbb R)$
+    and bound the count when a real product form exists. The $\mathfrak{su}(N)$ identification
+    and circuit bounds are in the text. \\
 \addlinespace
 Proposition~\ref{prop:half}(a), odd local cases
   & \leanname{Whole.odd_torus_half_side} and \leanname{Whole.odd_sphere_complex_half_side}.
@@ -888,10 +985,19 @@ Proposition~\ref{prop:half}(e), even sphere
     because they vanish on the selected block. \\
 \addlinespace
 Proposition~\ref{prop:steps}, polynomial one-step maps
-  & Not formalised. \\
+  & \leanname{Unification.ZeitlinIntegrators.h_degeneration_separated_le} gives a
+    normalised separated polar decomposition of at most twice a supplied product form's length.
+    Specialisation at $h=0$, border rank, and the circuit bounds are in the text. \\
+\addlinespace
+Remark~\ref{rem:steps}, implicit midpoint
+  & \leanname{Unification.ZeitlinIntegrators.midpoint_quadratic_jet} proves the exact
+    difference identity in the stage variables.
+    Extracting the jet in the input and deriving its border-rank bound are in the text. \\
 \addlinespace
 Proposition~\ref{prop:fourier}, two-dimensional Fourier Galerkin comparison
-  & Not formalised in this dimension and form. The three-dimensional cube analogue uses
+  & The stated polar tensor bounds are in the text.
+    \leanname{Unification.BracketClassification.euler2D_no_excess} treats ordered
+    two-dimensional advection with independent inputs. The three-dimensional cube analogue uses
     \leanname{Unification.Triads.galerkin_dealias}, \leanname{Unification.Triads.galerkin_rank_le},
     \leanname{Unification.Triads.galerkin_cut_ge}, \leanname{Unification.Triads.galerkin_no_excess},
     and \leanname{Unification.Triads.galerkin_log_rank_div_log_cut}. \\
@@ -926,15 +1032,14 @@ Check~\ref{check:standard}, standard-basis failures
 }
 
 \paragraph{Deviations.}
-The manuscript works over $\mathbb C$ on trace-free matrices and gives a separate
-complexification argument for the physical real form. In Lean the general lift-to-field and
+The manuscript works over $\mathbb C$ on trace-free matrices. In Lean the general lift-to-field and
 normal-form cost theorems work over commutative rings on full matrix spaces with a supplied
 \leanname{Whole.InverseModScalars} hypothesis. The odd sphere and centred torus specialisations are complex.
 The local torus stencils admit more general fields. Lean splits
 $N=2m+1$ from $N=2m$ and further splits the even double commutator according to the parity of $m$.
 It proves both the one-evaluation and polar identities at side $\lfloor N/2\rfloor$ in the
-stated coordinates. The elementary $\lfloor N/3\rfloor$ polar constructions and the inverses
-of the concrete Laplacians are supplied in the manuscript. The Lean cost counts products
+stated coordinates. The elementary $\lfloor N/3\rfloor$ polar constructions and the inverse
+for the concrete sphere Laplacian are supplied in the manuscript. The Lean cost counts products
 of pairs of linear forms. The conversion from rational straight-line programs and the
 structured-solve arithmetic bound are in the text. The log-limit theorem assumes real
 rank bounds and a family on fixed real modules. There is also a legacy conditional
