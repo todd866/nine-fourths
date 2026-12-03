@@ -393,6 +393,30 @@ theorem spine_zeitlin
     ladder s l hClausiusBits h2 X
   exact ⟨chain, later, zeitlin_separatingWitness hZ, hZ.commutator_restriction⟩
 
+/-- **The spine under `H2Coherent`.** Because `Hinge.h2coherent_implies_h2` projects the restated
+coherent-and-steering hypothesis `H2Coherent` onto `H2`, the entire `Chain.unification` and
+`LaterBridges` conjunction goes through directly from `H2Coherent`. -/
+theorem spine_of_coherent
+    {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
+    {Cell State Shadow B K M : Type*} {d : ℕ} (hd : 3 ≤ d)
+    [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+    [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+    [Fintype B] [Nonempty B] [DecidableEq B]
+    [Fintype K] [Nonempty K] [DecidableEq K]
+    (M_reg : Landauer.MemoryRegistrarModel Cell)
+    {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
+    {flows : ℕ → Hinge.Flow Cell} (ladder : Hinge.ReynoldsLadder flows)
+    (s : Geometry.Region M d) (l : Geometry.Pencils s)
+    (hClausiusBits : ∀ x u, Jacobson.IsNull u →
+      l.deltaQ x u = (Chain.horizonRegistrar l x).minHeat (Chain.horizonBits l x u))
+    {system : Hinge.IntelligentSystem Cell State Shadow}
+    (hc : Hinge.H2Coherent system B K)
+    (X : Type*) [MetricSpace X] :
+    type_of% (Chain.unification (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits
+        (Hinge.h2coherent_implies_h2 hc)) ∧
+      LaterBridges h1 M_reg X :=
+  spine hn α β hd M_reg h1 ladder s l hClausiusBits (Hinge.h2coherent_implies_h2 hc) X
+
 end Unification.Spine
 
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
@@ -406,3 +430,4 @@ end Unification.Spine
 #print axioms Unification.Spine.zeitlin_borderRank_ge
 #print axioms Unification.Spine.zeitlin_registration
 #print axioms Unification.Spine.zeitlin_wholesSync
+#print axioms Unification.Spine.spine_of_coherent

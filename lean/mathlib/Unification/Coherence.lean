@@ -13,10 +13,12 @@ distinctions between inputs in the interior `B`. Interior change can thus be sil
 to the shadow, as in the distinction between change and records in Metatime.
 
 * Restore: erases distinctions in a nontrivial class and pays per step.
-* Fall apart (carry forward): free of the erasure charge, but unstable as a record.
-* Cohere: free of the erasure charge up to interior capacity, then pays or compresses.
+* Fall apart (carry forward): no Landauer erasure charge, but unstable as a record.
+* Cohere: sustained at ongoing free-energy cost (`FlowModel`), with zero Landauer erasure
+  charge (`coherence_no_erasure`) up to interior capacity, after which it pays or compresses.
 
-The mechanism is counting. Under sustaining free-energy flow, connected configurations
+Coherence costs a sustaining flow: maintaining a connected interior against relaxation requires
+positive free-energy throughput (`FlowModel`). Under that sustaining flow, connected configurations
 of many weakly connected parts vastly outnumber separated ones, making coherence the
 path of least resistance. That physical premise motivates the flow field below.
 The counting theorems concern the distinguishable states of a finite interior.
@@ -62,15 +64,20 @@ def IsCoheringOn (P : TolerancePartition A C) (step : A × B → A × B)
     (inputs : Set (A × B)) : Prop :=
   Set.InjOn step inputs ∧ ∀ s ∈ inputs, (step s).1 = P.representative (P.classOf s.1)
 
-/-- The library's entropy-drop Landauer charge for a cohering endomap is zero for
-every input ensemble. -/
-theorem coherence_free [Fintype A] [Fintype B] {P : TolerancePartition A C}
+/-- Within interior capacity, a cohering endomap is a bijection on the finite state space, so
+its entropy-drop Landauer erasure charge is zero for every input ensemble. Sustaining the
+coherent interior itself still requires free-energy flow (`FlowModel`); only the bit-erasure
+charge vanishes here. -/
+theorem coherence_no_erasure [Fintype A] [Fintype B] {P : TolerancePartition A C}
     {step : A × B → A × B} (coheres : IsCohering P step) (bath : ThermalBath)
     (p : ProbDist (A × B)) :
     bath.kT * (shannonEntropy p - shannonEntropy
       (p.mapEquiv (Equiv.ofBijective step
         ⟨coheres.1, Finite.surjective_of_injective coheres.1⟩))) = 0 := by
   rw [shannonEntropy_mapEquiv, sub_self, mul_zero]
+
+@[deprecated coherence_no_erasure (since := "2026-12-03")]
+alias coherence_free := coherence_no_erasure
 
 /-- Total coherence on a nonempty finite interior forces every shadow value to
 be its class representative. Nontrivial absorption uses the reachable-input model. -/
@@ -95,9 +102,10 @@ theorem coherence_extends_to_permutation {P : TolerancePartition A C} {step : A 
     (fun x y h => Subtype.ext (coheres.1 x.2 y.2 h))
   exact ⟨perm, fun s hs => agrees ⟨s, hs⟩⟩
 
-/-- A restricted cohering step is a bijection from its input set to its image,
-so the Landauer charge also vanishes on every ensemble of reachable inputs. -/
-theorem coherence_free_on {P : TolerancePartition A C} {step : A × B → A × B}
+/-- A restricted cohering step is a bijection from its input set to its image, so its
+Landauer erasure charge vanishes on every ensemble of reachable inputs (distinct from
+the positive free-energy throughput needed to sustain the coherent interior). -/
+theorem coherence_no_erasure_on {P : TolerancePartition A C} {step : A × B → A × B}
     {inputs : Set (A × B)} [Fintype inputs]
     [Fintype (Set.range (fun s : inputs => step s.1))]
     (coheres : IsCoheringOn P step inputs) (bath : ThermalBath) (p : ProbDist inputs) :
@@ -105,6 +113,9 @@ theorem coherence_free_on {P : TolerancePartition A C} {step : A × B → A × B
       (p.mapEquiv (Equiv.ofInjective (fun s : inputs => step s.1)
         (fun x y h => Subtype.ext (coheres.1 x.2 y.2 h))))) = 0 := by
   rw [shannonEntropy_mapEquiv, sub_self, mul_zero]
+
+@[deprecated coherence_no_erasure_on (since := "2026-12-03")]
+alias coherence_free_on := coherence_no_erasure_on
 
 private theorem interior_injective {P : TolerancePartition A C} {c : C} {used : Set B}
     {step : A × B → A × B} (coheres : IsCoheringOn P step (usedStates P c used)) :

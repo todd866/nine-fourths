@@ -7,6 +7,7 @@ import Unification.Triads
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.OmegaMoves
+import Unification.CodeOrigin
 
 /-!
 # The Hinge of the Unification Library: Hypotheses (H1) and (H2)
@@ -31,6 +32,14 @@ library over the concrete mathematical objects already formalized in `Whole/`,
   code-forming layer combining the low-dimensional, rate-independent linear shadow
   projection of `Unification.CodeShadow` with the finite-bandwidth, thresholded record
   dynamics of `Unification.CodeTiming`.
+- **`H2Coherent (system, B, K)`**: Restated Hinge Hypothesis (3 December 2026:
+  *"An intelligence is a sustained coherent whole whose code layer compresses at overflow
+  and steers the whole"*; *"Coherence is expensive but it gives you intelligence"*). Extends
+  `H2` (`h2coherent_implies_h2`) with (a) sustained coherence under a `Coherence.FlowModel`
+  with positive throughput and a strictly increasing nonzero sustaining cost, (b) code
+  compression whose first advantageous step is `⌊log_k |B|⌋ + 1` (`CodeOrigin`), and
+  (c) closed-loop feedback steering that delays overflow and lowers Landauer heat relative
+  to open-loop and replay runs.
 
 `Unification.Chain` uses `H1`, `H2`, the specified registrar and horizon hypotheses,
 and results formalizing Einstein 1905, Clausius 1865 / Landauer 1961,
@@ -388,6 +397,311 @@ theorem witnessIntelligence_h2 (Re : ℝ) (hRe : 0 < Re) :
   shadow_dim := Module.finrank_self ℝ
   low_dim := by simp [witnessIntelligence]
 
+/-! ### Section 3: Restated Hinge Hypothesis (`H2Coherent`) — Sustained Coherence, Overflow Compression, and Steering -/
+
+/-- **Restated Hinge Hypothesis (`H2Coherent`)** (the author, 3 December 2026):
+    > "An intelligence is a sustained coherent whole whose code layer compresses at overflow
+    > and steers the whole."
+    > "Coherence is expensive but it gives you intelligence."
+
+    Extends `H2 system` (preserving every existing `H2` field and downstream bridge via
+    `h2coherent_implies_h2`) over a finite coherent interior `B` and perturbation class `K`:
+    1. **Sustained, expensive coherence**: a `Coherence.FlowModel` driven by strictly positive
+       sustaining throughput `sustainingFlow > 0`, maintaining a positive interior dimension
+       `interiorDim > 0` (`2 ^ interiorDim ≤ |B|`), together with an explicit `sustainingCost`
+       that is strictly positive (nonzero) at every positive dimension and strictly grows with
+       interior dimension (`StrictMono sustainingCost`). Coherence costs a sustaining flow.
+    2. **Overflow compression (`CodeOrigin`)**: a shorter, entropy-retaining `codeBits`-bit
+       encoding of perturbation histories whose first advantageous compression step is proved
+       to be `⌊log_k |B|⌋ + 1` (`H2Coherent.first_code_step_at_overflow`).
+    3. **Closed-loop steering**: the code's output feeds back into the whole's next input
+       both as a perturbation selector `steer` (`steer_nontrivial`, with explicit strict-delay
+       premise `steer_absorbs_open_overflow`) and as a coupled `CodeOrigin.FeedbackLoop`
+       (`feedback_coheres_shadow`, with explicit lossless composite premise
+       `closed_absorbs_open_overflow`), strictly beating open-loop and replay runs at
+       `⌊log_k |B|⌋ + 1`. -/
+structure H2Coherent {Cell State Shadow : Type*}
+    [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+    [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+    (system : IntelligentSystem Cell State Shadow)
+    (B K : Type*) [Fintype B] [Nonempty B] [DecidableEq B]
+    [Fintype K] [Nonempty K] [DecidableEq K] extends H2 system where
+  /-- Sustained coherent interior dimension `d > 0`. -/
+  interiorDim : ℕ
+  /-- Positivity of the sustained interior dimension. -/
+  interiorDim_pos : 0 < interiorDim
+  /-- Each sustained interior dimension contributes at least a binary distinction to `B`. -/
+  interior_capacity_ge : 2 ^ interiorDim ≤ Fintype.card B
+  /-- Free-energy throughput model governing sustainable interior dimensions. -/
+  flowModel : Coherence.FlowModel
+  /-- Positive free-energy flow sustaining the coherent whole against relaxation. -/
+  sustainingFlow : ℝ
+  /-- Sustaining flow is strictly positive. -/
+  sustainingFlow_pos : 0 < sustainingFlow
+  /-- Available flow sustains `interiorDim` in `flowModel`. -/
+  flow_sustains_interior : flowModel.flowNeeded interiorDim ≤ sustainingFlow
+  /-- Explicit metabolic/free-energy cost of sustaining coherence as a function of interior dimension. -/
+  sustainingCost : ℕ → ℝ
+  /-- Sustaining any positive interior dimension incurs strictly positive (nonzero) cost. -/
+  sustainingCost_pos : ∀ d, 0 < d → 0 < sustainingCost d
+  /-- Sustaining cost strictly grows with interior dimension (`StrictMono`). -/
+  sustainingCost_strictMono : StrictMono sustainingCost
+  /-- Sustaining flow covers the sustaining cost at `interiorDim`. -/
+  cost_le_sustainingFlow : sustainingCost interiorDim ≤ sustainingFlow
+  /-- Thermal bath pricing Landauer bit erasure at interior overflow. -/
+  bath : Landauer.ThermalBath
+  /-- Representative shadow value maintained by coherent steps. -/
+  shadowRep : Shadow
+  /-- Bit length of the compressed code emitted at interior overflow. -/
+  codeBits : ℕ
+  /-- At least two distinguishable perturbations act on the whole (`k > 1`). -/
+  nontrivial_perturbations : 1 < Fintype.card K
+  /-- Code family compressing length-`T` perturbation histories into `codeBits` bits. -/
+  encode : (T : ℕ) → Coherence.History K T → (Fin codeBits → Bool)
+  /-- Thermal encoding process at the first interior overflow step `⌊log_k |B|⌋ + 1`. -/
+  overflowRun : Coherence.EncodingProcess bath
+    (encode (CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B)))
+  /-- The code is strictly shorter in bits than the full perturbation history at overflow. -/
+  code_shorter_at_overflow :
+    (codeBits : ℝ) <
+      (CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B) : ℝ) *
+        Real.logb 2 (Fintype.card K : ℝ)
+  /-- The compressed code retains strictly positive Shannon entropy at overflow. -/
+  code_retains_entropy :
+    0 < Landauer.shannonEntropy (Coherence.outputDistribution
+      (encode (CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B))))
+  /-- Feedback map by which the code's output steers which perturbations reach the interior. -/
+  steer : (Fin codeBits → Bool) → K → K
+  /-- Every steering codeword leaves at least two active effective perturbations (`k_steered > 1`). -/
+  steer_nontrivial : ∀ w, 1 < (CodeOrigin.steeredPerturbations steer w).card
+  /-- Explicit strict-steering premise: some codeword narrows perturbations enough for `B` to
+      absorb the unsteered overflow horizon `⌊log_k |B|⌋ + 1`. -/
+  steer_absorbs_open_overflow :
+    ∃ w, (CodeOrigin.steeredPerturbations steer w).card ^
+      CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B) ≤ Fintype.card B
+  /-- Closed-loop whole-and-code feedback dynamics (`wholeStep` steered by code, `codeStep` reading whole). -/
+  feedback : CodeOrigin.FeedbackLoop Shadow B K (Fin codeBits → Bool)
+  /-- Closed-loop transitions return the shadow to `shadowRep`. -/
+  feedback_coheres_shadow : ∀ w u s, (feedback.wholeStep w u s).1 = shadowRep
+  /-- Explicit closed-loop premise: the live read-and-steer composite absorbs all histories at
+      the open-loop overflow horizon `⌊log_k |B|⌋ + 1` injectively from a representative start. -/
+  closed_absorbs_open_overflow :
+    ∃ s₀ w₀, s₀.1 = shadowRep ∧
+      Function.Injective
+        (feedback.closedRun s₀ w₀ (CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B)))
+
+/-- `H2Coherent` implies the existing `H2`, so `Chain.unification` and `Spine.spine` still
+go through unchanged. -/
+theorem h2coherent_implies_h2 {Cell State Shadow B K : Type*}
+    [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+    [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+    [Fintype B] [Nonempty B] [DecidableEq B]
+    [Fintype K] [Nonempty K] [DecidableEq K]
+    {system : IntelligentSystem Cell State Shadow}
+    (hc : H2Coherent system B K) : H2 system :=
+  hc.toH2
+
+namespace H2Coherent
+
+variable {Cell State Shadow B K : Type*}
+variable [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+variable [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+variable [Fintype B] [Nonempty B] [DecidableEq B]
+variable [Fintype K] [Nonempty K] [DecidableEq K]
+variable {system : IntelligentSystem Cell State Shadow}
+
+/-- Sustaining coherence of the system's interior has strictly positive, nonzero cost. -/
+theorem sustainingCost_interior_pos (hc : H2Coherent system B K) :
+    0 < hc.sustainingCost hc.interiorDim ∧ hc.sustainingCost hc.interiorDim ≠ 0 := by
+  have hpos := hc.sustainingCost_pos hc.interiorDim hc.interiorDim_pos
+  exact ⟨hpos, hpos.ne'⟩
+
+/-- Positive retained entropy at overflow forces at least one code bit (`0 < codeBits`). -/
+theorem codeBits_pos (hc : H2Coherent system B K) : 0 < hc.codeBits := by
+  by_contra hzero
+  have h0 : hc.codeBits = 0 := Nat.eq_zero_of_not_pos hzero
+  have hle := Landauer.shannonEntropy_le_log_card
+    (Coherence.outputDistribution
+      (hc.encode (CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B))))
+  have hlog0 : Real.log (Fintype.card (Fin hc.codeBits → Bool) : ℝ) = 0 := by
+    rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_bool, h0]
+    simp
+  rw [hlog0] at hle
+  exact hc.code_retains_entropy.not_ge hle
+
+/-- Reusing `CodeOrigin.first_code_at_capacity`: the first step at which compressing into the
+code layer beats both lossless coherent absorption and complete erasure is `⌊log_k |B|⌋ + 1`. -/
+theorem first_code_step_at_overflow (hc : H2Coherent system B K) :
+    let first := CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B)
+    IsLeast {T | CodeOrigin.CodePays (B := B) hc.shadowRep hc.bath (hc.encode T)} first ∧
+      ((first - 1 : ℕ) : ℝ) ≤ Real.logb (Fintype.card K : ℝ) (Fintype.card B : ℝ) ∧
+      Real.logb (Fintype.card K : ℝ) (Fintype.card B : ℝ) < (first : ℝ) :=
+  CodeOrigin.first_code_at_capacity hc.shadowRep hc.bath hc.encode hc.nontrivial_perturbations
+    hc.overflowRun hc.code_shorter_at_overflow hc.code_retains_entropy
+
+/-- Weak steering delay (independent of `steer_absorbs_open_overflow`): for every codeword `w`,
+the steered interior overflow step is at least the open-loop overflow step `⌊log_k |B|⌋ + 1`. -/
+theorem steered_overflow_ge (hc : H2Coherent system B K) (w : Fin hc.codeBits → Bool) :
+    CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B) ≤
+      CodeOrigin.overflowStep (CodeOrigin.steeredPerturbations hc.steer w).card (Fintype.card B) :=
+  (CodeOrigin.steering_delays_overflow (B := B) hc.steer w (hc.steer_nontrivial w)).1
+
+/-- Strict steering advantage (from `steer_absorbs_open_overflow`): there is a steering codeword
+that strictly delays overflow beyond `openStep = ⌊log_k |B|⌋ + 1` and absorbs all `openStep`
+steered histories losslessly at `shadowRep`, whereas open-loop exposure to `K` overflows and
+dissipates strictly positive Landauer heat. -/
+theorem steered_strict_advantage (hc : H2Coherent system B K) :
+    let openStep := CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B)
+    ∃ w : Fin hc.codeBits → Bool,
+      openStep < CodeOrigin.overflowStep (CodeOrigin.steeredPerturbations hc.steer w).card
+        (Fintype.card B) ∧
+      (∃ result : Coherence.History (CodeOrigin.steeredPerturbations hc.steer w) openStep →
+          Shadow × B,
+        (∀ h, (result h).1 = hc.shadowRep) ∧ Function.Injective result) ∧
+      (∀ (encodeOpen : Coherence.History K openStep → B)
+          (runOpen : Coherence.EncodingProcess hc.bath encodeOpen),
+        0 < runOpen.process.heat) := by
+  obtain ⟨w, hfits⟩ := hc.steer_absorbs_open_overflow
+  have hadv := CodeOrigin.steering_strict_advantage_at_overflow (B := B)
+    hc.shadowRep hc.bath hc.steer w (hc.steer_nontrivial w) hfits
+  exact ⟨w, hadv.1, hadv.2.1, hadv.2.2.2⟩
+
+/-- Closed-loop read-and-steer beats every open-loop replay at `openStep = ⌊log_k |B|⌋ + 1`:
+the live feedback loop absorbs all `|K|^openStep` histories injectively at `shadowRep`, while
+every open-loop replay schedule `replay : ℕ → (Fin codeBits → Bool)` fails injectivity and
+every open-loop thermal encoding into `B` pays strictly positive Landauer heat. -/
+theorem closedLoop_beats_replay (hc : H2Coherent system B K) :
+    let openStep := CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B)
+    (∃ s₀ w₀,
+      (∀ h, (hc.feedback.closedRun s₀ w₀ openStep h).1.1 = hc.shadowRep) ∧
+      Function.Injective (hc.feedback.closedRun s₀ w₀ openStep)) ∧
+    (∀ (replay : ℕ → (Fin hc.codeBits → Bool)) (s₀ : Shadow × B),
+      ¬ Function.Injective (hc.feedback.replayRun replay s₀ openStep)) ∧
+    (∀ (encodeOpen : Coherence.History K openStep → B)
+        (runOpen : Coherence.EncodingProcess hc.bath encodeOpen),
+      0 < runOpen.process.heat) := by
+  dsimp only
+  let openStep := CodeOrigin.overflowStep (Fintype.card K) (Fintype.card B)
+  have hoverflow : Fintype.card B < Fintype.card K ^ openStep :=
+    Nat.lt_pow_succ_log_self hc.nontrivial_perturbations (Fintype.card B)
+  obtain ⟨s₀, w₀, hs₀, hinj⟩ := hc.closed_absorbs_open_overflow
+  refine ⟨⟨s₀, w₀, hc.feedback.closedRun_shadow hs₀ hc.feedback_coheres_shadow w₀ openStep, hinj⟩,
+    fun replay sInit =>
+      hc.feedback.replayRun_not_injective hc.feedback_coheres_shadow hoverflow replay sInit,
+    fun encodeOpen runOpen => ?_⟩
+  have hheat := Coherence.coherence_overflow_heat runOpen hoverflow
+  exact hheat.1.trans_le hheat.2
+
+end H2Coherent
+
+/-- Explicit bijection `(Bool × Bool) ≃ (Fin 2 → Bool)` used by the finite `H2Coherent` witness. -/
+def pairCodeEquiv : (Bool × Bool) ≃ (Fin 2 → Bool) where
+  toFun p := fun i => if i.val = 0 then p.1 else p.2
+  invFun w := (w 0, w 1)
+  left_inv p := by cases p; rfl
+  right_inv w := by
+    funext i
+    match i with
+    | ⟨0, _⟩ => rfl
+    | ⟨1, _⟩ => rfl
+
+/-- Witness history encoder recording the latest two-bit perturbation via `pairCodeEquiv`. -/
+def witnessCoherentEncode :
+    (T : ℕ) → Coherence.History (Bool × Bool) T → (Fin 2 → Bool)
+  | 0, _ => fun _ => false
+  | _ + 1, h => pairCodeEquiv (h 0)
+
+private theorem witness_overflowStep_eq (d : ℕ) :
+    CodeOrigin.overflowStep (Fintype.card (Bool × Bool))
+      (Fintype.card (Fin d → Bool × Bool)) = d + 1 := by
+  have hK : Fintype.card (Bool × Bool) = 4 := by decide
+  have hB : Fintype.card (Fin d → Bool × Bool) = 4 ^ d := by
+    simp [hK]
+  rw [CodeOrigin.overflowStep, hK, hB, Nat.log_pow (by decide : 1 < 4) d]
+
+private theorem witness_steered_card (w : Fin 2 → Bool) :
+    (CodeOrigin.steeredPerturbations
+      (fun (c : Fin 2 → Bool) (u : Bool × Bool) => (u.1, c 0)) w).card = 2 := by
+  change (Finset.univ.image (fun u : Bool × Bool => (u.1, w 0))).card = 2
+  generalize w 0 = b
+  cases b <;> decide
+
+/-- Finite witness inhabiting `H2Coherent` at every positive interior dimension `d > 0` and
+every positive Reynolds number `Re > 0`. -/
+noncomputable def witnessIntelligence_h2coherent (d : ℕ) (hd : 0 < d) (Re : ℝ) (hRe : 0 < Re) :
+    H2Coherent (witnessIntelligence Re hRe) (Fin d → Bool × Bool) (Bool × Bool) where
+  toH2 := witnessIntelligence_h2 Re hRe
+  interiorDim := d
+  interiorDim_pos := hd
+  interior_capacity_ge := by
+    have hB : Fintype.card (Fin d → Bool × Bool) = 4 ^ d := by simp
+    rw [hB]
+    exact Nat.pow_le_pow_left (by decide : 2 ≤ 4) d
+  flowModel := ⟨fun m => (m : ℝ), fun _ _ h => Nat.cast_le.mpr h⟩
+  sustainingFlow := (d : ℝ)
+  sustainingFlow_pos := Nat.cast_pos.mpr hd
+  flow_sustains_interior := le_rfl
+  sustainingCost := fun m => (m : ℝ)
+  sustainingCost_pos := fun _ hm => Nat.cast_pos.mpr hm
+  sustainingCost_strictMono := fun _ _ h => Nat.cast_lt.mpr h
+  cost_le_sustainingFlow := le_rfl
+  bath := ⟨1, 1, one_pos, one_pos⟩
+  shadowRep := 0
+  codeBits := 2
+  nontrivial_perturbations := by decide
+  encode := witnessCoherentEncode
+  overflowRun :=
+    CodeOrigin.idealEncodingProcess ⟨1, 1, one_pos, one_pos⟩
+      (fun _ => (false, false)) (fun _ => false) (witnessCoherentEncode _)
+  code_shorter_at_overflow := by
+    rw [witness_overflowStep_eq d]
+    have hcard : (Fintype.card (Bool × Bool) : ℝ) = (2 : ℝ) ^ (2 : ℕ) := by norm_num
+    rw [hcard, Real.logb_pow, Real.logb_self_eq_one (by norm_num)]
+    have hd' : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd
+    push_cast
+    linarith
+  code_retains_entropy := by
+    rw [witness_overflowStep_eq d]
+    change 0 < Landauer.shannonEntropy
+      (Coherence.outputDistribution (fun h : Coherence.History (Bool × Bool) (d + 1) =>
+        pairCodeEquiv (h 0)))
+    rw [CodeOrigin.outputDistribution_head_equiv pairCodeEquiv d, Landauer.shannonEntropy_uniform]
+    have hcard : (Fintype.card (Fin 2 → Bool) : ℝ) = 4 := by norm_num
+    rw [hcard]
+    exact Real.log_pos (by norm_num)
+  steer := fun w u => (u.1, w 0)
+  steer_nontrivial := fun w => by
+    rw [witness_steered_card w]
+    decide
+  steer_absorbs_open_overflow := by
+    refine ⟨fun _ => false, ?_⟩
+    rw [witness_steered_card, witness_overflowStep_eq d]
+    have hB : Fintype.card (Fin d → Bool × Bool) = 2 ^ (2 * d) := by
+      have h4 : Fintype.card (Fin d → Bool × Bool) = (2 ^ 2) ^ d := by simp
+      rw [h4, ← Nat.pow_mul]
+    rw [hB]
+    exact Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)
+  feedback :=
+    CodeOrigin.shiftFeedbackLoop hd (0 : ℝ)
+      (fun w u => (bne u.1 (w 0), bne u.2 (w 1))) pairCodeEquiv
+  feedback_coheres_shadow := fun _ _ _ => rfl
+  closed_absorbs_open_overflow := by
+    rw [witness_overflowStep_eq d]
+    refine ⟨((0 : ℝ), fun _ => (false, false)), fun _ => false, rfl, ?_⟩
+    exact CodeOrigin.shiftFeedbackLoop_closedRun_injective hd (0 : ℝ)
+      (false, false) (fun _ => false)
+      (fun w u => (bne u.1 (w 0), bne u.2 (w 1))) pairCodeEquiv
+      (fun u => by cases u; simp)
+      (by funext i; dsimp [pairCodeEquiv]; split_ifs <;> rfl)
+      pairCodeEquiv.injective
+
+/-- Finite satisfiability of `H2Coherent` at every positive size `d > 0`. -/
+theorem h2coherent_satisfiable (d : ℕ) (hd : 0 < d) :
+    Nonempty (H2Coherent
+      (witnessIntelligence (d : ℝ) (Nat.cast_pos.mpr hd))
+      (Fin d → Bool × Bool) (Bool × Bool)) :=
+  ⟨witnessIntelligence_h2coherent d hd (d : ℝ) (Nat.cast_pos.mpr hd)⟩
+
 end Unification.Hinge
 
 -- Axiom audit for every theorem proved in Unification.Hinge
@@ -406,3 +720,11 @@ end Unification.Hinge
 #print axioms Unification.Hinge.H2.shadow_cells_eq
 #print axioms Unification.Hinge.H2.whole_hasTriangleContent
 #print axioms Unification.Hinge.witnessIntelligence_h2
+#print axioms Unification.Hinge.h2coherent_implies_h2
+#print axioms Unification.Hinge.H2Coherent.sustainingCost_interior_pos
+#print axioms Unification.Hinge.H2Coherent.codeBits_pos
+#print axioms Unification.Hinge.H2Coherent.first_code_step_at_overflow
+#print axioms Unification.Hinge.H2Coherent.steered_overflow_ge
+#print axioms Unification.Hinge.H2Coherent.steered_strict_advantage
+#print axioms Unification.Hinge.H2Coherent.closedLoop_beats_replay
+#print axioms Unification.Hinge.h2coherent_satisfiable

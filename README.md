@@ -82,9 +82,13 @@ from them.**
   is a finite structure (the Fourier truncation contains the witness triad; the
   record holds at least the Kolmogorov cell count). "Upstream of spacetime" is the
   reading of that structure, not a field of it.
-- **H2.** An intelligence is such a whole bound to a code-forming layer: a
+- **H2.** An intelligence is a sustained coherent whole whose code layer
+  compresses at overflow and steers the whole. The code layer is a
   low-dimensional, rate-independent map that describes the whole's
-  high-dimensional structure in records.
+  high-dimensional structure in records. Coherence is expensive (a sustaining
+  flow) and is what the intelligence is built from. In Lean (`Hinge.H2Coherent`),
+  the restated form implies the earlier one, and at overflow live read-and-steer
+  keeps distinctions that every open-loop replay loses (`closedLoop_beats_replay`).
 
 Every other physical input is a named standard principle (Lorentz invariance, the
 second law, Kolmogorov scaling, the Navier–Stokes equations, horizon entropy and
@@ -150,7 +154,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2125 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 2145 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -191,7 +195,7 @@ clock-invariant forms, code-bound experience; kept out of the core and audited s
 | `OrderFinding.lean` | Order finding as an operation on the clock-and-shift algebra, with its cost. Multiplication by a unit $a$ modulo $M$ is unitary and relabels clock-and-shift operators, $C(p,q) \mapsto C(a^{-1}p, aq)$; the orbit of $a$ carries the phases $e^{2\pi i s/r}$, $r = \mathrm{ord}(a)$; a final state within trace distance $\varepsilon$ shifts every outcome probability by at most $\varepsilon$; and a single quantum system carrying the residues modulo $M$ needs at least $M$ levels (`fluid_full_register_bound`), exponential in the bit length of $M$. In the residue ket, each orbit phase is read out with Born probability exactly $1/r$ (`orbitPhase_born_probability`). | Finite quantum mechanics |
 | `Scale.lean` | Resolved degrees of freedom grow without bound exactly as the relative cutoff goes to zero, with the K41 count $\mathrm{Re}^{3d/4}$; a hierarchy of rhythms has a common period iff all frequency ratios are rational, and one irrational ratio rules out any joint periodic clock while its gauge-invariant readouts factor through loop products. | K41; positive frequencies |
 | `Platonic.lean` | Patterns as clock-invariant functions of pair data: they separate clock orbits, stay fixed while the representative moves, and drive record updates of at most $k$ cells; stationary histories write nothing, and registered time is positive exactly when accumulated change is. | `CodeLayer`, registrar fields |
-| `OrchOR.lean` | A formal model in the spirit of Penrose–Hameroff: objective reductions as writes, registered time as their count, unitary stretches between them as silent change, and a race between environmental decoherence and reduction ($\gamma\tau$ against 1). It models the proposal; whether microtubules realise it is open, and published decoherence estimates are compared in `guides/orchor/`. | Lifetime and rate fields; H1, H2 |
+| `OrchOR.lean` (Speculative tier) | A formal model in the spirit of Penrose–Hameroff: objective reductions as writes, registered time as their count, unitary stretches between them as silent change, and a race between environmental decoherence and reduction ($\gamma\tau$ against 1). It models the proposal; whether microtubules realise it is open, and published decoherence estimates are compared in `guides/orchor/`. | Lifetime and rate fields; H1, H2 |
 | `Hinge.lean` | States H1 and H2 as structures. The finite models realise H1 and H2 at every positive Reynolds number (`Hinge.witnessFlow_h1`, `Hinge.witnessIntelligence_h2`), so the two hypotheses are jointly satisfiable. Their identification with physical turbulence or intelligence is an empirical premise. | H1, H2 |
 | `Chain.lean` | **`unification`**: one theorem that, from P, H1, H2 and the named principles, concludes every bridge at once, with gravity and turbulence priced in the same currency (heat per registered bit). It is a conditional theorem and a conjunction: it shows the bridges hold together under one set of hypotheses and in one currency, not that the hypotheses hold, and it adds no derivation linking one bridge's inputs to another's. | all of the above |
 | `Spine.lean` | **`spine`**: `Chain.unification` together with the later bridges; the flow-based bridges share the H1 flow and registrar, while evaporation and primes are independent of the flow: a quantum description of that flow's Navier–Stokes slices; its Fourier truncation is a cut of a continuum law with no finite record (unbounded heat and time to record); metatime is necessary (write time at least $\mathrm{Re}^{9/4}/B$); collapse (premise P); Hawking evaporation at $dE/dN = k_B T_H \ln 2$; primes as a code; and the referee answers: the ideal matrix fluid is a quantum system and viscosity decoheres it; wholes synchronise without records (the matrix case driven by the same H1); the heat bound holds for bounded memory in steady state, priced in the same bath. Bridges 17–20 add the four modules below. One cross-link is new, `turbulent_record_exceeds_horizon`: if $\mathrm{Re}^{9/4}$ exceeds a horizon's Bekenstein–Hawking bit count, writing the flow's record at the Hawking temperature costs more than $Mc^2/2$. Apart from its cross-links it is a conjunction, like `unification`. | All of the above |
@@ -236,7 +240,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2125 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2145 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests
