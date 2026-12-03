@@ -9,6 +9,7 @@ import Unification.Clocks
 import Unification.QuantumClassical
 import Unification.Landauer
 import Unification.WriteRate
+import Unification.WriteFluctuation
 import Unification.Registration
 import Unification.Turbulence
 import Unification.Triads
@@ -50,3 +51,9 @@ import Unification.Platonic
 import Unification.OrchOR
 import Unification.OmegaMoves
 import Unification.CenteredKernel
+import Unification.ZeitlinExcess
+import Unification.Quantum.TomographyUncertainty
+import Unification.Physlib.ChoiKraus
+import Unification.Physlib.ReversibleUnitary
+import Unification.MixtureKraft
+import Unification.WaveMemory

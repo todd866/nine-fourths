@@ -298,3 +298,6 @@ import Whole
 #print axioms Whole.even_standard_torus_hardness
 #print axioms Whole.twisted_torus_hardness
 #print axioms Whole.even_sphere_hardness
+#print axioms Whole.product_not_through_bracket
+#print axioms Whole.zmod_two_gate
+#print axioms Whole.zmod_two_gate_coeff

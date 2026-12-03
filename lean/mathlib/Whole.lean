@@ -12,3 +12,5 @@ import Whole.ZeitlinWeyl
 import Whole.ZeitlinSphere
 import Whole.RecordMatch
 import Whole.ZeitlinHardness
+import Whole.BoolGates
+import Whole.BracketProduct

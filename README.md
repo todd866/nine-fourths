@@ -95,7 +95,7 @@ global assumption, with its source.
 
 ### The mathematics of wholes and cuts
 
-`lean/mathlib/Whole`: 258 theorems. `lean/core` (no Mathlib): 265 audited theorems (each checked by `#print axioms`), including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
+`lean/mathlib/Whole`: 261 theorems. `lean/core` (no Mathlib): 265 audited theorems (each checked by `#print axioms`), including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
 
 1. **Cut ranks do not determine the whole.** The matrix-multiplication tensor $T_n$
    and $n^2$ independent channels have the same rank across every single cut, yet $T_n$ cannot
@@ -150,7 +150,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 1815 audited theorems.
+`lean/mathlib/Unification`: 2062 audited theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -234,7 +234,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 258 + 1815 theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2062 theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests
