@@ -1,0 +1,748 @@
+import Unification.Jacobson
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+
+/-!
+# Curvature and local horizon focusing in coordinates
+
+Indices range over a finite real coordinate chart on all of ℝᵈ. Matrices of
+smooth scalar functions let the same Christoffel symbols be differentiated,
+contracted and evaluated at a point. `Metric.ofComponents` constructs the
+smooth inverse from the nowhere-zero determinant. The algebraic curvature
+identities hold in every signature. The contracted identity and focusing use
+a Lorentz frame with g(p) = η and ∂g(p) = 0.
+-/
+
+namespace Unification.Geometry
+
+open Matrix
+open scoped ContDiff Topology
+noncomputable section
+
+abbrev Vec (d : ℕ) := Fin d → ℝ
+
+/-- The ring of smooth real functions on a coordinate domain ℝᵈ. -/
+def smoothRing (d : ℕ) : Subring (Vec d → ℝ) where
+  carrier := {f | ContDiff ℝ ∞ f}
+  zero_mem' := (contDiff_const : ContDiff ℝ ∞ (fun _ : Vec d => (0 : ℝ)))
+  one_mem' := (contDiff_const : ContDiff ℝ ∞ (fun _ : Vec d => (1 : ℝ)))
+  add_mem' := fun {a b} ha hb => (show ContDiff ℝ ∞ a from ha).add (show ContDiff ℝ ∞ b from hb)
+  neg_mem' := fun {a} ha => (show ContDiff ℝ ∞ a from ha).neg
+  mul_mem' := fun {a b} ha hb => (show ContDiff ℝ ∞ a from ha).mul (show ContDiff ℝ ∞ b from hb)
+
+abbrev Scalar (d : ℕ) := ↥(smoothRing d)
+abbrev Tensor (d : ℕ) := Matrix (Fin d) (Fin d) (Scalar d)
+variable {d : ℕ}
+
+def ev (p : Vec d) : Scalar d →+* ℝ :=
+  (Pi.evalRingHom _ p).comp (smoothRing d).subtype
+
+def C (r : ℝ) : Scalar d := ⟨fun _ => r, (contDiff_const : ContDiff ℝ ∞ (fun _ : Vec d => r))⟩
+
+/-- Coordinate partial derivative, evaluated on the constant coordinate basis vector. -/
+def D (i : Fin d) : Scalar d →+ Scalar d where
+  toFun f := ⟨fun x => fderiv ℝ f.val x (Pi.single i 1),
+    ((show ContDiff ℝ ∞ f.val from f.property).fderiv_right (m := ∞) (by simp)).clm_apply
+      contDiff_const⟩
+  map_zero' := by
+    apply Subtype.ext
+    funext x
+    change fderiv ℝ (fun _ : Vec d => (0 : ℝ)) x _ = 0
+    simp
+  map_add' f g := by
+    apply Subtype.ext
+    funext x
+    change fderiv ℝ (f.val + g.val) x _ = _ + _
+    rw [fderiv_add ((show ContDiff ℝ ∞ _ from f.property).differentiable (by simp) x)
+      ((show ContDiff ℝ ∞ _ from g.property).differentiable (by simp) x)]
+    rfl
+
+@[simp] theorem D_const (i : Fin d) (r : ℝ) : D i (C r) = 0 := by
+  apply Subtype.ext
+  funext x
+  change fderiv ℝ (fun _ : Vec d => r) x _ = 0
+  simp
+
+@[simp] theorem D_mul (i : Fin d) (f g : Scalar d) :
+    D i (f * g) = D i f * g + f * D i g := by
+  apply Subtype.ext
+  funext x
+  change fderiv ℝ (f.val * g.val) x _ = _ * _ + _ * _
+  rw [fderiv_mul ((show ContDiff ℝ ∞ _ from f.property).differentiable (by simp) x)
+    ((show ContDiff ℝ ∞ _ from g.property).differentiable (by simp) x)]
+  simp [D, mul_comm, add_comm, smul_eq_mul]
+
+theorem D_comm (i j : Fin d) (f : Scalar d) : D i (D j f) = D j (D i f) := by
+  apply Subtype.ext
+  funext x
+  have hf : ContDiff ℝ ∞ f.val := f.property
+  have hdiff := (hf.fderiv_right (m := ∞) (by simp)).differentiable (by simp) x
+  change fderiv ℝ (fun y => (fderiv ℝ f.val y) (Pi.single j 1)) x _ =
+    fderiv ℝ (fun y => (fderiv ℝ f.val y) (Pi.single i 1)) x _
+  simp [fderiv_clm_apply hdiff (differentiableAt_const _)]
+  exact hf.contDiffAt.isSymmSndFDerivAt (by simp) _ _
+
+/-- A smooth symmetric metric and its smooth inverse in one coordinate chart. -/
+structure Metric (d : ℕ) where
+  g : Tensor d
+  inv : Tensor d
+  symm : ∀ i j, g i j = g j i
+  invSymm : ∀ i j, inv i j = inv j i
+  inverse : g * inv = 1
+
+/-- Construct the smooth inverse inside the ring of smooth functions. Pointwise
+nondegeneracy makes the determinant a unit with smooth reciprocal. -/
+def Metric.ofComponents (g : Vec d → Matrix (Fin d) (Fin d) ℝ)
+    (smooth : ∀ a b, ContDiff ℝ ∞ (fun p => g p a b)) (symmetric : ∀ p, (g p).IsSymm)
+    (nondegenerate : ∀ p, (g p).det ≠ 0) : Metric d := by
+  let A : Tensor d := fun a b => ⟨fun p => g p a b, smooth a b⟩
+  have nz (p : Vec d) : A.det.val p ≠ 0 := by
+    change ev p A.det ≠ 0
+    rw [RingHom.map_det]
+    exact nondegenerate p
+  have detSmooth : ContDiff ℝ ∞ A.det.val := A.det.property
+  have unit : IsUnit A.det := by
+    apply isUnit_iff_exists_inv.mpr
+    refine ⟨⟨fun p => (A.det.val p)⁻¹, detSmooth.inv nz⟩, ?_⟩
+    apply Subtype.ext
+    funext p
+    exact mul_inv_cancel₀ (nz p)
+  have hA : A.IsSymm := by
+    apply Matrix.ext
+    intro a b
+    apply Subtype.ext
+    funext p
+    exact congrFun (congrFun (symmetric p).eq a) b
+  have hInv : A⁻¹.IsSymm := by rw [Matrix.IsSymm, Matrix.transpose_nonsing_inv, hA.eq]
+  exact { g := A, inv := A⁻¹, symm := fun i j => congrFun (congrFun hA.eq j) i,
+          invSymm := fun i j => congrFun (congrFun hInv.eq j) i, inverse := A.mul_nonsing_inv unit }
+
+variable (m : Metric d)
+
+def firstKind (a b c : Fin d) : Scalar d :=
+  C (1/2) * (D b (m.g a c) + D c (m.g a b) - D a (m.g b c))
+
+def gamma (a b c : Fin d) : Scalar d := ∑ e, m.inv a e * firstKind m e b c
+
+def riemann (a b c t : Fin d) : Scalar d :=
+  D c (gamma m a t b) - D t (gamma m a c b) +
+    ∑ e, (gamma m a c e * gamma m e t b - gamma m a t e * gamma m e c b)
+
+def ricci : Tensor d := fun b t => ∑ a, riemann m a b a t
+
+def scalarCurvature : Scalar d := ∑ a, ∑ b, m.inv a b * ricci m a b
+
+theorem gamma_symm (a b c : Fin d) : gamma m a b c = gamma m a c b := by
+  simp only [gamma, firstKind, m.symm b c, add_comm (D b _) (D c _)]
+
+theorem riemann_skew (a b c t : Fin d) : riemann m a b c t = -riemann m a b t c := by
+  simp only [riemann, Finset.sum_sub_distrib]
+  ring
+
+theorem first_bianchi (a b c t : Fin d) :
+    riemann m a b c t + riemann m a c t b + riemann m a t b c = 0 := by
+  simp only [riemann, Finset.sum_sub_distrib, gamma_symm]
+  ring
+
+/-- Apply a coordinate partial derivative to every matrix entry. -/
+def DM (i : Fin d) (A : Tensor d) : Tensor d := fun a b => D i (A a b)
+
+theorem DM_mul (i : Fin d) (A B : Tensor d) :
+    DM i (A * B) = DM i A * B + A * DM i B := by
+  ext1 a b
+  simp [DM, Matrix.mul_apply, Finset.sum_add_distrib]
+
+theorem inverse_derivative (i : Fin d) :
+    DM i m.inv = -(m.inv * DM i m.g * m.inv) := by
+  have leftInv : m.inv * m.g = 1 := by
+    have hg : m.g.transpose = m.g := Matrix.ext (fun a b => m.symm b a)
+    have hh : m.inv.transpose = m.inv := Matrix.ext (fun a b => m.invSymm b a)
+    simpa [Matrix.transpose_mul, hg, hh] using congrArg Matrix.transpose m.inverse
+  have hz : DM i (1 : Tensor d) = 0 := by
+    ext1 a b
+    by_cases h : a = b
+    · subst b
+      change D i ((1 : Tensor d) a a) = 0
+      simpa only [Matrix.one_apply_eq] using (show D i (1 : Scalar d) = 0 from D_const i 1)
+    · simp [DM, Matrix.one_apply_ne h]
+  have he := congrArg (fun A => m.inv * A) (DM_mul i m.g m.inv)
+  rw [m.inverse, hz, Matrix.mul_zero, Matrix.mul_add, ← Matrix.mul_assoc m.inv m.g,
+    leftInv, Matrix.one_mul, ← Matrix.mul_assoc] at he
+  exact eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact he.symm)
+
+/-- Trace of the connection one-form in the coordinate basis. -/
+def traceGamma (i : Fin d) : Scalar d := ∑ a, gamma m a i a
+
+theorem traceGamma_eq (i : Fin d) :
+    traceGamma m i = C (1/2) * (m.inv * DM i m.g).trace := by
+  have cancel : (∑ a, ∑ e, m.inv a e * D a (m.g e i)) =
+      ∑ a, ∑ e, m.inv a e * D e (m.g i a) := by
+    rw [Finset.sum_comm]
+    simp only [m.invSymm, m.symm]
+  simp only [traceGamma, gamma, firstKind, Matrix.trace, Matrix.diag, Matrix.mul_apply, DM]
+  simp_rw [show ∀ h x y z : Scalar d, h * (C (1/2) * (x + y - z)) =
+      C (1/2) * (h*x + h*y - h*z) by intros; ring]
+  simp only [← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, cancel,
+    add_sub_cancel_right]
+
+theorem traceGamma_closed (i j : Fin d) :
+    D i (traceGamma m j) = D j (traceGamma m i) := by
+  have trD (k : Fin d) (A : Tensor d) : D k A.trace = (DM k A).trace := by
+    simp [Matrix.trace, Matrix.diag, DM]
+  have commute : DM i (DM j m.g) = DM j (DM i m.g) :=
+    Matrix.ext (fun a b => D_comm i j (m.g a b))
+  simp only [traceGamma_eq, D_mul, D_const, zero_mul, zero_add, trD, DM_mul,
+    Matrix.trace_add, commute, inverse_derivative, Matrix.neg_mul, Matrix.trace_neg]
+  rw [Matrix.mul_assoc (m.inv * DM i m.g), Matrix.mul_assoc (m.inv * DM j m.g),
+    Matrix.trace_mul_comm (m.inv * DM i m.g)]
+
+theorem curvature_trace_zero (i j : Fin d) : ∑ a, riemann m a a i j = 0 := by
+  have cancel : (∑ a, ∑ e, gamma m a i e * gamma m e j a) =
+      ∑ a, ∑ e, gamma m a j e * gamma m e i a := by
+    rw [Finset.sum_comm]
+    simp only [mul_comm]
+  simp only [riemann, Finset.sum_add_distrib, Finset.sum_sub_distrib, cancel, sub_self, add_zero,
+    ← map_sum]
+  exact sub_eq_zero.mpr (traceGamma_closed m i j)
+
+theorem ricci_symmetric : (ricci m).IsSymm := by
+  apply Matrix.ext
+  intro b t
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl
+    (fun a _ => first_bianchi m a t a b)
+  simp only [Finset.sum_add_distrib, Finset.sum_const_zero, curvature_trace_zero, add_zero] at h
+  have skew : (∑ a, riemann m a b t a) = -(∑ a, riemann m a b a t) := by
+    simp only [riemann_skew m _ b t _, Finset.sum_neg_distrib]
+  change (∑ a, riemann m a t a b) = ∑ a, riemann m a b a t
+  rw [skew, ← sub_eq_add_neg] at h
+  exact sub_eq_zero.mp h
+
+/-! ## Contracted Bianchi at a normal Lorentz frame -/
+
+def sign (a : Fin d) : ℝ := if a.val = 0 then -1 else 1
+
+/-- The metric is diagonal Minkowski and all first metric partials
+vanish at this point. Different points may use different coordinate charts. -/
+structure NormalAt (m : Metric d) (p : Vec d) : Prop where
+  metric_at : ∀ a e, ev p (m.g a e) = if a = e then sign a else 0
+  dg_zero : ∀ i a b, ev p (D i (m.g a b)) = 0
+
+variable {m} {p : Vec d} (n : NormalAt m p)
+
+theorem NormalAt.inverse_at (n : NormalAt m p) (a e : Fin d) :
+    ev p (m.inv a e) = if e = a then sign a else 0 := by
+  have h := congrArg (fun A : Tensor d => ev p (A a e)) m.inverse
+  simp only [Matrix.mul_apply, map_sum, map_mul, n.metric_at, ite_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true] at h
+  by_cases eq : e = a
+  · subst e
+    simp only [Matrix.one_apply_eq, map_one] at h
+    simp only [ite_true]
+    unfold sign at h ⊢
+    split at h <;> simp_all
+    linarith
+  · simp only [Matrix.one_apply_ne (Ne.symm eq), map_zero] at h
+    have hs : sign a ≠ 0 := by unfold sign; split <;> norm_num
+    simpa [eq] using (mul_eq_zero.mp h).resolve_left hs
+
+include n in
+theorem inverse_partial_zero (i a b : Fin d) : ev p (D i (m.inv a b)) = 0 := by
+  have h := congrArg (fun A : Tensor d => ev p (A a b)) (inverse_derivative m i)
+  simpa [DM, Matrix.mul_apply, n.dg_zero] using h
+
+include n in
+theorem firstKind_zero (a b c : Fin d) : ev p (firstKind m a b c) = 0 := by
+  simp [firstKind, n.dg_zero]
+
+include n in
+theorem gamma_zero (a b c : Fin d) : ev p (gamma m a b c) = 0 := by
+  simp [gamma, firstKind_zero n]
+
+include n in
+theorem gamma_second_partial (i j a b c : Fin d) :
+    ev p (D i (D j (gamma m a b c))) = sign a * ev p (D i (D j (firstKind m a b c))) := by
+  simp [gamma, n.inverse_at, inverse_partial_zero n, firstKind_zero n, ite_mul]
+
+/-- Contribution of the contracted index r to a Ricci partial in a normal chart,
+before multiplication by the diagonal inverse metric. -/
+def ricciJetTerm (m : Metric d) (i r a b : Fin d) : Scalar d :=
+  D i (D r (firstKind m r b a)) - D i (D b (firstKind m r r a))
+
+include n in
+theorem ricci_partial_normal (i a b : Fin d) :
+    ev p (D i (ricci m a b)) = ∑ r, sign r * ev p (ricciJetTerm m i r a b) := by
+  simp [ricci, riemann, ricciJetTerm, gamma_zero n, gamma_second_partial n, mul_sub]
+
+/-- The third derivatives cancel in pairs after exchanging the two contracted
+indices. Both the derivative and metric symmetries hold as function equalities. -/
+theorem jet_cancellation (m : Metric d) (a r b : Fin d) :
+    2 * (ricciJetTerm m a r a b + ricciJetTerm m r a r b) =
+      ricciJetTerm m b r a a + ricciJetTerm m b a r r := by
+  simp only [ricciJetTerm, firstKind, map_add, map_sub, D_mul, D_const, zero_mul,
+    zero_add, D_comm, m.symm]
+  ring
+
+/-- Component b of the Levi-Civita divergence of a covariant two-tensor. -/
+def divTensor (m : Metric d) (A : Tensor d) (b : Fin d) : Scalar d :=
+  ∑ i, ∑ a, m.inv i a * (D i (A a b) -
+    ∑ e, (gamma m e i a * A e b + gamma m e i b * A a e))
+
+include n in
+theorem div_normal (A : Tensor d) (b : Fin d) :
+    ev p (divTensor m A b) = ∑ a, sign a * ev p (D a (A a b)) := by
+  simp [divTensor, n.inverse_at, gamma_zero n, ite_mul]
+
+include n in
+theorem scalar_partial_normal (b : Fin d) : ev p (D b (scalarCurvature m)) =
+    ∑ a, sign a * ev p (D b (ricci m a a)) := by
+  simp [scalarCurvature, inverse_partial_zero n, n.inverse_at, ite_mul]
+
+include n in
+theorem contracted_bianchi_normal (b : Fin d) :
+    ev p (divTensor m (ricci m) b) = (1/2 : ℝ) * ev p (D b (scalarCurvature m)) := by
+  let X (a r : Fin d) := sign a * (sign r * ev p (ricciJetTerm m a r a b))
+  let Y (a r : Fin d) := sign a * (sign r * ev p (ricciJetTerm m b r a a))
+  have pair (a r : Fin d) : 2 * (X a r + X r a) = Y a r + Y r a := by
+    have h := congrArg (ev p) (jet_cancellation m a r b)
+    simp only [map_mul, map_add, map_ofNat] at h
+    dsimp [X, Y]
+    linear_combination sign a * sign r * h
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl (fun a _ =>
+    Finset.sum_congr (s₁ := Finset.univ) rfl (fun r _ => pair a r))
+  simp only [← Finset.mul_sum, Finset.sum_add_distrib] at h
+  rw [Finset.sum_comm (f := fun a r => X r a), Finset.sum_comm (f := fun a r => Y r a)] at h
+  calc
+    _ = ∑ a, ∑ r, X a r := by simp [div_normal n, ricci_partial_normal n, Finset.mul_sum, X]
+    _ = 1 / 2 * ∑ a, ∑ r, Y a r := by linarith
+    _ = _ := by rw [scalar_partial_normal n]; simp [Y, ricci_partial_normal n, Finset.mul_sum]
+
+/-- The Einstein tensor as a covariant coordinate field. -/
+def einsteinTensor (m : Metric d) : Tensor d :=
+  fun a b => ricci m a b - C (1/2) * scalarCurvature m * m.g a b
+
+
+include n in
+theorem einstein_divergence_zero (b : Fin d) : ev p (divTensor m (einsteinTensor m) b) = 0 := by
+  have h := contracted_bianchi_normal n b
+  rw [div_normal n] at h ⊢
+  have hs : sign b * sign b = 1 := by unfold sign; split <;> norm_num
+  have hc : ev p (C (1/2)) = 1/2 := rfl
+  simp only [einsteinTensor, map_sub, D_mul, D_const, zero_mul, zero_add, map_add, map_mul,
+    n.dg_zero, mul_zero, add_zero, n.metric_at, hc, mul_sub, Finset.sum_sub_distrib]
+  rw [h]
+  simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  linear_combination -(1/2 : ℝ) * ev p (D b (scalarCurvature m)) * hs
+
+/-! ## Expansion of an affinely parametrized congruence -/
+
+abbrev Velocity (d : ℕ) := Fin d → Scalar d
+
+def value (p : Vec d) (k : Velocity d) : Vec d := fun a => ev p (k a)
+
+/-- Covariant velocity gradient, with vector index first. -/
+def deformation (m : Metric d) (k : Velocity d) : Tensor d :=
+  fun a i => D i (k a) + ∑ b, gamma m a i b * k b
+
+def acceleration (m : Metric d) (k : Velocity d) (a : Fin d) : Scalar d :=
+  ∑ i, k i * deformation m k a i
+
+def expansion (m : Metric d) (k : Velocity d) : Scalar d := (deformation m k).trace
+
+def along (k : Velocity d) (f : Scalar d) : Scalar d := ∑ i, k i * D i f
+
+def atPoint (p : Vec d) (A : Tensor d) : Matrix (Fin d) (Fin d) ℝ :=
+  fun a b => ev p (A a b)
+
+include n in
+theorem deformation_normal (k : Velocity d) (a i : Fin d) :
+    ev p (deformation m k a i) = ev p (D i (k a)) := by
+  simp [deformation, gamma_zero n]
+
+include n in
+/-- Commuting coordinate partials of k leaves the curvature acting on k. -/
+theorem deformation_commutator (k : Velocity d) (a i : Fin d) :
+    ev p (D a (deformation m k a i)) - ev p (D i (deformation m k a a)) =
+      ∑ b, ev p (riemann m a b a i) * ev p (k b) := by
+  simp [deformation, riemann, gamma_zero n, D_comm i a, sub_mul, Finset.sum_sub_distrib]
+
+include n in
+/-- Trace of the differentiated geodesic equation before enforcing equilibrium. -/
+theorem expansion_transport (k : Velocity d) :
+    (∑ a, ev p (D a (acceleration m k a))) =
+      ev p (along k (expansion m k)) +
+      ((atPoint p (deformation m k)) * (atPoint p (deformation m k))).trace +
+      value p k ⬝ᵥ (atPoint p (ricci m) *ᵥ value p k) := by
+  let B := atPoint p (deformation m k)
+  let u := value p k
+  have term (a i : Fin d) :
+      ev p (D a (k i * deformation m k a i)) =
+        u i * ev p (D i (deformation m k a a)) + B a i * B i a +
+        u i * ∑ b, ev p (riemann m a b a i) * u b := by
+    have h := deformation_commutator n k a i
+    simp only [D_mul, map_add, map_mul]
+    change _ = ev p (k i) * _ + ev p (deformation m k a i) * ev p (deformation m k i a) +
+      ev p (k i) * ∑ b, ev p (riemann m a b a i) * ev p (k b)
+    rw [deformation_normal n k i a]
+    linear_combination ev p (k i) * h
+  have curvature : (∑ a, ∑ i, u i * ∑ b, ev p (riemann m a b a i) * u b) =
+      u ⬝ᵥ (atPoint p (ricci m) *ᵥ u) := by
+    rw [Finset.sum_comm]
+    unfold dotProduct Matrix.mulVec
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [← Finset.mul_sum, Finset.sum_comm]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro b _
+    rw [← Finset.sum_mul]
+    have sym := congrFun (congrFun (ricci_symmetric m).eq i) b
+    change ricci m b i = ricci m i b at sym
+    change _ = ev p (ricci m i b) * u b
+    rw [← sym]
+    simp [ricci]
+  simp only [acceleration, map_sum, term, Finset.sum_add_distrib, curvature]
+  congr 2
+  · rw [Finset.sum_comm]
+    simp [along, expansion, Matrix.trace, Matrix.diag, Finset.mul_sum, u, value]
+
+open Unification.Jacobson
+
+/-- Metric square of the tangent field in the varying chart metric. -/
+def tangentSquare (m : Metric d) (k : Velocity d) : Scalar d :=
+  ∑ a, ∑ b, m.g a b * k a * k b
+
+/-- A local field equation can be differentiated at the centre of its germ. -/
+theorem partial_zero_of_germ {f : Scalar d} (h : f.val =ᶠ[𝓝 p] 0) (i : Fin d) :
+    ev p (D i f) = 0 := by
+  change fderiv ℝ f.val p _ = 0
+  rw [h.fderiv_eq]
+  simp
+
+/-- Local congruence data at equilibrium in the sense of Jacobson (1995).
+The screen is k⊥/⟨k⟩. Vanishing of its induced optical map states zero
+expansion, shear and twist together. -/
+structure Equilibrium (m : Metric d) (p : Vec d) (u : Vec d) where
+  k : Velocity d
+  tangent : value p k = u
+  /-- Nonzero horizon generator (Jacobson 1995). -/
+  nonzero : u ≠ 0
+  /-- The congruence is null near the cross section (Jacobson 1995, Eq. 3). -/
+  null_near : (tangentSquare m k).val =ᶠ[𝓝 p] 0
+  /-- Affine geodesic equation on a neighbourhood of the point (Jacobson 1995). -/
+  geodesic : ∀ a, (acceleration m k a).val =ᶠ[𝓝 p] 0
+  /-- Zero optical tensor on the screen at the equilibrium cross section (Jacobson 1995,
+  Eq. 5, with hypersurface orthogonality supplying zero twist). -/
+  screen_zero : ∀ v, minkowskiForm u v = 0 →
+    ∃ t : ℝ, atPoint p (deformation m k) *ᵥ v = t • u
+
+include n in
+/-- Differentiating nullity puts the image of the velocity gradient in k⊥. -/
+theorem deformation_perpendicular {u : Vec d} (q : Equilibrium m p u) (v : Vec d) :
+    minkowskiForm u (atPoint p (deformation m q.k) *ᵥ v) = 0 := by
+  have col (i : Fin d) : ∑ a, ev p (q.k a) * (sign a * ev p (D i (q.k a))) = 0 := by
+    have h := partial_zero_of_germ q.null_near i
+    simp [tangentSquare, n.dg_zero, n.metric_at, ite_mul, mul_comm, mul_left_comm, mul_assoc,
+      mul_add, Finset.sum_add_distrib] at h
+    simp only [mul_left_comm]
+    linarith
+  conv_lhs => arg 1; rw [← q.tangent]
+  unfold minkowskiForm minkowskiMatrix
+  simp only [dotProduct, Matrix.mulVec_diagonal]
+  simp only [dotProduct, Matrix.mulVec, value, atPoint,
+    deformation_normal n, Finset.mul_sum]
+  change (∑ a, ∑ i, ev p (q.k a) * (sign a * (ev p (D i (q.k a)) * v i))) = 0
+  simp_rw [← mul_assoc]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_mul, mul_assoc _ (sign _) _, col, zero_mul, Finset.sum_const_zero]
+
+include n in
+/-- The optical endomorphism can have nonzero longitudinal components even at
+equilibrium. Its cube vanishes along the flag V → k⊥ → ⟨k⟩ → 0. -/
+theorem optical_cube_zero {u : Vec d} (q : Equilibrium m p u) :
+    (atPoint p (deformation m q.k)) ^ 3 = 0 := by
+  let B := atPoint p (deformation m q.k)
+  have hBu : B *ᵥ u = 0 := by
+    rw [← q.tangent]
+    funext a
+    have h := (q.geodesic a).self_of_nhds
+    change ev p (acceleration m q.k a) = 0 at h
+    simpa [B, acceleration, atPoint, value, Matrix.mulVec, dotProduct, mul_comm] using h
+  apply Matrix.ext_iff_mulVec.mpr
+  intro v
+  obtain ⟨t, ht⟩ := q.screen_zero (B *ᵥ v) (deformation_perpendicular n q v)
+  change B ^ 3 *ᵥ v = (0 : Matrix _ _ ℝ) *ᵥ v
+  rw [pow_succ, pow_two, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ht,
+    Matrix.mulVec_smul, hBu, smul_zero, Matrix.zero_mulVec]
+
+include n in
+theorem expansion_zero {u : Vec d} (q : Equilibrium m p u) : ev p (expansion m q.k) = 0 := by
+  have h := (Matrix.isNilpotent_trace_of_isNilpotent ⟨3, optical_cube_zero n q⟩).eq_zero
+  simpa [expansion, Matrix.trace, Matrix.diag, atPoint] using h
+
+include n in
+theorem raychaudhuri_focusing {u : Vec d} (q : Equilibrium m p u) :
+    ev p (along q.k (expansion m q.k)) = -(u ⬝ᵥ (atPoint p (ricci m) *ᵥ u)) := by
+  let B := atPoint p (deformation m q.k)
+  have nil : IsNilpotent (B * B) := by
+    refine ⟨3, ?_⟩
+    rw [← pow_two, ← pow_mul, Nat.mul_comm 2 3, pow_mul, show B^3 = 0 from optical_cube_zero n q,
+      zero_pow (by decide : 2 ≠ 0)]
+  have ht : (B * B).trace = 0 :=
+    (Matrix.isNilpotent_trace_of_isNilpotent nil).eq_zero
+  have h := expansion_transport n q.k
+  rw [q.tangent, ht] at h
+  simp only [fun a => partial_zero_of_germ (q.geodesic a) a, Finset.sum_const_zero, add_zero] at h
+  linarith
+
+theorem along_eq_fderiv (p : Vec d) (k : Velocity d) (f : Scalar d) :
+    ev p (along k f) = fderiv ℝ f.val p (value p k) := by
+  nth_rw 1 [pi_eq_sum_univ' (value p k)]
+  simp [along, D, ev, value, smul_eq_mul]
+
+include n in
+/-- The ordinary affine-parameter derivative along a curve through the point
+with the specified generator as its velocity. -/
+theorem affine_expansion_derivative {u : Vec d} (q : Equilibrium m p u)
+    {curve : ℝ → Vec d} {t : ℝ} (hp : curve t = p) (hc : HasDerivAt curve u t) :
+    HasDerivAt ((expansion m q.k).val ∘ curve) (-(u ⬝ᵥ (atPoint p (ricci m) *ᵥ u))) t := by
+  have hf : ContDiff ℝ ∞ (expansion m q.k).val := (expansion m q.k).property
+  have h := ((hf.differentiable (by simp) (curve t)).hasFDerivAt.comp_hasDerivAt t hc)
+  have slope := raychaudhuri_focusing n q
+  rw [along_eq_fderiv, q.tangent] at slope
+  rwa [hp, slope] at h
+
+include n in
+/-- For a transverse area element satisfying A′ = θ A near equilibrium, its
+ordinary second derivative is −Ric(k,k) A. This also covers nonlinear pencils. -/
+theorem area_second_derivative {u : Vec d} (q : Equilibrium m p u)
+    {curve : ℝ → Vec d} {t : ℝ} (hp : curve t = p) (hc : HasDerivAt curve u t)
+    (area : ℝ → ℝ) (area_rate : ∀ᶠ s in 𝓝 t,
+      HasDerivAt area ((expansion m q.k).val (curve s) * area s) s) :
+    HasDerivAt (deriv area) (-(u ⬝ᵥ (atPoint p (ricci m) *ᵥ u)) * area t) t := by
+  have ht := affine_expansion_derivative n q hp hc
+  have ha := area_rate.self_of_nhds
+  have prod := ht.mul ha
+  have hz : ((expansion m q.k).val ∘ curve) t = 0 := by
+    rw [Function.comp_apply, hp]
+    exact expansion_zero n q
+  rw [hz, zero_mul, add_zero] at prod
+  apply prod.congr_of_eventuallyEq
+  exact area_rate.mono (fun s hs => hs.deriv)
+
+/-! ## Jacobson interfaces
+
+A normal frame at each point supplies local curvature and its first derivative.
+The abstract region in Jacobson has no atlas or differentiable structure. The
+two component-identification fields below specify how its operators read those
+local derivatives. Connectedness and stress conservation remain inputs.
+-/
+
+structure Frames (M : Type*) (d : ℕ) where
+  metric : M → Metric d
+  origin : M → Vec d
+  normal : ∀ x, NormalAt (metric x) (origin x)
+
+def Frames.R {M : Type*} (f : Frames M d) (x : M) :=
+  atPoint (f.origin x) (ricci (f.metric x))
+
+theorem ricci_at_symmetric (m : Metric d) (p : Vec d) :
+    (atPoint p (ricci m)).IsSymm := by
+  apply Matrix.ext
+  intro i j
+  exact congrArg (ev p) (congrFun (congrFun (ricci_symmetric m).eq i) j)
+
+include n in
+theorem scalar_eq_frame_trace :
+    ev p (scalarCurvature m) = minkowskiTrace (atPoint p (ricci m)) := by
+  simp [scalarCurvature, n.inverse_at, ite_mul, minkowskiTrace, minkowskiMatrix, Matrix.trace,
+    Matrix.diag, Matrix.diagonal_mul, atPoint, sign]
+
+structure Region (M : Type*) (d : ℕ) extends Frames M d where
+  T : M → Matrix (Fin d) (Fin d) ℝ
+  div : (M → Matrix (Fin d) (Fin d) ℝ) →ₗ[ℝ] (M → Vec d)
+  extDeriv : (M → ℝ) →ₗ[ℝ] (M → Vec d)
+  /-- Components of the global Ricci divergence in the chosen local chart. -/
+  div_in_frame : ∀ x b, div toFrames.R x b = ev (origin x) (divTensor (metric x) (ricci (metric x)) b)
+  /-- Components of the global scalar differential in the same chart. -/
+  dtrace_in_frame : ∀ x b, extDeriv (fun y => minkowskiTrace (toFrames.R y)) x b =
+    ev (origin x) (D b (scalarCurvature (metric x)))
+  /-- Local stress-energy conservation (Einstein 1915, Jacobson 1995). -/
+  conserved : div T = 0
+  /-- Action of the field divergence on scalar metric multiples. -/
+  div_scalar_metric : ∀ f, div (scalarMetricField d f) = extDeriv f
+  /-- Connected-region integration principle from the Jacobson field interface. -/
+  connected_const : ∀ f, extDeriv f = 0 → ∃ c : ℝ, ∀ x, f x = c
+
+variable {M : Type*}
+
+theorem region_contracted_bianchi (s : Region M d) :
+    s.div s.R = (1/2 : ℝ) • s.extDeriv (fun x => minkowskiTrace (s.R x)) := by
+  funext x b
+  change s.div s.R x b = (1/2 : ℝ) * s.extDeriv _ x b
+  rw [s.div_in_frame, s.dtrace_in_frame]
+  exact contracted_bianchi_normal (s.normal x) b
+
+def Region.toDiffGeom (s : Region M d) : SpacetimeDiffGeom M d where
+  T := s.T
+  R := s.R
+  div := s.div
+  extDeriv := s.extDeriv
+  div_T_eq_zero := s.conserved
+  contracted_bianchi := region_contracted_bianchi s
+  div_scalar_metric := s.div_scalar_metric
+  connected_const := s.connected_const
+
+/-- Past-horizon area *coefficient* obtained by integrating the linear term
+λ θ′(0) with positive pencil normalization c (Jacobson 1995, Eqs. 3, 6).
+The Jacobson interface only observes this function on null directions. -/
+def areaCoefficient (m : Metric d) (p : Vec d) (c : ℝ)
+    (generators : ∀ u, IsNull u → Equilibrium m p u) (u : Vec d) : ℝ := by
+  classical
+  exact if hu : IsNull u then
+    -c * ev p (along (generators u hu).k (expansion m (generators u hu).k)) else 0
+
+include n in
+theorem raychaudhuri_area (c : ℝ) (generators : ∀ u, IsNull u → Equilibrium m p u)
+    (u : Vec d) (hu : IsNull u) :
+    areaCoefficient m p c generators u = c * (u ⬝ᵥ (atPoint p (ricci m) *ᵥ u)) := by
+  simp [areaCoefficient, hu, raychaudhuri_focusing n]
+
+include n in
+/-- For a unit transverse area and affine interval [-L,0], integration of the
+first-order Taylor polynomial of the expansion gives the weight L²/2. -/
+theorem integrated_linearized_area (generators : ∀ u, IsNull u → Equilibrium m p u)
+    (u : Vec d) (hu : IsNull u) (L : ℝ) :
+    (∫ t in (-L)..0, ev p (expansion m (generators u hu).k) +
+      t * ev p (along (generators u hu).k (expansion m (generators u hu).k))) =
+      areaCoefficient m p (L^2/2) generators u := by
+  simp only [expansion_zero n, zero_add, areaCoefficient, dite_eq_left hu,
+    intervalIntegral.integral_mul_const, integral_id]
+  ring
+
+/-- Horizon measurements and physical inputs for Jacobson's construction. -/
+structure Pencils (s : Region M d) where
+  /-- Universal entropy density per unit area (Jacobson 1995). -/
+  η : ℝ
+  /-- Positive area entropy density (Jacobson 1995). -/
+  η_pos : 0 < η
+  /-- Reduced Planck constant in the Unruh law (Jacobson 1995). -/
+  ħ : ℝ
+  /-- Positivity of the reduced Planck constant (Jacobson 1995). -/
+  ħ_pos : 0 < ħ
+  /-- Positive normalization of the past-horizon pencil (Jacobson 1995). -/
+  c : ℝ
+  /-- Positive affine-area weight on the past horizon (Jacobson 1995). -/
+  c_pos : 0 < c
+  /-- Local boost acceleration (Jacobson 1995). -/
+  κ : M → ℝ
+  /-- Positive acceleration fixes the boost orientation (Jacobson 1995). -/
+  κ_pos : ∀ x, 0 < κ x
+  TU : M → ℝ
+  deltaQ : M → Vec d → ℝ
+  /-- Symmetry of the stress-energy tensor (Einstein 1915, Jacobson 1995). -/
+  T_symm : ∀ x, (s.T x).IsSymm
+  /-- Local equilibrium pencil for each null generator (Jacobson 1995). -/
+  generators : ∀ x u, IsNull u → Equilibrium (s.metric x) (s.origin x) u
+  /-- Boost energy flux through the past horizon (Jacobson 1995, Eq. 3). -/
+  heat_flux : ∀ x u, IsNull u → deltaQ x u = κ x * (u ⬝ᵥ (s.T x *ᵥ u))
+  /-- Unruh temperature of the boost observer (Unruh 1976, Jacobson 1995). -/
+  unruh_temp : ∀ x, TU x = ħ * κ x / (2 * Real.pi)
+
+def Pencils.horizon {s : Region M d} (l : Pencils s) (x : M) : HorizonGeometry d where
+  T := s.T x
+  R := s.R x
+  T_symm := l.T_symm x
+  R_symm := ricci_at_symmetric _ _
+  η := l.η
+  η_pos := l.η_pos
+  ħ := l.ħ
+  ħ_pos := l.ħ_pos
+  κ := l.κ x
+  κ_pos := l.κ_pos x
+  c := l.c
+  c_pos := l.c_pos
+  deltaQ := l.deltaQ x
+  deltaA := areaCoefficient _ _ l.c (l.generators x)
+  TU := l.TU x
+  heat_flux := l.heat_flux x
+  unruh_temp := l.unruh_temp x
+  raychaudhuri_area := raychaudhuri_area (s.normal x) l.c (l.generators x)
+
+def Pencils.toHorizonField {s : Region M d} (l : Pencils s) : SpacetimeHorizonField M d where
+  toSpacetimeDiffGeom := s.toDiffGeom
+  η := l.η
+  η_pos := l.η_pos
+  ħ := l.ħ
+  ħ_pos := l.ħ_pos
+  c := l.c
+  c_pos := l.c_pos
+  horizon := l.horizon
+  horizon_T _ := rfl
+  horizon_R _ := rfl
+  horizon_η _ := rfl
+  horizon_ħ _ := rfl
+  horizon_c _ := rfl
+
+structure Clausius {s : Region M d} (l : Pencils s) : Prop where
+  /-- Horizon equilibrium heat balance δQ = T_U η δA (Jacobson 1995, Eq. 1). -/
+  balance : ∀ x u, IsNull u → l.deltaQ x u =
+    l.TU x * l.η * areaCoefficient _ _ l.c (l.generators x) u
+
+/-- Jacobson's field equation with both local geometric identities discharged.
+Clausius is imposed on the normalized first-order horizon variation. -/
+theorem einstein_of_coordinate_pencils (hd : 3 ≤ d) (s : Region M d) (l : Pencils s)
+    (clausius : Clausius l) :
+    ∃ Λ : ℝ, ∀ x, s.R x - ((1/2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix d +
+      Λ • minkowskiMatrix d = couplingConstant l.ħ l.η l.c • s.T x :=
+  jacobson_einstein_equation hd l.toHorizonField clausius.balance
+
+end
+end Unification.Geometry
+
+#print axioms Unification.Geometry.D_const
+#print axioms Unification.Geometry.D_mul
+#print axioms Unification.Geometry.D_comm
+#print axioms Unification.Geometry.gamma_symm
+#print axioms Unification.Geometry.riemann_skew
+#print axioms Unification.Geometry.first_bianchi
+#print axioms Unification.Geometry.DM_mul
+#print axioms Unification.Geometry.inverse_derivative
+#print axioms Unification.Geometry.traceGamma_eq
+#print axioms Unification.Geometry.traceGamma_closed
+#print axioms Unification.Geometry.curvature_trace_zero
+#print axioms Unification.Geometry.ricci_symmetric
+#print axioms Unification.Geometry.NormalAt.inverse_at
+#print axioms Unification.Geometry.inverse_partial_zero
+#print axioms Unification.Geometry.firstKind_zero
+#print axioms Unification.Geometry.gamma_zero
+#print axioms Unification.Geometry.gamma_second_partial
+#print axioms Unification.Geometry.ricci_partial_normal
+#print axioms Unification.Geometry.jet_cancellation
+#print axioms Unification.Geometry.div_normal
+#print axioms Unification.Geometry.scalar_partial_normal
+#print axioms Unification.Geometry.contracted_bianchi_normal
+#print axioms Unification.Geometry.einstein_divergence_zero
+#print axioms Unification.Geometry.deformation_normal
+#print axioms Unification.Geometry.deformation_commutator
+#print axioms Unification.Geometry.expansion_transport
+#print axioms Unification.Geometry.partial_zero_of_germ
+#print axioms Unification.Geometry.deformation_perpendicular
+#print axioms Unification.Geometry.optical_cube_zero
+#print axioms Unification.Geometry.expansion_zero
+#print axioms Unification.Geometry.raychaudhuri_focusing
+#print axioms Unification.Geometry.along_eq_fderiv
+#print axioms Unification.Geometry.affine_expansion_derivative
+#print axioms Unification.Geometry.area_second_derivative
+#print axioms Unification.Geometry.ricci_at_symmetric
+#print axioms Unification.Geometry.scalar_eq_frame_trace
+#print axioms Unification.Geometry.region_contracted_bianchi
+#print axioms Unification.Geometry.raychaudhuri_area
+#print axioms Unification.Geometry.integrated_linearized_area
+#print axioms Unification.Geometry.einstein_of_coordinate_pencils
+#print axioms Unification.Geometry.Metric.ofComponents
+#print axioms Unification.Geometry.Region.toDiffGeom
+#print axioms Unification.Geometry.Pencils.horizon
+#print axioms Unification.Geometry.Pencils.toHorizonField

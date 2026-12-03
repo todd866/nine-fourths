@@ -1,0 +1,355 @@
+=== (a) Sphere su(2) relations and Laplacian spectrum (exact over Q) ===
+su2     N= 3: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 2 nonzero)
+su2     N= 4: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 3 nonzero)
+su2     N= 5: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N= 6: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N= 7: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N= 8: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N= 9: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=10: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=11: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=12: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=13: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=14: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=15: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=16: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=17: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=18: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=19: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=20: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=21: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=22: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=23: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=24: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=25: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=26: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=27: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=28: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=29: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+su2     N=30: [S3,S+]=S+, [S3,S-]=-S-, [S+,S-]=2S3, Lap(I)=0, (S+)^l eig l(l+1) (l=1..4, 4 nonzero)
+=== (b) Sphere residue-class embedding I,J,K = 0,1,2 mod 3 (exact over Q) ===
+sphere  N= 3: <1,1,1> embedded exactly over Q; 1 basis pairs checked
+sphere  N= 4: <2,1,1> embedded exactly over Q; 2 basis pairs checked
+sphere  N= 5: <2,2,1> embedded exactly over Q; 8 basis pairs checked
+sphere  N= 6: <2,2,2> embedded exactly over Q; 16 basis pairs checked
+sphere  N= 7: <3,2,2> embedded exactly over Q; 24 basis pairs checked
+sphere  N= 8: <3,3,2> embedded exactly over Q; 54 basis pairs checked
+sphere  N= 9: <3,3,3> embedded exactly over Q; 81 basis pairs checked
+sphere  N=10: <4,3,3> embedded exactly over Q; 108 basis pairs checked
+sphere  N=11: <4,4,3> embedded exactly over Q; 192 basis pairs checked
+sphere  N=12: <4,4,4> embedded exactly over Q; 256 basis pairs checked
+sphere  N=13: <5,4,4> embedded exactly over Q; 320 basis pairs checked
+sphere  N=14: <5,5,4> embedded exactly over Q; 500 basis pairs checked
+sphere  N=15: <5,5,5> embedded exactly over Q; 625 basis pairs checked
+sphere  N=16: <6,5,5> embedded exactly over Q; 750 basis pairs checked
+sphere  N=17: <6,6,5> embedded exactly over Q; 1080 basis pairs checked
+sphere  N=18: <6,6,6> embedded exactly over Q; 1296 basis pairs checked
+sphere  N=19: <7,6,6> embedded exactly over Q; 1512 basis pairs checked
+sphere  N=20: <7,7,6> embedded exactly over Q; 2058 basis pairs checked
+sphere  N=21: <7,7,7> embedded exactly over Q; 2401 basis pairs checked
+sphere  N=22: <8,7,7> embedded exactly over Q; 2744 basis pairs checked
+sphere  N=23: <8,8,7> embedded exactly over Q; 3584 basis pairs checked
+sphere  N=24: <8,8,8> embedded exactly over Q; 4096 basis pairs checked
+sphere  N=25: <9,8,8> embedded exactly over Q; 4608 basis pairs checked
+sphere  N=26: <9,9,8> embedded exactly over Q; 5832 basis pairs checked
+sphere  N=27: <9,9,9> embedded exactly over Q; 6561 basis pairs checked
+sphere  N=28: <10,9,9> embedded exactly over Q; 7290 basis pairs checked
+sphere  N=29: <10,10,9> embedded exactly over Q; 9000 basis pairs checked
+sphere  N=30: <10,10,10> embedded exactly over Q; 10000 basis pairs checked
+=== (c) Sphere random valid index sets N=6..24 (exact over Q) ===
+sph-rnd N= 6: 12 random triples embedded exactly over Q; 124 basis pairs checked
+sph-rnd N= 7: 12 random triples embedded exactly over Q; 192 basis pairs checked
+sph-rnd N= 8: 12 random triples embedded exactly over Q; 176 basis pairs checked
+sph-rnd N= 9: 12 random triples embedded exactly over Q; 462 basis pairs checked
+sph-rnd N=10: 12 random triples embedded exactly over Q; 687 basis pairs checked
+sph-rnd N=11: 12 random triples embedded exactly over Q; 646 basis pairs checked
+sph-rnd N=12: 12 random triples embedded exactly over Q; 1068 basis pairs checked
+sph-rnd N=13: 12 random triples embedded exactly over Q; 1180 basis pairs checked
+sph-rnd N=14: 12 random triples embedded exactly over Q; 1387 basis pairs checked
+sph-rnd N=15: 12 random triples embedded exactly over Q; 1943 basis pairs checked
+sph-rnd N=16: 12 random triples embedded exactly over Q; 2349 basis pairs checked
+sph-rnd N=17: 12 random triples embedded exactly over Q; 2855 basis pairs checked
+sph-rnd N=18: 12 random triples embedded exactly over Q; 5968 basis pairs checked
+sph-rnd N=19: 12 random triples embedded exactly over Q; 5607 basis pairs checked
+sph-rnd N=20: 12 random triples embedded exactly over Q; 4705 basis pairs checked
+sph-rnd N=21: 12 random triples embedded exactly over Q; 4676 basis pairs checked
+sph-rnd N=22: 12 random triples embedded exactly over Q; 7125 basis pairs checked
+sph-rnd N=23: 12 random triples embedded exactly over Q; 8843 basis pairs checked
+sph-rnd N=24: 12 random triples embedded exactly over Q; 11926 basis pairs checked
+sph-rnd total: 228 random triples, 61919 basis pairs checked
+=== (d) Sphere negative control: adjacent indices in J (exact over Q) ===
+sph-neg N= 6: counterexample found (PASS) I=[0, 1] J=[2, 3] K=[4, 5] basis=(0,2,3,4) entry=(1,4) expected=0 got=9
+sph-neg N= 7: counterexample found (PASS) I=[0, 1] J=[2, 3] K=[4, 5] basis=(0,2,3,4) entry=(1,4) expected=0 got=12
+sph-neg N= 8: counterexample found (PASS) I=[0, 1] J=[2, 3] K=[4, 5] basis=(0,2,3,4) entry=(1,4) expected=0 got=15
+=== (e) Torus residue-class embedding I,J,K = 2,0,1 mod 3, c=+1,-1 (exact over Q) ===
+torus   N= 6: <2,2,2> embedded exactly over Q (c=+1 and c=-1); 32 basis pairs checked
+torus   N= 9: <3,3,3> embedded exactly over Q (c=+1 and c=-1); 162 basis pairs checked
+torus   N=12: <4,4,4> embedded exactly over Q (c=+1 and c=-1); 512 basis pairs checked
+torus   N=15: <5,5,5> embedded exactly over Q (c=+1 and c=-1); 1250 basis pairs checked
+torus   N=18: <6,6,6> embedded exactly over Q (c=+1 and c=-1); 2592 basis pairs checked
+torus   N=21: <7,7,7> embedded exactly over Q (c=+1 and c=-1); 4802 basis pairs checked
+torus   N=24: <8,8,8> embedded exactly over Q (c=+1 and c=-1); 8192 basis pairs checked
+torus   N=27: <9,9,9> embedded exactly over Q (c=+1 and c=-1); 13122 basis pairs checked
+torus   N=30: <10,10,10> embedded exactly over Q (c=+1 and c=-1); 20000 basis pairs checked
+=== (f) Torus random valid index sets N=6..24 (exact over Q) ===
+tor-rnd N= 6: 12 random triples embedded exactly over Q; 176 basis pairs checked
+tor-rnd N= 7: 12 random triples embedded exactly over Q; 188 basis pairs checked
+tor-rnd N= 8: 12 random triples embedded exactly over Q; 204 basis pairs checked
+tor-rnd N= 9: 12 random triples embedded exactly over Q; 460 basis pairs checked
+tor-rnd N=10: 12 random triples embedded exactly over Q; 698 basis pairs checked
+tor-rnd N=11: 12 random triples embedded exactly over Q; 705 basis pairs checked
+tor-rnd N=12: 12 random triples embedded exactly over Q; 1058 basis pairs checked
+tor-rnd N=13: 12 random triples embedded exactly over Q; 780 basis pairs checked
+tor-rnd N=14: 12 random triples embedded exactly over Q; 1500 basis pairs checked
+tor-rnd N=15: 12 random triples embedded exactly over Q; 2123 basis pairs checked
+tor-rnd N=16: 12 random triples embedded exactly over Q; 2715 basis pairs checked
+tor-rnd N=17: 12 random triples embedded exactly over Q; 3498 basis pairs checked
+tor-rnd N=18: 12 random triples embedded exactly over Q; 3650 basis pairs checked
+tor-rnd N=19: 12 random triples embedded exactly over Q; 4108 basis pairs checked
+tor-rnd N=20: 12 random triples embedded exactly over Q; 4140 basis pairs checked
+tor-rnd N=21: 12 random triples embedded exactly over Q; 6522 basis pairs checked
+tor-rnd N=22: 12 random triples embedded exactly over Q; 9185 basis pairs checked
+tor-rnd N=23: 12 random triples embedded exactly over Q; 8149 basis pairs checked
+tor-rnd N=24: 12 random triples embedded exactly over Q; 11548 basis pairs checked
+tor-rnd total: 228 random triples, 61407 basis pairs checked
+=== (g) Torus negative control: J with cyclic distance 1 or 2 (exact over Q) ===
+tor-ng1 N= 6: dist-1 counterexample found (PASS) I=[3, 5] J=[0, 1] K=[2, 3] basis=(3,1,0,2) entry=(3,3) expected=0 got=73/6
+tor-ng2 N= 6: dist-2 counterexample found (PASS) I=[4] J=[0, 2] K=[1, 3, 5] basis=(4,2,0,1) entry=(4,3) expected=0 got=1
+tor-ng1 N= 7: dist-1 counterexample found (PASS) I=[3, 5] J=[0, 1] K=[2, 3] basis=(3,1,0,2) entry=(3,3) expected=0 got=3
+tor-ng2 N= 7: dist-2 counterexample found (PASS) I=[4] J=[0, 2] K=[1, 3, 5] basis=(4,2,0,1) entry=(4,3) expected=0 got=1
+tor-ng1 N= 8: dist-1 counterexample found (PASS) I=[3, 5] J=[0, 1] K=[2, 3] basis=(3,1,0,2) entry=(3,3) expected=0 got=28/3
+tor-ng2 N= 8: dist-2 counterexample found (PASS) I=[4] J=[0, 2] K=[1, 3, 5] basis=(4,2,0,1) entry=(4,3) expected=0 got=1
+=== (h) Sphere full pipeline through Lap^-1 (check modulo p = 2^61 - 1 = 2305843009213693951) ===
+pipe-p  N= 6: full pipeline through Lap^-1 returns <2,2,2> product (mod p = 2^61 - 1)
+pipe-p  N= 7: full pipeline through Lap^-1 returns <3,2,2> product (mod p = 2^61 - 1)
+pipe-p  N= 8: full pipeline through Lap^-1 returns <3,3,2> product (mod p = 2^61 - 1)
+pipe-p  N= 9: full pipeline through Lap^-1 returns <3,2,3> product (mod p = 2^61 - 1)
+pipe-p  N=10: full pipeline through Lap^-1 returns <4,3,3> product (mod p = 2^61 - 1)
+pipe-p  N=11: full pipeline through Lap^-1 returns <4,4,3> product (mod p = 2^61 - 1)
+pipe-p  N=12: full pipeline through Lap^-1 returns <4,4,4> product (mod p = 2^61 - 1)
+pipe-p  N=13: full pipeline through Lap^-1 returns <5,4,4> product (mod p = 2^61 - 1)
+pipe-p  N=14: full pipeline through Lap^-1 returns <5,5,4> product (mod p = 2^61 - 1)
+pipe-p  N=15: full pipeline through Lap^-1 returns <5,4,5> product (mod p = 2^61 - 1)
+pipe-p  N=16: full pipeline through Lap^-1 returns <6,5,5> product (mod p = 2^61 - 1)
+=== (i) Conservation sanity checks trace(W^(k-1)[P,W])=0 (k=2..5), trace(P[P,W])=0 (mod p = 2^61 - 1) ===
+cons-p  N= 4: 5 random rational W verified (Casimirs k=2..5 and energy = 0 mod p)
+cons-p  N= 5: 5 random rational W verified (Casimirs k=2..5 and energy = 0 mod p)
+cons-p  N= 6: 5 random rational W verified (Casimirs k=2..5 and energy = 0 mod p)
+cons-p  N= 7: 5 random rational W verified (Casimirs k=2..5 and energy = 0 mod p)
+cons-p  N= 8: 5 random rational W verified (Casimirs k=2..5 and energy = 0 mod p)
+=== (j) Axisymmetric matrix field (exact over Q) ===
+axisym  N=4..8: both polar components equal -[P,B]; the (I,I) swirl block is -AC; B=0 gives the 2D field
+axisym  N=3m, m=2..6: skew P and B give AC in commutator block (1,3) and -AC in the swirl field
+axisym  two skew blocks counterexample (PASS): entry=(1, 0) expected=0 got=-1
+axisym  overlapping indices counterexample (PASS): entry=(1, 1) expected=0 got=1
+=== (k) Tripod optimality certificates and attainment (exact over Q) ===
+tripod  343 positive arm triples: price, reciprocal arm recovery and exact attainment
+tripod  both polynomial certificates verified for 343 sorted exponent triples x 343 positive arm triples
+tripod  124 active triples: bound F with equality on a*U=b*V=c*W; reciprocal arms attain F and normalised arms have price 1
+tripod  219 flat triples including threshold: positive tripods stay strictly below x+y
+tripod  rectangular exponent equals the symmetric square and volume plus penalty on the exponent grid
+tripod  box (1,1,1): optimal wire rates (3/4,3/4,3/4)
+tripod  box (1,1,3/4): optimal wire rates (5/6,5/6,5/9)
+tripod  box (1,1,2/3): optimal wire rates (7/8,7/8,7/16)
+tripod  box (1,1,3/5): optimal wire rates (11/12,11/12,11/36)
+tripod  box (1,1,11/20): optimal wire rates (21/22,21/22,21/121)
+tripod  flat box (1,1,1/3), arms (1,1,1): ratio 7/4 increases toward 2
+tripod  flat box (1,1,1/3), arms (1,10,1): ratio 238/121 increases toward 2
+tripod  flat box (1,1,1/3), arms (1,100,1): ratio 20368/10201 increases toward 2
+tripod  flat box (1,1,1/3), arms (1,1000,1): ratio 2003668/1002001 increases toward 2
+tripod  flat box (1,1,1/3), arms (1,10000,1): ratio 200036668/100020001 increases toward 2
+tripod  zero arms: price a+b+c gives ratio <= x+y, with equality only on (0,b,0) when z<y
+tripod  unclipped-exponent counterexample (PASS): box (1,1,1/4), F=9/4, true supremum=2, excess=1/4
+tripod  volume-law counterexample (PASS): arms=(1,1,2), volume=11/4, attained=25/9
+tripod  wrong-arm counterexample (PASS): arms=(1,1,2), reciprocal a=1, all-plus formula=5/2
+=== (l) Liouville and friction Jacobian traces (exact over Q) ===
+liouv   div Q=0 on sphere N=3,4,5 and torus N=3,4,6; div F=0 on sphere N=3,4,5 (4 rational trials per size)
+liouv   N=3: tr(Lap)=36, div(-nu Lap W)=-24 at nu=2/3
+liouv   N=4: tr(Lap)=120, div(-nu Lap W)=-80 at nu=2/3
+liouv   N=5: tr(Lap)=300, div(-nu Lap W)=-200 at nu=2/3
+liouv   cubic counterexample (PASS): div(tr(W^2) W)=20 at W=diag(1,0,-1)
+=== (m) Cell collisions and separations on (Z/12)^2 ===
+cells   shear (a+b,b) and second map (2a+b,a+b) are bijective modulo 12
+cells   2x2 grid of 6x6-point cells, shear: collisions=1260, separations=1260, net=0; doubly stochastic after normalising by cell size
+cells   2x2 grid of 6x6-point cells, second bijection: collisions=1908, separations=1908, net=0; doubly stochastic after normalising by cell size
+cells   2x2 grid of 6x6-point cells, contraction (a-a%2,b): collisions=0, separations=0, net=0
+cells   3x3 grid of 4x4-point cells, shear: collisions=540, separations=540, net=0; doubly stochastic after normalising by cell size
+cells   3x3 grid of 4x4-point cells, second bijection: collisions=828, separations=828, net=0; doubly stochastic after normalising by cell size
+cells   3x3 grid of 4x4-point cells, contraction (a-a%2,b): collisions=0, separations=0, net=0
+cells   4x4 grid of 3x3-point cells, shear: collisions=288, separations=288, net=0; doubly stochastic after normalising by cell size
+cells   4x4 grid of 3x3-point cells, second bijection: collisions=448, separations=448, net=0; doubly stochastic after normalising by cell size
+cells   4x4 grid of 3x3-point cells, contraction (a-a%2,b): collisions=216, separations=144, net=72
+cells   all net counts equal (sum_d m_d^2 - k*s^2)/2
+cells   the contraction merges points 2j and 2j+1: cells of even width never see it (net 0), cells of width 3 do (net 72)
+=== (n) Ring tensor flattening ranks (exact elimination over Q) ===
+ring    k=2, n=2: even | odd flattening rank 4
+ring    k=2, n=3: even | odd flattening rank 9
+ring    k=4, n=2: even | odd flattening rank 16
+ring    k=4, n=3: even | odd flattening rank 81
+ring    k=3, n=2: best single-party flattening rank 4
+ring    k=3, n=3: best single-party flattening rank 9
+ring    k=2 and k=4: tensor rank is exactly n^k, with one term per wire-index assignment for the upper bound
+ring    k=3: the best flattening lower bound is n^2
+=== (o) Zeitlin torus Laplacian (exact over F_10708457761) ===
+k2      N= 3, m=1: ranks 1/1/1; consecutive max m=1; 3 basis lifts by each method; 3 polar pairs
+k2      N= 4, m=1: ranks 1/1/1; consecutive max m=2; 3 basis lifts by each method; 3 polar pairs
+k2      N= 5, m=1: ranks 1/1/1; consecutive max m=2; 3 basis lifts by each method; 3 polar pairs
+k2      N= 6, m=2: ranks 4/4/4; consecutive max m=3; 12 basis lifts by each method; 48 polar pairs
+k2      N= 7, m=2: ranks 4/4/4; consecutive max m=3; 12 basis lifts by each method; 48 polar pairs
+k2      N= 8, m=2: ranks 4/4/4; consecutive max m=4; 12 basis lifts by each method; 48 polar pairs
+k2      N= 9, m=3: ranks 9/9/9; consecutive max m=4; 27 basis lifts by each method; 243 polar pairs
+k2      N=10, m=3: ranks 9/9/9; consecutive max m=5; 27 basis lifts by each method; 243 polar pairs
+k2      N=11, m=3: ranks 9/9/9; consecutive max m=5; 27 basis lifts by each method; 243 polar pairs
+k2      N=12, m=4: ranks 16/16/16; consecutive max m=6; 48 basis lifts by each method; 768 polar pairs
+k2      N=13, m=4: ranks 16/16/16; consecutive max m=6; 48 basis lifts by each method; 0 polar pairs
+k2      N=14, m=4: ranks 16/16/16; consecutive max m=7; 48 basis lifts by each method; 0 polar pairs
+k2      N=15, m=5: ranks 25/25/25; consecutive max m=7; 75 basis lifts by each method; 0 polar pairs
+k2      N=16, m=5: ranks 25/25/25; consecutive max m=8; 75 basis lifts by each method; 0 polar pairs
+k2      N=17, m=5: ranks 25/25/25; consecutive max m=8; 75 basis lifts by each method; 0 polar pairs
+k2      N=18, m=6: ranks 36/36/36; consecutive max m=9; 108 basis lifts by each method; 0 polar pairs
+k2      N=19, m=6: ranks 36/36/36; consecutive max m=9; 108 basis lifts by each method; 0 polar pairs
+k2      N=20, m=6: ranks 36/36/36; consecutive max m=10; 108 basis lifts by each method; 0 polar pairs
+k2      N=21, m=7: ranks 49/49/49; consecutive max m=10; 147 basis lifts by each method; 0 polar pairs
+k2      N=22, m=7: ranks 49/49/49; consecutive max m=11; 147 basis lifts by each method; 0 polar pairs
+k2      N=23, m=7: ranks 49/49/49; consecutive max m=11; 147 basis lifts by each method; 0 polar pairs
+k2      N=24, m=8: ranks 64/64/64; consecutive max m=12; 192 basis lifts by each method; 0 polar pairs
+k2      ranks listed for consecutive/residue/random blocks; rank and interpolation lifts passed on every basis element
+k2      Fourier and kernel Laplacians and trace-free inverses agree; one quadratic evaluation gave XY in all 66 random trials
+k2      overlap (N=6, I=[0,1], J=[1,2]): X=E(1, 0), Y=E(0, 0), block entry (1, 0) expected 1, got 0
+k2      N=4, b=0, distance 2: Zeitlin kernel 5354228881, nearest-neighbour kernel 0
+=== (p) Nonnegative matrix multiplication tensor support ===
+support n=2: 3375 nonempty boxes checked, 8 legal, all singletons
+support n=2: 28 distinct legal pairs checked, each spanning an illegal triple
+support n=3: 351 distinct legal pairs checked, each spanning an illegal triple
+support n=4: 2016 distinct legal pairs checked, each spanning an illegal triple
+support n=5: 7750 distinct legal pairs checked, each spanning an illegal triple
+support n=6: 23220 distinct legal pairs checked, each spanning an illegal triple
+support nonnegative rank-one terms cannot cancel; a legal box is a singleton, so at least n^3 terms are required
+=== (q) One additive address per matrix entry ===
+routing n=2: 64 sharp sextuples; 200/200 undersized assignments gave a verified spurious triad; 200/200 legal assignments recovered
+routing n=3: 729 sharp sextuples; 200/200 undersized assignments gave a verified spurious triad; 200/200 legal assignments recovered
+routing n=4: 4096 sharp sextuples; 200/200 undersized assignments gave a verified spurious triad; 200/200 legal assignments recovered
+routing legal triangles force differences; routing forces alpha_i+beta_j+gamma_k to be distinct, so |G| >= n^3
+=== (r) Two-block axisymmetric phase witness (exact over Q) ===
+phase   m=2..6: P real skew, B skew-Hermitian; Re Z=AC-(AC)^T, Im Z=AC+(AC)^T; (Re Z+Im Z)/2=AC
+=== (s) Proposition 13(a): side floor((N-1)/2) for the two local Laplacians (exact over Q) ===
+local   N= 3, m=1: sphere & torus recursion lifts verified on 1 basis units; 3 random XY evaluations
+local   N= 4, m=1: sphere & torus recursion lifts verified on 1 basis units; 3 random XY evaluations
+local   N= 5, m=2: sphere & torus recursion lifts verified on 4 basis units; 3 random XY evaluations
+local   N= 6, m=2: sphere & torus recursion lifts verified on 4 basis units; 3 random XY evaluations
+local   N= 7, m=3: sphere & torus recursion lifts verified on 9 basis units; 3 random XY evaluations
+local   N= 8, m=3: sphere & torus recursion lifts verified on 9 basis units; 3 random XY evaluations
+local   N= 9, m=4: sphere & torus recursion lifts verified on 16 basis units; 3 random XY evaluations
+local   N=10, m=4: sphere & torus recursion lifts verified on 16 basis units; 3 random XY evaluations
+local   N=11, m=5: sphere & torus recursion lifts verified on 25 basis units; 3 random XY evaluations
+local   N=12, m=5: sphere & torus recursion lifts verified on 25 basis units; 3 random XY evaluations
+local   N=13, m=6: sphere & torus recursion lifts verified on 36 basis units; 3 random XY evaluations
+local   N=14, m=6: sphere & torus recursion lifts verified on 36 basis units; 3 random XY evaluations
+local   N=15, m=7: sphere & torus recursion lifts verified on 49 basis units; 3 random XY evaluations
+local   N=16, m=7: sphere & torus recursion lifts verified on 49 basis units; 3 random XY evaluations
+local   total N=3..16: 280 basis units and 42 random one-evaluation products verified per operator
+local   torus interleaved N= 6, m=3: exact lift verified on 9 basis units; 3 random XY evaluations
+local   torus interleaved N=10, m=5: exact lift verified on 25 basis units; 3 random XY evaluations
+local   torus interleaved N=14, m=7: exact lift verified on 49 basis units; 3 random XY evaluations
+local   exhaustive sphere N= 4, m=2: 6 complementary pairs checked over Q, max rank 2 < 4 (no lift)
+local   exhaustive sphere N= 6, m=3: 20 complementary pairs checked over Q, max rank 6 < 9 (no lift)
+local   exhaustive sphere N= 8, m=4: 70 complementary pairs checked over Q, max rank 12 < 16 (no lift)
+local   exhaustive torus N= 4, m=2: 6 complementary pairs checked over Q, max rank 2 < 4 (no lift)
+local   exhaustive torus N= 8, m=4: 70 complementary pairs checked over Q, max rank 12 < 16 (no lift)
+=== (t) Proposition 13(b)-(c): Zeitlin torus symbol at side floor(N/2) ===
+half-z  kernel formulas N=3..40: 38 sizes, 779 nonzero-offset entries matched definition (b^2 drops)
+half-z  even intervals N<=40 (all m<=N/2, all b): 5738 diagonals (2869 nonempty), 256101 (i,j) pairs with 0 < i-j < N
+half-z  factorisation even N<=20, m=N/2 (mod p=10708457761): 99 identities matched (Ryser perm); 99 nonsingular, 0 inconclusive; Borchardt sizes 1..6: 120 random trials matched
+half-z  GF(2^ 2) odd N= 3 (mod 0x7): 3 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 4) odd N= 5 (mod 0x13): 5 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 3) odd N= 7 (mod 0xb): 7 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 6) odd N= 9 (mod 0x43): 9 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^10) odd N=11 (mod 0x409): 11 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^12) odd N=13 (mod 0x1009): 13 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 4) odd N=15 (mod 0x13): 15 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 8) odd N=17 (mod 0x11b): 17 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 6) odd N=21 (mod 0x43): 21 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^11) odd N=23 (mod 0x805): 23 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 5) odd N=31 (mod 0x25): 31 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^10) odd N=33 (mod 0x409): 33 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^12) odd N=45 (mod 0x1009): 45 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  GF(2^ 6) odd N=63 (mod 0x43): 63 distinct points, kernel matches Cauchy form, 200 random minors nonsingular
+half-z  odd exhaustive N= 3 (mod p=1000000891): 6 disjoint equal-size pairs, 6 nonsingular, 0 inconclusive
+half-z  odd exhaustive N= 5 (mod p=1000000891): 50 disjoint equal-size pairs, 50 nonsingular, 0 inconclusive
+half-z  odd exhaustive N= 7 (mod p=1000000891): 392 disjoint equal-size pairs, 392 nonsingular, 0 inconclusive
+half-z  odd exhaustive N= 9 (mod p=1000000891): 3138 disjoint equal-size pairs, 3138 nonsingular, 0 inconclusive
+half-z  lift N= 3, m= 1 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 2 basis units, 4 random XY evaluations
+half-z  lift N= 4, m= 2 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 4 basis units, 2 random XY evaluations
+half-z  lift N= 5, m= 2 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 8 basis units, 4 random XY evaluations
+half-z  lift N= 6, m= 3 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 9 basis units, 2 random XY evaluations
+half-z  lift N= 7, m= 3 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 18 basis units, 4 random XY evaluations
+half-z  lift N= 8, m= 4 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 16 basis units, 2 random XY evaluations
+half-z  lift N= 9, m= 4 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 32 basis units, 4 random XY evaluations
+half-z  lift N=10, m= 5 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 25 basis units, 2 random XY evaluations
+half-z  lift N=11, m= 5 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 50 basis units, 4 random XY evaluations
+half-z  lift N=12, m= 6 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 36 basis units, 2 random XY evaluations
+half-z  lift N=13, m= 6 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 72 basis units, 4 random XY evaluations
+half-z  lift N=14, m= 7 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 49 basis units, 2 random XY evaluations
+half-z  lift N=15, m= 7 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 98 basis units, 4 random XY evaluations
+half-z  lift N=16, m= 8 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 64 basis units, 2 random XY evaluations
+half-z  lift N=17, m= 8 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 128 basis units, 4 random XY evaluations
+half-z  lift N=18, m= 9 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 81 basis units, 2 random XY evaluations
+half-z  lift N=19, m= 9 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 162 basis units, 4 random XY evaluations
+half-z  lift N=20, m=10 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 100 basis units, 2 random XY evaluations
+half-z  lift N=21, m=10 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 200 basis units, 4 random XY evaluations
+half-z  lift N=22, m=11 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 121 basis units, 2 random XY evaluations
+half-z  lift N=23, m=11 (mod p=10708457761): 2 set(s) verified (0 inconclusive), 242 basis units, 4 random XY evaluations
+half-z  lift N=24, m=12 (mod p=10708457761): 1 set(s) verified (0 inconclusive), 144 basis units, 2 random XY evaluations
+half-z  end-to-end total N=3..24: 33 sets verified, 0 inconclusive, 1661 basis units, 66 random XY evaluations
+=== (u) Proposition 13(d)-(e): basis-change lifts at side N/2 for even N ===
+half-b  torus(d)  N= 4, m= 2 (mod p=1000000009): f_k basis rank 4/4, 2 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N= 6, m= 3 (mod p=1000000009): f_k basis rank 4/9 (expected (m-1)^2=4), std basis rank 9/9; 3 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N= 8, m= 4 (mod p=1000000033): f_k basis rank 16/16, 4 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=10, m= 5 (mod p=1000000021): f_k basis rank 16/25 (expected (m-1)^2=16), std basis rank 25/25; 5 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=12, m= 6 (mod p=1000000009): f_k basis rank 36/36, 6 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=14, m= 7 (mod p=1000000009): f_k basis rank 36/49 (expected (m-1)^2=36), std basis rank 49/49; 7 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=16, m= 8 (mod p=1000000033): f_k basis rank 64/64, 8 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=18, m= 9 (mod p=1000000009): f_k basis rank 64/81 (expected (m-1)^2=64), std basis rank 81/81; 9 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=20, m=10 (mod p=1000000241): f_k basis rank 100/100, 10 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=22, m=11 (mod p=1000000321): f_k basis rank 100/121 (expected (m-1)^2=100), std basis rank 121/121; 11 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=24, m=12 (mod p=1000000033): f_k basis rank 144/144, 12 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=26, m=13 (mod p=1000000093): f_k basis rank 144/169 (expected (m-1)^2=144), std basis rank 169/169; 13 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=28, m=14 (mod p=1000000009): f_k basis rank 196/196, 14 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=30, m=15 (mod p=1000000021): f_k basis rank 196/225 (expected (m-1)^2=196), std basis rank 225/225; 15 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=32, m=16 (mod p=1000000321): f_k basis rank 256/256, 16 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=34, m=17 (mod p=1000000181): f_k basis rank 256/289 (expected (m-1)^2=256), std basis rank 289/289; 17 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=36, m=18 (mod p=1000000009): f_k basis rank 324/324, 18 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=38, m=19 (mod p=1000000021): f_k basis rank 324/361 (expected (m-1)^2=324), std basis rank 361/361; 19 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=40, m=20 (mod p=1000000241): f_k basis rank 400/400, 20 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=42, m=21 (mod p=1000000009): f_k basis rank 400/441 (expected (m-1)^2=400), std basis rank 441/441; 21 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=44, m=22 (mod p=1000000321): f_k basis rank 484/484, 22 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=46, m=23 (mod p=1000000349): f_k basis rank 484/529 (expected (m-1)^2=484), std basis rank 529/529; 23 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  N=48, m=24 (mod p=1000000033): f_k basis rank 576/576, 24 odd diags det=2*c+^m; 2 random XY evaluations
+half-b  torus(d)  N=50, m=25 (mod p=1000000801): f_k basis rank 576/625 (expected (m-1)^2=576), std basis rank 625/625; 25 odd diags det=0; 2 random XY evaluations
+half-b  torus(d)  total even N=4..50: 24 sizes, 324 odd diagonals verified, 48 random XY evaluations, 0 prime retries
+half-b  sphere(e) N= 4, m= 2 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 2 first-order pairs; 4/4 eps full rank 4; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N= 6, m= 3 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 6 first-order pairs; 4/4 eps full rank 9; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N= 8, m= 4 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 12 first-order pairs; 4/4 eps full rank 16; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=10, m= 5 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 20 first-order pairs; 4/4 eps full rank 25; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=12, m= 6 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 30 first-order pairs; 4/4 eps full rank 36; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=14, m= 7 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 42 first-order pairs; 4/4 eps full rank 49; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=16, m= 8 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 56 first-order pairs; 4/4 eps full rank 64; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=18, m= 9 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 72 first-order pairs; 4/4 eps full rank 81; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=20, m=10 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 90 first-order pairs; 4/4 eps full rank 100; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=22, m=11 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 110 first-order pairs; 4/4 eps full rank 121; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=24, m=12 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 132 first-order pairs; 4/4 eps full rank 144; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=26, m=13 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 156 first-order pairs; 4/4 eps full rank 169; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=28, m=14 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 182 first-order pairs; 4/4 eps full rank 196; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=30, m=15 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 210 first-order pairs; 4/4 eps full rank 225; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=32, m=16 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 240 first-order pairs; 4/4 eps full rank 256; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=34, m=17 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 272 first-order pairs; 4/4 eps full rank 289; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=36, m=18 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 306 first-order pairs; 4/4 eps full rank 324; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=38, m=19 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 342 first-order pairs; 4/4 eps full rank 361; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=40, m=20 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 380 first-order pairs; 4/4 eps full rank 400; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=42, m=21 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 420 first-order pairs; 4/4 eps full rank 441; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=44, m=22 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 462 first-order pairs; 4/4 eps full rank 484; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=46, m=23 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 506 first-order pairs; 4/4 eps full rank 529; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=48, m=24 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 552 first-order pairs; 4/4 eps full rank 576; 2 random XY evaluations (eps=1)
+half-b  sphere(e) N=50, m=25 (mod p=2305843009213693951): su(2)+v(t)+L_0 diag kernel; 600 first-order pairs; 4/4 eps full rank 625; 2 random XY evaluations (eps=1)
+half-b  sphere(e) total even N=4..50 (mod p=2^61-1=2305843009213693951): 24 sizes, 5200 first-order pairs, 96 full-rank eps checks, 48 random XY evaluations, 0 prime retries
+ALL CHECKS PASSED
