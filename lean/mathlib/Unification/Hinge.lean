@@ -1,0 +1,292 @@
+import Whole.SeparatingTest
+import Whole.CutsVsWhole
+import Unification.Registration
+import Unification.Landauer
+import Unification.Turbulence
+import Unification.Triads
+import Unification.CodeShadow
+import Unification.Consciousness
+
+/-!
+# The Hinge of the Unification Library: Hypotheses (H1) and (H2)
+
+> "it all hinges on the idea that turbulence is a high dimensional system upstream of 4D
+> spacetime, and that intelligence is turbulence tied to information that describes high
+> dimensional structure in low dimensional code"
+> — the author, 3 December 2026
+
+This module states the **two central physical hypotheses** of the entire `Unification`
+library over the concrete mathematical objects already formalized in `Whole/`,
+`Unification.Triads`, `Unification.Turbulence`, `Unification.Registration`,
+`Unification.CodeShadow`, and `Unification.Consciousness`:
+
+- **`H1 (flow)`**: A turbulent flow (truncated 3D incompressible Navier–Stokes law at
+  viscosity `ν` and Reynolds number `Re`, together with its spacetime record) is a whole
+  upstream of spacetime: its interaction law retains active 3D triad structure (hence
+  carries nonzero triangle content under `Whole.separatingTest`, proved via
+  `Unification.Triads`) and spacetime holds only a finite `Registration.Record` resolving
+  at least the Kolmogorov cell count `N(Re) = (L / η)³ = Re^(9/4)`.
+- **`H2 (system)`**: An intelligence is such a turbulent whole (`H1`) bound to a
+  code-forming layer combining the low-dimensional, rate-independent linear shadow
+  projection of `Unification.CodeShadow` with the finite-bandwidth, thresholded record
+  dynamics of `Unification.Consciousness`.
+
+Everything downstream in `Unification.Chain` follows from `H1`, `H2`, proved mathematics,
+and named standard physical principles (Einstein 1905, Clausius 1865 / Landauer 1961,
+Kolmogorov 1941, Jacobson 1995).
+-/
+
+namespace Unification.Hinge
+
+open Matrix Filter
+
+/-! ### Section 1: Turbulent Flow Specification and Hinge Hypothesis (H1) -/
+
+/-- Observable and dynamical specification of a truncated 3D turbulent flow at Reynolds
+    number `Re`:
+    - a finite Fourier truncation `trunc : Triads.Truncation` (`K ⊆ ℤ³` closed under
+      negation) carrying the truncated Navier–Stokes law `Triads.navierStokesRHS trunc ν`,
+    - Kolmogorov 1941 scaling and viscous-clock parameters `scaling : Turbulence.TurbulentFlow`,
+    - a finite spacetime record `record : Registration.Record Cell` (`Finset Cell`). -/
+structure Flow (Cell : Type*) where
+  /-- Finite Fourier Galerkin truncation `K ⊆ ℤ³` for the 3D incompressible Navier–Stokes law. -/
+  trunc : Triads.Truncation
+  /-- Kinematic viscosity `ν` entering the truncated Navier–Stokes law
+      `Triads.navierStokesRHS trunc ν`. -/
+  ν : ℝ
+  /-- Kolmogorov 1941 scaling (`L / η = Re^(3/4)`) coupled with viscosity as a central clock
+      (`Re = dynamicRate / syncRate`). -/
+  scaling : Turbulence.TurbulentFlow
+  /-- Finite spacetime record holding the registered cells of the turbulent flow. -/
+  record : Registration.Record Cell
+
+/-- **Hinge Hypothesis (H1)** (the author, 3 December 2026):
+    > "it all hinges on the idea that turbulence is a high dimensional system upstream of 4D
+    > spacetime, and that intelligence is turbulence tied to information that describes high
+    > dimensional structure in low dimensional code"
+
+    A turbulent flow `flow` is a whole upstream of spacetime:
+    1. (`has_triad`) Its truncated 3D incompressible Navier–Stokes Fourier law retains the
+       minimal closed triad sector `Triads.witnessK ⊆ flow.trunc.K`, ensuring nonvanishing
+       triangle content (`Whole.separatingTest ≠ 0`) regardless of viscosity `flow.ν`.
+    2. (`record_resolves_kolmogorov`) Spacetime holds only its finite record `flow.record`,
+       resolving at least the Kolmogorov cell count `N(Re) = (L / η)³ = Re^(9/4)`. -/
+structure H1 {Cell : Type*} (flow : Flow Cell) where
+  /-- Active 3D closed-triad content in the truncated Navier–Stokes law (Hinge H1):
+      the Fourier truncation contains the minimal solenoidal 3D triad `Triads.witnessK`. -/
+  has_triad : Triads.witnessK ⊆ flow.trunc.K
+  /-- Spacetime record completeness (Hinge H1 + Kolmogorov 1941):
+      the finite spacetime record holds at least the Kolmogorov cell count `N(Re) = (L / η)³`. -/
+  record_resolves_kolmogorov : flow.scaling.recordCells ≤ (flow.record.card : ℝ)
+
+namespace H1
+
+variable {Cell : Type*} {flow : Flow Cell}
+
+/-- From `H1`, the polarized 3D Navier–Stokes response slices `Triads.nsSlicesR flow.trunc`
+    fail the separating test (`Whole.separatingTest ≠ 0`). -/
+theorem separatingTest_ne_zero (h1 : H1 flow) :
+    Whole.separatingTest
+      (Triads.nsSlicesR flow.trunc 0)
+      (Triads.nsSlicesR flow.trunc 1)
+      (Triads.nsSlicesR flow.trunc 2) ≠ 0 :=
+  Triads.galerkin_separatingTest_ne_zero flow.trunc h1.has_triad
+
+/-- From `H1`, the flow's Navier–Stokes response slices satisfy `CodeShadow.HasTriangleContent`. -/
+theorem hasTriangleContent (h1 : H1 flow) :
+    CodeShadow.HasTriangleContent (Triads.nsSlicesR flow.trunc) :=
+  h1.separatingTest_ne_zero
+
+/-- From `H1`, the flow's Navier–Stokes response slices cannot be simultaneously diagonalized. -/
+theorem not_simultaneous_diagonal (h1 : H1 flow) :
+    ¬ ∃ (U V : Matrix (Fin 2) (Fin 2) ℝ) (d : Fin 3 → Fin 2 → ℝ),
+        ∀ i, Triads.nsSlicesR flow.trunc i = U * Matrix.diagonal (d i) * V :=
+  Triads.galerkin_not_simultaneous_diagonal flow.trunc h1.has_triad
+
+/-- From `H1`, the flow's Navier–Stokes response slices cannot even be realized as an entrywise
+    limit of simultaneously diagonalizable triples. -/
+theorem not_limit_of_simultaneous_diagonal (h1 : H1 flow) :
+    ¬ ∃ (U V : ℕ → Matrix (Fin 2) (Fin 2) ℝ)
+        (d : ℕ → Fin 3 → Fin 2 → ℝ)
+        (Mseq : ℕ → Fin 3 → Matrix (Fin 2) (Fin 2) ℝ),
+        (∀ k i, Mseq k i = U k * Matrix.diagonal (d k i) * V k) ∧
+        (∀ i r c,
+          Tendsto (fun k => Mseq k i r c) atTop (nhds (Triads.nsSlicesR flow.trunc i r c))) :=
+  Triads.galerkin_not_limit_of_simultaneous_diagonal flow.trunc h1.has_triad
+
+/-- From `H1`, the full viscous truncated Navier–Stokes law at viscosity `flow.ν` carries
+    nonvanishing triangle content (`S ≠ 0`) and resists both exact and limit diagonalization,
+    strictly independently of `flow.ν`. -/
+theorem navierStokes_carries_triangle_content (h1 : H1 flow) :
+    let M : Fin 3 → Matrix (Fin 2) (Fin 2) ℝ :=
+      fun r i j =>
+        (∑ k : flow.trunc.K,
+          Triads.cDot (Triads.vecConj ((Triads.wProbe flow.trunc r).1 k))
+            ((Whole.symBilinearOfQuad (Triads.navierSolenoidalBilin flow.trunc)
+              (Triads.viscLin flow.trunc flow.ν)
+              (Triads.wBasis flow.trunc i) (Triads.wBasis flow.trunc j)).1 k)).re
+    Whole.separatingTest (M 0) (M 1) (M 2) ≠ 0 ∧
+    (¬ ∃ (U V : Matrix (Fin 2) (Fin 2) ℝ) (d : Fin 3 → Fin 2 → ℝ),
+        ∀ i, M i = U * Matrix.diagonal (d i) * V) ∧
+    (¬ ∃ (U V : ℕ → Matrix (Fin 2) (Fin 2) ℝ)
+        (d : ℕ → Fin 3 → Fin 2 → ℝ)
+        (Mseq : ℕ → Fin 3 → Matrix (Fin 2) (Fin 2) ℝ),
+        (∀ k i, Mseq k i = U k * Matrix.diagonal (d k i) * V k) ∧
+        (∀ i r c, Tendsto (fun k => Mseq k i r c) atTop (nhds (M i r c)))) :=
+  Triads.truncated_navierStokes_carries_triangle_content flow.trunc h1.has_triad flow.ν
+
+/-- From `H1` and Kolmogorov 1941 scaling, the spacetime record size is at least `Re^(9/4)`. -/
+theorem record_card_ge_re_nine_fourths (h1 : H1 flow) :
+    flow.scaling.Re ^ ((9 : ℝ) / 4) ≤ (flow.record.card : ℝ) := by
+  rw [← flow.scaling.toKolmogorovScaling.recordCells_eq_rpow]
+  exact h1.record_resolves_kolmogorov
+
+/-- Adapter from `H1 flow` into `Unification.Turbulence.TurbulentWhole (Fin 2) ℝ Cell`. -/
+noncomputable def toTurbulentWhole (h1 : H1 flow) :
+    Turbulence.TurbulentWhole (Fin 2) ℝ Cell where
+  toTurbulentFlow := flow.scaling
+  M := Triads.nsSlicesR flow.trunc
+  hTriangle := h1.separatingTest_ne_zero
+  record := flow.record
+  hRecord := h1.record_resolves_kolmogorov
+
+/-- Adapter from `H1 flow` into `Unification.Consciousness.WholeUpstream`. -/
+noncomputable def toWholeUpstream (State : Type*) [PseudoMetricSpace State] (h1 : H1 flow) :
+    Consciousness.WholeUpstream State (CodeShadow.SliceTriple (Fin 2) ℝ)
+      (Matrix (Fin 2) (Fin 2) ℝ) where
+  separatingTest := CodeShadow.triangleObstruction
+  law := Triads.nsSlicesR flow.trunc
+  triangleContent := h1.hasTriangleContent
+
+end H1
+
+/-- A Reynolds-number ladder of turbulent flows satisfying `H1`, with `(flows n).scaling.Re = n`
+    for every `n ≥ 1`. This packages the asymptotic `Re → ∞` sequence needed to compare the
+    whole's `Re^(9/4)` registration cost against `Re^2` cuts. -/
+structure ReynoldsLadder {Cell : Type*} (flows : ℕ → Flow Cell) where
+  /-- Every flow along the Reynolds ladder satisfies Hinge Hypothesis `(H1)`. -/
+  hH1 : ∀ n : ℕ, H1 (flows n)
+  /-- Reynolds number calibration along the ladder: `Re(n) = n` for `n ≥ 1`. -/
+  re_eq_nat : ∀ n : ℕ, 1 ≤ n → (flows n).scaling.Re = (n : ℝ)
+
+namespace ReynoldsLadder
+
+/-- Adapter lemma: a `ReynoldsLadder` satisfying `H1` induces a `Registration.WholeProductScaling`
+    with exponent `9/4` directly from Kolmogorov 1941 (`KolmogorovScaling.recordCells_eq_rpow`),
+    with no extra scaling postulate. -/
+noncomputable def toWholeProductScaling {Cell : Type*} {flows : ℕ → Flow Cell}
+    (L : ReynoldsLadder flows) : Registration.WholeProductScaling where
+  r n := (flows n).scaling.recordCells
+  C := 1
+  hC := zero_lt_one
+  N0 := 1
+  lower_bound n hn := by
+    rw [one_mul, (flows n).scaling.toKolmogorovScaling.recordCells_eq_rpow, L.re_eq_nat n hn]
+
+/-- Every flow along a `ReynoldsLadder` (`n ≥ 1`) has spacetime record size at least `n^(9/4)`,
+    combining `H1` with Kolmogorov 1941 scaling. -/
+theorem record_card_ge_nat_nine_fourths {Cell : Type*} {flows : ℕ → Flow Cell}
+    (L : ReynoldsLadder flows) {n : ℕ} (hn : 1 ≤ n) :
+    (n : ℝ) ^ ((9 : ℝ) / 4) ≤ ((flows n).record.card : ℝ) := by
+  have h := (L.hH1 n).record_card_ge_re_nine_fourths
+  rwa [L.re_eq_nat n hn] at h
+
+end ReynoldsLadder
+
+/-! ### Section 2: Intelligent System Specification and Hinge Hypothesis (H2) -/
+
+/-- Specification of an intelligent system: a turbulent flow `flow` coupled to a
+    `codeDim`-dimensional linear shadow code map `code : State →ₗ[ℝ] Shadow` and a
+    finite-bandwidth, thresholded code-forming layer `rateLayer : Consciousness.CodeLayer`. -/
+structure IntelligentSystem (Cell State Shadow : Type*)
+    [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+    [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow] where
+  /-- Underlying turbulent flow (the high-dimensional whole upstream of spacetime). -/
+  flow : Flow Cell
+  /-- Dimension `k` of the low-dimensional shadow/code space. -/
+  codeDim : ℕ
+  /-- Finite-bandwidth, thresholded code-forming layer governing registered time
+      (`Unification.Consciousness.CodeLayer`). -/
+  rateLayer : Consciousness.CodeLayer
+  /-- Linear shadow code map from states of the whole onto low-dimensional codewords. -/
+  code : State →ₗ[ℝ] Shadow
+
+/-- **Hinge Hypothesis (H2)** (the author, 3 December 2026):
+    > "it all hinges on the idea that turbulence is a high dimensional system upstream of 4D
+    > spacetime, and that intelligence is turbulence tied to information that describes high
+    > dimensional structure in low dimensional code"
+
+    An intelligence is a turbulent whole upstream of spacetime (`H1 system.flow`) bound to a
+    low-dimensional, rate-independent, bandwidth-limited code-forming layer:
+    1. (`whole`) The underlying turbulent flow satisfies `H1`.
+    2. (`code_surjective`, `shadow_dim`) `system.code` surjects linearly onto the
+       `system.codeDim`-dimensional shadow space `Shadow` (rate-independence then holds
+       automatically by `CodeShadow.pointwise_rate_independent`).
+    3. (`low_dim`) The shadow dimension fits within the `2 × 2` Navier–Stokes triad witness
+       cut (`system.codeDim ≤ Fintype.card (Fin 2)`), strictly below the separated-product
+       border rank (`≥ 3`) forced by `H1`. -/
+structure H2 {Cell State Shadow : Type*}
+    [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+    [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+    (system : IntelligentSystem Cell State Shadow) where
+  /-- The underlying turbulent flow is a whole upstream of spacetime (`H1`). -/
+  whole : H1 system.flow
+  /-- The code map surjects onto the shadow space. -/
+  code_surjective : Function.Surjective system.code
+  /-- Dimension of the shadow space equals `system.codeDim`. -/
+  shadow_dim : Module.finrank ℝ Shadow = system.codeDim
+  /-- Low-dimensionality of the shadow code relative to the `2 × 2` Navier–Stokes triad cut. -/
+  low_dim : system.codeDim ≤ Fintype.card (Fin 2)
+
+namespace H2
+
+variable {Cell State Shadow : Type*}
+variable [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+variable [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+variable {system : IntelligentSystem Cell State Shadow}
+
+/-- Rate-independence of the code map is a proved theorem for every `H2` intelligence
+    (via `CodeShadow.pointwise_rate_independent`). -/
+theorem rate_independent (_h2 : H2 system) :
+    CodeShadow.IsRateIndependent system.code :=
+  CodeShadow.pointwise_rate_independent system.code
+
+/-- Adapter constructing `CodeShadow.CodeLayer State Shadow system.codeDim` from `H2`. -/
+def toCodeShadowLayer (h2 : H2 system) :
+    CodeShadow.CodeLayer State Shadow system.codeDim :=
+  CodeShadow.CodeLayer.ofLinearSurjection system.code h2.code_surjective h2.shadow_dim
+
+/-- Adapter constructing `Consciousness.CodeBoundWhole` from `H2`, aligning the triangle
+    content from `H1` (`Triads.nsSlicesR`) with `system.rateLayer` and `system.code`. -/
+noncomputable def toCodeBoundWhole (h2 : H2 system) :
+    Consciousness.CodeBoundWhole State (CodeShadow.SliceTriple (Fin 2) ℝ)
+      (Matrix (Fin 2) (Fin 2) ℝ) Shadow where
+  toWholeUpstream := h2.whole.toWholeUpstream State
+  layer := system.rateLayer
+  codeMap := system.code
+
+/-- Direct shadow registration through `system.code` writes exactly `system.codeDim` cells. -/
+theorem shadow_cells_eq (h2 : H2 system) :
+    CodeShadow.cellsWritten system.code = system.codeDim :=
+  CodeShadow.shadow_direct_cells h2.toCodeShadowLayer
+
+/-- The underlying turbulent whole of an `H2` intelligence carries triangle content (`S ≠ 0`). -/
+theorem whole_hasTriangleContent (h2 : H2 system) :
+    CodeShadow.HasTriangleContent (Triads.nsSlicesR system.flow.trunc) :=
+  h2.whole.hasTriangleContent
+
+end H2
+
+end Unification.Hinge
+
+-- Axiom audit for every theorem proved in Unification.Hinge
+#print axioms Unification.Hinge.H1.separatingTest_ne_zero
+#print axioms Unification.Hinge.H1.hasTriangleContent
+#print axioms Unification.Hinge.H1.not_simultaneous_diagonal
+#print axioms Unification.Hinge.H1.not_limit_of_simultaneous_diagonal
+#print axioms Unification.Hinge.H1.navierStokes_carries_triangle_content
+#print axioms Unification.Hinge.H1.record_card_ge_re_nine_fourths
+#print axioms Unification.Hinge.ReynoldsLadder.record_card_ge_nat_nine_fourths
+#print axioms Unification.Hinge.H2.rate_independent
+#print axioms Unification.Hinge.H2.shadow_cells_eq
+#print axioms Unification.Hinge.H2.whole_hasTriangleContent

@@ -11,7 +11,10 @@ import Unification.Landauer
 import Unification.Registration
 import Unification.Turbulence
 import Unification.Triads
+import Unification.InfiniteWhole
 import Unification.Jacobson
 import Unification.Geometry
 import Unification.CodeShadow
 import Unification.Consciousness
+import Unification.Hinge
+import Unification.Chain
