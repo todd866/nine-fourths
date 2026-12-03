@@ -37,7 +37,8 @@ $\lfloor N/2\rfloor$-square matrices after linear decoding. Polarisation yields 
 tensor rank, and the commutator gives the matching arithmetic exponent. A border-rank argument
 extends the lower bound to consistent explicit polynomial one-step maps evaluated symbolically
 in the step size. The same bound holds for the quadratic part of the Modin--Viviani isospectral
-midpoint step. Subcubic Lie--Poisson integration, the cost of the full implicit solve, and
+midpoint step, and for that step solved by any fixed number of fixed-point iterations, whose
+cost exponent is then exactly $\omega$. Subcubic Lie--Poisson integration, the cost of the full implicit solve, and
 numerical stability remain open here. For comparison, the corresponding polar tensor of a dealiased
 two-dimensional Fourier truncation has rank linear in the number of retained modes.
 \end{abstract}
@@ -59,7 +60,8 @@ Their target, $O(N^2)$, is linear in the number of spatial degrees of freedom.
 Achieving it for one exact field evaluation requires $\omega=2$. Proposition~\ref{prop:steps}
 gives the same necessary condition for consistent explicit polynomial one-step maps with
 circuits valid symbolically in the step size. Remark~\ref{rem:steps} gives the lower bound
-for the quadratic part of the isospectral midpoint step.
+for the quadratic part of the isospectral midpoint step and, with Lean proofs, exponent exactly
+$\omega$ for that step with a fixed number of fixed-point iterations.
 
 \paragraph{Related work.}
 McLachlan~\cite[arXiv version, \S3]{mclachlan} gives a Casimir-preserving explicit splitting
@@ -527,7 +529,7 @@ uses its stage structure. Consistency alone permits an additional term of the fo
 of arbitrary complexity.
 
 \begin{remark}[Time steps]\label{rem:steps}
-\standing{midpoint identity formalised in Lean, implicit midpoint jet and its cost bound in text}
+\standing{fixed-$k$ unrolled step formalised in Lean; formal branch of the exact implicit stage in text}
 In the Modin--Viviani isospectral midpoint method~\cite[eq.~(2.11)]{mv20}, write $Z$ for the
 implicit stage and $P=\Lap^{-1}Z$, using the trace-free inverse extended by zero on scalars.
 The input and output are
@@ -541,9 +543,19 @@ $\Phi_h(W)-W=h[P,Z]$. The homogeneous quadratic part of the step is therefore $h
 Its normalised polar form is exactly $B_{Q_N}$, so computing that quadratic part over
 $\mathbb C(h)$ takes at least $\tfrac12\underline R(\MM{\lfloor N/2\rfloor})$ nonscalar operations.
 Lean proves the subtraction identity for arbitrary $P,Z$ and the separated polar decomposition
-for a supplied quadratic product form. The inference through the implicit stage and the rank
-bound use the text argument. The cost of a full implicit solve, general implicit schemes,
-and numerical stability remain outside these results.
+for a supplied quadratic product form. In practice the implicit stage is solved by a fixed
+number $k$ of fixed-point iterations. For every fixed $k\ge0$, Lean proves the whole chain for
+that unrolled step: the $O(h)$ jets of stage and step, division-free extraction of the
+degree-two part, and the specialisation $h\to0$. Any division-free circuit over $\mathbb C(h)$
+with $L$ nonscalar multiplications that computes the $k$-unrolled step satisfies
+$R(\MM{\lfloor N/2\rfloor})\le 2L$ and $\underline R(\MM{\lfloor N/2\rfloor})\le 2L$
+whenever the field has the hardness of Theorem~\ref{thm:A}. The schoolbook implementation
+gives the matching upper bound $(3k+3)R(\MM N)$, so for fixed $k$ the cost exponent is
+exactly $\omega$. The double-commutator torus instance needs no supplied hypothesis, and the odd
+sphere instance takes an inverse modulo scalars as a hypothesis. The passage from the exact
+implicit stage, the limit $k\to\infty$, to its formal branch is the text argument above.
+The cost of a full implicit solve to convergence, general implicit schemes, and numerical
+stability remain outside these results.
 \end{remark}
 
 \begin{proposition}[Two-dimensional Fourier Galerkin comparison]\label{prop:fourier}
@@ -1007,8 +1019,14 @@ Proposition~\ref{prop:steps}, polynomial one-step maps
 \addlinespace
 Remark~\ref{rem:steps}, implicit midpoint
   & \leanname{Unification.ZeitlinIntegrators.midpoint_quadratic_jet} proves the exact
-    difference identity in the stage variables.
-    Extracting the jet in the input and deriving its border-rank bound are in the text. \\
+    difference identity in the stage variables. For every fixed iteration count $k$:
+    \leanname{Unification.MidpointUnroll.midpointUnroll_cost_bounds} and
+    \leanname{Unification.MidpointUnroll.midpointUnroll_polySLP_cost_bounds} (lower bounds),
+    \leanname{Unification.MidpointUnroll.midpointUnroll_slpCost_exponent} (two-sided bound,
+    exponent $\omega$), with instances
+    \leanname{Unification.MidpointUnroll.doubleCommTorus_midpointUnroll_lower_bound} and
+    \leanname{Unification.MidpointUnroll.oddSphere_midpointUnroll_lower_bound}.
+    The formal branch of the exact implicit stage ($k\to\infty$) is in the text. \\
 \addlinespace
 Proposition~\ref{prop:fourier}, two-dimensional Fourier Galerkin comparison
   & The stated polar tensor bounds are in the text.

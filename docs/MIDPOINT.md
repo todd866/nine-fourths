@@ -95,7 +95,8 @@ The algebraic and complexity-theoretic chain for **every** fixed iteration count
      - `Whole.quadraticCount F (Whole.zeitlinField F Δ inv) ≤ L` (and $\tfrac{1}{2}\,\mathrm{quadraticCount}(Q_N) \le L$),
      - `Whole.separatedRank F (N / 2) ≤ 2 * L` (i.e., $L \ge \tfrac{1}{2} R(\mathrm{MM}_{\lfloor N/2\rfloor})$) and `geometricBorderRank (matrixMulTensor (N / 2) (N / 2) (N / 2)) ≤ 2 * L` under `Whole.Hardness F Δ inv (N / 2)`,
      - $\tfrac{1}{2}\lfloor N/2\rfloor^\omega \le L$ for all $N \ge 4$ whenever $\log R(\mathrm{MM}_n)/\log n \to \omega$.
-   - `doubleCommTorus_midpointUnroll_lower_bound` and `oddSphere_midpointUnroll_lower_bound`: unconditional instantiations at every fixed $k \in \mathbb{N}$ for `ZeitlinIntegrators.doubleCommTorusLaplacian N ζ` ($N \ge 4$, primitive $N$-th root $\zeta \in \mathbb{C}$) and `Whole.sphereLaplacian` ($N = 2m + 1 \ge 5$).
+   - `doubleCommTorus_midpointUnroll_lower_bound`: unconditional instantiation at every fixed $k \in \mathbb{N}$ for `ZeitlinIntegrators.doubleCommTorusLaplacian N ζ` ($N \ge 4$, primitive $N$-th root $\zeta \in \mathbb{C}$).
+   - `oddSphere_midpointUnroll_lower_bound`: the same at every fixed $k$ for the sphere Laplacian `Whole.localLaplacian` built from `Whole.sphereLadder` ($N = 2m + 1 \ge 5$), **given** an inverse modulo scalars for it (`Whole.InverseModScalars`, hypothesis `hinv`).
    - `midpointUnroll_slpCost_exponent`: two-sided asymptotic sandwich $\tfrac{1}{2} R(\mathrm{MM}_{\lfloor N/2\rfloor}) \le L_k(N) \le (3k + 3) R(\mathrm{MM}_N)$ and exact limit $\log L_k(N) / \log N \to \omega$.
 
 5. **Boundary between Lean and external / open items:**
