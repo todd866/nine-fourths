@@ -93,7 +93,7 @@ global assumption, with its source.
 
 ### The mathematics of wholes and cuts
 
-`lean/mathlib/Whole`: 258 theorems. `lean/core` (no Mathlib): 209 theorems, including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
+`lean/mathlib/Whole`: 258 theorems. `lean/core` (no Mathlib) prints axiom reports for 209 selected results, including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
 
 1. **Cut ranks do not determine the whole.** The matrix-multiplication tensor $T_n$
    and $n^2$ independent channels have the same rank across every single cut, yet $T_n$ cannot
@@ -225,14 +225,16 @@ true.
 
 ```sh
 # Core Lean (needs elan; Lean 4 standard library only)
-cd lean/core && ./verify.sh          # 209 theorems
+ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-cd lean/mathlib && lake exe cache get && ./verify.sh   # 258 + 1640 theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 258 + 1640 theorems
 
 # Rust
-cd rust && cargo test --release      # 68 tests
+cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests
 ```
+
+The core audit also checks the compiled theorem constants in each core module, including private helpers and compiler-generated proofs.
 
 Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 `native_decide`, and checks that every audited theorem depends only on `propext`,

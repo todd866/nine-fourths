@@ -120,6 +120,72 @@ class WorkboardTest(unittest.TestCase):
         self.assertIn("Peer unavailable", result.stdout)
         self.assertIn("Coverage incomplete", result.stdout)
 
+    def test_compare_tips_uses_commits_and_git_modes_in_the_mapped_scope(self):
+        peer = self.repo.parent / "other repo"
+        peer.mkdir()
+        git(peer, "init", "-b", "upstream")
+        mapping = "source[2]=proofs"
+        here = self.repo / "proofs"
+        there = peer / "source[2]"
+        for root in (here, there):
+            (root / "core").mkdir(parents=True)
+            (root / "core/identical").write_text("the same\n")
+            (root / "core/script").write_text("print(42)\n")
+            (root / "core/target").touch()
+        (here / "outside-scope").touch()
+        (here / "core/change").write_text("unprinted content primary")
+        (there / "core/change").write_text("unprinted content peer")
+        (here / "core/kind").write_text("target")
+        (there / "core/kind").symlink_to("target")
+        (here / "core/node").touch()
+        (there / "core/node").mkdir()
+        (there / "core/node/leaf").touch()
+        (there / "core/peer\nonly").touch()
+        git(self.repo, "add", "--", "proofs")
+        git(self.repo, "commit", "-m", "published proofs")
+        git(peer, "add", ".")
+        git(peer, "--literal-pathspecs", "update-index", "--chmod=+x", "--", "source[2]/core/script")
+        git(peer, "commit", "-m", "integrated peer changes")
+        # These edits should stay in the working section, even when refs are main branches.
+        (here / "core/identical").write_text("dirty change")
+        (there / "core/draft").touch()
+        args = ("--base", "main", "--peer", str(peer), "--peer-base", "upstream",
+                "--map", mapping, "--path", "proofs/core")
+        result = self.board(*args, "--compare-tips")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        working, tips = result.stdout.split("\nCommitted tip comparison\n")
+        self.assertIn("proofs/core/draft", working)
+        self.assertNotIn("draft", tips)
+        self.assertNotIn("core/identical", tips)
+        self.assertNotIn("outside-scope", tips)
+        self.assertIn("Primary only  proofs/core/node\n", tips)
+        self.assertIn("Peer only     proofs/core/node/leaf\n", tips)
+        self.assertIn(ascii("proofs/core/peer\nonly"), tips)
+        self.assertRegex(tips, r"Different\s+proofs/core/script  \(primary 100644 (\w+), peer 100755 \1\)")
+        self.assertRegex(tips, r"Different\s+proofs/core/kind  \(primary 100644 (\w+), peer 120000 \1\)")
+        self.assertIn("Different     proofs/core/change", tips)
+        self.assertNotIn("unprinted", tips)
+        self.assertIn("2 identical mapped entries", tips)
+        for label, repo in (("Primary", self.repo), ("Peer", peer)):
+            sha = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+            self.assertIn(f"{label} commit {sha}", tips)
+        self.assertNotIn("Committed tip comparison", self.board(*args).stdout)
+
+    def test_compare_tips_with_missing_ref_reports_incomplete(self):
+        peer = self.repo.parent / "other repo"
+        peer.mkdir()
+        git(peer, "init", "-b", "upstream")
+        git(peer, "commit", "--allow-empty", "-m", "peer")
+        (peer / "working").touch()
+        result = self.board("--peer", str(peer), "--peer-base", "missing",
+                            "--map", ".=.", "--compare-tips")
+        self.assertNotEqual(result.returncode, 0)
+        working, tips = result.stdout.split("\nCommitted tip comparison\n")
+        self.assertIn("working ??", working)
+        self.assertIn("unavailable", working)
+        self.assertIn("Coverage incomplete", tips)
+        self.assertNotIn("Primary only", tips)
+
     def test_unrelated_history_does_not_hide_working_changes(self):
         git(self.second, "switch", "--orphan", "unrelated")
         git(self.second, "commit", "--allow-empty", "-m", "other root")

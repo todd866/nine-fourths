@@ -32,17 +32,21 @@ python3 tools/workboard.py --peer ../second-checkout --peer-base main \
 
 Repeat `--map` for additional paths. The board shows changes since each branch diverged from its selected base, alongside working changes. Local paths and branch names appear in the output. Keep that output local when inspecting unpublished work.
 
+Add `--compare-tips` to the same command before porting work between repositories. It compares the committed files at `--base` and `--peer-base` under your path mappings, including work already merged in either repository. It prints both commit IDs and lists files present on only one side or with different contents or Git modes. An intentional difference can stay in place.
+
 ## Integrating research changes
 
 | Work | Coordinate with the other contributors on | Local verification from the repo root |
 | --- | --- | --- |
-| Core Lean | New module name, the file list and audit count in `lean/core/verify.sh` | `ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh` |
+| Core Lean | New module name and its dependencies | `ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh` |
 | Lean + Mathlib | Import roots `Whole.lean` and `Unification.lean`, central `Audit.lean` for Whole results, and per-module `#print axioms` for Unification results | `(cd lean/mathlib && lake exe cache get && ./verify.sh)` |
 | Rust | Shared modules in `rust/src/` and any change to recorded results | `cargo test --release --locked --manifest-path rust/Cargo.toml` |
 | Python | The script, its imported helpers and inputs | Run the affected `python3 checks/verify_*.py` script by its full name. |
 | Workboard | Worktree visibility and overlap detection | `python3 -m unittest discover -s tests` |
 
 A contributor working on a new Lean module can own its proof and local audit. If two branches need the same import root or verifier, name the contributor who will integrate those lines and run the combined audit. For mirrored sources, agree which checkout owns the edit and name the commit to import. Review the file-level diff on the receiving side before bringing it across.
+
+GitHub's Verify workflow selects checks by comparing the checkout with a successful `main` push in its history. A later documentation change will retry a still-outstanding code check. For a pull request, the comparison includes the proposed changes and any unverified changes on its base. Manual runs, changes to the verification workflow or selector, and runs without a usable baseline exercise the full suite.
 
 ## Handoff
 

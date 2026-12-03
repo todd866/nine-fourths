@@ -8,6 +8,12 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/` and `Unific
 | [MAP.md](MAP.md) | Dependency diagram of the full library from `Whole/` through the clock theorem and each bridge to `Unification.Chain.unification` and `Unification.Quantum.quantum_from_nine_fourths`, plus a complete table of premises, hypotheses, and named principles against the theorems that use them | `Whole/*.lean`, `Unification/*.lean`, `Unification/Quantum/*.lean` |
 | [SIGNIFICANCE.md](SIGNIFICANCE.md) | What each result proves, why it matters, what was not known or not machine-checked before, and a plain accounting of what the formalisation does not show | `Whole/*.lean`, `Unification/*.lean`, `Unification/Quantum/*.lean` |
 | [USES.md](USES.md) | Concrete ways to use the library — separating-test assays with clocked/unclocked controls, coordinate GR in Lean, teaching finite-dimensional quantum mechanics from records, Landauer/bandwidth bounds, entanglement witnesses, and open research/formalisation problems | `Whole/SeparatingTest.lean`, `Unification/Geometry.lean`, `Unification/Jacobson.lean`, `Unification/Quantum.lean`, `Unification/Landauer.lean`, `Unification/Triads.lean`, `Unification/InfiniteWhole.lean` |
+| [Scale and nested clocks](SCALE.md) | Cell counts at a given resolution, joint periods of ideal oscillators, and clock-invariant readouts | `Unification/Scale.lean` |
+| [Clock-invariant patterns and ingression](PLATONIC.md) | Levin’s hypotheses as model statements about loop polynomials, thresholded writes and heat bounds | `Unification/Platonic.lean` |
+
+## Illustrated guides
+
+[Black holes](../guides/blackholes/README.md) · [Collapse](../guides/collapse/README.md) · [Entanglement](../guides/entanglement/README.md) · [Metatime](../guides/metatime/README.md) · [Orch OR](../guides/orchor/README.md)
 
 ## Verification convention
 

@@ -103,11 +103,74 @@ def scan_worktree(root, head, base, roots, prefixes):
     return changes, errors
 
 
+def mapped_path(name, maps):
+    for src, dst in maps:
+        tail = suffix(name, src)
+        if tail is not None:
+            return joined(dst, tail)
+    return None
+
+
+def mapped_tree(repo, commit, maps):
+    """Read tracked leaf entries by object ID and file mode, without fetching blobs."""
+    specs = [src for src, _ in maps if src]
+    listing = git(repo, "ls-tree", "--full-tree", "-rz", commit, "--", *specs)
+    files = {}
+    for entry in listing.split(b"\0"):
+        if entry:
+            metadata, name = entry.split(b"\t", 1)
+            mode, _, oid = metadata.decode("ascii").split()
+            path = mapped_path(os.fsdecode(name), maps)
+            if path is not None:
+                files[path] = (mode, oid)
+    return files
+
+
+def compare_tips(repo, peer, tips, maps):
+    print("\nCommitted tip comparison")
+    if not maps:
+        print("  No mapped paths in scope")
+        return True
+    if not all(tips.get(group) for group in ("Primary", "Peer")):
+        print("  Unavailable: both comparison refs must resolve to commits.")
+        return False
+    for group in ("Primary", "Peer"):
+        print(f"  {group} commit {tips[group]}")
+    if len(tips["Primary"]) != len(tips["Peer"]):
+        print("  Unavailable: the repositories use different object hash formats.")
+        return False
+    try:
+        primary = mapped_tree(repo, tips["Primary"], [(dst, dst) for _, dst in maps])
+        secondary = mapped_tree(peer, tips["Peer"], maps)
+    except (OSError, ValueError) as exc:
+        print(f"  Unable to read committed trees: {shown(str(exc))}")
+        return False
+
+    identical = 0
+    print("  Review differences for intended divergence before transferring changes.")
+    for path in sorted(primary.keys() | secondary.keys()):
+        if path not in primary:
+            print(f"  Peer only     {shown(path)}")
+        elif path not in secondary:
+            print(f"  Primary only  {shown(path)}")
+        elif primary[path] != secondary[path]:
+            mode, oid = primary[path]
+            peer_mode, peer_oid = secondary[path]
+            print(f"  Different     {shown(path)}  (primary {mode} {oid[:12]}, "
+                  f"peer {peer_mode} {peer_oid[:12]})")
+        else:
+            identical += 1
+    shared = len(primary.keys() & secondary.keys())
+    print(f"  {identical} identical mapped entries, {shared - identical} different, "
+          f"{len(primary) - shared} primary only, {len(secondary) - shared} peer only")
+    return True
+
+
 def inspect(repo, ref, maps, group, compact, owners):
     print(f"{group}: {shown(str(Path(repo).resolve()))}")
     if not maps:
         print("  No mapped paths in scope")
-        return True
+        return True, None
     entries = list(worktrees(repo))
     roots = {Path(entry["worktree"]) for entry in entries}
     complete = True
@@ -137,11 +200,9 @@ def inspect(repo, ref, maps, group, compact, owners):
         changes, errors = scan_worktree(root, head, base, roots, [src for src, _ in maps])
         paths = {}
         for name, statuses in changes.items():
-            for src, dst in maps:
-                tail = suffix(name, src)
-                if tail is not None:
-                    paths[joined(dst, tail)] = statuses
-                    break
+            path = mapped_path(name, maps)
+            if path is not None:
+                paths[path] = statuses
         if compact and not paths and not errors:
             continue
         print(f"\n{label} [{head[:10]}]")
@@ -155,7 +216,7 @@ def inspect(repo, ref, maps, group, compact, owners):
         elif not paths:
             print("  No reported changes in scope")
     print(f"  Scanned {visited} worktree(s)")
-    return complete
+    return complete, base
 
 
 def main():
@@ -166,11 +227,15 @@ def main():
                         help="show only this primary repo path and its descendants")
     parser.add_argument("--peer", help="second local clone with corresponding files")
     parser.add_argument("--peer-base", help="peer comparison ref (default: origin/main)")
+    parser.add_argument("--compare-tips", action="store_true",
+                        help="also compare committed mapped files at --base and --peer-base")
     parser.add_argument("--map", action="append", type=mapping, default=[], metavar="PEER_PREFIX=HERE_PREFIX",
                         help="translate peer paths into primary repo paths; repeat for disjoint prefixes")
     args = parser.parse_args()
     if bool(args.peer) != bool(args.map) or (args.peer_base and not args.peer):
         parser.error("use --peer with at least one --map (and optionally --peer-base)")
+    if args.compare_tips and not args.peer:
+        parser.error("--compare-tips requires --peer and --map")
     for side in zip(*args.map):
         for index, prefix in enumerate(side):
             if any(suffix(prefix, other) is not None or suffix(other, prefix) is not None
@@ -187,6 +252,7 @@ def main():
     owners = defaultdict(list)
     complete = True
     seen = set()
+    tips = {}
     for repo, ref, maps, group in projects:
         try:
             common = git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
@@ -194,7 +260,8 @@ def main():
             if identity in seen:
                 parser.error("--peer belongs to the primary clone; its worktrees are already included")
             seen.add(identity)
-            if not inspect(repo, ref, maps, group, bool(args.path or args.peer), owners):
+            inspected, tips[group] = inspect(repo, ref, maps, group, bool(args.path or args.peer), owners)
+            if not inspected:
                 complete = False
         except (OSError, ValueError) as exc:
             print(f"{group} unavailable: {shown(str(exc))}")
@@ -208,6 +275,8 @@ def main():
             print("    " + label)
     if not overlaps:
         print("  None among the inspected changes")
+    if args.compare_tips and not compare_tips(args.repo, args.peer, tips, peer_maps):
+        complete = False
     if not complete:
         print("Coverage incomplete. See the repository and worktree messages above.")
     return int(not complete)
