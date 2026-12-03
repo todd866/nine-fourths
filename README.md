@@ -69,12 +69,13 @@ from them.**
   (`RestoresAfterEachProduct`, an explicit hypothesis) registers $r$ events and pays
   at least $r\,k_B T \ln 2$ for $r$ products. P concerns the record, not the
   system. A whole is not a restoring machine: it carries perturbations forward
-  or coheres, and pays nothing. A record is a state held to a tolerance, so writing
+  or coheres. It erases nothing, so it pays no Landauer price per perturbation;
+  what it pays for is the sustaining flow that keeps it coherent. A record is a state held to a tolerance, so writing
   one is a restoring step, and P3 prices every registered product. What remains is
   H1's claim that what spacetime holds of the whole is its record.
 - **H1.** A turbulent flow is a high-dimensional whole upstream of spacetime: its
   law carries triangle content, and spacetime holds its record. The record is not
-  static. Gravity, a weak and therefore slow channel, updates it, but only where
+  static. Gravity, a weak and therefore low-rate channel, updates it, but only where
   it causes a registration; otherwise gravitational coupling is a correlation,
   as unregistered as a phase. So spacetime has a time layer of its own (a
   reading, not a theorem). In Lean, H1
@@ -149,7 +150,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 1728 audited theorems.
+`lean/mathlib/Unification`: 1815 audited theorems.
 
 | File | Proves | Inputs |
 |---|---|---|
@@ -233,7 +234,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 258 + 1728 theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 258 + 1815 theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests

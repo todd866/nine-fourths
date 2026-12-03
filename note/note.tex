@@ -1,0 +1,974 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array,booktabs,longtable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\emergencystretch=1.5em
+
+\newtheorem{mainresult}{Theorem}
+\renewcommand{\themainresult}{A}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}[lemma]{Proposition}
+\theoremstyle{definition}
+\newtheorem{remark}[lemma]{Remark}
+\newtheorem{question}[lemma]{Question}
+\newtheorem{checkresult}[lemma]{Check}
+\newcommand{\leanname}[1]{\nolinkurl{#1}}
+\newcommand{\standing}[1]{\textnormal{\textit{(#1)}}\enspace\ignorespaces}
+
+\newcommand{\Lap}{\Delta_N}
+\newcommand{\MM}[1]{\langle #1,#1,#1\rangle}
+
+\title{Matrix multiplication inside the ideal fluid}
+\author{Ian Todd\\ \small Sydney Medical School, University of Sydney}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The cost of one exact evaluation of the Euler--Zeitlin vector field has exponent $\omega$, the
+matrix multiplication exponent. Theorem~\ref{thm:A} covers the Hoppe--Yau sphere Laplacian and two
+torus Laplacians, the double-commutator operator and Zeitlin's centred Fourier symbol. For each
+operator, a single evaluation on a linearly encoded state returns an arbitrary product of two
+$\lfloor N/2\rfloor$-square matrices after linear decoding. Polarisation yields a lower bound in
+tensor rank, and the commutator gives the matching arithmetic exponent. A border-rank argument
+extends the lower bound to consistent explicit polynomial one-step maps evaluated symbolically
+in the step size. Cifani, Viviani and Modin's question about subcubic Lie--Poisson integration
+remains open here. The results leave the cost of a full step of their implicit method and
+numerical stability unresolved. For comparison, the corresponding polar tensor of a dealiased
+two-dimensional Fourier truncation has rank linear in the number of retained modes.
+\end{abstract}
+
+\section{Introduction}
+
+Theorem~\ref{thm:A} gives exponent $\omega$ for one exact evaluation of the Euler--Zeitlin law
+$Q_N(W)=[\Lap^{-1}W,W]$ on the sphere and for both torus Laplacians, in nonscalar
+multiplications and in total arithmetic. The upper bound uses two matrix products and a
+structured solve. For the lower bound, linear encodings and a decoder recover a
+$\lfloor N/2\rfloor$-square product despite the constraint $P=\Lap^{-1}W$.
+
+Cifani, Viviani and Modin report cubic cost per step for their spherical Lie--Poisson method and
+ask for an improvement~\cite[\S1, p.~3]{cvm}.
+\begin{quote}
+\lq\lq To construct a Lie-Poisson integrator with complexity lower than $O(N^3)$ is still an open problem''
+\end{quote}
+Their target, $O(N^2)$, is linear in the number of spatial degrees of freedom.
+Achieving it for one exact field evaluation requires $\omega=2$. Proposition~\ref{prop:steps}
+gives the same necessary condition for consistent explicit polynomial one-step maps with
+circuits valid symbolically in the step size. Subcubic Lie--Poisson integration, the cost
+of a full step of the implicit method in~\cite{cvm}, and numerical stability remain outside
+these conclusions.
+
+\paragraph{Related work.}
+McLachlan~\cite[arXiv version, \S3]{mclachlan} gives a Casimir-preserving explicit splitting
+integrator for the torus sine-bracket equations. At odd prime $N$, one step uses $3(N^2-1)/2$
+Fourier transforms of length $N$, for $O(N^3\log N)$ arithmetic. In algebraic complexity,
+Lim and Ye~\cite{limye} show that
+the structure tensors of several families of Lie algebras, including $\mathfrak{sl}_N$, have
+exponent $\omega$. For the $\mathfrak{sl}_N$ structure tensor, de Groote and Heintz~\cite{dgheintz}
+give the rank lower bound $2N^2-N-1$, and Bari~\cite{bari} gives finite-size border-rank bounds,
+including for $\mathfrak{sl}_3$ and $\mathfrak{sl}_4$. These results concern brackets with independent
+arguments. Theorem~\ref{thm:A} treats the quadratic field with the Laplacian constraint. We use
+restriction and degeneration in the sense of B\"urgisser, Clausen and Shokrollahi~\cite{bcs}, and
+Bini's theorem~\cite{bini} to pass from border rank to an exponent bound for polynomial one-step
+maps.
+
+\section{The matrix fluid}\label{sec:fluid}
+
+Arnold showed that an ideal fluid moves along a geodesic of the group of volume-preserving
+diffeomorphisms \cite{arnold}. In two dimensions the Lie algebra of stream functions (Hamiltonian
+vector fields; on the torus the full divergence-free algebra also contains the constant
+translations) is approximated by $\mathfrak{su}(N)$ as $N\to\infty$ \cite{bhss}, and Zeitlin used
+this to replace the vorticity by an $N\times N$ matrix $W$ \cite{zeitlin91,zeitlin04}:
+\begin{equation}\label{eq:zeitlin}
+\dot W=[P,W],\qquad \Lap P=W .
+\end{equation}
+Here $\Lap$ is a discrete Laplacian, invertible on trace-free matrices; signs and normalisations
+vary between authors and do not matter below. The flow is $W(t)=g(t)W(0)g(t)^{-1}$, so it keeps
+the eigenvalues of $W$, the discrete form of the fluid's Casimirs. The model has $N^2-1$ degrees
+of freedom and is the basis of the structure-preserving simulations of Modin, Viviani and
+Cifani \cite{mv20,cvm,mvsurvey}. We write
+\[
+Q_N(W)=[\Lap^{-1}W,\,W]
+\]
+for the vector field, a quadratic map, and work over $\mathbb C$ (see Remark~\ref{rem:real}).
+
+\paragraph{Sphere.} Let $s=(N-1)/2$ and let $S_1,S_2,S_3$ be the spin-$s$ matrices, in the basis
+where $S_3=\mathrm{diag}(m_0,\dots,m_{N-1})$, $m_i=i-s$, and $S_\pm=S_1\pm iS_2$ shift the index by
+one. The Hoppe--Yau Laplacian \cite{hy} is $\Lap W=\sum_a[S_a,[S_a,W]]$. Since $\sum_aS_a^2=s(s+1)$,
+\begin{equation}\label{eq:lapsphere}
+\Lap W=2s(s+1)\,W-2S_3WS_3-S_+WS_--S_-WS_+ .
+\end{equation}
+On a matrix unit, $\Lap E_{ab}=\alpha_{ab}E_{ab}+\beta^+_{ab}E_{a+1,b+1}+\beta^-_{ab}E_{a-1,b-1}$ with
+$\alpha_{ab}=2s(s+1)-2m_am_b$; the values of $\beta^\pm$ are not needed.
+
+\paragraph{Torus.} Let $q=e^{2\pi i/N}$, $U=\mathrm{diag}(1,q,\dots,q^{N-1})$ and $V$ the cyclic shift
+$Ve_i=e_{i+1}$. We use the double-commutator Laplacian
+$\Lap W=[U,[U^*,W]]+[V,[V^*,W]]$, that is, with indices modulo $N$,
+\begin{equation}\label{eq:laptorus}
+(\Lap W)_{ij}=\sigma_{j-i}W_{ij}-W_{i+1,j+1}-W_{i-1,j-1},\qquad \sigma_d=4-2\cos(2\pi d/N).
+\end{equation}
+It multiplies the basis matrix $U^aV^b$ by $4\sin^2(\pi a/N)+4\sin^2(\pi b/N)$. Zeitlin's original
+choice multiplies it by $a^2+b^2$, taken with centred integer representatives of the frequencies;
+the two agree on fixed modes as $N\to\infty$ after rescaling. Theorem~\ref{thm:A} covers both:
+\eqref{eq:laptorus} by a local argument (Lemma~\ref{lem:blocks}), and the symbol $a^2+b^2$, which
+is not local along diagonals, by interpolation (Lemma~\ref{lem:lift}).
+
+\section{The vector field contains the matrix product}\label{sec:result}
+
+A bilinear map $\varphi$ is a \emph{restriction} of a bilinear map $\psi$ if
+$\varphi=\gamma\circ\psi\circ(\alpha\times\beta)$ for linear maps $\alpha,\beta,\gamma$. Rank $R$ and
+border rank do not increase under restriction. $\MM m$ denotes the product map of two $m\times m$
+matrices, and $R(\MM n)=n^{\omega+o(1)}$ defines $\omega$. For a quadratic map $Q$, its polar form is
+$B_Q(X,Y)=Q(X+Y)-Q(X)-Q(Y)$. Its multiplicative complexity $L(Q)$ is the least number of
+nonscalar multiplications and divisions in a rational straight-line program computing $Q$.
+The circuit may depend on $N$. Field constants are available exactly, and linear operations
+are free in $L(Q)$ but counted in total scalar arithmetic~\cite{bcs}.
+
+\begin{samepage}
+\begin{mainresult}\label{thm:A}
+\standing{proof in text only; for the centred symbol the polar restriction in (i) is formalised in Lean}
+Let $N\ge3$, let $m=\lfloor N/2\rfloor$, and take the Hoppe--Yau sphere Laplacian, the
+double-commutator torus Laplacian, or the centred-symbol torus Laplacian. Over $\mathbb C$:
+\begin{enumerate}
+\item[(i)] A single evaluation of $Q_N$ returns $\MM m$ after linear input encoding and output
+decoding. The polar tensor $B_{Q_N}$ also has $\MM m$ as a restriction.
+\item[(ii)] The rank and multiplicative complexity satisfy
+\[
+R(\MM m)\le R(B_{Q_N})\le2L(Q_N)\le4R(\MM N).
+\]
+\item[(iii)] As $N\to\infty$, the logarithmic exponents of $R(B_{Q_N})$, $L(Q_N)$, and total scalar
+arithmetic for one evaluation are all $\omega$.
+\end{enumerate}
+\end{mainresult}
+\end{samepage}
+
+\begin{lemma}\label{lem:blocks}
+\standing{proof in text only}
+Let $A$ and $C$ be $N\times N$ matrices and put $B'(A,C)=[A,\Lap C]-[\Lap A,C]$.
+\begin{enumerate}
+\item[(a)] \emph{Sphere.} Let $I,J,K\subset\{0,\dots,N-1\}$ be pairwise disjoint, with no two
+elements of $J$ adjacent. If $A$ is supported on $I\times J$ and $C$ on $J\times K$, then for
+$i\in I$, $k\in K$,
+\[
+B'(A,C)_{ik}=2(m_i-m_k)\sum_{j\in J}m_j\,A_{ij}C_{jk}.
+\]
+\item[(b)] \emph{Torus.} Let $I,J,K\subset\mathbb Z_N$ satisfy: $j-j'\notin\{\pm1,\pm2\}$ for
+$j,j'\in J$; $J\cap K=\emptyset$; $I\cap(J+1)=\emptyset$; $I\cap(I+1)=\emptyset$. If $A$ is supported on
+$I\times J$ and $C$ on $(J+1)\times(K+1)$, then for $i\in I$, $k\in K$,
+\[
+B'(A,C)_{ik}=-\sum_{j\in J}A_{ij}C_{j+1,k+1}.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Both sides are bilinear, so take matrix units.
+
+(a) Let $A=E_{ij}$, $C=E_{j'k}$ with $i\in I$, $j,j'\in J$, $k\in K$. By \eqref{eq:lapsphere},
+$A\,\Lap C=\alpha_{j'k}\delta_{jj'}E_{ik}+\beta^+\delta_{j,j'+1}E_{i,k+1}+\beta^-\delta_{j,j'-1}E_{i,k-1}$,
+and the last two terms vanish because $J$ has no adjacent elements. In the same way
+$(\Lap A)\,C=\alpha_{ij}\delta_{jj'}E_{ik}$. Every term of $(\Lap C)A$ has column index $j\in J$, which
+is not in $K$, and every term of $C\,\Lap A$ has row index $j'\in J$, which is not in $I$; neither
+meets the $(I,K)$ block. So that block of $B'(A,C)$ is
+$\delta_{jj'}(\alpha_{jk}-\alpha_{ij})E_{ik}=\delta_{jj'}\,2m_j(m_i-m_k)\,E_{ik}$.
+
+(b) Let $A=E_{ij}$, $C=E_{j'+1,k+1}$. By \eqref{eq:laptorus},
+$\Lap C=\sigma_{k-j'}E_{j'+1,k+1}-E_{j'+2,k+2}-E_{j',k}$, so
+$A\,\Lap C=\sigma\delta_{j,j'+1}E_{i,k+1}-\delta_{j,j'+2}E_{i,k+2}-\delta_{jj'}E_{ik}=-\delta_{jj'}E_{ik}$
+by the condition on $J$. Likewise $(\Lap A)\,C=-\delta_{jj'}E_{i+1,k+1}$, whose row $i+1$ is not in
+$I$. Every term of $(\Lap C)A$ has column $j\notin K$, and every term of $C\,\Lap A$ has row
+$j'+1\notin I$. So the $(I,K)$ block of $B'(A,C)$ is $-\delta_{jj'}E_{ik}$.
+\end{proof}
+
+\begin{lemma}[Zeitlin's symbol]\label{lem:lift}
+\standing{proof in text only}
+Let $\Lap$ be Zeitlin's torus Laplacian, which multiplies $U^aV^b$ by $a^2+b^2$ for centred integers
+$-N/2\le a,b<N/2$. Let $m\le N/3$ and let $I,J\subset\mathbb Z_N$ be disjoint sets of $m$ indices.
+Then there is a linear map $X\mapsto A(X)$ from matrices on $I\times J$ to $N\times N$ matrices such
+that
+\begin{enumerate}
+\item[(i)] the rows of $A(X)$ indexed by $I$ vanish;
+\item[(ii)] the columns of $A(X)$ indexed by $J$ vanish;
+\item[(iii)] the $(I,J)$ block of $\Lap A(X)$ is $X$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Write $z_i=q^i$. The matrix $U^aV^b$ has entries $(U^aV^b)_{i,i-b}=z_i^a$ and no others. So a matrix
+$A$ is given on each diagonal $b$ by a function $A_{i,i-b}=f_b(z_i)$, where $f_b(z)=\sum_ac_{ab}z^a$
+has its exponents in the centred window $a_0\le a\le a_0+N-1$, $a_0=-\lfloor N/2\rfloor$, and
+\begin{equation}\label{eq:lapdiag}
+(\Lap A)_{i,i-b}=\Bigl(\bigl(z\tfrac{d}{dz}\bigr)^2f_b+\bar b^{\,2}f_b\Bigr)(z_i),
+\end{equation}
+with $\bar b$ the centred representative of $b$. (For even $N$ the exponent $-N/2$ could as well be
+$+N/2$; its square is the same.) Fix $b$. Let $S_b=I\cap(J+b)$, the set of rows $i$ with
+$(i,i-b)\in I\times J$, and put
+\[
+H_b(z)=\prod_{u\in I}(z-z_u)\prod_{v\in J+b}(z-z_v),\qquad f_b=z^{a_0}H_b\,p_b ,
+\]
+with $p_b$ a polynomial of degree less than $|S_b|$ ($p_b=0$ if $S_b$ is empty). Then $f_b$ vanishes
+at $z_i$ for $i\in I$, which is (i), and for $i\in J+b$, that is for column $i-b\in J$, which is
+(ii). The exponents of $f_b$ lie in the window, because
+$\deg(H_bp_b)\le2m+|S_b|-1\le3m-1\le N-1$; so \eqref{eq:lapdiag} applies. At $i\in S_b$ the
+polynomial $H_b$ has a zero of order exactly two. Hence $f_b(z_i)=f_b'(z_i)=0$ and
+$f_b''(z_i)=z_i^{a_0}H_b''(z_i)p_b(z_i)$ with $H_b''(z_i)\ne0$, and since
+$(z\frac{d}{dz})^2=z^2\frac{d^2}{dz^2}+z\frac{d}{dz}$, \eqref{eq:lapdiag} gives
+\[
+(\Lap A)_{i,i-b}=z_i^{a_0+2}\,H_b''(z_i)\,p_b(z_i)\qquad(i\in S_b).
+\]
+The $|S_b|$ values $p_b(z_i)$, $i\in S_b$, are free: Lagrange interpolation gives $p_b$, linearly in
+the prescribed values. Every entry of $I\times J$ lies on exactly one diagonal, which gives (iii).
+\end{proof}
+
+\begin{lemma}[Reduction from a lift]\label{lem:reduction}
+\standing{formalised in Lean}
+Let $I,J$ be disjoint sets of $m$ indices, and suppose a linear map $X\mapsto A(X)$
+satisfies the three conditions of Lemma~\ref{lem:lift} for $\Lap$ in some basis.
+Given a linear inverse modulo scalars, there are linear maps $E,F,D$ such that
+\[
+D Q_N(E(X)+F(Y))=XY,\qquad D B_{Q_N}(E(X),F(Y))=XY .
+\]
+Here inverse modulo scalars means that $\Lap^{-1}\Lap S-S$ is scalar for each $S$.
+\end{lemma}
+
+\begin{proof}
+Write all matrices in the chosen basis. Let $C=C(Y)$ be $Y$ placed on the $J\times J$ block
+and zero elsewhere. Set $S=C+A(X-(\Lap C)_{I,J})$, and let $D$ extract and negate the
+$(I,J)$ block. The rows of $S$ on $I$ vanish, its columns on $J$ agree with those of $C$,
+and $(\Lap S)_{I,J}=X$. Hence the $(I,J)$ block of $-[S,\Lap S]$ equals $XY$.
+The scalar ambiguity in the inverse commutes with $\Lap S$, so $Q_N(\Lap S)=[S,\Lap S]$.
+Take $E(X)=\Lap A(X)$ and $F(Y)=\Lap(C-A((\Lap C)_{I,J}))$. Setting either input to zero
+shows that $D Q_N(E(X))$ and $D Q_N(F(Y))$ vanish, which gives the polar identity.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+(i) The half-size lifts for all three operators are constructed in Proposition~\ref{prop:half}.
+Each operator annihilates the identity and is invertible on trace-free matrices. For the
+sphere this follows from the harmonic eigenvalues $\ell(\ell+1)$, $0\le\ell<N$~\cite{hy}.
+For both tori it follows from the eigenvalues on the Weyl basis given in
+Section~\ref{sec:fluid}. All images of $\Lap$ are trace-free, and the trace-free inverse
+satisfies $\Lap^{-1}\Lap S=S-(\operatorname{tr}S/N)1$. Thus Lemma~\ref{lem:reduction} applies.
+
+(ii) The first inequality is restriction monotonicity. Over an infinite field, the
+homogeneous quadratic part of a rational straight-line program using $L$ nonscalar
+multiplications and divisions is a sum of at most $L$ products of pairs of linear forms
+with constant output coefficients~\cite{strassen73,bcs}. To see this, expand at a point where
+all denominators are nonzero. A product contributes one new product of linear parts
+in degree two. At a division gate $u=vz$, the quadratic part of the quotient is
+$(u_2-v_1z_1-v_2z_0)/v_0$, where subscripts give degrees in the increment. This also contributes
+one new product of linear parts. The quadratic part of a translated quadratic map is the
+original homogeneous quadratic map. Polarising each product yields two separated products,
+so $R(B_{Q_N})\le2L(Q_N)$. Finally, evaluating $Q_N$ from the linear stream solve uses two
+$N\times N$ matrix products, giving $L(Q_N)\le2R(\MM N)$.
+
+(iii) The bounds in (ii) and $R(\MM n)=n^{\omega+o(1)}$ give the exponent for $L(Q_N)$ and for
+the polar tensor rank. For total scalar arithmetic, the same lower bound applies and
+matrix multiplication has arithmetic exponent $\omega$~\cite{bcs}. On each matrix diagonal
+the sphere operator acts tridiagonally and the double-commutator torus operator acts by a
+cyclic tridiagonal stencil. On the main diagonal, the kernel consists of constants. One can
+pin a coordinate by solving the invertible principal minor and then subtract the mean.
+The solves therefore cost $O(N^2)$ operations in total. For the centred symbol, Fourier
+transform each cyclic diagonal, apply the inverse symbol away from the constant mode,
+and transform back at cost $O(N^2\log N)$. Since $\omega\ge2$, the total arithmetic exponent
+is also $\omega$.
+\end{proof}
+
+\paragraph{A smaller polar restriction.}
+\standing{proof in text only}
+Lemmas~\ref{lem:blocks} and~\ref{lem:lift} give shorter constructions at side
+$r=\lfloor N/3\rfloor$. For the local operators write
+$B_{Q_N}(\Lap A,\Lap C)=B'(A,C)$, using the inverse modulo scalars. On the sphere,
+choose $I,J,K$ as $r$-element subsets of distinct residue classes modulo $3$, choosing
+the class of $J$ to avoid the middle index when $N$ is odd. Place the inputs on
+$I\times J$ and $J\times K$, divide column $j$ of the first input by $m_j$ and
+output entry $(i,k)$ by $2(m_i-m_k)$, and apply Lemma~\ref{lem:blocks}(a).
+For the double-commutator torus, take $J=\{0,3,\dots,3r-3\}$, $K=J+1$, and $I=J+2$
+in $\mathbb Z_N$. The gaps are at least $3$, so the placement of
+Lemma~\ref{lem:blocks}(b) and a sign change give the product.
+For the centred symbol, Lemmas~\ref{lem:lift} and~\ref{lem:reduction} already give
+the product at side $r$ from both the polar form and one field evaluation.
+
+\begin{remark}[Real form]\label{rem:real}
+\standing{proof in text only}
+The physical state space is $\mathfrak{su}(N)$ and the vector field is a real quadratic map whose
+complexification is $Q_N$ on trace-free complex matrices. A real program is a complex program,
+so the lower bound holds for the real map; the upper bound changes by a constant factor.
+\end{remark}
+
+\section{Half-size products from one evaluation}\label{sec:half}
+
+For a basis with change-of-basis matrix $g$, write $\widehat M=g^{-1}Mg$.
+In these coordinates the lift conditions are zero rows of $\widehat{A(X)}$ on $I$,
+zero columns on $J$, and $(\widehat{\Lap A(X)})_{I,J}=X$.
+
+\begin{proposition}[Side $\lfloor N/2\rfloor$]\label{prop:half}
+\standing{proof in text only}
+Let $N\ge3$ and $m=\lfloor N/2\rfloor$. For each of the three Laplacians there are a basis of
+$\mathbb C^N$, disjoint sets $I$, $J$ of $m$ indices and a linear map $X\mapsto A(X)$, from matrices
+on $I\times J$ to $N\times N$ matrices, with properties \textup{(i)--(iii)} in that basis. One can
+take:
+\begin{enumerate}
+\item[(a)] for the Hoppe--Yau Laplacian or the torus Laplacian \eqref{eq:laptorus}, $N$ odd: the
+standard basis, $I=\{0,2,\dots,2m-2\}$, $J=\{1,3,\dots,2m-1\}$;
+\item[(b)] for Zeitlin's torus Laplacian, $N$ odd: the standard basis and any two disjoint sets of
+$m$ indices;
+\item[(c)] for Zeitlin's torus Laplacian, $N$ even: the standard basis, $I=\{0,\dots,m-1\}$,
+$J=\{m,\dots,N-1\}$;
+\item[(d)] for the torus Laplacian \eqref{eq:laptorus}, $N$ even: $I$ the even and $J$ the odd
+indices, in the standard basis if $N\equiv2\pmod4$ and, if $4\mid N$, in the basis $f_k=V^kf_0$
+with $f_0$ an eigenvector of $UV^{-1}$;
+\item[(e)] for the Hoppe--Yau Laplacian, $N$ even: $I=\{0,\dots,m-1\}$, $J=\{m,\dots,N-1\}$ and the
+basis
+\[
+v'(t_1),\dots,v'(t_m),\qquad v(t_1)+\epsilon v'(t_2),\ \dots,\ v(t_{m-1})+\epsilon v'(t_m),\
+v(t_m)+\epsilon v'(t_1),
+\]
+where $v(t)=\exp(tS_-)e_{N-1}$, $v'=dv/dt$, the numbers $t_1,\dots,t_m$ are distinct, and
+$\epsilon$ is any number outside a finite set.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{(a)} Both operators have the form
+\[
+(\Lap A)_{ij}=a_{ij}A_{ij}+c^+_{ij}A_{i+1,j+1}+c^-_{ij}A_{i-1,j-1},
+\]
+on the torus with indices modulo $N$ and $c^\pm_{ij}=-1$ by \eqref{eq:laptorus}; on the sphere with
+the terms whose indices leave $\{0,\dots,N-1\}$ omitted and, by \eqref{eq:lapsphere},
+$c^+_{ij}=-(S_-)_{i,i+1}(S_+)_{j+1,j}\ne0$ for $i,j\le N-2$. Here $2m=N-1$. Let $A$ be supported on
+the positions $(i+1,j+1)$ with $(i,j)\in I\times J$. These have an odd row index at most $2m-1$ and
+an even column index between $2$ and $2m=N-1$. So they are positions of the matrix, no row lies in
+$I$ and no column in $J$: (i) and (ii) hold. For $(i,j)\in I\times J$ we have $A_{ij}=0$, and the
+position $(i-1,j-1)$ is one of the chosen ones exactly when $(i-2,j-2)\in I\times J$ (on the torus
+the row $-1\equiv N-1=2m$ and the column $0$ are not among the chosen rows and columns). Hence (iii)
+reads
+\[
+c^+_{ij}\,A_{i+1,j+1}=X_{ij}-c^-_{ij}\,A_{i-1,j-1},
+\]
+where the last term is absent unless $(i-2,j-2)\in I\times J$. This determines $A$ along each
+diagonal by recursion on $i$, linearly in $X$. (For even $N$ the same recursion gives side
+$N/2-1$.)
+
+\emph{(b) and (c): the kernel.} Fix a diagonal $b$ and write $A_{j,j-b}=g(j)$. Expanding $g$ in the
+functions $j\mapsto z_j^a$ over the centred window $a_0\le a\le a_0+N-1$, $a_0=-\lfloor N/2\rfloor$,
+and applying the symbol gives
+\[
+(\Lap A)_{i,i-b}=\sum_{j}K_b(i-j)\,g(j),\qquad
+K_b(d)=\frac1N\sum_{a=a_0}^{a_0+N-1}\bigl(a^2+\bar b^{\,2}\bigr)\,q^{ad}.
+\]
+Let $d\not\equiv0$ and $x=q^d$, so that $x\ne1$ and $x^N=1$. Applying $x\,d/dx$ once and twice to
+$\sum_{c=0}^{N-1}x^c=(x^N-1)/(x-1)$ and then using $x^N=1$ gives $\sum_cc\,x^c=N/(x-1)$ and
+$\sum_cc^2x^c=N^2/(x-1)-2Nx/(x-1)^2$, and substituting $a=c+a_0$,
+\begin{equation}\label{eq:kernel}
+K_b(d)=-2(-1)^d\,\frac{x}{(x-1)^2}\quad(N\text{ even}),\qquad
+K_b(d)=-x^{(N+1)/2}\,\frac{x+1}{(x-1)^2}\quad(N\text{ odd}).
+\end{equation}
+Over the complex numbers these are
+\[
+\frac{(-1)^d}{2\sin^2(\pi d/N)}\qquad\text{and}\qquad\frac{(-1)^d\cos(\pi d/N)}{2\sin^2(\pi d/N)} .
+\]
+
+Let $I$, $J$ be disjoint sets of $m$ indices. On a diagonal with $S_b=I\cap(J+b)$ empty put
+$A=0$. Otherwise let $S_b$ have $n$ elements and let $F_b$ be the complement of $I\cup(J+b)$, the
+set of rows of diagonal $b$ on which (i) and (ii) leave $A$ free; $|F_b|=N-2m+n\ge n$. Choose $n$
+elements $F'\subset F_b$ and put $g=0$ outside $F'$. Then (i) and (ii) hold on this diagonal, and
+(iii) is the square system
+\[
+\sum_{j\in F'}K_b(i-j)\,g(j)=X_{i,i-b}\qquad(i\in S_b),
+\]
+in which $i\ne j$ always, because $S_b\subset I$ and $F'\cap I=\emptyset$. We show that its matrix
+$M$ is non-singular. The solution is then linear in $X$, and since every entry of $I\times J$ lies
+on exactly one diagonal, solving on each diagonal gives $A(X)$.
+
+\emph{(c)} For $N$ even,
+\eqref{eq:kernel} with $x=z_i/z_j$ gives
+$M_{ij}=-2(-1)^iz_i\cdot(-1)^jz_j\cdot(z_i-z_j)^{-2}$. Up to non-zero row and column factors $M$ is
+therefore $\bigl((z_i-z_j)^{-2}\bigr)_{i\in S_b,\,j\in F'}$, and by Borchardt's identity
+\cite{borchardt,singer}, for the matrix of squared entries,
+\[
+\det\Bigl(\frac1{(z_i-z_j)^2}\Bigr)=\det\Bigl(\frac1{z_i-z_j}\Bigr)\,
+\operatorname{perm}\Bigl(\frac1{z_i-z_j}\Bigr).
+\]
+The determinant on the right is Cauchy's, non-zero because the points are distinct. For the
+permanent: $I$ and $J+b$ are cyclic intervals of length $m=N/2$, so their intersection is a
+cyclic interval $S_b=\{s,\dots,s+n-1\}$. Represent the indices by integers $i\in\{s,\dots,s+n-1\}$
+and $j\in\{s+n-N,\dots,s-1\}$. Then $0<i-j<N$ for every pair, and
+\[
+\frac1{z_i-z_j}=\frac{e^{-\mathrm i\pi(i+j)/N}}{2\mathrm i\,\sin(\pi(i-j)/N)}
+\]
+with every sine positive, so the permanent is a non-zero number times a sum of positive terms.
+
+\emph{(b)} For $N$ odd put $w_i=q^{i(N+1)/2}$, so that $w_i^2=z_i$ and $x^{(N+1)/2}=w_i/w_j$ for
+$x=z_i/z_j$. Then \eqref{eq:kernel} gives
+\[
+M_{ij}=-\,w_iw_j\,\frac{z_i+z_j}{(z_i-z_j)^2}.
+\]
+Let $\varphi$ be a ring homomorphism from $\mathbb Z[q]$ onto a field $\mathbb F$ of characteristic
+$2$ (for instance the quotient by a maximal ideal containing $2$, which exists because $2$ is not
+invertible in $\mathbb Z[q]$). Since $\prod_{k=1}^{N-1}(1-q^k)=N$ is odd, $\varphi(1-q^k)\ne0$ for
+$k\not\equiv0$. So the elements $\varphi(z_i)$ are distinct, and they and the $\varphi(w_i)$ are
+non-zero. Multiplying row $i$ of $M$ by $\prod_{j\in F'}(z_i-z_j)^2$ gives a matrix with entries in
+$\mathbb Z[q]$, whose determinant is $P=\det M\cdot\prod_{i\in S_b,\,j\in F'}(z_i-z_j)^2$. In
+characteristic $2$ a sum is a difference, so
+\[
+\varphi(P)=\det\Bigl(\frac{\varphi(w_i)\varphi(w_j)}{\varphi(z_i)-\varphi(z_j)}\Bigr)\cdot
+\prod_{i\in S_b,\,j\in F'}\bigl(\varphi(z_i)-\varphi(z_j)\bigr)^2 ,
+\]
+and the first factor is, up to non-zero row and column factors, a Cauchy determinant on distinct
+points of $\mathbb F$. Hence $\varphi(P)\ne0$, so $P\ne0$ and $\det M\ne0$.
+
+\emph{(d)} Let $N=2m$. Since $U$ and $V$ are unitary, expanding the two double commutators gives
+$\Lap W=4W-UWU^{-1}-U^{-1}WU-VWV^{-1}-V^{-1}WV$. From
+$UV=qVU$ we get $(UV^{-1})V=qV(UV^{-1})$. So if $UV^{-1}f_0=\lambda f_0$, the vectors $f_k=V^kf_0$
+are eigenvectors of $UV^{-1}$ with the distinct eigenvalues $\lambda q^k$: they form a basis, in
+which $V$ is the cyclic shift and $Uf_k=(UV^{-1})f_{k+1}=\lambda q^{k+1}f_{k+1}$. Hence, in the
+basis $(f_k)$ and in the standard basis alike,
+\[
+(\widehat{\Lap A})_{ij}=a_{ij}\widehat A_{ij}+c^-_{d}\,\widehat A_{i-1,j-1}+c^+_{d}\,\widehat A_{i+1,j+1},
+\qquad d=i-j,
+\]
+with indices modulo $N$, where $c^\pm_d=-1$ in the standard basis and $c^-_d=-(1+q^{d})$,
+$c^+_d=-(1+q^{-d})$ in the basis $(f_k)$. A matrix whose rows on $I$ and columns on $J$ vanish
+lives on the positions (odd, even). For $(i,j)\in I\times J$ the difference $d$ is odd,
+$\widehat A_{ij}=0$, and (iii) on the diagonal $d$ is the cyclic system
+\[
+c^-_d\,h_{r-1}+c^+_d\,h_r=X_{2r,\,2r-d}\qquad(r\in\mathbb Z_m)
+\]
+in the unknowns $h_r=\widehat A_{2r+1,\,2r+1-d}$. Its determinant is $(c^+_d)^m-(-c^-_d)^m$. In the
+standard basis this is $(-1)^m-1$, non-zero when $m$ is odd. In the basis $(f_k)$ with $m$ even,
+$c^+_d\ne0$ because $q^d\ne-1$ ($d$ is odd and $N/2$ even), and $-c^-_d/c^+_d=-q^d$ has $m$-th
+power $(-1)^mq^{dN/2}=(-1)^d=-1$; so the determinant is $2(c^+_d)^m\ne0$.
+
+\emph{(e)} Let $N=2m\ge4$ and $n=N-1$. The vector $e_{N-1}$ has $S_+e_{N-1}=0$ and
+$S_3e_{N-1}=\tfrac n2e_{N-1}$, and $v(t)=\exp(tS_-)e_{N-1}$ is a polynomial of degree $n$ in $t$
+whose coefficients form a basis of $\mathbb C^N$. From $[S_3,S_-]=-S_-$ and $[S_+,S_-]=2S_3$,
+\[
+S_-v=v',\qquad S_3v=\tfrac n2\,v-t\,v',\qquad S_+v=nt\,v-t^2\,v'.
+\]
+Write $v_i=v(t_i)$, $v_i'=v'(t_i)$. If a linear form $\ell$ kills all $v_i$ and $v_i'$, the
+polynomial $\ell(v(t))$, of degree at most $n=2m-1$, has $m$ double zeros and is therefore zero, so
+$\ell=0$. Hence these $2m$ vectors form a basis, and the vectors of the statement do for all but
+finitely many $\epsilon$. A matrix whose
+rows on $I$ and columns on $J$ vanish has only its $(J,I)$ block $D$ free, and since
+$\Lap A=\sum_a(S_a^2A+AS_a^2-2S_aAS_a)$ with
+$\sum_aS_a\otimes S_a=\tfrac12(S_+\otimes S_-+S_-\otimes S_+)+S_3\otimes S_3$, the $(I,J)$ block
+of $\widehat{\Lap A}$ is
+\[
+L_\epsilon(D)=-\bigl(B_+DB_-+B_-DB_++2B_3DB_3\bigr),
+\]
+where $B_\bullet$ is the $(I,J)$ block of $\widehat S_\bullet$: its $(i,j)$ entry is the
+coefficient of $v_i'$ in $S_\bullet$ applied to the $j$-th vector of the second family. We must
+show that $L_\epsilon$ is invertible.
+
+At $\epsilon=0$ the three displayed relations give $B_-=1$, $B_3=-\mathrm{diag}(t_j)$,
+$B_+=-\mathrm{diag}(t_j^2)$, so $L_0(D)_{ij}=(t_i-t_j)^2D_{ij}$: the kernel of $L_0$ is the diagonal
+matrices and its image the matrices with zero diagonal. It therefore suffices that the part of
+$dL_\epsilon/d\epsilon$ at $\epsilon=0$ that maps diagonal matrices to diagonal entries is
+invertible; then, splitting matrices into their off-diagonal and diagonal parts and taking the
+Schur complement, $\det L_\epsilon=c\,\epsilon^m+O(\epsilon^{m+1})$ with $c\ne0$, and
+$\det L_\epsilon$, a rational function of $\epsilon$, vanishes only on a finite set. For
+$D=\mathrm{diag}(d_k)$ the entry $L_\epsilon(D)_{ii}$ is
+$-2d_i\bigl((B_+)_{ii}(B_-)_{ii}+(B_3)_{ii}^2\bigr)+O(\epsilon^2)$, since the off-diagonal entries of
+the $B_\bullet$ are $O(\epsilon)$. Let $\phi_i^\epsilon$ be the coefficient of $v_i'$ in the basis,
+$\phi_i=\phi_i^0$, and $H_i=S_+-t_i^2S_--2t_iS_3$. The derivative of
+$(B_+)_{ii}(B_-)_{ii}+(B_3)_{ii}^2$ at $\epsilon=0$ is that of
+$\phi_i^\epsilon\bigl(H_i(v_i+\epsilon v_{i+1}')\bigr)$. Now
+\[
+H_iv(t)=n(t-t_i)\,v(t)-(t-t_i)^2\,v'(t),
+\]
+so $H_iv_i=0$ and the derivative is $\phi_i(H_iv_{i+1}')$. The polynomial $h_i(t)=\phi_i(v(t))$ has
+degree at most $n$, a simple zero at $t_i$ with $h_i'(t_i)=1$, and double zeros at the other
+nodes; so $h_i(t)=c_i(t-t_i)\prod_{k\ne i}(t-t_k)^2$ with $c_i\ne0$, and $h_i''(t_j)\ne0$ for
+$j\ne i$. Differentiating the display in $t$ and applying $\phi_i$ at $t=t_j$, $j\ne i$, where
+$h_i$ and $h_i'$ vanish, gives $\phi_i(H_iv_j')=-(t_j-t_i)^2h_i''(t_j)\ne0$. With $j=i+1$ (and
+$m\ge2$) this is the claim: the diagonal part of the derivative is the diagonal map
+$d_i\mapsto2(t_{i+1}-t_i)^2h_i''(t_{i+1})\,d_i$.
+\end{proof}
+
+\section{Consequences for evaluation and integration}
+
+\begin{proposition}[Explicit polynomial one-step maps]\label{prop:steps}
+\standing{proof in text only}
+Let $\Phi_h(W)$ be polynomial in $(W,h)$ and satisfy $\Phi_h(W)=W+hQ_N(W)+O(h^2)$ as a formal
+expansion in $h$. If a straight-line program over $\mathbb C(h)$ evaluates $\Phi_h$ using $L$
+nonscalar multiplications and divisions, then
+\[
+L\ \ge\ \tfrac12\underline R\bigl(\MM{\lfloor N/2\rfloor}\bigr),
+\]
+where $\underline R$ denotes border rank. Consequently any such family of programs has lower
+cost exponent at least $\omega$. For explicit Runge--Kutta methods with a fixed number of stages
+and coefficients independent of $N$, the exponent is exactly $\omega$.
+\end{proposition}
+
+\begin{proof}
+Extract the part of degree two in $W$ by the homogeneous-component argument in the proof of
+Theorem~\ref{thm:A}. Its polar tensor is $hB_{Q_N}+O(h^2)$ and has rank at most $2L$ over
+$\mathbb C(h)$. After division by $h$ it specialises to $B_{Q_N}$ at $h=0$. Away from the finitely
+many poles of the rank decomposition, the specialised tensors have rank at most $2L$. Thus
+$\underline R(B_{Q_N})\le2L$. Restriction gives the displayed bound, and Bini's theorem
+gives $\underline R(\MM m)=m^{\omega+o(1)}$~\cite{bini,bcs}. A fixed number of explicit
+Runge--Kutta stages uses a fixed number of evaluations of $Q_N$ and $O(N^2)$ linear arithmetic
+per stage.
+\end{proof}
+
+The argument requires a circuit valid as a function of $h$. A fixed numerical step size,
+an implicit solve, and stability analysis fall outside this result. The upper bound for
+Runge--Kutta uses its stage structure. Consistency alone permits an additional term of the form
+$h^2G_N(W)$ of arbitrary complexity.
+
+\begin{proposition}[Two-dimensional Fourier Galerkin comparison]\label{prop:fourier}
+\standing{proof in text only}
+Let $Q^{\mathrm{F}}_\kappa$ be the Fourier Galerkin truncation of the two-dimensional Euler field
+on the torus to $|k_1|,|k_2|\le\kappa$, with zero mean and $\kappa\ge1$. Then
+\[
+4\kappa^2-2\ \le\ R(B_{Q^{\mathrm{F}}_\kappa})\ \le\ 4(3\kappa+1)^2.
+\]
+The nonscalar cost and the total arithmetic cost of evaluating this truncated field have
+exponent $2$ in the linear resolution $N=2\kappa+1$.
+\end{proposition}
+
+\begin{proof}
+Write the field as the retained part of $\psi_x w_y-\psi_y w_x$, with
+$\psi=\Delta^{-1}w$. Products of the band-limited factors can be evaluated on a
+$(3\kappa+1)\times(3\kappa+1)$ grid. This grid prevents aliases of frequencies up to $2\kappa$
+from entering the retained range. Each Jacobian uses two pointwise products, and polarising
+uses two such Jacobians. For the lower bound, fix the first argument at the mode $p=(1,0)$.
+The second-argument mode $q$ is sent to the mode $p+q$ with a coefficient proportional to
+$(p\times q)(|p|^{-2}-|q|^{-2})$. There are $4\kappa^2$ choices with $p+q$ retained and $q_2\ne0$,
+of which only $q=(0,\pm1)$ give zero coefficients. The corresponding output modes are
+distinct, so the rank of that linear slice is $4\kappa^2-2$. This bounds the polar tensor rank
+from below. Polarising a products-of-linear-forms program gives the nonscalar lower bound,
+and the grid evaluation uses $O(N^2\log N)$ scalar operations by the FFT.
+\end{proof}
+
+For these two truncations, the multiplicative cost ratio per evaluation is
+$N^{\omega-2+o(1)}$. Dullin, Marangell and Worthington~\cite{dmw} compare the two truncations.
+
+\begin{remark}[Checking an evaluation]\label{rem:check}
+\standing{proof in text only}
+Over a finite field $\mathbb F_q$, suppose $M$ is the supplied stream matrix and $Y$ is a
+proposed value of $[M,W]$. A Freivalds probe~\cite{freivalds} compares
+$M(Wr)-W(Mr)$ with $Yr$ for $r$ uniform in $\mathbb F_q^N$. This takes five
+matrix--vector products and $O(N^2)$ field operations given $M$. If $Y\ne[M,W]$,
+a nonzero row of $Y-[M,W]$ annihilates a uniform $r$ with probability $1/q$.
+Thus the probability of accepting a wrong $Y$ is at most $q^{-t}$ after $t$
+independent probes. The calculation assumes exact field arithmetic and a known $M$.
+\end{remark}
+
+\section{Variants and finite-size bounds}
+
+\begin{proposition}[Axisymmetric three-dimensional model]\label{prop:axi}
+\standing{proof in text only}
+Modin and Preston's matrix model of axisymmetric three-dimensional flow \cite[eq.~(25)]{mp} has
+state $(W,B)\in\mathfrak{su}(n)\times\mathfrak u(n)$ and, with $P=\Delta_n^{-1}W$ for the Hoppe--Yau
+Laplacian and the constant $1/\hbar$ dropped, vector field
+\[
+F_n(W,B)=\bigl(-[P,\,W+B],\;-[P,\,B]\bigr).
+\]
+Work over $\mathbb C$ with $W$ trace-free. Then:
+\begin{enumerate}
+\item[(i)] $\tfrac12R(\MM{\lfloor n/2\rfloor})\le L(F_n)\le4R(\MM n)$, and the same holds with any
+invertible operator in place of $\Delta_n$; so the exponent of $L(F_n)$ is $\omega$.
+\item[(ii)] Let $n=3m$ and let $A$, $C$ be real $m\times m$ matrices. In $m\times m$ blocks put
+$P_{12}=A$, $P_{21}=-A^{\mathsf T}$, $B_{23}=C$, $B_{32}=-C^{\mathsf T}$ and all other blocks zero.
+Then $(\Delta_nP,B)$ is a point of the real state space, and block $(1,3)$ of the second component
+of $F_n(\Delta_nP,B)$ is $-AC$.
+\item[(iii)] Let $n=2m$ (for odd $n$ add a zero row and column), let $A$, $C$ be real $m\times m$
+matrices and $z=1+i$. In $m\times m$ blocks put $P_{12}=A$, $P_{21}=-A^{\mathsf T}$,
+$B_{12}=-\bar z\,C^{\mathsf T}$, $B_{21}=zC$ and all other blocks zero. Then
+$(\Delta_nP,B)\in\mathfrak{su}(n)\times\mathfrak u(n)$, and block $(1,1)$ of the second component of
+$F_n(\Delta_nP,B)$ is $-Z$ with $Z=zAC-\bar z(AC)^{\mathsf T}$, so that
+$AC=\tfrac12(\operatorname{Re}Z+\operatorname{Im}Z)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) The polar form of $F_n$ at the pair $(\Delta_nA',0)$, $(0,C')$ is $(-[A',C'],\,-[A',C'])$.
+Let $I$, $J$ be disjoint index sets of size $\lfloor n/2\rfloor$, with $A'$ supported on $I\times J$
+and $C'$ on $J\times I$. Then $A'$ is trace-free, $A'C'$ is supported on $I\times I$ and $C'A'$ on
+$J\times J$, so the $I\times I$ block of $-[A',C']$ is minus the product of the two blocks. As
+$A'\mapsto\Delta_nA'$ is linear, $\MM{\lfloor n/2\rfloor}$ is a restriction of the polar form, and
+the lower bound follows as in Theorem~\ref{thm:A}(ii). For the upper bound, $F_n$ is obtained from
+the four products $P(W+B)$, $(W+B)P$, $PB$ and $BP$.
+
+(ii) $P$ and $B$ are real and skew-symmetric, and $P$ has zero trace. In the basis of
+Section~\ref{sec:fluid} the matrix $S_3$ is real and diagonal and $S_-=S_+^{\mathsf T}$ is real, so by
+\eqref{eq:lapsphere} $\Delta_n$ maps real skew-symmetric matrices to real skew-symmetric matrices,
+and $(\Delta_nP,B)\in\mathfrak{su}(n)\times\mathfrak u(n)$. In blocks, $(PB)_{13}=P_{12}B_{23}=AC$,
+and $(BP)_{13}=0$ because the first block row of $B$ is zero. Hence $[P,B]_{13}=AC$.
+
+(iii) $P$ is as in (ii), and $B$ is skew-Hermitian because $(zC)^*=\bar z\,C^{\mathsf T}$. In blocks
+$[P,B]_{11}=P_{12}B_{21}-B_{12}P_{21}=zAC-\bar z\,C^{\mathsf T}A^{\mathsf T}=Z$, and with $M=AC$,
+$Z=(M-M^{\mathsf T})+i(M+M^{\mathsf T})$.
+\end{proof}
+
+\begin{remark}[Limits of the construction]\label{rem:side}
+\standing{proof in text only}
+In (b) the lattice is essential. For arbitrary points $z_i=w_i^2$ on the circle the matrix
+$\bigl(w_iw_j(z_i+z_j)/(z_i-z_j)^2\bigr)$ can have a vanishing minor: two antipodal points give a
+zero entry. So the statement is not one about a kernel on the circle, and the proof is
+arithmetic. In (c) only consecutive blocks are covered. Check~\ref{check:standard} gives finite examples of failure in the standard basis.
+
+There is an upper bound of the same order for a single evaluation. If
+$\gamma\bigl(Q_N(\lambda(X,Y))\bigr)=XY$ with $\lambda$ and $\gamma$ linear, then $\lambda$ is
+injective: an element $(A,B)$ of its kernel would give $(X+A)(Y+B)=XY$ for all $X$, $Y$, which
+forces $A=B=0$. Hence $2m^2\le N^2-1$, that is $m<N/\sqrt2$. For a restriction of the polar form
+the same argument gives only $m^2\le N^2-1$.
+\end{remark}
+
+\begin{question}\label{q:half}
+\standing{open}
+Is any side $m>N/2$ possible for one evaluation of $Q_N$? In particular, can one evaluation
+return $\MM 2$ for either torus Laplacian at $N=3$? For which odd $N$ does the polar form of
+$Q_N$ contain $\MM{(N+1)/2}$? With independent arguments the bilinear map $(P,W)\mapsto[P,W]$
+contains $\MM{\lfloor N/2\rfloor}$ by zero extension of the two factors, so
+Proposition~\ref{prop:half} says that tying $P$ to $W$ by $P=\Lap^{-1}W$ costs nothing up to that
+side. For odd $N$ the bracket itself contains $\MM{(N+1)/2}$ (Proposition~\ref{prop:bracket}). At
+$N=3$ the two operations already differ (Proposition~\ref{prop:n3}): the polar form reaches side
+$2$ for all three Laplacians, and one evaluation on the sphere does not.
+\end{question}
+
+\begin{proposition}[The bracket with independent arguments]\label{prop:bracket}
+\standing{proof in text only}
+Let $N\ge2$ and consider the bilinear map $(P,W)\mapsto[P,W]$ on $N\times N$ matrices.
+\begin{enumerate}
+\item[(a)] It has $\MM{\lceil N/2\rceil}$ as a restriction.
+\item[(b)] If $N=2k+p$ with $p\ge1$ and $k\ge p^3$, it has $\MM{k+p}$ as a restriction.
+\item[(c)] If it has $\MM m$ as a restriction, then $m^2\le N^2-N$ and
+$2m^2-m\lfloor m/2\rfloor\le N^2-1$.
+\end{enumerate}
+In particular the largest side is exactly $2$ for $N=3$; it is larger than $\lceil N/2\rceil$ for
+$N=18$, where (b) gives side $10$; and it is at most $N-2$ for $N\ge6$.
+\end{proposition}
+
+\begin{proof}
+(a) For even $N$ this is the zero extension. Let $N=2m-1$ with $m\ge2$, let $e\in\mathbb C^m$ be the
+first basis vector, and for $y\in\mathbb C^m$ put
+\[
+B(y)=ye^{\mathsf T}+ey^{\mathsf T}-(e^{\mathsf T}y)\,ee^{\mathsf T}.
+\]
+Multiplying out, $B(y)B(z)=yz^{\mathsf T}+\bigl(y^{\mathsf T}z-(e^{\mathsf T}y)(e^{\mathsf T}z)\bigr)\,ee^{\mathsf T}$,
+and the second term is symmetric in $y$ and $z$, so
+\begin{equation}\label{eq:wedge}
+[B(y),B(z)]=yz^{\mathsf T}-zy^{\mathsf T}.
+\end{equation}
+Write $Y=(Y_1\mid y)$ with $y$ the last column of $Y$, and let $Z$ have first $m-1$ rows $Z_1$ and
+last row $z^{\mathsf T}$, so that $YZ=Y_1Z_1+yz^{\mathsf T}$. Let $f$ be the first basis vector of
+$\mathbb C^{m-1}$. In blocks of sizes $m$ and $m-1$ put
+\[
+\alpha(X)=\begin{pmatrix}X&0\\0&0\end{pmatrix},\qquad
+\beta(Y)=\begin{pmatrix}B(y)&Y_1\\ fy^{\mathsf T}&0\end{pmatrix},\qquad
+\gamma'(Z)=\begin{pmatrix}B(z)&-zf^{\mathsf T}\\ Z_1&0\end{pmatrix}.
+\]
+By \eqref{eq:wedge} the leading block of $\beta(Y)\gamma'(Z)-\gamma'(Z)\beta(Y)$ is
+\[
+[B(y),B(z)]+Y_1Z_1+zf^{\mathsf T}fy^{\mathsf T}
+=yz^{\mathsf T}-zy^{\mathsf T}+Y_1Z_1+zy^{\mathsf T}=YZ .
+\]
+Hence
+$\operatorname{tr}\bigl([\alpha(X),\beta(Y)]\,\gamma'(Z)\bigr)
+=\operatorname{tr}\bigl(\alpha(X)\,[\beta(Y),\gamma'(Z)]\bigr)=\operatorname{tr}(XYZ)$
+for all $X,Y,Z$. Define $\gamma$ by
+$\operatorname{tr}(\gamma(M)Z)=\operatorname{tr}(M\gamma'(Z))$ for all $Z$; then
+$\gamma([\alpha(X),\beta(Y)])=XY$.
+
+(b) Let $m=k+p$ and work in blocks of sizes $m$ and $k$, with the same $\alpha$. Write
+\[
+Y=\Bigl(\,\begin{matrix}A\\B\end{matrix}\ \Big|\ Y_1\Bigr),\qquad
+Z=\begin{pmatrix}C\ \ D\\ Z_1\end{pmatrix},
+\]
+with $A$, $C$ of size $p\times p$, $B$ of size $k\times p$, $D$ of size $p\times k$, $Y_1$ of size
+$m\times k$ and $Z_1$ of size $k\times m$, so that
+$YZ=\bigl(\begin{smallmatrix}A\\B\end{smallmatrix}\bigr)(C\ \ D)+Y_1Z_1$. Let $B_0$ be the first $p$
+rows of $B$ and $B_1$ the other $k-p$ rows; let $D_0$ be the first $p$ columns of $D$ and $D_1$ the
+other $k-p$ columns. Because $k\ge p^3$ there are a $p\times k$ matrix $L$, linear in $B_0$, and a
+$k\times p$ matrix $R$, linear in $D_0$, with $LR=D_0B_0$: label $p^3$ of the $k$ intermediate
+indices by triples $(i,j,t)$ and put $L_{i,(i,j,t)}=(B_0)_{tj}$ and $R_{(i,j,t),j}=(D_0)_{it}$, with
+all other entries zero. Put
+\[
+\beta(Y)=\begin{pmatrix}\beta_{11}&Y_1\\ \beta_{21}&0\end{pmatrix},\quad
+\beta_{11}=\begin{pmatrix}A&L\\B&0\end{pmatrix},\quad
+\beta_{21}=\begin{pmatrix}A&L\\B_1&0\end{pmatrix},
+\]
+\[
+\gamma'(Z)=\begin{pmatrix}\eta_{11}&-\eta_{12}\\ Z_1&0\end{pmatrix},\quad
+\eta_{11}=\begin{pmatrix}C&D\\R&0\end{pmatrix},\quad
+\eta_{12}=\begin{pmatrix}C&D_1\\R&0\end{pmatrix}.
+\]
+The leading block of $\beta(Y)\gamma'(Z)$ is
+$\beta_{11}\eta_{11}+Y_1Z_1=YZ+\bigl(\begin{smallmatrix}LR&0\\0&0\end{smallmatrix}\bigr)$, and the
+leading block of $\gamma'(Z)\beta(Y)$ is
+$\eta_{11}\beta_{11}-\eta_{12}\beta_{21}
+=\bigl(\begin{smallmatrix}DB-D_1B_1&0\\0&0\end{smallmatrix}\bigr)
+=\bigl(\begin{smallmatrix}D_0B_0&0\\0&0\end{smallmatrix}\bigr)$.
+Their difference is $YZ$, and the argument with the trace finishes as in (a). For $p=1$ this is a
+second construction for odd $N$.
+
+(c) Let $\alpha,\beta,\gamma$ give the restriction. Fix $P$. The map $W\mapsto[P,W]$ vanishes on
+the centraliser of $P$, whose dimension is at least $N$, so its rank is at most $N^2-N$. For
+invertible $X$ the map $Y\mapsto XY=\gamma([\alpha(X),\beta(Y)])$, of rank $m^2$, factors through
+$W\mapsto[\alpha(X),W]$. So $m^2\le N^2-N$.
+
+For the second inequality pass to the quotient of the $N\times N$ matrices by the scalars, of
+dimension $N^2-1$. If $\alpha(X)$ were a scalar then $XY=0$ for all $Y$, so $\alpha$ stays
+injective in the quotient, and so does $\beta$. The two images have dimension $m^2$, so they meet
+in a subspace $T$ of dimension at least $2m^2-(N^2-1)$. Each $t\in T$ is the class of
+$\alpha(X_t)$ and of $\beta(Y_t)$ for unique $X_t$, $Y_t$, which depend linearly and injectively
+on $t$. Since $\alpha(X_t)-\beta(Y_t)$ is a scalar, $[\alpha(X_t),\beta(Y_t)]=0$, hence
+$X_tY_t=0$. Let $r$ and $s$ be the largest ranks among the $X_t$ and among the $Y_t$. Each is
+attained on a dense open subset of $T$, so both are attained at one $t$, and $X_tY_t=0$ gives
+$r+s\le m$. A linear space of $m\times m$ matrices of rank at most $r$ has dimension at most $mr$
+\cite{flanders}. So $\dim T\le m\min(r,s)\le m\lfloor m/2\rfloor$.
+\end{proof}
+
+\begin{question}[Largest side for the independent bracket]\label{q:bracket}
+\standing{open}
+What is the largest product side for the bracket when $N\ge4$? For example, the bounds in
+Proposition~\ref{prop:bracket} leave $2\le m\le3$ at $N=4$ and $3\le m\le4$ at $N=5$.
+\end{question}
+
+\begin{proposition}[One evaluation and the polar form]\label{prop:n3}
+\standing{proof in text only}
+\begin{enumerate}
+\item[(a)] Let $d$ be the largest dimension of an eigenspace of $\Lap$ on the trace-free matrices.
+If one evaluation of $Q_N$ returns the $m\times m$ product, that is
+$\gamma\bigl(Q_N(\lambda(X,Y))\bigr)=XY$ with $\lambda$ and $\gamma$ linear, then
+$m^2\le N^2-1-d$. On the sphere $d=2N-1$, so $m^2\le N(N-2)$.
+\item[(b)] For $N=3$ on the sphere, one evaluation of $Q_3$ does not return the $2\times2$ product.
+\item[(c)] For $N=3$ and each of the three Laplacians, the polar form of $Q_3$ has $\MM2$ as a
+restriction.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Write $W=\sum_\mu W_\mu$ by eigenspaces of $\Lap$. Then
+$Q_N(W)=\sum_{\mu,\nu}\mu^{-1}[W_\mu,W_\nu]$, and the terms with $\mu=\nu$ vanish. So for every
+linear functional $\kappa$ the quadratic form $\kappa\circ Q_N$ vanishes on each eigenspace. A
+quadratic form on a space of dimension $n$ that vanishes on a subspace of dimension $d$ has rank
+at most $2(n-d)$, because in a basis adapted to the subspace its matrix has a zero block of size
+$d$. Take $\kappa=\operatorname{tr}\circ\gamma$. Then $\kappa\bigl(Q_N(\lambda(X,Y))\bigr)
+=\operatorname{tr}(XY)$, a quadratic form of rank $2m^2$ in $(X,Y)$, and a linear substitution
+does not raise the rank. So $2m^2\le2(N^2-1-d)$. On the sphere the eigenspaces are the matrix
+harmonics of degree $\ell=1,\dots,N-1$, of dimension $2\ell+1$ \cite{hy}.
+
+(b) By (a), $m^2\le3$.
+
+(c) \emph{Sphere.} The trace-free $3\times3$ matrices are $V_1\oplus V_2$, the harmonics of degree
+$1$ and $2$, with $\Lap=2$ and $6$. For $g,g'\in V_1$ and $h,h'\in V_2$ this gives
+$Q_3(g+h)=\tfrac13[g,h]$ and $B_{Q_3}(g+h,g'+h')=\tfrac13\bigl([g,h']+[g',h]\bigr)$. Under the
+adjoint action of $S_\pm$ the space $V_2$ is the module of binary quartics: with $p_0=S_+^2$ and
+$p_{j+1}=[S_-,p_j]/(4-j)$ one has $[S_+,p_j]=jp_{j-1}$ and $[S_-,p_j]=(4-j)p_{j+1}$ for
+$j=0,\dots,4$. For $a\in\mathbb C^2$ put
+\[
+\sigma(a)=a_1S_++a_2S_-,\qquad \tau_\pm(a)=a_1(p_1\pm p_0)+a_2(p_3\mp2p_2),
+\]
+and let $\delta$ be the linear map that vanishes on $V_1$ and has $\delta(p_3)=0$ and
+\[
+\delta(p_0)=E_{11},\quad \delta(3p_2-4p_1)=E_{12},\quad \delta(3p_2+4p_1)=E_{21},\quad
+\delta(p_4)=E_{22}.
+\]
+The two rules give $\delta\bigl([\sigma(a),\tau_+(b)]\bigr)=ab^{\mathsf T}$ and
+$\delta\bigl([\sigma(a),\tau_-(b)]\bigr)=ba^{\mathsf T}$. Let $x,u$ be the columns of $X$ and
+$y^{\mathsf T},v^{\mathsf T}$ the rows of $Y$. Then
+\[
+3\,\delta\Bigl(B_{Q_3}\bigl(\sigma(x)+\tau_-(u),\ \sigma(v)+\tau_+(y)\bigr)\Bigr)
+=xy^{\mathsf T}+uv^{\mathsf T}=XY .
+\]
+
+\emph{Tori.} For $s=(a,b)\in(\mathbb Z/3)^2$, $s\ne0$, put $T_s=q^{ab}U^aV^b/(q^2-q)$. From
+$UV=qVU$ one gets $[T_s,T_t]=\varepsilon(s_1t_2-s_2t_1)\,T_{s+t}$, where $\varepsilon(1)=1$,
+$\varepsilon(2)=-1$ and $\varepsilon(0)=0$. Both torus Laplacians are scalar on the span of the
+four axial modes ($a=0$ or $b=0$) and on the span of the four diagonal ones, with values
+$(\mu,\nu)=(3,6)$ for \eqref{eq:laptorus} and $(1,2)$ for Zeitlin's symbol. So, with
+$W=W_{\mathrm a}+W_{\mathrm d}$ the two parts,
+$B_{Q_3}(W,W')=(\mu^{-1}-\nu^{-1})\bigl([W_{\mathrm a},W'_{\mathrm d}]+[W'_{\mathrm a},W_{\mathrm d}]\bigr)$.
+Take the ordered pairs
+\[
+G=(T_{(1,0)},T_{(2,0)}),\quad H=(T_{(1,0)},T_{(0,2)}),\quad
+S=(T_{(1,1)},T_{(1,2)}),\quad R=(T_{(1,1)},-T_{(2,1)}).
+\]
+Then
+\[
+\bigl([G_i,S_j]\bigr)_{ij}=\begin{pmatrix}T_{(2,1)}&-T_{(2,2)}\\-T_{(0,1)}&T_{(0,2)}\end{pmatrix},
+\qquad
+\bigl([H_j,R_i]\bigr)_{ij}=\begin{pmatrix}T_{(2,1)}&T_{(1,0)}\\-T_{(0,1)}&T_{(2,0)}\end{pmatrix}.
+\]
+Let $\delta$ send the entry in place $(i,j)$ of either array to $E_{ij}$, and $T_{(1,1)}$,
+$T_{(1,2)}$ to $0$. It is well defined, because the two entries that occur in both arrays occur in
+the same place. Then
+\[
+\delta\Bigl(B_{Q_3}\bigl(\textstyle\sum_ix_iG_i+\sum_iu_iR_i,\ \sum_jv_jH_j+\sum_jy_jS_j\bigr)\Bigr)
+=(\mu^{-1}-\nu^{-1})\,(xy^{\mathsf T}+uv^{\mathsf T}) .
+\]
+\end{proof}
+
+In the real basis of spin $1$, where $V_1$ is the antisymmetric and $V_2$ the symmetric trace-free
+matrices, the sphere's law at $N=3$ is $Q_3(W)=\tfrac16[W,W^{\mathsf T}]$. So (b) and (c) say that
+$W\mapsto[W,W^{\mathsf T}]$ on $3\times3$ matrices does not return the $2\times2$ product from one
+evaluation, and that its polar form does. Question~\ref{q:half} includes the corresponding one-evaluation
+problem for the tori at $N=3$. Part (a) is stronger than the bound $2m^2\le N^2-1$ of
+Remark~\ref{rem:side} only when $d>(N^2-1)/2$. In all three cases $d\le2N$, and for $N\ge3$ the
+only case with $d>(N^2-1)/2$ is the sphere at $N=3$; so (a) decides nothing else. We make no claim
+that Propositions~\ref{prop:bracket}
+and~\ref{prop:n3} are new.
+
+\appendix
+\section{Correspondence with Lean}\label{sec:lean}
+
+The declarations below are from the papers repository at \texttt{main} (\texttt{12bd63df4c81}).
+The files \texttt{ZeitlinHardness.lean}, \texttt{ZeitlinSide.lean}, \texttt{ZeitlinWeyl.lean},
+\texttt{ZeitlinKernel.lean}, \texttt{ZeitlinEven.lean}, and \texttt{ZeitlinSphere.lean} are
+under \texttt{lean/mathlib/Whole/}. The Fourier comparison is in
+\texttt{lean/mathlib/Unification/GalerkinRank.lean}. The integer block certificates
+are in \texttt{lean/core/NineFourths.lean}.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.65\textwidth}@{}}
+\toprule
+Result in the note & Lean declaration or scope \\
+\midrule
+\endhead
+Lemma~\ref{lem:blocks}, local block identities
+  & Not formalised. The local half-side stencil lift in
+    \leanname{Whole.odd_stencil_half_lift} uses a different placement. \\
+\addlinespace
+Lemma~\ref{lem:lift}, centred-symbol interpolation
+  & Not formalised. \leanname{Whole.zeitlin_minor_lift} is a separate lift under an
+    invertible-minor hypothesis. \\
+\addlinespace
+Lemma~\ref{lem:reduction}, reduction from a lift
+  & \leanname{Whole.sideLift_field_restriction}. The block identities are also proved
+    over the integers in \leanname{NineFourths.lift_block},
+    \leanname{NineFourths.lift_product}, and \leanname{NineFourths.lift_one_evaluation}. \\
+\addlinespace
+Theorem~\ref{thm:A}(i)--(ii), product and rank bounds
+  & \leanname{Whole.zeitlin_hardness} for a supplied lift and inverse modulo scalars.
+    Specialisations use the half-side lifts below. For the centred symbol the polar
+    restriction in (i) is formalised with no supplied hypothesis, for every $N\ge1$ and the
+    standard primitive root: \leanname{Unification.CenteredKernel.centered_torus_polar_restriction}, with the
+    inverse modulo scalars from \leanname{Unification.CenteredKernel.centeredLaplacian_exists_inverseModScalars}.
+    The full circuit statement is not formalised. \\
+\addlinespace
+Theorem~\ref{thm:A}(iii), exponent
+  & \leanname{Whole.zeitlin_exponent} proves the log-limit implication from two rank
+    bounds. The concrete complex matrix family and its total arithmetic exponent
+    are not formalised. \\
+\addlinespace
+Smaller polar restriction, \S\ref{sec:result}
+  & Not formalised for the displayed placements. Lemma~\ref{lem:reduction}
+    applies to the centred-symbol construction given the lift. \\
+\addlinespace
+Remark~\ref{rem:real}, real physical form
+  & Not formalised. \\
+\addlinespace
+Proposition~\ref{prop:half}(a), odd local cases
+  & \leanname{Whole.odd_torus_half_side} and \leanname{Whole.odd_sphere_complex_half_side}.
+    Cost results in \leanname{Whole.odd_torus_hardness} and \leanname{Whole.odd_sphere_hardness}. \\
+\addlinespace
+Proposition~\ref{prop:half}(b)--(c), centred symbol
+  & \leanname{Whole.odd_centered_half_side} and \leanname{Whole.even_centered_half_side}.
+    Cost results in \leanname{Whole.odd_zeitlin_hardness} and \leanname{Whole.even_zeitlin_hardness}.
+    The even proof in Lean uses real separated minors. \\
+\addlinespace
+Proposition~\ref{prop:half}(d), even double commutator
+  & \leanname{Whole.even_standard_torus_half_side} and \leanname{Whole.twisted_torus_half_side},
+    with coordinate identities \leanname{Whole.weyl_shift_basis} and
+    \leanname{Whole.weyl_conjugation_stencil}. Cost results in
+    \leanname{Whole.even_standard_torus_hardness} and \leanname{Whole.twisted_torus_hardness}. \\
+\addlinespace
+Proposition~\ref{prop:half}(e), even sphere
+  & \leanname{Whole.even_sphere_cyclic_half_side} in polynomial spin coordinates,
+    with \leanname{Whole.spin_scale_intertwines} for the monomial scaling.
+    \leanname{Whole.even_sphere_hardness} gives cost bounds for a block-coordinate
+    operator with the two outer Casimir terms set to zero. The lift permits those terms
+    because they vanish on the selected block. \\
+\addlinespace
+Proposition~\ref{prop:steps}, polynomial one-step maps
+  & Not formalised. \\
+\addlinespace
+Proposition~\ref{prop:fourier}, two-dimensional Fourier Galerkin comparison
+  & Not formalised in this dimension and form. The three-dimensional cube analogue uses
+    \leanname{Unification.Triads.galerkin_dealias}, \leanname{Unification.Triads.galerkin_rank_le},
+    \leanname{Unification.Triads.galerkin_cut_ge}, \leanname{Unification.Triads.galerkin_no_excess},
+    and \leanname{Unification.Triads.galerkin_log_rank_div_log_cut}. \\
+\addlinespace
+Remark~\ref{rem:check}, Freivalds verification
+  & Not formalised. \\
+\addlinespace
+Proposition~\ref{prop:axi}, axisymmetric model
+  & Not formalised as a field statement. Block identities in
+    \leanname{NineFourths.swirl_block_two}, \leanname{NineFourths.swirl_block_three},
+    \leanname{NineFourths.swirl_entrywise}, \leanname{NineFourths.phase_comm_block}
+    and \leanname{NineFourths.phase_decode}. \\
+\addlinespace
+Remark~\ref{rem:side}, limits of the construction
+  & Not formalised. \\
+\addlinespace
+Proposition~\ref{prop:bracket}, independent bracket
+  & Not formalised. \\
+\addlinespace
+Proposition~\ref{prop:n3}, one evaluation versus polar form
+  & Not formalised as stated. For the sphere at $N=3$, the integer polar construction
+    and its inverse certificate are \leanname{NineFourths.sphere3_polar_product} and
+    \leanname{NineFourths.sphere3_inverse_certificate}. \\
+\addlinespace
+Questions~\ref{q:half} and~\ref{q:bracket}, maximal sides
+  & Open. \\
+\addlinespace
+Check~\ref{check:standard}, standard-basis failures
+  & Not formalised. Exact finite checks as described below. \\
+\bottomrule
+\end{longtable}
+}
+
+\paragraph{Deviations.}
+The manuscript works over $\mathbb C$ on trace-free matrices and gives a separate
+complexification argument for the physical real form. In Lean the general lift-to-field and
+normal-form cost theorems work over commutative rings on full matrix spaces with a supplied
+\leanname{Whole.InverseModScalars} hypothesis. The odd sphere and centred torus specialisations are complex.
+The local torus stencils admit more general fields. Lean splits
+$N=2m+1$ from $N=2m$ and further splits the even double commutator according to the parity of $m$.
+It proves both the one-evaluation and polar identities at side $\lfloor N/2\rfloor$ in the
+stated coordinates. The elementary $\lfloor N/3\rfloor$ polar constructions and the inverses
+of the concrete Laplacians are supplied in the manuscript. The Lean cost counts products
+of pairs of linear forms. The conversion from rational straight-line programs and the
+structured-solve arithmetic bound are in the text. The log-limit theorem assumes real
+rank bounds and a family on fixed real modules. There is also a legacy conditional
+\leanname{Whole.zeitlin_corollary_A}, which assumes a numerical lower bound on exact matrix
+multiplication rank and derives a finite-size bound. The manuscript uses no such numerical
+premise.
+
+\section{Exact checks}\label{sec:checks}
+
+\begin{checkresult}[Standard-basis lift failures]\label{check:standard}
+\standing{exact computer check}
+Exhaustive rank tests over $\mathbb Q$ in \leanname{check/verify_local_half.py} find no
+complementary index sets in the standard basis with the half-side lift conditions for
+the sphere at $N=4,6,8,10$ or the double-commutator torus at $N=4,8$.
+\end{checkresult}
+
+{\raggedright
+\begin{itemize}
+\item The local and centred-symbol constructions at side $\lfloor N/3\rfloor$ are checked
+  by \leanname{verify_embedding.py} and \leanname{verify_torus_k2.py}. The former also tests
+  the axisymmetric product encodings.
+\item \leanname{verify_local_half.py}, \leanname{verify_half_basis.py}, and
+  \leanname{verify_torus_k2_half.py} test the half-side lifts and product identities in
+  exact arithmetic. A nonzero reduced minor certifies nonvanishing in characteristic zero
+  on the tested instance when the reduction is defined.
+\item \leanname{verify_bracket_side.py}, \leanname{verify_bracket_family.py},
+  \leanname{verify_one_evaluation_rank.py}, \leanname{verify_n3_polar.py}, and
+  \leanname{verify_truncation.py} test the independent bracket constructions, sample slice
+  ranks, the $N=3$ polar restrictions, and the Fourier comparison.
+\end{itemize}
+}
+The Python scripts are in \texttt{checks/}. The independent exact
+arithmetic implementation is in \texttt{turbulence-ninefourths/sim\_rs/}.
+
+\bibliographystyle{unsrt}
+\bibliography{note}
+\end{document}

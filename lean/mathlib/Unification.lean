@@ -8,6 +8,7 @@ import Unification.Simultaneity
 import Unification.Clocks
 import Unification.QuantumClassical
 import Unification.Landauer
+import Unification.WriteRate
 import Unification.Registration
 import Unification.Turbulence
 import Unification.Triads
@@ -37,10 +38,15 @@ import Unification.Spine
 import Unification.Correspondence
 import Unification.OrderFinding
 import Unification.Synchrony
+import Unification.WeakEntrainment
 import Unification.SteadyRegistrar
 import Unification.Restoring
+import Unification.ThresholdRecord
 import Unification.Coherence
+import Unification.HorizonCoherence
+import Unification.CodeOrigin
 import Unification.Physlib.Bridges
 import Unification.Platonic
 import Unification.OrchOR
 import Unification.OmegaMoves
+import Unification.CenteredKernel
