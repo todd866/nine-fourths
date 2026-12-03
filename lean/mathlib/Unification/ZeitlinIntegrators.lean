@@ -1,4 +1,5 @@
 import Unification.OmegaMoves
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Real-to-Complex Transfer, Double-Commutator Torus Kernel, and One-Step Integrators
@@ -10,10 +11,15 @@ Euler–Zeitlin vector field `Q_N(W) = [Δ⁻¹ W, W]`:
    Any `ProductForm ℝ` for a real matrix commutator law lifts with identical multiplication
    count to a `ProductForm ℂ` for its `ℂ`-complexification, so real straight-line lower bounds
    follow from complex tensor restrictions.
-2. **Double-commutator torus Laplacian kernel (`doubleCommTorus_exists_inverseModScalars`):**
+2. **Double-commutator torus Laplacian kernel and assembled polar restriction
+   (`doubleCommTorus_exists_inverseModScalars`, `doubleComm_torus_hardness`,
+   `doubleComm_torus_polar_restriction`):**
    Fourier diagonalization of `doubleCommTorusLaplacian N ζ` on `Square N ℂ` proves
    `LinearMap.ker (doubleCommTorusLaplacian N ζ) ≤ ℂ ∙ 1` for every `N ≥ 1` and every complex
    primitive `N`-th root of unity `ζ`, unconditionally yielding `InverseModScalars`.
+   Combining this with the odd, `N ≡ 2 (mod 4)` standard-basis, and `4 ∣ N` Weyl-basis
+   half-side lifts gives unconditional `Whole.Hardness` and polar restriction at side `N / 2`
+   for every `N ≥ 1` (forcing multiplicative cost exponent `ω`).
 3. **One-step integrators and formal-`h` polarization (`midpoint_quadratic_jet`,
    `h_degeneration_separated_le`):**
    Exact matrix identity for Modin–Viviani's isospectral midpoint step and polar-form scaling
@@ -520,6 +526,487 @@ theorem doubleCommTorus_exists_inverseModScalars {ζ : ℂ} (hz : IsPrimitiveRoo
     ∃ inv, InverseModScalars ℂ (doubleCommTorusLaplacian N ζ) inv :=
   OmegaMoves.exists_inverseModScalars_of_ker_le 0 _ (doubleCommTorus_ker_le_scalars hz)
 
+/-- `doubleCommTorusLaplacian N ζ` annihilates the identity matrix `1`. -/
+theorem doubleCommTorusLaplacian_one_eq_zero (ζ : ℂ) :
+    doubleCommTorusLaplacian N ζ 1 = 0 := by
+  ext i j
+  simp only [doubleCommTorusLaplacian, Whole.localLaplacian, LinearMap.coe_mk, AddHom.coe_mk,
+    Matrix.of_apply, Matrix.zero_apply, Matrix.one_apply, add_left_inj, sub_left_inj]
+  by_cases hij : i = j
+  · subst j
+    simp [doubleCommDiag]
+    norm_num
+  · simp [hij]
+
+/-- Every matrix in the image of `doubleCommTorusLaplacian N ζ` has trace zero. -/
+theorem doubleCommTorusLaplacian_trace_eq_zero (ζ : ℂ) (W : Square N ℂ) :
+    Matrix.trace (doubleCommTorusLaplacian N ζ W) = 0 := by
+  simp only [Matrix.trace, Matrix.diag, doubleCommTorusLaplacian, Whole.localLaplacian,
+    LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply]
+  have hdiag (i : Fin N) : doubleCommDiag N ζ i i = 2 := by
+    simp [doubleCommDiag]
+    norm_num
+  simp_rw [hdiag, neg_one_mul, ← sub_eq_add_neg]
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  have hplus : (∑ i : Fin N, W (i + 1) (i + 1)) = ∑ i : Fin N, W i i :=
+    Equiv.sum_comp (Equiv.addRight (1 : Fin N)) (fun i => W i i)
+  have hminus : (∑ i : Fin N, W (i - 1) (i - 1)) = ∑ i : Fin N, W i i :=
+    Equiv.sum_comp (Equiv.subRight (1 : Fin N)) (fun i => W i i)
+  rw [hplus, hminus]
+  ring
+
+private theorem pow_sub_fin {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (a b : Fin N) :
+    ζ ^ (a - b).val = ζ ^ a.val / ζ ^ b.val := by
+  have hζ := hz.ne_zero (NeZero.ne N)
+  have hmod : ((a - b).val + b.val) % N = a.val := by
+    rw [← Fin.val_add, sub_add_cancel]
+  rw [eq_div_iff (pow_ne_zero _ hζ), ← pow_add, pow_eq_pow_mod _ hz.pow_eq_one, hmod]
+
+private theorem doubleCommTorusLaplacian_eq_weyl {ζ : ℂ} (hz : IsPrimitiveRoot ζ N)
+    (W : Square N ℂ) :
+    let U : Square N ℂ := Matrix.diagonal (fun i => ζ ^ i.val)
+    let Ui : Square N ℂ := Matrix.diagonal (fun i => (ζ ^ i.val)⁻¹)
+    let V : Square N ℂ := Whole.forwardShift (fun _ : Fin N => (1 : ℂ))
+    let Vi : Square N ℂ := Whole.reverseShift (fun _ : Fin N => (1 : ℂ))
+    doubleCommTorusLaplacian N ζ W =
+      (4 : ℂ) • W - U * W * Ui - Ui * W * U - V * W * Vi - Vi * W * V := by
+  intro U Ui V Vi
+  ext i j
+  simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  rw [(Whole.shift_conjugations (fun _ : Fin N => (1 : ℂ)) W i j).1,
+    (Whole.shift_conjugations (fun _ : Fin N => (1 : ℂ)) W i j).2]
+  have hU1 : (U * W * Ui) i j = (ζ ^ i.val / ζ ^ j.val) * W i j := by
+    dsimp [U, Ui]
+    rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+    ring
+  have hU2 : (Ui * W * U) i j = (ζ ^ j.val / ζ ^ i.val) * W i j := by
+    dsimp [U, Ui]
+    rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+    ring
+  rw [hU1, hU2, ← pow_sub_fin hz i j, ← pow_sub_fin hz j i]
+  simp [doubleCommTorusLaplacian, doubleCommDiag, Whole.localLaplacian]
+  ring
+
+/-- In the eigenvector basis of `U V⁻¹` (`Whole.weyl_shift_basis`), `doubleCommTorusLaplacian N ζ`
+conjugates to `Whole.twistedStencil ζ (Matrix.of fun _ _ => 4)`. -/
+private theorem doubleCommTorus_conj_twistedStencil {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    ∃ g gi : Square N ℂ, g * gi = 1 ∧ gi * g = 1 ∧
+      ∀ M : Square N ℂ,
+        gi * doubleCommTorusLaplacian N ζ (g * M * gi) * g =
+          Whole.twistedStencil ζ (Matrix.of fun _ _ => 4) M := by
+  classical
+  have hζ := hz.ne_zero (NeZero.ne N)
+  let U : Square N ℂ := Matrix.diagonal (fun i => ζ ^ i.val)
+  let Ui : Square N ℂ := Matrix.diagonal (fun i => (ζ ^ i.val)⁻¹)
+  let V : Square N ℂ := Whole.forwardShift (fun _ : Fin N => (1 : ℂ))
+  let Vi : Square N ℂ := Whole.reverseShift (fun _ : Fin N => (1 : ℂ))
+  have hUUi : U * Ui = 1 := by
+    ext i j
+    by_cases hij : i = j
+    · subst j; simp [U, Ui, pow_ne_zero _ hζ]
+    · simp [U, Ui, Matrix.diagonal_apply_ne, hij]
+  have hUiU : Ui * U = 1 := mul_eq_one_comm.mp hUUi
+  obtain ⟨hVVi, hViV⟩ :=
+    Whole.reverse_shift_inverse (fun _ : Fin N => (1 : ℂ)) (fun _ => one_ne_zero)
+  have hTVi : (U * Vi) * (V * Ui) = 1 := by
+    calc (U * Vi) * (V * Ui) = U * (Vi * V) * Ui := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [hViV, mul_one, hUUi]
+  have hTiV : (V * Ui) * (U * Vi) = 1 := mul_eq_one_comm.mp hTVi
+  let V_equiv : (Fin N → ℂ) ≃ₗ[ℂ] (Fin N → ℂ) :=
+    { toLinearMap := V.mulVecLin
+      invFun := Vi.mulVec
+      left_inv := fun v => by
+        change (Vi.mulVec (V.mulVec v)) = v
+        rw [Matrix.mulVec_mulVec, show Vi * V = 1 from hViV, Matrix.one_mulVec]
+      right_inv := fun v => by
+        change (V.mulVec (Vi.mulVec v)) = v
+        rw [Matrix.mulVec_mulVec, show V * Vi = 1 from hVVi, Matrix.one_mulVec] }
+  let T_equiv : (Fin N → ℂ) ≃ₗ[ℂ] (Fin N → ℂ) :=
+    { toLinearMap := (U * Vi).mulVecLin
+      invFun := (V * Ui).mulVec
+      left_inv := fun v => by
+        change ((V * Ui).mulVec ((U * Vi).mulVec v)) = v
+        rw [Matrix.mulVec_mulVec, show (V * Ui) * (U * Vi) = 1 from hTiV, Matrix.one_mulVec]
+      right_inv := fun v => by
+        change ((U * Vi).mulVec ((V * Ui).mulVec v)) = v
+        rw [Matrix.mulVec_mulVec, show (U * Vi) * (V * Ui) = 1 from hTVi, Matrix.one_mulVec] }
+  have hV_apply (v : Fin N → ℂ) (i : Fin N) : V_equiv v i = v (i - 1) := by
+    change (V.mulVec v) i = v (i - 1)
+    simp only [Matrix.mulVec, dotProduct, V, Whole.forwardShift, Matrix.of_apply]
+    have htest (j : Fin N) : (i = j + 1) ↔ j = i - 1 :=
+      sub_eq_iff_eq_add.symm.trans eq_comm
+    simp_rw [htest, ite_mul, one_mul, zero_mul]
+    rw [Finset.sum_eq_single (i - 1)]
+    · simp
+    · intro j _ hj; simp [hj]
+    · simp
+  have hVi_apply (v : Fin N → ℂ) (i : Fin N) : Vi.mulVec v i = v (i + 1) := by
+    simp only [Matrix.mulVec, dotProduct, Vi, Whole.reverseShift, Matrix.of_apply, inv_one,
+      ite_mul, one_mul, zero_mul]
+    rw [Finset.sum_eq_single (i + 1)]
+    · simp
+    · intro j _ hj; simp [hj]
+    · simp
+  have hV_pow (k : ℕ) (v : Fin N → ℂ) (i : Fin N) :
+      ((V_equiv ^ k) v) i = v (i - k • (1 : Fin N)) := by
+    induction k generalizing i with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', LinearEquiv.mul_apply, hV_apply, ih, succ_nsmul]
+      congr 1
+      abel
+  have hperiod : V_equiv ^ N = 1 := by
+    ext v i
+    rw [hV_pow N v i]
+    have hN0 : N • (1 : Fin N) = 0 := (ZMod.finEquiv N).injective (by simp)
+    rw [hN0, sub_zero]
+    rfl
+  have hweyl (v : Fin N → ℂ) : T_equiv (V_equiv v) = ζ • V_equiv (T_equiv v) := by
+    ext i
+    have hlhs : T_equiv (V_equiv v) i = ζ ^ i.val * v i := by
+      change ((U * Vi).mulVec (V.mulVec v)) i = _
+      rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, hViV, mul_one]
+      simp [U, Matrix.mulVec_diagonal]
+    have hrhs : (ζ • V_equiv (T_equiv v)) i = ζ ^ i.val * v i := by
+      simp only [Pi.smul_apply, smul_eq_mul, hV_apply]
+      change ζ * ((U * Vi).mulVec v) (i - 1) = _
+      rw [← Matrix.mulVec_mulVec]
+      simp only [U, Matrix.mulVec_diagonal, hVi_apply, sub_add_cancel]
+      rw [← mul_assoc, ← unit_pow_add_one hz (i - 1), sub_add_cancel]
+    rw [hlhs, hrhs]
+  obtain ⟨l, b, hl, _, hbV, hbTV⟩ := Whole.weyl_shift_basis hz T_equiv V_equiv hperiod hweyl
+  let g : Square N ℂ := Matrix.of fun i j => b j i
+  let gi : Square N ℂ := Matrix.of fun j i => b.repr (Pi.single i 1) j
+  have hggi : g * gi = 1 := by
+    ext i k
+    rw [Matrix.mul_apply]
+    dsimp [g, gi]
+    have hsum : (∑ j : Fin N, b j i * b.repr (Pi.single k 1) j) =
+        (∑ j : Fin N, b.repr (Pi.single k 1) j • b j) i := by
+      simp [Finset.sum_apply, Pi.smul_apply, mul_comm]
+    rw [hsum, b.sum_repr, Matrix.one_apply]
+    by_cases hik : i = k
+    · subst k; simp
+    · simp [Pi.single_eq_of_ne hik, hik]
+  have hgig : gi * g = 1 := mul_eq_one_comm.mp hggi
+  let w (i : Fin N) : ℂ := l * ζ ^ i.val
+  let u : Square N ℂ := Whole.forwardShift w
+  let ui : Square N ℂ := Whole.reverseShift w
+  obtain ⟨huui, huiu⟩ :=
+    Whole.reverse_shift_inverse w (fun i => mul_ne_zero hl (pow_ne_zero _ hζ))
+  have hVg : V * g = g * V := by
+    ext i j
+    have hlhs : (V * g) i j = b (j + 1) i := by
+      have hv := congrFun (hbV j) i
+      change (V.mulVec (b j)) i = b (j + 1) i at hv
+      rw [Matrix.mul_apply]
+      simpa [Matrix.mulVec, dotProduct, g] using hv
+    have hrhs : (g * V) i j = b (j + 1) i := by
+      rw [Matrix.mul_apply]
+      simp only [g, V, Whole.forwardShift, Matrix.of_apply, mul_ite, mul_one, mul_zero]
+      rw [Finset.sum_eq_single (j + 1)]
+      · simp
+      · intro k _ hk; simp [hk]
+      · simp
+    rw [hlhs, hrhs]
+  have hgiVg : gi * V * g = V := by
+    rw [Matrix.mul_assoc, hVg, ← Matrix.mul_assoc, hgig, one_mul]
+  have hgiVig : gi * Vi * g = Vi := by
+    have hmul : V * (gi * Vi * g) = 1 := by
+      calc V * (gi * Vi * g) = (gi * V * g) * (gi * Vi * g) := by rw [hgiVg]
+        _ = gi * (V * (g * gi) * Vi) * g := by simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hggi, mul_one, hVVi, mul_one, hgig]
+    calc gi * Vi * g = (Vi * V) * (gi * Vi * g) := by rw [hViV, one_mul]
+      _ = Vi * (V * (gi * Vi * g)) := by simp only [Matrix.mul_assoc]
+      _ = Vi := by rw [hmul, mul_one]
+  have hUg : U * g = g * u := by
+    ext i j
+    have hlhs : (U * g) i j = w (j + 1) * b (j + 1) i := by
+      have hu_vec : (U.mulVec (b j)) i = (T_equiv (V_equiv (b j))) i := by
+        change (U.mulVec (b j)) i = ((U * Vi).mulVec (V.mulVec (b j))) i
+        rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, hViV, mul_one]
+      have htv := congrFun (hbTV j) i
+      simp only [Pi.smul_apply, smul_eq_mul] at htv
+      have hpow : ζ ^ (j.val + 1) = ζ ^ (j + 1).val := by
+        rw [pow_succ', ← unit_pow_add_one hz j]
+      have hmul : (U * g) i j = (U.mulVec (b j)) i := by
+        simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, g]
+      rw [hmul, hu_vec, htv, hpow]
+    have hrhs : (g * u) i j = w (j + 1) * b (j + 1) i := by
+      rw [Matrix.mul_apply]
+      simp only [g, u, Whole.forwardShift, Matrix.of_apply, mul_ite, mul_zero]
+      rw [Finset.sum_eq_single (j + 1)]
+      · simp [mul_comm]
+      · intro k _ hk; simp [hk]
+      · simp
+    rw [hlhs, hrhs]
+  have hgiUg : gi * U * g = u := by
+    rw [Matrix.mul_assoc, hUg, ← Matrix.mul_assoc, hgig, one_mul]
+  have hgiUig : gi * Ui * g = ui := by
+    have hmul : u * (gi * Ui * g) = 1 := by
+      calc u * (gi * Ui * g) = (gi * U * g) * (gi * Ui * g) := by rw [hgiUg]
+        _ = gi * (U * (g * gi) * Ui) * g := by simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hggi, mul_one, hUUi, mul_one, hgig]
+    calc gi * Ui * g = (ui * u) * (gi * Ui * g) := by rw [huiu, one_mul]
+      _ = ui * (u * (gi * Ui * g)) := by simp only [Matrix.mul_assoc]
+      _ = ui := by rw [hmul, mul_one]
+  refine ⟨g, gi, hggi, hgig, fun M => ?_⟩
+  have hweyl_lap : doubleCommTorusLaplacian N ζ (g * M * gi) =
+      (4 : ℂ) • (g * M * gi) - U * (g * M * gi) * Ui - Ui * (g * M * gi) * U -
+        V * (g * M * gi) * Vi - Vi * (g * M * gi) * V :=
+    doubleCommTorusLaplacian_eq_weyl hz (g * M * gi)
+  rw [hweyl_lap]
+  have hconj (A B : Square N ℂ) :
+      gi * (A * (g * M * gi) * B) * g = (gi * A * g) * M * (gi * B * g) := by
+    simp only [Matrix.mul_assoc]
+  have hsmul : gi * ((4 : ℂ) • (g * M * gi)) * g = (4 : ℂ) • M := by
+    have hinner : gi * (g * M * gi) * g = M := by
+      calc gi * (g * M * gi) * g = (gi * g) * M * (gi * g) := by simp only [Matrix.mul_assoc]
+        _ = M := by rw [hgig, one_mul, mul_one]
+    rw [Matrix.mul_smul, Matrix.smul_mul, hinner]
+  simp only [Matrix.mul_sub, Matrix.sub_mul]
+  rw [hsmul, hconj U Ui, hconj Ui U, hconj V Vi, hconj Vi V,
+    hgiUg, hgiUig, hgiVg, hgiVig]
+  exact Whole.weyl_conjugation_stencil hz hl M
+
+private def conjLinMap {K : Type*} [CommRing K] {n : ℕ}
+    (left right : Square n K) : Square n K →ₗ[K] Square n K where
+  toFun M := left * M * right
+  map_add' _ _ := by simp [Matrix.mul_add, Matrix.add_mul]
+  map_smul' _ _ := by simp
+
+private theorem hardness_of_conj {K : Type*} [CommRing K] {n m : ℕ}
+    (Δ inv Δ' inv' : Square n K →ₗ[K] Square n K) (g gi : Square n K)
+    (_hggi : g * gi = 1) (hgig : gi * g = 1)
+    (_hΔ' : ∀ M, Δ' M = gi * Δ (g * M * gi) * g)
+    (hinv' : ∀ M, inv' M = gi * inv (g * M * gi) * g)
+    (hhard : Whole.Hardness K Δ' inv' m) :
+    Whole.Hardness K Δ inv m := by
+  let conj := conjLinMap gi g
+  let unconj := conjLinMap g gi
+  have hfield (M : Square n K) :
+      conj (zeitlinField K Δ inv (unconj M)) = zeitlinField K Δ' inv' M := by
+    change gi * (inv (g * M * gi) * (g * M * gi) - (g * M * gi) * inv (g * M * gi)) * g =
+      inv' M * M - M * inv' M
+    rw [hinv' M, Matrix.mul_sub, Matrix.sub_mul]
+    congr 1
+    · calc gi * (inv (g * M * gi) * (g * M * gi)) * g
+          = gi * inv (g * M * gi) * g * M * (gi * g) := by simp only [Matrix.mul_assoc]
+        _ = gi * inv (g * M * gi) * g * M := by rw [hgig, mul_one]
+    · calc gi * (g * M * gi * inv (g * M * gi)) * g
+          = (gi * g) * M * (gi * inv (g * M * gi) * g) := by simp only [Matrix.mul_assoc]
+        _ = M * (gi * inv (g * M * gi) * g) := by rw [hgig, one_mul]
+  obtain ⟨⟨E', F', D', heval', hpol'⟩, hlow', _⟩ := hhard
+  refine ⟨⟨unconj.comp E', unconj.comp F', D'.comp conj, fun X Y => ?_, fun X Y => ?_⟩, ?_, ?_⟩
+  · simp only [LinearMap.comp_apply, ← map_add, hfield]
+    exact heval' X Y
+  · simp only [LinearMap.comp_apply, ← map_add]
+    rw [map_sub conj, map_sub conj, hfield, hfield, hfield]
+    exact hpol' X Y
+  · refine hlow'.trans (Nat.mul_le_mul_left 2 ?_)
+    apply le_csInf ⟨_, Whole.quadraticCount_nonempty K Δ inv⟩
+    rintro d ⟨ι, inst, rfl, ⟨p, q, w, hform⟩⟩
+    apply Nat.sInf_le
+    refine ⟨ι, inst, rfl, ⟨fun i => (p i).comp unconj, fun i => (q i).comp unconj,
+      fun i => conj (w i), fun M => ?_⟩⟩
+    rw [← hfield M, hform (unconj M), map_sum]
+    refine Finset.sum_congr rfl fun i _ => by simp
+  · obtain ⟨ι, hι, hcard, scheme⟩ := Nat.sInf_mem ⟨_, Whole.separatedRank_nonempty K n⟩
+    let _ : Fintype ι := hι
+    change Fintype.card ι = Whole.separatedRank K n at hcard
+    have hle : Whole.quadraticCount K (zeitlinField K Δ inv) ≤ Fintype.card ι + Fintype.card ι :=
+      Nat.sInf_le ⟨ι ⊕ ι, inferInstance, by simp, Whole.zeitlin_upper K Δ inv scheme⟩
+    omega
+
+/-- Streamfunction-polarized matrix multiplication restriction at side `N / 2` for
+`doubleCommTorusLaplacian N ζ` at every positive `N` and every primitive `N`-th root `ζ`. -/
+theorem doubleComm_torus_streamPolar_restriction {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    ∃ (E F : Square (N / 2) ℂ →ₗ[ℂ] Square N ℂ)
+      (D : Square N ℂ →ₗ[ℂ] Square (N / 2) ℂ),
+      ∀ A B, D (doubleCommTorusLaplacian N ζ (E A) * F B -
+        F B * doubleCommTorusLaplacian N ζ (E A) +
+        (doubleCommTorusLaplacian N ζ (F B) * E A -
+          E A * doubleCommTorusLaplacian N ζ (F B))) = A * B := by
+  obtain ⟨m, rfl | rfl⟩ : ∃ m, N = 2 * m ∨ N = 2 * m + 1 := ⟨N / 2, by omega⟩
+  · have : NeZero m := ⟨fun hm => NeZero.ne (2 * m) (by simp [hm])⟩
+    have hdiv : (2 * m) / 2 = m := by omega
+    let eIdx : Fin ((2 * m) / 2) ≃ Fin m := finCongr hdiv
+    let toM : Square ((2 * m) / 2) ℂ →ₗ[ℂ] Square m ℂ :=
+      { toFun := fun X => X.submatrix eIdx.symm eIdx.symm
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    let fromM : Square m ℂ →ₗ[ℂ] Square ((2 * m) / 2) ℂ :=
+      { toFun := fun X => X.submatrix eIdx eIdx
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    have hmul_reidx (A B : Square ((2 * m) / 2) ℂ) :
+        fromM (toM A * toM B) = A * B := by
+      change ((A.submatrix eIdx.symm eIdx.symm * B.submatrix eIdx.symm eIdx.symm).submatrix
+        eIdx eIdx) = A * B
+      rw [Matrix.submatrix_mul_equiv _ _ eIdx.symm eIdx.symm eIdx.symm]
+      ext i j
+      simp
+    rcases Nat.even_or_odd m with heven | hodd
+    · obtain ⟨g, gi, hggi, hgig, htw⟩ := doubleCommTorus_conj_twistedStencil hz
+      let conj := conjLinMap gi g
+      let unconj := conjLinMap g gi
+      let fourMat : Square (2 * m) ℂ := Matrix.of fun _ _ => 4
+      obtain ⟨H⟩ := Whole.twisted_torus_half_side heven hz fourMat
+      obtain ⟨E', F', D', hpol'⟩ := OmegaMoves.matrixMul_restricts_streamPolar
+        (Whole.twistedStencil ζ fourMat)
+        (fun i => Whole.parityIndex false (ZMod.finEquiv m i))
+        (fun j => Whole.parityIndex true (ZMod.finEquiv m j))
+        (fun i j h => by
+          have hv := congrArg Fin.val h
+          simp [Whole.parityIndex] at hv
+          omega)
+        ((Whole.parity_odd_injective (K := ℂ) (m := m)).comp (ZMod.finEquiv m).injective)
+        H
+      refine ⟨unconj.comp (E'.comp toM), unconj.comp (F'.comp toM),
+        fromM.comp (D'.comp conj), fun A B => ?_⟩
+      simp only [LinearMap.comp_apply]
+      have hcomm (X Y : Square (2 * m) ℂ) :
+          conj (doubleCommTorusLaplacian (2 * m) ζ (unconj X) * unconj Y -
+            unconj Y * doubleCommTorusLaplacian (2 * m) ζ (unconj X)) =
+          Whole.twistedStencil ζ fourMat X * Y -
+            Y * Whole.twistedStencil ζ fourMat X := by
+        change gi * (doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * (g * Y * gi) -
+          (g * Y * gi) * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi)) * g = _
+        have h1 : gi * (doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * (g * Y * gi)) * g =
+            (gi * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * g) * Y := by
+          calc gi * (doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * (g * Y * gi)) * g
+              = gi * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * g * Y * (gi * g) := by
+                  simp only [Matrix.mul_assoc]
+            _ = _ := by rw [hgig, mul_one]
+        have h2 : gi * ((g * Y * gi) * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi)) * g =
+            Y * (gi * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * g) := by
+          calc gi * ((g * Y * gi) * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi)) * g
+              = (gi * g) * Y * (gi * doubleCommTorusLaplacian (2 * m) ζ (g * X * gi) * g) := by
+                  simp only [Matrix.mul_assoc]
+            _ = _ := by rw [hgig, one_mul]
+        rw [Matrix.mul_sub, Matrix.sub_mul, h1, h2, htw]
+      rw [map_add conj, hcomm, hcomm, hpol', hmul_reidx]
+    · obtain ⟨H⟩ := Whole.even_standard_torus_half_side hodd (doubleCommDiag (2 * m) ζ)
+      obtain ⟨E', F', D', hpol'⟩ := OmegaMoves.matrixMul_restricts_streamPolar
+        (doubleCommTorusLaplacian (2 * m) ζ)
+        (fun i => Whole.parityIndex false (ZMod.finEquiv m i))
+        (fun j => Whole.parityIndex true (ZMod.finEquiv m j))
+        (fun i j h => by
+          have hv := congrArg Fin.val h
+          simp [Whole.parityIndex] at hv
+          omega)
+        ((Whole.parity_odd_injective (K := ℂ) (m := m)).comp (ZMod.finEquiv m).injective)
+        H
+      refine ⟨E'.comp toM, F'.comp toM, fromM.comp D', fun A B => ?_⟩
+      simp only [LinearMap.comp_apply, hpol', hmul_reidx]
+  · have hdiv : (2 * m + 1) / 2 = m := by omega
+    let eIdx : Fin ((2 * m + 1) / 2) ≃ Fin m := finCongr hdiv
+    let toM : Square ((2 * m + 1) / 2) ℂ →ₗ[ℂ] Square m ℂ :=
+      { toFun := fun X => X.submatrix eIdx.symm eIdx.symm
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    let fromM : Square m ℂ →ₗ[ℂ] Square ((2 * m + 1) / 2) ℂ :=
+      { toFun := fun X => X.submatrix eIdx eIdx
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    have hmul_reidx (A B : Square ((2 * m + 1) / 2) ℂ) :
+        fromM (toM A * toM B) = A * B := by
+      change ((A.submatrix eIdx.symm eIdx.symm * B.submatrix eIdx.symm eIdx.symm).submatrix
+        eIdx eIdx) = A * B
+      rw [Matrix.submatrix_mul_equiv _ _ eIdx.symm eIdx.symm eIdx.symm]
+      ext i j
+      simp
+    obtain ⟨H⟩ := Whole.odd_torus_half_side (doubleCommDiag (2 * m + 1) ζ)
+    obtain ⟨E', F', D', hpol'⟩ := OmegaMoves.matrixMul_restricts_streamPolar
+      (doubleCommTorusLaplacian (2 * m + 1) ζ) Whole.evenRow Whole.oddRow
+      (fun i j h => by
+        have hv := congrArg Fin.val h
+        simp [Whole.evenRow, Whole.oddRow] at hv
+        omega)
+      (fun x y h => by
+        have hv := congrArg Fin.val h
+        simp [Whole.oddRow] at hv
+        exact Fin.ext (by omega))
+      H
+    refine ⟨E'.comp toM, F'.comp toM, fromM.comp D', fun A B => ?_⟩
+    simp only [LinearMap.comp_apply, hpol', hmul_reidx]
+
+/-- Full `Whole.Hardness` at side `N / 2` for `doubleCommTorusLaplacian N ζ` given any
+`InverseModScalars` witness, uniformly across odd `N`, `N ≡ 2 (mod 4)`, and `4 ∣ N`. -/
+theorem doubleComm_torus_hardness_of_inverse {ζ : ℂ} (hz : IsPrimitiveRoot ζ N)
+    (inv : Square N ℂ →ₗ[ℂ] Square N ℂ)
+    (hinv : InverseModScalars ℂ (doubleCommTorusLaplacian N ζ) inv) :
+    Whole.Hardness ℂ (doubleCommTorusLaplacian N ζ) inv (N / 2) := by
+  obtain ⟨m, rfl | rfl⟩ : ∃ m, N = 2 * m ∨ N = 2 * m + 1 := ⟨N / 2, by omega⟩
+  · have : NeZero m := ⟨fun hm => NeZero.ne (2 * m) (by simp [hm])⟩
+    rcases Nat.even_or_odd m with heven | hodd
+    · obtain ⟨g, gi, hggi, hgig, htw⟩ := doubleCommTorus_conj_twistedStencil hz
+      let conj := conjLinMap gi g
+      let unconj := conjLinMap g gi
+      let fourMat : Square (2 * m) ℂ := Matrix.of fun _ _ => 4
+      let inv' := conj.comp (inv.comp unconj)
+      have hinv'_ims : InverseModScalars ℂ (Whole.twistedStencil ζ fourMat) inv' := by
+        intro S
+        obtain ⟨c, hc⟩ := hinv (g * S * gi)
+        refine ⟨c, ?_⟩
+        change gi * inv (g * (Whole.twistedStencil ζ fourMat S) * gi) * g = S + c • 1
+        rw [← htw S]
+        let M₀ := doubleCommTorusLaplacian (2 * m) ζ (g * S * gi)
+        have hinner : g * (gi * M₀ * g) * gi = M₀ := by
+          calc g * (gi * M₀ * g) * gi = (g * gi) * M₀ * (g * gi) := by simp only [Matrix.mul_assoc]
+            _ = M₀ := by rw [hggi, one_mul, mul_one]
+        rw [hinner, hc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+          mul_one, hgig]
+        have hS : gi * (g * S * gi) * g = S := by
+          calc gi * (g * S * gi) * g = (gi * g) * S * (gi * g) := by simp only [Matrix.mul_assoc]
+            _ = S := by rw [hgig, one_mul, mul_one]
+        rw [hS]
+      have hhard_tw : Whole.Hardness ℂ (Whole.twistedStencil ζ fourMat) inv' ((2 * m) / 2) :=
+        Whole.twisted_torus_hardness heven hz fourMat inv' hinv'_ims
+      exact hardness_of_conj (doubleCommTorusLaplacian (2 * m) ζ) inv
+        (Whole.twistedStencil ζ fourMat) inv' g gi hggi hgig
+        (fun M => (htw M).symm) (fun _ => rfl) hhard_tw
+    · exact Whole.even_standard_torus_hardness hodd (doubleCommDiag (2 * m) ζ) inv hinv
+  · exact Whole.odd_torus_hardness (doubleCommDiag (2 * m + 1) ζ) inv hinv
+
+/-- Unconditional `Whole.Hardness` at side `N / 2` for `doubleCommTorusLaplacian N ζ` at every
+positive `N` and every primitive `N`-th root `ζ`, discharging `InverseModScalars` via
+`doubleCommTorus_exists_inverseModScalars`. -/
+theorem doubleComm_torus_hardness {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    ∃ inv, InverseModScalars ℂ (doubleCommTorusLaplacian N ζ) inv ∧
+      Whole.Hardness ℂ (doubleCommTorusLaplacian N ζ) inv (N / 2) := by
+  obtain ⟨inv, hinv⟩ := doubleCommTorus_exists_inverseModScalars hz
+  exact ⟨inv, hinv, doubleComm_torus_hardness_of_inverse hz inv hinv⟩
+
+/-- Unconditional polar and one-evaluation restriction at side `N / 2` for
+`doubleCommTorusLaplacian N ζ` at any primitive `N`-th root of unity `ζ`. -/
+theorem doubleComm_torus_polar_restriction_of_root {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    let Δ := doubleCommTorusLaplacian N ζ
+    ∃ inv, InverseModScalars ℂ Δ inv ∧
+      ∃ (E F : Square (N / 2) ℂ →ₗ[ℂ] Square N ℂ)
+        (D : Square N ℂ →ₗ[ℂ] Square (N / 2) ℂ),
+        (∀ A B, D (zeitlinField ℂ Δ inv (E A + F B)) = A * B) ∧
+        (∀ A B, D (zeitlinField ℂ Δ inv (E A + F B) -
+          zeitlinField ℂ Δ inv (E A) - zeitlinField ℂ Δ inv (F B)) = A * B) := by
+  obtain ⟨inv, hinv, ⟨E, F, D, heval, hpol⟩, _, _⟩ := doubleComm_torus_hardness hz
+  exact ⟨inv, hinv, E, F, D, heval, hpol⟩
+
+/-- For the standard exponential root at every positive size, the double-commutator torus
+field admits a linear inverse modulo scalars and its vorticity polarization restricts to
+matrix multiplication at side `N / 2` (the exact double-commutator analogue of
+`Unification.CenteredKernel.centered_torus_polar_restriction`). -/
+theorem doubleComm_torus_polar_restriction (N : ℕ) [NeZero N] :
+    let Δ := doubleCommTorusLaplacian N (Complex.exp (2 * Real.pi * Complex.I / N))
+    ∃ inv, InverseModScalars ℂ Δ inv ∧
+      ∃ (E F : Square (N / 2) ℂ →ₗ[ℂ] Square N ℂ)
+        (D : Square N ℂ →ₗ[ℂ] Square (N / 2) ℂ),
+        ∀ A B, D (zeitlinField ℂ Δ inv (E A + F B) -
+          zeitlinField ℂ Δ inv (E A) - zeitlinField ℂ Δ inv (F B)) = A * B := by
+  dsimp only
+  obtain ⟨inv, hinv, E, F, D, _, hpol⟩ :=
+    doubleComm_torus_polar_restriction_of_root (Complex.isPrimitiveRoot_exp N (NeZero.ne N))
+  exact ⟨inv, hinv, E, F, D, hpol⟩
+
 end DoubleCommTorus
 
 section OneStepIntegrators
@@ -584,10 +1071,40 @@ end OneStepIntegrators
 
 end Unification.ZeitlinIntegrators
 
+#print axioms Unification.ZeitlinIntegrators.decomp_complex
+#print axioms Unification.ZeitlinIntegrators.toComplexMat_add
+#print axioms Unification.ZeitlinIntegrators.toComplexMat_sub
+#print axioms Unification.ZeitlinIntegrators.toComplexMat_mul
+#print axioms Unification.ZeitlinIntegrators.complexifyMap_real
+#print axioms Unification.ZeitlinIntegrators.complexifyScalar_real
+#print axioms Unification.ZeitlinIntegrators.complex_diag_eq_of_real
 #print axioms Unification.ZeitlinIntegrators.complexify_productForm
 #print axioms Unification.ZeitlinIntegrators.real_quadraticCount_ge_complex
+#print axioms Unification.ZeitlinIntegrators.synthesis_analysis_entry
+#print axioms Unification.ZeitlinIntegrators.synthesis_mul_analysis
+#print axioms Unification.ZeitlinIntegrators.unit_pow_add_one
+#print axioms Unification.ZeitlinIntegrators.analysis_shift_add
+#print axioms Unification.ZeitlinIntegrators.analysis_shift_sub
+#print axioms Unification.ZeitlinIntegrators.fourier_shift_plus
+#print axioms Unification.ZeitlinIntegrators.fourier_shift_minus
 #print axioms Unification.ZeitlinIntegrators.doubleCommTorus_fourier
+#print axioms Unification.ZeitlinIntegrators.prim_norm_one
+#print axioms Unification.ZeitlinIntegrators.unit_inv_eq_star
+#print axioms Unification.ZeitlinIntegrators.unit_circle_sym_re_nonneg
+#print axioms Unification.ZeitlinIntegrators.unit_circle_eq_one_of_sym_re_zero
+#print axioms Unification.ZeitlinIntegrators.doubleCommSymbol_eq_zero
 #print axioms Unification.ZeitlinIntegrators.doubleCommTorus_ker_le_scalars
 #print axioms Unification.ZeitlinIntegrators.doubleCommTorus_exists_inverseModScalars
+#print axioms Unification.ZeitlinIntegrators.doubleCommTorusLaplacian_one_eq_zero
+#print axioms Unification.ZeitlinIntegrators.doubleCommTorusLaplacian_trace_eq_zero
+#print axioms Unification.ZeitlinIntegrators.pow_sub_fin
+#print axioms Unification.ZeitlinIntegrators.doubleCommTorusLaplacian_eq_weyl
+#print axioms Unification.ZeitlinIntegrators.doubleCommTorus_conj_twistedStencil
+#print axioms Unification.ZeitlinIntegrators.hardness_of_conj
+#print axioms Unification.ZeitlinIntegrators.doubleComm_torus_streamPolar_restriction
+#print axioms Unification.ZeitlinIntegrators.doubleComm_torus_hardness_of_inverse
+#print axioms Unification.ZeitlinIntegrators.doubleComm_torus_hardness
+#print axioms Unification.ZeitlinIntegrators.doubleComm_torus_polar_restriction_of_root
+#print axioms Unification.ZeitlinIntegrators.doubleComm_torus_polar_restriction
 #print axioms Unification.ZeitlinIntegrators.midpoint_quadratic_jet
 #print axioms Unification.ZeitlinIntegrators.h_degeneration_separated_le

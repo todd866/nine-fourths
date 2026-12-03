@@ -1,4 +1,5 @@
 import Unification.OmegaMoves
+import Unification.ZeitlinIntegrators
 import Unification.QuantumClassical.SpectralRank
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -33,10 +34,11 @@ Machine-checked corollaries connecting `Unification.OmegaMoves` and
    - Sharpened rectangular benchmark (`57 ≤ N ≤ 63`): rational Taylor enclosures of `Real.log`
      proving `Real.log (N ^ 2 - 1) + 9 / 10000 < rectBenchmark (Real.log N) (Real.log (N - N / 2)) (Real.log (N / 2))`,
      yielding `commutatorLaw_carriesWhole_of_ge_57` under `RectangularNineFourths`.
-   - Streamfunction-polarized Euler–Zeitlin (`N ≥ 512` even, `N ≥ 521` odd):
-     `(N ^ 2 - 1 : ℝ) < ((N / 2 : ℕ) : ℝ) ^ (9 / 4)`, `streamPolarLaw_carriesWhole`, concrete
-     real torus instantiations, and complex centered-torus spectral / asymptotic / geometric
-     border-rank excess.
+   - Streamfunction-polarized and vorticity-polarized Euler–Zeitlin (`N ≥ 512` even,
+     `N ≥ 521` odd): `(N ^ 2 - 1 : ℝ) < ((N / 2 : ℕ) : ℝ) ^ (9 / 4)`, `streamPolarLaw_carriesWhole`,
+     real double-commutator torus `CarriesWhole` (`doubleCommRealTorus_streamPolarLaw_carriesWhole`
+     across all parities including `4 ∣ N`), and complex centered-torus and double-commutator-torus
+     spectral / asymptotic / geometric border-rank excess.
    - Small-`N` exact controls (`N = 1`): `commutatorLaw 1 = 0`, `streamPolarLaw Δ = 0` at
      `N = 1`, and `¬ CarriesWhole (commutatorLaw 1)`.
 -/
@@ -1059,6 +1061,53 @@ theorem streamPolarTensor_spectralValue_ge {F : Type*} [Field F]
     (((N / 2 : ℕ) : ℝ≥0) ^ ((9 : ℝ) / 4)) ≤ φ.value (streamPolarTensor Δ) :=
   (hφ (N / 2) (by omega)).trans (spectralValue_matrixMul_le_streamPolarTensor φ Δ I J apart hj H)
 
+/-- Polarization of `Whole.zeitlinField K Δ inv` coincides identically with
+`streamPolarBilinear inv`. -/
+theorem zeitlinField_polar_eq_streamPolarBilinear {K : Type*} [CommRing K] {N : ℕ}
+    (Δ inv : Square N K →ₗ[K] Square N K) (X Y : Square N K) :
+    Whole.zeitlinField K Δ inv (X + Y) - Whole.zeitlinField K Δ inv X -
+        Whole.zeitlinField K Δ inv Y =
+      streamPolarBilinear inv X Y := by
+  simp only [Whole.zeitlinField, streamPolarBilinear_apply, map_add,
+    Matrix.add_mul, Matrix.mul_add]
+  abel
+
+/-- Spectral restriction monotonicity (for any exponent) on `doubleCommTorusLaplacian N ζ`:
+at every positive `N` and primitive `N`-th root `ζ`,
+`φ(T_{N/2}) ≤ φ(streamPolarTensor (doubleCommTorusLaplacian N ζ))`. -/
+theorem spectralValue_matrixMul_le_doubleCommTorus_streamPolar
+    (φ : RankFunctional ℂ) {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) :
+    φ.value (matrixMulTensor (N / 2) (N / 2) (N / 2)) ≤
+      φ.value (streamPolarTensor (ZeitlinIntegrators.doubleCommTorusLaplacian N ζ)) := by
+  obtain ⟨E, F, D, hpol⟩ := ZeitlinIntegrators.doubleComm_torus_streamPolar_restriction hζ
+  exact spectralValue_matrixMul_le_of_restrict φ
+    (streamPolarBilinear (ZeitlinIntegrators.doubleCommTorusLaplacian N ζ)) E F D hpol
+
+/-- Spectral restriction monotonicity (for any exponent) on the vorticity-polarized
+double-commutator torus field: for any `inv` satisfying `InverseModScalars`,
+`φ(T_{N/2}) ≤ φ(streamPolarTensor inv)`. -/
+theorem spectralValue_matrixMul_le_doubleCommTorus_vorticityPolar
+    (φ : RankFunctional ℂ) {N : ℕ} [NeZero N] {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N)
+    (inv : Square N ℂ →ₗ[ℂ] Square N ℂ)
+    (hinv : Whole.InverseModScalars ℂ (ZeitlinIntegrators.doubleCommTorusLaplacian N ζ) inv) :
+    φ.value (matrixMulTensor (N / 2) (N / 2) (N / 2)) ≤
+      φ.value (streamPolarTensor inv) := by
+  obtain ⟨⟨E, F, D, _, hpol⟩, _, _⟩ :=
+    ZeitlinIntegrators.doubleComm_torus_hardness_of_inverse hζ inv hinv
+  refine spectralValue_matrixMul_le_of_restrict φ (streamPolarBilinear inv) E F D (fun A B => ?_)
+  rw [← zeitlinField_polar_eq_streamPolarBilinear
+    (ZeitlinIntegrators.doubleCommTorusLaplacian N ζ) inv]
+  exact hpol A B
+
+/-- Under `SquareNineFourths φ`, `streamPolarTensor (doubleCommTorusLaplacian N ζ)` has
+spectral value at least `(N / 2) ^ (9 / 4)` for every `N ≥ 4` and primitive `N`-th root `ζ`. -/
+theorem doubleCommTorus_streamPolar_spectralValue_ge
+    (φ : RankFunctional ℂ) (hφ : SquareNineFourths φ) {N : ℕ} [NeZero N] (hN : 4 ≤ N)
+    {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) :
+    (((N / 2 : ℕ) : ℝ≥0) ^ ((9 : ℝ) / 4)) ≤
+      φ.value (streamPolarTensor (ZeitlinIntegrators.doubleCommTorusLaplacian N ζ)) :=
+  (hφ (N / 2) (by omega)).trans (spectralValue_matrixMul_le_doubleCommTorus_streamPolar φ hζ)
+
 end RestrictionAndTransfer
 
 /-! ## 3. Exact Finite-Threshold Inequalities & `CarriesWhole` Theorems -/
@@ -1604,6 +1653,392 @@ theorem odd_centeredLaplacian_streamPolar_excess (φ : RankFunctional ℂ)
     hasymp.trans_le (asymptoticRank_le_geometricBorderRank _)
   exact ⟨hcuts, hspec, hasymp, Nat.cast_lt.mp hgeom_real⟩
 
+/-- Complex double-commutator-torus spectral, asymptotic, and geometric border-rank excess
+for every even `N ≥ 512` (both `N ≡ 2 mod 4` and `4 ∣ N`) and every odd `N ≥ 521`, at any
+primitive `N`-th root of unity `ζ`. -/
+theorem doubleCommTorus_streamPolar_excess (φ : RankFunctional ℂ)
+    (hφ : SquareNineFourths φ) {N : ℕ}
+    (hN : (Even N ∧ 512 ≤ N) ∨ (Odd N ∧ 521 ≤ N))
+    {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) :
+    have : NeZero N := ⟨by rcases hN with ⟨_, h⟩ | ⟨_, h⟩ <;> omega⟩
+    let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+    (Module.finrank ℂ (LinearMap.range (Whole.flattening₁ (streamPolarBilinear Δ))) ≤
+        N ^ 2 - 1 ∧
+      Module.finrank ℂ (LinearMap.range (Whole.flattening₂ (streamPolarBilinear Δ))) ≤
+        N ^ 2 - 1 ∧
+      Module.finrank ℂ (LinearMap.range (Whole.flattening₃ (streamPolarBilinear Δ))) ≤
+        N ^ 2 - 1) ∧
+    ((N ^ 2 - 1 : ℕ) : ℝ≥0) < φ.value (streamPolarTensor Δ) ∧
+    ((N ^ 2 - 1 : ℕ) : ℝ) < asymptoticRank (streamPolarTensor Δ) ∧
+    N ^ 2 - 1 < geometricBorderRank (streamPolarTensor Δ) := by
+  have hNge : 512 ≤ N := by rcases hN with ⟨_, h⟩ | ⟨_, h⟩ <;> omega
+  have : NeZero N := ⟨by omega⟩
+  let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+  have hΔ : Δ 1 = 0 := ZeitlinIntegrators.doubleCommTorusLaplacian_one_eq_zero ζ
+  have hcuts := streamPolarBilinear_flattening_ranks_le (by omega : 1 ≤ N) Δ hΔ
+  have hspec_ge : (((N / 2 : ℕ) : ℝ≥0) ^ ((9 : ℝ) / 4)) ≤ φ.value (streamPolarTensor Δ) :=
+    doubleCommTorus_streamPolar_spectralValue_ge φ hφ (by omega : 4 ≤ N) hζ
+  have hlt_nn : ((N ^ 2 - 1 : ℕ) : ℝ≥0) < (((N / 2 : ℕ) : ℝ≥0) ^ ((9 : ℝ) / 4)) := by
+    rw [← NNReal.coe_lt_coe, NNReal.coe_rpow, NNReal.coe_natCast, NNReal.coe_natCast]
+    have hsub : ((N ^ 2 - 1 : ℕ) : ℝ) = (N : ℝ) ^ 2 - 1 := by
+      rw [Nat.cast_sub (by nlinarith : 1 ≤ N ^ 2), Nat.cast_pow, Nat.cast_one]
+    rw [hsub]
+    exact streamPolar_threshold_rpow_lt hN
+  have hspec : ((N ^ 2 - 1 : ℕ) : ℝ≥0) < φ.value (streamPolarTensor Δ) :=
+    hlt_nn.trans_le hspec_ge
+  have hasymp : ((N ^ 2 - 1 : ℕ) : ℝ) < asymptoticRank (streamPolarTensor Δ) :=
+    (NNReal.coe_lt_coe.mpr hspec).trans_le (φ.le_asymptoticRank _)
+  have hgeom_real : ((N ^ 2 - 1 : ℕ) : ℝ) <
+      (geometricBorderRank (streamPolarTensor Δ) : ℝ) :=
+    hasymp.trans_le (asymptoticRank_le_geometricBorderRank _)
+  exact ⟨hcuts, hspec, hasymp, Nat.cast_lt.mp hgeom_real⟩
+
+/-- Vorticity-polarized double-commutator-torus spectral, asymptotic, and geometric border-rank
+excess at every even `N ≥ 512` and odd `N ≥ 521`: there is a linear `inv` with
+`InverseModScalars ℂ Δ inv` and `inv 1 = 0` whose polarized vorticity bracket
+`streamPolarBilinear inv` (`= B_{Q_N}`) has all three flattening ranks at most `N ^ 2 - 1`
+and geometric border rank strictly exceeding `N ^ 2 - 1` under `SquareNineFourths φ`. -/
+theorem doubleCommTorus_vorticityPolar_excess (φ : RankFunctional ℂ)
+    (hφ : SquareNineFourths φ) {N : ℕ}
+    (hN : (Even N ∧ 512 ≤ N) ∨ (Odd N ∧ 521 ≤ N))
+    {ζ : ℂ} (hζ : IsPrimitiveRoot ζ N) :
+    have : NeZero N := ⟨by rcases hN with ⟨_, h⟩ | ⟨_, h⟩ <;> omega⟩
+    let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+    ∃ inv : Square N ℂ →ₗ[ℂ] Square N ℂ,
+      Whole.InverseModScalars ℂ Δ inv ∧ inv 1 = 0 ∧
+      (Module.finrank ℂ (LinearMap.range (Whole.flattening₁ (streamPolarBilinear inv))) ≤
+          N ^ 2 - 1 ∧
+        Module.finrank ℂ (LinearMap.range (Whole.flattening₂ (streamPolarBilinear inv))) ≤
+          N ^ 2 - 1 ∧
+        Module.finrank ℂ (LinearMap.range (Whole.flattening₃ (streamPolarBilinear inv))) ≤
+          N ^ 2 - 1) ∧
+      ((N ^ 2 - 1 : ℕ) : ℝ≥0) < φ.value (streamPolarTensor inv) ∧
+      ((N ^ 2 - 1 : ℕ) : ℝ) < asymptoticRank (streamPolarTensor inv) ∧
+      N ^ 2 - 1 < geometricBorderRank (streamPolarTensor inv) := by
+  have hNge : 512 ≤ N := by rcases hN with ⟨_, h⟩ | ⟨_, h⟩ <;> omega
+  have : NeZero N := ⟨by omega⟩
+  have hN_ne : (N : ℂ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
+  let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+  obtain ⟨inv₀, hinv₀⟩ := ZeitlinIntegrators.doubleCommTorus_exists_inverseModScalars hζ
+  let proj : Square N ℂ →ₗ[ℂ] Square N ℂ :=
+    { toFun := fun W => W - ((N : ℂ)⁻¹ * Matrix.trace W) • 1
+      map_add' := fun W V => by
+        rw [Matrix.trace_add, mul_add, add_smul]
+        abel
+      map_smul' := fun c W => by
+        simp only [Matrix.trace_smul, RingHom.id_apply, smul_eq_mul, smul_sub, smul_smul]
+        congr 2
+        ring }
+  let inv := inv₀.comp proj
+  have hinv1 : inv 1 = 0 := by
+    have htr1 : Matrix.trace (1 : Square N ℂ) = (N : ℂ) := by
+      simp [Matrix.trace, Matrix.diag]
+    have hp1 : proj 1 = 0 := by
+      change (1 : Square N ℂ) - ((N : ℂ)⁻¹ * Matrix.trace (1 : Square N ℂ)) • 1 = 0
+      rw [htr1, inv_mul_cancel₀ hN_ne, one_smul, sub_self]
+    simp [inv, hp1]
+  have hinv_ims : Whole.InverseModScalars ℂ Δ inv := by
+    intro S
+    have htr0 : Matrix.trace (Δ S) = 0 :=
+      ZeitlinIntegrators.doubleCommTorusLaplacian_trace_eq_zero ζ S
+    have hpS : proj (Δ S) = Δ S := by
+      change Δ S - ((N : ℂ)⁻¹ * Matrix.trace (Δ S)) • 1 = Δ S
+      rw [htr0, mul_zero, zero_smul, sub_zero]
+    simpa only [inv, LinearMap.comp_apply, hpS] using hinv₀ S
+  have hcuts := streamPolarBilinear_flattening_ranks_le (by omega : 1 ≤ N) inv hinv1
+  have hspec_ge : (((N / 2 : ℕ) : ℝ≥0) ^ ((9 : ℝ) / 4)) ≤ φ.value (streamPolarTensor inv) :=
+    (hφ (N / 2) (by omega)).trans
+      (spectralValue_matrixMul_le_doubleCommTorus_vorticityPolar φ hζ inv hinv_ims)
+  have hlt_nn : ((N ^ 2 - 1 : ℕ) : ℝ≥0) < (((N / 2 : ℕ) : ℝ≥0) ^ ((9 : ℝ) / 4)) := by
+    rw [← NNReal.coe_lt_coe, NNReal.coe_rpow, NNReal.coe_natCast, NNReal.coe_natCast]
+    have hsub : ((N ^ 2 - 1 : ℕ) : ℝ) = (N : ℝ) ^ 2 - 1 := by
+      rw [Nat.cast_sub (by nlinarith : 1 ≤ N ^ 2), Nat.cast_pow, Nat.cast_one]
+    rw [hsub]
+    exact streamPolar_threshold_rpow_lt hN
+  have hspec : ((N ^ 2 - 1 : ℕ) : ℝ≥0) < φ.value (streamPolarTensor inv) :=
+    hlt_nn.trans_le hspec_ge
+  have hasymp : ((N ^ 2 - 1 : ℕ) : ℝ) < asymptoticRank (streamPolarTensor inv) :=
+    (NNReal.coe_lt_coe.mpr hspec).trans_le (φ.le_asymptoticRank _)
+  have hgeom_real : ((N ^ 2 - 1 : ℕ) : ℝ) <
+      (geometricBorderRank (streamPolarTensor inv) : ℝ) :=
+    hasymp.trans_le (asymptoticRank_le_geometricBorderRank _)
+  exact ⟨inv, hinv_ims, hinv1, hcuts, hspec, hasymp, Nat.cast_lt.mp hgeom_real⟩
+
+private theorem map_tensorEval_hom {F K X Y Z : Type*} [Field F] [Field K] (f : F →+* K)
+    (T : Tensor F X Y Z) (p : MvPolynomial (X × Y × Z) F) :
+    f (tensorEval T p) =
+      tensorEval (fun i j k => f (T i j k)) (MvPolynomial.map f p) := by
+  change f (MvPolynomial.eval _ p) = MvPolynomial.eval _ (MvPolynomial.map f p)
+  rw [MvPolynomial.eval_map]
+  exact MvPolynomial.eval₂_comp f _ _
+
+/-- Scalar extension from `ℝ` to `ℂ` preserves `GeometricBorderRankAtMost`. -/
+theorem geometricBorderRankAtMost_complexify_of_real {X Y Z : Type}
+    (T : Tensor ℝ X Y Z) {r : ℕ} (h : GeometricBorderRankAtMost T r) :
+    GeometricBorderRankAtMost (fun x y z => (T x y z : ℂ)) r := by
+  let _ : IsAlgClosure ℝ ℂ := ⟨inferInstance, inferInstance⟩
+  let eℝ : AlgebraicClosure ℝ ≃ₐ[ℝ] ℂ := IsAlgClosure.equiv ℝ _ _
+  let eℂ : AlgebraicClosure ℂ ≃ₐ[ℂ] ℂ := IsAlgClosure.equiv ℂ _ _
+  let f : AlgebraicClosure ℂ →+* AlgebraicClosure ℝ := eℝ.symm.toRingHom.comp eℂ.toRingHom
+  let g : AlgebraicClosure ℝ →+* AlgebraicClosure ℂ := eℂ.symm.toRingHom.comp eℝ.toRingHom
+  have hfg (a : AlgebraicClosure ℝ) : f (g a) = a := by simp [f, g]
+  have hgf (c : AlgebraicClosure ℂ) : g (f c) = c := by simp [f, g]
+  intro p hp
+  let q := MvPolynomial.map f p
+  have hq : ∀ U : Tensor (AlgebraicClosure ℝ) X Y Z, U.RankAtMost r → tensorEval U q = 0 := by
+    intro U hU
+    let U' : Tensor (AlgebraicClosure ℂ) X Y Z := fun x y z => g (U x y z)
+    have h0 := hp U' (hU.map g)
+    have hm := map_tensorEval_hom f U' p
+    rw [h0, map_zero] at hm
+    have hU' : (fun x y z => f (U' x y z)) = U := by
+      funext x y z
+      exact hfg _
+    rwa [hU', eq_comm] at hm
+  have hTq := h q hq
+  have hmT := map_tensorEval_hom g (toAlgebraicClosure T) q
+  rw [hTq, map_zero] at hmT
+  have hmap_pq : MvPolynomial.map g q = p := by
+    dsimp [q]
+    rw [MvPolynomial.map_map, show g.comp f = RingHom.id _ from RingHom.ext hgf,
+      MvPolynomial.map_id]
+  have hT_ext : (fun x y z => g (toAlgebraicClosure T x y z)) =
+      toAlgebraicClosure (fun x y z => (T x y z : ℂ)) := by
+    funext x y z
+    dsimp [g, toAlgebraicClosure]
+    rw [eℝ.commutes (T x y z)]
+    exact eℂ.symm.commutes ((T x y z : ℂ))
+  rw [hmap_pq, hT_ext] at hmT
+  exact hmT.symm
+
+/-- Real `HasBorderRankLe μ r` bounds the complex `geometricBorderRank` of the complexified
+coefficient tensor by `r`. -/
+theorem geometricBorderRank_complexify_le_of_hasBorderRankLe {ι : Type} [Fintype ι] [DecidableEq ι]
+    {μ : BilinearLaw ι} {r : ℕ} (h : HasBorderRankLe μ r) :
+    geometricBorderRank (fun i j k => (coefficientTensor μ i j k : ℂ)) ≤ r :=
+  geometricBorderRank_le_of_atMost
+    (geometricBorderRankAtMost_complexify_of_real _ (geometricBorderRankAtMost_of_hasBorderRankLe h))
+
+/-- Complex `RankFunctional ℂ` test for `CarriesWhole` on a real `BilinearLaw`: if a complex
+rank functional on the complexified coefficient tensor strictly exceeds `cutSize μ`, then
+`CarriesWhole μ` holds over `ℝ`. -/
+theorem carriesWhole_of_complexSpectralValue (φ : RankFunctional ℂ)
+    {ι : Type} [Fintype ι] [DecidableEq ι] {μ : BilinearLaw ι}
+    (h : (cutSize μ : ℝ≥0) < φ.value (fun i j k => (coefficientTensor μ i j k : ℂ))) :
+    CarriesWhole μ := by
+  intro hpart
+  have hgeom := geometricBorderRank_complexify_le_of_hasBorderRankLe hpart
+  have hle : φ.value (fun i j k => (coefficientTensor μ i j k : ℂ)) ≤ (cutSize μ : ℝ≥0) := by
+    exact_mod_cast (φ.le_asymptoticRank _).trans
+      ((asymptoticRank_le_geometricBorderRank _).trans (Nat.cast_le.mpr hgeom))
+  exact h.not_ge hle
+
+/-- Real diagonal multiplier `4 - 2 cos(2π(j - i)/N)` of the double-commutator torus
+Laplacian (eq. `(3)` of the note). -/
+def doubleCommRealDiag (N : ℕ) [NeZero N] : Square N ℝ :=
+  Matrix.of fun i j => 4 - 2 * Real.cos (2 * Real.pi * ((j - i).val : ℝ) / N)
+
+/-- Real double-commutator torus Laplacian `Square N ℝ →ₗ[ℝ] Square N ℝ`. -/
+def doubleCommRealTorusLaplacian (N : ℕ) [NeZero N] : Square N ℝ →ₗ[ℝ] Square N ℝ :=
+  Whole.localLaplacian (doubleCommRealDiag N)
+    (Matrix.of fun _ _ => -1) (Matrix.of fun _ _ => -1)
+
+/-- `doubleCommRealTorusLaplacian N` annihilates the identity matrix `1`. -/
+theorem doubleCommRealTorusLaplacian_one_eq_zero (N : ℕ) [NeZero N] :
+    doubleCommRealTorusLaplacian N 1 = 0 := by
+  ext i j
+  simp only [doubleCommRealTorusLaplacian, Whole.localLaplacian, LinearMap.coe_mk, AddHom.coe_mk,
+    Matrix.of_apply, Matrix.zero_apply, Matrix.one_apply, add_left_inj]
+  by_cases hij : i = j
+  · subst j
+    simp [doubleCommRealDiag]
+    norm_num
+  · simp [hij]
+
+private theorem doubleCommDiag_exp_eq_ofReal (N : ℕ) [NeZero N] (i j : Fin N) :
+    ZeitlinIntegrators.doubleCommDiag N (Complex.exp (2 * Real.pi * Complex.I / N)) i j =
+      (doubleCommRealDiag N i j : ℂ) := by
+  let ζ := Complex.exp (2 * Real.pi * Complex.I / N)
+  have hz : IsPrimitiveRoot ζ N := Complex.isPrimitiveRoot_exp N (NeZero.ne N)
+  let d : Fin N := j - i
+  have hneg : i - j = -d := by simp [d]
+  have hinv_d : ζ ^ ((-d : Fin N).val) = (ζ ^ d.val)⁻¹ := by
+    apply eq_inv_of_mul_eq_one_right
+    rw [← pow_add]
+    by_cases hd0 : d.val = 0
+    · have hdeq : d = 0 := Fin.ext hd0
+      rw [hdeq]; simp
+    · have hdne : d ≠ 0 := fun h => hd0 (congrArg Fin.val h)
+      have hdneg : (-d : Fin N).val = N - d.val := by
+        rw [Fin.val_neg]
+        exact ite_eq_right_iff.mpr fun h => absurd h hdne
+      have hsum : d.val + (-d : Fin N).val = N := by
+        rw [hdneg]; exact Nat.add_sub_cancel' d.isLt.le
+      rw [hsum, hz.pow_eq_one]
+  let θ : ℝ := 2 * Real.pi * (d.val : ℝ) / N
+  have hexp : ζ ^ d.val = Complex.exp ((θ : ℂ) * Complex.I) := by
+    dsimp [ζ, θ]
+    rw [← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have hnorm : ‖Complex.exp ((θ : ℂ) * Complex.I)‖ = 1 :=
+    Complex.norm_exp_ofReal_mul_I θ
+  have hinv_star : (Complex.exp ((θ : ℂ) * Complex.I))⁻¹ =
+      star (Complex.exp ((θ : ℂ) * Complex.I)) := by
+    have hsq : Complex.normSq (Complex.exp ((θ : ℂ) * Complex.I)) = 1 := by
+      rw [Complex.normSq_eq_norm_sq, hnorm, one_pow]
+    rw [Complex.inv_def, hsq]
+    norm_num
+  have hsum_cos : Complex.exp ((θ : ℂ) * Complex.I) +
+      (Complex.exp ((θ : ℂ) * Complex.I))⁻¹ = ((2 * Real.cos θ : ℝ) : ℂ) := by
+    let z := Complex.exp ((θ : ℂ) * Complex.I)
+    change z + z⁻¹ = _
+    rw [show z⁻¹ = star z from hinv_star]
+    have hre : (star z : ℂ).re = z.re := Complex.conj_re z
+    have him : (star z : ℂ).im = -z.im := Complex.conj_im z
+    apply Complex.ext
+    · simp only [Complex.add_re, Complex.ofReal_re, hre]
+      rw [show z.re = Real.cos θ from Complex.exp_ofReal_mul_I_re θ]
+      ring
+    · simp only [Complex.add_im, Complex.ofReal_im, him]
+      ring
+  change 4 - ζ ^ d.val - ζ ^ (i - j).val = _
+  rw [hneg, hinv_d, hexp, sub_sub, hsum_cos]
+  simp [doubleCommRealDiag, d, θ]
+
+private theorem complexify_doubleCommReal_streamPolarTensor (N : ℕ) [NeZero N] :
+    (fun x y z => (coefficientTensor (streamPolarLaw (doubleCommRealTorusLaplacian N)) x y z : ℂ)) =
+      streamPolarTensor
+        (ZeitlinIntegrators.doubleCommTorusLaplacian N
+          (Complex.exp (2 * Real.pi * Complex.I / N))) := by
+  let ζ := Complex.exp (2 * Real.pi * Complex.I / N)
+  let ofR : Square N ℝ →+* Square N ℂ := Complex.ofRealHom.mapMatrix
+  have hmapΔ (A : Square N ℝ) :
+      ofR (doubleCommRealTorusLaplacian N A) =
+        ZeitlinIntegrators.doubleCommTorusLaplacian N ζ (ofR A) := by
+    ext i j
+    change ((doubleCommRealTorusLaplacian N A i j : ℝ) : ℂ) =
+      ZeitlinIntegrators.doubleCommTorusLaplacian N ζ (A.map Complex.ofRealHom) i j
+    simp only [doubleCommRealTorusLaplacian, ZeitlinIntegrators.doubleCommTorusLaplacian,
+      Whole.localLaplacian, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, Matrix.map_apply,
+      Complex.ofRealHom_eq_coe]
+    rw [show ZeitlinIntegrators.doubleCommDiag N ζ i j = (doubleCommRealDiag N i j : ℂ) from
+      doubleCommDiag_exp_eq_ofReal N i j]
+    push_cast
+    ring
+  have hsingle (p : Fin N × Fin N) :
+      ofR (Matrix.single p.1 p.2 (1 : ℝ)) = Matrix.single p.1 p.2 (1 : ℂ) := by
+    ext i j
+    change ((Matrix.single p.1 p.2 (1 : ℝ) i j : ℝ) : ℂ) = Matrix.single p.1 p.2 (1 : ℂ) i j
+    by_cases h : i = p.1 ∧ j = p.2
+    · rcases h with ⟨rfl, rfl⟩; simp [Matrix.single]
+    · have h1 : Matrix.single p.1 p.2 (1 : ℝ) i j = 0 := by
+        simp only [Matrix.single, of_apply]; split_ifs with hab
+        · exact absurd ⟨hab.1.symm, hab.2.symm⟩ h
+        · rfl
+      have h2 : Matrix.single p.1 p.2 (1 : ℂ) i j = 0 := by
+        simp only [Matrix.single, of_apply]; split_ifs with hab
+        · exact absurd ⟨hab.1.symm, hab.2.symm⟩ h
+        · rfl
+      rw [h1, h2]
+      simp
+  funext x y z
+  rw [coefficientTensor_streamPolarLaw]
+  have heq : ((streamPolarTensor (doubleCommRealTorusLaplacian N) x y z : ℝ) : ℂ) =
+      (ofR (streamPolarBilinear (doubleCommRealTorusLaplacian N)
+        (Matrix.single x.1 x.2 1) (Matrix.single y.1 y.2 1))) z.1 z.2 := rfl
+  rw [heq]
+  simp only [streamPolarBilinear_apply, map_add, map_sub, map_mul, hmapΔ, hsingle]
+  rfl
+
+/-- Concrete real `CarriesWhole` corollary for `doubleCommRealTorusLaplacian N` at every odd
+`N ≥ 521` and every `N ≡ 2 (mod 4)` with `N ≥ 514`, directly under a real `RankFunctional ℝ`
+satisfying `SquareNineFourths φ`. -/
+theorem doubleCommRealTorus_streamPolarLaw_carriesWhole_real (φ : RankFunctional ℝ)
+    (hφ : SquareNineFourths φ) {N : ℕ} [NeZero N]
+    (hN : (Even N ∧ Odd (N / 2) ∧ 512 ≤ N) ∨ (Odd N ∧ 521 ≤ N)) :
+    CarriesWhole (streamPolarLaw (doubleCommRealTorusLaplacian N)) := by
+  rcases hN with ⟨heven, hodd_m, h512⟩ | ⟨hodd, h521⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, N = 2 * m := ⟨N / 2, by rcases heven with ⟨k, rfl⟩; omega⟩
+    have hdiv : (2 * m) / 2 = m := by omega
+    rw [hdiv] at hodd_m
+    have : NeZero m := ⟨by omega⟩
+    let Δ := doubleCommRealTorusLaplacian (2 * m)
+    have hΔ : Δ 1 = 0 := doubleCommRealTorusLaplacian_one_eq_zero (2 * m)
+    let e : Fin ((2 * m) / 2) ≃ Fin m := finCongr hdiv
+    let reidx : Square ((2 * m) / 2) ℝ →ₗ[ℝ] Square m ℝ :=
+      { toFun := fun X => X.submatrix e.symm e.symm
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    obtain ⟨H₀⟩ := Whole.even_standard_torus_half_side hodd_m (doubleCommRealDiag (2 * m))
+    let I := fun i : Fin ((2 * m) / 2) => Whole.parityIndex false (ZMod.finEquiv m (e i))
+    let J := fun j : Fin ((2 * m) / 2) => Whole.parityIndex true (ZMod.finEquiv m (e j))
+    let H : Whole.SideLift Δ I J :=
+      { lift := H₀.lift.comp reidx
+        rows := fun X i k => H₀.rows _ (e i) k
+        cols := fun X k j => H₀.cols _ k (e j)
+        block := fun X i j =>
+          (H₀.block (reidx X) (e i) (e j)).trans (by
+            change X (e.symm (e i)) (e.symm (e j)) = X i j
+            simp) }
+    exact streamPolarLaw_carriesWhole φ hφ (Or.inl ⟨⟨m, by ring⟩, h512⟩) Δ hΔ I J
+      (fun i j h => by
+        have hv := congrArg Fin.val h
+        simp [I, J, Whole.parityIndex] at hv
+        omega)
+      (((Whole.parity_odd_injective (K := ℝ) (m := m)).comp
+        (ZMod.finEquiv m).injective).comp e.injective)
+      H
+  · rcases hodd with ⟨m, rfl⟩
+    let Δ := doubleCommRealTorusLaplacian (2 * m + 1)
+    have hΔ : Δ 1 = 0 := doubleCommRealTorusLaplacian_one_eq_zero (2 * m + 1)
+    have hdiv : (2 * m + 1) / 2 = m := by omega
+    let e : Fin ((2 * m + 1) / 2) ≃ Fin m := finCongr hdiv
+    let reidx : Square ((2 * m + 1) / 2) ℝ →ₗ[ℝ] Square m ℝ :=
+      { toFun := fun X => X.submatrix e.symm e.symm
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+    obtain ⟨H₀⟩ := Whole.odd_torus_half_side (doubleCommRealDiag (2 * m + 1))
+    let H : Whole.SideLift Δ (fun i => Whole.evenRow (e i)) (fun j => Whole.oddRow (e j)) :=
+      { lift := H₀.lift.comp reidx
+        rows := fun X i k => H₀.rows _ (e i) k
+        cols := fun X k j => H₀.cols _ k (e j)
+        block := fun X i j =>
+          (H₀.block (reidx X) (e i) (e j)).trans (by
+            change X (e.symm (e i)) (e.symm (e j)) = X i j
+            simp) }
+    exact streamPolarLaw_carriesWhole φ hφ (Or.inr ⟨⟨m, rfl⟩, h521⟩) Δ hΔ
+      (fun i => Whole.evenRow (e i)) (fun j => Whole.oddRow (e j))
+      (fun i j h => by
+        have hv := congrArg Fin.val h
+        simp [Whole.evenRow, Whole.oddRow] at hv
+        omega)
+      (fun x y h => e.injective (by
+        have hv := congrArg Fin.val h
+        simp [Whole.oddRow] at hv
+        exact Fin.ext (by omega)))
+      H
+
+/-- Full-parity `CarriesWhole` theorem for the real double-commutator torus law
+`streamPolarLaw (doubleCommRealTorusLaplacian N)` across every even `N ≥ 512`
+(including `4 ∣ N`) and every odd `N ≥ 521`, under `SquareNineFourths φ` for `φ : RankFunctional ℂ`. -/
+theorem doubleCommRealTorus_streamPolarLaw_carriesWhole (φ : RankFunctional ℂ)
+    (hφ : SquareNineFourths φ) {N : ℕ} [NeZero N]
+    (hN : (Even N ∧ 512 ≤ N) ∨ (Odd N ∧ 521 ≤ N)) :
+    CarriesWhole (streamPolarLaw (doubleCommRealTorusLaplacian N)) := by
+  have hNge : 512 ≤ N := by rcases hN with ⟨_, h⟩ | ⟨_, h⟩ <;> omega
+  apply carriesWhole_of_complexSpectralValue φ
+  rw [complexify_doubleCommReal_streamPolarTensor N]
+  have hcut : (cutSize (streamPolarLaw (doubleCommRealTorusLaplacian N)) : ℝ≥0) ≤
+      ((N ^ 2 - 1 : ℕ) : ℝ≥0) := by
+    exact_mod_cast streamPolarLaw_cutSize_le (by omega : 1 ≤ N)
+      (doubleCommRealTorusLaplacian N) (doubleCommRealTorusLaplacian_one_eq_zero N)
+  have hζ : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / N)) N :=
+    Complex.isPrimitiveRoot_exp N (NeZero.ne N)
+  obtain ⟨_, hspec, _, _⟩ := doubleCommTorus_streamPolar_excess φ hφ hN hζ
+  exact hcut.trans_lt hspec
+
 /-! ## 4. Small-`N` Exact Controls (`N = 1`) -/
 
 /-- Every two `1 × 1` matrices over a commutative ring commute. -/
@@ -1702,6 +2137,10 @@ end Unification.ZeitlinExcess
 #print axioms Unification.ZeitlinExcess.spectralValue_matrixMul_le_streamPolarTensor
 #print axioms Unification.ZeitlinExcess.streamPolarLaw_spectralValue_ge
 #print axioms Unification.ZeitlinExcess.streamPolarTensor_spectralValue_ge
+#print axioms Unification.ZeitlinExcess.zeitlinField_polar_eq_streamPolarBilinear
+#print axioms Unification.ZeitlinExcess.spectralValue_matrixMul_le_doubleCommTorus_streamPolar
+#print axioms Unification.ZeitlinExcess.spectralValue_matrixMul_le_doubleCommTorus_vorticityPolar
+#print axioms Unification.ZeitlinExcess.doubleCommTorus_streamPolar_spectralValue_ge
 #print axioms Unification.ZeitlinExcess.lt_rpow_div_of_pow_lt
 #print axioms Unification.ZeitlinExcess.commutator_threshold_pow_lt
 #print axioms Unification.ZeitlinExcess.commutator_threshold_rpow_lt
@@ -1722,6 +2161,17 @@ end Unification.ZeitlinExcess
 #print axioms Unification.ZeitlinExcess.odd_torus_streamPolarLaw_carriesWhole
 #print axioms Unification.ZeitlinExcess.even_centeredLaplacian_streamPolar_excess
 #print axioms Unification.ZeitlinExcess.odd_centeredLaplacian_streamPolar_excess
+#print axioms Unification.ZeitlinExcess.doubleCommTorus_streamPolar_excess
+#print axioms Unification.ZeitlinExcess.doubleCommTorus_vorticityPolar_excess
+#print axioms Unification.ZeitlinExcess.map_tensorEval_hom
+#print axioms Unification.ZeitlinExcess.geometricBorderRankAtMost_complexify_of_real
+#print axioms Unification.ZeitlinExcess.geometricBorderRank_complexify_le_of_hasBorderRankLe
+#print axioms Unification.ZeitlinExcess.carriesWhole_of_complexSpectralValue
+#print axioms Unification.ZeitlinExcess.doubleCommRealTorusLaplacian_one_eq_zero
+#print axioms Unification.ZeitlinExcess.doubleCommDiag_exp_eq_ofReal
+#print axioms Unification.ZeitlinExcess.complexify_doubleCommReal_streamPolarTensor
+#print axioms Unification.ZeitlinExcess.doubleCommRealTorus_streamPolarLaw_carriesWhole_real
+#print axioms Unification.ZeitlinExcess.doubleCommRealTorus_streamPolarLaw_carriesWhole
 #print axioms Unification.ZeitlinExcess.square_one_mul_comm
 #print axioms Unification.ZeitlinExcess.commutatorLaw_one
 #print axioms Unification.ZeitlinExcess.streamPolarLaw_one

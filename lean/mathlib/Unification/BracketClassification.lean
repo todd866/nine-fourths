@@ -49,6 +49,16 @@ cost floor of a Lie–Poisson or matrix-commutator vector field:
    rank at most `2(3L + 1)²`, while coordinate-axis shear modes place all `(2L + 1)² - 1`
    nonzero Fourier modes in the output flattening image, yielding `rank ≤ 5 · cut` at every
    cutoff `L` and asymptotic log-ratio `1`.
+
+6. **Nahm vector field (`nahm_gl_restricts_matmul`, `nahm_sl_staircase_restricts_matmul`,
+   `nahm_sl_restricts_square_matmul`, `nahm_sl_two_mul_restricts_matmul`,
+   `nahm_quadraticCount_bounds`)**:
+   The Nahm right-hand side `T_a' = ½ ∑_{b,c} ε_{abc} [T_b, T_c]` on `gl_M / sl_M` triples
+   restricts `p × M × q` matrix multiplication on `gl_M`, `p × m × q` multiplication on `sl_M`
+   (`p + m + q = M`), and `N × N × N` square multiplication on `sl_M` whenever `2 * N ≤ M`
+   (fixing `T_3` to a constant block matrix and reading a block of `T_3' = [T_1, T_2]`),
+   giving both one-evaluation and polar restrictions and bounding `Whole.quadraticCount`
+   between `½ R(MM ⌊M/2⌋)` and `6 R(MM M)` (forcing multiplicative cost exponent `ω`).
 -/
 
 namespace Unification.BracketClassification
@@ -1640,6 +1650,343 @@ theorem euler2D_log_rank_div_log_cut (rank cut : ℕ → ℕ)
 
 end Euler2D
 
+/-! ### Section 6: Nahm Vector Field (`T_a' = ½ ε_{abc} [T_b, T_c]`) -/
+
+section Nahm
+
+/-- Matrix triple `(T_1, T_2, T_3)` indexed by `Fin 3` for the Nahm ODE. -/
+abbrev NahmTriple (M : ℕ) (K : Type*) := Fin 3 → Square M K
+
+/-- Three-dimensional Levi-Civita alternating symbol `ε_{abc}` on `Fin 3`. -/
+def leviCivita3 (a b c : Fin 3) : ℤ :=
+  match a.val, b.val, c.val with
+  | 0, 1, 2 => 1
+  | 1, 2, 0 => 1
+  | 2, 0, 1 => 1
+  | 0, 2, 1 => -1
+  | 2, 1, 0 => -1
+  | 1, 0, 2 => -1
+  | _, _, _ => 0
+
+/-- Nahm vector field `T_a' = ½ ∑_{b,c} ε_{abc} [T_b, T_c]` on `NahmTriple M K`. -/
+noncomputable def nahmField {K : Type*} [Field K] (M : ℕ) (T : NahmTriple M K) :
+    NahmTriple M K :=
+  fun a => (2 : K)⁻¹ • ∑ b : Fin 3, ∑ c : Fin 3,
+    (leviCivita3 a b c : K) • (T b * T c - T c * T b)
+
+/-- Explicit cyclic commutator components of `nahmField`:
+`T_0' = [T_1, T_2]`, `T_1' = [T_2, T_0]`, and `T_2' = [T_0, T_1]` whenever `2 ≠ 0`. -/
+theorem nahmField_components {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    (M : ℕ) (T : NahmTriple M K) :
+    nahmField M T 0 = T 1 * T 2 - T 2 * T 1 ∧
+    nahmField M T 1 = T 2 * T 0 - T 0 * T 2 ∧
+    nahmField M T 2 = T 0 * T 1 - T 1 * T 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+  · ext i j
+    simp only [nahmField, Fin.sum_univ_three, Matrix.smul_apply,
+      Matrix.add_apply, Matrix.sub_apply, smul_eq_mul]
+    dsimp [leviCivita3]
+    push_cast
+    field_simp [h2]
+    ring
+
+/-- Every component of `nahmField M T` is trace-free (`∈ sl_M`). -/
+theorem nahmField_trace_zero {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    (M : ℕ) (T : NahmTriple M K) (a : Fin 3) :
+    Matrix.trace (nahmField M T a) = 0 := by
+  obtain ⟨h0, h1, h2c⟩ := nahmField_components h2 M T
+  fin_cases a
+  · change Matrix.trace (nahmField M T 0) = 0
+    rw [h0, Matrix.trace_sub, Matrix.trace_mul_comm, sub_self]
+  · change Matrix.trace (nahmField M T 1) = 0
+    rw [h1, Matrix.trace_sub, Matrix.trace_mul_comm, sub_self]
+  · change Matrix.trace (nahmField M T 2) = 0
+    rw [h2c, Matrix.trace_sub, Matrix.trace_mul_comm, sub_self]
+
+private def nahmPutSlot {K : Type*} [CommRing K] {M : ℕ} (a : Fin 3) :
+    Square M K →ₗ[K] NahmTriple M K where
+  toFun X b := if b = a then X else 0
+  map_add' X Y := by
+    funext b
+    by_cases h : b = a <;> simp [h]
+  map_smul' c X := by
+    funext b
+    by_cases h : b = a <;> simp [h]
+
+private def nahmReadSlot {K : Type*} [CommRing K] {M : ℕ} (a : Fin 3) :
+    NahmTriple M K →ₗ[K] Square M K where
+  toFun T := T a
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+private theorem nahm_restricts_of_commutator {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    {M : ℕ} {U V W : Type*} [AddCommGroup U] [Module K U]
+    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    (L : U →ₗ[K] Square M K) (R : V →ₗ[K] Square M K) (D₀ : Square M K →ₗ[K] W)
+    (B : U → V → W) (hmul : ∀ x y, D₀ (L x * R y - R y * L x) = B x y) :
+    let E₁ := (nahmPutSlot (K := K) 0).comp L
+    let E₂ := (nahmPutSlot (K := K) 1).comp R
+    let D := D₀.comp (nahmReadSlot (K := K) 2)
+    (∀ x y (C₃ : Square M K), D (nahmField M (E₁ x + E₂ y + nahmPutSlot 2 C₃)) = B x y) ∧
+    (∀ x y, D (nahmField M (E₁ x + E₂ y)) = B x y) ∧
+    (∀ x y, D (nahmField M (E₁ x + E₂ y) - nahmField M (E₁ x) - nahmField M (E₂ y)) = B x y) := by
+  intro E₁ E₂ D
+  have heval_shift (x : U) (y : V) (C₃ : Square M K) :
+      D (nahmField M (E₁ x + E₂ y + nahmPutSlot 2 C₃)) = B x y := by
+    let T := E₁ x + E₂ y + nahmPutSlot 2 C₃
+    have hT0 : T 0 = L x := by simp [T, E₁, E₂, nahmPutSlot]
+    have hT1 : T 1 = R y := by simp [T, E₁, E₂, nahmPutSlot]
+    have hcomp := (nahmField_components h2 M T).2.2
+    change D₀ (nahmField M T 2) = B x y
+    rw [hcomp, hT0, hT1, hmul]
+  have heval (x : U) (y : V) : D (nahmField M (E₁ x + E₂ y)) = B x y := by
+    have h0 : nahmPutSlot (K := K) (M := M) 2 0 = 0 := map_zero _
+    simpa [h0] using heval_shift x y 0
+  refine ⟨heval_shift, heval, fun x y => ?_⟩
+  have hx : D (nahmField M (E₁ x)) = 0 := by
+    have h0 : E₂ (0 : V) = 0 := map_zero _
+    have hb0 : B x 0 = 0 := by
+      rw [← hmul x 0, map_zero, mul_zero, zero_mul, sub_self, map_zero]
+    simpa [h0, hb0] using heval x 0
+  have hy : D (nahmField M (E₂ y)) = 0 := by
+    have h0 : E₁ (0 : U) = 0 := map_zero _
+    have hb0 : B 0 y = 0 := by
+      rw [← hmul 0 y, map_zero, mul_zero, zero_mul, sub_self, map_zero]
+    simpa [h0, hb0] using heval 0 y
+  rw [map_sub, map_sub, heval, hx, hy, sub_zero, sub_zero]
+
+/-- **Nahm restriction on `gl_M` triples (`p × M × q` multiplication)**:
+fixing `T_3` (`T 2`) to any constant matrix `C₃` (in particular `0`), placing `A` in `T_1`
+(`T 0`) and `B` in `T_2` (`T 1`) on disjoint outer index sets `I : Fin p ↪ Fin M` and
+`J : Fin q ↪ Fin M`, and reading the `(I, J)` block of `T_3' = [T_1, T_2]` recovers `A * B`
+both in one evaluation and in the polarized Nahm tensor. -/
+theorem nahm_gl_restricts_matmul {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    {M p q : ℕ} (I : Fin p ↪ Fin M) (J : Fin q ↪ Fin M) (apart : ∀ i j, I i ≠ J j) :
+    ∃ (E₁ : Matrix (Fin p) (Fin M) K →ₗ[K] NahmTriple M K)
+      (E₂ : Matrix (Fin M) (Fin q) K →ₗ[K] NahmTriple M K)
+      (D : NahmTriple M K →ₗ[K] Matrix (Fin p) (Fin q) K),
+      (∀ A B (C₃ : Square M K),
+        D (nahmField M (E₁ A + E₂ B + Pi.single 2 C₃)) = A * B) ∧
+      (∀ A B, D (nahmField M (E₁ A + E₂ B)) = A * B) ∧
+      (∀ A B, D (nahmField M (E₁ A + E₂ B) - nahmField M (E₁ A) - nahmField M (E₂ B)) =
+        A * B) := by
+  obtain ⟨L, R, D₀, hLRD⟩ := OmegaMoves.matrixMul_restricts_commutator (K := K) I J apart
+  obtain ⟨hshift, heval, hpol⟩ :=
+    nahm_restricts_of_commutator h2 L R D₀ (fun A B => A * B) hLRD
+  refine ⟨(nahmPutSlot 0).comp L, (nahmPutSlot 1).comp R, D₀.comp (nahmReadSlot 2),
+    fun A B C₃ => ?_, heval, hpol⟩
+  have hsingle : (Pi.single (2 : Fin 3) C₃ : NahmTriple M K) = nahmPutSlot 2 C₃ := by
+    funext b
+    by_cases hb : b = 2
+    · subst hb; simp [nahmPutSlot]
+    · simp [nahmPutSlot, hb]
+  rw [hsingle]
+  exact hshift A B C₃
+
+/-- **Nahm staircase restriction on `sl_M` triples (`p × m × q`, `p + m + q = M`)**:
+all components of `E₁ A` and `E₂ B` are trace-free (`∈ sl_M`), and reading the `(1, 3)` block
+of `T_3' = [T_1, T_2]` recovers `A * B` for any constant `C₃` (in particular any `C₃ ∈ sl_M`),
+as well as from one evaluation at `C₃ = 0` and from the polarized Nahm tensor. -/
+theorem nahm_sl_staircase_restricts_matmul {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    {p m q M : ℕ} (hM : p + m + q = M) :
+    ∃ (E₁ : Matrix (Fin p) (Fin m) K →ₗ[K] NahmTriple M K)
+      (E₂ : Matrix (Fin m) (Fin q) K →ₗ[K] NahmTriple M K)
+      (D : NahmTriple M K →ₗ[K] Matrix (Fin p) (Fin q) K),
+      (∀ A a, Matrix.trace (E₁ A a) = 0) ∧
+      (∀ B a, Matrix.trace (E₂ B a) = 0) ∧
+      (∀ A B (C₃ : Square M K),
+        D (nahmField M (E₁ A + E₂ B + Pi.single 2 C₃)) = A * B) ∧
+      (∀ A B, D (nahmField M (E₁ A + E₂ B)) = A * B) ∧
+      (∀ A B, D (nahmField M (E₁ A + E₂ B) - nahmField M (E₁ A) - nahmField M (E₂ B)) =
+        A * B) := by
+  obtain ⟨L, R, D₀, htrL, htrR, hLRD⟩ := sl_restricts_matmul (K := K) hM
+  obtain ⟨hshift, heval, hpol⟩ :=
+    nahm_restricts_of_commutator h2 L R D₀ (fun A B => A * B) hLRD
+  refine ⟨(nahmPutSlot 0).comp L, (nahmPutSlot 1).comp R, D₀.comp (nahmReadSlot 2),
+    fun A a => ?_, fun B a => ?_, fun A B C₃ => ?_, heval, hpol⟩
+  · simp only [LinearMap.comp_apply, nahmPutSlot, LinearMap.coe_mk, AddHom.coe_mk]
+    split_ifs
+    · exact htrL A
+    · simp
+  · simp only [LinearMap.comp_apply, nahmPutSlot, LinearMap.coe_mk, AddHom.coe_mk]
+    split_ifs
+    · exact htrR B
+    · simp
+  · have hsingle : (Pi.single (2 : Fin 3) C₃ : NahmTriple M K) = nahmPutSlot 2 C₃ := by
+      funext b
+      by_cases hb : b = 2
+      · subst hb; simp [nahmPutSlot]
+      · simp [nahmPutSlot, hb]
+    rw [hsingle]
+    exact hshift A B C₃
+
+/-- **Nahm two-block square restriction on `sl_M` triples (`N × N × N` whenever `2 * N ≤ M`)**:
+placing `A` in off-diagonal block `(1, 2)` of `T_1`, `B` in off-diagonal block `(2, 1)` of
+`T_2`, fixing `T_3 = C₃` (e.g. `0` or `diag(I_N, -I_N, 0) ∈ sl_M`), and reading block `(1, 1)`
+of `T_3' = [T_1, T_2]` recovers `N × N × N` matrix multiplication `A * B` on trace-free
+`sl_M` triples. -/
+theorem nahm_sl_restricts_square_matmul {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    {N M : ℕ} (hNM : 2 * N ≤ M) :
+    ∃ (E₁ E₂ : Square N K →ₗ[K] NahmTriple M K)
+      (D : NahmTriple M K →ₗ[K] Square N K),
+      (∀ A a, Matrix.trace (E₁ A a) = 0) ∧
+      (∀ B a, Matrix.trace (E₂ B a) = 0) ∧
+      (∀ A B (C₃ : Square M K),
+        D (nahmField M (E₁ A + E₂ B + Pi.single 2 C₃)) = A * B) ∧
+      (∀ A B, D (nahmField M (E₁ A + E₂ B)) = A * B) ∧
+      (∀ A B, D (nahmField M (E₁ A + E₂ B) - nahmField M (E₁ A) - nahmField M (E₂ B)) =
+        A * B) := by
+  let I : Fin N ↪ Fin M :=
+    ⟨fun i => ⟨i.val, by omega⟩, fun i₁ i₂ h => Fin.ext (Fin.mk.inj h)⟩
+  let J : Fin N ↪ Fin M :=
+    ⟨fun j => ⟨N + j.val, by omega⟩, fun j₁ j₂ h => by
+      have hv := Fin.mk.inj h
+      exact Fin.ext (by omega)⟩
+  have apart : ∀ i j, I i ≠ J j := by
+    intro i j h
+    have hv := congrArg Fin.val h
+    change i.val = N + j.val at hv
+    omega
+  let U₁ := rowSelector (R := K) I
+  let U₂ := rowSelector (R := K) J
+  have h11 : U₁ * U₁ᵀ = 1 := selector_self I
+  have h22 : U₂ * U₂ᵀ = 1 := selector_self J
+  have h12 : U₁ * U₂ᵀ = 0 := selector_orth _ _ apart
+  let L : Square N K →ₗ[K] Square M K :=
+    { toFun := fun A => U₁ᵀ * A * U₂
+      map_add' := by intros; simp [Matrix.mul_add, Matrix.add_mul]
+      map_smul' := by intros; simp }
+  let R : Square N K →ₗ[K] Square M K :=
+    { toFun := fun B => U₂ᵀ * B * U₁
+      map_add' := by intros; simp [Matrix.mul_add, Matrix.add_mul]
+      map_smul' := by intros; simp }
+  let D₀ : Square M K →ₗ[K] Square N K :=
+    { toFun := fun C => U₁ * C * U₁ᵀ
+      map_add' := by intros; simp [Matrix.mul_add, Matrix.add_mul]
+      map_smul' := by intros; simp }
+  have hLRD (A B : Square N K) : D₀ (L A * R B - R B * L A) = A * B := by
+    change U₁ * ((U₁ᵀ * A * U₂) * (U₂ᵀ * B * U₁) - (U₂ᵀ * B * U₁) * (U₁ᵀ * A * U₂)) * U₁ᵀ = A * B
+    have hfwd : U₁ * ((U₁ᵀ * A * U₂) * (U₂ᵀ * B * U₁)) * U₁ᵀ = A * B := by
+      calc _ = (U₁ * U₁ᵀ) * A * (U₂ * U₂ᵀ) * B * (U₁ * U₁ᵀ) := by simp only [Matrix.mul_assoc]
+        _ = A * B := by simp [h11, h22]
+    have hrev : U₁ * ((U₂ᵀ * B * U₁) * (U₁ᵀ * A * U₂)) * U₁ᵀ = 0 := by
+      calc _ = (U₁ * U₂ᵀ) * B * U₁ * U₁ᵀ * A * U₂ * U₁ᵀ := by simp only [Matrix.mul_assoc]
+        _ = 0 := by simp [h12]
+    rw [Matrix.mul_sub, Matrix.sub_mul, hfwd, hrev, sub_zero]
+  obtain ⟨hshift, heval, hpol⟩ :=
+    nahm_restricts_of_commutator h2 L R D₀ (fun A B => A * B) hLRD
+  refine ⟨(nahmPutSlot 0).comp L, (nahmPutSlot 1).comp R, D₀.comp (nahmReadSlot 2),
+    fun A a => ?_, fun B a => ?_, fun A B C₃ => ?_, heval, hpol⟩
+  · simp only [LinearMap.comp_apply, nahmPutSlot, LinearMap.coe_mk, AddHom.coe_mk]
+    split_ifs
+    · exact offDiagBlock_trace_zero _ _ apart A
+    · simp
+  · simp only [LinearMap.comp_apply, nahmPutSlot, LinearMap.coe_mk, AddHom.coe_mk]
+    split_ifs
+    · exact offDiagBlock_trace_zero _ _ (fun j i h => apart i j h.symm) B
+    · simp
+  · have hsingle : (Pi.single (2 : Fin 3) C₃ : NahmTriple M K) = nahmPutSlot 2 C₃ := by
+      funext b
+      by_cases hb : b = 2
+      · subst hb; simp [nahmPutSlot]
+      · simp [nahmPutSlot, hb]
+    rw [hsingle]
+    exact hshift A B C₃
+
+/-- Direct `N × N × N` specialization on `sl_{2N}` triples (`M = 2 * N`). -/
+theorem nahm_sl_two_mul_restricts_matmul {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (N : ℕ) :
+    ∃ (E₁ E₂ : Square N K →ₗ[K] NahmTriple (2 * N) K)
+      (D : NahmTriple (2 * N) K →ₗ[K] Square N K),
+      (∀ A a, Matrix.trace (E₁ A a) = 0) ∧
+      (∀ B a, Matrix.trace (E₂ B a) = 0) ∧
+      (∀ A B (C₃ : Square (2 * N) K),
+        D (nahmField (2 * N) (E₁ A + E₂ B + Pi.single 2 C₃)) = A * B) ∧
+      (∀ A B, D (nahmField (2 * N) (E₁ A + E₂ B)) = A * B) ∧
+      (∀ A B,
+        D (nahmField (2 * N) (E₁ A + E₂ B) - nahmField (2 * N) (E₁ A) -
+          nahmField (2 * N) (E₂ B)) = A * B) :=
+  nahm_sl_restricts_square_matmul h2 le_rfl
+
+private def nahmCycFirst : Fin 3 → Fin 3 := ![1, 2, 0]
+private def nahmCycSecond : Fin 3 → Fin 3 := ![2, 0, 1]
+
+private theorem nahmField_upper {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
+    {M : ℕ} {ι : Type} [Fintype ι]
+    (scheme : Whole.Separated K (Whole.matMul M K) ι) :
+    Whole.ProductForm K (nahmField (K := K) M) (Fin 3 × (ι ⊕ ι)) := by
+  obtain ⟨u, v, w, law⟩ := scheme
+  refine ⟨fun t => Sum.elim
+      (fun i => (u i).comp (nahmReadSlot (K := K) (nahmCycFirst t.1)))
+      (fun i => (u i).comp (nahmReadSlot (K := K) (nahmCycSecond t.1))) t.2,
+    fun t => Sum.elim
+      (fun i => (v i).comp (nahmReadSlot (K := K) (nahmCycSecond t.1)))
+      (fun i => (v i).comp (nahmReadSlot (K := K) (nahmCycFirst t.1))) t.2,
+    fun t => Sum.elim
+      (fun i => nahmPutSlot (K := K) t.1 (w i))
+      (fun i => -nahmPutSlot (K := K) t.1 (w i)) t.2,
+    fun T => ?_⟩
+  obtain ⟨h0, h1, h2c⟩ := nahmField_components h2 M T
+  funext a
+  simp only [Fintype.sum_prod_type, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    LinearMap.comp_apply, nahmReadSlot, LinearMap.coe_mk, AddHom.coe_mk,
+    Finset.sum_apply, Pi.smul_apply, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib,
+    Finset.sum_add_distrib]
+  rw [Finset.sum_eq_single a]
+  · have hfirst (b c : Fin 3) :
+        T b * T c - T c * T b =
+          (∑ i : ι, (u i (T b) * v i (T c)) • w i) +
+            -(∑ i : ι, (u i (T c) * v i (T b)) • w i) := by
+      have hm1 : T b * T c = ∑ i : ι, (u i (T b) * v i (T c)) • w i := law (T b) (T c)
+      have hm2 : T c * T b = ∑ i : ι, (u i (T c) * v i (T b)) • w i := law (T c) (T b)
+      rw [hm1, hm2, sub_eq_add_neg]
+    fin_cases a
+    · change nahmField M T 0 = _
+      rw [h0]
+      simp [nahmCycFirst, nahmCycSecond, nahmPutSlot, hfirst 1 2]
+    · change nahmField M T 1 = _
+      rw [h1]
+      simp [nahmCycFirst, nahmCycSecond, nahmPutSlot, hfirst 2 0]
+    · change nahmField M T 2 = _
+      rw [h2c]
+      simp [nahmCycFirst, nahmCycSecond, nahmPutSlot, hfirst 0 1]
+  · intro s _ hsa
+    have hput0 (X : Square M K) : nahmPutSlot s X a = 0 := by
+      simp [nahmPutSlot, hsa.symm]
+    simp [hput0]
+  · simp
+
+/-- **Multiplicative complexity sandwich for the Nahm vector field (`nahmField M`)**:
+`R(MM ⌊M/2⌋) ≤ 2 L(nahmField M)` and `L(nahmField M) ≤ 6 R(MM M)`, forcing exponent `ω`. -/
+theorem nahm_quadraticCount_bounds {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (M : ℕ) :
+    Whole.separatedRank K (M / 2) ≤ 2 * Whole.quadraticCount K (nahmField (K := K) M) ∧
+    Whole.quadraticCount K (nahmField (K := K) M) ≤ 6 * Whole.separatedRank K M := by
+  have hne : ∃ d, d ∈ {d | ∃ (ι : Type) (_ : Fintype ι),
+      Fintype.card ι = d ∧ Whole.ProductForm K (nahmField (K := K) M) ι} :=
+    ⟨_, _, inferInstance, rfl, nahmField_upper h2 (Whole.separated_naive K M)⟩
+  constructor
+  · obtain ⟨E₁, E₂, D, _, _, _, _, hpol⟩ :=
+      nahm_sl_restricts_square_matmul (K := K) h2 (Nat.mul_div_le M 2)
+    obtain ⟨ι, hι, hcard, scheme⟩ := Nat.sInf_mem hne
+    let _ : Fintype ι := hι
+    change Fintype.card ι = Whole.quadraticCount K (nahmField (K := K) M) at hcard
+    obtain ⟨p, q, w, form⟩ := Whole.product_reindex K (Fintype.equivFin ι) scheme
+    obtain ⟨u, v, out, sep⟩ := Whole.side_polar_product_count p q w (nahmField (K := K) M)
+      form E₁ E₂ D (Whole.matMul (M / 2) K) (fun X Y => (hpol X Y).symm)
+    have hle : Whole.separatedRank K (M / 2) ≤ Fintype.card ι + Fintype.card ι := by
+      apply Nat.sInf_le
+      exact ⟨Fin (Fintype.card ι) ⊕ Fin (Fintype.card ι), inferInstance, by simp, ⟨u, v, out, sep⟩⟩
+    omega
+  · obtain ⟨ι, hι, hcard, scheme⟩ := Nat.sInf_mem ⟨_, Whole.separatedRank_nonempty K M⟩
+    let _ : Fintype ι := hι
+    change Fintype.card ι = Whole.separatedRank K M at hcard
+    have hle : Whole.quadraticCount K (nahmField (K := K) M) ≤
+        3 * (Fintype.card ι + Fintype.card ι) := by
+      apply Nat.sInf_le
+      exact ⟨Fin 3 × (ι ⊕ ι), inferInstance, by simp, nahmField_upper h2 scheme⟩
+    omega
+
+end Nahm
+
 end Unification.BracketClassification
 
 #print axioms Unification.BracketClassification.so3BankBracket_skew
@@ -1698,3 +2045,12 @@ end Unification.BracketClassification
 #print axioms Unification.BracketClassification.square_padding_bound
 #print axioms Unification.BracketClassification.euler2D_no_excess
 #print axioms Unification.BracketClassification.euler2D_log_rank_div_log_cut
+#print axioms Unification.BracketClassification.nahmField_components
+#print axioms Unification.BracketClassification.nahmField_trace_zero
+#print axioms Unification.BracketClassification.nahm_restricts_of_commutator
+#print axioms Unification.BracketClassification.nahm_gl_restricts_matmul
+#print axioms Unification.BracketClassification.nahm_sl_staircase_restricts_matmul
+#print axioms Unification.BracketClassification.nahm_sl_restricts_square_matmul
+#print axioms Unification.BracketClassification.nahm_sl_two_mul_restricts_matmul
+#print axioms Unification.BracketClassification.nahmField_upper
+#print axioms Unification.BracketClassification.nahm_quadraticCount_bounds

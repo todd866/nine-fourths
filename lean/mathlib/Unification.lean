@@ -58,3 +58,4 @@ import Unification.WaveMemory
 import Unification.BracketClassification
 import Unification.ZeitlinIntegrators
 import Unification.Premises
+import Unification.BracketReductions
