@@ -1,0 +1,72 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.05cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\linespread{1.03}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\emergencystretch=3em
+
+\newcommand{\lean}[1]{\ifmmode\text{\ttfamily\small #1}\else{\ttfamily\small\def\_{\textunderscore\allowbreak}#1}\fi}
+\newcommand{\tagthm}{\textbf{[Theorem]}}
+\newcommand{\tagphys}{\textbf{[Standard physics]}}
+\newcommand{\tagread}{\textbf{[Reading]}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\THawk}{T_{\mathrm{H}}}
+\newcommand{\NBH}{N_{\mathrm{BH}}}
+
+\title{Horizons as Registration Boundaries, Part~II:\\
+Kerr--Newman Frame-Dragging, Page-Curve Decoupling, and Cosmological Horizons}
+\author{Ian Todd\\
+\small Sydney Medical School, University of Sydney}
+\date{Working addendum, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This addendum extends the Schwarzschild registration study (\lean{blackholes.tex}) to Bridges~18--20 of the Lean~4 spine: rotating and charged Kerr--Newman horizons (\lean{Unification.KerrNewman}), R\'enyi-2 Page-curve decoupling and quantum error-correcting code shadows (\lean{Unification.PageCurve}), and de~Sitter plus FLRW apparent-horizon thermodynamics (\lean{Unification.Cosmology}). Every theorem is verified against Lean's three standard foundations without \lean{sorry} or custom axioms.
+\end{abstract}
+
+\section{Bridge 18: Kerr--Newman Ergospheres, ZAMOs, and Greybody Excess}\label{sec:kn}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_part2_kn_zamo.pdf}
+\caption{\tagthm{} (a) Penrose energy-extraction ceiling under Hawking's area theorem (\lean{Unification.KerrNewman.penrose\_extractable\_work\_le}). (b) ZAMO angular velocity $\Omega_{\mathrm{ZAMO}}(r)$ locking continuously onto $\Omega_H$ as $r \downarrow r_+$ (\lean{Unification.KerrNewman.omegaZAMO\_tendsto\_horizonOmega}).}
+\label{fig:kn}
+\end{figure}
+
+Extending Schwarzschild to subextremal Kerr--Newman spacetimes $(M, a, Q)$, \lean{Unification.KerrNewman} proves \tagthm{} that $g_{tt}$ changes sign inside the ergosphere $r_+ \le r < r_E(\theta)$, ruling out any timelike static registrar there (\lean{Unification.KerrNewman.no\_static\_registrar\_in\_ergosphere}). Zero-angular-momentum observers remain timelike down to $r_+$, where frame-dragging locks their angular velocity to $\Omega_H$ (\lean{Unification.KerrNewman.omegaZAMO\_tendsto\_horizonOmega}; Figure~\ref{fig:kn}b) and suppresses their registration rate to zero (\lean{Unification.KerrNewman.zamo\_registration\_stops\_at\_horizon}).
+
+The module proves the full-unit Christodoulou--Ruffini mass identity (\lean{Unification.KerrNewman.knEnergy\_eq\_massEnergy}), Penrose extraction bounds (\lean{Unification.KerrNewman.penrose\_extractable\_work\_le}; Figure~\ref{fig:kn}a), the Smarr formula (\lean{Unification.KerrNewman.smarr\_kerr\_newman}) \cite{smarr1973,bardeen1973}, partial-derivative first laws (\lean{Unification.KerrNewman.first\_law\_hasDerivAt\_curve}), and work-adjusted Landauer saturation $\partial E/\partial \NBH\rvert_{J,Q} = \kB \THawk \ln 2$ (\lean{Unification.KerrNewman.kn\_evaporation\_at\_landauer\_bound}). At extremality, $\THawk = 0$ with nonzero bit capacity (\lean{Unification.KerrNewman.extremal\_knBits\_pos}), whereas free streaming into a $3+1$ blackbody greybody channel ($\gamma = 4/(3\THawk)$) incurs strictly positive entropy excess (\lean{Unification.KerrNewman.stefan\_boltzmann\_four\_thirds\_excess}).
+
+\section{Bridge 19: Fine-Grained Page Curve and $[[3,1,2]]$ Code Shadows}\label{sec:page}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_part2_page_cosmo.pdf}
+\caption{\tagthm{} (a) Bekenstein-bounded unitary R\'enyi-2 Page curve capped at $S_{\mathrm{BH}}/2$ (\lean{Unification.PageCurve.bhBits\_page\_time\_cap}). (b) Comoving de~Sitter horizon exit in finite proper time (\lean{Unification.Cosmology.deSitter\_horizon\_is\_silent\_change}).}
+\label{fig:page_cosmo}
+\end{figure}
+
+In \lean{Unification.PageCurve}, \tagthm{} exact bipartite trace symmetry (\lean{Unification.PageCurve.bipartite\_trace\_pow\_symm}) yields the R\'enyi-2 Page turnover $S_2(\rho_R(k)) \le \min(k, N-k)\ln 2$ (\lean{Unification.PageCurve.evaporation\_renyiTwo\_le\_pageCurve}; Figure~\ref{fig:page_cosmo}a) \cite{page1993}, explicitly saturated by Bell evaporation (\lean{Unification.PageCurve.bellEvaporation\_saturates\_pageCurve}) and capped at $\kB S_2 \le S_{\mathrm{BH}}/2$ under \lean{Unification.PageCurve.BekensteinBoundedSchedule} (\lean{Unification.PageCurve.bhBits\_page\_time\_cap}).
+
+Combining Lubkin--Page two-design averages (\lean{Unification.PageCurve.lubkin\_page\_trace\_identity}) with Knill--Laflamme isometric decoupling \cite{knill1997} (\lean{Unification.PageCurve.codeShadow\_hides\_triangleDensity}) turns the informal code-shadow reading of Part~I into a concrete theorem: the explicit $[[3,1,2]]$ qutrit code \lean{Unification.PageCurve.qutritCodeShadow} hides every single-party cut in maximally mixed $\frac{1}{3}I$ while preserving global purity (\lean{Unification.PageCurve.qutritCode\_all\_three\_cuts\_maximally\_mixed}).
+
+\section{Bridge 20: De~Sitter Horizons, Friedmann, and Cosmic Capacity}\label{sec:cosmo}
+
+\lean{Unification.Cosmology} establishes the outward cosmological dual \tagthm{}: static-patch redshift $f_{\mathrm{dS}}(r) = \sqrt{1-(r/r_H)^2}$ stops bounded static registration as $r \uparrow r_H$ (\lean{Unification.Cosmology.deSitter\_registration\_stops\_at\_horizon}) while comoving observers cross $r_H$ in finite proper time (\lean{Unification.Cosmology.deSitter\_horizon\_is\_silent\_change}; Figure~\ref{fig:page_cosmo}b) \cite{gibbons1977}. It proves the de~Sitter Smarr relation (\lean{Unification.Cosmology.deSitter\_smarr}), reconciles Gibbons--Hawking heat with Misner--Sharp energy via Padmanabhan's $-P_\Lambda \mathrm{d}V$ work (\lean{Unification.Cosmology.padmanabhan\_deSitter\_first\_law}) \cite{padmanabhan2010}, derives the First Friedmann equation with unique emergent $\Lambda$ from Cai--Kim apparent-horizon registration balance plus continuity (\lean{Unification.Cosmology.friedmann\_first\_equation\_of\_registration\_and\_continuity}) \cite{caikim2005}, and bounds any holographic \lean{H1} whole by $\mathrm{Re} \le N_{\mathrm{dS}}(\Lambda)^{4/9}$ (\lean{Unification.Cosmology.cosmic\_turbulence\_reynolds\_cap}) \cite{bousso1999}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{part2_refs}
+
+\end{document}
