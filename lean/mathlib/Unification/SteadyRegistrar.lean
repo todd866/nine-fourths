@@ -1,4 +1,10 @@
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 import Unification.Landauer
+import Unification.Registration
 
 /-!
 # Steady registration: the heat bound and its scope
@@ -33,6 +39,10 @@ counted as `reset` followed by `write`).
 4. Converse scope (the reversible loophole): if `C ≥ w`, a registrar writing `w` records with zero
    resets and zero heat exists. The bound applies exactly to registrars with bounded memory in
    steady state (`w > C`), not to computation in general.
+5. The capacity does not evade `ω = 9/4`. A family of runs on one fixed finite memory whose
+   write counts carry `WholeProductScaling` (`writes ≥ C_ω n^{9/4}`) has reset heat at least
+   `(C_ω n^{9/4} − |Cell|) kT ln 2`, and the ratio of that heat to the Landauer heat of one
+   `n²` cut is at least `C_ω n^{1/4} − |Cell| / n²`, which tends to `+∞`.
 -/
 
 namespace Unification.SteadyRegistrar
@@ -333,6 +343,106 @@ theorem steady_registration_heat [Fintype Cell] [Nonempty Cell] (bath : ThermalB
   · have := writes_le_resets_add_card R.ops R.start R.final R.valid
     omega
 
+/-! ### Bounded memory does not evade `ω = 9/4` -/
+
+section NineFourths
+
+open Filter SteadyRegistrar
+variable {Cell : Type*} [DecidableEq Cell] [Fintype Cell]
+
+/-- Reset heat when the run writes at least the separated-product count of a whole of side
+`n`: at least `(C_ω n^{9/4} − |Cell|) kT ln 2`. The memory capacity is the same fixed
+subtraction as in `heat_ge`. -/
+theorem bounded_whole_heat_ge (R : SteadyRegistrar Cell)
+    (W : Registration.WholeProductScaling) {n : ℕ} (hn : W.N0 ≤ n)
+    (hwrite : W.r n ≤ (writes R.ops : ℝ)) :
+    (W.C * (n : ℝ) ^ ((9 : ℝ) / 4) - (Fintype.card Cell : ℝ)) *
+        (R.bath.kT * Real.log 2) ≤ R.heat := by
+  have hlow : W.C * (n : ℝ) ^ ((9 : ℝ) / 4) ≤ (writes R.ops : ℝ) :=
+    (W.lower_bound n hn).trans hwrite
+  have hbit : 0 ≤ R.bath.kT * Real.log 2 :=
+    (mul_pos R.bath.kT_pos (Real.log_pos one_lt_two)).le
+  have hdiff :
+      W.C * (n : ℝ) ^ ((9 : ℝ) / 4) - (Fintype.card Cell : ℝ) ≤
+        (writes R.ops : ℝ) - (Fintype.card Cell : ℝ) := by linarith
+  exact (mul_le_mul_of_nonneg_right hdiff hbit).trans R.heat_ge
+
+/-- Against the Landauer heat of one cut of `n²` cells, the reset heat of such a run is at
+least `C_ω n^{1/4} − |Cell| / n²`. -/
+theorem bounded_whole_to_cut_ratio_ge (R : SteadyRegistrar Cell)
+    (W : Registration.WholeProductScaling) {n : ℕ} (hn0 : W.N0 ≤ n) (hn1 : 1 ≤ n)
+    (hwrite : W.r n ≤ (writes R.ops : ℝ)) :
+    W.C * (n : ℝ) ^ ((1 : ℝ) / 4) - (Fintype.card Cell : ℝ) / (n : ℝ) ^ 2 ≤
+      R.heat / ((n : ℝ) ^ 2 * (R.bath.kT * Real.log 2)) := by
+  have hbit : 0 < R.bath.kT * Real.log 2 :=
+    mul_pos R.bath.kT_pos (Real.log_pos one_lt_two)
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hn1)
+  have hsq_pos : (0 : ℝ) < (n : ℝ) ^ 2 := pow_pos hn_pos 2
+  have hden : 0 < (n : ℝ) ^ 2 * (R.bath.kT * Real.log 2) := mul_pos hsq_pos hbit
+  have hpow : (n : ℝ) ^ ((1 : ℝ) / 4) * (n : ℝ) ^ 2 = (n : ℝ) ^ ((9 : ℝ) / 4) := by
+    rw [← Real.rpow_natCast (n : ℝ) 2, ← Real.rpow_add hn_pos]
+    norm_num
+  have hheat := bounded_whole_heat_ge R W hn0 hwrite
+  rw [le_div_iff₀ hden]
+  calc
+    (W.C * (n : ℝ) ^ ((1 : ℝ) / 4) - (Fintype.card Cell : ℝ) / (n : ℝ) ^ 2) *
+        ((n : ℝ) ^ 2 * (R.bath.kT * Real.log 2))
+        = (W.C * ((n : ℝ) ^ ((1 : ℝ) / 4) * (n : ℝ) ^ 2) - (Fintype.card Cell : ℝ)) *
+            (R.bath.kT * Real.log 2) := by
+          have hs : (n : ℝ) ^ 2 ≠ 0 := hsq_pos.ne'
+          field_simp [hs]
+    _ = (W.C * (n : ℝ) ^ ((9 : ℝ) / 4) - (Fintype.card Cell : ℝ)) *
+          (R.bath.kT * Real.log 2) := by rw [hpow]
+    _ ≤ R.heat := hheat
+
+/-- A fixed finite memory does not evade the separated-product scaling. If run `n` writes at
+least `W.r n` records and `W.r n ≥ C_ω n^{9/4}` for large `n`, then
+`heat(run n) / (n² kT ln 2) → +∞`. The capacity enters only as `|Cell| / n²`. -/
+theorem bounded_whole_ratio_tendsto (runs : ℕ → SteadyRegistrar Cell)
+    (W : Registration.WholeProductScaling)
+    (hwrite : ∀ n, W.r n ≤ (writes (runs n).ops : ℝ)) :
+    Tendsto
+      (fun n : ℕ =>
+        (runs n).heat / ((n : ℝ) ^ 2 * ((runs n).bath.kT * Real.log 2)))
+      atTop atTop := by
+  have hhalf : 0 < W.C / 2 := div_pos W.hC (by norm_num)
+  refine tendsto_atTop_mono' atTop ?_
+    (Registration.tendsto_const_mul_rpow_quarter_atTop hhalf)
+  have hpow : Tendsto (fun n : ℕ => (n : ℝ) ^ ((9 : ℝ) / 4)) atTop atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (9 : ℝ) / 4)).comp tendsto_natCast_atTop_atTop
+  filter_upwards [eventually_ge_atTop (max W.N0 1),
+      hpow.eventually (eventually_gt_atTop ((2 / W.C) * (Fintype.card Cell : ℝ)))]
+    with n hn hbig
+  have hn0 : W.N0 ≤ n := le_trans (le_max_left _ _) hn
+  have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
+  have hratio := bounded_whole_to_cut_ratio_ge (runs n) W hn0 hn1 (hwrite n)
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hn1)
+  have hsq_pos : (0 : ℝ) < (n : ℝ) ^ 2 := pow_pos hn_pos 2
+  have hpow' : (n : ℝ) ^ ((1 : ℝ) / 4) * (n : ℝ) ^ 2 = (n : ℝ) ^ ((9 : ℝ) / 4) := by
+    rw [← Real.rpow_natCast (n : ℝ) 2, ← Real.rpow_add hn_pos]
+    norm_num
+  have hC : 0 < W.C := W.hC
+  have hcard : (Fintype.card Cell : ℝ) < (W.C / 2) * (n : ℝ) ^ ((9 : ℝ) / 4) := by
+    calc
+      (Fintype.card Cell : ℝ)
+          = (W.C / 2) * ((2 / W.C) * (Fintype.card Cell : ℝ)) := by field_simp [hC.ne']
+      _ < (W.C / 2) * (n : ℝ) ^ ((9 : ℝ) / 4) :=
+          mul_lt_mul_of_pos_left hbig (div_pos hC (by norm_num))
+  have hdrop : (Fintype.card Cell : ℝ) / (n : ℝ) ^ 2 ≤
+      (W.C / 2) * (n : ℝ) ^ ((1 : ℝ) / 4) := by
+    rw [div_le_iff₀ hsq_pos]
+    calc
+      (Fintype.card Cell : ℝ)
+          ≤ (W.C / 2) * (n : ℝ) ^ ((9 : ℝ) / 4) := hcard.le
+      _ = (W.C / 2) * (n : ℝ) ^ ((1 : ℝ) / 4) * (n : ℝ) ^ 2 := by
+          rw [mul_assoc, hpow']
+  have hlower : (W.C / 2) * (n : ℝ) ^ ((1 : ℝ) / 4) ≤
+      W.C * (n : ℝ) ^ ((1 : ℝ) / 4) - (Fintype.card Cell : ℝ) / (n : ℝ) ^ 2 := by
+    linarith
+  exact hlower.trans hratio
+
+end NineFourths
+
 end Unification.SteadyRegistrar
 
 #print axioms Unification.SteadyRegistrar.run_balance
@@ -353,3 +463,6 @@ end Unification.SteadyRegistrar
 #print axioms Unification.SteadyRegistrar.unbounded_writes
 #print axioms Unification.SteadyRegistrar.per_event_tendsto
 #print axioms Unification.SteadyRegistrar.steady_registration_heat
+#print axioms Unification.SteadyRegistrar.bounded_whole_heat_ge
+#print axioms Unification.SteadyRegistrar.bounded_whole_to_cut_ratio_ge
+#print axioms Unification.SteadyRegistrar.bounded_whole_ratio_tendsto

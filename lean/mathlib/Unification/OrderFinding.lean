@@ -20,7 +20,7 @@ of the absolute eigenvalues of the Hermitian difference of the two density matri
 namespace Unification.OrderFinding
 
 open Matrix
-open scoped Matrix ComplexOrder
+open scoped Matrix ComplexOrder InnerProductSpace
 noncomputable section
 
 section ModularMultiplication
@@ -194,6 +194,179 @@ theorem orbitFourierVector_span (a : (ZMod M)ˣ) :
 
 end Orbit
 
+section OrbitPhaseReadout
+
+variable {M : ℕ}
+
+private theorem orbitFourierVector_apply_orbit (a : (ZMod M)ˣ)
+    (s k : Fin (orderOf a)) :
+    orbitFourierVector a s (orbitResidue a k) = (orbitRoot a ^ (s : ℕ))⁻¹ ^ (k : ℕ) := by
+  simp only [orbitFourierVector, Finset.sum_apply, Pi.smul_apply]
+  rw [Finset.sum_eq_single k]
+  · simp
+  · intro j _ hj
+    simp [(orbitResidue_injective a).ne hj]
+  · simp
+
+private theorem orbitFourierVector_apply_off_orbit (a : (ZMod M)ˣ)
+    (s : Fin (orderOf a)) {x : ZMod M} (hx : x ∉ Set.range (orbitResidue a)) :
+    orbitFourierVector a s x = 0 := by
+  simp only [orbitFourierVector, Finset.sum_apply, Pi.smul_apply]
+  exact Finset.sum_eq_zero fun k _ => by
+    have hk : orbitResidue a k ≠ x := fun h => hx ⟨k, h⟩
+    simp [hk]
+
+private theorem sum_orbit_character {r : ℕ} {z : ℂ} (hz : z ^ r = 1) :
+    (∑ k : Fin r, z ^ (k : ℕ)) = if z = 1 then (r : ℂ) else 0 := by
+  split_ifs with h
+  · simp [h]
+  · rw [Fin.sum_univ_eq_sum_range, geom_sum_eq h, hz, sub_self, zero_div]
+
+variable [NeZero M]
+
+private theorem orbit_phase_pow_order (a : (ZMod M)ˣ) (s : Fin (orderOf a)) :
+    (orbitRoot a ^ (s : ℕ)) ^ orderOf a = 1 := by
+  rw [← pow_mul, mul_comm, pow_mul, (orbitRoot_primitive a).pow_eq_one, one_pow]
+
+private theorem orbitFourierVector_inner (a : (ZMod M)ˣ) (s t : Fin (orderOf a)) :
+    ⟪(WithLp.toLp 2 (orbitFourierVector a s) : EuclideanSpace ℂ (ZMod M)),
+      WithLp.toLp 2 (orbitFourierVector a t)⟫_ℂ =
+      if s = t then (orderOf a : ℂ) else 0 := by
+  let phase (j : Fin (orderOf a)) := orbitRoot a ^ (j : ℕ)
+  have phase_ne_zero (j) : phase j ≠ 0 := pow_ne_zero _ (Complex.exp_ne_zero _)
+  have norm_root : ‖orbitRoot a‖ = 1 := by
+    unfold orbitRoot
+    rw [mul_div_right_comm]
+    simpa only [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat,
+      Complex.ofReal_natCast] using
+      Complex.norm_exp_ofReal_mul_I (2 * Real.pi / (orderOf a : ℝ))
+  have phase_conj_inv (j) : star (phase j)⁻¹ = phase j := by
+    have hnorm : ‖phase j‖ = 1 := by simp [phase, norm_pow, norm_root]
+    have hmul : phase j * star (phase j) = 1 := by
+      change phase j * (starRingEnd ℂ) (phase j) = 1
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm]
+      norm_num
+    rw [star_inv₀]
+    exact (eq_inv_of_mul_eq_one_left hmul).symm
+  simp only [PiLp.inner_apply, RCLike.inner_apply']
+  change (∑ x : ZMod M, star (orbitFourierVector a s x) * orbitFourierVector a t x) = _
+  calc
+    _ = ∑ x ∈ Finset.univ.image (orbitResidue a),
+          star (orbitFourierVector a s x) * orbitFourierVector a t x := by
+      symm
+      apply Finset.sum_subset (Finset.subset_univ _)
+      intro x _ hx
+      have hx' : x ∉ Set.range (orbitResidue a) := by simpa using hx
+      rw [orbitFourierVector_apply_off_orbit a t hx', mul_zero]
+    _ = ∑ k : Fin (orderOf a), (phase s * (phase t)⁻¹) ^ (k : ℕ) := by
+      rw [Finset.sum_image (orbitResidue_injective a).injOn]
+      simp only [orbitFourierVector_apply_orbit]
+      change (∑ k : Fin (orderOf a), star ((phase s)⁻¹ ^ (k : ℕ)) * (phase t)⁻¹ ^ (k : ℕ)) = _
+      simp only [star_pow, phase_conj_inv, mul_pow]
+    _ = _ := by
+      rw [sum_orbit_character (by rw [mul_pow, inv_pow, orbit_phase_pow_order a s,
+        orbit_phase_pow_order a t, inv_one, mul_one])]
+      have h : phase s * (phase t)⁻¹ = 1 ↔ s = t := by
+        rw [← div_eq_mul_inv, div_eq_one_iff_eq (phase_ne_zero t)]
+        exact ⟨fun h => Fin.ext ((orbitRoot_primitive a).pow_inj s.isLt t.isLt h),
+          fun h => congrArg phase h⟩
+      rw [if_congr h rfl rfl]
+
+/-- Each unnormalized residue-orbit mode has Hilbert norm `√(orderOf a)`. -/
+theorem orbitFourierVector_norm (a : (ZMod M)ˣ) (s : Fin (orderOf a)) :
+    ‖(WithLp.toLp 2 (orbitFourierVector a s) : EuclideanSpace ℂ (ZMod M))‖ =
+      Real.sqrt (orderOf a : ℝ) := by
+  have h := congrArg (RCLike.re (K := ℂ)) (orbitFourierVector_inner a s s)
+  rw [inner_self_eq_norm_sq] at h
+  simp only [↓reduceIte] at h
+  change _ = (orderOf a : ℂ).re at h
+  rw [Complex.natCast_re] at h
+  rw [← h, Real.sqrt_sq (norm_nonneg _)]
+
+/-- The orbit Fourier mode scaled to a unit Hilbert vector. -/
+def normalizedOrbitFourierVector (a : (ZMod M)ˣ) (s : Fin (orderOf a)) :
+    EuclideanSpace ℂ (ZMod M) :=
+  (↑(Real.sqrt (orderOf a : ℝ)) : ℂ)⁻¹ • WithLp.toLp 2 (orbitFourierVector a s)
+
+omit [NeZero M] in
+private theorem orbit_normalization_sq (a : (ZMod M)ˣ) :
+    (↑(Real.sqrt (orderOf a : ℝ)) : ℂ) ^ 2 = (orderOf a : ℂ) := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
+
+/-- The normalized modes are orthonormal in the residue register. -/
+theorem normalizedOrbitFourierVector_orthonormal (a : (ZMod M)ˣ) :
+    Orthonormal ℂ (normalizedOrbitFourierVector a) := by
+  rw [orthonormal_iff_ite]
+  intro s t
+  rw [normalizedOrbitFourierVector, normalizedOrbitFourierVector, inner_smul_left,
+    inner_smul_right, orbitFourierVector_inner]
+  simp only [map_inv₀, Complex.conj_ofReal]
+  split_ifs with h
+  · rw [← mul_assoc, ← pow_two, inv_pow, orbit_normalization_sq,
+      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (orderOf_pos a).ne')]
+  · simp
+
+/-- Normalization preserves the eigenvalue of each Fourier mode. -/
+theorem normalizedOrbitFourierVector_eigen (a : (ZMod M)ˣ) (s : Fin (orderOf a)) :
+    modularMultiplication a *ᵥ (normalizedOrbitFourierVector a s).ofLp =
+      (orbitRoot a ^ (s : ℕ)) • (normalizedOrbitFourierVector a s).ofLp := by
+  change modularMultiplication a *ᵥ (_ • orbitFourierVector a s) = _ • (_ • orbitFourierVector a s)
+  rw [Matrix.mulVec_smul, orbitFourierVector_eigen, smul_comm]
+
+/- Mirrors QudeLeap Team's `residueBasisOne_eq_lifted_eigenstate_average`
+in Lean-QuantumAlg, QuantumAlg/Algorithms/OrderFinding/Eigenstructure.lean,
+commit 971dc8be8a153a116b6d7cd748f984d545861b00 (Apache-2.0). -/
+/-- The residue ket at one is the equal-amplitude sum of the normalized orbit modes. -/
+theorem oneKet_eq_normalizedOrbitFourierVector_sum (a : (ZMod M)ˣ) :
+    EuclideanSpace.single (1 : ZMod M) (1 : ℂ) =
+      (↑(Real.sqrt (orderOf a : ℝ)) : ℂ)⁻¹ • ∑ s, normalizedOrbitFourierVector a s := by
+  let zeroIndex : Fin (orderOf a) := ⟨0, orderOf_pos a⟩
+  have hzero : orbitResidue a zeroIndex = 1 := by simp [orbitResidue, zeroIndex]
+  have horbit : ∀ x : ZMod M, (∑ s, orbitFourierVector a s x) =
+      (orderOf a : ℂ) * (if x = 1 then 1 else 0) := by
+    intro x
+    by_cases hx : x ∈ Set.range (orbitResidue a)
+    · obtain ⟨k, rfl⟩ := hx
+      have h : (orbitRoot a ^ (k : ℕ))⁻¹ = 1 ↔ orbitResidue a k = 1 := by
+        rw [inv_eq_one, ← hzero, (orbitResidue_injective a).eq_iff]
+        exact ⟨fun h => Fin.ext ((orbitRoot_primitive a).pow_inj k.isLt zeroIndex.isLt
+          (by simpa [zeroIndex] using h)), fun h => by simp [h, zeroIndex]⟩
+      calc
+        _ = ∑ s : Fin (orderOf a), (orbitRoot a ^ (k : ℕ))⁻¹ ^ (s : ℕ) := by
+          apply Finset.sum_congr rfl
+          intro s _
+          simp only [orbitFourierVector_apply_orbit, inv_pow, ← pow_mul, Nat.mul_comm]
+        _ = _ := by
+          rw [sum_orbit_character (by rw [inv_pow, orbit_phase_pow_order a k, inv_one])]
+          by_cases hk : orbitResidue a k = 1
+          · simp [hk, h.mpr hk]
+          · simp [hk, h.not.mpr hk]
+    · have hx' : x ≠ 1 := fun h => hx ⟨zeroIndex, hzero.trans h.symm⟩
+      simp [orbitFourierVector_apply_off_orbit, hx, hx']
+  ext x : 1
+  simp only [normalizedOrbitFourierVector, WithLp.ofLp_smul, Pi.smul_apply, WithLp.ofLp_sum,
+    Finset.sum_apply, smul_eq_mul, PiLp.single_apply]
+  rw [← Finset.mul_sum, ← mul_assoc, ← pow_two, inv_pow, orbit_normalization_sq, horbit,
+    ← mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (orderOf_pos a).ne'), one_mul]
+
+/-- In the residue ket at one, the rank-one projector on any orbit phase has Born
+probability `1 / orderOf a`. -/
+theorem orbitPhase_born_probability (a : (ZMod M)ˣ) (s : Fin (orderOf a)) :
+    let ψ := EuclideanSpace.single (1 : ZMod M) (1 : ℂ)
+    let e := normalizedOrbitFourierVector a s
+    (vecMulVec ψ.ofLp (star ψ.ofLp) * vecMulVec e.ofLp (star e.ofLp)).trace =
+      1 / (orderOf a : ℂ) := by
+  dsimp only
+  rw [Quantum.pure_born_probability, EuclideanSpace.inner_single_left, map_one, one_mul]
+  have hzero : orbitResidue a ⟨0, orderOf_pos a⟩ = 1 := by simp [orbitResidue]
+  have hone : orbitFourierVector a s 1 = 1 := by
+    rw [← hzero, orbitFourierVector_apply_orbit, pow_zero]
+  simp only [normalizedOrbitFourierVector, PiLp.smul_apply, smul_eq_mul,
+    hone, mul_one, map_inv₀, Complex.normSq_ofReal, Real.mul_self_sqrt (Nat.cast_nonneg _),
+    Complex.ofReal_inv, Complex.ofReal_natCast, one_div]
+
+end OrbitPhaseReadout
+
 section Readout
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -296,6 +469,11 @@ end Unification.OrderFinding
 #print axioms Unification.OrderFinding.orbitFourierVector_ne_zero
 #print axioms Unification.OrderFinding.orbitFourierVector_eigen
 #print axioms Unification.OrderFinding.orbitFourierVector_span
+#print axioms Unification.OrderFinding.orbitFourierVector_norm
+#print axioms Unification.OrderFinding.normalizedOrbitFourierVector_orthonormal
+#print axioms Unification.OrderFinding.normalizedOrbitFourierVector_eigen
+#print axioms Unification.OrderFinding.oneKet_eq_normalizedOrbitFourierVector_sum
+#print axioms Unification.OrderFinding.orbitPhase_born_probability
 #print axioms Unification.OrderFinding.readout_stable
 #print axioms Unification.OrderFinding.modulus_le_dimension
 #print axioms Unification.OrderFinding.orderOf_le_dimension

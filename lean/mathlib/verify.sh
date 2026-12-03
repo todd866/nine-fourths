@@ -3,9 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$PATH"
 
+# Regenerate the proof graph: lake build Whole Unification Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
 lake build
-# The globs below pick up every top-level Unification module.
-files=(Whole.lean Whole/*.lean Audit.lean Unification.lean Unification/*.lean Unification/*/*.lean)
+# Scan nested modules, including the QuantumClassical spectral rank port.
+files=(Whole.lean Audit.lean Unification.lean)
+while IFS= read -r -d '' file; do
+  files+=("$file")
+done < <(find Whole Unification -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1

@@ -25,7 +25,8 @@ quantum description (`Quantum`), the continuum's lack of any finite record
 primes as a code (`Primes`), and the answers to the outside referee: the ideal matrix fluid
 is a quantum system and viscosity decoheres it (`Correspondence`), wholes synchronise
 without records (`Synchrony`), and the heat bound is scoped to bounded memory
-(`SteadyRegistrar`). This file adds them to the spine.
+(`SteadyRegistrar`), which still diverges like `n^{1/4}` against an `n²` cut. This file
+adds them to the spine.
 
 What is shared, and what is not:
 
@@ -196,6 +197,14 @@ structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 fl
   `kT ln 2` per event; with memory at least `w`, zero heat is possible. -/
   steadyHeat : ∀ {C : Type} [DecidableEq C] [Fintype C] [Nonempty C],
     type_of% (SteadyRegistrar.steady_registration_heat (Cell := C) M_reg.bath)
+  /-- (16b) Bounded memory does not evade `ω = 9/4`
+  (`SteadyRegistrar.bounded_whole_ratio_tendsto`): runs on one fixed finite memory whose write
+  counts carry a `WholeProductScaling` whole have reset-heat over the `n²` cut's Landauer heat
+  tending to `+∞`. The capacity enters only as `|Cell| / n²`. -/
+  boundedRatio : ∀ {C : Type} [DecidableEq C] [Fintype C]
+    (runs : ℕ → SteadyRegistrar.SteadyRegistrar C) (W : Registration.WholeProductScaling)
+    (hwrite : ∀ n, W.r n ≤ (SteadyRegistrar.writes (runs n).ops : ℝ)),
+    type_of% (SteadyRegistrar.bounded_whole_ratio_tendsto runs W hwrite)
   /-- (17) Fourier phase statistics and surrogate zero-cascade (`PhaseCascade.phase_cascade_synthesis`),
   on this flow's truncation: translation averaging kills single-mode phases and open triples while
   preserving closed triads, forward cascade requires coherent cross-cutoff closed triads,
@@ -266,6 +275,7 @@ theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow
       (Synchrony.separatingWitness_of_hinge h1 hres₁)
       (Synchrony.separatingWitness_of_hinge h1 hres₂)
   steadyHeat := SteadyRegistrar.steady_registration_heat M_reg.bath
+  boundedRatio runs W hwrite := SteadyRegistrar.bounded_whole_ratio_tendsto runs W hwrite
   phaseCascade regime := PhaseCascade.phase_cascade_synthesis regime
   kerrNewman pc _ _ _ hM hsub reg hTemp hcap :=
     ⟨turbulent_record_exceeds_kerrNewman h1 pc hM hsub reg hTemp hcap,
@@ -281,7 +291,7 @@ theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow
 
 /-- **The spine.** Under the hypotheses of `Chain.unification` (P through the registrar,
 H1, H2, the named principles), the four bridges of `Chain.unification` hold together with
-the later bridges (5)–(20) for the same turbulent flow and the same registrar. -/
+the later bridges (5)–(21) for the same turbulent flow and the same registrar. -/
 theorem spine
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)

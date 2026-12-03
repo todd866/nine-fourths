@@ -27,7 +27,8 @@ error-correcting code shadows, addressing open direction (c) of `blackholes.tex`
 
 - **Part PC2 (Bipartite symmetry, universal Page-triangle bound, and Bell evaporation):**
   Defines the right reduced density matrix `reducedRight ψ = Cᴴ C` alongside
-  `Quantum.reducedLeft ψ = C Cᴴ`, proves exact bipartite purity and Rényi-2 symmetry
+  `Quantum.reducedLeft ψ = C Cᴴ`, proves equality of all positive power traces and hence
+  exact bipartite purity and Rényi-2 symmetry
   `S₂(ρ_A) = S₂(ρ_B)` for all bipartite vectors, derives the universal Page-triangle bound
   `S₂(ρ_R) ≤ min(k, N - k) ln 2` along any `UnitaryEvaporationSchedule N` (Page 1993), proves
   purity recovery at `k = 0` and `k = N` plus strict sub-thermality after the Page midpoint,
@@ -534,25 +535,42 @@ theorem reducedLeft_rank_eq_reducedRight_rank
   rw [Quantum.reducedLeft, Matrix.rank_self_mul_conjTranspose,
     reducedRight, Matrix.rank_conjTranspose_mul_self]
 
+-- Mirrors RFT-SIRM's `Matrix.trace_mul_pow_comm_of_ne_zero` from Mathlib PR #44917
+-- (Apache-2.0, commit ad49fadc9d42bbf123827c177f2e8649a5e775cf).
+private theorem trace_mul_pow_comm_of_ne_zero
+    {a b R : Type*} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [CommSemiring R]
+    (A : Matrix a b R) (B : Matrix b a R) {k : ℕ} (hk : k ≠ 0) :
+    ((A * B) ^ k).trace = ((B * A) ^ k).trace := by
+  have moveFactor (n : ℕ) : (A * B) ^ n * A = A * (B * A) ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih => simp only [pow_succ', Matrix.mul_assoc, ih]
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [pow_succ, ← Matrix.mul_assoc, moveFactor, Matrix.trace_mul_cycle, ← pow_succ']
+
+/-- The two reductions of any bipartite vector have equal traces of every positive power. -/
+theorem bipartite_trace_pow_symm
+    {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+    (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) {k : ℕ} (hk : 0 < k) :
+    (Quantum.reducedLeft ψ ^ k).trace = (reducedRight ψ ^ k).trace :=
+  trace_mul_pow_comm_of_ne_zero (Quantum.coefficients ψ) (Quantum.coefficients ψ)ᴴ hk.ne'
+
+-- At exponent zero, the traces count the respective subsystem dimensions.
+example (ψ : (Fin 2 → ℂ) ⊗[ℂ] (Fin 3 → ℂ)) :
+    (Quantum.reducedLeft ψ ^ 0).trace ≠ (reducedRight ψ ^ 0).trace := by
+  norm_num [Matrix.trace_one]
+
 /-- Exact bipartite purity symmetry: `γ(ρ_A) = γ(ρ_B)` for every bipartite vector `ψ`. -/
 theorem bipartite_purity_symm
     {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
     purity (Quantum.reducedLeft ψ) = purity (reducedRight ψ) := by
-  let C := Quantum.coefficients ψ
   have hL : (Quantum.reducedLeft ψ).IsHermitian :=
-    (posSemidef_self_mul_conjTranspose C).isHermitian
+    (posSemidef_self_mul_conjTranspose (Quantum.coefficients ψ)).isHermitian
   have hR : (reducedRight ψ).IsHermitian :=
     (reducedRight_posSemidef ψ).isHermitian
   rw [purity_of_isHermitian hL, purity_of_isHermitian hR]
-  congr 1
-  dsimp [Quantum.reducedLeft, reducedRight]
-  calc
-    ((C * Cᴴ) * (C * Cᴴ)).trace = (C * (Cᴴ * C * Cᴴ)).trace := by
-      simp only [Matrix.mul_assoc]
-    _ = ((Cᴴ * C * Cᴴ) * C).trace := Matrix.trace_mul_comm C _
-    _ = ((Cᴴ * C) * (Cᴴ * C)).trace := by
-      simp only [Matrix.mul_assoc]
+  simpa only [pow_two] using congrArg Complex.re (bipartite_trace_pow_symm ψ (k := 2) (by decide))
 
 /-- Exact bipartite Rényi-2 symmetry: `S₂(ρ_A) = S₂(ρ_B)` for every bipartite vector `ψ`. -/
 theorem bipartite_renyiTwo_symm
@@ -2126,6 +2144,8 @@ end Unification.PageCurve
 #print axioms Unification.PageCurve.reducedRight_trace
 #print axioms Unification.PageCurve.reducedRight_rank_eq_schmidtRank
 #print axioms Unification.PageCurve.reducedLeft_rank_eq_reducedRight_rank
+#print axioms Unification.PageCurve.trace_mul_pow_comm_of_ne_zero
+#print axioms Unification.PageCurve.bipartite_trace_pow_symm
 #print axioms Unification.PageCurve.bipartite_purity_symm
 #print axioms Unification.PageCurve.bipartite_renyiTwo_symm
 #print axioms Unification.PageCurve.schmidtRank_le_min_card

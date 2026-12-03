@@ -507,19 +507,24 @@ section NonInvarianceOfEntries
 
 variable {ι K : Type*} [DecidableEq ι] [Field K]
 
-/-- **(A2, pointwise shift)** Given a nontrivial unit `c ≠ 1` in `Kˣ` (possible whenever `|K| ≥ 3`,
-in particular in every characteristic-zero field), two distinct parts `i ≠ j`, and pair data with
-`X i j ≠ 0`, there is a clock-origin shift that strictly changes `X i j`. -/
-theorem exists_shift_changing_entry (c : Kˣ) (hc : c ≠ 1) {i j : ι} (hij : i ≠ j)
+/-- A nontrivial shift at the source clock changes each nonzero off-diagonal entry from it. -/
+theorem shiftAction_localized_ne (c : Kˣ) (hc : c ≠ 1) {i j : ι} (hij : i ≠ j)
     (X : PairData ι K) (hX : X i j ≠ 0) :
-    ∃ u : ClockShift ι K, shiftAction u X i j ≠ X i j := by
-  refine ⟨fun k => if k = i then c else 1, ?_⟩
+    shiftAction (fun k => if k = i then c else 1) X i j ≠ X i j := by
   simp only [shiftAction, hij.symm, ↓reduceIte, Units.val_one, inv_one, mul_one]
   intro heq
   have hc1 : (c : K) = 1 := by
     have hmul : (c : K) * X i j = 1 * X i j := by simpa using heq
     exact mul_right_cancel₀ hX hmul
   exact hc (Units.ext hc1)
+
+/-- **(A2, pointwise shift)** Given a nontrivial unit `c ≠ 1` in `Kˣ` (possible whenever `|K| ≥ 3`,
+in particular in every characteristic-zero field), two distinct parts `i ≠ j`, and pair data with
+`X i j ≠ 0`, there is a clock-origin shift that strictly changes `X i j`. -/
+theorem exists_shift_changing_entry (c : Kˣ) (hc : c ≠ 1) {i j : ι} (hij : i ≠ j)
+    (X : PairData ι K) (hX : X i j ≠ 0) :
+    ∃ u : ClockShift ι K, shiftAction u X i j ≠ X i j :=
+  ⟨_, shiftAction_localized_ne c hc hij X hX⟩
 
 /-- **(A2, non-invariance of off-diagonal entries over any field with `|K| ≥ 3`)** For `i ≠ j`,
 the coordinate readout `X ↦ X i j` on nonzero pair data is not shift-invariant. -/
@@ -722,6 +727,7 @@ end Unification.Clocks
 #print axioms Unification.Clocks.shiftInvariant_iff_factors_through_cycles
 #print axioms Unification.Clocks.norm_shiftAction_of_phase
 #print axioms Unification.Clocks.equal_cycles_not_phase_orbit
+#print axioms Unification.Clocks.shiftAction_localized_ne
 #print axioms Unification.Clocks.exists_shift_changing_entry
 #print axioms Unification.Clocks.entry_not_shiftInvariant_of_unit
 #print axioms Unification.Clocks.entry_not_shiftInvariant

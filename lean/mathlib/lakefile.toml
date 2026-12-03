@@ -11,3 +11,6 @@ name = "Whole"
 
 [[lean_lib]]
 name = "Unification"
+
+[[lean_lib]]
+name = "Audit"

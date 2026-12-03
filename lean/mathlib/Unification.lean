@@ -12,6 +12,7 @@ import Unification.Registration
 import Unification.Turbulence
 import Unification.Triads
 import Unification.TriadRank
+import Unification.QuantumClassical.SpectralRank
 import Unification.GalerkinRank
 import Unification.InfiniteWhole
 import Unification.Jacobson
@@ -22,6 +23,7 @@ import Unification.Hinge
 import Unification.Chain
 import Unification.Quantum
 import Unification.LoopsDetermine
+import Unification.ComplexUnregistered
 import Unification.Primes
 import Unification.Metatime
 import Unification.Collapse
@@ -37,6 +39,8 @@ import Unification.OrderFinding
 import Unification.Synchrony
 import Unification.SteadyRegistrar
 import Unification.Restoring
+import Unification.Coherence
 import Unification.Physlib.Bridges
 import Unification.Platonic
 import Unification.OrchOR
+import Unification.OmegaMoves
