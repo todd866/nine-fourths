@@ -71,9 +71,12 @@ from them.**
   system. A whole is not a restoring machine: it carries perturbations forward
   or coheres, and pays nothing. A record is a state held to a tolerance, so writing
   one is a restoring step, and P3 prices every registered product. What remains is
-  H1's claim that spacetime holds only the record.
+  H1's claim that what spacetime holds of the whole is its record.
 - **H1.** A turbulent flow is a high-dimensional whole upstream of spacetime: its
-  law carries triangle content, and spacetime holds only its record. In Lean, H1
+  law carries triangle content, and spacetime holds its record. The record is not
+  static. Gravity, a weak and therefore slow channel, keeps delivering small
+  amounts of information into it, so spacetime has a time layer of its own (a
+  reading, not a theorem). In Lean, H1
   is a finite structure (the Fourier truncation contains the witness triad; the
   record holds at least the Kolmogorov cell count). "Upstream of spacetime" is the
   reading of that structure, not a field of it.
