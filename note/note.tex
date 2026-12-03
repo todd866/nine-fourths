@@ -131,7 +131,7 @@ are free in $L(Q)$ but counted in total scalar arithmetic~\cite{bcs}.
 
 \begin{samepage}
 \begin{mainresult}\label{thm:A}
-\standing{proof in text, with the centred torus polar restriction and both torus inverses modulo scalars formalised in Lean}
+\standing{proof in text; for both torus Laplacians the polar restriction at side $\lfloor N/2\rfloor$ and the inverse modulo scalars are formalised in Lean}
 Let $N\ge3$, let $m=\lfloor N/2\rfloor$, and take the Hoppe--Yau sphere Laplacian, the
 double-commutator torus Laplacian, or the centred-symbol torus Laplacian. Over $\mathbb C$:
 \begin{enumerate}
@@ -614,9 +614,10 @@ restriction and the quadratic extraction argument of Theorem~\ref{thm:A}.
 \leanname{double_commutator_linearized_rank_ge}}
 
 \paragraph{Nahm equations.}
-\standing{application in text only}
+\standing{Lean: \leanname{nahm_sl_two_mul_restricts_matmul},\allowbreak\ \leanname{nahm_quadraticCount_bounds}}
 The component $\dot T_1=[T_2,T_3]$ sees two independent inputs, so the classical bracket
-restrictions apply directly to evaluation on dense matrix triples.
+restrictions apply directly to evaluation on dense matrix triples. On trace-free triples of
+size $2N$ one evaluation of the Nahm field returns $\MM N$ after linear encoding and decoding.
 
 \paragraph{Rigid bodies.}
 \standing{Lean: \leanname{casimirs_do_not_force_cost}}
@@ -633,10 +634,19 @@ $O(w^2N)=O(N)$ arithmetic on its bands. In these comparisons, the cost comes fro
 of the bracket, not from conservation.
 
 \paragraph{Zeitlin MHD and quasi-geostrophic flow.}
-\standing{Euler reductions in text only}
-Theorem~\ref{thm:A} applies on reductions that recover the Euler field, for example at
-zero magnetic field in two-dimensional MHD and in the QG Euler limit with both screening
-and background vorticity terms absent. Coupled MHD and screened QG lie outside this claim.
+\standing{Lean: \leanname{mhd_restricts_euler},\allowbreak\ \leanname{mhd_induction_restricts_matmul},\allowbreak\
+\leanname{qg_hardness},\allowbreak\ \leanname{centered_qg_hardness}}
+In Zeitlin's two-dimensional MHD, with $\Psi=\Lap^{-1}W$ and $J=\Lap\Theta$, the field is
+$W'=[\Psi,W]+[\Theta,J]$, $\Theta'=[\Psi,\Theta]$. The slice $\Theta=0$ is the Euler field, so
+Theorem~\ref{thm:A} applies to MHD without further hypotheses. The coupled system also
+contains a product of its own: the induction equation alone, given only an inverse modulo
+scalars, restricts to the $p\times N\times q$ product on any disjoint row and column index
+sets. For quasi-geostrophic flow, $Q'=[\Psi,Q]$ with $\Psi=(\Lap-\mu)^{-1}Q$, which is the
+Zeitlin field of the screened operator $\Lap-\mu$. Any half-side lift of $\Lap$ is a lift of
+$\Lap-\mu$, so the hardness of Theorem~\ref{thm:A} carries over given an inverse modulo scalars
+of $\Lap-\mu$. On the centred-symbol torus that inverse exists for every complex $\mu$ with
+$\operatorname{Re}\mu\le0$, and the result holds there with no supplied hypothesis. With the
+symbol $a^2+b^2\ge0$, this range includes the physical screening $\mu=-\lambda^{-2}$.
 
 The folklore objection is that Weyl quantisation already identifies the Zeitlin torus
 bracket with a scaled matrix commutator~\cite{zeitlin91}, giving a matrix-multiplication upper bound
@@ -936,6 +946,10 @@ Theorem~\ref{thm:A}(i)--(ii), product and rank bounds
     restriction in (i) is formalised with no supplied hypothesis, for every $N\ge1$ and the
     standard primitive root: \leanname{Unification.CenteredKernel.centered_torus_polar_restriction}, with the
     inverse modulo scalars from \leanname{Unification.CenteredKernel.centeredLaplacian_exists_inverseModScalars}.
+    The same holds for the double-commutator torus:
+    \leanname{Unification.ZeitlinIntegrators.doubleComm_torus_polar_restriction}
+    (any primitive root: \leanname{doubleComm_torus_polar_restriction_of_root}), with rank bounds in
+    \leanname{Unification.ZeitlinIntegrators.doubleComm_torus_hardness}.
     The full circuit statement is not formalised. \\
 \addlinespace
 Double-commutator torus, \S\ref{sec:fluid}
@@ -943,8 +957,10 @@ Double-commutator torus, \S\ref{sec:fluid}
     gives the inverse unconditionally for a primitive root and $N\ge1$.
     The lifts are \leanname{Whole.odd_torus_half_side},
     \leanname{Whole.even_standard_torus_half_side}, and \leanname{Whole.twisted_torus_half_side}.
-    The double-commutator hardness specialisations below take an inverse as a hypothesis.
-    The assembled unconditional polar restriction is in the text. \\
+    The assembled polar restriction and hardness at side $\lfloor N/2\rfloor$ need no supplied
+    hypothesis: \leanname{Unification.ZeitlinIntegrators.doubleComm_torus_polar_restriction}
+    and \leanname{Unification.ZeitlinIntegrators.doubleComm_torus_hardness}
+    (\leanname{doubleComm_torus_hardness_of_inverse} for a supplied inverse). \\
 \addlinespace
 Theorem~\ref{thm:A}(iii), exponent
   & \leanname{Whole.zeitlin_exponent} proves the log-limit implication from two rank

@@ -490,7 +490,9 @@ end MHD
 section QG
 
 /-- Screened Helmholtz operator `Δ_μ = Δ - μ • id` relating streamfunction `Ψ` to
-quasi-geostrophic potential vorticity `Q = (Δ - λ⁻²) Ψ` at screening parameter `μ = λ⁻²`. -/
+quasi-geostrophic potential vorticity. With Zeitlin's sign convention `Δ ≥ 0` (symbol
+`a² + b²`, i.e. `Δ = -∇²`), the physical screened operator is `Δ + λ⁻²`, so physical
+screening is `μ = -λ⁻²` (the case `Re μ ≤ 0` covered by `centered_qg_hardness`). -/
 def helmholtz (K : Type*) [CommRing K] {N : ℕ}
     (Δ : Square N K →ₗ[K] Square N K) (μ : K) :
     Square N K →ₗ[K] Square N K :=
