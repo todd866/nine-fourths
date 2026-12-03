@@ -4,7 +4,7 @@
 
 At diffusive damping, three is the least spatial dimension whose Kolmogorov cell-count exponent exceeds the matrix cut exponent. The guide follows the separate Lean results on three-part loops, concentration on uniform binary cubes, and completed writes under Premise P. It then reads those results alongside Schwarzschild redshift and the static Buchdahl limit.
 
-[Collapse](../lean/mathlib/Unification/Collapse.lean) · [Metatime](../lean/mathlib/Unification/Metatime.lean) · [BlackHole](../lean/mathlib/Unification/BlackHole.lean) · [RecordMatch](../lean/mathlib/Whole/RecordMatch.lean)
+[Collapse](../../lean/mathlib/Unification/Collapse.lean) · [Metatime](../../lean/mathlib/Unification/Metatime.lean) · [BlackHole](../../lean/mathlib/Unification/BlackHole.lean) · [RecordMatch](../../lean/mathlib/Whole/RecordMatch.lean)
 
 ## A fixed readout on a growing sphere
 
