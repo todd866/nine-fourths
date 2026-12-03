@@ -2,6 +2,8 @@
 
 This page shows how the Lean 4 + Mathlib modules in `Whole/`, `Unification/`, and `Speculative/` connect into one dependency graph, ending at `Unification.Chain.unification`, `Unification.Spine.spine`, and `Unification.Quantum.quantum_from_nine_fourths`, followed by an accounting of every physical premise, hypothesis, and external input against the theorems that use it.
 
+[When does gravity make a record?](GRAVITY_WRITES.md) connects the restoring-write results to tabletop gravitational entanglement and states the assumptions behind a proposed latency bound.
+
 ---
 
 ## 1. The web of bridges

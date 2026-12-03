@@ -15,7 +15,20 @@ private def premiseNames : List String :=
   ["H1", "H2", "WholeProductScaling", "NineFourthsScaling", "SeparatedProductPolicy",
    "CollapseReadout", "ContinuumTurbulenceBridge", "TurbulentWhole", "WholeLawHypothesis",
    "WholeUpstream", "HasTriangleContent", "CodeLayer", "CodeBoundWhole", "PushResponse",
-   "RestoresAfterEachProduct", "InverseModScalars"]
+   "RestoresAfterEachProduct", "InverseModScalars", "BoundedRateChannel", "CosmicBoundedWhole",
+   "ReynoldsLadder", "Flow", "IntelligentSystem", "LaterBridges", "RegisteredClock",
+   "InertialCascadeRegime", "MemoryRegistrarModel", "Pencils", "Region",
+   "UnitaryEvaporationSchedule", "BekensteinBoundedSchedule", "TwoDesignEnsemble",
+   "QuantumCodeShadow", "ConservedFLRW", "FLRWHistory", "GreybodyEmissionChannel",
+   "AreaLawTransition", "EffectProbability", "RecordFunctional", "ThermodynamicProcess",
+   "ThermalBath", "KolmogorovScaling", "ViscousClock", "EinsteinBoostPostulates",
+   "HorizonGeometry", "HorizonThermo", "SpacetimeDiffGeom", "UniformDensityPressure",
+   "SignSymmetricEnsemble", "ClockedSinglePartLaw", "GlobalCentralClock",
+   "SuppliedCentralClock", "LightRoundTrip", "SyncProcess", "CentralClock",
+   "ZeitlinFluid", "ViscousZeitlinFluid", "CoupledPair", "CoadvectedPair",
+   "SteadyRegistrar", "EncodingProcess", "FlowModel", "DeSitterStaticRegistrar",
+   "BLStaticRegistrar", "ZAMORegistrar", "StaticRegistrar", "PhysicalConstants",
+   "Registrar", "FiniteQuantumLaws"]
 
 private def mentionsPremise (doc : String) : Bool :=
   let words := (doc.splitToList fun c => !(c.isAlphanum || c == '_' || c == '\'')).filter (!·.isEmpty)

@@ -1,0 +1,1011 @@
+{
+  "commit": "1f79107",
+  "generated": "2026-12-03T13:15:48Z",
+  "module_count": 74,
+  "decl_count": 2819,
+  "edge_count": 12775,
+  "module_edge_count": 517,
+  "theorem_count": 1891,
+  "def_count": 824,
+  "structure_count": 103,
+  "layers": {
+    "Unification": {
+      "total": 2402,
+      "structure": 102,
+      "def": 666,
+      "theorem": 1633,
+      "inductive": 1
+    },
+    "Whole": {
+      "total": 417,
+      "theorem": 258,
+      "def": 158,
+      "structure": 1
+    }
+  },
+  "tiers": {
+    "physical_principle": 485,
+    "open_hypothesis": 220,
+    "pure_math": 2096,
+    "external_input": 18
+  },
+  "reachability": {
+    "chain_decls": 420,
+    "chain_theorems": 217,
+    "spine_decls": 1220,
+    "spine_theorems": 719
+  },
+  "unlinked_modules": [
+    "Unification.Coherence",
+    "Unification.ComplexUnregistered",
+    "Unification.GalerkinRank",
+    "Unification.LoopsDetermine",
+    "Unification.OmegaMoves",
+    "Unification.OrchOR",
+    "Unification.OrderFinding",
+    "Unification.Physlib.Bridges",
+    "Unification.Physlib.Channels",
+    "Unification.Physlib.Lorentz",
+    "Unification.Physlib.QuantumInfo",
+    "Unification.Platonic",
+    "Unification.QuantumClassical.GeometricBorderRank",
+    "Unification.QuantumClassical.SpectralRank",
+    "Unification.QuantumClassical.SpectralTensor",
+    "Unification.Restoring",
+    "Unification.Scale",
+    "Unification.TriadRank",
+    "Whole.BlockMul",
+    "Whole.Bracket",
+    "Whole.FirstOrderLaw",
+    "Whole.HigherOrder",
+    "Whole.NoPointwiseLaw",
+    "Whole.Smoke",
+    "Whole.ZeitlinEven",
+    "Whole.ZeitlinHardness",
+    "Whole.ZeitlinKernel",
+    "Whole.ZeitlinSide",
+    "Whole.ZeitlinSphere",
+    "Whole.ZeitlinWeyl"
+  ],
+  "missing_decl_docs": 786,
+  "missing_module_docs": 8,
+  "axiom_violations": [],
+  "hypothesis_cones": [
+    {
+      "id": "Unification.BlackHole.PhysicalConstants",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.BlackHole",
+      "downstream_decls": 238,
+      "downstream_theorems": 161,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Registration.Registrar",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Registration",
+      "downstream_decls": 82,
+      "downstream_theorems": 70,
+      "downstream_modules": 13
+    },
+    {
+      "id": "Unification.Landauer.ThermalBath",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Landauer",
+      "downstream_decls": 97,
+      "downstream_theorems": 66,
+      "downstream_modules": 11
+    },
+    {
+      "id": "Unification.Consciousness.CodeLayer",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Consciousness",
+      "downstream_decls": 76,
+      "downstream_theorems": 59,
+      "downstream_modules": 9
+    },
+    {
+      "id": "Unification.Landauer.ThermodynamicProcess",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Landauer",
+      "downstream_decls": 73,
+      "downstream_theorems": 50,
+      "downstream_modules": 11
+    },
+    {
+      "id": "Unification.Turbulence.KolmogorovScaling",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Turbulence",
+      "downstream_decls": 59,
+      "downstream_theorems": 39,
+      "downstream_modules": 11
+    },
+    {
+      "id": "Unification.InfiniteWhole.BoundedRateChannel",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.InfiniteWhole",
+      "downstream_decls": 58,
+      "downstream_theorems": 38,
+      "downstream_modules": 8
+    },
+    {
+      "id": "Unification.Turbulence.ViscousClock",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Turbulence",
+      "downstream_decls": 58,
+      "downstream_theorems": 37,
+      "downstream_modules": 10
+    },
+    {
+      "id": "Unification.CodeShadow.HasTriangleContent",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 41,
+      "downstream_theorems": 36,
+      "downstream_modules": 13
+    },
+    {
+      "id": "Unification.Metatime.RegisteredClock",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Metatime",
+      "downstream_decls": 50,
+      "downstream_theorems": 33,
+      "downstream_modules": 7
+    },
+    {
+      "id": "Unification.Hinge.Flow",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Hinge",
+      "downstream_decls": 42,
+      "downstream_theorems": 26,
+      "downstream_modules": 9
+    },
+    {
+      "id": "Unification.Hinge.H1",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 37,
+      "downstream_theorems": 25,
+      "downstream_modules": 9
+    },
+    {
+      "id": "Unification.Quantum.RecordFunctional",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Quantum.States",
+      "downstream_decls": 30,
+      "downstream_theorems": 24,
+      "downstream_modules": 7
+    },
+    {
+      "id": "Unification.Correspondence.ZeitlinFluid",
+      "kind": "structure",
+      "tier": "pure_math",
+      "module": "Unification.Correspondence",
+      "downstream_decls": 30,
+      "downstream_theorems": 21,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.CodeShadow.CodeLayer",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 26,
+      "downstream_theorems": 20,
+      "downstream_modules": 8
+    },
+    {
+      "id": "Unification.Landauer.RegistrationCycle",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Landauer",
+      "downstream_decls": 29,
+      "downstream_theorems": 19,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Synchrony.CoupledPair",
+      "kind": "structure",
+      "tier": "pure_math",
+      "module": "Unification.Synchrony",
+      "downstream_decls": 24,
+      "downstream_theorems": 18,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.CodeShadow.Registrar",
+      "kind": "structure",
+      "tier": "pure_math",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 20,
+      "downstream_theorems": 17,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Jacobson.HorizonGeometry",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Jacobson",
+      "downstream_decls": 22,
+      "downstream_theorems": 17,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Correspondence.ViscousZeitlinFluid",
+      "kind": "structure",
+      "tier": "pure_math",
+      "module": "Unification.Correspondence",
+      "downstream_decls": 20,
+      "downstream_theorems": 16,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Geometry.Region",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Geometry",
+      "downstream_decls": 29,
+      "downstream_theorems": 16,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.Cosmology.FLRWHistory",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 24,
+      "downstream_theorems": 14,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Jacobson.HorizonThermo",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Jacobson",
+      "downstream_decls": 15,
+      "downstream_theorems": 14,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Jacobson.SpacetimeDiffGeom",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Jacobson",
+      "downstream_decls": 18,
+      "downstream_theorems": 14,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Landauer.MemoryRegistrarModel",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Landauer",
+      "downstream_decls": 20,
+      "downstream_theorems": 14,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Quantum.EffectProbability",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Quantum.Effects",
+      "downstream_decls": 18,
+      "downstream_theorems": 14,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Registration.WholeProductScaling",
+      "kind": "structure",
+      "tier": "external_input",
+      "module": "Unification.Registration",
+      "downstream_decls": 17,
+      "downstream_theorems": 14,
+      "downstream_modules": 7
+    },
+    {
+      "id": "Unification.Geometry.Pencils",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Geometry",
+      "downstream_decls": 23,
+      "downstream_theorems": 13,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.Landauer.MemoryRegistrarModel.toRegistrar",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Landauer",
+      "downstream_decls": 16,
+      "downstream_theorems": 13,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Jacobson.SpacetimeHorizonField",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Jacobson",
+      "downstream_decls": 14,
+      "downstream_theorems": 12,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Simultaneity.GlobalCentralClock",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Simultaneity",
+      "downstream_decls": 13,
+      "downstream_theorems": 12,
+      "downstream_modules": 7
+    },
+    {
+      "id": "Unification.Synchrony.CoadvectedPair",
+      "kind": "structure",
+      "tier": "pure_math",
+      "module": "Unification.Synchrony",
+      "downstream_decls": 16,
+      "downstream_theorems": 12,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.PageCurve.UnitaryEvaporationSchedule",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.PageCurve",
+      "downstream_decls": 14,
+      "downstream_theorems": 10,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.SteadyRegistrar.SteadyRegistrar",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.SteadyRegistrar",
+      "downstream_decls": 13,
+      "downstream_theorems": 10,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Chain.horizonBath",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Chain",
+      "downstream_decls": 12,
+      "downstream_theorems": 9,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Clocks.CentralClock",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Clocks",
+      "downstream_decls": 13,
+      "downstream_theorems": 9,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Clocks.SyncProcess",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Clocks",
+      "downstream_decls": 14,
+      "downstream_theorems": 9,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Consciousness.CodeBoundWhole",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Consciousness",
+      "downstream_decls": 12,
+      "downstream_theorems": 9,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Consciousness.WholeUpstream",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Consciousness",
+      "downstream_decls": 14,
+      "downstream_theorems": 9,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Whole.InverseModScalars",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Whole.ZeitlinHardness",
+      "downstream_decls": 10,
+      "downstream_theorems": 9,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Hinge.H2",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 11,
+      "downstream_theorems": 8,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Hinge.IntelligentSystem",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 13,
+      "downstream_theorems": 8,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Cosmology.maxCosmicRe",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 9,
+      "downstream_theorems": 7,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.PageCurve.QuantumCodeShadow",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.PageCurve",
+      "downstream_decls": 10,
+      "downstream_theorems": 7,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.PhaseCascade.SignSymmetricEnsemble",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.PhaseCascade",
+      "downstream_decls": 12,
+      "downstream_theorems": 7,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Simultaneity.LightRoundTrip",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Simultaneity",
+      "downstream_decls": 12,
+      "downstream_theorems": 7,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.CodeShadow.SeparatedProductPolicy",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 7,
+      "downstream_theorems": 6,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.CodeShadow.shadowPolicy",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 7,
+      "downstream_theorems": 6,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.PhaseCascade.SignSymmetricEnsemble.expect",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.PhaseCascade",
+      "downstream_decls": 8,
+      "downstream_theorems": 6,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.BlackHole.StaticRegistrar",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.BlackHole",
+      "downstream_decls": 7,
+      "downstream_theorems": 5,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.BlackHole.hawkingBath",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.BlackHole",
+      "downstream_decls": 8,
+      "downstream_theorems": 5,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Clocks.CentralClock.stateOfOrbit",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Clocks",
+      "downstream_decls": 7,
+      "downstream_theorems": 5,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.CodeShadow.CodeLayer.ofLinearSurjection",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 7,
+      "downstream_theorems": 5,
+      "downstream_modules": 5
+    },
+    {
+      "id": "Unification.Coherence.FlowModel",
+      "kind": "structure",
+      "tier": "pure_math",
+      "module": "Unification.Coherence",
+      "downstream_decls": 7,
+      "downstream_theorems": 5,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Consciousness.PushResponse",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Consciousness",
+      "downstream_decls": 7,
+      "downstream_theorems": 5,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Cosmology.ConservedFLRW",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 8,
+      "downstream_theorems": 5,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Cosmology.DeSitterStaticRegistrar",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 7,
+      "downstream_theorems": 5,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Hinge.H2.toCodeShadowLayer",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 6,
+      "downstream_theorems": 5,
+      "downstream_modules": 4
+    },
+    {
+      "id": "Unification.Chain.horizonMemoryModel",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Chain",
+      "downstream_decls": 6,
+      "downstream_theorems": 4,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Chain.horizonRegistrar",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Chain",
+      "downstream_decls": 5,
+      "downstream_theorems": 4,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Chain.idealBitCycle",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Chain",
+      "downstream_decls": 7,
+      "downstream_theorems": 4,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Chain.toCodeShadowRegistrar",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Chain",
+      "downstream_decls": 5,
+      "downstream_theorems": 4,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.CodeShadow.NineFourthsScaling",
+      "kind": "structure",
+      "tier": "external_input",
+      "module": "Unification.CodeShadow",
+      "downstream_decls": 5,
+      "downstream_theorems": 4,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Coherence.EncodingProcess",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Coherence",
+      "downstream_decls": 5,
+      "downstream_theorems": 4,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Hinge.ReynoldsLadder",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 6,
+      "downstream_theorems": 4,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.KerrNewman.knHawkingBath",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.KerrNewman",
+      "downstream_decls": 7,
+      "downstream_theorems": 4,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Quantum.FiniteQuantumLaws",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Quantum",
+      "downstream_decls": 6,
+      "downstream_theorems": 4,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Simultaneity.SuppliedCentralClock",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Simultaneity",
+      "downstream_decls": 6,
+      "downstream_theorems": 4,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Collapse.CollapseReadout",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Collapse",
+      "downstream_decls": 5,
+      "downstream_theorems": 3,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Consciousness.DrivenWhole",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Consciousness",
+      "downstream_decls": 4,
+      "downstream_theorems": 3,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Cosmology.CosmicBoundedWhole",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 5,
+      "downstream_theorems": 3,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Hinge.H1.toWholeUpstream",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 5,
+      "downstream_theorems": 3,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.Hinge.H2.toCodeBoundWhole",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 4,
+      "downstream_theorems": 3,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.Hinge.ReynoldsLadder.toWholeProductScaling",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 4,
+      "downstream_theorems": 3,
+      "downstream_modules": 3
+    },
+    {
+      "id": "Unification.KerrNewman.ZAMORegistrar",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.KerrNewman",
+      "downstream_decls": 5,
+      "downstream_theorems": 3,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.PageCurve.BekensteinBoundedSchedule",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.PageCurve",
+      "downstream_decls": 5,
+      "downstream_theorems": 3,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.PageCurve.TwoDesignEnsemble",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.PageCurve",
+      "downstream_decls": 6,
+      "downstream_theorems": 3,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.PhaseCascade.InertialCascadeRegime",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.PhaseCascade",
+      "downstream_decls": 5,
+      "downstream_theorems": 3,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Synchrony.advectedLawSync",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Synchrony",
+      "downstream_decls": 4,
+      "downstream_theorems": 3,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Collapse.UniformDensityPressure",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Collapse",
+      "downstream_decls": 4,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Cosmology.gibbonsHawkingBath",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 4,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.KerrNewman.AreaLawTransition",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.KerrNewman",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Platonic.ingress",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Platonic",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.QuantumClassical.ClockedSinglePartLaw",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.QuantumClassical",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.QuantumClassical.WholeLawHypothesis",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.QuantumClassical",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Restoring.RestoresAfterEachProduct",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Restoring",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Simultaneity.EinsteinBoostPostulates",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.Simultaneity",
+      "downstream_decls": 4,
+      "downstream_theorems": 2,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Simultaneity.EinsteinBoostPostulates.apply",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Simultaneity",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.Spine.LaterBridges",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Spine",
+      "downstream_decls": 3,
+      "downstream_theorems": 2,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Clocks.CentralClock.entryOfOrbit",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Clocks",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Clocks.CentralClock.ofSync",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.Clocks",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.InfiniteWhole.BoundedRateChannel.ofCodeLayer",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.InfiniteWhole",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.KerrNewman.BLStaticRegistrar",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.KerrNewman",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.KerrNewman.GreybodyEmissionChannel",
+      "kind": "structure",
+      "tier": "physical_principle",
+      "module": "Unification.KerrNewman",
+      "downstream_decls": 3,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.PageCurve.qutritCodeShadow",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.PageCurve",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.PhaseCascade.SignSymmetricEnsemble.expectC",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.PhaseCascade",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Triads.ContinuumTurbulenceBridge",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Triads",
+      "downstream_decls": 2,
+      "downstream_theorems": 1,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Turbulence.TurbulentWhole",
+      "kind": "structure",
+      "tier": "open_hypothesis",
+      "module": "Unification.Turbulence",
+      "downstream_decls": 3,
+      "downstream_theorems": 1,
+      "downstream_modules": 2
+    },
+    {
+      "id": "Unification.BlackHole.StaticRegistrar.asFarClock",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.BlackHole",
+      "downstream_decls": 1,
+      "downstream_theorems": 0,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.BlackHole.hawkingRegistrar",
+      "kind": "def",
+      "tier": "physical_principle",
+      "module": "Unification.BlackHole",
+      "downstream_decls": 1,
+      "downstream_theorems": 0,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Cosmology.CosmicBoundedWhole.of_heat_budget",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 1,
+      "downstream_theorems": 0,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Cosmology.DeSitterStaticRegistrar.asOriginClock",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Cosmology",
+      "downstream_decls": 1,
+      "downstream_theorems": 0,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.Hinge.H1.toTurbulentWhole",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.Hinge",
+      "downstream_decls": 1,
+      "downstream_theorems": 0,
+      "downstream_modules": 1
+    },
+    {
+      "id": "Unification.KerrNewman.ZAMORegistrar.asFarClock",
+      "kind": "def",
+      "tier": "open_hypothesis",
+      "module": "Unification.KerrNewman",
+      "downstream_decls": 1,
+      "downstream_theorems": 0,
+      "downstream_modules": 1
+    }
+  ]
+}
