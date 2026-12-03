@@ -796,7 +796,11 @@ Codex, Google Gemini and Z.ai GLM produced most of the Lean library and
 much of the drafting under my direction. The mathematical correctness
 claims rest on Lean’s kernel checking every cited formal result from the
 pinned source. The axiom audits permit only `propext`,
-`Classical.choice` and `Quot.sound`, with no `sorry`.
+`Classical.choice` and `Quot.sound`, with no `sorry`. As an independent
+check, the library at the pinned commit (the Whole, Unification and
+audit modules with all their Mathlib dependencies) was exported with
+`lean4export` and re-checked by two kernels outside Lean: `con-leche`
+and its Rust port `con-ron`. Both accepted all 708,449 declarations.
 
 <div class="appendices">
 

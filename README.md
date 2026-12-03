@@ -246,6 +246,12 @@ Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 `native_decide`, and checks that every audited theorem depends only on `propext`,
 `Classical.choice` and `Quot.sound`.
 
+Independent kernel check: at commit `1f79107` (tag `v2026.12.03e`), the `Whole`,
+`Unification` and `Audit` libraries with all their Mathlib dependencies were exported
+with `lean4export` and re-checked by two independent kernels. `con-leche`, the Lean FRO's verified checker,
+and `con-ron` each accepted all 708,449 declarations (`--verified`). Both checked the
+same export (SHA-256 beginning `1d7475db`).
+
 ## Status of $\omega = 9/4$
 
 $\omega = 9/4$ is OpenAI's theorem (preprint of 24 November 2026,
