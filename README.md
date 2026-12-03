@@ -67,8 +67,11 @@ from them.**
   false in general, since reversible computation need not erase (Bennett 1982).
   P3 is a theorem: a machine that restores after each product
   (`RestoresAfterEachProduct`, an explicit hypothesis) registers $r$ events and pays
-  at least $r\,k_B T \ln 2$ for $r$ products. What stays a premise is that a
-  physical system is such a restoring machine.
+  at least $r\,k_B T \ln 2$ for $r$ products. P concerns the record, not the
+  system. A whole is not a restoring machine: it carries perturbations forward
+  or coheres, and pays nothing. A record is a state held to a tolerance, so writing
+  one is a restoring step, and P3 prices every registered product. What remains is
+  H1's claim that spacetime holds only the record.
 - **H1.** A turbulent flow is a high-dimensional whole upstream of spacetime: its
   law carries triangle content, and spacetime holds only its record. In Lean, H1
   is a finite structure (the Fourier truncation contains the witness triad; the
