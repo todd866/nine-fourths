@@ -60,9 +60,7 @@ global assumption, with its source.
    $\omega - 2 = 1/4$. Without a common clock a record can hold only loop
    products; a clock shift can change any individual entry.
 3. **A finite test for a whole.** For a measured response with slices
-   $M_0, M_1, M_2$, the quantity
-   $S = M_1 \operatorname{adj}(M_0) M_2 - M_2 \operatorname{adj}(M_0) M_1$
-   vanishes on every response built from independent channels and on their
+   $M_0, M_1, M_2$, the quantity $S = M_1 \mathrm{adj}(M_0) M_2 - M_2 \mathrm{adj}(M_0) M_1$ vanishes on every response built from independent channels and on their
    limits, and is nonzero for $2 \times 2$ matrix multiplication. $S \neq 0$
    detects a whole. It does not by itself detect the absence of a clock: a
    clocked computer multiplying matrices also gives $S \neq 0$, so an empirical
