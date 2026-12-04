@@ -1,45 +1,62 @@
 # Nine fourths
 
-**One change of view, followed through, with the mathematics checked by computer.**
+**Two fields, eighty-five years apart, arrived at the same strange number. This
+repository asks what it would take for that to be no accident, and checks the answer
+by computer.**
 
-Physics usually treats the world we measure, three dimensions of space plus time, as
-all there is. This project changes that view. It rests on two premises:
+## The number
+
+In 1941 Andrei Kolmogorov worked out how much detail a turbulent flow holds. Stir a
+fluid hard enough and it breaks into eddies inside eddies, down to a smallest scale
+where viscosity smooths everything out. Count the independent pieces between the
+largest eddy and the smallest and you get about $\mathrm{Re}^{9/4}$, where the
+Reynolds number $\mathrm{Re}$ measures how violently the fluid is stirred. That
+exponent is why a faithful simulation of a jet engine or a weather front is still out
+of reach: double the turbulence and the work goes up almost fivefold.
+
+The nine-fourths has a plain origin. Each side of the flow holds about
+$\mathrm{Re}^{3/4}$ eddies, and the flow has three sides:
+$(\mathrm{Re}^{3/4})^3 = \mathrm{Re}^{9/4}$. The 9 comes from space having three
+dimensions.
+
+In November 2026 a team at OpenAI settled a question from a different world entirely:
+how many multiplications it takes to multiply two $n \times n$ tables of numbers. The
+schoolbook method uses $n^3$. Decades of cleverness had pushed that down, and the new
+result pins the cost at about $n^{9/4}$. The answer itself is only $n^2$ numbers, so
+the work needed to make it is larger than anything you can see in it.
+
+Nobody has a reason why arithmetic on tables and the eddies in a river should share an
+exponent. Coincidences like this are usually dismissed. This project takes it as a
+clue.
+
+## The reading
+
+Suppose they are the same fact seen twice. A turbulent flow would then be something
+richer than a fluid in three-dimensional space. It would be a high-dimensional whole
+doing that matrix arithmetic, and the three-dimensional flow we watch would be the
+**record** it leaves: the part an observer can hold.
+
+That takes two premises, and everything here follows from them:
 
 1. **The whole is high and variably dimensional.** How many dimensions it shows depends
    on how, and at what scale, it is looked at.
-2. **Measurement is dimensional collapse.** What we measure is a **record**: the
-   low-dimensional trace left when that whole is cut down to what an observer can hold.
+2. **Measurement is dimensional collapse.** A measurement cuts the whole down to a
+   low-dimensional record.
 
 A shadow is a fair picture. The object casting it has more dimensions than the wall,
-and the wall keeps only what the light lets through.
+and the wall keeps only what the light lets through. The 9/4 is the price of the
+object; the $n^2$, or the three-dimensional flow, is the shadow.
 
-The change has a consequence that matters as much as the change itself: **no dimension
-is privileged.** The whole has no dimension of its own, and nothing in the starting
-point says space must have three. Three is not put in by hand. It has to come out of
-what a record can be. Part of the work here shows that a lasting record needs at least
-three dimensions, and that three is the least that works; why the record stops at
-three is still open ([WHY_THREE](docs/WHY_THREE.md)).
+One consequence matters as much as the premises: **no dimension is privileged.** The
+whole has no dimension of its own, so the three of space cannot be assumed. It has to
+come out of what a record can be. Part of the work here shows that a lasting record
+needs at least three dimensions, and that three is the fewest that work. Why the
+record stops at three is still open ([WHY_THREE](docs/WHY_THREE.md)).
 
-Everything in this repository works out what follows from that assumption. The
-working is done in [Lean 4](https://lean-lang.org), a proof assistant that checks every
-step of a mathematical argument mechanically, so nothing rests on a reader's trust.
-
-## Why take the assumption seriously: two nine-fourths
-
-Two results from different fields share an odd exponent.
-
-- **Computation.** In November 2026 OpenAI proved that multiplying two $n \times n$
-  matrices takes about $n^{9/4}$ separate multiplications. Yet any single slice through
-  the answer shows only $n^2$ numbers. The whole costs more than any one view of it
-  reveals.
-- **Turbulence.** In 1941 Kolmogorov's theory gave a turbulent flow at Reynolds number
-  $\mathrm{Re}$ (how turbulent it is) about $\mathrm{Re}^{9/4}$ independent pieces.
-  That count is $(\mathrm{Re}^{3/4})^3$: a cube, because the flow is recorded in three
-  dimensions.
-
-One is a fact about arithmetic, the other about fluids. Our reading is that they are
-the same fact. A turbulent flow is a high-dimensional whole doing that arithmetic, and
-the three-dimensional flow we observe is its record.
+Taking a coincidence seriously is cheap; following it through is not. Every step here
+is written in [Lean 4](https://lean-lang.org), a proof assistant that checks each line
+of a mathematical argument mechanically, so nothing rests on a reader's trust, ours
+included.
 
 ## What came out of it
 
