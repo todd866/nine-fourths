@@ -23,8 +23,7 @@ parser as the verifier.
 These results describe the original port. See the [main catch-up](#main-catch-up)
 for the merged library.
 
-`lake build Whole Unification Speculative Audit` passed under
-`heavy-slot`. All 152 project modules built, including 25 under
+`lake build Whole Unification Speculative Audit` passed. All 152 project modules built, including 25 under
 `Whole`, 122 under `Unification`, four under `Speculative`, and
 `Audit`. There are zero blocked modules.
 
@@ -169,9 +168,7 @@ All six new Lean modules compiled as written. The catch-up required no
 proof repairs or theorem-statement changes.
 
 `lake build Whole Unification Speculative Audit` completed 18,902 jobs.
-The build and verification used `LAKE_CACHE_DIR` pointing to the cloned
-`.lake/artifact-cache` because the toolchain's cache was read-only in the
-worker sandbox. All five dimpulse tests passed.
+All five dimpulse tests passed.
 
 The regenerated proof graph covers 177 modules and 7,045 declarations.
 The reference linter checked 764 qualified references with zero missing
