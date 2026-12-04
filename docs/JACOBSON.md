@@ -5,14 +5,14 @@ This document describes the machine-checked formalisation of Ted Jacobson's 1995
 The formalisation lives in these Lean 4 + Mathlib modules:
 
 - `Unification/Jacobson.lean` — the Minkowski null-cone lemma, pointwise local Rindler horizon thermodynamics, the field-level Bianchi determination of the scalar term, Newton's constant $G_N = 1/(4\hbar\eta)$, and the two-way equivalence $\text{Clausius} \iff \text{Einstein}$.
-- `Unification/EntanglementEquilibrium.lean` — the 2016 entanglement-equilibrium argument: the timelike lemma for ball rest frames, the fixed-volume area deficit relative to a reference of curvature $\lambda$, the modular Hamiltonian of the ball, and the stationarity relation with the same $G_N$. The Minkowski reference is $\lambda = 0$. Equation (26) of the paper, with $\Lambda$ undetermined, is not this theorem. See [Entanglement equilibrium (2016)](#entanglement-equilibrium-2016).
+- `Unification/EntanglementEquilibrium.lean` — the 2016 entanglement-equilibrium argument gives a stationarity relation with the same $G_N$ and one reference curvature $\lambda$ per ball. A separate theorem proves constancy across spacetime points for a smooth coefficient satisfying the supplied chart field equations, contracted Bianchi, and stress-energy conservation. See [Entanglement equilibrium (2016)](#entanglement-equilibrium-2016).
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
 - `Unification/MeasuredSpacetime.lean` — the same argument read as the thermodynamics of measurement. See [Reading: the thermodynamics of measurement](#reading-the-thermodynamics-of-measurement).
 - `Unification/Unruh.lean` — under `RindlerModeReading`, `gibbs_iff_unruhTemperature` says the squared amplitudes equal the Gibbs weights at every level exactly at $T_U = \hbar\kappa/(2\pi)$. `HorizonThermo.ofUnruh` sets `unruh_temp` by `rfl`. `Geometry.Pencils.unruh_temp` stays caller-supplied. See §7.
 
 `Unification/Chain.lean` re-expresses the Clausius horizon balance using signed entropy variations in bits (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
 
-Every theorem in these files is checked by Lean 4 (`v4.34.1`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+These files use the pinned Lean 4 toolchain (`v4.36.0`). The foundation audits list dependencies from Lean's standard foundations (`propext`, `Classical.choice`, `Quot.sound`).
 
 ---
 
@@ -93,7 +93,7 @@ Conversely, if Einstein's equation holds for any $\Lambda \in \mathbb{R}$, contr
 
 ## Entanglement equilibrium (2016)
 
-`Unification/EntanglementEquilibrium.lean` is the algebraic core of Jacobson's 2016 argument (*Entanglement Equilibrium and the Einstein Equation*, Phys. Rev. Lett. **116**, 201101, arXiv:1505.04753). The 1995 derivation probes a local Rindler horizon with null generators. The 2016 derivation probes a small geodesic ball in every rest frame. The Minkowski matrix is `Jacobson.minkowskiMatrix`, signature $(-,+,\dots,+)$.
+`Unification/EntanglementEquilibrium.lean` formalises the stationarity and divergence steps of Jacobson's 2016 argument. The 1995 derivation probes a local Rindler horizon with null generators. The 2016 derivation probes a small geodesic ball in every rest frame. The Minkowski matrix is `Jacobson.minkowskiMatrix`, signature $(-,+,\dots,+)$. [Ted Jacobson, *Entanglement Equilibrium and the Einstein Equation*, Phys. Rev. Lett. **116**, 201101 (2016)](https://doi.org/10.1103/PhysRevLett.116.201101)
 
 Three inputs are assumed, not derived. The module docstring lists them, and each is a field of `BallVariation` or the hypothesis of the theorem:
 
@@ -103,7 +103,7 @@ Three inputs are assumed, not derived. The module docstring lists them, and each
    which is eq. (22) of arXiv:1505.04753v4. The reference Einstein tensor is $-\lambda g_{ab}$. The Minkowski reference is $\lambda = 0$, and then the formula is eq. (7). $\Omega_{d-2} = 2\pi^{(d-1)/2}/\Gamma((d-1)/2)$ is the area of the unit $(d-2)$-sphere (`unitSphereArea (d - 1)`). This is `area_deficit`, with coefficient `areaDeficitCoefficient`. Terms of order $\ell^{d+2}$ are not part of the identity.
 3. **The modular Hamiltonian of the ball.** $\delta S_{\mathrm{matter}} = (2\pi/\hbar)\,\delta\langle K\rangle$, and in the same small-ball weight
    $$\delta\langle K\rangle = \frac{\Omega_{d-2}\,\ell^{d}}{d^{2}-1}\bigl(T_{ab}u^{a}u^{b} + X\bigr).$$
-   For a conformal field, $X = 0$ and $\delta\langle K\rangle$ is proportional to $T_{ab}u^{a}u^{b}$. The scalar $X$ is Jacobson's nonconformal correction. It does not depend on the rest frame. Because $g_{ab}u^{a}u^{b} = -1$, adding $X$ to $T_{ab}u^{a}u^{b}$ produces $+(2\pi/(\hbar\eta)) X\, g_{ab}$ on the left of the stationarity relation. Printed (24) places $\delta X\, g_{ab}$ on the other side; the Lean statement follows (23). The proof does not rename $X$ to a cosmological constant.
+   For a conformal field, $X = 0$ and $\delta\langle K\rangle$ is proportional to $T_{ab}u^{a}u^{b}$. The scalar $X$ is Jacobson's nonconformal correction. It is independent of the rest frame and may vary from ball to ball. Because $g_{ab}u^{a}u^{b} = -1$, adding $X$ to $T_{ab}u^{a}u^{b}$ produces $+(2\pi/(\hbar\eta)) X\, g_{ab}$ on the left of the stationarity relation. Printed (24) places $\delta X\, g_{ab}$ on the right. The Lean statement follows (23).
 
 ### The timelike lemma
 
@@ -115,13 +115,25 @@ In dimension $d \ge 2$, if a symmetric matrix $M$ has $u^\top M u = 0$ for every
 
 `entanglement_equilibrium_einstein` puts the three inputs into the lemma. The common factor $\Omega_{d-2}\ell^d/(d^2-1)$ is positive for $d \ge 2$ and $\ell > 0$, so it cancels. With $\alpha = 2\pi/(\hbar\eta) = 8\pi G_N$ and $G_N = 1/(4\hbar\eta)$, the stationarity relation is
 $$G_{ab} + \lambda g_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
-This is the tensor form of (23). The scalar $X$ stays in the equation.
+This is the tensor form of (23). The equilibrium condition fixes $\lambda$ for this ball, given its $G_{ab}$, $T_{ab}$ and $X$. The converse and equivalence for this relation are `entanglement_equilibrium_of_einstein` and `entanglement_equilibrium_iff_einstein`.
 
 For the Minkowski reference $\lambda = 0$, `entanglement_equilibrium_minkowski` is
 $$G_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
-The paper's next step is not in this file. Equation (25) fixes the reference curvature by the divergence, the Bianchi identity, and local conservation, and $\delta X$ cancels. Equation (26) is $G_{ab} + \Lambda g_{ab} = (2\pi/(\hbar\eta))\,\delta\langle T_{ab}\rangle$, with $\Lambda$ a spacetime constant, left undetermined. The converse is `entanglement_equilibrium_of_einstein`, and `entanglement_equilibrium_iff_einstein` is the equivalence for the stationarity relation above, not for (26).
+For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein` gives $G_{ab} + \lambda g_{ab} = 8\pi G_N T_{ab}$ at the ball centre. Setting the reference to Minkowski gives $G_{ab} = 8\pi G_N T_{ab}$ (`conformal_entanglement_equilibrium_minkowski`).
 
-For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein` gives $G_{ab} + \lambda g_{ab} = 8\pi G_N T_{ab}$. The Minkowski reference $\lambda = 0$ gives $G_{ab} = 8\pi G_N T_{ab}$ (`conformal_entanglement_equilibrium_minkowski`). In the paper, $\delta X = 0$ leaves $\lambda$ itself as the free $\Lambda$ of (26). That identification is the divergence step (25). Here $\lambda$ is the curvature scale supplied in the area input.
+### Constancy across spacetime points
+
+Ball stationarity gives the coefficient $\lambda + \alpha X$ for the matrices in `BallVariation`, with $\alpha = 8\pi G_N$. The constancy theorems start from a smooth chart coefficient $f$ and a supplied equation
+$$G_{ab}(x) + f(x) g_{ab}(x) = \alpha T_{ab}(x).$$
+Applying these theorems to balls at a chosen radius $\ell$ requires a separate identification of the chart coefficient $f(x)$ with the stationarity coefficient $\lambda(x) + \alpha X(x)$ at the ball centres. In the sign convention of Jacobson's printed (24)–(25), the corresponding combination is $\lambda(x) - \alpha\,\delta X(x)$. [Jacobson, §V, equations (23)–(26)](https://arxiv.org/html/1505.04753v4#S5)
+
+`CosmologicalFieldOn` takes the pointwise field equation on an open chart and has named fields for contracted Bianchi, $\nabla^a G_{ab} = 0$, and stress-energy conservation, $\nabla^a T_{ab} = 0$. Contracted Bianchi is an input on general charts. At a normal point, `cosmologicalTerm_partial_eq_stress_divergence_normal` takes it from `Curvature.einsteinTrace_divergence_zero_normal`. `div_scalar_metric` uses coordinate Levi-Civita metric compatibility (`Geometry.firstKind_add_swap`) and $g^{ia}g_{ab}=\delta^i_b$ to prove
+$$\nabla^a(f g_{ab}) = g^{ia}\bigl((\partial_i f)g_{ab} + f\nabla_i g_{ab}\bigr) = \partial_b f.$$
+Taking the divergence and using Bianchi leaves $\partial_b f = \alpha\,\nabla^a T_{ab}$. Conservation sets the right-hand side to zero in `cosmologicalTerm_partial_eq_zero`. In flat spacetime any smooth nonconstant $f$ and $T_{ab} = f g_{ab}/\alpha$ for $\alpha \ne 0$ satisfy the field equation and Bianchi, with $\nabla^a T_{ab} = (\partial_b f)/\alpha$.
+
+`cosmologicalTerm_constant_on_chart` uses the vanishing differential to obtain a constant on each connected open chart domain. `cosmologicalTerm_constant_on_spacetime` gives one constant across spacetime points when the charts represent the same field. Applied at a chosen radius, this yields a value that may depend on $\ell$. Identifying it with Jacobson's $\Lambda$ in (26) requires independence of $\ell$ as well. [Jacobson, §V, immediately after (26)](https://arxiv.org/pdf/1505.04753v4#page=4)
+
+At the chosen radius, `referenceCurvature_constant_of_constant_variation` gives constancy of $\lambda$ across points if the combination $\lambda + \alpha X$ and the correction $X$ are both constant across points. Conformal matter satisfies the latter condition with $X = 0$.
 
 ### Comparison with 1995
 
@@ -129,7 +141,7 @@ For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein`
 $$G_{ab} + \Lambda g_{ab} = 8\pi G_N T_{ab}$$
 in the 1995 form
 $$R_{ab} - \tfrac12(\mathrm{tr}_G R)\,g_{ab} + \Lambda g_{ab} = \frac{2\pi}{\hbar\eta} T_{ab}.$$
-That $\Lambda$ is not $(2\pi/(\hbar\eta)) X$ and not the reference curvature. The two derivations use the same $G_N$. The 2016 file proves the stationarity relation, not eq. (26).
+The two derivations use the same $G_N$.
 
 ---
 
@@ -213,11 +225,12 @@ with the sign of attractive gravity for positive null stress ($d\theta/d\lambda<
 
 ## 5. How to check it
 
-From the Mathlib Lean project directory (containing `lakefile.toml` and `Unification/`), with the pinned Lean 4.34.1 toolchain and Mathlib cache in place:
+From the Mathlib Lean project directory (containing `lakefile.toml` and `Unification/`), with the pinned Lean 4.36.0 toolchain and Mathlib cache in place:
 
 ```bash
 lake env lean Unification/Jacobson.lean
 lake env lean Unification/Geometry.lean
+lake build Unification.EntanglementEquilibrium
 ```
 
 Each file ends with `#print axioms` commands for its theorems. Running either command prints the exact axiom set for each listed theorem, a subset of `[propext, Classical.choice, Quot.sound]` (possibly empty).

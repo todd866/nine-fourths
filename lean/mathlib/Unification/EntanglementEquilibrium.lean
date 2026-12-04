@@ -1,10 +1,11 @@
-import Unification.Jacobson
+import Unification.Curvature
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Entanglement equilibrium (Jacobson 2016)
 
-Algebraic core of Jacobson's 2016 entanglement-equilibrium argument
+Pointwise stationarity and conditional field constancy in Jacobson's 2016 argument
 (T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016), arXiv:1505.04753).
 
 The 1995 argument in `Unification.Jacobson` uses a local Rindler horizon and a
@@ -17,10 +18,19 @@ for a maximally symmetric reference of curvature scale `λ`:
 
 `G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`.
 
-The Minkowski reference is `λ = 0`, which drops the `λ g_ab` term. Equation
-(26), in which the cosmological constant `Λ` is undetermined and `δX` has
-cancelled, is not a theorem here. The divergence, Bianchi identity, and local
-conservation that produce (25) are the 1995 part of `Unification.Jacobson`.
+The pointwise theorem gives the coefficient `λ + α X` for the matrices in
+one `BallVariation`, with `α = 2π / (ℏ η) = 8π G_N`. The constancy theorems
+take a smooth coefficient `f`, the chart equation `G_ab + f g_ab = α T_ab`,
+contracted Bianchi, and stress conservation as inputs. Applying them to balls
+at a chosen radius `ℓ` requires identifying the values of the chart
+coefficient with `λ + α X` at the ball centres.
+
+With compatible charts on a connected spacetime the field coefficient is
+constant across spacetime points. Its independence of `ℓ`, required after
+Jacobson's eq. (26), is a separate condition. The reference curvature `λ`
+is constant across points at the chosen radius if `X` is constant there,
+as it is for conformal matter (`X = 0`). Jacobson's printed eqs. (24)–(25)
+use the combination `λ - α δX`.
 
 ## Assumed, not derived
 
@@ -42,7 +52,7 @@ conservation that produce (25) are the 1995 part of `Unification.Jacobson`.
   The scalar `X` is Jacobson's nonconformal correction; it does not depend on
   the rest frame. With `g_ab u^a u^b = -1`, stationarity keeps `X` as the
   coefficient `(2π / (ℏ η)) X` of `g_ab`. The paper's eq. (26) leaves `Λ`
-  undetermined after `δX` cancels. That cancellation is not proved here.
+  undetermined after `δX` is absorbed into the effective coefficient.
 
 The timelike lemma, the stationarity relation, its converse, and the agreement
 with the 1995 coupling are proved from these inputs.
@@ -368,15 +378,15 @@ structure BallVariation (d : ℕ) where
   ℓ_pos : 0 < ℓ
   /-- Curvature scale `λ` of the maximally symmetric reference (Jacobson 2016,
   eq. (22)). The area deficit uses `G_ab + λ g_ab`, the Einstein tensor minus
-  the reference value `-λ g_ab`. Minkowski is `λ = 0`. One real per ball:
-  this file does not prove that `λ` is a spacetime constant, which is what
-  eq. (26) requires of `Λ`. -/
+  the reference value `-λ g_ab`. Minkowski is `λ = 0`. This field holds one
+  real per ball. At a fixed radius, the field-level result gives constancy
+  across centres when the chart field hypotheses hold, the chart coefficient
+  agrees with `λ + α X`, and `X` is constant across those centres. -/
   referenceCurvature : ℝ
   /-- Nonconformal scalar in the modular energy, in the same normalisation as
   `T_ab u^a u^b`. Conformal fields have `X = 0`. `X` does not depend on the
-  rest frame. The stationarity relation retains `(2π / (ℏ η)) X g_ab`.
-  Equation (26) has cancelled `δX` and left `Λ` undetermined; this scalar is
-  not that `Λ`. -/
+  rest frame and may vary between balls. The stationarity relation retains
+  `(2π / (ℏ η)) X g_ab` as part of the effective metric coefficient. -/
   X : ℝ
   /-- Area variation `δA(u)` of the ball at fixed volume, in rest frame `u`. -/
   deltaA : (Fin d → ℝ) → ℝ
@@ -424,9 +434,10 @@ frame, then
 
 where `2π / (ℏ η) = 8π G_N` and `G_N = 1/(4 ℏ η)`.
 
-This is the tensor form of (23), using `g_ab u^a u^b = -1`. It is not
-eq. (26). In the paper, (26) leaves `Λ` undetermined and `δX` absent. The
-divergence that produces (25) is not in this file.
+This is the tensor form of (23), using `g_ab u^a u^b = -1`. It fixes the
+reference curvature for the supplied ball data. Applying the field-level
+theorems requires a chart equation and an identification of its smooth
+coefficient with the combined coefficient of the balls at their centres.
 
 For the Minkowski reference `λ = 0`, see `entanglement_equilibrium_minkowski`. -/
 theorem entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
@@ -569,10 +580,10 @@ theorem entanglement_equilibrium_iff_einstein {d : ℕ} (hd : 2 ≤ d) (B : Ball
 `G_ab + λ g_ab = 8π G_N T_ab` with `G_N = 1/(4 ℏ η)`.
 
 The Minkowski reference is `λ = 0`, which gives `G_ab = 8π G_N T_ab`
-(`conformal_entanglement_equilibrium_minkowski`). In the paper, `δX = 0`
-leaves `λ` as a free cosmological constant `Λ` in eq. (26). That step is the
-divergence identity (25), which is not in this file: here `λ` is the
-curvature scale supplied in the area input. -/
+(`conformal_entanglement_equilibrium_minkowski`). If the chart field equation
+is supplied with a smooth coefficient matching these reference curvatures,
+contracted Bianchi and stress conservation give `∇_b λ = 0`, as in eq. (25)
+with `δX = 0`. -/
 theorem conformal_entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d)
     (B : BallVariation d) (hX : B.X = 0)
     (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
@@ -593,6 +604,164 @@ theorem conformal_entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d)
   have h := conformal_entanglement_equilibrium_einstein hd B hX hEq
   simpa [hRef, zero_smul, add_zero] using h
 
+/-! ### Constancy of a supplied field coefficient -/
+
+section CosmologicalField
+
+open Unification.Geometry
+open Filter Topology
+open scoped BigOperators ContDiff
+
+noncomputable section
+
+variable {d : ℕ}
+
+/-- Metric compatibility reduces `∇^a (f g_ab)` to `∂_b f`. The connection
+terms cancel `f ∂_i g_ab`, and the inverse metric contracts the other term. -/
+theorem div_scalar_metric (m : Metric d) (f : Scalar d) (b : Fin d) :
+    divTensor m (f • m.g) b = D b f := by
+  have metric_compatible (i a : Fin d) :
+      (∑ e, (gamma m e i a * m.g e b + gamma m e i b * m.g a e)) = D i (m.g a b) := by
+    calc
+      _ = (∑ e, m.g a e * gamma m e i b) + (∑ e, m.g b e * gamma m e i a) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [m.symm e b]
+        ring
+      _ = _ := by rw [g_mul_gamma, g_mul_gamma, firstKind_add_swap]
+  calc
+    _ = ∑ i, ∑ a, m.inv i a * (D i f * m.g a b) := by
+      unfold divTensor
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun a _ => ?_
+      simp only [Matrix.smul_apply, smul_eq_mul, D_mul]
+      have h : (∑ e, (gamma m e i a * (f * m.g e b) + gamma m e i b * (f * m.g a e))) =
+          f * (∑ e, (gamma m e i a * m.g e b + gamma m e i b * m.g a e)) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun e _ => by ring
+      rw [h, metric_compatible, add_sub_cancel_right]
+    _ = ∑ i, D i f * (m.g * m.inv) b i := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Matrix.mul_apply, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [m.symm a b, m.invSymm i a]
+      ring
+    _ = _ := by rw [m.inverse]; simp [Matrix.one_apply, mul_ite]
+
+private theorem divTensor_add (m : Metric d) (A B : Tensor d) (b : Fin d) :
+    divTensor m (A + B) b = divTensor m A b + divTensor m B b := by
+  simp only [divTensor, Matrix.add_apply, map_add, mul_add, add_add_add_comm,
+    Finset.sum_add_distrib, add_sub_add_comm]
+
+private theorem divTensor_const_smul (m : Metric d) (A : Tensor d) (α : ℝ) (b : Fin d) :
+    divTensor m (C (d := d) α • A) b = C α * divTensor m A b := by
+  simp only [divTensor, Matrix.smul_apply, smul_eq_mul, D_mul, D_const, zero_mul, zero_add,
+    mul_left_comm (gamma m _ _ _), ← mul_add, ← Finset.mul_sum, ← mul_sub,
+    mul_left_comm (m.inv _ _)]
+
+private theorem divTensor_congr_at (m : Metric d) (A B : Tensor d) (p : Vec d) (b : Fin d)
+    (h : ∀ᶠ q in 𝓝 p, ∀ a c, ev q (A a c) = ev q (B a c)) :
+    ev p (divTensor m A b) = ev p (divTensor m B b) := by
+  have hval := h.self_of_nhds
+  have hdiff (i a c : Fin d) : ev p (D i (A a c)) = ev p (D i (B a c)) := by
+    have heq : (A a c).val =ᶠ[𝓝 p] (B a c).val := h.mono fun q hq => hq a c
+    exact congrArg (fun L : Vec d →L[ℝ] ℝ => L (Pi.single i 1)) (heq.fderiv_eq (𝕜 := ℝ))
+  simp only [divTensor, map_sum, map_mul, map_sub, map_add, hval, hdiff]
+
+/-- The field equation on a chart domain, with a single coupling `α`
+(`8π G_N` in the ball application).
+The chart equation is supplied for the smooth metric coefficient `f`.
+Linking `f` to specific `BallVariation` data requires a separate identification
+at the ball centres. `contracted_bianchi` and `stress_conserved` are local
+inputs on this chart. At a normal point, the first is supplied by
+`Curvature.einsteinTrace_divergence_zero_normal`. -/
+structure CosmologicalFieldOn (s : Set (Vec d)) (m : Metric d) (T : Tensor d)
+    (f : Scalar d) (α : ℝ) : Prop where
+  field_equation : ∀ p ∈ s, ∀ a b,
+    ev p ((Curvature.einsteinTrace m + f • m.g) a b) = ev p ((C (d := d) α • T) a b)
+  contracted_bianchi : ∀ p ∈ s, ∀ b, ev p (divTensor m (Curvature.einsteinTrace m) b) = 0
+  stress_conserved : ∀ p ∈ s, ∀ b, ev p (divTensor m T b) = 0
+
+/-- With contracted Bianchi, the coefficient gradient equals `α ∇^a T_ab`.
+The field equation holds in a neighbourhood so it can be differentiated at `p`. -/
+theorem cosmologicalTerm_partial_eq_stress_divergence {m : Metric d} {T : Tensor d}
+    {f : Scalar d} {α : ℝ} {p : Vec d} (b : Fin d)
+    (hEq : ∀ᶠ q in 𝓝 p, ∀ a c,
+      ev q ((Curvature.einsteinTrace m + f • m.g) a c) = ev q ((C (d := d) α • T) a c))
+    (hBianchi : ev p (divTensor m (Curvature.einsteinTrace m) b) = 0) :
+    ev p (D b f) = α * ev p (divTensor m T b) := by
+  have hdiv := divTensor_congr_at m _ _ p b hEq
+  rw [divTensor_add, div_scalar_metric, divTensor_const_smul, map_add, map_mul,
+    hBianchi, zero_add] at hdiv
+  exact hdiv
+
+/-- At a normal point, the curvature theorem supplies contracted Bianchi. -/
+theorem cosmologicalTerm_partial_eq_stress_divergence_normal {m : Metric d} {T : Tensor d}
+    {f : Scalar d} {α : ℝ} {p : Vec d} (hn : NormalAt m p) (b : Fin d)
+    (hEq : ∀ᶠ q in 𝓝 p, ∀ a c,
+      ev q ((Curvature.einsteinTrace m + f • m.g) a c) = ev q ((C (d := d) α • T) a c)) :
+    ev p (D b f) = α * ev p (divTensor m T b) :=
+  cosmologicalTerm_partial_eq_stress_divergence b hEq
+    (Curvature.einsteinTrace_divergence_zero_normal hn b)
+
+/-- Conservation sets the stress divergence to zero, giving `∇_b f = 0`. -/
+theorem cosmologicalTerm_partial_eq_zero {s : Set (Vec d)} {m : Metric d} {T : Tensor d}
+    {f : Scalar d} {α : ℝ} (hs : IsOpen s) (h : CosmologicalFieldOn s m T f α)
+    {p : Vec d} (hp : p ∈ s) (b : Fin d) : ev p (D b f) = 0 := by
+  have hpartial := cosmologicalTerm_partial_eq_stress_divergence b (by
+    filter_upwards [hs.mem_nhds hp] with q hq
+    exact h.field_equation q hq) (h.contracted_bianchi p hp b)
+  simpa only [h.stress_conserved p hp b, mul_zero] using hpartial
+
+/-- On a connected open chart domain the full metric coefficient is constant. -/
+theorem cosmologicalTerm_constant_on_chart {s : Set (Vec d)} {m : Metric d} {T : Tensor d}
+    {f : Scalar d} {α : ℝ} (hs : IsOpen s) (hconn : IsPreconnected s)
+    (h : CosmologicalFieldOn s m T f α) : ∃ c : ℝ, ∀ p ∈ s, ev p f = c := by
+  have hf : Differentiable ℝ f.val :=
+    (show ContDiff ℝ ∞ f.val from f.property).differentiable (by simp)
+  refine hs.exists_is_const_of_fderiv_eq_zero hconn hf.differentiableOn fun p hp => ?_
+  change fderiv ℝ f.val p = 0
+  apply ContinuousLinearMap.ext
+  intro v
+  have hv : v = ∑ b : Fin d, v b • (Pi.single b (1 : ℝ) : Vec d) := by
+    ext b
+    simp [Pi.single_apply, mul_ite]
+  have hpartial : ∀ b, fderiv ℝ f.val p (Pi.single b 1) = 0 :=
+    cosmologicalTerm_partial_eq_zero hs h hp
+  rw [hv, map_sum]
+  simp [hpartial]
+
+/-- A global coefficient agreeing locally with solutions on connected open
+coordinate charts is constant across points of a connected spacetime. The
+chart data must represent the same field `Λ` on overlaps. A family of such
+fields indexed by ball radius can have a separate constant at each radius. -/
+theorem cosmologicalTerm_constant_on_spacetime {M : Type*} [TopologicalSpace M] [ConnectedSpace M]
+    (Λ : M → ℝ) (α : ℝ)
+    (hcharts : ∀ x : M, ∃ (e : OpenPartialHomeomorph M (Vec d)) (m : Metric d)
+      (T : Tensor d) (f : Scalar d), x ∈ e.source ∧ IsPreconnected e.target ∧
+        (∀ y ∈ e.source, Λ y = ev (e y) f) ∧ CosmologicalFieldOn e.target m T f α) :
+    ∃ c : ℝ, ∀ x, Λ x = c := by
+  have hlocal : IsLocallyConstant Λ := by
+    apply (IsLocallyConstant.iff_eventually_eq Λ).mpr
+    intro x
+    obtain ⟨e, m, T, f, hx, hc, hΛ, hfield⟩ := hcharts x
+    obtain ⟨c, hc⟩ := cosmologicalTerm_constant_on_chart e.open_target hc hfield
+    filter_upwards [e.open_source.mem_nhds hx] with y hy
+    rw [hΛ y hy, hΛ x hx, hc _ (e.map_source hy), hc _ (e.map_source hx)]
+  obtain ⟨x⟩ := (inferInstance : Nonempty M)
+  exact ⟨Λ x, fun y => hlocal.apply_eq_of_preconnectedSpace y x⟩
+
+/-- A constant variation term makes the ball reference curvature constant
+once `λ + α X` is constant. For the sign in printed eq. (24), use `-α`. -/
+theorem referenceCurvature_constant_of_constant_variation {M : Type*} {reference X : M → ℝ}
+    {α X₀ : ℝ} (hX : ∀ x, X x = X₀) (hΛ : ∃ c : ℝ, ∀ x, reference x + α * X x = c) :
+    ∃ c : ℝ, ∀ x, reference x = c := by
+  obtain ⟨c, hc⟩ := hΛ
+  refine ⟨c - α * X₀, fun x => eq_sub_of_add_eq ?_⟩
+  simpa only [hX x] using hc x
+
+end
+end CosmologicalField
+
 end Unification.EntanglementEquilibrium
 
 /-! ### Foundation audit -/
@@ -612,3 +781,10 @@ end Unification.EntanglementEquilibrium
 #print axioms Unification.EntanglementEquilibrium.couplingConstant_eq_eight_pi_newtonG
 #print axioms Unification.EntanglementEquilibrium.couplingConstant_eq_jacobson
 #print axioms Unification.EntanglementEquilibrium.newtonG_eq_jacobson
+#print axioms Unification.EntanglementEquilibrium.div_scalar_metric
+#print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_partial_eq_stress_divergence
+#print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_partial_eq_stress_divergence_normal
+#print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_partial_eq_zero
+#print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_constant_on_chart
+#print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_constant_on_spacetime
+#print axioms Unification.EntanglementEquilibrium.referenceCurvature_constant_of_constant_variation
