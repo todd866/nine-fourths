@@ -7,10 +7,10 @@ The formalisation lives in these Lean 4 + Mathlib modules:
 - `Unification/Jacobson.lean` — the Minkowski null-cone lemma, pointwise local Rindler horizon thermodynamics, the field-level Bianchi determination of the scalar term, Newton's constant $G_N = 1/(4\hbar\eta)$, and the two-way equivalence $\text{Clausius} \iff \text{Einstein}$.
 - `Unification/EntanglementEquilibrium.lean` — the 2016 entanglement-equilibrium argument: the timelike lemma for ball rest frames, the fixed-volume area deficit relative to a reference of curvature $\lambda$, the modular Hamiltonian of the ball, and the stationarity relation with the same $G_N$. The Minkowski reference is $\lambda = 0$. Equation (26) of the paper, with $\Lambda$ undetermined, is not this theorem. See [Entanglement equilibrium (2016)](#entanglement-equilibrium-2016).
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
-- `Unification/Unruh.lean` — the Unruh temperature $T_U = \hbar\kappa/(2\pi)$ as a theorem, from the principal branch of `Complex.cpow` and the two-mode squeezed state. `HorizonThermo.ofUnruh` fills `unruh_temp` from that temperature. See §7.
 - `Unification/MeasuredSpacetime.lean` — the same argument read as the thermodynamics of measurement. See [Reading: the thermodynamics of measurement](#reading-the-thermodynamics-of-measurement).
+- `Unification/Unruh.lean` — under `RindlerModeReading`, `gibbs_iff_unruhTemperature` says the squared amplitudes equal the Gibbs weights at every level exactly at $T_U = \hbar\kappa/(2\pi)$. `HorizonThermo.ofUnruh` sets `unruh_temp` by `rfl`. `Geometry.Pencils.unruh_temp` stays caller-supplied. See §7.
 
-`Unification/Chain.lean` re-expresses the Clausius horizon balance in the same Landauer registration-heat currency used for turbulence (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
+`Unification/Chain.lean` re-expresses the Clausius horizon balance using signed entropy variations in bits (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
 
 Every theorem in these files is checked by Lean 4 (`v4.34.1`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
@@ -20,11 +20,13 @@ Every theorem in these files is checked by Lean 4 (`v4.34.1`) with zero `sorry`,
 
 Jacobson (1995) calls this the thermodynamics of spacetime. This repository reads that argument as the thermodynamics of measurement, and `Unification/MeasuredSpacetime.lean` (namespace `Unification.MeasuredSpacetime`) is built that way.
 
-A `Measurer` resolves a patch of size $\ell > 0$, so its proper acceleration is $\kappa = c^2/\ell$. The horizon is the edge of what that measurer can register. `measurer_temperature` derives the temperature from `Unruh.unruhTemperature`: `Unruh.lean` states $T = \hbar\kappa/(2\pi)$ at $c = 1$, and the boost passed to it is $\kappa/c = c/\ell$, so $T = \hbar c/(2\pi\ell)$ with $k_B = 1$. `Measurer` has no temperature field. The record is the horizon area, entropy $\eta\cdot\delta A$, and $G_N = 1/(4\hbar\eta)$ is `Jacobson.newtonG`. `bit_cost_ge` is Landauer's bound at that temperature, $\hbar c\ln 2/(2\pi\ell)$. `bit_cost_tendsto_atTop` says this cost tends to $+\infty$ as $\ell \to 0^+$. `einstein_iff_all_ledgers_balance` says Einstein's equation with coupling $8\pi G_N$ holds if and only if every measurer's registration-heat ledger balances, at every point and every null direction. `Measurer.toHorizonThermo` builds a `HorizonThermo` through `HorizonThermo.ofUnruh` when the ledger balances. `exists_measurer_ledger_fails` is a measurer whose ledger does not balance. `same_temperature_different_ledgers` places it beside a vacuum measurer with the same $\ell$, $c$ and $\hbar$, and therefore the same temperature.
+A `Measurer` specifies a resolution length $\ell>0$. Its proper acceleration is defined as $c^2/\ell$. Expanding the definitions of its boost $c/\ell$ and the Unruh temperature gives $T=\hbar c/(2\pi\ell)$ in `measurer_temperature`. Separately, `bit_cost_ge` gives the Landauer lower bound on heat dissipated by a process that resets a uniform bit to a fixed state in that bath. The bound is $\hbar c\ln 2/(2\pi\ell)$ with $k_B=1$, and `bit_cost_tendsto_atTop` proves it diverges as $\ell\to0^+$ at fixed positive $\hbar$ and $c$.
 
-**Direction (Ian Todd, 4 December 2026): gravity is upstream of measurement.** The theorem is an equivalence, and it is read from gravity to the ledgers, not the other way. $G_N$ is given by the whole, before anything is measured. It fixes the record budget per unit horizon area, $\eta = 1/(4\hbar G_N)$; in a `MeasurerField` that $\eta$ is one shared field, the same for every measurer, not a quantity the measurers produce. The ledgers balance because gravity sets the budget they draw on. The horizons here are local Rindler horizons: they belong to measurers, depend on the measurer's acceleration, and their records sit below the cap. Gravity's own record is the event horizon, the one cut that couples to every wavelength and reaches the cap $A/(4\hbar G_N)$ (`Unification.BlackHole.bhEntropy`; see `GRAVITY_RECORD.md` when it lands). Reading the equivalence the other way, as $G_N$ produced by summing records, is the induced-gravity direction (Sakharov; Jacobson 1994), which this repository does not take.
+The Clausius ledger uses the signed entropy variation $\eta\,\delta A$. In registration notation this is $b=\eta\,\delta A/\ln 2$, and `reg.minHeat b` is the linear expression `reg.kT` $\cdot\ln 2\cdot b$. For a temperature-matched registrar its value is $T\eta\,\delta A$. `Measurer.toHorizonThermo` builds a `HorizonThermo` when that balance holds. `same_temperature_different_ledgers` pairs a balanced vacuum witness with an unbalanced measurer at the same $\ell$, $c$ and $\hbar$.
 
-The 2016 ball is the same reading at one fixed radius. `ballMeasurer_stationarity_iff_ledger` says stationarity of a `BallMeasurer` (a `BallVariation` of radius $\ell$, plus $c$) is that measurer's ledger at scale $\ell$. The area weight is `areaDeficitCoefficient` at that $\ell$. The theorem does not take $\ell \to 0$. `ballMeasurer_temperature` is again $\hbar c/(2\pi\ell)$.
+For a supplied `MeasurerField` on a coordinate region and a family of temperature-matched registrars, `einstein_iff_all_ledgers_balance` equates signed ledger balance at every point and null direction with the field equation at coupling $8\pi G_N$, for some constant $\Lambda$. The shared input $\eta$ sets $G_N=1/(4\hbar\eta)$. Ian Todd's 4 December 2026 reading takes gravity as upstream of measurement and reads the implication from the field equation to ledger balance.
+
+At a fixed ball radius $\ell$, `BallMeasurer.ledgerBalances` is defined as first-order entropy stationarity in every rest frame. `ballMeasurer_stationarity_iff_ledger` applies the tensor equivalence from `EntanglementEquilibrium`, returns the supplied `area_deficit` formula, and proves that its coefficient differs from the value at zero radius. Expanding the ball temperature definition likewise gives $\hbar c/(2\pi\ell)$.
 
 ---
 
@@ -35,7 +37,7 @@ Work in spacetime dimension $d \ge 3$ with Minkowski signature $(-, +, \dots, +)
 | Step | Physical / mathematical statement | Lean file and name | Status in Lean |
 | --- | --- | --- | --- |
 | 1. Heat flux | $\delta Q(k) = \kappa c \, k^\top T k$ across the past horizon, with pencil weight $c = \int (-\lambda)\, d\lambda\, dA$ | `Unification/Jacobson.lean`: `HorizonGeometry.heat_flux`; `Unification/Geometry.lean`: `Pencils.heat_flux` | Input (Jacobson 1995, Eq. 3) |
-| 2. Unruh temperature | $T_U = \dfrac{\hbar \kappa}{2\pi}$ for boost acceleration $\kappa > 0$ | `Unification/Unruh.lean`: `unruhTemperature`, `gibbs_iff_unruhTemperature`; `Unification/Jacobson.lean`: `HorizonThermo.ofUnruh` discharges `unruh_temp`. `Geometry.Pencils.unruh_temp` is still a coordinate-level field | Proved in `Unification/Unruh.lean` (principal branch and two-mode squeeze). The wedge mode decomposition remains the physical input |
+| 2. Unruh temperature | $T_U = \dfrac{\hbar \kappa}{2\pi}$ for boost acceleration $\kappa > 0$ | `Unification/Unruh.lean` defines `unruhTemperature` and `RindlerModeReading` and proves `gibbs_iff_unruhTemperature`. `HorizonThermo.ofUnruh` sets `unruh_temp` by `rfl`. `Geometry.Pencils.unruh_temp` is still a coordinate-level field | Under `RindlerModeReading`, the squared amplitudes equal the Gibbs weights at every level exactly at $T_U$. `jacobson_pointwise` rewrites the `unruh_temp` field. |
 | 3. Entropy–area law | $dS = \eta \, \delta A$ with universal $\eta > 0$ | `Unification/Jacobson.lean`: `HorizonGeometry.η`, `HorizonGeometry.η_pos`; `Unification/Geometry.lean`: `Pencils.η`, `Pencils.η_pos` | Input (Bekenstein 1973; Hawking 1975; Jacobson 1995) |
 | 4. Raychaudhuri focusing | At an equilibrium cross section ($\theta = \sigma = \omega = 0$), $d\theta/d\lambda = -R_{ab} k^a k^b$; integrating the linearised expansion over $[-L, 0]$ gives $\delta A(k) = c \, k^\top R k$ per unit transverse area with $c = L^2/2$ | `Unification/Jacobson.lean`: `HorizonGeometry.raychaudhuri_area` (field); discharged in `Unification/Geometry.lean` by `raychaudhuri_focusing` and `raychaudhuri_area` | Proved from a normal frame and `Geometry.Equilibrium` (first-order focusing) |
 | 5. Clausius relation | $\delta Q(k) = T_U \eta \, \delta A(k)$ for every null generator $k$ | `Unification/Jacobson.lean`: `HorizonThermo.clausius`; `Unification/Geometry.lean`: `Clausius.balance` | Input (Clausius 1865; Jacobson 1995, Eq. 1) |
@@ -93,7 +95,7 @@ Conversely, if Einstein's equation holds for any $\Lambda \in \mathbb{R}$, contr
 
 Three inputs are assumed, not derived. The module docstring lists them, and each is a field of `BallVariation` or the hypothesis of the theorem:
 
-1. **Maximal vacuum entanglement.** The vacuum entanglement entropy of a small geodesic ball is maximal at fixed volume. The first-order form used here is $\delta S_{\mathrm{area}} + \delta S_{\mathrm{matter}} = 0$ for every ball rest frame, with $\delta S_{\mathrm{area}} = \eta\,\delta A$ and $\eta > 0$.
+1. **First-order stationarity.** For the fixed-volume variation, $\delta S_{\mathrm{area}} + \delta S_{\mathrm{matter}} = 0$ for every ball rest frame, with $\delta S_{\mathrm{area}} = \eta\,\delta A$ and $\eta > 0$.
 2. **The area-deficit formula.** At fixed volume, relative to a maximally symmetric reference of curvature scale $\lambda$ (`referenceCurvature`), the leading area change of a ball of radius $\ell$ is
    $$\delta A = -\frac{\Omega_{d-2}\,\ell^{d}}{d^{2}-1}\,(G_{ab} + \lambda g_{ab})\,u^{a}u^{b},$$
    which is eq. (22) of arXiv:1505.04753v4. The reference Einstein tensor is $-\lambda g_{ab}$. The Minkowski reference is $\lambda = 0$, and then the formula is eq. (7). $\Omega_{d-2} = 2\pi^{(d-1)/2}/\Gamma((d-1)/2)$ is the area of the unit $(d-2)$-sphere (`unitSphereArea (d - 1)`). This is `area_deficit`, with coefficient `areaDeficitCoefficient`. Terms of order $\ell^{d+2}$ are not part of the identity.
@@ -121,9 +123,9 @@ For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein`
 
 ### Comparison with 1995
 
-`couplingConstant` and `newtonG` are the same formulae as `Jacobson.couplingConstant` and `Jacobson.newtonG` (`couplingConstant_eq_jacobson`, `newtonG_eq_jacobson`). `eight_pi_newtonG_eq_jacobson_coupling` is $8\pi G_N = 2\pi/(\hbar\eta)$. `entanglement_matches_jacobson` says that, for an arbitrary scalar $\Lambda$, writing
+`couplingConstant` and `newtonG` are the same formulae as `Jacobson.couplingConstant` and `Jacobson.newtonG` (`couplingConstant_eq_jacobson`, `newtonG_eq_jacobson`). `eight_pi_newtonG_eq_jacobson_coupling` is $8\pi G_N = 2\pi/(\hbar\eta)$. `entanglement_matches_jacobson` unfolds the Einstein tensor and rewrites the coupling for a supplied scalar $\Lambda$. This puts
 $$G_{ab} + \Lambda g_{ab} = 8\pi G_N T_{ab}$$
-is the 1995 equation
+in the 1995 form
 $$R_{ab} - \tfrac12(\mathrm{tr}_G R)\,g_{ab} + \Lambda g_{ab} = \frac{2\pi}{\hbar\eta} T_{ab}.$$
 That $\Lambda$ is not $(2\pi/(\hbar\eta)) X$ and not the reference curvature. The two derivations use the same $G_N$. The 2016 file proves the stationarity relation, not eq. (26).
 
@@ -246,13 +248,15 @@ As far as a public search found on 3 December 2026 — checking PhysLean (former
 
 ### Unruh temperature derived (Unification/Unruh.lean)
 
-$T_U = \hbar \kappa / (2\pi)$ is a theorem in `Unification/Unruh.lean`. `HorizonThermo.ofUnruh` supplies the field `HorizonGeometry.unruh_temp` from it. Mathlib's `Complex.cpow` is the principal branch: $z^w = \exp(\log z \cdot w)$ for $z \neq 0$, with $\arg \in (-\pi, \pi]$. For $x > 0$ the negative real $-x$ lies on the cut and is given the upper edge $\arg(-x) = \pi$ (`arg_neg_real_of_pos`). The lower edge $-\pi$ would give the factor $e^{+\pi y}$. The upper edge is the branch in `neg_cpow_I`:
+Under `RindlerModeReading`, `gibbs_iff_unruhTemperature` characterizes $T_U = \hbar\kappa/(2\pi)$ by equality of the squared amplitudes and Gibbs weights at every level. `HorizonThermo.ofUnruh` defines `TU` as that quotient, so `unruh_temp` follows by `rfl`. `jacobson_pointwise` rewrites the field. `Geometry.Pencils.unruh_temp` stays caller-supplied.
+
+Mathlib's `Complex.cpow` uses the principal branch, with $z^w = \exp(\log z \cdot w)$ for $z \neq 0$ and $\arg \in (-\pi, \pi]$. For $x > 0$, the point $-x$ lies on the cut and has argument $\pi$ (`arg_neg_real_of_pos`). The lower edge $-\pi$ would give the factor $e^{+\pi y}$. The upper edge gives the continuation identity `neg_cpow_I`.
 
 \[
 (-x)^{iy} = e^{-\pi y}\, x^{iy}.
 \]
 
-The modulus of the continuation from the right-wedge point $1$ to the left-wedge point $-1$ is `bogoliubovRatio y` (`bogoliubovRatio_eq`). At $y = \omega/\kappa$ this is $e^{-\pi\omega/\kappa}$ (`bogoliubovRatio_frequency`). Under the mode decomposition below, that modulus is the Bogoliubov ratio $|\beta/\alpha|$.
+The modulus of the continuation from the right-wedge point $1$ to the left-wedge point $-1$ is `bogoliubovRatio y` (`bogoliubovRatio_eq`). At $y = \omega/\kappa$ this is $e^{-\pi\omega/\kappa}$ (`bogoliubovRatio_frequency`). `RindlerModeReading.modulus_is_continuation` equates this modulus with the Bogoliubov modulus $|\beta/\alpha|$. Squaring the continuation modulus gives the geometric base $e^{-2\pi\omega/\kappa}$, whose exponent has coefficient $2\pi$.
 
 The two-mode squeezed vacuum has amplitudes $(\tanh r)^n / \cosh r$ (`squeezeAmplitude`). Their squares are $c_n = (1-q) q^n$ with $q = \tanh^2 r$ (`squeezeAmplitude_sq`). For $q \in [0,1)$ the series sums to 1 (`hasSum_schmidt`, `schmidt_tsum`), and for $q \in (0,1)$ the consecutive ratio is $q$ (`schmidt_ratio`). Setting $\tanh r = e^{-\pi\omega/\kappa}$ (`squeezeRapidity`, `tanh_squeezeRapidity`) solves $|\alpha|^2 - |\beta|^2 = 1$ with $\alpha = \cosh r$ and $\beta = \sinh r$, and gives $\cosh^2 r = 1/(1 - e^{-2\pi\omega/\kappa})$ (`bogoliubov_solved`). The geometric base is $q = e^{-2\pi\omega/\kappa}$ (`rindlerBase_eq_tanh_sq`, `rindlerBase_eq_continuation`).
 
@@ -260,9 +264,11 @@ Those weights are the Gibbs weights $(1 - e^{-\beta\hbar\omega}) e^{-n\beta\hbar
 
 The entanglement entropy $S = -\sum_n c_n \log c_n$ converges (`hasSum_schmidt_log`, `summable_entanglement`) and equals the Bose entropy $(\bar n+1)\log(\bar n+1) - \bar n\log\bar n$ with $\bar n = q/(1-q)$ (`entanglementEntropy_eq_bose`). For $0 < q < 1$ it is positive (`entanglementEntropy_pos`).
 
-`HorizonThermo.ofUnruh` builds a `HorizonThermo` whose `TU` is `unruhTemperature` and whose `unruh_temp` field is that definition. `ofUnruh_temperature` records that this `TU` thermalises every Rindler mode, so the Jacobson chain can take the quantum-mechanical temperature as input.
+Conventions, separate from the reading: $k_B = 1$ is the unit in `gibbsWeight` (the exponent is $-\beta\hbar\omega$), $\kappa > 0$ is the sign of the boost, and the branch is the upper edge $\arg = \pi$.
 
-What stays assumed is the mode decomposition of the field on the Rindler wedges: the Minkowski vacuum is annihilated by the Unruh-combination operators. That is the physical input. Bisognano–Wichmann (J. Math. Phys. 16, 985 (1975) and 17, 303 (1976)) is the operator-algebra form of the same fact; it is cited, not formalised. Everything downstream of the continuation factor is proved.
+`ofUnruh_temperature` pairs the defining equation for `TU` with `one_temperature`, which gives equality of the squared amplitudes and Gibbs weights at inverse temperature $1/T_U$.
+
+`RindlerModeReading` fixes the scalar continuation exponent parameter to $\omega/\kappa$, sets $|\beta/\alpha|$ to the continuation modulus, and supplies the positive-branch `squeezeAmplitude` at each level. The single-mode squeeze amplitudes enter through this reading. The Bisognano–Wichmann theorem identifies the wedge algebra's modular flow with Lorentz boosts that preserve the wedge. [Bisognano and Wichmann (1975)](https://doi.org/10.1063/1.522605), [Bisognano and Wichmann (1976)](https://doi.org/10.1063/1.522898).
 
 Two clear extensions would lift this formalisation from local normal charts and first-order pencils to full global Lorentzian geometry:
 

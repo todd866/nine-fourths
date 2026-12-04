@@ -22,37 +22,23 @@ an infinite dimensional system doesn't blow up, it just stops registering measur
 # Blow-up is absorbed by metatime
 
 
-The shadow half proved here is that a finite-rate record never reaches the singular time `T★`.
-The whole half — no blow-up in the whole — is the programme's starting assumption, not a theorem
-of this file.
-
 A clock change `τ(t) = ∫₀ᵗ g` with `g > 0` reparametrises an ODE `u' = F(u)` to
-`dv/dτ = F(v) / g(τ⁻¹)`. The registered clock is that change with rate
-`(registration demand) / r_max`. `Metatime.RegisteredClock.count` stays within one write of
-`r_max · τ` when writes run at full rate, so the continuum clock is the counting clock read
-finely, not a second object.
+`dv/dτ = F(v) / g(τ⁻¹)`. At full rate, `work = r_max · ownTime`, so rounding work
+down to the completed-write count gives an error of less than one write. With
+the additional hypothesis `ownTime′ = demand / r_max`, integration identifies
+the clock with the integral of `demand / r_max`.
 
-One integral decides the clock. For demand rate proportional to `(T★ − t)^{-α}`:
+The integral of `(T★ − t)^{-α}` diverges as `t → T★⁻` for `α ≥ 1`. The exponent
+`α = 1` gives the logarithm used in Giga–Kohn time, up to the choice of time origin
+and overall scale. The modelled mode count in `Unification.MetatimeBlowup` has
+`α = 3/2`.
 
-* `α > 1` sends `τ → ∞` like `(T★ − t)^{1−α}`;
-* `α = 1` is `τ = −log(T★ − t)`, the Giga–Kohn clock;
-* `α < 1` leaves `τ` bounded.
-
-Three instances of that theorem:
-
-* Giga–Kohn self-similar time `−log(T★ − t)` (`α = 1`). The change of time is standard
-  (Giga–Kohn 1985, Comm. Pure Appl. Math. 38:297). What is new is that it is this clock.
-* Schwarzschild radial infall from rest at infinity. The exact geodesic formulas
-  `dr/dτ = −√(2M/r)` and `dt/dτ = 1/(1 − 2M/r)` (Misner–Thorne–Wheeler, *Gravitation*, §25.5;
-  Carroll, *Spacetime and Geometry*, §5.4; `G = c = 1`) give external time
-  `t = −(1/(2κ)) log(T★ − τ_proper) + O(1)`, where `κ = 1/(4M)` is the surface gravity.
-  The same `κ` is the Unruh/Jacobson temperature `T = ħ κ / 2π`. Proper distance to the
-  horizon, `ρ = 2 √(2M(r − 2M))`, carries the factor `1/κ` instead: `t = −(1/κ) log ρ + O(1)`.
-  The frozen star is standard. What is new is that it is the `α = 1` clock.
-* Three-dimensional blow-up demand (`α = 3/2`). The mode count that produces the exponent
-  is in `Unification.MetatimeBlowup`. This file proves the integral diverges.
-
-The claim that this registered clock is the physical one is not proved here.
+For Schwarzschild radial infall from rest at infinity, the geodesic inputs
+`dr/dτ = −√(2M/r)` and `dt/dτ = 1/(1 − 2M/r)` yield an external-time logarithm
+in remaining proper time, with coefficient `1/(2κ)` for `κ = 1/(4M)`. Using the
+near-horizon distance approximation `ρ = 2 √(2M(r − 2M))` gives a coefficient
+`1/κ` in `−log ρ`. If Jacobson's horizon boost is identified with that surface
+gravity, his Unruh temperature is `ħ κ / (2π)`.
 -/
 
 namespace Unification.MetatimeClock
@@ -295,7 +281,7 @@ theorem constantRateClock_fullRate (r : ℝ) (hr : 0 < r) :
   intro t ht
   simp [constantRateClock, max_eq_left ht]
 
-/-- At full rate the completed-write count stays within one write of `r_max · τ`. -/
+/-- At full rate, flooring work gives a completed-write count within one of `r_max · τ`. -/
 theorem count_within_one_of_fullRate (C : Metatime.RegisteredClock) (h : RunsAtFullRate C)
     {t : ℝ} (ht : 0 ≤ t) :
     |(C.count t : ℝ) - C.channel.rate * C.ownTime t| < 1 := by
@@ -312,8 +298,8 @@ theorem count_within_one_of_fullRate (C : Metatime.RegisteredClock) (h : RunsAtF
     _ = C.work t - (C.count t : ℝ) := abs_of_nonneg hdiff_nonneg
     _ < 1 := hdiff_lt
 
-/-- Dividing by the rate, the continuum clock and `count / r_max` differ by less than one
-write-duration. The continuum clock is the counting clock, not a new object. -/
+/-- At full rate, the continuum clock and `count / r_max` differ by less than one
+write-duration. -/
 theorem continuum_within_one_write (C : Metatime.RegisteredClock) (h : RunsAtFullRate C)
     {t : ℝ} (ht : 0 ≤ t) :
     |(C.count t : ℝ) / C.channel.rate - C.ownTime t| < 1 / C.channel.rate := by
@@ -329,8 +315,8 @@ theorem continuum_within_one_write (C : Metatime.RegisteredClock) (h : RunsAtFul
   rw [hrewrite]
   exact div_lt_div_of_pos_right hdiff hr
 
-/-- Full-rate registered time is the clock change whose rate is demand over `r_max`,
-and the write count stays within one of the cumulative demand. -/
+/-- If the full-rate clock has derivative `demand/r_max`, its time is the integral
+of that derivative and its count stays within one of the cumulative demand. -/
 theorem counting_tracks_demand (C : Metatime.RegisteredClock) (demand : ℝ → ℝ) {T t : ℝ}
     (hfull : RunsAtFullRate C) (ht0 : 0 ≤ t) (htT : t ≤ T)
     (hcont : ContinuousOn demand (Icc 0 t))
@@ -562,7 +548,7 @@ theorem schwarzschild_unruh_temperature {ħ M : ℝ} (hħ : 0 < ħ) (hM : 0 < M)
   field_simp (disch := norm_num)
   ring
 
-/-- Jacobson's Unruh law uses the same `κ` as the radial-infall clock. -/
+/-- Jacobson's Unruh temperature when the horizon boost equals Schwarzschild surface gravity. -/
 theorem jacobson_unruh_of_surfaceGravity {d : ℕ} (H : Jacobson.HorizonGeometry d) {M : ℝ}
     (hM : 0 < M) (hκ : H.κ = surfaceGravity M) :
     H.TU = H.ħ * surfaceGravity M / (2 * Real.pi) := by
@@ -1038,7 +1024,7 @@ theorem coordinateTime_properTime_bigO :
   rw [← this]
   exact hnear τ hτ1 hτT
 
-/-- Proper distance from the horizon in the near-horizon chart, `ρ = 2 √(2M(r − 2M))`.
+/-- Near-horizon approximation to proper distance, `ρ = 2 √(2M(r − 2M))`.
 External time is `t = −(1/κ) log ρ + O(1)` with the same `κ`. -/
 theorem coordinateTime_properDistance_bigO :
     ∃ B τ1, I.a < τ1 ∧ τ1 < I.Tstar ∧

@@ -62,6 +62,10 @@ gives the same necessary condition for consistent explicit polynomial one-step m
 circuits valid symbolically in the step size. Remark~\ref{rem:steps} gives the lower bound
 for the quadratic part of the isospectral midpoint step and, with Lean proofs, exponent exactly
 $\omega$ for that step with a fixed number of fixed-point iterations.
+Quadratic Lie--Poisson integration is reached by Pagliantini~\cite{pagliantini} under a
+low-rank state approximation: truncating the vorticity matrix to rank $r$ with $r\ll N$ gives
+$O(N^2r+Nr^2+r^3)$ arithmetic per step, which is $O(N^2)$ for fixed $r$ and cubic again at $r=N$.
+The barrier above therefore concerns exact full-rank evaluation.
 
 \paragraph{Related work.}
 McLachlan~\cite[arXiv version, \S3]{mclachlan} gives a Casimir-preserving explicit splitting
@@ -585,6 +589,16 @@ and the grid evaluation uses $O(N^2\log N)$ scalar operations by the FFT.
 
 For these two truncations, the multiplicative cost ratio per evaluation is
 $N^{\omega-2+o(1)}$. Dullin, Marangell and Worthington~\cite{dmw} compare the two truncations.
+
+\begin{remark}[The sphere]\label{rem:sphere}
+\standing{comparison in text only}
+Proposition~\ref{prop:fourier} is stated on $\mathbb T^2$, where the FFT gives the upper bound.
+On $S^2$ the corresponding spectral method is a spherical-harmonic Galerkin truncation. A
+truncation to degrees $\ell<N$ retains $N^2$ modes, and fast spherical harmonic transforms
+evaluate it in $O(N^2\log^2N)$ arithmetic (Driscoll and Healy~\cite{driscollhealy}; backward
+stable in Slevinsky~\cite{slevinsky}). The arithmetic exponent is therefore again $2$ up to
+logarithms, and the exponent gap persists on the sphere.
+\end{remark}
 
 \begin{remark}[Checking an evaluation]\label{rem:check}
 \standing{proof in text only}

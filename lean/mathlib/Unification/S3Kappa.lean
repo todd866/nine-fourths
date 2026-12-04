@@ -45,16 +45,18 @@ per weight, closed by `ring`. The scalar `κ` is read off the weight-14 line.
 contained in the other record types. Text §5 derives it from three pieces:
 
 1. §5.1: for divergence-free fields, `⟨[f,g], Eᵢ⟩ = -c ⟨f, Σᵢ g⟩`.
-2. §5.2: on the right-spin-7 submodule, `Σᵢ = κ Jᵢ` with `κ = -1/8 ≠ 0`.
+2. §5.2: `P Σᵢ P = κ • P Jᵢ P` for the projection onto right spin 7, with
+   `κ = -1/8 ≠ 0`. The unprojected discrepancy can lie in the complement:
+   `(frameE - κ • E) v7 = 2 • v8 ≠ 0` by `errE_v7` and `v8_ne`.
 3. The realisation of record type `(8,7)` as this submodule, and a field `g` in it
-   with `Jᵢ g ≠ 0`.
+   with nonzero self-pairing of `Jᵢ g` under the form in §5.1.
 
 Piece 2 is `projector_identity`. Its algebraic consequence is `killingComponent_ne_zero`:
 a bilinear form vanishing on the complement pairs `Σ` with `κ` times `J`, so
 `-c ⟪Jg, Σ g⟫ ≠ 0` when `c ≠ 0` and `⟪Jg, Jg⟫ ≠ 0`. Pieces 1 and 3 use smooth vector
 fields on `S³` and are not data of `S3RecordModel`. `cross` stays a field of the named input.
 
-No `sorry`, `admit`, `axiom`, or `native_decide`.
+Every proof here is complete; `#print axioms` at the end lists only Lean's standard axioms.
 -/
 
 set_option maxHeartbeats 2000000

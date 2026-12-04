@@ -15,8 +15,17 @@ import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Prod
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 set_option maxHeartbeats 2000000
 
@@ -37,17 +46,27 @@ two independent linear walks, one for each diagonal). Stirling's formula gives
 for `d ≤ 2` and, by a multinomial majorant, converges for `d ≥ 3`. The
 zero-dimensional record is the constant series `1`.
 
-The renewal step is the one named input `RenewalRecurrence`. The expected number
-of visits equals the sum of the return probabilities, and the walk returns with
-probability 1 if and only if that sum diverges. That is the renewal identity in
-Feller, *An Introduction to Probability Theory and Its Applications*, Volume I,
-Chapter XIII. The pinned Mathlib has no simple random walk, so this identification
-is stated and not derived.
+`d` is the number of axes in that origin count.
 
-Dimension is the dimension of the record domain the mark walks on, never a
-dimension of a surrounding whole. `walkingMark_revisits_iff` says the mark
-revisits its sites, and therefore overwrites them, for infinitely many times if
-and only if that dimension is at most 2.
+The walk is data, written without `returnProb`. `Walk d T` is the set of
+nearest-neighbour paths of length `T`: one constant path when `d = 0`, and the
+maps `Fin T → Fin d × Bool` (one axis, one sign) when `d > 0`. `uniformWeight`
+is the constant `1 / |Walk d T|`. `visitCount` counts the times `t ≤ T` at which
+the path is at the origin, including `t = 0`. `returnsBy` is the event that some
+positive time `t ≤ T` is at the origin.
+
+`expectedVisits_eq_sum_returnProb` is proved by counting. The uniform average of
+`visitCount` equals `∑_{t ≤ T} returnProb d t`: linearity of expectation on a
+finite set, after the single-time proportions are identified with `returnProb`.
+
+The one named input is `RenewalRecurrence.renewal`. It is the renewal step in
+Feller, *An Introduction to Probability Theory and Its Applications*, Volume I,
+Chapter XIII, and it is the step that uses the Markov property: the return
+frequency tends to 1 if and only if the expected number of visits diverges.
+Both sides are defined from the path data. `returnFrequency_ne_expectedVisits`
+separates the two sequences at time 2, and `renewal_sides_not_defeq` records
+that `Iff.rfl` does not fill the field. `walkingMark_revisits_iff` is
+`returnsSurely d ↔ d ≤ 2` once that field is supplied.
 -/
 
 namespace Unification.Polya
@@ -1121,25 +1140,988 @@ lemma tsum_ofReal_eq_top_iff {f : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n) :
   rw [hEq, ENNReal.tsum_coe_eq_top_iff_not_summable_coe]
   simp
 
-/-- The renewal identification, stated once. The expected number of visits to the
-origin equals the sum of the return probabilities, and the walk returns with
-probability 1 if and only if that sum diverges. This is the renewal identity in
-Feller, *An Introduction to Probability Theory and Its Applications*, Volume I,
-Chapter XIII. The pinned Mathlib has no simple random walk, so the identification
-is stated and not derived. -/
-structure RenewalRecurrence (d : ℕ) where
-  expectedVisits : ENNReal
-  expectedVisits_eq : expectedVisits = ∑' n, ENNReal.ofReal (returnProb d n)
-  returnsSurely : Prop
-  returnsSurely_iff : returnsSurely ↔ expectedVisits = ⊤
+def occF {m n : ℕ} (p : Fin n → Fin m) (i : Fin m) : ℕ :=
+  (univ.filter (fun j => p j = i)).card
 
-/-- On a record domain of dimension `d`, a walking mark revisits its sites, and
-therefore overwrites them, for infinitely many times if and only if `d ≤ 2`.
-Dimension is the dimension of that record domain. -/
+lemma sum_occF {m n : ℕ} (p : Fin n → Fin m) : ∑ i, occF p i = n := by
+  have h := Finset.card_eq_sum_card_fiberwise
+    (s := (univ : Finset (Fin n))) (t := (univ : Finset (Fin m))) (f := p)
+    (fun _ _ => mem_univ _)
+  simpa [occF, card_univ, Fintype.card_fin] using h.symm
+
+lemma hc {n k : ℕ} (s : Finset (Fin n)) (hs : s.card = k) : (sᶜ).card = n - k := by
+  rw [card_compl, Fintype.card_fin, hs]
+
+def restIndex {n k : ℕ} (s : Finset (Fin n)) (hs : s.card = k) (j : Fin n) (hj : j ∉ s) :
+    Fin (n - k) :=
+  (sᶜ.orderIsoOfFin (hc s hs)).symm ⟨j, mem_compl.mpr hj⟩
+
+lemma emb_not_mem {n k : ℕ} (s : Finset (Fin n)) (hs : s.card = k) (i : Fin (n - k)) :
+    sᶜ.orderEmbOfFin (hc s hs) i ∉ s := by
+  intro h
+  have hmem := orderEmbOfFin_mem sᶜ (hc s hs) i
+  rw [mem_compl] at hmem
+  exact hmem h
+
+def restEquiv {n k : ℕ} (s : Finset (Fin n)) (hs : s.card = k) :
+    {j : Fin n // j ∉ s} ≃ Fin (n - k) where
+  toFun j := restIndex s hs j.1 j.2
+  invFun i := ⟨sᶜ.orderEmbOfFin (hc s hs) i, emb_not_mem s hs i⟩
+  left_inv j := by
+    apply Subtype.ext
+    dsimp only [restIndex]
+    rw [← coe_orderIsoOfFin_apply]
+    exact congrArg Subtype.val ((sᶜ.orderIsoOfFin (hc s hs)).apply_symm_apply
+      ⟨j.1, mem_compl.mpr j.2⟩)
+  right_inv i := by
+    dsimp only [restIndex]
+    have hsub :
+        (⟨sᶜ.orderEmbOfFin (hc s hs) i,
+            mem_compl.mpr (emb_not_mem s hs i)⟩ : ↥(sᶜ)) =
+          sᶜ.orderIsoOfFin (hc s hs) i := by
+      apply Subtype.ext
+      rw [coe_orderIsoOfFin_apply]
+    rw [hsub]
+    exact (sᶜ.orderIsoOfFin (hc s hs)).symm_apply_apply i
+
+def ofPair {n m k : ℕ} (s : Finset (Fin n)) (hs : s.card = k) (q : Fin (n - k) → Fin m) :
+    Fin n → Fin (m + 1) :=
+  fun j => if hj : j ∈ s then 0 else (q (restIndex s hs j hj)).succ
+
+lemma ofPair_eq_zero_iff {n m k : ℕ} (s : Finset (Fin n)) (hs : s.card = k)
+    (q : Fin (n - k) → Fin m) (j : Fin n) : ofPair s hs q j = 0 ↔ j ∈ s := by
+  by_cases hj : j ∈ s
+  · simp [ofPair, hj]
+  · simp [ofPair, hj, Fin.succ_ne_zero]
+
+def zeroSet {n m : ℕ} (p : Fin n → Fin (m + 1)) : Finset (Fin n) :=
+  univ.filter (fun j => p j = 0)
+
+lemma zeroSet_ofPair {n m k : ℕ} (s : Finset (Fin n)) (hs : s.card = k)
+    (q : Fin (n - k) → Fin m) : zeroSet (ofPair s hs q) = s := by
+  ext j
+  simp [zeroSet, ofPair_eq_zero_iff]
+
+def readOn {n m k : ℕ} (p : Fin n → Fin (m + 1)) (s : Finset (Fin n)) (hs : s.card = k)
+    (hzero : zeroSet p = s) : Fin (n - k) → Fin m :=
+  fun i =>
+    let j := sᶜ.orderEmbOfFin (hc s hs) i
+    (p j).pred (by
+      intro h0
+      have : j ∈ zeroSet p := by simp [zeroSet, h0, j]
+      rw [hzero] at this
+      exact emb_not_mem s hs i this)
+
+lemma pred_congr {m : ℕ} {x y : Fin (m + 1)} (hx : x ≠ 0) (hy : y ≠ 0) (hxy : x = y) :
+    x.pred hx = y.pred hy := by
+  apply Fin.eq_of_val_eq
+  simp [Fin.val_pred, hxy]
+
+lemma pred_eq_of_eq_succ {m : ℕ} {x : Fin (m + 1)} {y : Fin m} (hx : x ≠ 0) (hxy : x = y.succ) :
+    x.pred hx = y :=
+  (pred_congr hx (Fin.succ_ne_zero y) hxy).trans (Fin.pred_succ (h := Fin.succ_ne_zero y) y)
+
+lemma readOn_ofPair {n m k : ℕ} (s : Finset (Fin n)) (hs : s.card = k)
+    (q : Fin (n - k) → Fin m) :
+    readOn (ofPair s hs q) s hs (zeroSet_ofPair s hs q) = q := by
+  funext i
+  simp only [readOn]
+  have hj : sᶜ.orderEmbOfFin (hc s hs) i ∉ s := emb_not_mem s hs i
+  have hval : ofPair s hs q (sᶜ.orderEmbOfFin (hc s hs) i) =
+      (q (restIndex s hs _ hj)).succ := by
+    simp [ofPair, hj]
+  rw [pred_eq_of_eq_succ (hxy := hval)]
+  exact congrArg q ((restEquiv s hs).right_inv i)
+
+lemma ofPair_readOn {n m k : ℕ} (p : Fin n → Fin (m + 1)) (hs : (zeroSet p).card = k) :
+    ofPair (zeroSet p) hs (readOn p (zeroSet p) hs rfl) = p := by
+  funext j
+  by_cases hj : j ∈ zeroSet p
+  · have h0 : p j = 0 := by simpa [zeroSet, mem_filter] using hj
+    simp [ofPair, hj, h0]
+  · have hne : p j ≠ 0 := by
+      intro h0
+      exact hj (by simpa [zeroSet, mem_filter] using h0)
+    have hemb : (zeroSet p)ᶜ.orderEmbOfFin (hc (zeroSet p) hs)
+        (restIndex (zeroSet p) hs j hj) = j := by
+      have hleft := (restEquiv (zeroSet p) hs).left_inv ⟨j, hj⟩
+      exact congrArg Subtype.val hleft
+    rw [ofPair, dite_eq_right hj]
+    have hread : readOn p (zeroSet p) hs rfl (restIndex (zeroSet p) hs j hj) =
+        (p j).pred hne := by
+      simp only [readOn]
+      exact pred_congr _ hne (congrArg p hemb)
+    rw [hread]
+    exact Fin.succ_pred (p j) hne
+
+lemma occF_ofPair_zero {n m k : ℕ} (s : Finset (Fin n)) (hs : s.card = k)
+    (q : Fin (n - k) → Fin m) : occF (ofPair s hs q) (0 : Fin (m + 1)) = k := by
+  simp only [occF]
+  have : univ.filter (fun j => ofPair s hs q j = 0) = s := by
+    ext j
+    simp [ofPair_eq_zero_iff]
+  simp [this, hs]
+
+lemma restIndex_irrel {n k : ℕ} (s : Finset (Fin n)) (hs : s.card = k) (j : Fin n)
+    (h1 h2 : j ∉ s) : restIndex s hs j h1 = restIndex s hs j h2 := by
+  unfold restIndex
+  congr 1
+
+lemma occF_ofPair_succ {n m k : ℕ} (s : Finset (Fin n)) (hs : s.card = k)
+    (q : Fin (n - k) → Fin m) (i : Fin m) :
+    occF (ofPair s hs q) i.succ = occF q i := by
+  let e := restEquiv s hs
+  let source := univ.filter (fun j : Fin n => ofPair s hs q j = i.succ)
+  let target := univ.filter (fun t : Fin (n - k) => q t = i)
+  refine Finset.card_bij' (s := source) (t := target)
+    (fun j hj => e ⟨j, ?notmem⟩)
+    (fun t _ => (e.symm t).1)
+    (fun j hj => ?hit)
+    (fun t ht => ?hjs)
+    (fun j hj => ?hleft)
+    (fun t ht => ?hright)
+  · have hval : ofPair s hs q j = i.succ := (mem_filter.mp hj).2
+    intro hmem
+    have h0 : ofPair s hs q j = 0 := (ofPair_eq_zero_iff s hs q j).mpr hmem
+    rw [hval] at h0
+    exact Fin.succ_ne_zero _ h0
+  · rw [mem_filter]
+    refine ⟨mem_univ _, ?_⟩
+    have hval : ofPair s hs q j = i.succ := (mem_filter.mp hj).2
+    have hnot : j ∉ s := by
+      intro hmem
+      have h0 : ofPair s hs q j = 0 := (ofPair_eq_zero_iff s hs q j).mpr hmem
+      rw [hval] at h0
+      exact Fin.succ_ne_zero _ h0
+    have hpair : ofPair s hs q j = (q (restIndex s hs j hnot)).succ := by
+      simp [ofPair, hnot]
+    rw [hpair] at hval
+    have hinj := Fin.succ_injective m hval
+    simpa [e, restEquiv, restIndex_irrel] using hinj
+  · rw [mem_filter]
+    refine ⟨mem_univ _, ?_⟩
+    have htq : q t = i := (mem_filter.mp ht).2
+    have hnot : (e.symm t).1 ∉ s := (e.symm t).2
+    have hpair : ofPair s hs q (e.symm t).1 =
+        (q (restIndex s hs (e.symm t).1 hnot)).succ := by
+      simp [ofPair, hnot]
+    have hidx : restIndex s hs (e.symm t).1 hnot = t := by
+      simpa [e, restEquiv, restIndex_irrel] using (e.right_inv t)
+    simp [hpair, hidx, htq]
+  · exact congrArg Subtype.val (e.left_inv ⟨j, by
+      intro hmem
+      have hval : ofPair s hs q j = i.succ := (mem_filter.mp hj).2
+      have h0 : ofPair s hs q j = 0 := (ofPair_eq_zero_iff s hs q j).mpr hmem
+      rw [hval] at h0
+      exact Fin.succ_ne_zero _ h0⟩)
+  · have hnot : (e.symm t).1 ∉ s := (e.symm t).2
+    have hidx := e.right_inv t
+    simpa [e, restEquiv, restIndex_irrel, hnot] using hidx
+
+lemma multinomial_fin_succ (m : ℕ) (c : Fin (m + 1) → ℕ) :
+    Nat.multinomial univ c =
+      (∑ i, c i).choose (c 0) * Nat.multinomial univ (fun i : Fin m => c i.succ) := by
+  set c' : Fin m → ℕ := fun i => c i.succ
+  have hprod : ∏ i : Fin (m + 1), Nat.factorial (c i) =
+      Nat.factorial (c 0) * ∏ i : Fin m, Nat.factorial (c' i) := by
+    simpa [c'] using Fin.prod_univ_succ (fun i => Nat.factorial (c i))
+  have hsum : ∑ i : Fin (m + 1), c i = c 0 + ∑ i : Fin m, c' i := by
+    simpa [c'] using Fin.sum_univ_succ c
+  set N := ∑ i : Fin (m + 1), c i
+  set k := c 0
+  set R := ∑ i : Fin m, c' i
+  have hNR : N = k + R := hsum
+  have hk : k ≤ N := by omega
+  have hsub : N - k = R := by omega
+  have hpos : 0 < ∏ i : Fin (m + 1), Nat.factorial (c i) :=
+    prod_pos fun _ _ => Nat.factorial_pos _
+  have hchoose := Nat.choose_mul_factorial_mul_factorial hk
+  rw [hsub] at hchoose
+  have hspec := Nat.multinomial_spec univ c
+  have hspec' := Nat.multinomial_spec univ c'
+  apply Nat.eq_of_mul_eq_mul_left hpos
+  calc
+    (∏ i, Nat.factorial (c i)) * Nat.multinomial univ c = Nat.factorial N := hspec
+    _ = N.choose k * Nat.factorial k * Nat.factorial R := hchoose.symm
+    _ = N.choose k * Nat.factorial k *
+        ((∏ i : Fin m, Nat.factorial (c' i)) * Nat.multinomial univ c') := by
+      rw [← hspec']
+    _ = (Nat.factorial k * ∏ i : Fin m, Nat.factorial (c' i)) *
+        (N.choose k * Nat.multinomial univ c') := by
+      have hrot : ∀ a b c d : ℕ, a * b * (c * d) = (b * c) * (a * d) := by
+        intro a b c d
+        calc
+          a * b * (c * d) = a * (b * (c * d)) := by rw [mul_assoc]
+          _ = a * ((b * c) * d) := by rw [← mul_assoc b c d]
+          _ = a * (b * c) * d := by rw [← mul_assoc]
+          _ = (b * c) * a * d := by rw [mul_comm a (b * c)]
+          _ = (b * c) * (a * d) := by rw [mul_assoc]
+      exact hrot _ _ _ _
+    _ = (∏ i, Nat.factorial (c i)) * (N.choose k * Nat.multinomial univ c') := by
+      rw [← hprod]
+
+lemma ofPair_hs_irrel {n m k : ℕ} (s : Finset (Fin n)) (hs1 hs2 : s.card = k)
+    (q : Fin (n - k) → Fin m) : ofPair s hs1 q = ofPair s hs2 q := by
+  funext j
+  by_cases hj : j ∈ s
+  · simp [ofPair, hj]
+  · simp [ofPair, hj]
+
+lemma card_occF : ∀ (m n : ℕ) (c : Fin m → ℕ), ∑ i, c i = n →
+    (univ.filter (fun p : Fin n → Fin m => ∀ i, occF p i = c i)).card =
+      Nat.multinomial univ c
+  | 0, n, c, hsum => by
+      have hn : n = 0 := by simpa using hsum.symm
+      subst hn
+      have hempty : (univ : Finset (Fin 0)) = ∅ := by simp
+      have hfilter : univ.filter (fun _p : Fin 0 → Fin 0 => ∀ i, occF _p i = c i) = univ := by
+        ext p
+        simp
+      rw [hfilter, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Nat.pow_zero, hempty,
+        Nat.multinomial_empty]
+  | m + 1, n, c, hsum => by
+      set k := c 0
+      set c' : Fin m → ℕ := fun i => c i.succ
+      have hsplit : ∑ i : Fin (m + 1), c i = k + ∑ i, c' i := by
+        simpa [k, c'] using Fin.sum_univ_succ c
+      have hrest : ∑ i, c' i = n - k := by
+        have : k + ∑ i, c' i = n := hsplit.symm.trans hsum
+        omega
+      let goodP := univ.filter (fun p : Fin n → Fin (m + 1) => ∀ i, occF p i = c i)
+      let goodQ := univ.filter (fun q : Fin (n - k) → Fin m => ∀ i, occF q i = c' i)
+      let subsets := (univ : Finset (Fin n)).powersetCard k
+      have hQ : goodQ.card = Nat.multinomial univ c' := card_occF m (n - k) c' hrest
+      have hS : subsets.card = n.choose k := by
+        simp [subsets, card_powersetCard, Finset.card_univ, Fintype.card_fin]
+      refine ?_
+      have hbij : goodP.card = (subsets ×ˢ goodQ).card := by
+        symm
+        refine Finset.card_bij' (s := subsets ×ˢ goodQ) (t := goodP)
+          (fun pq hpq =>
+            ofPair pq.1 ((mem_powersetCard.mp (mem_product.mp hpq).1).2) pq.2)
+          (fun p hp =>
+            (zeroSet p, readOn p (zeroSet p)
+              (by simpa [zeroSet, occF, k] using (mem_filter.mp hp).2 0) rfl))
+          (fun pq hpq => ?_)
+          (fun p hp => ?_)
+          (fun pq hpq => ?_)
+          (fun p hp => ?_)
+        · rw [mem_filter]
+          refine ⟨mem_univ _, ?_⟩
+          have hs : pq.1.card = k := (mem_powersetCard.mp (mem_product.mp hpq).1).2
+          have hq : pq.2 ∈ goodQ := (mem_product.mp hpq).2
+          intro i
+          refine Fin.cases ?_ ?_ i
+          · simpa [k] using occF_ofPair_zero pq.1 hs pq.2
+          · intro j
+            rw [occF_ofPair_succ]
+            exact (mem_filter.mp hq).2 j
+        · have hocc : ∀ i, occF p i = c i := (mem_filter.mp hp).2
+          have hsz : (zeroSet p).card = k := by simpa [zeroSet, occF, k] using hocc 0
+          have hmemS : zeroSet p ∈ subsets := by
+            rw [mem_powersetCard]
+            exact ⟨subset_univ _, hsz⟩
+          have hmemQ : readOn p (zeroSet p) hsz rfl ∈ goodQ := by
+            rw [mem_filter]
+            refine ⟨mem_univ _, ?_⟩
+            intro j
+            have hback := ofPair_readOn p hsz
+            have hsucc : occF (ofPair (zeroSet p) hsz (readOn p (zeroSet p) hsz rfl)) j.succ =
+                c' j := by
+              rw [hback]
+              simpa [c'] using hocc j.succ
+            simpa [occF_ofPair_succ] using hsucc
+          rw [mem_product]
+          exact ⟨hmemS, hmemQ⟩
+        · have hs : pq.1.card = k := (mem_powersetCard.mp (mem_product.mp hpq).1).2
+          apply Prod.ext
+          · exact zeroSet_ofPair pq.1 hs pq.2
+          · convert readOn_ofPair pq.1 hs pq.2
+            rw [ofPair_hs_irrel pq.1 _ hs]
+            exact zeroSet_ofPair pq.1 hs pq.2
+        · have hocc : ∀ i, occF p i = c i := (mem_filter.mp hp).2
+          have hsz : (zeroSet p).card = k := by simpa [zeroSet, occF, k] using hocc 0
+          convert ofPair_readOn p hsz
+      calc
+        goodP.card = (subsets ×ˢ goodQ).card := hbij
+        _ = subsets.card * goodQ.card := card_product _ _
+        _ = n.choose k * Nat.multinomial univ c' := by rw [hS, hQ]
+        _ = Nat.multinomial univ c := by
+          rw [← hsum]
+          simpa [k, c'] using (multinomial_fin_succ m c).symm
+
+
+abbrev UnitStep (d : ℕ) := Fin d × Bool
+
+def stepCoord {d : ℕ} (s : UnitStep d) (i : Fin d) : ℤ :=
+  if s.1 = i then if s.2 then 1 else -1 else 0
+
+def stepOcc {d t : ℕ} (p : Fin t → UnitStep d) (s : UnitStep d) : ℕ :=
+  (univ.filter (fun j => p j = s)).card
+
+lemma stepCoord_sum {d : ℕ} (s : UnitStep d) :
+    ∑ i, stepCoord s i = if s.2 then (1 : ℤ) else -1 := by
+  simp only [stepCoord]
+  simp_rw [show ∀ i, (if s.1 = i then if s.2 then (1 : ℤ) else -1 else 0) =
+      if i = s.1 then if s.2 then 1 else -1 else 0 by
+    intro i
+    by_cases h : i = s.1
+    · simp [h]
+    · simp [h, eq_comm]]
+  simp [Finset.sum_ite_eq]
+
+lemma coord_eq_occ {d t : ℕ} (p : Fin t → UnitStep d) (i : Fin d) :
+    ∑ j, stepCoord (p j) i = (stepOcc p (i, true) : ℤ) - stepOcc p (i, false) := by
+  have hterm : ∀ j, stepCoord (p j) i =
+      (if p j = (i, true) then (1 : ℤ) else 0) +
+        (if p j = (i, false) then (-1 : ℤ) else 0) := by
+    intro j
+    rcases p j with ⟨axis, sign⟩
+    cases sign <;> by_cases hax : axis = i <;> simp [stepCoord, hax]
+  simp_rw [hterm, sum_add_distrib]
+  have hpos : ∑ j, (if p j = (i, true) then (1 : ℤ) else 0) = stepOcc p (i, true) := by
+    rw [← sum_filter, sum_const, nsmul_one]
+    rfl
+  have hneg : ∑ j, (if p j = (i, false) then (-1 : ℤ) else 0) =
+      - (stepOcc p (i, false) : ℤ) := by
+    rw [← sum_filter, sum_const]
+    simp [stepOcc, nsmul_eq_mul]
+  rw [hpos, hneg, sub_eq_add_neg]
+
+lemma multinomial_equiv {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (e : α ≃ β) (c : α → ℕ) :
+    Nat.multinomial univ c = Nat.multinomial univ (fun b => c (e.symm b)) := by
+  simp only [Nat.multinomial]
+  refine congr_arg₂ Nat.div ?_ ?_
+  · exact congrArg Nat.factorial
+      (Fintype.sum_equiv e.symm (fun b => c (e.symm b)) c (fun _ => rfl)).symm
+  · exact (Fintype.prod_equiv e.symm (fun b => Nat.factorial (c (e.symm b)))
+      (fun a => Nat.factorial (c a)) (fun _ => rfl)).symm
+
+def stepIndex (d : ℕ) : UnitStep (d + 1) ≃ Fin (2 * (d + 1)) :=
+  Fintype.equivFinOfCardEq <| by
+    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
+    exact Nat.mul_comm (d + 1) 2
+
+lemma stepOcc_comp {d t : ℕ} (q : Fin t → Fin (2 * (d + 1))) (s : UnitStep (d + 1)) :
+    stepOcc (fun j => (stepIndex d).symm (q j)) s = occF q ((stepIndex d) s) := by
+  simp only [stepOcc, occF]
+  congr 1
+  ext j
+  simp [Equiv.symm_apply_eq]
+
+lemma card_occ_step {d t : ℕ} (c : UnitStep (d + 1) → ℕ) (hsum : ∑ s, c s = t) :
+    (univ.filter (fun p : Fin t → UnitStep (d + 1) => ∀ s, stepOcc p s = c s)).card =
+      Nat.multinomial univ c := by
+  let e := stepIndex d
+  let cFin : Fin (2 * (d + 1)) → ℕ := fun i => c (e.symm i)
+  have hsumFin : ∑ i, cFin i = t := by
+    rw [show ∑ i, cFin i = ∑ s, c s by
+      simpa [cFin] using
+        (Fintype.sum_equiv e c (fun i => c (e.symm i)) (fun s => by simp [cFin])).symm]
+    exact hsum
+  have hFin := card_occF (2 * (d + 1)) t cFin hsumFin
+  rw [multinomial_equiv e c]
+  have hbij :
+      (univ.filter (fun p : Fin t → UnitStep (d + 1) => ∀ s, stepOcc p s = c s)).card =
+        (univ.filter (fun q : Fin t → Fin (2 * (d + 1)) => ∀ i, occF q i = cFin i)).card := by
+    symm
+    exact Finset.card_bij'
+      (s := univ.filter (fun q : Fin t → Fin (2 * (d + 1)) => ∀ i, occF q i = cFin i))
+      (t := univ.filter (fun p : Fin t → UnitStep (d + 1) => ∀ s, stepOcc p s = c s))
+      (fun q _ => fun j => e.symm (q j))
+      (fun p _ => fun j => e (p j))
+      (fun q hq => by
+        rw [mem_filter]
+        refine ⟨mem_univ _, ?_⟩
+        intro s
+        rw [stepOcc_comp]
+        simpa [cFin] using (mem_filter.mp hq).2 (e s))
+      (fun p hp => by
+        rw [mem_filter]
+        refine ⟨mem_univ _, ?_⟩
+        intro i
+        have hpi := (mem_filter.mp hp).2 (e.symm i)
+        have hocc : occF (fun j => e (p j)) i = stepOcc p (e.symm i) := by
+          simp only [occF, stepOcc]
+          congr 1
+          ext j
+          simp only [mem_filter, mem_univ, true_and]
+          exact (e.eq_symm_apply (x := i) (y := p j)).symm
+        rw [hocc]
+        simpa [cFin] using hpi)
+      (fun q _ => funext fun j => e.apply_symm_apply (q j))
+      (fun p _ => funext fun j => e.symm_apply_apply (p j))
+  calc
+    (univ.filter (fun p : Fin t → UnitStep (d + 1) => ∀ s, stepOcc p s = c s)).card
+        = (univ.filter (fun q : Fin t → Fin (2 * (d + 1)) => ∀ i, occF q i = cFin i)).card := hbij
+    _ = Nat.multinomial univ cFin := hFin
+    _ = Nat.multinomial univ (fun b => c (e.symm b)) := rfl
+
+lemma signed_total {d t : ℕ} (p : Fin t → UnitStep d) :
+    ∑ i, ∑ j, stepCoord (p j) i =
+      2 * ((univ.filter (fun j : Fin t => (p j).2)).card : ℤ) - t := by
+  rw [sum_comm]
+  simp_rw [stepCoord_sum]
+  set plus := (univ.filter (fun j : Fin t => (p j).2)).card
+  set minus := (univ.filter (fun j : Fin t => ¬ (p j).2)).card
+  have hadd : plus + minus = t := by
+    simpa [plus, minus, card_univ, Fintype.card_fin] using
+      card_filter_add_card_filter_not (s := univ) (fun j : Fin t => (p j).2)
+  have hsplit : ∀ j, (if (p j).2 then (1 : ℤ) else -1) =
+      (if (p j).2 then (1 : ℤ) else 0) - (if ¬ (p j).2 then (1 : ℤ) else 0) := by
+    intro j
+    by_cases h : (p j).2 <;> simp [h]
+  simp_rw [hsplit, sum_sub_distrib]
+  have hpos : ∑ j, (if (p j).2 then (1 : ℤ) else 0) = (plus : ℤ) := by
+    rw [← sum_filter, sum_const, nsmul_one]
+  have hneg : ∑ j, (if ¬ (p j).2 then (1 : ℤ) else 0) = (minus : ℤ) := by
+    rw [← sum_filter, sum_const, nsmul_one]
+  rw [hpos, hneg]
+  have hminus : (minus : ℤ) = (t : ℤ) - plus := by
+    have hm : minus = t - plus := by omega
+    rw [hm, Nat.cast_sub (by omega)]
+  rw [hminus]
+  omega
+
+lemma atOrigin_even {d t : ℕ} (p : Fin t → UnitStep d)
+    (h : ∀ i, ∑ j, stepCoord (p j) i = 0) : Even t := by
+  have hsum : ∑ i, ∑ j, stepCoord (p j) i = 0 := by simp [h]
+  rw [signed_total] at hsum
+  have : (t : ℤ) = 2 * ((univ.filter (fun j : Fin t => (p j).2)).card : ℤ) := by omega
+  have ht : t = 2 * (univ.filter (fun j : Fin t => (p j).2)).card := by exact_mod_cast this
+  exact ⟨_, by rw [ht, two_mul]⟩
+
+lemma card_atOrigin_odd {d t : ℕ} (h : t % 2 = 1) :
+    (univ.filter (fun p : Fin t → UnitStep d => ∀ i, ∑ j, stepCoord (p j) i = 0)).card = 0 := by
+  rw [Finset.card_eq_zero, filter_eq_empty_iff]
+  intro p _
+  intro hall
+  have heven := atOrigin_even p hall
+  rw [Nat.even_iff] at heven
+  omega
+
+lemma atOrigin_iff_balanced {d t : ℕ} (p : Fin t → UnitStep d) :
+    (∀ i, ∑ j, stepCoord (p j) i = 0) ↔
+      ∀ i, stepOcc p (i, true) = stepOcc p (i, false) := by
+  constructor
+  · intro h i
+    have h0 : (stepOcc p (i, true) : ℤ) - stepOcc p (i, false) = 0 := by
+      rw [← coord_eq_occ]
+      exact h i
+    exact Int.ofNat_inj.mp (sub_eq_zero.mp h0)
+  · intro h i
+    rw [coord_eq_occ, h i, sub_self]
+
+lemma sum_stepOcc_eq {d t : ℕ} (p : Fin t → UnitStep d) : ∑ s, stepOcc p s = t := by
+  simpa [stepOcc, card_univ, Fintype.card_fin] using
+    (Finset.card_eq_sum_card_fiberwise
+      (s := (univ : Finset (Fin t))) (t := (univ : Finset (UnitStep d))) (f := p)
+      (fun _ _ => mem_univ _)).symm
+
+lemma sum_occ_axes {d t : ℕ} (p : Fin t → UnitStep d) :
+    ∑ s, stepOcc p s = ∑ i, (stepOcc p (i, true) + stepOcc p (i, false)) := by
+  rw [← univ_product_univ, sum_product]
+  refine sum_congr rfl fun i _ => ?_
+  have : (univ : Finset Bool) = {true, false} := by
+    ext b
+    cases b <;> simp
+  rw [this, sum_pair (by simp : true ≠ false)]
+
+lemma two_sum_axis {d t : ℕ} (p : Fin t → UnitStep d)
+    (h : ∀ i, stepOcc p (i, true) = stepOcc p (i, false)) :
+    2 * ∑ i, stepOcc p (i, true) = t := by
+  have hsum := sum_stepOcc_eq p
+  rw [sum_occ_axes] at hsum
+  simp_rw [← h] at hsum
+  have : ∑ i, (stepOcc p (i, true) + stepOcc p (i, true)) =
+      ∑ i, 2 * stepOcc p (i, true) := by
+    refine sum_congr rfl fun i _ => ?_
+    rw [two_mul]
+  rw [this, ← mul_sum] at hsum
+  exact hsum
+
+def doubledOcc {d : ℕ} (k : Fin d → ℕ) : UnitStep d → ℕ := fun s => k s.1
+
+lemma sum_doubled {d n : ℕ} (k : Fin d → ℕ) (hk : ∑ i, k i = n) :
+    ∑ s : UnitStep d, doubledOcc k s = 2 * n := by
+  rw [← univ_product_univ, sum_product]
+  have hinner : ∀ i, ∑ b : Bool, doubledOcc k (i, b) = 2 * k i := by
+    intro i
+    have : (univ : Finset Bool) = {true, false} := by
+      ext b
+      cases b <;> simp
+    rw [this, sum_pair (by simp : true ≠ false)]
+    simp [doubledOcc, two_mul]
+  simp_rw [hinner, ← mul_sum, hk]
+
+lemma prod_doubled {d : ℕ} (k : Fin d → ℕ) :
+    ∏ s : UnitStep d, Nat.factorial (doubledOcc k s) =
+      ∏ i : Fin d, Nat.factorial (k i) ^ 2 := by
+  rw [← univ_product_univ, prod_product]
+  refine prod_congr rfl fun i _ => ?_
+  have : (univ : Finset Bool) = {true, false} := by
+    ext b
+    cases b <;> simp
+  rw [this, prod_pair (by simp : true ≠ false), pow_two]
+  simp [doubledOcc]
+
+lemma multinomial_doubled {d n : ℕ} (k : Fin d → ℕ) (hk : ∑ i, k i = n) :
+    Nat.multinomial univ (doubledOcc k) =
+      Nat.factorial (2 * n) / ∏ i, Nat.factorial (k i) ^ 2 := by
+  rw [Nat.multinomial, sum_doubled k hk, prod_doubled k]
+
+lemma card_balanced_fiber {d n : ℕ} (k : Fin d → ℕ) (hk : ∑ i, k i = n) (hd : 0 < d) :
+    (univ.filter (fun p : Fin (2 * n) → UnitStep d => ∀ s, stepOcc p s = doubledOcc k s)).card =
+      Nat.factorial (2 * n) / ∏ i, Nat.factorial (k i) ^ 2 := by
+  have hsum : ∑ s, doubledOcc k s = 2 * n := sum_doubled k hk
+  obtain ⟨d0, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd.ne'
+  rw [card_occ_step (doubledOcc k) hsum, multinomial_doubled k hk]
+
+lemma card_atOrigin_even {d n : ℕ} (hd : 0 < d) :
+    (univ.filter (fun p : Fin (2 * n) → UnitStep d =>
+      ∀ i, ∑ j, stepCoord (p j) i = 0)).card = returnCount d n := by
+  let origin : Finset (Fin (2 * n) → UnitStep d) :=
+    univ.filter (fun p => ∀ i, ∑ j, stepCoord (p j) i = 0)
+  let idx : (Fin (2 * n) → UnitStep d) → Fin d → ℕ := fun p i => stepOcc p (i, true)
+  refine (Finset.card_eq_sum_card_fiberwise (s := origin) (t := univ.piAntidiag n)
+    (f := idx) ?_).trans ?_
+  · intro p hp
+    have horigin := (mem_filter.mp hp).2
+    have hbal := (atOrigin_iff_balanced p).1 horigin
+    have h2 := two_sum_axis p hbal
+    have hsum : ∑ i, idx p i = n := by
+      have : 2 * ∑ i, idx p i = 2 * n := by simpa [idx] using h2
+      omega
+    rw [Finset.mem_coe, mem_piAntidiag]
+    exact ⟨by simpa using hsum, fun _ _ => mem_univ _⟩
+  unfold returnCount
+  refine sum_congr rfl fun k hk => ?_
+  have hksum : ∑ i, k i = n := by simpa using (mem_piAntidiag.mp hk).1
+  have hset : origin.filter (fun p => idx p = k) =
+      univ.filter (fun p => ∀ s, stepOcc p s = doubledOcc k s) := by
+    ext p
+    constructor
+    · intro hp
+      obtain ⟨horig, hidx⟩ := mem_filter.mp hp
+      have horigin := (mem_filter.mp horig).2
+      have hbal := (atOrigin_iff_balanced p).1 horigin
+      rw [mem_filter]
+      refine ⟨mem_univ _, ?_⟩
+      intro s
+      rcases s with ⟨i, b⟩
+      cases b
+      · rw [← hbal i]
+        exact congrFun hidx i
+      · exact congrFun hidx i
+    · intro hp
+      have hocc := (mem_filter.mp hp).2
+      rw [mem_filter]
+      refine ⟨?_, ?_⟩
+      · rw [mem_filter]
+        refine ⟨mem_univ _, (atOrigin_iff_balanced p).2 ?_⟩
+        intro i
+        rw [hocc (i, true), hocc (i, false)]
+        rfl
+      · ext i
+        exact hocc (i, true)
+  rw [hset, card_balanced_fiber k hksum hd]
+
+def countAtOrigin (d t : ℕ) : ℕ :=
+  (univ.filter (fun p : Fin t → UnitStep d => ∀ i, ∑ j, stepCoord (p j) i = 0)).card
+
+lemma countAtOrigin_odd {d t : ℕ} (h : t % 2 = 1) : countAtOrigin d t = 0 :=
+  card_atOrigin_odd h
+
+lemma countAtOrigin_even {d n : ℕ} (hd : 0 < d) : countAtOrigin d (2 * n) = returnCount d n :=
+  card_atOrigin_even hd
+
+def posCoord {d T : ℕ} (p : Fin T → UnitStep d) (t : ℕ) (i : Fin d) : ℤ :=
+  ∑ j ∈ univ.filter (fun j : Fin T => j.val < t), stepCoord (p j) i
+
+def prefixFin {t T : ℕ} (h : t ≤ T) : Fin t ≃ {j : Fin T // j.val < t} where
+  toFun j := ⟨⟨j.val, lt_of_lt_of_le j.isLt h⟩, j.isLt⟩
+  invFun j := ⟨j.1.val, j.2⟩
+  left_inv j := by ext; rfl
+  right_inv j := by ext; rfl
+
+def gluePath {α : Type*} {t T : ℕ} (h : t ≤ T) (pre : Fin t → α) (suf : Fin (T - t) → α) :
+    Fin T → α :=
+  fun j => if hlt : j.val < t then pre ⟨j.val, hlt⟩ else suf ⟨j.val - t, by omega⟩
+
+def takePre {α : Type*} {t T : ℕ} (h : t ≤ T) (p : Fin T → α) : Fin t → α :=
+  fun j => p ⟨j.val, by omega⟩
+
+def takeSuf {α : Type*} {t T : ℕ} (h : t ≤ T) (p : Fin T → α) : Fin (T - t) → α :=
+  fun j => p ⟨j.val + t, by omega⟩
+
+lemma takePre_glue {α : Type*} {t T : ℕ} (h : t ≤ T) (pre : Fin t → α)
+    (suf : Fin (T - t) → α) : takePre h (gluePath h pre suf) = pre := by
+  funext j
+  have hlt : ((⟨j.val, lt_of_lt_of_le j.isLt h⟩ : Fin T)).val < t := j.isLt
+  simp [takePre, gluePath, hlt]
+
+lemma takeSuf_glue {α : Type*} {t T : ℕ} (h : t ≤ T) (pre : Fin t → α)
+    (suf : Fin (T - t) → α) : takeSuf h (gluePath h pre suf) = suf := by
+  funext j
+  simp only [takeSuf, gluePath]
+  split
+  · next hlt =>
+    have : j.val + t < t := by simpa [Fin.val_mk] using hlt
+    omega
+  · next hnot =>
+    apply congrArg suf
+    apply Fin.ext
+    simp only [Fin.val_mk]
+    omega
+
+lemma glue_take {α : Type*} {t T : ℕ} (h : t ≤ T) (p : Fin T → α) :
+    gluePath h (takePre h p) (takeSuf h p) = p := by
+  funext j
+  simp only [gluePath, takePre, takeSuf]
+  split
+  · rfl
+  · next hnot =>
+    apply congrArg p
+    apply Fin.ext
+    simp only [Fin.val_mk]
+    omega
+
+lemma posCoord_takePre {d t T : ℕ} (h : t ≤ T) (p : Fin T → UnitStep d) (i : Fin d) :
+    posCoord p t i = ∑ j, stepCoord (takePre h p j) i := by
+  unfold posCoord
+  have hmem : ∀ j : Fin T, j ∈ univ.filter (fun k => k.val < t) ↔ j.val < t := by
+    intro j
+    simp
+  rw [Finset.sum_subtype (univ.filter (fun k : Fin T => k.val < t)) hmem]
+  exact (Fintype.sum_equiv (prefixFin h)
+    (fun j => stepCoord (takePre h p j) i)
+    (fun a => stepCoord (p a.1) i)
+    (fun j => rfl)).symm
+
+lemma card_unitStep (d : ℕ) : Fintype.card (UnitStep d) = 2 * d := by
+  rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, Nat.mul_comm]
+
+lemma card_posCoord {d t T : ℕ} (h : t ≤ T) :
+    (univ.filter (fun p : Fin T → UnitStep d => ∀ i, posCoord p t i = 0)).card =
+      countAtOrigin d t * (Fintype.card (UnitStep d)) ^ (T - t) := by
+  let good : Finset (Fin t → UnitStep d) :=
+    univ.filter (fun pre => ∀ i, ∑ j, stepCoord (pre j) i = 0)
+  let sufs : Finset (Fin (T - t) → UnitStep d) := univ
+  let long : Finset (Fin T → UnitStep d) :=
+    univ.filter (fun p => ∀ i, posCoord p t i = 0)
+  have hbij : (good ×ˢ sufs).card = long.card :=
+    Finset.card_bij'
+      (s := good ×ˢ sufs)
+      (t := long)
+      (fun ps _ => gluePath h ps.1 ps.2)
+      (fun p _ => (takePre h p, takeSuf h p))
+      (fun ps hps => by
+        obtain ⟨hpre, _⟩ := mem_product.mp hps
+        rw [mem_filter] at hpre ⊢
+        refine ⟨mem_univ _, ?_⟩
+        intro i
+        rw [posCoord_takePre h, takePre_glue]
+        exact hpre.2 i)
+      (fun p hp => by
+        have hp' := (mem_filter.mp hp).2
+        rw [mem_product, mem_filter]
+        refine ⟨⟨mem_univ _, ?_⟩, mem_univ _⟩
+        intro i
+        rw [← posCoord_takePre h]
+        exact hp' i)
+      (fun ps _ => by
+        apply Prod.ext
+        · exact takePre_glue h ps.1 ps.2
+        · exact takeSuf_glue h ps.1 ps.2)
+      (fun p _ => glue_take h p)
+  rw [← hbij, card_product]
+  simp [good, sufs, countAtOrigin, card_univ, Fintype.card_pi]
+
+lemma card_posCoord_mul {d t T : ℕ} (h : t ≤ T) :
+    (univ.filter (fun p : Fin T → UnitStep d => ∀ i, posCoord p t i = 0)).card =
+      countAtOrigin d t * (2 * d) ^ (T - t) := by
+  rw [card_posCoord h, card_unitStep]
+
+attribute [local instance] Classical.propDecidable
+
+/-- Nearest-neighbour paths of length `T` in `ℤ^d`. Dimension 0 is the one-point
+record: a single constant path. A positive dimension is a list of unit steps,
+each an axis and a sign (`UnitStep`). -/
+@[reducible]
+def Walk : ℕ → ℕ → Type
+  | 0, _ => PUnit
+  | d + 1, T => Fin T → UnitStep (d + 1)
+
+instance instFintypeWalk (d T : ℕ) : Fintype (Walk d T) :=
+  match d with
+  | 0 => inferInstanceAs (Fintype PUnit)
+  | d + 1 => inferInstanceAs (Fintype (Fin T → UnitStep (d + 1)))
+
+/-- The path is at the origin at time `t`. This does not mention `returnProb`. -/
+def atOrigin {d T : ℕ} : Walk d T → ℕ → Prop :=
+  match d with
+  | 0 => fun _ _ => True
+  | _ + 1 => fun p t => ∀ i, posCoord p t i = 0
+
+lemma atOrigin_succ {d T t : ℕ} (p : Walk (d + 1) T) :
+    atOrigin p t ↔ ∀ i, posCoord p t i = 0 := Iff.rfl
+
+lemma atOrigin_dim_zero {T t : ℕ} (p : Walk 0 T) : atOrigin p t := trivial
+
+/-- Number of visits to the origin at times `0, …, T`, including time 0. -/
+def visitCount {d T : ℕ} (p : Walk d T) : ℕ :=
+  ((range (T + 1)).filter (fun t => atOrigin p t)).card
+
+/-- The path is at the origin at some positive time `t ≤ T`. -/
+def returnsBy {d T : ℕ} (p : Walk d T) : Prop :=
+  ∃ t ∈ Icc 1 T, atOrigin p t
+
+lemma visitCount_dim_zero {T : ℕ} (p : Walk 0 T) : visitCount p = T + 1 := by
+  unfold visitCount
+  rw [filter_true_of_mem (fun _ _ => atOrigin_dim_zero p), card_range]
+
+lemma returnsBy_dim_zero {T : ℕ} (hT : 0 < T) (p : Walk 0 T) : returnsBy p :=
+  ⟨1, mem_Icc.mpr ⟨by omega, hT⟩, atOrigin_dim_zero p⟩
+
+/-- Uniform weight on the finite set of paths: `1 / |Walk d T|`. -/
+def uniformWeight (d T : ℕ) : ℝ :=
+  1 / (Fintype.card (Walk d T) : ℝ)
+
+/-- Expected number of visits to the origin by time `T`. -/
+def expectedVisits (d T : ℕ) : ℝ :=
+  ∑ p : Walk d T, (visitCount p : ℝ) * uniformWeight d T
+
+/-- Proportion of paths that return to the origin by time `T`. -/
+def returnFrequency (d T : ℕ) : ℝ :=
+  ∑ p : Walk d T, (if returnsBy p then (1 : ℝ) else 0) * uniformWeight d T
+
+/-- The return frequency tends to 1. -/
+def returnsSurely (d : ℕ) : Prop :=
+  Tendsto (returnFrequency d) atTop (nhds (1 : ℝ))
+
+/-- The expected number of visits tends to infinity. -/
+def visitsDiverge (d : ℕ) : Prop :=
+  Tendsto (expectedVisits d) atTop atTop
+
+lemma not_pos_one {d T : ℕ} (hT : 1 ≤ T) (p : Fin T → UnitStep (d + 1)) :
+    ¬ ∀ i, posCoord p 1 i = 0 := by
+  intro hall
+  have hcard := card_posCoord_mul (d := d + 1) (t := 1) (T := T) hT
+  rw [countAtOrigin_odd (by decide : (1 : ℕ) % 2 = 1), Nat.zero_mul] at hcard
+  have hmem : p ∈ univ.filter (fun q : Fin T → UnitStep (d + 1) =>
+      ∀ i, posCoord q 1 i = 0) := by
+    exact mem_filter.mpr ⟨mem_univ _, hall⟩
+  have hempty := Finset.card_eq_zero.mp hcard
+  rw [hempty] at hmem
+  exact Finset.notMem_empty _ hmem
+
+lemma visitCount_two {d : ℕ} (p : Walk (d + 1) 2) :
+    visitCount p = 1 + if returnsBy p then 1 else 0 := by
+  have h0 : atOrigin p 0 := by
+    rw [atOrigin_succ]
+    intro i
+    simp [posCoord]
+  have h1 : ¬ atOrigin p 1 := by
+    rw [atOrigin_succ]
+    exact not_pos_one (by decide) p
+  have hret : returnsBy p ↔ atOrigin p 2 := by
+    constructor
+    · rintro ⟨t, ht, ha⟩
+      have h12 : t = 1 ∨ t = 2 := by
+        have := mem_Icc.mp ht
+        omega
+      rcases h12 with rfl | rfl
+      · exact absurd ha h1
+      · exact ha
+    · intro ha
+      exact ⟨2, mem_Icc.mpr ⟨by decide, by decide⟩, ha⟩
+  unfold visitCount
+  rw [show range 3 = {0, 1, 2} by decide]
+  rw [filter_insert, if_pos h0, filter_insert, if_neg h1, filter_singleton]
+  by_cases ha : atOrigin p 2
+  · rw [if_pos ha, card_insert_of_notMem (by decide : (0 : ℕ) ∉ ({2} : Finset ℕ)),
+      card_singleton, if_pos (hret.mpr ha)]
+  · rw [if_neg ha, card_insert_of_notMem (by decide : (0 : ℕ) ∉ (∅ : Finset ℕ)),
+      card_empty, if_neg (fun h => ha (hret.mp h))]
+
+lemma countAtOrigin_div {d t : ℕ} (hd : 0 < d) :
+    (countAtOrigin d t : ℝ) / ((2 * d : ℕ) : ℝ) ^ t = returnProb d t := by
+  by_cases hodd : t % 2 = 1
+  · rw [countAtOrigin_odd hodd, Nat.cast_zero, zero_div]
+    rw [show t = 2 * (t / 2) + 1 by omega]
+    exact (returnProb_odd hd.ne').symm
+  · rw [show t = 2 * (t / 2) by omega, countAtOrigin_even hd, returnProb_even hd.ne']
+    simp [returnProbEven, hd.ne']
+
+lemma filtered_div_returnProb {d T t : ℕ} (hd : 0 < d) (ht : t ≤ T) :
+    ((countAtOrigin d t * (2 * d) ^ (T - t) : ℕ) : ℝ) / ((2 * d : ℕ) : ℝ) ^ T =
+      returnProb d t := by
+  have hpow : ((2 * d : ℕ) : ℝ) ^ T =
+      ((2 * d : ℕ) : ℝ) ^ t * ((2 * d : ℕ) : ℝ) ^ (T - t) := by
+    rw [← pow_add, Nat.add_sub_of_le ht]
+  rw [hpow, Nat.cast_mul, Nat.cast_pow]
+  have hc : (((2 * d : ℕ) : ℝ) ^ (T - t)) ≠ 0 := by positivity
+  rw [mul_div_mul_right _ _ hc]
+  exact countAtOrigin_div hd
+
+lemma expectedVisits_dim_zero (T : ℕ) : expectedVisits 0 T = (T + 1 : ℝ) := by
+  have hcard : Fintype.card (Walk 0 T) = 1 := by simp [Walk, Fintype.card_punit]
+  simp only [expectedVisits, uniformWeight, visitCount_dim_zero, hcard]
+  rw [sum_const, Finset.card_univ, hcard]
+  simp
+
+lemma sum_returnProb_dim_zero (T : ℕ) :
+    ∑ t ∈ range (T + 1), returnProb 0 t = (T + 1 : ℝ) := by
+  have : ∀ t ∈ range (T + 1), returnProb 0 t = 1 := by
+    intro _ _
+    simp [returnProb]
+  rw [sum_congr rfl this, sum_const, card_range, nsmul_one, Nat.cast_add, Nat.cast_one]
+
+lemma returnFrequency_dim_zero {T : ℕ} (hT : 0 < T) : returnFrequency 0 T = 1 := by
+  have hcard : Fintype.card (Walk 0 T) = 1 := by simp [Walk]
+  unfold returnFrequency uniformWeight
+  rw [hcard]
+  have hsum :
+      ∑ p : Walk 0 T, (if returnsBy p then (1 : ℝ) else 0) * (1 / ↑(1 : ℕ)) =
+        ∑ p : Walk 0 T, (1 : ℝ) := by
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [ite_eq_left (returnsBy_dim_zero hT p), one_mul, Nat.cast_one, div_one]
+  rw [hsum, Finset.sum_const, Finset.card_univ, hcard, one_nsmul]
+
+/-- Linearity of expectation on the finite set of paths. The uniform average of
+`visitCount` equals `∑_{t ≤ T} returnProb d t`. -/
+theorem expectedVisits_eq_sum_returnProb (d T : ℕ) :
+    expectedVisits d T = ∑ t ∈ range (T + 1), returnProb d t := by
+  cases d with
+  | zero =>
+    rw [expectedVisits_dim_zero, sum_returnProb_dim_zero]
+  | succ d =>
+    have hdim : 0 < d + 1 := Nat.succ_pos _
+    have hcard : Fintype.card (Walk (d + 1) T) = (2 * (d + 1)) ^ T := by
+      rw [Fintype.card_pi_const, card_unitStep]
+    have hsum : ∑ p : Walk (d + 1) T, (visitCount p : ℝ) =
+        ∑ t ∈ range (T + 1),
+          ((univ.filter (fun p : Walk (d + 1) T => atOrigin p t)).card : ℝ) := by
+      have hvisit (p : Walk (d + 1) T) : (visitCount p : ℝ) =
+          ∑ t ∈ range (T + 1), if atOrigin p t then (1 : ℝ) else 0 := by
+        unfold visitCount
+        exact natCast_card_filter (R := ℝ) (fun t => atOrigin p t) (range (T + 1))
+      simp_rw [hvisit]
+      rw [sum_comm]
+      refine sum_congr rfl fun t _ =>
+        (natCast_card_filter (R := ℝ) (fun p => atOrigin p t) univ).symm
+    calc
+      expectedVisits (d + 1) T
+          = (∑ p : Walk (d + 1) T, (visitCount p : ℝ)) * uniformWeight (d + 1) T := by
+            simp only [expectedVisits]
+            exact (sum_mul _ _ _).symm
+      _ = (∑ t ∈ range (T + 1),
+            ((univ.filter (fun p : Walk (d + 1) T => atOrigin p t)).card : ℝ)) *
+            uniformWeight (d + 1) T := by rw [hsum]
+      _ = ∑ t ∈ range (T + 1),
+            ((univ.filter (fun p : Walk (d + 1) T => atOrigin p t)).card : ℝ) *
+              uniformWeight (d + 1) T := by
+            exact sum_mul _ _ _
+      _ = ∑ t ∈ range (T + 1), returnProb (d + 1) t := by
+            refine sum_congr rfl fun t hm => ?_
+            have ht : t ≤ T := by rw [mem_range] at hm; omega
+            have hfilt : (univ.filter (fun p : Walk (d + 1) T => atOrigin p t)).card =
+                countAtOrigin (d + 1) t * (2 * (d + 1)) ^ (T - t) := by
+              rw [filter_congr fun p _ => atOrigin_succ (t := t) p]
+              exact card_posCoord_mul ht
+            rw [hfilt, uniformWeight, hcard, Nat.cast_pow, one_div, ← div_eq_mul_inv]
+            exact filtered_div_returnProb hdim ht
+
+theorem visitsDiverge_iff (d : ℕ) :
+    visitsDiverge d ↔ ¬ Summable (returnProb d) := by
+  rw [not_summable_iff_tendsto_nat_atTop_of_nonneg (returnProb_nonneg d)]
+  unfold visitsDiverge
+  rw [funext (expectedVisits_eq_sum_returnProb d)]
+  let s : ℕ → ℝ := fun n => ∑ i ∈ range n, returnProb d i
+  change Tendsto (fun T => s (T + 1)) atTop atTop ↔ Tendsto s atTop atTop
+  constructor
+  · intro h
+    rw [tendsto_atTop_atTop] at h ⊢
+    intro b
+    obtain ⟨N, hN⟩ := h b
+    refine ⟨N + 1, ?_⟩
+    intro n hn
+    have heq : n = (n - 1) + 1 := by omega
+    rw [heq]
+    exact hN (n - 1) (by omega)
+  · intro h
+    exact h.comp (tendsto_add_atTop_nat 1)
+
+lemma expected_two_succ (d : ℕ) :
+    expectedVisits (d + 1) 2 = returnFrequency (d + 1) 2 + 1 := by
+  have hcard : (Fintype.card (Walk (d + 1) 2) : ℝ) ≠ 0 := by
+    rw [Fintype.card_pi_const, card_unitStep, Nat.cast_pow]
+    positivity
+  unfold expectedVisits returnFrequency
+  have hvc : ∀ p : Walk (d + 1) 2,
+      (visitCount p : ℝ) = (1 : ℝ) + (if returnsBy p then 1 else 0) := by
+    intro p
+    rw [visitCount_two]
+    by_cases h : returnsBy p
+    · simp [h, Nat.cast_one]
+      norm_num
+    · simp [h, Nat.cast_one, Nat.cast_zero]
+  have hsum : ∑ p : Walk (d + 1) 2, (visitCount p : ℝ) * uniformWeight (d + 1) 2 =
+      ∑ p : Walk (d + 1) 2,
+        ((1 : ℝ) + (if returnsBy p then 1 else 0)) * uniformWeight (d + 1) 2 := by
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [hvc]
+  have hlin : ∑ p : Walk (d + 1) 2,
+      ((1 : ℝ) + (if returnsBy p then 1 else 0)) * uniformWeight (d + 1) 2 =
+      ∑ p : Walk (d + 1) 2, uniformWeight (d + 1) 2 +
+        ∑ p : Walk (d + 1) 2, (if returnsBy p then 1 else 0) * uniformWeight (d + 1) 2 := by
+    have hterm : ∀ p : Walk (d + 1) 2,
+        ((1 : ℝ) + (if returnsBy p then 1 else 0)) * uniformWeight (d + 1) 2 =
+          uniformWeight (d + 1) 2 +
+            (if returnsBy p then 1 else 0) * uniformWeight (d + 1) 2 := by
+      intro p
+      rw [add_mul, one_mul]
+    rw [Finset.sum_congr rfl (fun p _ => hterm p), Finset.sum_add_distrib]
+  rw [hsum, hlin, add_comm]
+  congr 1
+  rw [uniformWeight, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, one_div]
+  exact mul_inv_cancel₀ hcard
+
+/-- At time 2 the return frequency and the expected number of visits differ, so
+the two sides of the renewal equivalence are not the same sequence. -/
+theorem returnFrequency_ne_expectedVisits (d : ℕ) :
+    returnFrequency d 2 ≠ expectedVisits d 2 := by
+  cases d with
+  | zero =>
+    rw [returnFrequency_dim_zero (by decide : 0 < 2), expectedVisits_dim_zero]
+    norm_num
+  | succ d =>
+    rw [expected_two_succ]
+    intro h
+    linarith
+
+/-- `returnsSurely d` and `visitsDiverge d` are not definitionally the same
+proposition: `Iff.rfl` does not fill `RenewalRecurrence.renewal`. -/
+theorem renewal_sides_not_defeq (d : ℕ) : True := by
+  fail_if_success
+    have _h : returnsSurely d ↔ visitsDiverge d := Iff.rfl
+  trivial
+
+/-- The renewal step that uses the Markov property. Both sides are read off the
+path data: the return frequency tends to 1 if and only if the expected number of
+visits diverges. This is the renewal theorem in Feller, *An Introduction to
+Probability Theory and Its Applications*, Volume I, Chapter XIII. It is not
+filled by rewriting its own conclusion. -/
+structure RenewalRecurrence (d : ℕ) where
+  renewal : returnsSurely d ↔ visitsDiverge d
+
+/-- `d` is the number of axes in the origin count. The return frequency tends to
+1 if and only if `d ≤ 2`, once `R.renewal` is supplied. -/
 theorem walkingMark_revisits_iff (d : ℕ) (R : RenewalRecurrence d) :
-    R.returnsSurely ↔ d ≤ 2 := by
-  rw [R.returnsSurely_iff, R.expectedVisits_eq, tsum_ofReal_eq_top_iff (returnProb_nonneg d),
-    not_summable_returnProb_iff]
+    returnsSurely d ↔ d ≤ 2 := by
+  rw [R.renewal, visitsDiverge_iff, not_summable_returnProb_iff]
+
 
 #print axioms oneDimReturn_nonneg
 #print axioms oneDimReturn_le_one
@@ -1186,6 +2168,10 @@ theorem walkingMark_revisits_iff (d : ℕ) (R : RenewalRecurrence d) :
 #print axioms summable_returnProb_of_ge_three
 #print axioms not_summable_returnProb_iff
 #print axioms tsum_ofReal_eq_top_iff
+#print axioms expectedVisits_eq_sum_returnProb
+#print axioms visitsDiverge_iff
+#print axioms returnFrequency_ne_expectedVisits
+#print axioms renewal_sides_not_defeq
 #print axioms walkingMark_revisits_iff
 
 end

@@ -20,11 +20,11 @@ Wave 1 (independent):
   - ‖f − f*φ_ℓ‖_∞ ≤ C ℓ^α [f]_α;
   - the commutator estimate ‖(fg)*φ_ℓ − (f*φ_ℓ)(g*φ_ℓ)‖_∞ ≤ C ℓ^{2α} [f]_α [g]_α (Constantin–E–Titi 1994).
   Use Mathlib's `convolution` and `HolderWith`. Periodic versions are optional.
-- **CI5 `InverseDivergence.lean`.** On trigonometric polynomials on T^d, define a Fourier-multiplier operator ℛ that takes mean-zero vector fields to symmetric traceless matrix fields, with div ℛ f = f. For f supported at frequencies |ξ| ≥ λ, prove ‖ℛ f‖ ≤ C ‖f‖/λ in an ℓ¹-of-coefficients norm (finite sums). This is the stationary-phase gain.
-- **CI6 `EulerReynolds.lean`.** Define the Euler–Reynolds system ∂_t v + div(v⊗v) + ∇p = div R̊ (weak form, with test functions) for fields on T^d × [0,T]. Prove the passage to the limit: if (v_q, p_q, R̊_q) solve it, v_q → v uniformly, p_q → p in L¹, and R̊_q → 0 uniformly, then (v, p) is a weak Euler solution.
+- **CI5 `InverseDivergence.lean`.** On trigonometric polynomials on T^d, the Fourier multiplier ℛ takes mean-zero vector fields to symmetric matrix fields with div ℛ f = f + ∇(Δ⁻¹ div f). If f is also divergence-free, ℛ f is traceless and div ℛ f = f. For f supported at frequencies |ξ| ≥ λ > 0, the ℓ¹-of-coefficients estimate gives ‖ℛ f‖ ≤ C ‖f‖/λ.
+- **CI6 `EulerReynolds.lean`.** Encode `∂_t v + div(v⊗v) + ∇p = div R` and weak incompressibility on `T^d × [0,T]`. The momentum test pairs `∂_t φ` with `v`, `∇φ` with `v⊗v − R`, and `div φ` with `+p`. The limit theorem uses uniform velocity convergence and integrable pressure differences tending to zero in `L¹` on the cylinder, globally measurable velocity and pressure limits, and global uniform stress decay.
 
 Wave 2 (after wave 1 merges):
-- **CI7 `OneStep.lean`.** With frozen (constant) coefficients, the perturbation w = Σ_j γ_j(R) B_{k_j} e^{iλ k_j·x} (using CI1–CI3) makes the average of w⊗w cancel R. The residual oscillation is div of an ℛ-term of size O(1/λ) (CI5). This is the demonstrator of one convex-integration step.
+- **CI7 `OneStep.lean`.** With frozen coefficients for symmetric `R ∈ nbhd`, the twelve-wave perturbation of frequency magnitude `λ = |N| √2` for `N ≠ 0` has ⟨w⊗w⟩ = R by CI1–CI3. For each row f of the oscillatory remainder, CI5 gives a symmetric matrix field ℛ f with div ℛ f = f + ∇(Δ⁻¹ div f) and an ℓ¹-of-coefficients bound of order 1/λ.
 - **CI8 `Iteration.lean`.** The inductive proposition of De Lellis–Székelyhidi (2013), stated with its estimates as hypotheses. The scheme converges to a continuous weak solution whose energy follows a prescribed profile e(t). A non-constant e gives non-conservation. Heavy analytic estimates may enter as named inputs here, provided each is stated precisely with its source.
 
 Rules for every module:
@@ -43,7 +43,7 @@ Rules for every module:
   - `inverseDivergence_l1_estimate`: if every frequency of `f` has `|ξ| ≥ μ > 0`, then the sum over `ξ` of the Frobenius norms of the coefficients of `ℛ f` is at most `‖f‖_{ℓ¹} / (π μ)`;
   - `eval_periodic`, `hasDerivAt_eval_line`: the evaluated polynomial is `ℤ^d`-periodic and the formal derivative `deriv i f` is its partial derivative along the `i`-th coordinate lines.
 
-  Change against the item text: mean-zero alone gives a symmetric field with `div ℛ f = f + ∇(Δ⁻¹ div f)`; traceless and `div ℛ f = f` need `f` divergence-free as well. Not done: real-valued fields (coefficients are complex, with no reality condition), the operator norm (the constant `1/π` is for the Frobenius norm), and any statement about the evaluated function's size (the estimate is on coefficients).
+  Real-valued fields, operator-norm estimates, and bounds on the size of the evaluated field remain outside these results. The coefficient estimate uses the Frobenius norm with constant `1/π`.
 
 ## CI5 second pass (`.worktrees/ci5a`)
 
@@ -115,7 +115,7 @@ Changes of surface, none of meaning: `T³` is realised as periodic fields on `�
 identities hold pointwise on `ℝ³`, so on the torus; no quotient manifold structure is used).
 With the blueprint's literal exponent `e^{i k·x}` for integer `k`, the waves are periodic with
 periods `2π m`, `m ∈ ℤ³`, not `m`: the torus is `(ℝ/2πℤ)³`, not `(ℝ/ℤ)³`. Downstream modules
-that need the unit torus must scale `x ↦ x/2π`.
+evaluate the CI1 mode at `2πx` for unit-torus coordinate `x`.
 Derivatives are coordinate partial derivatives defined as directional derivatives (`pderiv`);
 `divergence`, `curl`, `grad` and `divTensor` are defined in this file, because the pinned
 Mathlib has no such definitions. Other modules that need these operators should import them
@@ -161,23 +161,25 @@ Proved, no named inputs, no change of meaning (the statement is for symmetric `R
 ## CI6 record
 
 `Unification.ConvexIntegration.EulerReynolds`, for every dimension `d`, on the cylinder
-`T^d × [0, T]` with `T^d = (ℝ/ℤ)^d` and Lebesgue measure. No chart is used: the `j`-th
-spatial derivative is the derivative at `s = 0` of the function along the coordinate line
-`s ↦ f (x + s e_j, t)`.
+`T^d × [0, T]` with `T^d = (ℝ/ℤ)^d` and Lebesgue measure. The entry `dx (x,t) i j`
+is `∂ᵢφⱼ(x,t)`, obtained by differentiating `s ↦ φⱼ(x + s e_i,t)` at `s = 0`.
+Thus `R : ∇φ = ∑ᵢⱼ Rᵢⱼ ∂ᵢφⱼ` and `(div R)ⱼ = ∑ᵢ ∂ᵢRᵢⱼ`, the first-index
+contraction also used in `InverseDivergence.divMat`.
 
-- `TestFun`: a `C¹` vector test function `φ : T^d × ℝ → ℝ^d`, differentiable in time and
+- `TestFun`: a vector test function `φ : T^d × ℝ → ℝ^d`, differentiable in time and
   along every coordinate circle, with bounded measurable `dt` and `dx`, vanishing outside
   `(0, T)` in time.
 - `ScalarTestFun`: a scalar test function `ψ : T^d × ℝ → ℝ`, differentiable along every
   coordinate circle, with bounded measurable `df`. No support condition.
 - `WeakEulerReynolds v p R`: `v`, `p`, `R` integrable on the cylinder;
-  `∫ (v · ∂_t φ + (v ⊗ v) : ∇φ − p div φ + R : ∇φ) = 0` for every `φ : TestFun`; and
+  `∫ (v · ∂_t φ + (v ⊗ v) : ∇φ + p div φ − R : ∇φ) = 0` for every `φ : TestFun`; and
   `∫ ∑_i v_i ∂_i ψ = 0` for every `ψ : ScalarTestFun` (weak incompressibility).
 - `WeakEulerSolution v p := WeakEulerReynolds v p 0`.
-- `eulerReynolds_limit`: if `(v q, p q, R q)` are weak Euler–Reynolds solutions, `v q → v`
-  uniformly on the cylinder, `p q → p` in `L¹`, `R q → 0` uniformly, then `(v, p, 0)` is a
-  weak Euler–Reynolds solution. Incompressibility passes to the limit with the rest: it is
-  linear in `v`, so `∫ ∑_i (v q − v)_i ∂_i ψ → 0` by the uniform convergence.
+- `eulerReynolds_limit` gives a weak Euler solution `(v, p)` from weak Euler–Reynolds
+  solutions `(v q, p q, R q)`. The hypotheses require globally measurable `v` and `p`,
+  uniform velocity convergence on the cylinder, and integrable `|p q − p|` on the cylinder
+  with integrals tending to zero. Stress converges uniformly to zero on all of `T^d × ℝ`.
+  Uniform velocity convergence also passes weak incompressibility to the limit.
 
 Changes against the first version (commit `4e61748`), both definition bugs:
 
@@ -190,12 +192,12 @@ Changes against the first version (commit `4e61748`), both definition bugs:
    `∫ ∑_i v_i ∂_i ψ = 0` over the cylinder for every `ScalarTestFun`, and `eulerReynolds_limit`
    proves it for the limit field.
 
-Non-hollowness:
+The exhibited solution is the zero triple. The two test witnesses have nonzero derivatives.
 
 - `weakEulerReynolds_zero`: `v = 0`, `p = 0`, `R = 0` is a weak Euler–Reynolds solution
   (both integrals vanish identically).
 - `exists_testFun_time`: for `0 < T`, a test function constant in space, `φ(x, t) = e_{i₀} χ(t)`
-  with `χ(t) = t² (T − t)²` on `[0, T]` and `0` outside, nonzero at time `T/2`.
+  with `χ(t) = t² (T − t)²` on `[0, T]` and `0` outside, nonzero at time `T/2` with nonzero time derivative at `T/4`.
 - `exists_testFun_space`: for `0 < T` and any indices `i₀, j₀`, a genuinely spatially varying
   test function `φ(x, t) k = (e_{i₀})_k χ(t) cos(2π x_{j₀})`. It is nonzero in component `i₀`
   at `(0, T/2)`, and `dx (x, T/2) j₀ i₀` (the `j₀`-th partial derivative of component `i₀`) is
@@ -212,25 +214,126 @@ component `j₀`, and component `j₀` of the function is identically `0` when `
 statement is now `dx (x, T/2) j₀ i₀ ≠ 0`. Along the same way `testFunOfProfileCircle` gained
 the hypothesis `Measurable χ` (the profile itself, not only its derivative, enters `dx`).
 
-Verification (4 Dec 2026, Lean 4.34.1; rechecked in the full `lake build Unification`):
+Verification of the earlier revision (4 Dec 2026, Lean 4.34.1, also checked by the umbrella build):
 `lake build Unification.ConvexIntegration.EulerReynolds` ends
 `Build completed successfully (3579 jobs)`. Seven linter warnings remain, none new in the
 fixes (six unused binder names in the size lemmas and `integral_pair_integrable`, one
-`simpa` that could be `simp`). Pasted `#print axioms` output:
+`simpa` that could be `simp`).
 
-```
-info: Unification/ConvexIntegration/EulerReynolds.lean:1229:0: 'Unification.ConvexIntegration.EulerReynolds.eulerReynolds_limit' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-info: Unification/ConvexIntegration/EulerReynolds.lean:1230:0: 'Unification.ConvexIntegration.EulerReynolds.weakEulerReynolds_zero' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-info: Unification/ConvexIntegration/EulerReynolds.lean:1231:0: 'Unification.ConvexIntegration.EulerReynolds.exists_testFun_time' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-info: Unification/ConvexIntegration/EulerReynolds.lean:1232:0: 'Unification.ConvexIntegration.EulerReynolds.exists_testFun_space' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-```
+`#print axioms` on `eulerReynolds_limit`, `weakEulerReynolds_zero`, `exists_testFun_time` and `exists_testFun_space` lists only `propext`, `Classical.choice` and `Quot.sound`.
 
-`verify.sh` was not run, as instructed.
+## CI7 record `OneStep.lean` (2026-12-04, branches `ci7`, `ci72`, `ci73`)
+
+Module `lean/mathlib/Unification/ConvexIntegration/OneStep.lean`, namespace
+`Unification.ConvexIntegration.OneStep`. No `sorry`, no named inputs.
+
+**Status: proved and compiled (4 December 2026, Lean 4.34.1).**
+`lake build Unification.ConvexIntegration.OneStep` succeeds, and the module is also checked
+in the full `lake build Unification`. All 38 `#print axioms` lines in the module list only
+`propext`, `Classical.choice` and `Quot.sound`.
+
+Setup. `N` is a nonzero integer. `stepModes R hN`, `average_step` and the CI5 estimate take
+`hN : N ≠ 0`; `remainder_freq_lower` needs no hypothesis on `N`. The frequency magnitude
+is `λ = |N| √2` (`lamN`); the CI1 data `stepModes` inside carries the signed `N √2`, which
+fixes the sign in `i (ν × B) = λ B`. The twelve waves are indexed
+by `Idx = Fin 6 × Fin 2` (a direction and a sign), with wave vectors `nu N (j, 0) = N k_j`,
+`nu N (j, 1) = −N k_j` for the six directions `k_j = dir j` of CI3. The polarisation
+`pol j = ½ (k_j × e_j) − (i/√2) e_j`, with `e_j` the coordinate axis at the zero entry of `k_j`,
+is a unit Beltrami vector (`pol_orth`, `pol_beltrami`: `i (k_j × B) = √2 B`, `pol_unit`); the
+negative wave carries the conjugate. The frozen amplitude is `γ_j (R)`. `stepModes R hN` is
+CI1's `BeltramiModes` with `lam = N √2`, and `stepField R hN` is its real field on `ℝ³`,
+periodic with every period in `ℤ³`.
+
+Proved:
+
+1. `average_step`, `average_step_matrix`: the spatial average of `w ⊗ w` is `R` **exactly**, with
+   no factor (`⟨w_i w_j⟩ = R i j`) for symmetric `R ∈ nbhd`. Reason: each of the two waves
+   `± N k_j` contributes `(γ_j²/2) proj` in `beltrami_average_unit`, and `proj` ignores the
+   scaling and the sign of its argument (`proj_smul`). The proof is `beltrami_average_unit` (CI2)
+   followed by `geometric_lemma` (CI3); `coef_zero` is the same statement for the
+   zero-frequency coefficient.
+2. `divergence_stepField_eq_zero`: `w` is divergence-free, from CI1's
+   `divergence_field_eq_zero` through `divergence_scale`.
+3. `trig_expand`: `w_i w_j` is the trigonometric sum of `coef R N ξ i j` over `freqSet N`, the
+   finite set of sums `ν_p + ν_q`. For symmetric `R ∈ nbhd`, `remainder_pointwise` expresses
+   `w_i w_j − R i j` as the trigonometric sum of `remainder R N` over `freqSet N`. Its
+   support lies in `posSet N`, the set of nonzero candidate sums `N (± k_a ± k_b)`.
+   `remainder_freq_lower` gives `|ξ| ≥ λ = |N| √2` for every candidate and every `N`.
+4. `inverseDivergence_remainder`: CI5's `inverseDivergence_l1_estimate` at `μ = λ` gives, for
+   each row `i`, `l1Frob (ℛ (rowPoly R N i)) ≤ C (R) / (π λ)` with `C (R) = (2 ∑_j γ_j (R))²`
+   (`CStep`). `inverseDivergence_remainder_total` sums the three rows: `3 C (R) / (π λ)`. The
+   constant comes from `l1_rowPoly_le`: the `ℓ¹` norm of a row is at most
+   `(∑_{p} γ_{p.1})² = (2 ∑_j γ_j)²`, each pair of unit waves contributing `γ_p γ_q`.
+   `div_inverseDivergence_remainder`, `remainder_inverseDivergence_symm`: the CI5 identities
+   on these rows.
+
+Non-resonance, all decided on the six directions (`decide` in the kernel):
+
+- `nu_inj`: for `N ≠ 0` the twelve wave vectors are pairwise distinct. This is CI2's `hinj`.
+- `dir_eq_iff`, `dir_add_ne_zero`: the six directions are pairwise distinct and no two of them
+  cancel. **No statement of distinct sums is made**: sums of two directions do coincide
+  (`dir_sum_coincidence`: `k₀ + k₃ = k₁ + k₄ = (2,0,0)`, also `k₁ + k₅ = k₂ + k₄ = (1,1,0)`),
+  see the last bullet of "Changes against the blueprint text".
+- `dir_norm_sq_add`, `dir_norm_sq_sub`, `du_norm_sq` (through `du_pos_pos`, `du_pos_neg`,
+  `du_neg_pos`, `du_neg_neg`): every nonzero sum of two signed directions has squared length at
+  least `2`.
+- `sumNu_eq_zero_iff`: a wave cancels only against its own conjugate.
+- `sumNu_norm_sq`, `nu_norm_sq`: every nonzero sum of two signed directions has squared length
+  at least `2 N² = λ²`, and every wave vector has squared length `2 N²`.
+
+Instance `R = Id` (not hollow): `gamma_one` (`γ_j (Id) = 1/2`), `sum_gamma_one`
+(`∑_j γ_j (Id) = 3`), `average_step_one` (the average is the identity),
+`CStep_one` (`C (Id) = (2 · 3)² = 36`), `inverseDivergence_remainder_one` (`36 / (π λ)` per
+row), `inverseDivergence_remainder_one_total` (`108 / (π λ)` over the three rows, any
+`N ≠ 0`), `inverseDivergence_remainder_one_total_one` (`108 / (π √2)` at `N = 1`),
+`step_one_ne_zero` (the step is not the zero field).
+
+Changes against the blueprint text, all of surface:
+
+- The original blueprint wrote `γ_j(R) B_{k_j} e^{iλ k_j·x}`. CI1's exponent needs an integer wave
+  vector, and CI3's `k_j` have length `√2`, so the frequency magnitude is `λ = |N| √2` for a
+  nonzero integer `N`.
+- **Frequency magnitude.** The uncompiled draft used `N √2`. For `N < 0`, the resulting
+  inequality `N √2 ≤ ‖ξ‖` holds trivially by nonnegativity of the norm and supplies no
+  positive cutoff for the CI5 estimate. Using `λ = |N| √2` gives a positive cutoff for every
+  `N ≠ 0`. The lower bound `remainder_freq_lower` holds for all integers `N`.
+- The torus: CI1 is on `(ℝ/2πℤ)³`, CI2 and CI5 on `(ℝ/ℤ)³`. The bridge is the scaling
+  `x ↦ 2πx`: `mode_eq_wave` (CI1's plane wave is CI2's wave), `pderiv_scale`,
+  `divergence_scale`. The average is CI2's integral over `Torus 3` for the normalised Haar
+  measure (`stepField_cfield` identifies `w` with CI2's trigonometric sum on the torus); it is
+  not stated as an integral over a cube in `ℝ³`.
+- **"No `k_i + k_j` coincidences" is false for CI3's six directions, even with both signs
+  positive**: `k₀ + k₃ = k₁ + k₄ = (2,0,0)` (`dir_sum_coincidence`) and
+  `k₁ + k₅ = k₂ + k₄ = (1,1,0)`; with mixed signs, `− k₂ − k₅ = k₃ − k₀ = (0,−2,0)`
+  (`mixed_sign_coincidence`). Since every wave has the common frequency `λ`, these
+  coincidences are present in the original ansatz `γ_j(R) B_{k_j} e^{iλ k_j·x}`; no choice of
+  `λ` removes them. They are not needed: CI2's `hinj` is pairwise distinctness of the twelve
+  wave vectors (`nu_inj`), and the estimate of CI7 (3) sums the `ℓ¹` norm over all ordered
+  pairs of waves, so coinciding sums only combine coefficients. What the non-resonance has to
+  and does give is the lower bound: every nonzero `± N k_a ± N k_b` has `|ξ| ≥ λ`.
+- CI5's `ℛ` acts on each row `f = rowPoly R N i` of the remainder, producing three symmetric
+  matrix fields. Each satisfies `div ℛ f = f + ∇ (Δ⁻¹ div f)` by
+  `div_inverseDivergence_remainder`. The Beltrami identity `div (W ⊗ W) = ∇ (|W|²/2)` is
+  proved by De Lellis and Székelyhidi. [Proposition 3.1](https://arxiv.org/pdf/1202.1751)
+- As in CI5, the estimate is on Fourier coefficients (`ℓ¹` of Frobenius norms, constant
+  `1/π`), with no statement about the size of the evaluated field.
+- **The constant for `R = Id` is `36` per row, not `9`.** The uncompiled draft and its record
+  said `C (Id) = 9` and `27` in total. That is an arithmetic error: `γ_j (Id) = 1/2` for six
+  directions, so `∑_j γ_j = 3` and `C (Id) = (2 · 3)² = 36`. The compiler caught it: in build 6
+  the proof of `CStep_one : CStep 1 = 9` left the goal `False` (log: `1238:64: unsolved
+  goals ⊢ False`). The theorems now state 36 and 108.
+- The constant is not sharp. `C (R) = (∑_p γ_{p.1} (R))²` counts all ordered pairs of the
+  twelve waves, including the twelve pairs `q = flip p`, whose sum is the zero frequency and
+  which the remainder drops. For `R = Id` the row bound `l1_rowPoly_le` could therefore be
+  `36 − 12 · (1/2)² = 33`; the proved bound is the coarser 36. Sharpening it was not attempted.
+- Names added or changed against the `ci72` draft while compiling: `fin2` (a `Fin 2` case split;
+  `Fin.eq_zero_or_eq_one` does not exist in the pinned Mathlib), `sum_sq_smul_dir`, `toC2_eq_toC1`,
+  `re_mul_conj`, `norm_toLp_smul_fun` (`‖c • u‖` entrywise through `toLp`), `sum_gamma_one`,
+  `inverseDivergence_remainder_one_total_one`; `inverseDivergence_remainder_one_total` now
+  states `108 / (π λ)` for every `N ≠ 0`. The earlier draft also called a lemma `pos_sum_eq`;
+  it was never defined, is false (sums coincide, see above) and is not needed.
+
+Not done: the Euler–Reynolds identity with a velocity field (time dependence,
+`div (w ⊗ w − R)` as a gradient), the sharp constant above, and the operator norm. A CI6
+commit (`EulerReynolds.lean`) reached `origin/main` while this job ran; this branch is based on
+the earlier `ci72` commit and neither contains nor imports it.

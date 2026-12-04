@@ -11,20 +11,22 @@ Buckmaster–De Lellis–Székelyhidi–Vicol arXiv:1701.08678; Bruè–De Lelli
 What is proved here, in words.
 
 * A test function is a vector field `φ` on `T^d × ℝ` that is differentiable in time and
-  along every coordinate circle of the torus, with bounded data, and that vanishes
+  along every coordinate circle of the torus, with bounded measurable partials, and that vanishes
   outside the open time interval `(0, T)`.  No chart is used: the spatial derivative
-  `dx (x, t) i j` is the derivative of `s ↦ φ (x + s e_j, t) i` at `s = 0`, i.e. the
-  `j`-th partial derivative of `φ (·, t) i` at the point `x` itself.
+  `dx (x, t) i j` is the derivative of `s ↦ φ (x + s e_i, t) j` at `s = 0`, i.e. the
+  `i`-th partial derivative of `φ (·, t) j` at the point `x` itself.
 * A scalar test function `ψ` is a real function differentiable along every coordinate
   circle, with bounded measurable derivative `dψ` (same convention: derivative at
   `s = 0`); no support condition.
 * `WeakEulerReynolds v p R`: `v, p, R` are integrable on the closed cylinder, for
   every test function `φ`,
-  `∫ (v · ∂_t φ + (v ⊗ v) : ∇φ − p div φ + R : ∇φ) = 0`, and `v` is weakly
+  `∫ (v · ∂_t φ + (v ⊗ v) : ∇φ + p div φ − R : ∇φ) = 0`, the weak form of
+  `∂_t v + div(v ⊗ v) + ∇p = div R`. The velocity is weakly
   divergence-free: `∫ ∑_i v_i ∂_i ψ = 0` over the cylinder for every scalar test
   function `ψ`.
 * `eulerReynolds_limit`: if `(v q, p q, R q)` are weak Euler–Reynolds solutions,
-  `v q → v` uniformly on the cylinder, `p q → p` in `L¹`, and `R q → 0` uniformly, then
+  `v q → v` uniformly on the cylinder, `p q → p` in `L¹` on the cylinder, both limits
+  are globally measurable, and `R q → 0` uniformly on the whole domain, then
   `(v, p, 0)` is a weak Euler–Reynolds solution, i.e. a weak Euler solution.  The
   incompressibility passes to the limit as well (it is linear in `v`).
 * The definition is not vacuous: zero data solve the system; the class of test
@@ -168,11 +170,12 @@ lemma isCompact_cylinder : IsCompact (Cylinder d T) := by
 lemma measure_cylinder_ne_top : volume (Cylinder d T) ≠ ⊤ :=
   isCompact_cylinder.measure_ne_top
 
-/-- A `C¹` test function on `T^d × ℝ`, vanishing outside `(0, T)` in time.
+/-- A vector test function on `T^d × ℝ`, differentiable in time and along every spatial
+coordinate, with bounded measurable partials and vanishing outside `(0, T)` in time.
 `dx (x, t) i j` is the derivative of `s ↦ f (x + s e_i, t) j` at `s = 0`: the `i`-th
 partial derivative of the `j`-th component at the point `(x, t)` (this is what
-`dx_deriv` states). The integrand's `(v ⊗ v) : ∇φ` and `div φ` do not depend on the
-index order; `R : ∇φ` does not either when `R` is symmetric. -/
+`dx_deriv` states). Stress contracts against this direction-first gradient, so
+`R : ∇φ = ∑ i, ∑ j, Rᵢⱼ ∂ᵢφⱼ` corresponds to `(div R)ⱼ = ∑ i, ∂ᵢ Rᵢⱼ`. -/
 structure TestFun (d : ℕ) (T : ℝ) where
   f : Space d × ℝ → Fin d → ℝ
   dt : Space d × ℝ → Fin d → ℝ
@@ -190,7 +193,7 @@ structure TestFun (d : ℕ) (T : ℝ) where
   dx_bound : ∀ z i j, |dx z i j| ≤ K
   time_support : ∀ (x : Space d) (t : ℝ), t ∉ Ioo 0 T → f (x, t) = 0
 
-/-- A scalar `C¹` test function on `T^d × ℝ`: differentiable along every coordinate
+/-- A scalar test function on `T^d × ℝ`: differentiable along every coordinate
 circle of the torus, with bounded measurable derivative.  `df (x, t) i` is the
 derivative of `s ↦ f (x + s e_i, t)` at `s = 0`.  No support condition is imposed. -/
 structure ScalarTestFun (d : ℕ) where
@@ -209,11 +212,11 @@ def divIntegrand (v : Space d × ℝ → Fin d → ℝ) (ψ : ScalarTestFun d)
     (z : Space d × ℝ) : ℝ := ∑ i, v z i * ψ.df z i
 
 /-- The weak Euler–Reynolds integrand:
-`v · ∂_t φ + (v ⊗ v) : ∇φ − p div φ + R : ∇φ`. -/
+`v · ∂_t φ + (v ⊗ v) : ∇φ + p div φ − R : ∇φ`. -/
 def erIntegrand (v : Space d × ℝ → Fin d → ℝ) (p : Space d × ℝ → ℝ)
     (R : Space d × ℝ → Fin d → Fin d → ℝ) (φ : TestFun d T) (z : Space d × ℝ) : ℝ :=
   (∑ i, v z i * φ.dt z i) + (∑ i, ∑ j, v z i * v z j * φ.dx z i j)
-    - p z * (∑ i, φ.dx z i i) + ∑ i, ∑ j, R z i j * φ.dx z i j
+    + p z * (∑ i, φ.dx z i i) - ∑ i, ∑ j, R z i j * φ.dx z i j
 
 /-- Weak Euler–Reynolds solution on the cylinder `T^d × [0, T]`: the weak
 Euler–Reynolds relation for every vector test function, and weak incompressibility
@@ -254,7 +257,7 @@ lemma erIntegrand_eq (v : Space d × ℝ → Fin d → ℝ) (p : Space d × ℝ 
     (R : Space d × ℝ → Fin d → Fin d → ℝ) (vlim : Space d × ℝ → Fin d → ℝ)
     (plim : Space d × ℝ → ℝ) (φ : TestFun d T) (z : Space d × ℝ) :
     erIntegrand v p R φ z = erIntegrand vlim plim 0 φ z
-      + (linDiff v vlim φ z + (quadDiff v vlim φ z + (stressDiff R φ z - pressDiff p plim φ z))) := by
+      + (linDiff v vlim φ z + (quadDiff v vlim φ z + (pressDiff p plim φ z - stressDiff R φ z))) := by
   have h1 : (∑ i, v z i * φ.dt z i) - ∑ i, vlim z i * φ.dt z i = linDiff v vlim φ z := by
     rw [← Finset.sum_sub_distrib]
     simp only [linDiff, sub_mul]
@@ -500,8 +503,9 @@ lemma tendsto_zero_of_le {f g : ℕ → ℝ} (hg : Tendsto g atTop (𝓝 0)) (h 
 /-! ### The passage to the limit -/
 
 /-- **Passage to the limit.**  Let `(v q, p q, R q)` be weak Euler–Reynolds solutions on
-`T^d × [0, T]`.  If `v q → v` uniformly on the cylinder, `p q → p` in `L¹` (with `p`
-measurable and `p q − p` integrable), and `R q → 0` uniformly, then `(v, p, 0)` is a weak
+`T^d × [0, T]`. If `v q → v` uniformly on the cylinder, `p q → p` in `L¹` on the
+cylinder (with integrable absolute differences), `v` and `p` are globally measurable, and
+`R q → 0` uniformly on the whole domain, then `(v, p, 0)` is a weak
 Euler–Reynolds solution, i.e. `v, p` is a weak Euler solution.  This includes weak
 incompressibility of `v`. -/
 theorem eulerReynolds_limit
@@ -642,35 +646,35 @@ theorem eulerReynolds_limit
   have hdiff (q : ℕ) (hqv : ∀ z ∈ Cylinder d T, n1 (v q z - vlim z) ≤ 1)
       (hqR : ∀ z i j, |R q z i j| ≤ 1) :
       Integrable (fun z => linDiff (v q) vlim φ z
-        + (quadDiff (v q) vlim φ z + (stressDiff (R q) φ z - pressDiff (p q) plim φ z)))
+        + (quadDiff (v q) vlim φ z + (pressDiff (p q) plim φ z - stressDiff (R q) φ z)))
         (volume.restrict (Cylinder d T)) :=
-    ((hA q 1 hqv).1).add ((hB q hqv).1 |>.add ((hD q hqR).1.sub (hC q).1))
+    ((hA q 1 hqv).1).add ((hB q hqv).1 |>.add ((hC q).1.sub (hD q hqR).1))
   have main (q : ℕ) (hqv : ∀ z ∈ Cylinder d T, n1 (v q z - vlim z) ≤ 1)
       (hqR : ∀ z i j, |R q z i j| ≤ 1) :
       Integrable (fun z => erIntegrand vlim plim 0 φ z) (volume.restrict (Cylinder d T)) ∧
         (∫ z in Cylinder d T, erIntegrand vlim plim 0 φ z ∂volume)
           + ((∫ z in Cylinder d T, linDiff (v q) vlim φ z ∂volume)
             + ((∫ z in Cylinder d T, quadDiff (v q) vlim φ z ∂volume)
-              + ((∫ z in Cylinder d T, stressDiff (R q) φ z ∂volume)
-                - ∫ z in Cylinder d T, pressDiff (p q) plim φ z ∂volume))) = 0 := by
+              + ((∫ z in Cylinder d T, pressDiff (p q) plim φ z ∂volume)
+                - ∫ z in Cylinder d T, stressDiff (R q) φ z ∂volume))) = 0 := by
     have hIint : Integrable (fun z => erIntegrand vlim plim 0 φ z) (volume.restrict (Cylinder d T)) :=
       (((hsol q).integral φ).1.sub (hdiff q hqv hqR)).congr (Filter.Eventually.of_forall fun z => by
         show erIntegrand (v q) (p q) (R q) φ z
           - (linDiff (v q) vlim φ z + (quadDiff (v q) vlim φ z
-            + (stressDiff (R q) φ z - pressDiff (p q) plim φ z))) = erIntegrand vlim plim 0 φ z
+            + (pressDiff (p q) plim φ z - stressDiff (R q) φ z))) = erIntegrand vlim plim 0 φ z
         rw [erIntegrand_eq (v q) (p q) (R q) vlim plim φ z]
         ring)
     refine ⟨hIint, ?_⟩
     have h0 := ((hsol q).integral φ).2
     simp only [erIntegrand_eq (v q) (p q) (R q) vlim plim φ] at h0
-    have hS1 : Integrable (fun z => stressDiff (R q) φ z - pressDiff (p q) plim φ z)
-        (volume.restrict (Cylinder d T)) := (hD q hqR).1.sub (hC q).1
+    have hS1 : Integrable (fun z => pressDiff (p q) plim φ z - stressDiff (R q) φ z)
+        (volume.restrict (Cylinder d T)) := (hC q).1.sub (hD q hqR).1
     have hS2 : Integrable (fun z => quadDiff (v q) vlim φ z
-        + (stressDiff (R q) φ z - pressDiff (p q) plim φ z))
+        + (pressDiff (p q) plim φ z - stressDiff (R q) φ z))
         (volume.restrict (Cylinder d T)) := (hB q hqv).1.add hS1
     rw [integral_add hIint (hdiff q hqv hqR),
       integral_add (hA q 1 hqv).1 hS2, integral_add (hB q hqv).1 hS1,
-      integral_sub (hD q hqR).1 (hC q).1] at h0
+      integral_sub (hC q).1 (hD q hqR).1] at h0
     exact h0
   -- each term tends to zero
   have tA : Tendsto (fun q => ∫ z in Cylinder d T, linDiff (v q) vlim φ z ∂volume)
@@ -754,9 +758,9 @@ theorem eulerReynolds_limit
           mul_shuffle2 _ _ _ ε _
   have tS : Tendsto (fun q => (∫ z in Cylinder d T, linDiff (v q) vlim φ z ∂volume)
       + ((∫ z in Cylinder d T, quadDiff (v q) vlim φ z ∂volume)
-        + ((∫ z in Cylinder d T, stressDiff (R q) φ z ∂volume)
-          - ∫ z in Cylinder d T, pressDiff (p q) plim φ z ∂volume))) atTop (𝓝 0) := by
-    simpa using tA.add (tB.add (tD.sub tC))
+        + ((∫ z in Cylinder d T, pressDiff (p q) plim φ z ∂volume)
+          - ∫ z in Cylinder d T, stressDiff (R q) φ z ∂volume))) atTop (𝓝 0) := by
+    simpa using tA.add (tB.add (tC.sub tD))
   -- combine
   have hboth := hgood.and hgoodR
   obtain ⟨M, hM⟩ := eventually_atTop.1 hboth

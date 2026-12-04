@@ -344,6 +344,292 @@ theorem einstein_divergence_zero (b : Fin d) : ev p (divTensor m (einsteinTensor
   simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   linear_combination -(1/2 : ℝ) * ev p (D b (scalarCurvature m)) * hs
 
+/-! ## Covariant Riemann tensor and second Bianchi at a normal point (Stage 1) -/
+
+/-- The `(0,4)` covariant Riemann curvature tensor `R_{abct} = ∑_e g_{ae} R^e_{bct}`.
+Matches Physlib #2259's `covariantRiemannComp` index order `(ρ, σ, μ, ν) = (a, b, c, t)`
+when the metric components agree; flipping signature from mostly-plus to mostly-minus
+leaves `riemann` unchanged and negates `covariantRiemann`. -/
+def covariantRiemann (m : Metric d) (a b c t : Fin d) : Scalar d :=
+  ∑ e, m.g a e * riemann m e b c t
+
+/-- Metric compatibility of the Christoffel symbols of the first kind:
+`Γ_{a,cb} + Γ_{b,ca} = ∂_c g_{ab}`. -/
+theorem firstKind_add_swap (m : Metric d) (a b c : Fin d) :
+    firstKind m a c b + firstKind m b c a = D c (m.g a b) := by
+  simp only [firstKind, m.symm b a, m.symm b c, m.symm c a]
+  have hhalf : C (1/2 : ℝ) + C (1/2 : ℝ) = (1 : Scalar d) := by
+    apply Subtype.ext; funext _; change (1/2 : ℝ) + 1/2 = 1; norm_num
+  linear_combination (D c (m.g a b)) * hhalf
+
+/-- Lowering the upper index of `gamma` recovers `firstKind`. -/
+theorem g_mul_gamma (m : Metric d) (a b c : Fin d) :
+    ∑ e, m.g a e * gamma m e b c = firstKind m a b c := by
+  simp only [gamma, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  have hmul (f : Fin d) :
+      ∑ e, m.g a e * (m.inv e f * firstKind m f b c) =
+        (m.g * m.inv) a f * firstKind m f b c := by
+    simp only [Matrix.mul_apply, Finset.sum_mul, mul_assoc]
+  simp_rw [hmul, m.inverse, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+/-- Express the covariant Riemann tensor purely in terms of `firstKind` and `m.inv`. -/
+theorem covariantRiemann_eq_firstKind (m : Metric d) (a b c t : Fin d) :
+    covariantRiemann m a b c t =
+      (D c (firstKind m a t b) - D t (firstKind m a c b)) -
+        ∑ e, ∑ f, m.inv e f *
+          (firstKind m e c a * firstKind m f t b - firstKind m e t a * firstKind m f c b) := by
+  have half (u v : Fin d) :
+      (∑ e, m.g a e * D u (gamma m e v b)) +
+        ∑ e, m.g a e * ∑ f, gamma m e u f * gamma m f v b =
+        D u (firstKind m a v b) -
+          ∑ e, ∑ f, m.inv e f * (firstKind m e u a * firstKind m f v b) := by
+    have hD : D u (firstKind m a v b) =
+        ∑ e, (D u (m.g a e) * gamma m e v b + m.g a e * D u (gamma m e v b)) := by
+      rw [← g_mul_gamma m a v b, map_sum]
+      exact Finset.sum_congr rfl fun e _ => D_mul u (m.g a e) (gamma m e v b)
+    have hquad :
+        (∑ e, m.g a e * ∑ f, gamma m e u f * gamma m f v b) =
+          ∑ f, firstKind m a u f * gamma m f v b := by
+      simp_rw [Finset.mul_sum]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun f _ => ?_
+      simp_rw [← mul_assoc, ← Finset.sum_mul, g_mul_gamma]
+    have hsub :
+        (∑ e, D u (m.g a e) * gamma m e v b) - ∑ f, firstKind m a u f * gamma m f v b =
+          ∑ e, ∑ f, m.inv e f * (firstKind m e u a * firstKind m f v b) := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      rw [← firstKind_add_swap m a e u]
+      have h1 : (firstKind m a u e + firstKind m e u a) * gamma m e v b -
+          firstKind m a u e * gamma m e v b = firstKind m e u a * gamma m e v b := by ring
+      rw [h1, gamma, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun f _ => by ring
+    rw [Finset.sum_add_distrib] at hD
+    rw [hquad]
+    linear_combination -hD - hsub
+  have hc := half c t
+  have ht := half t c
+  have hexp : covariantRiemann m a b c t =
+      ((∑ e, m.g a e * D c (gamma m e t b)) +
+          ∑ e, m.g a e * ∑ f, gamma m e c f * gamma m f t b) -
+      ((∑ e, m.g a e * D t (gamma m e c b)) +
+          ∑ e, m.g a e * ∑ f, gamma m e t f * gamma m f c b) := by
+    simp only [covariantRiemann, riemann, mul_add, mul_sub, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib]
+    ring
+  rw [hexp, hc, ht]
+  have hsum :
+      (∑ e, ∑ f, m.inv e f * (firstKind m e c a * firstKind m f t b -
+          firstKind m e t a * firstKind m f c b)) =
+      (∑ e, ∑ f, m.inv e f * (firstKind m e c a * firstKind m f t b)) -
+      (∑ e, ∑ f, m.inv e f * (firstKind m e t a * firstKind m f c b)) := by
+    simp only [mul_sub, Finset.sum_sub_distrib]
+  rw [hsum]
+  ring
+
+theorem covariantRiemann_skew_last (m : Metric d) (a b c t : Fin d) :
+    covariantRiemann m a b c t = -covariantRiemann m a b t c := by
+  simp only [covariantRiemann, riemann_skew m _ b c t, mul_neg, Finset.sum_neg_distrib]
+
+theorem covariantRiemann_first_bianchi (m : Metric d) (a b c t : Fin d) :
+    covariantRiemann m a b c t + covariantRiemann m a c t b + covariantRiemann m a t b c = 0 := by
+  simp only [covariantRiemann, ← Finset.sum_add_distrib, ← mul_add, first_bianchi, mul_zero,
+    Finset.sum_const_zero]
+
+/-- Antisymmetry of the covariant Riemann tensor in its first pair of indices,
+holding at every point of the chart. -/
+theorem covariantRiemann_skew_first (m : Metric d) (a b c t : Fin d) :
+    covariantRiemann m a b c t = -covariantRiemann m b a c t := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [covariantRiemann_eq_firstKind m a b c t, covariantRiemann_eq_firstKind m b a c t]
+  have hlin :
+      (D c (firstKind m a t b) - D t (firstKind m a c b)) +
+      (D c (firstKind m b t a) - D t (firstKind m b c a)) = 0 := by
+    simp only [firstKind, map_add, map_sub, D_mul, D_const, zero_mul, zero_add]
+    rw [m.symm b a, m.symm b t, m.symm b c, m.symm t a, m.symm c a, m.symm c b, m.symm t b,
+      D_comm t c (m.g a b), D_comm t b (m.g a c), D_comm c b (m.g a t)]
+    ring
+  have hquad :
+      (∑ e, ∑ f, m.inv e f *
+          (firstKind m e c a * firstKind m f t b - firstKind m e t a * firstKind m f c b)) +
+      (∑ e, ∑ f, m.inv e f *
+          (firstKind m e c b * firstKind m f t a - firstKind m e t b * firstKind m f c a)) = 0 := by
+    have hswap :
+        (∑ e, ∑ f, m.inv e f *
+          (firstKind m e c b * firstKind m f t a - firstKind m e t b * firstKind m f c a)) =
+        -(∑ e, ∑ f, m.inv e f *
+          (firstKind m e c a * firstKind m f t b - firstKind m e t a * firstKind m f c b)) := by
+      rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun f _ => ?_
+      rw [m.invSymm f e]
+      ring
+    rw [hswap, add_neg_cancel]
+  linear_combination hlin - hquad
+
+/-- Pair exchange symmetry `R_{abct} = R_{ctab}` of the covariant Riemann tensor. -/
+theorem covariantRiemann_pair_symm (m : Metric d) (a b c t : Fin d) :
+    covariantRiemann m a b c t = covariantRiemann m c t a b := by
+  apply Subtype.ext
+  funext x
+  let R (p q r s : Fin d) : ℝ := ev x (covariantRiemann m p q r s)
+  have b1 : R a b c t + R a c t b + R a t b c = 0 := by
+    simpa [R] using congrArg (ev x) (covariantRiemann_first_bianchi m a b c t)
+  have b2 : R b c t a + R b t a c + R b a c t = 0 := by
+    simpa [R] using congrArg (ev x) (covariantRiemann_first_bianchi m b c t a)
+  have b3 : R c t a b + R c a b t + R c b t a = 0 := by
+    simpa [R] using congrArg (ev x) (covariantRiemann_first_bianchi m c t a b)
+  have b4 : R t a b c + R t b c a + R t c a b = 0 := by
+    simpa [R] using congrArg (ev x) (covariantRiemann_first_bianchi m t a b c)
+  have sf : ∀ p q r s, R p q r s = -R q p r s := fun p q r s => by
+    simpa [R] using congrArg (ev x) (covariantRiemann_skew_first m p q r s)
+  have sl : ∀ p q r s, R p q r s = -R p q s r := fun p q r s => by
+    simpa [R] using congrArg (ev x) (covariantRiemann_skew_last m p q r s)
+  have h1 := sf b a c t
+  have h2 := sf c a b t
+  have h3 := sl a c b t
+  have h4 := sf t a b c
+  have h5 := sf b c t a
+  have h6 := sl c b a t
+  have h7 := sf t b c a
+  have h8 := sl b t c a
+  have h9 := sf t c a b
+  have h10 := sl c t b a
+  change R a b c t = R c t a b
+  linarith
+
+include n in
+/-- First partial derivative of the `(1,3)` Riemann tensor at a normal point. -/
+theorem riemann_partial_normal (u a b c t : Fin d) :
+    ev p (D u (riemann m a b c t)) =
+      ev p (D u (D c (gamma m a t b))) - ev p (D u (D t (gamma m a c b))) := by
+  simp [riemann, gamma_zero n]
+
+include n in
+/-- First partial derivative of the `(0,4)` covariant Riemann tensor at a normal point. -/
+theorem covariantRiemann_partial_normal (u a b c t : Fin d) :
+    ev p (D u (covariantRiemann m a b c t)) =
+      sign a * ev p (D u (riemann m a b c t)) := by
+  simp [covariantRiemann, n.metric_at, n.dg_zero, ite_mul]
+
+include n in
+/-- **Stage 1 (Second Bianchi identity at a normal point).**
+At a normal point `p`, the Christoffel symbols vanish so the covariant derivative of the
+Riemann tensor reduces to its coordinate partial, and the cyclic sum of partials in
+`(u, c, t)` vanishes by Schwarz symmetry of mixed second derivatives. -/
+theorem second_bianchi_normal (u a b c t : Fin d) :
+    ev p (D u (riemann m a b c t) + D c (riemann m a b t u) + D t (riemann m a b u c)) = 0 := by
+  simp only [map_add, riemann_partial_normal n]
+  rw [D_comm c u (gamma m a t b), D_comm t u (gamma m a c b), D_comm t c (gamma m a u b)]
+  ring
+
+include n in
+/-- Covariant `(0,4)` form of the second Bianchi identity at a normal point. -/
+theorem covariant_second_bianchi_normal (u a b c t : Fin d) :
+    ev p (D u (covariantRiemann m a b c t) + D c (covariantRiemann m a b t u) +
+      D t (covariantRiemann m a b u c)) = 0 := by
+  simp only [map_add, covariantRiemann_partial_normal n, ← mul_add]
+  have h := second_bianchi_normal n u a b c t
+  simp only [map_add] at h
+  rw [h, mul_zero]
+
+/-! ## Contracted Bianchi from second Bianchi at a normal point (Stage 2) -/
+
+theorem sign_mul_self (a : Fin d) : sign a * sign a = 1 := by
+  unfold sign; split <;> norm_num
+
+include n in
+/-- Differentiating first-pair skew of `covariantRiemann` at a normal point relates
+partials of `R^a_{bct}` and `R^b_{act}` via `sign`. -/
+theorem riemann_partial_skew_first_normal (u a b c t : Fin d) :
+    sign a * ev p (D u (riemann m a b c t)) = -(sign b * ev p (D u (riemann m b a c t))) := by
+  have h := congrArg (fun f => ev p (D u f)) (covariantRiemann_skew_first m a b c t)
+  simp only [map_neg, covariantRiemann_partial_normal n] at h
+  exact h
+
+/-- Once-contracted second Bianchi identity at a point `p`, derived purely from an
+assumed cyclic derivative identity (`second_bianchi_normal`) and `riemann_skew`. -/
+theorem once_contracted_bianchi_of_second_bianchi
+    (hBianchi : ∀ u a b c t,
+      ev p (D u (riemann m a b c t) + D c (riemann m a b t u) + D t (riemann m a b u c)) = 0)
+    (u b t : Fin d) :
+    ev p (D u (ricci m b t)) - ev p (D t (ricci m b u)) +
+      ∑ a, ev p (D a (riemann m a b t u)) = 0 := by
+  have hsum : ∑ a : Fin d,
+      ev p (D u (riemann m a b a t) + D a (riemann m a b t u) + D t (riemann m a b u a)) = 0 :=
+    Finset.sum_eq_zero fun a _ => hBianchi u a b a t
+  have h1 : (∑ a : Fin d, ev p (D u (riemann m a b a t))) = ev p (D u (ricci m b t)) := by
+    simp only [ricci, map_sum]
+  have h3 : (∑ a : Fin d, ev p (D t (riemann m a b u a))) = -ev p (D t (ricci m b u)) := by
+    simp only [ricci, map_sum, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [riemann_skew m a b u a, map_neg, map_neg]
+  simp only [map_add, Finset.sum_add_distrib] at hsum
+  rw [h1, h3] at hsum
+  linarith
+
+include n in
+/-- Twice-contracted Bianchi identity `∇^a R_{au} = (1/2) ∂_u R` at a normal point,
+routed through `second_bianchi_normal` rather than `jet_cancellation`. -/
+theorem contracted_bianchi_of_second_bianchi
+    (hBianchi : ∀ u a b c t,
+      ev p (D u (riemann m a b c t) + D c (riemann m a b t u) + D t (riemann m a b u c)) = 0)
+    (u : Fin d) :
+    ev p (divTensor m (ricci m) u) = (1/2 : ℝ) * ev p (D u (scalarCurvature m)) := by
+  have hsum : ∑ b : Fin d, sign b * (ev p (D u (ricci m b b)) - ev p (D b (ricci m b u)) +
+      ∑ a, ev p (D a (riemann m a b b u))) = 0 :=
+    Finset.sum_eq_zero fun b _ => by
+      rw [once_contracted_bianchi_of_second_bianchi hBianchi u b b, mul_zero]
+  have hthird : (∑ b : Fin d, sign b * ∑ a : Fin d, ev p (D a (riemann m a b b u))) =
+      -ev p (divTensor m (ricci m) u) := by
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm, div_normal n, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    have hinner : (∑ b : Fin d, sign b * ev p (D a (riemann m a b b u))) =
+        -(sign a * ∑ b : Fin d, ev p (D a (riemann m b a b u))) := by
+      rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      have hskew := riemann_partial_skew_first_normal n a a b b u
+      have hsa := sign_mul_self a
+      have hsb := sign_mul_self b
+      linear_combination sign a * sign b * hskew
+        - (sign b * ev p (D a (riemann m a b b u))) * hsa
+        - (sign a * ev p (D a (riemann m b a b u))) * hsb
+    rw [hinner]
+    simp only [ricci, map_sum]
+  simp only [mul_add, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib] at hsum
+  rw [← scalar_partial_normal n u, ← div_normal n (ricci m) u, hthird] at hsum
+  linarith
+
+include n in
+/-- **Stage 2 (Contracted Bianchi / divergence-free Einstein tensor from second Bianchi).**
+Given `NormalAt m p` and the normal-point second Bianchi identity, the coordinate
+divergence of `einsteinTensor m` vanishes at `p`. -/
+theorem einstein_divergence_zero_of_second_bianchi
+    (hBianchi : ∀ u a b c t,
+      ev p (D u (riemann m a b c t) + D c (riemann m a b t u) + D t (riemann m a b u c)) = 0)
+    (b : Fin d) :
+    ev p (divTensor m (einsteinTensor m) b) = 0 := by
+  have h := contracted_bianchi_of_second_bianchi n hBianchi b
+  rw [div_normal n] at h ⊢
+  have hs := sign_mul_self b
+  have hc : ev p (C (1/2)) = 1/2 := rfl
+  simp only [einsteinTensor, map_sub, D_mul, D_const, zero_mul, zero_add, map_add, map_mul,
+    n.dg_zero, mul_zero, add_zero, n.metric_at, hc, mul_sub, Finset.sum_sub_distrib]
+  rw [h]
+  simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  linear_combination -(1/2 : ℝ) * ev p (D b (scalarCurvature m)) * hs
+
+include n in
+/-- Specialisation of `einstein_divergence_zero_of_second_bianchi` to the proved
+`second_bianchi_normal`. -/
+theorem einstein_divergence_zero_via_second_bianchi (b : Fin d) :
+    ev p (divTensor m (einsteinTensor m) b) = 0 :=
+  einstein_divergence_zero_of_second_bianchi n (second_bianchi_normal n) b
+
 /-! ## Expansion of an affinely parametrized congruence -/
 
 abbrev Velocity (d : ℕ) := Fin d → Scalar d
@@ -569,6 +855,19 @@ theorem scalar_eq_frame_trace :
     ev p (scalarCurvature m) = minkowskiTrace (atPoint p (ricci m)) := by
   simp [scalarCurvature, n.inverse_at, ite_mul, minkowskiTrace, minkowskiMatrix, Matrix.trace,
     Matrix.diag, Matrix.diagonal_mul, atPoint, sign]
+
+include n in
+/-- At a normal point, `einsteinTensor` agrees with the frame Einstein matrix formed
+from `minkowskiTrace` via `scalar_eq_frame_trace`. -/
+theorem einsteinTensor_atPoint_eq :
+    atPoint p (einsteinTensor m) =
+      atPoint p (ricci m) -
+        ((1/2 : ℝ) * minkowskiTrace (atPoint p (ricci m))) • minkowskiMatrix d := by
+  ext a b
+  have hs := scalar_eq_frame_trace n
+  have hc : ev p (C (1/2)) = 1/2 := rfl
+  simp only [atPoint, einsteinTensor, map_sub, map_mul, hc, hs, n.metric_at,
+    Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, minkowskiMatrix, Matrix.diagonal_apply, sign]
 
 structure Region (M : Type*) (d : ℕ) extends Frames M d where
   T : M → Matrix (Fin d) (Fin d) ℝ
@@ -928,6 +1227,23 @@ end Unification.Geometry
 #print axioms Unification.Geometry.scalar_partial_normal
 #print axioms Unification.Geometry.contracted_bianchi_normal
 #print axioms Unification.Geometry.einstein_divergence_zero
+#print axioms Unification.Geometry.firstKind_add_swap
+#print axioms Unification.Geometry.g_mul_gamma
+#print axioms Unification.Geometry.covariantRiemann_eq_firstKind
+#print axioms Unification.Geometry.covariantRiemann_skew_last
+#print axioms Unification.Geometry.covariantRiemann_first_bianchi
+#print axioms Unification.Geometry.covariantRiemann_skew_first
+#print axioms Unification.Geometry.covariantRiemann_pair_symm
+#print axioms Unification.Geometry.riemann_partial_normal
+#print axioms Unification.Geometry.covariantRiemann_partial_normal
+#print axioms Unification.Geometry.second_bianchi_normal
+#print axioms Unification.Geometry.covariant_second_bianchi_normal
+#print axioms Unification.Geometry.riemann_partial_skew_first_normal
+#print axioms Unification.Geometry.once_contracted_bianchi_of_second_bianchi
+#print axioms Unification.Geometry.contracted_bianchi_of_second_bianchi
+#print axioms Unification.Geometry.einstein_divergence_zero_of_second_bianchi
+#print axioms Unification.Geometry.einstein_divergence_zero_via_second_bianchi
+#print axioms Unification.Geometry.einsteinTensor_atPoint_eq
 #print axioms Unification.Geometry.deformation_normal
 #print axioms Unification.Geometry.deformation_commutator
 #print axioms Unification.Geometry.expansion_transport

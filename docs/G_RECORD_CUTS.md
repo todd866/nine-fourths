@@ -181,3 +181,148 @@ Read as texts, on ar5iv or the arXiv HTML, on 4 December 2026: Donnelly and Wall
 Resolved on the arXiv API the same day, and not opened past the abstract: Kabat, [arXiv:hep-th/9503016](https://arxiv.org/abs/hep-th/9503016); Donnelly and Wall, [arXiv:1206.5831](https://arxiv.org/abs/1206.5831); Donnelly, Michel, and Wall, [arXiv:1611.05920](https://arxiv.org/abs/1611.05920); Donnelly, [arXiv:1109.0036](https://arxiv.org/abs/1109.0036) and [arXiv:1406.7304](https://arxiv.org/abs/1406.7304); Buividovich and Polikarpov, [arXiv:0806.3376](https://arxiv.org/abs/0806.3376) and [arXiv:0802.4247](https://arxiv.org/abs/0802.4247); Ghosh, Soni, and Trivedi, [arXiv:1501.02593](https://arxiv.org/abs/1501.02593); Soni and Trivedi, [arXiv:1510.07455](https://arxiv.org/abs/1510.07455); Donnelly and Freidel, [arXiv:1601.04744](https://arxiv.org/abs/1601.04744); Fursaev and Miele, [arXiv:hep-th/9605153](https://arxiv.org/abs/hep-th/9605153); Solodukhin, [arXiv:1502.03758](https://arxiv.org/abs/1502.03758); Dvali, [arXiv:0706.2050](https://arxiv.org/abs/0706.2050), abstract re-resolved, body as read in the survey; Dvali and Redi, [arXiv:0710.4344](https://arxiv.org/abs/0710.4344); Dvali and Solodukhin, [arXiv:0806.3976](https://arxiv.org/abs/0806.3976); Visser, [arXiv:gr-qc/0204062](https://arxiv.org/abs/gr-qc/0204062), record re-resolved, formula as transcribed in the survey. Solodukhin’s 2011 review was not re-opened. Its minimal-field equality is used as transcribed in the survey.
 
 The ledger path was missing. The API queries that returned no Huang record are stated in section 1. No other literature search was completed.
+
+## 7. The graviton check
+
+This section runs the check named in section 6 under the Direction at the top of this note. Gravity is upstream of measurement: \(G\) is given and sets the per-area record budget \(\eta = 1/(4\hbar G)\) (written \(1/(4G)\) below in \(\hbar = 1\) units). Record types are shares of that budget. The check does not build \(G\) as a sum of record densities. It asks whether the graviton’s on-shell horizon share in Blommaert and Colin-Ellerin, \(S_{\mathrm{graviton}} = -5A/(24\pi\epsilon^{2})\), matches the graviton’s own one-loop shift \(\Delta(A/(4G))\) in the same heat-kernel proper-time regularisation with lower limit \(\epsilon^{2}\).
+
+**Result.** They do not match. In four dimensions, the Blommaert–Colin-Ellerin bracket is \(-\tfrac{5}{3}\), giving \(S_{\mathrm{graviton}} = -5A/(24\pi\epsilon^{2})\). In the same de Donder gauge and proper-time scheme, Solodukhin’s off-shell one-loop shift for linear metric perturbations has bracket \(-\tfrac{23}{3}\), giving \(\Delta(A/(4G)) = -23A/(24\pi\epsilon^{2})\). The ratio is \(S_{\mathrm{graviton}} / \Delta(A/(4G)) = \tfrac{5}{23}\) (inverse ratio \(\tfrac{23}{5} = 4.6\)). In Falls’s gauge-independent off-shell parameterisation on an Einstein space, the bracket is \(-\tfrac{8}{3}\), giving \(\Delta(A/(4G)) = -A/(3\pi\epsilon^{2})\), with ratio \(\tfrac{5}{8}\) (inverse ratio \(\tfrac{8}{5} = 1.6\)). Both the overall negative sign and the bulk piece (\(+\tfrac{1}{3}\)) agree across all three calculations (corresponding to antiscreening of Newton’s constant in the two off-shell renormalisation calculations, Solodukhin and Falls; Blommaert and Colin-Ellerin compute only the conical entropy and do not evaluate \(\Delta(1/G)\)). The contact piece does not.
+
+### 7.1 Sources opened and heat-kernel coefficients
+
+Fursaev and Miele, Solodukhin, and Blommaert and Colin-Ellerin were read in full on ar5iv HTML and checked against the arXiv PDFs on 4 December 2026. Falls was read on ar5iv HTML (sections I–III and V–XI) the same day. All four bibliographic records were verified against the arXiv API on 4 December 2026.
+
+**Fursaev and Miele.** Dmitri V. Fursaev and Gennaro Miele, “Cones, Spins and Heat Kernels”, *Nucl. Phys. B* **484**, 697–723 (1997), [arXiv:hep-th/9605153](https://arxiv.org/abs/hep-th/9605153), [doi:10.1016/S0550-3213(96)00631-1](https://doi.org/10.1016/S0550-3213(96)00631-1). Verified via arXiv API, ar5iv HTML, and PDF.
+
+They expand \(\mathrm{Tr}\,K^{(j)}(s) = (4\pi s)^{-d/2}(A_{0}^{(j)} + s A_{1}^{(j)} + \cdots)\) in eq. (1.2). For spin \(2\) they study the Lichnerowicz operator \(\Delta^{(2)} h_{\mu\nu} = (-\nabla^{2}\delta_{\mu}^{\rho}\delta_{\nu}^{\sigma} + R_{\mu}{}^{\rho}\delta_{\nu}^{\sigma} + R_{\nu}{}^{\sigma}\delta_{\mu}^{\rho} - 2 R_{\mu}{}^{\rho}{}_{\nu}{}^{\sigma})h_{\rho\sigma}\) on symmetric rank-2 tensors (\(N^{(2)} = d(d+1)/2\)), eq. (2.4), which governs the linearised Ricci tensor \(\delta_{1} R_{\mu\nu} = \tfrac{1}{2}\Delta^{(2)}h_{\mu\nu}\) in harmonic gauge \(\nabla^{\mu}(h_{\mu\nu} - \tfrac{1}{2}g_{\mu\nu}h^{\sigma}_{\sigma}) = 0\), eq. (3.13). On a smooth manifold without boundary, \(A_{1}^{(j)} = c^{(j)}\int R\), eqs. (2.6) and (5.2), with eq. (5.3):
+
+\[
+c^{(0)} = \frac{1}{6}, \qquad c^{(1)} = \frac{d}{6} - 1, \qquad c^{(2)} = \frac{N^{(2)}}{6} - (d+2) = \frac{d(d+1)}{12} - (d+2).
+\]
+
+Here \(c^{(1)}\) is for the Hodge–de Rham vector operator \(\Delta^{(1)} = -\nabla^{2}\delta_{\mu}^{\nu} + R_{\mu}{}^{\nu}\), eq. (2.2), and \(c^{(2)}\) is for the Lichnerowicz tensor alone, without ghosts. At \(d = 4\), \(c^{(1)} = -\tfrac{1}{3}\) and \(c^{(2)} = \tfrac{10}{6} - 6 = -\tfrac{13}{3}\).
+
+On a manifold \(\mathcal{M}_{\beta}\) with a sharp conical singularity at \(\Sigma\), \(\bar{A}_{1}^{(j)} = A_{1}^{(j)} + A_{\beta,1}^{(j)}\), eq. (2.9). With the scalar conical term \(A_{\beta,1}^{(0)} = \tfrac{\beta}{6}\bigl((2\pi/\beta)^{2}-1\bigr)\int_{\Sigma}\), eq. (2.8), their vector and Lichnerowicz conical terms are eqs. (2.11) and (2.13) (derived as eqs. (3.12) and (3.47)):
+
+\[
+A_{\beta,1}^{(1)} = d\,A_{\beta,1}^{(0)} + 2(\beta - 2\pi)\int_{\Sigma}, \qquad
+A_{\beta,1}^{(2)} = N^{(2)} A_{\beta,1}^{(0)} + \bigl(2(d+2)(\beta - 2\pi) + 8\pi\bigr)\int_{\Sigma}.
+\]
+
+The extra \(+8\pi\int_{\Sigma}\) in \(A_{\beta,1}^{(2)}\) does not vanish at \(\beta = 2\pi\). On \(S^{2}_{\beta}\) for \(\beta < 2\pi\), breaking two Killing symmetries introduces four normalisable dipole modes (two per pole) whose heat-kernel diagonal localises to a delta function at the singular locus as \(\beta \to 2\pi\), eqs. (3.38)–(3.39) and (3.43). Consequently the sharp-cone \(\bar{A}_{1}^{(2)}\) disagrees with the blunted-cone limit \(\tilde{A}_{1}^{(2)} = A_{1}^{(2)} + c^{(2)}\,2(2\pi-\beta)\int_{\Sigma}\), eqs. (5.4) and (5.6). In \(d = 4\) with proper-time cutoff \(\delta^{2}\), the effective action divergence is \(W_{\mathrm{div},1}^{(j)} = -(-1)^{2j} A_{1}^{(j)} / (32\pi^{2}\delta^{2})\), eqs. (5.7)–(5.8), and the entropy \(S^{(j)} = (\beta\partial_{\beta} - 1)W^{(j)}|_{\beta=2\pi}\), eq. (5.10), yields a bracket \(c^{(j)}\) for \(j = 0, 1/2, 1, 3/2\) and \(c^{(2)} + 2\) for \(\Delta^{(2)}\), eqs. (5.11)–(5.12). (The printed eqs. (5.11)–(5.12) omit a factor of \(\pi\) in the denominator, writing \(1/(8\delta^{2})\); eqs. (5.8) and (5.10) give \(1/(8\pi\delta^{2})\).) Fursaev and Miele do not combine \(\Delta^{(2)}\) with gravitational ghosts, noting in section 5.3 that quantising metric perturbations on singular cones requires a separate treatment.
+
+**Solodukhin.** Sergey N. Solodukhin, “Newton constant, contact terms and entropy”, *Phys. Rev. D* **91**, 084028 (2015), [arXiv:1502.03758](https://arxiv.org/abs/1502.03758), [doi:10.1103/PhysRevD.91.084028](https://doi.org/10.1103/PhysRevD.91.084028). Verified via arXiv API, ar5iv HTML, and PDF. (The arXiv API lists the DOI and no separate journal-ref field; the journal volume and page are from section 1 and reference [54] of Blommaert and Colin-Ellerin.)
+
+To extract the one-loop renormalisation of \(1/G\), Solodukhin expands the Euclidean Einstein–Hilbert action \(W_{\mathrm{EH}} = -\tfrac{1}{16\pi G}\int d^{d}x\sqrt{g}\,R\), eq. (5.1), to second order in linear metric perturbations \(g_{\mu\nu} = g^{(0)}_{\mu\nu} + \sqrt{16\pi G}\,h_{\mu\nu}\) around a generic off-shell background (no Einstein equation imposed, section 5). He adds the de Donder gauge-fixing term \(W_{\mathrm{gauge}} = \int d^{d}x\sqrt{g}\,\nabla_{\mu}(h^{\mu\nu}-\tfrac{1}{2}g^{\mu\nu}h)\nabla_{\alpha}(h^{\alpha}{}_{\nu}-\tfrac{1}{2}\delta^{\alpha}_{\nu}h)\), eqs. (5.4) and (5.11), and the corresponding Faddeev–Popov ghost term for the vector determinant \(\det(-\nabla^{2}\delta^{\sigma}_{\nu} - R^{\sigma}_{\nu})\) (cf. Blommaert and Colin-Ellerin eq. (4.4)), written with independent Grassmann ghost and antighost vector fields \(\chi_{\nu}, \bar{\chi}_{\mu}\) as \(W_{\mathrm{ghost}} = \int d^{d}x\sqrt{g}\,\bar{\chi}_{\mu}(-g^{\mu\nu}\nabla^{2} - R^{\mu\nu})\chi_{\nu}\). (Solodukhin’s eq. (5.14) prints the shorthand \(\tfrac{1}{2}\int d^{d}x\sqrt{g}\,\chi_{\mu}(-g^{\mu\nu}\nabla^{2} - R^{\mu\nu})\chi_{\nu}\), which would vanish identically for a single Grassmann field and symmetric operator, while subtracting the full complex-ghost contribution \(-2 a_{1}^{\mathrm{gh}}\) in eq. (5.27).)
+
+Off shell, the quadratic metric operator is not the bare Lichnerowicz operator \(\Delta_{L}\), eq. (5.3). Splitting \(h_{\mu\nu} = \phi_{\mu\nu} + \tfrac{1}{d}g_{\mu\nu}h\) into traceless and trace (conformal) parts, eq. (5.12), gives \(\mathrm{Tr}\,X^{TT} = \bigl(\tfrac{d^{2}-d-2}{2} + \tfrac{4}{d}\bigr)R\), eq. (5.23), and \(X^{(h)} = \tfrac{d-4}{d}R\), eq. (5.13). Together, eq. (5.24),
+
+\[
+a_{1}^{(\phi,h)} = \left(\frac{d(d+1)}{12} - \frac{d(d-1)}{2}\right)\int d^{d}x\sqrt{g}\,R.
+\]
+
+Only at \(d = 4\) does \(\mathrm{Tr}\,X^{(\phi,h)} = \tfrac{d(d-1)}{2}R = 6R\) happen to equal the Lichnerowicz trace \(\mathrm{Tr}\,X^{L} = (d+2)R = 6R\), eq. (5.26), while \(X^{(h)}\) vanishes. Meanwhile the de Donder ghost operator carries \(-R^{\mu\nu}\) (opposite in sign to the Hodge–de Rham vector \(+R_{\mu\nu}\) of eq. (3.10)), so \(\mathrm{Tr}\,X_{\mathrm{gh}} = -R\) and
+
+\[
+a_{1}^{\mathrm{gh}} = \left(\frac{d}{6} + 1\right)\int d^{d}x\sqrt{g}\,R,
+\]
+
+eq. (5.15). Subtracting two real vector ghosts gives the total spin-2 Seeley–DeWitt coefficient, eq. (5.27):
+
+\[
+a_{1}^{(s=2)} = a_{1}^{(\phi,h)} - 2 a_{1}^{\mathrm{gh}} = \left(\frac{1}{6}\frac{d(d-3)}{2} - \frac{d^{2}-d+4}{2}\right)\int d^{d}x\sqrt{g}\,R.
+\]
+
+The on-shell degree-of-freedom count is \(\mathcal{D}_{s=2}(d) = d(d-3)/2\), eq. (2.8), and the spin-2 contact term is \(c_{(s=2)}(d) = (d^{2}-d+4)/2\), eqs. (2.9) and (5.28). At \(d = 4\), \(a_{1}^{(\phi,h)} = -\tfrac{13}{3}\int R\), \(a_{1}^{\mathrm{gh}} = +\tfrac{5}{3}\int R\), \(c_{(s=2)}(4) = 8\), and \(a_{1}^{(s=2)} = \bigl(\tfrac{1}{3} - 8\bigr)\int R = -\tfrac{23}{3}\int R\).
+
+For the conical entropy in section 7.2, Solodukhin substitutes the singular conical curvature \(R_{\alpha\beta\mu\nu} \supset 2\pi(1-\alpha)\bigl((n_{\alpha},n_{\mu})(n_{\beta},n_{\nu})-(n_{\alpha},n_{\nu})(n_{\beta},n_{\mu})\bigr)\delta_{\Sigma}\), eq. (7.5), perturbatively to first order in \((1-\alpha)\) inside \(X^{(s)}\), eqs. (7.15)–(7.19). In section 7.3 he drops Fursaev and Miele’s non-analytic \(+8\pi\) term, arguing that the dipole modes (7.29) are non-normalisable on \(n\)-fold covers (\(\alpha = n > 1\)), so orbifolds (\(\alpha < 1\)) and replica covers are not analytically connected. With that prescription the conical entropy eq. (7.24) reproduces the induced \(1/(4G)\) of eq. (2.7) identically: \(S_{\mathrm{con}}^{(s=2)} = A/(4G(\epsilon))\), eq. (7.26). If the \(\delta_{\Sigma}\) curvature coupling is dropped instead (his “entanglement entropy”, section 7.1, eq. (7.12)), only the bulk piece \(+\mathcal{D}_{s=2}(d)/6\) remains.
+
+**Blommaert and Colin-Ellerin.** Andreas Blommaert and Sean Colin-Ellerin, “Gravitons on the edge”, [arXiv:2405.12276](https://arxiv.org/abs/2405.12276). Re-opened on ar5iv HTML and PDF; arXiv API queried 4 December 2026 shows v2 with no journal reference and no DOI (journal DOI unverified).
+
+They work in the same de Donder \(R_{\xi}\)-gauge at \(\xi = 1\), eqs. (4.3)–(4.7), with the same complex vector Faddeev–Popov ghost (counted as \(-2\) real vectors, eq. (4.10)). Crucially, they delete the tip \(r = 0\) of the Euclidean Rindler cone, eqs. (1.6) and (2.2), so the background is strictly flat (\(R_{\mu\nu\rho\sigma} = 0\)) and on shell (\(E_{\mu\nu} = 0\), eq. (2.8)) everywhere on the domain of integration. The curved-space ghost operator \(-\Box\delta^{\sigma}_{\nu} - R^{\sigma}_{\nu}\) of eq. (4.4) therefore reduces to the flat-cone vector operator \(-\Box\delta^{\sigma}_{\nu}\), eq. (4.7). Mode orthonormality without tip boundary terms requires \(\beta < 2\pi\), Appendix C eq. (C.4), from which they analytically continue to \(\beta = 2\pi\). The symmetric tensor heat kernel eq. (4.20) has scalar weight \(d(d+1)/2\) and contact weight \(d\) (the extra radial derivative of \(K_{\mathrm{vec}}^{\mathrm{2d}}\) integrates to zero by eqs. (3.35) and (4.25)); subtracting two flat-cone vector heat kernels eq. (3.36) (each with scalar weight \(d\) and contact weight \(1\)) gives eq. (4.21) and the conical entropy eq. (4.27):
+
+\[
+S_{\mathrm{graviton}} = 2\pi A \int_{\epsilon^{2}}^{\infty}\frac{ds}{(4\pi s)^{d/2}}\left(\frac{1}{6}\frac{d(d-3)}{2} - (d-2)\right).
+\]
+
+In section 6 they note that their sharp-cone contact count \(d-2\) agrees with Fursaev and Miele’s sharp cone and differs from Solodukhin’s eq. (5.28), which they reject because Solodukhin keeps the tip and expands off shell.
+
+**Falls.** Kevin Falls, “Renormalisation of Newton’s constant”, *Phys. Rev. D* **92**, 124057 (2015), [arXiv:1501.05331](https://arxiv.org/abs/1501.05331), [doi:10.1103/PhysRevD.92.124057](https://doi.org/10.1103/PhysRevD.92.124057). Cited by Solodukhin as reference [38]; opened on ar5iv HTML and verified via the arXiv API on 4 December 2026.
+
+Falls expands around an arbitrary Einstein space \(R_{\mu\nu} = (R/d)g_{\mu\nu}\), eq. (3.1), off shell with respect to the trace equation \(R = \tfrac{2d}{d-2}\bar{\lambda}_{b}\), eq. (1.3). Using the volume-linear exponential parameterisation \(\gamma_{\mu\nu} = (1+\sigma/2)^{2/d}g_{\mu\lambda}[e^{\hat{h}}]^{\lambda}{}_{\nu}\), eq. (3.5), removes the equation-of-motion term from the Hessian and makes the one-loop effective action gauge-independent off shell. In de Donder gauge it reduces to \(\tfrac{1}{2}\mathrm{Tr}_{2}\log\Delta_{2} - \mathrm{Tr}_{1}\log\Delta_{1}\), eq. (3.20), where \(\Delta_{2} = -\nabla^{2} - 2 R_{\mu}{}^{\alpha}{}_{\nu}{}^{\beta}\), eq. (2.23), lacks the Ricci terms of \(\Delta_{L}\) because of the field redefinition, while the ghost operator is still \(\Delta_{1} = -\nabla^{2}\delta_{\mu}^{\nu} - R_{\mu}{}^{\nu}\), eq. (2.13). Their curvature traces are \(\mathrm{tr}_{2}E_{2} = -R\) and \(\mathrm{tr}_{1}E_{1} = +R\), eqs. (6.4)–(6.5), giving the combined \(a_{1}\) bracket \(\tfrac{1}{6}(N_{g} - 18) = \tfrac{1}{6}\tfrac{d(d-3)}{2} - 3\), eqs. (6.7)–(6.8) and (7.20). At \(d = 4\) (\(N_{g} = 2\)), this bracket is \((2 - 18)/6 = -\tfrac{8}{3}\).
+
+### 7.2 Common normalisation, gauge, and off-shell dependence
+
+For any bosonic field content whose total one-loop effective action in Schwinger proper time with cutoff \(\epsilon^{2}\) is \(W = -\tfrac{1}{2}\int_{\epsilon^{2}}^{\infty}\tfrac{ds}{s}\,\mathrm{Tr}_{\mathrm{tot}}\,e^{-s\Delta}\) and whose first heat-kernel coefficient is \(a_{1}^{\mathrm{tot}} = B \int d^{d}x\sqrt{g}\,R\), the linear-in-\(R\) divergence is
+
+\[
+W^{(1)} = -\frac{1}{2}\int_{\epsilon^{2}}^{\infty}\frac{ds}{(4\pi s)^{d/2}}\,B\int d^{d}x\sqrt{g}\,R = -\frac{B}{(4\pi)^{d/2}(d-2)\epsilon^{d-2}}\int d^{d}x\sqrt{g}\,R,
+\]
+
+matching Solodukhin eq. (2.6) (his eq. (2.1) drops an overall minus sign restored in (2.6)). Identifying this with \(-\tfrac{1}{16\pi}\Delta(1/G)\int d^{d}x\sqrt{g}\,R\), eq. (5.1), and multiplying by \(4\pi\) gives
+
+\[
+\Delta\!\left(\frac{1}{4G}\right) = \frac{B}{(4\pi)^{(d-2)/2}(d-2)\epsilon^{d-2}} = 2\pi\int_{\epsilon^{2}}^{\infty}\frac{ds}{(4\pi s)^{d/2}}\,B.
+\]
+
+This is Solodukhin eq. (2.7) with \(B = \mathcal{D}_{s}(d)/6 - c_{(s)}(d)\). (In Solodukhin’s massive-field integral forms, eqs. (3.15), (3.17), (3.19), (7.13), and (7.25), the prefactor is printed as \(\tfrac{1}{2}\) instead of \(2\pi\), off by \(4\pi\); eqs. (2.6)–(2.7), (7.12), and (7.24) are exact.) Multiplying by the horizon area \(A\) puts both the entropy and the one-loop shift of \(A/(4G)\) in the identical normalisation
+
+\[
+S \quad \text{and} \quad \Delta\!\left(\frac{A}{4G}\right) = 2\pi A \int_{\epsilon^{2}}^{\infty}\frac{ds}{(4\pi s)^{d/2}}\,B.
+\]
+
+At \(d = 4\), the proper-time integral is
+
+\[
+2\pi A\int_{\epsilon^{2}}^{\infty}\frac{ds}{(4\pi s)^{2}} = \frac{2\pi A}{16\pi^{2}}\left[-\frac{1}{s}\right]_{\epsilon^{2}}^{\infty} = \frac{2\pi A}{16\pi^{2}\epsilon^{2}} = \frac{A}{8\pi\epsilon^{2}}.
+\]
+
+As a check, a minimal scalar has \(B = \tfrac{1}{6}\), giving \(S = \Delta(A/(4G)) = A/(48\pi\epsilon^{2})\) and \(\Delta(1/G) = 1/(12\pi\epsilon^{2})\), matching section 1 and `INDUCED_G_SURVEY.md`.
+
+**Gauge, ghosts, and on-shell status.** All three graviton calculations use de Donder (harmonic) gauge \(\nabla^{\mu}(h_{\mu\nu}-\tfrac{1}{2}g_{\mu\nu}h) = 0\) and one complex vector Faddeev–Popov ghost (two real Grassmann vectors). They differ in whether the background is on shell:
+- Blommaert and Colin-Ellerin work strictly **on shell** (\(E_{\mu\nu} = 0\), \(R_{\mu\nu\rho\sigma} = 0\)) by deleting the conical tip \(r = 0\).
+- Solodukhin works **off shell** on a generic curved manifold with linear perturbations \(g_{\mu\nu} = g^{(0)}_{\mu\nu} + \sqrt{16\pi G}\,h_{\mu\nu}\).
+- Falls works **off shell** with respect to the trace Einstein equation on an Einstein space, using the volume-linear exponential parameterisation (3.5).
+
+**Does the comparison survive off-shell gauge and field-redefinition dependence?** No. Reading off a one-loop shift of \(1/G\) requires a non-zero background \(R\), which forces the calculation off shell (for \(\Lambda = 0\), the vacuum Einstein equation sets \(R = 0\); for \(\Lambda \neq 0\), it locks \(R = \tfrac{2d}{d-2}\bar{\lambda}_{b}\), Falls eq. (1.3)). Off shell, the graviton’s \(a_{1}\) contact coefficient depends on both the gauge choice and the metric parameterisation (Solodukhin section 6, item 7, citing Kallosh–Tarasov–Tyutin 1978 and Fradkin–Tseytlin 1984, neither opened here, alongside Falls). Switching only the metric parameterisation in de Donder gauge moves \(B\) at \(d = 4\) from \(-\tfrac{23}{3}\) (Solodukhin) to \(-\tfrac{8}{3}\) (Falls), a shift of \(+5\) that exceeds the full magnitude of Blommaert and Colin-Ellerin’s \(-\tfrac{5}{3}\). There is no single gauge- and parameterisation-invariant off-shell number \(\Delta(1/(4G))\) in the proper-time scheme for \(S_{\mathrm{graviton}}\) to match. What agrees across all three calculations is only the sign of the bracket (negative) and the bulk piece (\(+\tfrac{1}{3}\)): the two off-shell one-loop renormalisation calculations (Solodukhin and Falls) both give \(\Delta(1/G) < 0\) (antiscreening of Newton’s constant in those prescriptions), whereas Blommaert and Colin-Ellerin compute only the conical entropy eq. (4.27) on a flat tip-less cone and therefore cannot independently establish antiscreening of Newton’s constant.
+
+### 7.3 Arithmetic and exact anatomy of the mismatch
+
+Rechecking the four-dimensional Blommaert–Colin-Ellerin formula eq. (4.27):
+
+\[
+B_{\mathrm{BCE}}(4) = \frac{1}{6}\cdot\frac{4(4-3)}{2} - (4-2) = \frac{1}{6}\cdot 2 - 2 = \frac{1}{3} - 2 = -\frac{5}{3},
+\]
+
+\[
+S_{\mathrm{graviton}} = \frac{A}{8\pi\epsilon^{2}}\left(-\frac{5}{3}\right) = -\frac{5A}{24\pi\epsilon^{2}}.
+\]
+
+Comparing with the two off-shell one-loop shifts of \(1/(4G)\) in the same proper-time scheme at \(d = 4\):
+
+| Calculation | Regime & parameterisation | Bulk | Contact | Bracket \(B\) | \(S\) or \(\Delta(A/(4G))\) | Ratio \(S_{\mathrm{graviton}} / \Delta(A/(4G))\) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| Blommaert–Colin-Ellerin (4.27) | On-shell flat tip-less cone (\(\beta < 2\pi\)) | \(+1/3\) | \(-2\) | \(-5/3\) | \(-5A/(24\pi\epsilon^{2})\) | \(1\) |
+| Solodukhin (5.27), (2.7) | Off-shell curved, linear \(g + h\) | \(+1/3\) | \(-8\) | \(-23/3\) | \(-23A/(24\pi\epsilon^{2})\) | \(5/23 \approx 0.217\) |
+| Falls (6.7)–(6.8), (7.20) | Off-shell Einstein, volume-linear exp. | \(+1/3\) | \(-3\) | \(-8/3\) | \(-8A/(24\pi\epsilon^{2}) = -A/(3\pi\epsilon^{2})\) | \(5/8 = 0.625\) |
+
+The gap between Blommaert–Colin-Ellerin (\(-\tfrac{5}{3}\)) and Solodukhin (\(-\tfrac{23}{3}\)) is exactly \(-6\), and splits into two clean pieces:
+
+1. **Tensor sector (\(-2\) of the \(-6\) gap).** On a smooth four-dimensional manifold (or blunted cone, or \(n\)-fold cover \(\alpha > 1\)), the metric fluctuation trace is \(\mathrm{Tr}\,X^{(\phi,h)} = \mathrm{Tr}\,X^{L} = 6R\), giving tensor bracket \(\tfrac{10}{6} - 6 = -\tfrac{13}{3}\) (Fursaev–Miele \(c^{(2)}\), eq. (5.3); Solodukhin eq. (5.24)). On the sharp cone at \(\beta < 2\pi\), Fursaev and Miele’s four dipole modes add \(+8\pi\int_{\Sigma}\) to \(A_{\beta,1}^{(2)}\), eqs. (2.13) and (3.47), shifting the tensor entropy bracket by \(+2\) to \(c^{(2)} + 2 = \tfrac{d(d+1)}{12} - d = -\tfrac{7}{3}\) (Fursaev–Miele eq. (5.12)), which is exactly the symmetric-tensor contribution in Blommaert–Colin-Ellerin eq. (4.20). Difference: \(-6 - (-4) = -2\).
+2. **Ghost sector (\(-4\) of the \(-6\) gap).** In curved space, the de Donder ghost operator \(-\nabla^{2}g^{\mu\nu} - R^{\mu\nu}\) has \(\mathrm{Tr}\,X_{\mathrm{gh}} = -R\) and \(a_{1}^{\mathrm{gh}} = (\tfrac{d}{6} + 1)\int R = +\tfrac{5}{3}\int R\) (Solodukhin eq. (5.15)). Subtracting two ghosts shifts the contact bracket by \(-2(+1) = -2\). On the flat tip-less cone, \(R^{\mu\nu} = 0\), so Blommaert and Colin-Ellerin evaluate the ghosts with the flat-cone vector heat kernel (eqs. (3.36) and (4.7)), which has the Hodge–de Rham conical contact term \(-1\) per vector (Kabat; Fursaev–Miele eq. (2.11), \(c^{(1)} = -\tfrac{1}{3}\)). Subtracting two flat-cone vectors therefore adds \(-2(-1) = +2\) to the contact bracket. Difference: \(-2 - (+2) = -4\).
+
+Cross-check from Fursaev and Miele: combining their sharp-cone Lichnerowicz bracket \(c^{(2)} + 2 = -\tfrac{7}{3}\) with minus two Hodge–de Rham vectors \(-2 c^{(1)} = +\tfrac{2}{3}\) gives \(-\tfrac{7}{3} + \tfrac{2}{3} = -\tfrac{5}{3}\) (Blommaert–Colin-Ellerin). Combining their smooth Lichnerowicz bracket \(c^{(2)} = -\tfrac{13}{3}\) with minus two curved-space de Donder ghosts \(-2 a_{1}^{\mathrm{gh}} = -\tfrac{10}{3}\) gives \(-\tfrac{13}{3} - \tfrac{10}{3} = -\tfrac{23}{3}\) (Solodukhin at \(d = 4\)).
+
+### 7.4 Interpretation
+
+In the Direction’s terms, gravity sets the per-area record budget \(\eta = 1/(4\hbar G)\)—and hence the total horizon budget \(A/(4\hbar G)\) for area \(A\)—and each field occupies a share of that budget. The specific reading tested here—that the graviton’s on-shell, tip-less-cone conical entropy (bulk polarisations plus a contact term of multiplicity \(d-2\), which Blommaert and Colin-Ellerin conjecture represents \(d-2\) internal horizon-diffeomorphism edge modes, giving \(-5A/(24\pi\epsilon^{2})\)) equals the graviton’s own one-loop proper-time shift \(\Delta(A/(4G))\) in de Donder gauge—**fails**. It fails numerically against both standard off-shell prescriptions (\(\tfrac{5}{23}\) against Solodukhin; \(\tfrac{5}{8}\) against Falls).
+
+What failed is not the Direction, though this calculation also provides no evidence that physical graviton record counts fit inside the budget gravity sets. What failed is equating two objects from incompatible regimes inside a scheme-dependent quadratic divergence:
+- **On-shell punctured cone vs off-shell curved space.** Deleting the tip keeps the graviton on shell (\(R = 0\)) at the cost of turning off the \(-R^{\mu\nu}\) coupling of the de Donder ghosts, flipping the ghost contact term from \(-2\) to \(+2\).
+- **Orbifold/sharp-cone continuation (\(\beta < 2\pi\)) vs smooth/replica continuation (\(\beta > 2\pi\)).** The sharp-cone continuation keeps Fursaev and Miele’s dipole modes (\(+2\) in the bracket); smooth blunting and Solodukhin’s \(n\)-fold cover exclude them.
+- **Scheme and parameterisation dependence.** As with Maxwell theory in section 1, the quadratic proper-time coefficient is neither regulator-independent nor positive, and for spin 2 it is also gauge- and field-redefinition-dependent off shell. Because any negative coefficient trivially lies below the positive total budget \(A/(4\hbar G)\), the inequality \(S_{\mathrm{graviton}} < A/(4\hbar G)\) is vacuous and gives no evidence that physical graviton record counts fit within the budget; the negative sign reflects the proper-time heat-kernel measure rather than a physical negative record count (and, being a conical entropy rather than a renormalisation of \(1/G\), does not independently establish antiscreening of Newton’s constant).
+
+What remains untried:
+1. **Smooth on-shell black-hole instanton.** Compute the graviton thermal entropy on the smooth Euclidean Schwarzschild cigar in the infinite-mass Rindler limit—left open by Blommaert and Colin-Ellerin (section 6 and footnote 32). A smooth on-shell cigar exists for each \(\beta\) only by tuning the mass \(M\) (and hence the horizon radius and area \(A\)) with \(\beta\) to keep the tip smooth, so the proposed entropy derivative with respect to \(\beta\) also varies the horizon area; as they note in section 6, it is not obvious a priori that this varying-mass setup gives the same entropy as holding \(M\) fixed with a conical tip (though they cite [89] arguing that the two agree for Schwarzschild).
+2. **Universal logarithmic terms.** Compare the \(a_{2}\) (logarithmic) graviton bulk-plus-edge entropy with the on-shell, regulator-independent one-loop logarithmic divergence, analogous to the exact \(-\tfrac{16}{45} - \tfrac{1}{3} = -\tfrac{31}{45}\) Maxwell check in section 1.
+3. **Hilbert-space edge-mode count.** Resolve the Lorentzian edge-mode phase space for gravitons—the conjectured \(d-2\) internal horizon diffeomorphisms (Blommaert and Colin-Ellerin), versus \(d+2\) edge scalars in de Sitter sphere characters (their reference [55], not opened here), versus the larger Donnelly–Freidel boundary phase space—before assigning a fixed statistical share of the horizon budget to the graviton.

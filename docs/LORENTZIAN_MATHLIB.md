@@ -37,4 +37,4 @@ The index at `x` is `sigNeg` of the quadratic form `v ↦ g_x(v, v)`. It is comp
 | L6 | Global Jacobson C3: rewire the chart-level Part C3 in `Unification/Jacobson.lean` to a connected Lorentzian manifold, using L3–L5 | not started |
 | later | Geodesics and the exponential map; null congruences and Raychaudhuri | not started |
 
-Only L1 and L2 are in this change. `Unification.lean` is not modified, so the new modules are built by path.
+`Unification.lean` imports `Unification.PseudoRiemannian.LeviCivita`, which includes the metric foundations used in L1.

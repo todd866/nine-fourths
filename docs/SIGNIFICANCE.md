@@ -90,17 +90,15 @@ A separated-product record is adequate when its cell count bounds the border ran
 
 ---
 
-## 7. One currency (heat per registered bit) for turbulence, gravity, and intelligence
+## 7. Registration accounting for turbulence, gravity, and intelligence
 
 `Unification/Landauer.lean` derives Landauer's principle $Q \ge k_B T \ln 2$ per bit from a single physical hypothesis: the Second Law of Thermodynamics (`ThermodynamicProcess.second_law`, Clausius's inequality $\Delta S_{\mathrm{sys}} + Q/T \ge 0$). From finite Shannon/Gibbs entropy identities (`shannonEntropy_uniformBit`, `shannonEntropy_copyDist`, `shannonEntropy_pi`), it proves single-bit and $m$-bit erasure bounds (`Landauer.heat_ge_of_second_law`, `Landauer.landauer_bit_erasure`, `Landauer.landauer_m_bit_erasure`) and Bennett's complete uniform-bit copy-and-reset bound (`Landauer.BitRegistrationCycle.totalHeat_ge_landauer`, with only $Q\ge0$ for copying in `Landauer.RegistrationCycle.write_heat_nonneg`), discharging the `landauer` field of `Registration.Registrar` via `Landauer.MemoryRegistrarModel.toRegistrar`.
 
-`Unification/Chain.lean` then uses the exact same `Registration.Registrar.minHeat` function — bit count times the Landauer heat per bit — across three domains:
+`Unification/Chain.lean` applies the linear function `Registration.Registrar.minHeat` to three kinds of data.
 
 - **Turbulence (Bridge 2):** recording a turbulent flow's Kolmogorov cells under H1 dissipates at least $k_B T \ln 2 \cdot \mathrm{Re}^{9/4}$ (`Turbulence.turbulent_recordHeat_ge_landauer`). The ratio to the minimum heat of an ideal $\mathrm{Re}^2$ cut is at least $\mathrm{Re}^{1/4}$ (`Chain.turbulent_whole_to_cut_ratio_ge`). Along the K41 Reynolds ladder the heat ratio diverges even against nonempty cuts of at most $n^2$ cells with uniformly bounded cell heat (`Chain.bridge_two_turbulent_whole`).
-- **Gravity (Bridge 3):** in natural entropy units $k_B=1$, `Chain.horizonBitDensity` and `Chain.horizonBits` express the signed area variation in bit units, $\eta\,\delta A/\ln 2$. With the local Unruh bath `Chain.horizonBath` and canonical registrar `Chain.horizonRegistrar`, `Chain.horizon_minHeat_eq_clausius_rhs` proves the signed identity `reg.minHeat (horizonBits l x u)` $= T_U(x)\eta\,\delta A(x,u)$. Given the coordinate region and pencils in $d\ge 3$, `Chain.clausius_iff_registration_heat` and `Chain.bridge_three_canonical_horizon_gravity` prove that Einstein's equation holds if and only if the heat flux equals that signed minimum heat for every null generator.
+- **Gravity (Bridge 3):** in natural entropy units $k_B=1$, `Chain.horizonBitDensity` and `Chain.horizonBits` express the signed entropy variation in bit units, $\eta\,\delta A/\ln 2$. With the local Unruh bath `Chain.horizonBath` and canonical registrar `Chain.horizonRegistrar`, `Chain.horizon_minHeat_eq_clausius_rhs` proves the signed identity `reg.minHeat (horizonBits l x u)` $= T_U(x)\eta\,\delta A(x,u)$. Given the coordinate region and pencils in $d\ge 3$, `Chain.clausius_iff_registration_heat` and `Chain.bridge_three_canonical_horizon_gravity` prove that Einstein's equation holds if and only if the heat flux equals that signed Clausius expression for every null generator.
 - **Intelligence and code shadows (Bridge 4):** `Chain.toCodeShadowRegistrar_cost` identifies `CodeShadow.Registrar.cost` with `Registration.Registrar.minHeat`. Under `H2`, a $k$-dimensional rate-independent shadow has minimum heat at most $k_B T \ln 2 \cdot k$ and leaves the whole's triangle content intact ($S \neq 0$), whereas every separated-product policy has higher minimum heat and its post-readout rank bound erases triangle content ($S = 0$) (`CodeShadow.intelligence_resists_decoherence_of_cut`, `Chain.bridge_four_intelligence_and_time`).
-
-**Why it matters and what is new.** Turbulence dissipation, horizon thermodynamics, and Landauer's limit are usually treated in separate formalisms. Expressing all three through a single type `Registration.Registrar` discharged from Clausius's inequality makes the shared accounting literal and machine-checked.
 
 ---
 

@@ -8,22 +8,15 @@ an infinite dimensional system doesn't blow up, it just stops registering measur
 # Blow-up is absorbed by metatime
 
 
-The shadow half proved here is that a finite-rate record never reaches the singular time `T★`.
-The whole half — no blow-up in the whole — is the programme's starting assumption, not a theorem
-of this file.
+For a history on `[0, T★)` with divergent cumulative demand, the full-rate time
+requirement `D(t)/r_max` diverges as `t → T★⁻`. Bounded demand instead bounds this
+time requirement. It is a lower bound on elapsed time for a rate-capped recorder
+starting from zero work.
 
-What is assumed:
-
-* Premise P: each resolved distinction is one recorded event.
-* A self-similar profile `ℓ(t) = c (T★ − t)^{1/2}` is an input, not a theorem about Navier–Stokes.
-  Leray (1934) introduced self-similar profiles. Nečas–Růžička–Šverák (1996) and Tsai (1998)
-  rule out exact Leray self-similar blow-up in some classes, so the scaling used below is a
-  hypothesised profile.
-
-What is not claimed: nothing about whether the Navier–Stokes equations blow up. That is the
-Clay problem. The claim proved here is the shadow half: if a history on `[0, T★)` demands
-registrations whose cumulative count diverges, a registrar of finite rate never reaches `T★`
-on its own clock.
+The application takes a hypothesised self-similar scale `ℓ(t) = c (T★ − t)^{1/2}`
+and uses the active mode count as a demand model. Under Premise P, each resolved
+distinction is one recorded event. Treating the mode count as writes per unit
+coordinate time is an additional modelling input.
 
 Blow-up analysts use the Giga–Kohn change of time as a technique (Giga–Kohn 1985, Comm. Pure
 Appl. Math. 38:297). The claim that the registered clock is the physical one is not proved here.
@@ -45,11 +38,11 @@ structure Demand (T : ℝ) where
   D : ℝ → ℝ
   mono : MonotoneOn D (Ico 0 T)
 
-/-- Registered time needed to record the history up to coordinate time `t`, at rate `rMax`. -/
+/-- Full-rate time requirement for the demand through coordinate time `t`, `D(t)/rMax`. -/
 def registeredTime {T : ℝ} (H : Demand T) (rMax t : ℝ) : ℝ := H.D t / rMax
 
-/-- Divergent demand is never finished: every registered time `τ` leaves some `t < T★`
-not yet registered. -/
+/-- For divergent demand, every finite time budget `τ` falls below the full-rate
+time requirement for some `t < T★`. -/
 theorem not_yet_registered {T : ℝ} (H : Demand T) {rMax : ℝ} (hr : 0 < rMax)
     (hdiv : Tendsto H.D (𝓝[<] T) atTop) :
     ∀ τ : ℝ, ∃ t, 0 ≤ t ∧ t < T ∧ τ < registeredTime H rMax t := by
@@ -60,7 +53,7 @@ theorem not_yet_registered {T : ℝ} (H : Demand T) {rMax : ℝ} (hr : 0 < rMax)
   rw [registeredTime, lt_div_iff₀ hr]
   exact htD
 
-/-- Bounded demand is finished in finite registered time: one `τ` covers every `t < T★`. -/
+/-- Bounded demand gives a uniform bound on the full-rate time requirement. -/
 theorem reached_of_bounded {T : ℝ} (H : Demand T) {rMax : ℝ} (hr : 0 < rMax)
     (hb : BddAbove (H.D '' Ico 0 T)) :
     ∃ τ, ∀ t, 0 ≤ t → t < T → registeredTime H rMax t ≤ τ := by
@@ -70,8 +63,7 @@ theorem reached_of_bounded {T : ℝ} (H : Demand T) {rMax : ℝ} (hr : 0 < rMax)
   rw [registeredTime]
   exact div_le_div_of_nonneg_right (hM ⟨t, ⟨ht0, htT⟩, rfl⟩) hr.le
 
-/-- Absorption happens exactly when demand diverges. Monotonicity turns "unbounded" into
-`D(t) → ∞`, so the two directions are the same fact. -/
+/-- The full-rate time requirement is unbounded exactly when the monotone demand diverges. -/
 theorem absorption_iff {T : ℝ} (H : Demand T) {rMax : ℝ} (hr : 0 < rMax) :
     (∀ τ : ℝ, ∃ t, 0 ≤ t ∧ t < T ∧ τ < registeredTime H rMax t) ↔
       Tendsto H.D (𝓝[<] T) atTop := by
@@ -99,14 +91,15 @@ theorem mandelstamRate_eq_max_write_rate {ι : Type*} [Fintype ι]
     1 / t ≤ mandelstamRate (WriteRate.energySpread p E) ħ := by
   simpa [mandelstamRate] using WriteRate.max_write_rate p E hħ ht hw
 
-/-- A finite energy spread is a finite rate, so divergent demand is absorbed. -/
+/-- Divergent demand gives unbounded full-rate time at the positive rate
+`2 ΔE / (π ħ)`. -/
 theorem finite_energy_absorbed {T : ℝ} (H : Demand T) {ΔE ħ : ℝ}
     (hΔ : 0 < ΔE) (hħ : 0 < ħ) (hdiv : Tendsto H.D (𝓝[<] T) atTop) :
     ∀ τ : ℝ, ∃ t, 0 ≤ t ∧ t < T ∧ τ < registeredTime H (mandelstamRate ΔE ħ) t :=
   not_yet_registered H (mandelstamRate_pos hΔ hħ) hdiv
 
-/-- Finite power `P` at temperature `T` bounds the erasure rate by `P / (k_B T ln 2)`.
-`RecordPrice.record_rate_heat` supplies the long-run heat `≥ r k_B T ln 2`. -/
+/-- With uniform cell resets and long-run average power bounded by `P`, a
+sustained write-rate lower bound `r` satisfies `r ≤ P / (k_B T ln 2)`. -/
 theorem finite_power_bounds_erasure {Cell : Type*} [DecidableEq Cell] [Fintype Cell]
     {bath : Landauer.ThermalBath} {C : ℕ} (hC : Fintype.card Cell = C)
     (r : ℝ) (runs : ℝ → RecordPrice.FiniteRegistrarRun Cell bath)
@@ -215,8 +208,8 @@ theorem exponent_not_yet {α T rMax : ℝ} (hα0 : 0 < α) (hα : 1 ≤ α) (hT 
 /-- Active scale of a self-similar profile, `ℓ(t) = c (T★ − t)^{1/2}`. -/
 def activeScale (c T t : ℝ) : ℝ := c * (T - t) ^ (1 / 2 : ℝ)
 
-/-- In a domain of size `L`, the demanded registration rate is the active mode count
-`(L / ℓ(t))^3`. For `ℓ ∝ (T★ − t)^{1/2}` this is demand exponent `3/2`. -/
+/-- At the modelled active scale `ℓ ∝ (T★ − t)^{1/2}`, the mode count
+`(L / ℓ(t))^3` has power-law exponent `3/2`. -/
 theorem modeCount_demand {L c T t : ℝ} (_hc : 0 < c) (ht : t < T) :
     (L / activeScale c T t) ^ 3 = (L / c) ^ 3 * (T - t) ^ (-(3 / 2 : ℝ)) := by
   have hs : 0 < T - t := sub_pos.mpr ht
@@ -237,7 +230,7 @@ lemma modeIntegral_eq {L c T t : ℝ} (hc : 0 < c) (ht0 : 0 ≤ t) (ht : t < T) 
     exact modeCount_demand hc (lt_of_le_of_lt hs.2 ht)
   rw [hcongr, intervalIntegral.integral_const_mul]
 
-/-- Three-dimensional mode counting diverges, so the singular time is absorbed. -/
+/-- The integral of the modelled three-dimensional mode count diverges. -/
 theorem three_d_demand_diverges {L c T : ℝ} (hL : 0 < L) (hc : 0 < c) (hT : 0 < T) :
     Tendsto (fun t => ∫ s in (0 : ℝ)..t, (L / activeScale c T s) ^ 3) (𝓝[<] T) atTop := by
   have hk : 0 < (L / c) ^ 3 := by positivity
@@ -265,13 +258,14 @@ theorem two_d_borderline_diverges {T : ℝ} (hT : 0 < T) :
     Tendsto (fun t => ∫ s in (0 : ℝ)..t, (T - s) ^ (-demandExponent 2)) (𝓝[<] T) atTop :=
   (scale_absorption_iff (d := 2) (by norm_num) hT).2 (by rw [demandExponent_two])
 
-/-! ## 3b. Smaller is slower -/
+/-! ## 3b. Power laws in registered time -/
 
 /-- Registered clock `dτ/dt = (T★ − t)^{-α} / r_max`. -/
 def registeredClock (α rMax T t : ℝ) : ℝ :=
   (∫ s in (0 : ℝ)..t, (T - s) ^ (-α)) / rMax
 
-/-- For `α > 1`, `τ ~ (T★ − t)^{1 − α}`. -/
+/-- For `α > 1`, the unit-amplitude demand integral is asymptotic to
+`(T★ − t)^{1 − α} / (α − 1)`. -/
 theorem dilation_gt {α T : ℝ} (hα : 1 < α) (hT : 0 < T) :
     Tendsto (fun t => (∫ s in (0 : ℝ)..t, (T - s) ^ (-α)) / (T - t) ^ (1 - α))
       (𝓝[<] T) (𝓝 (1 / (α - 1))) := by
@@ -299,7 +293,7 @@ theorem dilation_gt {α T : ℝ} (hα : 1 < α) (hT : 0 < T) :
   simp only [sub_zero] at hlim
   exact hlim.congr' heq.symm
 
-/-- For `α = 1`, `τ ~ −log(T★ − t)`. -/
+/-- For `α = 1`, the unit-amplitude demand integral is asymptotic to `−log(T★ − t)`. -/
 theorem dilation_eq {T : ℝ} (hT : 0 < T) :
     Tendsto (fun t => (∫ s in (0 : ℝ)..t, (T - s) ^ (-(1 : ℝ))) / (-Real.log (T - t)))
       (𝓝[<] T) (𝓝 1) := by
@@ -327,7 +321,7 @@ theorem dilation_eq {T : ℝ} (hT : 0 < T) :
     simpa using hone.add hfrac
   exact hlim.congr' heq.symm
 
-/-- For `α < 1` the registered integral stays bounded: it tends to `T^{1−α} / (1−α)`. -/
+/-- For `0 < α < 1` the demand integral tends to `T^{1−α} / (1−α)`. -/
 theorem dilation_lt {α T : ℝ} (_hα0 : 0 < α) (hα1 : α < 1) (hT : 0 < T) :
     Tendsto (fun t => ∫ s in (0 : ℝ)..t, (T - s) ^ (-α)) (𝓝[<] T)
       (𝓝 (T ^ (1 - α) / (1 - α))) := by
@@ -383,14 +377,15 @@ theorem registered_dilation_lt {α rMax T : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
       (𝓝 (T ^ (1 - α) / (1 - α) / rMax)) := by
   simpa [registeredClock] using (dilation_lt hα0 hα1 hT).div_const rMax
 
-/-- In coordinate time the profile speeds up, `|u| ~ (T★ − t)^{-1/2}`. -/
+/-- The coordinate-time power law `(T★ − t)^{-1/2}` diverges. -/
 theorem coordinate_profile_speeds_up {T : ℝ} (_hT : 0 < T) :
     Tendsto (fun t => (T - t) ^ (-(1 / 2 : ℝ))) (𝓝[<] T) atTop :=
   (tendsto_rpow_neg_nhdsGT_zero (by norm_num : -(1 / 2 : ℝ) < 0)).comp
     (tendsto_remaining_nhdsLT (T := T))
 
-/-- Registered speed of that profile: coordinate speed divided by `dτ/dt`.
-For `α > 1/2` it tends to 0. Three-dimensional mode counting has `α = 3/2`. -/
+/-- The power law `(T★ − t)^{-1/2}` divided by the clock rate
+`(T★ − t)^{-α}/rMax`. If the input power law is a coordinate-time derivative,
+this ratio is the corresponding registered-time derivative. -/
 def shadowRate (α rMax T t : ℝ) : ℝ := rMax * (T - t) ^ (α - 1 / 2)
 
 theorem shadow_slows {α rMax T : ℝ} (hα : 1 / 2 < α) (_hr : 0 < rMax) (hT : 0 < T) :
@@ -445,14 +440,15 @@ theorem logDemand_diverges (T : ℝ) (hT : 0 < T) :
   filter_upwards [Ioo_mem_nhdsLT hT] with t ht
   simpa [logDemand] using powerIntegral_eq_log hT ht.1.le ht.2
 
-/-- A constant-rate registrar meets the rate bound and still never finishes this demand. -/
+/-- A full-rate clock exists, and independently the logarithmic demand has
+an unbounded full-rate time requirement. -/
 theorem divergent_demand_full_rate (T : ℝ) (hT : 0 < T) {r : ℝ} (hr : 0 < r) :
     RunsAtFullRate (constantRateClock r hr) ∧
       ∀ τ : ℝ, ∃ t, 0 ≤ t ∧ t < T ∧ τ < registeredTime (logDemand T hT) r t :=
   ⟨constantRateClock_fullRate r hr,
     not_yet_registered (logDemand T hT) hr (logDemand_diverges T hT)⟩
 
-/-- Explicit bounded demand `D(t) = t`. It reaches `T★` by registered time `T★ / r`. -/
+/-- Explicit bounded demand `D(t) = t` with full-rate time requirement at most `T★ / r`. -/
 def linearDemand (T : ℝ) (hT : 0 < T) : Demand T where
   T_pos := hT
   D := id

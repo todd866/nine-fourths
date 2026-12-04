@@ -24,8 +24,7 @@ conservation that produce (25) are the 1995 part of `Unification.Jacobson`.
 
 ## Assumed, not derived
 
-* **Maximal vacuum entanglement.** The vacuum entanglement entropy of a small
-  geodesic ball is maximal at fixed volume. The first-order form used here is
+* **First-order stationarity.** The fixed-volume entropy variation satisfies
   `δS_area + δS_matter = 0` for every ball rest frame, with `δS_area = η δA`
   and `η > 0`.
 * **The area-deficit formula.** At fixed volume, relative to a maximally
@@ -321,18 +320,14 @@ theorem eight_pi_newtonG_eq_jacobson_coupling (ħ η : ℝ) :
   rw [newtonG_eq_jacobson]
   exact (Unification.Jacobson.couplingConstant_eq_eight_pi_newtonG ħ η).symm
 
-/-- Einstein tensor `G_ab = R_ab - (1/2) (tr_G R) g_ab`. The comparison
-`entanglement_matches_jacobson` matches the 1995 display for an arbitrary
-scalar. It does not assert eq. (26). -/
+/-- Einstein tensor `G_ab = R_ab - (1/2) (tr_G R) g_ab`. -/
 noncomputable def einsteinTensor {d : ℕ} (R : Matrix (Fin d) (Fin d) ℝ) :
     Matrix (Fin d) (Fin d) ℝ :=
   R - ((1 / 2 : ℝ) * minkowskiTrace R) • minkowskiMatrix d
 
-/-- **Comparison with Jacobson 1995.**
-`8π G_N` equals `Jacobson.couplingConstant`, and for an arbitrary scalar `Λ`,
-`G_ab + Λ g_ab = 8π G_N T_ab` is the 1995 equation
-`R_ab - (1/2) (tr_G R) g_ab + Λ g_ab = (2π / (ℏ η)) T_ab`.
-This `Λ` is not the reference curvature and not `(2π / (ℏ η)) X`. -/
+/-- Algebraic comparison with Jacobson 1995 for a supplied scalar `Λ`.
+Unfolding `einsteinTensor` and rewriting the coupling puts
+`G_ab + Λ g_ab = 8π G_N T_ab` in the 1995 form. -/
 theorem entanglement_matches_jacobson (ħ η Λ : ℝ) {d : ℕ}
     (R T : Matrix (Fin d) (Fin d) ℝ) :
     8 * Real.pi * newtonG ħ η = Unification.Jacobson.couplingConstant ħ η ∧
@@ -557,8 +552,8 @@ theorem entanglement_equilibrium_of_einstein {d : ℕ} (B : BallVariation d)
   ring
 
 /-- **Equivalence.** For `d ≥ 2`, with the area deficit (22) and the modular
-Hamiltonian (21) as inputs, maximal vacuum entanglement in every rest frame
-holds if and only if
+Hamiltonian (21) as inputs, first-order fixed-volume entropy stationarity
+in every rest frame holds if and only if
 `G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
 where `λ` is the reference curvature, `2π / (ℏ η) = 8π G_N`, and
 `G_N = 1/(4 ℏ η)`. This is the stationarity relation (23). Equation (26),

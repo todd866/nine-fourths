@@ -20,20 +20,20 @@ its proper acceleration is `κ = c²/ℓ`. The horizon is the edge of what it ca
 register. `Unification.Unruh` fixes `c = 1` in `unruhTemperature ħ κ = ħ κ / (2π)`
 (`k_B = 1`). Restoring `c`, the boost passed to that formula is the proper
 acceleration divided by `c`, namely `c/ℓ`, and the temperature is `ħ c / (2π ℓ)`.
-Temperature is that definition. It is not a field of `Measurer`, and neither is
-the ledger.
+The temperature formula below follows by unfolding that definition.
 
-The record is the horizon area. Record entropy is `η · δA`, and
-`G_N = Jacobson.newtonG ħ η = 1/(4 ħ η)`. Each bit costs at least the Landauer
-heat `k_B T ln 2` at the derived temperature (`k_B = 1`), so the cost of
-resolving scale `ℓ` is at least `ħ c ln 2 / (2π ℓ)`. That cost tends to `+∞`
-as `ℓ → 0⁺`: there is no free flatness.
+The signed entropy variation is `η · δA`, and
+`G_N = Jacobson.newtonG ħ η = 1/(4 ħ η)`. The local ledger equates horizon
+heat flux with `T η δA`. The registration notation expresses the signed
+entropy variation in units of `ln 2` and uses `minHeat` as a linear rescaling.
+Separately, erasing one uniform bit into this bath costs at least
+`ħ c ln 2 / (2π ℓ)`. This lower bound tends to `+∞` as `ℓ → 0⁺` with fixed
+positive `ħ` and `c`.
 
-The ledger equates heat crossing the horizon with the Landauer minimum heat of
-the bits recorded. Einstein's equation with coupling `8π G_N` is the statement
-that every measurer's ledger balances, at every point and every null direction.
-The 2016 ball is the same reading at one fixed finite radius, with no limit
-`ℓ → 0`.
+For a supplied field of measurers and temperature-matched registrars,
+the equivalence relates ledger balance at every point and null direction
+to the Einstein equation with coupling `8π G_N`. For a 2016 ball at fixed
+radius, the ledger is the first-order entropy stationarity condition.
 -/
 
 namespace Unification.MeasuredSpacetime
@@ -109,8 +109,8 @@ def boost (m : Measurer d) : ℝ :=
 def temperature (m : Measurer d) : ℝ :=
   unruhTemperature m.ħ m.boost
 
-/-- Bits recorded along generator `k`: Jacobson's `η δA` converted at `ln 2`,
-as in `Chain.horizonBitDensity`. -/
+/-- Signed entropy variation along generator `k`, expressed in bits as
+`η δA / ln 2`, using the conversion in `Chain.horizonBitDensity`. -/
 def recordBits (m : Measurer d) (k : Fin d → ℝ) : ℝ :=
   (m.η / Real.log 2) * m.deltaA k
 
@@ -126,8 +126,7 @@ theorem boost_pos {d : ℕ} (m : Measurer d) : 0 < m.boost := by
   rw [boost_eq_c_div_ell]
   exact div_pos m.c_pos m.ℓ_pos
 
-/-- **Derived temperature.** From `κ = c²/ℓ` and `Unruh.unruhTemperature`,
-`T = ħ c / (2π ℓ)`. -/
+/-- Expanding the temperature and boost definitions gives `T = ħ c / (2π ℓ)`. -/
 theorem measurer_temperature {d : ℕ} (m : Measurer d) :
     m.temperature = m.ħ * m.c / (2 * Real.pi * m.ℓ) := by
   unfold Measurer.temperature unruhTemperature Measurer.boost Measurer.acceleration
@@ -163,7 +162,7 @@ theorem bit_cost_eq_landauer {d : ℕ} (m : Measurer d) :
   rw [bath_kT, measurer_temperature]
   ring
 
-/-- **Minimum heat per recorded bit.** Erasing one uniform bit into the
+/-- Erasing one uniform bit into the
 measurer's bath costs at least `ħ c ln 2 / (2π ℓ)`, by `landauer_bit_erasure`
 at the derived temperature (`k_B = 1`). -/
 theorem bit_cost_ge {d : ℕ} (m : Measurer d)
@@ -175,8 +174,8 @@ theorem bit_cost_ge {d : ℕ} (m : Measurer d)
   rw [← bit_cost_eq_landauer] at h
   exact h
 
-/-- **No free flatness.** The Landauer cost per bit of resolving scale `ℓ`
-tends to `+∞` as `ℓ → 0⁺`. -/
+/-- The uniform-bit erasure heat bound tends to `+∞` as `ℓ → 0⁺` at fixed
+positive `ħ` and `c`. -/
 theorem bit_cost_tendsto_atTop {c ħ : ℝ} (hc : 0 < c) (hħ : 0 < ħ) :
     Filter.Tendsto (fun ℓ : ℝ => ħ * c * Real.log 2 / (2 * Real.pi * ℓ))
       (nhdsWithin (0 : ℝ) (Set.Ioi 0)) Filter.atTop := by
@@ -197,12 +196,13 @@ theorem bit_cost_tendsto_atTop {c ħ : ℝ} (hc : 0 < c) (hħ : 0 < ħ) :
 /-! ### Ledgers -/
 
 /-- Clausius ledger at the derived temperature: heat crossing the horizon
-equals temperature times record gained, `δQ = T η δA`. -/
+equals temperature times the signed entropy variation, `δQ = T η δA`. -/
 def LedgerBalances {d : ℕ} (m : Measurer d) : Prop :=
   ∀ k, IsNull k → m.deltaQ k = m.temperature * m.η * m.deltaA k
 
-/-- Registration-heat ledger: the same balance in Landauer currency.
-`reg.minHeat` counts bits as in `Chain.horizon_minHeat_eq_clausius_rhs`. -/
+/-- Clausius balance in registration notation. Here `reg.minHeat` is the
+linear function `b ↦ b * (reg.kT * ln 2)`, evaluated on the signed entropy
+variation in bits. The separate erasure bound is `bit_cost_ge`. -/
 def registrationLedger {d : ℕ} {Cell : Type*} (m : Measurer d)
     (reg : Registration.Registrar Cell) : Prop :=
   ∀ k, IsNull k → m.deltaQ k = reg.minHeat (m.recordBits k)
@@ -450,11 +450,12 @@ theorem recordBits_eq_horizonBits (ms : MeasurerField s) (x : M) (u : Geometry.V
 
 end MeasurerField
 
-/-- **Einstein's equation is the balance of every measurer's ledger.**
+/-- **Einstein equivalence for a supplied field of measurers.**
 
 Over a coordinate region of dimension `d ≥ 3`, with one measurer at each point
-and a registrar at that measurer's derived temperature, the registration-heat
-ledger balances for every null generator if and only if
+and a registrar at that measurer's derived temperature, the signed Clausius
+ledger in registration notation balances at every point and null direction
+if and only if there exists a constant `Λ` for which
 `R - ½ (tr_G R) G + Λ G = 8π G_N T` with `G_N = 1/(4 ħ η)`.
 
 The forward direction is `clausius_iff_registration_heat` followed by
@@ -554,11 +555,10 @@ theorem ballMeasurer_temperature {d : ℕ} (B : BallMeasurer d) :
   unfold BallMeasurer.temperature BallMeasurer.acceleration unruhTemperature
   field_simp [B.c_pos.ne', B.ℓ_pos.ne', Real.pi_ne_zero]
 
-/-- **2016 ledger at scale `ℓ`.** Stationarity of the ball is the balance of
-this measurer's ledger. The area weight is `areaDeficitCoefficient d ℓ` at
-the ball's own radius, which is distinct from the vanished-radius weight.
-The equivalence does not take `ℓ → 0`. `G_N = 1/(4 ħ η)`, the same constant
-as `Jacobson.newtonG`. -/
+/-- At the ball's fixed radius, the ledger is first-order stationarity, so
+`entanglement_equilibrium_iff_einstein` gives the tensor equivalence. The
+area formula is the supplied `area_deficit` field. Its coefficient is positive
+at `ℓ > 0` and zero at radius zero. The coupling uses `G_N = 1/(4 ħ η)`. -/
 theorem ballMeasurer_stationarity_iff_ledger {d : ℕ} (hd : 2 ≤ d) (B : BallMeasurer d) :
     (B.ledgerBalances ↔
       B.einstein + (B.referenceCurvature +

@@ -18,24 +18,27 @@ import Unification.Jacobson
 /-!
 # Unruh temperature from the principal branch
 
-The Minkowski-analytic combination of right- and left-wedge Rindler modes is the
-principal branch of Mathlib's `Complex.cpow`. For `x > 0`, that branch assigns
-`arg(-x) = π` (values in `(-π, π]`, the upper edge of the cut, not `-π`). Hence
+The proved chain starts at the principal branch of Mathlib's `Complex.cpow`.
+For `x > 0`, that branch assigns `arg(-x) = π` (values in `(-π, π]`, the upper
+edge of the cut, not `-π`). Hence
 
 `(-x)^{i y} = e^{-π y} · x^{i y}`.
 
-With `y = ω / κ`, the modulus of this factor is the Bogoliubov ratio
-`|β / α| = e^{-π ω / κ}`. The two-mode squeeze with `tanh r = |β / α|` has
-squared Schmidt coefficients `cₙ = (1 - q) qⁿ`, `q = tanh² r`, and these are
-the Gibbs weights of `H = ℏ ω n` exactly at `T = ℏ κ / (2π)` (`k_B = 1`).
-That temperature does not depend on `ω`.
+**Conventions, separate from the mode reading.** `k_B = 1` is the unit in
+`gibbsWeight`: the exponent is `-β ℏ ω`. `κ > 0` is the sign of the boost.
+The branch is the upper edge `arg = π`. Squaring the continuation modulus
+`e^{-π ω / κ}` gives the geometric base `e^{-2 π ω / κ}`. The coefficient
+`2π` in the exponent gives `β ℏ ω = 2 π ω / κ` and `T = ℏ κ / (2π)`.
 
-**What stays assumed.** The mode decomposition of the field on the Rindler
-wedges: the Minkowski vacuum is the state annihilated by the Unruh-combination
-operators. That identification is the physical input. Bisognano–Wichmann
-(1975/76) is its operator-algebra form; it is cited, not formalised. Everything
-downstream of the continuation factor — the ratio, the squeeze normalisation,
-the Gibbs temperature, and the entanglement entropy — is proved.
+**The mode reading is an input.** `RindlerModeReading` fixes the scalar exponent
+parameter to `ω / κ`, equates the Bogoliubov modulus `|β / α|` with the
+continuation ratio, and supplies the positive-branch `squeezeAmplitude` at
+each level. `gibbs_iff_unruhTemperature` shows that the squared amplitudes
+equal the Gibbs weights at every level if and only if `T = ℏ κ / (2π)`.
+
+`HorizonThermo.ofUnruh` sets `unruh_temp` to the quotient `ℏ κ / (2π)` by
+`rfl`. `jacobson_pointwise` rewrites that field. The Gibbs content is
+`gibbs_iff_unruhTemperature` and `ofUnruh_temperature`.
 -/
 
 namespace Unification.Unruh
@@ -107,9 +110,9 @@ theorem wedgeContinuation_eq (x y : ℝ) (hx : 0 < x) :
 /-- Modulus of the principal-branch continuation from the right-wedge point `1`
 to the left-wedge point `-1`, at Rindler ratio `y`.
 
-Under the Unruh mode decomposition this modulus is the Bogoliubov ratio
-`|β / α|`. The decomposition itself is the physical input named in the module
-docstring; the equality with `e^{-π y}` is the continuation theorem. -/
+`bogoliubovRatio_eq` is the continuation theorem: this modulus equals
+`e^{-π y}`. The identification with the Bogoliubov coefficient `|β / α|` is
+the field `RindlerModeReading.modulus_is_continuation`, not this definition. -/
 noncomputable def bogoliubovRatio (y : ℝ) : ℝ :=
   ‖wedgeContinuation 1 y‖
 
@@ -286,7 +289,42 @@ theorem bogoliubov_solved (ω κ : ℝ) (hω : 0 < ω) (hκ : 0 < κ) :
   rw [eq_div_iff hden]
   exact hfac
 
-/-! ### 3. The reduced state is thermal -/
+/-- Physical reading of one Rindler mode. None of the fields is a temperature.
+
+`modeExponent` is the scalar parameter of the continuation power, fixed to
+`ω / κ` by `mode_is_pure_power`. `betaOverAlpha` is the Bogoliubov modulus
+`|β / α|`. `reducedAmplitude` gives the amplitude at each level on the positive
+squeeze branch. `Real.artanh` of a ratio in `(0, 1)` gives the positive rapidity
+`r` with `α = cosh r` and `β = sinh r`.
+
+`k_B = 1`, `κ > 0` and `arg = π` are conventions of the continuation, stated
+in the module docstring, not further fields of this structure. -/
+structure RindlerModeReading (ω κ : ℝ) where
+  hω : 0 < ω
+  hκ : 0 < κ
+  modeExponent : ℝ
+  mode_is_pure_power : modeExponent = ω / κ
+  betaOverAlpha : ℝ
+  modulus_is_continuation : betaOverAlpha = bogoliubovRatio modeExponent
+  reducedAmplitude : ℕ → ℝ
+  reduced_is_positive_squeeze : ∀ n,
+    reducedAmplitude n = squeezeAmplitude (Real.artanh betaOverAlpha) n
+
+/-- The continuation packaged as a reading. This does not derive the reading
+from a field operator; it only shows the three equations can be satisfied
+together without mentioning `unruhTemperature`. -/
+noncomputable def RindlerModeReading.ofPurePower (ω κ : ℝ) (hω : 0 < ω) (hκ : 0 < κ) :
+    RindlerModeReading ω κ where
+  hω := hω
+  hκ := hκ
+  modeExponent := ω / κ
+  mode_is_pure_power := rfl
+  betaOverAlpha := bogoliubovRatio (ω / κ)
+  modulus_is_continuation := rfl
+  reducedAmplitude n := squeezeAmplitude (Real.artanh (bogoliubovRatio (ω / κ))) n
+  reduced_is_positive_squeeze _ := rfl
+
+/-! ### 3. Squared amplitudes and Gibbs weights -/
 
 private lemma neg_mul_div (a b : ℝ) : -a / b = -(a / b) := by
   rw [div_eq_mul_inv, neg_mul, ← div_eq_mul_inv]
@@ -340,15 +378,26 @@ theorem gibbs_iff_exponent (ω κ ħ β : ℝ) :
 
 /-- Unruh temperature `T_U = ℏ κ / (2π)`, with `k_B = 1`.
 
-This is the unique temperature at which every Rindler mode's reduced state is
-Gibbs: see `gibbs_iff_unruhTemperature` and `temperature_unique`. -/
+Under `RindlerModeReading`, this is the unique temperature at which the
+squared amplitudes equal the Gibbs weights at every level. See
+`gibbs_iff_unruhTemperature` and `temperature_unique`. -/
 noncomputable def unruhTemperature (ħ κ : ℝ) : ℝ :=
   ħ * κ / (2 * Real.pi)
 
-theorem gibbs_iff_unruhTemperature (ω κ ħ β : ℝ) (hω : 0 < ω) (hκ : 0 < κ) (hħ : 0 < ħ) :
-    (∀ n : ℕ, schmidtCoeffSq (Real.tanh (squeezeRapidity ω κ) ^ 2) n =
-        gibbsWeight β ħ ω n) ↔
+theorem gibbs_iff_unruhTemperature (ω κ ħ β : ℝ) (hħ : 0 < ħ)
+    (R : RindlerModeReading ω κ) :
+    (∀ n : ℕ, R.reducedAmplitude n ^ 2 = gibbsWeight β ħ ω n) ↔
       1 / β = unruhTemperature ħ κ := by
+  have hω : 0 < ω := R.hω
+  have hκ : 0 < κ := R.hκ
+  have hsq : ∀ n, R.reducedAmplitude n ^ 2 =
+      schmidtCoeffSq (Real.tanh (squeezeRapidity ω κ) ^ 2) n := by
+    intro n
+    rw [R.reduced_is_positive_squeeze, R.modulus_is_continuation, R.mode_is_pure_power,
+      squeezeAmplitude_sq]
+    unfold squeezeRapidity
+    rfl
+  simp_rw [hsq]
   rw [← rindlerBase_eq_tanh_sq ω κ hω hκ, gibbs_iff_exponent]
   constructor
   · intro h
@@ -377,23 +426,24 @@ theorem gibbs_iff_unruhTemperature (ω κ ħ β : ℝ) (hω : 0 < ω) (hκ : 0 <
     unfold unruhTemperature
     field_simp [hω.ne', hκ.ne', hħ.ne', Real.pi_ne_zero]
 
-/-- Every Rindler frequency is Gibbs at the single inverse temperature
+/-- The squared amplitudes of a mode reading equal the Gibbs weights at
 `β = 1 / T_U`. -/
-theorem one_temperature (κ ħ : ℝ) (hκ : 0 < κ) (hħ : 0 < ħ) (ω : ℝ) (hω : 0 < ω) :
-    ∀ n : ℕ, schmidtCoeffSq (Real.tanh (squeezeRapidity ω κ) ^ 2) n =
+theorem one_temperature (κ ħ : ℝ) (hħ : 0 < ħ) {ω : ℝ} (R : RindlerModeReading ω κ) :
+    ∀ n : ℕ, R.reducedAmplitude n ^ 2 =
       gibbsWeight (1 / unruhTemperature ħ κ) ħ ω n :=
-  (gibbs_iff_unruhTemperature ω κ ħ (1 / unruhTemperature ħ κ) hω hκ hħ).mpr
+  (gibbs_iff_unruhTemperature ω κ ħ (1 / unruhTemperature ħ κ) hħ R).mpr
     (one_div_one_div (unruhTemperature ħ κ))
 
-/-- The inverse temperature that thermalises every mode is independent of `ω`:
-it is `β = 1 / T_U = 2π / (ℏ κ)`. -/
+/-- The squared amplitudes equal the Gibbs weights for every mode reading at
+the common inverse temperature `β = 1 / T_U = 2π / (ℏ κ)`, which is unique. -/
 theorem temperature_unique (κ ħ β : ℝ) (hκ : 0 < κ) (hħ : 0 < ħ) :
-    (∀ ω : ℝ, 0 < ω → ∀ n : ℕ,
-        schmidtCoeffSq (Real.tanh (squeezeRapidity ω κ) ^ 2) n = gibbsWeight β ħ ω n) ↔
+    (∀ ω : ℝ, 0 < ω → ∀ R : RindlerModeReading ω κ, ∀ n : ℕ,
+        R.reducedAmplitude n ^ 2 = gibbsWeight β ħ ω n) ↔
       β = 1 / unruhTemperature ħ κ := by
   constructor
   · intro h
-    have hT := (gibbs_iff_unruhTemperature κ κ ħ β hκ hκ hħ).mp (h κ hκ)
+    let Rκ : RindlerModeReading κ κ := RindlerModeReading.ofPurePower κ κ hκ hκ
+    have hT := (gibbs_iff_unruhTemperature κ κ ħ β hħ Rκ).mp (h κ hκ Rκ)
     have hTne : unruhTemperature ħ κ ≠ 0 := by
       unfold unruhTemperature
       positivity
@@ -404,10 +454,10 @@ theorem temperature_unique (κ ħ β : ℝ) (hκ : 0 < κ) (hħ : 0 < ħ) :
     rw [div_eq_iff hβne] at hT
     rw [eq_div_iff hTne]
     linarith
-  · intro hβ ω hω
+  · intro hβ ω _hω R
     have hT : 1 / β = unruhTemperature ħ κ := by
       rw [hβ, one_div_one_div (unruhTemperature ħ κ)]
-    exact (gibbs_iff_unruhTemperature ω κ ħ β hω hκ hħ).mpr hT
+    exact (gibbs_iff_unruhTemperature ω κ ħ β hħ R).mpr hT
 
 /-! ### 4. Entanglement entropy -/
 
@@ -419,7 +469,8 @@ noncomputable def meanOccupation (q : ℝ) : ℝ :=
 noncomputable def boseEntropy (nbar : ℝ) : ℝ :=
   (nbar + 1) * Real.log (nbar + 1) - nbar * Real.log nbar
 
-/-- Entanglement entropy `S = -∑ cₙ log cₙ` of the geometric reduced state. -/
+/-- Entanglement entropy `S = -∑ cₙ log cₙ` computed from the geometric
+squared Schmidt coefficients. -/
 noncomputable def entanglementEntropy (q : ℝ) : ℝ :=
   -∑' n : ℕ, schmidtCoeffSq q n * Real.log (schmidtCoeffSq q n)
 
@@ -532,13 +583,13 @@ namespace Unification.Jacobson
 
 open Matrix Unification.Unruh
 
-/-- Build a `HorizonThermo` whose Unruh temperature is the Gibbs temperature
-derived in `Unification.Unruh`, rather than an extra numerical hypothesis.
+/-- Build a `HorizonThermo` whose `TU` is the quotient `unruhTemperature ħ κ`.
 
-`TU` is `unruhTemperature ħ κ = ħ κ / (2π)`. `gibbs_iff_unruhTemperature` says
-this is the unique temperature at which the right-wedge reduced state of every
-Rindler mode is the Gibbs state of `H = ħ ω n`. The wedge mode decomposition
-remains the physical input; see the module docstring of `Unification.Unruh`. -/
+The field `unruh_temp` follows by `rfl` from the definition of `TU` as
+`ħ κ / (2π)`. Under `RindlerModeReading`, `gibbs_iff_unruhTemperature`
+characterizes this temperature by equality of squared amplitudes and Gibbs
+weights at every level. `ofUnruh_temperature` gives that equality at `TU`.
+`Geometry.Pencils.unruh_temp` stays caller-supplied. -/
 noncomputable def HorizonThermo.ofUnruh {d : ℕ}
     (T R : Matrix (Fin d) (Fin d) ℝ)
     (T_symm : T.IsSymm) (R_symm : R.IsSymm)
@@ -574,7 +625,8 @@ noncomputable def HorizonThermo.ofUnruh {d : ℕ}
   raychaudhuri_area := raychaudhuri_area
   clausius := clausius
 
-/-- The temperature supplied by `ofUnruh` thermalises every Rindler mode. -/
+/-- `ofUnruh` sets `TU` by `rfl`. Under a mode reading, the squared amplitudes
+equal the Gibbs weights at inverse temperature `1 / TU`. -/
 theorem HorizonThermo.ofUnruh_temperature {d : ℕ}
     (T R : Matrix (Fin d) (Fin d) ℝ)
     (T_symm : T.IsSymm) (R_symm : R.IsSymm)
@@ -587,13 +639,13 @@ theorem HorizonThermo.ofUnruh_temperature {d : ℕ}
     (raychaudhuri_area : ∀ k, IsNull k → deltaA k = c * (k ⬝ᵥ (R *ᵥ k)))
     (clausius : ∀ k, IsNull k →
       deltaQ k = unruhTemperature ħ κ * η * deltaA k)
-    (ω : ℝ) (hω : 0 < ω) :
+    {ω : ℝ} (reading : RindlerModeReading ω κ) :
     (HorizonThermo.ofUnruh T R T_symm R_symm η η_pos ħ ħ_pos κ κ_pos c c_pos
         deltaQ deltaA heat_flux raychaudhuri_area clausius).TU =
       unruhTemperature ħ κ ∧
-      ∀ n : ℕ, schmidtCoeffSq (Real.tanh (squeezeRapidity ω κ) ^ 2) n =
+      ∀ n : ℕ, reading.reducedAmplitude n ^ 2 =
         gibbsWeight (1 / unruhTemperature ħ κ) ħ ω n :=
-  ⟨rfl, one_temperature κ ħ κ_pos ħ_pos ω hω⟩
+  ⟨rfl, one_temperature κ ħ ħ_pos reading⟩
 
 end Unification.Jacobson
 
