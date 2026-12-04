@@ -1,0 +1,636 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.05cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\linespread{1.03}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.60}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\emergencystretch=3em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\ifmmode\text{\ttfamily\small #1}\else{\ttfamily\small\def\_{\textunderscore\allowbreak}#1}\fi}
+\newcommand{\leantab}[1]{{\ttfamily\scriptsize\def\_{\textunderscore\allowbreak}#1}}
+\newcommand{\tagthm}{\textbf{[Theorem]}}
+\newcommand{\tagphys}{\textbf{[Standard physics]}}
+\newcommand{\tagread}{\textbf{[Reading]}}
+\newcommand{\tagtext}{\textbf{[Text-only argument, not refereed]}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\dq}{\kB\,T\,\ln 2}
+\newcommand{\Rey}{\mathrm{Re}}
+
+\title{The Price of a Record:\\
+A Guide to Six Lean Modules on Heat, Memory, Information and Write Rate}
+\author{Ian Todd\\
+\small Sydney Medical School, University of Sydney}
+\date{Guide paper, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A registrar that keeps its records in finite reusable memory pays heat for every record it writes. This guide explains what six Lean~4 and Mathlib modules say about that price. The second law of Clausius, entered as a single structure field, yields Landauer's bound and Bennett's reversible copy (\lean{Unification.Landauer}). A registrar of $C$ cells then pays at least $(w-C)\,\kB T\ln 2$ for $w$ writes and at least $w\,\kB T\ln 2$ on a steady cycle, so that the programme's premise P (``records cost heat'') becomes a theorem (\lean{Unification.SteadyRegistrar}, \lean{Unification.RecordPrice}). The record count $\Rey^{9/4}$ of a turbulent whole turns this into a heat floor that no fixed memory evades. Steering by a code lowers the price by no more than $\kB T$ times the mutual information, and so by at most the code length in bits times $\kB T\ln 2$ (\lean{Unification.FeedbackBound}). The Clausius field is discharged, not assumed, for Gibbs relaxation and for detailed-balance protocols (\lean{Unification.GibbsClausius}). Orthogonality bounds of Mandelstam--Tamm and Margolus--Levitin type cap how fast records can be written (\lean{Unification.WriteRate}). Each section separates three things: what is proved in Lean, quoted by module and theorem name; the standard physics it bridges to, cited by DOI; and our readings. The paper closes with the programme's bridge table: 31 physical inputs, of which 15 are now derived in Lean, 14 remain named inputs and 2 are ports of a pinned library, and states what each named input would take.
+\end{abstract}
+
+\section{Introduction and how to read this guide}\label{sec:intro}
+
+This guide is not a submission. Its job is to tell a reader what one cluster of our Lean actually says. The cluster is six modules under \lean{lean/mathlib/Unification/}: \lean{Landauer.lean}, \lean{SteadyRegistrar.lean}, \lean{RecordPrice.lean}, \lean{FeedbackBound.lean}, \lean{GibbsClausius.lean} and \lean{WriteRate.lean}. Two notes of the programme, \lean{docs/BRIDGES.md} and \lean{docs/PREMISES.md}, supply the table and the list of remaining identifications that the last sections reproduce.
+
+The programme can be stated in one sentence. A high-dimensional system changes whether or not anything registers the change; measured time is the record of change. Turbulence is the test case. The turbulent whole is high-dimensional. Its record is 3D: it occupies three spatial directions, and none of the three is privileged over the others. A record is written by a registrar that has finite memory and must reuse it, and the question of this guide is what the registrar pays for each write. The answer has a price (heat per record, Sections~\ref{sec:landauer}--\ref{sec:turbulent}), a discount (steering, Section~\ref{sec:steering}), a justification (Sections~\ref{sec:gibbs} and~\ref{sec:rate}), and a ledger (Section~\ref{sec:bridges}).
+
+Every claim in this paper carries one of three labels, and each section keeps them apart.
+\begin{itemize}
+  \item \tagthm{} A statement proved in Lean~4 with Mathlib from stated definitions and explicit hypotheses, cited by module path and exact theorem name. Where a statement is quoted, the hypotheses are those of the Lean theorem.
+  \item \tagphys{} An established result of thermodynamics, statistical mechanics, quantum mechanics or fluid dynamics, cited to the archival literature. A known result is a bridge, not a loss: nothing in this paper claims priority for Landauer's principle, reversible computing, the Sagawa--Ueda bound, the Jarzynski equality or the quantum speed limits.
+  \item \tagread{} Our reading: how the proved mathematics is mapped onto turbulence and records. A reading is not a derivation.
+\end{itemize}
+A fourth label appears once. \tagtext{} marks an argument made in this paper's prose that is neither a Lean theorem nor a cited result. No such argument has been refereed. Numbers quoted from the figure script are illustrations, not proofs.
+
+Three non-claims fix the scope. First, the modules prove statements about finite probability distributions, finite memories and finite matrices. They contain no Navier--Stokes solution, no fluid simulation result and no experiment. Second, the heat bounds are lower bounds on heat delivered to a bath; they say nothing about how much more than the floor a physical device dissipates. Third, where the exponent $9/4$ appears it has two unrelated sources that the programme matches by a hypothesis, not by a theorem: the count of resolved cells under Kolmogorov's 1941 scaling, and the exponent of matrix multiplication.
+
+Table~\ref{tab:overview} maps the six modules to their content and headline theorems.
+
+\begin{table}[ht]
+\centering
+\caption{The cluster. Module, what it defines, and the theorem this guide leads with for each.}
+\label{tab:overview}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.16\textwidth} >{\raggedright\arraybackslash}p{0.42\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} @{}}
+\toprule
+Module & What it defines & Headline theorem \\
+\midrule
+\lean{Landauer} & Finite distributions, Shannon and Gibbs entropy, a thermal bath, a thermodynamic process with one physical field (\lean{second\_law}), Bennett's write-and-reset cycle & \lean{landauer\_bit\_erasure} \\
+\lean{SteadyRegistrar} & Write and reset operations on a finite set of cells, occupancy balance, a registrar with one erasure process per reset & \lean{steady\_registration\_heat} \\
+\lean{RecordPrice} & A thermodynamic run of a finite-memory registrar, the steady-cycle condition, the definition of a physical record & \lean{P\_of\_finite\_registrar} \\
+\lean{FeedbackBound} & Mutual information, a classical feedback process, a trajectory-level feedback protocol, a steered compression cycle & \lean{steering\_advantage\_le\_info} \\
+\lean{GibbsClausius} & Gibbs relaxation and the equilibrium process of a detailed-balance protocol as thermodynamic processes & \lean{relaxation\_production\_eq\_kl} \\
+\lean{WriteRate} & The overlap of a finite diagonal evolution, energy spread, orthogonality times, a completed write & \lean{margolus\_levitin\_time\_ge} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The second law as a structure field}\label{sec:landauer}
+
+This section states the one physical hypothesis on which the whole cluster stands and what follows from it in \lean{Unification.Landauer}.
+
+\paragraph{Proved in Lean. \tagthm}
+A \lean{ProbDist} $\Omega$ is a function $\Omega \to \mathbb{R}$ that is nonnegative and sums to $1$ on a finite type $\Omega$. A \lean{ThermalBath} is a pair $(k, T)$ with $k > 0$ and $T > 0$; its thermal scale is \lean{kT} $= kT$ and its entropy change on receiving heat $Q$ is \lean{entropyChange} $= Q/T$. The Shannon entropy of $p$ is
+\[
+  S(p) \;=\; -\sum_{\omega} p(\omega)\,\ln p(\omega) \qquad (\lean{shannonEntropy},\ \lean{shannonEntropy\_eq\_neg\_sum}),
+\]
+and the Gibbs entropy is $\kB\,S(p)$ (\lean{gibbsEntropy}).
+
+The only physical principle in the module is a field of the structure \lean{ThermodynamicProcess}: a transition of a finite memory $\Omega$ from \lean{initial} $= p$ to \lean{final} $= q$ that delivers \lean{heat} $= Q$ to one bath satisfies
+\begin{equation}\label{eq:second-law}
+  \kB\bigl(S(q) - S(p)\bigr) + \frac{Q}{T} \;\ge\; 0
+  \qquad (\lean{Landauer.ThermodynamicProcess.second\_law}).
+\end{equation}
+
+\begin{theorem}[Heat bound; \tagthm]\label{thm:heat}
+For every finite $\Omega$, every bath and every process \lean{proc} (\lean{Landauer.heat\_ge\_of\_second\_law}):
+\[
+  \kB\,T\,\bigl(S(\text{proc.initial}) - S(\text{proc.final})\bigr) \;\le\; \text{proc.heat}.
+\]
+Conversely, if $\kB T\,(S(p) - S(q)) \le Q$ then the pair $(p, q)$ with heat $Q$ satisfies the Clausius field (\lean{Landauer.second\_law\_of\_heat\_ge\_entropy\_drop}). The field and the bound are the same condition.
+\end{theorem}
+
+\begin{theorem}[Landauer's principle; \tagthm]\label{thm:landauer}
+\begin{enumerate}
+  \item One bit. Let $\Omega = \texttt{Bool}$, \lean{proc.initial} be the uniform bit and \lean{proc.final} a point mass at any $b_0$. Then $\dq \le \text{proc.heat}$ (\lean{Landauer.landauer\_bit\_erasure}; any two-state memory, \lean{landauer\_two\_state\_erasure}).
+  \item $m$ bits. Let $\Omega = \texttt{Fin}\ m \to \texttt{Bool}$, the initial state be $m$ independent uniform bits and the final state a point mass. Then $m\,\dq \le \text{proc.heat}$ (\lean{Landauer.landauer\_m\_bit\_erasure}; uniformly on any $\Omega$ with $|\Omega| = 2^m$, \lean{landauer\_uniform\_pow\_two\_erasure}).
+  \item Any erasure. Erasing any $p$ to a point mass delivers at least $\kB T\,S(p)$ (\lean{Landauer.erasure\_to\_pointMass\_heat\_ge}).
+\end{enumerate}
+\end{theorem}
+
+Bennett's write-and-reset cycle is the structure \lean{RegistrationCycle}: an event distribution \lean{eventDist}, a blank state, a \lean{write} process on the joint space $\Omega \times \Omega$ taking $\text{eventDist} \times \delta_{\text{blank}}$ to the copied distribution \lean{copyDist} $\,\text{eventDist}$, and a \lean{reset} process taking \lean{eventDist} back to the blank point mass. Copying preserves joint entropy, \lean{Landauer.shannonEntropy\_copyDist}, so the write stage obeys $0 \le \text{write.heat}$ (\lean{RegistrationCycle.write\_heat\_nonneg}), the reset stage $\kB T\,S(\text{eventDist}) \le \text{reset.heat}$ (\lean{reset\_heat\_ge}), and the cycle as a whole $\kB T\,S(\text{eventDist}) \le \text{totalHeat}$ (\lean{totalHeat\_ge}). For a uniform bit the last reads $\dq \le \text{totalHeat}$ (\lean{BitRegistrationCycle.totalHeat\_ge\_landauer}).
+
+Finally, a \lean{MemoryRegistrarModel} (a bath and one such binary cycle per cell) produces a \lean{Registration.Registrar}, the structure whose field \lean{landauer} was formerly a premise: there is a registrar with the model's thermal scale and per-cell heat (\lean{MemoryRegistrarModel.exists\_registrar\_of\_second\_law}), and it charges $|R|\,\dq$ for every finite record $R$ (\lean{toRegistrar\_recordHeat\_ge}).
+
+\paragraph{Standard physics. \tagphys}
+Clausius introduced entropy and stated that the entropy of an isolated system never decreases \cite{clausius1865}; \eqref{eq:second-law} is his inequality for a finite system coupled to one bath. Shannon's entropy is the same function on finite distributions \cite{shannon1948}. Landauer argued that logically irreversible operations, erasure among them, require heat of at least $\kB T \ln 2$ per bit \cite{landauer1961}. Bennett showed that computation can be logically reversible, so that the cost is paid only where information is discarded \cite{bennett1982}. B\'erut and co-workers measured the heat of erasing one bit of a two-state colloidal memory and found it approach $\kB T\ln 2$ as the erasure is made quasistatic \cite{berut2012}.
+
+\paragraph{Reading. \tagread}
+In the formalisation the second law is not a theorem. It is one named input, carried as a structure field, and every heat bound in the cluster is a consequence of that single field together with finite counting. In the bridge table of Section~\ref{sec:bridges} this shows as the row ``Landauer heat'' having moved from a named input to a derived row: what was assumed is now \eqref{eq:second-law} alone.
+
+\section{Finite memory: the steady registrar}\label{sec:steady}
+
+This section states what \lean{Unification.SteadyRegistrar} proves about a registrar whose memory has $C$ cells and which keeps writing.
+
+\paragraph{Proved in Lean. \tagthm}
+An operation is \lean{SteadyRegistrar.Op.write} $c$ or \lean{Op.reset} $c$ for a cell $c$. A write onto an occupied cell and a reset of a blank cell are illegal (\lean{step} returns \lean{none}); an overwrite is counted as a reset followed by a write. \lean{writes} and \lean{resets} count the two kinds in a list \lean{ops}, and \lean{run} applies them to the occupied set, returning the final set if every step is legal.
+
+\begin{lemma}[Occupancy balance; \tagthm]\label{lem:balance}
+If \lean{run s ops = some s'} then $|s'| + \text{resets} = |s| + \text{writes}$ (\lean{SteadyRegistrar.run\_balance}). On a memory of $C = |\text{Cell}|$ cells, every legal run satisfies $\text{writes} \le \text{resets} + C$ (\lean{writes\_le\_resets\_add\_card}).
+\end{lemma}
+
+A \lean{SteadyRegistrar.SteadyRegistrar} is a legal run together with one \lean{ThermodynamicProcess} per reset that obeys the second law, starts from the uniform bit (\lean{erased\_uniform}) and ends in a point mass (\lean{erased\_blank}). Its \lean{heat} is the sum of the reset heats; writes onto blank cells carry no charge in this structure.
+
+\begin{theorem}[Steady registration heat; \tagthm]\label{thm:steady}
+On a nonempty memory of $C$ cells (\lean{SteadyRegistrar.steady\_registration\_heat}):
+\begin{enumerate}
+  \item Every registrar $R$ with $w = \text{writes}(R.\text{ops})$ delivers $(w - C)\,\dq \le R.\text{heat}$ (\lean{Unification.SteadyRegistrar.SteadyRegistrar.heat\_ge}, through \lean{heat\_ge\_resets}: $\text{resets}\cdot\dq \le \text{heat}$; the inner namespace is the structure's).
+  \item For every $w \ge C$ there is a registrar with exactly $w$ writes, $w - C$ resets and heat exactly $(w - C)\,\dq$ (\lean{exists\_tight}).
+  \item The least heat per record, $(w-C)\,q/w$, tends to $q = \dq$ as $w \to \infty$ at fixed $C$ (\lean{per\_event\_tendsto}).
+  \item Zero resets and zero heat are possible if and only if $w \le C$ (\lean{exists\_zero\_heat}, with Lemma~\ref{lem:balance} for the only-if).
+  \item Every registrar satisfies $\text{writes} - C \le \text{resets}$.
+\end{enumerate}
+\end{theorem}
+
+The witness for part 2 fills the memory, then runs \lean{SteadyRegistrar.cycle} (reset and rewrite one cell) with the model process \lean{quasistaticErasure}, whose heat is exactly $\dq$. With an unbounded supply of cells any number of writes needs no reset (\lean{unbounded\_writes}).
+
+\begin{remark}[The steady bound is attained; \tagtext]\label{rem:tight-steady}
+The theorem's tightness witness does not return to its starting state: it fills the memory and leaves it full. On a steady cycle, which Section~\ref{sec:price} defines as final equal to start, the floor is $w\,\dq$ and not $(w-C)\,\dq$. Running \lean{SteadyRegistrar.cycle} $c\ m$ from a state that holds $c$, with \lean{quasistaticErasure} at each reset, gives $m$ writes, $m$ resets and heat $m\,\dq$ (\lean{writes\_cycle}, \lean{resets\_cycle}, \lean{run\_cycle}), so the steady floor is also attained. This assembly is not a named Lean theorem.
+\end{remark}
+
+\paragraph{Standard physics. \tagphys}
+The result is Bennett's scope result \cite{bennett1982} written as a counting statement. A device that never discards information need not pay; a device that must reuse its memory must erase, and pays Landauer's price \cite{landauer1961} at each erasure. The module was written to answer a referee's objection that a lower bound on arithmetic operations says nothing about a reversible computer. It does not: the bound of Theorem~\ref{thm:steady} is a property of bounded memory in steady state, not of computation in general.
+
+\paragraph{Reading. \tagread}
+Capacity is a discount that expires. For $w \le C$ the least heat is zero. For $w$ slightly above $C$ the registrar pays only for its overflow, $w - C$ bits. As $w$ grows at fixed $C$ the discount $C/w$ vanishes and every record costs a full bit of heat. Figure~\ref{fig:registrar} shows both.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_steady_registrar.pdf}
+\caption{\textbf{Bounded memory and the least heat per record} (\tagthm{}). (a)~The tight value $(w-C)/w$ of the least heat per record in units of $\dq$ against the number of fresh writes $w$, for $C \in \{1, 4, 16, 64\}$ cells (\lean{exists\_tight}). The discount is total for $w \le C$ and tends to zero as $w \to \infty$ (\lean{per\_event\_tendsto}, \lean{steady\_registration\_heat}). (b)~The tight run of \lean{exists\_tight} on $C = 4$ cells: four writes fill the memory and each later write follows a reset. Twelve writes need $w - C = 8$ resets and cost $8\,\dq$ (\lean{writes\_le\_resets\_add\_card}). Blue squares are writes, red squares resets, and the pale band marks the interval over which a cell holds a record.}
+\label{fig:registrar}
+\end{figure}
+
+\section{Premise P derived}\label{sec:price}
+
+This section states what \lean{Unification.RecordPrice} proves when the registrar of Section~\ref{sec:steady} is run as a sequence of thermodynamic processes, and why both of its conditions are necessary.
+
+\paragraph{Proved in Lean. \tagthm}
+A \lean{FiniteRegistrarRun} couples three things. A legal operation trace on a finite memory \lean{Cell} (\lean{valid}). For each write $j$, a source-bit distribution \lean{writeDist}, a blank state, and a \lean{ThermodynamicProcess} on $\texttt{Bool} \times \texttt{Bool}$ that takes the source paired with a blank cell to the copied distribution (\lean{write\_init}, \lean{write\_final}). For each reset $i$, a \lean{ThermodynamicProcess} on \texttt{Bool} ending in a point mass (\lean{reset\_final}). The run's \lean{totalHeat} is the sum of all write heats and all reset heats, its \lean{erasedEntropy} the Shannon entropy lost at the resets, and \lean{erasedBits} $= \text{erasedEntropy} / \ln 2$. Two predicates matter:
+\[
+  \text{IsSteadyCycle} :\; \text{final} = \text{start},
+  \qquad
+  \text{UniformCellReset} :\; \forall i,\ (\text{resetProc}\ i).\text{initial} = \text{uniformBit}.
+\]
+Writes cost nothing that the second law can see: copying into a blank cell leaves joint entropy unchanged, so $0 \le \text{writeHeat}$ (\lean{writeProc\_heat\_nonneg}, \lean{writeHeat\_nonneg}). Resets pay for what they erase (\lean{resetHeat\_ge\_erasedEntropy}, \lean{totalHeat\_ge\_erasedBits}), and under \lean{UniformCellReset} each reset erases exactly one bit (\lean{erasedBits\_eq\_resets\_of\_uniform}).
+
+\begin{theorem}[Heat of a finite-memory run; \tagthm]\label{thm:price}
+Let $R$ be a \lean{FiniteRegistrarRun} on a memory of $C$ cells, with $w = \text{writes}(R.\text{ops})$ and $q = \dq$. The lemmas named in the first clause are in \lean{Unification.RecordPrice.FiniteRegistrarRun}; the last two clauses are \lean{Unification.RecordPrice.bounded\_registrar\_heat} and \lean{Unification.RecordPrice.steady\_registrar\_heat}.
+\begin{enumerate}
+  \item No statistical assumption. $\text{erasedBits} \cdot q \le R.\text{totalHeat}$ (\lean{totalHeat\_ge\_erasedBits}).
+  \item Any final occupancy. Under \lean{UniformCellReset}: $w - C \le \text{resets}$, $w - C \le \text{erasedBits}$ and $(w - C)\,q \le R.\text{totalHeat}$ (\lean{bounded\_registrar\_heat}).
+  \item Steady cycle. Under \lean{IsSteadyCycle} and \lean{UniformCellReset}: $\text{resets} = w$, $\text{erasedEntropy} = w \ln 2$, $\text{erasedBits} = w$, $w\,q \le R.\text{totalHeat}$ and a fortiori $(w - C)\,q \le R.\text{totalHeat}$ (\lean{steady\_registrar\_heat}; the equality of resets and writes is \lean{resets\_eq\_writes\_of\_steadyCycle}).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Record rate; \tagthm]\label{thm:rate}
+Let $C = |\text{Cell}|$, let \lean{runs} $: \mathbb{R} \to \text{FiniteRegistrarRun}$ and suppose that for every $t > 0$ the run \lean{runs} $t$ has written at least $r\,t$ records and satisfies \lean{UniformCellReset} (\lean{RecordPrice.record\_rate\_heat}). Then for every $t > 0$,
+\[
+  (r\,t - C)\,q \;\le\; \text{totalHeat}(\text{runs}\ t),
+  \qquad
+  \frac{(r\,t - C)\,q}{t} \;\le\; \frac{\text{totalHeat}(\text{runs}\ t)}{t};
+\]
+the floor per unit time $(r\,t - C)\,q/t$ tends to $r\,q$ as $t \to +\infty$ (\lean{rate\_heat\_floor\_tendsto}); and for every $\varepsilon > 0$ the realised heat rate is eventually above $r\,q - \varepsilon$.
+\end{theorem}
+
+A physical record is defined, not assumed. A \lean{PhysicalRecord} is a \lean{FiniteRegistrarRun} that is a steady cycle and has at least one fresh write; a \lean{PhysicalRecordSet} is such a run together with an injection of a finite record $R$ into its writes. Every physical record costs at least $\dq$ (\lean{PhysicalRecord.heat\_ge\_landauer}); a record set of $|R|$ events on one memory costs at least $|R|\,\dq$ and needs $|R| \le \text{writes}$ (\lean{PhysicalRecordSet.heat\_ge\_card\_mul\_landauer}).
+
+\begin{theorem}[Premise P from the second law and finite memory; \tagthm]\label{thm:P}
+Fix a memory \lean{Mem} of $C$ cells and a bath; write $q = \dq$ (\lean{RecordPrice.P\_of\_finite\_registrar}).
+\begin{enumerate}
+  \item \emph{The registrar interface.} For every family of physical records, one per event, each satisfying \lean{UniformCellReset}, there is a \lean{Registration.Registrar} with the bath's thermal scale and each record's heat as its per-cell heat, charging every finite record $R$ at least $|R|\,q$.
+  \item \emph{The turbulent record price.} For every flow with \lean{Hinge.H1 flow} whose record is realised as a \lean{PhysicalRecordSet} satisfying \lean{UniformCellReset},
+  \[
+     |\text{flow.record}|\,q \;\le\; \text{totalHeat},
+     \qquad
+     q \cdot \Rey^{9/4} \;\le\; \text{totalHeat}.
+  \]
+  \item \emph{Capacity-forced reset.} For $r : \mathbb{N}$ and runs with $\text{writes} \ge T\,r$ at every step $T$, all satisfying \lean{UniformCellReset}: whenever $C < T\,r$ at least one reset occurs, the floor $(T\,r - C)\,q$ is positive and below the heat; and for every $\varepsilon > 0$ the heat per step is eventually above \lean{Premises.P'.heatRate} $\,\text{bath}\ (2^r) - \varepsilon$, a rate equal to $r\,q$ (\lean{heatRate\_pow\_two\_eq}).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Both conditions are necessary; \tagthm]\label{thm:necessary}
+For any bath (\lean{RecordPrice.reversible\_copy\_free}):
+\begin{enumerate}
+  \item A reversible copy of the uniform bit into a blank cell is a \lean{ThermodynamicProcess} with heat $0$ (\lean{idealBitCopy}).
+  \item If $1 \le w \le C$, there is a run on \lean{Fin} $C$ with $w$ writes, no reset, heat $0$ and \lean{UniformCellReset}, which is not a steady cycle (\lean{zeroHeatFiniteRun}); every run with $w \ge 1$ writes that is a steady cycle and satisfies \lean{UniformCellReset} has $0 < \text{totalHeat}$.
+  \item For every $w$, an unbounded cell supply (\lean{SteadyRegistrar.unbounded\_writes}) and a memory that grows with the record (\lean{Fin} $w$) both write $w$ records with no reset and heat $0$; and a working cell can be returned to blank at heat $0$ by swapping its bit into a fresh auxiliary cell (\lean{reversibleSwapProcess}).
+  \item If $C < w$, every run with $w$ writes satisfying \lean{UniformCellReset} has $0 < \text{totalHeat}$, steady cycle or not.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Standard physics. \tagphys}
+Every item of Theorems~\ref{thm:price}--\ref{thm:necessary} is a finite form of the thermodynamics of computation \cite{landauer1961,bennett1982}. A copy made into a prepared blank state can be thermodynamically reversible. Erasure of an unknown bit cannot. A machine with an unlimited supply of blank tape is a reversible computer and pays nothing; a machine with finite tape that runs forever must rewind it, and pays for each rewinding.
+
+\paragraph{Reading. \tagread}
+Premise P of the programme said that records cost heat. After this module P is the content of Theorem~\ref{thm:P}. What remains are one definition and four identifications, each stated as a field or hypothesis rather than hidden:
+\begin{enumerate}
+  \item \emph{Definition of a record.} A physical record is a distinct fresh write of a steady finite-memory registrar (\lean{PhysicalRecord}, \lean{PhysicalRecordSet}).
+  \item \emph{System entropy.} The entropy of a finite distribution $p$ is $\kB\,S(p)$.
+  \item \emph{Second law.} The Clausius inequality \eqref{eq:second-law} for a memory coupled to one bath.
+  \item \emph{Fixed finite memory.} All retained distinctions live in a fixed finite carrier. They are not offloaded into an uncounted reservoir; Theorem~\ref{thm:necessary} shows that dropping this makes the price zero.
+  \item \emph{Reset bit.} Resetting an occupied cell erases a uniformly distributed bit with no correlated side information (\lean{UniformCellReset}).
+\end{enumerate}
+The last identification is where a reader should look first. By Theorem~\ref{thm:landauer}(3) a reset that acts on a biased bit erases less than one bit, and its floor is $\kB T\,S(p)$ and not $\dq$. The floor concerns heat per record and fixes neither when inside a window a write occurs nor any non-Landauer dissipation. Hypotheses about how many records a flow needs belong to H1 and the domain bridges, not to P.
+
+Figure~\ref{fig:rate} shows the capacity discount seen per unit time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_record_rate.pdf}
+\caption{\textbf{The record rate and the two floors} (\tagthm{}). (a)~The finite-window heat-rate floor $(r\,t - C)\,q/t$ in units of $r\,q$ against the records written $r\,t$, for $C \in \{1, 10, 100\}$ (\lean{RecordPrice.record\_rate\_heat}). Capacity lowers the floor for short windows only; the floor tends to $r\,\dq$ (\lean{rate\_heat\_floor\_tendsto}). (b)~The two floors against $w$ on $C = 4$ cells: $(w - C)\,q$ for any run (\lean{bounded\_registrar\_heat}) and $w\,q$ for a steady cycle (\lean{steady\_registrar\_heat}). In the green band ($w \le C$) a non-steady run with zero heat exists (\lean{zeroHeatFiniteRun}); for $C < w$ heat is positive with or without a steady cycle (\lean{reversible\_copy\_free}). $q = \dq$.}
+\label{fig:rate}
+\end{figure}
+
+\section{The record of a turbulent whole}\label{sec:turbulent}
+
+This section states what the cluster proves about the size of a turbulent record and the heat it costs, and separates that from two external facts.
+
+\paragraph{Proved in Lean. \tagthm}
+A \lean{Turbulence.KolmogorovScaling} carries an integral scale $L > 0$, a dissipation scale $\eta > 0$, a Reynolds number $\Rey > 0$ and the field \lean{k41\_scale}: $L/\eta = \Rey^{3/4}$. The record-cell count is \lean{recordCells} $= (L/\eta)^3$, and
+\begin{equation}\label{eq:cells}
+  \text{recordCells} = \Rey^{9/4}
+  \qquad (\lean{Turbulence.KolmogorovScaling.recordCells\_eq\_rpow}).
+\end{equation}
+A record that covers the cell count has at least $\Rey^{9/4}$ cells (\lean{Hinge.record\_card\_ge\_re\_nine\_fourths}). The programme's hinge hypothesis is \lean{Hinge.H1} for a flow: the truncated law of the flow retains an active closed triad (\lean{has\_triad}) and the record resolves the Kolmogorov cells (\lean{record\_resolves\_kolmogorov}). Under H1 the second clause of Theorem~\ref{thm:P} gives the turbulent record price
+\begin{equation}\label{eq:turb-price}
+  \dq \cdot \Rey^{9/4} \;\le\; \text{totalHeat},
+\end{equation}
+on one fixed finite memory.
+
+A \lean{Registration.WholeProductScaling} is a hypothesis on the separated-product count $r(n)$ of a family of wholes of side $n$: there are $C_\omega > 0$ and $N_0$ with $C_\omega\, n^{9/4} \le r(n)$ for all $n \ge N_0$ (\lean{lower\_bound}). A ladder of flows that satisfy H1 at $\Rey = n$ supplies such a scaling with $C_\omega = 1$ from \eqref{eq:cells} alone (\lean{Hinge.ReynoldsLadder.toWholeProductScaling}, \lean{record\_card\_ge\_nat\_nine\_fourths}). On that hypothesis bounded memory does not evade the exponent.
+
+\begin{theorem}[Bounded memory does not evade the exponent; \tagthm]\label{thm:bounded}
+Let $R$ be a \lean{SteadyRegistrar} on a memory of $|\text{Cell}|$ cells and $W$ a \lean{WholeProductScaling} (\lean{Unification.SteadyRegistrar}).
+\begin{enumerate}
+  \item If $n \ge W.N_0$ and $W.r(n)$ is at most the number of writes, then $(C_\omega\, n^{9/4} - |\text{Cell}|)\,\dq \le R.\text{heat}$ (\lean{bounded\_whole\_heat\_ge}).
+  \item If also $n \ge 1$, the reset heat divided by the Landauer heat of one cut of $n^2$ cells is at least $C_\omega\, n^{1/4} - |\text{Cell}|/n^2$ (\lean{bounded\_whole\_to\_cut\_ratio\_ge}).
+  \item For a family of runs each with at least $W.r(n)$ writes, that ratio tends to $+\infty$ (\lean{bounded\_whole\_ratio\_tendsto}).
+\end{enumerate}
+The same statement for a registrar built from the second law is \lean{Landauer.MemoryRegistrarModel.whole\_to\_cut\_heat\_ratio\_of\_second\_law}, through \lean{Registration.whole\_to\_cut\_heat\_ratio\_tendsto\_atTop}.
+\end{theorem}
+
+\paragraph{Standard physics. \tagphys}
+Kolmogorov's 1941 theory gives the dissipation scale $\eta = L\,\Rey^{-3/4}$ in each of the record's three directions \cite{kolmogorov1991,frisch1995}, so the number of cells needed to resolve a cube of side $L$ is $(L/\eta)^3 = \Rey^{9/4}$: the cube is the dimension of the record, not of the flow, which is a high-dimensional whole. The exponent $9/4$ also equals the exponent $\omega$ of matrix multiplication: OpenAI's theorem of 24 November 2026, proved in Lean~4 \cite{openai2026ninefourths}. In this cluster $\omega = 9/4$ enters as the hypothesis \lean{WholeProductScaling}; the theorem of \cite{openai2026ninefourths} is the reason to take the hypothesis seriously, and it is not re-proved here.
+
+\paragraph{Reading. \tagread}
+Turbulence is a high-dimensional whole whose record is 3D. The whole has no preferred directions and no small set of coordinates that carries it; the record is what a registrar with three spatial directions of cells can hold. The count $\Rey^{9/4}$ is the record's size. It is three factors of $\Rey^{3/4}$, one for each direction of the record, with the three directions entering symmetrically; no direction is privileged. The price \eqref{eq:turb-price} attaches to the record, per cell.
+
+The match between the record's $9/4$ and the matrix exponent's $9/4$ is the programme's hinge hypothesis H1, not a result of this cluster. What the cluster adds is Theorem~\ref{thm:bounded}: if a whole needs $C_\omega n^{9/4}$ separated products and a single cut needs $n^2$, then on any fixed memory the ratio of reset heat to cut heat grows at least as $C_\omega n^{1/4}$, and the memory capacity appears only as the subtracted term $|\text{Cell}|/n^2$, which vanishes. Capacity buys a constant. It does not buy the exponent.
+
+For scale, $\dq \approx 2.87 \times 10^{-21}\,\mathrm{J}$ at $300\,\mathrm{K}$. The floor \eqref{eq:turb-price} is then about $3 \times 10^{-12}\,\mathrm{J}$ of heat at $\Rey = 10^4$ and about $10^{-7}\,\mathrm{J}$ at $\Rey = 10^6$ (figure script, \texttt{--verify}). These are floors on Landauer heat alone. The viscous dissipation of a real flow at these Reynolds numbers is, by any ordinary estimate, many orders of magnitude larger; the modules say nothing about that.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_turbulent_record.pdf}
+\caption{\textbf{The record of a turbulent whole and its price on fixed memory} (\tagthm{}, \tagphys{}). (a)~Record cells $\Rey^{9/4} = (L/\eta)^3$ against Reynolds number (\lean{recordCells\_eq\_rpow}), with a line of slope $2$ for comparison: the record grows faster than a side-$\Rey$ square. (b)~The floor $C_\omega\,n^{1/4} - |\text{Cell}|/n^2$ on the ratio of the whole's reset heat to the Landauer heat of one $n^2$ cut (\lean{bounded\_whole\_to\_cut\_ratio\_ge}), for $C_\omega = 1$ and $|\text{Cell}| \in \{1, 16, 256\}$. Capacity lowers the curve and delays its crossing of zero; it does not change the growth (\lean{bounded\_whole\_ratio\_tendsto}).}
+\label{fig:turbulent}
+\end{figure}
+
+\section{Steering is bounded by information}\label{sec:steering}
+
+This section states what \lean{Unification.FeedbackBound} proves about a registrar that uses a code to steer its writes, and how far the steering can lower the price.
+
+\paragraph{Proved in Lean. \tagthm}
+For a joint distribution $p$ on $X \times M$ with marginals $p_X$ and $p_M$, the \lean{mutualInfo} of $p$ is $S(p_X) + S(p_M) - S(p)$. It is nonnegative (\lean{mutualInfo\_nonneg}), zero exactly for a product distribution (\lean{mutualInfo\_eq\_zero\_iff}), at most either marginal entropy (\lean{mutualInfo\_le\_shannonEntropy\_snd}), and therefore at most $\text{bits}\cdot\ln 2$ when the second marginal is a \lean{bits}-bit register (\lean{mutualInfo\_le\_codeBits}).
+
+A \lean{FeedbackProcess} is a system on a finite $X$ that starts in equilibrium for a landscape $E_0$, is measured with joint law \lean{joint}, and is driven to a landscape $E_1$ by an outcome-dependent \lean{ThermodynamicProcess} that obeys the second law. Each outcome $m$ extracts work $\text{workExt}(m)$, and the first law holds (\lean{first\_law}): $\text{workExt}(m) + \text{heat}(m)$ equals the drop in mean energy.
+
+\begin{theorem}[Feedback second law; \tagthm]\label{thm:feedback}
+For every \lean{FeedbackProcess} $F$ (\lean{FeedbackBound}):
+\begin{enumerate}
+  \item $\text{meanWorkExt}(F) \le -\Delta F + \kB T\, I(F.\text{joint})$ (\lean{feedback\_work\_bound}).
+  \item If $I(F.\text{joint}) = 0$ then $\text{meanWorkExt}(F) \le -\Delta F$ (\lean{openLoop\_work\_bound}, \lean{openLoop\_prod\_work\_bound}).
+  \item The bound is attained: for any measurement channel and endpoints, the ideal isothermal feedback process has $\text{meanWorkExt} = -\Delta F + \kB T\, I$ (\lean{idealFeedbackProcess\_meanWorkExt}).
+\end{enumerate}
+\end{theorem}
+
+A \lean{FeedbackProtocol} adds trajectories: the initial state is drawn from the Gibbs state of $E_0$, the outcome $m$ is drawn from a channel \lean{meas}, and an $n$-step \lean{WriteFluctuation.Protocol} $P_m$ with \lean{detailedBalance} runs from $E_0$. Write $W$ for the work along a trajectory, $\Delta F_m$ for the protocol's free-energy change and $I(x_0; m)$ for the pointwise information.
+
+\begin{theorem}[Generalized Jarzynski equality with feedback; \tagthm]\label{thm:jarzynski}
+For every \lean{FeedbackProtocol} $P$ (\lean{FeedbackBound}):
+\begin{enumerate}
+  \item $\bigl\langle e^{-(W - \Delta F_m)/\kB T\, -\, I(x_0;m)} \bigr\rangle = \gamma$ with $0 \le \gamma \le 1$ (\lean{feedback\_jarzynski\_efficacy}).
+  \item If every outcome has positive probability under the channel, the same average equals $1$ (\lean{feedback\_jarzynski}).
+  \item $\langle W_{\text{ext}} \rangle \le -\sum_m p(m)\,\Delta F_m + \kB T\, I$ (\lean{feedback\_trajectory\_work\_bound}).
+  \item If the protocol does not depend on the outcome, $\langle W_{\text{ext}} \rangle \le -\Delta F(P_0)$ (\lean{openLoop\_protocol\_work\_bound}).
+\end{enumerate}
+\end{theorem}
+
+The bridge to the programme's H2 is a bound on steering. \lean{Hinge.H2Coherent} describes a system with a sustained coherent interior, a positive free-energy flow that covers a strictly increasing sustaining cost, a bath, and a code of \lean{codeBits} bits written at the first interior overflow. A \lean{SteeredCompressionCycle} maps uniformly drawn histories $H$ into an interior $B$, conditioned on a code register, and resets $H$ to blank.
+
+\begin{theorem}[Steering is bounded by information; \tagthm]\label{thm:steer}
+Let $q = \dq$ (\lean{FeedbackBound}).
+\begin{enumerate}
+  \item \emph{Work.} For any coherent system, any closed-loop process reading a whole $W$ into the \lean{codeBits}-bit code and any open-loop replay with the same endpoints whose code schedule is independent of $W$ (\lean{steering\_advantage\_le\_info}): the replay has $I = 0$ and $W_{\text{replay}} \le -\Delta F$; the closed loop satisfies $W_{\text{closed}} + \Delta F \le \kB T\, I(\text{code};\text{whole}) \le \text{codeBits}\cdot q$.
+  \item \emph{Heat.} Every steered compression cycle obeys $\langle Q \rangle \ge \kB T\,(\ln |H| - \ln |B|) - \kB T\, I(\text{code}; H)$ (\lean{SteeredCompressionCycle.meanHeat\_ge}). For histories of length $T$ over an alphabet $K$ on a coherent system, every open-loop replay has $I = 0$ and pays at least $Q_{\min} = \kB T\,(\ln |K|^T - \ln |B|)$; for the closed loop, the heat avoided below $Q_{\min}$ is at most $\kB T\, I \le \text{codeBits}\cdot q$ (\lean{steering\_avoided\_heat\_le\_info}).
+  \item \emph{Capacity.} If a steered cycle at the first overflow step has $\langle Q \rangle \le 0$, then $\ln(|K|^{s}/|B|) \le I$ and $|K|^{s} \le |B|\cdot 2^{\text{codeBits}}$, where $s = \lfloor \log_k |B| \rfloor + 1$ (\lean{lossless\_steering\_requires\_info\_capacity}).
+\end{enumerate}
+\end{theorem}
+
+The two strict-steering capacity premises of \lean{H2Coherent} can be dropped for thermodynamic steering. The structure \lean{H2InfoSteered} keeps everything else, including a code with positive output entropy at overflow. Then $0 < I(\text{history};\text{code})$ (\lean{H2InfoSteered.overflowJoint\_mutualInfo\_pos}), and on flat endpoints an explicit closed-loop process extracts $\kB T\, I > 0$, strictly more than every open-loop replay (\lean{closedLoop\_strictly\_beats\_openLoop}). The weakening is real: for every $\Rey > 0$, with interior and alphabet of three symbols and a one-bit code, neither capacity premise can hold, yet \lean{H2InfoSteered} is inhabited and $0 < I$ (\lean{smallCode\_no\_lossless\_steering\_yet\_infoSteered}).
+
+\paragraph{Standard physics. \tagphys}
+Sagawa and Ueda showed that a feedback controller can extract the work $-\Delta F + \kB T\, I$ at most, where $I$ is the mutual information gained by its measurement \cite{sagawa2008}, and that the Jarzynski equality holds under feedback with an information term \cite{sagawa2010}. Toyabe and co-workers converted information into work with a feedback-controlled colloidal particle and checked the equality \cite{toyabe2010}. The underlying fluctuation theorems are Jarzynski's \cite{jarzynski1997} and Crooks's \cite{crooks1999}. Every theorem of this section is the finite classical form of those results; the modules re-prove none of the physics and cite it in their headers.
+
+\paragraph{Reading. \tagread}
+Coherence is not free. A code can lower the heat a registrar pays, and Theorem~\ref{thm:steer} says by how much: by $\kB T$ for each nat of mutual information between the code and what it codes, and by no more than one Landauer bit per bit of code. A one-bit code is a discount of at most $\dq$ per cycle. Where the unsteered floor is $\kB T\,\ln(|H|/|B|)$, a code of $b$ bits can bring it down only to $\kB T\,\ln(|H|/|B|) - b\,q$, and to nothing at all only if $|H| \le |B|\,2^b$.
+
+In the turbulent setting the whole is high-dimensional and its record is 3D; a code is a low-dimensional summary of the whole written into that record. Steering by such a code is worth at most its own length in Landauer bits. This is a bound on the discount, not a claim that any particular flow's code achieves it.
+
+Figure~\ref{fig:steering} shows the credit of a one-bit code, the floor a code can reach, and the capacity condition.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_steering.pdf}
+\caption{\textbf{Steering is bounded by information} (\tagthm{}). (a)~For a deterministic one-bit code the mutual information is the code's entropy (\lean{mutualInfo\_codeReadoutJoint}), here $H_2(p)$ in bits against $p$; the marked point is the code of \lean{ternaryBitEncode} on three symbols, $p = 1/3$. (b)~The floor $Q_{\min} - \kB T\, I$ of \lean{SteeredCompressionCycle.meanHeat\_ge} for $|K| = |B| = 3$ at $T = 2$ ($Q_{\min}/\kB T = \ln 3$), drawn as far as $I \le \text{codeBits}\cdot\ln 2$ allows (\lean{mutualInfo\_le\_codeBits}). A one-bit code leaves a positive floor; two bits reach zero (\lean{lossless\_steering\_requires\_info\_capacity}). (c)~The least integer code length for which $|K|^{s} \le |B|\,2^{\text{codeBits}}$ can hold, against history length $s$. The first overflow step is $s = 2$.}
+\label{fig:steering}
+\end{figure}
+
+\section{Finite Gibbs relaxation and protocol Clausius}\label{sec:gibbs}
+
+This section states how \lean{Unification.GibbsClausius} supplies the Clausius field for two standard processes, so that it is discharged rather than assumed.
+
+\paragraph{Proved in Lean. \tagthm}
+The Gibbs state, partition function and free energy come from \lean{WriteFluctuation}: $\gamma(x) = e^{-E(x)/\kB T}/Z$ with $Z = \sum_x e^{-E(x)/\kB T}$ and $F = -\kB T \ln Z$ (\lean{gibbs}, \lean{partition}, \lean{freeEnergy}). On a nonempty finite $\Omega$, with $\langle E\rangle_p$ the mean energy (\lean{GibbsClausius.stateEnergy}) and $D(p \,\|\, \gamma) = \sum_\omega p(\omega)\ln(p(\omega)/\gamma(\omega))$ (\lean{klDiv}):
+\begin{align}
+  S(\gamma) &= \langle E\rangle_\gamma/\kB T + \ln Z,
+  \qquad
+  D(p \,\|\, \gamma) = -S(p) + \langle E\rangle_p/\kB T + \ln Z, \nonumber\\
+  0 &\le D(p \,\|\, \gamma),
+  \qquad
+  \kB\,S(\gamma) = \bigl(\langle E\rangle_\gamma - F\bigr)/T. \nonumber
+\end{align}
+These are \lean{shannonEntropy\_gibbs}, \lean{klDiv\_gibbs}, \lean{kl\_gibbs\_nonneg} and \lean{gibbsEntropy\_gibbs}. The divergence inequality is \lean{MixtureKraft.gibbs\_divergence\_nonneg}.
+
+\begin{theorem}[Clausius for Gibbs relaxation; \tagthm]\label{thm:gibbs-relax}
+For every finite $\Omega$, bath, landscape $E$ and state $p$ (\lean{Unification.GibbsClausius}):
+\[
+  \kB\,S(\gamma) - \kB\,S(p) + \frac{\langle E\rangle_p - \langle E\rangle_\gamma}{T} \;=\; \kB\,D(p \,\|\, \gamma) \;\ge\; 0
+  \qquad (\lean{relaxation\_production\_eq\_kl}).
+\]
+So \lean{relaxationProcess} $E\ p$, the process with initial $p$, final $\gamma$ and heat $\langle E\rangle_p - \langle E\rangle_\gamma$, is a \lean{ThermodynamicProcess}.
+\end{theorem}
+
+\begin{theorem}[Clausius for a detailed-balance protocol; \tagthm]\label{thm:protocol}
+For every $n$-step \lean{WriteFluctuation.Protocol} $P$ (\lean{Unification.GibbsClausius}): the entropy change of the system between its equilibrium endpoints plus the entropy change of the bath on receiving the mean work minus the equilibrium energy change equals the dissipated work over temperature,
+\[
+  \kB\,S(\gamma_1) - \kB\,S(\gamma_0) + \frac{\langle W\rangle - \bigl(\langle E\rangle_{\gamma_1} - \langle E\rangle_{\gamma_0}\bigr)}{T} \;=\; \frac{\langle W\rangle - \Delta F}{T} \;\ge\; 0
+  \qquad (\lean{equilibrium\_production},\ \lean{equilibriumHeat}).
+\]
+So \lean{equilibriumProcess} $P$, with those endpoints and heat, is a \lean{ThermodynamicProcess}.
+\end{theorem}
+The inequality in the last display is the mean second law of the protocol, \lean{WriteFluctuation.Protocol.second\_law\_average}, which follows from Jarzynski's equality \lean{Protocol.jarzynski} and convexity of the exponential.
+
+\paragraph{Standard physics. \tagphys}
+Gibbs defined the equilibrium ensemble and showed that its entropy is a maximum \cite{gibbs1902}. The inequality $D(p\,\|\,q) \ge 0$ is Gibbs's inequality, proved for finite distributions by Kullback and Leibler \cite{kullback1951}. Jarzynski's equality $\langle e^{-W/\kB T}\rangle = e^{-\Delta F/\kB T}$ holds for any finite-time driving of a system initially at equilibrium \cite{jarzynski1997}, and Jensen's inequality turns it into $\Delta F \le \langle W\rangle$; Crooks's fluctuation theorem \cite{crooks1999} is its trajectory form (\lean{Protocol.crooks}). Entropy production as a relative entropy is the finite-state form of a standard identification.
+
+\paragraph{Reading. \tagread}
+Before this module the Clausius inequality for Gibbs relaxation and for detailed-balance protocols was a named input: the production field of \lean{Landauer.ThermodynamicProcess} had to be supplied. It is now a consequence of two proved facts, the divergence inequality and the mean second law. In the bridge table this is one of the two rows that moved. The second law \eqref{eq:second-law} itself remains the named input; what moved is a class of processes for which it used to be re-assumed.
+
+Figure~\ref{fig:gibbs} shows the production of a relaxing two-level system and the counts before and after.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_gibbs_clausius.pdf}
+\caption{\textbf{Clausius for finite Gibbs states} (\tagthm{}). (a)~Entropy production $\kB\,D(p\,\|\,\gamma)$ of relaxing a two-level state with initial weight $p$ on the lower level, in units of $\kB$, for three energy gaps (\lean{relaxation\_production\_eq\_kl}). The production is nonnegative (\lean{kl\_gibbs\_nonneg}) and vanishes at the Gibbs weight. (b)~The 31 inputs of the bridge table by status, before and after: derived 13 to 15, named 16 to 14, ported 2 and 2. The rows that moved are Gibbs relaxation and protocol Clausius, and the Margolus--Levitin orthogonality time.}
+\label{fig:gibbs}
+\end{figure}
+
+\section{How fast a record can be written}\label{sec:rate}
+
+This section states what \lean{Unification.WriteRate} proves about the time a write takes, and what multiplying time by price gives.
+
+\paragraph{Proved in Lean. \tagthm}
+For a finite diagonal coupling with energies $E_i$, spectral weights $p_i$ and $\hbar > 0$, the \lean{overlap} of the initial and evolved joint state is $O(t) = \sum_i p_i\, e^{-i E_i t/\hbar}$ (\lean{phase}, \lean{overlap}), the \lean{energySpread} is $\sigma_E = \bigl(\sum_i p_i (E_i - \bar E)^2\bigr)^{1/2}$, and the \lean{excitationAbove} is $\bar E - E_0$.
+
+\begin{theorem}[Orthogonality times; \tagthm]\label{thm:write}
+Let $\hbar > 0$, $t \ge 0$ and $O(t) = 0$ (\lean{Unification.WriteRate}).
+\begin{enumerate}
+  \item \emph{Mandelstam--Tamm form.} $\pi/2 \le \sigma_E\, t/\hbar$ (\lean{write\_action\_ge}), hence $\pi\hbar/(2\sigma_E) \le t$ (\lean{write\_time\_ge}) and $1/t \le 2\sigma_E/(\pi\hbar)$ (\lean{max\_write\_rate}).
+  \item \emph{Margolus--Levitin form.} If $E_0 \le E_i$ for all $i$, then $\pi/2 \le (\bar E - E_0)\,t/\hbar$ (\lean{margolus\_levitin\_action\_ge}), hence $\pi\hbar/\bigl(2(\bar E - E_0)\bigr) \le t$ (\lean{margolus\_levitin\_time\_ge}).
+  \item \emph{Rates in a window.} If the durations of $|R|$ such evolutions sum to at most $T$, then $|R| \le 2\,T\,\sigma_E/(\pi\hbar)$ (\lean{write\_rate\_le}); counting one evolution already in progress adds one (\lean{write\_rate\_le\_with\_boundary}).
+  \item \emph{Two levels.} With zero spread the overlap is a single phase (\lean{phase\_without\_write}). On two levels, $O(t) = 0$ forces equal weights (\lean{two\_level\_uniform\_of\_write}), and for a nonzero gap the first orthogonality time is exactly $\pi\hbar/(2\sigma_E)$ (\lean{two\_level\_first\_write}).
+\end{enumerate}
+\end{theorem}
+
+The proof of part 1 subtracts the mean-energy phase and averages the sharp inequality $(\pi/2)^2 \le x^2 + \pi\cos x$ (\lean{cos\_quadratic}). The proof of part 2 averages the chord inequality $\cos y \ge 1 - \tfrac{2}{\pi}(y + \sin y)$ for $y \ge 0$ (\lean{cos\_ml\_chord}), whose equality holds at $y = 0$ and $y = \pi$; when $O(t) = 0$ the sine terms cancel as well.
+
+A write is completed in two stages. First the conditional pointer states of two control branches must be orthogonal, so that a readout can tell them apart (\lean{imprintOverlap} $= 0$). For equal weights and a common initial pointer this needs $\pi\hbar/(4\,\sigma_{\text{joint}}) \le t$ (\lean{imprint\_time\_ge}, through \lean{branchGap\_energySpread\_le}: the spread of the relative energy is at most twice the joint spread). Then a registrar must retain the outcome through a one-bit registration cycle. A \lean{CompletedWrite} has both, and
+\begin{equation}\label{eq:completed}
+  \frac{\pi\hbar}{4\,\sigma_{\text{joint}}} \le t
+  \qquad\text{and}\qquad
+  \dq \le \text{cycle.totalHeat}
+  \qquad (\lean{completed\_write\_time\_heat\_ge}).
+\end{equation}
+The imprint alone can be had for no heat (\lean{reversible\_imprint\_zero\_heat}); the Landauer price comes from the reset in the retention cycle.
+
+The bounds are attained. For the controlled rotation $H = g\,Z\otimes Y$ with $g > 0$, started from $|+\rangle|0\rangle$, the joint spread is $g$ (\lean{pauliZY\_energySpread}), the imprints are first orthogonal at $\pi\hbar/(4g)$ (\lean{pauliZY\_first\_imprint}), the joint overlap there is $1/\sqrt 2$ (\lean{pauliZY\_joint\_overlap\_at\_imprint}), and the joint state is first orthogonal at $\pi\hbar/(2g)$ (\lean{pauliZY\_first\_joint\_orthogonality}).
+
+\begin{theorem}[Price times rate is capped; \tagthm]\label{thm:price-rate}
+For any \lean{Registration.Registrar} and evolutions as in Theorem~\ref{thm:write}(3) with $T > 0$ (\lean{landauer\_heat\_rate\_le}):
+\[
+  \frac{\text{minHeat}(|R|)}{T} \;=\; \dq\,\frac{|R|}{T}
+  \;\le\; \dq\,\frac{2\,\sigma_E}{\pi\hbar},
+  \qquad
+  \frac{\text{minHeat}(|R|)}{T} \;\le\; \frac{\text{recordHeat}(R)}{T}.
+\]
+If every write saturates the one-bit floor, the realised heat per time equals $\dq$ times the write rate (\lean{saturated\_heat\_rate\_eq}).
+\end{theorem}
+
+\begin{theorem}[A gravitational write; \tagthm]\label{thm:grav}
+For the Newtonian potential at separations $d$ and $d + \Delta x$ (\lean{newtonianEnergy}), the branch gap is $D = G\,m_1 m_2\,\Delta x/(d\,(d+\Delta x))$ when $d > 0$ and $\Delta x \ge 0$ (\lean{newtonian\_energy\_gap}). If $G, m_1, m_2, d, \Delta x, \hbar > 0$ and the two-branch overlap vanishes at time $t \ge 0$, then $\pi\hbar/D \le t$ (\lean{gravitational\_write\_time\_ge}). The proof forces equal weights (\lean{two\_level\_uniform\_of\_write}), uses that the mean energy is half the gap above the lower branch (\lean{two\_level\_excitationAbove}), and applies part 2 of Theorem~\ref{thm:write}.
+\end{theorem}
+
+\paragraph{Standard physics. \tagphys}
+Mandelstam and Tamm showed that a state with energy spread $\Delta E$ needs at least $\pi\hbar/(2\Delta E)$ to become orthogonal to itself \cite{mandelstam1945}. Margolus and Levitin showed that the mean energy above the ground state gives the same bound \cite{margolus1998}. Theorems~\ref{thm:write} and~\ref{thm:grav} are these two bounds for a finite diagonal coupling, with the Margolus--Levitin chord inequality proved in full. Bose and co-workers, and Marletto and Vedral, proposed in the same issue to look for gravitationally induced entanglement between two masses of about $10^{-14}\,\mathrm{kg}$ \cite{bose2017,marletto2017}; the first column of Table~\ref{tab:newtonian} uses their mass and separation scales.
+
+\paragraph{Reading. \tagread}
+Price and rate are a pair. Section~\ref{sec:price} gives a floor per record; this section gives a ceiling on the rate. Their product, Theorem~\ref{thm:price-rate}, is a ceiling on the Landauer budget per unit time that grows linearly with the energy spread. A registrar with small $\sigma_E$ is low-rate, and no code or memory trick raises that: it is a bound on orthogonality, upstream of thermodynamics. In the programme's terms gravity counts as a registration only when its correlation leaves a distinguishable imprint and a registrar retains the outcome. Before retention, a reversible imprint is a correlation.
+
+Table~\ref{tab:newtonian} reproduces two numerical examples from the programme's notes; the figure script recomputes every column.
+
+\begin{table}[ht]
+\centering
+\caption{Two Newtonian two-branch models. $D$ is the gap of Theorem~\ref{thm:grav}; for equal weights $\sigma_E = D/2$. The imprint time is $\pi\hbar/(4\sigma_E)$, the joint orthogonality time $\pi\hbar/(2\sigma_E)$. Numbers recomputed by \lean{make\_figures.py}; illustrations, not measurements.}
+\label{tab:newtonian}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.44\textwidth} >{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} @{}}
+\toprule
+Quantity & Bose et al.\ scales & Ge pair \\
+\midrule
+Each mass (kg) & $1.00 \times 10^{-14}$ & $1.21 \times 10^{-25}$ \\
+Separation $d$ (m) & $4.50 \times 10^{-4}$ & $2.45 \times 10^{-10}$ \\
+Change $\Delta x$ (m) & $2.50 \times 10^{-4}$ & $5.00 \times 10^{-12}$ \\
+Gap $D = G\,m_1 m_2\,\Delta x/[d\,(d+\Delta x)]$ (J) & $5.30 \times 10^{-36}$ & $7.93 \times 10^{-53}$ \\
+Spread $\sigma_E = D/2$ (J) & $2.65 \times 10^{-36}$ & $3.96 \times 10^{-53}$ \\
+Imprint bound $\pi\hbar/(4\sigma_E)$ (s) & 31.3 & $2.09 \times 10^{18}$ \\
+Joint orthogonality $\pi\hbar/(2\sigma_E)$ (s) & 62.5 & $4.18 \times 10^{18}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The imprint row applies the sharp bound to a commuting controlled pointer at the same spread, attained by the controlled rotation with $g = D/2$. The Newtonian energies alone describe scalar branch phases; a relative phase between two scalar branches leaves the magnitude of the conditional pointer overlap at one. The first column uses fixed separations of $450$ and $700\,\mu\mathrm{m}$; the published proposal has further branches and a different witness.
+
+Figure~\ref{fig:write-rate} shows the chord inequality, the attaining rotation, the price-times-rate ceiling and the two rows of the table.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_write_rate.pdf}
+\caption{\textbf{Write rate} (\tagthm{}). (a)~The Margolus--Levitin chord $\cos y \ge 1 - \tfrac{2}{\pi}(y + \sin y)$ for $y \ge 0$ (\lean{cos\_ml\_chord}), with equality at $0$ and $\pi$; the shaded gap is averaged when the overlap vanishes (\lean{margolus\_levitin\_action\_ge}). (b)~The controlled rotation $g\,Z\otimes Y$ from $|+\rangle|0\rangle$, with $x = g\,t/\hbar$: joint overlap $|\cos x|$ and imprint overlap $|\cos 2x|$ (\lean{pauliZY\_joint\_overlap}, \lean{pauliZY\_imprint\_overlap}). The imprints are orthogonal at $x = \pi/4$, where the joint overlap is $1/\sqrt 2$; the joint state at $x = \pi/2$ (\lean{pauliZY\_first\_imprint}, \lean{pauliZY\_first\_joint\_orthogonality}). (c)~The Landauer budget per unit time is at most $\dq$ times the write rate, $2\sigma_E/(\pi\hbar)$, plus one write in progress (\lean{landauer\_heat\_rate\_le}, \lean{write\_rate\_le\_with\_boundary}). (d)~The two rows of Table~\ref{tab:newtonian} (\lean{gravitational\_write\_time\_ge}).}
+\label{fig:write-rate}
+\end{figure}
+
+\section{The bridges table}\label{sec:bridges}
+
+This section reproduces the programme's bridge table, \lean{docs/BRIDGES.md}, and states, for every input that is still named, what deriving it would take.
+
+The spine of the programme is \lean{Unification.Chain.unification} with \lean{Unification.Spine.LaterBridges}. A physical law enters it as a structure field or a named formula. No row of the table is a global axiom. Each of the 31 inputs has one of three statuses. \textbf{(a)} Derived in Lean from more basic mathematics or physics. \textbf{(b)} A named input: stated and not derived. \textbf{(c)} A local port of the pinned Physlib tree, with its provenance header in \lean{Unification/Physlib/}. On the same 31 rows the counts were 13 derived, 16 named and 2 ported. They are now 15, 14 and 2 (Figure~\ref{fig:gibbs}b). Two rows moved, and both are in this cluster: finite Clausius for Gibbs relaxation and detailed-balance protocols (Section~\ref{sec:gibbs}), and the Margolus--Levitin orthogonality time (Section~\ref{sec:rate}).
+
+The Bose et al.\ masses and separations are numerical values of the fields of \lean{Unification.WriteRate.newtonianEnergy}; they are not a separate declaration.
+
+\paragraph{What is proved in Lean. \tagthm}
+Table~\ref{tab:bridges} lists each input with the Lean declarations the programme attaches to it and its status after this cluster. Every name in the second column is a declaration of the library.
+
+\paragraph{Standard physics. \tagphys}
+The fourth column of the table gives the archival source of each input that is a law of physics. The programme's own hypotheses are marked as such.
+
+\paragraph{Reading. \tagread}
+The last column is the programme's assessment of what each remaining named input would take. We give it as the notes give it. It has three shapes. Some inputs are hypotheses by nature and not derivation targets: the two postulates of 1905, the operational assumptions behind the Born rule, and the programme's own H1 and H2. Some are modelling identifications, such as equating the viscous time with the registrar clock, whose consequences once chosen are theorems. The rest are derivations that need analysis Mathlib does not yet hold: a thermal identification, a metric, or a solved equation. For those the notes name the missing piece and say whether it is a port, days, weeks or months.
+
+\begin{longtable}{@{} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.30\textwidth} >{\centering\arraybackslash}p{0.06\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth} @{}}
+\caption{The bridge table: 31 physical inputs, 15 derived (a), 14 named (b), 2 ported (c). Status is after the cluster of this guide. The last column is the programme's assessment of what a remaining named input would take.}\label{tab:bridges}\\
+\toprule
+Input & Lean & After & What a remaining (b) needs \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\small Table~\ref{tab:bridges} (continued)}\\
+\toprule
+Input & Lean & After & What a remaining (b) needs \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Einstein interval postulates & \leantab{Unification.Simultaneity.\allowbreak EinsteinBoostPostulates} & (b) & The two postulates are the hypotheses of 1905 \cite{einstein1905}. The boost consequences below are already derived. \\
+Lorentz group & \leantab{Unification.Physlib.LorentzGroup}, \leantab{Unification.Physlib.LorentzGroup.boost\_mem}, \leantab{Unification.Physlib.Bridges.boost\_mem\_lorentzGroup} & (c) & Same paper \cite{einstein1905}. The matrices are the Physlib port. \\
+No invariant clock & \leantab{Unification.Simultaneity.einstein\_postulates\_force\_lorentz\_boost}, \leantab{Unification.Simultaneity.boost\_preserves\_interval}, \leantab{Unification.Simultaneity.no\_central\_clock}, \leantab{Unification.Physlib.Bridges.no\_lorentzGroup\_invariant\_clock} & (a) & --- \\
+Finite Clausius for Gibbs relaxation and detailed-balance protocols & \leantab{Unification.GibbsClausius.relaxationProcess}, \leantab{Unification.GibbsClausius.relaxation\_production\_eq\_kl}, \leantab{Unification.GibbsClausius.equilibriumProcess}, \leantab{Unification.GibbsClausius.equilibrium\_production}, from \leantab{Unification.MixtureKraft.gibbs\_divergence\_nonneg} and \leantab{Unification.WriteFluctuation.Protocol.second\_law\_average} & (a) & --- \cite{clausius1865,kullback1951,jarzynski1997} \\
+Horizon Clausius, $\delta Q = T\,\mathrm{d}S$ & \leantab{Unification.Geometry.Clausius}, \leantab{Unification.Jacobson.HorizonThermo} & (b) & Needs an area-proportional entropy and the Unruh temperature below. Neither is in Mathlib or the pinned Physlib tree. Not a short port \cite{jacobson1995}. \\
+Landauer heat & \leantab{Unification.Landauer.heat\_ge\_of\_second\_law}, \leantab{Unification.Landauer.landauer\_bit\_erasure} & (a) & --- \cite{landauer1961,bennett1982} \\
+Kolmogorov K41 scale & \leantab{Unification.Turbulence.\allowbreak KolmogorovScaling} & (b) & The pinned Physlib tree has no Kolmogorov scaling and no solved Navier--Stokes equation. Deriving the inertial spectrum is open, not a port \cite{kolmogorov1991}. \\
+Record cells from that scale & \leantab{Unification.Turbulence.\allowbreak KolmogorovScaling.recordCells\_eq\_rpow} & (a) & --- \\
+Viscous clock & \leantab{Unification.Turbulence.ViscousClock} & (b) & The dissipation time is Kolmogorov's 1941 viscous scale, identified here with the registrar clock. The identification is a modelling hypothesis. Consequences of a chosen clock are already theorems. \\
+Finite Navier--Stokes triads & \leantab{Unification.Triads.navierStokesRHS} & (a) & --- \cite{navier1822,stokes1845} \\
+Continuum Navier--Stokes bridge & \leantab{Unification.Triads.\allowbreak ContinuumTurbulenceBridge} & (b) & Physlib names the equation. The FLRW metric, Christoffel and Riemann interface are absent. Matching a weak solution to the finite triad law is months of analysis, not a port \cite{navier1822,stokes1845}. \\
+Horizon entropy and Hawking temperature & \leantab{Unification.BlackHole.bhEntropy}, \leantab{Unification.BlackHole.bhBits}, \leantab{Unification.BlackHole.hawkingTemp} & (b) & Semiclassical gravity. Not in Mathlib or the pin \cite{bekenstein1973,hawking1975}. \\
+Smarr and the evaporation identity & \leantab{Unification.BlackHole.smarr\_schwarzschild}, \leantab{Unification.BlackHole.evaporation\_at\_landauer\_bound}, \leantab{Unification.KerrNewman.smarr\_kerr\_newman} & (a) & --- \\
+Unruh temperature & \leantab{Unification.Geometry.Pencils} & (b) & The factor $2\pi$ in the Rindler period is a short classical lemma. The thermal identification needs the Bogoliubov or KMS calculation, which is not in the pin: weeks, not a port \cite{unruh1976}. \\
+Raychaudhuri area & \leantab{Unification.Geometry.raychaudhuri\_area} & (a) & --- \cite{raychaudhuri1955,jacobson1995} \\
+Jacobson equation & \leantab{Unification.Jacobson.jacobson\_einstein\_equation} & (a) & --- \cite{jacobson1995} \\
+Page-time cap & \leantab{Unification.PageCurve.bhBits\_page\_time\_cap} & (a) & --- \cite{page1993} \\
+Bekenstein comparison schedule & \leantab{Unification.PageCurve.\allowbreak BekensteinBoundedSchedule} & (b) & The capacity comparison is a hypothesis on top of Page 1993 and Bekenstein 1973. A Haar-average Page curve is not in the pin. The cap theorem already uses this schedule as its hypothesis \cite{page1993,bekenstein1973}. \\
+Born rule & \leantab{Unification.Quantum.\allowbreak EffectProbability.born\_rule} & (a) & --- \cite{busch2003} \\
+Busch additivity and normalisation & \leantab{Unification.Quantum.\allowbreak EffectProbability} & (b) & These two operational assumptions are the hypotheses of the representation theorem. Removing them would be a different theorem \cite{busch2003}. \\
+Finite quantum states and POVMs & \leantab{Unification.Physlib.QuantumInfo}, \leantab{Unification.Physlib.Bridges.busch\_mstate\_unique} & (c) & The port is the pinned QuantumInfo interface. The probability law is Busch 2003 \cite{busch2003}. \\
+Mandelstam--Tamm bound & \leantab{Unification.WriteRate.write\_time\_ge}, \leantab{Unification.WriteRate.energySpread} & (a) & --- \cite{mandelstam1945} \\
+Margolus--Levitin orthogonality time & \leantab{Unification.WriteRate.excitationAbove}, \leantab{Unification.WriteRate.margolus\_levitin\_action\_ge}, \leantab{Unification.WriteRate.margolus\_levitin\_time\_ge}; \leantab{Unification.WriteRate.gravitational\_write\_time\_ge} now uses this bound & (a) & --- \cite{margolus1998} \\
+Newtonian two-branch potential & \leantab{Unification.WriteRate.newtonianEnergy} & (b) & The Lorentz port is flat spacetime. The leading weak-field term from a prescribed metric is about a week in \leantab{Unification.Geometry}; the metric would remain a named solution \cite{newton1687,bose2017,marletto2017}. \\
+Newtonian gap and gravitational write time & \leantab{Unification.WriteRate.newtonian\_energy\_gap}, \leantab{Unification.WriteRate.gravitational\_write\_time\_ge} & (a) & --- \cite{margolus1998} \\
+Friedmann continuity & \leantab{Unification.Cosmology.ConservedFLRW} & (b) & The FLRW metric is missing at the pin. With a metric written by hand, the continuity identity is days to a week \cite{friedmann1922}. \\
+Friedmann equation from registration & \leantab{Unification.Cosmology.friedmann\_first\_equation\_of\_registration\_and\_continuity} & (a) & --- \cite{friedmann1922} \\
+de Sitter radius and Gibbons--Hawking temperature & \leantab{Unification.Cosmology.deSitterRadius}, \leantab{Unification.Cosmology.\allowbreak gibbonsHawkingTemp} & (b) & The radius of a written de Sitter metric is a few days in \leantab{Unification.Geometry}. The temperature is the Unruh identification above \cite{desitter1917,gibbons1977}. \\
+de Sitter Smarr & \leantab{Unification.Cosmology.deSitter\_smarr} & (a) & --- \cite{gibbons1977} \\
+Triangle content & \leantab{Unification.Hinge.H1} & (b) & The programme's own hypothesis, not a standard law. Not a derivation target. \\
+Rate-independent code & \leantab{Unification.Hinge.H2} & (b) & The programme's own hypothesis, not a standard law. Not a derivation target. \\
+\end{longtable}
+
+\clearpage
+\section{Verification and scope}\label{sec:audit}
+
+\paragraph{What is proved in Lean. \tagthm}
+Each of the six modules ends with a \lean{\#print\ axioms} line for every theorem it proves. Table~\ref{tab:audit} counts those lines. The library's convention is that every theorem depends only on \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}, with no \lean{sorry}, \lean{admit} or \lean{native\_decide}; the repository-wide script \lean{verify.sh} checks that. The counts in the table are of the audit lines in the sources. The modules were not rebuilt for this guide.
+
+\begin{table}[ht]
+\centering
+\caption{The six modules, their axiom-audit lines, and what each one enters with.}
+\label{tab:audit}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.07\textwidth} >{\raggedright\arraybackslash}p{0.66\textwidth} @{}}
+\toprule
+Module & Audit lines & Physical input it carries \\
+\midrule
+\lean{Landauer} & 42 & The Clausius inequality \eqref{eq:second-law} as the field \lean{second\_law}. Nothing else. \\
+\lean{SteadyRegistrar} & 21 & The second law, per erasure. The erased bit is uniform (\lean{erased\_uniform}). \\
+\lean{RecordPrice} & 19 & The second law, per stage. A reset acts on the uniform bit (\lean{UniformCellReset}). \\
+\lean{FeedbackBound} & 51 & The second law and the first law per outcome (\lean{FeedbackProcess}); detailed balance per step (\lean{Protocol}). \\
+\lean{GibbsClausius} & 8 & None of its own. Its Clausius fields are proved from \lean{MixtureKraft.gibbs\_divergence\_nonneg} and the mean second law of a detailed-balance protocol; detailed balance is the input of \lean{WriteFluctuation.Protocol}. \\
+\lean{WriteRate} & 44 & None beyond $\hbar > 0$. Every statement is finite-dimensional linear algebra and calculus in Mathlib. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Standard physics. \tagphys}
+Table~\ref{tab:reading} separates the standard physics cited in this guide from our readings, with the module that formalises each.
+
+\begin{table}[ht]
+\centering
+\caption{Standard physics inputs and readings.}
+\label{tab:reading}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.43\textwidth} >{\raggedright\arraybackslash}p{0.30\textwidth} @{}}
+\toprule
+ & Statement & Source and module \\
+\midrule
+\tagphys & Clausius inequality $\Delta S + Q/T \ge 0$; Landauer's bound $\kB T\ln 2$ per erased bit; reversible copy & \cite{clausius1865,landauer1961,bennett1982,berut2012}; \lean{Landauer} \\
+\tagphys & Kolmogorov 1941 dissipation scale $\eta = L\,\Rey^{-3/4}$, record of $(L/\eta)^3$ cells & \cite{kolmogorov1991,frisch1995}; \lean{Turbulence} \\
+\tagphys & $\omega = 9/4$ for matrix multiplication, proved with a Lean~4 formalisation & \cite{openai2026ninefourths}; enters as the hypothesis \lean{WholeProductScaling} \\
+\tagphys & Feedback second law $W_{\text{ext}} \le -\Delta F + \kB T\,I$; generalized Jarzynski equality under feedback & \cite{sagawa2008,sagawa2010,toyabe2010}; \lean{FeedbackBound} \\
+\tagphys & Jarzynski equality, Crooks fluctuation theorem, $\Delta F \le \langle W\rangle$ & \cite{jarzynski1997,crooks1999}; \lean{WriteFluctuation}, \lean{GibbsClausius} \\
+\tagphys & Gibbs inequality $D \ge 0$; entropy of the Gibbs state & \cite{gibbs1902,kullback1951}; \lean{GibbsClausius} \\
+\tagphys & Mandelstam--Tamm and Margolus--Levitin orthogonality times & \cite{mandelstam1945,margolus1998}; \lean{WriteRate} \\
+\midrule
+\tagread & The turbulent whole is high-dimensional; its record is 3D, with no privileged direction; $\Rey^{9/4}$ is the size of the record & Reading of \eqref{eq:cells}--\eqref{eq:turb-price}; the match with the matrix exponent is H1 \\
+\tagread & Capacity is a discount that expires; fixed memory does not evade the exponent & Reading of Theorems~\ref{thm:steady} and \ref{thm:bounded} \\
+\tagread & Coherence is not free: steering is worth at most the code length in Landauer bits & Reading of Theorem~\ref{thm:steer} \\
+\tagread & Price and rate are a pair; their product is capped by the energy spread & Reading of Theorem~\ref{thm:price-rate} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Two external results proved in Lean. \tagphys}
+The exponent $\omega = 9/4$ is a theorem with a Lean~4 formalisation \cite{openai2026ninefourths}. It is used here as the content of a hypothesis, \lean{WholeProductScaling}, and is not re-proved in this cluster. Separately, a counterexample to the invariant subspace problem on $\ell^2$, a bounded operator with no nontrivial closed invariant subspace, is proved in Lean~4 \cite{anthropic2026invariant}. The library's shadow-closure module states the no-proper-closed-invariant-subspace property as a hypothesis (\lean{Unification.ShadowClosure.NoProperClosedInvariant}) rather than importing that proof, only because the two formalisations are built on different Mathlib versions. Under that hypothesis a nonzero finite-dimensional readout of an infinite-dimensional space has no exact finite shadow law (\lean{Unification.ShadowClosure.no\_exact\_finite\_shadow}) and no finite window predicts the next reading (\lean{Unification.ShadowClosure.no\_finite\_window\_predictor}). That module is outside this cluster, and the price of a record does not depend on it.
+
+\paragraph{Reading. \tagread}
+Three things the cluster does not show, stated so that they are not read into it. (i)~That any physical flow is a registrar of the kind defined: \lean{FiniteRegistrarRun} is a model, and whether a turbulent flow's record is written by reset of uniform bits is the identification of Section~\ref{sec:price}. (ii)~That the floors are reached: every bound here is a lower bound on heat, and dissipation above the floor is unconstrained. (iii)~That the exponent $9/4$ of the record and the exponent $9/4$ of matrix multiplication are the same number for a reason: that is H1, and the guide to the entanglement modules treats it.
+
+\paragraph{Reproducibility.}
+The six modules are checked from \lean{lean/mathlib/} with the pinned toolchain by \lean{lake\ env\ lean\ Unification/RecordPrice.lean} and likewise for the others, or together by \lean{./verify.sh}. Every figure of this paper is drawn from a formula that is a Lean statement in the cluster by \lean{make\_figures.py} in this folder; it writes vector PDF and 300-DPI PNG files to \lean{figures/}, and \lean{make\_figures.py\ --verify} prints the numbers quoted in the text. The paper is rebuilt with \lean{pdflatex}, \lean{bibtex} and \lean{pdflatex} twice.
+
+\section{Concluding remarks}\label{sec:end}
+
+Six modules make one point in six steps. The second law is one structure field (\lean{Landauer}). A finite memory that is reused must erase, and pays for each erasure (\lean{SteadyRegistrar}). With the definition of a record as a fresh write of a steady registrar, that is premise P: the turbulent record of $\Rey^{9/4}$ cells costs at least $\dq\,\Rey^{9/4}$ of heat on any fixed memory, and the two conditions that make the price positive are each necessary (\lean{RecordPrice}). A code can lower the price by at most $\kB T$ times its mutual information, one Landauer bit per code bit (\lean{FeedbackBound}). The Clausius field for Gibbs relaxation and for detailed-balance protocols is now proved (\lean{GibbsClausius}). And price times rate is capped: no registrar writes faster than its energy spread allows (\lean{WriteRate}).
+
+What remains open in this cluster is short to list. The identifications of Section~\ref{sec:price} are physical and are not theorems. For a reset that is not of a uniform bit the floor is the lower one of Theorem~\ref{thm:price}(1), and the modules do not supply the erased-bit count of any particular physical registrar. The bridge from the record's $9/4$ to the matrix exponent's $9/4$ is H1. And of the 31 inputs of the bridge table, 14 are still named.
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+
+\end{document}

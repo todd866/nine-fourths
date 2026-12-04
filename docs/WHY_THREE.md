@@ -1,4 +1,6 @@
-# Why Three Dimensions and Dissipation Go Together
+# Why Our Universe Is 3D: Records, Dimension and Dissipation
+
+**Framing.** Space is the record of a high-dimensional whole. The question this document addresses is why that record, our 3D universe, is 3D. It is asked of the record and never of the whole: the whole has no dimension, and no dimension is privileged. Below, "two-dimensional" and "three-dimensional" name the dimension of the record domain, not of the whole.
 
 Kolmogorov's 1941 scaling theory takes two physical inputs: the flow is three-dimensional, and the mean energy dissipation rate $\varepsilon$ stays finite and positive as kinematic viscosity $\nu \to 0$ (Kolmogorov 1941). In the record-accounting framework, persistent dissipation is what lets a flow write irreversible records in the inviscid limit. It is textbook fluid mechanics that these two inputs belong together: in two dimensions, vorticity conservation blocks a finite dissipation rate as $\nu \to 0$, whereas three dimensions is the lowest dimension where vortex stretching breaks that bound. We do not present the two-dimensional bound as new; the companion formalisation puts both halves of this classical contrast into machine-checked form for the exact finite-dimensional models used in the rest of the library.
 
@@ -16,7 +18,7 @@ $$0 \le \varepsilon(t) \le \nu\,\Omega(0) \qquad (t \ge 0)$$
 
 uniformly in the matrix size $N$. This holds for any self-adjoint Laplacian with an inverse modulo scalars, and is instantiated concretely for the double-commutator torus Laplacian at every $N \ge 1$. For any family with uniformly bounded initial enstrophy, $\varepsilon(t) \to 0$ as $\nu \to 0$ uniformly in $N$ and $t \ge 0$: in physical two-dimensional turbulence, energy cascades inversely while enstrophy cascades to small scales (Kraichnan 1967; Batchelor 1969), and smooth unforced two-dimensional flow admits no dissipative anomaly and writes no record in the inviscid limit.
 
-## 2. Three dimensions is where the bound fails
+## 2. A record domain of dimension 3 is where the bound fails
 
 On any finite Fourier–Galerkin truncation of incompressible flow, the curl of the Leray-projected advection splits identically into vorticity advection minus vortex stretching. Vorticity advection is skew-symmetric across closed triads and drops out of the enstrophy balance, leaving
 

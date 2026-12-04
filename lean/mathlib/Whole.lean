@@ -7,6 +7,9 @@ import Whole.Bracket
 import Whole.CutsVsWhole
 import Whole.SeparatingTest
 import Whole.Objections
+import Whole.SphericalBlock
+import Whole.SphericalFlagFlow
+import Whole.ZeroProductFidelity
 import Whole.ZeitlinEven
 import Whole.ZeitlinWeyl
 import Whole.ZeitlinSphere

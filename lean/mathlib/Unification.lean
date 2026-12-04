@@ -63,6 +63,8 @@ import Unification.MidpointUnroll
 import Unification.Premises
 import Unification.BracketReductions
 import Unification.RecordAnomaly
+import Unification.CasimirNoAnomaly
+import Unification.RecordAnomalyD
 import Unification.RecordPrice
 import Unification.FeedbackBound
 import Unification.ClosureRigidity

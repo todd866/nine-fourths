@@ -1,9 +1,25 @@
 # Nine fourths
 
-## The paper
+Upstream of any complex system with no central clock is a high-dimensional whole.
+The whole has no dimension of its own. **Our 3D universe is its record:** space and
+time hold what the whole registers, and writing a record costs heat.
+
+The whole's arithmetic runs at exponent $9/4$. Multiplying two $n \times n$
+matrices takes $n^{9/4 + o(1)}$ separate products (OpenAI, November 2026, proved in
+Lean 4), yet any single cut through the product shows only $n^2$ entries.
+Turbulence carries the same exponent: Kolmogorov's theory gives a flow at Reynolds
+number $\mathrm{Re}$ about $\mathrm{Re}^{9/4} = (\mathrm{Re}^{3/4})^3$ resolved
+cells, and the cube is the dimension of the record.
+
+This repository is a Lean 4 library that makes the connection precise and bridges
+it to established physics: special relativity, thermodynamics, quantum mechanics,
+turbulence, general relativity, and a model of intelligence as a whole bound to a
+code. Its master theorem is `Unification.Spine.spine`.
+
+## The papers
 
 **[Why a Warm Living System Requires a Quantum Description: Wholes, Records and the Exponent Nine Fourths](paper/whole-nine-fourths-draft.pdf)**,
-Ian Todd. *Draft preprint, not yet submitted; comments welcome.*
+Ian Todd. *Draft preprint; comments welcome.*
 
 > A living organism acts as one coherent whole, yet warm, wet tissue destroys fragile
 > quantum states faster than biology could use them, so living matter is usually
@@ -18,151 +34,64 @@ Ian Todd. *Draft preprint, not yet submitted; comments welcome.*
 > erodes the whole. Turbulence retains no record of its whole; living systems do,
 > through a code-forming layer that reads and steers it.
 
-A companion paper presents the formal theory on its own, without the biology:
-**[Records Without a Clock: A Machine-Checked Theory of Measurement, from Quantum States to the Einstein Equation](paper/records-without-a-clock-draft.pdf)**
-(*draft, not yet submitted*).
+The paper is a biology paper; the library is a general theory of measurement, and
+biology is one application. A companion paper presents the formal theory on its
+own: **[Records Without a Clock](paper/records-without-a-clock-draft.pdf)** (draft).
+Guide papers in [`guides/`](guides) explain what each cluster of the Lean says.
 
-The Lean library below is the machine-checked backbone of both papers. Its master
-theorem is `Unification.Spine.spine`. Objections and answers are in
+## What the library shows
+
+- **A record has a price.** A registrar with finite memory that writes $w$ records
+  dissipates at least $w\,k_B T \ln 2$. This is derived from the second law
+  (`Unification/RecordPrice.lean`). Reversible copies are free (Bennett), so finite
+  memory is what makes records cost.
+- **No clock, no part-by-part description.** Parts that share no clock have their
+  interactions forced into closed loops, and loops determine the whole
+  (`Clocks.lean`, `LoopsDetermine.lean`).
+- **Quantum mechanics from clock-free records.** Every record functional is a
+  density matrix, and the Born rule follows (Busch's theorem). Entanglement is the
+  whole exceeding its cuts (`Quantum.lean`).
+- **Turbulence is a whole.** A turbulent flow is a high-dimensional whole, and the
+  flow we measure is its record. A preregistered test of this on real turbulence
+  data is in [`tests/h1-dns`](tests/h1-dns).
+- **Intelligence is a whole that steers itself.** A code layer that reads and
+  steers its whole beats every open-loop replay. The advantage is bounded by the
+  information the code holds about the whole: the Sagawa–Ueda second law with
+  feedback, proved here (`Unification/FeedbackBound.lean`).
+- **Room for free will.** Registration forces *that* a write happens, never
+  *which*. No record recovers the selection, and no system holds a complete record
+  of itself (`Premises.FW`).
+- **Why our universe is 3D.** Space is the record of a high-dimensional whole, and
+  the question is why that record is 3D. With a 2D record, the matrix fluid pays the
+  full $9/4$ cost but writes no lasting record: it has no dissipative anomaly. With a
+  record of dimension 3 or more, vortex stretching switches on: an explicit field
+  with positive stretching exists in every such dimension (`RecordAnomaly`,
+  `RecordAnomalyD`,
+  [`docs/WHY_THREE.md`](docs/WHY_THREE.md)).
+- **Zeitlin's method is forced.** On the sphere, the only structure-preserving
+  finite closure of 2D fluid flow is Zeitlin's su(N), and its cost
+  $D^{\omega/2}$ is forced (`ClosureRigidity`). The fluid computes arbitrary matrix
+  products, and any surrogate accurate relative to the exact product needs the full
+  matrix-multiplication rank (`Whole/Spherical*`, `Whole/ZeroProductFidelity`). For
+  a 3D record, no compact closure exists at all (a text proof, being formalised;
+  [`docs/SIM_DELTA.md`](docs/SIM_DELTA.md)).
+- **Einstein's equation from the thermodynamics of horizons,** following Jacobson
+  (`Jacobson.lean`, `Geometry.lean`).
+- **Bridges to established physics.** Every physical input is either derived in
+  Lean or a named standard principle with its source: Lorentz invariance, the
+  second law, Kolmogorov scaling, the Navier–Stokes equations, horizon entropy and
+  the Unruh temperature ([`docs/BRIDGES.md`](docs/BRIDGES.md)).
+
+The premises, the exact assumptions behind each result and their scope are in
+[`docs/PREMISES.md`](docs/PREMISES.md). Objections and answers are in
 [OBJECTIONS.md](OBJECTIONS.md).
 
-## The library: a machine-checked theory of measurement
-
-In November 2026 OpenAI proved that the exponent of matrix multiplication is
-$\omega = 9/4$ over every field, and released a Lean 4 proof of it (see "Status of ω = 9/4" below). Multiplying two $n \times n$ matrices takes $n^{9/4 + o(1)}$ separate
-scalar products, while every single cut through the product shows only $n^2$
-entries. Kolmogorov's 1941 theory gives a turbulent flow at Reynolds number
-$\mathrm{Re}$ about $\mathrm{Re}^{9/4}$ resolved cells, its number of degrees of
-freedom. This repository holds the mathematics connecting the two. It also holds a
-Lean 4 library that builds bridges from it to special relativity, thermodynamics,
-turbulence, general relativity (through Jacobson's derivation of Einstein's
-equation), and a model of intelligence as a whole bound to a code.
-
-**The paper is a biology paper; the Lean is not.** The paper asks one biological
-question: why living matter, warm and wet, needs a quantum description. The Lean
-library is built as a general theory of measurement. It links the absence of a
-global clock (special relativity), the cost of a record (thermodynamics), the
-unclocked whole (quantum description), the recording of an infinitely fine-grained
-flow (turbulence), Einstein's equation from the thermodynamics of horizons (general
-relativity) and a whole bound to a code (intelligence). Biology is one application.
-
-## The thesis, and what it rests on
-
-Upstream of any complex system with no central clock is a high-dimensional whole.
-It does matrix arithmetic on itself, at exponent $9/4$. Spacetime holds only its
-record, and writing a record costs heat.
-
-A **clock** here is any physical process that registers relative timing between
-parts: a master oscillator, but equally a local handshake in an asynchronous circuit,
-which is a clock paid for once per event between two parts. "No central clock" means
-no such process is paid for across the whole. The physical claims rest on one premise
-and two hypotheses. **None of them is proved here; the Lean proves what follows
-from them.**
-
-- **P (registration).** Each separated scalar product is one registered event in
-  measured time. Without P, $\omega = 9/4$ is a fact of complexity theory and
-  $\mathrm{Re}^{9/4}$ a fact of fluid mechanics, and neither says anything about
-  the other. P now splits into three parts (`Restoring.lean`). P1 is a definition:
-  registered time counts completed writes. P2, that every product costs heat, is
-  false in general, since reversible computation need not erase (Bennett 1982).
-  **P is now derived, not assumed (`Unification/RecordPrice.lean`).** A steady
-  registrar with finite memory that writes w fresh records dissipates at least
-  w k_B T ln 2 (`steady_registrar_heat`), and the long-run heat rate is at least
-  the write rate times k_B T ln 2 (`record_rate_heat`). What remains is the second law
-  (Clausius), a fixed finite memory, and one identification: a reset erases a
-  uniformly distributed bit. Bennett's reversible copies show both conditions are
-  needed (`reversible_copy_free`).
-  P3 is a theorem: a machine that restores after each product
-  (`RestoresAfterEachProduct`, an explicit hypothesis) registers $r$ events and pays
-  at least $r\,k_B T \ln 2$ for $r$ products. P concerns the record, not the
-  system. A whole is not a restoring machine: it carries perturbations forward
-  or coheres. It erases nothing, so it pays no Landauer price per perturbation;
-  what it pays for is the sustaining flow that keeps it coherent. A record is a state held to a tolerance, so writing
-  one is a restoring step, and P3 prices every registered product. What remains is
-  H1's claim that what spacetime holds of the whole is its record.
-- **H1.** A turbulent flow is a high-dimensional whole upstream of spacetime: its
-  law carries triangle content, and spacetime holds its record. The record is not
-  static. Gravity, a weak and therefore low-rate channel, updates it, but only where
-  it causes a registration; otherwise gravitational coupling is a correlation,
-  as unregistered as a phase. So spacetime has a time layer of its own (a
-  reading, not a theorem). In Lean, H1
-  is a finite structure (the Fourier truncation contains the witness triad; the
-  record holds at least the Kolmogorov cell count). "Upstream of spacetime" is the
-  reading of that structure, not a field of it.
-- **H2.** An intelligence is a sustained coherent whole whose code layer
-  compresses at overflow and steers the whole. The code layer is a
-  low-dimensional, rate-independent map that describes the whole's
-  high-dimensional structure in records. Coherence is expensive (a sustaining
-  flow) and is what the intelligence is built from. In Lean (`Hinge.H2Coherent`),
-  the restated form implies the earlier one, and at overflow live read-and-steer
-  keeps distinctions that every open-loop replay loses (`closedLoop_beats_replay`).
-  **Steering is bounded by information (`Unification/FeedbackBound.lean`).** The
-  Sagawa–Ueda second law with feedback (PRL 100, 080403, 2008) and its Jarzynski
-  equality (PRL 104, 090602, 2010) are proved for finite systems from the second law.
-  The steering advantage over open-loop replay is at most k_B T · I(code; whole)
-  (`steering_advantage_le_info`). A code that retains any entropy gives a strictly
-  positive closed-loop work k_B T · I > 0, while every open-loop replay gets none,
-  with no capacity premises (`H2InfoSteered.closedLoop_strictly_beats_openLoop`).
-- **Preregistered test of H1 (`tests/h1-dns/`).** A pipeline for the separating
-  statistic on real turbulence data, preregistered before any real data was fetched.
-  Synthetic validation: a random-phase field gives a null, and imposed triad coupling
-  is detected. A small forced Navier–Stokes run gives a null, because the original
-  statistic's sign comes only from in-plane (2D-like) triad transfer. Amendment 1
-  (dated 4 Dec 2026, before any real data) adds a co-primary statistic that carries
-  the sign of the 3D out-of-plane transfer. It is detected on a longer simulation
-  ensemble (z ≈ 3.1–3.4), while the original statistic stays null. A detection is a
-  consistency check: the Kolmogorov 4/5 law already implies a signed triple
-  correlation.
-- **Room for free will (`Premises.FW`).** Registration forces *that* a write
-  happens, never *which*. No record recovers the selection
-  (`no_selection_from_record`), and no system holds a complete record of itself
-  (`no_self_record`, a finite form of Breuer 1995 and Wolpert 2008).
-  `docs/PREMISES.md` restates P, H1 and H2 in this form.
-- **Why three dimensions (`RecordAnomaly`).** Viscous Zeitlin flow on the 2D
-  matrix fluid has no dissipative anomaly: enstrophy only falls, so dissipation
-  is bounded uniformly in N and vanishes in the ideal limit. The 2D matrix fluid
-  pays the N^ω evaluation cost but writes no record, so cost and record-writing
-  are distinct. An explicit 3D Galerkin field has positive vortex-stretching
-  production, which is identically zero in 2D. The 3D anomaly itself (the zeroth
-  law) stays an empirical input, and d ≥ 4 is open. `docs/WHY_THREE.md`.
-- **Shadow closure (`ShadowClosure`).** A linear system's observed shadow has an
-  exact law of its own iff the hidden kernel is invariant. Under the stated
-  hypothesis that the operator has no proper closed invariant subspace, no finite
-  window predicts exactly and only the infinite record keeps every distinction.
-  It applies to H2's code layer. `docs/SHADOW_CLOSURE.md`.
-- **Zeitlin's method is forced (`ClosureRigidity`).** Take discretisations of 2D
-  Euler on the sphere that are finite Lie algebras, receive a surjective,
-  rotation-equivariant map from the continuum algebra, and have word-consistent
-  brackets. The only ones are su(N), Zeitlin's family. Their exact evaluation costs
-  at least D^(ω/2 − o(1)) in the algebra dimension D, which Zeitlin attains. Within
-  this class, every structure-preserving method is Zeitlin's, and its cost is
-  forced. The SU(2) multiplicity step is a written lemma; the cost chain and two
-  escaping counterexamples (central padding, first-jet banks) are in Lean.
-  `docs/CLOSURE_RIGIDITY.md`.
-- **No compact-type closure for a 3D record (text proof, not refereed).**
-  Turbulence is a high-dimensional whole whose record domain is 3D. When the record
-  domain is S³, the same class with SO(4) in place of SO(3) admits no growing
-  family: only bounded algebras survive. A whole with a 2D record admits exactly
-  one closure (Zeitlin's); a whole with a 3D record admits none. The same holds for S⁴–S⁶ within a computed search box. This
-  covers compact type only; Modin–Preston's non-compact axisymmetric closure is
-  outside it. `docs/SIM_DELTA.md`.
-- **Bridges to established physics (`docs/BRIDGES.md`).** A table of all 31
-  physical inputs the spine uses, each marked derived, named input or ported. New
-  derivations: the Clausius inequality for finite Gibbs relaxation and for
-  detailed-balance protocols, from Kullback–Leibler divergence and Jarzynski
-  (`GibbsClausius`); and the Margolus–Levitin speed limit (`WriteRate`). Now 15
-  derived, 14 named inputs, 2 ported.
-
-Every other physical input is a named standard principle (Lorentz invariance, the
-second law, Kolmogorov scaling, the Navier–Stokes equations, horizon entropy and
-the Unruh temperature). Each is stated as a field of a Lean structure, never as a
-global assumption, with its source.
 
 ## What is machine-checked
 
 ### The mathematics of wholes and cuts
 
-`lean/mathlib/Whole`: 261 theorems. `lean/core` (no Mathlib): 265 audited theorems (each checked by `#print axioms`), including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
+`lean/mathlib/Whole`: 299 theorems. `lean/core` (no Mathlib): 265 audited theorems (each checked by `#print axioms`), including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.
 
 1. **Cut ranks do not determine the whole.** The matrix-multiplication tensor $T_n$
    and $n^2$ independent channels have the same rank across every single cut, yet $T_n$ cannot
@@ -217,7 +146,7 @@ global assumption, with its source.
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2615 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 2798 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -294,6 +223,13 @@ true.
 | `lean/mathlib/` | Lean 4 + Mathlib: `Whole/` (wholes and cuts) and `Unification/` (the bridges). |
 | `rust/` | Exact-arithmetic checks in zero-dependency Rust (68 tests). |
 | `checks/` | Python exact-arithmetic checks of individual identities. |
+| `docs/` | Status documents: premises, bridges table, closure rigidity, the simulation gap, objections' detail. |
+| `paper/` | The lead paper draft (PDF) and companion drafts. |
+| `note/` | The short note (TeX and PDF). |
+| `guides/` | Guide papers, one per junction (black holes, collapse, entanglement, metatime, Orch-OR), each explaining what a cluster of the Lean says. |
+| `writeups/` | Shorter write-ups with their code and results. |
+| `tests/` | The preregistered H1 test pipeline (`tests/h1-dns`) and repository tooling tests. |
+| `tools/` | Repository tooling. |
 | `OBJECTIONS.md` | Objections raised in review, each with its answer and the theorems that decide it. |
 
 ## Verify
@@ -303,7 +239,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 261 + 2615 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 299 + 2798 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests

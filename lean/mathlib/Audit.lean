@@ -215,6 +215,50 @@ import Whole
 #print axioms Whole.spin_scale_positive
 #print axioms Whole.spin_scale_intertwines
 
+-- SphericalBlock
+#print axioms Whole.ZeitlinSphericalBlock.stream_skew
+#print axioms Whole.ZeitlinSphericalBlock.stream_trace_zero
+#print axioms Whole.ZeitlinSphericalBlock.stream_unused_right
+#print axioms Whole.ZeitlinSphericalBlock.stream_unused_left
+#print axioms Whole.ZeitlinSphericalBlock.commutator_readout
+#print axioms Whole.ZeitlinSphericalBlock.stencil_readout
+#print axioms Whole.ZeitlinSphericalBlock.extract_matrix_product
+#print axioms Whole.ZeitlinSphericalBlock.stencil_skew
+#print axioms Whole.ZeitlinSphericalBlock.localLaplacian_relabel
+#print axioms Whole.ZeitlinSphericalBlock.zeitlinField_real_product
+
+-- SphericalFlagFlow
+#print axioms Whole.SphericalFlagFlow.band_add
+#print axioms Whole.SphericalFlagFlow.band_sub
+#print axioms Whole.SphericalFlagFlow.band_smul
+#print axioms Whole.SphericalFlagFlow.band_weaken
+#print axioms Whole.SphericalFlagFlow.band_mul
+#print axioms Whole.SphericalFlagFlow.band_vanish
+#print axioms Whole.SphericalFlagFlow.field_band
+#print axioms Whole.SphericalFlagFlow.field_on_line
+#print axioms Whole.SphericalFlagFlow.midpoint_sandwich
+#print axioms Whole.SphericalFlagFlow.midpoint_on_flag
+#print axioms Whole.SphericalFlagFlow.exact_orbit
+#print axioms Whole.SphericalFlagFlow.localLaplacian_band
+#print axioms Whole.SphericalFlagFlow.spinLaplacian_band
+#print axioms Whole.SphericalFlagFlow.band_preimage
+#print axioms Whole.SphericalFlagFlow.anchoredStream_field
+#print axioms Whole.SphericalFlagFlow.anchoredStream_band
+#print axioms Whole.SphericalFlagFlow.spin_field_on_line
+#print axioms Whole.SphericalFlagFlow.spin_inverse_band
+#print axioms Whole.SphericalFlagFlow.spin_exact_orbit
+#print axioms Whole.SphericalFlagFlow.spin_midpoint
+
+-- ZeroProductFidelity
+#print axioms Whole.ZeroProductFidelity.balance_idempotent
+#print axioms Whole.ZeroProductFidelity.zero_product_factor
+#print axioms Whole.ZeroProductFidelity.relative_bilinear_rigidity
+#print axioms Whole.ZeroProductFidelity.separatedLaw_apply
+#print axioms Whole.ZeroProductFidelity.separated_relative_rank
+#print axioms Whole.ZeroProductFidelity.polarized_relative_rank
+#print axioms Whole.ZeroProductFidelity.quadratic_relative_rank
+#print axioms Whole.ZeroProductFidelity.hardness_relative_rank
+
 -- RecordGrid
 #print axioms Whole.gridPhase_add
 #print axioms Whole.gridPhase_orthogonality
