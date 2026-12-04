@@ -2,9 +2,11 @@
 
 Status: text derivation, not refereed, no Lean.
 
-`Unification.ShadowLeak.finite_whole_shadow_recurrence` shows that a linear isometry of a finite-dimensional space has, for every continuous linear readout, arbitrarily late discrete times at which the squared norm of the readout lies within $\varepsilon$ of its initial value. The argument is compactness of the orbit: it produces no estimate of the time. The return is in principle only. On a finite harmonic bath the time grows with the depth of the hidden part. This note derives those bounds. The derivations are self-contained. Lamb (1900) and Ford, Kac and Mazur (1965) are cited only as the library’s references for an infinite hidden part.
+Revised 4 Dec 2026 after referee review (REVIEW_RETURN_TIME_DEPTH.md).
 
-Depth is the number $N$ of oscillators. One linear readout is the tagged oscillator. The other $N-1$ oscillators are the hidden part.
+`Unification.ShadowLeak.finite_whole_shadow_recurrence` shows that a linear isometry of a finite-dimensional space has, for every continuous linear readout, arbitrarily late discrete times at which the squared norm of the readout lies within $\varepsilon$ of its initial value. The argument is compactness of the orbit: it produces no estimate of the time. The readout is returnable in principle, at a time that grows with depth, on the arithmetic bath of §2: $\omega_k = kB/N$ with $B > 0$ fixed as $N$ grows. On the equal-frequency bath of Proposition 3.5 the joint phase returns at $(2\pi-\varepsilon)/|\omega|$ and the shadow energy by $\pi/\omega$, with no $N$ in either time. This note derives those bounds. The derivations are self-contained. Lamb (1900) and Ford, Kac and Mazur (1965) are cited only as the library’s references for an infinite hidden part.
+
+Depth is the number $N$ of oscillators. The formulas of §1 set $L = N^{-1/2}\sum_{k=1}^N q_k$ and $q_k(0) = N^{-1/2}\rho$ for every $k$, and depth in Theorems 2.1, 2.4 and 2.5 is this $N$. The vector field is an orthogonal sum of free plane rotations, so the energy in each plane is constant. $S(t) = L(U(t)x)^2$ is a legitimate `ShadowLeak` readout, a coherent sum of free quadratures. It is a different observable from the coupled shadow $|a_0|^2$ in `BathLeak`. The shared scale is $2\pi/\Delta\omega$, once the participating frequencies differ by $\Delta\omega$.
 
 ## 1. The bath
 
@@ -56,7 +58,7 @@ $$
 k = 1,\ldots,N.
 $$
 
-The frequencies run from $B/N$ to $B$. The fastest frequency is $\|\omega\|_\infty = B$. This is the equally spaced bath named in the header of `ShadowLeak.lean`. It is a hypothesis on the spectrum, not a claim about the dispersion relation in Ford, Kac and Mazur.
+The frequencies run from $B/N$ to $B$. The fastest frequency is $\|\omega\|_\infty = B$. Equal spacing is a hypothesis on the spectrum. The header of `BathLeak.lean` says that for uniform coupling the eigenvalues of `starBath` are not exactly equally spaced. The header of `ShadowLeak.lean` only names the scale $2\pi/\Delta\omega$. It is not a claim about the dispersion relation in Ford, Kac and Mazur.
 
 `Unification.Scale.Hierarchy` measures frequency in cycles per unit time. In those units the frequencies here are $\omega_k/(2\pi)$. `Hierarchy.common_period_iff_rational_ratios` says a finite family has a common period if and only if every frequency ratio is rational, and `Hierarchy.no_return_of_irrational_ratio` says one irrational ratio rules out a common period. The arithmetic bath has rational ratios. Sections 2 and 3 give the times.
 
@@ -153,12 +155,12 @@ The shadow energy of the arithmetic bath inherits the same linear constant, for 
 **Theorem 2.5 (shadow $\eta$-return on the arithmetic bath).** Let $N \ge 2$ and $0 < \eta \le 1/2$, and set $\beta = \sqrt{1-\eta}$. If $|E(t) - 1| \le \eta$, then either
 
 $$
-t \le \frac{\pi N}{2B}
+t \le \frac{2N}{B}\arcsin\Bigl(\frac{1}{N\beta}\Bigr)
 \qquad\text{or}\qquad
-t \ge \frac{3\pi}{2B}\, N.
+t \ge \frac{2N}{B}\Bigl(\pi - \arcsin\Bigl(\frac{1}{N\beta}\Bigr)\Bigr).
 $$
 
-Every time at which $|E(t)-1| \le \eta$ and $t > \pi N/(2B)$ therefore satisfies $t \ge (3\pi/(2B))\, N$.
+On $[0,1]$, $\arcsin v \le (\pi/2)\,v$, so the first branch is at most $\pi/(B\beta) \le \pi\sqrt{2}/B$. Since $N\beta \ge \sqrt{2}$, one has $\arcsin\bigl(1/(N\beta)\bigr) \le \pi/4$, and the second branch is at least $(3\pi/(2B))\,N$. Every shadow $\eta$-return with $t > \pi/(B\beta)$ therefore satisfies $t \ge (3\pi/(2B))\, N$.
 
 **Proof.** $|E-1| \le \eta \le 1/2$ means $|f(t)| \ge \beta$. Since $\eta \le 1/2$, one has $\beta \ge \sqrt{1/2}$ and, with $N \ge 2$,
 
@@ -168,19 +170,33 @@ $$
 
 In particular $\beta > 1/2 \ge 1/N$. At $\theta = \pi$ the sum $\sum_{k=1}^N (-1)^k$ has absolute value $0$ or $1$, so $|f| \le 1/N < \beta$. The half-period is outside this tolerance.
 
-If $\sin(\theta/2) = 0$, then $\theta \in 2\pi\mathbb{Z}$ and $t$ is a multiple of $2\pi N/B$, which lies in the second branch when it is positive. Otherwise Lemma 2.2 gives $|f(t)| \le 1/(N|\sin(\theta/2)|)$. Combined with $|f| \ge \beta$,
+If $\sin(\theta/2) = 0$, then $\theta \in 2\pi\mathbb{Z}$ and $t$ is a multiple of $2\pi N/B$, which lies in the second branch when it is positive and in the first branch otherwise. Otherwise Lemma 2.2 gives $|f(t)| \le 1/(N|\sin(\theta/2)|)$. Combined with $|f| \ge \beta$,
 
 $$
-\bigl|\sin(\theta/2)\bigr| \le u \le \frac1{\sqrt2}.
+\bigl|\sin(\theta/2)\bigr| \le u.
 $$
 
-Let $\psi = \theta/2$ and let $d = \mathrm{dist}(\psi, \pi\mathbb{Z}) \in [0,\pi/2]$. Then $|\sin\psi| = \sin d$. The sine function is increasing on $[0,\pi/2]$, and $\sin(\pi/4) = 1/\sqrt2$, so $d \le \pi/4$. Hence $\|\theta\| = \mathrm{dist}(\theta, 2\pi\mathbb{Z}) \le \pi/2$.
+Let $\psi = \theta/2$ and let $d = \mathrm{dist}(\psi, \pi\mathbb{Z}) \in [0,\pi/2]$. Then $|\sin\psi| = \sin d$. The sine function is increasing on $[0,\pi/2]$, so $d \le \arcsin u$. Writing $\psi = \ell\pi + \delta_0$ with $|\delta_0| = d$ gives $\theta = 2\ell\pi + 2\delta_0$. Since $|2\delta_0| \le 2\arcsin u \le \pi/2 < \pi$, one has $\|\theta\| = |2\delta_0| \le 2\arcsin u$.
 
-Write $\theta = 2\pi m + \delta$ with $m \ge 0$ and $|\delta| \le \pi/2$, as in Theorem 2.4. If $m = 0$, then $t = \theta/\Delta\omega \le (\pi/2)/\Delta\omega = \pi N/(2B)$. If $m \ge 1$, then $\theta \ge 2\pi - \pi/2 = 3\pi/2$, so
+Thus there is an integer $m$ and a real $\delta$ with $|\delta| \le 2\arcsin u$ and $\theta = 2\pi m + \delta$. If $m \le 0$, then $\theta \le \delta \le 2\arcsin u$, so
 
 $$
-t \ge \frac{3\pi/2}{\Delta\omega} = \frac{3\pi N}{2B}. \qed
+t \le \frac{2N}{B}\arcsin\Bigl(\frac{1}{N\beta}\Bigr).
 $$
+
+If $m \ge 1$, then $\theta \ge 2\pi - 2\arcsin u$, so
+
+$$
+t \ge \frac{2N}{B}\Bigl(\pi - \arcsin\Bigl(\frac{1}{N\beta}\Bigr)\Bigr).
+$$
+
+On $[0,1]$, $\arcsin v \le (\pi/2)\,v$, because $\arcsin$ is convex, vanishes at $0$, and equals $\pi/2$ at $1$. The first branch is therefore at most
+
+$$
+\frac{2N}{B}\cdot\frac{\pi}{2}\cdot\frac{1}{N\beta} = \frac{\pi}{B\beta}.
+$$
+
+Since $\beta \ge 1/\sqrt{2}$, this is at most $\pi\sqrt{2}/B$. Since $u \le 1/\sqrt{2}$ and $\arcsin(1/\sqrt{2}) = \pi/4$, the second branch is at least $(2N/B)(\pi-\pi/4) = (3\pi/(2B))\,N$. $\qed$
 
 The threshold $\eta = 1/2$ is part of the hypothesis. On $N = 2$, the quarter-period $\theta = \pi/2$ has $f = -1/2$ and $E = 1/4$, so $|E-1| = 3/4 > 1/2$. A tolerance as loose as $\eta = 3/4$ counts that quarter-period, and the constant $3\pi/(2B)$ fails there. For $N = 1$ the half-period is an exact return of $E$, and Theorem 2.5 does not apply.
 
@@ -360,12 +376,18 @@ $$
 \delta \ge \frac{2}{(3+\sqrt5)|q|} = \frac{3-\sqrt5}{2|q|} = \frac{\gamma_\star}{|q|}. \qed
 $$
 
-Take $\omega_1 = \omega > 0$ and $\omega_2 = \alpha\omega$. Theorem 3.4 applies with $\gamma = \gamma_\star$ and $\|\omega\|_\infty = \omega$. For $0 < \varepsilon \le \pi/2$ and $t > \varepsilon/\omega$, a joint $\varepsilon$-return satisfies
+Take $\omega_1 = \omega > 0$ and $\omega_2 = \alpha\omega$. For $N = 2$ and any $\omega > 0$, the vector $(\omega, \alpha\omega)$ satisfies (H$_\mathrm{cont}$) with $\gamma = \gamma_\star$ and $\|\omega\|_\infty = \omega$. Theorem 3.4 applies with those constants. For $0 < \varepsilon \le \pi/2$ and $t > \varepsilon/\omega$, a joint $\varepsilon$-return satisfies
 
 $$
 t \ge \frac{2\pi-\varepsilon}{\omega}
   \max\Bigl(1,\ \frac{\gamma_\star\pi}{\varepsilon}\Bigr).
 $$
+
+For $N = 1$ and any step $\tau > 0$, the turn number $\alpha$ satisfies (H$_\mathrm{disc}$) with the same $\gamma_\star$. The constant is sharp at $|q| = 1$, where $\mathrm{dist}(\alpha, \mathbb{Z}) = \gamma_\star$.
+
+Both hypotheses are satisfiable, and both fail for Lebesgue-almost every frequency vector. For a positive decreasing $\psi$, the Khintchine–Groshev theorem says that for almost every $\xi \in \mathbb{R}^d$, $\max_i \mathrm{dist}(q\xi_i, \mathbb{Z}) < \psi(q)$ for infinitely many $q$ precisely when $\sum_q \psi(q)^d$ diverges. Take $d = N$ and $\psi(q) = \gamma q^{-1/N}$. The sum is a constant times the harmonic series. So for every $\gamma > 0$, almost every vector $\xi\in\mathbb{R}^N$ has $\max_k \mathrm{dist}(q\xi_k, \mathbb{Z}) < \gamma\, q^{-1/N}$ infinitely often, and (H$_\mathrm{disc}$) fails. The same divergence, in dimension $N-1$, kills (H$_\mathrm{cont}$) almost everywhere. Khintchine–Groshev is the citation for this measure-zero statement. It is the wrong citation for the claim that almost every vector obeys the hypothesis.
+
+Existence in every dimension is Schmidt's theorem on badly approximable systems of linear forms (J. Number Theory 1, 1969): that set has full Hausdorff dimension, hence is nonempty, and the measure statement above says it has Lebesgue measure zero. This note gives no coordinates for $N > 2$. A single $\gamma_0 > 0$ that works for every $N$ at once is a further hypothesis. Schmidt's theorem, applied once per dimension, does not provide it. The exponential display in §3.3 stays under the hypothesis already stated there. The growth with $N$ that is proved is the arithmetic one, Theorem 2.4.
 
 ### 3.5. From the joint phase to the tagged energy
 
@@ -431,7 +453,7 @@ On the resonant vector of Proposition 3.5 the alignment lemma still holds, (H$_\
 
 ## 4. The finite-dimensional target
 
-The Lean name in `ShadowLeak.lean` is `BathLeak.return_time_grows_with_depth`. The statement below is the one the arithmetic bath supports. The exact and phase clauses use the ordering of angles on the circle. The shadow clause uses Lemma 2.2. None of the three uses Diophantine approximation.
+`return_time_grows_with_depth` is declared in `BathLeak.lean`. The header of `ShadowLeak.lean` only names it as the target of the time bound. The proved Lean theorem is: if $|a_0(T)|^2 = |a_0(0)|^2$, the bath starts empty, and two eigenmodes of a Hermitian generator that carry weight differ by $\Delta\omega > 0$, then $T \ge 2\pi/\Delta\omega$. It has no factor $N$, no $\varepsilon$-return, and no arithmetic spectrum. The header of `BathLeak` says that for uniform coupling the eigenvalues of `starBath` are not exactly equally spaced, so equal spacing is a hypothesis on the spectrum. The statement below is a free-bath target under that hypothesis: an identity return, a phase $\varepsilon$-return, and an $\eta$-return of the coherent sum. The exact and phase clauses use the ordering of angles on the circle. The shadow clause uses Lemma 2.2. None of the three uses Diophantine approximation.
 
 **Target.** Fix $B > 0$ and an integer $N \ge 1$. Let $\omega_k = k B/N$ and let $U(t)$ be the flow of Section 1. Set
 
@@ -441,7 +463,7 @@ $$
 
 - **Exact return.** If $t > 0$ and $U(t) = \mathrm{Id}$, then $t \ge (2\pi/B)\, N$, hence $t \ge c N$.
 - **Phase $\varepsilon$-return.** If $0 < \varepsilon \le \pi/2$, $t > \varepsilon/B$, and $\|\omega_k t\| \le \varepsilon$ for every $k$, then $t \ge c N$. Equality holds for $N = 1$, $\varepsilon = \pi/2$.
-- **Shadow $\eta$-return.** If $N \ge 2$, $0 < \eta \le 1/2$, $t > \pi N/(2B)$, and $|E(t)-1| \le \eta$ for the equal-weight readout of Section 1, then $t \ge c N$.
+- **Shadow $\eta$-return.** If $N \ge 2$, $0 < \eta \le 1/2$, $\beta = \sqrt{1-\eta}$, $t > \pi/(B\beta)$, and $|E(t)-1| \le \eta$ for the equal-weight readout of Section 1, then $t \ge c N$. The cutoff is the same as in Theorem 2.5: an initial window of length $O(1/B)$.
 
 The hypotheses, named so a formalisation can take them as fields:
 
@@ -451,9 +473,9 @@ The hypotheses, named so a formalisation can take them as fields:
 | (H$_\mathrm{flow}$) | $U(t)$ is the orthogonal sum of plane rotations by $\omega_k t$, on the frequency-scaled coordinates $(q_k,p_k)$. |
 | (H$_\mathrm{exact}$) | An exact return is $U(t) = \mathrm{Id}$, equivalently $\omega_k t \in 2\pi\mathbb{Z}$ for every $k$. A state that leaves some mode at rest can return sooner; the identity is the return of every state. |
 | (H$_\varepsilon$) | $0 < \varepsilon \le \pi/2$, and the time is past the initial sojourn $t > \varepsilon/B$. |
-| (H$_\eta$) | $N \ge 2$, $0 < \eta \le 1/2$, the readout is $L = N^{-1/2}\sum_k q_k$, the initial state is $q_k(0) = N^{-1/2}\rho$, $p_k(0) = 0$, $\rho \ne 0$, and $t > \pi N/(2B)$. |
+| (H$_\eta$) | $N \ge 2$, $0 < \eta \le 1/2$, $\beta = \sqrt{1-\eta}$, the readout is $L = N^{-1/2}\sum_k q_k$, the initial state is $q_k(0) = N^{-1/2}\rho$, $p_k(0) = 0$, $\rho \ne 0$, and $t > \pi/(B\beta)$. |
 
-The constant $c$ is proved under (H$_\mathrm{arith}$). Equal frequencies return on the scale $\pi/B$, independent of $N$ (Proposition 3.5). A family satisfying (H$_\mathrm{cont}$) with $\gamma \ge \gamma_0 > 0$ and $\|\omega\|_\infty \le B$ returns on the scale of Theorem 3.4 once $\varepsilon < \gamma_0\pi$, and that scale is longer than every linear function of $N$.
+The constant $c$ is proved under (H$_\mathrm{arith}$). It lower-bounds every shadow $\eta$-return after an initial window of length $O(1/B)$. Equal frequencies return on the scale $\pi/B$, independent of $N$ (Proposition 3.5). A family satisfying (H$_\mathrm{cont}$) with $\gamma \ge \gamma_0 > 0$ and $\|\omega\|_\infty \le B$ returns on the scale of Theorem 3.4 once $\varepsilon < \gamma_0\pi$, and that scale is longer than every linear function of $N$.
 
 Under (H$_\mathrm{disc}$) and branch 1 of Lemma 3.7, every discrete step $q$ at which the shadow energy is within $\eta$ satisfies $q \ge (2\pi\gamma/\varepsilon)^N$. Branch 2, the half-turn alignment, is estimated in continuous time by Theorem 3.8: the same quotient appears with $\varepsilon$ replaced by $2\varepsilon$. In both branches $\varepsilon$ is a phase tolerance. It remains available for a fixed energy tolerance $\eta$ while $N \le (1-\cos\varepsilon)/(1-\sqrt{1-\eta})$.
 

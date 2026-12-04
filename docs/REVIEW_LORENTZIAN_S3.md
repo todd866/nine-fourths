@@ -2,6 +2,8 @@
 
 **Verdict: CORRECT-WITH-FIXES**
 
+**Erratum (4 Dec 2026, checked against the arXiv API).** Fix 1 below is wrong. arXiv:0804.4116 is Langevine and Ducasse, *Design and Implementation of a Tracer Driver* (constraint logic programming). The Lorentzian 3-algebra classification is arXiv:0805.4363, as the note originally said, and the note keeps 0805.4363.
+
 Reviewed text: `turbulence-ninefourths/docs/LORENTZIAN_S3.md` in this worktree. Nothing in that note was edited.
 
 Theorem 3.2 stands. Under the stated hypotheses, neither \(C^\infty(S^3)\) nor \(C^\infty_0(S^3)\) admits a Lorentzian ternary closure family. The live case is a negative line plus a Euclidean metric 3-Lie algebra, and it dies by the same degree-2 Nambu triple as `TERNARY_S3.md`. The two genuinely Lorentzian indecomposables, \(S_{1,3}\) and \(W(\mathfrak{g})\), do not arise as equivariant surjective images of the record. Hypothesis (N) is a sufficient norm package. It is not the step that excludes those two indecomposables, and the note’s one-sentence account of the Witt factor describes a configuration the earlier lemmas already rule out.

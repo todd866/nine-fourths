@@ -108,8 +108,8 @@ The full list of results, file by file, is the [catalogue](docs/CATALOGUE.md).
 There is one assumption, the one at the top: what we measure is the record of a
 high-dimensional whole. Everything else is either proved in Lean or is established physics
 brought in as a named bridge (Lorentz invariance, the second law, the Navier–Stokes and Euler
-equations, Kolmogorov scaling, the dissipative anomaly, horizon entropy, the Unruh
-temperature), each with its source in [BRIDGES](docs/BRIDGES.md). Nothing is a hidden axiom.
+equations, Kolmogorov scaling, the dissipative anomaly, horizon entropy, the Rindler
+mode decomposition from which the Unruh temperature is derived), each with its source in [BRIDGES](docs/BRIDGES.md). Nothing is a hidden axiom.
 
 - **P (recording).** Each separate multiplication the whole performs is one recorded event,
   and each record costs heat. The cost is derived from the second law for machines with
@@ -159,7 +159,7 @@ cargo test --release --locked --manifest-path rust/Cargo.toml
 Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 `native_decide`, and checks that every audited theorem depends only on Lean's three
 standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Current counts: 265
-core theorems, 299 in `Whole/`, 4046 in `Unification/`, and 32 in `Speculative/`
+core theorems, 299 in `Whole/`, 4092 in `Unification/`, and 32 in `Speculative/`
 (Orch-OR and other models, kept out of the core and audited separately).
 
 Independent kernel check: at commit `1f79107` (tag `v2026.12.03e`), the `Whole`,

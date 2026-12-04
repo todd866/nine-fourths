@@ -2,6 +2,8 @@
 
 Status: text proof attempt, not refereed, no Lean.
 
+Revised 4 Dec 2026 after referee review (REVIEW_LORENTZIAN_S3.md).
+
 **Words.** "2D" and "3D" name the **record domain** — the domain in which a field or flow is resolved and registered — never the whole system. Here the record domain is the round unit 3-sphere $S^3$ (dimension 3 belongs to the record, never to the whole). The field on $S^3$ is the record of a high-dimensional whole. The question below is whether that 3D record admits a faithful finite-dimensional model in a metric 3-Lie algebra whose ad-invariant metric has Lorentzian signature $(n,1)$.
 
 **Verdict.** **PROVED-UNDER-HYPOTHESIS (N).** Hypothesis (N), stated in §3, is an auxiliary positive-definite $SO(4)$-invariant inner product on each finite-dimensional algebra, used as the norm in asymptotic consistency and $L^2$-faithfulness. The Lorentzian metric is a second tensor. It does not define that norm. Named inputs: the index-1 classification (I$_L$), Ling's list of simple real 3-Lie algebras (I$_S$), and the Euclidean $A_4$ classification (I$_1$) already used in `TERNARY_S3.md`. No priority claim is made.
@@ -22,21 +24,19 @@ The three model-building papers are the ones named in the question. Their arXiv 
 
 Each constructs a 3-algebra whose underlying vector space is a Lie algebra direct-summed with a null plane, and uses that 3-algebra as the gauge 3-algebra of a Bagger–Lambert–Gustavsson Lagrangian.
 
-The classification id in the question does not match.
-
-**arXiv:0804.4116 is a different paper.** The arXiv record is Ludovic Langevine and Mireille Ducasse, *Design and Implementation of a Tracer Driver: Easy and Efficient Dynamic Analyses of Constraint Logic Programs*. The classification below uses arXiv:0805.4363 and arXiv:0806.3242 instead.
+The classification id in the question does not match: arXiv:0804.4116 is an unrelated paper (Langevine and Ducasse, a tracer driver for constraint logic programs). The classification paper is arXiv:0805.4363, checked against the arXiv API on 4 Dec 2026.
 
 The classification of Lorentzian metric 3-Lie algebras is:
 
 - Paul de Medeiros, José Figueroa-O'Farrill, Elena Méndez-Escobar, *Lorentzian Lie 3-algebras and their Bagger-Lambert moduli space*, arXiv:0805.4363. Their Theorem (labelled `th:lorentzian` in the source) classifies the indecomposable objects. The opening of their §3 records the orthogonal decomposition of a general Lorentzian algebra into one indecomposable Lorentzian factor and Euclidean factors.
-- The same authors, *Metric Lie 3-algebras in Bagger-Lambert theory*, arXiv:0806.3242. This is the structure theorem for arbitrary signature, by orthogonal sum and double extension. It identifies the unique simple Lorentzian 3-Lie algebra as the 4-dimensional algebra $S_{1,3}$, quoting W. X. Ling, *On the structure of $n$-Lie algebras*, PhD thesis, Siegen, 1993.
+- The same authors, *Metric Lie 3-algebras in Bagger-Lambert theory*, arXiv:0806.3242. This is the follow-up to arXiv:0805.4363, not a replacement for it: the structure theorem for arbitrary signature, by orthogonal sum and double extension, and the place where the three simple metric algebras are named. It identifies the unique simple Lorentzian 3-Lie algebra as the 4-dimensional algebra $S_{1,3}$, quoting W. X. Ling, *On the structure of $n$-Lie algebras*, PhD thesis, Siegen, 1993.
 
 Two corrections to the parenthetical description in the question follow from those theorems, and are used as stated in (I$_L$) below.
 
 1. In an **indecomposable** factor of Witt type, the Lie algebra is compact **semisimple**. A Euclidean (positive-definite) metric Lie algebra is reductive, so an abelian summand can appear before one splits off nondegenerate ideals. That abelian summand is central and nondegenerate, and the indecomposable decomposition cuts it off as a Euclidean line. The Witt factor that remains has no abelian summand.
 2. Index 1 is not only Witt factors plus Euclidean pieces. An indecomposable Lorentzian factor is one of: a negative-definite line; the simple algebra $S_{1,3}$; or a Witt algebra $W(\mathfrak{g})$ on a compact semisimple $\mathfrak{g}$. Euclidean factors (positive lines and copies of $A_4$) may be summed with exactly one of these.
 
-Gomis–Milanesi–Russo start from an arbitrary semisimple Lie algebra and a null plane. If the invariant form on that Lie algebra is indefinite, the resulting 3-algebra metric has index greater than 1. Signature $(n,1)$ forces the Lie algebra to be compact, which is the content of arXiv:0805.4363. Higher index is outside this note (§8).
+Gomis–Milanesi–Russo start from a Lie algebra with an invariant bilinear form and a null plane, not from a semisimple Lie algebra only. If the invariant form on that Lie algebra is indefinite, the resulting 3-algebra metric has index greater than 1, because the null plane already contributes one negative eigenvalue. Signature $(n,1)$ forces the form on the Lie algebra to be positive definite, which is the content of arXiv:0805.4363. Higher index is outside this note (§8).
 
 The Euclidean ternary no-go is `TERNARY_S3.md`. The binary no-gos are `S3_NOGO_PROOF.md` (compact type) and `S3_NONCOMPACT_PROOF.md` (SO(4)-invariant norms). The matrix-model placement is `MATRIX_S3.md` §4. This note takes the Euclidean ternary theorem as closed and does not reopen it.
 
@@ -271,21 +271,21 @@ Throughout this section, $t_N$ is one algebra in a Lorentzian ternary closure fa
 
 *Proof.* Lemma 2.5 gives $n=\mathbb{R}v$, characteristic, so $SO(4)$ acts on it by a continuous character (Lemma 4.1). Lemma 4.2 forces the character to be trivial, and every vector of $n$ is fixed. A nonzero fixed vector is a trivial subrepresentation. Lemma 4.1 says the trivial representation occurs in $t$ at most as often as it occurs in $X_{\mathrm{fin}}$. Mean-zero functions have no $\mathcal{H}_0$, so a surjective equivariant image cannot contain $v$. On all smooth functions the trivial isotypic component has dimension at most 1, hence equals $\mathbb{R}v$, and surjectivity puts it in the image of $\mathcal{H}_0$. $\blacksquare$
 
-**Lemma 5.2 (The class of $u$ is trivial, and $u$ itself is not invariant).** In type (L3), $SO(4)$ acts trivially on the line $t/(z+s)$. The unique trivial subrepresentation of $t$ is $\mathbb{R}v$, so no choice of representative $u$ is fixed by $SO(4)$. Every invariant complement of $\mathbb{R}v$ meets the coset $u+(z+s)$.
+**Lemma 5.2 (No equivariant surjection onto type (L3)).** There is no equivariant linear surjection from $C^\infty(S^3)_{\mathrm{fin}}$ or from $C^\infty_0(S^3)_{\mathrm{fin}}$ onto an algebra of type (L3).
 
-*Proof.* The quotient line is characteristic of dimension 1, so Lemma 4.2 applies. Lemma 5.1 identifies the trivial isotypic component with $\mathbb{R}v$, which lies in $z+s$ and therefore maps to $0$ in the quotient. Complete reducibility of a continuous representation of the compact group $SO(4)$ splits the quotient off. A representative of the quotient line differs from any other by an element of $z+s$, and the fixed representative would be a second trivial line. $\blacksquare$
+*Proof.* Suppose there is such a surjection onto an algebra $t$ of type (L3). Then $\mathbb{R}v = z(t)\cap s(t)$ is characteristic of dimension 1, so $SO(4)$ acts on it by a continuous character. Lemma 4.2 forces the character to be trivial, and $v$ is fixed pointwise. The quotient line $t/(z+s)$ is characteristic of dimension 1, so the same lemma makes the action on it trivial. A continuous finite-dimensional representation of the compact group $SO(4)$ is completely reducible, so the quotient splits off as a pointwise-fixed line $L$ with $L\cap(z+s) = 0$. Then $\operatorname{span}\{L,v\}$ is a 2-dimensional trivial subrepresentation.
 
-So the $SO(4)$-action on a Witt algebra does not preserve a splitting $\mathbb{R}u\oplus\mathbb{R}v\oplus\mathfrak{g}$ with both null lines invariant. It fixes $v$, fixes the class of $u$, and acts on
-\[
-\mathfrak{g}\ \cong\ m/\mathbb{R}v, \qquad m=\mathfrak{g}\oplus\mathbb{R}v,
-\]
-which is characteristic by Lemma 2.5. Section 7 records the induced Lie bracket on this quotient and the sense in which the action consists of Lie automorphisms.
+Lemma 4.1 allows the trivial isotype of an equivariant image of $C^\infty(S^3)_{\mathrm{fin}}$ at most once, and of $C^\infty_0(S^3)_{\mathrm{fin}}$ not at all. Lemma 5.1 already records the second of those. For the full function space the same two lemmas produce the first trivial line $\mathbb{R}v$. In every splitting the fixed complement of $z+s$ may be called $u$, and that $u$ is fixed, so the splitting produces a second trivial line. That contradicts Lemma 4.1. $\blacksquare$
+
+A type (L3) algebra is therefore not an equivariant image of either function space. The sentence that no choice of representative $u$ is fixed describes an extension class that compactness kills. The quotient $\mathfrak{g}\cong m/\mathbb{R}v$, with $m=\mathfrak{g}\oplus\mathbb{R}v$, remains the characteristic quotient of Lemma 2.5. Section 7 records the induced Lie bracket on that quotient for an algebra the surjection never reaches.
 
 Types (L1) and (L2) have no Witt plane. In type (L1) the negative line is central and the bracket lives on the Euclidean summand. In type (L2) the negative eigenvalue sits inside the simple ideal $S_{1,3}$, which has zero centre.
 
 **Lemma 5.3 (Simple ideals are individually invariant, and at most one exists).** Each simple ideal of $t$ is $SO(4)$-invariant. There is at most one, and if it exists it equals the $\mathcal{H}_1$-isotypic component.
 
 *Proof.* An automorphism permutes the simple ideals of a direct sum of simple ideals with vanishing cross-brackets: the argument is `TERNARY_S3.md` Lemma 4.1, which is purely algebraic and is reproduced in one line. If $J$ is a simple ideal of $s(t)=I_1\oplus\cdots\oplus I_m$ with $[I_i,I_j,s]=0$ for $i\ne j$, then $J=[J,J,J]$ meets some $[J,I_i,s]\subseteq J\cap I_i$ nontrivially, so simplicity forces $J=I_i$. Thus $\rho$ determines a homomorphism $SO(4)\to S_m$. The set of automorphisms carrying $I_i$ onto $I_j$ is closed, being cut out by linear equations, and these sets partition a neighbourhood of the identity in the image, so the homomorphism is continuous for the discrete topology on $S_m$. Connectedness of $SO(4)$ forces it to be trivial. Each simple ideal is invariant. By (I$_1$) and (I$_S$) each has dimension 4, so Lemma 4.3 makes it a copy of $\mathcal{H}_1$. Lemma 4.1 allows only one such copy. $\blacksquare$
+
+**$S_{1,3}$ cannot be the $\mathcal{H}_1$ ideal.** The only $SO(4)$-equivariant totally skew 3-bracket on the 4-dimensional vector representation is a scalar multiple of the volume bracket: the space of $\mathfrak{so}(4)$-invariant brackets has dimension 1, and the Nambu identity $\{x_1,x_2,x_3\}=-x_4$ lies on that line. The invariant metric of that bracket is definite. The invariant metric of the structure constants in Lemma 2.4 is indefinite, and it is the only one up to scale. An action of $SO(4)$ on $S_{1,3}$ equivalent to $\mathcal{H}_1$ would transport the bracket onto the volume line and exhibit a 3-algebra isomorphism with $A_4$. Against the Euclidean Hodge star the four structure constants of Lemma 2.4 scale by $+1,+1,+1,-1$, not by one constant, and a change of basis cannot create a definite invariant metric when the invariant-metric space is the indefinite line. Type (L2) is therefore empty as an equivariant image. Seat S’s degree-2 estimate would also kill type (L2) if the action existed. The case is already empty.
 
 ---
 
@@ -309,7 +309,7 @@ A direct evaluation of the determinant at the point $(0.3,-0.4,0.5,\sqrt{0.5})$ 
 
 **Lemma 6.2 (Positive-degree modes have no $u$-component).** In type (L3), for every $k\ge 1$, $p(\mathcal{H}_k)$ lies in $z(t)+s(t)=E\oplus\mathfrak{g}\oplus\mathbb{R}v$. The coefficient of $u$ is zero.
 
-*Proof.* The quotient map $\tau:t\to t/(z+s)$ is $SO(4)$-equivariant onto a trivial line (Lemma 5.2). For $k\ge 1$, $\operatorname{Hom}_{SO(4)}(\mathcal{H}_k,\mathbb{R})=0$. $\blacksquare$
+*Proof.* The quotient line $t/(z+s)$ is characteristic of dimension 1, so Lemma 4.2 makes the action on it trivial. The quotient map is an equivariant map to that trivial line. For $k\ge 1$, $\operatorname{Hom}_{SO(4)}(\mathcal{H}_k,\mathbb{R})=0$. $\blacksquare$
 
 **Lemma 6.3 (Brackets inside $z+s$).** In type (L3), if $\xi,\eta,\zeta\in z+s$, then
 \[
@@ -328,9 +328,11 @@ If in addition $\xi,\eta,\zeta\in m=\mathfrak{g}\oplus\mathbb{R}v$, then $[\xi,\
 - **(Seat S.)** $t_N$ has a unique simple ideal $I_N$, necessarily the $\mathcal{H}_1$-isotypic component, and $p_N(\mathcal{H}_1)=I_N$.
 - **(Seat W.)** $t_N$ has no simple ideal. Then $t_N$ is of type (L3) with $E$ abelian, $p_N(\mathcal{H}_1)\subseteq m_N=\mathfrak{g}_N\oplus\mathbb{R}v$, and the $\mathcal{H}_1$-isotypic component is orthogonal to $\mathbb{R}v$.
 
+Seat W does not occur in a closure family: Lemma 5.2 gives no equivariant surjection onto a type (L3) algebra. The branch below is a computation about an algebra the surjection never reaches.
+
 *Proof.* By Lemma 5.3 there is at most one simple ideal, and if it exists it equals the $\mathcal{H}_1$-isotypic component of $t_N$. Lemma 6.4 gives an injective equivariant map on $\mathcal{H}_1$ for large $N$, so that image is a submodule isomorphic to $\mathcal{H}_1$. It must equal the unique such submodule. This is seat S.
 
-Types (L1) and (L2) have no other seat. In those types $s(t)$ is the sum of the simple ideals (Lemma 2.5). Absence of a simple ideal means $s(t_N)=0$, hence $t_N=z(t_N)$, which Lemma 6.4 forbids for large $N$. Type (L2) always has the simple ideal $S_{1,3}$.
+Types (L1) and (L2) have no other seat. In those types $s(t)$ is the sum of the simple ideals (Lemma 2.5). Absence of a simple ideal means $s(t_N)=0$, hence $t_N=z(t_N)$, which Lemma 6.4 forbids for large $N$. Type (L2) always has the simple ideal $S_{1,3}$. That ideal cannot be $\mathcal{H}_1$, so type (L2) does not arise as an equivariant image.
 
 In type (L3) with no simple ideal, $I=0$ and $E=z(E)$ is central, so Lemma 6.2 puts $p_N(\mathcal{H}_1)$ inside $z+s=z(E)\oplus m$. Let $U$ be an $SO(4)$-invariant complement of $\mathbb{R}v$ in the invariant subspace $z+m$. Then $z+m=U\oplus\mathbb{R}v$. The summand $\mathbb{R}v$ is the whole trivial isotypic component (Lemma 5.1), and $\mathcal{H}_1$ has none, so $p_N(\mathcal{H}_1)\subseteq U$. The intersections $z_U:=U\cap z$ and $C_U:=U\cap m$ are invariant, intersect only at $0$, and span $U$, because
 \[
@@ -346,7 +348,7 @@ Now take $N$ large enough for Lemmas 6.4 and 6.5, on either domain.
 
 *Seat S.* Let $f=x_1 x_2\in\mathcal{H}_2$ and $w=\{f,x_3,x_4\}=x_1^2-x_2^2\in\mathcal{H}_2$, as in Lemma 6.1. The image $p_N(\mathcal{H}_1)=I_N$ is the unique simple ideal. The projection of $p_N(f)$ onto $I_N$ is an equivariant map $\mathcal{H}_2\to\mathcal{H}_1$, hence zero. In types (L1) and (L2) the complement of $I_N$ in $t_N$ is central, so $[p_N f, p_N x_3, p_N x_4]_N=0$. In type (L3) the same projection statement and Lemma 6.2 put $p_N(f)$ in $z+s$ with zero component along $I_N$, and Lemma 6.3 together with the vanishing of cross-brackets puts the bracket in $I_N$ only through that component, which is zero. In all three types the finite bracket vanishes. Consistency gives $\|p_N(w)\|_N\to 0$. Faithfulness gives $\|p_N(w)\|_N\to\|w\|_{L^2}>0$.
 
-*Seat W.* Lemma 6.3 gives $[p_N x_1,p_N x_2,p_N x_3]_N\in\mathbb{R}v$. Lemma 6.1 and equivariance put $p_N(-x_4)$ in the $\mathcal{H}_1$-isotypic component, which is orthogonal to $\mathbb{R}v$. Therefore
+*Seat W.* This seat is empty by Lemma 5.2. The estimate is a computation about an algebra the surjection never reaches; a Witt factor does not send $\{x_1,x_2,x_3\}=-x_4$ onto the null line. Lemma 6.3 gives $[p_N x_1,p_N x_2,p_N x_3]_N\in\mathbb{R}v$. Lemma 6.1 and equivariance put $p_N(-x_4)$ in the $\mathcal{H}_1$-isotypic component, which is orthogonal to $\mathbb{R}v$. Therefore
 \begin{align*}
 \|p_N(-x_4)-[p_N x_1,p_N x_2,p_N x_3]_N\|_N^2
 &= \|p_N(x_4)\|_N^2 + \|\beta_N v\|_N^2 \\
@@ -356,7 +358,7 @@ The right-hand side tends to $\|x_4\|_{L^2}^2>0$, so the consistency error does 
 
 Both seats contradict Definition 3.1. $\blacksquare$
 
-The two seats exhaust (I$_L$). Seat S is the mechanism of `TERNARY_S3.md`: a simple ideal is four-dimensional, $SO(4)$ preserves it, and a degree-2 triple is nonzero. The Lorentzian simple algebra $S_{1,3}$ is that four-dimensional ideal when the factor is of type (L2). Seat W is the Witt factor with no $A_4$ summand. There $\dim\mathfrak{g}$ is unbounded by the binary estimate 248, which does not apply to this content (§7). The triple $\{x_1,x_2,x_3\}=-x_4$ is sent to the null line, the trivial isotype, while $-x_4$ is pure $\mathcal{H}_1$.
+The two seats exhaust (I$_L$). Seat S is the mechanism of `TERNARY_S3.md`: a simple factor in an equivariant image is $A_4$ on $\mathcal{H}_1$, and every other record mode lands in a centre where that degree-2 triple brackets to zero. $S_{1,3}$ cannot be the $\mathcal{H}_1$ ideal. Seat W is a computation about a Witt factor the surjection never reaches. A Witt factor does not receive the record, and it does not send $\{x_1,x_2,x_3\}=-x_4$ onto the null line. Were the seat nonempty, $\dim\mathfrak{g}$ would be unbounded by the binary estimate 248, which does not apply to this content (§7).
 
 ---
 
@@ -371,7 +373,7 @@ B(x,y) := [u_*,x,y] \bmod \mathbb{R}v \in m/\mathbb{R}v\cong\mathfrak{g}.
 
 *Proof.* Adding a multiple of $v$ to $x$ or $y$ does nothing because $v$ is central. Adding an element of $z+s=E\oplus\mathfrak{g}\oplus\mathbb{R}v$ to $u_*$ contributes, against two elements of $m$, either a cross-bracket with $E$ (zero), a bracket of three elements of $\mathfrak{g}$ (values in $\mathbb{R}v$), or a bracket with $v$ (zero). Modulo $\mathbb{R}v$ only the Witt component of $u_*$ survives, and $[u,x,y]=[x,y]_{\mathfrak{g}}$.
 
-Characteristic subspaces are invariant, so $\rho(k)$ acts on $m/\mathbb{R}v$. Lemma 5.2 gives $\rho(k)u_*=u_*+\zeta_k$ with $\zeta_k\in z+s$. Therefore
+Characteristic subspaces are invariant, so $\rho(k)$ acts on $m/\mathbb{R}v$. The line $t/(z+s)$ is characteristic of dimension 1 (Lemma 2.5), so $\rho(k)$ acts on it by a continuous character, trivial by Lemma 4.2. Hence $\rho(k)u_*=u_*+\zeta_k$ with $\zeta_k\in z+s$. Therefore
 \[
 \rho(k)[u_*,x,y]=[\rho(k)u_*,\rho(k)x,\rho(k)y]
 \]
@@ -381,7 +383,7 @@ The bracket $B$ is the Lie bracket of a compact-type Lie algebra: $\kappa$ is a 
 
 **Proposition 7.2 (Record modes do not probe $B$).** Let $f,g,h\in\bigoplus_{k\ge 1}\mathcal{H}_k$. Lemma 6.2 puts $p(f),p(g),p(h)$ in $z+s$, and Lemma 6.3 puts their 3-bracket in $I\oplus\mathbb{R}v$. The summand $I$ intersects $m$ at $0$, and $\mathbb{R}v$ is zero in the quotient $m/\mathbb{R}v$. The class of $[p(f),p(g),p(h)]$ in $\mathfrak{g}$ is therefore $0$. Asymptotic consistency of this triple constrains the $I\oplus\mathbb{R}v$ component of the 3-bracket. The value $B(p(f),p(g))=[u_*,p(f),p(g)]\bmod\mathbb{R}v$ is invisible to it.
 
-The constant mode does not repair this. On $C^\infty(S^3)$ one has $p(\mathcal{H}_0)=\mathbb{R}v$ (Lemma 5.1), and $[v,\cdot,\cdot]=0$, so the singlet pairs to zero under the 3-bracket. Every $SO(4)$-finite function is a sum of a constant and positive-degree modes. None of them carries a nonzero $u$-coefficient. The element $u_*$ used to define $B$ is not $p(f)$ for any record mode $f$.
+The constant mode does not repair this. On $C^\infty(S^3)$ one has $p(\mathcal{H}_0)=\mathbb{R}v$ (Lemma 5.1), and $[v,\cdot,\cdot]=0$, so the singlet pairs to zero under the 3-bracket. Every $SO(4)$-finite function is a sum of a constant and positive-degree modes. Positive-degree modes have zero component along the class of $u$, and the constants map to $\mathbb{R}v$, which lies in $z+s$. The image lies in $z+s$ and misses $u$. Definition 3.1(2) says the image is all of $t$. That is the obstruction of Lemma 5.2: there is no equivariant surjection from either function space onto a type (L3) algebra. The element $u_*$ used to define $B$ is not $p(f)$ for any record mode $f$.
 
 A direct citation of `S3_NOGO_PROOF.md` is unavailable for three reasons.
 
@@ -389,7 +391,7 @@ A direct citation of `S3_NOGO_PROOF.md` is unavailable for three reasons.
 2. The $SO(4)$-content here is $\{\mathcal{H}_k\}\cong\{V_{k/2,k/2}\}$. The binary theorem uses $\{U_{a,b}:|a-b|=1\}$.
 3. The coefficient along $u$ is what converts a 3-bracket into $B$, and Proposition 7.2 shows that every positive-degree record mode has coefficient zero.
 
-The compact-type bound $\dim s\le 248$ is a bound on admissible subalgebras of $\mathrm{SVect}(S^3)$. It is not a bound on a compact semisimple Lie algebra whose $SO(4)$-types are diagonal harmonics. Seat W in §6 is precisely the case where $\dim\mathfrak{g}$ is allowed to grow, and the contradiction is the null line rather than that bound.
+The compact-type bound $\dim s\le 248$ is a bound on admissible subalgebras of $\mathrm{SVect}(S^3)$. It is not a bound on a compact semisimple Lie algebra whose $SO(4)$-types are diagonal harmonics. Seat W, were it nonempty, would be the case where $\dim\mathfrak{g}$ is allowed to grow, and the contradiction there would be the null line rather than that bound. Lemma 5.2 makes the case empty before either statement is needed.
 
 ---
 
@@ -398,22 +400,27 @@ The compact-type bound $\dim s\le 248$ is a bound on admissible subalgebras of $
 | Step | Status | Source |
 |---|---|---|
 | arXiv 0805.1012, 0805.1087, 0805.1202 match the model papers | checked against arXiv | §1 |
-| arXiv 0804.4116 is a different paper; classification is 0805.4363 and 0806.3242 | checked against arXiv | §1 |
+| arXiv 0805.4363 is the index-1 classification; 0806.3242 is the arbitrary-signature follow-up, not a replacement | named input | §1 |
 | Witt bracket, centre, derived ideal | proved | Lemma 2.1 |
 | Ad-invariance and Fundamental Identity of $W(\mathfrak{g})$ | proved; float check on $\mathfrak{su}(2)$ | Lemmas 2.2, 2.3 |
 | $S_{1,3}$ is 4-dimensional, simple, centreless, signature $(3,1)$ | named input (I$_S$), centre and derived ideal checked from the structure constants | Lemma 2.4 |
 | Orthogonal decomposition into (L1), (L2) or (L3) plus a Euclidean summand | named input (I$_L$) | §2.3 |
 | Euclidean simple algebras are $A_4$ | named input (I$_1$) | `TERNARY_S3.md` |
 | Record content, multiplicity one, $\dim\mathcal{H}_k=(k+1)^2$ | dimension computed; irreducibility and multiplicity cited | (I$_R$), Lemma 4.1 |
-| $SO(4)$ fixes $v$ and the class of $u$; type (L3) cannot receive $C^\infty_0$ | proved | Lemmas 5.1, 5.2 |
-| At most one simple ideal, necessarily $\mathcal{H}_1$ | proved from connectedness | Lemma 5.3 |
+| Type (L3) admits no equivariant surjection from either function space | proved | Lemmas 5.1, 5.2 |
+| At most one simple ideal, necessarily $\mathcal{H}_1$ as a module | proved from connectedness | Lemma 5.3 |
+| $S_{1,3}$ cannot be the $\mathcal{H}_1$ ideal | recorded | §5 |
 | Nambu triples $\{x_1,x_2,x_3\}=-x_4$ and $\{x_1 x_2,x_3,x_4\}=x_1^2-x_2^2$ | proved; pointwise numerical check | Lemma 6.1 |
-| Seat S and seat W both contradict (N) | proved | Theorem 3.2 |
+| Seat S contradicts consistency by positive-definiteness; invariance is used only in the empty seat W estimate | proved | Theorem 3.2, Lemma 5.2 |
 | Ternary consistency does not control the induced Lie bracket $B$ | proved | Proposition 7.2 |
 
-**What (N) is doing, seat by seat.** Seat S uses positive-definiteness of $\|\cdot\|_N$, because the finite bracket is identically zero and the error is $p_N(w)$ itself. Seat W uses invariance as well: the error is an $\mathcal{H}_1$ vector minus a multiple of the null line, and the norm-squared adds only when those isotypes are orthogonal. A positive-definite norm which is not $SO(4)$-invariant can make those lines nearly parallel, and the same algebraic error need not have norm bounded below. For norms uncoupled from $SO(4)$, this note stops at seat W. That is the same wall as `S3_NONCOMPACT_PROOF.md` §0.1 and §11.1.
+**What (N) is doing, seat by seat.** Seat S uses positive-definiteness of $\|\cdot\|_N$, because the finite bracket is identically zero and the error is $p_N(w)$ itself. That estimate does not use $SO(4)$-invariance of the norm, and it does not use orthogonality of isotypes. The Lorentzian quadratic form already contradicts the same triple without a positive norm: consistency and faithfulness are two limits for the single number $\langle p_N(w),p_N(w)\rangle$, and $0$ does not tend to $\|w\|_{L^2}^2>0$. A null value of that number is still $0$. On the live triple the error is $p_N(w)$ itself.
 
-Dropping (N) and writing the limits with the Lorentzian quadratic form is not a theorem of this note. If, in addition, $SO(4)$ is assumed to act by isometries of the Lorentzian metric, then distinct isotypes are orthogonal for that metric as well, $\langle v,v\rangle=0$, and the seat W error $\xi-\beta v$ satisfies $\langle\xi-\beta v,\xi-\beta v\rangle=\langle\xi,\xi\rangle$. A faithfulness hypothesis $\langle p_N f,p_N f\rangle\to\|f\|_{L^2}^2$ then contradicts quadratic-form consistency on $(x_1,x_2,x_3)$. Null vectors still have quadratic form zero, so this variant controls one explicit triple and does not define a norm. The statement that is proved is Theorem 3.2 under (N).
+Invariance is used in the written proof only in seat W, where $\mathcal{H}_1$ is declared orthogonal to $\mathbb{R}v$ so that $\|p_N(x_4)-\beta v\|_N^2\ge\|p_N(x_4)\|_N^2$. Seat W is empty by Lemma 5.2, so the invariance half of (N) is idle. The algebras excluded by equivariance and surjectivity are the Witt algebras and $S_{1,3}$. They are not the algebras (N) excludes. What (N) excludes are families whose error is measured in a positive norm that is not uniformly equivalent to an $SO(4)$-invariant one. In the written seat W estimate, that exclusion stops a null component from cancelling $\mathcal{H}_1$.
+
+What remains open without any norm, positive or Lorentzian, is a comparison that never asks $p_N(x_1^2-x_2^2)$ to stay large. Integrating out the centre and the null plane before the comparison is the usual reduction of Lorentzian BLG to Yang–Mills on $\mathfrak{g}$. This note does not forbid it, and §7 shows the Nambu record never turns on the bracket of $\mathfrak{g}$.
+
+Dropping (N) and writing the limits with the Lorentzian quadratic form is not a theorem of this note. If, in addition, $SO(4)$ is assumed to act by isometries of the Lorentzian metric, then distinct isotypes are orthogonal for that metric as well, $\langle v,v\rangle=0$, and the seat W error $\xi-\beta v$ satisfies $\langle\xi-\beta v,\xi-\beta v\rangle=\langle\xi,\xi\rangle$. A faithfulness hypothesis $\langle p_N f,p_N f\rangle\to\|f\|_{L^2}^2$ then contradicts quadratic-form consistency on $(x_1,x_2,x_3)$. Null vectors still have quadratic form zero, so this variant controls one explicit triple and does not define a norm. That null cancellation is seat W again, which Lemma 5.2 excludes. On the live triple the error is $p_N(w)$ itself. The statement that is proved is Theorem 3.2 under (N).
 
 **Left open.**
 
@@ -432,7 +439,7 @@ The binary no-go of `S3_NOGO_PROOF.md` and `S3_NONCOMPACT_PROOF.md`, and the Euc
 
 Modulo the named inputs (I$_L$), (I$_S$) and (I$_1$). Text only. Not refereed. No Lean.
 
-In one sentence: on the 3-dimensional record domain $S^3$, with full $SO(4)$ and hypothesis (N), no sequence of finite-dimensional real Filippov 3-Lie algebras of signature $(n,1)$ is equivariant, surjective from the finite modes, asymptotically consistent for the Nambu bracket, and $L^2$-faithful — a simple factor can hold only $\mathcal{H}_1$, and a Witt factor built from a compact semisimple Lie algebra sends the basic triple $\{x_1,x_2,x_3\}=-x_4$ onto the null line fixed by $SO(4)$.
+In one sentence: on the 3-dimensional record domain $S^3$, with full $SO(4)$ and hypothesis (N), no sequence of finite-dimensional real Filippov 3-Lie algebras of signature $(n,1)$ is equivariant, surjective from the finite modes, asymptotically consistent for the Nambu bracket, and $L^2$-faithful — a simple factor in an equivariant image is $A_4$ on $\mathcal{H}_1$, and every other record mode lands in a centre where that degree-2 triple brackets to zero.
 
 ---
 

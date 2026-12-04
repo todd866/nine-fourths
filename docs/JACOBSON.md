@@ -2,14 +2,15 @@
 
 This document describes the machine-checked formalisation of Ted Jacobson's 1995 derivation of the Einstein field equation from local Rindler horizon thermodynamics (*Thermodynamics of Spacetime: The Einstein Equation of State*, Phys. Rev. Lett. **75**, 1260).
 
-The formalisation lives in two Lean 4 + Mathlib modules:
+The formalisation lives in three Lean 4 + Mathlib modules:
 
 - `Unification/Jacobson.lean` — the Minkowski null-cone lemma, pointwise local Rindler horizon thermodynamics, the field-level Bianchi determination of the scalar term, Newton's constant $G_N = 1/(4\hbar\eta)$, and the two-way equivalence $\text{Clausius} \iff \text{Einstein}$.
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
+- `Unification/Unruh.lean` — the Unruh temperature $T_U = \hbar\kappa/(2\pi)$ as a theorem, from the principal branch of `Complex.cpow` and the two-mode squeezed state. `HorizonThermo.ofUnruh` fills `unruh_temp` from that temperature. See §7.
 
-A third module, `Unification/Chain.lean`, re-expresses the Clausius horizon balance in the same Landauer registration-heat currency used for turbulence (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
+`Unification/Chain.lean` re-expresses the Clausius horizon balance in the same Landauer registration-heat currency used for turbulence (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
 
-Every theorem in both files is checked by Lean 4 (`v4.34.1`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+Every theorem in `Jacobson.lean`, `Geometry.lean` and `Unruh.lean` is checked by Lean 4 (`v4.34.1`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ---
 
@@ -20,7 +21,7 @@ Work in spacetime dimension $d \ge 3$ with Minkowski signature $(-, +, \dots, +)
 | Step | Physical / mathematical statement | Lean file and name | Status in Lean |
 | --- | --- | --- | --- |
 | 1. Heat flux | $\delta Q(k) = \kappa c \, k^\top T k$ across the past horizon, with pencil weight $c = \int (-\lambda)\, d\lambda\, dA$ | `Unification/Jacobson.lean`: `HorizonGeometry.heat_flux`; `Unification/Geometry.lean`: `Pencils.heat_flux` | Input (Jacobson 1995, Eq. 3) |
-| 2. Unruh temperature | $T_U = \dfrac{\hbar \kappa}{2\pi}$ for boost acceleration $\kappa > 0$ | `Unification/Jacobson.lean`: `HorizonGeometry.unruh_temp`; `Unification/Geometry.lean`: `Pencils.unruh_temp` | Input (Unruh 1976; Jacobson 1995) |
+| 2. Unruh temperature | $T_U = \dfrac{\hbar \kappa}{2\pi}$ for boost acceleration $\kappa > 0$ | `Unification/Unruh.lean`: `unruhTemperature`, `gibbs_iff_unruhTemperature`; `Unification/Jacobson.lean`: `HorizonThermo.ofUnruh` discharges `unruh_temp`. `Geometry.Pencils.unruh_temp` is still a coordinate-level field | Proved in `Unification/Unruh.lean` (principal branch and two-mode squeeze). The wedge mode decomposition remains the physical input |
 | 3. Entropy–area law | $dS = \eta \, \delta A$ with universal $\eta > 0$ | `Unification/Jacobson.lean`: `HorizonGeometry.η`, `HorizonGeometry.η_pos`; `Unification/Geometry.lean`: `Pencils.η`, `Pencils.η_pos` | Input (Bekenstein 1973; Hawking 1975; Jacobson 1995) |
 | 4. Raychaudhuri focusing | At an equilibrium cross section ($\theta = \sigma = \omega = 0$), $d\theta/d\lambda = -R_{ab} k^a k^b$; integrating the linearised expansion over $[-L, 0]$ gives $\delta A(k) = c \, k^\top R k$ per unit transverse area with $c = L^2/2$ | `Unification/Jacobson.lean`: `HorizonGeometry.raychaudhuri_area` (field); discharged in `Unification/Geometry.lean` by `raychaudhuri_focusing` and `raychaudhuri_area` | Proved from a normal frame and `Geometry.Equilibrium` (first-order focusing) |
 | 5. Clausius relation | $\delta Q(k) = T_U \eta \, \delta A(k)$ for every null generator $k$ | `Unification/Jacobson.lean`: `HorizonThermo.clausius`; `Unification/Geometry.lean`: `Clausius.balance` | Input (Clausius 1865; Jacobson 1995, Eq. 1) |
@@ -186,6 +187,26 @@ As far as a public search found on 3 December 2026 — checking PhysLean (former
 ---
 
 ## 7. What it would take to go further
+
+### Unruh temperature derived (Unification/Unruh.lean)
+
+$T_U = \hbar \kappa / (2\pi)$ is a theorem in `Unification/Unruh.lean`. `HorizonThermo.ofUnruh` supplies the field `HorizonGeometry.unruh_temp` from it. Mathlib's `Complex.cpow` is the principal branch: $z^w = \exp(\log z \cdot w)$ for $z \neq 0$, with $\arg \in (-\pi, \pi]$. For $x > 0$ the negative real $-x$ lies on the cut and is given the upper edge $\arg(-x) = \pi$ (`arg_neg_real_of_pos`). The lower edge $-\pi$ would give the factor $e^{+\pi y}$. The upper edge is the branch in `neg_cpow_I`:
+
+\[
+(-x)^{iy} = e^{-\pi y}\, x^{iy}.
+\]
+
+The modulus of the continuation from the right-wedge point $1$ to the left-wedge point $-1$ is `bogoliubovRatio y` (`bogoliubovRatio_eq`). At $y = \omega/\kappa$ this is $e^{-\pi\omega/\kappa}$ (`bogoliubovRatio_frequency`). Under the mode decomposition below, that modulus is the Bogoliubov ratio $|\beta/\alpha|$.
+
+The two-mode squeezed vacuum has amplitudes $(\tanh r)^n / \cosh r$ (`squeezeAmplitude`). Their squares are $c_n = (1-q) q^n$ with $q = \tanh^2 r$ (`squeezeAmplitude_sq`). For $q \in [0,1)$ the series sums to 1 (`hasSum_schmidt`, `schmidt_tsum`), and for $q \in (0,1)$ the consecutive ratio is $q$ (`schmidt_ratio`). Setting $\tanh r = e^{-\pi\omega/\kappa}$ (`squeezeRapidity`, `tanh_squeezeRapidity`) solves $|\alpha|^2 - |\beta|^2 = 1$ with $\alpha = \cosh r$ and $\beta = \sinh r$, and gives $\cosh^2 r = 1/(1 - e^{-2\pi\omega/\kappa})$ (`bogoliubov_solved`). The geometric base is $q = e^{-2\pi\omega/\kappa}$ (`rindlerBase_eq_tanh_sq`, `rindlerBase_eq_continuation`).
+
+Those weights are the Gibbs weights $(1 - e^{-\beta\hbar\omega}) e^{-n\beta\hbar\omega}$ of $H = \hbar\omega n$ if and only if $\beta\hbar\omega = 2\pi\omega/\kappa$ (`gibbs_iff_exponent`). For $\omega, \kappa, \hbar > 0$ this is $T = 1/\beta = \hbar\kappa/(2\pi)$ (`gibbs_iff_unruhTemperature`). The same $T$ works for every frequency, and it is the only one that does (`one_temperature`, `temperature_unique`). `unruhTemperature ħ κ` is defined to be that value.
+
+The entanglement entropy $S = -\sum_n c_n \log c_n$ converges (`hasSum_schmidt_log`, `summable_entanglement`) and equals the Bose entropy $(\bar n+1)\log(\bar n+1) - \bar n\log\bar n$ with $\bar n = q/(1-q)$ (`entanglementEntropy_eq_bose`). For $0 < q < 1$ it is positive (`entanglementEntropy_pos`).
+
+`HorizonThermo.ofUnruh` builds a `HorizonThermo` whose `TU` is `unruhTemperature` and whose `unruh_temp` field is that definition. `ofUnruh_temperature` records that this `TU` thermalises every Rindler mode, so the Jacobson chain can take the quantum-mechanical temperature as input.
+
+What stays assumed is the mode decomposition of the field on the Rindler wedges: the Minkowski vacuum is annihilated by the Unruh-combination operators. That is the physical input. Bisognano–Wichmann (J. Math. Phys. 16, 985 (1975) and 17, 303 (1976)) is the operator-algebra form of the same fact; it is cited, not formalised. Everything downstream of the continuation factor is proved.
 
 Two clear extensions would lift this formalisation from local normal charts and first-order pencils to full global Lorentzian geometry:
 
