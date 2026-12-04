@@ -10,24 +10,26 @@ Ian Todd, Sydney Medical School, University of Sydney
 
 Measurement makes a record of a physical process. What can such a record
 retain without a common clock, and what does it cost to keep making
-records with reusable memory? For finite pair data with
-everywhere-nonzero entries over a field, observations invariant under
-independent vertex shifts factor through closed-walk products. For
-complex entry polynomials on finite label and vertex sets, invariant
-monomials are products of closed walks. A positive, normalised linear
-functional on a finite complex matrix algebra has a unique density
-matrix. A nonnegative, normalised assignment on all its effects that is
-additive for admissible sums has a single Born density. Each supplied
-ideal matrix-fluid trajectory transports a prepared density by unitary
-conjugation with a state-dependent generator. In a nonempty
-finite-memory model that charges only for unbiased-bit resets, the
-minimum average heat tends to one Landauer unit per write. In the
-supplied normal-frame geometry of dimension at least three, local
-horizon Clausius balance in bit units gives the Einstein equation. Along
-the positive-mass Schwarzschild family, the marginal energy per horizon
-bit equals the Landauer unit at the Hawking temperature. A monotone
-integer write count can miss intervals of continuous change. Lean checks
-these implications for the supplied record, dynamics and horizon models.
+records with reusable memory? For finite pair data with everywhere-
+nonzero entries over a field, observations invariant under independent
+vertex shifts factor through closed-walk products. For complex entry
+polynomials on finite label and vertex sets, invariant monomials are
+products of closed walks. A positive, normalised linear functional on a
+finite complex matrix algebra has a unique density matrix. A
+nonnegative, normalised assignment on all its effects that is additive
+for admissible sums has a single Born density. Each supplied ideal
+matrix-fluid trajectory transports a prepared density by unitary
+conjugation with a state-dependent generator. In a nonempty finite-
+memory model that charges only for unbiased-bit resets, the minimum
+average heat tends to one Landauer unit per write. In the supplied
+normal-frame geometry of dimension at least three, local horizon
+Clausius balance in bit units gives the Einstein equation. Along the
+positive-mass Schwarzschild family, the marginal energy per horizon bit
+equals the Landauer unit at the Hawking temperature. A local receiver
+turns nested phase coincidences into ticks. Its threshold controls how
+often the clock writes, and free comoving matter waves give an explicit
+proper-time calibration. Lean checks the receiver and calibration
+identities. A geometric calculation gives the high-threshold clock rate.
 
 ## Introduction
 
@@ -533,6 +535,119 @@ budgets are exceeded by every record whose cardinality bounds the real
 border rank and whose elapsed time meets the channel constraint. This is
 a cost of the specified representation on the finite-support domain.
 
+## A clock that writes on coincidence
+
+Consider a receiver at which several oscillations meet. Let $`p_i>0`$ be
+their local amplitudes divided by their sum, and measure phases
+$`\phi_i`$ in radians. The receiver reads the normalised intensity
+``` math
+\begin{equation}
+ C=\left|\sum_i p_i e^{i\phi_i}\right|^2,\qquad
+ 1-C=\sum_{i<j}p_i p_j\left|e^{i\phi_i}-e^{i\phi_j}\right|^2 .
+ \label{eq:beat-deficit}
+\end{equation}
+```
+A common carrier phase cancels. Every pair agrees at $`C=1`$. At finite
+tolerance the weights determine how far a weak mode can depart from the
+others. The phases compared here meet at one physical receiver. In the
+independent clock conventions of
+Sect. <a href="#sec:clocks" data-reference-type="ref"
+data-reference="sec:clocks">2</a>, the analogous inputs would have to be
+comparable return amplitudes, for instance phases of closed-walk
+products.
+
+The receiver arms when $`C`$ falls to $`L`$, triggers a write at the
+first subsequent rise to $`H>L`$, and waits for another low before
+triggering again. A bright interval can then initiate a single record.
+Any strictly increasing bijective relabelling of the same observed
+trajectory preserves the order and number of these triggers. For two
+modes of distinct frequencies the intensity repeats at their difference
+frequency. If the thresholds lie strictly between its minimum and
+maximum, there is one write per beat. With three initially aligned tones
+at $`f_0, f_0+1`$ and $`f_0+0.1`$ Hz, the fast pair realigns each second
+and the three realign every ten seconds
+(Fig. <a href="#fig:beat-clock" data-reference-type="ref"
+data-reference="fig:beat-clock">1</a>). Coincidence detection has
+precedents in models of interval timing (Miall 1989). Mode-locked lasers
+provide a measured example in which the pulse envelope recurs while the
+carrier phase slips (Jones et al. 2000).
+
+<figure id="fig:beat-clock" data-latex-placement="tb">
+<a href="beat_clock.pdf">View the two- and three-mode intensity traces (PDF)</a>
+<figcaption>Normalised intensity for the fast pair (top) and all three
+tones (bottom), calculated from Eq. <a href="#eq:beat-deficit"
+data-reference-type="eqref"
+data-reference="eq:beat-deficit">12</a> with equal
+amplitudes in each panel. Triangles in the lower panel mark write
+triggers at the rising threshold 0.98 (dashed), just before exact
+alignment at 0 and 10 s. The receiver rearms at 0.85 (dotted). The
+carrier frequency cancels from both traces.</figcaption>
+</figure>
+
+These triggers can drive the spine’s `Metatime.RegisteredClock`. Suppose
+$`|\Delta C|\leq S\,\Delta\tau`$ in the receiver’s own time, with
+$`S>0`$. For fixed weights and angular frequencies $`\omega_i`$ measured
+in that time, any $`S\geq 2\sum_i p_i|\omega_i-\omega_c|`$ suffices, for
+any carrier frequency $`\omega_c`$. Between triggers, $`C`$ falls from
+$`H`$ to $`L`$ and rises to $`H`$ again. The minimum spacing
+$`2(H-L)/S`$ makes the trigger count finite on a bounded observation
+window.
+
+At service rate $`B\geq S/[2(H-L)]`$, each trigger starts one write that
+completes once $`1/B`$ of receiver time has elapsed, by the next trigger
+if there is one. Cumulative completed and partial work increases at most
+at rate $`B`$. Its integer part counts durable writes. Under H1, a
+receiver starting empty needs at least $`\mathrm{Re}^{9/4}/B`$ of its
+own time to complete as many writes as the flow record has cells.
+
+In a two-stage clock the fast receiver supplies the pulses that the slow
+receiver can record. Let the fast pair deliver a pulse on turn $`k`$, at
+$`t_k=k+e_k`$ in units of the fast period, with $`|e_k|<1/2`$. Give the
+slow oscillator a maximum every $`m`$ fast periods. Its receiver writes
+on each delivered pulse within half a fast period of a maximum at
+$`mz`$, for an integer $`m\geq2`$ and $`z\in\mathbb Z`$. Exactly the
+pulses with $`m\mid k`$ get through. A multiple lands inside the window;
+every other nominal turn is at least one full period from every window
+centre. Thus a ten-to-one clock tolerates a bounded early or late
+arrival at every fast turn. Disconnecting the fast pulse stops the outer
+clock even if the slow wave continues. The write can also feed back on
+the waves. If each outer write corrects a fraction $`g`$ of the
+fast-stage timing error and each intervening fast cycle adds at most
+$`d`$ of error, the divider keeps its schedule whenever $`md<g/2`$ and
+the initial pulse is in range
+(Appendix <a href="#app:coincidence" data-reference-type="ref"
+data-reference="app:coincidence">B</a>).
+
+The boundary can now be varied while the waves stay the same. For $`r`$
+relative phases sampled uniformly, let the detector accept intensity
+within $`\epsilon`$ of its maximum. Near full alignment the fraction of
+accepted configurations scales as $`\epsilon^{r/2}`$. With a constant
+nonzero relative velocity, the mean rate of entries scales as
+$`\epsilon^{(r-1)/2}`$.
+Appendix <a href="#app:coincidence" data-reference-type="ref"
+data-reference="app:coincidence">B</a> derives the coefficients and the
+change of exponent when the receiver samples too slowly. The ten-second
+example follows a single periodic orbit. The ensemble law describes
+uniformly random initial phases. It also gives long-run rates for linear
+drift with rationally independent relative frequencies. A tick selects a
+neighbourhood of alignment and leaves a count in memory. A contraction
+of the subsequent internal dynamics would require a model of how the
+write acts back on the oscillators.
+
+A calibration against proper time asks a further physical question. For
+two free, comoving massive modes in one inertial laboratory, their phase
+difference along the receiver’s path advances by
+$`(m_i-m_j)c^2\,d\tau/\hbar`$.
+Appendix <a href="#app:coincidence" data-reference-type="ref"
+data-reference="app:coincidence">B</a> obtains this from the
+relativistic dispersion relation and the plane-wave phase. When every
+mode follows its rest phase law up to the same carrier drift, the whole
+intensity trace is the rest trace evaluated at proper time. The same
+high and low crossings then select the same local events, including
+irregular coincidences. This calibrates the receiver wherever its mode
+dynamics meet that condition. Optical-clock comparisons already resolve
+both motion and gravitational height differences (Chou et al. 2010).
+
 ## The spine
 
 ## The H1 instance
@@ -787,20 +902,29 @@ The Lean library and verification scripts are available in the public
 `v2026.12.03e`](https://github.com/todd866/nine-fourths/tree/v2026.12.03e).
 Appendix <a href="#app:proofs" data-reference-type="ref"
 data-reference="app:proofs">9</a> identifies the public and private
-commits and gives reproduction commands.
+commits and gives reproduction commands. The companion Lean files for
+the coincidence clock and its integration with the spine are included
+with this manuscript revision. The companion README lists the
+integration proofs.
+Appendix <a href="#app:coincidence" data-reference-type="ref"
+data-reference="app:coincidence">B</a> gives the coincidence-clock
+results and the manuscript proofs.
 
 ## AI use
 
 The theses, premises and argument are mine. Anthropic Claude, OpenAI
 Codex, Google Gemini and Z.ai GLM produced most of the Lean library and
-much of the drafting under my direction. The mathematical correctness
-claims rest on Lean’s kernel checking every cited formal result from the
-pinned source. The axiom audits permit only `propext`,
-`Classical.choice` and `Quot.sound`, with no `sorry`. As an independent
-check, the library at the pinned commit (the Whole, Unification and
-audit modules with all their Mathlib dependencies) was exported with
-`lean4export` and re-checked by two kernels outside Lean: `con-leche`
-and its Rust port `con-ron`. Both accepted all 708,449 declarations.
+much of the drafting under my direction. Lean checks the cited formal
+results. The gate-volume and entry-rate asymptotics for coherent
+intensity have a separate proof in
+Appendix <a href="#app:coincidence" data-reference-type="ref"
+data-reference="app:coincidence">B</a>. The axiom audits permit only
+`propext`, `Classical.choice` and `Quot.sound`, with no `sorry`. As an
+independent check, the library at the pinned commit (the Whole,
+Unification and audit modules with all their Mathlib dependencies) was
+exported with `lean4export` and re-checked by two kernels outside Lean:
+`con-leche` and its Rust port `con-ron`. Both accepted all 708,449
+declarations.
 
 <div class="appendices">
 
@@ -1027,6 +1151,187 @@ Combined spine & `Spine.spine` & `Spine.lean`
 
 </div>
 
+## What an alignment clock retains
+
+##### Intensity and entry rate.
+
+Take $`r+1`$ modes with fixed positive weights and $`r\geq1`$. Set
+$`x_i=\phi_i-\phi_0`$ for $`1\leq i\leq r`$. Give this relative torus
+uniform probability measure, with each angle in radians. Suppose
+$`\dot x=v\ne0`$ is constant in the chosen time unit. Write
+$`K_\epsilon=\{x:C(x)\geq1-\epsilon\}`$, $`P_\epsilon`$ for its
+probability and $`J_\epsilon`$ for the ensemble mean number of inward
+crossings per unit time. With $`p=(p_1,\ldots,p_r)^\top`$,
+$`H=\operatorname{diag}(p)-pp^\top`$, and $`\kappa_j`$ the volume of the
+unit $`j`$-ball ($`\kappa_0=1`$), the high-threshold laws are
+``` math
+\begin{align}
+ P_\epsilon &\sim \frac{\kappa_r}{(2\pi)^r\sqrt{\det H}}\,\epsilon^{r/2},\label{eq:beat-volume}\\
+ J_\epsilon &\sim \frac{\kappa_{r-1}\sqrt{v^\top H v}}{(2\pi)^r\sqrt{\det H}}\,\epsilon^{(r-1)/2}.
+ \label{eq:beat-rate}
+\end{align}
+```
+For two modes the second expression is
+$`|\dot\phi_1-\dot\phi_0|/(2\pi)`$. It is then exact at every threshold
+strictly between the intensity extrema. For several modes, a threshold
+sweep can count independent relative phases only if the phase
+distribution and the sampling cadence are controlled. Adding harmonics
+of one oscillator can leave a signal on a one-dimensional orbit.
+
+*Derivation.* Expanding the squared modulus gives
+Eq. <a href="#eq:beat-deficit" data-reference-type="eqref"
+data-reference="eq:beat-deficit">12</a>. Equality of the
+phases gives the unique maximum on the relative torus. Near the maximum,
+$`1-C=x^\top Hx+O(\|x\|^4)`$. The quadratic form is the weighted
+variance of $`(0,x_1,\ldots,x_r)`$, hence positive definite. The matrix
+determinant lemma gives $`\det H=\prod_{i=0}^r p_i`$. For small
+$`\epsilon`$, compactness confines the gate to a single chart, where its
+lifts are disjoint and strictly convex by positivity of the Hessian. The
+quartic remainder bounds the gate between two copies of $`H^{-1/2}B_r`$
+with radii $`\sqrt{\epsilon}(1\pm O(\epsilon))`$. Taking volumes yields
+Eq. <a href="#eq:beat-volume" data-reference-type="eqref"
+data-reference="eq:beat-volume">B1</a>.
+
+Every line parallel to $`v`$ that meets the interior of a convex lift
+has one incoming end. Under uniform translation the incoming probability
+per unit time is $`\|v\|`$ times the projected area normal to $`v`$,
+divided by $`(2\pi)^r`$. Equivalently this flux is the one-sided
+derivative of the lost overlap with a small translate (Galerne 2011).
+For the ellipsoid $`H^{-1/2}B_r`$, change variables to the unit ball.
+The displacement becomes $`H^{1/2}v\,dt`$ and volume acquires the factor
+$`1/\sqrt{\det H}`$. The same inner and outer ellipsoids bound the
+projected areas, giving
+Eq. <a href="#eq:beat-rate" data-reference-type="eqref"
+data-reference="eq:beat-rate">B2</a>. For a hysteretic
+receiver this rate applies once both the trigger and rearm levels bound
+nested convex lifts near the maximum. A straight trajectory visits the
+inner gate at most once before leaving the outer lift. Level-crossing
+rates for sums of oscillatory signals also have an engineering
+literature (Pätzold et al. 2012).
+
+##### Sampling and memory.
+
+At cadence $`h`$, a detector that registers a transition from outside to
+inside $`K`$ at consecutive samples has write probability
+$`\mu(K)-\mu(K\cap(K+hv))`$ per sample. For a fixed nonzero shift modulo
+$`2\pi`$, a sufficiently narrow intensity gate and its translate are
+disjoint. Its sampled rate is then $`P_\epsilon/h`$, with exponent
+$`r/2`$. Sampling at a complete return gives zero entries. The
+displacement in the local ellipsoid coordinates is
+$`h\sqrt{v^\top H v}`$. Keeping this much smaller than
+$`\sqrt{\epsilon}`$ resolves the leading continuous crossing rate. These
+sample formulas concern a one-threshold detector; a sampled
+two-threshold latch can also miss the intervening rearm.
+
+A receiver that checks each relative phase against its own interval
+gives an exact comparison. Take intervals of widths $`0<w_i<1`$ in turns
+and detunings $`b_i`$ in turns per unit time. The open fraction is
+$`\prod_i w_i`$. At a sufficiently short lag the overlap is
+$`\prod_i (w_i-|b_i|h)`$; the mean continuous tick rate is therefore
+$`\sum_i |b_i|\prod_{j\ne i}w_j`$. In a finite cyclic phase grid the
+corresponding entry count over initial states is
+$`\prod_i a_i-\prod_i d_i`$, where $`a_i`$ counts accepted bins and
+$`d_i`$ counts their overlap with the shifted window. A shared shift of
+all absolute phases leaves every relative tuple fixed. With $`q`$ bins
+per mode each such tuple has exactly $`q`$ absolute realisations. A
+positive-width window retains a range in every relative direction. Exact
+alignment leaves only the common phase free.
+
+Retaining the sample indices changes the information available to an
+observer. On a finite phase group traversed completely by the sampled
+orbit, two starting phases produce the same indexed tick train exactly
+when their displacement preserves the entry set: each sample tests one
+translate of that set, and the orbit tests them all. For a four-bin
+phase advancing by one bin, a gate accepting bins 0 and 1 writes once
+per circuit from every starting phase. The position of that write among
+four indexed samples recovers the initial bin. An event counter alone
+cannot recover it from the number of ticks per circuit.
+
+##### Maintaining the nested clock.
+
+Assume every fast pulse reaches the receiver and an initial outer write
+occurs with arrival error $`|e|<1/2`$, in fast periods. At an outer
+write let a coupling advance or retard the fast phase so that its
+remaining timing error is $`(1-g)e`$, with $`0<g\leq1`$. During the next
+$`j`$ fast cycles let each added error have magnitude at most $`d`$. The
+arrival error at the $`j`$-th pulse is bounded by $`(1-g)|e|+jd`$. If
+$`md<g/2`$, this is below $`1/2`$ for every $`1\leq j\leq m`$. The first
+$`m-1`$ pulses miss the slow acceptance window, and pulse $`m`$ lands
+inside it. Its write applies the next correction, so induction keeps the
+divider in range for arbitrarily many cycles. With zero disturbance,
+every write multiplies the error by $`1-g`$. A partial correction
+contracts differences while retaining a continuous range of errors at
+every finite step. A full correction $`g=1`$ erases the immediately
+preceding error in this coordinate. The correcting coupling needs a slow
+phase reference and a way to respond differently to early and late
+arrivals. Intensity at a single instant is even under reversal of all
+relative phases. If errors $`+e`$ and $`-e`$ both elicit the same
+additive kick $`k`$, at least one of $`|e+k|`$ and $`|-e+k|`$ is at
+least $`e`$, for $`e>0`$. A signed phase comparison, or a coupling with
+this directional response, supplies information absent from the single
+brightness reading. The signed error can act within the receiver even
+when its outward record contains just one tick.
+
+##### Proper-time calibration.
+
+For a free plane wave in one space dimension let $`E^2=p^2c^2+m^2c^4`$,
+$`E,m>0`$, and let the group velocity be $`v=pc^2/E`$ with $`|v|<c`$.
+Along the comoving path $`x=vt`$, choose the phase convention
+$`(Et-px)/\hbar`$. Substituting $`p=Ev/c^2`$ into the dispersion
+relation and taking the positive root gives
+``` math
+E-pv=E(1-v^2/c^2)=mc^2\sqrt{1-v^2/c^2}.
+```
+For two coherently comparable modes sharing this velocity, any common
+carrier phase cancels in their difference. Their proper beat period is
+$`2\pi\hbar/(|m_i-m_j|c^2)`$ for distinct masses, and the coordinate
+period is longer by $`(1-v^2/c^2)^{-1/2}`$. This describes free
+propagation along an inertial worldline. Two internal states of one
+atom, coherently prepared and mixed at readout, give a physical
+interpretation of the two masses. Their rest-energy difference is the
+transition energy (Roura 2020).
+
+More generally, suppose $`f_i`$ are calibrated rest frequencies in turns
+per unit proper time, $`s`$ parametrises the worldline, and $`u_i(s)`$
+are the measured phase rates in turns per unit $`s`$. Every pair has its
+assigned rate $`(f_i-f_j)\,d\tau/ds`$ precisely when there is a single
+drift $`g(s)`$ for which $`u_i=f_i\,d\tau/ds+g(s)`$ for all modes.
+Subtracting a reference mode gives the common drift. Taking differences
+gives the converse. Let $`\Phi_i`$ be unwrapped phases in turns. After
+integration from event $`a`$, each phase is
+$`\Phi_i(a)+f_i[\tau(s)-\tau(a)]+G(s)`$ with the same $`G`$ for every
+mode. A receiver invariant under common phase shifts therefore reads its
+entire rest signal as a function of elapsed proper time. Along a
+strictly increasing proper-time parametrisation, the two-threshold rule
+transports the write set event for event. If an outer receiver reads the
+fast receiver’s pulses and a slow mode following this same law, both of
+its inputs undergo the same relabelling. The recorded events can have
+unequal proper-time intervals. For a pair with strictly advancing
+relative phase and distinct fixed rest frequencies, counting marker
+crossings over an interval estimates its proper duration with error
+strictly below one beat period. A differential chirp can preserve the
+order of ticks and destroy this calibration.
+
+##### Verification.
+
+The accompanying Lean modules check the weighted intensity identity and
+exact alignment, finite gate and fibre counts, indexed histories,
+rearming under an order-preserving reparametrisation, the nested divider
+and its timing-error bound under feedback, the rectangular short-lag
+derivative and the calibration identities. The high-threshold intensity
+asymptotics in
+Eqs. <a href="#eq:beat-volume" data-reference-type="eqref"
+data-reference="eq:beat-volume">B1</a> and
+<a href="#eq:beat-rate" data-reference-type="eqref"
+data-reference="eq:beat-rate">B2</a> have the geometric
+proof above. Independent quadrature over one uniformly distributed phase
+checks both coefficients for two choices of three positive weights.
+Figure <a href="#fig:beat-clock" data-reference-type="ref"
+data-reference="fig:beat-clock">1</a> is a deterministic evaluation of
+three specified tones. An experimental test would vary the threshold at
+fixed amplitudes and detunings, randomise initial phases, and resolve
+the individual entries before comparing occupancy and tick-rate slopes.
+
 </div>
 
 <div id="refs" class="references csl-bib-body hanging-indent">
@@ -1051,6 +1356,14 @@ Journal of Research and Development* 17 (6): 525–32.
 Busch, Paul. 2003. “Quantum States and Generalized Observables: A Simple
 Proof of Gleason’s Theorem.” *Physical Review Letters* 91 (12): 120403.
 <https://doi.org/10.1103/PhysRevLett.91.120403>.
+
+</div>
+
+<div id="ref-chou2010" class="csl-entry">
+
+Chou, C. W., D. B. Hume, T. Rosenband, and D. J. Wineland. 2010.
+“Optical Clocks and Relativity.” *Science* 329: 1630–33.
+<https://doi.org/10.1126/science.1192720>.
 
 </div>
 
@@ -1079,6 +1392,14 @@ Products on a Matrix.” *Linear Algebra and Its Applications* 7 (4):
 
 </div>
 
+<div id="ref-galerne2011" class="csl-entry">
+
+Galerne, Bruno. 2011. “Computation of the Perimeter of Measurable Sets
+via Their Covariogram. Applications to Random Sets.” *Image Analysis and
+Stereology* 30: 39–51. <https://doi.org/10.5566/ias.v30.p39-51>.
+
+</div>
+
 <div id="ref-gleason1957" class="csl-entry">
 
 Gleason, Andrew M. 1957. “Measures on the Closed Subspaces of a Hilbert
@@ -1100,6 +1421,15 @@ Hawking, Stephen W. 1975. “Particle Creation by Black Holes.”
 Jacobson, Ted. 1995. “Thermodynamics of Spacetime: The Einstein Equation
 of State.” *Physical Review Letters* 75 (7): 1260–63.
 <https://doi.org/10.1103/PhysRevLett.75.1260>.
+
+</div>
+
+<div id="ref-jones2000" class="csl-entry">
+
+Jones, D. J., S. A. Diddams, J. K. Ranka, et al. 2000. “Carrier-Envelope
+Phase Control of Femtosecond Mode-Locked Lasers and Direct Optical
+Frequency Synthesis.” *Science* 288: 635–39.
+<https://doi.org/10.1126/science.288.5466.635>.
 
 </div>
 
@@ -1125,6 +1455,32 @@ Computing Process.” *IBM Journal of Research and Development* 5 (3):
 Le Bruyn, Lieven, and Claudio Procesi. 1990. “Semisimple Representations
 of Quivers.” *Transactions of the American Mathematical Society* 317
 (2): 585–98. <https://doi.org/10.1090/S0002-9947-1990-0958897-0>.
+
+</div>
+
+<div id="ref-miall1989" class="csl-entry">
+
+Miall, R. C. 1989. “The Storage of Time Intervals Using Oscillating
+Neurons.” *Neural Computation* 1: 359–71.
+<https://doi.org/10.1162/neco.1989.1.3.359>.
+
+</div>
+
+<div id="ref-cisoids2012" class="csl-entry">
+
+Pätzold, Matthias, Javier Vázquez Castillo, Carlos A. Gutiérrez, and R.
+Parra Michel. 2012. “An Exact Solution for the Level-Crossing Rate and
+the Average Duration of Fades of the Envelope of Sum-of-Cisoids
+Processes.” *Procedia Technology* 3: 30–40.
+<https://doi.org/10.1016/j.protcy.2012.03.004>.
+
+</div>
+
+<div id="ref-roura2020" class="csl-entry">
+
+Roura, Albert. 2020. “Gravitational Redshift in Quantum-Clock
+Interferometry.” *Physical Review X* 10: 021014.
+<https://doi.org/10.1103/PhysRevX.10.021014>.
 
 </div>
 

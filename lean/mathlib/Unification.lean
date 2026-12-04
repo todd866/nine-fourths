@@ -104,3 +104,8 @@ import Unification.MeasuredSpacetime
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
 import Unification.GravityRecord
+import Unification.MeasurementCentre
+import Unification.S3Model.Quaternions
+import Unification.S3Model.Frame
+import Unification.S3Model.Harmonic
+import Unification.ThermalTime
