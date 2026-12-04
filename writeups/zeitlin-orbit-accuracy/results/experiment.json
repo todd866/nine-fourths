@@ -1,0 +1,24 @@
+{
+  "exact": {
+    "J_prime_at_zero": "48/5",
+    "moment2": 6,
+    "moment4": 114,
+    "variance_of_squared_vorticity": 78
+  },
+  "time": 0.08,
+  "reference_runs": [
+    [
+      195,
+      80
+    ],
+    [
+      225,
+      160
+    ]
+  ],
+  "python": "3.14.7",
+  "numpy": "2.4.1",
+  "cubic_limit": -0.37399374739520747,
+  "coarse_cubic_limit": -0.3739937473860579,
+  "matplotlib": "3.10.8"
+}
