@@ -79,3 +79,10 @@ import Unification.Physlib.RelativeEntropy
 import Unification.Physlib.QuantumMechanics
 import Unification.ShadowLeak
 import Unification.S3Closure
+import Unification.S3ClosureGeneral
+import Unification.OnsagerFlux
+import Unification.ConvexIntegration.InverseDivergence
+import Unification.ConvexIntegration.Mollify
+import Unification.ConvexIntegration.Beltrami
+import Unification.ConvexIntegration.BeltramiAverage
+import Unification.PlanarNoStretching

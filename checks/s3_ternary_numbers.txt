@@ -1,0 +1,6 @@
+vol 2*pi**2
+{x1,x2,x3} = -x4
+{f1,f2,x4} restricted vs claim: -x1*(x2**2 + x3**2)*(2*x1**2 - x2**2 - x3**2)
+diff on sphere-poly level: 0
+<{f1,f2,f3},x4> = -pi**2/240
+-<{f1,f2,x4},f3> = -pi**2/240  claim -pi**2/240

@@ -66,8 +66,8 @@ box has a live construction on the other side.
   Trzetrzelewski (arXiv:1206.7060) claims a quantisation of S³ via a 3-algebra;
   Ashwinkumar–Schmidt–Tan (arXiv:2103.06666) regularise Tⁿ using anti-symmetrised matrix
   products. Neither is a sequence of Lie algebras with commutator brackets, so neither meets the
-  hypotheses — they walk through the ternary door, which this theorem leaves open (§4 conjectures
-  it shut).
+  hypotheses — they walk through the ternary door, which this binary theorem leaves open (§4: shut
+  for Euclidean 3-algebras, open for Lorentzian and generalised ones).
 - **Non-associative fuzzy odd spheres.** Guralnik–Ramgoolam (hep-th/0101001) and Ramgoolam
   (hep-th/0105006) build fuzzy S³ and S⁵ as projected matrix algebras whose product is
   non-associative. A non-associative algebra's commutator need not satisfy Jacobi, so these are
@@ -140,40 +140,40 @@ quotients — the maps `p_N` are not homomorphisms), and the norms need only SO(
 weaker than the ad-invariant metrics in the 3-algebra classification. The S²/S³ contrast, with
 Zeitlin surviving every hypothesis, shows the class is not vacuously rigged.
 
-## 4. The headline conjecture: the ternary door closes too
+## 4. The ternary door: closed for Euclidean 3-algebras, open beyond
 
-**Conjecture.** There is no sequence of finite-dimensional metric 3-Lie algebras `t_N` with
-SO(4)-invariant norms and linear maps `p_N : SVect(S³) → t_N` (or from C^∞(S³), feeding the Nambu
-bracket) that is SO(4)-equivariant, surjective from the SO(4)-finite elements, asymptotically
-consistent on the ternary bracket, and L²-faithful.
+**Status.**
+- Euclidean (positive-definite, ad-invariant) 3-algebras: closed. See `TERNARY_S3.md`, which has one named input, the A₄ classification (Papadopoulos, arXiv:0804.2662; Gauntlett–Gutowski, arXiv:0804.3078). Text proof, not refereed, no Lean.
+- Lorentzian and generalised/ABJM 3-algebras: open.
 
-The proof route is the same two-step collision that killed the binary case:
+**What is proved.** There is no sequence of finite-dimensional real 3-Lie (Filippov) algebras
+`t_N`, each with a positive-definite ad-invariant metric, together with linear maps
+`p_N : C^∞(S³) → t_N` feeding the Nambu bracket, that is all of:
+- SO(4)-equivariant, with SO(4) acting by automorphisms;
+- surjective from the SO(4)-finite elements;
+- asymptotically consistent on the ternary bracket;
+- L²-faithful.
 
-1. **SO(4)-content.** Equivariance plus surjectivity plus multiplicity one upstairs forces every
-   SO(4)-type of `t_N` into the record content, each at most once — this step is representation
-   theory only and does not care whether the bracket is binary or ternary.
-2. **Classification bound.** For positive-definite invariant metrics, Papadopoulos and
-   Gauntlett–Gutowski cap the structure: sums of `A₄` and abelian. `A₄` is 4-dimensional, so the
-   "semisimple" capacity is uniformly bounded — far below the binary 248. But the abelian summand
-   is unbounded, so a large type kept alive by consistency and faithfulness has somewhere to sit;
-   on an abelian summand the ternary bracket vanishes, and closing the route needs an argument
-   that the surviving content cannot live where the bracket is zero — a nonvanishing argument
-   this note does not supply.
+**The route.** The algebra `t_N` splits orthogonally into a centre plus copies of `A₄`. SO(4) is
+connected, so it cannot permute the copies and must fix each one. Each copy is therefore a
+4-dimensional SO(4)-module. Schur's lemma then rules out embedding a larger record type (the
+9-dimensional `H₂`) in the `A₄` part, so that type lands in the centre, where every bracket
+vanishes. Explicit Nambu triples on S³ are nonzero (`{x₁,x₂,x₃} = −x₄`; a pure `H₃` triple has
+an `H₁` component of `−π²/240`). So consistency and faithfulness are contradicted. The numbers are
+rechecked in sympy: `check/s3_ternary_numbers.py`.
 
-Where it might fail, stated plainly: (i) the classification is for totally antisymmetric
-3-brackets with positive-definite **ad-invariant** metrics — for merely SO(4)-invariant norms
-there is no Levi–Malcev theory for Filippov algebras to run the radical-quotient argument
-through, and that gap is real, not clerical; (ii) generalised 3-algebras (brackets not totally
-antisymmetric, or Lorentzian metrics) escape the classification entirely, and
-Ashwinkumar–Schmidt–Tan's anti-symmetrised products live closer to that world; (iii) ternary
-word-consistency has to be formulated so that it neither trivialises (too weak to force content
-into the metric part) nor smuggles in the binary theorem. Settling the positive-definite
-ad-invariant case is the version worth proving first.
+**Open cases:**
+1. Merely SO(4)-invariant norms that are not ad-invariant. Filippov algebras have no Levi–Malcev
+   theory to run a radical-quotient argument through. `TERNARY_S3.md` records how far its
+   computations carry this case.
+2. Lorentzian metrics, and generalised 3-algebras whose brackets are not totally antisymmetric.
+   These escape the classification. This is where the M2-brane programme moved once the Euclidean
+   case proved too small, and Ashwinkumar–Schmidt–Tan's anti-symmetrised products sit near it.
 
-If the conjecture holds, the combined statement is clean: **on S³, with full SO(4) and a
-symmetry-coupled norm, neither binary nor ternary finite brackets can carry the record.** What
-survives of the matrix-model programme for S³ is then exactly the symmetry-broken
-and non-associative constructions — which is, in fact, where the working models already live.
+**The combined statement.** On S³, with full SO(4) and a symmetry-coupled norm, neither binary Lie
+brackets nor Euclidean ternary brackets can carry the record. The finite constructions that survive
+break the symmetry, are non-associative, or use indefinite 3-algebra metrics. That is where the
+working models already live.
 
 ## 5. Extensions, briefly (open)
 
@@ -191,9 +191,13 @@ and non-associative constructions — which is, in fact, where the working model
 
 ## 6. Status
 
-Text proofs, each two-model reviewed (compact-type: checked step by step against the Lean
-formalisation, Killing–Cartan list as one named input; noncompact: hostile review, verdict
-CORRECT-WITH-FIXES, all fixes applied). Not refereed. The placement in §1–§3 rests on arXiv-
+Binary case: both halves are proved in Lean, each with named inputs. The compact case is
+`Unification.S3Closure.s3_no_compact_closure'`. The non-compact case is
+`Unification.S3ClosureGeneral.s3_no_closure_general'` (Grok hollowness review: sound). Text
+proofs: the compact case is checked step by step against the Lean; the non-compact case had a
+hostile review (verdict CORRECT-WITH-FIXES, all fixes applied).
+Euclidean ternary case: a text proof only (`TERNARY_S3.md`), with its numbers rechecked in sympy.
+None of this is refereed. The placement in §1–§3 rests on arXiv-
 verified ids for every paper cited, but the literature check is bounded, not exhaustive; the
 novelty claim should be read with that weight and no more.
 Hostile review (Grok, 4 Dec): OK-WITH-FIXES, applied.

@@ -30,25 +30,41 @@ whole whose record domain is S³, and says it has no finite compact-type closure
   automorphism.
 - `eventually_projD_ne_zero`: convergence plus consistency on the word `[x₁, x₂]` push every `f`
   with `[h, f] ≠ 0` out of the centre for all large `N` (text §6).
-- `schur_injective`, `finrank_type_le_derived`: Schur's lemma for the equivariant map
-  `π_N ∘ p_N` on an irreducible type.
-- `no_closure_of_bounded` (**skeleton**): if every derived algebra `[g_N, g_N]` has dimension at most
-  `B` and some record type has dimension `> B`, no compact closure family exists.
+- `schur_injective`, `schur_embed_derived`, `finrank_type_le_derived`: Schur's lemma for the
+  equivariant map `π_N ∘ p_N` on an irreducible type, embedding it `G`-equivariantly into
+  `[g_N, g_N]`.
+- `no_closure_of_excludes`, `no_closure_of_bounded` (**skeletons**): if a nonzero irreducible
+  record type cannot embed `G`-equivariantly into any `[g_N, g_N]` (in particular, if every
+  `[g_N, g_N]` has dimension at most `B` and some record type has dimension `> B`), no compact
+  closure family exists.
 - `finrank_derived_le_dimSum`: by surjectivity, `dim [g_N, g_N]` is at most the total dimension of
   the record types not sent into the centre (`content`).
-- `s3_no_compact_closure` (**main theorem**): no compact closure family exists on the S³ record
-  model, given the named input `KillingCartanInput`.
+- `s3_no_compact_closure'` (**main theorem, narrowed input**): no compact closure family exists on
+  the S³ record model, given only `ExcludesType M F (16, 14)`.
+- `s3_no_compact_closure` (**corollary**): the same conclusion from `KillingCartanInput`, via
+  `KillingCartanInput.toExcludesType` (through `admissible_bound`).
 
-## The named input
+## The named inputs
 
-`KillingCartanInput` states, for each `N`, that `content M F N` (the record types whose image is
-not central, which by surjectivity, Schur and multiplicity one is the `Spin(4)` content of
-`[g_N, g_N]`) has the shape allowed by the Killing–Cartan classification: the adjoint content of
-`su(V)`, `so(V)` or `sp(V)` for some `sl₂ ⊕ sl₂`-module `V`, or the dimension of an exceptional
-algebra (14, 52, 78, 133 or 248)
-(exceptional). It says nothing about convergence or word consistency, so it is strictly weaker than
-the theorem (it holds, for instance, whenever every content is empty). The casework that turns it
-into the bound `248` is machine-checked (`admissible_bound`).
+- **`ExcludesType M F (16, 14)` (narrowest named input):** for each `N` separately, the derived
+  algebra `[g_N, g_N]` admits no injective `G`-equivariant linear embedding of the single
+  irreducible S³ record type `(16, 14)` (spin `(8, 7)`, dimension `255`). This is a pointwise
+  representation-theoretic condition on each `(g_N, br_N, act_N)` alone: it does not mention the
+  maps `p_N`, convergence, or Lie-word consistency, and it holds trivially for any abelian algebra
+  (`excludesTypeIn_zero_bracket`), any algebra with derived dimension `≤ 254`
+  (`excludesType_of_dimSum_le`), and any algebra of arbitrarily large dimension whose
+  `G`-representation omits `(8, 7)`. Thus it is strictly weaker than `KillingCartanInput` (even
+  the intermediate cap `dimSum ≤ 254` is strictly weaker: `dimSum_le_254_strictly_weaker`) and is
+  not hollow: the contradiction still requires `eventually_projD_ne_zero` (word consistency plus
+  `L²` convergence) and `schur_embed_derived` / `schur_injective` forcing `(16, 14)` into
+  `[g_N, g_N]`.
+- **`KillingCartanInput` (stronger, classical input):** states, for each `N`, that `content M F N`
+  (the record types whose image is not central, which by surjectivity, Schur and multiplicity one
+  is the `Spin(4)` content of `[g_N, g_N]`) has the shape allowed by the Killing–Cartan
+  classification: the adjoint content of `su(V)`, `so(V)` or `sp(V)` for some `sl₂ ⊕ sl₂`-module
+  `V`, or the dimension of an exceptional algebra (14, 52, 78, 133 or 248). The machine-checked
+  casework `admissible_bound` caps `dimSum` at `248`, which implies `ExcludesType M F (16, 14)`
+  (`KillingCartanInput.toExcludesType`).
 -/
 
 namespace Unification.S3Closure
@@ -272,20 +288,55 @@ theorem schur_injective (F : CompactClosure M g) (N : ℕ) (τ : T)
     rw [← htop] at hf
     exact hne hf.2
 
-/-- An irreducible type that is not sent into the centre embeds in `[g_N, g_N]`. -/
-theorem finrank_type_le_derived (F : CompactClosure M g) (N : ℕ) (τ : T)
-    [FiniteDimensional ℝ (M.type τ)] (hne : ∃ f ∈ M.type τ, projD (F.br N) (F.p N f) ≠ 0) :
-    Module.finrank ℝ (M.type τ) ≤ Module.finrank ℝ (derivedAlg (F.br N)) := by
+/-- A single Lie algebra `(g₀, br)` with `G`-action `act` **excludes** the record type `τ` if its
+derived algebra `[g₀, g₀]` admits no injective `G`-equivariant linear embedding of `M.type τ`.
+This constrains one finite-dimensional `G`-Lie algebra at a time and makes no reference to any
+closure map `p_N`, convergence, or Lie-word consistency. -/
+def ExcludesTypeIn (M : RecordModel G X T) (τ : T)
+    {g₀ : Type*} [NormedAddCommGroup g₀] [InnerProductSpace ℝ g₀]
+    (br : g₀ →ₗ[ℝ] g₀ →ₗ[ℝ] g₀) (act : G →* (g₀ →ₗ[ℝ] g₀)) : Prop :=
+  ¬ ∃ φ : M.type τ →ₗ[ℝ] derivedAlg br,
+    Function.Injective φ ∧
+    ∀ σ (x : M.type τ),
+      (φ ⟨M.act σ x, M.type_invariant τ σ x x.2⟩ : g₀) = act σ (φ x)
+
+/-- **Schur embedding.** An irreducible type that is not sent into the centre embeds
+`G`-equivariantly and injectively into `[g_N, g_N]` via `π_N ∘ p_N`. -/
+theorem schur_embed_derived (F : CompactClosure M g) (N : ℕ) (τ : T)
+    (hne : ∃ f ∈ M.type τ, projD (F.br N) (F.p N f) ≠ 0) :
+    ∃ φ : M.type τ →ₗ[ℝ] derivedAlg (F.br N),
+      Function.Injective φ ∧
+      ∀ σ (x : M.type τ),
+        (φ ⟨M.act σ x, M.type_invariant τ σ x x.2⟩ : g N) = F.act N σ (φ x) := by
   let φ : M.type τ →ₗ[ℝ] derivedAlg (F.br N) :=
     LinearMap.codRestrict _ ((projD (F.br N) ∘ₗ F.p N) ∘ₗ (M.type τ).subtype)
       fun x => projD_mem _ _
-  refine LinearMap.finrank_le_finrank_of_injective (f := φ) ?_
+  refine ⟨φ, ?_, fun σ x => projD_p_equivariant F N σ x⟩
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro x hx
   have h0 : projD (F.br N) (F.p N x) = 0 := by
     have := congrArg Subtype.val hx
     simpa [φ] using this
   exact Subtype.ext (schur_injective F N τ hne x x.2 h0)
+
+/-- An irreducible type that is not sent into the centre embeds in `[g_N, g_N]`. -/
+theorem finrank_type_le_derived (F : CompactClosure M g) (N : ℕ) (τ : T)
+    [FiniteDimensional ℝ (M.type τ)] (hne : ∃ f ∈ M.type τ, projD (F.br N) (F.p N f) ≠ 0) :
+    Module.finrank ℝ (M.type τ) ≤ Module.finrank ℝ (derivedAlg (F.br N)) := by
+  obtain ⟨φ, hφ, _⟩ := schur_embed_derived F N τ hne
+  exact LinearMap.finrank_le_finrank_of_injective hφ
+
+/-- **The exclusion skeleton.** If a nonzero irreducible record type `τ` admits no injective
+`G`-equivariant embedding into any derived algebra `[g_N, g_N]`, there is no compact closure
+family. The contradiction comes from `eventually_projD_ne_zero` (word consistency plus `L²`
+convergence) pushing a vector of `M.type τ` out of the centre, and `schur_embed_derived`
+(`schur_injective`) forcing the whole irreducible representation `M.type τ` into `[g_N, g_N]`. -/
+theorem no_closure_of_excludes (F : CompactClosure M g) (τ : T) (hne : M.type τ ≠ ⊥)
+    (hex : ∀ N, ExcludesTypeIn M τ (F.br N) (F.act N)) : False := by
+  obtain ⟨f, hf, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨h, hh⟩ := M.acts_nontrivially τ f hf hf0
+  obtain ⟨N, hN⟩ := (eventually_projD_ne_zero F hh).exists
+  exact hex N (schur_embed_derived F N τ ⟨f, hf, hN⟩)
 
 /-- **The skeleton (Stage 1).** If every derived algebra `[g_N, g_N]` has dimension at most `B`
 and some record type has dimension greater than `B`, there is no compact closure family. -/
@@ -296,11 +347,9 @@ theorem no_closure_of_bounded (F : CompactClosure M g) (B : ℕ)
     intro h
     rw [h, finrank_bot] at hτ
     omega
-  obtain ⟨f, hf, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  obtain ⟨h, hh⟩ := M.acts_nontrivially τ f hf hf0
-  obtain ⟨N, hN⟩ := (eventually_projD_ne_zero F hh).exists
-  have := finrank_type_le_derived F N τ ⟨f, hf, hN⟩
-  have := hB N
+  refine no_closure_of_excludes F τ hne fun N ⟨φ, hφ, _⟩ => ?_
+  have h1 := LinearMap.finrank_le_finrank_of_injective hφ
+  have h2 := hB N
   omega
 
 end Family
@@ -412,6 +461,69 @@ structure KillingCartanInput (M : S3RecordModel G X) (F : CompactClosure M.toRec
     Prop where
   classified : ∀ N, ClassicalOrExceptional (content M F N).val
 
+/-- **Narrowed named input: single-type exclusion.**
+
+For every `N` separately, the derived algebra `[g_N, g_N]` of `(g_N, br_N, act_N)` admits no
+injective `G`-equivariant linear embedding of the irreducible S³ record type `τ` (for the main
+theorem, `τ = (16, 14)`, i.e. spin `(8, 7)` of dimension `255`).
+
+**Why it is strictly weaker than `KillingCartanInput`:**
+`KillingCartanInput` requires each `content M F N` to have classical (`su`, `so`, `sp`) or
+exceptional (`14, 52, 78, 133, 248`) shape, which via `admissible_bound` caps `dimSum` at `248`.
+`ExcludesType M F (16, 14)` drops the entire Killing–Cartan classification, the bound `248`, and
+even the weaker dimension cap `dimSum ≤ 254` (`excludesType_of_dimSum_le`): it allows `[g_N, g_N]`
+to have arbitrary structure and arbitrarily large dimension as long as the single `G`-type `(8, 7)`
+does not embed equivariantly into it. Even the intermediate bound `dimSum ≤ 254` is strictly weaker
+than `ClassicalOrExceptional` (`dimSum_le_254_strictly_weaker`).
+
+**Why it is not hollow (not the conclusion in disguise):**
+Each condition `ExcludesTypeIn M.toRecordModel τ (F.br N) (F.act N)` constrains a single
+finite-dimensional `G`-Lie algebra `(g_N, br_N, act_N)` in isolation and does not mention the
+closure maps `p_N`, Lie-word consistency, or `L²` convergence. It holds trivially for every abelian
+compact-type algebra (`excludesTypeIn_zero_bracket`) and every algebra of derived dimension `< 255`
+(`excludesTypeIn_of_finrank_derived_lt`). The contradiction in `s3_no_compact_closure'` still
+comes from `eventually_projD_ne_zero` (word consistency plus `L²` convergence) forcing a vector of
+`M.type (16, 14)` out of the centre, followed by `schur_embed_derived` (`schur_injective`,
+equivariance and irreducibility) forcing an injective `G`-equivariant copy of the entire
+255-dimensional representation `(16, 14)` into `[g_N, g_N]`. -/
+structure ExcludesType (M : S3RecordModel G X) (F : CompactClosure M.toRecordModel g)
+    (τ : ℕ × ℕ) : Prop where
+  excludes : ∀ N, ExcludesTypeIn M.toRecordModel τ (F.br N) (F.act N)
+
+/-- Any algebra whose derived algebra has dimension strictly below `dimT τ` excludes `τ`. -/
+theorem excludesTypeIn_of_finrank_derived_lt (M : S3RecordModel G X) (τ : ℕ × ℕ) (hτ : IsA τ)
+    {g₀ : Type*} [NormedAddCommGroup g₀] [InnerProductSpace ℝ g₀] [FiniteDimensional ℝ g₀]
+    (br : g₀ →ₗ[ℝ] g₀ →ₗ[ℝ] g₀) (act : G →* (g₀ →ₗ[ℝ] g₀))
+    (hdim : Module.finrank ℝ (derivedAlg br) < dimT τ) :
+    ExcludesTypeIn M.toRecordModel τ br act := by
+  intro ⟨φ, hφ, _⟩
+  have := M.finite_type τ
+  have h1 := LinearMap.finrank_le_finrank_of_injective hφ
+  rw [M.finrank_type τ hτ] at h1
+  omega
+
+/-- Non-hollowness witness: any abelian compact-type algebra (`br = 0`, any finite dimension, any
+`G`-action) excludes every record type `τ`. -/
+theorem excludesTypeIn_zero_bracket (M : S3RecordModel G X) (τ : ℕ × ℕ) (hτ : IsA τ)
+    {g₀ : Type*} [NormedAddCommGroup g₀] [InnerProductSpace ℝ g₀] [FiniteDimensional ℝ g₀]
+    (act : G →* (g₀ →ₗ[ℝ] g₀)) :
+    ExcludesTypeIn M.toRecordModel τ (0 : g₀ →ₗ[ℝ] g₀ →ₗ[ℝ] g₀) act := by
+  refine excludesTypeIn_of_finrank_derived_lt M τ hτ 0 act ?_
+  have hbot : derivedAlg (0 : g₀ →ₗ[ℝ] g₀ →ₗ[ℝ] g₀) = ⊥ := by
+    rw [derivedAlg, Submodule.span_eq_bot]
+    rintro w ⟨x, y, rfl⟩
+    simp
+  rw [hbot, finrank_bot, dimT]
+  positivity
+
+/-- A direct dimension bound on `content M F N` (in particular `dimSum ≤ 254` for `τ = (16, 14)`)
+implies `ExcludesType M F τ` via `finrank_derived_le_dimSum`. -/
+theorem excludesType_of_dimSum_le (M : S3RecordModel G X) (F : CompactClosure M.toRecordModel g)
+    (τ : ℕ × ℕ) (hτ : IsA τ) (hB : ∀ N, dimSum (content M F N).val < dimT τ) :
+    ExcludesType M F τ where
+  excludes N := excludesTypeIn_of_finrank_derived_lt M τ hτ (F.br N) (F.act N)
+    (lt_of_le_of_lt (finrank_derived_le_dimSum M F N) (hB N))
+
 /-- **Step (d) for the family.** Under the named input, every derived algebra has dimension at
 most `248`. -/
 theorem finrank_derived_le_248 (M : S3RecordModel G X) (F : CompactClosure M.toRecordModel g)
@@ -422,16 +534,63 @@ theorem finrank_derived_le_248 (M : S3RecordModel G X) (F : CompactClosure M.toR
   intro τ hτ
   exact ((mem_content M F N τ).1 hτ).1
 
-/-- **The S³ closure no-go** (record domain 3D). There is no sequence of finite-dimensional
-compact-type Lie algebras `g_N` with surjective `SO(4)`-equivariant maps from the divergence-free
-fields of S³ (abstracted as an `S3RecordModel`), consistent on every Lie word and `L²`-convergent,
-given the Killing–Cartan named input. -/
-theorem s3_no_compact_closure (M : S3RecordModel G X) (F : CompactClosure M.toRecordModel g)
-    (hKC : KillingCartanInput M F) : False := by
+/-- The Killing–Cartan input implies the narrowed single-type exclusion `ExcludesType M F (16, 14)`
+through `admissible_bound` (`dimSum ≤ 248 < 255 = dimT (16, 14)`). -/
+theorem KillingCartanInput.toExcludesType {M : S3RecordModel G X}
+    {F : CompactClosure M.toRecordModel g} (hKC : KillingCartanInput M F) :
+    ExcludesType M F (16, 14) := by
+  refine excludesType_of_dimSum_le M F (16, 14) (Or.inl rfl) fun N => ?_
+  have h248 : dimSum (content M F N).val ≤ 248 :=
+    admissible_bound ⟨(content M F N).nodup, fun τ hτ => ((mem_content M F N τ).1 hτ).1⟩
+      (hKC.classified N)
+  have h255 : dimT (16, 14) = 255 := by decide
+  omega
+
+/-- **The S³ closure no-go (narrowed input).** No compact closure family exists on the S³ record
+model if every derived algebra `[g_N, g_N]` excludes a `G`-equivariant embedding of the single
+record type `(16, 14)` (spin `(8, 7)`). -/
+theorem s3_no_compact_closure' (M : S3RecordModel G X) (F : CompactClosure M.toRecordModel g)
+    (hE : ExcludesType M F (16, 14)) : False := by
   have := M.finite_type (16, 14)
-  refine no_closure_of_bounded F 248 (finrank_derived_le_248 M F hKC) (16, 14) ?_
-  rw [M.finrank_type (16, 14) (Or.inl rfl)]
-  decide
+  have hne : M.type (16, 14) ≠ ⊥ := by
+    intro h
+    have hfr := M.finrank_type (16, 14) (Or.inl rfl)
+    rw [h, finrank_bot] at hfr
+    have : dimT (16, 14) = 255 := by decide
+    omega
+  exact no_closure_of_excludes F (16, 14) hne hE.excludes
+
+/-- **The S³ closure no-go** (record domain 3D). Corollary of `s3_no_compact_closure'` under the
+Killing–Cartan named input: there is no sequence of finite-dimensional compact-type Lie algebras
+`g_N` with surjective `SO(4)`-equivariant maps from the divergence-free fields of S³ (abstracted as
+an `S3RecordModel`), consistent on every Lie word and `L²`-convergent. -/
+theorem s3_no_compact_closure (M : S3RecordModel G X) (F : CompactClosure M.toRecordModel g)
+    (hKC : KillingCartanInput M F) : False :=
+  s3_no_compact_closure' M F hKC.toExcludesType
+
+/-- Strict weakness at the content level: even the intermediate cap `dimSum C ≤ 254` (which implies
+`ExcludesType M F (16, 14)` via `excludesType_of_dimSum_le`) is strictly weaker than
+`ClassicalOrExceptional`, witnessed by the single admissible type `(4, 2)` of dimension `15`. -/
+theorem dimSum_le_254_strictly_weaker :
+    ∃ C : Multiset (ℕ × ℕ), Admissible3 C ∧ dimSum C ≤ 254 ∧ ¬ ClassicalOrExceptional C := by
+  refine ⟨{(4, 2)}, by decide, by decide, ?_⟩
+  have hA : Admissible3 ({(4, 2)} : Multiset (ℕ × ℕ)) := by decide
+  have hdim : dimSum ({(4, 2)} : Multiset (ℕ × ℕ)) = 15 := by decide
+  rintro (⟨V, hV⟩ | ⟨V, hV⟩ | ⟨V, hV⟩ | hE)
+  · have h3 := su_bound V (hV ▸ hA)
+    rw [← hV, hdim] at h3
+    omega
+  · rcases so_shape V (hV ▸ hA) with rfl | ⟨τ, hτ, rfl⟩
+    · simp [alt2V] at hV
+    · have hne : ∀ τ ∈ soList, dimSum (alt2V [τ]) ≠ 15 := by decide
+      exact hne τ hτ (by rw [← hV, hdim])
+  · rcases sp_shape V (hV ▸ hA) with rfl | ⟨τ, hτ, rfl⟩
+    · simp [sym2V] at hV
+    · have hne : ∀ τ ∈ spList, dimSum (sym2V [τ]) ≠ 15 := by decide
+      exact hne τ hτ (by rw [← hV, hdim])
+  · rw [hdim] at hE
+    revert hE
+    decide
 
 end S3
 
@@ -449,10 +608,18 @@ end Unification.S3Closure
 #print axioms Unification.S3Closure.projD_p_equivariant
 #print axioms Unification.S3Closure.eventually_projD_ne_zero
 #print axioms Unification.S3Closure.schur_injective
+#print axioms Unification.S3Closure.schur_embed_derived
 #print axioms Unification.S3Closure.finrank_type_le_derived
+#print axioms Unification.S3Closure.no_closure_of_excludes
 #print axioms Unification.S3Closure.no_closure_of_bounded
 #print axioms Unification.S3Closure.mem_content
 #print axioms Unification.S3Closure.finrank_finset_sup_le
 #print axioms Unification.S3Closure.finrank_derived_le_dimSum
+#print axioms Unification.S3Closure.excludesTypeIn_of_finrank_derived_lt
+#print axioms Unification.S3Closure.excludesTypeIn_zero_bracket
+#print axioms Unification.S3Closure.excludesType_of_dimSum_le
 #print axioms Unification.S3Closure.finrank_derived_le_248
+#print axioms Unification.S3Closure.KillingCartanInput.toExcludesType
+#print axioms Unification.S3Closure.s3_no_compact_closure'
 #print axioms Unification.S3Closure.s3_no_compact_closure
+#print axioms Unification.S3Closure.dimSum_le_254_strictly_weaker

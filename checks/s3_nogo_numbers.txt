@@ -1,0 +1,151 @@
+S³ no-go numbers, exact recomputation
+sources: S3_NONCOMPACT_PROOF.md §3–§7; S3_NOGO_PROOF.md §1, §4, §5.3
+sympy 1.14.0; arithmetic: integers, Fraction, and exact algebraic spin matrices
+
+PASS  1. κ(8,1,7) = −1/8
+      κ(8,1,7) = [7·8 + 1·2 − 8·9] / [2·7·8] = (56 + 2 − 72) / 112 = -14/112 = -1/8
+PASS  1. self-test spin-1 ⊗ spin-1 → spin-1, κ = 1/2
+      κ(1,1,1) = 1/2; block dimension 3
+      Σ_x − κ J_x = 0 on the 3×3 block
+      Σ_y − κ J_y = 0 on the 3×3 block
+      Σ_z − κ J_z = 0 on the 3×3 block; ⟨b|Σ_z|b⟩ = 1/2
+      frame K_i = −i S_i obey [K_x, K_y] = K_z and −Σ K_i² = 2 I
+PASS  1. P Σ_i P = κ P J_i P on spin-8 ⊗ spin-1 → spin-7 (the (8,7) type required by §5)
+      κ(8,1,7) = -1/8; block dimension 15
+      Σ_x − κ J_x = 0 on the 15×15 block
+      Σ_y − κ J_y = 0 on the 15×15 block
+      Σ_z − κ J_z = 0 on the 15×15 block; ⟨b|Σ_z|b⟩ = -7/8
+      frame K_i = −i S_i obey [K_x, K_y] = K_z and −Σ K_i² = 2 I
+PASS  1. P Σ_i P = κ P J_i P on spin-8 ⊗ spin-1 → spin-8 (doc cross-check ℓ=8, s=1)
+      κ(8,1,8) = 1/72; block dimension 17
+      Σ_x − κ J_x = 0 on the 17×17 block
+      Σ_y − κ J_y = 0 on the 17×17 block
+      Σ_z − κ J_z = 0 on the 17×17 block; ⟨b|Σ_z|b⟩ = 1/9
+      frame K_i = −i S_i obey [K_x, K_y] = K_z and −Σ K_i² = 2 I
+PASS  1. P Σ_i P = κ P J_i P on spin-8 ⊗ spin-1 → spin-9 (doc cross-check ℓ=8, s=1)
+      κ(8,1,9) = 1/9; block dimension 19
+      Σ_x − κ J_x = 0 on the 19×19 block
+      Σ_y − κ J_y = 0 on the 19×19 block
+      Σ_z − κ J_z = 0 on the 19×19 block; ⟨b|Σ_z|b⟩ = 1
+      frame K_i = −i S_i obey [K_x, K_y] = K_z and −Σ K_i² = 2 I
+PASS  2. general κ for b = a∓1, a = 2..30, is nonzero and equals −1/a, 1/(a+1)
+      Closed form from the quotient, a = 2..30, s = 1.
+      Hand check: b = a−1 gives κ = −1/a; b = a+1 gives κ = 1/(a+1).
+      a=2: b=1 κ=-1/2 (num -2 = 2(1−a)); b=3 κ=1/3 (num 8 = 2a+4)
+      a=8: b=7 κ=-1/8 (num -14 = 2(1−a)); b=9 κ=1/9 (num 20 = 2a+4)
+      a=30: b=29 κ=-1/30 (num -58 = 2(1−a)); b=31 κ=1/31 (num 64 = 2a+4)
+PASS  2. hand check CONFIRMED
+      b = a−1: numerator 2(1−a) over 2b(b+1) simplifies to −1/a.
+      b = a+1: numerator 2a+4 over 2b(b+1) simplifies to 1/(a+1).
+      Neither is 0 for any integer a ≥ 2.
+PASS  3. dim V_{8,7} = (2·8+1)(2·7+1) = 255 > 248
+      (17)(15) = 255
+PASS  3. N² − 1 ≤ 248 ⇔ N ≤ 15 for positive integers N
+      N = 15: 225 − 1 = 224 ≤ 248
+      N = 16: 256 − 1 = 255 > 248
+      For 1 ≤ N ≤ 15 the value is at most 224. For N ≥ 16 it is at least 255.
+      Checked directly for N = 1..40; the comparison of squares covers every larger N.
+PASS  4. §5.3 search-box enumeration: positive dims {3, 6, 21, 36}, no extra module
+      cutoff: ≤ 3 summands, a+b ≤ 4 (doubled m+n ≤ 8), dim V ≤ 200
+      source of the cutoff: the search box cited in §5.3 (closure_sd_results.txt),
+      where |λ_i| ≤ 4 for λ = (a+b, a−b). The text's own casework has no spin cutoff;
+      the single-summand scan below is the extension past this box.
+      irreps in the box: 45 (cited search: 45)
+      candidates with 1..3 summands: 17295 (cited search: 17295)
+      candidates with dim V ≤ 200: 17295
+      admissible (V, kind) pairs: 12
+      hit sl  dim_g=0    V = (0,0)                   ad = 0
+      hit so  dim_g=0    V = (0,0)                   ad = 0
+      hit sl  dim_g=3    V = (0,1/2)                 ad = (0,1)
+      hit sl  dim_g=3    V = (1/2,0)                 ad = (1,0)
+      hit so  dim_g=3    V = (0,1)                   ad = (0,1)
+      hit so  dim_g=3    V = (1,0)                   ad = (1,0)
+      hit sp  dim_g=3    V = (0,1/2)                 ad = (0,1)
+      hit sp  dim_g=3    V = (1/2,0)                 ad = (1,0)
+      hit so  dim_g=6    V = (1/2,1/2)               ad = (0,1) + (1,0)
+      hit sp  dim_g=21   V = (1/2,1)                 ad = (0,1) + (1,0) + (1,2)
+      hit sp  dim_g=21   V = (1,1/2)                 ad = (0,1) + (1,0) + (2,1)
+      hit so  dim_g=36   V = (1,1)                   ad = (0,1) + (1,0) + (1,2) + (2,1)
+PASS  4. exceptional set {14, 52, 78, 133, 248}; stated g₂ content has dim 14 and lies in A
+      Killing–Cartan input of §5.3, not produced by the classical search.
+      g₂ = (1,0) ⊕ (0,1) ⊕ (1/2, 3/2), dimension 14, admissible = True.
+      classical positive dimensions found: [3, 6, 21, 36]; maximum ≤ 248.
+PASS  4. single-summand witnesses through spin 40: only the §5.3 lists
+      every single irrep with doubled spins ≤ 80 (spin ≤ 40),
+      witness multiplicities by enumeration of weight pairs (character arithmetic).
+      orthogonal survivors: ['(0,0)', '(0,1)', '(1,0)', '(1,1)', '(1/2,1/2)']
+      symplectic survivors: ['(0,1/2)', '(1,1/2)', '(1/2,0)', '(1/2,1)']
+      unitary survivors: ['(0,0)', '(0,1/2)', '(1/2,0)']
+      doc lists: so (0,0),(1,0),(0,1),(1/2,1/2),(1,1);
+      sp (1/2,0),(0,1/2),(1/2,1),(1,1/2); sl (0,0),(1/2,0),(0,1/2).
+PASS  4. no reducible module on the allowed lists; Λ²(A⊕B) = Λ²A ⊕ Λ²B ⊕ A⊗B on the whole box
+      pairs checked (so 15, sp 10, sl 6, unordered with replacement): 31, admissible pairs: 0
+      additivity mismatches on box pairs: 0
+      every pair fails admissibility, so every larger sum of the same summands does too.
+PASS  5. Σ_{a+b=k, |a−b|=1} dim V_{a,b} = 2k(k+2) for k = 1..40
+      k=1: (0,1) dim 3, (1,0) dim 3; sum 6 = 2·1·3 = 6
+      k=2: (1/2,3/2) dim 8, (3/2,1/2) dim 8; sum 16 = 2·2·4 = 16
+      k=10: (9/2,11/2) dim 120, (11/2,9/2) dim 120; sum 240 = 2·10·12 = 240
+      k=40: (39/2,41/2) dim 1680, (41/2,39/2) dim 1680; sum 3360 = 2·40·42 = 3360
+      half-integer k in (0, 40) with |a−b|=1: 0 solutions
+PASS  6. Λ² V_{0,1} = V_{0,1}
+      Λ² content (0,1); S² content (0,0) + (0,2); V⊗V content (0,0) + (0,1) + (0,2)
+PASS  6. parity rule matches characters for every a, b ≤ 8
+      pairs checked: 289; mismatches: 0
+PASS  6. Lemma 4.1 character identities for every spin ≤ 8
+      mismatches: 0
+PASS  6. Lemma 4.1 and 4.3 on a pseudo-random sample of 50 pairs
+      pseudo-random sample of 50 pairs (a, b), seed 20261204,
+      doubled spins drawn uniformly from 0..16 without replacement.
+      PASS  (a,b)=(15/2,0)
+      PASS  (a,b)=(11/2,1)
+      PASS  (a,b)=(3,5/2)
+      PASS  (a,b)=(3/2,8)
+      PASS  (a,b)=(3,11/2)
+      PASS  (a,b)=(5/2,5)
+      PASS  (a,b)=(0,11/2)
+      PASS  (a,b)=(1,11/2)
+      PASS  (a,b)=(5/2,6)
+      PASS  (a,b)=(0,7)
+      PASS  (a,b)=(8,6)
+      PASS  (a,b)=(3,0)
+      PASS  (a,b)=(9/2,4)
+      PASS  (a,b)=(5/2,15/2)
+      PASS  (a,b)=(1/2,3)
+      PASS  (a,b)=(1,0)
+      PASS  (a,b)=(4,3)
+      PASS  (a,b)=(6,3)
+      PASS  (a,b)=(7/2,2)
+      PASS  (a,b)=(0,1)
+      PASS  (a,b)=(1/2,7)
+      PASS  (a,b)=(7/2,7/2)
+      PASS  (a,b)=(15/2,4)
+      PASS  (a,b)=(15/2,5/2)
+      PASS  (a,b)=(0,7/2)
+      PASS  (a,b)=(11/2,5/2)
+      PASS  (a,b)=(8,5)
+      PASS  (a,b)=(5/2,7/2)
+      PASS  (a,b)=(3/2,1/2)
+      PASS  (a,b)=(3/2,11/2)
+      PASS  (a,b)=(2,1/2)
+      PASS  (a,b)=(15/2,9/2)
+      PASS  (a,b)=(8,7/2)
+      PASS  (a,b)=(0,4)
+      PASS  (a,b)=(7/2,3)
+      PASS  (a,b)=(13/2,4)
+      PASS  (a,b)=(7/2,13/2)
+      PASS  (a,b)=(4,7/2)
+      PASS  (a,b)=(5/2,5/2)
+      PASS  (a,b)=(1/2,13/2)
+      PASS  (a,b)=(6,5)
+      PASS  (a,b)=(9/2,9/2)
+      PASS  (a,b)=(7,1)
+      PASS  (a,b)=(3/2,13/2)
+      PASS  (a,b)=(6,11/2)
+      PASS  (a,b)=(13/2,7)
+      PASS  (a,b)=(13/2,11/2)
+      PASS  (a,b)=(1,15/2)
+      PASS  (a,b)=(5,13/2)
+      PASS  (a,b)=(0,5)
+
+RESULT: ALL PASS

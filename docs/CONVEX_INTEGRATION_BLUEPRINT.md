@@ -32,3 +32,88 @@ Rules for every module:
 - `#print axioms` coverage;
 - no hollow theorems;
 - named inputs only where the blueprint allows, each stated precisely with its source.
+
+## Recorded results
+
+- **CI5 `InverseDivergence.lean`** (namespace `Unification.ConvexIntegration.InverseDivergence`, any dimension `d`). A trigonometric polynomial is its finitely supported coefficient family on `ℤ^d` (`Trig`); derivatives act on coefficients as multiplication by `2πi ξ` (`deriv`, `divVec`, `divMat`, `gradVec`). `inverseDivergence` has the matrix symbol `-i (ξ ⊗ v + v ⊗ ξ) / (2π |ξ|²)`. Proved, for every `d`:
+  - `inverseDivergence_transpose`: `ℛ f` is symmetric;
+  - `inverseDivergence_traceless`: `ℛ f` is traceless when `f` is divergence-free;
+  - `div_inverseDivergence`: for mean-zero `f`, `div (ℛ f) = f + ∇ (Δ⁻¹ (div f))` exactly;
+  - `div_inverseDivergence_eq`: for mean-zero, divergence-free `f`, `div (ℛ f) = f`;
+  - `inverseDivergence_l1_estimate`: if every frequency of `f` has `|ξ| ≥ μ > 0`, then the sum over `ξ` of the Frobenius norms of the coefficients of `ℛ f` is at most `‖f‖_{ℓ¹} / (π μ)`;
+  - `eval_periodic`, `hasDerivAt_eval_line`: the evaluated polynomial is `ℤ^d`-periodic and the formal derivative `deriv i f` is its partial derivative along the `i`-th coordinate lines.
+
+  Change against the item text: mean-zero alone gives a symmetric field with `div ℛ f = f + ∇(Δ⁻¹ div f)`; traceless and `div ℛ f = f` need `f` divergence-free as well. Not done: real-valued fields (coefficients are complex, with no reality condition), the operator norm (the constant `1/π` is for the Frobenius norm), and any statement about the evaluated function's size (the estimate is on coefficients).
+
+## CI4 record
+
+`Unification.ConvexIntegration.Mollify` proves the two uniform estimates on Euclidean `ℝ^d`
+(`EuclideanSpace ℝ (Fin d)`, Lebesgue measure). The kernel is nonnegative, continuous, compactly
+supported and of integral one; smoothness is not used. The Hölder exponent satisfies `0 < α`,
+so a Hölder function is continuous and the convolution exists. `[f]_α` is `nnHolderNorm`.
+
+- `mollify_holder_sup_le`: `‖f − f ∗ φ_ℓ‖_∞ ≤ (∫ φ(y) ‖y‖^α dy) ℓ^α [f]_α`.
+- `mollify_commutator_sup_le`: the Constantin–E–Titi commutator is at most
+  `(∫ φ ‖y‖^{2α} dy + (∫ φ ‖y‖^α dy)^2) ℓ^{2α} [f]_α [g]_α`.
+
+Periodic mollifiers are left optional, as in the blueprint.
+
+## Record: what each module proved
+
+### CI1 `Beltrami.lean` (wave 1, branch `ci1`)
+
+Namespace `ConvexIntegration.Beltrami`, file `lean/mathlib/Unification/ConvexIntegration/Beltrami.lean`.
+No `sorry`, no named inputs; every theorem rests on `propext`, `Classical.choice`, `Quot.sound` only.
+
+- Data: `FourierModes d` (finite symmetric frequency set `K ⊆ ℤ^d \ {0}`, amplitudes `B_k` with
+  `k·B_k = 0`, Hermitian symmetry of `a` and `B`) and `BeltramiModes` (dimension 3, plus
+  `∑ k_i² = λ²` and `i k × B_k = λ B_k`).
+- Proved, in every dimension `d`: the field is `C^n` for all `n` (`contDiff_field`), real
+  (`ofReal_field`: the complex sum is the complexification of `W`), periodic with every
+  period `2π m`, `m ∈ ℤ^d` (`periodic_field`), divergence-free (`divergence_field_eq_zero`).
+- Proved in dimension 3: `curl W = λ W` (`curl_field`) and `div (W ⊗ W) = ∇(|W|²/2)`
+  (`beltrami_field_stationary_euler`), the latter through a general lemma
+  (`divTensor_sq_eq_grad`) for any `C¹` field with `curl W = λ W` and `div W = 0`.
+- Non-vacuity: `BeltramiModes.ofWave` builds the data from one wave and its conjugate;
+  `axial` is a concrete instance whose field does not vanish (`axial_field_ne_zero`).
+- Build: `lake build Unification.ConvexIntegration.Beltrami` exit 0, no
+  warnings; all eleven `#print axioms` lines report `[propext, Classical.choice, Quot.sound]`.
+  Not yet imported from `Unification.lean` (the lead adds the import at merge).
+
+Changes of surface, none of meaning: `T³` is realised as periodic fields on `ℝ³` (the
+identities hold pointwise on `ℝ³`, so on the torus; no quotient manifold structure is used).
+With the blueprint's literal exponent `e^{i k·x}` for integer `k`, the waves are periodic with
+periods `2π m`, `m ∈ ℤ³`, not `m`: the torus is `(ℝ/2πℤ)³`, not `(ℝ/ℤ)³`. Downstream modules
+that need the unit torus must scale `x ↦ x/2π`.
+Derivatives are coordinate partial derivatives defined as directional derivatives (`pderiv`);
+`divergence`, `curl`, `grad` and `divTensor` are defined in this file, because the pinned
+Mathlib has no such definitions. Other modules that need these operators should import them
+from here rather than redefine them. `k·B_k = 0` is kept as a hypothesis of the data, although
+`dotProduct_eq_zero_of_beltrami` shows it follows from `i k × B_k = λ B_k` when `λ ≠ 0`.
+
+## Record: CI2 `BeltramiAverage.lean` (proved, 2026-12-04)
+
+Module `lean/mathlib/Unification/ConvexIntegration/BeltramiAverage.lean`, namespace
+`Unification.ConvexIntegration.BeltramiAverage`. The torus is `Torus d = Fin d → AddCircle (1 : ℝ)`
+and the average is the integral for `volume`, the normalised Haar measure (total mass `1`).
+
+- `integral_wave`: the characters of `𝕋^d` are orthogonal (any `d`).
+- `average_outer`: for a trigonometric sum `W` whose wave vectors are pairwise distinct on the
+  frequency set, `⟨W_i conj W_j⟩ = ∑_k |a_k|² B_{k,i} conj B_{k,j}` (any `d`).
+- `trigVec_real`: under the pairing `k ↦ -k` (amplitudes and polarisations conjugate) `W` is
+  real-valued.
+- `beltrami_polarization`: `v · B = 0` and `i (v × B) = s B` with `s² = |v|² ≠ 0` give
+  `Re(B_i conj B_j) = (|B|²/2)(δ_ij − v_i v_j/|v|²)`.
+- `beltrami_average`, `beltrami_average_unit`, `beltrami_average_matrix`: the blueprint statement
+  `⟨W ⊗ W⟩ = ∑_k (|a_k|²/2)(Id − k ⊗ k/|k|²)`, entrywise and as `3×3` matrices.
+
+Changes of meaning against the CI2 text above:
+- "no resonant pairs other than `k, −k`" is stated as injectivity of the wave-vector map on the
+  frequency set (`hinj`), which is what the proof uses on the torus.
+- The factor `1/2` comes from the Beltrami condition, so the blueprint's exact form needs unit
+  polarisations: hypothesis `hunit : ∑_l |B_{k,l}|² = 1`. `beltrami_average` is the form without
+  that hypothesis.
+- `|a_k|²` is written `‖a_k‖ * ‖a_k‖`.
+- Each wave vector needs `|ν_k| ≠ 0` (`hBel`), which is implied by a nonzero Beltrami vector.
+
+Axioms (`#print axioms`): propext, Classical.choice, Quot.sound only.
