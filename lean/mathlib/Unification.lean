@@ -45,6 +45,7 @@ import Unification.WeakEntrainment
 import Unification.SteadyRegistrar
 import Unification.Restoring
 import Unification.ThresholdRecord
+import Unification.LoopResonance
 import Unification.Coherence
 import Unification.HorizonCoherence
 import Unification.CodeOrigin
@@ -68,3 +69,12 @@ import Unification.RecordAnomalyD
 import Unification.RecordPrice
 import Unification.FeedbackBound
 import Unification.ClosureRigidity
+import Unification.ReceiverOnset
+import Unification.DepositedFeedback
+import Unification.ThermalHistory
+import Unification.Physlib.CanonicalEnsemble
+import Unification.Physlib.NewtonianGravity
+import Unification.Physlib.Relativity
+import Unification.Physlib.RelativeEntropy
+import Unification.Physlib.QuantumMechanics
+import Unification.ShadowLeak

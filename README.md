@@ -65,16 +65,22 @@ Guide papers in [`guides/`](guides) explain what each cluster of the Lean says.
   the question is why that record is 3D. With a 2D record, the matrix fluid pays the
   full $9/4$ cost but writes no lasting record: it has no dissipative anomaly. With a
   record of dimension 3 or more, vortex stretching switches on: an explicit field
-  with positive stretching exists in every such dimension (`RecordAnomaly`,
-  `RecordAnomalyD`,
+  with positive stretching exists in every such dimension, and the anomaly itself
+  is proved to occur for forced flows (Bruè–De Lellis; Onsager's threshold by
+  Isett) (`RecordAnomaly`, `RecordAnomalyD`,
   [`docs/WHY_THREE.md`](docs/WHY_THREE.md)).
 - **Zeitlin's method is forced.** On the sphere, the only structure-preserving
   finite closure of 2D fluid flow is Zeitlin's su(N), and its cost
   $D^{\omega/2}$ is forced (`ClosureRigidity`). The fluid computes arbitrary matrix
   products, and any surrogate accurate relative to the exact product needs the full
   matrix-multiplication rank (`Whole/Spherical*`, `Whole/ZeroProductFidelity`). For
-  a 3D record, no compact closure exists at all (a text proof, being formalised;
-  [`docs/SIM_DELTA.md`](docs/SIM_DELTA.md)).
+  a 3D record, no compact closure exists at all, and with rotation-invariant norms
+  no finite closure exists either (text proofs, being formalised;
+  [`docs/S3_NONCOMPACT_PROOF.md`](docs/S3_NONCOMPACT_PROOF.md)).
+- **A lasting leak needs an infinite whole.** A finite conservative whole always
+  brings its shadow back near where it started, so it cannot leak for good
+  (`ShadowLeak`). The return is in principle only: the deeper the hidden part, the
+  longer it takes, with no promise it happens in any physical time.
 - **Einstein's equation from the thermodynamics of horizons,** following Jacobson
   (`Jacobson.lean`, `Geometry.lean`).
 - **Bridges to established physics.** Every physical input is either derived in
@@ -146,7 +152,7 @@ The premises, the exact assumptions behind each result and their scope are in
 
 ### The bridges
 
-`lean/mathlib/Unification`: 2798 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 3252 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -239,7 +245,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 299 + 2798 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 299 + 3252 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests

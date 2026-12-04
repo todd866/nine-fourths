@@ -28,7 +28,11 @@ For any planar two-dimensional field ($k_z = 0$, $u_z = 0$), vorticity $\hat{\om
 
 Allowing the third velocity component breaks this orthogonality. On the six-mode closed triad $\{\pm(1,0,0), \pm(0,1,0), \pm(-1,-1,0)\}$ (and every truncation containing it), the divergence-free real field $u(x,y,z) = (0, 2\cos x, 2\cos y + 2\sin(x+y))$ has exact integer amplitudes and inviscid enstrophy production $+2 > 0$. Any inviscid three-dimensional Galerkin Euler trajectory starting there has strictly positive enstrophy derivative at $t = 0$, so enstrophy is not monotone and the two-dimensional bound has no three-dimensional analogue.
 
-This witness proves only that the two-dimensional enstrophy barrier fails once $d \ge 3$. It does **not** prove the three-dimensional dissipative anomaly itself ($\liminf_{\nu \to 0^+} \varepsilon_\nu > 0$): that remains the empirical zeroth law of turbulence, supported by laboratory grid- and wind-tunnel measurements and by computed direct numerical simulations (Sreenivasan 1984, 1998). In the inviscid three-dimensional Euler PDE, dissipative weak solutions below the $1/3$-Hölder Onsager threshold exist (Isett 2018), consistent with the anomaly, while the Navier–Stokes vanishing-viscosity limit stays open.
+This witness proves only that the two-dimensional enstrophy barrier fails once $d \ge 3$. It does **not** prove the three-dimensional dissipative anomaly itself ($\liminf_{\nu \to 0^+} \varepsilon_\nu > 0$): that is the zeroth law of turbulence. It is observed in laboratory grid and wind-tunnel measurements and in direct numerical simulations (Sreenivasan 1984, 1998). It is also **proved to occur** in two settings, which this library takes as bridges (named inputs with sources):
+- **Forced Navier–Stokes with a 3D record domain.** Bruè and De Lellis construct classical solutions on $\mathbb{T}^3$, with uniformly bounded forcing, whose energy dissipation stays bounded away from zero as $\nu \to 0$ (arXiv:2207.06301).
+- **Onsager's threshold.** 3D Euler weak solutions of Hölder regularity below $1/3$ can fail to conserve energy (Isett, arXiv:1608.08301; Buckmaster, De Lellis, Székelyhidi and Vicol, arXiv:1701.08678, for admissible solutions).
+
+The generic unforced vanishing-viscosity case remains open. The convex-integration proofs are not formalised here.
 
 ## 3. Computational cost versus record-writing
 
