@@ -96,7 +96,7 @@ saturates it. Lean: a record space of at most `e^c` states carries no entropy ab
 `e^c` states: the uniform spectrum on a space `α` reaches `log |α|` (Landauer's
 `shannonEntropy_uniform`), which equals `c` when `|α| = e^c` and is below `c` otherwise
 (`maximallyMixedState_entropy_eq_exp` for `n = e^c`). The cap itself is an input here;
-`GravityRecord.lean` is not merged and nothing depends on it.
+`GravityRecord.lean` is not imported here, and nothing in this module depends on it.
 
 ## 4. Codes form from collisions
 
@@ -123,9 +123,8 @@ Lean facts, complex `n × n` matrices:
 
 - A matrix that commutes with every matrix is a scalar multiple of `1`
   (`eq_smul_one_of_commute_all`), and it is enough that it commutes with every Hermitian
-  matrix (`eq_smul_one_of_commute_all_isHermitian`). The brief asked for Mathlib's
-  `mem_range_scalar_of_commute`; that name was not found at the pin, so the proof is
-  written out with matrix units.
+  matrix (`eq_smul_one_of_commute_all_isHermitian`). The proof is written out with matrix
+  units: Mathlib's `mem_range_scalar_of_commute` was not found at the pin.
 - The only matrix fixed by every unitary conjugation is a scalar multiple of `1`
   (`eq_smul_one_of_unitary_invariant`). A density matrix fixed that way is therefore the
   maximally mixed state `(1/n) • 1` (`unitary_invariant_eq_maximallyMixed`). That is all the

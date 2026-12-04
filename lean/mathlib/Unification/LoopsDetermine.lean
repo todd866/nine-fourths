@@ -138,7 +138,7 @@ private theorem nonempty_equiv_of_trace_smul_eq [FiniteDimensional K M] [FiniteD
     (h : ∀ r : R, trace K M (Algebra.lsmul K K M r) = trace K N (Algebra.lsmul K K N r))
     (n : ℕ) (hn : finrank K M = n) : Nonempty (M ≃ₗ[R] N) := by
   induction n using Nat.strong_induction_on generalizing M N with
-  | h n ih =>
+  | ind n ih =>
     by_cases hM : Nontrivial M
     · obtain ⟨S, hS⟩ := IsSemisimpleModule.exists_simple_submodule R M
       obtain ⟨T, ⟨e⟩⟩ := exists_matching_simple h S

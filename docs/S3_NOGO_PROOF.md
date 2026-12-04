@@ -177,7 +177,7 @@ themselves known only through classification. In the 2D-record case the analogou
 allow the unbounded family `su(N)`; what excludes growth on S³ is that every module `V` of
 `sl₂ ⊕ sl₂` puts a type like `(2p, 0)` or `(2p−3, 2q)` into the adjoint (§5.3), and we found no way
 to see that without first knowing the adjoint as a function of a defining module. **Step (d) is
-therefore stated with the classification below. This is the route the task prescribes as fallback.**
+therefore stated with the classification below. This is the fallback route.**
 
 ### 5.3 Classification route
 

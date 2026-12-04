@@ -85,11 +85,17 @@ theorem product_iff_schmidt_one {ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)} (hψ : �
 def reducedLeft (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) : Matrix a a ℂ :=
   coefficients ψ * (coefficients ψ)ᴴ
 
+set_option backward.isDefEq.respectTransparency false in
 omit [DecidableEq b] in
 /-- The trace of the reduction is the squared norm in the tensor product basis. -/
 theorem reduced_trace (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
     (reducedLeft ψ).trace = ∑ i, ∑ j, (Complex.normSq (coefficients ψ i j) : ℂ) := by
-  simp [reducedLeft, trace, diag, mul_apply, Complex.mul_conj]
+  rw [Matrix.trace]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Matrix.diag_apply]
+  rw (config := { transparency := .default }) [reducedLeft, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Matrix.conjTranspose_apply, Complex.star_def, Complex.mul_conj]
 
 omit [DecidableEq b] in
 /-- A normalized wavefunction reduces to a positive, trace-one state. Its support
@@ -165,6 +171,7 @@ def cuts {ι : Type} (A : ι → Matrix ι ι ℂ) : Fin 3 → Matrix ι (ι × 
     Matrix.of (fun j ik => A ik.1 j ik.2),
     Matrix.of (fun k ij => A ij.1 ij.2 k)]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Every bipartite cut of the multiplication vector has Schmidt rank n².
 Each flattening contains a coordinate identity minor of that size. -/
 theorem multiplication_cut_ranks (n : ℕ) (k : Fin 3) :
@@ -184,13 +191,16 @@ theorem multiplication_cut_ranks (n : ℕ) (k : Fin 3) :
       fin_cases k
       · apply enoughMinor (fun j => ((j.2, 0), (j.1, 0)))
         ext ⟨a,b⟩ ⟨c,d⟩
-        simp [A, cuts, submatrix, mulAmplitude, one_apply, Prod.ext_iff, and_comm]
+        rw (config := { transparency := .default }) [Matrix.one_apply]
+        simp [A, cuts, submatrix, mulAmplitude, Prod.ext_iff, and_comm]
       · apply enoughMinor (fun j => ((0, j.1), (0, j.2)))
         ext ⟨a,b⟩ ⟨c,d⟩
-        simp [A, cuts, submatrix, mulAmplitude, one_apply, Prod.ext_iff, eq_comm]
+        rw (config := { transparency := .default }) [Matrix.one_apply]
+        simp [A, cuts, submatrix, mulAmplitude, Prod.ext_iff, eq_comm]
       · apply enoughMinor (fun j => ((j.1, 0), (0, j.2)))
         ext ⟨a,b⟩ ⟨c,d⟩
-        simp [A, cuts, submatrix, mulAmplitude, one_apply, Prod.ext_iff, eq_comm]
+        rw (config := { transparency := .default }) [Matrix.one_apply]
+        simp [A, cuts, submatrix, mulAmplitude, Prod.ext_iff, eq_comm]
 
 /-- Matrix units contract the first two tensor legs to the corresponding
 coefficient of ordinary matrix multiplication. -/

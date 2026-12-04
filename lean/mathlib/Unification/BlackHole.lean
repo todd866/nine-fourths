@@ -570,7 +570,7 @@ theorem tortoise_integral_eq {rs r r₀ : ℝ} (hrs : 0 < rs) (hr : rs < r) (hrr
       (r₀ - r) + rs * Real.log ((r₀ - rs) / (r - rs)) := by
   have hcont : ContinuousOn (fun u : ℝ => 1 / (redshift rs u) ^ 2) (Icc r r₀) := by
     refine continuousOn_const.div ?_ ?_
-    · exact ((redshift_continuousOn_Ioi hrs).mono (fun u hu => hr.trans_le hu.1)).pow 2
+    · exact ((redshift_continuousOn_Ioi hrs).mono ((Icc_subset_Ioi_iff hrr₀).2 hr)).pow 2
     · intro u hu
       exact pow_ne_zero 2 (redshift_pos hrs (hr.trans_le hu.1)).ne'
   have hint : IntervalIntegrable (fun u : ℝ => 1 / (redshift rs u) ^ 2) volume r r₀ :=
@@ -677,7 +677,7 @@ theorem infall_coord_time_tendsto_atTop (pc : PhysicalConstants) {M r₁ r₀ : 
   filter_upwards [self_mem_nhdsWithin, hev] with r hr hlt
   have hcont_left : ContinuousOn (fun u : ℝ => (1 / pc.c) * (1 / (redshift rs u) ^ 2)) (Icc r r₁) := by
     refine continuousOn_const.mul (continuousOn_const.div ?_ ?_)
-    · exact ((redshift_continuousOn_Ioi hrs).mono (fun u hu => hr.trans_le hu.1)).pow 2
+    · exact ((redshift_continuousOn_Ioi hrs).mono ((Icc_subset_Ioi_iff hlt.le).2 hr)).pow 2
     · intro u hu
       exact pow_ne_zero 2 (redshift_pos hrs (hr.trans_le hu.1)).ne'
   have hcont_right : ContinuousOn (infallCoordTimeIntegrand pc M r₀) (Icc r r₁) := by

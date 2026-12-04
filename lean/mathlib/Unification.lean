@@ -50,6 +50,7 @@ import Unification.Coherence
 import Unification.HorizonCoherence
 import Unification.CodeOrigin
 import Unification.Physlib.Bridges
+import Unification.Physlib.Upstream
 import Unification.OmegaMoves
 import Unification.CenteredKernel
 import Unification.ZeitlinExcess
@@ -98,6 +99,7 @@ import Unification.Polya
 import Unification.Unruh
 import Unification.EntanglementEquilibrium
 import Unification.MetatimeClock
+import Unification.ClockComparison
 import Unification.MetatimeBlowup
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeasuredSpacetime

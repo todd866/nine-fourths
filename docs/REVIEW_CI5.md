@@ -1,8 +1,8 @@
 # CI5 review: `InverseDivergence.lean`
 
-Review of `lean/mathlib/Unification/ConvexIntegration/InverseDivergence.lean` as it stands after both passes recorded in `turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`. The 4 Dec module note covered the first pass only.
+Review of `lean/mathlib/Unification/ConvexIntegration/InverseDivergence.lean` as it stands after both parts recorded in `turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`. The 4 Dec module note covered the first part only.
 
-No `sorry`, `admit`, or `native_decide`. The `#print axioms` lines are in the file; this pass did not execute them. A second model was not called: the task forbids external services. `lake build` was not run: the pinned Mathlib is fetched from GitHub.
+No `sorry`, `admit`, or `native_decide`. The `#print axioms` lines are in the file; they were not executed for this review, and `lake build` was not run.
 
 Hand check: the symbol identity, the squared Frobenius formula, the trace, Hermitian symmetry of the symbol, and the ratio of the period-`2π` symbol to this one, on nine pairs `(ξ, v)` including a complex vector in dimension 3. Integer cases came out exact. The largest absolute residual was `1.4×10⁻¹⁶` on the squared norm and `1.2×10⁻¹⁶` on the divergence identity. A centred difference recovered `∂_x e^{2π i ξ x} = 2π i ξ e^{2π i ξ x}` and `∂_x e^{i k x} = i k e^{i k x}`.
 
@@ -155,6 +155,6 @@ CI5 uses the same period-`1` phase as CI2 (`e^{2π i n·x}` on `AddCircle 1`). C
 
 ## Assumptions
 
-The statements were checked by expansion and by the numeric residuals above. The Lean proofs were read and not re-elaborated, so a proof that fails to compile would not show up here. The blueprint’s second-pass record says the listed theorems print `propext`, `Classical.choice`, `Quot.sound` only. `supportFinset` uses `Classical.choose`; choice is expected. This pass did not regenerate `#print axioms`.
+The statements were checked by expansion and by the numeric residuals above. The Lean proofs were read and not re-elaborated, so a proof that fails to compile would not show up here. The blueprint's second-part record says the listed theorems print `propext`, `Classical.choice`, `Quot.sound` only. `supportFinset` uses `Classical.choose`; choice is expected. `#print axioms` was not regenerated for this review.
 
 `f̂(0) = 0` is not identified with an integral. `evalMat` of an `IsRealMat` field is not a named lemma. The operator-norm bound on a divergence-free coefficient is larger than the eigenvalue `|v|/(2π|ξ|)` by a factor of two.

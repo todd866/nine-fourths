@@ -22,9 +22,14 @@ def extract_refs(text: str) -> set[str]:
     refs: set[str] = set()
     for match in REF_RE.finditer(text):
         ident = match.group(1)
+        # Lean quotes identifiers in audit output. Remove that closing quote
+        # while preserving any prime that belongs to the identifier.
+        start, end = match.span(1)
+        if (ident.endswith("'") and start > 0 and text[start - 1] == "'"
+                and text.startswith((" depends on axioms:", " does not depend on any axioms"), end)):
+            ident = ident[:-1]
         if ident.endswith(".lean") or ".lean." in ident:
             continue
-        # Strip trailing punctuation if regex grabbed something odd (shouldn't, since '.' needs identifier after)
         refs.add(ident)
     return refs
 

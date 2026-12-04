@@ -57,7 +57,7 @@ theorem odd_lattice_kernel_unit {ι : Type*} [Fintype ι] [DecidableEq ι] {N : 
   have : NeZero (N : ZMod 2) := ⟨by
     simpa [ZMod.natCast_eq_zero_iff] using odd.not_two_dvd_nat⟩
   have : NeZero (N : F) := (inferInstance : NeZero (N : ZMod 2)).of_injective (algebraMap (ZMod 2) F).injective
-  obtain ⟨η,he⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot F N
+  obtain ⟨η,he⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot F N
   have inject {L : Type} [Field L] {z : L} (h : IsPrimitiveRoot z N) :
       Function.Injective (fun i : Fin N => z^i.val) := fun i j eq => Fin.ext (h.pow_inj i.isLt j.isLt eq)
   let x (i : ι) : Polynomial ℤ := X^(I i).val

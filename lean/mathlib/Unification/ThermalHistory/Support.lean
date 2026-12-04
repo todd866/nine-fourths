@@ -102,7 +102,7 @@ theorem concentration_at_last_support {ν : Measure ℝ} [IsFiniteMeasure ν] {a
   intro r hr
   have same : (Iic r : Set ℝ) =ᵐ[ν] Icc a r := by
     filter_upwards [carried] with t ht
-    exact propext ⟨fun h => ⟨ht.1, h⟩, fun h => h.2⟩
+    exact ⟨fun h => ⟨ht.1, h⟩, fun h => h.2⟩
   simp_rw [setIntegral_congr_set same]
   by_cases har : a ≤ r
   · let l := (r+b)/2
@@ -123,7 +123,11 @@ theorem concentration_at_last_support {ν : Measure ℝ} [IsFiniteMeasure ν] {a
     have mass : 0 < ν.real (Icc l b) :=
       ENNReal.toReal_pos (pos.trans_le (measure_mono_ae sub)).ne' (measure_ne_top _ _)
     apply normalized_early_vanishes measurableSet_Icc
-      (Set.disjoint_left.2 (fun _ hs ht => (hrl.not_ge (ht.1.trans hs.2)))) hd mass hy positive total
+      (show Disjoint (Icc a r) (Icc l b) from by
+        rw [disjoint_left]
+        intro x hx hxl
+        exact hrl.not_ge ((mem_Icc.mp hxl).1.trans (mem_Icc.mp hx).2))
+      hd mass hy positive total
     intro q hq
     exact volterra_separated_mass measurableSet_Icc measurableSet_Icc (hy q hq) (positive q hq) hq
       (fun _ ht _ hs => hs.2.trans (hrl.le.trans ht.1)) (fun t ht => sourceNonneg t (late t ht))

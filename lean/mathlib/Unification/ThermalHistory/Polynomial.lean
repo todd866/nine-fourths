@@ -110,12 +110,14 @@ private theorem normalized_polynomial (p : ℝ[X]) (d : ℕ)
       rcases eq_or_lt_of_le hj with rfl | h
       · exact hz
       · exact above j h)
-    simpa [hz] using p.div_tendsto_atTop_zero_of_degree_lt (X^d) (by simpa using hdeg)
+    simpa [hz] using
+      div_tendsto_atTop_zero_of_degree_lt (P := p) (Q := X ^ d) (by simpa using hdeg)
   · have hdeg := Polynomial.degree_eq_of_le_of_coeff_ne_zero
       (Polynomial.degree_le_of_natDegree_le (Polynomial.natDegree_le_iff_coeff_eq_zero.2 above)) hz
     have hlead : p.leadingCoeff = p.coeff d := by
       rw [Polynomial.leadingCoeff, Polynomial.natDegree_eq_of_degree_eq_some hdeg]
-    simpa [hlead] using p.div_tendsto_atTop_leadingCoeff_div_of_degree_eq (X^d) (by simpa using hdeg)
+    simpa [hlead] using
+      div_tendsto_atTop_leadingCoeff_div_of_degree_eq (P := p) (Q := X ^ d) (by simpa using hdeg)
 
 /-- The scaled response of any scalar observation converges to its last-episode
 coefficient. This also covers observations that annihilate the final response. -/

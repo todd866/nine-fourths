@@ -1158,7 +1158,7 @@ end RankOneCounterexample
 
 end Unification.QuantumClassical
 
--- Axiom audit for every theorem in Unification.QuantumClassical
+-- Foundation audit for every theorem in Unification.QuantumClassical
 #print axioms Unification.QuantumClassical.matToVec_apply
 #print axioms Unification.QuantumClassical.vecToMat_apply
 #print axioms Unification.QuantumClassical.matToVec_vecToMat

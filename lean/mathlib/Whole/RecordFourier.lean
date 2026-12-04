@@ -122,27 +122,40 @@ noncomputable def recordDecoder (K : ℕ) :
       mul_left_comm _ (c : ℂ), ← Finset.mul_sum, mul_div_assoc]
     ring
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 400000 in
 theorem vertex_diagonal_upper (K : ℕ) (u v : FourierTable K)
     (hu : ∀ s i, ((fourierSample u s i).re : ℂ) = fourierSample u s i)
     (hv : ∀ s i, ((fourierSample v s i).re : ℂ) = fourierSample v s i) :
     equalTimeVertex u v = recordDecoder K (recordEncoder K u * recordEncoder K v) := by
   have site s i j : ((unpackFlux (fun c => (recordEncoder K u * recordEncoder K v) (s,c)) i j : ℝ) : ℂ) =
       fourierSample u s i * fourierSample v s j + fourierSample u s j * fourierSample v s i := by
-    change ((unpackFlux (fluxProbes (fun b => (fourierSample u s b).re) *
-      fluxProbes (fun b => (fourierSample v s b).re)) i j : ℝ) : ℂ) = _
-    rw [six_flux_products, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_mul, hu, hv, hu, hv]
+    have henc (w : FourierTable K) (c : Fin 6) :
+        recordEncoder K w (s, c) = fluxProbes (fun b => (fourierSample w s b).re) c := rfl
+    have hmul : (fun c => (recordEncoder K u * recordEncoder K v) (s, c)) =
+        fluxProbes (fun b => (fourierSample u s b).re) *
+          fluxProbes (fun b => (fourierSample v s b).re) := by
+      funext c
+      rw [Pi.mul_apply, henc u c, henc v c, ← Pi.mul_apply]
+    rw [hmul, six_flux_products, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_mul,
+      hu s i, hv s j, hu s j, hv s i]
   funext k
-  change lerayMode _ _ = lerayMode _ _
-  congr 1
+  have hdec : recordDecoder K (recordEncoder K u * recordEncoder K v) k =
+      lerayMode k.val fun j => Complex.I * ∑ i, (k.val i : ℂ) *
+        ((∑ s, gridPhase (quadSide K) s (-k.val) *
+            ((unpackFlux (fun c => (recordEncoder K u * recordEncoder K v) (s, c)) i j : ℝ) : ℂ)) /
+          ((3 * K + 1 : ℕ) : ℂ) ^ 3) := rfl
+  rw [equalTimeVertex, hdec]
+  refine congrArg (lerayMode k.val) ?_
   funext j
-  congr 1
+  refine congrArg (fun t => Complex.I * t) ?_
   apply Finset.sum_congr rfl
   intro i _
+  have nz : ((3 * K + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   rw [show (∑ s, gridPhase (quadSide K) s (-k.val) *
-      ((unpackFlux (fun c => (recordEncoder K u * recordEncoder K v) (s,c)) i j : ℝ) : ℂ)) =
-      ((3*K+1 : ℕ) : ℂ)^3 * (cubeFlux u v k i j + cubeFlux u v k j i) by
+      ((unpackFlux (fun c => (recordEncoder K u * recordEncoder K v) (s, c)) i j : ℝ) : ℂ)) =
+      ((3 * K + 1 : ℕ) : ℂ) ^ 3 * (cubeFlux u v k i j + cubeFlux u v k j i) by
     simp only [site, mul_add, Finset.sum_add_distrib, cube_flux_sample]]
-  have nz : ((3*K+1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   rw [mul_div_cancel_left₀ _ (pow_ne_zero 3 nz)]
 
 theorem upper_channel_count (K : ℕ) :

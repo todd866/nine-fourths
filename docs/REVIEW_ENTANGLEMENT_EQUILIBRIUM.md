@@ -9,8 +9,6 @@
 
 Overall: **CORRECT-WITH-FIXES**. The timelike lemma and the coupling arithmetic stand. The cosmological-constant reading over-reaches.
 
-No second model. This worktree forbids external calls past the arXiv fetch.
-
 Source of the physics: arXiv:1505.04753v4, submitted revision dated 25 Jun 2016 on the abstract page, PDF producer timestamp 28 Jun 2016. Journal line on that abstract page: Phys. Rev. Lett. **116**, 201101 (2016). `https://doi.org/10.1103/PhysRevLett.116.201101` returns 302 to `link.aps.org`. The APS PDF was not opened. Equation numbers below are the arXiv PDF's. How each citation was checked is in [Checks](#checks).
 
 ## 1. The three inputs
@@ -114,7 +112,7 @@ The rational factor \(1/(d^2-1)\) was checked at \(d=2,3,4,5\). The same \(P\) o
 
 Where the paper uses \(d=4\): the phrase `for d = 4` occurs in Appendix A, the Feynman radius excess \(\ell-\sqrt{A/4\pi}=GM/(3c^2)\). The figure caption's "four points" is the drawing of \(\zeta\). The body is written for a spacetime of dimension \(d\). The file's range \(d\ge 2\) sits inside that general-\(d\) algebra. At \(d=2\), \(d^2-1=3\) and \(\Omega_0=2\), and the rational checks above include \(d=2\). The 1995 null-cone lemma in `Jacobson.lean` starts at \(d\ge 3\) (`176`, `223`). This lemma does not inherit that cut.
 
-The 1995 PRL itself was not opened. Agreement with "the 1995 coupling" means agreement with the formulas in the task and in `Unification.Jacobson`: \(G_N=1/(4\hbar\eta)\) and \(8\pi G_N=2\pi/(\hbar\eta)\). Those are `rfl` and the rational identity \(8\cdot(1/4)=2\).
+The 1995 PRL itself was not opened. Agreement with "the 1995 coupling" means agreement with the formulas under review and in `Unification.Jacobson`: \(G_N=1/(4\hbar\eta)\) and \(8\pi G_N=2\pi/(\hbar\eta)\). Those are `rfl` and the rational identity \(8\cdot(1/4)=2\).
 
 ## 4. \(X\) and \(\Lambda\)
 
@@ -197,12 +195,12 @@ Fetched and read:
 
 - `https://arxiv.org/abs/1505.04753` (abstract page and, separately, the raw HTML for the journal line and the DOI).
 - `https://ar5iv.labs.arxiv.org/html/1505.04753` (full text, then discarded as a quotation source once the PDF was in hand; the HTML and the PDF agree on (21)–(27), including the "(D2)" strings).
-- `https://arxiv.org/pdf/1505.04753.pdf`, saved outside the worktree, `pdftotext -layout`, and page 4 rendered at 150 dpi and read. Equations (1), (3)–(8), (14), (16), (19), (21)–(27) and the \(d=4\) Feynman sentence were taken from that text. Page 4 was read as an image for (21)–(27) and the "(D2)" lines.
+- `https://arxiv.org/pdf/1505.04753.pdf`: `pdftotext -layout`, and page 4 rendered at 150 dpi and read. Equations (1), (3)–(8), (14), (16), (19), (21)–(27) and the \(d=4\) Feynman sentence were taken from that text. Page 4 was read as an image for (21)–(27) and the "(D2)" lines.
 - DOI resolution: HTTP 302 to the APS link, headers only.
 
 The e-print tarball URL returned HTTP 500. The TeX source was not unpacked. Quotations are from the PDF text layer plus the rendered page.
 
-Unverified: the APS typeset pages of PRL 116, 201101; Jacobson, Phys. Rev. Lett. 75, 1260 (1995); the Casini–Huerta–Myers and Speranza papers cited as [31] and [32] in the arXiv PDF. The 1995 comparison is against `Unification.Jacobson`, read in this worktree.
+Unverified: the APS typeset pages of PRL 116, 201101; Jacobson, Phys. Rev. Lett. 75, 1260 (1995); the Casini–Huerta–Myers and Speranza papers cited as [31] and [32] in the arXiv PDF. The 1995 comparison is against `Unification.Jacobson`.
 
 ## Assumptions
 

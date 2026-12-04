@@ -16,7 +16,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 local notation "M" => Matrix ι ι ℂ
 
 /-- The effects of the given finite-dimensional complex Hilbert space, in Löwner order. -/
-abbrev Effect (ι : Type*) [Fintype ι] [DecidableEq ι] := Set.Icc (0 : Matrix ι ι ℂ) 1
+noncomputable abbrev Effect (ι : Type*) [Fintype ι] [DecidableEq ι] :=
+  Set.Icc (0 : Matrix ι ι ℂ) 1
 
 /-- Busch's effect probability (2003). Additivity applies whenever the sum is an effect. -/
 structure EffectProbability (ι : Type*) [Fintype ι] [DecidableEq ι] where
@@ -129,7 +130,9 @@ theorem exists_record_extension :
   obtain ⟨C, hpos, hadd, hagree⟩ := μ.exists_cone_extension
   have hzero : C 0 = 0 := by simpa using hadd 0 0 le_rfl le_rfl
   have hone : C 1 = 1 := by
-    simpa [μ.normalized] using hagree ⟨1, zero_le_one, le_rfl⟩
+    have h := hagree ⟨(1 : M), zero_le_one, le_rfl⟩
+    rw [μ.normalized] at h
+    simpa using h
   -- Differences of positive operators generate the Hermitian part.
   let part (a : M) : M := realPart a
   let f (a : M) := C (part a)⁺ - C (part a)⁻

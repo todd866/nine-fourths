@@ -198,17 +198,17 @@ variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpac
 operator on the whole space. Finite dimensionality makes `K` complete, so this is
 `K.starProjection`, that is `K.subtypeL ∘L K.orthogonalProjectionOnto`. -/
 noncomputable def finiteShadow [FiniteDimensional 𝕜 V] (K : Submodule 𝕜 V) : V →L[𝕜] V := by
-  haveI : CompleteSpace K := FiniteDimensional.complete 𝕜 K
+  haveI : CompleteSpace K := FiniteDimensional.completeSpace 𝕜 K
   exact K.starProjection
 
 theorem finiteShadow_mem [FiniteDimensional 𝕜 V] (K : Submodule 𝕜 V) (y : V) :
     finiteShadow K y ∈ K := by
-  have : CompleteSpace K := FiniteDimensional.complete 𝕜 K
+  have : CompleteSpace K := FiniteDimensional.completeSpace 𝕜 K
   simp [finiteShadow, K.starProjection_apply_mem y]
 
 theorem finiteShadow_sub_mem_orthogonal [FiniteDimensional 𝕜 V] (K : Submodule 𝕜 V) (y : V) :
     y - finiteShadow K y ∈ Kᗮ := by
-  have : CompleteSpace K := FiniteDimensional.complete 𝕜 K
+  have : CompleteSpace K := FiniteDimensional.completeSpace 𝕜 K
   simp [finiteShadow, K.sub_starProjection_mem_orthogonal y]
 
 /-- The shadow as an orthogonal projection onto a submodule `K`. The readout is `finiteShadow K`,

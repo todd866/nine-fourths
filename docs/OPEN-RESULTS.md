@@ -13,11 +13,11 @@ Let $m(N)$ be the largest such $m$. What is $m(N)$?
 - $m(2k+p)\ge k+p$ when $p\ge1$ and $k\ge p^3$, so $m(N)>\lceil N/2\rceil$ from $N=18$ on and the gain is of order $N^{1/3}$;
 - $m^2\le N^2-N$ and $2m^2-m\lfloor m/2\rfloor\le N^2-1$; so $m(N)$ is exactly $2$ at $N=3$ and at most $N-2$ for $N\ge6$.
 
-**Built now.** `lean/mathlib/Whole/BracketProduct.lean`, `Whole.product_not_through_bracket`: if $P$ is surjective then no such $\psi$ exists. That is the endpoint $m=N$, which the dimension bound already excludes; the value is that the proof is the one to generalise. It fails the moment the first factor can reach the identity matrix. Compiles against the local Mathlib; `verify.sh` not run.
+**Proved in Lean.** `lean/mathlib/Whole/BracketProduct.lean`, `Whole.product_not_through_bracket`: if $P$ is surjective then no such $\psi$ exists. That is the endpoint $m=N$, which the dimension bound already excludes; the value is that the proof is the one to generalise. It fails the moment the first factor can reach the identity matrix. Status: proved and compiled; `verify.sh` was not run.
 
 **Not proved.** Any upper bound between $\lceil N/2\rceil+O(N^{1/3})$ and $N-2$. The value of $m(N)$ for $N=4,5,6$ exactly.
 
-**Next step.** For a restriction with side $m$, let $U=\mathrm{im}\,P$ and $V=\mathrm{im}\,Q$. The lemma's argument generalises if some non-zero $X\in U$ commutes with all of $V$. So the question is a statement about pairs of subspaces of $\mathrm{Mat}_N$ of dimension $m^2$: for how large an $m$ can $U\cap V'$ be zero, where $V'$ is the centraliser of $V$? Start by computing, for $N\le8$, the largest $m$ for which the tensor restriction exists. That is a finite computation over $\mathbb Q$, and it is the first thing to run when a worker is free.
+**Next step.** For a restriction with side $m$, let $U=\mathrm{im}\,P$ and $V=\mathrm{im}\,Q$. The lemma's argument generalises if some non-zero $X\in U$ commutes with all of $V$. So the question is a statement about pairs of subspaces of $\mathrm{Mat}_N$ of dimension $m^2$: for how large an $m$ can $U\cap V'$ be zero, where $V'$ is the centraliser of $V$? Start by computing, for $N\le8$, the largest $m$ for which the tensor restriction exists. That is a finite computation over $\mathbb Q$, and it is the first thing to run.
 
 ## 2. Inverting the field
 
@@ -39,8 +39,8 @@ Let $m(N)$ be the largest such $m$. What is $m(N)$?
 
 ## Order of work
 
-1. Read the Pagliantini paper in full (an hour; no budget needed beyond reading).
-2. Run the finite computation for $m(N)$, $N\le8$, when a worker is free.
-3. The Jacobian-rank computation for the inverse problem, same worker session.
+1. Read the Pagliantini paper in full (about an hour of reading).
+2. Run the finite computation for $m(N)$, $N\le8$.
+3. The Jacobian-rank computation for the inverse problem, by the same computation.
 
 The fourth build on the list, the Strassen step from circuits to products of linear forms in Lean, is unchanged: `Whole/BoolGates.lean` has the gate lemma only.

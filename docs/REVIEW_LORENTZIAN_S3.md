@@ -4,7 +4,7 @@
 
 **Erratum (4 Dec 2026, checked against the arXiv API).** Fix 1 below is wrong. arXiv:0804.4116 is Langevine and Ducasse, *Design and Implementation of a Tracer Driver* (constraint logic programming). The Lorentzian 3-algebra classification is arXiv:0805.4363, as the note originally said, and the note keeps 0805.4363.
 
-Reviewed text: `turbulence-ninefourths/docs/LORENTZIAN_S3.md` in this worktree. Nothing in that note was edited.
+Reviewed text: `turbulence-ninefourths/docs/LORENTZIAN_S3.md`. Nothing in that note was edited.
 
 Theorem 3.2 stands. Under the stated hypotheses, neither \(C^\infty(S^3)\) nor \(C^\infty_0(S^3)\) admits a Lorentzian ternary closure family. The live case is a negative line plus a Euclidean metric 3-Lie algebra, and it dies by the same degree-2 Nambu triple as `TERNARY_S3.md`. The two genuinely Lorentzian indecomposables, \(S_{1,3}\) and \(W(\mathfrak{g})\), do not arise as equivariant surjective images of the record. Hypothesis (N) is a sufficient norm package. It is not the step that excludes those two indecomposables, and the note’s one-sentence account of the Witt factor describes a configuration the earlier lemmas already rule out.
 
@@ -41,7 +41,7 @@ Correction 1 in §1 is also right, and it is the point of the null-plane constru
 
 (I\(_S\)) is the right Ling input for the simple factor. For the note’s signs \(\varepsilon = (-,+,+,+)\), the four brackets in Lemma 2.4 match the general formula, the centre is zero (the \(4\times 4\) centre matrix has trivial kernel), and \(s(S_{1,3}) = S_{1,3}\). The space of ad-invariant symmetric bilinear forms on those structure constants is 1-dimensional, with eigenvalues of both signs in the ratio one negative to three positive. Up to scale the invariant metric is indefinite, signature \((3,1)\) in the note’s convention. The label `th:lorentzian` and the glyph \(S_{1,3}\) were not re-read from the TeX in this pass. The object (I\(_L\)) uses is the object the theorem is about.
 
-This pass did not re-download the PDFs. The worktree has no copy. The bibliographic identity of 0804.4116 used above is the identity under which that classification is cited throughout the literature this note otherwise uses, including as the index-1 input to 0806.3242. The exhaustion itself remains a named theorem. Lemmas 2.1–2.4, which the note proves, were checked directly.
+The PDFs were not re-downloaded for this review. The bibliographic identity of 0804.4116 used above is the identity under which that classification is cited throughout the literature this note otherwise uses, including as the index-1 input to 0806.3242. The exhaustion itself remains a named theorem. Lemmas 2.1–2.4, which the note proves, were checked directly.
 
 ---
 
@@ -112,7 +112,7 @@ Type (L3) and type (L2) are empty as equivariant images, by §2, before consiste
 
 ## Checks
 
-Direct computation, not a second model. This pass did not call another model and did not re-download arXiv.
+The checks below are by direct computation and are not an independent review. arXiv was not re-downloaded.
 
 - All \(5^4\) basis 4-tuples of \(W(\mathfrak{su}(2))\): ad-invariance defect \(0\). All \(5^5\) basis 5-tuples: Fundamental Identity defect \(0\). \([u,e_1,e_2]=e_3\), \([e_1,e_2,e_3]=-v\).
 - Lemma 2.4 centre matrix: singular values \(\sqrt{3},\sqrt{3},\sqrt{3},\sqrt{3}\), kernel dimension \(0\).

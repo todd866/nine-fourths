@@ -1,6 +1,6 @@
 # Hollowness and correctness review, 4 Dec 2026
 
-Read-only pass over the Lean named in the task. No `lake` build and no `verify.sh`, as requested. No `sorry`, `admit`, or `native_decide` appears in these files (the only `axiom` hits are `#print axioms` lines). A second model was not called: the task forbids external services.
+Read-only review of the Lean named below. No `lake` build and no `verify.sh` were run. No `sorry`, `admit`, or `native_decide` appears in these files (the only `axiom` hits are `#print axioms` lines).
 
 Each verdict is about the formal statement. A docstring defect is recorded under the module and does not by itself make the theorem hollow. "Hollow" would mean an unsatisfiable hypothesis, a hypothesis that already is the conclusion, or a definition that forces the claim (a flux that is zero as a definition, a Besov bound that forces the zero field).
 
@@ -104,7 +104,7 @@ Main statements: `ExcludesType`, `ExcludesTypeIn`, `excludesTypeIn_zero_bracket`
 
 ## Assumptions and risks
 
-Proofs were read and not elaborated. A completed Lean proof is only as strong as what the elaborator accepts; this pass did not run one.
+Proofs were read and not elaborated. A completed Lean proof is only as strong as what the elaborator accepts; no elaborator was run for this review.
 
 `energyFluxInf` uses Mathlib's `∑'`, which is defined as `0` when the sum is not summable. Every theorem that concludes a flux bound assumes `IsSquareSummable`, where `summable_modeFluxPair` applies.
 

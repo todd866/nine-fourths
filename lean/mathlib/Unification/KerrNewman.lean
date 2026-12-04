@@ -616,11 +616,15 @@ theorem zamoLapse_tendsto_zero_outerHorizon (pc : BlackHole.PhysicalConstants) {
       (𝓝[>] (outerHorizon pc M a q)) (𝓝 0) := by
   set rplus := outerHorizon pc M a q
   have hA_ne : blMetricA pc M a q rplus θ ≠ 0 := (blMetricA_pos pc hM hsub le_rfl θ).ne'
+  have hnum : Continuous (fun r : ℝ => blSigma a r θ * blDelta pc M a q r) := by
+    unfold blSigma blDelta
+    fun_prop
+  have hden : Continuous (fun r : ℝ => blMetricA pc M a q r θ) := by
+    unfold blMetricA blDelta
+    fun_prop
   have hcont_inner : ContinuousAt
-      (fun r : ℝ => blSigma a r θ * blDelta pc M a q r / blMetricA pc M a q r θ) rplus := by
-    refine ContinuousAt.div ?_ ?_ hA_ne
-    · unfold blSigma blDelta; fun_prop
-    · unfold blMetricA blDelta; fun_prop
+      (fun r : ℝ => blSigma a r θ * blDelta pc M a q r / blMetricA pc M a q r θ) rplus :=
+    hnum.continuousAt.div hden.continuousAt hA_ne
   have hcont : ContinuousAt (fun r : ℝ => zamoLapse pc M a q r θ) rplus :=
     (Real.continuous_sqrt.continuousAt).comp hcont_inner
   rw [← zamoLapse_at_outerHorizon pc hsub θ]

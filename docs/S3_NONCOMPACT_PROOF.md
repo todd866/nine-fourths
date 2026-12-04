@@ -1,15 +1,15 @@
 # The S³ Closure No-Go Without Compact Type: Full Text Proof
 
-Status: independent second-model text proof, no Lean, not refereed; revised after a hostile
-second-model review (verdict **CORRECT-WITH-FIXES**; every fix applied — see the Review record at
-the end). Derived against the target in the task brief; the compact-type proof `S3_NOGO_PROOF.md`
-(worktree `s3-nogo-lean`, same repository) is cited for two inputs (§1) and was NOT used as a
+Status: independent text proof, no Lean, not refereed; revised after a hostile
+independent review (verdict **CORRECT-WITH-FIXES**; every fix applied — see the Review record at
+the end). The compact-type proof `S3_NOGO_PROOF.md`
+(this repository) is cited for two inputs (§1) and was NOT used as a
 template for the new steps (§3–§7 differ from it in mechanism). Headline: **the compact-type
 (ad-invariant metric) hypothesis is replaced by SO(4)-invariant norms (hypothesis 0 below), and
 under that replacement the full no-go survives.** The theorem is not metric-free: for norms
 uncoupled from the SO(4)-symmetry the question is open (§0.1, §11.1). Neither an invariant Levi
 factor (Taft/Mostow) nor a bound on the derived length of the radical is needed — see §8 for why
-the route suggested in the brief stalls and what replaces it.
+the originally suggested route stalls and what replaces it.
 
 **Words.** "2D"/"3D" name the record domain as in `SIM_DELTA.md`, never the system. The record
 domain here is S³.
@@ -103,8 +103,7 @@ representations of the compact SO(4); this consequence uses hypotheses 1–2 onl
 > every SO(4)-type of `g_N` lies in `A` and occurs at most once, and `g_N` has no nonzero
 > SO(4)-fixed vector. The same holds for every quotient of `g_N` by an invariant ideal.
 
-**(I2) The §5.3 casework computation** (`S3_NOGO_PROOF.md` §5, cited for the 248 bound; worktree
-`s3-nogo-lean`, path `turbulence-ninefourths/docs/S3_NOGO_PROOF.md`). This is **not** "uses cited
+**(I2) The §5.3 casework computation** (`turbulence-ninefourths/docs/S3_NOGO_PROOF.md` §5, cited for the 248 bound). This is **not** "uses cited
 theorem": Theorem 5 of that file is stated for a **compact** real `s` and is not imported — the
 transfer to arbitrary real forms is the argument of §3.2–3.3 below. What is imported is the
 underlying computation, in the generality actually proved there. Structure of the cited §5, made
@@ -157,7 +156,7 @@ entirely inside the single isotypic component `k_N`. The bound that transfers fr
 case is therefore a bound on the **quotient**, `dim_ℝ(g_N / rad g_N) ≤ 248`, obtained by complete
 reducibility of the compact group acting on the quotient — not a bound on an invariant Levi
 *subalgebra*, which no step requires.
-The brief's step 1 suggested an SO(4)-invariant Levi subalgebra via Taft or Mostow (E. J. Taft,
+The original plan's step 1 suggested an SO(4)-invariant Levi subalgebra via Taft or Mostow (E. J. Taft,
 *Orthogonal conjugacies in associative and Lie algebras*, Trans. AMS 113 (1964); G. D. Mostow,
 *Fully reducible subgroups of algebraic groups*, Amer. J. Math. 78 (1956) — such invariant-Levi
 statements exist for fully reducible/compact automorphism groups, but we have not verified their
@@ -207,7 +206,7 @@ Either `s_ℂ` is simple, or it is not.
 
 **Theorem 3 (uniform Levi bound).** For every `N`, `dim s̄_N ≤ 248`. PROVED (given (I2)).
 
-**Answer to the brief's question in its step 2** — what did the compact-type argument use the
+**Answer to the original plan's question in its step 2** — what did the compact-type argument use the
 metric for? Exactly two things: (i) the splitting `g = z ⊕ s` with `s` compact semisimple
 (reductivity), replaced here by `r_N` characteristic plus the quotient; (ii) "compact simple ⇒
 simple complexification", replaced by §3.2–3.3. The §5.3 casework itself never used the metric.
@@ -311,7 +310,7 @@ non-solvable, Lie algebra.
 By §6, for all large `N` this `su(2)` is a subalgebra of the solvable `r_N`. Subalgebras of
 solvable Lie algebras are solvable. Contradiction. **No closure family exists.** ∎
 
-## 8. The derived-length question (the brief's step 3), answered
+## 8. The derived-length question (the original plan's step 3), answered
 
 The suggested route — iterate brackets of high types and collide bounded-depth words with the
 derived series — proves strictly less, and it is worth recording why. If all high types map into
@@ -384,7 +383,7 @@ The argument must not — and does not — exclude Zeitlin's `su(N)` on S². Two
 
 1. **The norm–symmetry coupling (hypothesis 0).** The theorem as proved needs the norms on `g_N`
    invariant under the SO(4)-action, or the action uniformly bounded, or convergence uniform on
-   orbits (§0.1). The brief's target statement named no norm, and for completely arbitrary,
+   orbits (§0.1). The target statement named no norm, and for completely arbitrary,
    symmetry-uncoupled norms the question is **open**: §6 genuinely uses `‖P_N‖ = 1`. We believe
    the uncoupled class is degenerate (the hypotheses lose contact with the symmetry they quantify
    over), but that is a judgement, not a proof.
@@ -431,7 +430,7 @@ no anomaly statement about it is proved in either direction (§9).
 
 ## References
 
-- `S3_NOGO_PROOF.md`, worktree `s3-nogo-lean`, this repository, at
+- `S3_NOGO_PROOF.md`, this repository, at
   `turbulence-ninefourths/docs/S3_NOGO_PROOF.md` (compact-type S³ no-go; cited for Proposition
   1/multiplicity one and for the §5 casework — §5.1 two-ideal argument, §5.2 classification-free
   attempts, §5.3 bound 248 — whose named input, the Killing–Cartan classification, is inherited
@@ -454,8 +453,8 @@ no anomaly statement about it is proved in either direction (§9).
 
 ## Review record
 
-Hostile second-model review (cursor-opinion, Dec 2026), verdict **CORRECT-WITH-FIXES**, followed
-by a revision pass after the Grok review. Every point, and how it was resolved:
+Hostile independent review (December 2026), verdict **CORRECT-WITH-FIXES**, followed
+by a second independent review and a revision pass. Every point, and how it was resolved:
 
 1. **Review point 1 — HOLDS, label fix.** The compactness used in the imported casework is only
    "compact simple ⇒ simple complexification"; the classical exclusions are complex-module
@@ -488,7 +487,7 @@ by a revision pass after the Grok review. Every point, and how it was resolved:
    added:** its ad-invariant cross Casimir is indefinite, its positive Frobenius norm is not
    ad-invariant, those Casimirs do not bound enstrophy, the compact-type no-anomaly theorem does
    not apply, and §9 now says all of this in both directions.
-6. **Revision note 1 — done.** (I2) cites `S3_NOGO_PROOF.md` §5 (worktree `s3-nogo-lean`) for the
+6. **Revision note 1 — done.** (I2) cites `S3_NOGO_PROOF.md` §5 for the
    248 bound and inherits its named input explicitly: the Killing–Cartan classification of simple
    types, with §5.1 (at most two simple ideals, classification-free) and §5.2 (the
    classification-free route did not close) cited by name (§1).

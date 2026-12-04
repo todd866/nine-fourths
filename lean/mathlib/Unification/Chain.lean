@@ -670,7 +670,7 @@ theorem unification
 
 end Unification.Chain
 
--- Axiom audit for every theorem proved in Unification.Chain
+-- Foundation audit for every theorem proved in Unification.Chain
 #print axioms Unification.Chain.shiftAction_eq_clockConj
 #print axioms Unification.Chain.pairDataLaw_clocks_shiftEquivariant
 #print axioms Unification.Chain.pairDataLaw_clocks_trilinear_shiftInvariant

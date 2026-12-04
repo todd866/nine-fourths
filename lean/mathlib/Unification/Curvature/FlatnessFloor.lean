@@ -526,7 +526,8 @@ theorem normalAt_alone_not_rnc_bound :
     fun p _ _ => -(1 + (p 0) ^ 2)
   have hsmooth : ∀ a b : Fin 1, ContDiff ℝ ∞ (fun p : Vec 1 => gfn p a b) := by
     intro a b
-    have hcoord : ContDiff ℝ ∞ (fun p : Vec 1 => p 0) := contDiff_apply ℝ ℝ 0
+    have hcoord : ContDiff ℝ ∞ (fun p : Vec 1 => p 0) :=
+      contDiff_apply ℝ (fun _ : Fin 1 => ℝ) 0
     exact (contDiff_const.add (hcoord.pow 2)).neg
   have hsymm : ∀ p : Vec 1, (gfn p).IsSymm := fun p => by
     ext i j

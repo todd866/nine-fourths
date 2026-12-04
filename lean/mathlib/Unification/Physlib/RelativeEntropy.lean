@@ -164,7 +164,8 @@ lemma spectralMap_mat (f : ℝ → ℝ) (A : HermitianMat d ℂ) :
     (A.spectralMap f).mat =
       A.H.eigenvectorUnitary.val *
         Matrix.diagonal (fun i => (f (A.H.eigenvalues i) : ℂ)) *
-        star A.H.eigenvectorUnitary.val := rfl
+        star A.H.eigenvectorUnitary.val := by
+  simp only [spectralMap, mat]
 
 /-- Spectral matrix logarithm (with `Real.log 0 = 0` on the kernel, matching upstream CFC).
 Upstream: `HermitianMat.log`. -/
@@ -195,7 +196,8 @@ lemma inner_spectralMap_eq_doubly_stochastic_sum (A B : HermitianMat d ℂ) (g :
   have hAeq : A.mat = U * Matrix.diagonal (RCLike.ofReal ∘ A.H.eigenvalues) * star U := by
     simpa [Unitary.conjStarAlgAut_apply] using A.H.spectral_theorem
   have hBeq : (B.spectralMap g).mat =
-      V * Matrix.diagonal (fun j => (g (B.H.eigenvalues j) : ℂ)) * star V := rfl
+      V * Matrix.diagonal (fun j => (g (B.H.eigenvalues j) : ℂ)) * star V :=
+    spectralMap_mat g B
   have hC : C = star U * V := rfl
   have hCH : Cᴴ = star V * U := by
     simp [hC, Matrix.conjTranspose_mul, Matrix.star_eq_conjTranspose]
@@ -230,6 +232,7 @@ lemma inner_eq_doubly_stochastic_sum (A B : HermitianMat d ℂ) :
     have hspec : B.mat = B.H.eigenvectorUnitary.val *
         Matrix.diagonal (RCLike.ofReal ∘ B.H.eigenvalues) * star B.H.eigenvectorUnitary.val := by
       simpa [Unitary.conjStarAlgAut_apply] using B.H.spectral_theorem
+    rw [spectralMap_mat]
     exact hspec.symm
   simpa [hBid] using inner_spectralMap_eq_doubly_stochastic_sum A B id
 

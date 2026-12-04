@@ -235,6 +235,8 @@ theorem two_level_energySpread (E : Bool → ℝ) :
   congr 1
   ring
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
 /-- The equal-weight two-level overlap has a cosine envelope at the half-gap frequency. -/
 theorem two_level_overlap_norm (E : Bool → ℝ) (ħ t : ℝ) :
     ‖overlap ProbDist.uniformBit E ħ t‖ =
@@ -254,7 +256,6 @@ theorem two_level_overlap_norm (E : Bool → ℝ) (ħ t : ℝ) :
       _ = _ := by rw [hcos]; ring
   rw [hoverlap, norm_mul, phase_norm, one_mul, Complex.norm_real, Real.norm_eq_abs,
     two_level_energySpread]
-  congr 1
   rcases le_total 0 ((E true - E false) / 2) with h | h
   · rw [abs_of_nonneg h]
   · rw [abs_of_nonpos h, neg_mul, Real.cos_neg]

@@ -1194,8 +1194,7 @@ theorem curl_navierQuad_eq (T : Truncation) {u : ModeField T} (huI : IsIncomp T 
         huI q, add_zero, vorticity_isIncomp T u p, zero_add, smul_sub, smul_smul, smul_smul]
     · simp [cross3_zero_right]
   simp_rw [hterm, Finset.sum_sub_distrib]
-  unfold stretchMode
-  congr 1
+  refine congrArg (· - stretchMode T u k) ?_
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun p _ => ?_
   rw [add_comm p.1 q.1]

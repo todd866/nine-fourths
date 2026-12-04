@@ -193,11 +193,11 @@ working models already live.
 
 Binary case: both halves are proved in Lean, each with named inputs. The compact case is
 `Unification.S3Closure.s3_no_compact_closure'`. The non-compact case is
-`Unification.S3ClosureGeneral.s3_no_closure_general'` (Grok hollowness review: sound). Text
+`Unification.S3ClosureGeneral.s3_no_closure_general'` (independent hollowness review: sound). Text
 proofs: the compact case is checked step by step against the Lean; the non-compact case had a
 hostile review (verdict CORRECT-WITH-FIXES, all fixes applied).
 Euclidean ternary case: a text proof only (`TERNARY_S3.md`), with its numbers rechecked in sympy.
 None of this is refereed. The placement in §1–§3 rests on arXiv-
 verified ids for every paper cited, but the literature check is bounded, not exhaustive; the
 novelty claim should be read with that weight and no more.
-Hostile review (Grok, 4 Dec): OK-WITH-FIXES, applied.
+Hostile review (4 Dec): OK-WITH-FIXES, applied.

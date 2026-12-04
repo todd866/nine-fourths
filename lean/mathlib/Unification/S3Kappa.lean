@@ -56,7 +56,8 @@ a bilinear form vanishing on the complement pairs `Σ` with `κ` times `J`, so
 `-c ⟪Jg, Σ g⟫ ≠ 0` when `c ≠ 0` and `⟪Jg, Jg⟫ ≠ 0`. Pieces 1 and 3 use smooth vector
 fields on `S³` and are not data of `S3RecordModel`. `cross` stays a field of the named input.
 
-Every proof here is complete; `#print axioms` at the end lists only Lean's standard axioms.
+Every proof here is complete, and every theorem rests on Lean's standard logical basis only
+(`propext`, `Classical.choice`, `Quot.sound`).
 -/
 
 set_option maxHeartbeats 2000000

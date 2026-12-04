@@ -694,7 +694,7 @@ end CentralClockSection
 
 end Unification.Clocks
 
--- Axiom audit for every theorem in Unification.Clocks
+-- Foundation audit for every theorem in Unification.Clocks
 #print axioms Unification.Clocks.shiftAction_ne_zero
 #print axioms Unification.Clocks.shiftAction_one
 #print axioms Unification.Clocks.shiftAction_mul

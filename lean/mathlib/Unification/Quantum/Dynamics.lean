@@ -121,9 +121,9 @@ theorem weylMode_mul (N : ℕ) [NeZero N] (m n : ℤ × ℤ) :
   simp only [weylMode, smul_mul_assoc, mul_smul_comm, clockShiftMode_mul, smul_smul,
     Prod.fst_add, Prod.snd_add, Int.cast_add]
   rw [← Int.cast_mul, ZMod.stdAddChar_coe]
-  congr 1
+  refine congrArg (fun z : ℂ => z • clockShiftMode N (↑m.1 + ↑n.1) (↑m.2 + ↑n.2)) ?_
   simp only [← Complex.exp_add, cross, Int.cast_sub, Int.cast_mul]
-  congr 1
+  refine congrArg Complex.exp ?_
   ring
 
 /-- The matrix commutator in symmetric Weyl ordering. At a wrap, replacing the lifted

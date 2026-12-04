@@ -595,7 +595,7 @@ theorem conformal_entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d)
 
 end Unification.EntanglementEquilibrium
 
-/-! ### Axiom audit -/
+/-! ### Foundation audit -/
 
 #print axioms Unification.EntanglementEquilibrium.symm_eq_zero_of_restFrame_vanish
 #print axioms Unification.EntanglementEquilibrium.symm_eq_neg_smul_minkowski_of_restFrame_const

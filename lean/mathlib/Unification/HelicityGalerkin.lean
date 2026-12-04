@@ -608,6 +608,7 @@ lemma helicity_rate_zero (T : Truncation) (γ : EulerTrajectory T) (r : ℝ) :
     simp only [hzero, map_zero, neg_zero]
   rw [e2, e3, add_zero]
 
+set_option maxHeartbeats 600000 in
 /-- **Helicity conservation.** Along every solution of the truncated Euler system the
 helicity is constant. -/
 theorem helicity_conserved (T : Truncation) (γ : EulerTrajectory T) (s t : ℝ) :
@@ -1031,6 +1032,7 @@ lemma enstrophy_rate_zero (T : Truncation) (γ : PlanarTrajectory T) (r : ℝ) :
     rw [iP_swap, key, map_zero]
   simp only [curlU_neg, iP_neg_right, iP_neg_left, key, key2, neg_zero, add_zero]
 
+set_option maxHeartbeats 600000 in
 /-- **On a planar record, enstrophy is conserved.** Along every solution of the truncated
 Euler system with planar data on a planar record domain, the enstrophy
 `∑ |k × û(k)|²` is constant. -/

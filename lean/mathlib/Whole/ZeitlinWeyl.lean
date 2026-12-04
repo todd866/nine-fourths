@@ -26,7 +26,7 @@ theorem weyl_shift_basis {K : Type*} [Field K] [IsAlgClosed K] {N : ℕ} [NeZero
     rw [h,zero_smul] at eq
     exact vn (T.map_eq_zero_iff.mp eq)
   let f (n : ℕ) := (V^n) v
-  have shift (n) : f (n+1) = V (f n) := by simp [f,pow_succ',LinearEquiv.mul_apply]
+  have shift (n) : f (n+1) = V (f n) := by simp [f,pow_succ',mul_apply_eq_comp]
   have eig n : T (f n) = (l*q^n) • f n := by
     induction n with
     | zero => simpa [f] using eq

@@ -704,7 +704,7 @@ theorem h2coherent_satisfiable (d : ℕ) (hd : 0 < d) :
 
 end Unification.Hinge
 
--- Axiom audit for every theorem proved in Unification.Hinge
+-- Foundation audit for every theorem proved in Unification.Hinge
 #print axioms Unification.Hinge.H1.separatingTest_ne_zero
 #print axioms Unification.Hinge.H1.hasTriangleContent
 #print axioms Unification.Hinge.H1.not_simultaneous_diagonal

@@ -63,8 +63,8 @@ circuits valid symbolically in the step size. Remark~\ref{rem:steps} gives the l
 for the quadratic part of the isospectral midpoint step and, with Lean proofs, exponent exactly
 $\omega$ for that step with a fixed number of fixed-point iterations.
 Quadratic Lie--Poisson integration is reached by Pagliantini~\cite{pagliantini} under a
-low-rank state approximation: truncating the vorticity matrix to rank $r$ with $r\ll N$ gives
-$O(N^2r+Nr^2+r^3)$ arithmetic per step, which is $O(N^2)$ for fixed $r$ and cubic again at $r=N$.
+low-rank state approximation: replacing the vorticity matrix by its best rank-$r$ approximation gives
+$O(N^2r)$ arithmetic per nonlinear iteration of her midpoint-type scheme, which is $O(N^2)$ for fixed $r$ and cubic again at $r=N$.
 The barrier above therefore concerns exact full-rank evaluation.
 
 \paragraph{Related work.}

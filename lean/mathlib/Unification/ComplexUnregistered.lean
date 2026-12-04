@@ -354,7 +354,7 @@ example
       have h2 : HasDerivAt (fun x => R x (J v)) (A (R u (J v))) u := hderivR u (J v)
       have hJA_eq : JC (A (R u v)) - A (R u (J v)) = AC (f u) := by
         change (J * A) (R u v) - A (R u (J v)) = A (J (R u v) - R u (J v))
-        rw [hJA.eq, Module.End.mul_apply, map_sub]
+        rw [hJA.eq, mul_apply_eq_comp, map_sub]
       have hsub : HasDerivAt f (JC (A (R u v)) - A (R u (J v))) u := h1.sub h2
       rwa [hJA_eq] at hsub
     have hf_cont : Continuous f :=

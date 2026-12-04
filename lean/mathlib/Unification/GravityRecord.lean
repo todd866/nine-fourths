@@ -682,7 +682,7 @@ theorem Evaporation.mass_cube (E : Evaporation α) {t : ℝ} (ht : t ∈ Ico 0 E
     rw [E.m_zero, mul_zero, sub_zero]
   · obtain ⟨c, hc, hslope⟩ :=
       exists_hasDerivAt_eq_slope (fun t => E.m t ^ 3) (fun _ => -3 * α) h
-        ((E.m_cont.pow 3).mono fun u hu => ⟨hu.1, hu.2.trans ht.2.le⟩)
+        ((E.m_cont.pow 3).mono (Icc_subset_Icc le_rfl ht.2.le))
         (fun u hu => E.hasDerivAt_cube ⟨hu.1, hu.2.trans ht.2⟩)
     rw [E.m_zero, sub_zero, eq_div_iff (ne_of_gt h)] at hslope
     nlinarith

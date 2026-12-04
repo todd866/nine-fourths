@@ -633,7 +633,7 @@ theorem clausius_iff_einstein_standard {M : Type*} {d : ℕ} (hd : 3 ≤ d)
 
 end Unification.Jacobson
 
-/-! ### Axiom Audit -/
+/-! ### Foundation audit -/
 
 #print axioms Unification.Jacobson.minkowskiMatrix_isSymm
 #print axioms Unification.Jacobson.minkowskiMatrix_mul_self

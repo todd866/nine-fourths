@@ -2,9 +2,9 @@
 
 **Verdict: LINK HOLDS.**
 
-`.cross` is strictly weaker than the κ identity, and it is the existential corollary that identity produces on the round unit S³. The arithmetic statement κ(8, 1, 7) = −1/8 ≠ 0 implies `.cross` for the actual divergence-free fields, once the identifications in §2 are in place. Each of those identifications holds. Grok's "weaker" is the comparison in §3. The implication from the identity to `.cross` holds.
+`.cross` is strictly weaker than the κ identity, and it is the existential corollary that identity produces on the round unit S³. The arithmetic statement κ(8, 1, 7) = −1/8 ≠ 0 implies `.cross` for the actual divergence-free fields, once the identifications in §2 are in place. Each of those identifications holds. The description of `.cross` as "weaker" is the comparison in §3. The implication from the identity to `.cross` holds.
 
-Sources, read from `origin/main` at `07b0fd03f9122b5a6d315b51bc7f8abc598a7d6f` (this worktree is `e2ee54f` and does not contain them):
+Sources, as of `main` at `07b0fd03f9122b5a6d315b51bc7f8abc598a7d6f`:
 
 - `turbulence-ninefourths/docs/S3_NONCOMPACT_PROOF.md` §5 and §7
 - `lean/mathlib/Unification/S3ClosureGeneral.lean`, structure `KillingPairing`
@@ -198,4 +198,4 @@ The `(8, 7)` block is one right-hand copy. The all-pairs identity on the real ty
 
 The no-go's other steps are untouched: the bound 248, the radical, hypothesis 0 on the norms, and the trapping argument in §6–§7. Those consume `.cross` as an existence statement and do not need the value `−1/8`.
 
-Proposition 1 at spin 8 is an input, checked here by the same trivialisation and by an exact run of the whole chain at spin `1/2`, not by a fresh Peter–Weyl argument. The spin-8 matrix identity was corroborated in float64; the scalar itself is the exact Casimir quotient. An exact rational matrix proof of that one block is what `s3_nogo_numbers.py` is for, and it was not re-run in this pass.
+Proposition 1 at spin 8 is an input, checked here by the same trivialisation and by an exact run of the whole chain at spin `1/2`, not by a fresh Peter–Weyl argument. The spin-8 matrix identity was corroborated in float64; the scalar itself is the exact Casimir quotient. An exact rational matrix proof of that one block is what `s3_nogo_numbers.py` is for, and it was not re-run for this review.

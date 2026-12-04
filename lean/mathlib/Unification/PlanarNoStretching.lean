@@ -278,7 +278,7 @@ private lemma normalize_self_dot (v : Fin d → ℝ) :
     realDot (normalize v) (normalize v) = if realDot v v = 0 then 0 else 1 := by
   by_cases h : realDot v v = 0
   · rw [normalize_of_zero h, realDot_zero_left, h]
-    exact (if_pos (rfl : (0 : ℝ) = 0)).symm
+    exact (ite_eq_left (rfl : (0 : ℝ) = 0)).symm
   · unfold normalize realDot
     have hsum : ¬ (∑ i : Fin d, v i * v i = 0) := by
       simpa [realDot] using h
@@ -287,8 +287,8 @@ private lemma normalize_self_dot (v : Fin d → ℝ) :
           else v i / Real.sqrt (∑ j : Fin d, v j * v j)) =
         fun i => v i / Real.sqrt (∑ j : Fin d, v j * v j) := by
       ext i
-      exact if_neg hsum
-    rw [hfun, if_neg hsum]
+      exact ite_eq_right hsum
+    rw [hfun, ite_eq_right hsum]
     simp_rw [div_mul_div_comm]
     rw [← Finset.sum_div]
     have hs2 : Real.sqrt (∑ i : Fin d, v i * v i) * Real.sqrt (∑ i : Fin d, v i * v i) =
@@ -322,7 +322,7 @@ private lemma frame_ortho (b1 b2 : Fin d → ℝ) :
   · rw [normalize_of_zero hv, realDot_zero_right]
   · rw [show normalize v2 = fun i => (Real.sqrt (realDot v2 v2))⁻¹ * v2 i by
       ext i
-      rw [normalize, if_neg hv, div_eq_mul_inv]
+      rw [normalize, ite_eq_right hv, div_eq_mul_inv]
       ring]
     rw [realDot_smul_right, horth, mul_zero]
 
@@ -365,7 +365,7 @@ private lemma span_src_normalize (v : Fin d → ℝ) : VecInSpan (normalize v) 0
       have hs := Real.sq_sqrt (realDot_self_nonneg v)
       rw [hz, sq, mul_zero] at hs
       exact hs.symm
-    rw [normalize, if_neg h]
+    rw [normalize, ite_eq_right h]
     simp only [Pi.zero_apply, mul_zero, add_zero]
     exact (mul_div_cancel₀ (v i) hs0).symm
 
@@ -441,8 +441,8 @@ private lemma sum_closedTriads_comp {d : ℕ} (T : TruncD d) (G : T.K × T.K × 
       (fun t : T.K × T.K × T.K => if t.1.1 + t.2.1.1 + t.2.2.1 = 0 then G t else 0)]
   refine Finset.sum_congr rfl fun t _ => ?_
   by_cases h : t.1.1 + t.2.1.1 + t.2.2.1 = 0
-  · rw [if_pos h, if_pos (by rw [hE t]; exact h)]
-  · rw [if_neg h, if_neg (by rw [hE t]; exact h)]
+  · rw [ite_eq_left h, ite_eq_left (by rw [hE t]; exact h)]
+  · rw [ite_eq_right h, ite_eq_right (by rw [hE t]; exact h)]
 
 /-- The sum of a function over the six permutations of a triple. -/
 private def sixSum (G : X × X × X → ℂ) (t : X × X × X) : ℂ :=
@@ -908,7 +908,7 @@ private lemma triForm_eq_zero_of_frame (T : TruncD d) {u : ModeField T} (huI : I
       rw [triadTerm_zero_third T u p q r hr, triadTerm_zero_second T u q r p hr,
         triadTerm_zero_third T u q p r hr, triadTerm_zero_second T u p r q hr]
       linear_combination triadTerm_swap23 T u r p q hpq
-  · push_neg at h0
+  · push Not at h0
     obtain ⟨lp, hlp⟩ := exists_smul_normal h11 h22 h12 (fun hz => h0.1 ((ofW_eq_zero_iff p.1).mp hz))
       (h p).1 (h p).2.1 (h p).2.2 (by rw [← kDot_eq_re_im]; exact huI p)
     obtain ⟨lq, hlq⟩ := exists_smul_normal h11 h22 h12 (fun hz => h0.2.1 ((ofW_eq_zero_iff q.1).mp hz))

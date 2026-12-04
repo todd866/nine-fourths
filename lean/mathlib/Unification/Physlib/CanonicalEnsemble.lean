@@ -539,6 +539,7 @@ lemma deriv_meanEnergyBetaReal [Nonempty ι] (b : ℝ) :
         ∑ i : ι, (𝓒.energy i) ^ 2 * 𝓒.probabilityBetaReal b i :=
   (𝓒.hasDerivAt_meanEnergyBetaReal b).deriv
 
+set_option maxHeartbeats 400000 in
 /-- Fluctuation-dissipation theorem for finite canonical ensembles: `C_V = Var(E) / (k_B T²)`.
 Upstream: `CanonicalEnsemble.fluctuation_dissipation_theorem_finite`. -/
 theorem fluctuation_dissipation_theorem_finite [Nonempty ι] (T : Temperature) (hT : 0 < T.val) :

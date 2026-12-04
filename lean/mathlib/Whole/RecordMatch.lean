@@ -367,10 +367,13 @@ theorem record_decoder_resolved {K : ℕ} (z : RectGrid (quadSide K) × Fin 6 �
     change lerayMode q.val (f q.val) j = conj (lerayMode p.val (f p.val) j)
     rw [reversed,realFlux,leray_conjugate]
   · intro k
-    simpa [modeDivergence, recordDecoder] using leray_solenoidal k.val
-      (fun j => Complex.I * ∑ i, (k.val i : ℂ) *
-        ((∑ s, gridPhase (quadSide K) s (-k.val) * (unpackFlux (fun c => z (s,c)) i j : ℝ)) /
-          ((3*K+1 : ℕ) : ℂ)^3))
+    have hdec : recordDecoder K z k =
+        lerayMode k.val (fun j => Complex.I * ∑ i, (k.val i : ℂ) *
+          ((∑ s, gridPhase (quadSide K) s (-k.val) * (unpackFlux (fun c => z (s,c)) i j : ℝ)) /
+            ((3*K+1 : ℕ) : ℂ)^3)) := rfl
+    simp only [modeDivergence, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+      LinearMap.proj_apply, hdec]
+    exact leray_solenoidal k.val _
 
 /-- The physical vertex maps the resolved velocity space into itself. -/
 noncomputable def resolvedVertex (K : ℕ) (u v : resolvedVelocities K) : resolvedVelocities K :=

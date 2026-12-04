@@ -455,7 +455,8 @@ private theorem sum_zpow_fin_eq_zero_of_not_dvd {N : ℕ} {ζ : ℂ}
     (∑ l : Fin N, (ζ ^ d) ^ l.val) = 0 := by
   have hne : ζ ^ d ≠ 1 := fun h => hd ((hζ.zpow_eq_one_iff_dvd d).mp h)
   have hp : (ζ ^ d) ^ N = 1 := by
-    rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, hζ.pow_eq_one, one_zpow]
+    rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, zpow_natCast,
+      hζ.pow_eq_one, _root_.one_zpow]
   rw [Fin.sum_univ_eq_sum_range]
   exact (mul_eq_zero.mp (by rw [geom_sum_mul, hp, sub_self])).resolve_right (sub_ne_zero.mpr hne)
 
@@ -486,17 +487,17 @@ theorem centeredLaplacian_one_eq_zero {N : ℕ} [NeZero N] {ζ : ℂ}
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       have hx : ζ ^ i.val / ζ ^ l.val = ζ ^ ((i.val : ℤ) - (l.val : ℤ)) := by
-        rw [div_eq_mul_inv, ← zpow_natCast, ← zpow_natCast, ← zpow_neg, ← zpow_add₀ hζ₀,
+        rw [div_eq_mul_inv, ← zpow_natCast, ← zpow_natCast, ← _root_.zpow_neg, ← zpow_add₀ hζ₀,
           sub_eq_add_neg]
       have hp1 : ((ζ ^ i.val / ζ ^ l.val) ^ (N / 2))⁻¹ =
           ζ ^ (-(((i.val : ℤ) - (l.val : ℤ)) * ((N / 2 : ℕ) : ℤ))) := by
-        rw [hx, ← zpow_natCast, ← zpow_mul, ← zpow_neg]
+        rw [hx, ← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_neg]
       have hp2 : (ζ ^ i.val / ζ ^ l.val) ^ k =
           ζ ^ (((i.val : ℤ) - (l.val : ℤ)) * (k : ℤ)) := by
-        rw [hx, ← zpow_natCast, ← zpow_mul]
+        rw [hx, ← zpow_natCast, ← _root_.zpow_mul]
       have hp3 : (ζ ^ (((N / 2 : ℕ) : ℤ) - (k : ℤ))) ^ l.val =
           ζ ^ ((((N / 2 : ℕ) : ℤ) - (k : ℤ)) * (l.val : ℤ)) := by
-        rw [← zpow_natCast, ← zpow_mul]
+        rw [← zpow_natCast, ← _root_.zpow_mul]
       have hexp :
           -(((i.val : ℤ) - (l.val : ℤ)) * ((N / 2 : ℕ) : ℤ)) +
               ((i.val : ℤ) - (l.val : ℤ)) * (k : ℤ) =

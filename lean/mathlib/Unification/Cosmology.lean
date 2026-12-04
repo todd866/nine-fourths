@@ -896,39 +896,43 @@ theorem gibbonsHawkingBath_kT (pc : BlackHole.PhysicalConstants) {Λ : ℝ} (hΛ
     (gibbonsHawkingBath pc Λ hΛ).kT = pc.kB * gibbonsHawkingTemp pc Λ :=
   rfl
 
+set_option maxHeartbeats 600000 in
 theorem hasDerivAt_gibbonsHawkingHeatOfBits (pc : BlackHole.PhysicalConstants) {Λ : ℝ}
     (hΛ : 0 < Λ) :
     HasDerivAt (gibbonsHawkingHeatOfBits pc Λ)
       (pc.kB * gibbonsHawkingTemp pc Λ * Real.log 2) (deSitterBits pc Λ) := by
   have hlin : HasDerivAt (fun N : ℝ => N * (pc.kB * Real.log 2))
       (pc.kB * Real.log 2) (deSitterBits pc Λ) := by
-    simpa using (hasDerivAt_id (deSitterBits pc Λ)).mul_const (pc.kB * Real.log 2)
+    simpa only [id_eq, one_mul] using
+      (hasDerivAt_id (deSitterBits pc Λ)).mul_const (pc.kB * Real.log 2)
   have hval : deSitterBits pc Λ * (pc.kB * Real.log 2) = deSitterEntropy pc Λ := by
     unfold deSitterBits
     exact div_mul_cancel₀ _ (mul_pos pc.hkB (Real.log_pos one_lt_two)).ne'
-  have hcomp :=
-    (hval ▸ deSitter_first_law_hasDerivAt pc hΛ).comp (deSitterBits pc Λ) hlin
-  have hd : gibbonsHawkingTemp pc Λ * (pc.kB * Real.log 2) =
-      pc.kB * gibbonsHawkingTemp pc Λ * Real.log 2 := by ring
-  rw [hd] at hcomp
-  exact hcomp
+  have hcomp : HasDerivAt (gibbonsHawkingHeatOfBits pc Λ)
+      ((pc.kB * Real.log 2) • gibbonsHawkingTemp pc Λ) (deSitterBits pc Λ) :=
+    (deSitter_first_law_hasDerivAt pc hΛ).scomp_of_eq (deSitterBits pc Λ) hlin hval.symm
+  refine hcomp.congr_deriv ?_
+  rw [smul_eq_mul]
+  ring
 
+set_option maxHeartbeats 600000 in
 theorem hasDerivAt_deSitterEnergyOfBits (pc : BlackHole.PhysicalConstants) {Λ : ℝ}
     (hΛ : 0 < Λ) :
     HasDerivAt (deSitterEnergyOfBits pc)
       ((pc.kB * gibbonsHawkingTemp pc Λ * Real.log 2) / 2) (deSitterBits pc Λ) := by
   have hlin : HasDerivAt (fun N : ℝ => N * (pc.kB * Real.log 2))
       (pc.kB * Real.log 2) (deSitterBits pc Λ) := by
-    simpa using (hasDerivAt_id (deSitterBits pc Λ)).mul_const (pc.kB * Real.log 2)
+    simpa only [id_eq, one_mul] using
+      (hasDerivAt_id (deSitterBits pc Λ)).mul_const (pc.kB * Real.log 2)
   have hval : deSitterBits pc Λ * (pc.kB * Real.log 2) = deSitterEntropy pc Λ := by
     unfold deSitterBits
     exact div_mul_cancel₀ _ (mul_pos pc.hkB (Real.log_pos one_lt_two)).ne'
-  have hcomp :=
-    (hval ▸ hasDerivAt_deSitterEnergyOfEntropy pc hΛ).comp (deSitterBits pc Λ) hlin
-  have hd : (gibbonsHawkingTemp pc Λ / 2) * (pc.kB * Real.log 2) =
-      (pc.kB * gibbonsHawkingTemp pc Λ * Real.log 2) / 2 := by ring
-  rw [hd] at hcomp
-  exact hcomp
+  have hcomp : HasDerivAt (deSitterEnergyOfBits pc)
+      ((pc.kB * Real.log 2) • (gibbonsHawkingTemp pc Λ / 2)) (deSitterBits pc Λ) :=
+    (hasDerivAt_deSitterEnergyOfEntropy pc hΛ).scomp_of_eq (deSitterBits pc Λ) hlin hval.symm
+  refine hcomp.congr_deriv ?_
+  rw [smul_eq_mul]
+  ring
 
 /-- A single-bit erasure process coupled to `gibbonsHawkingBath` delivering heat equal to the
     exact Gibbons–Hawking per-bit horizon heat `dQ_GH / dN = k_B T_GH ln 2`. -/

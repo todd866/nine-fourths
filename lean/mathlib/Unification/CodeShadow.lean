@@ -911,7 +911,7 @@ theorem intelligence_resists_decoherence_nineFourths
 
 end Unification.CodeShadow
 
--- Axiom audit for every theorem proved in this module:
+-- Foundation audit for every theorem proved in this module:
 #print axioms Unification.CodeShadow.hasProductRankLe_lawSlices
 #print axioms Unification.CodeShadow.hasProductRankLe_mono
 #print axioms Unification.CodeShadow.hasBorderRankLe_of_productRankLe

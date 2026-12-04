@@ -451,7 +451,7 @@ theorem fluid_full_register_bound [NeZero M] {ι : Type*} [Fintype ι]
     (encode : ZMod M → EuclideanSpace ℂ ι) (h : Orthonormal ℂ encode) :
     M ≤ Fintype.card ι ∧ (1 < M → 2 ^ (Nat.clog 2 M - 1) < Fintype.card ι) := by
   have hd : M ≤ Fintype.card ι := by simpa using modulus_le_dimension encode h
-  exact ⟨hd, fun hM => (Nat.pow_pred_clog_lt_self (by decide : 1 < 2) hM).trans_le hd⟩
+  exact ⟨hd, fun hM => (Nat.pow_pred_clog_lt_self 2 hM).trans_le hd⟩
 
 end Dimension
 

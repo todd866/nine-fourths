@@ -1366,7 +1366,8 @@ private theorem sum_char2D_axis {m : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ m
   · simp [hd, (hζ.zpow_eq_one_iff_dvd d).mpr hd]
   · have hne : ζ ^ d ≠ 1 := fun h => hd ((hζ.zpow_eq_one_iff_dvd d).mp h)
     have hp : (ζ ^ d) ^ m = 1 := by
-      rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, hζ.pow_eq_one, one_zpow]
+      rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, zpow_natCast,
+        hζ.pow_eq_one, _root_.one_zpow]
     rw [ite_eq_right hd, Fin.sum_univ_eq_sum_range]
     exact (mul_eq_zero.mp (by rw [geom_sum_mul, hp, sub_self])).resolve_right (sub_ne_zero.mpr hne)
 

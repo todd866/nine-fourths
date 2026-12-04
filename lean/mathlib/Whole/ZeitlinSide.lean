@@ -23,13 +23,19 @@ variable {R : Type*} [CommRing R] {N m : ℕ}
 def rowSelector (I : Fin m → Fin N) : Matrix (Fin m) (Fin N) R :=
   of fun i k => if I i = k then 1 else 0
 
+set_option backward.isDefEq.respectTransparency false in
 theorem selected_rows {n : Type*} (I : Fin m → Fin N) (A : Matrix (Fin N) n R) (i j) :
     (rowSelector (R := R) I * A) i j = A (I i) j := by
-  simp [rowSelector, mul_apply, ite_mul]
+  rw (config := { transparency := .default }) [Matrix.mul_apply]
+  simp only [rowSelector, Matrix.of_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
 
+set_option backward.isDefEq.respectTransparency false in
 theorem selected_cols {n : Type*} (J : Fin m → Fin N) (A : Matrix n (Fin N) R) (i j) :
     (A * (rowSelector (R := R) J)ᵀ) i j = A i (J j) := by
-  simp [rowSelector, mul_apply, mul_ite]
+  rw (config := { transparency := .default }) [Matrix.mul_apply]
+  simp only [Matrix.transpose_apply, rowSelector, Matrix.of_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- The three lift properties (i)–(iii) from Proposition Side ⌊N/2⌋. -/
 structure SideLift (Δ : Square N R →ₗ[R] Square N R) (I J : Fin m → Fin N) where
@@ -38,6 +44,7 @@ structure SideLift (Δ : Square N R →ₗ[R] Square N R) (I J : Fin m → Fin N
   cols : ∀ X k j, lift X k (J j) = 0
   block : ∀ X i j, Δ (lift X) (I i) (J j) = X i j
 
+set_option backward.isDefEq.respectTransparency false in
 /-- One linear encoding and one commutator evaluation recover the matrix product. -/
 theorem sideLift_one_evaluation (Δ : Square N R →ₗ[R] Square N R)
     (I J : Fin m → Fin N) (distinct : ∀ i j, I i ≠ J j) (hj : Function.Injective J)
@@ -55,7 +62,8 @@ theorem sideLift_one_evaluation (Δ : Square N R →ₗ[R] Square N R)
   have vv : V * Vᵀ = 1 := by
     ext i j
     rw [show V = rowSelector J from rfl, selected_rows]
-    simp [rowSelector, hj.eq_iff, one_apply, eq_comm]
+    rw (config := { transparency := .default }) [Matrix.one_apply]
+    simp [rowSelector, Matrix.transpose_apply, Matrix.of_apply, hj.eq_iff, eq_comm]
   have uc : U * C = 0 := by simp [C, ← Matrix.mul_assoc, uv]
   have cv : C * Vᵀ = Vᵀ * Y := by simp [C, Matrix.mul_assoc, vv]
   have rows Z : U * H.lift Z = 0 := by ext; simp [U, selected_rows, H.rows]
@@ -133,7 +141,7 @@ theorem odd_stencil_half_lift (Δ : Square (2*m+1) K →ₗ[K] Square (2*m+1) K)
     intro H hz
     have solve (p : ℕ) : ∀ i : Fin m, i.val = p → ∀ j, H i j = 0 := by
       induction p using Nat.strong_induction_on with
-      | h p ih =>
+      | ind p ih =>
         intro i hi j
         have eq := congrArg (fun M : Square m K => M i j) hz
         change Δ (oddPlacement H) (evenRow i) (oddRow j) = 0 at eq

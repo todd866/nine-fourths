@@ -59,7 +59,8 @@ noncomputable section
 
 /-- Coordinate projection `p ↦ p i` as a smooth scalar field on `ℝ⁴`. -/
 def coord (i : Fin 4) : Scalar 4 :=
-  ⟨fun p => p i, (contDiff_apply ℝ ℝ i : ContDiff ℝ ∞ fun p : Vec 4 => p i)⟩
+  ⟨fun p => p i,
+    (contDiff_apply ℝ (fun _ => ℝ) i : ContDiff ℝ ∞ fun p : Vec 4 => p i)⟩
 
 /-- Coordinate partial derivative of a coordinate function. -/
 @[simp] theorem D_coord (j i : Fin 4) :
@@ -79,7 +80,9 @@ def coord (i : Fin 4) : Scalar 4 :=
 
 /-- Lift a smooth 1D profile `k(u)` along the retarded-time coordinate `u = p 0`. -/
 def liftU (k : ℝ → ℝ) (hk : ContDiff ℝ ∞ k) : Scalar 4 :=
-  ⟨fun p => k (p 0), (hk.comp (contDiff_apply ℝ ℝ 0) : ContDiff ℝ ∞ fun p : Vec 4 => k (p 0))⟩
+  ⟨fun p => k (p 0),
+    (hk.comp (contDiff_apply ℝ (fun _ => ℝ) (0 : Fin 4)) :
+      ContDiff ℝ ∞ fun p : Vec 4 => k (p 0))⟩
 
 @[simp] theorem ev_liftU (k : ℝ → ℝ) (hk : ContDiff ℝ ∞ k) (p : Vec 4) :
     ev p (liftU k hk) = k (p 0) := rfl

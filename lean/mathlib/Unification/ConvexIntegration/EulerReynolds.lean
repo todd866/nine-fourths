@@ -1131,8 +1131,10 @@ lemma deriv_fourier_one_re (z : ℂ) : (z * (2 * Real.pi * Complex.I)).re = -(2 
 
 /-- Derivative of `s ↦ exp (s c)` on the complex line. -/
 lemma hasDerivAt_exp_line (c s : ℂ) :
-    HasDerivAt (fun s : ℂ => Complex.exp (s * c)) (Complex.exp (s * c) * c) s :=
-  ((Complex.hasDerivAt_exp (s * c)).comp s ((hasDerivAt_id s).mul_const c)).congr_deriv (by ring)
+    HasDerivAt (fun s : ℂ => Complex.exp (s * c)) (Complex.exp (s * c) * c) s := by
+  have h : HasDerivAt (fun z : ℂ => z * c) c s := by
+    simpa only [id_eq, one_mul] using (hasDerivAt_id s).mul_const c
+  exact (Complex.hasDerivAt_exp (s * c)).comp s h
 
 lemma hasDerivAt_cosCircle (x : AddCircle (1 : ℝ)) :
     HasDerivAt (fun s : ℝ => cosCircle (x + QuotientAddGroup.mk s)) (cosCircleDer x) 0 := by

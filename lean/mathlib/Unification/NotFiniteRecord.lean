@@ -4,7 +4,7 @@ import Unification.InfiniteWhole
 /-!
 # A Whole with the Dissipative Anomaly Is Not a Faithful Finite Structure in Its Record
 
-Owner's target statement (4 Dec 2026): *a whole with the dissipative anomaly cannot be a faithful
+Target statement (4 Dec 2026): *a whole with the dissipative anomaly cannot be a faithful
 finite structure living in its record*. This module assembles it from Lean that already exists.
 It proves nothing new about either half; its work is to state both halves in one vocabulary and
 put them under one anomaly hypothesis.
@@ -49,7 +49,7 @@ a hypothesis of (A), or the reverse, would need a bridge that does not exist in 
 
 - **The S³ no-go for SO(4)-invariant norms.** (A) removes only closures of compact type. That a
   whole on the record domain S³ has no closure family at all, compact or not, once the norms are
-  SO(4)-invariant, is a text proof in `docs/S3_NONCOMPACT_PROOF.md` (second-model text proof,
+  SO(4)-invariant, is a text proof in `docs/S3_NONCOMPACT_PROOF.md` (independent text proof,
   not refereed), being formalised. With that piece the first conjunct of (C) strengthens from
   "no closure of compact type" to "no closure family".
 - **The anomaly itself.** The floor `HasUniformAnomalyFloor l g S T` is a hypothesis here. That a

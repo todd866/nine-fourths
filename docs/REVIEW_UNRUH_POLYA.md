@@ -5,7 +5,7 @@
 | `Unification/Unruh.lean`, with `JACOBSON.md` §7 and the Unruh row of `BRIDGES.md` | **CORRECT-WITH-FIXES** |
 | `Unification/Polya.lean`, with its row in `BRIDGES.md` | **CORRECT-WITH-FIXES** |
 
-Read from this worktree. No second model: the task forbids external services. Every bibliographic item named below is **unverified**: this pass did not resolve a DOI or an arXiv id. No `sorry`, `admit`, or `native_decide` occurs in either Lean file. Both files end in `#print axioms` lines; those commands were not run, and there was no `lake` build.
+Every bibliographic item named below is **unverified**: no DOI or arXiv id was resolved. No `sorry`, `admit`, or `native_decide` occurs in either Lean file. Both files end in `#print axioms` lines; those commands were not run for this review, and there was no `lake` build.
 
 ## Unruh
 
@@ -64,8 +64,8 @@ Python enumeration, local, no network:
 
 ## Assumptions
 
-The merged Lean is assumed to typecheck. The numeric checks test closed forms and sampled inequalities. They do not replay every `field` step in `multinomial_le_balanced` (`885–903`) or in `gibbs_iff_unruhTemperature` (`354–378`). `sum_range_choose_sq` is read as `∑_{i < n+1} (n.choose i)^2 = (2n).choose n`; the `n ≤ 7` enumeration checks the conclusion of `returnProbEven_two` either way.
+The Lean on `main` is assumed to typecheck. The numeric checks test closed forms and sampled inequalities. They do not replay every `field` step in `multinomial_le_balanced` (`885–903`) or in `gibbs_iff_unruhTemperature` (`354–378`). `sum_range_choose_sq` is read as `∑_{i < n+1} (n.choose i)^2 = (2n).choose n`; the `n ≤ 7` enumeration checks the conclusion of `returnProbEven_two` either way.
 
-`JACOBSON.md:13` says Lean `v4.34.1` checked the theorems, with no axioms beyond `propext`, `Classical.choice` and `Quot.sound`. This pass did not run that check.
+`JACOBSON.md:13` says Lean `v4.34.1` checked the theorems, with no axioms beyond `propext`, `Classical.choice` and `Quot.sound`. That check was not run for this review.
 
 Unruh 1976, Bisognano–Wichmann 1975 and 1976, Jacobson 1995, Hawking 1975, Gibbons–Hawking 1977, Pólya 1921, and Feller, *An Introduction to Probability Theory and Its Applications*, Volume I, Chapter XIII, are **unverified** here.

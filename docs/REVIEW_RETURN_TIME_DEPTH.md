@@ -2,7 +2,7 @@
 
 **Verdict: CORRECT-WITH-FIXES**
 
-Reviewed text: `turbulence-ninefourths/docs/RETURN_TIME_DEPTH.md` in this worktree at `e4694d92`. Read against `lean/mathlib/Unification/BathLeak.lean` and `Unification/ShadowLeak.lean`, and against `Hierarchy.common_period_iff_rational_ratios` and `Hierarchy.no_return_of_irrational_ratio` in `Unification/Scale.lean`. The Lean files were read only.
+Reviewed text: `turbulence-ninefourths/docs/RETURN_TIME_DEPTH.md` at revision `e4694d92`. Read against `lean/mathlib/Unification/BathLeak.lean` and `Unification/ShadowLeak.lean`, and against `Hierarchy.common_period_iff_rational_ratios` and `Hierarchy.no_return_of_irrational_ratio` in `Unification/Scale.lean`. The Lean files were read only.
 
 The proofs of Theorems 2.1, 2.4, 2.5, 3.1, 3.2, 3.3 and 3.4 are correct, and the constants in those displays are valid under the hypotheses printed with them. Lemma 2.2, Proposition 2.3, Proposition 3.5, Lemma 3.6, Lemma 3.7 and Theorem 3.8 were checked as well, because the headline sits on them. Nothing in the note puts a return inside a time that stays bounded as the depth grows, apart from the completely resonant bath, which the note already excludes from the depth claim.
 

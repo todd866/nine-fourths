@@ -234,7 +234,7 @@ variable {G : Type*} [Group G] {X : Type*} [NormedAddCommGroup X] [InnerProductS
 
 theorem act_mul_inv {V : Type*} [AddCommGroup V] [Module ℝ V] (ρ : G →* (V →ₗ[ℝ] V)) (σ : G)
     (x : V) : ρ σ (ρ σ⁻¹ x) = x := by
-  rw [← Module.End.mul_apply, ← map_mul, mul_inv_cancel, map_one, Module.End.one_apply]
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
 
 /-- `π_N ∘ p_N` is equivariant. -/
 theorem projD_p_equivariant (F : CompactClosure M g) (N : ℕ) (σ : G) (f : X) :

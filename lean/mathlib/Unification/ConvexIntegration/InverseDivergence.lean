@@ -1284,7 +1284,7 @@ theorem hasDerivAt_evalV_line {V : Type*} [NormedAddCommGroup V] [NormedSpace �
             Complex.exp (2 * π * Complex.I * ((∑ j, ξ j * x j : ℝ) : ℂ))) * (2 * π * Complex.I * (ξ i : ℂ)) := by
       ring
     rw [hs, ← Complex.exp_add]
-    congr 1
+    apply congrArg (fun z : ℂ => z • f ξ)
     ring
   simp only [heq]
   rw [hval]

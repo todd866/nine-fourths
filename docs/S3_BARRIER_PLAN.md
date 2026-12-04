@@ -417,7 +417,7 @@ further example.
 
 ## 4. Lean stages
 
-Recommended job: one new file, no edits to the no-go files, no PDE, no attempt to
+Recommended stage: one new file, no edits to the no-go files, no PDE, no attempt to
 discharge `MultiplicityOne` or `KillingPairing`. The file is a named wrapper so a later
 change cannot silently upgrade the no-go into a regularity theorem. If the wrapper is
 not wanted, the mathematical content of this plan is already in
@@ -494,7 +494,7 @@ without consistency, and they are not S³.
 ### Explicitly not stages
 
 - A coercion `CompactClosure → GeneralClosure`. Needs an isometry from ad-invariance.
-  Not required to say the class is empty. A separate job, on the order of one or two
+  Not required to say the class is empty. A separate piece of work, on the order of one or two
   hundred lines if it is done at all, and it is not part of the barrier.
 - An instance of `S3RecordModel` on a concrete `SVect(S³)`. The header of
   `ClosureRigidity.lean` already records that mathlib does not have the `SU(2)`

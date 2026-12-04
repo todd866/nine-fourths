@@ -1563,7 +1563,7 @@ end
 
 end Unification.FeedbackBound
 
--- Axiom audit for every theorem proved in Unification.FeedbackBound
+-- Foundation audit for every theorem proved in Unification.FeedbackBound
 #print axioms Unification.FeedbackBound.klDiv_eq_sum_klFun
 #print axioms Unification.FeedbackBound.klDiv_nonneg
 #print axioms Unification.FeedbackBound.klDiv_eq_zero_iff

@@ -61,10 +61,10 @@ private theorem historyKernel_succ_shift (C : V →ₗ[K] W) (T : V →ₗ[K] V)
   constructor
   · intro h
     exact ⟨by simpa using h 0 (Nat.zero_lt_succ m),
-      fun j hj => by simpa only [pow_succ, Module.End.mul_apply] using h (j + 1) (by omega)⟩
+      fun j hj => by simpa only [pow_succ, mul_apply_eq_comp] using h (j + 1) (by omega)⟩
   · rintro ⟨h₀, h⟩ (_ | j) hj
     · simpa using h₀
-    · simpa only [pow_succ, Module.End.mul_apply] using h j (by omega)
+    · simpa only [pow_succ, mul_apply_eq_comp] using h j (by omega)
 
 /-- A predictor exists exactly when equal histories force equal next readings. -/
 theorem history_predictor_iff (C : V →ₗ[K] W) (T : V →ₗ[K] V) (m : ℕ) :
@@ -218,7 +218,7 @@ theorem finiteDim_has_invariant_line {V : Type*} [NormedAddCommGroup V] [NormedS
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
   let S := Submodule.span ℂ {v}
   have hr : Module.finrank ℂ S = 1 := finrank_span_singleton hv.2
-  refine ⟨S, hr, S.closed_of_finiteDimensional, ?_, ?_, ?_⟩
+  refine ⟨S, hr, S.isClosed_of_finiteDimensional, ?_, ?_, ?_⟩
   · intro h
     have : Module.finrank ℂ (⊥ : Submodule ℂ V) = 1 := h ▸ hr
     simp at this

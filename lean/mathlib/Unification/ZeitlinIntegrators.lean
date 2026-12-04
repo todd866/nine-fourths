@@ -652,7 +652,7 @@ private theorem doubleCommTorus_conj_twistedStencil {ζ : ℂ} (hz : IsPrimitive
     induction k generalizing i with
     | zero => simp
     | succ k ih =>
-      rw [pow_succ', LinearEquiv.mul_apply, hV_apply, ih, succ_nsmul]
+      rw [pow_succ', mul_apply_eq_comp, hV_apply, ih, succ_nsmul]
       congr 1
       abel
   have hperiod : V_equiv ^ N = 1 := by

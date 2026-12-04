@@ -153,7 +153,7 @@ theorem contDiff_dotProduct (k : Fin d → ℤ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (fun (x : Fin d → ℝ) => ((toR k ⬝ᵥ x : ℝ) : ℂ)) := by
   have h1 : ContDiff ℝ n (fun (x : Fin d → ℝ) => ∑ i : Fin d, (k i : ℝ) * x i) :=
     ContDiff.sum (f := fun (i : Fin d) (x : Fin d → ℝ) => (k i : ℝ) * x i)
-      (fun i _ => contDiff_const.mul (contDiff_apply ℝ ℝ i))
+      (fun i _ => contDiff_const.mul (contDiff_apply ℝ (fun _ => ℝ) i))
   have h2 : ContDiff ℝ n (fun (x : Fin d → ℝ) => toR k ⬝ᵥ x) := h1
   exact Complex.ofRealCLM.contDiff.comp h2
 

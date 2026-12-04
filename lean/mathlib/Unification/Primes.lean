@@ -1021,7 +1021,7 @@ For any square matrix `A` over a commutative `ℚ`-algebra `R`,
 `det(1 - X • A) * exp(∑_{k ≥ 1} (tr(A^k) / k) X^k) = 1`. -/
 theorem detOneSubXSMul_mul_matrixZetaSeries [CommRing R] [Algebra ℚ R] (A : Matrix V V R) :
     detOneSubXSMul A * matrixZetaSeries A = 1 := by
-  have _ : IsAddTorsionFree R := IsAddTorsionFree.of_module_rat R
+  have _ : HasUniqueDiv R := HasUniqueDiv.of_module_rat R
   refine PowerSeries.derivative.ext ?_ ?_
   · rw [Derivation.leibniz, derivative_one, smul_eq_mul, smul_eq_mul]
     unfold matrixZetaSeries

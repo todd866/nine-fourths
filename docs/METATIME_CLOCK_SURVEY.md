@@ -12,9 +12,9 @@ Two symbol warnings before the citations. In the Navier–Stokes sentence, \(t\)
 
 ## What was opened
 
-Crossref, OpenAlex, and Semantic Scholar were queried on 4 December 2026. The Indiana University Mathematics Journal page for the 1987 Giga–Kohn paper was opened. The arXiv API returned HTTP 429, so arXiv identifiers below are those carried by Semantic Scholar or OpenAlex records, not pages re-fetched from arXiv. Cursor’s web-search tool was rejected in this session. Keyword searches in OpenAlex for a registration clock, a measurement clock scaled by degrees of freedom, and a self-similar registration time returned unrelated top hits; that is not a proof that no such paper exists. Abstracts were used where the databases returned them. Theorem statements for older papers are the statements those papers are cited for; the PDFs were not re-read. Anything still unchecked is marked.
+Crossref, OpenAlex, and Semantic Scholar were queried on 4 December 2026. The Indiana University Mathematics Journal page for the 1987 Giga–Kohn paper was opened. The arXiv API returned HTTP 429, so arXiv identifiers below are those carried by Semantic Scholar or OpenAlex records, not pages re-fetched from arXiv. Keyword searches in OpenAlex for a registration clock, a measurement clock scaled by degrees of freedom, and a self-similar registration time returned unrelated top hits; that is not a proof that no such paper exists. Abstracts were used where the databases returned them. Theorem statements for older papers are the statements those papers are cited for; the PDFs were not re-read. Anything still unchecked is marked.
 
-DOIs for Landauer (1961), Margolus–Levitin (1998), Lloyd (2000), and Bekenstein (1981) are taken from `turbulence-ninefourths/metatime/CITATIONS_CHECKED.md` and were not re-queried today.
+DOIs for Landauer (1961), Margolus–Levitin (1998), Lloyd (2000), and Bekenstein (1981) are taken from `turbulence-ninefourths/metatime/CITATIONS_CHECKED.md` and were not re-queried.
 
 ## The exponent the claim is using
 

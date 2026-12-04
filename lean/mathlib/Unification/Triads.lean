@@ -1837,7 +1837,7 @@ theorem truncated_navierStokes_carries_triangle_content (T : Truncation) (hsub :
 /-- Explicit physical hypothesis bridging the proved finite-truncation mathematics (I1)–(I5)
     to Hinge Hypothesis `(H1)` for continuum 3D turbulent flows:
 
-    - **Proved above (zero physical axioms)**: for every finite Fourier truncation `T` with
+    - **Proved above (no physical assumptions)**: for every finite Fourier truncation `T` with
       `witnessK ⊆ T.K` and every viscosity `ν ∈ ℝ`, the incompressible 3D Navier–Stokes
       interaction is a closed-triad form invariant under spatial translations, untouched by
       linear viscosity under polarisation, incapable of registering single-mode Fourier phases

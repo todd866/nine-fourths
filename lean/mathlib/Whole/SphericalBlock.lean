@@ -130,11 +130,13 @@ theorem stencil_skew (w : Index n U → ℝ) (c : ℝ) (next prev : Index n U �
   have skew (a b) : S b a = -S a b := congrFun (congrFun hS a) b
   have symm₁ (a b) : plus b a = plus a b := congrFun (congrFun hplus a) b
   have symm₂ (a b) : minus b a = minus a b := congrFun (congrFun hminus a) b
+  have hcoef (x y : ℝ) : 2 * x * y = 2 * y * x := by
+    rw [mul_assoc, mul_comm x y, ← mul_assoc]
   ext a b
-  change (c - 2 * w b * w a) * S b a + plus b a * S (next b) (next a) +
-    minus b a * S (prev b) (prev a) = -(_ + _ + _)
-  rw [skew a b, skew (next a) (next b), skew (prev a) (prev b), symm₁ a b, symm₂ a b]
-  ring
+  simp only [Matrix.transpose_apply, stencil, Matrix.of_apply, Matrix.neg_apply]
+  rw [skew a b, skew (next a) (next b), skew (prev a) (prev b), symm₁ a b, symm₂ a b,
+    hcoef (w b) (w a)]
+  simp only [mul_neg, neg_add]
 
 section Transport
 

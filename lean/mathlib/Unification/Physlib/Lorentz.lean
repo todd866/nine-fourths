@@ -22,14 +22,14 @@ Provenance (ported, minimal):
 
 Upstream: https://github.com/leanprover-community/physlib, commit
 `1b49d81f276190985bdbfa272af364e2db43965d` (3 December 2026), Lean `v4.36.0`, Mathlib `v4.36.0`.
-Adapted to Lean `v4.34.1` and Mathlib commit `d13f23b7`.
+Built on Lean `v4.36.0` and Mathlib tag `v4.36.0`.
 
 Adaptations:
 * every declaration lives under `Unification.Physlib` so that the real Physlib can be imported
   beside this file without a clash;
 * upstream `LorentzGroup.boost` is bundled as an element of the subtype `LorentzGroup d`; here the
-  matrix `boostMatrix` is ported verbatim and its membership is a separate theorem `boost_mem`,
-  whose proof is new (the upstream proof uses options of Lean `v4.36`);
+  matrix `boostMatrix` is ported verbatim and its membership is the separate theorem `boost_mem`,
+  proved by the same entrywise argument as upstream `boost.h`;
 * upstream defines the Minkowski product through its tensor-contraction machinery
   (`{η' d | μ ν ⊗ p | μ ⊗ q | ν}ᵀ.toScalar`). That machinery is not ported. `minkowskiProduct`
   below is the coordinate formula upstream proves equal to it (`minkowskiProductMap_toCoord`),
@@ -152,52 +152,102 @@ noncomputable def boostMatrix (i : Fin d) (β : ℝ) : Matrix (Fin 1 ⊕ Fin d) 
     else if k = Sum.inr i ∧ j = Sum.inr i then γ β else
     if j = k then 1 else 0
 
-/-- Upstream `LorentzGroup.boost` lands in the Lorentz group (upstream field `boost.h`).
-The proof here is new: it checks `Λᵀ η Λ = η` entrywise. -/
+set_option backward.isDefEq.respectTransparency false in
+/-- Upstream `LorentzGroup.boost` lands in the Lorentz group (upstream field `boost.h`). -/
 theorem boost_mem (i : Fin d) {β : ℝ} (hβ : |β| < 1) :
     boostMatrix i β ∈ LorentzGroup d := by
-  rw [mem_iff_transpose_mul_minkowskiMatrix_mul_self]
+  have dual_apply (Λ : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ) (μ ν : Fin 1 ⊕ Fin d) :
+      dual Λ μ ν = minkowskiMatrix μ μ * Λ ν μ * minkowskiMatrix ν ν := by
+    simp [dual, as_diagonal]
+  have inl0 : @minkowskiMatrix d (Sum.inl 0) (Sum.inl 0) = 1 := by
+    simp
+  have inri (b : Fin d) : minkowskiMatrix (Sum.inr b) (Sum.inr b) = -1 := by
+    simp
   have hγ : (γ β) ^ 2 - (γ β) ^ 2 * β ^ 2 = 1 := by
-    have hpos : 0 < 1 - β ^ 2 := by
+    have hne : 1 - β ^ 2 ≠ 0 := by
       have := abs_lt.mp hβ
       nlinarith
     rw [show (γ β) ^ 2 - (γ β) ^ 2 * β ^ 2 = (γ β) ^ 2 * (1 - β ^ 2) by ring, γ_sq β hβ]
-    field_simp
+    exact div_mul_cancel₀ 1 hne
+  rw [mem_iff_dual_mul_self]
   ext j k
-  simp only [mul_apply, transpose_apply, as_diagonal, diagonal_apply, Fintype.sum_sum_type,
-    Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  rcases j with j | j <;> rcases k with k | k
-  · fin_cases j; fin_cases k
-    simp only [boostMatrix]
-    rw [Finset.sum_eq_single i (by intro b _ hb; split_ifs <;> simp_all) (by simp)]
-    simp
-    linear_combination hγ
-  · fin_cases j
-    simp only [boostMatrix]
-    rw [Finset.sum_eq_single i (by intro b _ hb; split_ifs <;> simp_all) (by simp)]
-    by_cases hk : k = i
-    · subst hk; simp; ring
-    · clear hγ; simp [hk, Ne.symm hk]
-  · fin_cases k
-    simp only [boostMatrix]
-    rw [Finset.sum_eq_single i (by intro b _ hb; split_ifs <;> simp_all) (by simp)]
-    by_cases hj : j = i
-    · subst hj; simp; ring
-    · clear hγ; simp [hj, Ne.symm hj]
-  · simp only [boostMatrix]
-    rw [Finset.sum_eq_single j (by intro b _ hb; split_ifs <;> simp_all) (by simp)]
-    by_cases hj : j = i
-    · subst hj
-      by_cases hk : k = j
-      · subst hk; simp; linear_combination -hγ
-      · clear hγ; simp [hk, Ne.symm hk]
-    · clear hγ
-      by_cases hk : k = i
-      · subst hk; simp [hj]
-      · by_cases hjk : j = k
-        · subst hjk; simp [hj]
-        · simp [hj, hk, hjk]
+  rw (config := { transparency := .default }) [Matrix.mul_apply]
+  conv_lhs =>
+    enter [2, x]
+    rw [dual_apply]
+  simp only [boostMatrix, Fintype.sum_sum_type, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue,
+    Finset.sum_singleton]
+  rw [inl0]
+  simp only [Fin.isValue, and_true, reduceCtorEq, and_false, ↓reduceIte, neg_mul, mul_ite,
+    mul_neg, mul_one, mul_zero, ite_mul, zero_mul, Sum.inr.injEq]
+  conv_lhs =>
+    enter [2, 2, x]
+    rw [inri]
+  simp only [Fin.isValue, mul_neg, mul_one, neg_mul, neg_neg]
+  by_cases hj : j = Sum.inl 0
+  · subst hj
+    simp only [Fin.isValue, ↓reduceIte, inl0, one_mul, true_and, reduceCtorEq, false_and]
+    rw [Finset.sum_eq_single i]
+    · simp only [Fin.isValue, and_true, ↓reduceIte]
+      by_cases hk : k = Sum.inl 0
+      · subst hk
+        simp only [Fin.isValue, ↓reduceIte, one_apply_eq]
+        linear_combination hγ
+      · simp only [Fin.isValue, hk, ↓reduceIte]
+        by_cases hk' : k = Sum.inr i
+        · simp only [hk', ↓reduceIte, Fin.isValue, ne_eq, reduceCtorEq, not_false_eq_true,
+            one_apply_ne]
+          ring
+        · simp only [hk', ↓reduceIte, Fin.isValue]
+          rw [one_apply_ne fun a => hk (id (Eq.symm a))]
+          rw [ite_eq_right (by exact fun a => hk (id (Eq.symm a)))]
+          rw [ite_eq_right (by exact fun a => hk' (id (Eq.symm a)))]
+          simp
+    · intro b _ hb
+      simp [hb]
+    · simp
+  · match j with
+    | Sum.inl 0 => simp at hj
+    | Sum.inr j =>
+    rw [inri, Finset.sum_eq_single j]
+    · by_cases hj' : j = i
+      · subst hj'
+        match k with
+        | Sum.inl 0 =>
+          simp only [Fin.isValue, ↓reduceIte, reduceCtorEq, neg_mul, one_mul, neg_neg, and_self,
+            and_true, ne_eq, not_false_eq_true, one_apply_ne]
+          ring
+        | Sum.inr k =>
+        by_cases hk : k = j
+        · subst hk
+          simp only [Fin.isValue, reduceCtorEq, ↓reduceIte, neg_mul, one_mul, neg_neg, and_true,
+            and_self, one_apply_eq]
+          linear_combination hγ
+        · rw (config := { transparency := .default }) [Matrix.one_apply]
+          simp only [Fin.isValue, reduceCtorEq, ↓reduceIte, Sum.inr.injEq, hk, and_true, and_self,
+            neg_mul, one_mul, neg_neg, zero_add]
+          rw [ite_eq_right (fun a => hk (id (Eq.symm a))),
+            ite_eq_right (fun a => hk (id (Eq.symm a)))]
+      · rw (config := { transparency := .default }) [Matrix.one_apply]
+        simp [hj']
+    · intro b _ hb
+      simp only [Fin.isValue, reduceCtorEq, false_and, ↓reduceIte, Sum.inr.injEq, neg_mul,
+        one_mul, hb]
+      match k with
+      | Sum.inl 0 =>
+        simp only [Fin.isValue, true_and, neg_neg, reduceCtorEq, false_and, ↓reduceIte,
+          ite_eq_right_iff, neg_eq_zero, mul_eq_zero, or_self_left, and_imp]
+        intro h1 h2
+        subst h1 h2
+        simp at hb
+      | Sum.inr k =>
+      simp only [Fin.isValue, reduceCtorEq, false_and, ↓reduceIte, Sum.inr.injEq, neg_neg]
+      by_cases hb' : b = i
+      · simp only [hb', and_true]
+        subst hb'
+        simp [Ne.symm hb]
+      · simp [hb']
+    · simp
 
 end LorentzGroup
 

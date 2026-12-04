@@ -94,7 +94,7 @@ A referee's first objection to Theorem A is a paper that already reports a cost 
 - Why it is not a counterexample: Theorem A says an exact evaluation of $Q_N$ for every $W$ in $O(N^2)$ products would force $\omega=2$. Her method is presented as an approximation, so it returns another field. The two results agree.
 - What the full paper would settle, and we have not checked: whether her field agrees with $Q_N$ on any class of $W$; what the error is as a function of the rank; and how she phrases the relation to the open problem of Cifani, Viviani and Modin. Before any submission these three must be read in the paper, not the abstract.
 
-Other searches this session, seen as search summaries only and not relied on for any claim: no paper surfaced that gives a lower bound for a Lie--Poisson or isospectral vector field in terms of $\omega$. That is the absence of a hit in two searches, not a proof of novelty.
+Two further searches, seen as search summaries only and not relied on for any claim: no paper surfaced that gives a lower bound for a Lie--Poisson or isospectral vector field in terms of $\omega$. That is the absence of a hit in two searches, not a proof of novelty.
 
 ## 9. Sources
 

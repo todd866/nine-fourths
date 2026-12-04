@@ -92,7 +92,7 @@ lemma integral_wave {d : ℕ} (n : Fin d → ℤ) :
   · simp [hn]
   · obtain ⟨i, hi⟩ : ∃ i, n i ≠ 0 := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       exact hn (funext hcon)
     rw [Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])]
     simp [hn]
@@ -163,7 +163,7 @@ theorem average_outer {d : ℕ} {κ : Type*} (S : Finset κ) (a : κ → ℂ) (B
       simp only [sub_self, ↓reduceIte, mul_one, map_mul (starRingEnd ℂ)]
       ring
     · have hne : ν k - ν l ≠ 0 := fun hc => hkl (hinj k hk l hl (sub_eq_zero.mp hc))
-      rw [if_neg hne, mul_zero, if_neg hkl]
+      rw [ite_eq_right hne, mul_zero, ite_eq_right hkl]
   rw [key]
   rw [integral_finsetSum S (fun k _ => integrable_finsetSum S fun l _ =>
       integrable_const_mul_wave' _ _)]
@@ -171,7 +171,7 @@ theorem average_outer {d : ℕ} {κ : Type*} (S : Finset κ) (a : κ → ℂ) (B
   rw [integral_finsetSum S fun l _ =>
       integrable_const_mul_wave' (a k * B k i * conj (a l * B l j)) (ν k - ν l),
     Finset.sum_congr rfl fun l hl => hint k hk l hl]
-  rw [Finset.sum_ite_eq, if_pos hk]
+  rw [Finset.sum_ite_eq, ite_eq_left hk]
 
 /-- Under the conjugate-pair symmetry `σ : k ↦ -k` (wave vectors negate, amplitudes and
 polarisations conjugate) the trigonometric sum is real-valued. -/

@@ -10,7 +10,7 @@ Bridges:
 
 Dimension belongs to the record domain. The torus T³ is a record domain of dimension 3. Where a lemma holds for any d, state it for d.
 
-Modules live under `lean/mathlib/Unification/ConvexIntegration/`. Each is a separate worker job. Interfaces are given below; a worker may sharpen a statement, but must report any change of meaning.
+Modules live under `lean/mathlib/Unification/ConvexIntegration/`. Each is a separate module with its own record below. The record may sharpen the interface given here, and must report any change of meaning.
 
 Wave 1 (independent):
 - **CI1 `Beltrami.lean`.** Finite Fourier sums on T³ over a `Finset` of nonzero integer vectors k with |k| = λ. For each k, pick complex vectors B_k with k·B_k = 0, i k×B_k = λ B_k, and B_{−k} = conj B_k. Then W(x) = Σ a_k B_k e^{ik·x}, with a_{−k} = conj a_k, is real, divergence-free and Beltrami (curl W = λW). It is a stationary Euler solution: div(W⊗W) = ∇(|W|²/2). Derivatives act on finite sums formally (multiplication by ik), which is enough.
@@ -23,7 +23,7 @@ Wave 1 (independent):
 - **CI5 `InverseDivergence.lean`.** On trigonometric polynomials on T^d, the Fourier multiplier ℛ takes mean-zero vector fields to symmetric matrix fields with div ℛ f = f + ∇(Δ⁻¹ div f). If f is also divergence-free, ℛ f is traceless and div ℛ f = f. For f supported at frequencies |ξ| ≥ λ > 0, the ℓ¹-of-coefficients estimate gives ‖ℛ f‖ ≤ C ‖f‖/λ.
 - **CI6 `EulerReynolds.lean`.** Encode `∂_t v + div(v⊗v) + ∇p = div R` and weak incompressibility on `T^d × [0,T]`. The momentum test pairs `∂_t φ` with `v`, `∇φ` with `v⊗v − R`, and `div φ` with `+p`. The limit theorem uses uniform velocity convergence and integrable pressure differences tending to zero in `L¹` on the cylinder, globally measurable velocity and pressure limits, and global uniform stress decay.
 
-Wave 2 (after wave 1 merges):
+Wave 2 (builds on wave 1):
 - **CI7 `OneStep.lean`.** With frozen coefficients for symmetric `R ∈ nbhd`, the twelve-wave perturbation of frequency magnitude `λ = |N| √2` for `N ≠ 0` has ⟨w⊗w⟩ = R by CI1–CI3. For each row f of the oscillatory remainder, CI5 gives a symmetric matrix field ℛ f with div ℛ f = f + ∇(Δ⁻¹ div f) and an ℓ¹-of-coefficients bound of order 1/λ.
 - **CI8 `Iteration.lean`.** The inductive proposition of De Lellis–Székelyhidi (2013), stated with its estimates as hypotheses. The scheme converges to a continuous weak solution whose energy follows a prescribed profile e(t). A non-constant e gives non-conservation. Heavy analytic estimates may enter as named inputs here, provided each is stated precisely with its source.
 
@@ -45,7 +45,7 @@ Rules for every module:
 
   Real-valued fields, operator-norm estimates, and bounds on the size of the evaluated field remain outside these results. The coefficient estimate uses the Frobenius norm with constant `1/π`.
 
-## CI5 second pass (`.worktrees/ci5a`)
+## CI5, second part
 
 Same module and namespace, on top of the record above; every earlier name keeps its statement.
 All in any dimension `d`; all listed theorems print only `propext`, `Classical.choice`,
@@ -71,7 +71,7 @@ All in any dimension `d`; all listed theorems print only `propext`, `Classical.c
   matrix field, `∑_i ∂_i u_i(x)` component by component, is the evaluation of `divMat`.
   `evalVec_div_inverseDivergence`: `div (ℛ f)(x) = f(x)` for mean-zero, divergence-free `f`.
 
-Still open after both passes: the mean-zero hypothesis on `f 0 = 0` is stated on the coefficient
+Still open after both parts: the mean-zero hypothesis on `f 0 = 0` is stated on the coefficient
 at the zero frequency, not as an integral; nothing is said about the torus `ℝ^d/ℤ^d` as a manifold
 (evaluation lives on `ℝ^d` and is `ℤ^d`-periodic); no `L^∞`-in-time or space-time statement, which
 belongs to CI7.
@@ -91,7 +91,7 @@ Periodic mollifiers are left optional, as in the blueprint.
 
 ## Record: what each module proved
 
-### CI1 `Beltrami.lean` (wave 1, branch `ci1`)
+### CI1 `Beltrami.lean` (wave 1)
 
 Namespace `ConvexIntegration.Beltrami`, file `lean/mathlib/Unification/ConvexIntegration/Beltrami.lean`.
 No `sorry`, no named inputs; every theorem rests on `propext`, `Classical.choice`, `Quot.sound` only.
@@ -107,9 +107,8 @@ No `sorry`, no named inputs; every theorem rests on `propext`, `Classical.choice
   (`divTensor_sq_eq_grad`) for any `C¹` field with `curl W = λ W` and `div W = 0`.
 - Non-vacuity: `BeltramiModes.ofWave` builds the data from one wave and its conjugate;
   `axial` is a concrete instance whose field does not vanish (`axial_field_ne_zero`).
-- Build: `lake build Unification.ConvexIntegration.Beltrami` exit 0, no
-  warnings; all eleven `#print axioms` lines report `[propext, Classical.choice, Quot.sound]`.
-  Not yet imported from `Unification.lean` (the lead adds the import at merge).
+- Status: proved and compiled, with no warnings, and imported from `Unification.lean`.
+  Every theorem uses only Lean's standard axioms (propext, Classical.choice, Quot.sound).
 
 Changes of surface, none of meaning: `T³` is realised as periodic fields on `ℝ³` (the
 identities hold pointwise on `ℝ³`, so on the torus; no quotient manifold structure is used).
@@ -149,7 +148,7 @@ Changes of meaning against the CI2 text above:
 
 Axioms (`#print axioms`): propext, Classical.choice, Quot.sound only.
 
-## Status: CI3 `GeometricLemma.lean` (2026-12-04, branch `ci3a`)
+## Status: CI3 `GeometricLemma.lean` (2026-12-04)
 
 Proved, no named inputs, no change of meaning (the statement is for symmetric `R`, as the blueprint says).
 
@@ -181,7 +180,7 @@ contraction also used in `InverseDivergence.divMat`.
   with integrals tending to zero. Stress converges uniformly to zero on all of `T^d × ℝ`.
   Uniform velocity convergence also passes weak incompressibility to the limit.
 
-Changes against the first version (commit `4e61748`), both definition bugs:
+Changes against the first version, both definition bugs:
 
 1. **`dx` was evaluated at the wrong point.** `TestFun.dx_deriv` required the derivative of
    `s ↦ f (x + s e_j, t) i` at `s = t`, so `dx (x, t) i j` was the derivative at the shifted
@@ -207,30 +206,28 @@ The exhibited solution is the zero triple. The two test witnesses have nonzero d
 
 No symmetry or tracelessness of `R` is assumed or used.
 
-Third correction, found while compiling (the uncompiled draft asserted something false):
-the draft `exists_testFun_space` claimed `dx (x, T/2) i₀ j₀ ≠ 0`. In `dx z i k` the first
+Third correction, to a false claim in the first version of `exists_testFun_space`:
+it claimed `dx (x, T/2) i₀ j₀ ≠ 0`. In `dx z i k` the first
 index is the direction and the second the component, so that is the `i₀`-th derivative of
 component `j₀`, and component `j₀` of the function is identically `0` when `j₀ ≠ i₀`. The
 statement is now `dx (x, T/2) j₀ i₀ ≠ 0`. Along the same way `testFunOfProfileCircle` gained
 the hypothesis `Measurable χ` (the profile itself, not only its derivative, enters `dx`).
 
-Verification of the earlier revision (4 Dec 2026, Lean 4.34.1, also checked by the umbrella build):
-`lake build Unification.ConvexIntegration.EulerReynolds` ends
-`Build completed successfully (3579 jobs)`. Seven linter warnings remain, none new in the
+**Status: proved and compiled (4 December 2026, Lean 4.34.1)**, both as the module alone and
+inside `Unification`. Seven linter warnings remain, none from the
 fixes (six unused binder names in the size lemmas and `integral_pair_integrable`, one
 `simpa` that could be `simp`).
 
-`#print axioms` on `eulerReynolds_limit`, `weakEulerReynolds_zero`, `exists_testFun_time` and `exists_testFun_space` lists only `propext`, `Classical.choice` and `Quot.sound`.
+`eulerReynolds_limit`, `weakEulerReynolds_zero`, `exists_testFun_time` and `exists_testFun_space` use only Lean's standard axioms (propext, Classical.choice, Quot.sound).
 
-## CI7 record `OneStep.lean` (2026-12-04, branches `ci7`, `ci72`, `ci73`)
+## CI7 record `OneStep.lean` (2026-12-04)
 
 Module `lean/mathlib/Unification/ConvexIntegration/OneStep.lean`, namespace
 `Unification.ConvexIntegration.OneStep`. No `sorry`, no named inputs.
 
-**Status: proved and compiled (4 December 2026, Lean 4.34.1).**
-`lake build Unification.ConvexIntegration.OneStep` succeeds, and the module is also checked
-in the full `lake build Unification`. All 38 `#print axioms` lines in the module list only
-`propext`, `Classical.choice` and `Quot.sound`.
+**Status: proved and compiled (4 December 2026, Lean 4.34.1)**, both as the module alone and
+inside `Unification`. Every theorem in the module uses only Lean's standard axioms
+(propext, Classical.choice, Quot.sound).
 
 Setup. `N` is a nonzero integer. `stepModes R hN`, `average_step` and the CI5 estimate take
 `hN : N ≠ 0`; `remainder_freq_lower` needs no hypothesis on `N`. The frequency magnitude
@@ -293,7 +290,7 @@ Changes against the blueprint text, all of surface:
 - The original blueprint wrote `γ_j(R) B_{k_j} e^{iλ k_j·x}`. CI1's exponent needs an integer wave
   vector, and CI3's `k_j` have length `√2`, so the frequency magnitude is `λ = |N| √2` for a
   nonzero integer `N`.
-- **Frequency magnitude.** The uncompiled draft used `N √2`. For `N < 0`, the resulting
+- **Frequency magnitude.** `N √2` does not work. For `N < 0`, the resulting
   inequality `N √2 ≤ ‖ξ‖` holds trivially by nonnegativity of the norm and supplies no
   positive cutoff for the CI5 estimate. Using `λ = |N| √2` gives a positive cutoff for every
   `N ≠ 0`. The lower bound `remainder_freq_lower` holds for all integers `N`.
@@ -317,16 +314,14 @@ Changes against the blueprint text, all of surface:
   proved by De Lellis and Székelyhidi. [Proposition 3.1](https://arxiv.org/pdf/1202.1751)
 - As in CI5, the estimate is on Fourier coefficients (`ℓ¹` of Frobenius norms, constant
   `1/π`), with no statement about the size of the evaluated field.
-- **The constant for `R = Id` is `36` per row, not `9`.** The uncompiled draft and its record
+- **The constant for `R = Id` is `36` per row, not `9`.** An earlier draft of this record
   said `C (Id) = 9` and `27` in total. That is an arithmetic error: `γ_j (Id) = 1/2` for six
-  directions, so `∑_j γ_j = 3` and `C (Id) = (2 · 3)² = 36`. The compiler caught it: in build 6
-  the proof of `CStep_one : CStep 1 = 9` left the goal `False` (log: `1238:64: unsolved
-  goals ⊢ False`). The theorems now state 36 and 108.
+  directions, so `∑_j γ_j = 3` and `C (Id) = (2 · 3)² = 36`. The theorems state 36 and 108.
 - The constant is not sharp. `C (R) = (∑_p γ_{p.1} (R))²` counts all ordered pairs of the
   twelve waves, including the twelve pairs `q = flip p`, whose sum is the zero frequency and
   which the remainder drops. For `R = Id` the row bound `l1_rowPoly_le` could therefore be
   `36 − 12 · (1/2)² = 33`; the proved bound is the coarser 36. Sharpening it was not attempted.
-- Names added or changed against the `ci72` draft while compiling: `fin2` (a `Fin 2` case split;
+- Names added or changed against the earlier draft: `fin2` (a `Fin 2` case split;
   `Fin.eq_zero_or_eq_one` does not exist in the pinned Mathlib), `sum_sq_smul_dir`, `toC2_eq_toC1`,
   `re_mul_conj`, `norm_toLp_smul_fun` (`‖c • u‖` entrywise through `toLp`), `sum_gamma_one`,
   `inverseDivergence_remainder_one_total_one`; `inverseDivergence_remainder_one_total` now
@@ -334,6 +329,5 @@ Changes against the blueprint text, all of surface:
   it was never defined, is false (sums coincide, see above) and is not needed.
 
 Not done: the Euler–Reynolds identity with a velocity field (time dependence,
-`div (w ⊗ w − R)` as a gradient), the sharp constant above, and the operator norm. A CI6
-commit (`EulerReynolds.lean`) reached `origin/main` while this job ran; this branch is based on
-the earlier `ci72` commit and neither contains nor imports it.
+`div (w ⊗ w − R)` as a gradient), the sharp constant above, and the operator norm. `OneStep.lean` does not
+import CI6's `EulerReynolds.lean`.

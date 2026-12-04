@@ -302,7 +302,7 @@ private lemma sum_first3 {d : ℕ} (hd : 3 ≤ d) {β : Type*} [AddCommMonoid β
         have hv : (j : ℕ) = (i : ℕ) := by simpa [finInclude] using congrArg Fin.val heq
         rw [← hv]
         exact j.isLt
-      rw [if_neg hji]
+      rw [ite_eq_right hji]
   rw [show (∑ i : Fin d, if h : (i : ℕ) < 3 then f ⟨i.1, h⟩ else (0 : β)) =
       ∑ i : Fin d, ∑ j : Fin 3, if finInclude hd j = i then f j else (0 : β) by
     refine Finset.sum_congr rfl fun i _ => hrep i]
@@ -311,7 +311,7 @@ private lemma sum_first3 {d : ℕ} (hd : 3 ≤ d) {β : Type*} [AddCommMonoid β
   rw [Finset.sum_eq_single (finInclude hd j)]
   · simp [finInclude]
   · intro i _ hne
-    rw [if_neg (Ne.symm hne)]
+    rw [ite_eq_right (Ne.symm hne)]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
 
@@ -570,8 +570,8 @@ theorem stretching_positive_of_three_le (d : ℕ) (hd : 3 ≤ d) :
     rcases Finset.mem_image.mp k.2 with ⟨w, hw, hwv⟩
     exact ⟨w, hw, hwv.symm⟩
   · simpa [vortexStretching] using stretchWitnessD_production d hd
-  · have hE := stretchWitnessD_production d hd
-    linarith
+  · rw [stretchWitnessD_production d hd]
+    norm_num
 
 /-! ## A field supported on one 2-plane has no vortex stretching -/
 
@@ -649,7 +649,7 @@ private lemma normalize_self_dot {d : ℕ} (v : Fin d → ℝ) :
     realDot (normalize v) (normalize v) = if realDot v v = 0 then 0 else 1 := by
   by_cases h : realDot v v = 0
   · rw [normalize_of_zero h, realDot_zero_left, h]
-    exact (if_pos (rfl : (0 : ℝ) = 0)).symm
+    exact (ite_eq_left (rfl : (0 : ℝ) = 0)).symm
   · unfold normalize realDot
     have hsum : ¬ (∑ i : Fin d, v i * v i = 0) := by
       simpa [realDot] using h
@@ -658,8 +658,8 @@ private lemma normalize_self_dot {d : ℕ} (v : Fin d → ℝ) :
           else v i / Real.sqrt (∑ j : Fin d, v j * v j)) =
         fun i => v i / Real.sqrt (∑ j : Fin d, v j * v j) := by
       ext i
-      exact if_neg hsum
-    rw [hfun, if_neg hsum]
+      exact ite_eq_right hsum
+    rw [hfun, ite_eq_right hsum]
     simp_rw [div_mul_div_comm]
     rw [← Finset.sum_div]
     have hs2 : Real.sqrt (∑ i : Fin d, v i * v i) * Real.sqrt (∑ i : Fin d, v i * v i) =
@@ -675,7 +675,7 @@ private lemma normalize_mul {d : ℕ} (v : Fin d → ℝ) (hv : realDot v v ≠ 
     intro hz
     apply hv
     rw [← Real.sq_sqrt (realDot_self_nonneg v), hz, sq, mul_zero]
-  rw [normalize, if_neg hv]
+  rw [normalize, ite_eq_right hv]
   exact (mul_div_cancel₀ (v i) hs0).symm
 
 private lemma frame_v2 {d : ℕ} (b1 b2 : Fin d → ℝ) :
@@ -707,7 +707,7 @@ private lemma frame_ortho {d : ℕ} (b1 b2 : Fin d → ℝ) :
   · rw [normalize_of_zero hv, realDot_zero_right]
   · rw [show normalize v2 = fun i => (Real.sqrt (realDot v2 v2))⁻¹ * v2 i by
       ext i
-      rw [normalize, if_neg hv, div_eq_mul_inv]
+      rw [normalize, ite_eq_right hv, div_eq_mul_inv]
       ring]
     rw [realDot_smul_right, horth, mul_zero]
 
@@ -743,7 +743,7 @@ private lemma span_normalize_src {d : ℕ} (v : Fin d → ℝ) : VecInSpan v 0 (
     simp [normalize, h]
   · refine ⟨(Real.sqrt (realDot v v))⁻¹, 0, ?_⟩
     ext i
-    rw [normalize, if_neg h, div_eq_mul_inv]
+    rw [normalize, ite_eq_right h, div_eq_mul_inv]
     ring
 
 private lemma span_src_normalize {d : ℕ} (v : Fin d → ℝ) : VecInSpan (normalize v) 0 v := by
@@ -760,7 +760,7 @@ private lemma span_src_normalize {d : ℕ} (v : Fin d → ℝ) : VecInSpan (norm
       have hs := Real.sq_sqrt (realDot_self_nonneg v)
       rw [hz, sq, mul_zero] at hs
       exact hs.symm
-    rw [normalize, if_neg h]
+    rw [normalize, ite_eq_right h]
     simp only [Pi.zero_apply, mul_zero, add_zero]
     exact (mul_div_cancel₀ (v i) hs0).symm
 

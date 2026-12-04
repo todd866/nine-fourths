@@ -2,7 +2,7 @@
 
 **Verdict: CORRECT-WITH-FIXES**
 
-Reviewed text: `turbulence-ninefourths/docs/TERNARY_S3.md` as contained in `origin/main` (`1129059`), last changed in `b710564`. This worktree (`ternrev` at `e2ee54f`) does not contain the proof; nothing in the proof was edited.
+Reviewed text: `turbulence-ninefourths/docs/TERNARY_S3.md` as contained in `main` at `1129059`, last changed in `b710564`. Nothing in the proof was edited.
 
 The theorem is the one stated after Definition 0.2. Neither \(C^\infty(S^3)\) nor \(C^\infty_0(S^3)\) admits a Euclidean ternary closure family. The argument is the dimension clash in §5: Lemma 3.1 forces \(\dim s_N \ge 9\) for large \(N\), and Theorem 4.3 forces \(\dim s_N \le 4\) for every \(N\). Both inequalities hold, for the reasons below. One sentence in the notes under Definition 0.2 is false and should be rewritten. It is not used in the estimates.
 
@@ -24,7 +24,7 @@ Lemma 1.2 checks out line by line.
 
 Positive-definiteness is necessary for the orthogonal complement to be a complementary ideal, and the note assumes it. Indefinite metrics are outside (I1), as §6.3 says.
 
-The publisher strings in the bibliography (Papadopoulos’s title; Gauntlett–Gutowski’s JHEP article number) were not re-read from the PDFs in this pass. The mathematical attribution was.
+The publisher strings in the bibliography (Papadopoulos’s title; Gauntlett–Gutowski’s JHEP article number) were not re-read from the PDFs for this review. The mathematical attribution was.
 
 ## 2. \(SO(4)\) does not permute the \(A_4\) ideals
 
@@ -132,4 +132,4 @@ Remark 0.2, that the same question on \(\mathrm{SVect}(S^3)\) dies at once becau
 
 Checked by hand against the text, and by the computations above: the sign of the ambient determinant, the coordinate brackets, Proposition 2.3 and its norms, the §7.2 pairing, real irreducibility of the 9-dimensional quadratic harmonics, divisibility of \(SO(4)\), the ideal decomposition in Lemmas 1.2 and 4.1, and the reverse-triangle step.
 
-Not re-opened in this pass: the PDFs of arXiv:0804.2662 and arXiv:0804.3078. (I1) is treated as the standard Euclidean classification those papers contain. The non-ad-invariant case in §7.2 remains open in the note, and this report does not close it.
+Not re-opened for this review: the PDFs of arXiv:0804.2662 and arXiv:0804.3078. (I1) is treated as the standard Euclidean classification those papers contain. The non-ad-invariant case in §7.2 remains open in the note, and this report does not close it.
