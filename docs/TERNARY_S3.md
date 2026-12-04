@@ -145,10 +145,11 @@ Notes on the hypotheses:
   $\rho_N$ is assumed**: smoothness of $\rho_N$ follows from hypotheses 1–2 (Proposition 1.1), and
   the center–derived splitting uses ad-invariance of $\langle \cdot, \cdot \rangle_N$ alone
   (Lemma 1.2), never metric-preservation by $\rho_N$ on the center.
-- **Arbitrary $N$-dependent bracket and metric rescalings are included.** Rescaling a 3-Lie bracket
-  by any nonzero constant $c_N$ (analogous to Hoppe–Zeitlin's $N^{3/2}$ commutator scaling on $S^2$)
-  or scaling the metric independently on each simple summand preserves positive-definite
-  ad-invariance and stays inside Definition 0.2.
+- **$N$-dependent scalings, within limits.** Rescaling a 3-Lie bracket by a nonzero constant $c_N$
+  (analogous to Hoppe–Zeitlin's $N^{3/2}$ commutator scaling on $S^2$), or the metric on each
+  simple summand, preserves positive-definite ad-invariance. A family stays inside Definition 0.2
+  only if its scales still satisfy Hypotheses 3 and 4, which pin both. The proof covers every such
+  family. (Corrected after hostile review, `REVIEW_TERNARY_S3.md`.)
 - **Minimal analytical hypotheses used.** Only a single fixed triple $(f, g, h)$ in Hypothesis 3
   (no nested 3-Lie words) and only $\liminf_{N \to \infty} \|p_N u\|_N > 0$ on its output
   $u = \{f, g, h\} \ne 0$ in Hypothesis 4 are used.

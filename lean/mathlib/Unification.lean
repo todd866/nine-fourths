@@ -80,9 +80,14 @@ import Unification.Physlib.QuantumMechanics
 import Unification.ShadowLeak
 import Unification.S3Closure
 import Unification.S3ClosureGeneral
+import Unification.TernaryS3
 import Unification.OnsagerFlux
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
 import Unification.ConvexIntegration.BeltramiAverage
 import Unification.PlanarNoStretching
+import Unification.BathLeak
+import Unification.ConvexIntegration.GeometricLemma
+import Unification.HelicityGalerkin
+import Unification.NotFiniteRecord

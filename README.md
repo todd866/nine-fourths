@@ -59,21 +59,27 @@ proves several thousand theorems that fit together. In plain terms:
   halves. The energy-conserving half is proved here in Fourier form: a flow smoother than
   exponent 1/3 conserves energy, and a flow with a finite grain loses none at all
   (`OnsagerFlux`). The other half, which builds rough flows that do lose energy (convex
-  integration), is being formalised step by step
-  ([blueprint](docs/CONVEX_INTEGRATION_BLUEPRINT.md)).
+  integration), is being formalised step by step: the Beltrami building blocks, their
+  averages, the geometric lemma, mollification and the inverse divergence (with sharp
+  constants) are in Lean ([blueprint](docs/CONVEX_INTEGRATION_BLUEPRINT.md)).
 - **No finite model captures a 3D record.** On a sphere, finite matrix models of a
-  2D flow exist, and Zeitlin's is the only structure-preserving one. For a 3D record
-  there is none: no finite model keeps the sphere's full rotational symmetry with a
-  rotation-invariant measure of size. This is proved in Lean, with the classification
-  of Lie algebras narrowed to one named input
-  (`S3Closure`, `S3ClosureGeneral`, [S3 no-go](docs/S3_NONCOMPACT_PROOF.md),
+  2D flow exist, and Zeitlin's is the only structure-preserving one (a written proof).
+  For a 3D record there is none: no finite model keeps the sphere's full rotational
+  symmetry with a rotation-invariant measure of size. This is proved in Lean, with the
+  classification of Lie algebras taken as named inputs: one in the compact case, three
+  in general (`S3Closure`, `S3ClosureGeneral`, [S3 no-go](docs/S3_NONCOMPACT_PROOF.md),
   [matrix models](docs/MATRIX_S3.md)). The membrane-style alternative, a three-input
-  bracket, fails too for 3-algebras with a positive-definite metric (a text proof, not yet
-  in Lean, [TERNARY_S3](docs/TERNARY_S3.md)); the Lorentzian case is open.
+  bracket, fails too for 3-algebras with a positive-definite metric. That is in Lean,
+  with the classification of those algebras and the sphere's bracket values as named
+  inputs (`TernaryS3`, [TERNARY_S3](docs/TERNARY_S3.md)). For Lorentzian 3-algebras it
+  is proved on paper, assuming an extra rotation-invariant measure of size
+  ([LORENTZIAN_S3](docs/LORENTZIAN_S3.md)).
 - **A lasting leak needs an infinite whole.** A finite whole always brings its record
   back near where it started. That return is in principle only: the deeper the hidden
   part, the longer it takes, with no promise it happens in any physical time
-  (`ShadowLeak`).
+  (`ShadowLeak`). For a bath of oscillators, an exact return needs a time of at least
+  $2\pi/\Delta\omega$, which grows with the number of oscillators when their frequencies
+  are evenly spaced in a fixed band (`BathLeak`, [return time](docs/RETURN_TIME_DEPTH.md)).
 - **Gravity from the thermodynamics of horizons.** Einstein's equation follows from
   heat balance at every local horizon, as Jacobson showed in 1995. This is, as far as
   we can find, the first machine-checked version of that argument (`Jacobson`,
@@ -153,7 +159,7 @@ cargo test --release --locked --manifest-path rust/Cargo.toml
 Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 `native_decide`, and checks that every audited theorem depends only on Lean's three
 standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Current counts: 265
-core theorems, 299 in `Whole/`, 3770 in `Unification/`, and 32 in `Speculative/`
+core theorems, 299 in `Whole/`, 4046 in `Unification/`, and 32 in `Speculative/`
 (Orch-OR and other models, kept out of the core and audited separately).
 
 Independent kernel check: at commit `1f79107` (tag `v2026.12.03e`), the `Whole`,

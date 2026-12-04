@@ -45,6 +45,37 @@ Rules for every module:
 
   Change against the item text: mean-zero alone gives a symmetric field with `div ℛ f = f + ∇(Δ⁻¹ div f)`; traceless and `div ℛ f = f` need `f` divergence-free as well. Not done: real-valued fields (coefficients are complex, with no reality condition), the operator norm (the constant `1/π` is for the Frobenius norm), and any statement about the evaluated function's size (the estimate is on coefficients).
 
+## CI5 second pass (`.worktrees/ci5a`)
+
+Same module and namespace, on top of the record above; every earlier name keeps its statement.
+All in any dimension `d`; all listed theorems print only `propext`, `Classical.choice`,
+`Quot.sound`.
+
+- **Size of the evaluated field.** `evalV` evaluates a `V`-valued polynomial, `evalVec` and
+  `evalMat` the vector and matrix fields. `norm_eval_le`, `norm_evalVec_le`: `|f(x)| ≤ ‖f‖_{ℓ¹}`.
+  `frob_evalMat_le`: `‖R(x)‖_F ≤ Σ_ξ ‖R̂(ξ)‖_F`. Hence `frob_evalMat_inverseDivergence_le`: if
+  every frequency of `f` has `|ξ| ≥ μ > 0`, then for every `x`, `‖(ℛ f)(x)‖_F ≤ ‖f‖_{ℓ¹}/(πμ)`.
+  This closes the "no statement about the evaluated function's size" gap.
+- **Real-valued fields.** `IsReal f` is `f̂(-ξ) = conj f̂(ξ)` (and `IsRealVec`, `IsRealMat`).
+  `inverseDivergence_real`: `ℛ` maps real vector fields to real matrix fields. `divVec_real`,
+  `conj_eval`: the divergence of a real field is real, and the evaluation of a real field is real.
+- **Exact size of the symbol.** `frob_symGradCoeff_sq`: for `ξ ≠ 0`,
+  `|ℛ̂(ξ) v|_F² = (|ξ|² |v|² + |ξ · v|²)/(2π² |ξ|⁴)`. Consequences:
+  `inverseDivergence_l1_estimate_divfree` improves the constant to `1/(√2 π μ)` when
+  `ξ · f̂(ξ) = 0` for every `ξ` (`divVec_eq_zero_iff` shows this is `div f = 0`), and
+  `frob_symGradCoeff_parallel` shows `1/π` is attained, so the general constant is sharp.
+- **Operator norm.** `norm_symGradCoeff_mulVec`, `opNorm_symGradCoeff`: `‖ℛ̂(ξ) v‖_{op} ≤ |v|/(π|ξ|)`.
+- **The identity holds for functions, not only coefficients.** `hasDerivAt_evalV_line` (any
+  complex normed space `V`) and `hasDerivAt_evalVec_line`: the formal derivative is the partial
+  derivative of the evaluated field. `hasDerivAt_div_evalMat`: the divergence of the evaluated
+  matrix field, `∑_i ∂_i u_i(x)` component by component, is the evaluation of `divMat`.
+  `evalVec_div_inverseDivergence`: `div (ℛ f)(x) = f(x)` for mean-zero, divergence-free `f`.
+
+Still open after both passes: the mean-zero hypothesis on `f 0 = 0` is stated on the coefficient
+at the zero frequency, not as an integral; nothing is said about the torus `ℝ^d/ℤ^d` as a manifold
+(evaluation lives on `ℝ^d` and is `ℤ^d`-periodic); no `L^∞`-in-time or space-time statement, which
+belongs to CI7.
+
 ## CI4 record
 
 `Unification.ConvexIntegration.Mollify` proves the two uniform estimates on Euclidean `ℝ^d`
@@ -117,3 +148,12 @@ Changes of meaning against the CI2 text above:
 - Each wave vector needs `|ν_k| ≠ 0` (`hBel`), which is implied by a nonzero Beltrami vector.
 
 Axioms (`#print axioms`): propext, Classical.choice, Quot.sound only.
+
+## Status: CI3 `GeometricLemma.lean` (2026-12-04, branch `ci3a`)
+
+Proved, no named inputs, no change of meaning (the statement is for symmetric `R`, as the blueprint says).
+
+- Directions `k_j = (1,1,0), (1,0,1), (0,1,1), (1,-1,0), (1,0,-1), (0,1,-1)`. `pinv k = Id − k⊗k/|k|²` is, for any `k ≠ 0` in any finite dimension, symmetric, idempotent, positive semidefinite, trace `d − 1`, with kernel `ℝk`.
+- `coord j R` are explicit linear coordinates (`coord j Id = 1/4`) with `R = ∑_j coord j R • pinv k_j` for every symmetric `R` (`sum_coord_smul_pinv`). They are unique (`coord_eq_of_eq_sum_smul_pinv`), so the six projectors are linearly independent (`smul_pinv_eq_zero_iff`).
+- `gamma j R = √(coord j R)`. `geometric_lemma_of_nonneg`: every symmetric `R` with `coord j R ≥ 0` for all `j` satisfies `R = ∑_j γ_j(R)² • pinv k_j`, `γ_j ≥ 0`.
+- `nbhd = {R | ∀ j, 0 < coord j R}` is open, contains `Id` and every `R` whose entries are within `1/16` of `Id`. `geometric_lemma` is the statement on `nbhd`; `γ_j` is continuous everywhere and smooth on `nbhd` (`continuous_gamma`, `contDiffOn_gamma`).
