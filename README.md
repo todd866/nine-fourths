@@ -1,12 +1,17 @@
 # Nine fourths
 
-**One change of assumption, followed all the way through, and checked by computer.**
+**One change of view, followed through, with the mathematics checked by computer.**
 
 Physics usually treats the world we measure, three dimensions of space plus time, as
-all there is. This project makes one change. It assumes that what we measure is a
-**record**: the low-dimensional trace left by a **high-dimensional whole**. A shadow is
-a fair picture. The object casting it has more dimensions than the wall, and the wall
-keeps only what the light lets through.
+all there is. This project changes that view. It rests on two premises:
+
+1. **The whole is high and variably dimensional.** How many dimensions it shows depends
+   on how, and at what scale, it is looked at.
+2. **Measurement is dimensional collapse.** What we measure is a **record**: the
+   low-dimensional trace left when that whole is cut down to what an observer can hold.
+
+A shadow is a fair picture. The object casting it has more dimensions than the wall,
+and the wall keeps only what the light lets through.
 
 The change has a consequence that matters as much as the change itself: **no dimension
 is privileged.** The whole has no dimension of its own, and nothing in the starting
@@ -38,8 +43,8 @@ the three-dimensional flow we observe is its record.
 
 ## What came out of it
 
-From that one change, plus standard physics stated openly as named inputs, the library
-proves several thousand theorems that fit together. In plain terms:
+From those premises, plus inputs stated openly (see [What is assumed](#what-is-assumed)),
+the library proves several thousand theorems. In plain terms:
 
 - **Records cost heat.** Anything with finite memory that keeps writing records must
   give off heat, at least $k_B T \ln 2$ per record. This is derived from the second law
@@ -105,11 +110,29 @@ The full list of results, file by file, is the [catalogue](docs/CATALOGUE.md).
 
 ## What is assumed, and what is proved
 
-There is one assumption, the one at the top: what we measure is the record of a
-high-dimensional whole. Everything else is either proved in Lean or is established physics
-brought in as a named bridge (Lorentz invariance, the second law, the Navier–Stokes and Euler
-equations, Kolmogorov scaling, the dissipative anomaly, horizon entropy, the Rindler
-mode decomposition from which the Unruh temperature is derived), each with its source in [BRIDGES](docs/BRIDGES.md). Nothing is a hidden axiom.
+The premises at the top are a change of view, not a theorem. What the library adds to
+them comes in four kinds, and [BRIDGES](docs/BRIDGES.md) labels every row:
+
+- **Proved in Lean**, from the inputs a theorem states. Lean checks every step, and only
+  Lean's three standard axioms are used.
+- **Established physics, brought in as a named input.** This covers Lorentz invariance,
+  the second law, the Navier–Stokes and Euler equations, Kolmogorov scaling, the
+  dissipative anomaly, horizon entropy, and the Rindler mode decomposition behind the
+  Unruh temperature. Some of these inputs have been partly derived in Lean since they
+  were first added. The ledger says which ones.
+- **The programme's own hypotheses**: P, H1 and H2 below. These are not standard
+  physics, and nothing here proves them. Identifying Kolmogorov's viscous time with
+  the registrar's clock is a further modelling hypothesis.
+- **Modelling conditions.** Many results hold only under conditions that the theorem
+  states. The quantum representation assumes a complex observable algebra, positivity,
+  normalisation and additivity of effects. The heat-per-record bound assumes memory
+  reuse and erasure. The same modules give zero-heat examples once those conditions are
+  dropped.
+
+The [spine](lean/mathlib/Unification/Spine.lean) assembles these results as a conditional
+conjunction. It holds under shared hypotheses, with some cross-links, and it does not
+derive each bridge from the one before. Nothing is a hidden axiom. But "everything
+follows from one assumption" would overstate it.
 
 - **P (recording).** Each separate multiplication the whole performs is one recorded event,
   and each record costs heat. The cost is derived from the second law for machines with
@@ -121,8 +144,11 @@ mode decomposition from which the Unruh temperature is derived), each with its s
   and pays its matrix-multiplication cost (`ClosureRigidity`; the step that singles out
   Zeitlin's model is a written proof). That model is a quantum system (`Correspondence`). A
   whole with the dissipative anomaly is not faithful to any finite model of it
-  (`NotFiniteRecord`), and on the three-sphere no finite matrix model closes at all, under
-  three named inputs (`S3ClosureGeneral`).
+  (`NotFiniteRecord`). On the three-sphere, no sequence of finite models keeps all the
+  stated symmetry, Lie-algebra and convergence properties at once. That result uses three
+  named inputs and is in `S3ClosureGeneral`. It does not cover Galerkin truncations or
+  energy methods, so it is not a barrier to Navier–Stokes regularity (scope:
+  [PREMISES](docs/PREMISES.md)).
 - **H2 (intelligence).** The assumption applied to living systems: a whole bound to a code,
   a low-dimensional layer that describes and steers it ([H2](docs/H2.md), `FeedbackBound`).
 
@@ -159,7 +185,7 @@ cargo test --release --locked --manifest-path rust/Cargo.toml
 Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 `native_decide`, and checks that every audited theorem depends only on Lean's three
 standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Current counts: 265
-core theorems, 299 in `Whole/`, 4092 in `Unification/`, and 32 in `Speculative/`
+core theorems, 299 in `Whole/`, 4046 in `Unification/`, and 32 in `Speculative/`
 (Orch-OR and other models, kept out of the core and audited separately).
 
 Independent kernel check: at commit `1f79107` (tag `v2026.12.03e`), the `Whole`,

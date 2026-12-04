@@ -1,0 +1,619 @@
+import Unification.Jacobson
+import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+
+/-!
+# Entanglement equilibrium (Jacobson 2016)
+
+Algebraic core of Jacobson's 2016 entanglement-equilibrium argument
+(T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016), arXiv:1505.04753).
+
+The 1995 argument in `Unification.Jacobson` uses a local Rindler horizon and a
+null vector `k`. The 2016 argument uses a small geodesic ball and its rest
+frame `u`. The Minkowski matrix `G = diag(-1, 1, …, 1)` and the normalisation
+`G_N = 1/(4 ℏ η)` are the ones in `Unification.Jacobson`.
+
+What is proved is the stationarity relation, eq. (23) of arXiv:1505.04753v4,
+for a maximally symmetric reference of curvature scale `λ`:
+
+`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`.
+
+The Minkowski reference is `λ = 0`, which drops the `λ g_ab` term. Equation
+(26), in which the cosmological constant `Λ` is undetermined and `δX` has
+cancelled, is not a theorem here. The divergence, Bianchi identity, and local
+conservation that produce (25) are the 1995 part of `Unification.Jacobson`.
+
+## Assumed, not derived
+
+* **Maximal vacuum entanglement.** The vacuum entanglement entropy of a small
+  geodesic ball is maximal at fixed volume. The first-order form used here is
+  `δS_area + δS_matter = 0` for every ball rest frame, with `δS_area = η δA`
+  and `η > 0`.
+* **The area-deficit formula.** At fixed volume, relative to a maximally
+  symmetric reference of curvature `λ`, the leading area change of a small
+  geodesic ball of radius `ℓ` is
+  `δA = -(Ω_{d-2} ℓ^d / (d² - 1)) (G_ab + λ g_ab) u^a u^b`,
+  where `Ω_{d-2}` is the area of the unit `(d-2)`-sphere (Jacobson 2016,
+  eq. (22)). The reference Einstein tensor is `-λ g_ab`. The Minkowski
+  reference `λ = 0` is eq. (7). Higher-order terms in `ℓ` are not part of
+  this identity.
+* **The modular Hamiltonian of the ball.** For the ball,
+  `δS_matter = (2π / ℏ) δ⟨K⟩`, and in the same small-ball normalisation
+  `δ⟨K⟩ = (Ω_{d-2} ℓ^d / (d² - 1)) (T_ab u^a u^b + X)`.
+  For a conformal field, `X = 0` and `δ⟨K⟩` is proportional to `T_ab u^a u^b`.
+  The scalar `X` is Jacobson's nonconformal correction; it does not depend on
+  the rest frame. With `g_ab u^a u^b = -1`, stationarity keeps `X` as the
+  coefficient `(2π / (ℏ η)) X` of `g_ab`. The paper's eq. (26) leaves `Λ`
+  undetermined after `δX` cancels. That cancellation is not proved here.
+
+The timelike lemma, the stationarity relation, its converse, and the agreement
+with the 1995 coupling are proved from these inputs.
+-/
+
+namespace Unification.EntanglementEquilibrium
+
+open Matrix
+open Unification.Jacobson (minkowskiMatrix minkowskiForm minkowskiTrace basisVec
+  minkowskiMatrix_isSymm symm_quad_two symm_quad_three basisVec_dotProduct_mulVec)
+
+/-! ### Unit timelike vectors and ball rest frames -/
+
+/-- Unit timelike vector: `uᵀ G u = -1`, with `G` the Minkowski matrix of
+`Unification.Jacobson` (signature `(-, +, …, +)`). -/
+def IsUnitTimelike {d : ℕ} (u : Fin d → ℝ) : Prop :=
+  minkowskiForm u u = -1
+
+/-- Time component `u⁰`, or `0` if `d = 0`. -/
+def timeCoord {d : ℕ} (u : Fin d → ℝ) : ℝ :=
+  if h : 0 < d then u ⟨0, h⟩ else 0
+
+/-- A ball rest frame: a future-directed unit timelike vector (`uᵀ G u = -1`
+and `u⁰ > 0`). Jacobson 2016 imposes the entanglement variation in every such
+frame, not along a single timelike direction. -/
+def IsRestFrame {d : ℕ} (u : Fin d → ℝ) : Prop :=
+  IsUnitTimelike u ∧ 0 < timeCoord u
+
+theorem IsRestFrame.unitTimelike {d : ℕ} {u : Fin d → ℝ} (hu : IsRestFrame u) :
+    IsUnitTimelike u :=
+  hu.1
+
+/-! ### Probes on the future hyperboloid -/
+
+/-- The standard rest frame `e₀`. -/
+theorem isRestFrame_time {d : ℕ} (hd : 2 ≤ d) :
+    IsRestFrame (basisVec (⟨0, by omega⟩ : Fin d)) := by
+  let z : Fin d := ⟨0, by omega⟩
+  constructor
+  · unfold IsUnitTimelike minkowskiForm
+    rw [basisVec_dotProduct_mulVec]
+    simp [minkowskiMatrix]
+  · rw [timeCoord, dite_eq_left (by omega : 0 < d)]
+    have hz : (⟨0, show 0 < d by omega⟩ : Fin d) = z := Fin.ext rfl
+    rw [hz]
+    simp [basisVec, Pi.single_eq_same]
+
+/-- Rational boost ` (5/4) e₀ + s eᵢ ` in a spatial direction, with
+`s = ±3/4`. These are future unit timelike:
+`(5/4)² - (3/4)² = 1`. -/
+theorem isRestFrame_boost {d : ℕ} (hd : 2 ≤ d) (i : Fin d) (hi : i.val ≠ 0)
+    (s : ℝ) (hs : s ^ 2 = ((3 : ℝ) / 4) ^ 2) :
+    IsRestFrame (((5 : ℝ) / 4) • basisVec (⟨0, by omega⟩ : Fin d) + s • basisVec i) := by
+  let z : Fin d := ⟨0, by omega⟩
+  have hiz : i ≠ z := fun h => hi (congrArg Fin.val h)
+  constructor
+  · unfold IsUnitTimelike minkowskiForm
+    rw [symm_quad_two (minkowskiMatrix_isSymm d) ((5 : ℝ) / 4) s z i]
+    have hzz : minkowskiMatrix d z z = -1 := by simp [minkowskiMatrix, z]
+    have hii : minkowskiMatrix d i i = 1 := by simp [minkowskiMatrix, hi]
+    have hzi : minkowskiMatrix d z i = 0 := by
+      simp [minkowskiMatrix, Matrix.diagonal_apply_ne _ hiz.symm]
+    rw [hzz, hii, hzi, hs]
+    simp only [mul_zero, add_zero, mul_one]
+    norm_num
+  · rw [timeCoord, dite_eq_left (by omega : 0 < d)]
+    have hz : (⟨0, show 0 < d by omega⟩ : Fin d) = z := Fin.ext rfl
+    rw [hz]
+    have hval :
+        ((((5 : ℝ) / 4) • basisVec z + s • basisVec i) z) = (5 : ℝ) / 4 := by
+      simp [basisVec, Pi.smul_apply, Pi.add_apply, Pi.single_eq_same,
+        Pi.single_eq_of_ne hiz.symm, mul_zero, add_zero]
+    rw [hval]
+    norm_num
+
+/-- Future unit timelike vector `3 e₀ + 2 eᵢ + 2 eⱼ` for distinct spatial
+directions. `3² - 2² - 2² = 1`. -/
+theorem isRestFrame_two_space {d : ℕ} (hd : 2 ≤ d) (i j : Fin d)
+    (hi : i.val ≠ 0) (hj : j.val ≠ 0) (hij : i ≠ j) :
+    IsRestFrame ((3 : ℝ) • basisVec (⟨0, by omega⟩ : Fin d) +
+      (2 : ℝ) • basisVec i + (2 : ℝ) • basisVec j) := by
+  let z : Fin d := ⟨0, by omega⟩
+  have hiz : i ≠ z := fun h => hi (congrArg Fin.val h)
+  have hjz : j ≠ z := fun h => hj (congrArg Fin.val h)
+  constructor
+  · unfold IsUnitTimelike minkowskiForm
+    rw [symm_quad_three (minkowskiMatrix_isSymm d) 3 2 2 z i j]
+    have hzz : minkowskiMatrix d z z = -1 := by simp [minkowskiMatrix, z]
+    have hii : minkowskiMatrix d i i = 1 := by simp [minkowskiMatrix, hi]
+    have hjj : minkowskiMatrix d j j = 1 := by simp [minkowskiMatrix, hj]
+    have hzi : minkowskiMatrix d z i = 0 := by
+      simp [minkowskiMatrix, Matrix.diagonal_apply_ne _ hiz.symm]
+    have hzj : minkowskiMatrix d z j = 0 := by
+      simp [minkowskiMatrix, Matrix.diagonal_apply_ne _ hjz.symm]
+    have hij0 : minkowskiMatrix d i j = 0 := by
+      simp [minkowskiMatrix, Matrix.diagonal_apply_ne _ hij]
+    rw [hzz, hii, hjj, hzi, hzj, hij0]
+    ring
+  · rw [timeCoord, dite_eq_left (by omega : 0 < d)]
+    have hz : (⟨0, show 0 < d by omega⟩ : Fin d) = z := Fin.ext rfl
+    rw [hz]
+    have hval :
+        ((3 : ℝ) • basisVec z + (2 : ℝ) • basisVec i + (2 : ℝ) • basisVec j) z =
+          3 := by
+      simp [basisVec, Pi.smul_apply, Pi.add_apply, Pi.single_eq_same,
+        Pi.single_eq_of_ne hiz.symm, Pi.single_eq_of_ne hjz.symm, mul_zero, add_zero]
+    rw [hval]
+    norm_num
+
+/-! ### The timelike lemma -/
+
+/-- **Timelike lemma, rest frames.**
+In dimension `d ≥ 2`, if a symmetric matrix `M` satisfies `uᵀ M u = 0` for
+every ball rest frame `u`, then `M = 0`.
+
+Jacobson 2016 uses the variation in every rest frame. The future sheet is
+enough: the proof only probes `e₀`, `(5/4) e₀ ± (3/4) eᵢ`, and
+`3 e₀ + 2 eᵢ + 2 eⱼ`. -/
+theorem symm_eq_zero_of_restFrame_vanish {d : ℕ} (hd : 2 ≤ d)
+    (M : Matrix (Fin d) (Fin d) ℝ) (hSymm : M.IsSymm)
+    (hRest : ∀ u : Fin d → ℝ, IsRestFrame u → u ⬝ᵥ (M *ᵥ u) = 0) :
+    M = 0 := by
+  let z : Fin d := ⟨0, by omega⟩
+  have hMzz : M z z = 0 := by
+    have h0 := hRest _ (isRestFrame_time hd)
+    rw [basisVec_dotProduct_mulVec] at h0
+    simpa [z] using h0
+  have hdiag : ∀ i : Fin d, i.val ≠ 0 → M i i = 0 ∧ M z i = 0 := by
+    intro i hi
+    have hpos := hRest _ (isRestFrame_boost hd i hi ((3 : ℝ) / 4) (by ring))
+    have hneg := hRest _ (isRestFrame_boost hd i hi (-((3 : ℝ) / 4)) (by ring))
+    rw [symm_quad_two hSymm ((5 : ℝ) / 4) ((3 : ℝ) / 4) z i] at hpos
+    rw [symm_quad_two hSymm ((5 : ℝ) / 4) (-((3 : ℝ) / 4)) z i] at hneg
+    have hpos' : (15 / 8 : ℝ) * M z i + (9 / 16) * M i i = 0 := by
+      have hrewrite :
+          ((5 : ℝ) / 4) ^ 2 * M z z + 2 * ((5 : ℝ) / 4) * ((3 : ℝ) / 4) * M z i +
+              ((3 : ℝ) / 4) ^ 2 * M i i =
+            (15 / 8 : ℝ) * M z i + (9 / 16) * M i i := by
+        rw [hMzz]
+        ring
+      linarith
+    have hneg' : -((15 / 8 : ℝ) * M z i) + (9 / 16) * M i i = 0 := by
+      have hrewrite :
+          ((5 : ℝ) / 4) ^ 2 * M z z +
+              2 * ((5 : ℝ) / 4) * (-((3 : ℝ) / 4)) * M z i +
+              (-((3 : ℝ) / 4)) ^ 2 * M i i =
+            -((15 / 8 : ℝ) * M z i) + (9 / 16) * M i i := by
+        rw [hMzz]
+        ring
+      linarith
+    constructor <;> linarith
+  have hspatial_off : ∀ i j : Fin d, i.val ≠ 0 → j.val ≠ 0 → i ≠ j → M i j = 0 := by
+    intro i j hi hj hij
+    have hpy := hRest _ (isRestFrame_two_space hd i j hi hj hij)
+    rw [symm_quad_three hSymm 3 2 2 z i j] at hpy
+    obtain ⟨hii, hzi⟩ := hdiag i hi
+    obtain ⟨hjj, hzj⟩ := hdiag j hj
+    linarith
+  ext i j
+  simp only [Matrix.zero_apply]
+  by_cases hi : i.val = 0
+  · have hiz : i = z := Fin.ext hi
+    subst hiz
+    by_cases hj : j.val = 0
+    · have hjz : j = z := Fin.ext hj
+      subst hjz
+      exact hMzz
+    · exact (hdiag j hj).2
+  · by_cases hj : j.val = 0
+    · have hjz : j = z := Fin.ext hj
+      subst hjz
+      have hsym : M i z = M z i := congrFun (congrFun hSymm.eq z) i
+      rw [hsym]
+      exact (hdiag i hi).2
+    · by_cases hij : i = j
+      · subst hij
+        exact (hdiag i hi).1
+      · exact hspatial_off i j hi hj hij
+
+/-- **Timelike lemma, constant on rest frames.**
+If `uᵀ M u = λ` for every ball rest frame `u`, then `M = -λ G`. -/
+theorem symm_eq_neg_smul_minkowski_of_restFrame_const {d : ℕ} (hd : 2 ≤ d)
+    (M : Matrix (Fin d) (Fin d) ℝ) (hSymm : M.IsSymm) (c : ℝ)
+    (hRest : ∀ u : Fin d → ℝ, IsRestFrame u → u ⬝ᵥ (M *ᵥ u) = c) :
+    M = (-c) • minkowskiMatrix d := by
+  have hSymm' : (M + c • minkowskiMatrix d).IsSymm := by
+    rw [Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, hSymm.eq,
+      (minkowskiMatrix_isSymm d).eq]
+  have hzero : M + c • minkowskiMatrix d = 0 := by
+    refine symm_eq_zero_of_restFrame_vanish hd _ hSymm' ?_
+    intro u hu
+    rw [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]
+    have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
+    rw [hRest u hu, hG]
+    ring
+  simpa [neg_smul] using eq_neg_of_add_eq_zero_left hzero
+
+/-- **Timelike lemma.**
+If a symmetric matrix satisfies `uᵀ M u = 0` for every unit timelike `u`
+(`uᵀ G u = -1`, both sheets of the hyperboloid), then `M = 0`.
+
+Every rest frame is unit timelike, so this is the form with the stronger
+hypothesis. Jacobson only needs the rest-frame statement
+`symm_eq_zero_of_restFrame_vanish`. -/
+theorem symm_eq_zero_of_timelike_vanish {d : ℕ} (hd : 2 ≤ d)
+    (M : Matrix (Fin d) (Fin d) ℝ) (hSymm : M.IsSymm)
+    (hTimelike : ∀ u : Fin d → ℝ, IsUnitTimelike u → u ⬝ᵥ (M *ᵥ u) = 0) :
+    M = 0 :=
+  symm_eq_zero_of_restFrame_vanish hd M hSymm fun u hu => hTimelike u hu.1
+
+/-- **Timelike lemma, constant value.**
+If `uᵀ M u = λ` for every unit timelike `u`, then `M = -λ G`. -/
+theorem symm_eq_neg_smul_minkowski_of_timelike_const {d : ℕ} (hd : 2 ≤ d)
+    (M : Matrix (Fin d) (Fin d) ℝ) (hSymm : M.IsSymm) (c : ℝ)
+    (hTimelike : ∀ u : Fin d → ℝ, IsUnitTimelike u → u ⬝ᵥ (M *ᵥ u) = c) :
+    M = (-c) • minkowskiMatrix d :=
+  symm_eq_neg_smul_minkowski_of_restFrame_const hd M hSymm c fun u hu =>
+    hTimelike u hu.1
+
+/-! ### Jacobson's coefficient and the 1995 coupling -/
+
+/-- Surface area `Ω_{n-1} = 2 π^{n/2} / Γ(n/2)` of the unit sphere in `ℝⁿ`
+(`n ≥ 1`). Jacobson's `Ω_{d-2}` is `unitSphereArea (d - 1)`. -/
+noncomputable def unitSphereArea (n : ℕ) : ℝ :=
+  2 * Real.pi ^ ((n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2)
+
+theorem unitSphereArea_pos {n : ℕ} (hn : 1 ≤ n) : 0 < unitSphereArea n := by
+  have harg : 0 < (n : ℝ) / 2 := by
+    have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    positivity
+  unfold unitSphereArea
+  exact div_pos
+    (mul_pos (by norm_num : (0 : ℝ) < 2) (Real.rpow_pos_of_pos Real.pi_pos _))
+    (Real.Gamma_pos_of_pos harg)
+
+/-- Fixed-volume area coefficient of a small geodesic ball,
+`Ω_{d-2} ℓ^d / (d² - 1)` (Jacobson 2016). -/
+noncomputable def areaDeficitCoefficient (d : ℕ) (ℓ : ℝ) : ℝ :=
+  unitSphereArea (d - 1) * ℓ ^ d / ((d : ℝ) ^ 2 - 1)
+
+theorem areaDeficitCoefficient_pos {d : ℕ} (hd : 2 ≤ d) {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    0 < areaDeficitCoefficient d ℓ := by
+  have hΩ : 0 < unitSphereArea (d - 1) := unitSphereArea_pos (by omega)
+  have hden : 0 < (d : ℝ) ^ 2 - 1 := by
+    have hd2 : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+    nlinarith
+  unfold areaDeficitCoefficient
+  exact div_pos (mul_pos hΩ (pow_pos hℓ d)) hden
+
+/-- Gravitational coupling `2π / (ℏ η)`, the same formula as
+`Unification.Jacobson.couplingConstant`. -/
+noncomputable def couplingConstant (ħ η : ℝ) : ℝ :=
+  2 * Real.pi / (ħ * η)
+
+/-- Newton's constant `G_N = 1 / (4 ℏ η)`, the same formula as
+`Unification.Jacobson.newtonG`. -/
+noncomputable def newtonG (ħ η : ℝ) : ℝ :=
+  1 / (4 * ħ * η)
+
+theorem couplingConstant_eq_jacobson (ħ η : ℝ) :
+    couplingConstant ħ η = Unification.Jacobson.couplingConstant ħ η :=
+  rfl
+
+theorem newtonG_eq_jacobson (ħ η : ℝ) :
+    newtonG ħ η = Unification.Jacobson.newtonG ħ η :=
+  rfl
+
+theorem couplingConstant_eq_eight_pi_newtonG (ħ η : ℝ) :
+    couplingConstant ħ η = 8 * Real.pi * newtonG ħ η :=
+  Unification.Jacobson.couplingConstant_eq_eight_pi_newtonG ħ η
+
+/-- `8π G_N` here is `Jacobson.couplingConstant`. -/
+theorem eight_pi_newtonG_eq_jacobson_coupling (ħ η : ℝ) :
+    8 * Real.pi * newtonG ħ η = Unification.Jacobson.couplingConstant ħ η := by
+  rw [newtonG_eq_jacobson]
+  exact (Unification.Jacobson.couplingConstant_eq_eight_pi_newtonG ħ η).symm
+
+/-- Einstein tensor `G_ab = R_ab - (1/2) (tr_G R) g_ab`. The comparison
+`entanglement_matches_jacobson` matches the 1995 display for an arbitrary
+scalar. It does not assert eq. (26). -/
+noncomputable def einsteinTensor {d : ℕ} (R : Matrix (Fin d) (Fin d) ℝ) :
+    Matrix (Fin d) (Fin d) ℝ :=
+  R - ((1 / 2 : ℝ) * minkowskiTrace R) • minkowskiMatrix d
+
+/-- **Comparison with Jacobson 1995.**
+`8π G_N` equals `Jacobson.couplingConstant`, and for an arbitrary scalar `Λ`,
+`G_ab + Λ g_ab = 8π G_N T_ab` is the 1995 equation
+`R_ab - (1/2) (tr_G R) g_ab + Λ g_ab = (2π / (ℏ η)) T_ab`.
+This `Λ` is not the reference curvature and not `(2π / (ℏ η)) X`. -/
+theorem entanglement_matches_jacobson (ħ η Λ : ℝ) {d : ℕ}
+    (R T : Matrix (Fin d) (Fin d) ℝ) :
+    8 * Real.pi * newtonG ħ η = Unification.Jacobson.couplingConstant ħ η ∧
+      ((einsteinTensor R + Λ • minkowskiMatrix d =
+          (8 * Real.pi * newtonG ħ η) • T) ↔
+        (R - ((1 / 2 : ℝ) * minkowskiTrace R) • minkowskiMatrix d +
+            Λ • minkowskiMatrix d =
+          Unification.Jacobson.couplingConstant ħ η • T)) := by
+  refine ⟨eight_pi_newtonG_eq_jacobson_coupling ħ η, ?_⟩
+  constructor
+  · intro h
+    simpa [einsteinTensor, eight_pi_newtonG_eq_jacobson_coupling] using h
+  · intro h
+    simpa [einsteinTensor, eight_pi_newtonG_eq_jacobson_coupling] using h
+
+/-! ### Ball variation -/
+
+/-- First-order entanglement variation of one small geodesic ball.
+
+The four laws `area_entropy`, `area_deficit`, `modular_hamiltonian`, and
+`matter_entropy` are the physical inputs. They are assumed, not derived.
+`IsRestFrame` is the quantifier Jacobson uses: every ball rest frame. -/
+structure BallVariation (d : ℕ) where
+  /-- Einstein tensor `G_ab` at the centre of the ball. -/
+  einstein : Matrix (Fin d) (Fin d) ℝ
+  /-- Stress tensor `T_ab` at the centre of the ball. -/
+  stress : Matrix (Fin d) (Fin d) ℝ
+  einstein_symm : einstein.IsSymm
+  stress_symm : stress.IsSymm
+  /-- Entropy per unit area, `δS_area = η δA`, with `η > 0`. -/
+  η : ℝ
+  η_pos : 0 < η
+  /-- Reduced Planck constant `ℏ > 0`. -/
+  ħ : ℝ
+  ħ_pos : 0 < ħ
+  /-- Geodesic radius `ℓ > 0` of the ball. -/
+  ℓ : ℝ
+  ℓ_pos : 0 < ℓ
+  /-- Curvature scale `λ` of the maximally symmetric reference (Jacobson 2016,
+  eq. (22)). The area deficit uses `G_ab + λ g_ab`, the Einstein tensor minus
+  the reference value `-λ g_ab`. Minkowski is `λ = 0`. One real per ball:
+  this file does not prove that `λ` is a spacetime constant, which is what
+  eq. (26) requires of `Λ`. -/
+  referenceCurvature : ℝ
+  /-- Nonconformal scalar in the modular energy, in the same normalisation as
+  `T_ab u^a u^b`. Conformal fields have `X = 0`. `X` does not depend on the
+  rest frame. The stationarity relation retains `(2π / (ℏ η)) X g_ab`.
+  Equation (26) has cancelled `δX` and left `Λ` undetermined; this scalar is
+  not that `Λ`. -/
+  X : ℝ
+  /-- Area variation `δA(u)` of the ball at fixed volume, in rest frame `u`. -/
+  deltaA : (Fin d → ℝ) → ℝ
+  /-- Area-law entanglement variation `δS_area(u)`. -/
+  deltaS_area : (Fin d → ℝ) → ℝ
+  /-- Modular-energy variation `δ⟨K⟩(u)`, without the factor `2π/ℏ`. -/
+  deltaK : (Fin d → ℝ) → ℝ
+  /-- Matter entanglement variation `δS_matter(u)`. -/
+  deltaS_matter : (Fin d → ℝ) → ℝ
+  /-- Area law `δS_area = η δA` (Bekenstein 1973; Jacobson 2016).
+  Assumed, not derived. -/
+  area_entropy : ∀ u, IsRestFrame u → deltaS_area u = η * deltaA u
+  /-- Fixed-volume area deficit relative to a reference of curvature `λ`
+  (Jacobson 2016, eq. (22)):
+  `δA = -(Ω_{d-2} ℓ^d / (d² - 1)) (G_ab + λ g_ab) u^a u^b`.
+  The Minkowski reference `λ = 0` is eq. (7). Assumed, not derived. -/
+  area_deficit : ∀ u, IsRestFrame u →
+    deltaA u = -areaDeficitCoefficient d ℓ *
+      (u ⬝ᵥ ((einstein + referenceCurvature • minkowskiMatrix d) *ᵥ u))
+  /-- Modular Hamiltonian of the ball (Casini–Huerta–Myers; Jacobson 2016, (21)).
+  `δ⟨K⟩ = (Ω_{d-2} ℓ^d / (d² - 1)) (T_ab u^a u^b + X)`.
+  `X` is added to the energy density `T_ab u^a u^b`, not placed as `X g_ab`
+  inside this input. Assumed, not derived.
+  Signature `(-,+,…,+)` gives `g_ab u^a u^b = -1`, so a constant `X` on rest
+  frames is the quadratic form of `-X g_ab`. Stationarity (23) therefore
+  rearranges to `G_ab + λ g_ab + (2π/(ℏ η)) X g_ab = (2π/(ℏ η)) T_ab`.
+  Printed (24) puts `δX g_ab` on the right-hand side. The two displays differ
+  by `2 (2π/(ℏ η)) X`. This file follows (23). -/
+  modular_hamiltonian : ∀ u, IsRestFrame u →
+    deltaK u = areaDeficitCoefficient d ℓ * (u ⬝ᵥ (stress *ᵥ u) + X)
+  /-- `δS_matter = (2π / ℏ) δ⟨K⟩`. Assumed, not derived. -/
+  matter_entropy : ∀ u, IsRestFrame u →
+    deltaS_matter u = (2 * Real.pi / ħ) * deltaK u
+
+/-! ### Entanglement equilibrium and the stationarity relation -/
+
+/-- **Entanglement equilibrium implies the stationarity relation** (Jacobson
+2016, eq. (23)).
+
+The area input is eq. (22), with reference curvature `λ`
+(`B.referenceCurvature`). If `δS_area + δS_matter = 0` for every ball rest
+frame, then
+
+`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
+
+where `2π / (ℏ η) = 8π G_N` and `G_N = 1/(4 ℏ η)`.
+
+This is the tensor form of (23), using `g_ab u^a u^b = -1`. It is not
+eq. (26). In the paper, (26) leaves `Λ` undetermined and `δX` absent. The
+divergence that produces (25) is not in this file.
+
+For the Minkowski reference `λ = 0`, see `entanglement_equilibrium_minkowski`. -/
+theorem entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
+    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
+    B.einstein +
+        (B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
+      (8 * Real.pi * newtonG B.ħ B.η) • B.stress := by
+  let α : ℝ := couplingConstant B.ħ B.η
+  have hP : areaDeficitCoefficient d B.ℓ ≠ 0 := (areaDeficitCoefficient_pos hd B.ℓ_pos).ne'
+  have hη : B.η ≠ 0 := ne_of_gt B.η_pos
+  have hħ : B.ħ ≠ 0 := ne_of_gt B.ħ_pos
+  have hconst : ∀ u, IsRestFrame u →
+      u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress) *ᵥ u) =
+        α * B.X := by
+    intro u hu
+    have hsum := hEq u hu
+    rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu,
+      B.modular_hamiltonian u hu] at hsum
+    set P := areaDeficitCoefficient d B.ℓ
+    set Guu := u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
+    set Tuu := u ⬝ᵥ (B.stress *ᵥ u)
+    have hscaled : -(B.η * Guu) + (2 * Real.pi / B.ħ) * (Tuu + B.X) = 0 := by
+      have hprod :
+          P * (-(B.η * Guu) + (2 * Real.pi / B.ħ) * (Tuu + B.X)) = 0 := by
+        have hring :
+            P * (-(B.η * Guu) + (2 * Real.pi / B.ħ) * (Tuu + B.X)) =
+              B.η * (-(P * Guu)) + (2 * Real.pi / B.ħ) * (P * (Tuu + B.X)) := by
+          ring
+        linarith
+      exact (mul_eq_zero.mp hprod).resolve_left hP
+    have hGuu : Guu = α * (Tuu + B.X) := by
+      have h1 : B.η * Guu = (2 * Real.pi / B.ħ) * (Tuu + B.X) := by linarith
+      apply mul_left_cancel₀ hη
+      calc
+        B.η * Guu = (2 * Real.pi / B.ħ) * (Tuu + B.X) := h1
+        _ = B.η * (α * (Tuu + B.X)) := by
+          unfold α couplingConstant
+          field_simp [hη, hħ]
+    have hsub :
+        u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress) *ᵥ u) =
+          Guu - α * Tuu := by
+      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+    rw [hsub]
+    linarith
+  have hSymm :
+      (B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress).IsSymm := by
+    rw [Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_add, Matrix.transpose_smul,
+      Matrix.transpose_smul, B.einstein_symm.eq, (minkowskiMatrix_isSymm d).eq,
+      B.stress_symm.eq]
+  -- (23) with `uᵀ g u = -1`: `G + λ g - α T = -(α X) g`,
+  -- so `G + λ g + (α X) g = α T`. Printed (24) puts `X g` on the other side.
+  let β : ℝ := 8 * Real.pi * newtonG B.ħ B.η
+  have hαβ : α = β := couplingConstant_eq_eight_pi_newtonG B.ħ B.η
+  have hM : B.einstein + B.referenceCurvature • minkowskiMatrix d - β • B.stress =
+      (-(β * B.X)) • minkowskiMatrix d := by
+    simpa [hαβ] using
+      symm_eq_neg_smul_minkowski_of_restFrame_const hd
+        (B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress) hSymm
+        (α * B.X) hconst
+  -- `sub_eq_iff_eq_add` is `a - b = c ↔ a = c + b`.
+  have hneg : (-(β * B.X)) • minkowskiMatrix d = -((β * B.X) • minkowskiMatrix d) :=
+    neg_smul (β * B.X) (minkowskiMatrix d)
+  rw [hneg] at hM
+  have hback : B.einstein + B.referenceCurvature • minkowskiMatrix d =
+      β • B.stress - (β * B.X) • minkowskiMatrix d := by
+    have h := (sub_eq_iff_eq_add).mp hM
+    rw [add_comm (-((β * B.X) • minkowskiMatrix d)) (β • B.stress)] at h
+    rwa [← sub_eq_add_neg] at h
+  rw [add_smul, ← add_assoc, hback, sub_eq_add_neg, add_assoc, neg_add_cancel, add_zero]
+
+/-- **Minkowski reference** (`λ = 0`). Equilibrium gives
+`G_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
+with `2π / (ℏ η) = 8π G_N`. Equation (26) is not this statement: there `Λ`
+is undetermined and `δX` is absent. -/
+theorem entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
+    (hRef : B.referenceCurvature = 0)
+    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
+    B.einstein + (8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
+      (8 * Real.pi * newtonG B.ħ B.η) • B.stress := by
+  have h := entanglement_equilibrium_einstein hd B hEq
+  simpa [hRef, zero_add] using h
+
+/-- **Converse.** If
+`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
+then `δS_area + δS_matter = 0` for every ball rest frame. This is the
+converse of the stationarity relation (23), not of eq. (26). -/
+theorem entanglement_equilibrium_of_einstein {d : ℕ} (B : BallVariation d)
+    (hEin : B.einstein +
+        (B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
+      (8 * Real.pi * newtonG B.ħ B.η) • B.stress) :
+    ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0 := by
+  intro u hu
+  rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu,
+    B.modular_hamiltonian u hu]
+  set α : ℝ := couplingConstant B.ħ B.η
+  have hα : 8 * Real.pi * newtonG B.ħ B.η = α :=
+    (couplingConstant_eq_eight_pi_newtonG B.ħ B.η).symm
+  have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
+  have hcontr : u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u) =
+      α * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
+    have hmul := congrArg (fun A : Matrix (Fin d) (Fin d) ℝ => u ⬝ᵥ (A *ᵥ u)) hEin
+    rw [hα] at hmul
+    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, dotProduct_add,
+      dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul, hG] at hmul
+    have hsplit :
+        u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u) =
+          u ⬝ᵥ (B.einstein *ᵥ u) +
+            B.referenceCurvature * (u ⬝ᵥ (minkowskiMatrix d *ᵥ u)) := by
+      rw [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]
+    rw [hsplit, hG]
+    linarith
+  set P := areaDeficitCoefficient d B.ℓ
+  set Tuu := u ⬝ᵥ (B.stress *ᵥ u)
+  rw [hcontr]
+  have hcancel : B.η * α = 2 * Real.pi / B.ħ := by
+    unfold α couplingConstant
+    field_simp [ne_of_gt B.η_pos, ne_of_gt B.ħ_pos]
+  have hring :
+      B.η * (-P * (α * (Tuu + B.X))) + (2 * Real.pi / B.ħ) * (P * (Tuu + B.X)) =
+        (-(B.η * α) + 2 * Real.pi / B.ħ) * (P * (Tuu + B.X)) := by
+    ring
+  rw [hring, hcancel]
+  ring
+
+/-- **Equivalence.** For `d ≥ 2`, with the area deficit (22) and the modular
+Hamiltonian (21) as inputs, maximal vacuum entanglement in every rest frame
+holds if and only if
+`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
+where `λ` is the reference curvature, `2π / (ℏ η) = 8π G_N`, and
+`G_N = 1/(4 ℏ η)`. This is the stationarity relation (23). Equation (26),
+in which `Λ` is undetermined and `δX` is absent, is not this equivalence. -/
+theorem entanglement_equilibrium_iff_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d) :
+    (∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) ↔
+      B.einstein +
+          (B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
+        (8 * Real.pi * newtonG B.ħ B.η) • B.stress :=
+  ⟨entanglement_equilibrium_einstein hd B, entanglement_equilibrium_of_einstein B⟩
+
+/-- **Conformal matter** (`X = 0`). Equilibrium in every rest frame gives
+`G_ab + λ g_ab = 8π G_N T_ab` with `G_N = 1/(4 ℏ η)`.
+
+The Minkowski reference is `λ = 0`, which gives `G_ab = 8π G_N T_ab`
+(`conformal_entanglement_equilibrium_minkowski`). In the paper, `δX = 0`
+leaves `λ` as a free cosmological constant `Λ` in eq. (26). That step is the
+divergence identity (25), which is not in this file: here `λ` is the
+curvature scale supplied in the area input. -/
+theorem conformal_entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d)
+    (B : BallVariation d) (hX : B.X = 0)
+    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
+    B.einstein + B.referenceCurvature • minkowskiMatrix d =
+      (8 * Real.pi * newtonG B.ħ B.η) • B.stress := by
+  have h := entanglement_equilibrium_einstein hd B hEq
+  simpa [hX, mul_zero, add_zero] using h
+
+/-- **Conformal matter on the Minkowski reference** (`X = 0` and `λ = 0`).
+Equilibrium gives `G_ab = 8π G_N T_ab`.
+
+In the paper, `δX = 0` leaves `λ` as a free `Λ` in eq. (26). Setting `λ = 0`
+here is the Minkowski area input (7), not that freedom. -/
+theorem conformal_entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d)
+    (B : BallVariation d) (hX : B.X = 0) (hRef : B.referenceCurvature = 0)
+    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
+    B.einstein = (8 * Real.pi * newtonG B.ħ B.η) • B.stress := by
+  have h := conformal_entanglement_equilibrium_einstein hd B hX hEq
+  simpa [hRef, zero_smul, add_zero] using h
+
+end Unification.EntanglementEquilibrium
+
+/-! ### Axiom audit -/
+
+#print axioms Unification.EntanglementEquilibrium.symm_eq_zero_of_restFrame_vanish
+#print axioms Unification.EntanglementEquilibrium.symm_eq_neg_smul_minkowski_of_restFrame_const
+#print axioms Unification.EntanglementEquilibrium.symm_eq_zero_of_timelike_vanish
+#print axioms Unification.EntanglementEquilibrium.symm_eq_neg_smul_minkowski_of_timelike_const
+#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_einstein
+#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_minkowski
+#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_of_einstein
+#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_iff_einstein
+#print axioms Unification.EntanglementEquilibrium.conformal_entanglement_equilibrium_einstein
+#print axioms Unification.EntanglementEquilibrium.conformal_entanglement_equilibrium_minkowski
+#print axioms Unification.EntanglementEquilibrium.entanglement_matches_jacobson
+#print axioms Unification.EntanglementEquilibrium.eight_pi_newtonG_eq_jacobson_coupling
+#print axioms Unification.EntanglementEquilibrium.couplingConstant_eq_eight_pi_newtonG
+#print axioms Unification.EntanglementEquilibrium.couplingConstant_eq_jacobson
+#print axioms Unification.EntanglementEquilibrium.newtonG_eq_jacobson

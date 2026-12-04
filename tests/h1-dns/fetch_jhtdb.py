@@ -214,10 +214,24 @@ def fetch_via_giverny(spec: CutoutSpec, token: str, out_path: Path) -> Path:
             f"Unexpected cutout array shape {u.shape}; expected ({spec.grid_n}, {spec.grid_n}, {spec.grid_n}, 3)"
         )
 
+    # Reorder (z, y, x, 3) -> (x, y, z, 3), components unchanged, and record the preregistered check.
+    from h1_dns.axes import DIVERGENCE_LIMIT, low_k_relative_divergence, to_xyz
+
+    u = to_xyz(u)
+    rel_div = low_k_relative_divergence(u)
+    print(f"low-k relative divergence after reordering to (x, y, z): {rel_div:.4f}")
+    if rel_div > DIVERGENCE_LIMIT:
+        print(
+            f"WARNING: above the preregistered limit {DIVERGENCE_LIMIT}; this frame is excluded "
+            "from analysis (PREREGISTRATION.md, amendment 2)."
+        )
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(
         out_path,
         u=u,
+        axes="xyz",
+        low_k_rel_div=rel_div,
         dataset=spec.dataset,
         mode=spec.mode,
         timestep=spec.timestep,

@@ -2,15 +2,29 @@
 
 This document describes the machine-checked formalisation of Ted Jacobson's 1995 derivation of the Einstein field equation from local Rindler horizon thermodynamics (*Thermodynamics of Spacetime: The Einstein Equation of State*, Phys. Rev. Lett. **75**, 1260).
 
-The formalisation lives in three Lean 4 + Mathlib modules:
+The formalisation lives in these Lean 4 + Mathlib modules:
 
 - `Unification/Jacobson.lean` — the Minkowski null-cone lemma, pointwise local Rindler horizon thermodynamics, the field-level Bianchi determination of the scalar term, Newton's constant $G_N = 1/(4\hbar\eta)$, and the two-way equivalence $\text{Clausius} \iff \text{Einstein}$.
+- `Unification/EntanglementEquilibrium.lean` — the 2016 entanglement-equilibrium argument: the timelike lemma for ball rest frames, the fixed-volume area deficit relative to a reference of curvature $\lambda$, the modular Hamiltonian of the ball, and the stationarity relation with the same $G_N$. The Minkowski reference is $\lambda = 0$. Equation (26) of the paper, with $\Lambda$ undetermined, is not this theorem. See [Entanglement equilibrium (2016)](#entanglement-equilibrium-2016).
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
 - `Unification/Unruh.lean` — the Unruh temperature $T_U = \hbar\kappa/(2\pi)$ as a theorem, from the principal branch of `Complex.cpow` and the two-mode squeezed state. `HorizonThermo.ofUnruh` fills `unruh_temp` from that temperature. See §7.
+- `Unification/MeasuredSpacetime.lean` — the same argument read as the thermodynamics of measurement. See [Reading: the thermodynamics of measurement](#reading-the-thermodynamics-of-measurement).
 
 `Unification/Chain.lean` re-expresses the Clausius horizon balance in the same Landauer registration-heat currency used for turbulence (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
 
-Every theorem in `Jacobson.lean`, `Geometry.lean` and `Unruh.lean` is checked by Lean 4 (`v4.34.1`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+Every theorem in these files is checked by Lean 4 (`v4.34.1`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+---
+
+## Reading: the thermodynamics of measurement
+
+Jacobson (1995) calls this the thermodynamics of spacetime. This repository reads that argument as the thermodynamics of measurement, and `Unification/MeasuredSpacetime.lean` (namespace `Unification.MeasuredSpacetime`) is built that way.
+
+A `Measurer` resolves a patch of size $\ell > 0$, so its proper acceleration is $\kappa = c^2/\ell$. The horizon is the edge of what that measurer can register. `measurer_temperature` derives the temperature from `Unruh.unruhTemperature`: `Unruh.lean` states $T = \hbar\kappa/(2\pi)$ at $c = 1$, and the boost passed to it is $\kappa/c = c/\ell$, so $T = \hbar c/(2\pi\ell)$ with $k_B = 1$. `Measurer` has no temperature field. The record is the horizon area, entropy $\eta\cdot\delta A$, and $G_N = 1/(4\hbar\eta)$ is `Jacobson.newtonG`. `bit_cost_ge` is Landauer's bound at that temperature, $\hbar c\ln 2/(2\pi\ell)$. `bit_cost_tendsto_atTop` says this cost tends to $+\infty$ as $\ell \to 0^+$. `einstein_iff_all_ledgers_balance` says Einstein's equation with coupling $8\pi G_N$ holds if and only if every measurer's registration-heat ledger balances, at every point and every null direction. `Measurer.toHorizonThermo` builds a `HorizonThermo` through `HorizonThermo.ofUnruh` when the ledger balances. `exists_measurer_ledger_fails` is a measurer whose ledger does not balance. `same_temperature_different_ledgers` places it beside a vacuum measurer with the same $\ell$, $c$ and $\hbar$, and therefore the same temperature.
+
+**Direction (Ian Todd, 4 December 2026): gravity is upstream of measurement.** The theorem is an equivalence, and it is read from gravity to the ledgers, not the other way. $G_N$ is given by the whole, before anything is measured. It fixes the record budget per unit horizon area, $\eta = 1/(4\hbar G_N)$; in a `MeasurerField` that $\eta$ is one shared field, the same for every measurer, not a quantity the measurers produce. The ledgers balance because gravity sets the budget they draw on. The horizons here are local Rindler horizons: they belong to measurers, depend on the measurer's acceleration, and their records sit below the cap. Gravity's own record is the event horizon, the one cut that couples to every wavelength and reaches the cap $A/(4\hbar G_N)$ (`Unification.BlackHole.bhEntropy`; see `GRAVITY_RECORD.md` when it lands). Reading the equivalence the other way, as $G_N$ produced by summing records, is the induced-gravity direction (Sakharov; Jacobson 1994), which this repository does not take.
+
+The 2016 ball is the same reading at one fixed radius. `ballMeasurer_stationarity_iff_ledger` says stationarity of a `BallMeasurer` (a `BallVariation` of radius $\ell$, plus $c$) is that measurer's ledger at scale $\ell$. The area weight is `areaDeficitCoefficient` at that $\ell$. The theorem does not take $\ell \to 0$. `ballMeasurer_temperature` is again $\hbar c/(2\pi\ell)$.
 
 ---
 
@@ -70,6 +84,48 @@ gives $d\left(f + \frac{1}{2} \mathrm{tr}_G R\right) = 0$. By `connected_const`,
 $$R(x) - \frac{1}{2} (\mathrm{tr}_G R(x)) G + \Lambda G = \frac{2\pi}{\hbar \eta} T(x).$$
 
 Conversely, if Einstein's equation holds for any $\Lambda \in \mathbb{R}$, contracting both sides with any null vector $k$ kills the metric terms because $k^\top G k = 0$, leaving $\alpha (k^\top T k) = k^\top R k$. Restoring $\kappa c$ using `heat_flux`, `unruh_temp`, and `raychaudhuri_area` recovers $\delta Q(k) = T_U \eta \, \delta A(k)$ (`clausius_of_proportional_plus_metric`, `clausius_of_einstein_pointwise`, `clausius_of_einstein_field`). Together, `clausius_iff_einstein` and `clausius_iff_einstein_standard` establish the equivalence $\text{Clausius} \iff \text{Einstein}$ for the supplied horizon field in dimension $d \ge 3$.
+
+---
+
+## Entanglement equilibrium (2016)
+
+`Unification/EntanglementEquilibrium.lean` is the algebraic core of Jacobson's 2016 argument (*Entanglement Equilibrium and the Einstein Equation*, Phys. Rev. Lett. **116**, 201101, arXiv:1505.04753). The 1995 derivation probes a local Rindler horizon with null generators. The 2016 derivation probes a small geodesic ball in every rest frame. The Minkowski matrix is `Jacobson.minkowskiMatrix`, signature $(-,+,\dots,+)$.
+
+Three inputs are assumed, not derived. The module docstring lists them, and each is a field of `BallVariation` or the hypothesis of the theorem:
+
+1. **Maximal vacuum entanglement.** The vacuum entanglement entropy of a small geodesic ball is maximal at fixed volume. The first-order form used here is $\delta S_{\mathrm{area}} + \delta S_{\mathrm{matter}} = 0$ for every ball rest frame, with $\delta S_{\mathrm{area}} = \eta\,\delta A$ and $\eta > 0$.
+2. **The area-deficit formula.** At fixed volume, relative to a maximally symmetric reference of curvature scale $\lambda$ (`referenceCurvature`), the leading area change of a ball of radius $\ell$ is
+   $$\delta A = -\frac{\Omega_{d-2}\,\ell^{d}}{d^{2}-1}\,(G_{ab} + \lambda g_{ab})\,u^{a}u^{b},$$
+   which is eq. (22) of arXiv:1505.04753v4. The reference Einstein tensor is $-\lambda g_{ab}$. The Minkowski reference is $\lambda = 0$, and then the formula is eq. (7). $\Omega_{d-2} = 2\pi^{(d-1)/2}/\Gamma((d-1)/2)$ is the area of the unit $(d-2)$-sphere (`unitSphereArea (d - 1)`). This is `area_deficit`, with coefficient `areaDeficitCoefficient`. Terms of order $\ell^{d+2}$ are not part of the identity.
+3. **The modular Hamiltonian of the ball.** $\delta S_{\mathrm{matter}} = (2\pi/\hbar)\,\delta\langle K\rangle$, and in the same small-ball weight
+   $$\delta\langle K\rangle = \frac{\Omega_{d-2}\,\ell^{d}}{d^{2}-1}\bigl(T_{ab}u^{a}u^{b} + X\bigr).$$
+   For a conformal field, $X = 0$ and $\delta\langle K\rangle$ is proportional to $T_{ab}u^{a}u^{b}$. The scalar $X$ is Jacobson's nonconformal correction. It does not depend on the rest frame. Because $g_{ab}u^{a}u^{b} = -1$, adding $X$ to $T_{ab}u^{a}u^{b}$ produces $+(2\pi/(\hbar\eta)) X\, g_{ab}$ on the left of the stationarity relation. Printed (24) places $\delta X\, g_{ab}$ on the other side; the Lean statement follows (23). The proof does not rename $X$ to a cosmological constant.
+
+### The timelike lemma
+
+A ball rest frame is a future unit timelike vector: $u^\top G u = -1$ and $u^0 > 0$ (`IsRestFrame`). Jacobson requires the variation in every such frame.
+
+In dimension $d \ge 2$, if a symmetric matrix $M$ has $u^\top M u = 0$ for every rest frame, then $M = 0$ (`symm_eq_zero_of_restFrame_vanish`). If $u^\top M u = \lambda$ for every rest frame, then $M = -\lambda G$ (`symm_eq_neg_smul_minkowski_of_restFrame_const`). The same two statements for every unit timelike vector, including the past sheet, are `symm_eq_zero_of_timelike_vanish` and `symm_eq_neg_smul_minkowski_of_timelike_const`. The future sheet is the one the physics uses. The proof only needs three families of rest frames: $e_0$, $(5/4)e_0 \pm (3/4)e_i$, and $3e_0 + 2e_i + 2e_j$.
+
+### The equation
+
+`entanglement_equilibrium_einstein` puts the three inputs into the lemma. The common factor $\Omega_{d-2}\ell^d/(d^2-1)$ is positive for $d \ge 2$ and $\ell > 0$, so it cancels. With $\alpha = 2\pi/(\hbar\eta) = 8\pi G_N$ and $G_N = 1/(4\hbar\eta)$, the stationarity relation is
+$$G_{ab} + \lambda g_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
+This is the tensor form of (23). The scalar $X$ stays in the equation.
+
+For the Minkowski reference $\lambda = 0$, `entanglement_equilibrium_minkowski` is
+$$G_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
+The paper's next step is not in this file. Equation (25) fixes the reference curvature by the divergence, the Bianchi identity, and local conservation, and $\delta X$ cancels. Equation (26) is $G_{ab} + \Lambda g_{ab} = (2\pi/(\hbar\eta))\,\delta\langle T_{ab}\rangle$, with $\Lambda$ a spacetime constant, left undetermined. The converse is `entanglement_equilibrium_of_einstein`, and `entanglement_equilibrium_iff_einstein` is the equivalence for the stationarity relation above, not for (26).
+
+For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein` gives $G_{ab} + \lambda g_{ab} = 8\pi G_N T_{ab}$. The Minkowski reference $\lambda = 0$ gives $G_{ab} = 8\pi G_N T_{ab}$ (`conformal_entanglement_equilibrium_minkowski`). In the paper, $\delta X = 0$ leaves $\lambda$ itself as the free $\Lambda$ of (26). That identification is the divergence step (25). Here $\lambda$ is the curvature scale supplied in the area input.
+
+### Comparison with 1995
+
+`couplingConstant` and `newtonG` are the same formulae as `Jacobson.couplingConstant` and `Jacobson.newtonG` (`couplingConstant_eq_jacobson`, `newtonG_eq_jacobson`). `eight_pi_newtonG_eq_jacobson_coupling` is $8\pi G_N = 2\pi/(\hbar\eta)$. `entanglement_matches_jacobson` says that, for an arbitrary scalar $\Lambda$, writing
+$$G_{ab} + \Lambda g_{ab} = 8\pi G_N T_{ab}$$
+is the 1995 equation
+$$R_{ab} - \tfrac12(\mathrm{tr}_G R)\,g_{ab} + \Lambda g_{ab} = \frac{2\pi}{\hbar\eta} T_{ab}.$$
+That $\Lambda$ is not $(2\pi/(\hbar\eta)) X$ and not the reference curvature. The two derivations use the same $G_N$. The 2016 file proves the stationarity relation, not eq. (26).
 
 ---
 

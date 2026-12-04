@@ -53,6 +53,11 @@ jobs:
         if: steps.changes.outputs.rust == 'true'
         run: cargo test --locked --release --manifest-path rust/Cargo.toml
 
+      - name: Install Python check dependencies
+        if: steps.changes.outputs.python == 'true'
+        # ubuntu-24.04's system Python is externally managed (PEP 668); the apt package avoids pip.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-sympy
+
       - name: Python identity checks
         if: steps.changes.outputs.python == 'true'
         shell: bash

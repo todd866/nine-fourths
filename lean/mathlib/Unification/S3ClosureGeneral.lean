@@ -70,8 +70,10 @@ family; the closure-side inputs constrain each `g_N` separately and say nothing 
   subspace of the record is the sum of the types it contains.
 - `KillingPairing` (record side, text §1 convention, §5 and §7): two Killing fields with nonzero
   bracket in the Killing type, and two fields of type `(8,7)` whose bracket has a nonzero Killing
-  component. The second is the record-side conclusion of text §5; the step from
-  `κ(8,1,7) = −1/8` (`kappa_eight_one_seven`) to it is text only.
+  component. The projector identity behind the second, `P Σ P = κ P J P` with `κ = −1/8` on the
+  rational module spin 8 ⊗ spin 1 → spin 7, is `Unification.S3Kappa.projector_identity`. The step
+  from that identity to the field `cross` still needs the vector fields on S³ (text §5.1 and the
+  Peter–Weyl identification of the type); see `Unification.S3Kappa.killingComponent_ne_zero`.
 - **`LeviExcludes` (narrowest closure-side input):** for each `N` separately, the Levi quotient
   `g_N / rad g_N` admits no injective `SO(4)`-equivariant embedding of the type `(8,7)`
   (dimension `255`). A condition on `(g_N, br_N, act_N)` alone, not mentioning `p_N`; it holds
@@ -626,10 +628,11 @@ statement about the record alone: it mentions no `g_N`, no closure map and no li
    `[E₁, E₂] = c E₃ ≠ 0` lies in it again (text §1 convention, §7).
 2. `cross`: there are `f, f'` of type `(8,7)` (doubled `(16,14)`) whose bracket has a nonzero
    component in the Killing type. This is the record-side conclusion of text §5 (a nonzero
-   Killing component of a `(16,14) × (16,14)` bracket). The link from `κ(8,1,7) = −1/8 ≠ 0`
-   (`kappa_eight_one_seven`, proved here) to `cross` is the integration-by-parts / projection
-   argument of text §5 (§5.1 on divergence-free fields, §5.2 projection theorem); that argument
-   is text only, not a theorem in this file. -/
+   Killing component of a `(16,14) × (16,14)` bracket). The projector identity
+   `P Σ_i P = κ P J_i P` with `κ(8,1,7) = −1/8` is `Unification.S3Kappa.projector_identity`
+   (Chevalley generators on the spin-7 submodule). Integration by parts (text §5.1) and the
+   realisation of the record type as that submodule are not in this development, so `cross`
+   remains a field of the named input. -/
 structure KillingPairing (M : S3RecordModel G X) : Prop where
   killing : ∃ h ∈ M.type killingType, ∃ h' ∈ M.type killingType,
     M.brX h h' ≠ 0 ∧ M.brX h h' ∈ M.type killingType

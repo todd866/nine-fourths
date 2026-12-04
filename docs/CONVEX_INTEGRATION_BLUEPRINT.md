@@ -157,3 +157,80 @@ Proved, no named inputs, no change of meaning (the statement is for symmetric `R
 - `coord j R` are explicit linear coordinates (`coord j Id = 1/4`) with `R = ∑_j coord j R • pinv k_j` for every symmetric `R` (`sum_coord_smul_pinv`). They are unique (`coord_eq_of_eq_sum_smul_pinv`), so the six projectors are linearly independent (`smul_pinv_eq_zero_iff`).
 - `gamma j R = √(coord j R)`. `geometric_lemma_of_nonneg`: every symmetric `R` with `coord j R ≥ 0` for all `j` satisfies `R = ∑_j γ_j(R)² • pinv k_j`, `γ_j ≥ 0`.
 - `nbhd = {R | ∀ j, 0 < coord j R}` is open, contains `Id` and every `R` whose entries are within `1/16` of `Id`. `geometric_lemma` is the statement on `nbhd`; `γ_j` is continuous everywhere and smooth on `nbhd` (`continuous_gamma`, `contDiffOn_gamma`).
+
+## CI6 record
+
+`Unification.ConvexIntegration.EulerReynolds`, for every dimension `d`, on the cylinder
+`T^d × [0, T]` with `T^d = (ℝ/ℤ)^d` and Lebesgue measure. No chart is used: the `j`-th
+spatial derivative is the derivative at `s = 0` of the function along the coordinate line
+`s ↦ f (x + s e_j, t)`.
+
+- `TestFun`: a `C¹` vector test function `φ : T^d × ℝ → ℝ^d`, differentiable in time and
+  along every coordinate circle, with bounded measurable `dt` and `dx`, vanishing outside
+  `(0, T)` in time.
+- `ScalarTestFun`: a scalar test function `ψ : T^d × ℝ → ℝ`, differentiable along every
+  coordinate circle, with bounded measurable `df`. No support condition.
+- `WeakEulerReynolds v p R`: `v`, `p`, `R` integrable on the cylinder;
+  `∫ (v · ∂_t φ + (v ⊗ v) : ∇φ − p div φ + R : ∇φ) = 0` for every `φ : TestFun`; and
+  `∫ ∑_i v_i ∂_i ψ = 0` for every `ψ : ScalarTestFun` (weak incompressibility).
+- `WeakEulerSolution v p := WeakEulerReynolds v p 0`.
+- `eulerReynolds_limit`: if `(v q, p q, R q)` are weak Euler–Reynolds solutions, `v q → v`
+  uniformly on the cylinder, `p q → p` in `L¹`, `R q → 0` uniformly, then `(v, p, 0)` is a
+  weak Euler–Reynolds solution. Incompressibility passes to the limit with the rest: it is
+  linear in `v`, so `∫ ∑_i (v q − v)_i ∂_i ψ → 0` by the uniform convergence.
+
+Changes against the first version (commit `4e61748`), both definition bugs:
+
+1. **`dx` was evaluated at the wrong point.** `TestFun.dx_deriv` required the derivative of
+   `s ↦ f (x + s e_j, t) i` at `s = t`, so `dx (x, t) i j` was the derivative at the shifted
+   point `x + t e_j`, not ∂_j f_i at `(x, t)`, and the weak form was not Euler's. The field now
+   requires `DifferentiableAt … 0` and `deriv (…) 0 = dx (x, t) i`; docstrings say "at `s = 0`".
+2. **Incompressibility was missing.** `WeakEulerReynolds` had only the Euler–Reynolds relation,
+   so any integrable field solved it with a large enough `R`. The new field `div_free` states
+   `∫ ∑_i v_i ∂_i ψ = 0` over the cylinder for every `ScalarTestFun`, and `eulerReynolds_limit`
+   proves it for the limit field.
+
+Non-hollowness:
+
+- `weakEulerReynolds_zero`: `v = 0`, `p = 0`, `R = 0` is a weak Euler–Reynolds solution
+  (both integrals vanish identically).
+- `exists_testFun_time`: for `0 < T`, a test function constant in space, `φ(x, t) = e_{i₀} χ(t)`
+  with `χ(t) = t² (T − t)²` on `[0, T]` and `0` outside, nonzero at time `T/2`.
+- `exists_testFun_space`: for `0 < T` and any indices `i₀, j₀`, a genuinely spatially varying
+  test function `φ(x, t) k = (e_{i₀})_k χ(t) cos(2π x_{j₀})`. It is nonzero in component `i₀`
+  at `(0, T/2)`, and `dx (x, T/2) j₀ i₀` (the `j₀`-th partial derivative of component `i₀`) is
+  `−2π χ(T/2)` at `x_{j₀} = 1/4`, which is nonzero. This one shows the corrected convention
+  for `dx` at work: `dx … j₀ i₀` is the derivative at `x` itself, of a function that really
+  varies in space.
+
+No symmetry or tracelessness of `R` is assumed or used.
+
+Third correction, found while compiling (the uncompiled draft asserted something false):
+the draft `exists_testFun_space` claimed `dx (x, T/2) i₀ j₀ ≠ 0`. In `dx z i k` the first
+index is the direction and the second the component, so that is the `i₀`-th derivative of
+component `j₀`, and component `j₀` of the function is identically `0` when `j₀ ≠ i₀`. The
+statement is now `dx (x, T/2) j₀ i₀ ≠ 0`. Along the same way `testFunOfProfileCircle` gained
+the hypothesis `Measurable χ` (the profile itself, not only its derivative, enters `dx`).
+
+Verification (4 Dec 2026, Lean 4.34.1; rechecked in the full `lake build Unification`):
+`lake build Unification.ConvexIntegration.EulerReynolds` ends
+`Build completed successfully (3579 jobs)`. Seven linter warnings remain, none new in the
+fixes (six unused binder names in the size lemmas and `integral_pair_integrable`, one
+`simpa` that could be `simp`). Pasted `#print axioms` output:
+
+```
+info: Unification/ConvexIntegration/EulerReynolds.lean:1229:0: 'Unification.ConvexIntegration.EulerReynolds.eulerReynolds_limit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Unification/ConvexIntegration/EulerReynolds.lean:1230:0: 'Unification.ConvexIntegration.EulerReynolds.weakEulerReynolds_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Unification/ConvexIntegration/EulerReynolds.lean:1231:0: 'Unification.ConvexIntegration.EulerReynolds.exists_testFun_time' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: Unification/ConvexIntegration/EulerReynolds.lean:1232:0: 'Unification.ConvexIntegration.EulerReynolds.exists_testFun_space' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+```
+
+`verify.sh` was not run, as instructed.

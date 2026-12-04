@@ -36,6 +36,12 @@ def load_velocity_field(path: Path, dataset_key: str | None = None) -> Tuple[np.
             elif "u" in data:
                 arr = data["u"]
                 is_f = False
+                if "dataset" in data and "axes" not in data:
+                    # Saved by fetch_jhtdb.py before it reordered axes: still JHTDB's (z, y, x, 3).
+                    from .axes import to_xyz
+
+                    print(f"{path}: legacy JHTDB cutout in (z, y, x) order; reordering to (x, y, z).")
+                    arr = to_xyz(arr)
             elif "velocity" in data:
                 arr = data["velocity"]
                 is_f = False
@@ -65,9 +71,10 @@ def load_velocity_field(path: Path, dataset_key: str | None = None) -> Tuple[np.
                         "Specify --key explicitly."
                     )
                 arr = f[vel_keys[0]][...]
-        # The analysis takes array axis a as coordinate a, with components (ux, uy, uz). JHTDB returns
-        # (z, y, x, 3); transpose(2, 1, 0, 3) it before use (fetch_jhtdb.py does). Axes and components
-        # must move together: a field in the wrong order looks ~90% compressible (run 1 check).
+        # The analysis takes array axis a as coordinate a, with components (ux, uy, uz). HDF5 files are
+        # returned as stored: a raw JHTDB array is (z, y, x, 3) and must be reordered with
+        # h1_dns.axes.to_xyz first (fetch_jhtdb.py output is already reordered). In the wrong order a
+        # field looks ~90% compressible (run 1 check; h1_dns.axes.low_k_relative_divergence).
         arr = np.asarray(arr, dtype=np.float64)
         if arr.ndim == 5 and arr.shape[0] == 1:
             arr = arr[0]
