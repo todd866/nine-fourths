@@ -58,6 +58,27 @@ is written in [Lean 4](https://lean-lang.org), a proof assistant that checks eac
 of a mathematical argument mechanically, so nothing rests on a reader's trust, ours
 included.
 
+## What kind of theory this is
+
+This is an ontology of time, dynamics and information: an account of what there is.
+It is not a rigid construct for squeezing new numbers out of the universe.
+
+The whole pulses. It expands into higher dimension, evolves there, and collapses onto
+low-dimensional records. A collapse forces collisions, because more states arrive than
+the record can tell apart, and the classes of states that collide are **codes**. Time is
+made of the beats between clocks. Pinning a record down costs work. An intelligence is
+the same process, bound to a code it can learn and remember with.
+
+The record is open because the whole underdetermines every record. That openness
+belongs to the world, not to a free parameter of the theory, so new numbers are not the
+measure of it. The evidence it looks for is that known results from separate fields
+are readings of one structure: quantum correlation bounds, the second law, dephasing,
+the locking of oscillators, aliasing, and the grain of the integers on which the Lean
+proof of the Riemann hypothesis turns. The Lean library's job is to show that sharing:
+one definition of pulse, record, code and clock, with the known theorems falling out as
+instances of it. Readings are labelled as readings. Every compiled statement claims no
+more than it states, and a reading that does not fit is reported plainly.
+
 ## What came out of it
 
 From those premises, plus inputs stated openly (see [What is assumed](#what-is-assumed)),
