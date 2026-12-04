@@ -65,7 +65,9 @@ def load_velocity_field(path: Path, dataset_key: str | None = None) -> Tuple[np.
                         "Specify --key explicitly."
                     )
                 arr = f[vel_keys[0]][...]
-        # JHTDB stores cutouts as (z, y, x, 3) or (x, y, z, 3); both are cubic periodic/isotropic
+        # The analysis takes array axis a as coordinate a, with components (ux, uy, uz). JHTDB returns
+        # (z, y, x, 3); transpose(2, 1, 0, 3) it before use (fetch_jhtdb.py does). Axes and components
+        # must move together: a field in the wrong order looks ~90% compressible (run 1 check).
         arr = np.asarray(arr, dtype=np.float64)
         if arr.ndim == 5 and arr.shape[0] == 1:
             arr = arr[0]

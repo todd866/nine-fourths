@@ -179,3 +179,56 @@ Both the original verdict for $(T_S, T_{\text{band}})$ and the Amendment 1 verdi
    - *What it adds:* (a) On each triad, $\hat{s}_\perp(t) \neq 0$ is literally a nonvanishing `Whole.separatingTest` commutator on three $2 \times 2$ response slices of `Triads.symTriForm`, certifying via `Whole.separatingTest_simultaneous_diagonal` and `Whole.separatingTest_limit_real` that $(\widehat{M}_2(t), \widehat{M}_1(t), \widehat{M}_3(t))$ cannot be simultaneously diagonalised (border rank $3 > 2$); (b) multiplying $-2\hat{y}_I(t)$ by $2|\widehat{T}_\parallel(t)|^2$ zeroes out both purely 2D triads ($Y = 0$) and purely out-of-plane triads ($T_\parallel = 0$), verifying that the signed 3D transfer occurs on triads where both the $\parallel$ and $\perp$ sectors of the $2 \times 2$ slice are simultaneously active.
    - *What it does **not** add (stated plainly):* Because $|\widehat{T}_\parallel(t)|^2$ is strictly non-negative, **phase-invariant**, and **sign-invariant** (unchanged by both `phaseSurrogate` and `rademacherSurrogate`), **every bit of phase/sign asymmetry that gives $\mathbb{E}[T_{S,\perp}] \neq 0$ comes solely from the third-order signed out-of-plane transfer $-2\hat{y}_I(t)$** (and any amplitude-transfer correlation with $|\widehat{T}_\parallel|^2$). Even if the in-plane modes had completely random phases, a positive mean 3D transfer $\mathbb{E}[-2\hat{y}_I] > 0$ with generic nonzero in-plane amplitudes automatically yields $\mathbb{E}[T_{S,\perp}] > 0$. Moreover, as proved in `lean/mathlib/Unification/TriadRank.lean` (`Triads.nsSliceTripleLaw_borderRank`, `Triads.nsPaddedLaw_cutSize`, `Triads.nsPaddedLaw_not_carriesWhole`), the $2 \times 2 \times 3$ triad response has border rank $3$ equal to its largest flattening rank, so **no $2 \times 2$ separating test on a single triad can certify rank excess over the largest cut (`CarriesWhole`)**.
 3. **Summary of evidential weight:** Detecting $T_{S,\perp} \neq 0$ on real 3D turbulence is a **necessary consistency check** for H1's empirical triad-response picture (confirming coherent, sign-asymmetric, non-simultaneously-diagonalisable 3D cascade triads against random-phase, sign-symmetric, 2D, and collinear nulls), **not** an empirical separation of H1 from standard K41 / Navier–Stokes turbulence physics. Conversely, a well-powered **null** result on $T_{S,\perp}$ in the high-$R_\lambda$ JHTDB inertial range would still directly weaken H1.
+
+## Amendment 2 (4 Dec 2026, after real-data run 1, before any further real data)
+
+**Status and timing.** Written after JHTDB run 1 (`isotropic1024coarse`, frame 500; recorded in
+`VALIDATION_RESULTS.md`: NULL on $T_S$, $T_{\text{band}}$, $T_{S,\perp}$, with the instrumented transfer channels
+also null, so underpowered). Frozen and published before any other frame of any dataset is fetched. No
+statistic below has been computed on any frame other than 500.
+
+### A2.1 Reason
+Run 1 used $N_T = 2000$ triads on one snapshot, 100× below the validation sample that detected $T_{S,\perp}$
+(about $2\times10^5$ triad samples). The full triad transfer into $k_2$, which must be positive on average in a
+forward cascade (the run measured a positive scale flux $\Pi(|k|^2 \le 196) = +0.089$), was itself undetected
+($z \approx 0.05$). A test that cannot see the known cascade cannot speak to $H1$. This amendment adds a required
+positive control and a sizing rule fixed in advance.
+
+### A2.2 Frames (fixed by rule, by frame index of the JHTDB `getCutout` time axis, 1-based)
+- **Calibration frames:** 100, 300, 500, 700, 900 (frame 500 is the run-1 field, reused here only for sizing).
+- **Test frames:** 1100 + 100 j for j = 0, 1, …, M − 1, with M ≤ 40 (last possible frame 5000), M set by §A2.4.
+  Calibration and test frames are disjoint; frame 500 is never a test frame.
+- Each frame: the same cutout as run 1 (full domain, strides (4,4,4), 256³, axes reordered to $(x, y, z)$ with
+  components permuted together; relative divergence at $|k| \le 24$ checked and reported per frame, and a frame
+  with value above 0.02 is excluded before any statistic is computed and the exclusion is reported).
+
+### A2.3 Statistics (unchanged) and pooling
+$T_S$, $T_{\text{band}}$, $T_{S,\perp}$; band $k \in [4, 24]$; $\alpha = 0.01$ two-sided; $|z| \ge 3.0$; $B = 500$ phase
+and $B = 500$ sign surrogates; seeds 20261204 (triads), 100001 (phase), 200001 (sign); decision rules §4.3 and
+A1.3. **Change:** $N_T = 50{,}000$ triads per frame (one triad set from seed 20261204, shared by all frames).
+**Pooling:** `evaluate_h1_ensemble`: the statistic is the mean over frames of the per-frame triad means (equal
+$N_T$, so equal to the mean over all triad-frames); surrogates are drawn independently per frame and averaged
+the same way. The frame-to-frame standard error is reported for every channel.
+
+### A2.4 Positive control and sizing rule
+**Control channel:** `transfer_full_k2` (full normalised triad transfer into $k_2$).
+1. Fetch and analyse the 5 calibration frames at $N_T = 50{,}000$. Record the per-frame control means $m_i$,
+   their mean $\bar m$ and standard deviation $s$, and the calibration null-based $z_{\text{cal}}$ (phase and sign).
+2. For candidate $M$, the projected control z is
+   $z(M) = \min\bigl(|\bar m| / (s/\sqrt{M}),\ \min(|z^{\text{phase}}_{\text{cal}}|, |z^{\text{sign}}_{\text{cal}}|)\sqrt{M/5}\bigr)$.
+   **M is the smallest integer in [5, 40] with $z(M) \ge 5$.**
+3. If no $M \le 40$ gives $z(M) \ge 5$, or $\bar m \le 0$, the H1 test on this dataset is reported as
+   **INCONCLUSIVE (insufficient power)**; no test frame is fetched and $T_S$, $T_{S,\perp}$ are not evaluated.
+4. **Hard cap:** at most 45 frames in total (5 calibration + 40 test), about 192 MiB each, so at most 8.5 GiB
+   downloaded. Not fetched while the link is metered.
+
+### A2.5 Gate on the test frames
+On the pooled test frames, the control must itself be DETECTED (phase AND sign, $p < 0.01$, $|z| \ge 3$, positive
+sign). If it is not, the run is reported as **INCONCLUSIVE**, and $T_S$, $T_{\text{band}}$, $T_{S,\perp}$ are reported
+for the record but carry no verdict. Only if the control is detected do the §4.3 and A1.3 verdicts stand.
+
+### A2.6 What the outcomes mean
+A detection of $T_{S,\perp}$ with the control detected is, per A1.4, consistent with a forward cascade driven by
+out-of-plane transfer and is a necessary consistency check for H1, not proof of it. A NULL on $T_{S,\perp}$ with
+the control detected is a real negative for the Amendment 1 picture at this resolution and band, and will be
+reported as such. INCONCLUSIVE says only that the assay lacks power on this archive.

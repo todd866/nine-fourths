@@ -137,3 +137,35 @@ Single final snapshot ($t = 8.0$, $E = 1.1108$, $\varepsilon = 0.3426$, $\Pi_{\t
 3. **Power and epistemic caveats:**
    - Per-triad effect sizes in 3D turbulence are small ($\mu/\sigma = 0.0113$ for $-2\hat{y}_I$, $0.0071$ for $\hat{s}_\perp$ — multiplying by heavy-tailed $|\widehat{T}_\parallel|^2$ reduces SNR by $\sim 1.6\times$ relative to $-2\hat{y}_I$). Consequently, a **single** $48^3$ snapshot is NULL even at $N_T = 10{,}000$ ($z_{\text{ph}} = +0.85$), and even a 20-snapshot ensemble at $N_T = 2{,}000$ is NULL ($z_{\text{ph}} = +1.31$); reaching $|z| \ge 3$ on $T_{S,\perp}$ at $R_\lambda = 42$ requires $\sim 2\times 10^5$ triad-snapshots.
    - As stated in Amendment 1 §A1.4 of [PREREGISTRATION.md](PREREGISTRATION.md), detecting $T_{S,\perp} > 0$ on 3D Navier–Stokes turbulence is consistent with Kolmogorov's 4/5 law and 3D vortex stretching, and does **not** by itself distinguish H1 from established turbulence physics.
+
+## Real-data run 1 (JHTDB isotropic1024coarse, t = 500; 4 Dec 2026)
+
+**Protocol.** The preregistered single-snapshot analysis (README steps 3–4), with Amendment 1 in force:
+- Amendment 1 is commit 69ac231, public at 07:43; the first data fetch was 12:26, so it was preregistered for this data.
+- Grid: 256³, strided ×4 from the 1024³ field.
+- Band: k ∈ [4, 24]; N_T = 2000 triads.
+- Nulls: B = 500 phase-randomised and 500 sign-flipped; preregistered seeds; α = 0.01 two-sided, |z| ≥ 3.0.
+- Analysis code: 07b0fd0. Fetch code: h1-fetch-fix 24630ef.
+
+**Data-format correction, made before any statistic was computed.** JHTDB returns arrays as (z, y, x, 3), but the analysis indexes axis a as coordinate a. As fetched, the low-k relative divergence was 0.90; reordered to (x, y, z) it is 0.007. The reordered field was analysed. The decision rested on divergence-freeness alone. The loader comment in `h1_dns/cli.py` ("both are cubic periodic/isotropic") is wrong for JHTDB unless axes and components are permuted together.
+
+**Result: NULL on every channel.**
+
+| Statistic | Observed | z (phase) | p (phase) | z (sign) | p (sign) | Verdict |
+|---|---|---|---|---|---|---|
+| T_S | +1.27e-3 | +1.49 | 0.138 | +1.54 | 0.128 | NULL |
+| T_band | +1.65e-8 | −0.02 | 0.938 | 0.00 | 0.996 | NULL |
+| T_S,⊥ (Amendment 1 co-primary) | −1.65e-4 | −0.22 | 0.818 | −0.25 | 0.814 | NULL |
+
+**Reading: the run was underpowered, so this is not evidence of absence.**
+- The positive-control channels are null too: transfer_outplane z ≈ +0.68, and the full-transfer channel z ≈ 0.05. Yet the global scale flux is positive (Π_mid = +0.089), so the energy cascade is present in this snapshot. On one snapshot with 2000 triads, the assay cannot detect the cascade itself.
+- The preregistered real-data sample (2000 triads) is 100× smaller than the validation sample in which T_S,⊥ was detected (20 snapshots × 10,000 triads = 200,000).
+- With per-triad signal-to-noise of about 1e-3 to 1e-2, detection at |z| ≥ 3 needs roughly 10⁵–10⁷ triad samples.
+- So the run neither supports nor counts against H1.
+- Per Amendment 1 §A1.4, a future detection of T_S,⊥ on Navier–Stokes data is also consistent with Kolmogorov's 4/5 law and vortex stretching. By itself it would not separate H1 from standard turbulence.
+
+**Next step.** Amendment 2, to be frozen before any further data is fetched:
+- a required positive control (the cascade channel detected at |z| ≥ 3);
+- the sample size (triads × snapshots) set by that control's power on calibration snapshots disjoint from the test snapshots;
+- primary thresholds, α and the seed scheme unchanged;
+- the t = 500 snapshot excluded from the test set.
