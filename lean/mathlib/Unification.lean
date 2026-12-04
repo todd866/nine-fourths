@@ -33,6 +33,7 @@ import Unification.Metatime
 import Unification.Collapse
 import Unification.Scale
 import Unification.BlackHole
+import Unification.EvaporationExponent
 import Unification.PhaseCascade
 import Unification.KerrNewman
 import Unification.PageCurve

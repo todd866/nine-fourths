@@ -5,7 +5,7 @@ This document describes the machine-checked formalisation of Ted Jacobson's 1995
 The formalisation lives in these Lean 4 + Mathlib modules:
 
 - `Unification/Jacobson.lean` — the Minkowski null-cone lemma, pointwise local Rindler horizon thermodynamics, the field-level Bianchi determination of the scalar term, Newton's constant $G_N = 1/(4\hbar\eta)$, and the two-way equivalence $\text{Clausius} \iff \text{Einstein}$.
-- `Unification/EntanglementEquilibrium.lean` — the 2016 entanglement-equilibrium argument gives a stationarity relation with the same $G_N$ and one reference curvature $\lambda$ per ball. A separate theorem proves constancy across spacetime points for a smooth coefficient satisfying the supplied chart field equations, contracted Bianchi, and stress-energy conservation. See [Entanglement equilibrium (2016)](#entanglement-equilibrium-2016).
+- `Unification/EntanglementEquilibrium.lean` — the 2016 entanglement-equilibrium argument gives a contracted stationarity relation with the same $G_N$. Stationarity in every rest frame and a common small-radius limit give the chart field equation. Contracted Bianchi and stress-energy conservation then give constancy of the limiting coefficient on connected open charts. See [Entanglement equilibrium (2016)](#entanglement-equilibrium-2016).
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
 - `Unification/MeasuredSpacetime.lean` — the same argument read as the thermodynamics of measurement. See [Reading: the thermodynamics of measurement](#reading-the-thermodynamics-of-measurement).
 - `Unification/Unruh.lean` — under `RindlerModeReading`, `gibbs_iff_unruhTemperature` says the squared amplitudes equal the Gibbs weights at every level exactly at $T_U = \hbar\kappa/(2\pi)$. `HorizonThermo.ofUnruh` sets `unruh_temp` by `rfl`. `Geometry.Pencils.unruh_temp` stays caller-supplied. See §7.
@@ -95,7 +95,7 @@ Conversely, if Einstein's equation holds for any $\Lambda \in \mathbb{R}$, contr
 
 `Unification/EntanglementEquilibrium.lean` formalises the stationarity and divergence steps of Jacobson's 2016 argument. The 1995 derivation probes a local Rindler horizon with null generators. The 2016 derivation probes a small geodesic ball in every rest frame. The Minkowski matrix is `Jacobson.minkowskiMatrix`, signature $(-,+,\dots,+)$. [Ted Jacobson, *Entanglement Equilibrium and the Einstein Equation*, Phys. Rev. Lett. **116**, 201101 (2016)](https://doi.org/10.1103/PhysRevLett.116.201101)
 
-Three inputs are assumed, not derived. The module docstring lists them, and each is a field of `BallVariation` or the hypothesis of the theorem:
+Here $d$ is the spacetime dimension, with $d-1$ spatial coordinates. The stationarity theorem uses three inputs, each supplied as a field of `BallVariation` or as a theorem hypothesis.
 
 1. **First-order stationarity.** For the fixed-volume variation, $\delta S_{\mathrm{area}} + \delta S_{\mathrm{matter}} = 0$ for every ball rest frame, with $\delta S_{\mathrm{area}} = \eta\,\delta A$ and $\eta > 0$.
 2. **The area-deficit formula.** At fixed volume, relative to a maximally symmetric reference of curvature scale $\lambda$ (`referenceCurvature`), the leading area change of a ball of radius $\ell$ is
@@ -109,11 +109,11 @@ Three inputs are assumed, not derived. The module docstring lists them, and each
 
 A ball rest frame is a future unit timelike vector: $u^\top G u = -1$ and $u^0 > 0$ (`IsRestFrame`). Jacobson requires the variation in every such frame.
 
-In dimension $d \ge 2$, if a symmetric matrix $M$ has $u^\top M u = 0$ for every rest frame, then $M = 0$ (`symm_eq_zero_of_restFrame_vanish`). If $u^\top M u = \lambda$ for every rest frame, then $M = -\lambda G$ (`symm_eq_neg_smul_minkowski_of_restFrame_const`). The same two statements for every unit timelike vector, including the past sheet, are `symm_eq_zero_of_timelike_vanish` and `symm_eq_neg_smul_minkowski_of_timelike_const`. The future sheet is the one the physics uses. The proof only needs three families of rest frames: $e_0$, $(5/4)e_0 \pm (3/4)e_i$, and $3e_0 + 2e_i + 2e_j$.
+In $d$-dimensional Minkowski spacetime, a symmetric matrix $M$ with $u^\top M u = 0$ on every future unit timelike vector is zero (`symm_eq_zero_of_restFrame_vanish`). The unit-timelike formulation for both sheets follows in `symm_eq_zero_of_timelike_vanish`. The proof uses $e_0$, $(5/4)e_0 \pm (3/4)e_i$, and $3e_0 + 2e_i + 2e_j$ to recover the time, mixed and spatial entries. For $d \ge 2$, `exists_nonzero_symm_vanishing_on_one_restFrame` asserts that a nonzero symmetric matrix and a rest frame with zero contraction exist. Its proof uses the projector onto $e_1$, with $M_{11}=1$, and the rest frame $e_0$.
 
 ### The equation
 
-`entanglement_equilibrium_einstein` puts the three inputs into the lemma. The common factor $\Omega_{d-2}\ell^d/(d^2-1)$ is positive for $d \ge 2$ and $\ell > 0$, so it cancels. With $\alpha = 2\pi/(\hbar\eta) = 8\pi G_N$ and $G_N = 1/(4\hbar\eta)$, the stationarity relation is
+`ball_contraction_of_stationarity` cancels the positive factor $\Omega_{d-2}\ell^d/(d^2-1)$ for one stationary ball at $\ell > 0$ and one rest frame $u$. With $\alpha = 2\pi/(\hbar\eta) = 8\pi G_N$ and $G_N = 1/(4\hbar\eta)$, it yields $(G_{ab}-\alpha T_{ab})u^a u^b = \lambda+\alpha X$. When the same tensor data and coefficient apply in every rest frame, `einstein_of_restFrame_contractions` uses $g(u,u)=-1$ and the timelike lemma to recover the tensor equation. For `BallVariation`, `entanglement_equilibrium_einstein` gives
 $$G_{ab} + \lambda g_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
 This is the tensor form of (23). The equilibrium condition fixes $\lambda$ for this ball, given its $G_{ab}$, $T_{ab}$ and $X$. The converse and equivalence for this relation are `entanglement_equilibrium_of_einstein` and `entanglement_equilibrium_iff_einstein`.
 
@@ -121,17 +121,23 @@ For the Minkowski reference $\lambda = 0$, `entanglement_equilibrium_minkowski` 
 $$G_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
 For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein` gives $G_{ab} + \lambda g_{ab} = 8\pi G_N T_{ab}$ at the ball centre. Setting the reference to Minkowski gives $G_{ab} = 8\pi G_N T_{ab}$ (`conformal_entanglement_equilibrium_minkowski`).
 
-### Constancy across spacetime points
+### From small balls to the chart equation
 
-Ball stationarity gives the coefficient $\lambda + \alpha X$ for the matrices in `BallVariation`, with $\alpha = 8\pi G_N$. The constancy theorems start from a smooth chart coefficient $f$ and a supplied equation
-$$G_{ab}(x) + f(x) g_{ab}(x) = \alpha T_{ab}(x).$$
-Applying these theorems to balls at a chosen radius $\ell$ requires a separate identification of the chart coefficient $f(x)$ with the stationarity coefficient $\lambda(x) + \alpha X(x)$ at the ball centres. In the sign convention of Jacobson's printed (24)–(25), the corresponding combination is $\lambda(x) - \alpha\,\delta X(x)$. [Jacobson, §V, equations (23)–(26)](https://arxiv.org/html/1505.04753v4#S5)
+`SmallBallStationarityOn` supplies a Lorentz frame at every chart point, symmetric stress, and a coefficient $c(p,u,\ell)$. For every centre $p$ and future unit timelike vector $u$, it assumes that $c(p,u,\ell)$ tends to the same finite $L(p)$ and that the residual $(G_{ab}(p)-\alpha T_{ab}(p))u^a u^b - c(p,u,\ell)$ tends to zero as $\ell\to0^+$. The coefficient can depend on radius before the limit. For example, $c(p,u,\ell)=L(p)+\ell$ converges to $L(p)$ even with that dependence. Jacobson requires the $\Lambda$ in (26) to be independent of $\ell$. [Jacobson, §V, equations (23)–(26)](https://arxiv.org/pdf/1505.04753v4#page=4)
+
+For the supplied Lorentz frame, the two limit inputs are jointly equivalent to the contracted field equation $(G_{ab}(p)-\alpha T_{ab}(p))u^a u^b=L(p)$ in every rest frame. Uniqueness of the residual's limit gives the contraction. Conversely, $c(p,u,\ell)=L(p)$ makes the coefficient constant and the residual identically zero. The structure requires no link between this witness and a ball's entropy variation.
+
+For exact first-order `BallVariation` data at a positive radius, `ball_contraction_of_stationarity` gives a zero residual with $c=\lambda+\alpha X$ when the tensors and coupling agree with the chart data. For a physical family of balls, supplying the residual limit would require control of the error after division by the area factor. For conformal matter the effective coefficient is $\lambda$. With the sign convention in printed (24)–(25) it is $\lambda-\alpha\,\delta X$.
+
+The substantive step from the limit inputs to the tensor equation is polarisation. `einstein_of_small_ball_limit` applies the timelike lemma to the contractions in all rest frames. `chart_equation_of_small_ball_limit` expresses the resulting identity as $G_{ab}+f g_{ab}=\alpha T_{ab}$ in chart coordinates, using the smooth trace $f=\tfrac{1}{d}g^{ab}(\alpha T_{ab}-G_{ab})$ and proving $f(p)=L(p)$.
+
+### Constancy across spacetime points
 
 `CosmologicalFieldOn` takes the pointwise field equation on an open chart and has named fields for contracted Bianchi, $\nabla^a G_{ab} = 0$, and stress-energy conservation, $\nabla^a T_{ab} = 0$. Contracted Bianchi is an input on general charts. At a normal point, `cosmologicalTerm_partial_eq_stress_divergence_normal` takes it from `Curvature.einsteinTrace_divergence_zero_normal`. `div_scalar_metric` uses coordinate Levi-Civita metric compatibility (`Geometry.firstKind_add_swap`) and $g^{ia}g_{ab}=\delta^i_b$ to prove
 $$\nabla^a(f g_{ab}) = g^{ia}\bigl((\partial_i f)g_{ab} + f\nabla_i g_{ab}\bigr) = \partial_b f.$$
 Taking the divergence and using Bianchi leaves $\partial_b f = \alpha\,\nabla^a T_{ab}$. Conservation sets the right-hand side to zero in `cosmologicalTerm_partial_eq_zero`. In flat spacetime any smooth nonconstant $f$ and $T_{ab} = f g_{ab}/\alpha$ for $\alpha \ne 0$ satisfy the field equation and Bianchi, with $\nabla^a T_{ab} = (\partial_b f)/\alpha$.
 
-`cosmologicalTerm_constant_on_chart` uses the vanishing differential to obtain a constant on each connected open chart domain. `cosmologicalTerm_constant_on_spacetime` gives one constant across spacetime points when the charts represent the same field. Applied at a chosen radius, this yields a value that may depend on $\ell$. Identifying it with Jacobson's $\Lambda$ in (26) requires independence of $\ell$ as well. [Jacobson, §V, immediately after (26)](https://arxiv.org/pdf/1505.04753v4#page=4)
+`cosmologicalTerm_constant_on_chart_of_small_ball_limit` combines the derived chart equation with contracted Bianchi and stress-energy conservation to prove that $L$ is constant on each connected open chart domain. `cosmologicalTerm_constant_on_spacetime` gives one constant across spacetime points when the charts represent the same field. The small-radius convergence above remains a separate input. [Jacobson, §V, immediately after (26)](https://arxiv.org/pdf/1505.04753v4#page=4)
 
 At the chosen radius, `referenceCurvature_constant_of_constant_variation` gives constancy of $\lambda$ across points if the combination $\lambda + \alpha X$ and the correction $X$ are both constant across points. Conformal matter satisfies the latter condition with $X = 0$.
 

@@ -1,11 +1,12 @@
 import Unification.Curvature
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import Mathlib.LinearAlgebra.Matrix.Invertible
 
 /-!
 # Entanglement equilibrium (Jacobson 2016)
 
-Pointwise stationarity and conditional field constancy in Jacobson's 2016 argument
+Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument
 (T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016), arXiv:1505.04753).
 
 The 1995 argument in `Unification.Jacobson` uses a local Rindler horizon and a
@@ -18,19 +19,28 @@ for a maximally symmetric reference of curvature scale `λ`:
 
 `G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`.
 
-The pointwise theorem gives the coefficient `λ + α X` for the matrices in
-one `BallVariation`, with `α = 2π / (ℏ η) = 8π G_N`. The constancy theorems
-take a smooth coefficient `f`, the chart equation `G_ab + f g_ab = α T_ab`,
-contracted Bianchi, and stress conservation as inputs. Applying them to balls
-at a chosen radius `ℓ` requires identifying the values of the chart
-coefficient with `λ + α X` at the ball centres.
+One `BallVariation` gives a contraction in any stationary rest frame, with
+`α = 2π / (ℏ η) = 8π G_N`. The timelike lemma recovers the tensor equation
+from all such contractions with a common coefficient.
 
-With compatible charts on a connected spacetime the field coefficient is
-constant across spacetime points. Its independence of `ℓ`, required after
-Jacobson's eq. (26), is a separate condition. The reference curvature `λ`
-is constant across points at the chosen radius if `X` is constant there,
-as it is for conformal matter (`X = 0`). Jacobson's printed eqs. (24)–(25)
-use the combination `λ - α δX`.
+At each centre, `SmallBallStationarityOn` supplies a Lorentz frame and two
+limit conditions as `ℓ → 0⁺`. The effective coefficient converges to the
+same finite `L` in every rest frame, and the normalized residual converges
+to zero. For the supplied frame, the existence of such a coefficient is
+equivalent to the contracted field equation in every rest frame. The
+coefficient is free to depend on `ℓ`, and the structure imposes no relation
+between it and a ball's entropy variation.
+
+Polarisation is the step from the frame-wise input to the tensor equation.
+`chart_equation_of_small_ball_limit` expresses `G_ab + f g_ab = α T_ab` in
+chart coordinates and recovers `f` as a smooth metric trace with `f = L`
+on the chart domain. Contracted Bianchi and stress conservation then give
+constancy on a connected open chart. Compatible charts give constancy across
+a connected spacetime.
+
+For conformal matter (`X = 0`), `L` is the limit of `λ` itself. For general
+matter it is the limit of the effective coefficient. Jacobson's printed
+eqs. (24)–(25) use the combination `λ - α δX`.
 
 ## Assumed, not derived
 
@@ -54,8 +64,8 @@ use the combination `λ - α δX`.
   coefficient `(2π / (ℏ η)) X` of `g_ab`. The paper's eq. (26) leaves `Λ`
   undetermined after `δX` is absorbed into the effective coefficient.
 
-The timelike lemma, the stationarity relation, its converse, and the agreement
-with the 1995 coupling are proved from these inputs.
+The module proves the timelike lemma, the stationarity relation for
+`BallVariation` and its converse, and the agreement with the 1995 coupling.
 -/
 
 namespace Unification.EntanglementEquilibrium
@@ -87,8 +97,7 @@ theorem IsRestFrame.unitTimelike {d : ℕ} {u : Fin d → ℝ} (hu : IsRestFrame
 
 /-! ### Probes on the future hyperboloid -/
 
-/-- The standard rest frame `e₀`. -/
-theorem isRestFrame_time {d : ℕ} (hd : 2 ≤ d) :
+private theorem isRestFrame_time_of_pos {d : ℕ} (hd : 0 < d) :
     IsRestFrame (basisVec (⟨0, by omega⟩ : Fin d)) := by
   let z : Fin d := ⟨0, by omega⟩
   constructor
@@ -99,6 +108,11 @@ theorem isRestFrame_time {d : ℕ} (hd : 2 ≤ d) :
     have hz : (⟨0, show 0 < d by omega⟩ : Fin d) = z := Fin.ext rfl
     rw [hz]
     simp [basisVec, Pi.single_eq_same]
+
+/-- The standard rest frame `e₀`. -/
+theorem isRestFrame_time {d : ℕ} (hd : 2 ≤ d) :
+    IsRestFrame (basisVec (⟨0, by omega⟩ : Fin d)) :=
+  isRestFrame_time_of_pos (by omega)
 
 /-- Rational boost ` (5/4) e₀ + s eᵢ ` in a spatial direction, with
 `s = ±3/4`. These are future unit timelike:
@@ -165,25 +179,26 @@ theorem isRestFrame_two_space {d : ℕ} (hd : 2 ≤ d) (i j : Fin d)
 /-! ### The timelike lemma -/
 
 /-- **Timelike lemma, rest frames.**
-In dimension `d ≥ 2`, if a symmetric matrix `M` satisfies `uᵀ M u = 0` for
+In positive spacetime dimension, if a symmetric matrix `M` satisfies `uᵀ M u = 0` for
 every ball rest frame `u`, then `M = 0`.
 
 Jacobson 2016 uses the variation in every rest frame. The future sheet is
 enough: the proof only probes `e₀`, `(5/4) e₀ ± (3/4) eᵢ`, and
 `3 e₀ + 2 eᵢ + 2 eⱼ`. -/
-theorem symm_eq_zero_of_restFrame_vanish {d : ℕ} (hd : 2 ≤ d)
+theorem symm_eq_zero_of_restFrame_vanish {d : ℕ} (hd : 0 < d)
     (M : Matrix (Fin d) (Fin d) ℝ) (hSymm : M.IsSymm)
     (hRest : ∀ u : Fin d → ℝ, IsRestFrame u → u ⬝ᵥ (M *ᵥ u) = 0) :
     M = 0 := by
   let z : Fin d := ⟨0, by omega⟩
   have hMzz : M z z = 0 := by
-    have h0 := hRest _ (isRestFrame_time hd)
+    have h0 := hRest _ (isRestFrame_time_of_pos hd)
     rw [basisVec_dotProduct_mulVec] at h0
     simpa [z] using h0
   have hdiag : ∀ i : Fin d, i.val ≠ 0 → M i i = 0 ∧ M z i = 0 := by
     intro i hi
-    have hpos := hRest _ (isRestFrame_boost hd i hi ((3 : ℝ) / 4) (by ring))
-    have hneg := hRest _ (isRestFrame_boost hd i hi (-((3 : ℝ) / 4)) (by ring))
+    have hd₂ : 2 ≤ d := by omega
+    have hpos := hRest _ (isRestFrame_boost hd₂ i hi ((3 : ℝ) / 4) (by ring))
+    have hneg := hRest _ (isRestFrame_boost hd₂ i hi (-((3 : ℝ) / 4)) (by ring))
     rw [symm_quad_two hSymm ((5 : ℝ) / 4) ((3 : ℝ) / 4) z i] at hpos
     rw [symm_quad_two hSymm ((5 : ℝ) / 4) (-((3 : ℝ) / 4)) z i] at hneg
     have hpos' : (15 / 8 : ℝ) * M z i + (9 / 16) * M i i = 0 := by
@@ -206,7 +221,7 @@ theorem symm_eq_zero_of_restFrame_vanish {d : ℕ} (hd : 2 ≤ d)
     constructor <;> linarith
   have hspatial_off : ∀ i j : Fin d, i.val ≠ 0 → j.val ≠ 0 → i ≠ j → M i j = 0 := by
     intro i j hi hj hij
-    have hpy := hRest _ (isRestFrame_two_space hd i j hi hj hij)
+    have hpy := hRest _ (isRestFrame_two_space (by omega) i j hi hj hij)
     rw [symm_quad_three hSymm 3 2 2 z i j] at hpy
     obtain ⟨hii, hzi⟩ := hdiag i hi
     obtain ⟨hjj, hzj⟩ := hdiag j hj
@@ -242,7 +257,7 @@ theorem symm_eq_neg_smul_minkowski_of_restFrame_const {d : ℕ} (hd : 2 ≤ d)
     rw [Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, hSymm.eq,
       (minkowskiMatrix_isSymm d).eq]
   have hzero : M + c • minkowskiMatrix d = 0 := by
-    refine symm_eq_zero_of_restFrame_vanish hd _ hSymm' ?_
+    refine symm_eq_zero_of_restFrame_vanish (by omega) _ hSymm' ?_
     intro u hu
     rw [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]
     have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
@@ -257,7 +272,7 @@ If a symmetric matrix satisfies `uᵀ M u = 0` for every unit timelike `u`
 Every rest frame is unit timelike, so this is the form with the stronger
 hypothesis. Jacobson only needs the rest-frame statement
 `symm_eq_zero_of_restFrame_vanish`. -/
-theorem symm_eq_zero_of_timelike_vanish {d : ℕ} (hd : 2 ≤ d)
+theorem symm_eq_zero_of_timelike_vanish {d : ℕ} (hd : 0 < d)
     (M : Matrix (Fin d) (Fin d) ℝ) (hSymm : M.IsSymm)
     (hTimelike : ∀ u : Fin d → ℝ, IsUnitTimelike u → u ⬝ᵥ (M *ᵥ u) = 0) :
     M = 0 :=
@@ -271,6 +286,33 @@ theorem symm_eq_neg_smul_minkowski_of_timelike_const {d : ℕ} (hd : 2 ≤ d)
     M = (-c) • minkowskiMatrix d :=
   symm_eq_neg_smul_minkowski_of_restFrame_const hd M hSymm c fun u hu =>
     hTimelike u hu.1
+
+/-- In spacetime dimension at least two, a nonzero symmetric matrix can
+have zero contraction in one rest frame. The proof uses a spatial diagonal
+projector and the rest frame `e₀`. -/
+theorem exists_nonzero_symm_vanishing_on_one_restFrame {d : ℕ} (hd : 2 ≤ d) :
+    ∃ (M : Matrix (Fin d) (Fin d) ℝ) (u : Fin d → ℝ),
+      M.IsSymm ∧ M ≠ 0 ∧ IsRestFrame u ∧ u ⬝ᵥ (M *ᵥ u) = 0 := by
+  let time : Fin d := ⟨0, by omega⟩
+  let space : Fin d := ⟨1, by omega⟩
+  let M := Matrix.diagonal (basisVec space)
+  have hne : time ≠ space := by simp [time, space, Fin.ext_iff]
+  refine ⟨M, basisVec time, ?_, ?_, isRestFrame_time hd, ?_⟩
+  · exact Matrix.isSymm_diagonal _
+  · intro h
+    have hentry := congrArg (fun A : Matrix (Fin d) (Fin d) ℝ => A space space) h
+    simp [M, basisVec] at hentry
+  · rw [basisVec_dotProduct_mulVec]
+    simp [M, basisVec, Pi.single_eq_of_ne hne]
+
+/-- A direction-independent coefficient in the contracted stationarity
+equation recovers the full tensor equation in a Lorentz frame. -/
+theorem einstein_of_restFrame_contractions {d : ℕ} (hd : 2 ≤ d)
+    {A : Matrix (Fin d) (Fin d) ℝ} (hA : A.IsSymm) (c : ℝ)
+    (h : ∀ u, IsRestFrame u → u ⬝ᵥ (A *ᵥ u) = c) :
+    A + c • minkowskiMatrix d = 0 := by
+  rw [symm_eq_neg_smul_minkowski_of_restFrame_const hd A hA c h,
+    neg_smul, neg_add_cancel]
 
 /-! ### Jacobson's coefficient and the 1995 coupling -/
 
@@ -378,10 +420,8 @@ structure BallVariation (d : ℕ) where
   ℓ_pos : 0 < ℓ
   /-- Curvature scale `λ` of the maximally symmetric reference (Jacobson 2016,
   eq. (22)). The area deficit uses `G_ab + λ g_ab`, the Einstein tensor minus
-  the reference value `-λ g_ab`. Minkowski is `λ = 0`. This field holds one
-  real per ball. At a fixed radius, the field-level result gives constancy
-  across centres when the chart field hypotheses hold, the chart coefficient
-  agrees with `λ + α X`, and `X` is constant across those centres. -/
+  the reference value `-λ g_ab`. Minkowski is `λ = 0`. The chart theorem
+  uses a common small-radius limit of the effective coefficient `λ + α X`. -/
   referenceCurvature : ℝ
   /-- Nonconformal scalar in the modular energy, in the same normalisation as
   `T_ab u^a u^b`. Conformal fields have `X = 0`. `X` does not depend on the
@@ -423,6 +463,39 @@ structure BallVariation (d : ℕ) where
 
 /-! ### Entanglement equilibrium and the stationarity relation -/
 
+/-- Stationarity in one rest frame fixes the corresponding contraction of
+`G - α T`, where `α = 8π G_N`. This is the normalized equation obtained by
+cancelling the positive area-deficit coefficient of that ball. -/
+theorem ball_contraction_of_stationarity {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
+    {u : Fin d → ℝ} (hu : IsRestFrame u) (hEq : B.deltaS_area u + B.deltaS_matter u = 0) :
+    u ⬝ᵥ ((B.einstein - (8 * Real.pi * newtonG B.ħ B.η) • B.stress) *ᵥ u) =
+      B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X := by
+  rw [← couplingConstant_eq_eight_pi_newtonG]
+  rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu,
+    B.modular_hamiltonian u hu] at hEq
+  let P := areaDeficitCoefficient d B.ℓ
+  let G := u ⬝ᵥ (B.einstein *ᵥ u)
+  let T := u ⬝ᵥ (B.stress *ᵥ u)
+  have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
+  rw [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul,
+    hG] at hEq
+  have hη : B.η * couplingConstant B.ħ B.η = 2 * Real.pi / B.ħ := by
+    unfold couplingConstant
+    field_simp [ne_of_gt B.η_pos, ne_of_gt B.ħ_pos]
+  have hprod : (P * B.η) *
+      (G - B.referenceCurvature - couplingConstant B.ħ B.η * (T + B.X)) = 0 := by
+    change B.η * (-P * (G + B.referenceCurvature * (-1))) +
+      (2 * Real.pi / B.ħ) * (P * (T + B.X)) = 0 at hEq
+    calc
+      _ = -(B.η * (-P * (G + B.referenceCurvature * (-1))) +
+          (B.η * couplingConstant B.ħ B.η) * (P * (T + B.X))) := by ring
+      _ = 0 := by rw [hη, hEq, neg_zero]
+  have h := (mul_eq_zero.mp hprod).resolve_left
+    (mul_pos (areaDeficitCoefficient_pos hd B.ℓ_pos) B.η_pos).ne'
+  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+  change G - couplingConstant B.ħ B.η * T = _
+  linear_combination h
+
 /-- **Entanglement equilibrium implies the stationarity relation** (Jacobson
 2016, eq. (23)).
 
@@ -435,9 +508,8 @@ frame, then
 where `2π / (ℏ η) = 8π G_N` and `G_N = 1/(4 ℏ η)`.
 
 This is the tensor form of (23), using `g_ab u^a u^b = -1`. It fixes the
-reference curvature for the supplied ball data. Applying the field-level
-theorems requires a chart equation and an identification of its smooth
-coefficient with the combined coefficient of the balls at their centres.
+reference curvature for the supplied ball data. The field-level theorem
+uses normalized contractions from all ball centres and rest frames.
 
 For the Minkowski reference `λ = 0`, see `entanglement_equilibrium_minkowski`. -/
 theorem entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
@@ -445,68 +517,14 @@ theorem entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVari
     B.einstein +
         (B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
       (8 * Real.pi * newtonG B.ħ B.η) • B.stress := by
-  let α : ℝ := couplingConstant B.ħ B.η
-  have hP : areaDeficitCoefficient d B.ℓ ≠ 0 := (areaDeficitCoefficient_pos hd B.ℓ_pos).ne'
-  have hη : B.η ≠ 0 := ne_of_gt B.η_pos
-  have hħ : B.ħ ≠ 0 := ne_of_gt B.ħ_pos
-  have hconst : ∀ u, IsRestFrame u →
-      u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress) *ᵥ u) =
-        α * B.X := by
-    intro u hu
-    have hsum := hEq u hu
-    rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu,
-      B.modular_hamiltonian u hu] at hsum
-    set P := areaDeficitCoefficient d B.ℓ
-    set Guu := u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
-    set Tuu := u ⬝ᵥ (B.stress *ᵥ u)
-    have hscaled : -(B.η * Guu) + (2 * Real.pi / B.ħ) * (Tuu + B.X) = 0 := by
-      have hprod :
-          P * (-(B.η * Guu) + (2 * Real.pi / B.ħ) * (Tuu + B.X)) = 0 := by
-        have hring :
-            P * (-(B.η * Guu) + (2 * Real.pi / B.ħ) * (Tuu + B.X)) =
-              B.η * (-(P * Guu)) + (2 * Real.pi / B.ħ) * (P * (Tuu + B.X)) := by
-          ring
-        linarith
-      exact (mul_eq_zero.mp hprod).resolve_left hP
-    have hGuu : Guu = α * (Tuu + B.X) := by
-      have h1 : B.η * Guu = (2 * Real.pi / B.ħ) * (Tuu + B.X) := by linarith
-      apply mul_left_cancel₀ hη
-      calc
-        B.η * Guu = (2 * Real.pi / B.ħ) * (Tuu + B.X) := h1
-        _ = B.η * (α * (Tuu + B.X)) := by
-          unfold α couplingConstant
-          field_simp [hη, hħ]
-    have hsub :
-        u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress) *ᵥ u) =
-          Guu - α * Tuu := by
-      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
-    rw [hsub]
-    linarith
-  have hSymm :
-      (B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress).IsSymm := by
-    rw [Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_add, Matrix.transpose_smul,
-      Matrix.transpose_smul, B.einstein_symm.eq, (minkowskiMatrix_isSymm d).eq,
+  let α : ℝ := 8 * Real.pi * newtonG B.ħ B.η
+  have hSymm : (B.einstein - α • B.stress).IsSymm := by
+    rw [Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_smul, B.einstein_symm.eq,
       B.stress_symm.eq]
-  -- (23) with `uᵀ g u = -1`: `G + λ g - α T = -(α X) g`,
-  -- so `G + λ g + (α X) g = α T`. Printed (24) puts `X g` on the other side.
-  let β : ℝ := 8 * Real.pi * newtonG B.ħ B.η
-  have hαβ : α = β := couplingConstant_eq_eight_pi_newtonG B.ħ B.η
-  have hM : B.einstein + B.referenceCurvature • minkowskiMatrix d - β • B.stress =
-      (-(β * B.X)) • minkowskiMatrix d := by
-    simpa [hαβ] using
-      symm_eq_neg_smul_minkowski_of_restFrame_const hd
-        (B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress) hSymm
-        (α * B.X) hconst
-  -- `sub_eq_iff_eq_add` is `a - b = c ↔ a = c + b`.
-  have hneg : (-(β * B.X)) • minkowskiMatrix d = -((β * B.X) • minkowskiMatrix d) :=
-    neg_smul (β * B.X) (minkowskiMatrix d)
-  rw [hneg] at hM
-  have hback : B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      β • B.stress - (β * B.X) • minkowskiMatrix d := by
-    have h := (sub_eq_iff_eq_add).mp hM
-    rw [add_comm (-((β * B.X) • minkowskiMatrix d)) (β • B.stress)] at h
-    rwa [← sub_eq_add_neg] at h
-  rw [add_smul, ← add_assoc, hback, sub_eq_add_neg, add_assoc, neg_add_cancel, add_zero]
+  apply sub_eq_zero.mp
+  rw [add_sub_right_comm]
+  exact einstein_of_restFrame_contractions hd hSymm _
+    (fun u hu => ball_contraction_of_stationarity hd B hu (hEq u hu))
 
 /-- **Minkowski reference** (`λ = 0`). Equilibrium gives
 `G_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
@@ -580,10 +598,8 @@ theorem entanglement_equilibrium_iff_einstein {d : ℕ} (hd : 2 ≤ d) (B : Ball
 `G_ab + λ g_ab = 8π G_N T_ab` with `G_N = 1/(4 ℏ η)`.
 
 The Minkowski reference is `λ = 0`, which gives `G_ab = 8π G_N T_ab`
-(`conformal_entanglement_equilibrium_minkowski`). If the chart field equation
-is supplied with a smooth coefficient matching these reference curvatures,
-contracted Bianchi and stress conservation give `∇_b λ = 0`, as in eq. (25)
-with `δX = 0`. -/
+(`conformal_entanglement_equilibrium_minkowski`). The small-ball chart theorem
+applies to the common finite limit of `λ` in the conformal case. -/
 theorem conformal_entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d)
     (B : BallVariation d) (hX : B.X = 0)
     (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
@@ -604,7 +620,7 @@ theorem conformal_entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d)
   have h := conformal_entanglement_equilibrium_einstein hd B hX hEq
   simpa [hRef, zero_smul, add_zero] using h
 
-/-! ### Constancy of a supplied field coefficient -/
+/-! ### Small balls on a chart and constancy of the field coefficient -/
 
 section CosmologicalField
 
@@ -669,10 +685,9 @@ private theorem divTensor_congr_at (m : Metric d) (A B : Tensor d) (p : Vec d) (
 
 /-- The field equation on a chart domain, with a single coupling `α`
 (`8π G_N` in the ball application).
-The chart equation is supplied for the smooth metric coefficient `f`.
-Linking `f` to specific `BallVariation` data requires a separate identification
-at the ball centres. `contracted_bianchi` and `stress_conserved` are local
-inputs on this chart. At a normal point, the first is supplied by
+The small-ball theorem supplies the chart equation and the smooth metric
+coefficient `f`. `contracted_bianchi` and `stress_conserved` are local inputs
+on this chart. At a normal point, the first is supplied by
 `Curvature.einsteinTrace_divergence_zero_normal`. -/
 structure CosmologicalFieldOn (s : Set (Vec d)) (m : Metric d) (T : Tensor d)
     (f : Scalar d) (α : ℝ) : Prop where
@@ -680,6 +695,92 @@ structure CosmologicalFieldOn (s : Set (Vec d)) (m : Metric d) (T : Tensor d)
     ev p ((Curvature.einsteinTrace m + f • m.g) a b) = ev p ((C (d := d) α • T) a b)
   contracted_bianchi : ∀ p ∈ s, ∀ b, ev p (divTensor m (Curvature.einsteinTrace m) b) = 0
   stress_conserved : ∀ p ∈ s, ∀ b, ev p (divTensor m T b) = 0
+
+/-- In one tangent Lorentz frame, the normalized stationarity residual tends
+to zero in each rest frame as the radius tends to zero from above. The
+effective coefficient may vary with radius and direction before the limit.
+Its finite limit `L` is a single scalar for all directions. -/
+theorem einstein_of_small_ball_limit (hd : 2 ≤ d)
+    {A : Matrix (Fin d) (Fin d) ℝ} (hA : A.IsSymm)
+    (coefficient : ℝ → Vec d → ℝ) (L : ℝ)
+    (hLimit : ∀ u, IsRestFrame u → Tendsto (fun ℓ => coefficient ℓ u) (𝓝[>] 0) (𝓝 L))
+    (hStationary : ∀ u, IsRestFrame u →
+      Tendsto (fun ℓ => u ⬝ᵥ (A *ᵥ u) - coefficient ℓ u) (𝓝[>] 0) (𝓝 0)) :
+    A + L • minkowskiMatrix d = 0 := by
+  apply einstein_of_restFrame_contractions hd hA
+  intro u hu
+  have h := tendsto_nhds_unique (tendsto_const_nhds.sub (hLimit u hu)) (hStationary u hu)
+  exact sub_eq_zero.mp h
+
+/-- At each centre `p`, `P` takes Lorentz-frame components to chart
+components. For a given `P`, the existence of `coefficient` with the two
+limits in `in_frames` is equivalent to the contraction of
+`G_ab + L p * g_ab = α * T_ab` in every rest frame. Uniqueness of the
+residual's limit gives the contraction, and `fun _ _ => L p` witnesses the
+converse. The coefficient can vary with radius and direction before the
+limit, and no field identifies it with a ball's entropy variation. -/
+structure SmallBallStationarityOn (s : Set (Vec d)) (m : Metric d) (T : Tensor d)
+    (α : ℝ) (L : Vec d → ℝ) : Prop where
+  stress_symm : T.IsSymm
+  in_frames : ∀ p ∈ s, ∃ (P : Matrix (Fin d) (Fin d) ℝ) (coefficient : ℝ → Vec d → ℝ),
+      IsUnit P ∧ Pᵀ * atPoint p m.g * P = minkowskiMatrix d ∧
+      (∀ u, IsRestFrame u → Tendsto (fun ℓ => coefficient ℓ u) (𝓝[>] 0) (𝓝 (L p))) ∧
+      (∀ u, IsRestFrame u →
+        Tendsto (fun ℓ =>
+          u ⬝ᵥ ((Pᵀ * atPoint p (Curvature.einsteinTrace m - C (d := d) α • T) * P) *ᵥ u) -
+            coefficient ℓ u) (𝓝[>] 0) (𝓝 0))
+
+/-- Polarisation turns the frame-wise field equation supplied by the
+small-ball limits into a tensor equation. Tracing with the inverse metric
+recovers the smooth chart coefficient and proves it agrees with `L`. -/
+theorem chart_equation_of_small_ball_limit (hd : 2 ≤ d) {s : Set (Vec d)}
+    {m : Metric d} {T : Tensor d} {α : ℝ} {L : Vec d → ℝ}
+    (hBalls : SmallBallStationarityOn s m T α L) :
+    ∃ f : Scalar d, (∀ p ∈ s, ev p f = L p) ∧
+      ∀ p ∈ s, ∀ a b,
+        ev p ((Curvature.einsteinTrace m + f • m.g) a b) = ev p ((C (d := d) α • T) a b) := by
+  let A := Curvature.einsteinTrace m - C (d := d) α • T
+  have hA : A.IsSymm := by
+    apply Matrix.IsSymm.ext
+    intro a b
+    unfold A
+    simp only [Matrix.sub_apply, Matrix.smul_apply, Curvature.einsteinTrace_eq,
+      Unification.Geometry.einsteinTensor, (ricci_symmetric m).apply a b, m.symm b a,
+      hBalls.stress_symm.apply a b]
+  let f : Scalar d := C (-(d : ℝ)⁻¹) * (A * m.inv).trace
+  have hpoint (p : Vec d) (hp : p ∈ s) : atPoint p A = -(L p) • atPoint p m.g := by
+    obtain ⟨P, coefficient, hP, hMetric, hLimit, hStationary⟩ := hBalls.in_frames p hp
+    have hAt : (atPoint p A).IsSymm := by
+      ext a b
+      exact congrArg (ev p) (congrFun (congrFun hA.eq a) b)
+    have hFrame : (Pᵀ * atPoint p A * P).IsSymm := by
+      rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
+        hAt.eq, mul_assoc]
+    have h := einstein_of_small_ball_limit hd hFrame coefficient (L p) hLimit hStationary
+    apply ((Matrix.isUnit_transpose (A := P)).mpr hP).mul_left_cancel
+    apply hP.mul_right_cancel
+    calc
+      Pᵀ * atPoint p A * P = -(L p • minkowskiMatrix d) := eq_neg_of_add_eq_zero_left h
+      _ = Pᵀ * (-(L p) • atPoint p m.g) * P := by
+        rw [mul_smul_comm, smul_mul_assoc, hMetric, neg_smul]
+  have hf (p : Vec d) (hp : p ∈ s) : ev p f = L p := by
+    have htrace : ev p (A * m.inv).trace = (atPoint p A * atPoint p m.inv).trace := by
+      simp [Matrix.trace, Matrix.diag, Matrix.mul_apply, atPoint]
+    have hInv : atPoint p m.g * atPoint p m.inv = 1 := by
+      ext a b
+      have h := congrArg (fun M : Tensor d => ev p (M a b)) m.inverse
+      simpa [atPoint, Matrix.mul_apply, Matrix.one_apply, apply_ite] using h
+    have hd₀ : (d : ℝ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
+    change ev p (C (-(d : ℝ)⁻¹) * (A * m.inv).trace) = _
+    rw [map_mul, htrace, hpoint p hp, smul_mul_assoc, hInv, Matrix.trace_smul,
+      Matrix.trace_one, Fintype.card_fin, smul_eq_mul]
+    change -(d : ℝ)⁻¹ * (-(L p) * d) = L p
+    field_simp
+  refine ⟨f, hf, fun p hp a b => ?_⟩
+  have h := congrFun (congrFun (hpoint p hp) a) b
+  simp only [atPoint, A, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, map_sub, map_mul] at h
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, map_add, map_mul, hf p hp]
+  linarith
 
 /-- With contracted Bianchi, the coefficient gradient equals `α ∇^a T_ab`.
 The field equation holds in a neighbourhood so it can be differentiated at `p`. -/
@@ -730,10 +831,22 @@ theorem cosmologicalTerm_constant_on_chart {s : Set (Vec d)} {m : Metric d} {T :
   rw [hv, map_sum]
   simp [hpartial]
 
+/-- On a connected open chart, the frame-wise field equation supplied by the
+small-ball limits, contracted Bianchi, and stress conservation give one
+constant limiting metric coefficient. -/
+theorem cosmologicalTerm_constant_on_chart_of_small_ball_limit (hd : 2 ≤ d)
+    {s : Set (Vec d)} {m : Metric d} {T : Tensor d} {α : ℝ} {L : Vec d → ℝ}
+    (hs : IsOpen s) (hconn : IsPreconnected s) (hBalls : SmallBallStationarityOn s m T α L)
+    (hBianchi : ∀ p ∈ s, ∀ b, ev p (divTensor m (Curvature.einsteinTrace m) b) = 0)
+    (hConserved : ∀ p ∈ s, ∀ b, ev p (divTensor m T b) = 0) :
+    ∃ c : ℝ, ∀ p ∈ s, L p = c := by
+  obtain ⟨f, hf, hEq⟩ := chart_equation_of_small_ball_limit hd hBalls
+  obtain ⟨c, hc⟩ := cosmologicalTerm_constant_on_chart hs hconn ⟨hEq, hBianchi, hConserved⟩
+  exact ⟨c, fun p hp => (hf p hp).symm.trans (hc p hp)⟩
+
 /-- A global coefficient agreeing locally with solutions on connected open
 coordinate charts is constant across points of a connected spacetime. The
-chart data must represent the same field `Λ` on overlaps. A family of such
-fields indexed by ball radius can have a separate constant at each radius. -/
+chart data must represent the same field `Λ` on overlaps. -/
 theorem cosmologicalTerm_constant_on_spacetime {M : Type*} [TopologicalSpace M] [ConnectedSpace M]
     (Λ : M → ℝ) (α : ℝ)
     (hcharts : ∀ x : M, ∃ (e : OpenPartialHomeomorph M (Vec d)) (m : Metric d)
@@ -766,10 +879,14 @@ end Unification.EntanglementEquilibrium
 
 /-! ### Foundation audit -/
 
+#print axioms Unification.EntanglementEquilibrium.isRestFrame_time_of_pos
 #print axioms Unification.EntanglementEquilibrium.symm_eq_zero_of_restFrame_vanish
 #print axioms Unification.EntanglementEquilibrium.symm_eq_neg_smul_minkowski_of_restFrame_const
 #print axioms Unification.EntanglementEquilibrium.symm_eq_zero_of_timelike_vanish
 #print axioms Unification.EntanglementEquilibrium.symm_eq_neg_smul_minkowski_of_timelike_const
+#print axioms Unification.EntanglementEquilibrium.exists_nonzero_symm_vanishing_on_one_restFrame
+#print axioms Unification.EntanglementEquilibrium.einstein_of_restFrame_contractions
+#print axioms Unification.EntanglementEquilibrium.ball_contraction_of_stationarity
 #print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_einstein
 #print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_minkowski
 #print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_of_einstein
@@ -782,9 +899,12 @@ end Unification.EntanglementEquilibrium
 #print axioms Unification.EntanglementEquilibrium.couplingConstant_eq_jacobson
 #print axioms Unification.EntanglementEquilibrium.newtonG_eq_jacobson
 #print axioms Unification.EntanglementEquilibrium.div_scalar_metric
+#print axioms Unification.EntanglementEquilibrium.einstein_of_small_ball_limit
+#print axioms Unification.EntanglementEquilibrium.chart_equation_of_small_ball_limit
 #print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_partial_eq_stress_divergence
 #print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_partial_eq_stress_divergence_normal
 #print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_partial_eq_zero
 #print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_constant_on_chart
+#print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_constant_on_chart_of_small_ball_limit
 #print axioms Unification.EntanglementEquilibrium.cosmologicalTerm_constant_on_spacetime
 #print axioms Unification.EntanglementEquilibrium.referenceCurvature_constant_of_constant_variation
