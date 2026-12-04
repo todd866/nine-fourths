@@ -74,9 +74,13 @@ Guide papers in [`guides/`](guides) explain what each cluster of the Lean says.
   $D^{\omega/2}$ is forced (`ClosureRigidity`). The fluid computes arbitrary matrix
   products, and any surrogate accurate relative to the exact product needs the full
   matrix-multiplication rank (`Whole/Spherical*`, `Whole/ZeroProductFidelity`). For
-  a 3D record, no compact closure exists at all, and with rotation-invariant norms
-  no finite closure exists either (text proofs, being formalised;
-  [`docs/S3_NONCOMPACT_PROOF.md`](docs/S3_NONCOMPACT_PROOF.md)).
+  a 3D record, no compact closure exists at all (proved in Lean,
+  `S3Closure`, from the classification of Lie algebras as a named input;
+  [`docs/S3_NOGO_PROOF.md`](docs/S3_NOGO_PROOF.md)). With rotation-invariant norms
+  no finite closure exists either (a text proof, being formalised;
+  [`docs/S3_NONCOMPACT_PROOF.md`](docs/S3_NONCOMPACT_PROOF.md)). How this sits
+  against fuzzy spheres and membrane matrix models:
+  [`docs/MATRIX_S3.md`](docs/MATRIX_S3.md).
 - **A lasting leak needs an infinite whole.** A finite conservative whole always
   brings its shadow back near where it started, so it cannot leak for good
   (`ShadowLeak`). The return is in principle only: the deeper the hidden part, the
@@ -152,7 +156,7 @@ The premises, the exact assumptions behind each result and their scope are in
 
 ### The bridges
 
-`lean/mathlib/Unification`: 3252 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
+`lean/mathlib/Unification`: 3396 audited theorems. `lean/mathlib/Speculative` (Orch-OR,
 clock-invariant forms, code-bound experience; kept out of the core and audited separately):
 32 theorems.
 
@@ -245,7 +249,7 @@ true.
 ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh   # 265 audited theorems
 
 # Lean + Mathlib (first run downloads the Mathlib cache)
-(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 299 + 3252 (+ 32 speculative) theorems
+(cd lean/mathlib && lake exe cache get && ./verify.sh)   # 299 + 3396 (+ 32 speculative) theorems
 
 # Rust
 cargo test --release --locked --manifest-path rust/Cargo.toml   # 68 tests

@@ -28,7 +28,7 @@ private def premiseNames : List String :=
    "ZeitlinFluid", "ViscousZeitlinFluid", "CoupledPair", "CoadvectedPair",
    "SteadyRegistrar", "EncodingProcess", "FlowModel", "DeSitterStaticRegistrar",
    "BLStaticRegistrar", "ZAMORegistrar", "StaticRegistrar", "PhysicalConstants",
-   "Registrar", "FiniteQuantumLaws"]
+   "Registrar", "FiniteQuantumLaws", "KillingCartanInput"]
 
 private def mentionsPremise (doc : String) : Bool :=
   let words := (doc.splitToList fun c => !(c.isAlphanum || c == '_' || c == '\'')).filter (!·.isEmpty)

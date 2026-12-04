@@ -39,9 +39,9 @@ Started 4 Dec 2026. The question: what do direct numerical simulations (DNS) of 
 | D3 | **Too early to tell.** Re ≤ 212 has essentially no inertial range. | Check the local slope across Re (Berera–Clark data). Larger runs are beyond our compute. |
 | D4 | **Forcing.** Band forcing and linear forcing set the large-scale phases differently. | Repeat D1 with both forcings. Hassanaly–Raman report insensitivity, but only at their lowest Re. |
 
-### D1 has a structural side (proof in text, two-model checked, not refereed)
+### D1 has a structural side (full text proof; Lean-checked except one named classification input; not refereed)
 
-Status: a proof in text, checked by two models, not refereed.
+Status: full text proof in `docs/S3_NOGO_PROOF.md`; machine-checked in `Unification/S3Closure/` (main theorem `Unification.S3Closure.s3_no_compact_closure`) except for one named input, the Killing–Cartan list of compact simple Lie algebras, and the text-only identification of the divergence-free fields on S³ as an SO(4)-module. Not refereed.
 
 **Framing.** Turbulence is not a 3D system. It is a high-dimensional whole, and its *record* (the domain in which it is resolved and registered) is 3D. Below, "2D" and "3D" name the record domain, not the system.
 - K41's count reads Re^(9/4) = (Re^(3/4))³: the cube is the record dimension, and 3/4 is the scale law.
@@ -59,7 +59,7 @@ No such sequence exists. On S², the same class contains exactly the Zeitlin fam
 
 **Sketch.**
 - Divergence-free fields on S³ split into Spin(4) types (a,b) with |a − b| = 1, each occurring once.
-- SO(4) is connected, so it acts by inner automorphisms. A parity rule on (a,b)⊗(a,b) then leaves only a short, bounded list of possible simple ideals (so(9), sp(6), g₂ and a few others), at most two of them, of dimension at most 248.
+- SO(4) is connected, so it acts by inner automorphisms. A parity rule on (a,b)⊗(a,b) then leaves only a short, bounded list: the semisimple part is one compact simple ideal of dimension at most 248 (classical ones: su(2), so(4), sp(6), so(9); g₂ is an exceptional example), or so(4) = su(2)⊕su(2). Only the Killing–Cartan list is used, not Dynkin's subalgebra classification.
 - A bounded algebra cannot carry modes of arbitrarily high degree, so there is no converging family.
 
 **Limits, stated plainly.**

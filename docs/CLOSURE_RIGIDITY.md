@@ -59,7 +59,7 @@ Thus $\mathfrak{g}_N \cong \mathfrak{su}(s_N) \oplus Z_N$ (Zeitlin's algebra plu
 
 - **Torus ($\mathbb{T}^2$).** Continuous translation equivariance plus surjectivity rules out compact nonabelian approximants: a torus acting on a compact simple ideal fixes a Cartan subalgebra pointwise, while mean-zero torus functions have no translation-fixed vectors. Zeitlin's torus model keeps only discrete $\mathbb{Z}_N^2$ symmetry, leaving the discrete-symmetry torus case open.
 - **Axisymmetric 3D (Modin–Preston).** In Modin and Preston (2025, eq. (25)), zero swirl $B = 0$ is invariant and restricts to spherical Euler–Zeitlin, transferring the $\omega$-exponent floor to that model.
-- **General 3D.** No structure-preserving finite closure of $\operatorname{SVect}(M^3)$ is known. On $S^3$, within the compact-type, surjective, $SO(4)$-equivariant, word-consistent class, none exists: see `docs/SIM_DELTA.md` ("D1 has a structural side"). That is a proof in text, two-model checked and not refereed. It does not cover non-compact closures, such as Modin–Preston's axisymmetric $\mathfrak{su}(N)\ltimes\mathfrak{u}(N)_{ab}$.
+- **General 3D.** No structure-preserving finite closure of $\operatorname{SVect}(M^3)$ is known. On $S^3$, within the compact-type, surjective, $SO(4)$-equivariant, word-consistent class, none exists: see `docs/S3_NOGO_PROOF.md` (full text proof) and `Unification.S3Closure.s3_no_compact_closure` (Lean, given one named input: the Killing–Cartan list). Not refereed. It does not cover non-compact closures, such as Modin–Preston's axisymmetric $\mathfrak{su}(N)\ltimes\mathfrak{u}(N)_{ab}$.
 
 ## References
 

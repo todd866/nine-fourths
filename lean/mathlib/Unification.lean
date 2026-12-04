@@ -78,3 +78,4 @@ import Unification.Physlib.Relativity
 import Unification.Physlib.RelativeEntropy
 import Unification.Physlib.QuantumMechanics
 import Unification.ShadowLeak
+import Unification.S3Closure
