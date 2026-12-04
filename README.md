@@ -99,27 +99,33 @@ The full list of results, file by file, is the [catalogue](docs/CATALOGUE.md).
 
 ## What is assumed, and what is proved
 
-The Lean proves what follows from the assumptions. It does not prove the assumptions.
-There are three, and each is stated as a Lean structure, never as a hidden axiom:
+There is one assumption, the one at the top: what we measure is the record of a
+high-dimensional whole. Everything else is either proved in Lean or is established physics
+brought in as a named bridge (Lorentz invariance, the second law, the Navier–Stokes and Euler
+equations, Kolmogorov scaling, the dissipative anomaly, horizon entropy, the Unruh
+temperature), each with its source in [BRIDGES](docs/BRIDGES.md). Nothing is a hidden axiom.
 
-- **P (recording).** Each separate multiplication the whole performs is one recorded
-  event. Without P, $\omega = 9/4$ is a fact of complexity theory and
-  $\mathrm{Re}^{9/4}$ a fact of fluid mechanics, and neither says anything about the
-  other. P is now derived from the second law for machines with finite memory
-  (`Restoring`, `RecordPrice`).
-- **H1.** A turbulent flow is a high-dimensional whole, and the flow we measure is its
-  record. A preregistered test on real turbulence data is in [tests/h1-dns](tests/h1-dns).
-- **H2.** An intelligence is such a whole bound to a code: a low-dimensional layer that
-  describes and steers the whole ([H2](docs/H2.md)).
+- **P (recording).** Each separate multiplication the whole performs is one recorded event,
+  and each record costs heat. The cost is derived from the second law for machines with
+  finite memory (`Restoring`, `RecordPrice`). Without P, $\omega = 9/4$ is a fact of
+  complexity theory and $\mathrm{Re}^{9/4}$ a fact of fluid mechanics, and neither says
+  anything about the other.
+- **H1 (turbulence).** The assumption applied to fluids. On the sphere, every
+  structure-preserving finite closure of the ideal flow is built on Zeitlin's matrix model
+  and pays its matrix-multiplication cost (`ClosureRigidity`; the step that singles out
+  Zeitlin's model is a written proof). That model is a quantum system (`Correspondence`). A
+  whole with the dissipative anomaly is not faithful to any finite model of it
+  (`NotFiniteRecord`), and on the three-sphere no finite matrix model closes at all, under
+  three named inputs (`S3ClosureGeneral`).
+- **H2 (intelligence).** The assumption applied to living systems: a whole bound to a code,
+  a low-dimensional layer that describes and steers it ([H2](docs/H2.md), `FeedbackBound`).
 
-Every other physical input (Lorentz invariance, the second law, Kolmogorov scaling,
-the Navier–Stokes equations, horizon entropy, the Unruh temperature) is a named
-principle with its source, listed in [BRIDGES](docs/BRIDGES.md). The exact scope of
-each result is in [PREMISES](docs/PREMISES.md); objections raised in review, with
-answers, are in [OBJECTIONS](OBJECTIONS.md).
-
-Whether real turbulence and real tissue satisfy H1 and H2 is the physical claim, and it
-is settled by experiment, not by Lean.
+The results stand or fall with their bridges: if the Navier–Stokes equations, Kolmogorov
+scaling or the second law failed, the theorems built on them would fall with them. The exact
+scope of each result is in [PREMISES](docs/PREMISES.md); objections raised in review, with
+answers, are in [OBJECTIONS](OBJECTIONS.md). The statistics pipeline in
+[tests/h1-dns](tests/h1-dns) is a preregistered consistency check on simulation data, not
+what the results rest on.
 
 ## The papers
 
