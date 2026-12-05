@@ -28,6 +28,7 @@ import Unification.Ingression
 import Unification.StructureBeforeClock
 import Unification.NestedPulseClock
 import Unification.OscillatorArrow
+import Unification.MetatimeArrow
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -316,3 +317,18 @@ import Unification.OscillatorArrow
 #print axioms Unification.OscillatorArrow.finite_storage_saturates
 #print axioms Unification.OscillatorArrow.oscillators_change_arrow
 #print axioms Unification.OscillatorArrow.two_three_oscillator_arrow
+
+-- Metatime, the cut and the arrow (added after submission)
+#print axioms Unification.MetatimeArrow.metatime_ordered_undirected_uncounted
+#print axioms Unification.MetatimeArrow.no_change_no_time
+#print axioms Unification.MetatimeArrow.joint_step_injective
+#print axioms Unification.MetatimeArrow.record_step_not_autonomous
+#print axioms Unification.MetatimeArrow.record_underdetermines_bulk
+#print axioms Unification.MetatimeArrow.arrow_lives_on_record_side
+#print axioms Unification.MetatimeArrow.time_is_registered_metatime
+#print axioms Unification.MetatimeArrow.past_is_empty_record
+#print axioms Unification.MetatimeArrow.record_entropy_rises
+#print axioms Unification.MetatimeArrow.finite_storage_cannot_separate_sturmian
+#print axioms Unification.MetatimeArrow.entropy_follows_record
+#print axioms Unification.MetatimeArrow.metatime_cut_arrow
+#print axioms Unification.MetatimeArrow.two_three_metatime_cut_arrow
