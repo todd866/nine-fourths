@@ -79,7 +79,7 @@ notes show how the proofs connect and what each one covers.
 - **The grain.** In an integer record, a nonzero difference is at least one
   unit. Reading contraction as a landing on that grain gives a concrete meaning
   to the smallest distinction an integer record can keep.
-  [Pulse and integer-volume proofs in the next export](#coming-in-the-next-export)
+  [Pulse and integer-volume proofs in the next export](#the-pulse-project)
 
 ### Time
 
@@ -204,20 +204,14 @@ The [spine theorem](lean/mathlib/Unification/Spine.lean) assembles the bridges
 as a conditional conjunction with shared and result-specific inputs. The H1
 [simulation check](tests/h1-dns) is a separate, preregistered consistency check.
 
-## Coming in the next export
+## The pulse project
 
-- `DimensionalPulse`, `CollisionDimension`, `AliasingCode` and
-  `DataProcessingCount` cover the pulse, collision capacity, sampling and
-  successive records. `GrainEntropy` covers the integer volume floor and the
-  Hadamard bound.
-- `TwoOscillatorLock`, `PhaseSlipPeriod` and `RecurrenceDepth` cover locking,
-  slips and joint returns. `ClockEntropyCost` covers timing resolution in an
-  averaging and reset model.
-- `Pinching` and `DephasingRecord` cover block readouts and finite-time
-  coherence. `TsirelsonBound`, `MonogamyCHSH` and `RecordCopy` cover quantum
-  correlation and copying bounds.
-- `PrimeClockGap` adds bounds on prime-clock separation and near returns.
-  `PrimonGas` adds the factorisation of the time evolution over primes.
+The modules behind the pulse are in [`lean/pulse`](lean/pulse/README.md) (Lean 4.36.0, Mathlib v4.36.0):
+`DimensionalPulse`, `PulseCycle` (multiply and compress as one contraction; resync; composition; the shape unchanged by
+relabelling or rescaling), `PulseInstances`, and the results they use, including `CollisionDimension`, `AliasingCode`,
+`DataProcessingCount`, `Pinching`, `DephasingRecord`, `TwoOscillatorLock`, `PhaseSlipPeriod`, `RecurrenceDepth`,
+`MonogamyCHSH`, `TsirelsonBound`, `RecordCopy`, `ClockEntropyCost`, `GrainEntropy`, `PrimeClockGap`, `PrimonGas` and
+`GraphConsensus`.
 
 ## The papers
 
