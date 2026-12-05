@@ -49,6 +49,8 @@ product corresponds to a recorded event. That is the recording premise, P.
 
 ## For readers of the BioSystems paper
 
+**The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
+
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
 self-contained Lean 4.36.0 / Mathlib v4.36.0 project; the paper's appendix names each one. Statements labelled
 **Reading** interpret a checked result, and statements labelled **Hypothesis**, above all that a whole does its
@@ -65,6 +67,7 @@ biological question.
 | The grain squeeze in the Riemann hypothesis proof | [`lean/rh-bridge`](lean/rh-bridge/README.md): `rh_cap_is_hadamard`, `rh_floor_is_grain`, `rh_star_is_squeeze` (builds against the proof itself) |
 | The same squeeze in the ω = 9/4 proof (added after submission) | [`lean/omega-bridge`](lean/omega-bridge/README.md): `omega_lower_is_squeeze`, `compressed_list_is_squeeze` (builds against the proof itself) |
 | Spacetime as an order emerging from records (added after submission) | [`lean/spacetime-bridge`](lean/spacetime-bridge/README.md): `RecordSystem`, `minkowski_is_instance`, `lattice_volume_quartic_bounds` (builds against Physlib) |
+| Laws and minds as two sectors of one pulse; the forced prime rate; no re-entry; structure before the clock (added after submission) | `FixedSector`, `PulseSectors`, `PrimeRateForced`, `NoReentry`, `StructureBeforeClock`, `Ingression` in [`lean/pulse`](lean/pulse/README.md) |
 
 ```sh
 cd lean/pulse && ./verify.sh   # builds, scans for sorry/axioms, audits every cited declaration
