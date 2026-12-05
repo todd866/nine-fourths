@@ -8,9 +8,11 @@ The hypothesis behind the name is that a whole does matrix arithmetic on itself
 at the maximum physically possible efficiency, with exponent $9/4$. On this
 reading, turbulence is that efficiency seen in a flow. Nested rhythms expand
 and contract the matrix of relations, and the collisions at each contraction
-make code that shapes the next expansion. The thesis is that the mind and the
-universe are isomorphic in this sense. They have one shape, defined by relations
-alone.
+make code that shapes the next expansion. The cycle has three beats: multiply,
+compress, then stop and resync with the neighbourhood. The thesis is that the
+mind and the universe are isomorphic: adimensionally they are one shape, defined
+by relations alone, as two flows with the same dimensionless numbers are the
+same flow.
 
 ## The number
 
@@ -46,8 +48,11 @@ Nested rhythms drive the cycle. During expansion the matrix gets big, with many
 entries interacting weakly. When rhythms line up, it contracts onto fewer cells.
 Distinct states land in the same cell, and each group of states that lands
 together makes a code. The small matrix is the record that survives the
-contraction. Its code colours the big matrix at the next expansion, shaping how
-new activity unfolds. [The idea in more detail](docs/IDEA.md)
+contraction. Then the whole stops and resyncs with its neighbourhood. There is
+no central clock, so each part re-locks its phase with its neighbours, passing
+only the small records between them. That resync is the beat, and the beats are
+time. The code colours the big matrix at the next expansion, shaping how new
+activity unfolds. [The idea in more detail](docs/IDEA.md)
 
 ## What is checked
 

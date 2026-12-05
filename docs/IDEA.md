@@ -14,6 +14,11 @@ readout that marks whether two rhythms are in step. Many different pairs of
 phases give the same mark. They form one class, and the mark is their code.
 A later readout fed only that mark has access to the same class.
 
+Then the whole stops and resyncs with its neighbourhood. Nothing keeps a
+central clock, so each part re-locks its phase with the parts next to it,
+exchanging only its small record. The resync is what makes the beat. Three
+beats, then: multiply, compress, resync.
+
 What survives can still make a difference. If the mark changes the next
 cycle's starting conditions, it colours the new matrix as it expands. In this
 reading, memory is a code that survives contraction and helps shape what the
