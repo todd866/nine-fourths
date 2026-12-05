@@ -20,6 +20,9 @@ import Unification.PulseInstances
 import Unification.PrimePulse
 import Unification.PrimeGasControl
 import Unification.TimeRecordMobius
+import Unification.FixedSector
+import Unification.PulseSectors
+import Unification.PrimeRateForced
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -246,3 +249,15 @@ import Unification.TimeRecordMobius
 #print axioms Unification.PrimeGasControl.completed_product_one_sub
 #print axioms Unification.TimeRecordMobius.coeff_abs_lower
 #print axioms Unification.TimeRecordMobius.summatory_neighbor
+
+-- Ingression: fixed and mobile sectors, per-pulse laws, forced prime rates
+#print axioms Unification.FixedSector.Bulk.record_stable_iff
+#print axioms Unification.FixedSector.twoState_code_changes_laws_fixed
+#print axioms Unification.FixedSector.Bulk.laws_forced_by_records
+#print axioms Unification.PulseSectors.laws_ssubset_of_extra_change
+#print axioms Unification.PulseSectors.shared_channel_possible
+#print axioms Unification.PulseSectors.twoState_feedback_preserves_fixed_changes_code
+#print axioms Unification.PrimeRateForced.record_forced_log
+#print axioms Unification.PrimeRateForced.record_forced_log_of_coprime
+#print axioms Unification.PrimeRateForced.one_calibration_fixes_all
+#print axioms Unification.PrimeRateForced.monotone_needed

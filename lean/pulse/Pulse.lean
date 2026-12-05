@@ -20,3 +20,6 @@ import Unification.PulseInstances
 import Unification.PrimePulse
 import Unification.PrimeGasControl
 import Unification.TimeRecordMobius
+import Unification.FixedSector
+import Unification.PulseSectors
+import Unification.PrimeRateForced
