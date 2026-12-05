@@ -15,6 +15,11 @@ closed loops survive local clock shifts). It runs on Lean 4.36.0 with Mathlib v4
   log n; the record is injective (no collisions), distinct records are separated by an amount set by their height,
   any finite readout collides, and the Boltzmann sum of the records is the Riemann zeta function for β > 1.
 - `Unification/PulseInstances.lean`: aliasing, the Gram-determinant grain, clock entropy and CHSH sharing as pulses.
+- `Unification/PredictivePulse.lean` (added after submission): finite-window predictive closure, repeated-weight
+  observable groups and their exact recurrence, the sharp worst-case observation horizon on actual path tensors,
+  a finite-precision separation obstruction, and the irrational-oscillator boundary. Both default import roots
+  include it. The six-module contribution and proposed manuscript addition are described in
+  [`writeups/pulse-finite-memory`](../../writeups/pulse-finite-memory/README.md); it introduces no H1 premise.
 - The remaining modules are the checked results these use and that the BioSystems paper cites: collisions and
   dimension, data processing, pinching and dephasing, Adler locking and phase slips, recurrence depth, CHSH monogamy
   and Tsirelson's bound, no-copying, the cost of clock resolution, the integer grain, prime clocks and the primon gas,

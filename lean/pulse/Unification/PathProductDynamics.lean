@@ -14,16 +14,17 @@ slice constraint rather than treating the entries as independent.
 These are discrete algebraic results over a field, with known fixed weights
 and exact records. No physical scaling or computational exponent is assumed.
 
-Scope: this is the low-dimensional corner. The two-record theorem needs full
+Scope: the two-record theorem describes the low-dimensional corner. It needs full
 inner rank, so the hidden width `n` is at most the record's `min m p`. When
 `n ≥ min m p` the attainable records are every matrix
-(`PathProductGeometry.realizedContract_surjective_iff`), and one record rules
-out nothing about the hidden slices. The `n`-record bound is a Vandermonde
-system: exact here, but with weights in a bounded range its sensitivity to
-error grows exponentially in `n` (not proved here). A high-dimensional system,
-with hidden width far above the record width, unknown or clustered rates and
-finite-precision records, sits on the other side of both boundaries, where
-reconstruction (as with delay embedding) is slow.
+(`PathProductGeometry.realizedContract_surjective_iff`), so rank alone excludes
+no possible record; each chosen record still restricts the hidden tensor to
+its contraction fibre. The `n`-record bound is an exact Vandermonde argument.
+`PathObservationHorizon` proves it sharp over the entire realizable carrier,
+including hidden widths above the record width. `PathPrecision` proves that
+no positive observation-separation bound is uniform over arbitrarily clustered
+distinct rates, even over a prescribed finite horizon. Recovery for unknown
+rates or specified finite precision requires additional hypotheses and bounds.
 -/
 
 namespace Unification.PathProductDynamics

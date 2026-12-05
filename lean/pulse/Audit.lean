@@ -17,6 +17,7 @@ import Unification.PrimonGas
 import Unification.GraphConsensus
 import Unification.PulseCycle
 import Unification.PulseExtensions
+import Unification.PredictivePulse
 import Unification.PulseInstances
 import Unification.PrimePulse
 import Unification.PrimeGasControl
@@ -348,3 +349,19 @@ import Unification.PageWootters
 #print axioms Unification.PageWootters.finite_clock_merges_metatime
 #print axioms Unification.PageWootters.metatime_beneath_page_wootters
 #print axioms Unification.PageWootters.two_three_metatime_beneath_page_wootters
+
+-- Finite prediction, exact horizons, and observation precision (added after submission)
+#print axioms Unification.FinitePrediction.nextDetermined_iff_partition_stops
+#print axioms Unification.FinitePrediction.nextDetermined_iff_historyCode
+#print axioms Unification.PathRecurrence.momentRecord_recurrence
+#print axioms Unification.PathRecurrence.realized_history_injective_iff
+#print axioms Unification.PathRecurrence.distinctWeightCount_le_universal_recurrence_order
+#print axioms Unification.PathObservationHorizon.exists_realizable_first_difference
+#print axioms Unification.PathObservationHorizon.first_k_records_injective_iff
+#print axioms Unification.PathPrecision.finite_horizon_indistinguishability
+#print axioms Unification.PathPrecision.no_uniform_observation_separation
+#print axioms Unification.PathPrecision.finite_horizon_bounded_noise_ambiguity
+#print axioms Unification.PredictionBoundary.irrational_prefixCode_strict
+#print axioms Unification.PredictionBoundary.irrational_no_window_predictor
+#print axioms Unification.PredictivePulse.weighted_nextDetermined
+#print axioms Unification.PredictivePulse.weighted_exists_predictor_iff
