@@ -11,6 +11,9 @@ closed loops survive local clock shifts). It runs on Lean 4.36.0 with Mathlib v4
 - `Unification/PulseCycle.lean`: multiply and compress as one contraction (the shared-index sum is onto, and its
   kernel has dimension m·p·(n−1)); resync (closed-cycle sums are unchanged by local origin shifts, one averaging step
   does not widen the phase spread); composition; the shape is unchanged by relabelling or nonzero rescaling.
+- `Unification/PrimePulse.lean`: the integers as a pulse. The lift is the prime-exponent vector, the record is
+  log n; the record is injective (no collisions), distinct records are separated by an amount set by their height,
+  any finite readout collides, and the Boltzmann sum of the records is the Riemann zeta function for β > 1.
 - `Unification/PulseInstances.lean`: aliasing, the Gram-determinant grain, clock entropy and CHSH sharing as pulses.
 - The remaining modules are the checked results these use and that the BioSystems paper cites: collisions and
   dimension, data processing, pinching and dephasing, Adler locking and phase slips, recurrence depth, CHSH monogamy

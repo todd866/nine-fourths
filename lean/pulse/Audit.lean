@@ -17,6 +17,7 @@ import Unification.PrimonGas
 import Unification.GraphConsensus
 import Unification.PulseCycle
 import Unification.PulseInstances
+import Unification.PrimePulse
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -221,3 +222,18 @@ import Unification.PulseInstances
 #print axioms Unification.PulseInstances.grain_record_floor
 #print axioms Unification.PulseInstances.clock_entropy_at_compress
 #print axioms Unification.PulseInstances.chsh_record_at_resync
+
+/-! ## PrimePulse -/
+#print axioms Unification.PrimePulse.primeRecord
+#print axioms Unification.PrimePulse.primePulse
+#print axioms Unification.PrimePulse.primePulse_record_eq_log
+#print axioms Unification.PrimePulse.primeRecord_injective
+#print axioms Unification.PrimePulse.primePulse_code_trivial
+#print axioms Unification.PrimePulse.primeRecord_gap
+#print axioms Unification.PrimePulse.prime_finite_readout_collides
+#print axioms Unification.PrimePulse.prime_truncation_collides
+#print axioms Unification.PrimePulse.prime_truncation_collides_of_bounded
+#print axioms Unification.PrimePulse.primon_partition_is_record_sum
+#print axioms Unification.PrimePulse.prime_record_sum_eq_dirichlet
+#print axioms Unification.PrimePulse.prime_record_weights_summable_iff
+#print axioms Unification.PrimePulse.prime_record_sum_eq_zeta
