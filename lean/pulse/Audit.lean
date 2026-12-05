@@ -29,6 +29,7 @@ import Unification.StructureBeforeClock
 import Unification.NestedPulseClock
 import Unification.OscillatorArrow
 import Unification.MetatimeArrow
+import Unification.PageWootters
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -332,3 +333,17 @@ import Unification.MetatimeArrow
 #print axioms Unification.MetatimeArrow.entropy_follows_record
 #print axioms Unification.MetatimeArrow.metatime_cut_arrow
 #print axioms Unification.MetatimeArrow.two_three_metatime_cut_arrow
+
+-- Page-Wootters as a reversible cut; what metatime adds (added after submission)
+#print axioms Unification.PageWootters.history_state_stationary
+#print axioms Unification.PageWootters.stationary_iff_historyState
+#print axioms Unification.PageWootters.conditional_state_evolves
+#print axioms Unification.PageWootters.stationary_but_changing
+#print axioms Unification.PageWootters.stationary_but_changing_witness
+#print axioms Unification.PageWootters.no_change_no_conditional_time
+#print axioms Unification.PageWootters.page_wootters_has_mirror
+#print axioms Unification.PageWootters.page_wootters_no_arrow
+#print axioms Unification.PageWootters.finite_clock_saturates
+#print axioms Unification.PageWootters.finite_clock_merges_metatime
+#print axioms Unification.PageWootters.metatime_beneath_page_wootters
+#print axioms Unification.PageWootters.two_three_metatime_beneath_page_wootters
