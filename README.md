@@ -1,5 +1,11 @@
 # Nine fourths
 
+This repository holds the machine-checked mathematics behind *Pulses of dimensional expansion and collapse:
+intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026).
+The paper asks how a living system keeps time without a central clock, and why what leaves it is a sparse record.
+Readers coming from the paper will want [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper);
+the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
+
 **Two fields, eighty-five years apart, arrived at the same strange number.**
 Kolmogorov's turbulence count grows as the Reynolds number to the nine-fourths
 power. The work of multiplying square matrices has the same exponent.
@@ -41,10 +47,31 @@ Why should arithmetic on tables and the eddies in a river share an exponent?
 This project takes it as a clue. The proposed link is that each separate scalar
 product corresponds to a recorded event. That is the recording premise, P.
 
-**Read the paper.** The BioSystems manuscript that sets out the pulse ontology, *Pulses of dimensional expansion and
-collapse: intelligence, time and the record of a high-dimensional universe*, can be read on a phone, with its figures,
-at [claude.ai/artifact/Ar3sLAKhKja8cesnB5obju](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju). It is a
-manuscript under preparation, not a published paper.
+## For readers of the BioSystems paper
+
+Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
+self-contained Lean 4.36.0 / Mathlib v4.36.0 project; the paper's appendix names each one. Statements labelled
+**Reading** interpret a checked result, and statements labelled **Hypothesis**, above all that a whole does its
+arithmetic at exponent nine fourths, are proposals about physical and biological systems, not checked results.
+Lean checks that each conclusion follows from its stated premises; whether a tissue meets those premises is a
+biological question.
+
+| Paper section | Lean modules |
+|---|---|
+| The pulse; the three beats | `DimensionalPulse`, `PulseCycle`, `PulseInstances` |
+| Information: collision and code, records of records, dephasing, shared correlations, the grain | `CollisionDimension`, `AliasingCode`, `DataProcessingCount`, `Pinching`, `DephasingRecord`, `MonogamyCHSH`, `TsirelsonBound`, `RecordCopy`, `GrainEntropy` |
+| Time: clocks, locking, slips | `TwoOscillatorLock`, `PhaseSlipPeriod`, `RecurrenceDepth`, `ClockEntropyCost`, `GraphConsensus` |
+| The primes and the Riemann hypothesis | `PrimePulse`, `PrimeClockGap`, `PrimonGas`, `PrimeGasControl`, `TimeRecordMobius` |
+| The grain squeeze in the Riemann hypothesis proof | [`lean/rh-bridge`](lean/rh-bridge/README.md): `rh_cap_is_hadamard`, `rh_floor_is_grain`, `rh_star_is_squeeze` (builds against the proof itself) |
+
+```sh
+cd lean/pulse && ./verify.sh   # builds, scans for sorry/axioms, audits every cited declaration
+python3 checks/verify_weil_control.py   # interval Weil forms for the 27-state control (needs mpmath)
+```
+
+The Riemann hypothesis itself is not proved here: its 2026 proof by Levent Alpöge is independent and separately
+checked. `lean/rh-bridge` builds against that proof and shows its decisive comparison is a squeeze between a cap and a
+grain, the collapse of a pulse. Continuous integration builds and audits `lean/pulse` on every change.
 
 ## The breathing matrix
 
@@ -156,7 +183,12 @@ dimensionless numbers have the same form of motion in scaled units.
 - **Primes and the Riemann hypothesis.** The public Lean module proves that
   positive integers are coded by their prime exponents, and that the prime-gas
   partition sum equals zeta and its Euler product for real inverse temperature
-  greater than one. The Riemann hypothesis has a separate, independently
+  greater than one. `PrimePulse` makes the integers a pulse whose record is
+  $\log n$: the record has no collisions, and any finite readout of it does.
+  A 27-state control keeps every prime frequency but changes the count of
+  states, and moves zeros off the critical line (`PrimeGasControl`), so what
+  the record counts, not the frequencies alone, carries the hypothesis.
+  The Riemann hypothesis has a separate, independently
   checked Lean proof by Levent Alpöge. **Reading.** Take the logarithms of the
   primes as clock rates, and read the oscillations associated with the zeta
   zeros as their beat pattern. The passage from lifted data to an integral
@@ -215,12 +247,14 @@ The modules behind the pulse are in [`lean/pulse`](lean/pulse/README.md) (Lean 4
 `DimensionalPulse`, `PulseCycle` (multiply and compress as one contraction; resync; composition; the shape unchanged by
 relabelling or rescaling), `PulseInstances`, and the results they use, including `CollisionDimension`, `AliasingCode`,
 `DataProcessingCount`, `Pinching`, `DephasingRecord`, `TwoOscillatorLock`, `PhaseSlipPeriod`, `RecurrenceDepth`,
-`MonogamyCHSH`, `TsirelsonBound`, `RecordCopy`, `ClockEntropyCost`, `GrainEntropy`, `PrimeClockGap`, `PrimonGas` and
-`GraphConsensus`.
+`MonogamyCHSH`, `TsirelsonBound`, `RecordCopy`, `ClockEntropyCost`, `GrainEntropy`, `PrimeClockGap`, `PrimonGas`,
+`PrimePulse`, `PrimeGasControl`, `TimeRecordMobius` and `GraphConsensus`.
 
 ## The papers
 
-- Ian Todd's draft on living systems and records without a shared clock.
+- *Pulses of dimensional expansion and collapse* (submitted to BioSystems, 5 December 2026), the paper this repository accompanies.
+  [Read it](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju)
+- An earlier draft whose material that paper absorbs, kept for the record and not under submission.
   [Why a Warm Living System Requires a Quantum Description](paper/whole-nine-fourths-draft.pdf)
 - The formal theory on its own.
   [Records Without a Clock](paper/records-without-a-clock-draft.pdf)
