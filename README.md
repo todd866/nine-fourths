@@ -84,8 +84,9 @@ grain, the collapse of a pulse. Continuous integration builds and audits `lean/p
 Michael Levin's [*Ingressing minds*](https://doi.org/10.3390/philosophies11050161) (*Philosophies* 11(5):161, 2026)
 argues that new forms of life and mind cannot be understood from genes and environment alone. They are in-formed by
 patterns from a structured latent space, the kind of non-physical structure that Platonist mathematics already takes
-for granted. The ontology behind this repository makes a related move: a high-dimensional bulk, upstream of
-spacetime, whose relations take form in records. That gives a way to check parts of his proposal. Below, each of his
+for granted. The ontology behind this repository makes the same move. Its high-dimensional bulk is non-physical in his sense: it
+is not in spacetime and is not made of the physics spacetime hosts. Spacetime and its laws form from it, and its
+relations take form in records. The bulk and spacetime are two aspects of one world, not two worlds. That gives a way to check parts of his proposal. Below, each of his
 three hypotheses is set against what has been proved in Lean here, and what has not. Every theorem named builds in
 [`lean/pulse`](lean/pulse) and depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
