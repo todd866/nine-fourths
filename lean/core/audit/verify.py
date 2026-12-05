@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-ENTRY_POINTS = ("NineFourths", "WholeAndCuts", "ClockTheorem", "Chain", "ThreeD", "BracketSides")
+ENTRY_POINTS = ("NineFourths", "WholeAndCuts", "ClockTheorem", "Chain", "ThreeD", "BracketSides", "NoFaithfulGrain")
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 PRINTED = re.compile(
     r"^'(.+?)'\s+(?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])", re.M
