@@ -23,6 +23,8 @@ import Unification.TimeRecordMobius
 import Unification.FixedSector
 import Unification.PulseSectors
 import Unification.PrimeRateForced
+import Unification.NoReentry
+import Unification.Ingression
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -261,3 +263,18 @@ import Unification.PrimeRateForced
 #print axioms Unification.PrimeRateForced.record_forced_log_of_coprime
 #print axioms Unification.PrimeRateForced.one_calibration_fixes_all
 #print axioms Unification.PrimeRateForced.monotone_needed
+
+-- No re-entry; Levin ingression model
+#print axioms Unification.NoReentry.group_no_exit
+#print axioms Unification.NoReentry.exit_needs_irreversible
+#print axioms Unification.NoReentry.exit_step_not_left_invertible
+#print axioms Unification.NoReentry.dmDark_persists_no_reentry
+#print axioms Unification.NoReentry.ScaleFiltration.compatibleAt_mono
+#print axioms Unification.Ingression.pointer_free_lunch
+#print axioms Unification.Ingression.forced_pattern_history_independent
+#print axioms Unification.Ingression.pointer_underdetermines_pattern
+#print axioms Unification.Ingression.agency_spectrum_strict
+#print axioms Unification.Ingression.pinched_off_individual
+#print axioms Unification.Ingression.pinched_off_individual_example
+#print axioms Unification.Ingression.forms_fixed_within_pulse_vary_across
+#print axioms Unification.Ingression.adjacent_possible_lawful

@@ -122,6 +122,24 @@ and to engineered systems.
 - `twoState_feedback_preserves_fixed_changes_code`: the record feeds back into the bulk. The loop keeps the laws
   while the code changes. This is a closed loop between a pattern and the body it in-forms.
 
+**The full model.** [`Ingression.lean`](lean/pulse/Unification/Ingression.lean) builds each part of his
+framework inside this ontology. The table in [`INGRESSION_MAP.md`](lean/pulse/INGRESSION_MAP.md) maps each of his
+claims to a model and the theorem that checks it, and says whether it fits, fits with a change, or differs.
+- *No selection history* (`forced_pattern_history_independent`): two systems built in any way, once they share one
+  calibration, carry the same pattern at every scale. This is the formal form of his Xenobot and Anthrobot point.
+- *Patterns that pinch off as individuals* (`pinched_off_individual`): a self-maintaining pattern that persists
+  through every pulse and is not one of the laws must have left by a one-way step. The step is derived, not assumed.
+  It ties pinching off to the irreversibility of collapse, and to [no re-entry](lean/pulse/Unification/NoReentry.lean).
+- *A spectrum of agency* (`agency_spectrum_strict`): static, active and agential patterns are strictly separated, and
+  each has a concrete example.
+- *Peirce's developing forms* (`forms_fixed_within_pulse_vary_across`): the laws are fixed within a pulse and differ
+  across pulses.
+- *A structured space open to exploration* (`adjacent_possible_lawful`): exploring the adjacent possible moves the
+  mobile part and never leaves the class of the laws.
+
+On the central point we agree with him: the bulk is non-physical. Where we may differ is listed neutrally at the end
+of the map, for him to judge.
+
 **What is not proved.** These are formal models of the relations, not measurements of agency. Nothing here derives
 *which* patterns ingress, or why. Two questions are still open: that spacetime is selected from the bulk with three
 spatial axes, and that any real organism carries a return path beyond finite memory. The second is the experimental
