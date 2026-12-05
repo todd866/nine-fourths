@@ -197,6 +197,12 @@ structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 fl
   `kT ln 2` per event; with memory at least `w`, zero heat is possible. -/
   steadyHeat : ∀ {C : Type} [DecidableEq C] [Fintype C] [Nonempty C],
     type_of% (SteadyRegistrar.steady_registration_heat (Cell := C) M_reg.bath)
+  /-- Exact cycle validation on the registrar's cells. A batch of writes followed by
+  its resets in reverse succeeds precisely for distinct, initially blank addresses,
+  and restores the occupied set. For bit-addressed inputs the list-distinctness
+  companion gives a circuit-size lower bound for deciding this condition. -/
+  registrarCycleValidity : ∀ [DecidableEq Cell] (xs : List Cell) (s final : Finset Cell),
+    type_of% (SteadyRegistrar.run_roundTrip_iff xs s final)
   /-- (16b) Bounded memory does not evade `ω = 9/4`
   (`SteadyRegistrar.bounded_whole_ratio_tendsto`): runs on one fixed finite memory whose write
   counts carry a `WholeProductScaling` whole have reset-heat over the `n²` cut's Landauer heat
@@ -275,6 +281,7 @@ theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow
       (Synchrony.separatingWitness_of_hinge h1 hres₁)
       (Synchrony.separatingWitness_of_hinge h1 hres₂)
   steadyHeat := SteadyRegistrar.steady_registration_heat M_reg.bath
+  registrarCycleValidity := SteadyRegistrar.run_roundTrip_iff
   boundedRatio runs W hwrite := SteadyRegistrar.bounded_whole_ratio_tendsto runs W hwrite
   phaseCascade regime := PhaseCascade.phase_cascade_synthesis regime
   kerrNewman pc _ _ _ hM hsub reg hTemp hcap :=

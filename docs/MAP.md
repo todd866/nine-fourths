@@ -178,7 +178,9 @@ flowchart TD
 
 ## 2. Premises, hypotheses, and named principles against the theorems that use them
 
-No physical assumption is entered as a global Lean `axiom`. Every premise, physical principle, or external theorem appears as an explicit parameter or structure field in the theorem statement. The table below maps each one to its Lean representation and the downstream theorems that depend on it.
+No physical assumption is entered as a global Lean `axiom`. Every premise, physical principle, or external theorem in the table appears as an explicit parameter or structure field in the theorem statement. The table below maps each one to its Lean representation and the downstream theorems that depend on it.
+
+**Registrar cycle validation.** Bridge 16 now characterizes exactly when a batch of writes, followed by resets in reverse order, restores the occupied set. Each address must be distinct and initially blank. If the registrar starts empty and receives the addresses as raw bits, deciding validity computes element distinctness on those same bits. The pinned companion applies Weis's Boolean circuit theorem to this decision. For batches of $2^w$ addresses of width $2w$, the minimum number of binary gates per input bit grows without bound. This counts gates in an exact verifier. The registrar's heat theorem separately counts irreversible resets under its bath assumptions. [List-distinctness proof and verification](REGISTRAR_CYCLES.md)
 
 | Premise / hypothesis / principle | What it states | Lean structure or parameter | Theorems that use it |
 | --- | --- | --- | --- |

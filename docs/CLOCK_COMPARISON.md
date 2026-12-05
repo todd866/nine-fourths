@@ -1,5 +1,7 @@
 # Comparing pulse histories
 
+[Winding and finite clock resolution](WINDING_GRAIN.md) derives an integer divisibility test from the measured change in a periodic phase record and works it through for a cubic oscillator signal.
+
 A registration clock counts completed pulses. To compare two clocks, we can compare the events at which those pulses were emitted, or we can count the pulses that arrive at a receiver. The first comparison uses the geometry of the worldlines. The second also depends on how the signals travel. The Lean proofs are in [Unification.ClockComparison](../lean/mathlib/Unification/ClockComparison.lean).
 
 ## A moving light clock

@@ -1,0 +1,12 @@
+name = "PrimeZeroModesRH"
+defaultTargets = ["PrimeZeroModesRH"]
+
+[[require]]
+name = "GRH"
+git = "https://github.com/leanprover-community/riemann-hypothesis.git"
+rev = "6dc438c6fe95c63fce405571d3f5d8be945ac14f"
+
+[[lean_lib]]
+name = "PrimeZeroModesRH"
+srcDir = "../../.."
+roots = ["Unification.PrimeZeroModes", "Bridges.RH.ZeroModes"]

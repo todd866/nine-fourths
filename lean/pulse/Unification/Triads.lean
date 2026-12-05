@@ -32,7 +32,7 @@ is pure mathematics:
   trilinear form are invariant, while any single-mode (`k ≠ 0`), pair (`p + q ≠ 0`), or
   non-closed triple (`p + q + r ≠ 0`) is not invariant. We connect this directly to the
   Clock Theorem gauge action `Whole.ClockEquiv` from `Whole/Objections.lean` (and
-  `ontology/formal/ClockTheorem.lean`): translation on wavevector differences `k_i - k_j`
+  `lean/core/ClockTheorem.lean`): translation on wavevector differences `k_i - k_j`
   is an instance of `Whole.ClockEquiv` whose closed-triangle invariants are precisely
   `(k_a - k_b) + (k_b - k_c) + (k_c - k_a) = 0`.
 - **(I3) Linear damping does not touch it**: Reusing `Whole/Objections.lean`

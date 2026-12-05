@@ -1,0 +1,63 @@
+{
+  "decls": [
+    {
+      "id": "Unification.PrimeZeroModes.squareRootModes",
+      "ax": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "package": "current"
+    },
+    {
+      "id": "Unification.PrimeRecordResolution.Verified.schoenfeld",
+      "ax": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "package": "bound"
+    },
+    {
+      "id": "Unification.PrimeRecordResolution.Verified.resolution",
+      "ax": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "package": "bound"
+    },
+    {
+      "id": "Unification.PrimeRecordResolution.Verified.relative_error_tendsto",
+      "ax": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "package": "bound"
+    },
+    {
+      "id": "Unification.PrimeRecordResolution.Verified.shear_resolution",
+      "ax": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "package": "bound"
+    }
+  ],
+  "inputs": {
+    "Bridges/RH/Bound.lean": "e863e9b6b27c5f81997837f7c5d178f1d8c4e4dbc6facdc2bad47b488afd505b",
+    "Bridges/RH/ZeroModes.lean": "7acf0bc8456882ac6b03d40edc1398513b31b0ea7e909364f876c9b5dcb62b5f",
+    "Bridges/RH/bound/lake-manifest.json": "d4b1e2453cc35745c90b35fa3c227910979c50a5a2a333b1a44ce61fed96f487",
+    "Bridges/RH/bound/lakefile.toml": "368bd54bca3f3fd3af22fb72185d260840493efdaafc592f8015fcee0eac6edb",
+    "Bridges/RH/bound/lean-toolchain": "ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c",
+    "Bridges/RH/current/lake-manifest.json": "61bd476be36009c08196e6b686e18cc5c9b3be3ec3b50e0f3738f711c7b94d00",
+    "Bridges/RH/current/lakefile.toml": "e6fca3e521416046091ed8f727dfb94ed490512e37b93366624ffcfd29f941ce",
+    "Bridges/RH/current/lean-toolchain": "f11739c25d1640e2b3fda8a98af6d64e97d7b2b1c99840535587a9079b3afee7",
+    "Unification/PrimeRecordResolution.lean": "5ed8583f7645ddb86fab0c7e9a41ecda63089298a7f1307e74e8cdfad67c5383",
+    "Unification/PrimeZeroModes.lean": "c2aac012040755b71175590056e9acf59fe2ccf7793838e56bcf50ba3e9b7e6a",
+    "Unification/ShearMultiplicity.lean": "f1443f8aef06b36d2c036f1f956fb7a80f6ef15ab2b0b2fb72307af1cbf10934",
+    "Unification/ShearPrimeRecord.lean": "b927b814279ced9a23daa99f2f298ad74d7b589c99a945464e8cad9e6ad6848a"
+  }
+}

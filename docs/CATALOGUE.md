@@ -3,6 +3,8 @@
 Every result in the Lean library, file by file: what it proves and what it takes as input. The [README](../README.md) gives the overview; [MAP.md](MAP.md) draws the dependency graph; [BRIDGES.md](BRIDGES.md) lists every physical input with its source.
 
 
+The [clock and RH guide](BULK_CLOCK_RH.md) connects the prime-clock and scale modules to the ordinary and 27-state measurement tests.
+
 ## The mathematics of wholes and cuts
 
 `lean/mathlib/Whole`: 299 theorems. `lean/core` (no Mathlib): 265 audited theorems (each checked by `#print axioms`), including `BracketSides.lean`: the side of the largest matrix product a Zeitlin-type bracket of size $N$ contains is at least $\lceil N/2 \rceil$, with a better family at $N = 2k + p$, $k \ge p^3$ ($N = 18$ gives side 10); the upper bound $m^2 \le N^2 - 1$ is proved, and two sharper upper bounds are proved from three stated inputs (a centraliser bound, the generic rank sum and Flanders' theorem). Attainment on a dense open set is not formalised.

@@ -1,0 +1,17 @@
+name = "PrimeRecordRH"
+defaultTargets = ["PrimeRecordRH"]
+
+[[require]]
+name = "GRH"
+git = "https://github.com/leanprover-community/riemann-hypothesis.git"
+rev = "e063a923620ee7787b4a1270421478645bf66bdb"
+
+[[require]]
+name = "SchoenfeldRH"
+git = "https://github.com/AndrewVSutherland/schoenfeld-rh-lean.git"
+rev = "0e52d7b1a83fb548f6395546828a923a2e3d9627"
+
+[[lean_lib]]
+name = "PrimeRecordRH"
+srcDir = "../../.."
+roots = ["Unification.PrimeRecordResolution", "Unification.ShearMultiplicity", "Unification.ShearPrimeRecord", "Bridges.RH.Bound"]

@@ -5,6 +5,7 @@ and uses only standard Lean axioms ({propext, Classical.choice, Quot.sound})."""
 from __future__ import annotations
 
 import argparse
+from hashlib import sha256
 import json
 import re
 from pathlib import Path
@@ -88,6 +89,16 @@ def main() -> int:
     args = parser.parse_args()
 
     graph = json.loads(args.graph.read_text())
+    companions = args.graph.with_name("rh-companions.json")
+    if companions.exists():
+        index = json.loads(companions.read_text())
+        for relative, expected in index["inputs"].items():
+            if sha256((mathlib_root / relative).read_bytes()).hexdigest() != expected:
+                parser.error(f"Stale RH companion index for {relative}. Run Bridges/RH/audit.py.")
+        core_names = {d["id"] for d in graph["decls"]}
+        if any(d["id"] in core_names for d in index["decls"]):
+            parser.error("RH companion index overlaps the core proof graph")
+        graph["decls"].extend(index["decls"])
     paths = args.paths if args.paths else default_paths(repo_root)
     missing, bad_axioms, total_refs = lint_paths(graph, paths)
 

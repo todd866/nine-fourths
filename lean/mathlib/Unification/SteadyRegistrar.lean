@@ -3,6 +3,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Unification.RegistrarCycle
 import Unification.Landauer
 import Unification.Registration
 
@@ -50,27 +51,9 @@ namespace Unification.SteadyRegistrar
 open Finset Filter Unification.Landauer
 open scoped Topology
 
-/-- One operation on the memory. -/
-inductive Op (Cell : Type*)
-  /-- Write a record into a blank cell. -/
-  | write (c : Cell)
-  /-- Erase the record held in a cell, returning it to blank. -/
-  | reset (c : Cell)
-
 variable {Cell : Type*} [DecidableEq Cell]
 set_option linter.unusedSectionVars false
 set_option linter.dupNamespace false
-
-/-- One step on the occupied set; `none` if illegal (writing an occupied cell, resetting a blank
-one). -/
-def step (s : Finset Cell) : Op Cell → Option (Finset Cell)
-  | .write c => if c ∈ s then none else some (insert c s)
-  | .reset c => if c ∈ s then some (s.erase c) else none
-
-/-- Running a list of operations. -/
-def run : Finset Cell → List (Op Cell) → Option (Finset Cell)
-  | s, [] => some s
-  | s, o :: os => (step s o).bind fun s' => run s' os
 
 /-- Number of writes. -/
 def writes : List (Op Cell) → ℕ
