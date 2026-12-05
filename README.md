@@ -79,7 +79,7 @@ notes show how the proofs connect and what each one covers.
 - **The grain.** In an integer record, a nonzero difference is at least one
   unit. Reading contraction as a landing on that grain gives a concrete meaning
   to the smallest distinction an integer record can keep.
-  [Pulse and integer-volume proofs in the next export](#the-pulse-project)
+  [Pulse and integer-grain proofs](lean/pulse/README.md)
 
 ### Time
 
@@ -90,7 +90,7 @@ notes show how the proofs connect and what each one covers.
   rational. In the oscillator-bath model, two excited modes with close
   frequencies force a long wait for an exact return. With evenly spaced excited
   modes in a fixed band this lower bound grows with the number of modes.
-  Coupling, locking and phase slips are treated in the next export.
+  Coupling, locking and phase slips are in [`lean/pulse`](lean/pulse/README.md).
   [Scale](lean/mathlib/Unification/Scale.lean) ·
   [Nested clocks](docs/SCALE.md) · [Return time](docs/RETURN_TIME_DEPTH.md)
 - **The clock theorem.** When each part can shift its own clock origin, products
@@ -113,7 +113,7 @@ notes show how the proofs connect and what each one covers.
   [Metatime guide](guides/metatime/README.md)
 - **Dephasing.** Complete qubit dephasing keeps the diagonal entries and drops the
   off-diagonal ones. Lean verifies that this readout is a completely positive,
-  trace-preserving channel. The next export adds a model of how phase coherence
+  trace-preserving channel. [`lean/pulse`](lean/pulse/README.md) adds a model of how phase coherence
   fades over time. [ChoiKraus](lean/mathlib/Unification/Physlib/ChoiKraus.lean) ·
   [Collapse guide](guides/collapse/README.md)
 - **The cost of records.** In a steady finite-memory cycle with one unbiased bit
