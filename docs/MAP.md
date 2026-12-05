@@ -160,6 +160,16 @@ flowchart TD
     Reg -->|"Registrar interface for hawkingRegistrar and horizon_capacity_cap"| BlackHole
 ```
 
+### Finite records, write cycles, and scale limits
+
+| Module | Inputs and results |
+| --- | --- |
+| [NoFaithfulGrain](../lean/core/NoFaithfulGrain.lean) | Uses the restriction-monotone exact cost model of `WholeAndCuts`. A fixed-width linear record admits no dimension decoder across all dimensions. Under the stated superlinear production and fixed-degree stepper bounds, the stepper eventually falls short of the required information rate. |
+| [ComplexityEngine](../lean/mathlib/Unification/ComplexityEngine.lean) | Uses the uniform Boolean cube from `Collapse`, the record distribution from `FeedbackBound`, and synchronisations from `InfiniteWhole`. Adding independent uniform coordinates preserves record entropy and increases unread entropy by `log 2` per new coordinate. A deterministic collapse cannot create new record classes. |
+| [WriteResetCycle](../lean/mathlib/Unification/WriteResetCycle.lean) | Uses `ComplexityEngine` and the `Landauer` process model. A write and its inverse can each attain zero heat with the source present. A source-blind reset costs at least `k_B T` times the record entropy, with a construction attaining the bound in this model. |
+| [PhysicsSpine](../lean/mathlib/Unification/PhysicsSpine.lean) | Combines `AreaCollision`, `Cosmology`, `GravityRecord`, `LowPassEnergy`, and `MeasurementCentre` to bound record capacity, relate fine and coarse entropies, prove low-pass nesting, and compare horizon exit times. |
+| [DimensionEstimateLimit](../lean/mathlib/Unification/DimensionEstimateLimit.lean) | Bounds the log–log correlation-sum slope of an `N`-point sample by `log (N²/2) / log ρ` when at least one pair is counted at the smaller radius and the radius ratio is at least `ρ > 1`. |
+
 ### Module breakdown inside `Unification/Quantum/`
 
 `Unification/Quantum.lean` assembles seven focused submodules into `FiniteQuantumLaws` and proves `quantum_from_nine_fourths` and `galerkin_quantum`:
