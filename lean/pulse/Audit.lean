@@ -18,6 +18,8 @@ import Unification.GraphConsensus
 import Unification.PulseCycle
 import Unification.PulseInstances
 import Unification.PrimePulse
+import Unification.PrimeGasControl
+import Unification.TimeRecordMobius
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -237,3 +239,10 @@ import Unification.PrimePulse
 #print axioms Unification.PrimePulse.prime_record_sum_eq_dirichlet
 #print axioms Unification.PrimePulse.prime_record_weights_summable_iff
 #print axioms Unification.PrimePulse.prime_record_sum_eq_zeta
+
+#print axioms Unification.PrimeGasControl.state_count
+#print axioms Unification.PrimeGasControl.zero_locations
+#print axioms Unification.PrimeGasControl.product_off_line_zeros
+#print axioms Unification.PrimeGasControl.completed_product_one_sub
+#print axioms Unification.TimeRecordMobius.coeff_abs_lower
+#print axioms Unification.TimeRecordMobius.summatory_neighbor

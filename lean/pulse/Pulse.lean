@@ -18,3 +18,5 @@ import Unification.GraphConsensus
 import Unification.PulseCycle
 import Unification.PulseInstances
 import Unification.PrimePulse
+import Unification.PrimeGasControl
+import Unification.TimeRecordMobius
