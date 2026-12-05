@@ -5,6 +5,9 @@ intelligence, time and the record of a high-dimensional universe* (Ian Todd, sub
 The paper asks how a living system keeps time without a central clock, and why what leaves it is a sparse record.
 Readers coming from the paper will want [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper);
 the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
+The picture is close to Michael Levin's proposal that minds and forms are patterns from a space outside physical
+spacetime that ingress into living and synthetic bodies ([*Ingressing minds*, Philosophies 2026](https://doi.org/10.3390/philosophies11050161));
+the pulse is offered as a mechanism for that ingression, and this repository checks parts of it.
 
 **Two fields, eighty-five years apart, arrived at the same strange number.**
 Kolmogorov's turbulence count grows as the Reynolds number to the nine-fourths
