@@ -39,7 +39,7 @@ mkdir -p project/Proof/Nested
 cd project
 ln -s "$(dirname "$checker")" audit
 cp "$(dirname "$checker")/../verify.sh" .
-for module in NineFourths WholeAndCuts ClockTheorem Chain ThreeD BracketSides NoFaithfulGrain; do
+for module in NineFourths WholeAndCuts ClockTheorem Chain ThreeD BracketSides NoFaithfulGrain WholeWitness; do
   echo "theorem ${module}_result : True := True.intro" > "$module.lean"
 done
 cat > Proof/Nested/ZProvider.lean <<'LEAN'
