@@ -41,6 +41,11 @@ Why should arithmetic on tables and the eddies in a river share an exponent?
 This project takes it as a clue. The proposed link is that each separate scalar
 product corresponds to a recorded event. That is the recording premise, P.
 
+**Read the paper.** The BioSystems manuscript that sets out the pulse ontology, *Pulses of dimensional expansion and
+collapse: intelligence, time and the record of a high-dimensional universe*, can be read on a phone, with its figures,
+at [claude.ai/artifact/Ar3sLAKhKja8cesnB5obju](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju). It is a
+manuscript under preparation, not a published paper.
+
 ## The breathing matrix
 
 Picture a whole as a matrix whose entries describe relations between its parts.
