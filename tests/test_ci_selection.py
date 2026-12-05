@@ -6,7 +6,7 @@ import unittest
 
 
 SELECTOR = Path(__file__).resolve().parents[1] / ".github/scripts/select-checks.sh"
-ALL = {"core", "mathlib", "rust", "python", "workboard"}
+ALL = {"core", "mathlib", "pulse", "rust", "python", "workboard"}
 
 
 class SelectionTest(unittest.TestCase):
