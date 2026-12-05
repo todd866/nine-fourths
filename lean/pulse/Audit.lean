@@ -25,6 +25,7 @@ import Unification.PulseSectors
 import Unification.PrimeRateForced
 import Unification.NoReentry
 import Unification.Ingression
+import Unification.StructureBeforeClock
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -278,3 +279,11 @@ import Unification.Ingression
 #print axioms Unification.Ingression.pinched_off_individual_example
 #print axioms Unification.Ingression.forms_fixed_within_pulse_vary_across
 #print axioms Unification.Ingression.adjacent_possible_lawful
+
+-- Structure before the clock
+#print axioms Unification.StructureBeforeClock.first_full_record_lag
+#print axioms Unification.StructureBeforeClock.records_refine_to_fixed
+#print axioms Unification.StructureBeforeClock.records_do_not_date_structure
+#print axioms Unification.StructureBeforeClock.inferred_age_is_record_lag
+#print axioms Unification.StructureBeforeClock.mature_at_first_record
+#print axioms Unification.StructureBeforeClock.example_indistinguishable_grown_and_upstream
