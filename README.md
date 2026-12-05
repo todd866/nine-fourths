@@ -5,10 +5,6 @@ intelligence, time and the record of a high-dimensional universe* (Ian Todd, sub
 The paper asks how a living system keeps time without a central clock, and why what leaves it is a sparse record.
 Readers coming from the paper will want [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper);
 the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
-The picture is close to Michael Levin's proposal that minds and forms are patterns from a space outside physical
-spacetime that ingress into living and synthetic bodies ([*Ingressing minds*, Philosophies 2026](https://doi.org/10.3390/philosophies11050161));
-the pulse is offered as a mechanism for that ingression, and this repository checks parts of it
-([how his three hypotheses map onto the proofs](#ingressing-minds-levins-hypotheses-and-what-is-checked-here)).
 
 **Two fields, eighty-five years apart, arrived at the same strange number.**
 Kolmogorov's turbulence count grows as the Reynolds number to the nine-fourths
@@ -78,73 +74,6 @@ python3 checks/verify_weil_control.py   # interval Weil forms for the 27-state c
 The Riemann hypothesis itself is not proved here: its 2026 proof by Levent Alpöge is independent and separately
 checked. `lean/rh-bridge` builds against that proof and shows its decisive comparison is a squeeze between a cap and a
 grain, the collapse of a pulse. Continuous integration builds and audits `lean/pulse` on every change.
-
-## Ingressing minds: Levin's hypotheses, and what is checked here
-
-Michael Levin's [*Ingressing minds*](https://doi.org/10.3390/philosophies11050161) (*Philosophies* 11(5):161, 2026)
-argues that new forms of life and mind cannot be understood from genes and environment alone. They are in-formed by
-patterns from a structured latent space, the kind of non-physical structure that Platonist mathematics already takes
-for granted. The ontology behind this repository makes the same move. Its high-dimensional bulk is non-physical in his sense: it
-is not in spacetime and is not made of the physics spacetime hosts. Spacetime and its laws form from it, and its
-relations take form in records. The bulk and spacetime are two aspects of one world, not two worlds. That gives a way to check parts of his proposal. Below, each of his
-three hypotheses is set against what has been proved in Lean here, and what has not. Every theorem named builds in
-[`lean/pulse`](lean/pulse) and depends only on `propext`, `Classical.choice` and `Quot.sound`.
-
-**1. Patterns span a spectrum of agency, from static mathematical truths to active minds.**
-In the [fixed-sector module](lean/pulse/Unification/FixedSector.lean), the bulk is a state space with a family of
-allowed changes, and nothing about spacetime goes into its definition. Its *laws* are the relations every allowed
-change preserves; the rest is *mobile*. A pattern's place on the spectrum is how much of it lies in each part.
-- `record_stable_iff`: a record never changes under any allowed change exactly when it reads only the fixed part.
-  This is the static end of the spectrum.
-- `twoState_code_changes_laws_fixed`: an allowed change rewrites a sub-system's code, from one class to two, while
-  every law holds. A pattern can change, as a mind changes, without the physics changing.
-- `laws_forced_by_records`: when records can tell states apart, the laws are exactly the invariant functions of those
-  records.
-
-**2. Mind relates to body as causally instructive mathematical facts relate to physics.**
-The clearest case proved here is a mathematical fact that fixes a physical rate.
-- `record_forced_log`, `record_forced_log_of_coprime` (Erdős 1946) in
-  [`PrimeRateForced`](lean/pulse/Unification/PrimeRateForced.lean): suppose windings compose by multiplication, the
-  record adds, and more winding never records less. Then the record must be *c* log *n*. Calibrating one prime clock
-  therefore fixes every other (`one_calibration_fixes_all`). Selection does not choose the rates: the mathematics
-  leaves only one option. `monotone_needed` shows the order assumption cannot be dropped.
-- [`lean/rh-bridge`](lean/rh-bridge) and [`lean/omega-bridge`](lean/omega-bridge) show the same pattern in the
-  Riemann hypothesis proof and in the ω = 9/4 proof. In each, a cap is forced below a floor that cannot be crossed.
-
-**3. Living beings have no monopoly on these free lunches.**
-Nothing in these modules mentions life. The same pulse theorems apply to the integers (`PrimePulse`), to turbulence
-and to engineered systems.
-- `shared_channel_possible` in [`PulseSectors`](lean/pulse/Unification/PulseSectors.lean): one coarse channel can be
-  lawful in two different sectors, while every finer record from either side is incompatible with the other. This is
-  a precise form of *partial* ingression: a pattern shapes a body through one channel without fitting its finer code.
-- `laws_ssubset_of_extra_change`: allowing more change strictly reduces the laws. What counts as fixed depends on
-  the pulse.
-- `twoState_feedback_preserves_fixed_changes_code`: the record feeds back into the bulk. The loop keeps the laws
-  while the code changes. This is a closed loop between a pattern and the body it in-forms.
-
-**The full model.** [`Ingression.lean`](lean/pulse/Unification/Ingression.lean) builds each part of his
-framework inside this ontology. The table in [`INGRESSION_MAP.md`](lean/pulse/INGRESSION_MAP.md) maps each of his
-claims to a model and the theorem that checks it, and says whether it fits, fits with a change, or differs.
-- *No selection history* (`forced_pattern_history_independent`): two systems built in any way, once they share one
-  calibration, carry the same pattern at every scale. This is the formal form of his Xenobot and Anthrobot point.
-- *Patterns that pinch off as individuals* (`pinched_off_individual`): a self-maintaining pattern that persists
-  through every pulse and is not one of the laws must have left by a one-way step. The step is derived, not assumed.
-  It ties pinching off to the irreversibility of collapse, and to [no re-entry](lean/pulse/Unification/NoReentry.lean).
-- *A spectrum of agency* (`agency_spectrum_strict`): static, active and agential patterns are strictly separated, and
-  each has a concrete example.
-- *Peirce's developing forms* (`forms_fixed_within_pulse_vary_across`): the laws are fixed within a pulse and differ
-  across pulses.
-- *A structured space open to exploration* (`adjacent_possible_lawful`): exploring the adjacent possible moves the
-  mobile part and never leaves the class of the laws.
-
-On the central point we agree with him: the bulk is non-physical. Where we may differ is listed neutrally at the end
-of the map, for him to judge.
-
-**What is not proved.** These are formal models of the relations, not measurements of agency. Nothing here derives
-*which* patterns ingress, or why. Two questions are still open: that spacetime is selected from the bulk with three
-spatial axes, and that any real organism carries a return path beyond finite memory. The second is the experimental
-question in this programme: can two histories that agree on every present reading respond differently to the same
-later stimulus? Levin's synthetic organisms are a natural place to ask it.
 
 ## The breathing matrix
 
@@ -322,6 +251,9 @@ relabelling or rescaling), `PulseInstances`, and the results they use, including
 `DataProcessingCount`, `Pinching`, `DephasingRecord`, `TwoOscillatorLock`, `PhaseSlipPeriod`, `RecurrenceDepth`,
 `MonogamyCHSH`, `TsirelsonBound`, `RecordCopy`, `ClockEntropyCost`, `GrainEntropy`, `PrimeClockGap`, `PrimonGas`,
 `PrimePulse`, `PrimeGasControl`, `TimeRecordMobius` and `GraphConsensus`.
+Later modules add `FixedSector`, `PulseSectors`, `PrimeRateForced`, `NoReentry` and `StructureBeforeClock`.
+`Ingression` models related ideas from Levin's *Ingressing minds* (*Philosophies* 2026) inside this framework, with a
+claim-by-claim map in [`INGRESSION_MAP.md`](lean/pulse/INGRESSION_MAP.md).
 
 ## The papers
 
