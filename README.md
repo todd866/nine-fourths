@@ -1,211 +1,230 @@
 # Nine fourths
 
-**Two fields, eighty-five years apart, arrived at the same strange number. This
-repository asks what it would take for that to be no accident, and checks the answer
-by computer.**
+**Two fields, eighty-five years apart, arrived at the same strange number.**
+Kolmogorov's turbulence count grows as the Reynolds number to the nine-fourths
+power. The work of multiplying square matrices has the same exponent.
+
+The hypothesis behind the name is that a whole does matrix arithmetic on itself
+at the maximum physically possible efficiency, with exponent $9/4$. On this
+reading, turbulence is that efficiency seen in a flow. Nested rhythms expand
+and contract the matrix of relations, and the collisions at each contraction
+make code that shapes the next expansion. The thesis is that the mind and the
+universe are isomorphic in this sense. They have one shape, defined by relations
+alone.
 
 ## The number
 
 In 1941 Andrei Kolmogorov worked out how much detail a turbulent flow holds. Stir a
 fluid hard enough and it breaks into eddies inside eddies, down to a smallest scale
-where viscosity smooths everything out. Count the independent pieces between the
-largest eddy and the smallest and you get about $\mathrm{Re}^{9/4}$, where the
-Reynolds number $\mathrm{Re}$ measures how violently the fluid is stirred. That
-exponent is why a faithful simulation of a jet engine or a weather front is still out
-of reach: double the turbulence and the work goes up almost fivefold.
+where viscosity smooths everything out. Count the resolved cells between the largest
+eddy and the smallest and you get about $\mathrm{Re}^{9/4}$, where the Reynolds
+number $\mathrm{Re}$ measures the strength of inertia relative to viscosity. Double
+the Reynolds number and the number of cells to resolve goes up almost fivefold.
+That growth makes it hard to capture every scale in a jet engine or a weather front.
+[Kolmogorov's scaling](https://ufn.ru/en/articles/1968/6/b/)
 
-The nine-fourths has a plain origin. Each side of the flow holds about
-$\mathrm{Re}^{3/4}$ eddies, and the flow has three sides:
+The nine-fourths has a plain origin. Along each axis the flow holds about
+$\mathrm{Re}^{3/4}$ cells, and the flow has three axes:
 $(\mathrm{Re}^{3/4})^3 = \mathrm{Re}^{9/4}$. The 9 comes from space having three
 dimensions.
 
 In November 2026 a team at OpenAI settled a question from a different world entirely:
-how many multiplications it takes to multiply two $n \times n$ tables of numbers. The
-schoolbook method uses $n^3$. Decades of cleverness had pushed that down, and the new
-result pins the cost at about $n^{9/4}$. The answer itself is only $n^2$ numbers, so
-the work needed to make it is larger than anything you can see in it.
+how many multiplications it takes to multiply two $n \times n$ tables of numbers.
+The schoolbook method uses $n^3$. Decades of cleverness had pushed that down, and the
+new result pins the exponent at $9/4$. A square answer holds $n^2$ numbers. The
+exponent for the work needed to make it is a quarter higher.
+[OpenAI's result](#status-of-ω)
 
-Nobody has a reason why arithmetic on tables and the eddies in a river should share an
-exponent. Coincidences like this are usually dismissed. This project takes it as a
-clue.
+Why should arithmetic on tables and the eddies in a river share an exponent?
+This project takes it as a clue. The proposed link is that each separate scalar
+product corresponds to a recorded event. That is the recording premise, P.
 
-## The reading
+## The breathing matrix
 
-Suppose they are the same fact seen twice. A turbulent flow would then be something
-richer than a fluid in three-dimensional space. It would be a high-dimensional whole
-doing that matrix arithmetic, and the three-dimensional flow we watch would be the
-**record** it leaves: the part an observer can hold.
+Picture a whole as a matrix whose entries describe relations between its parts.
+Nested rhythms drive the cycle. During expansion the matrix gets big, with many
+entries interacting weakly. When rhythms line up, it contracts onto fewer cells.
+Distinct states land in the same cell, and each group of states that lands
+together makes a code. The small matrix is the record that survives the
+contraction. Its code colours the big matrix at the next expansion, shaping how
+new activity unfolds. [The idea in more detail](docs/IDEA.md)
 
-That takes two premises, and everything here follows from them:
+## What is checked
 
-1. **The whole is high and variably dimensional.** How many dimensions it shows depends
-   on how, and at what scale, it is looked at.
-2. **Measurement is dimensional collapse.** A measurement cuts the whole down to a
-   low-dimensional record.
+Lean 4 checks the proofs from their stated inputs. The map and significance
+notes show how the proofs connect and what each one covers.
+[Lean 4](https://lean-lang.org) · [Library map](docs/MAP.md) ·
+[Significance](docs/SIGNIFICANCE.md)
 
-A shadow is a fair picture. The object casting it has more dimensions than the wall,
-and the wall keeps only what the light lets through. The 9/4 is the price of the
-object; the $n^2$, or the three-dimensional flow, is the shadow.
+### Information
 
-One consequence matters as much as the premises: **no dimension is privileged.** The
-whole has no dimension of its own, so the three of space cannot be assumed. It has to
-come out of what a record can be. Part of the work here shows that a lasting record
-needs at least three dimensions, and that three is the fewest that work. Why the
-record stops at three is still open ([WHY_THREE](docs/WHY_THREE.md)).
+- **Collisions and codes.** A readout that maps more possible states to fewer
+  cells must put two states in the same cell. The core also gives the condition
+  for a code to preserve a future outcome: every pair that collides must have
+  the same outcome. In a finite-memory model, an available shorter code that
+  keeps some information first pays off when distinct histories exceed capacity.
+  [Core collisions](lean/core/NineFourths.lean) ·
+  [CodeOrigin](lean/mathlib/Unification/CodeOrigin.lean)
+- **Records.** A second readout fed only the first record inherits every
+  collision in it. The library gives an example of what a cut, a view that
+  groups the parts, can miss. Matrix multiplication and a part-by-part law have
+  the same cut ranks, yet the matrix law needs more independent products than
+  those ranks suggest. [CutsVsWhole](lean/mathlib/Whole/CutsVsWhole.lean) ·
+  [Wholes and cuts](lean/core/WHOLE_AND_CUTS_REPORT.md)
+- **The grain.** In an integer record, a nonzero difference is at least one
+  unit. Reading contraction as a landing on that grain gives a concrete meaning
+  to the smallest distinction an integer record can keep.
+  [Pulse and integer-volume proofs in the next export](#coming-in-the-next-export)
 
-Taking a coincidence seriously is cheap; following it through is not. Every step here
-is written in [Lean 4](https://lean-lang.org), a proof assistant that checks each line
-of a mathematical argument mechanically, so nothing rests on a reader's trust, ours
-included.
+### Time
+
+- **Clocks, beats and locking.** The reading is that time comes from the beats of
+  nested rhythms. A slow rhythm can frame many faster ones, and a repeating
+  alignment supplies a shared tick. For ideal oscillators with fixed frequencies,
+  Lean proves that a common period exists exactly when all frequency ratios are
+  rational. In the oscillator-bath model, two excited modes with close
+  frequencies force a long wait for an exact return. With evenly spaced excited
+  modes in a fixed band this lower bound grows with the number of modes.
+  Coupling, locking and phase slips are treated in the next export.
+  [Scale](lean/mathlib/Unification/Scale.lean) ·
+  [Nested clocks](docs/SCALE.md) · [Return time](docs/RETURN_TIME_DEPTH.md)
+- **The clock theorem.** When each part can shift its own clock origin, products
+  around a closed loop keep their value. In the model with three link arrays
+  that shift in the same way and have no self-links, the only surviving
+  three-link terms are the two orientations of a closed triangle. Restricting
+  to three disjoint blocks isolates ordinary matrix multiplication.
+  [Clocks](lean/mathlib/Unification/Clocks.lean) ·
+  [ClockTheorem](lean/core/ClockTheorem.lean) ·
+  [Verification report](lean/core/CLOCK_THEOREM_REPORT.md)
+
+### Dynamics
+
+- **The cycle.** Expansion, evolution and contraction are the reading. One
+  checked piece is that a state can change under unitary evolution while a
+  disconnected clock registers no writes. Another is that, in the finite feedback
+  model, a code that steers subsequent inputs can delay memory overflow.
+  [Metatime](lean/mathlib/Unification/Metatime.lean) ·
+  [CodeOrigin](lean/mathlib/Unification/CodeOrigin.lean) ·
+  [Metatime guide](guides/metatime/README.md)
+- **Dephasing.** Complete qubit dephasing keeps the diagonal entries and drops the
+  off-diagonal ones. Lean verifies that this readout is a completely positive,
+  trace-preserving channel. The next export adds a model of how phase coherence
+  fades over time. [ChoiKraus](lean/mathlib/Unification/Physlib/ChoiKraus.lean) ·
+  [Collapse guide](guides/collapse/README.md)
+- **The cost of records.** In a steady finite-memory cycle with one unbiased bit
+  erased for each fresh record, the second law gives a heat floor of
+  $k_B T \ln 2$ per record, where $T$ is the bath temperature and $k_B$ is
+  Boltzmann's constant. The model also gives examples of copying at zero heat
+  when memory starts blank and the cycle ends before reset.
+  [RecordPrice](lean/mathlib/Unification/RecordPrice.lean) ·
+  [Landauer](lean/mathlib/Unification/Landauer.lean)
+
+### One shape at every scale
+
+The hypothesis is an adimensional isomorphism between mind and universe.
+The shared shape is the cycle and the relations between its steps. Dynamic
+similarity gives a familiar example: flows with matching geometry and relevant
+dimensionless numbers have the same form of motion in scaled units.
+
+- **Turbulence.** Given Kolmogorov scaling, the library derives the
+  $\mathrm{Re}^{9/4}$ cell count. It also proves that the three-dimensional
+  Navier–Stokes interaction on finite Fourier truncations containing a specific
+  witness has a closed-triad obstruction to a two-channel separated form. With
+  ordinary viscosity, three is the fewest dimensions in which the cell-count
+  exponent exceeds the square cut's exponent of two. The reading is that the
+  flow we see is a record of the whole doing matrix arithmetic.
+  [Turbulence](lean/mathlib/Unification/Turbulence.lean) ·
+  [Triads](lean/mathlib/Unification/Triads.lean) ·
+  [Collapse](lean/mathlib/Unification/Collapse.lean) · [Why three?](docs/WHY_THREE.md)
+- **Quantum networks.** The shared form here is the closed triangle. In the Lean
+  model, clock-invariant polynomial records are built from closed loops. In an
+  external result, Don et al. exhibit quantum network Bell nonlocality in a
+  triangle with independent sources, no measurement choices and two outcomes per
+  party. The connection is a reading of the shared geometry.
+  [Quantum records](lean/mathlib/Unification/Quantum/Records.lean) ·
+  [Don et al., *Physical Review Letters* 137, 230203 (2026)](https://doi.org/10.1103/8dj9-xp98)
+- **Primes and the Riemann hypothesis.** The public Lean module proves that
+  positive integers are coded by their prime exponents, and that the prime-gas
+  partition sum equals zeta and its Euler product for real inverse temperature
+  greater than one. The Riemann hypothesis has a separate, independently
+  checked Lean proof by Levent Alpöge. **Reading.** Take the logarithms of the
+  primes as clock rates, and read the oscillations associated with the zeta
+  zeros as their beat pattern. The passage from lifted data to an integral
+  volume bound in the proof has the shape of a contraction onto a grain.
+  [Primes](lean/mathlib/Unification/Primes.lean) ·
+  [Lean and Mathlib verification](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/) ·
+  [Written account of the proof](https://arxiv.org/abs/2611.38136v2)
+- **Minds and living tissue.** The reading is that a mind persists through these
+  cycles with a code it can learn and remember with. Slow rhythms gating fast
+  rhythms in living tissue are one place to look for the pulse. The checked
+  feedback model bounds the heat saved below an open-loop heat floor by the
+  information the code holds about the input history, scaled by the bath
+  temperature and Boltzmann's constant. Applying the model to intelligence is
+  hypothesis H2.
+  [FeedbackBound](lean/mathlib/Unification/FeedbackBound.lean) ·
+  [H2](docs/H2.md) · [Biologists' guide](docs/tracks/BIOLOGISTS.md)
 
 ## What kind of theory this is
 
-This is an ontology of time, dynamics and information: an account of what there is.
-It is not a rigid construct for squeezing new numbers out of the universe.
-
-The whole pulses. It expands into higher dimension, evolves there, and collapses onto
-low-dimensional records. A collapse forces collisions, because more states arrive than
-the record can tell apart, and the classes of states that collide are **codes**. Time is
-made of the beats between clocks. Pinning a record down costs work. An intelligence is
-the same process, bound to a code it can learn and remember with.
-
-The record is open because the whole underdetermines every record. That openness
-belongs to the world, not to a free parameter of the theory, so new numbers are not the
-measure of it. The evidence it looks for is that known results from separate fields
-are readings of one structure: quantum correlation bounds, the second law, dephasing,
-the locking of oscillators, aliasing, and the grain of the integers on which the Lean
-proof of the Riemann hypothesis turns. The Lean library's job is to show that sharing:
-one definition of pulse, record, code and clock, with the known theorems falling out as
-instances of it. Readings are labelled as readings. Every compiled statement claims no
-more than it states, and a reading that does not fit is reported plainly.
-
-## What came out of it
-
-From those premises, plus inputs stated openly (see [What is assumed](#what-is-assumed)),
-the library proves several thousand theorems. In plain terms:
-
-- **Records cost heat.** Anything with finite memory that keeps writing records must
-  give off heat, at least $k_B T \ln 2$ per record. This is derived from the second law
-  of thermodynamics (`RecordPrice`).
-- **Without a shared clock there is no part-by-part description.** When parts share no
-  clock, the only things a record can hold are closed loops of their interactions, and
-  those loops determine the whole (`Clocks`, `LoopsDetermine`).
-- **Quantum mechanics falls out of clock-free records.** Every consistent way of
-  reading such records is a quantum state (a density matrix), and the Born rule for
-  probabilities follows. Entanglement is the whole exceeding its parts (`Quantum`).
-- **Why space has three dimensions.** A two-dimensional record of the matrix fluid pays
-  the full $9/4$ cost but keeps no lasting record of it. From three dimensions up, vortex
-  stretching switches on and energy is lost to the small scales (`RecordAnomaly`,
-  [WHY_THREE](docs/WHY_THREE.md)). A flow confined to a plane never stretches, in any
-  dimension (`PlanarNoStretching`).
-- **Only structure at every scale can lose energy.** Onsager's threshold has two
-  halves. The energy-conserving half is proved here in Fourier form: a flow smoother than
-  exponent 1/3 conserves energy, and a flow with a finite grain loses none at all
-  (`OnsagerFlux`). The other half, which builds rough flows that do lose energy (convex
-  integration), is being formalised step by step: the Beltrami building blocks, their
-  averages, the geometric lemma, mollification and the inverse divergence (with sharp
-  constants) are in Lean ([blueprint](docs/CONVEX_INTEGRATION_BLUEPRINT.md)).
-- **No finite model captures a 3D record.** On a sphere, finite matrix models of a
-  2D flow exist, and Zeitlin's is the only structure-preserving one (a written proof).
-  For a 3D record there is none: no finite model keeps the sphere's full rotational
-  symmetry with a rotation-invariant measure of size. This is proved in Lean, with the
-  classification of Lie algebras taken as named inputs: one in the compact case, three
-  in general (`S3Closure`, `S3ClosureGeneral`, [S3 no-go](docs/S3_NONCOMPACT_PROOF.md),
-  [matrix models](docs/MATRIX_S3.md)). The membrane-style alternative, a three-input
-  bracket, fails too for 3-algebras with a positive-definite metric. That is in Lean,
-  with the classification of those algebras and the sphere's bracket values as named
-  inputs (`TernaryS3`, [TERNARY_S3](docs/TERNARY_S3.md)). For Lorentzian 3-algebras it
-  is proved on paper, assuming an extra rotation-invariant measure of size
-  ([LORENTZIAN_S3](docs/LORENTZIAN_S3.md)).
-- **A lasting leak needs an infinite whole.** A finite whole always brings its record
-  back near where it started. That return is in principle only: the deeper the hidden
-  part, the longer it takes, with no promise it happens in any physical time
-  (`ShadowLeak`). For a bath of oscillators, an exact return needs a time of at least
-  $2\pi/\Delta\omega$, which grows with the number of oscillators when their frequencies
-  are evenly spaced in a fixed band (`BathLeak`, [return time](docs/RETURN_TIME_DEPTH.md)).
-- **Gravity from the thermodynamics of horizons.** Einstein's equation follows from
-  heat balance at every local horizon, as Jacobson showed in 1995. This is, as far as
-  we can find, the first machine-checked version of that argument (`Jacobson`,
-  `Geometry`). Black holes and cosmological horizons are priced in the same currency:
-  heat per recorded bit (`BlackHole`, `Cosmology`).
-- **Intelligence as a whole that steers itself.** A code layer that reads and steers
-  its whole beats any fixed replay, by at most the information the code holds about the
-  whole (the Sagawa–Ueda bound, `FeedbackBound`).
-- **Room for free will.** Recording forces *that* a write happens, never *which* one.
-  No record recovers the selection, and no system holds a complete record of itself
-  (`Premises.FW`).
-
-One theorem, `Unification.Spine.spine`, ties the bridges together under a single set
-of hypotheses.
-
-**Where to start.** Reader tracks for
-[biologists](docs/tracks/BIOLOGISTS.md), [physicists](docs/tracks/PHYSICISTS.md),
-[mathematicians](docs/tracks/MATHEMATICIANS.md) and
-[sceptics](docs/tracks/SKEPTICS.md). Illustrated guides on
-[black holes](guides/blackholes/README.md), [collapse](guides/collapse/README.md),
-[entanglement](guides/entanglement/README.md) and [metatime](guides/metatime/README.md).
-The full list of results, file by file, is the [catalogue](docs/CATALOGUE.md).
+This is an ontology of time, dynamics and information, an account of what there
+is. Time is the beat of nested rhythms. Dynamics is the cycle of expansion,
+contraction and feedback. Information is what survives as a record and can shape
+the next cycle. A record leaves the activity that produced it underdetermined.
+The evidence the programme looks for is structure shared by known results across
+fields, expressed through the same ideas of a whole, a clock, a record and a code.
 
 ## What is assumed, and what is proved
 
-The premises at the top are a change of view, not a theorem. What the library adds to
-them comes in four kinds, and [BRIDGES](docs/BRIDGES.md) labels every row:
+The programme starts from two premises. A whole is high and variably
+dimensional. Measurement contracts it onto a lower-dimensional record. The
+ledger and premise notes give the inputs and scope of each theorem.
+[Bridges ledger](docs/BRIDGES.md) · [Premises](docs/PREMISES.md)
 
-- **Proved in Lean**, from the inputs a theorem states. Lean checks every step, and only
-  Lean's three standard axioms are used.
-- **Established physics, brought in as a named input.** This covers Lorentz invariance,
-  the second law, the Navier–Stokes and Euler equations, Kolmogorov scaling, the
-  dissipative anomaly, horizon entropy, and the Rindler mode decomposition behind the
-  Unruh temperature. Some of these inputs have been partly derived in Lean since they
-  were first added. The ledger says which ones.
-- **The programme's own hypotheses**: P, H1 and H2 below. These are not standard
-  physics, and nothing here proves them. Identifying Kolmogorov's viscous time with
-  the registrar's clock is a further modelling hypothesis.
-- **Modelling conditions.** Many results hold only under conditions that the theorem
-  states. The quantum representation assumes a complex observable algebra, positivity,
-  normalisation and additivity of effects. The heat-per-record bound assumes memory
-  reuse and erasure. The same modules give zero-heat examples once those conditions are
-  dropped.
+- **Proved in Lean.** Lean checks the stated conclusion from the stated inputs.
+  The audited proofs use only Lean's three standard axioms.
+- **Established physics and external mathematics.** The second law,
+  Kolmogorov scaling and the matrix-multiplication exponent enter where needed
+  as explicit inputs. A steady heat bound also needs a model of memory reuse
+  and erasure. The finite quantum representation uses a complex observable
+  algebra and positivity, normalisation and additivity of effect probabilities.
+- **P (recording).** Each separated scalar product corresponds to a recorded
+  event. The heat bound for such events uses the finite-memory conditions above.
+- **H1 (turbulence).** A turbulent record retains the triad obstruction of the
+  whole and resolves the Kolmogorov cells. Passing to continuum slices takes
+  a separate convergence input. [H1 and the two truncations](docs/MAP.md#h1-and-the-two-truncations)
+- **H2 (intelligence).** An intelligence is a coherent whole bound to a
+  low-dimensional code that reads and steers it. [H2](docs/H2.md)
 
-The [spine](lean/mathlib/Unification/Spine.lean) assembles these results as a conditional
-conjunction. It holds under shared hypotheses, with some cross-links, and it does not
-derive each bridge from the one before. Nothing is a hidden axiom. But "everything
-follows from one assumption" would overstate it.
+The [spine theorem](lean/mathlib/Unification/Spine.lean) assembles the bridges
+as a conditional conjunction with shared and result-specific inputs. The H1
+[simulation check](tests/h1-dns) is a separate, preregistered consistency check.
 
-- **P (recording).** Each separate multiplication the whole performs is one recorded event,
-  and each record costs heat. The cost is derived from the second law for machines with
-  finite memory (`Restoring`, `RecordPrice`). Without P, $\omega = 9/4$ is a fact of
-  complexity theory and $\mathrm{Re}^{9/4}$ a fact of fluid mechanics, and neither says
-  anything about the other.
-- **H1 (turbulence).** The assumption applied to fluids. On the sphere, every
-  structure-preserving finite closure of the ideal flow is built on Zeitlin's matrix model
-  and pays its matrix-multiplication cost (`ClosureRigidity`; the step that singles out
-  Zeitlin's model is a written proof). That model is a quantum system (`Correspondence`). A
-  whole with the dissipative anomaly is not faithful to any finite model of it
-  (`NotFiniteRecord`). On the three-sphere, no sequence of finite models keeps all the
-  stated symmetry, Lie-algebra and convergence properties at once. That result uses three
-  named inputs and is in `S3ClosureGeneral`. It does not cover Galerkin truncations or
-  energy methods, so it is not a barrier to Navier–Stokes regularity (scope:
-  [PREMISES](docs/PREMISES.md)).
-- **H2 (intelligence).** The assumption applied to living systems: a whole bound to a code,
-  a low-dimensional layer that describes and steers it ([H2](docs/H2.md), `FeedbackBound`).
+## Coming in the next export
 
-The results stand or fall with their bridges: if the Navier–Stokes equations, Kolmogorov
-scaling or the second law failed, the theorems built on them would fall with them. The exact
-scope of each result is in [PREMISES](docs/PREMISES.md); objections raised in review, with
-answers, are in [OBJECTIONS](OBJECTIONS.md). The statistics pipeline in
-[tests/h1-dns](tests/h1-dns) is a preregistered consistency check on simulation data, not
-what the results rest on.
+- `DimensionalPulse`, `CollisionDimension`, `AliasingCode` and
+  `DataProcessingCount` cover the pulse, collision capacity, sampling and
+  successive records. `GrainEntropy` covers the integer volume floor and the
+  Hadamard bound.
+- `TwoOscillatorLock`, `PhaseSlipPeriod` and `RecurrenceDepth` cover locking,
+  slips and joint returns. `ClockEntropyCost` covers timing resolution in an
+  averaging and reset model.
+- `Pinching` and `DephasingRecord` cover block readouts and finite-time
+  coherence. `TsirelsonBound`, `MonogamyCHSH` and `RecordCopy` cover quantum
+  correlation and copying bounds.
+- `PrimeClockGap` adds bounds on prime-clock separation and near returns.
+  `PrimonGas` adds the factorisation of the time evolution over primes.
 
 ## The papers
 
-- **[Why a Warm Living System Requires a Quantum Description: Wholes, Records and the Exponent Nine Fourths](paper/whole-nine-fourths-draft.pdf)**,
-  Ian Todd. Draft preprint; comments welcome. A biology paper: it argues that living
-  matter needs a quantum description not because it is cold or isolated, but because
-  its parts share no central clock.
-- **[Records Without a Clock](paper/records-without-a-clock-draft.pdf)** (draft): the
-  formal theory on its own.
-- Guide papers in [guides/](guides) explain what each cluster of the Lean says.
+- Ian Todd's draft on living systems and records without a shared clock.
+  [Why a Warm Living System Requires a Quantum Description](paper/whole-nine-fourths-draft.pdf)
+- The formal theory on its own.
+  [Records Without a Clock](paper/records-without-a-clock-draft.pdf)
+- For more entry points, see the reader tracks for
+  [biologists](docs/tracks/BIOLOGISTS.md), [physicists](docs/tracks/PHYSICISTS.md),
+  [mathematicians](docs/tracks/MATHEMATICIANS.md) and [sceptics](docs/tracks/SKEPTICS.md),
+  the [illustrated guides](docs/README.md#illustrated-guides), and the
+  [file-by-file catalogue](docs/CATALOGUE.md).
 
 ## Check it yourself
 
@@ -226,19 +245,23 @@ standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Current counts: 2
 core theorems, 299 in `Whole/`, 5209 in `Unification/`, and 32 in `Speculative/`
 (Orch-OR and other models, kept out of the core and audited separately).
 
-Independent kernel check: at commit `1f79107` (tag `v2026.12.03e`), the `Whole`,
-`Unification` and `Audit` libraries with all their Mathlib dependencies were exported
-with `lean4export` and re-checked by two independent kernels, `con-leche` (the Lean
-FRO's verified checker) and `con-ron`. Both accepted all 708,449 declarations.
+For the snapshot published as [`v2026.12.03e`](https://github.com/todd866/nine-fourths/tree/v2026.12.03e),
+the `Whole`, `Unification` and `Audit` libraries and their Mathlib dependencies
+were exported with `lean4export`. Two independent kernels, `con-leche` and
+`con-ron`, accepted all 708,449 declarations. See the
+[reproduction notes](writeups/records-without-a-clock/records.md#proof-index-and-reproduction).
 
-## Status of $\omega = 9/4$
+## Status of ω
 
-$\omega = 9/4$ is OpenAI's theorem (24 November 2026,
-[github.com/openai/math](https://github.com/openai/math)), proved in Lean 4. We rebuilt
-that proof at commit `3344da5` and checked its axioms: the headline `omega_eq` and the
-division-free `square_exponent` use only the three standard axioms, with no `sorry`.
-The upper bound also has independent proofs: Amanov, van den Berg and Zuiddam
-(arXiv:2610.30054), and Doğan, Lysikov, Sakabe and Walter (arXiv:2611.09716).
+OpenAI's 24 November 2026 result gives $\omega = 9/4$. Its Lean development
+proves the square exponent for division-free circuits computing formal polynomial
+identities over every field. We rebuilt the proof at OpenAI commit `3344da5` and
+checked that `omega_eq` and `square_exponent` use only the three standard axioms,
+with no `sorry`. [OpenAI's formalisation](https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/README.md)
+
+The upper bound also has independent proofs.
+[Amanov, van den Berg and Zuiddam](https://arxiv.org/abs/2610.30054) ·
+[Doğan, Lysikov, Sakabe and Walter](https://arxiv.org/abs/2611.09716)
 
 ## Layout
 
