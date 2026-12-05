@@ -27,6 +27,7 @@ import Unification.NoReentry
 import Unification.Ingression
 import Unification.StructureBeforeClock
 import Unification.NestedPulseClock
+import Unification.OscillatorArrow
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -298,3 +299,20 @@ import Unification.NestedPulseClock
 #print axioms Unification.NestedPulseClock.nested_clock_is_log_two_three
 #print axioms Unification.NestedPulseClock.forward_history_underdetermines_clock
 #print axioms Unification.NestedPulseClock.kolmogorov_exponent_eq_nine_fourths_iff
+
+-- Oscillators, change and the arrow of time (added after submission)
+#print axioms Unification.OscillatorArrow.incommensurate_orbit_injective
+#print axioms Unification.OscillatorArrow.order_from_oscillators
+#print axioms Unification.OscillatorArrow.commensurate_orbit_periodic
+#print axioms Unification.OscillatorArrow.reversible_order_has_mirror
+#print axioms Unification.OscillatorArrow.record_prefix_arrow
+#print axioms Unification.OscillatorArrow.record_arrow_needs_erasure
+#print axioms Unification.OscillatorArrow.arrow_from_change
+#print axioms Unification.OscillatorArrow.morse_hedlund_strict
+#print axioms Unification.OscillatorArrow.recurrence_not_return
+#print axioms Unification.OscillatorArrow.irrational_record_never_saturates
+#print axioms Unification.OscillatorArrow.sturmian_complexity
+#print axioms Unification.OscillatorArrow.commensurate_record_saturates
+#print axioms Unification.OscillatorArrow.finite_storage_saturates
+#print axioms Unification.OscillatorArrow.oscillators_change_arrow
+#print axioms Unification.OscillatorArrow.two_three_oscillator_arrow
