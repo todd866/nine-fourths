@@ -70,3 +70,27 @@ Tuple selection, index estimation, the construction of completion forms and twis
 'zeta_eq_tsum_one_div_nat_add_one_cpow' depends on axioms: [propext, Classical.choice, Quot.sound]
 'riemannZeta_eulerProduct_hasProd' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
+
+## Order-difference columns
+
+The following theorems are in the `PulseBridge` namespace. [OrderColumns.lean](grh/PulseBridge/OrderColumns.lean)
+
+| Declaration | Statement |
+| --- | --- |
+| `commutator_column` | The difference between the identity and the commutator action equals the difference of the two multiplication orders applied to the common translate by the inverse of the reversed product. |
+| `two_gen_kernel_trivial` | If both actions preserve norms and their only common fixed vector is zero, then $2I-\rho(a)-\rho(b)$ is injective. The proof uses the sum-of-squared-norms identity and applies to any complex inner-product space. |
+| `exists_choice_linearIndependent` | Given a finite independent family of pairwise sums over a field, one summand can be chosen at each index so that the chosen family is independent. The proof expands a determinant by multilinearity. |
+| `order_columns_full_rank` | Under the same two-action hypotheses, each independent column can be replaced by its difference under either action, with a choice for each column that preserves independence. |
+| `bezout_span` | If two finite subgroup averages of coprime orders kill a vector, that vector lies in the integer span of its orbit differences. |
+
+`lake build PulseBridge PulseBridge.Audit` passed on Lean 4.35.0 with the pinned Mathlib revision. The proofs have no `sorry`. The audit printed the following dependencies. [Audit.lean](grh/PulseBridge/Audit.lean)
+
+```text
+'PulseBridge.commutator_column' depends on axioms: [propext, Quot.sound]
+'PulseBridge.two_gen_kernel_trivial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PulseBridge.exists_choice_linearIndependent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PulseBridge.order_columns_full_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PulseBridge.bezout_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+These are the abstract algebraic steps. The specialization to the arithmetic lifts and the transfer of the replacement costs to the main inequality remain pen-and-paper.

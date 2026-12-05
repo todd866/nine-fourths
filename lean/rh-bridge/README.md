@@ -15,6 +15,12 @@ What it shows (statements and scope in [REPORT.md](REPORT.md)):
 - `PrimonGas.partition_eq_zeta`, `partition_eq_euler`: the proof's `riemannZeta` is the partition function of the
   prime gas and its Euler product, for real β > 1.
 
+- `OrderColumns` (added after submission): the algebraic steps showing the proof can carry which-came-first
+  information. `commutator_column` (a commutator difference is the difference of the two multiplication orders),
+  `two_gen_kernel_trivial`, `exists_choice_linearIndependent`, `order_columns_full_rank` (one order difference per
+  column keeps full rank) and `bezout_span`. Transferring the column replacement into the proof's main inequality
+  (constant-factor costs) is still pen-and-paper.
+
 The bridge does not reprove or explain the Riemann hypothesis: the deep inputs stay in the upstream proof. Every
 bridge theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 

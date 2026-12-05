@@ -18,6 +18,11 @@ import PulseBridge
 #print axioms PulseBridge.PrimonGas.partition_eq_zeta
 #print axioms PulseBridge.PrimonGas.partition_hasProd
 #print axioms PulseBridge.PrimonGas.partition_eq_euler
+#print axioms PulseBridge.commutator_column
+#print axioms PulseBridge.two_gen_kernel_trivial
+#print axioms PulseBridge.exists_choice_linearIndependent
+#print axioms PulseBridge.order_columns_full_rank
+#print axioms PulseBridge.bezout_span
 
 #print axioms New.TwistedLattice.covolumeLe_of_normSqAt_le
 #print axioms New.TwistedLattice.covolume_add_index_nonneg
