@@ -68,7 +68,7 @@ jobs:
           done
 
       - name: Install the project's pinned Lean toolchain
-        if: steps.changes.outputs.core == 'true' || steps.changes.outputs.mathlib == 'true'
+        if: steps.changes.outputs.core == 'true' || steps.changes.outputs.mathlib == 'true' || steps.changes.outputs.pulse == 'true'
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           lake-package-directory: lean/mathlib
@@ -100,3 +100,7 @@ jobs:
       - name: Mathlib build and axiom audit
         if: steps.changes.outputs.mathlib == 'true'
         run: bash lean/mathlib/verify.sh
+
+      - name: Pulse project build and axiom audit
+        if: steps.changes.outputs.pulse == 'true'
+        run: bash lean/pulse/verify.sh
