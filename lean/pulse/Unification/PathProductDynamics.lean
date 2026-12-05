@@ -13,6 +13,17 @@ slice constraint rather than treating the entries as independent.
 
 These are discrete algebraic results over a field, with known fixed weights
 and exact records. No physical scaling or computational exponent is assumed.
+
+Scope: this is the low-dimensional corner. The two-record theorem needs full
+inner rank, so the hidden width `n` is at most the record's `min m p`. When
+`n ≥ min m p` the attainable records are every matrix
+(`PathProductGeometry.realizedContract_surjective_iff`), and one record rules
+out nothing about the hidden slices. The `n`-record bound is a Vandermonde
+system: exact here, but with weights in a bounded range its sensitivity to
+error grows exponentially in `n` (not proved here). A high-dimensional system,
+with hidden width far above the record width, unknown or clustered rates and
+finite-precision records, sits on the other side of both boundaries, where
+reconstruction (as with delay embedding) is slow.
 -/
 
 namespace Unification.PathProductDynamics
