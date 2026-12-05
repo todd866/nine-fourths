@@ -16,6 +16,7 @@ import Unification.PrimeClockGap
 import Unification.PrimonGas
 import Unification.GraphConsensus
 import Unification.PulseCycle
+import Unification.PulseExtensions
 import Unification.PulseInstances
 import Unification.PrimePulse
 import Unification.PrimeGasControl

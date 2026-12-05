@@ -1148,7 +1148,7 @@ section EntropyFollowsRecord
 For an irrational rotation `θ` with the Sturmian arc `c = Int.fract θ`, there are `n + 1`
 distinguishable length-`n` records (`OscillatorArrow.sturmian_complexity`). Consequently, any
 fixed finite store `Storage` of capacity `B = Fintype.card Storage` both saturates at `≤ B`
-(`OscillatorArrow.finite_storage_saturates`) and cannot admit an injective encoding of the
+(`OscillatorArrow.finite_storage_saturates`) and cannot support an injective encoding of the
 length-`n` Sturmian records once `n ≥ B`. -/
 theorem finite_storage_cannot_separate_sturmian {θ : ℝ} (hθ : Irrational θ) (x : Phase)
     (Storage : Type*) [Fintype Storage] :
