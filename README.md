@@ -282,7 +282,7 @@ cargo test --release --locked --manifest-path rust/Cargo.toml
 Each `verify.sh` fails on any `sorry`, `admit`, user-declared axiom or
 `native_decide`, and checks that every audited theorem depends only on Lean's three
 standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Current counts: 265
-core theorems, 299 in `Whole/`, 5485 in `Unification/`, and 32 in `Speculative/`
+core theorems, 299 in `Whole/`, 5933 in `Unification/`, and 32 in `Speculative/`
 (Orch-OR and other models, kept out of the core and audited separately).
 
 For the snapshot published as [`v2026.12.03e`](https://github.com/todd866/nine-fourths/tree/v2026.12.03e),
