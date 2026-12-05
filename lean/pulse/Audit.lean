@@ -26,6 +26,7 @@ import Unification.PrimeRateForced
 import Unification.NoReentry
 import Unification.Ingression
 import Unification.StructureBeforeClock
+import Unification.NestedPulseClock
 
 /-! # Paper 144 proof bundle and axiom audit -/
 
@@ -287,3 +288,13 @@ import Unification.StructureBeforeClock
 #print axioms Unification.StructureBeforeClock.inferred_age_is_record_lag
 #print axioms Unification.StructureBeforeClock.mature_at_first_record
 #print axioms Unification.StructureBeforeClock.example_indistinguishable_grown_and_upstream
+
+-- Nested pulses force a log clock (added after submission)
+#print axioms Unification.NestedPulseClock.nested_reach_eq_zpowers
+#print axioms Unification.NestedPulseClock.forward_exit_vs_nested_group_no_exit
+#print axioms Unification.NestedPulseClock.two_three_irrational_ratio
+#print axioms Unification.NestedPulseClock.nested_scales_dense_two_three
+#print axioms Unification.NestedPulseClock.nested_clock_is_log
+#print axioms Unification.NestedPulseClock.nested_clock_is_log_two_three
+#print axioms Unification.NestedPulseClock.forward_history_underdetermines_clock
+#print axioms Unification.NestedPulseClock.kolmogorov_exponent_eq_nine_fourths_iff
