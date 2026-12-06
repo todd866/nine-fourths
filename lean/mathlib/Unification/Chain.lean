@@ -45,9 +45,10 @@ Kolmogorov 1941, Jacobson 1995):
    and erases triangle content (`Unification.CodeShadow`); static wholes supply zero change
    and write zero records, and registered time slows to zero both as change vanishes and
    per unit change under hard push (`Unification.CodeTiming`).
-5. **Master Theorem (`unification`)**:
-   Conjoins the bridge conclusions under shared hypotheses, using the forward direction
-   of Bridge 3.
+5. **Demoted Master Bundle (`unification_bundle`)**:
+   Conjunction (`And.intro`) of the four separate bridge conclusions under shared hypotheses,
+   demoted from `unification` (kept as a deprecated alias) because the four bridges consume
+   independent domain hypotheses rather than forming a single-conclusion derivation chain.
 -/
 
 namespace Unification.Chain
@@ -543,28 +544,21 @@ theorem bridge_four_intelligence_and_time {Cell State Shadow : Type*}
           ← toCodeShadowRegistrar_cost M_reg.toRegistrar]
       exact hp_lt
 
-/-! ### Section 6: Master Theorem — `unification` -/
+/-! ### Section 6: Demoted Master Conjunction Bundle — `unification_bundle` -/
 
-/-- **Master Unification Theorem**:
-    Conjoins four bridge conclusions under shared hypotheses, including the two
-    central hinge hypotheses (`H1`, `H2`) and the named standard physical principles
-    (Einstein 1905, Clausius 1865 / Landauer 1961, Kolmogorov 1941, Jacobson 1995):
-    1. **Clock-free whole (`Simultaneity` ⇒ `Clocks` ⇒ `QuantumClassical` + `Whole.CutsVsWhole`)**:
-       no free central clock, factorization of shift-invariant functions through loop
-       products, and the obstruction to a separated description (`CarriesWhole`).
-    2. **Turbulent whole (`H1` + `Landauer` + `Registration` + `Turbulence` + `Triads`)**:
-       Navier–Stokes triads fail `Whole.separatingTest` independently of viscosity, and
-       recording the turbulent whole costs at least `k_B T ln 2 · |record| ≥ k_B T ln 2 · Re^(9/4)`,
-       with ratio at least `Re^(1/4)` against the ideal cut and divergence along the
-       ladder for the cuts specified in Bridge 2.
-    3. **Spacetime gravity (`Jacobson` + `Geometry` + `Registration` notation)**:
-       assuming Clausius equilibrium in signed registration notation at every
-       local Rindler horizon yields Einstein's field equation with a constant `Λ`.
-    4. **Intelligence & registered time (`H2` + `CodeShadow` + `CodeTiming`)**:
-       shadow coding stays within code bandwidth and Landauer cost `≤ k_B T ln 2 · k` while
-       preserving triangle content (`S ≠ 0`), whereas full separated registration erases it;
-       static wholes write zero records and registered time slows to zero. -/
-theorem unification
+/-- **Demoted conjunction bundle (`unification_bundle`):**
+    **Conjunction notice:** This theorem is a 4-way conjunction (`And.intro`) packaging Bridges
+    (1)–(4) side by side under separate domain hypotheses (`Simultaneity`/`Clocks`, `H1`
+    turbulence, `Jacobson`/`Geometry` local horizon Clausius, and `H2` code shadow/timing).
+    No honest single-conclusion chain composes all four bridges because their inputs do not feed
+    into one another (Bridge 1 uses no `flow`, `s`, or `system`; Bridge 3 uses an arbitrary
+    spacetime region `s` unlinked from `flow` and `system`; Bridge 4's `system` is unlinked from
+    `flow` and `s`).
+
+    For genuine single-conclusion cross-domain chains whose proofs compose the contributing
+    modules in sequence, see `Unification.Interlock.cut_clock_interlock` and
+    `Unification.InterlockChains`. -/
+theorem unification_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
     [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
@@ -668,6 +662,9 @@ theorem unification
      (horizonRegistrar l) (horizonRegistrar_kT l) hClausiusBits,
    bridge_four_intelligence_and_time M_reg h2⟩
 
+@[deprecated unification_bundle (since := "v0.4")]
+alias unification := unification_bundle
+
 end Unification.Chain
 
 -- Foundation audit for every theorem proved in Unification.Chain
@@ -689,5 +686,5 @@ end Unification.Chain
 #print axioms Unification.Chain.bridge_three_horizon_gravity
 #print axioms Unification.Chain.bridge_three_canonical_horizon_gravity
 #print axioms Unification.Chain.bridge_four_intelligence_and_time
-#print axioms Unification.Chain.unification
+#print axioms Unification.Chain.unification_bundle
 #print axioms Unification.Chain.turbulent_whole_to_cut_ratio_ge_of_record

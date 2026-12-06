@@ -349,3 +349,29 @@ import Whole
 
 -- BracketProduct
 #print axioms Whole.product_not_through_bracket
+
+-- K41RecordSide
+#print axioms Whole.k41_balance_cutoff_eq
+#print axioms Whole.k41_balance_floor_eventually_eq
+#print axioms Whole.recordMatrixRank_exponent_pos
+#print axioms Whole.k41_balance_maximal_record_side
+#print axioms Whole.k41_balance_record_side_iff
+
+-- SelfUpdateRecorder
+#print axioms Whole.cubeFlux_swap
+#print axioms Whole.equalTimeVertex_symm
+#print axioms Whole.equalTimeVertex_smul_left
+#print axioms Whole.resolvedVertex_symm
+#print axioms Whole.resolvedVertex_add_left
+#print axioms Whole.resolvedVertex_add_right
+#print axioms Whole.resolvedVertex_smul_left
+#print axioms Whole.resolvedVertex_smul_right
+#print axioms Whole.mixedSecondDiff_resolvedVertex
+#print axioms Whole.mixedSecondDiff_recorder
+#print axioms Whole.exists_nonzero_scale_mem_open
+#print axioms Whole.self_update_recorder_polarized_eq
+#print axioms Whole.self_update_recorder_restriction
+#print axioms Whole.self_update_recorder_lower
+#print axioms Whole.retainedCount_ge_cube_div_eight
+#print axioms Whole.self_update_recorder_k41_lower
+#print axioms Whole.self_update_recorder_k41_exists_const
