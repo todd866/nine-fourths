@@ -184,5 +184,6 @@ import Unification.ComplexityEngine
 import Unification.WriteResetCycle
 import Unification.GaussianEngine
 import Unification.EntropyCertificate
+import Unification.LyapunovExponentAccounting
 import Unification.PhysicsSpine
 import Unification.DimensionEstimateLimit
