@@ -4,6 +4,8 @@ import Unification.Physlib.ChoiKraus
 import Unification.Physlib.ReversibleUnitary
 import Unification.Quantum.States
 import Unification.Registration
+import Unification.Restoring
+import Unification.ThresholdRecord
 import Whole.RecordRank
 import Unification.QuantumClassical
 
@@ -417,6 +419,24 @@ abbrev ImageRecord (Voxel : Type*) := Registration.Record Voxel
 `Unification.Registration.RecordMap`. -/
 abbrev ImageRegistration (WholeState Voxel : Type*) := Registration.RecordMap WholeState Voxel
 
+/-- Carry-forward (injective, non-restoring) upstream dynamics, reusing
+`Unification.Restoring.IsCarryForward`. -/
+abbrev CarryForward {S : Type*} (step : S → S) : Prop := Restoring.IsCarryForward step
+
+/-- A restoring cut onto a tolerance-partition representative, reusing
+`Unification.Restoring.IsRestoring`. -/
+abbrev RestoringCut {S C : Type*} (P : Restoring.TolerancePartition S C) (step : S → S) : Prop :=
+  Restoring.IsRestoring P step
+
+/-- A Boolean threshold cut at level `θ`, reusing `Unification.ThresholdRecord.threshold`. -/
+noncomputable abbrev ThresholdCut (θ : ℝ) : ℝ → Bool := ThresholdRecord.threshold θ
+
+/-- Applying `ThresholdCut θ` and mapping to its class representative is a restoring cut. -/
+theorem thresholdCut_is_restoring (θ : ℝ) :
+    RestoringCut (ThresholdRecord.thresholdPartition θ)
+      ((ThresholdRecord.thresholdPartition θ).representative ∘ ThresholdCut θ) :=
+  ThresholdRecord.threshold_restores θ
+
 /-- **Landauer floor for finite imaging records:** writing an imaging record `R` of `R.card`
 registered cells in a thermal registrar at `kT > 0` dissipates at least `R.card * kT * log 2`
 of heat (direct consequence of `Unification.Registration.Registrar.recordHeat_ge_card_mul_landauer`). -/
@@ -489,6 +509,7 @@ end NeuroImaging.Ontology
 #print axioms NeuroImaging.Ontology.t2Dephasing_purity_lt
 #print axioms NeuroImaging.Ontology.t2Dephasing_irreversible
 #print axioms NeuroImaging.Ontology.completeDephasing_blockDiagonalises
+#print axioms NeuroImaging.Ontology.thresholdCut_is_restoring
 #print axioms NeuroImaging.Ontology.imageRecord_landauer_floor
 #print axioms NeuroImaging.Ontology.imageRecord_irreversible_heat
 #print axioms NeuroImaging.Ontology.finite_voxel_channel_lower

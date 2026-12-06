@@ -102,6 +102,7 @@ end NeuroImaging.Axioms
 #print axioms NeuroImaging.Ontology.t2Dephasing_solves_gksl
 #print axioms NeuroImaging.Ontology.t2Dephasing_irreversible
 #print axioms NeuroImaging.Ontology.completeDephasing_blockDiagonalises
+#print axioms NeuroImaging.Ontology.thresholdCut_is_restoring
 #print axioms NeuroImaging.Ontology.imageRecord_landauer_floor
 #print axioms NeuroImaging.Ontology.finite_voxel_channel_lower
 #print axioms NeuroImaging.Ontology.voxel_diagonal_is_partByPart

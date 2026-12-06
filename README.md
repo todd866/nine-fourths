@@ -315,7 +315,7 @@ The upper bound also has independent proofs.
 | Folder | Contents |
 |---|---|
 | `lean/core/` | Core Lean 4 proofs, standard library only |
-| `lean/mathlib/` | Lean 4 + Mathlib: `Whole/` (wholes and cuts), `Unification/` (the bridges), `Speculative/`, [`NeuroImaging/`](lean/mathlib/NeuroImaging/README.md) (MR physics and neuroimaging in the whole–record ontology) |
+| `lean/mathlib/` | Lean 4 + Mathlib: `Whole/` (wholes and cuts), `Unification/` (the bridges), `Speculative/`, [`NeuroImaging/`](lean/mathlib/NeuroImaging/README.md) (MR physics and biological physics for neuroimaging in the whole–record ontology) |
 | `rust/`, `checks/` | Exact-arithmetic checks in Rust and Python |
 | `docs/` | The [catalogue](docs/CATALOGUE.md), premises, bridges, proofs in prose |
 | `paper/`, `note/`, `guides/`, `writeups/` | Papers, the short note, guide papers, shorter write-ups |
