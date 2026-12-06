@@ -6,10 +6,10 @@ export PATH="$HOME/.elan/bin:$PATH"
 # Regenerate the proof graph: lake build Whole Unification Speculative Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
 lake build
 # Scan nested modules, including the QuantumClassical spectral rank port.
-files=(Whole.lean Audit.lean Unification.lean Speculative.lean)
+files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean)
 while IFS= read -r -d '' file; do
   files+=("$file")
-done < <(find Whole Unification Speculative -name '*.lean' -print0)
+done < <(find Whole Unification Speculative NeuroImaging -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
@@ -140,6 +140,7 @@ def audit_tier(tier):
 
 unification = audit_tier("Unification")
 speculative = audit_tier("Speculative")
+neuroimaging = audit_tier("NeuroImaging")
 
 if not whole:
     sys.exit("Expected nonempty theorem coverage for Whole")
@@ -147,4 +148,5 @@ allowed_label = ", ".join(["propext", "Classical.choice", "Quot.sound"])
 print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorems use only {allowed_label}")
 print(f"unification audit: {len(unification)} unique theorems use only {allowed_label}")
 print(f"speculative audit: {len(speculative)} unique theorems use only {allowed_label}")
+print(f"neuroimaging audit: {len(neuroimaging)} unique theorems use only {allowed_label}")
 PYTHON
