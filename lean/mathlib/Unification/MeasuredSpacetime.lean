@@ -13,27 +13,39 @@ import Mathlib.Topology.Algebra.Order.Field
 # Thermodynamics of measurement
 
 Jacobson (1995) calls the local-Rindler argument the thermodynamics of spacetime.
-This module reads that argument as the thermodynamics of measurement.
+This module is a **resolution-parameterized thin wrapper** over `Unification.Jacobson`,
+`Unification.Geometry.Pencils`, and `Unification.EntanglementEquilibrium`, reading that argument
+in resolution/record notation (**CONJECTURE** where it identifies physical horizons with records;
+whole-to-record framing).
 
-The primitive is a `Measurer` at a point. It resolves a patch of size `ℓ > 0`, so
-its proper acceleration is `κ = c²/ℓ`. The horizon is the edge of what it can
-register. `Unification.Unruh` fixes `c = 1` in `unruhTemperature ħ κ = ħ κ / (2π)`
-(`k_B = 1`). Restoring `c`, the boost passed to that formula is the proper
-acceleration divided by `c`, namely `c/ℓ`, and the temperature is `ħ c / (2π ℓ)`.
-The temperature formula below follows by unfolding that definition.
+## Honest architectural scope
 
-The signed entropy variation is `η · δA`, and
-`G_N = Jacobson.newtonG ħ η = 1/(4 ħ η)`. The local ledger equates horizon
-heat flux with `T η δA`. The registration notation expresses the signed
-entropy variation in units of `ln 2` and uses `minHeat` as a linear rescaling.
-Separately, erasing one uniform bit into this bath costs at least
-`ħ c ln 2 / (2π ℓ)`. This lower bound tends to `+∞` as `ℓ → 0⁺` with fixed
-positive `ħ` and `c`.
-
-For a supplied field of measurers and temperature-matched registrars,
-the equivalence relates ledger balance at every point and null direction
-to the Einstein equation with coupling `8π G_N`. For a 2016 ball at fixed
-radius, the ledger is the first-order entropy stationarity condition.
+1. **Resolution parameterization & `Unruh.lean` wiring:**
+   A `Measurer` at a point resolves a patch of size `ℓ > 0`, fixing proper acceleration
+   `κ = c²/ℓ` and boost `c/ℓ` (`Unification.Unruh` fixes `c = 1`, `k_B = 1`). Its temperature
+   `m.temperature = unruhTemperature m.ħ m.boost = ħ c / (2π ℓ)` is wired directly to
+   `Unification.Unruh`'s Gibbs/Bogoliubov/entanglement theorems:
+   - `measurer_gibbs_iff_temperature` (`Unruh.gibbs_iff_unruhTemperature`),
+   - `measurer_temperature_unique` (`Unruh.temperature_unique`),
+   - `measurer_mode_entanglementEntropy` (`Unruh.entanglementEntropy_eq_bose`, `entanglementEntropy_pos`),
+   - `measurer_toHorizonThermo_gibbs` (`Jacobson.HorizonThermo.ofUnruh_temperature`).
+2. **`η` is an input field (NOT derived from `Unruh.lean`):**
+   The per-area entropy density `η > 0` (`G_N = 1/(4 ħ η)`) is supplied as a field of `Measurer` /
+   `MeasurerField`. `Unification.Unruh` derives the single-mode Rindler Gibbs spectrum and
+   single-mode Bose entanglement entropy, NOT an integrated UV-cutoff area density `η`.
+3. **`registrationLedger` vs. genuine `Landauer.lean` inequalities:**
+   - Algebraically, `registrationLedger m reg` (`δQ = reg.minHeat (recordBits)`) is equivalent to
+     signed Clausius balance `δQ = T η δA` (`registrationLedger_iff_ledger`) by cancelling `ln 2 / ln 2`,
+     because `reg.minHeat` is linear on signed real bit counts.
+   - Genuine one-sided **Landauer lower bounds** are proved separately via `Unification.Landauer`:
+     `bit_cost_ge` (`landauer_bit_erasure`), `registrationLedger_le_landauer_process_heat`
+     (`heat_ge_k_mul_T_mul_entropy_drop`), `registrationLedger_le_memoryRegistrar_recordHeat`
+     (`MemoryRegistrarModel.toRegistrar_recordHeat_ge`), and
+     `einstein_iff_canonical_landauer_ledgers_balance` (instantiating `einstein_iff_all_ledgers_balance`
+     with the Second-Law Landauer registrar `Chain.horizonRegistrar`).
+4. **Spacetime dimension `d ≥ 3`:**
+   `einstein_iff_all_ledgers_balance` requires spacetime dimension `d ≥ 3` (inherited from
+   `Jacobson.jacobson_einstein_equation`, as the Einstein tensor vanishes identically in `d = 2`).
 -/
 
 namespace Unification.MeasuredSpacetime
@@ -155,6 +167,39 @@ theorem temperature_eq_of_resolution {d : ℕ} (m₁ m₂ : Measurer d)
     m₁.temperature = m₂.temperature := by
   rw [measurer_temperature, measurer_temperature, hℓ, hc, hħ]
 
+/-! ### Wiring `Measurer.temperature` to `Unification.Unruh` (Gibbs, Bogoliubov, mode entropy) -/
+
+/-- **Gibbs characterization of `m.temperature` via `Unification.Unruh`:**
+For any Rindler mode reading `R : RindlerModeReading ω m.boost` (principal-branch analytic
+continuation + positive Bogoliubov squeeze), the squared mode amplitudes equal the Gibbs weights
+at inverse temperature `β` (`k_B = 1`) **if and only if** `1 / β = m.temperature`. -/
+theorem measurer_gibbs_iff_temperature {d : ℕ} (m : Measurer d) {ω : ℝ} (β : ℝ)
+    (R : RindlerModeReading ω m.boost) :
+    (∀ n : ℕ, R.reducedAmplitude n ^ 2 = gibbsWeight β m.ħ ω n) ↔
+      1 / β = m.temperature :=
+  gibbs_iff_unruhTemperature ω m.boost m.ħ β m.ħ_pos R
+
+/-- **Uniqueness of `m.temperature` across all frequencies via `Unification.Unruh.temperature_unique`:**
+The inverse temperature `β = 1 / m.temperature` is the unique inverse temperature matching the
+Bogoliubov/Gibbs weights of every Rindler mode reading at boost `m.boost`. -/
+theorem measurer_temperature_unique {d : ℕ} (m : Measurer d) (β : ℝ) :
+    (∀ ω : ℝ, 0 < ω → ∀ R : RindlerModeReading ω m.boost, ∀ n : ℕ,
+        R.reducedAmplitude n ^ 2 = gibbsWeight β m.ħ ω n) ↔
+      β = 1 / m.temperature :=
+  temperature_unique m.boost m.ħ β (boost_pos m) m.ħ_pos
+
+/-- **Single-mode Rindler entanglement entropy via `Unification.Unruh`:**
+For every frequency `ω > 0`, the reduced Rindler state of a single mode at boost `m.boost` has
+strictly positive entanglement entropy equal to `boseEntropy (meanOccupation (rindlerBase ω m.boost))`.
+(Honest caveat: this is single-mode entanglement entropy, NOT the integrated UV-cutoff area density
+`m.η`, which remains an independent input field of `Measurer`.) -/
+theorem measurer_mode_entanglementEntropy {d : ℕ} (m : Measurer d) {ω : ℝ} (hω : 0 < ω) :
+    entanglementEntropy (rindlerBase ω m.boost) =
+      boseEntropy (meanOccupation (rindlerBase ω m.boost)) ∧
+    0 < entanglementEntropy (rindlerBase ω m.boost) := by
+  have hmem := rindlerBase_mem_Ioo ω m.boost hω (boost_pos m)
+  exact ⟨entanglementEntropy_eq_bose _ hmem.1 hmem.2, entanglementEntropy_pos _ hmem.1 hmem.2⟩
+
 /-! ### Landauer cost of one bit at resolution `ℓ` -/
 
 theorem bit_cost_eq_landauer {d : ℕ} (m : Measurer d) :
@@ -224,6 +269,54 @@ theorem registrationLedger_iff_ledger {d : ℕ} {Cell : Type*} (m : Measurer d)
     have hlog : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
     field_simp [hlog]
 
+/-- **Genuine Landauer lower bound connecting `registrationLedger` to `Landauer.ThermodynamicProcess`:**
+When `registrationLedger m reg` holds at `reg.kT = m.temperature` and a thermodynamic process `proc`
+into `m.bath` reduces Shannon entropy by at least `m.η * m.deltaA k`, the Clausius horizon heat
+`m.deltaQ k` is bounded above by the actual Landauer dissipation `proc.heat`
+(proved via `Landauer.heat_ge_k_mul_T_mul_entropy_drop`, not merely `ln 2 / ln 2` cancellation). -/
+theorem registrationLedger_le_landauer_process_heat {d : ℕ} {Cell Ω : Type*} [Fintype Ω]
+    (m : Measurer d) (reg : Registration.Registrar Cell) (hkT : reg.kT = m.temperature)
+    (hLed : registrationLedger m reg) {k : Fin d → ℝ} (hk : IsNull k)
+    (proc : Landauer.ThermodynamicProcess (Ω := Ω) m.bath)
+    (hEnt : m.η * m.deltaA k ≤ Landauer.shannonEntropy proc.initial - Landauer.shannonEntropy proc.final) :
+    m.deltaQ k ≤ proc.heat := by
+  have hbal : m.deltaQ k = m.temperature * m.η * m.deltaA k :=
+    (registrationLedger_iff_ledger m reg hkT).mp hLed k hk
+  have hland := Landauer.heat_ge_k_mul_T_mul_entropy_drop proc
+  have hTpos : 0 < m.temperature := temperature_pos m
+  have hkT_eq : m.bath.k * m.bath.T = m.temperature := bath_kT m
+  rw [hkT_eq] at hland
+  calc
+    m.deltaQ k = m.temperature * (m.η * m.deltaA k) := by rw [hbal]; ring
+    _ ≤ m.temperature * (Landauer.shannonEntropy proc.initial - Landauer.shannonEntropy proc.final) :=
+        mul_le_mul_of_nonneg_left hEnt hTpos.le
+    _ ≤ proc.heat := hland
+
+/-- **Genuine Second-Law `MemoryRegistrarModel` connection for `registrationLedger`:**
+For any Second-Law `Landauer.MemoryRegistrarModel Cell` coupled to `m.bath` (`M.bath = m.bath`),
+if `registrationLedger m M.toRegistrar` holds and a finite record `R : Finset Cell` contains at
+least `m.recordBits k` cells, then the horizon heat flux `m.deltaQ k` is bounded above by the
+actual Second-Law record dissipation `M.toRegistrar.recordHeat R`
+(proved via `Landauer.toRegistrar_recordHeat_ge`). -/
+theorem registrationLedger_le_memoryRegistrar_recordHeat {d : ℕ} {Cell : Type*}
+    (m : Measurer d) (M : Landauer.MemoryRegistrarModel Cell) (hBath : M.bath = m.bath)
+    (hLed : registrationLedger m M.toRegistrar) {k : Fin d → ℝ} (hk : IsNull k)
+    (R : Finset Cell) (hCard : m.recordBits k ≤ (R.card : ℝ)) :
+    m.deltaQ k ≤ M.toRegistrar.recordHeat R := by
+  have hreg_kT : M.toRegistrar.kT = m.temperature := by
+    change M.bath.kT = m.temperature
+    rw [hBath, bath_kT]
+  rw [hLed k hk]
+  unfold Registration.Registrar.minHeat
+  have hbit_pos : 0 < M.toRegistrar.kT * Real.log 2 :=
+    mul_pos M.toRegistrar.hkT (Real.log_pos one_lt_two)
+  have h1 : m.recordBits k * (M.toRegistrar.kT * Real.log 2) ≤
+      (R.card : ℝ) * (M.toRegistrar.kT * Real.log 2) :=
+    mul_le_mul_of_nonneg_right hCard hbit_pos.le
+  have h2 : (R.card : ℝ) * (M.bath.kT * Real.log 2) ≤ M.toRegistrar.recordHeat R :=
+    M.toRegistrar_recordHeat_ge R
+  exact h1.trans h2
+
 namespace Measurer
 
 variable {d : ℕ}
@@ -243,6 +336,20 @@ def toHorizonThermo (m : Measurer d) (hLedger : LedgerBalances m) : HorizonTherm
 theorem toHorizonThermo_TU (m : Measurer d) (hLedger : LedgerBalances m) :
     (m.toHorizonThermo hLedger).TU = m.temperature :=
   rfl
+
+/-- Wires `m.toHorizonThermo` directly to `Jacobson.HorizonThermo.ofUnruh_temperature`,
+witnessing that its temperature equals the Gibbs temperature of any Rindler mode reading. -/
+theorem toHorizonThermo_gibbs (m : Measurer d) (hLedger : LedgerBalances m)
+    {ω : ℝ} (reading : RindlerModeReading ω m.boost) :
+    (m.toHorizonThermo hLedger).TU = m.temperature ∧
+      ∀ n : ℕ, reading.reducedAmplitude n ^ 2 =
+        gibbsWeight (1 / m.temperature) m.ħ ω n :=
+  HorizonThermo.ofUnruh_temperature m.T m.R m.T_symm m.R_symm m.η m.η_pos m.ħ m.ħ_pos
+    m.boost (boost_pos m) m.pencil m.pencil_pos m.deltaQ m.deltaA
+    (fun k hk => by rw [m.heat_flux k hk, ← boost_eq_c_div_ell m])
+    m.raychaudhuri_area
+    (fun k hk => by rw [hLedger k hk, temperature])
+    reading
 
 end Measurer
 
@@ -518,6 +625,20 @@ theorem einstein_iff_all_ledgers_balance {M Cell : Type*} {d : ℕ} (hd : 3 ≤ 
     have hC : Geometry.Clausius l := ⟨hField⟩
     exact hPred.mpr ((Chain.clausius_iff_registration_heat l reg hKT).mpr hC)
 
+/-- **Canonical Second-Law Landauer registrar instantiation of `einstein_iff_all_ledgers_balance`:**
+Eliminates the abstract `reg` parameter by constructing the registrar at each spacetime point
+directly from `Landauer.MemoryRegistrarModel` via `Chain.horizonRegistrar ms.toPencils`. -/
+theorem einstein_iff_canonical_landauer_ledgers_balance {M : Type*} {d : ℕ} (hd : 3 ≤ d)
+    (s : Geometry.Region M d) (ms : MeasurerField s) :
+    (∀ x, registrationLedger (ms.measurer x) (Chain.horizonRegistrar ms.toPencils x)) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d =
+          (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x :=
+  einstein_iff_all_ledgers_balance hd s ms (Chain.horizonRegistrar ms.toPencils)
+    (fun x => by
+      rw [Chain.horizonRegistrar_kT, Chain.horizonBath_kT, ms.measurer_temperature_eq_TU x])
+
 /-! ### The 2016 ball, at fixed finite radius -/
 
 /-- A ball measurer of geodesic radius `ℓ`. The underlying data are a
@@ -588,12 +709,19 @@ end
 end Unification.MeasuredSpacetime
 
 #print axioms Unification.MeasuredSpacetime.measurer_temperature
+#print axioms Unification.MeasuredSpacetime.measurer_gibbs_iff_temperature
+#print axioms Unification.MeasuredSpacetime.measurer_temperature_unique
+#print axioms Unification.MeasuredSpacetime.measurer_mode_entanglementEntropy
 #print axioms Unification.MeasuredSpacetime.bit_cost_ge
 #print axioms Unification.MeasuredSpacetime.bit_cost_tendsto_atTop
 #print axioms Unification.MeasuredSpacetime.registrationLedger_iff_ledger
+#print axioms Unification.MeasuredSpacetime.registrationLedger_le_landauer_process_heat
+#print axioms Unification.MeasuredSpacetime.registrationLedger_le_memoryRegistrar_recordHeat
 #print axioms Unification.MeasuredSpacetime.Measurer.toHorizonThermo_TU
+#print axioms Unification.MeasuredSpacetime.Measurer.toHorizonThermo_gibbs
 #print axioms Unification.MeasuredSpacetime.exists_measurer_ledger_fails
 #print axioms Unification.MeasuredSpacetime.same_temperature_different_ledgers
 #print axioms Unification.MeasuredSpacetime.einstein_iff_all_ledgers_balance
+#print axioms Unification.MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
 #print axioms Unification.MeasuredSpacetime.ballMeasurer_temperature
 #print axioms Unification.MeasuredSpacetime.ballMeasurer_stationarity_iff_ledger

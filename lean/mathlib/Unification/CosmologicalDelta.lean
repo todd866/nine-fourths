@@ -311,12 +311,12 @@ end GrowthSuppression
 
 section ConsistencyTriangle
 
-/-- **Parameter-Free `S_8`–`w_∞`–`q_∞` Consistency Triangle:**
+/-- **Parameter-Free `S_8`–`w_∞`–`q_∞` Consistency Triangle (Constant-`ε` Algebraic Identity):**
     Along the closed-form Matter + Slice cosmology (`0 < ε < 3 (1 - Ωm₀)`), eliminating `ε`
-    between the clustering-to-geometry matter deficit `1 - Ω_m,true / Ω_m,geom`, the asymptotic
-    dark-energy equation of state `w_∞ = -1 + ε/3`, and the vacuum-slice asymptotic deceleration
-    `q_∞ = -1 + ε/2` yields the zero-free-parameter algebraic identity:
-    `1 - Ω_m,true(a) / Ω_m,geom(a) = 1 + w_∞ = (2 / 3) * (q_∞ + 1) > 0`. -/
+    between `1 - Ω_m,true / Ω_m,geom`, `w_∞ = -1 + ε/3`, and `q_∞ = -1 + ε/2` yields
+    `1 - Ω_m,true(a) / Ω_m,geom(a) = 1 + w_∞ = (2 / 3) * (q_∞ + 1) > 0`.
+    *(Scope note: holds only for constant `ε`, which `constant_web_fraction_cannot_thaw`
+    proves is strictly freezing and incompatible with dynamic thawing `p_coll > 0`.)* -/
 theorem slice_parameter_free_consistency_triangle {Ωm₀ ε a : ℝ}
     (hΩ : 0 < Ωm₀) (hε : 0 < ε) (hsub : ε < 3 * (1 - Ωm₀)) (ha : 0 < a) :
     let w_inf := -1 + ε / 3
@@ -364,7 +364,10 @@ theorem doroshkevich_collapsed_sector_half
   linarith
 
 /-- Web-weighted irreversibility defect `ε(t) := ε₀ * (f_coll(t) / (1 / 2))` normalized so that
-    at the Doroshkevich linear baseline (`f_coll = 1/2`) `ε(t) = ε₀`. -/
+    at the Doroshkevich linear baseline (`f_coll = 1/2`) `ε(t) = ε₀`.
+    *(Scope note: ad hoc ansatz quantitatively ruled out as a source of late-time DESI
+    CPL phantom mirage by both `SliceVsContainerDelta.ckn_bulk_to_horizon_vanishes` and
+    `web_fraction_bounded_cannot_sustain_cpl_mirage` below.)* -/
 noncomputable def webWeightedEpsilon (ε₀ : ℝ) (f_coll : ℝ → ℝ) (t : ℝ) : ℝ :=
   ε₀ * (f_coll t / (1 / 2 : ℝ))
 
@@ -444,6 +447,73 @@ theorem constant_web_fraction_cannot_thaw {H₀ Ωm₀ ε₀ : ℝ}
     StrictAntiOn (SliceVsContainerDelta.matterSliceEOS H₀ Ωm₀ ε₀) (Set.Ioi 0) :=
   (SliceVsContainerDelta.matterSlice_freezing_and_attractors hH₀ hΩ hε₀ hsub).2.1
 
+/-- **Quantitative Kill-Test (`web_fraction_bounded_cannot_sustain_cpl_mirage`):**
+Any bounded fraction `f : ℝ → ℝ` (`0 < f ≤ 1`) starting at the Doroshkevich baseline
+`f a₀ = 1 / 2` and doubling scale factor `[a₀, 2 a₀]` (`a₀ > 0`, i.e., `z = 1 → 0`) cannot
+sustain logarithmic slope `p_min ≤ a f'(a) / f(a)` for `p_min > 1`: integrating
+`(ln f - p_min ln a)' ≥ 0` forces `p_min * ln 2 ≤ ln (f (2 a₀) / (1/2)) ≤ ln 2`, hence
+`p_min ≤ 1`. Consequently, for every `w₀ < 0` and `Ω_Λ < 1`, `p_min < 1 - 3 w₀ (1 - Ω_Λ)`
+(e.g. `1.765` at `w₀ = -0.85, Ω_Λ = 0.70`), proving `f_coll ≤ 1` cannot sustain a CPL mirage over
+one scale-factor doubling. -/
+theorem web_fraction_bounded_cannot_sustain_cpl_mirage
+    {a₀ p_min : ℝ} (ha₀ : 0 < a₀)
+    {f f' : ℝ → ℝ}
+    (hf_deriv : ∀ a ∈ Set.Icc a₀ (2 * a₀), HasDerivAt f (f' a) a)
+    (hf_pos : ∀ a ∈ Set.Icc a₀ (2 * a₀), 0 < f a)
+    (hf_le_one : ∀ a ∈ Set.Icc a₀ (2 * a₀), f a ≤ 1)
+    (hf_init : f a₀ = 1 / 2)
+    (hslope : ∀ a ∈ Set.Icc a₀ (2 * a₀), p_min ≤ a * f' a / f a) :
+    p_min ≤ 1 ∧
+    ∀ {w₀ Ω_Λ : ℝ}, w₀ < 0 → Ω_Λ < 1 → p_min < 1 - 3 * w₀ * (1 - Ω_Λ) := by
+  let g : ℝ → ℝ := fun a => Real.log (f a) - p_min * Real.log a
+  have hg_deriv : ∀ a ∈ Set.Icc a₀ (2 * a₀), HasDerivAt g (f' a / f a - p_min / a) a := by
+    intro a ha
+    have ha_pos : 0 < a := lt_of_lt_of_le ha₀ ha.1
+    have hf_ne : f a ≠ 0 := (hf_pos a ha).ne'
+    have ha_ne : a ≠ 0 := ha_pos.ne'
+    have h1 : HasDerivAt (fun x => Real.log (f x)) (f' a / f a) a :=
+      (hf_deriv a ha).log hf_ne
+    have h2 : HasDerivAt (fun x => p_min * Real.log x) (p_min / a) a := by
+      convert (Real.hasDerivAt_log ha_ne).const_mul p_min using 1
+      ring
+    exact h1.sub h2
+  have hg_mono : MonotoneOn g (Set.Icc a₀ (2 * a₀)) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc a₀ (2 * a₀)) ?_ ?_ ?_
+    · exact fun a ha => (hg_deriv a ha).continuousAt.continuousWithinAt
+    · exact fun a ha => (hg_deriv a (interior_subset ha)).differentiableAt.differentiableWithinAt
+    · intro a ha
+      have haI : a ∈ Set.Icc a₀ (2 * a₀) := interior_subset ha
+      have ha_pos : 0 < a := lt_of_lt_of_le ha₀ haI.1
+      have hfa_pos : 0 < f a := hf_pos a haI
+      rw [(hg_deriv a haI).deriv]
+      have hsl : p_min * f a ≤ a * f' a := (le_div_iff₀ hfa_pos).mp (hslope a haI)
+      have hden : 0 < a * f a := mul_pos ha_pos hfa_pos
+      have hnum : 0 ≤ f' a * a - p_min * f a := by linarith
+      have heq : f' a / f a - p_min / a = (f' a * a - p_min * f a) / (a * f a) := by
+        field_simp [ha_pos.ne', hfa_pos.ne']
+      rw [heq]
+      exact div_nonneg hnum hden.le
+  have h2a_mem : 2 * a₀ ∈ Set.Icc a₀ (2 * a₀) := ⟨by linarith, le_rfl⟩
+  have ha_mem : a₀ ∈ Set.Icc a₀ (2 * a₀) := ⟨le_rfl, by linarith⟩
+  have hga : g a₀ ≤ g (2 * a₀) := hg_mono ha_mem h2a_mem (by linarith)
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hf2_pos : 0 < f (2 * a₀) := hf_pos (2 * a₀) h2a_mem
+  have hlog_f2 : Real.log (f (2 * a₀)) ≤ 0 := Real.log_nonpos hf2_pos.le (hf_le_one (2 * a₀) h2a_mem)
+  have hlog_fa0 : Real.log (f a₀) = -Real.log 2 := by
+    rw [hf_init, one_div, Real.log_inv]
+  have hlog_2a0 : Real.log (2 * a₀) = Real.log 2 + Real.log a₀ :=
+    Real.log_mul (by norm_num) ha₀.ne'
+  have hp_le : p_min * Real.log 2 ≤ Real.log 2 := by
+    dsimp [g] at hga
+    rw [hlog_fa0, hlog_2a0] at hga
+    linarith
+  have hp1 : p_min ≤ 1 := by nlinarith
+  refine ⟨hp1, fun {w₀ Ω_Λ} hw₀ hOm => ?_⟩
+  have hpos : 0 < -3 * w₀ * (1 - Ω_Λ) := by
+    have h1m : 0 < 1 - Ω_Λ := sub_pos.mpr hOm
+    nlinarith
+  linarith
+
 end CosmicWebBridge
 
 end Unification.CosmologicalDelta
@@ -458,3 +528,4 @@ end Unification.CosmologicalDelta
 #print axioms Unification.CosmologicalDelta.doroshkevich_collapsed_sector_half
 #print axioms Unification.CosmologicalDelta.cosmicWeb_collapse_drives_thawing_and_cpl_mirage
 #print axioms Unification.CosmologicalDelta.constant_web_fraction_cannot_thaw
+#print axioms Unification.CosmologicalDelta.web_fraction_bounded_cannot_sustain_cpl_mirage

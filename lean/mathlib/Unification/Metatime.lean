@@ -29,7 +29,7 @@ open InfiniteWhole (BoundedRateChannel)
 time bounds that work. This is the cumulative version of the finite-bandwidth model in
 `CodeTiming.CodeLayer`. It allows partial progress between integer writes. -/
 structure RegisteredClock where
-  /-- Cumulative work since initialisation, measured in records (author, 3 December 2026). -/
+  /-- Cumulative work since initialisation, measured in records. -/
   work : ℝ → ℝ
   work_nonneg : ∀ t, 0 ≤ work t
   work_mono : Monotone work
@@ -149,10 +149,15 @@ theorem change_without_records {ι : Type*} [Fintype ι] [DecidableEq ι]
       ((Real.continuous_exp.smul continuous_const).continuousAt.continuousWithinAt)
       (hinj.ne zero_ne_one), rfl, dist_pos.mpr (hinj.ne zero_ne_one)⟩
 
-open scoped Matrix.Norms.L2Operator in
+open scoped Matrix.Norms.Elementwise in
 /-- A second M1 witness uses an actual unitary orbit. For a Hermitian Hamiltonian with
 nonzero initial commutator, the von Neumann derivative at zero forbids a constant state
-history, even with the observer disconnected. Units are chosen so that ℏ = 1. -/
+history, even with the observer disconnected. Units are chosen so that ℏ = 1.
+
+**Scope note:** Unitary evolution `t ↦ U(t) ρ U(t)†` demonstrates genuine
+**change** upstream of records, not an intrinsic **arrow** (since `t ↦ -t` is equally unitary).
+See `metatime_arrow_witness` below for an explicit forward-only injective, non-surjective flow
+exhibiting both upstream change (`SilentChange`) and an intrinsic forward arrow. -/
 theorem unitary_change_without_records {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H ρ : Matrix ι ι ℂ} (hH : H.IsHermitian) (hc : H * ρ ≠ ρ * H) :
     let U := Quantum.propagator H 1
@@ -274,7 +279,12 @@ theorem no_global_registered_time (ι : Type*) [Fintype ι] : GlobalObstruction 
     congrArg (fun Y : Clocks.NonzeroPairData ι ℝ => Y.val i j) (Function.leftInverse_invFun hi X)⟩
 
 /-- Consequences for one whole, its history, its observer and the observer's finite-rate
-channel. The continuum and frame claims retain their own physical domains. -/
+channel. The continuum and frame claims retain their own physical domains.
+
+**Scope note:** `MetatimeDescription` bundles independent inputs (`W` for
+triangle synchronisation, `x` for continuous silent change, and global clock/continuum bounds)
+without requiring `x` to be a trajectory of `W` or `flow` (likewise in
+`metatime_from_triangle_and_record` and `metatime_from_nine_fourths`). -/
 structure MetatimeDescription {ι : Type*} [Fintype ι] {X : Type*} [MetricSpace X]
     (W : SliceTriple ι ℝ) (x : ℝ → X) (C : RegisteredClock)
     [DecidableEq ι] : Prop where
@@ -375,7 +385,48 @@ theorem metatime_from_nine_fourths {Cell X : Type*} [MetricSpace X] {flow : Hing
   metatime_from_triangle_and_record h1.hasTriangleContent flow.scaling.toKolmogorovScaling
     flow.record h1.record_resolves_kolmogorov x C hab hx hne
 
+/-- Forward-only semigroup translation on `{x : ℝ // 0 ≤ x}`: models change with an intrinsic
+forward arrow (`Injective` yet non-`Surjective` for every `t > 0`, no inverse flow on the domain). -/
+def forwardArrowFlow (t : ℝ) (ht : 0 ≤ t) (s : {x : ℝ // 0 ≤ x}) : {x : ℝ // 0 ≤ x} :=
+  ⟨s.1 + t, add_nonneg s.2 ht⟩
+
+/-- **Metatime + intrinsic forward arrow witness (`metatime_arrow_witness`):**
+The forward semigroup `forwardArrowFlow t ht` on `{x : ℝ // 0 ≤ x}` satisfies:
+1. Semigroup composition (`forwardArrowFlow (s + t) = forwardArrowFlow t ∘ forwardArrowFlow s`);
+2. For every positive elapsed parameter `t > 0`, `forwardArrowFlow t ht.le` is injective yet
+   **not surjective** (an intrinsic arrow of time upstream of any cut);
+3. For every `RegisteredClock C` and any positive interval `[a, b]` (`a < b`), the continuous
+   trajectory `t ↦ t` exhibits genuine `SilentChange` between clock ticks (`C.count s = C.count u`
+   with `s ≠ u`). -/
+theorem metatime_arrow_witness (C : RegisteredClock) {a b : ℝ} (hab : a < b) :
+    (∀ s t : ℝ, (hs : 0 ≤ s) → (ht : 0 ≤ t) → ∀ x : {r : ℝ // 0 ≤ r},
+      forwardArrowFlow (s + t) (add_nonneg hs ht) x =
+        forwardArrowFlow t ht (forwardArrowFlow s hs x)) ∧
+    (∀ {t : ℝ} (ht : 0 < t),
+      Function.Injective (forwardArrowFlow t ht.le) ∧
+      ¬ Function.Surjective (forwardArrowFlow t ht.le)) ∧
+    SilentChange (fun r : ℝ => r) C := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro s t hs ht x
+    ext
+    simp [forwardArrowFlow, add_assoc]
+  · intro t ht
+    refine ⟨fun x y hxy => Subtype.ext (by
+      have hval := congrArg Subtype.val hxy
+      simpa [forwardArrowFlow] using hval), ?_⟩
+    intro hSurj
+    obtain ⟨x, hx⟩ := hSurj ⟨0, le_rfl⟩
+    have hxval := congrArg Subtype.val hx
+    simp only [forwardArrowFlow] at hxval
+    linarith [x.2]
+  · obtain ⟨s, hsab, t, htab, hst, hc, hne⟩ :=
+      silent_change_on_arc C hab continuous_id.continuousOn hab.ne
+    exact ⟨s, t, hst, positive_measure_of_displacement hst
+      (continuous_id.continuousAt.continuousWithinAt) hne, hc, dist_pos.mpr hne⟩
+
 end Unification.Metatime
+
+#print axioms Unification.Metatime.metatime_arrow_witness
 
 #print axioms Unification.Metatime.RegisteredClock.count_mono
 #print axioms Unification.Metatime.RegisteredClock.count_from_reset

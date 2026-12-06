@@ -1631,6 +1631,409 @@ theorem rankDecomp_pullback_exact {law sub : CoordBilinearLaw} (r : LinearContai
   apply finSumZ_congr; intro l
   rw [hexact a' b' l]
 
+/-! ## G. Linear restriction on coordinate bilinear laws and the dimension obstruction -/
+
+/-- A sum over `Fin n` where every term except at index `p` is zero equals the term at `p`. -/
+private theorem finSumZ_single : ∀ {n : Nat} (p : Fin n) (f : Fin n → Int),
+    (∀ j, j ≠ p → f j = 0) → finSumZ n f = f p
+  | 0, p, _, _ => p.elim0
+  | n + 1, p, f, h => by
+    cases p using Fin.cases with
+    | zero =>
+      rw [finSumZ, finSumZ_eq_zero n _ (fun j => h j.succ (Fin.succ_ne_zero j)), Int.add_zero]
+    | succ p' =>
+      rw [finSumZ, h 0 (Fin.succ_ne_zero p').symm, Int.zero_add]
+      exact finSumZ_single p' (fun j => f j.succ) fun j hj =>
+        h j.succ fun hEq => hj (Fin.succ_inj.mp hEq)
+
+/-- Encode matrix coordinates `(i, j)` in `Fin n × Fin n` as a flat index in `Fin (n * n)`. -/
+def encodeIdx {n : Nat} (i j : Fin n) : Fin (n * n) :=
+  ⟨i.val * n + j.val, by
+    have hi : i.val + 1 ≤ n := i.isLt
+    have hmul : (i.val + 1) * n ≤ n * n := Nat.mul_le_mul_right n hi
+    rw [Nat.add_mul, Nat.one_mul] at hmul
+    omega⟩
+
+/-- Row index of a flat matrix index in `Fin (n * n)`. -/
+def decodeRow {n : Nat} (k : Fin (n * n)) : Fin n :=
+  ⟨k.val / n, by
+    have hn : 0 < n := Nat.pos_of_ne_zero fun h0 => by
+      subst h0
+      exact Nat.not_lt_zero _ k.isLt
+    exact (Nat.div_lt_iff_lt_mul hn).mpr k.isLt⟩
+
+/-- Column index of a flat matrix index in `Fin (n * n)`. -/
+def decodeCol {n : Nat} (k : Fin (n * n)) : Fin n :=
+  ⟨k.val % n, by
+    have hn : 0 < n := Nat.pos_of_ne_zero fun h0 => by
+      subst h0
+      exact Nat.not_lt_zero _ k.isLt
+    exact Nat.mod_lt k.val hn⟩
+
+theorem decodeRow_encodeIdx {n : Nat} (i j : Fin n) : decodeRow (encodeIdx i j) = i := by
+  have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
+  apply Fin.ext
+  change (i.val * n + j.val) / n = i.val
+  rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ hn, Nat.div_eq_of_lt j.isLt, Nat.zero_add]
+
+theorem decodeCol_encodeIdx {n : Nat} (i j : Fin n) : decodeCol (encodeIdx i j) = j := by
+  have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
+  apply Fin.ext
+  change (i.val * n + j.val) % n = j.val
+  rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.isLt]
+
+theorem encodeIdx_decode {n : Nat} (k : Fin (n * n)) :
+    encodeIdx (decodeRow k) (decodeCol k) = k := by
+  apply Fin.ext
+  change (k.val / n) * n + k.val % n = k.val
+  rw [Nat.mul_comm, Nat.div_add_mod]
+
+/-- Unflatten a vector of length `n * n` into an `n × n` integer matrix. -/
+def matOfVec (n : Nat) (v : Fin (n * n) → Int) : IntMat n :=
+  fun i j => v (encodeIdx i j)
+
+/-- Flatten an `n × n` integer matrix into a vector of length `n * n`. -/
+def vecOfMat (n : Nat) (A : IntMat n) : Fin (n * n) → Int :=
+  fun k => A (decodeRow k) (decodeCol k)
+
+theorem matOfVec_vecOfMat (n : Nat) (A : IntMat n) : matOfVec n (vecOfMat n A) = A := by
+  funext i j
+  simp only [matOfVec, vecOfMat, decodeRow_encodeIdx, decodeCol_encodeIdx]
+
+theorem vecOfMat_matOfVec (n : Nat) (v : Fin (n * n) → Int) : vecOfMat n (matOfVec n v) = v := by
+  funext k
+  simp only [vecOfMat, matOfVec, encodeIdx_decode]
+
+/-- The `m × m` integer matrix multiplication law on coordinate space `Fin (m * m) → Int`. -/
+def coordMatMulLaw (m : Nat) : CoordBilinearLaw :=
+  ⟨m * m, m * m, m * m, fun a b => vecOfMat m (IntMat.mul (matOfVec m a) (matOfVec m b))⟩
+
+/-- The `n × n` integer matrix commutator law on coordinate space `Fin (n * n) → Int`. -/
+def coordCommLaw (n : Nat) : CoordBilinearLaw :=
+  ⟨n * n, n * n, n * n, fun a b => vecOfMat n (IntMat.comm (matOfVec n a) (matOfVec n b))⟩
+
+/-- Composing two linear restriction witnesses along a chain `L ≥ M ≥ K`. -/
+def linearContainsComp {L M K : CoordBilinearLaw} (r1 : LinearContains L M)
+    (r2 : LinearContains M K) : LinearContains L K where
+  encA i p := finSumZ M.dA (fun x => r1.encA i x * r2.encA x p)
+  encB j q := finSumZ M.dB (fun y => r1.encB j y * r2.encB y q)
+  decC k l := finSumZ M.dC (fun z => r2.decC k z * r1.decC z l)
+  sound a b k := by
+    let a' : Fin M.dA → Int := fun x => finSumZ K.dA (fun p => r2.encA x p * a p)
+    let b' : Fin M.dB → Int := fun y => finSumZ K.dB (fun q => r2.encB y q * b q)
+    have hA : ∀ i, finSumZ K.dA (fun p => finSumZ M.dA (fun x => r1.encA i x * r2.encA x p) * a p) =
+        finSumZ M.dA (fun x => r1.encA i x * a' x) := by
+      intro i
+      calc
+        finSumZ K.dA (fun p => finSumZ M.dA (fun x => r1.encA i x * r2.encA x p) * a p)
+            = finSumZ K.dA (fun p => finSumZ M.dA (fun x => r1.encA i x * r2.encA x p * a p)) := by
+              apply finSumZ_congr; intro p; rw [← finSumZ_mul_right]
+        _ = finSumZ M.dA (fun x => finSumZ K.dA (fun p => r1.encA i x * r2.encA x p * a p)) :=
+              finSumZ_swap K.dA M.dA _
+        _ = finSumZ M.dA (fun x => r1.encA i x * a' x) := by
+              apply finSumZ_congr; intro x
+              dsimp only [a']
+              rw [← finSumZ_mul_left]
+              apply finSumZ_congr; intro p; grind
+    have hB : ∀ j, finSumZ K.dB (fun q => finSumZ M.dB (fun y => r1.encB j y * r2.encB y q) * b q) =
+        finSumZ M.dB (fun y => r1.encB j y * b' y) := by
+      intro j
+      calc
+        finSumZ K.dB (fun q => finSumZ M.dB (fun y => r1.encB j y * r2.encB y q) * b q)
+            = finSumZ K.dB (fun q => finSumZ M.dB (fun y => r1.encB j y * r2.encB y q * b q)) := by
+              apply finSumZ_congr; intro q; rw [← finSumZ_mul_right]
+        _ = finSumZ M.dB (fun y => finSumZ K.dB (fun q => r1.encB j y * r2.encB y q * b q)) :=
+              finSumZ_swap K.dB M.dB _
+        _ = finSumZ M.dB (fun y => r1.encB j y * b' y) := by
+              apply finSumZ_congr; intro y
+              dsimp only [b']
+              rw [← finSumZ_mul_left]
+              apply finSumZ_congr; intro q; grind
+    have hEv : (fun i => finSumZ K.dA (fun p => finSumZ M.dA (fun x => r1.encA i x * r2.encA x p) * a p)) =
+        (fun i => finSumZ M.dA (fun x => r1.encA i x * a' x)) := funext hA
+    have hEvB : (fun j => finSumZ K.dB (fun q => finSumZ M.dB (fun y => r1.encB j y * r2.encB y q) * b q)) =
+        (fun j => finSumZ M.dB (fun y => r1.encB j y * b' y)) := funext hB
+    rw [hEv, hEvB]
+    let out : Fin L.dC → Int :=
+      L.eval (fun i => finSumZ M.dA (fun x => r1.encA i x * a' x))
+             (fun j => finSumZ M.dB (fun y => r1.encB j y * b' y))
+    calc
+      finSumZ L.dC (fun l => finSumZ M.dC (fun z => r2.decC k z * r1.decC z l) * out l)
+          = finSumZ L.dC (fun l => finSumZ M.dC (fun z => r2.decC k z * r1.decC z l * out l)) := by
+            apply finSumZ_congr; intro l; rw [← finSumZ_mul_right]
+      _ = finSumZ M.dC (fun z => finSumZ L.dC (fun l => r2.decC k z * r1.decC z l * out l)) :=
+            finSumZ_swap L.dC M.dC _
+      _ = finSumZ M.dC (fun z => r2.decC k z * finSumZ L.dC (fun l => r1.decC z l * out l)) := by
+            apply finSumZ_congr; intro z
+            rw [← finSumZ_mul_left]
+            apply finSumZ_congr; intro l; grind
+      _ = finSumZ M.dC (fun z => r2.decC k z * M.eval a' b' z) := by
+            apply finSumZ_congr; intro z; rw [r1.sound a' b' z]
+      _ = K.eval a b k := r2.sound a b k
+
+/-- Every coordinate bilinear law linearly contains itself. -/
+def linearContainsRefl (law : CoordBilinearLaw) : LinearContains law law where
+  encA i p := if i = p then 1 else 0
+  encB j q := if j = q then 1 else 0
+  decC k l := if k = l then 1 else 0
+  sound a b k := by
+    have hA : (fun i => finSumZ law.dA (fun p => (if i = p then (1 : Int) else 0) * a p)) = a := by
+      funext i
+      rw [finSumZ_single i _ fun p hp => by simp [hp.symm]]
+      simp
+    have hB : (fun j => finSumZ law.dB (fun q => (if j = q then (1 : Int) else 0) * b q)) = b := by
+      funext j
+      rw [finSumZ_single j _ fun q hq => by simp [hq.symm]]
+      simp
+    rw [hA, hB]
+    rw [finSumZ_single k _ fun l hl => by simp [hl.symm]]
+    simp
+
+/-- Predicate: a coordinate bilinear law linearly contains `m × m` matrix multiplication. -/
+def LinearContainsMatMul (law : CoordBilinearLaw) (m : Nat) : Prop :=
+  Nonempty (LinearContains law (coordMatMulLaw m))
+
+/-- An exact cost model on coordinate bilinear laws with monotonicity under linear restriction. -/
+structure LinearExactCostModel where
+  Method : CoordBilinearLaw → Type
+  cost : {law : CoordBilinearLaw} → Method law → Nat
+  restrict : {law sub : CoordBilinearLaw} → LinearContains law sub → Method law → Method sub
+  cost_restrict_le : ∀ {law sub : CoordBilinearLaw} (r : LinearContains law sub) (p : Method law),
+    cost (restrict r p) ≤ cost p
+
+/-- Transitivity of linear containment. -/
+theorem linear_contains_trans {L M : CoordBilinearLaw} {m : Nat}
+    (h1 : Nonempty (LinearContains L M)) (h2 : LinearContainsMatMul M m) :
+    LinearContainsMatMul L m := by
+  rcases h1 with ⟨r1⟩
+  rcases h2 with ⟨r2⟩
+  exact ⟨linearContainsComp r1 r2⟩
+
+/-- Conditional lower-bound syllogism under linear containment. -/
+theorem linear_syllogism_lower_bound (cm : LinearExactCostModel) (law : CoordBilinearLaw)
+    (m : Nat) (L : Nat → Nat)
+    (hContains : LinearContainsMatMul law m)
+    (hLower : ∀ q : cm.Method (coordMatMulLaw m), L m ≤ cm.cost q) :
+    ∀ p : cm.Method law, L m ≤ cm.cost p := by
+  intro p
+  rcases hContains with ⟨r⟩
+  exact Nat.le_trans (hLower (cm.restrict r p)) (cm.cost_restrict_le r p)
+
+/-- Concrete linear containment witness: the `(3m) × (3m)` commutator linearly contains `m × m` matrix multiplication. -/
+theorem coordCommLaw_linearContains_matMul (m : Nat) :
+    LinearContainsMatMul (coordCommLaw (3 * m)) m := by
+  let encA : Fin ((3 * m) * (3 * m)) → Fin (m * m) → Int := fun i p =>
+    let r := decodeRow i
+    let c := decodeCol i
+    if h : r.val < m ∧ m ≤ c.val ∧ c.val < 2 * m then
+      if encodeIdx ⟨r.val, h.1⟩ ⟨c.val - m, by omega⟩ = p then 1 else 0
+    else 0
+  let encB : Fin ((3 * m) * (3 * m)) → Fin (m * m) → Int := fun j q =>
+    let r := decodeRow j
+    let c := decodeCol j
+    if h : m ≤ r.val ∧ r.val < 2 * m ∧ 2 * m ≤ c.val then
+      if encodeIdx ⟨r.val - m, by omega⟩ ⟨c.val - 2 * m, by omega⟩ = q then 1 else 0
+    else 0
+  let decC : Fin (m * m) → Fin ((3 * m) * (3 * m)) → Int := fun k l =>
+    let kr := decodeRow k
+    let kc := decodeCol k
+    if encodeIdx ⟨kr.val, by omega⟩ ⟨2 * m + kc.val, by omega⟩ = l then 1 else 0
+  refine ⟨⟨encA, encB, decC, fun a b k => ?_⟩⟩
+  have hA : (fun i => finSumZ (m * m) (fun p => encA i p * a p)) =
+      vecOfMat (3 * m) (block12 (matOfVec m a)) := by
+    funext i
+    dsimp only [encA, vecOfMat]
+    split
+    · next h =>
+      let p₀ : Fin (m * m) := encodeIdx ⟨(decodeRow i).val, h.1⟩ ⟨(decodeCol i).val - m, by omega⟩
+      rw [finSumZ_single p₀ _ fun p hp => by simp [p₀, hp.symm]]
+      simp only [dite_true, p₀, ite_true, Int.one_mul, block12, h.1, h.2.1, h.2.2, and_self, matOfVec]
+    · next h =>
+      rw [finSumZ_eq_zero (m * m) _ fun p => by simp]
+      simp only [block12]
+      by_cases hr : (decodeRow i).val < m
+      · have hc : ¬ (m ≤ (decodeCol i).val ∧ (decodeCol i).val < 2 * m) := fun hc => h ⟨hr, hc⟩
+        simp [hr, hc]
+      · simp [hr]
+  have hB : (fun j => finSumZ (m * m) (fun q => encB j q * b q)) =
+      vecOfMat (3 * m) (block23 (matOfVec m b)) := by
+    funext j
+    dsimp only [encB, vecOfMat]
+    split
+    · next h =>
+      let q₀ : Fin (m * m) :=
+        encodeIdx ⟨(decodeRow j).val - m, by omega⟩ ⟨(decodeCol j).val - 2 * m, by omega⟩
+      rw [finSumZ_single q₀ _ fun q hq => by simp [q₀, hq.symm]]
+      have hcol : (decodeCol j).val < 3 * m := (decodeCol j).isLt
+      simp only [dite_true, q₀, ite_true, Int.one_mul, block23, h.1, h.2.1, h.2.2, hcol, and_self, matOfVec]
+    · next h =>
+      rw [finSumZ_eq_zero (m * m) _ fun q => by simp]
+      simp only [block23]
+      by_cases hr : m ≤ (decodeRow j).val ∧ (decodeRow j).val < 2 * m
+      · have hc : ¬ (2 * m ≤ (decodeCol j).val ∧ (decodeCol j).val < 3 * m) := fun hc => h ⟨hr.1, hr.2, hc.1⟩
+        rw [dite_eq_left hr, dite_eq_right hc]
+      · rw [dite_eq_right hr]
+  change finSumZ ((3 * m) * (3 * m))
+    (fun l => decC k l * vecOfMat (3 * m)
+      (IntMat.comm (matOfVec (3 * m) (fun i => finSumZ (m * m) (fun p => encA i p * a p)))
+                   (matOfVec (3 * m) (fun j => finSumZ (m * m) (fun q => encB j q * b q)))) l) =
+    vecOfMat m (IntMat.mul (matOfVec m a) (matOfVec m b)) k
+  rw [hA, hB, matOfVec_vecOfMat, matOfVec_vecOfMat]
+  let kr := decodeRow k
+  let kc := decodeCol k
+  let l₀ : Fin ((3 * m) * (3 * m)) :=
+    encodeIdx ⟨kr.val, by omega⟩ ⟨2 * m + kc.val, by omega⟩
+  rw [finSumZ_single l₀ _ fun l hl => by dsimp only [decC]; simp [kr, kc, l₀, hl.symm]]
+  have hdec : decC k l₀ = 1 := by dsimp only [decC]; simp [kr, kc, l₀]
+  rw [hdec, Int.one_mul]
+  change vecOfMat (3 * m) (IntMat.comm (block12 (matOfVec m a)) (block23 (matOfVec m b))) l₀ = _
+  simp only [vecOfMat, l₀, decodeRow_encodeIdx, decodeCol_encodeIdx]
+  exact block_comm_12_23 (matOfVec m a) (matOfVec m b) kr kc
+
+/-- Product of the denominators of a finite vector of rationals (always strictly positive). -/
+private def ratDenProd : (k : Nat) → (Fin k → Rat) → Nat
+  | 0, _ => 1
+  | k + 1, f => (f 0).den * ratDenProd k (fun j => f j.succ)
+
+private theorem ratDenProd_pos : ∀ (k : Nat) (f : Fin k → Rat), 0 < ratDenProd k f
+  | 0, _ => Nat.zero_lt_one
+  | k + 1, f => Nat.mul_pos (f 0).den_pos (ratDenProd_pos k (fun j => f j.succ))
+
+private theorem dvd_ratDenProd : ∀ (k : Nat) (f : Fin k → Rat) (j : Fin k),
+    (f j).den ∣ ratDenProd k f
+  | 0, _, j => j.elim0
+  | k + 1, f, j => by
+    cases j using Fin.cases with
+    | zero => exact Nat.dvd_mul_right _ _
+    | succ j' => exact Nat.dvd_trans (dvd_ratDenProd k (fun x => f x.succ) j') (Nat.dvd_mul_left _ _)
+
+private theorem rat_cast_clearDen (D : Nat) (q : Rat) (hdvd : q.den ∣ D) :
+    ((q.num * ((D / q.den : Nat) : Int) : Int) : Rat) = (D : Rat) * q := by
+  obtain ⟨t, ht⟩ := hdvd
+  have hD : D / q.den = t := by
+    rw [ht, Nat.mul_div_cancel_left t q.den_pos]
+  rw [hD, ht]
+  have hqd : (q.den : Rat) ≠ 0 := by
+    exact_mod_cast q.den_nz
+  have hmul : q * (q.den : Rat) = (q.num : Rat) := by
+    have hqeq : q = (q.num : Rat) / ((q.den : Int) : Rat) := by
+      calc q = mkRat q.num q.den := (Rat.mkRat_self q).symm
+        _ = Rat.divInt q.num (q.den : Int) := (Rat.divInt_ofNat q.num q.den).symm
+        _ = (q.num : Rat) / ((q.den : Int) : Rat) := Rat.divInt_eq_div q.num (q.den : Int)
+    have hstep : q * (q.den : Rat) = ((q.num : Rat) / ((q.den : Int) : Rat)) * (q.den : Rat) :=
+      congrArg (· * (q.den : Rat)) hqeq
+    rw [hstep]
+    have hden : ((q.den : Int) : Rat) = (q.den : Rat) := rfl
+    rw [hden, Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel _ hqd, Rat.mul_one]
+  have hcast_nat : ((q.den * t : Nat) : Rat) = (q.den : Rat) * (t : Rat) := by
+    simp [Rat.mul_def]
+  calc
+    ((q.num * (t : Int) : Int) : Rat) = (q.num : Rat) * ((t : Int) : Rat) := Rat.intCast_mul _ _
+    _ = (q * (q.den : Rat)) * (t : Rat) := by rw [hmul]; rfl
+    _ = ((q.den * t : Nat) : Rat) * q := by
+        rw [hcast_nat]
+        grind
+
+private theorem finSumZ_prefix_zero : ∀ {N : Nat} (k : Nat) (hk : k ≤ N) (f : Fin N → Int),
+    (∀ p : Fin N, k ≤ p.val → f p = 0) →
+    finSumZ N f = finSumZ k (fun j => f ⟨j.val, Nat.lt_of_lt_of_le j.isLt hk⟩)
+  | N, 0, _, f, hzero => by
+    rw [finSumZ]
+    exact finSumZ_eq_zero N f fun p => hzero p (Nat.zero_le _)
+  | 0, k + 1, hk, _, _ => by omega
+  | N + 1, k + 1, hk, f, hzero => by
+    rw [finSumZ, finSumZ]
+    congr 1
+    exact finSumZ_prefix_zero k (by omega) (fun j => f j.succ) fun p hp =>
+      hzero p.succ (by simp; omega)
+
+/-- **Dimension obstruction for linear containment**: if `law` linearly contains `coordMatMulLaw m`,
+    then `law.dA` must be at least `m * m`. Linear encoders cannot pack an `m × m` matrix into fewer
+    coordinates without creating a nontrivial kernel element. -/
+theorem linearContains_matMul_le_dim {law : CoordBilinearLaw} {m : Nat}
+    (r : LinearContains law (coordMatMulLaw m)) : m * m ≤ law.dA := by
+  apply Classical.byContradiction
+  intro hlt
+  have hle : law.dA + 1 ≤ m * m := by omega
+  let A_sys : Fin law.dA → Fin (law.dA + 1) → Rat :=
+    fun i j => (r.encA i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩ : Rat)
+  obtain ⟨v, ⟨j0, hj0⟩, hv⟩ := homog_system_nontrivial law.dA A_sys
+  let D : Nat := ratDenProd (law.dA + 1) v
+  have hDpos : 0 < D := ratDenProd_pos (law.dA + 1) v
+  let a : Fin (m * m) → Int := fun p =>
+    if hp : p.val < law.dA + 1 then
+      let j : Fin (law.dA + 1) := ⟨p.val, hp⟩
+      (v j).num * ((D / (v j).den : Nat) : Int)
+    else 0
+  let p0 : Fin (m * m) := ⟨j0.val, Nat.lt_of_lt_of_le j0.isLt hle⟩
+  have ha0 : a p0 ≠ 0 := by
+    intro heq
+    have hcast : ((a p0 : Int) : Rat) = 0 := by rw [heq]; rfl
+    have hcl : ((a p0 : Int) : Rat) = (D : Rat) * v j0 := by
+      dsimp only [a, p0]
+      rw [dite_eq_left j0.isLt]
+      exact rat_cast_clearDen D (v j0) (dvd_ratDenProd (law.dA + 1) v j0)
+    rw [hcl] at hcast
+    have hDne : (D : Rat) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hDpos)
+    have hmul0 := Rat.mul_eq_zero.mp hcast
+    rcases hmul0 with hD0 | hv0
+    · exact hDne hD0
+    · exact hj0 hv0
+  have henc0 : ∀ i : Fin law.dA, finSumZ (m * m) (fun p => r.encA i p * a p) = 0 := by
+    intro i
+    have hpref : finSumZ (m * m) (fun p => r.encA i p * a p) =
+        finSumZ (law.dA + 1) (fun j => r.encA i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩ *
+          a ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩) :=
+      finSumZ_prefix_zero (law.dA + 1) hle _ fun p hp => by
+        have hnot : ¬ (p.val < law.dA + 1) := by omega
+        dsimp only [a]
+        rw [dite_eq_right hnot, Int.mul_zero]
+    have hq : ((finSumZ (m * m) (fun p => r.encA i p * a p) : Int) : Rat) = 0 := by
+      rw [hpref, finSumZ_cast_rat]
+      have hsum : finSumQ (law.dA + 1) (fun j =>
+          ((r.encA i ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩ *
+            a ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩ : Int) : Rat)) =
+          (D : Rat) * finSumQ (law.dA + 1) (fun j => A_sys i j * v j) := by
+        rw [← finSumQ_mul_left]
+        apply finSumQ_congr
+        intro j
+        have ha_j : ((a ⟨j.val, Nat.lt_of_lt_of_le j.isLt hle⟩ : Int) : Rat) = (D : Rat) * v j := by
+          dsimp only [a]
+          rw [dite_eq_left j.isLt]
+          exact rat_cast_clearDen D (v j) (dvd_ratDenProd (law.dA + 1) v j)
+        rw [Rat.intCast_mul, ha_j]
+        dsimp only [A_sys]
+        grind
+      rw [hsum, hv i, Rat.mul_zero]
+    exact Rat.intCast_inj.mp hq
+  let idMat : IntMat m := fun i j => if i = j then 1 else 0
+  let idVec : Fin (m * m) → Int := vecOfMat m idMat
+  have heval_a : (coordMatMulLaw m).eval a idVec p0 = a p0 := by
+    change vecOfMat m (IntMat.mul (matOfVec m a) (matOfVec m (vecOfMat m idMat))) p0 = a p0
+    rw [matOfVec_vecOfMat]
+    dsimp only [vecOfMat, IntMat.mul]
+    rw [finSumZ_single (decodeCol p0) _ fun j hj => by
+      dsimp only [idMat]; simp [hj]]
+    dsimp only [idMat]
+    simp only [ite_true, Int.mul_one]
+    dsimp only [matOfVec]
+    rw [encodeIdx_decode]
+  have heval_zero : (coordMatMulLaw m).eval (fun _ => 0) idVec p0 = 0 := by
+    change vecOfMat m (IntMat.mul (matOfVec m (fun _ => 0)) (matOfVec m (vecOfMat m idMat))) p0 = 0
+    dsimp only [vecOfMat, IntMat.mul, matOfVec]
+    exact finSumZ_eq_zero m _ fun j => Int.zero_mul _
+  have hsame : (coordMatMulLaw m).eval a idVec p0 = (coordMatMulLaw m).eval (fun _ => 0) idVec p0 := by
+    rw [← r.sound a idVec p0, ← r.sound (fun _ => 0) idVec p0]
+    dsimp only [coordMatMulLaw]
+    have harg : (fun i => finSumZ (m * m) (fun p => r.encA i p * a p)) =
+        (fun i => finSumZ (m * m) (fun p => r.encA i p * (0 : Int))) := by
+      funext i
+      rw [henc0 i]
+      exact (finSumZ_eq_zero (m * m) _ fun p => Int.mul_zero _).symm
+    rw [harg]
+  rw [heval_a, heval_zero] at hsame
+  exact ha0 hsame
+
 end WholeAndCuts
 
 #print axioms WholeAndCuts.tripod_amhm_gap_identity
@@ -1672,3 +2075,12 @@ end WholeAndCuts
 #print axioms WholeAndCuts.commLaw_contains_matMul
 #print axioms WholeAndCuts.commLaw_lower_bound
 #print axioms WholeAndCuts.rankDecomp_pullback_exact
+#print axioms WholeAndCuts.decodeRow_encodeIdx
+#print axioms WholeAndCuts.decodeCol_encodeIdx
+#print axioms WholeAndCuts.encodeIdx_decode
+#print axioms WholeAndCuts.matOfVec_vecOfMat
+#print axioms WholeAndCuts.vecOfMat_matOfVec
+#print axioms WholeAndCuts.linear_contains_trans
+#print axioms WholeAndCuts.linear_syllogism_lower_bound
+#print axioms WholeAndCuts.coordCommLaw_linearContains_matMul
+#print axioms WholeAndCuts.linearContains_matMul_le_dim

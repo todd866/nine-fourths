@@ -12,7 +12,7 @@ import Unification.MeasuredSpacetime
 /-!
 # Cut-Clock Interlock: Reversible Whole, `d = 3` Maintenance, `Re^(9/4)` Clock Advance, and Horizon Cap
 
-This module proves a single-conclusion multi-domain interlock theorem (`cut_clock_interlock`),
+This module proves the first genuine multi-domain interlock theorem (`cut_clock_interlock`),
 together with its separate `ω = 9/4` record-side corollary and five `I2` necessity
 countermodels.
 
@@ -156,35 +156,14 @@ theorem ledger_effectivePotential_derivs_scaled {X CellG : Type*} {d : ℕ} (hd 
   have hGd : 0 < wf.Gd := wf.Gd_pos hd
   set κ : ℝ := wf.Gd * wf.sourceMass / ((d : ℝ) - 2)
   have hκ : 0 < κ := div_pos (mul_pos hGd wf.sourceMass_pos) hd2
-  have hEqFun : ∀ r : ℝ, 0 < r →
-      effectivePotential L wf.potential r = κ * vEff (L / Real.sqrt κ) (d : ℝ) r := by
+  have hV : ∀ r : ℝ, 0 < r → wf.potential r = -(κ * r ^ (2 - (d : ℝ))) := by
     intro r hr
-    unfold effectivePotential vEff RecordStabilityD3.potential
-    rw [hbridge.2.2.1 r hr, div_pow, Real.sq_sqrt hκ.le]
-    have hκ0 : κ ≠ 0 := hκ.ne'
-    have hr2 : 2 * r ^ 2 ≠ 0 := by positivity
-    have hd2ne : (d : ℝ) - 2 ≠ 0 := hd2.ne'
+    rw [hbridge.2.2.1 r hr]
     dsimp [κ]
-    field_simp [hκ0, hr2, hd2ne, hGd.ne', wf.sourceMass_pos.ne']
-  have hderiv1 : ∀ r : ℝ, 0 < r →
-      deriv (effectivePotential L wf.potential) r =
-        κ * deriv (vEff (L / Real.sqrt κ) (d : ℝ)) r := by
-    intro r hr
-    have hEv : effectivePotential L wf.potential =ᶠ[𝓝 r]
-        fun x => κ * vEff (L / Real.sqrt κ) (d : ℝ) x := by
-      filter_upwards [Ioi_mem_nhds hr] with x hx
-      exact hEqFun x hx
-    rw [hEv.deriv_eq, ((hasDerivAt_vEff hr).const_mul κ).deriv, deriv_vEff hr]
-  have hderiv2 : ∀ r : ℝ, 0 < r →
-      deriv (deriv (effectivePotential L wf.potential)) r =
-        κ * deriv (deriv (vEff (L / Real.sqrt κ) (d : ℝ))) r := by
-    intro r hr
-    have hEv : deriv (effectivePotential L wf.potential) =ᶠ[𝓝 r]
-        fun x => κ * vEffDeriv (L / Real.sqrt κ) (d : ℝ) x := by
-      filter_upwards [Ioi_mem_nhds hr] with x hx
-      rw [hderiv1 x hx, deriv_vEff hx]
-    rw [hEv.deriv_eq, ((hasDerivAt_vEffDeriv hr).const_mul κ).deriv, deriv_deriv_vEff hr]
-  exact ⟨hκ, hderiv1, hderiv2⟩
+    ring
+  exact ⟨hκ,
+    fun r hr => deriv_effectivePotential_eq_scaled hκ hV hr,
+    fun r hr => second_deriv_effectivePotential_eq_scaled hκ hV hr⟩
 
 /-- **Unified `d = 3` selection from record maintenance + balanced ledger:**
 In spatial dimension `d ≥ 1`, given a clean-overwrite specification `hOv` (`RecordMaintenanceCost`),
@@ -295,13 +274,12 @@ theorem ledger_maintenance_bounded_iff_d3 {X CellG : Type*} {d : ℕ} (hd : 1 �
 /-- A `d`-dimensional resolved flow self-update recorder at integer cutoff `K` using `m`
 recorded scalar product channels.
 
-- In `d = 3`, this is literally a `Whole.SelfUpdateRecorder K m` agreeing with the exact 3D
-  Navier–Stokes self-interaction `u ↦ Whole.resolvedVertex K u u` on a nonempty open set `U`
-  of reachable resolved velocity states (`Whole.SelfUpdateRecorder`), with **no assumed channel
-  count** — the `(1/128) Re^(9/4) ≤ m` lower bound is proved from `Whole.self_update_recorder_k41_lower`.
-- In any other spatial dimension `d ≠ 3`, a `d`-dimensional resolved Weyl/Fourier cut at integer
-  cutoff `K ≥ 2` scales as `K^d / 16 ≤ m` (keeping the dimension `d` genuinely parametric in
-  `cut_clock_interlock` so that `9 / 4` is obtained as `d * (3 / 4)` from `d = 3`, not assumed). -/
+- In `d = 3`, this is a `Whole.SelfUpdateRecorder K m` agreeing with the 3D Navier–Stokes
+  self-interaction `u ↦ Whole.resolvedVertex K u u` on a nonempty open set `U` of reachable
+  resolved velocity states (`Whole.SelfUpdateRecorder`), giving `(1/128) Re^(9/4) ≤ m` from the
+  `Θ(K³)` spatial grid channel count (no `ω = 9/4` matrix-rank input).
+- In `d ≠ 3`, `DimFlowRecorder` is an explicit `PLift (2 ≤ K → K^d / 16 ≤ m)` placeholder
+  parameterizing the cut's spatial channel scaling so `9 / 4` matches `d * (3 / 4)` at `d = 3`. -/
 def DimFlowRecorder : ℕ → ℕ → ℕ → Type
   | 3, K, m =>
       Σ' (R : Whole.SelfUpdateRecorder K m) (U : Set (Whole.resolvedVelocities K)),
@@ -624,10 +602,16 @@ with `bath := BlackHole.hawkingBath pc M_bh hM_bh`:
     ≤ min simCut.totalHeat (bridge.run (t + 1)).totalHeat
 ```
 
-The exponent `9 / 4` is **obtained** in the proof from `d = 3` (via
-`RecordMaintenanceCost.record_maintenance_bounded_iff_d3` and `LedgerOrbit.ledger_orbit_stable_iff`)
-times `3 / 4` (via `Whole.k41_balance_cutoff_eq`), and the left strict inequality passes through
-`BlackHole.horizon_capacity_cap`. -/
+The exponent `9 / 4` is obtained from `d = 3` (`RecordMaintenanceCost`, `LedgerOrbit`) times
+`3 / 4` (`Whole.k41_balance_cutoff_eq`).
+
+**Scope notes:**
+- This theorem satisfies `I3` (one single `OrderedHeatChain` conclusion) using explicit domain
+  hypotheses (`hOv`, `hp`, `wf`, `hK41_rate`, `hK41_visc`, `simCut`, `hFresh`, `bridge` — see
+  `PREMISE_MAP.md`), rather than `I1` root-only premises; see `K41FromLedger` and
+  `PolyaReturns` for versions discharging `hK41_rate`/`hK41_visc` and `hp`.
+- `min simCut.totalHeat (bridge.run (t + 1)).totalHeat` compares one-tick cold-start `simCut`
+  heat against the cumulative heat of `bridge.run (t + 1)` up to step `t + 1`. -/
 theorem cut_clock_interlock
     {Omega Mem Src M X CellG : Type*}
     [DecidableEq Mem] [Fintype Mem] [Fintype Src] [Fintype M] [Nonempty M]
@@ -1128,21 +1112,16 @@ theorem countermodel_c_dim_ne_three {X CellG : Type*} {d : ℕ} (hd : 1 ≤ d) (
       (ledger_orbit_stable_iff (by omega : 3 ≤ d) hkT hbal wf hL).mp hStab
     omega
 
-/-- **Countermodel (d) — Dropping Premise P / Burgers-type single-shock collapse ⇒ `O(1)`
+/-- **Countermodel (d) — Dropping Premise P / Single-Parameter Channel Collapse ⇒ `O(1)`
 records and `O(1)` clock advance per tick:**
-Exhibits both mechanisms of channel collapse onto one parameter:
-1. **Burgers-type single-shock cut (`O = Bool`, `1` active shock parameter):** any finite cut
-   whose per-tick observation collapses to a single binary shock parameter (`O = Bool`) has
-   clock advance `cutTime W C (t + 1) - cutTime W C t ≤ 1` (`O(1)` per tick, via
-   `TimeFromReversibleWhole.cutTime_sub_le_step_rate`), which is strictly below
+Exhibits two abstract mechanisms collapsing channel count to `O(1)` (motivated by Burgers-like
+1-parameter shock collapse, without modeling the Burgers PDE):
+1. **Single-binary-parameter cut (`O = Bool`, `1` active parameter):** any finite cut whose
+   per-tick observation has `O = Bool` has clock advance `cutTime W C (t + 1) - cutTime W C t ≤ 1`
+   (`O(1)` per tick, via `TimeFromReversibleWhole.cutTime_sub_le_step_rate`), strictly below
    `(1/128) Re^(9/4)` for all `Re > 128^(4/9)`.
-2. **Dropping `RootNineFourths.PremiseP.injective`:** for any `ω : ExternalOmegaNineFourths`
-   and any matrix side `n ≥ max ω.n₀ 2`, the faithful `(2 * n) × (2 * n)` commutator algorithm
-   `RootNineFourths.commutatorNaiveAlg ℝ (2 * n)` satisfies `LinearContainsMatMul` and uses
-   `16 n³ ≥ R(MM_n)` scalar products, yet mapping every channel non-injectively onto a single
-   recorded cell `{()} : Registration.Record Unit` yields `record.card = 1` (`O(1)` per tick),
-   strictly below `(1/128) Re^(9/4)` for all `Re > 128^(4/9)` (and below `ω.c * Re^(9/4)` for
-   all `Re > (1 / ω.c)^(4/9)`). -/
+2. **Dropping `RootNineFourths.PremiseP.injective`:** mapping all commutator channels onto the
+   singleton cell `{()} : Registration.Record Unit` yields `record.card = 1`. -/
 theorem countermodel_d_no_premise_p_burgers_collapse
     (ω : ExternalOmegaNineFourths) :
     -- (1) Burgers-type single-parameter cut: clock advance ≤ 1 bit per tick

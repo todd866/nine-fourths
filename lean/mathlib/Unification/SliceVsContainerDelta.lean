@@ -214,7 +214,10 @@ theorem horizon_trilemma_no_go {Cell : Type*}
   linarith
 
 /-- If 4D matter-energy is conserved (`continuityLeak = 0`) and `0 ≤ σ_irr`, then
-    `Λ_eff` cannot increase (`deriv (effectiveLambda U) t ≤ 0`, and strictly `< 0` if `0 < σ_irr`). -/
+    `Λ_eff` cannot increase (`deriv (effectiveLambda U) t ≤ 0`, and strictly `< 0` if `0 < σ_irr`).
+    *(Terminology note: "thawing" in the theorem name refers to non-phantom `w_DE ≥ -1`;
+    constant `ε` yields freezing `w_DE'(a) < 0` in Part 1C, whereas thawing `dw/da > 0` requires
+    growing `ε(t)` in `dynamic_slice_cpl_slope_and_mirage_exact`.)* -/
 theorem conserved_matter_forces_thawing_lambda {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -239,10 +242,11 @@ theorem conserved_matter_forces_thawing_lambda {Cell : Type*}
       positivity
     linarith
 
-/-- **Thawing Dark Energy EOS Theorem:** Under conserved 4D matter (`continuityLeak = 0`) and
-    `0 < Λ_eff`, non-equilibrium horizon registration forces
+/-- **Non-Phantom Dark Energy EOS Theorem (`w_DE ≥ -1`):** Under conserved 4D matter
+    (`continuityLeak = 0`) and `0 < Λ_eff`, non-equilibrium horizon registration forces
     `w_DE = -1 + (σ_irr / (H N_A)) / (3 Ω_Λ) ≥ -1` (strictly `> -1` for `0 < σ_irr`),
-    forbidding late-time phantom crossing (`w_DE < -1`). -/
+    forbidding late-time phantom crossing (`w_DE < -1`).
+    *(Audit terminology note: this proves non-phantom `w_DE ≥ -1`, not thawing `dw/da > 0`.)* -/
 theorem thawing_eos_exact_and_ge_neg_one {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -361,9 +365,10 @@ theorem ckn_bulk_to_horizon_vanishes (C ℓP : ℝ) (hℓP : 0 < ℓP) :
 
 /-! ### Part 2: Green–Wald Container Deceleration vs. Schur-Complement Slice Softening & Non-Closure -/
 
-/-- **Green–Wald Container Deceleration:** Any traceless weak-energy-condition 4D turbulent
-    backreaction (`p_eff = ρ_eff / 3`, `0 ≤ ρ_eff`) has `ρ_eff + 3 p_eff = 2 ρ_eff ≥ 0` and
-    gives a nonpositive (strictly negative when `0 < ρ_eff`) Raychaudhuri shift. -/
+/-- **Traceless WEC Container Sign Inequality (motivated by Green–Wald 2011):** Any traceless
+    weak-energy-condition fluid (`p_eff = ρ_eff / 3`, `0 ≤ ρ_eff`) has `ρ_eff + 3 p_eff = 2 ρ_eff ≥ 0`
+    and negative prefactor `-(4πG/3)(ρ_eff + 3 p_eff) ≤ 0`. *(Scope note: algebraic sign identity
+    only; does not formalize the Burnett / Green–Wald high-frequency GR limit.)* -/
 theorem green_wald_container_decelerates {G ρ_eff p_eff : ℝ}
     (hG : 0 < G) (hρ : 0 ≤ ρ_eff) (htrace : p_eff = ρ_eff / 3) :
     ρ_eff + 3 * p_eff = 2 * ρ_eff ∧
@@ -419,9 +424,9 @@ theorem schur_complement_strict_softening {ι κ : Type*} [Fintype ι] [Fintype 
     simpa using hinv.dotProduct_mulVec_pos hcoupl
   linarith
 
-/-- **Sign Split (Slice vs. Container):** Under nonzero unread coupling (`M_XYᵀ *ᵥ x ≠ 0`) and
-    nonzero traceless WEC 4D turbulence (`0 < ρ_eff`), the Schur slice shift is strictly negative
-    while the 4D container's active gravitational density `ρ_eff + 3 p_eff` is strictly positive. -/
+/-- **Sign-Split Juxtaposition (Slice vs. Container):** Juxtaposes negative Schur-complement
+    shift of a coupled quadratic block `M` (`xᵀ S x - xᵀ M_XX x < 0`) with positive 4D
+    traceless WEC density `ρ_eff + 3 p_eff > 0` (abstract algebraic comparison on separate objects). -/
 theorem slice_vs_container_sign_split {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (M_XX : Matrix ι ι ℝ) (M_XY : Matrix ι κ ℝ) {M_YY : Matrix κ κ ℝ}
     (hYY : M_YY.PosDef) {x : ι → ℝ} (hcoupl : M_XYᵀ *ᵥ x ≠ 0)
@@ -1012,12 +1017,9 @@ theorem vacuumSlice_exact_dynamics (pc : BlackHole.PhysicalConstants)
 
 /-! ### Part 2B: Gauss–Codazzi Slice Weyl Projection Reversal vs. Green–Wald Container -/
 
-/-- **Gauss–Codazzi Slice Weyl Reversal vs. Green–Wald Container:**
-    A projected bulk Weyl ("dark radiation") term `E_{μν}` on a 4D slice shares traceless
-    scaling `p_E = ρ_E / 3`, yet because it is projected rather than a local 4D fluid it is
-    not constrained by the 4D weak energy condition (`ρ_E < 0` admissible). Consequently,
-    `ρ_E + 3 p_E = 2 ρ_E < 0` produces a strictly positive Raychaudhuri acceleration assist,
-    strictly opposite in sign to any Green–Wald 4D container (`ρ_GW ≥ 0`). -/
+/-- **Sign-Reversal Inequality (Bulk Weyl vs. WEC):** For `ρ_E < 0 ≤ ρ_GW` and traceless
+    `p = ρ / 3`, `-(4πG/3)(ρ_GW + 3 p_GW) ≤ 0 < -(4πG/3)(ρ_E + 3 p_E)`. *(Scope note: algebraic sign
+    comparison only; does not formalize the Gauss–Codazzi brane projection equations.)* -/
 theorem gaussCodazzi_weyl_reverses_greenWald {G ρ_E p_E ρ_GW p_GW : ℝ}
     (hG : 0 < G) (hE_neg : ρ_E < 0) (htrace_E : p_E = ρ_E / 3)
     (hGW_nonneg : 0 ≤ ρ_GW) (htrace_GW : p_GW = ρ_GW / 3) :
@@ -1464,17 +1466,11 @@ theorem dynamic_omegaLambda_log_deriv {Cell : Type*}
     ring
   exact ⟨hOm_deriv, hlog1, hlog2⟩
 
-/-- **Dynamic `ε(t)` Thawing Criterion & CPL Phantom-Mirage Theorem:**
-    When `ε(t) > 0` varies with fractional e-fold rate `p_eff := ε'(t) / (H(t) ε(t))`
-    along a conserved-dust FLRW slice (`continuityLeak = 0`, `p = 0`, `Λ_eff > 0`),
-    defining `w_fn s := -1 + ε s / (3 Ω_Λ(s))`, `w₀ := w_fn t`, and CPL slope
-    `wₐ := -(deriv w_fn t / H(t))`:
-    1. `w₀ = effectiveDarkEnergyEOS U t` and `-1 < w₀` (strictly non-phantom);
-    2. exact slope `wₐ = -(1 + w₀) * (p_eff + 3 w₀ (1 - Ω_Λ))`;
-    3. thawing (`wₐ < 0`) **iff** `p_eff > -3 w₀ (1 - Ω_Λ)`;
-    4. CPL phantom-mirage (`w₀ + wₐ < -1`) **iff** `p_eff > 1 - 3 w₀ (1 - Ω_Λ)`;
-    5. above the mirage threshold, `-1 < w₀ ∧ wₐ < 0 ∧ w₀ + wₐ < -1` hold simultaneously
-       even though `w_fn s > -1` at every instant where `ε s > 0` and `Ω_Λ(s) > 0`. -/
+/-- **Dynamic `ε(t)` Thawing Criterion & CPL Phantom-Mirage Theorem (Pointwise Proxy `w_fn`):**
+    *(Scope note: Because `hBalance` and `hcont` are assumed here only at a single
+    instant `t`, `w_fn s := -1 + ε s / (3 Ω_Λ(s))` agrees with `effectiveDarkEnergyEOS U` at `s = t`
+    rather than on a neighborhood `𝓝 t`. See `dynamic_slice_cpl_slope_and_mirage_exact` below for
+    the exact neighborhood version differentiating `effectiveDarkEnergyEOS U` itself.)* -/
 theorem dynamic_slice_cpl_slope_and_mirage {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -1567,6 +1563,74 @@ theorem dynamic_slice_cpl_slope_and_mirage {Cell : Type*}
   refine ⟨hw0_gt, ?_, hmirage_iff.mpr hmir⟩
   exact hthaw_iff.mpr (by linarith)
 
+/-- **Exact Neighborhood Dynamic `ε(t)` Thawing & CPL Mirage (`dynamic_slice_cpl_slope_and_mirage_exact`):**
+When the horizon balance, temperature matching, and matter conservation hold in a neighborhood `𝓝 t`
+(with `ε > 0`, `Λ_eff > 0`, and `p = 0` at `t`), `effectiveDarkEnergyEOS U =ᶠ[𝓝 t] w_fn`, so
+`deriv (effectiveDarkEnergyEOS U) t = deriv w_fn t`, and `wₐ = -(deriv (effectiveDarkEnergyEOS U) t / H(t))`
+differentiates the actual effective equation of state `effectiveDarkEnergyEOS U` itself. -/
+theorem dynamic_slice_cpl_slope_and_mirage_exact {Cell : Type*}
+    {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
+    (reg : ℝ → Registration.Registrar Cell)
+    (hTempLocal : ∀ᶠ s in 𝓝 t, (reg s).kT = (Cosmology.apparentBath U.toFLRWHistory s).kT)
+    (ε : ℝ → ℝ) {ε' : ℝ} (hε_deriv : HasDerivAt ε ε' t) (hε_pos : 0 < ε t)
+    (hBalanceLocal : ∀ᶠ s in 𝓝 t,
+      (reg s).minHeat (deriv (Cosmology.apparentBits U.toFLRWHistory) s) =
+        Cosmology.apparentHeatFlux U.toFLRWHistory s +
+          (reg s).minHeat (ε s * (U.H s * Cosmology.apparentBits U.toFLRWHistory s)))
+    (hcontLocal : ∀ᶠ s in 𝓝 t, continuityLeak U s = 0)
+    (hp : U.p t = 0)
+    (hLam : 0 < effectiveLambda U t) :
+    let w₀ : ℝ := effectiveDarkEnergyEOS U t
+    let wₐ : ℝ := -(deriv (effectiveDarkEnergyEOS U) t / U.H t)
+    let p_eff : ℝ := ε' / (U.H t * ε t)
+    (-1 < w₀) ∧
+    wₐ = -(1 + w₀) * (p_eff + 3 * w₀ * (1 - omegaLambda U t)) ∧
+    (wₐ < 0 ↔ -3 * w₀ * (1 - omegaLambda U t) < p_eff) ∧
+    (w₀ + wₐ < -1 ↔ 1 - 3 * w₀ * (1 - omegaLambda U t) < p_eff) ∧
+    (1 - 3 * w₀ * (1 - omegaLambda U t) < p_eff → -1 < w₀ ∧ wₐ < 0 ∧ w₀ + wₐ < -1) := by
+  have hε_cont : ContinuousAt ε t := hε_deriv.continuousAt
+  have hε_ev : ∀ᶠ s in 𝓝 t, 0 < ε s := hε_cont.eventually (Ioi_mem_nhds hε_pos)
+  have hLam_cont : ContinuousAt (effectiveLambda U) t := by
+    have hH : DifferentiableAt ℝ U.H t := (U.hH_deriv t).differentiableAt
+    have hρ : DifferentiableAt ℝ U.ρ t := (U.hρ_deriv t).differentiableAt
+    have hdiff : DifferentiableAt ℝ (effectiveLambda U) t := by
+      unfold effectiveLambda
+      exact (((hH.pow 2).sub (hρ.const_mul _)).const_mul _)
+    exact hdiff.continuousAt
+  have hLam_ev : ∀ᶠ s in 𝓝 t, 0 < effectiveLambda U s :=
+    hLam_cont.eventually (Ioi_mem_nhds hLam)
+  have hEq : effectiveDarkEnergyEOS U =ᶠ[𝓝 t]
+      (fun s => -1 + ε s / (3 * omegaLambda U s)) := by
+    filter_upwards [hTempLocal, hBalanceLocal, hcontLocal, hε_ev, hLam_ev] with s hTs hBs hCs hεs hLs
+    have hσs : 0 ≤ ε s * (U.H s * Cosmology.apparentBits U.toFLRWHistory s) := by
+      have hH := U.hH_pos s
+      have hb := apparentBits_pos U.toFLRWHistory s
+      positivity
+    have heos := (thawing_eos_exact_and_ge_neg_one U s (reg s) hTs hσs hBs hCs hLs).1
+    have hHne : U.H s ≠ 0 := (U.hH_pos s).ne'
+    have hbne : Cosmology.apparentBits U.toFLRWHistory s ≠ 0 :=
+      (apparentBits_pos U.toFLRWHistory s).ne'
+    rw [heos]
+    field_simp [hHne, hbne]
+  have hderiv_eq :
+      deriv (effectiveDarkEnergyEOS U) t =
+        deriv (fun s => -1 + ε s / (3 * omegaLambda U s)) t :=
+    hEq.deriv_eq
+  have hT_t : (reg t).kT = (Cosmology.apparentBath U.toFLRWHistory t).kT := hTempLocal.self_of_nhds
+  have hB_t :
+      (reg t).minHeat (deriv (Cosmology.apparentBits U.toFLRWHistory) t) =
+        Cosmology.apparentHeatFlux U.toFLRWHistory t +
+          (reg t).minHeat (ε t * (U.H t * Cosmology.apparentBits U.toFLRWHistory t)) :=
+    hBalanceLocal.self_of_nhds
+  have hC_t : continuityLeak U t = 0 := hcontLocal.self_of_nhds
+  have hbase :=
+    dynamic_slice_cpl_slope_and_mirage U t (reg t) hT_t ε hε_deriv hε_pos hB_t hC_t hp hLam
+  have hw0_eq : effectiveDarkEnergyEOS U t = -1 + ε t / (3 * omegaLambda U t) :=
+    hbase.1.1.symm
+  dsimp only at hbase ⊢
+  rw [hw0_eq, hderiv_eq]
+  exact ⟨hbase.1.2, hbase.2⟩
+
 end
 
 end Unification.SliceVsContainerDelta
@@ -1604,3 +1668,4 @@ end Unification.SliceVsContainerDelta
 #print axioms Unification.SliceVsContainerDelta.matterSlice_freezing_and_attractors
 #print axioms Unification.SliceVsContainerDelta.dynamic_omegaLambda_log_deriv
 #print axioms Unification.SliceVsContainerDelta.dynamic_slice_cpl_slope_and_mirage
+#print axioms Unification.SliceVsContainerDelta.dynamic_slice_cpl_slope_and_mirage_exact

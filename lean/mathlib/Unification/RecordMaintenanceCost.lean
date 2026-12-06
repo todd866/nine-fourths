@@ -9,6 +9,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Unification.Polya
 import Unification.RecordPrice
 import Unification.RecordStabilityD3
 import Unification.TimeFromReversibleWhole
@@ -16,78 +17,69 @@ import Unification.TimeFromReversibleWhole
 /-!
 # Record Maintenance Cost and Spatial Dimension `d = 3`
 
-Rather than proving random-walk transience (`Unification.RecordStabilityD3`) and Ehrenfest orbital
-stability (`Unification.RecordLocalityD3`) side by side and conjoining bare dimension predicates (`transient d := 2 < d`,
-`boundStable d := d < 4`), we define **one** thermodynamic maintenance quantity —
-`maintenanceBits` (expected bit erasures required by a finite-resolution cut to keep one record
-over a discrete horizon `N`, and its Landauer heat floor `maintenanceHeat = k_B T ln 2 · maintenanceBits`)
-— and prove that maintaining a record at bounded heat requires `d = 3` from both sides through
-that single quantity.
+This module combines Pólya recurrence (`Unification.Polya`) and Ehrenfest/Green's-function orbital
+stability (`Unification.RecordStabilityD3`) in a shared thermodynamic currency (`k_B T ln 2`):
+`maintenanceBits` sums the expected bit erasures from (i) diffusive overwrites (`overwriteBits`)
+and (ii) radial phase-space spreading refreshes (`instabilityBits`), with Landauer heat floor
+`maintenanceHeat = k_B T ln 2 · maintenanceBits`.
 
-## Cuts, records, and CONJECTURE status
+## Honest scope, additive-channel structure, and CONJECTURE status
 
-All theorems proved here are mathematical statements about **finite-resolution cuts, records,
-and thermodynamic erasure bounds**. Nothing is claimed about an infinite whole "running an
-algorithm" or performing computations.
-
-**CONJECTURE (physical identification):** Identifying diffusive return probabilities
-`p n ~ c · n^(-d/2)` with overwrite disturbances on a physical record cell, and identifying
-linearised radial stability around a critical radius of `V_eff(r) = L²/(2r²) - r^(2-d)` with
-persistence of a bound physical record, is an explicit physical conjecture. The mathematical
-bridges are stated as explicit hypotheses (`CleanOverwriteHypothesis`, linearised dynamics
-`linearisedSol` / `linearisedSpread`, and local-CLT return asymptotics), never as global axioms.
+1. **Additive two-channel structure (no hidden claim of non-conjunctive coupling):**
+   Because `overwriteBits ≥ 0` (driven by the combinatorial simple random walk `Polya.returnProb d`
+   on `ℤ^d`) and `instabilityBits ≥ 0` (driven by linearised radial dynamics around a circular
+   equilibrium of `vEffGreen L d`) are two independent nonnegative channels,
+   `BddAbove (overwriteBits + instabilityBits)` is algebraically equivalent to
+   `BddAbove overwriteBits ∧ BddAbove instabilityBits` (`bddAbove_range_add_iff_of_nonneg`).
+   This module expresses both constraints in one shared Landauer-heat unit (`k_B T ln 2`) and
+   justifies each term's Landauer lower bound (`expectedOverwriteHeat_ge_landauer`,
+   `instabilityBits_landauer_bound`, `maintenanceHeat_le_overwrite_plus_refresh_heat`); it does
+   **not** claim a nonlinear cross-term coupling random-walk returns to central-force potentials.
+2. **Physical nonnegative radii (`r ≥ 0`):**
+   `instabilityCells` clamps the evolved radial interval `[r₀ - W/2, r₀ + W/2]` to `[0, ∞)`, i.e.
+   `[max 0 (r₀ - W/2), max 0 (r₀ + W/2)]`, so negative radii `r < 0` are never counted.
+3. **True `d = 1, 2` radial Green's potentials (`vEffGreen`):**
+   The primary `d = 3` theorems use `RecordStabilityD3.vEffGreen L d` (`r` in 1D, `log r` in 2D,
+   `-r^(2 - d)` in `d ≥ 3`), where `d = 2` genuinely admits a stable circular orbit at `r₀ = L`
+   and is excluded by Pólya recurrence (`Polya.returnProb 2`), not by orbital instability.
+4. **Honest `d = 4, Δv = 0` boundary:**
+   At `d = 4` with `L² = 2`, `vEffGreen L 4 ≡ 0` (`s = 0`). With nonzero velocity spread `Δv > 0`,
+   ballistic drift drives `instabilityBits(t) → +∞` logarithmically; with `Δv = 0`, `instabilityBits`
+   is constant and the `d = 3` biconditional is **false** at `d = 4, L = √2`
+   (`countermodel_d4_zero_vel_spread`). The exact `Δv = 0` characterization is
+   `d = 3 ∨ (d = 4 ∧ L² = 2)` (`record_maintenance_polya_green_zero_dv_iff`).
+5. **CONJECTURE (physical identification, whole-to-record framing):**
+   Spatial dimension `d` belongs to the record, not to the whole. Identifying `Polya.returnProb d`
+   with overwrite disturbances on a physical record cell, and identifying linearised radial
+   stability of `vEffGreen L d` with persistence of a bound physical record, is a **CONJECTURE**.
 
 ## Main results
 
-1. **Single maintenance quantity (`maintenanceBits`, `maintenanceHeat`):**
-   For a record cell subject to both (i) disturbance returns with probabilities `p n` (each
-   clean overwrite erasing `b_rw ≥ 1` bits) and (ii) radial phase-space spreading around a critical
-   point `r₀` with curvature `s = V_eff''(r₀)`, mass `m > 0`, initial uncertainties `(δ₀, Δv)`,
-   and cut resolution width `ε > 0` over discrete horizon `N` (physical time `t = N · dt`):
-   `maintenanceBits := overwriteBits p b_rw N + instabilityBits r₀ s m δ₀ Δv ε (N · dt)`,
-   `maintenanceHeat := k_B T ln 2 · maintenanceBits`.
-
-2. **L1 — Overwrite cost (Pólya + `RecordPrice`):**
-   - Expected rewrites up to horizon `N` equal `∑_{n ≤ N} p n` (`expectedRewrites_eq_sum_Iic`).
-   - Under `CleanOverwriteHypothesis` (each clean overwrite erases `≥ 1` bit, constructively
-     inhabited by any `RecordPrice.PhysicalRecord` under `UniformCellReset` via
-     `CleanOverwriteHypothesis.ofPhysicalRecord`), each rewrite costs `≥ k_B T ln 2`
-     (`CleanOverwriteHypothesis.heatPerRewrite_ge_landauer`, citing `RecordPrice`).
-   - Expected overwrite heat is bounded as `N → ∞` **iff** `Summable p` **iff** `d > 2`
-     (`L1_overwrite_heat_bounded_iff`, `overwriteBits_bounded_iff_dim_gt_two`, reusing
-     `RecordStabilityD3.transience_iff`).
-
-3. **L2 — Instability cost (Ehrenfest + linearised dynamics + resolution-cell counting):**
-   - `coveredCellFinset_eq_image` and `coveredCellCount_bounds` prove that the exact set of
-     width-`ε` resolution cells hit by `[a, b]` has cardinality `N_cells` obeying
-     `(b - a) / ε < N_cells < (b - a) / ε + 2`.
-   - `refresh_bits_landauer_bound` links `log₂(N_cells)` directly to `Landauer` heat via
-     `TimeFromReversibleWhole.landauer_per_merge_process`.
-   - `linearisedSol_ode` verifies that `linearisedSol s m u₀ v₀` solves `u''(t) = -(s / m) u(t)`
-     with `(u(0), u'(0)) = (u₀, v₀)` in all three curvature regimes (`s > 0`, `s = 0`, `s < 0`),
-     and `linearisedFlow_image_eq_Icc` proves that the exact radial image of the initial box
-     `[-δ₀/2, δ₀/2] × [-Δv/2, Δv/2]` has width `linearisedSpread s m δ₀ Δv t`.
-   - If `s < 0`, nearby states separate exponentially at rate `λ = √(-s/m) > 0`: along the
-     unstable eigenmode (`ε ≤ δ₀`), a finite-resolution cut must refresh `≥ λ t / ln 2` bits by
-     time `t` (`unstable_eigenmode_bits_ge`), and for the full phase-space box
-     `instabilityBits(t) → +∞` with exact asymptotic rate `λ / ln 2`
-     (`instabilityBits_neg_curv_rate`).
-   - If `s > 0`, the evolved spread and required refresh bits stay uniformly bounded for all
-     `t ≥ 0` (`instabilityBits_pos_curv_bounded`).
-   - If `s = 0` (the marginal `d = 4` case, treated separately in `L2_ehrenfest_instability_d4_marginal`),
-     the exponential rate vanishes (`λ = 0`, `instabilityBits(t) / t → 0`), yet for `L² ≠ 2` no
-     critical radius exists at all and for `L² = 2` ballistic spreading (`u(t) = u₀ + v₀ t`) still
-     drives `instabilityBits(t) → +∞` logarithmically (`instabilityBits_zero_curv_marginal`).
-   - Combined with Ehrenfest (`RecordStabilityD3.vEff_second_deriv_at_crit`): for `d ≥ 3` and
-     `L > 0`, a circular critical radius with bounded `instabilityBits` exists **iff** `d < 4`
-     (`L2_ehrenfest_instability_bounded_iff`).
-
-4. **L3 — Unique dimension `d = 3` (`record_maintenance_bounded_iff_d3`):**
-   For integer `d ≥ 1`, there exists a circular equilibrium `r₀ > 0` of `V_eff(L, d)` at which
-   the single maintenance heat `maintenanceHeat` stays bounded as `N → ∞` **if and only if
-   `d = 3`**. The proof combines L1 and L2 directly (not bare dimension definitions), and extends
-   to any `RecordPrice.FiniteRegistrarRun` family backing `maintenanceBits`
-   (`record_maintenance_registrar_heat_bounded_iff_d3`).
+1. **L1 — Overwrite cost (`Unification.Polya` + `RecordPrice`):**
+   - `expectedRewrites_polya_eq_expectedVisits`: `expectedRewrites (Polya.returnProb d) N = Polya.expectedVisits d N`.
+   - `L1_polya_overwrite_heat_bounded_iff`: with **zero** assumed `n^(-d/2)` asymptotic, bounded
+     expected overwrite heat under `Polya.returnProb d` holds **iff** `Summable (Polya.returnProb d)`
+     **iff** `3 ≤ d`.
+   - Parametric local-CLT forms (`L1_overwrite_heat_bounded_iff`, `overwriteBits_bounded_iff_dim_gt_two`)
+     are retained for general sequences `p`.
+2. **L2 — Instability cost (true Green's potential + physical nonnegative radii + Landauer refresh):**
+   - `instabilityCells_only_nonneg_cells` and `instabilityCells_eq_image_inter_Ici`: only nonnegative
+     radial cells `k ≥ 0` are counted.
+   - `instabilityBits_landauer_bound` (via `refresh_bits_landauer_bound`): any `Landauer.ThermodynamicProcess`
+     compressing the uniform distribution over the covered positive-radius cells pays at least
+     `k_B T ln 2 · instabilityBits`.
+   - `L2_green_instability_bounded_iff`: for all integer `d ≥ 1` and `L, m, δ₀, Δv, ε, dt > 0`,
+     bounded `instabilityBits` at a circular equilibrium of `vEffGreen L d` holds **iff** `d < 4`.
+3. **L3 — Unique dimension `d = 3` and honest `Δv = 0` / registrar boundaries:**
+   - `record_maintenance_polya_green_bounded_iff_d3` (and `_ofPhysicalRecord_iff_d3` via
+     `CleanOverwriteHypothesis.ofPhysicalRecord`): using `Polya.returnProb d` and `vEffGreen L d`
+     with `Δv > 0`, bounded `maintenanceHeat` holds **iff** `d = 3`.
+   - `countermodel_d4_zero_vel_spread` & `record_maintenance_polya_green_zero_dv_iff`: exact
+     treatment of `Δv = 0`.
+   - `record_maintenance_registrar_heat_bounded_imp_d3`: non-circular one-way Landauer lower bound
+     (no assumed `totalHeat ≤ C · maintenanceHeat` upper sandwich).
+   - `record_maintenance_bounded_iff_d3`: legacy parametric local-CLT / `vEff` form retained for
+     downstream compatibility (`Interlock`, `PolyaReturns`, `ResetFromCollisions`).
 -/
 
 namespace Unification.RecordMaintenanceCost
@@ -184,11 +176,13 @@ def linearisedSpread (s m δ₀ Δv t : ℝ) : ℝ :=
     let lam := Real.sqrt (-s / m)
     δ₀ * Real.cosh (lam * t) + (Δv / lam) * Real.sinh (lam * t)
 
-/-- Number of width-`ε` resolution cells covered at time `t` by the evolved radial uncertainty
-interval `[r₀ - W(t)/2, r₀ + W(t)/2]` around `r₀`, where `W(t) = linearisedSpread s m δ₀ Δv t`. -/
+/-- Number of width-`ε` resolution cells covered at time `t` by the physical nonnegative radial
+interval `[r₀ - W(t)/2, r₀ + W(t)/2] ∩ [0, ∞) = [max 0 (r₀ - W(t)/2), max 0 (r₀ + W(t)/2)]`,
+where `W(t) = linearisedSpread s m δ₀ Δv t`. Clamping to `[0, ∞)` ensures negative radii `r < 0`
+are never counted. -/
 def instabilityCells (r₀ s m δ₀ Δv ε t : ℝ) : ℕ :=
   let W := linearisedSpread s m δ₀ Δv t
-  coveredCellCount (r₀ - W / 2) (r₀ + W / 2) ε
+  coveredCellCount (max 0 (r₀ - W / 2)) (max 0 (r₀ + W / 2)) ε
 
 /-- Minimum bits refreshed by time `t` for a width-`ε` cut to distinguish which of the
 `instabilityCells r₀ s m δ₀ Δv ε t` evolved resolution cells the record occupies. -/
@@ -343,6 +337,52 @@ theorem L1_overwrite_heat_bounded_iff {bath : Landauer.ThermalBath}
       ← summable_iff_bddAbove_expectedRewrites hp_nonneg]
     exact h2
   exact ⟨h1, h2, h1.trans h2, h4⟩
+
+/-- For the combinatorial simple random walk on `ℤ^d` (`Unification.Polya.returnProb d`),
+`expectedRewrites` equals `Polya.expectedVisits d N` identically. -/
+theorem expectedRewrites_polya_eq_expectedVisits (d N : ℕ) :
+    expectedRewrites (Polya.returnProb d) N = Polya.expectedVisits d N :=
+  (Polya.expectedVisits_eq_sum_returnProb d N).symm
+
+/-- **L1 (Discharged Pólya overwrite heat iff `3 ≤ d`, zero assumed `n^(-d/2)` asymptotic):**
+For the combinatorial simple random walk `Polya.returnProb d` on `ℤ^d` (`Unification.Polya`),
+under `CleanOverwriteHypothesis`:
+1. expected overwrite heat up to `N` is bounded iff `Summable (Polya.returnProb d)`,
+2. `Summable (Polya.returnProb d)` iff `3 ≤ d` (`RecordStabilityD3.transient_iff_polya`),
+3. expected overwrite heat is bounded iff `3 ≤ d`, and
+4. `overwriteBits (Polya.returnProb d) h.bitsPerRewrite` is bounded iff `3 ≤ d`. -/
+theorem L1_polya_overwrite_heat_bounded_iff {d : ℕ} {bath : Landauer.ThermalBath}
+    (h : CleanOverwriteHypothesis bath) :
+    (BddAbove (Set.range (expectedOverwriteHeat h (Polya.returnProb d))) ↔
+      Summable (Polya.returnProb d)) ∧
+    (Summable (Polya.returnProb d) ↔ 3 ≤ d) ∧
+    (BddAbove (Set.range (expectedOverwriteHeat h (Polya.returnProb d))) ↔ 3 ≤ d) ∧
+    (BddAbove (Set.range (overwriteBits (Polya.returnProb d) h.bitsPerRewrite)) ↔ 3 ≤ d) := by
+  have h1 : BddAbove (Set.range (expectedOverwriteHeat h (Polya.returnProb d))) ↔
+      Summable (Polya.returnProb d) := by
+    unfold expectedOverwriteHeat
+    rw [bddAbove_range_const_mul_iff h.heatPerRewrite_pos,
+      summable_iff_bddAbove_expectedRewrites (Polya.returnProb_nonneg d)]
+  have h2 : Summable (Polya.returnProb d) ↔ 3 ≤ d := by
+    rw [← transient_iff_polya d, transient]
+    omega
+  have hbits_pos : 0 < h.bitsPerRewrite := lt_of_lt_of_le zero_lt_one h.one_le_bits
+  have h4 : BddAbove (Set.range (overwriteBits (Polya.returnProb d) h.bitsPerRewrite)) ↔ 3 ≤ d := by
+    unfold overwriteBits
+    rw [bddAbove_range_const_mul_iff hbits_pos,
+      ← summable_iff_bddAbove_expectedRewrites (Polya.returnProb_nonneg d)]
+    exact h2
+  exact ⟨h1, h2, h1.trans h2, h4⟩
+
+/-- Direct corollary of `L1_polya_overwrite_heat_bounded_iff` for `overwriteBits` with `1 ≤ b`. -/
+theorem overwriteBits_polya_bounded_iff {d : ℕ} {b : ℝ} (hb : 1 ≤ b) :
+    BddAbove (Set.range (overwriteBits (Polya.returnProb d) b)) ↔ 3 ≤ d := by
+  have hb_pos : 0 < b := lt_of_lt_of_le zero_lt_one hb
+  unfold overwriteBits
+  rw [bddAbove_range_const_mul_iff hb_pos,
+    ← summable_iff_bddAbove_expectedRewrites (Polya.returnProb_nonneg d),
+    ← transient_iff_polya d, transient]
+  omega
 
 /-- Direct corollary of L1 for the `overwriteBits` component of `maintenanceBits`. -/
 theorem overwriteBits_bounded_iff_dim_gt_two {b d c₁ c₂ : ℝ} (hb : 1 ≤ b)
@@ -605,17 +645,6 @@ theorem unstable_eigenmode_eq_linearisedSol {s m : ℝ} (hs : s < 0) (hm : 0 < m
   have hdiv : lam * u₀ / lam = u₀ := mul_div_cancel_left₀ u₀ hlam.ne'
   rw [show Real.sqrt (-s / m) = lam from rfl, hdiv, ← mul_add, cosh_add_sinh_eq]
 
-/-- Explicit linearised-dynamics hypothesis around a critical radius `r₀` with second derivative
-`s = V_eff''(r₀)` and mass `m > 0`: nearby trajectories `r(t) = flow u₀ v₀ t` initialized at
-radial offset `u₀` and radial velocity `v₀` evolve according to the linearised equation
-`u''(t) = -(s / m) u(t)` (`linearisedSol s m u₀ v₀ t`). -/
-structure LinearisedDynamicsHypothesis (r₀ s m : ℝ) where
-  /-- Radial coordinate `r(t)` of a trajectory starting at `(r₀ + u₀, v₀)`. -/
-  flow : ℝ → ℝ → ℝ → ℝ
-  /-- Explicit hypothesis: nearby stored states evolve under the linearised dynamics
-  `r(t) = r₀ + linearisedSol s m u₀ v₀ t`. -/
-  flow_eq_linearised : ∀ u₀ v₀ t : ℝ, flow u₀ v₀ t = r₀ + linearisedSol s m u₀ v₀ t
-
 /-- `linearisedSpread` is nonnegative for all `s`, `m > 0`, `δ₀ ≥ 0`, `Δv ≥ 0`, `t ≥ 0`. -/
 theorem linearisedSpread_nonneg {s m δ₀ Δv t : ℝ} (hm : 0 < m) (hδ₀ : 0 ≤ δ₀) (hΔv : 0 ≤ Δv)
     (ht : 0 ≤ t) :
@@ -755,76 +784,187 @@ theorem linearisedFlow_image_eq_Icc {r₀ s m δ₀ Δv t : ℝ} (hm : 0 < m)
         ring
       rw [hfun, linear_box_image_eq_Icc hδ₀ hΔv, hW]
 
+/-- Width bounds for the clamped nonnegative radial interval `[max 0 (r₀ - W/2), max 0 (r₀ + W/2)]`:
+1. `max 0 (r₀ - W/2) ≤ max 0 (r₀ + W/2)` for all `W ≥ 0`,
+2. the clamped width is always at most `W`,
+3. when `0 ≤ r₀`, the clamped width is at least `W / 2`,
+4. for arbitrary `r₀ : ℝ`, whenever `4 * |r₀| ≤ W`, the clamped width is at least `W / 4`. -/
+private lemma clamped_interval_bounds {r₀ W : ℝ} (hW : 0 ≤ W) :
+    max 0 (r₀ - W / 2) ≤ max 0 (r₀ + W / 2) ∧
+    max 0 (r₀ + W / 2) - max 0 (r₀ - W / 2) ≤ W ∧
+    (0 ≤ r₀ → W / 2 ≤ max 0 (r₀ + W / 2) - max 0 (r₀ - W / 2)) ∧
+    (4 * |r₀| ≤ W → W / 4 ≤ max 0 (r₀ + W / 2) - max 0 (r₀ - W / 2)) := by
+  refine ⟨max_le_max_left 0 (by linarith), ?_, ?_, ?_⟩
+  · rcases le_total 0 (r₀ - W / 2) with h1 | h1
+    · rw [max_eq_right h1, max_eq_right (by linarith : 0 ≤ r₀ + W / 2)]; linarith
+    · rw [max_eq_left h1]
+      rcases le_total 0 (r₀ + W / 2) with h2 | h2
+      · rw [max_eq_right h2]; linarith
+      · rw [max_eq_left h2]; linarith
+  · intro hr₀
+    rw [max_eq_right (by linarith : 0 ≤ r₀ + W / 2)]
+    rcases le_total 0 (r₀ - W / 2) with h1 | h1
+    · rw [max_eq_right h1]; linarith
+    · rw [max_eq_left h1]; linarith
+  · intro hbig
+    have hlo : -|r₀| ≤ r₀ := neg_abs_le r₀
+    have hhi : r₀ ≤ |r₀| := le_abs_self r₀
+    rw [max_eq_right (by linarith : 0 ≤ r₀ + W / 2),
+      max_eq_left (by linarith : r₀ - W / 2 ≤ 0)]
+    linarith
+
+/-- Every cell index counted by `instabilityCells` is nonnegative (`k ≥ 0`), confirming that
+negative radii `r < 0` are never counted. -/
+theorem instabilityCells_only_nonneg_cells {r₀ s m δ₀ Δv ε t : ℝ} (hε : 0 < ε) :
+    let W := linearisedSpread s m δ₀ Δv t
+    ∀ k ∈ coveredCellFinset (max 0 (r₀ - W / 2)) (max 0 (r₀ + W / 2)) ε, (0 : ℤ) ≤ k := by
+  intro W k hk
+  have hk_lo : ⌊max 0 (r₀ - W / 2) / ε⌋ ≤ k := (Finset.mem_Icc.mp hk).1
+  have hnonneg : (0 : ℤ) ≤ ⌊max 0 (r₀ - W / 2) / ε⌋ :=
+    Int.floor_nonneg.mpr (div_nonneg (le_max_left 0 _) hε.le)
+  exact le_trans hnonneg hk_lo
+
+/-- Exact nonnegative-radius cell-image characterization: for `0 ≤ r₀`, `0 < m`, `0 ≤ δ₀`,
+`0 ≤ Δv`, `0 < ε`, `0 ≤ t`, the cells counted by `instabilityCells` are precisely the width-`ε`
+resolution cells hit by trajectories in the evolved box intersected with physical radii `[0, ∞)`. -/
+theorem instabilityCells_eq_image_inter_Ici {r₀ s m δ₀ Δv ε t : ℝ} (hr₀ : 0 ≤ r₀)
+    (hm : 0 < m) (hδ₀ : 0 ≤ δ₀) (hΔv : 0 ≤ Δv) (hε : 0 < ε) (ht : 0 ≤ t) :
+    let W := linearisedSpread s m δ₀ Δv t
+    ((coveredCellFinset (max 0 (r₀ - W / 2)) (max 0 (r₀ + W / 2)) ε : Finset ℤ) : Set ℤ) =
+      resolutionCell ε ''
+        (((fun p : ℝ × ℝ => r₀ + linearisedSol s m p.1 p.2 t) ''
+          (Set.Icc (-(δ₀ / 2)) (δ₀ / 2) ×ˢ Set.Icc (-(Δv / 2)) (Δv / 2))) ∩ Set.Ici 0) := by
+  intro W
+  have hW : 0 ≤ W := linearisedSpread_nonneg hm hδ₀ hΔv ht
+  have hab : max 0 (r₀ - W / 2) ≤ max 0 (r₀ + W / 2) := (clamped_interval_bounds hW).1
+  rw [coveredCellFinset_eq_image hab hε, linearisedFlow_image_eq_Icc hm hδ₀ hΔv ht]
+  congr 1
+  ext x
+  rw [max_eq_right (by linarith : 0 ≤ r₀ + W / 2)]
+  simp only [Set.mem_Icc, Set.mem_inter_iff, Set.mem_Ici, max_le_iff]
+  change (0 ≤ x ∧ r₀ - W / 2 ≤ x) ∧ x ≤ r₀ + W / 2 ↔
+    (r₀ - W / 2 ≤ x ∧ x ≤ r₀ + W / 2) ∧ 0 ≤ x
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3⟩
+    exact ⟨⟨h2, h3⟩, h1⟩
+  · rintro ⟨⟨h1, h2⟩, h3⟩
+    exact ⟨⟨h3, h1⟩, h2⟩
+
 /-- `instabilityBits` is always nonnegative for `m > 0`, `δ₀ ≥ 0`, `Δv ≥ 0`, `ε > 0`, `t ≥ 0`. -/
 theorem instabilityBits_nonneg {r₀ s m δ₀ Δv ε t : ℝ} (hm : 0 < m) (hδ₀ : 0 ≤ δ₀)
     (hΔv : 0 ≤ Δv) (hε : 0 < ε) (ht : 0 ≤ t) :
     0 ≤ instabilityBits r₀ s m δ₀ Δv ε t := by
   unfold instabilityBits instabilityCells
   have hW : 0 ≤ linearisedSpread s m δ₀ Δv t := linearisedSpread_nonneg hm hδ₀ hΔv ht
-  have hab : r₀ - linearisedSpread s m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread s m δ₀ Δv t / 2 := by
-    linarith
-  have h1 : (1 : ℝ) ≤ (coveredCellCount (r₀ - linearisedSpread s m δ₀ Δv t / 2)
-      (r₀ + linearisedSpread s m δ₀ Δv t / 2) ε : ℝ) := by
+  have hab : max 0 (r₀ - linearisedSpread s m δ₀ Δv t / 2) ≤
+      max 0 (r₀ + linearisedSpread s m δ₀ Δv t / 2) := (clamped_interval_bounds hW).1
+  have h1 : (1 : ℝ) ≤ (coveredCellCount (max 0 (r₀ - linearisedSpread s m δ₀ Δv t / 2))
+      (max 0 (r₀ + linearisedSpread s m δ₀ Δv t / 2)) ε : ℝ) := by
     exact_mod_cast (coveredCellCount_bounds hab hε).1
   exact Real.logb_nonneg one_lt_two h1
 
+/-- **Landauer lower bound for `instabilityBits` (wiring `refresh_bits_landauer_bound`):**
+Compressing a uniform uncertainty over the `instabilityCells r₀ s m δ₀ Δv ε t` physical
+nonnegative-radius cells back to a single target cell dissipates at least
+`bath.kT * Real.log 2 * instabilityBits r₀ s m δ₀ Δv ε t` of heat. -/
+theorem instabilityBits_landauer_bound {r₀ s m δ₀ Δv ε t : ℝ} (hm : 0 < m)
+    (hδ₀ : 0 ≤ δ₀) (hΔv : 0 ≤ Δv) (hε : 0 < ε) (ht : 0 ≤ t)
+    {bath : Landauer.ThermalBath}
+    (proc : Landauer.ThermodynamicProcess (Ω := Fin (instabilityCells r₀ s m δ₀ Δv ε t)) bath)
+    (target : Fin (instabilityCells r₀ s m δ₀ Δv ε t))
+    (hInit : proc.initial = Landauer.ProbDist.uniformOn Finset.univ
+      (Finset.univ_nonempty_iff.mpr
+        ⟨⟨0, (coveredCellCount_bounds
+          (clamped_interval_bounds (r₀ := r₀) (linearisedSpread_nonneg (s := s) hm hδ₀ hΔv ht)).1 hε).1⟩⟩))
+    (hFinal : proc.final = Landauer.ProbDist.pointMass target) :
+    bath.kT * Real.log 2 * instabilityBits r₀ s m δ₀ Δv ε t ≤ proc.heat := by
+  have hab := (clamped_interval_bounds (r₀ := r₀) (linearisedSpread_nonneg (s := s) hm hδ₀ hΔv ht)).1
+  exact refresh_bits_landauer_bound hab hε proc target hInit hFinal
+
+/-- **Additive Landauer heat justification for `maintenanceHeat`:**
+At every horizon `N`, `maintenanceHeat` is bounded above by the sum of the actual overwrite heat
+(`expectedOverwriteHeat`) and the Landauer heat of any refresh process `proc` compressing the
+covered positive-radius resolution cells at `t = N * dt`. -/
+theorem maintenanceHeat_le_overwrite_plus_refresh_heat {bath : Landauer.ThermalBath}
+    (h : CleanOverwriteHypothesis bath) {p : ℕ → ℝ} (hp_nonneg : ∀ n, 0 ≤ p n)
+    {r₀ s m δ₀ Δv ε dt : ℝ} (hm : 0 < m) (hδ₀ : 0 ≤ δ₀) (hΔv : 0 ≤ Δv) (hε : 0 < ε)
+    (hdt : 0 ≤ dt) (N : ℕ)
+    (proc : Landauer.ThermodynamicProcess
+      (Ω := Fin (instabilityCells r₀ s m δ₀ Δv ε ((N : ℝ) * dt))) bath)
+    (target : Fin (instabilityCells r₀ s m δ₀ Δv ε ((N : ℝ) * dt)))
+    (hInit : proc.initial = Landauer.ProbDist.uniformOn Finset.univ
+      (Finset.univ_nonempty_iff.mpr
+        ⟨⟨0, (coveredCellCount_bounds
+          (clamped_interval_bounds (r₀ := r₀)
+            (linearisedSpread_nonneg (s := s) hm hδ₀ hΔv (mul_nonneg (Nat.cast_nonneg N) hdt))).1 hε).1⟩⟩))
+    (hFinal : proc.final = Landauer.ProbDist.pointMass target) :
+    maintenanceHeat bath p h.bitsPerRewrite r₀ s m δ₀ Δv ε dt N ≤
+      expectedOverwriteHeat h p N + proc.heat := by
+  have h1 := (expectedOverwriteHeat_ge_landauer h hp_nonneg N).1
+  have h2 := instabilityBits_landauer_bound hm hδ₀ hΔv hε (mul_nonneg (Nat.cast_nonneg N) hdt)
+    proc target hInit hFinal
+  unfold maintenanceHeat maintenanceBits
+  rw [mul_add]
+  exact add_le_add h1 h2
+
 /-! ### 3c. Three curvature regimes (`s < 0`, `s > 0`, `s = 0`) -/
 
-/-- **Unstable eigenmode counting & bit-erasure theorem (`s < 0`):**
-At a saddle with `s < 0`, `m > 0`, and `λ = √(-s/m) > 0`, the unstable eigenmode
-`u(t) = u₀ exp(λ t)` (`u₀ ∈ [-δ₀/2, δ₀/2]`) spreads to width `δ₀ exp(λ t)`:
-1. The number of width-`ε` resolution cells covered exceeds `(δ₀ / ε) exp(λ t)` (and exceeds
-   `exp(λ t)` when `ε ≤ δ₀`).
-2. Distinguishing which cell the state occupies requires at least `λ t / ln 2 + log₂(δ₀ / ε)`
-   bits refreshed — and at least `λ t / ln 2` bits whenever `ε ≤ δ₀`.
-3. Any `Landauer.ThermodynamicProcess` compressing the uniform distribution over those covered
-   cells back to a single target cell dissipates at least `k_B T λ t` of heat (when `ε ≤ δ₀`). -/
-theorem unstable_eigenmode_bits_ge {r₀ s m δ₀ ε t : ℝ} (_hs : s < 0) (_hm : 0 < m)
+/-- **Unstable eigenmode counting & bit-erasure theorem (`s < 0`, physical nonnegative radii):**
+At a saddle with `s < 0`, `m > 0`, `0 ≤ r₀`, and `λ = √(-s/m) > 0`, the unstable eigenmode
+`u(t) = u₀ exp(λ t)` (`u₀ ∈ [-δ₀/2, δ₀/2]`) clamped to `[0, ∞)` has width at least
+`(δ₀ / 2) exp(λ t)`:
+1. The number of nonnegative width-`ε` resolution cells covered exceeds `(δ₀ / (2 ε)) exp(λ t)`.
+2. Distinguishing which cell the state occupies requires at least `λ t / ln 2 + log₂(δ₀ / (2 ε))`
+   bits refreshed — and at least `λ t / ln 2` bits whenever `2 * ε ≤ δ₀`. -/
+theorem unstable_eigenmode_bits_ge {r₀ s m δ₀ ε t : ℝ} (hr₀ : 0 ≤ r₀) (_hs : s < 0) (_hm : 0 < m)
     (hδ₀ : 0 < δ₀) (hε : 0 < ε) :
     let lam := Real.sqrt (-s / m)
-    let N := coveredCellCount (r₀ - δ₀ * Real.exp (lam * t) / 2)
-      (r₀ + δ₀ * Real.exp (lam * t) / 2) ε
-    (δ₀ / ε) * Real.exp (lam * t) < (N : ℝ) ∧
-    lam * t / Real.log 2 + Real.logb 2 (δ₀ / ε) ≤ Real.logb 2 (N : ℝ) ∧
-    (ε ≤ δ₀ → lam * t / Real.log 2 ≤ Real.logb 2 (N : ℝ)) := by
+    let N := coveredCellCount (max 0 (r₀ - δ₀ * Real.exp (lam * t) / 2))
+      (max 0 (r₀ + δ₀ * Real.exp (lam * t) / 2)) ε
+    (δ₀ / (2 * ε)) * Real.exp (lam * t) < (N : ℝ) ∧
+    lam * t / Real.log 2 + Real.logb 2 (δ₀ / (2 * ε)) ≤ Real.logb 2 (N : ℝ) ∧
+    (2 * ε ≤ δ₀ → lam * t / Real.log 2 ≤ Real.logb 2 (N : ℝ)) := by
   intro lam N
   have hexp : 0 < Real.exp (lam * t) := Real.exp_pos _
   have hW : 0 < δ₀ * Real.exp (lam * t) := mul_pos hδ₀ hexp
-  have hab : r₀ - δ₀ * Real.exp (lam * t) / 2 ≤ r₀ + δ₀ * Real.exp (lam * t) / 2 := by linarith
-  have hcnt := (coveredCellCount_bounds hab hε).2.1
-  have hwidth :
-      (r₀ + δ₀ * Real.exp (lam * t) / 2 - (r₀ - δ₀ * Real.exp (lam * t) / 2)) / ε =
-        (δ₀ / ε) * Real.exp (lam * t) := by
+  have hcl := clamped_interval_bounds (r₀ := r₀) hW.le
+  have hcnt := (coveredCellCount_bounds hcl.1 hε).2.1
+  have hwidth_ge : (δ₀ / (2 * ε)) * Real.exp (lam * t) ≤
+      (max 0 (r₀ + δ₀ * Real.exp (lam * t) / 2) - max 0 (r₀ - δ₀ * Real.exp (lam * t) / 2)) / ε := by
+    have h1 := div_le_div_of_nonneg_right (hcl.2.2.1 hr₀) hε.le
+    refine (le_of_eq ?_).trans h1
     ring
-  rw [hwidth] at hcnt
-  have hpos : 0 < (δ₀ / ε) * Real.exp (lam * t) := mul_pos (div_pos hδ₀ hε) hexp
-  have hlog_ge : lam * t / Real.log 2 + Real.logb 2 (δ₀ / ε) ≤ Real.logb 2 (N : ℝ) := by
-    have hle := Real.logb_le_logb_of_le one_lt_two hpos hcnt.le
-    rw [Real.logb_mul (div_pos hδ₀ hε).ne' hexp.ne'] at hle
+  have hstrict : (δ₀ / (2 * ε)) * Real.exp (lam * t) < (N : ℝ) := lt_of_le_of_lt hwidth_ge hcnt
+  have hpos : 0 < (δ₀ / (2 * ε)) * Real.exp (lam * t) :=
+    mul_pos (div_pos hδ₀ (by positivity)) hexp
+  have hlog_ge : lam * t / Real.log 2 + Real.logb 2 (δ₀ / (2 * ε)) ≤ Real.logb 2 (N : ℝ) := by
+    have hle := Real.logb_le_logb_of_le one_lt_two hpos hstrict.le
+    rw [Real.logb_mul (div_pos hδ₀ (by positivity)).ne' hexp.ne'] at hle
     have hexp_log : Real.logb 2 (Real.exp (lam * t)) = lam * t / Real.log 2 := by
       simp [Real.logb, Real.log_exp]
     rw [hexp_log] at hle
     linarith
-  refine ⟨hcnt, hlog_ge, fun hεδ => ?_⟩
-  have hratio : 1 ≤ δ₀ / ε := (one_le_div hε).mpr hεδ
-  have hlogr : 0 ≤ Real.logb 2 (δ₀ / ε) := Real.logb_nonneg one_lt_two hratio
+  refine ⟨hstrict, hlog_ge, fun hεδ => ?_⟩
+  have hratio : 1 ≤ δ₀ / (2 * ε) := (one_le_div (by positivity)).mpr hεδ
+  have hlogr : 0 ≤ Real.logb 2 (δ₀ / (2 * ε)) := Real.logb_nonneg one_lt_two hratio
   linarith
 
-/-- **Negative curvature (`s < 0`) phase-space spread lower/upper bounds & exact Pesin bit rate:**
+/-- **Negative curvature (`s < 0`) phase-space spread lower/upper bounds & exact Pesin bit rate
+(restricted to physical nonnegative radii `[0, ∞)`):**
 For `s < 0`, `m > 0`, `δ₀ > 0`, `Δv ≥ 0`, `ε > 0`, letting `λ = √(-s / m) > 0`:
 1. `instabilityRate s m = λ > 0`.
-2. For every `t ≥ 0`, `λ t / ln 2 + log₂(δ₀ / (2 ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t`
-   (and `λ t / ln 2 ≤ instabilityBits` whenever `ε ≤ δ₀` and `λ δ₀ ≤ Δv`).
-3. `instabilityBits(t) → +∞` as `t → +∞` (so unbounded on both `ℝ` and `ℕ` ticks `N * dt`).
-4. `instabilityBits(t) / t → λ / ln 2` as `t → +∞` (exact Lyapunov/Pesin bit-erasure rate). -/
+2. For `0 ≤ r₀` and every `t ≥ 0`, `λ t / ln 2 + log₂(δ₀ / (4 ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t`
+   (and `λ t / ln 2 ≤ instabilityBits` whenever `2 * ε ≤ δ₀` and `λ δ₀ ≤ Δv`).
+3. For every `r₀ : ℝ`, `instabilityBits(t) → +∞` as `t → +∞`.
+4. For every `r₀ : ℝ`, `instabilityBits(t) / t → λ / ln 2` as `t → +∞` (exact Lyapunov/Pesin rate). -/
 theorem instabilityBits_neg_curv_rate {r₀ s m δ₀ Δv ε : ℝ} (hs : s < 0) (hm : 0 < m)
     (hδ₀ : 0 < δ₀) (hΔv : 0 ≤ Δv) (hε : 0 < ε) :
     let lam := Real.sqrt (-s / m)
     instabilityRate s m = lam ∧
     0 < lam ∧
-    (∀ t : ℝ, 0 ≤ t →
-      lam * t / Real.log 2 + Real.logb 2 (δ₀ / (2 * ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t) ∧
-    (ε ≤ δ₀ → lam * δ₀ ≤ Δv → ∀ t : ℝ, 0 ≤ t →
+    (0 ≤ r₀ → ∀ t : ℝ, 0 ≤ t →
+      lam * t / Real.log 2 + Real.logb 2 (δ₀ / (4 * ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t) ∧
+    (0 ≤ r₀ → 2 * ε ≤ δ₀ → lam * δ₀ ≤ Δv → ∀ t : ℝ, 0 ≤ t →
       lam * t / Real.log 2 ≤ instabilityBits r₀ s m δ₀ Δv ε t) ∧
     Tendsto (fun t : ℝ => instabilityBits r₀ s m δ₀ Δv ε t) atTop atTop ∧
     Tendsto (fun t : ℝ => instabilityBits r₀ s m δ₀ Δv ε t / t) atTop (𝓝 (lam / Real.log 2)) := by
@@ -836,8 +976,7 @@ theorem instabilityBits_neg_curv_rate {r₀ s m δ₀ Δv ε : ℝ} (hs : s < 0)
     unfold instabilityRate
     rw [max_eq_right (div_pos (neg_pos.mpr hs) hm).le]
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hlower : ∀ t : ℝ, 0 ≤ t →
-      lam * t / Real.log 2 + Real.logb 2 (δ₀ / (2 * ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t := by
+  have hW_lower : ∀ t : ℝ, 0 ≤ t → (δ₀ / 2) * Real.exp (lam * t) ≤ linearisedSpread s m δ₀ Δv t := by
     intro t ht
     have hW_eq : linearisedSpread s m δ₀ Δv t =
         δ₀ * Real.cosh (lam * t) + (Δv / lam) * Real.sinh (lam * t) := by
@@ -848,31 +987,36 @@ theorem instabilityBits_neg_curv_rate {r₀ s m δ₀ Δv ε : ℝ} (hs : s < 0)
       linarith
     have hsinh_nn : 0 ≤ Real.sinh (lam * t) :=
       Real.sinh_nonneg_iff.mpr (mul_nonneg hlam.le ht)
-    have hW_ge : (δ₀ / 2) * Real.exp (lam * t) ≤ linearisedSpread s m δ₀ Δv t := by
-      rw [hW_eq]
-      have h1 : (δ₀ / 2) * Real.exp (lam * t) ≤ δ₀ * Real.cosh (lam * t) := by
-        have := mul_le_mul_of_nonneg_left hcosh_ge hδ₀.le
-        linarith
-      have h2 : 0 ≤ (Δv / lam) * Real.sinh (lam * t) := by positivity
+    rw [hW_eq]
+    have h1 : (δ₀ / 2) * Real.exp (lam * t) ≤ δ₀ * Real.cosh (lam * t) := by
+      have := mul_le_mul_of_nonneg_left hcosh_ge hδ₀.le
       linarith
+    have h2 : 0 ≤ (Δv / lam) * Real.sinh (lam * t) := by positivity
+    linarith
+  have hlower : 0 ≤ r₀ → ∀ t : ℝ, 0 ≤ t →
+      lam * t / Real.log 2 + Real.logb 2 (δ₀ / (4 * ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t := by
+    intro hr₀ t ht
+    have hW_ge := hW_lower t ht
     have hW_nn : 0 ≤ linearisedSpread s m δ₀ Δv t := linearisedSpread_nonneg hm hδ₀.le hΔv ht
-    have hab : r₀ - linearisedSpread s m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread s m δ₀ Δv t / 2 := by
-      linarith
-    have hcnt := (coveredCellCount_bounds hab hε).2.1
-    have hwidth :
-        (r₀ + linearisedSpread s m δ₀ Δv t / 2 - (r₀ - linearisedSpread s m δ₀ Δv t / 2)) / ε =
-          linearisedSpread s m δ₀ Δv t / ε := by ring
-    rw [hwidth] at hcnt
-    have hN_ge : (δ₀ / (2 * ε)) * Real.exp (lam * t) ≤
+    have hcl := clamped_interval_bounds (r₀ := r₀) hW_nn
+    have hcnt := (coveredCellCount_bounds hcl.1 hε).2.1
+    have hN_ge : (δ₀ / (4 * ε)) * Real.exp (lam * t) ≤
         (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) := by
       unfold instabilityCells
-      have hdiv : (δ₀ / (2 * ε)) * Real.exp (lam * t) ≤ linearisedSpread s m δ₀ Δv t / ε := by
+      have hdiv1 : (δ₀ / (4 * ε)) * Real.exp (lam * t) ≤ linearisedSpread s m δ₀ Δv t / (2 * ε) := by
         calc
-          (δ₀ / (2 * ε)) * Real.exp (lam * t)
-            = ((δ₀ / 2) * Real.exp (lam * t)) / ε := by ring
-          _ ≤ linearisedSpread s m δ₀ Δv t / ε := div_le_div_of_nonneg_right hW_ge hε.le
-      exact hdiv.trans hcnt.le
-    have hpos : 0 < (δ₀ / (2 * ε)) * Real.exp (lam * t) :=
+          (δ₀ / (4 * ε)) * Real.exp (lam * t)
+            = ((δ₀ / 2) * Real.exp (lam * t)) / (2 * ε) := by ring
+          _ ≤ linearisedSpread s m δ₀ Δv t / (2 * ε) :=
+              div_le_div_of_nonneg_right hW_ge (by positivity)
+      have hdiv2 : linearisedSpread s m δ₀ Δv t / (2 * ε) ≤
+          (max 0 (r₀ + linearisedSpread s m δ₀ Δv t / 2) -
+            max 0 (r₀ - linearisedSpread s m δ₀ Δv t / 2)) / ε := by
+        have := div_le_div_of_nonneg_right (hcl.2.2.1 hr₀) hε.le
+        refine (le_of_eq ?_).trans this
+        ring
+      exact (hdiv1.trans hdiv2).trans hcnt.le
+    have hpos : 0 < (δ₀ / (4 * ε)) * Real.exp (lam * t) :=
       mul_pos (div_pos hδ₀ (by positivity)) (Real.exp_pos _)
     have hle := Real.logb_le_logb_of_le one_lt_two hpos hN_ge
     rw [Real.logb_mul (div_pos hδ₀ (by positivity)).ne' (Real.exp_pos _).ne'] at hle
@@ -881,9 +1025,9 @@ theorem instabilityBits_neg_curv_rate {r₀ s m δ₀ Δv ε : ℝ} (hs : s < 0)
     rw [hexp_log] at hle
     unfold instabilityBits
     linarith
-  have hzero_off : ε ≤ δ₀ → lam * δ₀ ≤ Δv → ∀ t : ℝ, 0 ≤ t →
+  have hzero_off : 0 ≤ r₀ → 2 * ε ≤ δ₀ → lam * δ₀ ≤ Δv → ∀ t : ℝ, 0 ≤ t →
       lam * t / Real.log 2 ≤ instabilityBits r₀ s m δ₀ Δv ε t := by
-    intro hεδ hΔv_ge t ht
+    intro hr₀ hεδ hΔv_ge t ht
     have hW_eq : linearisedSpread s m δ₀ Δv t =
         δ₀ * Real.cosh (lam * t) + (Δv / lam) * Real.sinh (lam * t) := by
       simp [linearisedSpread, hnot_pos, hne0, lam]
@@ -894,55 +1038,84 @@ theorem instabilityBits_neg_curv_rate {r₀ s m δ₀ Δv ε : ℝ} (hs : s < 0)
       rw [hW_eq, ← cosh_add_sinh_eq (lam * t), mul_add]
       exact add_le_add le_rfl (mul_le_mul_of_nonneg_right hδ_le_div hsinh_nn)
     have hW_nn : 0 ≤ linearisedSpread s m δ₀ Δv t := linearisedSpread_nonneg hm hδ₀.le hΔv ht
-    have hab : r₀ - linearisedSpread s m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread s m δ₀ Δv t / 2 := by
-      linarith
-    have hcnt := (coveredCellCount_bounds hab hε).2.1
-    have hwidth :
-        (r₀ + linearisedSpread s m δ₀ Δv t / 2 - (r₀ - linearisedSpread s m δ₀ Δv t / 2)) / ε =
-          linearisedSpread s m δ₀ Δv t / ε := by ring
-    rw [hwidth] at hcnt
+    have hcl := clamped_interval_bounds (r₀ := r₀) hW_nn
+    have hcnt := (coveredCellCount_bounds hcl.1 hε).2.1
     have hN_ge : Real.exp (lam * t) ≤ (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) := by
       unfold instabilityCells
-      have h1 : Real.exp (lam * t) ≤ (δ₀ / ε) * Real.exp (lam * t) := by
-        have hrat : 1 ≤ δ₀ / ε := (one_le_div hε).mpr hεδ
+      have h1 : Real.exp (lam * t) ≤ (δ₀ / (2 * ε)) * Real.exp (lam * t) := by
+        have hrat : 1 ≤ δ₀ / (2 * ε) := (one_le_div (by positivity)).mpr hεδ
         nlinarith [Real.exp_pos (lam * t)]
-      have h2 : (δ₀ / ε) * Real.exp (lam * t) ≤ linearisedSpread s m δ₀ Δv t / ε := by
-        rw [show (δ₀ / ε) * Real.exp (lam * t) = (δ₀ * Real.exp (lam * t)) / ε by ring]
-        exact div_le_div_of_nonneg_right hW_ge hε.le
+      have h2 : (δ₀ / (2 * ε)) * Real.exp (lam * t) ≤
+          (max 0 (r₀ + linearisedSpread s m δ₀ Δv t / 2) -
+            max 0 (r₀ - linearisedSpread s m δ₀ Δv t / 2)) / ε := by
+        have hdiv1 : (δ₀ / (2 * ε)) * Real.exp (lam * t) ≤
+            (linearisedSpread s m δ₀ Δv t / 2) / ε := by
+          rw [show (δ₀ / (2 * ε)) * Real.exp (lam * t) = (δ₀ * Real.exp (lam * t) / 2) / ε by ring]
+          exact div_le_div_of_nonneg_right (by linarith) hε.le
+        exact hdiv1.trans (div_le_div_of_nonneg_right (hcl.2.2.1 hr₀) hε.le)
       exact (h1.trans h2).trans hcnt.le
     have hle := Real.logb_le_logb_of_le one_lt_two (Real.exp_pos _) hN_ge
     have hexp_log : Real.logb 2 (Real.exp (lam * t)) = lam * t / Real.log 2 := by
       simp [Real.logb, Real.log_exp]
     rw [hexp_log] at hle
     exact hle
+  -- Eventual lower bound valid for ANY `r₀ : ℝ` (once `W(t) ≥ 4 * |r₀|`).
+  have hlower_ev : ∀ᶠ t : ℝ in atTop,
+      lam * t / Real.log 2 + Real.logb 2 (δ₀ / (8 * ε)) ≤ instabilityBits r₀ s m δ₀ Δv ε t := by
+    have hexp_inf : Tendsto (fun t : ℝ => (δ₀ / 2) * Real.exp (lam * t)) atTop atTop :=
+      Tendsto.const_mul_atTop (half_pos hδ₀)
+        (Real.tendsto_exp_atTop.comp (Tendsto.const_mul_atTop hlam tendsto_id))
+    filter_upwards [eventually_ge_atTop (0 : ℝ),
+      tendsto_atTop.mp hexp_inf (4 * |r₀|)] with t ht hbig
+    have hW_ge := hW_lower t ht
+    have hW_nn : 0 ≤ linearisedSpread s m δ₀ Δv t := linearisedSpread_nonneg hm hδ₀.le hΔv ht
+    have hcl := clamped_interval_bounds (r₀ := r₀) hW_nn
+    have hcnt := (coveredCellCount_bounds hcl.1 hε).2.1
+    have hN_ge : (δ₀ / (8 * ε)) * Real.exp (lam * t) ≤
+        (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) := by
+      unfold instabilityCells
+      have hdiv1 : (δ₀ / (8 * ε)) * Real.exp (lam * t) ≤
+          (linearisedSpread s m δ₀ Δv t / 4) / ε := by
+        rw [show (δ₀ / (8 * ε)) * Real.exp (lam * t) =
+            (((δ₀ / 2) * Real.exp (lam * t)) / 4) / ε by ring]
+        exact div_le_div_of_nonneg_right (by linarith) hε.le
+      have hdiv2 := div_le_div_of_nonneg_right (hcl.2.2.2 (hbig.trans hW_ge)) hε.le
+      exact (hdiv1.trans hdiv2).trans hcnt.le
+    have hpos : 0 < (δ₀ / (8 * ε)) * Real.exp (lam * t) :=
+      mul_pos (div_pos hδ₀ (by positivity)) (Real.exp_pos _)
+    have hle := Real.logb_le_logb_of_le one_lt_two hpos hN_ge
+    rw [Real.logb_mul (div_pos hδ₀ (by positivity)).ne' (Real.exp_pos _).ne'] at hle
+    have hexp_log : Real.logb 2 (Real.exp (lam * t)) = lam * t / Real.log 2 := by
+      simp [Real.logb, Real.log_exp]
+    rw [hexp_log] at hle
+    unfold instabilityBits
+    linarith
   have htend_inf : Tendsto (fun t : ℝ => instabilityBits r₀ s m δ₀ Δv ε t) atTop atTop := by
-    have hlin : Tendsto (fun t : ℝ => lam * t / Real.log 2 + Real.logb 2 (δ₀ / (2 * ε)))
+    have hlin : Tendsto (fun t : ℝ => lam * t / Real.log 2 + Real.logb 2 (δ₀ / (8 * ε)))
         atTop atTop := by
       have h1 : Tendsto (fun t : ℝ => (lam / Real.log 2) * t) atTop atTop :=
         Tendsto.const_mul_atTop (div_pos hlam hlog2) tendsto_id
-      have h2 := h1.atTop_add (tendsto_const_nhds (x := Real.logb 2 (δ₀ / (2 * ε))))
+      have h2 := h1.atTop_add (tendsto_const_nhds (x := Real.logb 2 (δ₀ / (8 * ε))))
       refine h2.congr fun t => ?_
       ring
-    refine tendsto_atTop_mono' atTop ?_ hlin
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    exact hlower t ht
+    exact tendsto_atTop_mono' atTop hlower_ev hlin
   have htend_rate :
       Tendsto (fun t : ℝ => instabilityBits r₀ s m δ₀ Δv ε t / t) atTop (𝓝 (lam / Real.log 2)) := by
     set C_up : ℝ := (δ₀ + Δv / lam) / ε + 2
     have hCup : 0 < C_up := by dsimp [C_up]; positivity
     have hlo_t :
-        Tendsto (fun t : ℝ => lam / Real.log 2 + Real.logb 2 (δ₀ / (2 * ε)) / t)
+        Tendsto (fun t : ℝ => lam / Real.log 2 + Real.logb 2 (δ₀ / (8 * ε)) / t)
           atTop (𝓝 (lam / Real.log 2)) := by
       simpa using tendsto_const_nhds.add
-        ((tendsto_const_nhds (x := Real.logb 2 (δ₀ / (2 * ε)))).div_atTop tendsto_id)
+        ((tendsto_const_nhds (x := Real.logb 2 (δ₀ / (8 * ε)))).div_atTop tendsto_id)
     have hhi_t :
         Tendsto (fun t : ℝ => lam / Real.log 2 + Real.logb 2 C_up / t)
           atTop (𝓝 (lam / Real.log 2)) := by
       simpa using tendsto_const_nhds.add
         ((tendsto_const_nhds (x := Real.logb 2 C_up)).div_atTop tendsto_id)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo_t hhi_t ?_ ?_
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-      have h1 := div_le_div_of_nonneg_right (hlower t ht.le) ht.le
+    · filter_upwards [eventually_gt_atTop (0 : ℝ), hlower_ev] with t ht hlo
+      have h1 := div_le_div_of_nonneg_right hlo ht.le
       refine (le_of_eq ?_).trans h1
       field_simp [ht.ne', hlog2.ne']
     · filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
@@ -965,17 +1138,15 @@ theorem instabilityBits_neg_curv_rate {r₀ s m δ₀ Δv ε : ℝ} (hs : s < 0)
         have h2 := mul_le_mul_of_nonneg_left hlt_exp2 (div_nonneg hΔv hlam.le)
         linarith
       have hW_nn : 0 ≤ linearisedSpread s m δ₀ Δv t := linearisedSpread_nonneg hm hδ₀.le hΔv ht.le
-      have hab : r₀ - linearisedSpread s m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread s m δ₀ Δv t / 2 := by
-        linarith
-      have hcnt := coveredCellCount_bounds hab hε
-      have hwidth :
-          (r₀ + linearisedSpread s m δ₀ Δv t / 2 - (r₀ - linearisedSpread s m δ₀ Δv t / 2)) / ε =
-            linearisedSpread s m δ₀ Δv t / ε := by ring
-      have hcnt_hi := hcnt.2.2
-      rw [hwidth] at hcnt_hi
+      have hcl := clamped_interval_bounds (r₀ := r₀) hW_nn
+      have hcnt := coveredCellCount_bounds hcl.1 hε
+      have hcnt_hi : (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) <
+          linearisedSpread s m δ₀ Δv t / ε + 2 := by
+        unfold instabilityCells
+        have hdiv := div_le_div_of_nonneg_right hcl.2.1 hε.le
+        linarith [hcnt.2.2]
       have hexp1 : 1 ≤ Real.exp (lam * t) := Real.one_le_exp (mul_nonneg hlam.le ht.le)
       have hN_le : (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) ≤ C_up * Real.exp (lam * t) := by
-        unfold instabilityCells
         have hdiv : linearisedSpread s m δ₀ Δv t / ε ≤
             ((δ₀ + Δv / lam) / ε) * Real.exp (lam * t) := by
           rw [show ((δ₀ + Δv / lam) / ε) * Real.exp (lam * t) =
@@ -1033,79 +1204,95 @@ theorem instabilityBits_pos_curv_bounded {r₀ s m δ₀ Δv ε : ℝ} (hs : 0 <
         mul_le_mul_of_nonneg_left hsi (div_nonneg hΔv hω.le)
       linarith
     have hW_nn : 0 ≤ linearisedSpread s m δ₀ Δv t := linearisedSpread_nonneg hm hδ₀ hΔv ht
-    have hab : r₀ - linearisedSpread s m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread s m δ₀ Δv t / 2 := by
-      linarith
-    have hcnt := coveredCellCount_bounds hab hε
-    have hwidth :
-        (r₀ + linearisedSpread s m δ₀ Δv t / 2 - (r₀ - linearisedSpread s m δ₀ Δv t / 2)) / ε =
-          linearisedSpread s m δ₀ Δv t / ε := by ring
-    have hcnt_hi := hcnt.2.2
-    rw [hwidth] at hcnt_hi
+    have hcl := clamped_interval_bounds (r₀ := r₀) hW_nn
+    have hcnt := coveredCellCount_bounds hcl.1 hε
     have hN_pos : (0 : ℝ) < (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) := by
       exact_mod_cast hcnt.1
     have hN_le : (instabilityCells r₀ s m δ₀ Δv ε t : ℝ) ≤
         (δ₀ + Δv / Real.sqrt (s / m)) / ε + 2 := by
       unfold instabilityCells
-      have hdiv : linearisedSpread s m δ₀ Δv t / ε ≤ (δ₀ + Δv / Real.sqrt (s / m)) / ε :=
+      have hdiv1 := div_le_div_of_nonneg_right hcl.2.1 hε.le
+      have hdiv2 : linearisedSpread s m δ₀ Δv t / ε ≤ (δ₀ + Δv / Real.sqrt (s / m)) / ε :=
         div_le_div_of_nonneg_right hW_le hε.le
-      linarith
+      linarith [hcnt.2.2]
     exact Real.logb_le_logb_of_le one_lt_two hN_pos hN_le
   refine ⟨hrate, hbound, fun dt hdt => ?_⟩
   refine ⟨Real.logb 2 ((δ₀ + Δv / Real.sqrt (s / m)) / ε + 2), ?_⟩
   rintro _ ⟨N, rfl⟩
   exact hbound ((N : ℝ) * dt) (mul_nonneg (Nat.cast_nonneg N) hdt)
 
-/-- **Zero curvature (`s = 0`, marginal) logarithmic divergence:**
+/-- **Zero curvature (`s = 0`, marginal) logarithmic divergence (for `Δv > 0`):**
 At a flat critical point (`s = 0`), the exponential Lyapunov rate vanishes (`λ = 0` and
 `instabilityBits(t) / t → 0`), yet ballistic drift `u(t) = u₀ + v₀ t` spreads any nonzero
 initial velocity uncertainty `Δv > 0` linearly as `δ₀ + Δv t`, so `instabilityBits(t)` still
-diverges logarithmically (`≥ log₂((δ₀ + Δv t) / ε) → +∞`). -/
+diverges logarithmically (`→ +∞`). Note: when `Δv = 0`, this fails (`instabilityBits` is
+constant; see `instabilityBits_zero_curv_zero_dv_bounded`). -/
 theorem instabilityBits_zero_curv_marginal {r₀ m δ₀ Δv ε : ℝ} (hm : 0 < m)
     (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) :
     instabilityRate 0 m = 0 ∧
-    (∀ t : ℝ, 0 ≤ t → Real.logb 2 ((δ₀ + Δv * t) / ε) ≤ instabilityBits r₀ 0 m δ₀ Δv ε t) ∧
+    (0 ≤ r₀ → ∀ t : ℝ, 0 ≤ t →
+      Real.logb 2 ((δ₀ + Δv * t) / (2 * ε)) ≤ instabilityBits r₀ 0 m δ₀ Δv ε t) ∧
     Tendsto (fun t : ℝ => instabilityBits r₀ 0 m δ₀ Δv ε t) atTop atTop ∧
     Tendsto (fun t : ℝ => instabilityBits r₀ 0 m δ₀ Δv ε t / t) atTop (𝓝 0) := by
   have hrate : instabilityRate 0 m = 0 := by simp [instabilityRate]
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hlower : ∀ t : ℝ, 0 ≤ t →
-      Real.logb 2 ((δ₀ + Δv * t) / ε) ≤ instabilityBits r₀ 0 m δ₀ Δv ε t := by
-    intro t ht
+  have hlower : 0 ≤ r₀ → ∀ t : ℝ, 0 ≤ t →
+      Real.logb 2 ((δ₀ + Δv * t) / (2 * ε)) ≤ instabilityBits r₀ 0 m δ₀ Δv ε t := by
+    intro hr₀ t ht
     have hW_eq : linearisedSpread 0 m δ₀ Δv t = δ₀ + Δv * t := by
       simp [linearisedSpread]
     have hW_pos : 0 < linearisedSpread 0 m δ₀ Δv t := by rw [hW_eq]; positivity
-    have hab : r₀ - linearisedSpread 0 m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread 0 m δ₀ Δv t / 2 := by
-      linarith
-    have hcnt := (coveredCellCount_bounds hab hε).2.1
-    have hwidth :
-        (r₀ + linearisedSpread 0 m δ₀ Δv t / 2 - (r₀ - linearisedSpread 0 m δ₀ Δv t / 2)) / ε =
-          (δ₀ + Δv * t) / ε := by rw [hW_eq]; ring
-    rw [hwidth] at hcnt
-    exact Real.logb_le_logb_of_le one_lt_two (div_pos (by positivity) hε) hcnt.le
+    have hcl := clamped_interval_bounds (r₀ := r₀) hW_pos.le
+    have hcnt := (coveredCellCount_bounds hcl.1 hε).2.1
+    have hwidth : (δ₀ + Δv * t) / (2 * ε) ≤
+        (max 0 (r₀ + linearisedSpread 0 m δ₀ Δv t / 2) -
+          max 0 (r₀ - linearisedSpread 0 m δ₀ Δv t / 2)) / ε := by
+      have h1 := div_le_div_of_nonneg_right (hcl.2.2.1 hr₀) hε.le
+      calc
+        (δ₀ + Δv * t) / (2 * ε) = (linearisedSpread 0 m δ₀ Δv t / 2) / ε := by rw [hW_eq]; ring
+        _ ≤ (max 0 (r₀ + linearisedSpread 0 m δ₀ Δv t / 2) -
+              max 0 (r₀ - linearisedSpread 0 m δ₀ Δv t / 2)) / ε := h1
+    exact Real.logb_le_logb_of_le one_lt_two (div_pos (by positivity) (by positivity))
+      (hwidth.trans hcnt.le)
   have htend_inf : Tendsto (fun t : ℝ => instabilityBits r₀ 0 m δ₀ Δv ε t) atTop atTop := by
-    have harg : Tendsto (fun t : ℝ => (δ₀ + Δv * t) / ε) atTop atTop := by
-      have hmul : Tendsto (fun t : ℝ => (Δv / ε) * t) atTop atTop :=
-        Tendsto.const_mul_atTop (div_pos hΔv hε) tendsto_id
-      have hadd := hmul.atTop_add (tendsto_const_nhds (x := δ₀ / ε))
+    have hlin_W : Tendsto (fun t : ℝ => δ₀ + Δv * t) atTop atTop := by
+      have h1 : Tendsto (fun t : ℝ => Δv * t) atTop atTop := Tendsto.const_mul_atTop hΔv tendsto_id
+      simpa [add_comm] using h1.atTop_add (tendsto_const_nhds (x := δ₀))
+    have harg : Tendsto (fun t : ℝ => (δ₀ + Δv * t) / (4 * ε)) atTop atTop := by
+      have hmul : Tendsto (fun t : ℝ => (Δv / (4 * ε)) * t) atTop atTop :=
+        Tendsto.const_mul_atTop (div_pos hΔv (by positivity)) tendsto_id
+      have hadd := hmul.atTop_add (tendsto_const_nhds (x := δ₀ / (4 * ε)))
       refine hadd.congr fun t => ?_
       ring
-    have hlog_inf : Tendsto (fun t : ℝ => Real.logb 2 ((δ₀ + Δv * t) / ε)) atTop atTop := by
-      have hnat : Tendsto (fun t : ℝ => Real.log ((δ₀ + Δv * t) / ε)) atTop atTop :=
+    have hlog_inf : Tendsto (fun t : ℝ => Real.logb 2 ((δ₀ + Δv * t) / (4 * ε))) atTop atTop := by
+      have hnat : Tendsto (fun t : ℝ => Real.log ((δ₀ + Δv * t) / (4 * ε))) atTop atTop :=
         Real.tendsto_log_atTop.comp harg
       have hdiv := Tendsto.atTop_div_const hlog2 hnat
       exact hdiv.congr fun t => rfl
     refine tendsto_atTop_mono' atTop ?_ hlog_inf
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    exact hlower t ht
+    filter_upwards [eventually_ge_atTop (0 : ℝ),
+      tendsto_atTop.mp hlin_W (4 * |r₀|)] with t ht hbig
+    have hW_eq : linearisedSpread 0 m δ₀ Δv t = δ₀ + Δv * t := by simp [linearisedSpread]
+    have hW_pos : 0 < linearisedSpread 0 m δ₀ Δv t := by rw [hW_eq]; positivity
+    have hcl := clamped_interval_bounds (r₀ := r₀) hW_pos.le
+    have hcnt := (coveredCellCount_bounds hcl.1 hε).2.1
+    have hwidth : (δ₀ + Δv * t) / (4 * ε) ≤
+        (max 0 (r₀ + linearisedSpread 0 m δ₀ Δv t / 2) -
+          max 0 (r₀ - linearisedSpread 0 m δ₀ Δv t / 2)) / ε := by
+      have h1 := div_le_div_of_nonneg_right (hcl.2.2.2 (by rwa [hW_eq])) hε.le
+      calc
+        (δ₀ + Δv * t) / (4 * ε) = (linearisedSpread 0 m δ₀ Δv t / 4) / ε := by rw [hW_eq]; ring
+        _ ≤ (max 0 (r₀ + linearisedSpread 0 m δ₀ Δv t / 2) -
+              max 0 (r₀ - linearisedSpread 0 m δ₀ Δv t / 2)) / ε := h1
+    exact Real.logb_le_logb_of_le one_lt_two (div_pos (by positivity) (by positivity))
+      (hwidth.trans hcnt.le)
   have htend_rate :
       Tendsto (fun t : ℝ => instabilityBits r₀ 0 m δ₀ Δv ε t / t) atTop (𝓝 0) := by
-    -- Squeeze between `0` and `(log ((δ₀ + Δv * t) / ε + 2) / log 2) / t → 0`.
     set A : ℝ := δ₀ / ε + 2
     set B : ℝ := Δv / ε
     have hA : 0 < A := by dsimp [A]; positivity
     have hB : 0 < B := by dsimp [B]; positivity
     have hhi_t : Tendsto (fun t : ℝ => Real.logb 2 (A + B * t) / t) atTop (𝓝 0) := by
-      -- Since `log x ≤ x` and in fact `log (A + B t) / t = (log (A + B t) / (A + B t)) * ((A + B t) / t) → 0 * B = 0`
       have hlin : Tendsto (fun t : ℝ => A + B * t) atTop atTop := by
         have h1 : Tendsto (fun t : ℝ => B * t) atTop atTop := Tendsto.const_mul_atTop hB tendsto_id
         simpa [add_comm] using h1.atTop_add (tendsto_const_nhds (x := A))
@@ -1135,24 +1322,61 @@ theorem instabilityBits_zero_curv_marginal {r₀ m δ₀ Δv ε : ℝ} (hm : 0 <
       exact div_nonneg (instabilityBits_nonneg hm hδ₀.le hΔv.le hε ht.le) ht.le
     · filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
       have hW_eq : linearisedSpread 0 m δ₀ Δv t = δ₀ + Δv * t := by simp [linearisedSpread]
-      have hab : r₀ - linearisedSpread 0 m δ₀ Δv t / 2 ≤ r₀ + linearisedSpread 0 m δ₀ Δv t / 2 := by
-        rw [hW_eq]; nlinarith
-      have hcnt := coveredCellCount_bounds hab hε
-      have hcnt_hi := hcnt.2.2
-      have hwidth :
-          (r₀ + linearisedSpread 0 m δ₀ Δv t / 2 - (r₀ - linearisedSpread 0 m δ₀ Δv t / 2)) / ε + 2 =
-            A + B * t := by
-        rw [hW_eq]; dsimp [A, B]; ring
-      rw [hwidth] at hcnt_hi
+      have hW_nn : 0 ≤ linearisedSpread 0 m δ₀ Δv t := by rw [hW_eq]; positivity
+      have hcl := clamped_interval_bounds (r₀ := r₀) hW_nn
+      have hcnt := coveredCellCount_bounds hcl.1 hε
       have hN_pos : (0 : ℝ) < (instabilityCells r₀ 0 m δ₀ Δv ε t : ℝ) := by
         exact_mod_cast hcnt.1
       have hN_le : (instabilityCells r₀ 0 m δ₀ Δv ε t : ℝ) ≤ A + B * t := by
         unfold instabilityCells
-        exact hcnt_hi.le
+        have hdiv := div_le_div_of_nonneg_right hcl.2.1 hε.le
+        have hAB : linearisedSpread 0 m δ₀ Δv t / ε + 2 = A + B * t := by
+          rw [hW_eq]; dsimp [A, B]; ring
+        linarith [hcnt.2.2]
       exact div_le_div_of_nonneg_right (Real.logb_le_logb_of_le one_lt_two hN_pos hN_le) ht.le
   exact ⟨hrate, hlower, htend_inf, htend_rate⟩
 
-/-- **Curvature dichotomy for discrete horizons (`t = N * dt`):**
+/-- **Zero curvature with zero velocity uncertainty (`s = 0, Δv = 0`):**
+When `Δv = 0` and `s = 0`, `linearisedSpread 0 m δ₀ 0 t = δ₀` is constant in time, so
+`instabilityBits r₀ 0 m δ₀ 0 ε t` is constant and uniformly bounded above! -/
+theorem instabilityBits_zero_curv_zero_dv_bounded (r₀ m δ₀ ε dt : ℝ) :
+    (∀ t : ℝ, instabilityBits r₀ 0 m δ₀ 0 ε t =
+      Real.logb 2 (coveredCellCount (max 0 (r₀ - δ₀ / 2)) (max 0 (r₀ + δ₀ / 2)) ε : ℝ)) ∧
+    BddAbove (Set.range (fun N : ℕ => instabilityBits r₀ 0 m δ₀ 0 ε ((N : ℝ) * dt))) := by
+  have hconst : ∀ t : ℝ, instabilityBits r₀ 0 m δ₀ 0 ε t =
+      Real.logb 2 (coveredCellCount (max 0 (r₀ - δ₀ / 2)) (max 0 (r₀ + δ₀ / 2)) ε : ℝ) := by
+    intro t
+    simp [instabilityBits, instabilityCells, linearisedSpread]
+  refine ⟨hconst, Real.logb 2 (coveredCellCount (max 0 (r₀ - δ₀ / 2)) (max 0 (r₀ + δ₀ / 2)) ε : ℝ), ?_⟩
+  rintro _ ⟨N, rfl⟩
+  dsimp only
+  rw [hconst]
+
+/-- **Curvature dichotomy when `Δv = 0`:**
+With zero velocity uncertainty (`Δv = 0`), `instabilityBits r₀ s m δ₀ 0 ε (N * dt)` is bounded
+above **if and only if `0 ≤ s`** (NOT `0 < s`!): flat manifolds `s = 0` survive when `Δv = 0`. -/
+theorem instabilityBits_bounded_iff_curv_nonneg_of_zero_dv {r₀ s m δ₀ ε dt : ℝ}
+    (hm : 0 < m) (hδ₀ : 0 < δ₀) (hε : 0 < ε) (hdt : 0 < dt) :
+    BddAbove (Set.range (fun N : ℕ => instabilityBits r₀ s m δ₀ 0 ε ((N : ℝ) * dt))) ↔ 0 ≤ s := by
+  constructor
+  · intro hBdd
+    by_contra hlt
+    have hs_neg : s < 0 := lt_of_not_ge hlt
+    have hmul_inf : Tendsto (fun N : ℕ => (N : ℝ) * dt) atTop atTop :=
+      Tendsto.atTop_mul_const hdt tendsto_natCast_atTop_atTop
+    have hinf :=
+      (instabilityBits_neg_curv_rate (r₀ := r₀) hs_neg hm hδ₀ le_rfl hε).2.2.2.2.1.comp hmul_inf
+    rcases hBdd with ⟨B, hB⟩
+    rcases (tendsto_atTop.mp hinf (B + 1)).exists with ⟨N, hN⟩
+    dsimp only [Function.comp_apply] at hN
+    have hleB : instabilityBits r₀ s m δ₀ 0 ε ((N : ℝ) * dt) ≤ B := hB ⟨N, rfl⟩
+    linarith
+  · intro hs
+    rcases lt_or_eq_of_le hs with hs_pos | rfl
+    · exact (instabilityBits_pos_curv_bounded hs_pos hm hδ₀.le le_rfl hε).2.2 dt hdt.le
+    · exact (instabilityBits_zero_curv_zero_dv_bounded r₀ m δ₀ ε dt).2
+
+/-- **Curvature dichotomy for discrete horizons (`t = N * dt`, `Δv > 0`):**
 For any `m, δ₀, Δv, ε, dt > 0`, the instability refresh bits `instabilityBits r₀ s m δ₀ Δv ε (N * dt)`
 stay bounded above as `N → ∞` **if and only if** the curvature is strictly positive (`0 < s`). -/
 theorem instabilityBits_bounded_iff_curv_pos {r₀ s m δ₀ Δv ε dt : ℝ}
@@ -1180,79 +1404,6 @@ theorem instabilityBits_bounded_iff_curv_pos {r₀ s m δ₀ Δv ε dt : ℝ}
       linarith
   · intro hs
     exact (instabilityBits_pos_curv_bounded hs hm hδ₀.le hΔv.le hε).2.2 dt hdt.le
-
-/-- **L2 linearised-dynamics counting and erasure theorem:**
-Given the explicit linearised-dynamics hypothesis `dyn : LinearisedDynamicsHypothesis r₀ s m`
-around a critical radius `r₀` with curvature `s = V_eff''(r₀)` and mass `m > 0`, and a
-finite-resolution cut of cell width `ε > 0` tracking initial phase-space uncertainty
-`[-δ₀/2, δ₀/2] × [-Δv/2, Δv/2]` (`δ₀, Δv > 0`):
-1. The set of width-`ε` resolution cells covered at time `t ≥ 0` by trajectories under `dyn.flow`
-   equals `coveredCellFinset (r₀ - W(t)/2) (r₀ + W(t)/2) ε` of cardinality
-   `instabilityCells r₀ s m δ₀ Δv ε t`.
-2. If `s < 0` (`λ = √(-s / m) > 0`), along the unstable eigenmode (`v₀ = λ u₀`, `u₀ ∈ [-δ₀/2, δ₀/2]`):
-   `dyn.flow u₀ (λ u₀) t = r₀ + u₀ exp(λ t)`, the covered resolution-cell count exceeds
-   `(δ₀ / ε) exp(λ t)`, and when `ε ≤ δ₀` distinguishing which cell the state occupies requires
-   `≥ λ t / ln 2` refreshed bits and `≥ k_B T λ t` of Landauer heat.
-3. If `s > 0`, the required refresh bits stay uniformly bounded for all `t ≥ 0`.
-4. If `s = 0` (marginal), the exponential rate is `0`, yet `instabilityBits(t) → +∞`. -/
-theorem L2_linearised_counting_and_erasure {r₀ s m δ₀ Δv ε : ℝ}
-    (dyn : LinearisedDynamicsHypothesis r₀ s m)
-    (hm : 0 < m) (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) :
-    (∀ t : ℝ, 0 ≤ t →
-      (resolutionCell ε ∘ fun p : ℝ × ℝ => dyn.flow p.1 p.2 t) ''
-        (Set.Icc (-(δ₀ / 2)) (δ₀ / 2) ×ˢ Set.Icc (-(Δv / 2)) (Δv / 2)) =
-      ((coveredCellFinset (r₀ - linearisedSpread s m δ₀ Δv t / 2)
-        (r₀ + linearisedSpread s m δ₀ Δv t / 2) ε : Finset ℤ) : Set ℤ)) ∧
-    (s < 0 → ε ≤ δ₀ → ∀ t : ℝ, 0 ≤ t →
-      let lam := Real.sqrt (-s / m)
-      let N := coveredCellCount (r₀ - δ₀ * Real.exp (lam * t) / 2)
-        (r₀ + δ₀ * Real.exp (lam * t) / 2) ε
-      (∀ u₀ : ℝ, dyn.flow u₀ (lam * u₀) t = r₀ + u₀ * Real.exp (lam * t)) ∧
-      (δ₀ / ε) * Real.exp (lam * t) < (N : ℝ) ∧
-      lam * t / Real.log 2 ≤ Real.logb 2 (N : ℝ) ∧
-      ∀ (bath : Landauer.ThermalBath)
-        (proc : Landauer.ThermodynamicProcess (Ω := Fin N) bath)
-        (target : Fin N),
-        (hInit : proc.initial = Landauer.ProbDist.uniformOn Finset.univ
-          (Finset.univ_nonempty_iff.mpr
-            ⟨⟨0, (coveredCellCount_bounds (by
-              have hW : 0 ≤ δ₀ * Real.exp (lam * t) := (mul_pos hδ₀ (Real.exp_pos _)).le
-              linarith) hε).1⟩⟩)) →
-        proc.final = Landauer.ProbDist.pointMass target →
-        bath.kT * (lam * t) ≤ proc.heat) ∧
-    (0 < s → ∀ t : ℝ, 0 ≤ t →
-      instabilityBits r₀ s m δ₀ Δv ε t ≤
-        Real.logb 2 ((δ₀ + Δv / Real.sqrt (s / m)) / ε + 2)) ∧
-    (s = 0 →
-      instabilityRate s m = 0 ∧
-      Tendsto (fun t : ℝ => instabilityBits r₀ s m δ₀ Δv ε t) atTop atTop ∧
-      Tendsto (fun t : ℝ => instabilityBits r₀ s m δ₀ Δv ε t / t) atTop (𝓝 0)) := by
-  refine ⟨fun t ht => ?_, fun hs hεδ t _ht => ?_, fun hs t ht => ?_, fun hs0 => ?_⟩
-  · have hflow : (fun p : ℝ × ℝ => dyn.flow p.1 p.2 t) =
-        fun p : ℝ × ℝ => r₀ + linearisedSol s m p.1 p.2 t := by
-      funext ⟨u₀, v₀⟩
-      exact dyn.flow_eq_linearised u₀ v₀ t
-    rw [Set.image_comp, hflow, linearisedFlow_image_eq_Icc hm hδ₀.le hΔv.le ht]
-    have hW := linearisedSpread_nonneg (s := s) hm hδ₀.le hΔv.le ht
-    exact (coveredCellFinset_eq_image (by linarith) hε).symm
-  · intro lam N
-    have heig := unstable_eigenmode_bits_ge (r₀ := r₀) (t := t) hs hm hδ₀ hε
-    refine ⟨fun u₀ => ?_, heig.1, heig.2.2 hεδ, fun bath proc target hInit hFinal => ?_⟩
-    · rw [dyn.flow_eq_linearised, unstable_eigenmode_eq_linearisedSol hs hm u₀ t]
-    · have hW : 0 ≤ δ₀ * Real.exp (lam * t) := (mul_pos hδ₀ (Real.exp_pos _)).le
-      have hland := refresh_bits_landauer_bound (by linarith) hε proc target hInit hFinal
-      have hbits := heig.2.2 hεδ
-      have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-      have hcoeff : 0 ≤ bath.kT * Real.log 2 := (mul_pos bath.kT_pos hlog2).le
-      have hmul : bath.kT * Real.log 2 * (lam * t / Real.log 2) ≤ proc.heat :=
-        (mul_le_mul_of_nonneg_left hbits hcoeff).trans hland
-      have hsimp : bath.kT * Real.log 2 * (lam * t / Real.log 2) = bath.kT * (lam * t) := by
-        field_simp [hlog2.ne']
-      rwa [hsimp] at hmul
-  · exact (instabilityBits_pos_curv_bounded hs hm hδ₀.le hΔv.le hε).2.1 t ht
-  · subst hs0
-    have h0 := instabilityBits_zero_curv_marginal (r₀ := r₀) hm hδ₀ hΔv hε
-    exact ⟨h0.1, h0.2.2.1, h0.2.2.2⟩
 
 /-! ### 3d. Combining L2 with Ehrenfest (`vEff_second_deriv_at_crit`, `d = 4` marginal, `d < 4`) -/
 
@@ -1355,10 +1506,30 @@ theorem L2_ehrenfest_instability_bounded_iff {d L m δ₀ Δv ε dt : ℝ}
     refine ⟨r₀, hr₀, hcrit, ?_⟩
     exact (instabilityBits_bounded_iff_curv_pos hm hδ₀ hΔv hε hdt).mpr hs_pos
 
+/-- **L2 across ALL integer spatial dimensions `d ≥ 1` using the true radial Green's potential
+`vEffGreen L d`:**
+For `1 ≤ d` and `L, m, δ₀, Δv, ε, dt > 0`, there exists a circular equilibrium `r₀ > 0` of
+`vEffGreen L d` (`r` in 1D, `log r` in 2D with circular orbit at `r₀ = L`, `-r^(2 - d)` in
+`d ≥ 3`) with bounded `instabilityBits` **if and only if `d < 4`**. -/
+theorem L2_green_instability_bounded_iff {d : ℕ} (hd : 1 ≤ d) {L m δ₀ Δv ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m) (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt : 0 < dt) :
+    (∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      BddAbove (Set.range (fun N : ℕ =>
+        instabilityBits r₀ (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε ((N : ℝ) * dt)))) ↔
+    d < 4 := by
+  have hcurv : ∀ r₀ : ℝ,
+      BddAbove (Set.range (fun N : ℕ =>
+        instabilityBits r₀ (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε ((N : ℝ) * dt))) ↔
+      0 < deriv (deriv (vEffGreen L d)) r₀ :=
+    fun _ => instabilityBits_bounded_iff_curv_pos hm hδ₀ hΔv hε hdt
+  simp_rw [hcurv]
+  exact ehrenfest_green_stable_iff hd hL
+
 /-! ## Part 4: L3 — Record Maintenance Bounded on Both Counts iff `d = 3` -/
 
 /-- For two nonnegative sequences `f, g : ℕ → ℝ`, their sum `f + g` is bounded above iff both
-`f` and `g` are bounded above. -/
+`f` and `g` are bounded above. (Explicitly: boundedness of the additive total Landauer cost
+`overwriteBits + instabilityBits` is algebraically equivalent to boundedness of both channels.) -/
 theorem bddAbove_range_add_iff_of_nonneg {f g : ℕ → ℝ}
     (hf : ∀ N, 0 ≤ f N) (hg : ∀ N, 0 ≤ g N) :
     BddAbove (Set.range (fun N => f N + g N)) ↔
@@ -1375,21 +1546,201 @@ theorem bddAbove_range_add_iff_of_nonneg {f g : ℕ → ℝ}
     rintro _ ⟨N, rfl⟩
     exact add_le_add (hBf ⟨N, rfl⟩) (hBg ⟨N, rfl⟩)
 
-/-- **L3 (`record_maintenance_bounded_iff_d3`):**
-For integer spatial dimension `d ≥ 1`, a thermal bath `bath`, a clean-overwrite specification
-`h : CleanOverwriteHypothesis bath` (erasing `≥ 1` bit per overwrite, citing `RecordPrice`),
-disturbance return probabilities `p n ≥ 0` obeying the local-CLT asymptotic
-`c₁ n^(-d/2) ≤ p n ≤ c₂ n^(-d/2)` eventually (`c₁, c₂ > 0`), and a finite-resolution cut
-`(m, δ₀, Δv, ε, dt > 0)` holding a record at a circular equilibrium of `V_eff(L, d)` (`L > 0`):
+/-- **Primary L3 (`record_maintenance_polya_green_bounded_iff_d3`):**
+Discharged combinatorial Pólya + true radial Green's potential + nonnegative radii:
+For integer spatial dimension `d ≥ 1`, thermal bath `bath`, clean-overwrite specification `h`,
+and finite-resolution cut `(L, m, δ₀, Δv, ε, dt > 0)` holding a record at a circular equilibrium
+of the true `d`-dimensional radial Green's effective potential `vEffGreen L d` (`r` in 1D,
+`log r` in 2D, `-r^(2 - d)` in `d ≥ 3`) against the combinatorial simple random walk
+`Polya.returnProb d` on `ℤ^d` (zero assumed `p n ~ n^(-d/2)` asymptotic):
 
-There exists a positive critical radius `r₀ > 0` of `V_eff(L, d)` such that the single
-record-maintenance heat `maintenanceHeat` stays bounded as `N → ∞` **if and only if `d = 3`**.
+There exists `r₀ > 0` with `deriv (vEffGreen L d) r₀ = 0` such that `maintenanceHeat` stays
+bounded as `N → ∞` **if and only if `d = 3`**.
 
-The proof routes directly through L1 (`overwriteBits_bounded_iff_dim_gt_two`) and L2
-(`L2_ehrenfest_instability_bounded_iff`), never through bare dimension definitions.
+Note on scope & honesty:
+- Because `overwriteBits ≥ 0` and `instabilityBits ≥ 0` are two independent nonnegative additive
+  channels, `BddAbove (overwriteBits + instabilityBits)` is algebraically equivalent to
+  `BddAbove overwriteBits ∧ BddAbove instabilityBits` (`3 ≤ d ∧ d < 4`).
+- The hypothesis `hΔv : 0 < Δv` is strictly load-bearing to exclude `d = 4, L² = 2` (see
+  `countermodel_d4_zero_vel_spread`, `record_maintenance_polya_green_zero_dv_iff`, and
+  `d4_zero_velocity_spread_bounded_instability`).
+- **CONJECTURE (physical identification):** Identifying this mathematical maintenance-heat
+  boundedness with persistence of physical records in a spatial record is a CONJECTURE. -/
+theorem record_maintenance_polya_green_bounded_iff_d3 {d : ℕ} (hd : 1 ≤ d)
+    (bath : Landauer.ThermalBath) (h : CleanOverwriteHypothesis bath)
+    {L m δ₀ Δv ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m)
+    (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt : 0 < dt) :
+    (∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      BddAbove (Set.range (maintenanceHeat bath (Polya.returnProb d) h.bitsPerRewrite r₀
+        (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε dt))) ↔
+    d = 3 := by
+  have hland : 0 < bath.kT * Real.log 2 := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
+  have hb_nn : 0 ≤ h.bitsPerRewrite := le_trans zero_le_one h.one_le_bits
+  constructor
+  · rintro ⟨r₀, hr₀, hcrit, hHeatBdd⟩
+    have hBitsBdd :
+        BddAbove (Set.range (maintenanceBits (Polya.returnProb d) h.bitsPerRewrite r₀
+          (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε dt)) :=
+      (bddAbove_range_const_mul_iff hland _).mp hHeatBdd
+    have hSplit := (bddAbove_range_add_iff_of_nonneg
+      (fun N => overwriteBits_nonneg (Polya.returnProb_nonneg d) hb_nn N)
+      (fun N => instabilityBits_nonneg hm hδ₀.le hΔv.le hε
+        (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mp hBitsBdd
+    have hd_ge3 : 3 ≤ d :=
+      (overwriteBits_polya_bounded_iff h.one_le_bits).mp hSplit.1
+    have hd_lt4 : d < 4 :=
+      (L2_green_instability_bounded_iff hd hL hm hδ₀ hΔv hε hdt).mp ⟨r₀, hr₀, hcrit, hSplit.2⟩
+    omega
+  · rintro rfl
+    have hOvBdd : BddAbove (Set.range (overwriteBits (Polya.returnProb 3) h.bitsPerRewrite)) :=
+      (overwriteBits_polya_bounded_iff h.one_le_bits).mpr (le_refl 3)
+    obtain ⟨r₀, hr₀, hcrit, hInstBdd⟩ :=
+      (L2_green_instability_bounded_iff (d := 3) (by omega) hL hm hδ₀ hΔv hε hdt).mpr (by omega)
+    refine ⟨r₀, hr₀, hcrit, ?_⟩
+    have hBitsBdd :
+        BddAbove (Set.range (maintenanceBits (Polya.returnProb 3) h.bitsPerRewrite r₀
+          (deriv (deriv (vEffGreen L 3)) r₀) m δ₀ Δv ε dt)) :=
+      (bddAbove_range_add_iff_of_nonneg
+        (fun N => overwriteBits_nonneg (Polya.returnProb_nonneg 3) hb_nn N)
+        (fun N => instabilityBits_nonneg hm hδ₀.le hΔv.le hε
+          (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mpr ⟨hOvBdd, hInstBdd⟩
+    exact (bddAbove_range_const_mul_iff hland _).mpr hBitsBdd
 
-**CONJECTURE (physical identification):** Identifying this mathematical maintenance-heat
-boundedness with the persistence of physical records in spacetime is a physical conjecture. -/
+/-- **Constructive `RecordPrice.PhysicalRecord` realization of `record_maintenance_polya_green_bounded_iff_d3`:**
+Wires `CleanOverwriteHypothesis.ofPhysicalRecord` directly into the discharged Polya + Green's-potential
+headline theorem. -/
+theorem record_maintenance_polya_green_ofPhysicalRecord_iff_d3
+    {Mem : Type*} [DecidableEq Mem] [Fintype Mem] {d : ℕ} (hd : 1 ≤ d)
+    {bath : Landauer.ThermalBath} (rec : RecordPrice.PhysicalRecord Mem bath)
+    (hUniform : rec.run.UniformCellReset)
+    {L m δ₀ Δv ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m) (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt : 0 < dt) :
+    (∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      BddAbove (Set.range (maintenanceHeat bath (Polya.returnProb d)
+        (CleanOverwriteHypothesis.ofPhysicalRecord rec hUniform).bitsPerRewrite r₀
+        (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε dt))) ↔
+    d = 3 :=
+  record_maintenance_polya_green_bounded_iff_d3 hd bath
+    (CleanOverwriteHypothesis.ofPhysicalRecord rec hUniform) hL hm hδ₀ hΔv hε hdt
+
+/-- **Countermodel (`d = 4, L = √2, Δv = 0`):**
+When radial velocity uncertainty vanishes (`Δv = 0`), the `d = 3` biconditional is **FALSE**:
+at `d = 4` and `L = √2`, every positive radius `r₀ > 0` is a flat critical point of `vEffGreen (√2) 4`
+(`V_eff' = 0`, `V_eff'' = 0`), `Polya.returnProb 4` is summable, and `maintenanceHeat` stays
+uniformly bounded above! This proves `hΔv : 0 < Δv` (or generic `L² ≠ 2`) is load-bearing. -/
+theorem countermodel_d4_zero_vel_spread (bath : Landauer.ThermalBath)
+    (h : CleanOverwriteHypothesis bath) {r₀ m δ₀ ε dt : ℝ}
+    (hr₀ : 0 < r₀) (hm : 0 < m) (hδ₀ : 0 < δ₀) (hε : 0 < ε) (hdt : 0 < dt) :
+    deriv (vEffGreen (Real.sqrt 2) 4) r₀ = 0 ∧
+    deriv (deriv (vEffGreen (Real.sqrt 2) 4)) r₀ = 0 ∧
+    BddAbove (Set.range (maintenanceHeat bath (Polya.returnProb 4) h.bitsPerRewrite r₀
+      (deriv (deriv (vEffGreen (Real.sqrt 2) 4)) r₀) m δ₀ 0 ε dt)) := by
+  have hfun : vEffGreen (Real.sqrt 2) 4 = vEff (Real.sqrt 2) 4 :=
+    funext (vEffGreen_of_ge_three (by omega) (Real.sqrt 2))
+  have hL2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hflat := (ehrenfest_d4_degenerate (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2))).2.1
+    hL2 r₀ hr₀
+  rw [hfun]
+  refine ⟨hflat.2.1, hflat.2.2, ?_⟩
+  rw [hflat.2.2]
+  have hland : 0 < bath.kT * Real.log 2 := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
+  have hb_nn : 0 ≤ h.bitsPerRewrite := le_trans zero_le_one h.one_le_bits
+  have hOvBdd : BddAbove (Set.range (overwriteBits (Polya.returnProb 4) h.bitsPerRewrite)) :=
+    (overwriteBits_polya_bounded_iff h.one_le_bits).mpr (by omega)
+  have hInstBdd : BddAbove (Set.range (fun N : ℕ =>
+      instabilityBits r₀ 0 m δ₀ 0 ε ((N : ℝ) * dt))) :=
+    (instabilityBits_zero_curv_zero_dv_bounded r₀ m δ₀ ε dt).2
+  have hBitsBdd : BddAbove (Set.range (maintenanceBits (Polya.returnProb 4) h.bitsPerRewrite r₀
+      0 m δ₀ 0 ε dt)) :=
+    (bddAbove_range_add_iff_of_nonneg
+      (fun N => overwriteBits_nonneg (Polya.returnProb_nonneg 4) hb_nn N)
+      (fun N => instabilityBits_nonneg hm hδ₀.le le_rfl hε
+        (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mpr ⟨hOvBdd, hInstBdd⟩
+  exact (bddAbove_range_const_mul_iff hland _).mpr hBitsBdd
+
+/-- **Honest `Δv = 0` classification (`record_maintenance_polya_green_zero_dv_iff`):**
+When radial velocity uncertainty vanishes (`Δv = 0`), bounded `maintenanceHeat` under
+`Polya.returnProb d` and `vEffGreen L d` holds **if and only if `d = 3 ∨ (d = 4 ∧ L² = 2)`**.
+Thus for generic angular momentum (`L² ≠ 2`), `d = 3` is still uniquely selected even at `Δv = 0`;
+at the fine-tuned `L² = 2` manifold, `d = 4` escapes unless `Δv > 0`. -/
+theorem record_maintenance_polya_green_zero_dv_iff {d : ℕ} (hd : 1 ≤ d)
+    (bath : Landauer.ThermalBath) (h : CleanOverwriteHypothesis bath)
+    {L m δ₀ ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m) (hδ₀ : 0 < δ₀) (hε : 0 < ε) (hdt : 0 < dt) :
+    (∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      BddAbove (Set.range (maintenanceHeat bath (Polya.returnProb d) h.bitsPerRewrite r₀
+        (deriv (deriv (vEffGreen L d)) r₀) m δ₀ 0 ε dt))) ↔
+    d = 3 ∨ (d = 4 ∧ L ^ 2 = 2) := by
+  have hland : 0 < bath.kT * Real.log 2 := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
+  have hb_nn : 0 ≤ h.bitsPerRewrite := le_trans zero_le_one h.one_le_bits
+  constructor
+  · rintro ⟨r₀, hr₀, hcrit, hHeatBdd⟩
+    have hBitsBdd :
+        BddAbove (Set.range (maintenanceBits (Polya.returnProb d) h.bitsPerRewrite r₀
+          (deriv (deriv (vEffGreen L d)) r₀) m δ₀ 0 ε dt)) :=
+      (bddAbove_range_const_mul_iff hland _).mp hHeatBdd
+    have hSplit := (bddAbove_range_add_iff_of_nonneg
+      (fun N => overwriteBits_nonneg (Polya.returnProb_nonneg d) hb_nn N)
+      (fun N => instabilityBits_nonneg hm hδ₀.le le_rfl hε
+        (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mp hBitsBdd
+    have hd_ge3 : 3 ≤ d :=
+      (overwriteBits_polya_bounded_iff h.one_le_bits).mp hSplit.1
+    have hs_nn : 0 ≤ deriv (deriv (vEffGreen L d)) r₀ :=
+      (instabilityBits_bounded_iff_curv_nonneg_of_zero_dv hm hδ₀ hε hdt).mp hSplit.2
+    have hfun : vEffGreen L d = vEff L (d : ℝ) := funext (vEffGreen_of_ge_three hd_ge3 L)
+    rw [hfun] at hcrit hs_nn
+    rw [vEff_second_deriv_at_crit hr₀ hcrit] at hs_nn
+    have hd2 : 0 < (d : ℝ) - 2 := by
+      have : (3 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd_ge3
+      linarith
+    have hpow : 0 < r₀ ^ (-(d : ℝ)) := Real.rpow_pos_of_pos hr₀ _
+    have h4_ge : (d : ℝ) ≤ 4 := by
+      by_contra hgt
+      have hgt' : 4 < (d : ℝ) := lt_of_not_ge hgt
+      have hneg : ((d : ℝ) - 2) * (4 - (d : ℝ)) * r₀ ^ (-(d : ℝ)) < 0 :=
+        mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hd2 (by linarith)) hpow
+      linarith
+    have hd_le4 : d ≤ 4 := by exact_mod_cast h4_ge
+    have hcases : d = 3 ∨ d = 4 := by omega
+    rcases hcases with rfl | rfl
+    · exact Or.inl rfl
+    · refine Or.inr ⟨rfl, ?_⟩
+      by_contra hL2
+      exact (ehrenfest_d4_degenerate hL).1 hL2 r₀ hr₀ (by simpa using hcrit)
+  · rintro (rfl | ⟨rfl, hL2⟩)
+    · have hOvBdd : BddAbove (Set.range (overwriteBits (Polya.returnProb 3) h.bitsPerRewrite)) :=
+        (overwriteBits_polya_bounded_iff h.one_le_bits).mpr (le_refl 3)
+      obtain ⟨r₀, hr₀, hcrit, hpos⟩ :=
+        (ehrenfest_green_stable_iff (d := 3) (by omega) hL).mpr (by omega)
+      have hInstBdd : BddAbove (Set.range (fun N : ℕ =>
+          instabilityBits r₀ (deriv (deriv (vEffGreen L 3)) r₀) m δ₀ 0 ε ((N : ℝ) * dt))) :=
+        (instabilityBits_bounded_iff_curv_nonneg_of_zero_dv hm hδ₀ hε hdt).mpr hpos.le
+      refine ⟨r₀, hr₀, hcrit, ?_⟩
+      have hBitsBdd := (bddAbove_range_add_iff_of_nonneg
+        (fun N => overwriteBits_nonneg (Polya.returnProb_nonneg 3) hb_nn N)
+        (fun N => instabilityBits_nonneg hm hδ₀.le le_rfl hε
+          (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mpr ⟨hOvBdd, hInstBdd⟩
+      exact (bddAbove_range_const_mul_iff hland _).mpr hBitsBdd
+    · have hfun : vEffGreen L 4 = vEff L 4 := funext (vEffGreen_of_ge_three (by omega) L)
+      have hflat := (ehrenfest_d4_degenerate hL).2.1 hL2 1 zero_lt_one
+      refine ⟨1, zero_lt_one, ?_, ?_⟩
+      · rw [hfun]; exact hflat.2.1
+      · rw [hfun, hflat.2.2]
+        have hOvBdd : BddAbove (Set.range (overwriteBits (Polya.returnProb 4) h.bitsPerRewrite)) :=
+          (overwriteBits_polya_bounded_iff h.one_le_bits).mpr (by omega)
+        have hInstBdd := (instabilityBits_zero_curv_zero_dv_bounded 1 m δ₀ ε dt).2
+        have hBitsBdd := (bddAbove_range_add_iff_of_nonneg
+          (fun N => overwriteBits_nonneg (Polya.returnProb_nonneg 4) hb_nn N)
+          (fun N => instabilityBits_nonneg hm hδ₀.le le_rfl hε
+            (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mpr ⟨hOvBdd, hInstBdd⟩
+        exact (bddAbove_range_const_mul_iff hland _).mpr hBitsBdd
+
+/-- **Legacy parametric local-CLT / `d ≥ 3`-potential form (`record_maintenance_bounded_iff_d3`):**
+Retained for downstream compatibility with `Unification.Interlock`, `Unification.PolyaReturns`,
+and `Unification.ResetFromCollisions`. Prefer `record_maintenance_polya_green_bounded_iff_d3`
+(which discharges `hp` via `Unification.Polya` and uses the true `d = 1, 2` radial Green's
+potentials `vEffGreen`). -/
 theorem record_maintenance_bounded_iff_d3 {d : ℕ} (_hd : 1 ≤ d)
     (bath : Landauer.ThermalBath) (h : CleanOverwriteHypothesis bath)
     {L m c₁ c₂ δ₀ Δv ε dt : ℝ}
@@ -1445,54 +1796,76 @@ theorem record_maintenance_bounded_iff_d3 {d : ℕ} (_hd : 1 ≤ d)
           (mul_nonneg (Nat.cast_nonneg N) hdt.le))).mpr ⟨hOvBdd, hInstBdd⟩
     exact (bddAbove_range_const_mul_iff hland _).mpr hBitsBdd
 
-/-- **Registrar realization of L3 (`record_maintenance_registrar_heat_bounded_iff_d3`):**
-For any family `runs : ℕ → RecordPrice.FiniteRegistrarRun Cell bath` implementing a record's
-maintenance against `bath`, if by horizon `N` the registrar erases at least `maintenanceBits ... N`
-bits (`hLower`), then:
-1. `(runs N).totalHeat ≥ maintenanceHeat ... N` at every horizon `N` (from
-   `TimeFromReversibleWhole.landauer_of_merged_bits` / `RecordPrice.FiniteRegistrarRun.totalHeat_ge_erasedBits`),
-2. bounded total registrar heat at a circular equilibrium forces `d = 3`, and
-3. if the registrar has bounded constant thermal overhead `C ≥ 1` above the Landauer floor
-   (`(runs N).totalHeat ≤ C * maintenanceHeat ... N`), then bounded total registrar heat holds
-   at some circular equilibrium **if and only if `d = 3`**. -/
-theorem record_maintenance_registrar_heat_bounded_iff_d3
+/-- **Non-circular registrar realization (`record_maintenance_registrar_heat_bounded_imp_d3`):**
+For any family `runs : ℝ → ℕ → RecordPrice.FiniteRegistrarRun Cell bath` whose erased bits cover
+`maintenanceBits (Polya.returnProb d) ... N` (`hLower`), with **no** circular upper-overhead
+sandwich assumption `totalHeat ≤ C · maintenanceHeat`:
+1. `(runs r₀ N).totalHeat ≥ maintenanceHeat ... N` at every horizon `N` (by Landauer's principle,
+   `TimeFromReversibleWhole.landauer_of_merged_bits`), and
+2. bounded total registrar heat at a circular equilibrium of `vEffGreen L d` forces `d = 3`.
+(Note: a converse `d = 3 → BddAbove totalHeat` cannot hold for an arbitrary `runs` without
+either constructing an explicit Landauer-efficient registrar or assuming an upper overhead bound
+`totalHeat ≤ C · maintenanceHeat`, which was the circular sandwich removed here.) -/
+theorem record_maintenance_registrar_heat_bounded_imp_d3
     {Cell : Type*} [DecidableEq Cell] [Fintype Cell] {d : ℕ} (hd : 1 ≤ d)
     (bath : Landauer.ThermalBath) (h : CleanOverwriteHypothesis bath)
-    {L m c₁ c₂ δ₀ Δv ε dt C : ℝ}
-    (hL : 0 < L) (hm : 0 < m) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
-    (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt : 0 < dt) (hC : 1 ≤ C)
-    {p : ℕ → ℝ} (hp_nonneg : ∀ n, 0 ≤ p n)
-    (hp : ∀ᶠ n : ℕ in atTop,
-      c₁ * (n : ℝ) ^ (-((d : ℝ) / 2)) ≤ p n ∧ p n ≤ c₂ * (n : ℝ) ^ (-((d : ℝ) / 2)))
+    {L m δ₀ Δv ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m)
+    (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt : 0 < dt)
     (runs : ℝ → ℕ → RecordPrice.FiniteRegistrarRun Cell bath)
     (hLower : ∀ r₀ N,
-      maintenanceBits p h.bitsPerRewrite r₀ (deriv (deriv (vEff L (d : ℝ))) r₀) m δ₀ Δv ε dt N ≤
-        (runs r₀ N).erasedBits)
-    (hUpper : ∀ r₀ N,
-      (runs r₀ N).totalHeat ≤
-        C * maintenanceHeat bath p h.bitsPerRewrite r₀
-          (deriv (deriv (vEff L (d : ℝ))) r₀) m δ₀ Δv ε dt N) :
+      maintenanceBits (Polya.returnProb d) h.bitsPerRewrite r₀
+        (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε dt N ≤
+        (runs r₀ N).erasedBits) :
     (∀ r₀ N,
-      maintenanceHeat bath p h.bitsPerRewrite r₀
-        (deriv (deriv (vEff L (d : ℝ))) r₀) m δ₀ Δv ε dt N ≤ (runs r₀ N).totalHeat) ∧
-    ((∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEff L (d : ℝ)) r₀ = 0 ∧
-      BddAbove (Set.range (fun N => (runs r₀ N).totalHeat))) ↔ d = 3) := by
+      maintenanceHeat bath (Polya.returnProb d) h.bitsPerRewrite r₀
+        (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε dt N ≤ (runs r₀ N).totalHeat) ∧
+    ((∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      BddAbove (Set.range (fun N => (runs r₀ N).totalHeat))) → d = 3) := by
   have hFloor : ∀ r₀ N,
-      maintenanceHeat bath p h.bitsPerRewrite r₀
-        (deriv (deriv (vEff L (d : ℝ))) r₀) m δ₀ Δv ε dt N ≤ (runs r₀ N).totalHeat :=
+      maintenanceHeat bath (Polya.returnProb d) h.bitsPerRewrite r₀
+        (deriv (deriv (vEffGreen L d)) r₀) m δ₀ Δv ε dt N ≤ (runs r₀ N).totalHeat :=
     fun r₀ N => (TimeFromReversibleWhole.landauer_of_merged_bits (runs r₀ N) (hLower r₀ N)).2
   refine ⟨hFloor, ?_⟩
-  rw [← record_maintenance_bounded_iff_d3 hd bath h hL hm hc₁ hc₂ hδ₀ hΔv hε hdt hp_nonneg hp]
-  constructor
-  · rintro ⟨r₀, hr₀, hcrit, ⟨B, hB⟩⟩
-    refine ⟨r₀, hr₀, hcrit, ⟨B, ?_⟩⟩
+  rintro ⟨r₀, hr₀, hcrit, ⟨B, hB⟩⟩
+  refine (record_maintenance_polya_green_bounded_iff_d3 hd bath h hL hm hδ₀ hΔv hε hdt).mp ?_
+  refine ⟨r₀, hr₀, hcrit, ⟨B, ?_⟩⟩
+  rintro _ ⟨N, rfl⟩
+  exact (hFloor r₀ N).trans (hB ⟨N, rfl⟩)
+
+/-- **Load-bearing necessity of `hΔv : 0 < Δv` at `d = 4` (`d4_zero_velocity_spread_bounded_instability`):**
+At `d = 4` and `L = √2`, every radius `r₀ > 0` (in particular `r₀ = 1`) has `V_eff'(r₀) = 0` and
+`s = V_eff''(r₀) = 0`. When initial radial-velocity spread vanishes (`Δv = 0`), `linearisedSpread`
+stays constant equal to `δ₀` for all `t ≥ 0` and `instabilityBits` remains uniformly bounded for
+all `N`. Thus excluding `d = 4` in `record_maintenance_bounded_iff_d3` strictly depends on
+positive ballistic velocity uncertainty `0 < Δv` rather than orbital curvature instability. -/
+theorem d4_zero_velocity_spread_bounded_instability
+    {m δ₀ ε dt : ℝ} (_hm : 0 < m) (_hδ₀ : 0 ≤ δ₀) (_hε : 0 < ε) (hdt : 0 ≤ dt) :
+    let L : ℝ := Real.sqrt 2
+    let r₀ : ℝ := 1
+    let s : ℝ := deriv (deriv (vEff L 4)) r₀
+    deriv (vEff L 4) r₀ = 0 ∧
+    s = 0 ∧
+    (∀ t : ℝ, 0 ≤ t → linearisedSpread s m δ₀ 0 t = δ₀) ∧
+    BddAbove (Set.range (fun N : ℕ => instabilityBits r₀ s m δ₀ 0 ε (N * dt))) := by
+  intro L r₀ s
+  have hLpos : 0 < L := Real.sqrt_pos.mpr (by norm_num)
+  have hLsq : L ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hdeg := (ehrenfest_d4_degenerate hLpos).2.1 hLsq 1 zero_lt_one
+  have hcrit : deriv (vEff L 4) r₀ = 0 := hdeg.2.1
+  have hs0 : s = 0 := hdeg.2.2
+  have hspread : ∀ t : ℝ, 0 ≤ t → linearisedSpread s m δ₀ 0 t = δ₀ := by
+    intro t _
+    rw [hs0]
+    simp [linearisedSpread]
+  have hbdd : BddAbove (Set.range (fun N : ℕ => instabilityBits r₀ s m δ₀ 0 ε (N * dt))) := by
+    refine ⟨Real.logb 2 ((coveredCellCount (max 0 (r₀ - δ₀ / 2)) (max 0 (r₀ + δ₀ / 2)) ε : ℕ) : ℝ), ?_⟩
     rintro _ ⟨N, rfl⟩
-    exact (hFloor r₀ N).trans (hB ⟨N, rfl⟩)
-  · rintro ⟨r₀, hr₀, hcrit, ⟨B, hB⟩⟩
-    have hCpos : 0 ≤ C := le_trans zero_le_one hC
-    refine ⟨r₀, hr₀, hcrit, ⟨C * B, ?_⟩⟩
-    rintro _ ⟨N, rfl⟩
-    exact (hUpper r₀ N).trans (mul_le_mul_of_nonneg_left (hB ⟨N, rfl⟩) hCpos)
+    unfold instabilityBits instabilityCells
+    have hsp := hspread (N * dt) (mul_nonneg (Nat.cast_nonneg N) hdt)
+    dsimp only [s] at hsp ⊢
+    rw [hsp]
+  exact ⟨hcrit, hs0, hspread, hbdd⟩
 
 end
 
@@ -1509,6 +1882,9 @@ end Unification.RecordMaintenanceCost
 #print axioms Unification.RecordMaintenanceCost.bddAbove_range_const_mul_iff
 #print axioms Unification.RecordMaintenanceCost.expectedOverwriteHeat_ge_landauer
 #print axioms Unification.RecordMaintenanceCost.L1_overwrite_heat_bounded_iff
+#print axioms Unification.RecordMaintenanceCost.expectedRewrites_polya_eq_expectedVisits
+#print axioms Unification.RecordMaintenanceCost.L1_polya_overwrite_heat_bounded_iff
+#print axioms Unification.RecordMaintenanceCost.overwriteBits_polya_bounded_iff
 #print axioms Unification.RecordMaintenanceCost.overwriteBits_bounded_iff_dim_gt_two
 #print axioms Unification.RecordMaintenanceCost.L1_overwrite_heat_bounded_iff_isEquivalent
 #print axioms Unification.RecordMaintenanceCost.registrar_overwrite_heat_bounded_imp_dim_gt_two
@@ -1519,16 +1895,27 @@ end Unification.RecordMaintenanceCost
 #print axioms Unification.RecordMaintenanceCost.unstable_eigenmode_eq_linearisedSol
 #print axioms Unification.RecordMaintenanceCost.linearisedSpread_nonneg
 #print axioms Unification.RecordMaintenanceCost.linearisedFlow_image_eq_Icc
+#print axioms Unification.RecordMaintenanceCost.instabilityCells_only_nonneg_cells
+#print axioms Unification.RecordMaintenanceCost.instabilityCells_eq_image_inter_Ici
 #print axioms Unification.RecordMaintenanceCost.instabilityBits_nonneg
+#print axioms Unification.RecordMaintenanceCost.instabilityBits_landauer_bound
+#print axioms Unification.RecordMaintenanceCost.maintenanceHeat_le_overwrite_plus_refresh_heat
 #print axioms Unification.RecordMaintenanceCost.unstable_eigenmode_bits_ge
 #print axioms Unification.RecordMaintenanceCost.instabilityBits_neg_curv_rate
 #print axioms Unification.RecordMaintenanceCost.instabilityBits_pos_curv_bounded
 #print axioms Unification.RecordMaintenanceCost.instabilityBits_zero_curv_marginal
+#print axioms Unification.RecordMaintenanceCost.instabilityBits_zero_curv_zero_dv_bounded
+#print axioms Unification.RecordMaintenanceCost.instabilityBits_bounded_iff_curv_nonneg_of_zero_dv
 #print axioms Unification.RecordMaintenanceCost.instabilityBits_bounded_iff_curv_pos
-#print axioms Unification.RecordMaintenanceCost.L2_linearised_counting_and_erasure
 #print axioms Unification.RecordMaintenanceCost.L2_ehrenfest_instability_d4_marginal
 #print axioms Unification.RecordMaintenanceCost.L2_ehrenfest_instability_gt_four
 #print axioms Unification.RecordMaintenanceCost.L2_ehrenfest_instability_bounded_iff
+#print axioms Unification.RecordMaintenanceCost.L2_green_instability_bounded_iff
 #print axioms Unification.RecordMaintenanceCost.bddAbove_range_add_iff_of_nonneg
+#print axioms Unification.RecordMaintenanceCost.record_maintenance_polya_green_bounded_iff_d3
+#print axioms Unification.RecordMaintenanceCost.record_maintenance_polya_green_ofPhysicalRecord_iff_d3
+#print axioms Unification.RecordMaintenanceCost.countermodel_d4_zero_vel_spread
+#print axioms Unification.RecordMaintenanceCost.record_maintenance_polya_green_zero_dv_iff
 #print axioms Unification.RecordMaintenanceCost.record_maintenance_bounded_iff_d3
-#print axioms Unification.RecordMaintenanceCost.record_maintenance_registrar_heat_bounded_iff_d3
+#print axioms Unification.RecordMaintenanceCost.record_maintenance_registrar_heat_bounded_imp_d3
+#print axioms Unification.RecordMaintenanceCost.d4_zero_velocity_spread_bounded_instability

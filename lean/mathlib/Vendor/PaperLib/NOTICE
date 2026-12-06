@@ -1,0 +1,39 @@
+NOTICE — Vendored Lean 4 Formalizations
+
+This directory (`Vendor/PaperLib/`) contains minimal, standard-axiom-only ports of
+proved Lean 4 modules adapted for `lean/mathlib` (Lean v4.36.0, Mathlib v4.36.0).
+No Lake dependency on `PaperLib`, `TauCeti`, `cslib`, or `cslib-frontier` is added, and no
+`@[megatheorem]` declarations or custom kernel axioms are included.
+
+1. Google DeepMind `formal-papers` (`PaperLib`)
+   - Repository: https://github.com/google-deepmind/formal-papers
+   - Copyright (c) 2026 Google LLC / The PaperLib contributors.
+   - License: Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+   - Modules adapted:
+     * `PaperLib/Probability/RandomWalk/LatticeWalk/LocalCLT.lean` (and minimal helpers from
+       `LatticeWalk/Basic.lean`, `LatticeWalk/EdgeworthExpansion.lean`,
+       `LatticeWalk/GreenAsymptotics.lean`, `Combinatorics/Grid/IntLattice.lean`)
+     * `PaperLib/Probability/RandomWalk/PolyaDimension.lean`
+     * `PaperLib/LinearAlgebra/PiTensorProduct/CoordinateTriTensor.lean`
+     * `PaperLib/LinearAlgebra/PiTensorProduct/AsymptoticRank.lean`
+     * `PaperLib/LinearAlgebra/PiTensorProduct/MatrixMultiplication.lean`
+   - Modifications: removed Lean 4 `module`/`public` syntax, decoupled `LocalCLT` /
+     `PolyaDimension` from `TauCeti` Markov-chain kernels onto the equivalent elementary
+     combinatorial lattice-walk transition probability `latticeWalkProb`, and prefixed
+     namespaces under `Vendor.PaperLib`.
+
+2. `cslib-community/cslib-frontier` and `leanprover/cslib` — Constructive proof of `ω ≤ 9/4`
+   - Repositories:
+     * https://github.com/cslib-community/cslib-frontier (rev `3edaa3ebf95cb6efbcf06b44c874b0aa74d90b6c`)
+     * https://github.com/leanprover/cslib (rev `22b39634cb3dc80d829683ad1f65c5680b722309`)
+     * https://github.com/google-deepmind/formal-papers-2026 (`arxiv/2610.28627`)
+   - Copyright (c) 2026 Samuel Schlesinger / Aviv Bar Natan / Cslib contributors / Google DeepMind.
+   - License: Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+   - Source paper attribution (CC-BY-4.0):
+     Rafael Pass, "Matrix Multiplication from Polynomial Packings: A Constructive and
+     Elementary Proof of ω ≤ 9/4", arXiv:2610.28627 (Oct 2026),
+     https://arxiv.org/abs/2610.28627. Original paper copyright (c) 2026 the author(s),
+     licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+     No endorsement by the original authors is implied.
+   - Modifications: removed Lean 4 `module`/`public`/`@[expose]` syntax and prefixed
+     namespaces under `Vendor.PaperLib`.
