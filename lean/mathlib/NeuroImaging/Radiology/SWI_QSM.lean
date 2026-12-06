@@ -73,10 +73,10 @@ theorem grePhase_is_reversible_whole (γ ΔB TE : ℝ) :
       (∀ Y, (Unification.Physlib.CPTPMap.ofUnitary
           (phaseRotationUnitary (grePhase γ ΔB TE))).map (Ψ.map Y) = Y)) ∧
     (∀ ρ : Unification.DephasingChannel.QubitMatrix,
-      Unification.Correspondence.ViscousZeitlinFluid.purity
+      densityPurity
         ((Unification.Physlib.CPTPMap.ofUnitary
           (phaseRotationUnitary (grePhase γ ΔB TE))).map ρ) =
-      Unification.Correspondence.ViscousZeitlinFluid.purity ρ) :=
+      densityPurity ρ) :=
   phaseRotationUnitary_reversible (grePhase γ ΔB TE)
 
 /-- Standard SWI negative-phase mask (Haacke et al. 2004):

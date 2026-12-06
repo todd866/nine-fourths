@@ -477,11 +477,11 @@ theorem rfPulseX_is_reversible_whole (α : ℝ) :
       (∀ X, Ψ.map ((Physlib.CPTPMap.ofUnitary (rfPulseXUnitary α)).map X) = X) ∧
       (∀ Y, (Physlib.CPTPMap.ofUnitary (rfPulseXUnitary α)).map (Ψ.map Y) = Y)) ∧
     (∀ ρ : DephasingChannel.QubitMatrix,
-      Correspondence.ViscousZeitlinFluid.purity
+      densityPurity
         ((Physlib.CPTPMap.ofUnitary (rfPulseXUnitary α)).map ρ) =
-      Correspondence.ViscousZeitlinFluid.purity ρ) := by
+      densityPurity ρ) := by
   have hU : (Physlib.CPTPMap.ofUnitary (rfPulseXUnitary α)).IsUnitary := ⟨rfPulseXUnitary α, rfl⟩
-  exact ⟨(Physlib.isUnitary_iff_reversible_cptp _).mp hU, hU.purity_eq⟩
+  exact ⟨(Physlib.isUnitary_iff_reversible_cptp _).mp hU, densityPurity_unitary_eq hU⟩
 
 /-- **Ontology reading (on-resonance transverse decay equals the `T₂` dephasing channel):**
 When `Δω = 0` and longitudinal magnetisation is at equilibrium (`v 2 = p.M0`), `freeRelaxation`

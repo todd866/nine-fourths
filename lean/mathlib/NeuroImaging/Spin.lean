@@ -241,9 +241,9 @@ theorem larmor_precession_is_reversible_whole (γ B0 t : ℝ) :
       (∀ X, Ψ.map ((Physlib.CPTPMap.ofUnitary (larmorUnitary (larmorOmega γ B0) t)).map X) = X) ∧
       (∀ Y, (Physlib.CPTPMap.ofUnitary (larmorUnitary (larmorOmega γ B0) t)).map (Ψ.map Y) = Y)) ∧
     (∀ ρ : DephasingChannel.QubitMatrix,
-      Correspondence.ViscousZeitlinFluid.purity
+      densityPurity
         ((Physlib.CPTPMap.ofUnitary (larmorUnitary (larmorOmega γ B0) t)).map ρ) =
-      Correspondence.ViscousZeitlinFluid.purity ρ) :=
+      densityPurity ρ) :=
   phaseRotationUnitary_reversible (larmorOmega γ B0 * t)
 
 /-! ## 4. Boltzmann thermal polarisation, high-temperature limit, and Curie law -/

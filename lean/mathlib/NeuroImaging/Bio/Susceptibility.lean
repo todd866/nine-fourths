@@ -340,9 +340,9 @@ theorem susceptibility_phase_is_reversible_whole (Δχ_SI B₀ R r θ φ γ t : 
       (∀ X, Ψ.map ((Unification.Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ_sus)).map X) = X) ∧
       (∀ Y, (Unification.Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ_sus)).map (Ψ.map Y) = Y)) ∧
     (∀ ρ : Unification.DephasingChannel.QubitMatrix,
-      Unification.Correspondence.ViscousZeitlinFluid.purity
+      densityPurity
         ((Unification.Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ_sus)).map ρ) =
-      Unification.Correspondence.ViscousZeitlinFluid.purity ρ) :=
+      densityPurity ρ) :=
   phaseRotationUnitary_reversible _
 
 /-- **Static dephasing is a carry-forward re-labelling of the spin whole:**

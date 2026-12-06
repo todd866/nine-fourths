@@ -471,9 +471,9 @@ theorem no_pulse_restores_irreversible_dephasing {c : ℝ} (hc0 : 0 ≤ c) (hc1 
       (∀ X, Ψ.map ((DephasingChannel.channel ⟨hc0, hc1.le⟩).map X) = X) ∧
       (∀ Y, (DephasingChannel.channel ⟨hc0, hc1.le⟩).map (Ψ.map Y) = Y) := by
   have hpur :
-      Correspondence.ViscousZeitlinFluid.purity
+      densityPurity
           ((DephasingChannel.channel ⟨hc0, hc1.le⟩).map (blochDensity 1 0 0)) <
-        Correspondence.ViscousZeitlinFluid.purity (blochDensity 1 0 0) := by
+        densityPurity (blochDensity 1 0 0) := by
     have hmap :
         (DephasingChannel.channel ⟨hc0, hc1.le⟩).map (blochDensity 1 0 0) =
           blochDensity c 0 0 := by
@@ -483,7 +483,7 @@ theorem no_pulse_restores_irreversible_dephasing {c : ℝ} (hc0 : 0 ≤ c) (hc1 
         simp [DephasingChannel.dephase_apply, blochDensity] <;> ring
     rw [hmap, blochDensity_purity, blochDensity_purity]
     nlinarith
-  exact Physlib.no_reversible_cptp_of_purity_lt (DephasingChannel.channel ⟨hc0, hc1.le⟩) hpur
+  exact no_reversible_cptp_of_densityPurity_lt (DephasingChannel.channel ⟨hc0, hc1.le⟩) hpur
 
 /-! ## 5. CPMG echo train (Carr–Purcell–Meiboom–Gill) -/
 

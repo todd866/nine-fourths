@@ -169,12 +169,40 @@ theorem blochDensity_defines_record {mx my mz : ℝ} (hball : mx ^ 2 + my ^ 2 + 
       ∀ A, ω.expectation A = (blochDensity mx my mz * A).trace :=
   Quantum.density_defines_record (blochDensity_posSemidef hball) (blochDensity_trace mx my mz)
 
-/-- Purity `Tr(ρ²) = (1 + mx² + my² + mz²) / 2` in the repository's `Correspondence` purity
-definition. -/
+/-- Purity `Re tr ρ²` of a density matrix: 1 for a pure state, lower for a mixed one. -/
+def densityPurity {n : Type*} [Fintype n] (ρ : Matrix n n ℂ) : ℝ := (ρ * ρ).trace.re
+
+/-- Every unitary CPTP channel preserves `densityPurity`. -/
+theorem densityPurity_unitary_eq {n : Type*} [Fintype n] [DecidableEq n]
+    {Φ : Physlib.CPTPMap n n} (hΦ : Φ.IsUnitary) (ρ : Matrix n n ℂ) :
+    densityPurity (Φ.map ρ) = densityPurity ρ := by
+  rcases hΦ with ⟨U, rfl⟩
+  unfold densityPurity
+  change ((U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ)).trace.re = (ρ * ρ).trace.re
+  have hU1 : U.valᴴ * U.val = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
+  have hsq : (U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ) = U.val * (ρ * ρ) * U.valᴴ := by
+    calc
+      (U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ)
+        = U.val * (ρ * (U.valᴴ * U.val) * ρ) * U.valᴴ := by simp only [Matrix.mul_assoc]
+      _ = U.val * (ρ * ρ) * U.valᴴ := by rw [hU1, Matrix.mul_one]
+  rw [hsq, Matrix.trace_mul_cycle, hU1, Matrix.one_mul]
+
+/-- Any CPTP channel that strictly reduces `densityPurity` on some state admits no two-sided
+CPTP recovery inverse. -/
+theorem no_reversible_cptp_of_densityPurity_lt {n : Type*} [Fintype n] [DecidableEq n]
+    (Φ : Physlib.CPTPMap n n) {ρ : Matrix n n ℂ}
+    (hpur : densityPurity (Φ.map ρ) < densityPurity ρ) :
+    ¬ ∃ Ψ : Physlib.CPTPMap n n, (∀ X, Ψ.map (Φ.map X) = X) ∧ (∀ Y, Φ.map (Ψ.map Y) = Y) := by
+  intro hrev
+  have hU : Φ.IsUnitary := (Physlib.isUnitary_iff_reversible_cptp Φ).mpr hrev
+  rw [densityPurity_unitary_eq hU ρ] at hpur
+  exact lt_irrefl _ hpur
+
+/-- Purity `Re tr(ρ²) = (1 + mx² + my² + mz²) / 2` of a Bloch density matrix. -/
 theorem blochDensity_purity (mx my mz : ℝ) :
-    Correspondence.ViscousZeitlinFluid.purity (blochDensity mx my mz) =
+    densityPurity (blochDensity mx my mz) =
       (1 + mx ^ 2 + my ^ 2 + mz ^ 2) / 2 := by
-  unfold Correspondence.ViscousZeitlinFluid.purity
+  unfold densityPurity
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two, blochDensity,
     Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Complex.add_re, Complex.mul_re, Complex.div_ofNat_re, Complex.sub_re,
@@ -312,12 +340,12 @@ theorem phaseRotationUnitary_reversible (φ : ℝ) :
       (∀ X, Ψ.map ((Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ)).map X) = X) ∧
       (∀ Y, (Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ)).map (Ψ.map Y) = Y)) ∧
     (∀ ρ : DephasingChannel.QubitMatrix,
-      Correspondence.ViscousZeitlinFluid.purity
+      densityPurity
         ((Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ)).map ρ) =
-      Correspondence.ViscousZeitlinFluid.purity ρ) := by
+      densityPurity ρ) := by
   have hU : (Physlib.CPTPMap.ofUnitary (phaseRotationUnitary φ)).IsUnitary :=
     ⟨phaseRotationUnitary φ, rfl⟩
-  exact ⟨(Physlib.isUnitary_iff_reversible_cptp _).mp hU, hU.purity_eq⟩
+  exact ⟨(Physlib.isUnitary_iff_reversible_cptp _).mp hU, densityPurity_unitary_eq hU⟩
 
 /-- The `T₂` transverse relaxation factor `exp (-t / T₂)` lies in `[0, 1]` for `T₂ > 0`, `t ≥ 0`. -/
 theorem t2Factor_mem_Icc {T2 t : ℝ} (hT2 : 0 < T2) (ht : 0 ≤ t) :
@@ -367,9 +395,9 @@ theorem t2Dephasing_solves_gksl (T2 : ℝ) (ρ₀ : DephasingChannel.QubitMatrix
 strictly reduces purity. -/
 theorem t2Dephasing_purity_lt {T2 t mx my mz : ℝ} (hT2 : 0 < T2) (ht : 0 < t)
     (hcoh : 0 < mx ^ 2 + my ^ 2) :
-    Correspondence.ViscousZeitlinFluid.purity
+    densityPurity
         ((t2DephasingChannel T2 t hT2 ht.le).map (blochDensity mx my mz)) <
-      Correspondence.ViscousZeitlinFluid.purity (blochDensity mx my mz) := by
+      densityPurity (blochDensity mx my mz) := by
   rw [t2Dephasing_blochDensity, blochDensity_purity, blochDensity_purity]
   have he_pos : 0 < Real.exp (-t / T2) := Real.exp_pos _
   have he_lt : Real.exp (-t / T2) < 1 := by
@@ -382,7 +410,7 @@ theorem t2Dephasing_purity_lt {T2 t mx my mz : ℝ} (hT2 : 0 < T2) (ht : 0 < t)
   nlinarith
 
 /-- **Irreversibility of `T₂` relaxation:** for any `T₂ > 0` and `t > 0`, `t2DephasingChannel` has
-no two-sided CPTP recovery inverse (via `Unification.Physlib.no_reversible_cptp_of_purity_lt`).
+no two-sided CPTP recovery inverse (via `no_reversible_cptp_of_densityPurity_lt`).
 In the whole–record ontology, irreversible `T₂` decay is genuine record formation, not a
 reversible re-labelling of the whole. -/
 theorem t2Dephasing_irreversible {T2 t : ℝ} (hT2 : 0 < T2) (ht : 0 < t) :
@@ -390,7 +418,7 @@ theorem t2Dephasing_irreversible {T2 t : ℝ} (hT2 : 0 < T2) (ht : 0 < t) :
       (∀ X, Ψ.map ((t2DephasingChannel T2 t hT2 ht.le).map X) = X) ∧
       (∀ Y, (t2DephasingChannel T2 t hT2 ht.le).map (Ψ.map Y) = Y) := by
   have hpur := t2Dephasing_purity_lt (mx := 1) (my := 0) (mz := 0) hT2 ht (by norm_num)
-  exact Physlib.no_reversible_cptp_of_purity_lt (t2DephasingChannel T2 t hT2 ht.le) hpur
+  exact no_reversible_cptp_of_densityPurity_lt (t2DephasingChannel T2 t hT2 ht.le) hpur
 
 /-- Complete dephasing (`factor = 0`) equals `Unification.Physlib.qubitDephasing`, kills all
 off-diagonal transverse coherence, leaves a pointer-diagonal density matrix (`IsDiag`), and
@@ -498,6 +526,8 @@ end NeuroImaging.Ontology
 #print axioms NeuroImaging.Ontology.blochDensity_isHermitian
 #print axioms NeuroImaging.Ontology.blochDensity_posSemidef
 #print axioms NeuroImaging.Ontology.blochDensity_defines_record
+#print axioms NeuroImaging.Ontology.densityPurity_unitary_eq
+#print axioms NeuroImaging.Ontology.no_reversible_cptp_of_densityPurity_lt
 #print axioms NeuroImaging.Ontology.blochDensity_purity
 #print axioms NeuroImaging.Ontology.phaseRotationMat_mem_unitary
 #print axioms NeuroImaging.Ontology.phaseRotation_blochDensity
