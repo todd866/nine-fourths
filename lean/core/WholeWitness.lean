@@ -1,57 +1,47 @@
 import NoFaithfulGrain
 
 /-!
-# A consistency witness for `NoFaithfulGrain.Whole`
+# A consistency witness for `NoFaithfulGrain.Whole` (and why `LinearContains` is required)
 
-`NoFaithfulGrain` proves what follows from the premises in `Whole` and `Stepper`. This module
-constructs instances that satisfy those premises and proves a bound on matrix sides in any `Whole`.
+`NoFaithfulGrain` proves what follows from the premises in `Whole` and `Stepper`. This file
+constructs an explicit, cutoff-free witness `W : NoFaithfulGrain.Whole` and `s : Stepper W`
+whose matrix product side `(i + 1) ^ 4`, degrees of freedom `(i + 1) ^ 8`, information rate
+`(i + 1) ^ 9`, and `9/4` cost floor ALL grow without bound. It also proves why the original
+unrestricted `WholeAndCuts.Contains` forced a fixed cutoff and had to be replaced by
+`LinearContains`.
 
 ## What the witness shows
 
-* `whole S` is a concrete `Whole` and `stepper S` a concrete `Stepper (whole S)`, for every
-  cutoff `S`. `W` and `s` are the instances with `S = 4`. Every premise is discharged and none is
-  vacuous:
-  * the whole has `i + 1` degrees of freedom at resolution `i`, growing without bound;
-  * one exact step is the `(3S) × (3S)` commutator law, which contains `S × S` matrix
-    multiplication (`WholeAndCuts.commLaw_contains_matMul`);
-  * the cost model is the "declared cost, raised to the floor" one. A method is a declared
-    number `d` of multiplications that pays the floor for every product its law contains, up to
-    the cutoff `S`. For a law that contains the `S × S` product its cost is `max d (leastCost S)`
-    (`cutoffCM_method_max`, `cutoffCM_cost_ge`);
-  * the floor is the least whole number of multiplications that pays `s ^ (9/4)`: the smallest
-    `C` with `s ^ 9 ≤ C ^ 4` (`leastCost`). For `S = 4` it is `23` (`leastCost_four`);
-  * the whole's step costs exactly that: `mults i = max ((i + 1) ^ 2) (leastCost S)`, and it
-    produces `info i = (i + 1) ^ 2` bits, super-linear in `n` and never above its cost;
-  * the stepper is as efficient as its premises allow: two stages per step, each exactly one
-    multiplication per degree of freedom, and exactly one bit per multiplication. It is still
-    linear, so the integrator deficit bites. From resolution `max i₀ (max 2 k)` on, all three
-    conclusions of `no_faithful_grain` hold for `W` and `s` (`witness_capstone`).
+* `W` is a concrete `NoFaithfulGrain.Whole` and `s` a concrete `NoFaithfulGrain.Stepper W` with
+  no cutoff `S`:
+  * degrees of freedom `n i = (i + 1) ^ 8`, growing monotonically without bound;
+  * matrix product side `side i = (i + 1) ^ 4`, growing monotonically without bound;
+  * one exact step is the `(3 * side i) × (3 * side i)` commutator law `coordCommLaw`, which
+    linearly contains `side i × side i` matrix multiplication (`coordCommLaw_linearContains_matMul`);
+  * the cost model `linearFloorCM` has **no cutoff**: a method for `law` is a declared cost `d`
+    that pays `leastCost m` for EVERY `coordMatMulLaw m` linearly contained in `law` (for all `m`);
+  * by `WholeAndCuts.linearContains_matMul_le_dim`, `coordCommLaw (3 * s)` cannot linearly
+    contain any `m × m` matrix product with `m > 3 * s`, so `linearFloorCM_comm_method` realizes
+    `coordCommLaw (3 * s)` at exact cost `leastCost (3 * s)`;
+  * the whole produces `info i = (i + 1) ^ 9 = leastCost ((i + 1) ^ 4) ≤ leastCost (3 * (i + 1) ^ 4)`,
+    super-linear in `n i = (i + 1) ^ 8` and strictly tied to the `9/4` floor;
+  * the stepper has two stages of cost `(i + 1) ^ 8` each (`info i = 2 * (i + 1) ^ 8`). From
+    resolution `max i₀ (max 2 k)` on, all three conclusions of `no_faithful_grain` hold
+    (`witness_capstone`), and the exact cost floor exceeds every bound `B` (`witness_cost_unbounded`).
 
-The witness establishes joint satisfiability in a model over the natural numbers. Its matrix
-product has side `S` at every resolution. In any `Whole`, a positive side at one resolution
-imposes a uniform bound on all sides.
+## Why unrestricted `WholeAndCuts.Contains` forces a cutoff (Sections 4–6)
 
-## Why the side cannot grow without bound
+`WholeAndCuts.Contains` lets the encoders be arbitrary functions, linear or not. With that
+freedom a product of side `s ≥ 1` contains a product of every side `m`: put `2 ^ (code a)` and
+`3 ^ (code b)` in the top-left entries and read the corner entry back (`matMul_contains_all`).
+Hence any `WholeAndCuts.ExactCostModel` paying the `9/4` floor at every side has NO method at all
+for any law containing a nonempty matrix product (`floor_everywhere_blocks_methods`). Upgrading
+`NoFaithfulGrain` to `LinearContains` closes this nonlinear packing loophole via
+`linearContains_matMul_le_dim`.
 
-`WholeAndCuts.Contains` lets the encoders be any functions, linear or not. With that freedom a
-product of side `s ≥ 1` contains a product of every side `m`: put `2 ^ (code a)` and
-`3 ^ (code b)` in the top-left entries, where `code` is an injection of matrices into the natural
-numbers, and recover the product from that entry (`matMul_contains_all`).
-
-Now take any `Whole` and one resolution `i₀` with `side i₀ ≥ 1`. Its own step is a method, of
-some cost `C`. Restrict it to the `side j × side j` product at any other resolution `j`:
-restriction never raises a cost, and `mult_floor` says the result costs at least
-`side j ^ (9/4)`. So `side j ^ 9 ≤ C ^ 4` for every `j` (`whole_side_bounded`): the sides are
-bounded by a number fixed at resolution `i₀`. The theorem `unbounded_side_forces_zero` uses this
-bound to rule out a positive side under an unboundedness hypothesis.
-
-The bound uses `step_contains`, `ownStep`, `mult_floor`, and `cm.cost_restrict_le` together
-with the unrestricted encoders in `Contains`.
-
-Everything here is core Lean 4 (`Init` only), with the standard axioms only. `decodeProduct`
-reads the corner entry back and uses choice to do it. `leastCost` and the cost model `cutoffCM`
-use none. `whole` uses choice only through `WholeAndCuts.commLaw_contains_matMul`, the existing
-commutator containment it cites for `step_contains`.
+Everything here is core Lean 4 (`Init` only), with standard axioms `[propext, Classical.choice, Quot.sound]`.
+`leastCost`, `linearFloorCM`, `W`, and `s` use `Classical.choice` only via `WholeAndCuts`'s
+linear algebra / commutator witness (`linearContains_matMul_le_dim`, `coordCommLaw_linearContains_matMul`).
 -/
 
 namespace WholeWitness
@@ -122,108 +112,145 @@ theorem leastCost_four : leastCost 4 = 23 := by
   · have hL : leastCost 4 ≤ 22 := by omega
     exact absurd (Nat.le_trans (leastCost_pays 4) (Nat.pow_le_pow_left hL 4)) (by decide)
 
+/-- Exact floor for fourth powers: `(t ^ 4) ^ (9/4) = t ^ 9`. -/
+theorem leastCost_pow_four (t : Nat) : leastCost (t ^ 4) = t ^ 9 := by
+  have heq : (t ^ 4) ^ 9 = (t ^ 9) ^ 4 := by
+    rw [← Nat.pow_mul, ← Nat.pow_mul, Nat.mul_comm 4 9]
+  refine Nat.le_antisymm (leastCost_min (t ^ 4) (t ^ 9) (by rw [heq]; exact Nat.le_refl _)) ?_
+  have hpays : (t ^ 9) ^ 4 ≤ (leastCost (t ^ 4)) ^ 4 := by
+    rw [← heq]
+    exact leastCost_pays (t ^ 4)
+  exact (Nat.pow_le_pow_iff_left (n := 4) (by decide)).mp hpays
+
 /-- The exponents of `9 / 4`, as in `NoFaithfulGrain.omega_exponents`. -/
 private theorem nine_fourths_exponents :
     (9 / 4 : Rat).num.natAbs = 9 ∧ (9 / 4 : Rat).den = 4 := by
   rw [Rat.div_def, Rat.inv_def, Rat.mul_def]
   decide
 
-/-! ## 2. The cost model: declared cost, raised to the floor -/
+/-! ## 2. The cutoff-free cost model under linear containment -/
 
-/-- A declared cost `d` fits a law up to the cutoff `S` when it pays the floor for every product
-of side at most `S` that the law contains. -/
-def Fits (S : Nat) (law : BilinearLaw) (d : Nat) : Prop :=
-  ∀ m (_ : Contains law (matMulLaw m)), m ≤ S → leastCost m ≤ d
+/-- A declared cost `d` fits a coordinate bilinear law when it pays the `9/4` floor for EVERY
+    matrix product that `law` linearly contains (with no cutoff). -/
+def LinearFits (law : CoordBilinearLaw) (d : Nat) : Prop :=
+  ∀ m (_ : LinearContains law (coordMatMulLaw m)), leastCost m ≤ d
 
-/-- The cost model cut off at `S`. A method is a declared number of multiplications together
-with the proof that it pays the floor for every contained product up to side `S`; its cost is
-that number. Restriction keeps the declared cost, which still fits the smaller law. -/
-def cutoffCM (S : Nat) : WholeAndCuts.ExactCostModel where
-  Method law := { d : Nat // Fits S law d }
+/-- The cutoff-free exact cost model on coordinate bilinear laws under `LinearContains`. A method
+    for `law` is a declared multiplication count `d` together with a proof that `d` covers the
+    `9/4` floor of every matrix product linearly contained in `law`. Restriction keeps `d` via
+    `linearContainsComp`. -/
+def linearFloorCM : WholeAndCuts.LinearExactCostModel where
+  Method law := { d : Nat // LinearFits law d }
   cost q := q.val
-  restrict r q := ⟨q.val, fun m hm hmS => q.2 m (containsComp r hm) hmS⟩
+  restrict r q := ⟨q.val, fun m hm => q.2 m (linearContainsComp r hm)⟩
   cost_restrict_le _ _ := Nat.le_refl _
 
-/-- Every product contains itself: the identity restriction. -/
-def matMulLaw_refl (m : Nat) : Contains (matMulLaw m) (matMulLaw m) :=
-  ⟨id, id, id, fun _ _ => rfl⟩
-
-/-- Every method of a product of side `m ≤ S` pays its floor. -/
-theorem cutoffCM_floor (S m : Nat) (hm : m ≤ S) (q : (cutoffCM S).Method (matMulLaw m)) :
-    m ^ 9 ≤ (cutoffCM S).cost q ^ 4 :=
+/-- Every method of a matrix product of any side `m` pays its `9/4` floor (with no cutoff). -/
+theorem linearFloorCM_floor (m : Nat) (q : linearFloorCM.Method (coordMatMulLaw m)) :
+    m ^ 9 ≤ linearFloorCM.cost q ^ 4 :=
   Nat.le_trans (leastCost_pays m)
-    (Nat.pow_le_pow_left (q.2 m (matMulLaw_refl m) hm) 4)
+    (Nat.pow_le_pow_left (q.2 m (linearContainsRefl (coordMatMulLaw m))) 4)
 
-/-- Every method of a law that contains a product of side `m ≤ S` costs at least that floor. -/
-theorem cutoffCM_cost_ge (S m : Nat) (hm : m ≤ S) {law : BilinearLaw}
-    (r : Contains law (matMulLaw m)) (q : (cutoffCM S).Method law) :
-    leastCost m ≤ (cutoffCM S).cost q :=
-  q.2 m r hm
+/-- Every method of a law that linearly contains `m × m` multiplication costs at least `leastCost m`. -/
+theorem linearFloorCM_cost_ge (m : Nat) {law : CoordBilinearLaw}
+    (r : LinearContains law (coordMatMulLaw m)) (q : linearFloorCM.Method law) :
+    leastCost m ≤ linearFloorCM.cost q :=
+  q.2 m r
 
-/-- The cost is the declared cost raised to the floor. For any law and any declared `d` there is
-a method of cost `max d (leastCost S)`; for a law that contains the `S × S` product,
-`cutoffCM_cost_ge` says no method costs less than `leastCost S`. -/
-theorem cutoffCM_method_max (S d : Nat) (law : BilinearLaw) :
-    ∃ q : (cutoffCM S).Method law, (cutoffCM S).cost q = max d (leastCost S) :=
-  ⟨⟨max d (leastCost S),
-      fun _ _ hmS => Nat.le_trans (leastCost_mono hmS) (Nat.le_max_right _ _)⟩, rfl⟩
+/-- If `m * m ≤ n * n` then `m ≤ n`. -/
+private theorem le_of_sq_le_sq {m n : Nat} (h : m * m ≤ n * n) : m ≤ n := by
+  by_cases hle : m ≤ n
+  · exact hle
+  · exfalso
+    have hlt : n < m := by omega
+    have hsq : n * n < m * m := by
+      cases n with
+      | zero => exact Nat.mul_pos (by omega) (by omega)
+      | succ n' =>
+        have h1 : (n' + 1) * (n' + 1) < m * (n' + 1) := Nat.mul_lt_mul_of_pos_right hlt (by omega)
+        have h2 : m * (n' + 1) < m * m := Nat.mul_lt_mul_of_pos_left hlt (by omega)
+        exact Nat.lt_trans h1 h2
+    omega
 
-/-! ## 3. The witness -/
+/-- The `(3s) × (3s)` commutator law admits a method in `linearFloorCM` of cost `leastCost (3 * s)`,
+    because `linearContains_matMul_le_dim` caps every linearly contained product at side `m ≤ 3 * s`. -/
+def linearFloorCM_comm_method (s : Nat) : linearFloorCM.Method (coordCommLaw (3 * s)) :=
+  ⟨leastCost (3 * s), fun m hm => by
+    have hdim : m * m ≤ (3 * s) * (3 * s) := linearContains_matMul_le_dim hm
+    exact leastCost_mono (le_of_sq_le_sq hdim)⟩
 
-/-- The witness whole with its side cut off at `S`: `i + 1` degrees of freedom at resolution `i`,
-one exact step the `(3S) × (3S)` commutator, costing the floor of the `S × S` product it
-contains (or the whole's information, when that is larger), and producing `(i + 1) ^ 2` bits. -/
-def whole (S : Nat) : NoFaithfulGrain.Whole where
-  n i := i + 1
-  n_mono i j h := by omega
-  n_unbounded b := ⟨b, by omega⟩
-  side _ := S
-  cm := cutoffCM S
-  law _ := commLaw (3 * S)
-  step_contains _ := commLaw_contains_matMul S
-  ownStep i :=
-    ⟨max ((i + 1) ^ 2) (leastCost S),
-      fun m hm hmS => Nat.le_trans (leastCost_mono hmS) (Nat.le_max_right _ _)⟩
+private theorem linearFloorCM_comm_cost (s : Nat) :
+    linearFloorCM.cost (linearFloorCM_comm_method s) = leastCost (3 * s) := rfl
+
+/-! ## 3. The unbounded `9/4` witness -/
+
+/-- An unbounded `NoFaithfulGrain.Whole` with no cutoff:
+    * `n i = (i + 1) ^ 8` degrees of freedom;
+    * `side i = (i + 1) ^ 4` contained matrix product side;
+    * `law i = coordCommLaw (3 * (i + 1) ^ 4)`;
+    * `mults i = leastCost (3 * (i + 1) ^ 4)`;
+    * `info i = (i + 1) ^ 9 = side i ^ (9/4) = n i ^ (9/8)`, super-linear in `n i` and never
+      above `mults i`. -/
+def W : NoFaithfulGrain.Whole where
+  n i := (i + 1) ^ 8
+  n_mono i j hij := Nat.pow_le_pow_left (by omega) 8
+  n_unbounded b := ⟨b, by
+    have h1 : b < b + 1 := by omega
+    have hpos : 0 < b + 1 := by omega
+    have h2 : b + 1 ≤ (b + 1) ^ 8 := Nat.le_self_pow (by decide) (b + 1)
+    exact Nat.lt_of_lt_of_le h1 h2⟩
+  side i := (i + 1) ^ 4
+  side_mono i j hij := Nat.pow_le_pow_left (by omega) 4
+  side_unbounded b := ⟨b, by
+    have h1 : b < b + 1 := by omega
+    have h2 : b + 1 ≤ (b + 1) ^ 4 := Nat.le_self_pow (by decide) (b + 1)
+    exact Nat.lt_of_lt_of_le h1 h2⟩
+  cm := linearFloorCM
+  law i := coordCommLaw (3 * (i + 1) ^ 4)
+  step_contains i := coordCommLaw_linearContains_matMul ((i + 1) ^ 4)
+  ownStep i := linearFloorCM_comm_method ((i + 1) ^ 4)
   omega := 9 / 4
   omega_eq_nine_fourths := rfl
   mult_floor i q := by
     rw [nine_fourths_exponents.1, nine_fourths_exponents.2]
-    exact cutoffCM_floor S S (Nat.le_refl S) q
-  mults i := max ((i + 1) ^ 2) (leastCost S)
-  mults_eq_cost _ := rfl
-  info i := (i + 1) ^ 2
-  info_le_mults _ := Nat.le_max_left _ _
-  info_superlinear c :=
-    ⟨c, fun i hi => by
-      show c * (i + 1) < (i + 1) ^ 2
-      rw [Nat.pow_two]
-      exact Nat.mul_lt_mul_of_pos_right (show c < i + 1 by omega) (show 0 < i + 1 by omega)⟩
+    exact linearFloorCM_floor ((i + 1) ^ 4) q
+  mults i := leastCost (3 * (i + 1) ^ 4)
+  mults_eq_cost i := (linearFloorCM_comm_cost ((i + 1) ^ 4)).symm
+  info i := (i + 1) ^ 9
+  info_le_mults i := by
+    rw [← leastCost_pow_four (i + 1)]
+    exact leastCost_mono (by
+      have hp : 0 < (i + 1) ^ 4 := Nat.pow_pos (by omega)
+      omega)
+  info_superlinear c := by
+    refine ⟨c, fun i hi => ?_⟩
+    have hlt : c < i + 1 := by omega
+    have hpos : 0 < (i + 1) ^ 8 := Nat.pow_pos (by omega)
+    have hmul : c * (i + 1) ^ 8 < (i + 1) * (i + 1) ^ 8 :=
+      Nat.mul_lt_mul_of_pos_right hlt hpos
+    have hpow : (i + 1) * (i + 1) ^ 8 = (i + 1) ^ 9 := by
+      rw [← Nat.pow_succ']
+    rw [hpow] at hmul
+    exact hmul
 
-/-- The stepper for `whole S`: two degree-doubling stages per step, each exactly one
-multiplication per degree of freedom, and exactly one bit per multiplication. -/
-def stepper (S : Nat) : NoFaithfulGrain.Stepper (whole S) where
+/-- The concrete fixed-degree stepper for `W`: two degree-doubling stages per step, each
+    one multiplication per degree of freedom `(i + 1) ^ 8`, and one bit per multiplication. -/
+def s : NoFaithfulGrain.Stepper W where
   logDegree := 2
-  stageMults i := i + 1
-  info i := 2 * (i + 1)
+  stageMults i := (i + 1) ^ 8
+  info i := 2 * (i + 1) ^ 8
   stage_linear _ := Nat.le_refl _
   info_le_mults _ := Nat.le_refl _
 
-/-- The concrete witness whole: side cut off at `4`, so the floor is `23` multiplications. -/
-def W : NoFaithfulGrain.Whole := whole 4
-
-/-- The concrete stepper for `W`. -/
-def s : NoFaithfulGrain.Stepper W := stepper 4
-
 /-- The values of the witness whole. -/
 theorem W_values (i : Nat) :
-    W.n i = i + 1 ∧ W.side i = 4 ∧ W.mults i = max ((i + 1) ^ 2) 23 ∧ W.info i = (i + 1) ^ 2 := by
-  refine ⟨rfl, rfl, ?_, rfl⟩
-  show W.mults i = max ((i + 1) ^ 2) (leastCost 4)
-  rw [leastCost_four]
-  rfl
+    W.n i = (i + 1) ^ 8 ∧ W.side i = (i + 1) ^ 4 ∧
+      W.mults i = leastCost (3 * (i + 1) ^ 4) ∧ W.info i = (i + 1) ^ 9 := by
+  dsimp only [W]
+  exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The values of the stepper. -/
-theorem s_values (i : Nat) : s.logDegree = 2 ∧ s.stageMults i = W.n i ∧ s.info i = 2 * (i + 1) :=
+theorem s_values (i : Nat) : s.logDegree = 2 ∧ s.stageMults i = W.n i ∧ s.info i = 2 * (i + 1) ^ 8 :=
   ⟨rfl, rfl, rfl⟩
 
 /-- What `no_faithful_grain` concludes at a resolution, for the witness. -/
@@ -233,21 +260,32 @@ abbrev GrainWrong (k i : Nat) : Prop :=
     s.info i < W.info i ∧
     (∀ p : W.cm.Method (W.law i), (W.side i) ^ 9 ≤ (W.cm.cost p) ^ 4)
 
-/-- The capstone on the witness with its threshold made explicit. From resolution
-`max i₀ (max 2 k)` on, the `k`-channel record does not determine the state, the stepper carries
-less than the whole (`2 (i + 1)` bits against `(i + 1) ^ 2`), and exact emulation still pays
-the floor. -/
+/-- The capstone on the unbounded witness with its threshold made explicit. From resolution
+    `max i₀ (max 2 k)` on, the `k`-channel record does not determine the state, the stepper carries
+    less than the whole (`2 (i + 1) ^ 8` bits against `(i + 1) ^ 9`), and exact emulation pays the
+    growing `9/4` floor. -/
 theorem witness_capstone (k i₀ i : Nat) (hi : max i₀ (max 2 k) ≤ i) : GrainWrong k i := by
-  refine ⟨by show k < i + 1; omega,
-    fun h => measurement_ceiling _ k h (by show k < i + 1; omega), ?_, fun p => cost_floor W i p⟩
-  show 2 * (i + 1) < (i + 1) ^ 2
-  rw [Nat.pow_two]
-  exact Nat.mul_lt_mul_of_pos_right (show 2 < i + 1 by omega) (show 0 < i + 1 by omega)
+  have hk_lt_base : k < i + 1 := by omega
+  have hbase_le_n : i + 1 ≤ (i + 1) ^ 8 := Nat.le_self_pow (by decide) (i + 1)
+  have hk_lt_n : k < W.n i := Nat.lt_of_lt_of_le hk_lt_base hbase_le_n
+  refine ⟨hk_lt_n, fun h => measurement_ceiling _ k h hk_lt_n, ?_, fun p => cost_floor W i p⟩
+  have h2 : 2 < i + 1 := by omega
+  have hpos : 0 < (i + 1) ^ 8 := Nat.pow_pos (by omega)
+  have hmul : 2 * (i + 1) ^ 8 < (i + 1) * (i + 1) ^ 8 := Nat.mul_lt_mul_of_pos_right h2 hpos
+  have hpow : (i + 1) * (i + 1) ^ 8 = (i + 1) ^ 9 := by
+    rw [← Nat.pow_succ']
+  rw [hpow] at hmul
+  exact hmul
 
-/-- `no_faithful_grain` applied to the witness. -/
+/-- `no_faithful_grain` applied to the unbounded witness. -/
 theorem witness_no_faithful_grain (k i₀ : Nat) :
     ∃ N, i₀ ≤ N ∧ ∀ i, N ≤ i → GrainWrong k i :=
   no_faithful_grain W k s i₀
+
+/-- `cost_floor_unbounded` applied to the witness: exact emulation cost exceeds every bound `B`. -/
+theorem witness_cost_unbounded (B : Nat) :
+    ∃ N, ∀ i, N ≤ i → ∀ p : W.cm.Method (W.law i), B < W.cm.cost p :=
+  cost_floor_unbounded W B
 
 /-! ## 4. Why the side cannot grow without bound: the encodings -/
 
@@ -475,28 +513,18 @@ theorem floor_everywhere_blocks_methods {cm : WholeAndCuts.ExactCostModel}
   intro p
   exact succ_pow_not_le_floor (cm.cost p) (cost_bounds_every_side hfloor r hs p (cm.cost p + 1))
 
-/-- In any `Whole`, once one exact step contains a non-empty product, the sides at all
-resolutions are bounded by the cost of that step: `side j ^ 9 ≤ C ^ 4` for every `j`. -/
-theorem whole_side_bounded (W : NoFaithfulGrain.Whole) (i₀ : Nat) (h₁ : 1 ≤ W.side i₀) (j : Nat) :
-    (W.side j) ^ 9 ≤ (W.cm.cost (W.ownStep i₀)) ^ 4 := by
-  obtain ⟨r⟩ := W.step_contains i₀
-  have h := W.mult_floor j
-    (W.cm.restrict (containsComp r (matMul_contains_all h₁ (W.side j))) (W.ownStep i₀))
-  rw [(NoFaithfulGrain.omega_exponents W).1, (NoFaithfulGrain.omega_exponents W).2] at h
-  exact Nat.le_trans h (Nat.pow_le_pow_left (W.cm.cost_restrict_le _ _) 4)
-
-/-- A `Whole` whose sides grow without bound contains no non-empty product at any resolution:
-`side i = 0` for every `i`, and the cost floor is `0 ≤ C ^ 4`, which says nothing. -/
-theorem unbounded_side_forces_zero (W : NoFaithfulGrain.Whole)
-    (hu : ∀ B, ∃ j, B < W.side j) : ∀ i, W.side i = 0 := by
-  intro i
-  by_cases h : 1 ≤ W.side i
-  · obtain ⟨j, hj⟩ := hu (W.cm.cost (W.ownStep i))
-    have hj1 : W.cm.cost (W.ownStep i) + 1 ≤ W.side j := hj
-    exact absurd (Nat.le_trans (Nat.pow_le_pow_left hj1 9) (whole_side_bounded W i h j))
-      (succ_pow_not_le_floor (W.cm.cost (W.ownStep i)))
-  · have h0 : W.side i = 0 := by omega
-    exact h0
+/-- Negative control summary for unrestricted `Contains`: if an `ExactCostModel` satisfies the
+    `9/4` floor at every side, and a family of laws `law : Nat → BilinearLaw` contains a nonempty
+    matrix product of side `side i ≥ 1`, then NO law `law i` has any method in `cm` at all.
+    This is why `NoFaithfulGrain` requires `LinearContains`. -/
+theorem nonlinear_contains_blocks_unbounded_floor (cm : WholeAndCuts.ExactCostModel)
+    (hfloor : ∀ t (q : cm.Method (matMulLaw t)), t ^ 9 ≤ cm.cost q ^ 4)
+    {law : Nat → BilinearLaw} {side : Nat → Nat}
+    (hcontains : ∀ i, ContainsMatMul (law i) (side i))
+    (i : Nat) (h1 : 1 ≤ side i) :
+    ∀ _ : cm.Method (law i), False := by
+  obtain ⟨r⟩ := hcontains i
+  exact floor_everywhere_blocks_methods hfloor r h1
 
 end WholeWitness
 
@@ -505,13 +533,14 @@ end WholeWitness
 #print axioms WholeWitness.leastCost_below
 #print axioms WholeWitness.leastCost_mono
 #print axioms WholeWitness.leastCost_four
-#print axioms WholeWitness.cutoffCM_floor
-#print axioms WholeWitness.cutoffCM_cost_ge
-#print axioms WholeWitness.cutoffCM_method_max
+#print axioms WholeWitness.leastCost_pow_four
+#print axioms WholeWitness.linearFloorCM_floor
+#print axioms WholeWitness.linearFloorCM_cost_ge
 #print axioms WholeWitness.W_values
 #print axioms WholeWitness.s_values
 #print axioms WholeWitness.witness_capstone
 #print axioms WholeWitness.witness_no_faithful_grain
+#print axioms WholeWitness.witness_cost_unbounded
 #print axioms WholeWitness.toCode_injective
 #print axioms WholeWitness.pow_two_odd_inj
 #print axioms WholeWitness.pair_inj
@@ -521,5 +550,4 @@ end WholeWitness
 #print axioms WholeWitness.cost_bounds_every_side
 #print axioms WholeWitness.succ_pow_not_le_floor
 #print axioms WholeWitness.floor_everywhere_blocks_methods
-#print axioms WholeWitness.whole_side_bounded
-#print axioms WholeWitness.unbounded_side_forces_zero
+#print axioms WholeWitness.nonlinear_contains_blocks_unbounded_floor

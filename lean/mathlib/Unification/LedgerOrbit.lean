@@ -4,6 +4,7 @@ import Unification.RecordLocalityD3
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -58,13 +59,20 @@ corresponding spacetime geometry in `MeasuredSpacetime` lives in **`d + 1` space
    registered flux on the sphere of finite radius `r > 0` (area `A_{d-1} r^{d-1}`), the per-area
    registered share is `M / (A_{d-1} r^{d-1})`, the radial field is `g(r) = G_d M / r^{d-1}`, and
    the share per unit of gravity-fixed sphere record budget `A / (4 ħ G)` scales with `4 ħ G`.
-2. **`WeakFieldLimit` & `weak_field_bridge`:** An explicit hypothesis structure stating that the
-   static weak-field limit of a balanced ledger (`einstein_iff_all_ledgers_balance` in `d + 1`
-   spacetime dimensions) is the `d`-dimensional spherically symmetric Poisson equation whose
-   radial derivative is the share-law field. Passing through `share_law` (without assuming `V`),
-   we derive `V(r) = -G_d M r^{2-d} / (d - 2)` for `d ≥ 3` and match `RecordLocalityD3.radialGreen`.
-   We also derive the exact `(0, 0)` trace-reversed Einstein-to-Poisson coupling
-   `ricci00_eq_poisson_source` directly from `einstein_iff_all_ledgers_balance`.
+2. **`WeakFieldLimit`, `weak_field_bridge`, & `dustBall_exterior_field_from_einstein`:**
+   Rather than assuming `share * sphereArea = M` and `V' = A_{d-1} G_d share`, `WeakFieldLimit`
+   now states the genuine linearised static spherical weak-field hypotheses:
+   - `Λ = 0` (`lambda_zero`, discharged from any flat vacuum reference point via
+     `lambda_eq_zero_of_flat_vacuum`),
+   - exterior static vacuum (`T_{ii} = 0`),
+   - linearised Ricci-Laplacian `d/dr (A_{d-1} r^{d-1} V'(r)) = A_{d-1} r^{d-1} R_{00}(r)`, and
+   - inner Gauss boundary flux `A_{d-1} r^{d-1} V'(r) → A_{d-1} G_d M` as `r → 0⁺`.
+   `weak_field_bridge` wires `einstein_iff_all_ledgers_balance` → `Λ = 0` → `ricci00_eq_poisson_source`
+   → `R_{00} = 0` → radial flux constancy (MVT) → `V'(r) = G_d M / r^{d-1}` →
+   `V(r) = -G_d M r^{2-d} / (d - 2)` (matching `RecordLocalityD3.radialGreen`), with `wf.share`
+   derived rather than assumed. Furthermore, `dustBall_exterior_field_from_einstein` derives even
+   the Tangherlini coupling `A_{d-1} G_d M` directly from `ricci00_eq_poisson_source` + FTC over a
+   finite-radius static dust ball, with zero `newtonGd` in its hypotheses.
 3. **`ledger_orbit_stable_iff`:** Composing (1)–(2) with Ehrenfest (`RecordStabilityD3`), a
    circular orbit in the potential produced by a balanced ledger in `d ≥ 3` space dimensions is
    stable (`∃ r₀ > 0, V_eff'(r₀) = 0 ∧ V_eff''(r₀) > 0`, and equivalently strict local minimum or
@@ -306,27 +314,51 @@ theorem ricci00_eq_poisson_source {X : Type*} {d : ℕ} (hd : 3 ≤ d)
   field_simp [hd1_ne, hA.ne']
   ring
 
-/-- **Explicit Weak-Field Bridge (`WeakFieldLimit`):**
-Hypothesis structure stating that, in `d` spatial dimensions (`d + 1` spacetime dimensions),
-the static weak-field limit of a balanced measurer ledger (via Einstein's equation from
-`MeasuredSpacetime.einstein_iff_all_ledgers_balance`) is the `d`-dimensional spherically
-symmetric Poisson equation around a point source of strength `M > 0`:
-- total registered flux across every sphere of finite radius `r > 0` (area `A_{d-1} r^{d-1}`)
-  equals `M`;
-- the static potential `V` is differentiable on `(0, ∞)` with radial derivative equal to the
-  share-law field `A_{d-1} G_d σ(r)`, where `G_d = newtonGd d A_{d-1} ms.ħ ms.η` is fixed
-  upstream by gravity (`newtonG ms.ħ ms.η`, zero free coupling knob);
-- `V(r) → 0` as `r → ∞` (zero-at-infinity potential gauge for `d ≥ 3`).
+/-- If a coordinate region contains a flat vacuum reference point `x₀` (`s.R x₀ = 0` and
+`s.T x₀ = 0`, e.g. asymptotic Minkowski space), then any cosmological constant `Λ` witnessing
+`EinsteinHolds s ms` must vanish (`Λ = 0`). -/
+theorem lambda_eq_zero_of_flat_vacuum {X : Type*} {d : ℕ}
+    {s : Geometry.Region X (d + 1)} {ms : MeasurerField s} {x₀ : X}
+    (hR0 : s.R x₀ = 0) (hT0 : s.T x₀ = 0)
+    {Λ : ℝ}
+    (hEin : ∀ x : X,
+      s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (d + 1) +
+        Λ • minkowskiMatrix (d + 1) =
+        (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x) :
+    Λ = 0 := by
+  have hx := congrFun (congrFun (hEin x₀) 0) 0
+  have htr0 : minkowskiTrace (s.R x₀) = 0 := by
+    rw [hR0]
+    unfold minkowskiTrace
+    simp
+  rw [htr0, hR0, hT0] at hx
+  simp [minkowskiMatrix] at hx
+  exact hx
 
-Notice that `WeakFieldLimit` does **not** store temperature (temperature is derived from
-`ms.measurer x`) and does **not** assume `potential r = -G_d M r^{2-d} / (d - 2)`; the potential
-formula is proved below in `weak_field_bridge` by passing through `share_law` and integrating.
+/-- **Explicit Weak-Field Bridge (`WeakFieldLimit`):**
+Hypothesis structure stating the linearised static, spherically symmetric weak-field reduction
+of `(d + 1)`-dimensional GR around a point source of mass `M > 0`:
+1. Vanishing cosmological constant (`Λ = 0`, e.g. from a flat vacuum point via
+   `lambda_eq_zero_of_flat_vacuum`);
+2. Static pressureless dust / exterior vacuum (`T_{ii}(radialPoint r) = 0` for all `r > 0`);
+3. Linearised spherical Ricci-Laplacian identification `R_{00} = Δ_r V`, i.e.,
+   `d/dr (A_{d-1} r^{d-1} V'(r)) = A_{d-1} r^{d-1} R_{00}(radialPoint r)`;
+4. Inner Gauss boundary condition enclosing point mass `M` at `r → 0⁺`:
+   `A_{d-1} r^{d-1} V'(r) → A_{d-1} G_d M` (eliminated completely in the finite-radius dust-ball
+   theorem `dustBall_exterior_field_from_einstein`);
+5. Zero-at-infinity potential gauge `V(r) → 0` for `d ≥ 3`.
+
+Unlike an assumption-laundering struct, `WeakFieldLimit` does **not** assume
+`share r * sphereArea = M`, does **not** assume `V'(r) = G_d M / r^{d-1}`, and does **not**
+assume `V(r) = -G_d M r^{2-d} / (d - 2)`. Instead, `weak_field_potential_up_to_const` and
+`weak_field_bridge` **derive** the inverse-power force law, the share law, and the Green's
+potential directly by wiring `einstein_iff_all_ledgers_balance` into `ricci00_eq_poisson_source`.
 
 **Attribution & CONJECTURE:**
 - Jacobson (1995) establishes `Clausius ↔ Einstein`.
-- The static weak-field reduction of `(d + 1)`-dimensional GR to the `d`-dimensional Poisson
-  equation is standard GR / Tangherlini (1963), isolated here as an explicit bridge structure.
-- Interpreting `share` as a local measurer's registered share of a gravity-budgeted record flux
+- The linearised weak-field reduction `R_{00} = Δ V` of `(d + 1)`-dimensional GR is standard GR /
+  Tangherlini (1963), isolated here as `linearised_ricci00_eq_laplacian`.
+- Interpreting `wf.share` as a local measurer's registered share of a gravity-budgeted record flux
   is our reading (**CONJECTURE** where it identifies physics). -/
 structure WeakFieldLimit {X : Type*} (d : ℕ) (s : Geometry.Region X (d + 1))
     (ms : MeasurerField s) where
@@ -336,22 +368,37 @@ structure WeakFieldLimit {X : Type*} (d : ℕ) (s : Geometry.Region X (d + 1))
   /-- Positive source strength (mass) `M`. -/
   sourceMass : ℝ
   sourceMass_pos : 0 < sourceMass
-  /-- Per-area flux share `σ(r)` registered on the sphere of radius `r > 0`. -/
-  share : ℝ → ℝ
+  /-- Exterior radial chart embedding `(0, ∞)` into spacetime points `X`. -/
+  radialPoint : ℝ → X
   /-- Static gravitational potential `V(r)` on `r > 0`. -/
   potential : ℝ → ℝ
-  /-- Weak-field Gauss/Poisson total-flux law: Einstein's equation implies that total registered
-  flux across every sphere of radius `r > 0` equals `M`. -/
-  poisson_total_flux : EinsteinHolds s ms →
-    ∀ r : ℝ, 0 < r → share r * sphereArea d unitSphereArea r = sourceMass
-  /-- Weak-field radial field equation: Einstein's equation implies `V'(r) = A_{d-1} G_d σ(r)`. -/
-  poisson_radial_deriv : EinsteinHolds s ms →
+  /-- `V` is differentiable on `(0, ∞)`. -/
+  potential_differentiable : ∀ r : ℝ, 0 < r → DifferentiableAt ℝ potential r
+  /-- Vanishing cosmological constant (`Λ = 0`) for Einstein solutions on `s`. -/
+  lambda_zero :
+    ∀ Λ : ℝ,
+      (∀ x : X,
+        s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (d + 1) +
+          Λ • minkowskiMatrix (d + 1) =
+          (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x) →
+      Λ = 0
+  /-- Static pressureless vacuum outside the origin (`T_{ii}(radialPoint r) = 0` for all `i`). -/
+  exterior_static_vacuum :
+    ∀ r : ℝ, 0 < r → ∀ i : Fin (d + 1), s.T (radialPoint r) i i = 0
+  /-- Linearised weak-field spherical Ricci-Laplacian equation (`R_{00} = Δ_r V`):
+  `d/dr (A_{d-1} r^{d-1} V'(r)) = A_{d-1} r^{d-1} R_{00}(radialPoint r)`. -/
+  linearised_ricci00_eq_laplacian :
     ∀ r : ℝ, 0 < r →
-      HasDerivAt potential
-        (unitSphereArea * newtonGd d unitSphereArea ms.ħ ms.η * share r) r
+      HasDerivAt (fun x : ℝ => sphereArea d unitSphereArea x * deriv potential x)
+        (sphereArea d unitSphereArea r * s.R (radialPoint r) 0 0) r
+  /-- Inner Gauss flux boundary condition at the point source `r → 0⁺`:
+  `A_{d-1} r^{d-1} V'(r) → A_{d-1} G_d M` as `r → 0⁺`. -/
+  inner_gauss_flux :
+    Tendsto (fun r : ℝ => sphereArea d unitSphereArea r * deriv potential r)
+      (nhdsWithin (0 : ℝ) (Set.Ioi 0))
+      (𝓝 (unitSphereArea * newtonGd d unitSphereArea ms.ħ ms.η * sourceMass))
   /-- Zero-at-infinity potential gauge for `d ≥ 3`. -/
-  potential_tendsto_zero : EinsteinHolds s ms →
-    Tendsto potential atTop (𝓝 0)
+  potential_tendsto_zero : Tendsto potential atTop (𝓝 0)
 
 /-- The `d`-dimensional Newton coupling `G_d` of a `WeakFieldLimit`, determined upstream from
 `ms.ħ`, `ms.η`, and `unitSphereArea` (zero free knob). -/
@@ -363,6 +410,12 @@ theorem WeakFieldLimit.Gd_pos {X : Type*} {d : ℕ} (hd : 3 ≤ d)
     {s : Geometry.Region X (d + 1)} {ms : MeasurerField s} (wf : WeakFieldLimit d s ms) :
     0 < wf.Gd :=
   newtonGd_pos hd wf.unitSphereArea_pos ms.ħ_pos ms.η_pos
+
+/-- Per-area registered share `σ(r) := V'(r) / (A_{d-1} G_d)` derived from the potential's
+radial field (NOT an assumed field of `WeakFieldLimit`). -/
+def WeakFieldLimit.share {X : Type*} {d : ℕ} {s : Geometry.Region X (d + 1)}
+    {ms : MeasurerField s} (wf : WeakFieldLimit d s ms) (r : ℝ) : ℝ :=
+  deriv wf.potential r / (wf.unitSphereArea * wf.Gd)
 
 /-- Canonical `d`-dimensional attractive potential formula `-G_d M r^{2-d} / (d - 2)` for `d ≥ 3`. -/
 def ledgerPotentialFormula (d : ℕ) (Gd M r : ℝ) : ℝ :=
@@ -433,11 +486,14 @@ private lemma eq_of_hasDerivAt_zero_on_Ioi {f : ℝ → ℝ}
   · rfl
   · exact (hlt r₂ r₁ hr₂ h).symm
 
-/-- **Finite-scale potential derivation (no limit at infinity required):**
-From a balanced ledger (`einstein_iff_all_ledgers_balance`), `share_law`, and the finite-scale
-flux and derivative fields of `WeakFieldLimit`, `wf.potential` equals
-`-G_d M r^{2-d} / (d - 2) + C` on `(0, ∞)` for a constant `C` fixed at any finite reference
-radius `r_ref > 0`. -/
+/-- **Finite-scale potential derivation wired through `ricci00_eq_poisson_source`:**
+From a balanced ledger (`einstein_iff_all_ledgers_balance`), `wf.lambda_zero`,
+`ricci00_eq_poisson_source`, `wf.linearised_ricci00_eq_laplacian`, and `wf.inner_gauss_flux`,
+we **derive**:
+1. `wf.share r = M / (A_{d-1} r^{d-1})` (the inverse-area share law),
+2. `HasDerivAt wf.potential (G_d M / r^{d-1}) r` (the inverse-power gravitational field),
+3. `wf.potential r = -G_d M r^{2-d} / (d - 2) + C` on `(0, ∞)` up to an additive constant fixed at
+   any finite reference radius `r_ref > 0`. -/
 theorem weak_field_potential_up_to_const {X Cell : Type*} {d : ℕ} (hd : 3 ≤ d)
     {s : Geometry.Region X (d + 1)} {ms : MeasurerField s}
     {reg : X → Registration.Registrar Cell}
@@ -450,35 +506,95 @@ theorem weak_field_potential_up_to_const {X Cell : Type*} {d : ℕ} (hd : 3 ≤ 
       wf.potential r =
         ledgerPotentialFormula d wf.Gd wf.sourceMass r +
           (wf.potential r_ref - ledgerPotentialFormula d wf.Gd wf.sourceMass r_ref)) := by
+  -- 1. Balanced ledger implies Einstein's equation (`einsteinHolds_iff_all_ledgers_balance`).
   have hEin : EinsteinHolds s ms :=
     (einsteinHolds_iff_all_ledgers_balance (by omega) s ms reg hkT).mp hbal
+  rcases hEin with ⟨Λ, hΛ⟩
+  -- 2. Vanishing cosmological constant (`Λ = 0`).
+  have hLam0 : Λ = 0 := wf.lambda_zero Λ hΛ
+  have hEin0 : ∀ x : X,
+      s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (d + 1) =
+        (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x := by
+    intro x
+    simpa [hLam0] using hΛ x
+  -- 3. Wire `ricci00_eq_poisson_source` on the exterior static vacuum chart: `R_{00}(r) = 0`.
+  have hR00_zero : ∀ r : ℝ, 0 < r → s.R (wf.radialPoint r) 0 0 = 0 := by
+    intro r hr
+    have hpois := ricci00_eq_poisson_source hd wf.unitSphereArea_pos (hEin0 (wf.radialPoint r))
+      (fun i _ => wf.exterior_static_vacuum r hr i)
+    rw [wf.exterior_static_vacuum r hr 0, mul_zero] at hpois
+    exact hpois
+  -- 4. Linearised `R_{00} = Δ_r V` gives `d/dr (A_{d-1} r^{d-1} V'(r)) = 0` on `(0, ∞)`.
+  have hflux_deriv_zero : ∀ r : ℝ, 0 < r →
+      HasDerivAt (fun x : ℝ => sphereArea d wf.unitSphereArea x * deriv wf.potential x) 0 r := by
+    intro r hr
+    have hlap := wf.linearised_ricci00_eq_laplacian r hr
+    rwa [hR00_zero r hr, mul_zero] at hlap
+  -- 5. By MVT on `(0, ∞)` + `inner_gauss_flux` as `r → 0⁺`, the radial flux is identically
+  --    `A_{d-1} G_d M` on `(0, ∞)`.
+  have hflux_const : ∀ r : ℝ, 0 < r →
+      sphereArea d wf.unitSphereArea r * deriv wf.potential r =
+        wf.unitSphereArea * wf.Gd * wf.sourceMass := by
+    intro r hr
+    have hEv : (fun x : ℝ => sphereArea d wf.unitSphereArea x * deriv wf.potential x) =ᶠ[
+        nhdsWithin (0 : ℝ) (Set.Ioi 0)]
+        fun _ : ℝ => sphereArea d wf.unitSphereArea r * deriv wf.potential r := by
+      filter_upwards [self_mem_nhdsWithin] with x hx
+      exact eq_of_hasDerivAt_zero_on_Ioi hflux_deriv_zero hx hr
+    have ht_const : Tendsto
+        (fun x : ℝ => sphereArea d wf.unitSphereArea x * deriv wf.potential x)
+        (nhdsWithin (0 : ℝ) (Set.Ioi 0))
+        (𝓝 (sphereArea d wf.unitSphereArea r * deriv wf.potential r)) :=
+      tendsto_const_nhds.congr' hEv.symm
+    exact tendsto_nhds_unique ht_const wf.inner_gauss_flux
+  -- 6. Derive the inverse-power radial field `V'(r) = G_d M / r^{d-1}` and the share law.
+  have hGd : 0 < wf.Gd := wf.Gd_pos hd
   have hGN : 0 < newtonG ms.ħ ms.η := by
     unfold newtonG
     have hħ := ms.ħ_pos
     have hη := ms.η_pos
     positivity
-  have hshare : ∀ r : ℝ, 0 < r →
-      wf.share r = registeredShare d wf.unitSphereArea wf.sourceMass r ∧
-      wf.unitSphereArea * wf.Gd * wf.share r = radialField d wf.Gd wf.sourceMass r := by
+  have hfield : ∀ r : ℝ, 0 < r → deriv wf.potential r = radialField d wf.Gd wf.sourceMass r := by
     intro r hr
-    have hlaw := share_law (d := d) (A_unit := wf.unitSphereArea) (Gd := wf.Gd)
+    have hfc := hflux_const r hr
+    have harea : 0 < sphereArea d wf.unitSphereArea r := sphereArea_pos d wf.unitSphereArea_pos hr
+    have hrpow : 0 < r ^ ((d : ℝ) - 1) := Real.rpow_pos_of_pos hr _
+    unfold radialField
+    unfold sphereArea at hfc
+    have hA0 : wf.unitSphereArea ≠ 0 := wf.unitSphereArea_pos.ne'
+    field_simp [hrpow.ne']
+    have hmul : wf.unitSphereArea * (deriv wf.potential r * r ^ ((d : ℝ) - 1)) =
+        wf.unitSphereArea * (wf.Gd * wf.sourceMass) := by linarith
+    exact mul_left_cancel₀ hA0 hmul
+  have hshare : ∀ r : ℝ, 0 < r →
+      wf.share r = registeredShare d wf.unitSphereArea wf.sourceMass r := by
+    intro r hr
+    have hAGd : wf.unitSphereArea * wf.Gd ≠ 0 := (mul_pos wf.unitSphereArea_pos hGd).ne'
+    have hflux_share : wf.share r * sphereArea d wf.unitSphereArea r = wf.sourceMass := by
+      unfold WeakFieldLimit.share
+      have hfc := hflux_const r hr
+      calc
+        deriv wf.potential r / (wf.unitSphereArea * wf.Gd) * sphereArea d wf.unitSphereArea r
+          = (sphereArea d wf.unitSphereArea r * deriv wf.potential r) /
+              (wf.unitSphereArea * wf.Gd) := by ring
+        _ = (wf.unitSphereArea * wf.Gd * wf.sourceMass) / (wf.unitSphereArea * wf.Gd) := by
+              rw [hfc]
+        _ = wf.sourceMass := mul_div_cancel_left₀ wf.sourceMass hAGd
+    exact (share_law (d := d) (A_unit := wf.unitSphereArea) (Gd := wf.Gd)
       (M := wf.sourceMass) (ħ := ms.ħ) (G := newtonG ms.ħ ms.η)
-      wf.unitSphereArea_pos ms.ħ_pos hGN hr
-      (wf.poisson_total_flux hEin r hr) rfl
-    exact ⟨hlaw.1, hlaw.2.1⟩
+      wf.unitSphereArea_pos ms.ħ_pos hGN hr hflux_share rfl).1
   have hderiv : ∀ r : ℝ, 0 < r →
       HasDerivAt wf.potential (radialField d wf.Gd wf.sourceMass r) r := by
     intro r hr
-    have hd_wf := wf.poisson_radial_deriv hEin r hr
-    change HasDerivAt wf.potential (wf.unitSphereArea * wf.Gd * wf.share r) r at hd_wf
-    rwa [(hshare r hr).2] at hd_wf
+    rw [← hfield r hr]
+    exact (wf.potential_differentiable r hr).hasDerivAt
   have hdiff_zero : ∀ r : ℝ, 0 < r →
       HasDerivAt (wf.potential - ledgerPotentialFormula d wf.Gd wf.sourceMass) 0 r := by
     intro r hr
     have hsub := (hderiv r hr).sub
       (hasDerivAt_ledgerPotentialFormula hd (Gd := wf.Gd) (M := wf.sourceMass) hr)
     rwa [sub_self] at hsub
-  refine ⟨fun r hr => (hshare r hr).1, hderiv, fun r hr => ?_⟩
+  refine ⟨hshare, hderiv, fun r hr => ?_⟩
   have hconst := eq_of_hasDerivAt_zero_on_Ioi hdiff_zero hr hr_ref
   simp only [Pi.sub_apply] at hconst
   linarith
@@ -487,13 +603,13 @@ theorem weak_field_potential_up_to_const {X Cell : Type*} {d : ℕ} (hd : 3 ≤ 
 In `d ≥ 3` spatial dimensions (`d + 1` spacetime dimensions), given a balanced measurer ledger
 (`∀ x, registrationLedger (ms.measurer x) (reg x)` at derived temperature
 `(ms.measurer x).temperature`) and a `WeakFieldLimit d s ms` bridge:
-1. By `einstein_iff_all_ledgers_balance` and `share_law`, the registered share on the sphere of
-   radius `r > 0` is `M / (A_{d-1} r^{d-1})`.
-2. The radial derivative of the static potential is the share-law field `G_d M / r^{d-1}`.
+1. Wiring `einstein_iff_all_ledgers_balance` → `Λ = 0` → `ricci00_eq_poisson_source` →
+   `R_{00} = Δ_r V` → MVT + `inner_gauss_flux`, the derived share on the sphere of radius `r > 0`
+   is `M / (A_{d-1} r^{d-1})`.
+2. The radial derivative of the static potential is the inverse-power field `G_d M / r^{d-1}`.
 3. Integrating on `(0, ∞)` and pinning the zero-point via `V(r) → 0` (`d ≥ 3`) derives the exact
    potential `V(r) = -G_d M r^{2-d} / (d - 2)`.
-4. `V(r)` matches `RecordLocalityD3.radialGreen d r` up to the negative scale factor
-   `-(G_d M / (d - 2))`.
+4. `V(r)` matches `RecordLocalityD3.radialGreen d r` up to `-(G_d M / (d - 2))`.
 5. `V` satisfies the radial `d`-dimensional Laplace conservation law outside the source:
    `deriv (fun x => sphereArea d A_{d-1} x * deriv V x) r = 0`. -/
 theorem weak_field_bridge {X Cell : Type*} {d : ℕ} (hd : 3 ≤ d)
@@ -512,8 +628,6 @@ theorem weak_field_bridge {X Cell : Type*} {d : ℕ} (hd : 3 ≤ d)
       wf.potential r = -(wf.Gd * wf.sourceMass / ((d : ℝ) - 2)) * radialGreen d r) ∧
     (∀ r : ℝ, 0 < r →
       deriv (fun x : ℝ => sphereArea d wf.unitSphereArea x * deriv wf.potential x) r = 0) := by
-  have hEin : EinsteinHolds s ms :=
-    (einsteinHolds_iff_all_ledgers_balance (by omega) s ms reg hkT).mp hbal
   have ⟨hshare, hderiv, hconst⟩ :=
     weak_field_potential_up_to_const hd hkT hbal wf zero_lt_one
   set C : ℝ := wf.potential 1 - ledgerPotentialFormula d wf.Gd wf.sourceMass 1
@@ -528,7 +642,7 @@ theorem weak_field_bridge {X Cell : Type*} {d : ℕ} (hd : 3 ≤ d)
     rw [mul_zero] at hscaled
     exact hscaled.congr fun r => (ledgerPotentialFormula_eq_radialGreen hd wf.Gd wf.sourceMass r).symm
   have hC_tend : Tendsto (fun _ : ℝ => C) atTop (𝓝 0) := by
-    have hsub := (wf.potential_tendsto_zero hEin).sub hV0_tend
+    have hsub := wf.potential_tendsto_zero.sub hV0_tend
     rw [sub_zero] at hsub
     refine hsub.congr' ?_
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
@@ -554,41 +668,222 @@ theorem weak_field_bridge {X Cell : Type*} {d : ℕ} (hd : 3 ≤ d)
     exact (radial_laplace_of_share_law d (A_unit := wf.unitSphereArea)
       (Gd := wf.Gd) (M := wf.sourceMass) hr).deriv
 
-/-- Non-vacuity witness: for any `d ≥ 3`, `s : Geometry.Region X (d + 1)`, `ms : MeasurerField s`,
-positive unit-sphere area `A_unit`, and positive source mass `M`, the canonical share-law
-solution inhabits `WeakFieldLimit d s ms`. -/
+/-- **Finite-radius static dust ball — deriving BOTH the inverse-power law AND the exact
+Tangherlini coupling `G_d = newtonGd` directly from `ricci00_eq_poisson_source` + FTC (ZERO
+`newtonGd` in any hypothesis!):**
+Given a balanced measurer ledger with `Λ = 0` (e.g. via `lambda_eq_zero_of_flat_vacuum`), a
+spherical static pressureless dust distribution supported on `[0, R_src]` (`R_src > 0`) with
+enclosed mass `M = ∫ r in (0:ℝ)..R_src, sphereArea d A_unit r * s.T (radialPoint r) 0 0` and
+vacuum `T_{00} = 0` for `r > R_src`, if the radial flux `Φ(r) = A_{d-1} r^{d-1} V'(r)` vanishes
+at the origin (`Φ(0) = 0`) and obeys the linearised spherical Ricci-Laplacian equation
+`Φ'(r) = A_{d-1} r^{d-1} R_{00}(radialPoint r)` on `[0, ∞)`, then for every exterior radius
+`r ≥ R_src`:
+1. `Φ(r) = A_{d-1} · newtonGd d A_unit ms.ħ ms.η · M`,
+2. `V'(r) = newtonGd d A_unit ms.ħ ms.η * M / r^{d-1}` (inverse-power law with GR coupling),
+3. and if `V(r) → 0` as `r → ∞`, `V(r) = -newtonGd d A_unit ms.ħ ms.η * M * r^{2-d} / (d - 2)`. -/
+theorem dustBall_exterior_field_from_einstein {X Cell : Type*} {d : ℕ} (hd : 3 ≤ d)
+    {s : Geometry.Region X (d + 1)} {ms : MeasurerField s}
+    {reg : X → Registration.Registrar Cell}
+    (hkT : ∀ x, (reg x).kT = (ms.measurer x).temperature)
+    (hbal : ∀ x, registrationLedger (ms.measurer x) (reg x))
+    {A_unit R_src M : ℝ} (hA : 0 < A_unit) (hR_src : 0 < R_src)
+    (radialPoint : ℝ → X) (V : ℝ → ℝ)
+    (hV_diff : ∀ r : ℝ, R_src ≤ r → DifferentiableAt ℝ V r)
+    (hLam0 : ∀ Λ : ℝ,
+      (∀ x : X,
+        s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (d + 1) +
+          Λ • minkowskiMatrix (d + 1) =
+          (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x) →
+      Λ = 0)
+    (hdust : ∀ r : ℝ, 0 ≤ r → ∀ i : Fin (d + 1), i ≠ 0 → s.T (radialPoint r) i i = 0)
+    (hvac : ∀ r : ℝ, R_src < r → s.T (radialPoint r) 0 0 = 0)
+    (hLap : ∀ r : ℝ, 0 ≤ r →
+      HasDerivAt (fun x : ℝ => sphereArea d A_unit x * deriv V x)
+        (sphereArea d A_unit r * s.R (radialPoint r) 0 0) r)
+    (hInt : IntervalIntegrable
+      (fun r : ℝ => sphereArea d A_unit r * s.R (radialPoint r) 0 0)
+      MeasureTheory.volume 0 R_src)
+    (hPhi0 : sphereArea d A_unit 0 * deriv V 0 = 0)
+    (hMass : ∫ r in (0 : ℝ)..R_src, sphereArea d A_unit r * s.T (radialPoint r) 0 0 = M)
+    (hV_zero : Tendsto V atTop (𝓝 0)) :
+    let Gd := newtonGd d A_unit ms.ħ ms.η
+    (∀ r : ℝ, R_src ≤ r → sphereArea d A_unit r * deriv V r = A_unit * Gd * M) ∧
+    (∀ r : ℝ, R_src ≤ r → deriv V r = radialField d Gd M r) ∧
+    (∀ r : ℝ, R_src ≤ r → V r = ledgerPotentialFormula d Gd M r) := by
+  intro Gd
+  have hEin : EinsteinHolds s ms :=
+    (einsteinHolds_iff_all_ledgers_balance (by omega) s ms reg hkT).mp hbal
+  rcases hEin with ⟨Λ, hΛ⟩
+  have hL0 : Λ = 0 := hLam0 Λ hΛ
+  have hEin0 : ∀ x : X,
+      s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (d + 1) =
+        (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x := fun x => by simpa [hL0] using hΛ x
+  -- Wire `ricci00_eq_poisson_source` on `[0, ∞)`: `R_{00}(r) = (A_unit * Gd) * T_{00}(r)`.
+  have hR00 : ∀ r : ℝ, 0 ≤ r →
+      s.R (radialPoint r) 0 0 = (A_unit * Gd) * s.T (radialPoint r) 0 0 :=
+    fun r hr => ricci00_eq_poisson_source hd hA (hEin0 (radialPoint r)) (hdust r hr)
+  -- FTC on `[0, R_src]`: `Φ(R_src) = Φ(R_src) - Φ(0) = ∫_0^{R_src} A r^{d-1} R_{00}(r) dr = A Gd M`.
+  have hPhi_R : sphereArea d A_unit R_src * deriv V R_src = A_unit * Gd * M := by
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun x : ℝ => sphereArea d A_unit x * deriv V x)
+      (f' := fun r : ℝ => sphereArea d A_unit r * s.R (radialPoint r) 0 0)
+      (a := (0 : ℝ)) (b := R_src)
+      (fun r hr => by
+        rw [Set.uIcc_of_le hR_src.le] at hr
+        exact hLap r hr.1)
+      hInt
+    rw [hPhi0, sub_zero] at hftc
+    rw [← hftc, ← hMass]
+    have hcongr : Set.EqOn
+        (fun r : ℝ => sphereArea d A_unit r * s.R (radialPoint r) 0 0)
+        (fun r : ℝ => (A_unit * Gd) * (sphereArea d A_unit r * s.T (radialPoint r) 0 0))
+        (Set.uIcc 0 R_src) := by
+      intro r hr
+      rw [Set.uIcc_of_le hR_src.le] at hr
+      dsimp only
+      rw [hR00 r hr.1]
+      ring
+    rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_const_mul]
+  -- Exterior constancy of `Φ(r)` for `r ≥ R_src` via MVT (`T_{00} = 0 ⟹ R_{00} = 0 ⟹ Φ' = 0`).
+  have hPhi_ext : ∀ r : ℝ, R_src ≤ r →
+      sphereArea d A_unit r * deriv V r = A_unit * Gd * M := by
+    intro r hr
+    rcases eq_or_lt_of_le hr with rfl | hgt
+    · exact hPhi_R
+    · have hcont : ContinuousOn (fun x : ℝ => sphereArea d A_unit x * deriv V x)
+          (Set.Icc R_src r) := fun x hx =>
+        (hLap x (le_trans hR_src.le hx.1)).continuousAt.continuousWithinAt
+      have hderiv0 : ∀ x ∈ Set.Ioo R_src r,
+          HasDerivAt (fun y : ℝ => sphereArea d A_unit y * deriv V y) 0 x := by
+        intro x hx
+        have hlap := hLap x (le_trans hR_src.le hx.1.le)
+        rw [hR00 x (le_trans hR_src.le hx.1.le), hvac x hx.1, mul_zero, mul_zero] at hlap
+        exact hlap
+      obtain ⟨c, _, hc⟩ := exists_hasDerivAt_eq_slope
+        (fun x : ℝ => sphereArea d A_unit x * deriv V x) (fun _ => (0 : ℝ)) hgt hcont hderiv0
+      have hne : r - R_src ≠ 0 := sub_ne_zero.mpr (ne_of_gt hgt)
+      have hdiff0 : sphereArea d A_unit r * deriv V r - sphereArea d A_unit R_src * deriv V R_src = 0 :=
+        (div_eq_zero_iff.mp hc.symm).resolve_right hne
+      linarith
+  -- Divide by `sphereArea` to obtain `V'(r) = Gd M / r^{d-1}` on `[R_src, ∞)`.
+  have hfield : ∀ r : ℝ, R_src ≤ r → deriv V r = radialField d Gd M r := by
+    intro r hr
+    have hr_pos : 0 < r := lt_of_lt_of_le hR_src hr
+    have hrpow : 0 < r ^ ((d : ℝ) - 1) := Real.rpow_pos_of_pos hr_pos _
+    have hfc := hPhi_ext r hr
+    unfold radialField
+    unfold sphereArea at hfc
+    field_simp [hrpow.ne']
+    have hmul : A_unit * (deriv V r * r ^ ((d : ℝ) - 1)) = A_unit * (Gd * M) := by linarith
+    exact mul_left_cancel₀ hA.ne' hmul
+  -- Integrate `V'` on `[R_src, ∞)` and pin the additive constant via `V → 0`.
+  have hpot_const : ∀ r : ℝ, R_src ≤ r →
+      V r - ledgerPotentialFormula d Gd M r = V R_src - ledgerPotentialFormula d Gd M R_src := by
+    intro r hr
+    rcases eq_or_lt_of_le hr with rfl | hgt
+    · rfl
+    · have hdiff : ∀ x : ℝ, R_src ≤ x →
+          HasDerivAt (V - ledgerPotentialFormula d Gd M) 0 x := by
+        intro x hx
+        have hx_pos : 0 < x := lt_of_lt_of_le hR_src hx
+        have h1 : HasDerivAt V (radialField d Gd M x) x := by
+          rw [← hfield x hx]
+          exact (hV_diff x hx).hasDerivAt
+        have hsub := h1.sub (hasDerivAt_ledgerPotentialFormula hd (Gd := Gd) (M := M) hx_pos)
+        rwa [sub_self] at hsub
+      have hcont : ContinuousOn (V - ledgerPotentialFormula d Gd M) (Set.Icc R_src r) :=
+        fun x hx => (hdiff x hx.1).continuousAt.continuousWithinAt
+      have hd0 : ∀ x ∈ Set.Ioo R_src r,
+          HasDerivAt (V - ledgerPotentialFormula d Gd M) ((fun _ => (0 : ℝ)) x) x :=
+        fun x hx => hdiff x hx.1.le
+      obtain ⟨c, _, hc⟩ := exists_hasDerivAt_eq_slope
+        (V - ledgerPotentialFormula d Gd M) (fun _ => (0 : ℝ)) hgt hcont hd0
+      have hne : r - R_src ≠ 0 := sub_ne_zero.mpr (ne_of_gt hgt)
+      have h0 : (V - ledgerPotentialFormula d Gd M) r -
+          (V - ledgerPotentialFormula d Gd M) R_src = 0 :=
+        (div_eq_zero_iff.mp hc.symm).resolve_right hne
+      simp only [Pi.sub_apply] at h0
+      linarith
+  have hV0_tend : Tendsto (ledgerPotentialFormula d Gd M) atTop (𝓝 0) := by
+    have hg : Tendsto (radialGreen d) atTop (𝓝 0) :=
+      (radialGreen_tendsto_zero_iff (by omega)).mpr hd
+    have hscaled : Tendsto (fun r : ℝ => -(Gd * M / ((d : ℝ) - 2)) * radialGreen d r)
+        atTop (𝓝 (-(Gd * M / ((d : ℝ) - 2)) * 0)) := hg.const_mul _
+    rw [mul_zero] at hscaled
+    exact hscaled.congr fun r => (ledgerPotentialFormula_eq_radialGreen hd Gd M r).symm
+  have hC0 : V R_src - ledgerPotentialFormula d Gd M R_src = 0 := by
+    have hsub := hV_zero.sub hV0_tend
+    rw [sub_zero] at hsub
+    have hC_tend : Tendsto (fun _ : ℝ => V R_src - ledgerPotentialFormula d Gd M R_src)
+        atTop (𝓝 0) := by
+      refine hsub.congr' ?_
+      filter_upwards [eventually_ge_atTop R_src] with r hr
+      exact hpot_const r hr
+    exact tendsto_nhds_unique tendsto_const_nhds hC_tend
+  refine ⟨hPhi_ext, hfield, fun r hr => ?_⟩
+  have h := hpot_const r hr
+  rw [hC0] at h
+  linarith
+
+/-- Non-vacuity witness: for any `d ≥ 3`, `s : Geometry.Region X (d + 1)`, `ms : MeasurerField s`
+satisfying `EinsteinHolds s ms` with `Λ = 0` and exterior static vacuum along `radialPoint`,
+the canonical potential `ledgerPotentialFormula` inhabits `WeakFieldLimit d s ms`.
+Notice this witness genuinely consumes `hEin : EinsteinHolds s ms` via `ricci00_eq_poisson_source`
+to verify `linearised_ricci00_eq_laplacian`. -/
 def canonicalWeakFieldLimit {X : Type*} {d : ℕ} (hd : 3 ≤ d)
     (s : Geometry.Region X (d + 1)) (ms : MeasurerField s)
-    (A_unit M : ℝ) (hA : 0 < A_unit) (hM : 0 < M) : WeakFieldLimit d s ms where
+    (hEin : EinsteinHolds s ms)
+    (A_unit M : ℝ) (hA : 0 < A_unit) (hM : 0 < M)
+    (radialPoint : ℝ → X)
+    (hLam0 : ∀ Λ : ℝ,
+      (∀ x : X,
+        s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (d + 1) +
+          Λ • minkowskiMatrix (d + 1) =
+          (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x) →
+      Λ = 0)
+    (hVac : ∀ r : ℝ, 0 < r → ∀ i : Fin (d + 1), s.T (radialPoint r) i i = 0) :
+    WeakFieldLimit d s ms where
   unitSphereArea := A_unit
   unitSphereArea_pos := hA
   sourceMass := M
   sourceMass_pos := hM
-  share := registeredShare d A_unit M
+  radialPoint := radialPoint
   potential := ledgerPotentialFormula d (newtonGd d A_unit ms.ħ ms.η) M
-  poisson_total_flux _ r hr := by
-    unfold registeredShare sphereArea
-    have hpos : 0 < A_unit * r ^ ((d : ℝ) - 1) := mul_pos hA (Real.rpow_pos_of_pos hr _)
-    exact div_mul_cancel₀ M hpos.ne'
-  poisson_radial_deriv _ r hr := by
-    have hGN : 0 < newtonG ms.ħ ms.η := by
-      unfold newtonG
-      have hħ := ms.ħ_pos
-      have hη := ms.η_pos
-      positivity
-    have hlaw := share_law (d := d) (A_unit := A_unit) (Gd := newtonGd d A_unit ms.ħ ms.η)
-      (M := M) (ħ := ms.ħ) (G := newtonG ms.ħ ms.η) (r := r)
-      (σ := registeredShare d A_unit M r)
-      (g := A_unit * newtonGd d A_unit ms.ħ ms.η * registeredShare d A_unit M r)
-      hA ms.ħ_pos hGN hr
-      (by
-        unfold registeredShare sphereArea
-        have hpos : 0 < A_unit * r ^ ((d : ℝ) - 1) := mul_pos hA (Real.rpow_pos_of_pos hr _)
-        exact div_mul_cancel₀ M hpos.ne')
-      rfl
-    rw [hlaw.2.1]
-    exact hasDerivAt_ledgerPotentialFormula hd hr
-  potential_tendsto_zero _ := by
+  potential_differentiable r hr := (hasDerivAt_ledgerPotentialFormula hd hr).differentiableAt
+  lambda_zero := hLam0
+  exterior_static_vacuum := hVac
+  linearised_ricci00_eq_laplacian r hr := by
+    -- Genuinely use `hEin` + `hLam0` + `ricci00_eq_poisson_source` to derive `R_{00} = 0`.
+    rcases hEin with ⟨Λ, hΛ⟩
+    have hL0 : Λ = 0 := hLam0 Λ hΛ
+    have hEin0 : s.R (radialPoint r) -
+        ((1 / 2 : ℝ) * minkowskiTrace (s.R (radialPoint r))) • minkowskiMatrix (d + 1) =
+        (8 * Real.pi * newtonG ms.ħ ms.η) • s.T (radialPoint r) := by
+      simpa [hL0] using hΛ (radialPoint r)
+    have hR00 : s.R (radialPoint r) 0 0 = 0 := by
+      have hpois := ricci00_eq_poisson_source hd hA hEin0 (fun i _ => hVac r hr i)
+      rw [hVac r hr 0, mul_zero] at hpois
+      exact hpois
+    rw [hR00, mul_zero]
+    have hEv : (fun x : ℝ => sphereArea d A_unit x *
+          deriv (ledgerPotentialFormula d (newtonGd d A_unit ms.ħ ms.η) M) x) =ᶠ[𝓝 r]
+        fun x : ℝ => sphereArea d A_unit x * radialField d (newtonGd d A_unit ms.ħ ms.η) M x := by
+      filter_upwards [Ioi_mem_nhds hr] with x hx
+      rw [(hasDerivAt_ledgerPotentialFormula hd hx).deriv]
+    exact (radial_laplace_of_share_law d (A_unit := A_unit)
+      (Gd := newtonGd d A_unit ms.ħ ms.η) (M := M) hr).congr_of_eventuallyEq hEv
+  inner_gauss_flux := by
+    have hEv : (fun x : ℝ => sphereArea d A_unit x *
+          deriv (ledgerPotentialFormula d (newtonGd d A_unit ms.ħ ms.η) M) x) =ᶠ[
+        nhdsWithin (0 : ℝ) (Set.Ioi 0)]
+        fun _ : ℝ => A_unit * newtonGd d A_unit ms.ħ ms.η * M := by
+      filter_upwards [self_mem_nhdsWithin] with x hx
+      rw [(hasDerivAt_ledgerPotentialFormula hd hx).deriv]
+      unfold sphereArea radialField
+      have hxpow : x ^ ((d : ℝ) - 1) ≠ 0 := (Real.rpow_pos_of_pos hx _).ne'
+      field_simp [hxpow]
+    exact tendsto_const_nhds.congr' hEv.symm
+  potential_tendsto_zero := by
     have hg : Tendsto (radialGreen d) atTop (𝓝 0) :=
       (radialGreen_tendsto_zero_iff (by omega)).mpr hd
     have hscaled : Tendsto
@@ -607,8 +902,8 @@ def effectivePotential (L : ℝ) (V : ℝ → ℝ) (r : ℝ) : ℝ :=
   L ^ 2 / (2 * r ^ 2) + V r
 
 /-- Rescaling lemma linking `effectivePotential L V` to `RecordStabilityD3.vEff` whenever `V`
-equals `-κ r^{2-d}` on `(0, ∞)` with `κ > 0`. -/
-private lemma effectivePotential_eq_scaled_vEff {d : ℕ} {L κ : ℝ} (hκ : 0 < κ)
+equals `-κ r^{2-d}` on `(0, ∞)` with `κ > 0`. Public for downstream reuse (e.g. `Interlock`). -/
+theorem effectivePotential_eq_scaled_vEff {d : ℕ} {L κ : ℝ} (hκ : 0 < κ)
     {V : ℝ → ℝ} (hV : ∀ r : ℝ, 0 < r → V r = -(κ * r ^ (2 - (d : ℝ)))) :
     ∀ r : ℝ, 0 < r →
       effectivePotential L V r = κ * vEff (L / Real.sqrt κ) (d : ℝ) r := by
@@ -619,7 +914,9 @@ private lemma effectivePotential_eq_scaled_vEff {d : ℕ} {L κ : ℝ} (hκ : 0 
   have hr2 : 2 * r ^ 2 ≠ 0 := by positivity
   field_simp [hκ0, hr2]
 
-private lemma deriv_effectivePotential_eq_scaled {d : ℕ} {L κ : ℝ} (hκ : 0 < κ)
+/-- First-derivative rescaling lemma linking `deriv (effectivePotential L V)` to
+`deriv (RecordStabilityD3.vEff (L / √κ) d)`. Public for downstream reuse (e.g. `Interlock`). -/
+theorem deriv_effectivePotential_eq_scaled {d : ℕ} {L κ : ℝ} (hκ : 0 < κ)
     {V : ℝ → ℝ} (hV : ∀ r : ℝ, 0 < r → V r = -(κ * r ^ (2 - (d : ℝ))))
     {r : ℝ} (hr : 0 < r) :
     deriv (effectivePotential L V) r = κ * deriv (vEff (L / Real.sqrt κ) (d : ℝ)) r := by
@@ -629,7 +926,9 @@ private lemma deriv_effectivePotential_eq_scaled {d : ℕ} {L κ : ℝ} (hκ : 0
     exact effectivePotential_eq_scaled_vEff hκ hV x hx
   rw [hEq.deriv_eq, ((hasDerivAt_vEff hr).const_mul κ).deriv, deriv_vEff hr]
 
-private lemma second_deriv_effectivePotential_eq_scaled {d : ℕ} {L κ : ℝ} (hκ : 0 < κ)
+/-- Second-derivative rescaling lemma linking `deriv (deriv (effectivePotential L V))` to
+`deriv (deriv (RecordStabilityD3.vEff (L / √κ) d))`. Public for downstream reuse (e.g. `Interlock`). -/
+theorem second_deriv_effectivePotential_eq_scaled {d : ℕ} {L κ : ℝ} (hκ : 0 < κ)
     {V : ℝ → ℝ} (hV : ∀ r : ℝ, 0 < r → V r = -(κ * r ^ (2 - (d : ℝ))))
     {r : ℝ} (hr : 0 < r) :
     deriv (deriv (effectivePotential L V)) r =
@@ -973,12 +1272,17 @@ end Unification.LedgerOrbit
 #print axioms Unification.LedgerOrbit.newtonGd_pos
 #print axioms Unification.LedgerOrbit.newtonGd_three_eq_newtonG
 #print axioms Unification.LedgerOrbit.ricci00_eq_poisson_source
+#print axioms Unification.LedgerOrbit.lambda_eq_zero_of_flat_vacuum
 #print axioms Unification.LedgerOrbit.WeakFieldLimit.Gd_pos
 #print axioms Unification.LedgerOrbit.ledgerPotentialFormula_eq_radialGreen
 #print axioms Unification.LedgerOrbit.hasDerivAt_ledgerPotentialFormula
 #print axioms Unification.LedgerOrbit.radial_laplace_of_share_law
 #print axioms Unification.LedgerOrbit.weak_field_potential_up_to_const
 #print axioms Unification.LedgerOrbit.weak_field_bridge
+#print axioms Unification.LedgerOrbit.dustBall_exterior_field_from_einstein
+#print axioms Unification.LedgerOrbit.effectivePotential_eq_scaled_vEff
+#print axioms Unification.LedgerOrbit.deriv_effectivePotential_eq_scaled
+#print axioms Unification.LedgerOrbit.second_deriv_effectivePotential_eq_scaled
 #print axioms Unification.LedgerOrbit.ledger_orbit_second_deriv_at_crit
 #print axioms Unification.LedgerOrbit.ledger_orbit_stable_iff
 #print axioms Unification.LedgerOrbit.ledger_orbit_stable_iff_boundStable

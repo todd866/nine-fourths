@@ -12,6 +12,9 @@ git = "https://github.com/leanprover-community/physlib"
 rev = "1b49d81f276190985bdbfa272af364e2db43965d"
 
 [[lean_lib]]
+name = "Vendor"
+
+[[lean_lib]]
 name = "Whole"
 
 [[lean_lib]]

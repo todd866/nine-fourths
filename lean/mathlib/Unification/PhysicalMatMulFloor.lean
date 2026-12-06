@@ -1150,14 +1150,14 @@ section ReversibleNegativeWitness
 def outputBitWidth (b n : ℕ) : ℕ :=
   2 * b + Nat.clog 2 n
 
-/-- A reversible matrix-multiplication thermodynamic trace with `M` intermediate multiply–uncompute
-    steps (e.g. `M = n³` in a 2D Cannon systolic array) and `n²` output registers of bit-width
-    `p_out = outputBitWidth b n`.
-    - Each intermediate product writes into a reusable blank scratch cell on `Src × Scratch`
-      and is then **reversibly uncomputed** back to `scratchBlank` on `Src × Scratch` while
-      the source inputs remain resident (`WriteResetCycle.unwrite_free`).
-    - Only the `n²` output registers reset without source access on `Fin p_out → Bool` alone
-      between independent runs (`WriteResetCycle.reset_costs`). -/
+/-- A thermodynamic heat-budget trace for reversible matrix multiplication with `M` intermediate
+    multiply–uncompute steps (e.g. `M = n³` in a 2D Cannon systolic array) and `n²` output
+    registers of bit-width `p_out = outputBitWidth b n`.
+
+    **Scope note:** This structure models the **thermodynamic state-reset
+    budget** of the intermediate scratch/output registers (how uncomputing scratch back to
+    `scratchBlank` avoids intermediate Landauer heat while resetting `n²` `p_out`-bit outputs);
+    it does not formalize the arithmetic array multiplying two matrices `A * B`. -/
 structure ReversibleMatMulTrace (Src Scratch : Type*) [Fintype Src] [Fintype Scratch]
     [DecidableEq Scratch] (bath : Landauer.ThermalBath) (b n M : ℕ) where
   /-- Source distribution at each intermediate multiply–uncompute step `k : Fin M`. -/
@@ -1458,16 +1458,17 @@ section SingleTickSimultaneousCut
 
 /-- A **single-tick simultaneous cut** recording all `R` nonlinear interactions in parallel onto
     distinct physical cells `cellOf : Fin R → Mem` (`cellOf_injective`), forbidding time-multiplexed
-    reuse of blank cells across sequential ticks.
+    reuse of blank cells within a single tick.
 
     - **No native blanks:** each cell `cellOf k` starts carrying an unpredictable prior binary
       state (`ProbDist.uniformBit`) and must be prepared (reset on `Bool` alone) to a deterministic
       blank `prepBlank k` before the simultaneous write.
-    - **Reversible uncomputation allowed afterwards:** after the simultaneous write on
-      `Src × (Fin R → Bool)`, the cut is explicitly permitted a reversible uncomputation stroke
-      `unwriteProc` on `Src × (Fin R → Bool)` (which `WriteResetCycle.unwrite_free` admits at
-      `heat = 0`). Even so, blank preparation across the `R` distinct simultaneous cells already
-      enforces the full `R · k_B T ln 2` Landauer floor. -/
+    - **Cold-start vs. sustained multi-tick caveat:** Because `unwrite_final`
+      returns the `R` cells to `srcDist.prod (pointMass prepBlank)` at `heat = 0`, repeating
+      `writeProc + unwriteProc` on ticks `2..N` pays zero further preparation heat unless prior
+      records persist (`PersistentMultiTickCutRun` below). Thus `SimultaneousCutRun` establishes a
+      **single cold-start tick** `R · k_B T ln 2` floor, whereas `PersistentMultiTickCutRun`
+      establishes the **sustained per-tick** `R · k_B T ln 2` floor. -/
 structure SimultaneousCutRun (Mem Src : Type*) [DecidableEq Mem] [Fintype Mem]
     [Fintype Src] (bath : Landauer.ThermalBath) (R : ℕ) where
   /-- Physical memory cell holding simultaneous interaction `k : Fin R` during the cut. -/
@@ -1513,13 +1514,19 @@ theorem card_le_mem (cut : SimultaneousCutRun Mem Src bath R) :
     R ≤ Fintype.card Mem := by
   simpa using Fintype.card_le_of_injective cut.cellOf cut.cellOf_injective
 
-/-- Preparation heat alone is at least `R * (k_B T ln 2)` by the Second Law (`no_native_blank`). -/
+/-- Preparation heat alone is at least `R * (k_B T ln 2)` across the `R` distinct physical
+cells `(Finset.univ.image cut.cellOf).card = R` by the Second Law (`no_native_blank`). -/
 theorem prepHeat_ge_card_mul_landauer (cut : SimultaneousCutRun Mem Src bath R) :
     (R : ℝ) * (bath.kT * Real.log 2) ≤ cut.prepHeat := by
+  have hcard : (Finset.univ.image cut.cellOf).card = R := by
+    rw [Finset.card_image_of_injective Finset.univ cut.cellOf_injective, Finset.card_fin]
   unfold prepHeat
   calc
     (R : ℝ) * (bath.kT * Real.log 2)
-      = ∑ _k : Fin R, bath.kT * Real.log 2 := by simp
+      = ((Finset.univ.image cut.cellOf).card : ℝ) * (bath.kT * Real.log 2) := by rw [hcard]
+    _ = ∑ _k : Fin R, bath.kT * Real.log 2 := by
+        rw [hcard]
+        simp
     _ ≤ ∑ k : Fin R, (cut.prepProc k).heat := by
         refine Finset.sum_le_sum fun k _ => ?_
         have h := Landauer.heat_ge_of_second_law (cut.prepProc k)
@@ -1612,7 +1619,153 @@ theorem singleTick_simultaneous_matmul_heat_floor
 
 end SingleTickSimultaneousCut
 
+/-! ### Section 4b: Multi-Tick Blank-Reuse Amortization vs. Persistent Multi-Tick Floor -/
+
+section MultiTickPersistence
+
+/-- **Multi-tick blank-reuse loophole (`multiTick_uncompute_amortizes_to_zero`):**
+Whenever a `SimultaneousCutRun` attains reversible write (`writeProc.heat = 0`) and reversible
+uncomputation (`unwriteProc.heat = 0`, returning the `R` cells to deterministic blanks
+`cut.unwrite_final = cut.write_initial`), repeating `writeProc + unwriteProc` for ticks `2..N`
+matches `initial = final` identically with zero further preparation heat. Consequently, cumulative
+heat stays pinned at `cut.prepHeat` and the amortized heat per tick tends to `0` as `N → ∞`. -/
+theorem multiTick_uncompute_amortizes_to_zero
+    {Mem Src : Type*} [DecidableEq Mem] [Fintype Mem] [Fintype Src]
+    {bath : Landauer.ThermalBath} {R : ℕ}
+    (cut : SimultaneousCutRun Mem Src bath R)
+    (hw : cut.writeProc.heat = 0) (hu : cut.unwriteProc.heat = 0) :
+    cut.unwriteProc.final = cut.writeProc.initial ∧
+    (∀ N : ℕ, 1 ≤ N →
+      cut.prepHeat + ∑ _j : Fin (N - 1), (cut.writeProc.heat + cut.unwriteProc.heat) =
+        cut.prepHeat) ∧
+    Filter.Tendsto
+      (fun N : ℕ =>
+        (cut.prepHeat + ∑ _j : Fin (N - 1), (cut.writeProc.heat + cut.unwriteProc.heat)) /
+          (N : ℝ))
+      Filter.atTop (nhds 0) := by
+  have hchain : cut.unwriteProc.final = cut.writeProc.initial :=
+    cut.unwrite_final.trans cut.write_initial.symm
+  have hconst : ∀ N : ℕ,
+      cut.prepHeat + ∑ _j : Fin (N - 1), (cut.writeProc.heat + cut.unwriteProc.heat) =
+        cut.prepHeat := by
+    intro N
+    simp [hw, hu]
+  refine ⟨hchain, fun N _ => hconst N, ?_⟩
+  simp_rw [hconst]
+  exact tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+
+/-- **Persistent multi-tick cut run (`PersistentMultiTickCutRun`):**
+When records persist across `N` consecutive ticks (no free reversible uncomputation of earlier
+records), each tick `j : Fin N` must overwrite `R` distinct physical cells `cellOf j k` carrying
+at least `1` bit (`ln 2` nats) of unpredictable prior entropy (`prior_entropy_ge`) to fresh
+deterministic blanks `targetBlank j k` without accessing the old source. -/
+structure PersistentMultiTickCutRun (Mem : Type*) [DecidableEq Mem] [Fintype Mem]
+    (bath : Landauer.ThermalBath) (R N : ℕ) where
+  /-- Physical cell assigned to interaction `k` at tick `j`. -/
+  cellOf : Fin N → Fin R → Mem
+  /-- Simultaneous distinctness within each tick `j`. -/
+  cellOf_injective : ∀ j : Fin N, Function.Injective (cellOf j)
+  /-- Prior binary state distribution held on cell `(j, k)` before tick `j` overwrites it. -/
+  priorDist : Fin N → Fin R → Landauer.ProbDist Bool
+  /-- Persistence / loss of old-source correlation: ≥ 1 bit (`ln 2` nats) of entropy must go. -/
+  prior_entropy_ge : ∀ j k, Real.log 2 ≤ Landauer.shannonEntropy (priorDist j k)
+  /-- Target blank bit to which cell `(j, k)` is overwritten. -/
+  targetBlank : Fin N → Fin R → Bool
+  /-- Local overwrite process on cell `(j, k)` alone (`Bool`). -/
+  overwriteProc : Fin N → Fin R → Landauer.ThermodynamicProcess (Ω := Bool) bath
+  overwrite_initial : ∀ j k, (overwriteProc j k).initial = priorDist j k
+  overwrite_final : ∀ j k, (overwriteProc j k).final =
+    Landauer.ProbDist.pointMass (targetBlank j k)
+
+namespace PersistentMultiTickCutRun
+
+/-- Cumulative overwrite heat dissipated over all `N` persistent ticks. -/
+def totalHeat {Mem : Type*} [DecidableEq Mem] [Fintype Mem]
+    {bath : Landauer.ThermalBath} {R N : ℕ}
+    (run : PersistentMultiTickCutRun Mem bath R N) : ℝ :=
+  ∑ j : Fin N, ∑ k : Fin R, (run.overwriteProc j k).heat
+
+/-- **Total heat across `N` persistent ticks:** at least `N * R * (k_B T ln 2)`. -/
+theorem totalHeat_ge {Mem : Type*} [DecidableEq Mem] [Fintype Mem]
+    {bath : Landauer.ThermalBath} {R N : ℕ}
+    (run : PersistentMultiTickCutRun Mem bath R N) :
+    (N : ℝ) * (R : ℝ) * (bath.kT * Real.log 2) ≤ run.totalHeat := by
+  have hTick : ∀ j : Fin N,
+      (R : ℝ) * (bath.kT * Real.log 2) ≤ ∑ k : Fin R, (run.overwriteProc j k).heat := by
+    intro j
+    have hcard : (Finset.univ.image (run.cellOf j)).card = R := by
+      rw [Finset.card_image_of_injective Finset.univ (run.cellOf_injective j), Finset.card_fin]
+    calc
+      (R : ℝ) * (bath.kT * Real.log 2)
+        = ((Finset.univ.image (run.cellOf j)).card : ℝ) * (bath.kT * Real.log 2) := by
+            rw [hcard]
+      _ = ∑ _k : Fin R, bath.kT * Real.log 2 := by
+            rw [hcard]
+            simp
+      _ ≤ ∑ k : Fin R, (run.overwriteProc j k).heat := by
+            refine Finset.sum_le_sum fun k _ => ?_
+            have h := Landauer.heat_ge_of_second_law (run.overwriteProc j k)
+            rw [run.overwrite_initial j k, run.overwrite_final j k,
+              Landauer.shannonEntropy_pointMass, sub_zero] at h
+            have hEnt : bath.kT * Real.log 2 ≤
+                bath.kT * Landauer.shannonEntropy (run.priorDist j k) :=
+              mul_le_mul_of_nonneg_left (run.prior_entropy_ge j k) bath.kT_pos.le
+            exact hEnt.trans h
+  unfold totalHeat
+  calc
+    (N : ℝ) * (R : ℝ) * (bath.kT * Real.log 2)
+      = ∑ _j : Fin N, (R : ℝ) * (bath.kT * Real.log 2) := by simp [mul_assoc]
+    _ ≤ ∑ j : Fin N, ∑ k : Fin R, (run.overwriteProc j k).heat :=
+        Finset.sum_le_sum fun j _ => hTick j
+
+/-- **Sustained per-tick heat floor:** across any `N ≥ 1` persistent ticks (no blank reuse),
+amortized heat per tick stays floored at `R * (k_B T ln 2)`. -/
+theorem per_tick_heat_floor {Mem : Type*} [DecidableEq Mem] [Fintype Mem]
+    {bath : Landauer.ThermalBath} {R N : ℕ} (hN : 1 ≤ N)
+    (run : PersistentMultiTickCutRun Mem bath R N) :
+    (R : ℝ) * (bath.kT * Real.log 2) ≤ run.totalHeat / (N : ℝ) := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (Nat.succ_le_iff.mp hN)
+  rw [le_div_iff₀ hNpos]
+  have h := run.totalHeat_ge
+  linarith
+
+end PersistentMultiTickCutRun
+
+/-- **Sustained multi-tick `9/4` per-tick floor (`persistent_multiTick_matmul_per_tick_floor`):**
+For any `N ≥ 1` persistent recorded ticks of an `R`-gate `JetCircuit` computing `n × n` matrix
+multiplication under `rankLower`, the amortized heat per tick stays floored at
+`(1/2) (k_B T ln 2) n^(9/4) ≤ run.totalHeat / N`. -/
+theorem persistent_multiTick_matmul_per_tick_floor
+    {Mem : Type*} [DecidableEq Mem] [Fintype Mem]
+    {bath : Landauer.ThermalBath} {n R N : ℕ} (hn : 2 ≤ n) (hN : 1 ≤ N)
+    (rankLower : ∀ m : ℕ, 2 ≤ m → ((m : ℝ)) ^ (9 / 4 : ℝ) ≤ ((Whole.separatedRank ℝ m : ℕ) : ℝ))
+    (C : JetCircuit ℝ (Whole.Square n ℝ × Whole.Square n ℝ) R)
+    (out : Fin R → Whole.Square n ℝ)
+    (hcomp : ∀ A B, C.bilinearJet out A B = A * B)
+    (run : PersistentMultiTickCutRun Mem bath R N) :
+    ((n : ℝ)) ^ (9 / 4 : ℝ) ≤ 2 * (R : ℝ) ∧
+    (1 / 2 : ℝ) * (bath.kT * Real.log 2) * ((n : ℝ)) ^ (9 / 4 : ℝ) ≤ run.totalHeat / (N : ℝ) := by
+  have hrank : Whole.separatedRank ℝ n ≤ 2 * R := jetCircuit_separatedRank_le C out hcomp
+  have hrankR : ((Whole.separatedRank ℝ n : ℕ) : ℝ) ≤ 2 * (R : ℝ) := by exact_mod_cast hrank
+  have hgate : ((n : ℝ)) ^ (9 / 4 : ℝ) ≤ 2 * (R : ℝ) := (rankLower n hn).trans hrankR
+  have hhalf : (1 / 2 : ℝ) * ((n : ℝ)) ^ (9 / 4 : ℝ) ≤ (R : ℝ) := by linarith
+  have hlandauerPos : 0 ≤ bath.kT * Real.log 2 :=
+    (mul_pos bath.kT_pos (Real.log_pos one_lt_two)).le
+  refine ⟨hgate, ?_⟩
+  calc
+    (1 / 2 : ℝ) * (bath.kT * Real.log 2) * ((n : ℝ)) ^ (9 / 4 : ℝ)
+      = ((1 / 2 : ℝ) * ((n : ℝ)) ^ (9 / 4 : ℝ)) * (bath.kT * Real.log 2) := by ring
+    _ ≤ (R : ℝ) * (bath.kT * Real.log 2) := mul_le_mul_of_nonneg_right hhalf hlandauerPos
+    _ ≤ run.totalHeat / (N : ℝ) := run.per_tick_heat_floor hN
+
+end MultiTickPersistence
+
 end Unification.PhysicalMatMulFloor
+
+#print axioms Unification.PhysicalMatMulFloor.multiTick_uncompute_amortizes_to_zero
+#print axioms Unification.PhysicalMatMulFloor.PersistentMultiTickCutRun.totalHeat_ge
+#print axioms Unification.PhysicalMatMulFloor.PersistentMultiTickCutRun.per_tick_heat_floor
+#print axioms Unification.PhysicalMatMulFloor.persistent_multiTick_matmul_per_tick_floor
 
 -- Audit coverage for every theorem proved in Unification.PhysicalMatMulFloor
 #print axioms Unification.PhysicalMatMulFloor.JetCircuit.evalVal_ofPolySLP

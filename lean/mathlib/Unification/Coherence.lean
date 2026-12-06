@@ -6,7 +6,7 @@ import Mathlib.Order.ConditionallyCompleteLattice.Finset
 /-!
 # Coherence and finite interior capacity
 
-Biosystems paper 119 describes a maintained condition that survives because other
+A coherence is a maintained condition that survives because other
 parts moved. Here the code reads the shadow `A` of a state in `A × B`. A cohering
 step returns the shadow to its tolerance-class representative while preserving the
 distinctions between inputs in the interior `B`. Interior change can thus be silent

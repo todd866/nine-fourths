@@ -7,7 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 /-!
 # Constraint-Forced Split Cascades & Continuous Gaussian Super-Horizon Correlations
 
-Formalizes two complementary results on constrained turbulent cascades and continuous Gaussian slice correlations:
+Formalizes two companion questions alongside `SliceVsContainerDelta`:
 
 1. **No Free-Standing Low-D Turbulence (Constraint-Forced Split Cascade Ledger):**
    - `SplitCascadeLedger`: conserved energy injection `ε_in = ε_fwd + ε_inv` between forward
@@ -25,8 +25,10 @@ Formalizes two complementary results on constrained turbulent cascades and conti
      `ρ ∈ (-1, 1)`.
    - `gaussianMI_tendsto_atTop`: `gaussianMI ρ → +∞` as `ρ → 1⁻`.
    - `gaussian_slice_beats_causal_diamond`: for ANY finite 4D past causal-diamond type `Λ` and
-     any shared-whole slice correlation `|ρ| > √(1 - |Λ|⁻¹²)`, `gaussianMI ρ` strictly exceeds
-     `SliceVsContainerDelta.commonCause_info_le_log_card`'s container ceiling `log |Λ|`.
+     any Gaussian correlation `|ρ| > √(1 - |Λ|⁻²)`, `gaussianMI ρ` strictly exceeds
+     `SliceVsContainerDelta.commonCause_info_le_log_card`'s finite-alphabet ceiling `log |Λ|`.
+     *(Scope note: compares continuous real-valued Gaussian `gaussianMI` against
+     discrete finite `Λ`, separating `ℝ` from finite sets rather than continuous 4D slice vs. container.)*
 -/
 
 namespace Unification.ConstraintSplitCascade
@@ -263,11 +265,12 @@ theorem gaussianMI_tendsto_atTop :
   unfold gaussianMI
   ring
 
-/-- **Continuous Gaussian Slice Beats Every Finite 4D Causal-Diamond Ceiling (`log |Λ|`):**
-    For ANY finite 4D past causal diamond `[Fintype Λ] [Nonempty Λ]` and ANY Gaussian slice
-    correlation `ρ` satisfying `√(1 - |Λ|⁻¹²) < |ρ|` and `|ρ| < 1`,
-    `SliceVsContainerDelta.commonCause_info_le_log_card` gives `I_container ≤ log |Λ|`, whereas
-    the sliced Gaussian field strictly exceeds it (`log |Λ| < gaussianMI ρ`). -/
+/-- **Continuous Gaussian MI Exceeds Finite Alphabet Ceiling (`log |Λ|`):**
+    For ANY finite `[Fintype Λ] [Nonempty Λ]` and ANY Gaussian correlation `ρ` satisfying
+    `√(1 - |Λ|⁻²) < |ρ|` and `|ρ| < 1`, `SliceVsContainerDelta.commonCause_info_le_log_card`
+    gives `I ≤ log |Λ|`, whereas `log |Λ| < gaussianMI ρ`.
+    *(Audit note: compares continuous real-valued Gaussian `gaussianMI` against discrete finite
+    `Λ` — an unbound continuous-vs-finite separation rather than continuous 4D slice vs. container.)* -/
 theorem gaussian_slice_beats_causal_diamond {Λ P₁ P₂ : Type*}
     [Fintype Λ] [Nonempty Λ] [Fintype P₁] [Fintype P₂]
     (pΛ : Landauer.ProbDist Λ) (q₁ : Λ → Landauer.ProbDist P₁) (q₂ : Λ → Landauer.ProbDist P₂)

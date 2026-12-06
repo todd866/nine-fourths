@@ -4,11 +4,14 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Unification.Polya
+import Unification.RecordLocalityD3
 
 /-!
 # Three Spatial Dimensions from Record Stability (`d = 3`)
@@ -22,29 +25,36 @@ The physical identification of these mathematical stability criteria with the pe
 physical records in spacetime is a **CONJECTURE** (records-and-cuts reading):
 
 1. **Transience (`d ≥ 3`, lower bound):** A written mark is not endlessly overwritten by its own
-   diffusive spread. Under the local-CLT return-probability asymptotic `p n ~ c · n^(-d/2)`
-   (`c > 0`), expected returns `∑' n, p n` converge (`Summable p`) if and only if `d > 2`
-   (`transience_iff`). In `d ≤ 2`, a spreading disturbance returns to its origin infinitely often;
-   starting at `d = 3`, a written mark escapes its own return with positive probability.
-   (The combinatorial simple random walk on `ℤ^d` is formalized separately in `Unification.Polya`.)
+   diffusive spread. Importing the combinatorial simple random walk on `ℤ^d` directly from
+   `Unification.Polya`, `Summable (Polya.returnProb d)` holds **if and only if `d > 2`**
+   (`transient_iff_polya`), with zero assumed return-probability asymptotic. We also keep the
+   parametric local-CLT `p n ~ c · n^(-d/2)` lemma `transience_iff` for general diffusive sequences.
 2. **Bound stability (`d ≤ 3`, upper bound):** Bound records hold together under central
-   attraction. For the normalized `d`-dimensional harmonic/Newtonian attractive potential
-   `V(r) = -r^(2 - d)` (`d ≥ 3`) and angular momentum `L > 0`, the effective potential
-   `V_eff(r) = L^2 / (2 r^2) + V(r)` admits a circular orbit that is a strict local minimum
-   (positive second derivative at the critical radius) if and only if `d < 4`
-   (`ehrenfest_circular_stable_iff`, `ehrenfest_strict_local_min_iff`). At `d = 4`, the
-   centrifugal and attractive powers coincide (`r^(-2)`): for `L^2 ≠ 2` there is no critical radius
-   at all, and for `L^2 = 2` the effective potential vanishes identically on `(0, ∞)` with zero
-   second derivative and zero energy (`ehrenfest_d4_degenerate`), so no strict local minimum or
-   negative-energy bound circular orbit exists.
-3. **Unique bracket (`d = 3`):** For integer spatial dimensions `d ≥ 1`, combining transience
-   (`transient d := 2 < d`) and bound stability (`boundStable d := d < 4`) uniquely selects
-   `d = 3` (`record_stable_dimension`, `record_stable_dimension_analytic`).
+   attraction. Using the physically exact attractive radial Green's potential
+   `vEffGreen L d r = L^2 / (2 r^2) + RecordLocalityD3.attractiveGreenPotential d r` on `r > 0`:
+   - `d = 1`: linear confining potential `r` (formally stable minimum at `r₀ = L^(2/3)`; note
+     `SO(1)` has no rotational angular momentum and 1D is nonlocal/all-to-all);
+   - `d = 2`: logarithmic potential `log r`, which **does** possess a unique strictly stable
+     circular orbit at `r₀ = L` with `V_eff''(L) = 2 / L^2 > 0` (`ehrenfest_d2_log_stable`);
+   - `d ≥ 3`: power-law potential `-r^(2 - d)` (`vEff L d`), which admits a circular orbit that
+     is a strict local minimum (positive second derivative at the critical radius) if and only if
+     `d < 4` (`ehrenfest_circular_stable_iff`, `ehrenfest_strict_local_min_iff`). At `d = 4`, the
+     centrifugal and attractive powers coincide (`r^(-2)`): for `L^2 ≠ 2` there is no critical
+     radius at all, and for `L^2 = 2` the effective potential vanishes identically on `(0, ∞)` with
+     zero second derivative and zero energy (`ehrenfest_d4_degenerate`), so no strict local minimum
+     or negative-energy bound circular orbit exists.
+   Across **all** integer spatial dimensions `d ≥ 1`, `vEffGreen L d` admits a stable circular
+   orbit if and only if `d < 4` (`ehrenfest_green_stable_iff`, `ehrenfest_green_strict_local_min_iff`).
+3. **Unique bracket (`d = 3`):** For integer spatial dimensions `d ≥ 1`, combining combinatorial
+   Pólya transience (`Summable (Polya.returnProb d)`, killing `d = 1, 2`) and radial Green's
+   orbital stability (`vEffGreen L d`, killing `d ≥ 4`) uniquely selects `d = 3`
+   (`record_stable_dimension_polya_green`, `record_stable_dimension_polya_green_strict_min`).
+   (Whole-to-record framing: spatial dimension belongs to the record, not to the whole.)
 
 ## Additional documented citations (not formalized here)
 
 Two further classical dimension-selecting results support the same `d = 3` records-and-cuts
-conjecture (documented here as citations only, not formalized):
+conjecture and are left as documented citations:
 
 - **Topological records (`d = 3`):** Nontrivial tame knots of `S¹` exist in `ℝ³` and untie in
   `ℝ^d` for all `d ≥ 4` (codimension `d - 1 ≥ 3`; E. C. Zeeman 1963; D. Rolfsen 1976/2003); in 3D
@@ -73,12 +83,16 @@ noncomputable section
 
 /-! ## 1. Ehrenfest effective-potential stability (`d ≥ 3`, `L > 0`) -/
 
-/-- Normalized `d`-dimensional attractive central potential `V(r) = -r^(2 - d)` for `r > 0`. -/
+/-- Normalized `d ≥ 3` attractive power-law central potential `V(r) = -r^(2 - d)` for `r > 0`.
+Note: for `d = 1, 2` this power-law formula is NOT the radial Green's potential (it is repulsive
+in 1D and constant in 2D); use `RecordLocalityD3.attractiveGreenPotential` / `vEffGreen` when
+quantifying over all integer dimensions `d ≥ 1`. -/
 def potential (d r : ℝ) : ℝ :=
   -(r ^ (2 - d))
 
-/-- Effective radial potential `V_eff(r) = L^2 / (2 r^2) + V(r)` for angular momentum `L` in
-spatial dimension `d`. -/
+/-- Effective radial potential `V_eff(r) = L^2 / (2 r^2) + V(r)` for the `d ≥ 3` power-law
+potential `potential d`. For all integer spatial dimensions `d ≥ 1` (including linear 1D and
+logarithmic 2D radial Green's functions), use `vEffGreen`. -/
 def vEff (L d r : ℝ) : ℝ :=
   L ^ 2 / (2 * r ^ 2) + potential d r
 
@@ -473,6 +487,255 @@ theorem ehrenfest_strict_local_min_iff {d L : ℝ} (hd : 3 ≤ d) (hL : 0 < L) :
     filter_upwards [Ioi_mem_nhds hr₀] with r hr hne
     exact ehrenfest_strict_global_min_of_lt_four hd hd4 hr₀ hcrit r hr hne
 
+/-! ## 1b. True radial Green's effective potential for all integer `d ≥ 1` (`d = 1` linear, `d = 2` log) -/
+
+/-- Physically exact `ℕ`-indexed effective radial potential on `r > 0` using the true attractive
+radial Green's potential `RecordLocalityD3.attractiveGreenPotential d`:
+- `d = 1`: `L^2 / (2 r^2) + r` (linear confining potential; note `SO(1)` has no angular momentum),
+- `d = 2`: `L^2 / (2 r^2) + Real.log r` (logarithmic potential; stable circular orbit at `r₀ = L`),
+- `d ≥ 3`: `L^2 / (2 r^2) - r^(2 - d) = vEff L (d : ℝ) r`. -/
+def vEffGreen (L : ℝ) (d : ℕ) (r : ℝ) : ℝ :=
+  L ^ 2 / (2 * r ^ 2) + RecordLocalityD3.attractiveGreenPotential d r
+
+theorem vEffGreen_of_ge_three {d : ℕ} (hd : 3 ≤ d) (L r : ℝ) :
+    vEffGreen L d r = vEff L (d : ℝ) r := by
+  unfold vEffGreen vEff potential
+  rw [RecordLocalityD3.attractiveGreenPotential_of_ge_three hd]
+
+theorem hasDerivAt_vEffGreen_one {L r : ℝ} (hr : 0 < r) :
+    HasDerivAt (vEffGreen L 1) (-(L ^ 2) * r ^ (-3 : ℝ) + 1) r := by
+  unfold vEffGreen
+  exact (hasDerivAt_centrifugal hr).add
+    (RecordLocalityD3.hasDerivAt_attractiveGreenPotential (by omega : 1 ≤ 1) hr)
+
+theorem deriv_vEffGreen_one {L r : ℝ} (hr : 0 < r) :
+    deriv (vEffGreen L 1) r = -(L ^ 2) * r ^ (-3 : ℝ) + 1 :=
+  (hasDerivAt_vEffGreen_one hr).deriv
+
+theorem deriv_deriv_vEffGreen_one {L r : ℝ} (hr : 0 < r) :
+    deriv (deriv (vEffGreen L 1)) r = 3 * L ^ 2 * r ^ (-4 : ℝ) := by
+  have heq : deriv (vEffGreen L 1) =ᶠ[𝓝 r] fun x : ℝ => -(L ^ 2) * x ^ (-3 : ℝ) + 1 := by
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    exact deriv_vEffGreen_one hx
+  rw [heq.deriv_eq]
+  have h1 : HasDerivAt (fun x : ℝ => x ^ (-3 : ℝ)) ((-3 : ℝ) * r ^ ((-3 : ℝ) - 1)) r :=
+    Real.hasDerivAt_rpow_const (Or.inl hr.ne')
+  have h2 : HasDerivAt (fun x : ℝ => -(L ^ 2) * x ^ (-3 : ℝ) + 1)
+      (-(L ^ 2) * ((-3 : ℝ) * r ^ ((-3 : ℝ) - 1)) + 0) r :=
+    (h1.const_mul (-(L ^ 2))).add (hasDerivAt_const r (1 : ℝ))
+  rw [h2.deriv]
+  have hexp : (-3 : ℝ) - 1 = -4 := by norm_num
+  rw [hexp]
+  ring
+
+/-- In `d = 1`, the linear Green's effective potential `L^2 / (2 r^2) + r` (`L > 0`) has a unique
+positive critical radius `r₀ = L^(2/3)` with strictly positive second derivative `3 L^2 r₀^(-4)`
+and a strict global minimum on `(0, ∞)`. (Physical caveat: `SO(1)` is trivial, so there is no
+rotational angular momentum in 1D; the linear potential is confining regardless.) -/
+theorem ehrenfest_d1_linear_stable {L : ℝ} (hL : 0 < L) :
+    let r₀ : ℝ := (L ^ 2) ^ ((1 : ℝ) / 3)
+    0 < r₀ ∧
+    deriv (vEffGreen L 1) r₀ = 0 ∧
+    deriv (deriv (vEffGreen L 1)) r₀ = 3 * L ^ 2 * r₀ ^ (-4 : ℝ) ∧
+    0 < deriv (deriv (vEffGreen L 1)) r₀ ∧
+    (∀ r : ℝ, 0 < r → r ≠ r₀ → vEffGreen L 1 r₀ < vEffGreen L 1 r) := by
+  intro r₀
+  have hL2 : 0 < L ^ 2 := sq_pos_of_pos hL
+  have hr₀ : 0 < r₀ := Real.rpow_pos_of_pos hL2 _
+  have hr₀3 : r₀ ^ (3 : ℝ) = L ^ 2 := by
+    dsimp [r₀]
+    rw [← Real.rpow_mul hL2.le]
+    norm_num
+  have hcrit : deriv (vEffGreen L 1) r₀ = 0 := by
+    rw [deriv_vEffGreen_one hr₀, ← hr₀3]
+    have hinv : r₀ ^ (3 : ℝ) * r₀ ^ (-3 : ℝ) = 1 := by
+      rw [← Real.rpow_add hr₀]
+      norm_num
+    linarith
+  have h2d : deriv (deriv (vEffGreen L 1)) r₀ = 3 * L ^ 2 * r₀ ^ (-4 : ℝ) :=
+    deriv_deriv_vEffGreen_one hr₀
+  have h2d_pos : 0 < deriv (deriv (vEffGreen L 1)) r₀ := by
+    rw [h2d]
+    have hpow : 0 < r₀ ^ (-4 : ℝ) := Real.rpow_pos_of_pos hr₀ _
+    positivity
+  have hderiv_sign : ∀ x : ℝ, 0 < x →
+      deriv (vEffGreen L 1) x = x ^ (-3 : ℝ) * (x ^ (3 : ℝ) - r₀ ^ (3 : ℝ)) := by
+    intro x hx
+    rw [deriv_vEffGreen_one hx, ← hr₀3]
+    have hxinv : x ^ (-3 : ℝ) * x ^ (3 : ℝ) = 1 := by
+      rw [← Real.rpow_add hx]
+      norm_num
+    calc
+      -(r₀ ^ (3 : ℝ)) * x ^ (-3 : ℝ) + 1
+        = -(r₀ ^ (3 : ℝ)) * x ^ (-3 : ℝ) + x ^ (-3 : ℝ) * x ^ (3 : ℝ) := by rw [hxinv]
+      _ = x ^ (-3 : ℝ) * (x ^ (3 : ℝ) - r₀ ^ (3 : ℝ)) := by ring
+  have hcont : ContinuousOn (vEffGreen L 1) (Set.Ioi 0) := fun x hx =>
+    (hasDerivAt_vEffGreen_one hx).continuousAt.continuousWithinAt
+  have hanti : StrictAntiOn (vEffGreen L 1) (Set.Ioc 0 r₀) := by
+    refine strictAntiOn_of_deriv_neg (convex_Ioc 0 r₀)
+      (hcont.mono Set.Ioc_subset_Ioi_self) ?_
+    intro x hx
+    rw [interior_Ioc] at hx
+    rw [hderiv_sign x hx.1]
+    have hlt : x ^ (3 : ℝ) < r₀ ^ (3 : ℝ) := Real.rpow_lt_rpow hx.1.le hx.2 (by norm_num)
+    exact mul_neg_of_pos_of_neg (Real.rpow_pos_of_pos hx.1 _) (sub_neg.mpr hlt)
+  have hmono : StrictMonoOn (vEffGreen L 1) (Set.Ici r₀) := by
+    refine strictMonoOn_of_deriv_pos (convex_Ici r₀)
+      (hcont.mono fun x hx => lt_of_lt_of_le hr₀ hx) ?_
+    intro x hx
+    rw [interior_Ici] at hx
+    have hx0 : 0 < x := lt_trans hr₀ hx
+    rw [hderiv_sign x hx0]
+    have hlt : r₀ ^ (3 : ℝ) < x ^ (3 : ℝ) := Real.rpow_lt_rpow hr₀.le hx (by norm_num)
+    exact mul_pos (Real.rpow_pos_of_pos hx0 _) (sub_pos.mpr hlt)
+  refine ⟨hr₀, hcrit, h2d, h2d_pos, fun r hr hne => ?_⟩
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · exact hanti ⟨hr, hlt.le⟩ ⟨hr₀, le_rfl⟩ hlt
+  · exact hmono (Set.mem_Ici.mpr (le_refl r₀)) (Set.mem_Ici.mpr hgt.le) hgt
+
+theorem hasDerivAt_vEffGreen_two {L r : ℝ} (hr : 0 < r) :
+    HasDerivAt (vEffGreen L 2) (-(L ^ 2) * r ^ (-3 : ℝ) + r⁻¹) r := by
+  unfold vEffGreen
+  exact (hasDerivAt_centrifugal hr).add
+    (RecordLocalityD3.hasDerivAt_attractiveGreenPotential (by omega : 1 ≤ 2) hr)
+
+theorem deriv_vEffGreen_two {L r : ℝ} (hr : 0 < r) :
+    deriv (vEffGreen L 2) r = -(L ^ 2) * r ^ (-3 : ℝ) + r⁻¹ :=
+  (hasDerivAt_vEffGreen_two hr).deriv
+
+theorem deriv_deriv_vEffGreen_two {L r : ℝ} (hr : 0 < r) :
+    deriv (deriv (vEffGreen L 2)) r = 3 * L ^ 2 * r ^ (-4 : ℝ) - r ^ (-2 : ℝ) := by
+  have heq : deriv (vEffGreen L 2) =ᶠ[𝓝 r] fun x : ℝ => -(L ^ 2) * x ^ (-3 : ℝ) + x⁻¹ := by
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    exact deriv_vEffGreen_two hx
+  rw [heq.deriv_eq]
+  have h1 : HasDerivAt (fun x : ℝ => x ^ (-3 : ℝ)) ((-3 : ℝ) * r ^ ((-3 : ℝ) - 1)) r :=
+    Real.hasDerivAt_rpow_const (Or.inl hr.ne')
+  have h2 : HasDerivAt (fun x : ℝ => x⁻¹) (-(r ^ 2)⁻¹) r := hasDerivAt_inv hr.ne'
+  have h3 : HasDerivAt (fun x : ℝ => -(L ^ 2) * x ^ (-3 : ℝ) + x⁻¹)
+      (-(L ^ 2) * ((-3 : ℝ) * r ^ ((-3 : ℝ) - 1)) + -(r ^ 2)⁻¹) r :=
+    (h1.const_mul (-(L ^ 2))).add h2
+  rw [h3.deriv]
+  have hexp1 : (-3 : ℝ) - 1 = -4 := by norm_num
+  have hr2 : r ^ (-2 : ℝ) = (r ^ (2 : ℕ))⁻¹ := by
+    rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg hr.le, Real.rpow_natCast]
+  rw [hexp1, hr2]
+  ring
+
+/-- **2D Logarithmic Circular Orbit Stability:**
+In `d = 2`, the true radial Green's effective potential `L^2 / (2 r^2) + log r` (`L > 0`) **does**
+possess a unique, strictly stable circular orbit at `r₀ = L`, with `V_eff''(L) = 2 / L^2 > 0` and
+strict global minimum on `(0, ∞)`. (This corrects the bogus `d = 2` power-law formula `-r^0 = -1`;
+`d = 2` is excluded by Pólya recurrence, NOT by orbital instability.) -/
+theorem ehrenfest_d2_log_stable {L : ℝ} (hL : 0 < L) :
+    0 < L ∧
+    deriv (vEffGreen L 2) L = 0 ∧
+    deriv (deriv (vEffGreen L 2)) L = 2 * L ^ (-2 : ℝ) ∧
+    0 < deriv (deriv (vEffGreen L 2)) L ∧
+    (∀ r : ℝ, 0 < r → r ≠ L → vEffGreen L 2 L < vEffGreen L 2 r) := by
+  have hL3 : L ^ (-3 : ℝ) = (L ^ (3 : ℕ))⁻¹ := by
+    rw [show (-3 : ℝ) = -((3 : ℕ) : ℝ) by norm_num, Real.rpow_neg hL.le, Real.rpow_natCast]
+  have hL4 : L ^ (-4 : ℝ) = (L ^ (4 : ℕ))⁻¹ := by
+    rw [show (-4 : ℝ) = -((4 : ℕ) : ℝ) by norm_num, Real.rpow_neg hL.le, Real.rpow_natCast]
+  have hL2 : L ^ (-2 : ℝ) = (L ^ (2 : ℕ))⁻¹ := by
+    rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg hL.le, Real.rpow_natCast]
+  have hcrit : deriv (vEffGreen L 2) L = 0 := by
+    rw [deriv_vEffGreen_two hL, hL3]
+    field_simp [hL.ne']
+    ring
+  have h2d : deriv (deriv (vEffGreen L 2)) L = 2 * L ^ (-2 : ℝ) := by
+    rw [deriv_deriv_vEffGreen_two hL, hL4, hL2]
+    field_simp [hL.ne']
+    ring
+  have h2d_pos : 0 < deriv (deriv (vEffGreen L 2)) L := by
+    rw [h2d]
+    have hpow : 0 < L ^ (-2 : ℝ) := Real.rpow_pos_of_pos hL _
+    positivity
+  have hderiv_sign : ∀ x : ℝ, 0 < x →
+      deriv (vEffGreen L 2) x = x ^ (-3 : ℝ) * (x ^ 2 - L ^ 2) := by
+    intro x hx
+    rw [deriv_vEffGreen_two hx]
+    have hx3 : x ^ (-3 : ℝ) = (x ^ (3 : ℕ))⁻¹ := by
+      rw [show (-3 : ℝ) = -((3 : ℕ) : ℝ) by norm_num, Real.rpow_neg hx.le, Real.rpow_natCast]
+    rw [hx3]
+    field_simp [hx.ne']
+    ring
+  have hcont : ContinuousOn (vEffGreen L 2) (Set.Ioi 0) := fun x hx =>
+    (hasDerivAt_vEffGreen_two hx).continuousAt.continuousWithinAt
+  have hanti : StrictAntiOn (vEffGreen L 2) (Set.Ioc 0 L) := by
+    refine strictAntiOn_of_deriv_neg (convex_Ioc 0 L)
+      (hcont.mono Set.Ioc_subset_Ioi_self) ?_
+    intro x hx
+    rw [interior_Ioc] at hx
+    rw [hderiv_sign x hx.1]
+    have hlt : x ^ 2 < L ^ 2 := sq_lt_sq' (by linarith [hx.1]) hx.2
+    exact mul_neg_of_pos_of_neg (Real.rpow_pos_of_pos hx.1 _) (sub_neg.mpr hlt)
+  have hmono : StrictMonoOn (vEffGreen L 2) (Set.Ici L) := by
+    refine strictMonoOn_of_deriv_pos (convex_Ici L)
+      (hcont.mono fun x hx => lt_of_lt_of_le hL hx) ?_
+    intro x hx
+    rw [interior_Ici] at hx
+    have hx0 : 0 < x := lt_trans hL hx
+    rw [hderiv_sign x hx0]
+    have hlt : L ^ 2 < x ^ 2 := sq_lt_sq' (by linarith) hx
+    exact mul_pos (Real.rpow_pos_of_pos hx0 _) (sub_pos.mpr hlt)
+  refine ⟨hL, hcrit, h2d, h2d_pos, fun r hr hne => ?_⟩
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · exact hanti ⟨hr, hlt.le⟩ ⟨hL, le_rfl⟩ hlt
+  · exact hmono (Set.mem_Ici.mpr (le_refl L)) (Set.mem_Ici.mpr hgt.le) hgt
+
+/-- **Ehrenfest stability across ALL integer spatial dimensions `d ≥ 1` using the true radial
+Green's potential (`vEffGreen`):**
+For `1 ≤ d` and `L > 0`, `vEffGreen L d` admits a positive critical radius `r₀ > 0` with strictly
+positive second derivative `V_eff''(r₀) > 0` **if and only if `d < 4`** (holding in `d = 1, 2, 3`,
+failing at `d = 4` and `d ≥ 5`). -/
+theorem ehrenfest_green_stable_iff {d : ℕ} (hd : 1 ≤ d) {L : ℝ} (hL : 0 < L) :
+    (∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      0 < deriv (deriv (vEffGreen L d)) r₀) ↔ d < 4 := by
+  rcases d with _ | _ | _ | k
+  · omega
+  · constructor
+    · intro _; omega
+    · intro _
+      have h1 := ehrenfest_d1_linear_stable hL
+      exact ⟨(L ^ 2) ^ ((1 : ℝ) / 3), h1.1, h1.2.1, h1.2.2.2.1⟩
+  · constructor
+    · intro _; omega
+    · intro _
+      have h2 := ehrenfest_d2_log_stable hL
+      exact ⟨L, h2.1, h2.2.1, h2.2.2.2.1⟩
+  · have hd3 : 3 ≤ k + 3 := by omega
+    have hfun : vEffGreen L (k + 3) = vEff L ((k + 3 : ℕ) : ℝ) :=
+      funext (vEffGreen_of_ge_three hd3 L)
+    rw [hfun, ehrenfest_circular_stable_iff (by exact_mod_cast hd3) hL]
+    norm_cast
+
+/-- Strict-local-minimum form of `ehrenfest_green_stable_iff` across all integer `d ≥ 1`. -/
+theorem ehrenfest_green_strict_local_min_iff {d : ℕ} (hd : 1 ≤ d) {L : ℝ} (hL : 0 < L) :
+    (∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+      ∀ᶠ r in 𝓝 r₀, r ≠ r₀ → vEffGreen L d r₀ < vEffGreen L d r) ↔ d < 4 := by
+  rcases d with _ | _ | _ | k
+  · omega
+  · constructor
+    · intro _; omega
+    · intro _
+      have h1 := ehrenfest_d1_linear_stable hL
+      refine ⟨(L ^ 2) ^ ((1 : ℝ) / 3), h1.1, h1.2.1, ?_⟩
+      filter_upwards [Ioi_mem_nhds h1.1] with r hr hne
+      exact h1.2.2.2.2 r hr hne
+  · constructor
+    · intro _; omega
+    · intro _
+      have h2 := ehrenfest_d2_log_stable hL
+      refine ⟨L, h2.1, h2.2.1, ?_⟩
+      filter_upwards [Ioi_mem_nhds h2.1] with r hr hne
+      exact h2.2.2.2.2 r hr hne
+  · have hd3 : 3 ≤ k + 3 := by omega
+    have hfun : vEffGreen L (k + 3) = vEff L ((k + 3 : ℕ) : ℝ) :=
+      funext (vEffGreen_of_ge_three hd3 L)
+    rw [hfun, ehrenfest_strict_local_min_iff (by exact_mod_cast hd3) hL]
+    norm_cast
+
 /-! ## 2. Pólya transience criterion from local-CLT return asymptotics -/
 
 /-- **Pólya (1921) transience criterion (two-sided asymptotic form):**
@@ -573,10 +836,57 @@ theorem record_stable_dimension {d : ℕ} (_hd : 1 ≤ d) :
   unfold transient boundStable
   omega
 
-/-- Combined analytic form tying `ehrenfest_circular_stable_iff` and `transience_iff` directly:
+/-- Tie-in of `transient d` directly to the combinatorial simple random walk on `ℤ^d` from
+`Unification.Polya` (`Polya.not_summable_returnProb_iff`), with zero assumed return-probability
+asymptotic. -/
+theorem transient_iff_polya (d : ℕ) :
+    transient d ↔ Summable (Polya.returnProb d) := by
+  have hnot := Polya.not_summable_returnProb_iff d
+  unfold transient
+  constructor
+  · intro hgt
+    by_contra hns
+    have hle : d ≤ 2 := hnot.mp hns
+    omega
+  · intro hsum
+    by_contra hle
+    have hns : ¬ Summable (Polya.returnProb d) := hnot.mpr (by omega)
+    exact hns hsum
+
+/-- **Record-stable dimension theorem (discharged combinatorial Pólya + true radial Green's
+potential):**
+For integer spatial dimension `d ≥ 1` and angular momentum `L > 0`, combining:
+1. transience of the combinatorial simple random walk on `ℤ^d` (`Summable (Polya.returnProb d)`,
+   proved in `Unification.Polya` with zero assumed `n^(-d/2)` asymptotic — killing `d = 1, 2`), and
+2. circular-orbit stability under the true `d`-dimensional attractive radial Green's potential
+   `vEffGreen L d` (`r` in 1D, `log r` in 2D, `-r^(2 - d)` in `d ≥ 3` — killing `d ≥ 4`),
+uniquely selects `d = 3`.
+
+**CONJECTURE (physical identification):** Identifying Pólya transience and central-force orbital
+stability with persistence of physical records in a spatial record is a CONJECTURE. -/
+theorem record_stable_dimension_polya_green {d : ℕ} (hd : 1 ≤ d) {L : ℝ} (hL : 0 < L) :
+    (Summable (Polya.returnProb d) ∧
+      ∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+        0 < deriv (deriv (vEffGreen L d)) r₀) ↔ d = 3 := by
+  rw [← transient_iff_polya d, ehrenfest_green_stable_iff hd hL]
+  exact record_stable_dimension hd
+
+/-- Strict-local-minimum variant of `record_stable_dimension_polya_green`. -/
+theorem record_stable_dimension_polya_green_strict_min {d : ℕ} (hd : 1 ≤ d) {L : ℝ} (hL : 0 < L) :
+    (Summable (Polya.returnProb d) ∧
+      ∃ r₀ : ℝ, 0 < r₀ ∧ deriv (vEffGreen L d) r₀ = 0 ∧
+        ∀ᶠ r in 𝓝 r₀, r ≠ r₀ → vEffGreen L d r₀ < vEffGreen L d r) ↔ d = 3 := by
+  rw [← transient_iff_polya d, ehrenfest_green_strict_local_min_iff hd hL]
+  exact record_stable_dimension hd
+
+/-- Parametric local-CLT / `d ≥ 3`-potential variant retained for downstream compatibility:
 for any integer dimension `d ≥ 1`, angular momentum `L > 0`, and return-probability sequence `p`
 obeying `c₁ · n^(-d/2) ≤ p n ≤ c₂ · n^(-d/2)` eventually (`c₁, c₂ > 0`), `p` is summable
-(transience) and `V_eff` has a stable circular orbit (`V_eff''(r₀) > 0`) if and only if `d = 3`. -/
+(transience, forcing `d ≥ 3` where `vEff` coincides with `vEffGreen`) and `vEff` has a stable
+circular orbit (`V_eff''(r₀) > 0`) if and only if `d = 3`.
+Prefer `record_stable_dimension_polya_green` when working with the exact simple random walk and
+true radial Green's potentials across all `d ≥ 1` (see also `ehrenfest_d2_log_stable` and
+`twoD_log_potential_has_stable_circular_orbit` for the 2D logarithmic potential). -/
 theorem record_stable_dimension_analytic {d : ℕ} (hd : 1 ≤ d) {L c₁ c₂ : ℝ}
     (hL : 0 < L) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) {p : ℕ → ℝ}
     (hp : ∀ᶠ n : ℕ in atTop,
@@ -618,6 +928,88 @@ theorem record_stable_dimension_strict_min {d : ℕ} (hd : 1 ≤ d) {L c₁ c₂
     exact ⟨(transient_iff_summable hc₁ hc₂ hp).mp ht,
       (ehrenfest_strict_local_min_iff (by norm_num) hL).mpr (by norm_num)⟩
 
+/-- True 2D effective radial potential `V_eff,2D(r) = L²/(2r²) + κ ln r` from the 2D logarithmic
+Green's function `κ ln r`. -/
+def vEff2D (L κ r : ℝ) : ℝ :=
+  L ^ 2 / (2 * r ^ 2) + κ * Real.log r
+
+/-- **Honesty check for `d = 2` (`twoD_log_potential_has_stable_circular_orbit`):**
+Unlike the formal placeholder `vEff L 2 r = L²/(2r²) - 1`, the true 2D gravitational/electrostatic
+logarithmic potential `vEff2D L κ r = L²/(2r²) + κ ln r` (`L, κ > 0`) **does** possess a linearly
+stable circular orbit at `r₀ = L / √κ > 0`, with `V_eff''(r₀) = 2 κ² / L² > 0`. Thus `d = 2` is
+excluded by recurrence/non-locality (`L1`), NOT by Ehrenfest orbital instability. -/
+theorem twoD_log_potential_has_stable_circular_orbit {L κ : ℝ} (hL : 0 < L) (hκ : 0 < κ) :
+    let r₀ : ℝ := L / Real.sqrt κ
+    0 < r₀ ∧
+    deriv (vEff2D L κ) r₀ = 0 ∧
+    deriv (deriv (vEff2D L κ)) r₀ = 2 * κ ^ 2 / L ^ 2 ∧
+    0 < deriv (deriv (vEff2D L κ)) r₀ := by
+  intro r₀
+  have hsqrt : 0 < Real.sqrt κ := Real.sqrt_pos.mpr hκ
+  have hr₀ : 0 < r₀ := div_pos hL hsqrt
+  have hDeriv1 : ∀ r : ℝ, 0 < r →
+      HasDerivAt (vEff2D L κ) (-(L ^ 2) * r ^ (-3 : ℝ) + κ / r) r := by
+    intro r hr
+    have hrne : r ≠ 0 := hr.ne'
+    have h1 : HasDerivAt (fun x : ℝ => L ^ 2 / (2 * x ^ 2)) (-(L ^ 2) * r ^ (-3 : ℝ)) r := by
+      have hp : HasDerivAt (fun x : ℝ => (L ^ 2 / 2) * x ^ (-2 : ℝ))
+          ((L ^ 2 / 2) * ((-2 : ℝ) * r ^ ((-2 : ℝ) - 1))) r :=
+        ((Real.hasDerivAt_rpow_const (p := (-2 : ℝ)) (Or.inl hrne)).const_mul (L ^ 2 / 2))
+      have heq : (fun x : ℝ => (L ^ 2 / 2) * x ^ (-2 : ℝ)) =ᶠ[𝓝 r]
+          (fun x : ℝ => L ^ 2 / (2 * x ^ 2)) := by
+        filter_upwards [Ioi_mem_nhds hr] with x hx
+        have hxne : x ≠ 0 := hx.ne'
+        rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg hx.le]
+        norm_num
+        field_simp [hxne]
+      refine hp.congr_of_eventuallyEq heq.symm |> fun h => ?_
+      convert h using 1
+      norm_num
+      ring
+    have h2 : HasDerivAt (fun x : ℝ => κ * Real.log x) (κ / r) r := by
+      convert (Real.hasDerivAt_log hrne).const_mul κ using 1
+      ring
+    exact h1.add h2
+  have hEq1 : deriv (vEff2D L κ) =ᶠ[𝓝 r₀] (fun r : ℝ => -(L ^ 2) * r ^ (-3 : ℝ) + κ / r) := by
+    filter_upwards [Ioi_mem_nhds hr₀] with r hr
+    exact (hDeriv1 r hr).deriv
+  have hd1_val : deriv (vEff2D L κ) r₀ = -(L ^ 2) * r₀ ^ (-3 : ℝ) + κ / r₀ :=
+    (hDeriv1 r₀ hr₀).deriv
+  have hd1_zero : deriv (vEff2D L κ) r₀ = 0 := by
+    rw [hd1_val]
+    have hsqrt_sq : Real.sqrt κ ^ 2 = κ := Real.sq_sqrt hκ.le
+    rw [show r₀ ^ (-3 : ℝ) = (r₀ ^ 3)⁻¹ by
+      rw [show (-3 : ℝ) = -((3 : ℕ) : ℝ) by norm_num, Real.rpow_neg hr₀.le]; norm_num]
+    dsimp [r₀]
+    field_simp [hL.ne', hsqrt.ne']
+    nlinarith [hsqrt_sq]
+  have hd2_at : HasDerivAt (fun r : ℝ => -(L ^ 2) * r ^ (-3 : ℝ) + κ / r)
+      (3 * L ^ 2 * r₀ ^ (-4 : ℝ) - κ / r₀ ^ 2) r₀ := by
+    have h1 : HasDerivAt (fun x : ℝ => -(L ^ 2) * x ^ (-3 : ℝ))
+        (-(L ^ 2) * ((-3 : ℝ) * r₀ ^ ((-3 : ℝ) - 1))) r₀ :=
+      (Real.hasDerivAt_rpow_const (p := (-3 : ℝ)) (Or.inl hr₀.ne')).const_mul _
+    have h2 : HasDerivAt (fun x : ℝ => κ * x⁻¹) (κ * (-(r₀ ^ 2)⁻¹)) r₀ :=
+      (hasDerivAt_inv hr₀.ne').const_mul κ
+    have h2' : HasDerivAt (fun x : ℝ => κ / x) (-κ / r₀ ^ 2) r₀ := by
+      simpa [div_eq_mul_inv] using h2
+    convert h1.add h2' using 1
+    norm_num
+    ring
+  have hd2_val : deriv (deriv (vEff2D L κ)) r₀ = 3 * L ^ 2 * r₀ ^ (-4 : ℝ) - κ / r₀ ^ 2 := by
+    rw [hEq1.deriv_eq]
+    exact hd2_at.deriv
+  have hd2_eq : deriv (deriv (vEff2D L κ)) r₀ = 2 * κ ^ 2 / L ^ 2 := by
+    rw [hd2_val]
+    have hsqrt_sq : Real.sqrt κ ^ 2 = κ := Real.sq_sqrt hκ.le
+    rw [show r₀ ^ (-4 : ℝ) = (r₀ ^ 4)⁻¹ by
+      rw [show (-4 : ℝ) = -((4 : ℕ) : ℝ) by norm_num, Real.rpow_neg hr₀.le]; norm_num]
+    dsimp [r₀]
+    field_simp [hL.ne', hsqrt.ne']
+    nlinarith [hsqrt_sq, mul_self_nonneg κ]
+  refine ⟨hr₀, hd1_zero, hd2_eq, ?_⟩
+  rw [hd2_eq]
+  positivity
+
 end
 
 end Unification.RecordStabilityD3
@@ -642,3 +1034,11 @@ end Unification.RecordStabilityD3
 #print axioms Unification.RecordStabilityD3.record_stable_dimension
 #print axioms Unification.RecordStabilityD3.record_stable_dimension_analytic
 #print axioms Unification.RecordStabilityD3.record_stable_dimension_strict_min
+#print axioms Unification.RecordStabilityD3.ehrenfest_d1_linear_stable
+#print axioms Unification.RecordStabilityD3.ehrenfest_d2_log_stable
+#print axioms Unification.RecordStabilityD3.ehrenfest_green_stable_iff
+#print axioms Unification.RecordStabilityD3.ehrenfest_green_strict_local_min_iff
+#print axioms Unification.RecordStabilityD3.transient_iff_polya
+#print axioms Unification.RecordStabilityD3.record_stable_dimension_polya_green
+#print axioms Unification.RecordStabilityD3.record_stable_dimension_polya_green_strict_min
+#print axioms Unification.RecordStabilityD3.twoD_log_potential_has_stable_circular_orbit

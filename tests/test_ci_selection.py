@@ -80,6 +80,10 @@ class SelectionTest(unittest.TestCase):
         self.commit("lean/mathlib/lean-toolchain", "tests/x.py", "checks/new\ncheck.py")
         self.assertEqual(self.selected([self.start]), {"core", "mathlib", "workboard", "python"})
 
+    def test_tools_scripts_trigger_tooling_tests(self):
+        self.commit("tools/stats.py")
+        self.assertEqual(self.selected([self.start]), {"workboard"})
+
 
 if __name__ == "__main__":
     unittest.main()

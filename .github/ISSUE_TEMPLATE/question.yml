@@ -1,0 +1,28 @@
+name: Question about a statement
+description: Ask about the meaning, hypotheses, or scope of a Lean declaration or document
+title: "[question] "
+labels: ["question"]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Module or document
+      description: Repository-relative path (for example, lean/mathlib/Unification/K41FromLedger.lean or README.md)
+      placeholder: lean/mathlib/Unification/...
+    validations:
+      required: true
+  - type: input
+    id: declaration
+    attributes:
+      label: Declaration name (if applicable)
+      description: Theorem, lemma, or definition name
+      placeholder: e.g. K41FromLedger.cutoff_exponent
+    validations:
+      required: false
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What part of the statement, premise, or physical reading is unclear?
+    validations:
+      required: true

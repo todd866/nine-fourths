@@ -1,0 +1,35 @@
+name: Problem in a proof or statement
+description: Report an issue in a Lean declaration, proof premise, verifier, or stated claim
+title: "[problem] "
+labels: ["bug"]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Module
+      description: Repository-relative path to the Lean file or document
+      placeholder: lean/mathlib/Unification/...
+    validations:
+      required: true
+  - type: input
+    id: declaration
+    attributes:
+      label: Declaration name
+      description: Exact theorem, lemma, or definition name
+      placeholder: e.g. MeshBridge.turbulence_is_optimal_3space_cubic_layout
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What seems wrong
+      description: Describe the gap, hidden hypothesis, mismatch between prose and Lean statement, or counterexample.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Reproduction or commit (optional)
+      description: Commit SHA, command run, or minimal Lean snippet, if helpful.
+    validations:
+      required: false
