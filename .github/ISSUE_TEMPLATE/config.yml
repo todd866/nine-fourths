@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Module catalogue
+    url: https://github.com/todd866/nine-fourths/blob/main/docs/CATALOGUE.md
+    about: Browse every Lean module and its docstring summary
+  - name: Contributing guide
+    url: https://github.com/todd866/nine-fourths/blob/main/CONTRIBUTING.md
+    about: How to claim a path, run local verification, and coordinate proof work

@@ -34,7 +34,7 @@ else
       lean/pulse/*) pulse=true ;;
       rust/*.rs|rust/Cargo.*|rust/.cargo/*|rust/rust-toolchain*) rust=true ;;
       checks/*.py) python=true ;;
-      tools/workboard.py|tests/*) workboard=true ;;
+      tools/*.py|tests/*) workboard=true ;;
     esac
   done < "$paths"
 fi
