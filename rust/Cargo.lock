@@ -3,5 +3,9 @@
 version = 4
 
 [[package]]
+name = "neuroimaging"
+version = "0.1.0"
+
+[[package]]
 name = "turbulence_ninefourths_sim"
 version = "0.1.0"
