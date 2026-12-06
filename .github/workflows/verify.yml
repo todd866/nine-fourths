@@ -45,6 +45,11 @@ jobs:
           bash .github/scripts/select-checks.sh "$GITHUB_EVENT_NAME" "${PR_BASE:-HEAD}" \
             "$RUNNER_TEMP/verified-main" | tee -a "$GITHUB_OUTPUT"
 
+      - name: Check README stats and module catalogue
+        run: |
+          python3 tools/stats.py --check
+          python3 tools/catalogue.py --check
+
       - name: Repository tooling tests
         if: steps.changes.outputs.workboard == 'true'
         run: python3 -m unittest discover -s tests

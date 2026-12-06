@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or its machine-checked proofs, please cite it as below."
+type: software
+title: "Nine fourths: machine-checked foundations"
+authors:
+  - family-names: Todd
+    given-names: Ian
+repository-code: "https://github.com/todd866/nine-fourths"
+url: "https://github.com/todd866/nine-fourths"
+license: MIT
+keywords:
+  - lean4
+  - formal-verification
+  - thermodynamics
+  - turbulence
+  - matrix-multiplication
+  - quantum-information
