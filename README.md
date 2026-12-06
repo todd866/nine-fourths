@@ -75,7 +75,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-455 Lean files, 11,818 theorems and lemmas, 265,846 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 280 files / 8,251; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 27 files / 93).
+483 Lean files, 12,213 theorems and lemmas, 276,266 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 280 files / 8,251; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 55 files / 488).
 <!-- /stats -->
 
 ```sh
@@ -102,7 +102,8 @@ OpenAI's 24 November 2026 result gives $\omega = 9/4$ for division-free circuits
 - **Reader tracks:** [biologists](docs/tracks/BIOLOGISTS.md) · [physicists](docs/tracks/PHYSICISTS.md) · [mathematicians](docs/tracks/MATHEMATICIANS.md) · [sceptics](docs/tracks/SKEPTICS.md) · [illustrated guides](docs/README.md#illustrated-guides) · [module catalogue](docs/CATALOGUE.md) · [changelog](CHANGELOG.md).
 - **Layout:**
   - `lean/core/` — Core Lean 4 proofs (standard library only).
-  - `lean/mathlib/` — Main Lean 4 + Mathlib library (`Whole/`, `Unification/`, `Speculative/`, `Bridges/`, `Vendor/`).
+  - `lean/mathlib/` — Main Lean 4 + Mathlib library (`Whole/`, `Unification/`, `Speculative/`, `Bridges/`, `Vendor/`, [`NeuroImaging/`](lean/mathlib/NeuroImaging/README.md): MR physics and biological physics for neuroimaging in the whole–record ontology).
+  - `rust/neuroimaging/` — Rust evaluators checked against the NeuroImaging golden values.
   - `lean/pulse/`, `lean/rh-bridge/`, `lean/omega-bridge/`, `lean/spacetime-bridge/` — BioSystems companion project and bridges to external formalisations.
   - `rust/`, `checks/` — Exact-arithmetic verification scripts in Rust and Python.
   - `docs/`, `guides/`, `paper/`, `note/`, `writeups/` — Module catalogue, premises, bridges, guides, and drafts.

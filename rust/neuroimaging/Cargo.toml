@@ -1,0 +1,8 @@
+[package]
+name = "neuroimaging"
+version = "0.1.0"
+edition = "2021"
+description = "Computable MR physics, biological physics, and neuroradiology equations verified against Lean golden vectors"
+license = "MIT"
+
+[dependencies]
