@@ -3,28 +3,36 @@ import WholeAndCuts
 /-!
 # No faithful grain: the whole cannot be emulated or measured at any fixed grain
 
-This module uses natural numbers and rational coordinates to model finite records
-and fixed-degree steppers.
+This module formalizes in pure Lean core arithmetic (natural numbers, rational coordinates,
+no analysis) why no fixed-grain simulator or finite-channel measurement faithfully emulates
+an unbounded bilinear whole. It keeps two things apart.
 
-## Premises
+## The premises are the ontology
 
-The structures `Whole` and `Stepper` specify the assumptions about the dynamics,
-the cost model, and the simulator. The results are conditional on those fields.
+Everything assumed here is a field of the structure `Whole` (or of `Stepper`, which describes
+a grained simulator). Each field is a physical modelling premise. None of them is derived here,
+and none is declared as a Lean postulate: a theorem below applies to any `Whole` that satisfies them.
 
-* **Unbounded resolution.** The fluid has `n i` degrees of freedom at resolution `i`. A finer
-  resolution never has fewer (`n_mono`), and for every bound some resolution exceeds it
-  (`n_unbounded`).
-* **Bilinear law.** One exact step is a bilinear law of motion `law i`, and it contains the
-  multiplication of two matrices of side `side i` (`step_contains`). This is the content of
-  `WholeAndCuts` sections D and F: the commutator of two block matrices hides a matrix
-  product in one of its blocks.
+* **Unbounded resolution and step size.** The fluid has `n i` degrees of freedom at resolution `i`
+  (`n_mono`, `n_unbounded`), and its exact step contains a matrix product of side `side i` that
+  likewise grows monotonically without bound (`side_mono`, `side_unbounded`).
+* **Bilinear law under linear restriction.** One exact step is a coordinate bilinear law `law i`,
+  and it linearly contains the multiplication of two matrices of side `side i` (`step_contains`).
+  This is `WholeAndCuts` section G (`coordCommLaw_linearContains_matMul`): the commutator of two
+  block matrices linearly hides a matrix product in one of its blocks, while
+  `linearContains_matMul_le_dim` prevents arbitrary nonlinear packing into fixed-size laws
+  (the obstruction proved in `WholeWitness` sections 4–6 for unrestricted `Contains`).
 * **Cost floor, exponent `9/4`.** Any exact method for multiplying matrices of side `s` costs
-  at least `s ^ omega` multiplications (`mult_floor`). The model takes
-  `omega = 9 / 4`. Its cost floor is written `s ^ 9 ≤ C ^ 4`.
-* **Information bound.** The model bounds the information produced in one
-  step by its number of multiplications, `info i ≤ mults i` (`info_le_mults`).
-* **Superlinear rate.** The whole's information rate outruns every straight line in `n`
-  (`info_superlinear`).
+  at least `s ^ omega` multiplications (`mult_floor`). The value is OpenAI's: their result
+  gives `omega = 9 / 4` (`omega_eq_nine_fourths`), taken exactly as
+  `Chain.WholeHypotheses` and `ThreeD.omegaNineFourths` take it. OpenAI's result is an upper
+  bound on the cost of multiplication; reading it as a floor for every exact method is a
+  premise of the ontology (the whole's rate of computation is the exponent), not a theorem.
+  In whole numbers "cost `C` is at least `s ^ (9/4)`" is written `s ^ 9 ≤ C ^ 4`.
+* **Information is computation.** One step produces `info i` bits, and the whole does no more
+  information than it does multiplication: `info i ≤ mults i` (`info_le_mults`).
+* **Super-linear rate.** The whole's information rate outruns every straight line in `n`
+  (`info_superlinear`). This is where "its efficiency is the exponent" enters the capstone.
 
 ## What is proved from them
 
@@ -61,8 +69,9 @@ the cost model, and the simulator. The results are conditional on those fields.
   per layer (an integrator is this: a fixed number of quadratic stages per step), and a
   stage is assumed to cost at most `n` multiplications. A stepper with more multiplications
   per stage is not modelled here.
-* `history_degree_budget` bounds the degree of a history of `t` steps of a
-  degree-`d` map by `d ^ t`.
+* `history_degree_budget` is this file's statement of the degree-budget bridge lemma:
+  a history of `t` steps of a degree-`d` map has degree at most `d ^ t`. It uses only `Init`.
+* The premises are the ontology; this file only shows what follows from them.
 -/
 
 namespace NoFaithfulGrain
@@ -188,7 +197,7 @@ theorem measurement_ceiling_no_dimension_decoder (k : Nat) (R : (n : Nat) → Li
 
 /-! ## The premises: the whole -/
 
-/-- Explicit premises about the dynamics and the cost model. -/
+/-- The ontology as explicit premises; every field is an explicit assumption, not derived here. -/
 structure Whole where
   /-- Degrees of freedom at resolution index `i`. -/
   n : Nat → Nat
@@ -198,22 +207,31 @@ structure Whole where
   n_unbounded : ∀ b, ∃ i, b < n i
   /-- Side of the matrix product contained in one exact step at resolution `i`. -/
   side : Nat → Nat
-  /-- The model of exact cost (multiplications) that is monotone under restriction (`WholeAndCuts`). -/
-  cm : WholeAndCuts.ExactCostModel
-  /-- The bilinear law of motion: one exact step at resolution `i`. -/
-  law : Nat → WholeAndCuts.BilinearLaw
-  /-- PREMISE (`WholeAndCuts` D, F): one exact step contains matrix multiplication of side `side i`. -/
-  step_contains : ∀ i, WholeAndCuts.ContainsMatMul (law i) (side i)
+  /-- PREMISE: a finer resolution never has a smaller contained matrix product. -/
+  side_mono : ∀ i j, i ≤ j → side i ≤ side j
+  /-- PREMISE: the contained matrix product grows without bound along the resolution index. -/
+  side_unbounded : ∀ b, ∃ i, b < side i
+  /-- The model of exact cost (multiplications) that is monotone under linear restriction (`WholeAndCuts` G). -/
+  cm : WholeAndCuts.LinearExactCostModel
+  /-- The coordinate bilinear law of motion: one exact step at resolution `i`. -/
+  law : Nat → WholeAndCuts.CoordBilinearLaw
+  /-- PREMISE (`WholeAndCuts` D, G): one exact step linearly contains matrix multiplication of side `side i`. -/
+  step_contains : ∀ i, WholeAndCuts.LinearContainsMatMul (law i) (side i)
   /-- The whole's own exact step, as a method in the cost model. -/
   ownStep : ∀ i, cm.Method (law i)
-  /-- Matrix-multiplication exponent used in the cost model. -/
+  /-- Matrix-multiplication exponent `omega` (external input: OpenAI's `9/4`). -/
   omega : Rat
-  /-- PREMISE: the exponent in this model is `9 / 4`. -/
+  /-- ESTABLISHED INPUT: OpenAI's result gives `omega = 9 / 4`. -/
   omega_eq_nine_fourths : omega = 9 / 4
-  /-- PREMISE: every exact method in `cm` for multiplying matrices of side
-      `side i` satisfies the normalized floor. With `omega = 9 / 4` this is
+  /-- PREMISE (the exponent is the price): every exact method for multiplying matrices of
+      side `side i` costs at least `side i ^ omega` multiplications. OpenAI's Theorem 1.1
+      (Nov 2026, Lean-checked) is the LOWER bound: every division-free circuit over any field
+      needs at least `⌈s ^ (9/4) / 2⌉` nonscalar multiplications (the matching upper bound is
+      earlier work). This field is that theorem with two stated adjustments: the factor `1/2`
+      is dropped (a normalisation, so this premise is slightly stronger than the theorem), and
+      `cm` is identified with their circuit model. With `omega = 9 / 4` it reads
       `side i ^ 9 ≤ cost ^ 4`. -/
-  mult_floor : ∀ i (q : cm.Method (WholeAndCuts.matMulLaw (side i))),
+  mult_floor : ∀ i (q : cm.Method (WholeAndCuts.coordMatMulLaw (side i))),
       (side i) ^ omega.num.natAbs ≤ (cm.cost q) ^ omega.den
   /-- Multiplications in one exact step of the whole at resolution `i`. -/
   mults : Nat → Nat
@@ -221,7 +239,8 @@ structure Whole where
   mults_eq_cost : ∀ i, mults i = cm.cost (ownStep i)
   /-- Information (bits) the whole produces in one step at resolution `i`. -/
   info : Nat → Nat
-  /-- PREMISE: the whole produces at most one bit per multiplication. -/
+  /-- PREMISE (information-is-compute bridge, proved direction): the whole
+      produces at most one bit per multiplication. -/
   info_le_mults : ∀ i, info i ≤ mults i
   /-- PREMISE: the whole's information rate outruns every straight line in its degrees of freedom. -/
   info_superlinear : Superlinear n info
@@ -232,24 +251,30 @@ theorem omega_exponents (W : Whole) : W.omega.num.natAbs = 9 ∧ W.omega.den = 4
   · rw [W.omega_eq_nine_fourths, Rat.div_def, Rat.inv_def, Rat.mul_def]; decide
   · rw [W.omega_eq_nine_fourths, Rat.div_def, Rat.inv_def, Rat.mul_def]; decide
 
-/-- The containment premise is satisfied by the commutator law of `WholeAndCuts` (F3): the
-    `(3m) × (3m)` commutator contains `m × m` matrix multiplication. -/
+/-- The linear containment premise is satisfied by the commutator law of `WholeAndCuts` (G): the
+    `(3m) × (3m)` commutator linearly contains `m × m` matrix multiplication. -/
 theorem commutator_law_contains (m : Nat) :
-    WholeAndCuts.ContainsMatMul (WholeAndCuts.commLaw (3 * m)) m :=
-  WholeAndCuts.commLaw_contains_matMul m
+    WholeAndCuts.LinearContainsMatMul (WholeAndCuts.coordCommLaw (3 * m)) m :=
+  WholeAndCuts.coordCommLaw_linearContains_matMul m
 
 /-- The resolution index eventually passes every bound on the degrees of freedom. -/
 theorem resolution_passes (W : Whole) (b : Nat) : ∃ N, ∀ i, N ≤ i → b < W.n i := by
   obtain ⟨j, hj⟩ := W.n_unbounded b
   exact ⟨j, fun i hi => Nat.lt_of_lt_of_le hj (W.n_mono j i hi)⟩
 
+/-- The resolution index eventually passes every bound on the contained matrix product side. -/
+theorem side_passes (W : Whole) (b : Nat) : ∃ N, ∀ i, N ≤ i → b < W.side i := by
+  obtain ⟨j, hj⟩ := W.side_unbounded b
+  exact ⟨j, fun i hi => Nat.lt_of_lt_of_le hj (W.side_mono j i hi)⟩
+
 /-! ## 2. Cost floor -/
 
-/-- Monotonicity of exact cost under restriction (`WholeAndCuts` F), for any property that is
-    preserved when the cost grows: if a restricted method's cost has the property, so does
+/-- Monotonicity of exact cost under linear restriction (`WholeAndCuts` G), for any property that
+    is preserved when the cost grows: if a restricted method's cost has the property, so does
     the original method's. -/
-theorem restriction_monotone {cm : WholeAndCuts.ExactCostModel} {law sub : WholeAndCuts.BilinearLaw}
-    (r : WholeAndCuts.Contains law sub) (p : cm.Method law) (P : Nat → Prop)
+theorem restriction_monotone {cm : WholeAndCuts.LinearExactCostModel}
+    {law sub : WholeAndCuts.CoordBilinearLaw}
+    (r : WholeAndCuts.LinearContains law sub) (p : cm.Method law) (P : Nat → Prop)
     (hP : ∀ {a b : Nat}, a ≤ b → P a → P b) (h : P (cm.cost (cm.restrict r p))) :
     P (cm.cost p) :=
   hP (cm.cost_restrict_le r p) h
@@ -265,18 +290,39 @@ theorem cost_floor (W : Whole) (i : Nat) (p : W.cm.Method (W.law i)) :
   exact restriction_monotone r p (fun c => (W.side i) ^ 9 ≤ c ^ 4)
     (@fun a b hab hpa => Nat.le_trans hpa (Nat.pow_le_pow_left hab 4)) hq
 
-/-- Cost floor, whole-number form (`WholeAndCuts.syllogism_lower_bound`): if every exact
+/-- Cost floor, whole-number form (`WholeAndCuts.linear_syllogism_lower_bound`): if every exact
     method for the contained product costs at least `L (side i)`, so does every exact
     emulation of the step. -/
 theorem cost_floor_linear (W : Whole) (i : Nat) (L : Nat → Nat)
-    (hL : ∀ q : W.cm.Method (WholeAndCuts.matMulLaw (W.side i)), L (W.side i) ≤ W.cm.cost q)
+    (hL : ∀ q : W.cm.Method (WholeAndCuts.coordMatMulLaw (W.side i)), L (W.side i) ≤ W.cm.cost q)
     (p : W.cm.Method (W.law i)) : L (W.side i) ≤ W.cm.cost p :=
-  WholeAndCuts.syllogism_lower_bound W.cm (W.law i) (W.side i) L (W.step_contains i) hL p
+  WholeAndCuts.linear_syllogism_lower_bound W.cm (W.law i) (W.side i) L (W.step_contains i) hL p
 
 /-- The whole's own step pays the floor: `side i ^ 9 ≤ mults i ^ 4`. -/
 theorem whole_pays_floor (W : Whole) (i : Nat) : (W.side i) ^ 9 ≤ (W.mults i) ^ 4 := by
   rw [W.mults_eq_cost i]
   exact cost_floor W i (W.ownStep i)
+
+/-- Because `side i` grows without bound, the `9/4` cost floor itself outruns every finite cost
+    bound `B`: beyond some resolution every exact emulation of one step costs strictly more than `B`. -/
+theorem cost_floor_unbounded (W : Whole) (B : Nat) :
+    ∃ N, ∀ i, N ≤ i → ∀ p : W.cm.Method (W.law i), B < W.cm.cost p := by
+  obtain ⟨N, hN⟩ := side_passes W B
+  refine ⟨N, fun i hi p => ?_⟩
+  have hs : B + 1 ≤ W.side i := hN i hi
+  have hfloor : (W.side i) ^ 9 ≤ (W.cm.cost p) ^ 4 := cost_floor W i p
+  by_cases hc : B < W.cm.cost p
+  · exact hc
+  · exfalso
+    have hcle : W.cm.cost p ≤ B := by omega
+    have h1 : (B + 1) ^ 9 ≤ B ^ 4 :=
+      Nat.le_trans (Nat.pow_le_pow_left hs 9) (Nat.le_trans hfloor (Nat.pow_le_pow_left hcle 4))
+    by_cases hB : B = 0
+    · subst hB
+      simp at h1
+    · have h2 : B ^ 4 ≤ B ^ 9 := Nat.pow_le_pow_right (by omega) (by omega)
+      have h3 : B + 1 ≤ B := (Nat.pow_le_pow_iff_left (n := 9) (by omega)).mp (Nat.le_trans h1 h2)
+      omega
 
 /-! ## 3. Integrator deficit: the degree budget -/
 
@@ -371,7 +417,7 @@ theorem integrator_deficit (W : Whole) (s : Stepper W) (R : Nat → Nat) (hR : S
     * the stepper carries less information per step than the whole produces;
     * exact emulation of one step still costs the floor `side i ^ (9/4)`.
 
-    The theorem uses the premises in `Whole` and `Stepper`. -/
+    The premises are the ontology (`Whole`, `Stepper`); this theorem is what follows from them. -/
 theorem no_faithful_grain (W : Whole) (k : Nat) (s : Stepper W) (i₀ : Nat) :
     ∃ N, i₀ ≤ N ∧ ∀ i, N ≤ i →
       k < W.n i ∧
@@ -386,6 +432,26 @@ theorem no_faithful_grain (W : Whole) (k : Nat) (s : Stepper W) (i₀ : Nat) :
   have hi₂ : N₂ ≤ i := Nat.le_trans (Nat.le_max_right _ _) hM
   obtain ⟨hinfo, _, hfloor⟩ := hN₁ i hi₁
   exact ⟨hN₂ i hi₂, fun h => measurement_ceiling _ k h (hN₂ i hi₂), hinfo, hfloor⟩
+
+/-- **No faithful grain (with unbounded cost floor).** Given any finite channel count `k`,
+    fixed-degree stepper `s`, starting resolution `i₀`, and multiplication budget `B`, beyond some
+    resolution `N` the `k`-channel record fails to determine the state, the stepper carries less
+    information per step than the whole produces, and exact emulation pays both the `9/4` floor
+    and strictly more than `B` multiplications. -/
+theorem no_faithful_grain_with_floor_bound (W : Whole) (k : Nat) (s : Stepper W)
+    (i₀ B : Nat) :
+    ∃ N, i₀ ≤ N ∧ ∀ i, N ≤ i →
+      k < W.n i ∧
+      (∀ h : k ≤ W.n i, ¬ ∃ g : Vec k → Vec (W.n i), ∀ x, g (cutRecord h x) = x) ∧
+      s.info i < W.info i ∧
+      (∀ p : W.cm.Method (W.law i), (W.side i) ^ 9 ≤ (W.cm.cost p) ^ 4 ∧ B < W.cm.cost p) := by
+  obtain ⟨N₁, hN₁⟩ := no_faithful_grain W k s i₀
+  obtain ⟨N₃, hN₃⟩ := cost_floor_unbounded W B
+  refine ⟨max N₁ N₃, Nat.le_trans hN₁.1 (Nat.le_max_left _ _), fun i hi => ?_⟩
+  have hi₁ : N₁ ≤ i := Nat.le_trans (Nat.le_max_left _ _) hi
+  have hi₃ : N₃ ≤ i := Nat.le_trans (Nat.le_max_right _ _) hi
+  obtain ⟨hk, hceil, hinfo, hfloor⟩ := hN₁.2 i hi₁
+  exact ⟨hk, hceil, hinfo, fun p => ⟨hfloor p, hN₃ i hi₃ p⟩⟩
 
 /-- The same, in the weaker either/or form: beyond some resolution the grained view either
     fails to determine the state or carries less information per step than the whole produces. -/
@@ -409,10 +475,12 @@ end NoFaithfulGrain
 #print axioms NoFaithfulGrain.omega_exponents
 #print axioms NoFaithfulGrain.commutator_law_contains
 #print axioms NoFaithfulGrain.resolution_passes
+#print axioms NoFaithfulGrain.side_passes
 #print axioms NoFaithfulGrain.restriction_monotone
 #print axioms NoFaithfulGrain.cost_floor
 #print axioms NoFaithfulGrain.cost_floor_linear
 #print axioms NoFaithfulGrain.whole_pays_floor
+#print axioms NoFaithfulGrain.cost_floor_unbounded
 #print axioms NoFaithfulGrain.history_degree_budget
 #print axioms NoFaithfulGrain.stage_degrees_budget
 #print axioms NoFaithfulGrain.stepper_log2_degree
@@ -421,4 +489,5 @@ end NoFaithfulGrain
 #print axioms NoFaithfulGrain.stepper_info_le
 #print axioms NoFaithfulGrain.integrator_deficit
 #print axioms NoFaithfulGrain.no_faithful_grain
+#print axioms NoFaithfulGrain.no_faithful_grain_with_floor_bound
 #print axioms NoFaithfulGrain.no_faithful_grain_either

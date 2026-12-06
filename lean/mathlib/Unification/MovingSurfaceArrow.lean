@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 /-!
 # Arrow of Time as a Moving Surface & Viscosity as Stosszahlansatz Erasure
 
-Formalizes the moving-surface arrow of time and a kinetic-theory viscosity bridge:
+Formalizes the moving-surface arrow of time and kinetic-theory viscosity bridge:
 
 1. **Bilateral-Shift Moving Surface over `(ℤ → A)`:**
    - The reversible whole `(ℤ → A)` evolves by the bijective shift `shift A : Equiv.Perm (ℤ → A)`.
@@ -128,9 +128,11 @@ theorem movingSurface_forced_erasure {A B : Type*} [Fintype A] [Nonempty A] [Dec
   exact ⟨(Foundations.overflowBitRate_pos_and_ge run overflow hΔt).1,
     (Coherence.coherence_overflow_heat run overflow).2⟩
 
-/-- **Unique Arrow Direction along the Sweep:** Despite `shift A` being an invertible permutation of
-    the whole `(ℤ → A)`, no decoder `dec : B → Coherence.History A T` can reconstruct the swept
-    surface history from a capacity-capped memory (`|B| < |A|^T`). -/
+/-- **No Backward Reconstruction from a Capacity-Capped Surface:** No decoder
+    `dec : B → Coherence.History A T` can reconstruct the finite-window surface history
+    `surfaceRead A T ω` from a capacity-capped memory (`|B| < |A|^T`).
+    *(Scope note: `shift A` does not appear in the statement; this is the static
+    window-capacity non-invertibility of `enc ∘ surfaceRead`.)* -/
 theorem no_backward_recovery_from_finite_surface {A B : Type*} [Fintype A] [Nonempty A]
     [Fintype B] (T : ℕ) (enc : Coherence.History A T → B)
     (overflow : Fintype.card B < Fintype.card A ^ T) :
@@ -331,12 +333,13 @@ theorem binEntropy_strictAntiOn_Ioo :
       linarith [hp.1]
     exact Real.log_neg (div_pos (by linarith) hp0) hlt1
 
-/-- **Kac Ring Contrast (Exact Poincaré Return vs. Coarse Entropy Rise):**
+/-- **Kac Ring Contrast (Exact Poincaré Return vs. Postulated Stosszahlansatz Coarse Entropy Rise):**
     For `0 < μ < 1/2` and `0 < |Δ₀| < 1`:
     1. Microscopically, `kacStep S` returns every microstate identically after `2 * N` steps;
-    2. Macroscopically, the coarse Stosszahlansatz entropy `binEntropy ((1 + Δ_t) / 2)` **strictly
-       increases at every tick `t : ℕ`**, explicitly including the microscopic recurrence step
-       `t = 2 * N`, while `|Δ_t| → 0`. -/
+    2. Macroscopically, the postulated Stosszahlansatz sequence `kacCoarseDelta μ Δ₀ t = (1 - 2μ)^t Δ₀`
+       gives `binEntropy ((1 + Δ_t) / 2)` strictly increasing at every tick `t : ℕ` while `|Δ_t| → 0`.
+       *(Audit note: `kacCoarseDelta` is an explicit formula contrasted side-by-side with
+       `kacStep S`, not derived by averaging `kacStep S` over random marker sets `S`.)* -/
 theorem kac_coarse_entropy_strict_increase {N : ℕ} [NeZero N] (S : Finset (ZMod N))
     {μ Δ₀ : ℝ} (hμ0 : 0 < μ) (hμ_half : μ < 1 / 2)
     (hΔ0_pos : 0 < |Δ₀|) (hΔ0_lt : |Δ₀| < 1) :

@@ -15,7 +15,8 @@ import Unification.Interlock
 /-!
 # Erasure Into Geometry: Cut Information Flow Into Horizon Area
 
-This module formalizes how logical erasure at a finite cut is written into horizon geometry:
+This module formalizes how logical erasure at a finite cut is written into horizon geometry
+(addressing residual **H3**, no silent discard):
 information erased by a finite cut does not disappear; global reversibility exports it to the
 unread whole (`TimeFromReversibleWhole.erased_goes_to_whole`), Landauer's principle prices each
 erased bit at `≥ k_B T ln 2` (`TimeFromReversibleWhole.landauer_per_merge`), and a balanced
@@ -37,7 +38,7 @@ horizon area increase of at least `4 ln 2 · l_P²` per bit.
   1 / (4 η)` directly from the measurer's `(ħ, η)`, proved identical to `BlackHole.planckArea pc`
   whenever `η = BlackHole.jacobsonEta pc`).
 - **New content in this module:**
-  - **Part 2 (`no_silent_discard`):**
+  - **Part 2 (`no_silent_discard`, formalizing H3):**
     Renormalization / coarse-graining is an accounting device, not ontology: read as a claim
     about the world, silently discarding sub-cutoff information contradicts a balanced horizon
     ledger. Any coarse-graining (`FiniteCut` merging histories) with zero exported heat or zero
@@ -55,10 +56,18 @@ horizon area increase of at least `4 ln 2 · l_P²` per bit.
     explicit constant `4 ln 2 · l_P²` per bit (proved both per Hubble time for a `FiniteCut`
     registrar and as an exact Fundamental-Theorem-of-Calculus integral over `[t₀, t₀ + 1 / H(t₀)]`),
     forcing Hubble deceleration `H'(t) < 0` whenever positive erasure is exported.
+    **Prior-art note:** Comparing cosmological-horizon Landauer erasure
+    against Misner–Sharp flux and apparent-horizon area growth follows **Trivedi (2024,
+    `arXiv:2407.15231`)** and **Vakili (2026, `arXiv:2611.18879`)**. Note also the physical
+    modeling split with `Unification.SliceVsContainerDelta`: Part 4 below uses the **equilibrium**
+    Cai–Kim balance `Q_flux = minHeat(N_A')` (`σ_irr = 0`, placing cut erasure inside `Q_flux`),
+    whereas `SliceVsContainerDelta` places non-equilibrium entropy production `σ_irr` **outside**
+    `Q_flux`.
   - **Part 5 (Countermodels):**
-    An explicit unbalanced-ledger (non-Einstein) measurer breaks Part 1 (erasing `1` bit on a
-    concrete Bernoulli shift with `δQ ≥ k_B T ln 2` yet `δA = 0`), while a reversible cut with
-    no merges yields `cutTime = 0` and `δA = 0` on a balanced horizon.
+    An explicit unbalanced-ledger (non-Einstein) measurer breaks Part 1 (erasing `1` bit via a
+    clean-overwrite cut `u _ o := o` on a concrete Bernoulli shift with `δQ ≥ k_B T ln 2` yet
+    `δA = 0`), while a genuinely reversible slice-injective cut (`IsSliceInjective C`, bijective
+    `jointStep W C`, zero memory erasure) yields `cutTime = 0` and `δA = 0` on a balanced horizon.
 
 ## Epistemic status and framing
 
@@ -340,27 +349,19 @@ theorem histCount_le_card_of_cutTime_eq_zero {Omega O M : Type*} [Fintype M] [No
     exact lt_of_lt_of_le (by linarith) (le_max_right 0 _)
   linarith
 
-/-- **Part 2 (`no_silent_discard`):**
+/-- **Part 2 (`no_silent_discard`, formalizing H3):**
 For any coarse-graining `R : RenormalizationMap Omega O M Cell d` coupled to a balanced local
 Rindler horizon (`hBal : LedgerBalances R.m`):
-1. **Zero exported heat forces zero merges and zero area change:**
-   if `R.m.deltaQ R.k = 0`, then `cutTime R.W R.C R.step = 0`,
-   `histCount R.W R.C R.step ≤ Fintype.card M` (no pigeonhole history merges),
-   `(R.bridge.run R.step).erasedBits = 0`, and `R.m.deltaA R.k = 0`.
-2. **Zero geometric effect forces zero merges and zero exported heat:**
-   if `R.m.deltaA R.k = 0`, then `R.m.deltaQ R.k = 0`, `cutTime R.W R.C R.step = 0`,
-   `histCount R.W R.C R.step ≤ Fintype.card M`, and `(R.bridge.run R.step).erasedBits = 0`.
-3. **Merging at least one bit contradicts zero geometric effect (and zero exported heat):**
-   if `1 ≤ cutTime R.W R.C R.step`, then `R.m.deltaQ R.k ≠ 0`, `R.m.deltaA R.k ≠ 0`, and
-   `4 * Real.log 2 * measurerPlanckArea R.m ≤ R.m.deltaA R.k` (strictly positive).
-4. **Relocation, not destruction (global reversibility):**
-   under any globally bijective joint evolution `F : (Omega × M) ≃ (Omega × M)`, merging
-   distinct coarse states `m₁ ≠ m₂` distinguishes their whole-state images
-   `(F (w₁, m₁)).1 ≠ (F (w₂, m₂)).1` (`TimeFromReversibleWhole.erased_goes_to_whole`).
-
-Thus sub-cutoff information discarded by renormalization is never ontologically destroyed:
-under global reversibility and a balanced horizon ledger, it is relocated into the unread whole
-and written into horizon area. -/
+1. **Zero exported heat forces zero merges and zero area change.**
+2. **Zero geometric effect forces zero merges and zero exported heat.**
+3. **Merging at least one bit contradicts zero geometric effect (and zero exported heat).**
+4. **Relocation, not destruction (standalone global-injectivity companion):**
+   under any injective joint evolution `F : (Omega × M) ≃ (Omega × M)`, merging distinct states
+   `m₁ ≠ m₂` distinguishes their whole-state images (`erased_goes_to_whole`).
+   *(Scope note: Clause 4 is a standalone companion independent of `R`'s fields;
+   `no_silent_discard_clean` below gives Clauses 1–3 cleanly without this unrelated conjunct, and
+   note `RenormalizationMap` assumes `heat_exported` / `mergedBits_le_erasedBits` explicitly,
+   leaving the physical Hemmo–Shenker / Norton objection open.)* -/
 theorem no_silent_discard {Omega O M Cell : Type*} {d : ℕ}
     [Fintype M] [Nonempty M] [DecidableEq Cell] [Fintype Cell]
     (R : RenormalizationMap Omega O M Cell d) (hBal : LedgerBalances R.m) :
@@ -433,6 +434,28 @@ theorem no_silent_discard {Omega O M Cell : Type*} {d : ℕ}
   have hA_ne : R.m.deltaA R.k ≠ 0 := (lt_of_lt_of_le hAreaUnitPos hAreaGe).ne'
   have hQ_ne : R.m.deltaQ R.k ≠ 0 := fun hQ0 => hA_ne (hZeroQ hQ0).2.2.2
   exact ⟨hQ_ne, hA_ne, hAreaGe⟩
+
+/-- Clean 3-clause version of `no_silent_discard` omitting the unrelated 4th `erased_goes_to_whole`
+conjunct (all three clauses bind directly to `R` and `hBal`). -/
+theorem no_silent_discard_clean {Omega O M Cell : Type*} {d : ℕ}
+    [Fintype M] [Nonempty M] [DecidableEq Cell] [Fintype Cell]
+    (R : RenormalizationMap Omega O M Cell d) (hBal : LedgerBalances R.m) :
+    (R.m.deltaQ R.k = 0 →
+      cutTime R.W R.C R.step = 0 ∧
+      histCount R.W R.C R.step ≤ Fintype.card M ∧
+      (R.bridge.run R.step).erasedBits = 0 ∧
+      R.m.deltaA R.k = 0) ∧
+    (R.m.deltaA R.k = 0 →
+      R.m.deltaQ R.k = 0 ∧
+      cutTime R.W R.C R.step = 0 ∧
+      histCount R.W R.C R.step ≤ Fintype.card M ∧
+      (R.bridge.run R.step).erasedBits = 0) ∧
+    (1 ≤ cutTime R.W R.C R.step →
+      R.m.deltaQ R.k ≠ 0 ∧
+      R.m.deltaA R.k ≠ 0 ∧
+      4 * Real.log 2 * measurerPlanckArea R.m ≤ R.m.deltaA R.k) := by
+  have h := no_silent_discard R hBal
+  exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 /-- **Single-tick companion to `no_silent_discard`:**
 For a one-tick coarse-graining `S : RenormalizationStep Omega O M Cell d` on a cut with finite
@@ -703,7 +726,13 @@ theorem turbulent_erasure_area_growth_rate_ge
     simCut W C hCap hFresh bridge m_hor hBal_hor hk_hor hTemp_hor hEta_hor hExport_hor
   exact h.2.1.trans h.2.2
 
-/-! ## Section 4: Cosmic Link — Erasure per Hubble Time Bounds Cosmological Horizon Area Growth -/
+/-! ## Section 4: Cosmic Link — Erasure per Hubble Time Bounds Cosmological Horizon Area Growth
+    (Equilibrium Cai–Kim Formulation; cf. Trivedi 2024 arXiv:2407.15231 & Vakili 2026 arXiv:2611.18879)
+
+    Note on relationship to `Unification.SliceVsContainerDelta`: Section 4 assumes equilibrium
+    Cai–Kim balance (`σ_irr = 0`, placing exported cut heat inside `apparentHeatFlux`), whereas
+    `SliceVsContainerDelta` models non-equilibrium horizon entropy production `σ_irr` outside
+    `apparentHeatFlux`. -/
 
 /-- Instantaneous Hubble time `t_H(t) = 1 / H(t)` of a spatially flat FLRW history `U`. -/
 def hubbleTime {pc : PhysicalConstants} (U : FLRWHistory pc) (t : ℝ) : ℝ :=
@@ -968,13 +997,15 @@ Dropping `LedgerBalances` (entering a non-Einstein region) breaks Part 1
 
 Explicit witness:
 - `m := nonEinsteinZeroAreaMeasurer` (`T = 1`, `R = 0`, `ℓ = c = ħ = η = pencil = 1`),
-- `W` = two-sided Bernoulli shift on `ℤ → Bool`, `C` = 1-bit parity cut (`M = Bool`),
+- `W` = two-sided Bernoulli shift on `ℤ → Bool`, `C` = 1-bit clean-overwrite cut (`M = Bool`,
+  `C.u _ o := o`, which genuinely erases 1 memory bit per tick via `stepMemoryErasureBits`),
 - `stepRun` = a valid `RecordPrice.FiniteRegistrarRun Unit m.bath` erasing `1` uniform bit
   at exact Landauer heat `m.bath.kT * ln 2 = ln 2 / (2 π)`.
 
 Then:
 1. `¬ LedgerBalances m`, and Einstein's field equation fails for **every** `Λ : ℝ`.
-2. The cut erases `1` full bit in tick `1 → 2` (`cutTime W C 2 - cutTime W C 1 = 1`),
+2. The cut erases `1` full bit in tick `1 → 2` (`cutTime W C 2 - cutTime W C 1 = 1` and
+   `∀ o, stepMemoryErasureBits C o = 1`),
    with `stepRun.erasedBits = 1` and `m.bath.kT * Real.log 2 ≤ stepRun.totalHeat ≤ m.deltaQ nullVec3`.
 3. Yet the horizon area change is identically zero (`m.deltaA nullVec3 = 0`), strictly below
    `4 * Real.log 2 * measurerPlanckArea m * (cutTime W C 2 - cutTime W C 1)`. -/
@@ -986,7 +1017,7 @@ theorem countermodel_unbalanced_ledger_breaks_area_bound :
         left_inv := fun f => by ext n; simp
         right_inv := fun f => by ext n; simp }
     let W : ReversibleWhole (ℤ → Bool) := ⟨shift⟩
-    let C : FiniteCut (ℤ → Bool) Bool Bool := ⟨fun f => f 0, fun b o => xor b o⟩
+    let C : FiniteCut (ℤ → Bool) Bool Bool := ⟨fun f => f 0, fun _ o => o⟩
     ¬ LedgerBalances m ∧
     (∀ Λ : ℝ,
       m.R - ((1 / 2 : ℝ) * minkowskiTrace m.R) • minkowskiMatrix 3 +
@@ -1217,18 +1248,19 @@ theorem reversible_cut_zero_merges_zero_area {Omega O M : Type*} {d : ℕ}
 
 /-- **Countermodel 5b (concrete witness — `countermodel_reversible_cut_zero_area`):**
 An explicit reversible 1-bit whole (`W.T = Equiv.swap false true` on `Bool`) observed by a
-reversible no-merge cut (`C = ⟨id, fun _ o => o⟩`, `M = Bool`) coupled to the balanced
-`MeasuredSpacetime.vacuumMeasurer` along `nullVec3`:
+genuinely slice-injective (zero-memory-erasure) cut (`C = ⟨id, fun m _ => m⟩`, `M = Bool`)
+coupled to the balanced `MeasuredSpacetime.vacuumMeasurer` along `nullVec3`:
 1. `LedgerBalances vacuumMeasurer` holds.
-2. No histories are ever merged: `foldHistory C false` is injective on `realizedHistories W C t`
-   for every `t ≥ 1` (and trivially at `t = 0`), with `cutTime W C t = 0` for all `t`.
+2. No memory bits are ever erased: `IsSliceInjective C` and `Function.Bijective (jointStep W C)`
+   (with `∀ o, stepMemoryErasureBits C o = 0`), and `cutTime W C t = 0` for all `t`.
 3. There is a zero-heat `CutThermodynamicBridge` matching `vacuumMeasurer.deltaQ nullVec3 = 0`,
    giving zero horizon area change `vacuumMeasurer.deltaA nullVec3 = 0`. -/
 theorem countermodel_reversible_cut_zero_area :
     let W : ReversibleWhole Bool := ⟨Equiv.swap false true⟩
-    let C : FiniteCut Bool Bool Bool := ⟨id, fun _ o => o⟩
+    let C : FiniteCut Bool Bool Bool := ⟨id, fun m _ => m⟩
     LedgerBalances vacuumMeasurer ∧
-    (∀ t : ℕ, Set.InjOn (foldHistory C false) (realizedHistories W C t)) ∧
+    (IsSliceInjective C ∧ Function.Bijective (jointStep W C) ∧
+      ∀ o : Bool, stepMemoryErasureBits C o = 0) ∧
     (∀ t : ℕ, cutTime W C t = 0) ∧
     (∀ t : ℕ, cutTime W C (t + 1) - cutTime W C t = 0) ∧
     (∃ bridge : CutThermodynamicBridge W C Unit vacuumMeasurer.bath,
@@ -1245,25 +1277,18 @@ theorem countermodel_reversible_cut_zero_area :
             rw [← Set.image_univ]
             exact Set.ncard_image_le (Set.toFinite _)
       _ = Fintype.card Bool := by simp
-  have hInj : ∀ t : ℕ, Set.InjOn (foldHistory C false) (realizedHistories W C t) := by
-    intro t
-    cases t with
-    | zero =>
-      rintro h₁ _ h₂ _ _
-      ext i
-      exact Fin.elim0 i
-    | succ t =>
-      rintro _ ⟨w₁, rfl⟩ _ ⟨w₂, rfl⟩ hfold
-      have hlast : W.T^[t] w₁ = W.T^[t] w₂ := by
-        simpa [foldHistory, history, C] using hfold
-      have hw : w₁ = w₂ := (W.T.injective.iterate t) hlast
-      rw [hw]
+  have hSlice : IsSliceInjective C := fun _ _ _ h => h
+  have hBij : Function.Bijective (jointStep W C) :=
+    jointStep_bijective_of_sliceInjective W C hSlice
+  have hZeroMem : ∀ o : Bool, stepMemoryErasureBits C o = 0 :=
+    fun o => stepMemoryErasureBits_eq_zero_of_sliceInjective C hSlice o
   have hQ0 : vacuumMeasurer.deltaQ nullVec3 = 0 := by
     rw [vacuumMeasurer.heat_flux nullVec3 nullVec3_isNull]
     simp [show vacuumMeasurer.T = 0 from rfl, Matrix.zero_mulVec, dotProduct_zero]
   have hRev := reversible_cut_zero_merges_zero_area W C hNoOverflow vacuumMeasurer
     vacuumMeasurer_ledger nullVec3_isNull hQ0
-  exact ⟨vacuumMeasurer_ledger, hInj, hRev.1, hRev.2.1, hRev.2.2.1, hRev.2.2.2⟩
+  exact ⟨vacuumMeasurer_ledger, ⟨hSlice, hBij, hZeroMem⟩,
+    hRev.1, hRev.2.1, hRev.2.2.1, hRev.2.2.2⟩
 
 end
 
@@ -1282,6 +1307,7 @@ end Unification.ErasureIntoGeometry
 #print axioms Unification.ErasureIntoGeometry.finiteRegistrarRun_erasedBits_nonneg
 #print axioms Unification.ErasureIntoGeometry.histCount_le_card_of_cutTime_eq_zero
 #print axioms Unification.ErasureIntoGeometry.no_silent_discard
+#print axioms Unification.ErasureIntoGeometry.no_silent_discard_clean
 #print axioms Unification.ErasureIntoGeometry.no_silent_discard_step
 #print axioms Unification.ErasureIntoGeometry.smarr_half_energy_eq_kT_eta_horizonArea
 #print axioms Unification.ErasureIntoGeometry.measurer_temperature_eq_hawking_kT

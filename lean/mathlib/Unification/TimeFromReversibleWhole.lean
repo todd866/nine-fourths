@@ -8,21 +8,37 @@ import Unification.Metatime
 import Unification.RecordPrice
 
 /-!
-# Time from a Reversible Whole
+# Time, History Compression, and Metatime from a Whole and Finite Cut
 
-A reversible whole is an arbitrary state type `Omega` (with no finiteness or countability
-assumed) equipped with a bijection `T : Omega ≃ Omega`. Nothing in the whole is ever erased:
-every iterate `T^[t]` has a two-sided inverse `T.symm^[t]`, so the whole carries no arrow of
-time of its own.
+A whole is an arbitrary state type `Omega` (with no finiteness or countability assumed).
+Originally written for a bijection `T : Omega ≃ Omega` (`ReversibleWhole`), **virtually every
+combinatorial, clock, and Landauer result in this file uses only the forward map
+`T : Omega → Omega` (`ForwardWhole`)**, and global distinction export (`erased_goes_to_whole`)
+requires only `Function.Injective` (`InjectiveWhole`, allowing a non-surjective metatime whole
+with an intrinsic forward arrow `HasIntrinsicArrow`). Only `whole_has_two_sided_inverse` uses
+`T.symm`.
 
-Time, logical irreversibility, heat, and the arrow belong entirely to a **finite cut** and its
-record: a finite memory `M` (`[Fintype M]`), an observation map `obs : Omega → O`, and an update
-`u : M → O → M` advancing the cut's running record by the joint step
-`(w, m) ↦ (T w, u m (obs w))`.
+**Scope note (Metatime & `cutTime` vs. `C.u`):**
+- **Metatime compatibility:** `Unification.Metatime` models change and an
+  arrow upstream of measurement. Section 6 below explicitly formalizes `ForwardWhole` and
+  `InjectiveWhole` (with witness `metatimeShiftWhole` having `¬ Function.Surjective`, i.e., an
+  intrinsic forward arrow upstream of the cut) and verifies that both `forced_erasure` and
+  `erased_goes_to_whole` hold verbatim without requiring `T.symm`.
+- **`cutTime` ignores `C.u`:** `cutTime W C t := max 0 (log₂(#histories_t) - log₂ |M|)`
+  depends only on `C.obs` and `|M|`, not on the update rule `C.u`. Consequently, both a passive
+  cut (`u m o = m`) and a reversible CNOT parity cut (`u m o = xor m o`) obtain unbounded
+  `cutTime` while having bijective `jointStep`, `IsSliceInjective C`, and zero one-step memory
+  erasure (`stepMemoryErasureBits C o = 0`). `CutThermodynamicBridge` is therefore an explicit
+  physical bridge hypothesis that does not hold for arbitrary `FiniteCut` unless `C.u` actually
+  merges memory states (e.g., clean overwrite).
+
+A **finite cut** consists of a finite memory `M` (`[Fintype M]`), an observation map
+`obs : Omega → O`, and an update `u : M → O → M` advancing the cut's running record by the joint
+step `(w, m) ↦ (T w, u m (obs w))`.
 
 ## Main results
 
-1. **`forced_erasure` (Pigeonhole & logical irreversibility):**
+1. **`forced_erasure` (Pigeonhole & history-compression irreversibility):**
    Whenever the number of distinct length-`t` observation histories realized by the whole is
    unbounded in `t` (`RichHistory`), the cut's record map from realized histories into `M` is
    eventually non-injective. Quantitatively, at every step `t` with nonempty realized histories,
@@ -31,30 +47,26 @@ record: a finite memory `M` (`[Fintype M]`), an observation map `obs : Omega →
    `Function.uncurry C.u : M × O → M` is non-injective (has no left inverse), witnessed by a
    realized step of the whole, with the sharp dichotomy: either a fixed-observation slice
    `m ↦ u m o` is non-injective, or `u` merges distinct observations across `M × O → M`.
-   `slice_injective_rich_witness` exhibits a reversible shift with a 1-bit parity cut where
-   every fixed-`o` slice `m ↦ xor m o` is injective, showing this scope boundary is exact.
-2. **`erased_goes_to_whole` (Global reversibility exports erased distinctions):**
-   If a joint map `F : (Omega × M) ≃ (Omega × M)` is globally bijective while its `M`-component
-   merges two distinct memory states `m₁ ≠ m₂`, then its `Omega`-component distinguishes their
-   images. On any fixed whole state `w`, the entire merged memory fiber injects into `Omega`
-   (`erased_fiber_injects_into_whole`): global reversibility forces erased cut distinctions into
-   the unread whole, where the cut cannot track them.
+   `slice_injective_rich_witness` exhibits a shift with a 1-bit parity cut where every fixed-`o`
+   slice `m ↦ xor m o` is injective, showing this scope boundary is exact.
+2. **`erased_goes_to_whole` (Global injectivity exports erased distinctions):**
+   If a joint map `F : Omega × M → Omega × M` is injective (`erased_goes_to_whole_of_injective`,
+   strictly weaker than `Equiv`) while its `M`-component merges two distinct memory states
+   `m₁ ≠ m₂`, then its `Omega`-component distinguishes their images.
 3. **`landauer_per_merge` (Thermodynamic price per merged bit):**
-   Bridging the cut's merged-bit count `cutTime W C t` to `RecordPrice.FiniteRegistrarRun.erasedBits`
-   via the explicit hypothesis structure `CutThermodynamicBridge` yields
-   `k_B T ln 2 * cutTime W C t ≤ resetHeat` and `k_B T ln 2 * cutTime W C t ≤ totalHeat` directly
-   from `RecordPrice.FiniteRegistrarRun.resetHeat_ge_erasedEntropy` and
-   `RecordPrice.FiniteRegistrarRun.totalHeat_ge_erasedBits`. A direct Second-Law companion
-   (`landauer_per_merge_process`) proves the same `k_B T ln 2 * (log₂ K - log₂ |M|)` floor for a
-   single thermodynamic process compressing `K` equiprobable histories into entropy `≤ ln |M|`.
+   Bridging `cutTime W C t` to `RecordPrice.FiniteRegistrarRun.erasedBits` via the explicit
+   hypothesis structure `CutThermodynamicBridge` yields `k_B T ln 2 * cutTime W C t ≤ resetHeat`
+   and `k_B T ln 2 * cutTime W C t ≤ totalHeat`.
 4. **`arrow_at_the_cut` (Emergent monotone clock & asymmetry):**
-   Defining `cutTime W C t := max 0 (log₂(#histories_t) - log₂ |M|)` gives a nonnegative,
-   monotone clock starting at `0`, lifts to `Metatime.RegisteredClock` (both the intrinsic
-   `cutClock` and, for finite observation alphabets `2 ≤ |O|`, the step-indexed `cutStepClock`),
-   is unbounded (`Tendsto ... atTop atTop`) under richness, is backed by Landauer heat
-   `k_B T ln 2 * cutTime W C t ≤ totalHeat` (so heat is unbounded too), and displays the exact
-   asymmetry: every iterate `T^[t]` of the whole is two-sided invertible, while neither the cut's
-   update nor its post-merge record map admits a left inverse.
+   `cutTime W C t` is nonnegative, monotone, unbounded under `RichHistory`, lifts to
+   `Metatime.RegisteredClock`, and coexists with two-sided invertibility when `W` happens to be a
+   `ReversibleWhole`.
+5. **Section 6 (Metatime / Forward-Only Whole & `cutTime` vs. `C.u` Diagnostics):**
+   Formalizes `ForwardWhole`, `InjectiveWhole`, `HasIntrinsicArrow`, `metatimeShiftWhole`,
+   `forced_erasure_of_forwardWhole`, `IsSliceInjective`, `stepMemoryErasureBits`, and the explicit
+   `passive_cut_unbounded_cutTime_zero_memory_erasure` /
+   `xor_cut_unbounded_cutTime_zero_memory_erasure` counterexamples showing `cutTime` measures
+   history compression rather than local memory erasure unless `C.u` compresses `M`.
 -/
 
 namespace Unification.TimeFromReversibleWhole
@@ -1040,9 +1052,284 @@ theorem arrow_at_the_cut {Cell : Type*} [DecidableEq Cell] [Fintype Cell]
 
 end ArrowAtTheCut
 
+/-! ### Section 6: Metatime (Forward-Only Whole) and `cutTime`-vs.-`C.u` Diagnostics -/
+
+section MetatimeAndSliceDiagnostics
+
+/-- A forward-only evolving whole (`T : Omega → Omega`, no two-sided inverse assumed). -/
+structure ForwardWhole (Omega : Type*) where
+  /-- Forward one-step evolution on the whole. -/
+  T : Omega → Omega
+
+/-- An injective forward-only whole: every state has a unique predecessor along `T`, while `T`
+need not be surjective (`HasIntrinsicArrow`), allowing intrinsic arrow of time / metatime. -/
+structure InjectiveWhole (Omega : Type*) extends ForwardWhole Omega where
+  /-- Injectivity of the whole's forward evolution. -/
+  T_inj : Function.Injective T
+
+/-- Forget the backward inverse of a `ReversibleWhole` to view it as an `InjectiveWhole`. -/
+def ReversibleWhole.toInjectiveWhole {Omega : Type*} (W : ReversibleWhole Omega) :
+    InjectiveWhole Omega where
+  T := W.T
+  T_inj := W.T.injective
+
+/-- Intrinsic forward arrow on an `InjectiveWhole`: forward evolution is injective yet not
+surjective (strictly growing / non-recurrent state progression upstream of any cut). -/
+def HasIntrinsicArrow {Omega : Type*} (W : InjectiveWhole Omega) : Prop :=
+  ¬ Function.Surjective W.T
+
+/-- Distinction export requires ONLY injectivity of the joint map `F : Omega × M → Omega × M`,
+not surjectivity or two-sided `Equiv`: even on an injective metatime whole with an intrinsic arrow,
+any distinction merged in `M` must be exported into `Omega`. -/
+theorem erased_goes_to_whole_of_injective {Omega M : Type*}
+    {F : Omega × M → Omega × M} (hInj : Function.Injective F)
+    {w₁ w₂ : Omega} {m₁ m₂ : M}
+    (hm : m₁ ≠ m₂)
+    (hMerge : (F (w₁, m₁)).2 = (F (w₂, m₂)).2) :
+    (F (w₁, m₁)).1 ≠ (F (w₂, m₂)).1 := by
+  intro hWhole
+  exact hm (congrArg Prod.snd (hInj (Prod.ext hWhole hMerge)))
+
+/-- Concrete injective non-surjective metatime whole on `ℕ → Bool` (one-sided right shift
+prepends `false`, injective yet missing every stream starting with `true`). -/
+def metatimeShiftWhole : InjectiveWhole (ℕ → Bool) where
+  T f n := if n = 0 then false else f (n - 1)
+  T_inj := by
+    intro f g hEq
+    ext n
+    have h := congrFun hEq (n + 1)
+    simpa using h
+
+/-- `metatimeShiftWhole` has a genuine intrinsic forward arrow (`¬ Function.Surjective`). -/
+theorem metatimeShiftWhole_hasIntrinsicArrow : HasIntrinsicArrow metatimeShiftWhole := by
+  intro hSurj
+  obtain ⟨f, hf⟩ := hSurj (fun _ => true)
+  have h0 := congrFun hf 0
+  simp [metatimeShiftWhole] at h0
+
+/-- Observation history realized along a forward-only (possibly dissipative or non-surjective)
+whole `W : ForwardWhole Omega`. -/
+def forwardHistory {Omega O M : Type*} [Fintype M]
+    (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (t : ℕ) (w : Omega) : Fin t → O :=
+  fun i => C.obs (W.T^[i.val] w)
+
+/-- **Pigeonhole erasure does not require `W.T.symm` or even `W.T.injective`:**
+for any `ForwardWhole Omega`, as soon as the realized `t`-step observation histories strictly
+exceed `|M|`, `foldHistory C m₀` fails to be injective on `Set.range (forwardHistory W C t)`. -/
+theorem forced_erasure_of_forwardWhole {Omega O M : Type*} [Fintype M]
+    (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M) {t : ℕ}
+    (hFin : (Set.range (forwardHistory W C t)).Finite)
+    (hCard : Fintype.card M < (Set.range (forwardHistory W C t)).ncard) :
+    ¬ Set.InjOn (foldHistory C m₀) (Set.range (forwardHistory W C t)) := by
+  classical
+  intro hInj
+  let S := hFin.toFinset
+  have hScard : S.card = (Set.range (forwardHistory W C t)).ncard := by
+    simpa [S] using (Set.ncard_eq_toFinset_card _ hFin).symm
+  have hInjS : Set.InjOn (foldHistory C m₀) (S : Set (Fin t → O)) := by
+    simpa [S] using hInj
+  have hle : S.card ≤ Fintype.card M := by
+    rw [← Finset.card_image_of_injOn hInjS]
+    exact Finset.card_le_univ _
+  omega
+
+/-- A finite cut is *slice-injective* if every fixed-observation update `m ↦ C.u m o` is
+injective on `M` (hence bijective on finite `M`, erasing zero bits of prior memory state). -/
+def IsSliceInjective {Omega O M : Type*} [Fintype M] (C : FiniteCut Omega O M) : Prop :=
+  ∀ o : O, Function.Injective (fun m : M => C.u m o)
+
+/-- One-step memory erasure (in bits) at fixed observation `o`: `log₂ |M| - log₂ |range (C.u · o)|`.
+Zero whenever `C.u · o` is injective on finite `M`; equals `log₂ |M|` for a clean overwrite. -/
+noncomputable def stepMemoryErasureBits {Omega O M : Type*} [Fintype M]
+    (C : FiniteCut Omega O M) (o : O) : ℝ :=
+  Real.logb 2 (Fintype.card M : ℝ) -
+    Real.logb 2 ((Set.range (fun m : M => C.u m o)).ncard : ℝ)
+
+/-- Every slice-injective cut has zero one-step memory erasure at every observation `o`. -/
+theorem stepMemoryErasureBits_eq_zero_of_sliceInjective {Omega O M : Type*} [Fintype M]
+    (C : FiniteCut Omega O M) (hSlice : IsSliceInjective C) (o : O) :
+    stepMemoryErasureBits C o = 0 := by
+  have hSurj : Function.Surjective (fun m : M => C.u m o) :=
+    (Finite.injective_iff_surjective).mp (hSlice o)
+  have hRange : Set.range (fun m : M => C.u m o) = Set.univ := hSurj.range_eq
+  unfold stepMemoryErasureBits
+  rw [hRange, Set.ncard_univ, Nat.card_eq_fintype_card, sub_self]
+
+/-- Any slice-injective cut on a `ReversibleWhole` induces a globally **bijective**
+`jointStep W C : Omega × M → Omega × M` (zero physical erasure at the joint level). -/
+theorem jointStep_bijective_of_sliceInjective {Omega O M : Type*} [Fintype M]
+    (W : ReversibleWhole Omega) (C : FiniteCut Omega O M) (hSlice : IsSliceInjective C) :
+    Function.Bijective (jointStep W C) := by
+  have hSliceBij : ∀ o : O, Function.Bijective (fun m : M => C.u m o) :=
+    fun o => (Finite.injective_iff_bijective).mp (hSlice o)
+  constructor
+  · rintro ⟨w₁, m₁⟩ ⟨w₂, m₂⟩ heq
+    have hw : W.T w₁ = W.T w₂ := congrArg Prod.fst heq
+    have hwEq : w₁ = w₂ := W.T.injective hw
+    subst hwEq
+    have hm : C.u m₁ (C.obs w₁) = C.u m₂ (C.obs w₁) := congrArg Prod.snd heq
+    exact Prod.ext rfl ((hSlice _) hm)
+  · rintro ⟨w', m'⟩
+    let w := W.T.symm w'
+    obtain ⟨m, hm⟩ := (hSliceBij (C.obs w)).2 m'
+    refine ⟨(w, m), ?_⟩
+    simp [jointStep, w, hm]
+
+/-- Clean overwrite (`∀ m₁ m₂, C.u m₁ o = C.u m₂ o`) erases all `log₂ |M|` memory bits at `o`. -/
+theorem clean_overwrite_stepMemoryErasureBits {Omega O M : Type*} [Fintype M] [Nonempty M]
+    (C : FiniteCut Omega O M) {o : O} (hConst : ∀ m₁ m₂ : M, C.u m₁ o = C.u m₂ o) :
+    stepMemoryErasureBits C o = Real.logb 2 (Fintype.card M : ℝ) := by
+  obtain ⟨m₀⟩ := ‹Nonempty M›
+  have hRange : Set.range (fun m : M => C.u m o) = {C.u m₀ o} := by
+    ext y
+    constructor
+    · rintro ⟨m, rfl⟩
+      simp [hConst m m₀]
+    · intro hy
+      rw [Set.mem_singleton_iff] at hy
+      exact ⟨m₀, hy.symm⟩
+  unfold stepMemoryErasureBits
+  rw [hRange, Set.ncard_singleton]
+  simp
+
+private def bilateralBoolShiftWhole : ReversibleWhole (ℤ → Bool) where
+  T :=
+    { toFun := fun f n => f (n + 1)
+      invFun := fun f n => f (n - 1)
+      left_inv := fun f => by ext n; simp
+      right_inv := fun f => by ext n; simp }
+
+private theorem bilateralBoolShift_histCount (u : Bool → Bool → Bool) (t : ℕ) :
+    histCount bilateralBoolShiftWhole (⟨fun f => f 0, u⟩ : FiniteCut (ℤ → Bool) Bool Bool) t =
+      2 ^ t := by
+  let W := bilateralBoolShiftWhole
+  let C : FiniteCut (ℤ → Bool) Bool Bool := ⟨fun f => f 0, u⟩
+  have hshift_iter : ∀ (k : ℕ) (f : ℤ → Bool) (n : ℤ), (W.T^[k] f) n = f (n + k) := by
+    intro k
+    induction k with
+    | zero => intro f n; simp
+    | succ k ih =>
+      intro f n
+      rw [Function.iterate_succ_apply',
+        show W.T (W.T^[k] f) n = (W.T^[k] f) (n + 1) from rfl, ih]
+      congr 1
+      push_cast
+      ring
+  have hsurj : realizedHistories W C t = Set.univ := by
+    ext h
+    simp only [Set.mem_univ, iff_true, realizedHistories, Set.mem_range]
+    refine ⟨fun n => if hn : 0 ≤ n ∧ n < (t : ℤ) then h ⟨n.toNat, by omega⟩ else false, ?_⟩
+    ext i
+    simp only [history, C, hshift_iter, zero_add]
+    have hi1 : (0 : ℤ) ≤ (i.val : ℤ) := Nat.cast_nonneg _
+    have hi2 : (i.val : ℤ) < (t : ℤ) := Nat.cast_lt.mpr i.isLt
+    simp [hi1, hi2]
+  unfold histCount
+  rw [hsurj]
+  simp
+
+/-- **Bug witness (`cutTime` ignores `C.u` — passive cut):**
+A completely passive cut (`C.u m o := m`, ignoring all observations) has `IsSliceInjective C`,
+globally bijective `jointStep`, and `stepMemoryErasureBits C o = 0`, yet achieves the exact
+same unbounded `cutTime = t - 1 → +∞` as an erasing cut. -/
+theorem passive_cut_unbounded_cutTime_zero_memory_erasure :
+    let W := bilateralBoolShiftWhole
+    let C : FiniteCut (ℤ → Bool) Bool Bool := ⟨fun f => f 0, fun m _ => m⟩
+    IsSliceInjective C ∧
+    Function.Bijective (jointStep W C) ∧
+    (∀ o : Bool, stepMemoryErasureBits C o = 0) ∧
+    (∀ t : ℕ, 1 ≤ t → cutTime W C t = (t : ℝ) - 1) ∧
+    Tendsto (cutTime W C) atTop atTop := by
+  intro W C
+  have hSlice : IsSliceInjective C := fun _ _ _ h => h
+  have hBij := jointStep_bijective_of_sliceInjective W C hSlice
+  have hZero := fun o => stepMemoryErasureBits_eq_zero_of_sliceInjective C hSlice o
+  have hct : ∀ t : ℕ, 1 ≤ t → cutTime W C t = (t : ℝ) - 1 := by
+    intro t ht
+    unfold cutTime mergedBitsLower
+    rw [bilateralBoolShift_histCount (fun m _ => m) t, Fintype.card_bool]
+    have hlog2 : Real.logb 2 ((2 ^ t : ℕ) : ℝ) = (t : ℝ) := by
+      rw [Nat.cast_pow, Nat.cast_ofNat, Real.logb_pow, Real.logb_self_eq_one one_lt_two, mul_one]
+    have hlogM : Real.logb 2 ((2 : ℕ) : ℝ) = 1 := by
+      rw [Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two]
+    rw [hlog2, hlogM]
+    have hnonneg : (0 : ℝ) ≤ (t : ℝ) - 1 := by
+      have : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+      linarith
+    exact max_eq_right hnonneg
+  refine ⟨hSlice, hBij, hZero, hct, ?_⟩
+  rw [Filter.tendsto_atTop]
+  intro B
+  refine Filter.eventually_atTop.mpr ⟨Nat.ceil (max 1 (B + 2)), fun t ht => ?_⟩
+  have ht1 : 1 ≤ t := by
+    have : (1 : ℝ) ≤ max 1 (B + 2) := le_max_left _ _
+    have hceil : (1 : ℝ) ≤ (Nat.ceil (max 1 (B + 2)) : ℝ) := this.trans (Nat.le_ceil _)
+    have htR : (Nat.ceil (max 1 (B + 2)) : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+    exact_mod_cast (show (1 : ℝ) ≤ (t : ℝ) from hceil.trans htR)
+  rw [hct t ht1]
+  have hB : B + 2 ≤ max 1 (B + 2) := le_max_right _ _
+  have hceilB : B + 2 ≤ (Nat.ceil (max 1 (B + 2)) : ℝ) := hB.trans (Nat.le_ceil _)
+  have htR : (Nat.ceil (max 1 (B + 2)) : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+  linarith
+
+/-- **Bug witness (`cutTime` ignores `C.u` — reversible CNOT parity cut):**
+The XOR parity cut (`C.u m o := xor m o`) likewise has `IsSliceInjective C`, globally bijective
+`jointStep`, and `stepMemoryErasureBits C o = 0`, yet `cutTime W C t = t - 1 → +∞`. -/
+theorem xor_cut_unbounded_cutTime_zero_memory_erasure :
+    let W := bilateralBoolShiftWhole
+    let C : FiniteCut (ℤ → Bool) Bool Bool := ⟨fun f => f 0, fun m o => xor m o⟩
+    IsSliceInjective C ∧
+    Function.Bijective (jointStep W C) ∧
+    (∀ o : Bool, stepMemoryErasureBits C o = 0) ∧
+    (∀ t : ℕ, 1 ≤ t → cutTime W C t = (t : ℝ) - 1) ∧
+    Tendsto (cutTime W C) atTop atTop := by
+  intro W C
+  have hSlice : IsSliceInjective C := by
+    intro o m₁ m₂ h
+    cases o <;> cases m₁ <;> cases m₂ <;> simp_all [C]
+  have hBij := jointStep_bijective_of_sliceInjective W C hSlice
+  have hZero := fun o => stepMemoryErasureBits_eq_zero_of_sliceInjective C hSlice o
+  have hct : ∀ t : ℕ, 1 ≤ t → cutTime W C t = (t : ℝ) - 1 := by
+    intro t ht
+    unfold cutTime mergedBitsLower
+    rw [bilateralBoolShift_histCount (fun m o => xor m o) t, Fintype.card_bool]
+    have hlog2 : Real.logb 2 ((2 ^ t : ℕ) : ℝ) = (t : ℝ) := by
+      rw [Nat.cast_pow, Nat.cast_ofNat, Real.logb_pow, Real.logb_self_eq_one one_lt_two, mul_one]
+    have hlogM : Real.logb 2 ((2 : ℕ) : ℝ) = 1 := by
+      rw [Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two]
+    rw [hlog2, hlogM]
+    have hnonneg : (0 : ℝ) ≤ (t : ℝ) - 1 := by
+      have : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+      linarith
+    exact max_eq_right hnonneg
+  refine ⟨hSlice, hBij, hZero, hct, ?_⟩
+  rw [Filter.tendsto_atTop]
+  intro B
+  refine Filter.eventually_atTop.mpr ⟨Nat.ceil (max 1 (B + 2)), fun t ht => ?_⟩
+  have ht1 : 1 ≤ t := by
+    have : (1 : ℝ) ≤ max 1 (B + 2) := le_max_left _ _
+    have hceil : (1 : ℝ) ≤ (Nat.ceil (max 1 (B + 2)) : ℝ) := this.trans (Nat.le_ceil _)
+    have htR : (Nat.ceil (max 1 (B + 2)) : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+    exact_mod_cast (show (1 : ℝ) ≤ (t : ℝ) from hceil.trans htR)
+  rw [hct t ht1]
+  have hB : B + 2 ≤ max 1 (B + 2) := le_max_right _ _
+  have hceilB : B + 2 ≤ (Nat.ceil (max 1 (B + 2)) : ℝ) := hB.trans (Nat.le_ceil _)
+  have htR : (Nat.ceil (max 1 (B + 2)) : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+  linarith
+
+end MetatimeAndSliceDiagnostics
+
 end Unification.TimeFromReversibleWhole
 
 -- Audit coverage for every theorem in Unification.TimeFromReversibleWhole
+#print axioms Unification.TimeFromReversibleWhole.erased_goes_to_whole_of_injective
+#print axioms Unification.TimeFromReversibleWhole.metatimeShiftWhole_hasIntrinsicArrow
+#print axioms Unification.TimeFromReversibleWhole.forced_erasure_of_forwardWhole
+#print axioms Unification.TimeFromReversibleWhole.stepMemoryErasureBits_eq_zero_of_sliceInjective
+#print axioms Unification.TimeFromReversibleWhole.jointStep_bijective_of_sliceInjective
+#print axioms Unification.TimeFromReversibleWhole.clean_overwrite_stepMemoryErasureBits
+#print axioms Unification.TimeFromReversibleWhole.passive_cut_unbounded_cutTime_zero_memory_erasure
+#print axioms Unification.TimeFromReversibleWhole.xor_cut_unbounded_cutTime_zero_memory_erasure
 #print axioms Unification.TimeFromReversibleWhole.prefixHistory_history
 #print axioms Unification.TimeFromReversibleWhole.jointStep_iterate_eq
 #print axioms Unification.TimeFromReversibleWhole.finiteStepHistories_of_fintype

@@ -50,7 +50,9 @@ noncomputable section
 /-! ### Part 1: Oscillatory Weyl Mode Counting & Universal Rate Balance (Zero Boxes) -/
 
 /-- A `d`-dimensional spectral shell bounded below by infrared wavenumber `kMin` and above by
-    ultraviolet wavenumber `kMax` (no spatial boxes). -/
+    ultraviolet wavenumber `kMax` (no spatial boxes).
+    *(Scope note: `modeCount := (kMax / kMin) ^ d` defines the leading-order
+    scaling exponent directly without deriving Weyl's Laplacian eigenvalue asymptotics.)* -/
 structure WeylBand where
   /-- Spatial dimension `d`. -/
   d : ℕ
@@ -372,7 +374,7 @@ theorem horizon_record_vacuum_density_exact (pc : BlackHole.PhysicalConstants) :
     unfold Cosmology.deSitterPressure
     ring
   refine ⟨hpart1, hpart2, ?_⟩
-  intro Cell Λ hΛ reg hTemp R hBudget
+  intro Cell Λ hΛ reg _hTemp R hBudget
   have hr_pos := Cosmology.deSitterRadius_pos hΛ
   have hvol_pos : 0 < Cosmology.deSitterVolume (Cosmology.deSitterRadius Λ) := by
     unfold Cosmology.deSitterVolume
@@ -696,11 +698,10 @@ theorem overflow_closes_slice_cosmology_loop {Cell : Type*}
 
 /-! ### Part 5: The `9/4` Thermodynamic Floor from the 3D Navier–Stokes Fourier Vertex (`Whole.RecordMatch`)
 
-Derives the `Re^(9/4)`
-Landauer heat floor, the "no-thermodynamic-hole" matrix-multiplication contrapositive, and
-horizon bit-budget overflow directly from the real divergence-free Navier–Stokes vertex
-`Whole.resolvedVertex K` (`Whole.RecordMatch`) + Premise P (`d ≤ R.card`) + Landauer,
-**without assuming `H1.record_resolves_kolmogorov`**. -/
+Derives the `Re^(9/4)` Landauer heat floor, the "no-thermodynamic-hole" matrix-multiplication
+contrapositive, and horizon bit-budget overflow directly from the real divergence-free
+Navier–Stokes vertex `Whole.resolvedVertex K` (`Whole.RecordMatch`) + Premise P (`d ≤ R.card`) +
+Landauer, **without assuming `H1.record_resolves_kolmogorov`**. -/
 
 /-- Exact cubic lower bound on `Whole.retainedCount K`: for `2 ≤ K`, `K³ / 8 ≤ Whole.retainedCount K`. -/
 theorem retainedCount_ge_cube_div_eight {K : ℕ} (hK : 2 ≤ K) :
