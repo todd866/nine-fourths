@@ -260,8 +260,17 @@ structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 fl
       type_of% (Cosmology.friedmann_first_equation_of_registration_and_continuity
         U reg hTemp hBalance)
 
-/-- The later bridges hold for every H1 flow and registrar. -/
-theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
+/-- **Demoted conjunction bundle (`laterBridges_bundle`):**
+    **Conjunction notice:** This theorem constructs the 20-field `Prop`-structure `LaterBridges`
+    by packaging independent bridge theorems (`Quantum`, `InfiniteWhole`, `Metatime`, `Collapse`,
+    `BlackHole`, `Primes`, `Correspondence`, `Synchrony`, `SteadyRegistrar`, `PhaseCascade`,
+    `KerrNewman`, `PageCurve`, `Cosmology`) side by side. Several fields (`evaporation`, `primes`,
+    `fluidQuantum`, `viscosity`, `pairSync`) share zero hypotheses with `flow` or `M_reg`, so no
+    honest single-conclusion chain composes all 20 fields simultaneously.
+
+    For genuine single-conclusion cross-domain chains, see `Unification.Interlock.cut_clock_interlock`
+    and `Unification.InterlockChains`. -/
+theorem laterBridges_bundle {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
     (M_reg : Landauer.MemoryRegistrarModel Cell) (X : Type*) [MetricSpace X] :
     LaterBridges h1 M_reg X where
   quantum := Quantum.galerkin_quantum flow.trunc h1.has_triad
@@ -295,6 +304,9 @@ theorem laterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow
   cosmology hΛ hcap U reg hTemp hBalance :=
     ⟨Cosmology.cosmic_turbulence_reynolds_cap ⟨hΛ, flow, h1, hcap⟩,
       Cosmology.friedmann_first_equation_of_registration_and_continuity U reg hTemp hBalance⟩
+
+@[deprecated laterBridges_bundle (since := "v0.4")]
+alias laterBridges := laterBridges_bundle
 
 /-- The matrix-multiplication slice witness lives inside the skew-Hermitian Zeitlin
 law, using the existing restriction on its three legs. -/
@@ -353,10 +365,16 @@ theorem zeitlin_wholesSync {Cell ι : Type*} [Fintype ι] [DecidableEq ι] {m : 
     ((zeitlin_separatingWitness hZ).of_restriction hres₁)
     ((zeitlin_separatingWitness hZ).of_restriction hres₂)
 
-/-- **The spine.** Under the hypotheses of `Chain.unification` (P through the registrar,
-H1, H2, the named principles), the four bridges of `Chain.unification` hold together with
-the later bridges (5)–(21) for the same turbulent flow and the same registrar. -/
-theorem spine
+/-- **Demoted conjunction bundle (`spine_bundle`):**
+    **Conjunction notice:** This theorem is an `And.intro` bundle conjoining
+    `Chain.unification_bundle` (4 separate bridges) with `LaterBridges` (20 mostly independent
+    bridges spanning primes, Kerr–Newman evaporation, Zeitlin viscosity, Page curves, code timing,
+    and cosmology). No honest single-conclusion derivation requires all of these independent
+    domain hypotheses simultaneously.
+
+    For genuine single-conclusion cross-domain chains satisfying `I1–I3`, see
+    `Unification.Interlock.cut_clock_interlock` and `Unification.InterlockChains`. -/
+theorem spine_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
     [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
@@ -369,15 +387,23 @@ theorem spine
       l.deltaQ x u = (Chain.horizonRegistrar l x).minHeat (Chain.horizonBits l x u))
     {system : Hinge.IntelligentSystem Cell State Shadow} (h2 : Hinge.H2 system)
     (X : Type*) [MetricSpace X] :
-    type_of% (Chain.unification (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits h2) ∧
+    type_of% (Chain.unification_bundle (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits h2) ∧
       LaterBridges h1 M_reg X :=
-  ⟨Chain.unification hn α β hd M_reg h1 ladder s l hClausiusBits h2, laterBridges h1 M_reg X⟩
+  ⟨Chain.unification_bundle hn α β hd M_reg h1 ladder s l hClausiusBits h2,
+    laterBridges_bundle h1 M_reg X⟩
 
-/-- The Zeitlin witness and the spine for the same K41 record.
-The Fourier-specific conclusions still require the indicated mode inclusion for the
-same flow: the commutator block restriction identifies no Galerkin modes or response
-slices of that flow. The supplied Reynolds ladder and H2 keep their own hypotheses. -/
-theorem spine_zeitlin
+@[deprecated spine_bundle (since := "v0.4")]
+alias spine := spine_bundle
+
+/-- **Demoted conjunction bundle (`spine_zeitlin_bundle`):**
+    **Conjunction notice:** This theorem is a 4-way `And.intro` bundle extending `spine_bundle`
+    with `zeitlin_separatingWitness` and `hZ.commutator_restriction`. Because it wraps the
+    independent bridges of `Chain.unification_bundle` and `LaterBridges`, no honest
+    single-conclusion chain consumes all of its hypotheses simultaneously.
+
+    For genuine single-conclusion cross-domain chains, see `Unification.Interlock.cut_clock_interlock`
+    and `Unification.InterlockChains`. -/
+theorem spine_zeitlin_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
     [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
@@ -392,18 +418,26 @@ theorem spine_zeitlin
     {system : Hinge.IntelligentSystem Cell State Shadow} (h2 : Hinge.H2 system)
     (X : Type*) [MetricSpace X] :
     let h1 := hZ.toH1 htriad
-    type_of% (Chain.unification (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits h2) ∧
+    type_of% (Chain.unification_bundle (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits h2) ∧
       LaterBridges h1 M_reg X ∧
       InfiniteWhole.HasSeparatingWitness (InfiniteWhole.zeitlinLaw (2 * m)) ∧
       type_of% (hZ.commutator_restriction) := by
-  obtain ⟨chain, later⟩ := spine (Obs := Obs) hn α β hd M_reg (hZ.toH1 htriad)
+  obtain ⟨chain, later⟩ := spine_bundle (Obs := Obs) hn α β hd M_reg (hZ.toH1 htriad)
     ladder s l hClausiusBits h2 X
   exact ⟨chain, later, zeitlin_separatingWitness hZ, hZ.commutator_restriction⟩
 
-/-- **The spine under `H2Coherent`.** Because `Hinge.h2coherent_implies_h2` projects the restated
-coherent-and-steering hypothesis `H2Coherent` onto `H2`, the entire `Chain.unification` and
-`LaterBridges` conjunction goes through directly from `H2Coherent`. -/
-theorem spine_of_coherent
+@[deprecated spine_zeitlin_bundle (since := "v0.4")]
+alias spine_zeitlin := spine_zeitlin_bundle
+
+/-- **Demoted conjunction bundle (`spine_of_coherent_bundle`):**
+    **Conjunction notice:** This theorem projects `H2Coherent` to `H2` via
+    `Hinge.h2coherent_implies_h2` and returns the full `spine_bundle` conjunction
+    (`Chain.unification_bundle ∧ LaterBridges`). No honest single-conclusion chain consumes all of
+    the independent bridges bundled here simultaneously.
+
+    For genuine single-conclusion cross-domain chains, see `Unification.Interlock.cut_clock_interlock`
+    and `Unification.InterlockChains`. -/
+theorem spine_of_coherent_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow B K M : Type*} {d : ℕ} (hd : 3 ≤ d)
     [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
@@ -419,22 +453,25 @@ theorem spine_of_coherent
     {system : Hinge.IntelligentSystem Cell State Shadow}
     (hc : Hinge.H2Coherent system B K)
     (X : Type*) [MetricSpace X] :
-    type_of% (Chain.unification (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits
+    type_of% (Chain.unification_bundle (Obs := Obs) hn α β hd M_reg h1 ladder s l hClausiusBits
         (Hinge.h2coherent_implies_h2 hc)) ∧
       LaterBridges h1 M_reg X :=
-  spine hn α β hd M_reg h1 ladder s l hClausiusBits (Hinge.h2coherent_implies_h2 hc) X
+  spine_bundle hn α β hd M_reg h1 ladder s l hClausiusBits (Hinge.h2coherent_implies_h2 hc) X
+
+@[deprecated spine_of_coherent_bundle (since := "v0.4")]
+alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
 #print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
 #print axioms Unification.Spine.turbulent_truncation_in_continuum
-#print axioms Unification.Spine.laterBridges
-#print axioms Unification.Spine.spine
+#print axioms Unification.Spine.laterBridges_bundle
+#print axioms Unification.Spine.spine_bundle
 #print axioms Unification.Spine.zeitlin_separatingWitness
 #print axioms Unification.Spine.zeitlin_metatime
-#print axioms Unification.Spine.spine_zeitlin
+#print axioms Unification.Spine.spine_zeitlin_bundle
 #print axioms Unification.Spine.zeitlin_borderRank_ge
 #print axioms Unification.Spine.zeitlin_registration
 #print axioms Unification.Spine.zeitlin_wholesSync
-#print axioms Unification.Spine.spine_of_coherent
+#print axioms Unification.Spine.spine_of_coherent_bundle
