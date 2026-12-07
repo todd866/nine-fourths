@@ -1,0 +1,19 @@
+[package]
+name = "highd-games"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Batch learning and stability in correlated Gaussian two-player games."
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
