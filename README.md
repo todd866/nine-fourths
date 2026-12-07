@@ -62,6 +62,7 @@ Lean 4 checks every theorem from its stated premises using only its three standa
 - **Computation and dequantisation.** No-cancellation matrix multiplication on a 3D nearest-neighbour mesh (Stout, [arXiv:2412.14441](https://arxiv.org/abs/2412.14441)) has turbulence's exact $n^{9/4}$ volume and $n^{3/4}$ time layout, and Maslov's zero-temperature / classical limit lands in a zero-sum-free semiring without additive cancellation, separating it from ring schemes like Strassen's *(added since submission)* (`MeshBridge.lean`, `CancellationMeet.lean`, `Dequantization.lean`, `PhysicalMatMulFloor.lean`). Cuts alone never determine matrix multiplication (`Whole/CutsVsWhole.lean`, `lean/core/NineFourths.lean`).
 - **Entanglement.** Whether a fixed state is entangled or separable depends on the choice of cut; registration at a cut destroys entanglement at Landauer cost, and bipartite shared structure peaks at intermediate coupling *(added since submission)* (`EntanglementSharedStructure.lean`, `MonogamyCHSH.lean`, `Quantum/Entanglement.lean`).
 - **Chemistry and living systems.** One unimodal turnover principle unifies environment-assisted quantum transport (ENAQT), Kramers friction turnover, Marcus electron transfer (including the inverted region), and paid kinetic proofreading *(added since submission)* (`RegistrationAssistedTransport.lean`, `CodesFromCollisions.lean`). Feedback bounds how much heat a steering code can save (`FeedbackBound.lean`); applying this to intelligence is hypothesis H2 ([docs/H2.md](docs/H2.md)).
+- **Multicellular life, surveillance, and ageing.** Coarse-graining semigroup laws, multiscale Sample Entropy profiles, and single-scale underdetermination connected directly to `Whole/CutsVsWhole.lean`; the multicellular contract of somatic restraint and fitness transfer vs. single-axis replicator cheating, marker masquerade (PD-L1 analogue), and integrated counterfactual surveillance; kinetic proofreading error bounds (`q ^ (C * L)`), Landauer registration cost, interactive probing, and graceful degradation under `ε`-forgeable commitments; ageing as declining multiscale complexity with lagging buffered markers and two-sided immunosenescence (**CONJECTURE**); and the **Honest Limit Theorem** proving every computable complexity measure is a gameable readout tied to cuts-vs-whole ([docs/MULTICELLULAR.md](docs/MULTICELLULAR.md), `Unification/Multicellular/{ComplexityProfile,Contract,Surveillance,Ageing,HonestLimit}.lean`).
 - **Primes, horizons, and interlock chains.** Integer factorisation gives a collision-free prime-gas record whose 27-state control moves zeros off the critical line (`Primes.lean`, `PrimeGasControl.lean`). Jacobson's horizon balance and erasure-to-area accounting connect cut erasure to horizon area (`Jacobson.lean`, `Geometry.lean`, `ErasureIntoGeometry.lean`), composed into single-conclusion cross-domain inequalities *(added since submission)* (`Interlock.lean`, `InterlockChains.lean`, `Spine.lean`).
 
 ## What is assumed, and what is proved
@@ -75,7 +76,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-517 Lean files, 12,960 theorems and lemmas, 294,611 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 302 files / 8,865; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
+522 Lean files, 13,051 theorems and lemmas, 297,615 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 307 files / 8,956; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
 <!-- /stats -->
 
 ```sh
@@ -102,13 +103,17 @@ OpenAI's 24 November 2026 result gives $\omega = 9/4$ for division-free circuits
 - **Reader tracks:** [biologists](docs/tracks/BIOLOGISTS.md) · [physicists](docs/tracks/PHYSICISTS.md) · [mathematicians](docs/tracks/MATHEMATICIANS.md) · [sceptics](docs/tracks/SKEPTICS.md) · [illustrated guides](docs/README.md#illustrated-guides) · [module catalogue](docs/CATALOGUE.md) · [changelog](CHANGELOG.md).
 - **Layout:**
   - `lean/core/` — Core Lean 4 proofs (standard library only).
-  - `lean/mathlib/` — Main Lean 4 + Mathlib library (`Whole/`, `Unification/`, `Speculative/`, `Bridges/`, `Vendor/`, [`NeuroImaging/`](lean/mathlib/NeuroImaging/README.md): MR physics and biological physics for neuroimaging in the whole–record ontology, [`Games/`](docs/GAMES.md): finite normal-form games, replicator dynamics, ESS, cyclic RPS, and strategic models).
+  - `lean/mathlib/` — Main Lean 4 + Mathlib library (`Whole/`, `Unification/` including [`Unification/Multicellular/`](docs/MULTICELLULAR.md), `Speculative/`, `Bridges/`, `Vendor/`, [`NeuroImaging/`](lean/mathlib/NeuroImaging/README.md): MR physics and biological physics for neuroimaging in the whole–record ontology, [`Games/`](docs/GAMES.md): finite normal-form games, replicator dynamics, ESS, cyclic RPS, and strategic models).
   - `rust/neuroimaging/` — Rust evaluators checked against the NeuroImaging golden values.
   - `rust/games/`, `rust/state-formation/`, `rust/highd-games/` — Exact-rational game-theory evaluators checked against Lean golden vectors, state-formation Hopf/early-warning simulations, and high-dimensional learning/metatime simulations.
   - `lean/pulse/`, `lean/rh-bridge/`, `lean/omega-bridge/`, `lean/spacetime-bridge/` — BioSystems companion project and bridges to external formalisations.
   - `rust/`, `checks/` — Exact-arithmetic verification scripts in Rust and Python.
   - `docs/`, `guides/`, `paper/`, `note/`, `writeups/` — Module catalogue, premises, bridges, guides, and drafts.
   - `tools/`, `tests/` — Stats/catalogue/workboard scripts, CI selection tests, and preregistered H1 checks.
+
+## Multicellular life, surveillance, and ageing
+
+[`lean/mathlib/Unification/Multicellular/`](lean/mathlib/Unification/Multicellular/) develops the general mathematical physics of multicellularity, surveillance, and senescence on top of `Whole/CutsVsWhole.lean`, `Whole/SeparatingTest.lean`, `Unification/Coherence.lean`, `Unification/Registration.lean`, `Unification/Landauer.lean`, and `Unification/Premises.lean`. Five audited modules cover multiscale complexity profiles (`ComplexityProfile.lean`), the multicellular contract of somatic restraint and fitness transfer vs. single-axis replicator cheating and marker masquerade (`Contract.lean`), kinetic proofreading, interactive probing, Landauer registration cost, and graceful degradation under `ε`-forgeable commitments (`Surveillance.lean`), ageing with lagging buffered markers and two-sided immunosenescence (`Ageing.lean`), and the Honest Limit Theorem showing every computable complexity measure is a gameable readout (`HonestLimit.lean`). See [docs/MULTICELLULAR.md](docs/MULTICELLULAR.md) for the plain-English statement of what is proved, what is assumed, which biological identifications are **CONJECTURE**, and where the formal reading stops.
 
 ## Downstream: 42
 
