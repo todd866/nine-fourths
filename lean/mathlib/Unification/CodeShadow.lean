@@ -288,7 +288,7 @@ noncomputable def cellsWritten {State Record : Type*}
     (R : State →ₗ[ℝ] Record) : ℕ :=
   Module.finrank ℝ (LinearMap.range R)
 
-/-- Asymptotic border-rank scaling hypothesis (`ω = 9/4`, reflecting the paper's excess
+/-- Asymptotic border-rank scaling hypothesis (`ω = 9/4`, reflecting the excess
 `1/4` over the `n^2` cut): a family of wholes of side `n` has border rank `r n` eventually
 bounded below by `C * n^(9/4)` with `C > 0`. -/
 structure NineFourthsScaling (r : ℕ → ℕ) where
@@ -299,7 +299,7 @@ structure NineFourthsScaling (r : ℕ → ℕ) where
   /-- Threshold side length above which the `9/4` lower bound holds. -/
   N₀ : ℕ
   /-- Asymptotic lower bound `r(n) ≥ C * n^(9/4)` for all `n ≥ N₀`
-  (paper hypothesis: matrix-multiplication exponent `ω = 9/4`, excess `1/4` over cut `n^2`). -/
+  (scaling hypothesis: matrix-multiplication exponent `ω = 9/4`, excess `1/4` over cut `n^2`). -/
   lower_bound : ∀ n ≥ N₀, C * (n : ℝ) ^ ((9 : ℝ) / 4) ≤ (r n : ℝ)
 
 /-! ### Section 3: Code-Forming Layer and Timeless Rate-Independence (H2, D1) -/

@@ -7,7 +7,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-Mathematical facts deciding reviewers' objections to the paper.
+Mathematical facts deciding structural questions on gauge invariance, scaling, polarisation, and triangle cancellation.
 
 - Rung 1: Gauge equivalence of nonzero pair arrays (`ClockEquiv`) is determined by
   the diagonal entries and the triangle products through base part `0`, while

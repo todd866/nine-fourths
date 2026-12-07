@@ -75,7 +75,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-517 Lean files, 12,951 theorems and lemmas, 294,346 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 302 files / 8,856; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
+517 Lean files, 12,960 theorems and lemmas, 294,611 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 302 files / 8,865; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
 <!-- /stats -->
 
 ```sh
@@ -109,6 +109,10 @@ OpenAI's 24 November 2026 result gives $\omega = 9/4$ for division-free circuits
   - `rust/`, `checks/` — Exact-arithmetic verification scripts in Rust and Python.
   - `docs/`, `guides/`, `paper/`, `note/`, `writeups/` — Module catalogue, premises, bridges, guides, and drafts.
   - `tools/`, `tests/` — Stats/catalogue/workboard scripts, CI selection tests, and preregistered H1 checks.
+
+## Downstream: 42
+
+Nine fourths is the mathematical and physical spine of the programme. [42](https://github.com/todd866/42) is the downstream ethical, legal, political, and religious layer built on top of it, importing these foundation modules as a Lake dependency pinned to tagged nine-fourths releases.
 
 ## Licence
 

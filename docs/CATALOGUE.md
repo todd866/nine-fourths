@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **517 files**, **12,951 theorems and lemmas**, **294,346 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **517 files**, **12,960 theorems and lemmas**, **294,611 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 302 files, 8,856 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 302 files, 8,865 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -45,7 +45,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 - [`HigherOrder.lean`](../lean/mathlib/Whole/HigherOrder.lean) (39 theorems) — A homogeneous polynomial of degree `r` has one coefficient per multi-index of total degree `r`. A vector-valued polynomial also has an output index. These coordinates model `V ⊗ Sym^r(V*)` over the reals.
 - [`K41RecordSide.lean`](../lean/mathlib/Whole/K41RecordSide.lean) (5 theorems) — K41 Cascade Balance and the `ω = 9 / 4` Record-Side Match — For a positive real cutoff family `K` and effective transfer rate `γ` (bracket flux divided by shell energy in units of `ν k₀²`), the normalized K41...
 - [`NoPointwiseLaw.lean`](../lean/mathlib/Whole/NoPointwiseLaw.lean) (4 theorems) — Support module.
-- [`Objections.lean`](../lean/mathlib/Whole/Objections.lean) (17 theorems) — Mathematical facts deciding reviewers' objections to the paper.
+- [`Objections.lean`](../lean/mathlib/Whole/Objections.lean) (17 theorems) — Mathematical facts deciding structural questions on gauge invariance, scaling, polarisation, and triangle cancellation.
 - [`RecordFourier.lean`](../lean/mathlib/Whole/RecordFourier.lean) (14 theorems) — The finite Leray-projected vertex, its quadrature and single-mode curl.
 - [`RecordGrid.lean`](../lean/mathlib/Whole/RecordGrid.lean) (7 theorems) — Characters and real-data interpolation on a finite rectangular Fourier grid.
 - [`RecordMatch.lean`](../lean/mathlib/Whole/RecordMatch.lean) (24 theorems) — The retained-plane diagonal embedding and inversion of the matrix rank exponent.
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (302 files, 8,856 theorems/lemmas, 201,528 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (302 files, 8,865 theorems/lemmas, 201,793 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -108,7 +108,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ClockTraceCounting.lean`](../lean/mathlib/Unification/ClockTraceCounting.lean) (12 theorems) — Counting logarithmic clock modes — The positive labels are `1,…,N`, including the stationary mode at label one. A record with a nonzero component at each distinct energy can see all these frequencies.
 - [`Clocks.lean`](../lean/mathlib/Unification/Clocks.lean) (48 theorems) — Clocks, Shift Invariance, and Orbit Sections — Formalization of Assignment A (`Clocks.lean`) for the unification library:
 - [`ClosureRigidity.lean`](../lean/mathlib/Unification/ClosureRigidity.lean) (49 theorems) — Closure Rigidity on the Sphere: Every Structure-Preserving Closure Is Zeitlin's and Pays `ω` — This module formalizes the complexity chain and delimiting counterexamples answering the objection that the `N^ω`...
-- [`CodeOrigin.lean`](../lean/mathlib/Unification/CodeOrigin.lean) (14 theorems) — The first code at capacity — Paper 119 starts with coherence. Life's first mark is coherence. Codes form at the boundary of a coherent chemistry once its interior fills, without assuming a replicator.
+- [`CodeOrigin.lean`](../lean/mathlib/Unification/CodeOrigin.lean) (14 theorems) — The first code at capacity — Life's first mark is coherence. Codes form at the boundary of a coherent chemistry once its interior fills, without assuming a replicator.
 - [`CodeShadow.lean`](../lean/mathlib/Unification/CodeShadow.lean) (39 theorems) — Code-Forming Shadow Layer and Resistance to Decoherence — This module formalizes how a high-dimensional whole with nonzero triangle content...
 - [`CodeTiming.lean`](../lean/mathlib/Unification/CodeTiming.lean) (44 theorems) — Timing of a thresholded code layer — Metric speed, positive supplied change, and the counting and heat interfaces used by the core bridges.
 - [`CodesFromCollisions.lean`](../lean/mathlib/Unification/CodesFromCollisions.lean) (47 theorems) — Codes from Collisions: Chemical Registers, Template Replication, Error Threshold, and Phase Alignment — This module extends the spine...
@@ -320,7 +320,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`StateFormation/Signature.lean`](../lean/mathlib/Unification/StateFormation/Signature.lean) (22 theorems) — State formation: critical slowing down as the operational signature — In the consumer–resource model of `Unification.StateFormation.Cycles`, as individuals holding extracting roles tighten the legible layer...
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.
 - [`StationaryWholeClock.lean`](../lean/mathlib/Unification/StationaryWholeClock.lean) (57 theorems) — Problem of Time as a Feature: Change Without Landauer Time vs. Registered Clocks — Formalizes the distinction between reversible change in a whole and thermodynamic clock time at a finite cut: the whole...
-- [`SteadyRegistrar.lean`](../lean/mathlib/Unification/SteadyRegistrar.lean) (21 theorems) — Steady registration: the heat bound and its scope — Referee point (c): "A lower bound on arithmetic operations does not by itself establish an equal lower bound on bits irreversibly discarded...
+- [`SteadyRegistrar.lean`](../lean/mathlib/Unification/SteadyRegistrar.lean) (21 theorems) — Steady registration: the heat bound and its scope — A lower bound on arithmetic operations does not by itself establish an equal lower bound on bits irreversibly discarded under reversible computation; we...
 - [`StosszahlFromErasure.lean`](../lean/mathlib/Unification/StosszahlFromErasure.lean) (55 theorems) — Deriving the Stosszahlansatz Bridge from Forced Erasure at a Marginal Cut — Replaces the postulated `MovingSurfaceArrow.StosszahlansatzBridge` with a theorem derived from first principles...
 - [`SupportUncertainty.lean`](../lean/mathlib/Unification/SupportUncertainty.lean) (9 theorems) — Discrete support uncertainty — For a nonzero function on `ZMod N`, the product of the position and Fourier support sizes is at least `N`. See D. L. Donoho and P. B.
 - [`Synchrony.lean`](../lean/mathlib/Unification/Synchrony.lean) (37 theorems) — Synchronisation as a physical process, with a silent record channel — Referee point (b): "syncRecord is defined as the empty set ...
@@ -335,7 +335,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThermalTraceRigidity.lean`](../lean/mathlib/Unification/ThermalTraceRigidity.lean) (11 theorems) — Integer trace weights and the charge lattice — The input is the real positive-type Gram kernel of signed charge multiplicities.
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (8 theorems) — Threshold records — There is no "noise" in a biological system. What an analyst calls noise is the variation a particular registration discards ("noise is registration residue").
-- [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (118 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
+- [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (127 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
 - [`TimeRecordMobius.lean`](../lean/mathlib/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
 - [`TimeRecordWeights.lean`](../lean/mathlib/Unification/TimeRecordWeights.lean) (16 theorems) — Connected weights of time records with finite energy degeneracies — A state of the positive bare ladder has energy log k. A sector with shift log m gives label n = m k.
 - [`TorusArithmeticShells.lean`](../lean/mathlib/Unification/TorusArithmeticShells.lean) (11 theorems) — Arithmetic shells of the centered torus Laplacian — The centered Fourier basis labels the spectrum by squared lengths of lattice vectors.

@@ -5,7 +5,7 @@ import Mathlib.Data.Nat.Log
 /-!
 # The first code at capacity
 
-Paper 119 starts with coherence. Life's first mark is coherence. Codes form at the
+Life's first mark is coherence. Codes form at the
 boundary of a coherent chemistry once its interior fills, without assuming a replicator.
 In this finite account the shadow returns to its representative, and a code can retain
 a summary when the interior can no longer carry every history. The heat comparison

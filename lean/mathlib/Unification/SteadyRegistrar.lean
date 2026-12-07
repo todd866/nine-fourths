@@ -10,11 +10,9 @@ import Unification.Registration
 /-!
 # Steady registration: the heat bound and its scope
 
-Referee point (c): "A lower bound on arithmetic operations does not by itself establish an equal
-lower bound on bits irreversibly discarded (reversible computation). Either justify the
-irreversible information loss or scope the conclusion to the registrar architecture."
-
-We scope it. A *registrar* holds its records in a finite memory of `C` cells and keeps writing.
+A lower bound on arithmetic operations does not by itself establish an equal lower bound
+on bits irreversibly discarded under reversible computation; we scope the conclusion to
+the registrar architecture. A *registrar* holds its records in a finite memory of `C` cells and keeps writing.
 A record is the only copy of the registered event (the event source has moved on), so a cell
 holding a record can be made blank again only by erasing it (`reset`); writing onto an occupied
 cell is not allowed (an overwrite destroys the old record and is itself an erasure, so it is
