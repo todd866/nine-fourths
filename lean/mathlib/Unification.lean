@@ -237,3 +237,5 @@ import Unification.CondensateSurface
 import Unification.NeuroMeasure
 import Unification.ResistanceWhole
 import Unification.TripodElectrical
+import Unification.Engine.Performativity
+import Unification.Engine.PublicPrediction
