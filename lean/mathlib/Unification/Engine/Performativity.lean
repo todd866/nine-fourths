@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Ian Todd. All rights reserved.
-Released under MIT license as described in the file LICENSE.
+Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -23,7 +23,7 @@ Mathematical Economics* **1**(1), 67–96 (DOI `10.1016/0304-4068(74)90037-8`),
 and Robert J. Aumann (1987), "Correlated Equilibrium as an Expression of
 Bayesian Rationality," *Econometrica* **55**(1), 1 (DOI `10.2307/1911154`).
 
-Economics supplies rules for games that individuals can play,
+Author's thesis: economics supplies rules for games that individuals can play,
 not necessarily the only game individuals can play.
 
 Players throughout are **individuals** (`i : ι`), never firms, states, or
@@ -47,7 +47,7 @@ groups treated as unitary agents.
    incompatible theories are self-fulfilling and the game is an engine
    (`multiple_strict_eq_engine`). Instantiated unconditionally on a concrete
    two-individual coordination game (`conventionGame_is_engine`).
-3. **Identification failure (off-equilibrium non-identifiability).** Predictive success of
+3. **Identification failure (connection to `Games.Papers.GameTheoreticFalsifiability`).** Predictive success of
    a published theory does *not* identify that its game has a unique
    equilibrium (`predictive_success_does_not_identify_unique_eq`), nor that
    its payoff structure is the only game compatible with the observed play
@@ -437,7 +437,7 @@ theorem dominanceGame_unique_eq :
 /-!
 ## Corollary: the identification failure
 
-In high-dimensional strategic games,
+In `Games.Papers.GameTheoreticFalsifiability`,
 realized action records fail to identify the underlying strategic object
 because counterfactual moves and alternative equilibria are absent from the
 realized trace. Here is the exact performativity corollary:
@@ -475,7 +475,7 @@ theorem predictive_success_does_not_identify_unique_eq :
   · intro i
     simp [dominanceGame, conventionGame, allFalse]
 
-/-- **General off-equilibrium non-identifiability (structural form).**
+/-- **General off-equilibrium non-identifiability.**
 Any observation map `obs` that records only the realized profile `s*` and the
 payoffs realized at `s*` is non-injective on the space of games: specifically,
 `dominanceGame` and `conventionGame` have identical realized profile and

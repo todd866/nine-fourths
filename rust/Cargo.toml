@@ -1,6 +1,6 @@
 [workspace]
-members = [".", "neuroimaging"]
-default-members = [".", "neuroimaging"]
+members = [".", "neuroimaging", "games", "state-formation", "highd-games"]
+default-members = [".", "neuroimaging", "games", "state-formation", "highd-games"]
 
 [package]
 name = "turbulence_ninefourths_sim"
