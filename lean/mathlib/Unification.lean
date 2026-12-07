@@ -259,3 +259,8 @@ import Unification.Moonshine.NineFourthsGraded
 import Unification.Complexity.Source
 import Unification.Complexity.Tracking
 import Unification.Complexity.Shattering
+import Unification.Multicellular.ComplexityProfile
+import Unification.Multicellular.Contract
+import Unification.Multicellular.Surveillance
+import Unification.Multicellular.Ageing
+import Unification.Multicellular.HonestLimit
