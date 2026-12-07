@@ -187,7 +187,7 @@ theorem readout_error_antitone_in_d {D d₁ d₂ : ℕ} (hD : 0 < D) {σy ρ : �
   · subst h1
     by_cases h2 : d₂ = 0
     · subst h2; exact le_rfl
-    · rw [readoutErrorFloor, if_neg h2, readoutErrorFloor, if_pos rfl]
+    · rw [readoutErrorFloor, ite_eq_right h2, readoutErrorFloor, ite_eq_left rfl]
       apply le_trans (min_le_left _ _)
       unfold mseWithGroup
       have hdiv : (((D - min (d₂ - 1) D : ℕ) : ℝ) / (D : ℝ)) ≤ 1 := by
@@ -201,7 +201,7 @@ theorem readout_error_antitone_in_d {D d₁ d₂ : ℕ} (hD : 0 < D) {σy ρ : �
         unfold betweenVariance withinSpreadSq; ring
       linarith
   · have h2 : d₂ ≠ 0 := by omega
-    rw [readoutErrorFloor, if_neg h2, readoutErrorFloor, if_neg h1]
+    rw [readoutErrorFloor, ite_eq_right h2, readoutErrorFloor, ite_eq_right h1]
     exact min_le_min hwg_mono hng_mono
 
 end ReadoutErrorFloor
@@ -465,7 +465,7 @@ theorem sampleEntropy_pos_of_lt {N m : ℕ} {r : ℝ} {y : ℕ → ℝ}
   unfold sampleEntropy
   dsimp only
   have ha0 : templateMatchCountA N m r y ≠ 0 := Nat.ne_of_gt ha
-  rw [if_neg ha0]
+  rw [ite_eq_right ha0]
   apply Real.log_pos
   have hapos : (0 : ℝ) < (templateMatchCountA N m r y : ℝ) := Nat.cast_pos.mpr ha
   rw [one_lt_div hapos]
@@ -760,7 +760,7 @@ theorem single_axis_bounded_deviation_collapses_at_coarse_scales
         have hmean_diff : |coarseGrain τ x i - empiricalMean N (coarseGrain τ x)| ≤
             4 * B / (τ : ℝ) := by
           unfold empiricalMean
-          rw [if_neg hN]
+          rw [ite_eq_right hN]
           have hrew : coarseGrain τ x i - (∑ j ∈ Finset.range N, coarseGrain τ x j) / (N : ℝ) =
               (∑ j ∈ Finset.range N, (coarseGrain τ x i - coarseGrain τ x j)) / (N : ℝ) := by
             rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
@@ -875,19 +875,19 @@ theorem same_fine_distribution_different_coarse_profile :
   have hmean_alt : empiricalMean 8 (coarseGrain 1 alternatingReal) = 1 / 2 := by
     rw [coarseGrain_one]
     unfold empiricalMean
-    rw [if_neg (by decide : (8 : ℕ) ≠ 0)]
+    rw [ite_eq_right (by decide : (8 : ℕ) ≠ 0)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, alternatingReal]
     norm_num
   have hmean_str : empiricalMean 8 (coarseGrain 1 structuredReal) = 1 / 2 := by
     rw [coarseGrain_one]
     unfold empiricalMean
-    rw [if_neg (by decide : (8 : ℕ) ≠ 0)]
+    rw [ite_eq_right (by decide : (8 : ℕ) ≠ 0)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, structuredReal]
     norm_num
   have hdisp_alt : empiricalDispersion 8 (coarseGrain 1 alternatingReal) = 1 / 4 := by
     rw [coarseGrain_one]
     unfold empiricalDispersion
-    rw [if_neg (by decide : (8 : ℕ) ≠ 0)]
+    rw [ite_eq_right (by decide : (8 : ℕ) ≠ 0)]
     have hm : empiricalMean 8 alternatingReal = 1 / 2 := by
       simpa [coarseGrain_one] using hmean_alt
     rw [hm]
@@ -896,7 +896,7 @@ theorem same_fine_distribution_different_coarse_profile :
   have hdisp_str : empiricalDispersion 8 (coarseGrain 1 structuredReal) = 1 / 4 := by
     rw [coarseGrain_one]
     unfold empiricalDispersion
-    rw [if_neg (by decide : (8 : ℕ) ≠ 0)]
+    rw [ite_eq_right (by decide : (8 : ℕ) ≠ 0)]
     have hm : empiricalMean 8 structuredReal = 1 / 2 := by
       simpa [coarseGrain_one] using hmean_str
     rw [hm]
@@ -921,13 +921,13 @@ theorem same_fine_distribution_different_coarse_profile :
       simp only [Finset.sum_range_succ, Finset.sum_range_zero, structuredReal] <;> norm_num
   have hmean2_str : empiricalMean 4 (coarseGrain 2 structuredReal) = 1 / 2 := by
     unfold empiricalMean
-    rw [if_neg (by decide : (4 : ℕ) ≠ 0)]
+    rw [ite_eq_right (by decide : (4 : ℕ) ≠ 0)]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
       hstr_c2.1, hstr_c2.2.1, hstr_c2.2.2.1, hstr_c2.2.2.2]
     norm_num
   have hdisp2_str : empiricalDispersion 4 (coarseGrain 2 structuredReal) = (1 : ℝ) / 8 := by
     unfold empiricalDispersion
-    rw [if_neg (by decide : (4 : ℕ) ≠ 0), hmean2_str]
+    rw [ite_eq_right (by decide : (4 : ℕ) ≠ 0), hmean2_str]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
       hstr_c2.1, hstr_c2.2.1, hstr_c2.2.2.1, hstr_c2.2.2.2]
     norm_num
