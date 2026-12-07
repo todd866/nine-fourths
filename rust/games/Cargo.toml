@@ -1,0 +1,13 @@
+[package]
+name = "games"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Finite normal-form games, replicator dynamics, Rock-Paper-Scissors regimes, and exit/enclosure/seasonal game choice checked against Lean 4."
+license = "MIT"
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

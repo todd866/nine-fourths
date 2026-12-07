@@ -13,6 +13,15 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unificati
 | [Thermodynamics of clock records](CLOCK_THERMODYNAMICS.md) | Hidden cycle dissipation from signed turns and elapsed time, erasure with retained phase records, and a work test for two prime-gas preparations. Built with Lean 4.36.0. | `ClockTickDirection`, `ClockHiddenCurrent`, `ClockMixerReset`, `ClockPassivity` |
 | [Scale and nested clocks](SCALE.md) | Cell counts at a given resolution, joint periods of ideal oscillators, and clock-invariant readouts | `Unification/Scale.lean` |
 | [Clock-invariant patterns and ingression](PLATONIC.md) | Levin’s hypotheses as model statements about loop polynomials, thresholded writes and heat bounds | `Speculative/Platonic.lean` |
+| [Games and evolutionary stability](GAMES.md) | Finite normal-form games, von Neumann minimax, replicator dynamics, ESS, potential games, cyclic RPS regimes, shared Lyapunov bridge to `Unification`, and eight strategic models | `Games.lean`, `Games/*.lean`, `Games/Papers/*.lean` |
+| [Costly signalling](COSTLY_SIGNALLING.md) | Classical separating/pooling and cheap-talk bridges, self-opaque senders, sunk-cost commitments, and Landauer write accounting | `Unification/Signalling/*.lean` |
+| [Biological anthropology](ANTHRO.md) | Multilevel Price equation, nested `Finpartition` chains, scaling-ratio sensitivity, error management theory, and recognition heuristics | `Unification/Anthro/*.lean` |
+| [Camera vs. engine economics](ENGINE.md) | Public prediction fixed points, Aumann correlated equilibrium performativity, identification failure, exit-bounded extraction, enclosure, and seasonal switching | `Unification/Engine/*.lean` |
+| [State formation](STATE_FORMATION.md) | Short-run vs. sustainable yield, Rosenzweig–MacArthur Hopf destabilization, discrete lag shift, and critical slowing down ([simulation report](STATE_FORMATION_SIM.md)) | `Unification/StateFormation/*.lean` |
+| [Alignment games](ALIGNMENT_GAMES.md) | Faithful finite readout cardinality bounds, block rates, coordinate-projection Goodhart reversal, and explicit biological-reach conjectures | `Unification/Alignment/Readout.lean` |
+| [Complexity as dimensionality](COMPLEXITY_DIMENSION.md) | Finite vs. infinite problem sources, fixed-vs.-growing dimension scaling, conjugate tracking with single readout registration, and overlap-gap shattering vs. convex walkability | `Unification/Complexity/*.lean` |
+| [Moonshine and the nine-fourths question](MOONSHINE.md) | Graded dimension series, $j$-function coefficients, McKay identities, super-polynomial partition growth, and graded cascade counts | `Unification/Moonshine/*.lean` |
+| [High-dimensional games simulation](HIGHD_GAMES_SIM.md) | Galla–Farmer learning phase boundary, observer resolution ladder, single-coordinate RPS exploitability, and reversible internal wholes with silent metatime | `rust/highd-games/` |
 
 ## Illustrated guides
 
