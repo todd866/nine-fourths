@@ -17,30 +17,34 @@ import Unification.OpenAI94.Ports
 This module formalizes Targets 2, 3, and 4 of the audit of Section 4 (`build/list.tex`) of
 OpenAI's preprint *The matrix multiplication exponent is nine fourths* (24 Nov 2026):
 
-1. **Target 2 — Explicit Companion Imports & Section 4 Proof Skeleton:**
-   States every companion result imported in Section 4 as a named `Prop`:
+1. **Target 2 — Named Companion Premises & Conditional Section 4 Proof Skeleton:**
+   States every unproved companion result imported in Section 4 as an explicit named premise (`Prop`):
    - `Import_oaP_ProductTheorem` (`[oaP]` Theorem `prod:main`)
-   - `Import_oaP_GraphEntropyBound` (`[oaP]` Corollary `cor:graph-entropy`)
-   - `Import_oaG_OracleDescent` (`[oaG]` Proposition `prop:oracle-descent`)
+   - `Import_oaP_GraphEntropyBound` (`[oaP]` Corollary `cor:graph-entropy`, with explicit pair-mass bound `μ.prob p ≤ 1 / (r * q)`)
+   - `Import_oaG_OracleDescentWithSubstitution` (`[oaG]` Proposition `prop:oracle-descent`)
    - `Import_oaP_ExactBatchLowerBound` (`[oaP]` Theorem `thm:batches`)
    together with the explicit local Section 4 bridges (`Section4_TwoListTagReduction`,
-   `Section4_SpectralPriceMonotonicity`, `Section4_BilinearMinimax`).
+   `Section4_RoutingMinimaxBridge`).
    Proves:
-   - The core Markov + conditioning + Cauchy-Schwarz step of Lemma 4.1 (`minimax_to_l1_lower_bound`).
-   - Lemma 4.1 (`lemma_4_1_from_no_ports`) from the no-ports companion imports.
-   - The no-ports branch of Theorem 2.2 (`theorem_2_2_no_ports`) for every `0 < σ < 1/2`.
-   - The with-ports branch of Theorem 2.2 (`theorem_2_2_with_ports`) via the exact `L`-step
-     descent iteration (`descent_recurrence_bound`), **sharpening** Section 4.3's exponent from
-     `min(a/4, b*δ/4, 1/4)` to **every `0 < σ < a`** (eliminating `δ, ξ` from the upper cap
-     by choosing `b` sufficiently large).
-   - Theorem 2.2 (`theorem_2_2_from_section4_chain`) via the `FieldHasPorts` case split.
+   - Unconditionally: the core Markov + conditioning + Cauchy-Schwarz step of Lemma 4.1
+     (`minimax_to_l1_lower_bound`) and trivalent size-vs-volume equivalence (`trivalent_size_volume_equiv`).
+   - Conditionally on the named premises:
+     - Lemma 4.1 (`lemma_4_1_tag_lower_bound`) in the no-ports branch.
+     - The no-ports branch of Theorem 2.2 (`theorem_2_2_no_ports`) for every `0 < σ < 1/2`.
+     - The with-ports branch of Theorem 2.2 (`theorem_2_2_with_ports`) via the exact `L`-step
+       descent iteration (`geometric_recurrence_bound`, `geometric_recurrence_le`,
+       `with_ports_descent_iter`), sharpening Section 4.3's exponent from
+       `min(a/4, b*δ/4, 1/4)` to every `0 < σ < a` (eliminating `δ, ξ` from the upper cap
+       by choosing `b` sufficiently large).
+     - Theorem 2.2 (`theorem_2_2_from_section4_chain`) via the `ClassHasPorts` case split.
 
-2. **Target 3 — Explicit Constants (`σ(F_2)`):**
-   - `explicit_sigma_no_ports`: in the no-ports branch, `σ = 1/3` (and every `σ < 1/2`) works.
-   - `explicit_sigma_with_ports`: in the with-ports branch with oracle-descent exponent `a > 0`,
-     `σ = a / 2` (and every `σ < a`) works.
-   - `explicit_sigma_from_oracle_exponent`: unconditionally across the case split,
-     `σ = min (a / 2) (1 / 3)` works.
+2. **Target 3 — Conditional Explicit Constants (`σ(F_2)`):**
+   - `explicit_sigma_no_ports`: conditional on `¬ ClassHasPorts C` and the no-ports premises,
+     `σ = 1/3` (and every `σ < 1/2`) works.
+   - `theorem_2_2_with_ports`: conditional on `ClassHasPorts C` and the with-ports premises
+     with oracle-descent exponent `a > 0`, every `0 < σ < a` (e.g. `a / 2`) works.
+   - `explicit_sigma_from_oracle_exponent`: conditional on all Section 4 named premises,
+     `σ = min (a / 2) (1 / 3)` works across both branches of the case split.
 
 3. **Target 4 — Lemma 4.1 `Ω(r √(log q))` vs `Ω(r log q)` Barrier:**
    - `lemma_4_1_l2_to_l1_barrier`: formally proves that any argument using only the `L^1` price
@@ -266,30 +270,32 @@ def Import_oaP_ProductTheorem (C : Set HadamardSpaceData) : Prop :=
         ∃ X ∈ M, ∃ x : ι → X.Carrier,
           ∀ p, lam * D₁ p + (1 - lam) * D₂ p = X.dist (x p.1) (x p.2) ^ 2
 
-/-- **Companion Import 2 — `[oaP]` Corollary `cor:graph-entropy` (`entropy.tex` lines 436–448)**:
+/-- **Companion Named Premise 2 — `[oaP]` Corollary `cor:graph-entropy` (`entropy.tex` lines 436–448)**:
 In any Hadamard class `M` without ports, if pair laws `ν, α` on a finite set (with undirected
 support of `α` having max degree `d_max ≥ 2`) satisfy `E_ν[d^2] ≤ β E_α[d^2]` for all placements
 in `M`, then the conditional entropy satisfies `H_ν(Y | X) ≤ C_ent * (1 + β) * log_2(d_max)`.
 Here we state it directly in the uniform-destination form used in `list.tex` lines 98–107:
-for every `ν ≤ 2μ` where every pair has `μ`-mass `≤ 1/(r*q)` (so `H_ν(Y | X) ≥ log_2(q / 2)`),
-there exists a placement in `M` with `E_α[d^2] ≤ 1` and `E_ν[d^2] ≥ (log_2(q / 2)) / (C_ent * log_2(d_max)) - 1`. -/
+given `1 ≤ r`, `2 ≤ q`, `2 ≤ d_max`, and a demand pair law `μ` whose pairs each have
+mass `μ.prob p ≤ 1 / (r * q)` (so `H_ν(Y | X) ≥ log_2(q / 2)` for every `ν ≤ 2μ`),
+for every `ν ≤ 2μ` there exists a placement in `M` with `E_α[d^2] ≤ 1` and
+`E_ν[d^2] ≥ (log (q / 2)) / (C_ent * log d_max) - 1`. -/
 def Import_oaP_GraphEntropyBound : Prop :=
   ∃ C_ent : ℝ, 0 < C_ent ∧
     ∀ (M : Set HadamardSpaceData), ¬ ClassHasPorts M →
-      ∀ (_r q d_max : ℕ) (_h2 : 2 ≤ d_max) (_hq : 2 ≤ q)
-        (ι : Type) [Fintype ι] (μ α : FinitePairLaw ι),
-        -- Every pair has μ-mass at most 1 / (r * q), and first marginal has support size ≤ r:
+      ∀ (r q d_max : ℕ), 1 ≤ r → 2 ≤ d_max → 2 ≤ q →
+        ∀ (ι : Type) [Fintype ι] (μ α : FinitePairLaw ι),
+        (∀ p : ι × ι, μ.prob p ≤ 1 / ((r : ℝ) * (q : ℝ))) →
         (∀ ν : FinitePairLaw ι, (∀ p, ν.prob p ≤ 2 * μ.prob p) →
           ∃ X ∈ M, ∃ x : ι → X.Carrier,
             α.expect (fun p => X.dist (x p.1) (x p.2) ^ 2) ≤ 1 ∧
             Real.log ((q : ℝ) / 2) / (C_ent * Real.log (d_max : ℝ)) - 1 ≤
               ν.expect (fun p => X.dist (x p.1) (x p.2) ^ 2))
 
-/-- **Section 4.2 Bridge (`list.tex` lines 66–80 & 109–116)**:
-Combines the graph augmentation (`d_max = 5`, `m ≤ C_top * S_top`), spectral price monotonicity
-(`r * E_μ[d] ≤ m * E_α[d]`), and bilinear minimax on the convex compact set `K` of `M`-realizable
-squared-distance tables and `{ν ≤ 2μ}`. Recording this explicitly documents every step linking
-`prod:main` and `cor:graph-entropy` to `minimax_to_l1_lower_bound`. -/
+/-- **Section 4.2 Named Premise Bridge (`list.tex` lines 66–80 & 109–116)**:
+Combines the graph augmentation (`d_max = 5`, `m ≤ C_top * S_top`), the uniform-destination
+pair-mass bound `μ.prob p ≤ 1 / (r * q)` (with `r = t * 2^h * h`, `q = 2^h`), spectral price
+monotonicity (`r * E_μ[d] ≤ m * E_α[d]`), and bilinear minimax on the convex compact set `K`
+of `M`-realizable squared-distance tables and `{ν ≤ 2μ}`. -/
 def Section4_RoutingMinimaxBridge (C : Set HadamardSpaceData)
     (Mnet : Section4NetworkModel) : Prop :=
   ∃ C_top : ℝ, 0 < C_top ∧
@@ -303,6 +309,9 @@ def Section4_RoutingMinimaxBridge (C : Set HadamardSpaceData)
           ∀ p, lam * D₁ p + (1 - lam) * D₂ p = X.dist (x p.1) (x p.2) ^ 2) →
       ∀ (h t : ℕ), 1 ≤ h → 1 ≤ t →
         ∃ (ι : Type) (_ : Fintype ι) (μ α : FinitePairLaw ι),
+          -- 0. Uniform-destination demand pair mass bound: μ(p) ≤ 1 / (r * q)
+          --    with r = t * 2^h * h and q = 2^h (`list.tex` lines 98–103).
+          (∀ p : ι × ι, μ.prob p ≤ 1 / (((t * 2 ^ h * h : ℕ) : ℝ) * ((2 ^ h : ℕ) : ℝ))) ∧
           -- 1. Spectral price monotonicity: r * E_μ[d] ≤ m * E_α[d] with r = t * 2^h * h and
           --    m ≤ C_top * tagTopSize h t (for any M-realizable D = d^2).
           (∀ (D : ι × ι → ℝ),
@@ -349,11 +358,14 @@ theorem lemma_4_1_tag_lower_bound
   have hh1 : 1 ≤ h := by omega
   have hh2 : 2 ≤ h := le_trans (le_max_right _ _) hh
   have hh0 : h₀ ≤ h := le_trans (le_max_left _ _) hh
-  rcases hBridgeApp M hMsub hMne hMconv h t hh1 ht with ⟨ι, _, μ, α, hPrice, hMinimax⟩
+  rcases hBridgeApp M hMsub hMne hMconv h t hh1 ht with ⟨ι, _, μ, α, hMass, hPrice, hMinimax⟩
   let q : ℕ := 2 ^ h
   have hq2 : 2 ≤ q := by
     have : 2 ^ 1 ≤ 2 ^ h := Nat.pow_le_pow_right (by decide) hh1
     simpa [q] using this
+  have hr1 : 1 ≤ t * 2 ^ h * h := by
+    have h2pos : 1 ≤ 2 ^ h := Nat.one_le_pow h 2 (by decide)
+    exact Nat.mul_pos (Nat.mul_pos ht h2pos) hh1
   -- Show B = c_ent * h > 0 is bounded above by log(q/2) / K - 1.
   let B : ℝ := c_ent * (h : ℝ)
   have hB_pos : 0 < B := mul_pos hc_ent_pos (by exact_mod_cast (by omega : 0 < h))
@@ -393,7 +405,7 @@ theorem lemma_4_1_tag_lower_bound
         α.expect (fun p => X.dist (x p.1) (x p.2) ^ 2) ≤ 1 ∧
         B ≤ ν.expect (fun p => X.dist (x p.1) (x p.2) ^ 2) := by
     intro ν hdom
-    rcases hEntApp M hMno (t * 2 ^ h * h) q 5 (by decide) hq2 ι μ α ν hdom with
+    rcases hEntApp M hMno (t * 2 ^ h * h) q 5 hr1 (by decide) hq2 ι μ α hMass ν hdom with
       ⟨X, hXM, x, hE, hLB⟩
     refine ⟨X, hXM, x, hE, hB_le.trans ?_⟩
     simpa [K] using hLB

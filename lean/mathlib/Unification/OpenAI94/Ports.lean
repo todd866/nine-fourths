@@ -23,9 +23,10 @@ is nine fourths*.
    Formalizes regular symmetric multigraphs, their normalized walk energies `E_G(x)` and pair
    variances `V(x)` in a pseudometric space, the nonlinear Poincare inequality `V(x) ≤ γ E_G(x)`,
    and `HasPorts` for a class of metric spaces (and for a field via its Hadamard spectral class).
-2. **Characteristic invariance (`fieldHasPorts_of_same_char`, `fieldHasPorts_F2_iff_F4`):**
-   Given `[oaG]` Lemma `lem:comparison` (spectral wire metrics depend only on the characteristic),
-   `F_2` and `F_4` have identical port status (and likewise every `F_{p^r}` agrees with `F_p`).
+2. **Characteristic invariance (`SameCharSameSpectralClass`, `fieldHasPorts_iff_of_same_char`):**
+   Conditional on the named premise `SameCharSameSpectralClass` (`[oaG]` Lemma `lem:comparison`,
+   unproved in this repository), `FieldHasPorts` depends only on `ringChar k`, so `F_2` and `F_4`
+   have identical port status (and likewise every `F_{p^r}` agrees with `F_p`).
 3. **Universal tree-to-Euclidean Poincare reduction (`tree_poincare_le_four_scalar`):**
    Every regular multigraph obeying a scalar (`ℝ`) Poincare bound `γ` automatically obeys a
    `4 * γ` Poincare bound into every finite metric tree (proved algebraically via the median
@@ -43,10 +44,11 @@ is nine fourths*.
    a single finite `d`-regular multigraph `H` of order `n ≥ 2` with Poincare bound `β ≥ 1`
    satisfying the explicit threshold `3456 * β ≤ t` (for even `t ≥ 2` with `(2d + 1)^t ≤ n / 2`)
    amplifies to an infinite `2d`-regular family of uniform bound `876 * β`, certifying `HasPorts`.
-6. **Concrete finite graph certificates (`c4_quad_optimal`, `c5_quad_feasible_and_ratio`,
-   `petersen_quad_feasible_and_ratio`):**
-   Verified via `decide` on finite types and exact rational arithmetic, establishing exact
-   4-point `CAT(0)` values on `C_4` (`1`), `C_5` (`8/5`), and the Petersen graph (`21/10 > 3/2 = γ_ℓ₂`).
+6. **Concrete finite graph certificates (`cycle5QuadWitness_quad_nat`,
+   `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio`, `petersenQuadWitness_quad_nat`,
+   `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio`):**
+   Verified via `decide` on finite types and exact rational arithmetic, establishing 4-point
+   `CAT(0)` lower bounds on `C_5` (`8/5`) and the Petersen graph (`21/10 > 3/2 = γ_ℓ₂`).
 
 All theorems depend solely on Lean's three standard foundations.
 -/
