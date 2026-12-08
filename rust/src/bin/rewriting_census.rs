@@ -1,17 +1,22 @@
 //! Exhaustive census of one-rule binary semi-Thue systems `u -> v`
 //! with `1 <= |u| <= 3` and `0 <= |v| <= 3` (210 systems total:
-//! 14 erasing + 196 non-erasing; 14 unary-0 + 14 unary-1 + 182 mixed).
+//! 14 erasing + 196 non-erasing; 12 unary-0 + 12 unary-1 + 186 mixed).
 //!
-//! For each rule we decide:
-//!   1. Unrestricted dependency poset on strings of length <= 8 with >= 2 linear extensions
-//!      (literal Grok #5 ii): always YES via `u ++ u -> v ++ u -> v ++ v`.
+//! For each rule we compute:
+//!   1. Unrestricted dependency poset on strings of length <= 8 with >= 2 linear extensions:
+//!      always YES (210/210) via `u ++ u -> v ++ u -> v ++ v`.
 //!   2. Complete (normal-form) reduction dependency poset on strings of length <= 8 with
 //!      >= 2 linear extensions (all intermediate strings <= 8): YES iff `u` is not a
 //!      substring of `v` (162 YES, 48 NO).
-//!   3. Connected dependency poset on strings of length <= 8 with >= 2 linear extensions
-//!      (i.e. a single causally connected component that is not a chain, all intermediate
-//!      strings <= 8).
-//!   4. Self-overlap of LHS `u` (Wolfram 2020 §5.5 non-overlapping causal invariance criterion).
+//!   3. Connected non-chain dependency poset on strings of length <= 8 (all intermediate
+//!      strings <= 8):
+//!      - 3-event V-fork or Lambda-join: exact 72 YES / 138 NO (Lean-certified and
+//!        algebraically proved for all string lengths in `SemiThueCensus.lean`).
+//!      - 4-5 event connected non-chains: bounded BFS up to `max_steps = 5` finds 0
+//!        additional witnesses among the remaining 138 rules (computational check only).
+//!   4. Combinatorial self-overlap of LHS `u` (no non-empty proper border: 120/210
+//!      self-overlap-free; Wolfram 2020 §5.5 p. 221 cites non-overlapping LHSs as
+//!      eliminating critical overlaps, though causal-graph invariance is not proved here).
 //!
 //! Run with `--lean-certs` to print Lean certificate tables, or default for summary + table.
 
@@ -334,14 +339,14 @@ fn main() {
     println!("One-rule binary semi-Thue census (1 <= |u| <= 3, 0 <= |v| <= 3, max string len <= 8)");
     println!("  Total systems:                         {}", total);
     println!("  Non-erasing (1 <= |v| <= 3):           {}", non_erasing);
-    println!("  Self-overlap-free LHS (Wolfram §5.5):  {}", non_overlap);
-    println!("  Unrestricted >=2 linext (Grok #5 ii):  {}/{}", total, total);
+    println!("  Self-overlap-free LHS (combinatorial): {}", non_overlap);
+    println!("  Unrestricted >=2 linext:               {}/{}", total, total);
     println!(
         "  Complete-reduction >=2 linext:         {}/{} (NO = {} = exact u-in-v count)",
         complete_yes, total, complete_no
     );
     println!(
-        "  Connected non-chain >=2 linext:        {}/{} (non-erasing: {}/{})",
+        "  Connected non-chain (3-ev / <=5-ev):   {}/{} (non-erasing: {}/{})",
         conn_yes, total, conn_yes_ne, non_erasing
     );
     println!();
@@ -432,8 +437,21 @@ mod tests {
         assert_eq!(res.len(), 210);
         let comp_yes = res.iter().filter(|r| r.complete_positions.is_some()).count();
         let u_in_v = res.iter().filter(|r| r.u_in_v).count();
+        let conn_yes = res.iter().filter(|r| r.connected_witness.is_some()).count();
+        let non_overlap = res.iter().filter(|r| !r.self_overlap).count();
+        let unary0 = res
+            .iter()
+            .filter(|r| r.u.iter().chain(r.v.iter()).all(|&b| b == 0))
+            .count();
+        let unary1 = res
+            .iter()
+            .filter(|r| r.u.iter().chain(r.v.iter()).all(|&b| b == 1))
+            .count();
         assert_eq!(comp_yes, 162);
         assert_eq!(u_in_v, 48);
+        assert_eq!(conn_yes, 72);
+        assert_eq!(non_overlap, 120);
+        assert_eq!((unary0, unary1, res.len() - unary0 - unary1), (12, 12, 186));
         for r in &res {
             assert_eq!(r.complete_positions.is_none(), r.u_in_v);
             // Verify every complete certificate actually executes to a normal form within len <= 8

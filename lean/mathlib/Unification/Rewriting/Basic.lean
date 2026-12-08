@@ -10,14 +10,14 @@ import Mathlib.Tactic
 # String Substitution Systems and Causal Event Posets
 
 Formalizes Wolfram's string substitution systems, updating events, direct causal
-dependencies (`producer → consumer`), event posets, causal heights, linear extensions,
-and Newman's length-descent confluence lemma (Wolfram 2020, *A Class of Models with the
-Potential to Represent Fundamental Physics*, §5.1 pp. 202–204, §5.2 pp. 206–208,
-§5.5 pp. 220–225, §5.7–5.9 pp. 229–236).
+dependencies (`producer → consumer`), event posets, causal heights, linear extensions
+(totalizations of the event poset), and Newman's length-descent string confluence lemma
+(Wolfram 2020, *A Class of Models with the Potential to Represent Fundamental Physics*,
+§5.1 pp. 202–204, §5.2 pp. 206–208, §5.5 pp. 220–225, §5.7–5.10 pp. 229–241).
 
 This standalone module provides the common definitions shared by:
-- `Unification.Rewriting.MinimumAmbiguity` (minimum word length 5 for confluent causal ambiguity),
-- `Unification.Rewriting.ContinuumAmbiguity` (`2^ℵ₀` causal trees and `Θ(r²)` vs `≥ 2^(r/2)` ball growth),
+- `Unification.Rewriting.MinimumAmbiguity` (minimum word length 5 for string-confluent causal ambiguity),
+- `Unification.Rewriting.ContinuumAmbiguity` (`2^ℵ₀` causal trees and `Θ(r²)` vs `≥ 2^(r/2)` rooted ball volumes),
 - `Unification.Rewriting.SemiThueCensus` (census of 210 one-rule binary semi-Thue systems).
 -/
 
@@ -46,7 +46,8 @@ def IsNormalForm {α : Type*} (sys : List (Rule α)) (w : List α) : Prop :=
 def LocallyConfluent {α : Type*} (sys : List (Rule α)) : Prop :=
   ∀ w w₁ w₂, Step sys w w₁ → Step sys w w₂ → ∃ w₃, Steps sys w₁ w₃ ∧ Steps sys w₂ w₃
 
-/-- Global confluence (Church–Rosser / path independence on states; Wolfram 2020 §5.2). -/
+/-- Global string confluence (Church–Rosser / path independence on reachable strings;
+distinct from Wolfram's §5.9 causal-graph invariance, which requires isomorphic causal graphs). -/
 def Confluent {α : Type*} (sys : List (Rule α)) : Prop :=
   ∀ w w₁ w₂, Steps sys w w₁ → Steps sys w w₂ → ∃ w₃, Steps sys w₁ w₃ ∧ Steps sys w₂ w₃
 
