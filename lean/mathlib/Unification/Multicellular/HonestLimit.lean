@@ -30,16 +30,24 @@ obstruction (`Whole.CutsVsWhole`, `Whole.SeparatingTest`) and finite interior-ca
    `W.eval ωGamer ≠ W.eval ωHealthy`. Every deterministic decision rule factoring solely
    through `M.score` assigns them the identical verdict, and therefore errs on at least one of
    the two states whenever an unreduced observer distinguishes them.
-3. **Two-layer screening + higher-dimensional discrimination (`TwoLayerSurveillance`,
-   `two_layer_surveillance_dominates_single_layer`):**
-   Combining uncensored complexity screening (Layer 1) with higher-dimensional discrimination
-   (Layer 2, `eHighDimJudge < eLowDimAuto`) strictly reduces combined loss relative to both
-   suppressing complexity features and acting autonomously on the low-dimensional readout alone.
+3. **Derived readout accuracy floor & two-layer dominance (`empiricalErrorRate`,
+   `autonomous_low_dim_policy_error_ge_inv_card`,
+   `two_layer_dominates_autonomous_from_readout_limit`,
+   `TwoLayerSurveillance`, `two_layer_surveillance_dominates_single_layer`):**
+   - **Derived (not assumed):** Because `k < |Ω|` forces every autonomous low-D policy
+     `autonomousPolicy ∘ M.score` to err on at least one state against `W.eval`, its uniform
+     empirical error rate is bounded below by `1 / |Ω| > 0`, whereas the unreduced whole
+     observer `W.eval` has error rate `0`, strictly lowering `combinedSystemLoss` for any
+     positive error weight.
+   - **Conditional linear monotonicity (`two_layer_surveillance_dominates_single_layer`):**
+     For an arbitrary imperfect Layer-2 judge with error `eHighDimJudge`, strict loss dominance
+     over censored screening and autonomous low-D execution is **conditional** on the explicit
+     premises `0 < betweenVar` and `eHighDimJudge < eLowDimAuto`.
 4. **The Honest Limit Theorem tied to Cuts-vs-Whole (`honest_limit_cuts_vs_whole`):**
    Bundles readout non-determination, gaming existence, finite interior-capacity collision
    (`Unification.Premises.P'.forced`), the algebraic cuts-versus-whole obstruction
    (`Whole.cuts_do_not_fix_whole`, `Whole.witness_not_limit_of_simultaneous_diagonal`), and
-   two-layer surveillance dominance into one theorem.
+   the conditional two-layer loss-monotonicity inequality into one theorem.
 
 ## Epistemic Status
 
@@ -122,7 +130,48 @@ theorem strict_complexity_policy_errs_on_gamer {Ω Verdict : Type*} {k : ℕ}
   · left
     exact h
 
-/-! ## Section 2: Two-Layer Screening + Higher-Dimensional Discrimination -/
+/-! ## Section 2: Derived Readout Error Floor and Two-Layer Surveillance -/
+
+/-- Uniform empirical error rate of a classifier `pred : Ω → Verdict` against `truth : Ω → Verdict`
+on a finite state space `Ω`. -/
+def empiricalErrorRate {Ω Verdict : Type*} [Fintype Ω] [DecidableEq Verdict]
+    (pred truth : Ω → Verdict) : ℝ :=
+  ((Finset.univ.filter (fun ω : Ω => pred ω ≠ truth ω)).card : ℝ) / (Fintype.card Ω : ℝ)
+
+/-- An unreduced observer matching `truth` has zero empirical error rate. -/
+theorem empiricalErrorRate_self {Ω Verdict : Type*} [Fintype Ω] [DecidableEq Verdict]
+    (truth : Ω → Verdict) :
+    empiricalErrorRate truth truth = 0 := by
+  unfold empiricalErrorRate
+  simp
+
+/-- **Derived accuracy floor for every autonomous low-D policy (`autonomous_low_dim_policy_error_ge_inv_card`):**
+Whenever `k < |Ω|` and `W : OpaqueWhole Ω Val`, every deterministic policy factoring solely
+through `M.score : Ω → Fin k` incurs empirical error rate at least `1 / |Ω| > 0` against `W.eval`.
+This derives the strict accuracy gap `0 = err(W.eval) < err(autonomousPolicy ∘ M.score)` directly
+from the pigeonhole readout limit rather than assuming it. -/
+theorem autonomous_low_dim_policy_error_ge_inv_card {Ω Val : Type*} [Fintype Ω] [DecidableEq Val]
+    {k : ℕ} (M : ComputableComplexityMeasure Ω k) (W : OpaqueWhole Ω Val)
+    (hdim : k < Fintype.card Ω) (autonomousPolicy : Fin k → Val) :
+    0 < (1 : ℝ) / (Fintype.card Ω : ℝ) ∧
+    (1 : ℝ) / (Fintype.card Ω : ℝ) ≤
+      empiricalErrorRate (fun ω => autonomousPolicy (M.score ω)) W.eval := by
+  have hcard_pos_nat : 0 < Fintype.card Ω := Nat.lt_of_le_of_lt (Nat.zero_le k) hdim
+  have hcard_pos : (0 : ℝ) < (Fintype.card Ω : ℝ) := by exact_mod_cast hcard_pos_nat
+  refine ⟨div_pos one_pos hcard_pos, ?_⟩
+  obtain ⟨ωH, ωG, _, hscore, hwne, _⟩ := honest_limit_measure_is_gameable M W hdim
+  have herr := strict_complexity_policy_errs_on_gamer M W.eval hscore hwne.symm autonomousPolicy
+  have hmem : ∃ ω : Ω, ω ∈ Finset.univ.filter (fun ω => autonomousPolicy (M.score ω) ≠ W.eval ω) := by
+    rcases herr with h1 | h2
+    · exact ⟨ωH, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩⟩
+    · exact ⟨ωG, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2⟩⟩
+  have hone : 1 ≤ (Finset.univ.filter (fun ω => autonomousPolicy (M.score ω) ≠ W.eval ω)).card :=
+    Finset.one_le_card.mpr hmem
+  have honeR : (1 : ℝ) ≤
+      ((Finset.univ.filter (fun ω => autonomousPolicy (M.score ω) ≠ W.eval ω)).card : ℝ) := by
+    exact_mod_cast hone
+  unfold empiricalErrorRate
+  exact div_le_div_of_nonneg_right honeR hcard_pos.le
 
 /-- Weighted classification error loss `err * ((1 - overlap) * cFP + overlap * cFN)`. -/
 def verdictLoss (overlap cFP cFN err : ℝ) : ℝ :=
@@ -133,11 +182,36 @@ Layer-2 discrimination loss (`vLoss`). -/
 def combinedSystemLoss (screenWeight screenVar vLoss : ℝ) : ℝ :=
   screenWeight * screenVar + vLoss
 
+/-- **Derived dominance of an unreduced whole observer over every autonomous low-D readout policy:**
+Without assuming an accuracy gap as a field, `k < |Ω|` implies `0 = err(W.eval) < 1 / |Ω| ≤
+err(autonomousPolicy ∘ M.score)` and therefore strictly lower `combinedSystemLoss` for any
+positive weighted error cost `0 < (1 - overlap) * cFP + overlap * cFN`. -/
+theorem two_layer_dominates_autonomous_from_readout_limit {Ω Val : Type*} [Fintype Ω]
+    [DecidableEq Val] {k : ℕ} (M : ComputableComplexityMeasure Ω k) (W : OpaqueWhole Ω Val)
+    (hdim : k < Fintype.card Ω) (autonomousPolicy : Fin k → Val)
+    (screenWeight screenVar overlap cFP cFN : ℝ)
+    (hCostPos : 0 < (1 - overlap) * cFP + overlap * cFN) :
+    combinedSystemLoss screenWeight screenVar
+        (verdictLoss overlap cFP cFN (empiricalErrorRate W.eval W.eval)) <
+      combinedSystemLoss screenWeight screenVar
+        (verdictLoss overlap cFP cFN
+          (empiricalErrorRate (fun ω => autonomousPolicy (M.score ω)) W.eval)) := by
+  have ⟨hpos, hge⟩ := autonomous_low_dim_policy_error_ge_inv_card M W hdim autonomousPolicy
+  have herr_pos : 0 < empiricalErrorRate (fun ω => autonomousPolicy (M.score ω)) W.eval :=
+    lt_of_lt_of_le hpos hge
+  rw [empiricalErrorRate_self]
+  unfold combinedSystemLoss verdictLoss
+  have hmul : 0 < empiricalErrorRate (fun ω => autonomousPolicy (M.score ω)) W.eval *
+      ((1 - overlap) * cFP + overlap * cFN) := mul_pos herr_pos hCostPos
+  linarith
+
 /-- Parameters of a two-layer surveillance architecture:
 * **Layer 1 (Screening):** uncensored multiscale complexity / proofreading screen with variance
-  `withinVar` (rather than censored `withinVar + betweenVar`).
-* **Layer 2 (Discrimination):** higher-dimensional coupled observer with error
-  `eHighDimJudge < eLowDimAuto`. -/
+  `withinVar` (rather than censored `withinVar + betweenVar`, assuming `0 < betweenVar`).
+* **Layer 2 (Discrimination):** higher-dimensional coupled observer with **assumed** error
+  advantage `judge_more_accurate : eHighDimJudge < eLowDimAuto` (an explicit premise for
+  imperfect Layer-2 judges; for an unreduced observer `W.eval`, the strict gap is derived
+  without assumption in `two_layer_dominates_autonomous_from_readout_limit`). -/
 structure TwoLayerSurveillance where
   withinVar : ℝ
   betweenVar : ℝ
@@ -152,11 +226,13 @@ structure TwoLayerSurveillance where
   eHighDimJudge : ℝ
   judge_more_accurate : eHighDimJudge < eLowDimAuto
 
-/-- **Two-Layer Surveillance Strictly Dominates Both Censored Screening and Autonomous Low-D
-Execution:**
-Retaining uncensored Layer-1 screening features while delegating final discrimination to a
-higher-dimensional observer strictly beats both suppressing complexity features and executing
-decisions autonomously from the low-dimensional readout alone. -/
+/-- **Conditional linear loss monotonicity (`two_layer_surveillance_dominates_single_layer`):**
+**CONDITIONAL** on the explicit premises `0 < S.betweenVar`, `0 < S.screenWeight`,
+`0 < (1 - S.overlap) * S.cFP + S.overlap * S.cFN`, and `S.eHighDimJudge < S.eLowDimAuto`,
+`combinedSystemLoss` is strictly smaller than both the censored-variance loss and the
+autonomous low-D loss. (Note: the accuracy gap `eHighDimJudge < eLowDimAuto` is an explicit
+premise of `TwoLayerSurveillance`; for the derived accuracy gap against an unreduced observer
+`W.eval`, see `two_layer_dominates_autonomous_from_readout_limit`.) -/
 theorem two_layer_surveillance_dominates_single_layer (S : TwoLayerSurveillance) :
     combinedSystemLoss S.screenWeight S.withinVar
         (verdictLoss S.overlap S.cFP S.cFN S.eHighDimJudge) <
@@ -193,8 +269,11 @@ States the structural limit of every computable complexity readout as a single t
    `n²` pointwise cuts (`Whole.cuts_do_not_fix_whole`), and the `2 × 2` witness is not even an
    entrywise real limit of simultaneously diagonalizable triples
    (`Whole.witness_not_limit_of_simultaneous_diagonal`).
-5. **Two-layer dominance:** pairing uncensored complexity screening with higher-dimensional
-   discrimination strictly beats both feature suppression and autonomous low-D readout action. -/
+5. **Conditional two-layer loss monotonicity:** given `S : TwoLayerSurveillance` (assuming
+   `0 < S.betweenVar` and `S.eHighDimJudge < S.eLowDimAuto`), `combinedSystemLoss` is strictly
+   lower than both censored screening and autonomous low-D loss (while
+   `two_layer_dominates_autonomous_from_readout_limit` derives the accuracy gap directly when
+   Layer 2 is an unreduced observer `W.eval`). -/
 theorem honest_limit_cuts_vs_whole {F Ω Val K B : Type*} [Field F] [Fintype Ω]
     [Fintype K] [Fintype B] {k n T : ℕ}
     (M : ComputableComplexityMeasure Ω k) (W : OpaqueWhole Ω Val)
@@ -248,5 +327,8 @@ end Unification.Multicellular.HonestLimit
 #print axioms Unification.Multicellular.HonestLimit.honest_limit_finite_battery_cannot_determine_whole
 #print axioms Unification.Multicellular.HonestLimit.honest_limit_measure_is_gameable
 #print axioms Unification.Multicellular.HonestLimit.strict_complexity_policy_errs_on_gamer
+#print axioms Unification.Multicellular.HonestLimit.empiricalErrorRate_self
+#print axioms Unification.Multicellular.HonestLimit.autonomous_low_dim_policy_error_ge_inv_card
+#print axioms Unification.Multicellular.HonestLimit.two_layer_dominates_autonomous_from_readout_limit
 #print axioms Unification.Multicellular.HonestLimit.two_layer_surveillance_dominates_single_layer
 #print axioms Unification.Multicellular.HonestLimit.honest_limit_cuts_vs_whole
