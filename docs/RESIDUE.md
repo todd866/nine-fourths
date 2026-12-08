@@ -7,7 +7,7 @@ This report applies the **subtraction method** (`Unification.Upstream.Residue`) 
 1. **Domain residue:** explicit `structure` / `class` fields encoding physical, biological, logical, or ontological commitments (no global postulates exist anywhere in this repository).
 2. **Foundational residue:** the exact subset of Lean's three standard foundations (`propext`, `Quot.sound`, `Classical.choice`) reported by the Lean kernel via `#print axioms` for every non-private theorem.
 
-**Totals audited:** **14** theory groups, **26** Lean modules, **60** hypothesis structures (**154** carrier/data fields, **107** propositional constraint fields), and **379** theorems (**17** choice-free / constructive-invariant, of which **11** use zero foundations; **362** invoke `Classical.choice`).
+**Totals audited:** **14** theory groups, **26** Lean modules, **60** hypothesis structures (**154** carrier/data fields, **107** propositional constraint fields), and **377** theorems (**15** choice-free / constructive-invariant, of which **9** use zero foundations; **362** invoke `Classical.choice`).
 
 ---
 
@@ -17,18 +17,18 @@ This report applies the **subtraction method** (`Unification.Upstream.Residue`) 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Nine-Fourths (`Premises`) | 1 | 2 | 5 | 0 | 13 | 0 (0%) | 13 | `propext`, `Quot.sound`, `Classical.choice` |
 | Nine-Fourths Core Spine (`Landauer`, `Registration`, `Coherence`, `Turbulence`, `RecordPrice`) | 5 | 18 | 40 | 35 | 126 | 1 (1%) | 125 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 1: Hilbert-Space Fundamentalism | 1 | 4 | 7 | 10 | 10 | 0 (0%) | 10 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 1: Hilbert-Space Fundamentalism | 1 | 4 | 7 | 10 | 9 | 0 (0%) | 9 | `propext`, `Quot.sound`, `Classical.choice` |
 | Rival 2: Wave-Function Realism | 1 | 3 | 4 | 2 | 9 | 0 (0%) | 9 | `propext`, `Quot.sound`, `Classical.choice` |
 | Rival 3: Bohm Implicate Order | 1 | 2 | 4 | 0 | 6 | 1 (17%) | 5 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 4: Entanglement = Spacetime (Holography / ER=EPR) | 1 | 1 | 5 | 3 | 8 | 0 (0%) | 8 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 5: Causal Set Theory | 1 | 1 | 1 | 1 | 8 | 1 (12%) | 7 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 6: Constructor Theory | 1 | 2 | 7 | 3 | 7 | 4 (57%) | 3 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 7: Wolfram Hypergraphs & Tegmark MUH | 1 | 3 | 2 | 3 | 7 | 4 (57%) | 3 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 8: Amplituhedron / Positive Geometry | 1 | 2 | 4 | 3 | 7 | 0 (0%) | 7 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rival 9: Kaluza–Klein & Calabi–Yau Compactifications | 1 | 1 | 4 | 1 | 7 | 0 (0%) | 7 | `propext`, `Quot.sound`, `Classical.choice` |
-| Rivals Comparison Infrastructure (`Interface`, `Compare`) | 2 | 3 | 20 | 1 | 6 | 0 (0%) | 6 | `propext`, `Quot.sound`, `Classical.choice` |
-| Multicellular Complexity & Surveillance (`Multicellular.*`) | 5 | 9 | 28 | 10 | 86 | 2 (2%) | 84 | `propext`, `Quot.sound`, `Classical.choice` |
-| Upstream Limits (`Upstream.*`) | 4 | 9 | 23 | 35 | 79 | 4 (5%) | 75 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 4: Entanglement = Spacetime (Holography / ER=EPR) | 1 | 1 | 5 | 3 | 7 | 0 (0%) | 7 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 5: Causal Set Theory | 1 | 1 | 1 | 1 | 10 | 1 (10%) | 9 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 6: Constructor Theory | 1 | 2 | 7 | 3 | 5 | 3 (60%) | 2 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 7: Wolfram Hypergraphs & Tegmark MUH | 1 | 3 | 2 | 3 | 10 | 4 (40%) | 6 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 8: Amplituhedron / Positive Geometry | 1 | 2 | 4 | 3 | 6 | 0 (0%) | 6 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rival 9: Kaluza–Klein & Calabi–Yau Compactifications | 1 | 1 | 4 | 1 | 4 | 0 (0%) | 4 | `propext`, `Quot.sound`, `Classical.choice` |
+| Rivals Comparison Infrastructure (`Interface`, `Compare`) | 2 | 3 | 20 | 1 | 5 | 0 (0%) | 5 | `propext`, `Quot.sound`, `Classical.choice` |
+| Multicellular Complexity & Surveillance (`Multicellular.*`) | 5 | 9 | 28 | 10 | 89 | 2 (2%) | 87 | `propext`, `Quot.sound`, `Classical.choice` |
+| Upstream Limits (`Upstream.*`) | 4 | 9 | 23 | 35 | 78 | 3 (4%) | 75 | `propext`, `Quot.sound`, `Classical.choice` |
 
 ---
 
@@ -124,9 +124,9 @@ By `Unification.Upstream.Residue.unique_pairwise_disjoint` and `common_disjoint_
 > **Caveat (`Unification.Upstream.Residue.BaseSystem.residue_relative_to_base`):**
 > Residue is **always relative to the chosen base system**. Strengthening the base logic (for example, moving from intuitionistic type theory to Lean 4 + `propext` + `Quot.sound` + `Classical.choice`, or adding external results like Kolmogorov's `Re^(9/4)` scaling or Gödel–Rosser) strictly shrinks the remaining irreducible residue (`stronger_base_drops_provable_hypothesis`). Conversely, weakening the base moves classical principles back into the residue. Lean strips out what follows *within Lean's kernel*; it does not define a base-independent 'essence'.
 
-### 4.1 Classical-versus-Constructive Invariance Check (Per Module)
+### 4.1 Live `#print axioms` Choice-Free Audit (Per Module)
 
-By `Unification.Upstream.Residue.FoundationalUsage.constructive_invariant_of_no_choice`, every theorem whose kernel `#print axioms` set omits `Classical.choice` is **invariant under swapping classical logic for choice-free constructive reasoning** (within Lean + `propext` + `Quot.sound`, or in pure kernel when zero foundations are listed).
+Each row below records the live Lean kernel `#print axioms` output per non-private theorem (tabulated using the `Unification.Upstream.Residue.FoundationalUsage` bookkeeping schema). Theorems whose kernel dependency set omits `Classical.choice` do not rely on Lean's classical choice principle (using at most `propext` and `Quot.sound`, or zero extensions in the pure-kernel column).
 
 | Module | Theorems | Pure Kernel (0 foundations) | Choice-Free (Constructive-Invariant) | Uses `Classical.choice` | Primary `Classical.choice` Entry Point |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -136,25 +136,25 @@ By `Unification.Upstream.Residue.FoundationalUsage.constructive_invariant_of_no_
 | `Unification.Coherence` | 19 | 0 | 1 | 18 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.Turbulence` | 23 | 0 | 0 | 23 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.RecordPrice` | 19 | 0 | 0 | 19 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
-| `Unification.Rivals.HilbertFundamentalism` | 10 | 0 | 0 | 10 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.HilbertFundamentalism` | 9 | 0 | 0 | 9 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
 | `Unification.Rivals.WaveFunctionRealism` | 9 | 0 | 0 | 9 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
 | `Unification.Rivals.BohmImplicateOrder` | 6 | 0 | 1 | 5 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.EntanglementSpacetime` | 8 | 0 | 0 | 8 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.CausalSetTheory` | 8 | 1 | 1 | 7 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.ConstructorTheory` | 7 | 3 | 4 | 3 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.WolframAndTegmark` | 7 | 2 | 4 | 3 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.Amplituhedron` | 7 | 0 | 0 | 7 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.DownstreamUnifications` | 7 | 0 | 0 | 7 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.EntanglementSpacetime` | 7 | 0 | 0 | 7 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.CausalSetTheory` | 10 | 1 | 1 | 9 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.ConstructorTheory` | 5 | 2 | 3 | 2 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.WolframAndTegmark` | 10 | 2 | 4 | 6 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.Amplituhedron` | 6 | 0 | 0 | 6 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.DownstreamUnifications` | 4 | 0 | 0 | 4 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
 | `Unification.Rivals.Interface` | 1 | 0 | 0 | 1 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
-| `Unification.Rivals.Compare` | 5 | 0 | 0 | 5 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
+| `Unification.Rivals.Compare` | 4 | 0 | 0 | 4 | `ℝ` / `ℂ` / Mathlib `Matrix` & `Finset` classical decidability |
 | `Unification.Multicellular.ComplexityProfile` | 31 | 0 | 0 | 31 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.Multicellular.Contract` | 20 | 0 | 0 | 20 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.Multicellular.Surveillance` | 18 | 1 | 1 | 17 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.Multicellular.Ageing` | 11 | 1 | 1 | 10 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
-| `Unification.Multicellular.HonestLimit` | 6 | 0 | 0 | 6 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
+| `Unification.Multicellular.HonestLimit` | 9 | 0 | 0 | 9 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.Upstream.Ghosts` | 27 | 0 | 0 | 27 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 | `Unification.Upstream.Extender` | 30 | 0 | 0 | 30 | `Partrec`/`Primcodable` (`REPred`), `Classical.choose` in `godelExtender` / `rosserExtender`, `by_contra` in `incompleteness_from_halting` |
-| `Unification.Upstream.Residue` | 11 | 3 | 4 | 7 | Classical `by_cases` in `stronger_base_drops_provable_hypothesis`, `Set.iInter`/`Set.iUnion` classical lattice lemmas |
+| `Unification.Upstream.Residue` | 10 | 2 | 3 | 7 | Classical `by_cases` in `stronger_base_drops_provable_hypothesis`, `Set.iInter`/`Set.iUnion` classical lattice lemmas |
 | `Unification.Upstream.TurbulenceEfficiency` | 11 | 0 | 0 | 11 | `ℝ` (Cauchy reals / `Real.log` / `Real.rpow` / `Real.sqrt`) or classical `Decidable` |
 
 ### 4.2 Notable Constructive-Invariant Islands
@@ -163,11 +163,11 @@ Across the audited library, the following core theorems are verified **choice-fr
 
 - **Nine-Fourths Core Spine (`Landauer`, `Registration`, `Coherence`, `Turbulence`, `RecordPrice`)** (1/126 choice-free): `Unification.Coherence.coherence_history_injective`
 - **Rival 3: Bohm Implicate Order** (1/6 choice-free): `Unification.Rivals.BohmImplicateOrder.inkDrop_enfold_unfold_exact`
-- **Rival 5: Causal Set Theory** (1/8 choice-free): `Unification.Rivals.CausalSetTheory.causet_acyclic`
-- **Rival 6: Constructor Theory** (4/7 choice-free): `Unification.Rivals.ConstructorTheory.copyTask_mono`, `Unification.Rivals.ConstructorTheory.superinfo_forbids_universal_cloner`, `Unification.Rivals.ConstructorTheory.superinfo_variables_incomparable`, `Unification.Rivals.ConstructorTheory.possible_seq_compose`
-- **Rival 7: Wolfram Hypergraphs & Tegmark MUH** (4/7 choice-free): `Unification.Rivals.WolframAndTegmark.diamond_strip_one_step`, `Unification.Rivals.WolframAndTegmark.causal_invariance_of_diamond`, `Unification.Rivals.WolframAndTegmark.muh_iso_preserves_reflexivity`, `Unification.Rivals.WolframAndTegmark.bridge_reversibleWhole_is_mathStructure`
-- **Multicellular Complexity & Surveillance (`Multicellular.*`)** (2/86 choice-free): `Unification.Multicellular.Surveillance.static_badge_cannot_pass_integrated_check`, `Unification.Multicellular.Ageing.biomarker_readout_merges_prodromal_fragility`
-- **Upstream Limits (`Upstream.*`)** (4/79 choice-free): `Unification.Upstream.Residue.BaseSystem.base_theorem_not_in_irreducible_residue`, `Unification.Upstream.Residue.FoundationalUsage.constructive_invariant_of_no_choice`, `Unification.Upstream.Residue.FoundationalUsage.join_choiceFree`, `Unification.Upstream.Residue.ModuleResidueManifest.choiceFree_le_total`
+- **Rival 5: Causal Set Theory** (1/10 choice-free): `Unification.Rivals.CausalSetTheory.causet_acyclic`
+- **Rival 6: Constructor Theory** (3/5 choice-free): `Unification.Rivals.ConstructorTheory.copyTask_mono`, `Unification.Rivals.ConstructorTheory.superinfo_forbids_universal_cloner`, `Unification.Rivals.ConstructorTheory.superinfo_variables_incomparable`
+- **Rival 7: Wolfram Hypergraphs & Tegmark MUH** (4/10 choice-free): `Unification.Rivals.WolframAndTegmark.diamond_strip_one_step`, `Unification.Rivals.WolframAndTegmark.causal_invariance_of_diamond`, `Unification.Rivals.WolframAndTegmark.muh_iso_preserves_basic_properties`, `Unification.Rivals.WolframAndTegmark.muh_iso_preserves_reflexivity`
+- **Multicellular Complexity & Surveillance (`Multicellular.*`)** (2/89 choice-free): `Unification.Multicellular.Surveillance.static_badge_cannot_pass_integrated_check`, `Unification.Multicellular.Ageing.biomarker_readout_merges_prodromal_fragility`
+- **Upstream Limits (`Upstream.*`)** (3/78 choice-free): `Unification.Upstream.Residue.BaseSystem.base_theorem_not_in_irreducible_residue`, `Unification.Upstream.Residue.FoundationalUsage.join_choiceFree`, `Unification.Upstream.Residue.ModuleResidueManifest.choiceFree_le_total`
 
 ---
 
@@ -245,7 +245,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 1: Hilbert-Space Fundamentalism
 
 - **Modules:** `Unification.Rivals.HilbertFundamentalism`
-- **Foundational profile:** 10 theorems (0 choice-free, 0 pure-kernel, 10 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 9 theorems (0 choice-free, 0 pure-kernel, 9 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.HilbertFundamentalism.MadDogSystem`** (`Unification.Rivals.HilbertFundamentalism`):
   - *Data/carrier fields (2):* `H`, `ρ₀`
@@ -287,7 +287,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 4: Entanglement = Spacetime (Holography / ER=EPR)
 
 - **Modules:** `Unification.Rivals.EntanglementSpacetime`
-- **Foundational profile:** 8 theorems (0 choice-free, 0 pure-kernel, 8 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 7 theorems (0 choice-free, 0 pure-kernel, 7 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.EntanglementSpacetime.HolographicBipartiteModel`** (`Unification.Rivals.EntanglementSpacetime`):
   - *Data/carrier fields (5):* `G_N`, `ħ`, `M`, `hPure`, `bulkArea`
@@ -296,7 +296,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 5: Causal Set Theory
 
 - **Modules:** `Unification.Rivals.CausalSetTheory`
-- **Foundational profile:** 8 theorems (1 choice-free, 1 pure-kernel, 7 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 10 theorems (1 choice-free, 1 pure-kernel, 9 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.CausalSetTheory.CausalSet`** (`Unification.Rivals.CausalSetTheory`):
   - *Data/carrier fields (1):* `ord`
@@ -305,7 +305,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 6: Constructor Theory
 
 - **Modules:** `Unification.Rivals.ConstructorTheory`
-- **Foundational profile:** 7 theorems (4 choice-free, 3 pure-kernel, 3 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 5 theorems (3 choice-free, 2 pure-kernel, 2 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.ConstructorTheory.ConstructorSystem`** (`Unification.Rivals.ConstructorTheory`):
   - *Data/carrier fields (1):* `id_possible`
@@ -316,7 +316,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 7: Wolfram Hypergraphs & Tegmark MUH
 
 - **Modules:** `Unification.Rivals.WolframAndTegmark`
-- **Foundational profile:** 7 theorems (4 choice-free, 2 pure-kernel, 3 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 10 theorems (4 choice-free, 2 pure-kernel, 6 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.WolframAndTegmark.RewriteSystem`** (`Unification.Rivals.WolframAndTegmark`):
   - *Irreducible hypothesis fields (1):* `Step`
@@ -330,7 +330,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 8: Amplituhedron / Positive Geometry
 
 - **Modules:** `Unification.Rivals.Amplituhedron`
-- **Foundational profile:** 7 theorems (0 choice-free, 0 pure-kernel, 7 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 6 theorems (0 choice-free, 0 pure-kernel, 6 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.Amplituhedron.PositiveInterval`** (`Unification.Rivals.Amplituhedron`):
   - *Data/carrier fields (2):* `a`, `b`
@@ -342,7 +342,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rival 9: Kaluza–Klein & Calabi–Yau Compactifications
 
 - **Modules:** `Unification.Rivals.DownstreamUnifications`
-- **Foundational profile:** 7 theorems (0 choice-free, 0 pure-kernel, 7 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 4 theorems (0 choice-free, 0 pure-kernel, 4 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.DownstreamUnifications.CompactifiedSpacetime`** (`Unification.Rivals.DownstreamUnifications`):
   - *Data/carrier fields (4):* `macroDim`, `compactDim`, `radius`, `eulerChar`
@@ -351,7 +351,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Rivals Comparison Infrastructure (`Interface`, `Compare`)
 
 - **Modules:** `Unification.Rivals.Interface`, `Unification.Rivals.Compare`
-- **Foundational profile:** 6 theorems (0 choice-free, 0 pure-kernel, 6 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 5 theorems (0 choice-free, 0 pure-kernel, 5 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Rivals.OntologyProfile`** (`Unification.Rivals.Interface`):
   - *Data/carrier fields (10):* `name`, `citation`, `arena`, `upstreamOfSpacetime`, `dynamics`, `spacetimeOrigin`, `derivesTimeArrowFromRecords`, `recordMechanism`, `derivesLandauerRecordCost`, `pins`
@@ -364,7 +364,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Multicellular Complexity & Surveillance (`Multicellular.*`)
 
 - **Modules:** `Unification.Multicellular.ComplexityProfile`, `Unification.Multicellular.Contract`, `Unification.Multicellular.Surveillance`, `Unification.Multicellular.Ageing`, `Unification.Multicellular.HonestLimit`
-- **Foundational profile:** 86 theorems (2 choice-free, 2 pure-kernel, 84 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 89 theorems (2 choice-free, 2 pure-kernel, 87 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Multicellular.OpaqueWhole`** (`Unification.Multicellular.ComplexityProfile`):
   - *Data/carrier fields (1):* `eval`
@@ -393,7 +393,7 @@ Every `structure` / `class` declared in each audited module, separated into carr
 ### Upstream Limits (`Upstream.*`)
 
 - **Modules:** `Unification.Upstream.Ghosts`, `Unification.Upstream.Extender`, `Unification.Upstream.Residue`, `Unification.Upstream.TurbulenceEfficiency`
-- **Foundational profile:** 79 theorems (4 choice-free, 3 pure-kernel, 75 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
+- **Foundational profile:** 78 theorems (3 choice-free, 2 pure-kernel, 75 classical); foundations = `propext`, `Quot.sound`, `Classical.choice`.
 
 - **`Unification.Upstream.Extender.ArithLanguage`** (`Unification.Upstream.Extender`):
   - *Data/carrier fields (4):* `Sent`, `primSent`, `neg`, `imp`
