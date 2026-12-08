@@ -2,7 +2,7 @@
 
 ## What this result means (S3)
 
-This study is about genuine zeta functions of curves over finite fields (Weil polynomials), not a stand-in. It asks how much of a finite record of point counts is needed before the whole (the spectrum) is forced onto the critical circle. A positive result is a theorem: finite readouts certify spectral balance only past an exact horizon. It bears on the programme's reading of the Riemann hypothesis as faithfulness of a finite counting readout; it does not bear on the Riemann hypothesis over $\mathbb{Q}$.
+The objects are integer reciprocal sextics $P(u)=u^6+au^5+bu^4+cu^3+qbu^2+q^2au+q^3$, the shape of a genus-3 zeta numerator over $\mathbb{F}_q$. The question is how long a finite record of point counts that *looks* valid (Hasse–Weil trace bounds and nonnegative integer closed-point counts) must be before it forces every root onto the critical circle $|\alpha| = \sqrt{q}$ by itself, without knowing that the polynomial comes from a curve. For genuine curves Weil's theorem already puts the spectrum on the circle; the off-circle sextics that pass the record up to $h-1$ are not zeta polynomials of curves. The result is about what a finite counting record certifies on its own. It does not bear on RH over $\mathbb{Q}$.
 
 Related modules in this repository: [Prime clocks and the Riemann hypothesis](PRIME_CLOCKS.md), [`PrimeGasControl.lean`](../lean/mathlib/Unification/PrimeGasControl.lean), and [`ShearSpectralZeta.lean`](../lean/mathlib/Unification/ShearSpectralZeta.lean).
 
@@ -35,7 +35,7 @@ the Möbius-inverted degree-$j$ closed-point count. Define the **finite-record h
 Two structural findings emerge from the certification:
 
 1. **Closed-point nonnegativity does not lower the horizon for $q \in \{2, 3, 5\}$.** In every case $H(q) = H_{\mathrm{trace}}(q)$, because at least one member of the sign-reflection pair $\{(a, b, c), (-a, b, -c)\}$ attaining $H_{\mathrm{trace}}(q)$ also maintains $B_j \in \mathbb{Z}_{\ge 0}$ for every $1 \le j < H(q)$.
-2. **Pell-defect-$-1$ mechanism.** Under $x = u + q/u$, $P(u)/u^3$ reduces to the monic real cubic
+2. **Pell-defect-$-1$ mechanism (computed observation; not a Lean theorem).** Under $x = u + q/u$, $P(u)/u^3$ reduces to the monic real cubic
    $$
    Q(x) = x^3 + a x^2 + (b - 3q) x + (c - 2qa),
    $$
@@ -47,9 +47,9 @@ Two structural findings emerge from the certification:
 
 Consider all monic squarefree polynomials $f \in \mathbb{F}_3[x]$ of degree $7$, defining smooth projective genus-3 hyperelliptic curves $C_f : y^2 = f(x)$ with projective point counts $N_m = \#C_f(\mathbb{F}_{3^m}) = 1 + \#\{(x, y) \in \mathbb{F}_{3^m}^2 \mid y^2 = f(x)\}$ and Weil coefficients $(a_1, a_2, a_3)$ recovered from $(N_1, N_2, N_3)$ via Newton's identities.
 
-Across all $3^7 = 2{,}187$ monic degree-7 polynomials over $\mathbb{F}_3$:
+Across all $3^7 = 2{,}187$ monic degree-7 polynomials over $\mathbb{F}_3$: The counts below are computed in Rust (`rust/zeta-horizon`); the Lean theorem is `mixed_fibre_iff`: on the cohort, only the fibre $(4,10)$ contains both $9 \mid a_3$ and $9 \nmid a_3$.
 
-- **$1{,}458$** are squarefree ($3^7 - 3^6$), all $1{,}458$ pass `onCircleTest` (realizing $218$ distinct Weil polynomials out of the $677$ reciprocal sextics on $|\alpha| = \sqrt{3}$);
+- **$1{,}458$** are squarefree ($3^7 - 3^6$), all $1{,}458$ pass `onCircleTest` (Rust computation, not Lean: $218$ distinct characteristic polynomials among the $677$ on-circle integer sextics in the trace box);
 - **$54$** squarefree curves belong to the $p$-rank-0 cohort defined by $3 \mid a_1$, $3 \mid a_2$, $3 \mid a_3$;
 - Partitioning those $54$ curves by the two-step point-count fibre $(N_1, N_2)$ yields six fibres:
 
@@ -93,7 +93,7 @@ Exact arbitrary-precision arithmetic (`BigInt`) is essential: at $q = 5$, $S_{56
 
 Literature checked: Serre (*Rational Points on Curves over Finite Fields*, Harvard 1985 / SMF), Lauter & Serre (2002), Howe & Lauter (*Improved upper bounds for the number of points on curves over finite fields*, 2003/2012), Kedlaya (*Search techniques for root-unitary polynomials*, 2008), Haloui (*The characteristic polynomials of abelian varieties of dimension 3 over finite fields*, J. Number Theory 2010), LMFDB genus-3 abelian variety enumerations, and characteristic-3 hyperelliptic Newton-polygon stratification (Manin 1963, Tate 1966, Oort 1991, Pries / Cais–Pries).
 
-- **Classical / known:** The reciprocal-sextic to real-cubic reduction $x = u + q/u$ with $Q(x) = x^3 + a x^2 + (b - 3q)x + (c - 2qa)$ and interval $[-2\sqrt{q}, 2\sqrt{q}]$ is standard in Weil-polynomial enumeration (Serre, Kedlaya 2008, Haloui 2010); the counts of on-circle integer reciprocal sextics ($215, 677, 2953$ for $q = 2, 3, 5$) match the known root-unitary / $q$-Weil sextic region; the Newton-polygon characterization of supersingularity ($9 \mid a_3$ inside $3 \mid a_1, a_2, a_3$) is classical (Manin–Tate–Oort).
+- **Classical / known:** The reciprocal-sextic to real-cubic reduction $x = u + q/u$ with $Q(x) = x^3 + a x^2 + (b - 3q)x + (c - 2qa)$ and interval $[-2\sqrt{q}, 2\sqrt{q}]$ is standard in Weil-polynomial enumeration (Serre, Kedlaya 2008, Haloui 2010). The counts $215, 677, 2953$ are circle-test hits inside our trace box; this set is larger than the Weil polynomials of abelian threefolds (Honda–Tate, Haloui) and is not identified with them. The least-$h$ horizon problem is not a Serre or Howe–Lauter point-count bound.
 - **New in this work (not located in the surveyed literature):**
   1. The **finite-record horizon problem** and its machine-certified exact values $H(2) = 20$, $H(3) = 28$, $H(5) = 56$ for reciprocal sextics over $\mathbb{F}_q$;
   2. The coincidence $H(q) = H_{\mathrm{trace}}(q)$ for $q \in \{2, 3, 5\}$ driven by Pell-defect-$-1$ off-circle perturbations ($4q(q+b)^2 - (2qa+c)^2 = -1$);
@@ -130,4 +130,4 @@ Every declaration listed below is checked against Lean 4.36.0 / Mathlib with onl
 
 ## One-paragraph reading
 
-For genuine genus-3 reciprocal zeta polynomials over $\mathbb{F}_q$ ($q \in \{2, 3, 5\}$), finite records of point counts and Hasse–Weil trace bounds force the entire Frobenius spectrum onto the critical circle $|\alpha_i| = \sqrt{q}$ if and only if the readout extends past an exact finite horizon — $H(2) = 20$, $H(3) = 28$, and $H(5) = 56$ — below which Pell-defect-$-1$ off-circle polynomials pass every trace and closed-point-positivity check without leaving the admissible record. Even once a polynomial is known to come from a smooth genus-3 hyperelliptic curve over $\mathbb{F}_3$ (so the critical circle already holds by Weil's theorem), a two-step count record $(N_1, N_2)$ still leaves an isolated ambiguity: inside the $p$-rank-0 cohort ($3 \mid a_1, a_2, a_3$), uniquely the fibre $(N_1, N_2) = (4, 10)$ fails to separate $9 \mid a_3$ ($x^7 + 2$, counts $(4, 10, 28)$) from $9 \nmid a_3$ ($x^7 + x + 1$, counts $(4, 10, 46)$), requiring the third readout $N_3$ to resolve the Newton-polygon stratum under the Manin–Tate–Oort bridge. These results establish sharp, machine-certified thresholds for finite-record spectral faithfulness over finite fields; they do not bear on the Riemann hypothesis over $\mathbb{Q}$.
+For integer reciprocal sextics over $\mathbb{F}_q$ ($q \in \{2, 3, 5\}$), a finite record of point counts satisfying the Hasse–Weil trace bounds and closed-point integrality for every $j \le h$ forces all six roots onto $|\alpha| = \sqrt{q}$ exactly when $h \ge H(q)$, with $H(2) = 20$, $H(3) = 28$, $H(5) = 56$: at $h = H(q)$ every passing sextic is on the circle, and at $h = H(q) - 1$ an off-circle sextic passes (Lean: `traceForces_q2/q3/q5`, `witness_q*_passes`, `witness_q*_off_circle`). A counting record that looks valid certifies the circle only after this many steps. THESIS (not a Lean theorem): this is a small, exact instance of the programme's reading of RH as the faithfulness of a finite counting readout; it says nothing about RH over $\mathbb{Q}$.
