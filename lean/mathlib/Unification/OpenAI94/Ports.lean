@@ -43,11 +43,16 @@ is nine fourths*.
    `G.pairVarianceD ρ ≤ γ` (`quad_poincare_ge_avg_graph_dist`). Defining the shortest-path metric
    `d_G` on connected graphs and proving `Ω(log n / log d)` growth are not formalized here.
 5. **Finite-seed amplification (`barycenter_variance_le_half_pairVariance`,
-   `replacement_step_bound`, `single_seed_implies_hasPorts`):**
-   Formalizes the constructive replacement-product amplification of `[oaP]` Theorem `thm:loggraph`:
-   a single finite `d`-regular multigraph `H` of order `n ≥ 2` with Poincare bound `β ≥ 1`
-   satisfying the explicit threshold `3456 * β ≤ t` (for even `t ≥ 2` with `(2d + 1)^t ≤ n / 2`)
-   amplifies to an infinite `2d`-regular family of uniform bound `876 * β`, certifying `HasPorts`.
+   `replacement_step_bound`, `replacement_fixed_point`, `ReplacementProductStep`,
+   `single_seed_implies_hasPorts`, `port_seed_order_lower_bound`):**
+   Unconditionally proves the `CAT(0)` barycenter dispersion bound
+   (`barycenter_variance_le_half_pairVariance`), the algebraic one-step recurrence
+   (`replacement_step_bound`), its fixed-point stability (`replacement_fixed_point`), and the
+   arithmetic lower bound `1 ≤ d → 3456 ≤ t → (2 * d + 1) ^ t ≤ n / 2 → 2 * 3 ^ 3456 ≤ n`
+   (`port_seed_order_lower_bound`). Conditionally on the named premise
+   `ReplacementProductStep C H β t`, `single_seed_implies_hasPorts` iterates from a 1-vertex
+   `2 * H.deg`-regular loop graph to prove `ClassHasPorts C` whenever `2 ≤ H.order`, `0 < t`,
+   and `3456 * max 1 β ≤ t`.
 6. **Concrete finite graph certificates (`cycle5QuadWitness_quad_nat`,
    `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio`, `petersenQuadWitness_quad_nat`,
    `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio`):**
@@ -646,33 +651,31 @@ theorem replacement_fixed_point {b t γ : ℝ} (hb : 1 ≤ b) (ht : 0 < t)
     nlinarith
   nlinarith
 
-/-- Abstract packaging of one balanced replacement-product step on a class `C` (constructed in
-`[oaP]` Theorem `thm:loggraph` from a single `d`-regular graph `H` of order `n ≥ 2` and an even
-Cesàro length `t ≥ 2` with `(2d + 1)^t ≤ n / 2`). -/
-def ReplacementProductStep (C : Set HadamardSpaceData) (H : RegularMultigraph) (t : ℕ) : Prop :=
+/-- **NAMED PREMISE** packaging one replacement-product step on a class `C` with contraction
+factor `(438 + 1728 * γ / t) * max 1 β`.
+(In `[oaP]` Theorem `thm:loggraph`, such a step is constructed from a `d`-regular seed `H`
+obeying `SatisfiesPoincare C H β`, an even Cesàro length `t ≥ 2`, and
+`(2 * H.deg + 1) ^ t ≤ H.order / 2`; that graph construction is not formalized here.) -/
+def ReplacementProductStep (C : Set HadamardSpaceData) (H : RegularMultigraph)
+    (β : ℝ) (t : ℕ) : Prop :=
   ∀ (G : RegularMultigraph) (γ : ℝ),
     G.deg = 2 * H.deg → 0 ≤ γ → SatisfiesPoincare C G γ →
     ∃ G' : RegularMultigraph,
       G'.deg = 2 * H.deg ∧
       G'.order = H.order * G.order ∧
-      SatisfiesPoincare C G' ((438 + 1728 * γ / (t : ℝ)) * max 1 (1 : ℝ))
+      SatisfiesPoincare C G' ((438 + 1728 * γ / (t : ℝ)) * max 1 β)
 
-/-- **THEOREM C (Single-Seed Finite Reduction for `ClassHasPorts`)**:
-Given a single finite `d`-regular multigraph `H` of order `n ≥ 2` with Poincare constant `β`
-on `C`, an even `t ≥ 2` satisfying `3456 * max 1 β ≤ t`, and the balanced replacement-product
-step operator for `(H, t)` (valid whenever `(2d + 1)^t ≤ n / 2` by `[oaP]` Theorem `thm:loggraph`),
-iterating from a 1-vertex `2d`-regular loop graph produces `2d`-regular graphs of order `n^k`
-for all `k : ℕ` with uniform Poincare constant `876 * max 1 β` — hence **`ClassHasPorts C`**! -/
+/-- **CONDITIONAL (on `ReplacementProductStep C H β t`) — Iterative Amplification to `ClassHasPorts C`**:
+Given a regular multigraph `H` with `2 ≤ H.order`, a real parameter `β`, a positive natural `t`,
+the threshold `3456 * max 1 β ≤ (t : ℝ)`, and the named premise
+`hStep : ReplacementProductStep C H β t`, iterating from a 1-vertex `2 * H.deg`-regular loop
+graph produces `2 * H.deg`-regular multigraphs of order `H.order ^ k` for all `k : ℕ` with
+uniform Poincare constant `876 * max 1 β`, yielding `ClassHasPorts C`. -/
 theorem single_seed_implies_hasPorts (C : Set HadamardSpaceData)
     (H : RegularMultigraph) (hord : 2 ≤ H.order)
     (β : ℝ) (t : ℕ) (ht_pos : 0 < t)
     (hthresh : 3456 * max 1 β ≤ (t : ℝ))
-    (hStep : ∀ (G : RegularMultigraph) (γ : ℝ),
-      G.deg = 2 * H.deg → 0 ≤ γ → SatisfiesPoincare C G γ →
-      ∃ G' : RegularMultigraph,
-        G'.deg = 2 * H.deg ∧
-        G'.order = H.order * G.order ∧
-        SatisfiesPoincare C G' ((438 + 1728 * γ / (t : ℝ)) * max 1 β)) :
+    (hStep : ReplacementProductStep C H β t) :
     ClassHasPorts C := by
   let b : ℝ := max 1 β
   have hb : 1 ≤ b := le_max_left 1 β
