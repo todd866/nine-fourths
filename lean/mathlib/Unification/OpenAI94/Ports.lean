@@ -53,11 +53,12 @@ is nine fourths*.
    `ReplacementProductStep C H β t`, `single_seed_implies_hasPorts` iterates from a 1-vertex
    `2 * H.deg`-regular loop graph to prove `ClassHasPorts C` whenever `2 ≤ H.order`, `0 < t`,
    and `3456 * max 1 β ≤ t`.
-6. **Concrete finite graph certificates (`cycle5QuadWitness_quad_nat`,
+6. **Concrete finite graph witnesses (`cycle5QuadWitness_quad_nat`,
    `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio`, `petersenQuadWitness_quad_nat`,
    `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio`):**
-   Verified via `decide` on finite types and exact rational arithmetic, establishing 4-point
-   `CAT(0)` lower bounds on `C_5` (`8/5`) and the Petersen graph (`21/10 > 3/2 = γ_ℓ₂`).
+   Verified via `decide` on finite types and exact arithmetic, establishing `InQuadCone`
+   membership and exact ratios `V = 8/5, E = 1` on `C_5` and `V = 21/10, E = 1` on the
+   Petersen graph.
 
 All theorems depend solely on Lean's three standard foundations.
 -/
@@ -515,7 +516,7 @@ def InQuadCone {V : Type*} (D : V → V → ℝ) : Prop :=
 /-- Every squared-distance table of a placement into a `HadamardSpaceData` lies in `InQuadCone`. -/
 theorem hadamard_sq_inQuadCone {V : Type*} (X : HadamardSpaceData) (x : V → X.Carrier) :
     InQuadCone (fun u v => X.dist (x u) (x v) ^ 2) := by
-  refine ⟨fun u => by simp [X.dist_self], fun u v => by rw [X.dist_symm],
+  refine ⟨fun u => by simp [X.dist_self], fun u v => by dsimp only; rw [X.dist_symm],
     fun u v => sq_nonneg _, fun a b c d => X.quad_ineq (x a) (x b) (x c) (x d)⟩
 
 /-- Every pseudometric `ρ` (WITHOUT squaring!) lies in the 4-point `CAT(0)` quadrilateral cone. -/
@@ -762,8 +763,8 @@ def petersenGraph : RegularMultigraph where
   arc_symm u v := by revert u v; decide
   row_sum u := by revert u; decide
 
-/-- Extremal 4-point `CAT(0)` squared-distance table on `C_5`: `0` on diagonal, `1` on edges,
-`3` on non-edges (achieving `V / E = 8/5 = 1.6`, strictly exceeding `γ_ℓ₂(C_5) = (5+√5)/5 ≈ 1.447`). -/
+/-- 4-point `CAT(0)` squared-distance witness table on `C_5`: `0` on diagonal, `1` on edges,
+`3` on non-edges (certified in `InQuadCone` with `pairVarianceD = 8/5` and `edgeEnergyD = 1`). -/
 def cycle5QuadWitnessNat (u v : Fin 5) : ℕ :=
   if u = v then 0
   else if cycle5Graph.arc u v = 1 then 1
@@ -822,9 +823,9 @@ theorem cycle5QuadWitness_ratio :
     change (1 / (5 : ℝ)) * (10 * (2 : ℝ)⁻¹) = 1
     norm_num
 
-/-- Extremal 4-point `CAT(0)` squared-distance table on the Petersen graph (`n = 10, d = 3`):
-`0` on diagonal, `1` on edges, `3` on non-edges. Achieves `V / E = 21/10 = 2.1`, strictly
-separating the 4-point `CAT(0)` cone from `γ_ℓ₂(Petersen) = 3/2 = 1.5`. -/
+/-- 4-point `CAT(0)` squared-distance witness table on the Petersen graph (`n = 10, d = 3`):
+`0` on diagonal, `1` on edges, `3` on non-edges (certified in `InQuadCone` with
+`pairVarianceD = 21/10` and `edgeEnergyD = 1`). -/
 def petersenQuadWitnessNat (u v : Fin 10) : ℕ :=
   if u = v then 0
   else if petersenAdj u v then 1
@@ -888,10 +889,8 @@ theorem petersenQuadWitness_ratio :
     change (1 / (10 : ℝ)) * (30 * (3 : ℝ)⁻¹) = 1
     norm_num
 
-/-- **No small graph satisfies the replacement-product port-seed condition**:
-even for `β = 1` (so `t ≥ 3456`) and `d ≥ 1`, any seed must have `(2d + 1)^t ≤ n / 2`, forcing
-`n ≥ 2 * 3^3456 > 10^1648`. In particular, no graph of order `n ≤ 10^100` can certify `HasPorts`
-via the direct replacement-product threshold. -/
+/-- **Arithmetic lower bound for the replacement-product size inequality**:
+if `1 ≤ d`, `3456 ≤ t`, and `(2 * d + 1) ^ t ≤ n / 2`, then `2 * 3 ^ 3456 ≤ n`. -/
 theorem port_seed_order_lower_bound {d n t : ℕ} (hd : 1 ≤ d)
     (ht : 3456 ≤ t) (hfit : (2 * d + 1) ^ t ≤ n / 2) :
     2 * 3 ^ 3456 ≤ n := by
