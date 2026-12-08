@@ -20,7 +20,9 @@ OpenAI's preprint *The matrix multiplication exponent is nine fourths* (24 Nov 2
 1. **Target 2 — Named Companion Premises & Conditional Section 4 Proof Skeleton:**
    States every unproved companion result imported in Section 4 as an explicit named premise (`Prop`):
    - `Import_oaP_ProductTheorem` (`[oaP]` Theorem `prod:main`)
-   - `Import_oaP_GraphEntropyBound` (`[oaP]` Corollary `cor:graph-entropy`, with explicit pair-mass bound `μ.prob p ≤ 1 / (r * q)`)
+   - `Import_oaP_GraphEntropyBound` (`[oaP]` Corollary `cor:graph-entropy`, with positive rescaling
+     closure of `M`, undirected support max degree `≤ d_max` for `α`, and conditional row-mass
+     bound `μ.prob (u, v) ≤ (1 / q) * ∑ w, μ.prob (u, w)` plus pair-mass bound `1 / (r * q)`)
    - `Import_oaG_OracleDescentWithSubstitution` (`[oaG]` Proposition `prop:oracle-descent`)
    - `Import_oaP_ExactBatchLowerBound` (`[oaP]` Theorem `thm:batches`)
    together with the explicit local Section 4 bridges (`Section4_TwoListTagReduction`,
@@ -38,13 +40,19 @@ OpenAI's preprint *The matrix multiplication exponent is nine fourths* (24 Nov 2
        by choosing `b` sufficiently large).
      - Theorem 2.2 (`theorem_2_2_from_section4_chain`) via the `ClassHasPorts` case split.
 
-2. **Target 3 — Conditional Explicit Constants (`σ(F_2)`):**
-   - `explicit_sigma_no_ports`: conditional on `¬ ClassHasPorts C` and the no-ports premises,
-     `σ = 1/3` (and every `σ < 1/2`) works.
-   - `theorem_2_2_with_ports`: conditional on `ClassHasPorts C` and the with-ports premises
-     with oracle-descent exponent `a > 0`, every `0 < σ < a` (e.g. `a / 2`) works.
-   - `explicit_sigma_from_oracle_exponent`: conditional on all Section 4 named premises,
-     `σ = min (a / 2) (1 / 3)` works across both branches of the case split.
+2. **Target 3 — Conditional Explicit Constants (abstract `(C, Mnet)`; `σ(F_2) = 1/3` NOT proved):**
+   All declarations below quantify over an abstract `C : Set HadamardSpaceData` and
+   `Mnet : Section4NetworkModel` (not instantiated to `F_2`):
+   - `explicit_sigma_no_ports`: **CONDITIONAL** on `¬ ClassHasPorts C`,
+     `Section4_TwoListTagReduction Mnet`, `Import_oaP_ProductTheorem C`,
+     `Import_oaP_GraphEntropyBound`, and `Section4_RoutingMinimaxBridge C Mnet`; proves
+     `Theorem_2_2_WithExponent Mnet (1 / 3)`.
+   - `theorem_2_2_with_ports`: **CONDITIONAL** on `ClassHasPorts C`,
+     `Section4_TwoListTagReduction Mnet`, `Import_oaG_OracleDescentWithSubstitution C Mnet a`,
+     `Import_oaP_ExactBatchLowerBound C Mnet`, and `hVolGeExt`; proves
+     `Theorem_2_2_WithExponent Mnet σ` for every `0 < σ < a`.
+   - `explicit_sigma_from_oracle_exponent`: **CONDITIONAL** on all six named premises above
+     plus `hVolGeExt`; proves `Theorem_2_2_WithExponent Mnet (min (a / 2) (1 / 3))`.
 
 3. **Target 4 — Lemma 4.1 `Ω(r √(log q))` vs `Ω(r log q)` Barrier:**
    - `lemma_4_1_l2_to_l1_barrier`: formally proves that any argument using only the `L^1` price
@@ -261,6 +269,9 @@ products (making its normalized squared-distance tables `K` convex and compact).
 def Import_oaP_ProductTheorem (C : Set HadamardSpaceData) : Prop :=
   ¬ ClassHasPorts C →
     ∃ M : Set HadamardSpaceData, M ⊆ C ∧ M.Nonempty ∧ ¬ ClassHasPorts M ∧
+      -- Closure under positive rescaling (`oaP/build/product.tex` lines 18–24):
+      (∀ X ∈ M, ∀ s : ℝ, 0 < s →
+        ∃ X' ∈ M, ∃ e : X.Carrier → X'.Carrier, ∀ a b, X'.dist (e a) (e b) = s * X.dist a b) ∧
       -- Closure under convex combinations of squared-distance tables (from finite ℓ₂ products
       -- and positive rescaling, `oaP/build/product.tex` lines 3–6 and `list.tex` lines 88–92):
       ∀ {ι : Type} [Fintype ι] (D₁ D₂ : ι × ι → ℝ) (lam : ℝ),
@@ -271,20 +282,28 @@ def Import_oaP_ProductTheorem (C : Set HadamardSpaceData) : Prop :=
           ∀ p, lam * D₁ p + (1 - lam) * D₂ p = X.dist (x p.1) (x p.2) ^ 2
 
 /-- **Companion Named Premise 2 — `[oaP]` Corollary `cor:graph-entropy` (`entropy.tex` lines 436–448)**:
-In any Hadamard class `M` without ports, if pair laws `ν, α` on a finite set (with undirected
-support of `α` having max degree `d_max ≥ 2`) satisfy `E_ν[d^2] ≤ β E_α[d^2]` for all placements
-in `M`, then the conditional entropy satisfies `H_ν(Y | X) ≤ C_ent * (1 + β) * log_2(d_max)`.
+In any Hadamard class `M` without ports that is closed under positive rescaling, if pair laws
+`ν, α` on a finite set (with undirected support of `α` having max degree `≤ d_max`, `d_max ≥ 2`)
+satisfy `E_ν[d^2] ≤ β E_α[d^2]` for all placements in `M`, then the conditional entropy satisfies
+`H_ν(Y | X) ≤ C_ent * (1 + β) * log_2(d_max)`.
 Here we state it directly in the uniform-destination form used in `list.tex` lines 98–107:
-given `1 ≤ r`, `2 ≤ q`, `2 ≤ d_max`, and a demand pair law `μ` whose pairs each have
-mass `μ.prob p ≤ 1 / (r * q)` (so `H_ν(Y | X) ≥ log_2(q / 2)` for every `ν ≤ 2μ`),
-for every `ν ≤ 2μ` there exists a placement in `M` with `E_α[d^2] ≤ 1` and
+given `1 ≤ r`, `2 ≤ q`, `2 ≤ d_max`, an edge law `α` whose undirected support has max degree
+`≤ d_max`, and a demand pair law `μ` obeying both the pair-mass bound `μ.prob p ≤ 1 / (r * q)`
+and the conditional row-mass bound `μ.prob (u, v) ≤ (1 / q) * ∑ w, μ.prob (u, w)` (so
+`H_ν(Y | X) ≥ log_2(q / 2)` for every `ν ≤ 2μ` by Gibbs' inequality), for every `ν ≤ 2μ` there
+exists a placement in `M` with `E_α[d^2] ≤ 1` and
 `E_ν[d^2] ≥ (log (q / 2)) / (C_ent * log d_max) - 1`. -/
 def Import_oaP_GraphEntropyBound : Prop :=
   ∃ C_ent : ℝ, 0 < C_ent ∧
     ∀ (M : Set HadamardSpaceData), ¬ ClassHasPorts M →
+      (∀ X ∈ M, ∀ s : ℝ, 0 < s →
+        ∃ X' ∈ M, ∃ e : X.Carrier → X'.Carrier, ∀ a b, X'.dist (e a) (e b) = s * X.dist a b) →
       ∀ (r q d_max : ℕ), 1 ≤ r → 2 ≤ d_max → 2 ≤ q →
         ∀ (ι : Type) [Fintype ι] (μ α : FinitePairLaw ι),
+        (∀ u : ι, ∃ S : Finset ι, S.card ≤ d_max ∧
+          ∀ v : ι, α.prob (u, v) ≠ 0 ∨ α.prob (v, u) ≠ 0 → v ∈ S) →
         (∀ p : ι × ι, μ.prob p ≤ 1 / ((r : ℝ) * (q : ℝ))) →
+        (∀ u v : ι, μ.prob (u, v) ≤ (1 / (q : ℝ)) * ∑ w : ι, μ.prob (u, w)) →
         (∀ ν : FinitePairLaw ι, (∀ p, ν.prob p ≤ 2 * μ.prob p) →
           ∃ X ∈ M, ∃ x : ι → X.Carrier,
             α.expect (fun p => X.dist (x p.1) (x p.2) ^ 2) ≤ 1 ∧
@@ -293,9 +312,10 @@ def Import_oaP_GraphEntropyBound : Prop :=
 
 /-- **Section 4.2 Named Premise Bridge (`list.tex` lines 66–80 & 109–116)**:
 Combines the graph augmentation (`d_max = 5`, `m ≤ C_top * S_top`), the uniform-destination
-pair-mass bound `μ.prob p ≤ 1 / (r * q)` (with `r = t * 2^h * h`, `q = 2^h`), spectral price
-monotonicity (`r * E_μ[d] ≤ m * E_α[d]`), and bilinear minimax on the convex compact set `K`
-of `M`-realizable squared-distance tables and `{ν ≤ 2μ}`. -/
+pair-mass bound `μ.prob p ≤ 1 / (r * q)` and conditional row-mass bound `μ(u, v) ≤ (1 / q) μ_X(u)`
+(with `r = t * 2^h * h`, `q = 2^h`), spectral price monotonicity (`r * E_μ[d] ≤ m * E_α[d]`), and
+bilinear minimax on the convex compact set `K` of `M`-realizable squared-distance tables and
+`{ν ≤ 2μ}`. -/
 def Section4_RoutingMinimaxBridge (C : Set HadamardSpaceData)
     (Mnet : Section4NetworkModel) : Prop :=
   ∃ C_top : ℝ, 0 < C_top ∧
@@ -309,9 +329,14 @@ def Section4_RoutingMinimaxBridge (C : Set HadamardSpaceData)
           ∀ p, lam * D₁ p + (1 - lam) * D₂ p = X.dist (x p.1) (x p.2) ^ 2) →
       ∀ (h t : ℕ), 1 ≤ h → 1 ≤ t →
         ∃ (ι : Type) (_ : Fintype ι) (μ α : FinitePairLaw ι),
-          -- 0. Uniform-destination demand pair mass bound: μ(p) ≤ 1 / (r * q)
-          --    with r = t * 2^h * h and q = 2^h (`list.tex` lines 98–103).
+          -- 0a. Augmented graph max degree ≤ 5 (`list.tex` lines 66–72).
+          (∀ u : ι, ∃ S : Finset ι, S.card ≤ 5 ∧
+            ∀ v : ι, α.prob (u, v) ≠ 0 ∨ α.prob (v, u) ≠ 0 → v ∈ S) ∧
+          -- 0b. Uniform-destination demand pair mass bound: μ(p) ≤ 1 / (r * q)
+          --     and conditional row-mass bound μ(u, v) ≤ (1 / q) * ∑_w μ(u, w)
+          --     with r = t * 2^h * h and q = 2^h (`list.tex` lines 98–103).
           (∀ p : ι × ι, μ.prob p ≤ 1 / (((t * 2 ^ h * h : ℕ) : ℝ) * ((2 ^ h : ℕ) : ℝ))) ∧
+          (∀ u v : ι, μ.prob (u, v) ≤ (1 / ((2 ^ h : ℕ) : ℝ)) * ∑ w : ι, μ.prob (u, w)) ∧
           -- 1. Spectral price monotonicity: r * E_μ[d] ≤ m * E_α[d] with r = t * 2^h * h and
           --    m ≤ C_top * tagTopSize h t (for any M-realizable D = d^2).
           (∀ (D : ι × ι → ℝ),
@@ -330,10 +355,10 @@ def Section4_RoutingMinimaxBridge (C : Set HadamardSpaceData)
               ∀ ν : FinitePairLaw ι, (∀ p, ν.prob p ≤ 2 * μ.prob p) →
                 B ≤ ν.expect (fun p => X.dist (x p.1) (x p.2) ^ 2))
 
-/-- **PROVED: Lemma 4.1 applied to `Tag(h, h)^{⊗t}` in the No-Ports Branch (`list.tex` lines 119–124)**:
-From `¬ ClassHasPorts C`, `Import_oaP_ProductTheorem C`, `Import_oaP_GraphEntropyBound`, and
-`Section4_RoutingMinimaxBridge C Mnet`, derives an explicit constant `c > 0` and threshold `h₀`
-such that for all `h ≥ h₀` and ALL `t ≥ 1`:
+/-- **CONDITIONAL (on `¬ ClassHasPorts C`, `Import_oaP_ProductTheorem C`,
+`Import_oaP_GraphEntropyBound`, `Section4_RoutingMinimaxBridge C Mnet`):
+Lemma 4.1 applied to `Tag(h, h)^{⊗t}` in the No-Ports Branch (`list.tex` lines 119–124)**:
+Derives an explicit constant `c > 0` and threshold `h₀` such that for all `h ≥ h₀` and all `t ≥ 1`:
 `c * t * 2^h * h * √h ≤ tagTopSize h t`. -/
 theorem lemma_4_1_tag_lower_bound
     (C : Set HadamardSpaceData) (Mnet : Section4NetworkModel)
@@ -343,7 +368,7 @@ theorem lemma_4_1_tag_lower_bound
     (hBridge : Section4_RoutingMinimaxBridge C Mnet) :
     ∃ c : ℝ, 0 < c ∧ ∃ h₀ : ℕ, ∀ h t : ℕ, h₀ ≤ h → 1 ≤ t →
       c * (t : ℝ) * (2 ^ h : ℝ) * (h : ℝ) * Real.sqrt (h : ℝ) ≤ (Mnet.tagTopSize h t : ℝ) := by
-  rcases hProd hNoPorts with ⟨M, hMsub, hMne, hMno, hMconv⟩
+  rcases hProd hNoPorts with ⟨M, hMsub, hMne, hMno, hMscale, hMconv⟩
   rcases hEnt with ⟨C_ent, hCent_pos, hEntApp⟩
   rcases hBridge with ⟨C_top, hCtop_pos, hBridgeApp⟩
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -358,7 +383,8 @@ theorem lemma_4_1_tag_lower_bound
   have hh1 : 1 ≤ h := by omega
   have hh2 : 2 ≤ h := le_trans (le_max_right _ _) hh
   have hh0 : h₀ ≤ h := le_trans (le_max_left _ _) hh
-  rcases hBridgeApp M hMsub hMne hMconv h t hh1 ht with ⟨ι, _, μ, α, hMass, hPrice, hMinimax⟩
+  rcases hBridgeApp M hMsub hMne hMconv h t hh1 ht with
+    ⟨ι, _, μ, α, hDeg5, hMass, hCondMass, hPrice, hMinimax⟩
   let q : ℕ := 2 ^ h
   have hq2 : 2 ≤ q := by
     have : 2 ^ 1 ≤ 2 ^ h := Nat.pow_le_pow_right (by decide) hh1
@@ -405,8 +431,8 @@ theorem lemma_4_1_tag_lower_bound
         α.expect (fun p => X.dist (x p.1) (x p.2) ^ 2) ≤ 1 ∧
         B ≤ ν.expect (fun p => X.dist (x p.1) (x p.2) ^ 2) := by
     intro ν hdom
-    rcases hEntApp M hMno (t * 2 ^ h * h) q 5 hr1 (by decide) hq2 ι μ α hMass ν hdom with
-      ⟨X, hXM, x, hE, hLB⟩
+    rcases hEntApp M hMno hMscale (t * 2 ^ h * h) q 5 hr1 (by decide) hq2 ι μ α
+      hDeg5 hMass hCondMass ν hdom with ⟨X, hXM, x, hE, hLB⟩
     refine ⟨X, hXM, x, hE, hB_le.trans ?_⟩
     simpa [K] using hLB
   rcases hMinimax B hall_nu with ⟨X, hXM, x, hE, hMin⟩
@@ -436,9 +462,11 @@ theorem lemma_4_1_tag_lower_bound
           C_top := by ring
     _ ≤ (Mnet.tagTopSize h t : ℝ) := hdiv
 
-/-- **PROVED: No-Ports Branch of Theorem 2.2 (`list.tex` lines 124–126)**:
-If `¬ ClassHasPorts C`, then for **EVERY** fixed `0 < σ < 1/2`, `Theorem_2_2_WithExponent Mnet σ`
-holds (and in fact uniformly for all `t ≥ 1`, without even requiring `t ≤ 2^w`). -/
+/-- **CONDITIONAL (on `¬ ClassHasPorts C`, `Section4_TwoListTagReduction Mnet`,
+`Import_oaP_ProductTheorem C`, `Import_oaP_GraphEntropyBound`,
+`Section4_RoutingMinimaxBridge C Mnet`): No-Ports Branch of Theorem 2.2 (`list.tex` lines 124–126)**:
+For every fixed `0 < σ < 1/2`, proves `Theorem_2_2_WithExponent Mnet σ` (for an abstract
+`Section4NetworkModel` and `C`, uniformly for all `t ≥ 1`). -/
 theorem theorem_2_2_no_ports
     (C : Set HadamardSpaceData) (Mnet : Section4NetworkModel)
     (hNoPorts : ¬ ClassHasPorts C)
@@ -840,14 +868,15 @@ private theorem with_ports_descent_iter
         mul_le_mul_of_nonneg_right (by linarith) hu_nn
       exact hstep_clean.trans (by linarith)
 
-/-- **PROVED & SHARPENED: With-Ports Branch of Theorem 2.2 (`list.tex` lines 161–205)**:
-From `ClassHasPorts C`, `Section4_TwoListTagReduction Mnet`,
-`Import_oaG_OracleDescentWithSubstitution C Mnet a`, and `Import_oaP_ExactBatchLowerBound C Mnet`,
-proves `Theorem_2_2_WithExponent Mnet σ` for **EVERY** `0 < σ < a`!
+/-- **CONDITIONAL (on `ClassHasPorts C`, `Section4_TwoListTagReduction Mnet`,
+`Import_oaG_OracleDescentWithSubstitution C Mnet a`, `Import_oaP_ExactBatchLowerBound C Mnet`,
+and `hVolGeExt`): With-Ports Branch of Theorem 2.2 (`list.tex` lines 161–205)**:
+Proves `Theorem_2_2_WithExponent Mnet σ` for every `0 < σ < a` (for an abstract
+`Section4NetworkModel` and `C`).
 
-This strictly sharpens the preprint's choice `0 < σ < min(a/4, b*δ/4, 1/4)` by observing that `b`
-has no upper bound in Section 4.3, so choosing `b > max(2/ξ, 1 + σ, (σ + ε)/δ)` with
-`ε = (a - σ)/2` removes `δ`, `ξ`, and `1/4` from the upper limit on `σ`. -/
+This sharpens the preprint's choice `0 < σ < min(a/4, b*δ/4, 1/4)` by choosing
+`b > max(2/ξ, 1 + σ, (σ + ε)/δ)` with `ε = (a - σ)/2`, removing `δ`, `ξ`, and `1/4` from the
+upper limit on `σ`. -/
 theorem theorem_2_2_with_ports
     (C : Set HadamardSpaceData) (Mnet : Section4NetworkModel)
     (hPorts : ClassHasPorts C)
@@ -1173,10 +1202,12 @@ theorem theorem_2_2_with_ports
 
 /-! ## Section 5: Complete Section 4 Case Split & Target 3 Explicit Constants -/
 
-/-- **TARGET 2 MAIN THEOREM — Complete Section 4 Proof Skeleton**:
-Proves Theorem 2.2 (`thm:many`) from the four companion imports (`prod:main`, `cor:graph-entropy`,
-`thm:batches` from `[oaP]`; `prop:oracle-descent` from `[oaG]`) and the two explicit Section 4
-bridges, via the excluded-middle case split on `ClassHasPorts C`. -/
+/-- **CONDITIONAL (on `Section4_TwoListTagReduction Mnet`, `Import_oaP_ProductTheorem C`,
+`Import_oaP_GraphEntropyBound`, `Section4_RoutingMinimaxBridge C Mnet`,
+`Import_oaG_OracleDescentWithSubstitution C Mnet a`, `Import_oaP_ExactBatchLowerBound C Mnet`,
+and `hVolGeExt`) — Complete Section 4 Case Split**:
+Proves `Theorem_2_2_Statement Mnet` for an abstract `(C, Mnet)` via the excluded-middle case
+split on `ClassHasPorts C`. -/
 theorem theorem_2_2_from_section4_chain
     (C : Set HadamardSpaceData) (Mnet : Section4NetworkModel)
     (hTwoList : Section4_TwoListTagReduction Mnet)
@@ -1195,9 +1226,12 @@ theorem theorem_2_2_from_section4_chain
       (theorem_2_2_no_ports C Mnet hP hTwoList hProd hEnt hBridge
         (by norm_num : (0 : ℝ) < 1 / 3) (by norm_num : (1 / 3 : ℝ) < 1 / 2))
 
-/-- **TARGET 3 (Explicit Constant — No-Ports Branch)**:
-If the field has NO ports, the explicit constant `σ = 1/3` (and in fact any rational `0 < σ < 1/2`,
-such as `49/100`) works in Theorem 2.2. -/
+/-- **CONDITIONAL (on `¬ ClassHasPorts C`, `Section4_TwoListTagReduction Mnet`,
+`Import_oaP_ProductTheorem C`, `Import_oaP_GraphEntropyBound`,
+`Section4_RoutingMinimaxBridge C Mnet`) — Explicit Constant `1/3` in the No-Ports Branch**:
+For any abstract `(C, Mnet)` satisfying those premises, proves
+`Theorem_2_2_WithExponent Mnet (1 / 3)`. (Does not instantiate `C` or `Mnet` to `F_2`;
+`σ(F_2) = 1/3` is NOT proved.) -/
 theorem explicit_sigma_no_ports
     (C : Set HadamardSpaceData) (Mnet : Section4NetworkModel)
     (hNoPorts : ¬ ClassHasPorts C)
@@ -1209,11 +1243,13 @@ theorem explicit_sigma_no_ports
   theorem_2_2_no_ports C Mnet hNoPorts hTwoList hProd hEnt hBridge
     (by norm_num) (by norm_num)
 
-/-- **TARGET 3 (Explicit Constant — Unconditional in the Oracle-Descent Exponent `a`)**:
-Across BOTH branches of the ports case split, the explicit constant `σ = min (a / 2) (1 / 3)`
-works in Theorem 2.2. (Note: `a` itself depends on the port-graph degree and Poincare constant
-from `[oaG]` Proposition `prop:oracle-descent`, so obtaining a concrete numerical lower bound
-without deciding `FieldHasPorts F_2` reduces directly to an explicit lower bound on `a`.) -/
+/-- **CONDITIONAL (on `Section4_TwoListTagReduction Mnet`, `Import_oaP_ProductTheorem C`,
+`Import_oaP_GraphEntropyBound`, `Section4_RoutingMinimaxBridge C Mnet`,
+`Import_oaG_OracleDescentWithSubstitution C Mnet a`, `Import_oaP_ExactBatchLowerBound C Mnet`,
+and `hVolGeExt`) — Explicit Constant `min (a / 2) (1 / 3)` Across Both Branches**:
+For any abstract `(C, Mnet)` satisfying all six named premises plus `hVolGeExt`, proves
+`Theorem_2_2_WithExponent Mnet (min (a / 2) (1 / 3))`. (Does not instantiate `(C, Mnet)` to
+`F_2`, and `a` itself is not given a concrete numerical lower bound here.) -/
 theorem explicit_sigma_from_oracle_exponent
     (C : Set HadamardSpaceData) (Mnet : Section4NetworkModel)
     (hTwoList : Section4_TwoListTagReduction Mnet)

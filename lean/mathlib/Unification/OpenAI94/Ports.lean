@@ -153,7 +153,7 @@ theorem pairVariance_nonneg {X : Type*} (d : X → X → ℝ) (G : RegularMultig
 
 end RegularMultigraph
 
-/-! ## Section 2: Hadamard Spaces, `HasPorts`, and Characteristic Invariance -/
+/-! ## Section 2: Hadamard Spaces, `ClassHasPorts`, `FieldHasPorts`, and Characteristic Invariance -/
 
 /-- A metric space equipped with the two `CAT(0)` / Hadamard properties used in `[oaG]` and `[oaP]`:
 the 4-point quadrilateral inequality (`eq:cur-quad`) and the finite-measure Cartan barycenter

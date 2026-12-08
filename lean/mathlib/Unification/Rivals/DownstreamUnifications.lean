@@ -21,9 +21,10 @@ in its strongest published forms:
    Calabi–Yau 3-fold `K₆`) with compactification radius `R_c > 0`.
 2. **Low-energy decoupling (`kkMass`):** Quantised internal momentum yields a Kaluza–Klein
    mass tower `m_n = n / R_c` (`n : ℕ`), decoupling excited modes at energies `E < 1 / R_c`.
-3. **Gauge & matter unification (`kkCharge`, `chiralGenerations`):** Internal isometries
-   produce 4D gauge fields (`U(1)` charge `n * q₀` on `S¹`), and Calabi–Yau topology
-   determines the number of chiral fermion generations `|χ(K₆)| / 2` (Candelas et al. 1985).
+3. **Parameter formulas (`kkCharge`, `chiralGenerations`):** Algebraic parameter formulas
+   `(n : ℝ) * q₀` and `Int.natAbs C.eulerChar / 2`, named after the published `U(1)` KK charge
+   and Calabi–Yau generation formulas (Klein 1926; Candelas et al. 1985); no compact `S¹`,
+   gauge bundle, or Calabi–Yau manifold geometry is formalised here.
 
 ## Summary of proved results
 - **Algebraic KK tower decoupling:**
@@ -56,39 +57,45 @@ open Unification.TripodRecord
 
 noncomputable section
 
-/-- A downstream spacetime-embedded extra-dimensional unification `M_{macroDim} × K_{compactDim}`
-(Kaluza 1921; Klein 1926; Candelas, Horowitz, Strominger & Witten 1985). -/
+/-- DEFINITION (parameter record): dimension, radius, and integer Euler-characteristic fields
+for a downstream extra-dimensional model (named after Kaluza 1921; Klein 1926; Candelas,
+Horowitz, Strominger & Witten 1985). No Lorentzian or Riemannian manifold geometry is
+formalised here. -/
 structure CompactifiedSpacetime where
-  /-- Number of macroscopic spacetime dimensions (e.g. `4` for `3 + 1`). -/
+  /-- Number of macroscopic dimensions (e.g. `4`). -/
   macroDim : ℕ
-  /-- Number of compactified extra spatial dimensions (`1` for KK `S¹`; `6` for CY₃). -/
+  /-- Number of extra compactified dimensions (e.g. `1` or `6`). -/
   compactDim : ℕ
-  /-- Compactification radius `R_c > 0`. -/
+  /-- Positive radius parameter `R_c > 0`. -/
   radius : ℝ
-  /-- Positivity of the compactification radius. -/
+  /-- Positivity of the radius parameter. -/
   hRadius : 0 < radius
-  /-- Topological Euler characteristic `χ(K)` of the compact internal manifold `K`. -/
+  /-- Integer parameter `eulerChar` (used in `chiralGenerations`). -/
   eulerChar : ℤ
 
-/-- Total spacetime dimension `D = macroDim + compactDim`. -/
+/-- DEFINITION: total dimension parameter `D = macroDim + compactDim`. -/
 def CompactifiedSpacetime.totalDim (C : CompactifiedSpacetime) : ℕ :=
   C.macroDim + C.compactDim
 
-/-- Kaluza–Klein mass tower `m_n = n / R_c` (`ħ = c = 1` units; Klein 1926). -/
+/-- DEFINITION (parameter formula): `m_n = n / R_c` (named after the Kaluza–Klein mass tower,
+Klein 1926). -/
 def CompactifiedSpacetime.kkMass (C : CompactifiedSpacetime) (n : ℕ) : ℝ :=
   (n : ℝ) / C.radius
 
-/-- Quantized `U(1)` electric charge `q_n = n * q₀` arising from integer momentum modes
-around a compact `S¹` (Klein 1926). -/
+/-- DEFINITION (parameter formula): integer-multiple formula `(n : ℝ) * q₀`, named after the
+`U(1)` charge quantization formula of Klein (1926). No compact circle `S¹` or gauge bundle is
+formalised here. -/
 def kkCharge (q₀ : ℝ) (n : ℤ) : ℝ :=
   (n : ℝ) * q₀
 
-/-- Net chiral matter generation count `|χ(K₆)| / 2` in Calabi–Yau heterotic string
-compactification (Candelas, Horowitz, Strominger & Witten 1985). -/
+/-- DEFINITION (parameter formula): integer arithmetic formula `Int.natAbs C.eulerChar / 2`,
+named after the `|χ(K₆)| / 2` formula of Candelas, Horowitz, Strominger & Witten (1985). No
+Calabi–Yau manifold geometry is formalised here. -/
 def CompactifiedSpacetime.chiralGenerations (C : CompactifiedSpacetime) : ℕ :=
   Int.natAbs C.eulerChar / 2
 
-/-- Standard 5D Kaluza–Klein spacetime `M₄ × S¹` (`4 + 1 = 5`, `χ(S¹) = 0`). -/
+/-- ILLUSTRATION (parameter record): `CompactifiedSpacetime` with `macroDim = 4`,
+`compactDim = 1`, `eulerChar = 0`. -/
 def kaluzaKlein5D (R : ℝ) (hR : 0 < R) : CompactifiedSpacetime where
   macroDim := 4
   compactDim := 1
@@ -96,8 +103,8 @@ def kaluzaKlein5D (R : ℝ) (hR : 0 < R) : CompactifiedSpacetime where
   hRadius := hR
   eulerChar := 0
 
-/-- Standard 10D superstring Calabi–Yau compactification `M₄ × K₆` (`4 + 6 = 10`) with
-Euler characteristic `χ(K₆) = -6` (yielding 3 chiral generations). -/
+/-- ILLUSTRATION (parameter record): `CompactifiedSpacetime` with `macroDim = 4`,
+`compactDim = 6`, `eulerChar = -6` (so `chiralGenerations = 3` by arithmetic). -/
 def superstringCY10D (R : ℝ) (hR : 0 < R) : CompactifiedSpacetime where
   macroDim := 4
   compactDim := 6
