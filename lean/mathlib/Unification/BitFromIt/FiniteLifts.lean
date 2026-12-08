@@ -1,7 +1,11 @@
 import Mathlib.Analysis.InnerProductSpace.l2Space
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.Logic.Equiv.List
 import Mathlib.SetTheory.Ordinal.Arithmetic
+import Mathlib.Topology.Baire.CompleteMetrizable
+import Mathlib.Topology.Baire.Lemmas
 
 /-!
 # Finite Lifts vs the Infinite-Dimensional Whole
@@ -26,6 +30,11 @@ into `ℓ²(ℕ, ℝ)` is meagre.
   `dense_finiteLiftSubmodule`, `dense_finitelySupported`,
   `finite_stage_matches_readouts_normed`, `finite_stage_matches_readouts`,
   `T2_indistinguishable`.
+- **T3 (Almost nowhere)**: `submodule_isNowhereDense_of_isClosed_ne_top`,
+  `submodule_isNowhereDense_of_finiteDimensional`, `isMeagre_iUnion_finiteDimensional`,
+  `isMeagre_finiteLiftUnion`, `dense_compl_finiteLiftUnion`,
+  `no_countable_hamel_basis`, `aleph0_lt_rank_of_complete_infiniteDimensional`,
+  `T3_almost_nowhere`.
 -/
 
 namespace Unification.BitFromIt.FiniteLifts
@@ -375,5 +384,145 @@ theorem T2_indistinguishable :
       ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε) :=
   ⟨dense_finiteLiftUnion, dense_finiteLiftSubmodule, dense_finitelySupported,
    fun x _ hε Φ => finite_stage_matches_readouts x hε Φ⟩
+
+/-! ## Section 3: T3 — Almost Nowhere (Meagre Union and No Countable Hamel Basis) -/
+
+/-- Every closed proper subspace of a normed space over a nontrivially normed field is
+    nowhere dense. -/
+theorem submodule_isNowhereDense_of_isClosed_ne_top {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (V : Submodule 𝕜 E) (hclosed : IsClosed (V : Set E)) (hne : V ≠ ⊤) :
+    IsNowhereDense (V : Set E) := by
+  change interior (closure (V : Set E)) = ∅
+  rw [hclosed.closure_eq]
+  by_contra hne_int
+  have hnonempty : (interior (V : Set E)).Nonempty := Set.nonempty_iff_ne_empty.mpr hne_int
+  exact hne (V.eq_top_of_nonempty_interior' hnonempty)
+
+/-- Every finite-dimensional subspace of an infinite-dimensional normed space over a complete
+    nontrivially normed field is closed, proper, and nowhere dense. -/
+theorem submodule_isNowhereDense_of_finiteDimensional {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hinf : ¬ FiniteDimensional 𝕜 E) (V : Submodule 𝕜 E) [FiniteDimensional 𝕜 V] :
+    IsNowhereDense (V : Set E) :=
+  submodule_isNowhereDense_of_isClosed_ne_top V
+    (Submodule.isClosed_of_finiteDimensional V)
+    (stage_ne_top_of_infiniteDimensional hinf V)
+
+/-- Any countable union of finite-dimensional subspaces of an infinite-dimensional normed
+    space over a complete nontrivially normed field is meagre. -/
+theorem isMeagre_iUnion_finiteDimensional {𝕜 E ι : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [Countable ι]
+    (hinf : ¬ FiniteDimensional 𝕜 E)
+    (V : ι → Submodule 𝕜 E) [∀ i, FiniteDimensional 𝕜 (V i)] :
+    IsMeagre (⋃ i : ι, (V i : Set E)) :=
+  isMeagre_iUnion fun i => (submodule_isNowhereDense_of_finiteDimensional hinf (V i)).isMeagre
+
+/-- Each finite lift stage `finiteStage n` is closed in `ℓ²(ℕ, ℝ)`. -/
+theorem finiteStage_isClosed (n : ℕ) : IsClosed (finiteStage n : Set l2) :=
+  Submodule.isClosed_of_finiteDimensional (finiteStage n)
+
+/-- Each finite lift stage `finiteStage n` is nowhere dense in `ℓ²(ℕ, ℝ)`. -/
+theorem finiteStage_isNowhereDense (n : ℕ) : IsNowhereDense (finiteStage n : Set l2) :=
+  submodule_isNowhereDense_of_finiteDimensional not_finiteDimensional_l2 (finiteStage n)
+
+/-- The union of all finite lift stages is meagre in `ℓ²(ℕ, ℝ)`. -/
+theorem isMeagre_finiteLiftUnion : IsMeagre finiteLiftUnion :=
+  isMeagre_iUnion_finiteDimensional not_finiteDimensional_l2 finiteStage
+
+/-- The span of the standard basis is meagre in `ℓ²(ℕ, ℝ)`. -/
+theorem isMeagre_finiteLiftSubmodule : IsMeagre (finiteLiftSubmodule : Set l2) := by
+  rw [← finiteLiftUnion_eq_span]
+  exact isMeagre_finiteLiftUnion
+
+/-- The set of finitely supported sequences is meagre in `ℓ²(ℕ, ℝ)`. -/
+theorem isMeagre_finitelySupported : IsMeagre finitelySupported := by
+  rw [← finiteLiftUnion_eq_finitelySupported]
+  exact isMeagre_finiteLiftUnion
+
+/-- Because `ℓ²(ℕ, ℝ)` is a complete metric space (hence a Baire space), the complement of
+    the finite-lift union is residual and dense. -/
+theorem dense_compl_finiteLiftUnion : Dense finiteLiftUnionᶜ :=
+  dense_of_mem_residual isMeagre_finiteLiftUnion
+
+/-- The finite-lift union does not cover `ℓ²(ℕ, ℝ)`: there exist points unreachable at every
+    finite stage. -/
+theorem finiteLiftUnion_ne_univ : finiteLiftUnion ≠ Set.univ := by
+  intro h
+  have hmeagre : IsMeagre (Set.univ : Set l2) := h ▸ isMeagre_finiteLiftUnion
+  exact not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty hmeagre
+
+/-- **No countable Hamel basis**: A complete infinite-dimensional normed space over a complete
+    nontrivially normed field admits no countable Hamel basis. -/
+theorem no_countable_hamel_basis {𝕜 E ι : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    (hinf : ¬ FiniteDimensional 𝕜 E) [Countable ι] :
+    IsEmpty (Module.Basis ι 𝕜 E) := by
+  refine ⟨fun b => ?_⟩
+  let V : Finset ι → Submodule 𝕜 E := fun s => Submodule.span 𝕜 (b '' (s : Set ι))
+  have hfin : ∀ s : Finset ι, FiniteDimensional 𝕜 (V s) := fun s =>
+    FiniteDimensional.span_of_finite 𝕜 (s.finite_toSet.image b)
+  have huniv : (Set.univ : Set E) = ⋃ s : Finset ι, (V s : Set E) := by
+    ext x
+    simp only [Set.mem_univ, Set.mem_iUnion, SetLike.mem_coe, true_iff]
+    set s : Finset ι := (b.repr x).support
+    refine ⟨s, ?_⟩
+    have hrepr : ∑ i ∈ s, (b.repr x i) • b i = x := by
+      simpa [s, Finsupp.linearCombination_apply, Finsupp.sum] using b.linearCombination_repr x
+    rw [← hrepr]
+    refine Submodule.sum_mem _ fun i hi => Submodule.smul_mem _ _ ?_
+    exact Submodule.subset_span ⟨i, Finset.mem_coe.mpr hi, rfl⟩
+  have hmeagre : IsMeagre (Set.univ : Set E) := by
+    rw [huniv]
+    exact @isMeagre_iUnion_finiteDimensional 𝕜 E (Finset ι) _ _ _ _ inferInstance hinf V hfin
+  exact not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty hmeagre
+
+/-- Every Hamel basis of a complete infinite-dimensional normed space has an uncountable
+    index set. -/
+theorem not_countable_of_hamel_basis {𝕜 E ι : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    (hinf : ¬ FiniteDimensional 𝕜 E) (b : Module.Basis ι 𝕜 E) :
+    ¬ Countable ι :=
+  fun _ => (no_countable_hamel_basis (𝕜 := 𝕜) (E := E) hinf).false b
+
+/-- The algebraic dimension (`Module.rank`) of any complete infinite-dimensional normed space
+    over a complete nontrivially normed field is strictly uncountable (`ℵ₀ < rank`). -/
+theorem aleph0_lt_rank_of_complete_infiniteDimensional {𝕜 : Type*} {E : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    (hinf : ¬ FiniteDimensional 𝕜 E) :
+    Cardinal.aleph0 < Module.rank 𝕜 E := by
+  by_contra hle
+  have hle' : Module.rank 𝕜 E ≤ Cardinal.aleph0 := not_lt.mp hle
+  let b := Module.Basis.ofVectorSpace 𝕜 E
+  have hmk : Cardinal.mk (Module.Basis.ofVectorSpaceIndex 𝕜 E) ≤ Cardinal.aleph0 := by
+    rwa [← b.mk_eq_rank''] at hle'
+  have hcount : Countable (Module.Basis.ofVectorSpaceIndex 𝕜 E) :=
+    Cardinal.le_aleph0_iff_set_countable.mp (by simpa using hmk) |>.to_subtype
+  exact not_countable_of_hamel_basis hinf b hcount
+
+/-- `ℓ²(ℕ, ℝ)` admits no countable Hamel basis over `ℝ`. -/
+theorem l2_no_countable_hamel_basis {ι : Type*} [Countable ι] :
+    IsEmpty (Module.Basis ι ℝ l2) :=
+  no_countable_hamel_basis not_finiteDimensional_l2
+
+/-- **T3 (Almost nowhere)**: Every finite lift stage in `ℓ²(ℕ, ℝ)` is closed, proper, and
+    nowhere dense; their union is meagre in `ℓ²(ℕ, ℝ)` with dense complement; and `ℓ²(ℕ, ℝ)`
+    admits no countable Hamel basis (`ℵ₀ < Module.rank ℝ l2`). -/
+theorem T3_almost_nowhere :
+    (∀ n : ℕ, IsClosed (finiteStage n : Set l2) ∧ finiteStage n ≠ ⊤ ∧
+      IsNowhereDense (finiteStage n : Set l2)) ∧
+    IsMeagre finiteLiftUnion ∧
+    Dense finiteLiftUnionᶜ ∧
+    Cardinal.aleph0 < Module.rank ℝ l2 :=
+  ⟨fun n => ⟨finiteStage_isClosed n, finiteStage_ne_top n, finiteStage_isNowhereDense n⟩,
+   isMeagre_finiteLiftUnion,
+   dense_compl_finiteLiftUnion,
+   aleph0_lt_rank_of_complete_infiniteDimensional not_finiteDimensional_l2⟩
 
 end Unification.BitFromIt.FiniteLifts
