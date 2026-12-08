@@ -9,7 +9,7 @@ with `1 ≤ |u| ≤ 3` and `0 ≤ |v| ≤ 3` (196 non-erasing + 14 erasing; 12 u
 §5.1 pp. 202–204, §5.5 pp. 220–225, §5.7–5.8 pp. 229–234).
 
 Three exact layers are proved:
-1. **Unrestricted dependency posets (literal Grok #5 ii)**: **210 / 210** systems admit
+1. **Unrestricted dependency posets (literal Grok #5 ii)**: **210 / 210** systems possess
    a dependency poset on strings of length `≤ 8` with at least two distinct linear
    extensions, proved universally via `u ++ u → v ++ u → v ++ v` (`every_box_rule_two_linearExtensions`).
 2. **Complete (normal-form) reduction dependency posets on strings of length `≤ 8`**:
@@ -19,7 +19,7 @@ Three exact layers are proved:
    - **162 / 210 YES**, certified by Rust-generated traces verified by kernel `decide`,
    - **48 / 210 NO**, proved universally (`no_complete_twoLinExt_of_infix`).
 3. **Connected non-chain dependency posets on strings of length `≤ 8`**:
-   **72 / 210** systems (all non-erasing) admit a 3-event causally connected non-chain
+   **72 / 210** systems (all non-erasing) possess a 3-event causally connected non-chain
    (V-fork or Λ-join) with `≥ 2` linear extensions, certified by Rust-generated traces
    verified by kernel `decide`.
 -/
