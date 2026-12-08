@@ -269,7 +269,7 @@ inductive LiftBranch where
 
 /-- **Named Premise (Free Will = Not Binding in the Lift Trichotomy):**
 placeholder named premise stating that the lift trichotomy is not in the `binding`
-branch (neither a theorem nor a global Lean `axiom`). Record-unpredictability
+branch (neither a theorem nor a global Lean postulate). Record-unpredictability
 (`RecordUnpredictability`) is a separate proved property of overflow relations,
 not free will. -/
 structure FreeWillNotBindingPremise where

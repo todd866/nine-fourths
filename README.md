@@ -53,16 +53,16 @@ grain, the collapse of a pulse. Continuous integration builds and audits `lean/p
 
 ## Formal companion to 'Bit from It'
 
-The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at *Minds and Machines*). Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **DEFINITION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
+The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at *Minds and Machines*). Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **PROVED-WEAKER**, **CONDITIONAL**, **DEFINITION**, **ILLUSTRATION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
 
 | Target | Lean module | Main results |
 | --- | --- | --- |
-| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | Finite traces & decidable checks, `distinct_wholes_same_cuts` (`Whole.cuts_do_not_fix_whole`), matched parity readout vs. proper subsets, factored product `∏ (1 + xᵢ)`, existence without fixing realisation |
-| Proof irrelevance (gear train) | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof irrelevance (`rfl`), certificate records *THAT* not *WHAT*, excluded-middle branch non-decision, vacuous layer indifference, idle-gear padding and stripping invariance |
-| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | "Remove every mind" test (`IsEmpty Reader`), non-determination of digestion/understanding by trace, separation of "digested" from "understood", Table 1 quadrants, cues/basins/silence, prover vs. pedagogical engine |
-| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | Relative volume `εᵈ → 0`, exact `(1 / ε)ᵈ` covering lower bound on `[0, 1]ᵈ`, `d ≤ log N / log (1 / ε)`, named `LloydResourceBound` (`10¹²⁰` ops) giving `d ≤ 120` (decimal), `d ≤ 398` (1-bit), and Eckmann–Ruelle slope `≤ 240`, plus differential-entropy coordinate shift |
+| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | Finite traces & decidable checks, `distinct_wholes_same_cuts` (`Whole.cuts_do_not_fix_whole`), matched parity readout vs. proper subsets, factored product `∏ (1 + xᵢ)` with exact `2n - 1` binary op count (`factored_product_expansion_and_ops`), existence without fixing realisation |
+| Proof irrelevance (gear train) | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof-irrelevance illustrations (`rfl`), trace-anchored certificate irrelevance, classical case-split and vacuous-layer illustrations, idle-gear padding/stripping invariance on `GearTrain` |
+| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | Trace-only checking vs. `DigestionModel` (`IsEmpty Reader` illustration), non-determination of digestion/understanding by trace, `EpistemicStage` / Table 1 `QuadrantCase` definitions and illustrations, cues/basins and non-trivial silence-cue witness, `Prover` vs. `PedagogicalEngine` interfaces |
+| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | Relative volume `εᵈ → 0`, exact `(1 / ε)ᵈ` covering lower bounds on `[0, 1]ᵈ` and the unit `L^∞`-ball `[-1, 1]ᵈ`, `d ≤ log N / log (1 / ε)`, named `LloydResourceBound` keeping Lloyd (2002) `ops ≤ 10¹²⁰` (`d ≤ 120`, `d ≤ 398`, Eckmann–Ruelle slope `≤ 240`) and `bits ≤ 10⁹⁰` (`d ≤ 90`, `d ≤ 298`, slope `≤ 180`) separate, plus affine log-scaling shift surjectivity |
 | Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | Faithful representation of modular addition on `ZMod n` by unit-circle phase characters (`phaseChar_add`), trigonometric circuit (Nanda et al. 2023), character orthogonality, unique resonance maximum at `c = a + b` |
-| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict extension chains, non-membership of any extender choice function in the chain it extends, named `GodelIncompletenessHypothesis` (citing `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2`), and `FreeWillPremise` linked to `Unification.Premises.FW` |
+| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict extension chains, non-membership of strict upper bounds, named `GodelIncompletenessHypothesis` (see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2` for independent external formalisations), proved record-unpredictability (`RecordUnpredictability`, linked to `Unification.Premises.FW`), and placeholder lift-trichotomy named premise (`FreeWillNotBindingPremise`) |
 | The root is time | `Unification.BitFromIt.TimeRoot` | Direct links to `Simultaneity`, `Clocks`, `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous delay-history space `C([-τ, 0], ℝ)` (Izhikevich 2006), `ClockedSystem` vs. named `UnclockedMindPremise` and `TransformerClockedPremise` |
 
 ```sh
@@ -95,7 +95,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-525 Lean files, 13,065 theorems and lemmas, 296,709 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 310 files / 8,970; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
+525 Lean files, 13,078 theorems and lemmas, 297,073 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 310 files / 8,983; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
 <!-- /stats -->
 
 ```sh
