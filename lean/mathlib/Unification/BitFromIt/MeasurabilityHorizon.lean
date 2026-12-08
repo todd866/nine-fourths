@@ -10,7 +10,7 @@ import Unification.DimensionEstimateLimit
 /-!
 # Target 4: The Measurability Horizon
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 3.1, 3.2, and 3.3, together with the physical resource
 horizon (Lloyd 2002; Eckmann–Ruelle 1992).
 

@@ -9,7 +9,7 @@ import Mathlib.Tactic.NormNum
 /-!
 # Target 1: Information versus Idea
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 1, 3.2, 3.4, and 4.3.
 
 ## What is proved here

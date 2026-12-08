@@ -3,7 +3,7 @@ import Mathlib.Tactic.Linarith
 /-!
 # Target 2: Proof Irrelevance — The Gear Train in Lean's Own Kernel
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 1, 3.4, and 6.
 
 ## What is illustrated and proved here
@@ -16,7 +16,7 @@ Mathematics*), Sections 1, 3.4, and 6.
    In Lean 4's kernel, any two proofs `p q : P` of a proposition `P : Prop` are
    definitionally equal (`rfl`). These declarations illustrate kernel proof
    irrelevance directly (all equalities are `rfl`; empirical line-count data such as
-   Sernau 112k vs. Alpöge–Claude 17.4M are external data, not proved in Lean).
+   Sernau 112k vs. the AI-assisted Alpöge proof 17.4M are external data, not proved in Lean).
 2. **Idle-gear invariance (`GearStep`, `GearTrain`, `padIdle`, `stripIdle`,
    `gearCertified_padIdle_iff`, `gearCertified_stripIdle_iff`, `length_padIdle_gt`,
    `length_stripIdle_lt`, `gear_train_kernel_invariance`,

@@ -3,7 +3,7 @@ import Unification.BitFromIt.InformationVsIdea
 /-!
 # Target 3: Certification versus Digestion
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
 
 ## What is defined, illustrated, and proved here

@@ -13,7 +13,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Target 5: Grokking as Resonance — Modular Addition via Phase Characters
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*).
 
 ## Scope boundary (mathematics vs. empirical finding vs. philosophical thesis)

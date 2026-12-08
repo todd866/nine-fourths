@@ -7,7 +7,7 @@ import Unification.BitFromIt.IncompletenessExtender
 import Unification.BitFromIt.TimeRoot
 
 /-!
-# Formal Companion to *Bit from It* (Paper 123)
+# Formal Companion to *Bit from It*
 
 Aggregates the seven audited Lean 4 + Mathlib modules accompanying the
 paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at

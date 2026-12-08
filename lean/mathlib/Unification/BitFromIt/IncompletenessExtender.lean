@@ -3,7 +3,7 @@ import Unification.Premises
 /-!
 # Target 6: Incompleteness, the Extender, and Record Unpredictability
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*).
 
 ## Relationship to existing Lean 4 formalisations of Gödel's incompleteness

@@ -12,7 +12,7 @@ import Unification.Simultaneity
 /-!
 # Target 7: The Root Is Time — Clocked versus Relational Timing
 
-Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
+Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 1, 3.3, and 4.1–4.3.
 
 ## What is proved here (linking `nine-fourths` directly)
