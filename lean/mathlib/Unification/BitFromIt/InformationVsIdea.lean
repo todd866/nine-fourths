@@ -25,13 +25,18 @@ Mathematics*), Sections 1, 3.2, 3.4, and 4.3.
    equivalence; over `ℝ`, the `2 × 2` witness is separated even in entrywise limits
    (`Whole.witness_not_limit_of_simultaneous_diagonal`).
 3. **Matched readout versus partial readouts (`parity_proper_subset_balanced`,
-   `parity_full_readout_determines`).**
+   `parity_not_function_of_proper_subset`).**
    Formalises the parity-sign example of Section 3.2: for `n` signs with hidden
    product `Y`, every proper subset of coordinates has equally many completions
-   of each parity, while the full product determines `Y` uniquely.
-4. **Factored structured computation (`factored_product_expansion`).**
-   Formalises Section 4.3: `∏ i : Fin n, (1 + x i) = ∑ s : Finset (Fin n), ∏ i ∈ s, x i`,
-   expanding into `2^n` multilinear interaction terms while evaluating in linear work.
+   of each parity, and no function of a proper subset computes `signParity`,
+   while the full product (`signParity`) determines `Y` uniquely.
+4. **Factored structured computation (`factored_product_expansion`,
+   `factored_product_term_count`, `factoredProductExpr`, `eval_factoredProductExpr`,
+   `factoredProductExpr_opCount`, `factored_product_expansion_and_ops`).**
+   Formalises Section 4.3: `∏ i : Fin n, (1 + x i) = ∑ s : Finset (Fin n), ∏ i ∈ s, x i`
+   expands into `2^n` multilinear interaction terms, while the explicit expression
+   tree `factoredProductExpr n` evaluates it in `n` additions and `n - 1`
+   multiplications (`2n - 1` binary operations for `n ≥ 1`).
 5. **Mechanical proof that an idea exists (`certified_trace_proves_existence`,
    `existence_does_not_fix_realisation`).**
    A sound certified trace establishes `Nonempty` / existential inhabitation of the
@@ -278,8 +283,9 @@ theorem parity_not_function_of_proper_subset {n : ℕ} (S : Finset (Fin n)) (hS 
 /-! ### 4. Factored multilinear product (Paper Section 4.3) -/
 
 /-- Paper Section 4.3: a factored product `∏ i, (1 + x i)` over `n` variables expands
-into `2^n` multilinear interaction terms spanning all subsets `s ⊆ Fin n`, while
-the factored form uses only `n` additions and `n - 1` multiplications (`2n - 1` ops). -/
+into the sum of all multilinear interaction products `∏ i ∈ s, x i` over subsets
+`s ⊆ Fin n`. (The `2^n` term count and exact `2n - 1` binary operation count are
+proved in `factored_product_term_count` and `factoredProductExpr_opCount` below.) -/
 theorem factored_product_expansion {R : Type*} [CommRing R] (n : ℕ) (x : Fin n → R) :
     (∏ i : Fin n, (1 + x i)) = ∑ s : Finset (Fin n), ∏ i ∈ s, x i := by
   have h := Finset.prod_one_add (s := (Finset.univ : Finset (Fin n))) (f := x)
@@ -289,6 +295,134 @@ theorem factored_product_expansion {R : Type*} [CommRing R] (n : ℕ) (x : Fin n
 theorem factored_product_term_count (n : ℕ) :
     Fintype.card (Finset (Fin n)) = 2 ^ n := by
   simp
+
+/-- Minimal arithmetic expression tree with constant `1`, variables indexed by `α`,
+binary addition, and binary multiplication. -/
+inductive ArithExpr (α : Type*) where
+  | one : ArithExpr α
+  | var : α → ArithExpr α
+  | add : ArithExpr α → ArithExpr α → ArithExpr α
+  | mul : ArithExpr α → ArithExpr α → ArithExpr α
+
+namespace ArithExpr
+
+/-- Evaluate an arithmetic expression in any semiring `R`. -/
+def eval {α R : Type*} [Semiring R] (x : α → R) : ArithExpr α → R
+  | one => 1
+  | var i => x i
+  | add e₁ e₂ => eval x e₁ + eval x e₂
+  | mul e₁ e₂ => eval x e₁ * eval x e₂
+
+/-- Number of binary additions in an arithmetic expression. -/
+def addCount {α : Type*} : ArithExpr α → ℕ
+  | one => 0
+  | var _ => 0
+  | add e₁ e₂ => 1 + addCount e₁ + addCount e₂
+  | mul e₁ e₂ => addCount e₁ + addCount e₂
+
+/-- Number of binary multiplications in an arithmetic expression. -/
+def mulCount {α : Type*} : ArithExpr α → ℕ
+  | one => 0
+  | var _ => 0
+  | add e₁ e₂ => mulCount e₁ + mulCount e₂
+  | mul e₁ e₂ => 1 + mulCount e₁ + mulCount e₂
+
+/-- Total number of binary arithmetic operations (additions plus multiplications). -/
+def opCount {α : Type*} (e : ArithExpr α) : ℕ :=
+  e.addCount + e.mulCount
+
+end ArithExpr
+
+/-- Factored expression tree for `∏ a ∈ l, (1 + x a)`. -/
+def factoredProductExprList {α : Type*} : List α → ArithExpr α
+  | [] => ArithExpr.one
+  | [a] => ArithExpr.add ArithExpr.one (ArithExpr.var a)
+  | a :: b :: rest =>
+      ArithExpr.mul (ArithExpr.add ArithExpr.one (ArithExpr.var a))
+        (factoredProductExprList (b :: rest))
+
+private theorem eval_factoredProductExprList {α R : Type*} [CommRing R] (x : α → R) :
+    ∀ l : List α, (factoredProductExprList l).eval x = (l.map (fun a => 1 + x a)).prod
+  | [] => by simp [factoredProductExprList, ArithExpr.eval]
+  | [a] => by simp [factoredProductExprList, ArithExpr.eval]
+  | a :: b :: rest => by
+      have ih := eval_factoredProductExprList x (b :: rest)
+      simp only [factoredProductExprList, ArithExpr.eval]
+      rw [ih]
+      simp
+
+private theorem addCount_factoredProductExprList {α : Type*} :
+    ∀ l : List α, (factoredProductExprList l).addCount = l.length
+  | [] => rfl
+  | [_] => rfl
+  | _ :: b :: rest => by
+      have ih := addCount_factoredProductExprList (b :: rest)
+      simp only [factoredProductExprList, ArithExpr.addCount]
+      rw [ih]
+      simp [List.length_cons]
+      omega
+
+private theorem mulCount_factoredProductExprList {α : Type*} :
+    ∀ l : List α, (factoredProductExprList l).mulCount = l.length - 1
+  | [] => rfl
+  | [_] => rfl
+  | _ :: b :: rest => by
+      have ih := mulCount_factoredProductExprList (b :: rest)
+      simp only [factoredProductExprList, ArithExpr.mulCount]
+      rw [ih]
+      simp [List.length_cons]
+      omega
+
+/-- Explicit factored expression tree computing `∏ i : Fin n, (1 + x i)`. -/
+def factoredProductExpr (n : ℕ) : ArithExpr (Fin n) :=
+  factoredProductExprList (List.finRange n)
+
+/-- Evaluating `factoredProductExpr n` equals `∏ i : Fin n, (1 + x i)` in every
+commutative ring `R`. -/
+theorem eval_factoredProductExpr {R : Type*} [CommRing R] (n : ℕ) (x : Fin n → R) :
+    (factoredProductExpr n).eval x = ∏ i : Fin n, (1 + x i) := by
+  unfold factoredProductExpr
+  rw [eval_factoredProductExprList]
+  have htoFinset : (List.finRange n).toFinset = (Finset.univ : Finset (Fin n)) := by
+    ext i
+    simp
+  rw [← htoFinset, List.prod_toFinset (f := fun i => 1 + x i) (List.nodup_finRange n)]
+
+/-- `factoredProductExpr n` uses exactly `n` binary additions. -/
+theorem factoredProductExpr_addCount (n : ℕ) :
+    (factoredProductExpr n).addCount = n := by
+  unfold factoredProductExpr
+  rw [addCount_factoredProductExprList, List.length_finRange]
+
+/-- `factoredProductExpr n` uses exactly `n - 1` binary multiplications. -/
+theorem factoredProductExpr_mulCount (n : ℕ) :
+    (factoredProductExpr n).mulCount = n - 1 := by
+  unfold factoredProductExpr
+  rw [mulCount_factoredProductExprList, List.length_finRange]
+
+/-- For every `n ≥ 1`, `factoredProductExpr n` uses exactly `2 * n - 1` binary
+arithmetic operations (`n` additions and `n - 1` multiplications). -/
+theorem factoredProductExpr_opCount {n : ℕ} (hn : 1 ≤ n) :
+    (factoredProductExpr n).opCount = 2 * n - 1 := by
+  unfold ArithExpr.opCount
+  rw [factoredProductExpr_addCount, factoredProductExpr_mulCount]
+  omega
+
+/-- Paper Section 4.3 combined statement: for `n ≥ 1`, `factoredProductExpr n`
+evaluates to the `2^n`-term multilinear expansion `∑ s : Finset (Fin n), ∏ i ∈ s, x i`
+while using `n` additions and `n - 1` multiplications (`2n - 1` binary operations). -/
+theorem factored_product_expansion_and_ops {R : Type*} [CommRing R] {n : ℕ} (hn : 1 ≤ n)
+    (x : Fin n → R) :
+    (factoredProductExpr n).eval x = ∑ s : Finset (Fin n), ∏ i ∈ s, x i ∧
+    Fintype.card (Finset (Fin n)) = 2 ^ n ∧
+    (factoredProductExpr n).addCount = n ∧
+    (factoredProductExpr n).mulCount = n - 1 ∧
+    (factoredProductExpr n).opCount = 2 * n - 1 :=
+  ⟨(eval_factoredProductExpr n x).trans (factored_product_expansion n x),
+   factored_product_term_count n,
+   factoredProductExpr_addCount n,
+   factoredProductExpr_mulCount n,
+   factoredProductExpr_opCount hn⟩
 
 end Unification.BitFromIt.InformationVsIdea
 
@@ -306,3 +440,8 @@ end Unification.BitFromIt.InformationVsIdea
 #print axioms Unification.BitFromIt.InformationVsIdea.parity_not_function_of_proper_subset
 #print axioms Unification.BitFromIt.InformationVsIdea.factored_product_expansion
 #print axioms Unification.BitFromIt.InformationVsIdea.factored_product_term_count
+#print axioms Unification.BitFromIt.InformationVsIdea.eval_factoredProductExpr
+#print axioms Unification.BitFromIt.InformationVsIdea.factoredProductExpr_addCount
+#print axioms Unification.BitFromIt.InformationVsIdea.factoredProductExpr_mulCount
+#print axioms Unification.BitFromIt.InformationVsIdea.factoredProductExpr_opCount
+#print axioms Unification.BitFromIt.InformationVsIdea.factored_product_expansion_and_ops
