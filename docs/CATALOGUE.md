@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **533 files**, **13,319 theorems and lemmas**, **304,174 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **533 files**, **13,319 theorems and lemmas**, **304,173 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (318 files, 9,224 theorems/lemmas, 211,351 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (318 files, 9,224 theorems/lemmas, 211,350 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -85,7 +85,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BitFromIt/MeasurabilityHorizon.lean`](../lean/mathlib/Unification/BitFromIt/MeasurabilityHorizon.lean) (20 theorems) — Target 4: The Measurability Horizon — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 3.1, 3.2, and 3.3, together with the physical resource horizon...
 - [`BitFromIt/ProofIrrelevance.lean`](../lean/mathlib/Unification/BitFromIt/ProofIrrelevance.lean) (19 theorems) — Target 2: Proof Irrelevance — The Gear Train in Lean's Own Kernel — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, and 6.
 - [`BitFromIt/TimeRoot.lean`](../lean/mathlib/Unification/BitFromIt/TimeRoot.lean) (15 theorems) — Target 7: The Root Is Time — Clocked versus Relational Timing — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.3, and 4.1–4.3.
-- [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — Aggregates the seven audited Lean 4 + Mathlib modules accompanying the paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at *Minds and Machines*):
+- [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — Aggregates the seven audited Lean 4 + Mathlib modules accompanying the paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
 - [`BoxForm.lean`](../lean/mathlib/Unification/BoxForm.lean) (29 theorems) — The Box Isoperimetric Form `S² / (16 V)` and Dimensional Record Counts — This module formalizes the closed geometric form of OpenAI's exact rectangular matrix-multiplication exponent and compares its `d`-cube...

@@ -53,7 +53,7 @@ grain, the collapse of a pulse. Continuous integration builds and audits `lean/p
 
 ## Formal companion to 'Bit from It'
 
-The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at *Minds and Machines*). Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **PROVED-WEAKER**, **CONDITIONAL**, **DEFINITION**, **ILLUSTRATION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
+The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*. Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **PROVED-WEAKER**, **CONDITIONAL**, **DEFINITION**, **ILLUSTRATION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
 
 | Target | Lean module | Main results |
 | --- | --- | --- |
@@ -69,7 +69,6 @@ The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unificati
 cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
 ```
 
-**Proposed archival tag:** `v2026.12-bit-from-it` (to be cut after review and merge into `main`). For double-blind peer review at *Minds and Machines*, the submitted manuscript cites an anonymised mirror (e.g. `anonymous.4open.science`) with author metadata stripped, and switches to the tagged repository URL at acceptance; see [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md#release-tag-proposal-and-double-blind-review-instructions) for full instructions.
 
 ## What is checked
 
@@ -95,7 +94,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-533 Lean files, 13,319 theorems and lemmas, 304,174 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 318 files / 9,224; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
+533 Lean files, 13,319 theorems and lemmas, 304,173 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 318 files / 9,224; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 67 files / 621).
 <!-- /stats -->
 
 ```sh

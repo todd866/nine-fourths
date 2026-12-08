@@ -10,8 +10,7 @@ import Unification.BitFromIt.TimeRoot
 # Formal Companion to *Bit from It*
 
 Aggregates the seven audited Lean 4 + Mathlib modules accompanying the
-paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at
-*Minds and Machines*):
+paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 
 1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
    identical cut readouts for non-equivalent wholes (`Whole.cuts_do_not_fix_whole`),

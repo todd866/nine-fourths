@@ -1,6 +1,6 @@
 # Formal Companion to *Bit from It*
 
-This document maps every claim of *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* (targeted at *Minds and Machines*) in the paper's order to machine-checked Lean 4 + Mathlib declarations in [`lean/mathlib/Unification/BitFromIt/`](../lean/mathlib/Unification/BitFromIt.lean), classifies each claim's formal status under strict statement-fidelity rules, records the complete axiom and premise residue, and gives double-blind review and archival release instructions.
+This document maps every claim of *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* in the paper's order to machine-checked Lean 4 + Mathlib declarations in [`lean/mathlib/Unification/BitFromIt/`](../lean/mathlib/Unification/BitFromIt.lean), classifies each claim's formal status under strict statement-fidelity rules, and records the complete axiom and premise residue.
 
 ## Quick Verification
 
@@ -246,26 +246,3 @@ No physical number, cognitive hypothesis, or external metamathematical theorem i
 
 ---
 
-## Release Tag Proposal and Double-Blind Review Instructions
-
-### Proposed Stable Release Tag (Not Yet Created)
-
-Once this branch is reviewed and merged into `main`, create the archival tag:
-
-```text
-v2026.12-bit-from-it
-```
-
-(Do **not** create or push this tag prior to review and merge.) At acceptance, the camera-ready manuscript should cite the exact tagged snapshot `https://github.com/todd866/nine-fourths/tree/v2026.12-bit-from-it` so every theorem name and verification command remains reproducible indefinitely.
-
-### Double-Blind Review Instructions (*Minds and Machines*)
-
-Because *Minds and Machines* enforces double-blind peer review, the submitted manuscript must **not** link directly to `github.com/todd866/nine-fourths` or expose the author's name, institutional affiliation, or commit history during review.
-
-1. **Before submission (anonymised mirror — do not create until ready to submit):**
-   - Export a clean archive of the merged `v2026.12-bit-from-it` snapshot with author-identifying metadata stripped (`CITATION.cff`, author lines in `README.md` / file headers, and `.git` history excluded or scrubbed), **or** register the repository via [Anonymous GitHub](https://anonymous.4open.science/) with author names, GitHub handles (`todd866`), institutional names, and personal URLs added to the redaction list.
-   - Verify that `lean/mathlib/Unification/BitFromIt/` and `docs/BIT_FROM_IT.md` in the anonymised mirror contain zero identifying strings and that `lake build Unification.BitFromIt` succeeds on the exported tree.
-   - Place the resulting anonymous URL (e.g., `https://anonymous.4open.science/r/bit-from-it-lean-XXXX`) in the `\ANONREPO` macro of `manuscript/ideas_and_proofs_anonymous.tex`.
-2. **At acceptance (de-anonymised archival citation):**
-   - Replace `\ANONREPO` in the camera-ready manuscript with the permanent tagged URL `https://github.com/todd866/nine-fourths/tree/v2026.12-bit-from-it` (and archive a Zenodo DOI of that tag if requested by the journal).
-   - Keep `docs/BIT_FROM_IT.md` and the `CLAIM -> DECLARATION` numbering synchronised with the camera-ready `\lean{N}` markers.
