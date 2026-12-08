@@ -6,25 +6,25 @@ import Mathlib.Tactic.Linarith
 Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 1, 3.4, and 6.
 
-## What is proved here
+## What is illustrated and proved here
 
-1. **Definitional proof irrelevance (`kernel_proof_irrelevance`,
-   `kernel_function_constant_on_proofs`, `prop_subsingleton`).**
+1. **Definitional proof irrelevance illustrations (`kernel_proof_irrelevance`,
+   `kernel_function_constant_on_proofs`, `prop_subsingleton`,
+   `different_traces_same_kernel_certificate`, `vacuous_layer_irrelevant`,
+   `transported_certificate_irrelevant`, `classical_case_split_certifies_without_deciding`,
+   `classical_case_split_eq_direct`).**
    In Lean 4's kernel, any two proofs `p q : P` of a proposition `P : Prop` are
-   definitionally equal (`rfl`). Consequently, every function out of `P` is constant:
-   a kernel certificate records *THAT* `P` holds, never *WHAT* proof constructed it.
-2. **Idle-gear invariance (`padIdle`, `stripIdle`, `gearCertified_padIdle_iff`,
-   `gearCertified_stripIdle_iff`, `length_padIdle_gt`, `length_stripIdle_lt`).**
-   Formalises the gear-train model of Section 3.4: padding a trace with idle gears
-   (unused declarations or redundant scaffolding) strictly lengthens the trace, and
-   stripping idle gears strictly shortens it, while leaving local validity, the
-   certified proposition, and its kernel proof identity unchanged.
-3. **Label and vacuous-layer indifference (`vacuous_layer_irrelevant`,
-   `different_traces_same_kernel_certificate`, `trace_length_not_determined_by_prop`).**
-   Formalises the Section 1 episode (the vacuous `anyGeometry` predicate and the
-   17.4M-line vs. 112k-line Lean proofs of RH): a kernel is indifferent to names,
-   vacuous intermediate predicates, and trace length, identifying all closed proof
-   terms of the same `Prop` definitionally.
+   definitionally equal (`rfl`). These declarations illustrate kernel proof
+   irrelevance directly (all equalities are `rfl`; empirical line-count data such as
+   Sernau 112k vs. Alpöge–Claude 17.4M are external data, not proved in Lean).
+2. **Idle-gear invariance (`GearStep`, `GearTrain`, `padIdle`, `stripIdle`,
+   `gearCertified_padIdle_iff`, `gearCertified_stripIdle_iff`, `length_padIdle_gt`,
+   `length_stripIdle_lt`, `gear_train_kernel_invariance`,
+   `exists_gearCertified_of_length_ge`).**
+   Defines the gear-train toy model of Section 3.4 and proves that padding a valid
+   train with idle gears strictly lengthens it (to any target length `≥ train.length`)
+   and stripping idle gears strictly shortens it whenever idle gears are present,
+   while leaving `workingSteps` and `GearCertified` unchanged.
 -/
 
 namespace Unification.BitFromIt.ProofIrrelevance
@@ -45,35 +45,38 @@ theorem kernel_function_constant_on_proofs {P : Prop} {α : Type*}
 theorem prop_subsingleton (P : Prop) : Subsingleton P :=
   ⟨fun _ _ => rfl⟩
 
-/-- Two completely distinct proof traces (e.g. a 17.4M-line archive and a 112k-line rewrite)
-that certify the same proposition `P : Prop` yield definitionally equal kernel witnesses. -/
+/-- Illustration of kernel proof irrelevance with an explicit trace-to-proposition
+anchor: given any soundness map `anchor : ∀ t : Trace, valid t → P`, any two valid
+traces `t₁, t₂` yield definitionally equal (`rfl`) kernel witnesses of `P`. -/
 theorem different_traces_same_kernel_certificate {Trace : Type*} {P : Prop}
-    {t₁ t₂ : Trace} (_hne : t₁ ≠ t₂)
-    (cert₁ : P) (cert₂ : P) : cert₁ = cert₂ :=
+    (valid : Trace → Prop) (anchor : ∀ t : Trace, valid t → P)
+    {t₁ t₂ : Trace} (h₁ : valid t₁) (h₂ : valid t₂) :
+    anchor t₁ h₁ = anchor t₂ h₂ :=
   rfl
 
-/-- Vacuous helper layers (such as a predicate `fun _ => True` named for geometry,
-Paper Section 1) leave the certified proposition and its kernel witness definitionally
-identical to a proof that omits the layer altogether. -/
+/-- Illustration of kernel proof irrelevance for a vacuous helper layer: a proof
+passing through `fun _ => True` is definitionally equal (`rfl`) to a direct proof `direct : P`. -/
 theorem vacuous_layer_irrelevant {α : Type*} {P : Prop}
     (viaVacuous : (∀ _x : α, (fun _ : α => True) _x) → P) (direct : P) :
     viaVacuous (fun _ => trivial) = direct :=
   rfl
 
-/-- Equivalent statements of the same mathematical fact: given a proof `h : P ↔ Q`,
-any two ways of certifying `Q` through `P` are definitionally equal. -/
+/-- Illustration of proof irrelevance under equivalence transport: any two proofs of
+`Q` obtained via `h : P ↔ Q` are definitionally equal (`rfl`). -/
 theorem transported_certificate_irrelevant {P Q : Prop} (h : P ↔ Q) (p₁ p₂ : P) :
     h.mp p₁ = h.mp p₂ :=
   rfl
 
-/-- Excluded-middle case split (matching the November 2026 `ω = 9/4` ports split in
-Paper Section 1): proving `P` by splitting on an undecided property `Q` (`Q → P` and
-`¬Q → P`) certifies `P` with a witness definitionally equal to any direct proof `p : P`,
-while leaving `Q ∨ ¬Q` unresolved computationally (no Boolean decision of `Q` is produced). -/
+/-- Illustration of a classical case split in Lean: proving `P` from `Q → P` and
+`¬ Q → P` via `Classical.em Q` inhabits `P` without requiring a `Decidable Q`
+instance. (The theorem's type is `P` only; it illustrates classical elimination
+rather than proving undecidability of `Q`.) -/
 theorem classical_case_split_certifies_without_deciding {P Q : Prop}
     (hpos : Q → P) (hneg : ¬ Q → P) : P :=
   (Classical.em Q).elim hpos hneg
 
+/-- Illustration: the classical case-split witness of `P` is definitionally equal
+(`rfl`) to any direct proof `direct : P`. -/
 theorem classical_case_split_eq_direct {P Q : Prop}
     (hpos : Q → P) (hneg : ¬ Q → P) (direct : P) :
     classical_case_split_certifies_without_deciding hpos hneg = direct :=
@@ -216,17 +219,21 @@ theorem gear_train_kernel_invariance {Step : Type*} {P : Prop}
       anchor (workingSteps train) hvalid :=
   ⟨rfl, rfl⟩
 
-/-- Trace length is not determined by the certified proposition: given any witness `p : P`
-and any arbitrary natural length `m`, there is a certified gear train of length `m`
-anchoring `P` with a kernel-identical proof. -/
-theorem trace_length_not_determined_by_prop {P : Prop} (p : P) (m : ℕ) :
-    ∃ train : GearTrain Unit,
-      train.length = m ∧
-      GearCertified (fun _ => P) train ∧
-      (∀ q : P, q = p) := by
-  refine ⟨List.replicate m ⟨GearKind.idle, ()⟩, ?_, ?_, fun _ => rfl⟩
-  · simp
-  · exact p
+/-- Given any validity predicate `coreValid`, any valid gear train `train`, and any
+padding symbol `idle : Step`, every target length `m ≥ train.length` is realised by a
+valid gear train `train'` with the exact same `workingSteps` core. -/
+theorem exists_gearCertified_of_length_ge {Step : Type*}
+    (coreValid : List Step → Prop) (idle : Step)
+    (train : GearTrain Step) (hvalid : GearCertified coreValid train)
+    {m : ℕ} (hm : train.length ≤ m) :
+    ∃ train' : GearTrain Step,
+      train'.length = m ∧
+      workingSteps train' = workingSteps train ∧
+      GearCertified coreValid train' := by
+  refine ⟨padIdle (List.replicate (m - train.length) idle) train, ?_,
+    workingSteps_padIdle _ _, (gearCertified_padIdle_iff coreValid _ train).mpr hvalid⟩
+  simp [padIdle]
+  omega
 
 end Unification.BitFromIt.ProofIrrelevance
 
@@ -248,4 +255,4 @@ end Unification.BitFromIt.ProofIrrelevance
 #print axioms Unification.BitFromIt.ProofIrrelevance.length_eq_stripIdle_add_idleCount
 #print axioms Unification.BitFromIt.ProofIrrelevance.length_stripIdle_lt
 #print axioms Unification.BitFromIt.ProofIrrelevance.gear_train_kernel_invariance
-#print axioms Unification.BitFromIt.ProofIrrelevance.trace_length_not_determined_by_prop
+#print axioms Unification.BitFromIt.ProofIrrelevance.exists_gearCertified_of_length_ge
