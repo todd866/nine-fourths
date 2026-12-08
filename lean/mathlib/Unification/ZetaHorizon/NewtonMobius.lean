@@ -208,7 +208,7 @@ theorem powerSum_eq_root_sum (q : ℕ) (a b c : ℤ) (α : Fin 6 → ℂ)
   | ind j ih =>
     match j with
     | 0 =>
-      simp [powerSum, Fin.sum_univ_six]
+      simp [powerSum]
     | 1 =>
       simp only [powerSum, Int.cast_neg, Fin.sum_univ_six, pow_one]
       rw [hc5]
