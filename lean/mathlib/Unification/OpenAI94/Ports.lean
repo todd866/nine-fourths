@@ -53,12 +53,14 @@ is nine fourths*.
    `ReplacementProductStep C H β t`, `single_seed_implies_hasPorts` iterates from a 1-vertex
    `2 * H.deg`-regular loop graph to prove `ClassHasPorts C` whenever `2 ≤ H.order`, `0 < t`,
    and `3456 * max 1 β ≤ t`.
-6. **Concrete finite graph witnesses (`cycle5QuadWitness_quad_nat`,
-   `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio`, `petersenQuadWitness_quad_nat`,
-   `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio`):**
-   Verified via `decide` on finite types and exact arithmetic, establishing `InQuadCone`
-   membership and exact ratios `V = 8/5, E = 1` on `C_5` and `V = 21/10, E = 1` on the
-   Petersen graph.
+6. **Concrete finite graph certificates (`cycle4_quad_upper_bound`, `cycle5_quad_upper_bound`,
+   `cycle5QuadWitness_quad_nat`, `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio`,
+   `petersenQuadWitness_quad_nat`, `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio`):**
+   Verified via `decide` on finite types and exact arithmetic:
+   - Exact dual upper bounds `pairVarianceD D ≤ 1 * edgeEnergyD D` on `C_4` and
+     `pairVarianceD D ≤ (8 / 5) * edgeEnergyD D` on `C_5` for every `D ∈ InQuadCone`.
+   - `InQuadCone` primal witnesses achieving `V = 8/5, E = 1` on `C_5` (matching the upper bound,
+     certifying `γ_quad(C_5) = 8/5`) and `V = 21/10, E = 1` on the Petersen graph.
 
 All theorems depend solely on Lean's three standard foundations.
 -/
@@ -762,6 +764,51 @@ def petersenGraph : RegularMultigraph where
   arc u v := if petersenAdj u v then 1 else 0
   arc_symm u v := by revert u v; decide
   row_sum u := by revert u; decide
+
+/-- Exact dual upper bound on `C_4`: every table `D ∈ InQuadCone` on `Fin 4` satisfies
+`cycle4Graph.pairVarianceD D ≤ 1 * cycle4Graph.edgeEnergyD D`. -/
+theorem cycle4_quad_upper_bound (D : Fin 4 → Fin 4 → ℝ) (hD : InQuadCone D) :
+    cycle4Graph.pairVarianceD D ≤ 1 * cycle4Graph.edgeEnergyD D := by
+  rcases hD with ⟨hself, hsymm, _, hquad⟩
+  have hq := hquad 0 1 2 3
+  have hs01 := hsymm 1 0; have hs12 := hsymm 2 1; have hs23 := hsymm 3 2; have hs30 := hsymm 0 3
+  have hs02 := hsymm 2 0; have hs13 := hsymm 3 1
+  have h0 := hself 0; have h1 := hself 1; have h2 := hself 2; have h3 := hself 3
+  unfold RegularMultigraph.pairVarianceD RegularMultigraph.edgeEnergyD
+    RegularMultigraph.order RegularMultigraph.kernel
+  change (1 / ((Fintype.card (Fin 4) : ℕ) : ℝ) ^ 2) * ∑ u : Fin 4, ∑ v : Fin 4, D u v ≤
+    1 * ((1 / ((Fintype.card (Fin 4) : ℕ) : ℝ)) *
+      ∑ u : Fin 4, ∑ v : Fin 4, ((cycle4Graph.arc u v : ℝ) / (cycle4Graph.deg : ℝ)) * D u v)
+  rw [Fintype.card_fin]
+  simp only [Fin.sum_univ_four, cycle4Graph]
+  norm_num
+  linarith
+
+/-- Exact dual upper bound on `C_5`: every table `D ∈ InQuadCone` on `Fin 5` satisfies
+`cycle5Graph.pairVarianceD D ≤ (8 / 5) * cycle5Graph.edgeEnergyD D` (matching
+`cycle5QuadWitness_ratio` and certifying `γ_quad(C_5) = 8/5` in Lean). -/
+theorem cycle5_quad_upper_bound (D : Fin 5 → Fin 5 → ℝ) (hD : InQuadCone D) :
+    cycle5Graph.pairVarianceD D ≤ (8 / 5 : ℝ) * cycle5Graph.edgeEnergyD D := by
+  rcases hD with ⟨hself, hsymm, _, hquad⟩
+  have hq0 := hquad 0 1 2 4
+  have hq1 := hquad 1 2 3 0
+  have hq2 := hquad 2 3 4 1
+  have hq3 := hquad 3 4 0 2
+  have hq4 := hquad 4 0 1 3
+  have hs10 := hsymm 1 0; have hs21 := hsymm 2 1; have hs32 := hsymm 3 2
+  have hs43 := hsymm 4 3; have hs04 := hsymm 0 4
+  have hs20 := hsymm 2 0; have hs31 := hsymm 3 1; have hs42 := hsymm 4 2
+  have hs03 := hsymm 0 3; have hs14 := hsymm 1 4
+  have h0 := hself 0; have h1 := hself 1; have h2 := hself 2; have h3 := hself 3; have h4 := hself 4
+  unfold RegularMultigraph.pairVarianceD RegularMultigraph.edgeEnergyD
+    RegularMultigraph.order RegularMultigraph.kernel
+  change (1 / ((Fintype.card (Fin 5) : ℕ) : ℝ) ^ 2) * ∑ u : Fin 5, ∑ v : Fin 5, D u v ≤
+    (8 / 5 : ℝ) * ((1 / ((Fintype.card (Fin 5) : ℕ) : ℝ)) *
+      ∑ u : Fin 5, ∑ v : Fin 5, ((cycle5Graph.arc u v : ℝ) / (cycle5Graph.deg : ℝ)) * D u v)
+  rw [Fintype.card_fin]
+  simp only [Fin.sum_univ_five, cycle5Graph]
+  norm_num
+  linarith
 
 /-- 4-point `CAT(0)` squared-distance witness table on `C_5`: `0` on diagonal, `1` on edges,
 `3` on non-edges (certified in `InQuadCone` with `pairVarianceD = 8/5` and `edgeEnergyD = 1`). -/

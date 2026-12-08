@@ -40,11 +40,18 @@ From `[oaG]` (`port-graphs.tex`, Definition `def:ports`), `[oaP]` (`prices.tex` 
 
 ### 1.3 Exhaustive Exact-Arithmetic Computer Search on Small Regular Graphs
 
-We wrote a deterministic, resumable, pure-Python exact rational (`fractions.Fraction`) simplex + cutting-plane solver (certifying both primal feasibility across all $n^4$ 4-point quadrilateral inequalities and exact rational dual optimality certificates) and ran it over:
+The deterministic, pure-Python exact-rational (`fractions.Fraction`) solver and independent full-graph primal+dual verifier lives at [`tools/quad_poincare_cert.py`](../tools/quad_poincare_cert.py), with its reproducible certified output in [`tools/quad_poincare_results.json`](../tools/quad_poincare_results.json) and unit tests in [`tests/test_quad_poincare_cert.py`](../tests/test_quad_poincare_cert.py). Re-verify from the repository root via:
+
+```sh
+python3 tools/quad_poincare_cert.py --verify-json tools/quad_poincare_results.json
+python3 -m unittest tests/test_quad_poincare_cert.py
+```
+
+It certifies both primal feasibility in `InQuadCone` (exact scaled-integer check across all $n^4$ quadruples for $n \le 16$, and exact girth $\ge 5$ / `{0, 1, 3}` check plus orbit brute-force for Hoffman–Singleton) and exact rational dual optimality certificates on the full graph over:
 1. **All 31 non-isomorphic connected $d$-regular simple graphs for $3 \le n \le 8$** ($n=3$: 1; $n=4$: 2; $n=5$: 2; $n=6$: 5; $n=7$: 4; $n=8$: 17), plus
 2. **Four canonical distance-transitive expanders**: Petersen ($n=10, d=3$), Heawood ($n=14, d=3$), Clebsch ($n=16, d=5$), and Hoffman–Singleton ($n=50, d=7$).
 
-Selected exact certified results (100% of all 35 graphs certified with matching exact rational primal and dual bounds):
+Selected exact certified results (all 35 graphs certified in exact rational arithmetic by `tools/quad_poincare_cert.py`; epistemic status: **exact-rational Python-certified**, with `C_4`, `C_5`, and Petersen additionally **Lean-checked** as noted below):
 
 | Graph | $n$ | $d$ | $\bar d(G)$ (exact) | $\gamma_{\mathrm{cut}}(G)$ (exact) | $\gamma_{\ell_2}(G) = \frac{1}{1-\lambda_2}$ | $\gamma_{\mathrm{quad}}(G)$ (exact) | $\frac{\log n}{\log(2d+1)}$ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -62,10 +69,11 @@ Selected exact certified results (100% of all 35 graphs certified with matching 
 
 **Key findings from the exact search:**
 - Every single graph on $n \le 8$ and all four distance-transitive expanders up to $n = 50$ fail the finite-seed threshold by more than three orders of magnitude ($\log n / \log(2d+1) \le 1.445 \ll 6912 \gamma_{\ell_2}$).
-- The 4-point $\mathrm{CAT}(0)$ cone already strictly separates from $\gamma_{\ell_2}$ at $n = 5$ ($C_5$: $8/5$ vs $\frac{5+\sqrt{5}}{5}$) and on girth-5 expanders (Petersen: $21/10$ vs $3/2$; Hoffman–Singleton: $133/50$ vs $7/5$). Both `C_5` and the Petersen graph witnesses are machine-verified in Lean via `decide` on `Fin 5` and `Fin 10`:
-  - `cycle5QuadWitness_quad_nat`, `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio`
-  - `petersenQuadWitness_quad_nat`, `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio`
-- By Reshetnyak's majorization theorem on 5-cycles, in any genuine $\mathrm{CAT}(0)$ space every 5-cycle obeys $\sum_i d(v_i, v_{i+2})^2 \le \phi^2 \sum_i d(v_i, v_{i+1})^2$ ($\phi^2 = \frac{3+\sqrt{5}}{2} \approx 2.618 < 3$), ruling out the `D_2 = 3` quadrilateral witness on both $C_5$ and the Petersen graph — confirming that multi-point $\mathrm{CAT}(0)$ geometry is strictly tighter than 4-point inequalities.
+- The 4-point $\mathrm{CAT}(0)$ cone already strictly separates from $\gamma_{\ell_2}$ at $n = 5$ ($C_5$: $8/5$ vs $\frac{5+\sqrt{5}}{5}$) and on girth-5 expanders (Petersen: $21/10$ vs $3/2$; Hoffman–Singleton: $133/50$ vs $7/5$). The small-graph certificates verified directly in Lean (`Ports.lean`) are:
+  - `cycle4_quad_upper_bound` (**PROVED**): exact dual upper bound $\mathcal V(D) \le 1 \cdot \mathcal E_{C_4}(D)$ for all $D \in \mathrm{InQuadCone}$ on $C_4$.
+  - `cycle5_quad_upper_bound`, `cycle5QuadWitness_quad_nat`, `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio` (**PROVED**): matching exact dual upper bound and primal `InQuadCone` witness ($V = 8/5, E = 1$) certifying $\gamma_{\mathrm{quad}}(C_5) = 8/5$ in Lean.
+  - `petersenQuadWitness_quad_nat`, `petersenQuadWitness_inQuadCone`, `petersenQuadWitness_ratio` (**PROVED**): primal `InQuadCone` witness ($V = 21/10, E = 1$) on the Petersen graph (with the matching dual optimality bound certified in exact rational arithmetic by `tools/quad_poincare_cert.py`).
+- *(Literature context, not formalized in Lean)*: By Reshetnyak's majorization theorem on 5-cycles, in any genuine $\mathrm{CAT}(0)$ space every 5-cycle obeys $\sum_i d(v_i, v_{i+2})^2 \le \phi^2 \sum_i d(v_i, v_{i+1})^2$ ($\phi^2 = \frac{3+\sqrt{5}}{2} \approx 2.618 < 3$), ruling out the `D_2 = 3` quadrilateral witness on both $C_5$ and the Petersen graph.
 
 ### 1.4 Consequences for Theorem 2.2 and Lemma 4.1 (and Comparison with OpenAI's Lean Proof)
 
