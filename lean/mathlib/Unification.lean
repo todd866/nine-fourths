@@ -266,3 +266,14 @@ import Unification.Multicellular.Contract
 import Unification.Multicellular.Surveillance
 import Unification.Multicellular.Ageing
 import Unification.Multicellular.HonestLimit
+import Unification.Rivals.Interface
+import Unification.Rivals.HilbertFundamentalism
+import Unification.Rivals.WaveFunctionRealism
+import Unification.Rivals.BohmImplicateOrder
+import Unification.Rivals.EntanglementSpacetime
+import Unification.Rivals.CausalSetTheory
+import Unification.Rivals.ConstructorTheory
+import Unification.Rivals.WolframAndTegmark
+import Unification.Rivals.Amplituhedron
+import Unification.Rivals.DownstreamUnifications
+import Unification.Rivals.Compare
