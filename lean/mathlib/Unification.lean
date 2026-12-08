@@ -259,3 +259,5 @@ import Unification.Moonshine.NineFourthsGraded
 import Unification.Complexity.Source
 import Unification.Complexity.Tracking
 import Unification.Complexity.Shattering
+import Unification.OpenAI94.ElementDistinctness
+import Unification.OpenAI94.Candidates
