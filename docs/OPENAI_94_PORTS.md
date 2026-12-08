@@ -51,9 +51,9 @@ It certifies both primal feasibility in `InQuadCone` (exact scaled-integer check
 1. **All 31 non-isomorphic connected $d$-regular simple graphs for $3 \le n \le 8$** ($n=3$: 1; $n=4$: 2; $n=5$: 2; $n=6$: 5; $n=7$: 4; $n=8$: 17), plus
 2. **Four canonical distance-transitive expanders**: Petersen ($n=10, d=3$), Heawood ($n=14, d=3$), Clebsch ($n=16, d=5$), and Hoffman–Singleton ($n=50, d=7$).
 
-Selected exact certified results (all 35 graphs certified in exact rational arithmetic by `tools/quad_poincare_cert.py`; epistemic status: **exact-rational Python-certified**, with `C_4`, `C_5`, and Petersen additionally **Lean-checked** as noted below):
+Selected results. The columns $\bar d$, $\gamma_{\mathrm{cut}}$ and $\gamma_{\mathrm{quad}}$ are certified in exact rational arithmetic by `tools/quad_poincare_cert.py` for all 35 graphs (epistemic status: **exact-rational Python-certified**); the $\gamma_{\ell_2}$ column is a floating-point Jacobi eigenvalue computation (`gamma_l2_approx`) shown with the textbook closed form of the spectrum, not a solver certificate; with `C_4`, `C_5`, and Petersen additionally **Lean-checked** as noted below):
 
-| Graph | $n$ | $d$ | $\bar d(G)$ (exact) | $\gamma_{\mathrm{cut}}(G)$ (exact) | $\gamma_{\ell_2}(G) = \frac{1}{1-\lambda_2}$ | $\gamma_{\mathrm{quad}}(G)$ (exact) | $\frac{\log n}{\log(2d+1)}$ |
+| Graph | $n$ | $d$ | $\bar d(G)$ (exact) | $\gamma_{\mathrm{cut}}(G)$ (exact) | $\gamma_{\ell_2}(G) = \frac{1}{1-\lambda_2}$ (approx.) | $\gamma_{\mathrm{quad}}(G)$ (exact) | $\frac{\log n}{\log(2d+1)}$ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | $K_3$ | 3 | 2 | $2/3$ | $2/3$ | $2/3$ | $2/3$ | 0.683 |
 | $C_4$ | 4 | 2 | $1$ | $1$ | $1$ | $1$ | 0.861 |
@@ -68,7 +68,7 @@ Selected exact certified results (all 35 graphs certified in exact rational arit
 | Hoffman–Singleton | 50 | 7 | $91/50$ | — | $7/5 = 1.400$ | **$133/50 = 2.660$** | 1.445 |
 
 **Key findings from the exact search:**
-- Every single graph on $n \le 8$ and all four distance-transitive expanders up to $n = 50$ fail the finite-seed threshold by more than three orders of magnitude ($\log n / \log(2d+1) \le 1.445 \ll 6912 \gamma_{\ell_2}$).
+- Every single graph on $n \le 8$ and all four distance-transitive expanders up to $n = 50$ fail the finite-seed threshold by more than three orders of magnitude ($\log n / \log(2d+1) \le 1.445 \ll 3456 \max(1, \gamma_{\ell_2})$, the Lean threshold in `ReplacementProductStep`).
 - The 4-point $\mathrm{CAT}(0)$ cone already strictly separates from $\gamma_{\ell_2}$ at $n = 5$ ($C_5$: $8/5$ vs $\frac{5+\sqrt{5}}{5}$) and on girth-5 expanders (Petersen: $21/10$ vs $3/2$; Hoffman–Singleton: $133/50$ vs $7/5$). The small-graph certificates verified directly in Lean (`Ports.lean`) are:
   - `cycle4_quad_upper_bound` (**PROVED**): exact dual upper bound $\mathcal V(D) \le 1 \cdot \mathcal E_{C_4}(D)$ for all $D \in \mathrm{InQuadCone}$ on $C_4$.
   - `cycle5_quad_upper_bound`, `cycle5QuadWitness_quad_nat`, `cycle5QuadWitness_inQuadCone`, `cycle5QuadWitness_ratio` (**PROVED**): matching exact dual upper bound and primal `InQuadCone` witness ($V = 8/5, E = 1$) certifying $\gamma_{\mathrm{quad}}(C_5) = 8/5$ in Lean.
