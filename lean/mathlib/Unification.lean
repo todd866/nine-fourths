@@ -277,3 +277,7 @@ import Unification.Rivals.WolframAndTegmark
 import Unification.Rivals.Amplituhedron
 import Unification.Rivals.DownstreamUnifications
 import Unification.Rivals.Compare
+import Unification.Upstream.Ghosts
+import Unification.Upstream.Extender
+import Unification.Upstream.Residue
+import Unification.Upstream.TurbulenceEfficiency

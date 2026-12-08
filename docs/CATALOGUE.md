@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **535 files**, **13,167 theorems and lemmas**, **302,951 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **539 files**, **13,252 theorems and lemmas**, **305,022 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 320 files, 9,072 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 324 files, 9,157 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (320 files, 9,072 theorems/lemmas, 210,115 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (324 files, 9,157 theorems/lemmas, 212,182 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -368,6 +368,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Turbulence.lean`](../lean/mathlib/Unification/Turbulence.lean) (23 theorems) — Turbulence as a Clocked Whole — This module formalizes Kolmogorov 1941 (`K41`) scaling for three-dimensional turbulence, the general hyperviscous damping exponent law in `d` dimensions, viscosity acting as a...
 - [`TwoOscillatorLock.lean`](../lean/mathlib/Unification/TwoOscillatorLock.lean) (5 theorems) — Locking of two oscillators — The Adler phase model assumes the relative phase rate `Δω − 2K sin φ`. Mathlib's `Real.sin_arcsin` gives a phase with zero rate when `|Δω| ≤ 2 * |K|`.
 - [`Unruh.lean`](../lean/mathlib/Unification/Unruh.lean) (35 theorems) — Unruh temperature from the principal branch — The proved chain starts at the principal branch of Mathlib's `Complex.cpow`.
+- [`Upstream/Extender.lean`](../lean/mathlib/Unification/Upstream/Extender.lean) (30 theorems) — The Extender: Incompleteness, Iterated Extensions, and Diagonal Separation — Formalises the mathematical structure of Gödelian open-endedness as an iterated-extension operator on recursively axiomatised formal...
+- [`Upstream/Ghosts.lean`](../lean/mathlib/Unification/Upstream/Ghosts.lean) (33 theorems) — Ghosts: Flattening Resistance and "Like Sees Like" — Formalises what can be stated mathematically about "ghosts" — high-dimensional relational structures whose complexity exceeds any single-scale count and...
+- [`Upstream/Residue.lean`](../lean/mathlib/Unification/Upstream/Residue.lean) (11 theorems) — The Subtraction Method: Base-System Relativity and Ontological Residue — Formalises the Lean conventions and abstract theorems behind the residue audit (`tools/residue_audit.py` and `docs/RESIDUE.md`).
+- [`Upstream/TurbulenceEfficiency.lean`](../lean/mathlib/Unification/Upstream/TurbulenceEfficiency.lean) (11 theorems) — Turbulence as the Efficiency Case: Computing Versus Coupling — Formalises the cost asymmetry between **computing** (explicitly resolving and recording a high-dimensional whole on a finite-cut recorder) and...
 - [`WaveMemory.lean`](../lean/mathlib/Unification/WaveMemory.lean) (53 theorems) — Plane gravitational waves and gravitational-wave memory as a passage record — **Proof.** 1.
 - [`WeakEntrainment.lean`](../lean/mathlib/Unification/WeakEntrainment.lean) (11 theorems) — Weak entrainment without locking — Below the locking threshold, weakly coupled parts keep drifting in relative phase but spend unequal times at different angles.
 - [`WeilGapTheta.lean`](../lean/mathlib/Unification/WeilGapTheta.lean) (9 theorems) — Jacobi inversion for squared oscillator gaps — The ground-referenced, half-gap of radial mode n is n.
@@ -424,7 +428,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,400 lines.)
+Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,404 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.
