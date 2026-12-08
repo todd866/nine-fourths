@@ -19,19 +19,21 @@ is nine fourths*.
 
 ## Summary of proved results
 
-1. **Exact definitions (`RegularMultigraph`, `edgeEnergy`, `pairVariance`, `HasPorts`):**
+1. **Exact definitions (`RegularMultigraph`, `edgeEnergy`, `pairVariance`, `SatisfiesPoincare`,
+   `ClassHasPorts`, `FieldHasPorts`):**
    Formalizes regular symmetric multigraphs, their normalized walk energies `E_G(x)` and pair
    variances `V(x)` in a pseudometric space, the nonlinear Poincare inequality `V(x) ≤ γ E_G(x)`,
-   and `HasPorts` for a class of metric spaces (and for a field via its Hadamard spectral class).
+   and the ports property for a class of Hadamard spaces (and for a field via its spectral class).
 2. **Characteristic invariance (`SameCharSameSpectralClass`, `fieldHasPorts_iff_of_same_char`):**
    Conditional on the named premise `SameCharSameSpectralClass` (`[oaG]` Lemma `lem:comparison`,
    unproved in this repository), `FieldHasPorts` depends only on `ringChar k`, so `F_2` and `F_4`
    have identical port status (and likewise every `F_{p^r}` agrees with `F_p`).
-3. **Universal tree-to-Euclidean Poincare reduction (`tree_poincare_le_four_scalar`):**
-   Every regular multigraph obeying a scalar (`ℝ`) Poincare bound `γ` automatically obeys a
-   `4 * γ` Poincare bound into every finite metric tree (proved algebraically via the median
-   component decomposition and averaging over all `±1` component sign assignments). Thus metric
-   trees and their finite `ℓ₂` products cannot obstruct ports.
+3. **Tree-to-scalar Poincare bound for a supplied median placement (`tree_poincare_le_four_scalar`):**
+   For any regular multigraph `G` obeying a scalar (`ℝ`) Poincare bound `γ ≥ 0` and any supplied
+   `T : TreeMedianPlacement G`, `G.pairVariance T.d id ≤ (4 * γ) * G.edgeEnergy T.d id` (proved
+   by averaging over all `±1` component sign assignments). Constructing a `TreeMedianPlacement`
+   from an arbitrary metric tree and lifting to finite `ℓ₂` products or Hilbert spaces are not
+   formalized in this module.
 4. **Universal 4-point `CAT(0)` quadrilateral obstruction (`quad_poincare_ge_avg_graph_dist`):**
    For every connected regular multigraph `G` with shortest-path metric `ρ`, the unsquared
    distance table `D(u,v) = ρ(u,v)` satisfies every 4-point `CAT(0)` quadrilateral inequality
@@ -223,8 +225,8 @@ median `m` and a component assignment `comp : G.Vert → Fin k` such that:
 2. Within the same component, `|φ(u) - φ(v)| ≤ d(u, v)`.
 3. Across distinct components, `d(u, v) = φ(u) + φ(v)`.
 4. Globally, `d(u, v) ≤ φ(u) + φ(v)`.
-Every placement of a finite vertex set into any metric tree admits such a decomposition at its
-1-median `m`. -/
+(Motivation: placements of a finite vertex set into a metric tree admit such a decomposition at a
+1-median `m`; existence of this decomposition from an abstract tree metric is not formalized here.) -/
 structure TreeMedianPlacement (G : RegularMultigraph) where
   numComp : ℕ
   d : G.Vert → G.Vert → ℝ
@@ -320,14 +322,12 @@ private theorem sum_signedProj_sq_diff_comp {G : RegularMultigraph} (T : TreeMed
     Fintype.card_fun, Fintype.card_bool, Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow,
     Nat.cast_ofNat]
 
-/-- **THEOREM A (Universal Tree-to-Scalar Poincare Reduction)**:
+/-- **Tree-to-Scalar Poincare Bound (for a supplied `TreeMedianPlacement`)**:
 If a regular multigraph `G` satisfies the scalar (`ℝ`) Poincare inequality with constant `γ ≥ 0`,
-then for EVERY median-decomposed tree placement `T`, `G` satisfies the tree Poincare inequality
-with constant `4 * γ`:
-`V_T(G) ≤ 4 * γ * E_{G,T}(G)`.
-
-Consequently, metric trees (and finite `ℓ₂` products of trees and Hilbert spaces) can never
-separate `HasPorts` from Euclidean expanders. -/
+then for any supplied `T : TreeMedianPlacement G`,
+`G.pairVariance T.d id ≤ (4 * γ) * G.edgeEnergy T.d id`.
+(Existence of a `TreeMedianPlacement` for arbitrary finite metric trees and extension to finite
+`ℓ₂` products or Hilbert spaces are not formalized in this module.) -/
 theorem tree_poincare_le_four_scalar (G : RegularMultigraph) {γ : ℝ} (hγ : 0 ≤ γ)
     (hScalar : SatisfiesScalarPoincare G γ) (T : TreeMedianPlacement G) :
     G.pairVariance T.d id ≤ (4 * γ) * G.edgeEnergy T.d id := by
