@@ -235,7 +235,7 @@ median `m` and a component assignment `comp : G.Vert → Fin k` such that:
 2. Within the same component, `|φ(u) - φ(v)| ≤ d(u, v)`.
 3. Across distinct components, `d(u, v) = φ(u) + φ(v)`.
 4. Globally, `d(u, v) ≤ φ(u) + φ(v)`.
-(Motivation: placements of a finite vertex set into a metric tree admit such a decomposition at a
+(Motivation: placements of a finite vertex set into a metric tree possess such a decomposition at a
 1-median `m`; existence of this decomposition from an abstract tree metric is not formalized here.) -/
 structure TreeMedianPlacement (G : RegularMultigraph) where
   numComp : ℕ
