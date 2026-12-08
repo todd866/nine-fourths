@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **539 files**, **13,250 theorems and lemmas**, **305,204 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **539 files**, **13,253 theorems and lemmas**, **305,305 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 324 files, 9,155 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 324 files, 9,158 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (324 files, 9,155 theorems/lemmas, 212,364 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (324 files, 9,158 theorems/lemmas, 212,465 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -227,7 +227,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OmegaUpper.lean`](../lean/mathlib/Unification/OmegaUpper.lean) (20 theorems) — Constructive Upper Bound `ω ≤ 9/4` in Our Spine (Rafael Pass, arXiv:2610.28627) — This module turns the **upper half** of `Unification.RootNineFourths.ExternalOmegaNineFourths` into an unconditional theorem in...
 - [`OneInterface.lean`](../lean/mathlib/Unification/OneInterface.lean) (59 theorems) — One Self-Similar Interface vs. Two-Interface Breaks (Discharging Residual H1'') — This module discharges residual hypothesis **H1''** (`IsUniformExcess`) via a self-similar single-interface cycle and...
 - [`OnsagerFlux.lean`](../lean/mathlib/Unification/OnsagerFlux.lean) (99 theorems) — The Energy-Conserving Half of Onsager's Conjecture in Fourier / Shell Flux Form — This module formalises in Lean the Fourier / Littlewood–Paley shell-flux proof of the energy-conserving half of Onsager's...
-- [`OpenAI94/Ports.lean`](../lean/mathlib/Unification/OpenAI94/Ports.lean) (25 theorems) — The Ports Property in OpenAI's 9/4 Preprint — This module formalizes the exact definition of a class of Hadamard (complete `CAT(0)`) spaces or a field **having ports** from OpenAI's companion preprints `[oaG]`...
+- [`OpenAI94/Ports.lean`](../lean/mathlib/Unification/OpenAI94/Ports.lean) (28 theorems) — The Ports Property in OpenAI's 9/4 Preprint — This module formalizes the exact definition of a class of Hadamard (complete `CAT(0)`) spaces or a field **having ports** from OpenAI's companion preprints `[oaG]`...
 - [`OpenAI94/Section4Chain.lean`](../lean/mathlib/Unification/OpenAI94/Section4Chain.lean) (16 theorems) — Explicit Section 4 Proof Chain, Constants, and Lemma 4.1 Obstacle — This module formalizes Targets 2, 3, and 4 of the audit of Section 4 (`build/list.tex`) of OpenAI's preprint *The matrix multiplication...
 - [`OrderFinding.lean`](../lean/mathlib/Unification/OrderFinding.lean) (26 theorems) — Order finding in the clock-and-shift algebra — This module formalises order finding as an operation on the clock-and-shift algebra, together with its cost.
 - [`OrderParameter.lean`](../lean/mathlib/Unification/OrderParameter.lean) (5 theorems) — The Kuramoto order parameter — Reading. The order parameter measures how much of the population keeps one shared clock. At `r = 1` the phases give one shared clock record.
