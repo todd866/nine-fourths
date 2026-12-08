@@ -1,3 +1,4 @@
+import Mathlib.Basic.Countable.Basic
 import Mathlib.Logic.Relation
 import Mathlib.Tactic
 import Unification.Rivals.Interface
@@ -26,24 +27,27 @@ proposals in their strongest published forms:
 
 ## Summary of proved results
 - **Derived strengths (Wolfram):**
-  - `causal_invariance_of_diamond`: the full multi-step Church–Rosser theorem — any
-    rewrite system obeying the local diamond property is globally causally invariant
-    (foliation-independent across arbitrary update orders).
-- **Derived strengths & bridge (Tegmark):**
-  - `muh_iso_preserves_reflexivity` and `bridge_reversibleWhole_is_mathStructure`:
-    isomorphic mathematical structures share all intrinsic relational truths, and every
-    Nine-Fourths `ReversibleWhole` embeds canonically into Tegmark's Level IV ensemble.
+  - `causal_invariance_of_diamond`: full multi-step Church–Rosser confluence from the local
+    diamond property (`HasDiamond → IsCausallyInvariant`).
+- **Derived properties & bridge (Tegmark):**
+  - `muh_iso_preserves_basic_properties`: `StructIso S₁ S₂` preserves reflexivity, symmetry,
+    and transitivity of `Rel` (explicitly these three relational properties, not an
+    unformalised metatheorem over all first-order formulas).
+  - `bridge_reversibleWhole_is_mathStructure`: under `reversibleWholeToMathStructure W`, the
+    induced relation `Rel x y ↔ W.T x = y` is both functional (`∀ x, ∃! y, Rel x y`) and
+    co-functional (`∀ y, ∃! x, Rel x y`), using bijectivity of `W.T : Ω ≃ Ω`.
 - **Separating theorems:**
-  - `nonconfluent_rule_exists`: explicit 3-state rewrite system proving causal invariance
-    is an extra dynamical restriction, not a theorem of generic hypergraph rules.
-  - `wolfram_causal_invariance_admits_all_dimensions`: for every `d : ℕ`, coordinatewise
-    lattice growth on `Fin d → ℕ` satisfies the diamond property and global causal
-    invariance, proving that hypergraph rewriting + causal invariance does not pin `d = 3`
-    or the `9/4` branching ratio.
-  - `muh_non_selectivity`: Tegmark's Level IV ensemble simultaneously contains consistent
-    mathematical structures realising incompatible physical laws (e.g. `d = 3` vs `d = 4`,
-    reflexive vs irreflexive order), so MUH makes no unconditional physical predictions
-    without an external observer-measure postulate.
+  - `hypergraph_countable`: for any countable atom type `V` (in particular `ℕ`), the
+    hypergraph state space `Hypergraph V := List (List V)` is countable.
+  - `nonconfluent_hypergraph_rule_exists`: an explicit `RewriteSystem (Hypergraph ℕ)` fails
+    `IsCausallyInvariant` (a starting hypergraph `[[0, 1]]` branches to two distinct terminal
+    hypergraphs `[[0, 2]]` and `[[0, 3]]` with no common descendant).
+  - `nonconfluent_rule_exists`: minimal 3-state (`Fin 3`) witness failing `IsCausallyInvariant`.
+  - `wolfram_causal_invariance_admits_all_dimensions`: for every `d : ℕ`, the coordinate
+    increment rule `gridGrowthSystem d` on `Fin d → ℕ` satisfies `IsCausallyInvariant`.
+  - `muh_non_selectivity`: `MathStructure` simultaneously admits a globally reflexive
+    structure, a nonempty globally irreflexive structure, and a structure with carrier
+    `Fin d → ℝ` for every `d : ℕ`.
 -/
 
 namespace Unification.Rivals.WolframAndTegmark
@@ -57,6 +61,12 @@ noncomputable section
 
 /-- A discrete hypergraph on atom type `V`: a finite list of hyperedges (tuples of atoms). -/
 abbrev Hypergraph (V : Type*) := List (List V)
+
+/-- **Countability of the Wolfram hypergraph state space (`hypergraph_countable`):**
+Whenever the atom alphabet `V` is countable (e.g. `ℕ`), the entire state space
+`Hypergraph V := List (List V)` of finite hypergraphs is countable. -/
+theorem hypergraph_countable {V : Type*} [Countable V] : Countable (Hypergraph V) :=
+  inferInstance
 
 /-- Abstract multiway rewriting system (Wolfram 2020): states (such as hypergraphs) and a
 local non-deterministic one-step rewrite relation `Step`. -/
@@ -145,15 +155,51 @@ theorem nonconfluent_rule_exists :
   have h12 : (1 : Fin 3) = 2 := hd1.symm.trans hd2
   exact absurd h12 (by decide)
 
+/-- **Separating Theorem A1b (`nonconfluent_hypergraph_rule_exists`):**
+There exists a concrete hypergraph rewrite system `R : RewriteSystem (Hypergraph ℕ)` that
+fails `IsCausallyInvariant`: starting from `[[0, 1]]`, two one-step edge rewrites produce
+distinct terminal hypergraphs `[[0, 2]]` and `[[0, 3]]` with no common descendant (so the
+resulting multiway causal history is not uniquely confluent). -/
+theorem nonconfluent_hypergraph_rule_exists :
+    ∃ (R : RewriteSystem (Hypergraph ℕ)) (h₀ h₁ h₂ : Hypergraph ℕ),
+      R.Step h₀ h₁ ∧ R.Step h₀ h₂ ∧ h₁ ≠ h₂ ∧
+      (∀ z, ¬ R.Step h₁ z) ∧ (∀ z, ¬ R.Step h₂ z) ∧ ¬ R.IsCausallyInvariant := by
+  let h₀ : Hypergraph ℕ := [[0, 1]]
+  let h₁ : Hypergraph ℕ := [[0, 2]]
+  let h₂ : Hypergraph ℕ := [[0, 3]]
+  let R : RewriteSystem (Hypergraph ℕ) := {
+    Step := fun x y => (x = h₀ ∧ y = h₁) ∨ (x = h₀ ∧ y = h₂)
+  }
+  have h10 : h₁ ≠ h₀ := by decide
+  have h20 : h₂ ≠ h₀ := by decide
+  have h12 : h₁ ≠ h₂ := by decide
+  have hno1 : ∀ z, ¬ R.Step h₁ z := by
+    intro z hz
+    rcases hz with ⟨h, _⟩ | ⟨h, _⟩ <;> exact h10 h
+  have hno2 : ∀ z, ¬ R.Step h₂ z := by
+    intro z hz
+    rcases hz with ⟨h, _⟩ | ⟨h, _⟩ <;> exact h20 h
+  refine ⟨R, h₀, h₁, h₂, Or.inl ⟨rfl, rfl⟩, Or.inr ⟨rfl, rfl⟩, h12, hno1, hno2, fun hci => ?_⟩
+  obtain ⟨d, h1d, h2d⟩ := hci (Relation.ReflTransGen.single (Or.inl ⟨rfl, rfl⟩))
+                              (Relation.ReflTransGen.single (Or.inr ⟨rfl, rfl⟩))
+  have hd1 : d = h₁ := by
+    cases (Relation.ReflTransGen.cases_head h1d) with
+    | inl h => exact h.symm
+    | inr h => rcases h with ⟨w, hw, _⟩; exact absurd hw (hno1 w)
+  have hd2 : d = h₂ := by
+    cases (Relation.ReflTransGen.cases_head h2d) with
+    | inl h => exact h.symm
+    | inr h => rcases h with ⟨w, hw, _⟩; exact absurd hw (hno2 w)
+  exact h12 (hd1.symm.trans hd2)
+
 /-- Coordinatewise `d`-dimensional discrete lattice growth rule: increment any single
 coordinate by `1` (models a `d`-dimensional causally invariant spatial growth grid). -/
 def gridGrowthSystem (d : ℕ) : RewriteSystem (Fin d → ℕ) where
   Step x y := ∃ i : Fin d, y = Function.update x i (x i + 1)
 
 /-- **Separating Theorem A2 (`wolfram_causal_invariance_admits_all_dimensions`):**
-For every natural number `d`, the `d`-dimensional lattice growth rewrite system satisfies
-global causal invariance (`IsCausallyInvariant`). Hence hypergraph rewriting plus causal
-invariance alone does not pin spatial dimension `d = 3` or the `9/4` branching ratio. -/
+For every natural number `d`, the `d`-dimensional coordinate-increment rewrite system
+`gridGrowthSystem d` on `Fin d → ℕ` satisfies global causal invariance (`IsCausallyInvariant`). -/
 theorem wolfram_causal_invariance_admits_all_dimensions (d : ℕ) :
     (gridGrowthSystem d).IsCausallyInvariant := by
   -- Use `diamond_strip_one_step` style via the weak diamond property (allowing `b = c`):
@@ -212,31 +258,58 @@ structure StructIso (S₁ S₂ : MathStructure) where
   /-- Preservation and reflection of the structural relation. -/
   map_rel : ∀ x y : S₁.Carrier, S₁.Rel x y ↔ S₂.Rel (equiv x) (equiv y)
 
-/-- **Tegmark Structural Invariance (`muh_iso_preserves_reflexivity`):**
-Isomorphic mathematical structures share all intrinsic relational properties (illustrated
-here by reflexivity and existence of non-self-related pairs), eliminating human
-coordinate/notation conventions. -/
-theorem muh_iso_preserves_reflexivity {S₁ S₂ : MathStructure} (e : StructIso S₁ S₂) :
-    (∀ x : S₁.Carrier, S₁.Rel x x) ↔ (∀ y : S₂.Carrier, S₂.Rel y y) := by
-  constructor
+/-- **Tegmark Structural Invariance (basic relational properties):**
+A `StructIso S₁ S₂` preserves and reflects reflexivity, symmetry, and transitivity of `Rel`. -/
+theorem muh_iso_preserves_basic_properties {S₁ S₂ : MathStructure} (e : StructIso S₁ S₂) :
+    ((∀ x : S₁.Carrier, S₁.Rel x x) ↔ (∀ y : S₂.Carrier, S₂.Rel y y)) ∧
+    ((∀ x y : S₁.Carrier, S₁.Rel x y → S₁.Rel y x) ↔
+      (∀ u v : S₂.Carrier, S₂.Rel u v → S₂.Rel v u)) ∧
+    ((∀ x y z : S₁.Carrier, S₁.Rel x y → S₁.Rel y z → S₁.Rel x z) ↔
+      (∀ u v w : S₂.Carrier, S₂.Rel u v → S₂.Rel v w → S₂.Rel u w)) := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
   · intro h y
     have := h (e.equiv.symm y)
     rwa [e.map_rel, e.equiv.apply_symm_apply] at this
   · intro h x
     exact (e.map_rel x x).mpr (h (e.equiv x))
+  · intro h u v huv
+    have h1 := (e.map_rel (e.equiv.symm u) (e.equiv.symm v)).mpr (by simpa using huv)
+    have h2 := h _ _ h1
+    simpa using (e.map_rel (e.equiv.symm v) (e.equiv.symm u)).mp h2
+  · intro h x y hxy
+    exact (e.map_rel y x).mpr (h _ _ ((e.map_rel x y).mp hxy))
+  · intro h u v w huv hvw
+    have h1 := (e.map_rel (e.equiv.symm u) (e.equiv.symm v)).mpr (by simpa using huv)
+    have h2 := (e.map_rel (e.equiv.symm v) (e.equiv.symm w)).mpr (by simpa using hvw)
+    simpa using (e.map_rel (e.equiv.symm u) (e.equiv.symm w)).mp (h _ _ _ h1 h2)
+  · intro h x y z hxy hyz
+    exact (e.map_rel x z).mpr (h _ _ _ ((e.map_rel x y).mp hxy) ((e.map_rel y z).mp hyz))
 
-/-- **Bridge (`bridge_reversibleWhole_is_mathStructure`):**
-Every Nine-Fourths `ReversibleWhole Ω` embeds canonically into Tegmark's Level IV ensemble
-as the relational structure `(Ω, fun x y => W.T x = y)`. -/
+/-- Compatibility alias: `StructIso` preserves reflexivity. -/
+theorem muh_iso_preserves_reflexivity {S₁ S₂ : MathStructure} (e : StructIso S₁ S₂) :
+    (∀ x : S₁.Carrier, S₁.Rel x x) ↔ (∀ y : S₂.Carrier, S₂.Rel y y) :=
+  (muh_iso_preserves_basic_properties e).1
+
+/-- **Definition (`reversibleWholeToMathStructure`):**
+Embeds any Nine-Fourths `ReversibleWhole Ω` as the relational `MathStructure`
+`(Ω, fun x y => W.T x = y)`. -/
 def reversibleWholeToMathStructure {Ω : Type} (W : ReversibleWhole Ω) : MathStructure where
   Carrier := Ω
   Rel x y := W.T x = y
 
-/-- Under `reversibleWholeToMathStructure`, the dynamics is single-valued and bijective. -/
-theorem bridge_reversibleWhole_is_mathStructure {Ω : Type} (W : ReversibleWhole Ω) (x : Ω) :
-    ∀ y : Ω, (reversibleWholeToMathStructure W).Rel x y ↔ y = W.T x := by
-  intro y
-  simp [reversibleWholeToMathStructure, eq_comm]
+/-- **Bridge (`bridge_reversibleWhole_is_mathStructure`):**
+Under `reversibleWholeToMathStructure W`, the induced relation is single-valued (functional)
+and bijective (co-functional): every `x` has a unique image `W.T x` and every `y` has a
+unique preimage `W.T.symm y`. -/
+theorem bridge_reversibleWhole_is_mathStructure {Ω : Type} (W : ReversibleWhole Ω) :
+    (∀ x : Ω, ∃! y : Ω, (reversibleWholeToMathStructure W).Rel x y) ∧
+    (∀ y : Ω, ∃! x : Ω, (reversibleWholeToMathStructure W).Rel x y) := by
+  constructor
+  · intro x
+    refine ⟨W.T x, rfl, fun y hy => hy.symm⟩
+  · intro y
+    refine ⟨W.T.symm y, W.T.apply_symm_apply y, fun x hx => ?_⟩
+    exact ((W.T.symm_apply_eq).mpr hx.symm).symm
 
 /-- **Separating Theorem B1 (`muh_non_selectivity`):**
 Because Tegmark's Level IV ensemble grants equal physical existence to every consistent

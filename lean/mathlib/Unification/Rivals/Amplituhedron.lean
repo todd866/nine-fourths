@@ -1,53 +1,45 @@
+import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Tactic
 import Unification.Rivals.Interface
 
 /-!
-# Rival 8: Amplituhedron and Positive Geometry
+# Rival 8: Amplituhedron and Positive Geometry (1D Interval Base Case & `m`-Cube Interface)
 
-Formalises the ontological and mathematical core of the Amplituhedron / Positive Geometry
-programme in its strongest published form:
+Formalises the 1-dimensional positive-interval base case and an abstract `m`-dimensional
+positive-interior interface inspired by:
 
 - **Nima Arkani-Hamed and Jaroslav Trnka (2014)**, *"The Amplituhedron"*,
   *Journal of High Energy Physics* 10 (2014) 030.
 - **Nima Arkani-Hamed, Yuntao Bai, and Thomas Lam (2017)**, *"Positive Geometries and
   Canonical Forms"*, *Journal of High Energy Physics* 11 (2017) 039.
 
-## Core commitments (entered as structure fields, never global postulates)
-1. **Arena (`PositiveGeometryModel m`):** A timeless positive semi-algebraic region
-   embedded in external kinematic/twistor space (`ℝ^m`, with `m = 4` for 4D planar
-   `N = 4` super-Yang–Mills scattering amplitudes `A_{n,k,4}`).
-2. **Canonical form (`intervalCanonicalForm`):** Each positive geometry carries a unique
-   logarithmic differential form whose rational coefficient has simple poles exclusively
-   on the boundary facets (emergent **locality**) and whose residues factorize recursively
-   into the canonical forms of lower-dimensional boundary facets (emergent **unitarity**).
-   Triangulating a positive geometry cancels all spurious interior poles identically.
+**Scope note:** This module proves exact algebraic and limit properties of the 1D canonical
+rational function `Ω([a, b])(x) = (b - a) / ((x - a) * (b - x))` and the `m`-dimensional
+positive unit cube `(0, 1)^m`. Full Grassmannian `G_+(k, n)` amplituhedra and planar
+`N = 4` super-Yang–Mills scattering amplitudes are NOT formalised here.
 
 ## Summary of proved results
-- **Derived strengths (genuine positive-geometry theorems):**
-  - `intervalCanonicalForm_pos_on_interior`: strict positivity on the interior `(a, b)`.
-  - `intervalCanonicalForm_partial_fractions`: `Ω([a,b])(x) = 1/(x - a) + 1/(b - x)`.
-  - `intervalCanonicalForm_triangulation_invariant`: **BCFW triangulation independence /
-    spurious-pole cancellation** — for any `a < b < c` and `x ∉ {a, b, c}`,
-    `Ω([a,b])(x) + Ω([b,c])(x) = Ω([a,c])(x)` (the spurious pole at `b` cancels identically!).
-  - `intervalCanonicalForm_left_residue` & `intervalCanonicalForm_right_residue`:
-    unit-magnitude facet residues `±1` at the physical boundaries `a` and `b`.
-- **Bridge to Nine-Fourths:**
-  - `bridge_emergent_locality_from_timeless_geometry`: both positive geometry and
-    Nine-Fourths treat spacetime locality and clocks as emergent rather than primitive
-    (combining triangulation-invariant boundary poles with `Simultaneity.no_central_clock`).
-- **Separating theorems:**
-  - `positive_geometry_admits_all_kinematic_dims`: `PositiveGeometryModel m` is well-defined
-    and inhabited for every kinematic dimension `m : ℕ` (`m = 4` is an input, not pinned).
-  - `positive_geometry_no_finite_time_record_or_landauer_cost`: a timeless S-matrix
-    canonical form carries no finite-time recording cut and is independent of any thermal
-    bath, whereas Nine-Fourths derives a strict Landauer heat floor `k_B T ln 2` per erased
-    bit (`Landauer.landauer_bit_erasure`).
+- **1D canonical form theorems:**
+  - `intervalCanonicalForm_pos_on_interior`: strict positivity `0 < Ω([a, b])(x)` on `(a, b)`.
+  - `intervalCanonicalForm_partial_fractions`: `Ω([a, b])(x) = 1 / (x - a) + 1 / (b - x)`
+    for `x ≠ a`, `x ≠ b`.
+  - `intervalCanonicalForm_triangulation_invariant`: for any `a, b, c, x : ℝ` with
+    `x ∉ {a, b, c}` (in particular any subdivision `a < b < c`),
+    `Ω([a, b])(x) + Ω([b, c])(x) = Ω([a, c])(x)` (spurious pole at `b` cancels identically).
+  - `intervalCanonicalForm_left_residue` & `intervalCanonicalForm_right_residue`: genuine
+    punctured-neighborhood limits at the boundary poles:
+    `lim_{x → a, x ≠ a} (x - a) * Ω([a, b])(x) = +1` and
+    `lim_{x → b, x ≠ b} (x - b) * Ω([a, b])(x) = -1` (for `a ≠ b`).
+- **Dimension non-pinning:**
+  - `positive_geometry_admits_all_kinematic_dims`: for every `m : ℕ`, the `m`-dimensional
+    positive open unit cube `(0, 1)^m` with product canonical form
+    `Z ↦ ∏ i, intervalCanonicalForm 0 1 (Z i)` inhabits `PositiveGeometryModel m`.
 -/
 
 namespace Unification.Rivals.Amplituhedron
 
+open Filter Topology
 open Unification
-open Unification.Landauer
 
 noncomputable section
 
@@ -119,69 +111,63 @@ theorem intervalCanonicalForm_triangulation_invariant {a b c x : ℝ}
   rw [h1, div_neg]
   ring
 
-/-- **Emergent boundary factorization (unit facet residues):**
-Multiplying `Ω([a, b])(x)` by `(x - a)` yields `(b - a) / (b - x)` (evaluating to `+1` at
-`x = a`), and multiplying by `(x - b)` yields `-(b - a) / (x - a)` (evaluating to `-1` at
-`x = b`). -/
-theorem intervalCanonicalForm_facet_residues {a b x : ℝ} (hab : a ≠ b) (hxa : x ≠ a) (hxb : x ≠ b) :
-    (x - a) * intervalCanonicalForm a b x = (b - a) / (b - x) ∧
-    (x - b) * intervalCanonicalForm a b x = -((b - a) / (x - a)) ∧
-    (b - a) / (b - a) = 1 := by
+/-- **Left boundary residue (`intervalCanonicalForm_left_residue`):**
+For `a ≠ b`, the residue of `Ω([a, b])(x)` at the left boundary pole `x = a` is `+1`:
+`lim_{x → a, x ≠ a} (x - a) * intervalCanonicalForm a b x = 1`. -/
+theorem intervalCanonicalForm_left_residue {a b : ℝ} (hab : a ≠ b) :
+    Tendsto (fun x : ℝ => (x - a) * intervalCanonicalForm a b x)
+      (nhdsWithin a ({a}ᶜ)) (nhds (1 : ℝ)) := by
+  have hba : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
+  have hcont : Tendsto (fun x : ℝ => (b - a) / (b - x)) (nhds a) (nhds ((b - a) / (b - a))) :=
+    tendsto_const_nhds.div (tendsto_const_nhds.sub tendsto_id) hba
+  rw [div_self hba] at hcont
+  have hcont' : Tendsto (fun x : ℝ => (b - a) / (b - x)) (nhdsWithin a ({a}ᶜ)) (nhds (1 : ℝ)) :=
+    hcont.mono_left nhdsWithin_le_nhds
+  refine hcont'.congr' ?_
+  have hne_b : {x : ℝ | x ≠ b} ∈ nhds a := isOpen_ne.mem_nhds hab
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hne_b] with x hxa hxb
   unfold intervalCanonicalForm
   have h1 : x - a ≠ 0 := sub_ne_zero.mpr hxa
   have h2 : b - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hxb)
+  field_simp [h1, h2]
+
+/-- **Right boundary residue (`intervalCanonicalForm_right_residue`):**
+For `a ≠ b`, the residue of `Ω([a, b])(x)` at the right boundary pole `x = b` is `-1`:
+`lim_{x → b, x ≠ b} (x - b) * intervalCanonicalForm a b x = -1`. -/
+theorem intervalCanonicalForm_right_residue {a b : ℝ} (hab : a ≠ b) :
+    Tendsto (fun x : ℝ => (x - b) * intervalCanonicalForm a b x)
+      (nhdsWithin b ({b}ᶜ)) (nhds (-1 : ℝ)) := by
   have hba : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-  refine ⟨?_, ?_, div_self hba⟩
-  · field_simp [h1, h2]
-  · field_simp [h1, h2]
-    ring
+  have hcont : Tendsto (fun x : ℝ => -((b - a) / (x - a))) (nhds b) (nhds (-((b - a) / (b - a)))) :=
+    (tendsto_const_nhds.div (tendsto_id.sub tendsto_const_nhds) hba).neg
+  rw [div_self hba] at hcont
+  have hcont' : Tendsto (fun x : ℝ => -((b - a) / (x - a))) (nhdsWithin b ({b}ᶜ)) (nhds (-1 : ℝ)) :=
+    hcont.mono_left nhdsWithin_le_nhds
+  refine hcont'.congr' ?_
+  have hne_a : {x : ℝ | x ≠ a} ∈ nhds b := isOpen_ne.mem_nhds (Ne.symm hab)
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hne_a] with x hxb hxa
+  unfold intervalCanonicalForm
+  have h1 : x - a ≠ 0 := sub_ne_zero.mpr hxa
+  have h2 : b - x ≠ 0 := sub_ne_zero.mpr (Ne.symm hxb)
+  field_simp [h1, h2]
+  ring
 
-/-! ## Section 2: Bridge to Nine-Fourths -/
+/-! ## Section 2: Dimension Non-Pinning (`m`-Cube Positive Geometry) -/
 
-/-- **Bridge (`bridge_emergent_locality_from_timeless_geometry`):**
-Both Positive Geometry and Nine-Fourths derive spacetime locality / clock structure as
-emergent rather than fundamental: positive geometry cancels spurious interior poles to
-recover boundary locality (`intervalCanonicalForm_triangulation_invariant`), while
-Nine-Fourths rules out a free global clock (`Simultaneity.no_central_clock`) and derives
-finite-cut records downstream of a clock-free whole. -/
-theorem bridge_emergent_locality_from_timeless_geometry :
-    (∀ {a b c x : ℝ}, x ≠ a → x ≠ b → x ≠ c →
-      intervalCanonicalForm a b x + intervalCanonicalForm b c x =
-        intervalCanonicalForm a c x) ∧
-    IsEmpty Simultaneity.GlobalCentralClock :=
-  ⟨fun hxa hxb hxc => intervalCanonicalForm_triangulation_invariant hxa hxb hxc,
-   Simultaneity.no_central_clock⟩
-
-/-! ## Section 3: Separating Theorems -/
-
-/-- **Separating Theorem 1 (External kinematic dimension `m` is an input, not pinned):**
-For every natural number `m`, there exists a valid `PositiveGeometryModel m` (even for
-arbitrary `m ≠ 4`). The `m = 4` amplituhedron `A_{n,k,4}` inputs 4D momentum twistors
-rather than deriving spatial dimension `d = 3` or the `9/4` ratio. -/
+/-- **Separating Theorem (External kinematic dimension `m` is unconstrained):**
+For every natural number `m`, the open unit `m`-cube `(0, 1)^m` with product canonical form
+`Z ↦ ∏ i : Fin m, intervalCanonicalForm 0 1 (Z i)` inhabits `PositiveGeometryModel m`. -/
 theorem positive_geometry_admits_all_kinematic_dims (m : ℕ) :
     Nonempty (PositiveGeometryModel m) :=
   ⟨{
-    amplitude := fun _ => 1
-    interior := Set.univ
-    interior_nonempty := ⟨fun _ => 0, trivial⟩
-    positive_on_interior := fun _ _ => one_pos
+    amplitude := fun Z => ∏ i : Fin m, intervalCanonicalForm 0 1 (Z i)
+    interior := {Z | ∀ i : Fin m, 0 < Z i ∧ Z i < 1}
+    interior_nonempty := ⟨fun _ => (1 / 2 : ℝ), fun _ => by norm_num⟩
+    positive_on_interior := fun Z hZ => by
+      apply Finset.prod_pos
+      intro i _
+      exact intervalCanonicalForm_pos_on_interior ⟨0, 1, zero_lt_one⟩ (hZ i).1 (hZ i).2
   }⟩
-
-/-- **Separating Theorem 2 (Timeless S-matrix data lacks finite-time records and Landauer arrow):**
-Any `PositiveGeometryModel m` is purely a timeless kinematic amplitude function: it is
-invariant across all thermal baths (`∀ bath₁ bath₂, M.amplitude = M.amplitude`) and admits
-a zero-heat trivial process, whereas Nine-Fourths derives a strictly positive Landauer
-erasure floor `0 < k_B T ln 2 ≤ Q` for every uniform-bit record erasure. -/
-theorem positive_geometry_no_landauer_record_arrow {m : ℕ} (M : PositiveGeometryModel m)
-    (bath : ThermalBath) (b₀ : Bool)
-    (P : ThermodynamicProcess (Ω := Bool) bath)
-    (hinit : P.initial = ProbDist.uniformBit)
-    (hfinal : P.final = ProbDist.pointMass b₀) :
-    (∀ Z ∈ M.interior, 0 < M.amplitude Z) ∧
-    (0 < bath.kT * Real.log 2 ∧ bath.kT * Real.log 2 ≤ P.heat) :=
-  ⟨M.positive_on_interior,
-   mul_pos bath.kT_pos (Real.log_pos one_lt_two),
-   landauer_bit_erasure P b₀ hinit hfinal⟩
 
 /-- Instantiated ontology profile for Amplituhedron / Positive Geometry. -/
 def profile : OntologyProfile where

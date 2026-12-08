@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Real.Cardinality
 import Unification.Rivals.Interface
 import Unification.Rivals.HilbertFundamentalism
 import Unification.Rivals.WaveFunctionRealism
@@ -13,26 +14,28 @@ import Unification.Rivals.DownstreamUnifications
 # Rival Ontologies Scoreboard (`Unification.Rivals.Compare`)
 
 Assembles all nine rival modules (ten distinct ontology rows, scoring Wolfram's hypergraph
-model and Tegmark's mathematical universe separately) into one theorem-backed scoreboard
-against Nine-Fourths (`nineFourthsProfile`).
+model and Tegmark's mathematical universe separately) into one theorem-backed scoreboard.
 
-Every cell (`arenaVerdict`, `dynamicsVerdict`, `spacetimeVerdict`, `recordVerdict`,
-`predictionsVerdict`, and `rivalStrengthOrBridge`) is a `CertifiedVerdict` carrying a
-machine-checked Lean proof term from the corresponding rival module.
+Every `some` cell is a `CertifiedVerdict` whose `summary` matches its exact proved Lean `claim`
+and genuinely uses the rival's formalised structures. Axes where a rival's formalisation has no
+native mechanism (for instance, measurement/records in 1D positive geometry or compactified
+spacetime records) are left honestly as `none` rather than padded with unrelated Nine-Fourths
+theorems.
 
-## Summary meta-theorems
-- `scoreboard_has_ten_rows`: the scoreboard covers all 9 rival modules (10 distinct ontologies).
-- `only_nine_fourths_derives_record_time_and_landauer`: none of the 10 rival profiles derives
-  both temporal direction from record-making and a Landauer heat floor, whereas Nine-Fourths does.
-- `only_nine_fourths_pins_d3_and_nine_fourths`: none of the 10 rival profiles pins `d = 3` or
-  the `9/4` branching ratio, whereas Nine-Fourths pins both (with physical identifications
-  explicitly marked as conjectures in `docs/RIVALS.md`).
-- `every_rival_has_certified_bridge_or_strength`: steelman discipline — every single rival row
-  carries a proved `.bridge` or `.stronger` theorem showing where it matches or exceeds
-  Nine-Fourths.
-- `upstream_vs_downstream_classification`: exact separation of upstream-of-spacetime rivals
-  from spacetime-embedded / substrate-presupposing baselines (including Kaluza–Klein and
-  string compactification).
+## Cross-rival structural comparison theorems (using rival structures, not `Bool` flags)
+- `all_rivals_admit_every_dimension_d`: for every `d : ℕ`, all ten formalised rival structures
+  are inhabited / satisfy their stated invariants at dimension parameter `d`, contrasted with
+  Nine-Fourths' `∀ d ≥ 2, OmegaBridge.kCycleRatio (d : ℝ) = 9 / 4 ↔ d = 3`.
+- `reversible_rivals_conserve_entropy`: closed unitary/reversible dynamics across
+  `HilbertFundamentalism`, `WaveFunctionRealism`, and `BohmImplicateOrder` identically preserve
+  entropy (`ΔS = 0`).
+- `wolfram_countable_vs_configSpace_uncountable_and_inf_border_rank`: the Wolfram hypergraph
+  state space `Hypergraph ℕ` is countable and admits a nonconfluent rewrite rule, whereas
+  `WaveFunctionRealism.ConfigSpace 1 1` is uncountable and `InfiniteWhole.infMatMulLaw` has
+  separated border rank `⊤`.
+- `finite_dim_rivals_strictly_below_infMatMulLaw`: for every `CompactifiedSpacetime C` and
+  every `N : ℕ`, both `C.totalDim` and `Module.finrank ℝ (ConfigSpace N 3)` are strictly less
+  than `InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw` in `ℕ∞`.
 -/
 
 namespace Unification.Rivals.Compare
@@ -42,49 +45,55 @@ open Unification.Rivals
 
 noncomputable section
 
-/-- Scoreboard Row 1: Hilbert-Space Fundamentalism (Carroll & Singh 2019/2018;
+/-- Scoreboard Row 1: Hilbert-Space Fundamentalism (Carroll & Singh 2019;
 Cao, Carroll & Michalakis 2017; Cotler, Penington & Ranard 2019). -/
 def hilbertFundamentalismRow : RivalScoreRow where
   profile := HilbertFundamentalism.profile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .weaker
-    summary := "Fixed finite Hilbert state does not fix tensor factorisation without spectral locality"
+    summary := "Any pure unit vector ψ ∈ ℂ^(a*b) (a, b ≥ 2) admits both a product and a maximally entangled SpectralLocalityHypothesis factorisation"
     claim := ∀ (a b : ℕ) (_ : 2 ≤ a) (_ : 2 ≤ b) (ψ : Fin (a * b) → ℂ) (_ : star ψ ⬝ᵥ ψ = 1),
-      (∃ (V_prod : Matrix (Fin (a * b)) (Fin (a * b)) ℂ) (_ : EntanglementSharedStructure.IsUnitary V_prod),
-        EntanglementSharedStructure.IsProductState (EntanglementSharedStructure.bipartiteCoeff a b V_prod ψ)) ∧
-      (∃ (V_max : Matrix (Fin (a * b)) (Fin (a * b)) ℂ) (_ : EntanglementSharedStructure.IsUnitary V_max),
-        ¬ EntanglementSharedStructure.IsProductState (EntanglementSharedStructure.bipartiteCoeff a b V_max ψ))
+      (∃ h_prod : HilbertFundamentalism.SpectralLocalityHypothesis a b,
+        EntanglementSharedStructure.IsProductState
+          (EntanglementSharedStructure.bipartiteCoeff a b h_prod.V ψ)) ∧
+      (∃ h_max : HilbertFundamentalism.SpectralLocalityHypothesis a b,
+        ¬ EntanglementSharedStructure.IsProductState
+          (EntanglementSharedStructure.bipartiteCoeff a b h_max.V ψ))
     proof := fun a b ha hb ψ hψ => by
       have h := HilbertFundamentalism.state_alone_does_not_fix_entanglement_or_space ha hb ψ hψ
-      rcases h with ⟨⟨Vp, hVp, hp, _, _⟩, ⟨Vm, hVm, _, hnp, _⟩⟩
-      exact ⟨⟨Vp, hVp, hp⟩, ⟨Vm, hVm, hnp⟩⟩
+      rcases h with ⟨⟨hp, h1, _, _⟩, ⟨hm, _, h2, _⟩⟩
+      exact ⟨⟨hp, h1⟩, ⟨hm, h2⟩⟩
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .bridge
-    summary := "Closed unitary evolution matches Nine-Fourths' uncut reversible-whole sector"
+    summary := "Closed unitary evolution on MadDogSystem preserves purity and von Neumann entropy identically, while pinchDensity blk raises entropy iff off-block terms are nonzero"
     claim := ∀ {ι β : Type} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β]
         (sys : HilbertFundamentalism.MadDogSystem ι)
         (ev : HilbertFundamentalism.UnitaryEvolution ι) (blk : ι → β) (t : ℝ),
         MeasurementAsErasure.purity (HilbertFundamentalism.evolvedState sys ev t).mat =
           MeasurementAsErasure.purity sys.ρ₀.mat ∧
         MeasurementAsErasure.vonNeumannEntropy (HilbertFundamentalism.evolvedState sys ev t) =
-          MeasurementAsErasure.vonNeumannEntropy sys.ρ₀
+          MeasurementAsErasure.vonNeumannEntropy sys.ρ₀ ∧
+        (MeasurementAsErasure.vonNeumannEntropy (HilbertFundamentalism.evolvedState sys ev t) <
+          MeasurementAsErasure.vonNeumannEntropy
+            (MeasurementAsErasure.pinchDensity blk (HilbertFundamentalism.evolvedState sys ev t)) ↔
+          ∃ i j, blk i ≠ blk j ∧ (HilbertFundamentalism.evolvedState sys ev t).mat i j ≠ 0)
     proof := fun sys ev blk t =>
-      let h := HilbertFundamentalism.bridge_unitary_sector_matches_nine_fourths sys ev blk t
-      ⟨h.1, h.2.1⟩
+      HilbertFundamentalism.bridge_unitary_sector_matches_nine_fourths sys ev blk t
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .stronger
-    summary := "Explicit mutual-information distance d = -L log(I/I0) once TPS is chosen"
+    summary := "Abstract CCMMetricModel ansatz d = -L log(MI/I₀) is nonnegative, symmetric, vanishes on the diagonal, and is strictly anti-monotone in MI"
     claim := ∀ {V : Type} (m : HilbertFundamentalism.CCMMetricModel V) (x y : V),
-      0 ≤ m.dist x y ∧ m.dist x x = 0
+      0 ≤ m.dist x y ∧ m.dist x y = m.dist y x ∧ m.dist x x = 0
     proof := fun m x y =>
       ⟨HilbertFundamentalism.ccmDistance_nonneg m x y,
+       HilbertFundamentalism.ccmDistance_symm m x y,
        HilbertFundamentalism.ccmDistance_self_eq_zero m x⟩
   }
-  recordVerdict := {
+  recordVerdict := some {
     verdict := .weaker
-    summary := "Pure unitary dynamics has ΔS = 0 identically; requires Past Hypothesis + cut"
+    summary := "For every MadDogSystem and UnitaryEvolution, S(ρ(t₂)) - S(ρ(t₁)) = 0 identically"
     claim := ∀ {ι : Type} [Fintype ι] [DecidableEq ι]
         (sys : HilbertFundamentalism.MadDogSystem ι)
         (ev : HilbertFundamentalism.UnitaryEvolution ι) (t₁ t₂ : ℝ),
@@ -93,21 +102,15 @@ def hilbertFundamentalismRow : RivalScoreRow where
     proof := fun sys ev t₁ t₂ =>
       HilbertFundamentalism.unitary_evolution_no_intrinsic_arrow sys ev t₁ t₂
   }
-  predictionsVerdict := {
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "Pairwise bipartition cut prices are trapped at flat ratio 2 and allow all d"
-    claim := (∀ d : ℕ, Nonempty (HilbertFundamentalism.MadDogSystem (Fin (2 ^ d)))) ∧
-      (∀ c : TripodRecord.ClassicalCutPrice, 0 < c.w₁ → 0 < c.w₂ → 0 < c.w₃ →
-        c.toGeometry.costRatio = 2 ∧
-        OmegaBridge.dStar c.w₁ c.w₂ c.w₃ < c.toGeometry.sharedRate)
-    proof := ⟨HilbertFundamentalism.finite_hilbert_admits_all_dimensions,
-      fun c h₁ h₂ h₃ =>
-        let h := HilbertFundamentalism.pairwise_cut_trapped_at_flat_ratio_two c h₁ h₂ h₃
-        ⟨h.1, h.2.1⟩⟩
+    summary := "MadDogSystem (Fin (2 ^ d)) is inhabited for every d : ℕ"
+    claim := ∀ d : ℕ, Nonempty (HilbertFundamentalism.MadDogSystem (Fin (2 ^ d)))
+    proof := HilbertFundamentalism.finite_hilbert_admits_all_dimensions
   }
   rivalStrengthOrBridge := {
     verdict := .stronger
-    summary := "CCM derives an explicit spatial metric from mutual information (anti-monotone, diverges at I → 0+)"
+    summary := "For L, I₀ > 0, the CCM logarithmic distance ansatz -L * log(I / I₀) diverges to +∞ as I → 0⁺"
     claim := ∀ {L I₀ : ℝ}, 0 < L → 0 < I₀ →
       Filter.Tendsto (fun I : ℝ => -L * Real.log (I / I₀))
         (nhdsWithin 0 (Set.Ioi 0)) Filter.atTop
@@ -117,17 +120,17 @@ def hilbertFundamentalismRow : RivalScoreRow where
 /-- Scoreboard Row 2: Wave-Function Realism (Albert 1996; Ney 2021). -/
 def waveFunctionRealismRow : RivalScoreRow where
   profile := WaveFunctionRealism.profile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .differ
-    summary := "Fixed finite metric dimension 3N vs. Nine-Fourths' infinite-border-rank dimension-free whole"
+    summary := "ConfigSpace N 3 has finite real dimension 3 * N whereas InfiniteWhole.infMatMulLaw has border rank ⊤"
     claim := ∀ N : ℕ,
       Module.finrank ℝ (WaveFunctionRealism.ConfigSpace N 3) = 3 * N ∧
       InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw = ⊤
     proof := WaveFunctionRealism.wfr_finite_dim_vs_infinite_whole
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .weaker
-    summary := "Linear Schrödinger evolution preserves entropy; needs GRW collapse or branching add-on"
+    summary := "DiscreteWaveEvolution preserves von Neumann entropy identically for all t : ℝ"
     claim := ∀ {Q : Type} [Fintype Q] [DecidableEq Q]
         (ev : WaveFunctionRealism.DiscreteWaveEvolution Q) (t : ℝ),
         MeasurementAsErasure.vonNeumannEntropy
@@ -135,26 +138,17 @@ def waveFunctionRealismRow : RivalScoreRow where
           MeasurementAsErasure.vonNeumannEntropy ev.ρ₀
     proof := fun ev t => WaveFunctionRealism.linear_unitary_wf_no_entropy_arrow ev t
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .weaker
-    summary := "Bare ℝ^(3N) is linearly isomorphic to ℝ^(2M) (e.g. 2×3 = 3×2); 3D grouping needs potential V"
+    summary := "Bare ConfigSpace 2 3 and ConfigSpace 3 2 are linearly isomorphic over ℝ (regrouping requires a HamiltonianGrouping)"
     claim := Nonempty (WaveFunctionRealism.ConfigSpace 2 3 ≃ₗ[ℝ]
       WaveFunctionRealism.ConfigSpace 3 2)
     proof := WaveFunctionRealism.two_particles_3D_equiv_three_particles_2D
   }
-  recordVerdict := {
+  recordVerdict := none
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "No intrinsic Landauer record arrow from bare linear wave-function evolution"
-    claim := ∀ {Q : Type} [Fintype Q] [DecidableEq Q]
-        (ev : WaveFunctionRealism.DiscreteWaveEvolution Q) (t : ℝ),
-        MeasurementAsErasure.vonNeumannEntropy
-          (MeasurementAsErasure.unitaryConjDensity (ev.isUnitary t) ev.ρ₀) =
-          MeasurementAsErasure.vonNeumannEntropy ev.ρ₀
-    proof := fun ev t => WaveFunctionRealism.linear_unitary_wf_no_entropy_arrow ev t
-  }
-  predictionsVerdict := {
-    verdict := .weaker
-    summary := "Does not pin d = 3 without 3D Hamiltonian input; no 9/4 ratio or horizon gravity"
+    summary := "Whenever N₁ * d₁ = N₂ * d₂, ConfigSpace N₁ d₁ and ConfigSpace N₂ d₂ are linearly isomorphic over ℝ"
     claim := ∀ {N₁ d₁ N₂ d₂ : ℕ}, N₁ * d₁ = N₂ * d₂ →
       Nonempty (WaveFunctionRealism.ConfigSpace N₁ d₁ ≃ₗ[ℝ]
         WaveFunctionRealism.ConfigSpace N₂ d₂)
@@ -162,92 +156,95 @@ def waveFunctionRealismRow : RivalScoreRow where
   }
   rivalStrengthOrBridge := {
     verdict := .bridge
-    summary := "Agrees 3D space is non-fundamental (3N > 3 for N ≥ 2) and recovers local separability in 3N-space"
-    claim := ∀ {N n : ℕ}, 2 ≤ N → 2 ≤ n →
-      3 < Module.finrank ℝ (WaveFunctionRealism.ConfigSpace N 3) ∧
-      (∀ (wf : WaveFunctionRealism.WaveFunctionField N 3) q, 0 ≤ wf.localDensity q)
-    proof := fun hN _ =>
-      ⟨(WaveFunctionRealism.wfr_finrank_three_and_strict_gt hN).2,
-       fun wf q => WaveFunctionRealism.wfr_local_amplitude_nonneg wf q⟩
+    summary := "A 3D translation-invariant pairwise potential in HamiltonianGrouping induces 3D translation invariance of totalPotential on ConfigSpace N 3"
+    claim := ∀ {N : ℕ} (G : WaveFunctionRealism.HamiltonianGrouping N)
+        (a : Fin 3 → ℝ) (q : WaveFunctionRealism.ConfigSpace N 3),
+        G.totalPotential (WaveFunctionRealism.translate3D a q) = G.totalPotential q
+    proof := fun G a q => WaveFunctionRealism.hamiltonian_grouping_translation_invariant G a q
   }
 
 /-- Scoreboard Row 3: Bohm's Implicate Order (Bohm 1980; Bohm 1952). -/
 def bohmImplicateOrderRow : RivalScoreRow where
   profile := BohmImplicateOrder.profile
-  arenaVerdict := {
-    verdict := .agree
-    summary := "Enfolded undivided whole upstream of localized explicate projections matches whole/cut architecture"
-    claim := ∀ {Ω E : Type} (O : BohmImplicateOrder.ImplicateOrder Ω E),
-      O.toReversibleWhole.T = O.enfold
-    proof := fun _ => rfl
-  }
-  dynamicsVerdict := {
+  arenaVerdict := some {
     verdict := .bridge
-    summary := "Reversible enfoldment–unfoldment (ink-drop model) maps directly to ReversibleWhole"
+    summary := "Whenever finite |E| < |Ω|, ImplicateOrder.explicate merges distinct enfolded holomovement states"
+    claim := ∀ {Ω E : Type} [Fintype Ω] [Fintype E]
+        (O : BohmImplicateOrder.ImplicateOrder Ω E),
+        Fintype.card E < Fintype.card Ω →
+        ∃ w₁ w₂ : Ω, w₁ ≠ w₂ ∧ O.explicate w₁ = O.explicate w₂
+    proof := fun O hcard => BohmImplicateOrder.explicate_projection_merges_enfolded_states O hcard
+  }
+  dynamicsVerdict := some {
+    verdict := .bridge
+    summary := "Iterating O.enfold n times then O.unfold n times recovers w and O.explicate w (Equiv iterate invertibility)"
     claim := ∀ {Ω E : Type} (O : BohmImplicateOrder.ImplicateOrder Ω E) (n : ℕ) (w : Ω),
-      O.unfold^[n] (O.enfold^[n] w) = w
-    proof := fun O n w => (BohmImplicateOrder.inkDrop_enfold_unfold_exact O n w).1
+      O.unfold^[n] (O.enfold^[n] w) = w ∧
+      O.explicate (O.unfold^[n] (O.enfold^[n] w)) = O.explicate w
+    proof := fun O n w => BohmImplicateOrder.inkDrop_enfold_unfold_exact O n w
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .weaker
-    summary := "Pilot-wave foliation breaks Lorentz boost symmetry (no_central_clock); qualitative unfolding only"
-    claim := IsEmpty Simultaneity.GlobalCentralClock
-    proof := BohmImplicateOrder.pilot_wave_global_clock_conflicts_with_lorentz_boosts
+    summary := "An injective PilotWaveGuidance.trajectory cannot be lifted via a strictly time-ordering foliation τ to a 1+1 Lorentz-boost-invariant spacetime assignment"
+    claim := ∀ {Q : Type} (G : BohmImplicateOrder.PilotWaveGuidance Q),
+      Function.Injective G.trajectory →
+      ¬ ∃ τ : Simultaneity.Event → ℝ,
+          (∀ v : Simultaneity.Velocity, ∀ e : Simultaneity.Event,
+            G.trajectory (τ (Simultaneity.boost v e)) = G.trajectory (τ e)) ∧
+          (∀ x t₁ t₂ : ℝ, t₁ < t₂ → τ (t₁, x) < τ (t₂, x))
+    proof := fun G hInj => BohmImplicateOrder.pilot_wave_no_boost_invariant_foliation G hInj
   }
-  recordVerdict := {
+  recordVerdict := some {
     verdict := .weaker
-    summary := "Pure reversible enfoldment has ΔS = 0; needs added finite memory cut for Landauer arrow"
+    summary := "Applying O.enfold on a finite holomovement Ω leaves Shannon entropy unchanged (ΔS = 0)"
     claim := ∀ {Ω E : Type} [Fintype Ω] (O : BohmImplicateOrder.ImplicateOrder Ω E)
         (p : Landauer.ProbDist Ω),
         Landauer.shannonEntropy (p.mapEquiv O.enfold) - Landauer.shannonEntropy p = 0
     proof := fun O p => BohmImplicateOrder.pure_enfoldment_zero_entropy_change O p
   }
-  predictionsVerdict := {
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "Qualitative implicate/explicate postulates allow every explicate dimension d"
+    summary := "ImplicateOrder (Fin d → ℝ) (Fin d → ℝ) is inhabited for every d : ℕ"
     claim := ∀ d : ℕ, Nonempty (BohmImplicateOrder.ImplicateOrder (Fin d → ℝ) (Fin d → ℝ))
     proof := BohmImplicateOrder.implicate_admits_arbitrary_explicate_dim
   }
   rivalStrengthOrBridge := {
     verdict := .bridge
-    summary := "Closest ontological cousin: adding a finite memory cut + Clausius second law recovers overflow & Landauer"
-    claim := ∀ {Ω E M : Type} [Fintype E] [Fintype M]
-        (_ : BohmImplicateOrder.ImplicateOrder Ω E) (_ : M → E → M) {T : ℕ}
-        (encode : Coherence.History E T → M)
-        (_ : Fintype.card M < Fintype.card E ^ T)
-        (bath : Landauer.ThermalBath) (b₀ : Bool)
-        (P : Landauer.ThermodynamicProcess (Ω := Bool) bath),
-        P.initial = Landauer.ProbDist.uniformBit →
-        P.final = Landauer.ProbDist.pointMass b₀ →
-        (∃ h₁ h₂ : Coherence.History E T, encode h₁ = encode h₂ ∧ h₁ ≠ h₂) ∧
-        (bath.kT * Real.log 2 ≤ P.heat)
-    proof := fun O u _ encode hov bath b₀ P hinit hfinal =>
-      let h := BohmImplicateOrder.bridge_implicate_with_cut_recovers_overflow_and_landauer
-        O u encode hov bath b₀ P hinit hfinal
-      ⟨h.2.2.1, h.2.2.2⟩
+    summary := "Equipping ImplicateOrder with a finite memory cut u realizing RichHistory forces eventual non-injectivity of foldHistory and non-injectivity of uncurry u"
+    claim := ∀ {Ω E M : Type} [Fintype M] [Nonempty M]
+        (O : BohmImplicateOrder.ImplicateOrder Ω E) (u : M → E → M) (m₀ : M),
+        TimeFromReversibleWhole.RichHistory O.toReversibleWhole (O.toFiniteCut u) →
+        (∃ t₀ : ℕ, ∀ t ≥ t₀,
+          ¬ Set.InjOn (TimeFromReversibleWhole.foldHistory (O.toFiniteCut u) m₀)
+              (TimeFromReversibleWhole.realizedHistories O.toReversibleWhole (O.toFiniteCut u) t) ∧
+          ¬ Function.Injective (TimeFromReversibleWhole.recordAt O.toReversibleWhole (O.toFiniteCut u) m₀ t)) ∧
+        ¬ Function.Injective (Function.uncurry u)
+    proof := fun O u m₀ hRich =>
+      BohmImplicateOrder.bridge_implicate_with_cut_recovers_forced_erasure O u m₀ hRich
   }
 
 /-- Scoreboard Row 4: Spacetime from Entanglement (Ryu & Takayanagi 2006;
-Van Raamsdonk 2010; Maldacena & Susskind 2013 ER=EPR). -/
+Van Raamsdonk 2010; Maldacena & Susskind 2013). -/
 def entanglementSpacetimeRow : RivalScoreRow where
   profile := EntanglementSpacetime.profile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .differ
-    summary := "Presupposes a boundary quantum system / CFT spacetime rather than a clock-free whole"
+    summary := "HolographicBipartiteModel (Fin a) (Fin b) is inhabited for every a, b ≥ 1 (witnessed by a product state with bulkArea = 0)"
     claim := ∀ {a b : ℕ}, 1 ≤ a → 1 ≤ b →
       Nonempty (EntanglementSpacetime.HolographicBipartiteModel (Fin a) (Fin b))
     proof := fun ha hb => EntanglementSpacetime.holographic_model_admits_arbitrary_boundary_dim ha hb
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .bridge
-    summary := "Bipartite entanglement entropy density 1/(4 ħ G_N) matches Jacobson's η identically"
+    summary := "Setting η = 1 / (4 ħ G_N) in Jacobson.newtonG and Jacobson.couplingConstant recovers G_N and 8π G_N"
     claim := ∀ {G_N ħ : ℝ}, 0 < G_N → 0 < ħ →
-      Jacobson.newtonG ħ (1 / (4 * ħ * G_N)) = G_N
-    proof := fun hG hħ => (EntanglementSpacetime.bridge_rt_matches_jacobson_eta hG hħ).1
+      Jacobson.newtonG ħ (1 / (4 * ħ * G_N)) = G_N ∧
+      Jacobson.couplingConstant ħ (1 / (4 * ħ * G_N)) = 8 * Real.pi * G_N
+    proof := fun hG hħ => EntanglementSpacetime.bridge_rt_matches_jacobson_eta hG hħ
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .stronger
-    summary := "Quantitative bulk area law: Area = 0 iff product state (Van Raamsdonk); Area > 0 iff entangled (ER=EPR)"
+    summary := "Conditional on HolographicBipartiteModel.rt_law, bulkArea = 0 iff IsProductState H.M and 0 < bulkArea iff 2 ≤ sharedDim H.M"
     claim := ∀ {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
         (H : EntanglementSpacetime.HolographicBipartiteModel A B),
         (H.bulkArea = 0 ↔ EntanglementSharedStructure.IsProductState H.M) ∧
@@ -256,9 +253,9 @@ def entanglementSpacetimeRow : RivalScoreRow where
       ⟨EntanglementSpacetime.vanRaamsdonk_pinch_off H,
        EntanglementSpacetime.er_epr_bridge_pos_iff_entangled H⟩
   }
-  recordVerdict := {
+  recordVerdict := some {
     verdict := .differ
-    summary := "Projective registration pinches break entanglement into separable states, separating records from RT glue"
+    summary := "Projective pinch Prod.fst on pureDensity H.M H.hPure yields a separable density matrix"
     claim := ∀ {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] [Nonempty B]
         (H : EntanglementSpacetime.HolographicBipartiteModel A B),
         EntanglementSharedStructure.IsSeparable
@@ -266,126 +263,100 @@ def entanglementSpacetimeRow : RivalScoreRow where
             (EntanglementSharedStructure.pureDensity H.M H.hPure).mat)
     proof := fun H => EntanglementSpacetime.registration_pinch_destroys_entanglement H
   }
-  predictionsVerdict := {
-    verdict := .weaker
-    summary := "Bipartite RT cuts obey flat ratio 2 (cannot reach 9/4) and allow arbitrary boundary dimensions"
-    claim := ∀ (c : TripodRecord.ClassicalCutPrice), 0 < c.w₁ → 0 < c.w₂ → 0 < c.w₃ →
-      c.toGeometry.costRatio = 2 ∧ OmegaBridge.dStar c.w₁ c.w₂ c.w₃ < c.toGeometry.sharedRate
-    proof := EntanglementSpacetime.bipartite_rt_cuts_trapped_at_flat_ratio_two
-  }
+  predictionsVerdict := none
   rivalStrengthOrBridge := {
     verdict := .stronger
-    summary := "Derives bulk throat connectivity and ER=EPR area directly from boundary entanglement entropy"
+    summary := "Under rt_law, bulkArea is strictly positive iff sharedDim H.M ≥ 2 (algebraic area–entanglement equivalence; no bulk wormhole metric formalised)"
     claim := ∀ {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
         (H : EntanglementSpacetime.HolographicBipartiteModel A B),
         0 < H.bulkArea ↔ 2 ≤ EntanglementSharedStructure.sharedDim H.M
     proof := fun H => EntanglementSpacetime.er_epr_bridge_pos_iff_entangled H
   }
 
-/-- Scoreboard Row 5: Causal Set Theory (Bombelli, Lee, Meyer & Sorkin 1987; Malament 1977). -/
+/-- Scoreboard Row 5: Causal Set Theory (Bombelli, Lee, Meyer & Sorkin 1987). -/
 def causalSetTheoryRow : RivalScoreRow where
   profile := CausalSetTheory.profile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .differ
-    summary := "Posits discrete causal spacetime order as primitive rather than downstream of a whole"
+    summary := "For every d : ℕ, the coordinatewise integer lattice (Fin d → ℤ) carries a locally finite CausalSet"
     claim := ∀ d : ℕ, Nonempty (CausalSetTheory.CausalSet (Fin d → ℤ))
     proof := CausalSetTheory.causet_admits_all_dimensions
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .differ
-    summary := "Classical sequential growth appends maximal elements injectively without quantum interference"
-    claim := ∀ C : Type, Function.Injective (Option.some : C → Option C)
-    proof := fun C => (CausalSetTheory.causet_growth_injective_no_forced_erasure C).1
+    summary := "Appending a maximal element above a finite downward-closed past yields a CausalSet (Option C) preserving past order and Alexandrov counts"
+    claim := ∀ {C : Type} (cs : CausalSetTheory.CausalSet C) (past : Set C)
+        (hpast : past.Finite) (hdown : ∀ x y : C, y ∈ past → cs.ord.le x y → x ∈ past),
+        let cs' := cs.appendMaximal past hpast hdown
+        (∀ x y : C, cs'.ord.le (some x) (some y) ↔ cs.ord.le x y) ∧
+        (∀ x : C, ¬ cs'.ord.le none (some x)) ∧
+        (∀ x y : C, cs'.alexandrovCount (some x) (some y) = cs.alexandrovCount x y)
+    proof := fun cs past hpast hdown =>
+      CausalSetTheory.causet_append_maximal_embeds cs past hpast hdown
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .stronger
-    summary := "Discrete locally finite poset gives intrinsic UV volume invariant under order automorphisms"
+    summary := "Order automorphisms of a CausalSet preserve alexandrovCount and discreteVolume identically, and nested intervals are monotone for ρ > 0"
     claim := ∀ {C : Type} (cs : CausalSetTheory.CausalSet C)
-        (e : @OrderIso C C cs.ord.toLE cs.ord.toLE) (x y : C),
-        cs.alexandrovCount (e x) (e y) = cs.alexandrovCount x y
-    proof := fun cs e x y => CausalSetTheory.orderIso_preserves_alexandrovCount cs e x y
+        (e : @OrderIso C C cs.ord.toLE cs.ord.toLE) (ρ : ℝ) (x y : C),
+        cs.alexandrovCount (e x) (e y) = cs.alexandrovCount x y ∧
+        cs.discreteVolume ρ (e x) (e y) = cs.discreteVolume ρ x y
+    proof := fun cs e ρ x y =>
+      ⟨CausalSetTheory.orderIso_preserves_alexandrovCount cs e x y,
+       CausalSetTheory.orderIso_preserves_discreteVolume cs e ρ x y⟩
   }
-  recordVerdict := {
+  recordVerdict := none
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "Element birth is order-theoretic with zero required Landauer erasure heat"
-    claim := ∀ (bath : Landauer.ThermalBath) (p : Landauer.ProbDist Bool),
-      ∃ P : Landauer.ThermodynamicProcess (Ω := Bool) bath,
-        P.initial = p ∧ P.final = p ∧ P.heat = 0
-    proof := (CausalSetTheory.causet_growth_injective_no_forced_erasure Unit).2
-  }
-  predictionsVerdict := {
-    verdict := .weaker
-    summary := "Admits all lattice dimensions d and arbitrarily large non-manifoldlike 3-layer Kleitman–Rothschild posets"
+    summary := "For every n : ℕ, there exists a 3n-element height-3 CausalSet witness with no 4-element strictly ascending chain"
     claim := ∀ n : ℕ, ∃ cs : CausalSetTheory.CausalSet (Fin 3 × Fin n),
       Fintype.card (Fin 3 × Fin n) = 3 * n ∧
       ∀ a b c d : Fin 3 × Fin n, ¬ (cs.ord.lt a b ∧ cs.ord.lt b c ∧ cs.ord.lt c d)
-    proof := CausalSetTheory.kleitman_rothschild_three_layer_witness
+    proof := CausalSetTheory.three_layer_height3_causet_witness
   }
   rivalStrengthOrBridge := {
     verdict := .bridge
-    summary := "Antichains forbid a universal simultaneity clock (matching Simultaneity.no_central_clock) with intrinsic discrete volume"
+    summary := "Incomparable elements in a CausalSet have zero mutual Alexandrov counts (alongside Simultaneity.no_central_clock)"
     claim := ∀ {C : Type} (cs : CausalSetTheory.CausalSet C) {x y : C},
       ¬ cs.ord.le x y → ¬ cs.ord.le y x →
-      cs.alexandrovCount x y = 0 ∧ IsEmpty Simultaneity.GlobalCentralClock
+      cs.alexandrovCount x y = 0 ∧ cs.alexandrovCount y x = 0 ∧
+      IsEmpty Simultaneity.GlobalCentralClock
     proof := fun cs _ _ hxy hyx =>
-      let h := CausalSetTheory.bridge_antichain_parallels_no_central_clock cs hxy hyx
-      ⟨h.1, h.2.2⟩
+      CausalSetTheory.bridge_antichain_parallels_no_central_clock cs hxy hyx
   }
 
 /-- Scoreboard Row 6: Constructor Theory (Deutsch 2013; Deutsch & Marletto 2015). -/
 def constructorTheoryRow : RivalScoreRow where
   profile := ConstructorTheory.profile
-  arenaVerdict := {
-    verdict := .differ
-    summary := "Presupposes separable substrates S × S for copying, whereas Nine-Fourths proves factorisations are cut-relative"
-    claim := ∀ (a b n : ℕ), 2 ≤ a → 2 ≤ b → 2 ≤ n →
-      ∀ (ψ : Fin (a * b) → ℂ), star ψ ⬝ᵥ ψ = 1 →
-      (∃ (Vp : Matrix (Fin (a * b)) (Fin (a * b)) ℂ) (_ : EntanglementSharedStructure.IsUnitary Vp),
-        EntanglementSharedStructure.IsProductState (EntanglementSharedStructure.bipartiteCoeff a b Vp ψ)) ∧
-      (∃ (Vm : Matrix (Fin (a * b)) (Fin (a * b)) ℂ) (_ : EntanglementSharedStructure.IsUnitary Vm),
-        ¬ EntanglementSharedStructure.IsProductState (EntanglementSharedStructure.bipartiteCoeff a b Vm ψ))
-    proof := fun _ _ _ ha hb hn ψ hψ =>
-      let h := ConstructorTheory.constructor_substrate_split_vs_cut_relativity ha hb hn ψ hψ
-      ⟨h.1, h.2.1⟩
-  }
-  dynamicsVerdict := {
-    verdict := .stronger
-    summary := "Dynamics-independent counterfactual task laws derive no-cloning without assuming Hilbert spaces"
-    claim := ∀ {S : Type} {cs : ConstructorTheory.ConstructorSystem (S × S)}
-        (M : ConstructorTheory.SuperinformationMedium S cs),
-        cs.Impossible (ConstructorTheory.CopyTask S Set.univ M.b₀)
-    proof := fun M => ConstructorTheory.superinfo_forbids_universal_cloner M
-  }
-  spacetimeVerdict := {
+  arenaVerdict := some {
     verdict := .weaker
-    summary := "Counterfactual meta-theory presupposes background locality and does not derive time order or d = 3"
+    summary := "For every d : ℕ, both maximal (all-possible) and minimal (identity-subtask) ConstructorSystems exist on (Fin d → ℝ)"
     claim := ∀ d : ℕ, ∃ (csMax csMin : ConstructorTheory.ConstructorSystem (Fin d → ℝ)),
       (∀ T, csMax.Possible T) ∧
       (∀ T, csMin.Possible T ↔ T ⊆ ConstructorTheory.idTask (Fin d → ℝ))
     proof := ConstructorTheory.constructor_laws_admit_arbitrary_dim_and_trivial_models
   }
-  recordVerdict := {
+  dynamicsVerdict := some {
+    verdict := .stronger
+    summary := "In any SuperinformationMedium, universal cloning CopyTask S Set.univ M.b₀ is Impossible from sub_possible and no_joint_clone"
+    claim := ∀ {S : Type} {cs : ConstructorTheory.ConstructorSystem (S × S)}
+        (M : ConstructorTheory.SuperinformationMedium S cs),
+        cs.Impossible (ConstructorTheory.CopyTask S Set.univ M.b₀)
+    proof := fun M => ConstructorTheory.superinfo_forbids_universal_cloner M
+  }
+  spacetimeVerdict := none
+  recordVerdict := some {
     verdict := .bridge
-    summary := "Impossible zero-heat bit erasure under Clausius's second law bridges directly to Landauer"
+    summary := "In zeroHeatConstructorSystem bath (a ConstructorSystem on ProbDist Bool built from Clausius's second law), bitErasureTask b₀ is Impossible"
     claim := ∀ (bath : Landauer.ThermalBath) (b₀ : Bool),
-      ¬ ∃ P : Landauer.ThermodynamicProcess (Ω := Bool) bath,
-          P.initial = Landauer.ProbDist.uniformBit ∧
-          P.final = Landauer.ProbDist.pointMass b₀ ∧ P.heat ≤ 0
+      (ConstructorTheory.zeroHeatConstructorSystem bath).Impossible
+        (ConstructorTheory.bitErasureTask b₀)
     proof := ConstructorTheory.bridge_zero_heat_erasure_impossible
   }
-  predictionsVerdict := {
-    verdict := .weaker
-    summary := "Meta-laws alone allow trivial all-possible models in every dimension d without pinning 9/4"
-    claim := ∀ d : ℕ, ∃ csMax : ConstructorTheory.ConstructorSystem (Fin d → ℝ),
-      ∀ T, csMax.Possible T
-    proof := fun d =>
-      let ⟨csMax, _, hmax, _⟩ :=
-        ConstructorTheory.constructor_laws_admit_arbitrary_dim_and_trivial_models d
-      ⟨csMax, hmax⟩
-  }
+  predictionsVerdict := none
   rivalStrengthOrBridge := {
     verdict := .stronger
-    summary := "Derives universal no-cloning and observable incompatibility purely from counterfactual monotonicity"
+    summary := "In any SuperinformationMedium, universal cloning is Impossible and the two cloneable variables X, Y are incomparable"
     claim := ∀ {S : Type} {cs : ConstructorTheory.ConstructorSystem (S × S)}
         (M : ConstructorTheory.SuperinformationMedium S cs),
         cs.Impossible (ConstructorTheory.CopyTask S Set.univ M.b₀) ∧
@@ -398,40 +369,38 @@ def constructorTheoryRow : RivalScoreRow where
 /-- Scoreboard Row 7a: Wolfram's Hypergraph / Multiway Model (Wolfram 2020). -/
 def wolframHypergraphRow : RivalScoreRow where
   profile := WolframAndTegmark.wolframProfile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .differ
-    summary := "Discrete combinatorial hypergraph rewriting vs. continuous/algebraic trilinear whole"
-    claim := ∀ d : ℕ, (WolframAndTegmark.gridGrowthSystem d).IsCausallyInvariant
-    proof := WolframAndTegmark.wolfram_causal_invariance_admits_all_dimensions
+    summary := "The Wolfram hypergraph state space Hypergraph ℕ := List (List ℕ) is countable"
+    claim := Countable (WolframAndTegmark.Hypergraph ℕ)
+    proof := WolframAndTegmark.hypergraph_countable
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .weaker
-    summary := "Causal invariance is an extra rule-selection restriction; generic rewrite rules are nonconfluent"
-    claim := ∃ R : WolframAndTegmark.RewriteSystem (Fin 3), ¬ R.IsCausallyInvariant
-    proof := WolframAndTegmark.nonconfluent_rule_exists
+    summary := "There exists a concrete RewriteSystem (Hypergraph ℕ) that fails IsCausallyInvariant (two distinct terminal hypergraphs from [[0, 1]])"
+    claim := ∃ (R : WolframAndTegmark.RewriteSystem (WolframAndTegmark.Hypergraph ℕ))
+        (h₀ h₁ h₂ : WolframAndTegmark.Hypergraph ℕ),
+        R.Step h₀ h₁ ∧ R.Step h₀ h₂ ∧ h₁ ≠ h₂ ∧
+        (∀ z, ¬ R.Step h₁ z) ∧ (∀ z, ¬ R.Step h₂ z) ∧ ¬ R.IsCausallyInvariant
+    proof := WolframAndTegmark.nonconfluent_hypergraph_rule_exists
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .stronger
-    summary := "Local diamond property implies full Church–Rosser causal invariance (discrete foliation independence)"
+    summary := "Local diamond property HasDiamond implies global multi-step Church–Rosser confluence IsCausallyInvariant"
     claim := ∀ {S : Type} {R : WolframAndTegmark.RewriteSystem S},
       R.HasDiamond → R.IsCausallyInvariant
     proof := fun hD => WolframAndTegmark.causal_invariance_of_diamond hD
   }
-  recordVerdict := {
+  recordVerdict := none
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "Combinatorial rewriting has no intrinsic thermal bath or derived Landauer erasure bound"
-    claim := ∃ R : WolframAndTegmark.RewriteSystem (Fin 3), ¬ R.IsCausallyInvariant
-    proof := WolframAndTegmark.nonconfluent_rule_exists
-  }
-  predictionsVerdict := {
-    verdict := .weaker
-    summary := "Causally invariant lattice growth rules exist for every spatial dimension d ≥ 1"
+    summary := "For every d : ℕ, the d-dimensional coordinate-increment system gridGrowthSystem d satisfies IsCausallyInvariant"
     claim := ∀ d : ℕ, (WolframAndTegmark.gridGrowthSystem d).IsCausallyInvariant
     proof := WolframAndTegmark.wolfram_causal_invariance_admits_all_dimensions
   }
   rivalStrengthOrBridge := {
     verdict := .stronger
-    summary := "Church–Rosser causal invariance gives constructive discrete foliation independence from local rules"
+    summary := "HasDiamond implies full multi-step Church–Rosser IsCausallyInvariant for any RewriteSystem"
     claim := ∀ {S : Type} {R : WolframAndTegmark.RewriteSystem S},
       R.HasDiamond → R.IsCausallyInvariant
     proof := fun hD => WolframAndTegmark.causal_invariance_of_diamond hD
@@ -440,37 +409,36 @@ def wolframHypergraphRow : RivalScoreRow where
 /-- Scoreboard Row 7b: Tegmark's Mathematical Universe Hypothesis (Tegmark 2008). -/
 def tegmarkMUHRow : RivalScoreRow where
   profile := WolframAndTegmark.tegmarkProfile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .bridge
-    summary := "Level IV ensemble strictly subsumes Nine-Fourths' ReversibleWhole as one relational MathStructure"
-    claim := ∀ {Ω : Type} (W : TimeFromReversibleWhole.ReversibleWhole Ω) (x y : Ω),
-      (WolframAndTegmark.reversibleWholeToMathStructure W).Rel x y ↔ y = W.T x
-    proof := fun W x y => WolframAndTegmark.bridge_reversibleWhole_is_mathStructure W x y
+    summary := "reversibleWholeToMathStructure embeds every ReversibleWhole W as a MathStructure whose Rel is both functional and co-functional"
+    claim := ∀ {Ω : Type} (W : TimeFromReversibleWhole.ReversibleWhole Ω),
+      (∀ x : Ω, ∃! y : Ω, (WolframAndTegmark.reversibleWholeToMathStructure W).Rel x y) ∧
+      (∀ y : Ω, ∃! x : Ω, (WolframAndTegmark.reversibleWholeToMathStructure W).Rel x y)
+    proof := fun W => WolframAndTegmark.bridge_reversibleWhole_is_mathStructure W
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .differ
-    summary := "Timeless bird's-eye existence of all structures vs. reversible whole + finite-cut dynamics"
+    summary := "StructIso preserves and reflects reflexivity, symmetry, and transitivity of MathStructure.Rel"
     claim := ∀ {S₁ S₂ : WolframAndTegmark.MathStructure},
         WolframAndTegmark.StructIso S₁ S₂ →
-        ((∀ x : S₁.Carrier, S₁.Rel x x) ↔ (∀ y : S₂.Carrier, S₂.Rel y y))
-    proof := fun e => WolframAndTegmark.muh_iso_preserves_reflexivity e
+        ((∀ x : S₁.Carrier, S₁.Rel x x) ↔ (∀ y : S₂.Carrier, S₂.Rel y y)) ∧
+        ((∀ x y : S₁.Carrier, S₁.Rel x y → S₁.Rel y x) ↔
+          (∀ u v : S₂.Carrier, S₂.Rel u v → S₂.Rel v u)) ∧
+        ((∀ x y z : S₁.Carrier, S₁.Rel x y → S₁.Rel y z → S₁.Rel x z) ↔
+          (∀ u v w : S₂.Carrier, S₂.Rel u v → S₂.Rel v w → S₂.Rel u w))
+    proof := fun e => WolframAndTegmark.muh_iso_preserves_basic_properties e
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
     verdict := .weaker
-    summary := "Contains consistent structures of every dimension d and contradictory laws without a selection measure"
+    summary := "MathStructure admits a structure with carrier (Fin d → ℝ) for every d : ℕ"
     claim := ∀ d : ℕ, ∃ S : WolframAndTegmark.MathStructure, S.Carrier = (Fin d → ℝ)
     proof := WolframAndTegmark.muh_non_selectivity.2.2
   }
-  recordVerdict := {
+  recordVerdict := none
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "Assumes internal self-aware substructures without deriving Landauer record cost or measure"
-    claim := (∃ S₁ : WolframAndTegmark.MathStructure, ∀ x : S₁.Carrier, S₁.Rel x x) ∧
-      (∃ S₂ : WolframAndTegmark.MathStructure, Nonempty S₂.Carrier ∧ ∀ x : S₂.Carrier, ¬ S₂.Rel x x)
-    proof := ⟨WolframAndTegmark.muh_non_selectivity.1, WolframAndTegmark.muh_non_selectivity.2.1⟩
-  }
-  predictionsVerdict := {
-    verdict := .weaker
-    summary := "Non-selectivity: admits contradictory structural laws simultaneously without an external measure"
+    summary := "MathStructure simultaneously admits a globally reflexive structure, a nonempty globally irreflexive structure, and carrier (Fin d → ℝ) for every d : ℕ"
     claim := (∃ S₁ : WolframAndTegmark.MathStructure, ∀ x : S₁.Carrier, S₁.Rel x x) ∧
       (∃ S₂ : WolframAndTegmark.MathStructure, Nonempty S₂.Carrier ∧ ∀ x : S₂.Carrier, ¬ S₂.Rel x x) ∧
       (∀ d : ℕ, ∃ S : WolframAndTegmark.MathStructure, S.Carrier = (Fin d → ℝ))
@@ -478,94 +446,91 @@ def tegmarkMUHRow : RivalScoreRow where
   }
   rivalStrengthOrBridge := {
     verdict := .bridge
-    summary := "Enforces isomorphism invariance and canonically embeds every Nine-Fourths ReversibleWhole"
-    claim := ∀ {Ω : Type} (W : TimeFromReversibleWhole.ReversibleWhole Ω) (x y : Ω),
-      (WolframAndTegmark.reversibleWholeToMathStructure W).Rel x y ↔ y = W.T x
-    proof := fun W x y => WolframAndTegmark.bridge_reversibleWhole_is_mathStructure W x y
+    summary := "Every ReversibleWhole embeds via reversibleWholeToMathStructure as a functional and co-functional MathStructure"
+    claim := ∀ {Ω : Type} (W : TimeFromReversibleWhole.ReversibleWhole Ω),
+      (∀ x : Ω, ∃! y : Ω, (WolframAndTegmark.reversibleWholeToMathStructure W).Rel x y) ∧
+      (∀ y : Ω, ∃! x : Ω, (WolframAndTegmark.reversibleWholeToMathStructure W).Rel x y)
+    proof := fun W => WolframAndTegmark.bridge_reversibleWhole_is_mathStructure W
   }
 
-/-- Scoreboard Row 8: Amplituhedron / Positive Geometry (Arkani-Hamed & Trnka 2014;
-Arkani-Hamed, Bai & Lam 2017). -/
+/-- Scoreboard Row 8: Amplituhedron / Positive Geometry (1D Interval Base Case & `m`-Cube;
+Arkani-Hamed & Trnka 2014; Arkani-Hamed, Bai & Lam 2017). -/
 def amplituhedronRow : RivalScoreRow where
   profile := Amplituhedron.profile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .differ
-    summary := "Timeless semi-algebraic positive geometry in external kinematic space ℝ^m (m input)"
+    summary := "PositiveGeometryModel m is inhabited for every m : ℕ by the open unit m-cube (0, 1)^m with product canonical form"
     claim := ∀ m : ℕ, Nonempty (Amplituhedron.PositiveGeometryModel m)
     proof := Amplituhedron.positive_geometry_admits_all_kinematic_dims
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .stronger
-    summary := "BCFW triangulation independence cancels spurious interior poles; facet residues factorize"
+    summary := "1D intervalCanonicalForm obeys additive triangulation cancellation Ω([a,b]) + Ω([b,c]) = Ω([a,c]) for all x ∉ {a, b, c}"
     claim := ∀ {a b c x : ℝ}, x ≠ a → x ≠ b → x ≠ c →
       Amplituhedron.intervalCanonicalForm a b x + Amplituhedron.intervalCanonicalForm b c x =
         Amplituhedron.intervalCanonicalForm a c x
     proof := fun hxa hxb hxc => Amplituhedron.intervalCanonicalForm_triangulation_invariant hxa hxb hxc
   }
-  spacetimeVerdict := {
-    verdict := .bridge
-    summary := "Both treat spacetime locality as emergent from a clock-free upstream geometry"
-    claim := (∀ {a b c x : ℝ}, x ≠ a → x ≠ b → x ≠ c →
-        Amplituhedron.intervalCanonicalForm a b x + Amplituhedron.intervalCanonicalForm b c x =
-          Amplituhedron.intervalCanonicalForm a c x) ∧
-      IsEmpty Simultaneity.GlobalCentralClock
-    proof := Amplituhedron.bridge_emergent_locality_from_timeless_geometry
-  }
-  recordVerdict := {
-    verdict := .weaker
-    summary := "Asymptotic S-matrix amplitudes only: no finite-time observer records or Landauer arrow"
-    claim := ∀ {m : ℕ} (M : Amplituhedron.PositiveGeometryModel m)
-        (bath : Landauer.ThermalBath) (b₀ : Bool)
-        (P : Landauer.ThermodynamicProcess (Ω := Bool) bath),
-        P.initial = Landauer.ProbDist.uniformBit →
-        P.final = Landauer.ProbDist.pointMass b₀ →
-        (∀ Z ∈ M.interior, 0 < M.amplitude Z) ∧
-        (0 < bath.kT * Real.log 2 ∧ bath.kT * Real.log 2 ≤ P.heat)
-    proof := fun M bath b₀ P hinit hfinal =>
-      Amplituhedron.positive_geometry_no_landauer_record_arrow M bath b₀ P hinit hfinal
-  }
-  predictionsVerdict := {
+  spacetimeVerdict := none
+  recordVerdict := none
+  predictionsVerdict := some {
     verdict := .stronger
-    summary := "Computes exact planar QFT scattering amplitudes with emergent locality and unitarity (though m = 4 is input)"
+    summary := "1D intervalCanonicalForm is strictly positive on every open interval (I.a, I.b)"
     claim := ∀ (I : Amplituhedron.PositiveInterval) {x : ℝ}, I.a < x → x < I.b →
       0 < Amplituhedron.intervalCanonicalForm I.a I.b x
     proof := fun I _ hax hxb => Amplituhedron.intervalCanonicalForm_pos_on_interior I hax hxb
   }
   rivalStrengthOrBridge := {
     verdict := .stronger
-    summary := "Derives exact triangulation-invariant canonical forms and unit facet residues for planar scattering"
-    claim := ∀ {a b x : ℝ}, a ≠ b → x ≠ a → x ≠ b →
-      (x - a) * Amplituhedron.intervalCanonicalForm a b x = (b - a) / (b - x) ∧
-      (b - a) / (b - a) = 1
-    proof := fun hab hxa hxb =>
-      let h := Amplituhedron.intervalCanonicalForm_facet_residues hab hxa hxb
-      ⟨h.1, h.2.2⟩
+    summary := "1D intervalCanonicalForm has exact punctured-limit residues +1 at x = a and -1 at x = b for a ≠ b"
+    claim := ∀ {a b : ℝ}, a ≠ b →
+      Filter.Tendsto (fun x : ℝ => (x - a) * Amplituhedron.intervalCanonicalForm a b x)
+        (nhdsWithin a ({a}ᶜ)) (nhds (1 : ℝ)) ∧
+      Filter.Tendsto (fun x : ℝ => (x - b) * Amplituhedron.intervalCanonicalForm a b x)
+        (nhdsWithin b ({b}ᶜ)) (nhds (-1 : ℝ))
+    proof := fun hab =>
+      ⟨Amplituhedron.intervalCanonicalForm_left_residue hab,
+       Amplituhedron.intervalCanonicalForm_right_residue hab⟩
   }
 
 /-- Scoreboard Row 9: Standard Downstream Unifications — Kaluza–Klein & String Compactification
 (Kaluza 1921; Klein 1926; Candelas, Horowitz, Strominger & Witten 1985). -/
 def downstreamUnificationsRow : RivalScoreRow where
   profile := DownstreamUnifications.profile
-  arenaVerdict := {
+  arenaVerdict := some {
     verdict := .differ
-    summary := "Adds finitely many compact dimensions (5D / 10D) downstream of spacetime vs. infinite-border-rank upstream whole"
+    summary := "Every CompactifiedSpacetime has finite totalDim strictly below InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw in ℕ∞"
     claim := ∀ C : DownstreamUnifications.CompactifiedSpacetime,
-      ((C.totalDim : ℕ∞) < InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw) ∧
-      (TripodRecord.tripodGeometry 1 1 1 one_pos one_pos one_pos).costRatio = (9 : ℝ) / 4
+      (C.totalDim : ℕ∞) < InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw
     proof := DownstreamUnifications.downstream_finite_dim_vs_infinite_whole
   }
-  dynamicsVerdict := {
+  dynamicsVerdict := some {
     verdict := .differ
-    summary := "Higher-dimensional spacetime field equations with KK mass tower vs. whole-to-cut registration"
+    summary := "Under the algebraic KK mass tower m_n = n / R_c, m_0 = 0 and any E < 1 / R_c lies strictly below every excited mode n ≥ 1"
     claim := ∀ C : DownstreamUnifications.CompactifiedSpacetime,
       C.kkMass 0 = 0 ∧ ∀ E : ℝ, E < 1 / C.radius → ∀ n : ℕ, 1 ≤ n → E < C.kkMass n
     proof := fun C =>
       let h := DownstreamUnifications.kk_mass_gap_and_decoupling C
       ⟨h.1, h.2.2.2⟩
   }
-  spacetimeVerdict := {
+  spacetimeVerdict := some {
+    verdict := .bridge
+    summary := "Any CompactifiedSpacetime with macroDim ≥ 3 meets Jacobson.clausius_iff_einstein_standard on a SpacetimeHorizonField"
+    claim := ∀ (C : DownstreamUnifications.CompactifiedSpacetime), 3 ≤ C.macroDim →
+      ∀ {M : Type} (F : Jacobson.SpacetimeHorizonField M C.macroDim),
+        (∀ x : M, ∀ k : Fin C.macroDim → ℝ, Jacobson.IsNull k →
+          (F.horizon x).deltaQ k = (F.horizon x).TU * F.η * (F.horizon x).deltaA k) ↔
+          (∃ Λ : ℝ, ∀ x : M,
+            F.R x - ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (F.R x)) •
+                Jacobson.minkowskiMatrix C.macroDim +
+              Λ • Jacobson.minkowskiMatrix C.macroDim =
+              (8 * Real.pi * Jacobson.newtonG F.ħ F.η) • F.T x)
+    proof := fun C hd _ F => DownstreamUnifications.bridge_4d_gravity_meets_jacobson C hd F
+  }
+  recordVerdict := none
+  predictionsVerdict := some {
     verdict := .weaker
-    summary := "Presupposes background Lorentzian spacetime M₄ × Kᵣ; does not derive time order or d = 3"
+    summary := "For every g : ℕ and R > 0, there exists a CompactifiedSpacetime record with macroDim = 4, compactDim = 6, totalDim = 10, and chiralGenerations = g"
     claim := ∀ (g : ℕ) (R : ℝ), 0 < R →
       ∃ C : DownstreamUnifications.CompactifiedSpacetime,
         C.macroDim = 4 ∧ C.compactDim = 6 ∧ C.totalDim = 10 ∧ C.chiralGenerations = g
@@ -574,38 +539,18 @@ def downstreamUnificationsRow : RivalScoreRow where
         DownstreamUnifications.compactification_landscape_multiplicity g R hR
       ⟨C, h1, h2, h3, h5⟩
   }
-  recordVerdict := {
-    verdict := .weaker
-    summary := "Provides no measurement mechanism or Landauer record-erasure arrow"
-    claim := ∀ (bath : Landauer.ThermalBath) (b₀ : Bool)
-        (P : Landauer.ThermodynamicProcess (Ω := Bool) bath),
-        P.initial = Landauer.ProbDist.uniformBit →
-        P.final = Landauer.ProbDist.pointMass b₀ →
-        IsEmpty Simultaneity.GlobalCentralClock ∧ bath.kT * Real.log 2 ≤ P.heat
-    proof := DownstreamUnifications.downstream_no_record_time_arrow
-  }
-  predictionsVerdict := {
-    verdict := .stronger
-    summary := "Unifies gravity with U(1) / non-abelian gauge fields and chiral matter generations (absent in Nine-Fourths)"
-    claim := ∀ (R : ℝ) (hR : 0 < R) (q₀ : ℝ) (n : ℤ),
-      DownstreamUnifications.kkCharge q₀ (n + 1) - DownstreamUnifications.kkCharge q₀ n = q₀ ∧
-      (DownstreamUnifications.superstringCY10D R hR).totalDim = 10 ∧
-      (DownstreamUnifications.superstringCY10D R hR).chiralGenerations = 3
-    proof := fun R hR q₀ n =>
-      let h := DownstreamUnifications.superstring_ten_dim_and_three_generations R hR
-      ⟨DownstreamUnifications.kk_charge_quantized q₀ n, h.2.1, h.2.2⟩
-  }
   rivalStrengthOrBridge := {
-    verdict := .stronger
-    summary := "Derives quantized gauge charges, KK decoupling gap, and Calabi–Yau chiral generation counts"
-    claim := ∀ (R : ℝ) (hR : 0 < R),
-      (DownstreamUnifications.kaluzaKlein5D R hR).totalDim = 5 ∧
-      (DownstreamUnifications.superstringCY10D R hR).totalDim = 10 ∧
-      (DownstreamUnifications.superstringCY10D R hR).chiralGenerations = 3
-    proof := DownstreamUnifications.superstring_ten_dim_and_three_generations
+    verdict := .bridge
+    summary := "Every CompactifiedSpacetime has massless zero mode and KK decoupling below 1 / R_c, and meets Jacobson horizon equivalence for macroDim ≥ 3"
+    claim := ∀ C : DownstreamUnifications.CompactifiedSpacetime,
+      C.kkMass 0 = 0 ∧ 0 < 1 / C.radius ∧
+      ∀ E : ℝ, E < 1 / C.radius → ∀ n : ℕ, 1 ≤ n → E < C.kkMass n
+    proof := fun C =>
+      let h := DownstreamUnifications.kk_mass_gap_and_decoupling C
+      ⟨h.1, h.2.1, h.2.2.2⟩
   }
 
-/-- Complete theorem-backed scoreboard of all 9 rival modules (10 distinct ontology profiles). -/
+/-- Complete scoreboard of all 9 rival modules (10 distinct ontology profiles). -/
 def allRivalsScoreboard : List RivalScoreRow :=
   [ hilbertFundamentalismRow
   , waveFunctionRealismRow
@@ -619,69 +564,103 @@ def allRivalsScoreboard : List RivalScoreRow :=
   , downstreamUnificationsRow
   ]
 
-/-! ## Scoreboard-Wide Meta-Theorems -/
+/-! ## Structural Cross-Rival Comparison Theorems (Using the Rival Structures Directly) -/
 
-/-- The scoreboard contains all 10 formalised rival ontology profiles (9 modules, scoring
-Wolfram and Tegmark separately). -/
-theorem scoreboard_has_ten_rows : allRivalsScoreboard.length = 10 := rfl
+/-- **Cross-Rival Theorem 1 (Dimension parameterisation across all ten formalised rivals vs.
+Nine-Fourths' `d = 3` ratio pin):**
+For every natural number `d : ℕ`, ALL ten formalised rival structures allow valid instances
+parameterised by `d`, whereas Nine-Fourths' `OmegaBridge.kCycleRatio (d : ℝ) = 9 / 4` holds
+for `d ≥ 2` if and only if `d = 3`. -/
+theorem all_rivals_admit_every_dimension_d :
+    (∀ d : ℕ,
+      Nonempty (HilbertFundamentalism.MadDogSystem (Fin (2 ^ d))) ∧
+      Nonempty (WaveFunctionRealism.WaveFunctionField 1 d) ∧
+      Nonempty (BohmImplicateOrder.ImplicateOrder (Fin d → ℝ) (Fin d → ℝ)) ∧
+      Nonempty (EntanglementSpacetime.HolographicBipartiteModel (Fin (d + 1)) (Fin (d + 1))) ∧
+      Nonempty (CausalSetTheory.CausalSet (Fin d → ℤ)) ∧
+      Nonempty (ConstructorTheory.ConstructorSystem (Fin d → ℝ)) ∧
+      (WolframAndTegmark.gridGrowthSystem d).IsCausallyInvariant ∧
+      (∃ S : WolframAndTegmark.MathStructure, S.Carrier = (Fin d → ℝ)) ∧
+      Nonempty (Amplituhedron.PositiveGeometryModel d) ∧
+      (∃ C : DownstreamUnifications.CompactifiedSpacetime, C.macroDim = d)) ∧
+    (∀ d : ℕ, 2 ≤ d → (OmegaBridge.kCycleRatio (d : ℝ) = (9 : ℝ) / 4 ↔ d = 3)) := by
+  refine ⟨fun d => ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · exact HilbertFundamentalism.finite_hilbert_admits_all_dimensions d
+  · exact ⟨{ psi := fun _ => 0 }⟩
+  · exact BohmImplicateOrder.implicate_admits_arbitrary_explicate_dim d
+  · exact EntanglementSpacetime.holographic_model_admits_arbitrary_boundary_dim
+      (Nat.succ_pos d) (Nat.succ_pos d)
+  · exact CausalSetTheory.causet_admits_all_dimensions d
+  · rcases ConstructorTheory.constructor_laws_admit_arbitrary_dim_and_trivial_models d with
+      ⟨csMax, _, _, _⟩
+    exact ⟨csMax⟩
+  · exact WolframAndTegmark.wolfram_causal_invariance_admits_all_dimensions d
+  · exact WolframAndTegmark.muh_non_selectivity.2.2 d
+  · exact Amplituhedron.positive_geometry_admits_all_kinematic_dims d
+  · exact ⟨{ macroDim := d, compactDim := 0, radius := 1, hRadius := one_pos, eulerChar := 0 }, rfl⟩
+  · intro d hd
+    exact (TripodRecord.computation_singles_out_three hd).1
 
-/-- **Meta-Theorem 1 (`only_nine_fourths_derives_record_time_and_landauer`):**
-Nine-Fourths derives both temporal direction from irreversible record-making and a
-Landauer heat floor for records, whereas none of the 10 formalised rival profiles derives
-either within its native commitments. -/
-theorem only_nine_fourths_derives_record_time_and_landauer :
-    nineFourthsProfile.derivesTimeArrowFromRecords = true ∧
-    nineFourthsProfile.derivesLandauerRecordCost = true ∧
-    ∀ r ∈ allRivalsScoreboard,
-      r.profile.derivesTimeArrowFromRecords = false ∧
-      r.profile.derivesLandauerRecordCost = false := by
-  refine ⟨rfl, rfl, ?_⟩
-  intro r hr
-  simp only [allRivalsScoreboard, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact ⟨rfl, rfl⟩
+/-- **Cross-Rival Theorem 2 (Reversible dynamics across Hilbert, Wave-Function, and Bohm rivals
+identically conserve entropy):**
+Closed unitary evolution in `HilbertFundamentalism`, discrete linear unitary evolution in
+`WaveFunctionRealism`, and reversible enfoldment in `BohmImplicateOrder` each produce zero
+entropy change identically. -/
+theorem reversible_rivals_conserve_entropy :
+    (∀ {ι : Type} [Fintype ι] [DecidableEq ι]
+        (sys : HilbertFundamentalism.MadDogSystem ι)
+        (ev : HilbertFundamentalism.UnitaryEvolution ι) (t₁ t₂ : ℝ),
+        MeasurementAsErasure.vonNeumannEntropy (HilbertFundamentalism.evolvedState sys ev t₂) -
+          MeasurementAsErasure.vonNeumannEntropy (HilbertFundamentalism.evolvedState sys ev t₁) = 0) ∧
+    (∀ {Q : Type} [Fintype Q] [DecidableEq Q]
+        (ev : WaveFunctionRealism.DiscreteWaveEvolution Q) (t : ℝ),
+        MeasurementAsErasure.vonNeumannEntropy
+          (MeasurementAsErasure.unitaryConjDensity (ev.isUnitary t) ev.ρ₀) -
+          MeasurementAsErasure.vonNeumannEntropy ev.ρ₀ = 0) ∧
+    (∀ {Ω E : Type} [Fintype Ω]
+        (O : BohmImplicateOrder.ImplicateOrder Ω E) (p : Landauer.ProbDist Ω),
+        Landauer.shannonEntropy (p.mapEquiv O.enfold) - Landauer.shannonEntropy p = 0) := by
+  refine ⟨fun sys ev t₁ t₂ =>
+            HilbertFundamentalism.unitary_evolution_no_intrinsic_arrow sys ev t₁ t₂,
+          fun ev t => by
+            rw [WaveFunctionRealism.linear_unitary_wf_no_entropy_arrow ev t, sub_self],
+          fun O p => BohmImplicateOrder.pure_enfoldment_zero_entropy_change O p⟩
 
-/-- **Meta-Theorem 2 (`only_nine_fourths_pins_d3_and_nine_fourths`):**
-Nine-Fourths pins both `d = 3` (on the computation/turbulence side) and the `9/4`
-branching ratio, whereas none of the 10 rival profiles derives either pin. -/
-theorem only_nine_fourths_pins_d3_and_nine_fourths :
-    PredictionPin.dimensionThree ∈ nineFourthsProfile.pins ∧
-    PredictionPin.nineFourthsRatio ∈ nineFourthsProfile.pins ∧
-    ∀ r ∈ allRivalsScoreboard,
-      PredictionPin.dimensionThree ∉ r.profile.pins ∧
-      PredictionPin.nineFourthsRatio ∉ r.profile.pins := by
-  refine ⟨by decide, by decide, ?_⟩
-  intro r hr
-  simp only [allRivalsScoreboard, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact ⟨by decide, by decide⟩
+/-- **Cross-Rival Theorem 3 (Countability & non-confluence of Wolfram hypergraphs vs.
+uncountability of configuration space and infinite border rank):**
+1. Wolfram's finite hypergraph state space `Hypergraph ℕ` is countable.
+2. There exists a concrete `RewriteSystem (Hypergraph ℕ)` failing `IsCausallyInvariant`.
+3. Wave-Function Realism's `ConfigSpace 1 1` is uncountable (`¬ Countable`).
+4. Nine-Fourths' `InfiniteWhole.infMatMulLaw` has infinite separated border rank (`⊤`). -/
+theorem wolfram_countable_vs_configSpace_uncountable_and_inf_border_rank :
+    Countable (WolframAndTegmark.Hypergraph ℕ) ∧
+    (∃ R : WolframAndTegmark.RewriteSystem (WolframAndTegmark.Hypergraph ℕ),
+      ¬ R.IsCausallyInvariant) ∧
+    ¬ Countable (WaveFunctionRealism.ConfigSpace 1 1) ∧
+    InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw = ⊤ := by
+  refine ⟨WolframAndTegmark.hypergraph_countable, ?_, ?_,
+          InfiniteWhole.infMatMulLaw_borderRank_eq_top⟩
+  · rcases WolframAndTegmark.nonconfluent_hypergraph_rule_exists with
+      ⟨R, _, _, _, _, _, _, _, _, hnc⟩
+    exact ⟨R, hnc⟩
+  · intro hcnt
+    have hinj : Function.Injective (fun x : ℝ => (fun _ _ => x : WaveFunctionRealism.ConfigSpace 1 1)) := by
+      intro x y hxy
+      exact congrFun (congrFun hxy 0) 0
+    have hR : Countable ℝ := Function.Injective.countable hinj
+    exact not_countable hR
 
-/-- **Meta-Theorem 3 (Steelman discipline — `every_rival_has_certified_bridge_or_strength`):**
-Every single rival in the scoreboard carries a proved `.bridge` or `.stronger` verdict:
-none is a strawman, and every rival either matches a Nine-Fourths theorem from different
-assumptions or derives a concrete result Nine-Fourths does not. -/
-theorem every_rival_has_certified_bridge_or_strength :
-    ∀ r ∈ allRivalsScoreboard,
-      r.rivalStrengthOrBridge.verdict = .bridge ∨
-      r.rivalStrengthOrBridge.verdict = .stronger := by
-  intro r hr
-  simp only [allRivalsScoreboard, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [hilbertFundamentalismRow, waveFunctionRealismRow, bohmImplicateOrderRow,
-          entanglementSpacetimeRow, causalSetTheoryRow, constructorTheoryRow,
-          wolframHypergraphRow, tegmarkMUHRow, amplituhedronRow, downstreamUnificationsRow]
-
-/-- **Meta-Theorem 4 (Upstream vs. downstream ontology partition):**
-Seven rival profiles (Hilbert-space fundamentalism, wave-function realism, Bohm's implicate
-order, spacetime from entanglement, Wolfram, Tegmark, and positive geometry) place their
-core arena upstream of spacetime, whereas three (causal set theory, constructor theory,
-and standard downstream unifications) presuppose discrete spacetime, separated substrates,
-or higher-dimensional spacetime `M₄ × Kᵣ`. -/
-theorem upstream_vs_downstream_counts :
-    nineFourthsProfile.upstreamOfSpacetime = true ∧
-    (allRivalsScoreboard.filter (fun r => r.profile.upstreamOfSpacetime)).length = 7 ∧
-    (allRivalsScoreboard.filter (fun r => !r.profile.upstreamOfSpacetime)).length = 3 := by
-  refine ⟨rfl, ?_, ?_⟩ <;> rfl
+/-- **Cross-Rival Theorem 4 (Finite-dimensional rivals strictly below `infMatMulLaw` border rank):**
+Both every `CompactifiedSpacetime`'s `totalDim` and `WaveFunctionRealism`'s `ConfigSpace N 3`
+dimension lie strictly below `InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw` in `ℕ∞`. -/
+theorem finite_dim_rivals_strictly_below_infMatMulLaw
+    (C : DownstreamUnifications.CompactifiedSpacetime) (N : ℕ) :
+    (C.totalDim : ℕ∞) < InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw ∧
+    (Module.finrank ℝ (WaveFunctionRealism.ConfigSpace N 3) : ℕ∞) <
+      InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw := by
+  refine ⟨DownstreamUnifications.downstream_finite_dim_vs_infinite_whole C, ?_⟩
+  rw [InfiniteWhole.infMatMulLaw_borderRank_eq_top]
+  exact WithTop.coe_lt_top _
 
 end
 

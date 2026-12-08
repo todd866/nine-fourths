@@ -26,27 +26,23 @@ published form:
    Einstein–Rosen throat whose cross-sectional area equals `4 G_N ħ S_vN(ρ_A)`.
 
 ## Summary of proved results
-- **Derived strengths:**
-  - `rt_area_nonneg`: minimal bulk area is always nonnegative.
-  - `vanRaamsdonk_pinch_off`: `Area(γ_A) = 0 ↔ IsProductState M` (disentangling the
-    boundary regions pinches the bulk throat off to zero area; Van Raamsdonk 2010).
-  - `er_epr_bridge_pos_of_entangled`: `2 ≤ sharedDim M ↔ 0 < Area(γ_A)` (genuine quantum
-    entanglement forces a strictly positive Einstein–Rosen bridge area; Maldacena &
-    Susskind 2013).
+- **Derived algebraic consequences of `HolographicBipartiteModel.rt_law`:**
+  - `rt_area_eq`: `H.bulkArea = 4 * H.G_N * H.ħ * H.entanglementEntropy`.
+  - `rt_area_nonneg`: `0 ≤ H.bulkArea`.
+  - `vanRaamsdonk_pinch_off`: `H.bulkArea = 0 ↔ IsProductState H.M` (conditional on `rt_law`;
+    no bulk manifold metric is formalised).
+  - `er_epr_bridge_pos_iff_entangled`: `0 < H.bulkArea ↔ 2 ≤ sharedDim H.M` (conditional on
+    `rt_law`; no Einstein–Rosen wormhole metric is formalised).
 - **Bridge to Nine-Fourths:**
-  - `bridge_rt_matches_jacobson_eta`: identifying the Bekenstein–Hawking / RT entropy
-    density `η = 1 / (4 ħ G_N)` recovers `Jacobson.newtonG ħ η = G_N` identically.
+  - `bridge_rt_matches_jacobson_eta`: identifying `η = 1 / (4 ħ G_N)` recovers
+    `Jacobson.newtonG ħ η = G_N` and `Jacobson.couplingConstant ħ η = 8π G_N`.
 - **Separating theorems:**
-  - `registration_pinch_destroys_entanglement`: projective measurement/registration
-    (`pinch Prod.fst`) collapses ANY pure bipartite state to a separable mixture
-    (`EntanglementSharedStructure.pinch_fst_isSeparable`), showing that RT measures
-    *unregistered* shared structure rather than the paid classical records that sustain
-    macroscopic spacetime in Nine-Fourths.
-  - `bipartite_rt_cuts_trapped_at_flat_ratio_two`: additive bipartition cut weights
-    obey flat ratio `2` and cannot reach Nine-Fourths' branching ratio `9/4`.
-  - `holographic_model_admits_arbitrary_boundary_dim`: valid bipartite RT models exist
-    for every `a, b ≥ 1`, presupposing a boundary CFT spacetime and external boundary
-    time parameter without pinning `d = 3` or deriving time order from record-making.
+  - `registration_pinch_destroys_entanglement`: applying `pinch Prod.fst` to
+    `pureDensity H.M H.hPure` yields a separable density matrix
+    (`EntanglementSharedStructure.pinch_fst_isSeparable`).
+  - `holographic_model_admits_arbitrary_boundary_dim`: `HolographicBipartiteModel (Fin a) (Fin b)`
+    is inhabited for every `a, b ≥ 1` (witnessed by a product state with `bulkArea = 0`), so
+    the model axioms do not restrict `(a, b)`.
 -/
 
 namespace Unification.Rivals.EntanglementSpacetime
@@ -107,9 +103,10 @@ theorem rt_area_nonneg {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [De
   have h4 : 0 < 4 * H.G_N * H.ħ := by positivity [H.hG, H.hħ]
   exact mul_nonneg h4.le hS
 
-/-- **Van Raamsdonk (2010) throat pinch-off theorem:**
-The minimal bulk surface area separating `A` and `B` vanishes if and only if the boundary
-state is a product (unentangled) state (`Area(γ_A) = 0 ↔ IsProductState M`). -/
+/-- **Algebraic pinch-off criterion (conditional on `H.rt_law`):**
+Given `H.rt_law : S_vN(ρ_A) = bulkArea / (4 G_N ħ)`, the scalar field `H.bulkArea` vanishes
+if and only if `H.M` is a product state (`IsProductState H.M`). (No bulk spacetime geometry
+or wormhole metric is formalised here.) -/
 theorem vanRaamsdonk_pinch_off {A B : Type*} [Fintype A] [DecidableEq A]
     [Fintype B] [DecidableEq B] (H : HolographicBipartiteModel A B) :
     H.bulkArea = 0 ↔ IsProductState H.M := by
@@ -128,9 +125,10 @@ theorem vanRaamsdonk_pinch_off {A B : Type*} [Fintype A] [DecidableEq A]
       (vonNeumannEntropy_reducedLeft_eq_zero_iff H.M H.hPure).mpr hrank1
     rw [hS0, mul_zero]
 
-/-- **ER = EPR (Maldacena & Susskind 2013) positive bridge theorem:**
-A bipartite pure state has strictly positive Einstein–Rosen throat area (`0 < bulkArea`)
-if and only if it is genuinely entangled (`2 ≤ sharedDim M`). -/
+/-- **Positive area iff entangled (conditional on `H.rt_law`):**
+Given `H.rt_law : S_vN(ρ_A) = bulkArea / (4 G_N ħ)`, the scalar field `H.bulkArea` is strictly
+positive if and only if `2 ≤ sharedDim H.M`. (No bulk Einstein–Rosen wormhole geometry is
+formalised here.) -/
 theorem er_epr_bridge_pos_iff_entangled {A B : Type*} [Fintype A] [DecidableEq A]
     [Fintype B] [DecidableEq B] (H : HolographicBipartiteModel A B) :
     0 < H.bulkArea ↔ 2 ≤ sharedDim H.M := by
@@ -179,22 +177,10 @@ theorem registration_pinch_destroys_entanglement {A B : Type*} [Fintype A] [Deci
     IsSeparable (pinch (Prod.fst : A × B → A) (pureDensity H.M H.hPure).mat) :=
   pinch_fst_isSeparable (pureDensity H.M H.hPure)
 
-/-- **Separating Theorem 2 (Additive bipartition cut areas are trapped at flat ratio `2`):**
-Any additive three-region bipartition cut-pricing (`ClassicalCutPrice`) obeys Euclidean
-flat ratio `2` and strictly exceeds Nine-Fourths' branching tripod rate `dStar`, failing
-to reach the `9/4` ratio without genuine tripartite branching structure. -/
-theorem bipartite_rt_cuts_trapped_at_flat_ratio_two (c : ClassicalCutPrice)
-    (h₁ : 0 < c.w₁) (h₂ : 0 < c.w₂) (h₃ : 0 < c.w₃) :
-    c.toGeometry.costRatio = 2 ∧
-    OmegaBridge.dStar c.w₁ c.w₂ c.w₃ < c.toGeometry.sharedRate :=
-  ⟨(classicalCutPrice_isEuclideanFlat c).2,
-   (classicalCutPrice_cannot_branch c h₁ h₂ h₃).2⟩
-
-/-- **Separating Theorem 3 (Boundary CFT dimension is an input, not pinned to `d = 3`):**
-For every `a, b ≥ 1`, there exists a valid `HolographicBipartiteModel (Fin a) (Fin b)`
-(realized on a product state with `bulkArea = 0`), showing that the RT area-entropy law
-alone presupposes the boundary Hilbert factorisation and external boundary time without
-pinning spatial dimension `d = 3` or deriving time order from record-making. -/
+/-- **Separating Theorem 2 (Boundary Hilbert dimensions `(a, b)` are unconstrained inputs):**
+For every `a, b ≥ 1`, there exists a `HolographicBipartiteModel (Fin a) (Fin b)` (realized on
+a product state with `bulkArea = 0`), showing that the `HolographicBipartiteModel` fields do
+not restrict the boundary factor dimensions `a` and `b`. -/
 theorem holographic_model_admits_arbitrary_boundary_dim {a b : ℕ}
     (ha : 1 ≤ a) (hb : 1 ≤ b) :
     Nonempty (HolographicBipartiteModel (Fin a) (Fin b)) := by

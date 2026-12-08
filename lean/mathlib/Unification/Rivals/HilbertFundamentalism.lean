@@ -9,9 +9,9 @@ import Unification.Rivals.Interface
 Formalises the core ontological commitments of Hilbert-space fundamentalism in its strongest
 published form:
 
-- **Sean M. Carroll and Ashmeet Singh (2019; 2018 FQXi essay)**,
-  *"Mad-Dog Everettianism: Quantum Mechanics at Its Most Minimal"*, in
-  *Quantum Mechanics and Fundamentality* (Springer).
+- **Sean M. Carroll and Ashmeet Singh (2019; arXiv:1801.08132, 2018 FQXi essay)**,
+  *"Mad-Dog Everettianism: Quantum Mechanics at Its Most Minimal"*, in A. Aguirre,
+  B. Foster, and Z. Merali (eds.), *What is Fundamental?*, pp. 95–104 (Springer).
 - **ChunJun Cao, Sean M. Carroll, and Spyridon Michalakis (2017)**,
   *"Space from Hilbert Space: Recovering Geometry from Bulk Entanglement"*,
   *Physical Review D* 95, 024031.
@@ -23,29 +23,30 @@ published form:
    with a state `ρ₀` and Hermitian Hamiltonian `H`, without any pre-given spatial manifold
    or tensor-product factorisation.
 2. **Dynamics (`UnitaryEvolution`):** Globally reversible unitary evolution `ρ(t) = U(t) ρ₀ U(t)ᴴ`.
-3. **Emergent space (`CCMMetricModel`):** Once a tensor-product factorisation (TPS) is
-   selected (e.g. via `SpectralLocalityHypothesis` from Cotler–Penington–Ranard 2019),
-   pairwise mutual information `I(A : B)` induces a spatial distance
-   `d(A, B) = -L * log (I(A : B) / I₀)`.
+3. **Factorisation choice (`SpectralLocalityHypothesis`):** A chosen unitary change of basis
+   `V` inducing a bipartite factorisation `ℂ^(a*b) ≃ ℂ^a ⊗ ℂ^b`.
+4. **Abstract correlation-distance ansatz (`CCMMetricModel`):** Given an abstract symmetric
+   positive function `MI : V → V → ℝ` bounded above by `I₀` with `MI x x = I₀`, defines
+   `d(x, y) = -L * log (MI(x, y) / I₀)`. Note: `MI` is an abstract correlation field on `V`,
+   not computed from a `MadDogSystem` density matrix's von Neumann mutual information.
 
 ## Summary of proved results
-- **Derived strengths:** `ccmDistance_nonneg`, `ccmDistance_self_eq_zero`,
-  `ccmDistance_antiMono`, `ccmDistance_tendsto_atTop` (emergent metric from mutual information).
-- **Bridge to Nine-Fourths:** `bridge_unitary_sector_matches_nine_fourths` (globally unitary
-  evolution preserves purity and von Neumann entropy identically, matching
-  `MeasurementAsErasure.countermodel_unitary_no_cut`; adding a block cut recovers
-  strict entropy production).
+- **Derived properties of `CCMMetricModel`:** `ccmDistance_nonneg`, `ccmDistance_symm`,
+  `ccmDistance_self_eq_zero`, `ccmDistance_antiMono`, `ccmDistance_tendsto_atTop`.
+- **Bridge to Nine-Fourths:** `bridge_unitary_sector_matches_nine_fourths` (closed unitary
+  evolution on `MadDogSystem` preserves purity and von Neumann entropy identically, while
+  applying `pinchDensity blk` strictly increases von Neumann entropy iff off-block entries
+  are nonzero).
 - **Separating theorems:**
-  - `state_alone_does_not_fix_entanglement_or_space` (Zanardi cut-relativity via
-    `EntanglementSharedStructure.entanglement_is_cut_relative`: a fixed unit vector in
-    `ℂ^(a*b)` is simultaneously a product state and maximally entangled across different
-    factorisations, so `(H, |ψ⟩)` needs an extra locality-selection criterion).
-  - `unitary_evolution_no_intrinsic_arrow` (global von Neumann entropy change is identically
-    zero for all `t`, so an arrow of time requires an extra Past Hypothesis + cut).
-  - `pairwise_cut_trapped_at_flat_ratio_two` (additive pairwise/bipartition pricing obeys
-    flat ratio `2` and cannot reach Nine-Fourths' branching ratio `9/4`).
-  - `finite_hilbert_admits_all_dimensions` (valid Mad-Dog systems exist for every `d ≥ 1`,
-    so Hilbert-space postulates alone do not pin `d = 3`).
+  - `state_alone_does_not_fix_entanglement_or_space` (via
+    `EntanglementSharedStructure.entanglement_is_cut_relative`: for any pure unit vector
+    `ψ : Fin (a * b) → ℂ` with `a, b ≥ 2`, there exist two `SpectralLocalityHypothesis a b`
+    factorisations under one of which `ψ` is a product state (`S = 0`) and under the other
+    maximally entangled (`S = log (min a b)`)).
+  - `unitary_evolution_no_intrinsic_arrow` (for every `MadDogSystem` and `UnitaryEvolution`,
+    global von Neumann entropy change `S(ρ(t₂)) - S(ρ(t₁)) = 0` for all `t₁, t₂`).
+  - `finite_hilbert_admits_all_dimensions` (`MadDogSystem (Fin (2 ^ d))` is inhabited for
+    every `d : ℕ`).
 -/
 
 namespace Unification.Rivals.HilbertFundamentalism
@@ -94,8 +95,10 @@ structure SpectralLocalityHypothesis (a b : ℕ) where
   /-- Unitarity of the selected factorisation map. -/
   isUnitary : IsUnitary V
 
-/-- Cao–Carroll–Michalakis (2017) mutual-information distance law on a finite set of
-emergent spatial regions `V`: `d(x, y) = -L * log (MI(x, y) / I₀)`. -/
+/-- Abstract Cao–Carroll–Michalakis (2017) logarithmic correlation-distance ansatz on a set of
+regions `V`: `d(x, y) = -L * log (MI(x, y) / I₀)`.
+Note: `MI` is an abstract symmetric positive function bounded by `I₀`, not derived from the
+von Neumann mutual information of a `MadDogSystem` state. -/
 structure CCMMetricModel (V : Type*) where
   /-- Characteristic length scale `L > 0`. -/
   L : ℝ
@@ -203,33 +206,33 @@ theorem bridge_unitary_sector_matches_nine_fourths {ι β : Type*} [Fintype ι] 
 
 /-! ## Section 3: Separating Theorems -/
 
-/-- **Separating Theorem 1 (TPS non-uniqueness without Hamiltonian locality):**
-Fix any pure unit vector `ψ : Fin (a * b) → ℂ` with `a, b ≥ 2`. The Hilbert space and state
-alone allow BOTH a unitary factorisation `V_prod` where `ψ` is unentangled (`S = 0`,
-`sharedDim = 1`) AND a unitary factorisation `V_max` where `ψ` is maximally entangled
-(`S = log (min a b) > 0`, `sharedDim = min a b`). Thus Mad-Dog Everettianism strictly
-requires an additional factorisation-selection principle (such as Cotler–Penington–Ranard
-spectral locality) before CCM entanglement geometry can be defined. -/
+/-- **Separating Theorem 1 (TPS non-uniqueness without a factorisation-selection criterion):**
+Fix any pure unit vector `ψ : Fin (a * b) → ℂ` with `a, b ≥ 2`. There exist BOTH a
+`SpectralLocalityHypothesis a b` factorisation `h_prod` under which `ψ` is a product state
+(`S = 0`, `sharedDim = 1`) AND a `SpectralLocalityHypothesis a b` factorisation `h_max` under
+which `ψ` is maximally entangled (`S = log (min a b)`, `sharedDim = min a b`). -/
 theorem state_alone_does_not_fix_entanglement_or_space {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b)
     (ψ : Fin (a * b) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
-    (∃ (V_prod : Matrix (Fin (a * b)) (Fin (a * b)) ℂ) (hVp : IsUnitary V_prod),
-      IsProductState (bipartiteCoeff a b V_prod ψ) ∧
-      sharedDim (bipartiteCoeff a b V_prod ψ) = 1 ∧
+    (∃ h_prod : SpectralLocalityHypothesis a b,
+      IsProductState (bipartiteCoeff a b h_prod.V ψ) ∧
+      sharedDim (bipartiteCoeff a b h_prod.V ψ) = 1 ∧
       vonNeumannEntropy
-        (reducedLeft (bipartiteCoeff a b V_prod ψ) (bipartiteCoeff_isPureState a b hVp hψ)) = 0) ∧
-    (∃ (V_max : Matrix (Fin (a * b)) (Fin (a * b)) ℂ) (hVm : IsUnitary V_max),
-      sharedDim (bipartiteCoeff a b V_max ψ) = min a b ∧
-      ¬ IsProductState (bipartiteCoeff a b V_max ψ) ∧
+        (reducedLeft (bipartiteCoeff a b h_prod.V ψ)
+          (bipartiteCoeff_isPureState a b h_prod.isUnitary hψ)) = 0) ∧
+    (∃ h_max : SpectralLocalityHypothesis a b,
+      sharedDim (bipartiteCoeff a b h_max.V ψ) = min a b ∧
+      ¬ IsProductState (bipartiteCoeff a b h_max.V ψ) ∧
       vonNeumannEntropy
-        (reducedLeft (bipartiteCoeff a b V_max ψ) (bipartiteCoeff_isPureState a b hVm hψ)) =
-          Real.log ((min a b : ℕ) : ℝ)) :=
-  entanglement_is_cut_relative ha hb ψ hψ
+        (reducedLeft (bipartiteCoeff a b h_max.V ψ)
+          (bipartiteCoeff_isPureState a b h_max.isUnitary hψ)) =
+          Real.log ((min a b : ℕ) : ℝ)) := by
+  rcases entanglement_is_cut_relative ha hb ψ hψ with
+    ⟨⟨Vp, hVp, h1, h2, h3⟩, ⟨Vm, hVm, g1, g2, g3⟩⟩
+  exact ⟨⟨⟨Vp, hVp⟩, h1, h2, h3⟩, ⟨⟨Vm, hVm⟩, g1, g2, g3⟩⟩
 
 /-- **Separating Theorem 2 (No intrinsic global entropy arrow from unitary dynamics alone):**
 For every `MadDogSystem` and every `UnitaryEvolution`, the global von Neumann entropy
-difference `S(ρ(t₂)) - S(ρ(t₁))` is identically `0` for all `t₁, t₂ : ℝ`. Deriving a
-thermodynamic arrow of time therefore requires an extra Past Hypothesis plus a coarse-graining
-or finite-memory cut. -/
+difference `S(ρ(t₂)) - S(ρ(t₁))` is identically `0` for all `t₁, t₂ : ℝ`. -/
 theorem unitary_evolution_no_intrinsic_arrow {ι : Type*} [Fintype ι] [DecidableEq ι]
     (sys : MadDogSystem ι) (ev : UnitaryEvolution ι) (t₁ t₂ : ℝ) :
     vonNeumannEntropy (evolvedState sys ev t₂) -
@@ -240,23 +243,8 @@ theorem unitary_evolution_no_intrinsic_arrow {ι : Type*} [Fintype ι] [Decidabl
     vonNeumannEntropy (unitaryConjDensity (ev.isUnitary t₁) sys.ρ₀) = 0
   linarith
 
-/-- **Separating Theorem 3 (Pairwise/bipartition cut pricing cannot reach `9/4`):**
-Every classical additive bipartition cut-pricing (`ClassicalCutPrice`, as in pairwise
-mutual-information graphs) obeys the Euclidean flat law (`costRatio = 2`) and strictly
-exceeds the branching tripod rate `dStar`, whereas Nine-Fourths' unit tripod attains
-`costRatio = 9/4`. -/
-theorem pairwise_cut_trapped_at_flat_ratio_two (c : ClassicalCutPrice)
-    (h₁ : 0 < c.w₁) (h₂ : 0 < c.w₂) (h₃ : 0 < c.w₃) :
-    c.toGeometry.costRatio = 2 ∧
-    OmegaBridge.dStar c.w₁ c.w₂ c.w₃ < c.toGeometry.sharedRate ∧
-    (tripodGeometry 1 1 1 one_pos one_pos one_pos).costRatio = (9 : ℝ) / 4 :=
-  ⟨(classicalCutPrice_isEuclideanFlat c).2,
-   (classicalCutPrice_cannot_branch c h₁ h₂ h₃).2,
-   unit_tripod_cost_ratio_eq_nine_fourths.2.2.1⟩
-
-/-- **Separating Theorem 4 (Hilbert-space postulates allow arbitrary qubit/spatial dimension `d`):**
-For every positive natural number `d`, there exists a valid `MadDogSystem (Fin (2 ^ d))`,
-so the minimal Hilbert-space postulates alone do not pin `d = 3`. -/
+/-- **Separating Theorem 3 (Hilbert-space postulates allow arbitrary qubit count `d`):**
+For every natural number `d`, there exists a valid `MadDogSystem (Fin (2 ^ d))`. -/
 theorem finite_hilbert_admits_all_dimensions (d : ℕ) :
     Nonempty (MadDogSystem (Fin (2 ^ d))) := by
   have hpos : 0 < 2 ^ d := Nat.two_pow_pos d
@@ -270,7 +258,7 @@ theorem finite_hilbert_admits_all_dimensions (d : ℕ) :
 /-- Instantiated ontology profile for Hilbert-space fundamentalism. -/
 def profile : OntologyProfile where
   name := "Hilbert-Space Fundamentalism (Mad-Dog Everettianism)"
-  citation := "Carroll & Singh (2019/2018); Cao, Carroll & Michalakis (2017); Cotler, Penington & Ranard (2019)"
+  citation := "Carroll & Singh (2019, What is Fundamental?); Cao, Carroll & Michalakis (2017); Cotler, Penington & Ranard (2019)"
   arena := .finiteHilbert
   upstreamOfSpacetime := true
   dynamics := .unitarySchrodinger

@@ -10,7 +10,7 @@ Formalises the core ontological commitments of wave-function realism in its stro
 published form:
 
 - **David Z. Albert (1996)**, *"Elementary Quantum Metaphysics"*, in J. T. Cushing,
-  A. Fine, and S. Goldstein (eds.), *Bohmian Mechanics and Quantum Mechanics: An Appraisal*
+  A. Fine, and S. Goldstein (eds.), *Bohmian Mechanics and Quantum Theory: An Appraisal*
   (Kluwer Academic Publishers, pp. 277–284).
 - **Alyssa Ney (2021)**, *The World in the Wave Function: A Metaphysics for Quantum Physics*
   (Oxford University Press).
@@ -28,12 +28,12 @@ published form:
    evolution is represented via `DiscreteWaveEvolution`).
 
 ## Summary of proved results
-- **Derived strengths:** `wfr_local_amplitude_nonneg`, `wfr_finrank_eq_three_mul`,
-  `hamiltonian_grouping_translation_invariant` (local separability in `3N`-space and
-  symmetry-based emergence of 3D manifest coordinates).
-- **Bridge to Nine-Fourths:** `bridge_3D_not_fundamental` (both frameworks derive 3D
-  manifest space from a strictly larger arena: `3N > 3` for `N ≥ 2` in WFR; cut-vs-whole
-  obstruction `Whole.cuts_do_not_fix_whole` in Nine-Fourths).
+- **Derived properties:** `wfr_local_amplitude_nonneg` (pointwise nonnegativity of `‖ψ(q)‖²`),
+  `wfr_finrank_eq_mul`, `wfr_finrank_three_and_strict_gt`, and
+  `hamiltonian_grouping_translation_invariant` (3D simultaneous translation invariance of
+  `totalPotential` from a 3D translation-invariant pairwise potential).
+- **Bridge to Nine-Fourths:** `bridge_3D_not_fundamental` (`Module.finrank ℝ (ConfigSpace N 3) > 3`
+  for `N ≥ 2` alongside Nine-Fourths' `Whole.cuts_do_not_fix_whole` for `n ≥ 2`).
 - **Separating theorems:**
   - `bare_config_space_regrouping_ambiguity` (`ConfigSpace 2 3 ≃ₗ[ℝ] ConfigSpace 3 2` and
     general `N₁ * d₁ = N₂ * d₂ → ConfigSpace N₁ d₁ ≃ₗ[ℝ] ConfigSpace N₂ d₂`: bare `ℝ^(3N)`
@@ -100,8 +100,8 @@ structure DiscreteWaveEvolution (Q : Type*) [Fintype Q] [DecidableEq Q] where
 
 /-! ## Section 1: What Wave-Function Realism Derives (Steelman) -/
 
-/-- **Local separability in `3N`-space:** the squared amplitude density `|ψ(q)|²` is well-defined
-locally at every single point `q` of `ConfigSpace N 3` and is nonnegative. -/
+/-- **Pointwise nonnegativity of `‖ψ(q)‖²`:** the squared-modulus density `localDensity q`
+at every configuration point `q : ConfigSpace N 3` is nonnegative. -/
 theorem wfr_local_amplitude_nonneg {N : ℕ} (wf : WaveFunctionField N 3)
     (q : ConfigSpace N 3) :
     0 ≤ wf.localDensity q := by

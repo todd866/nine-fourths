@@ -23,22 +23,23 @@ Formalises David Bohm's ontological proposal in its strongest published form:
    parameter without wave-function collapse.
 
 ## Summary of proved results
-- **Derived strengths:** `inkDrop_enfold_unfold_exact` (exact `n`-turn reversible enfoldment
-  and unfoldment), `explicate_projection_merges_enfolded_states` (many-to-one projection from
-  a larger enfolded whole into a smaller explicate order).
-- **Bridge to Nine-Fourths (closest structural cousin):** `toReversibleWhole` and `toFiniteCut`
-  construct a direct functor from `ImplicateOrder` plus a finite memory update rule to
-  `TimeFromReversibleWhole.ReversibleWhole` and `FiniteCut`, proving
-  `bridge_implicate_with_cut_recovers_overflow_and_landauer` (adding a finite memory and
-  Clausius's second law to Bohm's implicate order recovers Nine-Fourths' history overflow and
-  Landauer erasure floor).
+- **Algebraic consequences of `ImplicateOrder`:** `inkDrop_enfold_unfold_exact` (iterate
+  invertibility of the `Equiv` field `enfold : Ω ≃ Ω`), `explicate_projection_merges_enfolded_states`
+  (pigeonhole collision when `|E| < |Ω|`).
+- **Bridge to Nine-Fourths:** `toReversibleWhole` and `toFiniteCut` (definitions mapping
+  `ImplicateOrder` plus a finite memory update rule `u` to `TimeFromReversibleWhole.ReversibleWhole`
+  and `FiniteCut`), and `bridge_implicate_with_cut_recovers_forced_erasure` (for any `ImplicateOrder`
+  whose explicate observations generate unboundedly many histories under `O.enfold`,
+  `TimeFromReversibleWhole.forced_erasure` proves eventual non-injectivity of `foldHistory` and
+  non-injectivity of `Function.uncurry u`).
 - **Separating theorems:**
-  - `pure_enfoldment_zero_entropy_change` (reversible enfoldment preserves Shannon entropy
-    identically, so pure implicate/explicate flow produces no Landauer heat or time arrow).
-  - `implicate_admits_arbitrary_explicate_dim` (valid implicate orders exist for every
-    explicate spatial dimension `d : ℕ`, so the framework does not pin `d = 3` or `9/4`).
-  - `pilot_wave_global_clock_conflicts_with_lorentz_boosts` (any boost-invariant global
-    foliation clock is ruled out by `Simultaneity.no_central_clock`).
+  - `pure_enfoldment_zero_entropy_change` (for any finite `Ω` and `p : ProbDist Ω`, applying
+    `O.enfold` changes Shannon entropy by `0`).
+  - `implicate_admits_arbitrary_explicate_dim` (`ImplicateOrder (Fin d → ℝ) (Fin d → ℝ)` is
+    inhabited for every `d : ℕ`).
+  - `pilot_wave_no_boost_invariant_foliation` (an injective `PilotWaveGuidance.trajectory`
+    cannot be pulled back along a strictly time-ordering foliation `τ : Event → ℝ` to a
+    Lorentz-boost-invariant spacetime configuration assignment).
 -/
 
 namespace Unification.Rivals.BohmImplicateOrder
@@ -73,9 +74,10 @@ structure PilotWaveGuidance (Q : Type*) where
 
 /-! ## Section 1: What Bohm's Implicate Order Derives (Steelman) -/
 
-/-- **Bohm's ink-drop-in-glycerine theorem (`inkDrop_enfold_unfold_exact`):**
-Enfolding any state `w : Ω` by `n` turns of `O.enfold` and then reversing by `n` turns of
-`O.unfold` recovers `w` and its explicate appearance identically. -/
+/-- **Iterate invertibility of `O.enfold` (`inkDrop_enfold_unfold_exact`):**
+Because `O.enfold : Ω ≃ Ω` is an equivalence with inverse `O.unfold = O.enfold.symm`,
+iterating `n` steps of `O.enfold` followed by `n` steps of `O.unfold` recovers `w` and
+`O.explicate w` identically. -/
 theorem inkDrop_enfold_unfold_exact {Ω E : Type*} (O : ImplicateOrder Ω E) (n : ℕ) (w : Ω) :
     O.unfold^[n] (O.enfold^[n] w) = w ∧
     O.explicate (O.unfold^[n] (O.enfold^[n] w)) = O.explicate w := by
@@ -119,26 +121,23 @@ def ImplicateOrder.toFiniteCut {Ω E M : Type*} [Fintype M]
   obs := O.explicate
   u := u
 
-/-- **Bridge (`bridge_implicate_with_cut_recovers_overflow_and_landauer`):**
-Bohm's implicate/explicate split maps directly into Nine-Fourths' whole/cut architecture:
-once equipped with a finite memory `M` whose capacity is exceeded by `T`-step explicate
-histories (`|M| < |E|^T`) and a thermal bath obeying Clausius's second law, history
-collisions are forced (`Premises.P'.forced`) and erasing a uniform bit pays at least
-`k_B T ln 2` (`Landauer.landauer_bit_erasure`). -/
-theorem bridge_implicate_with_cut_recovers_overflow_and_landauer
-    {Ω E M : Type*} [Fintype E] [Fintype M]
-    (O : ImplicateOrder Ω E) (u : M → E → M) {T : ℕ}
-    (encode : Coherence.History E T → M)
-    (overflow : Fintype.card M < Fintype.card E ^ T)
-    (bath : ThermalBath) (b₀ : Bool)
-    (P : ThermodynamicProcess (Ω := Bool) bath)
-    (hinit : P.initial = ProbDist.uniformBit)
-    (hfinal : P.final = ProbDist.pointMass b₀) :
-    (O.toReversibleWhole.T = O.enfold) ∧
-    ((O.toFiniteCut u).obs = O.explicate) ∧
-    (∃ h₁ h₂ : Coherence.History E T, encode h₁ = encode h₂ ∧ h₁ ≠ h₂) ∧
-    (bath.kT * Real.log 2 ≤ P.heat) :=
-  ⟨rfl, rfl, Premises.P'.forced encode overflow, landauer_bit_erasure P b₀ hinit hfinal⟩
+/-- **Bridge (`bridge_implicate_with_cut_recovers_forced_erasure`):**
+Equipping Bohm's `ImplicateOrder Ω E` with a finite memory `M` and update rule `u : M → E → M`
+yields `O.toReversibleWhole` and `O.toFiniteCut u`. Whenever the explicate observations under
+`O.enfold` realize unboundedly many histories (`RichHistory O.toReversibleWhole (O.toFiniteCut u)`),
+`TimeFromReversibleWhole.forced_erasure` forces eventual non-injectivity of `foldHistory` on
+realized explicate histories and non-injectivity of `Function.uncurry u`. -/
+theorem bridge_implicate_with_cut_recovers_forced_erasure
+    {Ω E M : Type*} [Fintype M] [Nonempty M]
+    (O : ImplicateOrder Ω E) (u : M → E → M) (m₀ : M)
+    (hRich : RichHistory O.toReversibleWhole (O.toFiniteCut u)) :
+    (∃ t₀ : ℕ, ∀ t ≥ t₀,
+      ¬ Set.InjOn (foldHistory (O.toFiniteCut u) m₀)
+          (realizedHistories O.toReversibleWhole (O.toFiniteCut u) t) ∧
+      ¬ Function.Injective (recordAt O.toReversibleWhole (O.toFiniteCut u) m₀ t)) ∧
+    ¬ Function.Injective (Function.uncurry u) := by
+  have h := TimeFromReversibleWhole.forced_erasure O.toReversibleWhole (O.toFiniteCut u) m₀ hRich
+  exact ⟨h.1, h.2.2.1⟩
 
 /-! ## Section 3: Separating Theorems -/
 
@@ -160,14 +159,20 @@ theorem implicate_admits_arbitrary_explicate_dim (d : ℕ) :
     Nonempty (ImplicateOrder (Fin d → ℝ) (Fin d → ℝ)) :=
   ⟨{ enfold := Equiv.refl _, explicate := id }⟩
 
-/-- **Separating Theorem 3 (Pilot-wave preferred foliation vs. Lorentz boost invariance):**
-Bohm's 1952 guidance trajectory uses a single global time parameter `t : ℝ`; in 1+1
-Minkowski spacetime no boost-invariant global central clock exists
-(`Simultaneity.no_central_clock`), so pilot-wave guidance must break fundamental Lorentz
-symmetry at the level of the preferred foliation. -/
-theorem pilot_wave_global_clock_conflicts_with_lorentz_boosts :
-    IsEmpty Simultaneity.GlobalCentralClock :=
-  Simultaneity.no_central_clock
+/-- **Separating Theorem 3 (Non-repeating pilot-wave trajectory vs. Lorentz boost invariance):**
+If a `PilotWaveGuidance Q` has an injective trajectory `G.trajectory : ℝ → Q`, then there is
+no strictly time-ordering foliation `τ : Simultaneity.Event → ℝ` whose pullback
+`e ↦ G.trajectory (τ e)` is invariant under all 1+1 Lorentz boosts (since injectivity forces
+`τ` itself to be a `Simultaneity.GlobalCentralClock`, contradicting `Simultaneity.no_central_clock`). -/
+theorem pilot_wave_no_boost_invariant_foliation {Q : Type*}
+    (G : PilotWaveGuidance Q) (hInj : Function.Injective G.trajectory) :
+    ¬ ∃ τ : Simultaneity.Event → ℝ,
+        (∀ v : Simultaneity.Velocity, ∀ e : Simultaneity.Event,
+          G.trajectory (τ (Simultaneity.boost v e)) = G.trajectory (τ e)) ∧
+        (∀ x t₁ t₂ : ℝ, t₁ < t₂ → τ (t₁, x) < τ (t₂, x)) := by
+  rintro ⟨τ, hboost, hord⟩
+  exact Simultaneity.no_central_clock.false
+    ⟨τ, fun v e => hInj (hboost v e), hord⟩
 
 /-- Instantiated ontology profile for Bohm's Implicate Order. -/
 def profile : OntologyProfile where

@@ -11,25 +11,25 @@ import Unification.TripodRecord
 /-!
 # Common Ontological Interface and Nine-Fourths Baseline
 
-Defines the shared comparison interface (`OntologyProfile`, `Verdict`, `CertifiedVerdict`,
-`RivalScoreRow`) used to compile rival foundational ontologies inside one audited Lean 4
-framework and compare them by what they assume and what they derive.
+Defines the shared descriptive taxonomy (`OntologyProfile`, `Verdict`) and theorem-backed
+comparison wrapper (`CertifiedVerdict`, `RivalScoreRow`) used to compile rival foundational
+ontologies inside one audited Lean 4 framework.
 
-Every ontology supplies five explicit interface fields:
-1. **Upstream arena** (`arena`, `upstreamOfSpacetime`): the fundamental substrate and whether
-   spacetime is derived downstream of it or presupposed.
-2. **Dynamics** (`dynamics`): the fundamental evolution or structural relation on the arena.
-3. **Spacetime and time order** (`spacetimeOrigin`, `derivesTimeArrowFromRecords`): how
-   spatial/temporal order arises and whether the arrow of time follows from record-making.
-4. **Measurement and records** (`recordMechanism`, `derivesLandauerRecordCost`): how
-   definite records arise and whether writing them carries a derived Landauer heat floor.
-5. **Predictions and pins** (`pins`): concrete structural or quantitative laws derived
-   within the framework.
+`OntologyProfile` records five descriptive metadata axes (catalogue fields only — never used
+as premises for "meta-theorems"):
+1. **Upstream arena** (`arena`, `upstreamOfSpacetime`): descriptive classification of the
+   fundamental substrate.
+2. **Dynamics** (`dynamics`): descriptive classification of the evolution or structural law.
+3. **Spacetime and time order** (`spacetimeOrigin`, `derivesTimeArrowFromRecords`): descriptive
+   summary of how spatial/temporal order enters.
+4. **Measurement and records** (`recordMechanism`, `derivesLandauerRecordCost`): descriptive
+   summary of how records enter.
+5. **Predictions and pins** (`pins`): descriptive list of published programme targets.
 
-Each verdict in `Unification.Rivals.Compare` is bundled with a proved Lean proposition
-(`CertifiedVerdict`) certifying the mathematical agreement, bridge, strength, or separation.
-No global postulates are introduced; every physical hypothesis enters as an explicit structure
-field.
+Every substantive comparison lives in the proved Lean propositions of `Unification.Rivals.*`
+and `Unification.Rivals.Compare` (`CertifiedVerdict.claim` / `CertifiedVerdict.proof`), whose
+prose `summary` matches the proved `Prop`. No global postulates are introduced; every domain
+hypothesis enters as an explicit structure field.
 -/
 
 namespace Unification.Rivals
@@ -218,21 +218,23 @@ structure CertifiedVerdict where
   /-- Machine-checked proof of `claim`. -/
   proof : claim
 
-/-- Full five-axis theorem-backed scoreboard row comparing one rival against Nine-Fourths. -/
+/-- Full five-axis theorem-backed scoreboard row comparing one rival against Nine-Fourths.
+An axis is `some v` iff a Lean theorem genuinely involving this rival's structure backs the
+cell; `none` records honestly that no native structure/theorem is formalised on that axis. -/
 structure RivalScoreRow where
-  /-- The rival's instantiated ontology profile. -/
+  /-- The rival's descriptive ontology profile (metadata only). -/
   profile : OntologyProfile
   /-- Axis 1 comparison: upstream arena. -/
-  arenaVerdict : CertifiedVerdict
+  arenaVerdict : Option CertifiedVerdict
   /-- Axis 2 comparison: dynamics. -/
-  dynamicsVerdict : CertifiedVerdict
+  dynamicsVerdict : Option CertifiedVerdict
   /-- Axis 3 comparison: spacetime and time order. -/
-  spacetimeVerdict : CertifiedVerdict
+  spacetimeVerdict : Option CertifiedVerdict
   /-- Axis 4 comparison: measurement and records. -/
-  recordVerdict : CertifiedVerdict
+  recordVerdict : Option CertifiedVerdict
   /-- Axis 5 comparison: predictions and pins. -/
-  predictionsVerdict : CertifiedVerdict
-  /-- Explicit bridge or rival strength (steelman discipline: never empty rhetoric). -/
+  predictionsVerdict : Option CertifiedVerdict
+  /-- Explicit bridge or rival strength backed by a theorem on the rival's structure. -/
   rivalStrengthOrBridge : CertifiedVerdict
 
 /-! ## Nine-Fourths Baseline Profile and Certified Core Theorems -/
@@ -256,20 +258,24 @@ def nineFourthsProfile : OntologyProfile where
     , .bornRuleFromEffects
     ]
 
-/-- **Nine-Fourths Baseline Theorem Bundle:** collects the five audited core capabilities
-of the Nine-Fourths ontology directly from the existing library (`Whole.CutsVsWhole`,
-`InfiniteWhole`, `Simultaneity`, `Landauer`, `MeasurementAsErasure`,
-`EntanglementSharedStructure`, `TripodRecord`, `Jacobson`):
-1. **Upstream whole:** infinite matrix multiplication has infinite separated border rank,
-   and finite `n × n` matrix cuts (`n ≥ 2`) never determine the whole.
-2. **No free central clock:** 1+1 Minkowski boosts forbid any boost-invariant global clock.
-3. **Record erasure price:** erasing a uniform bit under Clausius's second law dissipates
-   at least `k_B T ln 2`.
-4. **Cut-relativity and branching ratio `9/4`:** classical additive cuts are trapped at flat
-   ratio `2`, while the unit branching tripod attains `9/4` and computation-side criteria
-   uniquely pin `d = 3`.
-5. **Horizon gravity:** local Rindler Clausius balance in `d ≥ 3` is equivalent to Einstein's
-   field equation with Newton's constant `G_N = 1 / (4 ħ η)`. -/
+/-- **Nine-Fourths Baseline Theorem Bundle:** collects eight audited theorems directly from
+the existing library (`Whole.CutsVsWhole`, `InfiniteWhole`, `Simultaneity`, `Landauer`,
+`TripodRecord`, `Jacobson`):
+1. `InfiniteWhole.infMatMulLaw_borderRank_eq_top`: infinite matrix multiplication has separated
+   border rank `⊤`.
+2. `Whole.cuts_do_not_fix_whole`: for `n ≥ 2`, no factorised `n²`-cut reproduces `n × n` matrix
+   multiplication.
+3. `Simultaneity.no_central_clock`: `IsEmpty Simultaneity.GlobalCentralClock` in 1+1 Minkowski
+   spacetime.
+4. `Landauer.landauer_bit_erasure`: erasing a uniform bit under Clausius's second law satisfies
+   `bath.kT * Real.log 2 ≤ P.heat`.
+5. `TripodRecord.unit_tripod_cost_ratio_eq_nine_fourths`: the unit branching tripod has
+   `costRatio = 9 / 4`.
+6. `TripodRecord.classicalCutPrice_isEuclideanFlat`: every `ClassicalCutPrice` has `costRatio = 2`.
+7. `TripodRecord.computation_singles_out_three`: for `d ≥ 2`, `kCycleRatio d = 9 / 4 ↔ d = 3`.
+8. `Jacobson.clausius_iff_einstein_standard`: for `d ≥ 3` and any `SpacetimeHorizonField`,
+   local null-horizon Clausius balance is equivalent to Einstein's field equation with
+   `G_N = 1 / (4 ħ η)`. -/
 theorem nineFourths_core_capabilities :
     (InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw = ⊤) ∧
     (∀ (n : ℕ), 2 ≤ n →
