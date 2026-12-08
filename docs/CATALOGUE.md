@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **517 files**, **12,960 theorems and lemmas**, **294,611 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **522 files**, **13,051 theorems and lemmas**, **297,615 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 302 files, 8,865 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 307 files, 8,956 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (302 files, 8,865 theorems/lemmas, 201,793 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (307 files, 8,956 theorems/lemmas, 204,792 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -213,6 +213,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Moonshine/McKay.lean`](../lean/mathlib/Unification/Moonshine/McKay.lean) (9 theorems) — Identity traces, published moonshine inputs, and elementary partition growth.
 - [`Moonshine/NineFourthsGraded.lean`](../lean/mathlib/Unification/Moonshine/NineFourthsGraded.lean) (7 theorems) — The nine-fourths law as coefficient growth of a graded count.
 - [`MovingSurfaceArrow.lean`](../lean/mathlib/Unification/MovingSurfaceArrow.lean) (20 theorems) — Arrow of Time as a Moving Surface & Viscosity as Stosszahlansatz Erasure — Formalizes the moving-surface arrow of time and kinetic-theory viscosity bridge:
+- [`Multicellular/Ageing.lean`](../lean/mathlib/Unification/Multicellular/Ageing.lean) (11 theorems) — Ageing: Loss of Multiscale Complexity, Lagging Markers, and Two-Sided Immunosenescence — Formalizes organismal ageing as the time-evolution instance of multiscale complexity loss with buffered, lagging...
+- [`Multicellular/ComplexityProfile.lean`](../lean/mathlib/Unification/Multicellular/ComplexityProfile.lean) (33 theorems) — Multiscale Complexity Profiles and Coarse-Graining — General mathematical theory of multiscale complexity profiles via non-overlapping coarse-graining, empirical dispersion, and multiscale Sample Entropy...
+- [`Multicellular/Contract.lean`](../lean/mathlib/Unification/Multicellular/Contract.lean) (20 theorems) — The Multicellular Contract: Cooperation, Cheating, and Integrated Surveillance — Formalizes the multicellular contract as a multi-level conflict between cell-level private replication and organism-level...
+- [`Multicellular/HonestLimit.lean`](../lean/mathlib/Unification/Multicellular/HonestLimit.lean) (6 theorems) — The Honest Limit Theorem: Every Computable Complexity Measure Is a Readout — States and proves — as a theorem, not a caveat — the fundamental limit of every computable finite-precision complexity measure, tied...
+- [`Multicellular/Surveillance.lean`](../lean/mathlib/Unification/Multicellular/Surveillance.lean) (21 theorems) — Surveillance as Physics: Kinetic Proofreading, Interactive Probing, and Graceful Degradation — Formalizes the physics of multicellular surveillance across three coupled mechanisms:
 - [`NearThreshold.lean`](../lean/mathlib/Unification/NearThreshold.lean) (33 theorems) — Near-Threshold Computing, Coarse-Graining Cuts, and Weak-Field Coupling — This module develops the cut-and-register theory of registration thresholds on a single reversible whole...
 - [`NestedPulse.lean`](../lean/mathlib/Unification/NestedPulse.lean) (55 theorems) — Nested Oscillation Pulses, Dimensional Squeeze, and Slow-Band Time Grain — This module extends `Unification.AlignmentArrow` to a multi-band nested oscillator hierarchy...
 - [`NeuroMeasure.lean`](../lean/mathlib/Unification/NeuroMeasure.lean) (94 theorems) — Measurement Layer for Multiscale Neural and Imaging Dimensionality Tests — This module formalizes the mathematical properties of the measurement operators and statistical controls for human 3T fast multiband...
@@ -406,7 +411,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,382 lines.)
+Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,387 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.

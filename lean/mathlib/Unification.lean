@@ -261,3 +261,8 @@ import Unification.Complexity.Tracking
 import Unification.Complexity.Shattering
 import Unification.OpenAI94.Ports
 import Unification.OpenAI94.Section4Chain
+import Unification.Multicellular.ComplexityProfile
+import Unification.Multicellular.Contract
+import Unification.Multicellular.Surveillance
+import Unification.Multicellular.Ageing
+import Unification.Multicellular.HonestLimit
