@@ -242,8 +242,10 @@ structure UnclockedMindPremise (CausalState Readout : Type*) where
       (arrival-order / relative-timing sensitivity not captured by the record). -/
   timing_sensitive : ∃ x y : CausalState, readout x = readout y ∧ readout (evolve x) ≠ readout (evolve y)
 
-/-- Under `UnclockedMindPremise`, no function of the instantaneous readout alone
-determines the next readout of the unclocked system. -/
+/-- Direct contrapositive restatement of `P.timing_sensitive` (CONDITIONAL on
+`UnclockedMindPremise`): because `P.timing_sensitive` already supplies two causal
+states with equal readout and unequal next readout, no function `Readout → Readout`
+can predict `P.readout (P.evolve x)` from `P.readout x`. -/
 theorem unclocked_mind_not_closed_under_readout {CausalState Readout : Type*}
     (P : UnclockedMindPremise CausalState Readout) :
     ¬ ∃ f : Readout → Readout, ∀ x : CausalState, P.readout (P.evolve x) = f (P.readout x) := by
@@ -253,19 +255,24 @@ theorem unclocked_mind_not_closed_under_readout {CausalState Readout : Type*}
   rw [hf x, hf y, hxy]
 
 /-- **Named Premise (Paper Sections 4.2 & 4.3 — Moderate-Dimensional Clocked Transformer):**
-a transformer occupies a clocked regime with a large countable residual stream (`dim`)
-and synchronous step updates; whether its combinatorics hold a "frozen form" of an idea
-is explicitly left open (`frozenIdeaOpen` is not asserted as either true or false). -/
+a transformer occupies a clocked regime with a large countable residual stream
+(`residualDim`) and synchronous step updates; whether its combinatorics hold a
+"frozen form" of an idea is deliberately omitted from this interface. -/
 structure TransformerClockedPremise (State : Type*) where
   system : ClockedSystem State
   residualDim : ℕ
   residualDim_pos : 0 < residualDim
 
-/-- Bundled theorem uniting the four `nine-fourths` results behind Paper Section 3.3
-("The root is time"): (1) no free global central clock, (2) unclocked off-diagonal
-entries are non-invariant and invariants factor through cycles, (3) clocked single-part
-laws are `PartByPart` while unclocked matrix multiplication `CarriesWhole`, and
-(4) any positive delay window has an infinite-dimensional continuous history space. -/
+/-- Bundled theorem uniting four `TimeRoot` results behind Paper Section 3.3
+("The root is time"):
+(1) no boost-invariant global central clock in 1+1 Minkowski space (`IsEmpty GlobalCentralClock`),
+(2) no boost-invariant global central clock in 1+3 Minkowski space,
+(3) unclocked matrix multiplication `matMulLaw n` satisfies `CarriesWhole` (`n ≥ 2`), and
+(4) any positive delay window `[-τ, 0]` (`τ > 0`) has an infinite-dimensional continuous
+history space `C(DelayWindow τ, ℝ)`.
+(Cycle-only invariance of unclocked pair data and `PartByPart` reduction of clocked
+single-part laws are proved separately above in `unclocked_invariants_are_cycles` and
+`clocked_law_is_partByPart`.) -/
 theorem time_root_bundle {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ) :
     IsEmpty GlobalCentralClock ∧
     (¬ ∃ f : Event4 → ℝ,
