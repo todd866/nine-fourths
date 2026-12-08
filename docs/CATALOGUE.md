@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **517 files**, **12,960 theorems and lemmas**, **294,611 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **518 files**, **13,018 theorems and lemmas**, **295,288 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 302 files, 8,865 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 303 files, 8,923 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (302 files, 8,865 theorems/lemmas, 201,793 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (303 files, 8,923 theorems/lemmas, 202,469 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -77,6 +77,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Anthro/Price.lean`](../lean/mathlib/Unification/Anthro/Price.lean) (53 theorems) — The Price Equation and Multilevel Selection — Exact finite-population identities for evolutionary change in a trait, following:
 - [`AreaCollision.lean`](../lean/mathlib/Unification/AreaCollision.lean) (3 theorems) — Collisions at the area budget — Reading. Gravity's area budget forces collisions at large scale. The fibres of the record map are the collision classes that form the code the region can hold.
 - [`BathLeak.lean`](../lean/mathlib/Unification/BathLeak.lean) (35 theorems) — BathLeak: a shadow coupled to a large bath loses energy at a rate set by coupling, not friction — The whole is infinite-dimensional; what we observe is a finite shadow.
+- [`BitFromIt/FiniteLifts.lean`](../lean/mathlib/Unification/BitFromIt/FiniteLifts.lean) (58 theorems) — Finite Lifts vs the Infinite-Dimensional Whole — Every finite stage in a tower of finite-dimensional lifts inside an infinite-dimensional space stays strictly finite-dimensional, and the first infinite ordinal...
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
 - [`BoxForm.lean`](../lean/mathlib/Unification/BoxForm.lean) (29 theorems) — The Box Isoperimetric Form `S² / (16 V)` and Dimensional Record Counts — This module formalizes the closed geometric form of OpenAI's exact rectangular matrix-multiplication exponent and compares its `d`-cube...
@@ -406,7 +407,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,382 lines.)
+Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,383 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.
