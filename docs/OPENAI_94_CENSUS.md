@@ -5,7 +5,6 @@
 - **Preprint:** OpenAI, *The matrix multiplication exponent is nine fourths*, 24 November 2026 edition, 111 pp., 27 sections, 48 numbered theorem-like statements.
   - Repository URL: <https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf>
   - LaTeX source bundle: `build/*.tex` (28 `.tex` files, all included via `main.tex`) and `build/references.bib`.
-  - Local archival copy (outside this repository): `~/.local/state/openai-94/` (checksums in `~/.local/state/openai-94/checksums.txt`).
   - `paper.pdf` SHA-256: `ddde9ab7755596c6f0210c148985f9761f2c291582e4d0a045987ad1766e5a01`
   - `README.md` SHA-256: `c83864717e5f42acbbef76c7a17a4a8a9ead8df9d07f7701e4a70eb97e127834`
   - `build/obstruction.tex` SHA-256: `278bc0cd9fb9697056bcbd3cbefede89d07d965af83cb72a160ffb25f121dfa`
