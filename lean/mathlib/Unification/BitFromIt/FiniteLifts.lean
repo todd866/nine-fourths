@@ -22,6 +22,10 @@ into `ℓ²(ℕ, ℝ)` is meagre.
   `stage_ne_top_of_infiniteDimensional`, `finiteStage_finiteDimensional`,
   `finiteStage_ne_top`, `omega0_isSuccLimit`, `omega0_not_isSucc`,
   `T1_no_stage_is_whole`.
+- **T2 (Indistinguishable)**: `tendsto_finiteTrunc`, `dense_finiteLiftUnion`,
+  `dense_finiteLiftSubmodule`, `dense_finitelySupported`,
+  `finite_stage_matches_readouts_normed`, `finite_stage_matches_readouts`,
+  `T2_indistinguishable`.
 -/
 
 namespace Unification.BitFromIt.FiniteLifts
@@ -291,5 +295,85 @@ theorem T1_no_stage_is_whole {𝕜 E : Type*} [DivisionRing 𝕜]
   ⟨fun n => stage_ne_top_of_infiniteDimensional hinf (V n),
    omega0_isSuccLimit,
    omega0_not_isSucc⟩
+
+/-! ## Section 2: T2 — Indistinguishable Under Every Finite Readout -/
+
+/-- The finite truncations `finiteTrunc n x` converge in `ℓ²(ℕ, ℝ)` norm to `x`. -/
+theorem tendsto_finiteTrunc (x : l2) :
+    Tendsto (fun n : ℕ => finiteTrunc n x) atTop (𝓝 x) := by
+  have hsum : HasSum (fun i : ℕ => (x i) • stdBasis i) x := by
+    have h := lp.hasSum_single (by norm_num : (2 : ENNReal) ≠ ⊤) x
+    convert h using 1
+    funext i
+    exact smul_stdBasis i (x i)
+  exact hsum.tendsto_sum_nat
+
+/-- The union of all finite lift stages is dense in `ℓ²(ℕ, ℝ)`. -/
+theorem dense_finiteLiftUnion : Dense finiteLiftUnion := by
+  intro x
+  exact mem_closure_of_tendsto (tendsto_finiteTrunc x)
+    (Eventually.of_forall fun n => Set.mem_iUnion.mpr ⟨n, finiteTrunc_mem_finiteStage n x⟩)
+
+/-- The span of the standard basis is dense in `ℓ²(ℕ, ℝ)`. -/
+theorem dense_finiteLiftSubmodule : Dense (finiteLiftSubmodule : Set l2) := by
+  rw [← finiteLiftUnion_eq_span]
+  exact dense_finiteLiftUnion
+
+/-- The finitely supported sequences are dense in `ℓ²(ℕ, ℝ)`. -/
+theorem dense_finitelySupported : Dense finitelySupported := by
+  rw [← finiteLiftUnion_eq_finitelySupported]
+  exact dense_finiteLiftUnion
+
+/-- General finite-readout indistinguishability: if `S` is dense in a normed space `E`, then
+    for every `x ∈ E`, every `ε > 0`, and every finite family `Φ` of continuous linear readouts
+    into a normed space `F`, some `y ∈ S` matches all readouts of `x` within `ε`. -/
+theorem exists_mem_matching_readouts_of_dense {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {S : Set E} (hS : Dense S)
+    (x : E) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (E →L[𝕜] F)) :
+    ∃ y ∈ S, ∀ φ ∈ Φ, ‖φ x - φ y‖ < ε := by
+  let U : Set E := ⋂ φ ∈ (Φ : Set (E →L[𝕜] F)), {y : E | ‖φ x - φ y‖ < ε}
+  have hU_open : IsOpen U := by
+    refine Φ.finite_toSet.isOpen_biInter fun φ _ => ?_
+    exact isOpen_lt (continuous_const.sub φ.continuous).norm continuous_const
+  have hxU : x ∈ U := by
+    simp only [U, Set.mem_iInter, Finset.mem_coe, Set.mem_ofPred_eq, sub_self, norm_zero]
+    intro _ _
+    exact hε
+  rcases hS.inter_open_nonempty U hU_open ⟨x, hxU⟩ with ⟨y, hyU, hyS⟩
+  refine ⟨y, hyS, fun φ hφ => ?_⟩
+  have := Set.mem_iInter₂.mp hyU φ (Finset.mem_coe.mpr hφ)
+  exact this
+
+/-- Every finite collection of continuous linear readouts (into any real normed space `F`) of
+    any point `x ∈ ℓ²(ℕ, ℝ)` is matched within `ε` by a point at some finite lift stage `n`. -/
+theorem finite_stage_matches_readouts_normed {F : Type*}
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    (x : l2) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (l2 →L[ℝ] F)) :
+    ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, ‖φ x - φ y‖ < ε := by
+  rcases exists_mem_matching_readouts_of_dense dense_finiteLiftUnion x hε Φ with ⟨y, hy, hmatch⟩
+  rcases Set.mem_iUnion.mp hy with ⟨n, hyn⟩
+  exact ⟨n, y, hyn, hmatch⟩
+
+/-- Every finite collection of continuous linear functionals on `ℓ²(ℕ, ℝ)` evaluated at any
+    point `x ∈ ℓ²(ℕ, ℝ)` is matched within `ε` by a point at some finite lift stage `n`. -/
+theorem finite_stage_matches_readouts
+    (x : l2) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (l2 →L[ℝ] ℝ)) :
+    ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε := by
+  simpa only [Real.norm_eq_abs] using finite_stage_matches_readouts_normed x hε Φ
+
+/-- **T2 (Indistinguishable)**: The union of the finite lift stages (equivalently the span of
+    the standard basis or the finitely supported sequences) is dense in `ℓ²(ℕ, ℝ)`, and for
+    every `x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite set `Φ` of continuous linear
+    readouts, some finite-stage point matches all readouts of `x` within `ε`. -/
+theorem T2_indistinguishable :
+    Dense finiteLiftUnion ∧
+    Dense (finiteLiftSubmodule : Set l2) ∧
+    Dense finitelySupported ∧
+    (∀ (x : l2) (ε : ℝ), 0 < ε → ∀ (Φ : Finset (l2 →L[ℝ] ℝ)),
+      ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε) :=
+  ⟨dense_finiteLiftUnion, dense_finiteLiftSubmodule, dense_finitelySupported,
+   fun x _ hε Φ => finite_stage_matches_readouts x hε Φ⟩
 
 end Unification.BitFromIt.FiniteLifts
