@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **539 files**, **13,253 theorems and lemmas**, **305,305 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **555 files**, **13,612 theorems and lemmas**, **314,867 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 324 files, 9,158 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 340 files, 9,517 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (324 files, 9,158 theorems/lemmas, 212,465 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (340 files, 9,517 theorems/lemmas, 222,022 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -77,6 +77,15 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Anthro/Price.lean`](../lean/mathlib/Unification/Anthro/Price.lean) (53 theorems) — The Price Equation and Multilevel Selection — Exact finite-population identities for evolutionary change in a trait, following:
 - [`AreaCollision.lean`](../lean/mathlib/Unification/AreaCollision.lean) (3 theorems) — Collisions at the area budget — Reading. Gravity's area budget forces collisions at large scale. The fibres of the record map are the collision classes that form the code the region can hold.
 - [`BathLeak.lean`](../lean/mathlib/Unification/BathLeak.lean) (35 theorems) — BathLeak: a shadow coupled to a large bath loses energy at a rate set by coupling, not friction — The whole is infinite-dimensional; what we observe is a finite shadow.
+- [`BitFromIt/CertificationVsDigestion.lean`](../lean/mathlib/Unification/BitFromIt/CertificationVsDigestion.lean) (12 theorems) — Target 3: Certification versus Digestion — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
+- [`BitFromIt/FiniteLifts.lean`](../lean/mathlib/Unification/BitFromIt/FiniteLifts.lean) (58 theorems) — Finite Lifts vs the Infinite-Dimensional Whole — Every finite stage in a tower of finite-dimensional lifts inside an infinite-dimensional space stays strictly finite-dimensional, and the first infinite ordinal...
+- [`BitFromIt/GrokkingResonance.lean`](../lean/mathlib/Unification/BitFromIt/GrokkingResonance.lean) (15 theorems) — Target 5: Grokking as Resonance — Modular Addition via Phase Characters — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*).
+- [`BitFromIt/IncompletenessExtender.lean`](../lean/mathlib/Unification/BitFromIt/IncompletenessExtender.lean) (12 theorems) — Target 6: Incompleteness, the Extender, and Record Unpredictability — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*).
+- [`BitFromIt/InformationVsIdea.lean`](../lean/mathlib/Unification/BitFromIt/InformationVsIdea.lean) (24 theorems) — Target 1: Information versus Idea — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.2, 3.4, and 4.3.
+- [`BitFromIt/MeasurabilityHorizon.lean`](../lean/mathlib/Unification/BitFromIt/MeasurabilityHorizon.lean) (20 theorems) — Target 4: The Measurability Horizon — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 3.1, 3.2, and 3.3, together with the physical resource horizon...
+- [`BitFromIt/ProofIrrelevance.lean`](../lean/mathlib/Unification/BitFromIt/ProofIrrelevance.lean) (19 theorems) — Target 2: Proof Irrelevance — The Gear Train in Lean's Own Kernel — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, and 6.
+- [`BitFromIt/TimeRoot.lean`](../lean/mathlib/Unification/BitFromIt/TimeRoot.lean) (15 theorems) — Target 7: The Root Is Time — Clocked versus Relational Timing — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.3, and 4.1–4.3.
+- [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — Aggregates the seven audited Lean 4 + Mathlib modules accompanying the paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
 - [`BoxForm.lean`](../lean/mathlib/Unification/BoxForm.lean) (29 theorems) — The Box Isoperimetric Form `S² / (16 V)` and Dimensional Record Counts — This module formalizes the closed geometric form of OpenAI's exact rectangular matrix-multiplication exponent and compares its `d`-cube...
@@ -227,6 +236,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OmegaUpper.lean`](../lean/mathlib/Unification/OmegaUpper.lean) (20 theorems) — Constructive Upper Bound `ω ≤ 9/4` in Our Spine (Rafael Pass, arXiv:2610.28627) — This module turns the **upper half** of `Unification.RootNineFourths.ExternalOmegaNineFourths` into an unconditional theorem in...
 - [`OneInterface.lean`](../lean/mathlib/Unification/OneInterface.lean) (59 theorems) — One Self-Similar Interface vs. Two-Interface Breaks (Discharging Residual H1'') — This module discharges residual hypothesis **H1''** (`IsUniformExcess`) via a self-similar single-interface cycle and...
 - [`OnsagerFlux.lean`](../lean/mathlib/Unification/OnsagerFlux.lean) (99 theorems) — The Energy-Conserving Half of Onsager's Conjecture in Fourier / Shell Flux Form — This module formalises in Lean the Fourier / Littlewood–Paley shell-flux proof of the energy-conserving half of Onsager's...
+- [`OpenAI94/Candidates.lean`](../lean/mathlib/Unification/OpenAI94/Candidates.lean) (9 theorems) — OpenAI 9/4 Preprint: Remaining Category (d) Candidate Statements — This module provides formal open-proposition statements (`def ... : Prop`, with zero postulates and zero proof shortcuts) for every remaining...
+- [`OpenAI94/ElementDistinctness.lean`](../lean/mathlib/Unification/OpenAI94/ElementDistinctness.lean) (33 theorems) — OpenAI 9/4 Preprint: Element Distinctness and Trivalent Tensor Networks — This module formalizes the definitions and open proposition statements for **Theorem 2.2** (*Volume of list distinctness*) of OpenAI's...
 - [`OpenAI94/Ports.lean`](../lean/mathlib/Unification/OpenAI94/Ports.lean) (28 theorems) — The Ports Property in OpenAI's 9/4 Preprint — This module formalizes the exact definition of a class of Hadamard (complete `CAT(0)`) spaces or a field **having ports** from OpenAI's companion preprints `[oaG]`...
 - [`OpenAI94/Section4Chain.lean`](../lean/mathlib/Unification/OpenAI94/Section4Chain.lean) (16 theorems) — Explicit Section 4 Proof Chain, Constants, and Lemma 4.1 Obstacle — This module formalizes Targets 2, 3, and 4 of the audit of Section 4 (`build/list.tex`) of OpenAI's preprint *The matrix multiplication...
 - [`OrderFinding.lean`](../lean/mathlib/Unification/OrderFinding.lean) (26 theorems) — Order finding in the clock-and-shift algebra — This module formalises order finding as an operation on the clock-and-shift algebra, together with its cost.
@@ -298,6 +309,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
 - [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
+- [`Rewriting/Basic.lean`](../lean/mathlib/Unification/Rewriting/Basic.lean) (18 theorems) — String Substitution Systems and Causal Event Posets — Formalizes Wolfram's string substitution systems, updating events, direct causal dependencies (`producer → consumer`), event posets, causal heights, linear...
+- [`Rewriting/ContinuumAmbiguity.lean`](../lean/mathlib/Unification/Rewriting/ContinuumAmbiguity.lean) (62 theorems) — Target B: Continuum Many Causal Trees and Divergent Growth Dimensions from One Log — Formalizes the string substitution system `{A → AA, B → BB, A → B, B → A}` starting from `A` with one split then one flip...
+- [`Rewriting/MinimumAmbiguity.lean`](../lean/mathlib/Unification/Rewriting/MinimumAmbiguity.lean) (20 theorems) — Target A: Minimum Initial Word Length for Confluent Causal Ambiguity — Proves that over all globally confluent binary string substitution systems with exactly two distinct rules of the form `ab → c`...
+- [`Rewriting/SemiThueCensus.lean`](../lean/mathlib/Unification/Rewriting/SemiThueCensus.lean) (41 theorems) — Target C: Census of One-Rule Binary Semi-Thue Systems (Length ≤ 3) on Strings ≤ 8 — Certifies the census of all 210 one-rule binary semi-Thue systems `u → v` with `1 ≤ |u| ≤ 3` and `0 ≤ |v| ≤ 3`...
+- [`Rewriting.lean`](../lean/mathlib/Unification/Rewriting.lean) — Rewriting Causality: One Rewrite Log, Many Causal Histories — Standalone Lean 4 formalization of Wolfram's string substitution systems, string Church–Rosser confluence, updating events, causal dependency...
 - [`Rivals/Amplituhedron.lean`](../lean/mathlib/Unification/Rivals/Amplituhedron.lean) (6 theorems) — Rival 8: Amplituhedron and Positive Geometry (1D Interval Base Case & `m`-Cube Interface) — Formalises the 1-dimensional positive-interval base case and an abstract `m`-dimensional positive-interior interface...
 - [`Rivals/BohmImplicateOrder.lean`](../lean/mathlib/Unification/Rivals/BohmImplicateOrder.lean) (6 theorems) — Rival 3: Bohm's Implicate Order (Holomovement and Explicate Unfolding) — Formalises David Bohm's ontological proposal in its strongest published form:
 - [`Rivals/CausalSetTheory.lean`](../lean/mathlib/Unification/Rivals/CausalSetTheory.lean) (10 theorems) — Rival 5: Causal Set Theory — Formalises the core ontological commitments of Causal Set Theory in its strongest published form:
@@ -428,7 +444,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,404 lines.)
+Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,409 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.

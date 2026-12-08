@@ -281,3 +281,8 @@ import Unification.Upstream.Ghosts
 import Unification.Upstream.Extender
 import Unification.Upstream.Residue
 import Unification.Upstream.TurbulenceEfficiency
+import Unification.BitFromIt
+import Unification.Rewriting
+import Unification.BitFromIt.FiniteLifts
+import Unification.OpenAI94.ElementDistinctness
+import Unification.OpenAI94.Candidates
