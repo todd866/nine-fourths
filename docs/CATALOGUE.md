@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **528 files**, **13,178 theorems and lemmas**, **299,444 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **533 files**, **13,319 theorems and lemmas**, **304,174 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 313 files, 9,083 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 318 files, 9,224 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (313 files, 9,083 theorems/lemmas, 206,622 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (318 files, 9,224 theorems/lemmas, 211,351 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -302,6 +302,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
 - [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
+- [`Rewriting/Basic.lean`](../lean/mathlib/Unification/Rewriting/Basic.lean) (18 theorems) — String Substitution Systems and Causal Event Posets — Formalizes Wolfram's string substitution systems, updating events, direct causal dependencies (`producer → consumer`), event posets, causal heights, linear...
+- [`Rewriting/ContinuumAmbiguity.lean`](../lean/mathlib/Unification/Rewriting/ContinuumAmbiguity.lean) (62 theorems) — Target B: Continuum Many Causal Trees and Divergent Growth Dimensions from One Log — Formalizes the string substitution system `{A → AA, B → BB, A → B, B → A}` starting from `A` with one split then one flip...
+- [`Rewriting/MinimumAmbiguity.lean`](../lean/mathlib/Unification/Rewriting/MinimumAmbiguity.lean) (20 theorems) — Target A: Minimum Initial Word Length for Confluent Causal Ambiguity — Proves that over all globally confluent binary string substitution systems with exactly two distinct rules of the form `ab → c`...
+- [`Rewriting/SemiThueCensus.lean`](../lean/mathlib/Unification/Rewriting/SemiThueCensus.lean) (41 theorems) — Target C: Census of One-Rule Binary Semi-Thue Systems (Length ≤ 3) on Strings ≤ 8 — Certifies the census of all 210 one-rule binary semi-Thue systems `u → v` with `1 ≤ |u| ≤ 3` and `0 ≤ |v| ≤ 3`...
+- [`Rewriting.lean`](../lean/mathlib/Unification/Rewriting.lean) — Rewriting Causality: One Rewrite Log, Many Causal Histories — Standalone Lean 4 formalization of Wolfram's string substitution systems, string Church–Rosser confluence, updating events, causal dependency...
 - [`RootNineFourths.lean`](../lean/mathlib/Unification/RootNineFourths.lean) (26 theorems) — Re-rooting `turbulent_record_exceeds_horizon` from the `9/4` Matrix Exponent — `Unification.Spine.turbulent_record_exceeds_horizon` previously took `K41RecordAdequacy`...
 - [`S3Closure/Casework.lean`](../lean/mathlib/Unification/S3Closure/Casework.lean) (35 theorems) — S³ Closure No-Go, Part 2: The Classical Casework and the 2D-Record Contrast — Step (d) of `turbulence-ninefourths/docs/S3_NOGO_PROOF.md` (§5.3), machine-checked for every module.
 - [`S3Closure/Characters.lean`](../lean/mathlib/Unification/S3Closure/Characters.lean) (75 theorems) — S³ Closure No-Go, Part 1: Spin(4) Character Theory on Weight Multisets — Combinatorial representation theory of `SU(2)` and `Spin(4) = SU(2) × SU(2)`, done on finite multisets of weights.
@@ -417,7 +422,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,386 lines.)
+Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,387 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.
