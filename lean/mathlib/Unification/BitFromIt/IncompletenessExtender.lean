@@ -1,18 +1,18 @@
 import Unification.Premises
 
 /-!
-# Target 6: Incompleteness, the Extender, and Free Will
+# Target 6: Incompleteness, the Extender, and Record Unpredictability
 
 Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*).
 
 ## Relationship to existing Lean 4 formalisations of Gödel's incompleteness
 
-Complete Lean 4 formalisations of Gödel's First and Second Incompleteness Theorems
-exist independently in the community, notably:
-- `FormalizedFormalLogic/Foundation` (and `FormalizedFormalLogic/Incompleteness`,
-  Shogo Saito & Mashu Noguchi), formalising first-order arithmetic, Gödel numbering,
-  Gödel–Rosser incompleteness, Löb's theorem, and Tarski's undefinability of truth;
+For independent external Lean 4 formalisations of Gödel's incompleteness theorems
+(not imported or pinned in this repository), see:
+- `FormalizedFormalLogic/Foundation` (and `FormalizedFormalLogic/Incompleteness`),
+  formalising first-order arithmetic, Gödel numbering, Gödel–Rosser incompleteness,
+  Löb's theorem, and Tarski's undefinability of truth;
 - `hmonroe/lean4-logic2`, formalising Peano-arithmetic fragments and Gödel's First
   Incompleteness Theorem.
 
@@ -24,24 +24,27 @@ a `Prop`/structure parameter, never a Lean postulate).
 ## What is proved here
 
 1. **Strict extension order (`FormalSystem`, `StrictExtends`, `strictExtends_irrefl`,
-   `strictExtends_trans`).**
-2. **The extender is not a member of the chain it extends (`no_member_extends_set_chain`,
+   `strictExtends_trans`, `strictExtends_asymm`, `isStrictChain_lt`).**
+2. **No strict upper bound belongs to the chain it extends (`no_member_extends_set_chain`,
    `no_member_extends_nat_chain`, `no_choice_extender_in_chain`,
-   `no_set_choice_extender_in_chain`, `no_chain_member_covers_chain`).**
-   For any strict extension chain (indexed by `ℕ` or as a set of theories), no strict
-   upper bound belongs to the chain, and no choice function over strict extension
-   chains evaluates to a member of the chain it extends.
+   `no_chain_member_covers_chain`).**
+   For any set or `ℕ`-indexed sequence of theories, any strict upper bound `U` lies
+   outside the set / `Set.range c`, and any choice function assigning a strict upper
+   bound to each `ℕ`-indexed strict chain evaluates outside `Set.range c`.
 3. **Unbounded Gödel extension chain (`GodelIncompletenessHypothesis`,
    `godel_incomplete`, `godel_ascending_chain`).**
    Conditional on `GodelIncompletenessHypothesis`, every consistent effectively
    generated arithmetical theory launches an infinite strictly ascending chain of
-   consistent theories, none of which belongs to the extender's image of the chain.
-4. **Free will as a named premise (`FreeWillPremise`, `freeWill_of_two_continuations`,
-   `thermal_overflow_satisfies_freeWillPremise`, `no_self_record_from_premises`).**
-   States the agent's non-determination by any finite record strictly as a named
-   premise, and proves that `Unification.Premises.FW.not_which` and
-   `Unification.Premises.FW.no_self_record` furnish a concrete thermal-overflow
-   model realising that premise.
+   consistent theories, and no strict upper bound of the chain lies in `Set.range c`.
+4. **Record unpredictability (`RecordUnpredictability`,
+   `recordUnpredictability_of_two_continuations`,
+   `thermal_overflow_record_unpredictable`, `no_self_record_from_premises`) and the
+   lift-trichotomy named premise (`LiftBranch`, `FreeWillNotBindingPremise`).**
+   Record-unpredictability (that no function of a finite record selects every
+   admissible continuation) is a structural property proved for the thermal-overflow
+   merge-relation model via `Unification.Premises.FW.no_selection_from_record`; it is
+   not called free will. Free will appears only as the placeholder named premise
+   `FreeWillNotBindingPremise` ("not binding" in the lift trichotomy).
 -/
 
 namespace Unification.BitFromIt.IncompletenessExtender
@@ -132,15 +135,6 @@ theorem no_choice_extender_in_chain
     ext c ∉ Set.range c :=
   no_member_extends_nat_chain S c (ext c) (hext c hc)
 
-/-- Set-chain version: no choice function `ext : Set Theory → Theory` that strictly
-extends every member of a set `C` can return an element of `C`. -/
-theorem no_set_choice_extender_in_chain
-    (ext : Set Theory → Theory)
-    (hext : ∀ C : Set Theory, ∀ T ∈ C, S.StrictExtends T (ext C))
-    (C : Set Theory) :
-    ext C ∉ C :=
-  no_member_extends_set_chain S C (ext C) (hext C)
-
 /-- No single stage `c k` of a strictly ascending chain decides every sentence proved
 further along the chain. -/
 theorem no_chain_member_covers_chain {c : ℕ → Theory} (hc : S.IsStrictChain c) (k : ℕ) :
@@ -152,10 +146,11 @@ end ExtenderNotInChain
 /-! ### 3. Gödel's incompleteness as an explicit named hypothesis -/
 
 /-- Named hypothesis interfacing with Gödel's First Incompleteness Theorem
-(externally formalised in Lean 4 by `FormalizedFormalLogic/Foundation` and
-`hmonroe/lean4-logic2`): every consistent theory in the class `ArithmeticalRE`
-of effectively generated arithmetical theories admits an undecidable sentence `G`
-and a consistent strict extension inside `ArithmeticalRE` proving `G`. -/
+(for independent external Lean 4 formalisations, not imported or pinned here,
+see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2`): every consistent
+theory in the class `ArithmeticalRE` of effectively generated arithmetical theories
+admits an undecidable sentence `G` and a consistent strict extension inside
+`ArithmeticalRE` proving `G`. -/
 structure GodelIncompletenessHypothesis {Theory Sentence : Type*}
     (S : FormalSystem Theory Sentence) where
   /-- Class of effectively generated, arithmetically adequate theories. -/
@@ -204,40 +199,42 @@ theorem godel_ascending_chain {Theory Sentence : Type*} {S : FormalSystem Theory
   refine ⟨c, rfl, fun n => hnext (seq n), fun n => (seq n).2,
     fun U hU => no_member_extends_nat_chain S c U hU⟩
 
-/-! ### 4. Free will as a named premise (linked to `Unification.Premises.FW`) -/
+/-! ### 4. Record unpredictability (from `Unification.Premises.FW`) and the lift trichotomy -/
 
-/-- **Named Premise (Free Will):** the agent's admissible continuation is not a
-function of any finite registered record. Entered strictly as a named premise
-(a `structure` / `Prop` parameter), never a Lean postulate. -/
-structure FreeWillPremise (Record Continuation : Type*) where
+/-- **Record Unpredictability:** a continuation relation `admissible : Record → Continuation → Prop`
+is not determined by any function of the finite record `Record`. This is a structural
+non-determination property (proved below for minimum-heat merge relations at thermal
+overflow), not a formalisation of free will. -/
+structure RecordUnpredictability (Record Continuation : Type*) where
   /-- Relation specifying which continuations are admissible after finite record `r`. -/
   admissible : Record → Continuation → Prop
-  /-- No function of the finite record selects the unique admissible continuation. -/
+  /-- No function of the finite record selects every admissible continuation. -/
   not_function_of_record :
     ¬ ∃ f : Record → Continuation, ∀ r c, admissible r c → c = f r
 
 /-- Sufficient condition: if a single finite record `r` admits two distinct
-continuations `c₁ ≠ c₂`, then `FreeWillPremise` is satisfied. -/
-def freeWill_of_two_continuations {Record Continuation : Type*}
+continuations `c₁ ≠ c₂`, then the relation exhibits `RecordUnpredictability`. -/
+def recordUnpredictability_of_two_continuations {Record Continuation : Type*}
     (admissible : Record → Continuation → Prop) (r : Record) {c₁ c₂ : Continuation}
     (h₁ : admissible r c₁) (h₂ : admissible r c₂) (hne : c₁ ≠ c₂) :
-    FreeWillPremise Record Continuation where
+    RecordUnpredictability Record Continuation where
   admissible := admissible
   not_function_of_record := by
     rintro ⟨f, hf⟩
     exact hne ((hf r c₁ h₁).trans (hf r c₂ h₂).symm)
 
-/-- **Bridge to `Unification.Premises.FW`:** in the uniform-history thermal model at
-overflow (`1 < |B| < |K|^T`), the merge equivalence relation of minimum-heat
-continuations sharing a fixed registered past `past` satisfies `FreeWillPremise`
+/-- **Bridge to `Unification.Premises.FW` (record unpredictability, not free will):**
+in the uniform-history thermal model at overflow (`1 < |B| < |K|^T`), the merge
+equivalence relation `History K T → History K T → Prop` of minimum-heat encodings
+sharing a fixed registered past `past` satisfies `RecordUnpredictability`
 (instantiating `Unification.Premises.FW.no_selection_from_record`). -/
-theorem thermal_overflow_satisfies_freeWillPremise
+theorem thermal_overflow_record_unpredictable
     {Past K B : Type*} [Fintype K] [Nonempty K] [DecidableEq K]
     [Fintype B] [Nonempty B] [DecidableEq B] {T : ℕ}
     (past : Past) (bath : ThermalBath)
     (capacity : 1 < Fintype.card B)
     (overflow : Fintype.card B < Fintype.card K ^ T) :
-    Nonempty (FreeWillPremise Past (History K T → History K T → Prop)) := by
+    Nonempty (RecordUnpredictability Past (History K T → History K T → Prop)) := by
   let admissible : Past → (History K T → History K T → Prop) → Prop :=
     fun p rel =>
       ∃ (choice : FW.Choice Past K B T) (run : EncodingProcess bath choice.next),
@@ -260,6 +257,25 @@ theorem no_self_record_from_premises {K B : Type*} [Fintype K] [Fintype B] [None
     ¬ Function.Injective record :=
   FW.no_self_record nontrivial record
 
+/-- The three branches of the lift trichotomy above finite records:
+- `binding`: continuations are bound by a unique lift / completion;
+- `irremovableSingularity`: an irremovable singularity blocks a uniform lift;
+- `noCompletedTop`: there is no completed top stage enclosing all extensions. -/
+inductive LiftBranch where
+  | binding
+  | irremovableSingularity
+  | noCompletedTop
+  deriving DecidableEq, Repr
+
+/-- **Named Premise (Free Will = Not Binding in the Lift Trichotomy):**
+placeholder named premise stating that the lift trichotomy is not in the `binding`
+branch (neither a theorem nor a global Lean `axiom`). Record-unpredictability
+(`RecordUnpredictability`) is a separate proved property of overflow relations,
+not free will. -/
+structure FreeWillNotBindingPremise where
+  branch : LiftBranch
+  not_binding : branch ≠ LiftBranch.binding
+
 end Unification.BitFromIt.IncompletenessExtender
 
 #print axioms Unification.BitFromIt.IncompletenessExtender.FormalSystem.strictExtends_irrefl
@@ -269,9 +285,8 @@ end Unification.BitFromIt.IncompletenessExtender
 #print axioms Unification.BitFromIt.IncompletenessExtender.no_member_extends_set_chain
 #print axioms Unification.BitFromIt.IncompletenessExtender.no_member_extends_nat_chain
 #print axioms Unification.BitFromIt.IncompletenessExtender.no_choice_extender_in_chain
-#print axioms Unification.BitFromIt.IncompletenessExtender.no_set_choice_extender_in_chain
 #print axioms Unification.BitFromIt.IncompletenessExtender.no_chain_member_covers_chain
 #print axioms Unification.BitFromIt.IncompletenessExtender.godel_incomplete
 #print axioms Unification.BitFromIt.IncompletenessExtender.godel_ascending_chain
-#print axioms Unification.BitFromIt.IncompletenessExtender.thermal_overflow_satisfies_freeWillPremise
+#print axioms Unification.BitFromIt.IncompletenessExtender.thermal_overflow_record_unpredictable
 #print axioms Unification.BitFromIt.IncompletenessExtender.no_self_record_from_premises
