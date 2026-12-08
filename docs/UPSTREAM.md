@@ -98,9 +98,11 @@ exceeds any single-scale count — is **flattening resistance**:
   - `residue_relative_to_base` and `stronger_base_drops_provable_hypothesis` prove that
     **residue is always relative to the base system**: strengthening the base shrinks what
     counts as irreducible residue, and any tautology of the base drops out.
-  - `constructive_invariant_of_no_choice` formalises that theorems whose `#print axioms`
-    report omits `Classical.choice` are invariant under swapping classical and choice-free
-    constructive reasoning.
+  - `FoundationalUsage` and `ModuleResidueManifest` (**DEFINITION**, bookkeeping only) provide
+    the 3-bit record schema used by `tools/residue_audit.py` to tabulate live kernel
+    `#print axioms` reports (`join_choiceFree` is the corresponding bookkeeping lemma). Actual
+    choice-free status per theorem is checked externally by Lean's kernel `#print axioms` in
+    `docs/RESIDUE.md`, not proved as an internal metatheorem inside `Residue.lean`.
   - `common_subset_each`, `unique_pairwise_disjoint`, and `common_disjoint_unique` give the
     exact set-theoretic decomposition into residue common to all ontologies vs residue unique
     to each.
@@ -114,7 +116,7 @@ exceeds any single-scale count — is **flattening resistance**:
 
 - **Abstract cost-asymmetry theorem schema (`CostAsymmetrySchema`, `PowerLawCostAsymmetry`):**
   Taking explicit simulation cost `computeCost R` and direct coupling cost `couplingCost R` as
-  hypotheses (no Navier–Stokes PDE framing), proves an explicit lower bound on
+  hypotheses (no continuum fluid-PDE framing), proves an explicit lower bound on
   `computeCost R / couplingCost R`, divergence to $+\infty$, and an explicit closed-form
   crossover scale $R_*$ above which direct coupling beats explicit computation by any factor $M$.
 - **Instantiation at Kolmogorov's $\mathrm{Re}^{9/4}$ scaling (cited external result, Kolmogorov 1941):**
@@ -134,11 +136,11 @@ exceeds any single-scale count — is **flattening resistance**:
 | --- | --- | --- |
 | **Algebraic & geometric flattening resistance** | **PROVED** | `Whole.cuts_do_not_fix_whole`, `Ghosts.poincare_not_function_of_counts`, `Ghosts.connected_simple_poincare_not_function_of_counts`, `Ghosts.like_sees_like_sq_error_floor`, `Ghosts.like_sees_like_dist_error_floor`, `Ghosts.k33_defeats_realLine_tracker`, `Ghosts.ports_family_defeats_flat_tracker`. |
 | **Gödel–Kleene incompleteness & extender separation** | **PROVED** | `Extender.incompleteness_from_halting` (from Mathlib's `halting_problem_not_re`), `Extender.isSoundArith_exists_strict_extension`, `Extender.extender_no_fixed_point`, `Extender.extender_no_upper_bound_in_class`, `Extender.chain_no_upper_bound_in_chain`, `Extender.choice_function_outside_chain`, `Extender.godelExtender_outside_its_chain`. |
-| **Base-system relativity & residue decomposition** | **PROVED** | `Residue.BaseSystem.residue_relative_to_base`, `stronger_base_drops_provable_hypothesis`, `constructive_invariant_of_no_choice`, `unique_pairwise_disjoint`, `common_disjoint_unique`. |
+| **Base-system relativity & residue decomposition** | **PROVED** | `Residue.BaseSystem.residue_relative_to_base`, `stronger_base_drops_provable_hypothesis`, `base_theorem_not_in_irreducible_residue`, `unique_pairwise_disjoint`, `common_disjoint_unique`. (`FoundationalUsage` / `ModuleResidueManifest` are **DEFINITION** bookkeeping records for `tools/residue_audit.py`.) |
 | **Cost-asymmetry & joint obstruction schemas** | **PROVED** | `TurbulenceEfficiency.powerLaw_ratio_ge`, `powerLaw_ratio_tendsto_atTop`, `powerLaw_explicit_crossover`, `nineFourths_vs_cut_ratio_ge`, `nineFourths_vs_bounded_ratio_ge`, `flat_simulator_or_cost_blowup`. |
-| **Gödel–Rosser consistency-only form** | **ASSUMED** (external theorem, when soundness is dropped) | `Extender.GodelRosserHypothesis` (Gödel 1931; Rosser 1936). The sound case is proved unconditionally from Mathlib. |
-| **Kolmogorov $\mathrm{Re}^{9/4}$ resolution scaling** | **ASSUMED** (external physical scaling) | Entered as an explicit scaling exponent $\alpha_{\text{sim}} = 9/4$ (Kolmogorov 1941), never derived from Navier–Stokes PDEs in `Upstream/`. |
-| **Landauer per-bit cost $k_B T \ln 2$** | **ASSUMED** (from Clausius second law) | `Unification.Registration.Registrar` (discharged from the second law in `Unification.Landauer`). |
+| **Gödel–Rosser consistency-only form** | **NAMED PREMISE** (external theorem, when soundness is dropped) | `Extender.GodelRosserHypothesis` (Gödel 1931; Rosser 1936). The sound case is proved unconditionally from Mathlib. |
+| **Kolmogorov $\mathrm{Re}^{9/4}$ resolution scaling** | **NAMED PREMISE** (external physical scaling) | Entered as an explicit scaling exponent $\alpha_{\text{sim}} = 9/4$ (Kolmogorov 1941), never derived from continuum fluid PDEs in `Upstream/`. |
+| **Landauer per-bit cost $k_B T \ln 2$** | **NAMED PREMISE** (from Clausius second law) | `Unification.Registration.Registrar` (discharged from the second law in `Unification.Landauer`). |
 | **Mind / consciousness lives upstream of spacetime and mathematics** | **THESIS** (owner's philosophical thesis — **not proved**) | The claim that consciousness is upstream of spacetime (and therefore upstream of recognised formal mathematics), and the identification of the Gödelian extender with consciousness. |
 | **Subtraction reveals what is outside mathematics** | **THESIS** (methodological thesis — **not proved**) | Stripping out what Lean proves leaves a transparent residue of hypotheses and foundational choices; reading that residue as pointing to a non-mathematical substrate is an interpretive thesis, explicitly bounded by base-system relativity (`docs/RESIDUE.md`). |
 | **Networks summon high-dimensional "ghosts" that see environmental "ghosts"** | **CONJECTURE** (empirical — **not proved**) | Identifying biological or artificial neural dynamics and natural environmental dynamics with high-dimensional `ResistsFlattening` structures coupled via "like sees like". |

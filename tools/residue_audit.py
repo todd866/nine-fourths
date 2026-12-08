@@ -702,9 +702,9 @@ def render_markdown(audits: list[OntologyAudit]) -> str:
         "principles back into the residue. Lean strips out what follows *within Lean's kernel*; it does not define a "
         "base-independent 'essence'.",
         "",
-        "### 4.1 Classical-versus-Constructive Invariance Check (Per Module)",
+        "### 4.1 Live `#print axioms` Choice-Free Audit (Per Module)",
         "",
-        "By `Unification.Upstream.Residue.FoundationalUsage.constructive_invariant_of_no_choice`, every theorem whose kernel `#print axioms` set omits `Classical.choice` is **invariant under swapping classical logic for choice-free constructive reasoning** (within Lean + `propext` + `Quot.sound`, or in pure kernel when zero foundations are listed).",
+        "Each row below records the live Lean kernel `#print axioms` output per non-private theorem (tabulated using the `Unification.Upstream.Residue.FoundationalUsage` bookkeeping schema). Theorems whose kernel dependency set omits `Classical.choice` do not rely on Lean's classical choice principle (using at most `propext` and `Quot.sound`, or zero extensions in the pure-kernel column).",
         "",
         "| Module | Theorems | Pure Kernel (0 foundations) | Choice-Free (Constructive-Invariant) | Uses `Classical.choice` | Primary `Classical.choice` Entry Point |",
         "| --- | ---: | ---: | ---: | ---: | --- |",

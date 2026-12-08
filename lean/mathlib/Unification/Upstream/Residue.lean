@@ -24,10 +24,13 @@ The "subtraction method" strips out everything provable inside a fixed formal ba
    Strengthening the base system (`Base₁ ≤ Base₂`) weakly shrinks every generating residue and
    eliminates any hypothesis already provable in `Base₂`. Residue is therefore always **relative
    to the chosen base system**, never an absolute invariant independent of the logic.
-3. **Classical-versus-constructive invariance (`FoundationalUsage`, `constructive_invariant_of_no_choice`):**
-   Every theorem whose kernel dependency set omits `Classical.choice` is invariant under
-   swapping classical reasoning for constructive reasoning (within Lean's intensional type theory
-   extended at most by `propext` and `Quot.sound`).
+3. **Foundational-usage bookkeeping (`FoundationalUsage`, `ModuleResidueManifest`):**
+   3-bit bookkeeping records (`DEFINITION`) used by `tools/residue_audit.py` to tabulate
+   the live Lean `#print axioms` output per theorem (`propext`, `Classical.choice`,
+   `Quot.sound`), together with `join_choiceFree` (combining two choice-free usage records
+   stays choice-free). Note: actual foundational dependencies of each declaration are queried
+   externally from Lean's kernel by `tools/residue_audit.py` (`docs/RESIDUE.md`), not proved
+   as an internal metatheorem inside this file.
 4. **Common and unique residue decomposition (`commonResidue`, `uniqueResidue`,
    `common_subset_each`, `unique_pairwise_disjoint`, `common_disjoint_unique`):**
    For any indexed family of ontologies and their irreducible hypothesis sets, the common
@@ -104,8 +107,8 @@ end BaseSystem
 
 /-! ## Section 2: Foundational Usage (`propext`, `Classical.choice`, `Quot.sound`) -/
 
-/-- The subset of Lean 4's three standard foundations used by a checked declaration, as
-reported by `#print axioms`. -/
+/-- Bookkeeping record of the subset of Lean 4's three standard foundations (`propext`,
+`Classical.choice`, `Quot.sound`) reported externally by `#print axioms` for a declaration. -/
 structure FoundationalUsage where
   usesPropext : Bool
   usesChoice : Bool
@@ -117,31 +120,23 @@ namespace FoundationalUsage
 /-- Pure dependent type theory with none of Lean's three standard extensions. -/
 def pureKernel : FoundationalUsage := ⟨false, false, false⟩
 
-/-- Constructive (choice-free): does not invoke `Classical.choice`. -/
+/-- Bookkeeping predicate: record marks `usesChoice = false`. -/
 def IsChoiceFree (u : FoundationalUsage) : Prop :=
   u.usesChoice = false
 
-/-- Pointwise inclusion order on foundational usage sets. -/
+/-- Pointwise inclusion order on 3-bit foundational usage records. -/
 def SubUsage (u v : FoundationalUsage) : Prop :=
   (u.usesPropext = true → v.usesPropext = true) ∧
   (u.usesChoice = true → v.usesChoice = true) ∧
   (u.usesQuot = true → v.usesQuot = true)
 
-/-- Join (union) of two foundational usage sets, e.g. when composing two lemmas. -/
+/-- Join (union) of two 3-bit foundational usage records, e.g. when composing two lemmas. -/
 def join (u v : FoundationalUsage) : FoundationalUsage where
   usesPropext := u.usesPropext || v.usesPropext
   usesChoice := u.usesChoice || v.usesChoice
   usesQuot := u.usesQuot || v.usesQuot
 
-/-- A choice-free declaration remains valid in every stronger foundational basis
-(in particular, it is invariant under swapping classical and choice-free constructive logic). -/
-theorem constructive_invariant_of_no_choice {u : FoundationalUsage} (hfree : u.IsChoiceFree) :
-    u.SubUsage ⟨true, false, true⟩ ∧ u.SubUsage ⟨true, true, true⟩ := by
-  unfold IsChoiceFree at hfree
-  refine ⟨⟨fun _ => rfl, (fun h => by rw [hfree] at h; cases h), fun _ => rfl⟩,
-          ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩⟩
-
-/-- Joining two choice-free declarations stays choice-free. -/
+/-- Bookkeeping lemma: joining two `IsChoiceFree` usage records stays `IsChoiceFree`. -/
 theorem join_choiceFree {u v : FoundationalUsage}
     (hu : u.IsChoiceFree) (hv : v.IsChoiceFree) : (u.join v).IsChoiceFree := by
   simp [IsChoiceFree, join] at hu hv ⊢
@@ -221,7 +216,6 @@ end Unification.Upstream.Residue
 #print axioms Unification.Upstream.Residue.BaseSystem.residue_relative_to_base
 #print axioms Unification.Upstream.Residue.BaseSystem.stronger_base_drops_provable_hypothesis
 #print axioms Unification.Upstream.Residue.BaseSystem.base_theorem_not_in_irreducible_residue
-#print axioms Unification.Upstream.Residue.FoundationalUsage.constructive_invariant_of_no_choice
 #print axioms Unification.Upstream.Residue.FoundationalUsage.join_choiceFree
 #print axioms Unification.Upstream.Residue.common_subset_each
 #print axioms Unification.Upstream.Residue.unique_subset_each

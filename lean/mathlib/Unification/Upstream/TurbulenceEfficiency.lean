@@ -19,7 +19,7 @@ as an abstract theorem schema taking the cost functions as explicit hypotheses.
 
 ## Scope and Framing
 
-- **No Navier–Stokes PDE framing:** Turbulence enters here solely as an example of a
+- **No continuum fluid-PDE framing:** Turbulence enters here solely as an example of a
   high-dimensional whole whose spacetime record is low-dimensional.
 - **Known external scaling cited as hypothesis:** Kolmogorov's `Re^(9/4)` three-dimensional
   resolution-cell scaling (A. N. Kolmogorov, *Dokl. Akad. Nauk SSSR* 30 (1941), 299–303;
