@@ -35,6 +35,7 @@ into `ℓ²(ℕ, ℝ)` is meagre.
   `isMeagre_finiteLiftUnion`, `dense_compl_finiteLiftUnion`,
   `no_countable_hamel_basis`, `aleph0_lt_rank_of_complete_infiniteDimensional`,
   `T3_almost_nowhere`.
+- **T4 (Headline)**: `T4_finite_lifts_headline`, `T4_finite_lifts_dense_yet_meagre`.
 -/
 
 namespace Unification.BitFromIt.FiniteLifts
@@ -524,5 +525,28 @@ theorem T3_almost_nowhere :
    isMeagre_finiteLiftUnion,
    dense_compl_finiteLiftUnion,
    aleph0_lt_rank_of_complete_infiniteDimensional not_finiteDimensional_l2⟩
+
+/-! ## Section 4: T4 — Headline Theorem (Dense Yet Meagre) -/
+
+/-- **T4 (Headline)**: In `ℓ²(ℕ, ℝ)`, every finite set of continuous linear readouts of every
+    point is matched within any `ε > 0` by a finite lift, and yet the set of all points
+    reachable by finite lifts is meagre. -/
+theorem T4_finite_lifts_headline :
+    (∀ (x : l2) (ε : ℝ), 0 < ε → ∀ (Φ : Finset (l2 →L[ℝ] ℝ)),
+      ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε) ∧
+    IsMeagre finiteLiftUnion :=
+  ⟨fun x _ hε Φ => finite_stage_matches_readouts x hε Φ, isMeagre_finiteLiftUnion⟩
+
+/-- Expanded headline statement: the set of finite-lift points in `ℓ²(ℕ, ℝ)` is simultaneously
+    dense, meagre, has dense complement, and matches every finite family of continuous linear
+    readouts of every point within arbitrary tolerance. -/
+theorem T4_finite_lifts_dense_yet_meagre :
+    Dense finiteLiftUnion ∧
+    IsMeagre finiteLiftUnion ∧
+    Dense finiteLiftUnionᶜ ∧
+    (∀ (x : l2) (ε : ℝ), 0 < ε → ∀ (Φ : Finset (l2 →L[ℝ] ℝ)),
+      ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε) :=
+  ⟨dense_finiteLiftUnion, isMeagre_finiteLiftUnion, dense_compl_finiteLiftUnion,
+   fun x _ hε Φ => finite_stage_matches_readouts x hε Φ⟩
 
 end Unification.BitFromIt.FiniteLifts
