@@ -259,3 +259,14 @@ import Unification.Moonshine.NineFourthsGraded
 import Unification.Complexity.Source
 import Unification.Complexity.Tracking
 import Unification.Complexity.Shattering
+import Unification.Rivals.Interface
+import Unification.Rivals.HilbertFundamentalism
+import Unification.Rivals.WaveFunctionRealism
+import Unification.Rivals.BohmImplicateOrder
+import Unification.Rivals.EntanglementSpacetime
+import Unification.Rivals.CausalSetTheory
+import Unification.Rivals.ConstructorTheory
+import Unification.Rivals.WolframAndTegmark
+import Unification.Rivals.Amplituhedron
+import Unification.Rivals.DownstreamUnifications
+import Unification.Rivals.Compare
