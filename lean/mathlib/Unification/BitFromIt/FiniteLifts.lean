@@ -1,3 +1,4 @@
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -6,6 +7,7 @@ import Mathlib.Logic.Equiv.List
 import Mathlib.SetTheory.Ordinal.Arithmetic
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
+import Mathlib.Topology.Compactness.SigmaCompact
 
 /-!
 # Finite Lifts vs the Infinite-Dimensional Whole
@@ -36,6 +38,11 @@ into `ℓ²(ℕ, ℝ)` is meagre.
   `no_countable_hamel_basis`, `aleph0_lt_rank_of_complete_infiniteDimensional`,
   `T3_almost_nowhere`.
 - **T4 (Headline)**: `T4_finite_lifts_headline`, `T4_finite_lifts_dense_yet_meagre`.
+- **T5 (Finitely parameterised systems)**: `isCompact_isNowhereDense_of_infiniteDimensional`,
+  `isSigmaCompact_isMeagre_of_infiniteDimensional`,
+  `isMeagre_range_of_continuous_sigmaCompact`, `not_surjective_of_continuous_sigmaCompact`,
+  `isMeagre_range_fin_real_l2`, `isMeagre_range_euclidean_l2`,
+  `isMeagre_iUnion_range_fin_real_l2`, `T5_finitely_parameterised_systems`.
 -/
 
 namespace Unification.BitFromIt.FiniteLifts
@@ -548,5 +555,122 @@ theorem T4_finite_lifts_dense_yet_meagre :
       ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε) :=
   ⟨dense_finiteLiftUnion, isMeagre_finiteLiftUnion, dense_compl_finiteLiftUnion,
    fun x _ hε Φ => finite_stage_matches_readouts x hε Φ⟩
+
+/-! ## Section 5: T5 — Finitely Parameterised Continuous Systems -/
+
+/-- Every compact subset of an infinite-dimensional normed space over a complete nontrivially
+    normed field is nowhere dense (via Riesz's theorem `FiniteDimensional.of_isCompact_closedBall`). -/
+theorem isCompact_isNowhereDense_of_infiniteDimensional {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hinf : ¬ FiniteDimensional 𝕜 E) {K : Set E} (hK : IsCompact K) :
+    IsNowhereDense K := by
+  change interior (closure K) = ∅
+  rw [hK.isClosed.closure_eq]
+  by_contra hne
+  rcases Set.nonempty_iff_ne_empty.mpr hne with ⟨x, hx⟩
+  rcases Metric.isOpen_iff.mp isOpen_interior x hx with ⟨r, hr, hball⟩
+  have hsub : Metric.closedBall x (r / 2) ⊆ K :=
+    (Metric.closedBall_subset_ball (half_lt_self hr)).trans (hball.trans interior_subset)
+  have hcomp : IsCompact (Metric.closedBall x (r / 2)) :=
+    hK.of_isClosed_subset Metric.isClosed_closedBall hsub
+  exact hinf (FiniteDimensional.of_isCompact_closedBall 𝕜 (half_pos hr) hcomp)
+
+/-- Every `σ`-compact subset of an infinite-dimensional normed space over a complete
+    nontrivially normed field is meagre. -/
+theorem isSigmaCompact_isMeagre_of_infiniteDimensional {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hinf : ¬ FiniteDimensional 𝕜 E) {S : Set E} (hS : IsSigmaCompact S) :
+    IsMeagre S := by
+  rcases hS with ⟨K, hK, rfl⟩
+  exact isMeagre_iUnion fun n =>
+    (isCompact_isNowhereDense_of_infiniteDimensional hinf (hK n)).isMeagre
+
+/-- The image of any continuous map from a `σ`-compact space into an infinite-dimensional
+    normed space over a complete nontrivially normed field is meagre. -/
+theorem isMeagre_range_of_continuous_sigmaCompact {𝕜 E X : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace X] [SigmaCompactSpace X]
+    (hinf : ¬ FiniteDimensional 𝕜 E) {f : X → E} (hf : Continuous f) :
+    IsMeagre (Set.range f) :=
+  isSigmaCompact_isMeagre_of_infiniteDimensional hinf (isSigmaCompact_range hf)
+
+/-- In an infinite-dimensional Banach space, the complement of the image of any continuous map
+    from a `σ`-compact space is residual and dense. -/
+theorem dense_compl_range_of_continuous_sigmaCompact {𝕜 E X : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [TopologicalSpace X] [SigmaCompactSpace X]
+    (hinf : ¬ FiniteDimensional 𝕜 E) {f : X → E} (hf : Continuous f) :
+    Dense (Set.range f)ᶜ :=
+  dense_of_mem_residual (isMeagre_range_of_continuous_sigmaCompact hinf hf)
+
+/-- No continuous map from a `σ`-compact space surjects onto an infinite-dimensional Banach
+    space. -/
+theorem not_surjective_of_continuous_sigmaCompact {𝕜 E X : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [TopologicalSpace X] [SigmaCompactSpace X]
+    (hinf : ¬ FiniteDimensional 𝕜 E) {f : X → E} (hf : Continuous f) :
+    ¬ Function.Surjective f := by
+  intro hsurj
+  have hmeagre : IsMeagre (Set.univ : Set E) := by
+    rw [← hsurj.range_eq]
+    exact isMeagre_range_of_continuous_sigmaCompact hinf hf
+  exact not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty hmeagre
+
+/-- Every compact subset of `ℓ²(ℕ, ℝ)` is nowhere dense. -/
+theorem isCompact_isNowhereDense_l2 {K : Set l2} (hK : IsCompact K) :
+    IsNowhereDense K :=
+  isCompact_isNowhereDense_of_infiniteDimensional not_finiteDimensional_l2 hK
+
+/-- The image of any continuous map from any `σ`-compact parameter space into `ℓ²(ℕ, ℝ)`
+    is meagre. -/
+theorem isMeagre_range_sigmaCompact_l2 {X : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
+    {f : X → l2} (hf : Continuous f) :
+    IsMeagre (Set.range f) :=
+  isMeagre_range_of_continuous_sigmaCompact not_finiteDimensional_l2 hf
+
+/-- Any finitely parameterised continuous family `f : ℝᵈ → ℓ²(ℕ, ℝ)` reaches only a meagre
+    subset of `ℓ²(ℕ, ℝ)`. -/
+theorem isMeagre_range_fin_real_l2 {d : ℕ} {f : (Fin d → ℝ) → l2} (hf : Continuous f) :
+    IsMeagre (Set.range f) :=
+  isMeagre_range_sigmaCompact_l2 hf
+
+/-- Any continuous map from `d`-dimensional Euclidean space into `ℓ²(ℕ, ℝ)` reaches only a
+    meagre subset of `ℓ²(ℕ, ℝ)`. -/
+theorem isMeagre_range_euclidean_l2 {d : ℕ} {f : EuclideanSpace ℝ (Fin d) → l2}
+    (hf : Continuous f) :
+    IsMeagre (Set.range f) :=
+  isMeagre_range_sigmaCompact_l2 hf
+
+/-- Even a countable family of finitely parameterised continuous maps `f_k : ℝ^{d_k} → ℓ²(ℕ, ℝ)`
+    (with arbitrary growing parameter counts `d_k`) together reaches only a meagre subset of
+    `ℓ²(ℕ, ℝ)`. -/
+theorem isMeagre_iUnion_range_fin_real_l2 {d : ℕ → ℕ}
+    {f : ∀ k, (Fin (d k) → ℝ) → l2} (hf : ∀ k, Continuous (f k)) :
+    IsMeagre (⋃ k : ℕ, Set.range (f k)) :=
+  isMeagre_iUnion fun k => isMeagre_range_fin_real_l2 (hf k)
+
+/-- **T5 (Finitely parameterised systems)**: In `ℓ²(ℕ, ℝ)`, every compact set is nowhere dense;
+    every continuous finite-parameter family `f : ℝᵈ → ℓ²(ℕ, ℝ)` has meagre image, dense
+    complement, and fails to be surjective; and even the union of any countable collection of
+    such finite-parameter families remains meagre with dense complement. -/
+theorem T5_finitely_parameterised_systems :
+    (∀ K : Set l2, IsCompact K → IsNowhereDense K) ∧
+    (∀ (d : ℕ) (f : (Fin d → ℝ) → l2), Continuous f →
+      IsMeagre (Set.range f) ∧ Dense (Set.range f)ᶜ ∧ ¬ Function.Surjective f) ∧
+    (∀ (d : ℕ → ℕ) (f : ∀ k, (Fin (d k) → ℝ) → l2), (∀ k, Continuous (f k)) →
+      IsMeagre (⋃ k : ℕ, Set.range (f k)) ∧ Dense (⋃ k : ℕ, Set.range (f k))ᶜ) :=
+  ⟨fun _ hK => isCompact_isNowhereDense_l2 hK,
+   fun _ _ hf =>
+     ⟨isMeagre_range_fin_real_l2 hf,
+      dense_compl_range_of_continuous_sigmaCompact not_finiteDimensional_l2 hf,
+      not_surjective_of_continuous_sigmaCompact not_finiteDimensional_l2 hf⟩,
+   fun _ _ hf =>
+     ⟨isMeagre_iUnion_range_fin_real_l2 hf,
+      dense_of_mem_residual (isMeagre_iUnion_range_fin_real_l2 hf)⟩⟩
 
 end Unification.BitFromIt.FiniteLifts
