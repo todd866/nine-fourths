@@ -8,7 +8,7 @@ import Mathlib.SetTheory.Cardinal.Continuum
 # Target B: Continuum Many Causal Trees and Divergent Growth Dimensions from One Log
 
 Formalizes the string substitution system `{A → AA, B → BB, A → B, B → A}` starting from
-`A` with one split then one flip per round (Codex #10; Wolfram 2020 §4.5 pp. 163–171,
+`A` with one split then one flip per round (Wolfram 2020 §4.5 pp. 163–171,
 §5.1 pp. 202–204, §5.7–5.8 pp. 229–234, §5.11 pp. 242–245).
 
 What the log records vs discards:
@@ -380,7 +380,7 @@ structure RootedTreeIso (H₁ H₂ : SplitFlipHistory) where
   map_root : toEquiv 0 = 0
   map_parent : ∀ e p, H₁.parent e = some p ↔ H₂.parent (toEquiv e) = some (toEquiv p)
 
-/-- Ordered rooted causal tree isomorphism (additionally preserving split-child order; Codex #10). -/
+/-- Ordered rooted causal tree isomorphism (additionally preserving split-child order). -/
 structure OrderedCausalTreeIso (H₁ H₂ : SplitFlipHistory) extends RootedTreeIso H₁ H₂ where
   map_slot : ∀ e, H₂.childSlot (toEquiv e) = H₁.childSlot e
 

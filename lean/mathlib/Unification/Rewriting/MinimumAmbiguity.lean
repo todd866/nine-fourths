@@ -978,7 +978,7 @@ theorem no_ambiguity_below_five {sys : List (Rule Bool)}
     (traceCausalDAG sys w₀ s₁ hv₁) (traceCausalDAG sys w₀ s₂ hv₂)
     hk_le3 hout₁ hout₂ (fun h3 => hchild₁ h3 (by omega)) (fun h3 => hchild₂ h3 (by omega)) hheights
 
-/-- Predicate capturing Target A (Codex #8): initial word length `n` admits a globally
+/-- Predicate capturing Target A: initial word length `n` admits a globally
 confluent binary 2-rule `ab → c` system and two complete reductions using both rules,
 with identical word logs, rule logs, and per-height event counts, yet non-isomorphic
 causal event posets. -/
@@ -1017,7 +1017,7 @@ lemma runStepsAux_ruleSeq_length {α : Type*} [DecidableEq α] (sys : List (Rule
         have ih := runStepsAux_ruleSeq_length sys (e + 1) (applyAt r sp.pos e ts).1 rest hok
         simp [ih]
 
-/-- Target A (Codex #8): the exact minimum initial word length is 5. -/
+/-- Target A: the exact minimum initial word length is 5. -/
 theorem minimum_ambiguous_length_is_five : IsLeast { n : Nat | AmbiguousConfluentLength n } 5 := by
   constructor
   · rcases witness_length_five with ⟨hw, hsys, hconf, hc₁, hc₂, hb₁, hb₂, hws, hrs, hht, _, hne⟩

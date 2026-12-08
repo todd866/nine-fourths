@@ -362,7 +362,7 @@ instance {n : Nat} (G : CausalDAG n) : DecidableRel (α := EventPoset G) (· ≤
   inferInstanceAs (Decidable (G.le x.idx y.idx))
 
 /-- Causal height of an event: `1 + max parent height`, with roots at height `1`
-(Codex #8 / Wolfram generational depth). -/
+(Wolfram generational depth). -/
 def heightAux {n : Nat} (G : CausalDAG n) : Nat → Fin n → Nat
   | 0, _ => 1
   | fuel + 1, e =>
