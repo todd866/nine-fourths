@@ -135,8 +135,8 @@ theorem no_choice_extender_in_chain
     ext c ∉ Set.range c :=
   no_member_extends_nat_chain S c (ext c) (hext c hc)
 
-/-- No single stage `c k` of a strictly ascending chain decides every sentence proved
-further along the chain. -/
+/-- In a strictly ascending chain, stage `c k` fails to prove some sentence that the next
+stage `c (k + 1)` proves (this restates the strictness field of `IsStrictChain`). -/
 theorem no_chain_member_covers_chain {c : ℕ → Theory} (hc : S.IsStrictChain c) (k : ℕ) :
     ∃ s : Sentence, S.proves (c (k + 1)) s ∧ ¬ S.proves (c k) s :=
   (hc k).2

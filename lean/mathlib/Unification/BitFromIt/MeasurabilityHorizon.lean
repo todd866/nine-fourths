@@ -17,9 +17,9 @@ horizon (Lloyd 2002; Eckmann–Ruelle 1992).
 ## What is proved here
 
 1. **Relative volume decay (`relVolume_tendsto_zero`, `relVolume_strictAnti`).**
-   Paper Section 3.1: fixing a tolerance fraction `ε ∈ (0, 1)` across `d`
-   independent respects leaves relative volume `ε^d`, which decays strictly to `0`
-   as `d → ∞`.
+   Paper Section 3.1: `relVolume ε d` is *defined* as `ε^d` (the relative volume of
+   a product tolerance box, by definition rather than by theorem); for `0 ≤ ε < 1`
+   it tends to `0` as `d → ∞`, strictly decreasing for `0 < ε < 1`. PROVED-WEAKER.
 2. **Exact covering-number lower bounds (`covering_card_ge_inv_eps_pow`,
    `closedBall_covering_card_ge`, `unitBall_covering_card_ge_diam`,
    `unitBall_closedBall_covering_card_ge`).**
@@ -242,8 +242,9 @@ theorem unitBall_closedBall_covering_card_ge {ι : Type*} {d : ℕ} {ε : ℝ} (
 /-! ### 3. The measurability horizon: resolvable dimension `d ≤ log N / log (1 / ε)` -/
 
 /-- **Resolvable dimension ceiling (`O(log N / log (1 / ε))`).**
-If `N` data/cover cells suffice to resolve `[0, 1]^d` at precision `ε ∈ (0, 1)`,
-then `d ≤ log N / log (1 / ε)`. -/
+If `(1 / ε)^d ≤ N` with `ε ∈ (0, 1)`, then `d ≤ log N / log (1 / ε)` (the log
+inversion). The covering statement, that `N` cells resolving `[0, 1]^d` at precision
+`ε` force this bound, is `cover_resolvable_dim_le`. -/
 theorem resolvable_dim_le {d : ℕ} {ε N : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1)
     (hcov : (1 / ε) ^ d ≤ N) :
     (d : ℝ) ≤ Real.log N / Real.log (1 / ε) := by
