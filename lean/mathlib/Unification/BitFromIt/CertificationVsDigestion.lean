@@ -6,35 +6,35 @@ import Unification.BitFromIt.InformationVsIdea
 Formal companion to Paper 123 (*Bit from It: Proofs, Ideas, and Machine-Checked
 Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
 
-## What is proved here
+## What is defined, illustrated, and proved here
 
-1. **The "remove every mind" test (`certification_survives_no_readers`,
+1. **The "remove every mind" test (`LocalChecker.certify`,
    `conveying_fails_without_readers`).**
-   Certification is a decidable Boolean function of the finite trace alone and
-   succeeds identically when `IsEmpty Reader`; conveying an idea or digesting a
-   proof is a reader-side transition and fails vacuously when no reader exists.
+   By definition, `LocalChecker.certify : ProofTrace Step → Bool` takes no `Reader`
+   parameter (DEFINITION); conversely, any reader-side existential on a
+   `DigestionModel` fails under `[IsEmpty Reader]` by `IsEmpty.false` (ILLUSTRATION).
 2. **Digestion is not a function of the trace (`digestion_not_function_of_trace`,
    `understanding_not_function_of_trace`, `exists_model_digestion_undetermined_by_trace`).**
-   Formalises reader states as a type `Reader` and proves that no function of the
-   trace alone determines either graded digestion or understanding across readers.
-3. **"Digested" is never identified with "understood" (`digested_does_not_imply_understood`,
+   Formalises reader states as a type `Reader`: whenever two readers finish in
+   different states after the same trace, no function of the trace alone determines
+   the outcome; `exists_model_digestion_undetermined_by_trace` gives a two-reader
+   toy witness (ILLUSTRATION).
+3. **"Digested" vs. "understood" and Table 1 (`EpistemicStage`, `QuadrantCase`,
+   `digested_does_not_imply_understood`, `certified_three_epistemic_stages`,
    `quadrant_four_cells_realised`).**
-   Separates graded digestion (`0 < digestionGrade r`) from understanding
-   (`understood r`) and realises all four cells of Table 1 of the paper
-   (certified/uncertified × community-grasped/not-grasped), plus the three-way
-   progression: certified & undigested -> certified, digested & not understood ->
-   certified & understood.
-4. **Cues, basins of attraction, and silence as the limiting cue (`cue_nudge_enters_attractor`,
-   `cue_effect_not_function_of_cue`, `silence_cue_zero_length_effective`).**
-   Formalises Paper Section 3.5: a short cue nudges a prepared receiver into a
-   basin of attraction, while the same cue does nothing for an unprepared receiver;
-   in the limit, the zero-length empty cue (silence) distinguishes synchronised
-   receivers while transmitting zero symbols on the channel.
+   Defines the three-stage and four-quadrant types and exhibits their constructors
+   (DEFINITION / ILLUSTRATION; historical attributions in Table 1 are empirical).
+4. **Cues, basins of attraction, and silence as the limiting cue (`Cue`,
+   `BasinReceiver`, `cue_nudge_enters_attractor`, `cue_effect_not_function_of_cue`,
+   `silence_cue_zero_length_effective`).**
+   Defines an abstract basin-contraction receiver and exhibits a non-trivial toy
+   receiver witness where the zero-length cue (`silenceCue`) preserves a
+   synchronised receiver in the attractor while any non-empty cue disturbs it out
+   of the attractor (ILLUSTRATION).
 5. **Prover versus pedagogical engine (`Prover`, `PedagogicalEngine`,
    `prover_success_does_not_entail_pedagogical_success`).**
-   Formalises the closing distinction of Section 8: a prover targets trace
-   certification (`certify t = true`), whereas a pedagogical engine takes a model
-   of the reader and outputs cues evaluated by reader-side transition.
+   Types the two interfaces of Section 8 (DEFINITION) and exhibits a toy witness
+   where trace certification coexists with zero reader digestion (ILLUSTRATION).
 -/
 
 namespace Unification.BitFromIt.CertificationVsDigestion
@@ -54,15 +54,10 @@ structure DigestionModel (Trace Reader : Type*) where
   /-- Reader-side understanding predicate (never identified with `0 < digestionGrade`). -/
   understood : Reader → Prop
 
-/-- Paper Section 3.4 ("remove every mind"): mechanical certification depends only on
-the trace and holds identically even when `Reader` is empty. -/
-theorem certification_survives_no_readers {Step Reader : Type*} [IsEmpty Reader]
-    (C : LocalChecker Step) (t : ProofTrace Step) (h : C.accepts t) :
-    C.certify t = true :=
-  (C.certify_eq_true_iff t).mpr h
-
-/-- Paper Section 3.4: with every mind removed (`IsEmpty Reader`), no trace conveys
-understanding or produces a digested reader state. -/
+/-- Illustration of Paper Section 3.4 ("remove every mind"): because `LocalChecker.certify`
+takes no `Reader` argument by definition, mechanical certification is independent of
+`Reader`, whereas any reader-side existential over `DigestionModel` fails under
+`[IsEmpty Reader]` by `IsEmpty.false`. (ILLUSTRATION, not a theorem about minds.) -/
 theorem conveying_fails_without_readers {Trace Reader : Type*} [IsEmpty Reader]
     (M : DigestionModel Trace Reader) (t : Trace) :
     (¬ ∃ r : Reader, M.understood (M.digest r t)) ∧
@@ -139,15 +134,15 @@ def stageGrade : EpistemicStage → ℕ
 def stageUnderstood (s : EpistemicStage) : Prop :=
   s = EpistemicStage.understood
 
-/-- Graded digestion (`0 < stageGrade s`) does NOT imply understanding (`stageUnderstood s`):
-"digested" is strictly weaker than "understood" (Paper Section 1). -/
+/-- Illustration (constructor witness on `EpistemicStage`): `partiallyDigested` has
+`0 < stageGrade` while `¬ stageUnderstood`. (DEFINITION / ILLUSTRATION of the stage
+type, not a proof about empirical human understanding.) -/
 theorem digested_does_not_imply_understood :
     ∃ s : EpistemicStage, 0 < stageGrade s ∧ ¬ stageUnderstood s :=
   ⟨EpistemicStage.partiallyDigested, by decide, by simp [stageUnderstood]⟩
 
-/-- The full three-way epistemic progression on a single certified trace:
-(1) certified and undigested, (2) certified, digested, and not understood,
-(3) certified and understood. -/
+/-- Illustration (constructor witness on `EpistemicStage`): exhibits the three
+constructors `undigested`, `partiallyDigested`, and `understood`. -/
 theorem certified_three_epistemic_stages :
     (∃ s : EpistemicStage, stageGrade s = 0 ∧ ¬ stageUnderstood s) ∧
     (∃ s : EpistemicStage, 0 < stageGrade s ∧ ¬ stageUnderstood s) ∧
@@ -162,9 +157,9 @@ structure QuadrantCase where
   certified : Bool
   stage : EpistemicStage
 
-/-- Table 1 of Paper Section 1: all four quadrants of `(certified × understood)` are
-simultaneously satisfiable, so warrant certification and community understanding come
-apart in both directions. -/
+/-- Illustration (constructor witness on `QuadrantCase` for Table 1): exhibits all
+four combinations of `certified : Bool` and `stageUnderstood : Prop`. Historical
+attributions in Table 1 are empirical context, not proved here. -/
 theorem quadrant_four_cells_realised :
     (∃ c : QuadrantCase, c.certified = true ∧ stageUnderstood c.stage) ∧
     (∃ c : QuadrantCase, c.certified = true ∧ ¬ stageUnderstood c.stage) ∧
@@ -220,28 +215,45 @@ theorem cue_effect_not_function_of_cue {State Symbol : Type*}
   rintro ⟨f, hf⟩
   exact h₂ ((hf s₂).mp ((hf s₁).mpr h₁))
 
-/-- Paper Section 3.5 ("silence as the limiting cue"): even the zero-length cue
-(`silenceCue`) distinguishes a synchronised receiver from an unsynchronised one,
-so no function of channel symbol count determines communicative effect. -/
-theorem silence_cue_zero_length_effective (Symbol : Type*) :
+/-- Illustration of Paper Section 3.5 ("silence as the limiting cue"):
+exhibits a non-trivial `BasinReceiver` witness whose `nudge` depends genuinely on the
+cue (`c.isEmpty`):
+- the zero-length cue (`silenceCue`) keeps a synchronised receiver `s₁` in the
+  attractor while leaving an unsynchronised receiver `s₂` outside;
+- every non-empty cue (`c ≠ silenceCue`, witnessed via `[Nonempty Symbol]`) disturbs
+  the synchronised receiver `s₁` out of the attractor, so silence has a strictly
+  different effect from transmitting any symbol;
+- no function of cue length alone determines the outcome across receivers.
+This is a toy witness (ILLUSTRATION), not a proof of human pragmatics. -/
+theorem silence_cue_zero_length_effective (Symbol : Type*) [Nonempty Symbol] :
     ∃ (R : BasinReceiver Bool Symbol) (s₁ s₂ : Bool),
       (silenceCue Symbol).length = 0 ∧
       R.relax (R.nudge s₁ (silenceCue Symbol)) ∈ R.attractor ∧
       R.relax (R.nudge s₂ (silenceCue Symbol)) ∉ R.attractor ∧
+      (∀ c : Cue Symbol, c ≠ silenceCue Symbol →
+        R.relax (R.nudge s₁ c) ∉ R.attractor) ∧
+      (∃ c : Cue Symbol, c ≠ silenceCue Symbol ∧
+        R.relax (R.nudge s₁ c) ∉ R.attractor) ∧
       ¬ ∃ f : ℕ → Prop, ∀ s, f (silenceCue Symbol).length ↔
         R.relax (R.nudge s (silenceCue Symbol)) ∈ R.attractor := by
   let R : BasinReceiver Bool Symbol :=
     { attractor := {true}
       basin := {true}
       attractor_subset_basin := subset_rfl
-      nudge := fun s _ => s
+      nudge := fun s c => if c.isEmpty then s else false
       relax := id
       basin_contracts := fun _ hs => hs }
-  refine ⟨R, true, false, rfl, rfl, by simp [R], ?_⟩
-  rintro ⟨f, hf⟩
-  have h1 : f 0 := (hf true).mpr rfl
-  have h2 : R.relax (R.nudge false (silenceCue Symbol)) ∈ R.attractor := (hf false).mp h1
-  simp [R] at h2
+  obtain ⟨sym⟩ := ‹Nonempty Symbol›
+  refine ⟨R, true, false, rfl, by simp [R, silenceCue], by simp [R, silenceCue], ?_, ?_, ?_⟩
+  · intro c hc
+    cases c with
+    | nil => exact absurd rfl hc
+    | cons a rest => simp [R]
+  · exact ⟨[sym], by simp [silenceCue], by simp [R]⟩
+  · rintro ⟨f, hf⟩
+    have h1 : f 0 := (hf true).mpr (by simp [R, silenceCue])
+    have h2 : R.relax (R.nudge false (silenceCue Symbol)) ∈ R.attractor := (hf false).mp h1
+    simp [R, silenceCue] at h2
 
 /-! ### 5. Prover versus pedagogical engine (Paper Section 8) -/
 
@@ -274,7 +286,6 @@ theorem prover_success_does_not_entail_pedagogical_success :
 
 end Unification.BitFromIt.CertificationVsDigestion
 
-#print axioms Unification.BitFromIt.CertificationVsDigestion.certification_survives_no_readers
 #print axioms Unification.BitFromIt.CertificationVsDigestion.conveying_fails_without_readers
 #print axioms Unification.BitFromIt.CertificationVsDigestion.digestion_not_function_of_trace
 #print axioms Unification.BitFromIt.CertificationVsDigestion.understanding_not_function_of_trace
