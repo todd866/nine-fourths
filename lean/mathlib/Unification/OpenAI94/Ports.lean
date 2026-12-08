@@ -34,12 +34,14 @@ is nine fourths*.
    by averaging over all `±1` component sign assignments). Constructing a `TreeMedianPlacement`
    from an arbitrary metric tree and lifting to finite `ℓ₂` products or Hilbert spaces are not
    formalized in this module.
-4. **Universal 4-point `CAT(0)` quadrilateral obstruction (`quad_poincare_ge_avg_graph_dist`):**
-   For every connected regular multigraph `G` with shortest-path metric `ρ`, the unsquared
-   distance table `D(u,v) = ρ(u,v)` satisfies every 4-point `CAT(0)` quadrilateral inequality
-   `D(a,c) + D(b,d) ≤ D(a,b) + D(b,c) + D(c,d) + D(d,a)` with `E_G(D) ≤ 1`, forcing
-   `γ_quad(G) ≥ avgDist(G) = Ω(log n / log d)`. Hence 4-point `CAT(0)` inequalities alone can
-   never certify a port seed.
+4. **4-point `CAT(0)` quadrilateral-cone lower bound from 1-Lipschitz pseudometrics
+   (`hadamard_sq_inQuadCone`, `pseudometric_inQuadCone`, `quad_poincare_ge_avg_graph_dist`):**
+   Every Hadamard squared-distance table (`hadamard_sq_inQuadCone`) and every unsquared
+   pseudometric `ρ` (`pseudometric_inQuadCone`) belong to `InQuadCone`. If `ρ` is 1-Lipschitz on
+   arcs of `G` (`0 < G.arc u v → ρ u v ≤ 1`), then `G.edgeEnergyD ρ ≤ 1`, so any `γ ≥ 0`
+   satisfying `G.pairVarianceD D ≤ γ * G.edgeEnergyD D` for all `D ∈ InQuadCone` obeys
+   `G.pairVarianceD ρ ≤ γ` (`quad_poincare_ge_avg_graph_dist`). Defining the shortest-path metric
+   `d_G` on connected graphs and proving `Ω(log n / log d)` growth are not formalized here.
 5. **Finite-seed amplification (`barycenter_variance_le_half_pairVariance`,
    `replacement_step_bound`, `single_seed_implies_hasPorts`):**
    Formalizes the constructive replacement-product amplification of `[oaP]` Theorem `thm:loggraph`:
@@ -505,6 +507,12 @@ def InQuadCone {V : Type*} (D : V → V → ℝ) : Prop :=
   (∀ u v, 0 ≤ D u v) ∧
   (∀ a b c d : V, D a c + D b d ≤ D a b + D b c + D c d + D d a)
 
+/-- Every squared-distance table of a placement into a `HadamardSpaceData` lies in `InQuadCone`. -/
+theorem hadamard_sq_inQuadCone {V : Type*} (X : HadamardSpaceData) (x : V → X.Carrier) :
+    InQuadCone (fun u v => X.dist (x u) (x v) ^ 2) := by
+  refine ⟨fun u => by simp [X.dist_self], fun u v => by rw [X.dist_symm],
+    fun u v => sq_nonneg _, fun a b c d => X.quad_ineq (x a) (x b) (x c) (x d)⟩
+
 /-- Every pseudometric `ρ` (WITHOUT squaring!) lies in the 4-point `CAT(0)` quadrilateral cone. -/
 theorem pseudometric_inQuadCone {V : Type*} (ρ : V → V → ℝ)
     (hself : ∀ u, ρ u u = 0) (hsymm : ∀ u v, ρ u v = ρ v u)
@@ -519,13 +527,14 @@ theorem pseudometric_inQuadCone {V : Type*} (ρ : V → V → ℝ)
   rw [hsymm b a, hsymm a d] at h3
   linarith
 
-/-- **THEOREM B (Universal 4-Point `CAT(0)` Quadrilateral Obstruction)**:
-For EVERY regular multigraph `G` and EVERY 1-Lipschitz metric `ρ` on `G` (in particular, the
-shortest-path graph metric `d_G`), the unsquared distance table `D = ρ` belongs to `InQuadCone`,
-has `edgeEnergyD G ρ ≤ 1`, and achieves `pairVarianceD G ρ = avgDist(ρ)`.
-Consequently, any Poincare constant valid on the 4-point quadrilateral cone satisfies
-`γ ≥ avgDist(d_G) = Ω(log n / log d)`, so 4-point `CAT(0)` inequalities alone can NEVER certify
-a port seed. -/
+/-- **Lower bound on 4-point quadrilateral-cone Poincare constants from any 1-Lipschitz pseudometric**:
+For any regular multigraph `G`, any pseudometric `ρ` on `G.Vert` that is 1-Lipschitz on arcs
+(`0 < G.arc u v → ρ u v ≤ 1`), and any `γ ≥ 0` satisfying
+`∀ D, InQuadCone D → G.pairVarianceD D ≤ γ * G.edgeEnergyD D`,
+we have `G.pairVarianceD ρ ≤ γ` (since `ρ ∈ InQuadCone` by `pseudometric_inQuadCone` and
+`G.edgeEnergyD ρ ≤ 1`).
+(Defining shortest-path graph distance `d_G` on connected graphs and proving `Ω(log n / log d)`
+growth are not formalized here.) -/
 theorem quad_poincare_ge_avg_graph_dist (G : RegularMultigraph) (ρ : G.Vert → G.Vert → ℝ)
     (hself : ∀ u, ρ u u = 0) (hsymm : ∀ u v, ρ u v = ρ v u)
     (hnonneg : ∀ u v, 0 ≤ ρ u v) (htri : ∀ u v w, ρ u w ≤ ρ u v + ρ v w)
