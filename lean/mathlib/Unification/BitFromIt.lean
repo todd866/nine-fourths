@@ -79,11 +79,18 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
     finite-rank (`≤ n + n²`) instantaneous field vs. infinite-dimensional field-history
     and continuum-delay images.
 12. `Unification.BitFromIt.EmbeddedFieldLoop` — scale-free generalization of
-    `FieldOscillators` with brain, chromosome, vesicle-array, and turbulence
-    instances inheriting all six theorems in one line; `SameShape` morphisms
-    preserving `mixedThirdDiff` and `¬ IsAllPairsDrive`; three-hop loop
-    `tr(XYZ) = T_n` and bridge `P1_from_loop`; and single-point observability,
-    Vandermonde finite-time mode cap, and `P1_from_point_readout`.
+    `FieldOscillators` with brain, chromosome (`polymerLoopGraph`), vesicle-array,
+    and scalar vortex-field toy instances inheriting the full T1–T6 conjunction
+    `AllLoopTheorems` in one line; `SameShape` morphisms preserving `mixedThirdDiff`
+    and `¬ IsAllPairsDrive`; loop-derived one-hop Jacobians realizing `T_n` under
+    explicit `HopsIndependentlySpanMatrixUnits` vs. collapsing to `D_n`
+    (`diagTensor n`, `triRank = n`, separated from `T_n`) on diagonal, causal
+    (lower-triangular in a shared time order), and simultaneously diagonalizable
+    families; `P1_from_loop` under independent matrix-unit hops and standalone
+    `tripod_load_nine_fourths_bound` / `recordMatrixRank_exponent_of_asymptotic_modes`;
+    and loop-derived single-point observability (`point_readout_observability`),
+    concrete Vandermonde conditioning (`vandermondeCondBound`), and
+    `point_readout_Re_budget_and_cap`.
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/

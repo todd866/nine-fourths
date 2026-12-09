@@ -18,7 +18,7 @@ import Vendor.PaperLib.PiTensorProduct.MatrixMultiplication
 import Whole.RecordRank
 
 /-!
-# Embedded Field Loops Across Scales, Three-Hop Matrix Multiplication, and Point Readout
+# Embedded Field Loops Across Scales, Loop-Derived Three-Hop Tensors (`T_n` vs. `D_n`), and Point Readout
 
 Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* and the
 `9 / 4` scaling programme (`AMBITION_LEAN_MAP.md`).
@@ -37,78 +37,89 @@ abstract scale-free structure **`EmbeddedFieldLoop`** consisting of:
 3. **Nonlinear back-action:** `backAction (φ (emb.unitPos i)) (θ i)` feeding the field value at
    each unit's spatial position back onto that unit's drive.
 
-All four concrete physical/biological instances below (**brain**, **chromosome**, **vesicle array**,
-and **turbulence**) are **mathematical models** whose simplifying premises are named explicitly in
-their docstrings. We do **not** claim empirically that biological brains, chromosomes, vesicle
-arrays, or real Navier–Stokes fluids satisfy these exact model equations or the `SameShape`
-morphism hypotheses, nor do we prove physical identifications such as `modes per hop = Re` from
-underlying PDEs — all physical identifications stay explicit named hypotheses.
+All four concrete instances below (**brain**, **chromosome**, **vesicle array**, and **scalar
+vortex-field toy model**) are **mathematical models** whose simplifying premises are named
+explicitly in their docstrings. We do **not** claim empirically that biological brains,
+chromosomes, vesicle arrays, or Navier–Stokes fluids satisfy these model equations, nor do we
+claim that these four instances satisfy `SameShape`, nor do we derive physical identifications
+such as `T = L² / ν` or `log (n Re) / log Re → 1` from PDEs — all physical identifications stay
+explicit named hypotheses.
 
-## Main Contents (Items 1–8)
+## Main Contents
 
 1. **`EmbeddedFieldLoop` and `AdmissibleLoop`** (Section 1): abstract domain-neutral closed-loop
    structure with bijective bridge to `FieldOscillators.FieldOscillatorSystem`.
 2. **Abstract Theorems T1–T6 and unified `EmbeddedFieldLoop.all_theorems`** (Section 2):
-   re-proved once for `EmbeddedFieldLoop`, matching the exact audited statements of
-   `FieldOscillators`:
-   - T1 (definition + finite rank): `L.sourceMap` is linear in `GraphActivity n` by definition
-     and has finite-dimensional instantaneous range (`finrank ≤ n + n²`);
-   - T2 (embedding changes `φ`): two spatial embeddings with identical zero-edge-current
-     activity (`act.2 = 0`) yield unequal fields;
+   re-proved once for `EmbeddedFieldLoop`, with `AllLoopTheorems` being the **exact full
+   conjunction** of every clause of T1–T6:
+   - T1 (definition + finite rank): linearity of `L.sourceMap` is in its type; the theorem records
+     `L.field θ = L.sourceMap (L.activity θ)`, the kernel double sum, and `finrank ≤ n + n²`;
+   - T2 (embedding sensitivity of `generatedField`): two spatial embeddings of `L.graph` with
+     identical zero-edge-current activity (`act.2 = 0`) yield unequal `generatedField`s, and no
+     `Φ(graph, activity)` recovers `generatedField` across embeddings;
    - T3 (corollary — positive kernel + monotone `F`): changes instantaneous drive on every
-     non-edge `(j, i)` (and every `HasNoInEdges` unit);
-   - T4 (genuine three-body drive): linear field has `mixedSecondDiff = 0`, graph-only and
-     affine `F` are star-pairwise, constant-gain `φ²` is still all-pairs pairwise, whereas
-     nonlinear back-action with **nonconstant** gain `β(θ_i)` yields nonzero `mixedThirdDiff`
-     and refutes every all-pairs pairwise model (`¬ IsAllPairsDrive`,
-     `¬ IsAllPairsOrderedDrive`) — with the `Unification.Clocks` triangle theorem kept separate;
-   - T5 (drive sensitivity + connectome equivalence): `delayedDrive` and `drive` are sensitive
-     to embedding and `backAction`; `delayedDrive` is sensitive to conduction delays at fixed
-     graph weights (same weights, different delays → different `delayedField` and
-     `delayedDrive`); and two strictly distinct connectomes yield identical instantaneous
-     `drive` via compensating embeddings under linear back-action;
-   - T6 (history state dimension & continuum-delay operators): `WholeState n K τ` is
-     infinite-dimensional (`ℵ₀ < Module.rank`), the generated spatiotemporal field-history
-     image `LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)` is not contained
-     in any finite-dimensional subspace of `FieldHistoryState K τ`, and continuum-delay
-     `delayedDrive` and `historyDrive` families are not contained in any finite-dimensional
-     subspace.
+     non-edge `(j, i)` (and every `HasNoInEdges` unit has no directed path);
+   - T4 (genuine three-body drive): linear field has `mixedSecondDiff = 0`, graph-only drive is
+     star-pairwise, and nonlinear back-action with **nonconstant** gain `β(θ_i)` refutes
+     `IsStarPairwiseDrive`, `IsAllPairsDrive`, and `IsAllPairsOrderedDrive` (with the
+     `Unification.Clocks` triangle theorem kept separate);
+   - T5 (drive sensitivity + connectome equivalence): embedding, `backAction`, and continuum-delay
+     witnesses, distinct-connectome instantaneous-drive equivalence, and non-determination of
+     `drive` / `delayedDrive` by `graph` or `graph.weight`;
+   - T6 (history state dimension & continuum-delay operators): instantaneous finite rank,
+     infinite-dimensional `WholeState`/`EdgeDelayState`/`FieldHistoryState`,
+     infinite-dimensional `generatedFieldHistory` range, continuum-delay `delayedDrive` and
+     `historyDrive` images outside every finite-dimensional subspace, and sensor-grid /
+     clocked-stack corollaries.
 3. **Four concrete model instances** (Section 3):
-   - `brainLoop`: neurons, synapses, ephaptic field (`ephapticKernel`), phase-modulated
-     nonlinear back-action;
-   - `chromosomeLoop`: loci on a polymer backbone + loop contacts, screened counterion /
-     electrostatic field (`screenedElectrostaticKernel`), accessibility-gated nonlinear
-     compaction back-action;
-   - `vesicleArrayLoop`: vesicles on a tether network, local Ca²⁺ / membrane potential
-     (`calciumSpreadKernel`), priming-gated cooperative fusion back-action;
-   - `turbulenceLoop`: vortex structures, regularized Biot–Savart velocity field
-     (`biotSavartKernel`), vorticity-modulated quadratic advective back-action.
-   Each instance inherits every theorem of `EmbeddedFieldLoop` by a one-line application of
+   - `brainLoop`: neurons, synapses, `ephapticKernel`, phase-modulated quadratic back-action;
+   - `chromosomeLoop`: loci on `polymerLoopGraph n backboneW loopW delays`,
+     `screenedElectrostaticKernel`, accessibility-gated quadratic back-action;
+   - `vesicleArrayLoop`: vesicles on a tether network, `calciumSpreadKernel`, priming-gated
+     quadratic back-action;
+   - `turbulenceLoop`: scalar vortex-field toy model using `regularizedInvSqKernel`
+     (`1 / (δ² + ‖y - z‖²)`) and scalar state-dependent quadratic feedback (NOT vector
+     Biot–Savart and NOT positional advection).
+   Each instance inherits the full conjunction `AllLoopTheorems` by one call to
    `EmbeddedFieldLoop.all_theorems`.
-4. **Scale map `SameShape`** (Section 4): instance morphism (maps of units, edges, activities,
-   and fields commuting with source and back-action), with identity/composition and proof that it
-   preserves `mixedThirdDiff`, `¬ IsAllPairsDrive`, `mixedSecondDiff`, and
-   `¬ IsStarPairwiseDrive` (plus a separate compatibility theorem for `Unification.Clocks.triangle`).
-5. **Three-hop loop = matrix multiplication `T_n`** (Section 5): proves that the closed three-hop
-   contribution (`unit → field → unit → field → unit → field → back`) with one-hop matrices
-   `X, Y, Z : Matrix (Fin n) (Fin n) ℝ` is `(X * Y * Z).trace`, matching
-   `Vendor.PaperLib.PiTensorProduct.matMulTensor ℝ n n n`, invariant under
-   `Unification.Clocks.shiftAction`, summing `Unification.Clocks.triangle`, matching
-   `Whole.RecordRank.RecordRestriction`, and linking to `Unification.OmegaBridge.rectExponent`.
-6. **Bridge to the `9 / 4` chain (`P1_from_loop`)** (Section 6): if `n` field modes per hop
-   survive erosion inside an `N`-mode loop (`n ≤ N`), the three-hop law restricts to `T_n`;
-   premise P1 then reduces to the named hypothesis `ModesPerHopEqRe n Re`.
-7. **One point holds the whole, given time** (Section 7):
-   - Kalman observability & Hautus/PBH eigenmode criterion (`kalman_observability_determines_state`,
-     `hautus_observability_iff_of_diag`, `invisible_eigenvector_breaks_observability`), and proof
-     that loop closure (every mode reaching the observation point) gives observability
-     (`loop_closure_gives_observability`).
-   - Finite-time Vandermonde cap (`finiteTime_vandermonde_mode_cap`, `vandermonde_det_upper_bound`):
-     over read window `T > 0` with turnover time `τ > 0` and `ℓ^∞` reconstruction conditioning
-     `≤ κ`, at most `1 + κ * (T / τ)` modes are recoverable (explicit constant `κ`).
-   - `P1_from_point_readout`: under named physical hypotheses (`T = L² / ν`, `τ = L / U`,
-     `Re = U * L / ν`), `T / τ = Re`, capping recoverable modes at `1 + κ * Re` and reducing P1 to
-     the named saturation hypothesis `(n : ℝ) = T / τ`.
+4. **Scale map `SameShape`** (Section 4): instance morphism commuting with source and back-action
+   up to `scale ≠ 0`, with identity/composition and preservation of `mixedThirdDiff`,
+   `¬ IsAllPairsDrive`, `mixedSecondDiff`, and `¬ IsStarPairwiseDrive` (plus standalone
+   `Unification.Clocks.triangle` compatibility).
+5. **Loop-derived one-hop Jacobians and `T_n` vs. `D_n`** (Section 5):
+   - Exact analytic derivation `IsDriveJacobian` (`EmbeddedFieldLoop.hasDriveJacobian`) of
+     one-hop coupling matrices from `L.drive`, with `loopFamilyHopSet` and non-vacuity witness
+     `exists_loopFamily_spansAllMatrixUnits`.
+   - `T_m` (`matMulTensor ℝ m m m`) is derived ONLY under the explicit independent-spanning
+     hypothesis `HopsIndependentlySpanMatrixUnits` (`loop_threeHop_realizes_matMulTensor`).
+   - On diagonal, lower-triangular, causal (lower-triangular in any shared time order `π`), or
+     simultaneously diagonalizable families (including powers of a single diagonalizable matrix),
+     `threeHopTrace` collapses to the diagonal tensor `diagTensor n` (`D_n`:
+     `∑ i, X i i * Y i i * Z i i`), causal families fail `SpansAllMatrixUnits` for `n ≥ 2`,
+     `triRank ℝ (diagTensor n) = n`, and `¬ TriRestrictsTo ℝ (matMulTensor ℝ n n n) (diagTensor n)`
+     for `n ≥ 2`.
+   - Standalone `tripod_load_nine_fourths_bound` (`Unification.OmegaBridge.rectExponent 1 1 1 = 9 / 4`
+     and `wireLoad ≤ (9 / 4) * dStar`), kept separate from `recordMatrixRank`.
+6. **Bridge to `recordMatrixRank` under independent matrix-unit hops** (Section 6):
+   - `P1_from_loop` requires three `EmbeddedFieldLoop` families satisfying
+     `HopsIndependentlySpanMatrixUnits N` before restricting `matMulTensor ℝ N N N` to `n ≤ N`.
+   - `recordMatrixRank_exponent_of_asymptotic_modes` composes `ModesPerHopAsymptoticRe n` with an
+     explicit real exponent parameter `ω` (NOT equated to `rectExponent 1 1 1`);
+     `k41_recordCells_eq_rpow` is split off as a standalone identity.
+7. **Single-point observability of an `m`-mode span and concrete Vandermonde cap** (Section 7):
+   - Kalman observability & Hautus criterion (`kalman_observability_determines_state`,
+     `hautus_observability_iff_of_diag`, `positive_hautus_gives_observability`), plus
+     `EmbeddedFieldLoop.point_readout_observability` deriving readout weights `c` from BOTH
+     `L.graph` and `L.kernel` and reconstructing the finite `n`-mode span `fieldOfModes` (not
+     `WholeState`).
+   - Concrete closed-form conditioning constant `vandermondeCondBound` proved to satisfy
+     `BoundedConditioning (Matrix.vandermonde (sampledModeMultipliers T ω))ᵀ κ` for all injective
+     `ω` (`sampledModeMultipliers_boundedConditioning`), separation bound
+     `vandermondeCondBound_le_of_sep`, determinant upper bound `vandermonde_det_upper_bound`,
+     exponential conditioning lower bound `vandermondeCondBound_lower_of_det`, and
+     `finiteTime_vandermonde_mode_cap`.
+   - `point_readout_Re_budget_and_cap`: proves `T / τ = Re`, the mode cap with concrete `κ`, and
+     `PointReadoutSaturates n P → (n : ℝ) = Re` without passing `n` to `matMulTensor`.
 -/
 
 namespace Unification.BitFromIt.EmbeddedLoop
@@ -283,9 +294,10 @@ structure AdmissibleLoop {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
 /-! ## Section 2: Abstract Theorems (Re-proved Once for `EmbeddedFieldLoop`) -/
 
 /-- **Abstract T1 (Field generation by definition, with finite-rank instantaneous image):**
-`L.sourceMap` is a linear functional of `GraphActivity n` into `C(K, ℝ)` by definition,
-evaluates to the weighted somatic + edge kernel sum, and has finite-dimensional instantaneous
-image of rank at most `n + n²`. -/
+Linearity of `L.sourceMap : GraphActivity n →ₗ[ℝ] C(K, ℝ)` is part of its linear-map type.
+This theorem records the definitional identity `L.field θ = L.sourceMap (L.activity θ)`, the
+expanded unit + edge kernel double sum, and the finite-rank bound `finrank ≤ n + n²` on the
+instantaneous range `LinearMap.range L.sourceMap`. -/
 theorem EmbeddedFieldLoop.graph_produces_field {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) (θ : Fin n → ℝ) (y : K) :
     L.field θ = L.sourceMap (L.activity θ) ∧
@@ -298,11 +310,12 @@ theorem EmbeddedFieldLoop.graph_produces_field {n : ℕ} {τ : ℝ} {K : Type*} 
   ⟨rfl, generatedField_apply L.kernel L.graph L.emb (L.activity θ) y,
    generatedField_range_finrank_le L.kernel L.graph L.emb⟩
 
-/-- **Abstract T2 (The embedding changes `φ`, zero-edge-current witness):** For any `n ≥ 1`,
-`τ > 0`, and separating kernel `L.kernel`, two spatial embeddings of `L.graph` with identical
-zero-edge-current activity (`act.2 = 0`, so weights and delays do not enter) produce strictly
-different fields, and no function of `(graph, activity)` alone determines `generatedField`
-across all embeddings. -/
+/-- **Abstract T2 (Embedding sensitivity of `generatedField`, zero-edge-current witness):**
+For any `n ≥ 1`, `τ > 0`, and separating kernel `L.kernel`, there exist two spatial embeddings
+`emb₁ ≠ emb₂` of `L.graph` and a zero-edge-current activity `act` (`act.2 = 0`, so weights and
+delays do not enter) yielding unequal `generatedField L.kernel L.graph`, and no function of
+`(graph, activity)` alone determines `generatedField` across all embeddings. (This varies the
+embedding argument of `generatedField`, not `L.emb` inside `L.field` directly.) -/
 theorem EmbeddedFieldLoop.embedding_matters {n : ℕ} (hn : 1 ≤ n) {τ : ℝ} (hτ : 0 < τ)
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     {p q : K} (hsep : ∃ y : K, L.kernel (y, p) ≠ L.kernel (y, q)) :
@@ -470,9 +483,7 @@ constant-diagonal separating kernel `L.kernel (p, q) < L.kernel (p, p)`:
    `drive` and `delayedDrive` via `backAction` alone;
 3. For any two distinct continuum delays `d₁ ≠ d₂ ∈ DelayWindow τ`, two loops with `L.kernel`,
    identical graph weights, identical `emb`, and identical nonlinear `backAction` differ in
-   both `delayedField` and `delayedDrive` via `graph.delay` alone (and if `L.graph` itself has
-   any positive edge `0 < L.graph.weight j₀ k₀`, changing `L.graph.delay j₀ k₀` changes
-   `L.delayedField` and `L.delayedDrive` directly);
+   both `delayedField` and `delayedDrive` via `graph.delay` alone;
 4. Two loops with `L.kernel` and **strictly distinct connectomes** (`M₁.graph.weight ≠
    M₂.graph.weight`) yield identical instantaneous `M₁.drive = M₂.drive`;
 5. No function of `WiringGraph n τ` determines `M.drive` or `M.delayedDrive`, and no function
@@ -613,7 +624,7 @@ theorem EmbeddedFieldLoop.whole_state_infinite_dimensional {n : ℕ} (hn : 2 ≤
         ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : FieldHistoryState K τ, I.eval φ = Φ (fun s => φ s.1)) ∧
       (∀ (I : StrictlyPositiveCoupling K) (S : Finset K),
         ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : C(K, ℝ), I.eval φ = Φ (fun s => φ s.1)) ∧
-      (∀ (L_lag N : ℕ) {α : Type*} (T : WholeState n K τ → α), Function.Injective T →
+      (∀ (L_lag N : ℕ) {α : Type} (T : WholeState n K τ → α), Function.Injective T →
         ¬ ∃ (P : WholeState n K τ →ₗ[ℝ] ClockedLagState L_lag N) (Φ : ClockedLagState L_lag N → α),
           ∀ s : WholeState n K τ, T s = Φ (P s))) := by
   have : Infinite (K × DelayWindow τ) := infinite_prod_delayWindow hτ
@@ -661,10 +672,13 @@ theorem EmbeddedFieldLoop.whole_state_infinite_dimensional {n : ℕ} (hn : 2 ≤
      fun I S => no_finite_grid_determines_coupling I S,
      fun L_lag N α T hT => no_clocked_stack_factors_wholeState_drive hτ hT⟩⟩
 
-/-- Conjunction of all six abstract theorems for an `EmbeddedFieldLoop`. -/
+/-- Exact conjunction of all six abstract theorems T1–T6 for an `EmbeddedFieldLoop` (retaining
+every clause of `graph_produces_field`, `embedding_matters`, `field_couples_non_edge`,
+`loop_three_way_relations`, `drive_sensitivity_and_connectome_equivalence`, and
+`whole_state_infinite_dimensional`). -/
 def AllLoopTheorems {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) : Prop :=
-  -- (1) Field generation by definition + finite-rank instantaneous image (≤ n + n²)
+  -- (1) Full T1: field generation by definition + finite-rank instantaneous image (≤ n + n²)
   ((∀ θ y, L.field θ = L.sourceMap (L.activity θ) ∧
       L.field θ y =
         (∑ j : Fin n, L.kernel (y, L.emb.unitPos j) * L.unitSource (θ j)) +
@@ -672,48 +686,85 @@ def AllLoopTheorems {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
           L.kernel (y, L.emb.edgePos j k) * (L.graph.weight j k * L.edgeSource (θ j) (θ k)))) ∧
     FiniteDimensional ℝ (LinearMap.range L.sourceMap) ∧
     Module.finrank ℝ (LinearMap.range L.sourceMap) ≤ n + n ^ 2) ∧
-  -- (2) The embedding changes φ (zero-edge-current witness)
+  -- (2) Full T2: embedding sensitivity of generatedField (zero-edge-current witness)
   ((∃ (emb₁ emb₂ : SpatialEmbedding n K) (act : GraphActivity n),
       emb₁ ≠ emb₂ ∧ act.2 = (fun _ _ => 0) ∧
       generatedField L.kernel L.graph emb₁ act ≠ generatedField L.kernel L.graph emb₂ act) ∧
     ¬ ∃ Φ : WiringGraph n τ → GraphActivity n → C(K, ℝ),
       ∀ (emb : SpatialEmbedding n K) (g : WiringGraph n τ) (act : GraphActivity n),
         Φ g act = generatedField L.kernel g emb act) ∧
-  -- (3) Corollary: positive kernel and monotone F change instantaneous drive on every non-edge
+  -- (3) Full T3: positive kernel and monotone F change instantaneous drive on every non-edge
   (∀ j i : Fin n, j ≠ i → ¬ HasEdge L.graph j i →
     ¬ LoopGraphOnlyCoupled L j i ∧ LoopEffectivelyCoupled L j i ∧
     (HasNoInEdges L.graph i → ¬ HasDirectedPath L.graph j i)) ∧
-  -- (4) Genuine three-body drive: linear field Δ = 0, graph-only is star-pairwise,
-  --     nonconstant-gain quadratic loop refutes all-pairs pairwise models
+  -- (4) Full T4: genuine three-body drive (star-pairwise graph-only, Δ_field = 0,
+  --     ¬ IsStarPairwiseDrive, ¬ IsAllPairsDrive, ¬ IsAllPairsOrderedDrive)
   ((∀ i : Fin n, IsStarPairwiseDrive i (L.graphOnlyDrive i)) ∧
     (∀ (j k : Fin n) (_ : j ≠ k) (a a' b b' : ℝ) (θ₀ : Fin n → ℝ) (y : K),
       FieldOscillators.mixedSecondDiff j k a a' b b' θ₀ (fun θ => L.field θ y) = 0) ∧
+    (∀ i : Fin n, ¬ IsStarPairwiseDrive i (L.drive i)) ∧
     (∀ i : Fin n, ¬ IsAllPairsDrive (L.drive i) ∧ ¬ IsAllPairsOrderedDrive i (L.drive i))) ∧
-  -- (5) Drive sensitivity to embedding, F, and delays + distinct connectomes share drive
-  ((¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
+  -- (5) Full T5: embedding, back-action, and delay sensitivity witnesses +
+  --     distinct connectomes sharing instantaneous drive + all three non-determination clauses
+  ((∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+      L₁.graph = L.graph ∧ L₂.graph = L.graph ∧
+      L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
+      L₁.backAction = L₂.backAction ∧ L₁.emb ≠ L₂.emb ∧
+      L₁.drive ≠ L₂.drive ∧ L₁.delayedDrive ≠ L₂.delayedDrive) ∧
+    (∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+      L₁.graph = L.graph ∧ L₂.graph = L.graph ∧
+      L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
+      L₁.emb = L.emb ∧ L₂.emb = L.emb ∧ L₁.backAction ≠ L₂.backAction ∧
+      L₁.drive ≠ L₂.drive ∧ L₁.delayedDrive ≠ L₂.delayedDrive) ∧
+    (∀ d₁ d₂ : DelayWindow τ, d₁ ≠ d₂ →
+      ∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+        L₁.graph.weight = L₂.graph.weight ∧ L₁.graph.delay ≠ L₂.graph.delay ∧
+        L₁.emb = L₂.emb ∧ L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
+        L₁.backAction = L₂.backAction ∧
+        L₁.delayedField ≠ L₂.delayedField ∧ L₁.delayedDrive ≠ L₂.delayedDrive) ∧
+    (∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+      L₁.graph ≠ L₂.graph ∧ L₁.graph.weight ≠ L₂.graph.weight ∧
+      L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧ L₁.drive = L₂.drive) ∧
+    (¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → ℝ),
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.drive) ∧
+    (¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
       ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.delayedDrive) ∧
     (¬ ∃ Φ : (Fin n → Fin n → ℝ) → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
-      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph.weight = M.delayedDrive) ∧
-    (∃ M₁ M₂ : EmbeddedFieldLoop n τ K,
-      M₁.graph ≠ M₂.graph ∧ M₁.graph.weight ≠ M₂.graph.weight ∧
-      M₁.kernel = L.kernel ∧ M₂.kernel = L.kernel ∧ M₁.drive = M₂.drive)) ∧
-  -- (6) WholeState, generatedFieldHistory, and continuum-delay delayedDrive are not in any
-  --     finite-dimensional subspace
-  (¬ FiniteDimensional ℝ (WholeState n K τ) ∧
-   Cardinal.aleph0 < Module.rank ℝ (WholeState n K τ) ∧
-   (∀ W : Submodule ℝ (FieldHistoryState K τ), FiniteDimensional ℝ W →
-     ¬ ((LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb) : Set (FieldHistoryState K τ)) ⊆
-       (W : Set (FieldHistoryState K τ)))) ∧
-   (∃ (M₀ : EmbeddedFieldLoop n τ K) (i j₀ k₀ : Fin n),
-     M₀.kernel = L.kernel ∧
-     ∀ W : Submodule ℝ (EdgeDelayState n τ → ℝ), FiniteDimensional ℝ W →
-       ¬ Set.range (fun d : DelayWindow τ => fun h : EdgeDelayState n τ =>
-           (M₀.withEdgeDelay j₀ k₀ d).delayedDrive i 0 h) ⊆
-         (W : Set (EdgeDelayState n τ → ℝ))))
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph.weight = M.delayedDrive)) ∧
+  -- (6) Full T6: WholeState, EdgeDelayState, FieldHistoryState, generatedFieldHistory,
+  --     continuum-delay delayedDrive and historyDrive, sensor-grid, and clocked-stack clauses
+  ((FiniteDimensional ℝ (LinearMap.range L.sourceMap) ∧
+      Module.finrank ℝ (LinearMap.range L.sourceMap) ≤ n + n ^ 2) ∧
+    (¬ FiniteDimensional ℝ (WholeState n K τ) ∧
+     Cardinal.aleph0 < Module.rank ℝ (WholeState n K τ) ∧
+     ¬ FiniteDimensional ℝ (EdgeDelayState n τ) ∧
+     ¬ FiniteDimensional ℝ (FieldHistoryState K τ)) ∧
+    (¬ FiniteDimensional ℝ (LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)) ∧
+     Cardinal.aleph0 < Module.rank ℝ (LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)) ∧
+     ∀ W : Submodule ℝ (FieldHistoryState K τ), FiniteDimensional ℝ W →
+       ¬ ((LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb) : Set (FieldHistoryState K τ)) ⊆
+         (W : Set (FieldHistoryState K τ)))) ∧
+    (∃ (M₀ : EmbeddedFieldLoop n τ K) (i j₀ k₀ : Fin n),
+      M₀.kernel = L.kernel ∧
+      (∀ W : Submodule ℝ (EdgeDelayState n τ → ℝ), FiniteDimensional ℝ W →
+        ¬ Set.range (fun d : DelayWindow τ => fun h : EdgeDelayState n τ =>
+            (M₀.withEdgeDelay j₀ k₀ d).delayedDrive i 0 h) ⊆
+          (W : Set (EdgeDelayState n τ → ℝ))) ∧
+      (∀ W : Submodule ℝ (WholeState n K τ → ℝ), FiniteDimensional ℝ W →
+        ¬ Set.range (fun d : DelayWindow τ => fun w : WholeState n K τ =>
+            M₀.historyDrive (fun _ => d) i w) ⊆
+          (W : Set (WholeState n K τ → ℝ)))) ∧
+    ((∀ (I : StrictlyPositiveCoupling (K × DelayWindow τ)) (S : Finset (K × DelayWindow τ)),
+        ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : FieldHistoryState K τ, I.eval φ = Φ (fun s => φ s.1)) ∧
+      (∀ (I : StrictlyPositiveCoupling K) (S : Finset K),
+        ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : C(K, ℝ), I.eval φ = Φ (fun s => φ s.1)) ∧
+      (∀ (L_lag N : ℕ) {α : Type} (T : WholeState n K τ → α), Function.Injective T →
+        ¬ ∃ (P : WholeState n K τ →ₗ[ℝ] ClockedLagState L_lag N) (Φ : ClockedLagState L_lag N → α),
+          ∀ s : WholeState n K τ, T s = Φ (P s))))
 
 /-- **Unified Inheritance Theorem (`EmbeddedFieldLoop.all_theorems`):**
 Any concrete instance `L : EmbeddedFieldLoop n τ K` over a compact Hausdorff infinite continuum `K`
-satisfying `AdmissibleLoop L` inherits all six abstract theorems in one step. -/
+satisfying `AdmissibleLoop L` inherits every clause of T1–T6 in one step. -/
 theorem EmbeddedFieldLoop.all_theorems {n : ℕ} {τ : ℝ} {K : Type*}
     [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
     (L : EmbeddedFieldLoop n τ K) (hL : AdmissibleLoop L) :
@@ -738,14 +789,10 @@ theorem EmbeddedFieldLoop.all_theorems {n : ℕ} {τ : ℝ} {K : Type*}
   have h4 := L.loop_three_way_relations hL
   have h5 := L.drive_sensitivity_and_connectome_equivalence (by have := hL.hn; omega) hL.hτ
     hL.hG_pos hL.hG_symm hL.hG_diag hG_lt
-  have h6 := L.whole_state_infinite_dimensional.{_, 0} (by have := hL.hn; omega) hL.hτ hL.hG_pos
-  obtain ⟨M₀, i, j₀, k₀, hMk, hcd, _⟩ := h6.2.2.2.1
+  have h6 := L.whole_state_infinite_dimensional (by have := hL.hn; omega) hL.hτ hL.hG_pos
   exact ⟨⟨fun θ y => ⟨rfl, generatedField_apply L.kernel L.graph L.emb (L.activity θ) y⟩,
       h1_rank.1, h1_rank.2⟩,
-    h2, h3,
-    ⟨h4.1, h4.2.1, h4.2.2.2⟩,
-    ⟨h5.2.2.2.2.2.1, h5.2.2.2.2.2.2, h5.2.2.2.1⟩,
-    ⟨h6.2.1.1, h6.2.1.2.1, h6.2.2.1.2.2, ⟨M₀, i, j₀, k₀, hMk, hcd⟩⟩⟩
+    h2, h3, h4, h5, h6⟩
 
 /-! ## Section 3: Four Concrete Model Instances (Brain, Chromosome, Vesicle Array, Turbulence) -/
 
@@ -908,9 +955,10 @@ theorem calciumSpreadKernel_separates {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ
     calciumSpreadKernel d a b lam hlam (p, p) ≠ calciumSpreadKernel d a b lam hlam (p, q) :=
   ne_of_gt (calciumSpreadKernel_lt_diag hlam hne)
 
-/-- Regularized 3D Biot–Savart inverse-square velocity kernel on `SpatialPatch d a b` with
-vortex core radius `δ > 0`: `G_BS(y, z) = 1 / (δ² + ‖y - z‖²)`. -/
-noncomputable def biotSavartKernel (d : ℕ) (a b : Fin d → ℝ) (δ : ℝ) (hδ : 0 < δ) :
+/-- Scalar regularized inverse-square spatial interaction kernel on `SpatialPatch d a b` with
+regularization radius `δ > 0`: `G_δ(y, z) = 1 / (δ² + ‖y - z‖²)`.
+*Note:* This is a scalar toy kernel, NOT the 3D vector Biot–Savart cross-product kernel. -/
+noncomputable def regularizedInvSqKernel (d : ℕ) (a b : Fin d → ℝ) (δ : ℝ) (hδ : 0 < δ) :
     C(SpatialPatch d a b × SpatialPatch d a b, ℝ) where
   toFun p := 1 / (δ ^ 2 + patchSqDist d a b p)
   continuous_toFun := by
@@ -920,30 +968,30 @@ noncomputable def biotSavartKernel (d : ℕ) (a b : Fin d → ℝ) (δ : ℝ) (h
     have hδ2 : 0 < δ ^ 2 := sq_pos_of_pos hδ
     exact ne_of_gt (by linarith)
 
-theorem biotSavartKernel_pos {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
-    (y z : SpatialPatch d a b) : 0 < biotSavartKernel d a b δ hδ (y, z) := by
+theorem regularizedInvSqKernel_pos {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (y z : SpatialPatch d a b) : 0 < regularizedInvSqKernel d a b δ hδ (y, z) := by
   change 0 < 1 / (δ ^ 2 + patchSqDist d a b (y, z))
   have hnn := patchSqDist_nonneg y z
   have hδ2 : 0 < δ ^ 2 := sq_pos_of_pos hδ
   have : 0 < δ ^ 2 + patchSqDist d a b (y, z) := by linarith
   positivity
 
-theorem biotSavartKernel_symm {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+theorem regularizedInvSqKernel_symm {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
     (y z : SpatialPatch d a b) :
-    biotSavartKernel d a b δ hδ (y, z) = biotSavartKernel d a b δ hδ (z, y) := by
+    regularizedInvSqKernel d a b δ hδ (y, z) = regularizedInvSqKernel d a b δ hδ (z, y) := by
   change 1 / (δ ^ 2 + patchSqDist d a b (y, z)) = 1 / (δ ^ 2 + patchSqDist d a b (z, y))
   rw [patchSqDist_symm]
 
-theorem biotSavartKernel_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+theorem regularizedInvSqKernel_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
     (y z : SpatialPatch d a b) :
-    biotSavartKernel d a b δ hδ (y, y) = biotSavartKernel d a b δ hδ (z, z) := by
+    regularizedInvSqKernel d a b δ hδ (y, y) = regularizedInvSqKernel d a b δ hδ (z, z) := by
   change 1 / (δ ^ 2 + patchSqDist d a b (y, y)) = 1 / (δ ^ 2 + patchSqDist d a b (z, z))
   simp [patchSqDist_self]
 
-theorem biotSavartKernel_lt_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+theorem regularizedInvSqKernel_lt_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
     {p q : SpatialPatch d a b} (hne : p ≠ q) :
-    biotSavartKernel d a b δ hδ (p, q) < biotSavartKernel d a b δ hδ (p, p) := by
-  have hself : biotSavartKernel d a b δ hδ (p, p) = 1 / δ ^ 2 := by
+    regularizedInvSqKernel d a b δ hδ (p, q) < regularizedInvSqKernel d a b δ hδ (p, p) := by
+  have hself : regularizedInvSqKernel d a b δ hδ (p, p) = 1 / δ ^ 2 := by
     change 1 / (δ ^ 2 + patchSqDist d a b (p, p)) = 1 / δ ^ 2
     simp [patchSqDist_self]
   rw [hself]
@@ -952,17 +1000,28 @@ theorem biotSavartKernel_lt_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ
   have hδ2 : 0 < δ ^ 2 := sq_pos_of_pos hδ
   exact one_div_lt_one_div_of_lt hδ2 (by linarith)
 
-theorem biotSavartKernel_separates {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+theorem regularizedInvSqKernel_separates {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
     {p q : SpatialPatch d a b} (hne : p ≠ q) :
-    biotSavartKernel d a b δ hδ (p, p) ≠ biotSavartKernel d a b δ hδ (p, q) :=
-  ne_of_gt (biotSavartKernel_lt_diag hδ hne)
+    regularizedInvSqKernel d a b δ hδ (p, p) ≠ regularizedInvSqKernel d a b δ hδ (p, q) :=
+  ne_of_gt (regularizedInvSqKernel_lt_diag hδ hne)
 
-/-- Helper polymer backbone + loop-contact wiring graph on `n` loci: adjacent backbone edges
-`j → j + 1` carry weight `backboneW ≥ 0`, plus optional architectural loop weights `loopW j i ≥ 0`. -/
+/-- Polymer backbone + loop-contact wiring graph on `n` loci: adjacent backbone edges
+`j → j + 1` carry weight `backboneW ≥ 0`, plus architectural loop weights `loopW j i ≥ 0`. -/
 def polymerLoopGraph (n : ℕ) {τ : ℝ} (backboneW : ℝ) (loopW : Fin n → Fin n → ℝ)
     (delays : Fin n → Fin n → DelayWindow τ) : WiringGraph n τ where
   weight j i := (if i.val = j.val + 1 then backboneW else 0) + loopW j i
   delay := delays
+
+theorem polymerLoopGraph_weight_nonneg {n : ℕ} {τ : ℝ} {backboneW : ℝ}
+    {loopW : Fin n → Fin n → ℝ} (delays : Fin n → Fin n → DelayWindow τ)
+    (hbw : 0 ≤ backboneW) (hlw : ∀ u v : Fin n, 0 ≤ loopW u v) :
+    ∀ u v : Fin n, 0 ≤ (polymerLoopGraph n backboneW loopW delays).weight u v := by
+  intro u v
+  unfold polymerLoopGraph
+  dsimp only
+  have h1 : 0 ≤ if v.val = u.val + 1 then backboneW else 0 := by
+    split_ifs <;> linarith
+  linarith [hlw u v]
 
 /-- **Instance 1 — Brain (`brainLoop`):**
 *Modelling premises (mathematical model, not an empirical claim about biological brains):*
@@ -1034,20 +1093,22 @@ theorem brainLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : �
 *Modelling premises (mathematical model, not an empirical claim about chromatin physics):*
 - **Units:** `n` chromatin loci (`3 ≤ n`) along a polymer with scalar accessibility/ionization
   coordinate `θ_i`.
-- **Generator graph:** polymer backbone plus architectural loop contacts (`g : WiringGraph n τ`,
-  e.g. `polymerLoopGraph`) with nonnegative mechanical/contact weights and continuum conformational
-  propagation delays in `[-τ, 0]`.
+- **Generator graph:** `polymerLoopGraph n backboneW loopW delays`, combining adjacent backbone
+  edges `j → j + 1` of weight `backboneW ≥ 0` with architectural loop contacts `loopW j i ≥ 0`
+  and continuum propagation delays `delays` in `[-τ, 0]`.
 - **Field:** continuous counterion / electrostatic field `φ ∈ C(SpatialPatch d a b, ℝ)` sourced
   linearly by locus charge activity `s(θ) = 1 / (1 + exp(-θ))` through the regularized screened
   kernel `screenedElectrostaticKernel d a b κ (y, z) = exp(-κ ‖y - z‖²) / (1 + ‖y - z‖²)` (`κ ≥ 0`).
 - **Back-action:** accessibility-gated nonlinear electrostatic compaction response
   `F(φ, x_i) = α_c φ + β_c * (1 + 1 / (1 + exp(-x_i))) * φ²` (`α_c ≥ 0, β_c > 0`, nonconstant
-  gain in `x_i`) evaluated at each locus's 3D position. -/
+  gain in `x_i`) evaluated at each locus's spatial position. -/
 noncomputable def chromosomeLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
-    (g : WiringGraph n τ) (emb : SpatialEmbedding n (SpatialPatch d a b))
+    (backboneW : ℝ) (loopW : Fin n → Fin n → ℝ)
+    (delays : Fin n → Fin n → DelayWindow τ)
+    (emb : SpatialEmbedding n (SpatialPatch d a b))
     (κ : ℝ) (intrinsic : Fin n → ℝ) (α_c β_c : ℝ) :
     EmbeddedFieldLoop n τ (SpatialPatch d a b) where
-  graph := g
+  graph := polymerLoopGraph n backboneW loopW delays
   emb := emb
   kernel := screenedElectrostaticKernel d a b κ
   intrinsicDrive := intrinsic
@@ -1058,17 +1119,19 @@ noncomputable def chromosomeLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
 
 theorem chromosomeLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
-    (g : WiringGraph n τ) (hW : ∀ u v, 0 ≤ g.weight u v)
+    {backboneW : ℝ} (hbw : 0 ≤ backboneW)
+    {loopW : Fin n → Fin n → ℝ} (hlw : ∀ u v, 0 ≤ loopW u v)
+    (delays : Fin n → Fin n → DelayWindow τ)
     (emb : SpatialEmbedding n (SpatialPatch d a b)) {κ : ℝ} (hκ : 0 ≤ κ)
     (intrinsic : Fin n → ℝ) {α_c β_c : ℝ} (hα : 0 ≤ α_c) (hβ : 0 < β_c) :
-    AdmissibleLoop (chromosomeLoop g emb κ intrinsic α_c β_c) := by
+    AdmissibleLoop (chromosomeLoop backboneW loopW delays emb κ intrinsic α_c β_c) := by
   have : Infinite (SpatialPatch d a b) := infinite_spatialPatch hd hab
   obtain ⟨p, q, hpq⟩ := exists_pair_ne (SpatialPatch d a b)
   have hsig_lt : (1 : ℝ) / (1 + Real.exp (-0)) < 1 / (1 + Real.exp (-1)) := by
     have hlt : Real.exp (-1) < Real.exp (-0) := Real.exp_lt_exp.mpr (by norm_num)
     exact one_div_lt_one_div_of_lt (by positivity) (by linarith)
   exact
-    { hn := hn, hτ := hτ, hW_nn := hW
+    { hn := hn, hτ := hτ, hW_nn := polymerLoopGraph_weight_nonneg delays hbw hlw
       hG_pos := fun y z => screenedElectrostaticKernel_pos κ y z
       hG_symm := fun y z => screenedElectrostaticKernel_symm κ y z
       hG_diag := fun y z => screenedElectrostaticKernel_diag κ y z
@@ -1083,17 +1146,19 @@ theorem chromosomeLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ 
         fun x_i => mul_pos hβ (by positivity),
         ⟨0, 1, ne_of_lt (mul_lt_mul_of_pos_left (by linarith) hβ)⟩⟩ }
 
-/-- **Chromosome inherits every abstract theorem by a one-line application.** -/
+/-- **Chromosome inherits every abstract theorem (full T1–T6) by a one-line application.** -/
 theorem chromosomeLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
-    (g : WiringGraph n τ) (hW : ∀ u v, 0 ≤ g.weight u v)
+    {backboneW : ℝ} (hbw : 0 ≤ backboneW)
+    {loopW : Fin n → Fin n → ℝ} (hlw : ∀ u v, 0 ≤ loopW u v)
+    (delays : Fin n → Fin n → DelayWindow τ)
     (emb : SpatialEmbedding n (SpatialPatch d a b)) {κ : ℝ} (hκ : 0 ≤ κ)
     (intrinsic : Fin n → ℝ) {α_c β_c : ℝ} (hα : 0 ≤ α_c) (hβ : 0 < β_c) :
-    AllLoopTheorems (chromosomeLoop g emb κ intrinsic α_c β_c) :=
+    AllLoopTheorems (chromosomeLoop backboneW loopW delays emb κ intrinsic α_c β_c) :=
   haveI : CompactSpace (SpatialPatch d a b) := compactSpace_spatialPatch a b
   haveI : Infinite (SpatialPatch d a b) := infinite_spatialPatch hd hab
-  (chromosomeLoop g emb κ intrinsic α_c β_c).all_theorems
-    (chromosomeLoop_admissible hn hd hτ hab g hW emb hκ intrinsic hα hβ)
+  (chromosomeLoop backboneW loopW delays emb κ intrinsic α_c β_c).all_theorems
+    (chromosomeLoop_admissible hn hd hτ hab hbw hlw delays emb hκ intrinsic hα hβ)
 
 /-- **Instance 3 — Vesicle Array (`vesicleArrayLoop`):**
 *Modelling premises (mathematical model, not an empirical claim about biological vesicles):*
@@ -1157,27 +1222,25 @@ theorem vesicleArrayLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) 
   (vesicleArrayLoop g emb lam hlam intrinsic α_v β_v).all_theorems
     (vesicleArrayLoop_admissible hn hd hτ hab g hW emb hlam intrinsic hα hβ)
 
-/-- **Instance 4 — Turbulence (`turbulenceLoop`):**
-*Modelling premises (scalarized finite-vortex mathematical model, NOT a claim about exact
-Navier–Stokes or Euler PDE solutions):*
-- **Units:** `n` discrete vortex structures (`3 ≤ n`) with scalar vorticity amplitude `ω_i`.
-- **Generator graph:** local vortex-filament / reconnection interaction graph `g : WiringGraph n τ`
-  with nonnegative weights and continuum advection lags in `[-τ, 0]`.
-- **Field:** scalarized nonlocal velocity field `u ∈ C(SpatialPatch d a b, ℝ)` sourced linearly
-  by vortex strength `s(ω) = ω²` through the regularized 3D Biot–Savart inverse-square kernel
-  `biotSavartKernel d a b δ hδ (y, z) = 1 / (δ² + ‖y - z‖²)` (core radius `δ > 0`, replacing the
-  singular vector kernel `(y - z) × · / (4π ‖y - z‖³)`).
-- **Back-action:** vorticity-modulated quadratic advective feedback
-  `F(u, ω_i) = α_t u + β_t * (1 + ω_i²) * u²` (`α_t ≥ 0, β_t > 0`, nonconstant gain in `ω_i`,
-  modelling state-dependent quadratic convective advection of every vortex by the velocity
-  field evaluated at its core position). -/
+/-- **Instance 4 — Scalar Vortex-Field Toy Model (`turbulenceLoop`):**
+*Modelling premises (scalar quadratic toy loop model — NOT vector Biot–Savart, NOT positional
+advection of vortex cores, and NOT Navier–Stokes or Euler PDEs):*
+- **Units:** `n` discrete units (`3 ≤ n`) carrying scalar amplitudes `ω_i`.
+- **Generator graph:** directed interaction graph `g : WiringGraph n τ` with nonnegative weights
+  and continuum delays in `[-τ, 0]`, with linear difference coupling `ω_j - ω_i`.
+- **Field:** scalar continuous field `u ∈ C(SpatialPatch d a b, ℝ)` sourced linearly by
+  `s(ω) = ω²` through the scalar regularized inverse-square kernel
+  `regularizedInvSqKernel d a b δ hδ (y, z) = 1 / (δ² + ‖y - z‖²)` (`δ > 0`).
+- **Back-action:** scalar state-dependent quadratic feedback
+  `F(u, ω_i) = α_t u + β_t * (1 + ω_i²) * u²` (`α_t ≥ 0, β_t > 0`, nonconstant gain in `ω_i`)
+  evaluated at each unit's fixed spatial coordinate `emb.unitPos i`. -/
 noncomputable def turbulenceLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
     (g : WiringGraph n τ) (emb : SpatialEmbedding n (SpatialPatch d a b))
     (δ : ℝ) (hδ : 0 < δ) (forcing : Fin n → ℝ) (α_t β_t : ℝ) :
     EmbeddedFieldLoop n τ (SpatialPatch d a b) where
   graph := g
   emb := emb
-  kernel := biotSavartKernel d a b δ hδ
+  kernel := regularizedInvSqKernel d a b δ hδ
   intrinsicDrive := forcing
   unitSource := fun ω => ω ^ 2
   edgeSource := fun ω _ => ω ^ 2
@@ -1194,10 +1257,10 @@ theorem turbulenceLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ 
   obtain ⟨p, q, hpq⟩ := exists_pair_ne (SpatialPatch d a b)
   exact
     { hn := hn, hτ := hτ, hW_nn := hW
-      hG_pos := fun y z => biotSavartKernel_pos hδ y z
-      hG_symm := fun y z => biotSavartKernel_symm hδ y z
-      hG_diag := fun y z => biotSavartKernel_diag hδ y z
-      hG_sep := ⟨p, q, biotSavartKernel_lt_diag hδ hpq⟩
+      hG_pos := fun y z => regularizedInvSqKernel_pos hδ y z
+      hG_symm := fun y z => regularizedInvSqKernel_symm hδ y z
+      hG_diag := fun y z => regularizedInvSqKernel_diag hδ y z
+      hG_sep := ⟨p, q, regularizedInvSqKernel_lt_diag hδ hpq⟩
       hpre := rfl
       hs_nn := fun x => sq_nonneg _
       hs_nontriv := ⟨0, 1, by
@@ -1208,7 +1271,7 @@ theorem turbulenceLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ 
         fun ω_i => mul_pos hβ (by positivity),
         ⟨0, 1, ne_of_lt (mul_lt_mul_of_pos_left (by norm_num) hβ)⟩⟩ }
 
-/-- **Turbulence inherits every abstract theorem by a one-line application.** -/
+/-- **Scalar vortex-field toy model inherits every abstract theorem (full T1–T6) in one line.** -/
 theorem turbulenceLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
     (g : WiringGraph n τ) (hW : ∀ u v, 0 ≤ g.weight u v)
@@ -1641,18 +1704,252 @@ theorem SameShape.preserves_three_way_relations {n₁ n₂ : ℕ} {τ₁ τ₂ :
    f.preserves_mixedSecondDiff,
    fun _ h => f.preserves_not_isStarPairwiseDrive h⟩
 
-/-! ## Section 5: Three-Hop Loop = Matrix Multiplication (`T_n`) -/
+/-! ## Section 5: Loop-Derived Three-Hop Trace — `T_n` Under Independent Matrix-Unit Spanning vs. `D_n` on Diagonal/Causal Families -/
 
-/-- Closed three-hop loop contribution (`unit → field → unit → field → unit → field → back`)
-for three one-hop field-mode transition matrices `X, Y, Z : Matrix (Fin n) (Fin n) ℝ`:
-`threeHopTrace n X Y Z = tr(X * Y * Z)`. -/
+private theorem hasDerivAt_comp_fun {f g : ℝ → ℝ} {x f' g' : ℝ}
+    (hg : HasDerivAt g g' (f x)) (hf : HasDerivAt f f' x) :
+    HasDerivAt (fun t => g (f t)) (g' * f') x :=
+  hg.comp x hf
+
+/-- Exact partial-derivative Jacobian of an `EmbeddedFieldLoop`'s instantaneous closed-loop drive:
+`J i j = ∂(L.drive i) / ∂(θ_j)` evaluated at base state `θ₀`. -/
+def IsDriveJacobian {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (θ₀ : Fin n → ℝ) (J : Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  ∀ i j : Fin n, HasDerivAt (fun x => L.drive i (Function.update θ₀ j x)) (J i j) (θ₀ j)
+
+/-- **Analytic derivation of the off-diagonal one-hop Jacobian of `EmbeddedFieldLoop`:**
+For any presynaptic loop `L` (`edgeSource x _ = unitSource x`), base state `θ₀`, and distinct
+units `j ≠ i`, the partial derivative `∂(L.drive i)/∂θ_j` at `θ₀` equals the sum of the direct
+graph coupling derivative `L.graph.weight j i * c' i j` and the field-mediated one-hop coupling
+`fPhi i * L.effWeight i j * s' j`. -/
+theorem EmbeddedFieldLoop.hasDerivAt_drive_offDiag {n : ℕ} {τ : ℝ}
+    {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
+    (hpre : L.edgeSource = fun x _ => L.unitSource x) (θ₀ : Fin n → ℝ)
+    {i j : Fin n} (hji : j ≠ i) {s'_j c'_ij fPhi_i : ℝ}
+    (hs' : HasDerivAt L.unitSource s'_j (θ₀ j))
+    (hc' : HasDerivAt (fun x => L.directCoupling (θ₀ i) x) c'_ij (θ₀ j))
+    (hF' : HasDerivAt (fun φ => L.backAction φ (θ₀ i)) fPhi_i (L.field θ₀ (L.emb.unitPos i))) :
+    HasDerivAt (fun x => L.drive i (Function.update θ₀ j x))
+      (L.graph.weight j i * c'_ij + fPhi_i * (L.effWeight i j * s'_j)) (θ₀ j) := by
+  have hij : i ≠ j := hji.symm
+  -- Direct graph-only drive derivative w.r.t. θ_j (only term m = j depends on x).
+  have hgo : HasDerivAt (fun x => L.graphOnlyDrive i (Function.update θ₀ j x))
+      (L.graph.weight j i * c'_ij) (θ₀ j) := by
+    have hfun : (fun x => L.graphOnlyDrive i (Function.update θ₀ j x)) =
+        fun x => L.intrinsicDrive i +
+          ∑ m : Fin n, if m = j then L.graph.weight j i * L.directCoupling (θ₀ i) x
+            else L.graph.weight m i * L.directCoupling (θ₀ i) (θ₀ m) := by
+      funext x
+      unfold EmbeddedFieldLoop.graphOnlyDrive
+      rw [Function.update_of_ne hij]
+      congr 1
+      refine Finset.sum_congr rfl fun m _ => ?_
+      by_cases hmj : m = j
+      · subst hmj; simp
+      · simp [hmj]
+    rw [hfun]
+    have hsum : HasDerivAt
+        (fun x => ∑ m : Fin n, if m = j then L.graph.weight j i * L.directCoupling (θ₀ i) x
+          else L.graph.weight m i * L.directCoupling (θ₀ i) (θ₀ m))
+        (∑ m : Fin n, if m = j then L.graph.weight j i * c'_ij else 0) (θ₀ j) := by
+      refine HasDerivAt.fun_sum fun m _ => ?_
+      by_cases hmj : m = j
+      · subst hmj
+        simpa using hc'.const_mul (L.graph.weight m i)
+      · simpa [hmj] using hasDerivAt_const (θ₀ j)
+          (L.graph.weight m i * L.directCoupling (θ₀ i) (θ₀ m))
+    have hsum_val : (∑ m : Fin n, if m = j then L.graph.weight j i * c'_ij else 0) =
+        L.graph.weight j i * c'_ij := by
+      simp [Finset.sum_ite_eq']
+    rw [hsum_val] at hsum
+    exact hsum.const_add (L.intrinsicDrive i)
+  -- Field derivative at unit i's spatial position w.r.t. θ_j.
+  have hfield : HasDerivAt (fun x => L.field (Function.update θ₀ j x) (L.emb.unitPos i))
+      (L.effWeight i j * s'_j) (θ₀ j) := by
+    have hfun : (fun x => L.field (Function.update θ₀ j x) (L.emb.unitPos i)) =
+        fun x => ∑ m : Fin n, if m = j then L.effWeight i j * L.unitSource x
+          else L.effWeight i m * L.unitSource (θ₀ m) := by
+      funext x
+      rw [L.field_at_unit_eq_sum_effWeight hpre i (Function.update θ₀ j x)]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      by_cases hmj : m = j
+      · subst hmj; simp
+      · simp [hmj]
+    rw [hfun]
+    have hsum : HasDerivAt
+        (fun x => ∑ m : Fin n, if m = j then L.effWeight i j * L.unitSource x
+          else L.effWeight i m * L.unitSource (θ₀ m))
+        (∑ m : Fin n, if m = j then L.effWeight i j * s'_j else 0) (θ₀ j) := by
+      refine HasDerivAt.fun_sum fun m _ => ?_
+      by_cases hmj : m = j
+      · subst hmj
+        simpa using hs'.const_mul (L.effWeight i m)
+      · simpa [hmj] using hasDerivAt_const (θ₀ j) (L.effWeight i m * L.unitSource (θ₀ m))
+    have hsum_val : (∑ m : Fin n, if m = j then L.effWeight i j * s'_j else 0) =
+        L.effWeight i j * s'_j := by
+      simp [Finset.sum_ite_eq']
+    rw [hsum_val] at hsum
+    exact hsum
+  -- Compose back-action with the field and add to graphOnlyDrive.
+  let φFun : ℝ → ℝ := fun x => L.field (Function.update θ₀ j x) (L.emb.unitPos i)
+  have hfield_at : φFun (θ₀ j) = L.field θ₀ (L.emb.unitPos i) := by simp [φFun]
+  have hback : HasDerivAt (fun x => L.backAction (φFun x) (θ₀ i))
+      (fPhi_i * (L.effWeight i j * s'_j)) (θ₀ j) := by
+    rw [← hfield_at] at hF'
+    exact hasDerivAt_comp_fun hF' hfield
+  have hdrive_eq : (fun x => L.drive i (Function.update θ₀ j x)) =
+      fun x => L.graphOnlyDrive i (Function.update θ₀ j x) +
+        L.backAction (φFun x) (θ₀ i) := by
+    funext x
+    unfold EmbeddedFieldLoop.drive
+    rw [Function.update_of_ne hij]
+  rw [hdrive_eq]
+  exact HasDerivAt.fun_add hgo hback
+
+/-- **Full one-hop drive Jacobian of `EmbeddedFieldLoop`:**
+Combining off-diagonal partial derivatives (`hasDerivAt_drive_offDiag`) with diagonal self-drive
+derivatives yields an explicit matrix `J` satisfying `IsDriveJacobian L θ₀ J`. -/
+theorem EmbeddedFieldLoop.hasDriveJacobian {n : ℕ} {τ : ℝ}
+    {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
+    (hpre : L.edgeSource = fun x _ => L.unitSource x) (θ₀ : Fin n → ℝ)
+    (s' fPhi diagD : Fin n → ℝ) (c' : Fin n → Fin n → ℝ)
+    (hs' : ∀ j : Fin n, HasDerivAt L.unitSource (s' j) (θ₀ j))
+    (hc' : ∀ i j : Fin n, j ≠ i → HasDerivAt (fun x => L.directCoupling (θ₀ i) x) (c' i j) (θ₀ j))
+    (hF' : ∀ i : Fin n, HasDerivAt (fun φ => L.backAction φ (θ₀ i)) (fPhi i)
+      (L.field θ₀ (L.emb.unitPos i)))
+    (hdiag : ∀ i : Fin n, HasDerivAt (fun x => L.drive i (Function.update θ₀ i x))
+      (diagD i) (θ₀ i)) :
+    IsDriveJacobian L θ₀
+      (Matrix.of fun i j =>
+        if j = i then diagD i else L.graph.weight j i * c' i j + fPhi i * (L.effWeight i j * s' j)) := by
+  intro i j
+  dsimp only [Matrix.of_apply]
+  by_cases hji : j = i
+  · subst hji
+    simpa using hdiag j
+  · simp only [hji, ↓reduceIte]
+    exact L.hasDerivAt_drive_offDiag hpre θ₀ hji (hs' j) (hc' i j hji) (hF' i)
+
+/-- **Set of loop-derived one-hop mode matrices (`loopFamilyHopSet`):**
+Given a family `ℱ` of `EmbeddedFieldLoop`s on `n` units and linear mode encoder/decoder matrices
+`Q : Matrix (Fin n) (Fin m) ℝ`, `P : Matrix (Fin m) (Fin n) ℝ`, this is the set of all `m × m`
+projected one-hop matrices `P * J * Q` where `J` is the exact drive Jacobian `IsDriveJacobian L θ₀ J`
+of some loop `L ∈ ℱ` at some base state `θ₀`. -/
+def loopFamilyHopSet {n m : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (ℱ : Set (EmbeddedFieldLoop n τ K))
+    (P : Matrix (Fin m) (Fin n) ℝ) (Q : Matrix (Fin n) (Fin m) ℝ) :
+    Set (Matrix (Fin m) (Fin m) ℝ) :=
+  { M | ∃ (L : EmbeddedFieldLoop n τ K) (θ₀ : Fin n → ℝ) (J : Matrix (Fin n) (Fin n) ℝ),
+      L ∈ ℱ ∧ IsDriveJacobian L θ₀ J ∧ M = P * J * Q }
+
+/-- Standard matrix unit `E_{i, j} : Matrix (Fin n) (Fin n) ℝ`. -/
+def matUnit (n : ℕ) (i j : Fin n) : Matrix (Fin n) (Fin n) ℝ :=
+  Matrix.of fun r c => if r = i ∧ c = j then 1 else 0
+
+/-- Every `n × n` matrix decomposes uniquely in the standard matrix-unit basis. -/
+theorem matrix_eq_sum_matUnit (n : ℕ) (M : Matrix (Fin n) (Fin n) ℝ) :
+    M = ∑ i : Fin n, ∑ j : Fin n, M i j • matUnit n i j := by
+  ext r c
+  rw [Matrix.sum_apply]
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, matUnit, Matrix.of_apply]
+  rw [Finset.sum_eq_single r]
+  · rw [Finset.sum_eq_single c]
+    · simp
+    · intro j _ hj; simp [hj.symm]
+    · intro hc; exact absurd (Finset.mem_univ c) hc
+  · intro i _ hi
+    exact Finset.sum_eq_zero fun j _ => by simp [hi.symm]
+  · intro hr; exact absurd (Finset.mem_univ r) hr
+
+/-- A set `ℋ` of `m × m` matrices spans every standard matrix unit `E_{i, j}`. -/
+def SpansAllMatrixUnits (m : ℕ) (ℋ : Set (Matrix (Fin m) (Fin m) ℝ)) : Prop :=
+  ∀ i j : Fin m, matUnit m i j ∈ Submodule.span ℝ ℋ
+
+theorem spansAllMatrixUnits_iff_span_eq_top (m : ℕ) (ℋ : Set (Matrix (Fin m) (Fin m) ℝ)) :
+    SpansAllMatrixUnits m ℋ ↔ Submodule.span ℝ ℋ = ⊤ := by
+  constructor
+  · intro h
+    rw [eq_top_iff]
+    intro M _
+    rw [matrix_eq_sum_matUnit m M]
+    exact Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun j _ =>
+      Submodule.smul_mem _ _ (h i j)
+  · intro h i j
+    rw [h]
+    trivial
+
+/-- **Explicit independent matrix-unit spanning hypothesis for `T_m`:**
+Three hop families `ℋ₁, ℋ₂, ℋ₃` can be varied independently, and each spans every standard matrix
+unit `matUnit m i j` (`i, j : Fin m`). Without this hypothesis (for example on diagonal or causal
+families), the three-hop trace does NOT realize `matMulTensor ℝ m m m`. -/
+def HopsIndependentlySpanMatrixUnits (m : ℕ)
+    (ℋ₁ ℋ₂ ℋ₃ : Set (Matrix (Fin m) (Fin m) ℝ)) : Prop :=
+  SpansAllMatrixUnits m ℋ₁ ∧ SpansAllMatrixUnits m ℋ₂ ∧ SpansAllMatrixUnits m ℋ₃
+
+/-- **Non-vacuity witness (`exists_loopFamily_spansAllMatrixUnits`):**
+For any `n : ℕ`, `0 < τ`, and nonempty topological space `K`, there exists a concrete family
+`ℱ : Set (EmbeddedFieldLoop n τ K)` whose exact drive-Jacobian hop set `loopFamilyHopSet ℱ 1 1`
+contains every `n × n` matrix and therefore satisfies `SpansAllMatrixUnits n` (and hence
+`HopsIndependentlySpanMatrixUnits n` for three independent copies). -/
+theorem exists_loopFamily_spansAllMatrixUnits {n : ℕ} {τ : ℝ} (hτ : 0 < τ)
+    {K : Type*} [TopologicalSpace K] [Nonempty K] :
+    ∃ ℱ : Set (EmbeddedFieldLoop n τ K),
+      (∀ M : Matrix (Fin n) (Fin n) ℝ, M ∈ loopFamilyHopSet ℱ 1 1) ∧
+      SpansAllMatrixUnits n (loopFamilyHopSet ℱ 1 1) := by
+  obtain ⟨p⟩ := (inferInstance : Nonempty K)
+  let d0 : DelayWindow τ := ⟨0, Set.right_mem_Icc.mpr (by linarith)⟩
+  let loopOfMat : Matrix (Fin n) (Fin n) ℝ → EmbeddedFieldLoop n τ K := fun M =>
+    { graph := { weight := fun j i => M i j, delay := fun _ _ => d0 }
+      emb := ⟨fun _ => p, fun _ _ => p⟩
+      kernel := ContinuousMap.const (K × K) 0
+      intrinsicDrive := fun _ => 0
+      unitSource := fun x => x
+      edgeSource := fun x _ => x
+      directCoupling := fun _ y => y
+      backAction := fun _ _ => 0 }
+  refine ⟨Set.range loopOfMat, ?_, ?_⟩
+  · intro M
+    refine ⟨loopOfMat M, fun _ => 0, M, ⟨M, rfl⟩, ?_, by simp⟩
+    intro i j
+    have hfun : (fun x => (loopOfMat M).drive i (Function.update (fun _ => (0 : ℝ)) j x)) =
+        fun x => M i j * x := by
+      funext x
+      simp only [EmbeddedFieldLoop.drive, EmbeddedFieldLoop.graphOnlyDrive, loopOfMat, zero_add,
+        add_zero]
+      rw [Finset.sum_eq_single j]
+      · simp
+      · intro k _ hkj
+        simp [Function.update_of_ne hkj]
+      · intro hj; exact absurd (Finset.mem_univ j) hj
+    rw [hfun]
+    simpa using (hasDerivAt_id (0 : ℝ)).const_mul (M i j)
+  · intro i j
+    exact Submodule.subset_span (by
+      refine ⟨loopOfMat (matUnit n i j), fun _ => 0, matUnit n i j, ⟨matUnit n i j, rfl⟩, ?_,
+        by simp⟩
+      intro r c
+      have hfun : (fun x => (loopOfMat (matUnit n i j)).drive r
+            (Function.update (fun _ => (0 : ℝ)) c x)) =
+          fun x => matUnit n i j r c * x := by
+        funext x
+        simp only [EmbeddedFieldLoop.drive, EmbeddedFieldLoop.graphOnlyDrive, loopOfMat, zero_add,
+          add_zero]
+        rw [Finset.sum_eq_single c]
+        · simp
+        · intro k _ hkc
+          simp [Function.update_of_ne hkc]
+        · intro hc; exact absurd (Finset.mem_univ c) hc
+      rw [hfun]
+      simpa using (hasDerivAt_id (0 : ℝ)).const_mul (matUnit n i j r c))
+
+/-- Algebraic three-hop trace `(X * Y * Z).trace` on arbitrary `n × n` real matrices `X, Y, Z`.
+This is a trilinear form on `(Matrix (Fin n) (Fin n) ℝ)³`; it realizes `matMulTensor ℝ n n n`
+ONLY when the three hops independently span all matrix units (`HopsIndependentlySpanMatrixUnits`),
+and collapses to the diagonal tensor `diagTensor n` (`D_n`) on diagonal or causal families. -/
 def threeHopTrace (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   (X * Y * Z).trace
 
-/-- Explicit factorized three-hop loop (`unit → field → unit → field → unit → field → back`)
-where hop `r` reads `n` field modes into `m_r` units via `R_r : Matrix (Fin m_r) (Fin n) ℝ` and
-emits back into `n` field modes via `S_r : Matrix (Fin n) (Fin m_r) ℝ`, giving one-hop mode
-matrices `X = S₁ * R₁`, `Y = S₂ * R₂`, `Z = S₃ * R₃`. -/
+/-- Factorized three-hop trace `((S₁ * R₁) * (S₂ * R₂) * (S₃ * R₃)).trace` on arbitrary matrices. -/
 def factorizedThreeHopTrace {n m₁ m₂ m₃ : ℕ}
     (S₁ : Matrix (Fin n) (Fin m₁) ℝ) (R₁ : Matrix (Fin m₁) (Fin n) ℝ)
     (S₂ : Matrix (Fin n) (Fin m₂) ℝ) (R₂ : Matrix (Fin m₂) (Fin n) ℝ)
@@ -1676,9 +1973,12 @@ theorem threeHopTrace_eq_sum (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) :
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [Finset.sum_mul]
 
-/-- **Three-hop loop equals the matrix multiplication tensor `T_n = matMulTensor ℝ n n n`:**
-Contracting `Vendor.PaperLib.PiTensorProduct.matMulTensor ℝ n n n` against `(X, Y, Z)` yields
-`threeHopTrace n X Y Z = tr(X * Y * Z)` identically. -/
+/-- Algebraic contraction identity on arbitrary `n × n` matrices:
+`threeHopTrace n X Y Z = ∑ p q r, matMulTensor ℝ n n n (p, q, r) * X p.1 p.2 * Y q.1 q.2 * Z r.1 r.2`.
+(This is a matrix identity on all of `(Matrix (Fin n) (Fin n) ℝ)³`; see
+`loop_threeHop_realizes_matMulTensor` for the loop derivation under
+`HopsIndependentlySpanMatrixUnits`, and `threeHopTrace_causal_eq_diagTensor` for the collapse
+to `D_n` on diagonal and causal families.) -/
 theorem threeHopTrace_eq_matMulTensor_contraction (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) :
     threeHopTrace n X Y Z =
       ∑ p : Fin n × Fin n, ∑ q : Fin n × Fin n, ∑ r : Fin n × Fin n,
@@ -1706,12 +2006,8 @@ theorem threeHopTrace_eq_matMulTensor_contraction (n : ℕ) (X Y Z : Matrix (Fin
     simp [matMulTensor_apply, hj'.symm]
   · intro hj; exact absurd (Finset.mem_univ j) hj
 
-/-- Standard matrix unit `E_{i, j} : Matrix (Fin n) (Fin n) ℝ`. -/
-def matUnit (n : ℕ) (i j : Fin n) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun r c => if r = i ∧ c = j then 1 else 0
-
-/-- Evaluating `threeHopTrace n` on standard matrix units recovers the coordinate tensor
-`matMulTensor ℝ n n n` entry for entry. -/
+/-- Evaluating `threeHopTrace n` on standard matrix units recovers `matMulTensor ℝ n n n`
+entry for entry. -/
 theorem threeHopTrace_matUnit_eq_matMulTensor (n : ℕ)
     (i j j' k k' i' : Fin n) :
     threeHopTrace n (matUnit n i j) (matUnit n j' k) (matUnit n k' i') =
@@ -1737,6 +2033,292 @@ theorem threeHopTrace_matUnit_eq_matMulTensor (n : ℕ)
     dsimp only [matUnit, Matrix.of_apply]
     simp [ha]
   · intro hi; exact absurd (Finset.mem_univ i) hi
+
+/-- **Derived `T_m` theorem for `EmbeddedFieldLoop` families (`loop_threeHop_realizes_matMulTensor`):**
+Given three families `ℱ₁, ℱ₂, ℱ₃` of `EmbeddedFieldLoop n τ K` and mode projections
+`P : Matrix (Fin m) (Fin n) ℝ`, `Q : Matrix (Fin n) (Fin m) ℝ`, suppose their exact
+drive-Jacobian hop sets `ℋ_r := loopFamilyHopSet ℱ_r P Q` satisfy the explicit hypothesis
+`HopsIndependentlySpanMatrixUnits m ℋ₁ ℋ₂ ℋ₃`. Then:
+1. Each hop span `Submodule.span ℝ ℋ_r` equals all of `Matrix (Fin m) (Fin m) ℝ`;
+2. Every triple of matrix units `(E_{ij}, E_{j'k}, E_{k'i'})` lies in
+   `span ℋ₁ × span ℋ₂ × span ℋ₃` and evaluates under `threeHopTrace m` to
+   `matMulTensor ℝ m m m ((i, j), (j', k), (k', i'))`;
+3. For all `X ∈ span ℋ₁`, `Y ∈ span ℋ₂`, `Z ∈ span ℋ₃`, `threeHopTrace m X Y Z` equals the
+   contraction of `matMulTensor ℝ m m m` against `(X, Y, Z)`. -/
+theorem loop_threeHop_realizes_matMulTensor {n m : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (ℱ₁ ℱ₂ ℱ₃ : Set (EmbeddedFieldLoop n τ K))
+    (P : Matrix (Fin m) (Fin n) ℝ) (Q : Matrix (Fin n) (Fin m) ℝ)
+    (hspan : HopsIndependentlySpanMatrixUnits m
+      (loopFamilyHopSet ℱ₁ P Q) (loopFamilyHopSet ℱ₂ P Q) (loopFamilyHopSet ℱ₃ P Q)) :
+    (Submodule.span ℝ (loopFamilyHopSet ℱ₁ P Q) = ⊤ ∧
+     Submodule.span ℝ (loopFamilyHopSet ℱ₂ P Q) = ⊤ ∧
+     Submodule.span ℝ (loopFamilyHopSet ℱ₃ P Q) = ⊤) ∧
+    (∀ i j j' k k' i' : Fin m,
+      matUnit m i j ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₁ P Q) ∧
+      matUnit m j' k ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₂ P Q) ∧
+      matUnit m k' i' ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₃ P Q) ∧
+      threeHopTrace m (matUnit m i j) (matUnit m j' k) (matUnit m k' i') =
+        matMulTensor ℝ m m m ((i, j), (j', k), (k', i'))) ∧
+    (∀ X ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₁ P Q),
+     ∀ Y ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₂ P Q),
+     ∀ Z ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₃ P Q),
+      threeHopTrace m X Y Z =
+        ∑ p : Fin m × Fin m, ∑ q : Fin m × Fin m, ∑ r : Fin m × Fin m,
+          matMulTensor ℝ m m m (p, q, r) * X p.1 p.2 * Y q.1 q.2 * Z r.1 r.2) := by
+  refine ⟨⟨(spansAllMatrixUnits_iff_span_eq_top m _).mp hspan.1,
+      (spansAllMatrixUnits_iff_span_eq_top m _).mp hspan.2.1,
+      (spansAllMatrixUnits_iff_span_eq_top m _).mp hspan.2.2⟩,
+    fun i j j' k k' i' => ⟨hspan.1 i j, hspan.2.1 j' k, hspan.2.2 k' i',
+      threeHopTrace_matUnit_eq_matMulTensor m i j j' k k' i'⟩,
+    fun X _ Y _ Z _ => threeHopTrace_eq_matMulTensor_contraction m X Y Z⟩
+
+/-! ### Diagonal and Causal (Lower-Triangular) Families: `D_n`, NOT `T_n` -/
+
+/-- The diagonal (unit) coordinate 3-tensor `D_n` on `Fin n × Fin n × Fin n → ℝ`:
+`diagTensor n (i, j, k) = 1` if `i = j = k`, else `0`. -/
+def diagTensor (n : ℕ) : Fin n × Fin n × Fin n → ℝ :=
+  fun p => if p.1 = p.2.1 ∧ p.2.1 = p.2.2 then 1 else 0
+
+/-- A matrix `M : Matrix (Fin n) (Fin n) ℝ` is **causal in a shared time order** `π : Equiv.Perm (Fin n)`
+if later modes (`π i < π j`) exert zero influence on earlier modes (`M i j = 0`).
+In the identity order `π = Equiv.refl (Fin n)`, this is standard lower-triangularity. -/
+def IsCausalInOrder {n : ℕ} (π : Equiv.Perm (Fin n)) (M : Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  ∀ i j : Fin n, π i < π j → M i j = 0
+
+/-- Standard lower-triangular matrices (`M i j = 0` for `i < j`). -/
+abbrev IsLowerTriangular {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  IsCausalInOrder (Equiv.refl (Fin n)) M
+
+theorem isCausalInOrder_diagonal {n : ℕ} (π : Equiv.Perm (Fin n)) (d : Fin n → ℝ) :
+    IsCausalInOrder π (Matrix.diagonal d) := by
+  intro i j hij
+  have hne : i ≠ j := fun h => by subst h; exact lt_irrefl _ hij
+  simp [Matrix.diagonal_apply_ne d hne]
+
+/-- **Causal (lower-triangular in a shared time order) three-hop trace collapses to `D_n`:**
+If `X, Y, Z` are all causal in a shared time order `π` (`IsCausalInOrder π`), then every off-diagonal
+cycle in `tr(X * Y * Z)` vanishes and `threeHopTrace n X Y Z = ∑ i, X i i * Y i i * Z i i`,
+matching the diagonal tensor `diagTensor n` (`D_n`) rather than `T_n`. -/
+theorem threeHopTrace_causal_eq_diagTensor {n : ℕ} (π : Equiv.Perm (Fin n))
+    {X Y Z : Matrix (Fin n) (Fin n) ℝ}
+    (hX : IsCausalInOrder π X) (hY : IsCausalInOrder π Y) (hZ : IsCausalInOrder π Z) :
+    threeHopTrace n X Y Z = ∑ i : Fin n, X i i * Y i i * Z i i ∧
+    threeHopTrace n X Y Z =
+      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
+        diagTensor n (i, j, k) * X i i * Y j j * Z k k := by
+  have hsum : threeHopTrace n X Y Z = ∑ i : Fin n, X i i * Y i i * Z i i := by
+    rw [threeHopTrace_eq_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_eq_single i]
+    · rw [Finset.sum_eq_single i]
+      · intro k _ hki
+        by_cases hlt : π i < π k
+        · simp [hY i k hlt]
+        · have hgt : π k < π i := lt_of_le_of_ne (not_lt.mp hlt) (fun h => hki (π.injective h))
+          simp [hZ k i hgt]
+      · intro hi; exact absurd (Finset.mem_univ i) hi
+    · intro j _ hji
+      refine Finset.sum_eq_zero fun k _ => ?_
+      by_cases hij : π i < π j
+      · simp [hX i j hij]
+      · have hji_lt : π j < π i := lt_of_le_of_ne (not_lt.mp hij) (fun h => hji (π.injective h))
+        by_cases hjk : π j < π k
+        · simp [hY j k hjk]
+        · have hki : π k < π i := lt_of_le_of_lt (not_lt.mp hjk) hji_lt
+          simp [hZ k i hki]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+  refine ⟨hsum, hsum.trans ?_⟩
+  symm
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_eq_single i]
+  · rw [Finset.sum_eq_single i]
+    · simp [diagTensor]
+    · intro k _ hki; simp [diagTensor, hki.symm]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+  · intro j _ hji
+    exact Finset.sum_eq_zero fun k _ => by simp [diagTensor, hji.symm]
+  · intro hi; exact absurd (Finset.mem_univ i) hi
+
+/-- Specialization of `threeHopTrace_causal_eq_diagTensor` to lower-triangular matrices. -/
+theorem threeHopTrace_lowerTriangular_eq_diagTensor {n : ℕ}
+    {X Y Z : Matrix (Fin n) (Fin n) ℝ}
+    (hX : IsLowerTriangular X) (hY : IsLowerTriangular Y) (hZ : IsLowerTriangular Z) :
+    threeHopTrace n X Y Z = ∑ i : Fin n, X i i * Y i i * Z i i ∧
+    threeHopTrace n X Y Z =
+      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
+        diagTensor n (i, j, k) * X i i * Y j j * Z k k :=
+  threeHopTrace_causal_eq_diagTensor (Equiv.refl (Fin n)) hX hY hZ
+
+/-- Specialization of `threeHopTrace_causal_eq_diagTensor` to diagonal matrices:
+`tr(diag(x) * diag(y) * diag(z)) = ∑ i, x i * y i * z i` (the diagonal tensor `D_n`). -/
+theorem threeHopTrace_diagonal_eq_diagTensor {n : ℕ} (x y z : Fin n → ℝ) :
+    threeHopTrace n (Matrix.diagonal x) (Matrix.diagonal y) (Matrix.diagonal z) =
+      ∑ i : Fin n, x i * y i * z i ∧
+    threeHopTrace n (Matrix.diagonal x) (Matrix.diagonal y) (Matrix.diagonal z) =
+      ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
+        diagTensor n (i, j, k) * x i * y j * z k := by
+  simpa using threeHopTrace_causal_eq_diagTensor (Equiv.refl (Fin n))
+    (isCausalInOrder_diagonal (Equiv.refl (Fin n)) x)
+    (isCausalInOrder_diagonal (Equiv.refl (Fin n)) y)
+    (isCausalInOrder_diagonal (Equiv.refl (Fin n)) z)
+
+/-- **Simultaneously diagonalizable hops (and powers of a single diagonalizable matrix) collapse
+to `D_n`:** if `X, Y, Z` share an invertible eigenbasis `P` (`P.det ≠ 0`), then
+`threeHopTrace n X Y Z = ∑ i, x i * y i * z i` (the diagonal tensor `D_n`, NOT `T_n`). -/
+theorem threeHopTrace_commuting_diag_eq_diagTensor {n : ℕ}
+    (P : Matrix (Fin n) (Fin n) ℝ) (hP : P.det ≠ 0) (x y z : Fin n → ℝ) :
+    threeHopTrace n (P * Matrix.diagonal x * P⁻¹) (P * Matrix.diagonal y * P⁻¹)
+        (P * Matrix.diagonal z * P⁻¹) =
+      ∑ i : Fin n, x i * y i * z i := by
+  have hPi : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul P (isUnit_iff_ne_zero.mpr hP)
+  have hprod :
+      (P * Matrix.diagonal x * P⁻¹) * (P * Matrix.diagonal y * P⁻¹) *
+        (P * Matrix.diagonal z * P⁻¹) =
+      P * (Matrix.diagonal x * Matrix.diagonal y * Matrix.diagonal z) * P⁻¹ := by
+    calc
+      (P * Matrix.diagonal x * P⁻¹) * (P * Matrix.diagonal y * P⁻¹) *
+          (P * Matrix.diagonal z * P⁻¹)
+        = P * Matrix.diagonal x * (P⁻¹ * P) * Matrix.diagonal y * (P⁻¹ * P) *
+            Matrix.diagonal z * P⁻¹ := by simp only [Matrix.mul_assoc]
+      _ = P * (Matrix.diagonal x * Matrix.diagonal y * Matrix.diagonal z) * P⁻¹ := by
+            simp only [hPi, Matrix.mul_one, Matrix.mul_assoc]
+  unfold threeHopTrace
+  rw [hprod, Matrix.trace_mul_cycle, ← Matrix.mul_assoc, hPi, Matrix.one_mul]
+  exact (threeHopTrace_diagonal_eq_diagTensor x y z).1
+
+/-- Powers of a single diagonalizable operator `A` (`A * P = P * diagonal λ`, `P.det ≠ 0`) remain
+in the simultaneously diagonalizable family and realize only `D_n`:
+`threeHopTrace n (A^a) (A^b) (A^c) = ∑ i, λ i ^ a * λ i ^ b * λ i ^ c`. -/
+theorem threeHopTrace_single_diag_powers_eq_diagTensor {n : ℕ}
+    (A P : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ)
+    (hP : P.det ≠ 0) (heig : A * P = P * Matrix.diagonal lam) (a b c : ℕ) :
+    threeHopTrace n (A ^ a) (A ^ b) (A ^ c) =
+      ∑ i : Fin n, lam i ^ a * lam i ^ b * lam i ^ c := by
+  have hPi : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P (isUnit_iff_ne_zero.mpr hP)
+  have hpow : ∀ k : ℕ, A ^ k = P * Matrix.diagonal (fun i => lam i ^ k) * P⁻¹ := by
+    intro k
+    have hmul : A ^ k * P = P * Matrix.diagonal (fun i => lam i ^ k) := by
+      induction k with
+      | zero => simp [Matrix.diagonal_one]
+      | succ k ih =>
+        calc
+          A ^ (k + 1) * P = A * (A ^ k * P) := by rw [pow_succ', Matrix.mul_assoc]
+          _ = (A * P) * Matrix.diagonal (fun i => lam i ^ k) := by rw [ih, Matrix.mul_assoc]
+          _ = P * (Matrix.diagonal lam * Matrix.diagonal (fun i => lam i ^ k)) := by
+                rw [heig, Matrix.mul_assoc]
+          _ = P * Matrix.diagonal (fun i => lam i ^ (k + 1)) := by
+                rw [Matrix.diagonal_mul_diagonal]
+                congr 2; funext i; rw [pow_succ']
+    calc
+      A ^ k = A ^ k * (P * P⁻¹) := by rw [hPi, Matrix.mul_one]
+      _ = (A ^ k * P) * P⁻¹ := by rw [Matrix.mul_assoc]
+      _ = P * Matrix.diagonal (fun i => lam i ^ k) * P⁻¹ := by rw [hmul]
+  rw [hpow a, hpow b, hpow c]
+  exact threeHopTrace_commuting_diag_eq_diagTensor P hP _ _ _
+
+/-- **Causal/diagonal families fail `SpansAllMatrixUnits` for every `n ≥ 2`:**
+If a hop family `ℋ` consists of matrices causal in a shared time order `π` (in particular, any
+lower-triangular or diagonal family), then `ℋ` cannot span all `n²` matrix units. -/
+theorem causal_family_not_spansAllMatrixUnits {n : ℕ} (hn : 2 ≤ n)
+    (π : Equiv.Perm (Fin n)) (ℋ : Set (Matrix (Fin n) (Fin n) ℝ))
+    (hℋ : ∀ M ∈ ℋ, IsCausalInOrder π M) :
+    ¬ SpansAllMatrixUnits n ℋ := by
+  let S : Submodule ℝ (Matrix (Fin n) (Fin n) ℝ) :=
+    { carrier := { M | IsCausalInOrder π M }
+      add_mem' := fun {A B} hA hB i j hij => by
+        simp [hA i j hij, hB i j hij]
+      zero_mem' := fun _ _ _ => rfl
+      smul_mem' := fun c {A} hA i j hij => by
+        simp [hA i j hij] }
+  have hle : Submodule.span ℝ ℋ ≤ S := Submodule.span_le.mpr hℋ
+  intro hspan
+  let i₀ : Fin n := π.symm ⟨0, by omega⟩
+  let j₀ : Fin n := π.symm ⟨1, by omega⟩
+  have hij : π i₀ < π j₀ := by
+    simp [i₀, j₀]
+  have hmem : matUnit n i₀ j₀ ∈ S := hle (hspan i₀ j₀)
+  have h0 : matUnit n i₀ j₀ i₀ j₀ = 0 := hmem i₀ j₀ hij
+  simp [matUnit] at h0
+
+/-- Exact coordinate tensor rank of the diagonal tensor `D_n`: `triRank ℝ (diagTensor n) = n`. -/
+theorem triRank_diagTensor_eq (n : ℕ) : triRank ℝ (diagTensor n) = n := by
+  apply le_antisymm
+  · refine (triRank_le_iff ℝ).mpr ?_
+    refine ⟨fun t i => if t = i then (1 : ℝ) else 0,
+      fun t j => if t = j then (1 : ℝ) else 0,
+      fun t k => if t = k then (1 : ℝ) else 0, fun i j k => ?_⟩
+    rw [Finset.sum_eq_single i]
+    · by_cases hij : i = j <;> by_cases hjk : j = k <;> simp [diagTensor, hij, hjk]
+    · intro t _ hti; simp [hti]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+  · rcases hasTriRankAtMost_triRank ℝ (diagTensor n) with ⟨u, v, w, hT⟩
+    let r := triRank ℝ (diagTensor n)
+    have hrec : RecordRestriction (channelProduct (Fin n)) (channelProduct (Fin r)) := by
+      let P : (Fin n → ℝ) →ₗ[ℝ] (Fin r → ℝ) :=
+        { toFun := fun a t => ∑ i : Fin n, u t i * a i
+          map_add' := fun a b => by funext t; simp [mul_add, Finset.sum_add_distrib]
+          map_smul' := fun c a => by
+            funext t
+            simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun i _ => by ring }
+      let Q : (Fin n → ℝ) →ₗ[ℝ] (Fin r → ℝ) :=
+        { toFun := fun b t => ∑ j : Fin n, v t j * b j
+          map_add' := fun a b => by funext t; simp [mul_add, Finset.sum_add_distrib]
+          map_smul' := fun c b => by
+            funext t
+            simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun j _ => by ring }
+      let D : (Fin r → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
+        { toFun := fun c k => ∑ t : Fin r, c t * w t k
+          map_add' := fun a b => by funext k; simp [add_mul, Finset.sum_add_distrib]
+          map_smul' := fun s c => by
+            funext k
+            simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun t _ => by ring }
+      refine ⟨P, Q, D, fun a b => ?_⟩
+      funext k
+      change a k * b k = ∑ t : Fin r, (∑ i : Fin n, u t i * a i) * (∑ j : Fin n, v t j * b j) * w t k
+      symm
+      calc
+        ∑ t : Fin r, (∑ i : Fin n, u t i * a i) * (∑ j : Fin n, v t j * b j) * w t k
+          = ∑ t : Fin r, ∑ i : Fin n, ∑ j : Fin n, a i * b j * (u t i * v t j * w t k) := by
+              refine Finset.sum_congr rfl fun t _ => ?_
+              rw [Finset.sum_mul, Finset.sum_mul]
+              refine Finset.sum_congr rfl fun i _ => ?_
+              rw [Finset.mul_sum, Finset.sum_mul]
+              exact Finset.sum_congr rfl fun j _ => by ring
+        _ = ∑ i : Fin n, ∑ j : Fin n, ∑ t : Fin r, a i * b j * (u t i * v t j * w t k) := by
+              rw [Finset.sum_comm]
+              refine Finset.sum_congr rfl fun i _ => Finset.sum_comm
+        _ = ∑ i : Fin n, ∑ j : Fin n, a i * b j * diagTensor n (i, j, k) := by
+              refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+              rw [← Finset.mul_sum, ← hT i j k]
+        _ = a k * b k := by
+              rw [Finset.sum_eq_single k]
+              · rw [Finset.sum_eq_single k]
+                · simp [diagTensor]
+                · intro j _ hjk; simp [diagTensor, hjk]
+                · intro hk; exact absurd (Finset.mem_univ k) hk
+              · intro i _ hik
+                exact Finset.sum_eq_zero fun j _ => by
+                  by_cases hij : i = j
+                  · subst hij; simp [diagTensor, hik]
+                  · simp [diagTensor, hij]
+              · intro hk; exact absurd (Finset.mem_univ k) hk
+    exact diagonal_record_lower hrec
+
+/-- **Strict separation of `D_n` from `T_n` (`n ≥ 2`):**
+`matMulTensor ℝ n n n` (`T_n`) CANNOT restrict to `diagTensor n` (`D_n`), because
+`n² ≤ triRank ℝ (matMulTensor ℝ n n n)` while `triRank ℝ (diagTensor n) = n < n²`. -/
+theorem not_triRestrictsTo_matMulTensor_diagTensor {n : ℕ} (hn : 2 ≤ n) :
+    ¬ TriRestrictsTo ℝ (matMulTensor ℝ n n n) (diagTensor n) := by
+  intro hres
+  have h1 : n * n ≤ triRank ℝ (matMulTensor ℝ n n n) :=
+    mul_le_triRank_matMulTensor ℝ (a := n) (b := n) (c := n) (by omega)
+  have h2 : triRank ℝ (matMulTensor ℝ n n n) ≤ triRank ℝ (diagTensor n) :=
+    triRank_le_of_triRestrictsTo hres
+  rw [triRank_diagTensor_eq n] at h2
+  nlinarith
 
 /-- **Link to `Unification.Clocks` (clock-shift invariance of the three-hop trace):**
 Conjugating all three one-hop matrices by any independent mode clock-origin shift
@@ -1796,11 +2378,12 @@ theorem hasTriRankAtMost_matMulTensor_iff_recordRestriction (n r : ℕ) :
             rw [map_sum]
             refine Finset.sum_congr rfl fun t _ => map_smul D _ _
 
-/-- **Link to the tripod `9 / 4` core (`Unification.OmegaBridge`):**
-For the balanced three-hop matrix multiplication tensor `T_n` (`a = b = c = 1`), the tripod polar
-benchmark equals `9 / 4` and `wireLoad 1 1 1 x y z ≤ (9 / 4) * dStar x y z` on all positive
-3-arm tripods. -/
-theorem threeHop_tripod_nine_fourths_link :
+/-- **Standalone tripod polar load bound (`tripod_load_nine_fourths_bound`):**
+Records the `Unification.OmegaBridge` tripod benchmark `rectExponent 1 1 1 = 9 / 4` and the
+3-arm tripod load inequality `wireLoad 1 1 1 x y z ≤ (9 / 4) * dStar x y z`.
+*Note:* This is a standalone tripod load bound; it does NOT prove an identity between
+`rectExponent 1 1 1` and the matrix-multiplication rank exponent of `matMulTensor`. -/
+theorem tripod_load_nine_fourths_bound :
     Unification.OmegaBridge.rectExponent 1 1 1 = 9 / 4 ∧
     ∀ {x y z : ℝ}, 0 < x → 0 < y → 0 < z →
       Unification.OmegaBridge.wireLoad 1 1 1 x y z ≤
@@ -1808,33 +2391,19 @@ theorem threeHop_tripod_nine_fourths_link :
   ⟨Unification.OmegaBridge.rectExponent_square,
    fun hx hy hz => Unification.OmegaBridge.square_load_le_nine_fourths_dStar hx hy hz⟩
 
-/-! ## Section 6: Bridge to the `9 / 4` Chain (`P1_from_loop`) -/
+/-! ## Section 6: Bridge to `recordMatrixRank` Under Independent Matrix-Unit Hops -/
 
-/-- The coordinate 3-tensor of an `N`-mode closed three-hop loop (`tr(X * Y * Z)`). -/
-abbrev threeHopTensor (N : ℕ) :
-    (Fin N × Fin N) × (Fin N × Fin N) × (Fin N × Fin N) → ℝ :=
-  matMulTensor ℝ N N N
-
-/-- The bilinear product dual of an `N`-mode closed three-hop loop (`(X, Y) ↦ X * Y`). -/
-abbrev threeHopBilinear (N : ℕ) : recordMat N → recordMat N → recordMat N :=
-  recordMatMul N
-
-/-- **Named physical hypothesis (`ModesPerHopEqRe`, Premise P1 reduction):**
-The number `n` of distinguishable field modes per hop surviving before viscous erosion equals the
-Reynolds number `Re`. This is kept as an explicit named hypothesis; it is NOT derived from
+/-- **Named asymptotic hypothesis (`ModesPerHopAsymptoticRe`):**
+For a Reynolds-indexed family `n : ℝ → ℕ` of surviving mode counts per hop,
+`log (n Re) / log Re → 1` as `Re → ∞`. Kept as an explicit named hypothesis; NOT derived from
 Navier–Stokes. -/
-def ModesPerHopEqRe (n : ℕ) (Re : ℝ) : Prop :=
-  (n : ℝ) = Re
-
-/-- Asymptotic form of `ModesPerHopEqRe` for a family of surviving-mode counts `n : ℝ → ℕ`:
-`log (n Re) / log Re → 1` as `Re → ∞`. -/
 def ModesPerHopAsymptoticRe (n : ℝ → ℕ) : Prop :=
   Tendsto (fun R : ℝ => Real.log (n R) / Real.log R) atTop (𝓝 (1 : ℝ))
 
-/-- Restricting the bilinear law of an `N`-mode three-hop loop to `n ≤ N` surviving modes per hop
+/-- Restricting the bilinear matrix product `recordMatMul N` to `n ≤ N` surviving modes per hop
 yields `recordMatMul n`. -/
 theorem recordRestriction_matMul_of_le {n N : ℕ} (h : n ≤ N) :
-    RecordRestriction (recordMatMul n) (threeHopBilinear N) := by
+    RecordRestriction (recordMatMul n) (recordMatMul N) := by
   let embed : recordMat n →ₗ[ℝ] recordMat N :=
     { toFun := fun A => Matrix.of fun i j =>
         if hi : i.val < n then
@@ -1868,45 +2437,54 @@ theorem recordRestriction_matMul_of_le {n N : ℕ} (h : n ≤ N) :
       simp [embed, hge]
   exact hsplit.symm
 
-/-- **Bridge to the `9 / 4` chain (`P1_from_loop`):**
-Suppose `n` distinct field modes per hop survive erosion inside an `N`-mode closed three-hop loop
-(`n ≤ N`). Then:
-1. The loop's three-hop tensor restricts to `T_n = matMulTensor ℝ n n n` (`TriRestrictsTo`), and
-   its bilinear product restricts to `recordMatMul n` (`RecordRestriction`);
-2. Any `r`-cell separated record realising the loop's bilinear law requires `recordMatrixRank n ≤ r`
-   and `triRank ℝ (matMulTensor ℝ n n n) ≤ triRank ℝ (threeHopTensor N)`;
-3. Under the named physical hypothesis `ModesPerHopEqRe n Re`, the matrix side realised by the
-   three-hop loop equals `Re` (`(n : ℝ) = Re`). -/
-theorem P1_from_loop {n N : ℕ} (hle : n ≤ N) (Re : ℝ) :
-    TriRestrictsTo ℝ (matMulTensor ℝ n n n) (threeHopTensor N) ∧
-    RecordRestriction (recordMatMul n) (threeHopBilinear N) ∧
-    triRank ℝ (matMulTensor ℝ n n n) ≤ triRank ℝ (threeHopTensor N) ∧
-    (∀ r : ℕ, RecordRestriction (threeHopBilinear N) (channelProduct (Fin r)) →
-      recordMatrixRank n ≤ r) ∧
-    (ModesPerHopEqRe n Re → (n : ℝ) = Re) := by
-  have htri : TriRestrictsTo ℝ (matMulTensor ℝ n n n) (threeHopTensor N) :=
+/-- **Loop-derived `T_n` restriction bridge (`P1_from_loop`):**
+Given three `EmbeddedFieldLoop` families `ℱ₁, ℱ₂, ℱ₃` on `m_u` units projected onto `N` modes via
+`P, Q` whose exact drive-Jacobian hop sets satisfy `HopsIndependentlySpanMatrixUnits N` (so the
+loop families genuinely realize `matMulTensor ℝ N N N` via `loop_threeHop_realizes_matMulTensor`),
+for any `n ≤ N`:
+1. The loop-derived three-hop trace on `span (loopFamilyHopSet ℱ_r P Q)` realizes
+   `matMulTensor ℝ N N N` entry for entry on matrix units;
+2. `matMulTensor ℝ n n n` restricts to `matMulTensor ℝ N N N` (`TriRestrictsTo`), and
+   `recordMatMul n` restricts to `recordMatMul N` (`RecordRestriction`);
+3. `triRank ℝ (matMulTensor ℝ n n n) ≤ triRank ℝ (matMulTensor ℝ N N N)`, and any `r`-cell
+   separated record realising `recordMatMul N` satisfies `recordMatrixRank n ≤ r`. -/
+theorem P1_from_loop {m_u n N : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (ℱ₁ ℱ₂ ℱ₃ : Set (EmbeddedFieldLoop m_u τ K))
+    (P : Matrix (Fin N) (Fin m_u) ℝ) (Q : Matrix (Fin m_u) (Fin N) ℝ)
+    (hspan : HopsIndependentlySpanMatrixUnits N
+      (loopFamilyHopSet ℱ₁ P Q) (loopFamilyHopSet ℱ₂ P Q) (loopFamilyHopSet ℱ₃ P Q))
+    (hle : n ≤ N) :
+    (∀ i j j' k k' i' : Fin N,
+      matUnit N i j ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₁ P Q) ∧
+      matUnit N j' k ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₂ P Q) ∧
+      matUnit N k' i' ∈ Submodule.span ℝ (loopFamilyHopSet ℱ₃ P Q) ∧
+      threeHopTrace N (matUnit N i j) (matUnit N j' k) (matUnit N k' i') =
+        matMulTensor ℝ N N N ((i, j), (j', k), (k', i'))) ∧
+    TriRestrictsTo ℝ (matMulTensor ℝ n n n) (matMulTensor ℝ N N N) ∧
+    RecordRestriction (recordMatMul n) (recordMatMul N) ∧
+    triRank ℝ (matMulTensor ℝ n n n) ≤ triRank ℝ (matMulTensor ℝ N N N) ∧
+    (∀ r : ℕ, RecordRestriction (recordMatMul N) (channelProduct (Fin r)) →
+      recordMatrixRank n ≤ r) := by
+  have hreal := (loop_threeHop_realizes_matMulTensor ℱ₁ ℱ₂ ℱ₃ P Q hspan).2.1
+  have htri : TriRestrictsTo ℝ (matMulTensor ℝ n n n) (matMulTensor ℝ N N N) :=
     triRestrictsTo_matMulTensor_of_le ℝ hle hle hle
-  have hbil : RecordRestriction (recordMatMul n) (threeHopBilinear N) :=
+  have hbil : RecordRestriction (recordMatMul n) (recordMatMul N) :=
     recordRestriction_matMul_of_le hle
-  refine ⟨htri, hbil, triRank_le_of_triRestrictsTo htri, ?_, fun h => h⟩
+  refine ⟨hreal, htri, hbil, triRank_le_of_triRestrictsTo htri, ?_⟩
   intro r hrec
   exact (record_rank_le_iff n r).mpr (record_restriction_trans hbil hrec)
 
-/-- **Asymptotic `9 / 4` exponent from `P1_from_loop`:**
-Under the named asymptotic premise `ModesPerHopAsymptoticRe n` (`log (n Re) / log Re → 1`, with
-`n Re → ∞`), if the real matrix-multiplication rank has exponent
-`ω = Unification.OmegaBridge.rectExponent 1 1 1 = 9 / 4`, then the minimal separated record
-size `recordMatrixRank (n Re)` has Reynolds exponent `9 / 4`, matching the K41 cell count
-`Unification.Turbulence.recordCellsOfRe Re = Re ^ (9 / 4)`. -/
-theorem P1_from_loop_asymptotic_nine_fourths (n : ℝ → ℕ)
+/-- **Asymptotic rank-exponent composition (`recordMatrixRank_exponent_of_asymptotic_modes`):**
+Under the named asymptotic hypothesis `ModesPerHopAsymptoticRe n` (`log (n R) / log R → 1`, with
+`n R → ∞`), if `log (recordMatrixRank m) / log m → ω` for some real exponent `ω`, then
+`log (recordMatrixRank (n R)) / log R → ω`.
+*Note:* `ω` is an explicit real parameter — this theorem does NOT equate `ω` with
+`Unification.OmegaBridge.rectExponent 1 1 1` or with `Unification.Turbulence.recordCellsOfRe`. -/
+theorem recordMatrixRank_exponent_of_asymptotic_modes (n : ℝ → ℕ) (ω : ℝ)
     (hP1 : ModesPerHopAsymptoticRe n)
     (hgrow : Tendsto n atTop atTop)
-    (hω : Tendsto (fun m : ℕ => Real.log (recordMatrixRank m) / Real.log m)
-      atTop (𝓝 (Unification.OmegaBridge.rectExponent 1 1 1))) :
-    Tendsto (fun R : ℝ => Real.log (recordMatrixRank (n R)) / Real.log R) atTop (𝓝 (9 / 4 : ℝ)) ∧
-    (∀ R : ℝ, 0 < R → Unification.Turbulence.recordCellsOfRe R = R ^ ((9 : ℝ) / 4)) := by
-  rw [Unification.OmegaBridge.rectExponent_square] at hω
-  refine ⟨?_, fun R hR => Unification.Turbulence.recordCellsOfRe_eq_rpow hR⟩
+    (hω : Tendsto (fun m : ℕ => Real.log (recordMatrixRank m) / Real.log m) atTop (𝓝 ω)) :
+    Tendsto (fun R : ℝ => Real.log (recordMatrixRank (n R)) / Real.log R) atTop (𝓝 ω) := by
   have hprod := (hω.comp hgrow).mul hP1
   rw [mul_one] at hprod
   refine hprod.congr' ?_
@@ -1918,18 +2496,26 @@ theorem P1_from_loop_asymptotic_nine_fourths (n : ℝ → ℕ)
     (Real.log (n R) / Real.log R) = Real.log (recordMatrixRank (n R)) / Real.log R
   field_simp
 
-/-! ## Section 7: One Point Holds the Whole, Given Time -/
+/-- **Standalone K41 cell-count identity (`k41_recordCells_eq_rpow`):**
+Split off from `recordMatrixRank_exponent_of_asymptotic_modes`: for `R > 0`,
+`Unification.Turbulence.recordCellsOfRe R = R ^ (9 / 4)`. This is a standalone algebraic identity
+on `Turbulence.recordCellsOfRe`, NOT a consequence of the `recordMatrixRank` limit above. -/
+theorem k41_recordCells_eq_rpow {R : ℝ} (hR : 0 < R) :
+    Unification.Turbulence.recordCellsOfRe R = R ^ ((9 : ℝ) / 4) :=
+  Unification.Turbulence.recordCellsOfRe_eq_rpow hR
 
-/-! ### 7A. Linearised Loop Observability (Kalman / Hautus Rank Condition and Loop Closure) -/
+/-! ## Section 7: Single-Point Observability of an `m`-Mode Span and Finite-Time Vandermonde Cap -/
 
-/-- Discrete-time Kalman observability matrix `O(A, c)` of a linearised `m`-mode loop operator
+/-! ### 7A. Linearised Observability (Kalman / Hautus Criterion and Loop-Derived Readout `c`) -/
+
+/-- Discrete-time Kalman observability matrix `O(A, c)` of a linearised `m`-mode operator
 `A : Matrix (Fin m) (Fin m) ℝ` read at a single location with mode readout weights `c : Fin m → ℝ`:
 row `t : Fin m` is `c ᵥ* A ^ t.val`, so `(O(A, c) *ᵥ x₀) t = c ⬝ᵥ (A ^ t.val *ᵥ x₀)`. -/
 def observabilityMatrix {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (c : Fin m → ℝ) :
     Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun t j => (c ᵥ* A ^ t.val) j
 
-/-- The `m`-step scalar time series read at a single point `y₀` from initial mode state `x₀`. -/
+/-- The `m`-step scalar time series read at a single point `y₀` from initial `m`-mode state `x₀`. -/
 def pointTimeSeries {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (c : Fin m → ℝ) (x₀ : Fin m → ℝ) :
     Fin m → ℝ :=
   fun t => dotProduct c (A ^ t.val *ᵥ x₀)
@@ -1944,17 +2530,18 @@ theorem pointTimeSeries_eq_mulVec {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ)
   rw [dotProduct_mulVec]
   rfl
 
-/-- Continuous spatial field reconstructed from mode amplitudes `x₀ : Fin m → ℝ` and continuous
-mode basis fields `basis : Fin m → C(K, ℝ)` (for example `kernelSlice G (emb.unitPos j)`). -/
+/-- Continuous spatial field in the finite `m`-mode span generated by `basis : Fin m → C(K, ℝ)`
+with mode amplitudes `x₀ : Fin m → ℝ`. (This is an `m`-mode spatial span in `C(K, ℝ)`, NOT the
+infinite-dimensional history state `WholeState n K τ`.) -/
 def fieldOfModes {m : ℕ} {K : Type*} [TopologicalSpace K]
     (basis : Fin m → C(K, ℝ)) (x₀ : Fin m → ℝ) : C(K, ℝ) :=
   ∑ j : Fin m, x₀ j • basis j
 
 /-- **Kalman observability theorem (`kalman_observability_determines_state`):**
-The `m`-step time series at a single spatial location determines the full mode state `x₀`
+The `m`-step time series at a single spatial location determines the initial `m`-mode vector `x₀`
 injectively **if and only if** the Kalman observability matrix `observabilityMatrix A c` has
-nonzero determinant (full rank `m`). When this holds, the time series at that one point uniquely
-determines the entire continuous spatial field `fieldOfModes basis x₀ ∈ C(K, ℝ)` everywhere on `K`. -/
+nonzero determinant (full rank `m`). When this holds, the time series uniquely reconstructs the
+`m`-mode spatial field `fieldOfModes basis x₀ ∈ C(K, ℝ)` (not `WholeState`). -/
 theorem kalman_observability_determines_state {m : ℕ} {K : Type*} [TopologicalSpace K]
     (A : Matrix (Fin m) (Fin m) ℝ) (c : Fin m → ℝ) (basis : Fin m → C(K, ℝ)) :
     (Function.Injective (pointTimeSeries A c) ↔ (observabilityMatrix A c).det ≠ 0) ∧
@@ -2008,10 +2595,10 @@ theorem kalman_observability_determines_state {m : ℕ} {K : Type*} [Topological
   dsimp only
   rw [pointTimeSeries_eq_mulVec, Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec]
 
-/-- **Invisible-eigenmode obstruction (non-generic caveat):**
-If `A` admits a nonzero right eigenvector `v ≠ 0` (`A *ᵥ v = μ • v`) that is invisible at the
-sensor location (`c ⬝ᵥ v = 0`), then `v` produces identically zero readout at **every** time
-`t : ℕ`, so the single-point time series fails to determine the state (`det O(A, c) = 0`). -/
+/-- **Invisible-eigenmode obstruction:**
+If `A` admits a nonzero right eigenvector `v ≠ 0` (`A *ᵥ v = μ • v`) with zero sensor projection
+(`c ⬝ᵥ v = 0`), then `v` produces identically zero readout at every step `t : ℕ` and
+`det O(A, c) = 0`. -/
 theorem invisible_eigenvector_breaks_observability {m : ℕ}
     (A : Matrix (Fin m) (Fin m) ℝ) (c v : Fin m → ℝ) (μ : ℝ)
     (hv : v ≠ 0) (heig : A *ᵥ v = μ • v) (hinv : dotProduct c v = 0) :
@@ -2068,7 +2655,7 @@ theorem observabilityMatrix_mul_eigenbasis {m : ℕ}
   ring
 
 /-- **Hautus / PBH eigenmode observability characterization (`hautus_observability_iff_of_diag`):**
-For a linearised loop `A` with invertible eigenbasis `P` (`P.det ≠ 0`, `A * P = P * diagonal λ`)
+For a linearised operator `A` with invertible eigenbasis `P` (`P.det ≠ 0`, `A * P = P * diagonal λ`)
 and distinct eigenvalues (`Function.Injective λ`), the Kalman observability matrix has full rank
 **if and only if** every eigenmode has nonzero projection onto the single sensor (`∀ j, (c ᵥ* P) j ≠ 0`). -/
 theorem hautus_observability_iff_of_diag {m : ℕ}
@@ -2098,55 +2685,310 @@ theorem hautus_observability_iff_of_diag {m : ℕ}
       Finset.prod_ne_zero_iff.mpr fun k _ => hall k
     exact mul_ne_zero hvand hprod_ne hdet_eq.symm
 
-/-- **Loop closure gives observability (`loop_closure_gives_observability`):**
-In a closed linearised embedded field loop where every mode source reaches the observation point
-`y₀ ∈ K` with strictly positive coupling (`∀ j, 0 < (c ᵥ* P) j` in eigenmode coordinates — in
-particular `∀ j, 0 < G(y₀, x_j)` when `P = 1` and `G` is strictly positive everywhere on `K × K`),
-the Hautus condition holds automatically, `observabilityMatrix A c` is invertible, and the
-`m`-step time series at the **single point `y₀`** uniquely reconstructs the entire continuous
-field `fieldOfModes basis x₀ ∈ C(K, ℝ)`. -/
-theorem loop_closure_gives_observability {m : ℕ} {K : Type*} [TopologicalSpace K]
+/-- **Strict Hautus positivity implies observability (`positive_hautus_gives_observability`):**
+If `A` is diagonalizable with invertible eigenbasis `P` and distinct eigenvalues `λ`, and the
+readout vector `c` satisfies the strict Hautus inequality `∀ j, 0 < (c ᵥ* P) j`, then
+`observabilityMatrix A c` is invertible, `pointTimeSeries A c` is injective, and the `m`-step
+time series uniquely reconstructs the `m`-mode span `fieldOfModes basis x₀` (not `WholeState`). -/
+theorem positive_hautus_gives_observability {m : ℕ} {K : Type*} [TopologicalSpace K]
     (A P : Matrix (Fin m) (Fin m) ℝ) (c lam : Fin m → ℝ)
     (basis : Fin m → C(K, ℝ))
     (hP : P.det ≠ 0) (heig : A * P = P * Matrix.diagonal lam)
     (hlam : Function.Injective lam)
-    (hclosure : ∀ j : Fin m, 0 < (c ᵥ* P) j) :
+    (hhautus : ∀ j : Fin m, 0 < (c ᵥ* P) j) :
     (observabilityMatrix A c).det ≠ 0 ∧
     Function.Injective (pointTimeSeries A c) ∧
     ∃ reconstruct : (Fin m → ℝ) → C(K, ℝ),
       ∀ x₀ : Fin m → ℝ, reconstruct (pointTimeSeries A c x₀) = fieldOfModes basis x₀ := by
   have hdet : (observabilityMatrix A c).det ≠ 0 :=
-    (hautus_observability_iff_of_diag A P c lam hP heig hlam).mpr fun j => (hclosure j).ne'
+    (hautus_observability_iff_of_diag A P c lam hP heig hlam).mpr fun j => (hhautus j).ne'
   have hkal := kalman_observability_determines_state A c basis
   exact ⟨hdet, hkal.1.mpr hdet, hkal.2 hdet⟩
 
-/-- Direct spatial-kernel specialization of `loop_closure_gives_observability`: for any strictly
-positive kernel `G : C(K × K, ℝ)` (`∀ y z, 0 < G (y, z)`), any observation point `y₀ ∈ K`, and
-distinct mode multipliers `λ : Fin m → ℝ` (`A = diagonal λ`), reading `φ(y₀)` at `m` steps
-uniquely reconstructs the entire field `y ↦ ∑ j, x₀ j * G(y, pos j)` everywhere on `K`. -/
-theorem positive_kernel_point_readout_determines_field {m : ℕ} {K : Type*} [TopologicalSpace K]
-    (G : C(K × K, ℝ)) (hG : ∀ y z : K, 0 < G (y, z))
-    (pos : Fin m → K) (y₀ : K) (lam : Fin m → ℝ) (hlam : Function.Injective lam) :
-    let c : Fin m → ℝ := fun j => G (y₀, pos j)
-    let A : Matrix (Fin m) (Fin m) ℝ := Matrix.diagonal lam
-    (observabilityMatrix A c).det ≠ 0 ∧
-    ∃ reconstruct : (Fin m → ℝ) → C(K, ℝ),
-      ∀ x₀ : Fin m → ℝ,
-        reconstruct (pointTimeSeries A c x₀) = fieldOfModes (fun j => kernelSlice G (pos j)) x₀ := by
-  dsimp only
-  have h := loop_closure_gives_observability
-    (Matrix.diagonal lam) (1 : Matrix (Fin m) (Fin m) ℝ)
-    (fun j => G (y₀, pos j)) lam (fun j => kernelSlice G (pos j))
-    (by simp) (by simp) hlam (fun j => by simpa using hG y₀ (pos j))
-  exact ⟨h.1, h.2.2⟩
+/-- **Loop-derived point readout weights `c_L(y₀)` from `L.graph`, `L.emb`, and `L.kernel`:**
+For a presynaptic `EmbeddedFieldLoop` (`edgeSource x _ = unitSource x`), the field value
+`L.field θ y₀` at observation point `y₀ ∈ K` is the dot product of `L.pointReadoutWeights y₀`
+with the unit-source vector `j ↦ L.unitSource (θ j)`, combining both the somatic kernel term
+`L.kernel (y₀, L.emb.unitPos j)` and all outgoing weighted edge kernel terms
+`∑ k, L.kernel (y₀, L.emb.edgePos j k) * L.graph.weight j k`. -/
+def EmbeddedFieldLoop.pointReadoutWeights {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (y₀ : K) : Fin n → ℝ :=
+  fun j => L.kernel (y₀, L.emb.unitPos j) +
+    ∑ k : Fin n, L.kernel (y₀, L.emb.edgePos j k) * L.graph.weight j k
 
-/-! ### 7B. Finite-Time Vandermonde Cap (Explicit Conditioning Constant) -/
+/-- Continuous unit-mode field basis derived from `L.graph`, `L.emb`, and `L.kernel`:
+unit `j` contributes its somatic slice plus its outgoing edge slices weighted by `L.graph.weight`. -/
+def EmbeddedFieldLoop.unitFieldBasis {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (j : Fin n) : C(K, ℝ) :=
+  kernelSlice L.kernel (L.emb.unitPos j) +
+    ∑ k : Fin n, L.graph.weight j k • kernelSlice L.kernel (L.emb.edgePos j k)
+
+theorem EmbeddedFieldLoop.field_eq_fieldOfModes {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (hpre : L.edgeSource = fun x _ => L.unitSource x)
+    (θ : Fin n → ℝ) :
+    L.field θ = fieldOfModes L.unitFieldBasis (fun j => L.unitSource (θ j)) := by
+  ext y
+  have h1 := (L.graph_produces_field θ y).2.1
+  rw [h1, hpre]
+  simp only [fieldOfModes, EmbeddedFieldLoop.unitFieldBasis, ContinuousMap.coe_sum,
+    ContinuousMap.coe_smul, ContinuousMap.coe_add, ContinuousMap.coe_mk, Finset.sum_apply,
+    Pi.smul_apply, Pi.add_apply, smul_eq_mul, kernelSlice]
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [mul_add, Finset.mul_sum]
+  congr 1
+  · ring
+  · refine Finset.sum_congr rfl fun k _ => ?_
+    ring
+
+theorem EmbeddedFieldLoop.field_apply_eq_dotProduct_pointReadoutWeights {n : ℕ} {τ : ℝ}
+    {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
+    (hpre : L.edgeSource = fun x _ => L.unitSource x) (y₀ : K) (θ : Fin n → ℝ) :
+    L.field θ y₀ = dotProduct (L.pointReadoutWeights y₀) (fun j => L.unitSource (θ j)) := by
+  have h1 := (L.graph_produces_field θ y₀).2.1
+  rw [h1, hpre]
+  unfold EmbeddedFieldLoop.pointReadoutWeights dotProduct
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [add_mul, Finset.sum_mul]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  ring
+
+theorem EmbeddedFieldLoop.pointReadoutWeights_pos {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (hG_pos : ∀ y z : K, 0 < L.kernel (y, z))
+    (hW_nn : ∀ u v : Fin n, 0 ≤ L.graph.weight u v) (y₀ : K) (j : Fin n) :
+    0 < L.pointReadoutWeights y₀ j := by
+  unfold EmbeddedFieldLoop.pointReadoutWeights
+  have hsum_nn : 0 ≤ ∑ k : Fin n, L.kernel (y₀, L.emb.edgePos j k) * L.graph.weight j k :=
+    Finset.sum_nonneg fun k _ => mul_nonneg (hG_pos _ _).le (hW_nn j k)
+  linarith [hG_pos y₀ (L.emb.unitPos j)]
+
+/-- **Loop-derived single-point observability (`EmbeddedFieldLoop.point_readout_observability`):**
+Derives the readout vector `c := L.pointReadoutWeights y₀` directly from `L.graph`, `L.emb`, and
+`L.kernel`. Under a strictly positive kernel and nonnegative graph weights, for any diagonalizable
+`n`-mode operator `A` (`A * P = P * diagonal λ`, `P.det ≠ 0`, injective `λ`) whose eigenbasis
+columns are nonnegative and nonzero (`∀ i j, 0 ≤ P i j` and `∀ j, ∃ i, 0 < P i j`), the strict
+Hautus inequality `0 < (c ᵥ* P) j` holds automatically, `det O(A, c) ≠ 0`, and the `n`-step time
+series at `y₀` reconstructs the `n`-mode generated field `fieldOfModes L.unitFieldBasis x₀`.
+(Note: this reconstructs the finite `n`-mode span, not `WholeState`; powers of a single
+diagonalizable `A` stay in the `D_n` family, not `T_n`.) -/
+theorem EmbeddedFieldLoop.point_readout_observability {n : ℕ} {τ : ℝ}
+    {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
+    (hG_pos : ∀ y z : K, 0 < L.kernel (y, z))
+    (hW_nn : ∀ u v : Fin n, 0 ≤ L.graph.weight u v) (y₀ : K)
+    (A P : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ)
+    (hP : P.det ≠ 0) (heig : A * P = P * Matrix.diagonal lam)
+    (hlam : Function.Injective lam)
+    (hP_nn : ∀ i j : Fin n, 0 ≤ P i j) (hP_col : ∀ j : Fin n, ∃ i : Fin n, 0 < P i j) :
+    let c : Fin n → ℝ := L.pointReadoutWeights y₀
+    (∀ j : Fin n, 0 < (c ᵥ* P) j) ∧
+    (observabilityMatrix A c).det ≠ 0 ∧
+    ∃ reconstruct : (Fin n → ℝ) → C(K, ℝ),
+      ∀ x₀ : Fin n → ℝ,
+        reconstruct (pointTimeSeries A c x₀) = fieldOfModes L.unitFieldBasis x₀ := by
+  dsimp only
+  have hhautus : ∀ j : Fin n, 0 < (L.pointReadoutWeights y₀ ᵥ* P) j := by
+    intro j
+    obtain ⟨i₀, hi₀⟩ := hP_col j
+    change 0 < ∑ i : Fin n, L.pointReadoutWeights y₀ i * P i j
+    exact Finset.sum_pos'
+      (fun i _ => mul_nonneg (L.pointReadoutWeights_pos hG_pos hW_nn y₀ i).le (hP_nn i j))
+      ⟨i₀, Finset.mem_univ i₀, mul_pos (L.pointReadoutWeights_pos hG_pos hW_nn y₀ i₀) hi₀⟩
+  have hobs := positive_hautus_gives_observability A P (L.pointReadoutWeights y₀) lam
+    L.unitFieldBasis hP heig hlam hhautus
+  exact ⟨hhautus, hobs.1, hobs.2.2⟩
+
+/-! ### 7B. Finite-Time Vandermonde Cap and Concrete Conditioning Constant `vandermondeCondBound` -/
 
 /-- `ℓ^∞` reconstruction stability (bounded inverse conditioning `≤ κ`): if the observed
 `m`-sample time series `V *ᵥ x` has every entry bounded in magnitude by `ε`, then every mode
 amplitude `x j` is bounded by `κ * ε` (equivalently `‖V⁻¹‖_{∞→∞} ≤ κ`). -/
 def BoundedConditioning {m : ℕ} (V : Matrix (Fin m) (Fin m) ℝ) (κ : ℝ) : Prop :=
   ∀ (x : Fin m → ℝ) (ε : ℝ), (∀ k : Fin m, |(V *ᵥ x) k| ≤ ε) → ∀ j : Fin m, |x j| ≤ κ * ε
+
+/-- Explicit Gautschi-type row bound for row `j` of the inverse of `(Matrix.vandermonde r)ᵀ`:
+`(∏_{i ≠ j} (1 + |r i|)) / (∏_{i ≠ j} |r j - r i|)`. -/
+noncomputable def vandermondeRowBound {m : ℕ} (r : Fin m → ℝ) (j : Fin m) : ℝ :=
+  (∏ i ∈ Finset.univ.erase j, (1 + |r i|)) /
+    ∏ i ∈ Finset.univ.erase j, |r j - r i|
+
+/-- Explicit concrete `ℓ^∞` conditioning constant `κ` for `(Matrix.vandermonde r)ᵀ`:
+the maximum of `vandermondeRowBound r j` over `j : Fin m` (or `0` when `m = 0`). -/
+noncomputable def vandermondeCondBound {m : ℕ} (r : Fin m → ℝ) : ℝ :=
+  if h : 0 < m then
+    Finset.sup' Finset.univ ⟨⟨0, h⟩, Finset.mem_univ _⟩ (vandermondeRowBound r)
+  else 0
+
+theorem vandermondeRowBound_le_condBound {m : ℕ} (r : Fin m → ℝ) (j : Fin m) :
+    vandermondeRowBound r j ≤ vandermondeCondBound r := by
+  have hm : 0 < m := lt_of_le_of_lt (Nat.zero_le j.val) j.isLt
+  unfold vandermondeCondBound
+  simp only [hm, ↓reduceDIte]
+  exact Finset.le_sup' (vandermondeRowBound r) (Finset.mem_univ j)
+
+/-- Helper: abstract `Finset.range` telescoping bound for a sequence `f` bounded by `g` and `|c|`. -/
+private theorem range_l1_step_bound (f g : ℕ → ℝ) (d : ℕ) (a : ℝ)
+    (h0 : f 0 = a * g 0) (hstep : ∀ k : ℕ, f (k + 1) ≤ g k + a * g (k + 1))
+    (hzero : g (d + 1) = 0) :
+    (∑ k ∈ Finset.range (d + 2), f k) ≤ (1 + a) * ∑ k ∈ Finset.range (d + 1), g k := by
+  have hsum_split : (∑ k ∈ Finset.range (d + 2), f k) =
+      (∑ k ∈ Finset.range (d + 1), f (k + 1)) + f 0 :=
+    Finset.sum_range_succ' f (d + 1)
+  have hsum_le : (∑ k ∈ Finset.range (d + 1), f (k + 1)) ≤
+      (∑ k ∈ Finset.range (d + 1), g k) + a * (∑ k ∈ Finset.range (d + 1), g (k + 1)) := by
+    calc
+      (∑ k ∈ Finset.range (d + 1), f (k + 1))
+        ≤ ∑ k ∈ Finset.range (d + 1), (g k + a * g (k + 1)) :=
+          Finset.sum_le_sum fun k _ => hstep k
+      _ = (∑ k ∈ Finset.range (d + 1), g k) + a * (∑ k ∈ Finset.range (d + 1), g (k + 1)) := by
+          rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+  have hshift : (∑ k ∈ Finset.range (d + 1), g (k + 1)) + g 0 =
+      ∑ k ∈ Finset.range (d + 1), g k := by
+    rw [← Finset.sum_range_succ' g (d + 1), Finset.sum_range_succ, hzero, add_zero]
+  rw [hsum_split, h0]
+  calc
+    (∑ k ∈ Finset.range (d + 1), f (k + 1)) + a * g 0
+      ≤ (∑ k ∈ Finset.range (d + 1), g k) +
+        a * ((∑ k ∈ Finset.range (d + 1), g (k + 1)) + g 0) := by linarith
+    _ = (1 + a) * ∑ k ∈ Finset.range (d + 1), g k := by rw [hshift]; ring
+
+/-- Helper: one-step coefficient-`ℓ¹` bound for multiplying a polynomial `Q` (with
+`Q.coeff (d + 1) = 0`) by `X - C c`. -/
+private theorem poly_l1_mul_X_sub_C (Q : Polynomial ℝ) (d : ℕ)
+    (hdeg : Q.coeff (d + 1) = 0) (c : ℝ) :
+    (∑ k ∈ Finset.range (d + 2), |((Polynomial.X - Polynomial.C c) * Q).coeff k|) ≤
+      (1 + |c|) * ∑ k ∈ Finset.range (d + 1), |Q.coeff k| := by
+  have hmul_eq : (Polynomial.X - Polynomial.C c) * Q =
+      Q * Polynomial.X - Q * Polynomial.C c := by ring
+  have hcoeff0 : ((Polynomial.X - Polynomial.C c) * Q).coeff 0 = -(Q.coeff 0 * c) := by
+    rw [hmul_eq, Polynomial.coeff_sub, Polynomial.coeff_mul_X_zero, Polynomial.coeff_mul_C,
+      zero_sub]
+  have hcoeff_succ : ∀ k : ℕ, ((Polynomial.X - Polynomial.C c) * Q).coeff (k + 1) =
+      Q.coeff k - Q.coeff (k + 1) * c := by
+    intro k
+    rw [hmul_eq, Polynomial.coeff_sub, Polynomial.coeff_mul_X, Polynomial.coeff_mul_C]
+  refine range_l1_step_bound
+    (fun k => |((Polynomial.X - Polynomial.C c) * Q).coeff k|)
+    (fun k => |Q.coeff k|) d |c| ?_ ?_ (by rw [hdeg, abs_zero])
+  · rw [hcoeff0, abs_neg, abs_mul, mul_comm]
+  · intro k
+    rw [hcoeff_succ k]
+    calc
+      |Q.coeff k - Q.coeff (k + 1) * c| ≤ |Q.coeff k| + |Q.coeff (k + 1) * c| := abs_sub _ _
+      _ = |Q.coeff k| + |c| * |Q.coeff (k + 1)| := by rw [abs_mul, mul_comm]
+
+/-- Helper: degree and coefficient-`ℓ¹` bound for a monic nodal product polynomial
+`∏ i ∈ s, (X - C (r i))`. -/
+private theorem nodalPoly_coeff_and_l1_bound {m : ℕ} (r : Fin m → ℝ) (s : Finset (Fin m)) :
+    let P : Polynomial ℝ := ∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))
+    (∀ k : ℕ, s.card < k → P.coeff k = 0) ∧
+    (∑ k ∈ Finset.range (s.card + 1), |P.coeff k|) ≤ ∏ i ∈ s, (1 + |r i|) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    dsimp only
+    simp only [Finset.prod_empty, Finset.card_empty]
+    refine ⟨fun k hk => ?_, by simp⟩
+    have hne : k ≠ 0 := Nat.ne_of_gt hk
+    simp [Polynomial.coeff_one, hne]
+  | insert a s ha ih =>
+    dsimp only at ih ⊢
+    rcases ih with ⟨hdeg, hl1⟩
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, Finset.card_insert_of_notMem ha]
+    let Q : Polynomial ℝ := ∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))
+    change (∀ k : ℕ, s.card + 1 < k → ((Polynomial.X - Polynomial.C (r a)) * Q).coeff k = 0) ∧
+      (∑ k ∈ Finset.range (s.card + 2), |((Polynomial.X - Polynomial.C (r a)) * Q).coeff k|) ≤
+        (1 + |r a|) * ∏ i ∈ s, (1 + |r i|)
+    refine ⟨?_, ?_⟩
+    · intro k hk
+      cases k with
+      | zero => omega
+      | succ k' =>
+        have hmul_eq : (Polynomial.X - Polynomial.C (r a)) * Q =
+            Q * Polynomial.X - Q * Polynomial.C (r a) := by ring
+        rw [hmul_eq, Polynomial.coeff_sub, Polynomial.coeff_mul_X, Polynomial.coeff_mul_C,
+          hdeg k' (by omega), hdeg (k' + 1) (by omega)]
+        ring
+    · exact (poly_l1_mul_X_sub_C Q s.card (hdeg (s.card + 1) (Nat.lt_succ_self _)) (r a)).trans
+        (mul_le_mul_of_nonneg_left hl1 (by positivity))
+
+/-- **Concrete `BoundedConditioning` proof for any injective Vandermonde matrix:**
+For any injective node vector `r : Fin m → ℝ`, `(Matrix.vandermonde r)ᵀ` satisfies
+`BoundedConditioning (Matrix.vandermonde r)ᵀ (vandermondeCondBound r)` with the explicit closed-form
+Gautschi constant `vandermondeCondBound r`. -/
+theorem vandermonde_boundedConditioning {m : ℕ} (r : Fin m → ℝ) (hr : Function.Injective r) :
+    BoundedConditioning (Matrix.vandermonde r)ᵀ (vandermondeCondBound r) := by
+  intro x ε hVx j
+  have hε_nn : 0 ≤ ε := le_trans (abs_nonneg _) (hVx j)
+  let s : Finset (Fin m) := Finset.univ.erase j
+  let P : Polynomial ℝ := ∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))
+  have hcard : s.card + 1 = m := by
+    have hpos : 0 < m := lt_of_le_of_lt (Nat.zero_le j.val) j.isLt
+    simp only [s, Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]
+    omega
+  obtain ⟨hdeg, hl1⟩ := nodalPoly_coeff_and_l1_bound r s
+  have hnatDeg : P.natDegree < m := by
+    have hle : P.natDegree ≤ s.card := Polynomial.natDegree_le_iff_coeff_eq_zero.mpr hdeg
+    omega
+  have heval_sum : ∀ t : ℝ, P.eval t = ∑ k : Fin m, P.coeff k.val * t ^ k.val := by
+    intro t
+    rw [Polynomial.eval_eq_sum_range' hnatDeg, ← Fin.sum_univ_eq_sum_range]
+  have heval_prod : ∀ t : ℝ, P.eval t = ∏ i ∈ s, (t - r i) := by
+    intro t
+    simp [P, Polynomial.eval_prod]
+  have heval_ne : ∀ l : Fin m, l ≠ j → P.eval (r l) = 0 := by
+    intro l hlj
+    rw [heval_prod]
+    exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hlj, Finset.mem_univ l⟩) (sub_self _)
+  have hkey : P.eval (r j) * x j =
+      ∑ k : Fin m, P.coeff k.val * ((Matrix.vandermonde r)ᵀ *ᵥ x) k := by
+    calc
+      P.eval (r j) * x j = ∑ l : Fin m, P.eval (r l) * x l := by
+        symm
+        rw [Finset.sum_eq_single j]
+        · intro l _ hlj; simp [heval_ne l hlj]
+        · intro hj; exact absurd (Finset.mem_univ j) hj
+      _ = ∑ l : Fin m, (∑ k : Fin m, P.coeff k.val * r l ^ k.val) * x l := by
+        refine Finset.sum_congr rfl fun l _ => by rw [heval_sum (r l)]
+      _ = ∑ l : Fin m, ∑ k : Fin m, P.coeff k.val * (r l ^ k.val * x l) := by
+        refine Finset.sum_congr rfl fun l _ => ?_
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun k _ => by ring
+      _ = ∑ k : Fin m, ∑ l : Fin m, P.coeff k.val * (r l ^ k.val * x l) := Finset.sum_comm
+      _ = ∑ k : Fin m, P.coeff k.val * ((Matrix.vandermonde r)ᵀ *ᵥ x) k := by
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [← Finset.mul_sum]
+        rfl
+  have hden_pos : 0 < ∏ i ∈ s, |r j - r i| := by
+    refine Finset.prod_pos fun i hi => ?_
+    have hij : i ≠ j := (Finset.mem_erase.mp hi).1
+    exact abs_pos.mpr (sub_ne_zero.mpr fun h => hij (hr h.symm))
+  have hEval_abs : |P.eval (r j)| = ∏ i ∈ s, |r j - r i| := by
+    rw [heval_prod, Finset.abs_prod]
+  have hl1_fin : (∑ k : Fin m, |P.coeff k.val|) ≤ ∏ i ∈ s, (1 + |r i|) := by
+    have hfin_eq : (∑ k : Fin m, |P.coeff k.val|) = ∑ k ∈ Finset.range m, |P.coeff k| :=
+      Fin.sum_univ_eq_sum_range (fun k => |P.coeff k|) m
+    rw [hfin_eq]
+    simpa only [hcard] using hl1
+  have habs_le : |P.eval (r j)| * |x j| ≤ (∏ i ∈ s, (1 + |r i|)) * ε := by
+    rw [← abs_mul, hkey]
+    calc
+      |∑ k : Fin m, P.coeff k.val * ((Matrix.vandermonde r)ᵀ *ᵥ x) k|
+        ≤ ∑ k : Fin m, |P.coeff k.val * ((Matrix.vandermonde r)ᵀ *ᵥ x) k| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ k : Fin m, |P.coeff k.val| * ε := by
+          refine Finset.sum_le_sum fun k _ => ?_
+          rw [abs_mul]
+          exact mul_le_mul_of_nonneg_left (hVx k) (abs_nonneg _)
+      _ = (∑ k : Fin m, |P.coeff k.val|) * ε := (Finset.sum_mul _ _ _).symm
+      _ ≤ (∏ i ∈ s, (1 + |r i|)) * ε := mul_le_mul_of_nonneg_right hl1_fin hε_nn
+  rw [hEval_abs] at habs_le
+  have hrow_le : |x j| ≤ vandermondeRowBound r j * ε := by
+    unfold vandermondeRowBound
+    rw [div_mul_eq_mul_div, le_div_iff₀ hden_pos]
+    linarith
+  exact hrow_le.trans (mul_le_mul_of_nonneg_right (vandermondeRowBound_le_condBound r j) hε_nn)
 
 /-- Elementary `1`-Lipschitz inequality for `x ↦ exp(-x)` on `[0, ∞)` (proved directly from
 `Real.add_one_le_exp`). -/
@@ -2189,7 +3031,6 @@ theorem pigeonhole_min_gap {m : ℕ} (hm : 2 ≤ m) {B : ℝ} (ω : Fin m → �
   have hm1_pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by
     have : 0 < m - 1 := by omega
     exact_mod_cast this
-  -- Telescoping sum of adjacent gaps over `k : Fin (m - 1)`.
   let gap : Fin (m - 1) → ℝ := fun k =>
     u ⟨k.val + 1, by omega⟩ - u ⟨k.val, by omega⟩
   have hsum_le : (∑ k : Fin (m - 1), gap k) ≤ B := by
@@ -2242,6 +3083,94 @@ theorem pigeonhole_min_gap {m : ℕ} (hm : 2 ≤ m) {B : ℝ} (ω : Fin m → �
 noncomputable def sampledModeMultipliers {m : ℕ} (T : ℝ) (ω : Fin m → ℝ) : Fin m → ℝ :=
   fun j => Real.exp (-ω j * (T / ((m - 1 : ℕ) : ℝ)))
 
+theorem sampledModeMultipliers_injective {m : ℕ} (hm : 2 ≤ m) {T : ℝ} (hT : 0 < T)
+    {ω : Fin m → ℝ} (hω_inj : Function.Injective ω) :
+    Function.Injective (sampledModeMultipliers T ω) := by
+  have hm1_pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by
+    have : 0 < m - 1 := by omega
+    exact_mod_cast this
+  have hΔt : 0 < T / ((m - 1 : ℕ) : ℝ) := div_pos hT hm1_pos
+  intro i j hij
+  have hexp : -ω i * (T / ((m - 1 : ℕ) : ℝ)) = -ω j * (T / ((m - 1 : ℕ) : ℝ)) :=
+    Real.exp_injective hij
+  have hneg : -ω i = -ω j := mul_right_cancel₀ hΔt.ne' hexp
+  exact hω_inj (neg_inj.mp hneg)
+
+/-- **Concrete `κ` proved for `sampledModeMultipliers` (`sampledModeMultipliers_boundedConditioning`):**
+For any `m ≥ 2`, `T > 0`, and injective mode rates `ω : Fin m → ℝ`,
+`BoundedConditioning (Matrix.vandermonde (sampledModeMultipliers T ω))ᵀ κ` holds with the explicit
+closed-form constant `κ = vandermondeCondBound (sampledModeMultipliers T ω)`. -/
+theorem sampledModeMultipliers_boundedConditioning {m : ℕ} (hm : 2 ≤ m) {T : ℝ} (hT : 0 < T)
+    {ω : Fin m → ℝ} (hω_inj : Function.Injective ω) :
+    BoundedConditioning (Matrix.vandermonde (sampledModeMultipliers T ω))ᵀ
+      (vandermondeCondBound (sampledModeMultipliers T ω)) :=
+  vandermonde_boundedConditioning (sampledModeMultipliers T ω)
+    (sampledModeMultipliers_injective hm hT hω_inj)
+
+/-- Helper: product monotonicity on nonnegative real functions over a `Finset`. -/
+private theorem finset_prod_le_prod {ι : Type*} [DecidableEq ι] (s : Finset ι)
+    (f g : ι → ℝ) (hf : ∀ a ∈ s, 0 ≤ f a) (hfg : ∀ a ∈ s, f a ≤ g a) :
+    ∏ a ∈ s, f a ≤ ∏ a ∈ s, g a := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    refine mul_le_mul (hfg a (Finset.mem_insert_self a s))
+      (ih (fun b hb => hf b (Finset.mem_insert_of_mem hb))
+          (fun b hb => hfg b (Finset.mem_insert_of_mem hb)))
+      (Finset.prod_nonneg fun b hb => hf b (Finset.mem_insert_of_mem hb))
+      (le_trans (hf a (Finset.mem_insert_self a s)) (hfg a (Finset.mem_insert_self a s)))
+
+/-- Helper: strict product monotonicity on positive real functions over a nonempty `Finset`. -/
+private theorem finset_prod_lt_prod_of_nonempty {ι : Type*} [DecidableEq ι] (s : Finset ι)
+    (hs : s.Nonempty) (f g : ι → ℝ) (hf : ∀ a ∈ s, 0 < f a) (hfg : ∀ a ∈ s, f a < g a) :
+    ∏ a ∈ s, f a < ∏ a ∈ s, g a := by
+  induction s using Finset.induction_on with
+  | empty => exact absurd hs Finset.not_nonempty_empty
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    by_cases hs0 : s.Nonempty
+    · exact mul_lt_mul (hfg a (Finset.mem_insert_self a s))
+        (ih hs0 (fun b hb => hf b (Finset.mem_insert_of_mem hb))
+          (fun b hb => hfg b (Finset.mem_insert_of_mem hb))).le
+        (Finset.prod_pos fun b hb => hf b (Finset.mem_insert_of_mem hb))
+        (lt_trans (hf a (Finset.mem_insert_self a s)) (hfg a (Finset.mem_insert_self a s))).le
+    · have hs_eq : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs0
+      subst hs_eq
+      simpa using hfg a (Finset.mem_insert_self a ∅)
+
+/-- Explicit separation upper bound on the concrete constant `vandermondeCondBound`: if every node
+has `|r i| ≤ 1` (which holds for `sampledModeMultipliers T ω` when `ω i ≥ 0`, `T > 0`) and every
+distinct pair is separated by at least `δ > 0`, then `vandermondeCondBound r ≤ (2 / δ) ^ (m - 1)`. -/
+theorem vandermondeCondBound_le_of_sep {m : ℕ} (hm : 1 ≤ m) (r : Fin m → ℝ)
+    (hr_le : ∀ i : Fin m, |r i| ≤ 1) {δ : ℝ} (hδ : 0 < δ)
+    (hsep : ∀ i j : Fin m, i ≠ j → δ ≤ |r i - r j|) :
+    vandermondeCondBound r ≤ (2 / δ) ^ (m - 1) := by
+  have hm0 : 0 < m := by omega
+  unfold vandermondeCondBound
+  simp only [hm0, ↓reduceDIte]
+  refine Finset.sup'_le _ _ fun j _ => ?_
+  unfold vandermondeRowBound
+  have hcard : (Finset.univ.erase j).card = m - 1 := by
+    rw [Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, Fintype.card_fin]
+  have hnum : (∏ i ∈ Finset.univ.erase j, (1 + |r i|)) ≤ 2 ^ (m - 1) := by
+    calc
+      (∏ i ∈ Finset.univ.erase j, (1 + |r i|))
+        ≤ ∏ _i ∈ Finset.univ.erase j, (2 : ℝ) :=
+          finset_prod_le_prod (Finset.univ.erase j) _ _
+            (fun i _ => by positivity) (fun i _ => by linarith [hr_le i])
+      _ = 2 ^ (m - 1) := by simp [Finset.prod_const, hcard]
+  have hden : δ ^ (m - 1) ≤ ∏ i ∈ Finset.univ.erase j, |r j - r i| := by
+    calc
+      δ ^ (m - 1) = ∏ _i ∈ Finset.univ.erase j, δ := by simp [Finset.prod_const, hcard]
+      _ ≤ ∏ i ∈ Finset.univ.erase j, |r j - r i| :=
+          finset_prod_le_prod (Finset.univ.erase j) _ _
+            (fun _ _ => hδ.le)
+            (fun i hi => hsep j i (Finset.mem_erase.mp hi).1.symm)
+  have hden_pos : 0 < δ ^ (m - 1) := pow_pos hδ _
+  rw [div_pow]
+  exact div_le_div₀ (by positivity) hnum hden_pos hden
+
 /-- **Vandermonde determinant upper bound over a finite read window `[0, T]`:**
 For `m ≥ 2` modes with rates `ω j ∈ [0, 1 / τ]` sampled uniformly on `[0, T]` (`Δt = T / (m - 1)`),
 every pairwise difference `|r j - r i|` is bounded by `(T / τ) / (m - 1)`, so
@@ -2273,25 +3202,13 @@ theorem vandermonde_det_upper_bound {m : ℕ} (hm : 2 ≤ m) {T τ : ℝ} (hT : 
         _ = C := by simp only [C, Δt]; ring
     simpa [neg_mul] using h1.trans hdiff
   rw [Matrix.det_vandermonde, abs_prod]
-  have hprod_mono : ∀ (s : Finset (Fin m)) (f g : Fin m → ℝ),
-      (∀ a ∈ s, 0 ≤ f a) → (∀ a ∈ s, f a ≤ g a) → ∏ a ∈ s, f a ≤ ∏ a ∈ s, g a := by
-    intro s f g hf hfg
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha]
-      refine mul_le_mul (hfg a (Finset.mem_insert_self a s))
-        (ih (fun b hb => hf b (Finset.mem_insert_of_mem hb))
-            (fun b hb => hfg b (Finset.mem_insert_of_mem hb)))
-        (Finset.prod_nonneg fun b hb => hf b (Finset.mem_insert_of_mem hb))
-        (le_trans (hf a (Finset.mem_insert_self a s)) (hfg a (Finset.mem_insert_self a s)))
   have hprod_le :
       (∏ i : Fin m, |∏ j ∈ Finset.Ioi i,
           (sampledModeMultipliers T ω j - sampledModeMultipliers T ω i)|) ≤
         ∏ i : Fin m, ∏ _j ∈ Finset.Ioi i, C := by
-    refine hprod_mono (Finset.univ : Finset (Fin m)) _ _ (fun _ _ => abs_nonneg _) (fun i _ => ?_)
+    refine finset_prod_le_prod (Finset.univ : Finset (Fin m)) _ _ (fun _ _ => abs_nonneg _) (fun i _ => ?_)
     rw [abs_prod]
-    exact hprod_mono (Finset.Ioi i) _ _ (fun _ _ => abs_nonneg _) (fun j _ => hpair i j)
+    exact finset_prod_le_prod (Finset.Ioi i) _ _ (fun _ _ => abs_nonneg _) (fun j _ => hpair i j)
   have hcard_eq : (∑ i : Fin m, (Finset.Ioi i).card) = m.choose 2 := by
     have hIoi : ∀ i : Fin m, (Finset.Ioi i).card = m - 1 - i.val := by
       intro i
@@ -2320,12 +3237,125 @@ theorem vandermonde_det_upper_bound {m : ℕ} (hm : 2 ≤ m) {T τ : ℝ} (hT : 
           rw [Finset.prod_pow_eq_pow_sum]
     _ = C ^ (m.choose 2) := by rw [hcard_eq]
 
+/-- **Exponential conditioning lower bound derived directly from `vandermonde_det_upper_bound`:**
+For `m ≥ 2` injective rates `ω j ∈ [0, 1 / τ]` sampled on `[0, T]`, the concrete conditioning
+constant satisfies `((m - 1) / (T / τ)) ^ (m - 1) ≤ vandermondeCondBound (sampledModeMultipliers T ω)`. -/
+theorem vandermondeCondBound_lower_of_det {m : ℕ} (hm : 2 ≤ m) {T τ : ℝ} (hT : 0 < T) (hτ : 0 < τ)
+    (ω : Fin m → ℝ) (hω : ∀ j : Fin m, 0 ≤ ω j ∧ ω j ≤ 1 / τ) (hω_inj : Function.Injective ω) :
+    (((m - 1 : ℕ) : ℝ) / (T / τ)) ^ (m - 1) ≤
+      vandermondeCondBound (sampledModeMultipliers T ω) := by
+  let r : Fin m → ℝ := sampledModeMultipliers T ω
+  have hr_inj : Function.Injective r := sampledModeMultipliers_injective hm hT hω_inj
+  -- Product of all pairwise absolute differences equals |det (vandermonde r)|^2.
+  have hprod_sq :
+      (∏ j : Fin m, ∏ i ∈ Finset.univ.erase j, |r j - r i|) =
+        |(Matrix.vandermonde r).det| ^ 2 := by
+    have hsplit : ∀ j : Fin m,
+        (∏ i ∈ Finset.univ.erase j, |r j - r i|) =
+          (∏ i ∈ Finset.Iio j, |r j - r i|) * (∏ i ∈ Finset.Ioi j, |r j - r i|) := by
+      intro j
+      have hunion : Finset.Iio j ∪ Finset.Ioi j = Finset.univ.erase j := by
+        ext i
+        simp only [Finset.mem_union, Finset.mem_Iio, Finset.mem_Ioi, Finset.mem_erase,
+          Finset.mem_univ, and_true, ne_iff_lt_or_gt]
+      have hdisj : Disjoint (Finset.Iio j) (Finset.Ioi j) := by
+        rw [Finset.disjoint_left]
+        intro i h1 h2
+        exact lt_asymm (Finset.mem_Iio.mp h1) (Finset.mem_Ioi.mp h2)
+      rw [← hunion, Finset.prod_union hdisj]
+    simp_rw [hsplit]
+    rw [Finset.prod_mul_distrib]
+    have hupper : (∏ j : Fin m, ∏ i ∈ Finset.Ioi j, |r j - r i|) =
+        |(Matrix.vandermonde r).det| := by
+      rw [Matrix.det_vandermonde, Finset.abs_prod]
+      refine Finset.prod_congr rfl fun j _ => ?_
+      rw [Finset.abs_prod]
+      exact Finset.prod_congr rfl fun i _ => abs_sub_comm _ _
+    have hlower : (∏ j : Fin m, ∏ i ∈ Finset.Iio j, |r j - r i|) =
+        |(Matrix.vandermonde r).det| := by
+      rw [Matrix.det_vandermonde, Finset.abs_prod]
+      simp_rw [Finset.abs_prod]
+      have hL : (∏ j : Fin m, ∏ i ∈ Finset.Iio j, |r j - r i|) =
+          ∏ p ∈ (Finset.univ : Finset (Fin m)).sigma (fun j => Finset.Iio j), |r p.1 - r p.2| :=
+        (Finset.prod_sigma (Finset.univ : Finset (Fin m)) (fun j => Finset.Iio j)
+          (fun p => |r p.1 - r p.2|)).symm
+      have hR : (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, |r j - r i|) =
+          ∏ q ∈ (Finset.univ : Finset (Fin m)).sigma (fun i => Finset.Ioi i), |r q.2 - r q.1| :=
+        (Finset.prod_sigma (Finset.univ : Finset (Fin m)) (fun i => Finset.Ioi i)
+          (fun q => |r q.2 - r q.1|)).symm
+      rw [hL, hR]
+      refine Finset.prod_bij (fun p _ => ⟨p.2, p.1⟩)
+        (fun p hp => by
+          simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_Iio, Finset.mem_Ioi,
+            true_and] at hp ⊢
+          exact hp)
+        (fun p₁ _ p₂ _ h => by
+          cases p₁; cases p₂
+          simp only [Sigma.mk.inj_iff, heq_eq_eq] at h
+          rcases h with ⟨rfl, rfl⟩; rfl)
+        (fun q hq => ⟨⟨q.2, q.1⟩, by
+          simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_Iio, Finset.mem_Ioi,
+            true_and] at hq ⊢
+          exact hq, rfl⟩)
+        (fun _ _ => rfl)
+    rw [hlower, hupper, sq]
+  let C : ℝ := (T / τ) / ((m - 1 : ℕ) : ℝ)
+  have hm1_pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by
+    have : 0 < m - 1 := by omega
+    exact_mod_cast this
+  have hC_pos : 0 < C := div_pos (div_pos hT hτ) hm1_pos
+  have hdet_le : |(Matrix.vandermonde r).det| ≤ C ^ (m.choose 2) :=
+    vandermonde_det_upper_bound hm hT hτ ω hω
+  have hpow_eq : (C ^ (m.choose 2)) ^ 2 = (C ^ (m - 1)) ^ m := by
+    rw [← pow_mul, ← pow_mul]
+    congr 1
+    rw [Nat.choose_two_right]
+    have heven : 2 ∣ m * (m - 1) := Nat.even_mul_pred_self m |>.two_dvd
+    calc
+      m * (m - 1) / 2 * 2 = m * (m - 1) := Nat.div_mul_cancel heven
+      _ = (m - 1) * m := Nat.mul_comm _ _
+  have hprod_le : (∏ j : Fin m, ∏ i ∈ Finset.univ.erase j, |r j - r i|) ≤
+      ∏ _j : Fin m, C ^ (m - 1) := by
+    rw [hprod_sq, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← hpow_eq]
+    exact pow_le_pow_left₀ (abs_nonneg _) hdet_le 2
+  have hex : ∃ j : Fin m, (∏ i ∈ Finset.univ.erase j, |r j - r i|) ≤ C ^ (m - 1) := by
+    by_contra hall
+    push Not at hall
+    have hgt : (∏ _j : Fin m, C ^ (m - 1)) <
+        ∏ j : Fin m, ∏ i ∈ Finset.univ.erase j, |r j - r i| :=
+      finset_prod_lt_prod_of_nonempty Finset.univ ⟨⟨0, by omega⟩, Finset.mem_univ _⟩ _ _
+        (fun _ _ => pow_pos hC_pos _)
+        (fun j _ => hall j)
+    linarith
+  obtain ⟨j, hj⟩ := hex
+  have hden_pos : 0 < ∏ i ∈ Finset.univ.erase j, |r j - r i| :=
+    Finset.prod_pos fun i hi =>
+      abs_pos.mpr (sub_ne_zero.mpr fun h => (Finset.mem_erase.mp hi).1 (hr_inj h.symm))
+  have hnum_ge : (1 : ℝ) ≤ ∏ i ∈ Finset.univ.erase j, (1 + |r i|) := by
+    calc
+      (1 : ℝ) = ∏ _i ∈ Finset.univ.erase j, (1 : ℝ) := by simp
+      _ ≤ ∏ i ∈ Finset.univ.erase j, (1 + |r i|) :=
+          finset_prod_le_prod (Finset.univ.erase j) _ _
+            (fun _ _ => by norm_num) (fun i _ => by linarith [abs_nonneg (r i)])
+  have hinv_eq : (((m - 1 : ℕ) : ℝ) / (T / τ)) ^ (m - 1) = 1 / C ^ (m - 1) := by
+    rw [one_div, ← inv_pow]
+    congr 1
+    simp [C]
+  rw [hinv_eq]
+  calc
+    1 / C ^ (m - 1)
+      ≤ (∏ i ∈ Finset.univ.erase j, (1 + |r i|)) / ∏ i ∈ Finset.univ.erase j, |r j - r i| :=
+        div_le_div₀ (by positivity) hnum_ge hden_pos hj
+    _ = vandermondeRowBound r j := rfl
+    _ ≤ vandermondeCondBound r := vandermondeRowBound_le_condBound r j
+
 /-- **Finite-time Vandermonde mode cap (`finiteTime_vandermonde_mode_cap`):**
 Suppose `m ≥ 2` modes with rates `ω j ∈ [0, 1 / τ]` (characteristic turnover time `τ > 0`) are
 sampled uniformly across read window `[0, T]` (`T > 0`), forming the Vandermonde observation
 matrix `V := (Matrix.vandermonde (sampledModeMultipliers T ω))ᵀ`.
-If `V` has bounded `ℓ^∞` reconstruction conditioning `≤ κ` (`BoundedConditioning V κ`, with
-recorded explicit constant `κ`), then:
+If `V` has bounded `ℓ^∞` reconstruction conditioning `≤ κ` (`BoundedConditioning V κ`, realized
+concretely by `κ = vandermondeCondBound (sampledModeMultipliers T ω)` whenever `ω` is injective),
+then:
 1. `(m - 1 : ℝ) / (T / τ) ≤ κ` (Vandermonde conditioning lower bound);
 2. `(m : ℝ) ≤ 1 + κ * (T / τ)` (at most `1 + κ * (T / τ)` modes are recoverable). -/
 theorem finiteTime_vandermonde_mode_cap {m : ℕ} (hm : 2 ≤ m) {T τ κ : ℝ}
@@ -2394,7 +3424,7 @@ theorem finiteTime_vandermonde_mode_cap {m : ℕ} (hm : 2 ≤ m) {T τ κ : ℝ}
     exact_mod_cast this
   exact ⟨(div_le_iff₀ hTτ_pos).mpr hbound, by linarith⟩
 
-/-! ### 7C. `P1_from_point_readout` (Viscous Erosion Window / Turnover Time = `Re`) -/
+/-! ### 7C. Finite-Time Readout Budget (`T / τ = Re`) and Mode Cap -/
 
 /-- **Named physical identifications for single-point readout (`PointReadoutPremises`):**
 Every physical identification is stored as an explicit field (NOT proved from Navier–Stokes):
@@ -2439,39 +3469,50 @@ theorem PointReadoutPremises.readTime_div_turnover_eq_Re (P : PointReadoutPremis
   field_simp
 
 /-- **Named saturation hypothesis (`PointReadoutSaturates`):**
-The number `n` of distinguishable modes per hop realized by the single-point readout saturates
-the finite-time budget `T / τ`. Kept as an explicit named hypothesis. -/
+The mode count `n` equals the finite-time budget `P.T / P.τ`. Kept as an explicit named
+hypothesis; it does NOT by itself instantiate `matMulTensor ℝ n n n`. -/
 def PointReadoutSaturates (n : ℕ) (P : PointReadoutPremises) : Prop :=
   (n : ℝ) = P.T / P.τ
 
-/-- **Bridge from single-point readout to Premise P1 (`P1_from_point_readout`):**
+/-- **Single-point readout budget and concrete Vandermonde cap (`point_readout_Re_budget_and_cap`):**
 Given the named physical identifications `P : PointReadoutPremises` (`T = L² / ν`, `τ = L / U`,
 `Re = U * L / ν`):
-1. The finite-time mode ratio is `P.T / P.τ = P.Re` identically;
-2. Any `m ≥ 2` modes in band `[0, 1 / P.τ]` recovered at one point over `[0, P.T]` with
-   Vandermonde conditioning `≤ κ` satisfy `(m : ℝ) ≤ 1 + κ * P.Re` (explicit constant `κ`);
-3. Under the named saturation hypothesis `PointReadoutSaturates n P` (`(n : ℝ) = P.T / P.τ`),
-   the modes per point equal `P.Re` (`ModesPerHopEqRe n P.Re`), and for any ambient `N ≥ n` the
-   three-hop loop restricts to `T_n = matMulTensor ℝ n n n` with `(n : ℝ) = P.Re`. -/
-theorem P1_from_point_readout (P : PointReadoutPremises) :
+1. `P.T / P.τ = P.Re` identically;
+2. Any `m ≥ 2` modes in band `[0, 1 / P.τ]` recovered over `[0, P.T]` with `BoundedConditioning … κ`
+   satisfy `(m : ℝ) ≤ 1 + κ * P.Re`;
+3. For any `m ≥ 2` **injective** rates `ω` in `[0, 1 / P.τ]`, `BoundedConditioning` holds
+   unconditionally with the concrete constant `κ := vandermondeCondBound (sampledModeMultipliers P.T ω)`,
+   which satisfies both `(m : ℝ) ≤ 1 + κ * P.Re` and `((m - 1) / P.Re) ^ (m - 1) ≤ κ`;
+4. Under the named hypothesis `PointReadoutSaturates n P`, `(n : ℝ) = P.Re`.
+*Note:* This theorem does NOT pass `n` to `matMulTensor`; single-point diagonal eigenmode
+dynamics stay in the `D_m` family (`threeHopTrace_single_diag_powers_eq_diagTensor`) and do not
+produce `T_n` without `HopsIndependentlySpanMatrixUnits`. -/
+theorem point_readout_Re_budget_and_cap (P : PointReadoutPremises) :
     P.T / P.τ = P.Re ∧
     (∀ {m : ℕ} (_ : 2 ≤ m) {κ : ℝ} (ω : Fin m → ℝ),
       (∀ j : Fin m, 0 ≤ ω j ∧ ω j ≤ 1 / P.τ) →
       BoundedConditioning (Matrix.vandermonde (sampledModeMultipliers P.T ω))ᵀ κ →
       (m : ℝ) ≤ 1 + κ * P.Re) ∧
-    (∀ {n N : ℕ}, n ≤ N → PointReadoutSaturates n P →
-      ModesPerHopEqRe n P.Re ∧
-      TriRestrictsTo ℝ (matMulTensor ℝ n n n) (threeHopTensor N) ∧
-      RecordRestriction (recordMatMul n) (threeHopBilinear N)) := by
+    (∀ {m : ℕ} (_ : 2 ≤ m) (ω : Fin m → ℝ),
+      (∀ j : Fin m, 0 ≤ ω j ∧ ω j ≤ 1 / P.τ) →
+      Function.Injective ω →
+      let κ := vandermondeCondBound (sampledModeMultipliers P.T ω)
+      BoundedConditioning (Matrix.vandermonde (sampledModeMultipliers P.T ω))ᵀ κ ∧
+      (m : ℝ) ≤ 1 + κ * P.Re ∧
+      (((m - 1 : ℕ) : ℝ) / P.Re) ^ (m - 1) ≤ κ) ∧
+    (∀ {n : ℕ}, PointReadoutSaturates n P → (n : ℝ) = P.Re) := by
   have hratio : P.T / P.τ = P.Re := P.readTime_div_turnover_eq_Re
-  refine ⟨hratio, ?_, ?_⟩
+  refine ⟨hratio, ?_, ?_, fun hsat => hsat.trans hratio⟩
   · intro m hm κ ω hω hcond
     have hcap := (finiteTime_vandermonde_mode_cap hm P.hT_pos P.hτ_pos ω hω hcond).2
     rwa [hratio] at hcap
-  · intro n N hle hsat
-    have hP1 : ModesPerHopEqRe n P.Re := hsat.trans hratio
-    have hloop := P1_from_loop hle P.Re
-    exact ⟨hP1, hloop.1, hloop.2.1⟩
+  · intro m hm ω hω hinj
+    dsimp only
+    have hcond := sampledModeMultipliers_boundedConditioning hm P.hT_pos hinj
+    have hcap := (finiteTime_vandermonde_mode_cap hm P.hT_pos P.hτ_pos ω hω hcond).2
+    have hlow := vandermondeCondBound_lower_of_det hm P.hT_pos P.hτ_pos ω hω hinj
+    rw [hratio] at hcap hlow
+    exact ⟨hcond, hcap, hlow⟩
 
 end Unification.BitFromIt.EmbeddedLoop
 
@@ -2483,15 +3524,32 @@ end Unification.BitFromIt.EmbeddedLoop
 #print axioms Unification.BitFromIt.EmbeddedLoop.vesicleArrayLoop_all_theorems
 #print axioms Unification.BitFromIt.EmbeddedLoop.turbulenceLoop_all_theorems
 #print axioms Unification.BitFromIt.EmbeddedLoop.SameShape.preserves_three_way_relations
+#print axioms Unification.BitFromIt.EmbeddedLoop.EmbeddedFieldLoop.hasDriveJacobian
+#print axioms Unification.BitFromIt.EmbeddedLoop.exists_loopFamily_spansAllMatrixUnits
 #print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_eq_matMulTensor_contraction
 #print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_matUnit_eq_matMulTensor
+#print axioms Unification.BitFromIt.EmbeddedLoop.loop_threeHop_realizes_matMulTensor
+#print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_causal_eq_diagTensor
+#print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_diagonal_eq_diagTensor
+#print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_commuting_diag_eq_diagTensor
+#print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_single_diag_powers_eq_diagTensor
+#print axioms Unification.BitFromIt.EmbeddedLoop.causal_family_not_spansAllMatrixUnits
+#print axioms Unification.BitFromIt.EmbeddedLoop.triRank_diagTensor_eq
+#print axioms Unification.BitFromIt.EmbeddedLoop.not_triRestrictsTo_matMulTensor_diagTensor
 #print axioms Unification.BitFromIt.EmbeddedLoop.threeHopTrace_clockShift_invariant_and_triangles
 #print axioms Unification.BitFromIt.EmbeddedLoop.hasTriRankAtMost_matMulTensor_iff_recordRestriction
+#print axioms Unification.BitFromIt.EmbeddedLoop.tripod_load_nine_fourths_bound
 #print axioms Unification.BitFromIt.EmbeddedLoop.P1_from_loop
-#print axioms Unification.BitFromIt.EmbeddedLoop.P1_from_loop_asymptotic_nine_fourths
+#print axioms Unification.BitFromIt.EmbeddedLoop.recordMatrixRank_exponent_of_asymptotic_modes
+#print axioms Unification.BitFromIt.EmbeddedLoop.k41_recordCells_eq_rpow
 #print axioms Unification.BitFromIt.EmbeddedLoop.kalman_observability_determines_state
 #print axioms Unification.BitFromIt.EmbeddedLoop.hautus_observability_iff_of_diag
-#print axioms Unification.BitFromIt.EmbeddedLoop.loop_closure_gives_observability
+#print axioms Unification.BitFromIt.EmbeddedLoop.positive_hautus_gives_observability
+#print axioms Unification.BitFromIt.EmbeddedLoop.EmbeddedFieldLoop.point_readout_observability
+#print axioms Unification.BitFromIt.EmbeddedLoop.vandermonde_boundedConditioning
+#print axioms Unification.BitFromIt.EmbeddedLoop.sampledModeMultipliers_boundedConditioning
+#print axioms Unification.BitFromIt.EmbeddedLoop.vandermondeCondBound_le_of_sep
 #print axioms Unification.BitFromIt.EmbeddedLoop.vandermonde_det_upper_bound
+#print axioms Unification.BitFromIt.EmbeddedLoop.vandermondeCondBound_lower_of_det
 #print axioms Unification.BitFromIt.EmbeddedLoop.finiteTime_vandermonde_mode_cap
-#print axioms Unification.BitFromIt.EmbeddedLoop.P1_from_point_readout
+#print axioms Unification.BitFromIt.EmbeddedLoop.point_readout_Re_budget_and_cap
