@@ -208,6 +208,7 @@ import Unification.ErasureIntoGeometry
 import Unification.StosszahlFromErasure
 import Unification.NestedPulse
 import Unification.MeasurementAsErasure
+import Unification.Anchors.CollisionalDecoherence
 import Unification.RegistrationCount
 import Unification.BitPriceUniform
 import Unification.InterlockChains
@@ -295,4 +296,5 @@ import Unification.OpenAI94.ElementDistinctness
 import Unification.OpenAI94.Candidates
 import Unification.Saturation
 import Unification.Jamming.Isostatic
+import Unification.CausalTime
 import Unification.CellBio.Motors
