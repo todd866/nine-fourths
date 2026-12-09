@@ -298,5 +298,6 @@ import Unification.OpenAI94.ElementDistinctness
 import Unification.OpenAI94.Candidates
 import Unification.Saturation
 import Unification.Jamming.Isostatic
+import Unification.CausalSaturation
 import Unification.CausalTime
 import Unification.CellBio.Motors
