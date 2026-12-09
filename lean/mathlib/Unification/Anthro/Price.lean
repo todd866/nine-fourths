@@ -259,6 +259,166 @@ theorem wCov_const_mul_left {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, 
   rw [hmul]
   ring
 
+theorem wCov_add_right {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (f g₁ g₂ : ι → ℝ) :
+    wCov s q f (fun i => g₁ i + g₂ i) = wCov s q f g₁ + wCov s q f g₂ := by
+  rw [wCov_comm, wCov_add_left hq, wCov_comm s q g₁ f, wCov_comm s q g₂ f]
+
+theorem wCov_sub_right {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (f g₁ g₂ : ι → ℝ) :
+    wCov s q f (fun i => g₁ i - g₂ i) = wCov s q f g₁ - wCov s q f g₂ := by
+  rw [wCov_comm, wCov_sub_left hq, wCov_comm s q g₁ f, wCov_comm s q g₂ f]
+
+theorem wCov_const_mul_right {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (c : ℝ) (f g : ι → ℝ) :
+    wCov s q f (fun i => c * g i) = c * wCov s q f g := by
+  rw [wCov_comm, wCov_const_mul_left hq, wCov_comm]
+
+theorem wMean_congr_support {s : Finset ι} {q f f' : ι → ℝ}
+    (h : ∀ i ∈ s, q i ≠ 0 → f i = f' i) :
+    wMean s q f = wMean s q f' := by
+  unfold wMean
+  refine sum_congr rfl fun i hi => ?_
+  by_cases hq : q i = 0
+  · simp [hq]
+  · rw [h i hi hq]
+
+theorem wCov_congr_support_left {s : Finset ι} {q f f' g : ι → ℝ}
+    (h : ∀ i ∈ s, q i ≠ 0 → f i = f' i) :
+    wCov s q f g = wCov s q f' g := by
+  unfold wCov
+  rw [wMean_congr_support h]
+  refine sum_congr rfl fun i hi => ?_
+  by_cases hq : q i = 0
+  · simp [hq]
+  · rw [h i hi hq]
+
+/-- Uniform-weight mean as the arithmetic average over `s`. -/
+theorem wMean_unifWeight (s : Finset ι) (f : ι → ℝ) :
+    wMean s (unifWeight s) f = (∑ i ∈ s, f i) / s.card := by
+  unfold wMean unifWeight
+  rw [← mul_sum, div_eq_inv_mul]
+
+/-- Weighted variance written as the weighted mean of squared deviations. -/
+theorem wVar_eq_wMean_sq (s : Finset ι) (q f : ι → ℝ) :
+    wVar s q f = wMean s q (fun i => (f i - wMean s q f) ^ 2) := by
+  unfold wVar wCov wMean
+  refine sum_congr rfl fun i _ => ?_
+  ring
+
+/-- Uniform-weight variance as the arithmetic average of squared deviations over `s`. -/
+theorem wVar_unifWeight (s : Finset ι) (f : ι → ℝ) :
+    wVar s (unifWeight s) f = (∑ i ∈ s, (f i - wMean s (unifWeight s) f) ^ 2) / s.card := by
+  rw [wVar_eq_wMean_sq, wMean_unifWeight]
+
+/-- Parallel-axis (Steiner) identity: weighted mean squared deviation about `c` equals the
+weighted variance plus the squared shift `(wMean s q f - c)²`. -/
+theorem wMean_sq_sub_eq_wVar_add {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (f : ι → ℝ) (c : ℝ) :
+    wMean s q (fun i => (f i - c) ^ 2) = wVar s q f + (wMean s q f - c) ^ 2 := by
+  rw [wVar_eq_wMean_sq]
+  have hdev : wMean s q (fun i => f i - wMean s q f) = 0 := by
+    rw [wMean_sub, wMean_const hq, sub_self]
+  have hexp : wMean s q (fun i => (f i - c) ^ 2) =
+      wMean s q (fun i => (f i - wMean s q f) ^ 2) +
+        2 * (wMean s q f - c) * wMean s q (fun i => f i - wMean s q f) +
+        wMean s q (fun _ => (wMean s q f - c) ^ 2) := by
+    rw [← wMean_const_mul, ← wMean_add, ← wMean_add]
+    unfold wMean
+    refine sum_congr rfl fun i _ => ?_
+    ring
+  rw [hexp, hdev, mul_zero, add_zero, wMean_const hq]
+
+/-- Weighted mean squared deviation is minimized at the weighted mean. -/
+theorem wVar_le_wMean_sq_sub {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (f : ι → ℝ) (c : ℝ) :
+    wVar s q f ≤ wMean s q (fun i => (f i - c) ^ 2) := by
+  rw [wMean_sq_sub_eq_wVar_add hq]
+  linarith [sq_nonneg (wMean s q f - c)]
+
+/-- Popoviciu's bound for weighted variance: if every value on `s` lies in `[m, M]` and weights
+are nonnegative and sum to `1`, then `wVar s q f ≤ (M - m)² / 4`. -/
+theorem wVar_le_of_bounds {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (hq0 : ∀ i ∈ s, 0 ≤ q i) {f : ι → ℝ} {m M : ℝ}
+    (hf : ∀ i ∈ s, m ≤ f i ∧ f i ≤ M) :
+    wVar s q f ≤ (M - m) ^ 2 / 4 := by
+  calc wVar s q f ≤ wMean s q (fun i => (f i - (m + M) / 2) ^ 2) :=
+        wVar_le_wMean_sq_sub hq f ((m + M) / 2)
+    _ ≤ wMean s q (fun _ => (M - m) ^ 2 / 4) := by
+        unfold wMean
+        refine sum_le_sum fun i hi => ?_
+        obtain ⟨h1, h2⟩ := hf i hi
+        exact mul_le_mul_of_nonneg_left (by nlinarith) (hq0 i hi)
+    _ = (M - m) ^ 2 / 4 := wMean_const hq _
+
+/-- Subtracting a constant leaves weighted variance unchanged. -/
+theorem wVar_sub_const {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (f : ι → ℝ) (c : ℝ) :
+    wVar s q (fun i => f i - c) = wVar s q f := by
+  unfold wVar
+  rw [wCov_sub_left hq, wCov_const_left hq, sub_zero, wCov_sub_right hq, wCov_const_right hq,
+    sub_zero]
+
+/-- Adding a constant leaves weighted variance unchanged. -/
+theorem wVar_add_const {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (f : ι → ℝ) (c : ℝ) :
+    wVar s q (fun i => f i + c) = wVar s q f := by
+  unfold wVar
+  rw [wCov_add_left hq, wCov_const_left hq, add_zero, wCov_add_right hq, wCov_const_right hq,
+    add_zero]
+
+/-- Double-sum identity for weighted covariance when weights sum to `1`:
+`2 · Cov(f, g) = ∑_i ∑_j q_i q_j (f_i - f_j)(g_i - g_j)`. -/
+theorem wCov_double_sum {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1) (f g : ι → ℝ) :
+    2 * wCov s q f g = ∑ i ∈ s, ∑ j ∈ s, q i * q j * ((f i - f j) * (g i - g j)) := by
+  rw [wCov_eq_mean_mul_sub hq]
+  unfold wMean
+  have hsum : ∑ i ∈ s, ∑ j ∈ s, q i * q j * ((f i - f j) * (g i - g j)) =
+      (∑ i ∈ s, q i * (f i * g i)) * (∑ j ∈ s, q j) +
+        (∑ i ∈ s, q i) * (∑ j ∈ s, q j * (f j * g j)) -
+        (∑ i ∈ s, q i * f i) * (∑ j ∈ s, q j * g j) -
+        (∑ i ∈ s, q i * g i) * (∑ j ∈ s, q j * f j) := by
+    simp only [sum_mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
+  rw [hsum, hq]
+  ring
+
+/-- Weighted Chebyshev sum inequality on a set `S`: if `φ` is monotone on `S` containing every
+value of `f` on `s`, and weights are nonnegative and sum to `1`, then `Cov(φ ∘ f, f) ≥ 0`. -/
+theorem wCov_comp_monotoneOn_nonneg {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (hq0 : ∀ i ∈ s, 0 ≤ q i) {φ : ℝ → ℝ} {S : Set ℝ} (hφ : MonotoneOn φ S) (f : ι → ℝ)
+    (hf : ∀ i ∈ s, f i ∈ S) :
+    0 ≤ wCov s q (fun i => φ (f i)) f := by
+  have h := wCov_double_sum hq (fun i => φ (f i)) f
+  have hnn : 0 ≤ ∑ i ∈ s, ∑ j ∈ s, q i * q j * ((φ (f i) - φ (f j)) * (f i - f j)) := by
+    refine sum_nonneg fun i hi => sum_nonneg fun j hj => ?_
+    refine mul_nonneg (mul_nonneg (hq0 i hi) (hq0 j hj)) ?_
+    rcases le_total (f i) (f j) with hle | hle
+    · exact mul_nonneg_of_nonpos_of_nonpos
+        (sub_nonpos.mpr (hφ (hf i hi) (hf j hj) hle)) (sub_nonpos.mpr hle)
+    · exact mul_nonneg (sub_nonneg.mpr (hφ (hf j hj) (hf i hi) hle)) (sub_nonneg.mpr hle)
+  linarith
+
+/-- Weighted Chebyshev sum inequality: if `φ` is monotone and weights are nonnegative and sum to
+`1`, then `Cov(φ ∘ f, f) ≥ 0`. -/
+theorem wCov_comp_monotone_nonneg {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
+    (hq0 : ∀ i ∈ s, 0 ≤ q i) {φ : ℝ → ℝ} (hφ : Monotone φ) (f : ι → ℝ) :
+    0 ≤ wCov s q (fun i => φ (f i)) f :=
+  wCov_comp_monotoneOn_nonneg hq hq0 (hφ.monotoneOn Set.univ) f (fun _ _ => Set.mem_univ _)
+
+/-- Sign equivalence for bilinear rate identities: if `W > 0`, `V > 0`, and
+`W * Δ = V * (r * b - c)`, then `0 < Δ ↔ c < r * b`. -/
+theorem hamilton_sign {W V Δ r b c : ℝ} (hW : 0 < W) (hV : 0 < V)
+    (h : W * Δ = V * (r * b - c)) : 0 < Δ ↔ c < r * b := by
+  constructor
+  · intro hΔ
+    have hpos : 0 < V * (r * b - c) := h ▸ mul_pos hW hΔ
+    have := (pos_iff_pos_of_mul_pos hpos).mp hV
+    linarith
+  · intro hc
+    have hpos : 0 < W * Δ := h ▸ mul_pos hV (by linarith)
+    exact (pos_iff_pos_of_mul_pos hpos).mp hW
+
 /-- Cleared-denominator Price equation (Price 1970, Nature 227, 520): an unconditional
 exact identity for any finite population with weights summing to `1`. -/
 theorem price_equation_mul {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
@@ -700,16 +860,11 @@ theorem hamilton_rule_from_price {s : Finset ι} {G : Finset γ} {grp : ι → �
   have h := linear_public_goods_price hgrp hq hq0 w0 b c z w hw_def hw.ne'
   have hdiv :
       b * wVar G (groupWeight s q grp) (groupMean s q grp z) - c * wVar s q z =
-        wVar s q z * (b * (wVar G (groupWeight s q grp) (groupMean s q grp z) / wVar s q z) - c) := by
+        wVar s q z * ((wVar G (groupWeight s q grp) (groupMean s q grp z) / wVar s q z) * b - c) := by
     field_simp [hvar.ne']
   rw [hdiv] at h
-  constructor
-  · intro hpos
-    have hmul : 0 < wMean s q w * traitChange s q w z z := mul_pos hw hpos
-    nlinarith
-  · intro hrb
-    have hmul : 0 < wMean s q w * traitChange s q w z z := by nlinarith
-    nlinarith
+  rw [mul_comm b]
+  exact hamilton_sign hw hvar h
 
 end TwoLevel
 
@@ -958,6 +1113,18 @@ end
 
 end Unification.Anthro.Price
 
+#print axioms Unification.Anthro.Price.wMean_unifWeight
+#print axioms Unification.Anthro.Price.wVar_eq_wMean_sq
+#print axioms Unification.Anthro.Price.wVar_unifWeight
+#print axioms Unification.Anthro.Price.wMean_sq_sub_eq_wVar_add
+#print axioms Unification.Anthro.Price.wVar_le_wMean_sq_sub
+#print axioms Unification.Anthro.Price.wVar_le_of_bounds
+#print axioms Unification.Anthro.Price.wVar_sub_const
+#print axioms Unification.Anthro.Price.wVar_add_const
+#print axioms Unification.Anthro.Price.wCov_double_sum
+#print axioms Unification.Anthro.Price.wCov_comp_monotoneOn_nonneg
+#print axioms Unification.Anthro.Price.wCov_comp_monotone_nonneg
+#print axioms Unification.Anthro.Price.hamilton_sign
 #print axioms Unification.Anthro.Price.price_equation_mul
 #print axioms Unification.Anthro.Price.price_equation
 #print axioms Unification.Anthro.Price.price_equation_div

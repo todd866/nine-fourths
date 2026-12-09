@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Compactness.Compact
@@ -758,6 +760,63 @@ def GeneralNashExistenceHypothesis : Prop :=
     (G : NormalFormGame ι A),
     ∃ σ : ∀ i, MixedStrategy (A i), G.IsNashEquilibrium σ
 
+/-! ### Section 7: Geometric Discounting for Repeated Games -/
+
+section Discounting
+
+/-- Geometrically discounted sum `∑' t, δ ^ t * x t`. -/
+def disc (δ : ℝ) (x : ℕ → ℝ) : ℝ := ∑' t, δ ^ t * x t
+
+/-- A bounded payoff stream `|x t| ≤ M` is geometrically summable for `0 ≤ δ < 1`. -/
+theorem summable_disc {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) {x : ℕ → ℝ} {M : ℝ}
+    (hx : ∀ t, |x t| ≤ M) :
+    Summable (fun t => δ ^ t * x t) := by
+  refine Summable.of_norm_bounded ((summable_geometric_of_lt_one hδ0 hδ1).mul_right M) ?_
+  intro t
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg hδ0 t)]
+  exact mul_le_mul_of_nonneg_left (hx t) (pow_nonneg hδ0 t)
+
+/-- Discounted value of a constant stream `c`: `c / (1 - δ)`. -/
+theorem disc_const {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) (c : ℝ) :
+    disc δ (fun _ => c) = c / (1 - δ) := by
+  unfold disc
+  rw [tsum_mul_right, tsum_geometric_of_lt_one hδ0 hδ1]
+  field_simp
+
+/-- Monotonicity of discounted sums for bounded streams under `0 ≤ δ < 1`. -/
+theorem disc_mono {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) {x y : ℕ → ℝ} {M : ℝ}
+    (hx : ∀ t, |x t| ≤ M) (hy : ∀ t, |y t| ≤ M) (hxy : ∀ t, x t ≤ y t) :
+    disc δ x ≤ disc δ y :=
+  Summable.tsum_le_tsum (fun t => mul_le_mul_of_nonneg_left (hxy t) (pow_nonneg hδ0 t))
+    (summable_disc hδ0 hδ1 hx) (summable_disc hδ0 hδ1 hy)
+
+/-- Splitting a discounted sum after the first `k + 1` periods. -/
+theorem disc_split {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) {x : ℕ → ℝ} {M : ℝ}
+    (hx : ∀ t, |x t| ≤ M) (k : ℕ) :
+    disc δ x =
+      ∑ t ∈ range (k + 1), δ ^ t * x t + δ ^ (k + 1) * disc δ (fun t => x (t + (k + 1))) := by
+  unfold disc
+  rw [← (summable_disc hδ0 hδ1 hx).sum_add_tsum_nat_add (k + 1), ← tsum_mul_left]
+  congr 1
+  refine tsum_congr fun t => ?_
+  rw [pow_add]
+  ring
+
+/-- Only period `0` contributes to a discounted sum when every subsequent term vanishes. -/
+theorem tsum_first {δ : ℝ} {f : ℕ → ℝ} (hf : ∀ t, f (t + 1) = 0) :
+    ∑' t, δ ^ t * f t = f 0 := by
+  rw [tsum_eq_single 0 (fun t ht => by
+    obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht
+    rw [hf s, mul_zero])]
+  simp
+
+/-- Discounted sum specialization of `tsum_first`. -/
+theorem disc_first {δ : ℝ} {f : ℕ → ℝ} (hf : ∀ t, f (t + 1) = 0) :
+    disc δ f = f 0 :=
+  tsum_first hf
+
+end Discounting
+
 end
 
 end Games.Core
@@ -779,3 +838,9 @@ end Games.Core
 #print axioms Games.Core.bimatrix_2x2_exists_nash
 #print axioms Games.Core.ZeroSumGame.minimax
 #print axioms Games.Core.ZeroSumGame.exists_nash
+#print axioms Games.Core.summable_disc
+#print axioms Games.Core.disc_const
+#print axioms Games.Core.disc_mono
+#print axioms Games.Core.disc_split
+#print axioms Games.Core.tsum_first
+#print axioms Games.Core.disc_first
