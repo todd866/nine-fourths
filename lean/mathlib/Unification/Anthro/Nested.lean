@@ -245,10 +245,9 @@ def MultilevelSociety.ofSetoidChain (s : Finset ι) (k : ℕ)
         (mem_singleton.mp (Finpartition.parts_top_subset ∅ ha) ▸ ha)
   mono l hl := ofSetSetoid_mono (hmono l hl) s
 
-/-- Kernel equivalence relation induced by a map `f : ι → α`. -/
-def mapKerSetoid {α : Type*} (f : ι → α) : Setoid ι where
-  r x y := f x = f y
-  iseqv := ⟨fun _ => rfl, Eq.symm, Eq.trans⟩
+/-- Kernel equivalence relation induced by a map `f : ι → α`: a thin alias for Mathlib's
+`Setoid.ker`, kept so that downstream code can use one name. -/
+abbrev mapKerSetoid {α : Type*} (f : ι → α) : Setoid ι := Setoid.ker f
 
 instance {α : Type*} [DecidableEq α] (f : ι → α) : DecidableRel (mapKerSetoid f).r :=
   fun x y => inferInstanceAs (Decidable (f x = f y))

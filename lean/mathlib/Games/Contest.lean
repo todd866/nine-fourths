@@ -20,9 +20,10 @@ Tullock lottery contests (Tullock 1980).
 
 1. **Weighted power-law contest share** (`contestShare`, `contestShare_total`,
    `contest_cov_nonneg`):
-   a prize `R` divided among indices `g ∈ G` in proportion to `x g ^ a` with weights `Q`
-   conserves the prize (`wMean G Q (contestShare G Q R a x) = R`) and covaries nonnegatively
-   with `x` whenever `R ≥ 0`, `a ≥ 0`, and `x ≥ 0` (by weighted Chebyshev).
+   the quantity `R · x g ^ a / ∑ h, Q h · x h ^ a` has `Q`-weighted mean exactly `R`
+   (`wMean G Q (contestShare G Q R a x) = R`) and covaries nonnegatively with `x` whenever
+   `R ≥ 0`, `a ≥ 0`, and `x ≥ 0` (by weighted Chebyshev). The shares themselves sum to `R` only
+   for unit weights `Q = 1` (see `tullock_prize_exhausted`).
 2. **Symmetric Tullock lottery contest** (`tullockPayoff`, `tullockNashEffort`, `tullock_nash`,
    `tullock_nash_unique`, `tullock_nash_payoff`):
    for `n ≥ 2` players and prize `V > 0`, `e* = (n - 1) V / n²` is the unique symmetric Nash
@@ -44,12 +45,12 @@ section ContestShare
 
 variable {γ : Type*}
 
-/-- Power-law contest share: a prize `R` split over `G` with weights `Q` in proportion to
-`x g ^ a`. -/
+/-- Power-law contest share `R · x g ^ a / ∑ h, Q h · x h ^ a`. Only its `Q`-weighted mean is
+fixed (`contestShare_total`); with `Q = 1` the shares sum to `R`. -/
 def contestShare (G : Finset γ) (Q : γ → ℝ) (R a : ℝ) (x : γ → ℝ) (g : γ) : ℝ :=
   R * x g ^ a / ∑ h ∈ G, Q h * x h ^ a
 
-/-- Conservation of the prize: the weighted sum of contest shares equals `R`. -/
+/-- The `Q`-weighted mean of the contest shares is `R`. -/
 theorem contestShare_total (G : Finset γ) (Q : γ → ℝ) (R a : ℝ) (x : γ → ℝ)
     (hS : ∑ h ∈ G, Q h * x h ^ a ≠ 0) :
     wMean G Q (contestShare G Q R a x) = R := by
@@ -184,8 +185,7 @@ theorem tullock_total_effort_strictMono {V : ℝ} (hV : 0 < V) {n m : ℕ}
   rw [div_lt_div_iff₀ (by linarith) hm0]
   nlinarith
 
-/-- Aggregate equilibrium effort approaches the full prize `V` as `n → ∞` (complete rent
-dissipation in the limit). -/
+/-- Aggregate equilibrium effort `(n - 1) V / n` tends to the prize value `V` as `n → ∞`. -/
 theorem tullock_total_effort_tendsto (V : ℝ) :
     Tendsto (fun n : ℕ => ((n : ℝ) - 1) / n * V) atTop (𝓝 V) := by
   have h : Tendsto (fun n : ℕ => (1 : ℝ) - 1 / ((n : ℝ) + 1)) atTop (𝓝 (1 - 0)) :=

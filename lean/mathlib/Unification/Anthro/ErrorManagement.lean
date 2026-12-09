@@ -108,7 +108,8 @@ theorem affine_threshold_lt_iff {slope cost t : ℝ} (hs : 0 < slope) :
   rw [div_lt_iff₀ hs]
   constructor <;> intro h <;> linarith
 
-/-- The expected-cost gain from acting is affine in `p`, with slope `cFP + cFN` and offset `cFP`. -/
+/-- The difference `noActCost cFN p - actCost cFP p` is affine in `p`, with slope `cFP + cFN` and
+offset `-cFP`. -/
 theorem emt_gain_affine (cFP cFN p : ℝ) :
     noActCost cFN p - actCost cFP p = (cFP + cFN) * p - cFP := by
   unfold noActCost actCost

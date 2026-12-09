@@ -258,11 +258,12 @@ theorem leslieMatrix_eigen_of_charSum (F P : ℕ → ℝ) {r : ℝ}
   push_cast
   ring
 
-/-- When all subdiagonal entries `P k` and `lam` are positive, `eigenVec P lam` is entrywise
-strictly positive. -/
-theorem eigenVec_pos {P : ℕ → ℝ} (hP : ∀ k, 0 < P k) {lam : ℝ} (hlam : 0 < lam) (i : Fin n) :
-    0 < eigenVec P lam i :=
-  mul_pos (prod_pos fun k _ => hP k) (pow_pos (inv_pos.mpr hlam) _)
+/-- When the subdiagonal entries `P k` (`k < n`) and `lam` are positive, `eigenVec P lam` is
+entrywise strictly positive. -/
+theorem eigenVec_pos {P : ℕ → ℝ} (hP : ∀ k < n, 0 < P k) {lam : ℝ} (hlam : 0 < lam)
+    (i : Fin n) : 0 < eigenVec P lam i :=
+  mul_pos (prod_pos fun k hk => hP k (lt_trans (mem_range.mp hk) i.2))
+    (pow_pos (inv_pos.mpr hlam) _)
 
 /-- Every right eigenvector for a nonzero eigenvalue `lam ≠ 0` is a scalar multiple of
 `eigenVec P lam`. -/
