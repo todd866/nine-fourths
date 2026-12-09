@@ -287,3 +287,4 @@ import Unification.Rewriting
 import Unification.BitFromIt.FiniteLifts
 import Unification.OpenAI94.ElementDistinctness
 import Unification.OpenAI94.Candidates
+import Unification.Saturation
