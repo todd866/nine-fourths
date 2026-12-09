@@ -15,11 +15,13 @@ Causation stays atemporal. The capacity of a set of events is the longest chain 
 
 The joint theorems are the load statements with a causal hypothesis. On a chain,
 `chain_load_above_forces` and `chain_load_le_no_force` use `IsCausalChain`. On an
-antichain, `antichain_load_le_one_no_force` and `antichain_load_above_one_forces` use
-`IsCausalAntichain`. On a record, `record_load_above_forces` and
-`record_load_le_no_force` use `CausalRecord.chained`. On a path,
-`path_load_above_forces`, `path_load_le_no_force`, and
+antichain, `antichain_load_above_one_forces` uses `IsCausalAntichain`. On a record,
+`record_load_above_forces` and `record_load_le_no_force` use `CausalRecord.chained`.
+On a path, `path_load_above_forces`, `path_load_le_no_force`, and
 `path_load_le_length_on_graph_no_force` use `causalPath_order_iff`.
+`nonempty_load_le_one_no_force` holds for every nonempty event set: a singleton is a
+chain, so a load at most one does not force overflow. It is a nonempty-set corollary,
+not a joint causal result.
 
 `orderCapacity_load_le_no_force`, `orderCapacity_load_above`, `graph_load_le_no_force`,
 and `graph_load_above_forces` only substitute `orderCapacity` for the capacity argument
@@ -27,14 +29,15 @@ of `Unification.Saturation.forcedLoad`. The same arithmetic holds for any real c
 They are **DEFINITION**, and they are not the joint.
 
 `chain_antichain_same_card_load_split` compares one antichain with one chain. For
-`1 < k` and `1 < N ≤ k`, if both sets have cardinality `k`, then `forcedLoad` on the
-antichain is `N - 1 > 0` and `forcedLoad` on the chain is `0`.
+`1 < N ≤ k`, if both sets have cardinality `k`, then `forcedLoad` on the antichain is
+`N - 1 > 0` and `forcedLoad` on the chain is `0`. The bound `1 < k` follows from
+`1 < N` and `N ≤ k`.
 
 The claim that an antichain places no forced load, and that only a chain can, is false
-in this ontology and is not stated. A nonempty antichain has order-capacity `1`, not
-its cardinality, so a load strictly above `1` forces overflow even when that load is
-still at most the number of unordered events. No extra hypothesis makes that claim
-true, so it is not marked conditional.
+in this ontology and is not stated. A nonempty antichain has order-capacity `1`. When
+that antichain has more than one event, this capacity is not its cardinality, so a
+load strictly above `1` forces overflow even when that load is still at most the
+number of unordered events.
 
 A record's cardinality is the capacity of that chain, not the overflow. `forcedLoad C N`
 equals `N - C` once `N` exceeds `C`, so it equals the record size only for the special
@@ -253,7 +256,7 @@ theorem antichain_orderCapacity_le_one {S : Set V} (hanti : IsCausalAntichain G 
     exact Nat.zero_le _
 
 /-- **PROVED.** A nonempty antichain has order-capacity exactly one.
-Its cardinality is not the capacity. -/
+When the antichain has more than one event, that capacity is not its cardinality. -/
 theorem antichain_nonempty_orderCapacity_eq_one {S : Set V}
     (hanti : IsCausalAntichain G S) (hne : S.Nonempty) :
     orderCapacity G S = 1 := by
@@ -290,17 +293,27 @@ theorem chain_and_antichain_ncard_le_one {S : Set V}
   · exact (hanti u v hu hv hne).1 hanc
   · exact (hanti u v hu hv hne).2 hanc
 
-/-- **PROVED.** On a nonempty antichain, a load at most one does not force overflow. -/
-theorem antichain_load_le_one_no_force {S : Set V}
-    (hanti : IsCausalAntichain G S) (hne : S.Nonempty) {N : ℝ} (hN : N ≤ 1) :
+/-- **PROVED.** On every nonempty set of events, a load at most one does not force
+overflow. A singleton is a chain, so the order-capacity is at least one. This is a
+nonempty-set corollary: `IsCausalAntichain` is not a hypothesis, and the statement is
+not a joint causal result. -/
+theorem nonempty_load_le_one_no_force {S : Set V} (hne : S.Nonempty) {N : ℝ}
+    (hN : N ≤ 1) :
     forcedLoad (orderCapacity G S : ℝ) N = 0 := by
-  have heq : orderCapacity G S = 1 :=
-    antichain_nonempty_orderCapacity_eq_one G hanti hne
-  have hcast : (orderCapacity G S : ℝ) = 1 := by exact_mod_cast heq
-  exact orderCapacity_load_le_no_force G (hcast.symm ▸ hN)
+  obtain ⟨a, ha⟩ := hne
+  have hsub : (({a} : Finset V) : Set V) ⊆ S := by
+    rw [Finset.coe_singleton]
+    exact Set.singleton_subset_iff.mpr ha
+  have hchain : IsCausalChain G (({a} : Finset V) : Set V) := by
+    rw [Finset.coe_singleton]
+    exact singleton_is_chain G a
+  have hle := le_orderCapacity_of_subset_chain G hsub hchain
+  rw [Finset.card_singleton] at hle
+  exact orderCapacity_load_le_no_force G (le_trans hN (by exact_mod_cast hle))
 
 /-- **PROVED.** On a nonempty antichain, a load strictly above one forces overflow
-equal to the excess over one. The antichain's cardinality is not the threshold. -/
+equal to the excess over one. When the antichain has more than one event, its
+cardinality is not that threshold. -/
 theorem antichain_load_above_one_forces {S : Set V}
     (hanti : IsCausalAntichain G S) (hne : S.Nonempty) {N : ℝ} (hN : 1 < N) :
     forcedLoad (orderCapacity G S : ℝ) N = N - 1 ∧
@@ -313,18 +326,20 @@ theorem antichain_load_above_one_forces {S : Set V}
   rw [habove.1, hcast]
 
 /-- **PROVED.** Same cardinality, same load, split by causal structure.
-For `1 < k` and `1 < N ≤ k`, an antichain `S` and a chain `T` of cardinality `k`
+For `1 < N ≤ k`, an antichain `S` and a chain `T` of cardinality `k`
 give `forcedLoad (orderCapacity G S) N = N - 1 > 0` and
 `forcedLoad (orderCapacity G T) N = 0`. `IsCausalAntichain` sets the capacity of `S`
-to `1`. `IsCausalChain` sets the capacity of `T` to `k`, which still covers `N`. -/
+to `1`. `IsCausalChain` sets the capacity of `T` to `k`, which still covers `N`.
+The bound `1 < k` follows from `1 < N` and `N ≤ k`. -/
 theorem chain_antichain_same_card_load_split {k : ℕ} {S T : Set V}
-    (hk : 1 < k)
     (hanti : IsCausalAntichain G S) (hScard : S.ncard = k)
     (hchain : IsCausalChain G T) (hTcard : T.ncard = k)
     {N : ℝ} (hNlo : 1 < N) (hNhi : N ≤ (k : ℝ)) :
     forcedLoad (orderCapacity G S : ℝ) N = N - 1 ∧
       0 < forcedLoad (orderCapacity G S : ℝ) N ∧
       forcedLoad (orderCapacity G T : ℝ) N = 0 := by
+  have hk : 1 < k := by
+    exact_mod_cast (lt_of_lt_of_le hNlo hNhi : (1 : ℝ) < (k : ℝ))
   have hSlt : 1 < S.ncard := by
     rw [hScard]
     exact hk
@@ -375,8 +390,8 @@ theorem path_range_chain_ncard {n : ℕ} (obs : Fin n → V)
     · exact Or.inr ((hlt j i).mp hij)
   · rw [Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
 
-/-- **PROVED.** The order-capacity of a causal path's image equals the number of steps
-in the index, counting the events on the path. -/
+/-- **PROVED.** The order-capacity of a causal path's image equals the number of
+observed events. -/
 theorem path_orderCapacity_eq {n : ℕ} (obs : Fin n → V)
     (hstep : ∀ (i : ℕ) (hi : i + 1 < n),
       G.Ancestor (obs ⟨i, Nat.lt_of_succ_lt hi⟩) (obs ⟨i + 1, hi⟩)) :
@@ -419,10 +434,10 @@ theorem graph_orderCapacity_ge_path {n : ℕ} (obs : Fin n → V)
     orderCapacity_mono G (Set.subset_univ _)
   exact hcap ▸ hmono
 
-/-- **PROVED.** A load at most the length of some causal path does not force overflow on
-the whole graph, because that path is a chain and the graph's capacity is at least the
-path length. A longer chain may sit above this path. Overflow on the whole graph is
-`forcedLoad` at `orderCapacity G Set.univ`. -/
+/-- **PROVED.** A load at most the number of observed events on some causal path does
+not force overflow on the whole graph, because that path is a chain and the graph's
+capacity is at least the number of observed events. A longer chain may sit above this
+path. Overflow on the whole graph is `forcedLoad` at `orderCapacity G Set.univ`. -/
 theorem path_load_le_length_on_graph_no_force {n : ℕ} (obs : Fin n → V)
     (hstep : ∀ (i : ℕ) (hi : i + 1 < n),
       G.Ancestor (obs ⟨i, Nat.lt_of_succ_lt hi⟩) (obs ⟨i + 1, hi⟩))
@@ -454,7 +469,7 @@ end Unification.CausalSaturation
 #print axioms Unification.CausalSaturation.antichain_nonempty_orderCapacity_eq_one
 #print axioms Unification.CausalSaturation.antichain_capacity_lt_ncard
 #print axioms Unification.CausalSaturation.chain_and_antichain_ncard_le_one
-#print axioms Unification.CausalSaturation.antichain_load_le_one_no_force
+#print axioms Unification.CausalSaturation.nonempty_load_le_one_no_force
 #print axioms Unification.CausalSaturation.antichain_load_above_one_forces
 #print axioms Unification.CausalSaturation.chain_antichain_same_card_load_split
 #print axioms Unification.CausalSaturation.record_orderCapacity_eq
