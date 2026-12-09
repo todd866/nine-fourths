@@ -2,17 +2,17 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **561 files**, **13,781 theorems and lemmas**, **317,773 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **568 files**, **13,890 theorems and lemmas**, **319,637 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 346 files, 9,686 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 352 files, 9,768 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 46 files, 528 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,253 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
@@ -65,16 +65,17 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (346 files, 9,686 theorems/lemmas, 224,927 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (352 files, 9,768 theorems/lemmas, 226,298 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
 - [`AlignmentArrow.lean`](../lean/mathlib/Unification/AlignmentArrow.lean) (35 theorems) — The Arrow of Time from Phase-Attracting Oscillators (Kuramoto Alignment) — This module formalizes how an arrow of time emerges at the oscillator cut when oscillators attract in phase.
 - [`AnisotropicRecord.lean`](../lean/mathlib/Unification/AnisotropicRecord.lean) (37 theorems) — Anisotropic Records and OpenAI's Rectangular Exponent `ω(1, 1, t)` — This module models the relationship between OpenAI's upstream three-leg trilinear matrix-multiplication exponent `ω(a, b, c)` on the...
 - [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (9 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, conservation of radial flux makes r V′(r) constant between the electrodes.
-- [`Anthro/ErrorManagement.lean`](../lean/mathlib/Unification/Anthro/ErrorManagement.lean) (27 theorems) — Error Management Theory and Ecological Rationality — Decision-theoretic theorems on asymmetric error costs and frugal heuristics under stated environmental conditions, formalizing:
-- [`Anthro/Nested.lean`](../lean/mathlib/Unification/Anthro/Nested.lean) (38 theorems) — Nested Multilevel Societies, Partition Chains, and Scaling Ratios — Formalization of multilevel social organization as a chain of nested partitions of a finite set of individuals...
-- [`Anthro/Price.lean`](../lean/mathlib/Unification/Anthro/Price.lean) (53 theorems) — The Price Equation and Multilevel Selection — Exact finite-population identities for evolutionary change in a trait, following:
+- [`Anthro/ErrorManagement.lean`](../lean/mathlib/Unification/Anthro/ErrorManagement.lean) (30 theorems) — Error Management Theory and Ecological Rationality — Decision-theoretic theorems on asymmetric error costs and frugal heuristics under stated environmental conditions, formalizing:
+- [`Anthro/Nested.lean`](../lean/mathlib/Unification/Anthro/Nested.lean) (39 theorems) — Nested Multilevel Societies, Partition Chains, and Scaling Ratios — Formalization of multilevel social organization as a chain of nested partitions of a finite set of individuals...
+- [`Anthro/Price.lean`](../lean/mathlib/Unification/Anthro/Price.lean) (70 theorems) — The Price Equation and Multilevel Selection — Exact finite-population identities for evolutionary change in a trait, following:
+- [`Anthro/Regression.lean`](../lean/mathlib/Unification/Anthro/Regression.lean) (13 theorems) — Weighted Two-Predictor Least-Squares Regression — General finite-sample weighted least-squares regression of a response `f : ι → ℝ` on two predictors `x₁, x₂ : ι → ℝ` with an intercept, over a finite set...
 - [`AreaCollision.lean`](../lean/mathlib/Unification/AreaCollision.lean) (3 theorems) — Collisions at the area budget — Reading. Gravity's area budget forces collisions at large scale. The fibres of the record map are the collision classes that form the code the region can hold.
 - [`BathLeak.lean`](../lean/mathlib/Unification/BathLeak.lean) (35 theorems) — BathLeak: a shadow coupled to a large bath loses energy at a rate set by coupling, not friction — The whole is infinite-dimensional; what we observe is a finite shadow.
 - [`BitFromIt/CertificationVsDigestion.lean`](../lean/mathlib/Unification/BitFromIt/CertificationVsDigestion.lean) (12 theorems) — Target 3: Certification versus Digestion — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
@@ -349,6 +350,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Signalling/SelfOpaque.lean`](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) (36 theorems) — Self-opaque senders — Author's thesis: a high-dimensional intelligence does not know what it will do next, so a costly signal is how it becomes predictable.
 - [`Simultaneity.lean`](../lean/mathlib/Unification/Simultaneity.lean) (62 theorems) — Relativity of Simultaneity and the Absence of a Free Central Clock — Formalization of Einstein's relativity of simultaneity from the Lorentz transformation...
 - [`SliceVsContainerDelta.lean`](../lean/mathlib/Unification/SliceVsContainerDelta.lean) (40 theorems) — The Cosmological Delta: High-D Turbulence in 4D Spacetime (Container) vs. an ∞-D Whole Sliced in 4D (Slice) — This module proves three sharp mathematical separations between two ontologies:
+- [`Spine/AffineRecursion.lean`](../lean/mathlib/Unification/Spine/AffineRecursion.lean) (6 theorems) — Affine Recursions on ℝ: Fixed Points, Closed Forms, and Convergence — General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
+- [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
+- [`Spine/LeslieMatrix.lean`](../lean/mathlib/Unification/Spine/LeslieMatrix.lean) (21 theorems) — Companion Renewal (Leslie) Matrices and the Discrete Characteristic Equation — Pure matrix algebra and real analysis of `n × n` companion-type renewal matrices with first row `F` and subdiagonal `P`, together...
+- [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
+- [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (12 theorems) — The spine: `Chain.unification` extended by the later bridges — `Chain.unification` conjoins four bridges (no central clock, the turbulent whole, Einstein's equation from registration heat, the code layer)...
 - [`StateFormation/Cycles.lean`](../lean/mathlib/Unification/StateFormation/Cycles.lean) (41 theorems) — State formation: saturating extraction and the Hopf instability threshold — In the consumer–resource (Rosenzweig–MacArthur) form, a complexity reservoir `C` (the high-dimensional activity of individuals)...
 - [`StateFormation/Signature.lean`](../lean/mathlib/Unification/StateFormation/Signature.lean) (22 theorems) — State formation: critical slowing down as the operational signature — In the consumer–resource model of `Unification.StateFormation.Cycles`, as individuals holding extracting roles tighten the legible layer...
@@ -450,10 +456,11 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,410 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,903 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
-- [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.
+- [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
+- [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (24 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.
 - [`Games/Papers/CoordinationProblem.lean`](../lean/mathlib/Games/Papers/CoordinationProblem.lean) (5 theorems) — Authority Gradients, Protocol Ratchets, and Task-Channel Matching — Formal core of authority gradients, protocol ratchets, and task–channel matching.
 - [`Games/Papers/DimensionalCollapseStrategic.lean`](../lean/mathlib/Games/Papers/DimensionalCollapseStrategic.lean) (9 theorems) — Cross-Domain Cascade and Operational Dimensional Contraction — Formal core of cross-domain cascade and operational dimensional contraction in coupled strategic domains.
 - [`Games/Papers/FractalCooperation.lean`](../lean/mathlib/Games/Papers/FractalCooperation.lean) (6 theorems) — Fractal Basins of Cooperation: Price Equation and Network Effective Dimensionality — Formal core of network effective dimensionality and cooperation persistence in the Price equation.
@@ -462,7 +469,7 @@ Root import files, central audit, and metadata scripts. (46 files, 528 theorems/
 - [`Games/Papers/PaddingHoldupInsurance.lean`](../lean/mathlib/Games/Papers/PaddingHoldupInsurance.lean) (10 theorems) — Insulation: Opacity-Feedback Contests over Unpinned Prices — Formal core of Tullock-contest insulation and the self-feeding opacity feedback loop.
 - [`Games/Papers/ReplacementPoolOrganizes.lean`](../lean/mathlib/Games/Papers/ReplacementPoolOrganizes.lean) (7 theorems) — When the Replacement Pool Organizes: Selectorate Theory and Elite Overproduction — Formal core of selectorate theory, elite overproduction, and counter-elite coordination.
 - [`Games/Papers/ResourceTwins.lean`](../lean/mathlib/Games/Papers/ResourceTwins.lean) (5 theorems) — Pooled-Income Screening, Access Rationing, and Franchise Asymmetry — Formal core of pooled-income bid screening, access rationing, and franchise-asymmetry policy choice.
-- [`Games/Replicator.lean`](../lean/mathlib/Games/Replicator.lean) (30 theorems) — Replicator Dynamics, Evolutionarily Stable Strategies, Potential Games, and the Stability Bridge — This module develops evolutionary stability and potential-game dynamics and builds an explicit, shared...
+- [`Games/Replicator.lean`](../lean/mathlib/Games/Replicator.lean) (41 theorems) — Replicator Dynamics, Evolutionarily Stable Strategies, Potential Games, and the Stability Bridge — This module develops evolutionary stability and potential-game dynamics and builds an explicit, shared...
 - [`Games/RockPaperScissors.lean`](../lean/mathlib/Games/RockPaperScissors.lean) (20 theorems) — Rock–Paper–Scissors Replicator Dynamics and Empirical Contact — A three-strategy Rock–Paper–Scissors (RPS) payoff matrix is not a free-standing world; it is a low-dimensional reduction forced when three...
 - [`Games.lean`](../lean/mathlib/Games.lean) — Support module.
 - [`NeuroImaging/Axioms.lean`](../lean/mathlib/NeuroImaging/Axioms.lean) (9 theorems) — Axiom Audit and Exact Rational Golden Vectors for NeuroImaging — This module verifies: 1.
