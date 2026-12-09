@@ -26,9 +26,10 @@ For an isothermal atmosphere (constant specific gas constant `R`, temperature `T
 2. `isothermalPressure_zero`, `isothermalPressure_pos`, `isothermalPressure_scaleHeight`:
    `p(0) = p₀`, `p(z) > 0` for `p₀ > 0`, and `p(H) = p₀ · exp(-1)`.
 3. `hasDerivAt_isothermalPressure`: `HasDerivAt (isothermalPressure p₀ g R T) (-ρ(z) · g) z`.
-4. `isothermalPressure_unique`: any function `p : ℝ → ℝ` with `p(0) = p₀` satisfying
-   `HasDerivAt p (-(idealGasDensity R T (p z) * g)) z` for all `z` equals
-   `isothermalPressure p₀ g R T` identically (proved via the integrating factor
+4. `isothermalPressure_unique`: on any convex altitude domain `s` with `0 ∈ s` and physical
+   constants `g, R, T > 0`, any function `p : ℝ → ℝ` with `p(0) = p₀` satisfying
+   `HasDerivWithinAt p (-(idealGasDensity R T (p z) * g)) s z` for all `z ∈ s` equals
+   `isothermalPressure p₀ g R T` on `s` (proved via the integrating factor
    `z ↦ p(z) · exp(g · z / (R · T))`).
 5. `isothermalPressure_strictAnti`: pressure decreases strictly with altitude `z`.
 -/
@@ -122,33 +123,39 @@ theorem hasDerivAt_isothermalPressure (p₀ g R T z : ℝ) :
   unfold idealGasDensity isothermalPressure
   ring
 
-/-- **Uniqueness of the isothermal hydrostatic solution:** any differentiable pressure profile
-`p : ℝ → ℝ` with `p(0) = p₀` satisfying the isothermal hydrostatic equation `dp/dz = -ρ g`
-everywhere on `ℝ` coincides with `isothermalPressure p₀ g R T`. -/
-theorem isothermalPressure_unique {p : ℝ → ℝ} {p₀ g R T : ℝ}
+/-- **Uniqueness of the isothermal hydrostatic solution on a convex altitude domain:** for physical
+constants `g, R, T > 0` and any convex set `s ⊆ ℝ` containing `0`, any pressure profile `p : ℝ → ℝ`
+with `p(0) = p₀` satisfying the isothermal hydrostatic equation `dp/dz = -ρ g` within `s` coincides
+with `isothermalPressure p₀ g R T` throughout `s`. -/
+theorem isothermalPressure_unique {s : Set ℝ} {p : ℝ → ℝ} {p₀ g R T : ℝ}
+    (hs : Convex ℝ s) (h0 : (0 : ℝ) ∈ s)
+    (hg : 0 < g) (hR : 0 < R) (hT : 0 < T)
     (hp0 : p 0 = p₀)
-    (hode : ∀ z, HasDerivAt p (-(idealGasDensity R T (p z) * g)) z) :
-    ∀ z, p z = isothermalPressure p₀ g R T z := by
+    (hode : ∀ z ∈ s, HasDerivWithinAt p (-(idealGasDensity R T (p z) * g)) s z) :
+    ∀ z ∈ s, p z = isothermalPressure p₀ g R T z := by
+  have hRT : R * T ≠ 0 := (mul_pos hR hT).ne'
   let q : ℝ → ℝ := fun z => p z * Real.exp (g * z / (R * T))
-  have hq : ∀ z, HasDerivAt q 0 z := by
-    intro z
+  have hq : ∀ z ∈ s, HasDerivWithinAt q 0 s z := by
+    intro z hz
     have h_lin : HasDerivAt (fun x : ℝ => g * x / (R * T)) (g / (R * T)) z := by
       have h1 : HasDerivAt (fun x : ℝ => (g / (R * T)) * x) (g / (R * T)) z := by
         simpa using (hasDerivAt_id z).const_mul (g / (R * T))
       convert h1 using 1
       ext x
       ring
-    have h_exp : HasDerivAt (fun x : ℝ => Real.exp (g * x / (R * T)))
-        (Real.exp (g * z / (R * T)) * (g / (R * T))) z :=
-      h_lin.exp
-    have h_prod := (hode z).mul h_exp
+    have h_exp : HasDerivWithinAt (fun x : ℝ => Real.exp (g * x / (R * T)))
+        (Real.exp (g * z / (R * T)) * (g / (R * T))) s z :=
+      h_lin.exp.hasDerivWithinAt
+    have h_prod := (hode z hz).mul h_exp
     convert h_prod using 1
     unfold idealGasDensity
+    field_simp [hRT, hg.ne']
     ring
-  have hq_diff : Differentiable ℝ q := fun z => (hq z).differentiableAt
-  have hq_deriv : ∀ z, deriv q z = 0 := fun z => (hq z).deriv
-  intro z
-  have hconst : q z = q 0 := is_const_of_deriv_eq_zero hq_diff hq_deriv z 0
+  intro z hz
+  have hnorm : ‖q z - q 0‖ ≤ 0 * ‖z - 0‖ :=
+    hs.norm_image_sub_le_of_norm_hasDerivWithin_le (f' := fun _ => (0 : ℝ)) hq
+      (fun _ _ => by simp) h0 hz
+  have hconst : q z = q 0 := sub_eq_zero.mp (norm_le_zero_iff.mp (by simpa using hnorm))
   have hq0 : q 0 = p₀ := by
     simp [q, hp0]
   have hqz : p z * Real.exp (g * z / (R * T)) = p₀ := hconst.trans hq0
