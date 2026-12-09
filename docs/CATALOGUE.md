@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **583 files**, **14,206 theorems and lemmas**, **326,602 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **584 files**, **14,215 theorems and lemmas**, **326,846 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 367 files, 10,084 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 368 files, 10,093 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (367 files, 10,084 theorems/lemmas, 233,256 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (368 files, 10,093 theorems/lemmas, 233,499 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -162,6 +162,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
 - [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (23 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...
+- [`CutTower.lean`](../lean/mathlib/Unification/CutTower.lean) (9 theorems) — Cut tower — A list of measurement cuts, folded as `pinchDensity`, keeps a matrix entry exactly when every cut gives its two indices the same label.
 - [`CycleClock.lean`](../lean/mathlib/Unification/CycleClock.lean) (9 theorems) — Cycle clock — An orbit of a finite self-map eventually reaches a periodic point, possibly a fixed point. The tick count counts visits to the first point on that cycle.
 - [`CyclicTimeRecord.lean`](../lean/mathlib/Unification/CyclicTimeRecord.lean) (16 theorems) — Energy weights recorded by a prepared state — For finitely many positive integer labels, evolve each coordinate at angular frequency `log n`.
 - [`DeffPhase.lean`](../lean/mathlib/Unification/DeffPhase.lean) (22 theorems) — Fourier phases and tangent-stretching participation — The scalar moments are normalized grid sums.
@@ -471,7 +472,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,910 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,911 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
