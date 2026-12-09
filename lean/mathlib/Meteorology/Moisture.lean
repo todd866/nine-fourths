@@ -75,19 +75,19 @@ temperature `T` (°C). -/
 def vapourPressureFromRH (rh T : ℝ) : ℝ :=
   rh * satVapourPressure T
 
-theorem magnusA_pos : 0 < magnusA := by
+lemma magnusA_pos : 0 < magnusA := by
   unfold magnusA
   norm_num
 
-theorem magnusB_pos : 0 < magnusB := by
+lemma magnusB_pos : 0 < magnusB := by
   unfold magnusB
   norm_num
 
-theorem magnusC_pos : 0 < magnusC := by
+lemma magnusC_pos : 0 < magnusC := by
   unfold magnusC
   norm_num
 
-theorem magnusUpperBound_pos : 0 < magnusUpperBound :=
+lemma magnusUpperBound_pos : 0 < magnusUpperBound :=
   mul_pos magnusA_pos (Real.exp_pos _)
 
 /-- Saturation vapour pressure is strictly positive for every real temperature `T`. -/
@@ -96,7 +96,7 @@ theorem satVapourPressure_pos (T : ℝ) : 0 < satVapourPressure T :=
 
 /-- Algebraic decomposition of the Magnus exponent for `T > -237.7`:
 `17.27 · T / (237.7 + T) = 17.27 - 17.27 · 237.7 / (237.7 + T)`. -/
-theorem magnusExponent_eq_sub {T : ℝ} (hT : -magnusC < T) :
+lemma magnusExponent_eq_sub {T : ℝ} (hT : -magnusC < T) :
     magnusExponent T = magnusB - magnusB * magnusC / (magnusC + T) := by
   have hden : magnusC + T ≠ 0 := by linarith
   unfold magnusExponent
@@ -104,7 +104,7 @@ theorem magnusExponent_eq_sub {T : ℝ} (hT : -magnusC < T) :
   ring
 
 /-- For `T > -237.7`, the Magnus exponent lies strictly below its horizontal asymptote `17.27`. -/
-theorem magnusExponent_lt_magnusB {T : ℝ} (hT : -magnusC < T) :
+lemma magnusExponent_lt_magnusB {T : ℝ} (hT : -magnusC < T) :
     magnusExponent T < magnusB := by
   rw [magnusExponent_eq_sub hT]
   have hden : 0 < magnusC + T := by linarith
@@ -118,7 +118,7 @@ theorem satVapourPressure_lt_upperBound {T : ℝ} (hT : -magnusC < T) :
   mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr (magnusExponent_lt_magnusB hT)) magnusA_pos
 
 /-- The Magnus exponent is strictly increasing on `T > -237.7`. -/
-theorem magnusExponent_strictMonoOn :
+lemma magnusExponent_strictMonoOn :
     StrictMonoOn magnusExponent (Set.Ioi (-magnusC)) := by
   intro T₁ hT₁ T₂ hT₂ hlt
   rw [Set.mem_Ioi] at hT₁ hT₂
@@ -149,7 +149,7 @@ theorem satVapourPressure_le_iff {T₁ T₂ : ℝ} (hT₁ : -magnusC < T₁) (hT
   satVapourPressure_strictMonoOn.le_iff_le hT₁ hT₂
 
 /-- On the Magnus image `(0, magnusUpperBound)`, `ln(e / 6.105) < 17.27`. -/
-theorem log_div_magnusA_lt_magnusB {e : ℝ} (he : 0 < e) (hup : e < magnusUpperBound) :
+lemma log_div_magnusA_lt_magnusB {e : ℝ} (he : 0 < e) (hup : e < magnusUpperBound) :
     Real.log (e / magnusA) < magnusB := by
   have hdiv_pos : 0 < e / magnusA := div_pos he magnusA_pos
   have hdiv_lt : e / magnusA < Real.exp magnusB := by

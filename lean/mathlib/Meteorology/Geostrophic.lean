@@ -73,11 +73,11 @@ def vecNorm (v : Vec2) : ℝ :=
 def geostrophicWind (ρ f : ℝ) (gradP : Vec2) : Vec2 :=
   smul2 (1 / (ρ * f)) (rot90 gradP)
 
-theorem normSq_nonneg (v : Vec2) : 0 ≤ normSq v := by
+lemma normSq_nonneg (v : Vec2) : 0 ≤ normSq v := by
   unfold normSq dot
   nlinarith [mul_self_nonneg v.1, mul_self_nonneg v.2]
 
-theorem normSq_pos_of_ne_zero {v : Vec2} (hv : v ≠ (0, 0)) : 0 < normSq v := by
+lemma normSq_pos_of_ne_zero {v : Vec2} (hv : v ≠ (0, 0)) : 0 < normSq v := by
   unfold normSq dot
   rcases v with ⟨x, y⟩
   have hne : x ≠ 0 ∨ y ≠ 0 := by
@@ -90,10 +90,10 @@ theorem normSq_pos_of_ne_zero {v : Vec2} (hv : v ≠ (0, 0)) : 0 < normSq v := b
   · have : 0 < y * y := mul_self_pos.mpr hy
     nlinarith [mul_self_nonneg x]
 
-theorem vecNorm_nonneg (v : Vec2) : 0 ≤ vecNorm v :=
+lemma vecNorm_nonneg (v : Vec2) : 0 ≤ vecNorm v :=
   Real.sqrt_nonneg _
 
-theorem rot90_rot90 (v : Vec2) : rot90 (rot90 v) = smul2 (-1) v := by
+lemma rot90_rot90 (v : Vec2) : rot90 (rot90 v) = smul2 (-1) v := by
   rcases v with ⟨x, y⟩
   unfold rot90 smul2
   ext <;> ring

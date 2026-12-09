@@ -61,30 +61,31 @@ def kolmogorovMicroscale (r : AtmosphericBoundaryLayerReading) : ℝ :=
 def cutoffWavenumber (r : AtmosphericBoundaryLayerReading) : ℝ :=
   1 / r.kolmogorovMicroscale
 
-theorem reynolds_pos (r : AtmosphericBoundaryLayerReading) : 0 < r.reynolds :=
+lemma reynolds_pos (r : AtmosphericBoundaryLayerReading) : 0 < r.reynolds :=
   div_pos (mul_pos r.hU r.hL) r.hnu
 
-theorem dissipation_pos (r : AtmosphericBoundaryLayerReading) : 0 < r.dissipation :=
+lemma dissipation_pos (r : AtmosphericBoundaryLayerReading) : 0 < r.dissipation :=
   div_pos (pow_pos r.hU 3) r.hL
 
-theorem kolmogorovMicroscale_pos (r : AtmosphericBoundaryLayerReading) :
+lemma kolmogorovMicroscale_pos (r : AtmosphericBoundaryLayerReading) :
     0 < r.kolmogorovMicroscale :=
   Real.rpow_pos_of_pos (div_pos (pow_pos r.hnu 3) r.dissipation_pos) _
 
-theorem cutoffWavenumber_pos (r : AtmosphericBoundaryLayerReading) :
+lemma cutoffWavenumber_pos (r : AtmosphericBoundaryLayerReading) :
     0 < r.cutoffWavenumber :=
   div_pos one_pos r.kolmogorovMicroscale_pos
 
 /-- The reciprocal of the Kolmogorov microscale equals `(ε / ν³)^(1/4)`. -/
-theorem cutoffWavenumber_eq (r : AtmosphericBoundaryLayerReading) :
+lemma cutoffWavenumber_eq (r : AtmosphericBoundaryLayerReading) :
     r.cutoffWavenumber = (r.dissipation / r.nu ^ 3) ^ ((1 : ℝ) / 4) := by
   unfold cutoffWavenumber kolmogorovMicroscale
   have hnu3 : 0 < r.nu ^ 3 := pow_pos r.hnu 3
   have heps : 0 < r.dissipation := r.dissipation_pos
   rw [one_div, ← Real.inv_rpow (div_pos hnu3 heps).le, inv_div]
 
-/-- **ABL Reading of `cutoff_balance_iff`:** at `k_d = 1 / η`, the per-mode viscous reset rate
-`ν k_d²` matches the derived K41 transfer rate `1 / τ(k_d)` from `Unification.K41FromLedger`. -/
+/-- **ABL Reading of `cutoff_balance_iff`:** by definition of `cutoffWavenumber = 1 / η` (which
+equals `(ε / ν³)^(1/4)`), directly instantiating `Unification.K41FromLedger.cutoff_balance_iff`
+gives `resetRate ν k_d = 1 / derivedTau ε k_d`. -/
 theorem cutoff_balance_holds (r : AtmosphericBoundaryLayerReading) :
     resetRate r.nu r.cutoffWavenumber =
       1 / derivedTau r.dissipation r.cutoffWavenumber :=
