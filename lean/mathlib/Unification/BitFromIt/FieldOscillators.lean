@@ -83,14 +83,16 @@ module states and proves theorems inside the mathematical model defined above.
      graph weights, embedding, kernel, and response fixed) changes `delayedDrive` (and for
      embedding and `F`, also instantaneous `drive`). Varying the field-history lag changes
      `historyDrive`.
-   - **Inverse underdetermination for instantaneous `drive`:** On any compact Hausdorff
-     infinite `K` (and concretely on `SpatialPatch d a b` with `ephapticKernel d a b`), for
-     any `n ≥ 2`, two systems with **strictly distinct connectomes** (`S₁.graph.weight ≠
-     S₂.graph.weight`, `0` edges vs `2(n - 1)` strictly positive edges) and compensating
-     spatial embeddings — sharing identical kernel, `omega`, non-constant `somaCurrent`,
-     nonzero `synDrive`, and nonzero linear `backAction` — yield the exact same instantaneous
-     drive `S₁.drive = S₂.drive`. (This exact trade-off is proved for instantaneous `drive`
-     with linear `backAction`, not for arbitrary non-constant histories `h` or nonlinear `F`.)
+   - **Inverse underdetermination for instantaneous `drive` (moving embedding, `synCurrent = 0`,
+     linear `F`):** On any compact Hausdorff infinite `K` (and concretely on
+     `SpatialPatch d a b` with `ephapticKernel d a b`), for any `n ≥ 2`, two systems with
+     **strictly distinct connectomes** (`S₁.graph.weight ≠ S₂.graph.weight`, `0` edges vs
+     `2(n - 1)` strictly positive edges) that also move the spatial embedding
+     (`S₁.emb ≠ S₂.emb`) and set `synCurrent = 0` with nonzero linear `backAction`
+     (`F(φ, θ_i) = φ`) — sharing identical kernel, `omega`, non-constant `somaCurrent`, and
+     nonzero `synDrive` — yield the exact same instantaneous drive `S₁.drive = S₂.drive`.
+     (Same embedding, and the same whole — e.g. arbitrary non-constant histories `h` or
+     nonlinear `F` — are not shown.)
 5. **Theorem 5 (`T5_history_state_and_continuum_delay_dimension`):**
    - **Finite-rank instantaneous field:** For any `(G, g, emb)`, the instantaneous image
      `LinearMap.range (generatedField G g emb) ⊆ C(K, ℝ)` is finite-dimensional with
@@ -99,20 +101,25 @@ module states and proves theorems inside the mathematical model defined above.
    - **History state type property:** `WholeState n K τ`, `EdgeDelayState n τ`, and
      `FieldHistoryState K τ` are infinite-dimensional (`ℵ₀ < Module.rank`) as continuous
      function spaces over `DelayWindow τ` (`τ > 0`, `[Nonempty K]`).
-   - **Infinite-dimensional generated field-history image and continuum-delay operators:**
-     (a) The generated spatiotemporal field-history image
+   - **Activity-history dimension vs. continuum-delay operator family:**
+     (a) **Activity-history dimension:** The generated spatiotemporal field-history image
      `LinearMap.range (generatedFieldHistory G g emb) ⊆ FieldHistoryState K τ` is not
-     contained in any finite-dimensional subspace (`ℵ₀ < Module.rank`, for `n ≥ 1`, `G > 0`);
-     (b) As the conduction delay `d ∈ DelayWindow τ` on an active edge ranges over the
-     continuum `[-τ, 0]`, both the delayed-drive operator family
+     contained in any finite-dimensional subspace (`ℵ₀ < Module.rank`, for `n ≥ 1`, `G > 0`),
+     inheriting its infinite dimension from continuous somatic activity histories in
+     `GraphActivityHistory n τ` (pointwise in time; `generatedFieldHistory` does not read
+     `graph.delay`);
+     (b) **Delay-operator family:** As the conduction delay `d ∈ DelayWindow τ` on an active
+     edge ranges over the continuum `[-τ, 0]`, both the delayed-drive operator family
      `d ↦ (fun h => (S.withEdgeDelay j₀ k₀ d).delayedDrive i θ₀ h)` in
      `EdgeDelayState n τ → ℝ` and the delayed-field operator family
      `d ↦ (fun h => (S.withEdgeDelay j₀ k₀ d).delayedField θ₀ h)` in
      `EdgeDelayState n τ → C(K, ℝ)` are linearly independent over `DelayWindow τ` and hence
-     not contained in any finite-dimensional subspace;
-     (c) Likewise, as the field-history lag `d ∈ DelayWindow τ` varies, the family
-     `d ↦ (fun w => S.historyDrive (fun _ => d) i w)` in `WholeState n K τ → ℝ` is linearly
-     independent and not contained in any finite-dimensional subspace.
+     not contained in any finite-dimensional subspace (while each spatial `delayedField` still
+     lies in the rank-`≤ n + n²` image);
+     (c) **Field-lag operator family:** Likewise, as the field-history lag `d ∈ DelayWindow τ`
+     varies, the family `d ↦ (fun w => S.historyDrive (fun _ => d) i w)` in
+     `WholeState n K τ → ℝ` is linearly independent and not contained in any
+     finite-dimensional subspace.
    - Finite-grid and clocked-lag-stack non-factorization corollaries are stated explicitly as
      properties of the continuous history state spaces.
 
@@ -1732,9 +1739,11 @@ Given `n ≥ 2`, `τ > 0`, and any symmetric constant-diagonal kernel `G` with
 such that **`S₁.drive = S₂.drive`** identically for every unit `i : Fin n` and every phase
 vector `θ : Fin n → ℝ`.
 
-*Scope note:* This exact connectome equivalence is proved for instantaneous `drive` under
-linear `backAction`, where direct synaptic weight `G(p, p) - G(p, q)` compensates the
-ephaptic attenuation caused by moving unit `1` from `p` to `q`. -/
+*Scope note:* This exact connectome equivalence is proved for instantaneous `drive` by also
+moving the spatial embedding (`S₁.emb ≠ S₂.emb`) and setting `synCurrent = 0` with linear
+`backAction` (`F(φ, θ_i) = φ`), where direct synaptic weight `G(p, p) - G(p, q)` compensates
+the ephaptic attenuation caused by moving unit `1` from `p` to `q`. Same embedding, and the
+same whole, are not shown. -/
 theorem distinct_connectomes_same_instantaneous_drive {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ)
     {K : Type*} [TopologicalSpace K]
     (G : C(K × K, ℝ)) {p q : K}
@@ -1825,11 +1834,14 @@ such that:
    with identical graph weights, embedding, kernel, currents, and nonlinear back-action,
    differing ONLY in `graph.delay`, that have strictly different `delayedField` and
    `delayedDrive`. Consequently, no function of `graph.weight` alone determines `S.delayedDrive`.
-3. **Genuine inverse underdetermination for instantaneous `drive`:** There exist two systems
+3. **Inverse underdetermination for instantaneous `drive` (moving embedding, `synCurrent = 0`,
+   linear `F`):** There exist two systems (`distinct_connectomes_same_instantaneous_drive`)
    with **strictly distinct connectomes** (`S₁.graph.weight ≠ S₂.graph.weight`: `0` edges vs
-   `2(n - 1)` positive edges), identical kernel `G`, `omega`, `somaCurrent`, nonzero
-   `synDrive`, and linear `backAction`, differing in embedding, that yield the exact same
-   instantaneous drive `S₁.drive = S₂.drive`. -/
+   `2(n - 1)` positive edges) that also move the spatial embedding (`S₁.emb ≠ S₂.emb`) and
+   set `synCurrent = 0` with linear `backAction` (`F(φ, θ_i) = φ`) — sharing identical kernel
+   `G`, `omega`, `somaCurrent`, and nonzero `synDrive` — yet yield the exact same
+   instantaneous drive `S₁.drive = S₂.drive`. Same embedding, and the same whole, are not
+   shown. -/
 theorem T4_drive_sensitivity_and_connectome_equivalence {n : ℕ} (hn : 2 ≤ n)
     {τ : ℝ} (hτ : 0 < τ)
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K] :
@@ -1852,7 +1864,10 @@ theorem T4_drive_sensitivity_and_connectome_equivalence {n : ℕ} (hn : 2 ≤ n)
           S₁.emb = S₂.emb ∧ S₁.kernel = G ∧ S₂.kernel = G ∧
           S₁.backAction = S₂.backAction ∧
           S₁.delayedField ≠ S₂.delayedField ∧ S₁.delayedDrive ≠ S₂.delayedDrive) ∧
-      -- (3) Inverse underdetermination: two distinct connectomes with identical drive
+      -- (3) Inverse underdetermination for instantaneous drive: the witness
+      -- (`distinct_connectomes_same_instantaneous_drive`) also moves the embedding
+      -- (`S₁.emb ≠ S₂.emb`) and sets `synCurrent = 0` with linear `F` (`backAction = fun φ _ => φ`);
+      -- same embedding, and the same whole, are not shown
       (∃ S₁ S₂ : FieldOscillatorSystem n τ K,
         S₁.graph ≠ S₂.graph ∧ S₁.graph.weight ≠ S₂.graph.weight ∧
         S₁.kernel = G ∧ S₂.kernel = G ∧ S₁.drive = S₂.drive)) ∧
@@ -2408,20 +2423,24 @@ only `[Nonempty K]` and `0 < τ`), any `n ≥ 2`, `d ≥ 1`, `τ > 0`, and nonde
    same `≤ (n + n²)`-dimensional spatial subspace).
 2. **History state type property:** `WholeState n K τ`, `EdgeDelayState n τ`, and
    `FieldHistoryState K τ` are infinite-dimensional (`ℵ₀ < Module.rank`).
-3. **Genuine infinite-dimensionality of generated field histories and continuum-delay
-   operators:**
-   - (a) For any positive kernel `G > 0` and any `(g, emb)`, the generated spatiotemporal
-     field-history image `LinearMap.range (generatedFieldHistory G g emb) ⊆ FieldHistoryState K τ`
-     is NOT contained in any finite-dimensional subspace (`ℵ₀ < Module.rank`).
-   - (b) As the conduction delay `d ∈ DelayWindow τ` on an active edge ranges over the
-     continuum `[-τ, 0]`, there is a closed-loop system family `d ↦ S₀.withEdgeDelay i0 i1 d`
-     (with fixed weights, embedding, positive kernel, and nonlinear nonconstant-gain
-     back-action) whose delayed-drive image in `EdgeDelayState n τ → ℝ` AND delayed-field
-     image in `EdgeDelayState n τ → C(K, ℝ)` are each linearly independent over
-     `DelayWindow τ` and NOT contained in any finite-dimensional subspace.
-   - (c) Likewise, as the field-history lag `d ∈ DelayWindow τ` ranges over `[-τ, 0]`, the
-     `historyDrive` operator image in `WholeState n K τ → ℝ` is linearly independent and NOT
-     contained in any finite-dimensional subspace.
+3. **Activity-history dimension and continuum-delay operator families:**
+   - (a) **Activity-history dimension:** For any positive kernel `G > 0` and any `(g, emb)`,
+     the generated spatiotemporal field-history image
+     `LinearMap.range (generatedFieldHistory G g emb) ⊆ FieldHistoryState K τ` is NOT
+     contained in any finite-dimensional subspace (`ℵ₀ < Module.rank`), inheriting its
+     infinite dimension from somatic activity histories in `GraphActivityHistory n τ`
+     (`generatedFieldHistory` acts pointwise in time and does not read `graph.delay`).
+   - (b) **Delay-operator family:** As the conduction delay `d ∈ DelayWindow τ` on an active
+     edge ranges over the continuum `[-τ, 0]`, there is a closed-loop system family
+     `d ↦ S₀.withEdgeDelay i0 i1 d` (with fixed weights, embedding, positive kernel, and
+     nonlinear nonconstant-gain back-action) whose delayed-drive operator family in
+     `EdgeDelayState n τ → ℝ` AND delayed-field operator family in
+     `EdgeDelayState n τ → C(K, ℝ)` are each linearly independent over `DelayWindow τ` and
+     NOT contained in any finite-dimensional subspace (while each spatial `delayedField`
+     still lies in the rank-`≤ n + n²` image).
+   - (c) **Field-lag operator family:** Likewise, as the field-history lag `d ∈ DelayWindow τ`
+     ranges over `[-τ, 0]`, the `historyDrive` operator family in `WholeState n K τ → ℝ` is
+     linearly independent and NOT contained in any finite-dimensional subspace.
 4. **Function-space grid and clocked-stack corollaries:** On the continuous history spaces
    `FieldHistoryState`, `EdgeDelayState`, and `WholeState`, no finite sensor/time grid
    determines a strictly positive coupling functional, and no finite clocked lag stack
@@ -2795,17 +2814,19 @@ theorem threeWayPhaseProd_invariant_iff_closedTriangle {n : ℕ}
 3. **T3 (Genuine three-body drive):** With nonlinear back-action and nonconstant gain
    `β(θ_i) = 1 + (sin θ_i)²`, `quadraticFieldLoopSystem` has nonzero third-order mixed
    difference and is neither `IsAllPairsDrive` nor `IsAllPairsOrderedDrive`.
-4. **T4 (Sensitivity of `delayedDrive` + connectome equivalence):** No function of
-   `WiringGraph n τ` determines `S.delayedDrive`, no function of `graph.weight` alone
-   determines `S.delayedDrive` (varying delays changes `delayedDrive`), and two strictly
+4. **T4 (Sensitivity of `delayedDrive` + connectome equivalence for instantaneous `drive`):**
+   No function of `WiringGraph n τ` determines `S.delayedDrive`, no function of `graph.weight`
+   alone determines `S.delayedDrive` (varying delays changes `delayedDrive`), and two strictly
    distinct connectomes (`S₁.graph.weight ≠ S₂.graph.weight`) yield identical instantaneous
-   `S₁.drive = S₂.drive`.
-5. **T5 (Finite-rank instantaneous field vs. infinite-dimensional field-history and
-   continuum-delay images):** Instantaneous `generatedField` has `finrank ≤ n + n²`;
-   `WholeState n K τ` and the generated spatiotemporal field-history image are
-   infinite-dimensional (`ℵ₀ < Module.rank`); and as conduction delays range over
-   `DelayWindow τ`, the delayed-drive operator image in `EdgeDelayState n τ → ℝ` is not
-   contained in any finite-dimensional subspace. -/
+   `S₁.drive = S₂.drive` via a witness (`distinct_connectomes_same_instantaneous_drive`) that
+   also moves the spatial embedding (`S₁.emb ≠ S₂.emb`) and sets `synCurrent = 0` with linear
+   back-action `F(φ, θ_i) = φ` (same embedding, and the same whole, are not shown).
+5. **T5 (Finite-rank instantaneous field vs. infinite-dimensional history space and
+   continuum-delay operator family):** Instantaneous `generatedField` has `finrank ≤ n + n²`;
+   `WholeState n K τ` is infinite-dimensional (`ℵ₀ < Module.rank`, with the activity-history
+   dimension of `LinearMap.range (generatedFieldHistory G g emb)` proved in `T5`); and as
+   conduction delays range over `DelayWindow τ`, the delayed-drive operator family in
+   `EdgeDelayState n τ → ℝ` is not contained in any finite-dimensional subspace. -/
 theorem field_oscillators_headline {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d)
     {τ : ℝ} (hτ : 0 < τ) {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
     (emb : SpatialEmbedding n (SpatialPatch d a b))
@@ -2823,15 +2844,18 @@ theorem field_oscillators_headline {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d)
     (let S := quadraticFieldLoopSystem hτ emb
      let i0 : Fin n := ⟨0, by omega⟩
      ¬ IsAllPairsDrive (S.drive i0) ∧ ¬ IsAllPairsOrderedDrive i0 (S.drive i0)) ∧
-    -- T4: delayedDrive is sensitive to embedding, F, and delays; distinct connectomes share drive
+    -- T4: delayedDrive is sensitive to embedding, F, and delays; distinct connectomes share
+    -- instantaneous drive via a witness that also moves the embedding and sets `synCurrent = 0`
+    -- with linear `F` (same embedding, and the same whole, are not shown)
     ((¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
         ∀ S : FieldOscillatorSystem n τ K, Φ S.graph = S.delayedDrive) ∧
       (¬ ∃ Φ : (Fin n → Fin n → ℝ) → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
         ∀ S : FieldOscillatorSystem n τ K, Φ S.graph.weight = S.delayedDrive) ∧
       (∃ S₁ S₂ : FieldOscillatorSystem n τ K,
         S₁.graph ≠ S₂.graph ∧ S₁.graph.weight ≠ S₂.graph.weight ∧ S₁.drive = S₂.drive)) ∧
-    -- T5: Instantaneous field has rank ≤ n + n², while WholeState, generatedFieldHistory,
-    -- and continuum-delay delayedDrive are not contained in any finite-dimensional subspace
+    -- T5: Instantaneous field has rank ≤ n + n², while WholeState is infinite-dimensional
+    -- and the continuum-delay delayedDrive operator family is not contained in any
+    -- finite-dimensional subspace
     ((∀ (G : C(K × K, ℝ)) (g : WiringGraph n τ) (e : SpatialEmbedding n K),
         Module.finrank ℝ (LinearMap.range (generatedField G g e)) ≤ n + n ^ 2) ∧
       ¬ FiniteDimensional ℝ (WholeState n K τ) ∧
