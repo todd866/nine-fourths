@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **561 files**, **13,781 theorems and lemmas**, **317,773 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **569 files**, **13,890 theorems and lemmas**, **319,840 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -12,7 +12,7 @@ Generated from module docstrings across `lean/`: **561 files**, **13,781 theorem
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 46 files, 528 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 54 files, 637 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,253 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
@@ -450,7 +450,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (46 files, 528 theorems/lemmas, 16,410 lines.)
+Root import files, central audit, and metadata scripts. (54 files, 637 theorems/lemmas, 18,477 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Core.lean`](../lean/mathlib/Games/Core.lean) (18 theorems) — Finite Normal-Form Games, Mixed Strategies, and Equilibrium Existence — Foundations for the `Games` library.
@@ -465,6 +465,14 @@ Root import files, central audit, and metadata scripts. (46 files, 528 theorems/
 - [`Games/Replicator.lean`](../lean/mathlib/Games/Replicator.lean) (30 theorems) — Replicator Dynamics, Evolutionarily Stable Strategies, Potential Games, and the Stability Bridge — This module develops evolutionary stability and potential-game dynamics and builds an explicit, shared...
 - [`Games/RockPaperScissors.lean`](../lean/mathlib/Games/RockPaperScissors.lean) (20 theorems) — Rock–Paper–Scissors Replicator Dynamics and Empirical Contact — A three-strategy Rock–Paper–Scissors (RPS) payoff matrix is not a free-standing world; it is a low-dimensional reduction forced when three...
 - [`Games.lean`](../lean/mathlib/Games.lean) — Support module.
+- [`Meteorology/Adiabat.lean`](../lean/mathlib/Meteorology/Adiabat.lean) (12 theorems) — Potential Temperature and the Hydrostatic Isentropic Lapse Rate — This module formalises Poisson's potential temperature definition: ``` θ(T, p) = T · (p₀ / p)^(R / cp) ``` and derives the dry adiabatic lapse...
+- [`Meteorology/Apparent.lean`](../lean/mathlib/Meteorology/Apparent.lean) (15 theorems) — Steadman (1994) Apparent Temperature — This module formalises the Steadman apparent temperature with solar radiation used by the Isobar weather core...
+- [`Meteorology/Geostrophic.lean`](../lean/mathlib/Meteorology/Geostrophic.lean) (14 theorems) — Geostrophic Balance and Hemispheric Circulation — This module formalises horizontal geostrophic balance on `ℝ²`...
+- [`Meteorology/Hydrostatic.lean`](../lean/mathlib/Meteorology/Hydrostatic.lean) (8 theorems) — Hydrostatic Balance and the Isothermal Scale Height — This module formalises vertical hydrostatic balance coupled with the ideal gas law: ``` ρ = p / (R · T), dp/dz = -ρ · g ``` For an isothermal atmosphere...
+- [`Meteorology/Ladder.lean`](../lean/mathlib/Meteorology/Ladder.lean) (29 theorems) — Forecast Time-Ladder Interpolation and Rain Rate — This module formalises the exact real-number (`ℝ`) properties of the Isobar forecast time-ladder blend, clamped `n`-knot piecewise-linear interpolation, and...
+- [`Meteorology/Moisture.lean`](../lean/mathlib/Meteorology/Moisture.lean) (22 theorems) — Magnus Saturation Vapour Pressure and Dew Point — This module formalises the Magnus–Tetens saturation vapour pressure curve used by the Isobar weather core...
+- [`Meteorology/Turbulence.lean`](../lean/mathlib/Meteorology/Turbulence.lean) (9 theorems) — Atmospheric Boundary-Layer Reading of the K41 Ledger Cutoff — **Status: Reading (not a new turbulence derivation).** This module does not derive Navier–Stokes turbulence or modify...
+- [`Meteorology.lean`](../lean/mathlib/Meteorology.lean) — Meteorology — Machine-checked atmospheric physics and forecast interpolation theorems over `ℝ`, backing the Isobar weather core (`~/Projects/constraint/specs/isobar/DESIGN.md`).
 - [`NeuroImaging/Axioms.lean`](../lean/mathlib/NeuroImaging/Axioms.lean) (9 theorems) — Axiom Audit and Exact Rational Golden Vectors for NeuroImaging — This module verifies: 1.
 - [`NeuroImaging/Bio/Astrocyte.lean`](../lean/mathlib/NeuroImaging/Bio/Astrocyte.lean) (19 theorems) — Astrocytic Syncytium: Weighted Graph Laplacian, Slow Modes, and the Li–Rinzel `IP₃/Ca²⁺` Model — This module formalizes a gap-junction-coupled astrocytic syncytium as diffusion on a finite weighted graph...
 - [`NeuroImaging/Bio/Audit.lean`](../lean/mathlib/NeuroImaging/Bio/Audit.lean) (9 theorems) — NeuroImaging.Bio Golden-Vector Checks and Foundation Audit — Exact computable rational (`ℚ`) golden vectors proved by kernel reduction (`rfl` / `norm_num`) for future cross-verification against a Rust...
