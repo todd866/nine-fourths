@@ -1,6 +1,6 @@
 [workspace]
-members = [".", "neuroimaging", "games", "state-formation", "highd-games", "zeta-horizon"]
-default-members = [".", "neuroimaging", "games", "state-formation", "highd-games", "zeta-horizon"]
+members = [".", "neuroimaging", "games", "state-formation", "highd-games", "zeta-horizon", "motor-check"]
+default-members = [".", "neuroimaging", "games", "state-formation", "highd-games", "zeta-horizon", "motor-check"]
 
 [package]
 name = "turbulence_ninefourths_sim"
