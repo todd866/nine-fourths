@@ -1,5 +1,5 @@
 name = "whole"
-defaultTargets = ["Whole", "Unification", "Speculative", "NeuroImaging", "Games"]
+defaultTargets = ["Whole", "Unification", "Speculative", "NeuroImaging", "Games", "Meteorology"]
 
 [[require]]
 name = "mathlib"
@@ -28,6 +28,9 @@ name = "NeuroImaging"
 
 [[lean_lib]]
 name = "Games"
+
+[[lean_lib]]
+name = "Meteorology"
 
 [[lean_lib]]
 name = "Audit"
