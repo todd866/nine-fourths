@@ -9,11 +9,12 @@ import Unification.BitFromIt.FiniteLifts
 import Unification.BitFromIt.DimensionLadder
 import Unification.BitFromIt.CouplingSpace
 import Unification.BitFromIt.FieldOscillators
+import Unification.BitFromIt.EmbeddedFieldLoop
 
 /-!
 # Formal Companion to *Bit from It*
 
-Aggregates the eleven audited Lean 4 + Mathlib modules accompanying the
+Aggregates the twelve audited Lean 4 + Mathlib modules accompanying the
 paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 
 1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
@@ -66,6 +67,12 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
     irreducible three-way terms with closed-triangle phase-shift invariance
     (`Unification.Clocks.triangle`), connectome underdetermines the whole, and
     `WholeState` (including edge-delay continuum) is infinite-dimensional.
+12. `Unification.BitFromIt.EmbeddedFieldLoop` — scale-free generalization of
+    `FieldOscillators` with brain, chromosome, vesicle-array, and turbulence
+    instances inheriting all six theorems in one line; `SameShape` morphisms
+    preserving three-way relations; three-hop loop `tr(XYZ) = T_n` and bridge
+    `P1_from_loop`; and single-point observability, Vandermonde finite-time mode
+    cap, and `P1_from_point_readout`.
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/
