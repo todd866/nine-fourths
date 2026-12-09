@@ -49,23 +49,46 @@ underlying PDEs — all physical identifications stay explicit named hypotheses.
 1. **`EmbeddedFieldLoop` and `AdmissibleLoop`** (Section 1): abstract domain-neutral closed-loop
    structure with bijective bridge to `FieldOscillators.FieldOscillatorSystem`.
 2. **Abstract Theorems T1–T6 and unified `EmbeddedFieldLoop.all_theorems`** (Section 2):
-   re-proved once for `EmbeddedFieldLoop` (graph produces field; embedding matters; field couples
-   every non-edge `(j, i)` and every `HasNoInEdges` unit; loop creates irreducible three-way
-   relations with closed-triangle phase-shift invariance; connectome underdetermines the whole;
-   `WholeState` is infinite-dimensional).
+   re-proved once for `EmbeddedFieldLoop`, matching the exact audited statements of
+   `FieldOscillators`:
+   - T1 (definition + finite rank): `L.sourceMap` is linear in `GraphActivity n` by definition
+     and has finite-dimensional instantaneous range (`finrank ≤ n + n²`);
+   - T2 (embedding changes `φ`): two spatial embeddings with identical zero-edge-current
+     activity (`act.2 = 0`) yield unequal fields;
+   - T3 (corollary — positive kernel + monotone `F`): changes instantaneous drive on every
+     non-edge `(j, i)` (and every `HasNoInEdges` unit);
+   - T4 (genuine three-body drive): linear field has `mixedSecondDiff = 0`, graph-only and
+     affine `F` are star-pairwise, constant-gain `φ²` is still all-pairs pairwise, whereas
+     nonlinear back-action with **nonconstant** gain `β(θ_i)` yields nonzero `mixedThirdDiff`
+     and refutes every all-pairs pairwise model (`¬ IsAllPairsDrive`,
+     `¬ IsAllPairsOrderedDrive`) — with the `Unification.Clocks` triangle theorem kept separate;
+   - T5 (drive sensitivity + connectome equivalence): `delayedDrive` and `drive` are sensitive
+     to embedding and `backAction`; `delayedDrive` is sensitive to conduction delays at fixed
+     graph weights (same weights, different delays → different `delayedField` and
+     `delayedDrive`); and two strictly distinct connectomes yield identical instantaneous
+     `drive` via compensating embeddings under linear back-action;
+   - T6 (history state dimension & continuum-delay operators): `WholeState n K τ` is
+     infinite-dimensional (`ℵ₀ < Module.rank`), the generated spatiotemporal field-history
+     image `LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)` is not contained
+     in any finite-dimensional subspace of `FieldHistoryState K τ`, and continuum-delay
+     `delayedDrive` and `historyDrive` families are not contained in any finite-dimensional
+     subspace.
 3. **Four concrete model instances** (Section 3):
-   - `brainLoop`: neurons, synapses, ephaptic field (`ephapticKernel`);
+   - `brainLoop`: neurons, synapses, ephaptic field (`ephapticKernel`), phase-modulated
+     nonlinear back-action;
    - `chromosomeLoop`: loci on a polymer backbone + loop contacts, screened counterion /
-     electrostatic field (`screenedElectrostaticKernel`), compaction/accessibility back-action;
+     electrostatic field (`screenedElectrostaticKernel`), accessibility-gated nonlinear
+     compaction back-action;
    - `vesicleArrayLoop`: vesicles on a tether network, local Ca²⁺ / membrane potential
-     (`calciumSpreadKernel`), cooperative fusion back-action;
+     (`calciumSpreadKernel`), priming-gated cooperative fusion back-action;
    - `turbulenceLoop`: vortex structures, regularized Biot–Savart velocity field
-     (`biotSavartKernel`), quadratic advective back-action.
+     (`biotSavartKernel`), vorticity-modulated quadratic advective back-action.
    Each instance inherits every theorem of `EmbeddedFieldLoop` by a one-line application of
    `EmbeddedFieldLoop.all_theorems`.
 4. **Scale map `SameShape`** (Section 4): instance morphism (maps of units, edges, activities,
    and fields commuting with source and back-action), with identity/composition and proof that it
-   preserves three-way mixed second differences, non-pairwiseness, and closed-triangle invariants.
+   preserves `mixedThirdDiff`, `¬ IsAllPairsDrive`, `mixedSecondDiff`, and
+   `¬ IsStarPairwiseDrive` (plus a separate compatibility theorem for `Unification.Clocks.triangle`).
 5. **Three-hop loop = matrix multiplication `T_n`** (Section 5): proves that the closed three-hop
    contribution (`unit → field → unit → field → unit → field → back`) with one-hop matrices
    `X, Y, Z : Matrix (Fin n) (Fin n) ℝ` is `(X * Y * Z).trace`, matching
@@ -168,6 +191,24 @@ def EmbeddedFieldLoop.delayedDrive {n : ℕ} {τ : ℝ} {K : Type*} [Topological
   (∑ j : Fin n, L.graph.weight j i * L.directCoupling (θ i) (h j i (L.graph.delay j i))) +
   L.backAction (L.delayedField θ h (L.emb.unitPos i)) (θ i)
 
+/-- Full closed-loop drive reading all three components of `WholeState n K τ = (θ, h, Φ)`
+with field-history evaluation at `(L.emb.unitPos i, fieldLag i)`. -/
+def EmbeddedFieldLoop.historyDrive {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (fieldLag : Fin n → DelayWindow τ)
+    (i : Fin n) (w : WholeState n K τ) : ℝ :=
+  L.intrinsicDrive i +
+  (∑ j : Fin n, L.graph.weight j i * L.directCoupling (w.1 i) (w.2.1 j i (L.graph.delay j i))) +
+  L.backAction (w.2.2 (L.emb.unitPos i, fieldLag i)) (w.1 i)
+
+/-- Replace only the conduction delay on directed edge `j₀ → k₀` by `d : DelayWindow τ`. -/
+def EmbeddedFieldLoop.withEdgeDelay {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
+    (L : EmbeddedFieldLoop n τ K) (j₀ k₀ : Fin n) (d : DelayWindow τ) :
+    EmbeddedFieldLoop n τ K :=
+  { L with
+    graph :=
+      { weight := L.graph.weight
+        delay := fun j k => if j = j₀ ∧ k = k₀ then d else L.graph.delay j k } }
+
 /-- Effective field weight from unit `m` onto unit `i`'s spatial position (unit source plus all
 weighted outgoing edge sources, for presynaptic `edgeSource x _ = unitSource x`). -/
 def EmbeddedFieldLoop.effWeight {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
@@ -220,44 +261,53 @@ theorem EmbeddedFieldLoop.ofOscillatorSystem_toOscillatorSystem {n : ℕ} {τ : 
 
 /-- Standard modelling hypotheses on an `EmbeddedFieldLoop` sufficient to inherit all six
 abstract theorems at once: `3 ≤ n` units, `τ > 0`, nonnegative graph weights, strictly positive
-separating kernel, presynaptic edge source, nonnegative non-constant unit source, and quadratic
-back-action `α(θ) φ + β(θ) φ²` with `α ≥ 0` and `β > 0`. -/
+symmetric constant-diagonal separating kernel (`G(p, q) < G(p, p)`), presynaptic edge source,
+nonnegative non-constant unit source, and quadratic back-action `α(θ) φ + β(θ) φ²` with
+`α ≥ 0`, `β > 0`, and **nonconstant** gain `∃ c c', β c ≠ β c'`. -/
 structure AdmissibleLoop {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) : Prop where
   hn : 3 ≤ n
   hτ : 0 < τ
   hW_nn : ∀ u v : Fin n, 0 ≤ L.graph.weight u v
   hG_pos : ∀ y z : K, 0 < L.kernel (y, z)
-  hG_sep : ∃ p q : K, L.kernel (p, p) ≠ L.kernel (p, q)
+  hG_symm : ∀ y z : K, L.kernel (y, z) = L.kernel (z, y)
+  hG_diag : ∀ y z : K, L.kernel (y, y) = L.kernel (z, z)
+  hG_sep : ∃ p q : K, L.kernel (p, q) < L.kernel (p, p)
   hpre : L.edgeSource = fun x _ => L.unitSource x
   hs_nn : ∀ x : ℝ, 0 ≤ L.unitSource x
   hs_nontriv : ∃ a b : ℝ, L.unitSource a < L.unitSource b
   hF_quad : ∃ α β : ℝ → ℝ,
     (L.backAction = fun φ θ_i => α θ_i * φ + β θ_i * φ ^ 2) ∧
-    (∀ x : ℝ, 0 ≤ α x) ∧ (∀ x : ℝ, 0 < β x)
+    (∀ x : ℝ, 0 ≤ α x) ∧ (∀ x : ℝ, 0 < β x) ∧ (∃ c c' : ℝ, β c ≠ β c')
 
 /-! ## Section 2: Abstract Theorems (Re-proved Once for `EmbeddedFieldLoop`) -/
 
-/-- **Abstract T1 (The graph produces the field):** `L.sourceMap` is a linear functional of
-`GraphActivity n` into `C(K, ℝ)`, and `L.field θ = L.sourceMap (L.activity θ)`. -/
+/-- **Abstract T1 (Field generation by definition, with finite-rank instantaneous image):**
+`L.sourceMap` is a linear functional of `GraphActivity n` into `C(K, ℝ)` by definition,
+evaluates to the weighted somatic + edge kernel sum, and has finite-dimensional instantaneous
+image of rank at most `n + n²`. -/
 theorem EmbeddedFieldLoop.graph_produces_field {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) (θ : Fin n → ℝ) (y : K) :
     L.field θ = L.sourceMap (L.activity θ) ∧
     L.field θ y =
       (∑ j : Fin n, L.kernel (y, L.emb.unitPos j) * L.unitSource (θ j)) +
       (∑ j : Fin n, ∑ k : Fin n,
-        L.kernel (y, L.emb.edgePos j k) * (L.graph.weight j k * L.edgeSource (θ j) (θ k))) :=
-  ⟨rfl, generatedField_apply L.kernel L.graph L.emb (L.activity θ) y⟩
+        L.kernel (y, L.emb.edgePos j k) * (L.graph.weight j k * L.edgeSource (θ j) (θ k))) ∧
+    (FiniteDimensional ℝ (LinearMap.range L.sourceMap) ∧
+      Module.finrank ℝ (LinearMap.range L.sourceMap) ≤ n + n ^ 2) :=
+  ⟨rfl, generatedField_apply L.kernel L.graph L.emb (L.activity θ) y,
+   generatedField_range_finrank_le L.kernel L.graph L.emb⟩
 
-/-- **Abstract T2 (The embedding matters):** For any `n ≥ 1`, `τ > 0`, and separating kernel
-`L.kernel`, two spatial embeddings of the exact same graph `L.graph` with identical activity
-produce strictly different fields, and no function of `(graph, activity)` alone determines the
-field. -/
+/-- **Abstract T2 (The embedding changes `φ`, zero-edge-current witness):** For any `n ≥ 1`,
+`τ > 0`, and separating kernel `L.kernel`, two spatial embeddings of `L.graph` with identical
+zero-edge-current activity (`act.2 = 0`, so weights and delays do not enter) produce strictly
+different fields, and no function of `(graph, activity)` alone determines `generatedField`
+across all embeddings. -/
 theorem EmbeddedFieldLoop.embedding_matters {n : ℕ} (hn : 1 ≤ n) {τ : ℝ} (hτ : 0 < τ)
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     {p q : K} (hsep : ∃ y : K, L.kernel (y, p) ≠ L.kernel (y, q)) :
     (∃ (emb₁ emb₂ : SpatialEmbedding n K) (act : GraphActivity n),
-      emb₁ ≠ emb₂ ∧
+      emb₁ ≠ emb₂ ∧ act.2 = (fun _ _ => 0) ∧
       generatedField L.kernel L.graph emb₁ act ≠ generatedField L.kernel L.graph emb₂ act) ∧
     ¬ ∃ Φ : WiringGraph n τ → GraphActivity n → C(K, ℝ),
       ∀ (emb : SpatialEmbedding n K) (g : WiringGraph n τ) (act : GraphActivity n),
@@ -266,8 +316,8 @@ theorem EmbeddedFieldLoop.embedding_matters {n : ℕ} (hn : 1 ≤ n) {τ : ℝ} 
    wiring_alone_does_not_determine_field hn hτ L.kernel hsep⟩
 
 /-- Without the field, a missing directed edge `j ↛ i` (`¬ HasEdge L.graph j i`, with `j ≠ i`)
-produces zero direct graph-only coupling from `j` to `i` (even when `i` has other incoming
-edges). -/
+produces zero direct graph-only drive sensitivity from `j` to `i` (even when `i` has other
+incoming edges). -/
 theorem EmbeddedFieldLoop.not_graphOnlyCoupled_of_not_hasEdge {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     {j i : Fin n} (hji : j ≠ i) (hnoedge : ¬ HasEdge L.graph j i) :
@@ -292,12 +342,14 @@ theorem EmbeddedFieldLoop.field_at_unit_eq_sum_effWeight {n : ℕ} {τ : ℝ}
     L.field θ (L.emb.unitPos i) = ∑ m : Fin n, L.effWeight i m * L.unitSource (θ m) :=
   field_at_unit_eq_sum_effFieldWeight L.toOscillatorSystem hpre i θ
 
-/-- **Abstract T3 (The field couples what the graph does not):**
+/-- **Abstract T3 (Corollary — positive kernel and strictly monotone `F` change instantaneous
+drive on a non-edge):**
 For any distinct units `j ≠ i` with no direct graph edge `j ↛ i` (`¬ HasEdge L.graph j i`),
 under nonnegative weights, nonnegative kernel with `0 < G(x_i, x_j)`, presynaptic edge source,
 nonnegative non-constant unit source, and strictly monotone back-action on `[0, ∞)`:
-unit `j` has **zero** graph-only coupling onto `i`, yet **is** effectively coupled onto `i`
-through the field. Moreover, if `HasNoInEdges L.graph i`, then `¬ HasDirectedPath L.graph j i`. -/
+unit `j` has zero graph-only drive sensitivity onto `i`, yet `LoopEffectivelyCoupled L j i`
+holds (two phase vectors differing only at `j` give unequal instantaneous drives at `i`).
+Moreover, if `HasNoInEdges L.graph i`, then `¬ HasDirectedPath L.graph j i`. -/
 theorem EmbeddedFieldLoop.field_couples_non_edge {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) {j i : Fin n} (hji : j ≠ i)
     (hnoedge : ¬ HasEdge L.graph j i)
@@ -346,157 +398,318 @@ theorem EmbeddedFieldLoop.field_couples_non_edge {n : ℕ} {τ : ℝ} {K : Type*
   simp only [EmbeddedFieldLoop.drive, hgo, hθ'i]
   exact ne_of_lt (by linarith)
 
-/-- **Abstract T4 (The loop has three-way, triangle-invariant relations):**
-1. The graph-only drive is always pairwise (`IsPairwiseDrive`), and the linear field layer has
-   zero mixed second difference between any two distinct units `j ≠ k`.
-2. Under `AdmissibleLoop L`, the quadratic back-action creates an irreducible three-way drive
-   (`¬ IsPairwiseDrive i (L.drive i)`) on **every** unit `i : Fin n`.
-3. Three-way pairwise-phase products on non-self edges survive independent phase-origin shifts
-   `θ m ↦ θ m + δ m` if and only if they form a closed directed triangle (`IsClosedTriangle`),
-   whereas individual off-diagonal pairs do not (`Unification.Clocks.entry_not_shiftInvariant`). -/
-theorem EmbeddedFieldLoop.loop_three_way_triangle_invariant {n : ℕ} {τ : ℝ}
+/-- **Abstract T4 (Genuine three-body drive with nonconstant gain `β(θ_i)`):**
+1. The graph-only drive is always star-pairwise (`IsStarPairwiseDrive`), and the linear field
+   layer has zero mixed second difference between any two distinct units `j ≠ k`.
+2. Under `AdmissibleLoop L` (nonlinear quadratic back-action with **nonconstant** gain `β`),
+   on **every** unit `i : Fin n`, `L.drive i` breaks the star ansatz
+   (`¬ IsStarPairwiseDrive i (L.drive i)`) AND has a nonzero third-order mixed difference,
+   refuting every all-pairs pairwise model (`¬ IsAllPairsDrive (L.drive i)` and
+   `¬ IsAllPairsOrderedDrive i (L.drive i)`).
+(The `Unification.Clocks` triangle shift-invariance theorem is independent of `field` and
+`drive` and is NOT bundled here.) -/
+theorem EmbeddedFieldLoop.loop_three_way_relations {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K) (hL : AdmissibleLoop L) :
-    (∀ i : Fin n, IsPairwiseDrive i (L.graphOnlyDrive i)) ∧
+    (∀ i : Fin n, IsStarPairwiseDrive i (L.graphOnlyDrive i)) ∧
     (∀ (j k : Fin n) (_ : j ≠ k) (a a' b b' : ℝ) (θ₀ : Fin n → ℝ) (y : K),
       FieldOscillators.mixedSecondDiff j k a a' b b' θ₀ (fun θ => L.field θ y) = 0) ∧
-    (∀ i : Fin n, ¬ IsPairwiseDrive i (L.drive i)) ∧
-    ((∀ e₁ e₂ e₃ : Fin n × Fin n,
-        e₁.1 ≠ e₁.2 → e₂.1 ≠ e₂.2 → e₃.1 ≠ e₃.2 →
-        ((∀ θ δ : Fin n → ℝ,
-            threeWayPhaseProd (phaseRatio (fun m => θ m + δ m)).1 e₁ e₂ e₃ =
-              threeWayPhaseProd (phaseRatio θ).1 e₁ e₂ e₃) ↔
-          IsClosedTriangle e₁ e₂ e₃)) ∧
-      (∀ p q : Fin n, p ≠ q →
-        ¬ ShiftInvariant (fun X : NonzeroPairData (Fin n) ℂ => X.1 p q))) := by
-  refine ⟨fun i => graphOnlyDrive_isPairwise L.toOscillatorSystem i,
+    (∀ i : Fin n, ¬ IsStarPairwiseDrive i (L.drive i)) ∧
+    (∀ i : Fin n, ¬ IsAllPairsDrive (L.drive i) ∧ ¬ IsAllPairsOrderedDrive i (L.drive i)) := by
+  refine ⟨fun i => graphOnlyDrive_isStarPairwise L.toOscillatorSystem i,
     fun j k hjk a a' b b' θ₀ y =>
       field_layer_mixedSecondDiff_zero L.toOscillatorSystem hL.hpre hjk a a' b b' θ₀ y,
-    ?_,
-    ⟨fun e₁ e₂ e₃ h1 h2 h3 => (threeWayPhaseProd_invariant_iff_closedTriangle h1 h2 h3).1,
-     fun p q hpq => entry_not_shiftInvariant hpq⟩⟩
-  intro i
-  obtain ⟨a, b, hs_lt⟩ := hL.hs_nontriv
-  obtain ⟨α, β, hF_quad, _, hβ_pos⟩ := hL.hF_quad
-  -- Since `3 ≤ n`, pick two distinct units `j, k` both distinct from `i`.
-  have hcard : 2 ≤ (Finset.univ.erase i : Finset (Fin n)).card := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
-    have := hL.hn
-    omega
-  have h1lt : 1 < (Finset.univ.erase i : Finset (Fin n)).card := by omega
-  obtain ⟨j, hj, k, hk, hjk⟩ := Finset.one_lt_card.mp h1lt
-  have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
-  have hik : i ≠ k := (Finset.mem_erase.mp hk).1.symm
-  have heff_pos : ∀ m : Fin n, 0 < effFieldWeight L.toOscillatorSystem i m := fun m => by
-    unfold effFieldWeight EmbeddedFieldLoop.toOscillatorSystem
-    have hsum_nn : 0 ≤ ∑ r : Fin n, L.kernel (L.emb.unitPos i, L.emb.edgePos m r) *
-        L.graph.weight m r :=
-      Finset.sum_nonneg fun r _ => mul_nonneg (hL.hG_pos _ _).le (hL.hW_nn m r)
-    linarith [hL.hG_pos (L.emb.unitPos i) (L.emb.unitPos m)]
-  exact quadratic_backAction_not_pairwise L.toOscillatorSystem hL.hpre α β hF_quad
-    hij hik hjk (fun _ => 0) (hβ_pos 0).ne' (heff_pos j).ne' (heff_pos k).ne'
-    hs_lt.ne' hs_lt.ne'
+    ?_, ?_⟩
+  · intro i
+    obtain ⟨a, b, hs_lt⟩ := hL.hs_nontriv
+    obtain ⟨α, β, hF_quad, _, hβ_pos, _⟩ := hL.hF_quad
+    have hcard : 2 ≤ (Finset.univ.erase i : Finset (Fin n)).card := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
+      have := hL.hn
+      omega
+    have h1lt : 1 < (Finset.univ.erase i : Finset (Fin n)).card := by omega
+    obtain ⟨j, hj, k, hk, hjk⟩ := Finset.one_lt_card.mp h1lt
+    have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
+    have hik : i ≠ k := (Finset.mem_erase.mp hk).1.symm
+    have heff_pos : ∀ m : Fin n, 0 < effFieldWeight L.toOscillatorSystem i m := fun m => by
+      unfold effFieldWeight EmbeddedFieldLoop.toOscillatorSystem
+      have hsum_nn : 0 ≤ ∑ r : Fin n, L.kernel (L.emb.unitPos i, L.emb.edgePos m r) *
+          L.graph.weight m r :=
+        Finset.sum_nonneg fun r _ => mul_nonneg (hL.hG_pos _ _).le (hL.hW_nn m r)
+      linarith [hL.hG_pos (L.emb.unitPos i) (L.emb.unitPos m)]
+    exact quadratic_backAction_not_starPairwise L.toOscillatorSystem hL.hpre α β hF_quad
+      hij hik hjk (fun _ => 0) (hβ_pos 0).ne' (heff_pos j).ne' (heff_pos k).ne'
+      hs_lt.ne' hs_lt.ne'
+  · intro i
+    obtain ⟨a, b, hs_lt⟩ := hL.hs_nontriv
+    obtain ⟨α, β, hF_quad, _, _, ⟨c, c', hβ_nc⟩⟩ := hL.hF_quad
+    have hcard : 2 ≤ (Finset.univ.erase i : Finset (Fin n)).card := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
+      have := hL.hn
+      omega
+    have h1lt : 1 < (Finset.univ.erase i : Finset (Fin n)).card := by omega
+    obtain ⟨j, hj, k, hk, hjk⟩ := Finset.one_lt_card.mp h1lt
+    have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
+    have hik : i ≠ k := (Finset.mem_erase.mp hk).1.symm
+    have heff_pos : ∀ m : Fin n, 0 < effFieldWeight L.toOscillatorSystem i m := fun m => by
+      unfold effFieldWeight EmbeddedFieldLoop.toOscillatorSystem
+      have hsum_nn : 0 ≤ ∑ r : Fin n, L.kernel (L.emb.unitPos i, L.emb.edgePos m r) *
+          L.graph.weight m r :=
+        Finset.sum_nonneg fun r _ => mul_nonneg (hL.hG_pos _ _).le (hL.hW_nn m r)
+      linarith [hL.hG_pos (L.emb.unitPos i) (L.emb.unitPos m)]
+    have hres := quadratic_backAction_not_allPairs L.toOscillatorSystem hL.hpre α β hF_quad
+      hij hik hjk (fun _ => 0) hβ_nc.symm (heff_pos j).ne' (heff_pos k).ne'
+      hs_lt.ne' hs_lt.ne'
+    exact ⟨hres.2.1, hres.2.2⟩
 
-/-- **Abstract T5 (The connectome underdetermines the whole):**
-For any `L : EmbeddedFieldLoop n τ K` with `2 ≤ n`, `τ > 0`, and a separating positive kernel:
-1. Two `EmbeddedFieldLoop`s with the exact same `graph = L.graph`, `kernel = L.kernel`, and
-   `backAction` differ in their dynamics via `emb` alone;
-2. Two `EmbeddedFieldLoop`s with the exact same `graph = L.graph`, `kernel = L.kernel`, and
-   `emb = L.emb` differ in their dynamics via `backAction` alone;
-3. No function `Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → ℝ)` determines `L.drive`. -/
-theorem EmbeddedFieldLoop.connectome_underdetermines_whole {n : ℕ} (hn : 2 ≤ n) {τ : ℝ}
-    {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
-    {p q : K} (hsep : L.kernel (p, p) ≠ L.kernel (p, q))
-    (hG0 : L.kernel (L.emb.unitPos ⟨0, by omega⟩, L.emb.unitPos ⟨0, by omega⟩) ≠ 0) :
+/-- **Abstract T5 (Drive sensitivity to embedding, `F`, and delays + connectome equivalence):**
+For any `L : EmbeddedFieldLoop n τ K` with `2 ≤ n`, `τ > 0`, and a positive symmetric
+constant-diagonal separating kernel `L.kernel (p, q) < L.kernel (p, p)`:
+1. Two loops with `graph = L.graph`, `kernel = L.kernel`, and identical `backAction` differ
+   in both `drive` and `delayedDrive` via `emb` alone;
+2. Two loops with `graph = L.graph`, `kernel = L.kernel`, and `emb = L.emb` differ in both
+   `drive` and `delayedDrive` via `backAction` alone;
+3. For any two distinct continuum delays `d₁ ≠ d₂ ∈ DelayWindow τ`, two loops with `L.kernel`,
+   identical graph weights, identical `emb`, and identical nonlinear `backAction` differ in
+   both `delayedField` and `delayedDrive` via `graph.delay` alone (and if `L.graph` itself has
+   any positive edge `0 < L.graph.weight j₀ k₀`, changing `L.graph.delay j₀ k₀` changes
+   `L.delayedField` and `L.delayedDrive` directly);
+4. Two loops with `L.kernel` and **strictly distinct connectomes** (`M₁.graph.weight ≠
+   M₂.graph.weight`) yield identical instantaneous `M₁.drive = M₂.drive`;
+5. No function of `WiringGraph n τ` determines `M.drive` or `M.delayedDrive`, and no function
+   of `graph.weight` alone determines `M.delayedDrive`. -/
+theorem EmbeddedFieldLoop.drive_sensitivity_and_connectome_equivalence {n : ℕ} (hn : 2 ≤ n)
+    {τ : ℝ} (hτ : 0 < τ) {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
+    (hG_pos : ∀ y z : K, 0 < L.kernel (y, z))
+    (hG_symm : ∀ y z : K, L.kernel (y, z) = L.kernel (z, y))
+    (hG_diag : ∀ y z : K, L.kernel (y, y) = L.kernel (z, z))
+    {p q : K} (hG_lt : L.kernel (p, q) < L.kernel (p, p)) :
     (∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
       L₁.graph = L.graph ∧ L₂.graph = L.graph ∧
       L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
-      L₁.backAction = L₂.backAction ∧ L₁.emb ≠ L₂.emb ∧ L₁.drive ≠ L₂.drive) ∧
+      L₁.backAction = L₂.backAction ∧ L₁.emb ≠ L₂.emb ∧
+      L₁.drive ≠ L₂.drive ∧ L₁.delayedDrive ≠ L₂.delayedDrive) ∧
     (∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
       L₁.graph = L.graph ∧ L₂.graph = L.graph ∧
       L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
-      L₁.emb = L.emb ∧ L₂.emb = L.emb ∧ L₁.backAction ≠ L₂.backAction ∧ L₁.drive ≠ L₂.drive) ∧
-    ¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → ℝ),
-      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.drive := by
-  obtain ⟨S₁, S₂, hg1, hg2, hk1, hk2, hF, hemb, hdrv⟩ :=
+      L₁.emb = L.emb ∧ L₂.emb = L.emb ∧ L₁.backAction ≠ L₂.backAction ∧
+      L₁.drive ≠ L₂.drive ∧ L₁.delayedDrive ≠ L₂.delayedDrive) ∧
+    (∀ d₁ d₂ : DelayWindow τ, d₁ ≠ d₂ →
+      ∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+        L₁.graph.weight = L₂.graph.weight ∧ L₁.graph.delay ≠ L₂.graph.delay ∧
+        L₁.emb = L₂.emb ∧ L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
+        L₁.backAction = L₂.backAction ∧
+        L₁.delayedField ≠ L₂.delayedField ∧ L₁.delayedDrive ≠ L₂.delayedDrive) ∧
+    (∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+      L₁.graph ≠ L₂.graph ∧ L₁.graph.weight ≠ L₂.graph.weight ∧
+      L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧ L₁.drive = L₂.drive) ∧
+    (¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → ℝ),
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.drive) ∧
+    (¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.delayedDrive) ∧
+    (¬ ∃ Φ : (Fin n → Fin n → ℝ) → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph.weight = M.delayedDrive) := by
+  have hsep : L.kernel (p, p) ≠ L.kernel (p, q) := ne_of_gt hG_lt
+  obtain ⟨S₁, S₂, hg1, hg2, hk1, hk2, hF, hemb, hdrv, hdel⟩ :=
     same_graph_different_dynamics_via_embedding hn L.graph L.kernel hsep
-  obtain ⟨R₁, R₂, rhg1, rhg2, rhe1, rhe2, rhk1, rhk2, rhF, rhdrv⟩ :=
-    same_graph_different_dynamics_via_response (by omega) L.graph L.emb L.kernel hG0
-  refine ⟨⟨ofOscillatorSystem S₁, ofOscillatorSystem S₂, hg1, hg2, hk1, hk2, hF, hemb, hdrv⟩,
-    ⟨ofOscillatorSystem R₁, ofOscillatorSystem R₂, rhg1, rhg2, rhk1, rhk2, rhe1, rhe2, rhF, rhdrv⟩,
-    ?_⟩
-  rintro ⟨Φ, hΦ⟩
-  have heq : (ofOscillatorSystem S₁).drive = (ofOscillatorSystem S₂).drive := by
-    rw [← hΦ (ofOscillatorSystem S₁), ← hΦ (ofOscillatorSystem S₂)]
-    exact congrArg Φ (hg1.trans hg2.symm)
-  exact hdrv heq
+  obtain ⟨R₁, R₂, rhg1, rhg2, rhe1, rhe2, rhk1, rhk2, rhF, rhdrv, rhdel⟩ :=
+    same_graph_different_dynamics_via_response (by omega) L.graph L.emb L.kernel (hG_pos _ _).ne'
+  obtain ⟨C₁, C₂, chg, chw, _, _, chk1, chk2, _, _, _, _, _, chdrv⟩ :=
+    distinct_connectomes_same_instantaneous_drive hn hτ L.kernel hG_symm hG_diag hG_lt
+  have hdel_wit : ∀ d₁ d₂ : DelayWindow τ, d₁ ≠ d₂ →
+      ∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
+        L₁.graph.weight = L₂.graph.weight ∧ L₁.graph.delay ≠ L₂.graph.delay ∧
+        L₁.emb = L₂.emb ∧ L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
+        L₁.backAction = L₂.backAction ∧
+        L₁.delayedField ≠ L₂.delayedField ∧ L₁.delayedDrive ≠ L₂.delayedDrive := by
+    intro d₁ d₂ hd
+    let i0 : Fin n := ⟨0, by omega⟩
+    let i1 : Fin n := ⟨1, by omega⟩
+    have h01 : i0 ≠ i1 := by simp [i0, i1, Fin.ext_iff]
+    let S0 : FieldOscillatorSystem n τ K :=
+      { graph := { weight := fun j k => if j = i0 ∧ k = i1 then 1 else 0
+                   delay := fun _ _ => d₁ }
+        emb := ⟨fun _ => p, fun _ _ => p⟩
+        kernel := L.kernel
+        omega := fun _ => 0
+        somaCurrent := fun x => (Real.sin x) ^ 2
+        synCurrent := fun x _ => (Real.sin x) ^ 2
+        synDrive := fun x y => Real.sin (y - x)
+        backAction := fun φ θ_i => φ + (1 + (Real.sin θ_i) ^ 2) * φ ^ 2 }
+    have hs_lt : S0.somaCurrent 0 < S0.somaCurrent (Real.pi / 2) := by
+      simp [S0, Real.sin_zero, Real.sin_pi_div_two]
+    have hres := same_weights_different_delays_different_delayedDrive S0 (j₀ := i0) (k₀ := i1) h01
+      (by simp [S0]) (fun u v => by dsimp only [S0]; split_ifs <;> norm_num)
+      (fun y z => (hG_pos y z).le) (hG_pos _ _) rfl (fun x => sq_nonneg _) hs_lt
+      (fun u v hu huv => by
+        change u + (1 + (Real.sin 0) ^ 2) * u ^ 2 < v + (1 + (Real.sin 0) ^ 2) * v ^ 2
+        simp only [Real.sin_zero]
+        nlinarith)
+      hd
+    exact ⟨ofOscillatorSystem (S0.withEdgeDelay i0 i1 d₁),
+      ofOscillatorSystem (S0.withEdgeDelay i0 i1 d₂),
+      hres.1, hres.2.1, rfl, rfl, rfl, rfl, hres.2.2.1, hres.2.2.2⟩
+  refine ⟨⟨ofOscillatorSystem S₁, ofOscillatorSystem S₂, hg1, hg2, hk1, hk2, hF, hemb, hdrv, hdel⟩,
+    ⟨ofOscillatorSystem R₁, ofOscillatorSystem R₂, rhg1, rhg2, rhk1, rhk2, rhe1, rhe2, rhF,
+      rhdrv, rhdel⟩,
+    hdel_wit,
+    ⟨ofOscillatorSystem C₁, ofOscillatorSystem C₂, chg, chw, chk1, chk2, chdrv⟩,
+    ?_, ?_, ?_⟩
+  · rintro ⟨Φ, hΦ⟩
+    have heq : (ofOscillatorSystem S₁).drive = (ofOscillatorSystem S₂).drive := by
+      rw [← hΦ (ofOscillatorSystem S₁), ← hΦ (ofOscillatorSystem S₂)]
+      exact congrArg Φ (hg1.trans hg2.symm)
+    exact hdrv heq
+  · rintro ⟨Φ, hΦ⟩
+    have heq : (ofOscillatorSystem S₁).delayedDrive = (ofOscillatorSystem S₂).delayedDrive := by
+      rw [← hΦ (ofOscillatorSystem S₁), ← hΦ (ofOscillatorSystem S₂)]
+      exact congrArg Φ (hg1.trans hg2.symm)
+    exact hdel heq
+  · rintro ⟨Φ, hΦ⟩
+    have : Infinite (DelayWindow τ) := infinite_delayWindow hτ
+    obtain ⟨d₁, d₂, hd⟩ := exists_pair_ne (DelayWindow τ)
+    obtain ⟨M₁, M₂, hw, _, _, _, _, _, _, hne⟩ := hdel_wit d₁ d₂ hd
+    exact hne (by rw [← hΦ M₁, ← hΦ M₂, hw])
 
-/-- **Abstract T6 (The state is infinite-dimensional):**
-For any compact Hausdorff infinite continuum `K`, `1 ≤ n`, and `0 < τ`, the full state space
-`WholeState n K τ` (unit states × continuum edge-delay histories × spatiotemporal field history)
-is not finite-dimensional with `ℵ₀ < Module.rank`, no finite spatiotemporal or spatial sensor
-grid determines a strictly positive coupling, and no finite clocked lag stack `ClockedLagState`
-factors an injective drive on `WholeState n K τ`. -/
-theorem EmbeddedFieldLoop.whole_state_infinite_dimensional {n : ℕ} (hn : 1 ≤ n) {τ : ℝ}
-    (hτ : 0 < τ) (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K] :
+/-- **Abstract T6 (History state dimension, finite-rank instantaneous field, and
+infinite-dimensional field-history and continuum-delay images):**
+For any compact Hausdorff infinite continuum `K`, `2 ≤ n`, `0 < τ`, and `L : EmbeddedFieldLoop n τ K`
+with positive kernel `L.kernel > 0`:
+1. Instantaneous `L.sourceMap` has finite-dimensional range with `finrank ≤ n + n²`;
+2. `WholeState n K τ`, `EdgeDelayState n τ`, and `FieldHistoryState K τ` are infinite-dimensional
+   (`ℵ₀ < Module.rank`);
+3. The generated spatiotemporal field-history image
+   `LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)` is infinite-dimensional
+   (`ℵ₀ < Module.rank`) and not contained in any finite-dimensional subspace of
+   `FieldHistoryState K τ`;
+4. Continuum-delay `delayedDrive` and `historyDrive` operator images (as delays range over
+   `DelayWindow τ`) are not contained in any finite-dimensional subspace;
+5. Function-space sensor-grid and clocked-stack corollaries hold on the continuous history
+   spaces. -/
+theorem EmbeddedFieldLoop.whole_state_infinite_dimensional {n : ℕ} (hn : 2 ≤ n) {τ : ℝ}
+    (hτ : 0 < τ) {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
+    (L : EmbeddedFieldLoop n τ K) (hG_pos : ∀ y z : K, 0 < L.kernel (y, z)) :
+    (FiniteDimensional ℝ (LinearMap.range L.sourceMap) ∧
+      Module.finrank ℝ (LinearMap.range L.sourceMap) ≤ n + n ^ 2) ∧
     (¬ FiniteDimensional ℝ (WholeState n K τ) ∧
      Cardinal.aleph0 < Module.rank ℝ (WholeState n K τ) ∧
      ¬ FiniteDimensional ℝ (EdgeDelayState n τ) ∧
      ¬ FiniteDimensional ℝ (FieldHistoryState K τ)) ∧
+    (¬ FiniteDimensional ℝ (LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)) ∧
+     Cardinal.aleph0 < Module.rank ℝ (LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)) ∧
+     ∀ W : Submodule ℝ (FieldHistoryState K τ), FiniteDimensional ℝ W →
+       ¬ ((LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb) : Set (FieldHistoryState K τ)) ⊆
+         (W : Set (FieldHistoryState K τ)))) ∧
+    (∃ (M₀ : EmbeddedFieldLoop n τ K) (i j₀ k₀ : Fin n),
+      M₀.kernel = L.kernel ∧
+      (∀ W : Submodule ℝ (EdgeDelayState n τ → ℝ), FiniteDimensional ℝ W →
+        ¬ Set.range (fun d : DelayWindow τ => fun h : EdgeDelayState n τ =>
+            (M₀.withEdgeDelay j₀ k₀ d).delayedDrive i 0 h) ⊆
+          (W : Set (EdgeDelayState n τ → ℝ))) ∧
+      (∀ W : Submodule ℝ (WholeState n K τ → ℝ), FiniteDimensional ℝ W →
+        ¬ Set.range (fun d : DelayWindow τ => fun w : WholeState n K τ =>
+            M₀.historyDrive (fun _ => d) i w) ⊆
+          (W : Set (WholeState n K τ → ℝ)))) ∧
     ((∀ (I : StrictlyPositiveCoupling (K × DelayWindow τ)) (S : Finset (K × DelayWindow τ)),
         ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : FieldHistoryState K τ, I.eval φ = Φ (fun s => φ s.1)) ∧
       (∀ (I : StrictlyPositiveCoupling K) (S : Finset K),
-        ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : C(K, ℝ), I.eval φ = Φ (fun s => φ s.1))) ∧
-    (∀ (L_lag N : ℕ) {α : Type*} (T : WholeState n K τ → α), Function.Injective T →
-      ¬ ∃ (P : WholeState n K τ →ₗ[ℝ] ClockedLagState L_lag N) (Φ : ClockedLagState L_lag N → α),
-        ∀ s : WholeState n K τ, T s = Φ (P s)) := by
+        ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : C(K, ℝ), I.eval φ = Φ (fun s => φ s.1)) ∧
+      (∀ (L_lag N : ℕ) {α : Type*} (T : WholeState n K τ → α), Function.Injective T →
+        ¬ ∃ (P : WholeState n K τ →ₗ[ℝ] ClockedLagState L_lag N) (Φ : ClockedLagState L_lag N → α),
+          ∀ s : WholeState n K τ, T s = Φ (P s))) := by
   have : Infinite (K × DelayWindow τ) := infinite_prod_delayWindow hτ
-  exact ⟨⟨(FieldOscillators.wholeState_infinite_dimensional n (K := K) hτ).1,
-      (FieldOscillators.wholeState_infinite_dimensional n (K := K) hτ).2,
-      (edgeDelayState_infinite_dimensional hn hτ).1,
-      (fieldHistoryState_infinite_dimensional (K := K) hτ).1⟩,
+  obtain ⟨p⟩ := (inferInstance : Nonempty K)
+  let i0 : Fin n := ⟨0, by omega⟩
+  let i1 : Fin n := ⟨1, by omega⟩
+  have h01 : i0 ≠ i1 := by simp [i0, i1, Fin.ext_iff]
+  let d0 : DelayWindow τ := ⟨0, Set.right_mem_Icc.mpr (by linarith)⟩
+  let S₀ : FieldOscillatorSystem n τ K :=
+    { graph := { weight := fun j k => if j = i0 ∧ k = i1 then 1 else 0
+                 delay := fun _ _ => d0 }
+      emb := ⟨fun _ => p, fun _ _ => p⟩
+      kernel := L.kernel
+      omega := fun _ => 0
+      somaCurrent := fun x => (Real.sin x) ^ 2
+      synCurrent := fun x _ => (Real.sin x) ^ 2
+      synDrive := fun x y => Real.sin (y - x)
+      backAction := fun φ θ_i => φ + (1 + (Real.sin θ_i) ^ 2) * φ ^ 2 }
+  have hfield_nz : S₀.kernel (S₀.emb.unitPos i0, S₀.emb.edgePos i0 i1) *
+      (S₀.graph.weight i0 i1 * S₀.synCurrent (Real.pi / 2) 0) ≠ 0 := by
+    simp only [S₀, Real.sin_pi_div_two, one_pow, mul_one, and_self, ↓reduceIte]
+    exact (hG_pos _ _).ne'
+  have hdrive_nz : S₀.backAction (S₀.kernel (S₀.emb.unitPos i0, S₀.emb.edgePos i0 i1) *
+      (S₀.graph.weight i0 i1 * S₀.synCurrent (Real.pi / 2) 0)) 0 ≠ 0 := by
+    simp only [S₀, Real.sin_pi_div_two, Real.sin_zero, one_pow, mul_one, and_self, ↓reduceIte]
+    have hg : 0 < L.kernel (p, p) := hG_pos p p
+    have hpos : 0 < L.kernel (p, p) + (1 + (0 : ℝ) ^ 2) * L.kernel (p, p) ^ 2 := by positivity
+    exact hpos.ne'
+  have hcd := continuum_delay_drive_and_field_linearIndependent hτ S₀ h01 rfl
+    (by simp [S₀, Real.sin_zero]) (by simp [S₀, Real.sin_zero])
+    (by simp [S₀, Real.sin_zero]) (by simp [S₀, Real.sin_zero])
+    hfield_nz hdrive_nz
+  have hhl := continuum_fieldLag_historyDrive_linearIndependent hτ S₀ i0 rfl
+    (by simp [S₀, Real.sin_zero]) (by simp [S₀, Real.sin_zero]) (b := 1)
+    (by simp [S₀, Real.sin_zero])
+  exact ⟨generatedField_range_finrank_le L.kernel L.graph L.emb,
+    ⟨(FieldOscillators.wholeState_infinite_dimensional n (K := K) hτ).1,
+     (FieldOscillators.wholeState_infinite_dimensional n (K := K) hτ).2,
+     (edgeDelayState_infinite_dimensional (by omega) hτ).1,
+     (fieldHistoryState_infinite_dimensional (K := K) hτ).1⟩,
+    generatedFieldHistory_range_infinite_dimensional hτ L.kernel L.graph L.emb
+      (j₀ := i0) (y₀ := p) (hG_pos _ _).ne',
+    ⟨ofOscillatorSystem S₀, i0, i0, i1, rfl, hcd.2.2.1, hhl.2⟩,
     ⟨fun I S => no_finite_grid_determines_coupling I S,
-     fun I S => no_finite_grid_determines_coupling I S⟩,
-    fun L_lag N α T hT => no_clocked_stack_factors_wholeState_drive hτ hT⟩
+     fun I S => no_finite_grid_determines_coupling I S,
+     fun L_lag N α T hT => no_clocked_stack_factors_wholeState_drive hτ hT⟩⟩
 
 /-- Conjunction of all six abstract theorems for an `EmbeddedFieldLoop`. -/
 def AllLoopTheorems {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) : Prop :=
-  -- (1) The graph produces the field
-  (∀ θ y, L.field θ = L.sourceMap (L.activity θ) ∧
-    L.field θ y =
-      (∑ j : Fin n, L.kernel (y, L.emb.unitPos j) * L.unitSource (θ j)) +
-      (∑ j : Fin n, ∑ k : Fin n,
-        L.kernel (y, L.emb.edgePos j k) * (L.graph.weight j k * L.edgeSource (θ j) (θ k)))) ∧
-  -- (2) The embedding matters
+  -- (1) Field generation by definition + finite-rank instantaneous image (≤ n + n²)
+  ((∀ θ y, L.field θ = L.sourceMap (L.activity θ) ∧
+      L.field θ y =
+        (∑ j : Fin n, L.kernel (y, L.emb.unitPos j) * L.unitSource (θ j)) +
+        (∑ j : Fin n, ∑ k : Fin n,
+          L.kernel (y, L.emb.edgePos j k) * (L.graph.weight j k * L.edgeSource (θ j) (θ k)))) ∧
+    FiniteDimensional ℝ (LinearMap.range L.sourceMap) ∧
+    Module.finrank ℝ (LinearMap.range L.sourceMap) ≤ n + n ^ 2) ∧
+  -- (2) The embedding changes φ (zero-edge-current witness)
   ((∃ (emb₁ emb₂ : SpatialEmbedding n K) (act : GraphActivity n),
-      emb₁ ≠ emb₂ ∧
+      emb₁ ≠ emb₂ ∧ act.2 = (fun _ _ => 0) ∧
       generatedField L.kernel L.graph emb₁ act ≠ generatedField L.kernel L.graph emb₂ act) ∧
     ¬ ∃ Φ : WiringGraph n τ → GraphActivity n → C(K, ℝ),
       ∀ (emb : SpatialEmbedding n K) (g : WiringGraph n τ) (act : GraphActivity n),
         Φ g act = generatedField L.kernel g emb act) ∧
-  -- (3) The field couples what the graph does not
+  -- (3) Corollary: positive kernel and monotone F change instantaneous drive on every non-edge
   (∀ j i : Fin n, j ≠ i → ¬ HasEdge L.graph j i →
     ¬ LoopGraphOnlyCoupled L j i ∧ LoopEffectivelyCoupled L j i ∧
     (HasNoInEdges L.graph i → ¬ HasDirectedPath L.graph j i)) ∧
-  -- (4) The loop has three-way, triangle-invariant relations
-  ((∀ i : Fin n, IsPairwiseDrive i (L.graphOnlyDrive i)) ∧
-    (∀ i : Fin n, ¬ IsPairwiseDrive i (L.drive i)) ∧
-    ((∀ e₁ e₂ e₃ : Fin n × Fin n,
-        e₁.1 ≠ e₁.2 → e₂.1 ≠ e₂.2 → e₃.1 ≠ e₃.2 →
-        ((∀ θ δ : Fin n → ℝ,
-            threeWayPhaseProd (phaseRatio (fun m => θ m + δ m)).1 e₁ e₂ e₃ =
-              threeWayPhaseProd (phaseRatio θ).1 e₁ e₂ e₃) ↔
-          IsClosedTriangle e₁ e₂ e₃)) ∧
-      (∀ p q : Fin n, p ≠ q →
-        ¬ ShiftInvariant (fun X : NonzeroPairData (Fin n) ℂ => X.1 p q)))) ∧
-  -- (5) The connectome underdetermines the whole
-  (¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → ℝ),
-    ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.drive) ∧
-  -- (6) The state is infinite-dimensional
+  -- (4) Genuine three-body drive: linear field Δ = 0, graph-only is star-pairwise,
+  --     nonconstant-gain quadratic loop refutes all-pairs pairwise models
+  ((∀ i : Fin n, IsStarPairwiseDrive i (L.graphOnlyDrive i)) ∧
+    (∀ (j k : Fin n) (_ : j ≠ k) (a a' b b' : ℝ) (θ₀ : Fin n → ℝ) (y : K),
+      FieldOscillators.mixedSecondDiff j k a a' b b' θ₀ (fun θ => L.field θ y) = 0) ∧
+    (∀ i : Fin n, ¬ IsAllPairsDrive (L.drive i) ∧ ¬ IsAllPairsOrderedDrive i (L.drive i))) ∧
+  -- (5) Drive sensitivity to embedding, F, and delays + distinct connectomes share drive
+  ((¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.delayedDrive) ∧
+    (¬ ∃ Φ : (Fin n → Fin n → ℝ) → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
+      ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph.weight = M.delayedDrive) ∧
+    (∃ M₁ M₂ : EmbeddedFieldLoop n τ K,
+      M₁.graph ≠ M₂.graph ∧ M₁.graph.weight ≠ M₂.graph.weight ∧
+      M₁.kernel = L.kernel ∧ M₂.kernel = L.kernel ∧ M₁.drive = M₂.drive)) ∧
+  -- (6) WholeState, generatedFieldHistory, and continuum-delay delayedDrive are not in any
+  --     finite-dimensional subspace
   (¬ FiniteDimensional ℝ (WholeState n K τ) ∧
    Cardinal.aleph0 < Module.rank ℝ (WholeState n K τ) ∧
-   (∀ (I : StrictlyPositiveCoupling (K × DelayWindow τ)) (S : Finset (K × DelayWindow τ)),
-     ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ φ : FieldHistoryState K τ, I.eval φ = Φ (fun s => φ s.1)))
+   (∀ W : Submodule ℝ (FieldHistoryState K τ), FiniteDimensional ℝ W →
+     ¬ ((LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb) : Set (FieldHistoryState K τ)) ⊆
+       (W : Set (FieldHistoryState K τ)))) ∧
+   (∃ (M₀ : EmbeddedFieldLoop n τ K) (i j₀ k₀ : Fin n),
+     M₀.kernel = L.kernel ∧
+     ∀ W : Submodule ℝ (EdgeDelayState n τ → ℝ), FiniteDimensional ℝ W →
+       ¬ Set.range (fun d : DelayWindow τ => fun h : EdgeDelayState n τ =>
+           (M₀.withEdgeDelay j₀ k₀ d).delayedDrive i 0 h) ⊆
+         (W : Set (EdgeDelayState n τ → ℝ))))
 
 /-- **Unified Inheritance Theorem (`EmbeddedFieldLoop.all_theorems`):**
 Any concrete instance `L : EmbeddedFieldLoop n τ K` over a compact Hausdorff infinite continuum `K`
@@ -505,11 +718,11 @@ theorem EmbeddedFieldLoop.all_theorems {n : ℕ} {τ : ℝ} {K : Type*}
     [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
     (L : EmbeddedFieldLoop n τ K) (hL : AdmissibleLoop L) :
     AllLoopTheorems L := by
-  obtain ⟨p, q, hsep⟩ := hL.hG_sep
+  obtain ⟨p, q, hG_lt⟩ := hL.hG_sep
   obtain ⟨a, b, hs_lt⟩ := hL.hs_nontriv
-  obtain ⟨α, β, hF_quad, hα_nn, hβ_pos⟩ := hL.hF_quad
-  have h1 : ∀ θ y, _ := fun θ y => L.graph_produces_field θ y
-  have h2 := L.embedding_matters (by have := hL.hn; omega) hL.hτ ⟨p, hsep⟩
+  obtain ⟨α, β, hF_quad, hα_nn, hβ_pos, _⟩ := hL.hF_quad
+  have h1_rank := generatedField_range_finrank_le L.kernel L.graph L.emb
+  have h2 := L.embedding_matters (by have := hL.hn; omega) hL.hτ ⟨p, ne_of_gt hG_lt⟩
   have hF_mono : ∀ u v θ_i : ℝ, 0 ≤ u → u < v → L.backAction u θ_i < L.backAction v θ_i := by
     intro u v θ_i hu huv
     rw [hF_quad]
@@ -522,13 +735,17 @@ theorem EmbeddedFieldLoop.all_theorems {n : ℕ} {τ : ℝ} {K : Type*}
   have h3 : ∀ j i : Fin n, j ≠ i → ¬ HasEdge L.graph j i → _ := fun j i hji hno =>
     L.field_couples_non_edge hji hno hL.hW_nn (fun y z => (hL.hG_pos y z).le)
       (hL.hG_pos _ _) hL.hpre hL.hs_nn hs_lt hF_mono
-  have h4 := L.loop_three_way_triangle_invariant hL
-  have h5 := L.connectome_underdetermines_whole (by have := hL.hn; omega) hsep
-    (hL.hG_pos _ _).ne'
-  have : Infinite (K × DelayWindow τ) := infinite_prod_delayWindow hL.hτ
-  have h6_dim := FieldOscillators.wholeState_infinite_dimensional n (K := K) hL.hτ
-  exact ⟨h1, h2, h3, ⟨h4.1, h4.2.2.1, h4.2.2.2⟩, h5.2.2,
-    ⟨h6_dim.1, h6_dim.2, fun I S => no_finite_grid_determines_coupling I S⟩⟩
+  have h4 := L.loop_three_way_relations hL
+  have h5 := L.drive_sensitivity_and_connectome_equivalence (by have := hL.hn; omega) hL.hτ
+    hL.hG_pos hL.hG_symm hL.hG_diag hG_lt
+  have h6 := L.whole_state_infinite_dimensional.{_, 0} (by have := hL.hn; omega) hL.hτ hL.hG_pos
+  obtain ⟨M₀, i, j₀, k₀, hMk, hcd, _⟩ := h6.2.2.2.1
+  exact ⟨⟨fun θ y => ⟨rfl, generatedField_apply L.kernel L.graph L.emb (L.activity θ) y⟩,
+      h1_rank.1, h1_rank.2⟩,
+    h2, h3,
+    ⟨h4.1, h4.2.1, h4.2.2.2⟩,
+    ⟨h5.2.2.2.2.2.1, h5.2.2.2.2.2.2, h5.2.2.2.1⟩,
+    ⟨h6.2.1.1, h6.2.1.2.1, h6.2.2.1.2.2, ⟨M₀, i, j₀, k₀, hMk, hcd⟩⟩⟩
 
 /-! ## Section 3: Four Concrete Model Instances (Brain, Chromosome, Vesicle Array, Turbulence) -/
 
@@ -569,6 +786,12 @@ private theorem patchSqDist_self {d : ℕ} {a b : Fin d → ℝ}
     (y : SpatialPatch d a b) : patchSqDist d a b (y, y) = 0 := by
   simp [patchSqDist]
 
+private theorem patchSqDist_symm {d : ℕ} {a b : Fin d → ℝ}
+    (y z : SpatialPatch d a b) : patchSqDist d a b (y, z) = patchSqDist d a b (z, y) := by
+  change ∑ r : Fin d, (y.1 r - z.1 r) ^ 2 = ∑ r : Fin d, (z.1 r - y.1 r) ^ 2
+  refine Finset.sum_congr rfl fun r _ => ?_
+  ring
+
 private theorem patchSqDist_pos_of_ne {d : ℕ} {a b : Fin d → ℝ}
     {y z : SpatialPatch d a b} (hne : y ≠ z) : 0 < patchSqDist d a b (y, z) := by
   have hex : ∃ r : Fin d, y.1 r ≠ z.1 r := by
@@ -603,22 +826,39 @@ theorem screenedElectrostaticKernel_pos {d : ℕ} {a b : Fin d → ℝ} (κ : �
   have hnn := patchSqDist_nonneg y z
   positivity
 
-theorem screenedElectrostaticKernel_separates {d : ℕ} {a b : Fin d → ℝ} {κ : ℝ} (hκ : 0 ≤ κ)
+theorem screenedElectrostaticKernel_symm {d : ℕ} {a b : Fin d → ℝ} (κ : ℝ)
+    (y z : SpatialPatch d a b) :
+    screenedElectrostaticKernel d a b κ (y, z) = screenedElectrostaticKernel d a b κ (z, y) := by
+  change Real.exp (-κ * patchSqDist d a b (y, z)) / (1 + patchSqDist d a b (y, z)) =
+    Real.exp (-κ * patchSqDist d a b (z, y)) / (1 + patchSqDist d a b (z, y))
+  rw [patchSqDist_symm]
+
+theorem screenedElectrostaticKernel_diag {d : ℕ} {a b : Fin d → ℝ} (κ : ℝ)
+    (y z : SpatialPatch d a b) :
+    screenedElectrostaticKernel d a b κ (y, y) = screenedElectrostaticKernel d a b κ (z, z) := by
+  change Real.exp (-κ * patchSqDist d a b (y, y)) / (1 + patchSqDist d a b (y, y)) =
+    Real.exp (-κ * patchSqDist d a b (z, z)) / (1 + patchSqDist d a b (z, z))
+  simp [patchSqDist_self]
+
+theorem screenedElectrostaticKernel_lt_diag {d : ℕ} {a b : Fin d → ℝ} {κ : ℝ} (hκ : 0 ≤ κ)
     {p q : SpatialPatch d a b} (hne : p ≠ q) :
-    screenedElectrostaticKernel d a b κ (p, p) ≠ screenedElectrostaticKernel d a b κ (p, q) := by
+    screenedElectrostaticKernel d a b κ (p, q) < screenedElectrostaticKernel d a b κ (p, p) := by
   have hself : screenedElectrostaticKernel d a b κ (p, p) = 1 := by
     change Real.exp (-κ * patchSqDist d a b (p, p)) / (1 + patchSqDist d a b (p, p)) = 1
     simp [patchSqDist_self]
   rw [hself]
-  change (1 : ℝ) ≠ Real.exp (-κ * patchSqDist d a b (p, q)) / (1 + patchSqDist d a b (p, q))
+  change Real.exp (-κ * patchSqDist d a b (p, q)) / (1 + patchSqDist d a b (p, q)) < 1
   have hpos := patchSqDist_pos_of_ne hne
   have hexp_le : Real.exp (-κ * patchSqDist d a b (p, q)) ≤ 1 := by
     rw [Real.exp_le_one_iff]
     nlinarith
-  have hlt : Real.exp (-κ * patchSqDist d a b (p, q)) / (1 + patchSqDist d a b (p, q)) < 1 := by
-    rw [div_lt_one (by linarith)]
-    linarith
-  exact ne_of_gt hlt
+  rw [div_lt_one (by linarith)]
+  linarith
+
+theorem screenedElectrostaticKernel_separates {d : ℕ} {a b : Fin d → ℝ} {κ : ℝ} (hκ : 0 ≤ κ)
+    {p q : SpatialPatch d a b} (hne : p ≠ q) :
+    screenedElectrostaticKernel d a b κ (p, p) ≠ screenedElectrostaticKernel d a b κ (p, q) :=
+  ne_of_gt (screenedElectrostaticKernel_lt_diag hκ hne)
 
 /-- Regularized diffusive Ca²⁺ / membrane-potential spread kernel on `SpatialPatch d a b`:
 `G_λ(y, z) = 1 / (1 + λ ‖y - z‖²)` for decay constant `λ > 0`. -/
@@ -639,19 +879,34 @@ theorem calciumSpreadKernel_pos {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ} (hla
   have : 0 < 1 + lam * patchSqDist d a b (y, z) := by nlinarith
   positivity
 
-theorem calciumSpreadKernel_separates {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ} (hlam : 0 < lam)
+theorem calciumSpreadKernel_symm {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ} (hlam : 0 < lam)
+    (y z : SpatialPatch d a b) :
+    calciumSpreadKernel d a b lam hlam (y, z) = calciumSpreadKernel d a b lam hlam (z, y) := by
+  change 1 / (1 + lam * patchSqDist d a b (y, z)) = 1 / (1 + lam * patchSqDist d a b (z, y))
+  rw [patchSqDist_symm]
+
+theorem calciumSpreadKernel_diag {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ} (hlam : 0 < lam)
+    (y z : SpatialPatch d a b) :
+    calciumSpreadKernel d a b lam hlam (y, y) = calciumSpreadKernel d a b lam hlam (z, z) := by
+  change 1 / (1 + lam * patchSqDist d a b (y, y)) = 1 / (1 + lam * patchSqDist d a b (z, z))
+  simp [patchSqDist_self]
+
+theorem calciumSpreadKernel_lt_diag {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ} (hlam : 0 < lam)
     {p q : SpatialPatch d a b} (hne : p ≠ q) :
-    calciumSpreadKernel d a b lam hlam (p, p) ≠ calciumSpreadKernel d a b lam hlam (p, q) := by
+    calciumSpreadKernel d a b lam hlam (p, q) < calciumSpreadKernel d a b lam hlam (p, p) := by
   have hself : calciumSpreadKernel d a b lam hlam (p, p) = 1 := by
     change 1 / (1 + lam * patchSqDist d a b (p, p)) = 1
     simp [patchSqDist_self]
   rw [hself]
-  change (1 : ℝ) ≠ 1 / (1 + lam * patchSqDist d a b (p, q))
+  change 1 / (1 + lam * patchSqDist d a b (p, q)) < 1
   have hpos := patchSqDist_pos_of_ne hne
-  have hlt : 1 / (1 + lam * patchSqDist d a b (p, q)) < 1 := by
-    rw [div_lt_one (by nlinarith)]
-    nlinarith
-  exact ne_of_gt hlt
+  rw [div_lt_one (by nlinarith)]
+  nlinarith
+
+theorem calciumSpreadKernel_separates {d : ℕ} {a b : Fin d → ℝ} {lam : ℝ} (hlam : 0 < lam)
+    {p q : SpatialPatch d a b} (hne : p ≠ q) :
+    calciumSpreadKernel d a b lam hlam (p, p) ≠ calciumSpreadKernel d a b lam hlam (p, q) :=
+  ne_of_gt (calciumSpreadKernel_lt_diag hlam hne)
 
 /-- Regularized 3D Biot–Savart inverse-square velocity kernel on `SpatialPatch d a b` with
 vortex core radius `δ > 0`: `G_BS(y, z) = 1 / (δ² + ‖y - z‖²)`. -/
@@ -673,19 +928,34 @@ theorem biotSavartKernel_pos {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0
   have : 0 < δ ^ 2 + patchSqDist d a b (y, z) := by linarith
   positivity
 
-theorem biotSavartKernel_separates {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+theorem biotSavartKernel_symm {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (y z : SpatialPatch d a b) :
+    biotSavartKernel d a b δ hδ (y, z) = biotSavartKernel d a b δ hδ (z, y) := by
+  change 1 / (δ ^ 2 + patchSqDist d a b (y, z)) = 1 / (δ ^ 2 + patchSqDist d a b (z, y))
+  rw [patchSqDist_symm]
+
+theorem biotSavartKernel_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (y z : SpatialPatch d a b) :
+    biotSavartKernel d a b δ hδ (y, y) = biotSavartKernel d a b δ hδ (z, z) := by
+  change 1 / (δ ^ 2 + patchSqDist d a b (y, y)) = 1 / (δ ^ 2 + patchSqDist d a b (z, z))
+  simp [patchSqDist_self]
+
+theorem biotSavartKernel_lt_diag {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
     {p q : SpatialPatch d a b} (hne : p ≠ q) :
-    biotSavartKernel d a b δ hδ (p, p) ≠ biotSavartKernel d a b δ hδ (p, q) := by
+    biotSavartKernel d a b δ hδ (p, q) < biotSavartKernel d a b δ hδ (p, p) := by
   have hself : biotSavartKernel d a b δ hδ (p, p) = 1 / δ ^ 2 := by
     change 1 / (δ ^ 2 + patchSqDist d a b (p, p)) = 1 / δ ^ 2
     simp [patchSqDist_self]
   rw [hself]
-  change 1 / δ ^ 2 ≠ 1 / (δ ^ 2 + patchSqDist d a b (p, q))
+  change 1 / (δ ^ 2 + patchSqDist d a b (p, q)) < 1 / δ ^ 2
   have hpos := patchSqDist_pos_of_ne hne
   have hδ2 : 0 < δ ^ 2 := sq_pos_of_pos hδ
-  have hlt : 1 / (δ ^ 2 + patchSqDist d a b (p, q)) < 1 / δ ^ 2 :=
-    one_div_lt_one_div_of_lt hδ2 (by linarith)
-  exact ne_of_gt hlt
+  exact one_div_lt_one_div_of_lt hδ2 (by linarith)
+
+theorem biotSavartKernel_separates {d : ℕ} {a b : Fin d → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    {p q : SpatialPatch d a b} (hne : p ≠ q) :
+    biotSavartKernel d a b δ hδ (p, p) ≠ biotSavartKernel d a b δ hδ (p, q) :=
+  ne_of_gt (biotSavartKernel_lt_diag hδ hne)
 
 /-- Helper polymer backbone + loop-contact wiring graph on `n` loci: adjacent backbone edges
 `j → j + 1` carry weight `backboneW ≥ 0`, plus optional architectural loop weights `loopW j i ≥ 0`. -/
@@ -702,8 +972,9 @@ def polymerLoopGraph (n : ℕ) {τ : ℝ} (backboneW : ℝ) (loopW : Fin n → F
 - **Field:** extracellular ephaptic potential `φ ∈ C(SpatialPatch d a b, ℝ)` linearly sourced by
   somatic and presynaptic transmembrane currents `s(θ) = (sin θ)²` through the regularized
   distance-decaying kernel `ephapticKernel d a b (y, z) = 1 / (1 + ‖y - z‖²)`.
-- **Back-action:** nonlinear subthreshold/threshold ephaptic modulation
-  `F(φ, θ_i) = α_e φ + β_e φ²` (`α_e ≥ 0, β_e > 0`) read at each neuron's somatic location. -/
+- **Back-action:** phase-modulated nonlinear subthreshold/threshold ephaptic modulation
+  `F(φ, θ_i) = α_e φ + β_e * (1 + (sin θ_i)²) * φ²` (`α_e ≥ 0, β_e > 0`, nonconstant gain in
+  `θ_i`) read at each neuron's somatic location. -/
 noncomputable def brainLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
     (g : WiringGraph n τ) (emb : SpatialEmbedding n (SpatialPatch d a b))
     (omega : Fin n → ℝ) (α_e β_e : ℝ) :
@@ -715,7 +986,7 @@ noncomputable def brainLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
   unitSource := fun θ => (Real.sin θ) ^ 2
   edgeSource := fun θ _ => (Real.sin θ) ^ 2
   directCoupling := fun θ_i θ_j => Real.sin (θ_j - θ_i)
-  backAction := fun φ _ => α_e * φ + β_e * φ ^ 2
+  backAction := fun φ θ_i => α_e * φ + β_e * (1 + (Real.sin θ_i) ^ 2) * φ ^ 2
 
 theorem brainLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
@@ -728,11 +999,24 @@ theorem brainLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ
   exact
     { hn := hn, hτ := hτ, hW_nn := hW
       hG_pos := fun y z => ephapticKernel_pos y z
-      hG_sep := ⟨p, q, ephapticKernel_separates hpq⟩
+      hG_symm := fun y z => ephapticKernel_symm y z
+      hG_diag := fun y z => by
+        change ephapticKernel d a b (y, y) = ephapticKernel d a b (z, z)
+        rw [ephapticKernel_self, ephapticKernel_self]
+      hG_sep := ⟨p, q, by
+        change ephapticKernel d a b (p, q) < ephapticKernel d a b (p, p)
+        rw [ephapticKernel_self]
+        exact ephapticKernel_lt_one_of_ne hpq⟩
       hpre := rfl
       hs_nn := fun x => sq_nonneg _
       hs_nontriv := ⟨0, Real.pi / 2, by simp [brainLoop, Real.sin_zero, Real.sin_pi_div_two]⟩
-      hF_quad := ⟨fun _ => α_e, fun _ => β_e, rfl, fun _ => hα, fun _ => hβ⟩ }
+      hF_quad := ⟨fun _ => α_e, fun θ_i => β_e * (1 + (Real.sin θ_i) ^ 2), rfl,
+        fun _ => hα,
+        fun θ_i => mul_pos hβ (by positivity),
+        ⟨0, Real.pi / 2, by
+          simp only [Real.sin_zero, Real.sin_pi_div_two]
+          intro h
+          linarith⟩⟩ }
 
 /-- **Brain inherits every abstract theorem by a one-line application.** -/
 theorem brainLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
@@ -756,8 +1040,9 @@ theorem brainLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : �
 - **Field:** continuous counterion / electrostatic field `φ ∈ C(SpatialPatch d a b, ℝ)` sourced
   linearly by locus charge activity `s(θ) = 1 / (1 + exp(-θ))` through the regularized screened
   kernel `screenedElectrostaticKernel d a b κ (y, z) = exp(-κ ‖y - z‖²) / (1 + ‖y - z‖²)` (`κ ≥ 0`).
-- **Back-action:** nonlinear electrostatic compaction / accessibility response
-  `F(φ, θ_i) = α_c φ + β_c φ²` (`α_c ≥ 0, β_c > 0`) evaluated at each locus's 3D position. -/
+- **Back-action:** accessibility-gated nonlinear electrostatic compaction response
+  `F(φ, x_i) = α_c φ + β_c * (1 + 1 / (1 + exp(-x_i))) * φ²` (`α_c ≥ 0, β_c > 0`, nonconstant
+  gain in `x_i`) evaluated at each locus's 3D position. -/
 noncomputable def chromosomeLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
     (g : WiringGraph n τ) (emb : SpatialEmbedding n (SpatialPatch d a b))
     (κ : ℝ) (intrinsic : Fin n → ℝ) (α_c β_c : ℝ) :
@@ -769,7 +1054,7 @@ noncomputable def chromosomeLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
   unitSource := fun x => 1 / (1 + Real.exp (-x))
   edgeSource := fun x _ => 1 / (1 + Real.exp (-x))
   directCoupling := fun x_i x_j => x_j - x_i
-  backAction := fun φ _ => α_c * φ + β_c * φ ^ 2
+  backAction := fun φ x_i => α_c * φ + β_c * (1 + 1 / (1 + Real.exp (-x_i))) * φ ^ 2
 
 theorem chromosomeLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
@@ -779,19 +1064,24 @@ theorem chromosomeLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ 
     AdmissibleLoop (chromosomeLoop g emb κ intrinsic α_c β_c) := by
   have : Infinite (SpatialPatch d a b) := infinite_spatialPatch hd hab
   obtain ⟨p, q, hpq⟩ := exists_pair_ne (SpatialPatch d a b)
+  have hsig_lt : (1 : ℝ) / (1 + Real.exp (-0)) < 1 / (1 + Real.exp (-1)) := by
+    have hlt : Real.exp (-1) < Real.exp (-0) := Real.exp_lt_exp.mpr (by norm_num)
+    exact one_div_lt_one_div_of_lt (by positivity) (by linarith)
   exact
     { hn := hn, hτ := hτ, hW_nn := hW
       hG_pos := fun y z => screenedElectrostaticKernel_pos κ y z
-      hG_sep := ⟨p, q, screenedElectrostaticKernel_separates hκ hpq⟩
+      hG_symm := fun y z => screenedElectrostaticKernel_symm κ y z
+      hG_diag := fun y z => screenedElectrostaticKernel_diag κ y z
+      hG_sep := ⟨p, q, screenedElectrostaticKernel_lt_diag hκ hpq⟩
       hpre := rfl
       hs_nn := fun x => by
         change 0 ≤ 1 / (1 + Real.exp (-x))
         positivity
-      hs_nontriv := ⟨0, 1, by
-        change 1 / (1 + Real.exp (-0)) < 1 / (1 + Real.exp (-1))
-        have hlt : Real.exp (-1) < Real.exp (-0) := Real.exp_lt_exp.mpr (by norm_num)
-        exact one_div_lt_one_div_of_lt (by positivity) (by linarith)⟩
-      hF_quad := ⟨fun _ => α_c, fun _ => β_c, rfl, fun _ => hα, fun _ => hβ⟩ }
+      hs_nontriv := ⟨0, 1, hsig_lt⟩
+      hF_quad := ⟨fun _ => α_c, fun x_i => β_c * (1 + 1 / (1 + Real.exp (-x_i))), rfl,
+        fun _ => hα,
+        fun x_i => mul_pos hβ (by positivity),
+        ⟨0, 1, ne_of_lt (mul_lt_mul_of_pos_left (by linarith) hβ)⟩⟩ }
 
 /-- **Chromosome inherits every abstract theorem by a one-line application.** -/
 theorem chromosomeLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
@@ -813,8 +1103,9 @@ theorem chromosomeLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {�
 - **Field:** continuous local Ca²⁺ / membrane-potential field `φ ∈ C(SpatialPatch d a b, ℝ)`
   sourced linearly by saturating vesicle release activity `s(v) = v² / (1 + v²)` through the
   regularized spread kernel `calciumSpreadKernel d a b lam hlam (y, z) = 1 / (1 + lam ‖y - z‖²)`.
-- **Back-action:** cooperative nonlinear fusion back-action `F(φ, v_i) = α_v φ + β_v φ²`
-  (`α_v ≥ 0, β_v > 0`) read at each vesicle's spatial location. -/
+- **Back-action:** priming-gated cooperative nonlinear fusion back-action
+  `F(φ, v_i) = α_v φ + β_v * (1 + v_i² / (1 + v_i²)) * φ²` (`α_v ≥ 0, β_v > 0`, nonconstant
+  gain in `v_i`) read at each vesicle's spatial location. -/
 noncomputable def vesicleArrayLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
     (g : WiringGraph n τ) (emb : SpatialEmbedding n (SpatialPatch d a b))
     (lam : ℝ) (hlam : 0 < lam) (intrinsic : Fin n → ℝ) (α_v β_v : ℝ) :
@@ -826,7 +1117,7 @@ noncomputable def vesicleArrayLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
   unitSource := fun v => v ^ 2 / (1 + v ^ 2)
   edgeSource := fun v _ => v ^ 2 / (1 + v ^ 2)
   directCoupling := fun v_i v_j => v_j - v_i
-  backAction := fun φ _ => α_v * φ + β_v * φ ^ 2
+  backAction := fun φ v_i => α_v * φ + β_v * (1 + v_i ^ 2 / (1 + v_i ^ 2)) * φ ^ 2
 
 theorem vesicleArrayLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
@@ -839,7 +1130,9 @@ theorem vesicleArrayLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {�
   exact
     { hn := hn, hτ := hτ, hW_nn := hW
       hG_pos := fun y z => calciumSpreadKernel_pos hlam y z
-      hG_sep := ⟨p, q, calciumSpreadKernel_separates hlam hpq⟩
+      hG_symm := fun y z => calciumSpreadKernel_symm hlam y z
+      hG_diag := fun y z => calciumSpreadKernel_diag hlam y z
+      hG_sep := ⟨p, q, calciumSpreadKernel_lt_diag hlam hpq⟩
       hpre := rfl
       hs_nn := fun x => by
         change 0 ≤ x ^ 2 / (1 + x ^ 2)
@@ -847,7 +1140,10 @@ theorem vesicleArrayLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {�
       hs_nontriv := ⟨0, 1, by
         change (0 : ℝ) ^ 2 / (1 + 0 ^ 2) < 1 ^ 2 / (1 + 1 ^ 2)
         norm_num⟩
-      hF_quad := ⟨fun _ => α_v, fun _ => β_v, rfl, fun _ => hα, fun _ => hβ⟩ }
+      hF_quad := ⟨fun _ => α_v, fun v_i => β_v * (1 + v_i ^ 2 / (1 + v_i ^ 2)), rfl,
+        fun _ => hα,
+        fun v_i => mul_pos hβ (by positivity),
+        ⟨0, 1, ne_of_lt (mul_lt_mul_of_pos_left (by norm_num) hβ)⟩⟩ }
 
 /-- **Vesicle array inherits every abstract theorem by a one-line application.** -/
 theorem vesicleArrayLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
@@ -871,8 +1167,9 @@ Navier–Stokes or Euler PDE solutions):*
   by vortex strength `s(ω) = ω²` through the regularized 3D Biot–Savart inverse-square kernel
   `biotSavartKernel d a b δ hδ (y, z) = 1 / (δ² + ‖y - z‖²)` (core radius `δ > 0`, replacing the
   singular vector kernel `(y - z) × · / (4π ‖y - z‖³)`).
-- **Back-action:** quadratic advective / convective feedback `F(u, ω_i) = α_t u + β_t u²`
-  (`α_t ≥ 0, β_t > 0`, modelling quadratic convective advection of every vortex by the velocity
+- **Back-action:** vorticity-modulated quadratic advective feedback
+  `F(u, ω_i) = α_t u + β_t * (1 + ω_i²) * u²` (`α_t ≥ 0, β_t > 0`, nonconstant gain in `ω_i`,
+  modelling state-dependent quadratic convective advection of every vortex by the velocity
   field evaluated at its core position). -/
 noncomputable def turbulenceLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
     (g : WiringGraph n τ) (emb : SpatialEmbedding n (SpatialPatch d a b))
@@ -885,7 +1182,7 @@ noncomputable def turbulenceLoop {n d : ℕ} {τ : ℝ} {a b : Fin d → ℝ}
   unitSource := fun ω => ω ^ 2
   edgeSource := fun ω _ => ω ^ 2
   directCoupling := fun ω_i ω_j => ω_j - ω_i
-  backAction := fun u _ => α_t * u + β_t * u ^ 2
+  backAction := fun u ω_i => α_t * u + β_t * (1 + ω_i ^ 2) * u ^ 2
 
 theorem turbulenceLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
@@ -898,13 +1195,18 @@ theorem turbulenceLoop_admissible {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ 
   exact
     { hn := hn, hτ := hτ, hW_nn := hW
       hG_pos := fun y z => biotSavartKernel_pos hδ y z
-      hG_sep := ⟨p, q, biotSavartKernel_separates hδ hpq⟩
+      hG_symm := fun y z => biotSavartKernel_symm hδ y z
+      hG_diag := fun y z => biotSavartKernel_diag hδ y z
+      hG_sep := ⟨p, q, biotSavartKernel_lt_diag hδ hpq⟩
       hpre := rfl
       hs_nn := fun x => sq_nonneg _
       hs_nontriv := ⟨0, 1, by
         change (0 : ℝ) ^ 2 < 1 ^ 2
         norm_num⟩
-      hF_quad := ⟨fun _ => α_t, fun _ => β_t, rfl, fun _ => hα, fun _ => hβ⟩ }
+      hF_quad := ⟨fun _ => α_t, fun ω_i => β_t * (1 + ω_i ^ 2), rfl,
+        fun _ => hα,
+        fun ω_i => mul_pos hβ (by positivity),
+        ⟨0, 1, ne_of_lt (mul_lt_mul_of_pos_left (by norm_num) hβ)⟩⟩ }
 
 /-- **Turbulence inherits every abstract theorem by a one-line application.** -/
 theorem turbulenceLoop_all_theorems {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d) {τ : ℝ} (hτ : 0 < τ)
@@ -1121,14 +1423,29 @@ theorem SameShape.preserves_mixedSecondDiff {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ
   simp only [← liftState_update f.unitMap_inj, f.comm_drive]
   ring
 
-/-- **Preservation of irreducible three-way (non-pairwise) drives:**
-If `L₁.drive i` is not purely pairwise, then `L₂.drive (f.unitMap i)` is not purely pairwise
-either. -/
-theorem SameShape.preserves_not_isPairwiseDrive {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
+/-- **Preservation of third-order mixed difference (`mixedThirdDiff`):**
+`SameShape` transports every genuine three-body third-order mixed finite difference of the
+closed-loop drive exact up to `f.scale`. -/
+theorem SameShape.preserves_mixedThirdDiff {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
     {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
-    (f : SameShape L₁ L₂) {i : Fin n₁} (hnp : ¬ IsPairwiseDrive i (L₁.drive i)) :
-    ¬ IsPairwiseDrive (f.unitMap i) (L₂.drive (f.unitMap i)) := by
+    (f : SameShape L₁ L₂) (i j k : Fin n₁) (c c' a a' b b' : ℝ) (θ₀ : Fin n₁ → ℝ) :
+    FieldOscillators.mixedThirdDiff (f.unitMap i) (f.unitMap j) (f.unitMap k)
+        c c' a a' b b' (liftState f.unitMap f.bgState θ₀) (L₂.drive (f.unitMap i)) =
+      f.scale * FieldOscillators.mixedThirdDiff i j k c c' a a' b b' θ₀ (L₁.drive i) := by
+  unfold FieldOscillators.mixedThirdDiff
+  rw [← liftState_update f.unitMap_inj, ← liftState_update f.unitMap_inj,
+    f.preserves_mixedSecondDiff, f.preserves_mixedSecondDiff]
+  ring
+
+/-- **Preservation of non-star-pairwiseness (`¬ IsStarPairwiseDrive`):**
+If `L₁.drive i` is not star-pairwise, then `L₂.drive (f.unitMap i)` is not star-pairwise
+either. -/
+theorem SameShape.preserves_not_isStarPairwiseDrive {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
+    {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
+    {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
+    (f : SameShape L₁ L₂) {i : Fin n₁} (hnp : ¬ IsStarPairwiseDrive i (L₁.drive i)) :
+    ¬ IsStarPairwiseDrive (f.unitMap i) (L₂.drive (f.unitMap i)) := by
   classical
   intro hpair2
   apply hnp
@@ -1165,7 +1482,122 @@ theorem SameShape.preserves_not_isPairwiseDrive {n₁ n₂ : ℕ} {τ₁ τ₂ :
   have hs : f.scale ≠ 0 := f.scale_ne_zero
   field_simp
 
-/-- **Preservation of closed directed triangles and `Unification.Clocks.triangle` invariants:** -/
+/-- **Preservation of genuine three-body (non-all-pairs) drives:**
+If `L₁.drive i` is not all-pairs pairwise (`¬ IsAllPairsDrive`), then `L₂.drive (f.unitMap i)`
+is not all-pairs pairwise either. -/
+theorem SameShape.preserves_not_isAllPairsDrive {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
+    {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
+    {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
+    (f : SameShape L₁ L₂) {i : Fin n₁} (hnp : ¬ IsAllPairsDrive (L₁.drive i)) :
+    ¬ IsAllPairsDrive (L₂.drive (f.unitMap i)) := by
+  classical
+  intro hpair2
+  apply hnp
+  rcases hpair2 with ⟨g₂, hg₂⟩
+  let S : Finset (Fin n₂) := Finset.univ.image f.unitMap
+  let leftBg : Fin n₁ → ℝ → ℝ := fun p₁ x =>
+    ∑ q₂ ∈ Finset.univ \ S, g₂ (f.unitMap p₁) q₂ x (f.bgState q₂)
+  let rightBg : Fin n₁ → ℝ → ℝ := fun q₁ y =>
+    ∑ p₂ ∈ Finset.univ \ S, g₂ p₂ (f.unitMap q₁) (f.bgState p₂) y
+  let bothBg : ℝ :=
+    ∑ p₂ ∈ Finset.univ \ S, ∑ q₂ ∈ Finset.univ \ S, g₂ p₂ q₂ (f.bgState p₂) (f.bgState q₂)
+  refine ⟨fun p₁ q₁ x y =>
+      (1 / f.scale) * (g₂ (f.unitMap p₁) (f.unitMap q₁) x y +
+        (if p₁ = q₁ then leftBg p₁ x + rightBg q₁ y else 0) +
+        (if p₁ = i ∧ q₁ = i then bothBg else 0)),
+    fun θ₁ => ?_⟩
+  have hdrv := f.comm_drive i θ₁
+  rw [hg₂ (liftState f.unitMap f.bgState θ₁)] at hdrv
+  have hnot_mem : ∀ {m₂ : Fin n₂}, m₂ ∈ Finset.univ \ S → ¬ ∃ m₁ : Fin n₁, f.unitMap m₁ = m₂ := by
+    intro m₂ hm₂
+    rintro ⟨m₁, rfl⟩
+    exact (Finset.mem_sdiff.mp hm₂).2 (Finset.mem_image_of_mem f.unitMap (Finset.mem_univ m₁))
+  have hsplit :
+      (∑ p₂ : Fin n₂, ∑ q₂ : Fin n₂,
+          g₂ p₂ q₂ (liftState f.unitMap f.bgState θ₁ p₂) (liftState f.unitMap f.bgState θ₁ q₂)) =
+        (∑ p₁ : Fin n₁, ∑ q₁ : Fin n₁, g₂ (f.unitMap p₁) (f.unitMap q₁) (θ₁ p₁) (θ₁ q₁)) +
+        (∑ p₁ : Fin n₁, leftBg p₁ (θ₁ p₁)) +
+        (∑ q₁ : Fin n₁, rightBg q₁ (θ₁ q₁)) +
+        bothBg := by
+    rw [← Finset.sum_sdiff (Finset.subset_univ S)]
+    have hA :
+        (∑ p₂ ∈ S, ∑ q₂ : Fin n₂,
+            g₂ p₂ q₂ (liftState f.unitMap f.bgState θ₁ p₂) (liftState f.unitMap f.bgState θ₁ q₂)) =
+          (∑ p₁ : Fin n₁, ∑ q₁ : Fin n₁, g₂ (f.unitMap p₁) (f.unitMap q₁) (θ₁ p₁) (θ₁ q₁)) +
+          (∑ p₁ : Fin n₁, leftBg p₁ (θ₁ p₁)) := by
+      rw [Finset.sum_image (fun a _ b _ h => f.unitMap_inj h), ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun p₁ _ => ?_
+      rw [← Finset.sum_sdiff (Finset.subset_univ S), add_comm]
+      congr 1
+      · rw [Finset.sum_image (fun a _ b _ h => f.unitMap_inj h)]
+        refine Finset.sum_congr rfl fun q₁ _ => ?_
+        rw [liftState_apply_unitMap f.unitMap_inj, liftState_apply_unitMap f.unitMap_inj]
+      · refine Finset.sum_congr rfl fun q₂ hq₂ => ?_
+        rw [liftState_apply_unitMap f.unitMap_inj, liftState_apply_not_mem _ _ _ (hnot_mem hq₂)]
+    have hB :
+        (∑ p₂ ∈ Finset.univ \ S, ∑ q₂ : Fin n₂,
+            g₂ p₂ q₂ (liftState f.unitMap f.bgState θ₁ p₂) (liftState f.unitMap f.bgState θ₁ q₂)) =
+          (∑ q₁ : Fin n₁, rightBg q₁ (θ₁ q₁)) + bothBg := by
+      have hB' :
+          (∑ p₂ ∈ Finset.univ \ S, ∑ q₂ : Fin n₂,
+              g₂ p₂ q₂ (liftState f.unitMap f.bgState θ₁ p₂) (liftState f.unitMap f.bgState θ₁ q₂)) =
+            (∑ p₂ ∈ Finset.univ \ S, ∑ q₁ : Fin n₁, g₂ p₂ (f.unitMap q₁) (f.bgState p₂) (θ₁ q₁)) +
+            bothBg := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun p₂ hp₂ => ?_
+        rw [← Finset.sum_sdiff (Finset.subset_univ S), add_comm]
+        congr 1
+        · rw [Finset.sum_image (fun a _ b _ h => f.unitMap_inj h)]
+          refine Finset.sum_congr rfl fun q₁ _ => ?_
+          rw [liftState_apply_not_mem _ _ _ (hnot_mem hp₂), liftState_apply_unitMap f.unitMap_inj]
+        · refine Finset.sum_congr rfl fun q₂ hq₂ => ?_
+          rw [liftState_apply_not_mem _ _ _ (hnot_mem hp₂),
+            liftState_apply_not_mem _ _ _ (hnot_mem hq₂)]
+      rw [hB', Finset.sum_comm]
+    rw [hA, hB]
+    ring
+  rw [hsplit] at hdrv
+  have hdiag :
+      (∑ p₁ : Fin n₁, ∑ q₁ : Fin n₁, if p₁ = q₁ then leftBg p₁ (θ₁ p₁) + rightBg q₁ (θ₁ q₁) else 0) =
+        (∑ p₁ : Fin n₁, leftBg p₁ (θ₁ p₁)) + (∑ q₁ : Fin n₁, rightBg q₁ (θ₁ q₁)) := by
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.sum_add_distrib]
+  have hboth :
+      (∑ p₁ : Fin n₁, ∑ q₁ : Fin n₁, if p₁ = i ∧ q₁ = i then bothBg else 0) = bothBg := by
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro p₁ _ hp₁
+      refine Finset.sum_eq_zero fun q₁ _ => ?_
+      simp [hp₁]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+  have hsum_eq :
+      (∑ p₁ : Fin n₁, ∑ q₁ : Fin n₁,
+        (1 / f.scale) * (g₂ (f.unitMap p₁) (f.unitMap q₁) (θ₁ p₁) (θ₁ q₁) +
+          (if p₁ = q₁ then leftBg p₁ (θ₁ p₁) + rightBg q₁ (θ₁ q₁) else 0) +
+          (if p₁ = i ∧ q₁ = i then bothBg else 0))) =
+      (1 / f.scale) *
+        ((∑ p₁ : Fin n₁, ∑ q₁ : Fin n₁, g₂ (f.unitMap p₁) (f.unitMap q₁) (θ₁ p₁) (θ₁ q₁)) +
+          (∑ p₁ : Fin n₁, leftBg p₁ (θ₁ p₁)) +
+          (∑ q₁ : Fin n₁, rightBg q₁ (θ₁ q₁)) +
+          bothBg) := by
+    have hpull : ∀ p₁ : Fin n₁,
+        (∑ q₁ : Fin n₁,
+          (1 / f.scale) * (g₂ (f.unitMap p₁) (f.unitMap q₁) (θ₁ p₁) (θ₁ q₁) +
+            (if p₁ = q₁ then leftBg p₁ (θ₁ p₁) + rightBg q₁ (θ₁ q₁) else 0) +
+            (if p₁ = i ∧ q₁ = i then bothBg else 0))) =
+        (1 / f.scale) * ∑ q₁ : Fin n₁,
+          (g₂ (f.unitMap p₁) (f.unitMap q₁) (θ₁ p₁) (θ₁ q₁) +
+            (if p₁ = q₁ then leftBg p₁ (θ₁ p₁) + rightBg q₁ (θ₁ q₁) else 0) +
+            (if p₁ = i ∧ q₁ = i then bothBg else 0)) := fun p₁ => (Finset.mul_sum ..).symm
+    simp_rw [hpull, ← Finset.mul_sum, Finset.sum_add_distrib]
+    rw [hdiag, hboth]
+    ring
+  rw [hsum_eq, hdrv]
+  have hs : f.scale ≠ 0 := f.scale_ne_zero
+  field_simp
+
+/-- **Standalone algebraic compatibility with `Unification.Clocks.triangle`:**
+Because `f.unitMap` is injective and `f.edgeMap` is induced on pairs, `f` preserves closed
+directed triangles and pulls back `phaseRatio` triangle products. -/
 theorem SameShape.preserves_closedTriangle_and_invariant {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
     {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
@@ -1185,27 +1617,29 @@ theorem SameShape.preserves_closedTriangle_and_invariant {n₁ n₂ : ℕ} {τ�
   · simp [threeWayPhaseProd, phaseRatio, f.edgeMap_eq]
 
 /-- **Synthesis (`SameShape.preserves_three_way_relations`):** Every scale morphism `SameShape`
-preserves mixed second differences, non-pairwiseness (`¬ IsPairwiseDrive`), closed triangles
-(`IsClosedTriangle`), and `Unification.Clocks.triangle` invariants. -/
+preserves third-order mixed differences (`mixedThirdDiff`), genuine three-body non-pairwiseness
+(`¬ IsAllPairsDrive`), mixed second differences (`mixedSecondDiff`), and non-star-pairwiseness
+(`¬ IsStarPairwiseDrive`). -/
 theorem SameShape.preserves_three_way_relations {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
     {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
     (f : SameShape L₁ L₂) :
+    (∀ i j k c c' a a' b b' θ₀,
+      FieldOscillators.mixedThirdDiff (f.unitMap i) (f.unitMap j) (f.unitMap k)
+          c c' a a' b b' (liftState f.unitMap f.bgState θ₀) (L₂.drive (f.unitMap i)) =
+        f.scale * FieldOscillators.mixedThirdDiff i j k c c' a a' b b' θ₀ (L₁.drive i)) ∧
+    (∀ i, ¬ IsAllPairsDrive (L₁.drive i) →
+      ¬ IsAllPairsDrive (L₂.drive (f.unitMap i))) ∧
     (∀ i j k a a' b b' θ₀,
       FieldOscillators.mixedSecondDiff (f.unitMap j) (f.unitMap k) a a' b b'
           (liftState f.unitMap f.bgState θ₀) (L₂.drive (f.unitMap i)) =
         f.scale * FieldOscillators.mixedSecondDiff j k a a' b b' θ₀ (L₁.drive i)) ∧
-    (∀ i, ¬ IsPairwiseDrive i (L₁.drive i) →
-      ¬ IsPairwiseDrive (f.unitMap i) (L₂.drive (f.unitMap i))) ∧
-    (∀ e₁ e₂ e₃, IsClosedTriangle e₁ e₂ e₃ ↔
-      IsClosedTriangle (f.edgeMap e₁) (f.edgeMap e₂) (f.edgeMap e₃)) ∧
-    (∀ θ₂ i j k,
-      triangle (phaseRatio (θ₂ ∘ f.unitMap)).1 i j k =
-        triangle (phaseRatio θ₂).1 (f.unitMap i) (f.unitMap j) (f.unitMap k)) :=
-  ⟨f.preserves_mixedSecondDiff,
-   fun _ h => f.preserves_not_isPairwiseDrive h,
-   f.preserves_closedTriangle_and_invariant.1,
-   f.preserves_closedTriangle_and_invariant.2.1⟩
+    (∀ i, ¬ IsStarPairwiseDrive i (L₁.drive i) →
+      ¬ IsStarPairwiseDrive (f.unitMap i) (L₂.drive (f.unitMap i))) :=
+  ⟨f.preserves_mixedThirdDiff,
+   fun _ h => f.preserves_not_isAllPairsDrive h,
+   f.preserves_mixedSecondDiff,
+   fun _ h => f.preserves_not_isStarPairwiseDrive h⟩
 
 /-! ## Section 5: Three-Hop Loop = Matrix Multiplication (`T_n`) -/
 

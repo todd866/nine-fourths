@@ -62,17 +62,20 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
     relational `n(n-1)/2` pairwise coordinates, and additive noise vs. uncertain
     timing (Maass–Orponen / Maass–Sontag).
 11. `Unification.BitFromIt.FieldOscillators` — closed-loop graph → ephaptic
-    field → nonlinear back-action model (T1–T5): wiring + embedding generates
-    `φ ∈ C(K, ℝ)`, field couples units with no graph path, nonlinear loop creates
-    irreducible three-way terms with closed-triangle phase-shift invariance
-    (`Unification.Clocks.triangle`), connectome underdetermines the whole, and
-    `WholeState` (including edge-delay continuum) is infinite-dimensional.
+    field → nonlinear back-action model (T1–T5): embedding changes `generatedField`
+    (zero-edge-current witness), positive-kernel/monotone-`F` coupling corollary,
+    genuine three-body drive via third-order mixed difference with nonconstant gain
+    `β(θ_i)` (refuting all-pairs pairwise models; `Unification.Clocks` triangle
+    invariance kept separate), sensitivity of `delayedDrive` to embedding, `F`, and
+    conduction delays plus distinct-connectome instantaneous-drive equivalence, and
+    finite-rank (`≤ n + n²`) instantaneous field vs. infinite-dimensional field-history
+    and continuum-delay images.
 12. `Unification.BitFromIt.EmbeddedFieldLoop` — scale-free generalization of
     `FieldOscillators` with brain, chromosome, vesicle-array, and turbulence
     instances inheriting all six theorems in one line; `SameShape` morphisms
-    preserving three-way relations; three-hop loop `tr(XYZ) = T_n` and bridge
-    `P1_from_loop`; and single-point observability, Vandermonde finite-time mode
-    cap, and `P1_from_point_readout`.
+    preserving `mixedThirdDiff` and `¬ IsAllPairsDrive`; three-hop loop
+    `tr(XYZ) = T_n` and bridge `P1_from_loop`; and single-point observability,
+    Vandermonde finite-time mode cap, and `P1_from_point_readout`.
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/
