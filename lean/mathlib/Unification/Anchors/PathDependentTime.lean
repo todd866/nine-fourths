@@ -2,52 +2,52 @@ import Unification.CausalTime
 import Unification.Simultaneity
 
 /-!
-# Anchor: path-dependent record time against a measured clock shift (L2)
+# Moving-clock time dilation (Fig. 2)
 
-`Unification.CausalTime` is on main. Future causal precedence of events is
-`CausalTime.minkowskiCausalLt`. Elapsed time of one straight leg is
-`√(-Simultaneity.intervalDiff)` in the hub's signature `(-, +)` with `c = 1`.
+Chou, Hume, Rosenband and Wineland compared two optical clocks and plotted
+the fractional frequency difference of a moving Al⁺ ion against its rms speed
+(*Optical Clocks and Relativity*, Science **329**, 1630–1633 (2010),
+doi `10.1126/science.1192720`). The lowest-order shifts for the Fig. 2 inset
+lie in the interval set by `−v²/(2c²)` (PROVED). A shift in that interval
+makes two hub worldlines disagree on elapsed time (ILLUSTRATION). Reading
+that disagreement as a record ontology is a THESIS.
 
-A published clock comparison enters as explicit rational data, as hypotheses
-(data are never asserted as theorems):
+The article abstract states time dilation from relative speeds of less than
+10 meters per second. It does not print a fractional-frequency interval.
+Fig. 2 plots that difference against `v_rms = √⟨v²⟩`. The solid curve is the
+theoretical prediction. The upper-right inset is the close-up for
+`v_rms < 10` m/s. Vertical bars are statistical uncertainties; the caption
+does not print their endpoints, and the article has no data table, so no
+pointwise central value is entered.
 
-* **Chou, Hume, Rosenband, Wineland 2010** — C. W. Chou, D. B. Hume, T. Rosenband,
-  D. J. Wineland, *Optical Clocks and Relativity*, Science **329**, 1630–1633 (2010),
-  doi `10.1126/science.1192720`. The author abstract states a height change of less
-  than 1 metre and quotes no fractional interval. The fractional shift is printed in
-  the Fig. 3 caption and in the paragraph that cites Fig. 3: raising the Al–Mg clock
-  by **33 cm** produced a fractional frequency change of **`(4.1 ± 1.6) × 10⁻¹⁷`**
-  (the vertical bars are the stated statistical uncertainties). The same paragraph
-  reads that shift as a height of **`37 ± 15 cm`**, which it says agrees with the
-  known raise of 33 cm. Eq. 2 prints `δf/f₀ = g Δh / c²` with **`g ≈ 9.80 m/s²`**.
+Eq. 1 is `df/f₀ = 1/⟨γ(1 − v∥/c)⟩ − 1`. The text says that for `v/c ≪ 1`
+this is approximated by `df/f₀ ≈ −⟨v²⟩/(2c²)`. For the plotted rms speed,
+`⟨v²⟩ = v_rms²`. The identification of a reading with that expression is a
+hypothesis, not a theorem.
 
-The DOI, authors, journal, volume and pages were checked against Crossref on
-10 Dec 2026. The integers above were read from the Science article (Fig. 3 caption
-and the citing paragraph; Eq. 2 for `g`). The speed of light in the numerical
-prediction is the SI metre definition `299792458 m/s`. The article does not print
-that integer; it is the unit in Eq. 2, not a measured datum.
+Fig. 3 and Eq. 2 are the gravitational height comparison. They are out of
+scope for `minkowskiCausalLt` and `intervalDiff`, which are flat 1+1
+Minkowski structure (`c = 1`, signature `(−, +)`).
 
-**Two separate claims.**
+**Labels.**
 
-1. **Named premise, then a comparison (PROVED given that premise).** Eq. 2 is not a
-   theorem of `CausalTime`. Evaluated at the printed `g`, the printed `Δh = 0.33 m`
-   and the SI speed of light, `gΔh/c²` lies strictly inside the measured interval, so
-   the measured central shift lies in the interval of half-width `1.6 × 10⁻¹⁷` about
-   that prediction. The article's own inverted reading is the same comparison in
-   centimetres: `33` lies strictly inside `[22, 52]`.
-2. **Hub witness (PROVED).** Both the straight leg from `(0,0)` to `(10,0)` and the
-   broken legs through `(5,3)` satisfy `minkowskiCausalLt`. Their proper times are
-   `10` and `4 + 4`. The two records share their endpoints and disagree on elapsed
-   time. Every Lorentz boost preserves each leg (`boost_preserves_minkowskiCausalLt`,
-   `boost_preserves_intervalDiff`), so the disagreement survives every inertial frame.
-   The hub's incomparable σ-algebras on `Bool × Bool` are a separate fact about
-   information inclusion; they are not this witness.
+* `siLightSpeed` — DEFINITION. The SI metre. Not printed in the article.
+* `fig2_inset_shift_in_doppler_interval` — PROVED, cf. the approximation to
+  Eq. 1 and the Fig. 2 inset. Conditional on the inset speed and on that
+  approximation.
+* `straightProperTime` — DEFINITION. `√(-intervalDiff)`.
+* `fig2_records_disagree` — ILLUSTRATION. The hypotheses are the inset speed
+  and the approximation. `minkowskiCausalLt` and `intervalDiff` do not take
+  a frequency shift as a hypothesis; the events built from the shift meet
+  `minkowskiCausalLt`. Not a BRIDGE.
+* `fig2_boosted_records_disagree` — ILLUSTRATION. Same reading, after
+  `boost_preserves_minkowskiCausalLt` and `boost_preserves_intervalDiff`.
 
-**What this anchor does not show.** It does not show that the 33 cm run is an
-instance of that witness: the clocks differ in gravitational potential, and Eq. 2 is
-a named premise. It does not show that a record ontology is why the rates differ.
-Consistency of the measured shift with Eq. 2 is a bridge, not a confirmation.
-The ontological reading is not a theorem of this file.
+**Where this runs counter to the program's ontology.** The source is right
+that a clock moving at a few metres per second runs slow by the flat-space
+term `−⟨v²⟩/(2c²)`, and that the moving ion is the traveling twin. It is not
+a theorem that this rate difference is why a record disagrees with another
+record. That reading is a THESIS. The height run is a different effect.
 -/
 
 namespace Unification.Anchors.PathDependentTime
@@ -55,57 +55,32 @@ namespace Unification.Anchors.PathDependentTime
 open Unification.CausalTime
 open Unification.Simultaneity
 
-/-! ### Measured shift against the printed formula `g Δh / c²` -/
-
-/-- Local gravitational acceleration as printed in Eq. 2: `g ≈ 9.80 m/s²`. -/
-def statedGravity : ℚ := 98 / 10
-
-/-- Height raise printed in the text and in the Fig. 3 caption, in metres. -/
-def raisedHeightMetre : ℚ := 33 / 100
-
-/-- SI speed of light, the unit of Eq. 2. Not a number printed by Chou et al. -/
+/-- SI speed of light, in metres per second. The unit in the approximation
+to Eq. 1. Not a number printed by Chou et al. DEFINITION. -/
 def siLightSpeed : ℚ := 299792458
 
-/-- Eq. 2 at the printed `g` and `Δh` and the SI speed of light. Named premise. -/
-def predictedFractionalShift : ℚ :=
-  statedGravity * raisedHeightMetre / siLightSpeed ^ 2
+/-- PROVED, cf. Chou et al. 2010, the approximation to Eq. 1 and the Fig. 2
+inset `v_rms < 10` m/s. If the fractional shift is `−v²/(2c²)` at an rms
+speed in that inset, it lies strictly inside the interval bounded by the
+same expression at `10` m/s and at rest. -/
+theorem fig2_inset_shift_in_doppler_interval (δ v : ℚ)
+    (hv : 0 < v ∧ v < 10)
+    (hδ : δ = -v ^ 2 / (2 * siLightSpeed ^ 2)) :
+    -(10 : ℚ) ^ 2 / (2 * siLightSpeed ^ 2) < δ ∧ δ < 0 := by
+  subst hδ
+  have hden : (0 : ℚ) < 2 * siLightSpeed ^ 2 := by norm_num [siLightSpeed]
+  refine ⟨?_, ?_⟩
+  · have hv2 : v ^ 2 < (10 : ℚ) ^ 2 := by
+      rw [sq_lt_sq]
+      have h10 : (0 : ℚ) < 10 := by norm_num
+      simpa [abs_of_pos hv.1, abs_of_pos h10] using hv.2
+    exact div_lt_div_of_pos_right (neg_lt_neg hv2) hden
+  · have hvpos : (0 : ℚ) < v ^ 2 := sq_pos_of_pos hv.1
+    rw [neg_div]
+    exact neg_lt_zero.mpr (div_pos hvpos hden)
 
-/-- Central fractional shift `(4.1 ± 1.6) × 10⁻¹⁷` from the Fig. 3 caption. -/
-def measuredFractionalShift : ℚ := 41 / (10 ^ 18 : ℚ)
-
-/-- Stated statistical uncertainty `1.6 × 10⁻¹⁷` on that shift. -/
-def statedStatisticalUncertainty : ℚ := 16 / (10 ^ 18 : ℚ)
-
-/-- The measured central shift lies strictly inside the interval of half-width the
-stated statistical uncertainty about `gΔh/c²`. Equivalently, the prediction lies
-strictly inside the measured interval. -/
-theorem measured_shift_in_ghc2_interval :
-    predictedFractionalShift - statedStatisticalUncertainty < measuredFractionalShift ∧
-      measuredFractionalShift <
-        predictedFractionalShift + statedStatisticalUncertainty := by
-  norm_num [predictedFractionalShift, measuredFractionalShift, statedStatisticalUncertainty,
-    statedGravity, raisedHeightMetre, siLightSpeed]
-
-/-- Known raise of 33 cm, printed beside the inverted reading. -/
-def knownRaiseCm : ℚ := 33
-
-/-- Height inferred from the frequency shift: `37 ± 15 cm` (same paragraph). -/
-def inferredRaiseCm : ℚ := 37
-
-/-- Half-width of that inferred height, in centimetres. -/
-def inferredRaiseUncertaintyCm : ℚ := 15
-
-/-- The known 33 cm raise lies strictly inside the height interval `37 ± 15 cm`
-that the article reads off the measured shift. -/
-theorem known_raise_inside_inferred_interval :
-    inferredRaiseCm - inferredRaiseUncertaintyCm < knownRaiseCm ∧
-      knownRaiseCm < inferredRaiseCm + inferredRaiseUncertaintyCm := by
-  norm_num [knownRaiseCm, inferredRaiseCm, inferredRaiseUncertaintyCm]
-
-/-! ### Elapsed time along two worldlines -/
-
-/-- Proper time of one straight leg: `√(-intervalDiff)`, in the hub's signature
-`(-, +)` with `c = 1`. -/
+/-- Proper time of one straight leg: `√(-intervalDiff)`, in the hub's
+signature `(−, +)` with `c = 1`. DEFINITION. -/
 noncomputable def straightProperTime (e₁ e₂ : Event) : ℝ :=
   Real.sqrt (-intervalDiff e₁ e₂)
 
@@ -115,69 +90,120 @@ private theorem straightProperTime_sq {e₁ e₂ : Event} {t : ℝ}
   unfold straightProperTime
   rw [h, Real.sqrt_sq ht]
 
-/-- The three legs of the witness are timelike, so the square root is an elapsed time. -/
-theorem witness_legs_timelike :
-    intervalDiff (0, 0) (10, 0) < 0 ∧
-      intervalDiff (0, 0) (5, 3) < 0 ∧
-        intervalDiff (5, 3) (10, 0) < 0 := by
-  unfold intervalDiff interval
-  norm_num
-
-/-- The straight leg and both pieces of the broken leg are future-causal in the
-hub's sense (`minkowskiCausalLt`). -/
-theorem witness_legs_causal :
-    minkowskiCausalLt (0, 0) (10, 0) ∧
-      minkowskiCausalLt (0, 0) (5, 3) ∧
-        minkowskiCausalLt (5, 3) (10, 0) := by
-  unfold minkowskiCausalLt
-  norm_num
-
-/-- Witness: the straight record and the broken record share the endpoints `(0,0)`
-and `(10,0)` and disagree on elapsed proper time (`8 < 10`). -/
-theorem straight_record_exceeds_broken :
-    straightProperTime (0, 0) (5, 3) + straightProperTime (5, 3) (10, 0)
-      < straightProperTime (0, 0) (10, 0) := by
-  have h10 : straightProperTime (0, 0) (10, 0) = 10 := by
-    refine straightProperTime_sq (by norm_num) ?_
-    unfold intervalDiff interval
-    norm_num
-  have h53 : straightProperTime (0, 0) (5, 3) = 4 := by
-    refine straightProperTime_sq (by norm_num) ?_
-    unfold intervalDiff interval
-    norm_num
-  have h35 : straightProperTime (5, 3) (10, 0) = 4 := by
-    refine straightProperTime_sq (by norm_num) ?_
-    unfold intervalDiff interval
-    norm_num
-  linarith
-
-/-- A Lorentz boost preserves the proper time of every straight leg. -/
-theorem straightProperTime_boost (v : Velocity) (e₁ e₂ : Event) :
-    straightProperTime (boost v e₁) (boost v e₂) = straightProperTime e₁ e₂ := by
+private theorem straightProperTime_boost (u : Velocity) (e₁ e₂ : Event) :
+    straightProperTime (boost u e₁) (boost u e₂) = straightProperTime e₁ e₂ := by
   unfold straightProperTime
   rw [boost_preserves_intervalDiff]
 
-/-- The same two records stay future-causal and still disagree after every Lorentz boost. -/
-theorem boosted_records_disagree (v : Velocity) :
-    minkowskiCausalLt (boost v (0, 0)) (boost v (10, 0)) ∧
-      minkowskiCausalLt (boost v (0, 0)) (boost v (5, 3)) ∧
-        minkowskiCausalLt (boost v (5, 3)) (boost v (10, 0)) ∧
-          straightProperTime (boost v (0, 0)) (boost v (5, 3))
-            + straightProperTime (boost v (5, 3)) (boost v (10, 0))
-            < straightProperTime (boost v (0, 0)) (boost v (10, 0)) := by
-  have hleg := witness_legs_causal
-  refine ⟨boost_preserves_minkowskiCausalLt v hleg.1,
-    boost_preserves_minkowskiCausalLt v hleg.2.1,
-    boost_preserves_minkowskiCausalLt v hleg.2.2, ?_⟩
-  rw [straightProperTime_boost, straightProperTime_boost, straightProperTime_boost]
-  exact straight_record_exceeds_broken
+/-- ILLUSTRATION. Fig. 2 inset speed and the printed approximation, as
+hypotheses. The resting leg `(0,0) → (1,0)` and the moving leg
+`(0,0) → (1, √(-2δ))` are future-causal under `minkowskiCausalLt`.
+`intervalDiff` is strictly more negative on the resting leg, and
+`straightProperTime` is strictly shorter on the moving leg. The exact
+proper-time fraction is `√(1 − v²/c²) − 1`, not the first-order term `δ`. -/
+theorem fig2_records_disagree (δ v : ℚ) (hv : 0 < v ∧ v < 10)
+    (hδ : δ = -v ^ 2 / (2 * siLightSpeed ^ 2)) :
+    minkowskiCausalLt (0, 0) (1, 0) ∧
+      minkowskiCausalLt (0, 0) (1, Real.sqrt (-2 * (δ : ℝ))) ∧
+      intervalDiff (0, 0) (1, 0) <
+        intervalDiff (0, 0) (1, Real.sqrt (-2 * (δ : ℝ))) ∧
+      straightProperTime (0, 0) (1, Real.sqrt (-2 * (δ : ℝ))) <
+        straightProperTime (0, 0) (1, 0) := by
+  have hc0 : (siLightSpeed : ℝ) ≠ 0 := by norm_num [siLightSpeed]
+  have hβ : -2 * (δ : ℝ) = (v : ℝ) ^ 2 / (siLightSpeed : ℝ) ^ 2 := by
+    rw [hδ]
+    push_cast
+    field_simp [hc0]
+  have hβ_pos : (0 : ℝ) < -2 * (δ : ℝ) := by
+    have hv0 : (0 : ℝ) < v := by exact_mod_cast hv.1
+    have hcpos : (0 : ℝ) < siLightSpeed := by norm_num [siLightSpeed]
+    rw [hβ]
+    exact div_pos (sq_pos_of_pos hv0) (sq_pos_of_pos hcpos)
+  have hβ_lt : -2 * (δ : ℝ) < 1 := by
+    have hv10 : (v : ℝ) < 10 := by exact_mod_cast hv.2
+    have hv0 : (0 : ℝ) < v := by exact_mod_cast hv.1
+    have hcpos : (0 : ℝ) < siLightSpeed := by norm_num [siLightSpeed]
+    have h10c : (10 : ℝ) < siLightSpeed := by norm_num [siLightSpeed]
+    have hvc : (v : ℝ) < siLightSpeed := lt_trans hv10 h10c
+    have hv2 : (v : ℝ) ^ 2 < siLightSpeed ^ 2 := by
+      rw [sq_lt_sq]
+      simpa [abs_of_pos hv0, abs_of_pos hcpos] using hvc
+    rw [hβ, div_lt_one (sq_pos_of_pos hcpos)]
+    exact hv2
+  set s : ℝ := Real.sqrt (-2 * (δ : ℝ))
+  have hs_sq : s ^ 2 = -2 * (δ : ℝ) := Real.sq_sqrt (le_of_lt hβ_pos)
+  have hs_nonneg : 0 ≤ s := Real.sqrt_nonneg _
+  have hs_lt_one : s < 1 := by
+    rw [show s = Real.sqrt (-2 * (δ : ℝ)) from rfl, ← Real.sqrt_one]
+    exact Real.sqrt_lt_sqrt (le_of_lt hβ_pos) hβ_lt
+  have hrest_iv : intervalDiff (0, 0) (1, 0) = -1 := by
+    unfold intervalDiff interval
+    norm_num
+  have hmov_iv : intervalDiff (0, 0) (1, s) = -1 + s ^ 2 := by
+    unfold intervalDiff interval
+    ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold minkowskiCausalLt
+    norm_num
+  · unfold minkowskiCausalLt
+    refine ⟨by norm_num, ?_⟩
+    rw [sub_zero, abs_of_nonneg hs_nonneg, sub_zero]
+    exact le_of_lt hs_lt_one
+  · rw [hrest_iv, hmov_iv]
+    have hs_pos : 0 < s ^ 2 := by
+      rw [hs_sq]
+      exact hβ_pos
+    linarith
+  · have hτr : straightProperTime (0, 0) (1, 0) = 1 := by
+      refine straightProperTime_sq (by norm_num) ?_
+      rw [hrest_iv]
+      norm_num
+    have hone : (0 : ℝ) ≤ 1 - s ^ 2 := by
+      rw [hs_sq]
+      linarith [hβ_lt]
+    have hτm : straightProperTime (0, 0) (1, s) = Real.sqrt (1 - s ^ 2) := by
+      refine straightProperTime_sq (Real.sqrt_nonneg _) ?_
+      rw [hmov_iv]
+      have hrewrite : -(-1 + s ^ 2) = 1 - s ^ 2 := by ring
+      rw [hrewrite]
+      exact (Real.sq_sqrt hone).symm
+    have hlt_arg : 1 - s ^ 2 < 1 := by
+      have hs_pos : (0 : ℝ) < s ^ 2 := by
+        rw [hs_sq]
+        exact hβ_pos
+      linarith
+    rw [hτr, hτm]
+    have hsqrt : Real.sqrt (1 - s ^ 2) < Real.sqrt 1 :=
+      Real.sqrt_lt_sqrt hone hlt_arg
+    rw [Real.sqrt_one] at hsqrt
+    exact hsqrt
+
+/-- ILLUSTRATION. The same two Fig. 2 legs stay future-causal and still
+disagree after every Lorentz boost. `boost_preserves_minkowskiCausalLt`
+and `boost_preserves_intervalDiff` take the event order, which the inset
+shift meets, not the frequency numeral itself. -/
+theorem fig2_boosted_records_disagree (u : Velocity) (δ v : ℚ)
+    (hv : 0 < v ∧ v < 10)
+    (hδ : δ = -v ^ 2 / (2 * siLightSpeed ^ 2)) :
+    minkowskiCausalLt (boost u (0, 0)) (boost u (1, 0)) ∧
+      minkowskiCausalLt (boost u (0, 0))
+          (boost u (1, Real.sqrt (-2 * (δ : ℝ)))) ∧
+        intervalDiff (boost u (0, 0)) (boost u (1, 0)) <
+          intervalDiff (boost u (0, 0))
+            (boost u (1, Real.sqrt (-2 * (δ : ℝ)))) ∧
+          straightProperTime (boost u (0, 0))
+              (boost u (1, Real.sqrt (-2 * (δ : ℝ)))) <
+            straightProperTime (boost u (0, 0)) (boost u (1, 0)) := by
+  have h := fig2_records_disagree δ v hv hδ
+  refine ⟨boost_preserves_minkowskiCausalLt u h.1,
+    boost_preserves_minkowskiCausalLt u h.2.1, ?_, ?_⟩
+  · rw [boost_preserves_intervalDiff, boost_preserves_intervalDiff]
+    exact h.2.2.1
+  · rw [straightProperTime_boost, straightProperTime_boost]
+    exact h.2.2.2
 
 end Unification.Anchors.PathDependentTime
 
-#print axioms Unification.Anchors.PathDependentTime.measured_shift_in_ghc2_interval
-#print axioms Unification.Anchors.PathDependentTime.known_raise_inside_inferred_interval
-#print axioms Unification.Anchors.PathDependentTime.witness_legs_timelike
-#print axioms Unification.Anchors.PathDependentTime.witness_legs_causal
-#print axioms Unification.Anchors.PathDependentTime.straight_record_exceeds_broken
-#print axioms Unification.Anchors.PathDependentTime.straightProperTime_boost
-#print axioms Unification.Anchors.PathDependentTime.boosted_records_disagree
+#print axioms Unification.Anchors.PathDependentTime.fig2_inset_shift_in_doppler_interval
+#print axioms Unification.Anchors.PathDependentTime.fig2_records_disagree
+#print axioms Unification.Anchors.PathDependentTime.fig2_boosted_records_disagree

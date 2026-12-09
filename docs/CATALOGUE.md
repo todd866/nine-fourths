@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **582 files**, **14,193 theorems and lemmas**, **326,083 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **582 files**, **14,190 theorems and lemmas**, **326,109 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 366 files, 10,071 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 366 files, 10,068 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,13 +65,13 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (366 files, 10,071 theorems/lemmas, 232,738 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (366 files, 10,068 theorems/lemmas, 232,764 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
 - [`AlignmentArrow.lean`](../lean/mathlib/Unification/AlignmentArrow.lean) (35 theorems) — The Arrow of Time from Phase-Attracting Oscillators (Kuramoto Alignment) — This module formalizes how an arrow of time emerges at the oscillator cut when oscillators attract in phase.
 - [`Anchors/CollisionalDecoherence.lean`](../lean/mathlib/Unification/Anchors/CollisionalDecoherence.lean) (9 theorems) — C₇₀ fringe visibility under collisional decoherence (ILLUSTRATION) — The published fringe factor `V(p) = V₀ exp(-p / p₀)` is strictly decreasing for `p₀ > 0`, and the higher methane pressure in the Fig.
-- [`Anchors/PathDependentTime.lean`](../lean/mathlib/Unification/Anchors/PathDependentTime.lean) (8 theorems) — Anchor: path-dependent record time against a measured clock shift (L2) — `Unification.CausalTime` is on main. Future causal precedence of events is `CausalTime.minkowskiCausalLt`.
+- [`Anchors/PathDependentTime.lean`](../lean/mathlib/Unification/Anchors/PathDependentTime.lean) (5 theorems) — Moving-clock time dilation (Fig. 2) — Chou, Hume, Rosenband and Wineland compared two optical clocks and plotted the fractional frequency difference of a moving Al⁺ ion against its rms speed...
 - [`AnisotropicRecord.lean`](../lean/mathlib/Unification/AnisotropicRecord.lean) (37 theorems) — Anisotropic Records and OpenAI's Rectangular Exponent `ω(1, 1, t)` — This module models the relationship between OpenAI's upstream three-leg trilinear matrix-multiplication exponent `ω(a, b, c)` on the...
 - [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (9 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, conservation of radial flux makes r V′(r) constant between the electrodes.
 - [`Anthro/ErrorManagement.lean`](../lean/mathlib/Unification/Anthro/ErrorManagement.lean) (30 theorems) — Error Management Theory and Ecological Rationality — Decision-theoretic theorems on asymmetric error costs and frugal heuristics under stated environmental conditions, formalizing:
