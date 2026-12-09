@@ -19,8 +19,8 @@ temporal order along records, without assuming a fundamental global clock.
 ## Scope and ontological labels
 
 - **Sections 1–5:** every theorem is proved unconditionally in Lean 4.36.0 / Mathlib
-  using only standard axioms (`propext`, `Classical.choice`, `Quot.sound`), zero
-  `sorry`, zero `admit`, and zero `native_decide`. Packaging a field or an `Iff.rfl`
+  using only standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and no
+  proof shortcuts. Packaging a field or an `Iff.rfl`
   is **DEFINITION**, not a theorem: `linearOrder`, `orderEmbedding`, `lt_iff_ancestor`,
   `toCausalSet`, `ofCausalPath`, and `minkowskiFiniteCausalGraph`.
 - **Section 6 (`NAMED PREMISE`):** `MalamentTimelikeTopologyPremise` records Malament's
