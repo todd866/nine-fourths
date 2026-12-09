@@ -35,28 +35,40 @@ slope `1` above `C`, non-differentiable at `C`).
 2. **Proportional-observer inference error (`ProportionalObserver`):**
    - `inferred_value_ratio_ge`: an observer reading load as proportional to marginal value
      infers `v_k / v_i ≥ (N - C) / c_i` whenever bounded channel `i` carries positive load.
-   - `inferred_value_ratio_unbounded`: this inferred ratio exceeds any bound `B` for large `N`.
-   - `equalTrueValues_consistent_with_any_load`, `seems_irrational`: equal true marginal values
-     are globally consistent with every capacity-feasible allocation (including every
-     saturation-forced allocation), yet a proportional observer infers an arbitrarily large
-     value ratio.
+   - `tendsto_inferred_ratio_bound_atTop`: the lower bound `(N - C) / c_i` diverges to `+∞` as
+     `N → ∞`.
+   - `equalTrueValues_consistent_with_any_load`: equal true marginal values are globally
+     consistent with every capacity-feasible allocation.
+   - `seems_irrational`: for any positive bounded channel `i`, any equal true marginal values
+     (`v_k / v_i = 1`), and any ratio bound `B`, there exists a load `N > C` and a
+     capacity-saturated allocation consistent with those equal true values on which every
+     proportional observer infers a value ratio strictly greater than `B`.
 3. **Bose–Einstein condensation reading (`IdealBoseGas3D`):**
    - `IdealBoseGas3D` enters the 3D ideal Bose gas excited-state bound
-     `N_ex ≤ N (T / T_c)^(3/2)` explicitly as a **NAMED PREMISE** (structure field).
-   - `bose_ground_occupancy_ge`, `bose_condensate_pos`, `bose_condensate_fraction_ge`,
-     `bose_condensate_eq_iff_excited_saturated`, and `tendsto_bose_fraction_bound_one` derive
-     macroscopic ground-state occupation directly from the general saturation lemma (**PROVED**).
+     `N_ex ≤ N (T / T_c)^(3/2)` (`excited_cap_bound`) and `N_ex + N_0 = N`
+     (`particle_conservation`) explicitly as **NAMED PREMISE** structure fields.
+   - `IdealBoseGas3D.toChannelLoad` is a **DEFINITION** embedding the gas into `ChannelLoad 1`.
+   - `bose_ground_occupancy_ge`, `bose_condensate_pos`, `bose_condensate_fraction_ge`, and
+     `bose_condensate_eq_iff_excited_saturated` are **CONDITIONAL** on `excited_cap_bound` and
+     `particle_conservation` (derived from Section 1; equilibrium equality
+     `N_0 / N = 1 - (T / T_c)^(3/2)` holds iff `N_ex = N_c(T)`).
+   - `tendsto_bose_fraction_bound_one` is **PROVED** for the bound expression
+     `1 - (T / Tc)^(3/2) → 1` as `T → 0⁺`.
 4. **Costly-signalling reading (`SaturationSignaller`, `HandicapSpenceModel`, `ContinuousHandicap`):**
    - Imports `Unification.Signalling.Classical` (`SenderType`, `SpenceGrafen`,
      `DifferentialCost`, `separating_of_differential`, `witnessPaid`).
    - Proves threshold-linearity and the kink at `N = C` for saturation-driven display
-     investment (`saturationInvestment_threshold_linear`, `saturationInvestment_kink`).
-   - Proves the distinguishing signature (`saturation_vs_handicap_signature`,
-     `saturation_vs_continuousHandicap_signature`, `saturation_handicap_disjoint`):
-     under saturation, display investment is independent of quality at fixed `N` and has a kink
-     at `N = C`; under both the Spence–Grafen separating handicap and a continuous differential-
-     marginal-cost handicap, investment varies strictly with quality at fixed `N` and has no kink
-     at `N = C`.
+     investment (`SaturationSignaller.displayInvestment_threshold_linear`,
+     `SaturationSignaller.displayInvestment_kink`); quality-independence at fixed `N`
+     (`SaturationSignaller.displayInvestment_indep_quality`) is **DEFINITION** (`rfl`).
+   - Contrasts saturation against classical Spence–Grafen quality separation
+     (`HandicapSpenceModel.displayInvestment_varies_with_quality`,
+     `saturation_vs_handicap_signature`; `HandicapSpenceModel.displayInvestment_no_kink` is
+     merely **DEFINITION** for the static embedding, not a handicap prediction) and against a
+     stipulated quadratic differential-cost **ILLUSTRATION** (`ContinuousHandicap`,
+     `saturation_vs_continuousHandicap_signature`, with quality separation for `N ≥ 0`).
+   - Separates the two contradiction axes into `quality_indep_disjoint_separating` and
+     `kink_disjoint_differentiable`.
 -/
 
 namespace Unification.Saturation
@@ -497,9 +509,11 @@ theorem seems_irrational {m : ℕ} (cap : Fin m → ℝ) (hcap : ∀ j, 0 ≤ ca
 /-! ## Section 3: Bose–Einstein Condensation Reading -/
 
 /-- **NAMED PREMISE:** Ideal 3D Bose gas below the critical temperature `T_c`.
-The 3D Bose integral bound `N_ex ≤ N (T / T_c)^(3/2)` is entered explicitly as a
-named structure field rather than proved from statistical mechanics. All ground-state
-condensation theorems below are **PROVED** directly from Section 1. -/
+The 3D Bose integral bound `N_ex ≤ N (T / T_c)^(3/2)` (`excited_cap_bound`) and particle
+conservation `N_ex + N_0 = N` (`particle_conservation`) are entered explicitly as named
+structure fields rather than proved from statistical mechanics. The ground-state
+condensation theorems below are **CONDITIONAL** on these named premises (derived from
+Section 1); equilibrium equality `N_0 / N = 1 - (T / T_c)^(3/2)` holds iff `N_ex = N_c(T)`. -/
 structure IdealBoseGas3D where
   N : ℝ
   T : ℝ
@@ -538,7 +552,7 @@ theorem criticalNumber_lt_N (g : IdealBoseGas3D) : g.criticalNumber < g.N := by
     Real.rpow_lt_one g.ratio_nonneg g.ratio_lt_one (by norm_num)
   nlinarith [g.N_pos]
 
-/-- Embed the ideal 3D Bose gas as a 2-channel (`m = 1`) `ChannelLoad`:
+/-- **DEFINITION:** Embed the ideal 3D Bose gas as a 2-channel (`m = 1`) `ChannelLoad`:
 channel `0` is the aggregate excited manifold with capacity `N_c(T)`, and
 channel `1` (`Fin.last 1`) is the unbounded ground state `N_0`. -/
 noncomputable def toChannelLoad (g : IdealBoseGas3D) : ChannelLoad 1 where
@@ -567,8 +581,9 @@ theorem toChannelLoad_overflow (g : IdealBoseGas3D) :
     g.toChannelLoad.overflow = g.N_0 := by
   simp [ChannelLoad.overflow, toChannelLoad]
 
-/-- **PROVED** (from `ChannelLoad.overflow_ge_sub_totalCap`, conditional on `IdealBoseGas3D`):
-below `T_c`, ground-state occupancy is at least `N (1 - (T / T_c)^(3/2))`. -/
+/-- **CONDITIONAL** (on `IdealBoseGas3D.excited_cap_bound` and `particle_conservation`,
+via `ChannelLoad.overflow_ge_sub_totalCap`): below `T_c`, ground-state occupancy is at
+least `N (1 - (T / T_c)^(3/2))`. -/
 theorem bose_ground_occupancy_ge (g : IdealBoseGas3D) :
     g.N * (1 - (g.T / g.Tc) ^ ((3 : ℝ) / 2)) ≤ g.N_0 := by
   have h := g.toChannelLoad.overflow_ge_sub_totalCap
@@ -576,16 +591,18 @@ theorem bose_ground_occupancy_ge (g : IdealBoseGas3D) :
   change g.N - g.N * (g.T / g.Tc) ^ ((3 : ℝ) / 2) ≤ g.N_0 at h
   linarith
 
-/-- **PROVED** (from `ChannelLoad.overflow_pos_of_gt_totalCap`): below `T_c`, the ground
-state carries strictly positive occupancy (`N_0 > 0`). -/
+/-- **CONDITIONAL** (on `IdealBoseGas3D.excited_cap_bound` and `particle_conservation`,
+via `ChannelLoad.overflow_pos_of_gt_totalCap`): below `T_c`, the ground state carries
+strictly positive occupancy (`N_0 > 0`). -/
 theorem bose_condensate_pos (g : IdealBoseGas3D) : 0 < g.N_0 := by
   have hgt : g.toChannelLoad.totalCap < g.toChannelLoad.total := by
     rw [g.toChannelLoad_totalCap]
     exact g.criticalNumber_lt_N
   simpa [g.toChannelLoad_overflow] using g.toChannelLoad.overflow_pos_of_gt_totalCap hgt
 
-/-- **PROVED** (from `ChannelLoad.overflow_share_ge`): below `T_c`, the condensate fraction
-satisfies `N_0 / N ≥ 1 - (T / T_c)^(3/2)`. -/
+/-- **CONDITIONAL** (on `IdealBoseGas3D.excited_cap_bound` and `particle_conservation`,
+via `ChannelLoad.overflow_share_ge`): below `T_c`, the condensate fraction satisfies
+`N_0 / N ≥ 1 - (T / T_c)^(3/2)`. -/
 theorem bose_condensate_fraction_ge (g : IdealBoseGas3D) :
     1 - (g.T / g.Tc) ^ ((3 : ℝ) / 2) ≤ g.N_0 / g.N := by
   have hgt : g.toChannelLoad.totalCap < g.toChannelLoad.total := by
@@ -600,8 +617,9 @@ theorem bose_condensate_fraction_ge (g : IdealBoseGas3D) :
     field_simp [hNne]
   simpa [hcancel] using hsh
 
-/-- **PROVED** (from `ChannelLoad.overflow_eq_sub_totalCap_iff`): the condensate fraction
-attains `1 - (T / T_c)^(3/2)` exactly when the excited manifold saturates `N_c(T)`. -/
+/-- **CONDITIONAL** (on `IdealBoseGas3D.excited_cap_bound` and `particle_conservation`,
+via `ChannelLoad.overflow_eq_sub_totalCap_iff`): the condensate fraction attains
+`1 - (T / T_c)^(3/2)` if and only if the excited manifold saturates `N_c(T)`. -/
 theorem bose_condensate_eq_iff_excited_saturated (g : IdealBoseGas3D) :
     g.N_0 = g.N * (1 - (g.T / g.Tc) ^ ((3 : ℝ) / 2)) ↔ g.N_ex = g.criticalNumber := by
   have hiff := g.toChannelLoad.overflow_eq_sub_totalCap_iff
@@ -617,16 +635,17 @@ theorem bose_condensate_eq_iff_excited_saturated (g : IdealBoseGas3D) :
 
 end IdealBoseGas3D
 
-/-- As `T → 0⁺` at fixed `T_c > 0`, the ideal 3D condensate-fraction lower bound
-`1 - (T / T_c)^(3/2)` tends to `1`. -/
-theorem tendsto_bose_fraction_bound_one {Tc : ℝ} (_hTc : 0 < Tc) :
-    Tendsto (fun T : ℝ => 1 - (T / Tc) ^ ((3 : ℝ) / 2)) (𝓝 0) (𝓝 1) := by
-  have hdiv : Tendsto (fun T : ℝ => T / Tc) (𝓝 0) (𝓝 0) := by
-    simpa [zero_div] using (continuous_id.div_const Tc).tendsto 0
-  have hpow : Tendsto (fun T : ℝ => (T / Tc) ^ ((3 : ℝ) / 2)) (𝓝 0) (𝓝 0) := by
+/-- **PROVED** (on the lower-bound expression, not directly on `N_0 / N`): as `T → 0⁺`,
+the expression `1 - (T / Tc)^(3/2)` tends to `1`. -/
+theorem tendsto_bose_fraction_bound_one (Tc : ℝ) :
+    Tendsto (fun T : ℝ => 1 - (T / Tc) ^ ((3 : ℝ) / 2)) (𝓝[>] 0) (𝓝 1) := by
+  have hdiv : Tendsto (fun T : ℝ => T / Tc) (𝓝[>] 0) (𝓝 0) :=
+    (by simpa [zero_div] using (continuous_id.div_const Tc).tendsto 0 :
+      Tendsto (fun T : ℝ => T / Tc) (𝓝 0) (𝓝 0)).mono_left nhdsWithin_le_nhds
+  have hpow : Tendsto (fun T : ℝ => (T / Tc) ^ ((3 : ℝ) / 2)) (𝓝[>] 0) (𝓝 0) := by
     have hcont : Continuous (fun x : ℝ => x ^ ((3 : ℝ) / 2)) :=
       Real.continuous_rpow_const (by norm_num)
-    have hcomp : Tendsto ((fun x : ℝ => x ^ ((3 : ℝ) / 2)) ∘ fun T => T / Tc) (𝓝 0)
+    have hcomp : Tendsto ((fun x : ℝ => x ^ ((3 : ℝ) / 2)) ∘ fun T => T / Tc) (𝓝[>] 0)
         (𝓝 ((0 : ℝ) ^ ((3 : ℝ) / 2))) :=
       (hcont.tendsto 0).comp hdiv
     simpa [Function.comp_def, Real.zero_rpow (by norm_num : ((3 : ℝ) / 2) ≠ 0)] using hcomp
@@ -638,8 +657,9 @@ open Unification.Signalling.Classical
 
 /-- A saturation signaller routes upstream demand `N` through `m` capacity-limited
 low-dimensional channels (`cap`) and one unbounded costly display channel (`unitCost > 0`).
-The reading of real displays as bandwidth overflow is **THESIS**; the model theorems below
-are **PROVED**. -/
+The reading of real displays as bandwidth overflow is **THESIS**; the floor, threshold-linear,
+and kink theorems below are **PROVED** from Section 1, while quality-independence of
+`displayInvestment` is **DEFINITION** (`rfl`). -/
 structure SaturationSignaller (m : ℕ) where
   cap : Fin m → ℝ
   cap_nonneg : ∀ i, 0 ≤ cap i
@@ -697,7 +717,8 @@ theorem displayInvestment_kink (S : SaturationSignaller m) (q : SenderType) :
     ¬ DifferentiableAt ℝ (S.displayInvestment q) S.totalCap :=
   forcedLoad_not_differentiableAt S.totalCap
 
-/-- Under saturation, display investment is independent of sender quality at fixed `N`. -/
+/-- **DEFINITION** (`rfl`): `displayInvestment` ignores sender quality `q` by definition,
+so investment at fixed `N` is identical for `.low` and `.high`. -/
 theorem displayInvestment_indep_quality (S : SaturationSignaller m) (N : ℝ) :
     S.displayInvestment .low N = S.displayInvestment .high N :=
   rfl
@@ -754,7 +775,9 @@ theorem displayInvestment_varies_with_quality (H : HandicapSpenceModel) (N : ℝ
     H.displayInvestment .low N < H.displayInvestment .high N := by
   simp [displayInvestment, SpenceGrafen.separatingSend, H.ornateDisplay_pos]
 
-/-- Under the Spence–Grafen handicap, display investment is smooth in `N` (no kink at any `C`). -/
+/-- **DEFINITION** (`differentiableAt_const`): because the static Spence–Grafen embedding
+`displayInvestment` discards `N`, it is constant — hence differentiable — in `N`. This is an
+artifact of embedding a static two-type game, not a prediction of handicap theory. -/
 theorem displayInvestment_no_kink (H : HandicapSpenceModel) (q : SenderType) (C : ℝ) :
     DifferentiableAt ℝ (H.displayInvestment q) C := by
   unfold displayInvestment
@@ -762,10 +785,11 @@ theorem displayInvestment_no_kink (H : HandicapSpenceModel) (q : SenderType) (C 
 
 end HandicapSpenceModel
 
-/-- Continuous Grafen-style handicap with differential marginal cost (`0 < mc .high < mc .low`).
-For marginal display benefit `b₀ + b₁ * N` (`b₀ > 0`, `b₁ ≥ 0`), maximizing
-`(b₀ + b₁ * N) * I - (1/2) * mc q * I^2` yields optimal investment `(b₀ + b₁ * N) / mc q`,
-which rises strictly with quality at every fixed `N ≥ 0` and has no kink at any `N = C`. -/
+/-- **ILLUSTRATION:** Stipulated quadratic differential-cost payoff
+`(b₀ + b₁ * N) * I - (1/2) * mc q * I^2` with `0 < mc .high < mc .low`, `b₀ > 0`, and `b₁ ≥ 0`
+(not a formalisation of Grafen 1990 or of handicap theory in general). Maximising this payoff
+yields optimal investment `(b₀ + b₁ * N) / mc q`, which rises strictly with quality at every
+fixed `N ≥ 0` and is differentiable in `N`. -/
 structure ContinuousHandicap where
   mc : SenderType → ℝ
   mc_high_pos : 0 < mc .high
@@ -819,8 +843,8 @@ theorem displayInvestment_varies_with_quality (H : ContinuousHandicap) {N : ℝ}
     nlinarith [H.benefitBase_pos, H.benefitSlope_nonneg]
   exact div_lt_div_of_pos_left hben H.mc_high_pos H.mc_differential
 
-/-- At every `C`, continuous handicap investment is differentiable with constant slope
-`benefitSlope / mc q` (no kink at `N = C`). -/
+/-- At every `C`, optimal investment under the stipulated quadratic payoff is differentiable
+with constant slope `benefitSlope / mc q` (no kink at `N = C`). -/
 theorem displayInvestment_hasDerivAt (H : ContinuousHandicap) (q : SenderType) (C : ℝ) :
     HasDerivAt (H.displayInvestment q) (H.benefitSlope / H.mc q) C := by
   unfold displayInvestment
@@ -836,25 +860,29 @@ theorem displayInvestment_no_kink (H : ContinuousHandicap) (q : SenderType) (C :
 
 end ContinuousHandicap
 
-/-- **Distinguishing signature (Spence–Grafen handicap vs. bandwidth saturation):**
-in the stated models,
-1. Saturation display investment is independent of quality at every fixed `N`, and has a
-   non-differentiable kink at `N = C` (slope `0` below `C`, slope `1` above `C`).
-2. Spence–Grafen handicap investment strictly varies with quality at every fixed `N` (driven
-   by differential cost) and is differentiable at `N = C` (no kink). -/
+/-- **Distinguishing signature (bandwidth saturation vs. classical Spence–Grafen handicap):**
+1. Under `SaturationSignaller`, display investment is independent of quality at every fixed `N`
+   (by definition, `SaturationSignaller.displayInvestment_indep_quality`) and is
+   non-differentiable at `N = S.totalCap` (`SaturationSignaller.displayInvestment_kink`; for
+   the slopes `0` below `C` and `1` above `C`, see
+   `SaturationSignaller.displayInvestment_threshold_linear`).
+2. Under `HandicapSpenceModel`, the classical separating equilibrium predicts strict quality
+   separation at fixed `N` (`HandicapSpenceModel.displayInvestment_varies_with_quality`).
+   Classical handicap models make no prediction of smoothness in an exogenous demand `N`. -/
 theorem saturation_vs_handicap_signature {m : ℕ} (S : SaturationSignaller m)
     (H : HandicapSpenceModel) :
     ((∀ N, S.displayInvestment .low N = S.displayInvestment .high N) ∧
       ∀ q, ¬ DifferentiableAt ℝ (S.displayInvestment q) S.totalCap) ∧
-    ((∀ N, H.displayInvestment .low N < H.displayInvestment .high N) ∧
-      ∀ q, DifferentiableAt ℝ (H.displayInvestment q) S.totalCap) :=
+    (∀ N, H.displayInvestment .low N < H.displayInvestment .high N) :=
   ⟨⟨S.displayInvestment_indep_quality, S.displayInvestment_kink⟩,
-   ⟨H.displayInvestment_varies_with_quality, fun q => H.displayInvestment_no_kink q S.totalCap⟩⟩
+   H.displayInvestment_varies_with_quality⟩
 
-/-- **Distinguishing signature (continuous differential-cost handicap vs. bandwidth saturation):**
-even when handicap investment scales with upstream demand `N` (`benefitSlope ≥ 0`),
-saturation and handicap remain separated on both axes: quality-dependence at fixed `N ≥ 0`
-and kinked vs. smooth response at `N = C`. -/
+/-- **Model contrast (bandwidth saturation vs. stipulated quadratic payoff `ContinuousHandicap`):**
+for the specific quadratic payoff `(b₀ + b₁ * N) * I - (1/2) * mc q * I^2` (**ILLUSTRATION**,
+not a general claim about handicap theory), optimal investment rises strictly with quality at
+every fixed `N ≥ 0` and is differentiable at `N = S.totalCap`, whereas `SaturationSignaller`
+is quality-independent by definition and non-differentiable at `N = S.totalCap` (with slopes
+`0` below `C` and `1` above `C` by `SaturationSignaller.displayInvestment_threshold_linear`). -/
 theorem saturation_vs_continuousHandicap_signature {m : ℕ} (S : SaturationSignaller m)
     (H : ContinuousHandicap) :
     ((∀ N, S.displayInvestment .low N = S.displayInvestment .high N) ∧
@@ -865,13 +893,22 @@ theorem saturation_vs_continuousHandicap_signature {m : ℕ} (S : SaturationSign
    ⟨fun _ hN => H.displayInvestment_varies_with_quality hN,
     fun q => H.displayInvestment_no_kink q S.totalCap⟩⟩
 
-/-- **Formal disjointness:** no display-investment schedule `I : SenderType → ℝ → ℝ` can
-simultaneously satisfy the saturation signature (quality-independent at `N = C`, kinked at `C`)
-and the handicap signature (strictly quality-dependent at `N = C`, differentiable at `C`). -/
-theorem saturation_handicap_disjoint (I : SenderType → ℝ → ℝ) (C : ℝ)
-    (hSat : I .low C = I .high C ∧ ¬ DifferentiableAt ℝ (I .high) C)
-    (hHan : I .low C < I .high C ∧ DifferentiableAt ℝ (I .high) C) : False :=
-  hSat.2 hHan.2
+/-- **Quality-axis disjointness:** no display-investment schedule `I : SenderType → ℝ → ℝ` can
+be simultaneously quality-independent (`I .low N = I .high N`) and strictly quality-separating
+(`I .low N < I .high N`) at a given demand `N`. -/
+theorem quality_indep_disjoint_separating (I : SenderType → ℝ → ℝ) (N : ℝ)
+    (hIndep : I .low N = I .high N)
+    (hSep : I .low N < I .high N) : False :=
+  ne_of_lt hSep hIndep
+
+/-- **Kink-axis disjointness:** no univariate display schedule `f : ℝ → ℝ` can be
+simultaneously non-differentiable and differentiable at `C`. This uses only differentiability
+at `C` (not quality hypotheses) and contrasts a kinked schedule against a differentiable
+schedule such as the stipulated quadratic payoff `ContinuousHandicap`. -/
+theorem kink_disjoint_differentiable (f : ℝ → ℝ) (C : ℝ)
+    (hKink : ¬ DifferentiableAt ℝ f C)
+    (hDiff : DifferentiableAt ℝ f C) : False :=
+  hKink hDiff
 
 end Unification.Saturation
 
@@ -932,4 +969,5 @@ end Unification.Saturation
 #print axioms Unification.Saturation.ContinuousHandicap.displayInvestment_no_kink
 #print axioms Unification.Saturation.saturation_vs_handicap_signature
 #print axioms Unification.Saturation.saturation_vs_continuousHandicap_signature
-#print axioms Unification.Saturation.saturation_handicap_disjoint
+#print axioms Unification.Saturation.quality_indep_disjoint_separating
+#print axioms Unification.Saturation.kink_disjoint_differentiable
