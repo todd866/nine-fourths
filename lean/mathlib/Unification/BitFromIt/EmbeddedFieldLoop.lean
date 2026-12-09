@@ -88,10 +88,14 @@ explicit named hypotheses.
    `Unification.Clocks.triangle` compatibility).
 5. **Loop-derived one-hop Jacobians and `T_n` vs. `D_n`** (Section 5):
    - Exact analytic derivation `IsDriveJacobian` (`EmbeddedFieldLoop.hasDriveJacobian`) of
-     one-hop coupling matrices from `L.drive`, with `loopFamilyHopSet` and non-vacuity witness
-     `exists_loopFamily_spansAllMatrixUnits`.
-   - `T_m` (`matMulTensor ℝ m m m`) is derived ONLY under the explicit independent-spanning
-     hypothesis `HopsIndependentlySpanMatrixUnits` (`loop_threeHop_realizes_matMulTensor`).
+     one-hop coupling matrices from `L.drive`, with `loopFamilyHopSet` and one-family non-vacuity
+     witness `exists_loopFamily_spansAllMatrixUnits` (which uses `kernel = 0` and `backAction = 0`,
+     outside `AdmissibleLoop`, so every admissible loop — including the four instances — still
+     needs `HopsIndependentlySpanMatrixUnits`).
+   - Separate from the unconditional matrix contraction identity
+     `threeHopTrace_eq_matMulTensor_contraction` (which holds for every matrix triple `(X, Y, Z)`),
+     span membership of every matrix unit in each hop span requires the explicit hypothesis
+     `HopsIndependentlySpanMatrixUnits` (`loop_threeHop_realizes_matMulTensor`).
    - On diagonal, lower-triangular, causal (lower-triangular in any shared time order `π`), or
      simultaneously diagonalizable families (including powers of a single diagonalizable matrix),
      `threeHopTrace` collapses to the diagonal tensor `diagTensor n` (`D_n`:
@@ -106,7 +110,7 @@ explicit named hypotheses.
    - `recordMatrixRank_exponent_of_asymptotic_modes` composes `ModesPerHopAsymptoticRe n` with an
      explicit real exponent parameter `ω` (NOT equated to `rectExponent 1 1 1`);
      `k41_recordCells_eq_rpow` is split off as a standalone identity.
-7. **Single-point observability of an `m`-mode span and concrete Vandermonde cap** (Section 7):
+7. **Single-point observability of an `m`-mode span and Vandermonde conditioning bounds** (Section 7):
    - Kalman observability & Hautus criterion (`kalman_observability_determines_state`,
      `hautus_observability_iff_of_diag`, `positive_hautus_gives_observability`), plus
      `EmbeddedFieldLoop.point_readout_observability` deriving readout weights `c` from BOTH
@@ -117,9 +121,13 @@ explicit named hypotheses.
      `ω` (`sampledModeMultipliers_boundedConditioning`), separation bound
      `vandermondeCondBound_le_of_sep`, determinant upper bound `vandermonde_det_upper_bound`,
      exponential conditioning lower bound `vandermondeCondBound_lower_of_det`, and
-     `finiteTime_vandermonde_mode_cap`.
-   - `point_readout_Re_budget_and_cap`: proves `T / τ = Re`, the mode cap with concrete `κ`, and
-     `PointReadoutSaturates n P → (n : ℝ) = Re` without passing `n` to `matMulTensor`.
+     `finiteTime_vandermonde_mode_cap` (which caps `m` only when `κ` is fixed before `m`; the
+     concrete `κ = vandermondeCondBound (sampledModeMultipliers T ω)` depends on those `m` modes
+     and does not cap `m`).
+   - `point_readout_Re_budget_and_cap`: proves `T / τ = Re`, the fixed-`κ` bound
+     `(m : ℝ) ≤ 1 + κ * Re`, the mode-dependent concrete `vandermondeCondBound` clauses (which do
+     not cap `m` unless `κ` is fixed before `m`), and `PointReadoutSaturates n P → (n : ℝ) = Re`
+     without passing `n` to `matMulTensor`.
 -/
 
 namespace Unification.BitFromIt.EmbeddedLoop
@@ -1878,19 +1886,28 @@ theorem spansAllMatrixUnits_iff_span_eq_top (m : ℕ) (ℋ : Set (Matrix (Fin m)
     rw [h]
     trivial
 
-/-- **Explicit independent matrix-unit spanning hypothesis for `T_m`:**
-Three hop families `ℋ₁, ℋ₂, ℋ₃` can be varied independently, and each spans every standard matrix
-unit `matUnit m i j` (`i, j : Fin m`). Without this hypothesis (for example on diagonal or causal
-families), the three-hop trace does NOT realize `matMulTensor ℝ m m m`. -/
+/-- **Explicit independent matrix-unit spanning hypothesis (`HopsIndependentlySpanMatrixUnits`):**
+Three hop families `ℋ₁, ℋ₂, ℋ₃` each span every standard matrix unit `matUnit m i j`
+(`i, j : Fin m`), so `Submodule.span ℝ ℋ_r = ⊤` for `r = 1, 2, 3`.
+Separate from the **unconditional** contraction identity `threeHopTrace_eq_matMulTensor_contraction`
+(which holds for every matrix triple `(X, Y, Z)`), this hypothesis is what supplies **span
+membership** of every matrix unit `matUnit m i j` in each hop span (used in
+`loop_threeHop_realizes_matMulTensor`). Without it (e.g. on diagonal or causal families, where
+`causal_family_not_spansAllMatrixUnits` fails for `m ≥ 2`), the restricted hop spans do not contain
+all matrix units and `threeHopTrace` on those families collapses to `diagTensor m` (`D_m`). -/
 def HopsIndependentlySpanMatrixUnits (m : ℕ)
     (ℋ₁ ℋ₂ ℋ₃ : Set (Matrix (Fin m) (Fin m) ℝ)) : Prop :=
   SpansAllMatrixUnits m ℋ₁ ∧ SpansAllMatrixUnits m ℋ₂ ∧ SpansAllMatrixUnits m ℋ₃
 
 /-- **Non-vacuity witness (`exists_loopFamily_spansAllMatrixUnits`):**
-For any `n : ℕ`, `0 < τ`, and nonempty topological space `K`, there exists a concrete family
+For any `n : ℕ`, `0 < τ`, and nonempty topological space `K`, there exists a single family
 `ℱ : Set (EmbeddedFieldLoop n τ K)` whose exact drive-Jacobian hop set `loopFamilyHopSet ℱ 1 1`
-contains every `n × n` matrix and therefore satisfies `SpansAllMatrixUnits n` (and hence
-`HopsIndependentlySpanMatrixUnits n` for three independent copies). -/
+contains every `n × n` matrix and therefore satisfies `SpansAllMatrixUnits n`.
+*Scope:* The constructed witness `loopOfMat` sets `kernel = 0` and `backAction = 0` (with arbitrary
+real graph weights), so it lies **outside** `AdmissibleLoop`. Consequently, this theorem does not
+establish spanning for any `AdmissibleLoop` family: every admissible loop, including the four
+concrete instances (`brainLoop`, `chromosomeLoop`, `vesicleArrayLoop`, `turbulenceLoop`), still
+needs `HopsIndependentlySpanMatrixUnits` as an explicit hypothesis. -/
 theorem exists_loopFamily_spansAllMatrixUnits {n : ℕ} {τ : ℝ} (hτ : 0 < τ)
     {K : Type*} [TopologicalSpace K] [Nonempty K] :
     ∃ ℱ : Set (EmbeddedFieldLoop n τ K),
@@ -1943,9 +1960,14 @@ theorem exists_loopFamily_spansAllMatrixUnits {n : ℕ} {τ : ℝ} (hτ : 0 < τ
       simpa using (hasDerivAt_id (0 : ℝ)).const_mul (matUnit n i j r c))
 
 /-- Algebraic three-hop trace `(X * Y * Z).trace` on arbitrary `n × n` real matrices `X, Y, Z`.
-This is a trilinear form on `(Matrix (Fin n) (Fin n) ℝ)³`; it realizes `matMulTensor ℝ n n n`
-ONLY when the three hops independently span all matrix units (`HopsIndependentlySpanMatrixUnits`),
-and collapses to the diagonal tensor `diagTensor n` (`D_n`) on diagonal or causal families. -/
+As a trilinear form on all of `(Matrix (Fin n) (Fin n) ℝ)³`, it unconditionally equals the
+contraction against `matMulTensor ℝ n n n` (`threeHopTrace_eq_matMulTensor_contraction`) and
+evaluates to `matMulTensor ℝ n n n` entry for entry on standard matrix units
+(`threeHopTrace_matUnit_eq_matMulTensor`). Separate from that unconditional matrix identity,
+applying `threeHopTrace` to loop-derived hop sets `ℋ₁, ℋ₂, ℋ₃` requires the span-membership
+hypothesis `HopsIndependentlySpanMatrixUnits` to place every matrix unit inside each
+`Submodule.span ℝ ℋ_r` (`loop_threeHop_realizes_matMulTensor`); restricted to diagonal or causal
+families, `threeHopTrace` collapses to the diagonal tensor `diagTensor n` (`D_n`). -/
 def threeHopTrace (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   (X * Y * Z).trace
 
@@ -2044,7 +2066,11 @@ drive-Jacobian hop sets `ℋ_r := loopFamilyHopSet ℱ_r P Q` satisfy the explic
    `span ℋ₁ × span ℋ₂ × span ℋ₃` and evaluates under `threeHopTrace m` to
    `matMulTensor ℝ m m m ((i, j), (j', k), (k', i'))`;
 3. For all `X ∈ span ℋ₁`, `Y ∈ span ℋ₂`, `Z ∈ span ℋ₃`, `threeHopTrace m X Y Z` equals the
-   contraction of `matMulTensor ℝ m m m` against `(X, Y, Z)`. -/
+   contraction of `matMulTensor ℝ m m m` against `(X, Y, Z)`.
+(Note that the matrix-unit evaluation and contraction identities hold unconditionally for all
+matrices via `threeHopTrace_matUnit_eq_matMulTensor` and
+`threeHopTrace_eq_matMulTensor_contraction`; `HopsIndependentlySpanMatrixUnits` is what supplies
+span membership of every matrix unit in each `Submodule.span ℝ ℋ_r`.) -/
 theorem loop_threeHop_realizes_matMulTensor {n m : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (ℱ₁ ℱ₂ ℱ₃ : Set (EmbeddedFieldLoop n τ K))
     (P : Matrix (Fin m) (Fin n) ℝ) (Q : Matrix (Fin n) (Fin m) ℝ)
@@ -2799,7 +2825,7 @@ theorem EmbeddedFieldLoop.point_readout_observability {n : ℕ} {τ : ℝ}
     L.unitFieldBasis hP heig hlam hhautus
   exact ⟨hhautus, hobs.1, hobs.2.2⟩
 
-/-! ### 7B. Finite-Time Vandermonde Cap and Concrete Conditioning Constant `vandermondeCondBound` -/
+/-! ### 7B. Fixed-`κ` Finite-Time Vandermonde Cap and Mode-Dependent Conditioning Constant `vandermondeCondBound` -/
 
 /-- `ℓ^∞` reconstruction stability (bounded inverse conditioning `≤ κ`): if the observed
 `m`-sample time series `V *ᵥ x` has every entry bounded in magnitude by `ε`, then every mode
@@ -3349,15 +3375,20 @@ theorem vandermondeCondBound_lower_of_det {m : ℕ} (hm : 2 ≤ m) {T τ : ℝ} 
     _ = vandermondeRowBound r j := rfl
     _ ≤ vandermondeCondBound r := vandermondeRowBound_le_condBound r j
 
-/-- **Finite-time Vandermonde mode cap (`finiteTime_vandermonde_mode_cap`):**
+/-- **Finite-time Vandermonde conditioning bound / fixed-`κ` mode cap (`finiteTime_vandermonde_mode_cap`):**
 Suppose `m ≥ 2` modes with rates `ω j ∈ [0, 1 / τ]` (characteristic turnover time `τ > 0`) are
 sampled uniformly across read window `[0, T]` (`T > 0`), forming the Vandermonde observation
 matrix `V := (Matrix.vandermonde (sampledModeMultipliers T ω))ᵀ`.
-If `V` has bounded `ℓ^∞` reconstruction conditioning `≤ κ` (`BoundedConditioning V κ`, realized
-concretely by `κ = vandermondeCondBound (sampledModeMultipliers T ω)` whenever `ω` is injective),
-then:
+If `V` satisfies `BoundedConditioning V κ`, then:
 1. `(m - 1 : ℝ) / (T / τ) ≤ κ` (Vandermonde conditioning lower bound);
-2. `(m : ℝ) ≤ 1 + κ * (T / τ)` (at most `1 + κ * (T / τ)` modes are recoverable). -/
+2. `(m : ℝ) ≤ 1 + κ * (T / τ)`.
+**Scope of the cap:** Inequality (2) caps `m` only when `κ` is a conditioning budget fixed
+**before** `m` (and `ω`) is chosen. By contrast, the concrete constant
+`κ = vandermondeCondBound (sampledModeMultipliers T ω)` from
+`sampledModeMultipliers_boundedConditioning` depends on those `m` modes `ω` (and by
+`vandermondeCondBound_lower_of_det` satisfies `((m - 1) / (T / τ)) ^ (m - 1) ≤ κ`), so with that
+mode-dependent `κ` the inequality `(m : ℝ) ≤ 1 + κ * (T / τ)` holds for every injective
+band-limited `ω` and does **not** cap `m`. -/
 theorem finiteTime_vandermonde_mode_cap {m : ℕ} (hm : 2 ≤ m) {T τ κ : ℝ}
     (hT : 0 < T) (hτ : 0 < τ)
     (ω : Fin m → ℝ) (hω : ∀ j : Fin m, 0 ≤ ω j ∧ ω j ≤ 1 / τ)
@@ -3424,7 +3455,7 @@ theorem finiteTime_vandermonde_mode_cap {m : ℕ} (hm : 2 ≤ m) {T τ κ : ℝ}
     exact_mod_cast this
   exact ⟨(div_le_iff₀ hTτ_pos).mpr hbound, by linarith⟩
 
-/-! ### 7C. Finite-Time Readout Budget (`T / τ = Re`) and Mode Cap -/
+/-! ### 7C. Finite-Time Readout Budget (`T / τ = Re`) and Fixed-`κ` Mode Cap -/
 
 /-- **Named physical identifications for single-point readout (`PointReadoutPremises`):**
 Every physical identification is stored as an explicit field (NOT proved from Navier–Stokes):
@@ -3474,15 +3505,19 @@ hypothesis; it does NOT by itself instantiate `matMulTensor ℝ n n n`. -/
 def PointReadoutSaturates (n : ℕ) (P : PointReadoutPremises) : Prop :=
   (n : ℝ) = P.T / P.τ
 
-/-- **Single-point readout budget and concrete Vandermonde cap (`point_readout_Re_budget_and_cap`):**
+/-- **Single-point readout budget and Vandermonde conditioning bounds (`point_readout_Re_budget_and_cap`):**
 Given the named physical identifications `P : PointReadoutPremises` (`T = L² / ν`, `τ = L / U`,
 `Re = U * L / ν`):
 1. `P.T / P.τ = P.Re` identically;
 2. Any `m ≥ 2` modes in band `[0, 1 / P.τ]` recovered over `[0, P.T]` with `BoundedConditioning … κ`
-   satisfy `(m : ℝ) ≤ 1 + κ * P.Re`;
-3. For any `m ≥ 2` **injective** rates `ω` in `[0, 1 / P.τ]`, `BoundedConditioning` holds
-   unconditionally with the concrete constant `κ := vandermondeCondBound (sampledModeMultipliers P.T ω)`,
-   which satisfies both `(m : ℝ) ≤ 1 + κ * P.Re` and `((m - 1) / P.Re) ^ (m - 1) ≤ κ`;
+   satisfy `(m : ℝ) ≤ 1 + κ * P.Re` (this is a recovery cap on `m` only when `κ` is fixed
+   **before** `m` and `ω` are chosen);
+3. For any `m ≥ 2` **injective** rates `ω` in `[0, 1 / P.τ]`, `BoundedConditioning` holds with the
+   concrete constant `κ := vandermondeCondBound (sampledModeMultipliers P.T ω)`, which satisfies
+   both `(m : ℝ) ≤ 1 + κ * P.Re` and `((m - 1) / P.Re) ^ (m - 1) ≤ κ`. Because this `κ` depends
+   on those `m` modes `ω` (and grows at least like `((m - 1) / P.Re) ^ (m - 1)`), clause (3) holds
+   for every injective band-limited `ω` and is **not** a cap on `m` unless a conditioning budget
+   `κ` is fixed before `m` is chosen;
 4. Under the named hypothesis `PointReadoutSaturates n P`, `(n : ℝ) = P.Re`.
 *Note:* This theorem does NOT pass `n` to `matMulTensor`; single-point diagonal eigenmode
 dynamics stay in the `D_m` family (`threeHopTrace_single_diag_powers_eq_diagTensor`) and do not
