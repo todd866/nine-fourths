@@ -8,11 +8,12 @@ import Unification.BitFromIt.TimeRoot
 import Unification.BitFromIt.FiniteLifts
 import Unification.BitFromIt.DimensionLadder
 import Unification.BitFromIt.CouplingSpace
+import Unification.BitFromIt.FieldOscillators
 
 /-!
 # Formal Companion to *Bit from It*
 
-Aggregates the ten audited Lean 4 + Mathlib modules accompanying the
+Aggregates the eleven audited Lean 4 + Mathlib modules accompanying the
 paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 
 1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
@@ -59,6 +60,12 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
     continuum `C(K, ℝ)` instantiated on time `[-τ, 0]` and space `SpatialPatch`,
     relational `n(n-1)/2` pairwise coordinates, and additive noise vs. uncertain
     timing (Maass–Orponen / Maass–Sontag).
+11. `Unification.BitFromIt.FieldOscillators` — closed-loop graph → ephaptic
+    field → nonlinear back-action model (T1–T5): wiring + embedding generates
+    `φ ∈ C(K, ℝ)`, field couples units with no graph path, nonlinear loop creates
+    irreducible three-way terms with closed-triangle phase-shift invariance
+    (`Unification.Clocks.triangle`), connectome underdetermines the whole, and
+    `WholeState` (including edge-delay continuum) is infinite-dimensional.
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/
