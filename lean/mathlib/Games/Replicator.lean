@@ -4,10 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import Games.Core
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Topology.Order.MonotoneConvergence
 import Unification.DissipationLyapunov
 import Unification.FeedbackBound
 import Unification.Synchrony
@@ -847,6 +850,175 @@ theorem coupledPair_to_continuousLyapunovDescent {E : Type*} [NormedAddCommGroup
 
 end StabilityBridge
 
+/-! ### Section 7: One-Dimensional Replicator-Type Flows and Discrete Maps -/
+
+section OneDimReplicator
+
+open Filter Topology
+
+/-- Logistic vector field `r · x · (1 - x)`. -/
+def logisticRate (r x : ℝ) : ℝ := r * x * (1 - x)
+
+/-- For `r ≠ 0`, the logistic vector field vanishes if and only if `x = 0` or `x = 1`. -/
+theorem logisticRate_eq_zero_iff {r : ℝ} (hr : r ≠ 0) (x : ℝ) :
+    logisticRate r x = 0 ↔ x = 0 ∨ x = 1 := by
+  unfold logisticRate
+  constructor
+  · intro h
+    rcases mul_eq_zero.mp h with h1 | h1
+    · exact Or.inl ((mul_eq_zero.mp h1).resolve_left hr)
+    · exact Or.inr (by linarith)
+  · rintro (rfl | rfl) <;> ring
+
+/-- Linearization of the logistic vector field at its rest points: derivative `r` at `0`
+and `-r` at `1`. -/
+theorem logisticRate_linearization (r : ℝ) :
+    HasDerivAt (logisticRate r) r 0 ∧ HasDerivAt (logisticRate r) (-r) 1 := by
+  have h : ∀ x, HasDerivAt (logisticRate r) (r * (1 - x) + r * x * (-1)) x := by
+    intro x
+    have := ((hasDerivAt_id' x).const_mul r).mul ((hasDerivAt_id' x).const_sub 1)
+    unfold logisticRate
+    convert this using 1
+    ring
+  exact ⟨by simpa using h 0, by simpa using h 1⟩
+
+/-- Uniqueness of exponential decay: every differentiable solution of `f'(t) = -δ · f(t)`
+satisfies `f(t) = f(0) · exp (-δ · t)`. -/
+theorem exp_decay_unique {δ : ℝ} {f : ℝ → ℝ} (hf : ∀ t, HasDerivAt f (-δ * f t) t) (t : ℝ) :
+    f t = f 0 * Real.exp (-δ * t) := by
+  let F : ℝ → ℝ := fun s => f s * Real.exp (δ * s)
+  have hF : ∀ s, HasDerivAt F 0 s := by
+    intro s
+    have he : HasDerivAt (fun u => Real.exp (δ * u)) (Real.exp (δ * s) * δ) s := by
+      simpa using ((hasDerivAt_id s).const_mul δ).exp
+    convert (hf s).mul he using 1
+    ring
+  have hc := is_const_of_deriv_eq_zero (fun s => (hF s).differentiableAt)
+    (fun s => (hF s).deriv) t 0
+  simp only [F, mul_zero, Real.exp_zero, mul_one] at hc
+  rw [← hc, mul_assoc, ← Real.exp_add]
+  simp
+
+/-- Cubic one-dimensional majority / replicator-type map `x ↦ x + D · x · (1 - x) · (2x - 1)`. -/
+def cubicStep (D x : ℝ) : ℝ := x + D * x * (1 - x) * (2 * x - 1)
+
+/-- For `D ≠ 0`, the fixed points of `cubicStep D` are exactly `0`, `1/2`, and `1`. -/
+theorem cubicStep_fixed_iff {D : ℝ} (hD : D ≠ 0) (x : ℝ) :
+    cubicStep D x = x ↔ x = 0 ∨ x = 1 / 2 ∨ x = 1 := by
+  unfold cubicStep
+  constructor
+  · intro h
+    have h' : D * (x * ((1 - x) * (2 * x - 1))) = 0 := by linarith
+    rcases mul_eq_zero.mp h' with h0 | h0
+    · exact absurd h0 hD
+    rcases mul_eq_zero.mp h0 with h1 | h1
+    · exact Or.inl h1
+    rcases mul_eq_zero.mp h1 with h2 | h2
+    · exact Or.inr (Or.inr (by linarith))
+    · exact Or.inr (Or.inl (by linarith))
+  · rintro (rfl | rfl | rfl) <;> ring
+
+/-- Derivative of `cubicStep D`: `1 + D * (-6 x² + 6 x - 1)`. -/
+theorem cubicStep_hasDerivAt (D x : ℝ) :
+    HasDerivAt (cubicStep D) (1 + D * (-6 * x ^ 2 + 6 * x - 1)) x := by
+  have e : cubicStep D = fun u => u + D * (-2 * u ^ 3 + 3 * u ^ 2 - u) := by
+    funext u; unfold cubicStep; ring
+  rw [e]
+  have h := ((((hasDerivAt_pow 3 x).const_mul (-2)).add ((hasDerivAt_pow 2 x).const_mul 3)).sub
+    (hasDerivAt_id x)).const_mul D
+  convert (hasDerivAt_id x).add h using 1
+  · funext u; simp
+  · simp; ring_nf; simp
+
+/-- Reflection symmetry `cubicStep D (1 - x) = 1 - cubicStep D x`. -/
+theorem cubicStep_symm (D x : ℝ) : cubicStep D (1 - x) = 1 - cubicStep D x := by
+  unfold cubicStep; ring
+
+private lemma cubicStep_iterate_symm (D x₀ : ℝ) (k : ℕ) :
+    (cubicStep D)^[k] (1 - x₀) = 1 - (cubicStep D)^[k] x₀ := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, cubicStep_symm]
+
+private lemma cubicStep_upper {D x : ℝ} (hD0 : 0 < D) (hD1 : D ≤ 1)
+    (hx : 1 / 2 < x) (hx1 : x ≤ 1) :
+    x ≤ cubicStep D x ∧ cubicStep D x ≤ 1 := by
+  unfold cubicStep
+  have h1 : 0 ≤ 1 - x := by linarith
+  have h2 : 0 < 2 * x - 1 := by linarith
+  constructor
+  · have : 0 ≤ D * x * (1 - x) * (2 * x - 1) := by positivity
+    linarith
+  · have h3 : D * (x * (2 * x - 1)) ≤ 1 := by
+      have : x * (2 * x - 1) ≤ 1 := by nlinarith
+      calc D * (x * (2 * x - 1)) ≤ 1 * 1 :=
+            mul_le_mul hD1 this (by positivity) zero_le_one
+        _ = 1 := by ring
+    nlinarith [mul_nonneg h1 (sub_nonneg.mpr h3)]
+
+/-- For `0 < D ≤ 1`, every orbit of `cubicStep D` starting in `(1/2, 1]` is monotone and
+converges to `1`. -/
+theorem cubicStep_tendsto_one {D x₀ : ℝ} (hD0 : 0 < D) (hD1 : D ≤ 1)
+    (hx : 1 / 2 < x₀) (hx1 : x₀ ≤ 1) :
+    Monotone (fun k => (cubicStep D)^[k] x₀) ∧
+      Tendsto (fun k => (cubicStep D)^[k] x₀) atTop (𝓝 1) := by
+  have hmem : ∀ k, 1 / 2 < (cubicStep D)^[k] x₀ ∧ (cubicStep D)^[k] x₀ ≤ 1 := by
+    intro k
+    induction k with
+    | zero => exact ⟨hx, hx1⟩
+    | succ k ih =>
+      rw [Function.iterate_succ_apply']
+      have := cubicStep_upper hD0 hD1 ih.1 ih.2
+      exact ⟨lt_of_lt_of_le ih.1 this.1, this.2⟩
+  have hmono : Monotone (fun k => (cubicStep D)^[k] x₀) :=
+    monotone_nat_of_le_succ fun k => by
+      rw [Function.iterate_succ_apply']
+      exact (cubicStep_upper hD0 hD1 (hmem k).1 (hmem k).2).1
+  have hbdd : BddAbove (Set.range fun k => (cubicStep D)^[k] x₀) :=
+    ⟨1, by rintro _ ⟨k, rfl⟩; exact (hmem k).2⟩
+  have hlim := tendsto_atTop_ciSup hmono hbdd
+  set L := ⨆ k, (cubicStep D)^[k] x₀
+  have hL1 : L ≤ 1 := ciSup_le fun k => (hmem k).2
+  have hL0 : x₀ ≤ L := le_ciSup hbdd 0
+  have hcont : Continuous (cubicStep D) := by unfold cubicStep; fun_prop
+  have h1 : Tendsto (fun k => (cubicStep D)^[k + 1] x₀) atTop (𝓝 L) :=
+    hlim.comp (tendsto_add_atTop_nat 1)
+  have h2 : Tendsto (fun k => (cubicStep D)^[k + 1] x₀) atTop (𝓝 (cubicStep D L)) := by
+    have hcomp := (hcont.tendsto L).comp hlim
+    exact hcomp.congr fun k => (Function.iterate_succ_apply' (cubicStep D) k x₀).symm
+  have hfix : cubicStep D L = L := tendsto_nhds_unique h2 h1
+  refine ⟨hmono, ?_⟩
+  rcases (cubicStep_fixed_iff hD0.ne' L).mp hfix with h | h | h
+  · linarith
+  · linarith
+  · rw [← h]; exact hlim
+
+/-- For `0 < D ≤ 1`, every orbit of `cubicStep D` starting in `[0, 1/2)` converges to `0`. -/
+theorem cubicStep_tendsto_zero {D x₀ : ℝ} (hD0 : 0 < D) (hD1 : D ≤ 1)
+    (hx0 : 0 ≤ x₀) (hx : x₀ < 1 / 2) :
+    Tendsto (fun k => (cubicStep D)^[k] x₀) atTop (𝓝 0) := by
+  have h := (cubicStep_tendsto_one hD0 hD1 (x₀ := 1 - x₀) (by linarith) (by linarith)).2
+  have e : (fun k => (cubicStep D)^[k] x₀) = fun k => 1 - (cubicStep D)^[k] (1 - x₀) := by
+    funext k; rw [cubicStep_iterate_symm]; ring
+  rw [e]
+  simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub h
+
+/-- For `D > 0`, `1/2` is strictly repelling on `(0, 1)`: one step moves any `x ∈ (0, 1) \ {1/2}`
+strictly farther from `1/2`. -/
+theorem cubicStep_repels_half {D x : ℝ} (hD0 : 0 < D) (hx0 : 0 < x) (hx1 : x < 1)
+    (hx : x ≠ 1 / 2) : |x - 1 / 2| < |cubicStep D x - 1 / 2| := by
+  have e : cubicStep D x - 1 / 2 = (x - 1 / 2) * (1 + 2 * D * x * (1 - x)) := by
+    unfold cubicStep; ring
+  have hk : 1 < 1 + 2 * D * x * (1 - x) := by
+    have : 0 < 1 - x := by linarith
+    have : 0 < 2 * D * x * (1 - x) := by positivity
+    linarith
+  have hd : 0 < |x - 1 / 2| := abs_pos.mpr (sub_ne_zero.mpr hx)
+  rw [e, abs_mul, abs_of_pos (show 0 < 1 + 2 * D * x * (1 - x) by linarith)]
+  nlinarith
+
+end OneDimReplicator
+
 end
 
 end Games.Replicator
@@ -881,3 +1053,12 @@ end Games.Replicator
 #print axioms Games.Replicator.ContinuousLyapunovDescent.zero_after
 #print axioms Games.Replicator.interior_ess_to_continuousLyapunovDescent
 #print axioms Games.Replicator.coupledPair_to_continuousLyapunovDescent
+#print axioms Games.Replicator.logisticRate_eq_zero_iff
+#print axioms Games.Replicator.logisticRate_linearization
+#print axioms Games.Replicator.exp_decay_unique
+#print axioms Games.Replicator.cubicStep_fixed_iff
+#print axioms Games.Replicator.cubicStep_hasDerivAt
+#print axioms Games.Replicator.cubicStep_symm
+#print axioms Games.Replicator.cubicStep_tendsto_one
+#print axioms Games.Replicator.cubicStep_tendsto_zero
+#print axioms Games.Replicator.cubicStep_repels_half
