@@ -259,6 +259,7 @@ import Unification.Moonshine.NineFourthsGraded
 import Unification.Complexity.Source
 import Unification.Complexity.Tracking
 import Unification.Complexity.Shattering
+import Unification.ZetaHorizon
 import Unification.OpenAI94.Ports
 import Unification.OpenAI94.Section4Chain
 import Unification.Multicellular.ComplexityProfile

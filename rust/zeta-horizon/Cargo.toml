@@ -1,0 +1,17 @@
+[package]
+name = "zeta-horizon"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Exact big-integer verifier for finite zeta record horizons and F_3 genus-3 hyperelliptic fibres, verified against Lean 4 golden vectors"
+license = "MIT"
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
