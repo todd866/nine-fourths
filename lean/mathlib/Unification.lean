@@ -246,8 +246,14 @@ import Unification.StateFormation.Yield
 import Unification.StateFormation.Cycles
 import Unification.StateFormation.Signature
 import Unification.Anthro.Price
+import Unification.Anthro.Regression
 import Unification.Anthro.Nested
 import Unification.Anthro.ErrorManagement
+import Unification.Spine.AffineRecursion
+import Unification.Spine.MarkovChain
+import Unification.Spine.RingContagion
+import Unification.Spine.Concavity
+import Unification.Spine.LeslieMatrix
 import Unification.Alignment.Readout
 import Unification.Signalling.Classical
 import Unification.Signalling.SelfOpaque

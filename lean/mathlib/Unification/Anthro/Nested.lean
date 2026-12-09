@@ -245,6 +245,41 @@ def MultilevelSociety.ofSetoidChain (s : Finset ι) (k : ℕ)
         (mem_singleton.mp (Finpartition.parts_top_subset ∅ ha) ▸ ha)
   mono l hl := ofSetSetoid_mono (hmono l hl) s
 
+/-- Kernel equivalence relation induced by a map `f : ι → α`: a thin alias for Mathlib's
+`Setoid.ker`, kept so that downstream code can use one name. -/
+abbrev mapKerSetoid {α : Type*} (f : ι → α) : Setoid ι := Setoid.ker f
+
+instance {α : Type*} [DecidableEq α] (f : ι → α) : DecidableRel (mapKerSetoid f).r :=
+  fun x y => inferInstanceAs (Decidable (f x = f y))
+
+/-- Build a `MultilevelSociety` from a chain of maps `f : ℕ → ι → α` whose fibers refine
+(`f l x = f l y → f (l + 1) x = f (l + 1) y`), injective at level `0` on `s` and constant
+at level `k` on `s`. -/
+def MultilevelSociety.ofMapChain {α : Type*} [DecidableEq α] (s : Finset ι) (k : ℕ)
+    (f : ℕ → ι → α)
+    (hbot : ∀ x ∈ s, ∀ y ∈ s, f 0 x = f 0 y ↔ x = y)
+    (htop : ∀ x ∈ s, ∀ y ∈ s, f k x = f k y)
+    (hmono : ∀ l < k, ∀ x y, f l x = f l y → f (l + 1) x = f (l + 1) y) :
+    MultilevelSociety s k :=
+  MultilevelSociety.ofSetoidChain s k (fun l => mapKerSetoid (f l))
+    hbot htop (fun l hl x y h => hmono l hl x y h)
+
+/-- The level-`l` part of `MultilevelSociety.ofMapChain` containing `x ∈ s` is the fiber
+`{y ∈ s | f l y = f l x}`. -/
+theorem MultilevelSociety.ofMapChain_part {α : Type*} [DecidableEq α] (s : Finset ι) (k : ℕ)
+    (f : ℕ → ι → α)
+    (hbot : ∀ x ∈ s, ∀ y ∈ s, f 0 x = f 0 y ↔ x = y)
+    (htop : ∀ x ∈ s, ∀ y ∈ s, f k x = f k y)
+    (hmono : ∀ l < k, ∀ x y, f l x = f l y → f (l + 1) x = f (l + 1) y)
+    (l : ℕ) {x : ι} (hx : x ∈ s) :
+    ((MultilevelSociety.ofMapChain s k f hbot htop hmono).level l).part x =
+      s.filter (fun y => f l y = f l x) := by
+  ext y
+  change y ∈ (Finpartition.ofSetSetoid (mapKerSetoid (f l)) s).part x ↔ _
+  rw [Finpartition.mem_part_ofSetSetoid_iff_rel, mem_filter]
+  simp only [hx, true_and, mapKerSetoid]
+  exact ⟨fun ⟨hy, hxy⟩ => ⟨hy, hxy.symm⟩, fun ⟨hy, hyx⟩ => ⟨hy, hyx.symm⟩⟩
+
 /-- The `LevelHierarchy` induced by a `MultilevelSociety`: level-`l` units are the
 parts of `M.level l`, and each step `l < k` maps each fine part to its unique enclosing
 coarse part via `parentPart`. -/
@@ -831,6 +866,7 @@ end
 end Unification.Anthro.Nested
 
 #print axioms Unification.Anthro.Nested.ofSetSetoid_mono
+#print axioms Unification.Anthro.Nested.MultilevelSociety.ofMapChain_part
 #print axioms Unification.Anthro.Nested.le_iff_samePart
 #print axioms Unification.Anthro.Nested.parentPart_mem
 #print axioms Unification.Anthro.Nested.subset_parentPart

@@ -94,19 +94,40 @@ theorem emtThreshold_lt_one {cFP cFN : ℝ} (hFP : 0 < cFP) (hFN : 0 < cFN) :
   rw [div_lt_one (add_pos hFP hFN)]
   linarith
 
+/-- Affine threshold equivalence: with positive slope, the affine gain `slope * t - cost`
+is nonnegative if and only if `cost / slope ≤ t`. -/
+theorem affine_threshold_iff {slope cost t : ℝ} (hs : 0 < slope) :
+    0 ≤ slope * t - cost ↔ cost / slope ≤ t := by
+  rw [div_le_iff₀ hs]
+  constructor <;> intro h <;> linarith
+
+/-- Strict affine threshold equivalence: with positive slope, `0 < slope * t - cost`
+if and only if `cost / slope < t`. -/
+theorem affine_threshold_lt_iff {slope cost t : ℝ} (hs : 0 < slope) :
+    0 < slope * t - cost ↔ cost / slope < t := by
+  rw [div_lt_iff₀ hs]
+  constructor <;> intro h <;> linarith
+
+/-- The difference `noActCost cFN p - actCost cFP p` is affine in `p`, with slope `cFP + cFN` and
+offset `-cFP`. -/
+theorem emt_gain_affine (cFP cFN p : ℝ) :
+    noActCost cFN p - actCost cFP p = (cFP + cFN) * p - cFP := by
+  unfold noActCost actCost
+  ring
+
 /-- Haselton & Buss (2000) single-cue optimality theorem: acting positive has expected
 cost at most acting negative if and only if `p ≥ cFP / (cFP + cFN)`. -/
 theorem emt_act_optimal_iff {cFP cFN p : ℝ} (hFP : 0 < cFP) (hFN : 0 < cFN) :
     actCost cFP p ≤ noActCost cFN p ↔ emtThreshold cFP cFN ≤ p := by
-  unfold actCost noActCost emtThreshold
-  rw [div_le_iff₀ (add_pos hFP hFN)]
-  constructor <;> intro h <;> linarith
+  have h := affine_threshold_iff (slope := cFP + cFN) (cost := cFP) (t := p) (add_pos hFP hFN)
+  rw [← emt_gain_affine, sub_nonneg] at h
+  exact h
 
 theorem emt_act_strict_optimal_iff {cFP cFN p : ℝ} (hFP : 0 < cFP) (hFN : 0 < cFN) :
     actCost cFP p < noActCost cFN p ↔ emtThreshold cFP cFN < p := by
-  unfold actCost noActCost emtThreshold
-  rw [div_lt_iff₀ (add_pos hFP hFN)]
-  constructor <;> intro h <;> linarith
+  have h := affine_threshold_lt_iff (slope := cFP + cFN) (cost := cFP) (t := p) (add_pos hFP hFN)
+  rw [← emt_gain_affine, sub_pos] at h
+  exact h
 
 /-- When false negatives are costlier than false positives (`cFP < cFN`), the optimal
 threshold is strictly below `1 / 2`, biasing decisions toward false positives. -/
@@ -628,6 +649,9 @@ end
 
 end Unification.Anthro.ErrorManagement
 
+#print axioms Unification.Anthro.ErrorManagement.affine_threshold_iff
+#print axioms Unification.Anthro.ErrorManagement.affine_threshold_lt_iff
+#print axioms Unification.Anthro.ErrorManagement.emt_gain_affine
 #print axioms Unification.Anthro.ErrorManagement.emt_act_optimal_iff
 #print axioms Unification.Anthro.ErrorManagement.emtThreshold_lt_half_iff
 #print axioms Unification.Anthro.ErrorManagement.emtThreshold_gt_half_iff

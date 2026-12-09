@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 import Games.Core
+import Games.Contest
 import Games.Replicator
 import Games.RockPaperScissors
 import Games.Papers.CoordinationProblem
