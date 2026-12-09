@@ -36,11 +36,11 @@ Both the convective term `-0.70 · ws` and the wind-attenuated radiation term
   (`apparentTemp_ws_lt_iff`).
 * Locally, `∂AT / ∂ws = -0.70 · (1 + Q / (ws + 10)²) < 0` iff `-(ws + 10)² < Q`
   (`hasDerivAt_apparentTemp_ws`).
-* Globally on `ws ≥ 0`, `AT` is strictly decreasing in `ws` whenever `-100 ≤ Q`
-  (`apparentTemp_strictAntiOn_ws_of_ge_neg_hundred`), and in particular for **all** nonnegative
-  solar radiation `Q ≥ 0` (`apparentTemp_strictAntiOn_ws_of_nonneg`). There is no upper bound on
-  positive `Q`: increasing wind always lowers `AT` when `Q ≥ 0`. Only strongly negative radiative
-  cooling `Q < -100` W/m² can locally reverse the sign at low wind speeds
+* Globally on `ws ≥ 0`, `AT` is strictly decreasing in `ws` **if and only if** `-100 ≤ Q`
+  (`apparentTemp_strictAntiOn_ws_iff`, sharp at `Q = -100`), and in particular for **all**
+  nonnegative solar radiation `Q ≥ 0` (`apparentTemp_strictAntiOn_ws_of_nonneg`). There is no upper
+  bound on positive `Q`: increasing wind always lowers `AT` when `Q ≥ 0`. Only strongly negative
+  radiative cooling `Q < -100` W/m² can locally reverse the sign at low wind speeds
   (`apparentTemp_ws_gt_of_lt_neg_prod`).
 
 ## Main results
@@ -48,9 +48,10 @@ Both the convective term `-0.70 · ws` and the wind-attenuated radiation term
 1. `apparentTemp_strictMono_Ta`: `AT` is strictly increasing in air temperature `Ta`.
 2. `apparentTemp_strictMono_e`: `AT` is strictly increasing in vapour pressure `e`.
 3. `apparentTemp_strictMono_Q`: `AT` is strictly increasing in radiation `Q` for `ws ≥ 0`.
-4. `apparentTemp_ws_lt_iff`, `hasDerivAt_apparentTemp_ws`,
-   `apparentTemp_strictAntiOn_ws_of_ge_neg_hundred`, `apparentTemp_strictAntiOn_ws_of_nonneg`:
-   exact wind-speed monotonicity condition and derivative.
+4. `apparentTemp_ws_lt_iff`, `hasDerivAt_apparentTemp_ws`, `apparentTemp_ws_deriv_neg_iff`,
+   `apparentTemp_strictAntiOn_ws_iff`, `apparentTemp_strictAntiOn_ws_of_ge_neg_hundred`,
+   `apparentTemp_strictAntiOn_ws_of_nonneg`: exact pairwise and global wind-speed monotonicity
+   equivalences (sharp at `-100`) and wind-speed derivative.
 5. `apparentTemp_le_of_Q_eq_zero`: with `Q = 0` and `ws ≥ 0`, `AT ≤ Ta + 0.348 · e - 4.25`.
 6. `apparentTemp_strictMonoOn_dewPoint`: composing with `Moisture.satVapourPressure`, `AT` is
    strictly increasing in dew point on `Td > -237.7`.
@@ -93,7 +94,7 @@ theorem apparentTemp_strictMono_Q (Ta e : ℝ) {ws : ℝ} (hws : 0 ≤ ws) :
 
 /-- Exact difference identity for varying wind speed `ws₁` to `ws₂`:
 `AT(ws₂) - AT(ws₁) = -0.70 · (ws₂ - ws₁) · (1 + Q / ((ws₁ + 10) · (ws₂ + 10)))`. -/
-theorem apparentTemp_ws_sub (Ta e Q : ℝ) {ws₁ ws₂ : ℝ}
+lemma apparentTemp_ws_sub (Ta e Q : ℝ) {ws₁ ws₂ : ℝ}
     (h1 : ws₁ + 10 ≠ 0) (h2 : ws₂ + 10 ≠ 0) :
     apparentTemp Ta e ws₂ Q - apparentTemp Ta e ws₁ Q =
       -(0.70 : ℝ) * (ws₂ - ws₁) * (1 + Q / ((ws₁ + 10) * (ws₂ + 10))) := by
@@ -177,11 +178,16 @@ theorem hasDerivAt_apparentTemp_ws (Ta e Q : ℝ) {ws : ℝ} (hws : ws + 10 ≠ 
   field_simp [hws]
   ring
 
-/-- The wind-speed derivative `∂AT/∂ws` is strictly negative at `ws ≥ 0` if and only if
+/-- **Local wind-speed derivative sign equivalence:** at any `ws ≥ 0`, if
+`HasDerivAt (fun w => apparentTemp Ta e w Q) dAT ws`, then `dAT < 0` if and only if
 `-(ws + 10)² < Q`. -/
-theorem apparentTemp_ws_deriv_neg_iff {ws Q : ℝ} (hws : 0 ≤ ws) :
-    -(0.70 : ℝ) * (1 + Q / (ws + 10) ^ 2) < 0 ↔ -((ws + 10) ^ 2) < Q := by
-  have hsq : 0 < (ws + 10) ^ 2 := pow_pos (by linarith) 2
+theorem apparentTemp_ws_deriv_neg_iff (Ta e Q : ℝ) {ws dAT : ℝ} (hws : 0 ≤ ws)
+    (hd : HasDerivAt (fun w => apparentTemp Ta e w Q) dAT ws) :
+    dAT < 0 ↔ -((ws + 10) ^ 2) < Q := by
+  have hpos : 0 < ws + 10 := by linarith
+  have hd' := hasDerivAt_apparentTemp_ws Ta e Q hpos.ne'
+  rw [hd.unique hd']
+  have hsq : 0 < (ws + 10) ^ 2 := pow_pos hpos 2
   constructor
   · intro h
     have h1 : -1 < Q / (ws + 10) ^ 2 := by linarith
@@ -203,6 +209,21 @@ theorem apparentTemp_strictAntiOn_ws_of_ge_neg_hundred (Ta e : ℝ) {Q : ℝ} (h
   have hprod : (100 : ℝ) < (ws₁ + 10) * (ws₂ + 10) := by nlinarith
   linarith
 
+/-- **Sharp global wind-chill threshold (`Q ≥ -100` W/m²):** on `ws ≥ 0`, apparent temperature is
+strictly decreasing in wind speed if and only if `-100 ≤ Q`. For any `Q < -100`, sufficiently
+small wind increases from calm raise apparent temperature. -/
+theorem apparentTemp_strictAntiOn_ws_iff (Ta e Q : ℝ) :
+    StrictAntiOn (fun ws => apparentTemp Ta e ws Q) (Set.Ici (0 : ℝ)) ↔ -100 ≤ Q := by
+  constructor
+  · intro hanti
+    by_contra hlt
+    push Not at hlt
+    have hpos : (0 : ℝ) < (-Q - 100) / 20 := by linarith
+    have h1 := hanti (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hpos.le) hpos
+    have h2 := apparentTemp_ws_gt_of_lt_neg_prod Ta e Q le_rfl hpos (by nlinarith)
+    exact lt_asymm h1 h2
+  · exact apparentTemp_strictAntiOn_ws_of_ge_neg_hundred Ta e
+
 /-- **Solar-regime wind-chill monotonicity (`Q ≥ 0`):** for any nonnegative absorbed radiation
 `Q ≥ 0`, apparent temperature is strictly decreasing in wind speed on `ws ≥ 0`. -/
 theorem apparentTemp_strictAntiOn_ws_of_nonneg (Ta e : ℝ) {Q : ℝ} (hQ : 0 ≤ Q) :
@@ -211,7 +232,7 @@ theorem apparentTemp_strictAntiOn_ws_of_nonneg (Ta e : ℝ) {Q : ℝ} (hQ : 0 �
 
 /-- Exact formula with zero radiation (`Q = 0`, night / shade):
 `AT(Ta, e, ws, 0) = Ta + 0.348 · e - 0.70 · ws - 4.25`. -/
-theorem apparentTemp_Q_zero (Ta e ws : ℝ) :
+lemma apparentTemp_Q_zero (Ta e ws : ℝ) :
     apparentTemp Ta e ws 0 = Ta + 0.348 * e - 0.70 * ws - 4.25 := by
   unfold apparentTemp
   ring
@@ -250,6 +271,7 @@ end Meteorology.Apparent
 #print axioms Meteorology.Apparent.hasDerivAt_apparentTemp_ws
 #print axioms Meteorology.Apparent.apparentTemp_ws_deriv_neg_iff
 #print axioms Meteorology.Apparent.apparentTemp_strictAntiOn_ws_of_ge_neg_hundred
+#print axioms Meteorology.Apparent.apparentTemp_strictAntiOn_ws_iff
 #print axioms Meteorology.Apparent.apparentTemp_strictAntiOn_ws_of_nonneg
 #print axioms Meteorology.Apparent.apparentTemp_Q_zero
 #print axioms Meteorology.Apparent.apparentTemp_le_of_Q_eq_zero
