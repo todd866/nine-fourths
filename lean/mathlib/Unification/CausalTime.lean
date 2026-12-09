@@ -4,6 +4,7 @@ import Mathlib.Logic.Relation
 import Mathlib.MeasureTheory.MeasurableSpace.Defs
 import Mathlib.Order.Extension.Linear
 import Mathlib.Tactic
+import Mathlib.Topology.Defs.Basic
 import Unification.MeasurementAsErasure
 import Unification.Rivals.CausalSetTheory
 import Unification.Simultaneity
@@ -17,19 +18,21 @@ temporal order along records, without assuming a fundamental global clock.
 
 ## Scope and ontological labels
 
-- **Sections 1–5 (`PROVED`):** every theorem in Sections 1–5 is proved unconditionally
-  in Lean 4.36.0 / Mathlib using only standard axioms (`propext`, `Classical.choice`,
-  `Quot.sound`), zero `sorry`, zero `admit`, and zero `native_decide`.
-- **Section 6 (`NAMED PREMISE`):** `MalamentConformalPremise` packages Malament's (1977)
-  continuum conformal-geometry theorem as an explicit structure interface; this module
-  does **not** prove Malament's theorem.
+- **Sections 1–5:** every theorem is proved unconditionally in Lean 4.36.0 / Mathlib
+  using only standard axioms (`propext`, `Classical.choice`, `Quot.sound`), zero
+  `sorry`, zero `admit`, and zero `native_decide`. Packaging a field or an `Iff.rfl`
+  is **DEFINITION**, not a theorem: `linearOrder`, `orderEmbedding`, `lt_iff_ancestor`,
+  `toCausalSet`, `ofCausalPath`, and `minkowskiFiniteCausalGraph`.
+- **Section 6 (`NAMED PREMISE`):** `MalamentTimelikeTopologyPremise` records Malament's
+  (1977) theorem that continuous timelike curves determine the topology. This module
+  does **not** prove that theorem, and it does not state a conformal-isometry claim.
 - **Ontological reading (`THESIS`):** reading the causal graph as upstream of spacetime,
   the roots as exogenous randomness prior to time, and block-diagonalising cuts as
   physical measurement records is a philosophical **THESIS**. These results establish
   consistency and sufficiency of the atemporal account; they cannot rule out a rival
   ontology in which time is fundamental.
 
-## Summary of proved results
+## Summary
 
 1. **Causal order without time (`CausalGraph`):**
    In any finite acyclic directed graph `(V, edge)`, the transitive closure
@@ -48,28 +51,32 @@ temporal order along records, without assuming a fundamental global clock.
    root process `U : Ω → Root → Val` determines the entire downstream process via
    `X = M.eval ∘ U` (`scm_exogenous_process_factorisation`).
 3. **A record inherits its order (`CausalRecord`):**
-   A measurement record — a subset of observation nodes in which distinct nodes are linked
-   by causal dependence, with no temporal index assumed — is linearly ordered by the
-   restriction of the causal partial order (`CausalRecord.linearOrder`,
-   `CausalRecord.orderEmbedding`) and admits a unique order isomorphism onto `Fin k`
-   (`CausalRecord.exists_unique_fin_enumeration`). Any causally linked observation path
-   `Fin n → V` is strictly order-preserving, injective, and generates a `CausalRecord`
-   (`causalPath_order_iff`, `CausalRecord.ofCausalPath`).
+   `CausalRecord.chained` assumes that distinct observation nodes are causally comparable.
+   `linearOrder` packages that field as a `LinearOrder` (**DEFINITION**); `orderEmbedding`
+   and `lt_iff_ancestor` are `Iff.rfl` (**DEFINITION**). The ancestor-respecting linear
+   order on the record is unique (`linearOrder_lt_unique`), and along a causal path the
+   index order is `Ancestor` (`causalPath_order_iff`). `exists_unique_fin_enumeration` is
+   the unique order-isomorphism of that finite linear order onto `Fin k`; its statement
+   does not mention `Ancestor`. `ofCausalPath` builds a record from a path (**DEFINITION**).
 4. **Relativity of simultaneity from partial orders (`LinearTimeExtension`):**
    - *Impossibility for causally related events:* no two causal linear time extensions
      (and no two `CausalRecord`s) can reverse `G.Ancestor u v`
      (`causally_related_never_reversed`, `records_agree_on_shared_events`).
    - *Existence for causally unrelated events:* for any finite acyclic causal graph `G`
      and any causally unrelated pair `a, b`, there exist linear time extensions ordering
-     `a < b` and `b < a` (`unrelated_events_orderable_oppositely`), witnessed concretely
-     without choice on `Fin 2` (`two_event_unrelated_witness`).
-   - *Link to `Unification.Simultaneity`:* finite configurations in 1+1 Minkowski space
-     under future light-cone precedence `minkowskiCausalLt` form a `CausalGraph`
-     (`minkowskiFiniteCausalGraph`), every subluminal Lorentz boost preserves
-     `minkowskiCausalLt` (`boost_preserves_minkowskiCausalLt`,
-     `minkowski_boost_respects_ancestor`), spacelike pairs flip order across boosts while
-     no global boost-invariant clock exists (`minkowski_spacelike_flips_and_no_central_clock`,
-     linking `Simultaneity.simultaneous_order_flips` and `Simultaneity.no_central_clock`).
+     `a < b` and `b < a` (`unrelated_events_orderable_oppositely`). The concrete witness
+     `two_event_unrelated_witness` is a three-event graph with one causal edge beside an
+     incomparable pair (`causalEdgeBesideUnrelated`).
+   - *Link to `Unification.Simultaneity` (cf. Einstein 1905):* finite configurations in
+     1+1 Minkowski space under future light-cone precedence `minkowskiCausalLt` form a
+     `CausalGraph` (`minkowskiFiniteCausalGraph`, **DEFINITION**). Every subluminal
+     Lorentz boost preserves `minkowskiCausalLt`
+     (`boost_preserves_minkowskiCausalLt`). Coordinate time along ancestry is the
+     weaker projection `minkowski_boost_respects_ancestor`. A rest-frame simultaneous,
+     spatially separated pair is causally unrelated and flips time order
+     (`minkowski_spacelike_flips`, via `Simultaneity.simultaneous_order_flips`).
+     Absence of a boost-invariant central clock is the unconditional import
+     `Simultaneity.no_central_clock`, not a consequence of that pair.
 5. **Arrow from information refinement (`IsRefiningSequence`, `blockSigma`):**
    - Any refining sequence of σ-algebras `ℱ n ≤ ℱ (n + 1)` is monotone
      (`refiningSequence_monotone`), cumulative observations form a monotone filtration
@@ -81,15 +88,17 @@ temporal order along records, without assuming a fundamental global clock.
      cuts absorb coarser pinches (`pinch_comp_of_blockRefines`), and both von Neumann and
      Rényi-2 entropies are monotone non-decreasing while purity is antitone
      (`pinchDensity_entropy_mono_of_blockRefines`).
-   - Linear time across information states requires an extra hypothesis — all states lie
-     on a single refining record (`single_record_gives_linear_order`) or carry an
-     order-reflecting clock (`clock_synced_gives_linear_order`). Without it, two
-     independent refining records on `Bool × Bool` produce incomparable σ-algebras
-     (`two_record_incomparable_sigma`, `two_record_not_single_record_family`,
-     `two_record_no_order_reflecting_clock`, `two_cut_incomparable`).
-6. **Malament's conformal-geometry bridge (`MalamentConformalPremise`, `NAMED PREMISE`):**
-   Stated strictly as a named-premise structure citing Malament (1977), DOI
-   `10.1063/1.523436`, with no claim of proof.
+   - Totality on a family of information states needs an extra hypothesis.
+     `IsSingleRecordFamily` puts every state on one refining record
+     (`single_record_gives_linear_order`). `HasOrderReflectingClock` is an
+     order-embedding of information inclusion into `ℕ`; `clock_synced_gives_linear_order`
+     unpacks that embedding into totality. Without either hypothesis, two records on
+     `Bool × Bool` are incomparable (`two_record_incomparable_sigma`,
+     `two_record_no_linear_refinement`, `two_cut_incomparable`).
+6. **Malament's timelike-curve theorem (`MalamentTimelikeTopologyPremise`, `NAMED PREMISE`):**
+   Malament (1977), DOI `10.1063/1.523436`, states that in past- and future-distinguishing
+   spacetimes a bijection preserving continuous timelike curves in both directions is a
+   homeomorphism. The structure records that statement and does not prove it.
 -/
 
 namespace Unification.CausalTime
@@ -135,7 +144,7 @@ theorem ancestor_asymm {u v : V} (huv : G.Ancestor u v) : ¬ G.Ancestor v u :=
 theorem ancestor_ne {u v : V} (huv : G.Ancestor u v) : u ≠ v :=
   fun h => G.acyclic u (h ▸ huv)
 
-/-- **(Target 1)** In a finite acyclic causal graph, "is an ancestor of" (`G.Ancestor`) is
+/-- In a finite acyclic causal graph, "is an ancestor of" (`G.Ancestor`) is
 a strict partial order (irreflexive and transitive). -/
 theorem isStrictOrder_ancestor : IsStrictOrder V G.Ancestor where
   irrefl := G.ancestor_irrefl
@@ -176,7 +185,7 @@ theorem ancestor_iff_causalLe_not_causalLe {u v : V} :
   · rintro ⟨huv, hnot⟩
     exact G.ancestor_iff_causalLe_and_ne.mpr ⟨huv, fun heq => hnot (heq ▸ G.causalLe_refl u)⟩
 
-/-- **(Target 1)** The partial order on `V` induced by a finite acyclic causal graph, with
+/-- The partial order on `V` induced by a finite acyclic causal graph, with
 weak order `CausalLe` and strict order `Ancestor`. -/
 @[instance_reducible]
 def causalPartialOrder : PartialOrder V where
@@ -212,7 +221,7 @@ abbrev Root := { v : V // G.IsRoot v }
 /-- The subtype of direct causal parents of `v` in `G`. -/
 abbrev Parents (v : V) := { u : V // G.edge u v }
 
-/-- **(Target 2, minimality of roots)** A node is a root iff nothing in the causal graph is
+/-- A node is a root iff nothing in the causal graph is
 upstream of it (i.e., it is minimal in the strict causal partial order). -/
 theorem isRoot_iff_minimal (v : V) : G.IsRoot v ↔ ∀ u : V, ¬ G.Ancestor u v := by
   constructor
@@ -315,7 +324,7 @@ theorem solution_eq_eval (M : StructuralCausalModel G Val)
     x = M.eval ω :=
   M.solution_unique ω hx (M.eval_isSolution ω)
 
-/-- **(Target 2, SCM Root Factorisation)** In a finite acyclic structural causal model,
+/-- In a finite acyclic structural causal model,
 there exists a unique reduced-form map `Φ` from root assignments to full graph assignments
 such that `x` solves the structural equations for root values `ω` if and only if `x = Φ ω`.
 Thus the structural equations plus the random roots determine everything downstream. -/
@@ -333,7 +342,7 @@ theorem scm_root_factorisation (M : StructuralCausalModel G Val) :
     funext ω
     exact ((hΦ ω (M.eval ω)).mp (M.eval_isSolution ω)).symm
 
-/-- **(Target 2, Causal-Past Locality)** Each node's evaluated value depends only on the
+/-- Each node's evaluated value depends only on the
 exogenous root values in its causal past (`G.CausalLe r.1 v`). -/
 theorem eval_depends_only_on_ancestral_roots (M : StructuralCausalModel G Val)
     {ω₁ ω₂ : (r : G.Root) → Val r.1} (v : V)
@@ -351,7 +360,7 @@ theorem eval_depends_only_on_ancestral_roots (M : StructuralCausalModel G Val)
       intro r hru
       exact hagree r (G.causalLe_trans hru (Relation.ReflTransGen.single u.2))
 
-/-- **(Target 2, Exogenous Process Factorisation)** Given any sample space `Ω` of exogenous
+/-- Given any sample space `Ω` of exogenous
 variation driving the roots via `U : Ω → (r : G.Root) → Val r.1`, every system-wide
 solution `X : Ω → (v : V) → Val v` factors uniquely as `X = M.eval ∘ U`. -/
 theorem scm_exogenous_process_factorisation {Ω : Type*} (M : StructuralCausalModel G Val)
@@ -378,8 +387,8 @@ namespace CausalRecord
 
 variable {V : Type*} [Fintype V] {G : CausalGraph V}
 
-/-- **(Target 3)** A measurement record is linearly ordered by the restriction of the
-causal partial order `(G.CausalLe, G.Ancestor)`. -/
+/-- **DEFINITION.** The record order is `(G.CausalLe, G.Ancestor)` on `R.nodes`.
+Totality (`le_total`) is the field `CausalRecord.chained`, not a derived fact. -/
 @[instance_reducible]
 noncomputable def linearOrder (R : CausalRecord G) : LinearOrder R.nodes where
   le a b := G.CausalLe a.1 b.1
@@ -396,21 +405,21 @@ noncomputable def linearOrder (R : CausalRecord G) : LinearOrder R.nodes where
       · exact Or.inr hba.to_reflTransGen
   toDecidableLE := Classical.decRel _
 
-/-- **(Target 3)** The inclusion of a measurement record into the causal graph is an
-`OrderEmbedding`: the record's linear order is literally the restriction of the causal
-partial order `G.causalPartialOrder`. -/
+/-- **DEFINITION.** Inclusion of the record into `V` is an `OrderEmbedding` because
+`map_rel_iff'` is `Iff.rfl`: the record order is the causal order on the nose. -/
 noncomputable def orderEmbedding (R : CausalRecord G) :
     @OrderEmbedding R.nodes V R.linearOrder.toLE G.causalPartialOrder.toLE where
   toFun := Subtype.val
   inj' := Subtype.val_injective
   map_rel_iff' := Iff.rfl
 
-/-- Strict order on a `CausalRecord` coincides with strict causal ancestry `G.Ancestor`. -/
+/-- **DEFINITION.** `R.linearOrder.lt` is `G.Ancestor` by the definition of `linearOrder`
+(`Iff.rfl`). -/
 theorem lt_iff_ancestor (R : CausalRecord G) (a b : R.nodes) :
     R.linearOrder.lt a b ↔ G.Ancestor a.1 b.1 :=
   Iff.rfl
 
-/-- **(Target 3, Uniqueness of Induced Record Order)** Any linear order `L` on a
+/-- Any linear order `L` on a
 measurement record `R.nodes` that respects strict causal ancestry `G.Ancestor` must
 coincide with `G.Ancestor` on every pair of nodes in `R`. -/
 theorem linearOrder_lt_unique (R : CausalRecord G) (L : LinearOrder R.nodes)
@@ -454,9 +463,10 @@ private theorem orderIso_fin_aut_eq_refl {k : ℕ} (e : Fin k ≃o Fin k) : e = 
     exact htmp
   omega
 
-/-- **(Target 3, Induced Discrete Timeline)** Every finite measurement record `R` admits a
-unique order isomorphism onto `Fin k` (where `k` is its cardinality): the discrete tick
-index `0, 1, …, k - 1` is uniquely determined by the causal order alone. -/
+/-- **PROVED**, as a corollary of the induced linear order. A finite linear order has a
+unique order-isomorphism onto `Fin k`. The statement is `∃! _e, True` after installing
+`R.linearOrder`; it does not mention `Ancestor`. Uniqueness of the ancestor-respecting
+order is `linearOrder_lt_unique`, and path index order is `causalPath_order_iff`. -/
 theorem exists_unique_fin_enumeration (R : CausalRecord G) :
     letI : LinearOrder R.nodes := R.linearOrder
     letI : Fintype R.nodes := Fintype.ofFinite R.nodes
@@ -571,7 +581,7 @@ structure LinearTimeExtension {V : Type*} [Fintype V] (G : CausalGraph V) where
   /-- Causal consistency: every strict causal ancestor precedes its descendant. -/
   respects_causal : ∀ {u v : V}, G.Ancestor u v → lin.lt u v
 
-/-- **(Target 4, Impossibility Half)** No two linear time extensions of `G` can order
+/-- No two linear time extensions of `G` can order
 causally related events oppositely: whenever `G.Ancestor u v`, every observer places `u`
 strictly before `v` and never `v` before `u`. -/
 theorem causally_related_never_reversed {V : Type*} [Fintype V] (G : CausalGraph V)
@@ -637,8 +647,7 @@ private theorem exists_linearTimeExtension_with_lt {V : Type*} [Fintype V] (G : 
     lin.le_antisymm a b (hrs a b (Or.inr ⟨G.causalLe_refl a, G.causalLe_refl b⟩)) hba
   exact hnot (heq ▸ G.causalLe_refl a)
 
-/-- **(Target 4, Existence Half — General Partial-Order Relativity of Simultaneity)**
-In any finite acyclic causal graph `G`, any two causally unrelated events `a, b` can be
+/-- In any finite acyclic causal graph `G`, any two causally unrelated events `a, b` can be
 ordered oppositely by two causally consistent linear time extensions: there exist
 `O₁, O₂ : LinearTimeExtension G` with `O₁.lin.lt a b` and `O₂.lin.lt b a`. -/
 theorem unrelated_events_orderable_oppositely {V : Type*} [Fintype V] (G : CausalGraph V)
@@ -648,42 +657,98 @@ theorem unrelated_events_orderable_oppositely {V : Type*} [Fintype V] (G : Causa
   obtain ⟨O₂, h₂⟩ := exists_linearTimeExtension_with_lt G hunrel.1
   exact ⟨O₁, O₂, h₁, h₂⟩
 
-/-- Concrete two-event empty causal graph on `Fin 2` (two causally unrelated events). -/
-def emptyCausalGraph2 : CausalGraph (Fin 2) where
-  edge _ _ := False
-  acyclic v h := by
-    cases h with
-    | single h1 => exact h1
-    | tail _ h1 => exact h1
+/-- The only direct causal edge on the witness graph: `0` causes `1`. -/
+private def edgeBeside (u v : Fin 3) : Prop :=
+  u = 0 ∧ v = 1
 
-/-- **(Target 4, Concrete Constructive Witness)** On `emptyCausalGraph2`, events `0` and `1`
-are causally unrelated, and explicit linear time extensions order them `0 < 1` and `1 < 0`. -/
+private theorem edgeBeside_transGen {u v : Fin 3} :
+    Relation.TransGen edgeBeside u v ↔ u = 0 ∧ v = 1 := by
+  constructor
+  · intro h
+    induction h with
+    | single h =>
+      exact h
+    | tail _ hstep ih =>
+      rcases hstep with ⟨hb0, hv1⟩
+      rcases ih with ⟨-, hb1⟩
+      exact absurd (hb0.symm.trans hb1) (by decide : (0 : Fin 3) ≠ 1)
+  · rintro ⟨rfl, rfl⟩
+    exact Relation.TransGen.single ⟨rfl, rfl⟩
+
+private theorem edgeBeside_reflTransGen {u v : Fin 3} :
+    Relation.ReflTransGen edgeBeside u v ↔ u = v ∨ u = 0 ∧ v = 1 := by
+  constructor
+  · intro h
+    induction h with
+    | refl => exact Or.inl rfl
+    | tail _ hstep ih =>
+      rcases hstep with ⟨hb0, hv1⟩
+      rcases ih with hrefl | ⟨-, hb1⟩
+      · subst hrefl
+        exact Or.inr ⟨hb0, hv1⟩
+      · exact absurd (hb1.symm.trans hb0) (by decide : (1 : Fin 3) ≠ 0)
+  · rintro (rfl | ⟨rfl, rfl⟩)
+    · exact Relation.ReflTransGen.refl
+    · exact Relation.ReflTransGen.single ⟨rfl, rfl⟩
+
+/-- Rank for the extension that places the unrelated event `2` before `0`,
+while keeping the causal edge `0 < 1`: order `2 < 0 < 1`. -/
+private def rankAfter (x : Fin 3) : ℕ :=
+  match x with
+  | 0 => 1
+  | 1 => 2
+  | 2 => 0
+
+private theorem rankAfter_injective : Function.Injective rankAfter := by
+  intro a b h
+  fin_cases a <;> fin_cases b <;> first | rfl | simp [rankAfter] at h
+
+/-- Three events with one causal edge `0 → 1` beside the incomparable pair `0`, `2`. -/
+def causalEdgeBesideUnrelated : CausalGraph (Fin 3) where
+  edge := edgeBeside
+  acyclic v h := by
+    rcases edgeBeside_transGen.mp h with ⟨hv0, hv1⟩
+    exact absurd (hv0.symm.trans hv1) (by decide : (0 : Fin 3) ≠ 1)
+
+/-- **PROVED.** On `causalEdgeBesideUnrelated`, `0` causes `1`, `0` and `2` are causally
+unrelated, and two causally consistent extensions order that pair oppositely. Both
+extensions keep `0 < 1`, so `respects_causal` is not discharged by an empty edge set. -/
 theorem two_event_unrelated_witness :
-    emptyCausalGraph2.Unrelated 0 1 ∧
-    ∃ O₁ O₂ : LinearTimeExtension emptyCausalGraph2,
-      O₁.lin.lt 0 1 ∧ O₂.lin.lt 1 0 := by
-  have hno_anc : ∀ u v : Fin 2, ¬ emptyCausalGraph2.Ancestor u v := by
-    intro u v h
-    cases h with
-    | single h1 => exact h1
-    | tail _ h1 => exact h1
-  have hunrel : emptyCausalGraph2.Unrelated 0 1 := by
-    constructor <;> intro h
-    · rcases Relation.reflTransGen_iff_eq_or_transGen.mp h with heq | hanc
-      · exact Fin.zero_ne_one heq.symm
-      · exact hno_anc 0 1 hanc
-    · rcases Relation.reflTransGen_iff_eq_or_transGen.mp h with heq | hanc
-      · exact Fin.zero_ne_one heq
-      · exact hno_anc 1 0 hanc
-  let O₁ : LinearTimeExtension emptyCausalGraph2 :=
+    causalEdgeBesideUnrelated.edge 0 1 ∧
+    causalEdgeBesideUnrelated.Unrelated 0 2 ∧
+    ∃ O₁ O₂ : LinearTimeExtension causalEdgeBesideUnrelated,
+      O₁.lin.lt 0 2 ∧ O₂.lin.lt 2 0 ∧ O₁.lin.lt 0 1 ∧ O₂.lin.lt 0 1 := by
+  have hedge : causalEdgeBesideUnrelated.edge 0 1 := ⟨rfl, rfl⟩
+  have hunrel : causalEdgeBesideUnrelated.Unrelated 0 2 := by
+    constructor
+    · intro h
+      rcases edgeBeside_reflTransGen.mp h with heq | hanc
+      · exact absurd heq (by decide : (0 : Fin 3) ≠ 2)
+      · exact absurd hanc.2 (by decide : (2 : Fin 3) ≠ 1)
+    · intro h
+      rcases edgeBeside_reflTransGen.mp h with heq | hanc
+      · exact absurd heq (by decide : (2 : Fin 3) ≠ 0)
+      · exact absurd hanc.1 (by decide : (2 : Fin 3) ≠ 0)
+  have hanc : causalEdgeBesideUnrelated.Ancestor 0 1 :=
+    edgeBeside_transGen.mpr ⟨rfl, rfl⟩
+  let O₁ : LinearTimeExtension causalEdgeBesideUnrelated :=
     { lin := inferInstance
-      respects_causal := fun h => (hno_anc _ _ h).elim }
-  let revLin : LinearOrder (Fin 2) :=
-    LinearOrder.lift' (fun x : Fin 2 => OrderDual.toDual x) (fun _ _ h => h)
-  let O₂ : LinearTimeExtension emptyCausalGraph2 :=
-    { lin := revLin
-      respects_causal := fun h => (hno_anc _ _ h).elim }
-  exact ⟨hunrel, O₁, O₂, Nat.zero_lt_one, Nat.zero_lt_one⟩
+      respects_causal := by
+        intro u v h
+        rcases edgeBeside_transGen.mp h with ⟨rfl, rfl⟩
+        decide }
+  let lin₂ : LinearOrder (Fin 3) := LinearOrder.lift' rankAfter rankAfter_injective
+  let O₂ : LinearTimeExtension causalEdgeBesideUnrelated :=
+    { lin := lin₂
+      respects_causal := by
+        intro u v h
+        rcases edgeBeside_transGen.mp h with ⟨rfl, rfl⟩
+        show rankAfter 0 < rankAfter 1
+        decide }
+  refine ⟨hedge, hunrel, O₁, O₂, ?_, ?_, O₁.respects_causal hanc, O₂.respects_causal hanc⟩
+  · decide
+  · show rankAfter 2 < rankAfter 0
+    decide
 
 /-! ### Link to `Unification.Simultaneity` (1+1 Minkowski space) -/
 
@@ -705,15 +770,18 @@ theorem minkowskiCausalLt_trans {e₁ e₂ e₃ : Simultaneity.Event}
     exact abs_add_le _ _
   linarith [h₁₂.2, h₂₃.2]
 
-/-- **(Target 4, Link to `Simultaneity`)** Every subluminal Lorentz boost preserves strict
-future causal order in 1+1 Minkowski space: if `minkowskiCausalLt e₁ e₂`, then `e₁` strictly
-precedes `e₂` in every inertial frame `v`. -/
+/-- **PROVED** (cf. Einstein 1905, the Lorentz boost `Simultaneity.boost`).
+Every subluminal boost preserves future causal precedence in 1+1 Minkowski space:
+`minkowskiCausalLt e₁ e₂` implies
+`minkowskiCausalLt (Simultaneity.boost v e₁) (Simultaneity.boost v e₂)`,
+both the strict time order and the spatial cone bound. -/
 theorem boost_preserves_minkowskiCausalLt (v : Simultaneity.Velocity)
     {e₁ e₂ : Simultaneity.Event} (hc : minkowskiCausalLt e₁ e₂) :
-    (Simultaneity.boost v e₁).1 < (Simultaneity.boost v e₂).1 := by
+    minkowskiCausalLt (Simultaneity.boost v e₁) (Simultaneity.boost v e₂) := by
   have hdt : 0 < e₂.1 - e₁.1 := sub_pos.mpr hc.1
   have hdiff := Simultaneity.boost_time_diff v e₁ e₂
-  have hv_abs : |v.val| < 1 := v.abs_lt_one
+  have hv := abs_lt.mp v.abs_lt_one
+  have hγ : 0 < Simultaneity.gamma v := Simultaneity.gamma_pos v
   have hbound : v.val * (e₂.2 - e₁.2) < e₂.1 - e₁.1 := by
     have h1 : v.val * (e₂.2 - e₁.2) ≤ |v.val| * |e₂.2 - e₁.2| := by
       calc
@@ -722,12 +790,27 @@ theorem boost_preserves_minkowskiCausalLt (v : Simultaneity.Velocity)
     have h2 : |v.val| * |e₂.2 - e₁.2| ≤ |v.val| * (e₂.1 - e₁.1) :=
       mul_le_mul_of_nonneg_left hc.2 (abs_nonneg _)
     have h3 : |v.val| * (e₂.1 - e₁.1) < 1 * (e₂.1 - e₁.1) :=
-      mul_lt_mul_of_pos_right hv_abs hdt
+      mul_lt_mul_of_pos_right v.abs_lt_one hdt
     linarith
-  have hpos : 0 < (Simultaneity.boost v e₂).1 - (Simultaneity.boost v e₁).1 := by
-    rw [hdiff]
-    exact mul_pos (Simultaneity.gamma_pos v) (sub_pos.mpr hbound)
-  linarith
+  have hdx' : (Simultaneity.boost v e₂).2 - (Simultaneity.boost v e₁).2 =
+      Simultaneity.gamma v * ((e₂.2 - e₁.2) - v.val * (e₂.1 - e₁.1)) := by
+    simp only [Simultaneity.boost]
+    ring
+  have hcore : |(e₂.2 - e₁.2) - v.val * (e₂.1 - e₁.1)| ≤
+      (e₂.1 - e₁.1) - v.val * (e₂.2 - e₁.2) := by
+    rw [abs_le]
+    constructor
+    · have hdx_ge : -(e₂.1 - e₁.1) ≤ e₂.2 - e₁.2 := (abs_le.mp hc.2).1
+      nlinarith [hv.1, hdx_ge]
+    · have hdx_le : e₂.2 - e₁.2 ≤ e₂.1 - e₁.1 := (abs_le.mp hc.2).2
+      nlinarith [hv.2, hdx_le]
+  refine ⟨?_, ?_⟩
+  · have hpos : 0 < (Simultaneity.boost v e₂).1 - (Simultaneity.boost v e₁).1 := by
+      rw [hdiff]
+      exact mul_pos hγ (sub_pos.mpr hbound)
+    linarith
+  · rw [hdx', hdiff, abs_mul, abs_of_pos hγ]
+    exact mul_le_mul_of_nonneg_left hcore hγ.le
 
 private theorem minkowskiCausalLt_of_transGen {n : ℕ} (E : Fin n → Simultaneity.Event)
     {i j : Fin n} (h : Relation.TransGen (fun a b => minkowskiCausalLt (E a) (E b)) i j) :
@@ -743,25 +826,23 @@ def minkowskiFiniteCausalGraph {n : ℕ} (E : Fin n → Simultaneity.Event) :
   edge i j := minkowskiCausalLt (E i) (E j)
   acyclic i h := minkowskiCausalLt_irrefl (E i) (minkowskiCausalLt_of_transGen E h)
 
-/-- Every Lorentz boost coordinate time strictly respects ancestry in
-`minkowskiFiniteCausalGraph E`. -/
+/-- **PROVED.** Coordinate time of a Lorentz boost strictly respects ancestry in
+`minkowskiFiniteCausalGraph E`. This is the time component of
+`boost_preserves_minkowskiCausalLt`, not a separate cone theorem. -/
 theorem minkowski_boost_respects_ancestor {n : ℕ} (E : Fin n → Simultaneity.Event)
     (v : Simultaneity.Velocity) {i j : Fin n}
     (hanc : (minkowskiFiniteCausalGraph E).Ancestor i j) :
     (Simultaneity.boost v (E i)).1 < (Simultaneity.boost v (E j)).1 := by
   induction hanc with
-  | single h1 => exact boost_preserves_minkowskiCausalLt v h1
-  | tail _ h2 ih => exact lt_trans ih (boost_preserves_minkowskiCausalLt v h2)
+  | single h1 => exact (boost_preserves_minkowskiCausalLt v h1).1
+  | tail _ h2 ih => exact lt_trans ih (boost_preserves_minkowskiCausalLt v h2).1
 
-/-- **(Target 4, Relativity of Simultaneity + `Simultaneity.no_central_clock`)**
-In 1+1 Minkowski space:
-1. Any two rest-frame simultaneous spatially separated events (`e₁.1 = e₂.1`, `e₁.2 < e₂.2`)
-   are causally unrelated and are ordered oppositely by two inertial observers
-   (`Simultaneity.simultaneous_order_flips`);
-2. No two inertial observers can ever order causally related events oppositely
-   (`boost_preserves_minkowskiCausalLt`);
-3. No boost-invariant global central clock exists (`Simultaneity.no_central_clock`). -/
-theorem minkowski_spacelike_flips_and_no_central_clock {e₁ e₂ : Simultaneity.Event}
+/-- **PROVED** (cf. Einstein 1905, via `Simultaneity.simultaneous_order_flips`).
+Rest-frame simultaneous, spatially separated events are causally unrelated and flip
+time order across opposite boosts. Causal pairs do not flip time order. The absence of
+a boost-invariant central clock is the unconditional import `Simultaneity.no_central_clock`;
+it does not use `hdt` or `hdx` and is not a conjunct here. -/
+theorem minkowski_spacelike_flips {e₁ e₂ : Simultaneity.Event}
     (hdt : e₁.1 = e₂.1) (hdx : e₁.2 < e₂.2) :
     (¬ minkowskiCausalLt e₁ e₂ ∧ ¬ minkowskiCausalLt e₂ e₁) ∧
     ((∃ v : Simultaneity.Velocity, (Simultaneity.boost v e₂).1 < (Simultaneity.boost v e₁).1) ∧
@@ -769,13 +850,12 @@ theorem minkowski_spacelike_flips_and_no_central_clock {e₁ e₂ : Simultaneity
     (∀ (a b : Simultaneity.Event), minkowskiCausalLt a b →
       ∀ v₁ v₂ : Simultaneity.Velocity,
         (Simultaneity.boost v₁ a).1 < (Simultaneity.boost v₁ b).1 ∧
-        ¬ (Simultaneity.boost v₂ b).1 < (Simultaneity.boost v₂ a).1) ∧
-    IsEmpty Simultaneity.GlobalCentralClock := by
+        ¬ (Simultaneity.boost v₂ b).1 < (Simultaneity.boost v₂ a).1) := by
   refine ⟨⟨fun h => lt_irrefl e₁.1 (hdt ▸ h.1), fun h => lt_irrefl e₁.1 (hdt ▸ h.1)⟩,
-    Simultaneity.simultaneous_order_flips hdt hdx, ?_, Simultaneity.no_central_clock⟩
+    Simultaneity.simultaneous_order_flips hdt hdx, ?_⟩
   intro a b hab v₁ v₂
-  exact ⟨boost_preserves_minkowskiCausalLt v₁ hab,
-    lt_asymm (boost_preserves_minkowskiCausalLt v₂ hab)⟩
+  exact ⟨(boost_preserves_minkowskiCausalLt v₁ hab).1,
+    lt_asymm (boost_preserves_minkowskiCausalLt v₂ hab).1⟩
 
 /-! ## Section 5: Arrow From Information Refinement -/
 
@@ -789,7 +869,7 @@ measurable information. -/
 def IsStrictlyRefiningSequence {Ω : Type*} (ℱ : ℕ → MeasurableSpace Ω) : Prop :=
   ∀ n : ℕ, ℱ n < ℱ (n + 1)
 
-/-- **(Target 5)** Every refining measurement sequence forms a monotone chain under
+/-- Every refining measurement sequence forms a monotone chain under
 information inclusion (`≤` on `MeasurableSpace Ω`). -/
 theorem refiningSequence_monotone {Ω : Type*} {ℱ : ℕ → MeasurableSpace Ω}
     (h : IsRefiningSequence ℱ) : Monotone ℱ :=
@@ -800,7 +880,7 @@ theorem strictlyRefiningSequence_strictMono {Ω : Type*} {ℱ : ℕ → Measurab
     (h : IsStrictlyRefiningSequence ℱ) : StrictMono ℱ :=
   strictMono_nat_of_lt_succ h
 
-/-- **(Target 5, Irreversibility of Strict Refinement)** Along a strictly refining sequence,
+/-- Along a strictly refining sequence,
 a later σ-algebra is never contained in an earlier one: the arrow is fixed by information
 inclusion. -/
 theorem strictlyRefining_irreversible {Ω : Type*} {ℱ : ℕ → MeasurableSpace Ω}
@@ -836,7 +916,7 @@ def blockSigma {ι β : Type*} (blk : ι → β) : MeasurableSpace ι :=
 def BlockRefines {ι β₁ β₂ : Type*} (blk₁ : ι → β₁) (blk₂ : ι → β₂) : Prop :=
   ∀ i j : ι, blk₂ i = blk₂ j → blk₁ i = blk₁ j
 
-/-- **(Target 5, Cut–σ-Algebra Equivalence)** For any two block-labellings `blk₁`, `blk₂`,
+/-- For any two block-labellings `blk₁`, `blk₂`,
 information inclusion `blockSigma blk₁ ≤ blockSigma blk₂` holds if and only if `blk₂`
 refines the block partition of `blk₁`. -/
 theorem blockSigma_le_iff_blockRefines {ι β₁ β₂ : Type*} (blk₁ : ι → β₁) (blk₂ : ι → β₂) :
@@ -867,7 +947,7 @@ theorem blockSigma_le_iff_blockRefines {ι β₁ β₂ : Type*} (blk₁ : ι →
     · intro hjA
       exact ⟨j, rfl, hjA⟩
 
-/-- **(Target 5, Pinching Absorption)** When cut `blk₂` refines cut `blk₁`, block-diagonalising
+/-- When cut `blk₂` refines cut `blk₁`, block-diagonalising
 with `blk₂` absorbs `blk₁` in both orders (`pinch blk₂ (pinch blk₁ ρ) = pinch blk₂ ρ` and
 `pinch blk₁ (pinch blk₂ ρ) = pinch blk₂ ρ`). -/
 theorem pinch_comp_of_blockRefines {ι β₁ β₂ : Type*}
@@ -887,7 +967,7 @@ theorem pinch_comp_of_blockRefines {ι β₁ β₂ : Type*}
     · simp [h2, href i j h2]
     · simp [h2]
 
-/-- **(Target 5, Entropy Arrow Under Cut Refinement)** Along any refinement of
+/-- Along any refinement of
 block-diagonalising cuts (`blockSigma blk₁ ≤ blockSigma blk₂`), purity is non-increasing
 and both Rényi-2 entropy and von Neumann entropy are non-decreasing (reusing
 `Unification.MeasurementAsErasure`). -/
@@ -925,12 +1005,13 @@ theorem pinchDensity_entropy_mono_of_blockRefines {ι β₁ β₂ : Type*}
 def IsSingleRecordFamily {Ω : Type*} (S : Set (MeasurableSpace Ω)) : Prop :=
   ∃ ℱ : ℕ → MeasurableSpace Ω, IsRefiningSequence ℱ ∧ S ⊆ Set.range ℱ
 
-/-- Alternative clock hypothesis: `S` carries an order-reflecting clock `τ : S → ℕ` whose
-tick order matches information inclusion (`a.1 ≤ b.1 ↔ τ a ≤ τ b`). -/
+/-- Order-embedding of information inclusion into `ℕ`: a map `τ : S → ℕ` with
+`a.1 ≤ b.1 ↔ τ a ≤ τ b`. The name records the reading of `τ` as a clock; the
+statement is the embedding. -/
 def HasOrderReflectingClock {Ω : Type*} (S : Set (MeasurableSpace Ω)) : Prop :=
   ∃ τ : S → ℕ, ∀ a b : S, a.1 ≤ b.1 ↔ τ a ≤ τ b
 
-/-- **(Target 5, Single-Record Sufficiency)** Under the extra hypothesis
+/-- Under the extra hypothesis
 `IsSingleRecordFamily S`, information inclusion is total on `S` (`IsChain (· ≤ ·) S`) and
 induces a `LinearOrder S`. -/
 theorem single_record_gives_linear_order {Ω : Type*} {S : Set (MeasurableSpace Ω)}
@@ -956,9 +1037,9 @@ theorem single_record_gives_linear_order {Ω : Type*} {S : Set (MeasurableSpace 
       toDecidableLE := Classical.decRel _ }
   exact ⟨hchain, ⟨lin⟩⟩
 
-/-- **(Target 5, Clock Sufficiency)** Under an order-reflecting clock
-`HasOrderReflectingClock S`, information inclusion is total on `S` and induces a
-`LinearOrder S`. -/
+/-- **PROVED.** If information inclusion on `S` order-embeds into `ℕ`
+(`HasOrderReflectingClock`), then inclusion is total on `S`. Totality is the
+embedding into a linear order, unpacked here into `IsChain` and a `LinearOrder`. -/
 theorem clock_synced_gives_linear_order {Ω : Type*} {S : Set (MeasurableSpace Ω)}
     (h : HasOrderReflectingClock S) :
     IsChain (· ≤ ·) S ∧ Nonempty (LinearOrder S) := by
@@ -989,7 +1070,7 @@ def twoBitRecordB : Fin 2 → MeasurableSpace (Bool × Bool)
   | ⟨0, _⟩ => ⊥
   | ⟨1, _⟩ => blockSigma Prod.snd
 
-/-- **(Target 5, Two-Record Counterexample)** On `Bool × Bool`, `twoBitRecordA` and
+/-- On `Bool × Bool`, `twoBitRecordA` and
 `twoBitRecordB` are each strictly refining (`⊥ < m`), yet their post-measurement
 σ-algebras `blockSigma Prod.fst` and `blockSigma Prod.snd` are incomparable under
 information inclusion. -/
@@ -1034,9 +1115,8 @@ theorem two_record_incomparable_sigma :
       exact Bool.false_ne_true hmem
   exact ⟨hA_strict, hB_strict, hAB, hBA⟩
 
-/-- Without the single-record or clock hypothesis, the two-record set
-`{twoBitRecordA 1, twoBitRecordB 1}` is not a chain, cannot lie in any single refining
-record, and admits no order-reflecting clock. -/
+/-- Without the single-record hypothesis or an order-embedding of inclusion into `ℕ`,
+the two-record set `{twoBitRecordA 1, twoBitRecordB 1}` is not a chain. -/
 theorem two_record_no_linear_refinement :
     let S : Set (MeasurableSpace (Bool × Bool)) := {twoBitRecordA 1, twoBitRecordB 1}
     ¬ IsChain (· ≤ ·) S ∧
@@ -1063,30 +1143,35 @@ theorem two_cut_incomparable :
   exact ⟨mt (blockSigma_le_iff_blockRefines Prod.fst Prod.snd).mpr hAB,
     mt (blockSigma_le_iff_blockRefines Prod.snd Prod.fst).mpr hBA⟩
 
-/-! ## Section 6: Malament's Conformal-Geometry Theorem (`NAMED PREMISE`) -/
+/-! ## Section 6: Malament's Timelike-Curve Theorem (`NAMED PREMISE`) -/
 
-/-- **NAMED PREMISE (Malament 1977, *J. Math. Phys.* 18, 1399–1404, DOI `10.1063/1.523436`):**
-In past- and future-distinguishing Lorentzian spacetimes, every causal bijection
-(preserving and reflecting the causal relation) is a smooth conformal isometry, so the
-causal order fixes the conformal geometry.
+/-- **NAMED PREMISE (Malament 1977, *J. Math. Phys.* 18, 1399–1404,
+"The class of continuous timelike curves determines the topology of spacetime",
+DOI `10.1063/1.523436`):**
 
-This structure records Malament's theorem strictly as an external **NAMED PREMISE**
-interface; it is NOT proved in this module. -/
-structure MalamentConformalPremise (M₁ M₂ : Type*) where
-  /-- Causal precedence relation on spacetime `M₁`. -/
-  causal₁ : M₁ → M₁ → Prop
-  /-- Causal precedence relation on spacetime `M₂`. -/
-  causal₂ : M₂ → M₂ → Prop
-  /-- Predicate picking out conformal isometries between `M₁` and `M₂`. -/
-  IsConformalIsometry : (M₁ ≃ M₂) → Prop
+In past- and future-distinguishing spacetimes, a bijection that preserves and reflects
+the class of continuous timelike curves is a homeomorphism.
+
+`pastFutureDistinguishing` is Malament's hypothesis, supplied rather than defined: this
+module has no Lorentzian metric. The curve classes are data. The conclusion is a
+homeomorphism (`Continuous` in both directions) for the supplied topologies, not an
+uninterpreted predicate. This is not the claim that causal bijections are conformal
+isometries. The theorem is NOT proved in this module. -/
+structure MalamentTimelikeTopologyPremise (M₁ M₂ : Type*)
+    [TopologicalSpace M₁] [TopologicalSpace M₂] where
+  /-- Continuous timelike curves of the first spacetime. -/
+  timelikeCurve₁ : Set (ℝ → M₁)
+  /-- Continuous timelike curves of the second spacetime. -/
+  timelikeCurve₂ : Set (ℝ → M₂)
   /-- Both spacetimes are past- and future-distinguishing (Malament 1977 hypothesis). -/
   pastFutureDistinguishing : Prop
-  /-- Malament's (1977) theorem entered as a named premise: a causal bijection between
-  past- and future-distinguishing spacetimes is a conformal isometry. -/
-  causal_bijection_is_conformal :
+  /-- Malament 1977: under that hypothesis, a bijection preserving continuous timelike
+  curves in both directions is a homeomorphism. -/
+  timelikeCurves_determine_topology :
     pastFutureDistinguishing →
-    ∀ f : M₁ ≃ M₂, (∀ x y : M₁, causal₁ x y ↔ causal₂ (f x) (f y)) →
-      IsConformalIsometry f
+    ∀ f : M₁ ≃ M₂,
+      (∀ γ : ℝ → M₁, γ ∈ timelikeCurve₁ ↔ (⇑f ∘ γ) ∈ timelikeCurve₂) →
+      Continuous (⇑f) ∧ Continuous (⇑f.symm)
 
 end Unification.CausalTime
 
@@ -1113,7 +1198,7 @@ end Unification.CausalTime
 #print axioms Unification.CausalTime.two_event_unrelated_witness
 #print axioms Unification.CausalTime.boost_preserves_minkowskiCausalLt
 #print axioms Unification.CausalTime.minkowski_boost_respects_ancestor
-#print axioms Unification.CausalTime.minkowski_spacelike_flips_and_no_central_clock
+#print axioms Unification.CausalTime.minkowski_spacelike_flips
 #print axioms Unification.CausalTime.refiningSequence_monotone
 #print axioms Unification.CausalTime.strictlyRefiningSequence_strictMono
 #print axioms Unification.CausalTime.strictlyRefining_irreversible
