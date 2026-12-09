@@ -6,8 +6,8 @@ open Unification.MeasurementAsErasure
 /-!
 # Cut tower
 
-A list of measurement cuts, folded as `pinchDensity`, keeps a matrix entry exactly when every
-cut gives its two indices the same label. Coherence that some cut separates has no downstream
+A list of measurement cuts, folded as `pinchDensity`. The tower returns the original entry
+when all labels agree and zero otherwise. Coherence that some cut separates has no downstream
 left inverse. Every `blockDist` on the diagonal survives.
 
 ## Status
@@ -35,8 +35,8 @@ a left inverse of that composite would rebuild the upstream `DensityMatrix` from
 downstream value.
 
 Nested pinches do not pile up independent losses. `cutTower_apply` is one pinch, onto the
-common refinement: an entry survives the whole list if and only if it survives every cut in
-the list. That common refinement is the finest partition the list determines. A further pinch
+common refinement: the tower returns the original entry when all labels agree and zero
+otherwise. That common refinement is the finest partition the list determines. A further pinch
 by a coarser labelling changes nothing, and folding the same list again changes nothing.
 
 Upward steps of `liftTower` are not where this loss sits. Stage `n + 1` is the supremum of
@@ -47,11 +47,11 @@ to zero.
 
 ## Why this is the form of "no single derivation" that the tower supports
 
-A derivation from spatial dimension all the way to a law would have to carry structure along
-every stage, including back through each measurement cut. These theorems concern only that
-cut. After a nontrivial cut, no function of the pinched state recovers the upstream coherence,
-and the diagonal label distributions remain. They do not quantify over laws, codes, or games,
-and they supply no transport across any later joint.
+These theorems concern only the measurement cut. After a nontrivial cut, no function of the
+pinched state recovers the upstream coherence. A downstream quantity can be determined exactly
+even when the upstream state cannot be recovered: `cutTower_blockDist` leaves every label
+distribution unchanged. They do not quantify over laws, codes, or games, and they supply no
+transport across any later joint.
 -/
 
 namespace Unification.CutTower
@@ -66,7 +66,7 @@ noncomputable section
 def cutTower (bs : List (ι → β)) (ρ : DensityMatrix ι) : DensityMatrix ι :=
   bs.foldl (fun s b => pinchDensity b s) ρ
 
-/-- **PROVED:** an entry survives the tower iff every cut in `bs` identifies its indices. -/
+/-- **PROVED:** the tower returns the original entry when all labels agree and zero otherwise. -/
 theorem cutTower_apply (bs : List (ι → β)) (ρ : DensityMatrix ι) (i j : ι) :
     (cutTower bs ρ).mat i j =
       if ∀ b ∈ bs, b i = b j then ρ.mat i j else 0 := by
@@ -171,8 +171,8 @@ private lemma pairDensity_off {i j : ι} (hij : i ≠ j) :
     rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   rw [hmul, pairAmplitude_norm_sq]
 
-/-- The equal superposition and its pinch by a separating cut are distinct density matrices
-with the same image under `cutTower bs`. -/
+/-- Existence of two distinct `DensityMatrix` values with one `cutTower bs` output. The proof
+chooses the pure equal superposition on that pair and `pinchDensity b` of that state. -/
 private lemma exists_separated_witness (bs : List (ι → β)) {b : ι → β} (hb : b ∈ bs)
     {i j : ι} (hij : b i ≠ b j) :
     ∃ ρ : DensityMatrix ι,
