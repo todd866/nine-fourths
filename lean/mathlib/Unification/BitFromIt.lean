@@ -5,11 +5,13 @@ import Unification.BitFromIt.MeasurabilityHorizon
 import Unification.BitFromIt.GrokkingResonance
 import Unification.BitFromIt.IncompletenessExtender
 import Unification.BitFromIt.TimeRoot
+import Unification.BitFromIt.FiniteLifts
+import Unification.BitFromIt.DimensionLadder
 
 /-!
 # Formal Companion to *Bit from It*
 
-Aggregates the seven audited Lean 4 + Mathlib modules accompanying the
+Aggregates the nine audited Lean 4 + Mathlib modules accompanying the
 paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 
 1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
@@ -43,6 +45,14 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 7. `Unification.BitFromIt.TimeRoot` — links to `Simultaneity`, `Clocks`,
    `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous
    delay-history spaces, and clocked vs. unclocked named premises.
+8. `Unification.BitFromIt.FiniteLifts` — finite lift stages in `ℓ²(ℕ, ℝ)`,
+   dense-yet-meagre finite-readout indistinguishability, no countable Hamel
+   basis, and compact / `σ`-compact meagreness in infinite-dimensional normed
+   spaces.
+9. `Unification.BitFromIt.DimensionLadder` — three-rung dimensionality ladder
+   (proof trace `<` clocked finite-dimensional model `<` unclocked
+   infinite-dimensional continuous system, instantiated on `ℓ²(ℕ, ℝ)` and
+   `C([-τ, 0], ℝ)`), L1–L3 (`dimension_ladder`).
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/
