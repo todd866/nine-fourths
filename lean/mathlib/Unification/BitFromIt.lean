@@ -50,10 +50,15 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
    dense-yet-meagre finite-readout indistinguishability, no countable Hamel
    basis, and compact / `σ`-compact meagreness in infinite-dimensional normed
    spaces.
-9. `Unification.BitFromIt.DimensionLadder` — three-rung dimensionality ladder
-   (proof trace `<` clocked finite-dimensional model `<` unclocked
-   infinite-dimensional continuous system, instantiated on `ℓ²(ℕ, ℝ)` and
-   `C([-τ, 0], ℝ)`), L1–L3 (`dimension_ladder`).
+9. `Unification.BitFromIt.DimensionLadder` — dimensionality ladder v2: exact-`ℝ` L1
+   vs. finite-precision reversal (`L1_reverses_finitePrecision`), `σ`-compact /
+   single-trajectory category scope (`single_trajectory_isMeagre`,
+   `dimension_ladder_category`, `L2_not_cardinal`,
+   `infiniteDimensional_iff_no_linear_injection`), unified metric-entropy order
+   `sepCount` (`metric_entropy_ladder`) with compact Hilbert cubes in `ℓ²` and
+   `C(K, ℝ)`, and structural derivation of the upper rung from `CouplingSpace`
+   (`upper_rung_from_continuum_coupling`, `upper_rung_from_delay_coupling`,
+   `upper_rung_from_spatial_coupling`).
 10. `Unification.BitFromIt.CouplingSpace` — coupling without a grid creates the
     state space (T1–T4): clocked/gridded `finrank = N * L` vs. non-gridded
     continuum `C(K, ℝ)` instantiated on time `[-τ, 0]` and space `SpatialPatch`,
