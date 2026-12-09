@@ -7,11 +7,12 @@ import Unification.BitFromIt.IncompletenessExtender
 import Unification.BitFromIt.TimeRoot
 import Unification.BitFromIt.FiniteLifts
 import Unification.BitFromIt.DimensionLadder
+import Unification.BitFromIt.CouplingSpace
 
 /-!
 # Formal Companion to *Bit from It*
 
-Aggregates the nine audited Lean 4 + Mathlib modules accompanying the
+Aggregates the ten audited Lean 4 + Mathlib modules accompanying the
 paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 
 1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
@@ -53,6 +54,11 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
    (proof trace `<` clocked finite-dimensional model `<` unclocked
    infinite-dimensional continuous system, instantiated on `ℓ²(ℕ, ℝ)` and
    `C([-τ, 0], ℝ)`), L1–L3 (`dimension_ladder`).
+10. `Unification.BitFromIt.CouplingSpace` — coupling without a grid creates the
+    state space (T1–T4): clocked/gridded `finrank = N * L` vs. non-gridded
+    continuum `C(K, ℝ)` instantiated on time `[-τ, 0]` and space `SpatialPatch`,
+    relational `n(n-1)/2` pairwise coordinates, and additive noise vs. uncertain
+    timing (Maass–Orponen / Maass–Sontag).
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/
