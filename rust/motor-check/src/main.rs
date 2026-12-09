@@ -12,11 +12,23 @@ use std::fs;
 use std::process::ExitCode;
 
 fn run_golden() -> Result<(), String> {
+    // Berry & Berg (1997) reports E. coli H+-motor stall torque (~4500 pN·nm) without a paired PMF;
+    // 140 mV here is an explicit model PMF parameter (not Lo et al.'s chimeric Na+ motor).
     let ecoli = IonMotorSpec {
-        label: "E. coli BFM (Berry & Berg 1997, PMID 9405630; Lo et al. 2007, PMID 17416615)"
+        label: "E. coli BFM (tau = 4500 pN·nm, Berry & Berg 1997 PMID 9405630; model PMF = 140 mV)"
             .to_string(),
         torque_pn_nm: 4500.0,
         imf_mv: 140.0,
+        valence: 1.0,
+        reported_ions_per_rev: None,
+    };
+    // Lo et al. (2007) reports chimeric Na+-motor SMF range 53–187 mV; torque here is an
+    // illustrative model parameter (not reported in the abstract).
+    let lo_smf_upper = IonMotorSpec {
+        label: "Chimeric Na+ motor SMF upper bound (Delta_p = 187 mV, Lo et al. 2007 PMID 17416615; illustrative tau = 1000 pN·nm)"
+            .to_string(),
+        torque_pn_nm: 1000.0,
+        imf_mv: 187.0,
         valence: 1.0,
         reported_ions_per_rev: None,
     };
@@ -37,6 +49,7 @@ fn run_golden() -> Result<(), String> {
 
     let payload = serde_json::json!({
         "ion_motor": audit_ion_motor(&ecoli),
+        "ion_motor_lo2007_smf": audit_ion_motor(&lo_smf_upper),
         "archaellum_6_atp": audit_atp_motor(&archaellum_6),
         "archaellum_10_atp": audit_atp_motor(&archaellum_10),
     });

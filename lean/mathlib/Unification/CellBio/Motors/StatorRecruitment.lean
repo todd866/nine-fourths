@@ -34,7 +34,7 @@ equilibrium number of bound stator units `N_eq(L)` and therefore the total high-
 3. **Exponential catch-bond Bell model (`BellCatchBond`):**
    With `k_off(L) = k_off0 · exp(-α L)` (`α > 0`), proves strict monotonicity in `L`, exact
    zero-load floor, and saturation `N_eq(L) → N_max` as `L → ∞` (`eqStators_tendsto_max`).
-4. **Slip-bond contrast (`BellSlipBond`, `slipBond_eqStators_strictAnti`,
+4. **Slip-bond contrast (`slipBondAdsorption`, `slipBond_eqStators_strictAnti`,
    `slipBond_eqStators_tendsto_zero`):**
    With a slip bond `k_off(L) = k_off0 · exp(+α L)` (`α > 0`), equilibrium bound stator count is
    strictly *decreasing* in load and vanishes as `L → ∞`, showing that force-enhanced lifetime

@@ -33,7 +33,7 @@ distribution and `ZMod N` ring geometry shared with `Unification.Spine.RingConta
 ## Main results (`PROVED` in the exact `ZMod N` Ising ring model)
 
 1. **Topological domain-wall bound on a ring (`domainWalls_ge_two_of_mixed`,
-   `ringEnergy_eq_domainWalls`):**
+   `ringEnergy_zero_field`):**
    Every non-constant ring configuration `σ : ZMod N → Bool` (`N ≥ 2`) has at least two
    domain walls (`2 ≤ domainWalls σ`), raising its coupling energy by at least `4 J` above
    the coherent states `allCW` and `allCCW`.
@@ -46,8 +46,8 @@ distribution and `ZMod N` ring geometry shared with `Unification.Spine.RingConta
      `J_crit(N, ε) = ((N - 1) · log 2 + log ((1 - ε) / ε)) / 4`,
    the coherent states strictly dominate (`P(coherent) > 1 - ε`; at `ε = 1/2`, `P(coherent) > 1/2`
    whenever `J > (N - 1) · log 2 / 4`).
-3. **Exact fluctuation-dissipation Hill slope (`hasDerivAt_cwFraction_zero`,
-   `boltzmannHill_ge_coherent_mul_N`):**
+3. **Exact fluctuation-dissipation Hill slope (`hasDerivAt_meanCWFraction_zero`,
+   `boltzmannHill_bounds`):**
    At `h = 0`, the exact equilibrium effective Hill coefficient
    `n_H(N, J) := 2 · (d/dh) ⟨f_CW⟩|_{h=0}` equals the normalized magnetization variance
    `⟨M²⟩_{h=0} / N`, and obeys the exact finite-`N` lower bound
@@ -56,8 +56,10 @@ distribution and `ZMod N` ring geometry shared with `Unification.Spine.RingConta
    (`isingRingHill_strictMono_N`, `isingRingHill_strictMono_J`, `isingRingHill_bounds`):**
    For the exact 1D periodic Ising susceptibility
    `χ_N(J) = ((1 + tanh J) / (1 - tanh J)) · ((1 - (tanh J)^N) / (1 + (tanh J)^N))`,
-   we prove `χ_N(0) = 1`, `1 < χ_N(J) < N` for `N ≥ 2, J > 0`, and strict monotonicity in
-   both ring size `N ≥ 2` and coupling `J > 0` (hence rising with `N · J`).
+   we prove `χ_N(0) = 1`, `1 < χ_N(J) < N` for `N ≥ 2, J > 0`, and strict monotonicity
+   separately in ring size `N ≥ 2` and in coupling `J > 0` (the identification
+   `isingRingHill N J = boltzmannHill N J` is cross-checked numerically in `rust/motor-check`
+   for `N ≤ 10`, not proved in Lean).
 5. **CheY-P binding field (`cheYField`, `cheYField_strictMono`):**
    For distinct CW/CCW dissociation constants `0 < K_CW < K_CCW`, the effective biasing field
    `h(c) = (1/2) log((1 + c / K_CW) / (1 + c / K_CCW)) - h₀` is strictly increasing in CheY-P

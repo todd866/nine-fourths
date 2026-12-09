@@ -131,7 +131,7 @@ pub mod energetics {
         pub min_atp_per_rev: f64,
         /// Full-revolution thermodynamic efficiency `η = (2π · τ) / (n_ATP · ΔG_ATP)`.
         pub efficiency: f64,
-        /// Per-radian ratio `τ / (n_ATP · ΔG_ATP)` (missing the `2π` factor).
+        /// Per-radian ratio `τ / (n_ATP · ΔG_ATP)` (without the `2π` radian-per-revolution factor).
         pub efficiency_missing_two_pi: f64,
         /// Thermodynamic stall torque `n_ATP · ΔG_ATP / (2π)` in `pN·nm`.
         pub stall_torque_pn_nm: f64,

@@ -25,7 +25,7 @@ probability `p(k) ∈ (0, 1]` controlled by ruler stiffness / interaction effici
 ## Main results (`PROVED` in the stochastic ruler model)
 
 1. **General ruler lower bound (`survival_eq_one_of_le`, `termProb_eq_zero_of_lt`,
-   `survival_strictAnti_of_higher_hazard`):**
+   `survival_lt_of_hazard_lt`):**
    - For any ruler with `p(k) = 0` for `k < L_R`, survival is identically `1` up to `L_R` and
      the hook-length termination probability vanishes identically for every `k < L_R` (no hook
      terminates below ruler length `L_R`).
@@ -35,10 +35,10 @@ probability `p(k) ∈ (0, 1]` controlled by ruler stiffness / interaction effici
    With ruler length `L_R : ℕ` and constant post-threshold switching probability (ruler
    stiffness parameter) `s ∈ (0, 1]`, termination probability at length `k` is
    `P(L = k) = 0` for `k < L_R` and `P(L = L_R + m) = s · (1 - s)^m`:
-   - **Exact normalization (`tsum_prob_eq_one`):** `∑' k, P(L = k) = 1`.
-   - **Exact mean (`meanLength_eq`, `rulerLength_le_meanLength`):**
+   - **Exact normalization (`tsum_shifted_prob_eq_one`):** `∑' k, P(L = k) = 1`.
+   - **Exact mean (`tsum_meanLength`, `rulerLen_le_meanLength`):**
      `E[L] = L_R + (1 - s) / s ≥ L_R`, strictly decreasing toward `L_R` as `s → 1⁻`.
-   - **Exact variance narrowing with ruler stiffness (`varianceLength_eq`,
+   - **Exact variance narrowing with ruler stiffness (`variance_eq_second_sub_mean_sq`,
      `varianceLength_strictAnti`, `varianceLength_at_one`):**
      `Var(L) = (1 - s) / s²` is strictly decreasing in stiffness `s ∈ (0, 1]` and vanishes at
      a perfectly stiff ruler (`s = 1`).

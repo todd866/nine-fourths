@@ -19,7 +19,7 @@ Every Lean theorem is proved with zero `sorry`, zero `native_decide`, and only t
 | `Unification.CellBio.Motors.KineticCycle` | A | Mathlib `SimpleGraph` | Finite reversible kinetic state diagrams, Wegscheider/Haldane cycle closure, Kolmogorov sufficiency, Schnakenberg entropy production, no-perpetual-motor theorem, and unicyclic stator current sign law |
 | `Unification.CellBio.Motors.HookRuler` | A | Mathlib `tsum` / geometric series | FliK stochastic molecular ruler, ruler-length lower bound, stochastic dominance, exact mean and variance, and narrowing with ruler stiffness |
 | `Unification.CellBio.Motors.CiliaHopf` | A | Mathlib `HasDerivAt` | Reduced two-variable dynein sliding-control oscillator, exact Jacobian, algebraic and transversality Hopf conditions at critical motor activity, named Hopf premise, and static-buckling counterexample |
-| `Unification.CellBio.Motors.Cooption` | A | Mathlib `Relation.ReflTransGen` | Stepwise co-option reachability on subset assembly graphs and irreducibility obstruction without intermediate selected functions |
+| `Unification.CellBio.Motors.Cooption` | A | Mathlib `Relation.ReflTransGen` | Stepwise co-option reachability on subset assembly graphs and unreachability when only `∅` and the full set are viable |
 | `Unification.CellBio.Motors` | A | All submodules above | Aggregator module |
 
 ---
@@ -45,8 +45,8 @@ Although the archaeal archaellum resembles bacterial flagella at the filament le
 - **ATP efficiency bound (`AtpMotorCycle.efficiency_bound`):** $\tau \cdot 2\pi \le n_{\text{ATP}} \Delta G_{\text{ATP}}$.
 - **ATP stoichiometry lower bound (`minAtpPerRev`, `AtpMotorCycle.minAtpPerRev_le`):** $n_{\text{ATP}} \ge 2\pi\tau / \Delta G_{\text{ATP}}$.
 
-**Audit finding on published archaellum abstract numbers (Kinosita et al. 2016, PMID 27564999):**
-Taking the open abstract parameters for *Halobacterium salinarum* ($\tau = 50\text{ pN}\cdot\text{nm}$, $\Delta G_{\text{ATP}} = 80\text{ pN}\cdot\text{nm}$, $n_{\text{ATP}} \in \{6, 10\}$ from $60^\circ$ or $36^\circ$ steps) gives $n_{\min} = 2\pi \times 50 / 80 \approx 3.93\text{ ATP/rev}$, so both 6 and 10 ATP/rev satisfy the Second Law. Full-revolution mechanical efficiency is $2\pi\tau / (n_{\text{ATP}} \Delta G_{\text{ATP}}) \approx 39.3\%$ ($n = 10$) to $65.4\%$ ($n = 6$). By contrast, the abstract's reported $\sim 6\text{–}10\%$ equals $\tau / (n_{\text{ATP}} \Delta G_{\text{ATP}}) = 6.25\%\text{–}10.42\%$, omitting the $2\pi$ radians-per-revolution factor.
+**Observation on archaellum abstract arithmetic (Kinosita et al. 2016, PMID 27564999):**
+Taking the open abstract parameters for *Halobacterium salinarum* ($\tau = 50\text{ pN}\cdot\text{nm}$, $\Delta G_{\text{ATP}} = 80\text{ pN}\cdot\text{nm}$, $n_{\text{ATP}} \in \{6, 10\}$ from $60^\circ$ or $36^\circ$ steps) gives $n_{\min} = 2\pi \times 50 / 80 \approx 3.93\text{ ATP/rev}$, so both 6 and 10 ATP/rev satisfy the Second Law. Under the full-revolution mechanical work definition $W = 2\pi\tau$, efficiency is $\eta = 2\pi\tau / (n_{\text{ATP}} \Delta G_{\text{ATP}}) \approx 39.3\%$ ($n = 10$) to $65.4\%$ ($n = 6$). Numerically, the abstract's $\sim 6\text{–}10\%$ figure matches the dimensionless ratio $\tau / (n_{\text{ATP}} \Delta G_{\text{ATP}}) = 6.25\%\text{–}10.42\%$ (i.e., without the $2\pi$ radians-per-revolution factor, rather than a different step angle or torque). This is an observation about the abstract arithmetic only: the paper body may define efficiency under a different convention, so we do not assert that the published figure is wrong.
 
 ---
 
@@ -81,7 +81,7 @@ The C-ring switch complex (`N` two-state protomers on `ZMod N`, $N \approx 34$ F
 - **Topological domain-wall floor (`domainWalls_ge_two_of_mixed`):** every mixed configuration on `ZMod N` carries at least 2 domain walls, paying at least $4J$ in coupling energy above `allCW` and `allCCW`.
 - **Coherent switching (`coherentProb_gt_of_coupling_gt`, `coherentProb_gt_half_above_threshold`):** at midpoint $h = 0$, $P(\text{coherent}) > 1 - \varepsilon$ whenever $J > ((N - 1)\ln 2 + \ln((1 - \varepsilon)/\varepsilon)) / 4$ (in particular $P(\text{coherent}) > 1/2$ for $J > (N - 1)\ln 2 / 4$).
 - **Exact fluctuation–dissipation Hill slope (`hasDerivAt_meanCWFraction_zero`, `boltzmannHill_bounds`):** $2 \left.\frac{d}{dh}\langle f_{\text{CW}}\rangle\right|_{h=0} = \langle M^2 \rangle_{h=0} / N \in [N \cdot P(\text{coherent}), N]$.
-- **Closed-form susceptibility rising with $N$ and $J$ (`isingRingHill_strictMono_N`, `isingRingHill_strictMono_J`, `isingRingHill_bounds`):** $\chi_N(J) = \frac{1 + \tanh J}{1 - \tanh J}\frac{1 - (\tanh J)^N}{1 + (\tanh J)^N}$ equals $1$ at $J = 0$, lies strictly in $(1, N)$ for $N \ge 2, J > 0$, and is strictly increasing in both $N$ and $J$. Cross-checked against exact $2^N$ Boltzmann summation in `rust/motor-check` to $< 10^{-11}$.
+- **Closed-form susceptibility rising separately with $N$ and with $J$ (`isingRingHill_strictMono_N`, `isingRingHill_strictMono_J`, `isingRingHill_bounds`):** $\chi_N(J) = \frac{1 + \tanh J}{1 - \tanh J}\frac{1 - (\tanh J)^N}{1 + (\tanh J)^N}$ equals $1$ at $J = 0$, lies strictly in $(1, N)$ for $N \ge 2, J > 0$, and is strictly increasing separately in $N$ and in $J$. Its identification with `boltzmannHill` is not yet proved in Lean and is cross-checked numerically against exact $2^N$ Boltzmann summation in `rust/motor-check` for $N \le 10$ to $< 10^{-11}$.
 - **CheY-P field (`cheYField_strictMono`):** for $0 < K_{\text{CW}} < K_{\text{CCW}}$, the biasing field $h(c)$ is strictly increasing in CheY-P concentration $c \ge 0$.
 
 ---
@@ -143,7 +143,8 @@ In `Cooption.lean`, assembly of an $n$-part machine (`Finset (Fin n)`) by single
 | Two-regime torque–speed plateau, kinetic drop, closed-form knee, and power max | `StatorCycle.two_regime_knee`, `StatorCycle.power_le_at_knee`, `StatorCycle.power_lt_at_knee_of_ne` | A | `PROVED` | Proved in `StatorCycle` model (cf. Chen & Berg 2000) |
 | Catch-bond stator recruitment monotone in load & saturating; slip-bond decreases | `StatorAdsorption.eqStators_strictMono_of_catchBond`, `BellCatchBond.eqStators_tendsto_max`, `slipBond_eqStators_strictAnti` | A | `PROVED` | Reuses `Spine.MarkovChain.twoState_stationary_unique` |
 | C-ring coherent switching above coupling threshold | `coherentProb_gt_of_coupling_gt`, `coherentProb_gt_half_above_threshold` | A | `PROVED` | Exact $2^N$-state `WriteFluctuation.gibbs` distribution |
-| C-ring effective Hill slope & monotonicity in $N$ and $J$ | `hasDerivAt_meanCWFraction_zero`, `boltzmannHill_bounds`, `isingRingHill_strictMono_N`, `isingRingHill_strictMono_J` | A | `PROVED` | Closed-form $\chi_N(J)$ cross-checked against $2^N$ Boltzmann sum in Rust |
+| C-ring fluctuation–dissipation Hill slope bounds & closed-form $\chi_N(J)$ monotonicity in $N$ and $J$ separately | `hasDerivAt_meanCWFraction_zero`, `boltzmannHill_bounds`, `isingRingHill_strictMono_N`, `isingRingHill_strictMono_J` | A | `PROVED` | Exact $2^N$ derivative identity and bounds for `boltzmannHill`; separate monotonicity in $N$ and $J$ for closed-form `isingRingHill` |
+| Identification `isingRingHill N J = boltzmannHill N J` | *(numerical check in `rust/motor-check`, $N \le 10$)* | A | `NUMERICAL CHECK` | Cross-checked to $< 10^{-11}$ for $N \in \{2, 4, 6, 8, 10\}$; equality not yet proved in Lean |
 | Wegscheider/Haldane necessity & Kolmogorov sufficiency | `MotorStateDiagram.wegscheider_of_detailedBalanced`, `MotorStateDiagram.exists_detailedBalanced_of_cycleClosed` | A | `PROVED` | General finite reversible kinetic state diagrams |
 | No perpetual motor at zero driving force & unicyclic current sign law | `MotorStateDiagram.zero_net_flux_of_cycleClosed`, `UnicyclicStator.ringCurrent_sign` | A | `PROVED` | Via Schnakenberg entropy production |
 | Hook length bounded below by ruler length and narrows with stiffness | `StochasticRuler.termProb_eq_zero_of_lt`, `StiffRuler.rulerLen_le_meanLength`, `StiffRuler.varianceLength_strictAnti`, `StiffRuler.tailProb_strictAnti` | A | `PROVED` | Proved in discrete stochastic ruler model |
@@ -151,7 +152,7 @@ In `Cooption.lean`, assembly of an $n$-part machine (`Finset (Fin n)`) by single
 | Dynein sliding-control Hopf algebraic & transversality conditions at $A_c$ | `DyneinOscillator.dyneinOscillator_hopfConditions` | A | `PROVED` | Proved in 2-variable `DyneinOscillator` (cf. Camalet, Jülicher & Prost 1999) |
 | Periodic ciliary beating above $A_c$ | `DyneinOscillator.beating_above_critActivity` | A | `CONDITIONAL` | Premise: `DyneinOscillator.HopfBifurcationTheorem` |
 | Static buckling without delayed recovery | `static_buckling_when_no_delayed_recovery` | A | `PROVED` | Scope counterexample ($c\tau_0 \le \gamma$) |
-| Stepwise co-option reachability & obstruction without co-option | `cooption_reachable_all_parts_of_order`, `not_reachable_if_only_targetFn` | A | `PROVED` | Graph reachability on `Finset (Fin n)` (cf. Pallen & Matzke 2006) |
+| Stepwise co-option reachability & unreachability when only $\emptyset$ and the full set are viable | `cooption_reachable_all_parts_of_order`, `not_reachable_if_only_targetFn` | A | `PROVED` | Graph reachability on `Finset (Fin n)` (cf. Pallen & Matzke 2006) |
 | 3-part T3SS $\to$ hook $\to$ filament assembly witness | `t3ss_flagellum_witness` | A | `ILLUSTRATION` | Concrete 3-part instantiation |
 
 ---

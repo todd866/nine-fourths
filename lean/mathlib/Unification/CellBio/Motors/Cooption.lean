@@ -128,7 +128,7 @@ theorem cooption_reachable_all_parts_of_order {n : ℕ} {viable : Finset (Fin n)
   have hval : j.val = i := congrArg Fin.val (e.injective heq)
   omega
 
-/-- **Obstruction without co-option (`PROVED`):**
+/-- **Unreachability when only `∅` and the full set are viable (`PROVED`):**
 for `n ≥ 2`, if the only viable subsets are `∅` and `Finset.univ` (no intermediate selected
 functions), then `Finset.univ` is unreachable from `∅` via viable single-part steps. -/
 theorem not_reachable_if_only_targetFn {n : ℕ} (hn : 2 ≤ n) :

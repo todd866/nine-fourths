@@ -42,7 +42,7 @@ implied stoichiometry lower bound for steady-state rotary molecular motors direc
    Specializing to `E_in = n_ATP * ΔG_ATP` (ATP molecules per revolution `n_ATP`, hydrolysis
    free energy `ΔG_ATP > 0`) proves the analogous efficiency bound, stall-torque equality, and
    computable lower bound `minAtpPerRev τ ΔG_ATP ≤ n_ATP` (`PROVED`).
-4. **Non-vacuous Gibbs-state witnesses (`gibbsMotorCycle`, `ionMotorWitness`, `atpMotorWitness`)**:
+4. **Non-vacuous Gibbs-state witnesses (`mkPeriodicGibbsCycle`, `ionMotorWitness`, `atpMotorWitness`)**:
    Explicitly construct valid motor cycles via `Unification.Landauer.second_law_of_heat_ge_entropy_drop`
    and `Unification.GibbsClausius.relaxationProcess` (F2 non-vacuity check).
 -/
