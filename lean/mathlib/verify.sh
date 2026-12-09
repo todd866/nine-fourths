@@ -6,10 +6,10 @@ export PATH="$HOME/.elan/bin:$PATH"
 # Regenerate the proof graph: lake build Whole Unification Speculative Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
 lake build
 # Scan nested modules, including the QuantumClassical spectral rank port.
-files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean Games.lean)
+files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean Games.lean Meteorology.lean)
 while IFS= read -r -d '' file; do
   files+=("$file")
-done < <(find Whole Unification Speculative NeuroImaging Games -name '*.lean' -print0)
+done < <(find Whole Unification Speculative NeuroImaging Games Meteorology -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
@@ -142,6 +142,7 @@ unification = audit_tier("Unification")
 speculative = audit_tier("Speculative")
 neuroimaging = audit_tier("NeuroImaging")
 games = audit_tier("Games")
+meteorology = audit_tier("Meteorology")
 
 if not whole:
     sys.exit("Expected nonempty theorem coverage for Whole")
@@ -151,4 +152,5 @@ print(f"unification audit: {len(unification)} unique theorems use only {allowed_
 print(f"speculative audit: {len(speculative)} unique theorems use only {allowed_label}")
 print(f"neuroimaging audit: {len(neuroimaging)} unique theorems use only {allowed_label}")
 print(f"games audit: {len(games)} unique theorems use only {allowed_label}")
+print(f"meteorology audit: {len(meteorology)} unique theorems use only {allowed_label}")
 PYTHON
