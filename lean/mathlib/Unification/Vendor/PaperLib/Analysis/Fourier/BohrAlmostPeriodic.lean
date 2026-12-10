@@ -1,7 +1,7 @@
 /-
-Vendored unchanged from google-deepmind/formal-papers (PaperLib), Apache License 2.0,
+Vendored from google-deepmind/formal-papers (PaperLib), Apache License 2.0,
 path `PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean`, retrieved 2026-12-10.
-No changes were needed to build it here.
+One change: a final `end` closes an anonymous section the file opens; otherwise unchanged.
 -/
 module
 
