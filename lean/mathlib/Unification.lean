@@ -319,3 +319,4 @@ import Unification.SpaceTimeSplit
 import Unification.CubeFourier
 import Unification.CubeInduction
 import Unification.OneBitRecord
+import Unification.CubeHypercontractive
