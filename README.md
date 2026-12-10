@@ -36,7 +36,6 @@ biological question.
 | Information: collision and code, records of records, dephasing, shared correlations, the grain | `CollisionDimension`, `AliasingCode`, `DataProcessingCount`, `Pinching`, `DephasingRecord`, `MonogamyCHSH`, `TsirelsonBound`, `RecordCopy`, `GrainEntropy` |
 | Time: clocks, locking, slips | `TwoOscillatorLock`, `PhaseSlipPeriod`, `RecurrenceDepth`, `ClockEntropyCost`, `GraphConsensus` |
 | The primes and the Riemann hypothesis | `PrimePulse`, `PrimeClockGap`, `PrimonGas`, `PrimeGasControl`, `TimeRecordMobius` |
-| Integer periods on one shared cycle (added after submission) | `Unification.PrimePeriodClocks` |
 | The grain squeeze in the Riemann hypothesis proof | [`lean/rh-bridge`](lean/rh-bridge/README.md): `rh_cap_is_hadamard`, `rh_floor_is_grain`, `rh_star_is_squeeze` (builds against the proof itself) |
 | The same squeeze in the ω = 9/4 proof (added after submission) | [`lean/omega-bridge`](lean/omega-bridge/README.md): `omega_lower_is_squeeze`, `compressed_list_is_squeeze` (builds against the proof itself) |
 | Spacetime as an order emerging from records (added after submission) | [`lean/spacetime-bridge`](lean/spacetime-bridge/README.md): `RecordSystem`, `minkowski_is_instance`, `lattice_volume_quartic_bounds` (builds against Physlib) |
@@ -96,7 +95,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-584 Lean files, 14,252 theorems and lemmas, 327,464 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 368 files / 10,130; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 68 files / 648).
+597 Lean files, 14,715 theorems and lemmas, 340,795 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 381 files / 10,582; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh
