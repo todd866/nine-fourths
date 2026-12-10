@@ -139,8 +139,8 @@ theorem factor_zero_weight {s : ℂ} (hs : factor s = 0) :
     linear_combination (1 / 8) * h
 
 /-- Every zero of the control factor lies on one of the two vertical lines. Taking the
-    modulus of `16⁻ˢ = -1/2` or `-1/8` fixes `Re s` at `1/4` or `3/4`; the imaginary part
-    stays free. This is the universal statement behind `zero_locations`, which exhibits
+    modulus of `16⁻ˢ = -1/2` or `-1/8` fixes `Re s` at `1/4` or `3/4`. (The zero equation
+    also forces `Im s` to be an odd multiple of `π / log 16`; that is not stated here.) This is the universal statement behind `zero_locations`, which exhibits
     one point on each line. -/
 theorem factor_zero_re {s : ℂ} (hs : factor s = 0) : s.re = 1 / 4 ∨ s.re = 3 / 4 := by
   have hlog2 : Real.log 2 ≠ 0 := by positivity

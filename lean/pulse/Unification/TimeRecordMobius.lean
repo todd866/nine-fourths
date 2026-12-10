@@ -161,7 +161,7 @@ theorem coefficient_sum_neighbor (f : ℕ → ℤ) (k : ℕ)
 /-- The same bound for the magnitude of a partial sum, stated disjunctively: for one of the
     two neighbours (the sums through `16^k` and through `16^k - 1`), the partial sum has
     magnitude at least `8^k / 2`. The bound is on the magnitude only. A signed lower bound
-    is deliberately not stated: it fails for these coefficients at `k = 1`, where both
+    is deliberately not stated: for the paper's coefficient sequence it fails at `k = 1`, where both
     neighbouring sums are negative. -/
 theorem coefficient_sum_abs_lower (f : ℕ → ℤ) (k : ℕ)
     (hf : f (16^k) = PowerSeries.coeff (4*k) localReciprocal) :
