@@ -114,6 +114,60 @@ theorem product_off_line_zeros :
   norm_num [productZeta, factor_explicit_zeros.1, factor_explicit_zeros.2,
     zero_locations.1, zero_locations.2]
 
+/-- The size of the local weight `16⁻ˢ`: it depends on `s` only through `Re s`. -/
+private theorem weight_norm (s : ℂ) : ‖weight s‖ = Real.exp (-s.re * gap) := by
+  simp [weight, Complex.norm_exp, Complex.mul_re]
+
+/-- A weight of a given positive size fixes the real part of `s`. -/
+private theorem re_of_weight_norm {s : ℂ} {r : ℝ} (hr : 0 < r) (h : ‖weight s‖ = r) :
+    s.re * gap = -Real.log r := by
+  have hn : Real.exp (-s.re * gap) = r := by
+    rwa [weight_norm s] at h
+  have he := Real.exp_injective (hn.trans (Real.exp_log hr).symm)
+  linarith
+
+/-- Universal form of the two exhibited zeros. The control factor is
+  `(1 + 2 · 16⁻ˢ)(1 + 8 · 16⁻ˢ)`, so at every zero of the factor the weight `16⁻ˢ`
+  (which is `weight s = exp (-s · log 16)`) is `-1/2` or `-1/8`. -/
+theorem factor_zero_weight {s : ℂ} (hs : factor s = 0) :
+    weight s = -1 / 2 ∨ weight s = -1 / 8 := by
+  unfold factor at hs
+  rcases mul_eq_zero.mp hs with h | h
+  · left
+    linear_combination (1 / 2) * h
+  · right
+    linear_combination (1 / 8) * h
+
+/-- Every zero of the control factor lies on one of the two vertical lines. Taking the
+    modulus of `16⁻ˢ = -1/2` or `-1/8` fixes `Re s` at `1/4` or `3/4`; the imaginary part
+    stays free. This is the universal statement behind `zero_locations`, which exhibits
+    one point on each line. -/
+theorem factor_zero_re {s : ℂ} (hs : factor s = 0) : s.re = 1 / 4 ∨ s.re = 3 / 4 := by
+  have hlog2 : Real.log 2 ≠ 0 := Real.log_two_ne_zero
+  rcases factor_zero_weight hs with h | h
+  · left
+    have hn : ‖weight s‖ = 1 / 2 := by
+      rw [h]
+      norm_num [Complex.norm_ofReal, norm_div, norm_neg]
+    have hl : Real.log (1 / 2 : ℝ) = -Real.log 2 := by
+      rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
+    have hk := re_of_weight_norm one_half_pos hn
+    rw [hl, gap_eq_four_log_two] at hk
+    exact mul_left_cancel₀ (a := 4 * Real.log 2) (mul_ne_zero (by norm_num) hlog2)
+      (by rw [hk]; ring)
+  · right
+    have hn : ‖weight s‖ = 1 / 8 := by
+      rw [h]
+      norm_num [Complex.norm_ofReal, norm_div, norm_neg]
+    have hl : Real.log (1 / 8 : ℝ) = -(3 * Real.log 2) := by
+      rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
+      congr 1
+      norm_num
+    have hk := re_of_weight_norm (by norm_num) hn
+    rw [hl, gap_eq_four_log_two] at hk
+    exact mul_left_cancel₀ (a := 4 * Real.log 2) (mul_ne_zero (by norm_num) hlog2)
+      (by rw [hk]; ring)
+
 theorem product_dirichlet_series {s : ℂ} (hs : 1 < s.re) :
     productZeta s = factor s * ∑' n : ℕ, 1 / (n + 1 : ℂ)^s := by
   rw [productZeta, zeta_eq_tsum_one_div_nat_add_one_cpow hs]
@@ -160,3 +214,5 @@ end Unification.PrimeGasControl
 #print axioms Unification.PrimeGasControl.product_off_line_zeros
 #print axioms Unification.PrimeGasControl.product_ne_zero
 #print axioms Unification.PrimeGasControl.product_residue_one
+#print axioms Unification.PrimeGasControl.factor_zero_weight
+#print axioms Unification.PrimeGasControl.factor_zero_re

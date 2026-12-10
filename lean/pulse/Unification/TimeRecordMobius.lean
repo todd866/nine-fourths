@@ -158,6 +158,17 @@ theorem coefficient_sum_neighbor (f : ℕ → ℤ) (k : ℕ)
     rw [hpred, sum_range_succ, add_sub_cancel_left, hf]
   simpa only [hpred] using summatory_neighbor (fun n ↦ ∑ j ∈ range (n+1), (f j : ℝ)) k hjump
 
+/-- The same bound for the magnitude of a partial sum, stated disjunctively: for one of the
+    two neighbours (the sums through `16^k` and through `16^k - 1`), the partial sum has
+    magnitude at least `8^k / 2`. The bound is on the magnitude only. A signed lower bound
+    is deliberately not stated: it fails for these coefficients at `k = 1`, where both
+    neighbouring sums are negative. -/
+theorem coefficient_sum_abs_lower (f : ℕ → ℤ) (k : ℕ)
+    (hf : f (16^k) = PowerSeries.coeff (4*k) localReciprocal) :
+    (8 : ℝ)^k / 2 ≤ |∑ j ∈ range (16^k+1), (f j : ℝ)| ∨
+      (8 : ℝ)^k / 2 ≤ |∑ j ∈ range (16^k), (f j : ℝ)| :=
+  le_max_iff.mp (coefficient_sum_neighbor f k hf)
+
 end Unification.TimeRecordMobius
 
 #print axioms Unification.TimeRecordMobius.forward_counts
@@ -167,3 +178,4 @@ end Unification.TimeRecordMobius
 #print axioms Unification.TimeRecordMobius.coeff_local_formula
 #print axioms Unification.TimeRecordMobius.coeff_abs_lower
 #print axioms Unification.TimeRecordMobius.summatory_neighbor
+#print axioms Unification.TimeRecordMobius.coefficient_sum_abs_lower
