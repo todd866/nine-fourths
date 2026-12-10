@@ -321,3 +321,4 @@ import Unification.Vendor.PaperLib.Analysis.Fourier.BohrAlmostPeriodic
 import Unification.Vendor.PaperLib.Dynamics.Ergodic.DyadicSolenoid
 import Unification.Vendor.PaperLib.Dynamics.Torus.KroneckerApprox
 import Unification.PrimeTorusBridges
+import Unification.SolenoidDensity
