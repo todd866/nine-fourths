@@ -44,9 +44,10 @@ locks it holds.
 ## REPORT
 
 **THEOREM**. For `n ≥ 1` clocks with one common nonzero frequency, the lock span has dimension
-`n - 1` and the frequency rank is `1`. A frequency vector has lock dimension `n - 1` exactly when
-its frequency rank is `1`, so global synchrony attains the bound and every rank-one vector ties
-it. If some frequency is nonzero, the frequency rank is positive and the lock span has dimension
+`n - 1` and the frequency rank is `1`. For `n ≥ 1`, a frequency vector has lock dimension
+`n - 1` exactly when its frequency rank is `1`, so global synchrony attains the bound and every
+rank-one vector ties it. The case `n = 0` is false in `ℕ`, where `0 - 1 = 0` while the frequency
+rank is `0`. If some frequency is nonzero, the frequency rank is positive and the lock span has dimension
 at most `n - 1`. The bound is sharp: the lock span is the whole space exactly when every
 frequency is zero. Every frequency vector keeps `n - r` directions, where `r` is its lock
 dimension.
@@ -62,15 +63,17 @@ frequency.
 
 **THEOREM**. Enlarging the lock lattice enlarges the lock span and never raises the frequency
 rank. A larger lock span never raises it either. Adding a vector outside the old lock span raises
-the lock dimension by exactly one: if the new lock span lies between the old one and the old one
-plus `ℚ ∙ q` with `q` outside it, the lock dimension gains one and the frequency rank loses one.
+the lock dimension by exactly one when the new span contains that vector. If the new lock span
+lies between the old one and the old one plus `ℚ ∙ q`, with `q` outside the old span and inside
+the new one, the lock dimension gains one and the frequency rank loses one. The two inclusions
+alone also hold when the span does not grow.
 An independent layer has lock dimension `0` and zero cost.
 
-The proofs use `Fintype.card_pos_iff`, `Submodule.finrank_span_singleton`,
+The proofs use `Fintype.card_pos_iff`, `finrank_span_singleton`,
 `Set.range_const`, `FiniteDimensional.span_of_finite`, `Module.finrank_pos_iff_exists_ne_zero`,
 `Submodule.finrank_mono`, `Submodule.finrank_sup_add_finrank_inf_eq`,
 `Submodule.disjoint_span_singleton_of_notMem`, `Submodule.disjoint_iff`, `Module.finrank_bot`,
-`mul_le_mul_of_nonneg_left`, `mul_lt_mul_of_pos_left`, `lt_of_mul_lt_mul_right`,
+`mul_le_mul_of_nonneg_right`, `mul_lt_mul_of_pos_right`, `lt_of_mul_lt_mul_right`,
 `Real.log_pow`, `Filter.Tendsto.atTop_mul_const`,
 `Unification.NestedTorus.frequencyRank_add_lockRank`,
 `Unification.NestedTorus.independent_layer` and
@@ -84,10 +87,10 @@ weakly locked oscillators, is **THESIS**.
 and should land first. A frequency vector with every entry zero holds every lock and has rank
 `0`, so the comparisons against global synchrony assume a nonzero frequency.
 
-**STATUS.** Unbuilt. The session that wrote this file had no permission to run `lake` or `lean`.
-Every proof was checked against the Mathlib sources in the package cache and none was compiled.
-Run `lake build Unification.ClockCost` and fix what it reports before treating the statements
-above as proved.
+**STATUS.** `lake build Unification.ClockCost` succeeds. `lockRank_maximal_iff_rank_one` assumes
+`1 ≤ n`, because `n = 0` makes `n - 1 = 0` in `ℕ` while the frequency rank is `0`. `add_lock`
+assumes the new span contains `q`; the two inclusions also hold when the span is unchanged.
+`finrank_sup_span_singleton` coerces the join with `↑` so it elaborates as a submodule supremum.
 -/
 
 namespace Unification.ClockCost
@@ -106,10 +109,10 @@ variable {ι : Type*} [Fintype ι]
 /-- **THEOREM**. One common nonzero frequency has rational rank `1`. -/
 theorem frequencyRank_const (hn : 1 ≤ Fintype.card ι) {c : ℝ} (hc : c ≠ 0) {ω : ι → ℝ}
     (hω : ∀ i, ω i = c) : frequencyRank ω = 1 := by
-  haveI : Nonempty ι := Fintype.card_pos_iff.mp hn
+  have : Nonempty ι := Fintype.card_pos_iff.mp hn
   have hω' : ω = fun _ => c := funext hω
   rw [frequencyRank, hω', Set.range_const]
-  exact Submodule.finrank_span_singleton hc
+  exact finrank_span_singleton hc
 
 /-- **THEOREM**. Global synchrony has maximal lock rank. If all frequencies are equal and nonzero
 and `n ≥ 1`, the lock span has dimension `n - 1` and the frequency rank is `1`. -/
@@ -122,19 +125,30 @@ theorem global_synchrony_maximal_lock_rank {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (h
     frequencyRank_const (by rw [Fintype.card_fin]; exact hn) hc hω
   exact ⟨by omega, h1⟩
 
-/-- **THEOREM**. A frequency vector has the maximal lock dimension `n - 1` exactly when its
-frequency rank is `1`. -/
-theorem lockRank_maximal_iff_rank_one {n : ℕ} {ω : Fin n → ℝ} :
+/-- **THEOREM**. For `n ≥ 1`, a frequency vector has the maximal lock dimension `n - 1` exactly
+when its frequency rank is `1`. The hypothesis `1 ≤ n` is required: in `ℕ`, `0 - 1 = 0`, so the
+zero-clock case has lock dimension `n - 1` and frequency rank `0`. -/
+theorem lockRank_maximal_iff_rank_one {n : ℕ} (hn : 1 ≤ n) {ω : Fin n → ℝ} :
     Module.finrank ℚ (lockSpan ω) = n - 1 ↔ frequencyRank ω = 1 := by
   have h := frequencyRank_add_lockRank ω
   rw [Fintype.card_fin] at h
-  omega
+  constructor
+  · intro hr
+    rw [hr] at h
+    exact Nat.add_left_cancel <| by
+      rw [← Nat.add_comm (frequencyRank ω) (n - 1), h]
+      exact (Nat.sub_add_cancel hn).symm
+  · intro hf
+    rw [hf] at h
+    exact
+      ((congrArg (fun k : ℕ => k - 1) h.symm).trans
+          (Nat.add_sub_cancel_left 1 (Module.finrank ℚ (lockSpan ω)))).symm
 
 /-! ### No lock set without a zero frequency exceeds it -/
 
 /-- **THEOREM**. A nonzero frequency gives a positive frequency rank. -/
 theorem frequencyRank_pos_of_ne_zero {ω : ι → ℝ} {i : ι} (h : ω i ≠ 0) : 0 < frequencyRank ω := by
-  haveI : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
+  have : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
     FiniteDimensional.span_of_finite ℚ (Set.finite_range ω)
   rw [frequencyRank]
   exact Module.finrank_pos_iff_exists_ne_zero.mpr
@@ -150,7 +164,7 @@ theorem lockSpan_finrank_le_of_ne_zero {ω : ι → ℝ} {i : ι} (h : ω i ≠ 
 
 /-- **THEOREM**. The frequency rank vanishes exactly for the zero frequency vector. -/
 theorem frequencyRank_eq_zero_iff {ω : ι → ℝ} : frequencyRank ω = 0 ↔ ∀ i, ω i = 0 := by
-  haveI : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
+  have : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
     FiniteDimensional.span_of_finite ℚ (Set.finite_range ω)
   constructor
   · intro h i
@@ -158,12 +172,12 @@ theorem frequencyRank_eq_zero_iff {ω : ι → ℝ} : frequencyRank ω = 0 ↔ �
     have hp := frequencyRank_pos_of_ne_zero hi
     omega
   · intro h
-    by_contra hn
-    have hpos : 0 < frequencyRank ω := Nat.pos_of_ne_zero hn
-    rw [frequencyRank] at hpos
-    obtain ⟨⟨y, hy⟩, hy0⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hpos
-    obtain ⟨i, rfl⟩ := hy
-    exact hy0 (Subtype.ext (by simpa using h i))
+    rw [frequencyRank]
+    by_cases hι : Nonempty ι
+    · have : Nonempty ι := hι
+      rw [funext h, Set.range_const, span_zero_singleton, finrank_bot]
+    · have : IsEmpty ι := not_nonempty_iff.mp hι
+      rw [Set.range_eq_empty ω, span_empty, finrank_bot]
 
 /-- **THEOREM**. The bound is sharp. The lock span is the whole space exactly when every
 frequency is zero. -/
@@ -201,16 +215,13 @@ theorem lockCost_eq {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (r : ℕ) :
 theorem lockCost_pos_iff {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {r : ℕ} :
     0 < lockCost c r ↔ 0 < r := by
   simp only [lockCost]
-  by_cases hr : r = 0
-  · simp [hr]
-  · exact ⟨fun _ => Nat.pos_of_ne_zero hr,
-      fun _ => mul_pos (Nat.cast_pos.mpr hr) (log_volume_loss hc0 hc1).2⟩
+  rw [mul_pos_iff_of_pos_right (log_volume_loss hc0 hc1).2, Nat.cast_pos]
 
 /-- **THEOREM**. The cost is monotone in the number of locks held. -/
 theorem lockCost_mono {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
     lockCost c r₁ ≤ lockCost c r₂ := by
   simp only [lockCost]
-  exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr h) (log_volume_loss hc0 hc1).2.le
+  exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr h) (log_volume_loss hc0 hc1).2.le
 
 /-- **THEOREM**. For a fixed contraction `0 < c < 1`, the per-step log-volume cost
 `r * log (1 / c)` is strictly smaller exactly for strictly fewer locks. -/
@@ -221,13 +232,14 @@ theorem lockCost_lt_iff {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {r₁ r₂ : ℕ} 
   · intro h
     exact Nat.cast_lt.mp (lt_of_mul_lt_mul_right h (log_volume_loss hc0 hc1).2.le)
   · intro h
-    exact mul_lt_mul_of_pos_left (Nat.cast_lt.mpr h) (log_volume_loss hc0 hc1).2
+    exact mul_lt_mul_of_pos_right (Nat.cast_lt.mpr h) (log_volume_loss hc0 hc1).2
 
 /-- **THEOREM**. Holding `r` locks for `m` steps loses `m` times the per-step cost: the volume
 factor is `c ^ (r * m)`. -/
 theorem lockCost_steps {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (r m : ℕ) :
     (m : ℝ) * lockCost c r = -Real.log (c ^ (r * m)) := by
-  simp only [lockCost, (log_volume_loss hc0 hc1).1, Real.log_pow]
+  simp only [lockCost, Real.log_pow]
+  rw [← (log_volume_loss hc0 hc1).1]
   push_cast
   ring
 
@@ -235,7 +247,7 @@ theorem lockCost_steps {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (r m : ℕ) :
 bound. -/
 theorem lockCost_tendsto {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) {r : ℕ} (hr : 0 < r) :
     Tendsto (fun m : ℕ => (m : ℝ) * lockCost c r) atTop atTop :=
-  Tendsto.atTop_mul_const ((lockCost_pos_iff hc0 hc1).mp hr) tendsto_natCast_atTop_atTop
+  Tendsto.atTop_mul_const ((lockCost_pos_iff hc0 hc1).mpr hr) tendsto_natCast_atTop_atTop
 
 /-! ### Fewer locks: more dimension, smaller cost -/
 
@@ -257,7 +269,7 @@ theorem fewer_locks_smaller_cost {n : ℕ} {ω₁ ω₂ : Fin n → ℝ} {c : �
     Module.finrank ℚ (lockSpan ω₁) < Module.finrank ℚ (lockSpan ω₂) ↔
       lockCost c (Module.finrank ℚ (lockSpan ω₁)) <
         lockCost c (Module.finrank ℚ (lockSpan ω₂)) :=
-  lockCost_lt_iff hc0 hc1
+  (lockCost_lt_iff hc0 hc1).symm
 
 /-- **THEOREM**. Fewer locks, more dimension, smaller cost, as one chain for a fixed
 `0 < c < 1`. -/
@@ -266,7 +278,12 @@ theorem fewer_locks_iff {n : ℕ} {ω₁ ω₂ : Fin n → ℝ} {c : ℝ} (hc0 :
       n - Module.finrank ℚ (lockSpan ω₂) < n - Module.finrank ℚ (lockSpan ω₁) ∧
         lockCost c (Module.finrank ℚ (lockSpan ω₁)) <
           lockCost c (Module.finrank ℚ (lockSpan ω₂)) :=
-  fewer_locks_more_dimension.and (fewer_locks_smaller_cost hc0 hc1)
+by
+  constructor
+  · intro h
+    exact ⟨fewer_locks_more_dimension.mp h, (fewer_locks_smaller_cost hc0 hc1).mp h⟩
+  · intro h
+    exact fewer_locks_more_dimension.mpr h.1
 
 /-- **THEOREM**. A clocked system pays the most and keeps the least dimension. For `n ≥ 1`
 clocks a synchronised vector has the least frequency rank, the largest lock dimension and the
@@ -282,7 +299,7 @@ theorem global_clock_pays_most_keeps_least {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (h
   have h2 := lockSpan_finrank_le_of_ne_zero hψ
   have h3 := frequencyRank_pos_of_ne_zero hψ
   rw [Fintype.card_fin] at h2
-  exact ⟨by omega, by omega, lockCost_mono hc0 hc1 by omega⟩
+  exact ⟨by omega, by omega, lockCost_mono hc0 hc1 (by omega)⟩
 
 /-! ### Monotonicity -/
 
@@ -296,7 +313,7 @@ theorem lockSpan_mono {ω₁ ω₂ : ι → ℝ} (h : lockLattice ω₁ ≤ lock
 /-- **THEOREM**, ℚ-span version. A larger lock span never raises the frequency rank. -/
 theorem frequencyRank_anti_monotone_span {ω₁ ω₂ : ι → ℝ} (h : lockSpan ω₁ ≤ lockSpan ω₂) :
     frequencyRank ω₂ ≤ frequencyRank ω₁ := by
-  haveI : FiniteDimensional ℚ (lockSpan ω₂) := FiniteDimensional.finiteDimensional_submodule _
+  have : FiniteDimensional ℚ (lockSpan ω₂) := FiniteDimensional.finiteDimensional_submodule _
   have hle := Submodule.finrank_mono h
   have h₁ := frequencyRank_add_lockRank ω₁
   have h₂ := frequencyRank_add_lockRank ω₂
@@ -307,36 +324,39 @@ theorem frequencyRank_anti_monotone {ω₁ ω₂ : ι → ℝ} (h : lockLattice 
     frequencyRank ω₂ ≤ frequencyRank ω₁ :=
   frequencyRank_anti_monotone_span (lockSpan_mono h)
 
-/-- **THEOREM**. A lock outside the lock span raises the lock dimension by exactly one. -/
+/-- **THEOREM**. A lock outside the lock span raises the lock dimension by exactly one.
+The `↑` is the carrier of the submodule join. -/
 theorem finrank_sup_span_singleton {ω : ι → ℝ} {q : ι → ℚ} (hq : q ∉ lockSpan ω) :
-    Module.finrank ℚ (lockSpan ω ⊔ ℚ ∙ q) = Module.finrank ℚ (lockSpan ω) + 1 := by
-  haveI : FiniteDimensional ℚ (lockSpan ω) := FiniteDimensional.finiteDimensional_submodule _
-  haveI : FiniteDimensional ℚ (ℚ ∙ q) := FiniteDimensional.finiteDimensional_submodule _
+    Module.finrank ℚ ↑(lockSpan ω ⊔ ℚ ∙ q) = Module.finrank ℚ (lockSpan ω) + 1 := by
+  have : FiniteDimensional ℚ (lockSpan ω) := FiniteDimensional.finiteDimensional_submodule _
+  have : FiniteDimensional ℚ (ℚ ∙ q) := FiniteDimensional.finiteDimensional_submodule _
   have hd : Disjoint (lockSpan ω) (ℚ ∙ q) := Submodule.disjoint_span_singleton_of_notMem hq
   have hq0 : q ≠ 0 := fun h => hq (by rw [h]; exact Submodule.zero_mem _)
-  have h0 : Module.finrank ℚ (lockSpan ω ⊓ ℚ ∙ q) = 0 := by
+  have h0 : Module.finrank ℚ ↑(lockSpan ω ⊓ ℚ ∙ q) = 0 := by
     rw [disjoint_iff.mp hd]
     simp
   have h := Submodule.finrank_sup_add_finrank_inf_eq (lockSpan ω) (ℚ ∙ q)
-  rw [h0, Submodule.finrank_span_singleton hq0] at h
+  rw [h0, finrank_span_singleton hq0] at h
   omega
 
 /-- **THEOREM**. Adding one lock. If the new lock span lies between the old one and the old one
-plus `ℚ ∙ q`, with `q` outside the old span, the lock dimension gains one and the frequency
-rank loses one. -/
-theorem add_lock {ω₁ ω₂ : ι → ℝ} {q : ι → ℚ} (hq : q ∉ lockSpan ω₁)
+plus `ℚ ∙ q`, with `q` outside the old span and inside the new one, the lock dimension gains
+one and the frequency rank loses one. Between-ness alone is not enough: the old span also lies
+between itself and the join. -/
+theorem add_lock {ω₁ ω₂ : ι → ℝ} {q : ι → ℚ} (hq : q ∉ lockSpan ω₁) (hq₂ : q ∈ lockSpan ω₂)
     (hle : lockSpan ω₁ ≤ lockSpan ω₂) (hsup : lockSpan ω₂ ≤ lockSpan ω₁ ⊔ ℚ ∙ q) :
     Module.finrank ℚ (lockSpan ω₂) = Module.finrank ℚ (lockSpan ω₁) + 1 ∧
       frequencyRank ω₁ = frequencyRank ω₂ + 1 := by
-  haveI : FiniteDimensional ℚ (lockSpan ω₂) := FiniteDimensional.finiteDimensional_submodule _
-  haveI : FiniteDimensional ℚ (lockSpan ω₁ ⊔ ℚ ∙ q) :=
-    FiniteDimensional.finiteDimensional_submodule _
-  have hlo := Submodule.finrank_mono hle
-  have hhi := Submodule.finrank_mono hsup
-  rw [finrank_sup_span_singleton hq] at hhi
+  have hjoin : lockSpan ω₁ ⊔ ℚ ∙ q ≤ lockSpan ω₂ :=
+    sup_le hle ((span_singleton_le_iff_mem q (lockSpan ω₂)).mpr hq₂)
+  have heq : lockSpan ω₂ = lockSpan ω₁ ⊔ ℚ ∙ q := le_antisymm hsup hjoin
+  have hdim : Module.finrank ℚ (lockSpan ω₂) = Module.finrank ℚ (lockSpan ω₁) + 1 := by
+    rw [heq]
+    exact finrank_sup_span_singleton hq
   have h₁ := frequencyRank_add_lockRank ω₁
   have h₂ := frequencyRank_add_lockRank ω₂
-  omega
+  rw [hdim] at h₂
+  exact ⟨hdim, by omega⟩
 
 /-- **THEOREM**. An independent layer holds no locks: lock dimension `0` and zero cost. -/
 theorem independent_layer_free {u : ι → ℝ} (hu : LinearIndependent ℚ u) (c : ℝ) :
