@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **583 files**, **14,206 theorems and lemmas**, **326,602 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **584 files**, **14,227 theorems and lemmas**, **327,018 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 367 files, 10,084 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 368 files, 10,105 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (367 files, 10,084 theorems/lemmas, 233,256 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (368 files, 10,105 theorems/lemmas, 233,671 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -138,6 +138,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Coherence.lean`](../lean/mathlib/Unification/Coherence.lean) (21 theorems) — Coherence and finite interior capacity — A coherence is a maintained condition that survives because other parts moved. Here the code reads the shadow `A` of a state in `A × B`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
+- [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — Order-`k` combination tones of the prime clocks `log p` are the logarithms of the integers with `Ω(n) = k`. Integer frequencies collide; `log p` does not.
 - [`ComplexUnregistered.lean`](../lean/mathlib/Unification/ComplexUnregistered.lean) (11 theorems) — Complex structure and unregistered phase — For nonzero complex pair data, individual off-diagonal phases are the part no clock-free record holds.
 - [`Complexity/Shattering.lean`](../lean/mathlib/Unification/Complexity/Shattering.lean) (19 theorems) — Shattered Solution Sets, Overlap-Gap Obstruction, and Convex Walkability — The observable signature in a finite cut of a high-dimensional problem is a solution set that shatters into many Hamming-separated...
 - [`Complexity/Source.lean`](../lean/mathlib/Unification/Complexity/Source.lean) (35 theorems) — Problem Sources as Wholes and Finite Cuts — Ontological frame (author's thesis): hard problems arise as finite cuts of infinite-dimensional wholes; easy problems arise as cuts of finite-dimensional systems.
@@ -471,7 +472,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,910 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,911 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

@@ -41,6 +41,7 @@ biological question.
 | Spacetime as an order emerging from records (added after submission) | [`lean/spacetime-bridge`](lean/spacetime-bridge/README.md): `RecordSystem`, `minkowski_is_instance`, `lattice_volume_quartic_bounds` (builds against Physlib) |
 | Laws and minds as two sectors of one pulse; the forced prime rate; no re-entry; structure before the clock; a pulse that expands and collapses forces a log clock; oscillators give order, recording gives direction; time is metatime registered at a cut; Page-Wootters as the reversible special case (added after submission) | `FixedSector`, `PulseSectors`, `PrimeRateForced`, `NoReentry`, `StructureBeforeClock`, `NestedPulseClock`, `OscillatorArrow`, `MetatimeArrow`, `PageWootters`, `Ingression` in [`lean/pulse`](lean/pulse/README.md) |
 | Prediction and observability of the pulse's records, in the low-dimensional corner (added after submission) | `PulseDynamics` (a collapsed record has its own update exactly when its collision classes are preserved by the dynamics; otherwise grouping states by their full future history is the coarsest repair), `PathProductGeometry` (actual path products have rank-one slices; their records are exactly the matrices of rank at most the inner width, so once the hidden width reaches the record width every matrix is reachable), `PathProductDynamics` (two exact records fix every hidden slice only when the hidden width is at most the record width and the rates are known and distinct); notes in [`writeups/pulse-dynamics-geometry`](writeups/pulse-dynamics-geometry/README.md) |
+| Combination tones of the prime clocks (added after submission) | `CombinationTones` in [`lean/mathlib/Unification`](lean/mathlib/Unification/CombinationTones.lean): order-`k` tones are `log n` for `Ω(n) = k`; integer frequencies collide; `log p` does not; primes have density zero |
 
 ```sh
 cd lean/pulse && ./verify.sh   # builds, scans for sorry/axioms, audits every cited declaration
@@ -95,7 +96,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-583 Lean files, 14,206 theorems and lemmas, 326,602 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 367 files / 10,084; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 68 files / 648).
+584 Lean files, 14,227 theorems and lemmas, 327,018 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 368 files / 10,105; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,253; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh
