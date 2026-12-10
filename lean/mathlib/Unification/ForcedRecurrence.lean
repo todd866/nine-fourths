@@ -71,8 +71,8 @@ about what the upstream pattern is.
   place of `d`. The log-volume loss `(k : ℝ) * log (1 / c)` depends on the codimension only.
   A limit cycle is the case `d' = 1`.
 * **PROVED.** `n` phases on `UnitAddTorus (Fin n)` with `θ(t) = θ₀ + tω`. One integer relation
-  `m · ω = 0`, `m ≠ 0`, freezes `m · θ(t)` and holds the orbit in a proper closed coset of a
-  closed subgroup. Every time-`s` map fails to be ergodic for the product of Haar measures.
+  `m · ω = 0`, `m ≠ 0`, freezes `m · θ(t)` and holds the orbit in a proper closed level set of
+  that character. Every time-`s` map fails to be ergodic for the product of Haar measures.
   `k` such relations confine the orbit to the joint coset. Read as real linear forms, `k`
   linearly independent rows cut the lift in `ℝ^n` down to an affine subspace whose direction
   has codimension `k`.
@@ -600,7 +600,7 @@ theorem phase_mem_characterCoset {n : ℕ} {m : Fin n → ℤ} {θ₀ ω : Fin n
     phase θ₀ ω t ∈ characterCoset m θ₀ := by
   simpa [characterCoset] using intDot_phase_const (m := m) (θ₀ := θ₀) (ω := ω) hω t
 
-/-- **PROVED (a).** The confining coset is closed, and it is a coset of the kernel. -/
+/-- **PROVED (a).** The confining level set of the character is closed. -/
 theorem characterCoset_closed {n : ℕ} (m : Fin n → ℤ) (θ₀ : Fin n → ℝ) :
     IsClosed (characterCoset m θ₀) :=
   isClosed_eq (continuous_intDot m) continuous_const
