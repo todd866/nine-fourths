@@ -33,6 +33,8 @@ import Unification.LoopsDetermine
 import Unification.ComplexUnregistered
 import Unification.Primes
 import Unification.PrimePhaseCycles
+import Unification.NestedTorus
+import Unification.ClockCost
 import Unification.PrimeClockGap
 import Unification.PrimeBalance
 import Unification.PrimeZeroModes
@@ -135,6 +137,7 @@ import Unification.ConvexIntegration.Beltrami
 import Unification.ConvexIntegration.BeltramiAverage
 import Unification.PlanarNoStretching
 import Unification.BathLeak
+import Unification.ForcedRecurrence
 import Unification.ConvexIntegration.GeometricLemma
 import Unification.ConvexIntegration.EulerReynolds
 import Unification.ConvexIntegration.OneStep
