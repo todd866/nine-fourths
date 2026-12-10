@@ -8,7 +8,66 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
-DOCSTRING
+# Functions on a clock are a tensor of its prime-power clocks
+
+Counting stacks dimension from a one-dimensional base, much like a matrix product. A tick on
+`ℤ/N` is a joint tick of one clock per prime-power factor of `N`. A function of the tick splits
+into a combination of products of functions of the separate clocks. The space of functions has
+dimension `N`, the product of the factors' dimensions. The trivial clock `ℤ/1` contributes a
+one-dimensional space. This is the tensor unit, so stacking it changes nothing: `1` is the clock
+every stack contains. The Fourier transform on `ℤ/N` factors the same way into the transforms of
+the pieces.
+
+**THEOREM**. For coprime `m` and `n`, `ZMod (m * n) ≃+* ZMod m × ZMod n`. This is
+`ZMod.chineseRemainder`.
+
+**THEOREM**. For coprime `m` and `n`,
+`(ZMod (m * n) → ℂ) ≃ₗ[ℂ] (ZMod m → ℂ) ⊗[ℂ] (ZMod n → ℂ)`. On basis vectors,
+`pulse a ⊗ pulse b` maps to the pulse of the joint tick. The dimension of the function space is
+the period, so the stack has dimension `m * n`.
+
+**THEOREM**. `ZMod 1` is a singleton, so `(ZMod 1 → ℂ) ⊗[ℂ] V ≃ₗ[ℂ] V`, and dimension multiplies
+with unit `1`. Over the prime-power factorisation `N = ∏ p^{k_p}`, the iterated stack has
+dimension `∏ p^{k_p} = N`, which is the dimension of the functions on `ℤ/N`.
+
+**THEOREM**. Under the Chinese remainder map, each additive character of `ℤ/(mn)` is the product
+of a character of `ℤ/m` and a character of `ℤ/n`, and this pairing of frequencies is a bijection.
+After reindexing rows by the tick split and columns by the frequency pairing, the DFT matrix of
+`ℤ/(mn)` is the Kronecker product of the two DFT matrices.
+
+**BRIDGE** (Good–Thomas). The prime-factor FFT: the transform on a product of coprime periods is
+the Kronecker product of the transforms on the factors. The two-factor case is the theorem above.
+
+**BRIDGE** (primon gas). The partition function of the primon gas is the Euler product, a tensor
+product over primes.
+
+**BRIDGE** (Bost–Connes). The Bost–Connes system builds its equilibrium states from the same
+prime-power decomposition of the positive integers.
+
+**BRIDGE** (tensor rank). The exponent of fast matrix multiplication is a tensor rank.
+
+**THESIS**. A model of complexity as stacked tensor factors over a one-dimensional base, one
+factor per prime clock.
+
+## REPORT
+
+**THEOREM**. `tickSplit` is `ZMod.chineseRemainder`. `stackEquiv` is the linear equivalence of the
+function space of the joint clock with the tensor product of the function spaces of the pieces,
+and it sends `pulse a ⊗ₜ pulse b` to the pulse of the joint tick. `finrank` of the functions on
+a clock equals the period. `unitStackEquiv` identifies `(ZMod 1 → ℂ) ⊗[ℂ] V` with `V`. The
+iterated stack over `p ↦ p^{k_p}` has `finrank` equal to `N`. `char_factor` writes each additive
+character of `ℤ/(mn)` as a product of one character from each factor, `charIndexEquiv` is the
+bijection on frequencies, and `dftMatrix_kronecker` is the Kronecker product of the DFT matrices
+after that reindexing.
+
+The proofs use `ZMod.chineseRemainder`, `Module.Basis.tensorProduct`, `Basis.piTensorProduct`,
+`Module.finrank_tensorProduct`, `TensorProduct.lid`, `ZMod.toCircle`, `ZMod.injective_toCircle`,
+`ZMod.stdAddChar`, `ZMod.dft_apply`, `Matrix.kronecker`,
+`Nat.prod_primeFactors_coe_pow_factorization`, `Nat.coprime_primes` and `Nat.Coprime.pow`.
+
+The iterated Good–Thomas algorithm beyond two factors, the primon gas, Bost–Connes and the
+matrix-multiplication exponent are **BRIDGE**. The reading of complexity as stacked prime clocks
+is **THESIS**.
 -/
 
 namespace Unification.TensorStack
@@ -122,15 +181,13 @@ theorem stackEquiv_tmul (h : m.Coprime n) (u : ZMod m → ℂ) (v : ZMod n → �
       fun x => pulse a (tickSplit h x).1 * pulse b (tickSplit h x).2
     rw [stackEquiv_delta, ← tickEquiv_symm_apply]
     funext x
-    have hiff : (x = (tickEquiv h).symm (a, b)) = ((tickSplit h x).1 = a ∧ (tickSplit h x).2 = b) :=
-      propext (by
-        rw [eq_comm, (tickEquiv h).symm_apply_eq, tickEquiv_apply, Prod.ext_iff]
-        exact (and_congr (eq_comm (a := (tickSplit h x).1) (b := a))
-          (eq_comm (a := (tickSplit h x).2) (b := b))).symm
     simp only [pulse_apply]
-    rw [hiff]
-    simp only [pulse_apply]
-    split_ifs <;> simp_all
+    have hiff :
+        x = (tickEquiv h).symm (a, b) ↔
+          (tickSplit h x).1 = a ∧ (tickSplit h x).2 = b := by
+      rw [eq_comm, (tickEquiv h).symm_apply_eq, eq_comm, tickEquiv_apply, Prod.ext_iff]
+    by_cases hp : (tickSplit h x).1 = a <;> by_cases hq : (tickSplit h x).2 = b <;>
+      simp [hp, hq, hiff]
   change (stackEquiv h : (ZMod m → ℂ) ⊗[ℂ] (ZMod n → ℂ) →ₗ[ℂ] (ZMod (m * n) → ℂ)) (u ⊗ₜ[ℂ] v) = _
   rw [lift, TensorProduct.lift.tmul]
   rfl
@@ -149,12 +206,20 @@ on the pieces. -/
 theorem stackEquiv_symm_apply (h : m.Coprime n) (f : ZMod (m * n) → ℂ) :
     (stackEquiv h).symm f = ∑ a, ∑ b, f ((tickSplit h).symm (a, b)) •
       (pulse a ⊗ₜ[ℂ] pulse b) := by
+  classical
   rw [stackEquiv, Module.Basis.equivFun_symm_apply]
+  have hb :
+      ∀ i,
+        ((Pi.basisFun ℂ (ZMod m)).tensorProduct (Pi.basisFun ℂ (ZMod n))).reindex
+            (Equiv.symm (tickEquiv h)) i =
+          pulse (tickSplit h i).1 ⊗ₜ[ℂ] pulse (tickSplit h i).2 := fun i => by
+    rw [Module.Basis.reindex_apply, Equiv.symm_symm_apply, tickEquiv_apply,
+      Module.Basis.tensorProduct_apply, Pi.basisFun_apply, Pi.basisFun_apply]
+    rfl
+  simp_rw [hb, ← (tickEquiv h).symm.sum_comp]
+  rw [Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-  rw [Module.Basis.reindex_apply _ _ _,
-    Module.Basis.tensorProduct_apply (Pi.basisFun ℂ (ZMod m)) (Pi.basisFun ℂ (ZMod n)) _ _,
-    Pi.basisFun_apply, Pi.basisFun_apply]
-  rfl
+  rw [tickEquiv_symm_apply, (tickSplit h).apply_symm_apply]
 
 end Stack
 
@@ -263,7 +328,7 @@ theorem char_factor (h : m.Coprime n) (k x : ZMod (m * n)) :
   rw [tickSplit_apply, kx, A, B,
     toCircle_lift_left (m := m) (n := n) ((charIndex h k).1.val * x.val),
     toCircle_lift_right (m := m) (n := n) ((charIndex h k).2.val * x.val),
-    ← ZMod.toCircle.map_add (N := m * n), ← Nat.cast_add]
+    ← (ZMod.toCircle (N := m * n)).map_add_eq_mul, ← Nat.cast_add]
   refine congrArg (ZMod.toCircle (N := m * n)) ?_
   rw [ZMod.natCast_eq_natCast_iff]
   exact hmul'.symm
@@ -307,10 +372,12 @@ theorem char_pair_injective (h : m.Coprime n) :
   simp only [mul_one] at h1
   rw [toCircle_lift_left (m := m) (n := n) p.1.val, toCircle_lift_right (m := m) (n := n) p.2.val,
     toCircle_lift_left (m := m) (n := n) q.1.val, toCircle_lift_right (m := m) (n := n) q.2.val,
-    ← ZMod.toCircle.map_add (N := m * n), ← ZMod.toCircle.map_add (N := m * n)] at h1
+    ← (ZMod.toCircle (N := m * n)).map_add_eq_mul, ← (ZMod.toCircle (N := m * n)).map_add_eq_mul] at h1
   have h2 := ZMod.injective_toCircle h1
-  rw [show p = charIndex h (((p.1.val * n + p.2.val * m : ℕ) : ZMod (m * n))) from
-    (charIndexEquiv h).apply_symm_apply p, h2]
+  rw [← Nat.cast_add, ← Nat.cast_add] at h2
+  have hsym (r : ZMod m × ZMod n) :
+      (charIndexEquiv h).symm r = ((r.1.val * n + r.2.val * m : ℕ) : ZMod (m * n)) := rfl
+  rw [← (charIndexEquiv h).apply_symm_apply p, hsym p, h2, ← hsym q]
   exact (charIndexEquiv h).apply_symm_apply q
 
 /-- **DEFINITION**. The DFT matrix of the clock `ZMod N`: the entry in row `k`, column `j` is
@@ -384,8 +451,10 @@ that vector. -/
 theorem unitStackEquiv_tmul (V : Type) [AddCommGroup V] [Module ℂ V] (v : V) :
     unitStackEquiv V (pulse 0 ⊗ₜ[ℂ] v) = v := by
   rw [unitStackEquiv, LinearEquiv.trans_apply, LinearEquiv.rTensor_tmul,
-    LinearEquiv.funUnique_apply, TensorProduct.lid_tmul, pulse_apply,
-    if_pos (Subsingleton.elim _ _), one_smul]
+    LinearEquiv.funUnique_apply, TensorProduct.lid_tmul, Function.eval_apply, pulse_apply]
+  split_ifs with h
+  · exact one_smul _ _
+  · exact False.elim (h (Subsingleton.elim _ _))
 
 end Unit
 
@@ -410,7 +479,7 @@ abbrev primeStack (N : ℕ) : Type := ⨂[ℂ] p : N.primeFactors, primeClockSpa
 
 /-- **DEFINITION**. The tick of each prime-power clock. -/
 def factorTick (N : ℕ) (x : ZMod N) : ∀ p : N.primeFactors, ZMod (primePower N (p : ℕ)) :=
-  fun p => (x.val : ℕ)
+  fun _ => (x.val : ℕ)
 
 /-- **THEOREM**. A number is determined modulo a least common multiple by its residues
 modulo each factor. -/
@@ -427,8 +496,8 @@ private theorem modEq_finset_lcm {ι : Type*} (s : Finset ι) (f : ι → ℕ) {
 private theorem prime_powers_coprime (N : ℕ) :
     Set.Pairwise (↑N.primeFactors : Set ℕ) (Function.onFun Nat.Coprime (primePower N)) := by
   intro x hx y hy hxy
-  exact Nat.pairwise_coprime_pow_primeFactors_factorization
-    (fun h => hxy (Subtype.ext_iff.mp h))
+  exact Nat.Coprime.pow _ _ <| (Nat.coprime_primes (Nat.prime_of_mem_primeFactors hx)
+    (Nat.prime_of_mem_primeFactors hy)).mpr hxy
 
 /-- **THEOREM**. The prime powers of the factorisation are pairwise coprime and multiply to
 `N`, so their least common multiple is `N`. -/
@@ -495,13 +564,12 @@ theorem factorStackEquiv_tprod (N : ℕ) [NeZero N] (hN : N ≠ 0)
   have hb : (Basis.piTensorProduct (fun p : N.primeFactors =>
       Pi.basisFun ℂ (ZMod (primePower N (p : ℕ))))).reindex (Equiv.symm (factorTickEquiv N hN))
         (Equiv.symm (factorTickEquiv N hN) a) = ⨂ₜ[ℂ] p, pulse (a p) := by
-    rw [Module.Basis.reindex_apply _ _ _, Equiv.symm_symm_apply,
-      Basis.piTensorProduct_apply _ _, Equiv.apply_symm_apply]
+    rw [Module.Basis.reindex_apply, Equiv.symm_apply_apply, Basis.piTensorProduct_apply]
+    simp_rw [Pi.basisFun_apply]
     rfl
-  rw [factorStackEquiv, ← hb, Module.Basis.reindex_apply _ _ _, basis_reindex_equivFun,
-    Equiv.apply_symm_apply]
+  rw [factorStackEquiv, ← hb, Module.Basis.reindex_apply, basis_reindex_equivFun]
   funext y
-  simp [pulse_apply]
+  simp [pulse_apply, Finsupp.single_apply, eq_comm]
 
 /-- **THEOREM**. The dimension of the stack is the product of the prime powers. -/
 theorem finrank_primeStack (N : ℕ) :
@@ -518,6 +586,42 @@ theorem finrank_primeStack_eq (N : ℕ) [NeZero N] (hN : N ≠ 0) :
   rw [finrank_primeStack, prod_prime_powers N hN]
 
 end Factorisation
+
+#print axioms tickEquiv_apply
+#print axioms tickEquiv_symm_apply
+#print axioms tickSplit_apply
+#print axioms cast_eq_cast_iff
+#print axioms cast_mod_dvd
+#print axioms basis_reindex_equivFun
+#print axioms pulse_apply
+#print axioms stackEquiv_delta
+#print axioms stackEquiv_tmul
+#print axioms finrank_clock
+#print axioms finrank_stack
+#print axioms stackEquiv_symm_apply
+#print axioms unit_inv_mul
+#print axioms unit_mul_inv
+#print axioms charIndex_mul
+#print axioms charIndex_eq
+#print axioms toCircle_lift_left
+#print axioms toCircle_lift_right
+#print axioms char_factor
+#print axioms char_pair_injective
+#print axioms dft_eq_matrix
+#print axioms dftMatrix_kronecker
+#print axioms card_one
+#print axioms finrank_unitStack
+#print axioms unitStackEquiv_tmul
+#print axioms modEq_finset_lcm
+#print axioms prime_powers_coprime
+#print axioms lcm_prime_powers
+#print axioms prod_prime_powers
+#print axioms factorTick_injective
+#print axioms factorTick_bijective
+#print axioms factorTickEquiv_symm
+#print axioms factorStackEquiv_tprod
+#print axioms finrank_primeStack
+#print axioms finrank_primeStack_eq
 
 end
 
