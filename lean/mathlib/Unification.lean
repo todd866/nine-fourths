@@ -316,3 +316,8 @@ import Unification.CausalTime
 import Unification.CellBio.Motors
 import Unification.PrimeTicks
 import Unification.SpaceTimeSplit
+import Unification.Vendor.PaperLib.Analysis.AlmostPeriodic.Basic
+import Unification.Vendor.PaperLib.Analysis.Fourier.BohrAlmostPeriodic
+import Unification.Vendor.PaperLib.Dynamics.Ergodic.DyadicSolenoid
+import Unification.Vendor.PaperLib.Dynamics.Torus.KroneckerApprox
+import Unification.PrimeTorusBridges

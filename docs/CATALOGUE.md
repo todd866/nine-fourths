@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **603 files**, **14,905 theorems and lemmas**, **344,293 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **608 files**, **15,168 theorems and lemmas**, **347,862 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 387 files, 10,772 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 392 files, 11,035 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (387 files, 10,772 theorems/lemmas, 250,762 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (392 files, 11,035 theorems/lemmas, 254,326 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -302,6 +302,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimePhaseCycles.lean`](../lean/mathlib/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
 - [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (19 theorems) — Prime ticks — Counting is a clock that ticks every prime oscillator at once. Going from `n` to `n + 1` advances the clock of every prime `p` by one position.
+- [`PrimeTorusBridges.lean`](../lean/mathlib/Unification/PrimeTorusBridges.lean) (29 theorems) — Prime clocks and the torus library — The prime clocks of `NestedTorus` and `PrimePeriodClocks` meet a vendored torus library: non-resonance, the lock lattice, almost periodic return and the 2-adic solenoid.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
 - [`PseudoRiemannian/Basic.lean`](../lean/mathlib/Unification/PseudoRiemannian/Basic.lean) (30 theorems) — Pseudo-Riemannian metrics — A pseudo-Riemannian metric on a smooth manifold is a smooth section of symmetric nondegenerate bilinear forms on the tangent spaces.
@@ -429,6 +430,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Upstream/Ghosts.lean`](../lean/mathlib/Unification/Upstream/Ghosts.lean) (33 theorems) — Ghosts: Flattening Resistance and "Like Sees Like" — Formalises what can be stated mathematically about "ghosts" — high-dimensional relational structures whose complexity exceeds any single-scale count and...
 - [`Upstream/Residue.lean`](../lean/mathlib/Unification/Upstream/Residue.lean) (10 theorems) — The Subtraction Method: Base-System Relativity and Ontological Residue — Formalises the Lean conventions and abstract theorems behind the residue audit (`tools/residue_audit.py` and `docs/RESIDUE.md`).
 - [`Upstream/TurbulenceEfficiency.lean`](../lean/mathlib/Unification/Upstream/TurbulenceEfficiency.lean) (11 theorems) — Turbulence as the Efficiency Case: Computing Versus Coupling — Formalises the cost asymmetry between **computing** (explicitly resolving and recording a high-dimensional whole on a finite-cut recorder) and...
+- [`Vendor/PaperLib/Analysis/AlmostPeriodic/Basic.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Analysis/AlmostPeriodic/Basic.lean) (81 theorems) — Bohr Almost Periodic and Asymptotically Almost Periodic Functions on Metric Spaces — Foundational theory of relatively dense subsets of `ℝ` and `ℝ≥0`, translation and restriction operators on...
+- [`Vendor/PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean) (81 theorems) — Multivariate Bohr Almost Periodic Functions and Bochner's Theorem — This module develops the general theory of **Bohr almost periodic functions** on seminormed additive commutative groups E with values in a...
+- [`Vendor/PaperLib/Dynamics/Ergodic/DyadicSolenoid.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Dynamics/Ergodic/DyadicSolenoid.lean) (66 theorems) — The Dyadic Solenoid as the Natural Invertible Extension of Circle Doubling — This file constructs the *dyadic solenoid* X_2 as the natural invertible measure-preserving extension of the circle-doubling...
+- [`Vendor/PaperLib/Dynamics/Torus/KroneckerApprox.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Dynamics/Torus/KroneckerApprox.lean) (6 theorems) — Simultaneous Kronecker Diophantine Approximation — Only the first part of the upstream module is kept: non-resonance of a frequency vector is rational independence of the unit clock with that vector.
 - [`WaveMemory.lean`](../lean/mathlib/Unification/WaveMemory.lean) (53 theorems) — Plane gravitational waves and gravitational-wave memory as a passage record — **Proof.** 1.
 - [`WeakEntrainment.lean`](../lean/mathlib/Unification/WeakEntrainment.lean) (11 theorems) — Weak entrainment without locking — Below the locking threshold, weakly coupled parts keep drifting in relative phase but spend unequal times at different angles.
 - [`WeilGapTheta.lean`](../lean/mathlib/Unification/WeilGapTheta.lean) (9 theorems) — Jacobi inversion for squared oscillator gaps — The ground-referenced, half-gap of radial mode n is n.
@@ -491,7 +496,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,926 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,931 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
