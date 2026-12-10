@@ -18,7 +18,7 @@ We use the sign convention E₀₀ + E₀₁ + E₁₀ − E₁₁.
   DOI 10.1103/PhysRevLett.23.880.
 * B. S. Cirel'son (Tsirelson), *Quantum generalizations of Bell's inequality*,
   Lett. Math. Phys. **4** (1980), 93–100. DOI 10.1007/BF00417500.
-* S. Popescu and D. Rohrlich, *Quantum nonlocality as an axiom*,
+* S. Popescu and D. Rohrlich, Found. Phys. 24 (1994) 379 (the PR-box paper),
   Found. Phys. **24** (1994), 379–385. DOI 10.1007/BF02058098.
 
 Three bounds are proved here from the definitions, each in the form a measured
