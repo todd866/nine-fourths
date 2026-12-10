@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **596 files**, **14,658 theorems and lemmas**, **339,759 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **596 files**, **14,669 theorems and lemmas**, **339,928 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -13,7 +13,7 @@ Generated from module docstrings across `lean/`: **596 files**, **14,658 theorem
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
-- [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,253 theorems/lemmas
+- [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
 - [Spacetime bridge (`lean/spacetime-bridge`)](#spacetime-bridge-leanspacetime-bridge) — 6 files, 55 theorems/lemmas
@@ -536,7 +536,7 @@ Root import files, central audit, and metadata scripts. (47 files, 555 theorems/
 
 ## BioSystems companion (`lean/pulse`)
 
-Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscript. (97 files, 2,253 theorems/lemmas, 47,946 lines.)
+Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscript. (97 files, 2,264 theorems/lemmas, 48,115 lines.)
 
 - [`Audit.lean`](../lean/pulse/Audit.lean) — Paper 144 proof bundle and axiom audit
 - [`Pulse.lean`](../lean/pulse/Pulse.lean) — Root import module.
@@ -585,7 +585,7 @@ Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscr
 - [`Unification/Physlib/QuantumInfo.lean`](../lean/pulse/Unification/Physlib/QuantumInfo.lean) (16 theorems) — Port of QuantumInfo's Hermitian matrices, mixed states, POVMs and entropies — Provenance (ported, minimal): * `QuantumInfo/ForMathlib/HermitianMat/Basic.lean` — `HermitianMat`, `HermitianMat.mat`...
 - [`Unification/Pinching.lean`](../lean/pulse/Unification/Pinching.lean) (7 theorems) — Pinching by a finite partition — A block labelling `b` specifies the diagonal projections in the Lüders update with the outcome ignored.
 - [`Unification/PrimeClockGap.lean`](../lean/pulse/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
-- [`Unification/PrimeGasControl.lean`](../lean/pulse/Unification/PrimeGasControl.lean) (19 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
+- [`Unification/PrimeGasControl.lean`](../lean/pulse/Unification/PrimeGasControl.lean) (23 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
 - [`Unification/PrimePhaseCycles.lean`](../lean/pulse/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
 - [`Unification/PrimePulse.lean`](../lean/pulse/Unification/PrimePulse.lean) (12 theorems) — The prime pulse — A positive integer lifts to its finitely supported prime factorization. The collapse sums the log-prime phases at unit time.
 - [`Unification/PrimeRateForced.lean`](../lean/pulse/Unification/PrimeRateForced.lean) (6 theorems) — The prime clock rates are forced — A record that adds under multiplication and respects the order of winding counts is determined by its value at two.
@@ -615,10 +615,10 @@ Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscr
 - [`Unification/SteadyRegistrar.lean`](../lean/pulse/Unification/SteadyRegistrar.lean) (21 theorems) — Steady registration: the heat bound and its scope — Referee point (c): "A lower bound on arithmetic operations does not by itself establish an equal lower bound on bits irreversibly discarded...
 - [`Unification/StructureBeforeClock.lean`](../lean/pulse/Unification/StructureBeforeClock.lean) (62 theorems) — Structure before the clock — In the pulse ontology, the bulk's fixed structure does not depend on the tick count; the clock is made by records, and what a record can hold after `n` ticks is capped by a record...
 - [`Unification/Synchrony.lean`](../lean/pulse/Unification/Synchrony.lean) (37 theorems) — Synchronisation as a physical process, with a silent record channel — Referee point (b): "syncRecord is defined as the empty set ...
-- [`Unification/TimeRecordMobius.lean`](../lean/pulse/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
+- [`Unification/TimeRecordMobius.lean`](../lean/pulse/Unification/TimeRecordMobius.lean) (13 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
 - [`Unification/Triads.lean`](../lean/pulse/Unification/Triads.lean) (141 theorems) — Triad Structure of Incompressible 3D Euler / Navier–Stokes Equations — This module proves from the Fourier-mode equations of incompressible 3D fluid motion on the periodic box...
 - [`Unification/TsirelsonBound.lean`](../lean/pulse/Unification/TsirelsonBound.lean) (9 theorems) — The finite-dimensional Tsirelson bound — The CHSH operator for two pairs of Hermitian involutions has expectation of magnitude at most `2 * Real.sqrt 2` in every unit vector.
-- [`Unification/Turbulence.lean`](../lean/pulse/Unification/Turbulence.lean) (23 theorems) — Turbulence as a Clocked Whole — This module formalizes Kolmogorov 1941 (`K41`) scaling for three-dimensional turbulence, the general hyperviscous damping exponent law in `d` dimensions, viscosity acting as a...
+- [`Unification/Turbulence.lean`](../lean/pulse/Unification/Turbulence.lean) (29 theorems) — Turbulence as a Clocked Whole — This module formalizes Kolmogorov 1941 (`K41`) scaling for three-dimensional turbulence, the general hyperviscous damping exponent law in `d` dimensions, viscosity acting as a...
 - [`Unification/TwoOscillatorLock.lean`](../lean/pulse/Unification/TwoOscillatorLock.lean) (5 theorems) — Locking of two oscillators — The Adler phase reduction describes the relative phase in a record of two coupled oscillators. For symmetric coupling `K` the relative phase rate is `Δω − 2K sin φ`.
 - [`Unification/WeakEntrainment.lean`](../lean/pulse/Unification/WeakEntrainment.lean) (11 theorems) — Weak entrainment without locking — Below the locking threshold, weakly coupled parts keep drifting in relative phase but spend unequal times at different angles.
 - [`Whole/BlockMul.lean`](../lean/pulse/Whole/BlockMul.lean) (10 theorems) — The two-block restriction of the matrix field on independent inputs.
