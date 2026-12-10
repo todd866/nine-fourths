@@ -143,30 +143,32 @@ theorem factor_zero_weight {s : ℂ} (hs : factor s = 0) :
     stays free. This is the universal statement behind `zero_locations`, which exhibits
     one point on each line. -/
 theorem factor_zero_re {s : ℂ} (hs : factor s = 0) : s.re = 1 / 4 ∨ s.re = 3 / 4 := by
-  have hlog2 : Real.log 2 ≠ 0 := Real.log_two_ne_zero
+  have hlog2 : Real.log 2 ≠ 0 := by positivity
+  -- A weight of size `16^(-c/4)` forces `Re s = c / 4`.
+  have key {r : ℝ} (hr : 0 < r) (hn : ‖weight s‖ = r) (c : ℝ)
+      (hlog : Real.log r = -(c * Real.log 2)) : s.re = c / 4 := by
+    have hk := re_of_weight_norm hr hn
+    rw [hlog, gap_eq_four_log_two] at hk
+    have h1 : s.re * (4 * Real.log 2) = (c / 4) * (4 * Real.log 2) := by
+      rw [hk]
+      ring
+    exact mul_right_cancel₀ (mul_ne_zero (by norm_num) hlog2) h1
   rcases factor_zero_weight hs with h | h
   · left
     have hn : ‖weight s‖ = 1 / 2 := by
       rw [h]
-      norm_num [Complex.norm_ofReal, norm_div, norm_neg]
-    have hl : Real.log (1 / 2 : ℝ) = -Real.log 2 := by
-      rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
-    have hk := re_of_weight_norm one_half_pos hn
-    rw [hl, gap_eq_four_log_two] at hk
-    exact mul_left_cancel₀ (a := 4 * Real.log 2) (mul_ne_zero (by norm_num) hlog2)
-      (by rw [hk]; ring)
+      simp
+    refine key one_half_pos hn 1 ?_
+    rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
+    ring
   · right
     have hn : ‖weight s‖ = 1 / 8 := by
       rw [h]
-      norm_num [Complex.norm_ofReal, norm_div, norm_neg]
-    have hl : Real.log (1 / 8 : ℝ) = -(3 * Real.log 2) := by
-      rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
-      congr 1
-      norm_num
-    have hk := re_of_weight_norm (by norm_num) hn
-    rw [hl, gap_eq_four_log_two] at hk
-    exact mul_left_cancel₀ (a := 4 * Real.log 2) (mul_ne_zero (by norm_num) hlog2)
-      (by rw [hk]; ring)
+      simp
+    refine key (by norm_num) hn 3 ?_
+    rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub,
+      show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]
+    ring
 
 theorem product_dirichlet_series {s : ℂ} (hs : 1 < s.re) :
     productZeta s = factor s * ∑' n : ℕ, 1 / (n + 1 : ℂ)^s := by

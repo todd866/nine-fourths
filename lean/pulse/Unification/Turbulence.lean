@@ -94,14 +94,16 @@ theorem k41_scale_of_dissipation {U L ν ε : ℝ} (hU : 0 < U) (hL : 0 < L) (h�
   have hRe : 0 < U * L / ν := div_pos (mul_pos hU hL) hν
   have hη : 0 < kolmogorovLength ν ε := kolmogorovLength_pos hν hε
   have hlogη : Real.log (kolmogorovLength ν ε)
-      = ((1 : ℝ) / 4) * (3 * Real.log ν - Real.log ε) := by
+      = ((1 : ℝ) / 4) * (Real.log (ν ^ 3) - Real.log ε) := by
     unfold kolmogorovLength
-    rw [Real.log_rpow hκ, Real.log_div hν3.ne' hε.ne', Real.log_pow hν 3]
+    rw [Real.log_rpow hκ, Real.log_div hν3.ne' hε.ne', Real.log_pow ν 3]
   have hkey : Real.log (L / kolmogorovLength ν ε)
       = Real.log ((U * L / ν) ^ ((3 : ℝ) / 4)) := by
     rw [Real.log_div hL.ne' hη.ne', hlogη, Real.log_rpow hRe,
       Real.log_div (mul_pos hU hL).ne' hν.ne', Real.log_mul hU.ne' hL.ne',
-      hdiss, Real.log_div (pow_pos hU 3).ne' hL.ne', Real.log_pow hU 3]
+      hdiss, Real.log_div (pow_pos hU 3).ne' hL.ne', Real.log_pow U 3,
+      Real.log_pow ν 3]
+    push_cast
     ring
   have hdiv : 0 < L / kolmogorovLength ν ε := div_pos hL hη
   have hpow : 0 < (U * L / ν) ^ ((3 : ℝ) / 4) := Real.rpow_pos_of_pos hRe _
@@ -140,15 +142,6 @@ theorem KolmogorovScaling.ofDissipation_k41_scale (U L ν ε : ℝ) (hU : 0 < U)
       (U * L / ν) ^ ((3 : ℝ) / 4) :=
   (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).k41_scale
 
-/-- The record-cell count of a scaling built from `(U, L, ν)` is `(U L / ν)^(9/4)`.
-    CONDITIONAL on the dissipation estimate. -/
-theorem KolmogorovScaling.ofDissipation_recordCells (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
-    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) :
-    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).recordCells =
-      (U * L / ν) ^ ((9 : ℝ) / 4) := by
-  simpa only [KolmogorovScaling.ofDissipation_Re] using
-    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).recordCells_eq_rpow
-
 /-- (B4) Under Kolmogorov 1941 scaling (`L / η = Re^(3/4)` in each of `d = 3` directions),
     the spatial record-cell count equals `Re^(9/4)` as a real power. -/
 theorem KolmogorovScaling.recordCells_eq_rpow (k : KolmogorovScaling) :
@@ -163,6 +156,14 @@ theorem recordCellsOfRe_eq_rpow {Re : ℝ} (hRe : 0 < Re) :
   unfold recordCellsOfRe
   rw [← Real.rpow_natCast, ← Real.rpow_mul hRe.le]
   norm_num
+
+/-- The record-cell count of a scaling built from `(U, L, ν)` is `(U L / ν)^(9/4)`.
+    CONDITIONAL on the dissipation estimate. -/
+theorem KolmogorovScaling.ofDissipation_recordCells (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
+    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) :
+    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).recordCells =
+      (U * L / ν) ^ ((9 : ℝ) / 4) := by
+  rw [KolmogorovScaling.recordCells_eq_rpow, KolmogorovScaling.ofDissipation_Re]
 
 /-- The Kolmogorov record-cell count of a turbulent flow is strictly positive. -/
 theorem KolmogorovScaling.recordCells_pos (k : KolmogorovScaling) :
