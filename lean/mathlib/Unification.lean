@@ -34,6 +34,7 @@ import Unification.ComplexUnregistered
 import Unification.Primes
 import Unification.PrimePhaseCycles
 import Unification.PrimeClockGap
+import Unification.PrimePeriodClocks
 import Unification.PrimeBalance
 import Unification.PrimeZeroModes
 import Unification.PrimeRecordResolution
