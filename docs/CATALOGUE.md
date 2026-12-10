@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **603 files**, **14,905 theorems and lemmas**, **344,293 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **604 files**, **14,926 theorems and lemmas**, **344,809 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 387 files, 10,772 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 388 files, 10,793 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (387 files, 10,772 theorems/lemmas, 250,762 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (388 files, 10,793 theorems/lemmas, 251,277 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -208,6 +208,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (57 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
+- [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit: the flat case is rank one, and a flat reading is not a flat system — Many classical models are flat.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (62 theorems) — Forced recurrence — THESIS. The time axis is the unstable, unconcentrated readout of the whole. A pattern that comes back around in time is therefore extraordinarily hard to get.
 - [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (20 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
 - [`GalerkinRank.lean`](../lean/mathlib/Unification/GalerkinRank.lean) (20 theorems) — Rank and the output cut of Fourier Galerkin advection — On the centred cube in three dimensions, the Galerkin law has no exponent excess over its largest cut.
