@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **608 files**, **15,029 theorems and lemmas**, **346,093 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **604 files**, **14,945 theorems and lemmas**, **344,794 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -12,7 +12,7 @@ Generated from module docstrings across `lean/`: **608 files**, **15,029 theorem
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 51 files, 639 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
@@ -492,7 +492,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (51 files, 639 theorems/lemmas, 18,226 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,927 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -536,10 +536,6 @@ Root import files, central audit, and metadata scripts. (51 files, 639 theorems/
 - [`NeuroImaging/Sequences.lean`](../lean/mathlib/NeuroImaging/Sequences.lean) (12 theorems) — MRI Pulse Sequences: SPGR, Spin Echo, Inversion Recovery, and Contrast Regimes — Standard MRI signal equations derived directly from `NeuroImaging.Bloch` and `NeuroImaging.Echo`: * **Spoiled gradient echo...
 - [`NeuroImaging/Spin.lean`](../lean/mathlib/NeuroImaging/Spin.lean) (24 theorems) — Spin-1/2 Zeeman Physics, Larmor Precession, and Curie Magnetisation — Standard NMR/MRI single-spin and thermal-ensemble physics: * Nuclear gyromagnetic ratio table (`Nucleus`, `nucleusSpec`) for `¹H`, `¹³C`...
 - [`NeuroImaging.lean`](../lean/mathlib/NeuroImaging.lean) — NeuroImaging — Machine-checked MR physics, biological physics, and neuroradiology methods for neuroimaging written in the repository's whole–record ontology, reusing `Whole` and `Unification` definitions for...
-- [`ScratchLockClosure.lean`](../lean/mathlib/ScratchLockClosure.lean) (30 theorems) — Lock closure: the origin as a fixed point — A pattern of locked clocks and the molecular layer beneath it can select each other. The lock set favours the molecules whose modes match its locks.
-- [`ScratchLockClosurePrefix.lean`](../lean/mathlib/ScratchLockClosurePrefix.lean) (14 theorems) — Lock closure: the origin as a fixed point — A pattern of locked clocks and the molecular layer beneath it can select each other. The lock set favours the molecules whose modes match its locks.
-- [`ScratchLockClosureRun.lean`](../lean/mathlib/ScratchLockClosureRun.lean) (40 theorems) — Lock closure: the origin as a fixed point — A pattern of locked clocks and the molecular layer beneath it can select each other. The lock set favours the molecules whose modes match its locks.
-- [`ScratchLockClosureTail.lean`](../lean/mathlib/ScratchLockClosureTail.lean) — Support module.
 - [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, and orchestrated objective reduction.
 - [`Unification.lean`](../lean/mathlib/Unification.lean) — Unification: the bridges from the clock-free whole to the rest of physics. Each file states its physical principle as a named field of a structure, never as a global assumption, and proves genuine implications...
 - [`Whole.lean`](../lean/mathlib/Whole.lean) — Root import module.
