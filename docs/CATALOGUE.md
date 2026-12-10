@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **607 files**, **15,017 theorems and lemmas**, **346,110 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **608 files**, **15,047 theorems and lemmas**, **346,540 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 391 files, 10,884 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 392 files, 10,914 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (391 files, 10,884 theorems/lemmas, 252,575 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (392 files, 10,914 theorems/lemmas, 253,004 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -108,6 +108,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (43 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
 - [`BranchScale.lean`](../lean/mathlib/Unification/BranchScale.lean) (42 theorems) — Branching Scale: Locally Flat Records (`ratio → 2`) vs. Large-Scale Branching Wholes (`ratio → 9/4`) — This module follows the **whole → record** framing:
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
+- [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — A cascade of nested oscillators has rational scale ratios between its levels.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
@@ -495,7 +496,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,930 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,931 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
