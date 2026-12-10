@@ -818,7 +818,6 @@ theorem independent_locks_codimension {k n : ℕ} (v : Fin k → Fin n → ℤ) 
 
 end
 
-set_option format.width 100 in
 #print axioms Unification.ForcedRecurrence.epsCube_volume
 #print axioms Unification.ForcedRecurrence.epsCube_volume_tendsto_zero
 #print axioms Unification.ForcedRecurrence.meanReturn_of_epsCube
