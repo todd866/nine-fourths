@@ -33,6 +33,7 @@ import Unification.LoopsDetermine
 import Unification.ComplexUnregistered
 import Unification.Primes
 import Unification.PrimePhaseCycles
+import Unification.NestedTorus
 import Unification.PrimeClockGap
 import Unification.PrimeBalance
 import Unification.PrimeZeroModes
