@@ -27,11 +27,16 @@ For every natural `d`, `m > 0`, `k > 0`, `L > 0` and any `U` with `HasGaussLaw d
 2. A circular orbit is a positive radius with `V_eff'(r₀) = 0`; it is linearly
    stable when `V_eff''(r₀) > 0` (`IsCircularOrbit`, `IsStableCircularOrbit`).
 3. At any circular orbit `V_eff''(r₀) = (4 - d) * L^2 / (m * r₀^4)`
-   (`secondDeriv_at_circularOrbit`), so stability holds exactly when `d < 4`
-   (`stable_at_circularOrbit_iff`).
-4. At `d = 4` no stable circular orbit exists (`d4_no_stable_circularOrbit`).
-5. A stable circular orbit exists if and only if `d < 4`
-   (`ehrenfest_stable_circularOrbit_iff`, `ehrenfest_gaussPotential_iff`).
+   (`secondDeriv_at_circularOrbit`), so linear stability holds exactly when
+   `d < 4` (`stable_at_circularOrbit_iff`).
+4. At `d = 4` no linearly stable circular orbit exists (`d4_no_stable_circularOrbit`).
+5. A linearly stable circular orbit exists if and only if `d < 4`
+   (`ehrenfest_stable_circularOrbit_iff`, for any such `U`;
+   `ehrenfest_gaussPotential_iff`, for the canonical `gaussPotential d k`).
+   Both statements are restricted to `d ≥ 2`, not to every natural `d`. The
+   general form does not use that hypothesis in its proof. The canonical form
+   does: `gaussPotential d k` is proved to obey `HasGaussLaw d k` only for
+   `d ≥ 2`.
 
 ## 2. Combination with Pólya's theorem (`Unification.Polya`)
 
@@ -40,12 +45,14 @@ symmetric random walk on `ℤ^d` are not summable exactly when `d ≤ 2`. `Recor
 is that summability. Combining the two,
 
 `stable_dimension_gaussPotential_iff_three`: for `m, k, L > 0`, dimension `d` has both a
-summable return series and a stable bound orbit under the Gauss-law force if and only
-if `d = 3`.
+summable return series and a linearly stable circular orbit under the canonical Gauss-law
+potential `gaussPotential d k` if and only if `d = 3`.
 
 `Unification.Anchors.InverseSquareLaw` places a published test of the `1/r²` law
-against these statements. That placement is arithmetic on hypotheses. It is not a
-test of any ontology, and it fixes no number that standard physics leaves free:
+against these statements. That placement instantiates
+`inverse_cube_cannot_track_inverse_square` at the endpoints of the measured
+window. It is not a test of any ontology, and it fixes no number that standard
+physics leaves free:
 the dimension of space is an input to both statements, not an output.
 
 ## References
@@ -315,7 +322,7 @@ theorem isCircularOrbit_circularRadius {d : ℕ} (hd4 : d ≠ 4) {m k L : ℝ} {
     exact hd4 (by exact_mod_cast h4)
   rw [← Real.rpow_mul hbase, inv_mul_cancel₀ hne, Real.rpow_one]
 
-/-- At `d = 4`, no stable circular orbit exists: either no circular orbit exists (`L^2 ≠ m * k`),
+/-- At `d = 4`, no linearly stable circular orbit exists: either no circular orbit exists (`L^2 ≠ m * k`),
 or every radius is neutrally flat (`V_eff''(r₀) = 0`). -/
 theorem d4_no_stable_circularOrbit {m k L : ℝ} {U : ℝ → ℝ}
     (hU : HasGaussLaw 4 k U) (hm : 0 < m) (hk : 0 < k) (hL : 0 < L) :
@@ -325,8 +332,10 @@ theorem d4_no_stable_circularOrbit {m k L : ℝ} {U : ℝ → ℝ}
   exact Nat.lt_irrefl 4 hlt
 
 /-- **Ehrenfest (1917), general Gauss-law form:** with attractive Gauss-law force
-`F(r) = -k * r^(1 - d)` (`k > 0`), mass `m > 0` and angular momentum `L > 0`, a stable
-circular orbit exists if and only if `d < 4`. -/
+`F(r) = -k * r^(1 - d)` (`k > 0`), mass `m > 0` and angular momentum `L > 0`, a linearly
+stable circular orbit exists if and only if `d < 4`. The statement is restricted to
+`d ≥ 2`. The hypothesis `_hd : 2 ≤ d` is not used by the proof; it is kept because the
+canonical form `ehrenfest_gaussPotential_iff` supplies it. -/
 theorem ehrenfest_stable_circularOrbit_iff {d : ℕ} (_hd : 2 ≤ d) {m k L : ℝ} {U : ℝ → ℝ}
     (hU : HasGaussLaw d k U) (hm : 0 < m) (hk : 0 < k) (hL : 0 < L) :
     (∃ r₀ : ℝ, IsStableCircularOrbit m L U r₀) ↔ d < 4 := by
@@ -339,8 +348,9 @@ theorem ehrenfest_stable_circularOrbit_iff {d : ℕ} (_hd : 2 ≤ d) {m k L : �
     exact ⟨circularRadius d m k L, hcirc,
       (stable_at_circularOrbit_iff hU hm hk hL hcirc).mpr hlt⟩
 
-/-- **Ehrenfest (1917), canonical potential form:** for `gaussPotential d k`, a stable
-circular orbit exists if and only if `d < 4`. -/
+/-- **Ehrenfest (1917), canonical potential form:** for `d ≥ 2` and `gaussPotential d k`,
+a linearly stable circular orbit exists if and only if `d < 4`. Here `hd` is used: it
+gives `HasGaussLaw d k (gaussPotential d k)`. -/
 theorem ehrenfest_gaussPotential_iff {d : ℕ} (hd : 2 ≤ d) {m k L : ℝ}
     (hm : 0 < m) (hk : 0 < k) (hL : 0 < L) :
     (∃ r₀ : ℝ, IsStableCircularOrbit m L (gaussPotential d k) r₀) ↔ d < 4 :=
@@ -361,8 +371,8 @@ theorem recordEscapes_iff (d : ℕ) : RecordEscapes d ↔ 3 ≤ d := by
   rw [not_not] at h
   exact h.trans (by omega : ¬ d ≤ 2 ↔ 3 ≤ d)
 
-/-- Spatial dimension `d` has a stable bound circular orbit under the canonical `d`-dimensional
-Gauss-law potential (`d ≥ 2`, `m, k, L > 0`). -/
+/-- Spatial dimension `d` has a linearly stable circular orbit under the canonical
+`d`-dimensional Gauss-law potential `gaussPotential d k` (`d ≥ 2`, `m, k, L > 0`). -/
 def HasStableBoundOrbit (d : ℕ) (m k L : ℝ) : Prop :=
   2 ≤ d ∧ ∃ r₀ : ℝ, IsStableCircularOrbit m L (gaussPotential d k) r₀
 
@@ -378,7 +388,8 @@ theorem hasStableBoundOrbit_iff {d : ℕ} {m k L : ℝ}
 
 /-- **`d = 3` is the unique dimension with both properties.** For all natural `d` and positive
 `m, k, L`: the return-probability series on `ℤ^d` is summable and the `d`-dimensional Gauss-law
-force has a stable circular orbit if and only if `d = 3`. -/
+force has a linearly stable circular orbit under the canonical potential `gaussPotential d k`
+if and only if `d = 3`. -/
 theorem stable_dimension_gaussPotential_iff_three (d : ℕ) {m k L : ℝ}
     (hm : 0 < m) (hk : 0 < k) (hL : 0 < L) :
     (RecordEscapes d ∧ HasStableBoundOrbit d m k L) ↔ d = 3 := by

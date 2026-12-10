@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **596 files**, **14,658 theorems and lemmas**, **339,649 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **596 files**, **14,658 theorems and lemmas**, **339,759 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,19 +65,19 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (380 files, 10,536 theorems/lemmas, 246,294 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (380 files, 10,536 theorems/lemmas, 246,404 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
 - [`AlignmentArrow.lean`](../lean/mathlib/Unification/AlignmentArrow.lean) (35 theorems) — The Arrow of Time from Phase-Attracting Oscillators (Kuramoto Alignment) — This module formalizes how an arrow of time emerges at the oscillator cut when oscillators attract in phase.
 - [`Anchors/AreaTheoremGW150914.lean`](../lean/mathlib/Unification/Anchors/AreaTheoremGW150914.lean) (13 theorems) — LIGO black-hole masses against the horizon area and entropy formulas — Published gravitational-wave measurements enter as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
-- [`Anchors/BellCHSH.lean`](../lean/mathlib/Unification/Anchors/BellCHSH.lean) (8 theorems) — Loophole-free CHSH measurements against the proved bounds (BRIDGE) — Two published loophole-free Bell-test values enter as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
+- [`Anchors/BellCHSH.lean`](../lean/mathlib/Unification/Anchors/BellCHSH.lean) (8 theorems) — Loophole-free CHSH measurements against the proved bounds — Two published loophole-free Bell-test values enter as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
 - [`Anchors/CollisionalDecoherence.lean`](../lean/mathlib/Unification/Anchors/CollisionalDecoherence.lean) (9 theorems) — C₇₀ fringe visibility under collisional decoherence (ILLUSTRATION) — The published fringe factor `V(p) = V₀ exp(-p / p₀)` is strictly decreasing for `p₀ > 0`, and the higher methane pressure in the Fig.
 - [`Anchors/InverseSquareLaw.lean`](../lean/mathlib/Unification/Anchors/InverseSquareLaw.lean) (5 theorems) — A short-range test of the inverse-square law against the Gauss-force exponents — A published torsion-balance test of the gravitational `1/r²` law enters as explicit rational data, as hypotheses.
-- [`Anchors/LandauerErasure.lean`](../lean/mathlib/Unification/Anchors/LandauerErasure.lean) (5 theorems) — Measured erasure heat against the proved Landauer floor — A published measurement of the work of erasure enters as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
-- [`Anchors/PathDependentTime.lean`](../lean/mathlib/Unification/Anchors/PathDependentTime.lean) (10 theorems) — Path-dependent record time, and two measured clock comparisons — Two published clock comparisons of one article enter as explicit rational data, as hypotheses. Data are never asserted as theorems.
+- [`Anchors/LandauerErasure.lean`](../lean/mathlib/Unification/Anchors/LandauerErasure.lean) (5 theorems) — An assumed heat ceiling from a measured erasure work, against the Landauer floor — A published measurement of the work of erasure enters as explicit rational intervals. Data are never asserted as theorems.
+- [`Anchors/PathDependentTime.lean`](../lean/mathlib/Unification/Anchors/PathDependentTime.lean) (10 theorems) — Path-dependent record time, and two measured clock comparisons — Two published clock comparisons of one article enter as explicit rational data. The Fig.
 - [`Anchors/QuantumZeno.lean`](../lean/mathlib/Unification/Anchors/QuantumZeno.lean) (16 theorems) — Repeated level pinches of a two-level rotation (ILLUSTRATION) — `pinch` and `unitaryConj` from `MeasurementAsErasure` give the population after `n` rotations by `θ / n`, each followed by the level pinch.
-- [`Anchors/SzilardEngine.lean`](../lean/mathlib/Unification/Anchors/SzilardEngine.lean) (6 theorems) — Measured information-to-work conversion against the feedback bound — A published run of a feedback-controlled colloidal particle enters as explicit rational values, as hypotheses.
+- [`Anchors/SzilardEngine.lean`](../lean/mathlib/Unification/Anchors/SzilardEngine.lean) (6 theorems) — Measured information-to-work conversion against the feedback bound — A published run of a feedback-controlled colloidal particle enters as explicit rational values.
 - [`AnisotropicRecord.lean`](../lean/mathlib/Unification/AnisotropicRecord.lean) (37 theorems) — Anisotropic Records and OpenAI's Rectangular Exponent `ω(1, 1, t)` — This module models the relationship between OpenAI's upstream three-leg trilinear matrix-multiplication exponent `ω(a, b, c)` on the...
 - [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (9 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, conservation of radial flux makes r V′(r) constant between the electrodes.
 - [`Anthro/ErrorManagement.lean`](../lean/mathlib/Unification/Anthro/ErrorManagement.lean) (30 theorems) — Error Management Theory and Ecological Rationality — Decision-theoretic theorems on asymmetric error costs and frugal heuristics under stated environmental conditions, formalizing:

@@ -4,8 +4,11 @@ import Unification.Simultaneity
 /-!
 # Path-dependent record time, and two measured clock comparisons
 
-Two published clock comparisons of one article enter as explicit rational data,
-as hypotheses. Data are never asserted as theorems.
+Two published clock comparisons of one article enter as explicit rational data.
+The Fig. 2 comparison enters through hypotheses: an rms speed in the inset and
+the printed approximation. The Fig. 3 numbers are constants of the statements
+that evaluate them, and no theorem takes them as a hypothesis. Data are never
+asserted as theorems.
 
 C. W. Chou, D. B. Hume, T. Rosenband and D. J. Wineland, *Optical Clocks and
 Relativity*, Science **329**, 1630–1633 (2010), doi
@@ -44,13 +47,16 @@ hub's order on them.
 * `fig2_records_disagree` and `fig2_boosted_records_disagree`: the resting leg
   `(0,0) → (1,0)` and the moving leg `(0,0) → (1, √(-2δ))` are future-causal,
   and the moving leg has the smaller proper time, before and after every
-  boost. ILLUSTRATION. The exact proper-time fraction is `√(1 − v²/c²) − 1`,
-  not the first-order term `δ`.
+  boost. ILLUSTRATION. Each theorem concludes two causal-order facts and two
+  strict inequalities. It does not conclude a proper-time fraction. The proof
+  computes the moving leg's proper time as `√(1 − v²/c²)` against the resting
+  leg's `1`, which explains the inequalities; the first-order term `δ` is not
+  what is compared.
 * `measured_shift_in_ghc2_interval` and `known_raise_inside_inferred_interval`:
   the printed height shift lies within the stated statistical uncertainty of
   Eq. 2, and the known raise lies inside the inferred height interval.
   ILLUSTRATION. Eq. 2 is a printed formula of the source, not a theorem of this
-  library.
+  library. Both theorems take no hypothesis and evaluate the constants.
 * `straight_record_exceeds_broken`, `witness_legs_timelike` and
   `boosted_records_disagree`: in the hub's Minkowski space, the straight
   record from `(0,0)` to `(10,0)` and the broken record through `(5,3)` share
@@ -119,8 +125,11 @@ theorem straightProperTime_boost (v : Velocity) (e₁ e₂ : Event) :
 hypotheses. The resting leg `(0,0) → (1,0)` and the moving leg
 `(0,0) → (1, √(-2δ))` are future-causal under `minkowskiCausalLt`.
 `intervalDiff` is strictly more negative on the resting leg, and
-`straightProperTime` is strictly shorter on the moving leg. The exact
-proper-time fraction is `√(1 − v²/c²) − 1`, not the first-order term `δ`.
+`straightProperTime` is strictly shorter on the moving leg. Those four facts
+are the conclusion; no proper-time fraction is. The proof computes the moving
+leg's proper time as `√(1 − s²)` with `s² = v²/c²`, the exact fraction
+`√(1 − v²/c²) − 1` rather than the first-order term `δ`. That computation
+explains the last inequality and is not itself a conclusion of the theorem.
 `minkowskiCausalLt` and `intervalDiff` do not take a frequency shift as a
 hypothesis: the events built from the shift meet the causal order. -/
 theorem fig2_records_disagree (δ v : ℚ) (hv : 0 < v ∧ v < 10)

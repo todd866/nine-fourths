@@ -7,7 +7,8 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 # Measured information-to-work conversion against the feedback bound
 
 A published run of a feedback-controlled colloidal particle enters as explicit
-rational values, as hypotheses. Data are never asserted as theorems.
+rational values. The excess is the size of an assumed ceiling and the occupancy
+is the input of a definition. Data are never asserted as theorems.
 
 S. Toyabe, T. Sagawa, M. Ueda, E. Muneyuki and M. Sano, *Experimental
 demonstration of information-to-energy conversion and validation of the
@@ -29,28 +30,37 @@ rate, so none enters. No error is printed on `0.059` or `0.062`.
 Here `occupancy = 59/1000` and `excess = 62/1000` in units of `kT`. In the
 source `W` is the work done on the particle. In the hub, `meanWorkExt` is the
 work extracted by the controller and `deltaF` is the equilibrium free-energy
-increase, so the reading `meanWorkExt + deltaF = ⟨ΔF − W⟩` is a hypothesis of
-the BRIDGE below.
+increase. The identification `meanWorkExt + deltaF = ⟨ΔF − W⟩` is not a
+theorem, and no theorem below assumes it as an equality. The CONDITIONAL
+theorem assumes only the ceiling `meanWorkExt + deltaF ≤ 0.062 kT`. That is a
+premise of this anchor: the source prints `0.062` with no error bound and does
+not state the inequality.
 
 The hubs are `Unification.FeedbackBound` (`feedback_work_bound`, the finite
 Sagawa–Ueda bound `W_ext ≤ −ΔF + kT · I`, and `mutualInfo`) and
 `Unification.Registration` (`Registrar.landauer`).
 
-**One BRIDGE.** `measured_excess_below_feedback_bound` takes the measured
-ceiling `0.062 kT` as a hypothesis. Any library feedback process with the
-error-free two-event joint, whose hub excess respects that ceiling, obeys the
-feedback bound, and its excess lies strictly below the information term.
+**One CONDITIONAL theorem.** `measured_excess_below_feedback_bound` assumes
+two premises. `hceil` is the assumed ceiling `meanWorkExt + deltaF ≤ 0.062 kT`
+just described. `hjoint` says that the process's joint is the error-free
+readout of the two-event law built from the printed occupancy. No hub theorem
+consumes either. `feedback_work_bound F` holds for every `F`, and it is the
+first conjunct on its own. The second conjunct, that the excess lies strictly
+below the information term, uses both premises with the hub identity
+`mutualInfo_codeReadoutJoint` evaluated at `regionLaw`.
 
 **The rest is ILLUSTRATION.** `regionReadout_mutualInfo` evaluates a hub
 identity at a law built from the printed occupancy.
 `excess_lt_binaryEntropy` and `excess_below_one_cell_registration` compare the
 printed excess with a binary entropy and with the registration floor `kT · ln 2`.
-None of those three takes a measured value as a hypothesis of a hub theorem.
+None of those three takes a measured value as a hypothesis, of a hub theorem
+or of its own.
 
 **What this anchor does not show.** It does not show that the colloidal engine
 is a structure of the library, that the controller's heat was measured, or that
-information is turned into work in every record. It is not a test of any
-ontology, and it fixes no number that standard physics leaves free.
+information is turned into work in every record. It does not identify the
+source's `⟨ΔF − W⟩` with the hub's `meanWorkExt + deltaF`. It is not a test of
+any ontology, and it fixes no number that standard physics leaves free.
 -/
 
 namespace Unification.Anchors.SzilardEngine
@@ -159,11 +169,13 @@ theorem excess_lt_binaryEntropy :
     norm_num
   nlinarith
 
-/-- BRIDGE. `hceil` is the measured ceiling: the printed excess `0.062 kT`,
-read as `meanWorkExt + deltaF`. `hjoint` is the error-free readout of the
-two-event law. Hub theorem: `feedback_work_bound`. Under those hypotheses the
-process obeys the feedback bound, and its excess lies strictly below the
-information term. -/
+/-- CONDITIONAL. `hceil` is an assumed ceiling on the hub's excess
+`meanWorkExt + deltaF`, sized by the printed `0.062 kT`, which the source
+prints without an error bound. `hjoint` is the error-free readout of the
+two-event law built from the printed occupancy. No hub theorem consumes either
+premise. Hub theorem: `feedback_work_bound`, which takes only `F` and is the
+first conjunct. The second conjunct uses `hjoint`, `hceil` and the hub identity
+`mutualInfo_codeReadoutJoint`. -/
 theorem measured_excess_below_feedback_bound {bath : ThermalBath}
     (F : FeedbackProcess (X := Bool) (M := Bool) bath)
     (hjoint : F.joint = codeReadoutJoint regionLaw id)
@@ -179,7 +191,8 @@ theorem measured_excess_below_feedback_bound {bath : ThermalBath}
 
 /-- ILLUSTRATION. The printed excess times `kT` lies strictly below the heat
 of any one registered cell. Hub field: `Registrar.landauer`. The printed value
-is a constant here, not a hypothesis. This says nothing about the controller's
+is a constant here, not a hypothesis, of a hub theorem or of this one. This
+says nothing about the controller's
 heat, which the source does not measure. -/
 theorem excess_below_one_cell_registration {Cell : Type*}
     (reg : Registrar Cell) (c : Cell) :

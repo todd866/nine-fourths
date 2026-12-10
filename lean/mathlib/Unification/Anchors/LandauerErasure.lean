@@ -2,10 +2,10 @@ import Unification.Landauer
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# Measured erasure heat against the proved Landauer floor
+# An assumed heat ceiling from a measured erasure work, against the Landauer floor
 
 A published measurement of the work of erasure enters as explicit rational
-intervals, as hypotheses. Data are never asserted as theorems.
+intervals. Data are never asserted as theorems.
 
 * Y. Jun, M. Gavrilov and J. Bechhoefer, *High-Precision Test of Landauer's
   Principle in a Feedback Trap*, Phys. Rev. Lett. **113**, 190601 (2014), doi
@@ -30,16 +30,26 @@ second-law inequality, and `landauer_bit_erasure` gives the floor `kT · ln 2`
 for erasing a uniform bit. Mathlib's `Real.log_two_gt_d9` and
 `Real.log_two_lt_d9` bound `ln 2`.
 
-**One BRIDGE.** `measured_heat_window` takes the measured ceiling `0.74 kT` as
-a hypothesis. For any erasure of a uniform bit in the library's model whose
-heat respects that ceiling, the proved floor and the measured ceiling together
-confine the heat to `[kT · ln 2, 0.74 kT]`, a window narrower than `0.05 kT`.
+**The observable.** The source measures mean work. The hub bounds `proc.heat`,
+the heat a process delivers to the bath. Nothing in the library identifies the
+two. So `0.74 kT` is not a measured heat. It is the size of a ceiling that the
+theorem below assumes on `proc.heat`, taken from the upper end of the measured
+work interval.
+
+**One CONDITIONAL theorem.** `measured_heat_window` takes that assumed ceiling
+`proc.heat ≤ 0.74 kT` as a hypothesis. No hub theorem consumes it:
+`landauer_bit_erasure` takes only the initial and final distributions. For any
+erasure of a uniform bit in the library's model whose heat respects the assumed
+ceiling, the proved floor and the assumed ceiling together confine the heat to
+`[kT · ln 2, 0.74 kT]`, a window narrower than `0.05 kT`. The first conjunct is
+the hub's floor and uses neither the ceiling nor any other datum.
 
 **The rest is ILLUSTRATION.** `floor_inside_measured_interval`,
 `center_above_floor_within_error` and `control_below_floor` compare the printed
 intervals with the constant `ln 2`. `control_consistent_with_zero_floor` is the
-hub's heat bound for a process whose distribution does not change. No hub
-theorem in those four takes a measured value as a hypothesis.
+hub's heat bound for a process whose distribution does not change. None of
+those four takes a measured value as a hypothesis, of a hub theorem or of its
+own.
 
 **Reading the numbers.** The measured full-erasure interval contains the floor
 `ln 2 ≈ 0.6931`: its central value is above the floor by less than the quoted
@@ -49,8 +59,9 @@ entropy, and proves the floor `0` for one that does not. That is the same
 split the two measurements show.
 
 **What this anchor does not show.** It does not show that every record-writing
-event in nature pays this price, or that the trap is any structure of the
-library. It is not a test of any ontology, and it fixes no number that standard
+event in nature pays this price, that the trap is any structure of the
+library, or that the measured mean work is the hub's `heat`. It is not a test
+of any ontology, and it fixes no number that standard
 physics leaves free.
 -/
 
@@ -111,7 +122,7 @@ theorem control_below_floor : (controlHi : ℝ) < Real.log 2 := by
 
 /-- ILLUSTRATION. A process whose final distribution equals its initial one has
 proved heat floor `0`, not `kT · ln 2`. Hub theorem: `heat_ge_of_second_law`.
-No measured value is a hypothesis here. -/
+No measured value is a hypothesis here, of a hub theorem or of this one. -/
 theorem control_consistent_with_zero_floor {Ω : Type*} [Fintype Ω]
     {bath : ThermalBath} (proc : ThermodynamicProcess (Ω := Ω) bath)
     (hsame : proc.initial = proc.final) : 0 ≤ proc.heat := by
@@ -119,10 +130,15 @@ theorem control_consistent_with_zero_floor {Ω : Type*} [Fintype Ω]
   rw [hsame, sub_self, mul_zero] at h
   exact h
 
-/-- BRIDGE. Any erasure of a uniform bit in the library's model whose heat also
-respects the measured ceiling `0.74 kT` is confined by the proved floor and the
-measured ceiling to a window narrower than `0.05 kT`. Hub theorem:
-`landauer_bit_erasure`. The ceiling is the measured datum. -/
+/-- CONDITIONAL. `hceil` is an assumed ceiling on the hub's `proc.heat`, sized
+by the upper end `0.74 kT` of the measured mean-work interval. The source
+measures work, and the identification with `proc.heat` is not made here. Any
+erasure of a uniform bit in the library's model whose heat respects that assumed
+ceiling is confined by the proved floor and the assumed ceiling to a window
+narrower than `0.05 kT`. Hub theorem: `landauer_bit_erasure`, which takes only
+`proc`, `b₀`, `hinit` and `hfinal`, consumes no datum, and gives the first
+conjunct. The second conjunct compares that floor with the assumed ceiling,
+using Mathlib's bound on `ln 2`. -/
 theorem measured_heat_window {bath : ThermalBath}
     (proc : ThermodynamicProcess (Ω := Bool) bath) (b₀ : Bool)
     (hinit : proc.initial = ProbDist.uniformBit)

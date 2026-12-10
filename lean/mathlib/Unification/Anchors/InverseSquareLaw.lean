@@ -30,27 +30,32 @@ magnitude is `k / r²` at `d = 3` and `k / r³` at `d = 4`
 tracks an inverse-square force across a window `r₁ < r₂` to fractional
 deviation `ε` at both ends unless `ε ≥ (r₂ − r₁)/(r₂ + r₁)`.
 
-**BRIDGE.** Both theorems below take data as hypotheses.
+**BRIDGE.** Both theorems below are BRIDGE. The hub theorems take the measured
+window endpoints, and the endpoint inequalities stated at them, as hypotheses.
 
 * `measuredWindow_d4_deviation_floor`: a `d = 4` Gauss force within fractional
   deviation `ε` of any inverse-square law at both ends of the measured window
   has `ε ≥ 737/763`, which exceeds `0.9659`. Hub theorem:
   `inverse_cube_cannot_track_inverse_square`.
-* `measuredWindow_excludes_d4`: if a measured force is fit by an inverse-square
-  law to fractional deviation `ε < 737/763` at both ends of the window, no
-  `d = 4` Gauss force reproduces it at both ends.
+* `measuredWindow_excludes_d4`: if a force `F` lies within fractional deviation
+  `ε < 737/763` of an inverse-square law at both ends of the window, no
+  `d = 4` Gauss force reproduces it at both ends. The hub takes the window
+  endpoints. `ε`, its bound and the fit of `F` are premises of this anchor.
 
-The hypothesis `ε < 737/763` is not a number printed by the source. The source
-reports its fit quality in the Yukawa family. Reading that as a bound on the
-power-law deviation `ε` is the experimenters' inference, and it enters as a
-hypothesis, not as a theorem.
+The hypotheses `ε < 737/763` and the two endpoint inequalities on `F` are not
+numbers printed by the source. The source reports its fit quality in the
+Yukawa family, and no declaration consumes that report. Reading it as a bound
+on the power-law deviation `ε` is a step this anchor adds. It is a premise of
+`measuredWindow_excludes_d4`, not a result, and not an inference the source
+makes. The premises can be met: `F(r) = k₃ / r²` with `ε = 0` satisfies them.
 
 **ILLUSTRATION.** `deviationFloor_eq` and `deviationFloor_gt` evaluate the
 constant `737/763`. `three_is_unique_stable_dimension` combines two hub
 theorems that take no data: `d = 3` is the unique dimension with both a
-summable return series and a stable bound orbit
-(`stable_dimension_gaussPotential_iff_three`), and `d = 4` has no stable
-circular orbit (`d4_no_stable_circularOrbit`).
+summable return series and a linearly stable circular orbit under the canonical
+Gauss-law potential
+(`stable_dimension_gaussPotential_iff_three`), and `d = 4` has no linearly
+stable circular orbit (`d4_no_stable_circularOrbit`).
 
 **What this anchor does not show.** It does not show that space has three
 dimensions because of any property of records. The dimension is an input to
@@ -86,7 +91,8 @@ theorem deviationFloor_gt : (0.9659 : ℚ) < deviationFloor := by
 force that stays within fractional deviation `ε` of any inverse-square law at
 both window ends has `ε ≥ 737/763`. Hub theorem:
 `inverse_cube_cannot_track_inverse_square`. The window endpoints are the
-measured data. -/
+measured data, and the hub theorem takes them and the endpoint inequalities
+as hypotheses. -/
 theorem measuredWindow_d4_deviation_floor {k3 k4 ε : ℝ} (h3 : 0 < k3) (h4 : 0 ≤ k4)
     (hlo : abs (|centralForce 4 k4 ((rMinMicron : ℝ))| - k3 / (rMinMicron : ℝ) ^ 2) ≤
       ε * (k3 / (rMinMicron : ℝ) ^ 2))
@@ -111,11 +117,13 @@ theorem measuredWindow_d4_deviation_floor {k3 k4 ε : ℝ} (h3 : 0 < k3) (h4 : 0
   rw [hdf]
   linarith
 
-/-- BRIDGE. If a measured force `F` is fit by an inverse-square law `k₃ / r²` to
-fractional deviation `ε < 737/763` at both ends of the measured window, then
-no `d = 4` Gauss-law force reproduces `F` at both ends. Hub theorems:
-`inverse_cube_cannot_track_inverse_square`, `centralForce_four_abs`. The fit
-hypotheses stand in for the published fit; `ε` is not a printed number. -/
+/-- BRIDGE. If a force `F` lies within fractional deviation `ε < 737/763` of an
+inverse-square law `k₃ / r²` at both ends of the measured window, then no
+`d = 4` Gauss-law force reproduces `F` at both ends. Hub theorems:
+`inverse_cube_cannot_track_inverse_square`, `centralForce_four_abs`. They take
+the window endpoints as hypotheses. The bound on `ε` and the two endpoint
+inequalities on `F` are premises of this anchor: the source prints none of
+them and reports its fit in the Yukawa family. -/
 theorem measuredWindow_excludes_d4 {k3 ε : ℝ} (h3 : 0 < k3)
     (hε : ε < (deviationFloor : ℝ))
     (F : ℝ → ℝ)
@@ -133,7 +141,8 @@ theorem measuredWindow_excludes_d4 {k3 ε : ℝ} (h3 : 0 < k3)
   linarith
 
 /-- ILLUSTRATION. `d = 3` is the unique dimension with both a summable return
-series and a stable bound orbit under the Gauss-law force, and `d = 4` has no
+series and a linearly stable circular orbit under the canonical Gauss-law
+potential, and `d = 4` has no linearly
 stable circular orbit. Hub theorems: `stable_dimension_gaussPotential_iff_three`,
 `d4_no_stable_circularOrbit`, `hasGaussLaw_gaussPotential`. No measured value
 is a hypothesis. -/
