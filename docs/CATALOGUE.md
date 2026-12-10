@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **603 files**, **14,905 theorems and lemmas**, **344,293 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **611 files**, **15,111 theorems and lemmas**, **347,371 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 387 files, 10,772 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 395 files, 10,978 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,11 +65,12 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (387 files, 10,772 theorems/lemmas, 250,762 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (395 files, 10,978 theorems/lemmas, 253,832 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
 - [`AlignmentArrow.lean`](../lean/mathlib/Unification/AlignmentArrow.lean) (35 theorems) — The Arrow of Time from Phase-Attracting Oscillators (Kuramoto Alignment) — This module formalizes how an arrow of time emerges at the oscillator cut when oscillators attract in phase.
+- [`AlignmentPoints.lean`](../lean/mathlib/Unification/AlignmentPoints.lean) (18 theorems) — Alignment points — The integers are the points where the one-dimensional line and every prime circle agree at once.
 - [`Anchors/AreaTheoremGW150914.lean`](../lean/mathlib/Unification/Anchors/AreaTheoremGW150914.lean) (13 theorems) — LIGO black-hole masses against the horizon area and entropy formulas — Published gravitational-wave measurements enter as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
 - [`Anchors/BellCHSH.lean`](../lean/mathlib/Unification/Anchors/BellCHSH.lean) (8 theorems) — Loophole-free CHSH measurements against the proved bounds — Two published loophole-free Bell-test values enter as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
 - [`Anchors/CollisionalDecoherence.lean`](../lean/mathlib/Unification/Anchors/CollisionalDecoherence.lean) (9 theorems) — C₇₀ fringe visibility under collisional decoherence (ILLUSTRATION) — The published fringe factor `V(p) = V₀ exp(-p / p₀)` is strictly decreasing for `p₀ > 0`, and the higher methane pressure in the Fig.
@@ -107,6 +108,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (43 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
 - [`BranchScale.lean`](../lean/mathlib/Unification/BranchScale.lean) (42 theorems) — Branching Scale: Locally Flat Records (`ratio → 2`) vs. Large-Scale Branching Wholes (`ratio → 9/4`) — This module follows the **whole → record** framing:
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
+- [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — A cascade of nested oscillators has rational scale ratios between its levels.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
@@ -171,6 +173,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CriticalClockLimit.lean`](../lean/mathlib/Unification/CriticalClockLimit.lean) (9 theorems) — The thermal clock close to a simple pole — The normalized complex partition value is the Fourier transform of the Gibbs energy weights in the convergence half-plane.
 - [`CriticalClockSectors.lean`](../lean/mathlib/Unification/CriticalClockSectors.lean) (15 theorems) — A dyadic sector measurement at the Bost–Connes critical point — Write `Pₖ = μ_(2^k) μ_(2^k)^*` for the projection onto multiples of `2^k`.
 - [`CrossDomainInterlock.lean`](../lean/mathlib/Unification/CrossDomainInterlock.lean) (9 theorems) — Cross-Domain Conjunction Bundles (Demoted) & `I2` Necessity Countermodels — **Conjunction-bundle notice:** The three top-level theorems in Part 1...
+- [`CubeFourier.lean`](../lean/mathlib/Unification/CubeFourier.lean) (44 theorems) — Basic properties of `E` and `T`
+- [`CubeInduction.lean`](../lean/mathlib/Unification/CubeInduction.lean) (12 theorems) — Splitting off one coordinate
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
 - [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (23 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...
@@ -207,6 +211,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
+- [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (44 theorems) — Farey locks: the golden ratio as prime separation for two clocks — Real clocks cannot have exactly independent frequency ratios. The best they can do is a ratio far from every fraction.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (57 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (62 theorems) — Forced recurrence — THESIS. The time axis is the unstable, unconcentrated readout of the whole. A pattern that comes back around in time is therefore extraordinarily hard to get.
 - [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (20 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
@@ -230,6 +235,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`KirillovFloor.lean`](../lean/mathlib/Unification/KirillovFloor.lean) (7 theorems) — The SU(2) Kirillov floor — The orbit of a vector under determinant-one linear isometries of Euclidean three-space is a sphere. The proof uses Mathlib's `Submodule.reflection_sub` and `Submodule.det_reflection`.
 - [`Landauer.lean`](../lean/mathlib/Unification/Landauer.lean) (42 theorems) — Landauer's Principle from the Second Law of Thermodynamics — This module derives Landauer's bound `Q ≥ k_B T ln 2` per erased or registered bit from a single physical principle — the Second Law of...
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
+- [`LockClosure.lean`](../lean/mathlib/Unification/LockClosure.lean) (40 theorems) — Lock closure: the origin as a fixed point — A pattern of locked clocks and the molecular layer beneath it can select each other. The lock set favours the molecules whose modes match its locks.
 - [`LoopResonance.lean`](../lean/mathlib/Unification/LoopResonance.lean) (21 theorems) — Neighbour-assisted registration of a loop phase — Two directed triangles carry a relative phase each. A port responds to the real part of both loop products.
 - [`LoopsDetermine.lean`](../lean/mathlib/Unification/LoopsDetermine.lean) (9 theorems) — Loop records determine a semisimple whole — Word traces classify finite semisimple complex matrix actions up to simultaneous similarity.
 - [`LowPassEnergy.lean`](../lean/mathlib/Unification/LowPassEnergy.lean) (12 theorems) — Low-pass energy on a finite cyclic grid — The discrete Fourier transform uses counting measure and negative exponents. The squared norm on grid fields is the sum of their squared amplitudes.
@@ -264,6 +270,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OmegaBridge.lean`](../lean/mathlib/Unification/OmegaBridge.lean) (29 theorems) — Bridge Between the OpenAI `ω = 9/4` Tripod Polar Core and Our `9/4` Spine — This module formalizes the exact algebraic core of OpenAI's matrix-multiplication exponent proof...
 - [`OmegaMoves.lean`](../lean/mathlib/Unification/OmegaMoves.lean) (5 theorems) — Matrix multiplication restrictions for the commutator and the Euler–Zeitlin polarization, and the effect of restricting the clock-shift group.
 - [`OmegaUpper.lean`](../lean/mathlib/Unification/OmegaUpper.lean) (20 theorems) — Constructive Upper Bound `ω ≤ 9/4` in Our Spine (Rafael Pass, arXiv:2610.28627) — This module turns the **upper half** of `Unification.RootNineFourths.ExternalOmegaNineFourths` into an unconditional theorem in...
+- [`OneBitRecord.lean`](../lean/mathlib/Unification/OneBitRecord.lean) (8 theorems) — The record in its own terms
 - [`OneInterface.lean`](../lean/mathlib/Unification/OneInterface.lean) (59 theorems) — One Self-Similar Interface vs. Two-Interface Breaks (Discharging Residual H1'') — This module discharges residual hypothesis **H1''** (`IsUniformExcess`) via a self-similar single-interface cycle and...
 - [`OnsagerFlux.lean`](../lean/mathlib/Unification/OnsagerFlux.lean) (99 theorems) — The Energy-Conserving Half of Onsager's Conjecture in Fourier / Shell Flux Form — This module formalises in Lean the Fourier / Littlewood–Paley shell-flux proof of the energy-conserving half of Onsager's...
 - [`OpenAI94/Candidates.lean`](../lean/mathlib/Unification/OpenAI94/Candidates.lean) (9 theorems) — OpenAI 9/4 Preprint: Remaining Category (d) Candidate Statements — This module provides formal open-proposition statements (`def ... : Prop`, with zero postulates and zero proof shortcuts) for every remaining...
@@ -371,6 +378,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`S3Model/Quaternions.lean`](../lean/mathlib/Unification/S3Model/Quaternions.lean) (64 theorems) — Quaternion frame on `S³` — Stage 0 of `turbulence-ninefourths/docs/S3_MODEL_PLAN.md`.
 - [`Saturation.lean`](../lean/mathlib/Unification/Saturation.lean) (59 theorems) — Bandwidth Saturation, Apparent Irrationality, Condensation, and Costly Display — When upstream load `N` must pass through `m` capacity-limited channels (total capacity `C`) together with one unbounded overflow...
 - [`Scale.lean`](../lean/mathlib/Unification/Scale.lean) (11 theorems) — Resolved scales and nested clocks — This models the frequency hierarchy proposed by Hameroff, Bandyopadhyay and Lauretta (2026, DOI 10.53765/20512201.33.1.211). Empirical tests of Orch OR are outside its scope.
+- [`SelfPrediction.lean`](../lean/mathlib/Unification/SelfPrediction.lean) (10 theorems) — Self-prediction: the diagonal, the unbounded horizon, and the scale — A mind is a high-dimensional return: a torus of many tuned clocks that loops back on itself.
 - [`ShadowClosure.lean`](../lean/mathlib/Unification/ShadowClosure.lean) (14 theorems) — Shadow closure — A linear readout predicts its next value exactly when its unseen differences stay unseen. Finite histories stabilize by the dimension of a finite-dimensional state space.
 - [`ShadowLeak.lean`](../lean/mathlib/Unification/ShadowLeak.lean) (12 theorems) — Finite whole vs infinite bath: what a shadow can lose — The *whole* here is the Hamiltonian system; the *shadow* (the record) is an orthogonal projection `P` of it.
 - [`ShadowTails.lean`](../lean/mathlib/Unification/ShadowTails.lean) (65 theorems) — Shadow Tails: Intrinsic Heavy Tails from Coupled High-Dimensional Alignment — This module formalizes the mathematical distinction between thin-tailed generic projections, intrinsic heavy tails produced by...
@@ -491,7 +499,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,926 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,934 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
