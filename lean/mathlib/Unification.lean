@@ -36,6 +36,7 @@ import Unification.PrimePhaseCycles
 import Unification.NestedTorus
 import Unification.CascadeRank
 import Unification.ClockCost
+import Unification.LockClosure
 import Unification.PrimeClockGap
 import Unification.CombinationTones
 import Unification.PrimePeriodClocks
@@ -317,3 +318,6 @@ import Unification.CausalTime
 import Unification.CellBio.Motors
 import Unification.PrimeTicks
 import Unification.SpaceTimeSplit
+import Unification.AlignmentPoints
+import Unification.FareyLocks
+import Unification.SelfPrediction
