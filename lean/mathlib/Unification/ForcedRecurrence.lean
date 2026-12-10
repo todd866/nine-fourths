@@ -31,8 +31,8 @@ cycle (a 1-dimensional loop). The return is to a high-dimensional attracting set
 * The state never returns: on the set, the return time to an `ε`-neighbourhood still grows like
   `ε ^ (-d')`.
 * The set always returns: never exactly the same twice, always the same pattern.
-* The forcing contracts only the `d - d'` transverse directions. The cost of staying alive scales
-  with the codimension, not with the dimension. The `d'` directions on the set stay free.
+* The forcing contracts only the `d - d'` transverse directions. The log-volume loss of staying on the
+  set scales with the codimension, not with the dimension (a volume count, not an energy law). The `d'` directions on the set stay free.
 
 The theorems show three things: unforced return is negligible in high dimension; forcing a
 return requires contraction of phase volume; contraction requires dissipation. They say nothing
@@ -92,11 +92,11 @@ about what the upstream pattern is.
   smaller tori (KAM: Kolmogorov 1954, Arnold 1963, Moser 1962). An invariant manifold persists
   when contraction normal to it dominates the motion along it (Fenichel, Indiana Univ. Math. J.
   21 (1971), 193–226). That normal contraction is the codimension cost above: pay for the
-  transverse directions, leave the tangential directions free. Reading: life is a
+  transverse directions, leave the tangential directions free. THESIS, not proved: life is a
   high-dimensional torus formed by a nested hierarchy of clocks, persisting by paid normal
   contraction. None of these three is proved in this file.
 
-A cell runs many weakly coupled clocks (`n ≫ 1`), so it is high-dimensional in time. A rigid
+THESIS. A cell runs many weakly coupled clocks (`n ≫ 1`), so it is high-dimensional in time. A rigid
 object shares one proper time (`n = 1`). Tuning ratios, each lock a codimension, selects the
 dimension `d' = n - k` of the pattern the orbit returns to. Each lock is paid for by the
 dissipation of section 3.
