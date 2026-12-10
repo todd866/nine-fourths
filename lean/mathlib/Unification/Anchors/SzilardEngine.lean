@@ -16,7 +16,7 @@ generalized Jarzynski equality*, Nature Physics **6**, 988–992 (2010), doi
 `10.1038/nphys1821` (Crossref: title, authors, volume and pages as quoted).
 The arXiv abstract (`1009.5287`) states that the particle obtains free energy
 larger than the amount of work performed on it, and quotes no numeric
-interval. The author manuscript of that arXiv record prints, for the shortest
+interval. The arXiv version of that paper prints, for the shortest
 feedback delay `1.1 ms`:
 
 * the occupancy `p = 0.059` of the switching region;
