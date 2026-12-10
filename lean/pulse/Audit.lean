@@ -255,8 +255,12 @@ import Unification.PageWootters
 #print axioms Unification.PrimeGasControl.zero_locations
 #print axioms Unification.PrimeGasControl.product_off_line_zeros
 #print axioms Unification.PrimeGasControl.completed_product_one_sub
+#print axioms Unification.PrimeGasControl.factor_zero_weight
+#print axioms Unification.PrimeGasControl.factor_zero_re
 #print axioms Unification.TimeRecordMobius.coeff_abs_lower
 #print axioms Unification.TimeRecordMobius.summatory_neighbor
+#print axioms Unification.TimeRecordMobius.coefficient_sum_neighbor
+#print axioms Unification.TimeRecordMobius.coefficient_sum_abs_lower
 
 -- Ingression: fixed and mobile sectors, per-pulse laws, forced prime rates
 #print axioms Unification.FixedSector.Bulk.record_stable_iff
