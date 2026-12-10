@@ -15,13 +15,19 @@ This module formalizes Kolmogorov 1941 (`K41`) scaling for three-dimensional tur
 the general hyperviscous damping exponent law in `d` dimensions, viscosity acting as a
 central clock whose synchronisation rate `s > 0` sets `Re = dynamicRate / s` and strictly
 suppresses both the side `Re` of the whole and its spatial record-cell count `N(Re)`, and
-the thermodynamic combination with `Unification.Registration` showing that recording a
-turbulent whole dissipates at least `kT * Real.log 2 * Re^(9/4)` of heat.
+the thermodynamic combination with `Unification.Registration`. The heat bound is conditional:
+given a registrar whose every cell dissipates the Landauer floor (`Registrar.landauer`) and a
+record holding at least `N(Re)` cells, registering a turbulent whole dissipates at least
+`kT * Real.log 2 * Re^(9/4)` of heat.
 
 ## Physical principles entered as hypotheses
 - **Kolmogorov 1941 (K41)**: in `d = 3` spatial dimensions, the ratio of integral length
   scale `L` to dissipation scale `η` satisfies `L / η = Re^(3/4)` along each direction
-  (`KolmogorovScaling.k41_scale`).
+  (`KolmogorovScaling.k41_scale`). The structure carries this law as a field, so any
+  `KolmogorovScaling` assumes it. `KolmogorovScaling.ofDissipation` instead derives it from
+  the standard inputs, CONDITIONAL on the dissipation estimate `ε = U³ / L`: with the
+  Kolmogorov length `η = (ν³ / ε)^(1/4)` and `Re = U L / ν`, `k41_scale_of_dissipation`
+  proves `L / η = Re^(3/4)`.
 - **Viscosity as a central clock**: a positive viscous synchronisation rate `s > 0` trades
   off against a positive dynamic complexity rate `ω_dyn > 0` so that `Re = ω_dyn / s`
   (`ViscousClock`, `TurbulentFlow.re_eq_clock`).
@@ -64,6 +70,78 @@ noncomputable def KolmogorovScaling.recordCells (k : KolmogorovScaling) : ℝ :=
 noncomputable def recordCellsOfRe (Re : ℝ) : ℝ :=
   (Re ^ ((3 : ℝ) / 4)) ^ (3 : ℕ)
 
+/-- The Kolmogorov length scale `η = (ν³ / ε)^(1/4)`, defined by the kinematic viscosity
+    `ν` and the mean rate `ε` of energy dissipation. -/
+noncomputable def kolmogorovLength (ν ε : ℝ) : ℝ := (ν ^ 3 / ε) ^ ((1 : ℝ) / 4)
+
+/-- The Kolmogorov length is positive for positive viscosity and dissipation rate. -/
+theorem kolmogorovLength_pos {ν ε : ℝ} (hν : 0 < ν) (hε : 0 < ε) :
+    0 < kolmogorovLength ν ε :=
+  Real.rpow_pos_of_pos (div_pos (pow_pos hν 3) hε) _
+
+/-- **CONDITIONAL on the dissipation estimate** `ε = U³ / L`. For positive velocity scale
+    `U`, integral scale `L` and viscosity `ν`, put `η = (ν³ / ε)^(1/4)` (the Kolmogorov
+    length, `kolmogorovLength`) and `Re = U L / ν`. Then the side law `L / η = Re^(3/4)`
+    holds: it is a consequence of the dissipation estimate, not an independent input. -/
+theorem k41_scale_of_dissipation {U L ν ε : ℝ} (hU : 0 < U) (hL : 0 < L) (hν : 0 < ν)
+    (hdiss : ε = U ^ 3 / L) :
+    L / kolmogorovLength ν ε = (U * L / ν) ^ ((3 : ℝ) / 4) := by
+  have hε : 0 < ε := by
+    rw [hdiss]
+    exact div_pos (pow_pos hU 3) hL
+  have hν3 : 0 < ν ^ 3 := pow_pos hν 3
+  have hκ : 0 < ν ^ 3 / ε := div_pos hν3 hε
+  have hRe : 0 < U * L / ν := div_pos (mul_pos hU hL) hν
+  have hη : 0 < kolmogorovLength ν ε := kolmogorovLength_pos hν hε
+  have hlogη : Real.log (kolmogorovLength ν ε)
+      = ((1 : ℝ) / 4) * (Real.log (ν ^ 3) - Real.log ε) := by
+    unfold kolmogorovLength
+    rw [Real.log_rpow hκ, Real.log_div hν3.ne' hε.ne', Real.log_pow ν 3]
+  have hkey : Real.log (L / kolmogorovLength ν ε)
+      = Real.log ((U * L / ν) ^ ((3 : ℝ) / 4)) := by
+    rw [Real.log_div hL.ne' hη.ne', hlogη, Real.log_rpow hRe,
+      Real.log_div (mul_pos hU hL).ne' hν.ne', Real.log_mul hU.ne' hL.ne',
+      hdiss, Real.log_div (pow_pos hU 3).ne' hL.ne', Real.log_pow U 3,
+      Real.log_pow ν 3]
+    push_cast
+    ring
+  have hdiv : 0 < L / kolmogorovLength ν ε := div_pos hL hη
+  have hpow : 0 < (U * L / ν) ^ ((3 : ℝ) / 4) := Real.rpow_pos_of_pos hRe _
+  rw [← Real.exp_log hdiv, ← Real.exp_log hpow, hkey]
+
+/-- Build a `KolmogorovScaling` from the velocity scale `U`, the integral scale `L` and the
+    viscosity `ν`. The dissipation rate `ε` enters through the premise `ε = U³ / L`, the
+    Kolmogorov scale is `η = (ν³ / ε)^(1/4)`, the Reynolds number is `Re = U L / ν`, and the
+    side law `k41_scale` is proved by `k41_scale_of_dissipation` rather than assumed.
+    CONDITIONAL on the dissipation estimate. -/
+noncomputable def KolmogorovScaling.ofDissipation (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
+    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) : KolmogorovScaling where
+  L := L
+  η := kolmogorovLength ν ε
+  Re := U * L / ν
+  hL := hL
+  hη := kolmogorovLength_pos hν (by rw [hdiss]; exact div_pos (pow_pos hU 3) hL)
+  hRe := div_pos (mul_pos hU hL) hν
+  k41_scale := k41_scale_of_dissipation hU hL hν hdiss
+
+/-- The Reynolds number of a scaling built from `(U, L, ν)` is `U L / ν`. -/
+theorem KolmogorovScaling.ofDissipation_Re (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
+    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) :
+    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).Re = U * L / ν := rfl
+
+/-- The dissipation scale of a scaling built from `(U, L, ν)` is the Kolmogorov length. -/
+theorem KolmogorovScaling.ofDissipation_η (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
+    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) :
+    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).η = kolmogorovLength ν ε := rfl
+
+/-- The side law for a scaling built from `(U, L, ν)`, restated with `Re = U L / ν`. -/
+theorem KolmogorovScaling.ofDissipation_k41_scale (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
+    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) :
+    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).L /
+        (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).η =
+      (U * L / ν) ^ ((3 : ℝ) / 4) :=
+  (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).k41_scale
+
 /-- (B4) Under Kolmogorov 1941 scaling (`L / η = Re^(3/4)` in each of `d = 3` directions),
     the spatial record-cell count equals `Re^(9/4)` as a real power. -/
 theorem KolmogorovScaling.recordCells_eq_rpow (k : KolmogorovScaling) :
@@ -78,6 +156,14 @@ theorem recordCellsOfRe_eq_rpow {Re : ℝ} (hRe : 0 < Re) :
   unfold recordCellsOfRe
   rw [← Real.rpow_natCast, ← Real.rpow_mul hRe.le]
   norm_num
+
+/-- The record-cell count of a scaling built from `(U, L, ν)` is `(U L / ν)^(9/4)`.
+    CONDITIONAL on the dissipation estimate. -/
+theorem KolmogorovScaling.ofDissipation_recordCells (U L ν ε : ℝ) (hU : 0 < U) (hL : 0 < L)
+    (hν : 0 < ν) (hdiss : ε = U ^ 3 / L) :
+    (KolmogorovScaling.ofDissipation U L ν ε hU hL hν hdiss).recordCells =
+      (U * L / ν) ^ ((9 : ℝ) / 4) := by
+  rw [KolmogorovScaling.recordCells_eq_rpow, KolmogorovScaling.ofDissipation_Re]
 
 /-- The Kolmogorov record-cell count of a turbulent flow is strictly positive. -/
 theorem KolmogorovScaling.recordCells_pos (k : KolmogorovScaling) :
@@ -265,9 +351,10 @@ theorem TurbulentFlow.raising_syncRate_lowers_whole_and_cells {f₁ f₂ : Turbu
 
 /-! ### (B7) Combining Turbulence with Registration (and Hinge `(H1)` interface) -/
 
-/-- (B7) Combining Kolmogorov 1941 scaling with Landauer registration: any finite record `R`
-    resolving the `N(Re) = (L / η)³` Kolmogorov cells of a 3D turbulent flow dissipates at
-    least `kT * Real.log 2 * Re^(9/4)` of heat. -/
+/-- (B7) Combining Kolmogorov 1941 scaling with Landauer registration. Conditional on the
+    registrar's per-cell heat floor (`Registrar.landauer`) and on the cell count: any finite
+    record `R` with at least `N(Re) = (L / η)³` cells dissipates at least
+    `kT * Real.log 2 * Re^(9/4)` of heat. -/
 theorem turbulent_recordHeat_ge_landauer {Cell : Type*} (reg : Registrar Cell)
     (k : KolmogorovScaling) (R : Finset Cell)
     (hR : k.recordCells ≤ (R.card : ℝ)) :
@@ -277,8 +364,9 @@ theorem turbulent_recordHeat_ge_landauer {Cell : Type*} (reg : Registrar Cell)
   have hheat := reg.recordHeat_ge_of_le_card R hcells
   linarith
 
-/-- (B7, via `RecordMap`) Registering a turbulent state `s` whose record resolves the
-    Kolmogorov cells `N(Re)` dissipates at least `kT * Real.log 2 * Re^(9/4)` of heat. -/
+/-- (B7, via `RecordMap`) Conditional on the per-cell heat floor and on the cell count:
+    registering a turbulent state `s` whose record holds at least `N(Re)` cells dissipates
+    at least `kT * Real.log 2 * Re^(9/4)` of heat. -/
 theorem turbulent_recordMap_heat_ge_landauer {State Cell : Type*}
     (reg : Registrar Cell) (m : RecordMap State Cell)
     (k : KolmogorovScaling) (s : State)
@@ -287,7 +375,8 @@ theorem turbulent_recordMap_heat_ge_landauer {State Cell : Type*}
   turbulent_recordHeat_ge_landauer reg k (m.toRecord s) hR
 
 /-- (B7, viscous clock form) Expressing the registration heat lower bound directly in terms
-    of dynamic complexity rate and viscous synchronisation rate:
+    of dynamic complexity rate and viscous synchronisation rate. Conditional on the per-cell
+    heat floor and on `R` holding at least `N(Re)` cells:
     `kT * Real.log 2 * (dynamicRate / syncRate)^(9/4) ≤ reg.recordHeat R`. -/
 theorem turbulentFlow_recordHeat_ge_clock_bound {Cell : Type*} (reg : Registrar Cell)
     (f : TurbulentFlow) (R : Finset Cell)
@@ -363,3 +452,9 @@ end Unification.Turbulence
 #print axioms Unification.Turbulence.turbulentFlow_recordHeat_ge_clock_bound
 #print axioms Unification.Turbulence.turbulentFlow_minHeat_strictAnti_syncRate
 #print axioms Unification.Turbulence.turbulentWhole_nonseparable_and_heat_bound
+#print axioms Unification.Turbulence.kolmogorovLength_pos
+#print axioms Unification.Turbulence.k41_scale_of_dissipation
+#print axioms Unification.Turbulence.KolmogorovScaling.ofDissipation_Re
+#print axioms Unification.Turbulence.KolmogorovScaling.ofDissipation_η
+#print axioms Unification.Turbulence.KolmogorovScaling.ofDissipation_k41_scale
+#print axioms Unification.Turbulence.KolmogorovScaling.ofDissipation_recordCells
