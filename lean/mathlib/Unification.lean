@@ -165,6 +165,7 @@ import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeasuredSpacetime
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
+import Unification.CutTower
 import Unification.GravityRecord
 import Unification.MeasurementCentre
 import Unification.S3Model.Quaternions
@@ -208,6 +209,9 @@ import Unification.ErasureIntoGeometry
 import Unification.StosszahlFromErasure
 import Unification.NestedPulse
 import Unification.MeasurementAsErasure
+import Unification.Anchors.CollisionalDecoherence
+import Unification.Anchors.PathDependentTime
+import Unification.Anchors.QuantumZeno
 import Unification.RegistrationCount
 import Unification.BitPriceUniform
 import Unification.InterlockChains
@@ -294,4 +298,7 @@ import Unification.BitFromIt.FiniteLifts
 import Unification.OpenAI94.ElementDistinctness
 import Unification.OpenAI94.Candidates
 import Unification.Saturation
+import Unification.Jamming.Isostatic
+import Unification.CausalSaturation
+import Unification.CausalTime
 import Unification.CellBio.Motors
