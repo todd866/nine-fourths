@@ -350,6 +350,7 @@ import Unification.TimeInfiniteD
 import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.CodimTwo
+import Unification.VortexAreaLaw
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
 import Unification.MasonRecords
