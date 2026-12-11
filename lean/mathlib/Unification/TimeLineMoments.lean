@@ -1,6 +1,5 @@
 import Unification.TimeLineFourth
 import Mathlib.Analysis.Fourier.AddCircle
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Every moment of the prime reading
@@ -116,7 +115,7 @@ lemma exponent_eq_zero_of_not_mem (s : Finset ℕ) {k : ℕ} (w : Word s k) {p :
     exponent s w p = 0 := by
   rw [exponent]
   refine Finset.sum_eq_zero fun i _ => ?_
-  simp only [show ¬ ((w i).1 : ℕ) = p from fun h => hp (h ▸ (w i).1.property), ite_false, zero_mul]
+  simp only [show ¬ ((w i).1 : ℕ) = p from fun h => hp (h ▸ (w i).1.property), ite_false]
 
 /-- A word's signed frequency vanishes exactly when its exponent vector does. Distinct prime
 logarithms are independent over `ℚ`. -/
@@ -139,7 +138,7 @@ lemma wordFreq_eq_zero_iff (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) {k : ℕ
 def wordEquiv {s : Finset ℕ} {k : ℕ} : (Fin k → ↥s) × (Fin k → Bool) ≃ Word s k where
   toFun q i := (q.1 i, q.2 i)
   invFun w := (fun i => (w i).1, fun i => (w i).2)
-  left_inv q := Prod.ext rfl rfl
+  left_inv _ := Prod.ext rfl rfl
   right_inv _ := rfl
 
 lemma character_word (s : Finset ℕ) {k : ℕ} (w : Word s k) (t : ℝ) :
@@ -160,7 +159,7 @@ lemma sum_pow_word {k : ℕ} (s : Finset ℕ) (A B : ↥s → ℂ) :
       ∑ w : Word s k,
         ((2 ^ k : ℕ) : ℂ)⁻¹ * ∏ i : Fin k, (if (w i).2 then A (w i).1 else B (w i).1) := by
   classical
-  rw [Finset.sum_pow']
+  rw [Fintype.sum_pow]
   have step (v : Fin k → ↥s) :
       (∏ i : Fin k, (A (v i) + B (v i)) / 2) =
         ∑ σ : Fin k → Bool, ((2 ^ k : ℕ) : ℂ)⁻¹ *
@@ -178,18 +177,15 @@ lemma sum_pow_word {k : ℕ} (s : Finset ℕ) (A B : ↥s → ℂ) :
     rw [hconst, Finset.prod_univ_sum, Fintype.piFinset_univ]
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun σ _ => mul_comm _ _
-  rw [Finset.sum_congr rfl fun v _ => step v,
-    ← Finset.sum_product (Fintype.piFinset fun _i : Fin k => (Finset.univ : Finset ↥s))
-      (Finset.univ : Finset (Fin k → Bool))
-      (fun q : (Fin k → ↥s) × (Fin k → Bool) =>
-        ((2 ^ k : ℕ) : ℂ)⁻¹ * ∏ i : Fin k, (if q.2 i then A (q.1 i) else B (q.1 i)))]
-  refine Finset.sum_bij wordEquiv (fun _ _h => Finset.mem_univ _) ?_ ?_ (fun _ _ => rfl)
-  · intro q₁ _ q₂ _ h
-    exact wordEquiv.injective h
-  · intro w _
-    exact ⟨wordEquiv.symm w,
-      Finset.mem_product.mpr ⟨Fintype.mem_piFinset.mpr fun _ => Finset.mem_univ _, Finset.mem_univ _⟩,
-      wordEquiv.apply_symm_apply w⟩
+  simp_rw [step]
+  rw [← Finset.sum_product' (Finset.univ : Finset (Fin k → ↥s))
+      (Finset.univ : Finset (Fin k → Bool)), Finset.univ_product_univ]
+  exact Fintype.sum_equiv wordEquiv
+    (fun q : (Fin k → ↥s) × (Fin k → Bool) =>
+      ((2 ^ k : ℕ) : ℂ)⁻¹ * ∏ i : Fin k, if q.2 i then A (q.1 i) else B (q.1 i))
+    (fun w : Word s k =>
+      ((2 ^ k : ℕ) : ℂ)⁻¹ * ∏ i : Fin k, if (w i).2 then A (w i).1 else B (w i).1)
+    (fun _ => rfl)
 
 /-- One letter of a cosine as a power of `e^{ix}`. -/
 lemma cos_term (b : Bool) (x : ℝ) :
@@ -220,7 +216,6 @@ lemma reading_pow_exp (s : Finset ℕ) (k : ℕ) (t : ℝ) :
   push_cast
   rw [Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
-  push_cast
   ring
 
 /-! ## Balanced words -/
@@ -260,8 +255,6 @@ lemma exponent_sum (s : Finset ℕ) {k : ℕ} (w : Word s k) :
     (∑ q ∈ s, exponent s w q) = ∑ i : Fin k, signZ ((w i).2) := by
   classical
   simp only [exponent, sum_group s (fun i => (w i).1.property) (fun i _ => signZ ((w i).2))]
-  refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun i _ => ?_
-  by_cases h : ((w i).1 : ℕ) = p <;> simp [h]
 
 /-- A balanced word has as many plus signs as minus signs, so its length is even. -/
 lemma even_of_balanced {s : Finset ℕ} {k : ℕ} (w : Word s k) (h : exponent s w = 0) :
@@ -272,8 +265,7 @@ lemma even_of_balanced {s : Finset ℕ} {k : ℕ} (w : Word s k) (h : exponent s
   rw [h1, signSum_eq_two_mul_card] at h2
   have h3 : (k : ℤ) = 2 * ((Finset.univ.filter fun i => (w i).2 = true).card : ℤ) := by linarith
   have h4 : k = 2 * (Finset.univ.filter fun i => (w i).2 = true).card := by exact_mod_cast h3
-  rw [← Nat.even_iff]
-  exact ⟨_, by linarith [h4]⟩
+  omega
 
 /-- An odd length has no balanced word. -/
 lemma balancedWords_eq_empty_of_odd {s : Finset ℕ} {k : ℕ} (hk : k % 2 = 1) :
@@ -311,7 +303,7 @@ lemma tendsto_timeAvg_word (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) {k : ℕ
   by_cases h : exponent s w = 0
   · simp only [h, ite_true, mul_one] at hlim ⊢
     exact hlim
-  · simp only [h, Bool.false_eq_true, ite_false, mul_zero] at hlim ⊢
+  · simp only [h, ite_false, mul_zero] at hlim ⊢
     exact hlim
 
 /-- On the time side each word contributes `1` exactly when it is balanced. -/
@@ -435,32 +427,42 @@ lemma continuous_torusChar (s : Finset ℕ) {k : ℕ} (w : Word s k) : Continuou
   have h1 : Continuous (fun θ : PhaseTorus s => ((AddCircle.toCircle (θ q) : Circle) : ℂ)) :=
     continuous_subtype_val.comp
       ((AddCircle.continuous_toCircle (T := 2 * Real.pi)).comp (continuous_apply q))
-  exact h1.zpow₀ (exponent s w ((q : ℕ)) : ℤ) (fun θ => Or.inr (Circle.coe_ne_zero _))
+  exact h1.zpow₀ (exponent s w ((q : ℕ)) : ℤ) (fun _ => Or.inl (Circle.coe_ne_zero _))
 
-lemma prod_zpow_sum {ι : Type*} (u : Circle) (n : ι → ℤ) (t : Finset ι) :
+lemma prod_zpow_sum {ι : Type*} (u : ℂ) (hu : u ≠ 0) (n : ι → ℤ) (t : Finset ι) :
     ∏ i ∈ t, u ^ n i = u ^ (∑ i ∈ t, n i) := by
   classical
   induction t using Finset.induction_on with
   | empty => simp
-  | insert a t ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, ih, zpow_add]
+  | insert a t ha ih =>
+    rw [Finset.sum_insert ha, Finset.prod_insert ha, ih, zpow_add₀ hu]
 
 /-- Signed letters on the circle, grouped by clock, form the character of the exponent vector. -/
 lemma prod_word_char (s : Finset ℕ) {k : ℕ} (U : ↥s → Circle) (v : Fin k → ↥s) (σ : Fin k → Bool) :
-    (∏ i : Fin k, (if σ i then U (v i) else (U (v i))⁻¹)) =
-      ∏ q : ↥s, U q ^ ((exponent s (wordEquiv (v, σ)) ((q : ℕ))) : ℤ) := by
+    (∏ i : Fin k, (if σ i then (U (v i) : ℂ) else ((U (v i) : ℂ))⁻¹)) =
+      ∏ q : ↥s, (U q : ℂ) ^ ((exponent s (wordEquiv (v, σ)) ((q : ℕ))) : ℤ) := by
   classical
-  have hsign (i : Fin k) : (if σ i then U (v i) else (U (v i))⁻¹) = U (v i) ^ (signZ (σ i)) := by
-    cases h : σ i <;> simp [h, signZ]
-  simp_rw [hsign]
-  rw [prod_group (Finset.univ : Finset (↥s)) (fun i => (Finset.mem_univ (v i)))
-    (fun i _ => U (v i) ^ (signZ (σ i)))]
+  have hsign (i : Fin k) :
+      (if σ i then (U (v i) : ℂ) else ((U (v i) : ℂ))⁻¹) =
+        (U (v i) : ℂ) ^ signZ (σ i) := by
+    cases σ i <;> simp [signZ]
+  rw [Finset.prod_congr rfl fun i _ => hsign i]
+  rw [prod_group (Finset.univ : Finset (↥s)) (fun i => Finset.mem_univ (v i))
+    (fun i q => (U q : ℂ) ^ signZ (σ i))]
   refine Finset.prod_congr rfl fun q _ => ?_
   rw [← Finset.prod_filter]
-  have hconst : (∏ i ∈ Finset.univ.filter (fun i => v i = q), U (v i) ^ (signZ (σ i))) =
-      ∏ i ∈ Finset.univ.filter (fun i => v i = q), U q ^ (signZ (σ i)) :=
-    Finset.prod_congr rfl fun i hi => by rw [(Finset.mem_filter.mp hi).2]
-  rw [hconst, prod_zpow_sum, Finset.sum_filter]
-  rfl
+  have hpow :
+      (∏ i ∈ Finset.univ.filter (fun i => v i = q), (U q : ℂ) ^ signZ (σ i)) =
+        (U q : ℂ) ^ ∑ i ∈ Finset.univ.filter (fun i => v i = q), signZ (σ i) :=
+    prod_zpow_sum (U q : ℂ) (Circle.coe_ne_zero (U q)) (fun i => signZ (σ i)) _
+  rw [hpow, Finset.sum_filter]
+  congr 1
+  simp only [exponent, wordEquiv]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  by_cases h : v i = q
+  · simp [h]
+  · have hnat : ((v i : ↥s) : ℕ) ≠ (q : ℕ) := fun he => h (Subtype.ext he)
+    simp [h, hnat]
 
 /-- The reading of the torus raised to the `k`-th power, expanded over the words. -/
 lemma torusReading_pow_exp (s : Finset ℕ) (k : ℕ) (θ : PhaseTorus s) :
@@ -474,52 +476,25 @@ lemma torusReading_pow_exp (s : Finset ℕ) (k : ℕ) (θ : PhaseTorus s) :
   rw [h, sum_pow_word]
   refine Finset.sum_congr rfl fun w _ => ?_
   congr 1
-  exact prod_word_char s (fun q => AddCircle.toCircle (θ q)) (fun i => (w i).1) (fun i => (w i).2)
+  rw [prod_word_char s (fun q => AddCircle.toCircle (θ q)) (fun i => (w i).1) (fun i => (w i).2)]
+  have hw : wordEquiv (fun i => (w i).1, fun i => (w i).2) = w := by
+    funext i
+    rfl
+  rw [torusChar, hw]
 
-/-- `e^{iπ}` is not `1`: `π` is not an integer multiple of `2π`. -/
-lemma exp_pi_ne_one : Circle.exp (Real.pi : ℝ) ≠ 1 := by
-  intro h
-  obtain ⟨n, hn⟩ := Circle.exp_eq_one.mp h
-  by_cases hn1 : 1 ≤ n
-  · have h2 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-    push_cast at hn
-    nlinarith [Real.pi_pos]
-  · push Not at hn1
-    have hle : n ≤ 0 := by omega
-    have h2 : (n : ℝ) ≤ 0 := by exact_mod_cast hle
-    push_cast at hn
-    nlinarith [Real.pi_pos]
-
-/-- The phase `π / m` is not a `m`-th root of unity for `m ≠ 0`: its `m`-th power is `e^{iπ}`. -/
-lemma toCircle_pow_nat_ne_one {m : ℕ} (hm : m ≠ 0) :
-    AddCircle.toCircle (((Real.pi / ((m : ℕ) : ℝ)) : ℝ) : AddCircle (2 * Real.pi)) ^ m ≠ 1 := by
-  intro h
-  rw [← AddCircle.toCircle_nsmul, ← AddCircle.coe_nsmul, nsmul_eq_mul,
-    show ((m : ℝ) * (Real.pi / (m : ℝ)) : ℝ) = (Real.pi : ℝ) from by field_simp,
-    AddCircle.toCircle_apply_mk,
-    show (2 * Real.pi / (2 * Real.pi) * Real.pi) = Real.pi from by field_simp] at h
-  exact exp_pi_ne_one h
-
-/-- The phase `π / n` has `n`-th power different from `1` for every `n ≠ 0`. -/
+/-- The phase `π / n` has `n`-th power different from `1` for every `n ≠ 0`: that power is `e^{iπ}`. -/
 lemma toCircle_pow_ne_one {n : ℤ} (hn : n ≠ 0) :
     ((AddCircle.toCircle (((Real.pi / (n : ℝ)) : ℝ) : AddCircle (2 * Real.pi)) : Circle) : ℂ) ^ n ≠ 1 := by
   intro h
-  have h' : ((AddCircle.toCircle (((Real.pi / (n : ℝ)) : ℝ) : AddCircle (2 * Real.pi)) ^ n : Circle) : ℂ) =
-      (1 : ℂ) := h
   have hC : AddCircle.toCircle (((Real.pi / (n : ℝ)) : ℝ) : AddCircle (2 * Real.pi)) ^ n = 1 :=
-    Circle.coe_eq_one.mp h'
-  rcases n with m | m
-  · rw [Int.ofNat_eq_natCast, Int.cast_natCast, zpow_ofNat] at hC
-    exact toCircle_pow_nat_ne_one (by omega) hC
-  · have hneg : (((Real.pi / (Int.negSucc m : ℤ) : ℝ)) : ℝ) =
-        -(Real.pi / ((m + 1 : ℕ) : ℝ)) := by
-      push_cast
-      ring
-    have hstep : AddCircle.toCircle (((Real.pi / ((m + 1 : ℕ) : ℝ)) : ℝ) : AddCircle (2 * Real.pi)) ^ (m + 1) = 1 := by
-      simp only [Int.cast_negSucc, zpow_negSucc, hneg, AddCircle.toCircle_neg, inv_pow,
-        inv_eq_one] at hC
-      simpa using hC
-    exact toCircle_pow_nat_ne_one (by omega) hstep
+    Circle.coe_eq_one.mp h
+  rw [← AddCircle.toCircle_zsmul, ← QuotientAddGroup.mk_zsmul, zsmul_eq_mul] at hC
+  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn
+  have hmul : (n : ℝ) * (Real.pi / (n : ℝ)) = Real.pi := by field_simp [hnR]
+  rw [hmul, AddCircle.toCircle_apply_mk] at hC
+  have hscale : 2 * Real.pi / (2 * Real.pi) * Real.pi = Real.pi := by field_simp
+  rw [hscale] at hC
+  exact Circle.exp_pi_ne_one hC
 
 /-- A character of the torus averages to `1` when its exponent vector vanishes and to `0`
 otherwise: translating the torus multiplies the average by a factor different from `1`. -/
@@ -578,25 +553,32 @@ theorem integral_torusChar (s : Finset ℕ) {k : ℕ} (w : Word s k) :
           MeasureTheory.integral_congr_ae (Eventually.of_forall hmul)
         _ = torusChar s w a * ∫ θ, torusChar s w θ ∂torusMeasure s :=
           MeasureTheory.integral_const_mul _ _
-    have hzeroI : (∫ θ, torusChar s w θ ∂torusMeasure s) = 0 := by
     have hstep : (torusChar s w a - 1) * (∫ θ, torusChar s w θ ∂torusMeasure s) = 0 := by
-      linear_combination hI
+      calc (torusChar s w a - 1) * (∫ θ, torusChar s w θ ∂torusMeasure s)
+          = torusChar s w a * (∫ θ, torusChar s w θ ∂torusMeasure s) -
+              ∫ θ, torusChar s w θ ∂torusMeasure s := by ring
+        _ = (∫ θ, torusChar s w θ ∂torusMeasure s) -
+              ∫ θ, torusChar s w θ ∂torusMeasure s := by rw [← hI]
+        _ = 0 := by ring
     rcases mul_eq_zero.mp hstep with h | h
-      · exact absurd (sub_eq_zero.mp h) hA
-      · exact h
-    rw [hzeroI]
-    simp [hzero]
+    · exact absurd (sub_eq_zero.mp h) hA
+    · simp [h, hzero]
 
 /-- **DEFINITION**. The `k`-th moment of independent uniform phases: the average of the `k`-th
 power of the reading over the torus. -/
 def torusMoment (s : Finset ℕ) (k : ℕ) : ℝ := ∫ θ, torusReading s θ ^ k ∂torusMeasure s
 
 lemma integrable_const_mul_torusChar (s : Finset ℕ) {k : ℕ} (c : ℂ) (w : Word s k) :
-    MeasureTheory.Integrable (fun θ => c * torusChar s w θ) (torusMeasure s) :=
-  MeasureTheory.integrableOn_univ.mp
-    (((continuous_const.mul (continuous_torusChar s w)).locallyIntegrable.integrableOn_isCompact
-      isCompact_univ).mono_set (measure_ne_top (torusMeasure s) Set.univ)
-      (Set.subset_univ Set.univ))
+    MeasureTheory.Integrable (fun θ => c * torusChar s w θ) (torusMeasure s) := by
+  refine ⟨(continuous_const.mul (continuous_torusChar s w)).aestronglyMeasurable, ?_⟩
+  refine MeasureTheory.HasFiniteIntegral.of_bounded (C := ‖c‖) (ae_of_all _ fun θ => ?_)
+  rw [norm_mul]
+  have h1 : ‖torusChar s w θ‖ = 1 := by
+    unfold torusChar
+    rw [norm_prod]
+    refine Finset.prod_eq_one fun q _ => ?_
+    rw [norm_zpow, Circle.norm_coe, one_zpow]
+  rw [h1, mul_one]
 
 /-- On the torus side each word contributes `1` exactly when it is balanced. -/
 lemma torusMoment_eq (s : Finset ℕ) (k : ℕ) :
@@ -612,9 +594,9 @@ lemma torusMoment_eq (s : Finset ℕ) (k : ℕ) :
         ∫ θ, ((torusReading s θ ^ k : ℝ) : ℂ) ∂torusMeasure s from
       _root_.integral_ofReal (𝕜 := ℂ).symm]
     simp_rw [Complex.ofReal_pow, torusReading_pow_exp]
-    rw [MeasureTheory.integral_finsetSum _ hint]
+    rw [MeasureTheory.integral_finsetSum _ (fun w _ => hint w)]
     refine Finset.sum_congr rfl fun w _ => ?_
-    rw [integral_torusChar s w]
+    rw [MeasureTheory.integral_const_mul, integral_torusChar s w]
   have hcast : ((((2 ^ k : ℕ) : ℝ)⁻¹ * ((balancedWords s k).card : ℝ) : ℝ) : ℂ) =
       ∑ w : Word s k, ((2 ^ k : ℕ) : ℂ)⁻¹ * (if exponent s w = 0 then (1 : ℂ) else 0) := by
     rw [← Finset.mul_sum, sum_balanced_one]
@@ -678,17 +660,17 @@ lemma exponent_twoWord {s : Finset ℕ} (q : ↥s) (b : Bool) : exponent s (twoW
   funext p
   simp only [exponent, Fin.sum_univ_two, twoWord_zero, twoWord_one]
   rcases eq_or_ne ((q : ℕ)) p with h | h
-  · simp only [h, ite_true, signZ]
-    cases b <;> simp
-  · simp [h, signZ]
+  · simp only [h, ite_true]
+    cases b <;> simp [signZ]
+  · simp [h]
 
 /-- A balanced two-letter word reads one clock with opposite signs. -/
 lemma word_eq_twoWord {s : Finset ℕ} {w : Word s 2} (h : exponent s w = 0) :
     w = twoWord (w 0).1 (w 0).2 := by
   have h' := congrFun h (((w 0).1 : ℕ))
-  simp only [exponent, Fin.sum_univ_two, Pi.zero_apply, eq_self_iff_true, ite_true] at h'
+  simp only [exponent, Fin.sum_univ_two, Pi.zero_apply, ite_true] at h'
   rcases eq_or_ne ((w 1).1 : ℕ) ((w 0).1 : ℕ) with heq | hne
-  · simp only [heq, eq_self_iff_true, ite_true] at h'
+  · simp only [heq, ite_true] at h'
     have heq' : (w 1).1 = (w 0).1 := Subtype.ext heq
     have hb : (w 1).2 = !((w 0).2) := by
       cases hw0 : (w 0).2 <;> cases hw1 : (w 1).2 <;> simp_all [signZ]
@@ -698,7 +680,7 @@ lemma word_eq_twoWord {s : Finset ℕ} {w : Word s 2} (h : exponent s w = 0) :
     · show w 1 = twoWord (w 0).1 (w 0).2 1
       rw [twoWord_one]
       exact Prod.ext heq' hb
-  · simp only [hne, Bool.false_eq_true, ite_false, add_zero] at h'
+  · simp only [hne, ite_false, add_zero] at h'
     cases hw0 : (w 0).2 <;> simp [signZ, hw0] at h'
 
 /-- Two balanced two-letter words for each clock. -/
@@ -732,18 +714,18 @@ lemma card_balancedWords_four (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
         (fun _ _ => rfl)
     · exact (exponent_eq_zero_iff_fourFreq s hs w).mp (Finset.mem_filter.mp hw).2
     · intro w₁ _ w₂ _ h
-      obtain ⟨h1, h2⟩ := Prod.mk.inj_iff.mp h
+      obtain ⟨h1, h2⟩ := Prod.ext_iff.mp h
       funext i
       exact Prod.ext (Subtype.ext (congrFun h1 i)) (congrFun h2 i)
     · intro q hq
       obtain ⟨v, σ⟩ := q
       have hq' := Finset.mem_filter.mp hq
-      have hv : ∀ i, v i ∈ s := fun i => (Fintype.mem_piFinset.mp hq'.1) i
+      have hv : ∀ i, v i ∈ s := fun i =>
+        (Fintype.mem_piFinset.mp (Finset.mem_product.mp hq'.1).1) i
       refine ⟨wordEquiv (fun i => ⟨v i, hv i⟩, σ),
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
       exact (exponent_eq_zero_iff_fourFreq s hs _).mpr hq'.2
-  rw [h1, Finset.sum_filter, Finset.sum_product]
-  refine Eq.trans (Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun σ _ => rfl) ?_
+  rw [h1, Finset.sum_filter, Finset.sum_product, Finset.sum_comm]
   exact TimeLineFourth.zeroFreq_total s hs
 
 /-- **THEOREM**. For `k = 2` the moment is `π(P) / 2`: the limit of `TimeLineHull`. -/
