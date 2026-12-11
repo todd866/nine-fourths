@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **632 files**, **15,728 theorems and lemmas**, **358,677 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **636 files**, **15,792 theorems and lemmas**, **359,840 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 416 files, 11,595 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 420 files, 11,659 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (416 files, 11,595 theorems/lemmas, 265,116 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (420 files, 11,659 theorems/lemmas, 266,275 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -108,6 +108,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (43 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
 - [`BranchScale.lean`](../lean/mathlib/Unification/BranchScale.lean) (42 theorems) — Branching Scale: Locally Flat Records (`ratio → 2`) vs. Large-Scale Branching Wholes (`ratio → 9/4`) — This module follows the **whole → record** framing:
 - [`Bridges/CubicClockOde.lean`](../lean/mathlib/Unification/Bridges/CubicClockOde.lean) (4 theorems) — Four-mode response to cubic forcing — The four coefficients in `CubicClockSelection.response` are the gains from `ClockHarmonicSelection` weighted by the amplitudes of the cubic input.
+- [`Bridges/GaussianThetaTrace.lean`](../lean/mathlib/Unification/Bridges/GaussianThetaTrace.lean) (2 theorems) — The Gaussian theta trace in length and squared-length coordinates — The lattice trace at length `x` equals the squared-gap theta kernel at `x ^ 2`.
+- [`Bridges/PrimeTicksAdelic.lean`](../lean/mathlib/Unification/Bridges/PrimeTicksAdelic.lean) (2 theorems) — Local and global divisor weights — For positive integers, each prime contributes the negative logarithm of its local norm.
+- [`Bridges/TriadFourierTransfer.lean`](../lean/mathlib/Unification/Bridges/TriadFourierTransfer.lean) (4 theorems) — Fourier transfer for the energy-conserving split form — The split nonlinearity on the real cyclic grid has a Fourier coefficient supported on pairwise sums of input modes.
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
 - [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — A cascade of nested oscillators has rational scale ratios between its levels.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
@@ -149,6 +152,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CodeShadow.lean`](../lean/mathlib/Unification/CodeShadow.lean) (39 theorems) — Code-Forming Shadow Layer and Resistance to Decoherence — This module formalizes how a high-dimensional whole with nonzero triangle content...
 - [`CodeTiming.lean`](../lean/mathlib/Unification/CodeTiming.lean) (44 theorems) — Timing of a thresholded code layer — Metric speed, positive supplied change, and the counting and heat interfaces used by the core bridges.
 - [`CodesFromCollisions.lean`](../lean/mathlib/Unification/CodesFromCollisions.lean) (47 theorems) — Codes from Collisions: Chemical Registers, Template Replication, Error Threshold, and Phase Alignment — This module extends the spine...
+- [`CodimTwo.lean`](../lean/mathlib/Unification/CodimTwo.lean) (56 theorems) — Discrete phase winding and the rectangular Stokes formula — Closed discrete phase paths have integer winding, and rectangular lattice sums satisfy a branch-cut correction formula.
 - [`Coherence.lean`](../lean/mathlib/Unification/Coherence.lean) (21 theorems) — Coherence and finite interior capacity — A coherence is a maintained condition that survives because other parts moved. Here the code reads the shadow `A` of a state in `A × B`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
@@ -520,7 +524,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,956 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,960 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
