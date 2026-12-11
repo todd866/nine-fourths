@@ -74,6 +74,7 @@ import Unification.ClockRecordOrigin
 import Unification.ClockRecordTransfer
 import Unification.ClockCylinderScale
 import Unification.ThetaRecordQuotient
+import Unification.Bridges.ThetaHistoryKernel
 import Unification.AnnularVoltageClock
 import Unification.Metatime
 import Unification.Collapse
