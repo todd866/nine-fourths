@@ -139,7 +139,7 @@ alias k41_root_fluid_horizon_interlock := k41_root_fluid_horizon_interlock_bundl
     **Conjunction notice:** This theorem is a 10-way conjunction (`And.intro`) over ~40 separate
     domain-specific hypotheses (an FLRW history `U`, a Hawking registrar `regBH`, a separate fluid
     registrar `regV`, a commutator algorithm `alg`, a postulated `StosszahlansatzBridge`, a
-    Doroshkevich `Sym3` cosmic-web probability measure `μ`, and separate slice-cosmology parameters
+    sign-invariant `Sym3` probability measure with zero singular mass `μ`, and separate slice-cosmology parameters
     `Ωm₀, ε_slice, a`), proved by evaluating five unrelated module theorems side by side. No
     honest single-conclusion chain composes all ten clauses because their domain inputs (e.g., the
     `Sym3` cosmic-web measure `μ`, the separate Schwarzschild mass `M`, the `N_H^(1/9)` identity,
@@ -203,7 +203,7 @@ theorem universal_reversible_cut_interlock_bundle
     (BlackHole.bhEntropy pc M < (record_comm.card : ℝ) * (pc.kB * Real.log 2) ∧
       BlackHole.massEnergy pc M / 2 < regBH.recordHeat record_comm) ∧
     (∀ NH : ℝ, 0 < NH → NH ^ ((4 : ℝ) / 9) / NH ^ ((1 : ℝ) / 3) = NH ^ ((1 : ℝ) / 9)) ∧
-    -- Domain 3 (Cosmology + Doroshkevich baseline + parameter-free consistency triangle)
+    -- Domain 3 (Cosmology, filament-plus-node probability and matter deficit)
     (∀ s : ℝ, 0 < Foundations.overflowBitRate (run s) Δt) ∧
     ((∀ s : ℝ, SliceVsContainerDelta.continuityLeak U s = 0) →
       (∀ s : ℝ, 0 < SliceVsContainerDelta.effectiveLambda U s) →
@@ -224,7 +224,7 @@ theorem universal_reversible_cut_interlock_bundle
       ω_ext hn_ext alg P_comm dict pc hM regBH hTempBH hcapBH bridge hτ hcutV hcorr
       regV recV hkT_V hPV
   obtain ⟨h19, _, _, _⟩ := horizon_vs_container_reynolds_one_ninth_gap_bundle pc
-  have hweb := CosmologicalDelta.doroshkevich_collapsed_sector_half μ hneg_web hsing_web
+  have hweb := CosmologicalDelta.filament_add_node_mass_eq_half μ hneg_web hsing_web
   obtain ⟨htri1, htri2, _⟩ :=
     CosmologicalDelta.slice_parameter_free_consistency_triangle hΩm₀ hε_slice hsub_slice ha
   exact ⟨hno_back, hK_eq, hiff, hviscV, hbh, h19, hpos_rate, hloop, hweb, ⟨htri1, htri2⟩⟩
@@ -310,18 +310,14 @@ theorem countermodel_drop_omega_nine_fourths
   rw [Whole.k41_balance_record_side_iff Kfn γfn ω hbal hexp]
   exact hne
 
-/-- **I2 Countermodel 5 (Drop Cosmic Web Turn-On `p_coll > 0`):**
-    Holding `ε` constant (`p_coll = 0`) makes `w_DE(a)` strictly decreasing (`StrictAntiOn`),
-    never thawing. -/
+/-- The constant-ε model equation of state decreases strictly on positive scale factors. -/
 theorem countermodel_drop_dynamic_web_turnon {H₀ Ωm₀ ε₀ : ℝ}
     (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀) (hε₀ : 0 < ε₀) (hsub : ε₀ < 3 * (1 - Ωm₀)) :
     StrictAntiOn (SliceVsContainerDelta.matterSliceEOS H₀ Ωm₀ ε₀) (Set.Ioi 0) :=
-  CosmologicalDelta.constant_web_fraction_cannot_thaw hH₀ hΩ hε₀ hsub
+  CosmologicalDelta.matterSliceEOS_strictAntiOn_of_constant_epsilon hH₀ hΩ hε₀ hsub
 
-/-- **I2 Countermodel 6 (Replace 4D Slice by Autonomous 4D Container):**
-    In a 4D container (CKN local-QFT ceiling + uncoupled quintessence), both the horizon-slice
-    Reynolds ratio `N_H^(4/9)` is suppressed down to `N_H^(1/3)` (`(L/ℓ_P)^(-2/9) → 0`) AND
-    the `S_8`–`w_∞` consistency triangle fails for any `1 + w_∞ > 0`. -/
+/-- The container-to-horizon Reynolds ratio tends to zero. Independently, equal matter
+fractions with positive denominator give zero deficit, which differs from a positive `1 + w_inf`. -/
 theorem countermodel_drop_slice_for_4d_container (pc : BlackHole.PhysicalConstants)
     {C Ωm_clust Ωm_geom w_inf : ℝ} (hC : 0 < C)
     (hgeom : 0 < Ωm_geom) (huncoupled : Ωm_clust = Ωm_geom) (hthaw : 0 < 1 + w_inf) :
@@ -331,7 +327,7 @@ theorem countermodel_drop_slice_for_4d_container (pc : BlackHole.PhysicalConstan
       atTop (𝓝 0) ∧
     (1 - Ωm_clust / Ωm_geom ≠ 1 + w_inf) :=
   ⟨(Foundations.ckn_container_vs_horizon_reynolds_gap.{0} pc).2.2 C hC,
-   CosmologicalDelta.container_quintessence_violates_slice_triangle hgeom huncoupled hthaw⟩
+   CosmologicalDelta.equal_matter_fractions_violate_deficit_identity hgeom huncoupled hthaw⟩
 
 end Unification.CrossDomainInterlock
 

@@ -13,78 +13,56 @@ import Unification.Landauer
 /-!
 # Measurement Layer for Multiscale Neural and Imaging Dimensionality Tests
 
-This module formalizes the mathematical properties of the measurement operators and statistical
-controls for human 3T fast multiband fMRI, simultaneous EEG–fMRI, and
-cellular two-photon / super-resolution imaging of neuron–astrocyte populations.
-
-Every core estimator and operator is provided in **both**:
-- a **computable rational (`ℚ`) version** (suitable for `#eval` golden-vector export checked by
-  Rust implementations), and
-- an **analytic real/complex (`ℝ`, `ℂ`) version** with full proofs over Mathlib, connected by
-  exact cast-agreement lemmas.
-
-## Epistemic status (proved mathematics vs. CONJECTURE)
-
-- **Proved mathematics (this file):** algebraic, spectral, linear-algebraic, finite-probability,
-  and finite-DFT identities and countermodels for participation ratio (`PR`), residual PR (`M2`),
-  top-mode share (`M3`), linear time-invariant (LTI) temporal filtering, temporal subsampling,
-  split-half cross-validated covariance / cvPCA, phase-randomised DFT surrogates, and joint
-  finite-record dimension ceilings bridging to `Unification.DimensionEstimateLimit`.
-- **Physics / biology identifications (`CONJECTURE`):** interpreting slow waking neural/astrocytic
-  activity as a high-dimensional functional state space, fast gamma bursts as low-dimensional
-  record contractions, astrocytes / gap-junction syncytia as controlling the slow high-dimensional
-  layer, or BOLD covariance as a direct readout of biological effective dimension are empirical
-  hypotheses (`CONJECTURE`), not consequences of the measurement theorems alone.
-- **Terminology:** biological variability is never called "noise"; split-half
-  decomposition separates the **shared component** reproduced across halves from **variation
-  independent across halves** (non-shared variation, including instrumentation thermal variance).
+This module proves finite-matrix, spectral and expectation identities for multichannel recordings.
+Interpreting slow neural or astrocytic activity as a high-dimensional state, fast gamma bursts as
+low-dimensional contractions, astrocytes or gap-junction syncytia as controllers of that slow
+activity, or BOLD covariance as biological effective dimension remains an empirical conjecture.
+The split-half model distinguishes a shared component from half-specific variation with specified
+vanishing mixed moments.
 
 ## Main results
 
-0. **Computable rational layer (`prListQ`, `prVecQ`, `prMatrixQ`, `residualPrListQ`,
-   `topShareListQ`, `centerColsQ`, `sampleCovQ`, `circConvMatrixQ`, `causalConvMatrixQ`,
-   `subsampleMatrixQ`, `crossCovQ`, `cvVarQ`, `QComplex`, `dft4Q`, `correlationSumQ`):**
-   computable definitions over `ℚ` with exact casting theorems to `ℝ` and `ℂ`.
-1. **Participation ratio (`one_le_prVec`, `prVec_le_supportCard`, `prMatrix_bounds`,
-   `prVec_eq_r_of_equal_nonzero`, `prVec_smul`, `prMatrix_smul`, `prVec_snoc_gt_iff`,
-   `prVec_snoc_mean_active_gt`, `prVec_snoc_equal_of_uniform`, `continuousAt_prVec`,
-   `continuousAt_prMatrix`, `residualPrVec_invariant_under_leading_mode`):**
-   `1 ≤ PR ≤ rank ≤ N`; `PR = r` for `r` equal nonzero eigenvalues; scale invariance; exact
-   criterion and monotonicity under adding an independent equal-variance direction; continuity on
-   nonzero spectra and matrices; invariance of M2 residual PR to an arbitrarily large leading mode.
-2. **Haemodynamic LTI filtering and temporal subsampling (`rank_ltiFilter_le`,
-   `temporalGram_ltiFilter`, `spatialGram_ltiFilter`, `prMatrix_gram_eq_temporalGram`,
-   `dft_circConv`, `crossSpectrum_circConv`, `spatialGram_circConv_dft`,
-   `ltiFilter_pr_can_decrease_and_increase`, `rank_subsample_le`,
-   `subsample_pr_can_decrease_and_increase`):**
-   filtering per channel with a shared kernel `K` never increases rank, conjugates temporal Gram
-   as `K G Kᵀ` (preserving PR equality with spatial covariance `Xᵀ Kᵀ K X`) and scales each DFT
-   cross-spectral bin by `|ĥ(f)|²`; explicit rational countermodels prove PR can either decrease
-   or increase under the exact same positive unit-sum low-pass kernel and under regular `2×`
-   temporal subsampling (confounds to control, not one-sided biases).
-3. **Split-half cross-validated PCA (`SplitHalfModel`, `SplitHalfModel.ofProductSpace`,
-   `expect_crossCov_eq_sharedCov`, `expect_empiricalCrossCov_eq_sharedCov`,
-   `expect_cvVar_eq_sharedQuadForm`, `expect_cvSpectrum_eq_sharedEigenvalue`,
-   `expect_cvVar_eq_zero_of_no_shared`, `expect_withinVar_ge_sharedQuadForm`):**
-   over any finite probability space (`Unification.Landauer.ProbDist`) where non-shared parts are
-   mean zero and independent across halves, the expected cross-covariance equals the shared
-   covariance and the cvPCA spectrum is unbiased for the shared spectrum, while within-half
-   covariance is inflated by non-shared variance.
-4. **Phase-randomised DFT surrogates (`idft_dft`, `dft_idft`, `dft_phaseSurrogate`,
-   `powerSpectrum_phaseSurrogate`, `wiener_khinchin`, `circAutocorr_phaseSurrogate`,
-   `crossSpectrum_shared_phaseSurrogate`, `circCrossCorr_shared_phaseSurrogate`,
-   `expect_crossSpectrum_indep_phases_eq_zero`,
-   `expect_crossSpectrum_indep_conjSymm_eq_zero`):**
-   conjugate-symmetric unit phase randomisation preserves each channel's power spectrum and
-   circular autocorrelation exactly; applying the same phases across channels preserves all
-   cross-spectra and lagged cross-correlations; independent uniform phases per channel drive the
-   expected cross-spectrum to zero at every bin.
-5. **Bridge to `Unification.DimensionEstimateLimit` (`rank_centerCols_le`,
-   `prMatrix_sampleCov_le_min`, `finite_record_dimension_ceilings`,
-   `subsampled_record_ceilings_le`, `correlationSumQ_cast_eq`):**
-   a finite `T × P` recording faces simultaneous linear (`PR ≤ min (T - 1) P`) and nonlinear
-   Eckmann–Ruelle (`logLogSlope ≤ log(T² / 2) / log ρ`, `≤ 2 log₁₀ T` per decade) ceilings, both
-   tightening monotonically under temporal subsampling.
+- The rational operators include a four-point DFT. Cast agreement is proved for vector and
+  matrix participation ratio (PR), selected Gaussian-rational arithmetic operations and the
+  correlation sum on injective inputs at nonnegative squared radius. List-based top share uses
+  the first entry, which is the largest when the list is ordered largest first.
+- A nonnegative vector with a positive entry has PR at least one. Every real vector has PR at
+  most its support size, with equality for nonempty support of equal positive entries. A PSD
+  matrix of positive trace satisfies `1 ≤ PR ≤ rank ≤ N` (`prMatrix_bounds`). Vector and matrix PR
+  are invariant under nonzero scaling and continuous wherever their denominators are nonzero.
+  For a spectrum with a positive entry, `prVec_snoc_gt_iff` characterizes strict increase on
+  appending a positive entry. For a nonnegative nonzero spectrum, appending the mean active
+  value strictly increases PR. Appending the common positive value of a uniform active
+  spectrum increases PR by one. Changing coordinate zero preserves residual PR
+  (`residualPrVec_update_zero`). For a nonnegative tail, `exists_head_prVec_lt_one_add`
+  gives a positive head with raw PR below `1 + ε` for each `ε > 0`.
+- A shared linear time operator cannot increase rank (`rank_ltiFilter_le`).
+  `ltiFilter_covariance_laws` gives the temporal and spatial Gram identities, and
+  `prMatrix_spatialGram_eq_temporalGram` gives equality of the two Gram PRs.
+  For circular convolution, each cross-spectral term in the uncentered spatial Gram is
+  weighted by the squared magnitude of the kernel DFT (`spatialGram_circConv_dft`).
+  `subsample_rank_and_covariance` allows repeated row indices. The fixed nonnegative unit-sum
+  kernel `(3/4, 1/4, 0, 0)` and fixed even-row selection each decrease centered sample-covariance
+  PR on one input and increase it on another.
+- Under the split-half model's vanishing mixed-moment assumptions, the expected cross-half
+  outer product equals `E[SSᵀ]`. Averaging over times with a common underlying law and shared
+  second moment preserves this expectation. Along a fixed unit eigenvector of `E[SSᵀ]`, the
+  expected product of the projections equals its eigenvalue. A zero shared component gives
+  expectation zero. The expected squared half-one projection equals the sum of shared and
+  non-shared projected second moments (`SplitHalfModel.expect_withinVar_eq_shared_add_nonShared`).
+- Conjugate-symmetric unit multipliers preserve power and circular autocorrelation. Shared
+  phases preserve cross-spectrum at every bin and circular cross-correlation at every lag
+  (`shared_phaseSurrogate_preserves_cross`). Independent uniform draws from the `M`th roots of unity for `M ≥ 2` give zero
+  expected cross-product at one bin (`expect_crossSpectrum_indep_uniform_phases_eq_zero`).
+  For independent draws across channels of conjugate-symmetric multiplier vectors, cancellation
+  holds at each bin whose multiplier has mean zero. If this holds at every bin, the expected
+  circular cross-correlation vanishes at every lag.
+- For `T ≥ 1`, centered sample-covariance PR is at most `min (T - 1) P`. The two-radius
+  correlation-sum slope on the distinct rows is at most `log(T²/2)/log ρ` if there are at
+  least two distinct rows, `r₁ > 0`, `ρ > 1`, `ρr₁ ≤ r₂` and the correlation sum at `r₁`
+  is positive. For `10r₁ ≤ r₂`, the decade bound is `2 log T / log 10`
+  (`finite_record_dimension_ceilings`). For `2 ≤ T′ ≤ T`, both the linear and decade bound
+  formulas at `T′` are no larger than at `T` (`subsampled_record_ceilings_le`).
 -/
 
 namespace Unification.NeuroMeasure
@@ -148,15 +126,14 @@ def prListQ (lam : List ℚ) : ℚ :=
   let s2 := (lam.map (fun x => x ^ 2)).sum
   (s1 ^ 2) / s2
 
-/-- Computable rational residual participation ratio (metric `M2`):
-participation ratio of the spectrum after removing the leading mode `λ₁`. -/
+/-- Participation ratio of the list after dropping its first entry. -/
 def residualPrListQ (lam : List ℚ) : ℚ :=
   match lam with
   | [] => 0
   | _ :: tail => prListQ tail
 
-/-- Computable rational top-mode variance share (metric `M3` top share):
-`λ₁ / ∑ λ_i`. -/
+/-- The first entry divided by the sum (zero for an empty list). For a spectrum ordered
+largest first, this is the largest mode's share. -/
 def topShareListQ (lam : List ℚ) : ℚ :=
   match lam with
   | [] => 0
@@ -245,7 +222,7 @@ structure ProbDistQ (Ω : Type*) [Fintype Ω] where
 def expectQ {Ω : Type*} [Fintype Ω] (p : ProbDistQ Ω) (f : Ω → ℚ) : ℚ :=
   ∑ ω : Ω, p.prob ω * f ω
 
-/-- Computable rational cross-covariance `(1 / T) • (X₁ᵀ * X₂)` between two halves. -/
+/-- Computable rational cross-half second moment `(1 / T) • (X₁ᵀ * X₂)` between two halves. -/
 def crossCovQ {T P : ℕ} (X₁ X₂ : Matrix (Fin T) (Fin P) ℚ) : Matrix (Fin P) (Fin P) ℚ :=
   (1 / (T : ℚ)) • (X₁ᵀ * X₂)
 
@@ -415,8 +392,7 @@ noncomputable def supportCard {N : ℕ} (lam : Fin N → ℝ) : ℕ :=
 noncomputable def prMatrix {N : ℕ} (C : Matrix (Fin N) (Fin N) ℝ) : ℝ :=
   (C.trace) ^ 2 / (C * C).trace
 
-/-- Residual participation ratio (metric `M2`) for a spectrum `lam : Fin (N + 1) → ℝ`:
-participation ratio after dropping coordinate `0` (the leading shared mode). -/
+/-- Participation ratio after dropping coordinate zero. -/
 noncomputable def residualPrVec {N : ℕ} (lam : Fin (N + 1) → ℝ) : ℝ :=
   prVec (fun i : Fin N => lam i.succ)
 
@@ -447,7 +423,7 @@ theorem prMatrix_eq_frob {N : ℕ} (C : Matrix (Fin N) (Fin N) ℝ) (hSym : Cᵀ
     prMatrix C = (C.trace) ^ 2 / ∑ i : Fin N, ∑ j : Fin N, (C i j) ^ 2 := by
   rw [prMatrix, trace_mul_self_eq_frob C hSym]
 
-/-- For a nonnegative vector `lam` with at least one positive entry, `∑ (lam i)² > 0`. -/
+/-- For a real vector `lam` with at least one positive entry, `∑ (lam i)² > 0`. -/
 theorem sum_sq_pos_of_exists_pos {N : ℕ} {lam : Fin N → ℝ}
     (hpos : ∃ i : Fin N, 0 < lam i) :
     0 < ∑ i : Fin N, (lam i) ^ 2 := by
@@ -569,7 +545,7 @@ theorem prVec_smul {N : ℕ} {c : ℝ} (hc : c ≠ 0) (lam : Fin N → ℝ) :
   have hc2 : c ^ 2 ≠ 0 := pow_ne_zero 2 hc
   exact mul_div_mul_left _ _ hc2
 
-/-- **Scale invariance of matrix PR:** scaling a covariance matrix by `c ≠ 0` leaves PR unchanged. -/
+/-- **Scale invariance of matrix PR:** scaling a real square matrix by `c ≠ 0` leaves PR unchanged. -/
 theorem prMatrix_smul {N : ℕ} {c : ℝ} (hc : c ≠ 0) (C : Matrix (Fin N) (Fin N) ℝ) :
     prMatrix (c • C) = prMatrix C := by
   unfold prMatrix
@@ -581,7 +557,7 @@ theorem prMatrix_smul {N : ℕ} {c : ℝ} (hc : c ≠ 0) (C : Matrix (Fin N) (Fi
   rw [h1, h2, mul_pow]
   exact mul_div_mul_left _ _ (pow_ne_zero 2 hc)
 
-/-- **Exact criterion for appending an independent direction of variance `v > 0`:**
+/-- **Exact criterion for appending a spectral entry `v > 0`:**
 appending `v > 0` to a spectrum with at least one positive entry strictly increases PR iff
 `v * ((∑ λ_i)² - ∑ λ_i²) < 2 * (∑ λ_i) * (∑ λ_i²)`. -/
 theorem prVec_snoc_gt_iff {N : ℕ} {lam : Fin N → ℝ}
@@ -614,9 +590,8 @@ theorem prVec_snoc_gt_iff {N : ℕ} {lam : Fin N → ℝ}
       mul_pos hv (by linarith)
     linarith
 
-/-- **Monotonicity under adding an independent equal-variance direction (general mean form):**
-appending an independent direction whose variance equals the average active variance
-`v = (∑ λ_i) / supportCard λ` (or any `0 < v ≤ (∑ λ_i²) / (∑ λ_i)`) strictly increases PR. -/
+/-- Appending a positive entry `v` to a nonnegative nonzero spectrum strictly increases PR
+when `v * (∑ λᵢ) ≤ ∑ λᵢ²`. -/
 theorem prVec_snoc_gt_of_le_ratio {N : ℕ} {lam : Fin N → ℝ}
     (hnn : ∀ i : Fin N, 0 ≤ lam i) (hpos : ∃ i : Fin N, 0 < lam i)
     {v : ℝ} (hv : 0 < v)
@@ -637,8 +612,8 @@ theorem prVec_snoc_gt_of_le_ratio {N : ℕ} {lam : Fin N → ℝ}
   have h3 : 0 < (∑ i : Fin N, lam i) * (∑ i : Fin N, (lam i) ^ 2) := mul_pos hS1 hS2
   linarith
 
-/-- Adding an independent direction with variance equal to the average active variance
-`v = (∑ λ_i) / supportCard λ` strictly increases PR. -/
+/-- For a nonnegative nonzero spectrum, appending the mean of its positive entries
+strictly increases PR. -/
 theorem prVec_snoc_mean_active_gt {N : ℕ} {lam : Fin N → ℝ}
     (hnn : ∀ i : Fin N, 0 ≤ lam i) (hpos : ∃ i : Fin N, 0 < lam i) :
     prVec lam < prVec (Fin.snoc lam ((∑ i : Fin N, lam i) / (supportCard lam : ℝ))) := by
@@ -663,8 +638,8 @@ theorem prVec_snoc_mean_active_gt {N : ℕ} {lam : Fin N → ℝ}
     linarith
   exact prVec_snoc_gt_of_le_ratio hnn ⟨i₀, hi₀⟩ hv hvle
 
-/-- **Monotonicity for isotropic / equal-variance spectra:** adding one independent direction of
-the same variance `c > 0` increases PR from `r` to `r + 1`. -/
+/-- For a nonempty support of equal positive entries, appending the common entry
+increases PR by one. -/
 theorem prVec_snoc_equal_of_uniform {N : ℕ} {lam : Fin N → ℝ} {c : ℝ}
     (hc : 0 < c) (heq : ∀ i : Fin N, lam i = 0 ∨ lam i = c)
     (hr : 1 ≤ supportCard lam) :
@@ -790,7 +765,7 @@ theorem prMatrix_eq_prVec_eigenvalues {N : ℕ} {C : Matrix (Fin N) (Fin N) ℝ}
   rfl
 
 /-- **Main PSD covariance PR bounds (`1 ≤ PR(C) ≤ rank(C) ≤ N`):**
-for any nonzero real PSD covariance matrix `C : Matrix (Fin N) (Fin N) ℝ`,
+for any real PSD matrix `C : Matrix (Fin N) (Fin N) ℝ` with positive trace,
 `1 ≤ prMatrix C`, `prMatrix C ≤ C.rank`, and `C.rank ≤ N`. -/
 theorem prMatrix_bounds {N : ℕ} {C : Matrix (Fin N) (Fin N) ℝ}
     (hC : C.PosSemidef) (hpos : 0 < C.trace) :
@@ -814,20 +789,19 @@ theorem prMatrix_bounds {N : ℕ} {C : Matrix (Fin N) (Fin N) ℝ}
   exact ⟨one_le_prVec hnn hex, prVec_le_supportCard hH.eigenvalues,
     supportCard_le_card hH.eigenvalues⟩
 
-/-- **Residual participation ratio (`M2`) invariance theorem:** adding any extra variance `δ ≥ 0` exclusively to the
-leading shared mode `lam 0` leaves `residualPrVec` strictly unchanged, while driving raw `prVec`
-arbitrarily close to `1`. -/
-theorem residualPrVec_invariant_under_leading_mode {N : ℕ} (lam : Fin (N + 1) → ℝ) (δ : ℝ) :
+/-- Changing coordinate zero preserves the PR of the remaining coordinates. -/
+theorem residualPrVec_update_zero {N : ℕ} (lam : Fin (N + 1) → ℝ) (δ : ℝ) :
     residualPrVec (Function.update lam 0 (lam 0 + δ)) = residualPrVec lam := by
   unfold residualPrVec prVec
   have hsucc : ∀ i : Fin N, Function.update lam 0 (lam 0 + δ) i.succ = lam i.succ := fun i =>
     Function.update_of_ne (Fin.succ_ne_zero i) _ _
   simp_rw [hsucc]
 
-/-- **Concentration effect on raw PR:** if the tail spectrum has nonnegative entries with sum
-`T₁ > 0`, making the leading shared mode `l0` large drives raw PR below `1 + ε` even when the
-residual spectrum has arbitrarily high dimension. -/
-theorem rawPrVec_approaches_one_with_dominant_mode {N : ℕ} (tail : Fin N → ℝ)
+@[deprecated residualPrVec_update_zero (since := "2026-12-11")]
+alias residualPrVec_invariant_under_leading_mode := residualPrVec_update_zero
+
+/-- For every nonnegative tail and every `ε > 0`, some positive head entry gives PR below `1 + ε`. -/
+theorem exists_head_prVec_lt_one_add {N : ℕ} (tail : Fin N → ℝ)
     (htail_nn : ∀ i : Fin N, 0 ≤ tail i) {ε : ℝ} (hε : 0 < ε) :
     ∃ l0 : ℝ, 0 < l0 ∧ prVec (Fin.cons l0 tail) < 1 + ε := by
   set T1 : ℝ := ∑ i : Fin N, tail i
@@ -859,6 +833,9 @@ theorem rawPrVec_approaches_one_with_dominant_mode {N : ℕ} (tail : Fin N → �
     linarith
   have hε_sq : ε * l0 ≤ ε * l0 ^ 2 := by nlinarith
   nlinarith
+
+@[deprecated exists_head_prVec_lt_one_add (since := "2026-12-11")]
+alias rawPrVec_approaches_one_with_dominant_mode := exists_head_prVec_lt_one_add
 
 end ParticipationRatio
 
@@ -1071,7 +1048,7 @@ theorem dft_idft {T : ℕ} (hT : 0 < T) (X : Fin T → ℂ) : dft (idft X) = X :
   simp only [hinner, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   field_simp [hTne]
 
-/-- **Discrete cross-Wiener–Khinchin theorem:** for any `x, y : Fin T → ℂ` and circular lag `τ`,
+/-- **Circular cross-correlation identity:** for any `x, y : Fin T → ℂ` and circular lag `τ`,
 `∑ t, x (t + τ) * conj(y t) = (1 / T) ∑ f, (dft x f * conj(dft y f)) * conj(ζ_T)^(τ * f)`. -/
 theorem cross_wiener_khinchin {T : ℕ} (hT : 0 < T) (x y : Fin T → ℂ) (τ : Fin T) :
     ∑ t : Fin T, x (modAdd hT t τ) * starRingEnd ℂ (y t) =
@@ -1131,7 +1108,7 @@ theorem cross_wiener_khinchin {T : ℕ} (hT : 0 < T) (x y : Fin T → ℂ) (τ :
   rw [hcollapse]
   field_simp [hTne]
 
-/-- **Parseval's inner-product identity** (zero-lag specialization of cross-Wiener–Khinchin). -/
+/-- **DFT inner-product identity** (the circular cross-correlation identity at zero lag). -/
 theorem parseval_inner {T : ℕ} (hT : 0 < T) (x y : Fin T → ℂ) :
     ∑ t : Fin T, x t * starRingEnd ℂ (y t) =
       (1 / (T : ℂ)) * ∑ f : Fin T, dft x f * starRingEnd ℂ (dft y f) := by
@@ -1208,7 +1185,7 @@ theorem prMatrix_spatialGram_eq_temporalGram {T P : ℕ} (X : Matrix (Fin T) (Fi
   unfold prMatrix spatialGram temporalGram
   rw [h1, h2]
 
-/-- **Rank non-increase under any shared-kernel LTI filter `K`:**
+/-- **Rank non-increase under a shared linear time operator `K`:**
 filtering every channel by the same linear operator `K` yields `rank(K X) ≤ rank(X)`,
 `rank(K X) ≤ rank(K)`, and `rank((K X)ᵀ (K X)) ≤ rank(Xᵀ X)`. -/
 theorem rank_ltiFilter_le {T' T P : ℕ} (K : Matrix (Fin T') (Fin T) ℝ)
@@ -1224,7 +1201,7 @@ theorem rank_ltiFilter_le {T' T P : ℕ} (K : Matrix (Fin T') (Fin T) ℝ)
     exact h1
   exact ⟨h1, h2, h3⟩
 
-/-- **Time-domain covariance laws for shared-kernel filtering `Y = K * X`:**
+/-- **Uncentered Gram identities for a shared linear time operator `Y = K * X`:**
 1. Temporal Gram transforms by congruence: `G(K X) = K G(X) Kᵀ`.
 2. Spatial Gram transforms by temporal weighting: `(K X)ᵀ (K X) = Xᵀ (Kᵀ K) X`.
 3. Spatial PR equals temporal-congruence PR: `PR((K X)ᵀ (K X)) = PR(K G(X) Kᵀ)`. -/
@@ -1286,7 +1263,7 @@ theorem dft_circConv {T : ℕ} (hT : 0 < T) (h x : Fin T → ℝ) (f : Fin T) :
   simp_rw [hinner]
   rw [← Finset.mul_sum, ← Finset.sum_mul]
 
-/-- **Per-frequency spatial covariance gain under circular LTI haemodynamic filtering:**
+/-- **Frequency representation of the uncentered spatial Gram after circular convolution:**
 entry `(p, q)` of the filtered spatial Gram `(K_h X)ᵀ (K_h X)` equals
 `(1 / T) ∑ f, |ĥ(f)|² · (X̂_p(f) · conj(X̂_q(f)))`. -/
 theorem spatialGram_circConv_dft {T P : ℕ} (hT : 0 < T) (h : Fin T → ℝ)
@@ -1331,7 +1308,7 @@ theorem spatialGram_circConv_dft {T P : ℕ} (hT : 0 < T) (h : Fin T → ℝ)
           (dft (fun t => (X t p : ℂ)) f * starRingEnd ℂ (dft (fun t => (X t q : ℂ)) f)) := by
           rw [hnorm]
 
-/-- Fixed strictly-nonnegative unit-sum low-pass HRF-like kernel `h = (3/4, 1/4, 0, 0)` on `T = 4`. -/
+/-- Fixed nonnegative unit-sum kernel `(3/4, 1/4, 0, 0)` on four time points. -/
 def hrfKernel4Q : Fin 4 → ℚ := ![3 / 4, 1 / 4, 0, 0]
 
 /-- Zero-mean `4 × 2` data matrix whose PR **decreases** under `hrfKernel4Q` (`2 → 49/29`). -/
@@ -1342,9 +1319,9 @@ def hrfDecreaseDataQ : Matrix (Fin 4) (Fin 2) ℚ :=
 def hrfIncreaseDataQ : Matrix (Fin 4) (Fin 2) ℚ :=
   !![2, 1; -2, 1; 2, -1; -2, -1]
 
-/-- **Countermodel (computable `ℚ`):** the exact same positive, unit-sum low-pass kernel
+/-- **Countermodel (computable `ℚ`):** the fixed nonnegative unit-sum kernel
 `h = (3/4, 1/4, 0, 0)` decreases PR (`2 → 49/29`) on `hrfDecreaseDataQ` and increases PR
-(`25/17 → 169/89`) on `hrfIncreaseDataQ`, both with zero column means. -/
+(`25/17 → 169/89`) on `hrfIncreaseDataQ`. -/
 theorem ltiFilter_pr_can_decrease_and_increase_Q :
     (∀ t : Fin 4, 0 ≤ hrfKernel4Q t) ∧
     (∑ t : Fin 4, hrfKernel4Q t = 1) ∧
@@ -1411,9 +1388,8 @@ theorem ltiFilter_pr_can_decrease_and_increase_Q :
   · intro t; fin_cases t <;> norm_num [hrfKernel4Q]
   · simp [Fin.sum_univ_four, hrfKernel4Q]; norm_num
 
-/-- **Countermodel (real `ℝ`):** there exists a fixed nonnegative, unit-sum LTI kernel `h` on
-`T = 4` and two zero-mean `4 × 2` data matrices `X_dec`, `X_inc` such that circular haemodynamic
-filtering strictly decreases sample-covariance PR on `X_dec` and strictly increases it on `X_inc`. -/
+/-- One nonnegative unit-sum circular convolution kernel on four time points decreases
+centered sample-covariance PR on one two-channel input and increases it on another. -/
 theorem ltiFilter_pr_can_decrease_and_increase :
     ∃ (h : Fin 4 → ℝ) (X_dec X_inc : Matrix (Fin 4) (Fin 2) ℝ),
       (∀ t, 0 ≤ h t) ∧ (∑ t, h t = 1) ∧
@@ -1446,9 +1422,9 @@ theorem ltiFilter_pr_can_decrease_and_increase :
   · rw [hcast_filt, hcast_cov, hcast_cov, ← prMatrixQ_cast_eq, ← prMatrixQ_cast_eq]
     exact_mod_cast hQ.2.2.2.2.2.2.2
 
-/-- **Rank and covariance laws for temporal subsampling `S * X`:**
-subsampling `T` time points to `T'` time points never increases rank, caps rank by `T'`, and
-transforms temporal Gram by `S G Sᵀ` while restricting spatial Gram to the selected rows. -/
+/-- Selecting rows (allowing repeated indices) bounds rank by both the original rank and
+the number of selected rows. The temporal Gram is `S G Sᵀ`, and the spatial Gram sums the
+selected row outer products, counting each occurrence. -/
 theorem subsample_rank_and_covariance {T' T P : ℕ} (idx : Fin T' → Fin T)
     (X : Matrix (Fin T) (Fin P) ℝ) :
     (subsampleMatrix idx * X).rank ≤ X.rank ∧
@@ -1567,7 +1543,7 @@ theorem subsample_pr_can_decrease_and_increase :
 
 end FilteringAndSubsampling
 
-/-! ### Section 3: Split-Half Cross-Validated PCA (`cvPCA`) over a Finite Probability Space -/
+/-! ### Section 3: Split-Half Second Moments on a Finite Probability Space -/
 
 section SplitHalfCvPCA
 
@@ -1619,18 +1595,16 @@ theorem expect_prodDist_factor {Ω₁ Ω₂ : Type*} [Fintype Ω₁] [Fintype Ω
   rw [Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
 
-/-- **Split-half observation model (`SplitHalfModel Ω P`):**
-two observed halves `X₁ = S + E₁` and `X₂ = S + E₂` in `ℝ^P` over a finite probability space
-`(Ω, p)`, where `S` is the shared component and `E₁`, `E₂` are the non-shared variations
-(variation independent across halves, mean zero and uncorrelated with `S` and each other). -/
+/-- Two observations `X₁ = S + E₁` and `X₂ = S + E₂` over one finite probability space.
+The half-specific parts are mean zero. All entries of `E[S E₂ᵀ]`, `E[E₁ Sᵀ]` and `E[E₁ E₂ᵀ]` vanish. -/
 structure SplitHalfModel (Ω : Type*) [Fintype Ω] (P : ℕ) where
   /-- Underlying finite probability distribution. -/
   dist : Landauer.ProbDist Ω
   /-- Shared component reproduced across both halves. -/
   shared : Ω → Fin P → ℝ
-  /-- Half-1 non-shared variation (independent across halves). -/
+  /-- Half-1 non-shared variation. -/
   nonShared₁ : Ω → Fin P → ℝ
-  /-- Half-2 non-shared variation (independent across halves). -/
+  /-- Half-2 non-shared variation. -/
   nonShared₂ : Ω → Fin P → ℝ
   /-- Mean zero of half-1 non-shared variation. -/
   mean_nonShared₁ : ∀ i : Fin P, expect dist (fun ω => nonShared₁ ω i) = 0
@@ -1658,23 +1632,23 @@ def half₁ (m : SplitHalfModel Ω P) (ω : Ω) : Fin P → ℝ :=
 def half₂ (m : SplitHalfModel Ω P) (ω : Ω) : Fin P → ℝ :=
   fun i => m.shared ω i + m.nonShared₂ ω i
 
-/-- True shared second-moment / covariance matrix `𝔼[S Sᵀ]`. -/
+/-- Uncentered shared second-moment matrix `𝔼[S Sᵀ]`. -/
 noncomputable def sharedCov (m : SplitHalfModel Ω P) : Matrix (Fin P) (Fin P) ℝ :=
   expectMatrix m.dist (fun ω => outerProd (m.shared ω) (m.shared ω))
 
-/-- Expected cross-covariance matrix `𝔼[X₁ X₂ᵀ]` between the two halves. -/
+/-- Expected cross-half outer product `𝔼[X₁ X₂ᵀ]` between the two halves. -/
 noncomputable def expectedCrossCov (m : SplitHalfModel Ω P) : Matrix (Fin P) (Fin P) ℝ :=
   expectMatrix m.dist (fun ω => outerProd (m.half₁ ω) (m.half₂ ω))
 
-/-- Symmetrized expected cross-covariance `(1/2)(𝔼[X₁ X₂ᵀ] + 𝔼[X₁ X₂ᵀ]ᵀ)`. -/
+/-- Symmetrized expected cross-half outer product `(1/2)(𝔼[X₁ X₂ᵀ] + 𝔼[X₁ X₂ᵀ]ᵀ)`. -/
 noncomputable def expectedSymCrossCov (m : SplitHalfModel Ω P) : Matrix (Fin P) (Fin P) ℝ :=
   (1 / 2 : ℝ) • (m.expectedCrossCov + m.expectedCrossCovᵀ)
 
-/-- Expected within-half-1 covariance `𝔼[X₁ X₁ᵀ]`. -/
+/-- Uncentered second moment of half one `𝔼[X₁ X₁ᵀ]`. -/
 noncomputable def expectedWithinCov₁ (m : SplitHalfModel Ω P) : Matrix (Fin P) (Fin P) ℝ :=
   expectMatrix m.dist (fun ω => outerProd (m.half₁ ω) (m.half₁ ω))
 
-/-- Non-shared variation covariance in half 1: `𝔼[E₁ E₁ᵀ]`. -/
+/-- Second moment of half-one non-shared variation `𝔼[E₁ E₁ᵀ]`. -/
 noncomputable def nonSharedCov₁ (m : SplitHalfModel Ω P) : Matrix (Fin P) (Fin P) ℝ :=
   expectMatrix m.dist (fun ω => outerProd (m.nonShared₁ ω) (m.nonShared₁ ω))
 
@@ -1732,8 +1706,7 @@ noncomputable def ofProductSpace {ΩS Ω₁ Ω₂ : Type*} [Fintype ΩS] [Fintyp
       expect_prodDist_factor pS (prodDist p₁ p₂) (fun _ => (1 : ℝ))
         (fun ab => E₁ ab.1 i * E₂ ab.2 j)
 
-/-- **Cross-covariance unbiasedness (`𝔼[X₁ X₂ᵀ] = 𝔼[S Sᵀ]`):**
-non-shared variations independent across halves vanish identically from the cross-covariance. -/
+/-- The vanishing mixed moments give `E[X₁ X₂ᵀ] = E[SSᵀ]`, also after symmetrization. -/
 theorem expect_crossCov_eq_sharedCov (m : SplitHalfModel Ω P) :
     m.expectedCrossCov = m.sharedCov ∧ m.expectedSymCrossCov = m.sharedCov := by
   have hmain : m.expectedCrossCov = m.sharedCov := by
@@ -1759,9 +1732,8 @@ theorem expect_crossCov_eq_sharedCov (m : SplitHalfModel Ω P) :
   simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
   ring
 
-/-- **Multi-sample empirical cross-covariance unbiasedness (even under temporal autocorrelation):**
-for `T ≥ 1` identically distributed marginal samples `m_t` sharing the same shared covariance `S_cov`,
-the empirical cross-covariance `(1 / T) ∑_t X₁(t) X₂(t)ᵀ` has expectation `S_cov`. -/
+/-- For a positive number of observations with a common underlying law and shared second
+moment, the expected average of the cross-half outer products equals that shared moment. -/
 theorem expect_empiricalCrossCov_eq_sharedCov {T : ℕ} (hT : 0 < T)
     (ms : Fin T → SplitHalfModel Ω P) (S_cov : Matrix (Fin P) (Fin P) ℝ)
     (hdist : ∀ t : Fin T, (ms t).dist = (ms ⟨0, hT⟩).dist)
@@ -1791,8 +1763,7 @@ theorem expect_empiricalCrossCov_eq_sharedCov {T : ℕ} (hT : 0 < T)
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   field_simp [hTne]
 
-/-- **cvPCA quadratic-form unbiasedness:** for any fixed projection vector `u : Fin P → ℝ`,
-`𝔼[(X₁ · u)(X₂ · u)] = uᵀ Σ_S u`. -/
+/-- The expected product of the two projections on a fixed vector `u` is `uᵀ E[SSᵀ] u`. -/
 theorem expect_cvVar_eq_sharedQuadForm (m : SplitHalfModel Ω P) (u : Fin P → ℝ) :
     expect m.dist (fun ω => m.cvVar ω u) = dotProduct u (m.sharedCov.mulVec u) := by
   have hcross : ∀ i j : Fin P,
@@ -1829,17 +1800,19 @@ theorem expect_cvVar_eq_sharedQuadForm (m : SplitHalfModel Ω P) (u : Fin P → 
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun j _ => by ring
 
-/-- **cvPCA spectrum unbiasedness:** along any unit eigenvector `u` of the shared covariance
-`Σ_S` with eigenvalue `λ`, the expected cross-validated variance equals `λ` exactly. -/
-theorem expect_cvSpectrum_eq_sharedEigenvalue (m : SplitHalfModel Ω P)
+/-- Along a fixed unit eigenvector of `E[SSᵀ]`, the expected product of the half-one and
+half-two projections equals its eigenvalue. -/
+theorem expect_cvVar_eq_eigenvalue_of_unit_eigenvector (m : SplitHalfModel Ω P)
     (u : Fin P → ℝ) (lam : ℝ)
     (heig : m.sharedCov.mulVec u = lam • u) (hunit : dotProduct u u = 1) :
     expect m.dist (fun ω => m.cvVar ω u) = lam := by
   rw [m.expect_cvVar_eq_sharedQuadForm u, heig, dotProduct_smul, hunit, smul_eq_mul, mul_one]
 
-/-- **Null control for pure non-shared variation (e.g., scanner thermal variance):**
-when the shared component vanishes (`S = 0`), the expected cvPCA variance is identically `0` along
-every direction `u`. -/
+@[deprecated expect_cvVar_eq_eigenvalue_of_unit_eigenvector (since := "2026-12-11")]
+alias expect_cvSpectrum_eq_sharedEigenvalue := expect_cvVar_eq_eigenvalue_of_unit_eigenvector
+
+/-- When the shared component vanishes, the expected product of the two projections is zero
+along every fixed direction. -/
 theorem expect_cvVar_eq_zero_of_no_shared (m : SplitHalfModel Ω P)
     (hS0 : ∀ ω i, m.shared ω i = 0) (u : Fin P → ℝ) :
     expect m.dist (fun ω => m.cvVar ω u) = 0 := by
@@ -1849,9 +1822,8 @@ theorem expect_cvVar_eq_zero_of_no_shared (m : SplitHalfModel Ω P)
     simp [sharedCov, expectMatrix, outerProd, expect, hS0]
   simp [hcov0]
 
-/-- **Within-half covariance inflation contrast:**
-unlike cross-covariance, within-half variance `𝔼[(X₁ · u)²]` adds the non-shared variance
-`𝔼[(E₁ · u)²] ≥ 0` on top of the shared variance `uᵀ Σ_S u`. -/
+/-- The expected squared half-one projection is the sum of the shared and non-shared
+projected second moments. The non-shared contribution is nonnegative. -/
 theorem expect_withinVar_eq_shared_add_nonShared (m : SplitHalfModel Ω P) (u : Fin P → ℝ) :
     expect m.dist (fun ω => (dotProduct (m.half₁ ω) u) ^ 2) =
       dotProduct u (m.sharedCov.mulVec u) +
@@ -2034,16 +2006,14 @@ theorem dft_phaseSurrogate {T : ℕ} (hT : 0 < T) {φ : Fin T → ℂ}
   have hfun : (fun t => (phaseSurrogate φ x t : ℂ)) = idft Y := funext hreal
   rw [hfun, dft_idft hT Y]
 
-/-- **Theorem 4a (Power spectrum preservation):**
-multiplying every DFT bin by a conjugate-symmetric unit phase preserves each channel's power
-spectrum identically. -/
+/-- Conjugate-symmetric unit multipliers preserve the power spectrum at every frequency bin. -/
 theorem powerSpectrum_phaseSurrogate {T : ℕ} (hT : 0 < T) {φ : Fin T → ℂ}
     (hUnit : IsUnitPhase φ) (hSym : IsConjSymm hT φ) (x : Fin T → ℝ) (f : Fin T) :
     powerSpectrum (phaseSurrogate φ x) f = powerSpectrum x f := by
   unfold powerSpectrum
   rw [dft_phaseSurrogate hT hSym x f, norm_mul, hUnit f, one_mul]
 
-/-- **Discrete Wiener–Khinchin identity for real channels:**
+/-- **Circular autocorrelation identity for real channels:**
 circular autocorrelation is the inverse DFT of the power spectrum. -/
 theorem wiener_khinchin {T : ℕ} (hT : 0 < T) (x : Fin T → ℝ) (τ : Fin T) :
     (circAutocorr hT x τ : ℂ) =
@@ -2063,8 +2033,7 @@ theorem wiener_khinchin {T : ℕ} (hT : 0 < T) (x : Fin T → ℝ) (τ : Fin T) 
   congr 1
   rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, powerSpectrum]
 
-/-- **Theorem 4b (Exact autocorrelation preservation):**
-a conjugate-symmetric unit-phase surrogate preserves every circular autocorrelation lag exactly. -/
+/-- Conjugate-symmetric unit multipliers preserve circular autocorrelation at every lag. -/
 theorem circAutocorr_phaseSurrogate {T : ℕ} (hT : 0 < T) {φ : Fin T → ℂ}
     (hUnit : IsUnitPhase φ) (hSym : IsConjSymm hT φ) (x : Fin T → ℝ) (τ : Fin T) :
     circAutocorr hT (phaseSurrogate φ x) τ = circAutocorr hT x τ := by
@@ -2074,10 +2043,8 @@ theorem circAutocorr_phaseSurrogate {T : ℕ} (hT : 0 < T) {φ : Fin T → ℂ}
   refine Finset.sum_congr rfl fun f _ => ?_
   rw [powerSpectrum_phaseSurrogate hT hUnit hSym x f]
 
-/-- **Theorem 4c (Shared phases preserve cross-spectra and all lagged cross-correlations):**
-applying the SAME conjugate-symmetric unit phases `φ` to channels `x` and `y` (Prichard–Theiler
-multivariate phase randomisation) preserves `crossSpectrum` at every bin and `circCrossCorr` at
-every lag (hence also zero-lag spatial covariance and PR). -/
+/-- Shared-phase randomisation using conjugate-symmetric unit multipliers preserves the
+cross-spectrum at every bin and circular cross-correlation at every lag. -/
 theorem shared_phaseSurrogate_preserves_cross {T : ℕ} (hT : 0 < T) {φ : Fin T → ℂ}
     (hUnit : IsUnitPhase φ) (hSym : IsConjSymm hT φ) (x y : Fin T → ℝ) :
     (∀ f : Fin T,
@@ -2185,9 +2152,7 @@ theorem expectC_uniformUnitPhase_eq_zero {M : ℕ} (hM : 2 ≤ M) :
     rw [h1, map_zero]
   rw [hsum, mul_zero]
 
-/-- **Theorem 4d (Independent uniform phases destroy cross-spectra — single-bin form):**
-if channel 1 and channel 2 are multiplied by independent uniform `M`-point phases (`M ≥ 2`),
-the expected cross-spectrum at frequency bin `f` is identically `0`. -/
+/-- Independent uniform draws from the `M`th roots of unity, `M ≥ 2`, give zero expected cross-product at one bin. -/
 theorem expect_crossSpectrum_indep_uniform_phases_eq_zero {M : ℕ} (hM : 2 ≤ M)
     (Xf Yf : ℂ) :
     let p := uniformFinDist (by omega : 0 < M)
@@ -2215,14 +2180,9 @@ theorem expect_crossSpectrum_indep_uniform_phases_eq_zero {M : ℕ} (hM : 2 ≤ 
       _ = 0 := zero_mul _
   rw [hleft, zero_mul]
 
-/-- **Theorem 4d' (Independent conjugate-symmetric phase surrogates across channels):**
-for any finite ensemble `(Ω_φ, p_φ)` of conjugate-symmetric unit phase vectors `Φ : Ω_φ → Fin T → ℂ`
-whose marginal phase at bin `f` has zero expectation (`expectC p_φ (fun ω => Φ ω f) = 0` — for
-example, independent uniform `M`-th roots of unity on paired conjugate bins and uniform `{±1}` on
-self-conjugate bins `0` and `T/2`), applying independent draws `Φ(ω₁)` to channel `x` and `Φ(ω₂)`
-to channel `y` yields zero expected cross-spectrum at bin `f` (and zero expected circular
-cross-correlation at every lag when all bins are mean zero). -/
-theorem expect_crossSpectrum_indep_conjSymm_eq_zero {T : ℕ} (hT : 0 < T)
+/-- Independent draws across channels of conjugate-symmetric multipliers give zero expected
+cross-spectrum at a bin where the multiplier has mean zero. -/
+theorem expect_crossSpectrum_indep_multipliers_eq_zero {T : ℕ} (hT : 0 < T)
     {Ωφ : Type*} [Fintype Ωφ] (pφ : Landauer.ProbDist Ωφ)
     (Φ : Ωφ → Fin T → ℂ) (hSym : ∀ ω, IsConjSymm hT (Φ ω))
     (x y : Fin T → ℝ) (f : Fin T)
@@ -2250,9 +2210,12 @@ theorem expect_crossSpectrum_indep_conjSymm_eq_zero {T : ℕ} (hT : 0 < T)
       _ = 0 := by rw [hmean0, zero_mul]
   rw [hleft, zero_mul]
 
-/-- If every frequency bin has mean-zero independent phase under `pφ`, then the expected circular
-cross-correlation between independently phase-randomised channels vanishes at every lag `τ`. -/
-theorem expect_circCrossCorr_indep_conjSymm_eq_zero {T : ℕ} (hT : 0 < T)
+@[deprecated expect_crossSpectrum_indep_multipliers_eq_zero (since := "2026-12-11")]
+alias expect_crossSpectrum_indep_conjSymm_eq_zero := expect_crossSpectrum_indep_multipliers_eq_zero
+
+/-- With independent conjugate-symmetric multiplier vectors across channels, mean zero
+at every bin implies zero expected circular cross-correlation at every lag. -/
+theorem expect_circCrossCorr_indep_multipliers_eq_zero {T : ℕ} (hT : 0 < T)
     {Ωφ : Type*} [Fintype Ωφ] (pφ : Landauer.ProbDist Ωφ)
     (Φ : Ωφ → Fin T → ℂ) (hSym : ∀ ω, IsConjSymm hT (Φ ω))
     (x y : Fin T → ℝ) (hmean0 : ∀ f : Fin T, expectC pφ (fun ω => Φ ω f) = 0) (τ : Fin T) :
@@ -2317,10 +2280,27 @@ theorem expect_circCrossCorr_indep_conjSymm_eq_zero {T : ℕ} (hT : 0 < T)
     _ = (1 / (T : ℂ)) * ∑ f : Fin T, 0 * (starRingEnd ℂ (dftRoot T)) ^ (τ.val * f.val) := by
           congr 1
           refine Finset.sum_congr rfl fun f _ => ?_
-          have h0 := expect_crossSpectrum_indep_conjSymm_eq_zero hT pφ Φ hSym x y f (hmean0 f)
+          have h0 := expect_crossSpectrum_indep_multipliers_eq_zero hT pφ Φ hSym x y f (hmean0 f)
           unfold expectC at h0
           rw [h0]
     _ = 0 := by simp
+
+@[deprecated expect_circCrossCorr_indep_multipliers_eq_zero (since := "2026-12-11")]
+alias expect_circCrossCorr_indep_conjSymm_eq_zero := expect_circCrossCorr_indep_multipliers_eq_zero
+
+/-- Independent draws of conjugate-symmetric unit multipliers preserve each realization's
+power spectrum. At a bin with a mean-zero multiplier the expected cross-spectrum vanishes. -/
+theorem independent_phases_preserve_power_and_cancel_cross {T : ℕ} (hT : 0 < T)
+    {Ωφ : Type*} [Fintype Ωφ] (pφ : Landauer.ProbDist Ωφ)
+    (Φ : Ωφ → Fin T → ℂ) (hSym : ∀ ω, IsConjSymm hT (Φ ω))
+    (hUnit : ∀ ω, IsUnitPhase (Φ ω)) (x y : Fin T → ℝ) (f : Fin T)
+    (hmean0 : expectC pφ (fun ω => Φ ω f) = 0) :
+    (∀ (ω : Ωφ) (z : Fin T → ℝ) (k : Fin T),
+      powerSpectrum (phaseSurrogate (Φ ω) z) k = powerSpectrum z k) ∧
+    expectC (prodDist pφ pφ)
+      (fun ω => crossSpectrum (phaseSurrogate (Φ ω.1) x) (phaseSurrogate (Φ ω.2) y) f) = 0 :=
+  ⟨fun ω => powerSpectrum_phaseSurrogate hT (hUnit ω) (hSym ω),
+    expect_crossSpectrum_indep_multipliers_eq_zero hT pφ Φ hSym x y f hmean0⟩
 
 end PhaseSurrogates
 
@@ -2431,18 +2411,10 @@ theorem prMatrix_sampleCov_le_min {T P : ℕ} (hT : 1 ≤ T) (X : Matrix (Fin T)
     exact prVec_le_supportCard hH.eigenvalues
   exact ⟨hrank_le, hpr_le_rank.trans (Nat.cast_le.mpr hrank_le)⟩
 
-/-- **Joint finite-record dimension ceilings (bridge to `Unification.DimensionEstimateLimit`):**
-for any finite recording `X : Matrix (Fin T) (Fin P) ℝ` whose `T` rows contain at least `2`
-distinct observed states (`s = rowFinset X`, `2 ≤ s.card`):
-1. **Linear covariance ceiling:** `prMatrix (sampleCov X) ≤ min (T - 1) P`.
-2. **Nonlinear Eckmann–Ruelle ceiling over radius ratio `ρ > 1`:**
-   `logLogSlope (correlationSum s) r₁ r₂ ≤ log(T² / 2) / log ρ`.
-3. **Nonlinear Eckmann–Ruelle decade ceiling (`r₂ ≥ 10 * r₁`):**
-   `logLogSlope (correlationSum s) r₁ r₂ ≤ 2 * log T / log 10`.
-
-Thus a finite `T`-volume recording imposes simultaneous linear and nonlinear upper bounds on what
-any dimension estimator can register, regardless of the true dimensionality of the underlying
-biological whole. -/
+/-- For a recording with at least two distinct rows, centered sample-covariance PR is at
+most `min (T - 1) P`. The correlation-sum slope on the set of distinct rows is at most
+`log(T²/2)/log ρ` for `r₁ > 0`, `ρ > 1` and `ρr₁ ≤ r₂` when the correlation sum at `r₁` is
+positive. Under the same positivity conditions, `10r₁ ≤ r₂` gives the bound `2 log T / log 10`. -/
 theorem finite_record_dimension_ceilings {T P : ℕ} (X : Matrix (Fin T) (Fin P) ℝ)
     (hcard : 2 ≤ (rowFinset X).card) :
     prMatrix (sampleCov X) ≤ ((min (T - 1) P : ℕ) : ℝ) ∧
@@ -2480,10 +2452,8 @@ theorem finite_record_dimension_ceilings {T P : ℕ} (X : Matrix (Fin T) (Fin P)
     have hnum_le : 2 * Real.log ((rowFinset X).card : ℝ) ≤ 2 * Real.log (T : ℝ) := by linarith
     exact hdec.trans (div_le_div_of_nonneg_right hnum_le hlog10.le)
 
-/-- **Monotonicity of finite-record ceilings under temporal subsampling (`T' ≤ T`):**
-subsampling from `T` to `T'` time points (`2 ≤ T' ≤ T`) lowers both the linear covariance ceiling
-and the Eckmann–Ruelle nonlinear decade ceiling, motivating exact `T`-matched subsampling across
-contrasted conditions (`FMRI_ANALYSIS_PLAN.md` Section 2.5). -/
+/-- For `2 ≤ T′ ≤ T`, the linear and decade upper-bound formulas at `T′` are no larger
+than the corresponding formulas at `T`. -/
 theorem subsampled_record_ceilings_le {T' T P : ℕ} (hT' : 2 ≤ T') (hle : T' ≤ T) :
     min (T' - 1) P ≤ min (T - 1) P ∧
     2 * Real.log (T' : ℝ) / Real.log 10 ≤ 2 * Real.log (T : ℝ) / Real.log 10 := by
@@ -2602,7 +2572,8 @@ end Unification.NeuroMeasure
 #print axioms Unification.NeuroMeasure.prVec_snoc_equal_of_uniform
 #print axioms Unification.NeuroMeasure.continuousAt_prVec
 #print axioms Unification.NeuroMeasure.continuousAt_prMatrix
-#print axioms Unification.NeuroMeasure.residualPrVec_invariant_under_leading_mode
+#print axioms Unification.NeuroMeasure.residualPrVec_update_zero
+#print axioms Unification.NeuroMeasure.exists_head_prVec_lt_one_add
 #print axioms Unification.NeuroMeasure.rank_ltiFilter_le
 #print axioms Unification.NeuroMeasure.ltiFilter_covariance_laws
 #print axioms Unification.NeuroMeasure.dft_circConv
@@ -2613,15 +2584,16 @@ end Unification.NeuroMeasure
 #print axioms Unification.NeuroMeasure.SplitHalfModel.expect_crossCov_eq_sharedCov
 #print axioms Unification.NeuroMeasure.SplitHalfModel.expect_empiricalCrossCov_eq_sharedCov
 #print axioms Unification.NeuroMeasure.SplitHalfModel.expect_cvVar_eq_sharedQuadForm
-#print axioms Unification.NeuroMeasure.SplitHalfModel.expect_cvSpectrum_eq_sharedEigenvalue
+#print axioms Unification.NeuroMeasure.SplitHalfModel.expect_cvVar_eq_eigenvalue_of_unit_eigenvector
 #print axioms Unification.NeuroMeasure.SplitHalfModel.expect_cvVar_eq_zero_of_no_shared
 #print axioms Unification.NeuroMeasure.SplitHalfModel.expect_withinVar_eq_shared_add_nonShared
 #print axioms Unification.NeuroMeasure.powerSpectrum_phaseSurrogate
 #print axioms Unification.NeuroMeasure.circAutocorr_phaseSurrogate
 #print axioms Unification.NeuroMeasure.shared_phaseSurrogate_preserves_cross
 #print axioms Unification.NeuroMeasure.expect_crossSpectrum_indep_uniform_phases_eq_zero
-#print axioms Unification.NeuroMeasure.expect_crossSpectrum_indep_conjSymm_eq_zero
-#print axioms Unification.NeuroMeasure.expect_circCrossCorr_indep_conjSymm_eq_zero
+#print axioms Unification.NeuroMeasure.expect_crossSpectrum_indep_multipliers_eq_zero
+#print axioms Unification.NeuroMeasure.expect_circCrossCorr_indep_multipliers_eq_zero
+#print axioms Unification.NeuroMeasure.independent_phases_preserve_power_and_cancel_cross
 #print axioms Unification.NeuroMeasure.prMatrix_sampleCov_le_min
 #print axioms Unification.NeuroMeasure.finite_record_dimension_ceilings
 #print axioms Unification.NeuroMeasure.subsampled_record_ceilings_le
