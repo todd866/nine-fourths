@@ -6,23 +6,31 @@ import Mathlib.Data.Fintype.Powerset
 /-!
 # Slow oscillator combinations
 
-A nonempty family of `N` frequencies in `[0, F]` has a slow signed combination.
-For `N = 50`, `F = 100`, its phase stays within one turn of its start on `[0, (2^50 − 1)/5000]`.
+For 50 free oscillators with frequencies in `[0, 100]` cycles per unit time, some signed
+phase combination stays within one turn of its start on `[0, (2^50 − 1)/5000]`.
 
-A nonempty family has at least two subsets. Sorting all `2 ^ N` subsets by their sums in
+The phase bounds use the real-valued free oscillator phase `θᵢ(t) = θ₀ᵢ + 2πtfᵢ`, in radians,
+with arbitrary initial phase `θ₀ᵢ` and frequency `fᵢ` in cycles per unit time.
+
+A nonempty family of `N` frequencies in `[0, F]` has at least two subsets. Sorting them by their sums in
 `[0, N * F]` gives `2 ^ N - 1` adjacent gaps whose total is at most `N * F`. Two distinct subsets
 therefore have sums within `N * F / (2 ^ N - 1)` of each other. Subtracting their membership
 indicators gives a nonzero coefficient vector `k` with entries in `{-1, 0, 1}` and
 `|∑ kᵢ fᵢ| ≤ N * F / (2 ^ N - 1)`. For this same `k` and every `t ≥ 0`, the absolute
 displacement of the collective phase `∑ kᵢ θᵢ(t)` from time zero is at most
 `2 * π * t * N * F / (2 ^ N - 1)`. When `N * F > 0`, this is at most one turn throughout
-`[0, (2 ^ N - 1) / (N * F)]`.
+`[0, (2 ^ N - 1) / (N * F)]`. The collective phase is stationary if the signed frequency sum is zero.
 
-The prime-log flow is dense on its phase torus (`Unification.TimeEquidistributed`). For `m`
-prime clocks and threshold `c * m` with `c > 0`, the long-time limsup of the alignment fraction
-is at most `2 * exp(-c² * m)` (`Unification.AlignmentRare`). Up to any cutoff, the prime
-logarithms form a basis for the rational span of the integer logarithms up to that cutoff
-(`Unification.PrimeRooted`).
+For a hierarchy of positive frequencies, the real-time orbit of a pair with an irrational
+frequency ratio is dense in the two-torus (`Unification.Scale.Hierarchy.dense_pair_orbit`).
+
+At a cutoff `C`, the logarithms of primes `p ≤ C` are linearly independent over `ℚ`
+(`Unification.PrimePhaseCycles.modeEnergy_linearIndependent`). Prime factorization expresses
+`log n` for each `1 ≤ n ≤ C` as a sum of prime logarithms weighted by their exponents
+(`Unification.Primes.gasEnergy_factorization`). Each prime divisor of `n` is at most `n`, and
+each prime at most `C` is among the integers `1 ≤ n ≤ C`, so these prime logarithms form a
+basis of the rational span of those integer logarithms. The dimension is the number of primes
+at most `C` (`Unification.PrimePhaseCycles.cutoff_finrank`).
 -/
 
 namespace Unification.SlowCombinations
@@ -155,7 +163,9 @@ theorem exists_slow_combination {N : ℕ} (hN : 0 < N) {F : ℝ}
 noncomputable def freePhase {N : ℕ} (f θ₀ : Fin N → ℝ) (i : Fin N) (t : ℝ) : ℝ :=
   θ₀ i + (2 * Real.pi * t) * f i
 
-/-- One signed combination bounds the absolute phase displacement from time zero for every `t ≥ 0`. -/
+/-- For `N > 0` free oscillators with frequencies in `[0, F]`, some nonzero coefficient vector
+with entries in `{-1, 0, 1}` gives a signed sum of real-valued phases whose absolute displacement
+from time zero is at most `2 * π * t * N * F / (2 ^ N - 1)` for every `t ≥ 0`. -/
 theorem exists_slow_collective_phase {N : ℕ} (hN : 0 < N) {F : ℝ}
     (f θ₀ : Fin N → ℝ) (hf : ∀ i, 0 ≤ f i ∧ f i ≤ F) :
     ∃ k : Fin N → ℤ, k ≠ 0 ∧
@@ -178,9 +188,9 @@ theorem exists_slow_collective_phase {N : ℕ} (hN : 0 < N) {F : ℝ}
   rw [hphase, abs_mul, abs_of_nonneg ht']
   exact mul_le_mul_of_nonneg_left hgap ht'
 
-/-- For 50 frequencies in `[0, 100]`, some nonzero coefficient vector with entries in
-`{-1, 0, 1}` gives a collective phase whose absolute displacement from time zero is at most
-one turn throughout `[0, (2 ^ 50 - 1) / 5000]`. -/
+/-- For 50 free oscillators with frequencies in `[0, 100]` cycles per unit time, some nonzero
+coefficient vector with entries in `{-1, 0, 1}` gives a signed sum of real-valued phases whose
+absolute displacement from time zero is at most one turn throughout `[0, (2 ^ 50 - 1) / 5000]`. -/
 theorem exists_phase_displacement_le_one_turn_fifty (f θ₀ : Fin 50 → ℝ)
     (hf : ∀ i, 0 ≤ f i ∧ f i ≤ 100) :
     ∃ k : Fin 50 → ℤ, k ≠ 0 ∧
