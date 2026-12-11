@@ -5,16 +5,13 @@ import Mathlib.Data.Fintype.BigOperators
 /-!
 # The fourth moment of the prime reading
 
-The time average of `S_P(t) ^ 4` tends to `3 · (π(P) / 2) ^ 2 - (3 / 8) · π(P)`, the fourth
-moment of `π(P)` independent uniform-phase cosines. Dividing by the square of the second-moment
-limit leaves the kurtosis `3 - 3 / (2 π(P))`. A fourth-moment tail bound follows.
+For `n = π(P)`, the time average of `S_P(t)⁴` tends to `3(n/2)² − 3n/8`. This is the fourth
+moment of the sum of `n` independent uniform-phase cosines under the finite product Haar law.
+For `π(P) ≥ 1`, the ratio of the fourth time average to the square of the second tends to
+`3 − 3 / (2 π(P))`. With no primes, the second moment vanishes and the usual kurtosis is undefined.
 
-**BRIDGE** (Kronecker–Weyl). The flow `t ↦ (t log p)_p` is equidistributed in the prime torus.
-
-**BRIDGE** (Bohr–Jessen). The distribution of a partial Euler product along the line has a density.
-
-**THESIS**. One time line, read through independent prime clocks, already carries the statistics
-of infinitely many independent coordinates.
+The analogous limiting law for a finite Euler product uses Euler factors at independent phases.
+A single factor is supported on a curve. Existence of a planar density needs further hypotheses.
 -/
 
 namespace Unification.TimeLineFourth
@@ -347,7 +344,8 @@ lemma count_equal (s : Finset ℕ) :
     rw [sum_unique_quad, ite_eq_left ⟨ha, ha, ha, ha⟩]
   · simp [sum_const, nsmul_eq_mul]
 
-/-- For the pattern `++--`, the resonant quadruples are the two pairings, minus their overlap. -/
+/-- For any `s`, count the quadruples satisfying either equality pairing for `++--`,
+subtracting their overlap. For prime indices these are exactly the zero-frequency quadruples. -/
 lemma paired_count (s : Finset ℕ) :
     (∑ v ∈ piFinset (fun _ : Fin 4 => s),
       if (v 0 = v 2 ∧ v 1 = v 3) ∨ (v 0 = v 3 ∧ v 1 = v 2) then (1 : ℝ) else 0) =
@@ -422,7 +420,8 @@ lemma zeroFreq_unbalanced (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (σ : Fin
     fourLog_ne_zero_of_card_ne_two v hv' σ (by simpa [plusCard] using hσ)
   simp [hne]
 
-/-- Resonant quadruples: six balanced patterns, and `2 π(P)² − π(P)` matches in each. -/
+/-- When all indices in `s` are prime, only the six balanced sign patterns can have
+zero frequency. Each has `2 (s.card)² − s.card` matching quadruples. -/
 lemma zeroFreq_total (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     (∑ σ : Fin 4 → Bool, ∑ v ∈ piFinset (fun _ : Fin 4 => s),
       if fourFreq v σ = 0 then (1 : ℝ) else 0) =
@@ -628,8 +627,8 @@ theorem tendsto_timeAvg_reading_four (P : ℕ) :
     rw [hpow, timeAvg_ofReal, Complex.ofReal_re]
   simpa [hpoint, Complex.ofReal_re] using hre
 
-/-- **THEOREM**. The fourth-moment limit divided by the square of the second-moment limit is the
-kurtosis `3 − 3/(2π(P))` of independent phases, for `π(P) ≥ 1`. -/
+/-- **THEOREM**. For `π(P) ≥ 1`, the ratio of the fourth time average to the square of the second
+tends to the kurtosis `3 − 3/(2π(P))` of the sum of independent uniform-phase cosines. -/
 theorem timeAvg_kurtosis (P : ℕ) (hP : 1 ≤ Nat.primeCounting P) :
     Tendsto (fun T => timeAvg (fun t => primeReading P t ^ 4) T /
         (timeAvg (fun t => primeReading P t ^ 2) T) ^ 2) atTop

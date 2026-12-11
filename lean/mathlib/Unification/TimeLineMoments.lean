@@ -24,16 +24,11 @@ Both sides equal `2⁻ᵏ` times the number of balanced words, those whose expon
 `3 · (π(P) / 2)² − (3/8) · π(P)`, the limit of `TimeLineFourth`. The counts are computed directly:
 two balanced words for each clock, and `6 · (2π(P)² − π(P))` balanced four-letter words.
 
-**BRIDGE** (Bohr–Jessen, 1930s). The limit distribution of a partial Euler product along a
-vertical line exists and is the distribution of a product of independent phases.
-
-**BRIDGE** (Kronecker–Weyl). The flow `t ↦ (t log p)_p` is equidistributed in the prime torus.
-
-**BRIDGE** (Method of moments). Convergent moments determine a limit distribution.
-
-**THESIS**. One time line, read through the prime clocks, is statistically a product of
-independent circles, so a single dimension carries as many independent coordinates as there are
-primes.
+For each finite cutoff the phases are independent under the limiting product Haar law, and
+the number of coordinates grows without bound with `P`. For a continuous finite Euler product
+the limiting observable is the product of the Euler factors evaluated at independent uniform
+phases. The method of moments identifies a limit law when the limiting moments determine it
+uniquely. Here the finite cosine sum has bounded support.
 -/
 
 namespace Unification.TimeLineMoments
@@ -117,8 +112,8 @@ lemma exponent_eq_zero_of_not_mem (s : Finset ℕ) {k : ℕ} (w : Word s k) {p :
   refine Finset.sum_eq_zero fun i _ => ?_
   simp only [show ¬ ((w i).1 : ℕ) = p from fun h => hp (h ▸ (w i).1.property), ite_false]
 
-/-- A word's signed frequency vanishes exactly when its exponent vector does. Distinct prime
-logarithms are independent over `ℚ`. -/
+/-- If every index in `s` is prime, a word has zero signed frequency exactly when its
+exponent vector vanishes, by rational independence of the distinct prime logarithms. -/
 lemma wordFreq_eq_zero_iff (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) {k : ℕ} (w : Word s k) :
     wordFreq w = 0 ↔ exponent s w = 0 := by
   rw [wordFreq_eq s w]
@@ -283,7 +278,8 @@ lemma continuous_const_mul_character (s : Finset ℕ) {k : ℕ} (c : ℂ) (w : W
   unfold character
   fun_prop
 
-/-- A word's time average tends to its coefficient when the word is balanced and to `0` otherwise. -/
+/-- For prime indices, the average of the character weighted by `c` tends to `c` for
+a balanced word and to `0` otherwise. -/
 lemma tendsto_timeAvg_word (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) {k : ℕ} (c : ℂ) (w : Word s k) :
     Tendsto (fun T => timeAvg (fun t => c * character s (exponent s w) t) T) atTop
       (nhds (if exponent s w = 0 then c else 0)) := by
@@ -306,7 +302,8 @@ lemma tendsto_timeAvg_word (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) {k : ℕ
   · simp only [h, ite_false, mul_zero] at hlim ⊢
     exact hlim
 
-/-- On the time side each word contributes `1` exactly when it is balanced. -/
+/-- For prime clocks, the unweighted character average tends to `1` for a balanced word
+and to `0` otherwise. Each balanced word contributes `2⁻ᵏ` to the limiting moment. -/
 lemma tendsto_timeAvg_reading_pow_cplx (P : ℕ) (k : ℕ) :
     Tendsto (fun T => timeAvg (fun t => (primeReading P t : ℂ) ^ k) T) atTop
       (nhds ((((2 ^ k : ℕ) : ℝ)⁻¹ * ((balancedWords (primeClocks P) k).card : ℝ) : ℝ) : ℂ)) := by
@@ -580,7 +577,8 @@ lemma integrable_const_mul_torusChar (s : Finset ℕ) {k : ℕ} (c : ℂ) (w : W
     rw [norm_zpow, Circle.norm_coe, one_zpow]
   rw [h1, mul_one]
 
-/-- On the torus side each word contributes `1` exactly when it is balanced. -/
+/-- Under product Haar measure the unweighted character integrates to `1` for a balanced
+word and to `0` otherwise. Its contribution to the moment includes the coefficient `2⁻ᵏ`. -/
 lemma torusMoment_eq (s : Finset ℕ) (k : ℕ) :
     torusMoment s k = ((2 ^ k : ℕ) : ℝ)⁻¹ * ((balancedWords s k).card : ℝ) := by
   classical
@@ -699,7 +697,7 @@ lemma card_balancedWords_two (s : Finset ℕ) : (balancedWords s 2).card = 2 * s
   rw [Finset.card_univ, Fintype.card_prod, Fintype.card_coe, Fintype.card_bool] at h
   omega
 
-/-- The balanced four-letter words are the resonant quadruples of `TimeLineFourth`: six balanced
+/-- When every index in `s` is prime, the balanced four-letter words are the resonant quadruples of `TimeLineFourth`: six balanced
 sign patterns with `2 · (card s)² − card s` matches each. -/
 lemma card_balancedWords_four (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     ((balancedWords s 4).card : ℝ) = 6 * (2 * (s.card : ℝ) ^ 2 - s.card) := by

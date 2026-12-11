@@ -12,56 +12,43 @@ import Mathlib.Tactic.FinCases
 /-!
 # A line through the prime clocks
 
-The time line has one parameter. Read it through every prime clock at once:
-`t ↦ (t · log p)` on the circle, for each prime `p`. The logarithms of the primes are
-independent over `ℚ`, so the line never closes and passes arbitrarily near every point of
-the torus with one circle per prime. A one-dimensional line therefore carries an
-infinite-dimensional torus as its closure.
+For each finite set of prime clocks, the time average of a character detects whether its
+integer coefficients vanish on that set. For the primes up to `P`, the sum of their cosines
+has limiting second moment `π(P) / 2`.
 
-A single reading that combines many prime clocks, such as `∑ p, cos (t log p)`, sees
-mutually independent phases. Its values along the line therefore concentrate like a sum of
-independent random terms. A one-dimensional time ordering carries an infinite-dimensional
-object, and readings of it concentrate.
+The finite phases are independent under the limiting product Haar law
+(`TimeEquidistributed.timeAvg_tendsto_integral`). The closure in the product over all primes is
+an interpretation via finite projections. Identifying that closure with physical time would
+require a further assumption.
 
-**BRIDGE** (Kronecker–Weyl). The flow `t ↦ (t log p)_p` is equidistributed in the prime torus.
-
-**BRIDGE** (Bohr–Jessen). The distribution of a partial Euler product along the line has a density.
-
-**BRIDGE** (Selberg). `log |ζ(1/2 + it)|` is Gaussian with variance `(1/2) log log T`.
-
-**THESIS**. Time is a one-dimensional ordering whose closure is an infinite-dimensional object,
-and what a record sees of it is a concentrated value.
-
-## REPORT
+Two related distribution results concern different observables. A finite Euler product along a
+vertical line has the limiting law of its factors evaluated at independent uniform phases
+where the factors are continuous. A single complex factor traces a curve, so a planar density
+requires additional hypotheses. For `t` uniform on `[T, 2T]`, the classical central limit theorem
+for `log |ζ(1/2 + it)|` gives a standard normal limit after division by `√((log log T)/2)` as
+`T → ∞`.
 
 **THEOREM**. For real `w ≠ 0` the time average of `exp (i w t)`, and of `cos (w t)`, tends to `0`.
-The time average of the constant function `1` is `1`.
+The time average of the constant function `1` is `1` for `T > 0`.
 
-**THEOREM**. A nonzero integer combination of logarithms of distinct primes is nonzero, by
-`NestedTorus.primeLog_independent`. The time average of `∏_p exp (i k_p t log p)` tends to `0`
-unless every coefficient vanishes, and to `1` for the zero combination.
+**THEOREM**. For any finite index set `s`, the character average tends to `1` if
+`∑ p ∈ s, k p · log p = 0` and to `0` otherwise. If every member of `s` is prime, the weighted
+frequency sum vanishes exactly when `k p = 0` for every `p ∈ s`.
 
 **THEOREM**. For `S_P(t) = ∑_{p ≤ P} cos (t log p)`, the time average of `S_P(t)²` tends to
-`π(P) / 2`, the variance of `π(P)` independent uniform-phase cosines.
+`π(P) / 2`, the variance of the sum of `π(P)` independent uniform-phase cosines.
 
 **THEOREM**. A signed sum of four prime logarithms vanishes if and only if every prime's
 signs cancel. The sum is nonzero whenever the number of plus signs is not two. For the
 sign pattern `+ + − −`, the sum vanishes if and only if the two positive primes are the two
 negative primes, in either order.
 
-The time average of `S_P(t)⁴` is expected to tend to `3 · (π(P) / 2)² − (3/8) · π(P)`,
-the fourth moment of `π(P)` independent uniform-phase cosines. That limit is not proved
-here. What remains is to expand the fourth power, pass the time average through the finite
-sum, and add the pairing counts: six choices of two plus signs, and `2π(P)² − π(P)` matching
-quadruples for each of them. Dividing by `16` gives the constant above.
+`TimeLineFourth.tendsto_timeAvg_reading_four` uses these pairings to prove that the time
+average of `S_P(t)⁴` tends to `3 · (π(P) / 2)² − (3/8) · π(P)`.
 
 **THEOREM**. For every `c > 0` and every `δ > 0`, the fraction of `t ∈ (0, T]` on which
 `|S_P(t)| > c √π(P)` is at most `1/(2c²) + δ` for all large `T`. Chebyshev and the second
-moment give the limsup bound `1/(2c²)`. The second moment's convergence has no rate, so the
-eventual bound keeps an arbitrary positive margin.
-
-Equidistribution, the Bohr–Jessen density and Selberg's central limit theorem are **BRIDGE**.
-The reading of time is **THESIS**.
+moment give the limsup bound `1/(2c²)`. The convergence statement supplies no rate.
 -/
 
 namespace Unification.TimeLineHull
@@ -133,8 +120,8 @@ theorem tendsto_timeAvg_zero_of_bound {f : ℝ → E} {C : ℝ}
     (fun _ => norm_nonneg _) (fun T => by
       by_cases hT : ‖timeAvg f T‖ ≤ C * T⁻¹ <;> simp [hT])
 
-/-- **THEOREM** (1). The time average of `exp (i w t)` is `1` for the constant `w = 0` and
-tends to `0` for every other real frequency. -/
+/-- **THEOREM** (1). The time average of `exp (i w t)` tends to `1` when `w = 0` and to `0`
+otherwise. For `w = 0` the average already equals `1` for every `T > 0`. -/
 theorem tendsto_timeAvg_exp (w : ℝ) :
     Tendsto (fun T => timeAvg (fun t => Complex.exp (Complex.I * (w * t))) T) atTop
       (nhds (if w = 0 then 1 else 0)) := by
@@ -260,8 +247,9 @@ theorem character_eq (s : Finset ℕ) (k : ℕ → ℤ) (t : ℝ) :
   simp only [Complex.ofReal_sum, Finset.sum_mul, Finset.mul_sum, Complex.exp_sum,
     Complex.ofReal_mul]
 
-/-- **THEOREM** (2). The time average of a character is `1` for the zero vector and `0` for
-every other integer vector of prime clocks. -/
+/-- **THEOREM** (2). The time average tends to `1` if the weighted frequency
+`∑ p ∈ s, k p · log p` is zero and to `0` otherwise. For a set of primes the first case
+means exactly that every coefficient on `s` vanishes. -/
 theorem tendsto_timeAvg_character (s : Finset ℕ) (k : ℕ → ℤ) :
     Tendsto (fun T => timeAvg (character s k) T) atTop
       (nhds (if ∑ p ∈ s, k p * Real.log p = 0 then 1 else 0)) := by
@@ -269,7 +257,8 @@ theorem tendsto_timeAvg_character (s : Finset ℕ) (k : ℕ → ℤ) :
     Complex.exp (Complex.I * ((∑ p ∈ s, k p * Real.log p) * t)) from funext (character_eq s k)]
   exact tendsto_timeAvg_exp _
 
-/-- **THEOREM** (2). A nonzero integer vector of prime clocks averages to zero. -/
+/-- **THEOREM** (2). If some coefficient on the finite set of primes `s` is nonzero, the
+character average tends to zero. -/
 theorem tendsto_timeAvg_character_of_ne_zero (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (k : ℕ → ℤ) (hk : ∃ p ∈ s, k p ≠ 0) :
     Tendsto (fun T => timeAvg (character s k) T) atTop (nhds 0) := by
@@ -554,9 +543,9 @@ theorem pairedLog_eq_zero_iff {a b c d : ℕ}
 
 end FourthMoment
 
-/-- **THEOREM** (5). Concentration along the time line (Chebyshev). For every positive margin
-`δ`, all large enough `T` have at most a fraction `1 / (2c²) + δ` of the interval `0 < t ≤ T`
-on which the reading exceeds `c √π(P)`. -/
+/-- **THEOREM** (5). Concentration along the time line (Chebyshev). For `c > 0` and every margin
+`δ > 0`, all large enough `T` have at most a fraction `1 / (2c²) + δ` of the interval `0 < t ≤ T`
+on which the absolute reading exceeds `c √π(P)`. -/
 theorem concentration (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ T in atTop, volume {t | t ∈ Set.Ioc 0 T ∧
       c * Real.sqrt (Nat.primeCounting P : ℝ) < |primeReading P t|} ≤

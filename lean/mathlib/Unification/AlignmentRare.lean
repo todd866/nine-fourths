@@ -2,47 +2,43 @@ import Unification.TimeLineMoments
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
 /-!
-# Full alignment of the prime clocks is exponentially rare on the time line
+# Upper density of prime-clock alignment
 
-Write `n = π(P)` and `S_P(t) = ∑_{p ≤ P} cos(t log p)`, so `|S_P| ≤ n`, with `S_P = n` only when
-every clock is in phase. `alignFrac P a T` is the fraction of `t ∈ [0, T]` with `a ≤ S_P(t)`, and
-`alignFracAbs P a T` the fraction with `a ≤ |S_P(t)|`.
+For fixed `c > 0`, the long-time upper density of `S_P(t) ≥ c n` is at most
+`2 exp(−c² n)`, where `n = π(P)`. All clocks align at `t = 0`.
+
+The reading is `S_P(t) = ∑_{p ≤ P} cos(t log p)`. For `T > 0`, `alignFrac P a T` is the
+fraction of `[0, T]` on which `a ≤ S_P(t)`, and `alignFracAbs` uses `a ≤ |S_P(t)|`.
 
 **THEOREM** (`cos_moment_le_gaussian`). For one uniform phase `θ`,
 `E cos^{2k} θ = C(2k, k) / 4^k ≤ (2k)! / (k! · 4^k)`, the `2k`-th moment of a centred Gaussian with
 variance `1/2`. The moment is the number of balanced words on one clock, `C(2k, k)`, over `4^k`.
 
 **THEOREM** (`torusMoment_le_gaussian`). `torusMoment (primeClocks P) (2k) ≤ (2k)!/(k!·2^k) · (n/2)^k`:
-the sum of `n` independent phases is moment-dominated by a Gaussian of variance `n/2`. A balanced
+the even moments of the sum of `n` independent uniform-phase cosines are bounded by the
+corresponding moments of a centred Gaussian of variance `n/2`. A balanced
 word of length `2k + 2` is fixed by its last letter (`2n` choices), the position of a partner letter
 on the same clock with the opposite sign (`2k + 1` choices) and the balanced word of length `2k`
 left after removing both, so there are at most `(2k)!/k! · n^k` balanced words of length `2k`.
 
-**THEOREM** (`torus_cosh_moment_le`). The truncated exponential moment of the torus is at most
-`exp(λ² n / 4)`, the bound `I₀(λ)^n ≤ exp(λ² n / 4)` cut off at any finite order.
+**THEOREM** (`torus_cosh_moment_le`). The expectation of each finite truncation of
+`cosh(λ S)` is at most `exp(λ² n / 4)` for the sum `S` of the uniform-phase cosines.
 
 **THEOREM** (`alignment_tail`, `alignment_tail_abs`). For every `a > 0`,
-`limsup_{T → ∞} frac_T(a) ≤ 2 · exp(−a² / n)`, and the same bound holds for the two-sided event
-`a ≤ |S_P|`. At each finite `T`, Markov's inequality is applied to a truncated hyperbolic cosine
-`∑_{k < K} (λ S_P)^{2k} / (2k)!`; its time average converges, by `tendsto_timeAvg_reading_pow`, to
-the same truncation of the torus moments, which is at most `exp(λ² n / 4)`. Letting `K → ∞` gives
-`exp(λ² n / 4) / cosh(λ a) ≤ 2 exp(λ² n / 4 − λ a)`, and `λ = 2a / n` gives `2 exp(−a² / n)`.
+`limsup_{T → ∞} alignFrac P a T ≤ 2 · exp(−a² / n)`, and the same bound holds for the two-sided event
+`a ≤ |S_P|`. For `T > 0` and `λ ≥ 0`, the finite-time inequality uses a truncation of
+`cosh(λ S_P)`. Its time average tends to the same sum of torus moments. For `n > 0`, passing
+to the full series and choosing `λ = 2a / n` gives the bound. If `n = 0`, both positive-threshold
+events are empty and the displayed bound evaluates to `2` because real division by zero gives zero
+in Lean.
 
-**THEOREM** (`alignment_fraction_exponential`). For every `c > 0`, the long-time fraction of time
-with `S_P ≥ c · n` is at most `2 · exp(−c² n)`, and for fixed `c` it tends to `0` as `P → ∞`.
+**THEOREM** (`alignment_fraction_exponential`). For every fixed `c > 0`,
+`limsup_{T → ∞} alignFrac P (c n) T ≤ 2 exp(−c² n)`, and this limsup tends to zero as `P → ∞`.
+If `c > 1` and `n > 0` the event is empty since `S_P ≤ n`. If `n = 0`, both the reading and
+the relative threshold vanish, so the event fills the interval for every `c > 0`.
 
-**BRIDGE** (Khintchine). Moments of sums of independent symmetric variables are dominated by
-Gaussian moments.
-
-**BRIDGE** (Chernoff, Hoeffding). Exponential moments and Markov's inequality give Gaussian tails
-for sums of independent bounded variables; `CubeHoeffding` carries out the same pattern on the
-binary cube.
-
-**BRIDGE** (Kronecker–Weyl). The flow `t ↦ (t log p)_p` is equidistributed in the prime torus.
-
-**THESIS**. On one time line read through many prime clocks, a state that needs every clock in
-phase is exponentially rare and is never reached once the clocks are unbounded; an alignment
-demanded of the whole is spread across all of them instead.
+A comparable Gaussian even-moment bound holds for weighted sums of independent uniform random
+signs. Here the comparison follows by counting balanced words in the uniform-phase cosines.
 -/
 
 namespace Unification.AlignmentRare
@@ -224,7 +220,7 @@ theorem card_balancedWords_even_le (s : Finset ℕ) (k : ℕ) :
 
 /-! ## Gaussian domination of the moments -/
 
-/-- **THEOREM**. The `2k`-th moment of `card s` independent phases is at most
+/-- **THEOREM**. The `2k`-th moment of the sum of `card s` independent uniform-phase cosines is at most
 `(2k)!/(k!·2^k) · (card s / 2)^k`, the `2k`-th moment of a centred Gaussian of variance
 `card s / 2`. -/
 theorem torusMoment_even_le (s : Finset ℕ) (k : ℕ) :
@@ -354,7 +350,7 @@ theorem cos_moment_le_gaussian (k : ℕ) :
         = (((2 * k).choose k : ℝ) * (k ! : ℝ)) * 4 ^ k := by ring
       _ ≤ ((2 * k)! : ℝ) * 4 ^ k := mul_le_mul_of_nonneg_right hreal (by positivity)
 
-/-! ## The truncated exponential moment -/
+/-! ## Truncated hyperbolic cosine moments -/
 
 /-- **DEFINITION**. The hyperbolic cosine cut off after `K` terms. -/
 def coshTrunc (K : ℕ) (x : ℝ) : ℝ := ∑ k ∈ Finset.range K, x ^ (2 * k) / ((2 * k)! : ℝ)
@@ -379,7 +375,7 @@ lemma tendsto_coshTrunc (x : ℝ) :
     Tendsto (fun K => coshTrunc K x) atTop (nhds (Real.cosh x)) :=
   (Real.hasSum_cosh x).tendsto_sum_nat
 
-/-- One term of the truncated exponential moment against the Gaussian term. -/
+/-- One term of the truncated hyperbolic cosine moment against the Gaussian term. -/
 lemma moment_term_le (s : Finset ℕ) (lam : ℝ) (k : ℕ) :
     lam ^ (2 * k) / ((2 * k)! : ℝ) * torusMoment s (2 * k) ≤
       (lam ^ 2 * (s.card : ℝ) / 4) ^ k / (k ! : ℝ) := by
@@ -397,8 +393,8 @@ lemma moment_term_le (s : Finset ℕ) (lam : ℝ) (k : ℕ) :
         rw [div_pow, div_pow, mul_pow, h4, pow_mul]
         field_simp
 
-/-- **THEOREM**. The exponential moment of independent phases, truncated at any order, is at most
-`exp(λ² n / 4)` with `n = card s`. -/
+/-- **THEOREM**. For the sum `S` of `n = card s` independent uniform-phase cosines, the
+expectation of the first `K` terms of `cosh(λ S)` is at most `exp(λ² n / 4)`. -/
 theorem torus_cosh_moment_le (s : Finset ℕ) (lam : ℝ) (K : ℕ) :
     ∑ k ∈ Finset.range K, lam ^ (2 * k) / ((2 * k)! : ℝ) * torusMoment s (2 * k) ≤
       Real.exp (lam ^ 2 * (s.card : ℝ) / 4) :=
@@ -452,9 +448,9 @@ lemma timeAvg_const_mul_real (c : ℝ) (f : ℝ → ℝ) (T : ℝ) :
   simp only [timeAvg, intervalIntegral.integral_const_mul, smul_eq_mul]
   ring
 
-/-- **THEOREM**. Markov's inequality at a finite time: the fraction of `[0, T]` with `a ≤ |S_P|`,
-times the truncated cosine at `λ a`, is at most the time average of the truncated cosine of
-`λ S_P`. -/
+/-- **THEOREM**. For `a, λ ≥ 0` and `T > 0`, the fraction of `[0, T]` with `a ≤ |S_P|`,
+multiplied by `coshTrunc K (λ a)`, is at most the time average of `coshTrunc K (λ S_P)`,
+where `coshTrunc` is the truncated hyperbolic cosine. -/
 theorem markov_step (P : ℕ) {a lam : ℝ} (ha : 0 ≤ a) (hlam : 0 ≤ lam) (K : ℕ) {T : ℝ}
     (hT : 0 < T) :
     alignFracAbs P a T * coshTrunc K (lam * a) ≤
@@ -492,7 +488,7 @@ theorem markov_step (P : ℕ) {a lam : ℝ} (ha : 0 ≤ a) (hlam : 0 ≤ lam) (K
     _ = T * timeAvg g T := h3
     _ = timeAvg g T * T := mul_comm _ _
 
-/-- **THEOREM**. The time average of the truncated cosine of `λ S_P` converges to the same
+/-- **THEOREM**. The time average of the truncated hyperbolic cosine of `λ S_P` converges to the same
 truncation of the torus moments. -/
 theorem tendsto_timeAvg_coshTrunc (P K : ℕ) (lam : ℝ) :
     Tendsto (fun T => timeAvg (fun t => coshTrunc K (lam * primeReading P t)) T) atTop
@@ -525,7 +521,8 @@ lemma limsup_le_of_forall {u : ℝ → ℝ} (h0 : ∀ᶠ T in atTop, 0 ≤ u T) 
     limsup_le_of_le (isCoboundedUnder_le_of_eventually_le atTop h0) (h ε hε)
 
 /-- The eventual two-sided tail bound: for every `ε > 0` and all large `T`, the fraction of
-`[0, T]` with `a ≤ |S_P|` is at most `2 exp(−a²/n) + ε`. -/
+`[0, T]` with `a ≤ |S_P|` is at most `2 exp(−a²/n) + ε` for `a > 0`. If `n = 0`, this
+event is empty and `2 exp(−a²/n) = 2` in Lean. -/
 lemma eventually_alignFracAbs_le (P : ℕ) {a : ℝ} (ha : 0 < a) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ T in atTop, alignFracAbs P a T ≤
       2 * Real.exp (-(a ^ 2 / (Nat.primeCounting P : ℝ))) + ε := by
@@ -581,7 +578,7 @@ lemma eventually_alignFracAbs_le (P : ℕ) {a : ℝ} (ha : 0 < a) {ε : ℝ} (h�
 
 /-! ## The theorems -/
 
-/-- **THEOREM**. Two-sided alignment tail: for every `a > 0`, the long-time fraction of time with
+/-- **THEOREM**. Two-sided alignment tail: for every `a > 0`, the limsup as `T → ∞` of the fraction with
 `a ≤ |S_P|` is at most `2 · exp(−a² / n)`, `n = π(P)`. -/
 theorem alignment_tail_abs (P : ℕ) {a : ℝ} (ha : 0 < a) :
     limsup (fun T => alignFracAbs P a T) atTop ≤
@@ -590,7 +587,8 @@ theorem alignment_tail_abs (P : ℕ) {a : ℝ} (ha : 0 < a) :
     fun _ hε => eventually_alignFracAbs_le P ha hε
 
 /-- **THEOREM**. Alignment tail: for every `a > 0`,
-`limsup_{T → ∞} (1/T) · |{t ∈ [0, T] : S_P(t) ≥ a}| ≤ 2 · exp(−a² / n)`, `n = π(P)`. -/
+`limsup_{T → ∞} (1/T) · |{t ∈ [0, T] : S_P(t) ≥ a}| ≤ 2 · exp(−a² / n)`, `n = π(P)`.
+For `n = 0` the event is empty and the bound evaluates to `2`. -/
 theorem alignment_tail (P : ℕ) {a : ℝ} (ha : 0 < a) :
     limsup (fun T => alignFrac P a T) atTop ≤
       2 * Real.exp (-(a ^ 2 / (Nat.primeCounting P : ℝ))) :=
@@ -599,7 +597,7 @@ theorem alignment_tail (P : ℕ) {a : ℝ} (ha : 0 < a) :
       filter_upwards [eventually_gt_atTop 0, eventually_alignFracAbs_le P ha hε] with T hT h
       exact (alignFrac_le_abs P a hT).trans h
 
-/-- **THEOREM**. For every `c > 0` and every `P`, the long-time fraction of time with
+/-- **THEOREM**. For every `c > 0` and every `P`, the limsup as `T → ∞` of the fraction with
 `S_P ≥ c · n` is at most `2 · exp(−c² n)`, `n = π(P)`. -/
 theorem alignment_fraction_le {c : ℝ} (hc : 0 < c) (P : ℕ) :
     limsup (fun T => alignFrac P (c * Nat.primeCounting P) T) atTop ≤
@@ -617,9 +615,9 @@ theorem alignment_fraction_le {c : ℝ} (hc : 0 < c) (P : ℕ) :
       field_simp
     rwa [e] at htail
 
-/-- **THEOREM**. Full alignment is exponentially rare: for every `c > 0` the long-time fraction of
-time with `S_P ≥ c · π(P)` is at most `2 · exp(−c² π(P))`, so it falls exponentially as clocks are
-added, and for fixed `c` it tends to `0` as `P → ∞`. -/
+/-- **THEOREM**. For fixed `c > 0`, the limsup as `T → ∞` of the fraction with
+`S_P ≥ c · π(P)` is at most `2 exp(−c² π(P))` for each cutoff. This limsup tends to zero as
+`P → ∞`. -/
 theorem alignment_fraction_exponential {c : ℝ} (hc : 0 < c) :
     (∀ P : ℕ, limsup (fun T => alignFrac P (c * Nat.primeCounting P) T) atTop ≤
         2 * Real.exp (-(c ^ 2 * Nat.primeCounting P))) ∧
@@ -658,25 +656,3 @@ theorem alignment_fraction_exponential {c : ℝ} (hc : 0 < c) :
 end
 
 end Unification.AlignmentRare
-
-/-!
-## REPORT
-
-Everything in the brief is proved, with zero `sorry`, zero `native_decide` and no new axioms.
-Differences from the wording of the brief:
-
-* `alignment_tail`: the explicit constant is `C = 2`, so the bound is `2 · exp(−a² / n)`. The factor
-  `2` comes from `cosh(λa) ≥ e^{λa} / 2`: only even moments are used, so the route bounds the
-  two-sided event `a ≤ |S_P|` (`alignment_tail_abs`) and the one-sided bound follows from it.
-* The exponential moment is used in truncated form (`torus_cosh_moment_le`: every truncation of
-  `E cosh(λ S)` over the torus is at most `exp(λ² n / 4)`), because the time averages converge one
-  moment at a time; `I₀(λ)^n` itself is not formed.
-* `cos_moment_le_gaussian` states the uniform phase as `θ ∈ ℝ / 2πℤ` with the normalised Haar
-  measure and `phaseCos θ = cos θ` (`phaseCos_coe`).
-* `alignment_fraction_exponential` holds for every `c > 0`; the brief's restriction `c ≤ 1` is not
-  needed (for `c > 1` the event is empty). The case `π(P) = 0` is included: there `a = 0` and the
-  bound reads `limsup ≤ 2`.
-* `frac_T` is `alignFrac P a T = |{t ∈ [0, T] : a ≤ S_P(t)}| / T`, with `|·|` Lebesgue measure.
-* The brief's build line names `Unification.JointPeriod`; this module was built as
-  `Unification.AlignmentRare`.
--/

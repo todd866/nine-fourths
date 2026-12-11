@@ -3,12 +3,11 @@ import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
-# One time line is equidistributed in the prime torus
+# Equidistribution on finite prime tori
 
-The time line is one-dimensional, but the single map `t ↦ (t log p mod 2π)_{p ≤ P}`
-(`timePhase`) carries it into the torus `PhaseTorus (primeClocks P)` of dimension `π(P)`, and
-long-time averages along it are averages over the whole torus with the product of the normalised
-Haar measures (`torusMeasure`). This holds for every `P`.
+For each cutoff `P`, the time average of every continuous observable of the prime phases
+converges to its integral under the product Haar law. The `π(P)` circle coordinates are
+independent under this limiting law.
 
 **THEOREM** (`timeAvg_char_tendsto`). For every integer frequency vector `k` of the clocks
 `p ≤ P`, the time average over `[0, T]` of `exp (i ∑_p k_p t log p)` tends to `1` if `k = 0` and to
@@ -26,31 +25,20 @@ integral of `f` over the torus. Characters satisfy it by the two theorems above,
 polynomials do by linearity. They form a star subalgebra (`trigPoly`) that separates points, hence
 are dense in `C(PhaseTorus s, ℂ)`, and an `ε/3` argument passes the limit to every continuous `f`.
 
-**THEOREM** (`timeAvg_set_limsup_le`, `timeAvg_set_liminf_ge`). For every closed `F`,
+**THEOREM** (`timeAvg_set_limsup_le`, `timeAvg_set_liminf_ge`). On the torus indexed by
+`primeClocks P`, for each closed `F`,
 `limsup_T (1/T) |{t ∈ [0, T] : timePhase t ∈ F}| ≤ torusMeasure F`, and for every open `G`,
 `torusMeasure G ≤ liminf_T (1/T) |{t ∈ [0, T] : timePhase t ∈ G}|`. The normalised push-forward
-of Lebesgue measure on `[0, T]` (`timeMeasure`) is a probability measure on the torus; the
-continuous-observable theorem says these converge weakly to `torusMeasure`, and Mathlib's
-portmanteau theorem gives both bounds.
+of Lebesgue measure on `[0, T]` (`timeMeasure`) is a probability measure for `T > 0`. These measures
+converge weakly to product Haar measure, which gives both set bounds.
 
-**THEOREM** (`time_line_is_infinite_dimensional`). For every `P`, every continuous observable of
-the first `π(P)` prime clocks has long-time average along the one time line equal to its average
-over the full `π(P)`-dimensional torus, and `π(P) → ∞`.
+**THEOREM** (`prime_tori_equidistributed_unbounded_card`). For every `P`, the time averages of
+continuous complex observables converge to their product Haar integrals. There are `π(P)`
+circle coordinates, and `π(P) → ∞` as the cutoff grows.
 
-**BRIDGE** (Kronecker). A line with rationally independent frequencies is dense in its torus.
-
-**BRIDGE** (Weyl, 1916). Such a line is equidistributed in its torus, by Weyl's criterion on
-characters.
-
-**BRIDGE** (Bohr compactification). The prime clocks taken together embed the time line in the
-infinite torus `∏_p ℝ / 2πℤ`, a compact group on which almost-periodic averages become integrals.
-
-**BRIDGE** (Stone–Weierstrass). A point-separating star subalgebra of continuous functions on a
-compact space is dense; Mathlib's `ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints`
-is used here.
-
-**THESIS**. Time is one-dimensional as a line but infinite-dimensional as a measure space, because
-every finite set of its prime clocks is independent along it.
+Density in the infinite product
+is a consequence one can draw using its finite-coordinate neighbourhoods. A claim about the
+dimension of physical time would be a separate interpretation.
 -/
 
 namespace Unification.TimeEquidistributed
@@ -425,7 +413,7 @@ theorem timeAvg_tendsto_integral_real (P : ℕ) (f : PhaseTorus (primeClocks P) 
 /-! ## Time spent in a set -/
 
 /-- **DEFINITION**. The time measure on the torus: Lebesgue measure on `[0, T]`, carried onto the
-torus by the time line and divided by `T`. -/
+torus by the time line and divided by `T`. It is a probability measure for `T > 0`. -/
 def timeMeasure (s : Finset ℕ) (T : ℝ) : Measure (PhaseTorus s) :=
   ENNReal.ofReal T⁻¹ • (volume.restrict (Icc (0 : ℝ) T)).map (timePhase s)
 
@@ -464,7 +452,8 @@ lemma timeProb_eq (s : Finset ℕ) {T : ℝ} (hT : 1 ≤ T) :
   show timeMeasure s (max T 1) = timeMeasure s T
   rw [max_eq_left hT]
 
-/-- The time measures converge weakly to the torus measure. -/
+/-- For a finite set of prime indices, the time probability measures converge weakly
+to product Haar measure. -/
 lemma tendsto_timeProb (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     Tendsto (timeProb s) atTop (𝓝 (torusProb s)) := by
   refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr fun f => ?_
@@ -505,12 +494,12 @@ theorem timeAvg_set_liminf_ge (P : ℕ) {G : Set (PhaseTorus (primeClocks P))} (
   rw [liminf_congr e] at h
   exact h
 
-/-! ## The time line as an infinite-dimensional measure space -/
+/-! ## Equidistribution with an unbounded number of prime coordinates -/
 
 /-- **THEOREM**. For every `P` and every continuous observable of the first `π(P)` prime clocks, its
-long-time average along the one time line equals its average over the whole torus of those clocks;
-that torus has dimension `π(P)`, and `π(P) → ∞`. -/
-theorem time_line_is_infinite_dimensional :
+time average converges to the product Haar integral. There are `π(P)` coordinates at cutoff
+`P`, and their number tends to infinity as `P → ∞`. -/
+theorem prime_tori_equidistributed_unbounded_card :
     (∀ P : ℕ, ∀ f : PhaseTorus (primeClocks P) → ℂ, Continuous f →
       Tendsto (fun T => timeAvg (fun t => f (timePhase (primeClocks P) t)) T) atTop
         (𝓝 (∫ θ, f θ ∂torusMeasure (primeClocks P)))) ∧
@@ -519,49 +508,27 @@ theorem time_line_is_infinite_dimensional :
   ⟨timeAvg_tendsto_integral, fun P => by rw [Fintype.card_coe, primeClocks_card],
     Nat.tendsto_primeCounting⟩
 
+@[deprecated (since := "2026-12-11")]
+alias time_line_is_infinite_dimensional := prime_tori_equidistributed_unbounded_card
+
 #print axioms timeAvg_char_tendsto
 #print axioms integral_freqChar
 #print axioms timeAvg_tendsto_integral
 #print axioms timeAvg_tendsto_integral_real
 #print axioms timeAvg_set_limsup_le
 #print axioms timeAvg_set_liminf_ge
-#print axioms time_line_is_infinite_dimensional
+#print axioms prime_tori_equidistributed_unbounded_card
 
 end
 
 end Unification.TimeEquidistributed
 
 /-!
-## REPORT
+## Scope of the equidistribution results
 
-All four requested statements are proved for `s = primeClocks P`, with no proof holes and no
-compiled decision shortcuts. `#print axioms` shows only `propext`, `Classical.choice` and
-`Quot.sound`.
-
-* `timeAvg_char_tendsto`: as requested. `TimeLineHull.tendsto_timeAvg_character` gives the limit
-  with the condition `∑ k_p log p = 0`, and `TimeLineHull.primeCombination_ne_zero` (which uses
-  `NestedTorus.primeLog_independent`) turns that condition into `k = 0`. The version read through
-  `timePhase` is `timeAvg_freqChar_tendsto`. `TimeLineMoments.torusChar` is indexed by words, so the
-  character of an arbitrary integer vector is the new `freqChar`, and `torusChar_eq_freqChar` shows
-  that `torusChar` is its special case. `integral_freqChar` repeats the translation proof of
-  `integral_torusChar` for an arbitrary integer vector.
-* `timeAvg_tendsto_integral` (complex) and `timeAvg_tendsto_integral_real` (real): as requested,
-  for `f` with `Continuous f`.
-* `timeAvg_set_limsup_le` (closed sets, `limsup ≤`) and `timeAvg_set_liminf_ge` (open sets,
-  `liminf ≥`): stated in `ℝ≥0∞`, with the time fraction
-  `ENNReal.ofReal T⁻¹ * volume {t ∈ [0, T] | timePhase t ∈ F}` and the right side
-  `torusMeasure F`, where `limsup` and `liminf` need no boundedness side conditions. The route
-  differs from the brief. Instead of building the majorants `max(0, 1 − dist(·, F)/δ)` here, the
-  proof shows that the normalised time measures `timeProb` converge weakly to `torusProb` (this is
-  the real Weyl theorem) and applies Mathlib's portmanteau theorems
-  `ProbabilityMeasure.limsup_measure_closed_le_of_tendsto` and `le_liminf_measure_open_of_tendsto`,
-  which use the same thickened-indicator majorants. `timeProb` reads the time measure at
-  `max T 1` so that it is a probability measure for every `T`; it agrees with the time measure at
-  every `T ≥ 1`, so the limits are the same.
-* `time_line_is_infinite_dimensional`: a conjunction of three statements: the complex Weyl theorem
-  for every `P`; `Fintype.card (primeClocks P) = π(P)`, the dimension of the torus; and
-  `Tendsto Nat.primeCounting atTop atTop`.
-
-Every theorem holds for any finite set of primes: `weyl_cm`, `weyl_real` and `tendsto_timeProb`
-take `s` and `hs : ∀ p ∈ s, p.Prime`.
+`weyl_cm`, `weyl_real` and `tendsto_timeProb` apply to any finite set of prime indices.
+`timeProb` uses `max T 1` as its endpoint and agrees with `timeMeasure` for `T ≥ 1`.
+For the cutoff set `primeClocks P`, weak convergence gives the closed-set limsup bound
+`timeAvg_set_limsup_le` and the open-set liminf bound `timeAvg_set_liminf_ge`.
+The coordinate count grows as the cutoff `P` varies.
 -/
