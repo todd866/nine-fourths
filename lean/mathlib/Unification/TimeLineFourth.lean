@@ -418,8 +418,9 @@ lemma zeroFreq_unbalanced (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (σ : Fin
     fourLog_ne_zero_of_card_ne_two v hv' σ (by simpa [plusCard] using hσ)
   simp [hne]
 
-/-- For a finite set of primes `s`, each of the six balanced patterns contributes
-`2 * s.card ^ 2 - s.card` resonant quadruples. -/
+/-- For a finite set of primes `s`, the total count of resonant quadruples across all sign patterns
+is `6 * (2 * s.card ^ 2 - s.card)`. By `zeroFreq_balanced`, each of the six balanced patterns
+contributes `2 * s.card ^ 2 - s.card`. -/
 lemma zeroFreq_total (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     (∑ σ : Fin 4 → Bool, ∑ v ∈ piFinset (fun _ : Fin 4 => s),
       if fourFreq v σ = 0 then (1 : ℝ) else 0) =

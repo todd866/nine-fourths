@@ -429,7 +429,8 @@ theorem fourLog_eq_coeff (v : Fin 4 → ℕ) (σ : Fin 4 → Bool) :
         rw [Finset.sum_ite_eq']
         simp [Finset.mem_image_of_mem v (Finset.mem_univ i)]
 
-/-- **THEOREM**. The signed sum vanishes if and only if every prime's signs cancel. -/
+/-- **THEOREM**. A signed sum of four prime logarithms vanishes if and only if the signs cancel
+for each prime that occurs. -/
 theorem fourLog_eq_zero_iff (v : Fin 4 → ℕ) (hv : ∀ i, (v i).Prime) (σ : Fin 4 → Bool) :
     ∑ i : Fin 4, (signZ (σ i) : ℝ) * Real.log (v i) = 0 ↔
       ∀ m ∈ Finset.univ.image v, fourCoeff v σ m = 0 := by

@@ -13,7 +13,7 @@ At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime. Their fir
 occurs at their product, which strictly increases with the stage. Every joint phase occurs
 exactly once per cycle.
 
-The stage-`n` ratio `fib (n + 1) / fib n` is the convergent of φ at zero-based index `n − 1`.
+For `n ≥ 1`, the ratio `fib (n + 1) / fib n` is the convergent of φ at zero-based index `n − 1`.
 Its signed error is `ψ ^ n / fib n`, where `ψ = 1 − φ`. Odd stages lie below φ and even stages
 lie above it. The ratios tend to φ. For every integer numerator `p` and denominator `q ≥ 1`,
 the uniform lower bound is `|φ − p/q| ≥ 1 / ((1 + √5) q²)`. At a positive stage with

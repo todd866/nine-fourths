@@ -61,7 +61,8 @@ theorem coprime_two_le_sum_le_mul {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (h :
 noncomputable def primePowerSum (n : ℕ) : ℕ :=
   ∑ p ∈ n.primeFactors, p ^ n.factorization p
 
-/-- **DEFINITION.** The maximal prime-power factors of `n`, one for each prime divisor. -/
+/-- **DEFINITION.** For positive `n`, this set contains one maximal prime power per prime divisor of `n`.
+At zero the set is empty. -/
 noncomputable def primePowerParts (n : ℕ) : Finset ℕ :=
   n.primeFactors.image fun p => p ^ n.factorization p
 
@@ -372,7 +373,8 @@ theorem exists_coprime_prime_powers (periods : Multiset ℕ) (n : ℕ)
       _ ≤ n := hsum
   exact ⟨factors, hpow, hpair, hlcm, hsumf⟩
 
-/-- Pairwise coprime prime powers can realize the same joint period for at most the input sum. -/
+/-- For a multiset of positive periods, there is a multiset of pairwise coprime prime powers
+with the same least common multiple and at most the original sum. -/
 theorem exists_coprime_prime_powers_sum_le (periods : Multiset ℕ) (hpos : ∀ p ∈ periods, 0 < p) :
     ∃ factors : Multiset ℕ, (∀ q ∈ factors, IsPrimePow q) ∧ factors.Pairwise Nat.Coprime ∧
       factors.lcm = periods.lcm ∧ factors.sum ≤ periods.sum :=
@@ -665,8 +667,9 @@ private theorem lcm_lt_prod_iff_shared_factor {ι : Type*} (s : Finset ι) (peri
   · rintro ⟨i, hi, j, hj, hij, hnot⟩ heq
     exact shared_factor_lcm_ne s period hpos i j hi hj hij hnot heq
 
-/-- The number of phases visited is below the product exactly when two distinct indices
-have periods with a common divisor greater than one. -/
+/-- For positive periods, the number of phases visited equals their least common multiple.
+It is below their product exactly when two distinct indices have periods with a common divisor
+greater than one. -/
 theorem shared_factor_shrinks_cycle {ι : Type*} (s : Finset ι) (period : ι → ℕ)
     (hpos : ∀ i ∈ s, 0 < period i) :
     Set.ncard (Set.range (diagonalClock s period)) = s.lcm period ∧

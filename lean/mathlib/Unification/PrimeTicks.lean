@@ -49,8 +49,8 @@ open scoped ArithmeticFunction
 
 noncomputable section
 
-/-- The sum of the arithmetic weight `Λ` over all divisors of `n`. Each prime-power divisor
-`p^k` with `k ≥ 1` contributes `log p`. -/
+/-- For positive `n`, sum the arithmetic weight `Λ` over its divisors. Each prime-power divisor
+`p^k` with `k ≥ 1` contributes `log p`. At zero the divisor set is empty, so `delivered 0 = 0`. -/
 def delivered (n : ℕ) : ℝ :=
   ∑ d ∈ n.divisors, Λ d
 
