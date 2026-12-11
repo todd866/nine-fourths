@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **625 files**, **15,447 theorems and lemmas**, **354,565 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **625 files**, **15,448 theorems and lemmas**, **354,596 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 409 files, 11,314 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 409 files, 11,315 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (409 files, 11,314 theorems/lemmas, 261,012 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (409 files, 11,315 theorems/lemmas, 261,043 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -168,11 +168,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ConvexIntegration/OneStep.lean`](../lean/mathlib/Unification/ConvexIntegration/OneStep.lean) (111 theorems) — CI7: one convex-integration step — Blueprint item **CI7** of `turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`.
 - [`Correspondence.lean`](../lean/mathlib/Unification/Correspondence.lean) (65 theorems) — One correspondence: the ideal matrix fluid is a quantum system; viscosity decoheres it — Referee point (a): "The next theorem should connect the evolving physical state to ρ, interventions and records to...
 - [`CosmicWebAlphabet.lean`](../lean/mathlib/Unification/CosmicWebAlphabet.lean) (53 theorems) — The Cosmic Web Morphology Alphabet and Sign-Flip Ensemble Symmetry — This module formalizes the finite morphology alphabet of the cosmic web (Zel'dovich 1970; Doroshkevich 1970; Hahn et al.
-- [`CosmologicalDelta.lean`](../lean/mathlib/Unification/CosmologicalDelta.lean) (14 theorems) — Matter-fraction identities, growth comparison, and logarithmic slope bounds — For positive `a, Ωm₀` and `0 ≤ ε < 3(1 − Ωm₀)`, the model matter fractions have ratio `1 - ε/3`.
+- [`CosmologicalDelta.lean`](../lean/mathlib/Unification/CosmologicalDelta.lean) (15 theorems) — Matter-fraction identities, growth comparison, and logarithmic slope bounds — For positive `a, Ωm₀` and `0 ≤ ε < 3(1 − Ωm₀)`, the model matter fractions have ratio `1 - ε/3`.
 - [`Cosmology.lean`](../lean/mathlib/Unification/Cosmology.lean) (72 theorems) — Cosmological Horizons, Gibbons–Hawking Landauer Saturation, Emergent Λ, and a Holographic Reynolds Cap — This module formalizes the cosmological dual of `Unification.BlackHole` and the homogeneous FLRW...
 - [`CriticalClockLimit.lean`](../lean/mathlib/Unification/CriticalClockLimit.lean) (9 theorems) — The thermal clock close to a simple pole — The normalized complex partition value is the Fourier transform of the Gibbs energy weights in the convergence half-plane.
 - [`CriticalClockSectors.lean`](../lean/mathlib/Unification/CriticalClockSectors.lean) (15 theorems) — A dyadic sector measurement at the Bost–Connes critical point — Write `Pₖ = μ_(2^k) μ_(2^k)^*` for the projection onto multiples of `2^k`.
-- [`CrossDomainInterlock.lean`](../lean/mathlib/Unification/CrossDomainInterlock.lean) (9 theorems) — Cross-Domain Conjunction Bundles (Demoted) & `I2` Necessity Countermodels — **Conjunction-bundle notice:** The three top-level theorems in Part 1...
+- [`CrossDomainInterlock.lean`](../lean/mathlib/Unification/CrossDomainInterlock.lean) (9 theorems) — Cross-domain conjunction bundles, premise countermodels, and standalone cosmology comparisons — **Conjunction-bundle notice:** The three top-level theorems in Part 1...
 - [`CubeConcentration.lean`](../lean/mathlib/Unification/CubeConcentration.lean) (6 theorems) — The fourth moment of a low-degree function
 - [`CubeFourier.lean`](../lean/mathlib/Unification/CubeFourier.lean) (44 theorems) — Basic properties of `E` and `T`
 - [`CubeHoeffding.lean`](../lean/mathlib/Unification/CubeHoeffding.lean) (8 theorems) — The exponential moment of a Rademacher sum

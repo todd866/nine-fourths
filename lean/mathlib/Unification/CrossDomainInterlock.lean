@@ -8,7 +8,7 @@ import Unification.BlackHole
 import Unification.Cosmology
 
 /-!
-# Cross-Domain Conjunction Bundles (Demoted) & `I2` Necessity Countermodels
+# Cross-domain conjunction bundles, premise countermodels, and standalone cosmology comparisons
 
 **Conjunction-bundle notice:**
 The three top-level theorems in Part 1 (`horizon_vs_container_reynolds_one_ninth_gap_bundle`,
@@ -25,8 +25,9 @@ For genuine single-conclusion cross-domain chains satisfying `I1–I3`, see:
   `alignment_arrow_raises_horizon_area`, `alignment_arrow_forces_hubble_deceleration`,
   `viscous_arrow_bounds_cosmic_area_per_hubble_time`).
 
-The six `I2` necessity countermodels in Part 2 remain valid standalone witnesses for dropping
-individual premises and are retained unchanged.
+Part 2 gives four countermodels for individual premises. Part 3 compares the equation of
+state at different scale factors in a constant-ε model. Its second result pairs a limit
+of the defined Reynolds formulas with an independent inequality for the matter deficit.
 -/
 
 namespace Unification.CrossDomainInterlock
@@ -232,7 +233,7 @@ theorem universal_reversible_cut_interlock_bundle
 @[deprecated universal_reversible_cut_interlock_bundle (since := "v0.4")]
 alias universal_reversible_cut_interlock := universal_reversible_cut_interlock_bundle
 
-/-! ## Part 2: `I2` Necessity Countermodels (One Witness per Dropped Premise) -/
+/-! ## Part 2. Countermodels for individual premises -/
 
 /-- **I2 Countermodel 1 (Drop Finite Capacity Cap):** When surface memory is unconstrained
     (`B = History A T_win`), exact backward recovery succeeds with `dec = id`, and no capacity
@@ -310,15 +311,19 @@ theorem countermodel_drop_omega_nine_fourths
   rw [Whole.k41_balance_record_side_iff Kfn γfn ω hbal hexp]
   exact hne
 
-/-- The constant-ε model equation of state decreases strictly on positive scale factors. -/
-theorem countermodel_drop_dynamic_web_turnon {H₀ Ωm₀ ε₀ : ℝ}
+/-! ## Part 3. Standalone cosmology comparisons -/
+
+/-- For positive `H₀, Ωm₀` and constant `0 < ε₀ < 3 (1 − Ωm₀)`, the model equation of
+state decreases strictly on positive scale factors. -/
+theorem matterSliceEOS_strictAntiOn_of_constant_epsilon {H₀ Ωm₀ ε₀ : ℝ}
     (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀) (hε₀ : 0 < ε₀) (hsub : ε₀ < 3 * (1 - Ωm₀)) :
     StrictAntiOn (SliceVsContainerDelta.matterSliceEOS H₀ Ωm₀ ε₀) (Set.Ioi 0) :=
   CosmologicalDelta.matterSliceEOS_strictAntiOn_of_constant_epsilon hH₀ hΩ hε₀ hsub
 
-/-- The container-to-horizon Reynolds ratio tends to zero. Independently, equal matter
-fractions with positive denominator give zero deficit, which differs from a positive `1 + w_inf`. -/
-theorem countermodel_drop_slice_for_4d_container (pc : BlackHole.PhysicalConstants)
+/-- For positive `C`, the ratio of the defined container and horizon Reynolds formulas
+tends to zero as `L → ∞`. Independently, equal matter fractions with positive denominator
+give zero deficit, which differs from a positive `1 + w_inf`. -/
+theorem container_horizon_ratio_tendsto_zero_and_deficit_ne (pc : BlackHole.PhysicalConstants)
     {C Ωm_clust Ωm_geom w_inf : ℝ} (hC : 0 < C)
     (hgeom : 0 < Ωm_geom) (huncoupled : Ωm_clust = Ωm_geom) (hthaw : 0 < 1 + w_inf) :
     Tendsto
@@ -329,6 +334,12 @@ theorem countermodel_drop_slice_for_4d_container (pc : BlackHole.PhysicalConstan
   ⟨(Foundations.ckn_container_vs_horizon_reynolds_gap.{0} pc).2.2 C hC,
    CosmologicalDelta.equal_matter_fractions_violate_deficit_identity hgeom huncoupled hthaw⟩
 
+@[deprecated matterSliceEOS_strictAntiOn_of_constant_epsilon (since := "2026-12-11")]
+alias countermodel_drop_dynamic_web_turnon := matterSliceEOS_strictAntiOn_of_constant_epsilon
+
+@[deprecated container_horizon_ratio_tendsto_zero_and_deficit_ne (since := "2026-12-11")]
+alias countermodel_drop_slice_for_4d_container := container_horizon_ratio_tendsto_zero_and_deficit_ne
+
 end Unification.CrossDomainInterlock
 
 #print axioms Unification.CrossDomainInterlock.horizon_vs_container_reynolds_one_ninth_gap_bundle
@@ -338,5 +349,5 @@ end Unification.CrossDomainInterlock
 #print axioms Unification.CrossDomainInterlock.countermodel_drop_premise_P
 #print axioms Unification.CrossDomainInterlock.countermodel_drop_k41_dictionary
 #print axioms Unification.CrossDomainInterlock.countermodel_drop_omega_nine_fourths
-#print axioms Unification.CrossDomainInterlock.countermodel_drop_dynamic_web_turnon
-#print axioms Unification.CrossDomainInterlock.countermodel_drop_slice_for_4d_container
+#print axioms Unification.CrossDomainInterlock.matterSliceEOS_strictAntiOn_of_constant_epsilon
+#print axioms Unification.CrossDomainInterlock.container_horizon_ratio_tendsto_zero_and_deficit_ne

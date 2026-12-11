@@ -24,7 +24,9 @@ where `x = L / R`, decreases strictly from the limiting value `1` at zero to `0`
 A `ScalePricingLaw` interpolates between the equilateral flat and tripod prices. Its
 profile assumptions imply that the cost ratio is nondecreasing in `L / R`, with limits
 `2` and `9/4`. The explicit profile `hypFlatness` gives strict increase. The modeled heat
-costs in `ThreeWayRecord` have the same ratio.
+costs in `ThreeWayRecord` have the same ratio at a common alphabet size `q ≥ 2`. At
+`q = 1` both logarithmic heat terms vanish. The separate power bound compares alphabets
+of sizes `n ≥ 2` and `q ≥ 2`.
 
 For general positive arm lengths, a family with linearly scaled pairwise distances and an
 assumed normalized-rate limit at `dStar` gives the corresponding tripod cost-ratio limit.
@@ -668,9 +670,9 @@ theorem monotonicity_in_dimensionless_scale (law : ScalePricingLaw) :
       exact div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 18) hdb (by linarith)
     linarith
 
-/-- At fixed positive `R`, normalized worth is nonincreasing in `L` and the ratio is
-nondecreasing. At fixed positive `L`, shared worth is nondecreasing in `R` and the ratio is
-nonincreasing. -/
+/-- For positive `L` and `R`, increasing `L` at fixed `R` weakly decreases normalized worth
+and weakly increases the ratio. Increasing `R` at fixed `L` weakly increases shared worth
+and weakly decreases the ratio. -/
 theorem monotonicity_in_L_and_R (law : ScalePricingLaw) :
     (∀ {R L₁ L₂ : ℝ}, 0 < R → 0 < L₁ → L₁ ≤ L₂ →
       law.sharedWorth L₂ R / L₂ ≤ law.sharedWorth L₁ R / L₁ ∧
@@ -905,8 +907,9 @@ theorem scale_ratio_endpoint_neighborhoods (law : ScalePricingLaw) {η : ℝ} (h
 @[deprecated scale_ratio_endpoint_neighborhoods (since := "2026-12-11")]
 alias record_vs_whole_scale_regimes := scale_ratio_endpoint_neighborhoods
 
-/-- The modeled triangle-to-shared heat-cost ratio at `q` is `2 + surplus`. If the
-triangle heat cost at `n` is at most the shared heat cost at `q`, then `n^(2 + surplus) ≤ q`.
+/-- At a common alphabet size `q ≥ 2`, the modeled triangle-to-shared heat-cost ratio is
+`2 + surplus`. At `q = 1` the logarithmic heat terms vanish. For `n ≥ 2`, if the triangle
+heat cost at `n` is at most the shared heat cost at `q ≥ 2`, then `n^(2 + surplus) ≤ q`.
 The equal-weight cut price has ratio `2`, so the difference of ratios equals the surplus. -/
 theorem scaleThreeWayRecord_cost_ratio_and_surplus (law : ScalePricingLaw)
     {L R : ℝ} (hL : 0 < L) (hR : 0 < R)
@@ -1147,16 +1150,18 @@ def scalePricingLawDischarge (law : ScalePricingLaw) {R : ℝ} (hR : 0 < R) :
 
 /-! ### Cut ranks, pinching, clocks, and additive pricing -/
 
-/-- Collect cut-relative ranks for a normalized state, block diagonality and separability
-after pinching, positive relative entropy, a heat bound for processes with the specified
-endpoints, and silent change for the identity trajectory. Independently, the additive cut
-price on positive arms has ratio `2` and shared rate strictly above `dStar`. -/
+/-- For any normalized `ψ`, two cuts give ranks `1` and `min a b`. For the specified GHZ
+state and first-coordinate block map, pinching gives a block-diagonal separable state
+with positive relative entropy from the original. Processes with the specified initial
+block distribution and final readout obey the heat bound below. The identity trajectory
+exhibits silent change, and the additive cut price on positive arms has ratio `2` and
+shared rate strictly above `dStar`. -/
 theorem spine_partial_supply_and_remaining_gap
     {Src : Type*} [Fintype Src]
     {a b q : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hq : 2 ≤ q)
     (ψ : Fin (a * b) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1)
     (bath : Landauer.ThermalBath) (pSrc : Landauer.ProbDist Src) (read : Src → Fin q)
-    (C : Metatime.RegisteredClock)
+    (C : Metatime.RegisteredClock) {t₁ t₂ : ℝ} (ht : t₁ < t₂)
     {a₁ a₂ a₃ : ℝ} (h₁ : 0 < a₁) (h₂ : 0 < a₂) (h₃ : 0 < a₃) :
     -- (1) EntanglementSharedStructure: cut-relativity on the whole:
     ((∃ V_prod : Matrix (Fin (a * b)) (Fin (a * b)) ℂ,
@@ -1193,7 +1198,7 @@ theorem spine_partial_supply_and_remaining_gap
      OmegaBridge.dStar a₁ a₂ a₃ < c.toGeometry.sharedRate) := by
   have h1 := whole_sharedDim_is_cut_relative ha hb ψ hψ
   have h2 := ghzFlattening_pinch_collapses_to_classical_record hq bath pSrc read
-  have h3 := (Metatime.metatime_arrow_witness C (by norm_num : (0 : ℝ) < 1)).2.2
+  have h3 := (Metatime.metatime_arrow_witness C ht).2.2
   let c : ClassicalCutPrice := ⟨a₁, a₂, a₃, h₁.le, h₂.le, h₃.le, by linarith⟩
   have h4a := classicalCutPrice_isEuclideanFlat c
   have h4b := (classicalCutPrice_cannot_branch c h₁ h₂ h₃).2

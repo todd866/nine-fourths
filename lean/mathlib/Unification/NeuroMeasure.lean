@@ -132,8 +132,9 @@ def residualPrListQ (lam : List ℚ) : ℚ :=
   | [] => 0
   | _ :: tail => prListQ tail
 
-/-- The first entry divided by the sum (zero for an empty list). For a spectrum ordered
-largest first, this is the largest mode's share. -/
+/-- The first entry divided by the sum, returning zero for an empty list or a zero sum.
+If the entries are nonnegative, sum to a positive total, and are ordered largest first,
+the quotient is the largest mode's share. -/
 def topShareListQ (lam : List ℚ) : ℚ :=
   match lam with
   | [] => 0
@@ -1732,8 +1733,9 @@ theorem expect_crossCov_eq_sharedCov (m : SplitHalfModel Ω P) :
   simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
   ring
 
-/-- For a positive number of observations with a common underlying law and shared second
-moment, the expected average of the cross-half outer products equals that shared moment. -/
+/-- For a positive number of split-half models with a common law and the same shared
+second moment, the vanishing mixed moments in each model imply that the expected average
+of the cross-half outer products equals that shared moment. -/
 theorem expect_empiricalCrossCov_eq_sharedCov {T : ℕ} (hT : 0 < T)
     (ms : Fin T → SplitHalfModel Ω P) (S_cov : Matrix (Fin P) (Fin P) ℝ)
     (hdist : ∀ t : Fin T, (ms t).dist = (ms ⟨0, hT⟩).dist)

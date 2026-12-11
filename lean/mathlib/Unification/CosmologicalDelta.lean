@@ -13,10 +13,12 @@ comparison of Riccati growth rates for solutions with a common continuous coeffi
 and ordered initial values. Comparing logarithmic derivatives then orders positive
 amplitudes. For constant `ε`, the matter deficit also satisfies an algebraic identity.
 
-Sign symmetry fixes the combined filament and node probability at one half. Using this
-value to normalize a prescribed fraction gives local CPL slope thresholds. Applying the
-thresholds to the derivative of the effective equation of state requires the balance
-assumptions throughout a neighborhood of the evaluation time.
+For a sign-invariant probability measure with zero singular mass, the filament and node
+probabilities sum to one half. The local CPL theorem assumes that the prescribed fraction
+starts at this combined mass. The thresholds for the derivative of the effective equation
+of state require temperature matching, heat balance and vanishing continuity leak near
+the evaluation time, dust and positive effective Λ at that time, a positive normalization,
+and a fraction that is positive and differentiable there.
 -/
 
 namespace Unification.CosmologicalDelta
@@ -252,9 +254,11 @@ theorem growth_amplitude_lt_of_log_deriv_lt {x₀ x₁ : ℝ} (hx01 : x₀ < x�
   have hfs_lt : f_s x < f_g x := hf_lt x hx
   exact mul_lt_mul' hfs_lt.le hδ_lt (hδs_pos x ⟨hx.1.le, hx.2⟩).le (hfs_pos.trans hfs_lt)
 
-/-- For the two matter-fraction source terms at `a = exp x`, solutions with a common
-continuous `μ` and ordered initial rates and amplitudes satisfy `f_s < f_g` and `δ_s < δ_g`
-on `(x₀, x₁]`. The product inequality holds wherever `0 < f_s`. -/
+/-- Suppose `Ωm₀ > 0` and `0 < ε < 3 (1 − Ωm₀)`. On `[x₀, x₁]`, let the rates solve the
+two matter-fraction Riccati equations at `a = exp x` with a common continuous `μ`, and let
+the amplitudes be positive and differentiable with logarithmic derivatives equal to their
+respective rates. If the initial rates and amplitudes are weakly ordered, then `f_s < f_g`
+and `δ_s < δ_g` on `(x₀, x₁]`. There `f_s δ_s < f_g δ_g` wherever `0 < f_s`. -/
 theorem matterSlice_strict_growth_suppression {Ωm₀ ε x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
     (hΩ : 0 < Ωm₀) (hε : 0 < ε) (hsub : ε < 3 * (1 - Ωm₀))
     {μ f_s f_g δ_s δ_g : ℝ → ℝ}
@@ -322,7 +326,11 @@ theorem equal_matter_fractions_violate_deficit_identity
   linarith
 
 @[deprecated equal_matter_fractions_violate_deficit_identity (since := "2026-12-11")]
-alias container_quintessence_violates_slice_triangle := equal_matter_fractions_violate_deficit_identity
+theorem container_quintessence_violates_slice_triangle
+    {Ωm_clust Ωm_geom w_inf : ℝ} (hgeom_pos : 0 < Ωm_geom)
+    (huncoupled : Ωm_clust = Ωm_geom) (hthaw : 0 < 1 + w_inf) :
+    1 - Ωm_clust / Ωm_geom ≠ 1 + w_inf :=
+  equal_matter_fractions_violate_deficit_identity hgeom_pos huncoupled hthaw
 
 end ConsistencyTriangle
 
@@ -359,10 +367,13 @@ theorem webWeightedEpsilon_fractional_rate {ε₀ H t f' : ℝ} {f : ℝ → ℝ
   rw [hdε.deriv]
   field_simp [hε₀.ne', hH.ne', hf.ne']
 
-/-- The half-mass baseline gives `ε(t₀) = ε₀`. Under the temperature, balance, continuity
-and dust hypotheses at `t`, with positive effective Λ, the prescribed `w_fn(t)` equals the
-effective equation of state and exceeds `−1`. For `wₐ = −w_fn′(t)/H(t)`, the two threshold
-equivalences characterize `wₐ < 0` and `w₀ + wₐ < −1` at that time. -/
+/-- For a sign-invariant probability measure with zero singular mass, the combined filament
+and node mass is one half. Assuming the prescribed fraction starts at this mass gives
+`ε(t₀) = ε₀`. Suppose `ε₀ > 0` and the fraction is positive and differentiable at `t`. Under
+the temperature, balance, continuity and dust hypotheses at `t`, with positive effective
+Λ there, the prescribed `w_fn(t)` equals the effective equation of state and exceeds
+`−1`. For `wₐ = −w_fn′(t)/H(t)`, the two thresholds characterize `wₐ < 0` and
+`w₀ + wₐ < −1` at that time. -/
 theorem web_weighted_epsilon_local_cpl_thresholds {Cell : Type*}
     (μ : MeasureTheory.Measure Unification.CosmicWebAlphabet.Sym3)
     [MeasureTheory.IsProbabilityMeasure μ]
@@ -420,8 +431,10 @@ theorem web_weighted_epsilon_local_cpl_thresholds {Cell : Type*}
   rw [hp_eq] at hwa_eq hthaw_iff hmir_iff hmir
   exact ⟨⟨hhalf, hε_t0⟩, ⟨hw0_eos, hw0_gt⟩, hwa_eq, hthaw_iff, hmir_iff, hmir⟩
 
-/-- Temperature matching, heat balance and vanishing continuity leak throughout a neighborhood
-of `t` give the thresholds for the derivative of the effective equation of state itself. -/
+/-- Assume temperature matching, heat balance and vanishing continuity leak throughout a
+neighborhood of `t`. If the fluid is dust at `t`, effective Λ is positive there, `ε₀ > 0`,
+and the fraction is positive and differentiable at `t`, the two thresholds characterize
+`wₐ < 0` and `w₀ + wₐ < −1` for the slope of the effective equation of state itself. -/
 theorem web_weighted_epsilon_effective_eos_thresholds {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : SliceVsContainerDelta.DiffFLRW pc) (t : ℝ)
     (reg : ℝ → Registration.Registrar Cell)
@@ -539,6 +552,7 @@ end Unification.CosmologicalDelta
 #print axioms Unification.CosmologicalDelta.matterSlice_strict_growth_suppression
 #print axioms Unification.CosmologicalDelta.slice_parameter_free_consistency_triangle
 #print axioms Unification.CosmologicalDelta.equal_matter_fractions_violate_deficit_identity
+#print axioms Unification.CosmologicalDelta.container_quintessence_violates_slice_triangle
 #print axioms Unification.CosmologicalDelta.filament_add_node_mass_eq_half
 #print axioms Unification.CosmologicalDelta.web_weighted_epsilon_local_cpl_thresholds
 #print axioms Unification.CosmologicalDelta.matterSliceEOS_strictAntiOn_of_constant_epsilon

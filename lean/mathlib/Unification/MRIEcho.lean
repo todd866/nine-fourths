@@ -41,11 +41,10 @@ channel, and coherence order in a spin basis.
   factor `exp(-i φ · coherenceOrder r c)`. The absolute order is at most the number of
   differing sites, which is at most the spin count. For `0 ≤ γ ≤ 1`, this bounds
   `γ ^ flippedSpinCount r c` from above by `γ ^ (coherenceOrder r c).natAbs`.
-  For natural order magnitude `p ≥ 2` and `s > 0`, `exp(-p²s/2) < exp(-ps/2)`.
-  The right-hand side is the independent factor for entries with exactly `p` differing sites.
-  For `d` differing sites the comparison with `exp(-ds/2)` holds exactly when `d < p²`
-  (`exp_neg_order_sq_lt_exp_neg_sites_iff`). Pinching in the spin basis sends every entry of
-  nonzero order to zero.
+  For natural `p, d` and real `s > 0`, `exp(-p²s/2) < exp(-ds/2)` exactly when `d < p²`
+  (`exp_neg_order_sq_lt_exp_neg_sites_iff`), in particular when `d = p ≥ 2`. Interpreting
+  these exponentials as attenuation by coherence order and by site count is a model input.
+  Pinching in the spin basis sends every entry of nonzero order to zero.
 -/
 
 namespace Unification.MRIEcho
@@ -898,16 +897,16 @@ theorem pow_flippedSpinCount_le_pow_absOrder {N : ℕ} {γ : ℝ} (hγ0 : 0 ≤ 
     γ ^ (flippedSpinCount r c) ≤ γ ^ (coherenceOrder r c).natAbs :=
   pow_le_pow_of_le_one hγ0 hγ1 (natAbs_coherenceOrder_le_flippedSpinCount r c).1
 
-/-- At positive variance, the square-order factor is smaller than the site-count factor
-exactly when the number of differing sites is less than the squared order. -/
+/-- For natural `p, d` and a positive real parameter `s`, the exponential with `p²` in
+the negative exponent is smaller than the one with `d` exactly when `d < p²`. -/
 theorem exp_neg_order_sq_lt_exp_neg_sites_iff (p d : ℕ) {s : ℝ} (hs : 0 < s) :
     Real.exp (-((p : ℝ) ^ 2) * s / 2) < Real.exp (-(d : ℝ) * s / 2) ↔ d < p ^ 2 := by
   rw [Real.exp_lt_exp, div_lt_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 2),
     mul_lt_mul_iff_left₀ hs, neg_lt_neg_iff]
   norm_cast
 
-/-- For natural order magnitude `p ≥ 2` and variance `s > 0`, `exp(-p²s/2) < exp(-ps/2)`.
-The right-hand side is the independent factor for entries with exactly `p` differing sites. -/
+/-- Taking `d = p` in the exponential comparison gives `exp(-p²s/2) < exp(-ps/2)` for
+`p ≥ 2` and a positive real parameter `s`. -/
 theorem exp_neg_order_sq_lt_exp_neg_order_of_ge_two {p : ℕ} (hp : 2 ≤ p)
     {σsq : ℝ} (hσ : 0 < σsq) :
     Real.exp (-((p : ℝ) ^ 2) * σsq / 2) < Real.exp (-(p : ℝ) * σsq / 2) := by
