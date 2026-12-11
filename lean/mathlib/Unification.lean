@@ -70,6 +70,7 @@ import Unification.CriticalClockLimit
 import Unification.ClockTraceCounting
 import Unification.ClockScaleJets
 import Unification.ClockRecordScale
+import Unification.Bridges.ClockGapDilation
 import Unification.ClockRecordOrigin
 import Unification.ClockRecordTransfer
 import Unification.ClockCylinderScale
