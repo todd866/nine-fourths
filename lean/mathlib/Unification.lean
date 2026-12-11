@@ -329,6 +329,7 @@ import Unification.AlignmentPoints
 import Unification.FareyLocks
 import Unification.Hurwitz
 import Unification.SelfPrediction
+import Unification.ShadowFold
 import Unification.TimeLineHull
 import Unification.TimeLineFourth
 import Unification.ShellTriads
