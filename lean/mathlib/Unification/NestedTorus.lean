@@ -1,4 +1,5 @@
 import Unification.PrimePhaseCycles
+import Unification.Spine.Torus
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Instances.AddCircle.Defs
 
@@ -156,8 +157,12 @@ def flow (ω : ι → ℝ) (t : ℝ) : ι → AddCircle (1 : ℝ) := fun i => �
 
 /-- **DEFINITION**. Phases annihilated modulo one by every integer lock. In real
 representatives this requires the weighted sum to be an integer. -/
-def lockSubtorus (L : Submodule ℤ (ι → ℤ)) : Set (ι → AddCircle (1 : ℝ)) :=
-  {θ | ∀ k ∈ L, ∑ i, k i • θ i = 0}
+abbrev lockSubtorus (L : Submodule ℤ (ι → ℤ)) : Set (ι → AddCircle (1 : ℝ)) :=
+  Spine.Torus.annihilator L
+
+/-- The lock subtorus of an integer lattice is its unit-torus annihilator. -/
+theorem lockSubtorus_eq_annihilator (L : Submodule ℤ (ι → ℤ)) :
+    lockSubtorus L = Spine.Torus.annihilator L := rfl
 
 private theorem phase_flow (ω : ι → ℝ) (k : ι → ℤ) (t : ℝ) :
     ∑ i, k i • flow ω t i =
@@ -172,13 +177,15 @@ private theorem phase_flow (ω : ι → ℝ) (k : ι → ℤ) (t : ℝ) :
 /-- **THEOREM**. The orbit from zero stays in the subtorus selected by its locks. -/
 theorem flow_mem_lockSubtorus (ω : ι → ℝ) (t : ℝ) : flow ω t ∈ lockSubtorus (lockLattice ω) := by
   intro k hk
+  unfold Spine.Torus.χ
   rw [phase_flow, (show Fintype.linearCombination ℤ ω k = 0 from hk), mul_zero, AddCircle.coe_zero]
 
 /-- **THEOREM**. Starting at any phase preserves its initial reading on each lock. -/
 theorem lock_phase_conserved (ω : ι → ℝ) (θ : ι → AddCircle (1 : ℝ))
     (k : ι → ℤ) (hk : k ∈ lockLattice ω) (t : ℝ) :
     ∑ i, k i • (θ i + flow ω t i) = ∑ i, k i • θ i := by
-  simp only [smul_add, Finset.sum_add_distrib, flow_mem_lockSubtorus ω t k hk, add_zero]
+  have h : ∑ i, k i • flow ω t i = 0 := flow_mem_lockSubtorus ω t k hk
+  simp only [smul_add, Finset.sum_add_distrib, h, add_zero]
 
 /-- **THEOREM**. A vector outside the lock lattice reads a half-turn at some time.
 Thus testing phases on the subtorus recovers every integer lock. -/
@@ -213,6 +220,7 @@ theorem lockSubtorus_eq_iff (u v : ι → ℝ) :
 #print axioms nested_rank
 #print axioms nested_rank_tower
 #print axioms phase_flow
+#print axioms lockSubtorus_eq_annihilator
 #print axioms flow_mem_lockSubtorus
 #print axioms lock_phase_conserved
 #print axioms mem_lock_iff_annihilates
