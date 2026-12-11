@@ -18,6 +18,7 @@ import Unification.Triads
 import Unification.TriadRank
 import Unification.TriadConservation
 import Unification.TriadLocality
+import Unification.Bridges.TriadFourierTransfer
 import Unification.QuantumClassical.SpectralRank
 import Unification.GalerkinRank
 import Unification.InfiniteWhole
@@ -69,6 +70,7 @@ import Unification.ThermalTraceRigidity
 import Unification.CriticalClockLimit
 import Unification.ClockTraceCounting
 import Unification.ClockScaleJets
+import Unification.Bridges.GaussianThetaTrace
 import Unification.ClockRecordScale
 import Unification.ClockRecordOrigin
 import Unification.ClockRecordTransfer
@@ -342,6 +344,7 @@ import Unification.TimeLineHull
 import Unification.TimeLineFourth
 import Unification.ShellTriads
 import Unification.TensorStack
+import Unification.CodimTwo
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
 import Unification.MasonRecords
