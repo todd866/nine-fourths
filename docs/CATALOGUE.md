@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **623 files**, **15,409 theorems and lemmas**, **353,842 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **624 files**, **15,424 theorems and lemmas**, **354,303 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 407 files, 11,276 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 408 files, 11,291 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (407 files, 11,276 theorems/lemmas, 260,291 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (408 files, 11,291 theorems/lemmas, 260,751 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -318,6 +318,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (19 theorems) — Prime ticks — Counting is a clock that ticks every prime oscillator at once. Going from `n` to `n + 1` advances the clock of every prime `p` by one position.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
+- [`ProductMcDiarmid.lean`](../lean/mathlib/Unification/ProductMcDiarmid.lean) (15 theorems) — Support module.
 - [`PseudoRiemannian/Basic.lean`](../lean/mathlib/Unification/PseudoRiemannian/Basic.lean) (30 theorems) — Pseudo-Riemannian metrics — A pseudo-Riemannian metric on a smooth manifold is a smooth section of symmetric nondegenerate bilinear forms on the tangent spaces.
 - [`PseudoRiemannian/LeviCivita.lean`](../lean/mathlib/Unification/PseudoRiemannian/LeviCivita.lean) (16 theorems) — Levi-Civita connection of a pseudo-Riemannian metric — A connection on `TM` is Levi-Civita for a pseudo-Riemannian metric `g` when it is torsion-free and compatible with `g`.
 - [`QuadraticMinimal.lean`](../lean/mathlib/Unification/QuadraticMinimal.lean) (20 theorems) — Minimal Quadratic Order for Translation-Equivariant Inter-Shell Energy Transfer (F1) — This module formalizes the conditional minimality theorem (F1) on an arbitrary finite Fourier truncation...
@@ -511,7 +512,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,946 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,947 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
