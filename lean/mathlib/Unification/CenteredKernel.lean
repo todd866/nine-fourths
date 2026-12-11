@@ -1,4 +1,5 @@
 import Unification.OmegaMoves
+import Unification.Spine.CenteredFourier
 
 /-!
 # Fourier diagonalization of the centered torus Laplacian
@@ -19,71 +20,16 @@ variable {N : ℕ} [NeZero N]
 noncomputable def centeredSymbol (k d : Fin N) : ℂ :=
   ((k.val : ℂ) - (N / 2 : ℕ)) ^ 2 + ((ZMod.finEquiv N d).valMinAbs : ℂ) ^ 2
 
-/-- Replace the column index by the row minus the column. -/
-private def differenceCoordinates : Square N ℂ ≃ₗ[ℂ] Square N ℂ where
-  toFun W := Matrix.of fun i d => W i (i - d)
-  invFun W := Matrix.of fun i j => W i (i - j)
-  left_inv W := by ext i j; simp
-  right_inv W := by ext i j; simp
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+open Spine.CenteredFourier (differenceCoordinates synthesis analysis synthesis_analysis_entry synthesis_mul_analysis)
 
--- The columns are the characters with exponents k - floor(N/2).
-private noncomputable def synthesis (ζ : ℂ) : Square N ℂ :=
-  Matrix.of fun i k => (ζ ^ i.val) ^ k.val / (ζ ^ i.val) ^ (N / 2)
+/-- The centered finite Fourier transform on each difference diagonal. -/
+noncomputable abbrev centeredFourier {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    Square N ℂ ≃ₗ[ℂ] Square N ℂ :=
+  Spine.CenteredFourier.centeredFourier hz
 
-private noncomputable def analysis (ζ : ℂ) : Square N ℂ :=
-  Matrix.of fun k i => ((synthesis ζ : Square N ℂ) i k)⁻¹ / N
-
-private theorem synthesis_analysis_entry {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (i l k : Fin N) :
-    synthesis ζ i k * analysis ζ k l =
-      ((ζ ^ i.val / ζ ^ l.val) ^ (N / 2))⁻¹ / N * (ζ ^ i.val / ζ ^ l.val) ^ k.val := by
-  have hζ := hz.ne_zero (NeZero.ne N)
-  simp only [synthesis, analysis, Matrix.of_apply, div_pow]
-  field_simp [pow_ne_zero _ hζ]
-
-private theorem synthesis_mul_analysis {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
-    (synthesis ζ : Square N ℂ) * analysis ζ = 1 := by
-  have hN : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
-  have hζ := hz.ne_zero (NeZero.ne N)
-  ext i l
-  rw [Matrix.mul_apply]
-  simp only [synthesis_analysis_entry hz, ← Finset.mul_sum]
-  by_cases h : i = l
-  · subst l
-    simp [pow_ne_zero _ hζ, hN]
-  · let x := ζ ^ i.val / ζ ^ l.val
-    have hx : x ≠ 1 := by
-      intro heq
-      exact h (Fin.ext (hz.pow_inj i.isLt l.isLt ((div_eq_one_iff_eq
-        (pow_ne_zero _ hζ)).mp heq)))
-    have hxN : x ^ N = 1 := by
-      dsimp [x]
-      rw [div_pow, ← pow_mul, ← pow_mul, Nat.mul_comm i.val N, Nat.mul_comm l.val N,
-        pow_mul, pow_mul, hz.pow_eq_one]
-      simp
-    have hsum : ∑ k : Fin N, x ^ k.val = 0 := by
-      rw [Fin.sum_univ_eq_sum_range]
-      exact (mul_eq_zero.mp (by rw [geom_sum_mul, hxN, sub_self])).resolve_right (sub_ne_zero.mpr hx)
-    change (x ^ (N / 2))⁻¹ / N * (∑ k : Fin N, x ^ k.val) = _
-    rw [hsum, mul_zero]
-    simp [h]
-
-/-- The centered finite Fourier transform, separately on each difference diagonal.
-The output indices are the row frequency and the difference diagonal. -/
-noncomputable def centeredFourier {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
-    Square N ℂ ≃ₗ[ℂ] Square N ℂ where
-  toFun W := analysis ζ * differenceCoordinates W
-  invFun A := differenceCoordinates.symm (synthesis ζ * A)
-  left_inv W := by
-    dsimp only
-    rw [← Matrix.mul_assoc, synthesis_mul_analysis hz, one_mul, LinearEquiv.symm_apply_apply]
-  right_inv A := by
-    dsimp only
-    rw [LinearEquiv.apply_symm_apply, ← Matrix.mul_assoc,
-      mul_eq_one_comm.mp (synthesis_mul_analysis hz), one_mul]
-  map_add' W V := by rw [map_add, Matrix.mul_add]
-  map_smul' c W := by simp
+/-- The transform used by this operator equals the shared centered Fourier equivalence. -/
+theorem centeredFourier_eq_canonical {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    centeredFourier hz = Spine.CenteredFourier.centeredFourier hz := rfl
 
 private theorem centeredKernel_eq_sum {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (i l : Fin N) (b : ℂ) :
     centeredKernel N (N / 2) b (ζ ^ i.val / ζ ^ l.val) =
@@ -233,8 +179,7 @@ theorem centered_torus_polar_restriction (N : ℕ) [NeZero N] :
 
 end Unification.CenteredKernel
 
-#print axioms Unification.CenteredKernel.synthesis_analysis_entry
-#print axioms Unification.CenteredKernel.synthesis_mul_analysis
+#print axioms Unification.CenteredKernel.centeredFourier_eq_canonical
 #print axioms Unification.CenteredKernel.centeredKernel_eq_sum
 #print axioms Unification.CenteredKernel.centeredLaplacian_differenceCoordinates
 #print axioms Unification.CenteredKernel.centeredLaplacian_fourier
