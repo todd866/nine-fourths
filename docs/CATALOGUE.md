@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **638 files**, **15,803 theorems and lemmas**, **359,699 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **638 files**, **15,808 theorems and lemmas**, **359,575 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 422 files, 11,670 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 422 files, 11,675 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (422 files, 11,670 theorems/lemmas, 266,132 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (422 files, 11,675 theorems/lemmas, 266,008 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -222,7 +222,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
-- [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (44 theorems) — Farey locks: the golden ratio as prime separation for two clocks — Real clocks cannot have exactly independent frequency ratios. The best they can do is a ratio far from every fraction.
+- [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (45 theorems) — Fibonacci convergents and joint periods of two modular clocks — At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (57 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
 - [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit: the flat case is rank one, and a flat reading is not a flat system — Many classical models are flat.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (62 theorems) — Forced recurrence — THESIS. The time axis is the unstable, unconcentrated readout of the whole. A pattern that comes back around in time is therefore extraordinarily hard to get.
@@ -319,11 +319,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeBalance.lean`](../lean/mathlib/Unification/PrimeBalance.lean) (6 theorems) — Finite prime divisibility, real size, and square-root balance — On the rationals the ordinary absolute value compensates exactly for the product of the normalized finite-place absolute values.
 - [`PrimeClockGap.lean`](../lean/mathlib/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
 - [`PrimeGasControl.lean`](../lean/mathlib/Unification/PrimeGasControl.lean) (19 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
-- [`PrimePeriodClocks.lean`](../lean/mathlib/Unification/PrimePeriodClocks.lean) (46 theorems) — Prime-period clocks — **THESIS.** A living system runs many clocks. To have as many of them as possible take part in one long non-ergodic pattern on a single shared phase, each clock's period should be...
+- [`PrimePeriodClocks.lean`](../lean/mathlib/Unification/PrimePeriodClocks.lean) (47 theorems) — Prime-period clocks — For a finite family of positive integer periods, the first positive joint return is their least common multiple. This is also the number of joint phases visited at natural-number times.
 - [`PrimePhaseCycles.lean`](../lean/mathlib/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
 - [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (35 theorems) — Prime-rooted clocks — A clock with an integer rate `n ≥ 2` runs at `log n`.
-- [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (19 theorems) — Prime ticks — Counting is a clock that ticks every prime oscillator at once. Going from `n` to `n + 1` advances the clock of every prime `p` by one position.
+- [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (20 theorems) — Prime ticks — For positive `n`, each prime power `p^k` dividing `n`, with `k ≥ 1`, contributes `log p` to the divisor sum `delivered n = log n`.
 - [`PrimeTorusBridges.lean`](../lean/mathlib/Unification/PrimeTorusBridges.lean) (29 theorems) — Prime clocks and the torus library — The prime clocks of `NestedTorus` and `PrimePeriodClocks` meet a vendored torus library: non-resonance, the lock lattice, almost periodic return and the 2-adic solenoid.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
@@ -439,8 +439,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (8 theorems) — Threshold records — There is no "noise" in a biological system. What an analyst calls noise is the variation a particular registration discards ("noise is registration residue").
 - [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (127 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
-- [`TimeLineFourth.lean`](../lean/mathlib/Unification/TimeLineFourth.lean) (38 theorems) — The fourth moment of the prime reading — The time average of `S_P(t) ^ 4` tends to `3 · (π(P) / 2) ^ 2 - (3 / 8) · π(P)`, the fourth moment of `π(P)` independent uniform-phase cosines.
-- [`TimeLineHull.lean`](../lean/mathlib/Unification/TimeLineHull.lean) (28 theorems) — A line through the prime clocks — The time line has one parameter. Read it through every prime clock at once: `t ↦ (t · log p)` on the circle, for each prime `p`.
+- [`TimeLineFourth.lean`](../lean/mathlib/Unification/TimeLineFourth.lean) (39 theorems) — The fourth moment of the prime reading — For fixed `P` and `n = π(P)`, the time average of `S_P(t)^4` tends to `3(n/2)² − 3n/8`, where `S_P(t)` is the sum of `cos(t log p)` over primes `p ≤ P`.
+- [`TimeLineHull.lean`](../lean/mathlib/Unification/TimeLineHull.lean) (29 theorems) — A line through the prime clocks — For each fixed cutoff `P`, the long-time average of the square of the finite cosine sum `S_P(t) = ∑_{p ≤ P, p prime} cos(t log p)` tends to `π(P)/2`.
 - [`TimeRecordMobius.lean`](../lean/mathlib/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
 - [`TimeRecordWeights.lean`](../lean/mathlib/Unification/TimeRecordWeights.lean) (16 theorems) — Connected weights of time records with finite energy degeneracies — A state of the positive bare ladder has energy log k. A sector with shift log m gives label n = m k.
 - [`TorusArithmeticShells.lean`](../lean/mathlib/Unification/TorusArithmeticShells.lean) (11 theorems) — Arithmetic shells of the centered torus Laplacian — The centered Fourier basis labels the spectrum by squared lengths of lattice vectors.
