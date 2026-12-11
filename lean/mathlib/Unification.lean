@@ -80,6 +80,7 @@ import Unification.Collapse
 import Unification.Scale
 import Unification.BlackHole
 import Unification.EvaporationExponent
+import Unification.Bridges.EvaporationLifetime
 import Unification.PhaseCascade
 import Unification.QuadraticMinimal
 import Unification.DeffPhase
