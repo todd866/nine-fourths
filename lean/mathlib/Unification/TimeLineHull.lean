@@ -12,43 +12,26 @@ import Mathlib.Tactic.FinCases
 /-!
 # A line through the prime clocks
 
-For each finite set of prime clocks, the time average of a character detects whether its
-integer coefficients vanish on that set. For the primes up to `P`, the sum of their cosines
-has limiting second moment `π(P) / 2`.
+For each fixed cutoff `P`, the long-time average of the square of the finite cosine sum
+`S_P(t) = ∑_{p ≤ P, p prime} cos(t log p)` tends to `π(P)/2`.
 
-The finite phases are independent under the limiting product Haar law
-(`TimeEquidistributed.timeAvg_tendsto_integral`). The closure in the product over all primes is
-an interpretation via finite projections. Identifying that closure with physical time would
-require a further assumption.
+For each real frequency `w`, the time averages of `exp(i w t)` and `cos(w t)` tend to one if
+`w = 0` and to zero otherwise. For `T > 0`, the average of the constant one equals one.
+For a product of finitely many exponential phases, the limit depends on their summed
+frequency. When the indices are distinct primes, any integer coefficient nonzero on the
+selected set makes the frequency nonzero. For two distinct primes, the coordinates
+`t log p` and `t log q` modulo one return together to zero only at `t = 0`.
 
-Two related distribution results concern different observables. A finite Euler product along a
-vertical line has the limiting law of its factors evaluated at independent uniform phases
-where the factors are continuous. A single complex factor traces a curve, so a planar density
-requires additional hypotheses. For `t` uniform on `[T, 2T]`, the classical central limit theorem
-for `log |ζ(1/2 + it)|` gives a standard normal limit after division by `√((log log T)/2)` as
-`T → ∞`.
+A signed sum of four prime logarithms vanishes exactly when the signs cancel for each prime.
+For the pattern `+ + − −`, the positive primes must match the negative primes in either order.
+`Unification.TimeLineFourth` uses these pairings to compute the fourth moment.
 
-**THEOREM**. For real `w ≠ 0` the time average of `exp (i w t)`, and of `cos (w t)`, tends to `0`.
-The time average of the constant function `1` is `1` for `T > 0`.
+For fixed `P`, `c > 0` and `δ > 0`, the fraction of `(0,T]` on which `|S_P(t)| > c √π(P)`
+is at most `1/(2c²) + δ` for all sufficiently large `T`. The second-moment estimate gives the
+limsup bound `1/(2c²)`. The theorem leaves the time threshold for each margin `δ` unspecified.
 
-**THEOREM**. For any finite index set `s`, the character average tends to `1` if
-`∑ p ∈ s, k p · log p = 0` and to `0` otherwise. If every member of `s` is prime, the weighted
-frequency sum vanishes exactly when `k p = 0` for every `p ∈ s`.
-
-**THEOREM**. For `S_P(t) = ∑_{p ≤ P} cos (t log p)`, the time average of `S_P(t)²` tends to
-`π(P) / 2`, the variance of the sum of `π(P)` independent uniform-phase cosines.
-
-**THEOREM**. A signed sum of four prime logarithms vanishes if and only if every prime's
-signs cancel. The sum is nonzero whenever the number of plus signs is not two. For the
-sign pattern `+ + − −`, the sum vanishes if and only if the two positive primes are the two
-negative primes, in either order.
-
-`TimeLineFourth.tendsto_timeAvg_reading_four` uses these pairings to prove that the time
-average of `S_P(t)⁴` tends to `3 · (π(P) / 2)² − (3/8) · π(P)`.
-
-**THEOREM**. For every `c > 0` and every `δ > 0`, the fraction of `t ∈ (0, T]` on which
-`|S_P(t)| > c √π(P)` is at most `1/(2c²) + δ` for all large `T`. Chebyshev and the second
-moment give the limsup bound `1/(2c²)`. The convergence statement supplies no rate.
+Equidistribution of the full prime-indexed flow, density results for Euler products, and a
+central limit theorem for normalized logarithmic zeta values are external context.
 -/
 
 namespace Unification.TimeLineHull
@@ -120,8 +103,7 @@ theorem tendsto_timeAvg_zero_of_bound {f : ℝ → E} {C : ℝ}
     (fun _ => norm_nonneg _) (fun T => by
       by_cases hT : ‖timeAvg f T‖ ≤ C * T⁻¹ <;> simp [hT])
 
-/-- **THEOREM** (1). The time average of `exp (i w t)` tends to `1` when `w = 0` and to `0`
-otherwise. For `w = 0` the average already equals `1` for every `T > 0`. -/
+/-- The long-time average of `exp(i w t)` tends to one for `w = 0` and to zero otherwise. -/
 theorem tendsto_timeAvg_exp (w : ℝ) :
     Tendsto (fun T => timeAvg (fun t => Complex.exp (Complex.I * (w * t))) T) atTop
       (nhds (if w = 0 then 1 else 0)) := by
@@ -167,7 +149,7 @@ theorem tendsto_timeAvg_exp (w : ℝ) :
       exact norm_sub_le _ _
     _ = (2 / |w|) * T⁻¹ := by rw [hnorm T, show ‖(1:ℂ)‖ = 1 by simp]; ring
 
-/-- **THEOREM** (1, real form). The time average of `cos (w t)`. -/
+/-- The long-time average of `cos(w t)` tends to one for `w = 0` and to zero otherwise. -/
 theorem tendsto_timeAvg_cos (w : ℝ) :
     Tendsto (fun T => timeAvg (fun t => Real.cos (t * w)) T) atTop
       (nhds (if w = 0 then 1 else 0)) := by
@@ -205,14 +187,14 @@ theorem tendsto_timeAvg_cos (w : ℝ) :
     T⁻¹ * (|Real.sin (w * T)| / |w|) ≤ T⁻¹ * ((1:ℝ) / |w|) := by gcongr
     _ = ((1:ℝ) / |w|) * T⁻¹ := by ring
 
-/-- **THEOREM** (2). Distinct prime logarithms never resonate. A nonzero integer combination
-of the logarithms of finitely many distinct primes is never zero. -/
-theorem primeCombination_ne_zero {ι : Type*} (p : ι → ℕ) (hp : Function.Injective p)
-    (s : Finset ι) (hprime : ∀ i ∈ s, (p i).Prime) (k : ι → ℤ) (hk : ∃ i ∈ s, k i ≠ 0) :
+/-- For prime labels distinct on `s`, a coefficient nonzero on `s` gives a nonzero log sum. -/
+theorem primeCombination_ne_zero_of_injOn {ι : Type*} (p : ι → ℕ) (s : Finset ι)
+    (hp : Set.InjOn p (s : Set ι)) (hprime : ∀ i ∈ s, (p i).Prime) (k : ι → ℤ) (hk : ∃ i ∈ s, k i ≠ 0) :
     ∑ i ∈ s, k i * Real.log (p i) ≠ 0 := by
   intro h0
   let P : ↥s → Nat.Primes := fun i => ⟨p (i : ι), hprime (i : ι) i.property⟩
-  have hPinj : Function.Injective P := fun i j h => Subtype.ext (hp (congrArg Subtype.val h))
+  have hPinj : Function.Injective P := fun i j h =>
+    Subtype.ext (hp i.property j.property (congrArg Subtype.val h))
   have hli := NestedTorus.primeLog_independent P hPinj
   have hinj := linearIndependent_iff_injective_fintypeLinearCombination.mp hli
   have hq : Fintype.linearCombination ℚ (fun i : ↥s => Real.log ((P i : Nat.Primes) : ℕ))
@@ -231,13 +213,19 @@ theorem primeCombination_ne_zero {ι : Type*} (p : ι → ℕ) (hp : Function.In
     hinj (show _ = Fintype.linearCombination ℚ _ 0 by rw [hq, map_zero])
   exact hki (Int.cast_eq_zero.mp (congrFun h1 ⟨i, hi⟩))
 
-/-- **THEOREM** (2). The same statement for a finset of primes. -/
+/-- **THEOREM**. Distinct prime logarithms never resonate. A nonzero integer combination
+of the logarithms of finitely many distinct primes is never zero. -/
+theorem primeCombination_ne_zero {ι : Type*} (p : ι → ℕ) (hp : Function.Injective p)
+    (s : Finset ι) (hprime : ∀ i ∈ s, (p i).Prime) (k : ι → ℤ) (hk : ∃ i ∈ s, k i ≠ 0) :
+    ∑ i ∈ s, k i * Real.log (p i) ≠ 0 :=
+  primeCombination_ne_zero_of_injOn p s hp.injOn hprime k hk
+
+/-- The finite-set form of `primeCombination_ne_zero`. -/
 theorem primeCombination_ne_zero' (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (k : ℕ → ℤ)
     (hk : ∃ p ∈ s, k p ≠ 0) : ∑ p ∈ s, k p * Real.log p ≠ 0 :=
   primeCombination_ne_zero id Function.injective_id s hs k hk
 
-/-- **DEFINITION**. The character of an integer vector of prime clocks: every clock read with
-its multiplicity. -/
+/-- Product of exponential phases with frequencies `k p * Real.log p` on the finite set `s`. -/
 def character (s : Finset ℕ) (k : ℕ → ℤ) (t : ℝ) : ℂ :=
   ∏ p ∈ s, Complex.exp (Complex.I * ((k p : ℝ) * Real.log p * t))
 
@@ -247,9 +235,8 @@ theorem character_eq (s : Finset ℕ) (k : ℕ → ℤ) (t : ℝ) :
   simp only [Complex.ofReal_sum, Finset.sum_mul, Finset.mul_sum, Complex.exp_sum,
     Complex.ofReal_mul]
 
-/-- **THEOREM** (2). The time average tends to `1` if the weighted frequency
-`∑ p ∈ s, k p · log p` is zero and to `0` otherwise. For a set of primes the first case
-means exactly that every coefficient on `s` vanishes. -/
+/-- For any finite set `s` of natural numbers, the time average of `character s k` tends to
+one if `∑ p ∈ s, k p * Real.log p = 0`, and to zero otherwise. -/
 theorem tendsto_timeAvg_character (s : Finset ℕ) (k : ℕ → ℤ) :
     Tendsto (fun T => timeAvg (character s k) T) atTop
       (nhds (if ∑ p ∈ s, k p * Real.log p = 0 then 1 else 0)) := by
@@ -257,8 +244,8 @@ theorem tendsto_timeAvg_character (s : Finset ℕ) (k : ℕ → ℤ) :
     Complex.exp (Complex.I * ((∑ p ∈ s, k p * Real.log p) * t)) from funext (character_eq s k)]
   exact tendsto_timeAvg_exp _
 
-/-- **THEOREM** (2). If some coefficient on the finite set of primes `s` is nonzero, the
-character average tends to zero. -/
+/-- For a finite set of primes, an integer coefficient nonzero on the set makes the
+character average tend to zero. -/
 theorem tendsto_timeAvg_character_of_ne_zero (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (k : ℕ → ℤ) (hk : ∃ p ∈ s, k p ≠ 0) :
     Tendsto (fun T => timeAvg (character s k) T) atTop (nhds 0) := by
@@ -287,7 +274,7 @@ theorem line_returns_only_at_zero {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq
 /-- **DEFINITION**. Two clocks with prime periods `p` and `q`. -/
 def twoPeriods (p q : ℕ) : Fin 2 → ℕ := fun i => if i = 0 then p else q
 
-/-- **DEFINITION**. The same two clocks read on the logarithmic line. -/
+/-- Two logarithmic frequencies indexed by the labels `p` and `q`. -/
 def twoLogs (p q : ℕ) : Fin 2 → ℝ := fun i => if i = 0 then Real.log p else Real.log q
 
 theorem two_periods_pairwise {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hne : p ≠ q) :
@@ -309,8 +296,8 @@ theorem discrete_returns {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ 
     (two_periods_pairwise hp hq hpq)
   simpa [Fin.prod_univ_two, twoPeriods] using h
 
-/-- **THEOREM**. Integer clocks with distinct prime periods return. The same two clocks read on
-the logarithmic line never do: the flow of `NestedTorus` leaves zero for every `t ≠ 0`. -/
+/-- For distinct primes `p` and `q`, the flow with coordinates `t log p` and `t log q`
+modulo one equals zero only at `t = 0`. -/
 theorem log_no_return {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
     ∀ t : ℝ, t ≠ 0 → NestedTorus.flow (twoLogs p q) t ≠ 0 := by
   intro t ht h
@@ -322,7 +309,7 @@ theorem log_no_return {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) 
   exact ht (line_returns_only_at_zero hp hq hpq a b (by simpa using ha.symm)
     (by simpa using hb.symm))
 
-/-- **DEFINITION**. The prime clocks with period at most `P`. -/
+/-- The finite set of primes at most `P`. -/
 def primeClocks (P : ℕ) : Finset ℕ := (Finset.range (P + 1)).filter Nat.Prime
 
 theorem primeClocks_prime (P : ℕ) : ∀ p ∈ primeClocks P, p.Prime := by
@@ -359,8 +346,7 @@ theorem tendsto_timeAvg_cos_prod (A B : ℝ) :
   rw [funext havg]
   exact ((tendsto_timeAvg_cos (A + B)).add (tendsto_timeAvg_cos (A - B))).div_const 2
 
-/-- **THEOREM** (3). The second moment of the reading along time tends to half the number of
-prime clocks: the variance of a sum of independent uniform-phase cosines. -/
+/-- For fixed `P`, the time average of `primeReading P t ^ 2` tends to `π(P)/2` as `T → ∞`. -/
 theorem tendsto_timeAvg_reading_sq (P : ℕ) :
     Tendsto (fun T => timeAvg (fun t => primeReading P t ^ 2) T) atTop
       (nhds ((Nat.primeCounting P : ℝ) / 2)) := by
@@ -420,7 +406,7 @@ def signZ (b : Bool) : ℤ := if b then 1 else -1
 def fourCoeff (v : Fin 4 → ℕ) (σ : Fin 4 → Bool) (m : ℕ) : ℤ :=
   ∑ i : Fin 4, if v i = m then signZ (σ i) else 0
 
-/-- **THEOREM** (4). A signed sum of four logarithms is the same sum grouped by value. -/
+/-- Group the four signed logarithms by their argument. -/
 theorem fourLog_eq_coeff (v : Fin 4 → ℕ) (σ : Fin 4 → Bool) :
     ∑ i : Fin 4, (signZ (σ i) : ℝ) * Real.log (v i) =
       ∑ m ∈ Finset.univ.image v, (fourCoeff v σ m : ℝ) * Real.log m := by
@@ -443,7 +429,8 @@ theorem fourLog_eq_coeff (v : Fin 4 → ℕ) (σ : Fin 4 → Bool) :
         rw [Finset.sum_ite_eq']
         simp [Finset.mem_image_of_mem v (Finset.mem_univ i)]
 
-/-- **THEOREM** (4). The signed sum vanishes if and only if every prime's signs cancel. -/
+/-- **THEOREM**. A signed sum of four prime logarithms vanishes if and only if the signs cancel
+for each prime that occurs. -/
 theorem fourLog_eq_zero_iff (v : Fin 4 → ℕ) (hv : ∀ i, (v i).Prime) (σ : Fin 4 → Bool) :
     ∑ i : Fin 4, (signZ (σ i) : ℝ) * Real.log (v i) = 0 ↔
       ∀ m ∈ Finset.univ.image v, fourCoeff v σ m = 0 := by
@@ -487,8 +474,7 @@ theorem signSum_eq_card (σ : Fin 4 → Bool) :
   cases h0 : σ 0 <;> cases h1 : σ 1 <;> cases h2 : σ 2 <;> cases h3 : σ 3 <;>
     simp [signZ, h0, h1, h2, h3]
 
-/-- **THEOREM** (4). Fewer or more than two plus signs cannot cancel, so the signed sum of four
-prime logarithms vanishes only for a paired pattern of signs. -/
+/-- A zero signed sum of four prime logarithms requires exactly two plus signs. -/
 theorem fourLog_ne_zero_of_card_ne_two (v : Fin 4 → ℕ) (hv : ∀ i, (v i).Prime)
     (σ : Fin 4 → Bool) (hσ : (Finset.univ.filter (fun i => σ i = true)).card ≠ 2) :
     ∑ i : Fin 4, (signZ (σ i) : ℝ) * Real.log (v i) ≠ 0 := by
@@ -503,7 +489,7 @@ theorem fourLog_ne_zero_of_card_ne_two (v : Fin 4 → ℕ) (hv : ∀ i, (v i).Pr
   exact hσ (by exact_mod_cast this)
 
 private theorem prime_mul_eq_prime_mul {a b c d : ℕ}
-    (ha : a.Prime) (_hb : b.Prime) (hc : c.Prime) (hd : d.Prime) (h : a * b = c * d) :
+    (ha : a.Prime) (hc : c.Prime) (hd : d.Prime) (h : a * b = c * d) :
     (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
   have hdiv : a ∣ c * d := by
     rw [← h]
@@ -516,7 +502,7 @@ private theorem prime_mul_eq_prime_mul {a b c d : ℕ}
     refine Or.inr ⟨heq, ?_⟩
     exact Nat.eq_of_mul_eq_mul_left ha.pos (by rw [h, heq, mul_comm])
 
-/-- **THEOREM** (4). Two plus signs and two minus signs on four primes cancel if and only if the
+/-- **THEOREM**. Two plus signs and two minus signs on four primes cancel if and only if the
 two positive primes are the two negative primes, in either order. -/
 theorem pairedLog_eq_zero_iff {a b c d : ℕ}
     (ha : a.Prime) (hb : b.Prime) (hc : c.Prime) (hd : d.Prime) :
@@ -537,15 +523,14 @@ theorem pairedLog_eq_zero_iff {a b c d : ℕ}
       mul_pos (by exact_mod_cast hc.pos) (by exact_mod_cast hd.pos)
     have hmul : a * b = c * d := by
       exact_mod_cast Real.log_injOn_pos (Set.mem_Ioi.mpr hab) (Set.mem_Ioi.mpr hcd) hlog
-    exact prime_mul_eq_prime_mul ha hb hc hd hmul
+    exact prime_mul_eq_prime_mul ha hc hd hmul
   · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> ring
 
 
 end FourthMoment
 
-/-- **THEOREM** (5). Concentration along the time line (Chebyshev). For `c > 0` and every margin
-`δ > 0`, all large enough `T` have at most a fraction `1 / (2c²) + δ` of the interval `0 < t ≤ T`
-on which the absolute reading exceeds `c √π(P)`. -/
+/-- For fixed `P`, `c > 0` and `δ > 0`, the fraction of `(0,T]` on which
+`|primeReading P t| > c √π(P)` is at most `1/(2c²) + δ` for all sufficiently large `T`. -/
 theorem concentration (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ T in atTop, volume {t | t ∈ Set.Ioc 0 T ∧
       c * Real.sqrt (Nat.primeCounting P : ℝ) < |primeReading P t|} ≤
@@ -658,6 +643,7 @@ theorem concentration (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ)
 #print axioms tendsto_timeAvg_zero_of_bound
 #print axioms tendsto_timeAvg_exp
 #print axioms tendsto_timeAvg_cos
+#print axioms primeCombination_ne_zero_of_injOn
 #print axioms primeCombination_ne_zero
 #print axioms primeCombination_ne_zero'
 #print axioms character_eq

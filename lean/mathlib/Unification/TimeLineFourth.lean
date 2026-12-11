@@ -5,13 +5,11 @@ import Mathlib.Data.Fintype.BigOperators
 /-!
 # The fourth moment of the prime reading
 
-For `n = π(P)`, the time average of `S_P(t)⁴` tends to `3(n/2)² − 3n/8`. This is the fourth
-moment of the sum of `n` independent uniform-phase cosines under the finite product Haar law.
-For `π(P) ≥ 1`, the ratio of the fourth time average to the square of the second tends to
-`3 − 3 / (2 π(P))`. With no primes, the second moment vanishes and the usual kurtosis is undefined.
-
-The analogous limiting law for a finite Euler product uses Euler factors at independent phases.
-A single factor is supported on a curve. Existence of a planar density needs further hypotheses.
+For fixed `P` and `n = π(P)`, the time average of `S_P(t)^4` tends to `3(n/2)² − 3n/8`,
+where `S_P(t)` is the sum of `cos(t log p)` over primes `p ≤ P`. When `n ≥ 1`, the ratio of
+the fourth time average to the square of the second time average tends to `3 − 3/(2n)`.
+For `c > 0` and `δ > 0`, the fraction of time with `|S_P(t)| > c√n` is eventually at most
+`3/(4c⁴) + δ`. For `n ≥ 1`, retaining the finite fourth moment improves this bound by `3/(8c⁴n)`.
 -/
 
 namespace Unification.TimeLineFourth
@@ -344,8 +342,8 @@ lemma count_equal (s : Finset ℕ) :
     rw [sum_unique_quad, ite_eq_left ⟨ha, ha, ha, ha⟩]
   · simp [sum_const, nsmul_eq_mul]
 
-/-- For any `s`, count the quadruples satisfying either equality pairing for `++--`,
-subtracting their overlap. For prime indices these are exactly the zero-frequency quadruples. -/
+/-- For a finite set `s`, exactly `2 * s.card ^ 2 - s.card` ordered quadruples in `s`
+satisfy at least one of the two pairing conditions. -/
 lemma paired_count (s : Finset ℕ) :
     (∑ v ∈ piFinset (fun _ : Fin 4 => s),
       if (v 0 = v 2 ∧ v 1 = v 3) ∨ (v 0 = v 3 ∧ v 1 = v 2) then (1 : ℝ) else 0) =
@@ -420,8 +418,9 @@ lemma zeroFreq_unbalanced (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (σ : Fin
     fourLog_ne_zero_of_card_ne_two v hv' σ (by simpa [plusCard] using hσ)
   simp [hne]
 
-/-- When all indices in `s` are prime, only the six balanced sign patterns can have
-zero frequency. Each has `2 (s.card)² − s.card` matching quadruples. -/
+/-- For a finite set of primes `s`, the total count of resonant quadruples across all sign patterns
+is `6 * (2 * s.card ^ 2 - s.card)`. By `zeroFreq_balanced`, each of the six balanced patterns
+contributes `2 * s.card ^ 2 - s.card`. -/
 lemma zeroFreq_total (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     (∑ σ : Fin 4 → Bool, ∑ v ∈ piFinset (fun _ : Fin 4 => s),
       if fourFreq v σ = 0 then (1 : ℝ) else 0) =
@@ -627,9 +626,9 @@ theorem tendsto_timeAvg_reading_four (P : ℕ) :
     rw [hpow, timeAvg_ofReal, Complex.ofReal_re]
   simpa [hpoint, Complex.ofReal_re] using hre
 
-/-- **THEOREM**. For `π(P) ≥ 1`, the ratio of the fourth time average to the square of the second
-tends to the kurtosis `3 − 3/(2π(P))` of the sum of independent uniform-phase cosines. -/
-theorem timeAvg_kurtosis (P : ℕ) (hP : 1 ≤ Nat.primeCounting P) :
+/-- For `π(P) ≥ 1`, the time average of `S_P(t)^4` divided by the square of the time average
+of `S_P(t)^2` tends to `3 − 3/(2π(P))` as `T → ∞`. -/
+theorem tendsto_timeAvg_four_div_sq_timeAvg_sq (P : ℕ) (hP : 1 ≤ Nat.primeCounting P) :
     Tendsto (fun T => timeAvg (fun t => primeReading P t ^ 4) T /
         (timeAvg (fun t => primeReading P t ^ 2) T) ^ 2) atTop
       (nhds (3 - 3 / (2 * (Nat.primeCounting P : ℝ)))) := by
@@ -650,13 +649,15 @@ theorem timeAvg_kurtosis (P : ℕ) (hP : 1 ≤ Nat.primeCounting P) :
   field_simp [hn0]
   ring
 
-/-- **THEOREM**. Fourth-moment concentration. For every `c > 0` and every `δ > 0`, all large
-enough `T` have at most a fraction `3 / (4c⁴) + δ` of the interval `0 < t ≤ T` on which
-`|S_P(t)| > c √π(P)`. -/
-theorem concentration_four (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) :
+@[deprecated tendsto_timeAvg_four_div_sq_timeAvg_sq (since := "2026-12-11")]
+alias timeAvg_kurtosis := tendsto_timeAvg_four_div_sq_timeAvg_sq
+
+/-- The fourth-moment tail bound retaining the correction for a finite number of primes. -/
+theorem concentration_four_finite (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ T in atTop, volume {t | t ∈ Set.Ioc 0 T ∧
       c * Real.sqrt (Nat.primeCounting P : ℝ) < |primeReading P t|} ≤
-      volume (Set.Ioc 0 T) * ENNReal.ofReal (3 / (4 * c ^ 4) + δ) := by
+      volume (Set.Ioc 0 T) * ENNReal.ofReal
+        (3 / (4 * c ^ 4) - 3 / (8 * c ^ 4 * (Nat.primeCounting P : ℝ)) + δ) := by
   by_cases hn0 : Nat.primeCounting P = 0
   · filter_upwards [eventually_atTop.2 ⟨(1 : ℝ), fun T hT => hT⟩] with T _hT
     have he : primeClocks P = ∅ := by
@@ -735,36 +736,35 @@ theorem concentration_four (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 
         _ ≤ ∫ x in Set.Ioc (0 : ℝ) T, primeReading P x ^ 4 := h2
         _ = T • timeAvg (fun t => primeReading P t ^ 4) T := h3
         _ = T * timeAvg (fun t => primeReading P t ^ 4) T := smul_eq_mul _ _
-    have hLbound : L ≤ (3 / 4) * n ^ 2 := by
-      rw [hLdef]
-      nlinarith [hnR]
-    have h6 : (volume A).toReal ≤ T * (3 / (4 * c ^ 4) + δ) := by
-      have hden : 0 < c ^ 4 * n ^ 2 := by positivity
-      have hstep : (volume A).toReal * (c ^ 4 * n ^ 2) ≤
-          T * ((3 / 4) * n ^ 2 + δ * c ^ 4 * n ^ 2) := by
-        calc (volume A).toReal * (c ^ 4 * n ^ 2)
-            = (volume A).toReal * (c * Real.sqrt n) ^ 4 := by rw [hpow4]
-          _ ≤ T * timeAvg (fun t => primeReading P t ^ 4) T := h4
-          _ ≤ T * (L + δ * c ^ 4 * n ^ 2) := mul_le_mul_of_nonneg_left havg.le hT0.le
-          _ ≤ T * ((3 / 4) * n ^ 2 + δ * c ^ 4 * n ^ 2) := by
-              refine mul_le_mul_of_nonneg_left ?_ hT0.le
-              linarith
-      have hident : T * ((3 / 4) * n ^ 2 + δ * c ^ 4 * n ^ 2) =
-          (T * (3 / (4 * c ^ 4) + δ)) * (c ^ 4 * n ^ 2) := by
-        field_simp
-      rw [hident] at hstep
-      exact (mul_le_mul_iff_of_pos_right hden).mp hstep
-    have hle : volume A ≤ ENNReal.ofReal (T * (3 / (4 * c ^ 4) + δ)) := by
-      rw [← ENNReal.toReal_le_toReal hfinite ENNReal.ofReal_ne_top,
-        ENNReal.toReal_ofReal (mul_nonneg hT0.le (by positivity))]
-      exact h6
+    let bound := 3 / (4 * c ^ 4) - 3 / (8 * c ^ 4 * n) + δ
+    have hden : 0 < c ^ 4 * n ^ 2 := by positivity
+    have hid : bound * (c ^ 4 * n ^ 2) = L + δ * c ^ 4 * n ^ 2 := by
+      dsimp [bound, L]
+      field_simp [hc.ne', hnR.ne'] <;> ring
+    have hle : (volume A).toReal ≤ T * bound := by
+      apply (mul_le_mul_iff_of_pos_right hden).mp
+      rw [mul_assoc, hid]
+      rw [hpow4] at h4
+      exact h4.trans (mul_le_mul_of_nonneg_left havg.le hT0.le)
     rw [Real.volume_Ioc, sub_zero]
-    calc volume A ≤ ENNReal.ofReal (T * (3 / (4 * c ^ 4) + δ)) := hle
-      _ = ENNReal.ofReal T * ENNReal.ofReal (3 / (4 * c ^ 4) + δ) :=
-        ENNReal.ofReal_mul hT0.le
+    calc volume A = ENNReal.ofReal (volume A).toReal := (ENNReal.ofReal_toReal hfinite).symm
+      _ ≤ ENNReal.ofReal (T * bound) := ENNReal.ofReal_le_ofReal hle
+      _ = ENNReal.ofReal T * ENNReal.ofReal bound := ENNReal.ofReal_mul hT0.le
 
+/-- **THEOREM**. Fourth-moment concentration. For every `c > 0` and every `δ > 0`, all large
+enough `T` have at most a fraction `3 / (4c⁴) + δ` of the interval `0 < t ≤ T` on which
+`|S_P(t)| > c √π(P)`. -/
+theorem concentration_four (P : ℕ) {c : ℝ} (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ T in atTop, volume {t | t ∈ Set.Ioc 0 T ∧
+      c * Real.sqrt (Nat.primeCounting P : ℝ) < |primeReading P t|} ≤
+      volume (Set.Ioc 0 T) * ENNReal.ofReal (3 / (4 * c ^ 4) + δ) := by
+  filter_upwards [concentration_four_finite P hc hδ] with T hT
+  have h : 0 ≤ 3 / (8 * c ^ 4 * (Nat.primeCounting P : ℝ)) := by positivity
+  exact hT.trans (mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal (by linarith)) bot_le)
+
+#print axioms concentration_four_finite
 #print axioms tendsto_timeAvg_reading_four
-#print axioms timeAvg_kurtosis
+#print axioms tendsto_timeAvg_four_div_sq_timeAvg_sq
 #print axioms concentration_four
 
 end
