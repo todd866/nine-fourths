@@ -34,6 +34,7 @@ import Unification.ComplexUnregistered
 import Unification.Primes
 import Unification.PrimePhaseCycles
 import Unification.NestedTorus
+import Unification.CascadeRank
 import Unification.ClockCost
 import Unification.LockClosure
 import Unification.PrimeClockGap
@@ -317,5 +318,13 @@ import Unification.CausalTime
 import Unification.CellBio.Motors
 import Unification.PrimeTicks
 import Unification.SpaceTimeSplit
+import Unification.FlatLimit
+import Unification.CubeFourier
+import Unification.CubeInduction
+import Unification.OneBitRecord
+import Unification.AlignmentPoints
+import Unification.FareyLocks
 import Unification.SelfPrediction
 import Unification.TimeLineHull
+import Unification.ShellTriads
+import Unification.TensorStack
