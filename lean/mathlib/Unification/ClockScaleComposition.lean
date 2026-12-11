@@ -36,16 +36,22 @@ theorem logRate_composes (c : ℝ) : AdditiveUnderDilation (fun x => c * Real.lo
   dsimp only
   rw [Real.log_mul hx.ne' hy.ne', mul_add]
 
-/-- Calibrating at two fixes the proposed frequency ratio without a free parameter. -/
-theorem three_two_ratio {rate : ℝ → ℝ} (hc : ContinuousOn rate (Set.Ioi 0))
-    (hm : AdditiveUnderDilation rate) (h₂ : rate 2 ≠ 0) :
-    rate 3 / rate 2 = Real.log 3 / Real.log 2 := by
+/-- For a continuous dilation-additive rate nonzero at two, the ratio at any
+positive scale to the rate at two equals the corresponding logarithm ratio. -/
+theorem rate_ratio_at_two {rate : ℝ → ℝ} (hc : ContinuousOn rate (Set.Ioi 0))
+    (hm : AdditiveUnderDilation rate) (h₂ : rate 2 ≠ 0) {x : ℝ} (hx : 0 < x) :
+    rate x / rate 2 = Real.log x / Real.log 2 := by
   have htwo := rate_eq_log hc hm (x := 2) (by norm_num)
-  have hthree := rate_eq_log hc hm (x := 3) (by norm_num)
   have he : rate (Real.exp 1) ≠ 0 := by
     intro hz
     exact h₂ (by rw [htwo, hz, zero_mul])
-  rw [htwo, hthree, mul_div_mul_left _ _ he]
+  rw [rate_eq_log hc hm hx, htwo, mul_div_mul_left _ _ he]
+
+/-- Calibrating at two fixes the proposed frequency ratio without a free parameter. -/
+theorem three_two_ratio {rate : ℝ → ℝ} (hc : ContinuousOn rate (Set.Ioi 0))
+    (hm : AdditiveUnderDilation rate) (h₂ : rate 2 ≠ 0) :
+    rate 3 / rate 2 = Real.log 3 / Real.log 2 :=
+  rate_ratio_at_two hc hm h₂ (by norm_num)
 
 /-- Doubling twice and then composing with three gives two further physical rate checks. -/
 theorem composite_mode_checks {rate : ℝ → ℝ} (hm : AdditiveUnderDilation rate) :
@@ -58,5 +64,6 @@ end Unification.ClockScaleComposition
 
 #print axioms Unification.ClockScaleComposition.rate_eq_log
 #print axioms Unification.ClockScaleComposition.logRate_composes
+#print axioms Unification.ClockScaleComposition.rate_ratio_at_two
 #print axioms Unification.ClockScaleComposition.three_two_ratio
 #print axioms Unification.ClockScaleComposition.composite_mode_checks
