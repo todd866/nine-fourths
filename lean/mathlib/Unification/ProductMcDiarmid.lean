@@ -19,10 +19,10 @@ most `exp (-2 s² / Σ c i²)` (`mcdiarmid`) and the measure of `{|F - ∫ F| �
 equality and the factors may differ. On the torus `(AddCircle (2π))ⁿ` with the product of Haar
 probability measures these are `torus_mcdiarmid` and `torus_mcdiarmid_abs`.
 
-The proof integrates one coordinate at a time. `integral_exp_le_aux` is an induction on `n` for
-factors indexed by `Fin (n + 1)`: `MeasurableEquiv.piFinSuccAbove` splits off coordinate `0`
-(`measurePreserving_piFinSuccAbove`), Fubini (`integral_prod_symm`) puts that coordinate inside,
-and for each value `y` of the others the section `a ↦ F (a, y)` takes values in
+The uncentered bound `integral_exp_le_aux` follows by induction on `n` for factors indexed
+by `Fin n`. In the successor case, `MeasurableEquiv.piFinSuccAbove` splits off coordinate `0`
+(`measurePreserving_piFinSuccAbove`) and Fubini (`integral_prod_symm`) puts that coordinate inside.
+For each value `y` of the others, the section `a ↦ F (a, y)` takes values in
 `[m, m + c 0]` with `m` its infimum, so Mathlib's Hoeffding lemma
 (`hasSubgaussianMGF_of_mem_Icc`) bounds its centred exponential moment by `exp (t² c 0² / 8)`.
 The partial integral `G y = ∫ F (a, y) da` again has bounded differences, with constants
@@ -108,10 +108,8 @@ private lemma integrable_exp_mul_of_abs_le {α : Type*} [MeasurableSpace α] {μ
     Integrable (fun x => exp (t * f x)) μ :=
   integrable_of_abs_le (by fun_prop) (fun x => abs_exp_mul_le (t := t) (hC x))
 
-/-- **THEOREM**. The inductive form of the exponential-moment bound, one coordinate at a time:
-`∫ exp (t F) ≤ exp (t ∫ F + t² Σ c i² / 8)` for a bounded measurable `F` with bounded
-differences on a finite product of probability spaces indexed by `Fin n`. -/
-theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)]
+private theorem integral_exp_le_of_bounded_differences :
+    ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)]
     (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)] (F : (∀ i, Ω i) → ℝ)
     (c : Fin n → ℝ), Measurable F → BoundedDifferences F c →
     ∀ t : ℝ, ∫ x, exp (t * F x) ∂(Measure.pi μ) ≤
@@ -238,18 +236,28 @@ theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, Meas
           congr 1
           ring
 
+/-- On a product of probability spaces indexed by `Fin n`, let `F` be bounded and measurable,
+with bounded differences `c`. Then `∫ exp (t F) ≤ exp (t ∫ F + t² Σ c i² / 8)` for every real `t`. -/
+theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)]
+    (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)] (F : (∀ i, Ω i) → ℝ)
+    (c : Fin n → ℝ), Measurable F → (∃ C, ∀ x, |F x| ≤ C) → BoundedDifferences F c →
+    ∀ t : ℝ, ∫ x, exp (t * F x) ∂(Measure.pi μ) ≤
+      exp (t * ∫ x, F x ∂(Measure.pi μ) + t ^ 2 * (∑ i, c i ^ 2) / 8) := by
+  intro n Ω _ μ _ F c hF _ hc t
+  exact integral_exp_le_of_bounded_differences n μ F c hF hc t
+
 section FinIndex
 
 variable {n : ℕ} {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (μ i)] {F : (∀ i, Ω i) → ℝ} {c : Fin n → ℝ}
 
-/-- **THEOREM**. The exponential-moment bound for factors indexed by `Fin n`:
-`∫ exp (t (F - ∫ F)) ≤ exp (t² Σ c i² / 8)`. -/
+/-- Let `F` be measurable with bounded differences `c` on a product of probability spaces
+indexed by `Fin n`. Then `∫ exp (t (F - ∫ F)) ≤ exp (t² Σ c i² / 8)` for every real `t`. -/
 theorem mgf_le_of_bounded_differences_fin (hF : Measurable F) (hc : BoundedDifferences F c)
     (t : ℝ) :
     ∫ x, exp (t * (F x - ∫ x, F x ∂(Measure.pi μ))) ∂(Measure.pi μ) ≤
       exp (t ^ 2 * (∑ i, c i ^ 2) / 8) := by
-  have h := integral_exp_le_aux n μ F c hF hc t
+  have h := integral_exp_le_of_bounded_differences n μ F c hF hc t
   set m := ∫ x, F x ∂(Measure.pi μ)
   have hsplit : (fun x => exp (t * (F x - m))) = fun x => exp (-(t * m)) * exp (t * F x) := by
     funext x
@@ -428,6 +436,7 @@ end Unification.ProductMcDiarmid
 #print axioms Unification.ProductMcDiarmid.abs_sub_le_sum
 #print axioms Unification.ProductMcDiarmid.exists_abs_le
 #print axioms Unification.ProductMcDiarmid.coe_proxy
+#print axioms Unification.ProductMcDiarmid.integral_exp_le_of_bounded_differences
 #print axioms Unification.ProductMcDiarmid.integral_exp_le_aux
 #print axioms Unification.ProductMcDiarmid.mgf_le_of_bounded_differences_fin
 #print axioms Unification.ProductMcDiarmid.boundedDifferences_piCongrLeft

@@ -383,7 +383,7 @@ Proof details.
   gives `∑ θᵢ²/2 < ε`. Outside: each `1 - cos θᵢ` is at most `n - S_n < ε`, so
   `|θᵢ| ≤ π √(ε/2)`. Cube volumes are products of interval lengths (`Real.volume_pi_Ioo`,
   `Real.volume_Icc_pi`), so `EuclideanSpace.volume_ball` and its Gamma-function constant are not
-  needed. The exponent `n/2` is the same. The constants are explicit, though not the sharp ones.
+  needed. The exponent `n/2` is the same, and the bounds give explicit constants.
 * The lower bound assumes `0 < n`. For `n = 0` the edge share is `1` for every `ε > 0`.
 * The cosine bounds are Mathlib's `Real.one_sub_sq_div_two_le_cos` and
   `Real.cos_le_one_sub_mul_cos_sq`.

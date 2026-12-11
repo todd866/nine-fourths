@@ -162,9 +162,14 @@ theorem three_pow_two_pow_succ_sub_one (k : ℕ) :
       ring_nf
 
 /-- Since every power of three is odd, adding one gives an even number. -/
-theorem two_dvd_three_pow_add_one (m : ℕ) : 2 ∣ 3 ^ m + 1 := by
+theorem two_dvd_three_pow_add_one_all (m : ℕ) : 2 ∣ 3 ^ m + 1 := by
   obtain ⟨r, hr⟩ := (by decide : Odd (3 : ℕ)).pow (n := m)
   exact ⟨r + 1, by rw [hr]; ring_nf⟩
+
+/-- For nonzero `m`, adding one to `3 ^ m` gives an even number. -/
+theorem two_dvd_three_pow_add_one {m : ℕ} (hm : m ≠ 0) : 2 ∣ 3 ^ m + 1 := by
+  have _ := hm
+  exact two_dvd_three_pow_add_one_all m
 
 /-- **THEOREM**. `2 ^ (k + 3) ∣ 3 ^ (2 ^ (k + 1)) - 1`, by induction on `k`. -/
 theorem two_pow_add_three_dvd (k : ℕ) : 2 ^ (k + 3) ∣ 3 ^ (2 ^ (k + 1)) - 1 := by
@@ -172,7 +177,7 @@ theorem two_pow_add_three_dvd (k : ℕ) : 2 ^ (k + 3) ∣ 3 ^ (2 ^ (k + 1)) - 1 
   | zero => decide
   | succ k ih =>
     rw [three_pow_two_pow_succ_sub_one (k + 1), Nat.pow_succ]
-    exact mul_dvd_mul ih (two_dvd_three_pow_add_one (2 ^ (k + 1)))
+    exact mul_dvd_mul ih (two_dvd_three_pow_add_one_all (2 ^ (k + 1)))
 
 /-- For `0 < k`, `2^(k+2)` divides `abcB k`. -/
 theorem two_pow_succ_succ_dvd_abcB {k : ℕ} (hk : 0 < k) : (2 ^ (k + 2) : ℤ) ∣ abcB k := by
@@ -515,6 +520,7 @@ theorem records_vs_size_contrast {k : Type u} [Field k] [DecidableEq k] [CharZer
 #print axioms natDegree_radical_eq_card_roots
 #print axioms poly_size_le_distinct_roots
 #print axioms poly_cube_triads_are_constant
+#print axioms two_dvd_three_pow_add_one_all
 #print axioms two_dvd_three_pow_add_one
 #print axioms two_pow_succ_succ_dvd_abcB
 #print axioms two_pow_mul_radical_dvd

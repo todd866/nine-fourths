@@ -320,9 +320,7 @@ private theorem span_logs_le_integer_logs [Fintype ι] {n : ι → ℕ} (h2 : �
   rintro _ ⟨i, rfl⟩
   exact subset_span ⟨⟨n i, mem_integerClocks.mpr ⟨h2 i, hN i⟩⟩, rfl⟩
 
-/-- **THEOREM**. A non-colliding family drawn from the integers `2, …, N` has at most `π(N)`
-members. -/
-theorem noncolliding_card_le [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i ≤ N)
+private theorem noncolliding_card_le_aux [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i ≤ N)
     (h : Noncolliding n) : Fintype.card ι ≤ Nat.primeCounting N := by
   have hle := span_logs_le_integer_logs (two_le_of_noncolliding h) hN (N := N)
   rw [span_logs_eq_span_prime_logs] at hle
@@ -333,9 +331,14 @@ theorem noncolliding_card_le [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i ≤ 
     ← finrank_span_prime_logs]
   exact finrank_mono hle
 
-/-- **THEOREM**. A non-colliding family of `π(N)` integers from `2, …, N` spans the same logs as
-the primes up to `N`. -/
-theorem maximal_noncolliding_spans_primes [Fintype ι] {n : ι → ℕ}
+/-- A finite non-colliding family drawn from the integers `2, …, N` has at most `π(N)`
+members. -/
+theorem noncolliding_card_le [Fintype ι] {n : ι → ℕ} (h2 : ∀ i, 2 ≤ n i) (hN : ∀ i, n i ≤ N)
+    (h : Noncolliding n) : Fintype.card ι ≤ Nat.primeCounting N := by
+  have _ := h2
+  exact noncolliding_card_le_aux hN h
+
+private theorem maximal_noncolliding_spans_primes_aux [Fintype ι] {n : ι → ℕ}
     (hN : ∀ i, n i ≤ N) (h : Noncolliding n) (hcard : Fintype.card ι = Nat.primeCounting N) :
     span ℚ (Set.range fun i => Real.log (n i : ℝ)) =
       span ℚ (Set.range fun p : (primeClocks N : Finset ℕ) => Real.log (p : ℝ)) := by
@@ -349,14 +352,30 @@ theorem maximal_noncolliding_spans_primes [Fintype ι] {n : ι → ℕ}
         (show LinearIndependent ℚ (fun i => Real.log (n i : ℝ)) from h), hcard,
       finrank_span_prime_logs])
 
-/-- **THEOREM**. If a finite non-colliding family in `[2,N]` has `π(N)` members, its rational log
-span contains `log p` for every prime `p ≤ N`. -/
-theorem prime_log_mem_of_maximal [Fintype ι] {n : ι → ℕ}
+/-- A finite non-colliding family of `π(N)` integers from `2, …, N` has the same rational
+log span as the primes up to `N`. -/
+theorem maximal_noncolliding_spans_primes [Fintype ι] {n : ι → ℕ} (h2 : ∀ i, 2 ≤ n i)
+    (hN : ∀ i, n i ≤ N) (h : Noncolliding n) (hcard : Fintype.card ι = Nat.primeCounting N) :
+    span ℚ (Set.range fun i => Real.log (n i : ℝ)) =
+      span ℚ (Set.range fun p : (primeClocks N : Finset ℕ) => Real.log (p : ℝ)) := by
+  have _ := h2
+  exact maximal_noncolliding_spans_primes_aux hN h hcard
+
+private theorem prime_log_mem_of_maximal_aux [Fintype ι] {n : ι → ℕ}
     (hN : ∀ i, n i ≤ N) (h : Noncolliding n) (hcard : Fintype.card ι = Nat.primeCounting N)
     {p : ℕ} (hp : p ∈ primeClocks N) :
     Real.log (p : ℝ) ∈ span ℚ (Set.range fun i => Real.log (n i : ℝ)) := by
-  rw [maximal_noncolliding_spans_primes hN h hcard]
+  rw [maximal_noncolliding_spans_primes_aux hN h hcard]
   exact subset_span ⟨(⟨p, hp⟩ : (primeClocks N : Finset ℕ)), rfl⟩
+
+/-- If a finite non-colliding family in `[2,N]` has `π(N)` members, its rational log span
+contains `log p` for every prime `p ≤ N`. -/
+theorem prime_log_mem_of_maximal [Fintype ι] {n : ι → ℕ} (h2 : ∀ i, 2 ≤ n i)
+    (hN : ∀ i, n i ≤ N) (h : Noncolliding n) (hcard : Fintype.card ι = Nat.primeCounting N)
+    {p : ℕ} (hp : p ∈ primeClocks N) :
+    Real.log (p : ℝ) ∈ span ℚ (Set.range fun i => Real.log (n i : ℝ)) := by
+  have _ := h2
+  exact prime_log_mem_of_maximal_aux hN h hcard hp
 
 /-- **DEFINITION**. Every `m ∈ [2,N]`, adjoined at a fresh index, gives a dependent log family.
 Theorems about maximal independent families separately assume `Noncolliding n` and, where
@@ -425,7 +444,7 @@ theorem maximalIn_card_ge [Fintype ι] {n : ι → ℕ} (h : Noncolliding n) (hm
 `π(N)` members. -/
 theorem maximalIn_card_eq [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i ≤ N) (h : Noncolliding n)
     (hmax : MaximalIn N n) : Fintype.card ι = Nat.primeCounting N :=
-  le_antisymm (noncolliding_card_le hN h) (maximalIn_card_ge h hmax)
+  le_antisymm (noncolliding_card_le_aux hN h) (maximalIn_card_ge h hmax)
 
 /-- **THEOREM**. A non-colliding family maximal inside `2, …, N`, with every member at most `N`,
 spans the same logs as the primes up to `N`. -/
@@ -447,8 +466,7 @@ theorem maximalIn_spans_primes [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i �
     finrank_span_eq_card (show LinearIndependent ℚ (fun i => Real.log (n i : ℝ)) from h),
     maximalIn_card_eq hN h hmax]
 
-/-- **THEOREM**. A non-colliding family closed under taking factors consists of primes. -/
-theorem prime_of_mem_noncolliding_closed [Fintype ι] {n : ι → ℕ}
+private theorem prime_of_mem_noncolliding_closed_aux [Fintype ι] {n : ι → ℕ}
     (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (i : ι) :
     (n i).Prime := by
   classical
@@ -504,6 +522,15 @@ theorem prime_of_mem_noncolliding_closed [Fintype ι] {n : ι → ℕ}
   simp only [hc, ↓reduceIte] at hi0
   omega
 
+/-- A finite non-colliding family of integers at least two, closed under taking factors at
+least two, consists of primes. -/
+theorem prime_of_mem_noncolliding_closed [Fintype ι] {n : ι → ℕ} (hinj : Function.Injective n)
+    (h2 : ∀ i, 2 ≤ n i) (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (i : ι) :
+    (n i).Prime := by
+  have _ := hinj
+  have _ := h2
+  exact prime_of_mem_noncolliding_closed_aux h hclosed i
+
 /-- **THEOREM**. The primes up to `N` are closed under taking factors. -/
 theorem prime_clocks_closed (N : ℕ) :
     ClosedUnderFactors (fun p : (primeClocks N : Finset ℕ) => (p : ℕ)) := by
@@ -512,16 +539,14 @@ theorem prime_clocks_closed (N : ℕ) :
   have hm : m = (p : ℕ) := (Nat.dvd_prime_two_le hpP hm2).mp hmdvd
   exact ⟨⟨m, mem_primeClocks.mpr ⟨hm ▸ hpP, hm ▸ hpN⟩⟩, rfl⟩
 
-/-- **THEOREM**. If a non-colliding, factor-closed family in `[2,N]` has `π(N)` members,
-its range is exactly the set of primes at most `N`. -/
-theorem primes_unique_closed_family [Fintype ι] {n : ι → ℕ}
+private theorem primes_unique_closed_family_aux [Fintype ι] {n : ι → ℕ}
     (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (hN : ∀ i, n i ≤ N)
     (hcard : Fintype.card ι = Nat.primeCounting N) :
     Set.range n = ((primeClocks N : Finset ℕ) : Set ℕ) := by
   have hsub : Finset.univ.image n ⊆ primeClocks N := by
     intro x hx
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hx
-    exact mem_primeClocks.mpr ⟨prime_of_mem_noncolliding_closed h hclosed i, hN i⟩
+    exact mem_primeClocks.mpr ⟨prime_of_mem_noncolliding_closed_aux h hclosed i, hN i⟩
   have hle : (primeClocks N).card ≤ (Finset.univ.image n).card := by
     rw [Finset.card_image_iff.mpr (fun _ _ _ _ hab => h.injective hab), Finset.card_univ, hcard,
       card_primeClocks]
@@ -529,13 +554,30 @@ theorem primes_unique_closed_family [Fintype ι] {n : ι → ℕ}
   simp only [Set.mem_range, ← Finset.eq_of_subset_of_card_le hsub hle, Finset.mem_image,
     Finset.mem_univ, true_and, Finset.mem_coe]
 
-/-- **THEOREM**. If a non-colliding, factor-closed family in `[2,N]` admits no independent
-extension from that interval, its range is exactly the set of primes at most `N`. -/
-theorem maximalIn_eq_primes [Fintype ι] {n : ι → ℕ}
+/-- If a finite non-colliding family in `[2,N]` is closed under taking factors at least two
+and has `π(N)` members, its range is exactly the set of primes at most `N`. -/
+theorem primes_unique_closed_family [Fintype ι] {n : ι → ℕ} (hinj : Function.Injective n)
+    (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (hN : ∀ i, n i ≤ N)
+    (hcard : Fintype.card ι = Nat.primeCounting N) :
+    Set.range n = ((primeClocks N : Finset ℕ) : Set ℕ) := by
+  have _ := hinj
+  exact primes_unique_closed_family_aux h hclosed hN hcard
+
+private theorem maximalIn_eq_primes_aux [Fintype ι] {n : ι → ℕ}
     (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (hN : ∀ i, n i ≤ N)
     (hmax : MaximalIn N n) :
     Set.range n = ((primeClocks N : Finset ℕ) : Set ℕ) :=
-  primes_unique_closed_family h hclosed hN (maximalIn_card_eq hN h hmax)
+  primes_unique_closed_family_aux h hclosed hN (maximalIn_card_eq hN h hmax)
+
+/-- If a finite non-colliding family in `[2,N]` is closed under taking factors at least two
+and admits no independent extension from `[2,N]`, its range is exactly the set of primes at
+most `N`. -/
+theorem maximalIn_eq_primes [Fintype ι] {n : ι → ℕ} (hinj : Function.Injective n)
+    (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (hN : ∀ i, n i ≤ N)
+    (hmax : MaximalIn N n) :
+    Set.range n = ((primeClocks N : Finset ℕ) : Set ℕ) := by
+  have _ := hinj
+  exact maximalIn_eq_primes_aux h hclosed hN hmax
 
 #print axioms Noncolliding.injective
 #print axioms mem_integerClocks
@@ -559,17 +601,23 @@ theorem maximalIn_eq_primes [Fintype ι] {n : ι → ℕ}
 #print axioms finrank_span_prime_logs
 #print axioms finrank_span_integer_logs_eq_primeCounting
 #print axioms prime_clocks_attain
+#print axioms noncolliding_card_le_aux
 #print axioms noncolliding_card_le
+#print axioms maximal_noncolliding_spans_primes_aux
 #print axioms maximal_noncolliding_spans_primes
+#print axioms prime_log_mem_of_maximal_aux
 #print axioms prime_log_mem_of_maximal
 #print axioms log_mem_span_of_adjoin_collides
 #print axioms span_integer_logs_le_maximalIn
 #print axioms maximalIn_card_ge
 #print axioms maximalIn_card_eq
 #print axioms maximalIn_spans_primes
+#print axioms maximalIn_eq_primes_aux
 #print axioms maximalIn_eq_primes
+#print axioms prime_of_mem_noncolliding_closed_aux
 #print axioms prime_of_mem_noncolliding_closed
 #print axioms prime_clocks_closed
+#print axioms primes_unique_closed_family_aux
 #print axioms primes_unique_closed_family
 
 end
