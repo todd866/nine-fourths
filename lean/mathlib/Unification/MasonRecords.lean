@@ -34,10 +34,8 @@ integers have none with any exponent at most `1` (`records_vs_size_contrast`).
 Mathlib's `Polynomial.abc` from `Mathlib.NumberTheory.FLT.MasonStothers`. Masser (1985) and
 Oesterlé (1985) conjectured the integer statement: for every `ε > 0` there is a `K` with
 `c ≤ K * rad (a b c) ^ (1 + ε)` for coprime `a + b = c` with `c > 0`; it is open here and nothing
-in this file depends on it. Alpöge announced an explicit effective form on 7 Dec 2026, stated as
-`c ≤ tower 3 (12n + 90) · rad (abc) ^ (1 + 1 / (n + 1))`. That is an unverified announcement: this
-file has not checked it, neither the statement nor the proof, and no theorem here uses it. What is
-proved is only that exponent `1` fails over the integers.
+in this file depends on it. What is proved here is only that exponent `1` fails over the
+integers.
 
 **THESIS**. Size registered in the whole is paid for in distinct prime clocks, exactly when the
 clocks are finitely many per unit and only up to an epsilon when they are not.
