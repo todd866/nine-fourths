@@ -74,7 +74,8 @@ theorem control_work_upper_endpoint_lt_log_two : (controlHi : ℝ) < Real.log 2 
 @[deprecated control_work_upper_endpoint_lt_log_two (since := "2026-12-11")]
 alias control_below_floor := control_work_upper_endpoint_lt_log_two
 
-/-- Equal initial and final Shannon entropy imply nonnegative heat. -/
+/-- When the initial and final Shannon entropies are equal, the Clausius inequality
+assumed by `ThermodynamicProcess` gives nonnegative heat delivered to the bath. -/
 theorem heat_nonneg_of_entropy_eq {Ω : Type*} [Fintype Ω] {bath : ThermalBath}
     (proc : ThermodynamicProcess (Ω := Ω) bath)
     (hsame : shannonEntropy proc.initial = shannonEntropy proc.final) : 0 ≤ proc.heat := by

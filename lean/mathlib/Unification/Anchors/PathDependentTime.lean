@@ -67,9 +67,10 @@ theorem straightProperTime_boost (v : Velocity) (e₁ e₂ : Event) :
   unfold straightProperTime
   rw [boost_preserves_intervalDiff]
 
-/-- For the assumed Fig. 2 shift, the resting and moving legs are future-causal. The
-resting leg has smaller squared interval and greater proper time. The proof computes proper
-times `1` and `√(1 − s²)`, where `s² = v²/c²`, for legs with distinct final events. -/
+/-- For rational rms speed `0 < v < 10` m/s and Fig. 2 shift `δ = −v²/(2c²)`,
+the resting and moving legs are future-causal. The resting leg has smaller squared interval
+and greater proper time. The proof computes proper times `1` and `√(1 − s²)`, where
+`s² = v²/c²`, for legs with distinct final events. -/
 theorem fig2_moving_leg_has_less_proper_time (δ v : ℚ) (hv : 0 < v ∧ v < 10)
     (hδ : δ = -v ^ 2 / (2 * siLightSpeed ^ 2)) :
     minkowskiCausalLt (0, 0) (1, 0) ∧
@@ -150,8 +151,9 @@ theorem fig2_moving_leg_has_less_proper_time (δ v : ℚ) (hv : 0 < v ∧ v < 10
 @[deprecated fig2_moving_leg_has_less_proper_time (since := "2026-12-11")]
 alias fig2_records_disagree := fig2_moving_leg_has_less_proper_time
 
-/-- Every boost preserves the two constructed legs’ future-causal order and the strict
-comparisons of their intervals and proper times. -/
+/-- For rational rms speed `0 < v < 10` m/s and Fig. 2 shift `δ = −v²/(2c²)`, every boost
+preserves the two legs’ future-causal order and the strict comparisons of their intervals
+and proper times. -/
 theorem fig2_boosted_moving_leg_has_less_proper_time (u : Velocity) (δ v : ℚ)
     (hv : 0 < v ∧ v < 10)
     (hδ : δ = -v ^ 2 / (2 * siLightSpeed ^ 2)) :

@@ -14,8 +14,9 @@ Bell-state value.
 
 Only `nv_interval` and `circuit_interval` require both endpoints. The other lemmas use either
 `2.0714 ≤ S` for comparison with separable records and classical mixtures, or `S ≤ 2.62`
-for comparison with the Bell-state and box values. The Schmidt-rank conclusion additionally
-assumes a normalized finite-dimensional pure state whose CHSH expectation equals `S` exactly.
+for comparison with the Bell-state and box values. A normalized finite-dimensional pure
+bipartite state has Schmidt rank greater than one if two local ±1 observables per side
+give CHSH expectation exactly `S` with `S ≥ 2.0714`.
 The statistical interpretation of the reported uncertainties lies outside the formalization.
 -/
 
@@ -64,8 +65,8 @@ theorem below_quantum_value (hhi : S ≤ (nvHi : ℝ)) :
     linarith
   linarith
 
-/-- If a normalized finite-dimensional pure bipartite state with binary observables has
-CHSH expectation exactly `S`, and `2.0714 ≤ S`, then its Schmidt rank exceeds one. -/
+/-- If two local ±1 observables per side give CHSH expectation exactly `S ≥ 2.0714`
+in a normalized finite-dimensional pure bipartite state, its Schmidt rank exceeds one. -/
 theorem certifies_schmidt_rank_gt_one
     {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (ψ : (ι → ℂ) ⊗[ℂ] (κ → ℂ)) (hψ : (pureDensity ψ).trace = 1)

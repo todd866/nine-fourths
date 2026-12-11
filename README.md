@@ -88,7 +88,7 @@ Lean 4 checks every theorem from its stated premises using only its three standa
 
 A rational is an integer exactly when its valuation is nonnegative at every prime. This includes zero under Lean’s `padicValRat` convention. For any finite set of primes, the reciprocal of an omitted prime passes every test in the set and has valuation `−1` at that prime. [AlignmentPoints.lean](lean/mathlib/Unification/AlignmentPoints.lean)
 
-The optical-clock anchor compares a direct path of proper time 10 with a broken path of proper time 8 between the same endpoints. The CHSH anchor compares interval endpoints with established bounds and requires exact reproduction of the CHSH expectation for its Schmidt-rank conclusion. The erasure anchor assumes a heat ceiling of `0.74 kT` using the reported mean-work upper endpoint. In the Zeno model the excited population tends to zero at fixed total angle. The collisional model predicts decreasing fringe visibility for positive vacuum visibility and positive pressure scale. [Physics anchors](lean/mathlib/Unification/Anchors/README.md)
+The optical-clock anchor compares a direct path of proper time 10 with a broken path of proper time 8 between the same endpoints. The CHSH anchor compares interval endpoints with established bounds. A normalized finite-dimensional pure bipartite state has Schmidt rank greater than one if two local ±1 observables per side give CHSH expectation exactly `S` with `S ≥ 2.0714`. The erasure anchor assumes a heat ceiling of `0.74 kT` using the reported mean-work upper endpoint. In the Zeno model the excited population tends to zero at fixed total angle. The collisional model predicts decreasing fringe visibility for positive vacuum visibility and positive pressure scale. [Physics anchors](lean/mathlib/Unification/Anchors/README.md)
 
 ## What is assumed, and what is proved
 
@@ -101,7 +101,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-625 Lean files, 15,442 theorems and lemmas, 354,489 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 409 files / 11,309; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
+625 Lean files, 15,443 theorems and lemmas, 354,501 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 321; `Unification/`: 409 files / 11,310; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh

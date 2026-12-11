@@ -18,7 +18,8 @@ public import Mathlib.SetTheory.Cardinal.Finite
 
 Among rational numbers, the integers are exactly those with nonnegative valuation at every prime.
 This includes zero under the convention `padicValRat p 0 = 0`. For any finite set of primes,
-the reciprocal of a prime outside the set passes all its valuation tests but fails at that prime.
+there exists a prime outside the set whose reciprocal passes all the tests in the set
+but has valuation `-1` at that prime.
 
 If `Nat.Coprime a n`, multiplication by `a` is a bijection of `ZMod n`. For coprime moduli
 `m` and `n`, the Chinese remainder equivalence gives `ZMod (m * n) ≃+* ZMod m × ZMod n`.
@@ -60,7 +61,7 @@ theorem padicValRat_zero (p : ℕ) : padicValRat p (0 : ℚ) = 0 :=
 
 /-- A rational is an integer exactly when its valuation is nonnegative at every prime,
 including the case `q = 0`. -/
-theorem isInteger_iff_allPlacesIntegral {q : ℚ} :
+theorem isInteger_iff_forall_padicValRat_nonneg {q : ℚ} :
     IsInteger q ↔ AllPlacesIntegral q := by
   constructor
   · intro ⟨z, hz⟩ p _hp
@@ -85,8 +86,14 @@ theorem isInteger_iff_allPlacesIntegral {q : ℚ} :
       exact (hall p hp).not_gt hneg
     exact ⟨q.num, (Rat.den_eq_one_iff q).mp hden⟩
 
-/-- The reciprocal of a prime outside `S` passes every valuation test in `S`
-and has valuation `-1` at the omitted prime. -/
+/-- The integrality criterion for a nonzero rational. -/
+@[deprecated isInteger_iff_forall_padicValRat_nonneg +typeChanged (since := "2026-12-11")]
+theorem isInteger_iff_allPlacesIntegral {q : ℚ} :
+    (hq : q ≠ 0) → (IsInteger q ↔ AllPlacesIntegral q) :=
+  fun _ => isInteger_iff_forall_padicValRat_nonneg
+
+/-- For a finite set `S` of primes, there exists a prime `r ∉ S` whose reciprocal has
+nonnegative valuation at every member of `S` and valuation `-1` at `r`. -/
 theorem exists_prime_reciprocal_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     ∃ r : ℕ, r.Prime ∧ r ∉ S ∧ padicValRat r (1 / (r : ℚ)) = -1 ∧
       ∀ p ∈ S, 0 ≤ padicValRat p (1 / (r : ℚ)) := by
@@ -116,13 +123,14 @@ theorem exists_prime_reciprocal_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, 
     padicValRat.of_nat, hmul]
   omega
 
-/-- Some noninteger rational has nonnegative valuation at every prime in the finite set `S`. -/
+/-- For a finite set `S` of primes, there exists a noninteger rational with nonnegative
+valuation at every member of `S`. -/
 theorem exists_noninteger_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     ∃ q : ℚ, ¬IsInteger q ∧ ∀ p ∈ S, 0 ≤ padicValRat p q := by
   obtain ⟨r, hr, _, hval, hSval⟩ := exists_prime_reciprocal_integral_on S hS
   refine ⟨1 / (r : ℚ), ?_, hSval⟩
   intro hint
-  have hle := isInteger_iff_allPlacesIntegral.mp hint r hr
+  have hle := isInteger_iff_forall_padicValRat_nonneg.mp hint r hr
   omega
 
 /-- If `Nat.Coprime a n`, multiplication by `a` is a bijection of `ZMod n`.
@@ -298,7 +306,7 @@ end
 
 end Unification.AlignmentPoints
 
-#print axioms Unification.AlignmentPoints.isInteger_iff_allPlacesIntegral
+#print axioms Unification.AlignmentPoints.isInteger_iff_forall_padicValRat_nonneg
 #print axioms Unification.AlignmentPoints.exists_prime_reciprocal_integral_on
 #print axioms Unification.AlignmentPoints.exists_noninteger_integral_on
 #print axioms Unification.AlignmentPoints.card_zmod_nthPrimorial
