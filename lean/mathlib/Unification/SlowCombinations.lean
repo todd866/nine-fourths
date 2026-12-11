@@ -4,26 +4,25 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Powerset
 
 /-!
-# Slow combinations of free oscillator phases
+# Slow oscillator combinations
 
-`N` frequencies in `[0, F]` have a slow `{-1, 0, 1}` combination; for `N = 50` and `F = 100` the
-period is at least `(2 ^ 50 - 1) / 5000`.
+A nonempty family of `N` frequencies in `[0, F]` has a slow signed combination.
+For `N = 50`, `F = 100`, its phase stays within one turn of its start on `[0, (2^50 − 1)/5000]`.
 
-`N` real frequencies in `[0, F]` have `2 ^ N` subset sums in `[0, N * F]`. Two distinct subsets
-then differ by at most `N * F / (2 ^ N - 1)`, so a nonzero `k` with each `kᵢ ∈ {-1, 0, 1}`
-satisfies `|∑ kᵢ fᵢ| ≤ N * F / (2 ^ N - 1)`. The collective phase `∑ kᵢ θᵢ(t)` moves by at most
-`2 * π * t * N * F / (2 ^ N - 1)`. Whenever `N * F > 0`, that displacement stays within one turn on
-the interval of length `(2 ^ N - 1) / (N * F)`. For `N = 50` and `F = 100` the checked bound is
-`(2 ^ 50 - 1) / 5000` (`exists_slow_period_fifty`).
+A nonempty family has at least two subsets. Sorting all `2 ^ N` subsets by their sums in
+`[0, N * F]` gives `2 ^ N - 1` adjacent gaps whose total is at most `N * F`. Two distinct subsets
+therefore have sums within `N * F / (2 ^ N - 1)` of each other. Subtracting their membership
+indicators gives a nonzero coefficient vector `k` with entries in `{-1, 0, 1}` and
+`|∑ kᵢ fᵢ| ≤ N * F / (2 ^ N - 1)`. For this same `k` and every `t ≥ 0`, the absolute
+displacement of the collective phase `∑ kᵢ θᵢ(t)` from time zero is at most
+`2 * π * t * N * F / (2 ^ N - 1)`. When `N * F > 0`, this is at most one turn throughout
+`[0, (2 ^ N - 1) / (N * F)]`.
 
-One time line is dense on the torus (`Unification.TimeEquidistributed`), yet high-order
-combinations are exponentially slow. Full alignment of many clocks is exponentially rare
-(`Unification.AlignmentRare`). Among integer rates the independent clocks are the primes
-(`Unification.PrimeRooted`). Those readings are not hypotheses of the theorems below: the only
-assumption here is a finite band of real frequencies.
-
-Sorting the indexed subset sums gives a small adjacent gap. Subtracting the two membership
-indicators turns that gap into a signed frequency combination.
+The prime-log flow is dense on its phase torus (`Unification.TimeEquidistributed`). For `m`
+prime clocks and threshold `c * m` with `c > 0`, the long-time limsup of the alignment fraction
+is at most `2 * exp(-c² * m)` (`Unification.AlignmentRare`). Up to any cutoff, the prime
+logarithms form a basis for the rational span of the integer logarithms up to that cutoff
+(`Unification.PrimeRooted`).
 -/
 
 namespace Unification.SlowCombinations
@@ -38,7 +37,7 @@ noncomputable def subsetSum {N : ℕ} (f : Fin N → ℝ) (s : Finset (Fin N)) :
 theorem card_subsets (N : ℕ) : Fintype.card (Finset (Fin N)) = 2 ^ N := by
   rw [Fintype.card_finset, Fintype.card_fin]
 
-/-- Every subset sum lies in the common frequency interval. -/
+/-- Every subset sum of frequencies in `[0, F]` lies in `[0, N * F]`. -/
 theorem subsetSum_bounds {N : ℕ} {F : ℝ} (f : Fin N → ℝ)
     (hf : ∀ i, 0 ≤ f i ∧ f i ≤ F) (s : Finset (Fin N)) :
     0 ≤ subsetSum f s ∧ subsetSum f s ≤ (N : ℝ) * F := by
@@ -90,7 +89,8 @@ private theorem exists_close_pair {m : ℕ} (hm : 2 ≤ m) {B : ℝ}
   · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
     exact hgap
 
-/-- Two distinct subsets have sums within the mean gap of the sorted subset sums. -/
+/-- For `N > 0` frequencies in `[0, F]`, two distinct subsets have sums that differ in
+absolute value by at most `N * F / (2 ^ N - 1)`. -/
 theorem exists_close_subset_sums {N : ℕ} (hN : 0 < N) {F : ℝ}
     (f : Fin N → ℝ) (hf : ∀ i, 0 ≤ f i ∧ f i ≤ F) :
     ∃ s u : Finset (Fin N), s ≠ u ∧
@@ -125,7 +125,8 @@ private theorem sum_subsetDifference {N : ℕ} (f : Fin N → ℝ)
     by_cases hi : i ∈ v <;> simp [hi]
   simp only [subsetDifference, Int.cast_sub, sub_mul, Finset.sum_sub_distrib, hsum]
 
-/-- A nonzero signed frequency combination has magnitude at most the mean subset-sum gap. -/
+/-- For `N > 0` frequencies in `[0, F]`, there is a nonzero coefficient vector with entries in
+`{-1, 0, 1}` whose signed frequency sum has magnitude at most `N * F / (2 ^ N - 1)`. -/
 theorem exists_slow_combination {N : ℕ} (hN : 0 < N) {F : ℝ}
     (f : Fin N → ℝ) (hf : ∀ i, 0 ≤ f i ∧ f i ≤ F) :
     ∃ k : Fin N → ℤ, k ≠ 0 ∧
@@ -154,7 +155,7 @@ theorem exists_slow_combination {N : ℕ} (hN : 0 < N) {F : ℝ}
 noncomputable def freePhase {N : ℕ} (f θ₀ : Fin N → ℝ) (i : Fin N) (t : ℝ) : ℝ :=
   θ₀ i + (2 * Real.pi * t) * f i
 
-/-- One signed combination controls the collective phase displacement for every elapsed time. -/
+/-- One signed combination bounds the absolute phase displacement from time zero for every `t ≥ 0`. -/
 theorem exists_slow_collective_phase {N : ℕ} (hN : 0 < N) {F : ℝ}
     (f θ₀ : Fin N → ℝ) (hf : ∀ i, 0 ≤ f i ∧ f i ≤ F) :
     ∃ k : Fin N → ℤ, k ≠ 0 ∧
@@ -177,10 +178,10 @@ theorem exists_slow_collective_phase {N : ℕ} (hN : 0 < N) {F : ℝ}
   rw [hphase, abs_mul, abs_of_nonneg ht']
   exact mul_le_mul_of_nonneg_left hgap ht'
 
-/-- For `N = 50` frequencies in `[0, 100]`, some nonzero combination with coefficients in
-`{-1, 0, 1}` has collective period at least `(2 ^ 50 - 1) / 5000`. On that interval the
-collective phase advances by at most one full turn. -/
-theorem exists_slow_period_fifty (f θ₀ : Fin 50 → ℝ)
+/-- For 50 frequencies in `[0, 100]`, some nonzero coefficient vector with entries in
+`{-1, 0, 1}` gives a collective phase whose absolute displacement from time zero is at most
+one turn throughout `[0, (2 ^ 50 - 1) / 5000]`. -/
+theorem exists_phase_displacement_le_one_turn_fifty (f θ₀ : Fin 50 → ℝ)
     (hf : ∀ i, 0 ≤ f i ∧ f i ≤ 100) :
     ∃ k : Fin 50 → ℤ, k ≠ 0 ∧
       (∀ i, k i = -1 ∨ k i = 0 ∨ k i = 1) ∧
@@ -211,6 +212,9 @@ theorem exists_slow_period_fifty (f θ₀ : Fin 50 → ℝ)
     _ = 2 * Real.pi * 1 := by rw [hunit]
     _ = 2 * Real.pi := by ring
 
+@[deprecated exists_phase_displacement_le_one_turn_fifty (since := "2026-12-11")]
+alias exists_slow_period_fifty := exists_phase_displacement_le_one_turn_fifty
+
 #print axioms card_subsets
 #print axioms subsetSum_bounds
 #print axioms exists_close_pair
@@ -218,6 +222,6 @@ theorem exists_slow_period_fifty (f θ₀ : Fin 50 → ℝ)
 #print axioms sum_subsetDifference
 #print axioms exists_slow_combination
 #print axioms exists_slow_collective_phase
-#print axioms exists_slow_period_fifty
+#print axioms exists_phase_displacement_le_one_turn_fifty
 
 end Unification.SlowCombinations
