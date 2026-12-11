@@ -169,6 +169,7 @@ import Unification.ClockThermalResolution
 import Unification.ClockAliasReadout
 import Unification.ClockHarmonicHomotopy
 import Unification.CubicClockSelection
+import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeasuredSpacetime
