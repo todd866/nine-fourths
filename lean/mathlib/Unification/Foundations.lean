@@ -703,27 +703,10 @@ contrapositive, and horizon bit-budget overflow directly from the real divergenc
 Navier–Stokes vertex `Whole.resolvedVertex K` (`Whole.RecordMatch`) + Premise P (`d ≤ R.card`) +
 Landauer, **without assuming `H1.record_resolves_kolmogorov`**. -/
 
-/-- Exact cubic lower bound on `Whole.retainedCount K`: for `2 ≤ K`, `K³ / 8 ≤ Whole.retainedCount K`. -/
+/-- For every cutoff `K ≥ 2`, the retained count is at least `K ^ 3 / 8`. -/
 theorem retainedCount_ge_cube_div_eight {K : ℕ} (hK : 2 ≤ K) :
-    (K : ℝ) ^ 3 / 8 ≤ (Whole.retainedCount K : ℝ) := by
-  have h1 : K ≤ 4 * (2 * ((K - 1) / 4) + 1) := by omega
-  have h2 : K ≤ 2 * (K / 2) + 1 := by omega
-  have h3 : K ≤ 2 * (2 * (K / 2)) := by omega
-  have h12 : K * K ≤ (4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1) :=
-    Nat.mul_le_mul h1 h2
-  have h123 : K * K * K ≤
-      ((4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1)) * (2 * (2 * (K / 2))) :=
-    Nat.mul_le_mul h12 h3
-  have hnat : K ^ 3 ≤ 8 * Whole.retainedCount K := by
-    have hpow : K ^ 3 = K * K * K := by ring
-    have hrhs :
-        ((4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1)) * (2 * (2 * (K / 2))) =
-          8 * Whole.retainedCount K := by
-      unfold Whole.retainedCount
-      ring
-    linarith
-  have hreal : (K : ℝ) ^ 3 ≤ 8 * (Whole.retainedCount K : ℝ) := by exact_mod_cast hnat
-  linarith
+    (K : ℝ) ^ 3 / 8 ≤ (Whole.retainedCount K : ℝ) :=
+  Whole.retainedCount_ge_cube_div_eight hK
 
 /-- **Vertex Channel & Heat Floor:** Any finite linear cut (`d` channels) resolving the
     3D Navier–Stokes Fourier vertex `Whole.resolvedVertex K` satisfies `retainedCount K ≤ d`
