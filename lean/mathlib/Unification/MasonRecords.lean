@@ -6,13 +6,14 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Polynomial and integer radical bounds
+# Radical bounds
 
-Exponent one is sharp for radical degree in characteristic-zero polynomial abc triples.
-For positive coprime integer abc triples, every exponent at most one fails.
+Radical degree has sharp exponent one for polynomial abc in characteristic zero.
+For each real `e ≤ 1`, no `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime
+integers with `a + b = c`.
 
-The polynomial radical degree is the sum of the degrees of the distinct monic irreducible
-factors of `a*b*c`. Over an algebraically closed field this equals the number of distinct roots.
+For a nonzero polynomial, the radical degree is the sum of the degrees of its distinct monic
+irreducible factors. Over an algebraically closed field this equals the number of its distinct roots.
 For a nonzero triple with `IsCoprime a b`, `a + b + c = 0` and at least one nonconstant member,
 `poly_size_le_records` bounds the largest degree plus one by the radical degree in characteristic
 zero. The exponent-one bound in `poly_record_bound_one` includes constant triples. Over any
@@ -100,8 +101,10 @@ theorem natDegree_radical_eq_card_roots {k : Type u} [Field k] [DecidableEq k] [
   rw [hprod, natDegree_prod _ (fun r => X - C r) (fun r _ => X_sub_C_ne_zero r)]
   simp
 
-/-- Over an algebraically closed field of characteristic zero, the polynomial abc theorem
-bounds the largest degree of a nonconstant triple by the number of distinct roots minus one. -/
+/-- Over an algebraically closed field of characteristic zero, suppose `a`, `b` and `c` are nonzero,
+`a` and `b` are coprime, `a + b + c = 0`, and at least one member is nonconstant. Under these
+hypotheses of `poly_size_le_records`, the largest degree plus one is at most the number of
+distinct roots of `a * b * c`. -/
 theorem poly_size_le_distinct_roots {k : Type u} [Field k] [DecidableEq k] [CharZero k]
     [IsAlgClosed k] {a b c : k[X]} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hab : IsCoprime a b)
     (hsum : a + b + c = 0) (hnc : a.natDegree ≠ 0 ∨ b.natDegree ≠ 0 ∨ c.natDegree ≠ 0) :
@@ -217,7 +220,7 @@ theorem radical_abc_triple_zero : radical ((1 : ℤ) * abcB 0 * abcC 0) = 6 := b
   rw [radical_abc_triple, hb, radical_two_int]
   norm_num
 
-/-- **THEOREM**. The division-free form of the clock bound: `2 ^ (k + 1)` times the radical of the
+/-- For `0 < k`, `2 ^ (k + 1)` times the radical of the
 triple divides `3 * b k` in `ℤ`. -/
 theorem two_pow_mul_radical_dvd {k : ℕ} (hk : 0 < k) :
     (2 ^ (k + 1) : ℤ) * radical ((1 : ℤ) * abcB k * abcC k) ∣ 3 * abcB k := by
@@ -459,8 +462,8 @@ theorem poly_record_bound_sharp {k : Type u} [Field k] [DecidableEq k] {e : ℝ}
       linarith
     linarith
 
-/-- **THEOREM**. No constant gives `c ≤ K * rad (a b c)` for all coprime triples: exponent `1`
-has no record bound over the integers. -/
+/-- No single constant `K > 0` gives `c ≤ K rad(abc)` for all positive coprime integer triples
+with `a + b = c`. -/
 theorem not_int_record_bound_one : ¬ IntRecordBound 1 := by
   rintro ⟨K, -, hK⟩
   refine int_abc_needs_epsilon ⟨K, fun a b c ha hb hc hab hsum => ?_⟩
@@ -499,8 +502,9 @@ theorem int_record_bound_needs_positive_epsilon {ε : ℝ} (hε : ε ≤ 0) :
     ¬ IntRecordBound (1 + ε) :=
   int_record_bound_not_le_one (by linarith)
 
-/-- Exponent one is sharp for polynomial radical degree in characteristic zero. Every
-exponent at most one fails for positive coprime integer triples. -/
+/-- Exponent one is sharp for polynomial radical degree in characteristic zero. For each real
+`e ≤ 1`, no single constant `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime integer
+triples with `a + b = c`. -/
 theorem records_vs_size_contrast {k : Type u} [Field k] [DecidableEq k] [CharZero k] :
     PolyRecordBound k 1 ∧ (∀ e < 1, ¬ PolyRecordBound k e) ∧ ∀ e ≤ 1, ¬ IntRecordBound e :=
   ⟨poly_record_bound_one, fun _ he => poly_record_bound_sharp he,

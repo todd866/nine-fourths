@@ -3,14 +3,13 @@ import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Analysis.Fourier.AddCircle
 
 /-!
-# Bounded differences on product spaces
+# Finite products of probability spaces
 
-For `S = Σ cᵢ² > 0` and `k ≥ 0`, an absolute deviation of at least `k √S` from the
-mean has probability at most `2 exp (−2k²)`.
+If `F` is measurable and changing coordinate `i` alone moves it by at most `cᵢ`, then
+`P(|F − E F| ≥ k √S) ≤ 2 exp(−2k²)` for `S = Σ cᵢ² > 0` and `k ≥ 0`.
 
-Here `F` is a measurable real function on a finite product of probability spaces, and changing
-coordinate `i` alone moves `F` by at most `c i`. If `S = 0`, the function is constant and the
-probability of any positive absolute deviation is zero.
+Here `E F` is the mean of the real-valued function `F` under the product measure.
+If `S = 0`, the function is constant and the probability of any positive absolute deviation is zero.
 
 **THEOREM**. For every real `t`, `∫ exp (t (F - ∫ F)) ≤ exp (t² Σ c i² / 8)`
 (`mgf_le_of_bounded_differences`), so `F - ∫ F` is sub-Gaussian with variance proxy `Σ c i² / 4`
@@ -410,7 +409,8 @@ theorem torus_mcdiarmid {n : ℕ} {F : (Fin n → AddCircle (2 * π)) → ℝ} {
       exp (-2 * s ^ 2 / ∑ i, c i ^ 2) :=
   mcdiarmid (Ω := fun _ => AddCircle (2 * π)) hF hc hs
 
-/-- **THEOREM**. For `s ≥ 0`, the product Haar probability of `|F − ∫F| ≥ s` is at most
+/-- On the product of `n` circles of period `2π`, let `F` be measurable with bounded differences
+`c`. For `s ≥ 0`, the product Haar probability of `|F − ∫F| ≥ s` is at most
 `2 exp (−2 s² / Σ cᵢ²)`. -/
 theorem torus_mcdiarmid_abs {n : ℕ} {F : (Fin n → AddCircle (2 * π)) → ℝ} {c : Fin n → ℝ}
     (hF : Measurable F) (hc : BoundedDifferences F c) {s : ℝ} (hs : 0 ≤ s) :

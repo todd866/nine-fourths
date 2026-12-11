@@ -365,7 +365,8 @@ end Unification.ShadowFold
 `c_n ε^{n/2} ≤ edge n ε ≤ C_n ε^{n/2}` with `c_n = (√(2/n)/π)ⁿ` and `C_n = (1/√2)ⁿ`, both
 positive. The upper half, `edge_le`, holds for every `n` (including `n = 0`) and every `ε ≥ 0`.
 
-**THEOREM** `edge_one_div_tendsto_atTop`. `edge 1 ε / ε → ∞` as `ε → 0⁺`, from `edge 1 ε ≥ c_1 √ε`.
+**THEOREM** `edge_one_div_tendsto_atTop`. For `0 < ε ≤ 1`, `edge 1 ε ≥ c_1 √ε`,
+so `edge 1 ε / ε → ∞` as `ε → 0⁺`.
 
 **THEOREM** `edge_two_div_eventually_bounded`. Eventually as `ε → 0⁺`, `1/π² ≤ edge 2 ε / ε ≤ 1/2`.
 `edge_two_div_bounds` gives the same bounds for every `ε ∈ (0, 1]`.
