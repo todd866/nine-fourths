@@ -40,7 +40,6 @@ returns to the same state after a positive number of steps.
 
 **BRIDGE** (bit reset). Resetting an unbiased bit in contact with a heat bath at temperature
 `T` dissipates at least `k_B T log 2` of heat under the usual isothermal reset assumptions.
-The permutation describes the state update. Its heat dissipation depends on the implementation.
 
 ## REPORT
 
