@@ -324,6 +324,7 @@ import Unification.OneBitRecord
 import Unification.CubeHypercontractive
 import Unification.CubeConcentration
 import Unification.CubeHoeffding
+import Unification.CubeMcDiarmid
 import Unification.FlatLimit
 import Unification.AlignmentPoints
 import Unification.FareyLocks
