@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **610 files**, **15,137 theorems and lemmas**, **348,587 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **611 files**, **15,160 theorems and lemmas**, **349,088 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 394 files, 11,004 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 395 files, 11,027 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (394 files, 11,004 theorems/lemmas, 255,049 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (395 files, 11,027 theorems/lemmas, 255,549 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -386,6 +386,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Signalling/SelfOpaque.lean`](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) (36 theorems) — Self-opaque senders — Author's thesis: a high-dimensional intelligence does not know what it will do next, so a costly signal is how it becomes predictable.
 - [`Simultaneity.lean`](../lean/mathlib/Unification/Simultaneity.lean) (62 theorems) — Relativity of Simultaneity and the Absence of a Free Central Clock — Formalization of Einstein's relativity of simultaneity from the Lorentz transformation...
 - [`SliceVsContainerDelta.lean`](../lean/mathlib/Unification/SliceVsContainerDelta.lean) (40 theorems) — The Cosmological Delta: High-D Turbulence in 4D Spacetime (Container) vs. an ∞-D Whole Sliced in 4D (Slice) — This module proves three sharp mathematical separations between two ontologies:
+- [`SmallCauseLateEffect.lean`](../lean/mathlib/Unification/SmallCauseLateEffect.lean) (23 theorems) — Small causes, late effects: one clock changed by `ε` — A reading of clocks `S(t) = ∑_{p ∈ s} cos (ω_p t)`, and the same reading `S_ε` with one clock's rate changed from `ω_q` to `ω_q + ε`.
 - [`SpaceTimeSplit.lean`](../lean/mathlib/Unification/SpaceTimeSplit.lean) (52 theorems) — Packing versus unfolding: three spatial arms against one time arm — The whole is infinite-dimensional. Packed into three spatial dimensions, it concentrates and becomes locatable and lawful.
 - [`Spine/AffineRecursion.lean`](../lean/mathlib/Unification/Spine/AffineRecursion.lean) (6 theorems) — Affine Recursions on ℝ: Fixed Points, Closed Forms, and Convergence — General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
 - [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
@@ -498,7 +499,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,933 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,934 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

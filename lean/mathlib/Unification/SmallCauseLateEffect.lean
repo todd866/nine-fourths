@@ -170,12 +170,9 @@ theorem late_difference (a ε : ℝ) (ha : a ≠ 0) (hb : a + ε ≠ 0) (hc : 2 
         (if 2 * a + ε = 0 then 1 else 0) - (if ε = 0 then 1 else 0) =
       if ε = 0 then 0 else 1 := by
     by_cases hε : ε = 0
-    · rw [if_pos hε, hε, add_zero]
-      simp only [ite_eq_right h2a]
+    · simp only [hε, add_zero, ite_eq_right h2a]
       norm_num
-      exact ha
-    · rw [ite_eq_right hε]
-      simp only [ite_eq_right hε, ite_eq_right h2a, ite_eq_right h2b, ite_eq_right hc]
+    · simp only [ite_eq_right hε, ite_eq_right h2a, ite_eq_right h2b, ite_eq_right hc]
       norm_num
   rw [hval] at h
   exact h
@@ -205,7 +202,7 @@ theorem late_difference_discontinuous (a : ℝ) (ha : a ≠ 0) :
     have hb0 : a + 0 ≠ 0 := by simpa using ha
     have hc0 : 2 * a + 0 ≠ 0 := by simpa using mul_ne_zero two_ne_zero ha
     have h := late_difference a 0 ha hb0 hc0
-    rw [if_pos (rfl : (0 : ℝ) = 0)] at h
+    rw [ite_eq_left (rfl : (0 : ℝ) = 0)] at h
     unfold φ
     exact h.limUnder_eq
   have hnear : ∀ᶠ ε in 𝓝[≠] (0 : ℝ), φ ε = 1 := by
@@ -224,7 +221,7 @@ theorem late_difference_discontinuous (a : ℝ) (ha : a ≠ 0) :
       rw [this, norm_neg, Real.norm_eq_abs, abs_mul, abs_of_pos two_pos] at hε
       nlinarith [abs_nonneg a, abs_pos.mpr ha]
     have hlim := late_difference a ε ha hb hc
-    rw [if_neg hne] at hlim
+    rw [ite_eq_right hne] at hlim
     simpa using hlim.limUnder_eq
   unfold ContinuousAt at hcont
   have hto0 : Tendsto φ (𝓝[≠] (0 : ℝ)) (𝓝 0) := by
@@ -254,7 +251,7 @@ theorem decorrelation_time_unbounded (a T₀ : ℝ) :
   have hB : (0 : ℝ) < B := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   filter_upwards [nhdsWithin_le_nhds (Ioo_mem_nhds (neg_lt_zero.mpr (inv_pos.mpr hB))
       (inv_pos.mpr hB))] with ε hε t ht
-  have habs : |ε| < B⁻¹ := abs_lt.mpr hε
+  have habs : |ε| < B⁻¹ := abs_lt.mpr (Set.mem_Ioo.mp hε)
   obtain ⟨ht0, htT⟩ := ht
   by_cases hT : T₀ < 0
   · linarith
@@ -474,8 +471,9 @@ end Unification.SmallCauseLateEffect
 /-!
 ## REPORT
 
-The WIP draft was finished in place: the statements were kept and the proofs that did not close
-were rewritten. Nothing was restarted from an empty file.
+The WIP draft was finished in place. The statements were kept. Two proof steps that did not
+type-check were repaired: the `ε = 0` arithmetic in `late_difference`, and the neighbourhood
+membership in `decorrelation_time_unbounded`. Nothing was restarted from an empty file.
 
 * `late_difference`: as requested, for `a ≠ 0`, `a + ε ≠ 0` and `2 a + ε ≠ 0` (that is,
   `a ≠ -(a + ε)`). The value is `1` when `ε ≠ 0` and `0` when `ε = 0`.
@@ -498,5 +496,5 @@ were rewritten. Nothing was restarted from an empty file.
   `ε ≠ -log q`, which is `a + ε ≠ 0` from `late_difference`. No independence of the other prime
   clocks is used.
 
-`#print axioms` on the theorems shows only the standard quotient axioms.
+`#print axioms` on the theorems shows only `propext`, `Classical.choice` and `Quot.sound`.
 -/
