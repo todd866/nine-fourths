@@ -16,12 +16,11 @@ Finite-support characters separate points of the product of all prime circles. T
 time averages converge uniformly in the starting phase, giving Haar averages for every
 continuous reading and density of every forward tail.
 
-The sibling module `SlowCombinations` treats ordinary subset-sum pigeonholing.
-Counting the subsets in a Hamming ball also controls how many clocks participate:
-among `8q` primes, some signed combination uses at least `q` of them and needs
-at least `(π-δ) 2^q / L` time to enter the opposite arc, for `L` the sum of
-the prime logarithms. A lower bound on linear forms for a fixed prime family
-gives a conditional upper bound on the same first visit.
+Let `q > 0` and let `s` be a finite set of at least `8q` primes. For `0 ≤ δ < π`,
+a Hamming ball count gives a signed combination using at least `q` primes in `s`
+whose first visit from phase zero to the closed arc of radius `δ` about `π` takes
+at least `(π - δ) 2^q / L` time, where `L = ∑ p ∈ s, log p`. A lower bound on
+linear forms for a fixed prime family gives a conditional upper bound on the same first visit.
 -/
 
 namespace Unification.TimeInfiniteD
@@ -306,7 +305,8 @@ private theorem dist_to_antipode_neg (x : Phase) :
     rw [← AddCircle.coe_add, ← two_mul, AddCircle.coe_period]
   simpa only [h] using dist_neg_neg x (Real.pi : Phase)
 
-/-- The first visit is attained at the nearer endpoint of the arc, for either sign of frequency. -/
+/-- Starting at phase zero with frequency `w ≠ 0`, the first visit to the closed arc
+of radius `0 ≤ δ < π` about `π` occurs at time `(π - δ) / |w|`. -/
 theorem firstOpposite_isLeast {w δ : ℝ} (hw : w ≠ 0) (hδ : 0 ≤ δ) (hπ : δ < Real.pi) :
     IsLeast (oppositeVisits w δ) ((Real.pi - δ) / |w|) := by
   have hab := abs_pos.mpr hw
@@ -349,9 +349,10 @@ private theorem combinationPhase_flow (k : Nat.Primes →₀ ℤ) (t : ℝ) :
   congr 1
   ring
 
-/-- A simultaneous visit to a target with opposite combination phase is delayed by
-the same first time. Each coordinate may miss by `ε` provided the weighted sum of
-those tolerances is at most `δ`. -/
+/-- Suppose a nonzero combination has phase `π` at the target and `0 ≤ δ < π`.
+Consider a nonnegative visit time when every coordinate in `k.support` is within `ε`
+of its target and the sum of these tolerances weighted by `|k p|` is at most `δ`.
+Any such visit occurs no earlier than the combination’s first opposite-arc visit. -/
 theorem simultaneous_opposite_time {k : Nat.Primes →₀ ℤ} (hk : k ≠ 0) {y : PrimeTorus}
     (hy : combinationPhase k y = (Real.pi : Phase)) {t ε δ : ℝ} (ht : 0 ≤ t)
     (hδ : 0 ≤ δ) (hπ : δ < Real.pi) (hε : (∑ p ∈ k.support, ‖k p‖) * ε ≤ δ)
@@ -497,8 +498,10 @@ private theorem gap_of_bin_count (s : Finset Nat.Primes) {r m : ℕ}
     change |logWidth u.val - logWidth v.val| ≤ d
     exact abs_le.mpr ⟨by linarith, by linarith⟩
 
-/-- The sharp bin count is `(2^n-1) / B` in natural-number division, equivalently
-`ceil (2^n / B) - 1` for the Hamming ball size `B`. -/
+/-- For `n = s.card`, `0 < r ≤ n`, and `B = ballSize n r`, take the largest bin count allowed by the
+pigeonhole condition `m * B < 2^n`, namely `m = (2^n - 1) / B` in natural-number
+division. Some signed unit combination uses at least `r` primes in `s` and has
+absolute frequency in `(0, logWidth s / m]`. -/
 theorem exists_large_support_small_prime_gap (s : Finset Nat.Primes) {r : ℕ}
     (hr : 0 < r) (hrn : r ≤ s.card) :
     let m := (2 ^ s.card - 1) / ballSize s.card r
@@ -542,9 +545,10 @@ private theorem exponential_bin_count {q : ℕ} (hq : 0 < q) :
       simp only [pow_mul, ← mul_pow]
       exact Nat.pow_lt_pow_left (by decide) hq.ne'
 
-/-- Among at least `8q` prime clocks, some signed unit combination uses at least `q` clocks
-and takes at least `(π-δ) 2^q / L` time to reach the opposite arc, where `L` is
-the sum of their logarithms. -/
+/-- Let `q > 0`, let `s` contain at least `8q` primes, and let `0 ≤ δ < π`.
+Some signed unit combination uses at least `q` primes in `s`. Starting at phase zero,
+it takes at least `(π - δ) 2^q / L` time to come within `δ` of `π`, where
+`L = ∑ p ∈ s, log p` sums over the entire input family. -/
 theorem exists_exponential_firstOpposite (s : Finset Nat.Primes) {q : ℕ} (hq : 0 < q)
     (hn : 8*q ≤ s.card) {δ : ℝ} (hδ : 0 ≤ δ) (hπ : δ < Real.pi) :
     ∃ k : Nat.Primes →₀ ℤ, k.support ⊆ s ∧ q ≤ k.support.card ∧
