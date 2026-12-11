@@ -45,11 +45,12 @@ vanishing mixed moments.
   kernel `(3/4, 1/4, 0, 0)` and fixed even-row selection each decrease centered sample-covariance
   PR on one input and increase it on another.
 - Under the split-half model's vanishing mixed-moment assumptions, the expected cross-half
-  outer product equals `E[SSᵀ]`. Averaging over times with a common underlying law and shared
-  second moment preserves this expectation. Along a fixed unit eigenvector of `E[SSᵀ]`, the
-  expected product of the projections equals its eigenvalue. A zero shared component gives
-  expectation zero. The expected squared half-one projection equals the sum of shared and
-  non-shared projected second moments (`SplitHalfModel.expect_withinVar_eq_shared_add_nonShared`).
+  outer product equals `E[SSᵀ]`. Averaging over a positive number of split-half models with a
+  common law and the same shared second moment preserves this expectation. Along a fixed unit
+  eigenvector of `E[SSᵀ]`, the expected product of the projections equals its eigenvalue.
+  A zero shared component gives expectation zero. The expected squared half-one projection
+  equals the sum of shared and non-shared projected second moments
+  (`SplitHalfModel.expect_withinVar_eq_shared_add_nonShared`).
 - Conjugate-symmetric unit multipliers preserve power and circular autocorrelation. Shared
   phases preserve cross-spectrum at every bin and circular cross-correlation at every lag
   (`shared_phaseSurrogate_preserves_cross`). Independent uniform draws from the `M`th roots of unity for `M ≥ 2` give zero

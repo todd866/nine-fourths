@@ -10,8 +10,10 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 For positive `a, Ωm₀` and `0 ≤ ε < 3(1 − Ωm₀)`, the model matter fractions have ratio
 `1 - ε/3`. Their ordering for positive `ε` gives a strict
 comparison of Riccati growth rates for solutions with a common continuous coefficient
-and ordered initial values. Comparing logarithmic derivatives then orders positive
-amplitudes. For constant `ε`, the matter deficit also satisfies an algebraic identity.
+and ordered initial values. For positive differentiable amplitudes on `[x₀, x₁]` with
+`δ_s(x₀) ≤ δ_g(x₀)`, a strictly smaller logarithmic derivative for `δ_s` than for `δ_g`
+on `(x₀, x₁]` implies `δ_s < δ_g` on that interval. For constant `ε`, the matter deficit
+also satisfies an algebraic identity.
 
 For a sign-invariant probability measure with zero singular mass, the filament and node
 probabilities sum to one half. The local CPL theorem assumes that the prescribed fraction
