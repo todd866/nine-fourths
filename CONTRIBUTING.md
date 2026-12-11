@@ -52,7 +52,7 @@ A clean build and a clean axiom audit show that a proof is correct, not that it 
 - a biological or physical reading is labelled as a reading, not as what the theorem proves;
 - the README and catalogue lines match the statement.
 
-Fix the prose, or rename with a `@[deprecated] alias` for the old name. Prove a stronger statement only where it is cheap. Say in the pull request that the check was done, and by whom. In December 2026 a review of the merged modules found most of them overstating what their proofs show.
+Fix the prose, or rename with a `@[deprecated] alias` for the old name. Prove a stronger statement only where it is cheap. Say in the pull request that the check was done.
 
 A contributor working on a new Lean module can own its proof and local audit. If two branches need the same import root or verifier, name the contributor who will integrate those lines and run the combined audit. For mirrored sources, agree which checkout owns the edit and name the commit to import. Review the file-level diff on the receiving side before bringing it across.
 
