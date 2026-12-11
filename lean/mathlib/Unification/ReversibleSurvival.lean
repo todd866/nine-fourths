@@ -9,16 +9,14 @@ import Mathlib.Topology.MetricSpace.HausdorffDistance
 /-!
 # Recurrence and arithmetic locks
 
-Conservative recurrence bounds attracting basins. On the circle, coprime rotations close
-after exactly one denominator, while Diophantine bounds constrain approximate locks.
+For a conservative map, the basin outside a closed target is null in a second-countable
+metric space with measurable opens. Rational approximation bounds constrain lock denominators.
 
-**BRIDGE**. Liouville's theorem on phase volume and Poincaré recurrence motivate the
-measure-theoretic statements. KAM theory (Kolmogorov, Arnold, Moser) and Greene's
-golden-mean criterion (1979) concern persistence under perturbation.
-
-**THESIS**. In a reversible substrate nothing settles, so structure that survives coupling
-can only be held by arithmetic: exact coprime locks or ratios as far from every fraction
-as possible, with the golden ratio the most durable.
+**CONJECTURE**. Consider the standard map on the cylinder with angle x modulo 1 and real
+momentum y. One step sets y′ = y + K sin(2πx)/(2π) and x′ = x + y′ modulo 1.
+As K increases from zero, we conjecture that the invariant circle of rotation number φ − 1
+persists at least as far as that of any other irrational rotation number. The theorems
+below give arithmetic bounds for a fixed frequency. Persistence for this map remains open here.
 -/
 
 namespace Unification.ReversibleSurvival
@@ -28,7 +26,7 @@ open scoped Topology goldenRatio
 
 /-- **THEOREM**. A forward-invariant measurable set loses zero measure under a reversible
 measure-preserving step on a finite measure space. -/
-theorem no_attractor {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
+theorem measure_sdiff_image_eq_zero {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
     (T : X ≃ᵐ X) (hT : MeasurePreserving T μ μ) {U : Set X} (hU : MeasurableSet U)
     (hsub : T '' U ⊆ U) : μ (U \ T '' U) = 0 := by
   have heq := hT.measure_preimage_equiv (T '' U)
@@ -36,7 +34,11 @@ theorem no_attractor {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteM
   rw [measure_sdiff hsub ((T.measurableSet_image.mpr hU).nullMeasurableSet)
     (measure_ne_top _ _), ← heq, tsub_self]
 
-/-- **THEOREM**. Almost every point of a measurable set returns at arbitrarily large times. -/
+@[deprecated measure_sdiff_image_eq_zero (since := "2026-12-11")]
+alias no_attractor := measure_sdiff_image_eq_zero
+
+/-- **THEOREM**. Under a measure-preserving map on a finite measure space, almost every
+point of a measurable set returns to that set at arbitrarily large times. -/
 theorem recurrence {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
     {T : X → X} (hT : MeasurePreserving T μ μ) {U : Set X} (hU : MeasurableSet U) :
     ∀ᵐ x ∂μ, x ∈ U → ∃ᶠ n in atTop, T^[n] x ∈ U :=
@@ -47,9 +49,10 @@ empty target an empty basin as well. -/
 def basin {X : Type*} [MetricSpace X] (T : X → X) (A : Set X) : Set X :=
   {x | Tendsto (fun n : ℕ => Metric.infEDist (T^[n] x) A) atTop (𝓝 0)}
 
-/-- **THEOREM**. Almost every point attracted to a closed target already belongs to it.
-Finite invariant measure implies conservativity. On the infinite area plane,
-`(x,y) ↦ (x/2,2y)` preserves area yet attracts every point to the noncompact y-axis. -/
+/-- **THEOREM**. For a conservative map on a second-countable metric space with measurable
+open sets, the part of a closed target's basin outside the target has measure zero.
+On the infinite-area plane, the reversible map `(x,y) ↦ (x/2,2y)` preserves area yet
+attracts every point to the y-axis. -/
 theorem no_attracting_basin {X : Type*} [MetricSpace X] [SecondCountableTopology X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {T : X → X}
     (hT : Conservative T μ) {A : Set X} (hA : IsClosed A) : μ (basin T A \ A) = 0 := by
@@ -62,7 +65,8 @@ theorem no_attracting_basin {X : Type*} [MetricSpace X] [SecondCountableTopology
   exact tendsto_nhds_unique (Metric.continuous_infEDist.continuousAt.tendsto.comp hlim)
     (hbasin.comp hs.tendsto_atTop)
 
-/-- **THEOREM**. A closed forward-invariant target agrees almost everywhere with its basin. -/
+/-- **THEOREM**. For a conservative map on a second-countable metric space with measurable
+open sets, a closed forward-invariant target agrees almost everywhere with its basin. -/
 theorem basin_ae_eq_of_invariant {X : Type*} [MetricSpace X] [SecondCountableTopology X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {T : X → X}
     (hT : Conservative T μ) {A : Set X} (hA : IsClosed A) (hinv : MapsTo T A A) :
@@ -118,7 +122,8 @@ private theorem bound_at_lock {α c ε : ℝ} {p q : ℤ} (hε : 0 < ε) (h : Lo
   field_simp at hlt
   exact (div_lt_iff₀ hε).mpr (by linarith)
 
-/-- **THEOREM**. A lower bound c/q² and a lock at tolerance ε imply q > c/ε. -/
+/-- **THEOREM**. Suppose |α − p/q| ≥ c/q² for every integer p and every positive integer q.
+For ε > 0, any lock |α − p/q| < ε/q with positive denominator satisfies q > c/ε. -/
 theorem lock_denominator_bound {α c ε : ℝ} (hε : 0 < ε) (hbad : BadlyApproximableWith α c)
     {p q : ℤ} (h : Locked α ε p q) : c / ε < q :=
   bound_at_lock hε h (hbad p q h.1)
@@ -194,14 +199,18 @@ theorem liouville_locks_cheaply {α : ℝ} (hα : Liouville α) {ε : ℝ} (hε 
   field_simp at hlarge ⊢
   linarith
 
-/-- **THEOREM**. The displacement at every step is the original pair of angles,
-and all iterates preserve distances for every frequency pair. -/
-theorem uncoupled_any_ratio_persists (ω : AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) (n : ℕ) :
+/-- **THEOREM**. For the fixed translation x ↦ x + ω on the product of two unit circles,
+every step has displacement ω and every iterate is an isometry. -/
+theorem translation_constant_increment_and_isometry (ω : AddCircle (1 : ℝ) × AddCircle (1 : ℝ))
+    (n : ℕ) :
     (∀ x, (· + ω)^[n+1] x - (· + ω)^[n] x = ω) ∧ Isometry (· + ω)^[n] := by
   constructor
   · intro x
     simp [add_assoc]
   · simpa only [add_right_iterate] using isometry_add_right (n • ω)
+
+@[deprecated translation_constant_increment_and_isometry (since := "2026-12-11")]
+alias uncoupled_any_ratio_persists := translation_constant_increment_and_isometry
 
 /-- **THEOREM**. The coordinate at a prime of a positive natural is its factorization exponent. -/
 private theorem prime_coordinate {r : ℕ} (hr : r.Prime) (n : ℕ) :
@@ -231,9 +240,9 @@ private theorem composite_coordinates (m n : ℤ) :
 
 /-- **THEOREM**. The positive-rational subgroup generated by 6 and 10 has two
 rationally independent generator logarithms and contains no prime.
-**BRIDGE**. A completely additive rate on multiplication is determined by its values
-at primes. With monotonicity, `Unification.PrimeRateForced.record_forced_log` in
-the pulse library identifies the rate as a multiple of the logarithm. -/
+**BRIDGE**. On the positive integers, a completely additive rate is determined by its
+values at primes. If it is also monotone there, `Unification.PrimeRateForced.record_forced_log`
+gives a constant c ≥ 0 such that E n = c * log n for every positive integer n. -/
 theorem composite_basis :
     LinearIndependent ℚ ![Real.log 6, Real.log 10] ∧
       ∀ (p : ℕ) (hp : p.Prime), (⟨(p : ℚ), by exact_mod_cast hp.pos⟩ : {x : ℚ // 0 < x}) ∉
@@ -277,7 +286,7 @@ theorem composite_basis :
     simp [h3, h5] at he
     exact hp.ne_one (by exact_mod_cast he.symm)
 
-#print axioms no_attractor
+#print axioms measure_sdiff_image_eq_zero
 #print axioms recurrence
 #print axioms no_attracting_basin
 #print axioms basin_ae_eq_of_invariant
@@ -288,7 +297,7 @@ theorem composite_basis :
 #print axioms golden_uniform_counterexample
 #print axioms hurwitz_extremality
 #print axioms liouville_locks_cheaply
-#print axioms uncoupled_any_ratio_persists
+#print axioms translation_constant_increment_and_isometry
 #print axioms composite_basis
 
 end Unification.ReversibleSurvival
@@ -296,16 +305,15 @@ end Unification.ReversibleSurvival
 /-!
 ## REPORT
 
-* At p/q = 2/1 the golden error is (3 − √5)/2 < 2/5 < 1/√5. Hurwitz sharpness
-  gives finitely many exceptional pairs for each smaller coefficient. The uniform
-  Farey estimate uses 1/(1 + √5). The sharp universal assertion concerns infinitely
-  many upper approximations to each irrational. Individual badly approximable numbers
-  need not share a positive uniform lower coefficient.
+* At p/q = 2/1 the golden error is (3 − √5)/2 < 2/5 < 1/√5. For each c < 1/√5,
+  the golden lock bound q > c/ε holds outside a finite set of pairs for every ε > 0.
+  The uniform bound uses c = 1/(1 + √5). By `hurwitz_extremality`, every irrational
+  has infinitely many reduced fractions p/q with absolute error below 1/(√5 q²).
 * A closed target can contain points that leave and never approach it. Swapping two
   points with counting measure gives a singleton target with empty basin.
   Conservativity suffices for the outer difference to be null. Forward invariance
   gives equality almost everywhere. Neither conclusion requires full support.
 * Translating the first angle by a nonzero increment moves each vertical circle to
   another circle. Pairwise orbit distances and the two one-step increments are conserved.
-  The module assumes no coupling law and proves no classification for coupled maps.
+  The standard map in the conjecture introduces a kick that depends on the angle.
 -/
