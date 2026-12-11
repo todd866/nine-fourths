@@ -330,5 +330,7 @@ import Unification.OneBitRecord
 import Unification.AlignmentPoints
 import Unification.FareyLocks
 import Unification.SelfPrediction
+import Unification.TimeLineHull
+import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.SolenoidDensity
