@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **634 files**, **15,786 theorems and lemmas**, **359,733 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **635 files**, **15,790 theorems and lemmas**, **359,805 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 418 files, 11,653 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 419 files, 11,657 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (418 files, 11,653 theorems/lemmas, 266,170 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (419 files, 11,657 theorems/lemmas, 266,241 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -215,6 +215,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`EntanglementEquilibrium.lean`](../lean/mathlib/Unification/EntanglementEquilibrium.lean) (38 theorems) — Entanglement equilibrium (Jacobson 2016) — Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument (T. Jacobson, Phys. Rev. Lett.
 - [`EntanglementSharedStructure.lean`](../lean/mathlib/Unification/EntanglementSharedStructure.lean) (69 theorems) — Entanglement as Shared High-Dimensional Structure (Cut-Relativity, Registration Fragility, and Goldilocks Coupling) — Formalizes entanglement as shared high-dimensional structure: - Whether a fixed state is...
 - [`EntropyCertificate.lean`](../lean/mathlib/Unification/EntropyCertificate.lean) (33 theorems) — The integer certificate for the conditional converse — A step of a dynamics is recorded as a table of natural-number masses `n a z`: `a` is a finite past word, `z` the next joint label, `n a z` the mass of the...
+- [`EntropyCertificateFeedback.lean`](../lean/mathlib/Unification/EntropyCertificateFeedback.lean) (4 theorems) — Conditional entropy of a count table — Normalizing the table gives a joint distribution on labels and rows. The integer certificate bounds the difference between joint and row entropy, measured in bits.
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
@@ -522,7 +523,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,958 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,959 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
