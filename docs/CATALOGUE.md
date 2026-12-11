@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **634 files**, **15,786 theorems and lemmas**, **359,733 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **634 files**, **15,787 theorems and lemmas**, **359,759 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 418 files, 11,653 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 418 files, 11,654 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (418 files, 11,653 theorems/lemmas, 266,170 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (418 files, 11,654 theorems/lemmas, 266,196 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -429,7 +429,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThermalHistory/Support.lean`](../lean/mathlib/Unification/ThermalHistory/Support.lean) (5 theorems) — Support module.
 - [`ThermalHistory/TwoPulses.lean`](../lean/mathlib/Unification/ThermalHistory/TwoPulses.lean) (14 theorems) — Two pressure impulses on a two-fluid growing perturbation — Density at one observation time need not determine relative velocity even when the entire signed density transfer is known at all wavenumbers.
 - [`ThermalHistory.lean`](../lean/mathlib/Unification/ThermalHistory.lean) — Formal components of the inverse problem for pressure histories of baryons and cold matter. The manuscript gives the physical Green functions and the analytic-continuation argument.
-- [`ThermalRotorTick.lean`](../lean/mathlib/Unification/ThermalRotorTick.lean) (15 theorems) — Rephasing of the thermal planar rotor — The unit angular shift connects state n to state n+1 in the rotor with energy ε n². Its dimensionless transition phase is recorded using x=t/τ, where τ=πℏ/ε.
+- [`ThermalRotorTick.lean`](../lean/mathlib/Unification/ThermalRotorTick.lean) (16 theorems) — Rephasing of the thermal planar rotor — The unit angular shift connects state n to state n+1 in the rotor with energy ε n². Its dimensionless transition phase is recorded using x=t/τ, where τ=πℏ/ε.
 - [`ThermalTime.lean`](../lean/mathlib/Unification/ThermalTime.lean) (40 theorems) — Thermal time and the Tolman–Ehrenfest law — Connes and Rovelli (1994) propose that the statistical state of a system fixes its time flow: the thermal time of a state is the modular flow of that state.
 - [`ThermalTraceRigidity.lean`](../lean/mathlib/Unification/ThermalTraceRigidity.lean) (11 theorems) — Integer trace weights and the charge lattice — The input is the real positive-type Gram kernel of signed charge multiplicities.
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
