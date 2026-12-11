@@ -41,7 +41,8 @@ private theorem denominator_ne {γ : ℝ} (hγ : 0 < γ) (Ω k : ℝ) :
 theorem gain_ne {γ : ℝ} (hγ : 0 < γ) (Ω k : ℝ) : gain γ Ω k ≠ 0 :=
   inv_ne_zero (denominator_ne hγ Ω k)
 
-private theorem tone_hasDerivAt (k t : ℝ) :
+/-- The time derivative of the frequency-`k` tone is the tone times `k * I`. -/
+theorem tone_hasDerivAt (k t : ℝ) :
     HasDerivAt (tone k) (tone k t * ((k : ℂ) * I)) t := by
   have h : HasDerivAt (fun u : ℝ => (u : ℂ)) 1 t := by
     simpa using (hasDerivAt_id t).ofReal_comp
@@ -55,7 +56,9 @@ theorem third_tone (t : ℝ) : tone 3 t = (tone 1 t) ^ 3 := by
   push_cast
   ring
 
-private theorem gain_cancels {γ : ℝ} (hγ : 0 < γ) (Ω k : ℝ) :
+/-- For positive linewidth, the gain times the sum of the mode frequency times `I`
+and the decay rate equals one. -/
+theorem gain_cancels {γ : ℝ} (hγ : 0 < γ) (Ω k : ℝ) :
     gain γ Ω k * (((k : ℂ) * I) + rate γ Ω) = 1 := by
   have h : (k : ℂ) * I + rate γ Ω = (γ : ℂ) + ((k - Ω : ℝ) : ℂ) * I := by
     simp only [rate, ofReal_sub]
