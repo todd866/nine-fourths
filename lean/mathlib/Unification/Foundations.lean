@@ -199,6 +199,21 @@ theorem kolmogorov_weyl_modeCount_eq_nine_fourths
     norm_num
   exact ⟨hratio, hmode, hmode.trans (Turbulence.recordCellsOfRe_eq_rpow hRe_pos).symm⟩
 
+/-- For positive `c`, the retained count at the floored cutoff divided by the
+three-dimensional Weyl count `recordCellsOfRe R` tends to `c³ / 2` as `R → ∞`. -/
+theorem retainedCount_div_recordCellsOfRe_tendsto (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun R => (Whole.retainedCount (Whole.k41Cutoff c R) : ℝ) /
+      Turbulence.recordCellsOfRe R) atTop (𝓝 (c^3 / 2)) := by
+  have h := Whole.k41_cutoff_power_limit c hc _ _ Whole.record_count_limits.1
+  rw [show c^3 / 2 = (1/2 : ℝ) * c^3 by ring]
+  apply Tendsto.congr' _ h
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
+  have band := kolmogorov_weyl_modeCount_eq_nine_fourths hR zero_lt_one zero_lt_one
+  have denom : Turbulence.recordCellsOfRe R = R^(9/4 : ℝ) := by
+    simpa only [Real.one_rpow, mul_one, div_one] using band.2.2.symm.trans band.2.1
+  simp only [denom]
+
+
 /-- **Hyperviscous Weyl Exponent Match:** Generalizing `β₂ = 2 α` (`α > 1/3`) in `d`
     dimensions yields the exact exponent `Turbulence.cellExp d α` from `Unification.Turbulence`. -/
 theorem hyperviscous_weyl_matches_turbulence (d : ℕ) {α : ℚ} (hα : (1 : ℚ) / 3 < α) :
@@ -919,6 +934,7 @@ end Unification.Foundations
 #print axioms Unification.Foundations.rateBalance_cutoff_pos
 #print axioms Unification.Foundations.rateBalance_cutoff_iff
 #print axioms Unification.Foundations.rateBalance_weyl_modeCount
+#print axioms Unification.Foundations.retainedCount_div_recordCellsOfRe_tendsto
 #print axioms Unification.Foundations.kolmogorov_weyl_modeCount_eq_nine_fourths
 #print axioms Unification.Foundations.hyperviscous_weyl_matches_turbulence
 #print axioms Unification.Foundations.ckn_weyl_modeCount_and_vacuum_density
