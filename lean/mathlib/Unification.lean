@@ -341,6 +341,7 @@ import Unification.FlatLimit
 import Unification.AlignmentPoints
 import Unification.FareyLocks
 import Unification.Hurwitz
+import Unification.ReversibleSurvival
 import Unification.SelfPrediction
 import Unification.ShadowFold
 import Unification.TimeLineHull
