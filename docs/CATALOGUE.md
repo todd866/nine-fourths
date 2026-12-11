@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **635 files**, **15,788 theorems and lemmas**, **359,785 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **636 files**, **15,796 theorems and lemmas**, **359,874 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 419 files, 11,655 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 420 files, 11,663 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (419 files, 11,655 theorems/lemmas, 266,221 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (420 files, 11,663 theorems/lemmas, 266,309 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -253,7 +253,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (42 theorems) — MRI Spin Echoes, Irreversible `T₂` Records, and Multiple-Quantum Coherence Tensor Order (`Unification.MRIEcho`) — Extends `Unification.EchoRecord` with concrete NMR/MRI measurement-machine physics for a...
 - [`MasonRecords.lean`](../lean/mathlib/Unification/MasonRecords.lean) (28 theorems) — Size against record clocks: polynomial abc holds exactly, integer abc needs its epsilon — A size is a degree over a field and a magnitude over the integers.
 - [`MeasuredSpacetime.lean`](../lean/mathlib/Unification/MeasuredSpacetime.lean) (31 theorems) — Thermodynamics of measurement — Jacobson (1995) calls the local-Rindler argument the thermodynamics of spacetime.
-- [`MeasurementAsErasure.lean`](../lean/mathlib/Unification/MeasurementAsErasure.lean) (95 theorems) — Measurement as Erasure (Finite-Dimensional Block-Diagonalisation Cut) — Formalizes finite-dimensional quantum measurement as block-diagonalisation erasure at a cut...
+- [`MeasurementAsErasure.lean`](../lean/mathlib/Unification/MeasurementAsErasure.lean) (97 theorems) — Measurement as Erasure (Finite-Dimensional Block-Diagonalisation Cut) — Formalizes finite-dimensional quantum measurement as block-diagonalisation erasure at a cut...
 - [`MeasurementCentre.lean`](../lean/mathlib/Unification/MeasurementCentre.lean) (78 theorems) — What measurement is, as matrix math — Reading (Ian Todd, 4 Dec 2026: "Which tells you something about what measurement *is* in terms of high and variably dimensional matrix math").
 - [`MeshBridge.lean`](../lean/mathlib/Unification/MeshBridge.lean) (71 theorems) — 3-Space Mesh Packing Law and the Kolmogorov Turbulence Bridge — This module connects Quentin F.
 - [`Metatime.lean`](../lean/mathlib/Unification/Metatime.lean) (24 theorems) — Change and Intrinsic Arrow Upstream of Records (Metatime) — A completed write has an integer index. The real argument of a trajectory labels its states before any writes are counted.
@@ -291,7 +291,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OrbitStability.lean`](../lean/mathlib/Unification/OrbitStability.lean) (22 theorems) — Orbital stability of a Gauss-law force, by dimension — In `d` spatial dimensions the field of a point source falls off as `r ^ (1 - d)` by Gauss's law, which gives an attractive central force...
 - [`OrderFinding.lean`](../lean/mathlib/Unification/OrderFinding.lean) (26 theorems) — Order finding in the clock-and-shift algebra — This module formalises order finding as an operation on the clock-and-shift algebra, together with its cost.
 - [`OrderParameter.lean`](../lean/mathlib/Unification/OrderParameter.lean) (5 theorems) — The Kuramoto order parameter — Reading. The order parameter measures how much of the population keeps one shared clock. At `r = 1` the phases give one shared clock record.
-- [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (88 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
+- [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (90 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
 - [`PeriodicWaveComparison.lean`](../lean/mathlib/Unification/PeriodicWaveComparison.lean) (8 theorems) — Traveling waves on a ring of circumference (2π) — At speed one, signed Fourier mode `m` has temporal angular frequency `-m` and returns after a traversal.
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
 - [`PhaseSlipPeriod.lean`](../lean/mathlib/Unification/PhaseSlipPeriod.lean) (7 theorems) — The phase-slip period — In the positive-drift regime of the Adler phase equation, the time per unit phase is the reciprocal phase velocity. Integrating it over a full turn gives the slip period.
@@ -331,6 +331,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Quantum/Dynamics.lean`](../lean/mathlib/Unification/Quantum/Dynamics.lean) (20 theorems) — Finite torus quantisation and matrix dynamics — We use the finite clock and cyclic shift of the Zeitlin torus as the chosen model. Their matrix entries determine the commutator.
 - [`Quantum/Effects.lean`](../lean/mathlib/Unification/Quantum/Effects.lean) (9 theorems) — Busch's finite-dimensional effect theorem. The probability is defined only on the order interval between zero and the identity. Its range supplies nonnegativity.
 - [`Quantum/Entanglement.lean`](../lean/mathlib/Unification/Quantum/Entanglement.lean) (11 theorems) — Entanglement across cuts — A bipartite vector has a coefficient matrix in the product basis. Its left reduced density matrix is the Gram matrix of the coefficient rows.
+- [`Quantum/PartialTrace.lean`](../lean/mathlib/Unification/Quantum/PartialTrace.lean) (4 theorems) — Partial traces of finite bipartite matrices — Tracing out either factor preserves the trace and positive semidefiniteness.
 - [`Quantum/Preparation.lean`](../lean/mathlib/Unification/Quantum/Preparation.lean) (5 theorems) — A preparation from H1. On a finite complex slice space with its given inner product, choose the squared separating-test operator and normalize it by its trace. H1 supplies the nonzero denominator.
 - [`Quantum/Records.lean`](../lean/mathlib/Unification/Quantum/Records.lean) (13 theorems) — Polynomial records of the clock torus — The variables are complex entries of a finite labelled family of matrices. The polynomials are ordinary complex polynomials in those entries.
 - [`Quantum/Scale.lean`](../lean/mathlib/Unification/Quantum/Scale.lean) (3 theorems) — The matrix side that fits a K41 record — We can choose the side of the Weyl truncation to equal the largest matrix side admitted by the library's record restriction.
@@ -523,7 +524,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,959 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,960 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

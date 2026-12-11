@@ -106,6 +106,7 @@ import Unification.Physlib.Upstream
 import Unification.OmegaMoves
 import Unification.CenteredKernel
 import Unification.ZeitlinExcess
+import Unification.Quantum.PartialTrace
 import Unification.Quantum.TomographyUncertainty
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus
