@@ -343,5 +343,6 @@ import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
+import Unification.Bridges.ShatteringConcentration
 import Unification.MasonRecords
 import Unification.PrimeRooted
