@@ -1,10 +1,13 @@
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Algebra.Order.SuccPred
 import Mathlib.Algebra.Order.ToIntervalMod
+import Mathlib.Analysis.Complex.Arg
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -17,79 +20,33 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Covering.FundamentalGroupCircle
+import Mathlib.Topology.Subpath
 
 /-!
-# Codimension two carries an integer
+# Discrete phase winding and the rectangular Stokes formula
 
-A discrete closed phase path has integer winding, unchanged by a small reversible perturbation.
-On the integer lattice the vorticity of a plaquette is an integer, and the vorticities in a
-rectangle sum to the winding of its boundary once interior edges miss the branch cut. A closed
-polygon in `ℝ³` links the `z`-axis by the winding of its `(x, y)` argument. In `ℝ⁴` the circle
-`(cos t, sin t, 0, 0)` around the line `{x = y = w = 0}` contracts by an explicit homotopy that
-misses the line.
+Closed discrete phase paths have integer winding, and rectangular lattice sums satisfy a
+branch-cut correction formula.
 
-**THESIS**. An object of codimension two carries a conserved integer, its winding, which reversible
-continuous motion cannot change; in three dimensions those objects are one-dimensional threads, and
-threads can lock to one another.
+`winding` sums the steps wrapped into `(-π, π]` and divides by `2π`. The endpoint phases
+of a closed path may differ by any integer multiple of `2π`. Its winding is unchanged when
+the original wrapped steps have magnitude less than `π/2` and the wrapped displacement at
+each vertex to another closed path has magnitude less than `π/4`.
 
-**THEOREM**. `wrap` sends a real to its representative in `(-π, π]`. For a closed phase path
-`θ : Fin (N+1) → ℝ`, the winding `W θ` is the sum of `wrap (θ (k+1) - θ k)` divided by `2π`,
-and `winding_integer` says `W θ` is an integer.
+Each interior edge with wrapped difference `π` adds one to the sum of plaquette vorticities
+relative to the boundary winding of a nonempty rectangle. On `[0, 2) × [0, 1)`, `cutField`
+has total vorticity `2` and boundary winding `1`. Empty rectangles have boundary winding zero.
 
-**THEOREM**. `winding_stable`: if `θ'` is another closed path of the same length, every vertex
-satisfies `|wrap (θ' k - θ k)| < π/4`, and every step of both paths satisfies
-`|wrap (θ (k+1) - θ k)| < π/2`, then `W θ' = W θ`.
+`vertexArgWinding` applies discrete winding to the arguments of the projected vertices in
+the plane. If every straight edge misses the axis, `projectedAngleLoop_windingNumber` identifies
+this integer with the continuous winding of the projected polygon's angle loop. A comparison
+with the linking integral for two closed spatial curves would require a separate theorem.
 
-**THEOREM**. `plaquette_vorticity_integer`: the counterclockwise sum of the four wrapped edge
-differences of a unit square, divided by `2π`, is an integer. `boundary_winding_integer`: the same
-quotient on the boundary of a rectangle is an integer. `discrete_stokes_cut`: the sum of plaquette
-vorticities equals the boundary winding plus the number of interior edges whose wrapped difference
-is `π`. `discrete_stokes`: the two agree when no interior edge lands on that cut.
-`discrete_stokes_fails_on_cut`: without the cut hypothesis the equality is false.
-
-**THEOREM**. `linking_via_axis`: the winding of `Complex.arg` of the `(x, y)` projection of a closed
-polygonal loop off the `z`-axis is an integer. `linking_via_axis_stable`: it is unchanged by an
-angle perturbation as in `winding_stable` that keeps every vertex off the axis.
-
-**THEOREM**. `circleLoop_winding_one`: the argument of `(cos t, sin t)` is `wrap t`, and the lift
-`t` advances by one turn on an interval of length `2π`. `codim_high_unwinds`: the homotopy
-`(s, t) ↦ ((1-s) cos t, (1-s) sin t, 0, s)` is continuous and `2π`-periodic in `t`, starts at that
-circle, ends at the constant point `(0, 0, 0, 1)`, and never meets the line `{x = y = w = 0}`.
-
-**BRIDGE** (degree, Alexander duality, Gauss linking). The same integer is the degree of a Gauss
-map, the generator Alexander duality assigns to a codimension-two complement, and the value of
-Gauss's linking integral. None of that analytic topology is proved here.
-
-**BRIDGE** (quantised vortices). Plaquette vorticity is the vortex charge of a phase field, as in
-the XY model, a superfluid, or the Kosterlitz–Thouless transition. The identification is not proved
-here.
-
-**BRIDGE** (simple connectedness in high dimension). Mathlib has `SimplyConnectedSpace` and
-`IsCoveringMap.liftPath`, and `AddCircle.windingNumber` for the circle. It does not prove that
-`ℝⁿ` minus a line is simply connected for `n ≥ 4`. The proved substitute is the explicit
-null-homotopy `codim_high_unwinds` of one loop in `ℝ⁴`.
-
-## REPORT
-
-`winding_integer` and `winding_stable` are the discrete winding and its stability under the stated
-angle bounds. `plaquette_vorticity_integer` and `boundary_winding_integer` are the integrality of
-one plaquette and of a rectangular boundary. `linking_via_axis` and `linking_via_axis_stable` apply
-those two theorems to `Complex.arg` of the vertex projections. Vertices are required to stay off
-the axis so the argument is the geometric angle; the perturbation hypothesis is the angle bound of
-`winding_stable`, not a Euclidean distance on the vertices.
-
-`discrete_stokes` adds a hypothesis the unrestricted cancellation does not have. `wrap` lands in
-`(-π, π]`, so `wrap (-π) = π = wrap π`, and an interior edge with wrapped difference `π` contributes
-`2π` instead of cancelling. `discrete_stokes_cut` is the identity with that count added to the
-boundary winding. `discrete_stokes` is the case where the count is zero. `discrete_stokes_fails_on_cut`
-is the rectangle `[0, 2) × [0, 1)` whose phase equals `π` at `(1, 1)` and `0` elsewhere: the
-plaquette vorticities sum to `2` and the boundary winding is `1`. A rectangle with `¬ a < b` or
-`¬ c < d` is empty, and its boundary winding is defined to be `0`.
-
-`codim_high_unwinds` is that explicit homotopy in `ℝ⁴`, together with continuity and periodicity.
-It is not a proof that every loop in `ℝⁿ` minus a line is null-homotopic for `n ≥ 4`. That
-statement remains **BRIDGE**, as do topological degree, Alexander duality, Gauss's linking integral,
-and quantised vortices in phase fields. The codimension-two reading is **THESIS**.
+At equally spaced phases of one turn, at least three steps give discrete winding one.
+The corresponding continuous angle loop has winding number one. In four dimensions
+`circleLoop_contracts_off_lineZ` gives an explicit contraction of the unit circle in the
+complement of the line `{x = y = w = 0}`.
 -/
 
 namespace Unification.CodimTwo
@@ -264,7 +221,7 @@ theorem winding_integer {N : ℕ} {θ : Fin (N + 1) → ℝ} (hθ : PhaseClosed 
     exists_winding_integer univ (fun k : Fin N => θ k.succ - θ k.castSucc) hsum
 
 lemma wrap_step_eq {δ δ' u₀ u₁ : ℝ}
-    (hδ : |wrap δ| < Real.pi / 2) (hδ' : |wrap δ'| < Real.pi / 2)
+    (hδ : |wrap δ| < Real.pi / 2)
     (hu₀ : |wrap u₀| < Real.pi / 4) (hu₁ : |wrap u₁| < Real.pi / 4)
     (hrel : δ' = δ + u₁ - u₀) :
     wrap δ' - wrap δ = wrap u₁ - wrap u₀ := by
@@ -284,31 +241,27 @@ lemma wrap_step_eq {δ δ' u₀ u₁ : ℝ}
         wrap δ' + -wrap δ + -wrap u₁ + wrap u₀ := by ring
     have htri := abs_add_four (wrap δ') (-wrap δ) (-wrap u₁) (wrap u₀)
     rw [← hform, abs_neg, abs_neg] at htri
-    have hsum : |wrap δ'| + |wrap δ| + |wrap u₁| + |wrap u₀| <
-        Real.pi / 2 + Real.pi / 2 + Real.pi / 4 + Real.pi / 4 := by
-      exact add_lt_add (add_lt_add (add_lt_add hδ' hδ) hu₁) hu₀
-    have hconst : Real.pi / 2 + Real.pi / 2 + Real.pi / 4 + Real.pi / 4 < 2 * Real.pi := by
-      linarith [Real.pi_pos]
-    exact htri.trans_lt (hsum.trans hconst)
+    have hw := wrap_mem δ'
+    have hδ' : |wrap δ'| ≤ Real.pi := abs_le.mpr ⟨hw.1.le, hw.2⟩
+    linarith
   have hm0 : nδ - nδ' + nu₁ - nu₀ = 0 :=
     eq_zero_of_abs_twoPi_lt hexpr habs
   rw [hm0] at hexpr
   simp only [Int.cast_zero, zero_mul] at hexpr
   linarith
 
-/-- **THEOREM**. A perturbation smaller than `π/4` at each vertex, with every step shorter than
-`π/2` on both paths, does not change the winding. -/
+/-- **THEOREM**. A perturbation smaller than `π/4` at each vertex, with every original step shorter
+than `π/2`, does not change the winding. -/
 theorem winding_stable {N : ℕ} {θ θ' : Fin (N + 1) → ℝ}
     (hθ : PhaseClosed θ) (hθ' : PhaseClosed θ')
     (hstep : ∀ k : Fin N, |wrap (θ k.succ - θ k.castSucc)| < Real.pi / 2)
-    (hstep' : ∀ k : Fin N, |wrap (θ' k.succ - θ' k.castSucc)| < Real.pi / 2)
     (hclose : ∀ k : Fin (N + 1), |wrap (θ' k - θ k)| < Real.pi / 4) :
     winding θ' = winding θ := by
   have hstepwise : ∀ k : Fin N,
       wrap (θ' k.succ - θ' k.castSucc) - wrap (θ k.succ - θ k.castSucc) =
         wrap (θ' k.succ - θ k.succ) - wrap (θ' k.castSucc - θ k.castSucc) := by
     intro k
-    apply wrap_step_eq (hstep k) (hstep' k) (hclose k.castSucc) (hclose k.succ)
+    apply wrap_step_eq (hstep k) (hclose k.castSucc) (hclose k.succ)
     ring
   have hdiff :
       (∑ k : Fin N, wrap (θ' k.succ - θ' k.castSucc)) -
@@ -348,13 +301,14 @@ def plaquetteWrap (φ : ℤ × ℤ → ℝ) (i j : ℤ) : ℝ :=
 def plaquetteVorticity (φ : ℤ × ℤ → ℝ) (i j : ℤ) : ℝ :=
   plaquetteWrap φ i j / (2 * Real.pi)
 
-/-- Wrapped steps along the boundary of `[a, b) × [c, d)`, or `0` when the rectangle is empty. -/
+/-- Four oriented edge sums along the sides of the rectangle. -/
 def boundaryWrapOpen (φ : ℤ × ℤ → ℝ) (a b c d : ℤ) : ℝ :=
   (∑ i ∈ Ico a b, wrap (φ (i + 1, c) - φ (i, c))) +
     (∑ j ∈ Ico c d, wrap (φ (b, j + 1) - φ (b, j))) +
     (∑ i ∈ Ico a b, wrap (φ (i, d) - φ (i + 1, d))) +
     (∑ j ∈ Ico c d, wrap (φ (a, j) - φ (a, j + 1)))
 
+/-- Wrapped boundary sum for a nonempty rectangle, or `0` for an empty rectangle. -/
 def boundaryWrap (φ : ℤ × ℤ → ℝ) (a b c d : ℤ) : ℝ :=
   if a < b ∧ c < d then boundaryWrapOpen φ a b c d else 0
 
@@ -637,8 +591,8 @@ lemma plaquette_wrap_sum_eq (φ : ℤ × ℤ → ℝ) {a b c d : ℤ} (hab : a <
   simp_rw [add_comm (_ : ℤ) 1]
   ring
 
-/-- **THEOREM**. Plaquette vorticities sum to the boundary winding plus the number of interior
-edges on the branch cut `wrap = π`. -/
+/-- **THEOREM**. On a rectangle of positive width and height, plaquette vorticities sum to
+the boundary winding plus the number of interior edges on the branch cut `wrap = π`. -/
 theorem discrete_stokes_cut (φ : ℤ × ℤ → ℝ) {a b c d : ℤ} (hab : a < b) (hcd : c < d) :
     rectVorticity φ a b c d = boundaryWinding φ a b c d + interiorCut φ a b c d := by
   have hdiv : rectVorticity φ a b c d =
@@ -699,8 +653,8 @@ lemma ico_zero_two : Ico (0 : ℤ) 2 = {0, 1} := by
 /-- **THEOREM**. Without the branch-cut hypothesis, discrete Stokes fails: on `[0, 2) × [0, 1)`
 the phase that equals `π` only at `(1, 1)` has plaquette vorticities summing to `2` and boundary
 winding `1`. -/
-theorem discrete_stokes_fails_on_cut :
-    rectVorticity cutField 0 2 0 1 ≠ boundaryWinding cutField 0 2 0 1 := by
+theorem cutField_stokes_values :
+    rectVorticity cutField 0 2 0 1 = 2 ∧ boundaryWinding cutField 0 2 0 1 = 1 := by
   have h00 : cutField (0, 0) = 0 := cut_zero (by decide)
   have h10 : cutField (1, 0) = 0 := cut_zero (by decide)
   have h20 : cutField (2, 0) = 0 := cut_zero (by decide)
@@ -738,10 +692,15 @@ theorem discrete_stokes_fails_on_cut :
       add_zero, zero_add]
     field_simp [Real.two_pi_pos.ne']
     ring
-  rw [hv, hb]
+  exact ⟨hv, hb⟩
+
+/-- The uncorrected equality fails on the two-plaquette example. -/
+theorem discrete_stokes_fails_on_cut :
+    rectVorticity cutField 0 2 0 1 ≠ boundaryWinding cutField 0 2 0 1 := by
+  rw [cutField_stokes_values.1, cutField_stokes_values.2]
   norm_num
 
-/-! ### Linking with the axis -/
+/-! ### Winding of projected vertex arguments -/
 
 /-- `(x, y)` projection of a point of `ℝ³`. -/
 def xy (v : ℝ × ℝ × ℝ) : ℂ :=
@@ -751,7 +710,7 @@ def xy (v : ℝ × ℝ × ℝ) : ℂ :=
 def offZAxis (v : ℝ × ℝ × ℝ) : Prop :=
   xy v ≠ 0
 
-/-- A closed polygonal loop in `ℝ³` whose vertices miss the `z`-axis. -/
+/-- A closed sequence of vertices in `ℝ³` whose projections to the `xy`-plane are nonzero. -/
 structure AxisLoop (N : ℕ) where
   vert : Fin (N + 1) → ℝ × ℝ × ℝ
   closed : vert (Fin.last N) = vert 0
@@ -761,31 +720,144 @@ structure AxisLoop (N : ℕ) where
 def axisAngle {N : ℕ} (γ : AxisLoop N) (k : Fin (N + 1)) : ℝ :=
   Complex.arg (xy (γ.vert k))
 
-/-- Linking number of the polygon with the `z`-axis, as a winding of vertex arguments. -/
-def linkingNumber {N : ℕ} (γ : AxisLoop N) : ℝ :=
+/-- Discrete winding of the arguments of the projected vertices. -/
+def vertexArgWinding {N : ℕ} (γ : AxisLoop N) : ℝ :=
   winding (axisAngle γ)
+
+@[deprecated vertexArgWinding (since := "2026-12-11")]
+alias linkingNumber := vertexArgWinding
 
 lemma axis_phase_closed {N : ℕ} (γ : AxisLoop N) : PhaseClosed (axisAngle γ) := by
   refine ⟨0, ?_⟩
   simp [axisAngle, γ.closed]
 
-/-- **THEOREM**. The linking number of a closed polygon off the `z`-axis is an integer. -/
-theorem linking_via_axis {N : ℕ} (γ : AxisLoop N) :
-    ∃ n : ℤ, linkingNumber γ = (n : ℝ) := by
-  simpa [linkingNumber] using winding_integer (axis_phase_closed γ)
+/-- **THEOREM**. The projected vertex arguments of a closed sequence have integer winding. -/
+theorem vertexArgWinding_integer {N : ℕ} (γ : AxisLoop N) :
+    ∃ n : ℤ, vertexArgWinding γ = (n : ℝ) := by
+  simpa [vertexArgWinding] using winding_integer (axis_phase_closed γ)
 
-/-- **THEOREM**. The linking number is unchanged by an angle perturbation as in `winding_stable`
-that keeps the vertices off the axis. -/
-theorem linking_via_axis_stable {N : ℕ} (γ γ' : AxisLoop N)
+@[deprecated vertexArgWinding_integer (since := "2026-12-11")]
+alias linking_via_axis := vertexArgWinding_integer
+
+/-- The two sequences of projected vertex arguments have equal winding under the angular
+bounds of `winding_stable`. -/
+theorem vertexArgWinding_stable {N : ℕ} (γ γ' : AxisLoop N)
     (hstep : ∀ k : Fin N, |wrap (axisAngle γ k.succ - axisAngle γ k.castSucc)| < Real.pi / 2)
-    (hstep' : ∀ k : Fin N,
-      |wrap (axisAngle γ' k.succ - axisAngle γ' k.castSucc)| < Real.pi / 2)
     (hpert : ∀ k : Fin (N + 1), |wrap (axisAngle γ' k - axisAngle γ k)| < Real.pi / 4) :
-    linkingNumber γ' = linkingNumber γ := by
-  simpa [linkingNumber] using
-    winding_stable (axis_phase_closed γ) (axis_phase_closed γ') hstep hstep' hpert
+    vertexArgWinding γ' = vertexArgWinding γ :=
+  winding_stable (axis_phase_closed γ) (axis_phase_closed γ') hstep hpert
 
-/-! ### The circle unwinds in four dimensions -/
+-- Preserve the argument order of the original two-sided stability theorem.
+private theorem vertexArgWinding_stable_of_both_step_bounds {N : ℕ} (γ γ' : AxisLoop N)
+    (hstep : ∀ k : Fin N, |wrap (axisAngle γ k.succ - axisAngle γ k.castSucc)| < Real.pi / 2)
+    (_hstep' : ∀ k : Fin N, |wrap (axisAngle γ' k.succ - axisAngle γ' k.castSucc)| < Real.pi / 2)
+    (hpert : ∀ k : Fin (N + 1), |wrap (axisAngle γ' k - axisAngle γ k)| < Real.pi / 4) :
+    vertexArgWinding γ' = vertexArgWinding γ :=
+  vertexArgWinding_stable γ γ' hstep hpert
+
+@[deprecated vertexArgWinding_stable +typeChanged (since := "2026-12-11")]
+alias linking_via_axis_stable := vertexArgWinding_stable_of_both_step_bounds
+
+/-- Every interpolated edge has nonzero projection to the plane. -/
+def EdgesOffAxis {N : ℕ} (γ : AxisLoop N) : Prop :=
+  ∀ k : Fin N, (0 : ℂ) ∉ segment ℝ (xy (γ.vert k.castSucc)) (xy (γ.vert k.succ))
+
+private lemma segment_ne_zero {a b : ℂ} (h : 0 ∉ segment ℝ a b) (t : unitInterval) :
+    Path.segment a b t ≠ 0 :=
+  fun he => h (he ▸ (Path.range_segment a b ▸ Set.mem_range_self t))
+
+-- Dividing by the initial vertex sends the edge to a segment from 1 in the slit plane,
+-- where the principal argument is a continuous real lift of the relative angle.
+private lemma edge_div_mem_slitPlane {a b : ℂ} (ha : a ≠ 0) (h : 0 ∉ segment ℝ a b)
+    (t : unitInterval) : Path.segment a b t / a ∈ Complex.slitPlane := by
+  have hb : b / a ∈ Complex.slitPlane := by
+    by_contra hn
+    rw [Complex.mem_slitPlane_iff, not_or] at hn
+    apply h
+    rw [mem_segment_iff_sameRay, zero_sub, sub_zero, SameRay.sameRay_comm,
+      Complex.sameRay_iff_arg_div_eq_zero, div_neg, Complex.arg_eq_zero_iff]
+    simpa using ⟨le_of_not_gt hn.1, not_ne_iff.mp hn.2⟩
+  have ht := Complex.starConvex_one_slitPlane.segment_subset hb
+    ((Path.range_segment 1 (b / a)) ▸ Set.mem_range_self t)
+  convert ht using 1
+  simp only [Path.segment_apply, AffineMap.lineMap_apply_module, Complex.real_smul,
+    add_div, mul_div_assoc, div_self ha, mul_one]
+
+private def projectedAngleEdge {a b : ℂ} (h : 0 ∉ segment ℝ a b) :
+    Path (a.arg : Real.Angle) (b.arg : Real.Angle) where
+  toFun t := (Path.segment a b t).arg
+  source' := by simp
+  target' := by simp
+  continuous_toFun := by
+    refine continuous_iff_continuousAt.mpr fun t => ?_
+    exact (Complex.continuousAt_arg_coe_angle (segment_ne_zero h t)).comp
+      (Path.segment a b).continuous.continuousAt
+
+/-- The angle loop obtained by following the straight projected edges of the polygon in order. -/
+def projectedAngleLoop {N : ℕ} (γ : AxisLoop N) (h : EdgesOffAxis γ) :
+    Path (axisAngle γ 0 : Real.Angle) (axisAngle γ 0 : Real.Angle) :=
+  (Path.concat (fun i => (axisAngle γ i : Real.Angle)) (fun k => projectedAngleEdge (h k))).cast
+    rfl (by simp [axisAngle, γ.closed])
+
+private lemma edge_arg_change {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (b / a).arg = wrap (b.arg - a.arg) := by
+  change (b / a).arg = ((↑(b.arg - a.arg) : Real.Angle)).toReal
+  rw [Real.Angle.coe_sub, ← Complex.arg_div_coe_angle hb ha, Complex.arg_coe_angle_toReal_eq_arg]
+
+private lemma concat_apply_coe {N : ℕ} {u : Fin (N + 1) → ℝ} {v : Fin (N + 1) → Real.Angle}
+    (f : (k : Fin N) → Path (u k.castSucc) (u k.succ))
+    (g : (k : Fin N) → Path (v k.castSucc) (v k.succ))
+    (hv : ∀ i, (u i : Real.Angle) = v i)
+    (he : ∀ k t, (f k t : Real.Angle) = g k t) (t : unitInterval) :
+    (Path.concat u f t : Real.Angle) = Path.concat v g t := by
+  induction N generalizing t with
+  | zero => simpa using hv 0
+  | succ n ih =>
+    erw [Path.concat_succ, Path.concat_succ, Path.trans_apply, Path.trans_apply]
+    split
+    · exact ih (fun k => f k.castSucc) (fun k => g k.castSucc) (fun i => hv i.castSucc)
+        (fun k => he k.castSucc) _
+    · exact he _ _
+
+local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+
+/-- If every edge misses the axis, the continuous winding of the polygon's projected angles
+equals the discrete winding of its vertex arguments. -/
+theorem projectedAngleLoop_windingNumber {N : ℕ} (γ : AxisLoop N) (h : EdgesOffAxis γ) :
+    (AddCircle.windingNumber (.of (.mk (projectedAngleLoop γ h))) : ℝ) = vertexArgWinding γ := by
+  let θ := axisAngle γ
+  let δ (k : Fin N) := wrap (θ k.succ - θ k.castSucc)
+  -- Lift the vertices by accumulating the wrapped increments from the initial argument.
+  let u (i : Fin (N + 1)) := θ 0 + Fin.partialSum δ i
+  have hstep (k : Fin N) : u k.succ = u k.castSucc + δ k := by
+    simp [u, Fin.partialSum_succ, add_assoc]
+  have hu (i) : (u i : Real.Angle) = (θ i : Real.Angle) := by
+    induction i using Fin.inductionOn with
+    | zero => simp [u]
+    | succ j ih => simp [hstep, ih, δ, wrap]
+  let f (k : Fin N) : Path (u k.castSucc) (u k.succ) := {
+    toFun := fun t => u k.castSucc +
+      ((Path.segment (xy (γ.vert k.castSucc)) (xy (γ.vert k.succ)) t) / xy (γ.vert k.castSucc)).arg
+    continuous_toFun := continuous_const.add (Complex.continuousOn_arg.comp_continuous
+      ((Path.segment _ _).continuous.div_const _) (edge_div_mem_slitPlane (γ.offAxis _) (h k)))
+    source' := by simp
+    target' := by simp [hstep, δ, θ, axisAngle, edge_arg_change (γ.offAxis _) (γ.offAxis _)] }
+  let F := Path.concat u f
+  have hlift : (fun x : ℝ => (x : Real.Angle)) ∘ F = projectedAngleLoop γ h := by
+    funext t
+    apply concat_apply_coe f (fun k => projectedAngleEdge (h k)) hu
+    intro k t
+    let z := Path.segment (xy (γ.vert k.castSucc)) (xy (γ.vert k.succ)) t
+    change (↑(u k.castSucc + (z / xy (γ.vert k.castSucc)).arg) : Real.Angle) = z.arg
+    rw [Real.Angle.coe_add, hu, Complex.arg_div_coe_angle (segment_ne_zero (h k) t) (γ.offAxis _)]
+    change (↑(xy (γ.vert k.castSucc)).arg : Real.Angle) + (_ - _) = _
+    abel
+  refine (AddCircle.windingNumber_eq_div (projectedAngleLoop γ h) F.toContinuousMap hlift).trans ?_
+  change (F 1 - F 0) / _ = (∑ k, δ k) / _
+  rw [F.target, F.source, ← sum_steps_telescope u]
+  simp only [hstep, add_sub_cancel_left]
+
+/-! ### One turn of the unit circle and its contraction off a line in four dimensions -/
 
 /-- Point of `ℝ⁴`, coordinates `(x, y, z, w)`. -/
 abbrev R4 := ℝ × ℝ × ℝ × ℝ
@@ -806,18 +878,61 @@ lemma circle_arg (t : ℝ) : Complex.arg (⟨Real.cos t, Real.sin t⟩ : ℂ) = 
   rw [Complex.mk_eq_add_mul_I, Complex.ofReal_cos, Complex.ofReal_sin,
     Complex.arg_cos_add_sin_mul_I_eq_toIocMod, wrap]
 
-/-- **THEOREM**. One turn of `(cos t, sin t)` has planar winding `1`: its argument is `wrap t`,
-and the lift increases by `2π`. -/
-theorem circleLoop_winding_one :
-    ((2 * Real.pi) - 0) / (2 * Real.pi) = 1 ∧
-      ∀ t, Complex.arg (⟨Real.cos t, Real.sin t⟩ : ℂ) = wrap t := by
-  refine ⟨?_, circle_arg⟩
-  rw [sub_zero, div_self Real.two_pi_pos.ne']
+/-- The lifted phases of one turn in `N` equal steps. -/
+def circlePhase (N : ℕ) (k : Fin (N + 1)) : ℝ := 2 * Real.pi * k.val / N
+
+/-- With at least three equal steps the sampled turn has winding one. -/
+theorem circlePhase_winding_one {N : ℕ} (hN : 3 ≤ N) : winding (circlePhase N) = 1 := by
+  have hn : (2 : ℝ) < N := by exact_mod_cast (show 2 < N from hN)
+  have hp : 0 < (N : ℝ) := by linarith
+  have hwrap : wrap (2 * Real.pi / N) = 2 * Real.pi / N := by
+    apply Real.Angle.toReal_coe_eq_self_iff.mpr
+    constructor
+    · linarith [div_pos Real.two_pi_pos hp, Real.pi_pos]
+    · exact (div_le_iff₀ hp).mpr (by nlinarith [mul_lt_mul_of_pos_left hn Real.pi_pos])
+  have hstep (k : Fin N) :
+      wrap (circlePhase N k.succ - circlePhase N k.castSucc) = 2 * Real.pi / N := by
+    have h : circlePhase N k.succ - circlePhase N k.castSucc = 2 * Real.pi / N := by
+      simp only [circlePhase, Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
+      ring
+    rw [h, hwrap]
+  simp only [winding, hstep, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  field_simp [hp.ne', Real.pi_ne_zero]
+
+/-- Principal argument of the first two coordinates of the unit circle. -/
+def circleArg (t : ℝ) : ℝ := Complex.arg ⟨(circleLoop t).1, (circleLoop t).2.1⟩
+
+/-- The sampled vertex arguments of the unit circle have winding one. -/
+theorem circleLoop_winding_one {N : ℕ} (hN : 3 ≤ N) :
+    winding (fun k => circleArg (circlePhase N k)) = 1 := by
+  rw [← circlePhase_winding_one hN]
+  unfold winding
+  congr 1
+  refine sum_congr rfl fun k _ => ?_
+  simp only [circleArg, circleLoop, circle_arg]
+  let a := circlePhase N k.succ
+  let b := circlePhase N k.castSucc
+  change (↑(wrap a - wrap b) : Real.Angle).toReal = (↑(a - b) : Real.Angle).toReal
+  exact congrArg Real.Angle.toReal (by simp [wrap])
+
+/-- One continuous turn in the angle circle, with lift `t ↦ 2πt` on the unit interval. -/
+def circleAngleLoop : Path (0 : Real.Angle) 0 := AddCircle.zsmulLoop (2 * Real.pi) 0 1
+
+lemma circleAngleLoop_apply (t : unitInterval) :
+    circleAngleLoop t = (circleArg (2 * Real.pi * t) : Real.Angle) := by
+  change (↑((1 : ℤ) • ((t : ℝ) * (2 * Real.pi)) + 0) : Real.Angle) = _
+  simp only [one_zsmul, add_zero, circleArg, circleLoop, circle_arg, wrap, Real.Angle.coe_toIocMod]
+  rw [mul_comm (2 * Real.pi) (t : ℝ)]
+
+/-- The continuous projected angle loop of the unit circle has winding number one. -/
+theorem circleAngle_windingNumber_one :
+    AddCircle.windingNumber (.of (.mk circleAngleLoop)) = 1 :=
+  AddCircle.windingNumber_zsmulLoop 0 1
 
 /-- **THEOREM**. In `ℝ⁴` the loop `(cos t, sin t, 0, 0)` around the line `{x = y = w = 0}`
 is null-homotopic in the complement. The homotopy misses the line for every real parameter,
 is continuous, and is `2π`-periodic in the loop coordinate. -/
-theorem codim_high_unwinds :
+theorem circleLoop_contracts_off_lineZ :
     (∀ t, unwind 0 t = circleLoop t) ∧
       (∀ t, unwind 1 t = ((0, 0, 0, 1) : R4)) ∧
       (∀ s t, ¬ lineZ (unwind s t)) ∧
@@ -844,17 +959,24 @@ theorem codim_high_unwinds :
     · exact (continuous_const.sub continuous_fst).mul (Real.continuous_sin.comp continuous_snd)
     · exact continuous_fst
 
+@[deprecated circleLoop_contracts_off_lineZ (since := "2026-12-11")]
+alias codim_high_unwinds := circleLoop_contracts_off_lineZ
+
 #print axioms winding_integer
 #print axioms winding_stable
 #print axioms plaquette_vorticity_integer
 #print axioms boundary_winding_integer
 #print axioms discrete_stokes_cut
 #print axioms discrete_stokes
+#print axioms cutField_stokes_values
 #print axioms discrete_stokes_fails_on_cut
-#print axioms linking_via_axis
-#print axioms linking_via_axis_stable
+#print axioms vertexArgWinding_integer
+#print axioms vertexArgWinding_stable
+#print axioms projectedAngleLoop_windingNumber
+#print axioms circlePhase_winding_one
 #print axioms circleLoop_winding_one
-#print axioms codim_high_unwinds
+#print axioms circleAngle_windingNumber_one
+#print axioms circleLoop_contracts_off_lineZ
 
 end
 
