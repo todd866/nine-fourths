@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **620 files**, **15,374 theorems and lemmas**, **353,004 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **632 files**, **15,780 theorems and lemmas**, **359,611 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 404 files, 11,241 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 416 files, 11,647 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (404 files, 11,241 theorems/lemmas, 259,456 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (416 files, 11,647 theorems/lemmas, 266,050 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -176,8 +176,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CrossDomainInterlock.lean`](../lean/mathlib/Unification/CrossDomainInterlock.lean) (9 theorems) — Cross-Domain Conjunction Bundles (Demoted) & `I2` Necessity Countermodels — **Conjunction-bundle notice:** The three top-level theorems in Part 1...
 - [`CubeConcentration.lean`](../lean/mathlib/Unification/CubeConcentration.lean) (6 theorems) — The fourth moment of a low-degree function
 - [`CubeFourier.lean`](../lean/mathlib/Unification/CubeFourier.lean) (44 theorems) — Basic properties of `E` and `T`
+- [`CubeHoeffding.lean`](../lean/mathlib/Unification/CubeHoeffding.lean) (8 theorems) — The exponential moment of a Rademacher sum
 - [`CubeHypercontractive.lean`](../lean/mathlib/Unification/CubeHypercontractive.lean) (37 theorems) — Cauchy–Schwarz, Hölder and Minkowski for `E` (polynomial forms)
 - [`CubeInduction.lean`](../lean/mathlib/Unification/CubeInduction.lean) (12 theorems) — Splitting off one coordinate
+- [`CubeMcDiarmid.lean`](../lean/mathlib/Unification/CubeMcDiarmid.lean) (12 theorems) — Two-point bound and the induction step
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
 - [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (23 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...
@@ -246,6 +248,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`LowPassEnergy.lean`](../lean/mathlib/Unification/LowPassEnergy.lean) (12 theorems) — Low-pass energy on a finite cyclic grid — The discrete Fourier transform uses counting measure and negative exponents. The squared norm on grid fields is the sum of their squared amplitudes.
 - [`LyapunovExponentAccounting.lean`](../lean/mathlib/Unification/LyapunovExponentAccounting.lean) (23 theorems) — Exponent accounting for power-law scaling sequences — A sequence `f` of eventually positive reals **has exponent `e`** (`HasExponent f e`) when `log (f N) / log N → e` as `N → ∞`, i.e. `f N = N ^ (e + o(1))`.
 - [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (42 theorems) — MRI Spin Echoes, Irreversible `T₂` Records, and Multiple-Quantum Coherence Tensor Order (`Unification.MRIEcho`) — Extends `Unification.EchoRecord` with concrete NMR/MRI measurement-machine physics for a...
+- [`MasonRecords.lean`](../lean/mathlib/Unification/MasonRecords.lean) (28 theorems) — Size against record clocks: polynomial abc holds exactly, integer abc needs its epsilon — A size is a degree over a field and a magnitude over the integers.
 - [`MeasuredSpacetime.lean`](../lean/mathlib/Unification/MeasuredSpacetime.lean) (31 theorems) — Thermodynamics of measurement — Jacobson (1995) calls the local-Rindler argument the thermodynamics of spacetime.
 - [`MeasurementAsErasure.lean`](../lean/mathlib/Unification/MeasurementAsErasure.lean) (95 theorems) — Measurement as Erasure (Finite-Dimensional Block-Diagonalisation Cut) — Formalizes finite-dimensional quantum measurement as block-diagonalisation erasure at a cut...
 - [`MeasurementCentre.lean`](../lean/mathlib/Unification/MeasurementCentre.lean) (78 theorems) — What measurement is, as matrix math — Reading (Ian Todd, 4 Dec 2026: "Which tells you something about what measurement *is* in terms of high and variably dimensional matrix math").
@@ -313,9 +316,12 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimePeriodClocks.lean`](../lean/mathlib/Unification/PrimePeriodClocks.lean) (46 theorems) — Prime-period clocks — **THESIS.** A living system runs many clocks. To have as many of them as possible take part in one long non-ergodic pattern on a single shared phase, each clock's period should be...
 - [`PrimePhaseCycles.lean`](../lean/mathlib/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
+- [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (35 theorems) — Prime-rooted clocks — A clock with an integer rate `n ≥ 2` runs at `log n`.
 - [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (19 theorems) — Prime ticks — Counting is a clock that ticks every prime oscillator at once. Going from `n` to `n + 1` advances the clock of every prime `p` by one position.
+- [`PrimeTorusBridges.lean`](../lean/mathlib/Unification/PrimeTorusBridges.lean) (29 theorems) — Prime clocks and the torus library — The prime clocks of `NestedTorus` and `PrimePeriodClocks` meet a vendored torus library: non-resonance, the lock lattice, almost periodic return and the 2-adic solenoid.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
+- [`ProductMcDiarmid.lean`](../lean/mathlib/Unification/ProductMcDiarmid.lean) (15 theorems) — Support module.
 - [`PseudoRiemannian/Basic.lean`](../lean/mathlib/Unification/PseudoRiemannian/Basic.lean) (30 theorems) — Pseudo-Riemannian metrics — A pseudo-Riemannian metric on a smooth manifold is a smooth section of symmetric nondegenerate bilinear forms on the tangent spaces.
 - [`PseudoRiemannian/LeviCivita.lean`](../lean/mathlib/Unification/PseudoRiemannian/LeviCivita.lean) (16 theorems) — Levi-Civita connection of a pseudo-Riemannian metric — A connection on `TM` is Levi-Civita for a pseudo-Riemannian metric `g` when it is torsion-free and compatible with `g`.
 - [`QuadraticMinimal.lean`](../lean/mathlib/Unification/QuadraticMinimal.lean) (20 theorems) — Minimal Quadratic Order for Translation-Equivariant Inter-Shell Energy Transfer (F1) — This module formalizes the conditional minimality theorem (F1) on an arbitrary finite Fourier truncation...
@@ -385,6 +391,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Scale.lean`](../lean/mathlib/Unification/Scale.lean) (11 theorems) — Resolved scales and nested clocks — This models the frequency hierarchy proposed by Hameroff, Bandyopadhyay and Lauretta (2026, DOI 10.53765/20512201.33.1.211). Empirical tests of Orch OR are outside its scope.
 - [`SelfPrediction.lean`](../lean/mathlib/Unification/SelfPrediction.lean) (10 theorems) — Self-prediction: the diagonal, the unbounded horizon, and the scale — A mind is a high-dimensional return: a torus of many tuned clocks that loops back on itself.
 - [`ShadowClosure.lean`](../lean/mathlib/Unification/ShadowClosure.lean) (14 theorems) — Shadow closure — A linear readout predicts its next value exactly when its unseen differences stay unseen. Finite histories stabilize by the dimension of a finite-dimensional state space.
+- [`ShadowFold.lean`](../lean/mathlib/Unification/ShadowFold.lean) (20 theorems) — The shadow of a smooth whole has a fold that more clocks dissolve — Take `n` independent uniform phases `θ ∈ [-π, π]ⁿ` with the normalised product measure, and read them through the single number...
 - [`ShadowLeak.lean`](../lean/mathlib/Unification/ShadowLeak.lean) (12 theorems) — Finite whole vs infinite bath: what a shadow can lose — The *whole* here is the Hamiltonian system; the *shadow* (the record) is an orthogonal projection `P` of it.
 - [`ShadowTails.lean`](../lean/mathlib/Unification/ShadowTails.lean) (65 theorems) — Shadow Tails: Intrinsic Heavy Tails from Coupled High-Dimensional Alignment — This module formalizes the mathematical distinction between thin-tailed generic projections, intrinsic heavy tails produced by...
 - [`ShearClockGenerator.lean`](../lean/mathlib/Unification/ShearClockGenerator.lean) (13 theorems) — Integer and logarithmic clocks on the same shear modes — The speed-one ring uses the harmonic index as angular frequency.
@@ -397,6 +404,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Signalling/SelfOpaque.lean`](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) (36 theorems) — Self-opaque senders — Author's thesis: a high-dimensional intelligence does not know what it will do next, so a costly signal is how it becomes predictable.
 - [`Simultaneity.lean`](../lean/mathlib/Unification/Simultaneity.lean) (62 theorems) — Relativity of Simultaneity and the Absence of a Free Central Clock — Formalization of Einstein's relativity of simultaneity from the Lorentz transformation...
 - [`SliceVsContainerDelta.lean`](../lean/mathlib/Unification/SliceVsContainerDelta.lean) (40 theorems) — The Cosmological Delta: High-D Turbulence in 4D Spacetime (Container) vs. an ∞-D Whole Sliced in 4D (Slice) — This module proves three sharp mathematical separations between two ontologies:
+- [`SolenoidDensity.lean`](../lean/mathlib/Unification/SolenoidDensity.lean) (25 theorems) — The wound line is dense in the 2-solenoid — The 2-adic solenoid of `PrimeTorusBridges` is a tower of circles, one to each integer level, and level `k + 1` turns twice as fast as level `k`.
 - [`SpaceTimeSplit.lean`](../lean/mathlib/Unification/SpaceTimeSplit.lean) (52 theorems) — Packing versus unfolding: three spatial arms against one time arm — The whole is infinite-dimensional. Packed into three spatial dimensions, it concentrates and becomes locatable and lawful.
 - [`Spine/AffineRecursion.lean`](../lean/mathlib/Unification/Spine/AffineRecursion.lean) (6 theorems) — Affine Recursions on ℝ: Fixed Points, Closed Forms, and Convergence — General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
 - [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
@@ -446,6 +454,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Upstream/Ghosts.lean`](../lean/mathlib/Unification/Upstream/Ghosts.lean) (33 theorems) — Ghosts: Flattening Resistance and "Like Sees Like" — Formalises what can be stated mathematically about "ghosts" — high-dimensional relational structures whose complexity exceeds any single-scale count and...
 - [`Upstream/Residue.lean`](../lean/mathlib/Unification/Upstream/Residue.lean) (10 theorems) — The Subtraction Method: Base-System Relativity and Ontological Residue — Formalises the Lean conventions and abstract theorems behind the residue audit (`tools/residue_audit.py` and `docs/RESIDUE.md`).
 - [`Upstream/TurbulenceEfficiency.lean`](../lean/mathlib/Unification/Upstream/TurbulenceEfficiency.lean) (11 theorems) — Turbulence as the Efficiency Case: Computing Versus Coupling — Formalises the cost asymmetry between **computing** (explicitly resolving and recording a high-dimensional whole on a finite-cut recorder) and...
+- [`Vendor/PaperLib/Analysis/AlmostPeriodic/Basic.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Analysis/AlmostPeriodic/Basic.lean) (81 theorems) — Bohr Almost Periodic and Asymptotically Almost Periodic Functions on Metric Spaces — Foundational theory of relatively dense subsets of `ℝ` and `ℝ≥0`, translation and restriction operators on...
+- [`Vendor/PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean) (81 theorems) — Multivariate Bohr Almost Periodic Functions and Bochner's Theorem — This module develops the general theory of **Bohr almost periodic functions** on seminormed additive commutative groups E with values in a...
+- [`Vendor/PaperLib/Dynamics/Ergodic/DyadicSolenoid.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Dynamics/Ergodic/DyadicSolenoid.lean) (66 theorems) — The Dyadic Solenoid as the Natural Invertible Extension of Circle Doubling — This file constructs the *dyadic solenoid* X_2 as the natural invertible measure-preserving extension of the circle-doubling...
+- [`Vendor/PaperLib/Dynamics/Torus/KroneckerApprox.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Dynamics/Torus/KroneckerApprox.lean) (6 theorems) — Simultaneous Kronecker Diophantine Approximation — Only the first part of the upstream module is kept: non-resonance of a frequency vector is rational independence of the unit clock with that vector.
 - [`WaveMemory.lean`](../lean/mathlib/Unification/WaveMemory.lean) (53 theorems) — Plane gravitational waves and gravitational-wave memory as a passage record — **Proof.** 1.
 - [`WeakEntrainment.lean`](../lean/mathlib/Unification/WeakEntrainment.lean) (11 theorems) — Weak entrainment without locking — Below the locking threshold, weakly coupled parts keep drifting in relative phase but spend unequal times at different angles.
 - [`WeilGapTheta.lean`](../lean/mathlib/Unification/WeilGapTheta.lean) (9 theorems) — Jacobi inversion for squared oscillator gaps — The ground-referenced, half-gap of radial mode n is n.
@@ -508,7 +520,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,943 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,956 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
