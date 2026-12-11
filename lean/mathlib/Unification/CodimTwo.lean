@@ -43,7 +43,7 @@ the plane. If every straight edge misses the axis, `projectedAngleLoop_windingNu
 this integer with the continuous winding of the projected polygon's angle loop. A comparison
 with the linking integral for two closed spatial curves would require a separate theorem.
 
-At equally spaced phases of one turn, at least three steps give discrete winding one.
+Sampling one counterclockwise turn in at least three equal steps gives discrete winding one.
 The corresponding continuous angle loop has winding number one. In four dimensions
 `circleLoop_contracts_off_lineZ` gives an explicit contraction of the unit circle in the
 complement of the line `{x = y = w = 0}`.
@@ -250,8 +250,9 @@ lemma wrap_step_eq {δ δ' u₀ u₁ : ℝ}
   simp only [Int.cast_zero, zero_mul] at hexpr
   linarith
 
-/-- **THEOREM**. A perturbation smaller than `π/4` at each vertex, with every original step shorter
-than `π/2`, does not change the winding. -/
+/-- **THEOREM**. Two phase paths closed modulo `2π` have equal winding if each wrapped step
+of the original path has magnitude less than `π/2` and the wrapped displacement between paths
+at each vertex has magnitude less than `π/4`. -/
 theorem winding_stable {N : ℕ} {θ θ' : Fin (N + 1) → ℝ}
     (hθ : PhaseClosed θ) (hθ' : PhaseClosed θ')
     (hstep : ∀ k : Fin N, |wrap (θ k.succ - θ k.castSucc)| < Real.pi / 2)
@@ -731,7 +732,8 @@ lemma axis_phase_closed {N : ℕ} (γ : AxisLoop N) : PhaseClosed (axisAngle γ)
   refine ⟨0, ?_⟩
   simp [axisAngle, γ.closed]
 
-/-- **THEOREM**. The projected vertex arguments of a closed sequence have integer winding. -/
+/-- **THEOREM**. For a closed vertex sequence with every vertex off the z-axis, the arguments
+of the projected vertices have integer winding. -/
 theorem vertexArgWinding_integer {N : ℕ} (γ : AxisLoop N) :
     ∃ n : ℤ, vertexArgWinding γ = (n : ℝ) := by
   simpa [vertexArgWinding] using winding_integer (axis_phase_closed γ)
@@ -739,21 +741,22 @@ theorem vertexArgWinding_integer {N : ℕ} (γ : AxisLoop N) :
 @[deprecated vertexArgWinding_integer (since := "2026-12-11")]
 alias linking_via_axis := vertexArgWinding_integer
 
-/-- The two sequences of projected vertex arguments have equal winding under the angular
-bounds of `winding_stable`. -/
+/-- For two closed vertex sequences with every vertex off the z-axis, the projected vertex
+arguments have equal winding under the angular bounds of `winding_stable`. -/
 theorem vertexArgWinding_stable {N : ℕ} (γ γ' : AxisLoop N)
     (hstep : ∀ k : Fin N, |wrap (axisAngle γ k.succ - axisAngle γ k.castSucc)| < Real.pi / 2)
     (hpert : ∀ k : Fin (N + 1), |wrap (axisAngle γ' k - axisAngle γ k)| < Real.pi / 4) :
     vertexArgWinding γ' = vertexArgWinding γ :=
   winding_stable (axis_phase_closed γ) (axis_phase_closed γ') hstep hpert
 
--- Preserve the argument order of the original two-sided stability theorem.
+-- Preserve the argument names and order of the original two-sided stability theorem.
 private theorem vertexArgWinding_stable_of_both_step_bounds {N : ℕ} (γ γ' : AxisLoop N)
     (hstep : ∀ k : Fin N, |wrap (axisAngle γ k.succ - axisAngle γ k.castSucc)| < Real.pi / 2)
-    (_hstep' : ∀ k : Fin N, |wrap (axisAngle γ' k.succ - axisAngle γ' k.castSucc)| < Real.pi / 2)
+    (hstep' : ∀ k : Fin N, |wrap (axisAngle γ' k.succ - axisAngle γ' k.castSucc)| < Real.pi / 2)
     (hpert : ∀ k : Fin (N + 1), |wrap (axisAngle γ' k - axisAngle γ k)| < Real.pi / 4) :
-    vertexArgWinding γ' = vertexArgWinding γ :=
-  vertexArgWinding_stable γ γ' hstep hpert
+    vertexArgWinding γ' = vertexArgWinding γ := by
+  have _ := hstep'
+  exact vertexArgWinding_stable γ γ' hstep hpert
 
 @[deprecated vertexArgWinding_stable +typeChanged (since := "2026-12-11")]
 alias linking_via_axis_stable := vertexArgWinding_stable_of_both_step_bounds
@@ -878,10 +881,11 @@ lemma circle_arg (t : ℝ) : Complex.arg (⟨Real.cos t, Real.sin t⟩ : ℂ) = 
   rw [Complex.mk_eq_add_mul_I, Complex.ofReal_cos, Complex.ofReal_sin,
     Complex.arg_cos_add_sin_mul_I_eq_toIocMod, wrap]
 
-/-- The lifted phases of one turn in `N` equal steps. -/
+/-- For `N > 0`, the lifted phases from `0` to `2π` in `N` equal steps. For `N = 0`, the
+only phase is `0`. -/
 def circlePhase (N : ℕ) (k : Fin (N + 1)) : ℝ := 2 * Real.pi * k.val / N
 
-/-- With at least three equal steps the sampled turn has winding one. -/
+/-- One counterclockwise turn sampled in at least three equal steps has winding one. -/
 theorem circlePhase_winding_one {N : ℕ} (hN : 3 ≤ N) : winding (circlePhase N) = 1 := by
   have hn : (2 : ℝ) < N := by exact_mod_cast (show 2 < N from hN)
   have hp : 0 < (N : ℝ) := by linarith
@@ -902,7 +906,8 @@ theorem circlePhase_winding_one {N : ℕ} (hN : 3 ≤ N) : winding (circlePhase 
 /-- Principal argument of the first two coordinates of the unit circle. -/
 def circleArg (t : ℝ) : ℝ := Complex.arg ⟨(circleLoop t).1, (circleLoop t).2.1⟩
 
-/-- The sampled vertex arguments of the unit circle have winding one. -/
+/-- The vertex arguments of the unit circle sampled over one counterclockwise turn in at
+least three equal steps have winding one. -/
 theorem circleLoop_winding_one {N : ℕ} (hN : 3 ≤ N) :
     winding (fun k => circleArg (circlePhase N k)) = 1 := by
   rw [← circlePhase_winding_one hN]
