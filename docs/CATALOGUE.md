@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **618 files**, **15,296 theorems and lemmas**, **351,417 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **619 files**, **15,331 theorems and lemmas**, **352,019 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 402 files, 11,163 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 403 files, 11,198 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (402 files, 11,163 theorems/lemmas, 257,871 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (403 files, 11,198 theorems/lemmas, 258,473 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -311,6 +311,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimePeriodClocks.lean`](../lean/mathlib/Unification/PrimePeriodClocks.lean) (46 theorems) — Prime-period clocks — **THESIS.** A living system runs many clocks. To have as many of them as possible take part in one long non-ergodic pattern on a single shared phase, each clock's period should be...
 - [`PrimePhaseCycles.lean`](../lean/mathlib/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
+- [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (35 theorems) — Prime-rooted clocks — A clock with an integer rate `n ≥ 2` runs at `log n`.
 - [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (19 theorems) — Prime ticks — Counting is a clock that ticks every prime oscillator at once. Going from `n` to `n + 1` advances the clock of every prime `p` by one position.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
