@@ -77,7 +77,9 @@ private theorem dft_translate (u : ZMod N → ℂ) (a k : ZMod N) :
   have h : a * k + -((x + a) * k) = -(x * k) := by ring
   rw [h]
 
-private theorem dft_centredDifference (u : ZMod N → ℂ) (q : ZMod N) :
+/-- At mode `q`, the transform of the centred difference is the transform of the
+field multiplied by `centredDifferenceSymbol q`. -/
+theorem dft_centredDifference (u : ZMod N → ℂ) (q : ZMod N) :
     𝓕 (centredDifference u) q = centredDifferenceSymbol q * 𝓕 u q := by
   change 𝓕 ((2 : ℂ)⁻¹ • ((fun x ↦ u (x + 1)) - (fun x ↦ u (x - 1)))) q = _
   have hminus := dft_translate u (-1) q
