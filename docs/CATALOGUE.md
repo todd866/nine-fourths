@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **611 files**, **15,111 theorems and lemmas**, **347,371 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **612 files**, **15,176 theorems and lemmas**, **348,831 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 395 files, 10,978 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 396 files, 11,043 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (395 files, 10,978 theorems/lemmas, 253,832 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (396 files, 11,043 theorems/lemmas, 255,291 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -416,6 +416,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThermalTime.lean`](../lean/mathlib/Unification/ThermalTime.lean) (40 theorems) — Thermal time and the Tolman–Ehrenfest law — Connes and Rovelli (1994) propose that the statistical state of a system fixes its time flow: the thermal time of a state is the modular flow of that state.
 - [`ThermalTraceRigidity.lean`](../lean/mathlib/Unification/ThermalTraceRigidity.lean) (11 theorems) — Integer trace weights and the charge lattice — The input is the real positive-type Gram kernel of signed charge multiplicities.
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
+- [`ThreeGap.lean`](../lean/mathlib/Unification/ThreeGap.lean) (65 theorems) — Three gaps — **THEOREM**. For a real step `α` and `N ≥ 1`, the points `k·α` on the circle, `k < N`, cut the circle into arcs of at most three lengths.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (8 theorems) — Threshold records — There is no "noise" in a biological system. What an analyst calls noise is the variation a particular registration discards ("noise is registration residue").
 - [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (127 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
 - [`TimeRecordMobius.lean`](../lean/mathlib/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
@@ -499,7 +500,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,934 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,935 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

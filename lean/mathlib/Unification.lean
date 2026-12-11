@@ -323,4 +323,5 @@ import Unification.CubeInduction
 import Unification.OneBitRecord
 import Unification.AlignmentPoints
 import Unification.FareyLocks
+import Unification.ThreeGap
 import Unification.SelfPrediction
