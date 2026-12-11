@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **620 files**, **15,366 theorems and lemmas**, **352,689 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **620 files**, **15,366 theorems and lemmas**, **352,695 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (404 files, 11,233 theorems/lemmas, 259,141 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (404 files, 11,233 theorems/lemmas, 259,147 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -353,7 +353,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
 - [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
-- [`ReversibleRoots.lean`](../lean/mathlib/Unification/ReversibleRoots.lean) (48 theorems) — Finite permutation orbits and their prime-power decomposition — The orbit of a state under a finite permutation is a cycle. Every forward-invariant set is the union of the orbits of its states.
+- [`ReversibleRoots.lean`](../lean/mathlib/Unification/ReversibleRoots.lean) (48 theorems) — Finite permutation orbits and their prime-power decomposition — For a permutation of a finite set, each orbit is a cycle and each forward-invariant subset is the union of the orbits of its states.
 - [`Rewriting/Basic.lean`](../lean/mathlib/Unification/Rewriting/Basic.lean) (18 theorems) — String Substitution Systems and Causal Event Posets — Formalizes Wolfram's string substitution systems, updating events, direct causal dependencies (`producer → consumer`), event posets, causal heights, linear...
 - [`Rewriting/ContinuumAmbiguity.lean`](../lean/mathlib/Unification/Rewriting/ContinuumAmbiguity.lean) (62 theorems) — Target B: Continuum Many Causal Trees and Divergent Growth Dimensions from One Log — Formalizes the string substitution system `{A → AA, B → BB, A → B, B → A}` starting from `A` with one split then one flip...
 - [`Rewriting/MinimumAmbiguity.lean`](../lean/mathlib/Unification/Rewriting/MinimumAmbiguity.lean) (20 theorems) — Target A: Minimum Initial Word Length for Confluent Causal Ambiguity — Proves that over all globally confluent binary string substitution systems with exactly two distinct rules of the form `ab → c`...

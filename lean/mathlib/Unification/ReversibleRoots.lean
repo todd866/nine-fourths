@@ -11,7 +11,7 @@ import Mathlib.GroupTheory.OrderOfElement
 /-!
 # Finite permutation orbits and their prime-power decomposition
 
-The orbit of a state under a finite permutation is a cycle. Every forward-invariant set
+For a permutation of a finite set, each orbit is a cycle and each forward-invariant subset
 is the union of the orbits of its states.
 
 **THEOREM**. Every orbit of a permutation of a finite set is a clock: the orbit of `x` has some
@@ -77,8 +77,8 @@ variable {X : Type*} [Finite X]
 def orbitOf (σ : Equiv.Perm X) (x : X) : Set X :=
   MulAction.orbit (Subgroup.zpowers σ) x
 
-/-- **THEOREM**. A state is in the orbit of `x` exactly when a nonnegative power of `σ` carries `x`
-to it. -/
+/-- **THEOREM**. For a permutation of a finite set, a state is in the orbit of `x` exactly when
+a nonnegative power of the permutation carries `x` to that state. -/
 theorem mem_orbitOf_iff (σ : Equiv.Perm X) (x y : X) :
     y ∈ orbitOf σ x ↔ ∃ k : ℕ, (σ ^ k) x = y := by
   constructor
@@ -159,7 +159,8 @@ theorem orbits_partition (σ : Equiv.Perm X) :
   intro x _
   exact Set.mem_iUnion.mpr ⟨x, mem_orbit_self x⟩
 
-/-- **THEOREM**. A forward-invariant set is the union of the orbits of its states. -/
+/-- **THEOREM**. For a permutation of a finite set, each forward-invariant subset is the union
+of the orbits of its states. -/
 theorem eq_iUnion_orbitOf_of_mapsTo (σ : Equiv.Perm X) (s : Set X) (hs : Set.MapsTo σ s s) :
     s = ⋃ x ∈ s, orbitOf σ x := by
   ext y
@@ -189,7 +190,7 @@ theorem isPeriodicPt_iff (σ : Equiv.Perm X) (x : X) (k : ℕ) :
   simp only [Function.IsPeriodicPt, Function.IsFixedPt]
   rw [Equiv.Perm.coe_pow]
 
-/-- **THEOREM**. Every cycle length is positive. -/
+/-- **THEOREM**. On a finite state space, every cycle length is positive. -/
 theorem cycleLen_pos (σ : Equiv.Perm X) (x : X) : 0 < cycleLen σ x :=
   minimalPeriod_pos_iff_mem_periodicPts.mpr
     (mem_periodicPts.mpr ⟨orderOf σ, orderOf_pos σ, (isPeriodicPt_iff σ x _).mpr
@@ -236,7 +237,7 @@ theorem clockMap_mem_orbitOf (σ : Equiv.Perm X) (x : X) (k : ZMod (cycleLen σ 
     clockMap σ x k ∈ orbitOf σ x :=
   (mem_orbitOf_iff σ x _).mpr ⟨k.val, rfl⟩
 
-/-- **THEOREM**. Advancing the clock by one tick applies `σ`. -/
+/-- **THEOREM**. On a finite state space, advancing the clock by one tick applies `σ`. -/
 theorem clockMap_succ (σ : Equiv.Perm X) (x : X) (k : ZMod (cycleLen σ x)) :
     clockMap σ x (k + 1) = σ (clockMap σ x k) := by
   have hN : NeZero (cycleLen σ x) := ⟨(cycleLen_pos σ x).ne'⟩
@@ -263,14 +264,14 @@ private theorem clockMap_eq_of_val_le (σ : Equiv.Perm X) (x : X) (a b : ZMod (c
   apply ZMod.val_injective
   rw [hd, hd0, add_zero]
 
-/-- **THEOREM**. The clock map is injective. -/
+/-- **THEOREM**. On a finite state space, the clock map is injective. -/
 theorem clockMap_injective (σ : Equiv.Perm X) (x : X) : Function.Injective (clockMap σ x) := by
   intro a b hab
   rcases le_total a.val b.val with h | h
   · exact clockMap_eq_of_val_le σ x a b hab h
   · exact (clockMap_eq_of_val_le σ x b a hab.symm h).symm
 
-/-- **THEOREM**. The clock map is onto the orbit. -/
+/-- **THEOREM**. On a finite state space, the range of the clock map is the orbit of `x`. -/
 theorem range_clockMap (σ : Equiv.Perm X) (x : X) :
     Set.range (clockMap σ x) = orbitOf σ x := by
   ext y
@@ -338,7 +339,8 @@ theorem cycleLen_eq_of_return_iff (σ : Equiv.Perm X) (x : X) (n : ℕ)
 
 /-! ### Counting orbits -/
 
-/-- **DEFINITION**. The number of orbits of a reversible step. -/
+/-- **DEFINITION**. The `Nat.card` of the orbit quotient of `σ`. It counts the orbits when
+there are finitely many and is zero when there are infinitely many. -/
 def orbitCount (σ : Equiv.Perm X) : ℕ :=
   Nat.card (MulAction.orbitRel.Quotient (Subgroup.zpowers σ) X)
 
@@ -347,7 +349,8 @@ an empty state space. -/
 def OneOrbit (σ : Equiv.Perm X) : Prop :=
   ∀ x y : X, y ∈ orbitOf σ x
 
-/-- **THEOREM**. If every cycle has length `n`, the state space has size `orbitCount * n`. -/
+/-- **THEOREM**. If every cycle of `σ` on a finite state space has length `n`, the state space
+has size `orbitCount σ * n`. -/
 theorem card_eq_orbitCount_mul_cycleLen (σ : Equiv.Perm X) (n : ℕ) (h : ∀ x, cycleLen σ x = n) :
     Nat.card X = orbitCount σ * n := by
   classical
@@ -398,8 +401,8 @@ theorem oneOrbit_iff_isPretransitive (σ : Equiv.Perm X) :
 
 /-! ### Prime-power clocks -/
 
-/-- **DEFINITION**. The multiset of maximal prime-power factors of `n`: one entry `p ^ v_p(n)`
-for each prime `p` dividing `n`. -/
+/-- **DEFINITION**. For nonzero `n`, the multiset contains one entry `p ^ v_p(n)` for each
+prime `p` dividing `n`. The multiset is empty for both `0` and `1`. -/
 def primePowerMultiset (n : ℕ) : Multiset ℕ :=
   n.primeFactors.val.map fun p => p ^ n.factorization p
 
@@ -408,7 +411,7 @@ theorem primePowerMultiset_prod {n : ℕ} (hn : n ≠ 0) : (primePowerMultiset n
   rw [primePowerMultiset]
   exact (Nat.prod_primeFactors_pow_factorization hn).symm
 
-/-- **THEOREM**. The multiset of prime-power factors determines the number. -/
+/-- **THEOREM**. The multiset of prime-power factors determines the nonzero number. -/
 theorem primePowerMultiset_injective {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : primePowerMultiset m = primePowerMultiset n) : m = n := by
   rw [← primePowerMultiset_prod hm, ← primePowerMultiset_prod hn, h]
@@ -445,8 +448,9 @@ theorem pairStep_pow (a b k : ℕ) (p : ZMod a × ZMod b) :
     rw [pow_succ', Equiv.Perm.mul_apply, ih]
     ext <;> simp [pairStep, Nat.cast_succ, add_assoc]
 
-/-- **THEOREM**. A hand returns to its place exactly when the modulus divides the number of
-steps. The order of `1` on the clock is the modulus. -/
+/-- **THEOREM**. A hand returns after `k` steps exactly when its modulus `a` divides `k`.
+Here `addOrderOf (1 : ZMod a) = a`. At modulus zero, `addOrderOf` is zero for infinite
+additive order, and only `k = 0` returns the hand to its starting point. -/
 theorem zmod_add_self_iff (a k : ℕ) (x : ZMod a) : x + k = x ↔ a ∣ k := by
   rw [add_eq_left, ← Nat.smul_one_eq_cast, ← addOrderOf_dvd_iff_nsmul_eq_zero, ZMod.addOrderOf_one]
 
@@ -460,9 +464,9 @@ theorem pairStep_pow_eq_self_iff (a b k : ℕ) (p : ZMod a × ZMod b) :
   · intro ⟨ha, hb⟩
     exact ⟨(zmod_add_self_iff a k p.1).mpr ha, (zmod_add_self_iff b k p.2).mpr hb⟩
 
-/-- **THEOREM**. On `ZMod a × ZMod b` every joint orbit has size `lcm a b`, there are `gcd a b`
-orbits, and each orbit is a fraction `1 / gcd a b` of the product. The joint step is one orbit
-exactly when `gcd a b = 1`. -/
+/-- **THEOREM**. For positive `a` and `b`, the joint step on `ZMod a × ZMod b` has `gcd a b`
+orbits. Each has size `lcm a b` and occupies a fraction `1 / gcd a b` of the product.
+The joint step has one orbit exactly when `gcd a b = 1`. -/
 theorem joint_orbit_card (a b : ℕ) (ha : 0 < a) (hb : 0 < b) :
     (∀ p : ZMod a × ZMod b, cycleLen (pairStep a b) p = Nat.lcm a b) ∧
       orbitCount (pairStep a b) = Nat.gcd a b ∧
@@ -529,7 +533,9 @@ theorem clockStep_pow_eq_self_iff {ι : Type*} (n : ι → ℕ) (k : ℕ) (x : �
   · intro h i
     exact (zmod_add_self_iff (n i) k (x i)).mpr (h i)
 
-/-- **THEOREM**. The minimal period of the joint step is the lcm, even when a modulus is zero. -/
+/-- **THEOREM**. For a finite family of clocks, `cycleLen (clockStep n) x` is the lcm of the
+moduli. If any modulus is zero, the lcm and `cycleLen` are zero because no positive step
+returns the joint state to `x`. -/
 theorem cycleLen_clockStep {ι : Type*} [Fintype ι] (n : ι → ℕ)
     (x : ∀ i, ZMod (n i)) : cycleLen (clockStep n) x = Finset.univ.lcm n := by
   apply cycleLen_eq_of_return_iff
@@ -573,8 +579,8 @@ private theorem factorization_shared_prime_lt {ι : Type*} [Fintype ι] (n : ι 
     Nat.factorization_prod_apply (fun t _ => (hn t).ne')]
   exact hlt
 
-/-- **THEOREM**. The least common multiple of positive integers equals their product if and only
-if they are pairwise coprime. -/
+/-- **THEOREM**. For a finite family of positive integers, the least common multiple equals
+the product if and only if the integers are pairwise coprime. -/
 theorem lcm_eq_prod_iff_pairwise {ι : Type*} [Fintype ι] (n : ι → ℕ) (hn : ∀ i, 0 < n i) :
     Finset.univ.lcm n = Finset.univ.prod n ↔
       Pairwise fun i j => Nat.Coprime (n i) (n j) := by
@@ -590,8 +596,8 @@ theorem lcm_eq_prod_iff_pairwise {ι : Type*} [Fintype ι] (n : ι → ℕ) (hn 
     intro x _ y _ hxy
     exact hpw hxy
 
-/-- **THEOREM**. Positive lengths give one joint orbit exactly when their least common multiple
-equals their product. -/
+/-- **THEOREM**. For a finite family of clocks of positive lengths, the joint step has one
+orbit exactly when the least common multiple of the lengths equals their product. -/
 theorem oneOrbit_clockStep_iff_lcm_eq_prod {ι : Type*} [Fintype ι] (n : ι → ℕ)
     (hn : ∀ i, 0 < n i) :
     OneOrbit (clockStep n) ↔ Finset.univ.lcm n = Finset.univ.prod n := by
