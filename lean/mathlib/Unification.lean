@@ -330,5 +330,6 @@ import Unification.Hurwitz
 import Unification.SelfPrediction
 import Unification.TimeLineHull
 import Unification.TimeLineFourth
+import Unification.TimeInfiniteD
 import Unification.ShellTriads
 import Unification.TensorStack
