@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **625 files**, **15,436 theorems and lemmas**, **354,738 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **626 files**, **15,457 theorems and lemmas**, **355,113 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 409 files, 11,303 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 410 files, 11,324 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (409 files, 11,303 theorems/lemmas, 261,185 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (410 files, 11,324 theorems/lemmas, 261,559 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -236,6 +236,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Jacobson.lean`](../lean/mathlib/Unification/Jacobson.lean) (27 theorems) — Jacobson's Thermodynamic Derivation of Einstein's Equation (1995) — This module formalizes the logical structure of Jacobson's 1995 argument.
 - [`Jamming/Isostatic.lean`](../lean/mathlib/Unification/Jamming/Isostatic.lean) (17 theorems) — Isostatic jamming — Maxwell counting for a frictionless packing, as a rank bound on the rigidity matrix.
 - [`JitterCapacity.lean`](../lean/mathlib/Unification/JitterCapacity.lean) (8 theorems) — Timing jitter and bits per slow cycle — The timing model places ordered marks in `[0, T)`. Each mark can be read anywhere in its closed radius-`σ` window.
+- [`JointPeriod.lean`](../lean/mathlib/Unification/JointPeriod.lean) (21 theorems) — The joint period of the clocks up to `n` — A clock of period `m` is `ZMod m`: after `t` ticks it shows `t`. Clocks of periods `1` to `n` start together at zero.
 - [`K41FromLedger.lean`](../lean/mathlib/Unification/K41FromLedger.lean) (42 theorems) — K41 Scaling and the `3 / 4` Cutoff from the Cut's Ledger — This module replaces the K41 dimensional-analysis hypotheses (`γ = Re · K^(2/3)` and `γ = K^2` in `Whole.K41RecordSide` and `Unification.Interlock`)...
 - [`KerrNewman.lean`](../lean/mathlib/Unification/KerrNewman.lean) (76 theorems) — Kerr–Newman Horizons, Frame-Dragging Clock Locking, Penrose Bounds, First Law, and Greybody Evaporation — This module extends `Unification.BlackHole` from static uncharged Schwarzschild horizons to rotating...
 - [`KirillovFloor.lean`](../lean/mathlib/Unification/KirillovFloor.lean) (7 theorems) — The SU(2) Kirillov floor — The orbit of a vector under determinant-one linear isometries of Euclidean three-space is a sphere. The proof uses Mathlib's `Submodule.reflection_sub` and `Submodule.det_reflection`.
@@ -513,7 +514,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,948 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,949 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
