@@ -9,46 +9,38 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.OrderOfElement
 
 /-!
-# Every surviving pattern is prime-rooted
+# Finite permutation orbits and their prime-power decomposition
 
-A reversible step on a finite state space is a permutation. A pattern that persists under it is
-an orbit, and on a finite set that orbit is a cycle: a clock `ZMod n` whose step is `+1`.
-The Chinese remainder decomposition writes that clock as the product of the prime-power clocks
-`ZMod (p ^ v_p(n))`, stepped together. Two clocks of lengths `a` and `b`, stepped together on
-the product, have every orbit of size `lcm a b` and exactly `gcd a b` orbits. A family of
-clocks has one joint orbit exactly when the lengths are pairwise coprime, which is exactly when
-no prime divides two of them.
+The orbit of a state under a finite permutation is a cycle. Every forward-invariant set
+is the union of the orbits of its states.
 
 **THEOREM**. Every orbit of a permutation of a finite set is a clock: the orbit of `x` has some
 size `n > 0`, `(σ ^ n) x = x`, and the orbit is in bijection with `ZMod n` with `σ` acting as
 `+1`.
 
 **THEOREM**. The clock `ZMod n` (`n ≠ 0`) stepped by `+1` is isomorphic, as a set with a step,
-to `Π_{p ∣ n} ZMod (p ^ v_p(n))` with every component stepped by `+1`. The multiset of those
-prime powers multiplies to `n` and determines `n`.
+to the product of `ZMod (p ^ v_p(n))` over the primes dividing `n`, with every component
+stepped by `+1`. The multiset of these prime powers multiplies to `n` and determines `n`.
 
 **THEOREM**. On `ZMod a × ZMod b`, for `0 < a` and `0 < b`, the joint step `(x, y) ↦ (x + 1, y + 1)`
 has every orbit of size `lcm a b` and exactly `gcd a b` orbits. Each orbit has cardinality
 `(a * b) / gcd a b`. The joint step is one orbit if and only if `gcd a b = 1`.
 
-**THEOREM**. For positive lengths `n i`, the joint step on `Π i, ZMod (n i)` is one orbit if and
-only if the `n i` are pairwise coprime, if and only if no prime divides two of them. The number
-of joint orbits of any two of the clocks is their gcd.
+**THEOREM**. A finite family of clocks of positive lengths has one joint orbit exactly when the
+lengths are pairwise coprime, equivalently when no prime divides the lengths at distinct indices.
+The empty family has one state, the empty tuple.
 
 **BRIDGE** (Chinese remainder theorem). Coprime moduli split a clock into a product of clocks.
 The ring form used below is `ZMod.equivPi`, built from `ZMod.prodEquivPi`. The two-factor form is
 `ZMod.chineseRemainder`.
 
-**BRIDGE** (Poincaré recurrence). A measure-preserving map of a finite measure space returns
-almost every point. For a permutation of a finite set the same return is the clock theorem
-above: every state is periodic, and the orbit is the cycle.
+**BRIDGE** (recurrence). For a measure-preserving map on a finite measure space, almost every
+point of a measurable set returns to that set. For a permutation of a finite set, each state
+returns to the same state after a positive number of steps.
 
-**BRIDGE** (Landauer). Erasing one bit of information dissipates `kT log 2`. A permutation
-erases nothing, so the reversible step pays no Landauer cost.
-
-**THESIS**. Where the substrate is reversible nothing is erased, so a pattern survives only as a
-clock, every clock is a product of prime-power clocks, and two patterns keep their independence
-exactly when they share no prime.
+**BRIDGE** (bit reset). Resetting an unbiased bit in contact with a heat bath at temperature
+`T` dissipates at least `k_B T log 2` of heat under the usual isothermal reset assumptions.
+The permutation describes the state update. Its heat dissipation depends on the implementation.
 
 ## REPORT
 
@@ -114,8 +106,7 @@ theorem orbitOf_trans (σ : Equiv.Perm X) {x y z : X} (hy : y ∈ orbitOf σ x)
   refine (mem_orbitOf_iff σ x z).mpr ⟨a + b, ?_⟩
   rw [Nat.add_comm, pow_add, Equiv.Perm.mul_apply, ha, hb]
 
-/-- **THEOREM**. On a finite set, every positive power of a permutation has a positive-power
-inverse. -/
+/-- **THEOREM**. On a finite set, the inverse of a natural power of a permutation is a natural power. -/
 theorem perm_inverse_pow (σ : Equiv.Perm X) (a : ℕ) : ∃ b : ℕ, (σ ^ b) * (σ ^ a) = 1 := by
   have hN : 1 ≤ orderOf σ := orderOf_pos σ
   refine ⟨a * (orderOf σ - 1), ?_⟩
@@ -126,6 +117,13 @@ theorem perm_inverse_pow (σ : Equiv.Perm X) (a : ℕ) : ∃ b : ℕ, (σ ^ b) *
       rw [Nat.mul_sub, mul_one]
       exact Nat.sub_add_cancel (by simpa using Nat.mul_le_mul_left a hN)
     _ = 1 := by rw [Nat.mul_comm, pow_mul, pow_orderOf_eq_one, one_pow]
+
+/-- **THEOREM**. The inverse exponent can be chosen positive, even for the identity permutation. -/
+theorem exists_pos_inverse_pow (σ : Equiv.Perm X) (a : ℕ) :
+    ∃ b : ℕ, 0 < b ∧ (σ ^ b) * (σ ^ a) = 1 := by
+  obtain ⟨b, hb⟩ := perm_inverse_pow σ a
+  exact ⟨orderOf σ + b, Nat.add_pos_left (orderOf_pos σ) b, by
+    rw [pow_add, pow_orderOf_eq_one, one_mul, hb]⟩
 
 /-- **THEOREM**. Orbit membership is symmetric. -/
 theorem orbitOf_symm (σ : Equiv.Perm X) {x y : X} (hy : y ∈ orbitOf σ x) : x ∈ orbitOf σ y := by
@@ -153,14 +151,25 @@ theorem orbitOf_eq_or_disjoint (σ : Equiv.Perm X) (x y : X) :
     obtain ⟨z, hz1, hz2⟩ := h
     rw [← orbitOf_eq_of_mem σ hz1, orbitOf_eq_of_mem σ hz2]
 
-/-- **THEOREM**. Nothing is lost and nothing settles: every state lies in an orbit, and two orbits
-are the same orbit or disjoint. -/
+/-- **THEOREM**. The orbits cover the state space, and any two orbits are equal or disjoint. -/
 theorem orbits_partition (σ : Equiv.Perm X) :
     (⋃ x : X, orbitOf σ x) = Set.univ ∧
       ∀ x y : X, orbitOf σ x = orbitOf σ y ∨ Disjoint (orbitOf σ x) (orbitOf σ y) := by
   refine ⟨Set.eq_univ_of_univ_subset ?_, orbitOf_eq_or_disjoint σ⟩
   intro x _
   exact Set.mem_iUnion.mpr ⟨x, mem_orbit_self x⟩
+
+/-- **THEOREM**. A forward-invariant set is the union of the orbits of its states. -/
+theorem eq_iUnion_orbitOf_of_mapsTo (σ : Equiv.Perm X) (s : Set X) (hs : Set.MapsTo σ s s) :
+    s = ⋃ x ∈ s, orbitOf σ x := by
+  ext y
+  simp only [Set.mem_iUnion]
+  constructor
+  · intro hy
+    exact ⟨y, hy, mem_orbit_self y⟩
+  · rintro ⟨x, hx, hxy⟩
+    obtain ⟨k, rfl⟩ := (mem_orbitOf_iff σ x y).mp hxy
+    simpa only [Equiv.Perm.coe_pow] using hs.iterate k hx
 
 /-! ### Every orbit is a clock -/
 
@@ -169,7 +178,7 @@ permutation. -/
 theorem reversible_return (σ : Equiv.Perm X) (x : X) : ∃ n, 0 < n ∧ (σ ^ n) x = x :=
   ⟨orderOf σ, orderOf_pos σ, by rw [pow_orderOf_eq_one, Equiv.Perm.one_apply]⟩
 
-/-- **DEFINITION**. The length of the cycle through `x`: its least positive return time. -/
+/-- **DEFINITION**. The least positive return time of `x`, or zero if there is no positive return. -/
 def cycleLen (σ : Equiv.Perm X) (x : X) : ℕ :=
   minimalPeriod σ x
 
@@ -321,7 +330,7 @@ theorem reversible_orbits_are_cycles (σ : Equiv.Perm X) (x : X) :
     ⟨orbitClock σ x, orbitClock_succ σ x, orbitClock_zero σ x⟩⟩
 
 omit [Finite X] in
-/-- **THEOREM**. The cycle length is the unique positive divisor that cuts out the return times. -/
+/-- **THEOREM**. If the return times are exactly the multiples of `n`, the cycle length is `n`. -/
 theorem cycleLen_eq_of_return_iff (σ : Equiv.Perm X) (x : X) (n : ℕ)
     (h : ∀ k : ℕ, (σ ^ k) x = x ↔ n ∣ k) : cycleLen σ x = n :=
   Nat.dvd_antisymm ((pow_eq_self_iff σ x n).mp ((h n).mpr (dvd_refl n)))
@@ -333,7 +342,8 @@ theorem cycleLen_eq_of_return_iff (σ : Equiv.Perm X) (x : X) (n : ℕ)
 def orbitCount (σ : Equiv.Perm X) : ℕ :=
   Nat.card (MulAction.orbitRel.Quotient (Subgroup.zpowers σ) X)
 
-/-- **DEFINITION**. One orbit: the step carries every state to every other. -/
+/-- **DEFINITION**. Every state lies in the orbit of every other state. This holds vacuously on
+an empty state space. -/
 def OneOrbit (σ : Equiv.Perm X) : Prop :=
   ∀ x y : X, y ∈ orbitOf σ x
 
@@ -403,8 +413,8 @@ theorem primePowerMultiset_injective {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : primePowerMultiset m = primePowerMultiset n) : m = n := by
   rw [← primePowerMultiset_prod hm, ← primePowerMultiset_prod hn, h]
 
-/-- **THEOREM**. A clock is the product of its prime-power clocks, stepped together, and that
-multiset of prime powers is determined by the period. -/
+/-- **THEOREM**. A clock of nonzero period is the product of the clocks indexed by its prime
+divisors, stepped together. The multiset of their prime-power lengths determines the period. -/
 theorem cycle_prime_roots (n : ℕ) (hn : n ≠ 0) :
     (∃ e : ZMod n ≃ ∀ p : n.primeFactors, ZMod ((p : ℕ) ^ n.factorization (p : ℕ)),
       ∀ x, e (x + 1) = fun p => e x p + 1) ∧
@@ -519,10 +529,9 @@ theorem clockStep_pow_eq_self_iff {ι : Type*} (n : ι → ℕ) (k : ℕ) (x : �
   · intro h i
     exact (zmod_add_self_iff (n i) k (x i)).mpr (h i)
 
-/-- **THEOREM**. Every joint orbit has length the least common multiple of the periods. -/
-theorem cycleLen_clockStep {ι : Type*} [Fintype ι] (n : ι → ℕ) (hn : ∀ i, 0 < n i)
+/-- **THEOREM**. The minimal period of the joint step is the lcm, even when a modulus is zero. -/
+theorem cycleLen_clockStep {ι : Type*} [Fintype ι] (n : ι → ℕ)
     (x : ∀ i, ZMod (n i)) : cycleLen (clockStep n) x = Finset.univ.lcm n := by
-  have : ∀ i, NeZero (n i) := fun i => ⟨(hn i).ne'⟩
   apply cycleLen_eq_of_return_iff
   intro k
   rw [clockStep_pow_eq_self_iff, Finset.lcm_dvd_iff]
@@ -589,7 +598,7 @@ theorem oneOrbit_clockStep_iff_lcm_eq_prod {ι : Type*} [Fintype ι] (n : ι →
   have : DecidableEq ι := Classical.decEq ι
   have : ∀ i, NeZero (n i) := fun i => ⟨(hn i).ne'⟩
   have hlen : ∀ x, cycleLen (clockStep n) x = Finset.univ.lcm n :=
-    fun x => cycleLen_clockStep n hn x
+    cycleLen_clockStep n
   have hcard := card_eq_orbitCount_mul_cycleLen (clockStep n) (Finset.univ.lcm n) hlen
   have hpi : Nat.card (∀ i, ZMod (n i)) = Finset.univ.prod n := by
     rw [Nat.card_eq_fintype_card, Fintype.card_pi]
@@ -625,18 +634,39 @@ theorem pairwise_coprime_iff_no_shared_prime {ι : Type*} (n : ι → ℕ) :
     obtain ⟨p, hp, hpi, hpj⟩ := Nat.Prime.not_coprime_iff_dvd.mp hnc
     exact h p hp i j hij ⟨hpi, hpj⟩
 
-/-- **THEOREM**. The joint step on a product of clocks is one orbit if and only if the lengths
-are pairwise coprime, if and only if no prime divides two of them. A collision of any two
-clocks has size their gcd: that is the number of joint orbits of the pair. -/
-theorem noncolliding_iff_disjoint_prime_roots {ι : Type*} [Fintype ι] (n : ι → ℕ)
+/-- **THEOREM**. A finite family of positive-length clocks has one joint orbit exactly when
+its lengths are pairwise coprime. -/
+theorem oneOrbit_clockStep_iff_pairwise_coprime {ι : Type*} [Fintype ι] (n : ι → ℕ)
+    (hn : ∀ i, 0 < n i) :
+    OneOrbit (clockStep n) ↔ Pairwise fun i j => Nat.Coprime (n i) (n j) :=
+  (oneOrbit_clockStep_iff_lcm_eq_prod n hn).trans (lcm_eq_prod_iff_pairwise n hn)
+
+/-- **THEOREM**. Two clocks of positive lengths have as many joint orbits as their gcd,
+including when both lengths are equal. -/
+theorem orbitCount_pairStep (a b : ℕ) (ha : 0 < a) (hb : 0 < b) :
+    orbitCount (pairStep a b) = Nat.gcd a b :=
+  (joint_orbit_card a b ha hb).2.1
+
+private theorem clockStep_legacy_bundle {ι : Type*} [Fintype ι] (n : ι → ℕ)
     (hn : ∀ i, 0 < n i) :
     (OneOrbit (clockStep n) ↔ Pairwise fun i j => Nat.Coprime (n i) (n j)) ∧
       (Pairwise (fun i j => Nat.Coprime (n i) (n j)) ↔
         ∀ p, p.Prime → ∀ i j, i ≠ j → ¬ (p ∣ n i ∧ p ∣ n j)) ∧
-      ∀ i j, orbitCount (pairStep (n i) (n j)) = Nat.gcd (n i) (n j) := by
-  refine ⟨?_, pairwise_coprime_iff_no_shared_prime n, fun i j => ?_⟩
-  · rw [oneOrbit_clockStep_iff_lcm_eq_prod n hn, lcm_eq_prod_iff_pairwise n hn]
-  · exact (joint_orbit_card (n i) (n j) (hn i) (hn j)).2.1
+      ∀ i j, orbitCount (pairStep (n i) (n j)) = Nat.gcd (n i) (n j) :=
+  ⟨oneOrbit_clockStep_iff_pairwise_coprime n hn, pairwise_coprime_iff_no_shared_prime n,
+    fun i j => orbitCount_pairStep (n i) (n j) (hn i) (hn j)⟩
+
+@[deprecated oneOrbit_clockStep_iff_pairwise_coprime +typeChanged (since := "2026-12-11")]
+alias noncolliding_iff_disjoint_prime_roots := clockStep_legacy_bundle
+
+#print axioms reversible_orbits_are_cycles
+#print axioms eq_iUnion_orbitOf_of_mapsTo
+#print axioms exists_pos_inverse_pow
+#print axioms cycle_prime_roots
+#print axioms joint_orbit_card
+#print axioms cycleLen_clockStep
+#print axioms oneOrbit_clockStep_iff_pairwise_coprime
+#print axioms orbitCount_pairStep
 
 end
 
