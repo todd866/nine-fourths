@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **613 files**, **15,167 theorems and lemmas**, **348,516 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **614 files**, **15,187 theorems and lemmas**, **348,898 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 397 files, 11,034 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 398 files, 11,054 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (397 files, 11,034 theorems/lemmas, 254,975 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (398 files, 11,054 theorems/lemmas, 255,356 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -387,6 +387,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ShearMultiplicity.lean`](../lean/mathlib/Unification/ShearMultiplicity.lean) (1 theorem) — Signed shear wavenumbers on the odd torus — Both the fluid spectral trace and the RH companion use this finite multiplicity. The connection to the actual centered Laplacian is proved in ShearSpectralZeta.
 - [`ShearPrimeRecord.lean`](../lean/mathlib/Unification/ShearPrimeRecord.lean) (3 theorems) — Prime-power weights from the shear spectrum — For a finite Dirichlet series with first coefficient one, matching coefficients in (-D') = D B determines the coefficients of B recursively over divisors.
 - [`ShearSpectralZeta.lean`](../lean/mathlib/Unification/ShearSpectralZeta.lean) (10 theorems) — The spectral zeta function of the centered shear sector — On the odd torus of size `2*K+1`, the main difference diagonal has centered Fourier frequencies from `-K` through `K`.
+- [`ShellTriads.lean`](../lean/mathlib/Unification/ShellTriads.lean) (20 theorems) — Shell triads: the golden shell ratio is the one that closes triads — A shell model of a cascade keeps one wavenumber per shell, `k n = k₀ λ^n`.
 - [`Signalling/Classical.lean`](../lean/mathlib/Unification/Signalling/Classical.lean) (24 theorems) — Classical signalling, as a finite bridge — Spence (1973, *Q. J. Econ.* 87, 355–374), Zahavi (1975, *J. Theor. Biol.* 53, 205–214) and Grafen (1990, *J. Theor.
 - [`Signalling/Record.lean`](../lean/mathlib/Unification/Signalling/Record.lean) (11 theorems) — A commitment is a record — Ruling out `m` of `n` future actions writes a record of the future.
 - [`Signalling/SelfOpaque.lean`](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) (36 theorems) — Self-opaque senders — Author's thesis: a high-dimensional intelligence does not know what it will do next, so a costly signal is how it becomes predictable.
@@ -501,7 +502,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,936 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,937 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
