@@ -317,6 +317,7 @@ import Unification.CausalSaturation
 import Unification.CausalTime
 import Unification.CellBio.Motors
 import Unification.PrimeTicks
+import Unification.Bridges.PrimeTicksAdelic
 import Unification.SpaceTimeSplit
 import Unification.Vendor.PaperLib.Analysis.AlmostPeriodic.Basic
 import Unification.Vendor.PaperLib.Analysis.Fourier.BohrAlmostPeriodic
