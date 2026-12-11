@@ -62,6 +62,7 @@ import Unification.EquilibriumClockSymmetry
 import Unification.WeilOscillatorResponse
 import Unification.WeilTrapRigidity
 import Unification.WeilScaleLadder
+import Unification.Bridges.WeilLadderLoss
 import Unification.WeilParityDetector
 import Unification.WeilGapTheta
 import Unification.WeilRatePurity
