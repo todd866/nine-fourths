@@ -18,6 +18,7 @@ import Unification.Triads
 import Unification.TriadRank
 import Unification.TriadConservation
 import Unification.TriadLocality
+import Unification.Bridges.TriadFourierTransfer
 import Unification.QuantumClassical.SpectralRank
 import Unification.GalerkinRank
 import Unification.InfiniteWhole
