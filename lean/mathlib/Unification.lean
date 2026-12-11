@@ -341,6 +341,7 @@ import Unification.TimeLineHull
 import Unification.TimeLineFourth
 import Unification.ShellTriads
 import Unification.TensorStack
+import Unification.CodimTwo
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
 import Unification.MasonRecords
