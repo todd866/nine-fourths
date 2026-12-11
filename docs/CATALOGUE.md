@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **634 files**, **15,788 theorems and lemmas**, **359,757 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **634 files**, **15,788 theorems and lemmas**, **359,758 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -34,7 +34,7 @@ Lean 4 standard library only, no Mathlib. (9 files, 433 theorems/lemmas, 10,720 
 
 ## Wholes and cuts (`lean/mathlib/Whole`)
 
-Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 322 theorems/lemmas, 6,494 lines.)
+Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 322 theorems/lemmas, 6,495 lines.)
 
 - [`BlockMul.lean`](../lean/mathlib/Whole/BlockMul.lean) (10 theorems) — The two-block restriction of the matrix field on independent inputs.
 - [`BoolGates.lean`](../lean/mathlib/Whole/BoolGates.lean) (2 theorems) — Binary Boolean gates over the two-element field — A step from the arithmetic model of `Whole/ZeitlinHardness.lean` to gates.

@@ -97,7 +97,8 @@ theorem k41_cutoff_power_limit (c : ℝ) (hc : 0 < c) (f : ℕ → ℝ) (a : ℝ
   have nz : (k41Cutoff c R : ℝ) ≠ 0 := by exact_mod_cast hK.ne'
   field_simp
 
-/-- The retained and upper channel counts at the cutoff both have logarithmic exponent `9/4`. -/
+/-- For `c > 0`, the retained and upper channel counts at the cutoff both have
+logarithmic exponent `9/4`. -/
 theorem k41_channel_exponents (c : ℝ) (hc : 0 < c) :
     Tendsto (fun R => Real.log (retainedCount (k41Cutoff c R)) / Real.log R) atTop (𝓝 (9/4 : ℝ)) ∧
     Tendsto (fun R => Real.log (6*(3*(k41Cutoff c R : ℝ)+1)^3) / Real.log R) atTop (𝓝 (9/4 : ℝ)) := by
