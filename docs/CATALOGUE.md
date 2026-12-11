@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **614 files**, **15,187 theorems and lemmas**, **348,898 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **615 files**, **15,215 theorems and lemmas**, **349,594 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 398 files, 11,054 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 399 files, 11,082 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (398 files, 11,054 theorems/lemmas, 255,356 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (399 files, 11,082 theorems/lemmas, 256,051 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -421,6 +421,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (8 theorems) — Threshold records — There is no "noise" in a biological system. What an analyst calls noise is the variation a particular registration discards ("noise is registration residue").
 - [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (127 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
+- [`TimeLineHull.lean`](../lean/mathlib/Unification/TimeLineHull.lean) (28 theorems) — A line through the prime clocks — The time line has one parameter. Read it through every prime clock at once: `t ↦ (t · log p)` on the circle, for each prime `p`.
 - [`TimeRecordMobius.lean`](../lean/mathlib/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
 - [`TimeRecordWeights.lean`](../lean/mathlib/Unification/TimeRecordWeights.lean) (16 theorems) — Connected weights of time records with finite energy degeneracies — A state of the positive bare ladder has energy log k. A sector with shift log m gives label n = m k.
 - [`TorusArithmeticShells.lean`](../lean/mathlib/Unification/TorusArithmeticShells.lean) (11 theorems) — Arithmetic shells of the centered torus Laplacian — The centered Fourier basis labels the spectrum by squared lengths of lattice vectors.
@@ -502,7 +503,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,937 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,938 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
