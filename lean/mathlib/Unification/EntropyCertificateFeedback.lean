@@ -4,8 +4,8 @@ import Unification.FeedbackBound
 /-!
 # Conditional entropy of a count table
 
-Normalizing the table gives a joint distribution on labels and rows. The integer
-certificate bounds the difference between joint and row entropy, measured in bits.
+Normalization requires positive total mass. For `u > 0`, joint entropy minus row
+entropy is at least `(r : ℝ) / u` bits exactly when the integer certificate holds.
 -/
 
 namespace Unification.EntropyCertificate
@@ -14,7 +14,7 @@ open Landauer FeedbackBound
 
 variable {α β : Type*} [Fintype α] [Fintype β]
 
-/-- The empirical joint distribution assigns mass `n a z / totalMass n` to `(z, a)`. -/
+/-- The empirical joint distribution assigns mass `(n a z : ℝ) / totalMass n` to `(z, a)`. -/
 noncomputable def empiricalJoint (n : α → β → ℕ) (hB : 0 < totalMass n) :
     ProbDist (β × α) where
   prob x := (n x.2 x.1 : ℝ) / totalMass n
@@ -54,7 +54,7 @@ theorem condEntropy_eq_joint_sub_marginal (n : α → β → ℕ) (hB : 0 < tota
       mul_div_assoc]
 
 /-- For positive total mass and positive divisor `u`, the integer certificate holds
-exactly when `r / u` is at most the joint entropy minus the row entropy in bits. -/
+exactly when the joint entropy minus the row entropy is at least `(r : ℝ) / u` bits. -/
 theorem certificate_iff_joint_sub_marginal (n : α → β → ℕ) (u r : ℕ)
     (hu : 0 < u) (hB : 0 < totalMass n) :
     Certificate n u r ↔ (r : ℝ) / u ≤ (shannonEntropy (empiricalJoint n hB) -
