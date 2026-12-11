@@ -69,6 +69,7 @@ import Unification.ThermalTraceRigidity
 import Unification.CriticalClockLimit
 import Unification.ClockTraceCounting
 import Unification.ClockScaleJets
+import Unification.Bridges.GaussianThetaTrace
 import Unification.ClockRecordScale
 import Unification.ClockRecordOrigin
 import Unification.ClockRecordTransfer
