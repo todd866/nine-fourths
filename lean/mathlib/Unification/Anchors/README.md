@@ -31,8 +31,8 @@ Some modules carry more than one label. Their headers say which theorems are whi
 
 Two hubs were added with these anchors. Each is proved from Mathlib and `Unification.Polya` alone, and each carries no measured value.
 
-- `Unification.TsirelsonBridge`. The classical bound `2` for finite mixtures of deterministic local assignments, the bound `2√2` for commuting self-adjoint involutions in a C⋆-algebra, its attainment by the Bell vector, and the value `4` of the no-signalling box, which no such observables realise.
-- `Unification.OrbitStability`. Circular orbits of a Gauss-law force are linearly stable exactly when `d < 4`, and `d = 3` is the unique dimension with both a summable return series for simple random walk and a linearly stable circular orbit under the canonical Gauss-law potential. It also proves that no inverse-cube force tracks an inverse-square force across a window of width `r₂ − r₁` to fractional deviation below `(r₂ − r₁)/(r₂ + r₁)`.
+- `Unification.TsirelsonBridge`. Finite mixtures of deterministic local assignments satisfy the classical bound `2`. For two parties with commuting local algebras, self-adjoint involutions in a unital complex C⋆-algebra and a contractive linear functional give the bound `2√2`. The module exhibits equality and evaluates a no-signalling box at `4`, excluding its correlations from this model.
+- `Unification.OrbitStability`. For positive `m, k, L` and a potential satisfying `HasGaussLaw d k U`, an existing circular orbit has positive radial curvature exactly when `d < 4`. For `d ≥ 2`, a stable circular orbit exists exactly when `d < 4`. Under the canonical potential, `d = 3` is the unique dimension with both a summable random-walk return series and a stable circular orbit. At endpoints `0 < r₁ < r₂`, matching a positive inverse-square force by an inverse-cube force requires fractional tolerance at least `(r₂ − r₁)/(r₂ + r₁)`.
 
 ## What the anchors do not do
 
