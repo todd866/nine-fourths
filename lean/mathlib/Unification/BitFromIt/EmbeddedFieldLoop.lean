@@ -18,7 +18,10 @@ import Vendor.PaperLib.PiTensorProduct.MatrixMultiplication
 import Whole.RecordRank
 
 /-!
-# Embedded Field Loops Across Scales, Loop-Derived Three-Hop Tensors (`T_n` vs. `D_n`), and Point Readout
+# Embedded field loops, three-hop tensors and point readout
+
+The loop supplies spatial readout weights. Reconstruction also requires suitable
+linear dynamics supplied separately.
 
 Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics* and the
 `9 / 4` scaling programme (`AMBITION_LEAN_MAP.md`).
@@ -28,14 +31,15 @@ Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics
 This module generalizes `Unification.BitFromIt.FieldOscillators` from neural oscillators to an
 abstract scale-free structure **`EmbeddedFieldLoop`** consisting of:
 
-1. **Generator graph:** `n` units connected by a weighted directed graph `graph : WiringGraph n τ`
-   with continuum edge delays drawn from `DelayWindow τ := Set.Icc (-τ) 0` (`τ > 0`), embedded in
-   a compact Hausdorff continuum `K` via `emb : SpatialEmbedding n K`.
-2. **Field source map:** a linear map `sourceMap : GraphActivity n →ₗ[ℝ] C(K, ℝ)` sending unit
-   and edge activity into a continuous spatial field `φ ∈ C(K, ℝ)` through a continuous kernel
-   `kernel : C(K × K, ℝ)`.
-3. **Nonlinear back-action:** `backAction (φ (emb.unitPos i)) (θ i)` feeding the field value at
-   each unit's spatial position back onto that unit's drive.
+1. A weighted directed graph with delays in `DelayWindow τ := Set.Icc (-τ) 0`
+   and unit and wire positions in a topological space `K`.
+2. A linear `sourceMap` from graph activity to continuous fields on `K`, derived
+   from the graph, embedding and continuous kernel.
+3. An arbitrary response `backAction (φ (emb.unitPos i)) (θ i)` at each unit.
+
+`AdmissibleLoop` adds a positive delay window, quadratic feedback and the source,
+weight and kernel conditions below. The combined theorem `all_theorems` additionally
+assumes that `K` is infinite, compact and Hausdorff.
 
 All four concrete instances below (**brain**, **chromosome**, **vesicle array**, and **scalar
 vortex-field toy model**) are **mathematical models** whose simplifying premises are named
@@ -49,28 +53,27 @@ explicit named hypotheses.
 
 1. **`EmbeddedFieldLoop` and `AdmissibleLoop`** (Section 1): abstract domain-neutral closed-loop
    structure with bijective bridge to `FieldOscillators.FieldOscillatorSystem`.
-2. **Abstract Theorems T1–T6 and unified `EmbeddedFieldLoop.all_theorems`** (Section 2):
-   re-proved once for `EmbeddedFieldLoop`, with `AllLoopTheorems` being the **exact full
-   conjunction** of every clause of T1–T6:
+2. **Abstract theorems T1–T6** (Section 2). For an admissible loop on an infinite
+   compact Hausdorff space, `EmbeddedFieldLoop.all_theorems` gives `AllLoopTheorems`.
    - T1 (definition + finite rank): linearity of `L.sourceMap` is in its type; the theorem records
      `L.field θ = L.sourceMap (L.activity θ)`, the kernel double sum, and `finrank ≤ n + n²`;
    - T2 (embedding sensitivity of `generatedField`): two spatial embeddings of `L.graph` with
      identical zero-edge-current activity (`act.2 = 0`) yield unequal `generatedField`s, and no
      `Φ(graph, activity)` recovers `generatedField` across embeddings;
-   - T3 (corollary — positive kernel + monotone `F`): changes instantaneous drive on every
-     non-edge `(j, i)` (and every `HasNoInEdges` unit has no directed path);
-   - T4 (genuine three-body drive): linear field has `mixedSecondDiff = 0`, graph-only drive is
-     star-pairwise, and nonlinear back-action with **nonconstant** gain `β(θ_i)` refutes
-     `IsStarPairwiseDrive`, `IsAllPairsDrive`, and `IsAllPairsOrderedDrive` (with the
-     `Unification.Clocks` triangle theorem kept separate);
-   - T5 (drive sensitivity + connectome equivalence): embedding, `backAction`, and continuum-delay
-     witnesses, distinct-connectome instantaneous-drive equivalence, and non-determination of
-     `drive` / `delayedDrive` by `graph` or `graph.weight`;
-   - T6 (history state dimension & continuum-delay operators): instantaneous finite rank,
-     infinite-dimensional `WholeState`/`EdgeDelayState`/`FieldHistoryState`,
-     infinite-dimensional `generatedFieldHistory` range, continuum-delay `delayedDrive` and
-     `historyDrive` images outside every finite-dimensional subspace, and sensor-grid /
-     clocked-stack corollaries.
+   - T3 gives instantaneous drive sensitivity across each missing edge `j → i` with
+     `j ≠ i`. If `i` has no incoming edges there is no directed path from `j` to `i`.
+   - T4 gives zero field mixed second difference for `j ≠ k` by the presynaptic source
+     condition. Graph-only drive is star-pairwise. Under full admissibility the drive
+     at every unit fails the star and both all-pairs forms. The proof uses a nonzero
+     mixed third difference at three distinct indices.
+   - T5 supplies pairs of loops witnessing sensitivity to embedding, response and
+     delay, and distinct weights with equal instantaneous drive. The graph determines
+     neither drive function. Weights alone also fail to determine delayed drive.
+   - T6 gives finite instantaneous rank, infinite-dimensional edge and field histories,
+     and uncountable rank for `WholeState` and the generated field-history range.
+     For **some** loop `M₀` sharing `L.kernel`, the delayed-drive and history-drive
+     families each escape every finite-dimensional subspace. The witness need not be
+     `L` or any of the four concrete instances. T6 also gives grid and stack obstructions.
 3. **Four concrete model instances** (Section 3):
    - `brainLoop`: neurons, synapses, `ephapticKernel`, phase-modulated quadratic back-action;
    - `chromosomeLoop`: loci on `polymerLoopGraph n backboneW loopW delays`,
@@ -80,45 +83,44 @@ explicit named hypotheses.
    - `turbulenceLoop`: scalar vortex-field toy model using `regularizedInvSqKernel`
      (`1 / (δ² + ‖y - z‖²)`) and scalar state-dependent quadratic feedback (NOT vector
      Biot–Savart and NOT positional advection).
-   Each instance inherits the full conjunction `AllLoopTheorems` by one call to
-   `EmbeddedFieldLoop.all_theorems`.
-4. **Scale map `SameShape`** (Section 4): instance morphism commuting with source and back-action
-   up to `scale ≠ 0`, with identity/composition and preservation of `mixedThirdDiff`,
-   `¬ IsAllPairsDrive`, `mixedSecondDiff`, and `¬ IsStarPairwiseDrive` (plus standalone
-   `Unification.Clocks.triangle` compatibility).
+   Under its stated hypotheses, each instance inherits `AllLoopTheorems`.
+4. **Scale maps** (Section 4). `SameShape.edgeMap` maps ordered endpoints via the unit
+   injection, with no requirement to preserve nonzero graph edges. On lifted states,
+   second and third mixed drive differences are multiplied by the nonzero `scale`.
+   Failure of the star or all-pairs form transfers to the mapped unit.
 5. **Loop-derived one-hop Jacobians and `T_n` vs. `D_n`** (Section 5):
-   - Exact analytic derivation `IsDriveJacobian` (`EmbeddedFieldLoop.hasDriveJacobian`) of
-     one-hop coupling matrices from `L.drive`, with `loopFamilyHopSet` and one-family non-vacuity
-     witness `exists_loopFamily_spansAllMatrixUnits` (which uses `kernel = 0` and `backAction = 0`,
-     outside `AdmissibleLoop`, so every admissible loop — including the four instances — still
-     needs `HopsIndependentlySpanMatrixUnits`).
+   - For presynaptic sources, `EmbeddedFieldLoop.hasDriveJacobian` derives the
+     off-diagonal entries from the given source, direct coupling and feedback derivatives.
+     The diagonal drive derivatives are supplied by `hdiag`. The spanning witness
+     `exists_loopFamily_spansAllMatrixUnits` uses zero kernel and feedback, outside
+     `AdmissibleLoop`.
    - Separate from the unconditional matrix contraction identity
      `threeHopTrace_eq_matMulTensor_contraction` (which holds for every matrix triple `(X, Y, Z)`),
      span membership of every matrix unit in each hop span requires the explicit hypothesis
      `HopsIndependentlySpanMatrixUnits` (`loop_threeHop_realizes_matMulTensor`).
-   - On diagonal, lower-triangular, causal (lower-triangular in any shared time order `π`), or
-     simultaneously diagonalizable families (including powers of a single diagonalizable matrix),
-     `threeHopTrace` collapses to the diagonal tensor `diagTensor n` (`D_n`:
-     `∑ i, X i i * Y i i * Z i i`), causal families fail `SpansAllMatrixUnits` for `n ≥ 2`,
-     `triRank ℝ (diagTensor n) = n`, and `¬ TriRestrictsTo ℝ (matMulTensor ℝ n n n) (diagTensor n)`
-     for `n ≥ 2`.
-   - Standalone `tripod_load_nine_fourths_bound` (`Unification.OmegaBridge.rectExponent 1 1 1 = 9 / 4`
-     and `wireLoad ≤ (9 / 4) * dStar`), kept separate from `recordMatrixRank`.
+   - For matrices lower triangular in one shared order, `threeHopTrace` is
+     `∑ i, X i i * Y i i * Z i i`. For simultaneously diagonalizable matrices it is
+     `∑ i, x i * y i * z i` using eigenvalues in the common eigenbasis. Both formulas
+     use `D_n`, of rank `n`. For `n ≥ 2`, a family causal in one order cannot span all
+     matrix units, and `T_n` cannot be obtained from `D_n` by restriction.
+   - `tripod_load_nine_fourths_bound` records `rectExponent 1 1 1 = 9 / 4` and bounds
+     `wireLoad` by `(9 / 4) * dStar` for positive arms `x, y, z`.
 6. **Bridge to `recordMatrixRank` under independent matrix-unit hops** (Section 6):
-   - `P1_from_loop` requires three `EmbeddedFieldLoop` families satisfying
-     `HopsIndependentlySpanMatrixUnits N` before restricting `matMulTensor ℝ N N N` to `n ≤ N`.
+   - Given three loop families satisfying `HopsIndependentlySpanMatrixUnits N`,
+     `P1_from_loop` obtains the size-`n` tensor and product from those of size `N` for `n ≤ N`.
    - `recordMatrixRank_exponent_of_asymptotic_modes` composes `ModesPerHopAsymptoticRe n` with an
      explicit real exponent parameter `ω` (NOT equated to `rectExponent 1 1 1`);
      `k41_recordCells_eq_rpow` is split off as a standalone identity.
-7. **Single-point observability of an `m`-mode span and Vandermonde conditioning bounds** (Section 7):
-   - Kalman observability & Hautus criterion (`kalman_observability_determines_state`,
-     `hautus_observability_iff_of_diag`, `positive_hautus_gives_observability`), plus
-     `EmbeddedFieldLoop.point_readout_observability` deriving readout weights `c` from BOTH
-     `L.graph` and `L.kernel` and reconstructing the finite `n`-mode span `fieldOfModes` (not
-     `WholeState`).
-   - Concrete closed-form conditioning constant `vandermondeCondBound` proved to satisfy
-     `BoundedConditioning (Matrix.vandermonde (sampledModeMultipliers T ω))ᵀ κ` for all injective
-     `ω` (`sampledModeMultipliers_boundedConditioning`), separation bound
+7. **Scalar observability and conditioning** (Section 7).
+   - The general results use supplied dynamics `A`, a scalar readout vector `c`
+     and arbitrary spatial generators. `EmbeddedFieldLoop.point_readout_observability`
+     derives `c` from the graph, embedding and kernel. Under the stated positivity
+     and spectral assumptions on the loop and supplied dynamics, it reconstructs a
+     linear combination of at most `n` independent spatial modes. Its identification
+     with `L.field θ` uses presynaptic sources and coefficients `L.unitSource (θ j)`.
+   - For `m ≥ 2`, `T > 0` and injective rates `ω`, `sampledModeMultipliers_boundedConditioning`
+     proves `BoundedConditioning` for the transposed sampled Vandermonde matrix with
+     `κ = vandermondeCondBound (sampledModeMultipliers T ω)`. Related results include
      `vandermondeCondBound_le_of_sep`, determinant upper bound `vandermonde_det_upper_bound`,
      exponential conditioning lower bound `vandermondeCondBound_lower_of_det`, and
      `finiteTime_vandermonde_mode_cap` (which caps `m` only when `κ` is fixed before `m`; the
@@ -142,16 +144,14 @@ open Whole
 
 /-! ## Section 1: Abstract Structure `EmbeddedFieldLoop` -/
 
-/-- **Abstract embedded graph–field–back-action loop:**
-A weighted directed graph of `n` units (`graph : WiringGraph n τ`, carrying continuum edge delays
-in `DelayWindow τ = [-τ, 0]`) embedded in a compact continuum `K` (`emb : SpatialEmbedding n K`),
-with a linear field source map into `C(K, ℝ)` mediated by a continuous kernel
-`kernel : C(K × K, ℝ)`, and a nonlinear back-action `backAction (φ (emb.unitPos i)) (θ i)` of the
-field evaluated at each unit's location back onto every unit `i`. -/
+/-- A weighted graph with delays in `[-τ, 0]`, positions in a topological space `K`,
+a continuous kernel, sources, direct coupling and arbitrary feedback. Positivity of
+`τ` and nonlinear feedback enter through `AdmissibleLoop`. Compactness, the Hausdorff
+property and infinitude of `K` are separate hypotheses of `all_theorems`. -/
 structure EmbeddedFieldLoop (n : ℕ) (τ : ℝ) (K : Type*) [TopologicalSpace K] where
-  /-- Weighted directed generator graph with continuum edge delays in `[-τ, 0]`. -/
+  /-- Weighted directed graph with edge delays in `[-τ, 0]`. -/
   graph : WiringGraph n τ
-  /-- Spatial embedding of units and directed edges into the compact continuum `K`. -/
+  /-- Spatial positions of units and directed edges in `K`. -/
   emb : SpatialEmbedding n K
   /-- Continuous spatial propagation kernel `G : C(K × K, ℝ)`. -/
   kernel : C(K × K, ℝ)
@@ -163,7 +163,7 @@ structure EmbeddedFieldLoop (n : ℕ) (τ : ℝ) (K : Type*) [TopologicalSpace K
   edgeSource : ℝ → ℝ → ℝ
   /-- Direct graph coupling `c_dir(θ_i, θ_j)` along directed edge `j → i`. -/
   directCoupling : ℝ → ℝ → ℝ
-  /-- Nonlinear back-action `F(φ(x_i), θ_i)` of the field evaluated at unit `i`'s position. -/
+  /-- Response `F(φ(x_i), θ_i)` to the field at unit `i`. -/
   backAction : ℝ → ℝ → ℝ
 
 /-- Linear source map from unit and edge activity `GraphActivity n` to a continuous field
@@ -187,8 +187,7 @@ def EmbeddedFieldLoop.graphOnlyDrive {n : ℕ} {τ : ℝ} {K : Type*} [Topologic
     (L : EmbeddedFieldLoop n τ K) (i : Fin n) (θ : Fin n → ℝ) : ℝ :=
   L.intrinsicDrive i + ∑ j : Fin n, L.graph.weight j i * L.directCoupling (θ i) (θ j)
 
-/-- Full closed-loop drive on unit `i`: direct graph drive plus nonlinear field back-action read
-at unit `i`'s spatial position `L.emb.unitPos i`. -/
+/-- The drive at unit `i` adds graph drive and field feedback at `L.emb.unitPos i`. -/
 def EmbeddedFieldLoop.drive {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) (i : Fin n) (θ : Fin n → ℝ) : ℝ :=
   L.graphOnlyDrive i θ + L.backAction (L.field θ (L.emb.unitPos i)) (θ i)
@@ -278,11 +277,11 @@ theorem EmbeddedFieldLoop.ofOscillatorSystem_toOscillatorSystem {n : ℕ} {τ : 
     [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K) :
     ofOscillatorSystem L.toOscillatorSystem = L := rfl
 
-/-- Standard modelling hypotheses on an `EmbeddedFieldLoop` sufficient to inherit all six
-abstract theorems at once: `3 ≤ n` units, `τ > 0`, nonnegative graph weights, strictly positive
-symmetric constant-diagonal separating kernel (`G(p, q) < G(p, p)`), presynaptic edge source,
-nonnegative non-constant unit source, and quadratic back-action `α(θ) φ + β(θ) φ²` with
-`α ≥ 0`, `β > 0`, and **nonconstant** gain `∃ c c', β c ≠ β c'`. -/
+/-- Admissibility requires `3 ≤ n`, `τ > 0`, nonnegative weights, a positive symmetric
+constant-diagonal kernel separating two points, presynaptic edge sources, a nonnegative
+nonconstant unit source and quadratic feedback `α(θ) φ + β(θ) φ²` with `α ≥ 0` and
+positive nonconstant `β`. To deduce all six results, `EmbeddedFieldLoop.all_theorems`
+also assumes that `K` is infinite, compact and Hausdorff. -/
 structure AdmissibleLoop {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) : Prop where
   hn : 3 ≤ n
@@ -419,16 +418,12 @@ theorem EmbeddedFieldLoop.field_couples_non_edge {n : ℕ} {τ : ℝ} {K : Type*
   simp only [EmbeddedFieldLoop.drive, hgo, hθ'i]
   exact ne_of_lt (by linarith)
 
-/-- **Abstract T4 (Genuine three-body drive with nonconstant gain `β(θ_i)`):**
-1. The graph-only drive is always star-pairwise (`IsStarPairwiseDrive`), and the linear field
-   layer has zero mixed second difference between any two distinct units `j ≠ k`.
-2. Under `AdmissibleLoop L` (nonlinear quadratic back-action with **nonconstant** gain `β`),
-   on **every** unit `i : Fin n`, `L.drive i` breaks the star ansatz
-   (`¬ IsStarPairwiseDrive i (L.drive i)`) AND has a nonzero third-order mixed difference,
-   refuting every all-pairs pairwise model (`¬ IsAllPairsDrive (L.drive i)` and
-   `¬ IsAllPairsOrderedDrive i (L.drive i)`).
-(The `Unification.Clocks` triangle shift-invariance theorem is independent of `field` and
-`drive` and is NOT bundled here.) -/
+/-- **Abstract T4.** Under `AdmissibleLoop L`, graph-only drive is star-pairwise and
+the presynaptic source condition gives zero field mixed second difference for `j ≠ k`.
+At every unit `i`, the full drive fails the star and both all-pairs forms. The proof
+chooses pairwise distinct `i, j, k` and uses positive effective weights, changes in
+both source values and a change in quadratic gain to obtain a nonzero mixed third
+difference. The conclusion retains the exclusions without that witness. -/
 theorem EmbeddedFieldLoop.loop_three_way_relations {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K) (hL : AdmissibleLoop L) :
     (∀ i : Fin n, IsStarPairwiseDrive i (L.graphOnlyDrive i)) ∧
@@ -485,17 +480,18 @@ theorem EmbeddedFieldLoop.loop_three_way_relations {n : ℕ} {τ : ℝ}
 /-- **Abstract T5 (Drive sensitivity to embedding, `F`, and delays + connectome equivalence):**
 For any `L : EmbeddedFieldLoop n τ K` with `2 ≤ n`, `τ > 0`, and a positive symmetric
 constant-diagonal separating kernel `L.kernel (p, q) < L.kernel (p, p)`:
-1. Two loops with `graph = L.graph`, `kernel = L.kernel`, and identical `backAction` differ
-   in both `drive` and `delayedDrive` via `emb` alone;
-2. Two loops with `graph = L.graph`, `kernel = L.kernel`, and `emb = L.emb` differ in both
-   `drive` and `delayedDrive` via `backAction` alone;
-3. For any two distinct continuum delays `d₁ ≠ d₂ ∈ DelayWindow τ`, two loops with `L.kernel`,
-   identical graph weights, identical `emb`, and identical nonlinear `backAction` differ in
-   both `delayedField` and `delayedDrive` via `graph.delay` alone;
-4. Two loops with `L.kernel` and **strictly distinct connectomes** (`M₁.graph.weight ≠
-   M₂.graph.weight`) yield identical instantaneous `M₁.drive = M₂.drive`;
-5. No function of `WiringGraph n τ` determines `M.drive` or `M.delayedDrive`, and no function
-   of `graph.weight` alone determines `M.delayedDrive`. -/
+1. Two loops with graph `L.graph`, kernel `L.kernel` and equal feedback have different
+   embeddings, drives and delayed drives.
+2. Two loops with graph `L.graph`, kernel `L.kernel` and embedding `L.emb` have different
+   responses, drives and delayed drives.
+3. For each `d₁ ≠ d₂` in the window, two loops with `L.kernel` and equal weights, embedding
+   and feedback differ in delay functions, delayed fields and delayed drives.
+4. Two loops with `L.kernel` and distinct weights have equal instantaneous drive.
+5. The graph determines neither drive function. Weights alone fail to determine delayed drive.
+
+In (1)–(3) the proof varies only the named parameter and in (3) uses the specified
+`d₁, d₂` on one edge. The existential clauses do not prescribe those assignments
+or require equality of intrinsic drives, sources or direct coupling. -/
 theorem EmbeddedFieldLoop.drive_sensitivity_and_connectome_equivalence {n : ℕ} (hn : 2 ≤ n)
     {τ : ℝ} (hτ : 0 < τ) {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     (hG_pos : ∀ y z : K, 0 < L.kernel (y, z))
@@ -591,19 +587,20 @@ theorem EmbeddedFieldLoop.drive_sensitivity_and_connectome_equivalence {n : ℕ}
 
 /-- **Abstract T6 (History state dimension, finite-rank instantaneous field, and
 infinite-dimensional field-history and continuum-delay images):**
-For any compact Hausdorff infinite continuum `K`, `2 ≤ n`, `0 < τ`, and `L : EmbeddedFieldLoop n τ K`
-with positive kernel `L.kernel > 0`:
-1. Instantaneous `L.sourceMap` has finite-dimensional range with `finrank ≤ n + n²`;
-2. `WholeState n K τ`, `EdgeDelayState n τ`, and `FieldHistoryState K τ` are infinite-dimensional
-   (`ℵ₀ < Module.rank`);
-3. The generated spatiotemporal field-history image
-   `LinearMap.range (generatedFieldHistory L.kernel L.graph L.emb)` is infinite-dimensional
-   (`ℵ₀ < Module.rank`) and not contained in any finite-dimensional subspace of
-   `FieldHistoryState K τ`;
-4. Continuum-delay `delayedDrive` and `historyDrive` operator images (as delays range over
-   `DelayWindow τ`) are not contained in any finite-dimensional subspace;
-5. Function-space sensor-grid and clocked-stack corollaries hold on the continuous history
-   spaces. -/
+Assume infinite compact Hausdorff `K`, `2 ≤ n`, `0 < τ` and positive `L.kernel`.
+1. `L.sourceMap` has finite-dimensional range with `finrank ≤ n + n²`.
+2. `WholeState`, `EdgeDelayState` and `FieldHistoryState` are infinite-dimensional.
+   The bundle records uncountable rank for `WholeState`. The separate lemmas
+   `edgeDelayState_infinite_dimensional` and `fieldHistoryState_infinite_dimensional`
+   give the component rank bounds.
+3. The range of `generatedFieldHistory L.kernel L.graph L.emb` has uncountable rank
+   and lies in no finite-dimensional subspace.
+4. Some `M₀` with `M₀.kernel = L.kernel` and some indices give two operator families.
+   One varies an edge delay in `delayedDrive` at zero phase. The other varies a constant
+   field lag in `historyDrive`. Neither range lies in a finite-dimensional subspace.
+   No equality `M₀ = L` is required.
+5. Finite grids cannot determine strictly positive spatial or field-history couplings.
+   Injective whole-state targets cannot factor through linear clocked-stack encoders. -/
 theorem EmbeddedFieldLoop.whole_state_infinite_dimensional {n : ℕ} (hn : 2 ≤ n) {τ : ℝ}
     (hτ : 0 < τ) {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
     (L : EmbeddedFieldLoop n τ K) (hG_pos : ∀ y z : K, 0 < L.kernel (y, z)) :
@@ -701,19 +698,18 @@ def AllLoopTheorems {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     ¬ ∃ Φ : WiringGraph n τ → GraphActivity n → C(K, ℝ),
       ∀ (emb : SpatialEmbedding n K) (g : WiringGraph n τ) (act : GraphActivity n),
         Φ g act = generatedField L.kernel g emb act) ∧
-  -- (3) Full T3: positive kernel and monotone F change instantaneous drive on every non-edge
+  -- (3) Full T3: coupling on non-edges between distinct units
   (∀ j i : Fin n, j ≠ i → ¬ HasEdge L.graph j i →
     ¬ LoopGraphOnlyCoupled L j i ∧ LoopEffectivelyCoupled L j i ∧
     (HasNoInEdges L.graph i → ¬ HasDirectedPath L.graph j i)) ∧
-  -- (4) Full T4: genuine three-body drive (star-pairwise graph-only, Δ_field = 0,
-  --     ¬ IsStarPairwiseDrive, ¬ IsAllPairsDrive, ¬ IsAllPairsOrderedDrive)
+  -- (4) Full T4: graph-only star form, zero field differences for j ≠ k and drive exclusions
   ((∀ i : Fin n, IsStarPairwiseDrive i (L.graphOnlyDrive i)) ∧
     (∀ (j k : Fin n) (_ : j ≠ k) (a a' b b' : ℝ) (θ₀ : Fin n → ℝ) (y : K),
       FieldOscillators.mixedSecondDiff j k a a' b b' θ₀ (fun θ => L.field θ y) = 0) ∧
     (∀ i : Fin n, ¬ IsStarPairwiseDrive i (L.drive i)) ∧
     (∀ i : Fin n, ¬ IsAllPairsDrive (L.drive i) ∧ ¬ IsAllPairsOrderedDrive i (L.drive i))) ∧
-  -- (5) Full T5: embedding, back-action, and delay sensitivity witnesses +
-  --     distinct connectomes sharing instantaneous drive + all three non-determination clauses
+  -- (5) Witness pairs constrain only the listed parameters. In particular the delay
+  --     functions must differ but need not take the specified d₁, d₂ on a given edge.
   ((∃ L₁ L₂ : EmbeddedFieldLoop n τ K,
       L₁.graph = L.graph ∧ L₂.graph = L.graph ∧
       L₁.kernel = L.kernel ∧ L₂.kernel = L.kernel ∧
@@ -739,8 +735,8 @@ def AllLoopTheorems {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
       ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph = M.delayedDrive) ∧
     (¬ ∃ Φ : (Fin n → Fin n → ℝ) → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
       ∀ M : EmbeddedFieldLoop n τ K, Φ M.graph.weight = M.delayedDrive)) ∧
-  -- (6) Full T6: WholeState, EdgeDelayState, FieldHistoryState, generatedFieldHistory,
-  --     continuum-delay delayedDrive and historyDrive, sensor-grid, and clocked-stack clauses
+  -- (6) Uncountable whole-state and generated-history ranks, infinite-dimensional
+  --     components, operator families for some M₀ sharing L.kernel, and sampling obstructions
   ((FiniteDimensional ℝ (LinearMap.range L.sourceMap) ∧
       Module.finrank ℝ (LinearMap.range L.sourceMap) ≤ n + n ^ 2) ∧
     (¬ FiniteDimensional ℝ (WholeState n K τ) ∧
@@ -771,8 +767,7 @@ def AllLoopTheorems {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
           ∀ s : WholeState n K τ, T s = Φ (P s))))
 
 /-- **Unified Inheritance Theorem (`EmbeddedFieldLoop.all_theorems`):**
-Any concrete instance `L : EmbeddedFieldLoop n τ K` over a compact Hausdorff infinite continuum `K`
-satisfying `AdmissibleLoop L` inherits every clause of T1–T6 in one step. -/
+Every admissible loop over an infinite compact Hausdorff space `K` inherits T1–T6. -/
 theorem EmbeddedFieldLoop.all_theorems {n : ℕ} {τ : ℝ} {K : Type*}
     [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
     (L : EmbeddedFieldLoop n τ K) (hL : AdmissibleLoop L) :
@@ -1332,15 +1327,11 @@ theorem liftState_update {n₁ n₂ : ℕ} {u : Fin n₁ → Fin n₂} (hu : Fun
     rw [liftState_apply_not_mem u bg _ hmem, Function.update_of_ne hne,
       liftState_apply_not_mem u bg _ hmem]
 
-/-- **Scale map (`SameShape`):** an instance morphism between two embedded field loops
-`L₁ : EmbeddedFieldLoop n₁ τ₁ K₁` and `L₂ : EmbeddedFieldLoop n₂ τ₂ K₂` (potentially at different
-scales, sizes, and domains), consisting of:
-- an injective map of units `unitMap : Fin n₁ → Fin n₂`;
-- a compatible map of directed edges `edgeMap : Fin n₁ × Fin n₁ → Fin n₂ × Fin n₂`;
-- a linear map of graph activities `actMap : GraphActivity n₁ →ₗ[ℝ] GraphActivity n₂`;
-- a linear map of fields `fieldMap : C(K₁, ℝ) →ₗ[ℝ] C(K₂, ℝ)`;
-that commutes with the field source map, activity map, direct graph drive, and nonlinear
-back-action up to a nonzero scale factor `scale ≠ 0` (`scale = 1` for strict commutation).
+/-- **Scale map (`SameShape`).** An injection of units induces `edgeMap` on ordered
+endpoint pairs. The definition does not require nonzero graph weights to stay nonzero.
+The linear maps on activities and fields commute with the source map, and activities
+commute on states lifted using `bgState`. Feedback at mapped units and direct drive
+on lifted states acquire a common nonzero factor `scale`.
 
 *Modelling disclaimer:* We do **not** claim that any physical instance (brain, chromosome,
 vesicle array, or turbulence) satisfies these morphism equations empirically. -/
@@ -1350,7 +1341,7 @@ structure SameShape {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
   /-- Injective map of units from `L₁` to `L₂`. -/
   unitMap : Fin n₁ → Fin n₂
   unitMap_inj : Function.Injective unitMap
-  /-- Induced map of directed edges. -/
+  /-- Apply `unitMap` to both ordered endpoints, irrespective of graph weights. -/
   edgeMap : Fin n₁ × Fin n₁ → Fin n₂ × Fin n₂
   edgeMap_eq : ∀ e : Fin n₁ × Fin n₁, edgeMap e = (unitMap e.1, unitMap e.2)
   /-- Linear map of graph activities. -/
@@ -1480,9 +1471,8 @@ theorem SameShape.comm_drive {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     f.comm_backAction i (L₁.field θ₁) (θ₁ i)]
   ring
 
-/-- **Preservation of three-way interaction strength (`mixedSecondDiff`):**
-`SameShape` transports every three-way mixed second finite difference of the closed-loop drive
-exact up to `f.scale`. -/
+/-- On lifted states the mixed second drive difference at mapped indices equals
+`f.scale` times the original difference. -/
 theorem SameShape.preserves_mixedSecondDiff {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
     {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
@@ -1494,9 +1484,8 @@ theorem SameShape.preserves_mixedSecondDiff {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ
   simp only [← liftState_update f.unitMap_inj, f.comm_drive]
   ring
 
-/-- **Preservation of third-order mixed difference (`mixedThirdDiff`):**
-`SameShape` transports every genuine three-body third-order mixed finite difference of the
-closed-loop drive exact up to `f.scale`. -/
+/-- On lifted states the mixed third drive difference at mapped indices equals
+`f.scale` times the original difference. -/
 theorem SameShape.preserves_mixedThirdDiff {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
     {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
@@ -1687,10 +1676,9 @@ theorem SameShape.preserves_closedTriangle_and_invariant {n₁ n₂ : ℕ} {τ�
   · simp [triangle, phaseRatio]
   · simp [threeWayPhaseProd, phaseRatio, f.edgeMap_eq]
 
-/-- **Synthesis (`SameShape.preserves_three_way_relations`):** Every scale morphism `SameShape`
-preserves third-order mixed differences (`mixedThirdDiff`), genuine three-body non-pairwiseness
-(`¬ IsAllPairsDrive`), mixed second differences (`mixedSecondDiff`), and non-star-pairwiseness
-(`¬ IsStarPairwiseDrive`). -/
+/-- On lifted states, second and third mixed drive differences at mapped indices
+equal the original differences multiplied by `f.scale`. At each mapped unit, failure
+of the all-pairs form and failure of the star form transfer from the source loop. -/
 theorem SameShape.preserves_three_way_relations {n₁ n₂ : ℕ} {τ₁ τ₂ : ℝ}
     {K₁ K₂ : Type*} [TopologicalSpace K₁] [TopologicalSpace K₂]
     {L₁ : EmbeddedFieldLoop n₁ τ₁ K₁} {L₂ : EmbeddedFieldLoop n₂ τ₂ K₂}
@@ -1725,11 +1713,10 @@ def IsDriveJacobian {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) (θ₀ : Fin n → ℝ) (J : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   ∀ i j : Fin n, HasDerivAt (fun x => L.drive i (Function.update θ₀ j x)) (J i j) (θ₀ j)
 
-/-- **Analytic derivation of the off-diagonal one-hop Jacobian of `EmbeddedFieldLoop`:**
-For any presynaptic loop `L` (`edgeSource x _ = unitSource x`), base state `θ₀`, and distinct
-units `j ≠ i`, the partial derivative `∂(L.drive i)/∂θ_j` at `θ₀` equals the sum of the direct
-graph coupling derivative `L.graph.weight j i * c' i j` and the field-mediated one-hop coupling
-`fPhi i * L.effWeight i j * s' j`. -/
+/-- For a presynaptic loop and `j ≠ i`, assume the unit-source derivative at `θ₀ j`,
+the direct coupling derivative in its second argument there, and the feedback derivative
+in the field at unit `i`, holding phase `θ₀ i` fixed. The off-diagonal drive derivative
+is then `L.graph.weight j i * c'_ij + fPhi_i * (L.effWeight i j * s'_j)`. -/
 theorem EmbeddedFieldLoop.hasDerivAt_drive_offDiag {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     (hpre : L.edgeSource = fun x _ => L.unitSource x) (θ₀ : Fin n → ℝ)
@@ -1814,9 +1801,9 @@ theorem EmbeddedFieldLoop.hasDerivAt_drive_offDiag {n : ℕ} {τ : ℝ}
   rw [hdrive_eq]
   exact HasDerivAt.fun_add hgo hback
 
-/-- **Full one-hop drive Jacobian of `EmbeddedFieldLoop`:**
-Combining off-diagonal partial derivatives (`hasDerivAt_drive_offDiag`) with diagonal self-drive
-derivatives yields an explicit matrix `J` satisfying `IsDriveJacobian L θ₀ J`. -/
+/-- For presynaptic sources, the source, direct coupling and feedback derivatives
+`hs'`, `hc'`, `hF'` give the off-diagonal entries via `hasDerivAt_drive_offDiag`.
+The hypothesis `hdiag` supplies the diagonal drive derivatives, completing the Jacobian. -/
 theorem EmbeddedFieldLoop.hasDriveJacobian {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     (hpre : L.edgeSource = fun x _ => L.unitSource x) (θ₀ : Fin n → ℝ)
@@ -1854,7 +1841,7 @@ def loopFamilyHopSet {n m : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
 def matUnit (n : ℕ) (i j : Fin n) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun r c => if r = i ∧ c = j then 1 else 0
 
-/-- Every `n × n` matrix decomposes uniquely in the standard matrix-unit basis. -/
+/-- Expand an `n × n` matrix as the sum of its entries times the standard matrix units. -/
 theorem matrix_eq_sum_matUnit (n : ℕ) (M : Matrix (Fin n) (Fin n) ℝ) :
     M = ∑ i : Fin n, ∑ j : Fin n, M i j • matUnit n i j := by
   ext r c
@@ -1889,12 +1876,10 @@ theorem spansAllMatrixUnits_iff_span_eq_top (m : ℕ) (ℋ : Set (Matrix (Fin m)
 /-- **Explicit independent matrix-unit spanning hypothesis (`HopsIndependentlySpanMatrixUnits`):**
 Three hop families `ℋ₁, ℋ₂, ℋ₃` each span every standard matrix unit `matUnit m i j`
 (`i, j : Fin m`), so `Submodule.span ℝ ℋ_r = ⊤` for `r = 1, 2, 3`.
-Separate from the **unconditional** contraction identity `threeHopTrace_eq_matMulTensor_contraction`
-(which holds for every matrix triple `(X, Y, Z)`), this hypothesis is what supplies **span
-membership** of every matrix unit `matUnit m i j` in each hop span (used in
-`loop_threeHop_realizes_matMulTensor`). Without it (e.g. on diagonal or causal families, where
-`causal_family_not_spansAllMatrixUnits` fails for `m ≥ 2`), the restricted hop spans do not contain
-all matrix units and `threeHopTrace` on those families collapses to `diagTensor m` (`D_m`). -/
+This gives the span memberships in `loop_threeHop_realizes_matMulTensor`. The contraction
+identity holds for arbitrary triples. Failure of independent spanning alone does not imply
+a diagonal formula. The diagonal formulas below use triangularity in a shared order or
+simultaneous diagonalization in a common eigenbasis. -/
 def HopsIndependentlySpanMatrixUnits (m : ℕ)
     (ℋ₁ ℋ₂ ℋ₃ : Set (Matrix (Fin m) (Fin m) ℝ)) : Prop :=
   SpansAllMatrixUnits m ℋ₁ ∧ SpansAllMatrixUnits m ℋ₂ ∧ SpansAllMatrixUnits m ℋ₃
@@ -1963,11 +1948,9 @@ theorem exists_loopFamily_spansAllMatrixUnits {n : ℕ} {τ : ℝ} (hτ : 0 < τ
 As a trilinear form on all of `(Matrix (Fin n) (Fin n) ℝ)³`, it unconditionally equals the
 contraction against `matMulTensor ℝ n n n` (`threeHopTrace_eq_matMulTensor_contraction`) and
 evaluates to `matMulTensor ℝ n n n` entry for entry on standard matrix units
-(`threeHopTrace_matUnit_eq_matMulTensor`). Separate from that unconditional matrix identity,
-applying `threeHopTrace` to loop-derived hop sets `ℋ₁, ℋ₂, ℋ₃` requires the span-membership
-hypothesis `HopsIndependentlySpanMatrixUnits` to place every matrix unit inside each
-`Submodule.span ℝ ℋ_r` (`loop_threeHop_realizes_matMulTensor`); restricted to diagonal or causal
-families, `threeHopTrace` collapses to the diagonal tensor `diagTensor n` (`D_n`). -/
+(`threeHopTrace_matUnit_eq_matMulTensor`). For loop-derived hop sets, independent
+spanning places each matrix unit in each hop span. For matrices triangular in one
+shared order, the trace reduces to the diagonal contraction `D_n`. -/
 def threeHopTrace (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   (X * Y * Z).trace
 
@@ -2000,7 +1983,7 @@ theorem threeHopTrace_eq_sum (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) :
 (This is a matrix identity on all of `(Matrix (Fin n) (Fin n) ℝ)³`; see
 `loop_threeHop_realizes_matMulTensor` for the loop derivation under
 `HopsIndependentlySpanMatrixUnits`, and `threeHopTrace_causal_eq_diagTensor` for the collapse
-to `D_n` on diagonal and causal families.) -/
+to `D_n` on matrices triangular in one shared order.) -/
 theorem threeHopTrace_eq_matMulTensor_contraction (n : ℕ) (X Y Z : Matrix (Fin n) (Fin n) ℝ) :
     threeHopTrace n X Y Z =
       ∑ p : Fin n × Fin n, ∑ q : Fin n × Fin n, ∑ r : Fin n × Fin n,
@@ -2098,7 +2081,7 @@ theorem loop_threeHop_realizes_matMulTensor {n m : ℕ} {τ : ℝ} {K : Type*} [
       threeHopTrace_matUnit_eq_matMulTensor m i j j' k k' i'⟩,
     fun X _ Y _ Z _ => threeHopTrace_eq_matMulTensor_contraction m X Y Z⟩
 
-/-! ### Diagonal and Causal (Lower-Triangular) Families: `D_n`, NOT `T_n` -/
+/-! ### The diagonal tensor on families triangular in a shared order -/
 
 /-- The diagonal (unit) coordinate 3-tensor `D_n` on `Fin n × Fin n × Fin n → ℝ`:
 `diagTensor n (i, j, k) = 1` if `i = j = k`, else `0`. -/
@@ -2124,7 +2107,7 @@ theorem isCausalInOrder_diagonal {n : ℕ} (π : Equiv.Perm (Fin n)) (d : Fin n 
 /-- **Causal (lower-triangular in a shared time order) three-hop trace collapses to `D_n`:**
 If `X, Y, Z` are all causal in a shared time order `π` (`IsCausalInOrder π`), then every off-diagonal
 cycle in `tr(X * Y * Z)` vanishes and `threeHopTrace n X Y Z = ∑ i, X i i * Y i i * Z i i`,
-matching the diagonal tensor `diagTensor n` (`D_n`) rather than `T_n`. -/
+the contraction with `diagTensor n` (`D_n`). -/
 theorem threeHopTrace_causal_eq_diagTensor {n : ℕ} (π : Equiv.Perm (Fin n))
     {X Y Z : Matrix (Fin n) (Fin n) ℝ}
     (hX : IsCausalInOrder π X) (hY : IsCausalInOrder π Y) (hZ : IsCausalInOrder π Z) :
@@ -2188,9 +2171,9 @@ theorem threeHopTrace_diagonal_eq_diagTensor {n : ℕ} (x y z : Fin n → ℝ) :
     (isCausalInOrder_diagonal (Equiv.refl (Fin n)) y)
     (isCausalInOrder_diagonal (Equiv.refl (Fin n)) z)
 
-/-- **Simultaneously diagonalizable hops (and powers of a single diagonalizable matrix) collapse
-to `D_n`:** if `X, Y, Z` share an invertible eigenbasis `P` (`P.det ≠ 0`), then
-`threeHopTrace n X Y Z = ∑ i, x i * y i * z i` (the diagonal tensor `D_n`, NOT `T_n`). -/
+/-- For matrices diagonalized by the same invertible `P`, the trace is
+`∑ i, x i * y i * z i` using the eigenvalues in that common eigenbasis. This is the
+diagonal contraction `D_n`. The strict separation from `T_n` requires `n ≥ 2`. -/
 theorem threeHopTrace_commuting_diag_eq_diagTensor {n : ℕ}
     (P : Matrix (Fin n) (Fin n) ℝ) (hP : P.det ≠ 0) (x y z : Fin n → ℝ) :
     threeHopTrace n (P * Matrix.diagonal x * P⁻¹) (P * Matrix.diagonal y * P⁻¹)
@@ -2213,7 +2196,7 @@ theorem threeHopTrace_commuting_diag_eq_diagTensor {n : ℕ}
   exact (threeHopTrace_diagonal_eq_diagTensor x y z).1
 
 /-- Powers of a single diagonalizable operator `A` (`A * P = P * diagonal λ`, `P.det ≠ 0`) remain
-in the simultaneously diagonalizable family and realize only `D_n`:
+in the same eigenbasis and give the diagonal contraction
 `threeHopTrace n (A^a) (A^b) (A^c) = ∑ i, λ i ^ a * λ i ^ b * λ i ^ c`. -/
 theorem threeHopTrace_single_diag_powers_eq_diagTensor {n : ℕ}
     (A P : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ)
@@ -2334,8 +2317,8 @@ theorem triRank_diagTensor_eq (n : ℕ) : triRank ℝ (diagTensor n) = n := by
     exact diagonal_record_lower hrec
 
 /-- **Strict separation of `D_n` from `T_n` (`n ≥ 2`):**
-`matMulTensor ℝ n n n` (`T_n`) CANNOT restrict to `diagTensor n` (`D_n`), because
-`n² ≤ triRank ℝ (matMulTensor ℝ n n n)` while `triRank ℝ (diagTensor n) = n < n²`. -/
+`matMulTensor ℝ n n n` (`T_n`) cannot be obtained from `diagTensor n` (`D_n`) by restriction,
+since `n² ≤ triRank ℝ (matMulTensor ℝ n n n)` while `triRank ℝ (diagTensor n) = n < n²`. -/
 theorem not_triRestrictsTo_matMulTensor_diagTensor {n : ℕ} (hn : 2 ≤ n) :
     ¬ TriRestrictsTo ℝ (matMulTensor ℝ n n n) (diagTensor n) := by
   intro hres
@@ -2405,8 +2388,8 @@ theorem hasTriRankAtMost_matMulTensor_iff_recordRestriction (n r : ℕ) :
             refine Finset.sum_congr rfl fun t _ => map_smul D _ _
 
 /-- **Standalone tripod polar load bound (`tripod_load_nine_fourths_bound`):**
-Records the `Unification.OmegaBridge` tripod benchmark `rectExponent 1 1 1 = 9 / 4` and the
-3-arm tripod load inequality `wireLoad 1 1 1 x y z ≤ (9 / 4) * dStar x y z`.
+Records `rectExponent 1 1 1 = 9 / 4` and, for positive arms `x, y, z`, the inequality
+`wireLoad 1 1 1 x y z ≤ (9 / 4) * dStar x y z`.
 *Note:* This is a standalone tripod load bound; it does NOT prove an identity between
 `rectExponent 1 1 1` and the matrix-multiplication rank exponent of `matMulTensor`. -/
 theorem tripod_load_nine_fourths_bound :
@@ -2470,8 +2453,8 @@ loop families genuinely realize `matMulTensor ℝ N N N` via `loop_threeHop_real
 for any `n ≤ N`:
 1. The loop-derived three-hop trace on `span (loopFamilyHopSet ℱ_r P Q)` realizes
    `matMulTensor ℝ N N N` entry for entry on matrix units;
-2. `matMulTensor ℝ n n n` restricts to `matMulTensor ℝ N N N` (`TriRestrictsTo`), and
-   `recordMatMul n` restricts to `recordMatMul N` (`RecordRestriction`);
+2. Restriction obtains `matMulTensor ℝ n n n` from `matMulTensor ℝ N N N` and
+   `recordMatMul n` from `recordMatMul N`.
 3. `triRank ℝ (matMulTensor ℝ n n n) ≤ triRank ℝ (matMulTensor ℝ N N N)`, and any `r`-cell
    separated record realising `recordMatMul N` satisfies `recordMatrixRank n ≤ r`. -/
 theorem P1_from_loop {m_u n N : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
@@ -2530,18 +2513,17 @@ theorem k41_recordCells_eq_rpow {R : ℝ} (hR : 0 < R) :
     Unification.Turbulence.recordCellsOfRe R = R ^ ((9 : ℝ) / 4) :=
   Unification.Turbulence.recordCellsOfRe_eq_rpow hR
 
-/-! ## Section 7: Single-Point Observability of an `m`-Mode Span and Finite-Time Vandermonde Cap -/
+/-! ## Section 7: Scalar Observability, Point Readout and Finite-Time Vandermonde Cap -/
 
 /-! ### 7A. Linearised Observability (Kalman / Hautus Criterion and Loop-Derived Readout `c`) -/
 
-/-- Discrete-time Kalman observability matrix `O(A, c)` of a linearised `m`-mode operator
-`A : Matrix (Fin m) (Fin m) ℝ` read at a single location with mode readout weights `c : Fin m → ℝ`:
-row `t : Fin m` is `c ᵥ* A ^ t.val`, so `(O(A, c) *ᵥ x₀) t = c ⬝ᵥ (A ^ t.val *ᵥ x₀)`. -/
+/-- Observability matrix for supplied dynamics `A` and arbitrary scalar readout `c`.
+Row `t : Fin m` is `c ᵥ* A ^ t.val`, so `(O(A, c) *ᵥ x₀) t = c ⬝ᵥ (A ^ t.val *ᵥ x₀)`. -/
 def observabilityMatrix {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (c : Fin m → ℝ) :
     Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun t j => (c ᵥ* A ^ t.val) j
 
-/-- The `m`-step scalar time series read at a single point `y₀` from initial `m`-mode state `x₀`. -/
+/-- The `m` scalar observations of the orbit of `x₀` under `A` with readout vector `c`. -/
 def pointTimeSeries {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (c : Fin m → ℝ) (x₀ : Fin m → ℝ) :
     Fin m → ℝ :=
   fun t => dotProduct c (A ^ t.val *ᵥ x₀)
@@ -2556,18 +2538,16 @@ theorem pointTimeSeries_eq_mulVec {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ)
   rw [dotProduct_mulVec]
   rfl
 
-/-- Continuous spatial field in the finite `m`-mode span generated by `basis : Fin m → C(K, ℝ)`
-with mode amplitudes `x₀ : Fin m → ℝ`. (This is an `m`-mode spatial span in `C(K, ℝ)`, NOT the
-infinite-dimensional history state `WholeState n K τ`.) -/
+/-- Linear combination of the `m` continuous spatial generators called `basis`.
+Their span has dimension at most `m`. Linear independence is not assumed. -/
 def fieldOfModes {m : ℕ} {K : Type*} [TopologicalSpace K]
     (basis : Fin m → C(K, ℝ)) (x₀ : Fin m → ℝ) : C(K, ℝ) :=
   ∑ j : Fin m, x₀ j • basis j
 
-/-- **Kalman observability theorem (`kalman_observability_determines_state`):**
-The `m`-step time series at a single spatial location determines the initial `m`-mode vector `x₀`
-injectively **if and only if** the Kalman observability matrix `observabilityMatrix A c` has
-nonzero determinant (full rank `m`). When this holds, the time series uniquely reconstructs the
-`m`-mode spatial field `fieldOfModes basis x₀ ∈ C(K, ℝ)` (not `WholeState`). -/
+/-- For supplied dynamics `A` and arbitrary scalar readout `c`, the `m` observations
+determine `x₀` injectively exactly when `observabilityMatrix A c` has nonzero determinant.
+In that case a reconstruction function recovers `fieldOfModes basis x₀` for any family
+of spatial generators, including dependent ones. -/
 theorem kalman_observability_determines_state {m : ℕ} {K : Type*} [TopologicalSpace K]
     (A : Matrix (Fin m) (Fin m) ℝ) (c : Fin m → ℝ) (basis : Fin m → C(K, ℝ)) :
     (Function.Injective (pointTimeSeries A c) ↔ (observabilityMatrix A c).det ≠ 0) ∧
@@ -2715,7 +2695,7 @@ theorem hautus_observability_iff_of_diag {m : ℕ}
 If `A` is diagonalizable with invertible eigenbasis `P` and distinct eigenvalues `λ`, and the
 readout vector `c` satisfies the strict Hautus inequality `∀ j, 0 < (c ᵥ* P) j`, then
 `observabilityMatrix A c` is invertible, `pointTimeSeries A c` is injective, and the `m`-step
-time series uniquely reconstructs the `m`-mode span `fieldOfModes basis x₀` (not `WholeState`). -/
+time series recovers the linear combination `fieldOfModes basis x₀` for arbitrary generators. -/
 theorem positive_hautus_gives_observability {m : ℕ} {K : Type*} [TopologicalSpace K]
     (A P : Matrix (Fin m) (Fin m) ℝ) (c lam : Fin m → ℝ)
     (basis : Fin m → C(K, ℝ))
@@ -2742,8 +2722,8 @@ def EmbeddedFieldLoop.pointReadoutWeights {n : ℕ} {τ : ℝ} {K : Type*} [Topo
   fun j => L.kernel (y₀, L.emb.unitPos j) +
     ∑ k : Fin n, L.kernel (y₀, L.emb.edgePos j k) * L.graph.weight j k
 
-/-- Continuous unit-mode field basis derived from `L.graph`, `L.emb`, and `L.kernel`:
-unit `j` contributes its somatic slice plus its outgoing edge slices weighted by `L.graph.weight`. -/
+/-- Each spatial generator combines the unit's kernel slice with its outgoing edge
+slices weighted by `L.graph.weight`. The generators need not be independent. -/
 def EmbeddedFieldLoop.unitFieldBasis {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (L : EmbeddedFieldLoop n τ K) (j : Fin n) : C(K, ℝ) :=
   kernelSlice L.kernel (L.emb.unitPos j) +
@@ -2790,15 +2770,15 @@ theorem EmbeddedFieldLoop.pointReadoutWeights_pos {n : ℕ} {τ : ℝ} {K : Type
     Finset.sum_nonneg fun k _ => mul_nonneg (hG_pos _ _).le (hW_nn j k)
   linarith [hG_pos y₀ (L.emb.unitPos j)]
 
-/-- **Loop-derived single-point observability (`EmbeddedFieldLoop.point_readout_observability`):**
-Derives the readout vector `c := L.pointReadoutWeights y₀` directly from `L.graph`, `L.emb`, and
-`L.kernel`. Under a strictly positive kernel and nonnegative graph weights, for any diagonalizable
-`n`-mode operator `A` (`A * P = P * diagonal λ`, `P.det ≠ 0`, injective `λ`) whose eigenbasis
-columns are nonnegative and nonzero (`∀ i j, 0 ≤ P i j` and `∀ j, ∃ i, 0 < P i j`), the strict
-Hautus inequality `0 < (c ᵥ* P) j` holds automatically, `det O(A, c) ≠ 0`, and the `n`-step time
-series at `y₀` reconstructs the `n`-mode generated field `fieldOfModes L.unitFieldBasis x₀`.
-(Note: this reconstructs the finite `n`-mode span, not `WholeState`; powers of a single
-diagonalizable `A` stay in the `D_n` family, not `T_n`.) -/
+/-- **Point readout under supplied dynamics.** The graph, embedding and kernel give
+`c := L.pointReadoutWeights y₀`. Assume a positive kernel, nonnegative weights and
+an externally supplied matrix `A` with distinct real eigenvalues and an invertible
+eigenbasis `P` with nonnegative entries and a positive entry in each column.
+Then `0 < (c ᵥ* P) j` for every `j`, the observability determinant is nonzero and
+the `n` samples reconstruct `fieldOfModes L.unitFieldBasis x₀`. This combination
+lies in a spatial span of dimension at most `n`. Identifying it with `L.field θ`
+uses `field_eq_fieldOfModes` with presynaptic sources (`hpre`) and coefficients
+`x₀ j = L.unitSource (θ j)`. The reconstruction does not cover `WholeState`. -/
 theorem EmbeddedFieldLoop.point_readout_observability {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K] (L : EmbeddedFieldLoop n τ K)
     (hG_pos : ∀ y z : K, 0 < L.kernel (y, z))
@@ -2827,20 +2807,21 @@ theorem EmbeddedFieldLoop.point_readout_observability {n : ℕ} {τ : ℝ}
 
 /-! ### 7B. Fixed-`κ` Finite-Time Vandermonde Cap and Mode-Dependent Conditioning Constant `vandermondeCondBound` -/
 
-/-- `ℓ^∞` reconstruction stability (bounded inverse conditioning `≤ κ`): if the observed
-`m`-sample time series `V *ᵥ x` has every entry bounded in magnitude by `ε`, then every mode
-amplitude `x j` is bounded by `κ * ε` (equivalently `‖V⁻¹‖_{∞→∞} ≤ κ`). -/
+/-- If every sample of `V *ᵥ x` has magnitude at most `ε`, every amplitude has magnitude
+at most `κ * ε`. For `m > 0` and invertible `V` this means `‖V⁻¹‖_{∞→∞} ≤ κ`.
+When `m = 0` the predicate is vacuous even for negative `κ`. -/
 def BoundedConditioning {m : ℕ} (V : Matrix (Fin m) (Fin m) ℝ) (κ : ℝ) : Prop :=
   ∀ (x : Fin m → ℝ) (ε : ℝ), (∀ k : Fin m, |(V *ᵥ x) k| ≤ ε) → ∀ j : Fin m, |x j| ≤ κ * ε
 
-/-- Explicit Gautschi-type row bound for row `j` of the inverse of `(Matrix.vandermonde r)ᵀ`:
-`(∏_{i ≠ j} (1 + |r i|)) / (∏_{i ≠ j} |r j - r i|)`. -/
+/-- For distinct nodes this bounds the absolute row sum of row `j` of the inverse
+of `(Matrix.vandermonde r)ᵀ`. A repeated node at `j` makes the denominator zero and
+Lean evaluates the quotient to zero, with no inverse-bound interpretation. -/
 noncomputable def vandermondeRowBound {m : ℕ} (r : Fin m → ℝ) (j : Fin m) : ℝ :=
   (∏ i ∈ Finset.univ.erase j, (1 + |r i|)) /
     ∏ i ∈ Finset.univ.erase j, |r j - r i|
 
-/-- Explicit concrete `ℓ^∞` conditioning constant `κ` for `(Matrix.vandermonde r)ᵀ`:
-the maximum of `vandermondeRowBound r j` over `j : Fin m` (or `0` when `m = 0`). -/
+/-- Maximum of the row formulas, or zero for `m = 0`. For injective `r` this gives
+a conditioning bound for `(Matrix.vandermonde r)ᵀ`. -/
 noncomputable def vandermondeCondBound {m : ℕ} (r : Fin m → ℝ) : ℝ :=
   if h : 0 < m then
     Finset.sup' Finset.univ ⟨⟨0, h⟩, Finset.mem_univ _⟩ (vandermondeRowBound r)
@@ -3459,7 +3440,7 @@ theorem finiteTime_vandermonde_mode_cap {m : ℕ} (hm : 2 ≤ m) {T τ κ : ℝ}
 
 /-- **Named physical identifications for single-point readout (`PointReadoutPremises`):**
 Every physical identification is stored as an explicit field (NOT proved from Navier–Stokes):
-- `hT_erosion`: read time `T` is capped by viscous erosion at the viscous time `L² / ν`;
+- `hT_erosion` assumes the read time `T` equals the viscous time `L² / ν`.
 - `hτ_turnover`: mode timescale `τ` is the outer turnover time `L / U`;
 - `hRe_def`: Reynolds number `Re = U * L / ν`. -/
 structure PointReadoutPremises where
@@ -3472,7 +3453,7 @@ structure PointReadoutPremises where
   hL : 0 < L
   hU : 0 < U
   hν : 0 < ν
-  /-- Named physical hypothesis: read time capped by erosion at the viscous time `L² / ν`. -/
+  /-- The read time equals the viscous time `L² / ν`. -/
   hT_erosion : T = L ^ 2 / ν
   /-- Named physical hypothesis: mode timescale equals outer eddy turnover time `L / U`. -/
   hτ_turnover : τ = L / U
