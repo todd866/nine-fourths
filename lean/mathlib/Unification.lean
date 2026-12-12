@@ -51,6 +51,9 @@ import Unification.TorusArithmeticShells
 import Unification.TorusShellTransfer
 import Unification.TorusMatchedTransfer
 import Unification.KineticFold
+import Unification.KineticExchange
+import Unification.ExchangeDiffusion
+import Unification.ContinuumShear
 import Unification.ShearClosure
 import Unification.FourierBudget
 import Unification.AdvectedEulerSensor

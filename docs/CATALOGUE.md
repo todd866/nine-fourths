@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **652 files**, **16,146 theorems and lemmas**, **364,933 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **655 files**, **16,210 theorems and lemmas**, **365,922 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 436 files, 12,012 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 439 files, 12,076 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (436 files, 12,012 theorems/lemmas, 271,344 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (439 files, 12,076 theorems/lemmas, 272,330 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -167,6 +167,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ComplexityEngine.lean`](../lean/mathlib/Unification/ComplexityEngine.lean) (16 theorems) — The complexity engine: laws of one expansion-then-collapse cycle — The working substance of the complexity engine is a whole that is never read; the only measurable quantity is the record a readout writes from...
 - [`CondensateSurface.lean`](../lean/mathlib/Unification/CondensateSurface.lean) (29 theorems) — The Record as a Condensate Surface: Full-Rank Cuts, Threshold Condensation, and the Hubble Check — This module follows the **whole → record** direction:
 - [`ConstraintSplitCascade.lean`](../lean/mathlib/Unification/ConstraintSplitCascade.lean) (8 theorems) — Constraint-Forced Split Cascades & Continuous Gaussian Super-Horizon Correlations — Formalizes two companion questions alongside `SliceVsContainerDelta`:
+- [`ContinuumShear.lean`](../lean/mathlib/Unification/ContinuumShear.lean) (15 theorems) — One continuum shear model has infinitely many observable directions — A constant-rate exchange operator averages over one fixed circle of velocity labels. Streaming uses their cosine.
 - [`ConvexIntegration/Beltrami.lean`](../lean/mathlib/Unification/ConvexIntegration/Beltrami.lean) (42 theorems) — Partial derivatives of fields on `ℝ^d`
 - [`ConvexIntegration/BeltramiAverage.lean`](../lean/mathlib/Unification/ConvexIntegration/BeltramiAverage.lean) (27 theorems) — CI2: the spatial average of a Beltrami wave — Blueprint item CI2 (`turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`): the spatial average of `W ⊗ W` for a finite Beltrami sum...
 - [`ConvexIntegration/EulerReynolds.lean`](../lean/mathlib/Unification/ConvexIntegration/EulerReynolds.lean) (71 theorems) — Sizes
@@ -224,6 +225,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
+- [`ExchangeDiffusion.lean`](../lean/mathlib/Unification/ExchangeDiffusion.lean) (15 theorems) — A viscous shear limit from a colliding discrete gas — For the unit spatial harmonic, use transport 1/ε and exchange rate 1/ε².
 - [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (45 theorems) — Fibonacci convergents and joint periods of two modular clocks — At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (57 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
 - [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit: the flat case is rank one, and a flat reading is not a flat system — Many classical models are flat.
@@ -248,6 +250,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`JitterCapacity.lean`](../lean/mathlib/Unification/JitterCapacity.lean) (8 theorems) — Timing jitter and bits per slow cycle — The timing model places ordered marks in `[0, T)`. Each mark can be read anywhere in its closed radius-`σ` window.
 - [`K41FromLedger.lean`](../lean/mathlib/Unification/K41FromLedger.lean) (43 theorems) — K41 Scaling and the `3 / 4` Cutoff from the Cut's Ledger — This module replaces the K41 dimensional-analysis hypotheses (`γ = Re · K^(2/3)` and `γ = K^2` in `Whole.K41RecordSide` and `Unification.Interlock`)...
 - [`KerrNewman.lean`](../lean/mathlib/Unification/KerrNewman.lean) (76 theorems) — Kerr–Newman Horizons, Frame-Dragging Clock Locking, Penrose Bounds, First Law, and Greybody Evaporation — This module extends `Unification.BlackHole` from static uncharged Schwarzschild horizons to rotating...
+- [`KineticExchange.lean`](../lean/mathlib/Unification/KineticExchange.lean) (34 theorems) — A colliding gas with arbitrarily delayed information in its shear velocity — Each longitudinal stream has two transverse signs. A pair exchanges its transverse signs at a uniform rate.
 - [`KineticFold.lean`](../lean/mathlib/Unification/KineticFold.lean) (21 theorems) — Free particles and loss of a single velocity graph — The projected graph first loses differentiability and then ceases to be single-valued. The full phase curve stays regular and injective.
 - [`KirillovFloor.lean`](../lean/mathlib/Unification/KirillovFloor.lean) (7 theorems) — The SU(2) Kirillov floor — The orbit of a vector under determinant-one linear isometries of Euclidean three-space is a sphere. The proof uses Mathlib's `Submodule.reflection_sub` and `Submodule.det_reflection`.
 - [`Landauer.lean`](../lean/mathlib/Unification/Landauer.lean) (43 theorems) — Landauer's Principle from the Second Law of Thermodynamics — This module derives Landauer's bound `Q ≥ k_B T ln 2` per erased or registered bit from a single physical principle — the Second Law of...
@@ -540,7 +543,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,976 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,979 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

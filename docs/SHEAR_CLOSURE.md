@@ -38,7 +38,7 @@ $$
 
 At time zero **the entire density and momentum fields coincide** for every $r$. At $x=\pi/2$, however, $\partial_t J(0,\pi/2)=r^2$. Choosing speeds one and two gives rates one and four. A predictor may inspect both fields everywhere and still cannot tell which rate applies.
 
-The missing quantity is the second velocity moment. Lean checks $\partial_t J=-\partial_x S$ at every time (*momentum_balance*, *no_density_momentum_law*). Including the flux suffices for this derivative. A general hierarchy of moments would require a separate argument for its own closure.
+The missing quantity is the second velocity moment. Lean checks $\partial_t J=-\partial_x S$ at every time (*momentum_balance*, *no_density_momentum_law*). Including the flux suffices for this derivative. The [colliding gas extension](KINETIC_EXCHANGE.md) tests all finite orders of the moment hierarchy and asks how much information one shear signal can carry.
 
 ## 3. Hidden waves in viscous Navier–Stokes
 
