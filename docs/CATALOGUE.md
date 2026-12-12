@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **636 files**, **15,788 theorems and lemmas**, **359,768 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **636 files**, **15,788 theorems and lemmas**, **359,771 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (420 files, 11,655 theorems/lemmas, 266,203 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (420 files, 11,655 theorems/lemmas, 266,206 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -124,7 +124,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Motors/StatorRecruitment.lean`](../lean/mathlib/Unification/CellBio/Motors/StatorRecruitment.lean) (15 theorems) — Catch-Bond Stator Recruitment Under Mechanical Load — **Tier A** — standard biophysics (stator mechanosensing and catch-bond adsorption kinetics), upstreamable, no programme ontology.
 - [`CellBio/Motors/TorqueSpeed.lean`](../lean/mathlib/Unification/CellBio/Motors/TorqueSpeed.lean) (25 theorems) — Torque–Speed Curve of a Two-Step Stator Cycle — **Tier A** — standard biophysics (stator mechanochemical kinetics), upstreamable, no programme ontology.
 - [`CellBio/Motors.lean`](../lean/mathlib/Unification/CellBio/Motors.lean) — Cell Biology — Flagellar and Ciliary Molecular Motors (Layer 1 Aggregator) — **Tier A** — standard biophysics, statistical mechanics, and chemical kinetics, upstreamable, no nine-fourths programme ontology.
-- [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (9 theorems) — Fourier diagonalization of the centered torus Laplacian — On each difference diagonal, the centered finite Fourier transform turns the Laplacian into multiplication by the squared frequency plus the squared...
+- [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (9 theorems) — Centered torus Laplacian — For `N > 0` and a primitive `N`-th root `ζ`, the Fourier multiplier is the squared centered row frequency plus the squared least-absolute diagonal residue.
 - [`CertaintyFront.lean`](../lean/mathlib/Unification/CertaintyFront.lean) (55 theorems) — Certainty Fronts from Threshold Crossings and Concentration of Measure — Formalizes how a threshold crossing event diffuses certainty outwards via concentration of measure.
 - [`Chain.lean`](../lean/mathlib/Unification/Chain.lean) (20 theorems) — The Unification Chain: Four Bridges and the Master Theorem — This module packages four bridge results under shared hypotheses, including the two central hinge hypotheses...
 - [`ClockAliasReadout.lean`](../lean/mathlib/Unification/ClockAliasReadout.lean) (5 theorems) — Distinguishing third-turn shifts in a two-harmonic clock — The observable is a complex amplitude, including both quadratures. A third-turn shift fixes the cubic contribution exactly.

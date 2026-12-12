@@ -28,8 +28,8 @@ noncomputable def synthesis (ζ : ℂ) : Square N ℂ :=
 noncomputable def analysis (ζ : ℂ) : Square N ℂ :=
   Matrix.of fun k i => ((synthesis ζ : Square N ℂ) i k)⁻¹ / N
 
-/-- The product of synthesis and analysis entries at frequency `k` is a normalized power
-of the ratio of the two row phases. -/
+/-- For a primitive `N`-th root `ζ` with `N > 0`, the product of synthesis and analysis
+entries at frequency `k` is a normalized power of the ratio of the two row phases. -/
 theorem synthesis_analysis_entry {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (i l k : Fin N) :
     synthesis ζ i k * analysis ζ k l =
       ((ζ ^ i.val / ζ ^ l.val) ^ (N / 2))⁻¹ / N * (ζ ^ i.val / ζ ^ l.val) ^ k.val := by
@@ -37,7 +37,8 @@ theorem synthesis_analysis_entry {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (i l k :
   simp only [synthesis, analysis, Matrix.of_apply, div_pow]
   field_simp [pow_ne_zero _ hζ]
 
-/-- For a primitive root, the synthesis matrix times the analysis matrix is the identity. -/
+/-- For a primitive `N`-th root `ζ` with `N > 0`, the synthesis matrix times the analysis
+matrix is the identity. -/
 theorem synthesis_mul_analysis {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
     (synthesis ζ : Square N ℂ) * analysis ζ = 1 := by
   have hN : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N

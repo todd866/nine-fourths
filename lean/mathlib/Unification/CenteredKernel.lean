@@ -2,11 +2,13 @@ import Unification.OmegaMoves
 import Unification.Spine.CenteredFourier
 
 /-!
-# Fourier diagonalization of the centered torus Laplacian
+# Centered torus Laplacian
 
-On each difference diagonal, the centered finite Fourier transform turns the
-Laplacian into multiplication by the squared frequency plus the squared diagonal
-index. The zero mode is the scalar identity.
+For `N > 0` and a primitive `N`-th root `ζ`, the Fourier multiplier is the
+squared centered row frequency plus the squared least-absolute diagonal residue.
+
+The centered finite Fourier transform diagonalizes the Laplacian on each difference diagonal.
+The zero mode is the scalar identity.
 -/
 
 namespace Unification.CenteredKernel
