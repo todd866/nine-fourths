@@ -354,6 +354,7 @@ import Unification.TimeEquidistributed
 import Unification.SmallCauseLateEffect
 import Unification.ShadowFold
 import Unification.TimeInfiniteD
+import Unification.TimeKronecker
 import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.ReversibleRoots
