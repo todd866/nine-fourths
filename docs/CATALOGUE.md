@@ -2,14 +2,14 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **650 files**, **16,115 theorems and lemmas**, **364,326 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **658 files**, **16,278 theorems and lemmas**, **366,845 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
 - [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 11,981 theorems/lemmas
-- [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
+- [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
@@ -504,11 +504,19 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 
 ## Speculative models (`lean/mathlib/Speculative`)
 
-Exploratory models kept out of the core and audited separately. (3 files, 32 theorems/lemmas, 910 lines.)
+Exploratory models kept out of the core and audited separately. (11 files, 195 theorems/lemmas, 3,428 lines.)
 
 - [`Consciousness.lean`](../lean/mathlib/Speculative/Consciousness.lean) (5 theorems) — Consciousness as change in a code-bound whole — Conditional statements about the model of experience supplied by a code map and the thresholded clock of `Unification.CodeTiming`.
 - [`OrchOR.lean`](../lean/mathlib/Speculative/OrchOR.lean) (12 theorems) — Orchestrated objective reduction as a registration model — **Proof.** A periodic reduction model gives a bounded-rate write counter. A dimer contact graph admits a gauge-invariant triangle.
 - [`Platonic.lean`](../lean/mathlib/Speculative/Platonic.lean) (15 theorems) — Clock-invariant patterns and their registration — This is a model of parts of Michael Levin's *Ingressing Minds* (2026, doi:10.3390/philosophies11050161), and gives no proof of its metaphysics.
+- [`Regeneration/ClockAlignment.lean`](../lean/mathlib/Speculative/Regeneration/ClockAlignment.lean) (17 theorems) — Reciprocal clock alignment, the winding obstruction and reversible storage — A clock has p phases. Each site on an n-cycle compares only its current phase and those of both neighbours.
+- [`Regeneration/ClockCapacity.lean`](../lean/mathlib/Speculative/Regeneration/ClockCapacity.lean) (12 theorems) — Exact hidden-state cost at the wave focus — Uniform readings share equally many preimages. A nonuniform reading at this time comes from only one winding input.
+- [`Regeneration/LocalRing.lean`](../lean/mathlib/Speculative/Regeneration/LocalRing.lean) (30 theorems) — Reversible pattern readout on a ring — Two signals move one site per tick in opposite directions. At every site a local clock controls a reversible tally of unequal symbols.
+- [`Regeneration/PhaseReadout.lean`](../lean/mathlib/Speculative/Regeneration/PhaseReadout.lean) (12 theorems) — When retaining the timing of local comparisons improves correction — The local cell can compare its binary mismatch signal with a fixed periodic reference instead of always comparing it with zero.
+- [`Regeneration/RelativeTime.lean`](../lean/mathlib/Speculative/Regeneration/RelativeTime.lean) (17 theorems) — Local decoding with an unknown time origin — For the two binary rings in LocalRing a detector can correct three symbol errors even if each site begins its period at an independent phase.
+- [`Regeneration/Response.lean`](../lean/mathlib/Speculative/Regeneration/Response.lean) (30 theorems) — Selection and reset risk in a model of regenerative memory — A risk bound for selection with unchanged susceptibility, a two-mode obstruction, and the storage cost of an injective response model.
+- [`Regeneration/WaveClock.lean`](../lean/mathlib/Speculative/Regeneration/WaveClock.lean) (32 theorems) — Transient phase agreement by a reversible nearest-neighbour wave — Every site gets the full sum of the initial packets simultaneously on an odd ring.
+- [`Regeneration.lean`](../lean/mathlib/Speculative/Regeneration.lean) (13 theorems) — A lower bound on changed loop patterns from a conditional response — A fixed reader sees only the registration update in `Speculative.Platonic`.
 
 ## External proof bridges (`lean/mathlib/Bridges`)
 
@@ -538,7 +546,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,974 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,975 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -582,7 +590,7 @@ Root import files, central audit, and metadata scripts. (47 files, 555 theorems/
 - [`NeuroImaging/Sequences.lean`](../lean/mathlib/NeuroImaging/Sequences.lean) (12 theorems) — MRI Pulse Sequences: SPGR, Spin Echo, Inversion Recovery, and Contrast Regimes — Standard MRI signal equations derived directly from `NeuroImaging.Bloch` and `NeuroImaging.Echo`: * **Spoiled gradient echo...
 - [`NeuroImaging/Spin.lean`](../lean/mathlib/NeuroImaging/Spin.lean) (24 theorems) — Spin-1/2 Zeeman Physics, Larmor Precession, and Curie Magnetisation — Standard NMR/MRI single-spin and thermal-ensemble physics: * Nuclear gyromagnetic ratio table (`Nucleus`, `nucleusSpec`) for `¹H`, `¹³C`...
 - [`NeuroImaging.lean`](../lean/mathlib/NeuroImaging.lean) — NeuroImaging — Machine-checked MR physics, biological physics, and neuroradiology methods for neuroimaging written in the repository's whole–record ontology, reusing `Whole` and `Unification` definitions for...
-- [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, and orchestrated objective reduction.
+- [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, regenerative memory, and orchestrated objective reduction.
 - [`Unification.lean`](../lean/mathlib/Unification.lean) — Unification: the bridges from the clock-free whole to the rest of physics. Each file states its physical principle as a named field of a structure, never as a global assumption, and proves genuine implications...
 - [`Whole.lean`](../lean/mathlib/Whole.lean) — Root import module.
 - [`scripts/ExportGraph.lean`](../lean/mathlib/scripts/ExportGraph.lean) — The premise and hinge objects named in turbulence-ninefourths/docs/MAP.md, plus the restoring-machine and inverse-Laplacian hypotheses.
