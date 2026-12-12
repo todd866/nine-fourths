@@ -347,6 +347,7 @@ import Unification.ShadowFold
 import Unification.TimeLineHull
 import Unification.TimeLineFourth
 import Unification.TimeInfiniteD
+import Unification.TimeKronecker
 import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.CodimTwo
