@@ -56,10 +56,10 @@ tangential directions free.
 * **PROVED.** If every image has measure at most `c` times the original measure, with
   `0 ≤ c < 1`, then the measures of the iterated images of a finite-measure set tend to zero.
 * **PROVED.** For an exact volume factor `0 < c < 1`, the log-volume loss per step is
-  `log (1 / c) > 0`. The cumulative loss grows without bound.
+  `log (1 / c) > 0`, so after `n` steps the cumulative loss is `n * log (1 / c)`.
 * **NAMED PREMISE.** `GibbsExport` equates entropy export with log-volume loss. Assuming
   the loss is `log (1 / c)` with `0 < c < 1`, cumulative export is `n * log (1 / c)`,
-  positive for `n > 0` and growing without bound.
+  positive for `n > 0`.
 * **PROVED.** On `(Fin d' → ℝ) × (Fin k → ℝ)`, combine a tangential volume-preserving
   measurable equivalence with a transverse scaling by `0 ≤ c < 1`. The transverse component
   tends to zero and each step multiplies rectangle volume by `c ^ k`. For `0 < c < 1` the

@@ -378,8 +378,8 @@ theorem arms_k41 (k : KolmogorovScaling) :
   rw [arms_eq]
   norm_num
 
-/-- **PROVED**. At `z = 2` the arm count is `Re^(15/4)`. This exceeds `Re^3` for `Re > 1`,
-equals it for `Re = 1` and falls below it for `0 < Re < 1`.
+/-- **PROVED**. At `z = 2` the arm count is `Re^(15/4)`. (Not part of the statement: since
+`15/4 > 3`, this exceeds `Re^3` exactly when `Re > 1`.)
 **BRIDGE**. The diffusion interpretation supplies `z = 2`. -/
 theorem arms_diffusion (k : KolmogorovScaling) :
     arms k ((2 : ℝ)) = k.Re ^ ((15 / 4 : ℝ)) := by
@@ -465,7 +465,7 @@ theorem fluct_ratio_arms (k : KolmogorovScaling) (z : ℝ) :
   ring
 
 /-- **PROVED**. At `z = 2/3` the time-to-space fluctuation ratio is `Re^(7/8)`.
-It exceeds one only for `Re > 1`.
+(Not part of the statement: since `7/8 > 0`, it exceeds one exactly when `Re > 1`.)
 **BRIDGE**. The K41 reading treats the counts `Re^(1/2)` and `Re^(9/4)` as effective
 numbers of independent readings. -/
 theorem fluct_ratio_k41_arms (k : KolmogorovScaling) :
