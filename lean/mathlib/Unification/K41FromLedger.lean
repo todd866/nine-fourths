@@ -676,15 +676,19 @@ theorem cutoffRatio_eq (CL : CascadeCutoffLedger) :
     CL.cutoffRatio = CL.reynolds ^ ((3 : ℝ) / 4) :=
   Whole.k41_balance_cutoff_eq CL.cutoffRatio_pos CL.hK41_rate_derived CL.hK41_visc_derived
 
-/-- Derived `k_d = (ε / ν³)^(1/4)` on `CascadeCutoffLedger`. -/
-theorem k_d_eq (CL : CascadeCutoffLedger) :
-    CL.k_d = (CL.eps / CL.nu ^ 3) ^ ((1 : ℝ) / 4) := by
+/-- At the ledger cutoff, the viscous reset rate equals the reciprocal of the transfer time
+derived from constant flux and quadratic coupling. -/
+theorem cutoff_reset_eq_derivedTransferRate (CL : CascadeCutoffLedger) :
+    resetRate CL.nu CL.k_d = 1 / derivedTau CL.eps CL.k_d := by
   have htau : CL.tau_d = derivedTau CL.eps CL.k_d :=
     tau_of_quadratic_flux CL.hk_d CL.hu_d CL.eps_pos CL.cutoff_quadratic_tau CL.cutoff_flux_eq
-  have hbal : resetRate CL.nu CL.k_d = 1 / derivedTau CL.eps CL.k_d := by
-    rw [← htau]
-    exact CL.cutoff_reset_balance
-  exact (cutoff_balance_iff CL.eps_pos CL.hnu CL.hk_d).mp hbal
+  rw [← htau]
+  exact CL.cutoff_reset_balance
+
+/-- Derived `k_d = (ε / ν³)^(1/4)` on `CascadeCutoffLedger`. -/
+theorem k_d_eq (CL : CascadeCutoffLedger) :
+    CL.k_d = (CL.eps / CL.nu ^ 3) ^ ((1 : ℝ) / 4) :=
+  (cutoff_balance_iff CL.eps_pos CL.hnu CL.hk_d).mp CL.cutoff_reset_eq_derivedTransferRate
 
 end CascadeCutoffLedger
 
@@ -1286,6 +1290,7 @@ end Unification.K41FromLedger
 #print axioms Unification.K41FromLedger.CascadeCutoffLedger.hK41_rate_derived
 #print axioms Unification.K41FromLedger.CascadeCutoffLedger.hK41_visc_derived
 #print axioms Unification.K41FromLedger.CascadeCutoffLedger.cutoffRatio_eq
+#print axioms Unification.K41FromLedger.CascadeCutoffLedger.cutoff_reset_eq_derivedTransferRate
 #print axioms Unification.K41FromLedger.CascadeCutoffLedger.k_d_eq
 #print axioms Unification.K41FromLedger.k41_record_side_iff_from_ledger
 #print axioms Unification.K41FromLedger.cut_clock_interlock_from_ledger

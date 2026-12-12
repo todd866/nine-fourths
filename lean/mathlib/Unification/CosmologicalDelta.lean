@@ -5,45 +5,29 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
-# Falsifiable 4D Slice vs. 4D Container Cosmological Deltas
+# Matter-fraction identities, growth comparison, and logarithmic slope bounds
 
-Formalizes the physical observables distinguishing an irreversible 4D causal-horizon slice from
-an autonomous 4D QFT/quintessence container:
+For positive `a, Ωm₀` and `0 ≤ ε < 3(1 − Ωm₀)`, the model matter fractions have ratio
+`1 - ε/3`. Their ordering for positive `ε` gives a strict
+comparison of Riccati growth rates for solutions with a common continuous coefficient
+and ordered initial values. For positive differentiable amplitudes on `[x₀, x₁]` with
+`δ_s(x₀) ≤ δ_g(x₀)`, a strictly smaller logarithmic derivative for `δ_s` than for `δ_g`
+on `(x₀, x₁]` implies `δ_s < δ_g` on that interval. For constant `ε`, the matter deficit
+also satisfies an algebraic identity.
 
-1. **Clustering-to-Geometry Matter Deficit & Strict Linear Growth Suppression (`S_8` / `f σ_8`):**
-   - Along the closed-form conserved-dust Matter + Slice solution `matterSliceH2`, at every
-     scale factor `a > 0`:
-     `Ω_m,true(a) / Ω_m,geom(a) = 1 - ε / 3` (`clustering_to_geometry_exact_ratio`).
-   - **Riccati Growth Suppression Theorem (`riccati_growth_strict_suppression`):** for ANY
-     two solutions `f_s, f_g` of the linear growth-rate Riccati ODE `f' + f² + μ f = (3/2) Ω_m`
-     with `Ω_s < Ω_g` on `[x₀, x₁]` and `f_s(x₀) ≤ f_g(x₀)`, **strictly** `f_s(x) < f_g(x)` on
-     `(x₀, x₁]`. Integrating yields strict amplitude & `f σ_8` suppression (`δ_s < δ_g`,
-     `f_s δ_s < f_g δ_g`), instantiated directly on `matterSliceH2`.
-
-2. **Parameter-Free `S_8`–`w_∞`–`q_∞` Consistency Triangle (Emergent I3 Separator):**
-   - Eliminating `ε` gives the parameter-free identity linking growth deficit, asymptotic EOS, and
-     asymptotic deceleration:
-     `1 - Ω_m,true / Ω_m,geom = 1 + w_∞ = (2 / 3) (q_∞ + 1)`
-     (`slice_parameter_free_consistency_triangle`).
-   - Any uncoupled 4D container quintessence (`Ω_m,clust = Ω_m,geom`) with `1 + w_∞ > 0`
-     violates this identity (`container_quintessence_violates_slice_triangle`).
-
-3. **Cosmic Web Collapse (`CosmicWebAlphabet`) → Late-Time Thawing & CPL Phantom Mirage:**
-   - Using `CosmicWebAlphabet.measure_toReal_void_add_wall_eq_half` and `measure_sum_all_classes`,
-     prove that any centred sign-flip-invariant non-degenerate linear Gaussian field has exact
-     collapsed fraction `P(filament) + P(node) = 1 / 2` (`doroshkevich_collapsed_sector_half`).
-   - Weighting `ε(a) = ε₀ (f_coll(a) / (1/2))` matches `ε₀` in the linear Doroshkevich regime
-     and feeds `SliceVsContainerDelta.dynamic_slice_cpl_slope_and_mirage` to yield exact thawing
-     and CPL phantom-mirage thresholds (`cosmicWeb_collapse_drives_thawing_and_cpl_mirage`).
-   - I2 countermodel (`constant_web_fraction_cannot_thaw`): if `f_coll` never grows (`p_eff = 0`),
-     constant `ε` yields strictly freezing `w_DE` (`StrictAntiOn`).
+For a sign-invariant probability measure with zero singular mass, the filament and node
+probabilities sum to one half. The local CPL theorem assumes that the prescribed fraction
+starts at this combined mass. The thresholds for the derivative of the effective equation
+of state require temperature matching, heat balance and vanishing continuity leak near
+the evaluation time, dust and positive effective Λ at that time, a positive normalization,
+and a fraction that is positive and differentiable there.
 -/
 
 namespace Unification.CosmologicalDelta
 
 open Filter Topology
 
-/-! ## Part 1: Clustering-vs-Geometry Deficit & Strict Linear Growth Suppression -/
+/-! ## Growth comparison -/
 
 section GrowthSuppression
 
@@ -55,8 +39,8 @@ noncomputable def omegaM_true (Ωm₀ ε a : ℝ) : ℝ :=
 noncomputable def omegaM_geom_eff (Ωm₀ ε a : ℝ) : ℝ :=
   (Ωm₀ / (1 - ε / 3)) * a ^ (-3 : ℝ) / SliceVsContainerDelta.matterSliceH2 1 Ωm₀ ε a
 
-theorem matterSliceH2_pos_of_nonneg {H₀ Ωm₀ ε a : ℝ} (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀)
-    (_hε0 : 0 ≤ ε) (hsub : ε < 3 * (1 - Ωm₀)) (ha : 0 < a) :
+theorem matterSliceH2_pos_of_subcritical {H₀ Ωm₀ ε a : ℝ} (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀)
+    (hsub : ε < 3 * (1 - Ωm₀)) (ha : 0 < a) :
     0 < SliceVsContainerDelta.matterSliceH2 H₀ Ωm₀ ε a := by
   have h1ε : 0 < 1 - ε / 3 := by linarith
   have hA : 0 < Ωm₀ / (1 - ε / 3) := div_pos hΩ h1ε
@@ -70,8 +54,13 @@ theorem matterSliceH2_pos_of_nonneg {H₀ Ωm₀ ε a : ℝ} (hH₀ : 0 < H₀) 
   have h2 : 0 ≤ (1 - Ωm₀ / (1 - ε / 3)) * a ^ (-ε) := mul_nonneg hB hae.le
   positivity
 
-/-- Exact clustering-to-geometry matter ratio at every scale factor `a > 0`:
-    `Ω_m,true(a) / Ω_m,geom(a) = 1 - ε / 3`. For `ε > 0`, `Ω_m,true(a) < Ω_m,geom(a)`. -/
+private theorem matterSliceH2_pos_legacy {H₀ Ωm₀ ε a : ℝ} (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀)
+    (_hε0 : 0 ≤ ε) (hsub : ε < 3 * (1 - Ωm₀)) (ha : 0 < a) :
+    0 < SliceVsContainerDelta.matterSliceH2 H₀ Ωm₀ ε a :=
+  matterSliceH2_pos_of_subcritical hH₀ hΩ hsub ha
+
+/-- For positive `Ωm₀, a` and `0 ≤ ε < 3 (1 − Ωm₀)`, the defined matter fractions have
+ratio `1 − ε/3` and positive numerator. For `ε > 0` the numerator is smaller than the denominator. -/
 theorem clustering_to_geometry_exact_ratio {Ωm₀ ε a : ℝ} (hΩ : 0 < Ωm₀)
     (hε0 : 0 ≤ ε) (hsub : ε < 3 * (1 - Ωm₀)) (ha : 0 < a) :
     omegaM_true Ωm₀ ε a / omegaM_geom_eff Ωm₀ ε a = 1 - ε / 3 ∧
@@ -79,7 +68,7 @@ theorem clustering_to_geometry_exact_ratio {Ωm₀ ε a : ℝ} (hΩ : 0 < Ωm₀
     (0 < ε → omegaM_true Ωm₀ ε a < omegaM_geom_eff Ωm₀ ε a) := by
   have h1ε : 0 < 1 - ε / 3 := by linarith
   have hH2_pos : 0 < SliceVsContainerDelta.matterSliceH2 1 Ωm₀ ε a :=
-    matterSliceH2_pos_of_nonneg one_pos hΩ hε0 hsub ha
+    matterSliceH2_pos_of_subcritical one_pos hΩ hsub ha
   have ha3 : 0 < a ^ (-3 : ℝ) := Real.rpow_pos_of_pos ha _
   have htrue_pos : 0 < omegaM_true Ωm₀ ε a := by
     unfold omegaM_true
@@ -96,10 +85,9 @@ theorem clustering_to_geometry_exact_ratio {Ωm₀ ε a : ℝ} (hΩ : 0 < Ωm₀
     linarith
   exact (div_lt_one hgeom_pos).mp hlt1
 
-/-- **Riccati Growth Suppression Theorem (Independent of Exact Functional Form):**
-    If two differentiable growth rates `f_s, f_g` obey `f' + f² + μ(x) f = (3/2) Ω_m(x)` on
-    `[x₀, x₁]` with `Ω_s(x) < Ω_g(x)` throughout `[x₀, x₁]` and `f_s(x₀) ≤ f_g(x₀)`, then
-    strictly `f_s(x) < f_g(x)` at every `x ∈ (x₀, x₁]`. -/
+/-- For `x₀ < x₁`, suppose two differentiable solutions satisfy the Riccati equations with
+the same continuous coefficient `μ` on `[x₀, x₁]`. If `Ω_s < Ω_g` there and the initial rates
+satisfy `f_s(x₀) ≤ f_g(x₀)`, then `f_s < f_g` on `(x₀, x₁]`. -/
 theorem riccati_growth_strict_suppression {x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
     {μ Ω_s Ω_g f_s f_g : ℝ → ℝ}
     (hμ_cont : ContinuousOn μ (Set.Icc x₀ x₁))
@@ -223,11 +211,10 @@ theorem riccati_growth_strict_suppression {x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
   have hderiv_nonpos : deriv h c ≤ 0 := le_of_tendsto hslope_left hev_nonpos
   linarith
 
-/-- **Strict Linear Growth Amplitude & `f σ_8` Suppression:**
-    Whenever `δ_s, δ_g > 0` satisfy `(ln δ)' = f` on `[x₀, x₁]` with `f_s < f_g` on `(x₀, x₁)`
-    and `δ_s(x₀) ≤ δ_g(x₀)`, strictly `δ_s(x) < δ_g(x)` on `(x₀, x₁]`, and whenever `0 < f_s(x)`,
-    strictly `f_s(x) δ_s(x) < f_g(x) δ_g(x)`. -/
-theorem slice_strictly_suppresses_growth_amplitude {x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
+/-- For positive differentiable amplitudes with logarithmic derivatives `f_s, f_g`, ordered
+initial amplitudes and `f_s < f_g` on `(x₀, x₁]` imply `δ_s < δ_g` there. At each point
+where `0 < f_s`, also `f_s δ_s < f_g δ_g`. -/
+theorem growth_amplitude_lt_of_log_deriv_lt {x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
     {δ_s δ_g f_s f_g : ℝ → ℝ}
     (hδs_pos : ∀ x ∈ Set.Icc x₀ x₁, 0 < δ_s x)
     (hδg_pos : ∀ x ∈ Set.Icc x₀ x₁, 0 < δ_g x)
@@ -269,10 +256,11 @@ theorem slice_strictly_suppresses_growth_amplitude {x₀ x₁ : ℝ} (hx01 : x�
   have hfs_lt : f_s x < f_g x := hf_lt x hx
   exact mul_lt_mul' hfs_lt.le hδ_lt (hδs_pos x ⟨hx.1.le, hx.2⟩).le (hfs_pos.trans hfs_lt)
 
-/-- **Instantiation on Exact Matter + Slice Cosmology (`matterSliceH2`):**
-    At fixed expansion history (`H(a)² = matterSliceH2 1 Ωm₀ ε a`), `ε > 0` makes true clustering
-    matter strictly smaller than the geometric high-`z` `a⁻³` fraction (`Ω_m,true < Ω_m,geom`),
-    strictly suppressing both `f(a)` and `(f δ)(a)` throughout `(x₀, x₁]`. -/
+/-- Suppose `Ωm₀ > 0` and `0 < ε < 3 (1 − Ωm₀)`. On `[x₀, x₁]`, let the rates solve the
+two matter-fraction Riccati equations at `a = exp x` with a common continuous `μ`, and let
+the amplitudes be positive and differentiable with logarithmic derivatives equal to their
+respective rates. If the initial rates and amplitudes are weakly ordered, then `f_s < f_g`
+and `δ_s < δ_g` on `(x₀, x₁]`. There `f_s δ_s < f_g δ_g` wherever `0 < f_s`. -/
 theorem matterSlice_strict_growth_suppression {Ωm₀ ε x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
     (hΩ : 0 < Ωm₀) (hε : 0 < ε) (hsub : ε < 3 * (1 - Ωm₀))
     {μ f_s f_g δ_s δ_g : ℝ → ℝ}
@@ -300,23 +288,25 @@ theorem matterSlice_strict_growth_suppression {Ωm₀ ε x₀ x₁ : ℝ} (hx01 
     fun x _ => (clustering_to_geometry_exact_ratio hΩ hε.le hsub (Real.exp_pos x)).2.2 hε
   have hf_lt := riccati_growth_strict_suppression hx01 hμ_cont hf_s_diff hf_g_diff
     hΩ_lt hODE_s hODE_g hf_init
-  have hδ_lt := slice_strictly_suppresses_growth_amplitude hx01 hδs_pos hδg_pos
+  have hδ_lt := growth_amplitude_lt_of_log_deriv_lt hx01 hδs_pos hδg_pos
     hδs_diff hδg_diff hlogs hlogg hf_lt hδ_init
   intro x hx
   exact ⟨hf_lt x hx, hδ_lt x hx⟩
 
+@[deprecated matterSliceH2_pos_of_subcritical (since := "2026-12-11")]
+alias matterSliceH2_pos_of_nonneg := matterSliceH2_pos_legacy
+
+@[deprecated growth_amplitude_lt_of_log_deriv_lt (since := "2026-12-11")]
+alias slice_strictly_suppresses_growth_amplitude := growth_amplitude_lt_of_log_deriv_lt
+
 end GrowthSuppression
 
-/-! ## Part 2: Parameter-Free `S_8`–`w_∞`–`q_∞` Consistency Triangle (Emergent I3) -/
+/-! ## Matter-fraction identities -/
 
 section ConsistencyTriangle
 
-/-- **Parameter-Free `S_8`–`w_∞`–`q_∞` Consistency Triangle (Constant-`ε` Algebraic Identity):**
-    Along the closed-form Matter + Slice cosmology (`0 < ε < 3 (1 - Ωm₀)`), eliminating `ε`
-    between `1 - Ω_m,true / Ω_m,geom`, `w_∞ = -1 + ε/3`, and `q_∞ = -1 + ε/2` yields
-    `1 - Ω_m,true(a) / Ω_m,geom(a) = 1 + w_∞ = (2 / 3) * (q_∞ + 1) > 0`.
-    *(Scope note: holds only for constant `ε`, which `constant_web_fraction_cannot_thaw`
-    proves is strictly freezing and incompatible with dynamic thawing `p_coll > 0`.)* -/
+/-- For constant `ε` in the stated range, set `w_inf = −1 + ε/3` and `q_inf = −1 + ε/2`.
+Then `1 − omegaM_true / omegaM_geom_eff = 1 + w_inf = (2/3)(q_inf + 1)` is positive. -/
 theorem slice_parameter_free_consistency_triangle {Ωm₀ ε a : ℝ}
     (hΩ : 0 < Ωm₀) (hε : 0 < ε) (hsub : ε < 3 * (1 - Ωm₀)) (ha : 0 < a) :
     let w_inf := -1 + ε / 3
@@ -328,28 +318,31 @@ theorem slice_parameter_free_consistency_triangle {Ωm₀ ε a : ℝ}
   dsimp only
   refine ⟨?_, ?_, ?_⟩ <;> linarith
 
-/-- **Container Negative Control (4D Quintessence Separates):** In any uncoupled 4D container
-    model where clustering and geometric matter fractions coincide (`Ω_m,clust = Ω_m,geom > 0`),
-    having `1 + w_∞ > 0` makes the Slice triangle fail (`1 - Ω_m,clust / Ω_m,geom = 0 ≠ 1 + w_∞`). -/
+/-- Equal matter fractions with positive denominator give zero deficit, so the deficit
+differs from `1 + w_inf` whenever `−1 < w_inf`. -/
+theorem equal_matter_fractions_violate_deficit_identity
+    {Ωm_clust Ωm_geom w_inf : ℝ} (hgeom_pos : 0 < Ωm_geom)
+    (heq : Ωm_clust = Ωm_geom) (hw : 0 < 1 + w_inf) :
+    1 - Ωm_clust / Ωm_geom ≠ 1 + w_inf := by
+  rw [heq, div_self hgeom_pos.ne', sub_self]
+  linarith
+
+@[deprecated equal_matter_fractions_violate_deficit_identity (since := "2026-12-11")]
 theorem container_quintessence_violates_slice_triangle
     {Ωm_clust Ωm_geom w_inf : ℝ} (hgeom_pos : 0 < Ωm_geom)
     (huncoupled : Ωm_clust = Ωm_geom) (hthaw : 0 < 1 + w_inf) :
-    1 - Ωm_clust / Ωm_geom ≠ 1 + w_inf := by
-  rw [huncoupled, div_self hgeom_pos.ne', sub_self]
-  linarith
+    1 - Ωm_clust / Ωm_geom ≠ 1 + w_inf :=
+  equal_matter_fractions_violate_deficit_identity hgeom_pos huncoupled hthaw
 
 end ConsistencyTriangle
 
-/-! ## Part 3: Cosmic Web Collapse (`CosmicWebAlphabet`) → Thawing & CPL Mirage -/
+/-! ## Logarithmic slope bounds -/
 
 section CosmicWebBridge
 
-/-- **Exact Linear Collapsed-Sector Baseline (`P(filament) + P(node) = 1/2`):**
-    Derived directly from `CosmicWebAlphabet.measure_toReal_void_add_wall_eq_half` and
-    `measure_sum_all_classes`: in any centred sign-flip-invariant non-degenerate Gaussian ensemble
-    on `Sym3`, the collapsed sectors (filaments + nodes, ≥ 2 collapsed axes) carry exact total
-    probability `1 / 2`. -/
-theorem doroshkevich_collapsed_sector_half
+/-- For a sign-invariant probability measure on `Sym3` that gives the singular set measure
+zero, the filament and node probabilities sum to one half. -/
+theorem filament_add_node_mass_eq_half
     (μ : MeasureTheory.Measure Unification.CosmicWebAlphabet.Sym3)
     [MeasureTheory.IsProbabilityMeasure μ]
     (hneg : MeasureTheory.Measure.map (Neg.neg : Unification.CosmicWebAlphabet.Sym3 →
@@ -363,24 +356,27 @@ theorem doroshkevich_collapsed_sector_half
   rw [← hf, ← hn]
   linarith
 
-/-- Web-weighted irreversibility defect `ε(t) := ε₀ * (f_coll(t) / (1 / 2))` normalized so that
-    at the Doroshkevich linear baseline (`f_coll = 1/2`) `ε(t) = ε₀`.
-    *(Scope note: ad hoc ansatz quantitatively ruled out as a source of late-time DESI
-    CPL phantom mirage by both `SliceVsContainerDelta.ckn_bulk_to_horizon_vanishes` and
-    `web_fraction_bounded_cannot_sustain_cpl_mirage` below.)* -/
+/-- Define `ε(t) = 2 ε₀ f_coll(t)`, so `ε(t) = ε₀` whenever `f_coll(t) = 1/2`. -/
 noncomputable def webWeightedEpsilon (ε₀ : ℝ) (f_coll : ℝ → ℝ) (t : ℝ) : ℝ :=
   ε₀ * (f_coll t / (1 / 2 : ℝ))
 
-/-- **Cosmic Web Collapse Drives Thawing & CPL Phantom Mirage:**
-    Starting from the exact Doroshkevich baseline `(μ filament).toReal + (μ node).toReal = 1/2`
-    at `t₀` and letting non-linear cosmic-web collapse drive `ε(t) = webWeightedEpsilon ε₀ f_coll t`:
-    1. `(μ filament).toReal + (μ node).toReal = 1 / 2` and `ε(t₀) = ε₀`;
-    2. The fractional e-fold growth rate of `ε` equals `p_coll := f_coll'(t) / (H(t) f_coll(t))`;
-    3. Composing with `SliceVsContainerDelta.dynamic_slice_cpl_slope_and_mirage`, cosmic-web
-       collapse yields **thawing (`wₐ < 0`) iff `p_coll > -3 w₀ (1 - Ω_Λ)`** and an apparent
-       **CPL phantom mirage (`w₀ > -1`, `wₐ < 0`, `w₀ + wₐ < -1`) iff `p_coll > 1 - 3 w₀ (1 - Ω_Λ)`**
-       even while the true equation of state obeys `w_DE > -1` at every epoch. -/
-theorem cosmicWeb_collapse_drives_thawing_and_cpl_mirage {Cell : Type*}
+/-- Multiplication by the positive normalization factor preserves the fractional growth rate. -/
+theorem webWeightedEpsilon_fractional_rate {ε₀ H t f' : ℝ} {f : ℝ → ℝ}
+    (hε₀ : 0 < ε₀) (hH : 0 < H) (hf : 0 < f t) (hd : HasDerivAt f f' t) :
+    deriv (webWeightedEpsilon ε₀ f) t / (H * webWeightedEpsilon ε₀ f t) = f' / (H * f t) := by
+  have hdε := (hd.div_const (1 / 2 : ℝ)).const_mul ε₀
+  unfold webWeightedEpsilon
+  rw [hdε.deriv]
+  field_simp [hε₀.ne', hH.ne', hf.ne']
+
+/-- For a sign-invariant probability measure with zero singular mass, the combined filament
+and node mass is one half. Assuming the prescribed fraction starts at this mass gives
+`ε(t₀) = ε₀`. Suppose `ε₀ > 0` and the fraction is positive and differentiable at `t`. Under
+the temperature, balance, continuity and dust hypotheses at `t`, with positive effective
+Λ there, the prescribed `w_fn(t)` equals the effective equation of state and exceeds
+`−1`. For `wₐ = −w_fn′(t)/H(t)`, the two thresholds characterize `wₐ < 0` and
+`w₀ + wₐ < −1` at that time. -/
+theorem web_weighted_epsilon_local_cpl_thresholds {Cell : Type*}
     (μ : MeasureTheory.Measure Unification.CosmicWebAlphabet.Sym3)
     [MeasureTheory.IsProbabilityMeasure μ]
     (hneg : MeasureTheory.Measure.map (Neg.neg : Unification.CosmicWebAlphabet.Sym3 →
@@ -415,7 +411,7 @@ theorem cosmicWeb_collapse_drives_thawing_and_cpl_mirage {Cell : Type*}
     (w₀ + wₐ < -1 ↔ 1 - 3 * w₀ * (1 - SliceVsContainerDelta.omegaLambda U t) < p_coll) ∧
     (1 - 3 * w₀ * (1 - SliceVsContainerDelta.omegaLambda U t) < p_coll →
       -1 < w₀ ∧ wₐ < 0 ∧ w₀ + wₐ < -1) := by
-  have hhalf := doroshkevich_collapsed_sector_half μ hneg hsing
+  have hhalf := filament_add_node_mass_eq_half μ hneg hsing
   have hε_t0 : webWeightedEpsilon ε₀ f_coll t₀ = ε₀ := by
     unfold webWeightedEpsilon
     rw [hf_init, hhalf]
@@ -431,31 +427,52 @@ theorem cosmicWeb_collapse_drives_thawing_and_cpl_mirage {Cell : Type*}
   have hp_eq :
       ε₀ * (f_coll' / (1 / 2 : ℝ)) / (U.H t * webWeightedEpsilon ε₀ f_coll t) =
         f_coll' / (U.H t * f_coll t) := by
-    unfold webWeightedEpsilon
-    have hH : U.H t ≠ 0 := (U.hH_pos t).ne'
-    field_simp [hε₀.ne', hH, hf_pos.ne']
+    rw [← hε_deriv.deriv]
+    exact webWeightedEpsilon_fractional_rate hε₀ (U.hH_pos t) hf_pos hf_deriv
   obtain ⟨⟨hw0_eos, hw0_gt⟩, hwa_eq, hthaw_iff, hmir_iff, hmir⟩ := hdym
   rw [hp_eq] at hwa_eq hthaw_iff hmir_iff hmir
   exact ⟨⟨hhalf, hε_t0⟩, ⟨hw0_eos, hw0_gt⟩, hwa_eq, hthaw_iff, hmir_iff, hmir⟩
 
-/-- **I2 Countermodel (`p_coll = 0`, constant web fraction):**
-    If the collapsed fraction does not grow (`ε` stays constant in `(0, 3(1-Ωm₀))`), then the
-    conserved-dust FLRW slice has strictly decreasing `w_DE(a)` (`StrictAntiOn` — strictly
-    freezing), so it **never** produces a thawing `wₐ < 0` signal. -/
-theorem constant_web_fraction_cannot_thaw {H₀ Ωm₀ ε₀ : ℝ}
+/-- Assume temperature matching, heat balance and vanishing continuity leak throughout a
+neighborhood of `t`. If the fluid is dust at `t`, effective Λ is positive there, `ε₀ > 0`,
+and the fraction is positive and differentiable at `t`, the two thresholds characterize
+`wₐ < 0` and `w₀ + wₐ < −1` for the slope of the effective equation of state itself. -/
+theorem web_weighted_epsilon_effective_eos_thresholds {Cell : Type*}
+    {pc : BlackHole.PhysicalConstants} (U : SliceVsContainerDelta.DiffFLRW pc) (t : ℝ)
+    (reg : ℝ → Registration.Registrar Cell)
+    (hTemp : ∀ᶠ s in 𝓝 t, (reg s).kT = (Cosmology.apparentBath U.toFLRWHistory s).kT)
+    {ε₀ f' : ℝ} {f : ℝ → ℝ} (hε₀ : 0 < ε₀) (hf : 0 < f t) (hd : HasDerivAt f f' t)
+    (hBalance : ∀ᶠ s in 𝓝 t, (reg s).minHeat (deriv (Cosmology.apparentBits U.toFLRWHistory) s) =
+      Cosmology.apparentHeatFlux U.toFLRWHistory s +
+        (reg s).minHeat (webWeightedEpsilon ε₀ f s * (U.H s * Cosmology.apparentBits U.toFLRWHistory s)))
+    (hcont : ∀ᶠ s in 𝓝 t, SliceVsContainerDelta.continuityLeak U s = 0)
+    (hp : U.p t = 0) (hLam : 0 < SliceVsContainerDelta.effectiveLambda U t) :
+    let w₀ := SliceVsContainerDelta.effectiveDarkEnergyEOS U t
+    let wₐ := -(deriv (SliceVsContainerDelta.effectiveDarkEnergyEOS U) t / U.H t)
+    let p := f' / (U.H t * f t)
+    (-1 < w₀) ∧
+      (wₐ < 0 ↔ -3 * w₀ * (1 - SliceVsContainerDelta.omegaLambda U t) < p) ∧
+      (w₀ + wₐ < -1 ↔ 1 - 3 * w₀ * (1 - SliceVsContainerDelta.omegaLambda U t) < p) := by
+  have hdε : HasDerivAt (webWeightedEpsilon ε₀ f) (ε₀ * (f' / (1 / 2 : ℝ))) t :=
+    (hd.div_const (1 / 2 : ℝ)).const_mul ε₀
+  have hpos : 0 < webWeightedEpsilon ε₀ f t := by unfold webWeightedEpsilon; positivity
+  obtain ⟨hw, _, ht, hm, _⟩ := SliceVsContainerDelta.dynamic_slice_cpl_slope_and_mirage_exact
+    U t reg hTemp (webWeightedEpsilon ε₀ f) hdε hpos hBalance hcont hp hLam
+  have hrate := webWeightedEpsilon_fractional_rate hε₀ (U.hH_pos t) hf hd
+  rw [hdε.deriv] at hrate
+  exact ⟨hw, by simpa only [hrate] using ht, by simpa only [hrate] using hm⟩
+
+/-- For constant `0 < ε₀ < 3 (1 − Ωm₀)` and positive `H₀, Ωm₀`, the model equation of
+state is strictly decreasing on positive scale factors. -/
+theorem matterSliceEOS_strictAntiOn_of_constant_epsilon {H₀ Ωm₀ ε₀ : ℝ}
     (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀) (hε₀ : 0 < ε₀) (hsub : ε₀ < 3 * (1 - Ωm₀)) :
     StrictAntiOn (SliceVsContainerDelta.matterSliceEOS H₀ Ωm₀ ε₀) (Set.Ioi 0) :=
   (SliceVsContainerDelta.matterSlice_freezing_and_attractors hH₀ hΩ hε₀ hsub).2.1
 
-/-- **Quantitative Kill-Test (`web_fraction_bounded_cannot_sustain_cpl_mirage`):**
-Any bounded fraction `f : ℝ → ℝ` (`0 < f ≤ 1`) starting at the Doroshkevich baseline
-`f a₀ = 1 / 2` and doubling scale factor `[a₀, 2 a₀]` (`a₀ > 0`, i.e., `z = 1 → 0`) cannot
-sustain logarithmic slope `p_min ≤ a f'(a) / f(a)` for `p_min > 1`: integrating
-`(ln f - p_min ln a)' ≥ 0` forces `p_min * ln 2 ≤ ln (f (2 a₀) / (1/2)) ≤ ln 2`, hence
-`p_min ≤ 1`. Consequently, for every `w₀ < 0` and `Ω_Λ < 1`, `p_min < 1 - 3 w₀ (1 - Ω_Λ)`
-(e.g. `1.765` at `w₀ = -0.85, Ω_Λ = 0.70`), proving `f_coll ≤ 1` cannot sustain a CPL mirage over
-one scale-factor doubling. -/
-theorem web_fraction_bounded_cannot_sustain_cpl_mirage
+/-- If `0 < f ≤ 1` on `[a₀, 2a₀]`, `a₀ > 0` and `f(a₀) = 1/2`, every uniform lower bound
+`p_min` on `a f′(a)/f(a)` satisfies `p_min ≤ 1`. Thus `p_min < 1 − 3 w₀ (1 − Ω_Λ)`
+whenever `w₀ < 0` and `Ω_Λ < 1`. -/
+theorem uniform_log_slope_le_one_over_doubling
     {a₀ p_min : ℝ} (ha₀ : 0 < a₀)
     {f f' : ℝ → ℝ}
     (hf_deriv : ∀ a ∈ Set.Icc a₀ (2 * a₀), HasDerivAt f (f' a) a)
@@ -514,18 +531,34 @@ theorem web_fraction_bounded_cannot_sustain_cpl_mirage
     nlinarith
   linarith
 
+@[deprecated filament_add_node_mass_eq_half (since := "2026-12-11")]
+alias doroshkevich_collapsed_sector_half := filament_add_node_mass_eq_half
+
+@[deprecated web_weighted_epsilon_local_cpl_thresholds (since := "2026-12-11")]
+alias cosmicWeb_collapse_drives_thawing_and_cpl_mirage := web_weighted_epsilon_local_cpl_thresholds
+
+@[deprecated matterSliceEOS_strictAntiOn_of_constant_epsilon (since := "2026-12-11")]
+alias constant_web_fraction_cannot_thaw := matterSliceEOS_strictAntiOn_of_constant_epsilon
+
+@[deprecated uniform_log_slope_le_one_over_doubling (since := "2026-12-11")]
+alias web_fraction_bounded_cannot_sustain_cpl_mirage := uniform_log_slope_le_one_over_doubling
+
 end CosmicWebBridge
 
 end Unification.CosmologicalDelta
 
-#print axioms Unification.CosmologicalDelta.matterSliceH2_pos_of_nonneg
+#print axioms Unification.CosmologicalDelta.matterSliceH2_pos_of_subcritical
 #print axioms Unification.CosmologicalDelta.clustering_to_geometry_exact_ratio
 #print axioms Unification.CosmologicalDelta.riccati_growth_strict_suppression
-#print axioms Unification.CosmologicalDelta.slice_strictly_suppresses_growth_amplitude
+#print axioms Unification.CosmologicalDelta.growth_amplitude_lt_of_log_deriv_lt
 #print axioms Unification.CosmologicalDelta.matterSlice_strict_growth_suppression
 #print axioms Unification.CosmologicalDelta.slice_parameter_free_consistency_triangle
+#print axioms Unification.CosmologicalDelta.equal_matter_fractions_violate_deficit_identity
 #print axioms Unification.CosmologicalDelta.container_quintessence_violates_slice_triangle
-#print axioms Unification.CosmologicalDelta.doroshkevich_collapsed_sector_half
-#print axioms Unification.CosmologicalDelta.cosmicWeb_collapse_drives_thawing_and_cpl_mirage
-#print axioms Unification.CosmologicalDelta.constant_web_fraction_cannot_thaw
-#print axioms Unification.CosmologicalDelta.web_fraction_bounded_cannot_sustain_cpl_mirage
+#print axioms Unification.CosmologicalDelta.filament_add_node_mass_eq_half
+#print axioms Unification.CosmologicalDelta.web_weighted_epsilon_local_cpl_thresholds
+#print axioms Unification.CosmologicalDelta.matterSliceEOS_strictAntiOn_of_constant_epsilon
+#print axioms Unification.CosmologicalDelta.uniform_log_slope_le_one_over_doubling
+
+#print axioms Unification.CosmologicalDelta.webWeightedEpsilon_fractional_rate
+#print axioms Unification.CosmologicalDelta.web_weighted_epsilon_effective_eos_thresholds
