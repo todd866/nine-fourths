@@ -2,6 +2,8 @@
 
 [Levin and ingression](PLATONIC.md) · [Response bounds](../lean/mathlib/Speculative/Regeneration/Response.lean) · [Closed-loop result](../lean/mathlib/Speculative/Regeneration.lean) · [Reproduce the numbers](../checks/verify_regeneration.py)
 
+[A separate local model](LOCAL_RING.md) shows how two passing signals can restore a one-site or two-site pattern. It also proves how much extra damage a detector can tolerate by using the order of events.
+
 A planarian can look single-headed and later regenerate with two heads. Suppose two animals now look double-headed, but only one passed through this cryptic intermediate. Would they respond alike to a reset?
 
 Two explanations lead to very different predictions. Becoming double-headed might select animals that already had a different susceptibility. Alternatively, the transition itself might change how an animal responds. A third possibility is a difference between populations, observation times or endpoints. The published aggregate results leave the key comparison open.
@@ -115,7 +117,7 @@ Select the first 2,300 words. Start with auxiliary label zero. Use the reversibl
 
 The construction `loopEcho` computes the intermediate state, flips a separate output bit when the registered product is positive, then undoes the transport. Both the word **and the auxiliary label** return to their initial values. So do both edge values, since the mask stays fixed. With an initially clear bit, reading the original word directly would give 100 positive responses among the selected 2,300. Reading at the intermediate step gives 1,518. The final workspace is identical in the two cases. The output distinguishes them on exactly 1,418 words.
 
-The proofs `echo_spec`, `echo_hits` and `echo_involutive` establish that the workspace is restored, that the transient computation produces the stated hits and that repeating the same operation restores even the output bit. The calculation is a reversible construction with a specified global transport rule. It leaves open whether local oscillator dynamics can implement that rule.
+The proofs `echo_spec`, `echo_hits` and `echo_involutive` establish that the workspace is restored, that the transient computation produces the stated hits and that repeating the same operation restores even the output bit. The calculation is a reversible construction with a specified global transport rule. Whether local oscillator dynamics can implement this specific map remains open. [The ring construction](LOCAL_RING.md) instead proves distributed pattern readout directly from neighbour interactions.
 
 An observer who can follow the same edge through time could detect flips. The equality concerns single-time marginal distributions. The example also retains information in the auxiliary coordinate. Returning the pattern to its initial value does not imply that a persistent outcome can be left without a record.
 

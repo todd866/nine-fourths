@@ -1,5 +1,6 @@
 import Speculative.Platonic
 import Speculative.Regeneration.Response
+import Speculative.Regeneration.PhaseReadout
 
 /-!
 # A lower bound on changed loop patterns from a conditional response
@@ -240,6 +241,20 @@ theorem echo_hits (r : Bool) (i : ℕ) :
   rw [echo_spec, ← accepted_iff i]
   by_cases hit : (swapWord (i,0)).1 < 100 <;> simp [hit]
 
+/-- The two binary symbols colliding at a site are signs on opposite
+directed edges. Self-edges have value one. -/
+def phasePair (a b : Bool) : PairData Unit Bool := fun e =>
+  if e.2.1 = e.2.2 then 1 else if (if e.2.1 then b else a) then -1 else 1
+
+/-- The local mismatch counter reads exactly the sign of the two-cycle
+through the same registration update as the global example. -/
+theorem local_cycle (a b : Bool) :
+    (ingress (ι := Unit) (fun _ => twoCycle) cycleLayer LinearMap.id
+      (phasePair a b) (0, 0)).2 = 1 - 2 * (LocalRing.miss a b : ℂ) := by
+  change (0 : ℂ) + twoCycle.value (phasePair a b) = _
+  cases a <;> cases b <;>
+    norm_num [twoCycle, Pattern.value, phasePair, LocalRing.miss]
+
 end
 end Speculative.Regeneration
 
@@ -255,3 +270,4 @@ end Speculative.Regeneration
 #print axioms Speculative.Regeneration.echo_spec
 #print axioms Speculative.Regeneration.echo_involutive
 #print axioms Speculative.Regeneration.echo_hits
+#print axioms Speculative.Regeneration.local_cycle
