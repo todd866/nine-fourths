@@ -43,6 +43,10 @@ An isolated slow mode could be ignored. The partial-reader bound applies even wh
 
 Primes ensure the full reader eventually writes. Exact collisions would block it forever. Other noncolliding families also work. Bounded bandwidth and the number of labels drive the delay. The elementary clocks provide N phase coordinates. The 2ᴺ labels are combinations, not independent degrees of freedom.
 
+## Can the delay follow without requiring a full turn?
+
+[Robust registration](ROBUST_REGISTRATION.md) derives a separate bound from indistinguishable noisy histories. Even if the reader can use the entire trace and needs only one bit, some membership questions require a long wait.
+
 ## Where the physical hypothesis begins
 
 The theorem concerns one readout rule. A biological discharge that answers a local question need not resolve the entire spectrum. For a proposed tissue or physical record, identify the relations the event must distinguish, the phase reference, the required travel and the available bandwidth. An independent trigger can bypass the bound.

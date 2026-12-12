@@ -40,6 +40,7 @@ import Unification.ClockCost
 import Unification.LockClosure
 import Unification.PrimeClockGap
 import Unification.CollectiveRegistration
+import Unification.RobustRegistration
 import Unification.CombinationTones
 import Unification.PrimePeriodClocks
 import Unification.PrimeBalance
