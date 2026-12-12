@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **651 files**, **16,132 theorems and lemmas**, **364,614 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **652 files**, **16,132 theorems and lemmas**, **364,600 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 435 files, 11,998 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 436 files, 11,998 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (435 files, 11,998 theorems/lemmas, 271,026 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (436 files, 11,998 theorems/lemmas, 271,011 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -128,7 +128,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Motors/StatorRecruitment.lean`](../lean/mathlib/Unification/CellBio/Motors/StatorRecruitment.lean) (15 theorems) — Catch-Bond Stator Recruitment Under Mechanical Load — **Tier A** — standard biophysics (stator mechanosensing and catch-bond adsorption kinetics), upstreamable, no programme ontology.
 - [`CellBio/Motors/TorqueSpeed.lean`](../lean/mathlib/Unification/CellBio/Motors/TorqueSpeed.lean) (25 theorems) — Torque–Speed Curve of a Two-Step Stator Cycle — **Tier A** — standard biophysics (stator mechanochemical kinetics), upstreamable, no programme ontology.
 - [`CellBio/Motors.lean`](../lean/mathlib/Unification/CellBio/Motors.lean) — Cell Biology — Flagellar and Ciliary Molecular Motors (Layer 1 Aggregator) — **Tier A** — standard biophysics, statistical mechanics, and chemical kinetics, upstreamable, no nine-fourths programme ontology.
-- [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (10 theorems) — Fourier diagonalization of the centered torus Laplacian — On each difference diagonal, the centered finite Fourier transform turns the Laplacian into multiplication by the squared frequency plus the squared...
+- [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (9 theorems) — Centered torus Laplacian — For `N > 0` and a primitive `N`-th root `ζ`, the Fourier multiplier is the squared centered row frequency plus the squared least-absolute diagonal residue.
 - [`CertaintyFront.lean`](../lean/mathlib/Unification/CertaintyFront.lean) (55 theorems) — Certainty Fronts from Threshold Crossings and Concentration of Measure — Formalizes how a threshold crossing event diffuses certainty outwards via concentration of measure.
 - [`Chain.lean`](../lean/mathlib/Unification/Chain.lean) (20 theorems) — The Unification Chain: Four Bridges and the Master Theorem — This module packages four bridge results under shared hypotheses, including the two central hinge hypotheses...
 - [`ClockAliasReadout.lean`](../lean/mathlib/Unification/ClockAliasReadout.lean) (5 theorems) — Distinguishing third-turn shifts in a two-harmonic clock — The observable is a complex amplitude, including both quadratures. A third-turn shift fixes the cubic contribution exactly.
@@ -421,6 +421,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`SolenoidDensity.lean`](../lean/mathlib/Unification/SolenoidDensity.lean) (25 theorems) — The wound line is dense in the 2-solenoid — The 2-adic solenoid of `PrimeTorusBridges` is a tower of circles, one to each integer level, and level `k + 1` turns twice as fast as level `k`.
 - [`SpaceTimeSplit.lean`](../lean/mathlib/Unification/SpaceTimeSplit.lean) (52 theorems) — Packing versus unfolding: three spatial arms against one time arm — The whole is infinite-dimensional. Packed into three spatial dimensions, it concentrates and becomes locatable and lawful.
 - [`Spine/AffineRecursion.lean`](../lean/mathlib/Unification/Spine/AffineRecursion.lean) (6 theorems) — Affine Recursions on ℝ: Fixed Points, Closed Forms, and Convergence — General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
+- [`Spine/CenteredFourier.lean`](../lean/mathlib/Unification/Spine/CenteredFourier.lean) (2 theorems) — Centered finite Fourier transform on difference diagonals
 - [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
 - [`Spine/LeslieMatrix.lean`](../lean/mathlib/Unification/Spine/LeslieMatrix.lean) (21 theorems) — Companion Renewal (Leslie) Matrices and the Discrete Characteristic Equation — Pure matrix algebra and real analysis of `n × n` companion-type renewal matrices with first row `F` and subdiagonal `P`, together...
 - [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
@@ -495,7 +496,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`WriteRate.lean`](../lean/mathlib/Unification/WriteRate.lean) (47 theorems) — Diagonal speed limits for joint evolution and completed writes — A completed write needs orthogonal conditional pointer states and an irreversible retention cycle.
 - [`WriteResetCycle.lean`](../lean/mathlib/Unification/WriteResetCycle.lean) (32 theorems) — The write–reset cycle: which stroke pays — The complexity engine's cycle (`Unification.ComplexityEngine`) is EXPAND, WRITE, RESET.
 - [`ZeitlinExcess.lean`](../lean/mathlib/Unification/ZeitlinExcess.lean) (89 theorems) — Spectral Border-Rank Excess for Commutator and Polarized Euler–Zeitlin Laws — Machine-checked corollaries connecting `Unification.OmegaMoves` and `Unification.QuantumClassical.SpectralRank` to...
-- [`ZeitlinIntegrators.lean`](../lean/mathlib/Unification/ZeitlinIntegrators.lean) (37 theorems) — Real-to-Complex Transfer, Double-Commutator Torus Kernel, and One-Step Integrators — Machine-checked extensions supporting the algebraic-complexity theorem for the Euler–Zeitlin vector field...
+- [`ZeitlinIntegrators.lean`](../lean/mathlib/Unification/ZeitlinIntegrators.lean) (36 theorems) — Real-to-Complex Transfer, Double-Commutator Torus Kernel, and One-Step Integrators — Machine-checked extensions supporting the algebraic-complexity theorem for the Euler–Zeitlin vector field...
 - [`ZetaHorizon/Certificate.lean`](../lean/mathlib/Unification/ZetaHorizon/Certificate.lean) (44 theorems) — Certified finite-box elimination for `q ∈ {2, 3, 5}` — Proves the reflected boolean checker `checkSliceA` sound with respect to `PassesTraceBound` and `OnCriticalCircle`, then verifies each `a`-slice of the...
 - [`ZetaHorizon/Horizon.lean`](../lean/mathlib/Unification/ZetaHorizon/Horizon.lean) (24 theorems) — Certified exact finite-record horizons `H(2) = 20`, `H(3) = 28`, `H(5) = 56` — Certifies the Mobius table on `1..56` via the divisor-sum identity `∑_{d ∣ n} μ(d) = 0` (`n ≥ 2`), verifies checked power-sum...
 - [`ZetaHorizon/HyperellipticF3.lean`](../lean/mathlib/Unification/ZetaHorizon/HyperellipticF3.lean) (75 theorems) — Genus-3 hyperelliptic curves `y^2 = f(x)` over `𝔽_3` and the `(N_1, N_2) = (4, 10)` fibre — Constructs explicit finite fields `F9` (`|F9| = 9`, `𝔽_3[t]/(t^2 + 1)`) and `F27`...
@@ -539,7 +540,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,975 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,976 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

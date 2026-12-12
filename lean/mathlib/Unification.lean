@@ -106,6 +106,7 @@ import Unification.CodeOrigin
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
+import Unification.Spine.CenteredFourier
 import Unification.CenteredKernel
 import Unification.ZeitlinExcess
 import Unification.Quantum.PartialTrace
