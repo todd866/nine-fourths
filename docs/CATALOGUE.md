@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **649 files**, **16,128 theorems and lemmas**, **364,644 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **650 files**, **16,160 theorems and lemmas**, **365,307 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
-- [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 433 files, 11,995 theorems/lemmas
+- [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 12,026 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -34,7 +34,7 @@ Lean 4 standard library only, no Mathlib. (9 files, 433 theorems/lemmas, 10,720 
 
 ## Wholes and cuts (`lean/mathlib/Whole`)
 
-Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 321 theorems/lemmas, 6,487 lines.)
+Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 322 theorems/lemmas, 6,495 lines.)
 
 - [`BlockMul.lean`](../lean/mathlib/Whole/BlockMul.lean) (10 theorems) — The two-block restriction of the matrix field on independent inputs.
 - [`BoolGates.lean`](../lean/mathlib/Whole/BoolGates.lean) (2 theorems) — Binary Boolean gates over the two-element field — A step from the arithmetic model of `Whole/ZeitlinHardness.lean` to gates.
@@ -49,7 +49,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 - [`RecordFourier.lean`](../lean/mathlib/Whole/RecordFourier.lean) (14 theorems) — The finite Leray-projected vertex, its quadrature and single-mode curl.
 - [`RecordGrid.lean`](../lean/mathlib/Whole/RecordGrid.lean) (7 theorems) — Characters and real-data interpolation on a finite rectangular Fourier grid.
 - [`RecordMatch.lean`](../lean/mathlib/Whole/RecordMatch.lean) (24 theorems) — The retained-plane diagonal embedding and inversion of the matrix rank exponent.
-- [`RecordRank.lean`](../lean/mathlib/Whole/RecordRank.lean) (10 theorems) — Support module.
+- [`RecordRank.lean`](../lean/mathlib/Whole/RecordRank.lean) (11 theorems) — Support module.
 - [`SelfUpdateRecorder.lean`](../lean/mathlib/Whole/SelfUpdateRecorder.lean) (17 theorems) — Self-Update Recorder Lower Bound on a Reachable Open Neighborhood — This module proves a lower bound on any quadratic self-update recorder that matches the finite-cut Navier–Stokes self-interaction...
 - [`SeparatingTest.lean`](../lean/mathlib/Whole/SeparatingTest.lean) (15 theorems) — The separating test `M₁ adj(M₀) M₂ - M₂ adj(M₀) M₁`: vanishes identically on simultaneously diagonalizable triples `Mᵢ = U Dᵢ V` over any commutative ring, passes to entrywise limits over the reals, and is...
 - [`Smoke.lean`](../lean/mathlib/Whole/Smoke.lean) (1 theorem) — Support module.
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (433 files, 11,995 theorems/lemmas, 271,067 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 12,026 theorems/lemmas, 271,721 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -117,6 +117,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
 - [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — A cascade of nested oscillators has rational scale ratios between its levels.
 - [`CascadeResponse.lean`](../lean/mathlib/Unification/CascadeResponse.lean) (33 theorems) — One pulse at the entrance to a nonlinear shell cascade — A forced quadratic shell family has a common finite-energy steady profile and unit energy flux across every cut.
+- [`CascadeTime.lean`](../lean/mathlib/Unification/CascadeTime.lean) (30 theorems) — Continuous time at the entrance to a forced cascade — The two-way tangent chain at b = 2, β = 0 is dissipative in a weighted square norm. Finite cuts give global forward solutions with common coordinate bounds.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
@@ -228,7 +229,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (57 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
 - [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit: the flat case is rank one, and a flat reading is not a flat system — Many classical models are flat.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (62 theorems) — Forced recurrence — THESIS. The time axis is the unstable, unconcentrated readout of the whole. A pattern that comes back around in time is therefore extraordinarily hard to get.
-- [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (20 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
+- [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (21 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
 - [`GalerkinRank.lean`](../lean/mathlib/Unification/GalerkinRank.lean) (20 theorems) — Rank and the output cut of Fourier Galerkin advection — On the centred cube in three dimensions, the Galerkin law has no exponent excess over its largest cut.
 - [`GaussianEngine.lean`](../lean/mathlib/Unification/GaussianEngine.lean) (34 theorems) — The complexity engine on a Gaussian system — `Unification.ComplexityEngine` and `Unification.WriteResetCycle` state the laws of one EXPAND, WRITE, RESET cycle on the binary cube.
 - [`Geometry.lean`](../lean/mathlib/Unification/Geometry.lean) (65 theorems) — Curvature and local horizon focusing in coordinates — A Lean formalization of the logical structure of Jacobson's 1995 argument.
@@ -537,7 +538,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,972 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,973 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
