@@ -361,6 +361,7 @@ import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.ReversibleRoots
 import Unification.CodimTwo
+import Unification.LatticeLinking
 import Unification.VortexAreaLaw
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
