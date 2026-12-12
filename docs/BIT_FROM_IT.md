@@ -308,8 +308,8 @@ The following named parameters record assumptions used by the selected results.
 | 168 | `FiniteLifts.isMeagre_iUnion_range_fin_real_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
 | 169 | `FiniteLifts.T5_finitely_parameterised_systems` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T5) |
 | 170 | `DimensionLadder.countable_finiteTrace` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`FiniteTrace` premise) |
-| 171 | `DimensionLadder.clockedModel_trajectory_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`ClockedModel` premise) |
-| 172 | `DimensionLadder.clockedModel_trajectory_finrank` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`ClockedModel` premise) |
+| 171 | `DimensionLadder.clockedModel_trajectory_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (ambient sequence space) |
+| 172 | `DimensionLadder.clockedModel_trajectory_finrank` | `[propext, Classical.choice, Quot.sound]` | Yes | None (ambient sequence space) |
 | 173 | `DimensionLadder.euclideanClocked_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
 | 174 | `DimensionLadder.clockedModel_continuous_run` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`ClockedModel` premise) |
 | 175 | `DimensionLadder.isSigmaCompact_reachableFromParams` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure topology) |

@@ -31,12 +31,12 @@ on encoding its inputs. The choice of domain is a modelling premise.
   into any finite-dimensional space suffices, even with an arbitrary decoder
   (`no_finite_linear_stack_factors_injective_coupling`).
   - On `[-τ, 0]` with `τ > 0`, strictly positive continuous kernels give integral
-    couplings that separate profiles agreeing on any finite grid. The moving-window
-    drive `delayFutureDrive` is injective, so no linear encoding into a finite
-    `ClockedLagState L N` determines it.
+    couplings that, for each finite grid, distinguish some pair of profiles agreeing
+    on that grid. The moving-window drive `delayFutureDrive` is injective, so no
+    linear encoding into a finite `ClockedLagState L N` determines it.
   - On `SpatialPatch d a b` with `1 ≤ d` and `∀ i, a i < b i`, integration against
-    a strictly positive continuous kernel likewise separates profiles agreeing at
-    any finite set of sensors.
+    a strictly positive continuous kernel likewise distinguishes, for each finite
+    sensor grid, some pair of profiles agreeing on that grid.
 - **Pairwise coordinates.** T3 counts `n * (n - 1) / 2` independent pairs, or
   `m * (n * (n - 1) / 2)` coordinates with `m` independent coefficients per pair.
   For `n ≥ 3`, the difference map `t ↦ (t i - t j)` misses some skew timings.
