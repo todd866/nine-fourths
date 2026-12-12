@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **650 files**, **16,116 theorems and lemmas**, **364,352 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **650 files**, **16,116 theorems and lemmas**, **364,310 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,982 theorems/lemmas, 270,765 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,982 theorems/lemmas, 270,723 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -165,8 +165,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Complexity/Source.lean`](../lean/mathlib/Unification/Complexity/Source.lean) (35 theorems) — Problem Sources as Wholes and Finite Cuts — Ontological frame (author's thesis): hard problems arise as finite cuts of infinite-dimensional wholes; easy problems arise as cuts of finite-dimensional systems.
 - [`Complexity/Tracking.lean`](../lean/mathlib/Unification/Complexity/Tracking.lean) (35 theorems) — Solving versus Tracking: Conjugate Evolution and One-Registration Readout — Ontological frame (author's thesis): although a finite polynomial procedure cannot solve an infinite-dimensional problem source, one...
 - [`ComplexityEngine.lean`](../lean/mathlib/Unification/ComplexityEngine.lean) (16 theorems) — The complexity engine: laws of one expansion-then-collapse cycle — The working substance of the complexity engine is a whole that is never read; the only measurable quantity is the record a readout writes from...
-- [`CondensateSurface.lean`](../lean/mathlib/Unification/CondensateSurface.lean) (29 theorems) — The Record as a Condensate Surface: Full-Rank Cuts, Threshold Condensation, and the Hubble Check — This module follows the **whole → record** direction:
-- [`ConstraintSplitCascade.lean`](../lean/mathlib/Unification/ConstraintSplitCascade.lean) (8 theorems) — Constraint-Forced Split Cascades & Continuous Gaussian Super-Horizon Correlations — Formalizes two companion questions alongside `SliceVsContainerDelta`:
+- [`CondensateSurface.lean`](../lean/mathlib/Unification/CondensateSurface.lean) (29 theorems) — Full-rank cuts, threshold registers and horizon budgets — For each alphabet size `n ≥ 2` there is a positive area whose gravitational bit budget equals `log₂ n`.
+- [`ConstraintSplitCascade.lean`](../lean/mathlib/Unification/ConstraintSplitCascade.lean) (8 theorems) — Split-cascade balance and finite common causes — Two-channel conservation fixes the residual flux. For finite nonempty `Λ`, the Gaussian formula exceeds `log |Λ|` when `√(1 − |Λ|⁻²) < |ρ| < 1`.
 - [`ConvexIntegration/Beltrami.lean`](../lean/mathlib/Unification/ConvexIntegration/Beltrami.lean) (42 theorems) — Partial derivatives of fields on `ℝ^d`
 - [`ConvexIntegration/BeltramiAverage.lean`](../lean/mathlib/Unification/ConvexIntegration/BeltramiAverage.lean) (27 theorems) — CI2: the spatial average of a Beltrami wave — Blueprint item CI2 (`turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`): the spatial average of `W ⊗ W` for a finite Beltrami sum...
 - [`ConvexIntegration/EulerReynolds.lean`](../lean/mathlib/Unification/ConvexIntegration/EulerReynolds.lean) (71 theorems) — Sizes
@@ -210,10 +210,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DepositedFeedback/Seeds.lean`](../lean/mathlib/Unification/DepositedFeedback/Seeds.lean) (5 theorems) — Uniform independent, zero-mean signs on equally weighted coordinates. Dividing the raw dot product by N gives the inner product of the two unit sign profiles (each coordinate has magnitude 1/√N).
 - [`DepositedFeedback/Transport.lean`](../lean/mathlib/Unification/DepositedFeedback/Transport.lean) (16 theorems) — A scalar deposit feeding back into transported interior activity — The scalar `Directional.Field.x` records the inner product of the two vector activities.
 - [`DepositedFeedback.lean`](../lean/mathlib/Unification/DepositedFeedback.lean) (1 theorem) — A scalar produced by an organised donor supports an independently phased recipient. The recipient supplies its own initial activity and rotation law.
-- [`Dequantization.lean`](../lean/mathlib/Unification/Dequantization.lean) (67 theorems) — Maslov Dequantisation, Zero-Sum-Freeness, and the No-Cancellation `9/4` Exponent — This module formalises the algebraic transition from finite-temperature Boltzmann weights (and complex quantum amplitudes) to...
+- [`Dequantization.lean`](../lean/mathlib/Unification/Dequantization.lean) (67 theorems) — Real log-sum-exp limits and conditional packing bounds — For nonempty inner dimension, real log-sum-exp matrix products converge entrywise to max-plus products as `T → 0+`.
 - [`DimensionEstimateLimit.lean`](../lean/mathlib/Unification/DimensionEstimateLimit.lean) (6 theorems) — The Eckmann–Ruelle limit on a finite sample — Eckmann and Ruelle (1992) observed that a dimension estimated from `N` points by a log-log slope cannot exceed about `2 log₁₀ N`.
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
-- [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo Recoverability vs. Record Formation (`Unification.EchoRecord`) — Formalizes echo recoverability vs.
+- [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
 - [`Engine/GameChoice.lean`](../lean/mathlib/Unification/Engine/GameChoice.lean) (14 theorems) — Choice of game, exit-bounded extraction, enclosure, and seasonal switching — Motivated by the author's thesis on game-choice and by David Wengrow and David Graeber (2015), "Farewell to the 'childhood of man'...
 - [`Engine/Performativity.lean`](../lean/mathlib/Unification/Engine/Performativity.lean) (20 theorems) — Camera vs. engine: performativity, equilibrium selection, and identification failure — Donald MacKenzie (2006), *An Engine, Not a Camera*, MIT Press (DOI `10.7551/mitpress/9780262134606.001.0001`); Donald...
 - [`Engine/PublicPrediction.lean`](../lean/mathlib/Unification/Engine/PublicPrediction.lean) (12 theorems) — Public prediction under individual reaction — Grunberg and Modigliani (1954), "The Predictability of Social Events," *Journal of Political Economy* **62**(6), 465–478 (DOI `10.1086/257604`), and Herbert A.
