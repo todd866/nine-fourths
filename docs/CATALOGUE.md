@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **635 files**, **15,792 theorems and lemmas**, **359,819 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **635 files**, **15,792 theorems and lemmas**, **359,822 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (419 files, 11,659 theorems/lemmas, 266,255 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (419 files, 11,659 theorems/lemmas, 266,258 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -80,7 +80,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Anchors/QuantumZeno.lean`](../lean/mathlib/Unification/Anchors/QuantumZeno.lean) (16 theorems) — Repeated level pinches of a two-level rotation (ILLUSTRATION) — `pinch` and `unitaryConj` from `MeasurementAsErasure` give the population after `n` rotations by `θ / n`, each followed by the level pinch.
 - [`Anchors/SzilardEngine.lean`](../lean/mathlib/Unification/Anchors/SzilardEngine.lean) (6 theorems) — Measured information-to-work conversion against the feedback bound — A published run of a feedback-controlled colloidal particle enters as explicit rational values.
 - [`AnisotropicRecord.lean`](../lean/mathlib/Unification/AnisotropicRecord.lean) (37 theorems) — Anisotropic Records and OpenAI's Rectangular Exponent `ω(1, 1, t)` — This module models the relationship between OpenAI's upstream three-leg trilinear matrix-multiplication exponent `ω(a, b, c)` on the...
-- [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (12 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, conservation of radial flux makes r V′(r) constant between the electrodes.
+- [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (12 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, `AnnularFlux.flux` assumes constant radial flux `r V′(r) = C` for `r₀ < r < R`.
 - [`Anthro/ErrorManagement.lean`](../lean/mathlib/Unification/Anthro/ErrorManagement.lean) (30 theorems) — Error Management Theory and Ecological Rationality — Decision-theoretic theorems on asymmetric error costs and frugal heuristics under stated environmental conditions, formalizing:
 - [`Anthro/Nested.lean`](../lean/mathlib/Unification/Anthro/Nested.lean) (39 theorems) — Nested Multilevel Societies, Partition Chains, and Scaling Ratios — Formalization of multilevel social organization as a chain of nested partitions of a finite set of individuals...
 - [`Anthro/Price.lean`](../lean/mathlib/Unification/Anthro/Price.lean) (70 theorems) — The Price Equation and Multilevel Selection — Exact finite-population identities for evolutionary change in a trait, following:

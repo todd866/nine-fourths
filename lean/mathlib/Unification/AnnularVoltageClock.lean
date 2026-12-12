@@ -6,8 +6,8 @@ import Mathlib.Tactic
 
 /-! # Voltage-driven clocks in three radial geometries
 
-In a steady two-dimensional annulus, conservation of radial flux makes
-r V′(r) constant between the electrodes. Each ideal probe converts
+In a steady two-dimensional annulus, `AnnularFlux.flux` assumes constant
+radial flux `r V′(r) = C` for `r₀ < r < R`. Each ideal probe converts
 its voltage relative to the inner electrode to angular phase rate with a
 common gain κ. The AC Josephson model takes κ = 2e/ℏ. The conversion law and
 the absence of loading by the readouts are physical assumptions.
@@ -96,7 +96,8 @@ theorem tap_rate_ratio_eq_dilation_ratio (h : AnnularFlux V C r₀ R) {κ m : �
   (tap_rate_ratio_at_two h hgain hm hin h₂).trans
     (ClockScaleComposition.rate_ratio_at_two hc hf hf₂ (lt_of_lt_of_le zero_lt_one hm)).symm
 
-/-- The ratio of the rates at radii 3r₀ and 2r₀ is independent of bias and gain. -/
+/-- Under `AnnularFlux V C r₀ R`, if `κ*C ≠ 0` and `3*r₀ ≤ R`, the rate ratio
+at 3r₀ and 2r₀ equals log 3 / log 2, independent of bias and gain. -/
 theorem annular_three_two (h : AnnularFlux V C r₀ R) {κ : ℝ} (hgain : κ*C ≠ 0)
     (hin : 3*r₀ ≤ R) : rate κ V r₀ (3*r₀) / rate κ V r₀ (2*r₀) = Real.log 3 / Real.log 2 :=
   tap_rate_ratio_at_two h hgain (by norm_num) hin (by linarith [h.inner_pos])
