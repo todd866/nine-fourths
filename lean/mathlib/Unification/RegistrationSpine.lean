@@ -1,9 +1,8 @@
 import Unification.Spine
 import Unification.TimeFromReversibleWhole
-import Unification.RegistrationSpine.Intervals
+import Unification.RegistrationSpine.Infall
 import Unification.RegistrationSpine.PrimeTime
 import Unification.RegistrationSpine.TimingEcho
-import Unification.RegistrationSpine.Beats
 import Unification.RegistrationSpine.Profiles
 
 /-!

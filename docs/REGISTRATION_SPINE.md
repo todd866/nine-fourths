@@ -21,6 +21,80 @@ to a record of n answers contains exactly 2ⁿ possible records. For two
 answers, the two singletons are incomparable. The four records count
 alternatives. No duration, unique actual history or Lorentzian metric follows.
 
+## When does a bounded clock leave something permanently out of reach?
+
+[Access](../lean/mathlib/Unification/RegistrationSpine/Access.lean) defines an
+observer by a family of finite records. A query is visible if some member
+contains all its answers. A hidden query stays hidden in every refinement
+that asks for at least those answers. This is a statement about the full
+family, including every record that will ever be accessible.
+
+Three assumptions give a greatest accessible record by `terminal`.
+
+* The family is nonempty and any two records can be retained together in some member.
+* The scalar stamps on this family have a common upper bound.
+* Each strict refinement costs at least the same positive ε in stamp units.
+
+Choose a member within ε of the supremum. It has no strict extension.
+Joint retention makes it contain every visible query. With infinitely many
+labels, all but finitely many singleton queries therefore remain hidden.
+There is no space coordinate, sequence or elapsed duration in this proof.
+
+**Two ways this can fail.** If retaining records together is impossible,
+an observer can access each singleton separately without keeping the rest.
+If refinements get cheaper, assign each finite set A the stamp
+1 − exp(−|A|). This strictly increases on inclusion and stays below one.
+Every finite query can still be visible. In fact, on any finite sample the
+observer admitting all finite sets and the observer limited to subsets of
+that sample can agree on all sampled records and stamps. Only the latter
+permanently misses a label. Theorems `compressed_strict`, `compressed_bound`
+and `finite_ambiguity` separate those claims. The example concerns positive
+observations and makes no claim about an experiment that can directly
+query the entire future.
+
+### How late can a new write start?
+
+Now introduce a motion parameter s. For the oscillator band in
+[Beats](../lean/mathlib/Unification/RegistrationSpine/Beats.lean), let A
+denote integrated registration. Theorem `remaining` integrates the rate
+envelope. For every finite b ≥ a ≥ 0,
+
+$$
+A(b)-A(a) \le e^{3-a}-e^{3-b} < e^{3-a}.
+$$
+
+A fresh write needing ε > 0 units can never finish if started at or past
+a = max(0, 3 − log ε). This is a sufficient cutoff, possibly conservative.
+For ε = 0.01 it is about 7.605. Improving resolution tenfold moves this
+bound by log 10 in the positive-cutoff regime. These are model units.
+
+Theorem `stabilized` gives the stronger conclusion that the record at a
+contains exactly the queries ever visible if the detector keeps all prior
+answers and every strict refinement across **any** interval costs at least
+ε from that interval. This excludes advance credit toward a partial write.
+The fresh-write bound still applies without that stronger assumption.
+
+### What does this share with a black hole?
+
+[Infall](../lean/mathlib/Unification/RegistrationSpine/Infall.lean) uses
+the existing [Schwarzschild model](../lean/mathlib/Unification/BlackHole.lean)
+to put two comparisons side by side.
+
+| Setup | Lean result |
+|---|---|
+| Static clock at a fixed radius strictly outside the horizon | For any start, any positive proper duration is attained after a finite coordinate wait. No actual work rate is guaranteed. |
+| Radial fall from rest at r₀, passing a reference radius r₁ outside the horizon | For any L and ε > 0, there is one exterior point where coordinate duration since r₁ exceeds L and proper time left **to crossing** is in (0, ε). |
+| Banded oscillator clock | After the cutoff the entire remaining registration at finite endpoints is below ε. |
+
+The second row is the closest analogy. The infaller can continue past
+crossing. The clock comparison alone says nothing about an outgoing light
+ray. In asymptotically flat relativity an event horizon bounds the region
+from which future null infinity cannot be reached
+([Gourgoulhon, *Geometry and physics of black holes*, p. 44](https://relativite.obspm.fr/blackholes/bholes.pdf#page=44)).
+Our observer family specifies which answers are accessible. To derive an
+escape boundary one would still need a rule for signal propagation, a
+specified exterior and a proof that no allowed relay can bypass the cut.
+
 ## Does writing a record advance an erasure clock?
 
 Take two registers in a finite additive group G, initially (g,g) with g
@@ -97,7 +171,7 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-Intervals adds three results and the entry point adds nine. From the repository root run
+Intervals adds three results, Access eight, Infall two and the entry point nine. From the repository root run
 
 ```sh
 cd lean/mathlib
