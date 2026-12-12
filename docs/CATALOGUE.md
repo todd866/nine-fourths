@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **648 files**, **16,095 theorems and lemmas**, **364,009 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **649 files**, **16,133 theorems and lemmas**, **364,637 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 432 files, 11,962 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 433 files, 12,000 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (432 files, 11,962 theorems/lemmas, 270,433 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (433 files, 12,000 theorems/lemmas, 271,060 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -222,6 +222,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`EntropyCertificate.lean`](../lean/mathlib/Unification/EntropyCertificate.lean) (33 theorems) — The integer certificate for the conditional converse — A step of a dynamics is recorded as a table of natural-number masses `n a z`: `a` is a finite past word, `z` the next joint label, `n a z` the mass of the...
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
+- [`EulerProbeDimension.lean`](../lean/mathlib/Unification/EulerProbeDimension.lean) (38 theorems) — State dimension from one Euler probe — One bounded Euler shear has an infinite-dimensional closure of simultaneous spatial samples in a countable product metric.
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
 - [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (45 theorems) — Fibonacci convergents and joint periods of two modular clocks — At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (57 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
@@ -536,7 +537,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,971 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,972 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
