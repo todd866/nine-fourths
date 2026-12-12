@@ -63,7 +63,7 @@ Gh=-id\cos\theta\,h+r(\langle h\rangle-h),
 \qquad y_h(t)=\langle \exp(tG)h\rangle.
 $$
 
-This is the continuum version of the harmonic evolution law. It has a bounded generator on continuous functions. The continuum proof starts from this operator. Population positivity and the viscous limit are proved for the finite gas only.
+This is the continuum version of the harmonic evolution law. It has a bounded generator on continuous functions. The continuum proof starts from this operator. The population construction above belongs to the finite gas. The [continuum shear estimate](CONTINUUM_DIFFUSION.md) proves a viscous limit directly for the angular model from a uniform preparation.
 
 Write $w_j=\cos(j\theta)$ and $\alpha=-id/2$. Multiplying by $\cos\theta$ couples only neighbouring harmonics.
 
