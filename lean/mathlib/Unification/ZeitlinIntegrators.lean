@@ -466,7 +466,9 @@ private theorem unit_circle_eq_one_of_sym_re_zero {z : ℂ} (hnorm : ‖z‖ = 1
   have himzero : z.im = 0 := by nlinarith
   exact Complex.ext hreeq himzero
 
-private theorem doubleCommSymbol_eq_zero {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (k d : Fin N) :
+/-- At a primitive root the double-commutator symbol vanishes exactly at row frequency
+`N / 2` on the main diagonal. -/
+theorem doubleCommSymbol_eq_zero {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (k d : Fin N) :
     doubleCommSymbol N ζ k d = 0 ↔ k.val = N / 2 ∧ d = 0 := by
   have hnorm : ‖ζ‖ = 1 := prim_norm_one hz
   have hξ_norm : ‖ζ ^ k.val / ζ ^ (N / 2)‖ = 1 := by simp [hnorm]
