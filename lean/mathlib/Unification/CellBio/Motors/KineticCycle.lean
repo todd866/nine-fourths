@@ -32,8 +32,8 @@ diagram `MotorStateDiagram State` and proves:
    `entropyProduction_eq_zero_iff`, `zero_net_flux_of_cycleClosed`):**
    For any strictly positive weights `π`, the entropy production rate
    `σ(π) = (1/2) ∑_{i,j} (π_i k_{ij} - π_j k_{ji}) log ((π_i k_{ij}) / (π_j k_{ji}))`
-   is nonnegative and vanishes if and only if `π` is detailed balanced (`edgeFlux π i j = 0`
-   for every edge). If the support graph is connected and the diagram is cycle-closed,
+   is nonnegative and vanishes if and only if `π` has zero current on every edge.
+   If the support graph is connected and the diagram is cycle-closed,
    every positive steady state has zero entropy production and zero current on every edge.
    The motor interpretation is zero net rotation.
 4. **Unicyclic `m`-state stator ring (`UnicyclicStator`):**
