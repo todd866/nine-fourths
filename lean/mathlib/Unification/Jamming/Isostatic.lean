@@ -104,8 +104,8 @@ theorem maxwell_counting {d N C : ℕ}
   omega
 
 /-- The same bound with integer coordination `Z`, with codomain dimension `N * Z / 2`.
-Exactness of that division is the separate lemma `contactCount_exact`, which this
-theorem does not assume. -/
+Exactness of that division is the separate lemma `contactCount_exact`, which is not
+assumed here. -/
 theorem maxwell_coordination {d N Z : ℕ}
     (R : (Fin (d * N) → K) →ₗ[K] (Fin (N * Z / 2) → K))
     (hrigid : finrank K (LinearMap.ker R) = globalMotions d) :
