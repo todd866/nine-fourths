@@ -29,8 +29,10 @@ terminal conventions. A target is any point of this ambient torus.
   so the bounds from equidistribution give the occupation limit.
 * For `N > 0`, repeating one angle pair gives an injective map. For the repeated speeds
   `log 2` and `log 3`, `diagonal_lockSubtorus` identifies the zero lock level on the turn
-  torus: all even coordinates agree and all odd coordinates agree. From any initial phase,
-  coordinates with the same speed retain their initial difference.
+  torus: all even coordinates agree and all odd coordinates agree. Combined with
+  `frequencyRank_and_lockLevel`, the locks `e_j − e_i` from `diagonal_lockLattice_iff` mean that
+  coordinates with the same speed keep their initial difference along the flow (not stated
+  separately here).
 * For natural numbers `p, q` with `p > 0`, a rotation by `q/p` turns advances the lift by `q`
   turns in `p` steps. If `p` and `q` are coprime, the phase has order `p` and the first `p`
   phases are distinct. The rotation angle is an independent input.
