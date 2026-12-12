@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **650 files**, **16,115 theorems and lemmas**, **364,326 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **650 files**, **16,115 theorems and lemmas**, **364,254 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,981 theorems/lemmas, 270,739 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,981 theorems/lemmas, 270,667 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -384,10 +384,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Rivals/ConstructorTheory.lean`](../lean/mathlib/Unification/Rivals/ConstructorTheory.lean) (5 theorems) — Rival 6: Constructor Theory — Formalises the core ontological commitments of Constructor Theory in its strongest published form:
 - [`Rivals/DownstreamUnifications.lean`](../lean/mathlib/Unification/Rivals/DownstreamUnifications.lean) (4 theorems) — Rival 9: Standard Downstream Unifications (Kaluza–Klein & String Compactification) — Formalises the baseline "few extra dimensions embedded in spacetime" unification paradigm in its strongest published forms:
 - [`Rivals/EntanglementSpacetime.lean`](../lean/mathlib/Unification/Rivals/EntanglementSpacetime.lean) (7 theorems) — Rival 4: Spacetime from Entanglement (Van Raamsdonk & ER = EPR) — Formalises the holographic "spacetime from entanglement" programme in its strongest published form:
-- [`Rivals/HilbertFundamentalism.lean`](../lean/mathlib/Unification/Rivals/HilbertFundamentalism.lean) (9 theorems) — Rival 1: Hilbert-Space Fundamentalism (Mad-Dog Everettianism & Space from Hilbert Space) — Formalises the core ontological commitments of Hilbert-space fundamentalism in its strongest published form:
-- [`Rivals/Interface.lean`](../lean/mathlib/Unification/Rivals/Interface.lean) (1 theorem) — Common Ontological Interface and Nine-Fourths Baseline — Defines the shared descriptive taxonomy (`OntologyProfile`, `Verdict`) and theorem-backed comparison wrapper (`CertifiedVerdict`, `RivalScoreRow`) used...
-- [`Rivals/WaveFunctionRealism.lean`](../lean/mathlib/Unification/Rivals/WaveFunctionRealism.lean) (9 theorems) — Rival 2: Wave-Function Realism — Formalises the core ontological commitments of wave-function realism in its strongest published form:
-- [`Rivals/WolframAndTegmark.lean`](../lean/mathlib/Unification/Rivals/WolframAndTegmark.lean) (10 theorems) — Rival 7: Wolfram's Hypergraph Model and Tegmark's Mathematical Universe Hypothesis — Formalises the core ontological commitments of two radical mathematical/computational proposals in their strongest published...
+- [`Rivals/HilbertFundamentalism.lean`](../lean/mathlib/Unification/Rivals/HilbertFundamentalism.lean) (9 theorems) — Rival 1: Hilbert-Space Fundamentalism — Models selected commitments using a unitary family, a supplied bipartite basis change and a logarithmic transform of abstract correlations.
+- [`Rivals/Interface.lean`](../lean/mathlib/Unification/Rivals/Interface.lean) (1 theorem) — Common Ontological Interface and Nine-Fourths Baseline — The comparison tables pair editorial descriptions of each programme with Lean propositions and proofs.
+- [`Rivals/WaveFunctionRealism.lean`](../lean/mathlib/Unification/Rivals/WaveFunctionRealism.lean) (9 theorems) — Rival 2: Wave-Function Realism — Models selected commitments using a complex function on configuration space, a potential on supplied triples and a separate family of unitary matrices.
+- [`Rivals/WolframAndTegmark.lean`](../lean/mathlib/Unification/Rivals/WolframAndTegmark.lean) (10 theorems) — Rival 7: Rewriting and relational structures — Models selected commitments through confluence of finite rewrite paths and isomorphisms of sets equipped with a binary relation.
 - [`RootNineFourths.lean`](../lean/mathlib/Unification/RootNineFourths.lean) (26 theorems) — Re-rooting `turbulent_record_exceeds_horizon` from the `9/4` Matrix Exponent — `Unification.Spine.turbulent_record_exceeds_horizon` previously took `K41RecordAdequacy`...
 - [`S3Closure/Casework.lean`](../lean/mathlib/Unification/S3Closure/Casework.lean) (35 theorems) — S³ Closure No-Go, Part 2: The Classical Casework and the 2D-Record Contrast — Step (d) of `turbulence-ninefourths/docs/S3_NOGO_PROOF.md` (§5.3), machine-checked for every module.
 - [`S3Closure/Characters.lean`](../lean/mathlib/Unification/S3Closure/Characters.lean) (75 theorems) — S³ Closure No-Go, Part 1: Spin(4) Character Theory on Weight Multisets — Combinatorial representation theory of `SU(2)` and `Spin(4) = SU(2) × SU(2)`, done on finite multisets of weights.
@@ -467,7 +467,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Turbulence.lean`](../lean/mathlib/Unification/Turbulence.lean) (23 theorems) — Turbulence as a Clocked Whole — This module formalizes Kolmogorov 1941 (`K41`) scaling for three-dimensional turbulence, the general hyperviscous damping exponent law in `d` dimensions, viscosity acting as a...
 - [`TwoOscillatorLock.lean`](../lean/mathlib/Unification/TwoOscillatorLock.lean) (5 theorems) — Locking of two oscillators — The Adler phase model assumes the relative phase rate `Δω − 2K sin φ`. Mathlib's `Real.sin_arcsin` gives a phase with zero rate when `|Δω| ≤ 2 * |K|`.
 - [`Unruh.lean`](../lean/mathlib/Unification/Unruh.lean) (35 theorems) — Unruh temperature from the principal branch — The proved chain starts at the principal branch of Mathlib's `Complex.cpow`.
-- [`Upstream/Extender.lean`](../lean/mathlib/Unification/Upstream/Extender.lean) (30 theorems) — The Extender: Incompleteness, Iterated Extensions, and Diagonal Separation — Formalises the mathematical structure of Gödelian open-endedness as an iterated-extension operator on recursively axiomatised formal...
+- [`Upstream/Extender.lean`](../lean/mathlib/Unification/Upstream/Extender.lean) (30 theorems) — Incompleteness and iterated extensions — Sound systems with recursively enumerable provability that prove every designated true halting claim at input zero have strict extensions in the same class.
 - [`Upstream/Ghosts.lean`](../lean/mathlib/Unification/Upstream/Ghosts.lean) (33 theorems) — Ghosts: Flattening Resistance and "Like Sees Like" — Formalises what can be stated mathematically about "ghosts" — high-dimensional relational structures whose complexity exceeds any single-scale count and...
 - [`Upstream/Residue.lean`](../lean/mathlib/Unification/Upstream/Residue.lean) (10 theorems) — The Subtraction Method: Base-System Relativity and Ontological Residue — Formalises the Lean conventions and abstract theorems behind the residue audit (`tools/residue_audit.py` and `docs/RESIDUE.md`).
 - [`Upstream/TurbulenceEfficiency.lean`](../lean/mathlib/Unification/Upstream/TurbulenceEfficiency.lean) (11 theorems) — Turbulence as the Efficiency Case: Computing Versus Coupling — Formalises the cost asymmetry between **computing** (explicitly resolving and recording a high-dimensional whole on a finite-cut recorder) and...
