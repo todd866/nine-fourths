@@ -1,12 +1,13 @@
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Unification.ClockScaleComposition
 import Unification.ShearClockGenerator
 import Mathlib.Tactic
 
 /-! # Voltage-driven clocks in three radial geometries
 
-In a steady two-dimensional annulus, conservation of radial flux makes
-r V′(r) constant between the electrodes. Each ideal probe converts
+In a steady two-dimensional annulus, `AnnularFlux.flux` assumes constant
+radial flux `r V′(r) = C` for `r₀ < r < R`. Each ideal probe converts
 its voltage relative to the inner electrode to angular phase rate with a
 common gain κ. The AC Josephson model takes κ = 2e/ℏ. The conversion law and
 the absence of loading by the readouts are physical assumptions.
@@ -77,12 +78,36 @@ theorem annular_shear_phase (h : AnnularFlux V C r₀ R) (κ t : ℝ) {K : ℕ} 
   congr 1
   ring
 
-/-- The ratio of the rates at radii 3r₀ and 2r₀ is independent of bias and gain. -/
-theorem annular_three_two (h : AnnularFlux V C r₀ R) {κ : ℝ} (hgain : κ*C ≠ 0)
-    (hin : 3*r₀ ≤ R) : rate κ V r₀ (3*r₀) / rate κ V r₀ (2*r₀) = Real.log 3 / Real.log 2 := by
-  rw [rate_at_tap h _ (by norm_num : (1:ℝ) ≤ 3) hin,
-    rate_at_tap h _ (by norm_num : (1:ℝ) ≤ 2) (by linarith [h.inner_pos])]
+/-- For in-range taps at m r₀ and 2 r₀ with nonzero gain times flux, the rate
+ratio equals log m / log 2. -/
+theorem tap_rate_ratio_at_two (h : AnnularFlux V C r₀ R) {κ m : ℝ} (hgain : κ*C ≠ 0)
+    (hm : 1 ≤ m) (hin : m*r₀ ≤ R) (h₂ : 2*r₀ ≤ R) :
+    rate κ V r₀ (m*r₀) / rate κ V r₀ (2*r₀) = Real.log m / Real.log 2 := by
+  rw [rate_at_tap h κ hm hin, rate_at_tap h κ (by norm_num : (1 : ℝ) ≤ 2) h₂]
   exact mul_div_mul_left _ _ hgain
+
+/-- The ratio of in-range annular rates at m r₀ and 2 r₀ equals f m / f 2
+for every continuous dilation-additive f on positive scales with f 2 nonzero,
+provided the gain times flux is nonzero. -/
+theorem tap_rate_ratio_eq_dilation_ratio (h : AnnularFlux V C r₀ R) {κ m : ℝ}
+    (hgain : κ*C ≠ 0) (hm : 1 ≤ m) (hin : m*r₀ ≤ R) (h₂ : 2*r₀ ≤ R)
+    {f : ℝ → ℝ} (hc : ContinuousOn f (Ioi 0)) (hf : ClockScaleComposition.AdditiveUnderDilation f)
+    (hf₂ : f 2 ≠ 0) : rate κ V r₀ (m*r₀) / rate κ V r₀ (2*r₀) = f m / f 2 :=
+  (tap_rate_ratio_at_two h hgain hm hin h₂).trans
+    (ClockScaleComposition.rate_ratio_at_two hc hf hf₂ (lt_of_lt_of_le zero_lt_one hm)).symm
+
+/-- Under `AnnularFlux V C r₀ R`, if `κ*C ≠ 0` and `3*r₀ ≤ R`, the rate ratio
+at 3r₀ and 2r₀ equals log 3 / log 2, independent of bias and gain. -/
+theorem annular_three_two (h : AnnularFlux V C r₀ R) {κ : ℝ} (hgain : κ*C ≠ 0)
+    (hin : 3*r₀ ≤ R) : rate κ V r₀ (3*r₀) / rate κ V r₀ (2*r₀) = Real.log 3 / Real.log 2 :=
+  tap_rate_ratio_at_two h hgain (by norm_num) hin (by linarith [h.inner_pos])
+
+/-- For nonzero gain times flux and an in-range tap at 3r₀, the ratio of the
+annular rates at 3r₀ and 2r₀ is irrational. -/
+theorem annular_three_two_irrational (h : AnnularFlux V C r₀ R) {κ : ℝ} (hgain : κ*C ≠ 0)
+    (hin : 3*r₀ ≤ R) : Irrational (rate κ V r₀ (3*r₀) / rate κ V r₀ (2*r₀)) := by
+  rw [annular_three_two h hgain hin]
+  exact ShearClockGenerator.three_two_ratio_irrational
 
 /-- Two further probe predictions use the multiplicative relations 4=2² and 6=2·3. -/
 theorem four_and_six (h : AnnularFlux V C r₀ R) (κ : ℝ) (hin : 6*r₀ ≤ R) :
@@ -131,7 +156,10 @@ end Unification.AnnularVoltageClock
 #print axioms Unification.AnnularVoltageClock.voltage_drop
 #print axioms Unification.AnnularVoltageClock.voltage_from_bias
 #print axioms Unification.AnnularVoltageClock.rate_at_tap
+#print axioms Unification.AnnularVoltageClock.tap_rate_ratio_at_two
+#print axioms Unification.AnnularVoltageClock.tap_rate_ratio_eq_dilation_ratio
 #print axioms Unification.AnnularVoltageClock.annular_three_two
+#print axioms Unification.AnnularVoltageClock.annular_three_two_irrational
 #print axioms Unification.AnnularVoltageClock.four_and_six
 #print axioms Unification.AnnularVoltageClock.planar_three_two
 #print axioms Unification.AnnularVoltageClock.spherical_flux

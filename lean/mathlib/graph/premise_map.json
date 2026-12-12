@@ -39400,7 +39400,8 @@
             "Whole.record_rank_le_iff",
             "Whole.record_reindex",
             "Whole.record_restriction_trans",
-            "Whole.record_side_exponent"
+            "Whole.record_side_exponent",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
@@ -40027,7 +40028,8 @@
             "Whole.record_rank_le_iff",
             "Whole.record_reindex",
             "Whole.record_restriction_trans",
-            "Whole.record_side_exponent"
+            "Whole.record_side_exponent",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
@@ -41323,7 +41325,6 @@
             "Whole.resolvedVertex_smul_left",
             "Whole.resolvedVertex_smul_right",
             "Whole.resolvedVertex_symm",
-            "Whole.retainedCount_ge_cube_div_eight",
             "Whole.self_update_recorder_k41_lower",
             "Whole.self_update_recorder_lower",
             "Whole.self_update_recorder_polarized_eq",
@@ -41347,7 +41348,8 @@
           "theorems": [
             "Whole.diagonal_record_lower",
             "Whole.record_reindex",
-            "Whole.record_restriction_trans"
+            "Whole.record_restriction_trans",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
@@ -45412,7 +45414,6 @@
             "Whole.resolvedVertex_smul_left",
             "Whole.resolvedVertex_smul_right",
             "Whole.resolvedVertex_symm",
-            "Whole.retainedCount_ge_cube_div_eight",
             "Whole.self_update_recorder_lower",
             "Whole.self_update_recorder_polarized_eq",
             "Whole.self_update_recorder_restriction"
@@ -45435,7 +45436,8 @@
           "theorems": [
             "Whole.diagonal_record_lower",
             "Whole.record_reindex",
-            "Whole.record_restriction_trans"
+            "Whole.record_restriction_trans",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
@@ -46137,7 +46139,6 @@
             "Whole.resolvedVertex_smul_left",
             "Whole.resolvedVertex_smul_right",
             "Whole.resolvedVertex_symm",
-            "Whole.retainedCount_ge_cube_div_eight",
             "Whole.self_update_recorder_k41_lower",
             "Whole.self_update_recorder_lower",
             "Whole.self_update_recorder_polarized_eq",
@@ -46161,7 +46162,8 @@
           "theorems": [
             "Whole.diagonal_record_lower",
             "Whole.record_reindex",
-            "Whole.record_restriction_trans"
+            "Whole.record_restriction_trans",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
@@ -48025,7 +48027,6 @@
             "Whole.resolvedVertex_smul_left",
             "Whole.resolvedVertex_smul_right",
             "Whole.resolvedVertex_symm",
-            "Whole.retainedCount_ge_cube_div_eight",
             "Whole.self_update_recorder_k41_lower",
             "Whole.self_update_recorder_lower",
             "Whole.self_update_recorder_polarized_eq",
@@ -48049,7 +48050,8 @@
           "theorems": [
             "Whole.diagonal_record_lower",
             "Whole.record_reindex",
-            "Whole.record_restriction_trans"
+            "Whole.record_restriction_trans",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
@@ -49457,7 +49459,8 @@
             "Whole.record_rank_le_iff",
             "Whole.record_reindex",
             "Whole.record_restriction_trans",
-            "Whole.record_side_exponent"
+            "Whole.record_side_exponent",
+            "Whole.retainedCount_ge_cube_div_eight"
           ],
           "structures": [],
           "projections": [],
