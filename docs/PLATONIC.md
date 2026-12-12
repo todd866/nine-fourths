@@ -26,3 +26,11 @@ It treats the `9/4` whole-product law as a premise.
 `Hinge.ReynoldsLadder.toWholeProductScaling` supplies `C = 1` for the turbulent
 instance. The ladder's H1 field `record_resolves_kolmogorov` supplies the record-size
 requirement. Polynomial separation applies to one label with nonzero entries.
+
+## Can two planarians with the same anatomy respond differently?
+
+A clock shift can change the underlying description while leaving a pattern and its record unchanged. A different response under the **same** readout would rule out that particular explanation. This suggests a question about the origin of a double-headed planarian.
+
+In [Durant et al. (2017), Figs. 1C, 4F and 5](https://doi.org/10.1016/j.bpj.2017.04.011), 23% of a cryptic group developed two heads in water. In separate groups, 1% of cryptic animals and 66% of double-headed animals failed to return to stable wild type under the reset condition. The last two rates are complements of the reported reset rates.
+
+What fraction of animals that became double-headed **through the cryptic route** would fail to reset? If the source cohorts are comparable and switching simply selects animals with unchanged susceptibility, even allocating all the direct failures to switchers gives at most 1/23 ≈ 4.35%. If all routes to two heads yield the reference response, the prediction is 66%. The published margins alone do not tell us which applies. The clock model is one possible representation of this distinction.
