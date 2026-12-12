@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **641 files**, **15,888 theorems and lemmas**, **360,566 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **641 files**, **15,892 theorems and lemmas**, **360,693 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 425 files, 11,755 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 425 files, 11,759 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (425 files, 11,755 theorems/lemmas, 266,997 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (425 files, 11,759 theorems/lemmas, 267,124 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -484,7 +484,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`WriteFluctuation.lean`](../lean/mathlib/Unification/WriteFluctuation.lean) (22 theorems) — Finite write fluctuations — A forward step evolves the state at the current energy and then switches the energy at the new state.
 - [`WriteRate.lean`](../lean/mathlib/Unification/WriteRate.lean) (47 theorems) — Diagonal speed limits for joint evolution and completed writes — A completed write needs orthogonal conditional pointer states and an irreversible retention cycle.
 - [`WriteResetCycle.lean`](../lean/mathlib/Unification/WriteResetCycle.lean) (32 theorems) — The write–reset cycle: which stroke pays — The complexity engine's cycle (`Unification.ComplexityEngine`) is EXPAND, WRITE, RESET.
-- [`ZeitlinExcess.lean`](../lean/mathlib/Unification/ZeitlinExcess.lean) (85 theorems) — Spectral Border-Rank Excess for Commutator and Polarized Euler–Zeitlin Laws — Machine-checked corollaries connecting `Unification.OmegaMoves` and `Unification.QuantumClassical.SpectralRank` to...
+- [`ZeitlinExcess.lean`](../lean/mathlib/Unification/ZeitlinExcess.lean) (89 theorems) — Spectral Border-Rank Excess for Commutator and Polarized Euler–Zeitlin Laws — Machine-checked corollaries connecting `Unification.OmegaMoves` and `Unification.QuantumClassical.SpectralRank` to...
 - [`ZeitlinIntegrators.lean`](../lean/mathlib/Unification/ZeitlinIntegrators.lean) (37 theorems) — Real-to-Complex Transfer, Double-Commutator Torus Kernel, and One-Step Integrators — Machine-checked extensions supporting the algebraic-complexity theorem for the Euler–Zeitlin vector field...
 - [`ZetaHorizon/Certificate.lean`](../lean/mathlib/Unification/ZetaHorizon/Certificate.lean) (44 theorems) — Certified finite-box elimination for `q ∈ {2, 3, 5}` — Proves the reflected boolean checker `checkSliceA` sound with respect to `PassesTraceBound` and `OnCriticalCircle`, then verifies each `a`-slice of the...
 - [`ZetaHorizon/Horizon.lean`](../lean/mathlib/Unification/ZetaHorizon/Horizon.lean) (24 theorems) — Certified exact finite-record horizons `H(2) = 20`, `H(3) = 28`, `H(5) = 56` — Certifies the Mobius table on `1..56` via the divisor-sum identity `∑_{d ∣ n} μ(d) = 0` (`n ≥ 2`), verifies checked power-sum...
