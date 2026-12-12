@@ -10,89 +10,41 @@ import Unification.TimeFromReversibleWhole
 import Unification.TripodRecord
 
 /-!
-# MRI Spin Echoes, Irreversible `T₂` Records, and Multiple-Quantum Coherence Tensor Order (`Unification.MRIEcho`)
+# Static-offset spin echoes, single-qubit dephasing, and multiple-quantum coherence order
 
-Extends `Unification.EchoRecord` with concrete NMR/MRI measurement-machine physics for a
-multi-rung 3.0 T clinical MRI experimental ladder, strictly under the **whole → record** framing:
+This module studies ideal static-offset refocusing, finite random phases, a qubit dephasing
+channel, and coherence order in a spin basis.
 
-- **Self-contained Bloch/echo interface:** This module defines a minimal, self-contained interface
-  (`Bloch`, `Echo`, `CPMG`, `MQC`) and builds directly on `Unification.EchoRecord`,
-  `Unification.MeasurementAsErasure`, `Unification.RecordRequiresErasure`, and
-  `Unification.TripodRecord` without duplicating `EchoRecord`'s general theorems.
+## Main results
 
-## Main Results (all proved without proof shortcuts; standard foundations only)
-
-1. **Section 1 — Reversible Unitary Bloch Dephasing (`T₂*`) and Exact Refocusing Echo:**
-   - Single-spin `z`-precession `rzUnitary φ` and `180°` refocusing pulse `piPulse`: proved unitary
-     (`rzUnitary_isUnitary`, `piPulse_isUnitary`) with exact Hahn conjugation identity
-     `piPulse * rzUnitary φ * piPulse = rzUnitary (-φ)` (`piPulse_mul_rz_mul_piPulse`).
-   - Exact single-spin and finite-ensemble refocusing for **arbitrary** static inhomogeneity
-     `ω : Fin N → ℝ` and echo half-time `τ : ℝ`:
-     - `hahnEchoUnitary_eq_piPulse`: `rzUnitary (ω * τ) * piPulse * rzUnitary (ω * τ) = piPulse`;
-     - `cpmgCycleUnitary_eq_one` & `cpmgTrainUnitary_eq_one`: every `n`-echo CPMG train evaluates
-       to the identity `1` on every spin regardless of `ω j`;
-     - `cpmg_restores_every_spin_density` & `cpmg_restores_ensemble_transverse`: restores every
-       spin's density matrix with zero entropy increase and full ensemble magnetization;
-     - `fid_cancels_to_zero_while_cpmg_recovers`: explicit 2-spin ensemble witness whose Free
-       Induction Decay (`T₂*` dephasing) cancels identically to `0` at `τ = π / (2 ω₀)` while
-       Hahn/CPMG refocusing recovers full amplitude `1 / 2` (fidelity `1`). Static `T₂*` dephasing
-       is therefore coherent evolution in the reversible whole, **not** a record.
-
-2. **Section 2 — Irreversible `T₂` / Environment-Coupled Decay as a Record (No Refocusing Pulse Restores It):**
-   - **Stochastic dynamic phase model (`StochasticPhasePerturbation`):** independent random phase
-     increments `δ₁, δ₂` across `[0, τ]` and `[τ, 2τ]` leave Hahn echo residual `δ₂ - δ₁`, whose
-     ensemble factor equals `‖charFn ν δ‖² ≤ 1` (`stochasticEchoFactor_eq_normSq_charFn`) and is
-     strictly `< 1` whenever at least two positive-probability outcomes carry distinct phases mod
-     `2π` (`stochastic_t2_echo_strictly_lt_one`).
-   - **Quantum dephasing channel (`dephaseDensity γ hγ ρ`):** convex mixture of `I` and `σ_z`
-     conjugation scaling transverse coherence by `γ ∈ [-1, 1]`. Connects identically to
-     `EchoRecord.partialRecordEcho θ` at `γ = cos(2θ)` (`dephaseDensity_plusState_eq_partialRecordEcho`).
-   - **Universal Refocusing Impossibility & Fidelity Ceiling:**
-     - `no_unitary_refocusing_restores_t2_dephased`: once `|γ| < 1`, **no** unitary refocusing
-       pulse `V ∈ U(2)` whatsoever can restore `plusState` (proved via unitary invariance of
-       purity, since `purity = (1 + γ²) / 2 < 1`);
-     - `universal_refocusing_fidelity_ceiling`: for **every** `γ ∈ [0, 1]` and **every** unitary
-       refocusing pulse `V ∈ U(2)`,
-       `EchoRecord.echoOverlap plusState (unitaryConjDensity hV₂ (dephaseDensity γ hγ plusState)) ≤ (1 + γ) / 2`.
-   - **CPMG Echo-Spacing Recoverability Curve (`cpmgSignal`):**
-     At fixed total echo time `T > 0` with diffusivity `D > 0` and gradient `G > 0`,
-     `cpmgSignal T T₂ D γ_g G τ = exp (-T / T₂ - (1/12) D γ_g² G² T τ²)` is strictly decreasing in
-     echo spacing `τ ≥ 0` (`cpmgSignal_strictAnti_in_spacing`), bounded above by the irreversible
-     `T₂` record ceiling `exp (-T / T₂)` (`cpmgSignal_le_t2_ceiling`), and approaches that ceiling
-     as `τ → 0` (`cpmgSignal_tendsto_t2_ceiling`).
-
-3. **Section 3 — Multiple-Quantum Coherence (MQC) Order as Tensor Order of the Density Operator:**
-   - For `N` spin-1/2 particles (`SpinConfig N := Fin N → Bool`), defines `spinUpCount`,
-     `coherenceOrder r c := (spinUpCount r : ℤ) - (spinUpCount c : ℤ)`, tensor correlation order
-     `flippedSpinCount r c` (number of active spin operators differing between `r` and `c`), and
-     collective phase-encoding rotation `collectiveRz N φ`.
-   - Proves exact phase-encoding transformation
-     `(collectiveRz N φ * ρ * (collectiveRz N φ)ᴴ) r c = exp (-i φ · coherenceOrder r c) * ρ r c`
-     (`collectiveRz_conj_entry`).
-   - Proves the **tensor-order lower bound** `(coherenceOrder r c).natAbs ≤ flippedSpinCount r c ≤ N`
-     (`natAbs_coherenceOrder_le_flippedSpinCount`, `mqc_order_requires_tensor_order`): any nonzero
-     `p`-quantum coherence requires at least `p` correlated spins; in particular, `|p| = 3` (iTQC)
-     requires at least 3 correlated spins (`tqc_requires_three_correlated_spins`).
-   - Proves independent-bath vs. collective-bath MQC decoherence separation:
-     - Independent single-spin dephasing scales as `γ ^ (flippedSpinCount r c) ≤ γ ^ |p|`
-       (`mqc_independent_dephasing_le_order_pow`);
-     - Collective correlated Gaussian phase dephasing `exp (-p² σ² / 2)` decays strictly faster
-       than independent `exp (-|p| σ² / 2)` for every coherence order `|p| ≥ 2`
-       (`mqc_collective_faster_than_independent_of_ge_two`).
-   - Proves `pinch_annihilates_nonzero_mqc`: full spin-basis registration (`MeasurementAsErasure.pinch id`)
-     annihilates every `p ≠ 0` MQC coherence.
-
-4. **Section 4 — Spine Integration & Honest Epistemic Status (`CONJECTURE`):**
-   - `mri_t2_record_universal_tradeoff`: unites the universal `U(2)` refocusing ceiling
-     `(1 + cos(2θ))/2 = cos²(θ)` with `EchoRecord.partialRecord_echo_and_heat_monotone_tradeoff`'s
-     Landauer heat floor `k_B T ln 2 · h₂(sin² θ)`.
-   - `tqc_tensor_order_and_tripod_three`: records the exact algebraic match between the minimum
-     3-spin correlation order of `|p| = 3` MQC (`3 ≤ flippedSpinCount r c`) and the unique `k = 3`
-     tensor order of `TripodRecord.computation_singles_out_three` (`2 k² / (k² - 1) = 9/4 ↔ k = 3`).
-   - **CONJECTURE (Physical Identification — NOT proved in Lean):** identifying `T₂*` dephasing
-     with the unregistered reversible whole, `T₂` dephasing with a Landauer-paid record at a cut,
-     or 3-spin CRAZED iTQC (`|p| = 3`) with the trilinear `k = 3` tripod of `9/4` is an empirical
-     physics hypothesis to be probed experimentally.
+* **Static offsets.** For every offset and spacing, a single echo block equals `piPulse`
+  (`hahnEchoUnitary_eq_piPulse`). Every train of `n` two-echo cycles equals the identity
+  (`cpmgTrainUnitary_eq_one`). Each spin returns to its initial density matrix and entropy,
+  and the ensemble recovers its initial transverse signal (`cpmg_restores_every_spin_density`).
+  For two plus states with opposite nonzero offsets, the free signal is zero at
+  `τ = π/(2ω₀)` and the signal after any number of cycles is `1/2`.
+* **Finite random phases.** For independent draws from the same finite phase distribution,
+  `stochasticEchoFactor_eq_normSq_charFn` identifies the echo factor with the squared norm
+  of the characteristic function. Its norm is at most one and is strictly below one if two
+  positive-probability outcomes have distinct phase factors.
+* **Single-qubit dephasing.** At `γ = cos(2θ)`, dephasing the plus state gives
+  `EchoRecord.partialRecordEcho θ`. For `-1 < γ < 1`, its purity is `(1 + γ²)/2 < 1`.
+  No subsequent single-spin unitary can restore the initial plus state. For `0 ≤ γ ≤ 1`,
+  the plus-state overlap after any such unitary is at most `(1 + γ)/2`.
+  At `0 ≤ θ ≤ π/4` this bound equals `cos² θ`. Any modeled reset from
+  `partialRecordDist θ` to a point mass has heat at least `bath.kT * log 2` times
+  the initial Shannon entropy in bits (`mri_t2_record_universal_tradeoff`).
+* **Echo spacing.** For `T,D,γ_g,G > 0`, the defined signal `cpmgSignal` strictly decreases
+  with `τ ≥ 0`. For `T,D ≥ 0`, it is bounded above by `exp(-T/T₂)`. Its limit as `τ → 0`
+  equals that value.
+* **Multiple-quantum coherence.** Under collective rotation, entry `(r,c)` acquires the
+  factor `exp(-i φ · coherenceOrder r c)`. The absolute order is at most the number of
+  differing sites, which is at most the spin count. For `0 ≤ γ ≤ 1`, this bounds
+  `γ ^ flippedSpinCount r c` from above by `γ ^ (coherenceOrder r c).natAbs`.
+  For natural `p, d` and real `s > 0`, `exp(-p²s/2) < exp(-ds/2)` exactly when `d < p²`
+  (`exp_neg_order_sq_lt_exp_neg_sites_iff`), in particular when `d = p ≥ 2`. Interpreting
+  these exponentials as attenuation by coherence order and by site count is a model input.
+  Pinching in the spin basis sends every entry of nonzero order to zero.
 -/
 
 namespace Unification.MRIEcho
@@ -102,7 +54,7 @@ open scoped BigOperators ComplexOrder MatrixOrder
 
 noncomputable section
 
-/-! ## Section 1: Reversible Unitary Bloch Dephasing (`T₂*`) and Exact Refocusing Echo -/
+/-! ## Static offsets and exact refocusing -/
 
 section BlochUnitaryEcho
 
@@ -203,7 +155,7 @@ theorem rzUnitary_zero : rzUnitary 0 = 1 := by
   simp only [rzUnitary, Matrix.diagonal_apply, Matrix.one_apply]
   fin_cases i <;> fin_cases j <;> simp
 
-/-- `piPulse` is Hermitian (`Pᴴ = P`), involutive (`P * P = 1`), and unitary. -/
+/-- `piPulse` is Hermitian. -/
 theorem piPulse_conjTranspose : piPulseᴴ = piPulse := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [piPulse, Matrix.conjTranspose_apply]
@@ -217,24 +169,18 @@ theorem piPulse_isUnitary : piPulse * piPulseᴴ = 1 ∧ piPulseᴴ * piPulse = 
   rw [piPulse_conjTranspose]
   exact ⟨piPulse_mul_self, piPulse_mul_self⟩
 
-/-- **Fundamental Hahn Conjugation Identity:**
-a `180°` refocusing pulse inverts the sign of `z`-axis phase accumulation:
-`piPulse * R_z(φ) * piPulse = R_z(-φ)`. -/
+/-- Conjugation by the refocusing pulse reverses the precession angle. -/
 theorem piPulse_mul_rz_mul_piPulse (φ : ℝ) :
     piPulse * rzUnitary φ * piPulse = rzUnitary (-φ) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [piPulse, rzUnitary, Matrix.mul_apply, Fin.sum_univ_two, neg_div, mul_neg]
 
-/-- Single-spin **Hahn spin-echo unitary** for static frequency offset `ω` and half-echo time `τ`:
-free precession `τ`, `180°` refocusing pulse, free precession `τ`. -/
+/-- A single echo block consists of a refocusing pulse between two equal precession intervals. -/
 def hahnEchoUnitary (ω τ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   rzUnitary (ω * τ) * piPulse * rzUnitary (ω * τ)
 
-/-- **Exact Hahn Spin-Echo Refocusing Theorem:**
-for **every** static frequency offset `ω : ℝ` and **every** half-echo delay `τ : ℝ`, the
-accumulated `T₂*` dephasing cancels identically:
-`R_z(ω τ) · π · R_z(ω τ) = π`. -/
+/-- For every static offset and interval length, the echo block equals the refocusing pulse. -/
 theorem hahnEchoUnitary_eq_piPulse (ω τ : ℝ) :
     hahnEchoUnitary ω τ = piPulse := by
   unfold hahnEchoUnitary
@@ -264,8 +210,7 @@ theorem cpmgCycleUnitary_eq_one (ω τ : ℝ) :
 def cpmgTrainUnitary (ω τ : ℝ) (n : ℕ) : Matrix (Fin 2) (Fin 2) ℂ :=
   (cpmgCycleUnitary ω τ) ^ n
 
-/-- **Exact `n`-Echo CPMG Train Theorem:** for every static offset `ω`, spacing `τ`, and echo
-count `n`, the `n`-cycle CPMG train equals `1`. -/
+/-- For every static offset and spacing, a train of `n` two-echo cycles equals the identity. -/
 theorem cpmgTrainUnitary_eq_one (ω τ : ℝ) (n : ℕ) :
     cpmgTrainUnitary ω τ n = 1 := by
   unfold cpmgTrainUnitary
@@ -322,12 +267,8 @@ def cpmgSpinState {N : ℕ} (E : StaticSpinEnsemble N) (j : Fin N) (τ : ℝ) (n
 def cpmgEnsembleSignal {N : ℕ} (E : StaticSpinEnsemble N) (τ : ℝ) (n : ℕ) : ℂ :=
   (1 / (N : ℂ)) * ∑ j : Fin N, transverseCoherence (cpmgSpinState E j τ n).mat
 
-/-- **Static `T₂*` Dephasing Is Not a Record (Exact Ensemble CPMG Restoration):**
-for every finite spin ensemble `E` with arbitrary static inhomogeneity `E.freq`, every echo
-half-spacing `τ`, and every cycle count `n`:
-1. every individual spin density matrix is restored identically (`cpmgSpinState = init`),
-2. every spin's von Neumann entropy is unchanged (zero erasure, zero Landauer heat), and
-3. the ensemble transverse signal equals the exact `t = 0` signal identically. -/
+/-- After any number of two-echo cycles, each spin returns to its initial density matrix
+and entropy, and the ensemble recovers its initial transverse signal. -/
 theorem cpmg_restores_every_spin_density {N : ℕ} (E : StaticSpinEnsemble N) (τ : ℝ) (n : ℕ) :
     (∀ j : Fin N, cpmgSpinState E j τ n = E.init j) ∧
     (∀ j : Fin N, MeasurementAsErasure.vonNeumannEntropy (cpmgSpinState E j τ n) =
@@ -350,12 +291,8 @@ theorem cpmg_restores_every_spin_density {N : ℕ} (E : StaticSpinEnsemble N) (�
   rw [mul_zero, rzUnitary_zero, MeasurementAsErasure.unitaryConj, Matrix.conjTranspose_one,
     Matrix.one_mul, Matrix.mul_one]
 
-/-- **Apparent `T₂*` FID Collapse vs. Exact Echo Recovery (Explicit 2-Spin Witness):**
-For two initially coherent `|+⟩⟨+|` spins with opposite static offsets `ω = ![ω₀, -ω₀]` (`ω₀ ≠ 0`),
-at `τ = π / (2 ω₀)`:
-- the Free Induction Decay signal vanishes **identically** (`fidEnsembleSignal = 0`), while
-- every `n`-cycle CPMG echo recovers the exact initial signal `1 / 2` and every spin's exact
-  density matrix `|+⟩⟨+|` with zero entropy change. -/
+/-- For two plus states with opposite nonzero offsets, the free signal is zero at
+`τ = π/(2ω₀)`. Any number of two-echo cycles restores the plus states and their signal `1/2`. -/
 theorem fid_cancels_to_zero_while_cpmg_recovers {ω₀ : ℝ} (hω : ω₀ ≠ 0) (n : ℕ) :
     let E : StaticSpinEnsemble 2 :=
       { freq := fun j => if j = 0 then ω₀ else -ω₀
@@ -409,23 +346,23 @@ theorem fid_cancels_to_zero_while_cpmg_recovers {ω₀ : ℝ} (hω : ω₀ ≠ 0
 
 end BlochUnitaryEcho
 
-/-! ## Section 2: Irreversible `T₂` / Stochastic Environment-Coupled Decay as a Record -/
+/-! ## Random phases and qubit dephasing -/
 
 section IrreversibleT2Record
 
-/-! ### Part 2A: Stochastic Dynamic Phase Fluctuations Across Half-Echo Intervals -/
+/-! ### Independent draws from a finite phase distribution -/
 
 /-- Characteristic function `E[e^{i δ}] = ∑_ω p(ω) e^{i δ(ω)}` of a finite phase distribution. -/
 def phaseCharFn {Ω : Type*} [Fintype Ω] (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ) : ℂ :=
   ∑ ω : Ω, (ν.prob ω : ℂ) * Complex.exp (Complex.I * (δ ω : ℂ))
 
-/-- Ensemble Hahn echo attenuation factor for two independent dynamic phase draws `δ₁, δ₂`
-across `[0, τ]` and `[τ, 2τ]` (residual echo phase `δ₂ - δ₁`). -/
+/-- Expected phase factor for the difference of two independent draws with the same law
+`ν` and phase map `δ`. -/
 def stochasticEchoFactor {Ω : Type*} [Fintype Ω] (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ) : ℂ :=
   ∑ ω₁ : Ω, ∑ ω₂ : Ω,
     ((ν.prob ω₁ * ν.prob ω₂ : ℝ) : ℂ) * Complex.exp (Complex.I * ((δ ω₂ - δ ω₁ : ℝ) : ℂ))
 
-/-- Exact factorization: the stochastic Hahn echo factor equals `‖E[e^{i δ}]‖²` (real nonnegative). -/
+/-- The finite phase difference gives an echo factor equal to `‖E[e^{i δ}]‖²` (real nonnegative). -/
 theorem stochasticEchoFactor_eq_normSq_charFn {Ω : Type*} [Fintype Ω]
     (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ) :
     stochasticEchoFactor ν δ = ((‖phaseCharFn ν δ‖ ^ 2 : ℝ) : ℂ) := by
@@ -450,10 +387,23 @@ theorem stochasticEchoFactor_eq_normSq_charFn {Ω : Type*} [Fintype Ω]
   rw [hexp]
   ring
 
-/-- **Strict `T₂` Echo Attenuation Under Non-Degenerate Stochastic Phase Coupling:**
-whenever the bath imparts at least two distinct phases mod `2π` with positive probability across
-the independent half-echo intervals `[0, τ]` and `[τ, 2τ]`, the Hahn echo factor is strictly
-less than `1` (`‖stochasticEchoFactor ν δ‖ < 1`). -/
+/-- The echo factor has norm at most one for every finite phase distribution. -/
+theorem norm_stochasticEchoFactor_le_one {Ω : Type*} [Fintype Ω]
+    (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ) : ‖stochasticEchoFactor ν δ‖ ≤ 1 := by
+  have hchar : ‖phaseCharFn ν δ‖ ≤ 1 := calc
+    ‖phaseCharFn ν δ‖ ≤ ∑ ω : Ω, ‖(ν.prob ω : ℂ) * Complex.exp (Complex.I * (δ ω : ℂ))‖ :=
+      norm_sum_le _ _
+    _ = ∑ ω : Ω, ν.prob ω := by
+      apply Finset.sum_congr rfl
+      intro ω _
+      rw [norm_mul, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I, mul_one,
+        Complex.norm_real, Real.norm_of_nonneg (ν.nonneg ω)]
+    _ = 1 := ν.sum_eq_one
+  rw [stochasticEchoFactor_eq_normSq_charFn, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg _)]
+  simpa using pow_le_pow_left₀ (norm_nonneg _) hchar 2
+
+/-- The echo factor has norm strictly below one if two positive-probability outcomes
+have distinct phase factors. -/
 theorem stochastic_t2_echo_strictly_lt_one {Ω : Type*} [Fintype Ω]
     (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ)
     (ω₁ ω₂ : Ω) (h1 : 0 < ν.prob ω₁) (h2 : 0 < ν.prob ω₂)
@@ -535,15 +485,14 @@ theorem stochastic_t2_echo_strictly_lt_one {Ω : Type*} [Fintype Ω]
     exact hinner.trans houter
   linarith
 
-/-! ### Part 2B: Quantum Environment-Coupled `T₂` Dephasing Channel & Universal Refocusing Ceiling -/
+/-! ### Qubit dephasing and subsequent unitary conjugation -/
 
 /-- Single-qubit `T₂` transverse dephasing channel with coherence survival factor `γ ∈ [-1, 1]`:
 leaves diagonal populations unchanged and multiplies off-diagonal coherences by `γ`. -/
 def dephaseMat (γ : ℝ) (ρ : Matrix (Fin 2) (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.of fun i j => if i = j then ρ i j else (γ : ℂ) * ρ i j
 
-/-- Kraus / Pauli-`Z` mixture decomposition of `dephaseMat γ ρ`:
-`dephaseMat γ ρ = ((1 + γ)/2) ρ + ((1 - γ)/2) (σ_z ρ σ_z)`. -/
+/-- The diagonal matrix `diag(1,-1)`. -/
 def sigmaZ : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.diagonal fun i => if i = 0 then (1 : ℂ) else (-1 : ℂ)
 
@@ -551,6 +500,8 @@ theorem sigmaZ_conjTranspose : sigmaZᴴ = sigmaZ := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [sigmaZ, Matrix.conjTranspose_apply]
 
+/-- For `-1 ≤ γ ≤ 1`, the dephasing map is a mixture of the identity and conjugation by
+`sigmaZ`, with weights `(1 + γ)/2` and `(1 - γ)/2`. The matrix identity holds for every `γ`. -/
 theorem dephaseMat_eq_pauliZ_mixture (γ : ℝ) (ρ : Matrix (Fin 2) (Fin 2) ℂ) :
     dephaseMat γ ρ =
       (((1 + γ) / 2 : ℝ) : ℂ) • ρ + (((1 - γ) / 2 : ℝ) : ℂ) • (sigmaZ * ρ * sigmaZᴴ) := by
@@ -628,12 +579,10 @@ theorem purity_dephase_plusState {γ : ℝ} (hγ : -1 ≤ γ ∧ γ ≤ 1) :
     Complex.div_ofNat_re, Complex.div_ofNat_im, Complex.one_re, Complex.one_im]
   ring
 
-/-- **Universal Refocusing Impossibility Theorem (Irreversible `T₂` Record):**
-Once environment-coupled `T₂` dephasing reduces transverse coherence strictly (`|γ| < 1`),
-**no single-spin unitary refocusing pulse `V ∈ U(2)` whatsoever** (neither Hahn, nor CPMG, nor any
-composite pulse sequence) can restore `|+⟩⟨+|`. -/
-theorem no_unitary_refocusing_restores_t2_dephased {γ : ℝ} (hγ : -1 < γ ∧ γ < 1)
-    {V : Matrix (Fin 2) (Fin 2) ℂ} (_hV₁ : V * Vᴴ = 1) (hV₂ : Vᴴ * V = 1) :
+/-- For `-1 < γ < 1`, applying any single-spin unitary after `dephaseDensity γ` cannot
+restore the initial plus state. -/
+theorem unitary_after_dephase_plusState_ne_plusState {γ : ℝ} (hγ : -1 < γ ∧ γ < 1)
+    {V : Matrix (Fin 2) (Fin 2) ℂ} (hV₂ : Vᴴ * V = 1) :
     MeasurementAsErasure.unitaryConjDensity hV₂
       (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState) ≠ EchoRecord.plusState := by
   intro heq
@@ -664,6 +613,15 @@ theorem no_unitary_refocusing_restores_t2_dephased {γ : ℝ} (hγ : -1 < γ ∧
   have hsq_lt : γ ^ 2 < 1 := by nlinarith
   linarith
 
+private theorem dephase_plusState_ne_legacy {γ : ℝ} (hγ : -1 < γ ∧ γ < 1)
+    {V : Matrix (Fin 2) (Fin 2) ℂ} (_hV₁ : V * Vᴴ = 1) (hV₂ : Vᴴ * V = 1) :
+    MeasurementAsErasure.unitaryConjDensity hV₂
+      (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState) ≠ EchoRecord.plusState :=
+  unitary_after_dephase_plusState_ne_plusState hγ hV₂
+
+@[deprecated unitary_after_dephase_plusState_ne_plusState (since := "2026-12-11")]
+alias no_unitary_refocusing_restores_t2_dephased := dephase_plusState_ne_legacy
+
 /-- Decomposition of `dephaseMat γ plusMat` into the maximally mixed identity and `plusMat`:
 `dephaseMat γ plusMat = ((1 - γ)/2) I + γ plusMat`. -/
 theorem dephaseMat_plusMat_decomp (γ : ℝ) :
@@ -675,11 +633,9 @@ theorem dephaseMat_plusMat_decomp (γ : ℝ) :
       Matrix.one_apply, ↓reduceIte, smul_eq_mul, mul_one] <;>
     push_cast <;> ring
 
-/-- **Universal Unitary Refocusing Fidelity Ceiling:**
-For any `T₂` coherence survival factor `γ ∈ [0, 1]` and **every** single-spin unitary refocusing
-pulse `V ∈ U(2)`, the recovered echo overlap with `|+⟩⟨+|` is bounded above by `(1 + γ) / 2`.
-In particular, no unitary pulse sequence can beat `(1 + γ) / 2 < 1` once `γ < 1`. -/
-theorem universal_refocusing_fidelity_ceiling {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
+/-- For `0 ≤ γ ≤ 1`, the plus-state overlap after dephasing the plus state and applying
+any subsequent single-spin unitary is at most `(1 + γ)/2`. -/
+theorem plusState_overlap_le_of_unitary_after_dephasing {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
     {V : Matrix (Fin 2) (Fin 2) ℂ} (hV₁ : V * Vᴴ = 1) (hV₂ : Vᴴ * V = 1) :
     EchoRecord.echoOverlap EchoRecord.plusState
       (MeasurementAsErasure.unitaryConjDensity hV₂
@@ -732,13 +688,13 @@ theorem universal_refocusing_fidelity_ceiling {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1
     Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
   nlinarith
 
-/-! ### Part 2C: Carr–Purcell–Meiboom–Gill (CPMG) Echo-Spacing Recoverability Curve -/
+/-! ### Dependence of the signal formula on echo spacing -/
 
-/-- Carr–Purcell diffusive attenuation in a CPMG train at fixed total echo time `T = 2 n τ`
-as a function of half-echo spacing `τ`:
-`E(T; τ) = exp (-T / T₂ - (1 / 12) D γ_g² G² T τ²)`.
-Shortening `τ` recovers reversible spatial-gradient/diffusive dephasing, but can never beat the
-irreversible `T₂` record ceiling `exp (-T / T₂)`. -/
+@[deprecated plusState_overlap_le_of_unitary_after_dephasing (since := "2026-12-11")]
+alias universal_refocusing_fidelity_ceiling := plusState_overlap_le_of_unitary_after_dephasing
+
+/-- The signal formula `exp(-T/T₂ - D γ_g² G² T τ²/12)` as a function of spacing `τ`
+at fixed total time `T`. -/
 def cpmgSignal (T T₂ D γ_g G τ : ℝ) : ℝ :=
   Real.exp (-T / T₂ - (1 / 12 : ℝ) * D * γ_g ^ 2 * G ^ 2 * T * τ ^ 2)
 
@@ -754,8 +710,7 @@ theorem cpmgSignal_strictAnti_in_spacing {T T₂ D γ_g G : ℝ}
   have hsq : τ₁ ^ 2 < τ₂ ^ 2 := by nlinarith [Set.mem_Ici.mp hτ₁, Set.mem_Ici.mp hτ₂]
   nlinarith
 
-/-- **Irreversible `T₂` Ceiling for CPMG:** for all nonnegative `T, D` and any spacing `τ`,
-`cpmgSignal T T₂ D γ_g G τ ≤ exp (-T / T₂)`. -/
+/-- For nonnegative `T, D` and any spacing, the signal is at most `exp(-T/T₂)`. -/
 theorem cpmgSignal_le_t2_ceiling {T T₂ D γ_g G τ : ℝ} (hT : 0 ≤ T) (hD : 0 ≤ D) :
     cpmgSignal T T₂ D γ_g G τ ≤ Real.exp (-T / T₂) := by
   unfold cpmgSignal
@@ -763,8 +718,7 @@ theorem cpmgSignal_le_t2_ceiling {T T₂ D γ_g G τ : ℝ} (hT : 0 ≤ T) (hD :
   have hnn : 0 ≤ (1 / 12 : ℝ) * D * γ_g ^ 2 * G ^ 2 * T * τ ^ 2 := by positivity
   linarith
 
-/-- As echo spacing `τ → 0`, the CPMG amplitude converges to the intrinsic irreversible `T₂`
-ceiling `exp (-T / T₂)`. -/
+/-- As spacing tends to zero, the signal tends to `exp(-T/T₂)`. -/
 theorem cpmgSignal_tendsto_t2_ceiling (T T₂ D γ_g G : ℝ) :
     Tendsto (cpmgSignal T T₂ D γ_g G) (𝓝 0) (𝓝 (Real.exp (-T / T₂))) := by
   have hcont : Continuous (cpmgSignal T T₂ D γ_g G) := by
@@ -778,7 +732,7 @@ theorem cpmgSignal_tendsto_t2_ceiling (T T₂ D γ_g G : ℝ) :
 
 end IrreversibleT2Record
 
-/-! ## Section 3: Multiple-Quantum Coherence (MQC) Order as Tensor Order of the Density Operator -/
+/-! ## Multiple-quantum coherence order and differing basis sites -/
 
 section MultipleQuantumCoherence
 
@@ -795,8 +749,7 @@ def spinUpCount {N : ℕ} (s : SpinConfig N) : ℕ :=
 def coherenceOrder {N : ℕ} (r c : SpinConfig N) : ℤ :=
   (spinUpCount r : ℤ) - (spinUpCount c : ℤ)
 
-/-- **Tensor correlation order** (number of active spin-flip operators `I_±` required to connect
-bra `c` and ket `r`): the Hamming weight `#{i : Fin N | r i ≠ c i}`. -/
+/-- The Hamming distance between spin configurations `r` and `c`, counting differing sites. -/
 def flippedSpinCount {N : ℕ} (r c : SpinConfig N) : ℕ :=
   (Finset.univ.filter fun i : Fin N => r i ≠ c i).card
 
@@ -843,9 +796,8 @@ theorem collectiveRz_isUnitary (N : ℕ) (φ : ℝ) :
       rw [hz, Complex.exp_zero]
     · simp [h]
 
-/-- **Fundamental MQC Phase-Encoding Theorem:**
-under collective phase rotation `collectiveRz N φ`, density-matrix entry `(r, c)` acquires phase
-`exp (-i φ · coherenceOrder r c)`, directly reading out MQC order `p = coherenceOrder r c`. -/
+/-- Under conjugation by `collectiveRz N φ`, entry `(r,c)` acquires the factor
+`exp(-i φ · coherenceOrder r c)`. -/
 theorem collectiveRz_conj_entry {N : ℕ} (φ : ℝ)
     (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N) :
     (MeasurementAsErasure.unitaryConj (collectiveRz N φ) ρ) r c =
@@ -872,10 +824,7 @@ theorem collectiveRz_conj_entry {N : ℕ} (φ : ℝ)
   push_cast
   ring
 
-/-- **Tensor-Order Lower Bound on MQC Coherence Order:**
-for any two `N`-spin basis configurations `r, c`, the absolute coherence order `|p|` cannot exceed
-the number of active flipped spins (`flippedSpinCount r c`), which in turn is at most `N`:
-`|coherenceOrder r c| ≤ flippedSpinCount r c ≤ N`. -/
+/-- The absolute coherence order is at most the number of differing sites, which is at most `N`. -/
 theorem natAbs_coherenceOrder_le_flippedSpinCount {N : ℕ} (r c : SpinConfig N) :
     (coherenceOrder r c).natAbs ≤ flippedSpinCount r c ∧ flippedSpinCount r c ≤ N := by
   -- Express `coherenceOrder r c` as a sum over `i : Fin N` of `d(i) ∈ {-1, 0, +1}`, where
@@ -927,46 +876,41 @@ theorem natAbs_coherenceOrder_le_flippedSpinCount {N : ℕ} (r c : SpinConfig N)
         Finset.card_filter_le _ _
       _ = N := by simp
 
-/-- **MQC Order Requires Tensor Correlation Order:**
-any nonzero density-matrix element of MQC order `|p| = k` requires at least `k` correlated spins
-(`k ≤ flippedSpinCount r c ≤ N`). -/
-theorem mqc_order_requires_tensor_order {N k : ℕ}
-    (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N)
-    (_hnonzero : ρ r c ≠ 0) (hord : (coherenceOrder r c).natAbs = k) :
+/-- Configurations of absolute coherence order `k` differ at `k` or more sites. -/
+theorem mqc_order_le_differing_sites {N k : ℕ} (r c : SpinConfig N)
+    (hord : (coherenceOrder r c).natAbs = k) :
     k ≤ flippedSpinCount r c ∧ flippedSpinCount r c ≤ N := by
-  have h := natAbs_coherenceOrder_le_flippedSpinCount r c
-  rw [hord] at h
-  exact h
+  simpa only [← hord] using natAbs_coherenceOrder_le_flippedSpinCount r c
 
-/-- **Triple-Quantum Coherence (`|p| = 3`) Requires At Least 3 Correlated Spins:**
-in an ensemble of spin-1/2 nuclei, observing a nonzero `|p| = 3` coherence directly certifies
-tensor correlation order `≥ 3` (`3 ≤ flippedSpinCount r c ≤ N`). -/
-theorem tqc_requires_three_correlated_spins {N : ℕ}
-    (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N)
-    (hnonzero : ρ r c ≠ 0) (htqc : (coherenceOrder r c).natAbs = 3) :
+/-- If two basis configurations have absolute coherence order three, they differ at three
+or more sites and `3 ≤ N`. -/
+theorem tqc_requires_three_differing_spins {N : ℕ} (r c : SpinConfig N)
+    (htqc : (coherenceOrder r c).natAbs = 3) :
     3 ≤ flippedSpinCount r c ∧ 3 ≤ N := by
-  have h := mqc_order_requires_tensor_order ρ r c hnonzero htqc
-  exact ⟨h.1, h.1.trans h.2⟩
+  obtain ⟨hsites, hN⟩ := mqc_order_le_differing_sites r c htqc
+  exact ⟨hsites, hsites.trans hN⟩
 
-/-- **Independent-Bath MQC Dephasing Bound:**
-under independent single-spin phase recording with per-spin survival factor `γ ∈ [0, 1]`,
-entry `(r, c)` decays by `γ ^ (flippedSpinCount r c) ≤ γ ^ |coherenceOrder r c|`. -/
-theorem mqc_independent_dephasing_le_order_pow {N : ℕ} {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
+/-- For `0 ≤ γ ≤ 1`, the factor `γ ^ flippedSpinCount r c` is at most
+`γ ^ (coherenceOrder r c).natAbs`. -/
+theorem pow_flippedSpinCount_le_pow_absOrder {N : ℕ} {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1)
     (r c : SpinConfig N) :
     γ ^ (flippedSpinCount r c) ≤ γ ^ (coherenceOrder r c).natAbs :=
   pow_le_pow_of_le_one hγ0 hγ1 (natAbs_coherenceOrder_le_flippedSpinCount r c).1
 
-/-- **Collective vs. Independent Bath Discriminant Across MQC Orders:**
-under a collective (globally correlated) Gaussian phase bath of variance `σ² > 0`, MQC order `p`
-decays as `exp (-p² σ² / 2)`, whereas independent single-spin baths at matched single-spin rate
-decay as `exp (-|p| σ² / 2)`. For every `|p| ≥ 2`, collective dephasing decays **strictly faster**
-than independent dephasing, separating correlated-whole fluctuations from local spin baths. -/
-theorem mqc_collective_faster_than_independent_of_ge_two {p : ℕ} (hp : 2 ≤ p)
+/-- For natural `p, d` and a positive real parameter `s`, the exponential with `p²` in
+the negative exponent is smaller than the one with `d` exactly when `d < p²`. -/
+theorem exp_neg_order_sq_lt_exp_neg_sites_iff (p d : ℕ) {s : ℝ} (hs : 0 < s) :
+    Real.exp (-((p : ℝ) ^ 2) * s / 2) < Real.exp (-(d : ℝ) * s / 2) ↔ d < p ^ 2 := by
+  rw [Real.exp_lt_exp, div_lt_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 2),
+    mul_lt_mul_iff_left₀ hs, neg_lt_neg_iff]
+  norm_cast
+
+/-- Taking `d = p` in the exponential comparison gives `exp(-p²s/2) < exp(-ps/2)` for
+`p ≥ 2` and a positive real parameter `s`. -/
+theorem exp_neg_order_sq_lt_exp_neg_order_of_ge_two {p : ℕ} (hp : 2 ≤ p)
     {σsq : ℝ} (hσ : 0 < σsq) :
     Real.exp (-((p : ℝ) ^ 2) * σsq / 2) < Real.exp (-(p : ℝ) * σsq / 2) := by
-  apply Real.exp_lt_exp.mpr
-  have hp_real : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
-  have hp_sq : (p : ℝ) < (p : ℝ) ^ 2 := by nlinarith
+  apply (exp_neg_order_sq_lt_exp_neg_sites_iff p p hσ).2
   nlinarith
 
 /-- **Full Spin-Basis Registration Annihilates All Nonzero MQC Orders:**
@@ -985,19 +929,13 @@ theorem pinch_annihilates_nonzero_mqc {N : ℕ}
 
 end MultipleQuantumCoherence
 
-/-! ## Section 4: Spine Integration (`EchoRecord` + `TripodRecord`) & Epistemic Boundary -/
+/-! ## Consequences involving `EchoRecord` and `TripodRecord` -/
 
 section SpineBridge
 
-/-- **MRI `T₂` Echo–Record–Heat Interlock (Uniting `MRIEcho` with `EchoRecord`):**
-For any recording coupling `θ ∈ [0, π / 4]` of a spin coherence `|+⟩⟨+|` to an environment/pointer
-bath (`γ = cos(2θ)`), simultaneously:
-1. **No single-spin unitary refocusing pulse `V ∈ U(2)`** can lift the echo fidelity above
-   `cos²(θ) = (1 + cos(2θ)) / 2`, which drops strictly from `1` (`θ = 0`) to `1 / 2` (`θ = π / 4`);
-2. Any Landauer reset of the environment pointer dissipates at least
-   `k_B T ln 2 · h₂(sin² θ)` of heat, strictly rising from `0` to `k_B T ln 2`.
-By contrast, static `T₂*` dephasing (`cpmg_restores_every_spin_density`) has zero entropy increase
-and recovers fidelity `1` identically. -/
+/-- For `0 ≤ θ ≤ π/4` and `γ = cos(2θ)`, every subsequent single-spin unitary gives
+plus-state overlap at most `cos² θ`. Any modeled reset from `partialRecordDist θ` to a point
+mass has heat at least `bath.kT * log 2` times the initial Shannon entropy in bits. -/
 theorem mri_t2_record_universal_tradeoff (bath : Landauer.ThermalBath)
     (θ : ℝ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ Real.pi / 4) :
     (∀ (V : Matrix (Fin 2) (Fin 2) ℂ) (_hV₁ : V * Vᴴ = 1) (hV₂ : Vᴴ * V = 1),
@@ -1016,21 +954,17 @@ theorem mri_t2_record_universal_tradeoff (bath : Landauer.ThermalBath)
     have h := Real.cos_two_mul θ
     linarith
   refine ⟨fun V hV₁ hV₂ => ?_, (EchoRecord.partialRecord_echo_and_heat_monotone_tradeoff bath).2.2 θ⟩
-  have hceil := universal_refocusing_fidelity_ceiling hcos_nn (Real.cos_le_one _) hV₁ hV₂
+  have hceil := plusState_overlap_le_of_unitary_after_dephasing hcos_nn (Real.cos_le_one _) hV₁ hV₂
   rwa [hcos_id] at hceil
 
-/-- **Tensor Order `3` Bridge (`MRIEcho` ↔ `TripodRecord`) — Algebraic Match Only (`CONJECTURE`):**
-Pairs the proved spin-operator lower bound (`|p| = 3` MQC certifies `3 ≤ flippedSpinCount r c ≤ N`)
-with the proved uniqueness of `k = 3` in `TripodRecord.computation_singles_out_three`
-(`2 k² / (k² - 1) = 9/4 ↔ k = 3`). Identifying 3-spin MQC tensor order physically with the trilinear
-matrix-multiplication tripod is a **CONJECTURE**, not a theorem. -/
-theorem tqc_tensor_order_and_tripod_three {N : ℕ}
-    (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N)
-    (hnonzero : ρ r c ≠ 0) (htqc : (coherenceOrder r c).natAbs = 3) :
+/-- Absolute coherence order three implies at least three differing sites. Independently,
+among natural `k ≥ 2`, the displayed ratio equals `9/4` exactly when `k = 3`. -/
+theorem tqc_differing_sites_and_ratio_eq_nine_fourths {N : ℕ}
+    (r c : SpinConfig N) (htqc : (coherenceOrder r c).natAbs = 3) :
     3 ≤ flippedSpinCount r c ∧ 3 ≤ N ∧
     (∀ k : ℕ, 2 ≤ k → (2 * (k : ℝ) ^ 2 / ((k : ℝ) ^ 2 - 1) = 9 / 4 ↔ k = 3)) := by
-  refine ⟨(tqc_requires_three_correlated_spins ρ r c hnonzero htqc).1,
-    (tqc_requires_three_correlated_spins ρ r c hnonzero htqc).2, fun k hk => ?_⟩
+  obtain ⟨hsites, hN⟩ := tqc_requires_three_differing_spins r c htqc
+  refine ⟨hsites, hN, fun k hk => ?_⟩
   have hkr : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   have hk0 : (k : ℝ) ≠ 0 := by linarith
   have hk2 : (k : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
@@ -1039,6 +973,42 @@ theorem tqc_tensor_order_and_tripod_three {N : ℕ}
     field_simp [hk0, hk2]
   rw [← hratio]
   exact (TripodRecord.computation_singles_out_three hk).1
+
+private theorem mqc_order_le_differing_sitesOfEntry {N k : ℕ}
+    (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N)
+    (_hnonzero : ρ r c ≠ 0) (hord : (coherenceOrder r c).natAbs = k) :
+    k ≤ flippedSpinCount r c ∧ flippedSpinCount r c ≤ N :=
+  mqc_order_le_differing_sites r c hord
+
+@[deprecated mqc_order_le_differing_sites (since := "2026-12-11")]
+alias mqc_order_requires_tensor_order := mqc_order_le_differing_sitesOfEntry
+
+private theorem tqc_requires_three_differing_spinsOfEntry {N : ℕ}
+    (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N)
+    (hnonzero : ρ r c ≠ 0) (htqc : (coherenceOrder r c).natAbs = 3) :
+    3 ≤ flippedSpinCount r c ∧ 3 ≤ N := by
+  clear hnonzero
+  exact tqc_requires_three_differing_spins r c htqc
+
+@[deprecated tqc_requires_three_differing_spins (since := "2026-12-11")]
+alias tqc_requires_three_correlated_spins := tqc_requires_three_differing_spinsOfEntry
+
+@[deprecated pow_flippedSpinCount_le_pow_absOrder (since := "2026-12-11")]
+alias mqc_independent_dephasing_le_order_pow := pow_flippedSpinCount_le_pow_absOrder
+
+@[deprecated exp_neg_order_sq_lt_exp_neg_order_of_ge_two (since := "2026-12-11")]
+alias mqc_collective_faster_than_independent_of_ge_two := exp_neg_order_sq_lt_exp_neg_order_of_ge_two
+
+private theorem tqc_differing_sites_and_ratio_eq_nine_fourthsOfEntry {N : ℕ}
+    (ρ : Matrix (SpinConfig N) (SpinConfig N) ℂ) (r c : SpinConfig N)
+    (hnonzero : ρ r c ≠ 0) (htqc : (coherenceOrder r c).natAbs = 3) :
+    3 ≤ flippedSpinCount r c ∧ 3 ≤ N ∧
+    (∀ k : ℕ, 2 ≤ k → (2 * (k : ℝ) ^ 2 / ((k : ℝ) ^ 2 - 1) = 9 / 4 ↔ k = 3)) := by
+  clear hnonzero
+  exact tqc_differing_sites_and_ratio_eq_nine_fourths r c htqc
+
+@[deprecated tqc_differing_sites_and_ratio_eq_nine_fourths (since := "2026-12-11")]
+alias tqc_tensor_order_and_tripod_three := tqc_differing_sites_and_ratio_eq_nine_fourthsOfEntry
 
 end SpineBridge
 
