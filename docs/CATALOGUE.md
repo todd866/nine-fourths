@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **644 files**, **15,953 theorems and lemmas**, **361,517 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **648 files**, **16,095 theorems and lemmas**, **364,009 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 321 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 428 files, 11,820 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 432 files, 11,962 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,12 +65,13 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (428 files, 11,820 theorems/lemmas, 267,945 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (432 files, 11,962 theorems/lemmas, 270,433 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
 - [`AlignmentArrow.lean`](../lean/mathlib/Unification/AlignmentArrow.lean) (35 theorems) — The Arrow of Time from Phase-Attracting Oscillators (Kuramoto Alignment) — This module formalizes how an arrow of time emerges at the oscillator cut when oscillators attract in phase.
 - [`AlignmentPoints.lean`](../lean/mathlib/Unification/AlignmentPoints.lean) (20 theorems) — Integrality at every prime and residue classes — Among rational numbers, the integers are exactly those with nonnegative valuation at every prime. This includes zero under the convention `padicValRat p 0 = 0`.
+- [`AlignmentRare.lean`](../lean/mathlib/Unification/AlignmentRare.lean) (37 theorems) — Upper density of prime-clock alignment — For fixed `c > 0`, the long-time upper density of `S_P(t) ≥ c n` is at most `2 exp(−c² n)`, where `n = π(P)`. All clocks align at `t = 0`.
 - [`Anchors/AreaTheoremGW150914.lean`](../lean/mathlib/Unification/Anchors/AreaTheoremGW150914.lean) (13 theorems) — LIGO black-hole masses against the horizon area and entropy formulas — Published gravitational-wave measurements enter as explicit rational intervals, as hypotheses. Data are never asserted as theorems.
 - [`Anchors/BellCHSH.lean`](../lean/mathlib/Unification/Anchors/BellCHSH.lean) (8 theorems) — CHSH comparisons using reported interval endpoints — Each interval lies above every finite separable record’s CHSH value and below the specified Bell-state value.
 - [`Anchors/CollisionalDecoherence.lean`](../lean/mathlib/Unification/Anchors/CollisionalDecoherence.lean) (9 theorems) — Pressure-dependent fringe visibility and two-state pinching — The fringe factor decreases strictly with pressure for `p₀ > 0`. The predicted visibility also decreases strictly when both `V₀ > 0` and `p₀ > 0`.
@@ -415,6 +416,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Simultaneity.lean`](../lean/mathlib/Unification/Simultaneity.lean) (62 theorems) — Relativity of Simultaneity and the Absence of a Free Central Clock — Formalization of Einstein's relativity of simultaneity from the Lorentz transformation...
 - [`SliceVsContainerDelta.lean`](../lean/mathlib/Unification/SliceVsContainerDelta.lean) (40 theorems) — The Cosmological Delta: High-D Turbulence in 4D Spacetime (Container) vs. an ∞-D Whole Sliced in 4D (Slice) — This module proves three sharp mathematical separations between two ontologies:
 - [`SlowCombinations.lean`](../lean/mathlib/Unification/SlowCombinations.lean) (8 theorems) — Slow oscillator combinations — For 50 free oscillators with frequencies in `[0, 100]` cycles per unit time, some signed phase combination stays within one turn of its start on `[0, (2^50 − 1)/5000]`.
+- [`SmallCauseLateEffect.lean`](../lean/mathlib/Unification/SmallCauseLateEffect.lean) (26 theorems) — Late effects of a change in clock frequency — For each fixed `a ≠ 0`, arbitrarily small chosen shifts `ε ≠ 0` produce a cosine gap of `2` at arbitrarily late times.
 - [`SolenoidDensity.lean`](../lean/mathlib/Unification/SolenoidDensity.lean) (25 theorems) — The wound line is dense in the 2-solenoid — The 2-adic solenoid of `PrimeTorusBridges` is a tower of circles, one to each integer level, and level `k + 1` turns twice as fast as level `k`.
 - [`SpaceTimeSplit.lean`](../lean/mathlib/Unification/SpaceTimeSplit.lean) (52 theorems) — Packing versus unfolding: three spatial arms against one time arm — The whole is infinite-dimensional. Packed into three spatial dimensions, it concentrates and becomes locatable and lawful.
 - [`Spine/AffineRecursion.lean`](../lean/mathlib/Unification/Spine/AffineRecursion.lean) (6 theorems) — Affine Recursions on ℝ: Fixed Points, Closed Forms, and Convergence — General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
@@ -443,10 +445,12 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThermalTraceRigidity.lean`](../lean/mathlib/Unification/ThermalTraceRigidity.lean) (11 theorems) — Integer trace weights and the charge lattice — The input is the real positive-type Gram kernel of signed charge multiplicities.
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (8 theorems) — Threshold records — There is no "noise" in a biological system. What an analyst calls noise is the variation a particular registration discards ("noise is registration residue").
+- [`TimeEquidistributed.lean`](../lean/mathlib/Unification/TimeEquidistributed.lean) (33 theorems) — Equidistribution on finite prime tori — For each cutoff `P`, the time average of every continuous observable of the prime phases converges to its integral under the product Haar law.
 - [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (127 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
 - [`TimeInfiniteD.lean`](../lean/mathlib/Unification/TimeInfiniteD.lean) (32 theorems) — The prime flow and first visits to the opposite phase — Finite-support characters separate points of the product of all prime circles.
 - [`TimeLineFourth.lean`](../lean/mathlib/Unification/TimeLineFourth.lean) (39 theorems) — The fourth moment of the prime reading — For fixed `P` and `n = π(P)`, the time average of `S_P(t)^4` tends to `3(n/2)² − 3n/8`, where `S_P(t)` is the sum of `cos(t log p)` over primes `p ≤ P`.
 - [`TimeLineHull.lean`](../lean/mathlib/Unification/TimeLineHull.lean) (29 theorems) — A line through the prime clocks — For each fixed cutoff `P`, the long-time average of the square of the finite cosine sum `S_P(t) = ∑_{p ≤ P, p prime} cos(t log p)` tends to `π(P)/2`.
+- [`TimeLineMoments.lean`](../lean/mathlib/Unification/TimeLineMoments.lean) (46 theorems) — Every moment of the prime reading — The time average of `S_P(t) ^ k` converges for every `k`.
 - [`TimeRecordMobius.lean`](../lean/mathlib/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
 - [`TimeRecordWeights.lean`](../lean/mathlib/Unification/TimeRecordWeights.lean) (16 theorems) — Connected weights of time records with finite energy degeneracies — A state of the positive bare ladder has energy log k. A sector with shift log m gives label n = m k.
 - [`TorusArithmeticShells.lean`](../lean/mathlib/Unification/TorusArithmeticShells.lean) (11 theorems) — Arithmetic shells of the centered torus Laplacian — The centered Fourier basis labels the spectrum by squared lengths of lattice vectors.
@@ -532,7 +536,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,967 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,971 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
