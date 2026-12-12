@@ -1492,16 +1492,18 @@ variable {ι β M : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [Decidable
   [Fintype M] [DecidableEq M]
 
 /-- Shannon entropy of a finite distribution measured in **bits**: `H₂(p) = H(p) / ln 2`. -/
-def shannonEntropyBits {α : Type*} [Fintype α] (p : Landauer.ProbDist α) : ℝ :=
-  Landauer.shannonEntropy p / Real.log 2
+abbrev shannonEntropyBits {α : Type*} [Fintype α] (p : Landauer.ProbDist α) : ℝ :=
+  delta% Landauer.shannonEntropyBits p
+
+/-- `shannonEntropyBits p` equals the entropy in bits defined in `Landauer`. -/
+theorem shannonEntropyBits_eq_landauer {α : Type*} [Fintype α] (p : Landauer.ProbDist α) :
+    shannonEntropyBits p = Landauer.shannonEntropyBits p := rfl
 
 /-- Bit-to-nat identity: `k_B T ln 2 · H₂(p) = k_B T · H(p)`. -/
 theorem landauer_mul_shannonEntropyBits {α : Type*} [Fintype α]
     (bath : Landauer.ThermalBath) (p : Landauer.ProbDist α) :
     bath.kT * Real.log 2 * shannonEntropyBits p = bath.kT * Landauer.shannonEntropy p := by
-  have hlogNe : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
-  unfold shannonEntropyBits
-  field_simp [hlogNe]
+  exact Landauer.landauer_mul_shannonEntropyBits bath p
 
 /-- The label entropy in bits never exceeds `log₂ |β|`: `H₂(p) ≤ log₂ k`. -/
 theorem shannonEntropyBits_le_logb_card {α : Type*} [Fintype α] (p : Landauer.ProbDist α) :
@@ -2227,6 +2229,7 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.vonNeumann_pinch_eq_iff
 #print axioms Unification.MeasurementAsErasure.vonNeumann_pinch_gt_iff
 #print axioms Unification.MeasurementAsErasure.erasure_content_of_pinching
+#print axioms Unification.MeasurementAsErasure.shannonEntropyBits_eq_landauer
 #print axioms Unification.MeasurementAsErasure.landauer_mul_shannonEntropyBits
 #print axioms Unification.MeasurementAsErasure.shannonEntropyBits_le_logb_card
 #print axioms Unification.MeasurementAsErasure.blockRecord_average_heat_ge

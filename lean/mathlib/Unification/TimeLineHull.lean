@@ -187,7 +187,8 @@ theorem tendsto_timeAvg_cos (w : ℝ) :
     T⁻¹ * (|Real.sin (w * T)| / |w|) ≤ T⁻¹ * ((1:ℝ) / |w|) := by gcongr
     _ = ((1:ℝ) / |w|) * T⁻¹ := by ring
 
-/-- For prime labels distinct on `s`, a coefficient nonzero on `s` gives a nonzero log sum. -/
+/-- For distinct prime labels on `s` and integer coefficients, at least one nonzero on `s`,
+the weighted sum of the logarithms is nonzero. -/
 theorem primeCombination_ne_zero_of_injOn {ι : Type*} (p : ι → ℕ) (s : Finset ι)
     (hp : Set.InjOn p (s : Set ι)) (hprime : ∀ i ∈ s, (p i).Prime) (k : ι → ℤ) (hk : ∃ i ∈ s, k i ≠ 0) :
     ∑ i ∈ s, k i * Real.log (p i) ≠ 0 := by
@@ -271,7 +272,7 @@ theorem line_returns_only_at_zero {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq
   rw [← ha, ← hb]
   ring
 
-/-- **DEFINITION**. Two clocks with prime periods `p` and `q`. -/
+/-- **DEFINITION**. Two periods `p` and `q`. -/
 def twoPeriods (p q : ℕ) : Fin 2 → ℕ := fun i => if i = 0 then p else q
 
 /-- Two logarithmic frequencies indexed by the labels `p` and `q`. -/

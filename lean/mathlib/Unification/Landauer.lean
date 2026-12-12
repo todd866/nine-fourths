@@ -190,6 +190,10 @@ variable {Ω Ω₁ Ω₂ : Type*} [Fintype Ω] [Fintype Ω₁] [Fintype Ω₂]
 noncomputable def shannonEntropy (p : ProbDist Ω) : ℝ :=
   ∑ ω : Ω, Real.negMulLog (p.prob ω)
 
+/-- Entropy in bits of a finite distribution, obtained by dividing its entropy in nats by `ln 2`. -/
+noncomputable def shannonEntropyBits (p : ProbDist Ω) : ℝ :=
+  shannonEntropy p / Real.log 2
+
 /-- Explicit negative-sum formula `S(p) = - ∑ ω, p(ω) log p(ω)`. -/
 theorem shannonEntropy_eq_neg_sum (p : ProbDist Ω) :
     shannonEntropy p = - ∑ ω : Ω, p.prob ω * Real.log (p.prob ω) := by
@@ -400,6 +404,13 @@ noncomputable def entropyChange (bath : ThermalBath) (Q : ℝ) : ℝ :=
   Q / bath.T
 
 end ThermalBath
+
+/-- Multiplying entropy in bits by `kT * ln 2` gives `kT` times the entropy in nats. -/
+theorem landauer_mul_shannonEntropyBits {α : Type*} [Fintype α]
+    (bath : ThermalBath) (p : ProbDist α) :
+    bath.kT * Real.log 2 * shannonEntropyBits p = bath.kT * shannonEntropy p := by
+  unfold shannonEntropyBits
+  field_simp [(Real.log_pos one_lt_two).ne']
 
 /-- A thermodynamic transition of a finite memory `Ω` from `initial` to `final`,
     delivering heat `heat` (`Q`) to a single thermal bath `bath`.
@@ -718,6 +729,7 @@ end Unification.Landauer
 #print axioms Unification.Landauer.shannonEntropy_uniformBits
 #print axioms Unification.Landauer.shannonEntropy_copyDist
 #print axioms Unification.Landauer.shannonEntropy_prod_pointMass
+#print axioms Unification.Landauer.landauer_mul_shannonEntropyBits
 #print axioms Unification.Landauer.ThermalBath.kT_pos
 #print axioms Unification.Landauer.heat_ge_of_second_law
 #print axioms Unification.Landauer.heat_ge_k_mul_T_mul_entropy_drop

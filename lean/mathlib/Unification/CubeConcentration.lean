@@ -14,8 +14,8 @@ bounds from below the fraction on which `f` is not small.
 not vanish in square average (`E f² ≠ 0`), the fraction of cube points with `|f x| ≥ t √(E f²)`
 is at most `9^d / t⁴` for `t > 0` (`tail_le`), and for `0 ≤ θ < 1` the fraction of points with
 `f x² > θ E f²` is at least `(1 - θ)² / 9^d` (`anticoncentration`). The fraction is `E` of the
-indicator. For a Rademacher sum `Σ bᵢ xᵢ` with `Σ bᵢ² = 1` the tail is at most `3 / t⁴`
-(`rademacher_tail`).
+indicator. For a Rademacher sum `Z = Σ bᵢ xᵢ` with `Σ bᵢ² = 1` and `t > 0`, the fraction of
+points with `|Z| ≥ t` is at most `3 / t⁴` (`rademacher_tail`).
 
 The fourth-moment bound follows `hypercontractive_four`: inflating each level-`S` coefficient of
 `f` by `√3^|S|` gives a function `g` with `T_{1/√3} g = f`, so `E f⁴ ≤ E[g²]²`, and Plancherel
@@ -226,8 +226,8 @@ theorem anticoncentration {f : (ι → Bool) → ℝ} {d : ℕ} (hd : DegreeAtMo
   exact le_of_mul_le_mul_right h2 (pow_pos hM₂p 2)
 
 /-- **THEOREM**. For a Rademacher sum `Z = Σ bᵢ xᵢ` with `Σ bᵢ² = 1` and `t > 0`, the fraction of
-cube points with `|Z| ≥ t` is at most `3 / t⁴`. The constant is the exact one,
-`E Z⁴ = 3σ₂² - 2σ₄ ≤ 3`; the degree-one bound `tail_le` gives `9 / t⁴`. -/
+cube points with `|Z| ≥ t` is at most `3 / t⁴`. The constant `3` follows from the exact
+fourth-moment formula `E Z⁴ = 3 - 2σ₄`, where `σ₄ = Σ bᵢ⁴ ≥ 0`. -/
 theorem rademacher_tail (b : ι → ℝ) (hb : pow_sum b 2 = 1) {t : ℝ} (ht : 0 < t) :
     E (fun x => if t ≤ |radSum b x| then (1 : ℝ) else 0) ≤ 3 / t ^ 4 := by
   have h2 : E (fun x => radSum b x ^ 2) = 1 := by rw [E_radSum_pow_two, hb]

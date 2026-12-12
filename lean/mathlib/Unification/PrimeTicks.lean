@@ -190,8 +190,8 @@ theorem composite_has_small_factor {n : ℕ} (hn : 2 ≤ n) (h : ¬ n.Prime) :
   refine ⟨n.minFac, Nat.minFac_prime (by omega), ?_, Nat.minFac_dvd n⟩
   simpa [pow_two] using Nat.minFac_sq_le_self (by omega : 0 < n) h
 
-/-- **THEOREM**. For `n ≥ 2`, primality is settled by the clocks `p` with `p * p ≤ n`: `n` is
-prime exactly when none of those clocks is at zero. -/
+/-- **THEOREM**. For `n ≥ 2`, `n` is prime exactly when none of the prime clocks `p`
+with `p² ≤ n` is at zero. -/
 theorem prime_iff_small_clocks {n : ℕ} (hn : 2 ≤ n) :
     n.Prime ↔ ∀ p, p.Prime → p * p ≤ n → ¬ p ∣ n := by
   constructor
