@@ -50,6 +50,9 @@ import Unification.ShearPrimeRecord
 import Unification.TorusArithmeticShells
 import Unification.TorusShellTransfer
 import Unification.TorusMatchedTransfer
+import Unification.KineticFold
+import Unification.ShearClosure
+import Unification.FourierBudget
 import Unification.AdvectedEulerSensor
 import Unification.ClockScaleComposition
 import Unification.ShearClockGenerator
