@@ -37,27 +37,32 @@ as hypotheses. Data are never asserted as theorems.
   bound. The abstract does not quote the final mass, so no area comparison
   for GW250114 is made.
 
-The hubs are `Unification.BlackHole` and `Unification.KerrNewman`. In natural
-units `G = c = 1`, with masses in solar masses, the Schwarzschild horizon area
-is `A(M) = 16 π M²` (`horizonArea_natural`), the Bekenstein–Hawking entropy is
-`A/4` (`bhEntropy_natural_eq_area_div_four`) and the bit capacity is `S / ln 2`
-(`bhBits_natural`). The Kerr–Newman area `knArea` at charge `0` and spin length
-`a = χ M` is `kerrArea M χ` below, with closed form `8 π M² (1 + √(1 − χ²))`
-(`kerrArea_closed_form`).
+The hubs `Unification.BlackHole` and `Unification.KerrNewman` use natural units
+`G = c = ħ = k_B = 1` here. The Schwarzschild formulas give `A(M) = 16 π M²`
+(`horizonArea_natural`), `S = A/4` (`bhEntropy_natural_eq_area_div_four`) and
+bit capacity `S / ln 2` (`bhBits_natural`). At charge zero and spin length
+`a = χ M`, the Kerr area is `8 π M² (1 + √(1 − χ²))` for `M > 0` and
+`0 ≤ χ ≤ 1` (`kerrArea_closed_form`).
+
+The quoted solar-mass values represent masses rescaled by a common factor.
+At fixed dimensionless spins, multiplying all masses by the same positive factor
+multiplies each area, entropy and bit capacity by its square, preserving the
+comparisons. No conversion from solar to Planck masses is formalised here, so
+these comparisons give no absolute physical entropies or bit counts.
 
 **One BRIDGE.** `gw250114_initial_pos`: a mass at or above the measured GW250114
 lower bound has positive area and entropy. The hub theorems `horizonArea_pos`
 and `bhEntropy_pos` take positivity as their hypothesis, and the measured lower
 bound discharges it. The hub uses only the sign of the mass, not the bound.
 
-**CONDITIONAL.** Each of the following assumes the measured boxes as
+**CONDITIONAL.** The comparisons below take measurement bounds as
 hypotheses, and no hub theorem consumes them. `horizonArea_natural`,
 `bhEntropy_natural_eq_area_div_four`, `bhBits_natural` are unconditional
 formulas and `KerrNewman.knArea` a definition. The boxes enter only in the
-arithmetic after they are applied. The two progenitor masses range over their full measured
-boxes. The remnant mass needs only its measured lower endpoint `58 M⊙`; the
-upper endpoint is not a hypothesis, and `mfHi` is kept as a datum for the
-reader.
+arithmetic after they are applied. In the GW150914 comparisons (1 and 2),
+the two progenitor masses range over their full measured boxes. The remnant
+mass needs only its measured lower endpoint `58 M⊙`. The upper endpoint
+`mfHi` is kept as a datum for the reader.
 
 1. `area_sum_lt_remnant_over_box`, `entropy_sum_lt_remnant_over_box`,
    `bits_sum_lt_remnant_over_box`: the remnant's Schwarzschild area, entropy
@@ -70,10 +75,10 @@ reader.
    `[0.60, 0.72]`, and only the upper endpoint `0.72` does work in the
    inequality. The lower endpoint `0.60` is used only to know that the spin is
    nonnegative.
-3. `gw250114_kerr_areas_near_schwarzschild`: a Kerr area with the measured
-   GW250114 spin bound `χ ≤ 0.26` lies within two percent of the Schwarzschild
-   area. The hub's area enters through the lemmas `kerrArea_spin_floor` and
-   `kerrArea_le_schwarzschild` of this file.
+3. `gw250114_kerr_areas_near_schwarzschild` uses the GW250114 spin bound.
+   For `M > 0` and `0 ≤ χ ≤ 0.26`, the Kerr area lies between 98% and 100%
+   of the Schwarzschild area at the same mass. The proof uses
+   `kerrArea_spin_floor` and `kerrArea_le_schwarzschild`.
 
 **ILLUSTRATION.** `mass_decreases_at_center` and
 `kerr_area_fails_beyond_measured_spin` evaluate constants. The second places
@@ -204,9 +209,9 @@ def chiFHi : ℚ := 0.72
 /-- GW250114 progenitor spin magnitudes, upper endpoint: `χ₁,₂ ≤ 0.26`. -/
 def gw250114ChiHi : ℚ := 0.26
 
-/-- Kerr horizon area as a function of mass `M` and dimensionless spin `χ = a/M`,
-in natural units (`G = c = 1`, masses in solar masses): the Kerr–Newman area
-`Unification.KerrNewman.knArea` at charge `0` and spin length `a = χ M`. -/
+/-- Kerr horizon area in natural units, given by `Unification.KerrNewman.knArea`
+at charge zero and spin length `a = χ M`. The comparisons use a common mass
+scale and keep the dimensionless spin `χ` fixed under rescaling. -/
 noncomputable def kerrArea (M χ : ℝ) : ℝ :=
   Unification.KerrNewman.knArea naturalUnits M (χ * M) 0
 
@@ -226,8 +231,8 @@ theorem kerrArea_closed_form {M χ : ℝ} (hM : 0 < M) (hχ0 : 0 ≤ χ) (hχ1 :
   set s := Real.sqrt (1 - χ ^ 2)
   linear_combination (4 * Real.pi * M ^ 2) * hs
 
-/-- The Kerr area never exceeds the Schwarzschild area of the same mass:
-spin only shrinks the horizon. -/
+/-- For `M > 0` and `0 ≤ χ ≤ 1`, the Kerr area is at most the Schwarzschild
+area of the same mass. -/
 theorem kerrArea_le_schwarzschild {M χ : ℝ} (hM : 0 < M) (hχ0 : 0 ≤ χ) (hχ1 : χ ≤ 1) :
     kerrArea M χ ≤ horizonArea naturalUnits M := by
   rw [kerrArea_closed_form hM hχ0 hχ1, horizonArea_natural]
@@ -236,7 +241,7 @@ theorem kerrArea_le_schwarzschild {M χ : ℝ} (hM : 0 < M) (hχ0 : 0 ≤ χ) (h
     rwa [Real.sqrt_one] at h
   nlinarith [mul_nonneg (mul_nonneg Real.pi_pos.le (sq_nonneg M)) (sub_nonneg.mpr hs)]
 
-/-- Spin floor: if the spin is at most `c ≤ 1`, the Kerr area is at least
+/-- For `M > 0` and `0 ≤ χ ≤ c ≤ 1`, the Kerr area is at least
 `8 π M² (1 + √(1 − c²))`. -/
 theorem kerrArea_spin_floor {M χ c : ℝ} (hM : 0 < M) (hχ0 : 0 ≤ χ) (hχc : χ ≤ c)
     (hc1 : c ≤ 1) :
@@ -328,11 +333,10 @@ theorem kerr_area_fails_beyond_measured_spin :
   nlinarith [mul_nonneg hπ.le (sub_nonneg.mpr hup),
     Real.sqrt_nonneg (1 - (0.77 : ℝ) ^ 2)]
 
-/-- CONDITIONAL. A Kerr area with the measured GW250114 spin bound `χ ≤ 0.26`
-lies within two percent of its Schwarzschild value. Hub definition:
-`KerrNewman.knArea`, which consumes no datum. It
-enters through `kerrArea_spin_floor` and `kerrArea_le_schwarzschild`, which are
-lemmas of this file. The spin bound matters through its upper endpoint. -/
+/-- CONDITIONAL. For `m > 0` and `0 ≤ χ ≤ 0.26`, the Kerr area lies between
+98% and 100% of the Schwarzschild area at mass `m`. The GW250114 upper spin
+bound enters through `kerrArea_spin_floor`. The upper area bound follows from
+`kerrArea_le_schwarzschild`. -/
 theorem gw250114_kerr_areas_near_schwarzschild {m χ : ℝ} (hm : 0 < m)
     (hχ0 : 0 ≤ χ) (hχ : χ ≤ (gw250114ChiHi : ℝ)) :
     0.98 * horizonArea naturalUnits m ≤ kerrArea m χ ∧
@@ -351,10 +355,11 @@ theorem gw250114_kerr_areas_near_schwarzschild {m χ : ℝ} (hm : 0 < m)
       (sub_nonneg.mpr hs), mul_nonneg Real.pi_pos.le (sq_nonneg m)]
   · exact kerrArea_le_schwarzschild hm hχ0 (by linarith)
 
-/-- CONDITIONAL. Kerr entropy over the measured mass boxes: the Kerr–Newman
-entropy (`knEntropy = η A k_B`, natural units `η = 1/4`, `k_B = 1`) strictly
-increases. Hub definition: `knEntropy`. The theorem it builds on is the
-CONDITIONAL `kerr_area_sum_lt_remnant_over_box` of this file. -/
+/-- CONDITIONAL. Assume the GW150914 progenitor mass boxes, remnant mass
+at least `58 M⊙`, both progenitor spins in `[0, 1]` and remnant spin in
+`[0.60, 0.72]`. The remnant's Kerr entropy strictly exceeds the sum of the
+progenitors' entropies. This follows from `kerr_area_sum_lt_remnant_over_box`
+and the definition `knEntropy = η A k_B`. -/
 theorem kerr_entropy_sum_lt_remnant_over_box {m1 m2 mf χ1 χ2 χf : ℝ}
     (h1lo : (m1Lo : ℝ) ≤ m1) (h1hi : m1 ≤ (m1Hi : ℝ))
     (h2lo : (m2Lo : ℝ) ≤ m2) (h2hi : m2 ≤ (m2Hi : ℝ))

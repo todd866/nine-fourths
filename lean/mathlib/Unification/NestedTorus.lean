@@ -5,12 +5,14 @@ import Mathlib.Topology.Instances.AddCircle.Defs
 /-!
 # Nested clocks on a torus
 
-A clock counts turns modulo one. In a layer with rationally independent frequencies,
-time averages forget the starting phase. Nesting layers allows an integer combination
-of clocks to hold a fixed phase. Each independent lock removes one direction of motion.
-The frequencies choose the subtorus through zero. The starting phases choose its translate
-and the motion keeps those lock phases for all time. Building up unbounded dimension needs
-new independent clocks at successive stages. Keeping a phase record needs a lock.
+**Unproved bridge.** For rationally independent frequencies, limiting continuous-time
+averages of continuous observables are independent of the starting phase.
+
+A clock counts turns modulo one. Each independent integer relation between frequencies
+removes one direction of motion. Such a relation is a lock. The orbit from zero stays
+in the subtorus defined by the locks, and the starting phase selects its translate.
+A nontrivial integer-linear phase reading is conserved for all time exactly when
+its coefficients form a nonzero lock.
 
 **BRIDGE** (Kronecker–Weyl). A continuous linear flow fills its orbit closure uniformly.
 From zero the closure is the subtorus cut out by all integer locks, of dimension equal
@@ -31,9 +33,10 @@ chosen set of locks contributing to its identity.
 **THEOREM**. The rational span of the integer locks is the kernel of the frequency map.
 Its dimension plus the frequency rank counts all clocks. An independent layer has full
 rank and zero lock lattice, including every finite family of distinct prime logarithms.
-For two independent layers the rank loss is the dimension of their shared span. Counting
-an arbitrary independent subset of the relations would only bound that loss. For any
-finite tower the losses add when each layer is compared with the span of all earlier ones.
+For two internally independent layers the rank loss is the dimension of their shared span.
+Counting an arbitrary independent subset of the relations would only bound that loss. For any
+finite tower in which each layer is internally rationally independent, the losses add
+when each layer is compared with the span of all earlier ones.
 Lock phases are conserved on the circle and distinguish the subtori through zero.
 
 The proofs use `Fintype.linearCombination`, `IsLocalization.exist_integer_multiples_of_finite`,
