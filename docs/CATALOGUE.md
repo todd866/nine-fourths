@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **641 files**, **15,888 theorems and lemmas**, **360,566 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **641 files**, **15,888 theorems and lemmas**, **360,570 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (425 files, 11,755 theorems/lemmas, 266,997 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (425 files, 11,755 theorems/lemmas, 267,001 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -118,7 +118,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
-- [`CellBio/Motors/CiliaHopf.lean`](../lean/mathlib/Unification/CellBio/Motors/CiliaHopf.lean) (23 theorems) — Eukaryotic Cilia: Dynein Sliding-Control Hopf Instability — **Tier A** — standard biophysics (reduced two-variable axonemal dynein sliding-control oscillator, cf. Camalet, Jülicher & Prost 1999, *Phys. Rev.
+- [`CellBio/Motors/CiliaHopf.lean`](../lean/mathlib/Unification/CellBio/Motors/CiliaHopf.lean) (23 theorems) — Jacobian Signs and Hopf Conditions for Ciliary Sliding Control — **Tier A** — The reduced two-variable dynein system has a transverse trace crossing with positive determinant under the dynamic-recovery...
 - [`CellBio/Motors/ConformationalSpread.lean`](../lean/mathlib/Unification/CellBio/Motors/ConformationalSpread.lean) (34 theorems) — CW/CCW Switching as Conformational Spread on the C-Ring — **Tier A** — standard statistical mechanics and biophysics (1D periodic Ising / conformational spread model of the bacterial flagellar switch complex)...
 - [`CellBio/Motors/Cooption.lean`](../lean/mathlib/Unification/CellBio/Motors/Cooption.lean) (4 theorems) — Stepwise Co-Option Reachability on Subset Assembly Graphs — **Tier A** — elementary finite graph reachability (exaptation / co-option assembly pathways for multi-part molecular machines; cf.
 - [`CellBio/Motors/Energetics.lean`](../lean/mathlib/Unification/CellBio/Motors/Energetics.lean) (15 theorems) — Energetics of Rotary Molecular Motors (Bacterial Flagellar Motor & Archaellum) — **Tier A** — standard equilibrium and nonequilibrium biophysics, upstreamable, no programme ontology.

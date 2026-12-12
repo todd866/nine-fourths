@@ -13,12 +13,12 @@ Every Lean theorem is proved with zero `sorry`, zero `native_decide`, and only t
 | Module | Tier | Reused modules | Core mathematical content |
 | --- | --- | --- | --- |
 | `Unification.CellBio.Motors.Energetics` | A | `Unification.Landauer`, `Unification.GibbsClausius` | Second Law efficiency bound, stall-torque equality, and implied stoichiometry lower bounds for ion-driven bacterial flagellar motors and ATP-driven archaella |
-| `Unification.CellBio.Motors.TorqueSpeed` | A | Mathlib calculus & `Real.sqrt` | Two-step stator mechanochemical cycle, exact torque–speed inversion, two-regime plateau/kinetic-fall separation, closed-form knee speed, and power maximum |
-| `Unification.CellBio.Motors.StatorRecruitment` | A | `Unification.Spine.MarkovChain` | Load-dependent catch-bond stator adsorption, high-load saturation, and slip-bond contrast |
-| `Unification.CellBio.Motors.ConformationalSpread` | A | `Unification.WriteFluctuation` (`gibbs`), `Unification.GibbsClausius`, `ZMod N` ring geometry | Exact `2^N`-state C-ring Boltzmann switch, domain-wall threshold for coherent switching, exact fluctuation–dissipation Hill slope, and strict monotonicity of the 1D periodic Ising susceptibility in `N` and `J` |
-| `Unification.CellBio.Motors.KineticCycle` | A | Mathlib `SimpleGraph` | Finite reversible kinetic state diagrams, Wegscheider/Haldane cycle closure, Kolmogorov sufficiency, Schnakenberg entropy production, no-perpetual-motor theorem, and unicyclic stator current sign law |
-| `Unification.CellBio.Motors.HookRuler` | A | Mathlib `tsum` / geometric series | FliK stochastic molecular ruler, ruler-length lower bound, stochastic dominance, exact mean and variance, and narrowing with ruler stiffness |
-| `Unification.CellBio.Motors.CiliaHopf` | A | Mathlib `HasDerivAt` | Reduced two-variable dynein sliding-control oscillator, exact Jacobian, algebraic and transversality Hopf conditions at critical motor activity, named Hopf premise, and static-buckling counterexample |
+| `Unification.CellBio.Motors.TorqueSpeed` | A | Mathlib calculus & `Real.sqrt` | Two-step cycle, inversion at positive speed up to $\omega_{\max}$, slope comparisons with the secant and maximum power at the knee |
+| `Unification.CellBio.Motors.StatorRecruitment` | A | `Unification.Spine.MarkovChain` | Increasing catch-bond recruitment, saturation for `BellCatchBond` and a decreasing mean for the exponential slip bond |
+| `Unification.CellBio.Motors.ConformationalSpread` | A | `Unification.WriteFluctuation` (`gibbs`), `Unification.GibbsClausius`, `ZMod N` ring geometry | Zero-field equilibrium coherence bound, fluctuation–dissipation slope and separate monotonicity results for `isingRingHill` |
+| `Unification.CellBio.Motors.KineticCycle` | A | Mathlib `SimpleGraph` | Cycle closure, zero steady-state edge currents under connected cycle closure, and the sign of a given constant ring current |
+| `Unification.CellBio.Motors.HookRuler` | A | Mathlib `tsum` / geometric series | Ruler-length lower bound and stochastic dominance, with exact moments and stiffness effects for the constant post-threshold hazard of `StiffRuler` |
+| `Unification.CellBio.Motors.CiliaHopf` | A | Mathlib `HasDerivAt` | Jacobian signs, trace transversality, an abstract right-neighborhood implication and a comparison of the trace and determinant thresholds |
 | `Unification.CellBio.Motors.Cooption` | A | Mathlib `Relation.ReflTransGen` | Stepwise co-option reachability on subset assembly graphs and unreachability when only `∅` and the full set are viable |
 | `Unification.CellBio.Motors` | A | All submodules above | Aggregator module |
 
@@ -56,11 +56,11 @@ In `StatorCycle`, each mechanochemical step of angle $\delta > 0$ driven by free
 $$t_{\text{step}}(\tau) = \frac{1}{k_c} + \frac{\gamma\delta}{\tau_{\text{stall}} - \tau}, \qquad \tau(\omega) = \tau_{\text{stall}} - \frac{\gamma\omega_c\omega}{\omega_c - \omega}, \qquad \omega_c = \delta k_c.$$
 
 Proved in the model (`TorqueSpeed.lean`; cf. Chen & Berg 2000; Berry & Berg 1999; Berg 2003; Sowa et al. 2005):
-- Exact inversion between `speed` and `torque` (`torque_speed_inverse`, `speed_torque_inverse`).
-- At $\omega = 0$, torque equals the thermodynamic ceiling $\tau_{\text{stall}} = \Delta\mu/\delta$ (`torque_zero`); at $\tau = 0$, speed reaches $\omega_{\max} = \omega_c\tau_{\text{stall}} / (\tau_{\text{stall}} + \gamma\omega_c) < \omega_c$ (`torque_at_maxSpeed`, `maxSpeed_lt_kineticCeiling`), set by the kinetic rate limit $k_c$.
+- `speed (torque ω) = ω` for $0 < \omega \le \omega_{\max}$ (`speed_torque_inverse`), and `torque (speed τ) = τ` for $\tau < \tau_{\text{stall}}$ (`torque_speed_inverse`).
+- Separately, `torque_zero` gives $\tau(0) = \tau_{\text{stall}}$. With Lean’s division by zero, `speed (torque 0)` equals $\omega_c > 0$. Torque reaches zero at $\omega_{\max} = \omega_c\tau_{\text{stall}} / (\tau_{\text{stall}} + \gamma\omega_c) < \omega_c$ (`torque_at_maxSpeed`, `maxSpeed_lt_kineticCeiling`).
 - Closed-form knee speed
   $$\omega_{\text{knee}} = \omega_c \left(1 - \sqrt{\frac{\gamma\omega_c}{\tau_{\text{stall}} + \gamma\omega_c}}\right) \in (\omega_{\max}/2, \omega_{\max})$$
-  uniquely separates the low-speed plateau ($|d\tau/d\omega| < \tau_{\text{stall}}/\omega_{\max}$) from the high-speed kinetic drop ($|d\tau/d\omega| > \tau_{\text{stall}}/\omega_{\max}$) (`two_regime_knee`), and is also the unique strict global maximum of mechanical power $P(\omega) = \omega\tau(\omega)$ (`power_le_at_knee`, `power_lt_at_knee_of_ne`).
+  is the unique speed in $[0,\omega_{\max}]$ where the slope magnitude equals the secant magnitude $\tau_{\text{stall}}/\omega_{\max}$. It is smaller below the knee and larger above it (`two_regime_knee`). Power $P(\omega) = \omega\tau(\omega)$ has its unique maximum on this interval at the knee (`power_le_at_knee`, `power_lt_at_knee_of_ne`).
 
 ---
 
@@ -70,7 +70,7 @@ The flagellar motor dynamically recruits up to $N_{\max}$ stator units (at least
 
 - Under any catch-bond law (`StrictAnti kOff`), equilibrium bound stator count $N_{\text{eq}}(L) = N_{\max} k_{\text{on}} / (k_{\text{on}} + k_{\text{off}}(L))$ and high-load torque $\tau_{\text{eq}}(L) = \tau_1 N_{\text{eq}}(L)$ are strictly increasing in load $L$ (`eqStators_strictMono_of_catchBond`, `eqTorque_strictMono_of_catchBond`).
 - Under the exponential Bell catch bond $k_{\text{off}}(L) = k_{\text{off},0} e^{-\alpha L}$ ($\alpha > 0$), $N_{\text{eq}}(L) \to N_{\max}$ as $L \to \infty$ (`BellCatchBond.eqStators_tendsto_max`).
-- Conversely, under a slip bond $k_{\text{off}}(L) = k_{\text{off},0} e^{+\alpha L}$, bound stator count strictly decreases with load and vanishes as $L \to \infty$ (`slipBond_eqStators_strictAnti`, `slipBond_eqStators_tendsto_zero`).
+- For the exponential slip bond $k_{\text{off}}(L) = k_{\text{off},0} e^{+\alpha L}$ with $\alpha>0$, the equilibrium mean decreases strictly with load and tends to zero as $L \to \infty$ (`slipBond_eqStators_strictAnti`, `slipBond_eqStators_tendsto_zero`).
 
 ---
 
@@ -79,21 +79,21 @@ The flagellar motor dynamically recruits up to $N_{\max}$ stator units (at least
 The C-ring switch complex (`N` two-state protomers on `ZMod N`, $N \approx 34$ FliM subunits in *E. coli*) exhibits an effective Hill coefficient near 10 in response to CheY-P (Cluzel, Surette & Leibler 2000) explained by nearest-neighbour conformational spread (Duke, Le Novère & Bray 2001; Bai et al. 2010). Using the exact $2^N$-state Boltzmann distribution (`Unification.WriteFluctuation.gibbs`) for $\beta H(\sigma) = -J \sum_i s(\sigma_i) s(\sigma_{i+1}) - h \sum_i s(\sigma_i)$:
 
 - **Topological domain-wall floor (`domainWalls_ge_two_of_mixed`):** every mixed configuration on `ZMod N` carries at least 2 domain walls, paying at least $4J$ in coupling energy above `allCW` and `allCCW`.
-- **Coherent switching (`coherentProb_gt_of_coupling_gt`, `coherentProb_gt_half_above_threshold`):** at midpoint $h = 0$, $P(\text{coherent}) > 1 - \varepsilon$ whenever $J > ((N - 1)\ln 2 + \ln((1 - \varepsilon)/\varepsilon)) / 4$ (in particular $P(\text{coherent}) > 1/2$ for $J > (N - 1)\ln 2 / 4$).
+- **Equilibrium coherence (`coherentProb_gt_of_coupling_gt`, `coherentProb_gt_half_above_threshold`):** for $N \ge 1$, $0 < \varepsilon < 1$, $J \ge 0$ and $h = 0$, $P(\text{coherent}) > 1 - \varepsilon$ whenever $J > ((N - 1)\ln 2 + \ln((1 - \varepsilon)/\varepsilon)) / 4$ (in particular $P(\text{coherent}) > 1/2$ for $J > (N - 1)\ln 2 / 4$).
 - **Exact fluctuation–dissipation Hill slope (`hasDerivAt_meanCWFraction_zero`, `boltzmannHill_bounds`):** $2 \left.\frac{d}{dh}\langle f_{\text{CW}}\rangle\right|_{h=0} = \langle M^2 \rangle_{h=0} / N \in [N \cdot P(\text{coherent}), N]$.
-- **Closed-form susceptibility rising separately with $N$ and with $J$ (`isingRingHill_strictMono_N`, `isingRingHill_strictMono_J`, `isingRingHill_bounds`):** $\chi_N(J) = \frac{1 + \tanh J}{1 - \tanh J}\frac{1 - (\tanh J)^N}{1 + (\tanh J)^N}$ equals $1$ at $J = 0$, lies strictly in $(1, N)$ for $N \ge 2, J > 0$, and is strictly increasing separately in $N$ and in $J$. Its identification with `boltzmannHill` is not yet proved in Lean and is cross-checked numerically against exact $2^N$ Boltzmann summation in `rust/motor-check` for $N \le 10$ to $< 10^{-11}$.
+- **Closed-form susceptibility `isingRingHill` (`isingRingHill_strictMono_N`, `isingRingHill_strictMono_J`, `isingRingHill_bounds`):** $\chi_N(J) = \frac{1 + \tanh J}{1 - \tanh J}\frac{1 - (\tanh J)^N}{1 + (\tanh J)^N}$ equals $1$ at $J = 0$ for $N \ge 1$, lies strictly in $(1, N)$ for $N \ge 2, J > 0$, and increases strictly in $N$ for $J > 0$ and in $J \ge 0$ for $N \ge 2$. Its identification with `boltzmannHill` is not yet proved in Lean and is cross-checked numerically against exact $2^N$ Boltzmann summation in `rust/motor-check` for $N \le 10$ to $< 10^{-11}$.
 - **CheY-P field (`cheYField_strictMono`):** for $0 < K_{\text{CW}} < K_{\text{CCW}}$, the biasing field $h(c)$ is strictly increasing in CheY-P concentration $c \ge 0$.
 
 ---
 
-## 6. Kinetic-Cycle Closure and No Perpetual Motor (Tier A)
+## 6. Kinetic-Cycle Closure and Edge Currents (Tier A)
 
 In `KineticCycle.lean`, a stator mechanochemical cycle is represented as a finite reversible kinetic state diagram `MotorStateDiagram State` with microreversibility $k_{ij} > 0 \iff k_{ji} > 0$ (Schnakenberg 1976):
 
 - **Wegscheider/Haldane necessity (`wegscheider_of_detailedBalanced`):** detailed balance implies equal forward and backward rate products (`forwardProd w = backwardProd w`) and zero cycle affinity (`cycleAffinity w = 0`) on every closed walk.
 - **Kolmogorov sufficiency (`exists_detailedBalanced_of_cycleClosed`):** cycle closure on a connected finite reversible diagram guarantees existence of a strictly positive detailed-balanced distribution.
-- **No perpetual motor (`zero_net_flux_of_cycleClosed`):** via nonnegativity and zero-locus characterization of Schnakenberg entropy production (`entropyProduction_nonneg`, `entropyProduction_eq_zero_iff`), every positive steady state of a cycle-closed (zero-driving-force) motor has zero net current on every transition (`edgeFlux d π i j = 0`), forbidding perpetual rotation.
-- **Unicyclic stator sign law (`UnicyclicStator.ringCurrent_sign`):** for an $m$-state ($m \ge 3$) stator ring, steady-state net current $J$ has the exact sign of cycle affinity $\mathcal{A} = \sum_i \ln(k_i^+/k_i^-)$.
+- **Zero flux (`zero_net_flux_of_cycleClosed`)** holds at every positive steady state when the support graph is connected and all cycles are closed. Entropy production and all edge currents vanish. The motor interpretation is zero net rotation.
+- **Ring current (`UnicyclicStator.ringCurrent_sign`)** has the sign of $\mathcal{A} = \sum_i \ln(k_i^+/k_i^-)$ for $m \ge 3$ given `HasRingCurrent π J`. This hypothesis supplies positive weights carrying the same current $J$ on every edge, with no normalization requirement.
 
 The Rust checker `rust/motor-check` ingests state-diagram JSON files, extracts a fundamental cycle basis automatically (or audits explicit cycles), computes each cycle affinity in $k_B T$, and reports microreversibility or Wegscheider violations.
 
@@ -111,15 +111,15 @@ During *Salmonella* / *E. coli* flagellar assembly, the hook grows to a narrowly
 
 ---
 
-## 8. Eukaryotic Cilia: Dynein Sliding-Control Hopf Instability (Tier A)
+## 8. Jacobian Signs and Hopf Conditions for Ciliary Sliding Control (Tier A)
 
 In `CiliaHopf.lean`, a reduced two-variable axonemal sliding-control oscillator (`DyneinOscillator`) couples inter-doublet sliding displacement $x$ against passive elasticity $K$, viscous drag $\gamma$, and cubic stiffening $\beta$ to a delayed motor recovery force $f$ relaxing on timescale $\tau_0$ with coupling $c$ (cf. Camalet, Jülicher & Prost 1999):
 $$\dot{x} = \frac{(A - K)x - f - \beta x^3}{\gamma}, \qquad \dot{f} = \frac{c x - f}{\tau_0}, \qquad \gamma < c\tau_0.$$
 
 - **Unique quiescent equilibrium (`quiescent_eq_unique`):** $(0, 0)$ is the unique stationary point for all $A < K + c$.
-- **Exact Jacobian & Hopf conditions (`dyneinOscillator_hopfConditions`):** at critical dynein activity $A_c = K + \gamma/\tau_0 < K + c$, $\operatorname{tr} J(A_c) = 0$, $\det J(A_c) = (c\tau_0 - \gamma)/(\gamma\tau_0^2) > 0$ (critical beat frequency $\omega_c = \sqrt{\det J(A_c)} > 0$), transversality $(d/dA)\operatorname{tr} J(A_c) = 1/\gamma > 0$, stability for $A < A_c$, and instability for $A_c < A < K + c$.
-- **Named Hopf bifurcation premise (`HopfBifurcationTheorem`, `beating_above_critActivity`):** conditional on the planar supercritical Poincaré–Andronov–Hopf theorem, periodic beating bifurcates for $A \in (A_c, A_c + \varepsilon)$.
-- **Scope counterexample (`static_buckling_when_no_delayed_recovery`):** when $c\tau_0 \le \gamma$, $\det J$ vanishes at $A = K + c$ while $\operatorname{tr} J \le 0$ (static buckling precedes oscillation).
+- **Jacobian signs (`dyneinOscillator_hopfConditions`)** follow from a trace that crosses zero at $A_c = K + \gamma/\tau_0$ with derivative $1/\gamma>0$. The trace is negative below $A_c$ and positive above it. The determinant is positive for $A < K + c$, including at $A_c$. Oscillatory linear modes require $(\operatorname{tr} J)^2 < 4\det J$, which need not hold throughout $(A_c,K+c)$.
+- **Abstract premise (`hasBeatingOrbit_right_of_critActivity`)** applies the implication in `HopfBifurcationTheorem` at $A_c$ to obtain `H.HasBeatingOrbit A` for $A \in (A_c, A_c + \varepsilon)$ with some $\varepsilon > 0$. This predicate has no required connection to periodic ODE solutions.
+- **Threshold comparison (`det_zero_trace_nonpos_of_recovery_le_drag`)** covers $c\tau_0 \le \gamma$, where $K+c \le A_c$. At $K+c$ the determinant vanishes and the trace is nonpositive. When $c\tau_0 = \gamma$, both vanish at the same activity. Static buckling is a physical interpretation of the determinant threshold.
 
 ---
 
@@ -140,18 +140,18 @@ In `Cooption.lean`, assembly of an $n$-part machine (`Finset (Fin n)`) by single
 | Stall torque as zero-dissipation equality | `IonMotorCycle.stallTorque_eq_iff` | A | `PROVED` | Exact equivalence $\tau = \tau_{\text{stall}} \iff Q = 0$ |
 | Implied ion stoichiometry lower bound $n_{\min} \le n$ | `IonMotorCycle.minIonsPerRev_le` | A | `PROVED` | Audited in `rust/motor-check` |
 | Archaellum ATP efficiency & stoichiometry bounds | `AtpMotorCycle.efficiency_bound`, `AtpMotorCycle.minAtpPerRev_le` | A | `PROVED` | Analogous ATP-driven rotary cycle |
-| Two-regime torque–speed plateau, kinetic drop, closed-form knee, and power max | `StatorCycle.two_regime_knee`, `StatorCycle.power_le_at_knee`, `StatorCycle.power_lt_at_knee_of_ne` | A | `PROVED` | Proved in `StatorCycle` model (cf. Chen & Berg 2000) |
-| Catch-bond stator recruitment monotone in load & saturating; slip-bond decreases | `StatorAdsorption.eqStators_strictMono_of_catchBond`, `BellCatchBond.eqStators_tendsto_max`, `slipBond_eqStators_strictAnti` | A | `PROVED` | Reuses `Spine.MarkovChain.twoState_stationary_unique` |
-| C-ring coherent switching above coupling threshold | `coherentProb_gt_of_coupling_gt`, `coherentProb_gt_half_above_threshold` | A | `PROVED` | Exact $2^N$-state `WriteFluctuation.gibbs` distribution |
-| C-ring fluctuation–dissipation Hill slope bounds & closed-form $\chi_N(J)$ monotonicity in $N$ and $J$ separately | `hasDerivAt_meanCWFraction_zero`, `boltzmannHill_bounds`, `isingRingHill_strictMono_N`, `isingRingHill_strictMono_J` | A | `PROVED` | Exact $2^N$ derivative identity and bounds for `boltzmannHill`; separate monotonicity in $N$ and $J$ for closed-form `isingRingHill` |
+| Slope comparisons and maximum power at the knee | `StatorCycle.two_regime_knee`, `StatorCycle.power_le_at_knee`, `StatorCycle.power_lt_at_knee_of_ne` | A | `PROVED` | On $[0,\omega_{\max}]$ relative to the secant magnitude |
+| Increasing catch-bond recruitment and decreasing exponential slip-bond recruitment | `StatorAdsorption.eqStators_strictMono_of_catchBond`, `BellCatchBond.eqStators_tendsto_max`, `slipBond_eqStators_strictAnti` | A | `PROVED` | Saturation for the exponential `BellCatchBond` |
+| Equilibrium coherence probability above the coupling threshold | `coherentProb_gt_of_coupling_gt`, `coherentProb_gt_half_above_threshold` | A | `PROVED` | Zero field and nonnegative coupling |
+| Fluctuation–dissipation slope bounds and separate `isingRingHill` monotonicity | `hasDerivAt_meanCWFraction_zero`, `boltzmannHill_bounds`, `isingRingHill_strictMono_N`, `isingRingHill_strictMono_J` | A | `PROVED` | `isingRingHill` increases in $N$ for $J>0$ and in $J\ge 0$ for $N\ge 2$ |
 | Identification `isingRingHill N J = boltzmannHill N J` | *(numerical check in `rust/motor-check`, $N \le 10$)* | A | `NUMERICAL CHECK` | Cross-checked to $< 10^{-11}$ for $N \in \{2, 4, 6, 8, 10\}$; equality not yet proved in Lean |
-| Wegscheider/Haldane necessity & Kolmogorov sufficiency | `MotorStateDiagram.wegscheider_of_detailedBalanced`, `MotorStateDiagram.exists_detailedBalanced_of_cycleClosed` | A | `PROVED` | General finite reversible kinetic state diagrams |
-| No perpetual motor at zero driving force & unicyclic current sign law | `MotorStateDiagram.zero_net_flux_of_cycleClosed`, `UnicyclicStator.ringCurrent_sign` | A | `PROVED` | Via Schnakenberg entropy production |
-| Hook length bounded below by ruler length and narrows with stiffness | `StochasticRuler.termProb_eq_zero_of_lt`, `StiffRuler.rulerLen_le_meanLength`, `StiffRuler.varianceLength_strictAnti`, `StiffRuler.tailProb_strictAnti` | A | `PROVED` | Proved in discrete stochastic ruler model |
+| Wegscheider/Haldane necessity & Kolmogorov sufficiency | `MotorStateDiagram.wegscheider_of_detailedBalanced`, `MotorStateDiagram.exists_detailedBalanced_of_cycleClosed` | A | `PROVED` | Sufficiency assumes connected support |
+| Zero steady-state edge currents and a separate ring current sign law | `MotorStateDiagram.zero_net_flux_of_cycleClosed`, `UnicyclicStator.ringCurrent_sign` | A | `PROVED` | Connected support and cycle closure for zero flux, `HasRingCurrent π J` for the sign law |
+| Ruler-length lower bound and stiffness effects | `StochasticRuler.termProb_eq_zero_of_lt`, `StiffRuler.rulerLen_le_meanLength`, `StiffRuler.varianceLength_strictAnti`, `StiffRuler.tailProb_strictAnti` | A | `PROVED` | Variance and positive excess tails decrease with stiffness for `StiffRuler` |
 | Hook switch as measurement cut (continuous length $\to$ discrete export decision) | *(docs only)* | B | `THESIS` | Conceptual reading outside Tier-A Lean |
-| Dynein sliding-control Hopf algebraic & transversality conditions at $A_c$ | `DyneinOscillator.dyneinOscillator_hopfConditions` | A | `PROVED` | Proved in 2-variable `DyneinOscillator` (cf. Camalet, Jülicher & Prost 1999) |
-| Periodic ciliary beating above $A_c$ | `DyneinOscillator.beating_above_critActivity` | A | `CONDITIONAL` | Premise: `DyneinOscillator.HopfBifurcationTheorem` |
-| Static buckling without delayed recovery | `static_buckling_when_no_delayed_recovery` | A | `PROVED` | Scope counterexample ($c\tau_0 \le \gamma$) |
+| Jacobian signs and trace transversality at $A_c$ | `DyneinOscillator.dyneinOscillator_hopfConditions` | A | `PROVED` | $\gamma < c\tau_0$ |
+| Supplied predicate holds just above $A_c$ | `DyneinOscillator.hasBeatingOrbit_right_of_critActivity` | A | `CONDITIONAL` | Assumes the implication in `HopfBifurcationTheorem` |
+| Zero determinant and nonpositive trace at $K+c$ | `det_zero_trace_nonpos_of_recovery_le_drag` | A | `PROVED` | $c\tau_0 \le \gamma$ with $\gamma,\tau_0 > 0$ |
 | Stepwise co-option reachability & unreachability when only $\emptyset$ and the full set are viable | `cooption_reachable_all_parts_of_order`, `not_reachable_if_only_targetFn` | A | `PROVED` | Graph reachability on `Finset (Fin n)` (cf. Pallen & Matzke 2006) |
 | 3-part T3SS $\to$ hook $\to$ filament assembly witness | `t3ss_flagellum_witness` | A | `ILLUSTRATION` | Concrete 3-part instantiation |
 

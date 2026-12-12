@@ -24,23 +24,31 @@ lives strictly in `docs/MOTORS.md`.)
 * `Unification.CellBio.Motors.Energetics` — Bacterial flagellar motor (ion-motive force) and
   archaellum (ATP hydrolysis) Second Law efficiency bounds, stall-torque equality, and
   computable stoichiometry lower bounds via `Unification.Landauer` and `Unification.GibbsClausius`.
-* `Unification.CellBio.Motors.TorqueSpeed` — Two-step stator mechanochemical cycle, exact
-  torque–speed inversion, two-regime plateau/kinetic-fall separation, closed-form knee speed,
-  and mechanical power optimality.
-* `Unification.CellBio.Motors.StatorRecruitment` — Load-dependent catch-bond stator recruitment
-  via `Unification.Spine.MarkovChain`, saturation at high load, and slip-bond counterexample.
-* `Unification.CellBio.Motors.ConformationalSpread` — Exact `2^N`-state C-ring Ising /
-  conformational-spread model (`Unification.WriteFluctuation.gibbs`), domain-wall bound,
-  coherent switching above coupling threshold, exact fluctuation–dissipation Hill slope, and
-  monotonicity of the 1D periodic Ising susceptibility in `N` and `J`.
-* `Unification.CellBio.Motors.KineticCycle` — Finite reversible kinetic state diagrams,
-  Wegscheider–Haldane cycle condition, Kolmogorov cycle closure, Schnakenberg entropy
-  production, no-perpetual-motor theorem, and unicyclic stator sign law.
-* `Unification.CellBio.Motors.HookRuler` — FliK stochastic molecular ruler, ruler-length lower
-  bound, exact mean and variance, and variance/tail narrowing with ruler stiffness.
-* `Unification.CellBio.Motors.CiliaHopf` — Reduced two-variable dynein sliding-control
-  oscillator, exact Mathlib Jacobian, algebraic and transversality Hopf conditions at critical
-  motor activity, named Hopf premise, and static-buckling scope counterexample.
+* `Unification.CellBio.Motors.TorqueSpeed` — The two-step stator cycle gives inverse laws
+  for `0 < ω ≤ ω_max` and `τ < τ_stall`, with stall torque at zero speed. The slope magnitude
+  lies below the secant magnitude on `[0, ω_knee)` and above it on `(ω_knee, ω_max]`.
+  Mechanical power peaks at the knee.
+* `Unification.CellBio.Motors.StatorRecruitment` — A positive, strictly decreasing unbinding
+  rate gives increasing equilibrium recruitment. In the exponential `BellCatchBond` model
+  the mean tends to capacity at high load. In the exponential slip model it tends to zero.
+* `Unification.CellBio.Motors.ConformationalSpread` — For a nonempty ring at zero field,
+  nonnegative coupling above the threshold gives a lower bound on equilibrium coherence
+  probability. The module also gives a domain-wall bound and the fluctuation–dissipation
+  Hill slope. The separate susceptibility formula `isingRingHill N J`
+  increases strictly in `N` for `J > 0` and in `J ≥ 0` for `N ≥ 2`.
+* `Unification.CellBio.Motors.KineticCycle` — With connected support and cycle closure, every
+  positive steady state has zero entropy production and zero edge currents, interpreted as
+  no sustained net rotation. For a unicyclic stator, `HasRingCurrent π J` implies that the
+  common current has the sign of the cycle affinity.
+* `Unification.CellBio.Motors.HookRuler` — Termination has zero probability below the ruler
+  length. For `HookRuler.StiffRuler` with constant post-threshold hazard, the mean and
+  variance are explicit. Increasing stiffness reduces variance and the probability of
+  exceeding the ruler length by at least `m` steps for each `m ≥ 1`.
+* `Unification.CellBio.Motors.CiliaHopf` — For `γ < c τ₀`, the Jacobian trace crosses zero
+  transversely at `A_c < K + c`. Applying an abstract premise gives its supplied predicate
+  just above `A_c`. The determinant vanishes at `K + c`, interpreted as the static-buckling
+  threshold. For `c τ₀ ≤ γ`, this threshold lies at or below `A_c`, with simultaneous zeros
+  when `c τ₀ = γ`.
 * `Unification.CellBio.Motors.Cooption` — Stepwise co-option graph reachability for multi-part
   assembly and obstruction theorem without intermediate functions.
 -/
