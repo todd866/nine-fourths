@@ -14,10 +14,10 @@ import Unification.Complexity.Tracking
 /-!
 # Ghosts: Flattening Resistance and "Like Sees Like"
 
-Formalises what can be stated mathematically about "ghosts" — high-dimensional relational
-structures whose complexity exceeds any single-scale count and resists flattening into a
-low-dimensional or restricted geometry class. Lean states the **limits and relations**;
-empirical identifications with neural networks or natural environments are tagged `CONJECTURE`.
+Graph order, degree and total arc count (`totalArcs`) do not determine whether a finite
+real-line Poincaré constant exists. A second pair of graphs shows that these statistics
+also fail to determine the optimal scalar constant even for simple graphs of diameter at
+most two. Empirical interpretations of flattening resistance are conjectural.
 
 ## Main Results
 
@@ -26,29 +26,31 @@ empirical identifications with neural networks or natural environments are tagge
    precisely when `OpenAI94.SatisfiesPoincare C G γ` holds (`pairVariance ≤ γ * edgeEnergy` for
    every placement into every space in `C`). Bounded-degree families resisting flattening uniformly
    at arbitrarily large order are exactly `OpenAI94.ClassHasPorts C`.
-2. **Not a function of single-scale counts (two explicit counterexample pairs):**
+2. **Two pairs of graphs with matching order, degree and total arc count**
    - *Finite vs infinite constant at `(order = 4, deg = 2, totalArcs = 8)`*: `cycle4Graph` obeys
      `ResistsFlattening Set.univ cycle4Graph 1` across ALL Hadamard spaces, while `twoK2Graph`
      (same vertex count, degree, arc count, zero self-loops) fails `ResistsFlattening {realLineHadamard}`
      for every `γ : ℝ` (`poincare_not_function_of_counts`).
    - *Connected simple regular graphs at `(order = 6, deg = 3, totalArcs = 18)`*: `completeBipartite33`
      (`K_{3,3}`) obeys scalar Poincaré at `γ = 1`, while `prism3Graph` (`K_3 □ K_2`) violates `γ = 1`
-     and forces `γ ≥ 3/2` (`connected_simple_poincare_not_function_of_counts`).
-3. **Algebraic and geometric cuts-vs-whole synthesis (`algebraic_and_geometric_flattening_resistance`):**
-   Connects geometric flattening resistance directly to `Whole.cuts_do_not_fix_whole`,
-   `Whole.matrix_mul_flattening_ranks`, `Whole.diag_law_flattening_ranks`, and
-   `Whole.witness_not_limit_of_simultaneous_diagonal`.
-4. **"Like sees like" (`FlattensInto`, `like_sees_like_sq_error_floor`,
-   `like_sees_like_dist_error_floor`, `like_sees_like_distortion_floor`,
-   `k33_defeats_realLine_tracker`, `ports_family_defeats_flat_tracker`):**
-   If `G` satisfies `ResistsFlattening C G γ` and a tracker's state space `(Y, dY)` flattens into `C`
-   with bi-Lipschitz distortion `κ ≥ 1`, then any placement `y : G.Vert → Y` trying to track a source
-   configuration `x : G.Vert → S` whose spread-to-energy ratio exceeds `κ² γ` suffers:
-   - squared-distance error `δ ≥ (V_S(x) - κ² γ E_S(x)) / (1 + κ² γ) > 0`,
-   - linear-distance error `ε ≥ (√V_S(x) - κ √γ √E_S(x)) / (1 + κ √γ) > 0`,
-   - bi-Lipschitz distortion `(c₂ / c₁)² ≥ V_S(x) / (κ² γ E_S(x))`.
-   Explicitly witnessed by `K_{3,3}` in its own shortest-path metric (`V = 11/6, E = 1`, forcing
-   `δ ≥ 5/12` against every real-line tracker, whereas a `ConjugateTracker` achieves zero error).
+     (`prism3_not_resistsFlattening_realLine_one`). The stronger bound `γ ≥ 3/2` is proved
+     separately by `prism3_poincare_ge_three_halves`.
+3. **Algebraic and geometric separation (`algebraic_and_geometric_flattening_resistance`)**
+   The graph pairs above separate resistance at `γ = 1`. Over a field, for `n ≥ 2`, matching
+   the three flattening ranks does not let matrix multiplication factor through exactly `n²`
+   pointwise products. `Whole.witness_not_limit_of_simultaneous_diagonal` separately rules out
+   an entrywise limit for the real `2 × 2` witness.
+4. **Tracking error and distortion**
+   Assume `ResistsFlattening C G γ` and `FlattensInto C Y dY κ` with `γ, κ ≥ 0` and nonnegative
+   tracker distances. Write `V` and `E` for the source pair variance and edge energy.
+   - A uniform pairwise squared-distance error bound satisfies `δ ≥ (V - κ² γ E) / (1 + κ² γ)`.
+   - For nonnegative source distances, a uniform distance error bound `ε ≥ 0` satisfies
+     `ε ≥ (√V - κ √γ √E) / (1 + κ √γ)`. Both floors are positive when `κ² γ E < V`.
+   - Separately, `like_sees_like_distortion_floor` assumes `γ > 0`, `κ > 0`, `E > 0`,
+     nonnegative source distances and, for every pair, `c₁ dS ≤ dY ≤ c₂ dS` with `c₁ > 0`
+     and `c₂ ≥ 0`. Then `(c₂ / c₁)² ≥ V / (κ² γ E)`.
+   For `K_{3,3}` with its shortest-path metric, `V = 11/6` and `E = 1`. Real-line trackers
+   incur `δ ≥ 5/12`. The identity placement in the source metric has zero distance error.
 -/
 
 namespace Unification.Upstream
@@ -240,8 +242,8 @@ theorem twoK2_not_resistsFlattening_realLine (γ : ℝ) :
   rw [hV, hE, mul_zero] at hspec
   linarith
 
-/-- **No single-scale count predicts flattening resistance:**
-there is no function `F : ℕ → ℕ → ℕ → ℝ` of `(order, deg, totalArcs)` such that
+/-- **Order, degree and total arc count do not determine flattening resistance.**
+There is no function `F : ℕ → ℕ → ℕ → ℝ` of `(order, deg, totalArcs)` such that
 `ResistsFlattening {realLineHadamard} G (F G.order G.deg (totalArcs G))` holds for every
 regular multigraph `G`, nor even a predicate on `(order, deg, totalArcs)` deciding whether
 `∃ γ, ResistsFlattening {realLineHadamard} G γ`. -/
@@ -399,9 +401,9 @@ theorem prism3_not_resistsFlattening_realLine_one :
     ((resistsFlattening_realLine_iff_scalar prism3Graph 1).mp h)
   linarith
 
-/-- **Even among connected, simple, loopless regular graphs, single-scale counts do not fix
-the Poincaré constant:** `K_{3,3}` and `Prism_3` share `(order = 6, deg = 3, totalArcs = 18)`,
-yet `K_{3,3}` obeys `γ = 1` while `Prism_3` requires `γ ≥ 3/2`. -/
+/-- Order, degree and total arc count do not determine the optimal scalar Poincaré constant
+even for simple loopless regular graphs of diameter at most two. `K_{3,3}` and `Prism_3`
+share the triple `(6, 3, 18)`, yet the former admits `γ = 1` and the latter requires `γ ≥ 3/2`. -/
 theorem connected_simple_poincare_not_function_of_counts :
     ¬ ∃ γOfCounts : ℕ → ℕ → ℕ → ℝ,
       ∀ G : RegularMultigraph,
@@ -418,18 +420,17 @@ theorem connected_simple_poincare_not_function_of_counts :
 
 /-! ## Section 3: Synthesis with `Whole.cuts_do_not_fix_whole` -/
 
-/-- **Algebraic and Geometric Flattening Resistance:**
-Both algebraically (`Whole.CutsVsWhole`, `Whole.SeparatingTest`) and geometrically
-(`OpenAI94.Ports`, `ResistsFlattening`), matching all single-scale counts fails to determine
-the whole:
-1. Over any field `K` and `n ≥ 2`, `n × n` matrix multiplication and `Fin (n * n) → K`
-   pointwise multiplication share all three flattening ranks `n²`, yet no bilinear
-   factorisation exists (`Whole.cuts_do_not_fix_whole`) and the `2 × 2` real witness is not
-   even an entrywise limit of diagonal laws (`Whole.witness_not_limit_of_simultaneous_diagonal`).
-2. Geometrically, `K_{3,3}` and `Prism_3` share `(order = 6, deg = 3, totalArcs = 18)` (both
-   connected, simple, loopless), yet `K_{3,3}` resists scalar flattening at `γ = 1` while
-   `Prism_3` requires `γ ≥ 3/2`; and `C_4` vs `twoK2Graph` at `(4, 2, 8)` separate `γ = 1`
-   across all Hadamard spaces from `¬ ∃ γ`. -/
+/-- Over a field `K` and for `n ≥ 2`, matrix multiplication and pointwise multiplication
+on `Fin (n * n) → K` agree in all three flattening ranks. Matrix multiplication cannot
+factor through exactly `n²` pointwise products via linear input and output maps.
+
+Each graph pair agrees in order, degree and total arc count. On the real line `K_{3,3}`
+admits `γ = 1` while the prism fails at `γ = 1`. The four-cycle admits `γ = 1` across all
+Hadamard spaces while `twoK2Graph` fails for every real-line constant.
+
+Separate results give the prism bound `γ ≥ 3/2` (`prism3_poincare_ge_three_halves`) and
+exclude an entrywise limit of simultaneous diagonal factorizations for the real `2 × 2`
+witness (`Whole.witness_not_limit_of_simultaneous_diagonal`). -/
 theorem algebraic_and_geometric_flattening_resistance (K : Type*) [Field K] {n : ℕ} (hn : 2 ≤ n) :
     (let μ := LinearMap.mul K (Matrix (Fin n) (Fin n) K)
      let δ := Whole.diagLaw (Fin (n * n)) K
@@ -465,10 +466,11 @@ theorem algebraic_and_geometric_flattening_resistance (K : Type*) [Field K] {n :
 
 /-! ## Section 4: "Like Sees Like" — Precise Coupling and Tracking Error Floors -/
 
-/-- A metric state space `(Y, dY)` **flattens into** a geometry class `C` with distortion `κ`
-if it admits a bi-Lipschitz embedding into some `X ∈ C` with upper/lower scale ratio `κ`:
-`L * dY(y₁, y₂) ≤ X.dist(φ y₁, φ y₂) ≤ (κ * L) * dY(y₁, y₂)` for some `L > 0`.
-The special case `κ = 1, L = 1` is an isometric embedding into `C`. -/
+/-- For an arbitrary function `dY`, there are `X ∈ C`, a map `φ : Y → X.Carrier` and `L > 0`
+such that `L * dY y₁ y₂ ≤ X.dist (φ y₁) (φ y₂) ≤ (κ * L) * dY y₁ y₂` for every pair.
+There is no injectivity requirement. If `dY` is a genuine metric, the lower bound forces
+injectivity. For metric spaces and `κ ≥ 1` this gives a bi-Lipschitz embedding of distortion
+at most `κ`, isometric when `κ = L = 1`. -/
 def FlattensInto (C : Set HadamardSpaceData) (Y : Type*) (dY : Y → Y → ℝ) (κ : ℝ) : Prop :=
   ∃ X ∈ C, ∃ (φ : Y → X.Carrier) (L : ℝ), 0 < L ∧
     ∀ y₁ y₂ : Y, L * dY y₁ y₂ ≤ X.dist (φ y₁) (φ y₂) ∧
@@ -555,8 +557,8 @@ If a tracker `y : G.Vert → Y` lives in a state space `(Y, dY)` that flattens i
 distortion `κ ≥ 0` and tracks all pairwise squared distances of `x` within error `δ`:
 `|dY(y u, y v)² - dS(x u, x v)²| ≤ δ`, then:
 `(V_S(x) - (κ² γ) * E_S(x)) / (1 + κ² γ) ≤ δ`.
-In particular, whenever the source spread-to-energy ratio exceeds `κ² γ`, NO `C`-flattenable
-tracker can achieve zero (or arbitrarily small) tracking error. -/
+When `κ² γ E_S(x) < V_S(x)`, this gives a uniform positive lower bound for trackers
+that flatten into `C` with distortion at most `κ`. -/
 theorem like_sees_like_sq_error_floor {C : Set HadamardSpaceData} {G : RegularMultigraph}
     {S Y : Type*} {dS : S → S → ℝ} {dY : Y → Y → ℝ} {γ κ δ : ℝ}
     (hγ : 0 ≤ γ) (hκ : 0 ≤ κ)
@@ -610,8 +612,8 @@ theorem like_sees_like_sq_error_floor {C : Set HadamardSpaceData} {G : RegularMu
     mul_le_mul_of_nonneg_left hE_diff (by positivity)
   nlinarith
 
-/-- Strict positivity corollary: whenever `κ² γ E_S(x) < V_S(x)`, every `C`-flattenable
-tracker suffers strictly positive squared-distance error. -/
+/-- When `κ² γ E_S(x) < V_S(x)`, every tracker that flattens into `C` with distortion
+at most `κ` incurs strictly positive squared-distance error. -/
 theorem like_sees_like_sq_error_pos {C : Set HadamardSpaceData} {G : RegularMultigraph}
     {S Y : Type*} {dS : S → S → ℝ} {dY : Y → Y → ℝ} {γ κ δ : ℝ}
     (hγ : 0 ≤ γ) (hκ : 0 ≤ κ)
@@ -867,11 +869,12 @@ theorem k33Dist_variance_and_energy :
 
 /-- **Concrete "Like Sees Like" Separation (`K_{3,3}` vs Real-Line Trackers):**
 For the intrinsic shortest-path metric `k33Dist` on `K_{3,3}` (`V = 11/6, E = 1`):
-1. Every tracker whose state space isometrically flattens into `ℝ` (`κ = 1`) must incur
-   squared-distance tracking error `δ ≥ 5/12 > 0` and linear-distance error
-   `ε ≥ (√(11/6) - 1) / 2 > 0`.
-2. Conversely, an isomorphic like-for-like tracker on `(Fin 6, k33Dist)` (paired with any
-   source dynamics via `ConjugateTracker.refl`) tracks `k33Dist` with exact error `0`. -/
+1. For nonnegative `dY` satisfying `FlattensInto {realLineHadamard} Y dY 1`, every placement
+   has squared-distance error `δ ≥ 5/12` and distance error `ε ≥ (√(11/6) - 1) / 2`.
+2. The identity placement on `(Fin 6, k33Dist)` has zero distance error.
+
+A separate dynamical interpretation uses `ConjugateTracker.refl` for a chosen source.
+The zero-error statement itself concerns only the identity placement. -/
 theorem k33_defeats_realLine_tracker
     {Y : Type*} {dY : Y → Y → ℝ}
     (hdY : ∀ y₁ y₂, 0 ≤ dY y₁ y₂)

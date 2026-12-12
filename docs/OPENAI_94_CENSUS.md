@@ -212,12 +212,11 @@ Several modules in `lean/mathlib` already engage with the algebraic and geometri
 
 Formal statements (definitions of propositions `def ... : Prop`, with zero `sorry`, zero `native_decide`, and zero new axioms, plus proved sanity lemmas showing non-vacuity and exact circuit-to-tensor-network translation) live under `lean/mathlib/Unification/OpenAI94/`:
 
-- `Unification/OpenAI94/ElementDistinctness.lean`: Boolean circuits over the full binary basis $B_2$ (`BoolCircuit`), circuit size and evaluation, the Element Distinctness predicate `elementDistinctness` on $m$ words of $b$ bits (and `listDistinctness w` on $2^w$ words of $2w$ bits), finite-field trivalent bit-tensor networks (`TrivalentNet`), `minTrivalentVolume`, proved sanity lemmas (monotonicity of volume, trivial $O(m^2 b)$ / circuit evaluation lemmas, and the exact encoding `boolCircuit_to_trivalentNet` proving that any fan-in-2 $B_2$-circuit of size $s$ translates into an exact trivalent $k$-network of size/volume $O(s + N)$ over every field $k$!), plus the open proposition statements `Theorem_2_2_VolumeOfListDistinctness` and `ElementDistinctnessSuperlinearCircuitLowerBound` (and the proved theorem `theorem_2_2_implies_superlinear_circuit_lower_bound` deriving the Boolean-circuit lower bound directly from Theorem 2.2!).
-- `Unification/OpenAI94/Candidates.lean`: Formal open-proposition statements (`def ... : Prop`) for every remaining Category `(d)` CANDIDATE:
-  - `Lemma_4_1_UniformDestinations` (conditional on an explicit `NoPorts` predicate),
-  - `Theorem_1_1_SquareExponentNineFourths` (reusing `Unification.OmegaUpper.separatedOmega`),
-  - `Corollary_1_2_FiniteBorderAndAsymptoticRank` (finite-$n$ rank/asymptotic rank + formal arithmetic circuit gate lower bound),
-  - `Section_2_4_StrassenTightTensorRefutation`,
-  - `Corollary_1_3_RectangularAndDualExponent`,
-  - `Proposition_8_1_TripodPrinciple` & `Corollary_11_1_ExtremalWireLengths` (reusing `Unification.OmegaBridge.dStar`),
-  together with proved sanity lemmas (e.g., `dStar` monotonicity/positivity links, tightness of $T_n$ via the explicit weight functions $i - Bj, Bj - B^2k, B^2k - i$ from Section 2.4, and algebraic consistency checks).
+- `Unification/OpenAI94/ElementDistinctness.lean` proves that a fan-in-2 Boolean circuit with $N$ inputs and $s$ gates has a trivalent network representation of volume at most $4N + 9s + 4$ over any commutative ring (`exists_trivalentNet_of_boolCircuit`). Assuming the full batched Theorem 2.2 over `ZMod 2`, the proof uses only the `t = 1` instance to obtain a gate lower bound of `Ω(N (log₂ N)^σ)` for some `σ > 0`. This implies eventual domination of every linear bound.
+- `Unification/OpenAI94/Candidates.lean` gives the following formulations and reductions.
+  - `Lemma_4_1_UniformDestinations` assumes `fieldHasNoPorts` and `q ≥ 2`.
+  - `Theorem_1_1_SquareExponentNineFourths` uses `separatedOmega` and implies `Proposition_2_3_FiniteFieldLowerBound`.
+  - `Corollary_1_2_FiniteRankAndAsymptoticRank` states a separated-rank floor and an asymptotic-rank equality. Its gate-count abstraction assumes `separatedRank F n ≤ 2 * nonscalarGates` over `F`. It supplies no circuit semantics or derivation for circuits with division.
+  - `matMulTensor_isTight` proves tightness. The asymptotic-rank equality at `n = 2` over `ℚ` then contradicts the tight-tensor prediction for matrix multiplication.
+  - `Corollary_1_3_RectangularAndDualExponent` states the ordinary-rank (`triRank`) version of the rectangular bound and the dual exponent bounds. The census entry above also concerns geometric border rank and asymptotic rank, which this formulation omits.
+  - `Proposition_8_1_TripodPrinciple` and `Corollary_11_1_ExtremalWireLengths` take externally supplied predicates on numerical data. Contact propagation starts from exact equality at a finite positive triple. Separately, `tripod_bound_pins_extremal_wire_lengths` proves that `sharedRate = 1`, `tripodFloor ≤ 1` and `wireLoad 1 1 1 = 9/4` force arm lengths `3/8` and wire lengths `3/4`. Tensor valuation and maximization are external interpretations.

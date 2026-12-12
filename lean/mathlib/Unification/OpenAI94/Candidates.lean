@@ -12,39 +12,31 @@ import Unification.OmegaUpper
 import Unification.OpenAI94.ElementDistinctness
 
 /-!
-# OpenAI 9/4 Preprint: Remaining Category (d) Candidate Statements
+# Matrix multiplication candidates
 
-This module provides formal open-proposition statements (`def ... : Prop`, with zero postulates
-and zero proof shortcuts) for every remaining Category `(d)` **CANDIDATE** identified in
-`docs/OPENAI_94_CENSUS.md` from OpenAI's unrefereed preprint *The matrix multiplication exponent
-is nine fourths* (24 Nov 2026):
+These open propositions include a conditional gate-count abstraction for the square case
+and an ordinary-rank version of the rectangular bound (`triRank`).
 
-- **D2 — Lemma 4.1 (`Lemma_4_1_UniformDestinations`, p. 13):** fixed-topology permutation routing
-  lower bound `Ω(r √(log q))` conditional on the field having **no ports**. Includes the proved
-  sanity lemma that the `r` cyclic shifts form a `UniformDestDist r r` of support size only `r`.
-- **D3 — Theorem 1.1 & Proposition 2.3 (`Theorem_1_1_SquareExponentNineFourths`,
-  `Proposition_2_3_FiniteFieldLowerBound`, pp. 1, 8):** exact square exponent `ω_F = 9/4` over
-  every field `F` (reusing `Unification.OmegaUpper.separatedOmega`).
-- **D4 — Corollary 1.2 (`Corollary_1_2_FiniteRankAndAsymptoticRank`, pp. 2, 9):** finite-`n`
-  separated/asymptotic rank floor `n^(9/4)` and formal arithmetic circuit nonscalar gate bound
-  `⌈n^(9/4) / 2⌉` for every `n ≥ 2`.
-- **D5 — Section 2.4 unnumbered (`Section_2_4_StrassenTightTensorRefutation`, p. 10):**
-  refutation of Strassen's 1994 tight-tensor conjecture (`[Strassen1994, Conjecture 5.3]`).
-  Includes the proved theorem `matMulTensor_isTight` verifying OpenAI's explicit integer weights
-  `(i - B j, B j - B^2 k, B^2 k - i)` with `B = n + 1`, and the proved deduction from
-  `Corollary_1_2_FiniteRankAndAsymptoticRank`.
-- **D6 — Corollary 1.3 (`Corollary_1_3_RectangularAndDualExponent`, pp. 2, 10):** rectangular
-  matrix-multiplication rank floor `max {ab, bc, ca, (abc)^(3/4)}` and dual exponent bounds
-  `1/2 ≤ α_F ≤ 2/3` over every field `F` (reusing `Vendor.PaperLib.PiTensorProduct.triRank`).
-- **D7 — Proposition 8.1 & Corollary 11.1 (`Proposition_8_1_TripodPrinciple`,
-  `Corollary_11_1_ExtremalWireLengths`, pp. 30, 43):** universal harmonic-subtracted tripod bound
-  `D(a) ≥ D_*(a)` (reusing `Unification.OmegaBridge.dStar`), radial contact propagation, and the
-  proved deduction `tripod_bound_pins_extremal_wire_lengths` pinning all three wire lengths of
-  every `T_n`-maximizing scale-1 spectral point to `3/4`.
+The following formulations correspond to entries in `docs/OPENAI_94_CENSUS.md`.
 
-Every preprint claim is stated as an open `Prop` definition; only elementary sanity lemmas and
-inter-statement reductions are proved. All proofs depend solely on Lean's three standard
-foundations.
+- **D2** proposes a fixed-topology routing lower bound `Ω(r √(log q))` for `q ≥ 2` under
+  the no-ports assumption. For `r ≥ 2` the `r` cyclic shifts give a `UniformDestDist r r`.
+- **D3** proposes `separatedOmega F = 9/4` over every field and the lower bound over
+  finite fields.
+- **D4** proposes separated rank at least `n^(9/4)` and asymptotic rank equal to `n^(9/4)`
+  for `n ≥ 2`. The gate count is at least `⌈n^(9/4) / 2⌉` conditional on
+  `separatedRank F n ≤ 2 * nonscalarGates` over `F`.
+- **D5** concerns the tight-tensor prediction for matrix multiplication. The module proves
+  tightness using the integer weights `(i - B j, B j - B^2 k, B^2 k - i)` with `B = n + 1`
+  and deduces a refutation of the prediction from D4.
+- **D6** proposes the ordinary tensor rank floor `max {ab, bc, ca, (abc)^(3/4)}` and
+  dual exponent bounds `1/2 ≤ α_F ≤ 2/3`. The geometric border rank and asymptotic rank
+  versions in the census remain outside this formulation.
+- **D7** states a tripod bound and propagation of exact contact from one finite positive
+  triple for classes selected by supplied predicates. The numerical reduction proves that
+  `sharedRate = 1`, `tripodFloor ≤ 1` and `wireLoad 1 1 1 = 9/4` force all arms to equal
+  `3/8` and all wire lengths to equal `3/4`. Interpreting the data as a maximizing spectral
+  point requires an external connection to tensor valuation.
 -/
 
 namespace Unification.OpenAI94
@@ -103,9 +95,10 @@ def RealizesPerm (k : Type*) [CommRing k] {r : ℕ}
 end FixedTrivalentTopology
 
 /-- A finitely supported probability distribution on permutations of `Fin r` such that each
-input `i : Fin r` has a uniform destination on a subset `dest i` of cardinality `q ≥ 2`. -/
+input `i : Fin r` has a uniform destination on a subset `dest i` of cardinality `q`.
+Lemma 4.1 separately assumes `q ≥ 2`. -/
 structure UniformDestDist (r q : ℕ) where
-  /-- Rational/real probability weight of each permutation. -/
+  /-- Real probability weight of each permutation. -/
   prob : Equiv.Perm (Fin r) → ℝ
   prob_nonneg : ∀ π, 0 ≤ prob π
   prob_sum_one : ∑ π : Equiv.Perm (Fin r), prob π = 1
@@ -152,8 +145,8 @@ theorem cyclicShift_injective {r : ℕ} (hr : 0 < r) :
     Nat.mod_eq_of_lt s₂.isLt] at h0
   exact Fin.ext h0
 
-/-- Sanity lemma (non-vacuity of `UniformDestDist`): for every `r ≥ 2`, the uniform distribution
-over the `r` cyclic shifts forms a `UniformDestDist r r` (support size only `r`, not `r!`). -/
+/-- For `r ≥ 2`, the uniform distribution over the cyclic shifts forms a `UniformDestDist r r`
+with support size `r`, strictly below `r!` for `r ≥ 3`. -/
 noncomputable def cyclicShiftDist {r : ℕ} (hr : 2 ≤ r) : UniformDestDist r r := by
   have hr0 : 0 < r := by omega
   let shifts : Finset (Equiv.Perm (Fin r)) := Finset.univ.image (cyclicShift hr0)
@@ -273,24 +266,17 @@ matrix multiplication tensor over `F`. -/
 noncomputable def asymptoticMatMulRank (F : Type*) [Field F] (n : ℕ) : ℝ :=
   ⨅ j : {j : ℕ // 1 ≤ j}, (Whole.separatedRank F (n ^ j.val) : ℝ) ^ (1 / (j.val : ℝ))
 
-/-- Straight-line formal arithmetic circuit over `F` computing `n × n` matrix multiplication,
-recording the count `nonscalarGates` of nonscalar multiplication or division gates (modeled via
-its bilinearization bound `rank ≤ 2 * nonscalarGates` from Lemma 2.4). -/
+/-- Conditional gate-count abstraction for square matrix multiplication. The record stores
+a nonscalar gate count and assumes a rank bound over `F`. It has no circuit semantics and
+does not derive the bound for circuits with division. -/
 structure FormalMatMulCircuit (F : Type*) [Field F] (n : ℕ) where
   nonscalarGates : ℕ
-  /-- Bilinearization witness (Lemma 2.4, Strassen 1973 / BCS 1997): a formal circuit with `q`
-  nonscalar mult/div gates yields bilinear rank `≤ 2q` over an algebraic closure (and hence over
-  `F` when division-free/bilinear). Here recorded directly as the rank bound over `F`. -/
+  /-- Assumed upper bound on separated rank over the given field `F`. -/
   bilinearized_rank_le : Whole.separatedRank F n ≤ 2 * nonscalarGates
 
-/-- **OPEN STATEMENT (CANDIDATE D4)** — OpenAI (24 Nov 2026), **Corollary 1.2 (`cor:tight`,
-Section 1.1 p. 2 & Section 2.4 p. 9)**: for every `n ≥ 2` and every field `F`, the exact
-separated rank and asymptotic rank of `T_n` satisfy `R̃_F(T_n) = n^(9/4)` (hence
-`rank_F(T_n) ≥ n^(9/4)`), and every formal arithmetic circuit for `T_n` uses at least
-`⌈n^(9/4) / 2⌉` nonscalar multiplication or division gates. (Geometric border rank `≥ n^(9/4)`
-over an algebraic closure is an additional strengthening noted in `docs/OPENAI_94_CENSUS.md`.)
-
-Status in this repository: **open** (statement only; direct corollary of Theorem 1.1). -/
+/-- **Open statement D4.** For every field `F` and `n ≥ 2`, the separated rank of `T_n` is
+at least `n^(9/4)` and its asymptotic rank equals `n^(9/4)`. Every gate count satisfying
+`separatedRank F n ≤ 2 * nonscalarGates` is then at least `⌈n^(9/4) / 2⌉`. -/
 def Corollary_1_2_FiniteRankAndAsymptoticRank : Prop :=
   ∀ (F : Type) [Field F] (n : ℕ), 2 ≤ n →
     (n : ℝ) ^ ((9 : ℝ) / 4) ≤ (Whole.separatedRank F n : ℝ) ∧
@@ -401,10 +387,10 @@ def IsQuadraticRectangularBeta (F : Type*) [Field F] (β : ℝ) : Prop :=
 noncomputable def dualExponent (F : Type*) [Field F] : ℝ :=
   sSup {β : ℝ | IsQuadraticRectangularBeta F β}
 
-/-- **OPEN STATEMENT (CANDIDATE D6)** — OpenAI (24 Nov 2026), **Corollary 1.3
-(`cor:rectangular`, Section 1.1 p. 2 & Section 2.4 p. 10)**: for every field `F` and positive
-integers `a, b, c`, the rank of `T_{a,b,c}` is at least `max {ab, bc, ca, (abc)^(3/4)}`, and the
-dual exponent satisfies `1/2 ≤ α_F ≤ 2/3`. -/
+/-- **Open statement D6, ordinary-rank version.** For every field `F` and positive
+`a, b, c`, the ordinary tensor rank `triRank` of `T_{a,b,c}` is at least
+`max {ab, bc, ca, (abc)^(3/4)}`. The dual exponent satisfies `1/2 ≤ α_F ≤ 2/3`.
+The rectangular bound here makes no claim about geometric border rank or asymptotic rank. -/
 def Corollary_1_3_RectangularAndDualExponent : Prop :=
   (∀ (F : Type) [Field F] (a b c : ℕ), 1 ≤ a → 1 ≤ b → 1 ≤ c →
     max (max ((a * b : ℕ) : ℝ) ((b * c : ℕ) : ℝ))
@@ -420,10 +406,9 @@ theorem three_fourths_rect_exp_le_two_iff (β : ℝ) :
 
 /-! ## Section 5: Candidate D7 — Proposition 8.1 (Tripod Principle) & Corollary 11.1 -/
 
-/-- Abstract 3-site spectral data over a field `F`: three nonnegative tripod arm lengths
-`(a₁, a₂, a₃)` (giving pairwise wire distances `aᵢ + aⱼ`), a 3-way shared-label rate `D ≥ 0`,
-and multiplicative rectangular tensor evaluation `val(T_{a,b,c}) = a^{a₁+a₂} b^{a₂+a₃} c^{a₃+a₁}`
-normalized at scale `D`. -/
+/-- Four nonnegative real numbers representing three arm lengths and a shared rate.
+Pairwise sums of arm lengths are called wire lengths. Any spectral interpretation is
+external to this record, which encodes neither a field nor a tensor evaluation. -/
 structure ThreeSiteSpectralData where
   a₁ : ℝ
   a₂ : ℝ
@@ -447,8 +432,8 @@ theorem tripodFloor_eq_dStar {a₁ a₂ a₃ : ℝ} (h1 : 0 < a₁) (h2 : 0 < a�
   push Not
   exact ⟨h1.ne', h2.ne', h3.ne'⟩
 
-/-- Radially homogeneous 3-ray metric tripod carrying a shared-label rate function
-`D : ℝ → ℝ → ℝ → ℝ` on positive arm triples `(a₁, a₂, a₃)`. -/
+/-- A rate function homogeneous under positive scaling of positive arm triples and
+bounded below there by `dStar`. -/
 structure HomogeneousTripodRates where
   rate : ℝ → ℝ → ℝ → ℝ
   homogeneous : ∀ {t a₁ a₂ a₃ : ℝ}, 0 < t → 0 < a₁ → 0 < a₂ → 0 < a₃ →
@@ -456,18 +441,12 @@ structure HomogeneousTripodRates where
   floor_le : ∀ {a₁ a₂ a₃ : ℝ}, 0 < a₁ → 0 < a₂ → 0 < a₃ →
     dStar a₁ a₂ a₃ ≤ rate a₁ a₂ a₃
 
-/-- **OPEN STATEMENT (CANDIDATE D7 — UNCONDITIONAL SPECTRUM STRUCTURE)** — OpenAI (24 Nov 2026),
-**Proposition 8.1 (`prop:tripod`, Section 8 p. 30; proved Sections 9–11 pp. 34–43)**:
-parameterized over the class `IsSpectralThreeSite F` of 3-site placements arising from Strassen's
-asymptotic spectrum over `F` and the class `IsSpectralHomogeneousTripod F` of radially homogeneous
-metric tripods in spectral spaces over `F`:
-1. Every spectral 3-site placement satisfies `D(a) ≥ D_*(a)`.
-2. On every radially homogeneous spectral tripod, vanishing of the defect `Δ(a) = D(a) - D_*(a)`
-   at a single positive triple (or as one arm tends to `∞`) forces `Δ(a) = 0` at every positive
-   triple.
+/-- **Open tripod principle (D7).** The two predicates are unrestricted parameters.
+A spectral interpretation requires an external choice of the classes they select.
 
-Status in this repository: **open** (statement only; completely unconditional in the preprint —
-independent of Theorem 2.2 and `[oaP]` — though relying on `[oaG]`'s CAT(0) spectral spaces). -/
+1. Each selected datum satisfies `tripodFloor a₁ a₂ a₃ ≤ sharedRate`.
+2. For each selected homogeneous rate, exact equality with `dStar` at one finite triple
+   of strictly positive arm lengths implies equality at every positive triple. -/
 def Proposition_8_1_TripodPrinciple
     (IsSpectralThreeSite : ThreeSiteSpectralData → Prop)
     (IsSpectralHomogeneousTripod : HomogeneousTripodRates → Prop) : Prop :=
@@ -477,10 +456,9 @@ def Proposition_8_1_TripodPrinciple
     (∃ a₁ a₂ a₃ : ℝ, 0 < a₁ ∧ 0 < a₂ ∧ 0 < a₃ ∧ T.rate a₁ a₂ a₃ = dStar a₁ a₂ a₃) →
     ∀ b₁ b₂ b₃ : ℝ, 0 < b₁ → 0 < b₂ → 0 < b₃ → T.rate b₁ b₂ b₃ = dStar b₁ b₂ b₃)
 
-/-- **OPEN STATEMENT (CANDIDATE D7 — COROLLARY 11.1)** — OpenAI (24 Nov 2026),
-**Corollary 11.1 (`cor:extremal-price`, Section 11.3 p. 43)**: for a scale-1 spectral class
-(`sharedRate = 1`), there exists an extremal spectral point achieving `wireLoad 1 1 1 = 9/4`, and
-every such point has all three wire lengths equal to `3/4` (arm lengths `3/8`). -/
+/-- **Open wire-length statement (D7).** The class selected by the supplied predicate
+contains a datum with `sharedRate = 1` and `wireLoad 1 1 1 = 9/4`. Every such datum in
+the class has all three pairwise arm sums equal to `3/4`. -/
 def Corollary_11_1_ExtremalWireLengths
     (IsSpectralThreeSite : ThreeSiteSpectralData → Prop) : Prop :=
   (∃ S : ThreeSiteSpectralData, IsSpectralThreeSite S ∧ S.sharedRate = 1 ∧
@@ -489,11 +467,10 @@ def Corollary_11_1_ExtremalWireLengths
     wireLoad 1 1 1 S.a₁ S.a₂ S.a₃ = (9 : ℝ) / 4 →
     S.a₁ + S.a₂ = (3 : ℝ) / 4 ∧ S.a₂ + S.a₃ = (3 : ℝ) / 4 ∧ S.a₃ + S.a₁ = (3 : ℝ) / 4)
 
-/-- **PROVED REDUCTION** (matching `contact.tex` Section 11.3, p. 43, via
-`Unification.OmegaBridge.symmetric_contact_point`): for any scale-1 3-site spectral datum
-obeying Proposition 8.1's inequality `tripodFloor ≤ 1`, achieving `wireLoad 1 1 1 = 9/4`
-necessarily forces all three arms to be `3/8` and all three wire lengths to be `3/4` (and hence
-assigns `T_{a,b,c}` the log-price `(3/4) * (log a + log b + log c)`). -/
+/-- With `sharedRate = 1`, `tripodFloor ≤ 1` and `wireLoad 1 1 1 = 9/4`, each arm has
+length `3/8` and each wire has length `3/4`. Interpreting these lengths as prices at
+a maximizing spectral point requires a tensor valuation and a maximization argument,
+both external to this numerical implication. -/
 theorem tripod_bound_pins_extremal_wire_lengths (S : ThreeSiteSpectralData)
     (hScale : S.sharedRate = 1)
     (hTripod : tripodFloor S.a₁ S.a₂ S.a₃ ≤ S.sharedRate)
