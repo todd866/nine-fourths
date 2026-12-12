@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **650 files**, **16,116 theorems and lemmas**, **364,352 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **650 files**, **16,120 theorems and lemmas**, **364,389 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 11,982 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 11,986 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,982 theorems/lemmas, 270,765 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,986 theorems/lemmas, 270,802 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -81,7 +81,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Anchors/QuantumZeno.lean`](../lean/mathlib/Unification/Anchors/QuantumZeno.lean) (18 theorems) — Excited population under repeated two-level rotations and pinches — Starting in the ground level, `n` rotations by `θ/n`, each followed by a level pinch, give excited population `(1 - cos(θ/n)^n) / 2`.
 - [`Anchors/SzilardEngine.lean`](../lean/mathlib/Unification/Anchors/SzilardEngine.lean) (6 theorems) — Measured information-to-work conversion against the feedback bound — A published run of a feedback-controlled colloidal particle enters as explicit rational values.
 - [`AnisotropicRecord.lean`](../lean/mathlib/Unification/AnisotropicRecord.lean) (37 theorems) — Anisotropic Records and OpenAI's Rectangular Exponent `ω(1, 1, t)` — This module models the relationship between OpenAI's upstream three-leg trilinear matrix-multiplication exponent `ω(a, b, c)` on the...
-- [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (9 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, conservation of radial flux makes r V′(r) constant between the electrodes.
+- [`AnnularVoltageClock.lean`](../lean/mathlib/Unification/AnnularVoltageClock.lean) (12 theorems) — Voltage-driven clocks in three radial geometries — In a steady two-dimensional annulus, `AnnularFlux.flux` assumes constant radial flux `r V′(r) = C` for `r₀ < r < R`.
 - [`Anthro/ErrorManagement.lean`](../lean/mathlib/Unification/Anthro/ErrorManagement.lean) (30 theorems) — Error Management Theory and Ecological Rationality — Decision-theoretic theorems on asymmetric error costs and frugal heuristics under stated environmental conditions, formalizing:
 - [`Anthro/Nested.lean`](../lean/mathlib/Unification/Anthro/Nested.lean) (39 theorems) — Nested Multilevel Societies, Partition Chains, and Scaling Ratios — Formalization of multilevel social organization as a chain of nested partitions of a finite set of individuals...
 - [`Anthro/Price.lean`](../lean/mathlib/Unification/Anthro/Price.lean) (70 theorems) — The Price Equation and Multilevel Selection — Exact finite-population identities for evolutionary change in a trait, following:
@@ -144,7 +144,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ClockRecordOrigin.lean`](../lean/mathlib/Unification/ClockRecordOrigin.lean) (15 theorems) — The first occupied rank as the origin of a count record — The instrument counts levels up to cutoff y, with the first level calibrated to y=1. It compares this count at two resolutions.
 - [`ClockRecordScale.lean`](../lean/mathlib/Unification/ClockRecordScale.lean) (20 theorems) — Relative scales from prime-gas energy gaps — A difference of occupation energies gives a relative phase frequency.
 - [`ClockRecordTransfer.lean`](../lean/mathlib/Unification/ClockRecordTransfer.lean) (14 theorems) — Resolution comparison and the orders of zeros — For the comparison `C(y)/k - C(y/k)`, the Mellin multiplier is `1/k - exp(-s log k)`.
-- [`ClockScaleComposition.lean`](../lean/mathlib/Unification/ClockScaleComposition.lean) (4 theorems) — When composition of physical scale changes forces logarithmic rates — A candidate rate at dimensionless scale x is measured relative to unit scale.
+- [`ClockScaleComposition.lean`](../lean/mathlib/Unification/ClockScaleComposition.lean) (5 theorems) — When composition of physical scale changes forces logarithmic rates — A candidate rate at dimensionless scale x is measured relative to unit scale.
 - [`ClockScaleJets.lean`](../lean/mathlib/Unification/ClockScaleJets.lean) (11 theorems) — Dilation of even and odd real Taylor jets — In the real place sector the scale coordinate is continuous and positive. Normalized dilation preserves the half-line square integral.
 - [`ClockThermalResolution.lean`](../lean/mathlib/Unification/ClockThermalResolution.lean) (4 theorems) — Thermal resolution of two excited sectors — Two independent ancillary systems have excited-to-ground partition ratios `a,b` at the chosen inverse temperature and share the phase `z` at one excitation.
 - [`ClockTickDirection.lean`](../lean/mathlib/Unification/ClockTickDirection.lean) (12 theorems) — Reflection of first-exit paths for an oriented clock — A positive step has probability p, a negative step q. At a fixed time n we pair each first arrival at +d with a first arrival at −d.
