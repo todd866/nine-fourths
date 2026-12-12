@@ -58,7 +58,8 @@ theorem subsetSum_bounds {N : ℕ} {F : ℝ} (f : Fin N → ℝ)
       _ = (N : ℝ) * F := by
         simp [nsmul_eq_mul]
 
-private theorem exists_close_pair {m : ℕ} (hm : 2 ≤ m) {B : ℝ}
+/-- Any m readings in a bounded interval have two within the average spacing. -/
+theorem exists_close_pair {m : ℕ} (hm : 2 ≤ m) {B : ℝ}
     (x : Fin m → ℝ) (hx : ∀ i, 0 ≤ x i ∧ x i ≤ B) :
     ∃ i j, i ≠ j ∧ |x i - x j| ≤ B / ((m - 1 : ℕ) : ℝ) := by
   let σ := Tuple.sort x
