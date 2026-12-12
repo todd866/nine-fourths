@@ -82,7 +82,11 @@ def check_tables():
                 assert ends is None
                 continue
             assert list(map(rate, ends)) == [min(rates), max(rates)]
-            assert (min(rates) <= F(1, 23)) == any(r <= F(1, 23) for r in rates)
+            if extra is None:
+                fits = 22 * f <= s + v and f + s + v > 0
+            else:
+                fits = 23 * (f + max(0, extra - v)) <= f + s + extra
+            assert fits == any(r <= F(1, 23) for r in rates)
 
 
 def check_margins():
@@ -109,6 +113,13 @@ def check_margins():
     assert min(f for f in range(68) if pl * lows[f] > bu) == 36
     assert min(f for f in range(68) if p * F(f, f + 35) > b) == 2
     print("Illustrative thresholds with 35 possible resets: 2 nominal, 36 binomial.")
+    # When only the number of route members is known, give them all
+    # available resets. No outcomes have to be linked to individuals.
+    minimums = {n: extremes(0, 0, 67, 35, n)[0] for n in range(1, 103)}
+    assert all((p * rate(pair) <= b) == (n <= 36) for n, pair in minimums.items())
+    assert p * rate(minimums[37]) - b == F(9, 3700)
+    assert all((pl * lower(n, pair[0]) > bu) == (n >= 71) for n, pair in minimums.items())
+    print("With origins counted but outcomes unlinked: 37 nominal, 71 binomial.")
 
 
 def step(i, j):
@@ -128,6 +139,32 @@ def check_model():
     assert len(hits) == 1518
     assert F(len(hits), 2300) == F(66, 100)
     assert len({j for _, j in hits}) == 16
+    def phases(i, sign):
+        return sign, sign if i < 100 else -sign
+
+    def echo(i, j, bit, sign):
+        a, b = step(i, j)
+        x, y = phases(a, sign)
+        return (*step(a, b), bit ^ (x * y == 1))
+
+    for i, j, bit, sign in product(range(10000), range(16), (False, True), (-1, 1)):
+        a, b, out = echo(i, j, bit, sign)
+        assert (a, b) == (i, j)
+        assert echo(a, b, out, sign) == (i, j, bit)
+        if j == 0 and i < 2300 and not bit:
+            assert out == (i < 1518)
+
+    moved = []
+    for i in range(10000):
+        after = step(i, 0)[0]
+        for k in (i, after):
+            pairs = [phases(k, r) for r in (-1, 1)]
+            assert all(sorted(edge) == [-1, 1] for edge in zip(*pairs))
+            assert all((x * y == 1) == (k < 100) for x, y in pairs)
+        if phases(i, 1) != phases(after, 1):
+            moved.append(i)
+    assert moved == list(range(100, 1518))
+    assert F(len(moved), 10000) == F(709, 5000)
     # A bit plus a shared random integer evades the two fixed modes premise.
     for a, b in [(0, 0), (23, 1), (100, 66)]:
         bits = [u < a for u in range(100)]
@@ -146,7 +183,7 @@ def main():
         check_tables()
         check_margins()
         check_model()
-        print("Passed all small tables and all 160,000 reversible input pairs.")
+        print("Passed all small tables and 160,000 transport inputs and 640,000 loop cases.")
         return
     try:
         ends = extremes(*args.table, args.extra)

@@ -2,14 +2,14 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **651 files**, **16,134 theorems and lemmas**, **364,582 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **651 files**, **16,143 theorems and lemmas**, **364,746 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
 - [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 433 files, 11,967 theorems/lemmas
-- [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 5 files, 65 theorems/lemmas
+- [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 5 files, 74 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
@@ -503,13 +503,13 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 
 ## Speculative models (`lean/mathlib/Speculative`)
 
-Exploratory models kept out of the core and audited separately. (5 files, 65 theorems/lemmas, 1,385 lines.)
+Exploratory models kept out of the core and audited separately. (5 files, 74 theorems/lemmas, 1,549 lines.)
 
 - [`Consciousness.lean`](../lean/mathlib/Speculative/Consciousness.lean) (5 theorems) — Consciousness as change in a code-bound whole — Conditional statements about the model of experience supplied by a code map and the thresholded clock of `Unification.CodeTiming`.
 - [`OrchOR.lean`](../lean/mathlib/Speculative/OrchOR.lean) (12 theorems) — Orchestrated objective reduction as a registration model — **Proof.** A periodic reduction model gives a bounded-rate write counter. A dimer contact graph admits a gauge-invariant triangle.
 - [`Platonic.lean`](../lean/mathlib/Speculative/Platonic.lean) (15 theorems) — Clock-invariant patterns and their registration — This is a model of parts of Michael Levin's *Ingressing Minds* (2026, doi:10.3390/philosophies11050161), and gives no proof of its metaphysics.
-- [`Regeneration/Response.lean`](../lean/mathlib/Speculative/Regeneration/Response.lean) (28 theorems) — Selection and reset risk in a model of regenerative memory — A risk bound for selection with unchanged susceptibility, a two-mode obstruction, and the storage cost of an injective response model.
-- [`Regeneration.lean`](../lean/mathlib/Speculative/Regeneration.lean) (5 theorems) — A lower bound on changed loop patterns from a conditional response — A fixed reader sees only the registration update in `Speculative.Platonic`.
+- [`Regeneration/Response.lean`](../lean/mathlib/Speculative/Regeneration/Response.lean) (30 theorems) — Selection and reset risk in a model of regenerative memory — A risk bound for selection with unchanged susceptibility, a two-mode obstruction, and the storage cost of an injective response model.
+- [`Regeneration.lean`](../lean/mathlib/Speculative/Regeneration.lean) (12 theorems) — A lower bound on changed loop patterns from a conditional response — A fixed reader sees only the registration update in `Speculative.Platonic`.
 
 ## External proof bridges (`lean/mathlib/Bridges`)
 

@@ -125,6 +125,121 @@ theorem common_response_minimum {mass : ℝ}
     709/5000 ≤ mass ∧ 709/1150 ≤ mass/(23/100) := by
   constructor <;> linarith
 
+/-- A lower bound using only the share w of the target route in a
+reference with risk d. Other routes may have any risk up to one. -/
+theorem pooled_mass_bound {p q b mass w v d : ℝ}
+    (hp : 0 ≤ p) (hw : UnitRate w) (hv : v ≤ 1)
+    (mixing : d = w*q + (1-w)*v) (gain : p*q-b ≤ mass) :
+    p*(d+w-1) - w*b ≤ w*mass := by
+  have le : d+w-1 ≤ w*q := by
+    linarith [mul_le_of_le_one_right (sub_nonneg.mpr hw.2) hv]
+  linarith only [mul_le_mul_of_nonneg_left le hp, mul_le_mul_of_nonneg_left gain hw.1]
+
+/-! ## A two-edge realisation
+
+The fixed failure gate is visible to the product of two signed edges.
+A uniform mask makes each individual edge uninformative about the word.
+The reversible map acts on the word and auxiliary label, leaving the mask
+alone. It is specified globally. No local implementation is assumed.
+-/
+
+/-- Gate membership coded by a sign. -/
+def gateSign (i : ℕ) : ℂ := if i < 100 then 1 else -1
+
+def maskedPair (i : ℕ) (r : Bool) : PairData Unit Bool := fun e =>
+  if e.2.1 = e.2.2 then 1
+  else (if r then (-1 : ℂ) else 1) * (if e.2.1 then gateSign i else 1)
+
+/-- A single edge has the same two values up to permutation at every
+word. Which permutation works is allowed to depend on the edge. -/
+theorem single_edge (i j : ℕ) (e : Quantum.Entry Unit Bool) :
+    (maskedPair i false e = maskedPair j false e ∧
+     maskedPair i true e = maskedPair j true e) ∨
+    (maskedPair i false e = maskedPair j true e ∧
+     maskedPair i true e = maskedPair j false e) := by
+  rcases e with ⟨_, a, b⟩
+  cases a <;> cases b <;> by_cases hi : i < 100 <;> by_cases hj : j < 100 <;>
+    simp [maskedPair, gateSign, hi, hj]
+
+/-- The directed two-cycle as an element of the invariant algebra. -/
+def twoCycle : Pattern Unit Bool := by
+  refine ⟨MvPolynomial.X ((), false, true) * MvPolynomial.X ((), true, false), ?_⟩
+  intro u x
+  simp only [map_mul, MvPolynomial.eval_X, shiftPair, Clocks.shiftAction]
+  field_simp
+
+/-- Read one loop through the same code and register used in the general theorem. -/
+def cycleLayer : CodeShadow.CodeLayer (Unit → ℂ) ℂ (Module.finrank ℝ ℂ) :=
+  CodeShadow.CodeLayer.ofLinearSurjection (LinearMap.proj ())
+    (fun z => ⟨fun _ => z, rfl⟩) rfl
+
+def cycleUpdate (i : ℕ) (r : Bool) : Update Unit ℂ :=
+  ingress (fun _ => twoCycle) cycleLayer LinearMap.id (maskedPair i r)
+
+/-- The registration increment at the zero state is exactly the gate sign. -/
+theorem read_cycle (i : ℕ) (r : Bool) :
+    (cycleUpdate i r (0, 0)).2 = gateSign i := by
+  change (0 : ℂ) + twoCycle.value (maskedPair i r) = gateSign i
+  cases r <;> simp [twoCycle, Pattern.value, maskedPair]
+
+/-- Exactly the words in [100,1518) change their loop pattern. This
+attains the lower bound for the gate on the clean auxiliary slice. -/
+theorem moved_iff (i : ℕ) (r : Bool) :
+    LoopChange (fun _ : Unit => twoCycle)
+        (maskedPair i r) (maskedPair (swapWord (i,0)).1 r) ↔
+      100 ≤ i ∧ i < 1518 := by
+  constructor
+  · intro h
+    apply Classical.byContradiction
+    intro outside
+    have same : gateSign i = gateSign (swapWord (i,0)).1 := by
+      by_cases hi : i < 1518
+      · have lo : i < 100 := by omega
+        have hit := ((accepted_iff i).mpr hi).2
+        simp only [gateSign, ite_eq_left lo, ite_eq_left hit]
+      · have lo : ¬ i < 100 := by omega
+        have fixed : swapWord (i, 0) = (i, 0) := by simp [swapWord, hi, lo]
+        rw [fixed]
+    apply h.1
+    refine ⟨1, ?_⟩
+    funext e
+    simp [shiftPair, Clocks.shiftAction, maskedPair, same]
+  · rintro ⟨lo, hi⟩
+    have hit := ((accepted_iff i).mpr hi).2
+    apply change_requires_loop (ι := Unit) _ cycleLayer LinearMap.id
+    intro eq
+    have h := congrArg (fun f : Update Unit ℂ => (f (0, 0)).2) eq
+    change (cycleUpdate i r (0,0)).2 = (cycleUpdate (swapWord (i,0)).1 r (0,0)).2 at h
+    rw [read_cycle, read_cycle] at h
+    norm_num [gateSign, hit, Nat.not_lt.mpr lo] at h
+
+/-- Compute the intermediate word, query the register into a separate
+output bit, then run the transport backwards. The mask is read only. -/
+def loopEcho (r : Bool) (z : (ℕ × ℕ) × Bool) : (ℕ × ℕ) × Bool := by
+  classical
+  let t := swapWord z.1
+  exact (swapWord t, if (cycleUpdate t.1 r (0, 0)).2 = 1 then !z.2 else z.2)
+
+/-- Every workspace coordinate is restored. The output may retain a
+record of the intermediate gate, independently of the chosen mask. -/
+theorem echo_spec (r : Bool) (z : ℕ × ℕ) (b : Bool) :
+    loopEcho r (z, b) = (z, if (swapWord z).1 < 100 then !b else b) := by
+  have h : swapWord (swapWord z) = z := reversible z
+  by_cases hit : (swapWord z).1 < 100 <;>
+    norm_num [loopEcho, h, read_cycle, gateSign, hit]
+
+theorem echo_involutive (r : Bool) : Function.Involutive (loopEcho r) := by
+  rintro ⟨z, b⟩
+  rw [echo_spec, echo_spec]
+  split <;> simp
+
+/-- The response bit counts the 1,518 hits even after the workspace has
+returned to its initial state. The selection contains the first 2,300 words. -/
+theorem echo_hits (r : Bool) (i : ℕ) :
+    (i < 2300 ∧ (loopEcho r ((i,0), false)).2 = true) ↔ i < 1518 := by
+  rw [echo_spec, ← accepted_iff i]
+  by_cases hit : (swapWord (i,0)).1 < 100 <;> simp [hit]
+
 end
 end Speculative.Regeneration
 
@@ -133,3 +248,10 @@ end Speculative.Regeneration
 #print axioms Speculative.Regeneration.loop_mass_bound
 #print axioms Speculative.Regeneration.loop_or_route
 #print axioms Speculative.Regeneration.common_response_minimum
+#print axioms Speculative.Regeneration.pooled_mass_bound
+#print axioms Speculative.Regeneration.single_edge
+#print axioms Speculative.Regeneration.read_cycle
+#print axioms Speculative.Regeneration.moved_iff
+#print axioms Speculative.Regeneration.echo_spec
+#print axioms Speculative.Regeneration.echo_involutive
+#print axioms Speculative.Regeneration.echo_hits

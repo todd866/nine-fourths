@@ -118,6 +118,28 @@ theorem origin_share {p b q d w v : ℝ} (hp : 0 < p) (hi : p ≤ 1)
   nlinarith [mul_le_mul_of_nonneg_left (selection_bound hp hi passive) hw.1,
     mul_le_mul_of_nonneg_left hv (sub_nonneg.mpr hw.2)]
 
+/-- If the reference is above the selection ceiling, the bound on the
+route's share of that reference is sharp. The other route is unconstrained
+except for having a valid probability. -/
+theorem origin_share_iff {p b d w : ℝ} (hp : 0 < p) (hi : p ≤ 1)
+    (hb : 0 ≤ b) (rare : b < p) (hw : UnitRate w) (gap : b/p < d) :
+    (∃ q v, Compatible p b q ∧ UnitRate v ∧ d = w*q + (1-w)*v) ↔
+      w ≤ (1-d)/(1-b/p) := by
+  constructor
+  · rintro ⟨q, v, h, hv, mixEq⟩
+    exact origin_share hp hi rare h mixEq hw hv.2
+  · intro h
+    have pos : 0 < 1-b/p := sub_pos.mpr ((div_lt_iff₀ hp).mpr (by linarith))
+    have e := (le_div_iff₀ pos).mp h
+    have ww : 0 < 1-w := sub_pos.mpr (h.trans_lt ((div_lt_iff₀ pos).mpr (by linarith)))
+    have hq := mul_le_of_le_one_left (div_nonneg hb hp.le) hw.2
+    refine ⟨b/p, (d-w*(b/p))/(1-w), attains hp hb rare.le, ⟨?_, ?_⟩, ?_⟩
+    · exact div_nonneg (sub_nonneg.mpr (hq.trans gap.le)) ww.le
+    · apply (div_le_iff₀ ww).mpr
+      linarith
+    · rw [mul_div_cancel₀ _ ww.ne']
+      ring
+
 theorem displayed_share {q w v : ℝ} (h : Compatible (23/100) (1/100) q)
     (mixing : 66/100 = w*q + (1-w)*v) (hw : UnitRate w) (hv : v ≤ 1) :
     w ≤ 391/1100 := by
@@ -308,6 +330,24 @@ theorem two_known_failures {f s u v : ℕ} (hf : 2 ≤ f) (hs : s+v ≤ 35) :
   rw [canFit_iff _ _ _ _ _ _ (by omega)]
   omega
 
+/-- Suppose only the number of cryptic-origin animals is known. With the
+illustrative 67 failures and 35 resets, the exact nominal cut-off is 36
+route members. No individual outcomes need to be linked to the route. -/
+theorem route_count_iff {n : ℕ} (hn : 0 < n) (ht : n ≤ 102) :
+    (∃ x y : ℕ, x ≤ 67 ∧ y ≤ 35 ∧ x+y = n ∧ 23*x ≤ x+y) ↔ n ≤ 36 := by
+  have h := fixed_size_iff 23 1 0 0 67 35 n ht (by omega)
+  simp only [Nat.zero_add, one_mul] at h
+  have he : (∃ x y : ℕ, x ≤ 67 ∧ y ≤ 35 ∧ x+y = n ∧ 23*x ≤ x+y) ↔
+      23*(n-35) ≤ n := by
+    rw [← h]
+    constructor
+    · rintro ⟨x, y, hx, hy, e, le⟩
+      exact ⟨x, y, hx, hy, e, by omega, le⟩
+    · rintro ⟨x, y, hx, hy, e, _, le⟩
+      exact ⟨x, y, hx, hy, e, le⟩
+  rw [he]
+  omega
+
 end Speculative.Regeneration
 
 #print axioms Speculative.Regeneration.exact_interval
@@ -320,6 +360,7 @@ end Speculative.Regeneration
 #print axioms Speculative.Regeneration.endpoints
 #print axioms Speculative.Regeneration.uniform_gap
 #print axioms Speculative.Regeneration.origin_share
+#print axioms Speculative.Regeneration.origin_share_iff
 #print axioms Speculative.Regeneration.displayed_share
 #print axioms Speculative.Regeneration.conservative
 #print axioms Speculative.Regeneration.two_rounds
@@ -338,3 +379,4 @@ end Speculative.Regeneration
 #print axioms Speculative.Regeneration.assigned_extrema
 #print axioms Speculative.Regeneration.fixed_size_iff
 #print axioms Speculative.Regeneration.two_known_failures
+#print axioms Speculative.Regeneration.route_count_iff
