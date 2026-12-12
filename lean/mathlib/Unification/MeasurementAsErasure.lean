@@ -5,6 +5,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.InformationTheory.KullbackLeibler.KLFun
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Tactic
+import Unification.Quantum.PartialTrace
 import Unification.RecordRequiresErasure
 
 /-!
@@ -449,15 +450,27 @@ theorem center_of_blockDiagonal_iff (blk : ι → β) (Z : Matrix ι ι ℂ) :
 
 /-! ### Partial-Trace Realisation (One Ontological Universe: No Separate Classical World) -/
 
+-- Expand the canonical definition once so `simp only [partialTraceRight]` and
+-- `simp only [partialTraceLeft]` still expose the matrix sums.
 /-- Partial trace over the right factor `B` of a bipartite matrix on `A × B`. -/
 def partialTraceRight {A B : Type*} [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix A A ℂ :=
-  Matrix.of fun i₁ i₂ => ∑ j : B, ρ (i₁, j) (i₂, j)
+  delta% Quantum.partialTraceRight ρ
+
+/-- Tracing out `B` gives the canonical marginal on `A`. -/
+theorem partialTraceRight_eq_quantum {A B : Type*} [Fintype B]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceRight ρ = Quantum.partialTraceRight ρ := rfl
 
 /-- Partial trace over the left factor `A` of a bipartite matrix on `A × B`. -/
 def partialTraceLeft {A B : Type*} [Fintype A]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix B B ℂ :=
-  Matrix.of fun j₁ j₂ => ∑ i : A, ρ (i, j₁) (i, j₂)
+  delta% Quantum.partialTraceLeft ρ
+
+/-- Tracing out `A` gives the canonical marginal on `B`. -/
+theorem partialTraceLeft_eq_quantum {A B : Type*} [Fintype A]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceLeft ρ = Quantum.partialTraceLeft ρ := rfl
 
 /-- Controlled pointer swap `(i, b) ↦ (i, swap b₀ (blk i) b)` on the joint system–pointer basis
 `ι × β`. It is a bijection (in fact an involution), requiring no group structure on `β`. -/
@@ -1479,16 +1492,18 @@ variable {ι β M : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [Decidable
   [Fintype M] [DecidableEq M]
 
 /-- Shannon entropy of a finite distribution measured in **bits**: `H₂(p) = H(p) / ln 2`. -/
-def shannonEntropyBits {α : Type*} [Fintype α] (p : Landauer.ProbDist α) : ℝ :=
-  Landauer.shannonEntropy p / Real.log 2
+abbrev shannonEntropyBits {α : Type*} [Fintype α] (p : Landauer.ProbDist α) : ℝ :=
+  delta% Landauer.shannonEntropyBits p
+
+/-- `shannonEntropyBits p` equals the entropy in bits defined in `Landauer`. -/
+theorem shannonEntropyBits_eq_landauer {α : Type*} [Fintype α] (p : Landauer.ProbDist α) :
+    shannonEntropyBits p = Landauer.shannonEntropyBits p := rfl
 
 /-- Bit-to-nat identity: `k_B T ln 2 · H₂(p) = k_B T · H(p)`. -/
 theorem landauer_mul_shannonEntropyBits {α : Type*} [Fintype α]
     (bath : Landauer.ThermalBath) (p : Landauer.ProbDist α) :
     bath.kT * Real.log 2 * shannonEntropyBits p = bath.kT * Landauer.shannonEntropy p := by
-  have hlogNe : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
-  unfold shannonEntropyBits
-  field_simp [hlogNe]
+  exact Landauer.landauer_mul_shannonEntropyBits bath p
 
 /-- The label entropy in bits never exceeds `log₂ |β|`: `H₂(p) ≤ log₂ k`. -/
 theorem shannonEntropyBits_le_logb_card {α : Type*} [Fintype α] (p : Landauer.ProbDist α) :
@@ -2177,6 +2192,8 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.initialJointState_posSemidef
 #print axioms Unification.MeasurementAsErasure.initialJointState_trace
 #print axioms Unification.MeasurementAsErasure.measurementDilation_apply
+#print axioms Unification.MeasurementAsErasure.partialTraceRight_eq_quantum
+#print axioms Unification.MeasurementAsErasure.partialTraceLeft_eq_quantum
 #print axioms Unification.MeasurementAsErasure.partialTraceRight_measurementDilation
 #print axioms Unification.MeasurementAsErasure.partialTraceLeft_measurementDilation
 #print axioms Unification.MeasurementAsErasure.trace_blockProj_mul
@@ -2212,6 +2229,7 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.vonNeumann_pinch_eq_iff
 #print axioms Unification.MeasurementAsErasure.vonNeumann_pinch_gt_iff
 #print axioms Unification.MeasurementAsErasure.erasure_content_of_pinching
+#print axioms Unification.MeasurementAsErasure.shannonEntropyBits_eq_landauer
 #print axioms Unification.MeasurementAsErasure.landauer_mul_shannonEntropyBits
 #print axioms Unification.MeasurementAsErasure.shannonEntropyBits_le_logb_card
 #print axioms Unification.MeasurementAsErasure.blockRecord_average_heat_ge

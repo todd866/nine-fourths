@@ -67,7 +67,8 @@ theorem centeredLaplacian_fourier {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (W : Sq
     mul_eq_one_comm.mp (synthesis_mul_analysis hz), one_mul]
   rfl
 
-private theorem centeredSymbol_eq_zero (k d : Fin N) :
+/-- The centered symbol vanishes exactly at row frequency `N / 2` on the main diagonal. -/
+theorem centeredSymbol_eq_zero (k d : Fin N) :
     centeredSymbol k d = 0 ↔ k.val = N / 2 ∧ d = 0 := by
   constructor
   · intro h

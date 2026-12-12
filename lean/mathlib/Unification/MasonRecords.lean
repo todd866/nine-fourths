@@ -6,64 +6,29 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Size against record clocks: polynomial abc holds exactly, integer abc needs its epsilon
+# Radical bounds
 
-A size is a degree over a field and a magnitude over the integers. A record clock is one distinct
-prime factor: one distinct root of a polynomial, one prime divisor of an integer. Both are counted
-by the degree of a radical.
+Radical degree has sharp exponent one for polynomial abc in characteristic zero.
+For each real `e ≤ 1`, no `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime
+integers with `a + b = c`.
 
-**THEOREM**. Over a field of characteristic zero, for nonzero coprime `a, b, c` with
-`a + b + c = 0` that are not all constant, `max (deg a) (deg b) (deg c) + 1 ≤ deg (rad (a b c))`
-(`poly_size_le_records`). This restates Mathlib's `Polynomial.abc`, the Mason (1984) and
-Stothers (1981) theorem. Over an algebraically closed field the clocks can be read as a count:
-the degree of a radical is the number of distinct roots (`natDegree_radical_eq_card_roots`), so
-the largest degree is less than the number of distinct roots of `a b c`
-(`poly_size_le_distinct_roots`). Three coprime cubes that close a triad are constant
-(`poly_cube_triads_are_constant`).
+For a nonzero polynomial, the radical degree is the sum of the degrees of its distinct monic
+irreducible factors. Over an algebraically closed field this equals the number of its distinct roots.
+For a nonzero triple with `IsCoprime a b`, `a + b + c = 0` and at least one nonconstant member,
+`poly_size_le_records` bounds the largest degree plus one by the radical degree in characteristic
+zero. The exponent-one bound in `poly_record_bound_one` includes constant triples. Over any
+field, `poly_record_bound_sharp` excludes every smaller exponent.
 
-Over the integers, put `c k = 3 ^ 2 ^ k`, `a = 1` and `b k = c k - 1`. For `1 ≤ k`,
-`2 ^ (k + 2)` divides `b k` (`two_pow_succ_succ_dvd_abcB`), so
-`rad (a * b k * c k) ≤ 3 * b k / 2 ^ (k + 1)` (`int_radical_le`) and
-`c k / rad (a * b k * c k) ≥ 2 ^ (k + 1) / 3` (`int_ratio_lower_bound`), which grows without bound
-(`int_ratio_tendsto_atTop`). So no constant `K` gives `c ≤ K * rad (a * b * c)` for all coprime
-triples (`int_abc_needs_epsilon`). Stated through exponents (`PolyRecordBound`, `IntRecordBound`):
-polynomials have a record bound with exponent `1` and none with any exponent below `1`, while
-integers have none with any exponent at most `1` (`records_vs_size_contrast`).
+The integer radical is the product of the distinct prime divisors of `a*b*c`. Take `a = 1`,
+`c k = 3 ^ (2 ^ k)` and `b k = c k - 1`. For `0 < k`, `2^(k+2)` divides `b k`. Hence the
+radical is at most `3 * b k / 2^(k+1)` and the ratio of `c k` to the radical is at least
+`2^(k+1)/3`. At `k = 0` the triple is `(1, 2, 3)`. Its two distinct prime divisors have
+product `6`. Both estimates fail at this index, since `6 > 3` and `3/6 < 2/3`. The weaker
+ratio bound `3/6 ≥ 1/3` holds, and the ratio tends to infinity as `k` grows.
 
-**BRIDGE**. Mason (1984) and Stothers (1981) proved the polynomial statement, used here as
-Mathlib's `Polynomial.abc` from `Mathlib.NumberTheory.FLT.MasonStothers`. Masser (1985) and
-Oesterlé (1985) conjectured the integer statement: for every `ε > 0` there is a `K` with
-`c ≤ K * rad (a b c) ^ (1 + ε)` for coprime `a + b = c` with `c > 0`; it is open here and nothing
-in this file depends on it. An explicit effective form was announced in December 2026 (Alpöge):
-`c ≤ tower 3 (12n + 90) · rad (abc) ^ (1 + 1 / (n + 1))`. Its proof is not formalised here; modules
-that use it take it as an explicit hypothesis. What is proved here is only that exponent `1` fails
-over the integers.
-
-**THESIS**. Size registered in the whole is paid for in distinct prime clocks, exactly when the
-clocks are finitely many per unit and only up to an epsilon when they are not.
-
-## REPORT
-
-The three requested statements are proved, with these deviations.
-
-* "Not all constant" in `poly_size_le_records` is a hypothesis, not a conclusion: `1 + 1 + (-2) = 0`
-  is a coprime triple of constants. It is stated as "one of `a`, `b`, `c` has nonzero degree".
-* The brief's `2 ^ (k + 2) ∣ b k` is false at `k = 0`: `b 0 = 3 ^ 1 - 1 = 2`. It is proved for
-  `1 ≤ k` (`two_pow_succ_succ_dvd_abcB`), and the later bounds carry that hypothesis. At `k = 0`
-  the triple is `1, 2, 3` with `rad = 6` (`radical_abc_triple_zero`), so the radical bound would
-  hold with equality but the ratio bound would fail: `3 / 6 < 2 ^ 1 / 3`. The limit
-  `int_ratio_tendsto_atTop` is therefore read through the weaker floor `2 ^ k / 3`, which holds at
-  every `k`.
-* `rad (a * b k * c k) ≤ 3 * b k / 2 ^ (k + 1)` is stated in `ℝ` (`int_radical_le`). Its
-  division-free core is `two_pow_mul_radical_dvd`: `2 ^ (k + 1) * rad (1 * b k * c k)` divides
-  `3 * b k` in `ℤ`.
-* "Any true bound must pay an exponent `1 + ε`" is proved only as the negative half: no exponent
-  at most `1` works over the integers (`int_record_bound_not_le_one`,
-  `int_record_bound_needs_positive_epsilon`). That some exponent `1 + ε` works is the abc
-  conjecture and is not proved.
-* `records_vs_size_contrast` packages the two sides as a conjunction of three statements. The
-  polynomial side also shows exponent `1` cannot be lowered (`poly_record_bound_sharp`), over any
-  field; a negative exponent is ruled out by the single clock `X` of the triple.
+For positive coprime integer triples, `IntRecordBound (1 + ε)` implies `0 < ε`. The integer
+abc conjecture asserts `∀ ε : ℝ, 0 < ε → IntRecordBound (1 + ε)`. This module proves the
+necessary condition (`int_record_bound_needs_positive_epsilon`).
 -/
 
 namespace Unification.MasonRecords
@@ -76,12 +41,11 @@ noncomputable section
 
 universe u
 
-/-! ## Polynomials: size is bounded by the record clocks -/
+/-! ## Polynomial degrees and radical degree -/
 
-/-- **THEOREM** (Mason, Stothers). For nonzero coprime `a, b, c` over a field of characteristic
-zero with `a + b + c = 0`, not all of degree zero, the largest degree is less than the number of
-distinct prime factors of `a * b * c`. Each distinct prime factor is one record clock. There is no
-epsilon and no constant. -/
+/-- For nonzero polynomials over a characteristic-zero field with `IsCoprime a b`,
+`a + b + c = 0` and at least one nonconstant member, the largest degree plus one is at most
+the degree of the radical of `a * b * c`. -/
 theorem poly_size_le_records {k : Type u} [Field k] [DecidableEq k] [CharZero k] {a b c : k[X]}
     (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hab : IsCoprime a b) (hsum : a + b + c = 0)
     (hnc : a.natDegree ≠ 0 ∨ b.natDegree ≠ 0 ∨ c.natDegree ≠ 0) :
@@ -137,8 +101,10 @@ theorem natDegree_radical_eq_card_roots {k : Type u} [Field k] [DecidableEq k] [
   rw [hprod, natDegree_prod _ (fun r => X - C r) (fun r _ => X_sub_C_ne_zero r)]
   simp
 
-/-- **THEOREM**. Mason–Stothers counted in record clocks over an algebraically closed field: the
-largest degree is less than the number of distinct roots of `a * b * c`. -/
+/-- Over an algebraically closed field of characteristic zero, suppose `a`, `b` and `c` are nonzero,
+`a` and `b` are coprime, `a + b + c = 0`, and at least one member is nonconstant. Under these
+hypotheses of `poly_size_le_records`, the largest degree plus one is at most the number of
+distinct roots of `a * b * c`. -/
 theorem poly_size_le_distinct_roots {k : Type u} [Field k] [DecidableEq k] [CharZero k]
     [IsAlgClosed k] {a b c : k[X]} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hab : IsCoprime a b)
     (hsum : a + b + c = 0) (hnc : a.natDegree ≠ 0 ∨ b.natDegree ≠ 0 ∨ c.natDegree ≠ 0) :
@@ -146,9 +112,8 @@ theorem poly_size_le_distinct_roots {k : Type u} [Field k] [DecidableEq k] [Char
   rw [← natDegree_radical_eq_card_roots (mul_ne_zero (mul_ne_zero ha hb) hc)]
   exact poly_size_le_records ha hb hc hab hsum hnc
 
-/-- **THEOREM**. Three coprime polynomials over a field of characteristic zero with
-`a ^ 3 + b ^ 3 = c ^ 3` are all constant. This is Mathlib's `Polynomial.flt` at exponent `3`,
-which is proved from Mason–Stothers by descent. -/
+/-- If `a`, `b` and `c` are nonzero polynomials over a characteristic-zero field,
+`IsCoprime a b`, and `a³ + b³ = c³`, then all three have degree zero. -/
 theorem poly_cube_triads_are_constant {k : Type u} [Field k] [DecidableEq k] [CharZero k]
     {a b c : k[X]} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hab : IsCoprime a b)
     (h : a ^ 3 + b ^ 3 = c ^ 3) :
@@ -156,7 +121,7 @@ theorem poly_cube_triads_are_constant {k : Type u} [Field k] [DecidableEq k] [Ch
   have h3 : (3 : k) ≠ 0 := by simp
   exact Polynomial.flt (by norm_num) h3 ha hb hc hab h
 
-/-! ## Integers: `3 ^ (2 ^ k) - 1` has few prime clocks for its size -/
+/-! ## An integer family with unbounded ratio to its radical -/
 
 /-- **DEFINITION**. The large member of the triple: `abcC k = 3 ^ 2 ^ k`. -/
 def abcC (k : ℕ) : ℤ := (3 : ℤ) ^ (2 ^ k)
@@ -196,10 +161,15 @@ theorem three_pow_two_pow_succ_sub_one (k : ℕ) :
       rw [Nat.add_sub_cancel_left]
       ring_nf
 
-/-- **THEOREM**. `3 ^ m + 1` is even for `m ≠ 0`, because `3 ^ m` is odd. -/
-theorem two_dvd_three_pow_add_one {m : ℕ} (hm : m ≠ 0) : 2 ∣ 3 ^ m + 1 := by
-  obtain ⟨r, hr⟩ := (Nat.odd_pow_iff hm).mpr (by decide : Odd 3)
+/-- Since every power of three is odd, adding one gives an even number. -/
+theorem two_dvd_three_pow_add_one_all (m : ℕ) : 2 ∣ 3 ^ m + 1 := by
+  obtain ⟨r, hr⟩ := (by decide : Odd (3 : ℕ)).pow (n := m)
   exact ⟨r + 1, by rw [hr]; ring_nf⟩
+
+/-- For nonzero `m`, adding one to `3 ^ m` gives an even number. -/
+theorem two_dvd_three_pow_add_one {m : ℕ} (hm : m ≠ 0) : 2 ∣ 3 ^ m + 1 := by
+  have _ := hm
+  exact two_dvd_three_pow_add_one_all m
 
 /-- **THEOREM**. `2 ^ (k + 3) ∣ 3 ^ (2 ^ (k + 1)) - 1`, by induction on `k`. -/
 theorem two_pow_add_three_dvd (k : ℕ) : 2 ^ (k + 3) ∣ 3 ^ (2 ^ (k + 1)) - 1 := by
@@ -207,10 +177,9 @@ theorem two_pow_add_three_dvd (k : ℕ) : 2 ^ (k + 3) ∣ 3 ^ (2 ^ (k + 1)) - 1 
   | zero => decide
   | succ k ih =>
     rw [three_pow_two_pow_succ_sub_one (k + 1), Nat.pow_succ]
-    exact mul_dvd_mul ih (two_dvd_three_pow_add_one (pow_ne_zero (k + 1) two_ne_zero))
+    exact mul_dvd_mul ih (two_dvd_three_pow_add_one_all (2 ^ (k + 1)))
 
-/-- **THEOREM**. `2 ^ (k + 2) ∣ b k` for `1 ≤ k`: the middle member carries `k + 2` factors of
-`2` for its `k + 1` squarings. -/
+/-- For `0 < k`, `2^(k+2)` divides `abcB k`. -/
 theorem two_pow_succ_succ_dvd_abcB {k : ℕ} (hk : 0 < k) : (2 ^ (k + 2) : ℤ) ∣ abcB k := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
   rw [show 1 + j = j + 1 by omega]
@@ -234,11 +203,11 @@ theorem isCoprime_abcB_abcC (k : ℕ) : IsCoprime (abcB k) (abcC k) := by
     IsCoprime.add_mul_left_right (x := abcB k) (y := 1) (z := 1) (isCoprime_one_right)
   simpa [abcB, mul_one, sub_add_cancel] using h
 
-/-- **THEOREM**. `radical 2 = 2` in `ℤ`. -/
+/-- The integer radical of `2` is `2`. -/
 theorem radical_two_int : radical (2 : ℤ) = 2 := by
   rw [radical_of_prime Int.prime_two, Int.normalize_of_nonneg (by decide)]
 
-/-- **THEOREM**. `radical 3 = 3` in `ℤ`. -/
+/-- The integer radical of `3` is `3`. -/
 theorem radical_three_int : radical (3 : ℤ) = 3 := by
   rw [radical_of_prime Int.prime_three, Int.normalize_of_nonneg (by decide)]
 
@@ -249,14 +218,14 @@ theorem radical_abc_triple (k : ℕ) :
   unfold abcC
   rw [radical_pow _ (pow_ne_zero _ (by decide)), radical_three_int, mul_comm]
 
-/-- **THEOREM**. The first triple is `1, 2, 3`, with `6` record clocks. -/
+/-- At `k = 0`, the distinct prime divisors of the triple `(1, 2, 3)` have product `6`. -/
 theorem radical_abc_triple_zero : radical ((1 : ℤ) * abcB 0 * abcC 0) = 6 := by
   have hb : abcB 0 = 2 := by
     norm_num [abcB, abcC]
   rw [radical_abc_triple, hb, radical_two_int]
   norm_num
 
-/-- **THEOREM**. The division-free form of the clock bound: `2 ^ (k + 1)` times the radical of the
+/-- For `0 < k`, `2 ^ (k + 1)` times the radical of the
 triple divides `3 * b k` in `ℤ`. -/
 theorem two_pow_mul_radical_dvd {k : ℕ} (hk : 0 < k) :
     (2 ^ (k + 1) : ℤ) * radical ((1 : ℤ) * abcB k * abcC k) ∣ 3 * abcB k := by
@@ -276,7 +245,7 @@ theorem two_pow_mul_radical_dvd {k : ℕ} (hk : 0 < k) :
     exact mul_dvd_mul_left _ (mul_dvd_mul_left _ hrad)
   · exact dvd_of_eq (by rw [← hmul]; ring)
 
-/-- **THEOREM**. The radical of the triple is at most `3 * b k / 2 ^ (k + 1)`. -/
+/-- For `0 < k`, the radical of the triple is at most `3 * b k / 2^(k+1)`. -/
 theorem int_radical_le {k : ℕ} (hk : 0 < k) :
     ((radical ((1 : ℤ) * abcB k * abcC k) : ℤ) : ℝ) ≤
       3 * ((abcB k : ℤ) : ℝ) / (2 ^ (k + 1) : ℝ) := by
@@ -292,8 +261,7 @@ theorem int_radical_le {k : ℕ} (hk : 0 < k) :
     _ ≤ ((3 * abcB k : ℤ) : ℝ) := by exact_mod_cast hd
     _ = 3 * ((abcB k : ℤ) : ℝ) := hcast3
 
-/-- **THEOREM**. The size outruns the record clocks by `2 ^ (k + 1) / 3`:
-`c k / rad (1 * b k * c k) ≥ 2 ^ (k + 1) / 3`. -/
+/-- For `0 < k`, the ratio of `c k` to the radical is at least `2^(k+1)/3`. -/
 theorem int_ratio_lower_bound {k : ℕ} (hk : 0 < k) :
     (2 ^ (k + 1) : ℝ) / 3 ≤
       ((abcC k : ℤ) : ℝ) / ((radical ((1 : ℤ) * abcB k * abcC k) : ℤ) : ℝ) := by
@@ -315,8 +283,7 @@ theorem int_ratio_lower_bound {k : ℕ} (hk : 0 < k) :
   rw [le_div_iff₀ hR]
   nlinarith
 
-/-- **THEOREM**. The ratio `c k / rad (1 * b k * c k)` tends to infinity: it is at least
-`2 ^ k / 3` at every `k`. -/
+/-- The ratio tends to infinity. The proof bounds it below by `2^k/3` for every `k`. -/
 theorem int_ratio_tendsto_atTop :
     Filter.Tendsto (fun k => ((abcC k : ℤ) : ℝ) / ((radical ((1 : ℤ) * abcB k * abcC k) : ℤ) : ℝ))
       Filter.atTop Filter.atTop := by
@@ -371,23 +338,21 @@ theorem int_abc_needs_epsilon :
 
 /-! ## The contrast, stated through exponents -/
 
-/-- **DEFINITION**. A record bound with exponent `e` for polynomials over `k`: some positive `K`
-bounds the size by `K` times the `e`-th power of the number of record clocks, for every coprime
-triple with `a + b + c = 0`. -/
+/-- A positive constant times the `e`-th power of the radical degree bounds the largest
+degree for every nonzero polynomial triple with `IsCoprime a b` and `a + b + c = 0`. -/
 def PolyRecordBound (k : Type u) [Field k] [DecidableEq k] (e : ℝ) : Prop :=
   ∃ K : ℝ, 0 < K ∧ ∀ a b c : k[X], a ≠ 0 → b ≠ 0 → c ≠ 0 → IsCoprime a b → a + b + c = 0 →
     (max (natDegree a) (max (natDegree b) (natDegree c)) : ℝ) ≤
       K * ((radical (a * b * c)).natDegree : ℝ) ^ e
 
-/-- **DEFINITION**. A record bound with exponent `e` for integers: some positive `K` bounds `c` by
-`K` times the `e`-th power of the number of record clocks, for every coprime triple of positive
-integers with `a + b = c`. -/
+/-- For positive coprime integers `a + b = c`, a uniform positive constant times the
+`e`-th power of the product of the distinct prime divisors of `a*b*c` bounds `c`. -/
 def IntRecordBound (e : ℝ) : Prop :=
   ∃ K : ℝ, 0 < K ∧ ∀ a b c : ℤ, 0 < a → 0 < b → 0 < c → IsCoprime a b → a + b = c →
     (c : ℝ) ≤ K * ((radical (a * b * c) : ℤ) : ℝ) ^ e
 
-/-- **THEOREM**. Polynomials have a record bound with exponent `1` and constant `1`: the size is
-at most the number of record clocks. -/
+/-- Over a characteristic-zero field, `PolyRecordBound k 1` holds, with witness `K = 1`
+in the proof. -/
 theorem poly_record_bound_one {k : Type u} [Field k] [DecidableEq k] [CharZero k] :
     PolyRecordBound k 1 := by
   refine ⟨1, one_pos, fun a b c ha hb hc hab hsum => ?_⟩
@@ -403,11 +368,8 @@ theorem poly_record_bound_one {k : Type u} [Field k] [DecidableEq k] [CharZero k
   simp only [Real.rpow_one, one_mul]
   exact_mod_cast key
 
-/-- **THEOREM**. Exponent `1` is sharp for polynomials over any field: no exponent below `1` gives
-a record bound. The triple `X ^ n`, `-(X ^ n + 1)`, `1` has size `n`, at most `2n` record clocks
-and at least one. For `0 ≤ e < 1` a bound would give `n ≤ 2 K n ^ e` for every `n`, while
-`n = n ^ e · n ^ (1 - e)` with `n ^ (1 - e)` unbounded. For `e < 0` the one clock would give
-`n ≤ K` for every `n`. -/
+/-- Over any field, `PolyRecordBound k e` fails for every `e < 1`. Together with
+`poly_record_bound_one`, this gives sharpness in characteristic zero. -/
 theorem poly_record_bound_sharp {k : Type u} [Field k] [DecidableEq k] {e : ℝ} (he : e < 1) :
     ¬ PolyRecordBound k e := by
   rintro ⟨K, hK0, hK⟩
@@ -494,7 +456,7 @@ theorem poly_record_bound_sharp {k : Type u} [Field k] [DecidableEq k] {e : ℝ}
               mul_le_mul_of_nonneg_left hB hA.le
         _ = ((N + 1 : ℕ) : ℝ) := hprod
     nlinarith
-  · -- negative exponent: at least one clock, so the bound would give `n ≤ K`
+  · -- negative exponent: the radical degree is at least one, so the bound would give `n ≤ K`
     have he0' : e < 0 := lt_of_not_ge he0
     have hRe : (((radical (a * b * 1)).natDegree : ℕ) : ℝ) ^ e ≤ 1 := by
       refine le_trans (Real.rpow_le_rpow_of_exponent_le hR1 he0'.le) ?_
@@ -505,15 +467,18 @@ theorem poly_record_bound_sharp {k : Type u} [Field k] [DecidableEq k] {e : ℝ}
       linarith
     linarith
 
-/-- **THEOREM**. No constant gives `c ≤ K * rad (a b c)` for all coprime triples: exponent `1`
-has no record bound over the integers. -/
-theorem int_record_bound_one : ¬ IntRecordBound 1 := by
+/-- No single constant `K > 0` gives `c ≤ K rad(abc)` for all positive coprime integer triples
+with `a + b = c`. -/
+theorem not_int_record_bound_one : ¬ IntRecordBound 1 := by
   rintro ⟨K, -, hK⟩
   refine int_abc_needs_epsilon ⟨K, fun a b c ha hb hc hab hsum => ?_⟩
   simpa using hK a b c ha hb hc hab hsum
 
-/-- **THEOREM**. No exponent at most `1` gives a record bound over the integers: the radical is at
-least `1`, so a lower exponent only weakens the bound. -/
+@[deprecated (since := "2026-12-11")]
+alias int_record_bound_one := not_int_record_bound_one
+
+/-- Since the radical is at least one, lowering the exponent decreases the right-hand side.
+A bound at `e ≤ 1` would imply a bound at one. -/
 theorem int_record_bound_not_le_one {e : ℝ} (he : e ≤ 1) : ¬ IntRecordBound e := by
   rintro ⟨K, hK0, hK⟩
   apply int_abc_needs_epsilon
@@ -537,16 +502,14 @@ theorem int_record_bound_not_le_one {e : ℝ} (he : e ≤ 1) : ¬ IntRecordBound
       mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hR he) hK0.le
     _ = K * ((radical (a * b * c) : ℤ) : ℝ) := by simp
 
-/-- **THEOREM**. No exponent `1 + ε` with `ε ≤ 0` gives a record bound over the integers: a true
-integer bound has to pay a positive epsilon. Whether one with `ε > 0` exists is the abc
-conjecture, which is not proved here. -/
+/-- For positive coprime integer triples, `IntRecordBound (1 + ε)` requires `0 < ε`. -/
 theorem int_record_bound_needs_positive_epsilon {ε : ℝ} (hε : ε ≤ 0) :
     ¬ IntRecordBound (1 + ε) :=
   int_record_bound_not_le_one (by linarith)
 
-/-- **THEOREM**. Size against record clocks, both settings together. Polynomials: a record bound
-holds with exponent `1` and fails for every exponent below `1`. Integers: a record bound fails
-for every exponent at most `1`. -/
+/-- Exponent one is sharp for polynomial radical degree in characteristic zero. For each real
+`e ≤ 1`, no single constant `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime integer
+triples with `a + b = c`. -/
 theorem records_vs_size_contrast {k : Type u} [Field k] [DecidableEq k] [CharZero k] :
     PolyRecordBound k 1 ∧ (∀ e < 1, ¬ PolyRecordBound k e) ∧ ∀ e ≤ 1, ¬ IntRecordBound e :=
   ⟨poly_record_bound_one, fun _ he => poly_record_bound_sharp he,
@@ -557,6 +520,8 @@ theorem records_vs_size_contrast {k : Type u} [Field k] [DecidableEq k] [CharZer
 #print axioms natDegree_radical_eq_card_roots
 #print axioms poly_size_le_distinct_roots
 #print axioms poly_cube_triads_are_constant
+#print axioms two_dvd_three_pow_add_one_all
+#print axioms two_dvd_three_pow_add_one
 #print axioms two_pow_succ_succ_dvd_abcB
 #print axioms two_pow_mul_radical_dvd
 #print axioms int_radical_le
@@ -565,7 +530,7 @@ theorem records_vs_size_contrast {k : Type u} [Field k] [DecidableEq k] [CharZer
 #print axioms int_abc_needs_epsilon
 #print axioms poly_record_bound_one
 #print axioms poly_record_bound_sharp
-#print axioms int_record_bound_one
+#print axioms not_int_record_bound_one
 #print axioms int_record_bound_not_le_one
 #print axioms int_record_bound_needs_positive_epsilon
 #print axioms records_vs_size_contrast

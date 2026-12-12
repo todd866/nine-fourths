@@ -460,9 +460,7 @@ omit [DecidableEq M] in
 theorem landauer_mul_entropyBits_eq (bath : Landauer.ThermalBath) (p : Landauer.ProbDist M) :
     bath.kT * Real.log 2 * StosszahlFromErasure.entropyBits p =
       bath.kT * Landauer.shannonEntropy p := by
-  have hlogNe : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
-  unfold StosszahlFromErasure.entropyBits
-  field_simp [hlogNe]
+  exact Landauer.landauer_mul_shannonEntropyBits bath p
 
 /-- **Theorem 2a (`copy_into_full_register_heat_ge_entropy` — Distribution-Dependent Copy Heat):**
 Copying a template word (distributed as `pTemplate`) into a **full** daughter register whose
