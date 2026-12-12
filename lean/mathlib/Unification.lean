@@ -351,6 +351,7 @@ import Unification.TimeLineFourth
 import Unification.TimeInfiniteD
 import Unification.ShellTriads
 import Unification.TensorStack
+import Unification.ReversibleRoots
 import Unification.CodimTwo
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
