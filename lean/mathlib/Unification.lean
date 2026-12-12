@@ -87,6 +87,7 @@ import Unification.EvaporationExponent
 import Unification.PhaseCascade
 import Unification.QuadraticMinimal
 import Unification.DeffPhase
+import Unification.LatticeGauge2D
 import Unification.KerrNewman
 import Unification.PageCurve
 import Unification.Cosmology
