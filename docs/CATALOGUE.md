@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **652 files**, **16,132 theorems and lemmas**, **364,600 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **652 files**, **16,132 theorems and lemmas**, **364,583 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -49,8 +49,8 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 - [`RecordFourier.lean`](../lean/mathlib/Whole/RecordFourier.lean) (14 theorems) — The finite Leray-projected vertex, its quadrature and single-mode curl.
 - [`RecordGrid.lean`](../lean/mathlib/Whole/RecordGrid.lean) (7 theorems) — Characters and real-data interpolation on a finite rectangular Fourier grid.
 - [`RecordMatch.lean`](../lean/mathlib/Whole/RecordMatch.lean) (24 theorems) — The retained-plane diagonal embedding and inversion of the matrix rank exponent.
-- [`RecordRank.lean`](../lean/mathlib/Whole/RecordRank.lean) (11 theorems) — Support module.
-- [`SelfUpdateRecorder.lean`](../lean/mathlib/Whole/SelfUpdateRecorder.lean) (17 theorems) — Self-Update Recorder Lower Bound on a Reachable Open Neighborhood — This module proves a lower bound on any quadratic self-update recorder that matches the finite-cut Navier–Stokes self-interaction...
+- [`RecordRank.lean`](../lean/mathlib/Whole/RecordRank.lean) (12 theorems) — Support module.
+- [`SelfUpdateRecorder.lean`](../lean/mathlib/Whole/SelfUpdateRecorder.lean) (16 theorems) — Self-Update Recorder Lower Bound on a Reachable Open Neighborhood — This module proves a lower bound on any quadratic self-update recorder that matches the finite-cut Navier–Stokes self-interaction...
 - [`SeparatingTest.lean`](../lean/mathlib/Whole/SeparatingTest.lean) (15 theorems) — The separating test `M₁ adj(M₀) M₂ - M₂ adj(M₀) M₁`: vanishes identically on simultaneously diagonalizable triples `Mᵢ = U Dᵢ V` over any commutative ring, passes to entrywise limits over the reals, and is...
 - [`Smoke.lean`](../lean/mathlib/Whole/Smoke.lean) (1 theorem) — Support module.
 - [`SphericalBlock.lean`](../lean/mathlib/Whole/SphericalBlock.lean) (10 theorems) — One real skew-symmetric input for the spherical Euler–Zeitlin readout — The indices split into source, middle, target and unused blocks.
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (436 files, 11,998 theorems/lemmas, 271,011 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (436 files, 11,998 theorems/lemmas, 270,994 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
