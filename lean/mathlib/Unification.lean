@@ -108,6 +108,7 @@ import Unification.Physlib.Upstream
 import Unification.OmegaMoves
 import Unification.CenteredKernel
 import Unification.ZeitlinExcess
+import Unification.Quantum.PartialTrace
 import Unification.Quantum.TomographyUncertainty
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus
@@ -217,6 +218,7 @@ import Unification.RecordMaintenanceCost
 import Unification.AlignmentArrow
 import Unification.Interlock
 import Unification.K41FromLedger
+import Unification.LedgerRateBalance
 import Unification.ErasureIntoGeometry
 import Unification.StosszahlFromErasure
 import Unification.NestedPulse
@@ -341,6 +343,7 @@ import Unification.FlatLimit
 import Unification.AlignmentPoints
 import Unification.FareyLocks
 import Unification.Hurwitz
+import Unification.ReversibleSurvival
 import Unification.SelfPrediction
 import Unification.TimeLineHull
 import Unification.TimeLineFourth
@@ -349,8 +352,10 @@ import Unification.AlignmentRare
 import Unification.TimeEquidistributed
 import Unification.SmallCauseLateEffect
 import Unification.ShadowFold
+import Unification.TimeInfiniteD
 import Unification.ShellTriads
 import Unification.TensorStack
+import Unification.ReversibleRoots
 import Unification.CodimTwo
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid

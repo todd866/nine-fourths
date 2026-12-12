@@ -1,8 +1,10 @@
+import Unification.CenteredKernel
 import Unification.OmegaMoves
 import Unification.ZeitlinIntegrators
 import Unification.QuantumClassical.SpectralRank
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Spectral Border-Rank Excess for Commutator and Polarized Euler–Zeitlin Laws
@@ -51,6 +53,126 @@ open Unification.QuantumClassical.Spectral
 open scoped BigOperators NNReal
 
 noncomputable section
+
+/-! ## Comparison of the two torus Laplacian symbols -/
+
+section SymbolComparison
+
+open Real
+
+/-- For a frequency of magnitude at most half the period, the squared sine symbol,
+scaled by the mesh spacing, lies between `4 / π² * x²` and `x²`. -/
+private theorem sineSymbol_bounds {n x : ℝ} (hn : 0 < n) (hx : |x| ≤ n / 2) :
+    4 / π ^ 2 * x ^ 2 ≤ (n / (2 * π)) ^ 2 * (4 * sin (π * x / n) ^ 2) ∧
+    (n / (2 * π)) ^ 2 * (4 * sin (π * x / n) ^ 2) ≤ x ^ 2 := by
+  let t := π * x / n
+  have ht : |t| ≤ π / 2 := by
+    rw [abs_div, abs_mul, abs_of_pos pi_pos, abs_of_pos hn, div_le_iff₀ hn]
+    linarith [mul_le_mul_of_nonneg_left hx pi_pos.le]
+  have hsin : sin |t| ^ 2 = sin t ^ 2 := by
+    rcases le_total 0 t with h | h
+    · rw [abs_of_nonneg h]
+    · simp [abs_of_nonpos h]
+  have hlo := pow_le_pow_left₀ (by positivity : 0 ≤ 2 / π * |t|)
+    (mul_le_sin (abs_nonneg t) ht) 2
+  rw [mul_pow, sq_abs, hsin] at hlo
+  have hhi := (sin_sq_le_sq (x := t))
+  have hscale : 0 ≤ (n / π) ^ 2 := sq_nonneg _
+  constructor
+  · convert mul_le_mul_of_nonneg_left hlo hscale using 1 <;> dsimp [t] <;>
+      field_simp <;> ring
+  · convert mul_le_mul_of_nonneg_left hhi hscale using 1 <;> dsimp [t] <;>
+      field_simp; ring
+
+/-- The real part of a phase's symmetric second difference is four times the squared
+sine of its half-angle. -/
+private theorem phaseDifference_re (t : ℝ) :
+    let z := Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)
+    (2 - z - z⁻¹).re = 4 * sin t ^ 2 := by
+  dsimp only
+  rw [← Complex.exp_neg, ← neg_mul, ← Complex.ofReal_neg]
+  simp only [Complex.sub_re, Complex.re_ofNat, Complex.exp_ofReal_mul_I_re, cos_neg,
+    sin_sq_eq_half_sub]
+  ring
+
+/-- At the standard root, each rescaled double-commutator eigenvalue lies between
+`4 / π²` times the centered eigenvalue and the centered eigenvalue. -/
+theorem doubleCommSymbol_centered_bounds {N : ℕ} [NeZero N] (k d : Fin N) :
+    let ζ := Complex.exp (2 * π * Complex.I / N)
+    let C := (CenteredKernel.centeredSymbol k d).re
+    let D := ((N : ℝ) / (2 * π)) ^ 2 * (ZeitlinIntegrators.doubleCommSymbol N ζ k d).re
+    4 / π ^ 2 * C ≤ D ∧ D ≤ C := by
+  let a : ℝ := k.val - ((N / 2 : ℕ) : ℝ)
+  let b : ℝ := (ZMod.finEquiv N d).valMinAbs
+  let angle (x : ℝ) := π * x / N
+  let ζ := Complex.exp (2 * π * Complex.I / N)
+  have hn : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
+  have phase (j : ℕ) : ζ ^ j = Complex.exp (((2 * angle j : ℝ) : ℂ) * Complex.I) := by
+    dsimp [ζ, angle]
+    rw [← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have row : ζ ^ k.val / ζ ^ (N / 2) =
+      Complex.exp (((2 * angle a : ℝ) : ℂ) * Complex.I) := by
+    rw [phase, phase, ← Complex.exp_sub]
+    congr 1
+    dsimp [a, angle]
+    push_cast
+    ring
+  have hd : (ZMod.finEquiv N d).val = d.val := by
+    cases N with
+    | zero => exact Fin.elim0 d
+    | succ n => rfl
+  have diag : sin (angle (d.val : ℝ)) ^ 2 = sin (angle b) ^ 2 := by
+    dsimp only [b]
+    rw [ZMod.valMinAbs_def_pos, hd]
+    split_ifs
+    · simp
+    · push_cast
+      have he : angle ((d.val : ℝ) - N) = angle d.val - π := by
+        dsimp [angle]
+        field_simp
+      rw [he, sin_sub_pi, neg_sq]
+  have symbol : (ZeitlinIntegrators.doubleCommSymbol N ζ k d).re =
+      4 * sin (angle a) ^ 2 + 4 * sin (angle b) ^ 2 := by
+    simp only [ZeitlinIntegrators.doubleCommSymbol, row, phase d.val, Complex.add_re,
+      phaseDifference_re, diag]
+  have centered : (CenteredKernel.centeredSymbol k d).re = a ^ 2 + b ^ 2 := by
+    dsimp [CenteredKernel.centeredSymbol, a, b]
+    norm_cast
+  have ha : |a| ≤ (N : ℝ) / 2 := by
+    apply abs_le.mpr
+    have h₁ : 2 * (N / 2) ≤ N := by omega
+    have h₂ : 2 * k.val ≤ N + 2 * (N / 2) := by have := k.isLt; omega
+    dsimp [a]
+    constructor <;> linarith [show (2 : ℝ) * ↑(N / 2) ≤ N by exact_mod_cast h₁,
+      show (2 : ℝ) * k.val ≤ N + 2 * ↑(N / 2) by exact_mod_cast h₂,
+      Nat.cast_nonneg (α := ℝ) k.val]
+  have hb : |b| ≤ (N : ℝ) / 2 := by
+    have hh := (ZMod.finEquiv N d).valMinAbs_mem_Ioc
+    obtain ⟨hl, hu⟩ := hh
+    dsimp [b]
+    apply abs_le.mpr
+    have hl' : -(N : ℝ) < ((ZMod.finEquiv N d).valMinAbs : ℝ) * 2 := by exact_mod_cast hl
+    have hu' : ((ZMod.finEquiv N d).valMinAbs : ℝ) * 2 ≤ N := by exact_mod_cast hu
+    constructor <;> linarith
+  obtain ⟨la, ua⟩ := sineSymbol_bounds hn ha
+  obtain ⟨lb, ub⟩ := sineSymbol_bounds hn hb
+  dsimp only
+  rw [centered, symbol]
+  dsimp only [angle]
+  constructor <;> linarith
+
+/-- At any primitive root the double-commutator and centered symbols vanish at exactly
+the same modes. -/
+theorem doubleCommSymbol_eq_zero_iff_centeredSymbol_eq_zero {N : ℕ} [NeZero N] {ζ : ℂ}
+    (hz : IsPrimitiveRoot ζ N) (k d : Fin N) :
+    ZeitlinIntegrators.doubleCommSymbol N ζ k d = 0 ↔ CenteredKernel.centeredSymbol k d = 0 :=
+  (ZeitlinIntegrators.doubleCommSymbol_eq_zero hz k d).trans
+    (CenteredKernel.centeredSymbol_eq_zero k d).symm
+
+end SymbolComparison
 
 /-! ## 1. Commutator and Streamfunction-Polarized Laws & Cut-Rank Bounds -/
 
@@ -2095,6 +2217,8 @@ end
 
 end Unification.ZeitlinExcess
 
+#print axioms Unification.ZeitlinExcess.doubleCommSymbol_centered_bounds
+#print axioms Unification.ZeitlinExcess.doubleCommSymbol_eq_zero_iff_centeredSymbol_eq_zero
 #print axioms Unification.ZeitlinExcess.vecToMat_single
 #print axioms Unification.ZeitlinExcess.matToVec_single
 #print axioms Unification.ZeitlinExcess.commutatorBilinear_apply
