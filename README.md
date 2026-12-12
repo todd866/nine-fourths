@@ -19,6 +19,10 @@ Start from a single assumption: **a high-dimensional whole leaves a low-dimensio
 
 In this library, turbulence's $9/4 = 3 \times 3/4$ is derived from stated premises: finite-variance bath collisions fix both spatial dimension $d = 3$ and the $k^2$ reset law, whose crossing with the cascade transfer law gives the $3/4$ cutoff (`K41FromLedger.lean`, `ResetFromCollisions.lean`). A **third $9/4$** — Quentin Stout's light-cone optimum for no-cancellation matrix multiplication on a 3D nearest-neighbour mesh ([arXiv:2412.14441](https://arxiv.org/abs/2412.14441)) — has exactly turbulence's layout: $n^{9/4}$ cells and $n^{3/4}$ crossing ticks (`MeshBridge.lean`). By contrast, the link to the algebraic matrix-multiplication exponent $\omega = 9/4$ (which relies on additive cancellation over a ring) is a separate open question, stated here strictly as a hypothesis.
 
+## Record order and emergent time
+
+The [registration spine](docs/REGISTRATION_SPINE.md) starts with labelled phase comparisons, connects recoverability to the nine-fourths record count and tests whether a slowing clock can preserve a recurrent velocity profile at bounded spatial slope.
+
 ## For readers of the BioSystems paper
 
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
@@ -97,7 +101,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-655 Lean files, 16,240 theorems and lemmas, 366,309 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 439 files / 12,106; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
+665 Lean files, 16,482 theorems and lemmas, 370,194 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 449 files / 12,348; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh

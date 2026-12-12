@@ -31,3 +31,10 @@ name = "Games"
 
 [[lean_lib]]
 name = "Audit"
+
+# Share the original record interface without copying it or importing Minkowski geometry.
+[[lean_lib]]
+name = "SpineBridge"
+srcDir = "../spacetime-bridge"
+roots = ["SpineBridge.RecordSystem"]
+globs = ["SpineBridge.RecordSystem"]
