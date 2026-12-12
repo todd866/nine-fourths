@@ -18,66 +18,28 @@ import Mathlib.Tactic
 /-!
 # Prime ticks
 
-Counting is a clock that ticks every prime oscillator at once. Going from `n` to `n + 1`
-advances the clock of every prime `p` by one position. Prime `p` is at zero, which means `p`
-divides `n`, once every `p` ticks, so a larger prime cycles more slowly. The record of `n` is
-exactly what the clocks at zero deliver. A large prime rarely reaches zero. Between those ticks
-it shows up only as an average. Past `√n` it is not needed to settle `n` at all, so the record
-moves on without it, and yet that prime is still fixed by the record.
+For positive `n`, each prime power `p^k` dividing `n`, with `k ≥ 1`, contributes `log p` to the
+divisor sum `delivered n = log n`. At tick `n`, the phase modulo `p` is the residue of `n`
+modulo `p`. For `n ≥ 2`, testing prime divisors with `p² ≤ n` suffices to decide primality.
+For positive `n`, the total multiplicity of its prime factors above `√n` is at most one.
 
-Each tick sets off every prime clock. Clock `p` reaches `p` ticks deep, its period, but on each
-tick it delivers only a little. Over any `p` consecutive ticks the clock visits each of its `p`
-positions once, so its full phase, `log p`, is delivered over a depth of `p` ticks. The deeper
-the clock, the lower its rate per tick, and rate times depth is `log p`. The joint state of the
-clocks up to `x` is the residue modulo the primorial of `x`. Its logarithm is the Chebyshev
-function `θ x`, and Chebyshev's bounds put `θ x` on the scale of `x`. Most of that state sits in
-the deep clocks and arrives slowly.
+For every positive modulus `d`, exactly `⌊N/d⌋` integers in `1..N` are divisible by `d`.
+Summing `delivered n` over all integers in `1..N` gives `log (N!)`. Counting the same
+contributions by divisor gives `∑_{1 ≤ d ≤ N} Λ(d) ⌊N/d⌋`, where the arithmetic weight `Λ`
+is supported on prime powers. For prime `p`, its multiplicity in `N!` is `∑_{k=1}^N ⌊N/p^k⌋`.
 
-**THEOREM**. The record on tick `n` is the sum of the von Mangoldt weights `Λ` over the divisors
-of `n`, and that sum is `log n`.
+Weighting each contribution by its full-period frequency gives `∑_{1 ≤ d ≤ N} Λ(d)/d`,
+which differs from `log N` by at most `log 4 + 5`. The sum over just the primes,
+`∑_{p ≤ N, p prime} (log p)/p`, differs from `log N` by at most `log 4 + 13`.
+The observed average over all ticks in `1..N` is `log (N!)/N` for `N > 0`.
 
-**THEOREM**. Prime `p` is at zero on exactly `N / p` ticks in `1..N`. The total delivered over
-those ticks is `log N!`. It equals the sum of `log p · ⌊N / p^k⌋` over prime powers `p^k ≤ N`.
-The multiplicity of `p` in `N!` is the sum of those floors.
+In any window of `p > 0` consecutive ticks each residue occurs once. Under uniform sampling
+the zero residue therefore has probability `1/p`. For `p ≥ 2` the binary entropy at that
+parameter is at most `(log p + 1)/p` nats.
 
-**THEOREM**. If `n ≥ 2` is composite, some prime `p` with `p * p ≤ n` divides `n`. Primality of
-`n` is therefore settled by the clocks with `p * p ≤ n`. Counted with multiplicity, `n` has at
-most one prime factor strictly above `√n`.
-
-**THEOREM**. The average delivered per tick by the clocks up to `N` is `log N`, up to an explicit
-additive constant. The same holds for the primes alone. This is Mertens' theorem of 1874: the
-average delivered by the clocks up to `N` matches the size of the record.
-
-**THEOREM**. Over any `p` consecutive ticks, clock `p` visits each of its `p` positions once.
-The bit that says whether the clock is at zero has probability `1 / p`, and its binary entropy
-is at most `(log p + 1) / p`.
-
-**BRIDGE** (Erdős–Kac 1940, Kubilius). The number of firing clocks concentrates at `log log n`,
-with Gaussian spread `√(log log n)`. This is concentration of measure on the prime oscillators.
-
-**BRIDGE** (explicit formula). The deviation of the averaged record `ψ x` from `x` is the beat
-of the zeros. The Riemann hypothesis puts that deviation at about `√x`, the same square root as
-the cutoff for the clocks that settle `n`.
-
-## REPORT
-
-**THEOREM**. `delivered n = log n`. The number of multiples of `p` in `1..N` is `N / p`. The sum
-of the record over those ticks is `log N!`, equally the sum of `log p · ⌊N / p^k⌋` over prime
-powers `p^k ≤ N`, and `Nat.factorization_factorial` is that count for one prime. A composite
-`n ≥ 2` has a prime factor `p` with `p * p ≤ n`, so primality is settled by those clocks, and
-the total multiplicity of prime factors above `√n` is at most one. Both
-`∑_{n ≤ N} Λ n / n` and `∑_{p ≤ N} (log p) / p` differ from `log N` by at most an explicit
-constant. Any window of `p` ticks meets every residue modulo `p` once, and
-`binEntropy (1 / p) ≤ (log p + 1) / p` for `p ≥ 2`.
-
-The proofs use `ArithmeticFunction.vonMangoldt_sum`, `ArithmeticFunction.vonMangoldt_apply`,
-`Chebyshev.sum_PrimePow_eq_sum_sum`, `Chebyshev.psi_le_const_mul_self`,
-`Nat.factorization_factorial`, `Nat.minFac_sq_le_self`, `Real.sum_log_eq_log_factorial`,
-`Real.sum_log_le`, `Real.le_sum_log_nat`, `Real.binEntropy`, `Real.add_one_le_exp` and
-`Real.log_le_rpow_div`. The joint-state reading quotes `Chebyshev.theta_eq_log_primorial`,
-`Chebyshev.theta_le_log4_mul_x` and `Chebyshev.theta_ge`.
-
-The Erdős–Kac theorem, the Kubilius model and the explicit formula are **BRIDGE**.
+Related topics outside this formalization include the limiting distribution of the number of
+distinct prime factors of a uniformly sampled integer in `1..N`, and explicit formulas for the
+summatory function `ψ(x) = ∑_{n ≤ x} Λ(n)`.
 -/
 
 namespace Unification.PrimeTicks
@@ -87,9 +49,8 @@ open scoped ArithmeticFunction
 
 noncomputable section
 
-/-- **DEFINITION**. What the clocks at zero deliver on tick `n`: the von Mangoldt weight of
-each divisor. A prime power `p^k` contributes `log p`, and every other divisor contributes
-nothing. -/
+/-- For positive `n`, sum the arithmetic weight `Λ` over its divisors. Each prime-power divisor
+`p^k` with `k ≥ 1` contributes `log p`. At zero the divisor set is empty, so `delivered 0 = 0`. -/
 def delivered (n : ℕ) : ℝ :=
   ∑ d ∈ n.divisors, Λ d
 
@@ -97,8 +58,7 @@ def delivered (n : ℕ) : ℝ :=
 theorem delivered_eq_log (n : ℕ) : delivered n = Real.log n :=
   ArithmeticFunction.vonMangoldt_sum
 
-/-- **THEOREM**. Prime `p` is at zero once every `p` ticks: the ticks `n ∈ [1, N]` with
-`p ∣ n` number exactly `N / p`. -/
+/-- For every positive integer `p`, exactly `⌊N / p⌋` integers in `1..N` are divisible by `p`. -/
 theorem fire_count (p N : ℕ) (hp : 0 < p) :
     ((Icc 1 N).filter (fun n => p ∣ n)).card = N / p := by
   classical
@@ -136,8 +96,7 @@ theorem delivered_sum_eq_log_factorial (N : ℕ) :
   rw [hI]
   exact Real.sum_log_eq_log_factorial N
 
-/-- **THEOREM**. The same total is the sum over divisors of `Λ d · ⌊N / d⌋`. Each clock `d`
-fires once every `d` ticks and delivers `Λ d` when it does. -/
+/-- The total over all ticks in `1..N` is `∑_{1 ≤ d ≤ N} Λ(d) ⌊N / d⌋`. -/
 theorem delivered_sum_legendre (N : ℕ) :
     ∑ n ∈ Icc 1 N, delivered n =
       ∑ d ∈ Icc 1 N, Λ d * ((N / d : ℕ) : ℝ) := by
@@ -212,8 +171,7 @@ theorem total_delivered_eq_legendre (N : ℕ) :
   rw [delivered_sum_legendre]
   simpa using sum_vonMangoldt_mul_eq_primePow N (fun d => ((N / d : ℕ) : ℝ))
 
-/-- **THEOREM**. Legendre's count: the multiplicity of a prime in `N!` is
-`∑_{k ≥ 1} ⌊N / p^k⌋`. -/
+/-- For prime `p`, its multiplicity in `N!` is `∑_{k=1}^N ⌊N / p^k⌋`. -/
 theorem factorial_multiplicity_legendre {p N : ℕ} (hp : p.Prime) :
     (N.factorial).factorization p = ∑ k ∈ Ico 1 (N + 1), N / p ^ k := by
   have hb : Nat.log p N < N + 1 := by
@@ -250,8 +208,7 @@ theorem prime_iff_small_clocks {n : ℕ} (hn : 2 ≤ n) :
     obtain ⟨p, hpp, hsq, hdvd⟩ := composite_has_small_factor hn hnp
     exact h p hpp hsq hdvd
 
-/-- **THEOREM**. Counted with multiplicity, `n` has at most one prime factor strictly above
-`√n`. -/
+/-- For positive `n`, the total multiplicity of prime factors `p` satisfying `n < p²` is at most one. -/
 theorem large_factor_multiplicity_le_one {n : ℕ} (hn : n ≠ 0) :
     ∑ p ∈ n.primeFactors.filter (fun p => n < p * p), n.factorization p ≤ 1 := by
   classical
@@ -298,13 +255,11 @@ theorem large_factor_multiplicity_le_one {n : ℕ} (hn : n ≠ 0) :
           _ ≤ 1 := hcard
       omega
 
-/-- **DEFINITION**. Average delivered per tick by every prime-power clock up to `N`:
-`∑_{n ≤ N} Λ n / n`. -/
+/-- The sum of the weights `Λ(d)` times their full-period frequencies `1/d` for `1 ≤ d ≤ N`. -/
 def clockAverage (N : ℕ) : ℝ :=
   ∑ d ∈ Icc 1 N, Λ d / d
 
-/-- **DEFINITION**. Average delivered per tick by the prime clocks up to `N`:
-`∑_{p ≤ N} (log p) / p`. -/
+/-- The sum of `(log p)/p` over primes `p ≤ N`. -/
 def primeClockAverage (N : ℕ) : ℝ :=
   ∑ p ∈ Icc 1 N with p.Prime, Real.log p / p
 
@@ -441,7 +396,7 @@ private lemma sum_rpow_neg_three_halves_le (N : ℕ) (hN : 2 ≤ N) :
       have : 0 ≤ (N : ℝ) ^ (-1 / 2 : ℝ) := Real.rpow_nonneg (by positivity) _
       linarith
 
-/-- **THEOREM**. Up to an explicit constant, the clocks up to `N` deliver `log N` per tick. -/
+/-- The sum `∑_{1 ≤ d ≤ N} Λ(d)/d` differs from `log N` by at most `log 4 + 5`. -/
 theorem clockAverage_sub_log (N : ℕ) :
     |clockAverage N - Real.log N| ≤ Real.log 4 + 5 := by
   rcases N.eq_zero_or_pos with rfl | hN
@@ -647,8 +602,7 @@ private lemma higher_power_bounds (N : ℕ) (hN : 2 ≤ N) :
       _ ≤ 4 * 2 := by gcongr; exact sum_rpow_neg_three_halves_le N hN
       _ = 8 := by ring
 
-/-- **THEOREM**. Mertens' theorem: the prime clocks up to `N` deliver `log N` per tick,
-up to the explicit constant `log 4 + 13`. -/
+/-- The sum of `(log p)/p` over primes `p ≤ N` differs from `log N` by at most `log 4 + 13`. -/
 theorem primeClockAverage_sub_log (N : ℕ) :
     |primeClockAverage N - Real.log N| ≤ Real.log 4 + 13 := by
   rcases lt_or_ge N 2 with hN | hN
@@ -671,8 +625,7 @@ theorem primeClockAverage_sub_log (N : ℕ) :
 /-- **DEFINITION**. Phase of clock `p` at tick `t`. -/
 def clockPhase (p t : ℕ) : ZMod p := t
 
-/-- **THEOREM**. Over any `p` consecutive ticks, clock `p` visits each of its `p` positions
-exactly once. -/
+/-- For every positive modulus `p`, any `p` consecutive ticks visit each residue exactly once. -/
 theorem visits_each_position (p t0 : ℕ) (hp : 0 < p) :
     Function.Bijective (fun k : Fin p => clockPhase p (t0 + k.val)) := by
   have : NeZero p := ⟨hp.ne'⟩
@@ -687,9 +640,14 @@ theorem visits_each_position (p t0 : ℕ) (hp : 0 < p) :
     rw [Nat.cast_add, ZMod.natCast_zmod_val]
     abel
 
-/-- **THEOREM**. The firing bit of clock `p` has probability `1 / p`. Its binary entropy is at
-most `(log p + 1) / p`. -/
-theorem fire_bit_entropy {p : ℕ} (hp : 2 ≤ p) :
+/-- A window of `p > 0` consecutive ticks has exactly one offset whose tick has residue zero modulo `p`. -/
+theorem existsUnique_zero_phase (p t0 : ℕ) (hp : 0 < p) :
+    ∃! k : Fin p, clockPhase p (t0 + k.val) = 0 :=
+  (visits_each_position p t0 hp).existsUnique 0
+
+/-- For every natural number `p ≥ 2`, `Real.binEntropy (1 / p) ≤ (Real.log p + 1) / p`,
+with entropy measured in nats. -/
+theorem binEntropy_one_div_le {p : ℕ} (hp : 2 ≤ p) :
     Real.binEntropy ((1 : ℝ) / p) ≤ (Real.log p + 1) / p := by
   have hp0 : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
   have hp1 : (1 : ℝ) < p := by exact_mod_cast (show 1 < p by omega)
@@ -728,6 +686,9 @@ theorem fire_bit_entropy {p : ℕ} (hp : 2 ≤ p) :
     _ ≤ (1 / p) * Real.log (p : ℝ) + 1 / p := by linarith [hmul, hsimp]
     _ = (Real.log (p : ℝ) + 1) / p := by ring
 
+@[deprecated binEntropy_one_div_le (since := "2026-12-11")]
+alias fire_bit_entropy := binEntropy_one_div_le
+
 end
 
 #print axioms delivered_eq_log
@@ -742,6 +703,7 @@ end
 #print axioms clockAverage_sub_log
 #print axioms primeClockAverage_sub_log
 #print axioms visits_each_position
-#print axioms fire_bit_entropy
+#print axioms existsUnique_zero_phase
+#print axioms binEntropy_one_div_le
 
 end Unification.PrimeTicks
