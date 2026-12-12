@@ -7,8 +7,12 @@ import Mathlib.Tactic.Ring
 /-!
 # A finite center-vortex area law
 
-Independent piercings give an exponential in the number of plaquettes spanning a loop.
-Restricting piercings to a boundary strip replaces the area by the strip's cardinality.
+Independent piercings give a product over plaquettes (`expected_prod`, any site probabilities).
+With a center of order `N ≥ 2` and one common piercing probability `0 < p < (N − 1)/N`, that product
+is an exponential in the number of plaquettes spanning a loop (`area_law`); at `p = (N − 1)/N` the
+expectation is zero for positive area. If only a boundary strip can be pierced, each selected plaquette
+with the same probability `p`, the exponent is the strip's cardinality instead of the area
+(`perimeter_law`, `N ≥ 2`).
 
 The surface is just `Fin A`. A piercing contributes an integer charge to the linking
 number by definition. No embedding, intersection theory or gauge dynamics is assumed.
@@ -182,8 +186,9 @@ theorem norm_area_law (hN : 2 ≤ N) (A : ℕ) {p : ℝ} (hp : 0 < p)
   rw [area_law hN A hp hlt, Complex.norm_real, Real.norm_eq_abs,
     abs_of_pos (Real.exp_pos _)]
 
-/-- **THEOREM**. If only plaquettes in `strip` can be pierced, the exponent is
-`strip.card` regardless of the area or the positions of the selected plaquettes. -/
+/-- **THEOREM**. For `N ≥ 2`, if only plaquettes in `strip` can be pierced, each with the same
+probability `p`, the exponent is `strip.card` regardless of the area or the positions of the
+selected plaquettes. -/
 theorem perimeter_law (hN : 2 ≤ N) (strip : Finset (Fin A)) (p : ℝ) :
     expected N (fun i => if i ∈ strip then p else 0) =
       ((1 - p * N / (N - 1) : ℝ) : ℂ) ^ strip.card := by

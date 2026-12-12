@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **641 files**, **15,870 theorems and lemmas**, **360,695 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **641 files**, **15,870 theorems and lemmas**, **360,700 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (425 files, 11,737 theorems/lemmas, 267,125 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (425 files, 11,737 theorems/lemmas, 267,130 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -466,7 +466,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Vendor/PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Analysis/Fourier/BohrAlmostPeriodic.lean) (81 theorems) — Multivariate Bohr Almost Periodic Functions and Bochner's Theorem — This module develops the general theory of **Bohr almost periodic functions** on seminormed additive commutative groups E with values in a...
 - [`Vendor/PaperLib/Dynamics/Ergodic/DyadicSolenoid.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Dynamics/Ergodic/DyadicSolenoid.lean) (66 theorems) — The Dyadic Solenoid as the Natural Invertible Extension of Circle Doubling — This file constructs the *dyadic solenoid* X_2 as the natural invertible measure-preserving extension of the circle-doubling...
 - [`Vendor/PaperLib/Dynamics/Torus/KroneckerApprox.lean`](../lean/mathlib/Unification/Vendor/PaperLib/Dynamics/Torus/KroneckerApprox.lean) (6 theorems) — Simultaneous Kronecker Diophantine Approximation — Only the first part of the upstream module is kept: non-resonance of a frequency vector is rational independence of the unit clock with that vector.
-- [`VortexAreaLaw.lean`](../lean/mathlib/Unification/VortexAreaLaw.lean) (14 theorems) — A finite center-vortex area law — Independent piercings give an exponential in the number of plaquettes spanning a loop. Restricting piercings to a boundary strip replaces the area by the strip's cardinality.
+- [`VortexAreaLaw.lean`](../lean/mathlib/Unification/VortexAreaLaw.lean) (14 theorems) — A finite center-vortex area law — Independent piercings give a product over plaquettes (`expected_prod`, any site probabilities).
 - [`WaveMemory.lean`](../lean/mathlib/Unification/WaveMemory.lean) (53 theorems) — Plane gravitational waves and gravitational-wave memory as a passage record — **Proof.** 1.
 - [`WeakEntrainment.lean`](../lean/mathlib/Unification/WeakEntrainment.lean) (11 theorems) — Weak entrainment without locking — Below the locking threshold, weakly coupled parts keep drifting in relative phase but spend unequal times at different angles.
 - [`WeilGapTheta.lean`](../lean/mathlib/Unification/WeilGapTheta.lean) (9 theorems) — Jacobi inversion for squared oscillator gaps — The ground-referenced, half-gap of radial mode n is n.
