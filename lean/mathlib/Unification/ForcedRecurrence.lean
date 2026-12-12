@@ -20,23 +20,18 @@ import Mathlib.Topology.Instances.AddCircle.Real
 /-!
 # Forced recurrence
 
-THESIS. The time axis is the unstable, unconcentrated readout of the whole. A pattern that
-comes back around in time is therefore extraordinarily hard to get. Spontaneous return in many
-dimensions takes a time that grows exponentially with the number of dimensions.
+For fixed `0 < ε < 1`, cube volume shrinks as `ε ^ d`. Assuming the reciprocal-measure
+formula for that cube, the mean return time grows as `ε ^ (-d)`. This gives no bound on an
+individual return time.
 
-A living system makes a high-dimensional return, not a low-dimensional one. It is not a limit
-cycle (a 1-dimensional loop). The return is to a high-dimensional attracting set of dimension
-`d'` inside the ambient `d`.
+Measure preservation rules out a positive-measure basin of eventual staying in a null set.
+Separate results describe what follows from an assumed volume contraction and, for entropy
+export, an assumed balance law.
 
-* The state never returns: on the set, the return time to an `ε`-neighbourhood still grows like
-  `ε ^ (-d')`.
-* The set always returns: never exactly the same twice, always the same pattern.
-* The forcing contracts only the `d - d'` transverse directions. The log-volume loss of staying on the
-  set scales with the codimension, not with the dimension (a volume count, not an energy law). The `d'` directions on the set stay free.
-
-The theorems show three things: unforced return is negligible in high dimension; forcing a
-return requires contraction of phase volume; contraction requires dissipation. They say nothing
-about what the upstream pattern is.
+**THESIS**. A living system might return to a high-dimensional pattern without repeating
+its exact state. In this reading the pattern has dimension `d'` in an ambient space of
+dimension `d`. Forcing contracts the `d - d'` transverse directions while leaving the
+tangential directions free.
 
 ## Status
 
@@ -48,28 +43,31 @@ about what the upstream pattern is.
   ergodic invertible measure-preserving transformation of a probability space, the mean return
   time to a positive-measure set equals the reciprocal of its measure. Mathlib has the
   qualitative return `MeasureTheory.MeasurePreserving.exists_mem_iterate_mem`, not this mean.
-  `KacMeanReturn` records the numerical conclusion. Conditional on it, the mean return to the
-  `ε`-cube is `ε ^ (-d)`.
-* **PROVED, pairing with `ShadowLeak`.** Return is possible in principle.
-  `Unification.ShadowLeak.finite_whole_shadow_recurrence` gives no time. The volume bound says
-  the mean time, when Kac's lemma applies, grows with dimension. This is a different clock from
-  `Unification.BathLeak.return_time_grows_with_depth`, which is a spectral gap `T ≥ 2π / Δω`.
-* **PROVED.** A measure-preserving map sends no positive-measure set into a null set for good,
-  and none into a family of neighbourhoods whose measures tend to `0`. The set of points that
-  eventually remain there is invariant and null. This is the Liouville obstruction: conservative
-  dynamics do not pull trajectories onto a null set.
-* **PROVED.** A uniform volume factor `0 ≤ c < 1` sends the iterates of any finite-measure set
-  to measure `0`. The log-volume loss per step is `log (1 / c)`.
-* **BRIDGE / NAMED PREMISE.** The Gibbs entropy rate equals minus the phase-space divergence.
-  In one discrete step of volume factor `c`, that export equals `log (1 / c)`. Conditional on
-  `GibbsExport`, the cumulative export over `n` steps is `n * log (1 / c)`, strictly positive
-  for `n > 0` and growing linearly.
-* **PROVED.** On `(Fin d' → ℝ) × (Fin k → ℝ)` with `k = d - d'`, a tangential
-  volume-preserving measurable equivalence and a transverse scaling by `0 ≤ c < 1` send the
-  transverse component to `0`, multiply the volume of a rectangle by `c ^ k` each step, and
-  leave the tangential factor measure-preserving, so the section-1 bound applies with `d'` in
-  place of `d`. The log-volume loss `(k : ℝ) * log (1 / c)` depends on the codimension only.
-  A limit cycle is the case `d' = 1`.
+  `KacMeanReturn` records the numerical conclusion. If its measure equals the volume of the
+  cube of side `ε > 0`, the recorded mean return is `ε ^ (-d)`.
+* **RELATED RESULTS.** `Unification.ShadowLeak.finite_whole_shadow_recurrence` gives
+  arbitrarily late approximate returns of shadow energy. Under separate spectral assumptions,
+  `Unification.BathLeak.return_time_grows_with_depth` bounds the time of an exact energy
+  return below by `2π / Δω`. Neither supplies the mean return premise here.
+* **PROVED.** For a measure-preserving map, the points that eventually stay in a measurable
+  null set form an invariant null set. The same holds for points that eventually stay in
+  each of a sequence of measurable neighbourhoods whose measures tend to zero. Exceptional
+  trajectories are possible.
+* **PROVED.** If every image has measure at most `c` times the original measure, with
+  `0 ≤ c < 1`, then the measures of the iterated images of a finite-measure set tend to zero.
+* **PROVED.** For an exact volume factor `0 < c < 1`, the log-volume loss per step is
+  `log (1 / c) > 0`. The cumulative loss grows without bound.
+* **NAMED PREMISE.** `GibbsExport` equates entropy export with log-volume loss. Assuming
+  the loss is `log (1 / c)` with `0 < c < 1`, cumulative export is `n * log (1 / c)`,
+  positive for `n > 0` and growing without bound.
+* **PROVED.** On `(Fin d' → ℝ) × (Fin k → ℝ)`, combine a tangential volume-preserving
+  measurable equivalence with a transverse scaling by `0 ≤ c < 1`. The transverse component
+  tends to zero and each step multiplies rectangle volume by `c ^ k`. For `0 < c < 1` the
+  log-volume loss is `k * log (1 / c)`. Tangential iterates preserve measure.
+* **CONDITIONAL.** The tangential mean return formula
+  `ε ^ (-d')` separately assumes `KacMeanReturn` with measure equal to the tangential cube
+  volume for `ε > 0`. A limit cycle is one possible interpretation of `d' = 1`. Dimension
+  alone gives no periodicity.
 * **PROVED.** `n` phases on `UnitAddTorus (Fin n)` with `θ(t) = θ₀ + tω`. One integer relation
   `m · ω = 0`, `m ≠ 0`, freezes `m · θ(t)` and holds the orbit in a proper closed level set of
   that character. Every time-`s` map fails to be ergodic for the product of Haar measures.
@@ -111,7 +109,7 @@ noncomputable section
 
 local instance : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
 
-/-! ### 1. Unforced return is negligible in high dimension -/
+/-! ### 1. Cube volume and conditional mean return time -/
 
 /-- The cube of side `ε` with a corner at the origin, inside `Fin d → ℝ`. -/
 def epsCube (d : ℕ) (ε : ℝ) : Set (Fin d → ℝ) :=
@@ -153,7 +151,8 @@ theorem KacMeanReturn.meanReturn_pos (k : KacMeanReturn) : 0 < k.meanReturn := b
   rw [k.meanReturn_eq, one_div]
   exact inv_pos.mpr k.measure_pos
 
-/-- **CONDITIONAL on `KacMeanReturn`.** The mean return to the `ε`-cube equals `ε ^ (-d)`. -/
+/-- **CONDITIONAL.** If the measure in `KacMeanReturn` is the volume of the cube of side
+`ε > 0`, the recorded mean return is `ε ^ (-d)`. -/
 theorem meanReturn_of_epsCube (k : KacMeanReturn) {ε : ℝ} {d : ℕ} (hε : 0 < ε)
     (hμ : k.measure = (volume (epsCube d ε)).toReal) :
     k.meanReturn = (ε ^ d)⁻¹ := by
@@ -161,9 +160,8 @@ theorem meanReturn_of_epsCube (k : KacMeanReturn) {ε : ℝ} {d : ℕ} (hε : 0 
     rw [epsCube_volume d hε.le, ENNReal.toReal_ofReal (pow_nonneg hε.le d)]
   rw [k.meanReturn_eq, hμ, hvol, one_div]
 
-/-- **CONDITIONAL on `KacMeanReturn`.** For `0 < ε < 1` the mean return to the `ε`-cube tends
-to infinity with the dimension. Pairs with `ShadowLeak.finite_whole_shadow_recurrence`: return
-is possible in principle, at a time that grows with depth. -/
+/-- **CONDITIONAL.** Fix `0 < ε < 1`. If each dimension has a `KacMeanReturn` whose measure
+is the corresponding cube volume, the recorded means tend to infinity with dimension. -/
 theorem meanReturn_tendsto_atTop {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (k : ℕ → KacMeanReturn)
     (hμ : ∀ d, (k d).measure = (volume (epsCube d ε)).toReal) :
     Tendsto (fun d : ℕ => (k d).meanReturn) atTop atTop := by
@@ -173,7 +171,7 @@ theorem meanReturn_tendsto_atTop {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (k : ℕ
   simp_rw [hform]
   exact tendsto_pow_atTop_atTop_of_one_lt (one_lt_inv_iff₀.mpr ⟨h0, h1⟩)
 
-/-! ### 2. Volume-preserving maps do not force a return onto a null set -/
+/-! ### 2. Null basins of eventual staying under measure preservation -/
 
 /-- Points whose orbit from time `N` on lies in `U`. -/
 def tailIn {α : Type*} (f : α → α) (U : Set α) (N : ℕ) : Set α :=
@@ -253,7 +251,7 @@ theorem shrinking_not_attractor {α : Type*} [MeasurableSpace α] {μ : Measure 
     le_of_tendsto_of_tendsto tendsto_const_nhds hsmall (Eventually.of_forall hle)
   exact le_antisymm htop zero_le
 
-/-! ### 3. Forcing costs dissipation -/
+/-! ### 3. Volume contraction and conditional entropy export -/
 
 /-- **PROVED.** Iterating a uniform volume bound `μ (step '' s) ≤ c * μ s`. -/
 theorem image_iterate_measure_le {α : Type*} [MeasurableSpace α] (μ : Measure α)
@@ -272,8 +270,8 @@ theorem image_iterate_measure_le {α : Type*} [MeasurableSpace α] (μ : Measure
       _ = ENNReal.ofReal (c ^ (n + 1)) * μ S := by
         rw [pow_succ', ← mul_assoc, ← ENNReal.ofReal_mul hc]
 
-/-- **PROVED.** A strictly contracting volume factor sends every finite-measure set to
-measure `0`. -/
+/-- **PROVED.** Under the uniform image bound with `0 ≤ c < 1`, the measures of successive
+images of a finite-measure set tend to zero. -/
 theorem image_iterate_measure_tendsto_zero {α : Type*} [MeasurableSpace α] (μ : Measure α)
     (step : α → α) {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c < 1)
     (hstep : ∀ s : Set α, μ (step '' s) ≤ ENNReal.ofReal c * μ s) {S : Set α}
@@ -294,7 +292,8 @@ theorem log_volume_loss {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) :
   · rw [Real.log_div one_ne_zero hc0.ne', Real.log_one, zero_sub]
   · exact Real.log_pos ((one_lt_div hc0).mpr hc1)
 
-/-- **PROVED.** `n` steps lose `n * log (1 / c)`, which tends to infinity. -/
+/-- **PROVED.** For an exact volume factor `0 < c < 1`, the cumulative log-volume loss
+over `n` steps is `n * log (1 / c)`. -/
 theorem cumulative_log_volume_loss {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (n : ℕ) :
     (n : ℝ) * (-Real.log c) = (n : ℝ) * Real.log (1 / c) := by
   rw [(log_volume_loss hc0 hc1).1]
@@ -311,15 +310,15 @@ structure GibbsExport where
   entropyExport : ℝ
   export_eq_loss : entropyExport = logVolumeLoss
 
-/-- **CONDITIONAL on `GibbsExport`.** Cumulative entropy export over `n` cycles equals
-`n * log (1 / c)`. -/
+/-- **CONDITIONAL on `GibbsExport`.** If the per-step loss is `log (1 / c)`, cumulative
+entropy export over `n` cycles is `n * log (1 / c)`. -/
 theorem cumulative_entropy_export (g : GibbsExport) {c : ℝ}
     (h : g.logVolumeLoss = Real.log (1 / c)) (n : ℕ) :
     (n : ℝ) * g.entropyExport = (n : ℝ) * Real.log (1 / c) := by
   rw [g.export_eq_loss, h]
 
-/-- **CONDITIONAL on `GibbsExport`.** For a strict contraction the cumulative export is
-positive as soon as one cycle has run, and it grows linearly. -/
+/-- **CONDITIONAL on `GibbsExport`.** For per-step loss `log (1 / c)` with `0 < c < 1`,
+cumulative export is positive for `n > 0`. -/
 theorem cumulative_entropy_export_pos (g : GibbsExport) {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     (h : g.logVolumeLoss = Real.log (1 / c)) {n : ℕ} (hn : 0 < n) :
     0 < (n : ℝ) * g.entropyExport := by
@@ -443,8 +442,8 @@ theorem rectangle_volume_iterate {d' k : ℕ} (e : (Fin d' → ℝ) ≃ᵐ (Fin 
   rw [show (c ^ n) ^ k = c ^ (k * n) by rw [← pow_mul, Nat.mul_comm]]
   rw [Measure.prod_prod, mul_left_comm]
 
-/-- **PROVED.** The log-volume loss of one step is `(k : ℝ) * log (1 / c)`. The tangential
-dimension does not appear. -/
+/-- **PROVED.** For `0 < c < 1`, the factor `c ^ k` gives a log-volume loss of
+`(k : ℝ) * log (1 / c)`, independent of the tangential dimension. -/
 theorem log_volume_loss_codim {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) (k : ℕ) :
     -Real.log (c ^ k) = (k : ℝ) * Real.log (1 / c) := by
   rw [Real.log_pow, neg_mul_eq_mul_neg, (log_volume_loss hc0 hc1).1]
@@ -474,8 +473,7 @@ theorem rectangle_volume_tendsto_zero {d' k : ℕ} (e : (Fin d' → ℝ) ≃ᵐ 
       (tendsto_pow_atTop_nhds_zero_of_lt_one (pow_nonneg hc0 k) hbase)
   simpa [zero_mul] using ENNReal.Tendsto.mul_const hpow (Or.inr hfin)
 
-/-- **PROVED (c).** The tangential equivalence remains measure-preserving at every iterate, so
-the section-1 bound applies with `d'` in place of `d`. -/
+/-- **PROVED (c).** Every iterate of the tangential equivalence preserves measure. -/
 theorem tangential_iterate_measurePreserving {d' : ℕ} (e : (Fin d' → ℝ) ≃ᵐ (Fin d' → ℝ))
     (he : MeasurePreserving e volume volume) (n : ℕ) :
     MeasurePreserving (e : (Fin d' → ℝ) → (Fin d' → ℝ))^[n] volume volume :=
@@ -486,8 +484,8 @@ theorem fst_productStep_iterate {d' k : ℕ} (g : (Fin d' → ℝ) → (Fin d' �
     ((productStep g c)^[n] p).1 = g^[n] p.1 := by
   simp [productStep_iterate]
 
-/-- **CONDITIONAL on `KacMeanReturn`.** The tangential `ε`-cube, of dimension `d'`, has mean
-return `ε ^ (-d')`. -/
+/-- **CONDITIONAL.** If the measure in `KacMeanReturn` equals the volume of the tangential
+cube of side `ε > 0` in dimension `d'`, the recorded mean return is `ε ^ (-d')`. -/
 theorem tangential_meanReturn (kac : KacMeanReturn) {ε : ℝ} {d' : ℕ} (hε : 0 < ε)
     (hμ : kac.measure = (volume (epsCube d' ε)).toReal) :
     kac.meanReturn = (ε ^ d')⁻¹ :=
