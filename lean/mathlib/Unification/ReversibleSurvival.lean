@@ -309,8 +309,9 @@ end Unification.ReversibleSurvival
   the golden lock bound q > c/ε holds outside a finite set of pairs for every ε > 0.
   The uniform bound uses c = 1/(1 + √5). By `hurwitz_extremality`, every irrational
   has infinitely many reduced fractions p/q with absolute error below 1/(√5 q²).
-* A closed target can contain points that leave and never approach it. Swapping two
-  points with counting measure gives a singleton target with empty basin.
+* A closed target can contain points that leave and fail to converge in distance to the target.
+  When two points with counting measure swap, the point in a singleton target returns every
+  second step, yet the basin is empty.
   Conservativity suffices for the outer difference to be null. Forward invariance
   gives equality almost everywhere. Neither conclusion requires full support.
 * Translating the first angle by a nonzero increment moves each vertical circle to

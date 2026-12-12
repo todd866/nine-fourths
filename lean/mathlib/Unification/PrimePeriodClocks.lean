@@ -581,7 +581,7 @@ private theorem visited_range_eq_fin {ι : Type*} (s : Finset ι) (period : ι �
   · rintro ⟨t, rfl⟩
     exact ⟨t.val, rfl⟩
 
-/-- **PROVED.** The diagonal orbit meets exactly `lcm` joint states. -/
+/-- **PROVED.** For positive periods, the diagonal orbit meets exactly `s.lcm period` joint states. -/
 theorem visited_ncard {ι : Type*} (s : Finset ι) (period : ι → ℕ)
     (hpos : ∀ i ∈ s, 0 < period i) :
     Set.ncard (Set.range (diagonalClock s period)) = s.lcm period := by
