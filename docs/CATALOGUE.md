@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **642 files**, **15,896 theorems and lemmas**, **361,158 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **642 files**, **15,896 theorems and lemmas**, **361,162 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (426 files, 11,763 theorems/lemmas, 267,588 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (426 files, 11,763 theorems/lemmas, 267,592 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -247,7 +247,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`KerrNewman.lean`](../lean/mathlib/Unification/KerrNewman.lean) (76 theorems) — Kerr–Newman Horizons, Frame-Dragging Clock Locking, Penrose Bounds, First Law, and Greybody Evaporation — This module extends `Unification.BlackHole` from static uncharged Schwarzschild horizons to rotating...
 - [`KirillovFloor.lean`](../lean/mathlib/Unification/KirillovFloor.lean) (7 theorems) — The SU(2) Kirillov floor — The orbit of a vector under determinant-one linear isometries of Euclidean three-space is a sphere. The proof uses Mathlib's `Submodule.reflection_sub` and `Submodule.det_reflection`.
 - [`Landauer.lean`](../lean/mathlib/Unification/Landauer.lean) (42 theorems) — Landauer's Principle from the Second Law of Thermodynamics — This module derives Landauer's bound `Q ≥ k_B T ln 2` per erased or registered bit from a single physical principle — the Second Law of...
-- [`LatticeGauge2D.lean`](../lean/mathlib/Unification/LatticeGauge2D.lean) (32 theorems) — Exact area law on a two-dimensional lattice — On a finite lattice with free boundary and gauge group ℤ/Nℤ, a rectangular Wilson loop enclosing `A` plaquettes has Gibbs expectation `c_r(β)^A`.
+- [`LatticeGauge2D.lean`](../lean/mathlib/Unification/LatticeGauge2D.lean) (32 theorems) — Exact 2D area law — On a finite rectangular lattice with free boundary and cyclic gauge group ℤ/Nℤ of order N ≥ 1, a rectangular Wilson loop of charge `r` and area `A` has Gibbs expectation `c_r(β)^A`.
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
 - [`LockClosure.lean`](../lean/mathlib/Unification/LockClosure.lean) (40 theorems) — Lock closure: the origin as a fixed point — A pattern of locked clocks and the molecular layer beneath it can select each other. The lock set favours the molecules whose modes match its locks.
 - [`LoopResonance.lean`](../lean/mathlib/Unification/LoopResonance.lean) (21 theorems) — Neighbour-assisted registration of a loop phase — Two directed triangles carry a relative phase each. A port responds to the real part of both loop products.

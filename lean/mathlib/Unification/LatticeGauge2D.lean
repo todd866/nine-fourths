@@ -7,13 +7,14 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
 /-!
-# Exact area law on a two-dimensional lattice
+# Exact 2D area law
 
-On a finite lattice with free boundary and gauge group ℤ/Nℤ, a rectangular Wilson
-loop enclosing `A` plaquettes has Gibbs expectation `c_r(β)^A`.
+On a finite rectangular lattice with free boundary and cyclic gauge group ℤ/Nℤ
+of order N ≥ 1, a rectangular Wilson loop of charge `r` and area `A` has Gibbs
+expectation `c_r(β)^A`.
 
-Here `c_r(β)` is the mean of the charge-`r` character under the single-plaquette
-weight `exp(β Re χ₁(g))`.
+Here `A` counts the enclosed plaquettes and `c_r(β)` is the mean of the charge-`r`
+character under the single-plaquette weight `exp(β Re χ₁(g))`.
 
 A spanning tree consists of every horizontal link and the leftmost vertical links.
 Keeping these links and replacing the others by plaquette holonomies gives a
@@ -22,10 +23,12 @@ a gauge transformation. The tree sum cancels from the Gibbs expectation, leaving
 independent plaquettes. The oriented curl telescopes along both axes, including
 for rectangles strictly inside the lattice.
 
-The modulus of the one-plaquette average is strictly below one for every nonzero
-charge at every finite real β. In 2D this gives exact confinement with no
-deconfining phase transition. In 4D plaquettes obey additional constraints.
-This proof establishes no 4D result, mass gap or continuum limit.
+For every nonzero charge and every finite real β, the one-plaquette average has
+modulus strictly below one. The loop expectation therefore decays in modulus
+with area, and the string tension is positive. The Wilson-loop interpretation
+of this finite-volume area law is confinement. The proof takes no thermodynamic
+limit and does not rule out a phase transition. It establishes no 4D result,
+mass gap or continuum limit.
 
 For β > 0 the coefficient is real and positive, so the tension is the ordinary
 negative logarithm. For nonzero charge at β = 0 the coefficient vanishes and
@@ -309,7 +312,7 @@ theorem coefficient_bound (β : ℝ) {r : ZMod N} (hr : r ≠ 0) :
 def stringTension (β : ℝ) (r : ZMod N) : WithTop ℝ :=
   if coefficient β r = 0 then ⊤ else ↑(-Real.log ‖coefficient β r‖)
 
-/-- A positive decay rate at every finite β, including exact cancellation at β = 0. -/
+/-- Every nonzero charge has a positive decay rate at every finite real β. -/
 theorem stringTension_pos (β : ℝ) {r : ZMod N} (hr : r ≠ 0) : 0 < stringTension β r := by
   unfold stringTension
   split
@@ -318,6 +321,7 @@ theorem stringTension_pos (β : ℝ) {r : ZMod N} (hr : r ≠ 0) : 0 < stringTen
     exact WithTop.coe_pos.mpr (neg_pos.mpr
       (Real.log_neg (norm_pos_iff.mpr hc) (coefficient_bound β hr).2))
 
+/-- At β = 0, exact cancellation gives infinite tension for every nonzero charge. -/
 theorem stringTension_zero {r : ZMod N} (hr : r ≠ 0) : stringTension 0 r = ⊤ := by
   simp [stringTension, coefficient_zero hr]
 
