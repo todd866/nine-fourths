@@ -1,6 +1,7 @@
 import Speculative.Platonic
 import Speculative.Regeneration.Response
-import Speculative.Regeneration.PhaseReadout
+import Speculative.Regeneration.RelativeTime
+import Speculative.Regeneration.ClockCapacity
 
 /-!
 # A lower bound on changed loop patterns from a conditional response

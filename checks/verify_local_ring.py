@@ -136,6 +136,56 @@ def check_timing():
     assert offsets == {0: 22, 1: 5, 2: 3, 3: 1}
     print("Clock offsets by guaranteed radius", sorted(offsets.items()))
 
+DELAYS = ((0, 4, 5, 8, 11, 14), (0, 6, 9, 17, 18, 21))
+MARKS = tuple(turn(word(ds), shift) for ds in DELAYS for shift in range(N))
+
+
+def relative(x):
+    """One recorded period, with an arbitrary local time origin."""
+    count = x.bit_count()
+    return count <= 10 or (count == 11 and any(x & m == m for m in MARKS))
+
+
+def check_relative():
+    traces = [(history(A, b, i), bool(target >> i & 1))
+              for b, target in CASES for i in range(N)]
+    # Reproduce the two positive masks. At weight 11 the only difficult
+    # negatives started with 14 ones and lost three. Reject subsets that
+    # occur at any rotation in those negatives.
+    negatives = {turn(x, d) for x, active in traces if not active and x.bit_count() == 14
+                 for d in range(N)}
+    selected = []
+    for x, active in traces:
+        if not active or x.bit_count() != 8:
+            continue
+        for size in range(1, 9):
+            candidates = []
+            for ids in combinations(sites(x), size):
+                m = word(ids)
+                if not any(m & y == m for y in negatives):
+                    rotations = [tuple(sites(turn(m, d))) for d in ids]
+                    candidates.append(min(rotations, key=lambda a: (a[-1], a)))
+            if candidates:
+                # Keep the first input subset with the shortest span.
+                selected.append(min(candidates, key=lambda a: a[-1]))
+                break
+    assert tuple(selected) == DELAYS
+    # Each flipped symbol affects one sample per detector. Test every
+    # possible corruption of the local comparison trace and every start.
+    errors = [word(ix) for e in range(4) for ix in combinations(range(N), e)]
+    checked = 0
+    for x, active in traces:
+        for mask in errors:
+            y = x ^ mask
+            for _ in range(N):
+                assert relative(y) == active
+                y = (y >> 1) | ((y & 1) << (N - 1))
+                checked += 1
+            assert y == x ^ mask
+    assert checked == 9594624
+    print(f"Relative timing passed {checked:,} site, error and start combinations.")
+
+
 def figure():
     """Show a three-flip example, using scores at the actual simulation ticks."""
     ink, muted, line = "#152b3d", "#425d70", "#d4dee5"
@@ -218,6 +268,7 @@ def main():
     check_limits()
     check_timing()
     check_dynamics()
+    check_relative()
     svg = figure()
     if args.write_figure:
         FIGURE.write_text(svg, encoding="utf-8")

@@ -4,6 +4,8 @@
 
 Two rings have the same counts of every adjacent pair of input sites. Run the same rule on both, and one produces a single active site while the other produces two. The difference lies in the order of symbols around the ring. No site receives an address, a target pattern or a choice between the two outcomes.
 
+A [relative-delay detector](#reading-relative-delays) reaches the same three-flip limit for an arbitrary start at each site. A separate [wave model](WAVE_CLOCK.md) shows when reciprocal coupling can produce a shared phase.
+
 In these examples, **when a comparison occurs changes how much damage the system can tolerate**. Each detector sees a binary sequence recording whether two passing symbols disagree. The bounds below are exact for the indicated classes of detectors. Every site uses the same function.
 
 | What one site can use | Guaranteed number of input flips across the entire ring | Why one more defeats every rule in that class |
@@ -66,7 +68,27 @@ Rotating the ring translates the response. Shifting the reference relative to th
 |---|---:|---:|---:|---:|
 | Number of offsets | 22 | 5 | 3 | 1 |
 
-The count-only rule retains its guarantee of two at every offset. The timing gain therefore costs phase alignment. The present construction assumes synchronous discrete propagation and prepared signals. The lanes pass through one another unchanged and drive local detectors. There is no central decoder. How reciprocal coupling might generate and align the signals remains open. This model is independent of the global transport chosen to match the illustrative rates in [the planarian example](REGENERATION.md).
+The count-only rule retains its guarantee of two at every offset. The fixed reference needs phase alignment for its full advantage. A detector using relative delays can avoid that requirement.
+
+## Reading relative delays
+
+[The relative-time proof](../lean/mathlib/Speculative/Regeneration/RelativeTime.lean) restores the three-error guarantee even if **every site starts recording at a different phase**. It uses one complete period per site, with intact ordering and a common sampling rate. The choice of tick zero is arbitrary.
+
+At most three flips take an intended active site from a clean count of at most eight to at most eleven. They take an intended inactive site from at least fourteen to at least eleven. Only a count of eleven is ambiguous.
+
+* Below eleven, activate. Above eleven, stay inactive.
+* At eleven, look for either of the following sets of delays from any starting tick, wrapping modulo 31. Every listed sample must be a disagreement. Other samples are unconstrained.
+
+| Pattern | Delays in ticks |
+|---|---|
+| A | 0, 4, 5, 8, 11, 14 |
+| B | 0, 6, 9, 17, 18, 21 |
+
+At eleven, **activate if either pattern occurs**. A clean positive at the boundary must have gained three disagreements and lost none. Its pattern survives. A clean negative at the boundary must have lost three and gained none. It cannot have acquired a new pattern. The two delay sets were selected on the clean examples by searching subsets in order of size, then preferring the shortest span. The simulator reproduces that search. The Lean proof checks both certificates and derives the bound for arbitrary errors within budget.
+
+The proof `arbitrary_origins` allows a different offset at each site. The four-error impossibility still holds because the aligned case is included. Here the price of removing the shared origin is more local memory. The reversible implementation `relative_echo` stores 31 comparisons in clear slots, toggles a separate response bit, then clears the trace by observing a second identical period. A changing signal or missing ticks would require a different analysis.
+
+[The reversible clock wave](WAVE_CLOCK.md) asks a separate question. If a common reading **is** needed, can reciprocal interactions produce it? The wave gives an exact answer for a designed family of prime rings. Neither that result nor this readout explains how the two incoming patterns form in tissue. Both are independent of the global transport chosen for [the planarian example](REGENERATION.md).
 
 ## Reproduce
 
@@ -77,4 +99,4 @@ python3 checks/verify_local_ring.py
 (cd lean/mathlib && lake build Speculative.Regeneration)
 ```
 
-The simulator exhausts the two fixed inputs with up to two flips across 62 incoming bits for counting (3,908 cases) and up to three for timing (79,548 cases). It also checks the counterexamples, rotations, reference search, clock offsets and figure. Use `--write-figure` to regenerate the SVG. The offset table and search order are numerical checks. Lean proves recovery for arbitrary old displays and verifies the two impossibility results for the selected masks.
+The simulator exhausts the two fixed inputs with up to two flips across 62 incoming bits for counting (3,908 cases) and up to three for timing (79,548 cases). It also checks the counterexamples, rotations, reference search, clock offsets and figure. Use `--write-figure` to regenerate the SVG. The relative-time check covers all 62 example site histories, each with all 4,992 possible sets of up to three comparison errors and all 31 starting phases, for 9,594,624 cases. The offset table and search order are numerical checks. Lean proves recovery for arbitrary old displays and verifies the two impossibility results for the selected masks.
