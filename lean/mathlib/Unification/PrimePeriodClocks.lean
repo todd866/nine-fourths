@@ -17,52 +17,21 @@ import Mathlib.Data.ZMod.Basic
 /-!
 # Prime-period clocks
 
-**THESIS.** A living system runs many clocks. To have as many of them as possible take part in
-one long non-ergodic pattern on a single shared phase, each clock's period should be concentrated
-in a distinct prime (or prime power).
+For a finite family of positive integer periods, the first positive joint return is their least
+common multiple. This is also the number of joint phases visited at natural-number times.
+The count is strictly smaller than the product exactly when two distinct clocks have periods
+with a common divisor greater than one. The fraction of joint phases visited is `lcm / ∏`.
 
-That reading is not a theorem. The arithmetic it sits on is proved here.
+For pairwise coprime periods the residue map from times modulo the product to joint phases
+is a bijection. Each joint phase occurs at a unique natural time from zero up to, but excluding,
+the product. For periods 13 and 17 starting together, the first positive joint return is 221.
 
-A single shared phase is one cycle: in the continuous picture its orbit closure has dimension 1,
-however many clocks ride on it. The discrete torus it fills is high-dimensional only as a set of
-visited states, not as a motion. The nested reading (THESIS) is that clocks coprime within a level
-fill that level's torus, while locks between levels choose which subtorus the whole returns to.
-Pairwise coprime periods make the joint state a single cycle
-(`pairwise_coprime_phase_bijective`): the map `ℤ/(∏ pᵢ) → ∏ ℤ/pᵢ` sending `t` to
-`(t mod pᵢ)` is a bijection, by the Chinese remainder theorem. The cycle visits every phase
-combination exactly once (`visits_each_phase_once`) and the joint state returns first at
-`t = ∏ pᵢ` (`first_return_eq_prod`). One thread fills the discrete torus.
-
-Shared factors lock clocks together and shrink the cycle. For any positive periods the joint
-return time is the least common multiple (`first_joint_return`). The number of distinct joint
-states visited is that least common multiple, and it is strictly smaller than the product exactly
-when some pair shares a factor (`shared_factor_shrinks_cycle`). The fraction of the torus visited
-is `lcm / ∏` (`visited_fraction`).
-
-Given a fixed budget of total period length, the longest single cycle is reached by prime-power
-periods. For coprime `a, b ≥ 2`, `a + b ≤ a · b` and the product is the least common multiple
-(`coprime_two_le_sum_le_mul`). Replacing a part by its prime-power factors does not increase the
-sum and keeps the least common multiple (`replace_part_by_prime_powers`). For any multiset of
-positive periods with sum at most `n`, some multiset of pairwise coprime prime powers has sum at
-most `n` and the same least common multiple (`exists_coprime_prime_powers`). The maximum least
-common multiple over partitions of `n`, Landau's function `g(n) = landau n`, is attained by a
-partition into pairwise coprime prime powers plus ones (`landau_attained_by_coprime_prime_powers`).
-
-**BRIDGE.** `g(n) = exp ((1 + o(1)) √(n log n))`. This is the classical asymptotic for Landau's
-function. It is cited here and not proved.
-
-**ILLUSTRATION.** Periodical cicadas have 13-year and 17-year cycles. One reading is that these
-prime periods minimise coincidence with other cycles. `cicada_thirteen_seventeen` checks the
-arithmetic of that pair: the periods are coprime and the joint cycle has length `221`. The pair
-is an example of the arithmetic, not evidence for the thesis.
-
-This module is the discrete counterpart of `PrimePhaseCycles`, `PrimeClockGap`, and `Primes`.
-Those use the frequencies `log p`, which are irrational and never realign. Here the periods are
-integers. They realign exactly, at the end of the longest cycle the budget allows.
-
-The two-period residue map is `ZMod.chineseRemainder`. A finite family uses
-`Finset.lcm_eq_prod`: once the periods are pairwise coprime the least common multiple is the
-product, so the residue map is injective, and the two finite sets have the same cardinality.
+Write `g(n) = landau n` for the maximum least common multiple of positive parts summing to `n`.
+The empty partition gives `g(0) = 1`. Replacing a part by its maximal prime-power factors
+preserves its least common multiple and costs at most the original part. A whole family can
+likewise be replaced by pairwise coprime prime powers of no greater total cost. For every
+budget `n`, some partition of `n` attaining `g(n)` consists of pairwise coprime prime powers
+and ones.
 -/
 
 namespace Unification.PrimePeriodClocks
@@ -92,7 +61,8 @@ theorem coprime_two_le_sum_le_mul {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (h :
 noncomputable def primePowerSum (n : ℕ) : ℕ :=
   ∑ p ∈ n.primeFactors, p ^ n.factorization p
 
-/-- **DEFINITION.** The maximal prime-power factors of `n`, one for each prime. -/
+/-- **DEFINITION.** For positive `n`, this set contains one maximal prime power per prime divisor of `n`.
+At zero the set is empty. -/
 noncomputable def primePowerParts (n : ℕ) : Finset ℕ :=
   n.primeFactors.image fun p => p ^ n.factorization p
 
@@ -148,7 +118,8 @@ private theorem primePowerParts_lcm (n : ℕ) (hn : n ≠ 0) :
   · intro a ha b hb hab
     simpa [Function.onFun] using primePowerParts_pairwise n ha hb hab
 
-/-- **PROVED.** The prime-power factors of a positive integer sum to at most the integer. -/
+/-- The maximal prime-power factors of a positive integer, one per prime divisor, sum to at
+most that integer. -/
 theorem primePowerSum_le_self : ∀ n, 0 < n → primePowerSum n ≤ n := by
   intro n
   refine Nat.strong_induction_on n ?_
@@ -402,11 +373,18 @@ theorem exists_coprime_prime_powers (periods : Multiset ℕ) (n : ℕ)
       _ ≤ n := hsum
   exact ⟨factors, hpow, hpair, hlcm, hsumf⟩
 
+/-- For a multiset of positive periods, there is a multiset of pairwise coprime prime powers
+with the same least common multiple and at most the original sum. -/
+theorem exists_coprime_prime_powers_sum_le (periods : Multiset ℕ) (hpos : ∀ p ∈ periods, 0 < p) :
+    ∃ factors : Multiset ℕ, (∀ q ∈ factors, IsPrimePow q) ∧ factors.Pairwise Nat.Coprime ∧
+      factors.lcm = periods.lcm ∧ factors.sum ≤ periods.sum :=
+  exists_coprime_prime_powers periods periods.sum hpos le_rfl
+
 /-- **DEFINITION.** Joint phase space of the clocks indexed by `s`. -/
 abbrev PhaseTorus {ι : Type*} (s : Finset ι) (period : ι → ℕ) :=
   ∀ i : s, ZMod (period i.val)
 
-/-- **DEFINITION.** Phase of every selected clock at integer time `t`. -/
+/-- Phase of every selected clock at natural-number time `t`. -/
 def diagonalClock {ι : Type*} (s : Finset ι) (period : ι → ℕ) (t : ℕ) :
     PhaseTorus s period :=
   fun _ => t
@@ -571,8 +549,7 @@ theorem first_return_eq_prod {ι : Type*} (s : Finset ι) (period : ι → ℕ)
       ∀ t, 0 < t → t < N → ∃ i : s, diagonalClock s period t i ≠ 0 := by
   simpa [Finset.lcm_eq_prod hcop] using first_joint_return s period hpos
 
-private theorem diagonalFin_injective {ι : Type*} (s : Finset ι) (period : ι → ℕ)
-    (_hL : 0 < s.lcm period) :
+private theorem diagonalFin_injective {ι : Type*} (s : Finset ι) (period : ι → ℕ) :
     Function.Injective (fun t : Fin (s.lcm period) => diagonalClock s period t.val) := by
   intro t u h
   apply Fin.ext
@@ -609,7 +586,7 @@ theorem visited_ncard {ι : Type*} (s : Finset ι) (period : ι → ℕ)
     (hpos : ∀ i ∈ s, 0 < period i) :
     Set.ncard (Set.range (diagonalClock s period)) = s.lcm period := by
   rw [visited_range_eq_fin s period hpos, Set.ncard_range_of_injective
-    (diagonalFin_injective s period (lcm_pos_of_pos s period hpos))]
+    (diagonalFin_injective s period)]
   simp [Nat.card_eq_fintype_card, Fintype.card_fin]
 
 private theorem prod_factorization_apply {ι : Type*} (s : Finset ι) (period : ι → ℕ)
@@ -690,8 +667,9 @@ private theorem lcm_lt_prod_iff_shared_factor {ι : Type*} (s : Finset ι) (peri
   · rintro ⟨i, hi, j, hj, hij, hnot⟩ heq
     exact shared_factor_lcm_ne s period hpos i j hi hj hij hnot heq
 
-/-- **PROVED.** The diagonal visits `lcm` joint states, and that count is strictly below the
-product of the periods exactly when two periods share a factor. -/
+/-- For positive periods, the number of phases visited equals their least common multiple.
+It is below their product exactly when two distinct indices have periods with a common divisor
+greater than one. -/
 theorem shared_factor_shrinks_cycle {ι : Type*} (s : Finset ι) (period : ι → ℕ)
     (hpos : ∀ i ∈ s, 0 < period i) :
     Set.ncard (Set.range (diagonalClock s period)) = s.lcm period ∧
@@ -701,7 +679,7 @@ theorem shared_factor_shrinks_cycle {ι : Type*} (s : Finset ι) (period : ι �
   rw [visited_ncard s period hpos]
   exact lcm_lt_prod_iff_shared_factor s period hpos
 
-/-- **PROVED.** The fraction of joint phases the diagonal visits is `lcm / ∏`. -/
+/-- Corollary. For positive periods the fraction of joint phases visited is `lcm / ∏`. -/
 theorem visited_fraction {ι : Type*} (s : Finset ι) (period : ι → ℕ)
     (hpos : ∀ i ∈ s, 0 < period i) :
     (Nat.cast (Set.ncard (Set.range (diagonalClock s period))) : ℚ) /
@@ -772,8 +750,8 @@ private theorem multiset_lcm_le_pow_sum {s : Multiset ℕ} (hs : ∀ a ∈ s, 0 
 private def landauPred (n : ℕ) : ℕ → Prop :=
   fun m => ∃ s : Multiset ℕ, (∀ a ∈ s, 0 < a) ∧ s.sum = n ∧ s.lcm = m
 
-/-- **DEFINITION.** Landau's function `g(n)`: the greatest least common multiple of positive
-integers summing to `n`. The empty partition of `0` has least common multiple `1`. -/
+/-- The maximum least common multiple of positive parts summing to `n`. The empty partition
+gives `landau 0 = 1`. -/
 noncomputable def landau (n : ℕ) : ℕ :=
   @Nat.findGreatest (landauPred n) (Classical.decPred (landauPred n)) (n ^ n)
 
@@ -857,8 +835,7 @@ theorem landau_attained_by_coprime_prime_powers (n : ℕ) :
     rw [hlcm_parts, hlcmf, hlcm]
     exact hle
 
-/-- **ILLUSTRATION.** Thirteen and seventeen, the familiar cicada periods, are coprime, so the
-joint cycle has length `221`. This checks the arithmetic. It is not evidence for the thesis. -/
+/-- Illustration. The periods 13 and 17 are coprime, with least common multiple and product 221. -/
 theorem cicada_thirteen_seventeen :
     Nat.Coprime 13 17 ∧ Nat.lcm 13 17 = 13 * 17 ∧ 13 * 17 = 221 := by
   decide
