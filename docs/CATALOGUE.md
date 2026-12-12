@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **650 files**, **16,160 theorems and lemmas**, **365,307 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **650 files**, **16,165 theorems and lemmas**, **365,424 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 12,026 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 12,031 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 12,026 theorems/lemmas, 271,721 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 12,031 theorems/lemmas, 271,837 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -117,7 +117,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
 - [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — A cascade of nested oscillators has rational scale ratios between its levels.
 - [`CascadeResponse.lean`](../lean/mathlib/Unification/CascadeResponse.lean) (33 theorems) — One pulse at the entrance to a nonlinear shell cascade — A forced quadratic shell family has a common finite-energy steady profile and unit energy flux across every cut.
-- [`CascadeTime.lean`](../lean/mathlib/Unification/CascadeTime.lean) (30 theorems) — Continuous time at the entrance to a forced cascade — The two-way tangent chain at b = 2, β = 0 is dissipative in a weighted square norm. Finite cuts give global forward solutions with common coordinate bounds.
+- [`CascadeTime.lean`](../lean/mathlib/Unification/CascadeTime.lean) (35 theorems) — Continuous time at the entrance to a forced cascade — The two-way tangent chain at b = 2, β = 0 is dissipative in a weighted square norm. Finite cuts give global forward solutions with common coordinate bounds.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
@@ -538,7 +538,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,973 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,974 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

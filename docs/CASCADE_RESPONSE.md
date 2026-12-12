@@ -51,7 +51,7 @@ For the first $2N-1$ slopes, form the $N\times N$ Hankel matrix $H_{ij}=h_{i+j}$
 
 For $\beta\notin\{-1,2\}$, both links are present at every depth. **No fixed finite-dimensional differentiable model with those properties can match the entire sequence.** Lean proves *hankel_kernel*, *size_bound*, *model_derivative*, *nonlinear_bound* and *no_finite_model*. A time-dependent response table or an auxiliary clock moving under a constant output violates the fixed-point or time-independence assumptions. The bound concerns exact slopes measured across kicks. A single unperturbed trajectory provides no such test.
 
-For continuous time, *infinite_response* gives the corresponding obstruction for the generator moments $e_0^\top A^k e_0$. In *time_derivatives* these are derivatives at time zero given a componentwise solution of the linearized equation through the pulse. Existence, differentiability of an infinite nonlinear solution map, convergence of its Taylor series and finite-time sampling of that flow are separate questions.
+For continuous time, *infinite_response* gives the corresponding obstruction for the generator moments $e_0^\top A^k e_0$. In *time_derivatives* these are derivatives at time zero given a componentwise solution of the linearized equation through the pulse. For $b=2$ and $\beta=0$, the [continuous-time proof](CASCADE_TIME.md) now constructs the unique energy-bounded forward tangent response, proves zero Taylor radius at onset and gives a dimension test using ordinary readings at positive times. Differentiability of the full infinite nonlinear solution map remains open here.
 
 ## A control that hides a link
 
