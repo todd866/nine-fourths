@@ -16,9 +16,9 @@ import Unification.Signalling.Classical
 
 When upstream load `N` must pass through `m` capacity-limited channels (total capacity `C`)
 together with one unbounded overflow channel, conservation forces the overflow channel to
-carry at least `max(0, N - C)`. Above the threshold `N = C`, the overflow share approaches `1`
-as `N → ∞`, and the minimum forced load exhibits a piecewise-linear kink (slope `0` below `C`,
-slope `1` above `C`, non-differentiable at `C`).
+carry at least `max(0, N - C)`. With fixed `C` and total load `N` for all sufficiently large
+`N`, the overflow share tends to `1` as `N → ∞`. The minimum forced load has slope `0` below
+`C` and slope `1` above `C`, and is non-differentiable at `C`.
 
 ## Main Results
 
@@ -26,8 +26,8 @@ slope `1` above `C`, non-differentiable at `C`).
    - `overflow_ge_sub_totalCap`, `overflow_ge_forcedLoad`: `x_k ≥ N - C` and `x_k ≥ max(0, N - C)`.
    - `overflow_pos_of_gt_totalCap`, `overflow_share_ge`: for `N > C`, `x_k > 0` and
      `x_k / N ≥ 1 - C / N`.
-   - `tendsto_shareLowerBound_one`, `tendsto_overflow_share_one`: both `1 - C / N` and the
-     actual overflow share `x_k(N) / N` tend to `1` as `N → ∞`.
+   - `tendsto_shareLowerBound_one`, `tendsto_overflow_share_one`: for fixed `C`, the bound
+     tends to `1`. So does `x_k(N) / N` if the allocation eventually has total load `N`.
    - `overflow_eq_sub_totalCap_iff`: equality `x_k = N - C` holds iff every bounded channel is
      full. `exists_attaining_forcedLoad` confirms the minimum `max(0, N - C)` is attained.
    - `forcedLoad_hasDerivAt_lt`, `forcedLoad_hasDerivAt_gt`, `forcedLoad_not_differentiableAt`:
@@ -35,14 +35,13 @@ slope `1` above `C`, non-differentiable at `C`).
 2. **Proportional-observer inference error (`ProportionalObserver`):**
    - `inferred_value_ratio_ge`: an observer reading load as proportional to marginal value
      infers `v_k / v_i ≥ (N - C) / c_i` whenever bounded channel `i` carries positive load.
-   - `tendsto_inferred_ratio_bound_atTop`: the lower bound `(N - C) / c_i` diverges to `+∞` as
-     `N → ∞`.
-   - `equalTrueValues_consistent_with_any_load`: equal true marginal values are globally
-     consistent with every capacity-feasible allocation.
-   - `seems_irrational`: for any positive bounded channel `i`, any equal true marginal values
-     (`v_k / v_i = 1`), and any ratio bound `B`, there exists a load `N > C` and a
-     capacity-saturated allocation consistent with those equal true values on which every
-     proportional observer infers a value ratio strictly greater than `B`.
+   - `tendsto_inferred_ratio_bound_atTop`: for fixed `C` and `c_i > 0`, the lower bound
+     `(N - C) / c_i` diverges to `+∞` as `N → ∞`.
+   - `equalTrueValues_consistent_with_any_load`: for equal positive true marginal values,
+     all feasible allocations of the same total load attain the same total value.
+   - `seems_irrational`: given `c_i > 0`, equal positive true marginal values (`v_k / v_i = 1`)
+     and any bound `B`, some value-consistent allocation with `N > C` fills every bounded
+     channel. Every proportional observer explaining it infers a ratio greater than `B`.
 3. **Bose–Einstein condensation reading (`IdealBoseGas3D`):**
    - `IdealBoseGas3D` enters the 3D ideal Bose gas excited-state bound
      `N_ex ≤ N (T / T_c)^(3/2)` (`excited_cap_bound`) and `N_ex + N_0 = N`
@@ -50,8 +49,8 @@ slope `1` above `C`, non-differentiable at `C`).
    - `IdealBoseGas3D.toChannelLoad` is a **DEFINITION** embedding the gas into `ChannelLoad 1`.
    - `bose_ground_occupancy_ge`, `bose_condensate_pos`, `bose_condensate_fraction_ge`, and
      `bose_condensate_eq_iff_excited_saturated` are **CONDITIONAL** on `excited_cap_bound` and
-     `particle_conservation` (derived from Section 1; equilibrium equality
-     `N_0 / N = 1 - (T / T_c)^(3/2)` holds iff `N_ex = N_c(T)`).
+     `particle_conservation`. The occupancy equality `N_0 = N (1 - (T / T_c)^(3/2))` holds
+     iff `N_ex = N_c(T)`. Dividing by `N > 0` gives the corresponding fraction equality.
    - `tendsto_bose_fraction_bound_one` is **PROVED** for the bound expression
      `1 - (T / Tc)^(3/2) → 1` as `T → 0⁺`.
 4. **Costly-signalling reading (`SaturationSignaller`, `HandicapSpenceModel`, `ContinuousHandicap`):**
@@ -61,7 +60,7 @@ slope `1` above `C`, non-differentiable at `C`).
      investment (`SaturationSignaller.displayInvestment_threshold_linear`,
      `SaturationSignaller.displayInvestment_kink`); quality-independence at fixed `N`
      (`SaturationSignaller.displayInvestment_indep_quality`) is **DEFINITION** (`rfl`).
-   - Contrasts saturation against classical Spence–Grafen quality separation
+   - Contrasts saturation with the stipulated investments for separating signals
      (`HandicapSpenceModel.displayInvestment_varies_with_quality`,
      `saturation_vs_handicap_signature`; `HandicapSpenceModel.displayInvestment_no_kink` is
      merely **DEFINITION** for the static embedding, not a handicap prediction) and against a
@@ -82,7 +81,7 @@ open scoped BigOperators
 and the bounded channels have combined capacity `C`. -/
 def forcedLoad (C N : ℝ) : ℝ := max 0 (N - C)
 
-/-- Lower bound `1 - C / N` on the overflow channel's share of total load `N`. -/
+/-- For `N > C`, `1 - C / N` bounds the overflow share from below. -/
 noncomputable def shareLowerBound (C N : ℝ) : ℝ := 1 - C / N
 
 /-- A distribution of non-negative total load `total` across `m + 1` channels:
@@ -198,21 +197,21 @@ theorem tendsto_shareLowerBound_one (C : ℝ) :
     simpa [div_eq_mul_inv] using (tendsto_inv_atTop_zero.const_mul C)
   simpa using tendsto_const_nhds.sub hinv
 
-/-- For any family of channel allocations with fixed total bounded capacity `C`
-and growing total load `N → ∞`, the actual overflow share `x_k(N) / N` tends to `1`. -/
+/-- With fixed total bounded capacity `C` and total load `N` for all sufficiently large
+`N`, the actual overflow share `x_k(N) / N` tends to `1` as `N → ∞`. -/
 theorem tendsto_overflow_share_one {m : ℕ} (C : ℝ) (alloc : ℝ → ChannelLoad m)
-    (hC : ∀ N, (alloc N).totalCap = C) (hN : ∀ N, (alloc N).total = N) :
+    (hC : ∀ N, (alloc N).totalCap = C) (hN : ∀ᶠ N in atTop, (alloc N).total = N) :
     Tendsto (fun N : ℝ => (alloc N).overflow / N) atTop (𝓝 1) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (tendsto_shareLowerBound_one C)
     tendsto_const_nhds ?_ ?_
-  · filter_upwards [eventually_gt_atTop C] with N hgt
-    have hgt' : (alloc N).totalCap < (alloc N).total := by rwa [hC N, hN N]
+  · filter_upwards [eventually_gt_atTop C, hN] with N hgt htotal
+    have hgt' : (alloc N).totalCap < (alloc N).total := by rwa [hC N, htotal]
     have hsh := (alloc N).overflow_share_ge hgt'
-    simpa [hC N, hN N] using hsh
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with N hpos
-    have hpos' : 0 < (alloc N).total := by rwa [hN N]
+    simpa [hC N, htotal] using hsh
+  · filter_upwards [eventually_gt_atTop (0 : ℝ), hN] with N hpos htotal
+    have hpos' : 0 < (alloc N).total := by rwa [htotal]
     have hle := (alloc N).overflow_share_le_one hpos'
-    simpa [hN N] using hle
+    simpa [htotal] using hle
 
 /-- The minimum forced load `max(0, N - C)` is always attainable for any non-negative
 capacity profile `cap` and any non-negative total load `N`. -/
@@ -416,7 +415,7 @@ theorem inferred_value_ratio_ge {m : ℕ} (s : ChannelLoad m)
       div_nonneg s.overflow_nonneg (le_of_lt hi)
     linarith
 
-/-- The inferred ratio lower bound `(N - C) / c_i` diverges to `+∞` as `N → ∞`. -/
+/-- For fixed `C` and `c_i > 0`, the ratio bound `(N - C) / c_i` diverges as `N → ∞`. -/
 theorem tendsto_inferred_ratio_bound_atTop {C c : ℝ} (hc : 0 < c) :
     Tendsto (fun N : ℝ => (N - C) / c) atTop atTop := by
   have hsub : Tendsto (fun N : ℝ => N - C) atTop atTop :=
@@ -436,9 +435,8 @@ def EqualTrueValues {m : ℕ} (v : Fin (m + 1) → ℝ) : Prop :=
 def ValueConsistent {m : ℕ} (v : Fin (m + 1) → ℝ) (s : ChannelLoad m) : Prop :=
   ∀ s' : ChannelLoad m, s'.total = s.total → totalTrueValue v s' ≤ totalTrueValue v s
 
-/-- **Consistency of equal true values:** when every channel has the same true marginal value,
-every feasible allocation — including every load pattern forced by saturation — achieves the
-exact same global maximum total value. -/
+/-- With equal positive true marginal values, every feasible allocation maximizes
+total value among allocations with the same total load. -/
 theorem equalTrueValues_consistent_with_any_load {m : ℕ}
     {v : Fin (m + 1) → ℝ} (hv : EqualTrueValues v) (s : ChannelLoad m) :
     ValueConsistent v s := by
@@ -459,10 +457,9 @@ theorem equalTrueValues_consistent_with_any_load {m : ℕ}
       _ = v₀ * s.total := by rw [s.sum_load]
   rw [h1, h2, htot]
 
-/-- **The "seems irrational" theorem:** for any capacity profile with at least one positive
-bounded channel `i`, any equal true marginal values `v` (`v_k / v_i = 1`), and any ratio
-bound `B`, there exists a total load `N > C` and a capacity-saturated allocation `s` that is
-globally value-consistent with `v`, yet every proportional-allocation observer explaining `s`
+/-- For nonnegative capacities with `c_i > 0`, equal positive true marginal values
+(`v_k / v_i = 1`) and any bound `B`, some value-consistent allocation of load `N > C`
+fills every bounded channel. Every proportional observer explaining that allocation
 infers a value ratio strictly greater than `B`. -/
 theorem seems_irrational {m : ℕ} (cap : Fin m → ℝ) (hcap : ∀ j, 0 ≤ cap j)
     (i : Fin m) (hci : 0 < cap i) {v : Fin (m + 1) → ℝ} (hv : EqualTrueValues v) (B : ℝ) :
@@ -472,6 +469,7 @@ theorem seems_irrational {m : ℕ} (cap : Fin m → ℝ) (hcap : ∀ j, 0 ≤ ca
       s.total = N ∧
       v (Fin.last m) / v i.castSucc = 1 ∧
       ValueConsistent v s ∧
+      (∀ j : Fin m, s.load j.castSucc = s.cap j) ∧
       0 < s.load i.castSucc ∧
       ∀ obs : ProportionalObserver m, obs.explains s →
         B < obs.inferredValue (Fin.last m) / obs.inferredValue i.castSucc := by
@@ -495,7 +493,7 @@ theorem seems_irrational {m : ℕ} (cap : Fin m → ℝ) (hcap : ∀ j, 0 ≤ ca
   have hload_i_pos : 0 < s.load i.castSucc := by rwa [hload_i]
   obtain ⟨v₀, hv₀_pos, hv₀⟩ := hv
   refine ⟨N, s, hC_lt_N, hscap, hstot, ?_,
-    equalTrueValues_consistent_with_any_load ⟨v₀, hv₀_pos, hv₀⟩ s, hload_i_pos, ?_⟩
+    equalTrueValues_consistent_with_any_load ⟨v₀, hv₀_pos, hv₀⟩ s, hfull, hload_i_pos, ?_⟩
   · rw [hv₀ (Fin.last m), hv₀ i.castSucc, div_self (ne_of_gt hv₀_pos)]
   · intro obs hexp
     have hge := inferred_value_ratio_ge s obs hexp i hload_i_pos
@@ -513,7 +511,8 @@ The 3D Bose integral bound `N_ex ≤ N (T / T_c)^(3/2)` (`excited_cap_bound`) an
 conservation `N_ex + N_0 = N` (`particle_conservation`) are entered explicitly as named
 structure fields rather than proved from statistical mechanics. The ground-state
 condensation theorems below are **CONDITIONAL** on these named premises (derived from
-Section 1); equilibrium equality `N_0 / N = 1 - (T / T_c)^(3/2)` holds iff `N_ex = N_c(T)`. -/
+Section 1). Ground occupancy reaches its lower bound iff `N_ex = N_c(T)`. Dividing by
+`N > 0` gives the fraction equality. -/
 structure IdealBoseGas3D where
   N : ℝ
   T : ℝ
@@ -618,8 +617,8 @@ theorem bose_condensate_fraction_ge (g : IdealBoseGas3D) :
   simpa [hcancel] using hsh
 
 /-- **CONDITIONAL** (on `IdealBoseGas3D.excited_cap_bound` and `particle_conservation`,
-via `ChannelLoad.overflow_eq_sub_totalCap_iff`): the condensate fraction attains
-`1 - (T / T_c)^(3/2)` if and only if the excited manifold saturates `N_c(T)`. -/
+via `ChannelLoad.overflow_eq_sub_totalCap_iff`): `N_0 = N (1 - (T / T_c)^(3/2))` iff the
+excited manifold saturates `N_c(T)`. Divide by `N > 0` to obtain the fraction equality. -/
 theorem bose_condensate_eq_iff_excited_saturated (g : IdealBoseGas3D) :
     g.N_0 = g.N * (1 - (g.T / g.Tc) ^ ((3 : ℝ) / 2)) ↔ g.N_ex = g.criticalNumber := by
   have hiff := g.toChannelLoad.overflow_eq_sub_totalCap_iff
@@ -725,10 +724,10 @@ theorem displayInvestment_indep_quality (S : SaturationSignaller m) (N : ℝ) :
 
 end SaturationSignaller
 
-/-- Spence–Grafen separating handicap model importing `Unification.Signalling.Classical`.
-Under `DifferentialCost`, `SpenceGrafen.separatingSend` is a strict separating equilibrium
-in which the low type sends `.quiet` (investment `0`) and the high type sends `.ornate`
-(investment `ornateDisplay > 0`). -/
+/-- Under `DifferentialCost`, the separating strategy satisfies strict sender incentive
+compatibility and has correct on-path beliefs. The embedding assigns investment `0`
+to the low type's quiet signal and `ornateDisplay > 0` to the high type's ornate signal.
+The equilibrium interpretation omits receiver optimization. -/
 structure HandicapSpenceModel where
   game : SpenceGrafen
   differential : game.DifferentialCost
@@ -737,8 +736,7 @@ structure HandicapSpenceModel where
 
 namespace HandicapSpenceModel
 
-/-- Equilibrium display investment of quality `q` at demand `N` in the separating
-Spence–Grafen handicap equilibrium. -/
+/-- Investment stipulated for the separating signal of quality `q`, independent of `N`. -/
 def displayInvestment (H : HandicapSpenceModel) (q : SenderType) (_N : ℝ) : ℝ :=
   match SpenceGrafen.separatingSend q with
   | .quiet => 0
@@ -756,7 +754,8 @@ def paidWitness : HandicapSpenceModel where
     rw [h]
     norm_num
 
-/-- Separating equilibrium guarantee inherited from `Unification.Signalling.Classical`. -/
+/-- Strict sender incentive compatibility, separation and correct on-path beliefs.
+There is no receiver optimization condition. -/
 theorem equilibrium_separates (H : HandicapSpenceModel) :
     H.game.StrictIC SpenceGrafen.separatingSend SpenceGrafen.separatingBelief ∧
       SpenceGrafen.Separating SpenceGrafen.separatingSend ∧
@@ -817,7 +816,7 @@ noncomputable def payoff (H : ContinuousHandicap) (q : SenderType) (N I : ℝ) :
 noncomputable def displayInvestment (H : ContinuousHandicap) (q : SenderType) (N : ℝ) : ℝ :=
   (H.benefitBase + H.benefitSlope * N) / H.mc q
 
-/-- `displayInvestment H q N` is the unique global maximizer of `payoff H q N`. -/
+/-- `displayInvestment H q N` is a global maximizer of `payoff H q N`. -/
 theorem displayInvestment_maximizes (H : ContinuousHandicap) (q : SenderType) (N I : ℝ) :
     H.payoff q N I ≤ H.payoff q N (H.displayInvestment q N) := by
   unfold payoff displayInvestment
@@ -866,9 +865,9 @@ end ContinuousHandicap
    non-differentiable at `N = S.totalCap` (`SaturationSignaller.displayInvestment_kink`; for
    the slopes `0` below `C` and `1` above `C`, see
    `SaturationSignaller.displayInvestment_threshold_linear`).
-2. Under `HandicapSpenceModel`, the classical separating equilibrium predicts strict quality
-   separation at fixed `N` (`HandicapSpenceModel.displayInvestment_varies_with_quality`).
-   Classical handicap models make no prediction of smoothness in an exogenous demand `N`. -/
+2. Under `HandicapSpenceModel`, the stipulated investments for the two separating signals
+   give strict quality separation at fixed `N`
+   (`HandicapSpenceModel.displayInvestment_varies_with_quality`). -/
 theorem saturation_vs_handicap_signature {m : ℕ} (S : SaturationSignaller m)
     (H : HandicapSpenceModel) :
     ((∀ N, S.displayInvestment .low N = S.displayInvestment .high N) ∧
