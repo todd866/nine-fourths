@@ -199,6 +199,21 @@ theorem kolmogorov_weyl_modeCount_eq_nine_fourths
     norm_num
   exact ⟨hratio, hmode, hmode.trans (Turbulence.recordCellsOfRe_eq_rpow hRe_pos).symm⟩
 
+/-- For positive `c`, the retained count at the floored cutoff divided by the
+three-dimensional Weyl count `recordCellsOfRe R` tends to `c³ / 2` as `R → ∞`. -/
+theorem retainedCount_div_recordCellsOfRe_tendsto (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun R => (Whole.retainedCount (Whole.k41Cutoff c R) : ℝ) /
+      Turbulence.recordCellsOfRe R) atTop (𝓝 (c^3 / 2)) := by
+  have h := Whole.k41_cutoff_power_limit c hc _ _ Whole.record_count_limits.1
+  rw [show c^3 / 2 = (1/2 : ℝ) * c^3 by ring]
+  apply Tendsto.congr' _ h
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
+  have band := kolmogorov_weyl_modeCount_eq_nine_fourths hR zero_lt_one zero_lt_one
+  have denom : Turbulence.recordCellsOfRe R = R^(9/4 : ℝ) := by
+    simpa only [Real.one_rpow, mul_one, div_one] using band.2.2.symm.trans band.2.1
+  simp only [denom]
+
+
 /-- **Hyperviscous Weyl Exponent Match:** Generalizing `β₂ = 2 α` (`α > 1/3`) in `d`
     dimensions yields the exact exponent `Turbulence.cellExp d α` from `Unification.Turbulence`. -/
 theorem hyperviscous_weyl_matches_turbulence (d : ℕ) {α : ℚ} (hα : (1 : ℚ) / 3 < α) :
@@ -703,27 +718,10 @@ contrapositive, and horizon bit-budget overflow directly from the real divergenc
 Navier–Stokes vertex `Whole.resolvedVertex K` (`Whole.RecordMatch`) + Premise P (`d ≤ R.card`) +
 Landauer, **without assuming `H1.record_resolves_kolmogorov`**. -/
 
-/-- Exact cubic lower bound on `Whole.retainedCount K`: for `2 ≤ K`, `K³ / 8 ≤ Whole.retainedCount K`. -/
+/-- For every cutoff `K ≥ 2`, the retained count is at least `K ^ 3 / 8`. -/
 theorem retainedCount_ge_cube_div_eight {K : ℕ} (hK : 2 ≤ K) :
-    (K : ℝ) ^ 3 / 8 ≤ (Whole.retainedCount K : ℝ) := by
-  have h1 : K ≤ 4 * (2 * ((K - 1) / 4) + 1) := by omega
-  have h2 : K ≤ 2 * (K / 2) + 1 := by omega
-  have h3 : K ≤ 2 * (2 * (K / 2)) := by omega
-  have h12 : K * K ≤ (4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1) :=
-    Nat.mul_le_mul h1 h2
-  have h123 : K * K * K ≤
-      ((4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1)) * (2 * (2 * (K / 2))) :=
-    Nat.mul_le_mul h12 h3
-  have hnat : K ^ 3 ≤ 8 * Whole.retainedCount K := by
-    have hpow : K ^ 3 = K * K * K := by ring
-    have hrhs :
-        ((4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1)) * (2 * (2 * (K / 2))) =
-          8 * Whole.retainedCount K := by
-      unfold Whole.retainedCount
-      ring
-    linarith
-  have hreal : (K : ℝ) ^ 3 ≤ 8 * (Whole.retainedCount K : ℝ) := by exact_mod_cast hnat
-  linarith
+    (K : ℝ) ^ 3 / 8 ≤ (Whole.retainedCount K : ℝ) :=
+  Whole.retainedCount_ge_cube_div_eight hK
 
 /-- **Vertex Channel & Heat Floor:** Any finite linear cut (`d` channels) resolving the
     3D Navier–Stokes Fourier vertex `Whole.resolvedVertex K` satisfies `retainedCount K ≤ d`
@@ -919,6 +917,7 @@ end Unification.Foundations
 #print axioms Unification.Foundations.rateBalance_cutoff_pos
 #print axioms Unification.Foundations.rateBalance_cutoff_iff
 #print axioms Unification.Foundations.rateBalance_weyl_modeCount
+#print axioms Unification.Foundations.retainedCount_div_recordCellsOfRe_tendsto
 #print axioms Unification.Foundations.kolmogorov_weyl_modeCount_eq_nine_fourths
 #print axioms Unification.Foundations.hyperviscous_weyl_matches_turbulence
 #print axioms Unification.Foundations.ckn_weyl_modeCount_and_vacuum_density
