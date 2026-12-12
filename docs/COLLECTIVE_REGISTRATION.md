@@ -26,6 +26,17 @@ The first write time T is the reciprocal of the smallest absolute frequency gap.
 | `record_silence` | Before tNF reaches 2ᴺ−1, a downstream record determined solely by a counter obeying the budget remains at its initial value. |
 | `local_tick`, `local_before_full` | A unit-frequency channel finishes a turn at t = 1 even when NF < 2ᴺ−1 prevents a full write by then. |
 
+## How the one-bit reader works
+
+[CollectiveCut.lean](../lean/mathlib/Unification/CollectiveCut.lean) instantiates the repository’s [reversible whole and finite cut](../lean/mathlib/Unification/TimeFromReversibleWhole.lean). The observation function receives the phase vector. The initial vector and required travel are fixed detector parameters. It has no elapsed-time input. Its one writable bit reports whether the threshold has been reached. The phases retain winding information, and the ideal detector may compare exponentially many labels.
+
+- `bank_iterate` identifies k reversible steps of size d with translation by kd.
+- `record_iff` proves that the stored bit after k+1 observations is true exactly when the relative travel condition holds at kd. The first observation is at zero.
+- `registered_delay` transfers the exponential bound to this stored bit.
+- `prime_event` proves eventual detection at every positive sampling interval for scaled distinct log primes.
+
+For one turn the bit remains true after detection. The integer tick count comes from testing successive thresholds. A single latched bit alone does not store that count. Sampling can delay discovery of a crossing until the next sample. The mathematical reader assumes exact real comparisons and an externally fixed reference.
+
 ## Why this goes beyond one slow beat
 
 An isolated slow mode could be ignored. The partial-reader bound applies even when the reader chooses its labels after inspecting the entire spectrum. In a window t, at most 1 + tNF labels can meet the pairwise one-turn requirement. Keeping at least half the labels therefore takes at least (2ᴺ⁻¹−1)/(NF) for N ≥ 2 and F > 0. At fixed bandwidth cap the lower bound grows exponentially up to the linear factor. If F varies, keep its dependence on N. A bank re-normalised at each size need not preserve the old frequencies.
@@ -43,8 +54,9 @@ The [spacetime bridge](../lean/spacetime-bridge/README.md) studies the order of 
 From `lean/mathlib` with the pinned dependencies available, run
 
 ```sh
-lake build Unification.CollectiveRegistration
+lake build Unification.CollectiveCut
 lake env lean Unification/CollectiveRegistration.lean
+lake env lean Unification/CollectiveCut.lean
 ```
 
 The source ends with a dependency query for each theorem. The module is imported by `Unification.lean`.

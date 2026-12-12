@@ -211,6 +211,7 @@ import Unification.RecordLocalityD3
 import Unification.ConstraintSplitCascade
 import Unification.PhysicalMatMulFloor
 import Unification.TimeFromReversibleWhole
+import Unification.CollectiveCut
 import Unification.RecordStabilityD3
 import Unification.RecordRequiresErasure
 import Unification.LedgerOrbit
