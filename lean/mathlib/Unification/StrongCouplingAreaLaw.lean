@@ -7,18 +7,22 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Strong coupling on a finite abelian lattice
+# Z/N area law (N ≥ 2)
 
-For Z/N with N ≥ 2 in a finite open box of dimension d ≥ 2, a rectangular
-Wilson loop of area A obeys `|⟨W⟩| ≤ (16 d β)^A` when `0 ≤ 16 d β < 1`.
+For a rectangle of area A along distinct coordinate axes inside an equal-sided
+open d-box, the Wilson loop for the fundamental character obeys
+`|⟨W⟩| ≤ (16 d β)^A` if `0 ≤ 16 d β < 1`.
 
-The constant is independent of N and the box size.
-The alternative bound `(32 d t)^A` uses the largest normalized nonconstant
-Fourier coefficient t. For `0 < β ≤ 1/2` and `32 d t < 1`, the exponential
-decay rate per unit area is at least `-log (32 d t) > 0`.
+The constant is independent of N and the box size. Let t be the largest
+normalized nonconstant Fourier coefficient in absolute value. For
+`0 ≤ β ≤ 1/2` and `32 d t < 1`, we also have `|⟨W⟩| ≤ (32 d t)^A`.
+If β is positive as well, then `τ = -log (32 d t) > 0` and
+`|⟨W⟩| ≤ exp (-τ A)`. For positive area and a nonzero loop average,
+this gives a lower bound of τ on the finite-loop string tension `-log |⟨W⟩| / A`.
 
 Fourier inversion gives the exact surface sum. A separate test field for each
-projected square proves minimality, even with cancellation modulo N. For counting,
+projected square gives a lower bound of A on the support size of every spanning
+chain, even with cancellation modulo N. For counting,
 expand only at a link with nonzero boundary. Each step has bounded local branching.
 Keeping the untouched plaquettes in the partition function accounts for disconnected
 closed surfaces without a volume factor.
@@ -197,14 +201,16 @@ lemma nonzero_modes_le (N : ℕ) [NeZero N] {β : ℝ} (hb : 0 ≤ β) (hs : β 
     nlinarith
   linarith [zero_mode_lower N hb]
 
-/-- The total relative weight is at most twice β, uniformly in the group order. -/
+/-- For `0 ≤ β ≤ 1/2`, the total relative weight of the nonconstant modes is
+at most `2β`, uniformly in the group order. -/
 theorem cost_le_beta (N : ℕ) [NeZero N] {β : ℝ} (hb : 0 ≤ β) (hs : β ≤ 1/2) :
     cost N β ≤ 2 * β := by
   rw [cost, div_le_iff₀ (norm_pos_iff.mpr (coeff_zero_ne _))]
   exact (nonzero_modes_le N hb hs).trans (le_mul_of_one_le_right (by positivity)
     (zero_mode_lower N hb))
 
-/-- The first mode alone controls the sum up to a constant at small β. -/
+/-- For `N ≥ 2` and `0 ≤ β ≤ 1/2`, the sum of the normalized nonconstant
+Fourier coefficient magnitudes is at most four times their maximum. -/
 theorem cost_le_activity (N : ℕ) [NeZero N] [Fact (1 < N)] {β : ℝ}
     (hb : 0 ≤ β) (hs : β ≤ 1/2) : cost N β ≤ 4 * activity N β := by
   rw [cost, div_le_iff₀ (norm_pos_iff.mpr (coeff_zero_ne _)), mul_assoc]
@@ -683,8 +689,9 @@ theorem area_law (hij : i ≠ j) (hw : (o i).val + w ≤ L) (hh : (o j).val + h 
   rw [LinearMap.neg_apply, ray_rectangle i j o w h hij hw hh q hq]
   exact neg_ne_zero.mpr one_ne_zero
 
-/-- With a nonnegative coupling at most 1/2 the dimension-only multiplier
-for the largest normalized coefficient is 32 d. -/
+/-- Let `t = activity N β` be the largest normalized nonconstant Fourier
+coefficient in absolute value. If `0 ≤ β ≤ 1/2` and `32 d t < 1`, the loop
+norm is at most `(32 d t)^(w * h)`. -/
 theorem area_law_activity (hij : i ≠ j) (hw : (o i).val + w ≤ L) (hh : (o j).val + h ≤ L)
     {β : ℝ} (hb : 0 ≤ β) (hs : β ≤ 1/2) (hsmall : 32 * (d : ℝ) * activity N β < 1) :
     ‖wilson i j o w h N β‖ ≤ (32 * (d : ℝ) * activity N β) ^ (w*h) := by
@@ -710,8 +717,10 @@ theorem area_law_beta (hij : i ≠ j) (hw : (o i).val + w ≤ L) (hh : (o j).val
   exact (area_law i j o w h hij hw hh (hle.trans_lt hsmall)).trans
     (pow_le_pow_left₀ (mul_nonneg (by positivity) (cost_nonneg _ _)) hle _)
 
-/-- Positive lower bound on the finite-loop string tension, expressed as
-an exponential estimate so that it also applies when the loop average vanishes. -/
+/-- For `0 < β ≤ 1/2` and `32 d t < 1` with `t = activity N β`, we have
+`τ = -log (32 d t) > 0` and `|⟨W⟩| ≤ exp (-τ A)` for `A = w * h`.
+The estimate includes zero area and vanishing loop averages. When `A > 0`
+and `|⟨W⟩| > 0`, τ bounds the finite-loop string tension from below. -/
 theorem string_tension (hij : i ≠ j) (hw : (o i).val + w ≤ L) (hh : (o j).val + h ≤ L)
     {β : ℝ} (hb : 0 < β) (hs : β ≤ 1/2) (hsmall : 32 * (d : ℝ) * activity N β < 1) :
     let τ := -Real.log (32 * (d : ℝ) * activity N β)
