@@ -2,6 +2,7 @@ import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Unification.Quantum.PartialTrace
 import Unification.Quantum.States
 import Unification.Quantum.Entanglement
 import Unification.Quantum.Preparation
@@ -1395,56 +1396,53 @@ theorem twoDesign_expected_renyiTwo_near_maximal
 
 /-! ### Part PC4: Knill–Laflamme Quantum Code Shadows, `[[3, 1, 2]]` Qutrit Witness, and `bhBits` Bridge -/
 
+-- Expand the canonical definition once so `simp only [partialTraceRight]` and
+-- `simp only [partialTraceLeft]` still expose the matrix sums.
 /-- Partial trace of a general mixed matrix on `A × B` over the right factor `B`, yielding a
 marginal matrix on `A`. -/
 def partialTraceRight {A B : Type*} [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix A A ℂ :=
-  Matrix.of fun i₁ i₂ => ∑ j : B, ρ (i₁, j) (i₂, j)
+  delta% Quantum.partialTraceRight ρ
+
+/-- Tracing out `B` gives the canonical marginal on `A`. -/
+theorem partialTraceRight_eq_quantum {A B : Type*} [Fintype B]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceRight ρ = Quantum.partialTraceRight ρ := rfl
 
 /-- Partial trace of a general mixed matrix on `A × B` over the left factor `A`, yielding a
 marginal matrix on `B`. -/
 def partialTraceLeft {A B : Type*} [Fintype A]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix B B ℂ :=
-  Matrix.of fun j₁ j₂ => ∑ i : A, ρ (i, j₁) (i, j₂)
+  delta% Quantum.partialTraceLeft ρ
+
+/-- Tracing out `A` gives the canonical marginal on `B`. -/
+theorem partialTraceLeft_eq_quantum {A B : Type*} [Fintype A]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceLeft ρ = Quantum.partialTraceLeft ρ := rfl
 
 /-- `partialTraceRight` preserves the full matrix trace: `Tr_A(Tr_B ρ) = Tr(ρ)`. -/
 theorem partialTraceRight_trace {A B : Type*} [Fintype A] [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) :
-    (partialTraceRight ρ).trace = ρ.trace := by
-  simp only [Matrix.trace, Matrix.diag, partialTraceRight, Matrix.of_apply]
-  symm
-  exact Fintype.sum_prod_type _
+    (partialTraceRight ρ).trace = ρ.trace :=
+  Quantum.partialTraceRight_trace ρ
 
 /-- `partialTraceLeft` preserves the full matrix trace: `Tr_B(Tr_A ρ) = Tr(ρ)`. -/
 theorem partialTraceLeft_trace {A B : Type*} [Fintype A] [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) :
-    (partialTraceLeft ρ).trace = ρ.trace := by
-  simp only [Matrix.trace, Matrix.diag, partialTraceLeft, Matrix.of_apply]
-  rw [Finset.sum_comm]
-  symm
-  exact Fintype.sum_prod_type _
+    (partialTraceLeft ρ).trace = ρ.trace :=
+  Quantum.partialTraceLeft_trace ρ
 
 /-- `partialTraceRight` preserves positive semidefiniteness (`ρ ≥ 0 → Tr_B ρ ≥ 0`). -/
 theorem partialTraceRight_posSemidef {A B : Type*} [Fintype A] [Fintype B]
     {ρ : Matrix (A × B) (A × B) ℂ} (hρ : ρ.PosSemidef) :
-    (partialTraceRight ρ).PosSemidef := by
-  have heq : partialTraceRight ρ =
-      ∑ j : B, ρ.submatrix (fun i : A => (i, j)) (fun i : A => (i, j)) := by
-    ext i₁ i₂
-    simp [partialTraceRight, Matrix.sum_apply, Matrix.submatrix_apply]
-  rw [heq]
-  exact posSemidef_sum Finset.univ fun j _ => hρ.submatrix (fun i => (i, j))
+    (partialTraceRight ρ).PosSemidef :=
+  Quantum.partialTraceRight_posSemidef hρ
 
 /-- `partialTraceLeft` preserves positive semidefiniteness (`ρ ≥ 0 → Tr_A ρ ≥ 0`). -/
 theorem partialTraceLeft_posSemidef {A B : Type*} [Fintype A] [Fintype B]
     {ρ : Matrix (A × B) (A × B) ℂ} (hρ : ρ.PosSemidef) :
-    (partialTraceLeft ρ).PosSemidef := by
-  have heq : partialTraceLeft ρ =
-      ∑ i : A, ρ.submatrix (fun j : B => (i, j)) (fun j : B => (i, j)) := by
-    ext j₁ j₂
-    simp [partialTraceLeft, Matrix.sum_apply, Matrix.submatrix_apply]
-  rw [heq]
-  exact posSemidef_sum Finset.univ fun i _ => hρ.submatrix (fun j => (i, j))
+    (partialTraceLeft ρ).PosSemidef :=
+  Quantum.partialTraceLeft_posSemidef hρ
 
 /-- Partial-trace expectation duality on subsystem `A`:
 `Tr((Tr_B ρ) O_A) = Tr(ρ (O_A ⊗ₖ I_B))`. -/
@@ -2176,6 +2174,8 @@ end Unification.PageCurve
 #print axioms Unification.PageCurve.twoDesign_expected_renyiTwo_ge
 #print axioms Unification.PageCurve.lubkin_page_near_maximal_bound
 #print axioms Unification.PageCurve.twoDesign_expected_renyiTwo_near_maximal
+#print axioms Unification.PageCurve.partialTraceRight_eq_quantum
+#print axioms Unification.PageCurve.partialTraceLeft_eq_quantum
 #print axioms Unification.PageCurve.partialTraceRight_trace
 #print axioms Unification.PageCurve.partialTraceLeft_trace
 #print axioms Unification.PageCurve.partialTraceRight_posSemidef

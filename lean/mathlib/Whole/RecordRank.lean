@@ -73,9 +73,11 @@ theorem exponent_of_power_limit (f : ℝ → ℝ) (a c : ℝ) (hc : 0 < c)
 
 noncomputable def k41Cutoff (c R : ℝ) : ℕ := ⌊c*R^(3/4 : ℝ)⌋₊
 
-theorem k41_channel_exponents (c : ℝ) (hc : 0 < c) :
-    Tendsto (fun R => Real.log (retainedCount (k41Cutoff c R)) / Real.log R) atTop (𝓝 (9/4 : ℝ)) ∧
-    Tendsto (fun R => Real.log (6*(3*(k41Cutoff c R : ℝ)+1)^3) / Real.log R) atTop (𝓝 (9/4 : ℝ)) := by
+/-- If a count divided by `K³` tends to `a`, its value at the floored cutoff
+`⌊c R^(3/4)⌋₊` divided by `R^(9/4)` tends to `a c³` for positive `c`. -/
+theorem k41_cutoff_power_limit (c : ℝ) (hc : 0 < c) (f : ℕ → ℝ) (a : ℝ)
+    (hf : Tendsto (fun K : ℕ => f K / (K : ℝ)^3) atTop (𝓝 a)) :
+    Tendsto (fun R => f (k41Cutoff c R) / R^(9/4 : ℝ)) atTop (𝓝 (a*c^3)) := by
   have inf : Tendsto (fun R : ℝ => c*R^(3/4 : ℝ)) atTop atTop :=
     (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 3/4)).const_mul_atTop hc
   have cut : Tendsto (k41Cutoff c) atTop atTop := tendsto_nat_floor_atTop.comp inf
@@ -85,19 +87,25 @@ theorem k41_channel_exponents (c : ℝ) (hc : 0 < c) :
     filter_upwards [eventually_gt_atTop (0:ℝ)] with R hR
     change ((k41Cutoff c R : ℝ) / (c*R^(3/4 : ℝ))) * c = _
     field_simp
+  apply Tendsto.congr' _ ((hf.comp cut).mul (ratio.pow 3))
+  filter_upwards [eventually_gt_atTop (0:ℝ),cut.eventually_gt_atTop 0] with R hR hK
+  have powid : (R^(3/4 : ℝ))^3 = R^(9/4 : ℝ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hR.le]
+    norm_num
+  change (f _ / (k41Cutoff c R : ℝ)^3) * ((k41Cutoff c R : ℝ)/R^(3/4 : ℝ))^3 = _
+  rw [div_pow, powid]
+  have nz : (k41Cutoff c R : ℝ) ≠ 0 := by exact_mod_cast hK.ne'
+  field_simp
+
+/-- For `c > 0`, the retained and upper channel counts at the cutoff both have
+logarithmic exponent `9/4`. -/
+theorem k41_channel_exponents (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun R => Real.log (retainedCount (k41Cutoff c R)) / Real.log R) atTop (𝓝 (9/4 : ℝ)) ∧
+    Tendsto (fun R => Real.log (6*(3*(k41Cutoff c R : ℝ)+1)^3) / Real.log R) atTop (𝓝 (9/4 : ℝ)) := by
   have scale (f : ℕ → ℝ) (a : ℝ) (ha : 0 < a)
       (hf : Tendsto (fun K : ℕ => f K / (K : ℝ)^3) atTop (𝓝 a)) :
       Tendsto (fun R => Real.log (f (k41Cutoff c R)) / Real.log R) atTop (𝓝 (9/4 : ℝ)) := by
-    apply exponent_of_power_limit _ _ (a*c^3) (by positivity)
-    apply Tendsto.congr' _ ((hf.comp cut).mul (ratio.pow 3))
-    filter_upwards [eventually_gt_atTop (0:ℝ),cut.eventually_gt_atTop 0] with R hR hK
-    have powid : (R^(3/4 : ℝ))^3 = R^(9/4 : ℝ) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hR.le]
-      norm_num
-    change (f _ / (k41Cutoff c R : ℝ)^3) * ((k41Cutoff c R : ℝ)/R^(3/4 : ℝ))^3 = _
-    rw [div_pow, powid]
-    have nz : (k41Cutoff c R : ℝ) ≠ 0 := by exact_mod_cast hK.ne'
-    field_simp
+    exact exponent_of_power_limit _ _ (a*c^3) (by positivity) (k41_cutoff_power_limit c hc f a hf)
   exact ⟨scale _ _ (by norm_num) record_count_limits.1, scale _ _ (by norm_num) record_count_limits.2⟩
 
 /-- Invert the rank exponent at the largest admissible side. The lower and

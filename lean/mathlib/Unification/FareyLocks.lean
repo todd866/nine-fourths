@@ -3,88 +3,37 @@ import Mathlib.Algebra.ContinuedFractions.Computation.Approximations
 import Mathlib.Algebra.ContinuedFractions.Computation.ApproximationCorollaries
 import Mathlib.Analysis.SpecificLimits.Fibonacci
 import Mathlib.Data.Int.Fib.Lemmas
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic
 
 /-!
-# Farey locks: the golden ratio as prime separation for two clocks
+# Fibonacci convergents and joint periods of two modular clocks
 
-Real clocks cannot have exactly independent frequency ratios. The best they can do is a ratio
-far from every fraction. The golden ratio is the extreme case. Its best fractional approximations
-are ratios of consecutive Fibonacci numbers, and those are always coprime, so at every precision
-a golden pair behaves like a coprime, prime-separated pair whose joint cycle is as long as
-possible. Each finer approximation is a longer coprime cycle. Locks are organised by the Farey
-tree, and a continued fraction is a path down it.
+At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime. Their first joint return
+occurs at their product, which strictly increases with the stage. Every joint phase occurs
+exactly once per cycle.
 
-That reading is not a theorem. The arithmetic it sits on is proved here.
+For `n ≥ 1`, the ratio `fib (n + 1) / fib n` is the convergent of φ at zero-based index `n − 1`.
+Its signed error is `ψ ^ n / fib n`, where `ψ = 1 − φ`. Odd stages lie below φ and even stages
+lie above it. The ratios tend to φ. For every integer numerator `p` and denominator `q ≥ 1`,
+the uniform lower bound is `|φ − p/q| ≥ 1 / ((1 + √5) q²)`. At a positive stage with
+`q = fib n` the error is also at most `1/q²`.
 
-A ratio near a fraction with a small denominator is a lock, and the fraction names it. A ratio
-far from every such fraction is slow to lock. A clock builder cannot hit an irrational ratio, so
-the question is which approximating sequence to use. The golden one, `fib (n + 1) / fib n`, never
-repeats a reduced pair, because consecutive Fibonacci numbers are coprime, and at every stage the
-two periods form a coprime two-clock cycle (`golden_pair_single_cycle`) that strictly lengthens
-(`golden_cycle_strict_mono`).
+The classical infinitely-often bound has a different constant. Every irrational `α` has
+infinitely many reduced fractions `p/q` with `q > 0` and `|α − p/q| < 1/(√5 q²)`.
+For `0 < C < 1/√5`, only finitely many reduced fractions with positive denominator satisfy
+`|φ − p/q| < C/q²`. See `Unification.Hurwitz` for these results.
 
-The same sequence is where three classical structures meet. Cassini's identity makes consecutive
-convergents Farey neighbours, and the next convergent is their mediant
-(`golden_next_is_mediant`), so the sequence is a path in the tree of mediants. The continued
-fraction of φ has every partial quotient equal to one, and its convergents are these ratios
-(`goldenRatio_partialQuotients`, `goldenRatio_convs`). And φ is hard to approximate by
-fractions: the error of any fraction `p / q` is at least a fixed multiple of `1 / q ^ 2`
-(`goldenRatio_badly_approximable`).
+Consecutive Fibonacci pairs have cross determinant `±1`. For Farey neighbours with positive
+denominators `b` and `d`, every rational strictly between them has reduced denominator at least
+`b + d`. Equality implies that the rational is the mediant, whose reduced denominator is exactly
+`b + d` (`farey_mediant_den`). For `n ≥ 2`, the bound between stages
+`n − 1` and `n` is `fib (n + 1)`, and equality implies that the rational is the stage-`n + 1`
+convergent. From stage 3 onward, each convergent is the mediant of the preceding two.
 
-**BRIDGE** (Hurwitz 1891, Mathematische Annalen 39, 279–284). For every irrational α infinitely
-many `p / q` satisfy `|α − p / q| < 1 / (√5 · q²)`, and `1 / √5` cannot be improved: for any
-larger constant the golden ratio has only finitely many such fractions. The sharp constant is
-cited, not proved. The constant proved here is `1 / (1 + √5)`.
-
-**BRIDGE** (Arnold tongues and the Farey tree). For a periodically driven oscillator the locked
-regions in the frequency–coupling plane, the Arnold tongues, are ordered by the Farey tree: the
-tongue of a mediant sits between the tongues of its parents. Of the quasiperiodic states that
-survive small perturbation, the one with golden winding number is the last to break as the
-coupling rises (Greene 1979). At that breakup the critical circle map with golden winding number
-shows universal scaling (Shenker 1982; Feigenbaum, Kadanoff and Shenker 1982).
-
-**THESIS**. Biological rhythm hierarchies use small whole-number locks where levels couple and
-noble ratios where they must stay independent. Examples: phyllotaxis via Douady and Couder 1992;
-proposed φ-spaced EEG bands, which are contested.
-
-## REPORT
-
-**THEOREM**. Coprime locks. For `n ≥ 1` the periods `fib n` and `fib (n + 1)` are coprime. The
-pair has a single joint cycle of length `fib n * fib (n + 1)`, returns at no earlier positive
-time, visits every joint phase exactly once and fills its whole phase torus. The cycles strictly
-lengthen.
-
-**THEOREM**. Convergence. `fib (n + 1) / fib n → φ`. The error is exact:
-`fib (n + 1) / fib n − φ = ψ ^ n / fib n`, where `ψ = 1 − φ` is the conjugate root, so the
-convergents alternate about φ, the odd ones below and the even ones above.
-
-**THEOREM**. Bad approximation. `|φ − p / q| ≥ 1 / ((1 + √5) q²)` for every integer `p` and
-`q ≥ 1`. The proof uses the minimal polynomial `X² − X − 1`. It has no rational root, so
-`p² − pq − q²` is a nonzero integer, and `p² / q² − p / q − 1 = (p / q − φ) (p / q + φ − 1)`.
-The golden convergents stay within that factor of the bound: for denominator `q = fib n` their
-error lies between `1 / ((1 + √5) q²)` and `1 / q²`.
-
-**THEOREM**. Cassini's identity: `fib (n + 1) * fib (n − 1) − fib n ^ 2 = (−1) ^ n` for `n ≥ 1`.
-Hence consecutive convergents are Farey neighbours, meaning their cross determinant is `1` or
-`−1`. Between two Farey neighbours with positive denominators `b` and `d`, the mediant lies
-strictly, every other fraction in between has denominator greater than `b + d`, and the mediant
-is the only one whose denominator equals `b + d`. The next convergent is the mediant of the two
-before it, so between two consecutive convergents the only fraction of least denominator is the
-next convergent.
-
-**THEOREM**. Continued fraction. The continued fraction of φ is `[1; 1, 1, …]`: every partial
-quotient is one and its `n`th convergent is `fib (n + 2) / fib (n + 1)`. The convergent
-denominators of φ are `fib (n + 1)`, and no continued fraction that has an `n`th convergent has a
-smaller one, so φ is the extreme case.
-
-The proofs use `Nat.fib_coprime_fib_succ`, `PrimePeriodClocks.first_return_eq_prod` and
-`PrimePeriodClocks.visits_each_phase_once`, `Real.fib_succ_sub_goldenRatio_mul_fib`,
-`Real.coe_fib_eq`, `Real.goldenRatio_irrational`, `Real.goldenConj_irrational`,
-`Int.fib_succ_mul_fib_pred_sub_fib_sq`, `GenContFract.of_s_succ`, `GenContFract.conts_recurrence`,
-`GenContFract.abs_sub_convs_le` and `GenContFract.succ_nth_fib_le_of_nth_den`. The limit of the
-ratios is proved from Binet's formula. "The Stern–Brocot tree" names the tree of mediants. That
-naming, Hurwitz's constant and the circle-map results are **BRIDGE**.
+The continued fraction of φ is `[1; 1, 1, …]`. For a real number, the denominator at zero-based
+index `n` is at least `fib (n + 1)` whenever `n = 0` or the tail has an entry at `n − 1`.
+The continued fraction of φ attains the bound at every index.
 -/
 
 namespace Unification.FareyLocks
@@ -102,7 +51,8 @@ def goldenPeriods (n : ℕ) : Fin 2 → ℕ := ![Nat.fib n, Nat.fib (n + 1)]
 /-- **DEFINITION**. The joint cycle length of the golden pair: `fib n * fib (n + 1)`. -/
 def goldenCycle (n : ℕ) : ℕ := Nat.fib n * Nat.fib (n + 1)
 
-/-- **DEFINITION**. The `n`th convergent of the golden ratio: `fib (n + 1) / fib n`. -/
+/-- At stage `n ≥ 1`, the convergent of φ at zero-based index `n − 1`. At stage zero
+this quotient is zero by total division. -/
 def goldenConvergent (n : ℕ) : ℝ := (Nat.fib (n + 1) : ℝ) / Nat.fib n
 
 /-- **DEFINITION**. The integer pairs `(a, b)` and `(c, d)` are Farey neighbours when their
@@ -136,7 +86,7 @@ private theorem prod_goldenPeriods (n : ℕ) :
 
 /-! ### Coprime locks -/
 
-/-- **THEOREM**. Consecutive Fibonacci numbers are coprime. -/
+/-- Mathlib specialization. Consecutive Fibonacci numbers are coprime. -/
 theorem golden_coprime (n : ℕ) : Nat.Coprime (Nat.fib n) (Nat.fib (n + 1)) :=
   Nat.fib_coprime_fib_succ n
 
@@ -161,7 +111,7 @@ theorem golden_pair_visits_each_phase_once (n : ℕ) (hn : 1 ≤ n)
     PrimePeriodClocks.visits_each_phase_once Finset.univ (goldenPeriods n)
       (goldenPeriods_pos n hn) (goldenPeriods_coprime n) θ
 
-/-- **THEOREM**. One thread of the golden pair fills its whole phase torus. -/
+/-- Corollary. For `n ≥ 1`, every joint phase occurs. -/
 theorem golden_pair_fills_torus (n : ℕ) (hn : 1 ≤ n) :
     Set.range (diagonalClock Finset.univ (goldenPeriods n)) = Set.univ := by
   rw [Set.range_eq_univ]
@@ -169,7 +119,7 @@ theorem golden_pair_fills_torus (n : ℕ) (hn : 1 ≤ n) :
   obtain ⟨t, _, h, _⟩ := golden_pair_visits_each_phase_once n hn θ
   exact ⟨t, h⟩
 
-/-- **THEOREM**. Each finer approximation is a strictly longer cycle. -/
+/-- For `n ≥ 1`, the joint period at stage `n + 1` exceeds that at stage `n`. -/
 theorem golden_cycle_strict_mono (n : ℕ) (hn : 1 ≤ n) : goldenCycle n < goldenCycle (n + 1) := by
   have h1 : 0 < Nat.fib (n + 1) := fib_pos_of_one_le (by omega)
   have h2 : Nat.fib n < Nat.fib (n + 2) := by
@@ -183,7 +133,7 @@ theorem golden_cycle_strict_mono (n : ℕ) (hn : 1 ≤ n) : goldenCycle n < gold
 
 /-! ### Convergence to the golden ratio -/
 
-/-- **THEOREM**. The exact error of the `n`th convergent:
+/-- **THEOREM**. The exact error at stage `n ≥ 1` is
 `fib (n + 1) / fib n − φ = ψ ^ n / fib n`, where `ψ = 1 − φ` is the conjugate root. -/
 theorem goldenConvergent_sub_goldenRatio (n : ℕ) (hn : 1 ≤ n) :
     goldenConvergent n - φ = ψ ^ n / (Nat.fib n : ℝ) := by
@@ -215,7 +165,7 @@ private theorem neg_convergent_error (n : ℕ) :
     (-1 : ℝ) * |ψ| ^ n / (Nat.fib n : ℝ) = -(|ψ| ^ n / (Nat.fib n : ℝ)) := by
   ring
 
-/-- **THEOREM**. The convergents alternate about φ: the odd ones lie below. -/
+/-- For `n ≥ 1`, the stage-`n` convergent lies below φ exactly when `n` is odd. -/
 theorem goldenConvergent_lt_goldenRatio_iff_odd (n : ℕ) (hn : 1 ≤ n) :
     goldenConvergent n < φ ↔ Odd n := by
   have e := goldenConvergent_sub_goldenRatio n hn
@@ -235,7 +185,7 @@ theorem goldenConvergent_lt_goldenRatio_iff_odd (n : ℕ) (hn : 1 ≤ n) :
       linarith
     linarith
 
-/-- **THEOREM**. The convergents alternate about φ: the even ones lie above. -/
+/-- For `n ≥ 1`, the stage-`n` convergent lies above φ exactly when `n` is even. -/
 theorem goldenRatio_lt_goldenConvergent_iff_even (n : ℕ) (hn : 1 ≤ n) :
     φ < goldenConvergent n ↔ Even n := by
   have e := goldenConvergent_sub_goldenRatio n hn
@@ -361,7 +311,7 @@ theorem goldenRatio_badly_approximable (p q : ℤ) (hq : 1 ≤ q) :
           _ ≤ (1 + √5) * (q : ℝ) ^ 2 := mul_le_mul (by linarith) hq1 (by linarith)
             (by linarith)
 
-/-- **THEOREM**. φ is badly approximable: some `c > 0` has `c / q² ≤ |φ − p / q|` for every
+/-- Corollary. Some `c > 0` has `c / q² ≤ |φ − p / q|` for every
 integer `p` and `q ≥ 1`. -/
 theorem exists_badly_approximable :
     ∃ c : ℝ, 0 < c ∧ ∀ p q : ℤ, 1 ≤ q → c / (q : ℝ) ^ 2 ≤ |φ - (p : ℝ) / q| := by
@@ -485,9 +435,8 @@ private theorem farey_den_le_of_lt {a b c d : ℤ} (hb : 0 < b) (hd : 0 < d)
     ← Int.cast_natCast m, ← hmcast]
   norm_num [Int.cast_add]
 
-/-- **THEOREM**. Two Farey neighbours with positive denominators `b` and `d` leave no fraction of
-small denominator between them: every fraction strictly between has denominator at least `b + d`,
-and the only one with denominator exactly `b + d` is their mediant. -/
+/-- Every rational strictly between Farey neighbours with positive denominators has reduced
+denominator at least `b + d`. Equality implies that the rational is their mediant. -/
 theorem farey_den_le {a b c d : ℤ} (hb : 0 < b) (hd : 0 < d) (h : FareyNeighbours a b c d)
     {x : ℚ}
     (hx : ((a : ℚ) / b < x ∧ x < (c : ℚ) / d) ∨ ((c : ℚ) / d < x ∧ x < (a : ℚ) / b)) :
@@ -502,8 +451,20 @@ theorem farey_den_le {a b c d : ℤ} (hb : 0 < b) (hd : 0 < d) (h : FareyNeighbo
     rw [h2 heq']
     ring
 
-/-- **THEOREM**. Consecutive convergents are Farey neighbours: for `n ≥ 1` the cross determinant
-of `fib (n + 1) / fib n` and `fib n / fib (n − 1)` is `1` or `−1`. -/
+/-- The reduced denominator of the mediant of Farey neighbours attains the bound in
+`farey_den_le`. The determinant supplies a Bézout identity for its numerator and denominator. -/
+theorem farey_mediant_den {a b c d : ℤ} (hb : 0 < b) (hd : 0 < d) (h : FareyNeighbours a b c d) :
+    (((a + c : ℚ) / (b + d)).den : ℤ) = b + d := by
+  rw [← Int.cast_add, ← Int.cast_add]
+  apply Rat.den_div_eq_of_coprime (add_pos hb hd)
+  change Int.gcd (a + c) (b + d) = 1
+  apply Int.isCoprime_iff_gcd_eq_one.mp
+  rcases abs_det_eq h with hpos | hneg
+  · exact ⟨d, -c, by linear_combination hpos⟩
+  · exact ⟨-d, c, by linear_combination -hneg⟩
+
+/-- For `n ≥ 1`, the displayed Fibonacci pairs have cross determinant `±1`. For `n ≥ 2`,
+both denominators are positive and the pairs represent consecutive convergents. -/
 theorem golden_farey_neighbours (n : ℕ) (hn : 1 ≤ n) :
     FareyNeighbours (Nat.fib (n + 1) : ℤ) (Nat.fib n) (Nat.fib n) (Nat.fib (n - 1)) := by
   have h := cassini_pred n hn
@@ -531,8 +492,8 @@ theorem golden_next_is_mediant (n : ℕ) (hn : 2 ≤ n) :
   show ((Nat.fib (n + 2) : ℕ) : ℝ) / ((Nat.fib (n + 1) : ℕ) : ℝ) = _
   rw [e1, e2]
 
-/-- **THEOREM**. Between two consecutive convergents the only fraction of least denominator is
-the next convergent. Every other fraction strictly between them has a larger denominator. -/
+/-- For `n ≥ 2`, every rational strictly between stages `n − 1` and `n` has reduced denominator
+at least `fib (n + 1)`. Equality implies that it is the stage-`n + 1` convergent. -/
 theorem golden_den_le_between (n : ℕ) (hn : 2 ≤ n) {x : ℚ}
     (hx : (((Nat.fib n : ℤ) : ℚ) / ((Nat.fib (n - 1) : ℤ) : ℚ) < x ∧
         x < ((Nat.fib (n + 1) : ℤ) : ℚ) / ((Nat.fib n : ℤ) : ℚ)) ∨
@@ -574,8 +535,8 @@ private theorem inv_fract_goldenRatio : (Int.fract φ)⁻¹ = φ := by
   rw [fract_goldenRatio, inv_eq_one_div, div_eq_iff hpos.ne', mul_sub, goldenRatio_sq']
   ring
 
-/-- **THEOREM**. Every partial quotient of the continued fraction of φ is one. -/
-theorem goldenRatio_partialQuotients (n : ℕ) :
+/-- Every tail coefficient pair of the continued fraction of φ exists and equals `⟨1, 1⟩`. -/
+theorem goldenRatio_tail_get (n : ℕ) :
     (GenContFract.of φ).s.get? n = some ⟨1, 1⟩ := by
   induction n with
   | zero =>
@@ -589,6 +550,9 @@ theorem goldenRatio_partialQuotients (n : ℕ) :
     rw [GenContFract.of_s_succ φ n, inv_fract_goldenRatio]
     exact ih
 
+@[deprecated goldenRatio_tail_get (since := "2026-12-11")]
+alias goldenRatio_partialQuotients := goldenRatio_tail_get
+
 /-- **THEOREM**. Numerator and denominator of the `n`th convergent of the continued fraction of
 φ are `fib (n + 2)` and `fib (n + 1)`. -/
 theorem goldenRatio_conts (n : ℕ) :
@@ -600,11 +564,11 @@ theorem goldenRatio_conts (n : ℕ) :
       rw [GenContFract.zeroth_cont_eq_h_one, GenContFract.of_h_eq_floor, floor_goldenRatio]
       rfl
     | 1 =>
-      rw [GenContFract.first_cont_eq (goldenRatio_partialQuotients 0), GenContFract.of_h_eq_floor,
+      rw [GenContFract.first_cont_eq (goldenRatio_tail_get 0), GenContFract.of_h_eq_floor,
         floor_goldenRatio, Int.cast_one]
       norm_num [Nat.fib_add_two]
     | k + 2 =>
-      rw [GenContFract.conts_recurrence (goldenRatio_partialQuotients (k + 1))
+      rw [GenContFract.conts_recurrence (goldenRatio_tail_get (k + 1))
         (ih k (by omega)) (ih (k + 1) (by omega))]
       rw [show k + 1 + 1 = k + 2 by omega, show k + 2 + 1 = k + 3 by omega,
         show k + 1 + 2 = k + 3 by omega, show k + 2 + 2 = k + 4 by omega]
@@ -613,8 +577,7 @@ theorem goldenRatio_conts (n : ℕ) :
       simp only [one_mul, h5, h6, Nat.cast_add]
       congr 1 <;> ring
 
-/-- **THEOREM**. The `n`th convergent of the continued fraction of φ is
-`fib (n + 2) / fib (n + 1)`. -/
+/-- The continued fraction of φ at zero-based index `n` gives the stage-`n + 1` convergent. -/
 theorem goldenRatio_convs (n : ℕ) :
     (GenContFract.of φ).convs n = goldenConvergent (n + 1) := by
   show (GenContFract.of φ).nums n / (GenContFract.of φ).dens n = _
@@ -626,15 +589,15 @@ Fibonacci numbers. -/
 theorem goldenRatio_dens (n : ℕ) : (GenContFract.of φ).dens n = Nat.fib (n + 1) := by
   rw [GenContFract.den_eq_conts_b, goldenRatio_conts]
 
-/-- **THEOREM**. φ is the extreme case. While a continued fraction has not terminated, the
-denominator of its `n`th convergent is at least `fib (n + 1)`. -/
+/-- Mathlib specialization. At zero-based index `n`, the denominator is at least `fib (n + 1)`
+if `n = 0` or the tail has an entry at `n − 1`. -/
 theorem dens_ge_fib (v : ℝ) (n : ℕ) (h : n = 0 ∨ ¬ (GenContFract.of v).TerminatedAt (n - 1)) :
     (Nat.fib (n + 1) : ℝ) ≤ (GenContFract.of v).dens n :=
   GenContFract.succ_nth_fib_le_of_nth_den (v := v) h
 
 private theorem goldenRatio_not_terminatedAt (n : ℕ) :
     ¬ (GenContFract.of φ).TerminatedAt n := by
-  rw [GenContFract.terminatedAt_iff_s_none, goldenRatio_partialQuotients]
+  rw [GenContFract.terminatedAt_iff_s_none, goldenRatio_tail_get]
   exact fun h => absurd h (by simp)
 
 /-- **THEOREM**. The error of a golden convergent is at most the reciprocal of the product of its
