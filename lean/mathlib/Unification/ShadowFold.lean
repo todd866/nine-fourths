@@ -4,32 +4,20 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Topology.Algebra.Order.Field
 
 /-!
-# The shadow of a smooth whole has a fold that more clocks dissolve
+# Upper-edge probabilities for sums of independent uniform-phase cosines
 
-Take `n` independent uniform phases `θ ∈ [-π, π]ⁿ` with the normalised product measure, and
-read them through the single number `S_n(θ) = ∑ᵢ cos θᵢ`. Then `S_n ≤ n`, with equality on
-the phase box only at `θ = 0`. The edge share `edge n ε` is the share of the whole that the
-reading places within `ε` of its maximum.
+For `n` independent uniform phases on `[-π, π]`, `edge n ε` is the probability that the
+sum of their cosines lies in `(n - ε, n]`. The sum attains its maximum on the phase box
+exactly when all phases are zero.
 
-The two cosine bounds `1 - θ²/2 ≤ cos θ` and `cos θ ≤ 1 - (2/π²) θ²` on `|θ| ≤ π` squeeze the
-edge set between two cubes whose half-widths scale like `√ε`. The cube volumes give
-`c_n ε^{n/2} ≤ edge n ε ≤ C_n ε^{n/2}`.
+For `0 < n` and `0 < ε ≤ 1`, comparison with cube volumes gives
+`lowerConst n * ε^(n/2) ≤ edge n ε ≤ upperConst n * ε^(n/2)`.
+The upper bound holds for every `n` and `ε ≥ 0`.
 
-* One clock: `edge 1 ε / ε → ∞`. A single clock's reading piles up at its turning point.
-* Two clocks: `edge 2 ε / ε` stays between `1/π²` and `1/2`.
-* Three or more clocks: `edge n ε / ε → 0`.
-
-**BRIDGE** (arcsine law). The reading `cos θ` of one uniform phase has density
-`1 / (π √(1 - s²))` on `(-1, 1)`, which blows up at the turning points `s = ±1`. The one-clock
-theorem here is the integrated form of that blow-up.
-
-**BRIDGE** (Whitney folds, caustics). A generic smooth map to a line has fold points where the
-pushed-forward density has an inverse square-root singularity. Caustics are the same fold seen in
-optics. The circle itself is smooth everywhere. Only its projection has the fold.
-
-**THESIS**. The singularity belongs to the projection, not to the whole: one clock read in one
-dimension shows a fold, and adding clocks spreads the same extreme over a vanishing share of the
-whole.
+The ratio `edge n ε / ε` measures average probability mass per unit width at the upper
+endpoint. For one uniform phase its divergence is consistent with the upper-endpoint behavior
+of the arcsine density. For two phases the ratio stays between `1/π²` and `1/2` near zero.
+For each fixed `n ≥ 3` it tends to zero as `ε → 0⁺`.
 -/
 
 namespace Unification.ShadowFold
@@ -57,7 +45,7 @@ def lowerConst (n : ℕ) : ℝ := (√(2 / n) / π) ^ n
 /-- **DEFINITION**. The upper constant `C_n = (1/√2)ⁿ`. -/
 def upperConst (n : ℕ) : ℝ := (1 / √2) ^ n
 
-/-- **THEOREM**. The phase box is measurable. -/
+/-- The phase box is measurable. -/
 theorem measurableSet_box (n : ℕ) : MeasurableSet (box n) := measurableSet_Icc
 
 /-- **THEOREM**. The phase box has volume `(2π)ⁿ`. -/
@@ -65,7 +53,7 @@ theorem volume_box (n : ℕ) : volume (box n) = ENNReal.ofReal (2 * π) ^ n := b
   rw [box, Real.volume_Icc_pi]
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, sub_neg_eq_add, ← two_mul]
 
-/-- **THEOREM**. The phase measure gives the whole box mass one. -/
+/-- The phase measure has total mass one. -/
 theorem phaseMeasure_univ (n : ℕ) : phaseMeasure n univ = 1 := by
   rw [phaseMeasure, smul_apply, Measure.restrict_apply MeasurableSet.univ, univ_inter,
     volume_box, smul_eq_mul]
@@ -112,7 +100,7 @@ theorem edge_eq (n : ℕ) (ε : ℝ) :
     smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow,
     ENNReal.toReal_ofReal (by positivity), div_eq_inv_mul]
 
-/-- **THEOREM**. The edge share is nonnegative. -/
+/-- The edge share is nonnegative. -/
 theorem edge_nonneg (n : ℕ) (ε : ℝ) : 0 ≤ edge n ε := ENNReal.toReal_nonneg
 
 /-- **THEOREM**. Within `ε` of the maximum, every phase satisfies `|θᵢ| ≤ (π/√2) √ε`. -/
@@ -276,8 +264,8 @@ theorem edge_two_sided {n : ℕ} (hn : 0 < n) {ε : ℝ} (hε : 0 < ε) (hε1 : 
   rw [← sqrt_pow_eq_rpow hε.le]
   exact ⟨lowerConst_pos hn, upperConst_pos n, sqrt_le_edge hn hε hε1, edge_le_sqrt n hε.le⟩
 
-/-- **THEOREM** (one clock folds). `edge 1 ε / ε → ∞` as `ε → 0⁺`. -/
-theorem fold_one_clock : Tendsto (fun ε => edge 1 ε / ε) (𝓝[>] 0) atTop := by
+/-- For one phase, `edge 1 ε / ε → ∞` as `ε → 0⁺`. -/
+theorem edge_one_div_tendsto_atTop : Tendsto (fun ε => edge 1 ε / ε) (𝓝[>] 0) atTop := by
   have hc : 0 < lowerConst 1 := lowerConst_pos one_pos
   have hsqrt : Tendsto (fun ε : ℝ => √ε) (𝓝[>] 0) (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
@@ -310,17 +298,16 @@ theorem edge_two_div_bounds {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
   rw [hu, h2] at hup
   exact ⟨(le_div_iff₀ hε).2 hlo, (div_le_iff₀ hε).2 hup⟩
 
-/-- **THEOREM** (two clocks stay bounded). As `ε → 0⁺`, `edge 2 ε / ε` stays between the
+/-- As `ε → 0⁺`, `edge 2 ε / ε` stays between the
 positive constants `1/π²` and `1/2`. -/
-theorem fold_two_clocks :
-    0 < 1 / π ^ 2 ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), 1 / π ^ 2 ≤ edge 2 ε / ε ∧ edge 2 ε / ε ≤ 1 / 2 := by
-  refine ⟨by positivity, ?_⟩
+theorem edge_two_div_eventually_bounded :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), 1 / π ^ 2 ≤ edge 2 ε / ε ∧ edge 2 ε / ε ≤ 1 / 2 := by
   filter_upwards [Ioo_mem_nhdsGT (one_pos : (0 : ℝ) < 1)] with ε hε
   exact edge_two_div_bounds hε.1 hε.2.le
 
-/-- **THEOREM** (more clocks dissolve the fold). For `n ≥ 3`, `edge n ε / ε → 0` as
+/-- For each fixed `n ≥ 3`, `edge n ε / ε → 0` as
 `ε → 0⁺`. -/
-theorem fold_dissolves {n : ℕ} (hn : 3 ≤ n) :
+theorem edge_div_tendsto_zero_of_three_le {n : ℕ} (hn : 3 ≤ n) :
     Tendsto (fun ε => edge n ε / ε) (𝓝[>] 0) (𝓝 0) := by
   have hup : Tendsto (fun ε : ℝ => upperConst n * √ε) (𝓝[>] 0) (𝓝 0) := by
     have := ((Real.continuous_sqrt.tendsto 0).mono_left
@@ -347,15 +334,27 @@ theorem fold_dissolves {n : ℕ} (hn : 3 ≤ n) :
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow (upperConst_pos n).le)
           hε.1.le
 
+@[deprecated edge_one_div_tendsto_atTop (since := "2026-12-11")]
+alias fold_one_clock := edge_one_div_tendsto_atTop
+
+/-- Compatibility form retaining the explicit positivity of the lower bound. -/
+@[deprecated edge_two_div_eventually_bounded +typeChanged (since := "2026-12-11")]
+theorem fold_two_clocks :
+    0 < 1 / π ^ 2 ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), 1 / π ^ 2 ≤ edge 2 ε / ε ∧ edge 2 ε / ε ≤ 1 / 2 :=
+  ⟨by positivity, edge_two_div_eventually_bounded⟩
+
+@[deprecated edge_div_tendsto_zero_of_three_le (since := "2026-12-11")]
+alias fold_dissolves := edge_div_tendsto_zero_of_three_le
+
 end
 
 end Unification.ShadowFold
 
 #print axioms Unification.ShadowFold.edge_two_sided
 #print axioms Unification.ShadowFold.edge_le
-#print axioms Unification.ShadowFold.fold_one_clock
-#print axioms Unification.ShadowFold.fold_two_clocks
-#print axioms Unification.ShadowFold.fold_dissolves
+#print axioms Unification.ShadowFold.edge_one_div_tendsto_atTop
+#print axioms Unification.ShadowFold.edge_two_div_eventually_bounded
+#print axioms Unification.ShadowFold.edge_div_tendsto_zero_of_three_le
 #print axioms Unification.ShadowFold.reading_eq_iff
 #print axioms Unification.ShadowFold.phaseMeasure_univ
 
@@ -366,27 +365,26 @@ end Unification.ShadowFold
 `c_n ε^{n/2} ≤ edge n ε ≤ C_n ε^{n/2}` with `c_n = (√(2/n)/π)ⁿ` and `C_n = (1/√2)ⁿ`, both
 positive. The upper half, `edge_le`, holds for every `n` (including `n = 0`) and every `ε ≥ 0`.
 
-**THEOREM** `fold_one_clock`. `edge 1 ε / ε → ∞` as `ε → 0⁺`, from `edge 1 ε ≥ c_1 √ε`.
+**THEOREM** `edge_one_div_tendsto_atTop`. For `0 < ε ≤ 1`, `edge 1 ε ≥ c_1 √ε`,
+so `edge 1 ε / ε → ∞` as `ε → 0⁺`.
 
-**THEOREM** `fold_two_clocks`. Eventually as `ε → 0⁺`, `1/π² ≤ edge 2 ε / ε ≤ 1/2`.
+**THEOREM** `edge_two_div_eventually_bounded`. Eventually as `ε → 0⁺`, `1/π² ≤ edge 2 ε / ε ≤ 1/2`.
 `edge_two_div_bounds` gives the same bounds for every `ε ∈ (0, 1]`.
 
-**THEOREM** `fold_dissolves`. For `n ≥ 3`, `edge n ε / ε → 0` as `ε → 0⁺`, from
+**THEOREM** `edge_div_tendsto_zero_of_three_le`. For `n ≥ 3`, `edge n ε / ε → 0` as `ε → 0⁺`, from
 `edge n ε / ε ≤ C_n √ε` on `(0, 1]`.
 
 **THEOREM** `reading_le`, `reading_eq_iff`. `S_n ≤ n`, and on the phase box `S_n θ = n` only at
 `θ = 0`. `phaseMeasure_univ` shows `μ_n` is a probability measure.
 
-Changes from the brief.
+Proof details.
 
 * The comparison sets are cubes, not Euclidean balls. Inside: `|θᵢ| < √(2ε/n)` for every `i`
   gives `∑ θᵢ²/2 < ε`. Outside: each `1 - cos θᵢ` is at most `n - S_n < ε`, so
   `|θᵢ| ≤ π √(ε/2)`. Cube volumes are products of interval lengths (`Real.volume_pi_Ioo`,
   `Real.volume_Icc_pi`), so `EuclideanSpace.volume_ball` and its Gamma-function constant are not
-  needed. The exponent `n/2` is the same. The constants are explicit, though not the sharp ones.
+  needed. The exponent `n/2` is the same, and the bounds give explicit constants.
 * The lower bound assumes `0 < n`. For `n = 0` the edge share is `1` for every `ε > 0`.
 * The cosine bounds are Mathlib's `Real.one_sub_sq_div_two_le_cos` and
   `Real.cos_le_one_sub_mul_cos_sq`.
-* `Unification/TimeLineHull.lean` is not on this branch's base commit, so the module does not
-  import it. It defines its own phase box, measure and reading.
 -/
