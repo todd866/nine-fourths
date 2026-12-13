@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **707 files**, **16,815 theorems and lemmas**, **375,212 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **707 files**, **16,815 theorems and lemmas**, **375,190 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (491 files, 12,681 theorems/lemmas, 281,618 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (491 files, 12,681 theorems/lemmas, 281,596 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -183,7 +183,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CrossDomainInterlock.lean`](../lean/mathlib/Unification/CrossDomainInterlock.lean) (9 theorems) — Cross-domain conjunction bundles, premise countermodels, and standalone cosmology comparisons — **Conjunction-bundle notice:** The three top-level theorems in Part 1...
 - [`CubeConcentration.lean`](../lean/mathlib/Unification/CubeConcentration.lean) (6 theorems) — The fourth moment of a low-degree function
 - [`CubeFourier.lean`](../lean/mathlib/Unification/CubeFourier.lean) (44 theorems) — Basic properties of `E` and `T`
-- [`CubeHoeffding.lean`](../lean/mathlib/Unification/CubeHoeffding.lean) (8 theorems) — The exponential moment of a Rademacher sum
+- [`CubeHoeffding.lean`](../lean/mathlib/Unification/CubeHoeffding.lean) (8 theorems) — Tail bounds on a binary cube — For independent uniform signs `x_i`, let `Z = Σ_i b_i x_i`. If `σ² = Σ_i b_i² > 0` and `t ≥ 0`, then `P(Z ≥ t) ≤ exp(-t² / (2σ²))` (`hoeffding`).
 - [`CubeHypercontractive.lean`](../lean/mathlib/Unification/CubeHypercontractive.lean) (37 theorems) — Cauchy–Schwarz, Hölder and Minkowski for `E` (polynomial forms)
 - [`CubeInduction.lean`](../lean/mathlib/Unification/CubeInduction.lean) (12 theorems) — Splitting off one coordinate
 - [`CubeMcDiarmid.lean`](../lean/mathlib/Unification/CubeMcDiarmid.lean) (12 theorems) — Two-point bound and the induction step
