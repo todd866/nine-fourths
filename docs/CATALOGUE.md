@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **632 files**, **15,725 theorems and lemmas**, **358,688 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **632 files**, **15,725 theorems and lemmas**, **358,703 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (416 files, 11,592 theorems/lemmas, 265,127 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (416 files, 11,592 theorems/lemmas, 265,142 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -107,7 +107,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BracketClassification.lean`](../lean/mathlib/Unification/BracketClassification.lean) (65 theorems) — Bracket Classification: Density and Irreducibility vs Conservation — This module separates conservation laws and isospectrality from the matrix-multiplication cost floor of a Lie–Poisson or matrix-commutator...
 - [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (43 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
 - [`BranchScale.lean`](../lean/mathlib/Unification/BranchScale.lean) (42 theorems) — Branching Scale: Locally Flat Records (`ratio → 2`) vs. Large-Scale Branching Wholes (`ratio → 9/4`) — This module follows the **whole → record** framing:
-- [`Bridges/EvaporationLifetime.lean`](../lean/mathlib/Unification/Bridges/EvaporationLifetime.lean) (1 theorem) — Evaporation lifetime from a radiation law — Under the assumed fourth-power radiation law, the time to zero mass scales as the cube of the initial mass or the three-halves power of the initial entropy.
+- [`Bridges/EvaporationLifetime.lean`](../lean/mathlib/Unification/Bridges/EvaporationLifetime.lean) (1 theorem) — Evaporation lifetime — 4D Schwarzschild formulas and fourth-power radiation (fixed physical constants, fixed κ>0) fix T>0 (∝ M₀³, S₀^(3/2)) for a continuous trajectory from M₀>0, positive until T, to 0 at T.
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
 - [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — A cascade of nested oscillators has rational scale ratios between its levels.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
