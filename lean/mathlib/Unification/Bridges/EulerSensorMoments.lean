@@ -4,10 +4,11 @@ import Unification.DeffPhase
 /-!
 # Exact sampled moments of the two-mode vorticity sensor
 
-On a uniform grid of at least 13 points over one period, the unit-speed sensor
-has mean square 1 and fourth moment 9/4. Its two cosines give four Fourier
-coefficients of 1/2. The pair sums lie in the interval from −6 to 6, so the
-grid distinguishes them all. The 36 matching ordered quartets each contribute 1/16.
+At the `N` sample times `t_j = 2πj/N` (`0 ≤ j < N`) with `N ≥ 13`, the
+unit-speed sensor has mean square 1 and fourth moment 9/4. Its two cosines give
+four Fourier coefficients of 1/2. The pair sums lie in the interval from −6 to 6,
+so the grid distinguishes them all. The 36 matching ordered quartets each
+contribute 1/16.
 -/
 
 namespace Unification.Bridges.EulerSensorMoments
