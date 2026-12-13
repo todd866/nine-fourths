@@ -212,6 +212,108 @@ specified implementation and thermodynamic assumptions. The older
 history-overflow quantity diverges for both updates. The distinction
 matters when assigning a clock to memory loss.
 
+## How long can a reversible register report the latest sample?
+
+The XOR example leaves open a practical question. Can a more ingenious
+register keep reporting the current signal indefinitely without merging
+old states? Allow hidden states inside the register. Allow even a different
+decoder at every sample. Require that the new register alone determine the
+latest observation across all allowed preparations at that step.
+
+**With $M$ memory states, every block of $M$ samples must have a readout
+failure or a possible merger.** The source must be reversible with finite
+but unbounded counts of distinguishable histories, as proved above for the
+prime detector. Here $M$ counts states, so a register with $b$ bits has
+$M=2^b$. A merger means that for the same current observation, two possible
+old memory states reach the same new state at that step.
+
+### Why the limit holds
+
+1. Let $p(n)$ count the possible length-$n$ observation words. If
+   $p(n+1)=p(n)$, each prefix has a unique next symbol. Shifting the
+   prefix and appending that symbol gives the next prefix. Iterating
+   would fix the entire future, contradicting unbounded history counts.
+   Hence $p(n)\ge n+1$. The proof uses only the counts of finite words.
+2. If a block is readable and has no possible mergers, its final memory
+   determines the last observation. Given that observation the old memory
+   is unique on the reachable inputs. Work backwards to recover the block.
+   The starting memory may depend on everything preceding the block.
+3. The source evolution is onto, so all $p(n)$ words are still possible at
+   any offset. The final memory must have at least $p(n)$ states. Setting
+   $n=M$ gives the contradiction. The stronger test $p(n)>M$ can give a
+   shorter deadline for a particular source.
+
+This supplies the `PersistentMemoryMerges` premise of the
+[spine's mobile sector](../lean/mathlib/Unification/Spine.lean) for
+registers that always report the latest sample from a rich source.
+For the two-prime signal, XOR must fail this readout test at least once
+per pair of samples. That failure means two preparations with equal
+registers and different latest observations. A device intended only to
+report parity can still be perfectly adequate for its purpose.
+
+### The bound is sharp
+
+Consider an integer shifted by one, observed only for equality to zero.
+There is one marker on the whole orbit. Every length-$n$ observation word
+is blank or has a single marker in one of $n$ positions. This yields
+$n+1$ possibilities even though the source has no repeated pulses.
+
+For $M\ge2$, start in state 0. On a marker, swap states 0 and 1. On a
+blank, keep 0 fixed and cycle states 1 through $M-1$. Both updates
+are permutations. For the first $M-1$ samples, state 1 means a marker
+has just arrived. At sample $M$, a marker that arrived on sample 1
+and a fresh marker both give state 1. No decoder seeing only that state
+and the sample number can distinguish them. The example proves optimality
+over the general class. A particular prime detector may fail sooner.
+
+### What advances, and under which assumptions?
+
+Let $U$ denote the sum of per-step worst-case merged bits. For a register
+which always passes the readout test, each block of $M$ samples contains
+a compatible input set of size $r\le M$ that maps to at most $r-1$
+states. Consequently for every nonnegative integer $j$,
+
+$$
+U(jM) \ge j\log_2\!\left(\frac{M}{M-1}\right).
+$$
+
+The bound holds for the sum of step maxima. It does not say that one
+trajectory experiences each maximum. The
+[thermal model](../lean/mathlib/Unification/TimeFromReversibleWhole.lean)
+selects a maximizing observation at each step, prepares a uniform
+distribution on the compatible memories, confines the output to the
+update image and assumes the second law for the step process. **Only
+under those assumptions** does the same lower bound multiplied by
+$k_B T\ln 2$ apply to the sum of the selected experiments' heats.
+
+[StorageVsDynamics](../lean/mathlib/Unification/StorageVsDynamics.lean)
+separates the number of independent frequencies from storage capacity.
+Here the bridge is a task imposed on the memory. Two prime modes already
+suffice to force mergers under continuous reuse for latest-sample readout.
+No claim about the number of active frequencies follows from a merger.
+
+The proof assumes an ordered sequence of observations, a prepared
+register and a specified direction of updating. It also applies when
+the source is traversed in reverse and the experiment restarted. It
+cannot select an absolute direction of time. Keeping the incoming
+signal in an external archive or consulting another system changes the
+memory budget. A mechanism that only reports occasional successful
+writes needs a fresh history-growth argument for that sampled sequence.
+
+### Independent finite check
+
+[readable_memory.rs](../rust/src/bin/readable_memory.rs) enumerates every
+deterministic binary-input update table for the single-marker source
+with initial state 0. It computes the reachable states and tests
+decodability and conditional injectivity independently at each step.
+
+| States | Tables tested | Longest readable, lossless start | Permutation pairs attaining it |
+|---:|---:|---:|---:|
+| 2 | 16 | 1 | 2 |
+| 3 | 729 | 2 | 10 |
+| 4 | 65,536 | 3 | 66 |
+| 5 | 9,765,625 | 4 | 888 |
+
 ## Numerical check
 
 [commit_windows.rs](../rust/src/bin/commit_windows.rs) uses an independent
@@ -257,7 +359,7 @@ all four possible adjacent pairs among the classified samples.
 
 All modules below are in
 [Unification.RegistrationSpine](../lean/mathlib/Unification/RegistrationSpine/).
-Import `Unification.RegistrationSpine.CommitUpdate` for this chain alone.
+Import `Unification.RegistrationSpine.CommitUpdate` for the original prime chain or `Unification.RegistrationSpine.ReadableClock` for its reusable-memory extension.
 
 | Result | Lean declarations |
 |---|---|
@@ -268,11 +370,15 @@ Import `Unification.RegistrationSpine.CommitUpdate` for this chain alone.
 | Large-bank obstruction | `CommitClock.rare`, `exponential`, `no_uniform_clock` |
 | Direction, lower density and tolerance | `CommitSymmetry.reflected`, `CommitResolution.positive`, `resolution` |
 | Sampled two-mode observer | `CommitRotation.ready_multiple`, `CommitHistory.rich`, `overflow`, `CommitUpdate.same_history` |
+| History growth and backward recovery | `HistoryGrowth.lower`, `ReadableMemory.recover`, `capacity`, `block`, `persistent` |
+| Clock rate, conditional heat and prime readout | `ReadableClock.linear`, `heat`, `prime`, `parity_fails` |
+| Optimal universal block length | `ReadableSharp.sharp` |
 
 Use the [integrated Lean replay](REGISTRATION_SPINE.md#source-map-and-replay).
 Run the independent checks from the repository root.
 
 ```sh
-cargo test --locked --manifest-path rust/Cargo.toml -p turbulence_ninefourths_sim --bin commit_windows
+cargo test --locked --manifest-path rust/Cargo.toml -p turbulence_ninefourths_sim --bin commit_windows --bin readable_memory
 cargo run --release --locked --manifest-path rust/Cargo.toml -p turbulence_ninefourths_sim --bin commit_windows
+cargo run --release --locked --manifest-path rust/Cargo.toml -p turbulence_ninefourths_sim --bin readable_memory
 ```

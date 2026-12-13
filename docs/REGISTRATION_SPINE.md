@@ -301,6 +301,13 @@ distinguish all past histories. At every update after the first, overwrite
 can merge two possible old states for a fixed new observation. XOR always
 keeps them distinct given the new observation.
 
+[The readable-memory theorem](COMMIT_WINDOWS.md#how-long-can-a-reversible-register-report-the-latest-sample)
+shows why this difference matters. For a reversible source with unbounded
+history counts, a register with M states cannot go M consecutive samples
+without either a possible merger or an ambiguous latest reading. This
+supplies the persistent-merger hypothesis for any always-readable register
+on the prime section. The heat result still needs separate step experiments.
+
 ## Where does nine-fourths enter?
 
 Give each resolved cell a distinct pair query and retain every subset of
@@ -364,15 +371,16 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 538 results to those 230, including 25 in Orientation,
+The integrated tree adds 558 results to those 230, including 25 in Orientation,
 55 across RecordCone, RecordTests, Composition and HorizonTests, 58
 across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
 63 in the ten modules on detector selection, prediction and overlapping
 probes, 53 in the original eight thermal modules, 54 in the eight modules
 on reversible mixing and confinement profiles, 58 in the eight modules
 on alignment, capture, resolution and memory reuse, 77 in the eleven
-modules on phase memory, joint switching and signal removal and 63
-in the eleven modules on reliable writes and the sampled prime cut.
+modules on phase memory, joint switching and signal removal, 63
+in the eleven modules on reliable writes and the sampled prime cut, and
+20 on readable finite memory and the sharp block length.
 From the repository root run
 
 ```sh

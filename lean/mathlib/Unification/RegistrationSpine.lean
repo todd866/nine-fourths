@@ -1,4 +1,5 @@
-import Unification.RegistrationSpine.CommitUpdate
+import Unification.RegistrationSpine.ReadableSharp
+import Unification.RegistrationSpine.ReadableClock
 import Unification.RegistrationSpine.ThermalProduct
 import Unification.RegistrationSpine.ShearTests
 import Unification.RegistrationSpine.ThermalWork
@@ -50,6 +51,10 @@ energy tolerance yields two recurrent windows, an exponential density
 bound, arbitrarily late gaps as the bank grows and reversal symmetry.
 CommitHistory and CommitUpdate compare history overflow with overwrite
 and parity on the prime-2 section of the two-mode detector.
+HistoryGrowth and ReadableMemory force repeated mergers when the latest
+sample remains decodable. ReadableClock supplies a quantitative rate
+and the prime instance of the persistent-merger premise. ReadableSharp
+attains the universal delay with a reversible single-marker source.
 The registration results use Hinge directly. Unification imports both
 this entry point and the separate emergent_spacetime capstone.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
