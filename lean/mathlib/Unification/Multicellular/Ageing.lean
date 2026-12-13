@@ -34,8 +34,9 @@ The biological interpretations of marker lag and two-sided immunosenescence are 
      same fine-scale readout at scale `0` while differing strictly in aggregate multi-scale
      complexity across coupled timescales.
    * `processMultiscaleComplexity` sums Sample Entropy over `S` scales. For fixed `S, N, m, r`
-     the sum has finite range, so the perpetual strict decline assumed by
-     `declining_process_marker_overestimates` is impossible. This specialization is vacuous.
+     the sum has finite range, so perpetual strict decline is impossible
+     (`not_strictly_declining_processMultiscaleComplexity`) and the specialization
+     `declining_process_marker_overestimates` is vacuous.
 2. **Lagging biomarker dynamics (`bufferedMarker`):**
    * `bufferedMarker_ge_of_antitone` and `lagging_marker_overestimates_declining_whole`: along
      any strictly declining complexity trajectory `C`, every exponentially buffered readout
@@ -243,12 +244,60 @@ theorem lagging_marker_false_reassurance_at_threshold (C : ℕ → ℝ) {α : �
   have hgap := lagging_marker_overestimates_declining_whole C hα0 hα1 hdec t ht
   exact ⟨(C t + bufferedMarker C α t) / 2, by linarith, by linarith⟩
 
+/-- For fixed `S, N, m, r`, no trajectory `traj : ℕ → (ℕ → ℝ)` has strictly declining
+fixed-window multiscale Sample Entropy `processMultiscaleComplexity S N m r (traj t)`
+at every natural time `t`.
+
+At each scale, both template match counts lie in `{0, …, (N - m) ^ 2}`, so the profile of
+counts across `Fin S` ranges over a finite type and determines `processMultiscaleComplexity`.
+By the pigeonhole principle, two distinct times yield the same value, contradicting strict
+monotonicity. -/
+theorem not_strictly_declining_processMultiscaleComplexity (S N m : ℕ) (r : ℝ)
+    (traj : ℕ → (ℕ → ℝ)) :
+    ¬ ∀ t : ℕ,
+      processMultiscaleComplexity S N m r (traj (t + 1)) <
+        processMultiscaleComplexity S N m r (traj t) := by
+  intro hdec
+  let M : ℕ := (N - m) * (N - m) + 1
+  let code : ℕ → (Fin S → Fin M × Fin M) := fun t s =>
+    let y := coarseGrain (s.val + 1) (traj t)
+    have hB : templateMatchCountB N m r y < M := by
+      have hle : templateMatchCountB N m r y ≤ (N - m) * (N - m) := by
+        classical
+        unfold templateMatchCountB matchingPairs
+        calc
+          _ ≤ (Finset.range (N - m) ×ˢ Finset.range (N - m)).card :=
+            Finset.card_le_card fun _ hp => (Finset.mem_filter.mp hp).1
+          _ = (N - m) * (N - m) := by simp [Finset.card_product]
+      omega
+    have hA : templateMatchCountA N m r y < M :=
+      lt_of_le_of_lt (templateMatchCountA_le_B N m r y) hB
+    (⟨templateMatchCountB N m r y, hB⟩, ⟨templateMatchCountA N m r y, hA⟩)
+  obtain ⟨i, j, hij, hcode⟩ := Finite.exists_ne_map_eq_of_infinite code
+  have heq :
+      processMultiscaleComplexity S N m r (traj i) =
+        processMultiscaleComplexity S N m r (traj j) := by
+    unfold processMultiscaleComplexity multiScaleComplexity multiscaleEntropyProfile sampleEntropy
+    refine Finset.sum_congr rfl fun s _ => ?_
+    have hs := congrFun hcode s
+    have hB :
+        templateMatchCountB N m r (coarseGrain (s.val + 1) (traj i)) =
+          templateMatchCountB N m r (coarseGrain (s.val + 1) (traj j)) :=
+      congrArg (fun p => p.1.val) hs
+    have hA :
+        templateMatchCountA N m r (coarseGrain (s.val + 1) (traj i)) =
+          templateMatchCountA N m r (coarseGrain (s.val + 1) (traj j)) :=
+      congrArg (fun p => p.2.val) hs
+    simp only [hA, hB]
+  have hanti : StrictAnti (fun t => processMultiscaleComplexity S N m r (traj t)) :=
+    strictAnti_nat_of_succ_lt hdec
+  exact hij (hanti.injective heq)
+
 /-- **Vacuous specialization to fixed-window Sample Entropy.** For `0 < α < 1`, perpetual
 strict decline would put the buffered marker above the sum at each `t ≥ 1`, with a
-threshold strictly between them. But `hdec` is impossible. At each scale both match counts
-are integers bounded by `(N - m)²`. They determine Sample Entropy, including the zero-count
-case. With `S, N, m, r` fixed, the sum over `S` scales thus takes only finitely many values
-and cannot decrease strictly at every natural time. -/
+threshold strictly between them. By `not_strictly_declining_processMultiscaleComplexity`,
+however, the hypothesis `hdec` is impossible for fixed `S, N, m, r`, so this specialization
+is vacuous. -/
 theorem declining_process_marker_overestimates (S N m : ℕ) (r : ℝ)
     (traj : ℕ → (ℕ → ℝ)) {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
     (hdec : ∀ t : ℕ,
@@ -415,6 +464,7 @@ end Unification.Multicellular.Ageing
 #print axioms Unification.Multicellular.Ageing.lagging_marker_overestimates_declining_whole
 #print axioms Unification.Multicellular.Ageing.heavier_buffering_increases_marker_lag
 #print axioms Unification.Multicellular.Ageing.lagging_marker_false_reassurance_at_threshold
+#print axioms Unification.Multicellular.Ageing.not_strictly_declining_processMultiscaleComplexity
 #print axioms Unification.Multicellular.Ageing.declining_process_marker_overestimates
 #print axioms Unification.Multicellular.Ageing.treating_marker_at_expense_of_resilience_worsens_whole
 #print axioms Unification.Multicellular.Ageing.biomarker_readout_merges_prodromal_fragility

@@ -12,9 +12,10 @@ import Mathlib.Topology.Compactness.SigmaCompact
 /-!
 # Finite Lifts vs the Infinite-Dimensional Whole
 
-In `ℓ²(ℕ, ℝ)` the union of the finite lift stages is dense and meagre. For any `ε > 0`,
-a single finite-stage point can match any finite family of continuous linear readouts of
-a given point with error below `ε`.
+In `ℓ²(ℕ, ℝ)` the union of the finite lift stages is dense and meagre. For every
+`x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite family `Φ` of continuous linear readouts,
+some point `y` at some finite lift stage (depending on `x`, `ε`, and `Φ`) satisfies
+`‖φ x - φ y‖ < ε` for all `φ ∈ Φ`.
 
 Each finite stage is a proper finite-dimensional subspace. Their union consists of the
 finitely supported sequences. The first infinite ordinal `ω` is a limit ordinal.
@@ -364,9 +365,9 @@ theorem exists_mem_matching_readouts_of_dense {𝕜 E F : Type*} [NontriviallyNo
   have := Set.mem_iInter₂.mp hyU φ (Finset.mem_coe.mpr hφ)
   exact this
 
-/-- For any `ε > 0` and `x ∈ ℓ²(ℕ, ℝ)`, a point at some finite lift stage matches any given
-    finite family of continuous linear readouts of `x` into a real seminormed space `F`
-    with error strictly below `ε` in each readout. -/
+/-- For every `x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite family `Φ` of continuous linear
+    readouts into a real seminormed space `F`, some point `y` at some finite lift stage `n`
+    (depending on `x`, `ε`, and `Φ`) satisfies `‖φ x - φ y‖ < ε` for all `φ ∈ Φ`. -/
 theorem finite_stage_matches_readouts_normed {F : Type*}
     [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     (x : l2) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (l2 →L[ℝ] F)) :
@@ -375,8 +376,9 @@ theorem finite_stage_matches_readouts_normed {F : Type*}
   rcases Set.mem_iUnion.mp hy with ⟨n, hyn⟩
   exact ⟨n, y, hyn, hmatch⟩
 
-/-- For any `ε > 0` and `x ∈ ℓ²(ℕ, ℝ)`, a point at some finite lift stage matches any given
-    finite family of continuous linear functionals at `x` with each absolute error below `ε`. -/
+/-- For every `x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite family `Φ` of continuous linear
+    functionals on `ℓ²(ℕ, ℝ)`, some point `y` at some finite lift stage `n`
+    (depending on `x`, `ε`, and `Φ`) satisfies `|φ x - φ y| < ε` for all `φ ∈ Φ`. -/
 theorem finite_stage_matches_readouts
     (x : l2) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (l2 →L[ℝ] ℝ)) :
     ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε := by

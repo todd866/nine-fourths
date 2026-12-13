@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **650 files**, **16,115 theorems and lemmas**, **364,311 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **650 files**, **16,116 theorems and lemmas**, **364,363 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 11,981 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 434 files, 11,982 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,981 theorems/lemmas, 270,724 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (434 files, 11,982 theorems/lemmas, 270,776 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -274,7 +274,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Moonshine/McKay.lean`](../lean/mathlib/Unification/Moonshine/McKay.lean) (9 theorems) — Identity traces, published moonshine inputs, and elementary partition growth.
 - [`Moonshine/NineFourthsGraded.lean`](../lean/mathlib/Unification/Moonshine/NineFourthsGraded.lean) (7 theorems) — The nine-fourths law as coefficient growth of a graded count.
 - [`MovingSurfaceArrow.lean`](../lean/mathlib/Unification/MovingSurfaceArrow.lean) (20 theorems) — Arrow of Time as a Moving Surface & Viscosity as Stosszahlansatz Erasure — Formalizes the moving-surface arrow of time and kinetic-theory viscosity bridge:
-- [`Multicellular/Ageing.lean`](../lean/mathlib/Unification/Multicellular/Ageing.lean) (11 theorems) — Ageing, buffered markers and surveillance bounds — For `0 < α < 1`, a buffered marker exceeds a strictly declining real trajectory at every `t ≥ 1`.
+- [`Multicellular/Ageing.lean`](../lean/mathlib/Unification/Multicellular/Ageing.lean) (12 theorems) — Ageing, buffered markers and surveillance bounds — For `0 < α < 1`, a buffered marker exceeds a strictly declining real trajectory at every `t ≥ 1`.
 - [`Multicellular/ComplexityProfile.lean`](../lean/mathlib/Unification/Multicellular/ComplexityProfile.lean) (33 theorems) — Multiscale Complexity Profiles and Coarse-Graining — General mathematical theory of multiscale complexity profiles via non-overlapping coarse-graining, empirical dispersion, and multiscale Sample Entropy...
 - [`Multicellular/Contract.lean`](../lean/mathlib/Unification/Multicellular/Contract.lean) (20 theorems) — The Multicellular Contract: Cooperation, Cheating, and Integrated Surveillance — Formalizes the multicellular contract as a multi-level conflict between cell-level private replication and organism-level...
 - [`Multicellular/HonestLimit.lean`](../lean/mathlib/Unification/Multicellular/HonestLimit.lean) (9 theorems) — The Honest Limit Theorem: Every Computable Complexity Measure Is a Readout — States and proves — as a theorem, not a caveat — the fundamental limit of every computable finite-precision complexity measure, tied...
