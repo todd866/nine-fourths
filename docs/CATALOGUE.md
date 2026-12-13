@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **660 files**, **16,512 theorems and lemmas**, **372,991 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **660 files**, **16,528 theorems and lemmas**, **373,720 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 444 files, 12,377 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 444 files, 12,393 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (444 files, 12,377 theorems/lemmas, 279,394 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (444 files, 12,393 theorems/lemmas, 280,123 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -190,7 +190,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CubeMcDiarmid.lean`](../lean/mathlib/Unification/CubeMcDiarmid.lean) (12 theorems) — Two-point bound and the induction step
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
-- [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (23 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...
+- [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (24 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...
 - [`CutTower.lean`](../lean/mathlib/Unification/CutTower.lean) (9 theorems) — Cut tower — A list of measurement cuts, folded as `pinchDensity`. The tower returns the original entry when all labels agree and zero otherwise. Coherence that some cut separates has no downstream left inverse.
 - [`CycleClock.lean`](../lean/mathlib/Unification/CycleClock.lean) (9 theorems) — Cycle clock — An orbit of a finite self-map eventually reaches a periodic point, possibly a fixed point. The tick count counts visits to the first point on that cycle.
 - [`CyclicTimeRecord.lean`](../lean/mathlib/Unification/CyclicTimeRecord.lean) (16 theorems) — Energy weights recorded by a prepared state — For finitely many positive integer labels, evolve each coordinate at angular frequency `log n`.
@@ -219,7 +219,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Engine/GameChoice.lean`](../lean/mathlib/Unification/Engine/GameChoice.lean) (14 theorems) — Choice of game, exit-bounded extraction, enclosure, and seasonal switching — Motivated by the author's thesis on game-choice and by David Wengrow and David Graeber (2015), "Farewell to the 'childhood of man'...
 - [`Engine/Performativity.lean`](../lean/mathlib/Unification/Engine/Performativity.lean) (20 theorems) — Camera vs. engine: performativity, equilibrium selection, and identification failure — Donald MacKenzie (2006), *An Engine, Not a Camera*, MIT Press (DOI `10.7551/mitpress/9780262134606.001.0001`); Donald...
 - [`Engine/PublicPrediction.lean`](../lean/mathlib/Unification/Engine/PublicPrediction.lean) (12 theorems) — Public prediction under individual reaction — Grunberg and Modigliani (1954), "The Predictability of Social Events," *Journal of Political Economy* **62**(6), 465–478 (DOI `10.1086/257604`), and Herbert A.
-- [`EntanglementEquilibrium.lean`](../lean/mathlib/Unification/EntanglementEquilibrium.lean) (38 theorems) — Entanglement equilibrium (Jacobson 2016) — Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument (T. Jacobson, Phys. Rev. Lett.
+- [`EntanglementEquilibrium.lean`](../lean/mathlib/Unification/EntanglementEquilibrium.lean) (41 theorems) — Entanglement equilibrium (Jacobson 2016) — Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument (T. Jacobson, Phys. Rev. Lett.
 - [`EntanglementSharedStructure.lean`](../lean/mathlib/Unification/EntanglementSharedStructure.lean) (76 theorems) — Entanglement as Shared High-Dimensional Structure (Cut-Relativity, Registration Fragility, and Goldilocks Coupling) — Formalizes entanglement as shared high-dimensional structure: - Whether a fixed state is...
 - [`EntropyCertificate.lean`](../lean/mathlib/Unification/EntropyCertificate.lean) (33 theorems) — The integer certificate for the conditional converse — A step of a dynamics is recorded as a table of natural-number masses `n a z`: `a` is a finite past word, `z` the next joint label, `n a z` the mass of the...
 - [`EntropyCertificateFeedback.lean`](../lean/mathlib/Unification/EntropyCertificateFeedback.lean) (4 theorems) — Conditional entropy of a count table — Normalization requires positive total mass. For `u > 0`, joint entropy minus row entropy is at least `(r : ℝ) / u` bits exactly when the integer certificate holds.
@@ -233,7 +233,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (21 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
 - [`GalerkinRank.lean`](../lean/mathlib/Unification/GalerkinRank.lean) (20 theorems) — Rank and the output cut of Fourier Galerkin advection — On the centred cube in three dimensions, the Galerkin law has no exponent excess over its largest cut.
 - [`GaussianEngine.lean`](../lean/mathlib/Unification/GaussianEngine.lean) (34 theorems) — The complexity engine on a Gaussian system — `Unification.ComplexityEngine` and `Unification.WriteResetCycle` state the laws of one EXPAND, WRITE, RESET cycle on the binary cube.
-- [`Geometry.lean`](../lean/mathlib/Unification/Geometry.lean) (65 theorems) — Curvature and local horizon focusing in coordinates — A Lean formalization of the logical structure of Jacobson's 1995 argument.
+- [`Geometry.lean`](../lean/mathlib/Unification/Geometry.lean) (77 theorems) — Curvature and local horizon focusing in coordinates — A Lean formalization of the logical structure of Jacobson's 1995 argument.
 - [`GibbsClausius.lean`](../lean/mathlib/Unification/GibbsClausius.lean) (8 theorems) — Clausius for finite Gibbs states — For one fixed energy the entropy produced by relaxing an arbitrary state `p` to the Gibbs state, with heat equal to the drop in mean energy, is Boltzmann's constant times the...
 - [`GraphConsensus.lean`](../lean/mathlib/Unification/GraphConsensus.lean) (10 theorems) — Graph consensus — The real graph Laplacian governs the linear coupling equation `x' = −Lx` on a finite graph.
 - [`GravityRecord.lean`](../lean/mathlib/Unification/GravityRecord.lean) (61 theorems) — Gravity's own record — The reading is Ian Todd's (4 December 2026): "Gravity is upstream of measurement." and "The only time gravity can measure anything is at the event horizon."
