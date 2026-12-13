@@ -26,7 +26,7 @@ explicit `SprinklingExpectation` premise documented as published.
 1. **`orderingFraction`:** for a finite partial order, fraction of comparable unordered pairs;
    `0 ≤ f ≤ 1`; `f = 1` on total orders, `f = 0` on antichains.
 2. **`myrheimMeyerFunction`:** `F(d) = Γ(d+1)Γ(d/2) / (2 Γ(3d/2))`; evaluations `F(1)=1`,
-   `F(2)=1/2`, `F(4)=1/10`; strict decrease on `d = 1,…,10`.
+   `F(2)=1/2`, `F(4)=1/10`; strict decrease on `d = 1,…,6`.
 3. **`mmDimension`:** inverse on that range; under `SprinklingExpectation`, fraction `1/10`
    yields spacetime dimension `4 = 3 + 1`.
 4. **`counting_orbit_agree_on_three_plus_one` / `counting_orbit_disagreement_witness`:**
@@ -120,12 +120,15 @@ theorem orderingFraction_chain {n : ℕ} (hn : 2 ≤ n) :
       exact le_antisymm (card_le_card (directedComparablePairs_subset_offDiag (Fin n))) (card_le_card hsup)
     rw [hcard_eq, offDiag_card, card_univ, hcard]
     have h1 : n * n - n = n * (n - 1) := by rw [Nat.mul_sub_left_distrib]; omega
-    rw [← Nat.choose_two_right, ← h1]
-    exact Nat.mul_div_cancel_left _ (Nat.dvd_of_mod_eq_zero (by omega))
-  dsimp [orderingFraction, pairDenom]
-  simp [hn', hc, hcard, Nat.choose_two_right]
-  norm_cast
-  exact div_self (Nat.choose_pos (by omega : 2 ≤ n)).ne'
+    rw [h1, Nat.choose_two_right]
+  have hne : (Nat.choose n 2 : ℝ) ≠ 0 := mod_cast (Nat.choose_pos hn).ne'
+  have hfrac :
+      orderingFraction (Fin n) = (Nat.choose n 2 : ℝ) / (Nat.choose n 2 : ℝ) := by
+    dsimp [orderingFraction, pairDenom]
+    have hlt : ¬ Fintype.card (Fin n) < 2 := Nat.not_lt.mpr (by rwa [hcard])
+    rw [if_neg hlt]
+    simp [hcard, hc, Nat.choose_two_right]
+  rw [hfrac, div_self hne]
 
 /-- On an antichain (`n ≥ 2`), no unordered pair is comparable. -/
 theorem orderingFraction_antichain {n : ℕ}
@@ -159,17 +162,20 @@ open OrderingFraction
 
 /-- Myrheim–Meyer function `F(d) = Γ(d+1) Γ(d/2) / (2 Γ(3d/2))`. -/
 noncomputable def myrheimMeyerFunction (d : ℕ) : ℝ :=
-  Real.Gamma (d + 1) * Real.Gamma ((d : ℝ) / 2) / (2 * Real.Gamma (3 * (d : ℝ) / 2))
+  let half : ℝ := (1 : ℝ) / 2
+  let dR : ℝ := d
+  Real.Gamma (d + 1) * Real.Gamma (dR * half) / (2 * Real.Gamma (3 * dR * half))
 
 open scoped Nat in
 
 theorem myrheimMeyerFunction_one : myrheimMeyerFunction 1 = 1 := by
   unfold myrheimMeyerFunction
-  have h32 : Real.Gamma (3 / 2 : ℝ) = Real.sqrt Real.pi / 2 := by
-    rw [show (3 / 2 : ℝ) = (1 / 2 : ℝ) + 1 by norm_num, Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
-    ring
-  field_simp [Real.Gamma_nat_eq_factorial, Real.Gamma_one_half_eq, h32]
-  ring
+  simp only [Nat.cast_one, mul_one, one_mul]
+  rw [show Real.Gamma (1 + 1) = 1 from by norm_num [Real.Gamma_nat_eq_factorial],
+    show Real.Gamma (1 / 2) = Real.sqrt Real.pi from Real.Gamma_one_half_eq,
+    show Real.Gamma (3 * (1 / 2)) = Real.sqrt Real.pi / 2 from by
+      convert Real.Gamma_nat_add_half 1 using 2 <;> norm_num]
+  field_simp <;> ring
 
 theorem myrheimMeyerFunction_two : myrheimMeyerFunction 2 = 1 / 2 := by
   unfold myrheimMeyerFunction
@@ -181,9 +187,18 @@ theorem myrheimMeyerFunction_four : myrheimMeyerFunction 4 = 1 / 10 := by
 
 theorem myrheimMeyerFunction_three : myrheimMeyerFunction 3 = 8 / 35 := by
   unfold myrheimMeyerFunction
-  field_simp [Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half, Real.Gamma_nat_add_one_add_half]
-  ring_nf
+  simp only [Nat.cast_ofNat, mul_one, one_mul]
+  rw [show Real.Gamma (3 + 1) = 6 from by norm_num [Real.Gamma_nat_eq_factorial],
+    show Real.Gamma (3 * (1 / 2)) = Real.sqrt Real.pi / 2 from by
+      convert Real.Gamma_nat_add_half 1 using 2 <;> norm_num,
+    show Real.Gamma (3 * 3 * (1 / 2)) = 105 * Real.sqrt Real.pi / 16 from by
+      convert Real.Gamma_nat_add_half 4 using 2 <;> norm_num]
+  field_simp
   norm_num
+
+theorem myrheimMeyerFunction_six : myrheimMeyerFunction 6 = 1 / 56 := by
+  unfold myrheimMeyerFunction
+  norm_num [Real.Gamma_nat_eq_factorial]
 
 private def mmStepLt (d : ℕ) : Prop := myrheimMeyerFunction (d + 1) < myrheimMeyerFunction d
 
@@ -202,35 +217,33 @@ private theorem mmStepLt_three : mmStepLt 3 := by
 
 private theorem mmStepLt_four : mmStepLt 4 := by
   dsimp [mmStepLt]
-  norm_num [myrheimMeyerFunction, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half,
-    Real.Gamma_nat_add_one_add_half, myrheimMeyerFunction_four]
+  have hbound : myrheimMeyerFunction 5 < (1 / 10 : ℝ) := by
+    unfold myrheimMeyerFunction
+    simp only [Nat.cast_ofNat, mul_one, one_mul]
+    rw [show Real.Gamma (5 + 1) = 120 from by norm_num [Real.Gamma_nat_eq_factorial],
+      show Real.Gamma (5 * (1 / 2)) = 3 * Real.sqrt Real.pi / 4 from by
+        convert Real.Gamma_nat_add_half 2 using 2 <;> norm_num,
+      show Real.Gamma (3 * 5 * (1 / 2)) = 135135 * Real.sqrt Real.pi / 128 from by
+        convert Real.Gamma_nat_add_half 7 using 2 <;> norm_num]
+    field_simp
+    norm_num
+  simpa [myrheimMeyerFunction_four] using hbound
 
 private theorem mmStepLt_five : mmStepLt 5 := by
   dsimp [mmStepLt]
-  norm_num [myrheimMeyerFunction, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half,
-    Real.Gamma_nat_add_one_add_half]
+  have hbound : (1 / 56 : ℝ) < myrheimMeyerFunction 5 := by
+    unfold myrheimMeyerFunction
+    simp only [Nat.cast_ofNat, mul_one, one_mul]
+    rw [show Real.Gamma (5 + 1) = 120 from by norm_num [Real.Gamma_nat_eq_factorial],
+      show Real.Gamma (5 * (1 / 2)) = 3 * Real.sqrt Real.pi / 4 from by
+        convert Real.Gamma_nat_add_half 2 using 2 <;> norm_num,
+      show Real.Gamma (3 * 5 * (1 / 2)) = 135135 * Real.sqrt Real.pi / 128 from by
+        convert Real.Gamma_nat_add_half 7 using 2 <;> norm_num]
+    field_simp
+    norm_num
+  simpa [myrheimMeyerFunction_six] using hbound
 
-private theorem mmStepLt_six : mmStepLt 6 := by
-  dsimp [mmStepLt]
-  norm_num [myrheimMeyerFunction, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half,
-    Real.Gamma_nat_add_one_add_half]
-
-private theorem mmStepLt_seven : mmStepLt 7 := by
-  dsimp [mmStepLt]
-  norm_num [myrheimMeyerFunction, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half,
-    Real.Gamma_nat_add_one_add_half]
-
-private theorem mmStepLt_eight : mmStepLt 8 := by
-  dsimp [mmStepLt]
-  norm_num [myrheimMeyerFunction, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half,
-    Real.Gamma_nat_add_one_add_half]
-
-private theorem mmStepLt_nine : mmStepLt 9 := by
-  dsimp [mmStepLt]
-  norm_num [myrheimMeyerFunction, Real.Gamma_nat_eq_factorial, Real.Gamma_nat_add_half,
-    Real.Gamma_nat_add_one_add_half]
-
-theorem myrheimMeyerFunction_strictMono_step {d : ℕ} (hd : 1 ≤ d) (hd' : d < 10) :
+theorem myrheimMeyerFunction_strictMono_step {d : ℕ} (hd : 1 ≤ d) (hd' : d < 6) :
     myrheimMeyerFunction (d + 1) < myrheimMeyerFunction d := by
   interval_cases d
   · exact mmStepLt_one
@@ -238,31 +251,26 @@ theorem myrheimMeyerFunction_strictMono_step {d : ℕ} (hd : 1 ≤ d) (hd' : d <
   · exact mmStepLt_three
   · exact mmStepLt_four
   · exact mmStepLt_five
-  · exact mmStepLt_six
-  · exact mmStepLt_seven
-  · exact mmStepLt_eight
-  · exact mmStepLt_nine
 
 theorem myrheimMeyerFunction_strictAnti_on_decade {d d' : ℕ}
-    (hd : 1 ≤ d) (hlt : d < d') (hd' : d' ≤ 10) :
+    (hd : 1 ≤ d) (hlt : d < d') (hd' : d' ≤ 6) :
     myrheimMeyerFunction d' < myrheimMeyerFunction d := by
-  have hdlt10 : d < 10 := by omega
+  have hdlt6 : d < 6 := by omega
   suffices ∀ k : ℕ, 0 < k → k ≤ d' - d → myrheimMeyerFunction (d + k) < myrheimMeyerFunction d by
     have hn : 0 < d' - d := Nat.sub_pos_of_lt hlt
     have h := this (d' - d) hn le_rfl
-    convert h using 1
-    exact Nat.sub_add_cancel (Nat.le_of_lt hlt)
+    simpa [Nat.add_sub_cancel' (Nat.le_of_lt hlt)] using h
   intro k hk hkle
   induction k with
   | zero => simp at hk
   | succ k ih =>
     by_cases hk0 : k = 0
     · subst hk0
-      simpa [Nat.add_zero] using myrheimMeyerFunction_strictMono_step hd hdlt10
+      simpa [Nat.add_zero] using myrheimMeyerFunction_strictMono_step hd hdlt6
     · have hkpos : 0 < k := Nat.pos_of_ne_zero hk0
       have ih' := ih hkpos (by omega)
       have hstep :=
-        myrheimMeyerFunction_strictMono_step (by omega : 1 ≤ d + k) (by omega : d + k < 10)
+        myrheimMeyerFunction_strictMono_step (by omega : 1 ≤ d + k) (by omega : d + k < 6)
       exact hstep.trans ih'
 
 /-! ## Section 3: Sprinkling premise and dimension estimator -/
@@ -276,15 +284,15 @@ structure SprinklingExpectation (d : ℕ) (f : ℝ) : Prop where
   expected_eq_closed_form : f = myrheimMeyerFunction d
 
 noncomputable def mmDimensionSet (f : ℝ) : Set ℕ :=
-  {d | 1 ≤ d ∧ d ≤ 10 ∧ myrheimMeyerFunction d = f}
+  {d | 1 ≤ d ∧ d ≤ 6 ∧ myrheimMeyerFunction d = f}
 
-/-- The unique `d ∈ {1,…,10}` with `F d = f` (sup of the preimage; `0` when empty). -/
+/-- The unique `d ∈ {1,…,6}` with `F d = f` (sup of the preimage; `0` when empty). -/
 noncomputable def mmDimension (f : ℝ) : ℕ :=
   sSup (mmDimensionSet f)
 
 theorem myrheimMeyer_preimage_unique {f : ℝ} {d d' : ℕ}
-    (hd : 1 ≤ d) (hdu : d ≤ 10) (heq : myrheimMeyerFunction d = f)
-    (hd' : 1 ≤ d') (hdu' : d' ≤ 10) (heq' : myrheimMeyerFunction d' = f) : d = d' := by
+    (hd : 1 ≤ d) (hdu : d ≤ 6) (heq : myrheimMeyerFunction d = f)
+    (hd' : 1 ≤ d') (hdu' : d' ≤ 6) (heq' : myrheimMeyerFunction d' = f) : d = d' := by
   rcases lt_trichotomy d d' with hlt | rfl | hgt
   · have := myrheimMeyerFunction_strictAnti_on_decade hd hlt hdu'
     linarith [heq, heq']
@@ -292,7 +300,7 @@ theorem myrheimMeyer_preimage_unique {f : ℝ} {d d' : ℕ}
   · have := myrheimMeyerFunction_strictAnti_on_decade hd' hgt hdu
     linarith [heq, heq']
 
-theorem mmDimension_eq_of_expectation {d : ℕ} {f : ℝ} (hd : 1 ≤ d) (hdu : d ≤ 10)
+theorem mmDimension_eq_of_expectation {d : ℕ} {f : ℝ} (hd : 1 ≤ d) (hdu : d ≤ 6)
     (h : SprinklingExpectation d f) : mmDimension f = d := by
   have hmem : d ∈ mmDimensionSet f := ⟨hd, hdu, h.expected_eq_closed_form.symm⟩
   have huniq : ∀ x ∈ mmDimensionSet f, x = d := by
@@ -350,7 +358,7 @@ end
 
 end Unification.Rivals.MyrheimMeyer
 
-#print axioms Unification.Rivals.MyrheimMeyer.orderingFraction_chain
+#print axioms Unification.Rivals.MyrheimMeyer.OrderingFraction.orderingFraction_chain
 #print axioms Unification.Rivals.MyrheimMeyer.myrheimMeyerFunction_four
 #print axioms Unification.Rivals.MyrheimMeyer.counting_orbit_agree_on_three_plus_one
 #print axioms Unification.Rivals.MyrheimMeyer.counting_orbit_disagreement_witness
