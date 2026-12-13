@@ -16,6 +16,12 @@ single pulses. The conditional Jacobson application uses nine tests per
 point once quadraticity is supplied. It requires a separate identification
 of the detector outputs with local horizon generators.
 
+[Reversible phase loops](REVERSIBLE_LOOPS.md) gives a mechanism for the
+pairwise law. A uniform shift on compact phase space must vanish under
+the stated continuity and control hypotheses. A response relative to a
+preparation survives. Odd chains of minimum overlaps select one sign
+against three, and eight finite loop readings determine the local error.
+
 ## What order can we recover before assigning a time?
 
 Start with labels and pairwise phase comparisons. A label has no position,
@@ -306,7 +312,9 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 112 results to those 230, including 25 in Orientation and 55 across RecordCone, RecordTests, Composition and HorizonTests. From the repository root run
+The integrated tree adds 170 results to those 230, including 25 in Orientation,
+55 across RecordCone, RecordTests, Composition and HorizonTests, and 58
+across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe. From the repository root run
 
 ```sh
 cd lean/mathlib

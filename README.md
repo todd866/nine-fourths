@@ -24,6 +24,7 @@ In this library, turbulence's $9/4 = 3 \times 3/4$ is derived from stated premis
 The [registration spine](docs/REGISTRATION_SPINE.md) starts with labelled phase comparisons, connects recoverability to the nine-fourths record count and tests whether a slowing clock can preserve a recurrent velocity profile at bounded spatial slope.
 
 [From records to a quadratic interval](docs/RECORD_GEOMETRY.md) separates what follows from a two-channel readout, what needs a rule for combining records, and what requires Jacobson’s spacetime assumptions.
+[Reversible phase loops](docs/REVERSIBLE_LOOPS.md) recover the same local interval under an odd-path condition and show exactly where a finite measurement can disagree.
 
 ## For readers of the BioSystems paper
 
@@ -103,7 +104,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-674 Lean files, 16,582 theorems and lemmas, 371,798 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 458 files / 12,448; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
+680 Lean files, 16,640 theorems and lemmas, 372,486 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 464 files / 12,506; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh

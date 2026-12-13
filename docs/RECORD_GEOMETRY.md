@@ -146,6 +146,13 @@ can falsify the prediction. Agreement there alone cannot prove it.
 An independently defined response is essential. Computing F from the
 interval itself would merely reproduce the input.
 
+**Why expect the triple rule?** [Reversible phase loops](REVERSIBLE_LOOPS.md)
+construct a response from two additive controls. A state-independent
+real reading faces a boundedness obstruction. With a fixed preparation,
+a periodic sensor gives a quadratic local response. Three paired settings
+and one reference setting identify the interval in this model. A finite
+loop can disagree on a pulse even if the local test passes exactly.
+
 ## 3. Where does Jacobson enter?
 
 [Jacobson (1995)](https://arxiv.org/abs/gr-qc/9504004) imposes

@@ -1,4 +1,4 @@
-import Unification.RegistrationSpine.HorizonTests
+import Unification.RegistrationSpine.FiniteProbe
 import Unification.RegistrationSpine.Relay
 import Unification.Spine
 import Unification.TimeFromReversibleWhole
@@ -15,6 +15,9 @@ below introduces a step, the K41 comparison requires a separately queryable
 record, and the final test identifies oscillator motion with similarity time.
 RecordCone and Composition treat additive comparison readouts before HorizonTests
 identifies their outputs with local frame labels under explicit geometric hypotheses.
+LoopBounds rules out uniform nonzero real readings on compact phase spaces.
+SmallSignal and FiniteProbe recover a local interval from reversible controls
+at a fixed phase preparation. PhaseBalance characterizes path parity.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 
