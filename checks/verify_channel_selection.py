@@ -66,13 +66,14 @@ def check_channels():
     print(f"Cross blocks checked {active}, compressible {passed}, rejected {active-passed}")
 
 
-def check_grid(n):
-    ratios = {F(k*k, n*n) for k in range(1, n+1)}
+def check_grid(n, even):
+    m = n*(n+1) if even else n*n
+    ratios = {F(k*k, m) for k in range(1, n+1)}
     ratios.update({1/r for r in ratios})
-    cap, worst = F(n*n, 2), F(1, 2*n*n)
-    require(len(ratios) == 2*n-1 and max(ratios)/2 == cap, "budget")
+    cap, worst = F(m, 2), F(1, 2*m)
+    require(len(ratios) == (2*n if even else 2*n-1) and max(ratios)/2 == cap, "budget")
     samples = {F(i, 256) for i in range(257)}
-    samples.update(F(k*(k-1), n*n) for k in range(1, n+1))
+    samples.update(F(k*(k-1), m) for k in range(1, n+1))
     max_error = F(0)
     for s in sorted(samples):
         x, y = F(1), s*s
@@ -88,4 +89,5 @@ def check_grid(n):
 if __name__ == "__main__":
     check_channels()
     for size in (1, 2, 4, 8, 16, 32):
-        check_grid(size)
+        check_grid(size, False)
+        check_grid(size, True)

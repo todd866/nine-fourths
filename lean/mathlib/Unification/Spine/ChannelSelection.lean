@@ -566,58 +566,54 @@ theorem cover (N : ℕ) (hN : 0 < N) {a b : ℝ} (_ha : 0 ≤ a) (hb : 0 ≤ b)
       rw [Nat.cast_succ,abs_le]
       constructor <;> linarith only [bound,l]
 
-/-- A finite probe setting has ratio (k/N)^2. Interchanging the two
-    inputs supplies its reciprocal. The ratio one occurs in both lists. -/
-def grid (N k : ℕ) (x y : ℝ) :=
-  (((k:ℝ)^2/(N:ℝ)^2)*x+((N:ℝ)^2/(k:ℝ)^2)*y)/2
+/-- A finite probe setting has ratio k²/m. Interchanging the two
+    inputs supplies its reciprocal. A shared ratio one can be merged. -/
+def grid (m : ℝ) (k : ℕ) (x y : ℝ) :=
+  (((k:ℝ)^2/m)*x+(m/(k:ℝ)^2)*y)/2
 
-theorem grid_error {N k : ℕ} (hN : 0 < N) (hk : 0 < k)
+theorem grid_error {m : ℝ} {k : ℕ} (hm : 0 < m) (hk : 0 < k)
     {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    (grid N k x y - Real.sqrt (x*y)) * (2*(k:ℝ)^2*(N:ℝ)^2) =
-      ((k:ℝ)^2*Real.sqrt x - (N:ℝ)^2*Real.sqrt y)^2 := by
-  have n : 0 < (N:ℝ) := by exact_mod_cast hN
+    (grid m k x y - Real.sqrt (x*y)) * (2*(k:ℝ)^2*m) =
+      ((k:ℝ)^2*Real.sqrt x - m*Real.sqrt y)^2 := by
   have u : 0 < (k:ℝ) := by exact_mod_cast hk
   unfold grid
-  rw [Real.sqrt_mul hx,sub_sq, mul_pow ((k:ℝ)^2),mul_pow ((N:ℝ)^2),
+  rw [Real.sqrt_mul hx,sub_sq, mul_pow ((k:ℝ)^2),mul_pow m,
     Real.sq_sqrt hx,Real.sq_sqrt hy]
   field_simp
   ring
 
 /-- No grid setting underestimates the target. Its two coefficients
-    are nonnegative and at most N²/2. -/
-theorem grid_cost {N k : ℕ} (hk : 1 ≤ k) (le : k ≤ N) {x y : ℝ}
+    are nonnegative and at most m/2. -/
+theorem grid_cost {m : ℝ} {k : ℕ} (hk : 1 ≤ k) (le : (k:ℝ)^2 ≤ m) {x y : ℝ}
     (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    Real.sqrt (x*y) ≤ grid N k x y ∧ grid N k x y ≤ (N:ℝ)^2/2*(x+y) := by
+    Real.sqrt (x*y) ≤ grid m k x y ∧ grid m k x y ≤ m/2*(x+y) := by
   have a : 1 ≤ (k:ℝ) := by exact_mod_cast hk
-  have b : (k:ℝ) ≤ N := by exact_mod_cast le
   have u : 0 < (k:ℝ) := by linarith
-  have n := u.trans_le b
+  have hm : 0 < m := (sq_pos_of_pos u).trans_le le
   constructor
   · apply sub_nonneg.mp
-    apply nonneg_of_mul_nonneg_left _ (by positivity : 0 < 2*(k:ℝ)^2*(N:ℝ)^2)
-    rw [grid_error (by omega) (by omega) hx hy]
+    apply nonneg_of_mul_nonneg_left _ (by positivity : 0 < 2*(k:ℝ)^2*m)
+    rw [grid_error hm (by omega) hx hy]
     exact sq_nonneg _
-  · have p : (k:ℝ)^2/(N:ℝ)^2 ≤ (N:ℝ)^2 :=
-      (div_le_one_of_le₀ (pow_le_pow_left₀ u.le b 2) (sq_nonneg _)).trans (by nlinarith)
-    have q : (N:ℝ)^2/(k:ℝ)^2 ≤ (N:ℝ)^2 :=
-      div_le_self (sq_nonneg _) (by nlinarith)
+  · have p : (k:ℝ)^2/m ≤ m :=
+      (div_le_one_of_le₀ le hm.le).trans (by nlinarith)
+    have q : m/(k:ℝ)^2 ≤ m :=
+      div_le_self hm.le (by nlinarith)
     unfold grid
     linarith only [mul_le_mul_of_nonneg_right p hx,mul_le_mul_of_nonneg_right q hy]
 
-/-- For x at least y one finite setting is within x/(2N²) of the
+/-- For x at least y one finite setting is within x/(2m) of the
     infimum. Swap inputs in the opposite case. Includes y=0. -/
-theorem grid_upper (N : ℕ) (hN : 0 < N) {x y : ℝ} (hy : 0 ≤ y) (le : y ≤ x) :
-    ∃ k : ℕ, 1 ≤ k ∧ k ≤ N ∧ grid N k x y ≤ Real.sqrt (x*y)+x/(2*(N:ℝ)^2) := by
+theorem grid_upper (N : ℕ) (hN : 0 < N) {m : ℝ} (hm : 0 < m)
+    (boundM : m ≤ (N:ℝ)^2+N) {x y : ℝ} (hy : 0 ≤ y) (le : y ≤ x) :
+    ∃ k : ℕ, 1 ≤ k ∧ k ≤ N ∧ grid m k x y ≤ Real.sqrt (x*y)+x/(2*m) := by
   have hx := hy.trans le
-  have n : 0 < (N:ℝ) := by exact_mod_cast hN
-  have bound : (N:ℝ)^2*Real.sqrt y ≤ ((N:ℝ)^2+N)*Real.sqrt x := by
-    rw [add_mul]
-    exact le_add_of_le_of_nonneg
-      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt le) (sq_nonneg _)) (by positivity)
+  have bound : m*Real.sqrt y ≤ ((N:ℝ)^2+N)*Real.sqrt x :=
+    mul_le_mul boundM (Real.sqrt_le_sqrt le) (Real.sqrt_nonneg y) (hm.le.trans boundM)
   obtain ⟨k,hk,hkn,e⟩ := cover N hN (Real.sqrt_nonneg x) (by positivity) bound
   have pos : 0 < (k:ℝ) := by exact_mod_cast (show 0 < k by omega)
   have u := pow_le_pow_left₀ (abs_nonneg _) e 2
-  rw [sq_abs,mul_pow (k:ℝ),Real.sq_sqrt hx,← grid_error hN (by omega) hx hy] at u
+  rw [sq_abs,mul_pow (k:ℝ),Real.sq_sqrt hx,← grid_error hm (by omega) hx hy] at u
   refine ⟨k,hk,hkn,?_⟩
   rw [← sub_le_iff_le_add',le_div_iff₀ (by positivity)]
   apply le_of_mul_le_mul_left _ (by positivity : 0 < (k:ℝ)^2)
@@ -657,17 +653,16 @@ theorem window {m k a b : ℝ} (hm : 0 < m) (hk : 0 ≤ k)
     linarith only [f,mul_le_mul_of_nonneg_right maj (sq_nonneg (k*(k+1)))]
   rcases (mul_neg_iff.mp prod) with r | r <;> constructor <;> linarith
 
-/-- All 2N test points require separate settings for strict improvement.
-    Coefficients can be arbitrary nonnegative reals. No price cap is used. -/
+/-- The first 2N test points require separate settings for strict
+    improvement. At m=N(N+1), the centre needs one more. Coefficients can be arbitrary nonnegative reals. No price cap is used. -/
 theorem minimax {P : Type*} [Fintype P] (N : ℕ) (hN : 0 < N)
-    (a b : P → ℝ) (ha : ∀ p, 0 ≤ a p) (hb : ∀ p, 0 ≤ b p)
+    {m : ℝ} (lo : (N:ℝ)^2 ≤ m) (a b : P → ℝ) (ha : ∀ p, 0 ≤ a p) (hb : ∀ p, 0 ≤ b p)
     (maj : ∀ p x y, 0 ≤ x → 0 ≤ y → Real.sqrt (x*y) ≤ a p*x+b p*y)
     (better : ∀ x y : ℝ, 0 ≤ x → x ≤ 1 → 0 ≤ y → y ≤ 1 →
-      ∃ p, a p*x+b p*y < Real.sqrt (x*y)+1/(2*(N:ℝ)^2)) :
-    2*N ≤ Fintype.card P := by
+      ∃ p, a p*x+b p*y < Real.sqrt (x*y)+1/(2*m)) :
+    2*N ≤ Fintype.card P ∧ (m = (N:ℝ)*(N+1) → 2*N < Fintype.card P) := by
   have n : 0 < (N:ℝ) := by exact_mod_cast hN
-  let m := (N:ℝ)^2
-  have hm : 0 < m := by unfold m; positivity
+  have hm : 0 < m := (sq_pos_of_pos n).trans_le lo
   have prod (p : P) : 1/4 ≤ a p*b p := by
     apply balance (ha p) (hb p)
     intro s t hs ht
@@ -677,7 +672,7 @@ theorem minimax {P : Type*} [Fintype P] (N : ℕ) (hN : 0 < N)
   let c : Bool → P → ℝ := fun d => if d then b else a
   have top (k : Fin N) : ((k.val:ℝ)+1)^2 ≤ m := by
     have h : (k.val:ℝ)+1 ≤ N := by exact_mod_cast k.isLt
-    exact pow_le_pow_left₀ (by positivity) h 2
+    exact (pow_le_pow_left₀ (by positivity) h 2).trans lo
   have test (i : Bool × Fin N) : ∃ p,
       (i.2.val:ℝ)^2 < 2*c i.1 p*m ∧ 2*c i.1 p*m < ((i.2.val:ℝ)+1)^2 := by
     obtain ⟨d,k⟩ := i
@@ -716,7 +711,26 @@ theorem minimax {P : Type*} [Fintype P] (N : ℕ) (hN : 0 < N)
     · exact eq
     · have t : (j.2.val:ℝ)+1 ≤ i.2.val := by exact_mod_cast gt
       exact False.elim ((not_lt_of_ge (pow_le_pow_left₀ (by positivity) t 2)) (u.1.trans v.2))
-  simpa using Fintype.card_le_of_injective f inj
+  refine ⟨by simpa using Fintype.card_le_of_injective f inj,?_⟩
+  intro endpt
+  obtain ⟨p,cp⟩ := better 1 1 zero_le_one le_rfl zero_le_one le_rfl
+  simp only [mul_one,Real.sqrt_one] at cp
+  have need (u v : ℝ) (hu : 0 ≤ u) (price : 1/4 ≤ u*v)
+      (lt : u+v < 1+1/(2*m)) : (N:ℝ)^2 < 2*u*m := by
+    apply (window hm n.le hu price ?_).1
+    rw [← endpt,div_self hm.ne',one_pow,mul_one]
+    exact lt
+  have ca := need _ _ (ha p) (prod p) cp
+  have cb := need _ _ (hb p) (by rw [mul_comm]; exact prod p) (by rw [add_comm]; exact cp)
+  have missing : ¬ Function.Surjective f := by
+    intro sur
+    obtain ⟨i,rfl⟩ := sur p
+    have l : ((i.2.val:ℝ)+1)^2 ≤ (N:ℝ)^2 := by
+      apply pow_le_pow_left₀ (by positivity)
+      exact_mod_cast i.2.isLt
+    have t := (hf i).2.trans_le l
+    cases e : i.1 <;> simp only [c,e,ite_true,ite_false,Bool.false_eq_true] at t <;> linarith
+  simpa using Fintype.card_lt_of_injective_not_surjective f inj missing
 
 /-- Use N forward ratios and N-1 reversed ones. The equal ratio only
     needs a single setting. -/
@@ -724,8 +738,8 @@ abbrev Setting (N : ℕ) := Fin N ⊕ Fin (N-1)
 
 def setting {N : ℕ} (p : Setting N) (x y : ℝ) :=
   match p with
-  | Sum.inl k => grid N (k.val+1) x y
-  | Sum.inr k => grid N (k.val+1) y x
+  | Sum.inl k => grid ((N:ℝ)^2) (k.val+1) x y
+  | Sum.inr k => grid ((N:ℝ)^2) (k.val+1) y x
 
 theorem settings (N : ℕ) (hN : 0 < N) : Fintype.card (Setting N) = 2*N-1 := by
   simp [Setting]
@@ -734,32 +748,70 @@ theorem settings (N : ℕ) (hN : 0 < N) : Fintype.card (Setting N) = 2*N-1 := by
 theorem safe {N : ℕ} (p : Setting N) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     Real.sqrt (x*y) ≤ setting p x y ∧ setting p x y ≤ (N:ℝ)^2/2*(x+y) := by
   cases p with
-  | inl k => exact grid_cost (by omega : 1 ≤ k.val+1) (by omega) hx hy
+  | inl k =>
+    exact grid_cost (by omega : 1 ≤ k.val+1)
+      (pow_le_pow_left₀ (by positivity) (by exact_mod_cast k.isLt : ((k.val+1:ℕ):ℝ) ≤ N) 2) hx hy
   | inr k =>
+    have hk : k.val+1 ≤ N := by omega
     rw [mul_comm x y,add_comm x y]
-    exact grid_cost (by omega : 1 ≤ k.val+1) (by omega) hy hx
+    exact grid_cost (by omega : 1 ≤ k.val+1)
+      (pow_le_pow_left₀ (by positivity) (by exact_mod_cast hk : ((k.val+1:ℕ):ℝ) ≤ N) 2) hy hx
 
 theorem attainable (N : ℕ) (hN : 0 < N) {x y : ℝ}
     (hx : 0 ≤ x) (ux : x ≤ 1) (hy : 0 ≤ y) (uy : y ≤ 1) :
     ∃ p : Setting N, setting p x y ≤ Real.sqrt (x*y) + 1/(2*(N:ℝ)^2) := by
   have n : 0 < (N:ℝ) := by exact_mod_cast hN
   rcases le_total y x with e | e
-  · obtain ⟨k,hk,b,u⟩ := grid_upper N hN hy e
+  · obtain ⟨k,hk,b,u⟩ := grid_upper N hN (sq_pos_of_pos n) (by linarith) hy e
     refine ⟨Sum.inl ⟨k-1,by omega⟩,?_⟩
     simp only [setting,Nat.sub_add_cancel hk]
     exact u.trans (add_le_add_right (div_le_div_of_nonneg_right ux (by positivity)) _)
-  · obtain ⟨k,hk,b,u⟩ := grid_upper N hN hx e
-    have w : grid N k y x ≤ Real.sqrt (x*y)+1/(2*(N:ℝ)^2) := by
+  · obtain ⟨k,hk,b,u⟩ := grid_upper N hN (sq_pos_of_pos n) (by linarith) hx e
+    have w : grid ((N:ℝ)^2) k y x ≤ Real.sqrt (x*y)+1/(2*(N:ℝ)^2) := by
       rw [mul_comm x y]
       exact u.trans (add_le_add_right (div_le_div_of_nonneg_right uy (by positivity)) _)
     by_cases a : k = N
     · subst k
       refine ⟨Sum.inl ⟨N-1,by omega⟩,?_⟩
       simp only [setting,Nat.sub_add_cancel hN]
-      rw [show grid N N x y = grid N N y x by unfold grid; ring]
+      rw [show grid ((N:ℝ)^2) N x y = grid ((N:ℝ)^2) N y x by unfold grid; ring]
       exact w
     · refine ⟨Sum.inr ⟨k-1,by omega⟩,?_⟩
       simpa only [setting,Nat.sub_add_cancel hk] using w
+
+/-- For 2N settings use both orientations at scale N(N+1). -/
+def evenSetting {N : ℕ} (p : Bool × Fin N) (x y : ℝ) :=
+  let m := (N:ℝ)*(N+1)
+  if p.1 then grid m (p.2.val+1) y x else grid m (p.2.val+1) x y
+
+theorem even_safe {N : ℕ} (p : Bool × Fin N) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Real.sqrt (x*y) ≤ evenSetting p x y ∧ evenSetting p x y ≤ (N:ℝ)*(N+1)/2*(x+y) := by
+  have le : ((p.2.val+1:ℕ):ℝ)^2 ≤ (N:ℝ)*(N+1) := by
+    have u : ((p.2.val+1:ℕ):ℝ) ≤ N := by exact_mod_cast p.2.isLt
+    exact (pow_le_pow_left₀ (by positivity) u 2).trans (by nlinarith [Nat.cast_nonneg (α := ℝ) N])
+  unfold evenSetting
+  dsimp only
+  split
+  · rw [mul_comm x y,add_comm x y]
+    exact grid_cost (by omega) le hy hx
+  · exact grid_cost (by omega) le hx hy
+
+theorem even_attainable (N : ℕ) (hN : 0 < N) {x y : ℝ}
+    (hx : 0 ≤ x) (ux : x ≤ 1) (hy : 0 ≤ y) (uy : y ≤ 1) :
+    ∃ p : Bool × Fin N,
+      evenSetting p x y ≤ Real.sqrt (x*y) + 1/(2*((N:ℝ)*(N+1))) := by
+  have n : 0 < (N:ℝ) := by exact_mod_cast hN
+  have hm : 0 < (N:ℝ)*(N+1) := by positivity
+  rcases le_total y x with e | e
+  · obtain ⟨k,hk,b,u⟩ := grid_upper N hN hm (by nlinarith) hy e
+    refine ⟨(false,⟨k-1,by omega⟩),?_⟩
+    simp only [evenSetting,Bool.false_eq_true,ite_false,Nat.sub_add_cancel hk]
+    exact u.trans (add_le_add_right (div_le_div_of_nonneg_right ux (by positivity)) _)
+  · obtain ⟨k,hk,b,u⟩ := grid_upper N hN hm (by nlinarith) hx e
+    refine ⟨(true,⟨k-1,by omega⟩),?_⟩
+    simp only [evenSetting,ite_true,Nat.sub_add_cancel hk]
+    rw [mul_comm x y]
+    exact u.trans (add_le_add_right (div_le_div_of_nonneg_right uy (by positivity)) _)
 
 end Unification.ChannelSelection
 
@@ -801,3 +853,5 @@ end Unification.ChannelSelection
 #print axioms Unification.ChannelSelection.settings
 #print axioms Unification.ChannelSelection.safe
 #print axioms Unification.ChannelSelection.attainable
+#print axioms Unification.ChannelSelection.even_safe
+#print axioms Unification.ChannelSelection.even_attainable

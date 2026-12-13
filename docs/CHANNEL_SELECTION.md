@@ -82,30 +82,41 @@ The conditional horizon test in [Spine.channel_resolution](../lean/mathlib/Unifi
 
 Each exact probe obeys $c_{pi}c_{pj}\ge K_{ij}/4$. Approaching zero cost on an active mode forces unbounded cost on its partner. No finite collection can realise the exact infimum (`probe_range`, `no_finite_probes`).
 
-There is a sharp replacement on the normalised square $0\le X,Y\le1$. Suppose a detector takes the **minimum** of $m$ nonnegative linear readings $aX+bY$. Each must upper-bound $\sqrt{XY}$, equivalently $ab\ge1/4$. For odd $m=2N-1$ the optimal uniform absolute error is
+There is a sharp replacement on the normalised square $0\le X,Y\le1$. Suppose a detector takes the **minimum** of $m$ nonnegative linear readings $aX+bY$. Each must upper-bound $\sqrt{XY}$, equivalently $ab\ge1/4$. For every positive setting count $m$ define
 
 $$
-\boxed{\epsilon_m=\frac1{2N^2}=\frac{2}{(m+1)^2}}.
+B=\begin{cases}
+N^2 & m=2N-1,\\
+N(N+1)&m=2N.
+\end{cases}
+\qquad
+\boxed{\epsilon_m=\frac{1}{2B}}.
 $$
+
+This is the optimal uniform absolute error. In particular, a bank of $m=2^b$ settings with a $b$-bit selector, $b\ge1$, gives $2/[m(m+2)]$. This counts the setting labels alone. It excludes the cost of implementing the readings and finding the minimum.
 
 | Settings | Largest coefficient in the construction | Worst absolute error |
 |---|---|---|
 | 1 | 1/2 | 1/2 |
+| 2 | 1 | 1/4 |
 | 3 | 2 | 1/8 |
-| 7 | 8 | 1/32 |
-| 15 | 32 | 1/128 |
-| 31 | 128 | 1/512 |
-| 63 | 512 | 1/2048 |
+| 4 | 3 | 1/12 |
+| 8 | 10 | 1/40 |
+| 16 | 36 | 1/144 |
+| 32 | 136 | 1/544 |
+| 64 | 528 | 1/2112 |
 
-**Construction.** Use $(rX+Y/r)/2$ with $r=(k/N)^2$, $k=1,\ldots,N$, and the reciprocal ratios. The equal setting occurs once. For $Y\le X$ the error of setting $k$ equals
+**Construction.** Use $(rX+Y/r)/2$ with $r=k^2/B$, $k=1,\ldots,N$, and the reciprocal ratios. For odd counts the equal setting occurs once. For $Y\le X$ the error of setting $k$ equals
 
 $$
-\frac{(k^2\sqrt X-N^2\sqrt Y)^2}{2k^2 N^2}.
+\frac{(k^2\sqrt X-B\sqrt Y)^2}{2k^2 B}.
 $$
 
-The intervals $[k(k-1),k(k+1)]$ touch. They provide a $k$ with numerator at most $k^2 X$, including at $Y=0$. Swap inputs for $X<Y$. The setting with the smallest ratio attains the limiting error at $(1,0)$.
+The intervals $[k(k-1),k(k+1)]$ touch and cover $[0,B]$. They provide a $k$ with numerator at most $k^2 X$, including at $Y=0$. Swap inputs for $X<Y$. The setting with the smallest ratio attains the limiting error at $(1,0)$.
 
-**Why fewer settings cannot do better.** Test $(1,s_k^2)$ and its swap with $s_k=k(k+1)/N^2$, $0\le k<N$. Strict improvement at the first point forces $k^2<2aN^2<(k+1)^2$. These intervals are disjoint. The swapped points impose the same condition on $b$. Serving both orientations would give $a,b<1/2$, contradicting $ab\ge1/4$. Strict improvement requires at least $2N$ settings, even with unlimited coefficient size. See `safe`, `attainable`, `window` and `minimax`. This gives the optimum for odd counts. It does not establish the even-count optimum, a relative-error bound or a universal physical noise floor.
+**Optimality.** Test $(1,s_k^2)$ and its swap with $s_k=k(k+1)/B$, $0\le k<N$. Strict improvement at the first point forces $k^2<2aB<(k+1)^2$. These intervals are disjoint. The swapped points impose the same condition on $b$. Serving both orientations would give $a,b<1/2$, contradicting $ab\ge1/4$. This accounts for at least $2N$ settings. For even counts there is one more test at $(1,1)$. Improvement there requires both $2aB>N^2$ and $2bB>N^2$, so none of the preceding settings can serve it. Strict improvement always requires more than $m$ settings, even with unlimited coefficient size.
+
+See `safe`, `attainable`, `even_safe`, `even_attainable`, `window` and `minimax`. This theorem addresses one-sided absolute error. Other error criteria, nonlinear probes and physical noise require separate analysis.
 
 ## Independent checks and context
 
