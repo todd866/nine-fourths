@@ -1,3 +1,4 @@
+import Unification.Spine.Torus
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -500,28 +501,31 @@ def phase {n : ℕ} (θ₀ ω : Fin n → ℝ) (t : ℝ) : Fin n → UnitAddCirc
   fun i => ↑(θ₀ i + t * ω i)
 
 /-- Integer character `m · θ` on the torus. -/
-def intDot {n : ℕ} (m : Fin n → ℤ) (θ : Fin n → UnitAddCircle) : UnitAddCircle :=
-  ∑ i, (m i) • θ i
+abbrev intDot {n : ℕ} (m : Fin n → ℤ) (θ : Fin n → UnitAddCircle) : UnitAddCircle :=
+  Spine.Torus.χ m θ
+
+/-- On `Fin n`, the integer dot product is the unit-torus character. -/
+theorem intDot_eq_χ (n : ℕ) : @intDot n = Spine.Torus.χ (ι := Fin n) := rfl
 
 theorem continuous_intDot {n : ℕ} (m : Fin n → ℤ) : Continuous (intDot m) := by
-  unfold intDot
+  unfold intDot Spine.Torus.χ
   fun_prop
 
 theorem intDot_add {n : ℕ} (m : Fin n → ℤ) (θ φ : Fin n → UnitAddCircle) :
     intDot m (θ + φ) = intDot m θ + intDot m φ := by
-  simp [intDot, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+  simp [intDot, Spine.Torus.χ, Pi.add_apply, smul_add, Finset.sum_add_distrib]
 
 theorem intDot_sub {n : ℕ} (m : Fin n → ℤ) (θ φ : Fin n → UnitAddCircle) :
     intDot m (θ - φ) = intDot m θ - intDot m φ := by
-  simp [intDot, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+  simp [intDot, Spine.Torus.χ, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
 
 theorem intDot_zero {n : ℕ} (m : Fin n → ℤ) : intDot m 0 = 0 := by
-  simp [intDot]
+  simp [intDot, Spine.Torus.χ]
 
 theorem intDot_single {n : ℕ} (m : Fin n → ℤ) (i : Fin n) (a : UnitAddCircle) :
     intDot m (Pi.single i a) = (m i) • a := by
   classical
-  unfold intDot
+  unfold intDot Spine.Torus.χ
   rw [Finset.sum_eq_single i]
   · simp
   · intro j _ hji
@@ -557,8 +561,7 @@ theorem intDot_not_const {n : ℕ} {m : Fin n → ℤ} (hm : m ≠ 0) :
   have hne : intDot m bump ≠ intDot m 0 := by
     rw [hb, h0]
     exact half_ne_zero
-  apply hne
-  simp [hc]
+  exact hne ((congrFun hc bump).trans (congrFun hc 0).symm)
 
 theorem intDot_phase {n : ℕ} (m : Fin n → ℤ) (θ₀ ω : Fin n → ℝ) (t : ℝ) :
     intDot m (phase θ₀ ω t) =
@@ -569,7 +572,7 @@ theorem intDot_phase {n : ℕ} (m : Fin n → ℤ) (θ₀ ω : Fin n → ℝ) (t
         ↑((m i : ℝ) * θ₀ i) + ↑((m i : ℝ) * t * ω i) := by
     rw [AddCircle.coe_add, smul_add, ← AddCircle.coe_zsmul, ← AddCircle.coe_zsmul,
       zsmul_eq_mul, zsmul_eq_mul, mul_assoc]
-  simp_rw [intDot, phase, hterm, Finset.sum_add_distrib]
+  simp_rw [intDot, Spine.Torus.χ, phase, hterm, Finset.sum_add_distrib]
   have hfirst :
       (∑ i, (↑((m i : ℝ) * θ₀ i) : UnitAddCircle)) =
         ∑ i, (m i) • (↑(θ₀ i) : UnitAddCircle) := by
@@ -646,7 +649,7 @@ theorem intDot_timeShift {n : ℕ} (m : Fin n → ℤ) (ω : Fin n → ℝ) (s :
     congr 1
     congr 1
     ring
-  simp_rw [intDot, timeShift, hterm, Finset.sum_add_distrib]
+  simp_rw [intDot, Spine.Torus.χ, timeShift, hterm, Finset.sum_add_distrib]
   have hsum :
       (∑ i, (↑((m i : ℝ) * s * ω i) : UnitAddCircle)) =
         ↑(∑ i, (m i : ℝ) * s * ω i) := by
@@ -700,8 +703,19 @@ theorem jointChar_phase_const {k n : ℕ} {v : Fin k → Fin n → ℤ} {θ₀ �
   ext i
   exact intDot_phase_const (hlock i) t
 
-def jointKernel {k n : ℕ} (v : Fin k → Fin n → ℤ) : Set (Fin n → UnitAddCircle) :=
-  {θ | jointChar v θ = 0}
+/-- The common zero set of the characters indexed by the rows of `v`. -/
+abbrev jointKernel {k n : ℕ} (v : Fin k → Fin n → ℤ) : Set (Fin n → UnitAddCircle) :=
+  Spine.Torus.annihilator (Submodule.span ℤ (Set.range v))
+
+/-- The joint kernel is the annihilator of the integer span of its rows. -/
+theorem jointKernel_eq_annihilator_span {k n : ℕ} (v : Fin k → Fin n → ℤ) :
+    jointKernel v = Spine.Torus.annihilator (Submodule.span ℤ (Set.range v)) := rfl
+
+/-- A phase belongs to the joint kernel exactly when its joint character is zero. -/
+theorem mem_jointKernel_iff {k n : ℕ} (v : Fin k → Fin n → ℤ) (θ : Fin n → UnitAddCircle) :
+    θ ∈ jointKernel v ↔ jointChar v θ = 0 := by
+  rw [jointKernel_eq_annihilator_span, Spine.Torus.mem_annihilator_span_range_iff, funext_iff]
+  rfl
 
 theorem phase_mem_joint_coset {k n : ℕ} {v : Fin k → Fin n → ℤ} {θ₀ ω : Fin n → ℝ}
     (hlock : ∀ i, ∑ j, (v i j : ℝ) * ω j = 0) (t : ℝ) :
@@ -715,7 +729,7 @@ theorem phase_mem_joint_coset {k n : ℕ} {v : Fin k → Fin n → ℤ} {θ₀ �
         intDot (v i) (phase θ₀ ω t - fun j => (θ₀ j : UnitAddCircle)) by rfl,
       intDot_sub, hi, sub_self]
     simp
-  simpa [jointKernel] using hsub
+  exact (mem_jointKernel_iff v _).2 hsub
 
 /-! The same integer rows, read as real linear forms, cut the lift in `ℝ^n`. -/
 
@@ -818,6 +832,9 @@ theorem independent_locks_codimension {k n : ℕ} (v : Fin k → Fin n → ℤ) 
 
 end
 
+#print axioms intDot_eq_χ
+#print axioms jointKernel_eq_annihilator_span
+#print axioms mem_jointKernel_iff
 #print axioms Unification.ForcedRecurrence.epsCube_volume
 #print axioms Unification.ForcedRecurrence.epsCube_volume_tendsto_zero
 #print axioms Unification.ForcedRecurrence.meanReturn_of_epsCube

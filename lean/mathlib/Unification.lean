@@ -280,6 +280,7 @@ import Unification.Anthro.ErrorManagement
 import Unification.Spine.AffineRecursion
 import Unification.Spine.MarkovChain
 import Unification.Spine.RingContagion
+import Unification.Spine.Torus
 import Unification.Spine.Concavity
 import Unification.Spine.LeslieMatrix
 import Unification.Alignment.Readout
