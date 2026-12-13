@@ -369,3 +369,4 @@ import Unification.ProductMcDiarmid
 import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.StrongCouplingAreaLaw
+import Unification.BlowupOctaves
