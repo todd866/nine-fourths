@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **656 files**, **16,245 theorems and lemmas**, **366,315 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **657 files**, **16,270 theorems and lemmas**, **366,728 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 440 files, 12,111 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 441 files, 12,136 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (440 files, 12,111 theorems/lemmas, 272,722 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (441 files, 12,136 theorems/lemmas, 273,135 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -304,7 +304,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
 - [`PhaseSlipPeriod.lean`](../lean/mathlib/Unification/PhaseSlipPeriod.lean) (7 theorems) — The phase-slip period — In the positive-drift regime of the Adler phase equation, the time per unit phase is the reciprocal phase velocity. Integrating it over a full turn gives the slip period.
 - [`PhysicalMatMulFloor.lean`](../lean/mathlib/Unification/PhysicalMatMulFloor.lean) (36 theorems) — Physical Matrix-Multiplication Heat Floor and Its Exact Scope — This module formalizes the smooth 2-jet simulation theorem, the `9/4` Landauer heat floor under Premise P, its single-tick simultaneous-cut...
-- [`PhysicsSpine.lean`](../lean/mathlib/Unification/PhysicsSpine.lean) (19 theorems) — The physics spine — Five results about records, scale and horizons, each derived from explicit premises.
+- [`PhysicsSpine.lean`](../lean/mathlib/Unification/PhysicsSpine.lean) (21 theorems) — The physics spine — Record, oscillator and horizon bounds under explicit physical hypotheses.
 - [`Physlib/Bridges.lean`](../lean/mathlib/Unification/Physlib/Bridges.lean) (33 theorems) — Bridges between this library and Physlib (PhysLean/HepLean + Lean-QuantumInfo) — Each theorem relates one of our definitions to the corresponding Physlib definition, as ported (minimally, with provenance) in...
 - [`Physlib/CanonicalEnsemble.lean`](../lean/mathlib/Unification/Physlib/CanonicalEnsemble.lean) (44 theorems) — Port of Physlib's Boltzmann constant, temperature and canonical ensemble — Provenance (ported, finite-microstate specialization): * `Physlib/StatisticalMechanics/BoltzmannConstant.lean` — `BoltzmannConstant`...
 - [`Physlib/Channels.lean`](../lean/mathlib/Unification/Physlib/Channels.lean) (9 theorems) — Port of QuantumInfo's matrix maps and CPTP channels — Provenance (ported, minimal): * `QuantumInfo/Channels/MatrixMap.lean` — `MatrixMap`, `MatrixMap.kron`, `MatrixMap.kron_def`; *...
@@ -427,9 +427,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
 - [`Spine/LeslieMatrix.lean`](../lean/mathlib/Unification/Spine/LeslieMatrix.lean) (21 theorems) — Companion Renewal (Leslie) Matrices and the Discrete Characteristic Equation — Pure matrix algebra and real analysis of `n × n` companion-type renewal matrices with first row `F` and subdiagonal `P`, together...
 - [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
+- [`Spine/OscillatorMass.lean`](../lean/mathlib/Unification/Spine/OscillatorMass.lean) (22 theorems) — A collective gap from reciprocal mixing — One real channel couples to a family with a common diagonal response. The two input diagonal values can be arbitrary.
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus
-- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (12 theorems) — The spine: `Chain.unification` extended by the later bridges — `Chain.unification` conjoins four bridges (no central clock, the turbulent whole, Einstein's equation from registration heat, the code layer)...
+- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (13 theorems) — The spine: `Chain.unification` extended by the later bridges — `Chain.unification` conjoins four bridges (no central clock, the turbulent whole, Einstein's equation from registration heat, the code layer)...
 - [`StateFormation/Cycles.lean`](../lean/mathlib/Unification/StateFormation/Cycles.lean) (41 theorems) — State formation: saturating extraction and the Hopf instability threshold — In the consumer–resource (Rosenzweig–MacArthur) form, a complexity reservoir `C` (the high-dimensional activity of individuals)...
 - [`StateFormation/Signature.lean`](../lean/mathlib/Unification/StateFormation/Signature.lean) (22 theorems) — State formation: critical slowing down as the operational signature — In the consumer–resource model of `Unification.StateFormation.Cycles`, as individuals holding extracting roles tighten the legible layer...
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.

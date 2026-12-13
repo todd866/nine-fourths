@@ -3,7 +3,7 @@ import Unification.Quantum
 import Unification.InfiniteWhole
 import Unification.Metatime
 import Unification.Collapse
-import Unification.BlackHole
+import Unification.PhysicsSpine
 import Unification.PhaseCascade
 import Unification.KerrNewman
 import Unification.PageCurve
@@ -68,10 +68,28 @@ theorem turbulent_record_exceeds_horizon {Cell : Type*} {flow : Hinge.Flow Cell}
     (reg : Registration.Registrar Cell) (hTemp : reg.kT = pc.kB * BlackHole.hawkingTemp pc M)
     (hcap : BlackHole.bhBits pc M < flow.scaling.Re ^ ((9 : ℝ) / 4)) :
     BlackHole.bhEntropy pc M < (flow.record.card : ℝ) * (pc.kB * Real.log 2) ∧
-      BlackHole.massEnergy pc M / 2 < reg.recordHeat flow.record :=
-  (BlackHole.horizon_capacity_cap pc hM reg hTemp flow.record).1
-    (hcap.trans_le
-      (Hinge.record_card_ge_re_nine_fourths _ _ h1.record_resolves_kolmogorov))
+      BlackHole.massEnergy pc M / 2 < reg.recordHeat flow.record := by
+  have cap := PhysicsSpine.horizon_record_budget pc hM reg hTemp flow.record
+  have excess := hcap.trans_le
+    (Hinge.record_card_ge_re_nine_fourths _ _ h1.record_resolves_kolmogorov)
+  rw [cap.2.2.1] at excess
+  exact (cap.2.1 excess).symm
+
+/-- Necessary coupling power if the flow's full resolution fits the
+    Schwarzschild heat budget. Only the resolution clause of H1 is needed.
+    Calibrating the bright gap to the whole mass is a separate assumption.
+    This uses the Kolmogorov cell count, independently of product scaling. -/
+theorem oscillator_resolution {ι Cell : Type*} {flow : Hinge.Flow Cell}
+    {g b : ι → ℝ} {S p E a M : ℝ}
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    (power : HasSum (fun i => g i ^ 2) S)
+    (mode : OscillatorMass.Mode g p (-p) E a b) (ha : a ≠ 0)
+    (hM : 0 < M) (calibration : M^2 = E^2 - p^2)
+    (reg : Registration.Registrar Cell) (temp : reg.kT = 1 / (8 * Real.pi * M))
+    (budget : reg.recordHeat flow.record ≤ M / 2) :
+    flow.scaling.Re ^ ((9 : ℝ) / 4) ≤ 4 * Real.pi * S / Real.log 2 :=
+  (Hinge.record_card_ge_re_nine_fourths flow.scaling.toKolmogorovScaling flow.record resolves).trans
+    (PhysicsSpine.oscillator_budget power mode ha hM calibration reg flow.record temp budget)
 
 /-- **Turbulent record against a rotating, charged horizon.** Extending
 `turbulent_record_exceeds_horizon` from Schwarzschild to subextremal Kerr–Newman (`a² + q² < m²`):
@@ -463,6 +481,7 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.oscillator_resolution
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
 #print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
 #print axioms Unification.Spine.turbulent_truncation_in_continuum

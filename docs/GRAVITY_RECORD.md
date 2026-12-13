@@ -2,11 +2,53 @@
 
 Ian Todd's reading (4 December 2026) starts from "Gravity is upstream of measurement" and "The only time gravity can measure anything is at the event horizon." Both sentences are hypotheses of this programme. They are not consequences of general relativity, and neither says that an infalling clock stops. The same day's addendum raised the questions of wavelength coupling and outgoing gravitational radiation.
 
-The formalisation is `lean/mathlib/Unification/GravityRecord.lean` (Lean 4.34.1, pinned Mathlib), imported by `Unification.lean`.
+The horizon definitions live in [GravityRecord.lean](../lean/mathlib/Unification/GravityRecord.lean). The [oscillator calculation](#which-oscillator-property-could-play-the-role-of-mass) joins the same budget through PhysicsSpine.
 
 ## The reading
 
 The model assigns an area-based cap `A / (4 ħ G)` (`recordCap`). Jacobson's `newtonG` gives `recordCap ħ (newtonG ħ η) A = η A`, so `η` is the cap per unit area. The local, observer-dependent measurer's horizon carries a record assumed to satisfy the cap. The Schwarzschild horizon's entropy in nats equals its cap. The reading identifies that entropy with gravity's own record. The equality of the entropy with the cap is proved (`bhEntropy_eq_recordCap`). That the entropy is a record made by gravity is the hypothesis.
+
+## Which oscillator property could play the role of mass?
+
+A candidate is the collective response that persists when directional imbalance vanishes. The [spectral model](../lean/mathlib/Unification/Spine/OscillatorMass.lean) assumes real reciprocal mixing and a common diagonal response for the side channels. The equations require no spatial sites or time steps. They also supply no evolution law. Interpreting the result as a physical mass needs independent evidence for the channel structure and the calibration of energy and momentum.
+
+Let $a$ be the central amplitude, $b_i$ the side amplitudes, $g_i$ the links, $x,y$ the diagonal responses and $E$ an allowed spectral label. Write
+
+$$
+(E-x)a=\sum_i g_i b_i,\qquad (E-y)b_i=g_i a,\qquad S=\sum_i g_i^2<\infty.
+$$
+
+On a bright mode $a\ne0$. Multiply the first equation by $E-y$ and substitute the second to obtain $(E-x)(E-y)=S$. Conversely, at positive $S$ every root is realised by $a=E-y,\ b_i=g_i$. Thus the bright spectrum is exactly
+
+$$
+\left(E-\frac{x+y}{2}\right)^2=\left(\frac{x-y}{2}\right)^2+S.
+$$
+
+For opposite responses $x=p,\ y=-p$, the minimum of $E^2$ is $S$, attained at $p=0$. With propagation speed set to one, **the proposed effective mass is the half-gap** $m_{\rm eff}=\sqrt S$. The full separation there is $2\sqrt S$. For a normalised positive branch, $Ea^2=(E+p)/2$ and $E\sum_i b_i^2=(E-p)/2$. Four times their product is $S$. This recovers the squared invariant of two opposite null contributions.
+
+| Test in Lean | What it distinguishes |
+|---|---|
+| `Mode.gapless_iff`, `dark_example` | A mode is gapless for opposite responses exactly when the coupling power is zero or the central amplitude vanishes. Equal links can cancel for opposite side amplitudes. |
+| `parallel_control` | With both diagonals equal to $p$, one branch is $E=p+\sqrt S$. It splits at zero but $E^2-p^2$ varies with $p$. |
+| `free_pair` | Two free opposite rays of positive energies $l,r$ already have composite mass squared $4lr$. A positive composite invariant alone gives no evidence of binding. |
+| `geometric_compression`, `cut_test` | One link of strength $\sqrt{4/3}$ and the infinite sequence $1,1/2,1/4,\ldots$ have identical bright labels for every $x,y$. Disable the largest individual link in each model. At zero detuning the infinite tail retains a bright label $\sqrt{1/3}$ inaccessible to the disconnected one-link model. |
+
+The comparison concerns the set of bright labels. It discards dark modes and multiplicities. The intervention requires access to individual links in a fixed basis. It distinguishes these two realisations without proving the second one is infinite. Neither a prime basis nor laboratory data enter the proof.
+
+The bright and dark decomposition has precedents in the [Morris–Shore transformation](https://arxiv.org/abs/2009.11191). [Longhi's photonic Dirac oscillator](https://arxiv.org/abs/1009.0159) illustrates coupled optical modes simulating a mass term. Photons in vacuum are massless and [light can interact](https://home.cern/atlas-observes-direct-evidence-light-light-scattering). An optical gap in a medium is an effective parameter.
+
+### From the gap to a readable record
+
+Assume squared memory overlap $F$ lies in $[0,1]$, obeys $F(s+t)=F(s)F(t)$ for nonnegative strengths and has $F(1)>0$. Independent memory factors and subdivision invariance motivate that equation. Then one constant $k\ge0$ gives $F(E^2-p^2)=\exp(-kS)>0$ on every bright mode. Even without the positive reference, a zero overlap at any positive strength forces zero overlap at every positive strength. See `readout` and `no_threshold`. A spectral gap alone guarantees neither distinguishability nor a stable clock. The case $k=0$ gives no distinction at all.
+
+The horizon argument uses a separate hypothesis. In Planck units identify the **entire Schwarzschild mass** $M>0$ with the bright half-gap. Assume a registrar at Hawking temperature with heat at most $M/2$. Then [PhysicsSpine.oscillator_budget](../lean/mathlib/Unification/PhysicsSpine.lean) gives a ceiling of $4\pi S/\log 2$ registered cells. This uses the existing horizon budget. It does not derive black-hole formation, Newton's constant, a physical clock or exact measurement at crossing. The log overlap has no assumed equality to entropy.
+
+Two different conditional conclusions use that same ceiling.
+
+- [Spine.oscillator_resolution](../lean/mathlib/Unification/Spine.lean) needs only the resolution clause of H1 from the turbulence hypothesis. A record covering the Kolmogorov cells must satisfy $\mathrm{Re}^{9/4}\le4\pi S/\log 2$ within the budget.
+- [PhysicsSpine.oscillator_scale_bound](../lean/mathlib/Unification/PhysicsSpine.lean) assumes at least $C n^{9/4}$ separated products, a distinct registered cell per product and $S\le Bn^2$. Above the stipulated starting size, for $n\ge1$, this requires $C n^{1/4}\le4\pi B/\log 2$. The exponent is an input. No identification of $n$ with Reynolds number is needed.
+
+These are optional consequences. The original horizon theorem and the main bundle still apply without an oscillator calibration. The spectral calculation stands without either scaling hypothesis.
 
 ## Two kinds of horizon
 
