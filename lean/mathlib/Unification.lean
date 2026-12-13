@@ -143,6 +143,8 @@ import Unification.S3Kappa
 import Unification.TernaryS3
 import Unification.OnsagerFlux
 import Unification.HilbertHydrodynamics
+import Unification.HilbertHydrodynamics.PrimeFlow
+import Unification.HilbertHydrodynamics.TriadNetwork
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
