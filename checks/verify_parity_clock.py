@@ -64,6 +64,28 @@ def partitions(limit=10):
     return results
 
 
+def preview_check(modes=32768):
+    """Independent finite grid approximation to the two continuum readings."""
+    def overlap(x):
+        return sum(exp(-1j*x*log(k/modes)) for k in range(1, modes+1)) / modes
+
+    results = []
+    h = 0.25
+    for x in (0.5, -0.5):
+        z = overlap(x)
+        strength, quadrature = abs(z)**2, z.imag
+        estimate = quadrature / strength
+        branches = [abs(overlap(x+d))**2 for d in (-h, h)]
+        for d, actual in zip((-h, h), branches):
+            forecast = 1/(1 + (estimate+d)**2)
+            if abs(forecast - actual) > 0.0002:
+                raise AssertionError((x, d, forecast, actual))
+        if (branches[0] > branches[1]) != (quadrature > 0):
+            raise AssertionError("wrong preferred direction")
+        results.append((strength, quadrature, *branches))
+    return results
+
+
 if __name__ == "__main__":
     print("switches, matched (subset, pattern) bins, shared visible prefixes, complete histories")
     for row in run():
@@ -71,3 +93,6 @@ if __name__ == "__main__":
     print("histories, encodings with fixed counts, pairs admitting both relations")
     for row in partitions():
         print(*row)
+    print("current intensity, quadrature, subtract 1/4, add 1/4")
+    for row in preview_check():
+        print(*(round(x, 7) for x in row))

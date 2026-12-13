@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **681 files**, **16,565 theorems and lemmas**, **372,491 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **681 files**, **16,570 theorems and lemmas**, **372,570 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 465 files, 12,430 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 465 files, 12,435 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (465 files, 12,430 theorems/lemmas, 278,881 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (465 files, 12,435 theorems/lemmas, 278,960 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -245,7 +245,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/FluxStability.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/FluxStability.lean) (6 theorems) — A fixed observation scale has a continuous flux on the energy space even though the raw three-input test has no such extension. The gain is explicit and depends on the test scale.
 - [`HilbertHydrodynamics/Hidden.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Hidden.lean) (5 theorems) — What a fixed Fourier projection can miss — A six-mode real solenoidal field can have zero resolved coefficients, fixed total energy, and arbitrarily large derivative coefficients.
 - [`HilbertHydrodynamics/HilbertModes.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HilbertModes.lean) (15 theorems) — The Fourier law in InfiniteWhole acts on finitely supported fields. OnsagerFlux takes functions with a square-summability hypothesis. Both descriptions use the same coefficients here.
-- [`HilbertHydrodynamics/ParityClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ParityClock.lean) (20 theorems) — A reversible phase clock with arbitrary-order hidden correlations — The same invertible rule is used for every observation horizon. The controller is an initial two-sided bit tape.
+- [`HilbertHydrodynamics/ParityClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ParityClock.lean) (25 theorems) — A reversible phase clock with arbitrary-order hidden correlations — The same invertible rule is used for every observation horizon. The controller is an initial two-sided bit tape.
 - [`HilbertHydrodynamics/PhaseGeometry.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseGeometry.lean) (10 theorems) — Geometry of an attractive pair — An Eisenhart lift of the conservative relative angle δ. Coordinates are (δ,u,v). The potential is an input.
 - [`HilbertHydrodynamics/PhaseMinimum.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseMinimum.lean) (7 theorems) — One shared phase and the finite occupation potential — Couple one adjustable angle to every occupied level with the same cosine potential used in PhaseGeometry.
 - [`HilbertHydrodynamics/PhaseObstruction.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseObstruction.lean) (4 theorems) — A phase-blind readout cannot recover the three-dimensional sign — The explicit six-mode Euler witness has positive enstrophy production.

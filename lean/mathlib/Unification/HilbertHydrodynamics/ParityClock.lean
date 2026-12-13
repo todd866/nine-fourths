@@ -346,3 +346,82 @@ end HilbertSpine.ParityClock
 #print axioms HilbertSpine.ParityClock.same_response
 #print axioms HilbertSpine.ParityClock.relabel
 #print axioms HilbertSpine.ParityClock.phase_partitions
+
+/-! ## Local comparison of two reversible phase shifts
+
+Here t is the current relative phase parameter on the bath orbit. Both
+candidate drives act over one positive interval h. Their signs describe
+relative phase drift. We assume access to the signed quadrature and the
+ability to implement either drive. No future observation enters the input.
+-/
+
+namespace HilbertSpine.Prospect
+open Bath
+
+def move (h : ℝ) (minus : Bool) (t : ℝ) : ℝ := if minus then t - h else t + h
+
+def preview (strength signedPhase h : ℝ) (minus : Bool) :=
+  signal (move h minus (signedPhase / strength))
+
+/-- The present two readings predict each conditional intensity on this
+specific orbit. There is no prediction of which control will be used. -/
+theorem exact_preview (t h : ℝ) (b : Bool) :
+    preview (signal t) (quadrature t) h b = signal (move h b t) := by
+  have hp : 0 < signal t := by unfold signal; positivity
+  rw [preview, quadrature_eq, mul_div_cancel_right₀ _ hp.ne']
+
+/-- An arbitrarily short horizon suffices to distinguish the better
+alignment whenever the signed quadrature is nonzero. -/
+theorem better (t : ℝ) {h : ℝ} (hh : 0 < h) :
+    signal (move h false t) < signal (move h true t) ↔ 0 < quadrature t := by
+  have hp : 0 < signal t := by unfold signal; positivity
+  rw [quadrature_eq, mul_pos_iff_of_pos_right hp]
+  change (1 + (t+h)^2)⁻¹ < (1 + (t-h)^2)⁻¹ ↔ _
+  rw [inv_lt_inv₀ (by positivity) (by positivity)]
+  constructor
+  · intro hc
+    by_contra! ht
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg ht hh.le]
+  · intro ht
+    nlinarith [mul_pos ht hh]
+
+/-- Maximizing the prospective overlap can still overshoot the peak. -/
+theorem improvement (t : ℝ) {h : ℝ} (hh : 0 < h) :
+    signal t < signal (move h (decide (0 < quadrature t)) t) ↔ h < 2 * |t| := by
+  have hp : 0 < signal t := by unfold signal; positivity
+  simp only [move, decide_eq_true_eq, quadrature_eq, mul_pos_iff_of_pos_right hp]
+  split
+  · rename_i ht
+    rw [abs_of_pos ht, signal, signal, inv_lt_inv₀ (by positivity) (by positivity)]
+    conv_rhs => rw [← mul_lt_mul_iff_right₀ hh]
+    constructor <;> intro hx <;> nlinarith
+  · rename_i ht
+    rw [abs_of_nonpos (le_of_not_gt ht), signal, signal,
+        inv_lt_inv₀ (by positivity) (by positivity)]
+    conv_rhs => rw [← mul_lt_mul_iff_right₀ hh]
+    constructor <;> intro hx <;> nlinarith
+
+/-- Reversing the shift while retaining its label recovers the input. -/
+theorem undo (h t : ℝ) (b : Bool) : move (-h) b (move h b t) = t := by
+  cases b <;> simp [move]
+
+/-- Two incoming phases have identical intensity. The only moves that
+reach the peak differ. Their unlabeled endpoints coincide, so a selector
+cannot always hit that peak from the current intensity alone. -/
+theorem opposite_routes {h : ℝ} (hh : 0 < h) :
+    signal h = signal (-h) ∧ move h true h = 0 ∧ move h false (-h) = 0 ∧
+    ¬ ∃ choose : ℝ → Bool, ∀ t ∈ ({h, -h} : Set ℝ), move h (choose (signal t)) t = 0 := by
+  refine ⟨(smooth_cut.2 h).symm, sub_self _, neg_add_cancel _, ?_⟩
+  rintro ⟨choose, works⟩
+  have ha := works h (by simp)
+  have hb := works (-h) (by simp)
+  rw [smooth_cut.2] at hb
+  cases hc : choose (signal h) <;> simp [move, hc] at ha hb <;> linarith
+
+end HilbertSpine.Prospect
+
+#print axioms HilbertSpine.Prospect.exact_preview
+#print axioms HilbertSpine.Prospect.better
+#print axioms HilbertSpine.Prospect.improvement
+#print axioms HilbertSpine.Prospect.undo
+#print axioms HilbertSpine.Prospect.opposite_routes

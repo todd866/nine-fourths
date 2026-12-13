@@ -133,3 +133,49 @@ is for [registration](PREMISES.md), with the old history erased and the
 output retained. The calculation assigns no heat cost to choosing or to the
 oscillator drive. A physical implementation with restricted couplings could
 support fewer encodings.
+
+## Looking one step ahead
+
+Suppose the agent can compare two possible near-term continuations before
+committing to either. What would the agent need to sense now?
+
+Take the [continuum oscillator orbit](../lean/mathlib/Unification/HilbertHydrodynamics/Bath.lean)
+with complex overlap \(Z(x)=1/(1-ix)\). Here \(x\) is the current relative
+phase parameter. The intensity is \(S=|Z|^2=1/(1+x^2)\). A second reading,
+the signed quadrature relative to a reference, is \(Q=\mathrm{Im}\,Z=xS\).
+Suppose two drives can change the relative phase parameter by \(-h\) or
+\(+h\) over the same positive interval, with \(h>0\).
+
+| Current state | Intensity \(S\) | Signed reading \(Q\) | After subtracting ¼ | After adding ¼ |
+| --- | --- | --- | --- | --- |
+| \(x=+1/2\) | 4/5 | +2/5 | 16/17 | 16/25 |
+| \(x=-1/2\) | 4/5 | −2/5 | 16/25 | 16/17 |
+
+The last two columns are conditional intensities. Both can be computed
+*now* by substituting \(x=Q/S\) in \(S(x\pm h)\). Just the sign of
+\(Q\) suffices to rank them. The stronger branch subtracts \(h\) for
+positive \(Q\), adds it for negative \(Q\), and ties at zero. Even the
+better move improves on the present exactly when \(h<2|x|\).
+At \(x=0\) either shift reduces alignment. A system able to hold still
+has a third option.
+
+There is a cost in information to forgetting the route. Starting from
+\(+h\) and \(-h\), the two moves toward the peak both reach zero. The
+endpoint alone leaves the starting point ambiguous. Retain the drive
+label and the inverse shift recovers the start. Theorems
+`HilbertSpine.Prospect.exact_preview`, `better`, `improvement`, `undo` and
+`opposite_routes` establish these statements on this orbit.
+
+The calculation distinguishes access to **conditional consequences** from
+advance knowledge of which one will occur. It assumes a phase reference,
+an accessible quadrature and two available drives. The amplitude is a
+collective observable. Local access to it by a particular physical system
+still needs a mechanism. The intensity obstruction is for one snapshot.
+Past measurements could also reveal a direction.
+
+The continuum here is a limit of changing preparations. A fixed discrete
+prime spectrum can recur. Even two ordinary rotors permit a local comparison
+if their phase difference \(d\) is available, since
+\(\cos(d-h)-\cos(d+h)=2\sin d\sin h\). This comparison alone cannot
+establish the need for infinitely many modes, a signal from the actual
+future or a law that decides which continuation an agent pursues.
