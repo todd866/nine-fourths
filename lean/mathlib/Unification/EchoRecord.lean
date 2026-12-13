@@ -282,7 +282,8 @@ def echoOverlap (ρ σ : MeasurementAsErasure.DensityMatrix ι) : ℝ :=
 theorem echoOverlap_unrecorded {U : Matrix ι ι ℂ} (hU₁ : U * Uᴴ = 1) (hU₂ : Uᴴ * U = 1)
     (ρ : MeasurementAsErasure.DensityMatrix ι) :
     echoOverlap ρ (unrecordedEcho hU₁ hU₂ ρ) = MeasurementAsErasure.purity ρ.mat := by
-  rw [unrecordedEcho_eq_initial]
+  rw [unrecordedEcho_eq_initial, MeasurementAsErasure.purity_eq_quantum,
+    Quantum.purity_of_isHermitian ρ.isHermitian]
   rfl
 
 /-- Off-block part and pinched part are Hilbert–Schmidt orthogonal (`Tr(offBlock(A) · pinch(A)) = 0`). -/
@@ -342,11 +343,13 @@ theorem echoOverlap_recorded_eq_purity_sub_offBlock {U : Matrix ι ι ℂ}
           rw [Matrix.add_mul, Matrix.trace_add]
       _ = (MeasurementAsErasure.pinch blk A * MeasurementAsErasure.pinch blk A).trace := by
           rw [trace_offBlock_mul_pinch, add_zero]
+  have hAH : A.IsHermitian := MeasurementAsErasure.unitaryConj_isHermitian U ρ.isHermitian
   have h1 : echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) =
       MeasurementAsErasure.purity (MeasurementAsErasure.pinch blk A) := by
-    unfold echoOverlap MeasurementAsErasure.purity
+    rw [MeasurementAsErasure.purity_eq_quantum,
+      Quantum.purity_of_isHermitian (MeasurementAsErasure.pinch_isHermitian blk hAH)]
+    unfold echoOverlap
     rw [htr]
-  have hAH : A.IsHermitian := MeasurementAsErasure.unitaryConj_isHermitian U ρ.isHermitian
   have hpyth := MeasurementAsErasure.purity_eq_pinch_add_offBlock blk hAH
   have hpU : MeasurementAsErasure.purity A = MeasurementAsErasure.purity ρ.mat :=
     MeasurementAsErasure.purity_unitaryConj hU₂ ρ.mat
@@ -452,8 +455,7 @@ theorem purity_le_trace_re_sq {M : Matrix ι ι ℂ} (hM : M.PosSemidef) :
       _ = ∑ i : ι, ((hH.eigenvalues i : ℂ) ^ 2) := by
             simp [D, Matrix.trace, Matrix.diag, sq]
   have hpur : MeasurementAsErasure.purity M = ∑ i : ι, (hH.eigenvalues i) ^ 2 := by
-    unfold MeasurementAsErasure.purity
-    rw [hMsq]
+    rw [MeasurementAsErasure.purity_eq_quantum, Quantum.purity_of_isHermitian hH, hMsq]
     have hre : (∑ i : ι, ((hH.eigenvalues i : ℂ) ^ 2)).re =
         ∑ i : ι, (hH.eigenvalues i) ^ 2 := by
       rw [Complex.re_sum]
@@ -477,24 +479,27 @@ theorem purity_pinch_eq_sum_block_purity (blk : ι → β) (A : Matrix ι ι ℂ
     MeasurementAsErasure.purity (MeasurementAsErasure.pinch blk A) =
       ∑ b : β, MeasurementAsErasure.purity
         (MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b) := by
-  unfold MeasurementAsErasure.purity MeasurementAsErasure.pinch
+  simp_rw [MeasurementAsErasure.purity_eq_quantum]
+  unfold Quantum.purity MeasurementAsErasure.pinch
   have hmul :
-      (∑ b : β, MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b) *
+      (∑ b : β, MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b)ᴴ *
       (∑ c : β, MeasurementAsErasure.blockProj blk c * A * MeasurementAsErasure.blockProj blk c) =
       ∑ b : β,
-        (MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b) *
+        (MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b)ᴴ *
         (MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b) := by
-    rw [Finset.sum_mul]
+    rw [Matrix.conjTranspose_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun b _ => ?_
     rw [Finset.mul_sum, Finset.sum_eq_single b]
     · intro c _ hcb
       have h0 : MeasurementAsErasure.blockProj blk b * MeasurementAsErasure.blockProj blk c = 0 :=
         MeasurementAsErasure.blockProj_mul_ne blk (Ne.symm hcb)
-      calc (MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b) *
+      calc (MeasurementAsErasure.blockProj blk b * A * MeasurementAsErasure.blockProj blk b)ᴴ *
             (MeasurementAsErasure.blockProj blk c * A * MeasurementAsErasure.blockProj blk c)
-          = MeasurementAsErasure.blockProj blk b * A *
+          = MeasurementAsErasure.blockProj blk b * Aᴴ *
               (MeasurementAsErasure.blockProj blk b * MeasurementAsErasure.blockProj blk c) *
-              A * MeasurementAsErasure.blockProj blk c := by simp only [Matrix.mul_assoc]
+              A * MeasurementAsErasure.blockProj blk c := by
+              simp only [Matrix.conjTranspose_mul, MeasurementAsErasure.blockProj_conjTranspose,
+                Matrix.mul_assoc]
         _ = 0 := by rw [h0]; simp
     · intro hb; exact absurd (Finset.mem_univ b) hb
   rw [hmul, Matrix.trace_sum, Complex.re_sum]
@@ -844,7 +849,8 @@ def plusState : MeasurementAsErasure.DensityMatrix (Fin 2) where
   trace_eq_one := plusMat_trace
 
 theorem plusState_pure : MeasurementAsErasure.purity plusState.mat = 1 := by
-  unfold MeasurementAsErasure.purity plusState plusMat
+  rw [MeasurementAsErasure.purity_eq_quantum, Quantum.purity_of_isHermitian plusState.isHermitian]
+  unfold plusState plusMat
   simp [Matrix.trace, Matrix.diag, Matrix.mul_apply]
 
 /-- Stipulated reduced state `½ [[1, cos(2θ)], [cos(2θ), 1]]` for the one-qubit model.

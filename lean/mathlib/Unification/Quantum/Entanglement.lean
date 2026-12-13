@@ -1,5 +1,6 @@
 import Whole.CutsVsWhole
 import Whole.SeparatingTest
+import Unification.Quantum.PartialTrace
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.Trace
@@ -22,6 +23,113 @@ open Matrix
 open scoped TensorProduct ComplexOrder
 
 noncomputable section
+
+section MatrixBipartite
+
+/-- Pure bipartite density matrix `|ψ⟩⟨ψ|` on `A × B` associated with a coefficient matrix
+`M : Matrix A B ℂ`. -/
+def pureDensityOfMatrix {A B : Type*} (M : Matrix A B ℂ) : Matrix (A × B) (A × B) ℂ :=
+  vecMulVec (fun p => M p.1 p.2) (star fun p => M p.1 p.2)
+
+@[simp]
+theorem pureDensityOfMatrix_apply {A B : Type*} (M : Matrix A B ℂ) (p q : A × B) :
+    pureDensityOfMatrix M p q = M p.1 p.2 * star (M q.1 q.2) := rfl
+
+/-- `pureDensityOfMatrix M` is positive semidefinite for every coefficient matrix `M`. -/
+theorem pureDensityOfMatrix_posSemidef {A B : Type*} [Fintype A] [Fintype B]
+    (M : Matrix A B ℂ) : (pureDensityOfMatrix M).PosSemidef :=
+  posSemidef_vecMulVec_self_star (fun p : A × B => M p.1 p.2)
+
+/-- Reduced density matrix `M * Mᴴ` on the left factor `A` for a bipartite coefficient matrix. -/
+def reducedLeftOfMatrix {A B : Type*} [Fintype B] (M : Matrix A B ℂ) : Matrix A A ℂ :=
+  M * Mᴴ
+
+/-- Reduced density matrix `Mᵀ * (Mᵀ)ᴴ` on the right factor `B` for a bipartite coefficient
+matrix (exact partial trace over `A`). -/
+def reducedRightOfMatrix {A B : Type*} [Fintype A] (M : Matrix A B ℂ) : Matrix B B ℂ :=
+  Mᵀ * (Mᵀ)ᴴ
+
+/-- `reducedLeftOfMatrix M` is positive semidefinite. -/
+theorem reducedLeftOfMatrix_posSemidef {A B : Type*} [Fintype A] [Fintype B]
+    (M : Matrix A B ℂ) : (reducedLeftOfMatrix M).PosSemidef :=
+  posSemidef_self_mul_conjTranspose M
+
+/-- `reducedRightOfMatrix M` is positive semidefinite. -/
+theorem reducedRightOfMatrix_posSemidef {A B : Type*} [Fintype A] [Fintype B]
+    (M : Matrix A B ℂ) : (reducedRightOfMatrix M).PosSemidef :=
+  posSemidef_self_mul_conjTranspose Mᵀ
+
+/-- `reducedRightOfMatrix M = Mᵀ * (Mᵀ)ᴴ` equals the transpose of the column Gram matrix
+`Mᴴ * M`. -/
+theorem reducedRightOfMatrix_eq_conjTranspose_mul_self_transpose {A B : Type*} [Fintype A]
+    (M : Matrix A B ℂ) : reducedRightOfMatrix M = (Mᴴ * M)ᵀ := by
+  ext j₁ j₂
+  simp only [reducedRightOfMatrix, Matrix.mul_apply, Matrix.transpose_apply,
+    Matrix.conjTranspose_apply]
+  refine Finset.sum_congr rfl fun i _ => mul_comm _ _
+
+/-- Trace of `pureDensityOfMatrix M` equals `Tr(M * Mᴴ)`. -/
+theorem pureDensityOfMatrix_trace {A B : Type*} [Fintype A] [Fintype B]
+    (M : Matrix A B ℂ) : (pureDensityOfMatrix M).trace = (reducedLeftOfMatrix M).trace := by
+  simp only [Matrix.trace, Matrix.diag, pureDensityOfMatrix_apply, reducedLeftOfMatrix,
+    Matrix.mul_apply, Matrix.conjTranspose_apply, Fintype.sum_prod_type]
+
+/-- Left and right reduced matrices of `M` have equal trace. -/
+theorem reducedRightOfMatrix_trace {A B : Type*} [Fintype A] [Fintype B]
+    (M : Matrix A B ℂ) : (reducedRightOfMatrix M).trace = (reducedLeftOfMatrix M).trace := by
+  rw [reducedRightOfMatrix_eq_conjTranspose_mul_self_transpose, Matrix.trace_transpose,
+    Matrix.trace_mul_comm, reducedLeftOfMatrix]
+
+/-- Partial trace over the right factor `B` of `pureDensityOfMatrix M` is `M * Mᴴ`. -/
+theorem partialTraceRight_pureDensityOfMatrix {A B : Type*} [Fintype B]
+    (M : Matrix A B ℂ) : partialTraceRight (pureDensityOfMatrix M) = reducedLeftOfMatrix M := by
+  ext i₁ i₂
+  simp [partialTraceRight, pureDensityOfMatrix, reducedLeftOfMatrix, vecMulVec_apply,
+    Matrix.mul_apply, Matrix.conjTranspose_apply]
+
+/-- Partial trace over the left factor `A` of `pureDensityOfMatrix M` is `Mᵀ * (Mᵀ)ᴴ`. -/
+theorem partialTraceLeft_pureDensityOfMatrix {A B : Type*} [Fintype A]
+    (M : Matrix A B ℂ) : partialTraceLeft (pureDensityOfMatrix M) = reducedRightOfMatrix M := by
+  ext j₁ j₂
+  simp [partialTraceLeft, pureDensityOfMatrix, reducedRightOfMatrix, vecMulVec_apply,
+    Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply]
+
+/-- A bipartite coefficient matrix `M` represents a product state iff it is an outer product
+`vecMulVec u v`. -/
+def IsProductMatrix {A B : Type*} (M : Matrix A B ℂ) : Prop :=
+  ∃ (u : A → ℂ) (v : B → ℂ), M = vecMulVec u v
+
+/-- A nonzero bipartite coefficient matrix is a product matrix iff its rank is one. -/
+theorem isProductMatrix_iff_rank_eq_one {A B : Type*} [Fintype A] [Fintype B]
+    [DecidableEq B] {M : Matrix A B ℂ} (hM : M ≠ 0) :
+    IsProductMatrix M ↔ M.rank = 1 := by
+  obtain ⟨i, j, hij⟩ : ∃ i j, M i j ≠ 0 := by
+    by_contra! h
+    exact hM (Matrix.ext h)
+  let S := Submodule.span ℂ (Set.range M.col)
+  have mem (k : B) : M.col k ∈ S := Submodule.subset_span ⟨k, rfl⟩
+  have nonzero : M.col j ≠ 0 := fun h => hij (congrFun h i)
+  constructor
+  · rintro ⟨u, v, rfl⟩
+    have bound : (vecMulVec u v).rank ≤ 1 := rank_vecMulVec_le u v
+    have pos : 0 < (vecMulVec u v).rank := by
+      rw [rank_eq_finrank_span_cols]
+      exact Module.finrank_pos_iff_exists_ne_zero.mpr
+        ⟨⟨_, mem j⟩, fun h => nonzero (congrArg Subtype.val h)⟩
+    omega
+  · intro hr
+    have hs : Module.finrank ℂ S = 1 := M.rank_eq_finrank_span_cols.symm.trans hr
+    have span := eq_span_singleton_of_mem_of_finrank_eq_one hs (mem j) nonzero
+    have multiple (k : B) : ∃ c : ℂ, c • M.col j = M.col k := by
+      apply Submodule.mem_span_singleton.mp
+      rw [← span]
+      exact mem k
+    choose v hv using multiple
+    refine ⟨M.col j, v, ?_⟩
+    ext i' k
+    simpa [vecMulVec, mul_comm] using (congrFun (hv k) i').symm
+
+end MatrixBipartite
 
 variable {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
 
@@ -85,6 +193,45 @@ theorem product_iff_schmidt_one {ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)} (hψ : �
 def reducedLeft (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) : Matrix a a ℂ :=
   coefficients ψ * (coefficients ψ)ᴴ
 
+/-- Joint pure-state density matrix `|ψ⟩⟨ψ|` on `a × b` associated with a bipartite tensor `ψ`. -/
+def pureDensity (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) : Matrix (a × b) (a × b) ℂ :=
+  pureDensityOfMatrix (coefficients ψ)
+
+/-- Partial trace of the vector projector over the first standard basis:
+`ρ_B = Tr_A(|ψ⟩⟨ψ|) = Cᵀ (Cᵀ)ᴴ = (Cᴴ C)ᵀ`. -/
+def reducedRight (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) : Matrix b b ℂ :=
+  reducedRightOfMatrix (coefficients ψ)
+
+omit [DecidableEq b] in
+/-- A bipartite tensor is a product state iff its coefficient matrix is a product matrix. -/
+theorem isProduct_iff_isProductMatrix (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    IsProduct ψ ↔ IsProductMatrix (coefficients ψ) := by
+  constructor
+  · rintro ⟨u, v, rfl⟩
+    exact ⟨u, v, coefficients_tmul u v⟩
+  · rintro ⟨u, v, h⟩
+    exact ⟨u, v, coefficients.injective (h.trans (coefficients_tmul u v).symm)⟩
+
+/-- `reducedRight ψ` equals the transpose of `(coefficients ψ)ᴴ * coefficients ψ`. -/
+theorem reducedRight_eq_conjTranspose_mul_self_transpose (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    reducedRight ψ = ((coefficients ψ)ᴴ * coefficients ψ)ᵀ :=
+  reducedRightOfMatrix_eq_conjTranspose_mul_self_transpose (coefficients ψ)
+
+/-- Tracing out `b` from `pureDensity ψ` recovers `reducedLeft ψ`. -/
+theorem partialTraceRight_pureDensity (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    partialTraceRight (pureDensity ψ) = reducedLeft ψ :=
+  partialTraceRight_pureDensityOfMatrix (coefficients ψ)
+
+/-- Tracing out `a` from `pureDensity ψ` recovers `reducedRight ψ`. -/
+theorem partialTraceLeft_pureDensity (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    partialTraceLeft (pureDensity ψ) = reducedRight ψ :=
+  partialTraceLeft_pureDensityOfMatrix (coefficients ψ)
+
+/-- `reducedRight ψ` is positive semidefinite for every bipartite vector `ψ`. -/
+theorem reducedRight_posSemidef (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    (reducedRight ψ).PosSemidef :=
+  reducedRightOfMatrix_posSemidef (coefficients ψ)
+
 set_option backward.isDefEq.respectTransparency false in
 omit [DecidableEq b] in
 /-- The trace of the reduction is the squared norm in the tensor product basis. -/
@@ -96,6 +243,23 @@ theorem reduced_trace (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
   rw (config := { transparency := .default }) [reducedLeft, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [Matrix.conjTranspose_apply, Complex.star_def, Complex.mul_conj]
+
+/-- The trace of `reducedRight ψ` equals the squared norm of `ψ` in the product basis. -/
+theorem reducedRight_trace (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    (reducedRight ψ).trace = ∑ i, ∑ j, (Complex.normSq (coefficients ψ i j) : ℂ) :=
+  (reducedRightOfMatrix_trace (coefficients ψ)).trans (reduced_trace ψ)
+
+/-- The matrix rank of `reducedRight ψ` equals `schmidtRank ψ`. -/
+theorem reducedRight_rank_eq_schmidtRank (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    (reducedRight ψ).rank = schmidtRank ψ := by
+  rw [reducedRight, reducedRightOfMatrix, Matrix.rank_self_mul_conjTranspose,
+    Matrix.rank_transpose, schmidtRank]
+
+/-- Left and right reduced density matrices have identical support rank (`rank ρ_A = rank ρ_B`). -/
+theorem reducedLeft_rank_eq_reducedRight_rank (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    (reducedLeft ψ).rank = (reducedRight ψ).rank := by
+  rw [reducedLeft, Matrix.rank_self_mul_conjTranspose, reducedRight_rank_eq_schmidtRank,
+    schmidtRank]
 
 omit [DecidableEq b] in
 /-- A normalized wavefunction reduces to a positive, trace-one state. Its support
@@ -295,9 +459,27 @@ end
 
 end Unification.Quantum
 
+#print axioms Unification.Quantum.pureDensityOfMatrix_apply
+#print axioms Unification.Quantum.pureDensityOfMatrix_posSemidef
+#print axioms Unification.Quantum.reducedLeftOfMatrix_posSemidef
+#print axioms Unification.Quantum.reducedRightOfMatrix_posSemidef
+#print axioms Unification.Quantum.reducedRightOfMatrix_eq_conjTranspose_mul_self_transpose
+#print axioms Unification.Quantum.pureDensityOfMatrix_trace
+#print axioms Unification.Quantum.reducedRightOfMatrix_trace
+#print axioms Unification.Quantum.partialTraceRight_pureDensityOfMatrix
+#print axioms Unification.Quantum.partialTraceLeft_pureDensityOfMatrix
+#print axioms Unification.Quantum.isProductMatrix_iff_rank_eq_one
 #print axioms Unification.Quantum.coefficients_tmul
 #print axioms Unification.Quantum.product_iff_schmidt_one
+#print axioms Unification.Quantum.isProduct_iff_isProductMatrix
+#print axioms Unification.Quantum.reducedRight_eq_conjTranspose_mul_self_transpose
+#print axioms Unification.Quantum.partialTraceRight_pureDensity
+#print axioms Unification.Quantum.partialTraceLeft_pureDensity
+#print axioms Unification.Quantum.reducedRight_posSemidef
 #print axioms Unification.Quantum.reduced_trace
+#print axioms Unification.Quantum.reducedRight_trace
+#print axioms Unification.Quantum.reducedRight_rank_eq_schmidtRank
+#print axioms Unification.Quantum.reducedLeft_rank_eq_reducedRight_rank
 #print axioms Unification.Quantum.reduced_pure_iff_product
 #print axioms Unification.Quantum.reduced_projector_iff_product
 #print axioms Unification.Quantum.tripleCoefficients_tmul

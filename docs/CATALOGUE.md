@@ -2,17 +2,17 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **656 files**, **16,250 theorems and lemmas**, **367,258 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **656 files**, **16,294 theorems and lemmas**, **367,570 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 440 files, 12,116 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 440 files, 12,159 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 556 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (440 files, 12,116 theorems/lemmas, 273,665 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (440 files, 12,159 theorems/lemmas, 273,977 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -174,7 +174,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ConvexIntegration/InverseDivergence.lean`](../lean/mathlib/Unification/ConvexIntegration/InverseDivergence.lean) (96 theorems) — CI5: the inverse divergence on trigonometric polynomials — Blueprint item CI5 of `turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`.
 - [`ConvexIntegration/Mollify.lean`](../lean/mathlib/Unification/ConvexIntegration/Mollify.lean) (17 theorems) — Mollification on Euclidean space — Bridges: * Constantin, E and Titi, *Onsager's conjecture on the energy conservation for solutions of Euler's equation*, Comm. Math. Phys. 165 (1994).
 - [`ConvexIntegration/OneStep.lean`](../lean/mathlib/Unification/ConvexIntegration/OneStep.lean) (111 theorems) — CI7: one convex-integration step — Blueprint item **CI7** of `turbulence-ninefourths/docs/CONVEX_INTEGRATION_BLUEPRINT.md`.
-- [`Correspondence.lean`](../lean/mathlib/Unification/Correspondence.lean) (65 theorems) — One correspondence: the ideal matrix fluid is a quantum system; viscosity decoheres it — Referee point (a): "The next theorem should connect the evolving physical state to ρ, interventions and records to...
+- [`Correspondence.lean`](../lean/mathlib/Unification/Correspondence.lean) (66 theorems) — One correspondence: the ideal matrix fluid is a quantum system; viscosity decoheres it — Referee point (a): "The next theorem should connect the evolving physical state to ρ, interventions and records to...
 - [`CosmicWebAlphabet.lean`](../lean/mathlib/Unification/CosmicWebAlphabet.lean) (53 theorems) — The Cosmic Web Morphology Alphabet and Sign-Flip Ensemble Symmetry — This module formalizes the finite morphology alphabet of the cosmic web (Zel'dovich 1970; Doroshkevich 1970; Hahn et al.
 - [`CosmologicalDelta.lean`](../lean/mathlib/Unification/CosmologicalDelta.lean) (15 theorems) — Matter-fraction identities, growth comparison, and logarithmic slope bounds — For positive `a, Ωm₀` and `0 ≤ ε < 3(1 − Ωm₀)`, the model matter fractions have ratio `1 - ε/3`.
 - [`Cosmology.lean`](../lean/mathlib/Unification/Cosmology.lean) (72 theorems) — Cosmological Horizons, Gibbons–Hawking Landauer Saturation, Emergent Λ, and a Holographic Reynolds Cap — This module formalizes the cosmological dual of `Unification.BlackHole` and the homogeneous FLRW...
@@ -218,7 +218,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Engine/Performativity.lean`](../lean/mathlib/Unification/Engine/Performativity.lean) (20 theorems) — Camera vs. engine: performativity, equilibrium selection, and identification failure — Donald MacKenzie (2006), *An Engine, Not a Camera*, MIT Press (DOI `10.7551/mitpress/9780262134606.001.0001`); Donald...
 - [`Engine/PublicPrediction.lean`](../lean/mathlib/Unification/Engine/PublicPrediction.lean) (12 theorems) — Public prediction under individual reaction — Grunberg and Modigliani (1954), "The Predictability of Social Events," *Journal of Political Economy* **62**(6), 465–478 (DOI `10.1086/257604`), and Herbert A.
 - [`EntanglementEquilibrium.lean`](../lean/mathlib/Unification/EntanglementEquilibrium.lean) (38 theorems) — Entanglement equilibrium (Jacobson 2016) — Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument (T. Jacobson, Phys. Rev. Lett.
-- [`EntanglementSharedStructure.lean`](../lean/mathlib/Unification/EntanglementSharedStructure.lean) (69 theorems) — Entanglement as Shared High-Dimensional Structure (Cut-Relativity, Registration Fragility, and Goldilocks Coupling) — Formalizes entanglement as shared high-dimensional structure: - Whether a fixed state is...
+- [`EntanglementSharedStructure.lean`](../lean/mathlib/Unification/EntanglementSharedStructure.lean) (76 theorems) — Entanglement as Shared High-Dimensional Structure (Cut-Relativity, Registration Fragility, and Goldilocks Coupling) — Formalizes entanglement as shared high-dimensional structure: - Whether a fixed state is...
 - [`EntropyCertificate.lean`](../lean/mathlib/Unification/EntropyCertificate.lean) (33 theorems) — The integer certificate for the conditional converse — A step of a dynamics is recorded as a table of natural-number masses `n a z`: `a` is a finite past word, `z` the next joint label, `n a z` the mass of the...
 - [`EntropyCertificateFeedback.lean`](../lean/mathlib/Unification/EntropyCertificateFeedback.lean) (4 theorems) — Conditional entropy of a count table — Normalization requires positive total mass. For `u > 0`, joint entropy minus row entropy is at least `(r : ℝ) / u` bits exactly when the integer certificate holds.
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
@@ -261,7 +261,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (48 theorems) — Static-offset spin echoes, single-qubit dephasing, and multiple-quantum coherence order — This module studies ideal static-offset refocusing, finite random phases, a qubit dephasing channel, and coherence...
 - [`MasonRecords.lean`](../lean/mathlib/Unification/MasonRecords.lean) (29 theorems) — Radical bounds — Radical degree has sharp exponent one for polynomial abc in characteristic zero. For each real `e ≤ 1`, no `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime integers with `a + b = c`.
 - [`MeasuredSpacetime.lean`](../lean/mathlib/Unification/MeasuredSpacetime.lean) (31 theorems) — Thermodynamics of measurement — Jacobson (1995) calls the local-Rindler argument the thermodynamics of spacetime.
-- [`MeasurementAsErasure.lean`](../lean/mathlib/Unification/MeasurementAsErasure.lean) (98 theorems) — Measurement as Erasure (Finite-Dimensional Block-Diagonalisation Cut) — Formalizes finite-dimensional quantum measurement as block-diagonalisation erasure at a cut...
+- [`MeasurementAsErasure.lean`](../lean/mathlib/Unification/MeasurementAsErasure.lean) (99 theorems) — Measurement as Erasure (Finite-Dimensional Block-Diagonalisation Cut) — Formalizes finite-dimensional quantum measurement as block-diagonalisation erasure at a cut...
 - [`MeasurementCentre.lean`](../lean/mathlib/Unification/MeasurementCentre.lean) (78 theorems) — What measurement is, as matrix math — Reading (Ian Todd, 4 Dec 2026: "Which tells you something about what measurement *is* in terms of high and variably dimensional matrix math").
 - [`MeshBridge.lean`](../lean/mathlib/Unification/MeshBridge.lean) (71 theorems) — 3-Space Mesh Packing Law and the Kolmogorov Turbulence Bridge — This module connects Quentin F.
 - [`Metatime.lean`](../lean/mathlib/Unification/Metatime.lean) (24 theorems) — Change and Intrinsic Arrow Upstream of Records (Metatime) — A completed write has an integer index. The real argument of a trajectory labels its states before any writes are counted.
@@ -299,7 +299,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OrbitStability.lean`](../lean/mathlib/Unification/OrbitStability.lean) (22 theorems) — Orbital stability of a Gauss-law force, by dimension — In `d` spatial dimensions the field of a point source falls off as `r ^ (1 - d)` by Gauss's law, which gives an attractive central force...
 - [`OrderFinding.lean`](../lean/mathlib/Unification/OrderFinding.lean) (26 theorems) — Order finding in the clock-and-shift algebra — This module formalises order finding as an operation on the clock-and-shift algebra, together with its cost.
 - [`OrderParameter.lean`](../lean/mathlib/Unification/OrderParameter.lean) (5 theorems) — The Kuramoto order parameter — Reading. The order parameter measures how much of the population keeps one shared clock. At `r = 1` the phases give one shared clock record.
-- [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (90 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
+- [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (95 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
 - [`PeriodicWaveComparison.lean`](../lean/mathlib/Unification/PeriodicWaveComparison.lean) (8 theorems) — Traveling waves on a ring of circumference (2π) — At speed one, signed Fourier mode `m` has temporal angular frequency `-m` and returns after a traversal.
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
 - [`PhaseSlipPeriod.lean`](../lean/mathlib/Unification/PhaseSlipPeriod.lean) (7 theorems) — The phase-slip period — In the positive-drift regime of the Adler phase equation, the time per unit phase is the reciprocal phase velocity. Integrating it over a full turn gives the slip period.
@@ -338,8 +338,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`QuadraticMinimal.lean`](../lean/mathlib/Unification/QuadraticMinimal.lean) (20 theorems) — Minimal Quadratic Order for Translation-Equivariant Inter-Shell Energy Transfer (F1) — This module formalizes the conditional minimality theorem (F1) on an arbitrary finite Fourier truncation...
 - [`Quantum/Dynamics.lean`](../lean/mathlib/Unification/Quantum/Dynamics.lean) (20 theorems) — Finite torus quantisation and matrix dynamics — We use the finite clock and cyclic shift of the Zeitlin torus as the chosen model. Their matrix entries determine the commutator.
 - [`Quantum/Effects.lean`](../lean/mathlib/Unification/Quantum/Effects.lean) (9 theorems) — Busch's finite-dimensional effect theorem. The probability is defined only on the order interval between zero and the identity. Its range supplies nonnegativity.
-- [`Quantum/Entanglement.lean`](../lean/mathlib/Unification/Quantum/Entanglement.lean) (11 theorems) — Entanglement across cuts — A bipartite vector has a coefficient matrix in the product basis. Its left reduced density matrix is the Gram matrix of the coefficient rows.
-- [`Quantum/PartialTrace.lean`](../lean/mathlib/Unification/Quantum/PartialTrace.lean) (4 theorems) — Partial traces of finite bipartite matrices — Tracing out either factor preserves the trace and positive semidefiniteness.
+- [`Quantum/Entanglement.lean`](../lean/mathlib/Unification/Quantum/Entanglement.lean) (29 theorems) — Entanglement across cuts — A bipartite vector has a coefficient matrix in the product basis. Its left reduced density matrix is the Gram matrix of the coefficient rows.
+- [`Quantum/PartialTrace.lean`](../lean/mathlib/Unification/Quantum/PartialTrace.lean) (15 theorems) — Partial traces, purity, and Rényi-2 entropy of finite complex matrices — Tracing out either factor of a finite bipartite matrix preserves trace and positive semidefiniteness.
 - [`Quantum/Preparation.lean`](../lean/mathlib/Unification/Quantum/Preparation.lean) (5 theorems) — A preparation from H1. On a finite complex slice space with its given inner product, choose the squared separating-test operator and normalize it by its trace. H1 supplies the nonzero denominator.
 - [`Quantum/Records.lean`](../lean/mathlib/Unification/Quantum/Records.lean) (13 theorems) — Polynomial records of the clock torus — The variables are complex entries of a finite labelled family of matrices. The polynomials are ordinary complex polynomials in those entries.
 - [`Quantum/Scale.lean`](../lean/mathlib/Unification/Quantum/Scale.lean) (3 theorems) — The matrix side that fits a K41 record — We can choose the side of the Weyl truncation to equal the largest matrix side admitted by the library's record restriction.
@@ -544,7 +544,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,980 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,980 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -573,7 +573,7 @@ Root import files, central audit, and metadata scripts. (47 files, 555 theorems/
 - [`NeuroImaging/Bloch.lean`](../lean/mathlib/NeuroImaging/Bloch.lean) (22 theorems) — Bloch Equations, Rotating Frame, RF Pulses, and the Ernst Angle — Standard MRI spin-ensemble dynamics: * Lab-frame and rotating-frame Bloch differential equations with longitudinal relaxation `T₁` and...
 - [`NeuroImaging/Echo.lean`](../lean/mathlib/NeuroImaging/Echo.lean) (19 theorems) — Free Induction Decay, Spin Echoes, CPMG, and Irreversible Dephasing — Standard NMR/MRI echo physics: * Finite spin ensembles (`SpinEnsemble`) with normalised isochromat weights and static off-resonance...
 - [`NeuroImaging/KSpace.lean`](../lean/mathlib/NeuroImaging/KSpace.lean) (20 theorems) — Spatial Encoding Gradients, k-Space, Nyquist Aliasing, Partial Fourier, and SNR — Standard MRI spatial encoding and Fourier reconstruction: * Linear field gradients and k-space trajectories `k(t) = γ ∫ G dt`...
-- [`NeuroImaging/Ontology.lean`](../lean/mathlib/NeuroImaging/Ontology.lean) (25 theorems) — Shared Whole–Record Ontology for NeuroImaging — This module establishes the whole–record ontology used across `NeuroImaging`, reusing the repository's existing formalizations of quantum states...
+- [`NeuroImaging/Ontology.lean`](../lean/mathlib/NeuroImaging/Ontology.lean) (26 theorems) — Shared Whole–Record Ontology for NeuroImaging — This module establishes the whole–record ontology used across `NeuroImaging`, reusing the repository's existing formalizations of quantum states...
 - [`NeuroImaging/Radiology/Artifacts.lean`](../lean/mathlib/NeuroImaging/Radiology/Artifacts.lean) (6 theorems) — MRI Artifacts: Chemical Shift Displacement, EPI Susceptibility Distortion, Gibbs Ringing, and Motion — Formalisation of the principal neuroradiology image artifacts on top of `NeuroImaging.KSpace`: *...
 - [`NeuroImaging/Radiology/Audit.lean`](../lean/mathlib/NeuroImaging/Radiology/Audit.lean) (9 theorems) — NeuroImaging.Radiology Golden-Vector Checks and Foundation Audit — Exact computable rational (`ℚ`) golden vectors proved by kernel reduction (`norm_num`) across all nine neuroradiology modules...
 - [`NeuroImaging/Radiology/Contrasts.lean`](../lean/mathlib/NeuroImaging/Radiology/Contrasts.lean) (20 theorems) — Clinical Brain MRI Contrasts: T1w, T2w, PD, FLAIR, STIR, DIR, and TE Optimisation — Clinical neuroimaging sequences formulated as parameter regimes of the Bloch-derived signal equations in...
