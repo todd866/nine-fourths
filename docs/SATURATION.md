@@ -1,6 +1,6 @@
 # Bandwidth Saturation: Condensation, Inference Error, and Costly Display
 
-When high-dimensional upstream structure must pass through a finite set of low-dimensional channels, bounded channels fill to capacity and any excess load is forced into whichever channel remains unbounded. The concentrated channel then looks as though it carries an irrational share of energy or value, even when every channel has equal intrinsic worth. What is happening is bandwidth saturation, not a disproportionate valuation of the condensed channel.
+When high-dimensional upstream structure of total load $N$ must pass through a finite set of low-dimensional bounded channels (combined capacity $C$) alongside an unbounded overflow channel, the bounded channels can fill to capacity and the overflow channel must carry at least $\max(0, N - C)$ (attaining $N - C$ iff every bounded channel is full). The concentrated channel then looks as though it carries an irrational share of energy or value, even when every channel has equal intrinsic worth. What is happening is bandwidth saturation, not a disproportionate valuation of the condensed channel.
 
 [`lean/mathlib/Unification/Saturation.lean`](../lean/mathlib/Unification/Saturation.lean) formalises this mechanism as a domain-neutral conservation lemma, proves the resulting inference error for a proportional-allocation observer, and develops two readings: ideal 3D Bose–Einstein condensation (conditional on named statistical-mechanics premises) and costly signalling contrasted against `Unification.Signalling.Classical` (Spence 1973; Zahavi 1975; Grafen 1990).
 
@@ -117,7 +117,7 @@ Both historical and economic readings below are explicitly **THESIS** — interp
 
 The standard signalling literature — Spence (1973), Zahavi (1975), and Grafen (1990) — **explains cost by honesty**: a display is expensive because differential marginal cost keeps low-quality senders from mimicking high-quality senders, so cost underwrites informational reliability. (As [`docs/COSTLY_SIGNALLING.md`](COSTLY_SIGNALLING.md) notes, Lachmann, Számadó & Bergstrom 2001 and Penn & Számadó 2020 sharpen this to off-path differential cost, while `Unification.Signalling.SelfOpaque` formalises sunk-cost commitment when a sender cannot read out its own future action.)
 
-**Bandwidth saturation explains cost by overflow, not by honesty.** In the saturation mechanism, the costly display carries macroscopic load simply because the cheaper low-dimensional channels are full and total upstream demand $N$ exceeds their combined capacity $C$. No differential marginal cost across quality types is required, and no strategic honesty game needs to be solved for concentration to appear.
+**Bandwidth saturation explains cost by overflow, not by honesty.** In the saturation mechanism, bounded low-dimensional channels can fill to at most their combined capacity $C$, so whenever total upstream demand $N$ exceeds $C$ conservation forces the unbounded display channel to carry at least $\max(0, N - C)$ (reaching $N - C$ iff every bounded channel is full). No differential marginal cost across quality types is required, and no strategic honesty game needs to be solved for concentration to appear.
 
 ### What Each Explains That the Other Does Not
 
