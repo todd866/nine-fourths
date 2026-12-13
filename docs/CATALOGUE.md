@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **727 files**, **16,991 theorems and lemmas**, **380,764 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **739 files**, **17,053 theorems and lemmas**, **381,792 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 511 files, 12,856 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 523 files, 12,918 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (511 files, 12,856 theorems/lemmas, 287,143 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (523 files, 12,918 theorems/lemmas, 288,170 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -247,6 +247,18 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/BandReturn.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandReturn.lean) (2 theorems) — Free returns at fixed bandwidth — Every fixed frame admits a sequence of arbitrarily late, simultaneous phase returns. This concerns free propagation of a pulse at the port.
 - [`HilbertHydrodynamics/BandTransport.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandTransport.lean) (4 theorems) — The prime-driven channel as a limit of closed bands — First enlarge and translate the occupation band, keeping the observation time fixed. Then take late times on the resulting channel.
 - [`HilbertHydrodynamics/Bath.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Bath.lean) (19 theorems) — Two limits of a prime oscillator bath — A fixed probability distribution over countably many frequencies has arbitrarily late near-returns. A different limit gives decay.
+- [`HilbertHydrodynamics/BoundaryCalibration.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryCalibration.lean) (5 theorems) — One independent population reading fixes the prime scale — In the sampled rotating frame the energy update is independent of the base prime. The inverse-frequency weighted population supplies a scale.
+- [`HilbertHydrodynamics/BoundaryCone.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryCone.lean) (5 theorems) — Recovering a finite part of a trajectory from consecutive readings — Peeling the two layers costs one sample on either side at each depth. Only the reference trajectory needs nonzero probes.
+- [`HilbertHydrodynamics/BoundaryForecast.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryForecast.lean) (7 theorems) — A fixed preparation defeats every finite prediction window — For each k, one alternative swaps two upper amplitudes and stays aligned. A second changes just one sign and preserves every initial mode energy.
+- [`HilbertHydrodynamics/BoundaryFront.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryFront.lean) (5 theorems) — First detection of an upper-mode perturbation — A difference at mode 2k+1 has a first possible arrival at tick k+1.
+- [`HilbertHydrodynamics/BoundaryGate.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryGate.lean) (3 theorems) — Two successive lower energies recover the signed neighbor, even when the sign of the first amplitude is hidden.
+- [`HilbertHydrodynamics/BoundaryLipschitz.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryLipschitz.lean) (3 theorems) — Sensitivity to the neighboring amplitude — The two-point identity avoids differentiating the gate. The constant is uniform on each bounded energy ball and is strictly less than one there.
+- [`HilbertHydrodynamics/BoundaryPrecision.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryPrecision.lean) (6 theorems) — A fixed detection floor can hide one full unit of energy forever — Keep the fundamental at one and place another unit farther up the ladder.
+- [`HilbertHydrodynamics/BoundaryReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryReadout.lean) (5 theorems) — What the fundamental energy trace determines — A complete noiseless future identifies a finite-energy ladder with active probes up to the sign at the fundamental.
+- [`HilbertHydrodynamics/BoundarySweep.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundarySweep.lean) (7 theorems) — Continuing an exact observation outside the recovered region — The window argument recovers cell j from time j onwards. To work back towards the initial state, fix the offset j - t.
+- [`HilbertHydrodynamics/BoundaryThreshold.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryThreshold.lean) (8 theorems) — A jump in a thresholded reading with a continuous underlying record — A path of preparations keeps the total and the initial observed energy fixed.
+- [`HilbertHydrodynamics/BoundaryTrace.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryTrace.lean) (7 theorems) — A single energy record at the bottom of the ladder — Cell j contains modes 2j and 2j+1. The first layer yields loAt and hiAt. The second layer couples hiAt to loAt of the next cell.
+- [`HilbertHydrodynamics/BoundaryVanishing.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryVanishing.lean) (1 theorem) — Support module.
 - [`HilbertHydrodynamics/ChainClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainClock.lean) (11 theorems) — A single reversible evolution for the prime clock and the chain — A forward tick reads the current clock. A backward tick first recovers that same clock and only then inverts the scattering.
 - [`HilbertHydrodynamics/ChainDecay.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainDecay.lean) (8 theorems) — Finite traffic through every fixed link — The same estimate works on both halves of a complete trajectory. At the cavity, a recurrent control is enough to turn finite incident traffic into eventual escape.
 - [`HilbertHydrodynamics/ChainDrift.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainDrift.lean) (7 theorems) — A bound on total traffic through the reflecting chain — The weighted sum below distinguishes direction. It is bounded by three times the conserved energy.
@@ -615,7 +627,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,008 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,009 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
