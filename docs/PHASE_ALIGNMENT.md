@@ -1,6 +1,8 @@
 # Can one comparison rule select two channels and count its own updates?
 
-A particular relaxation of a finite set of oscillators does both, with a qualification. The two-channel symmetry is generally attained only in the limit. A device with finite precision can see it earlier. Two successive exact total intensities give an event count up to an additive constant. Resolving the count becomes increasingly demanding.
+A particular relaxation of a finite set of oscillators does both. An infinite family can share its complete intensity history with just two modes. [Selective removal](#a-test-that-breaks-the-equivalence) can distinguish them.
+
+The two-channel symmetry is generally attained only in the limit. A device with finite precision can see it earlier. Two successive exact total intensities give an event count up to an additive constant. Resolving the count becomes increasingly demanding.
 
 [Lean proof](../lean/mathlib/Unification/Spine/PhaseAlignment.lean) · [Integration](../lean/mathlib/Unification/Spine.lean) · [Independent rational calculation](../checks/verify_phase_alignment.py)
 
@@ -86,6 +88,31 @@ For example, take all four sign combinations $(\pm2,\pm1)$. The following number
 
 A violation beyond known sampling and measurement errors rules out this exact rule for the experiment. Passing is only a necessary condition. Skipping events, adding an external drive or changing the update can change the test. For an isolated run, `finite_visible` shows only finitely many drops exceed any positive threshold. If each record costs at least $\epsilon$ in these units, funding $n$ successive records from the losses requires $n\epsilon\le T_0$ (`paid_events`).
 
+## What an infinite family can hide
+
+[PhaseMoments.lean](../lean/mathlib/Unification/Spine/PhaseMoments.lean) extends the update to any label set with $\sum_i x_i^2,\sum_i y_i^2<\infty$. The proof uses convergent unconditional sums of the actual pair interactions. At zero total intensity the all-zero state stays zero by convention. In this section use the original axes and write
+
+$
+A=\sum_i x_i^2,\qquad B=\sum_i y_i^2,\qquad D=\sum_i x_i y_i .
+$
+
+For $A>0$ two columns $(\sqrt A,D/\sqrt A)$ and $(0,\sqrt{B-D^2/A})$ have the same three sums. For $A=0$ use one zero column and $(0,\sqrt B)$. The mixed sum converges by $2|xy|\le x^2+y^2$. Every common linear transformation preserves equality of the three sums between two ensembles. Since $S/T$ is determined by those sums, the same two initial columns reproduce every later second moment and total intensity (`two_modes`). They need no schedule of future readings.
+
+This is a statement about the available observations. The surrogate need not be centred, and the result does not identify individual modes, their pair responses, or their full dynamics. The infinite model assumes finite total power and this particular low-rank interaction. The finite centring and sign selection argument is separate.
+
+Two more consequences hold for square-summable inputs.
+
+- Even matching only the first two total intensities suffices to fix all later totals, provided the first is positive (`forecast`). The three-reading relation gives the induction step.
+- When $D^2<AB$ and either $A\ne B$ or $D\ne0$, the exact event count above works unchanged (`count`).
+
+### A test that breaks the equivalence
+
+Take $z_n=(2^{-n},(-1/2)^n)$ for $n=0,1,\ldots$. Every oscillator is active. Now $A=B=4/3$, $D=4/5$, and $T=8/3$. The principal powers are unequal because $D\ne0$. Two fixed modes reproduce the entire passive intensity history, including the count (`infinite_witness`).
+
+Prepare that initial state afresh for each trial. Zero one named mode before the first update and measure total intensity. Muting $n$ leaves $8/3-2\cdot4^{-n}$. The first three trials predict $2/3,\ 13/6,\ 61/24$. The closest two results are $3/8$ apart. **Any two fixed predicted readings miss at least one trial by more than $\epsilon$ whenever $\epsilon<3/16$.**
+
+More generally, for $m\ge2$ trials, fewer than $m$ fixed outputs cannot cover all readings within absolute tolerance $\epsilon<\tfrac34\,4^{-(m-2)}$ (`finite_test`). This tolerance is the total permitted mismatch, including uncertainty about both prediction and observation. Independent mode access, repeatable preparation and one fixed output per action matter. A surrogate with a tunable response to each intervention has a different action set. Seeing three distinct readings could reject a two-action model. No finite collection of trials establishes infinitely many modes.
+
 ## What is lost, and who can read it?
 
 Writing $D=\det S$, the interaction gives
@@ -145,4 +172,4 @@ $$
 
 The matrix operation uses a familiar power iteration. With the modes as columns of $Z$, the update is $ZZ^\top Z/\|Z\|_F^2$. For background on raising singular values to odd powers see [Halko, Martinsson and Tropp, §4.5](https://amath.colorado.edu/faculty/martinss/Pubs/2010_HMT_random_review.pdf). [Skardal, Ott and Restrepo](https://arxiv.org/abs/1107.1511) analyse phase clustering from higher harmonics in a different oscillator model. Neither reference is evidence for the physical calibrations here.
 
-Run `python3 -B checks/verify_phase_alignment.py` from the repository root. It evaluates pair updates directly using fractions, tests 216 seeded rational updates, and checks controls including isotropy, a fixed line, alternative attenuation, six-place rounding, the mirror threshold and a conservative mixer. The four-mode count reconstructs the ratio from two intensities with an exact rational square root before taking numerical logarithms. Tests use synthetic states only. The Lean proofs cover the stated real-valued cases.
+Run `python3 -B checks/verify_phase_alignment.py` from the repository root. It evaluates pair updates directly using fractions, tests 216 seeded rational updates, and checks controls including isotropy, a fixed line, alternative attenuation, six-place rounding, the mirror threshold and a conservative mixer. For the infinite example it sums both geometric tails exactly, compares the history to the two-mode prediction and checks the removal thresholds through 16 actions. The four-mode count reconstructs the ratio from two intensities with an exact rational square root before taking numerical logarithms. Tests use synthetic states only. The Lean proofs cover the stated real-valued cases.

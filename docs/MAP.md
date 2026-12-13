@@ -139,7 +139,8 @@ flowchart TD
     RecordTree --> PhaseRecord["PhaseRecord"]
     PhaseRecord --> ChannelSelection["ChannelSelection"]
     ChannelSelection --> PhaseAlignment["PhaseAlignment"]
-    PhaseAlignment -->|Limiting measurements| Spine
+    PhaseAlignment --> PhaseMoments["PhaseMoments"]
+    PhaseMoments -->|Observable histories| Spine
     PhysicsBudget -->|Shared horizon budget| Spine
     %% Edges: into the spine
     Chain -->|"unification (Bridges 1-4)"| Spine
@@ -186,6 +187,7 @@ flowchart TD
 | [Spine/PhaseRecord](../lean/mathlib/Unification/Spine/PhaseRecord.lean) | [Two complex channels](RECORD_TREE.md#what-happens-to-phase) give a unique invariant quadratic up to scale under specified operations. Keeping the label separates the detector from a phase noise control. |
 | [Spine/ChannelSelection](../lean/mathlib/Unification/Spine/ChannelSelection.lean) | [Two intensity sums](CHANNEL_SELECTION.md) follow from a common probe family and one gain symmetry. Exact probes need unbounded range. The sharp one-sided error is determined for every positive probe count. |
 | [Spine/PhaseAlignment](../lean/mathlib/Unification/Spine/PhaseAlignment.lean) | [A finite phase comparison](PHASE_ALIGNMENT.md) selects two sums in the limit and counts updates from intensities. Mirror inputs give the same intensities. A signed detector has a sharp error threshold. |
+| [Spine/PhaseMoments](../lean/mathlib/Unification/Spine/PhaseMoments.lean) | For this interaction [two modes](PHASE_ALIGNMENT.md#what-an-infinite-family-can-hide) reproduce every total intensity of a square-summable ensemble. Selective removal can distinguish them. |
 | [PhysicsSpine](../lean/mathlib/Unification/PhysicsSpine.lean) | Combines `Spine.OscillatorMass`, `AreaCollision`, `Cosmology`, `GravityRecord`, `LowPassEnergy`, and `MeasurementCentre` to bound record capacity, relate fine and coarse entropies, prove low-pass nesting, and compare horizon exit times. |
 | [DimensionEstimateLimit](../lean/mathlib/Unification/DimensionEstimateLimit.lean) | Bounds the log–log correlation-sum slope of an `N`-point sample by `log (N²/2) / log ρ` when at least one pair is counted at the smaller radius and the radius ratio is at least `ρ > 1`. |
 

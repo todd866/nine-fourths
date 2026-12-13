@@ -147,6 +147,39 @@ def exchange():
     check(power((1,0),(1,0)) == 1 and power((1,0),(0,1)) == F(1,25), "phase control")
 
 
+def infinite_tail():
+    # Represent an irrational amplitude sqrt(w)*u by (w,u). The two
+    # directions (1,1) and (1,-1) each have a geometric series of weights.
+    def power(modes):
+        return sum(w*dot(u,u) for w,u in modes)
+
+    def update(modes):
+        t = power(modes)
+        return [(w, tuple(sum(c*dot(u,v)*v[k] for c,v in modes)/t for k in range(2)))
+                for w,u in modes]
+
+    def split(n):
+        explicit = [(F(1,4)**k, (1,(-1)**k)) for k in range(n)]
+        # Sum the complete two parity tails, with common ratio 1/16.
+        return explicit + [(F(1,4)**k/(1-F(1,16)), (1,(-1)**k)) for k in (n,n+1)]
+
+    pair = split(0)
+    many = split(16)
+    check(power(many) == F(8,3), "infinite power")
+    check(sum(w*u[0]*u[1] for w,u in many) == F(4,5), "mixed moment")
+    removals = [power(many[:n]+many[n+1:]) for n in range(16)]
+    check(removals[:3] == [F(2,3),F(13,6),F(61,24)], "mute three")
+    for m in range(2,17):
+        spacing = min(removals[k]-removals[k-1] for k in range(1,m))
+        check(spacing/2 == F(3,4)*F(1,4)**(m-2), "half spacing")
+    # The four-mode rectangle has the same principal ratio, so its
+    # intensity sequence is identical after rescaling the input power.
+    rectangle = centre([(2,1), (2,-1), (-2,1), (-2,-1)])
+    for _ in range(5):
+        check(power(many) == power(pair) == F(2,15)*energy(rectangle), "clock match")
+        many, pair, rectangle = update(many), update(pair), evolve(rectangle)
+
+
 def example():
     z = centre([(2,1), (2,-1), (-2,1), (-2,-1)])
     initial = z
@@ -188,6 +221,7 @@ def example():
 if __name__ == "__main__":
     example()
     hidden_patterns()
+    infinite_tail()
     mirror_test()
     exchange()
     rng = Random(296)

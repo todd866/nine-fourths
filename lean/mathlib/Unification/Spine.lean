@@ -1,4 +1,4 @@
-import Unification.Spine.PhaseAlignment
+import Unification.Spine.PhaseMoments
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole

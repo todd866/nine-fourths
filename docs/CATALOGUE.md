@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **662 files**, **16,479 theorems and lemmas**, **370,691 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **663 files**, **16,495 theorems and lemmas**, **371,007 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 446 files, 12,345 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 447 files, 12,361 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (446 files, 12,345 theorems/lemmas, 277,098 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (447 files, 12,361 theorems/lemmas, 277,414 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -431,6 +431,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/NetworkEnergy.lean`](../lean/mathlib/Unification/Spine/NetworkEnergy.lean) (4 theorems) — Weighted network energy — The same symmetric network and Green identity support resistance and oscillator comparisons. The original namespace is retained.
 - [`Spine/OscillatorMass.lean`](../lean/mathlib/Unification/Spine/OscillatorMass.lean) (31 theorems) — A collective gap from reciprocal mixing — A reciprocal node and link network generates paired labels and a visible gap. A reduced model couples one real channel to a family with a common diagonal response.
 - [`Spine/PhaseAlignment.lean`](../lean/mathlib/Unification/Spine/PhaseAlignment.lean) (77 theorems) — From a phase comparison to two observable sums — One event replaces each real quadrature pair by the mean of its projections on the ensemble, weighted by squared amplitude. This is a specified relaxation rule.
+- [`Spine/PhaseMoments.lean`](../lean/mathlib/Unification/Spine/PhaseMoments.lean) (16 theorems) — An exact two-mode intensity history for a square-summable ensemble — Sum the pair interactions over any index set. The three entries of the second moment matrix suffice to predict every total intensity.
 - [`Spine/PhaseRecord.lean`](../lean/mathlib/Unification/Spine/PhaseRecord.lean) (14 theorems) — Two coherent channels and an unread comparison — Two complex amplitudes supply four real intensity coordinates. A quarter turn and balanced mixing constrain the quadratic form.
 - [`Spine/RecordTree.lean`](../lean/mathlib/Unification/Spine/RecordTree.lean) (61 theorems) — Memory and the visible gap on a binary comparison tree — A binary symmetric link transmits sign with correlation q. A report is a sign and a reliability x in [0,1], with sign accuracy (1+x)/2.
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
