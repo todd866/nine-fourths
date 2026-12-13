@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **655 files**, **16,240 theorems and lemmas**, **366,314 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **656 files**, **16,291 theorems and lemmas**, **367,128 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 439 files, 12,106 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 440 files, 12,157 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (439 files, 12,106 theorems/lemmas, 272,722 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (440 files, 12,157 theorems/lemmas, 273,535 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -493,6 +493,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`WholeImpedance.lean`](../lean/mathlib/Unification/WholeImpedance.lean) (35 theorems) — Lossless Whole Impedance vs. Dissipative Effective Resistance on Finite Trees — This module addresses the objection that electrical resistance is dissipative (a record-side, paid, classical quantity) whereas...
 - [`WindingAlias.lean`](../lean/mathlib/Unification/WindingAlias.lean) (4 theorems) — Prime aliases of an integer winding matrix — For a square matrix of integer phase windings, reduction modulo `p` records the effect of the map on the `p`-torsion of a torus.
 - [`WindingGrain.lean`](../lean/mathlib/Unification/WindingGrain.lean) (7 theorems) — Continuous phase observations and the determinant of a readout — Each observation follows one integer direction in input phase space. The readout along this circuit may run at variable speed.
+- [`WindingNumbers.lean`](../lean/mathlib/Unification/WindingNumbers.lean) (51 theorems) — Winding numbers, circle oscillator maps, and integer arithmetic — Closed continuous phase paths on `ℝ` lifted from the circle `AddCircle (1 : ℝ)` have net phase displacements in the kernel of the quotient map...
 - [`WindingResolution.lean`](../lean/mathlib/Unification/WindingResolution.lean) (5 theorems) — Finite resolution of a continuous winding readout — For a real lift whose displacement in one circuit is `W`, the increments over `p` equal steps sum to `W`.
 - [`WindingVolume.lean`](../lean/mathlib/Unification/WindingVolume.lean) (3 theorems) — Volume and gain of winding readouts — The rows of a winding matrix give the gradients of the readout phases with respect to the input phases.
 - [`WriteFluctuation.lean`](../lean/mathlib/Unification/WriteFluctuation.lean) (22 theorems) — Finite write fluctuations — A forward step evolves the state at the current energy and then switches the energy at the new state.
@@ -543,7 +544,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,979 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,980 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
