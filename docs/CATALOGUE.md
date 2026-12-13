@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **664 files**, **16,633 theorems and lemmas**, **375,589 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **665 files**, **16,658 theorems and lemmas**, **375,954 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 447 files, 12,475 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 448 files, 12,500 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (447 files, 12,475 theorems/lemmas, 280,986 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (448 files, 12,500 theorems/lemmas, 281,350 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -395,6 +395,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Rivals/EntanglementSpacetime.lean`](../lean/mathlib/Unification/Rivals/EntanglementSpacetime.lean) (7 theorems) — Rival 4: Spacetime from Entanglement (Van Raamsdonk & ER = EPR) — Formalises the holographic "spacetime from entanglement" programme in its strongest published form:
 - [`Rivals/HilbertFundamentalism.lean`](../lean/mathlib/Unification/Rivals/HilbertFundamentalism.lean) (9 theorems) — Rival 1: Hilbert-Space Fundamentalism — Models selected commitments using a unitary family, a supplied bipartite basis change and a logarithmic transform of abstract correlations.
 - [`Rivals/Interface.lean`](../lean/mathlib/Unification/Rivals/Interface.lean) (1 theorem) — Common Ontological Interface and Nine-Fourths Baseline — The comparison tables pair editorial descriptions of each programme with Lean propositions and proofs.
+- [`Rivals/MyrheimMeyer.lean`](../lean/mathlib/Unification/Rivals/MyrheimMeyer.lean) (25 theorems) — Myrheim–Meyer ordering fraction and causal-set dimension counting — Formalises the **counting route** from causal-set theory to spacetime dimension via the expected ordering fraction of sprinkled points in a...
 - [`Rivals/WaveFunctionRealism.lean`](../lean/mathlib/Unification/Rivals/WaveFunctionRealism.lean) (9 theorems) — Rival 2: Wave-Function Realism — Models selected commitments using a complex function on configuration space, a potential on supplied triples and a separate family of unitary matrices.
 - [`Rivals/WolframAndTegmark.lean`](../lean/mathlib/Unification/Rivals/WolframAndTegmark.lean) (10 theorems) — Rival 7: Rewriting and relational structures — Models selected commitments through confluence of finite rewrite paths and isomorphisms of sets equipped with a binary relation.
 - [`RootNineFourths.lean`](../lean/mathlib/Unification/RootNineFourths.lean) (26 theorems) — Re-rooting `turbulent_record_exceeds_horizon` from the `9/4` Matrix Exponent — `Unification.Spine.turbulent_record_exceeds_horizon` previously took `K41RecordAdequacy`...
@@ -551,7 +552,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,987 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,988 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
