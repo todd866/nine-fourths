@@ -145,6 +145,10 @@ import Unification.OnsagerFlux
 import Unification.HilbertHydrodynamics
 import Unification.HilbertHydrodynamics.PrimeFlow
 import Unification.HilbertHydrodynamics.TriadNetwork
+import Unification.HilbertHydrodynamics.Bath
+import Unification.HilbertHydrodynamics.Encounter
+import Unification.HilbertHydrodynamics.Hidden
+import Unification.HilbertHydrodynamics.PhaseGeometry
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
