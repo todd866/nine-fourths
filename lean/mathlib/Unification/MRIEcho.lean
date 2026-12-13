@@ -571,8 +571,9 @@ theorem dephaseDensity_plusState_eq_partialRecordEcho (θ : ℝ) :
 theorem purity_dephase_plusState {γ : ℝ} (hγ : -1 ≤ γ ∧ γ ≤ 1) :
     MeasurementAsErasure.purity (dephaseDensity γ hγ EchoRecord.plusState).mat =
       (1 + γ ^ 2) / 2 := by
-  unfold MeasurementAsErasure.purity dephaseDensity dephaseMat EchoRecord.plusState
-    EchoRecord.plusMat
+  rw [MeasurementAsErasure.purity_eq_quantum,
+    Quantum.purity_of_isHermitian (dephaseDensity γ hγ EchoRecord.plusState).isHermitian]
+  unfold dephaseDensity dephaseMat EchoRecord.plusState EchoRecord.plusMat
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.of_apply, Fin.sum_univ_two,
     ↓reduceIte, Fin.reduceEq]
   simp only [Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
@@ -591,24 +592,8 @@ theorem unitary_after_dephase_plusState_ne_plusState {γ : ℝ} (hγ : -1 < γ �
   have hinv : MeasurementAsErasure.purity
       (MeasurementAsErasure.unitaryConjDensity hV₂
         (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState)).mat =
-      MeasurementAsErasure.purity (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat := by
-    unfold MeasurementAsErasure.purity MeasurementAsErasure.unitaryConjDensity
-      MeasurementAsErasure.unitaryConj
-    have hsq : V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ *
-        (V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ) =
-        V * ((dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat *
-          (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat) * Vᴴ := by
-      calc
-        V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ *
-            (V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ)
-            = V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat *
-              (Vᴴ * V) * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ := by
-              simp only [Matrix.mul_assoc]
-        _ = V * ((dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat *
-              (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat) * Vᴴ := by
-              rw [hV₂, Matrix.mul_one]
-              simp only [Matrix.mul_assoc]
-    rw [hsq, Matrix.trace_mul_cycle, ← Matrix.mul_assoc, hV₂, Matrix.one_mul]
+      MeasurementAsErasure.purity (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat :=
+    MeasurementAsErasure.purity_unitaryConj hV₂ _
   rw [hinv, purity_dephase_plusState, EchoRecord.plusState_pure] at hp
   have hsq_lt : γ ^ 2 < 1 := by nlinarith
   linarith
@@ -662,7 +647,9 @@ theorem plusState_overlap_le_of_unitary_after_dephasing {γ : ℝ} (hγ0 : 0 ≤
       have hpsd : ((A - B)ᴴ * (A - B)).PosSemidef := Matrix.posSemidef_conjTranspose_mul_self (A - B)
       have hre : 0 ≤ ((A - B)ᴴ * (A - B)).trace := hpsd.trace_nonneg
       exact (Complex.nonneg_iff.mp hre).1
-    have htrA : (A * A).trace.re = 1 := EchoRecord.plusState_pure
+    have htrA : (A * A).trace.re = 1 := by
+      rw [← Quantum.purity_of_isHermitian hA_H, ← MeasurementAsErasure.purity_eq_quantum]
+      exact EchoRecord.plusState_pure
     have htrB : (B * B).trace.re = 1 := by
       have hsq : B * B = V * (A * A) * Vᴴ := by
         unfold B MeasurementAsErasure.unitaryConj
