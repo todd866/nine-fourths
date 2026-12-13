@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **705 files**, **16,818 theorems and lemmas**, **378,531 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **714 files**, **16,881 theorems and lemmas**, **379,492 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 489 files, 12,683 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 498 files, 12,746 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (489 files, 12,683 theorems/lemmas, 284,912 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (498 files, 12,746 theorems/lemmas, 285,872 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -247,6 +247,14 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/BandReturn.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandReturn.lean) (2 theorems) — Free returns at fixed bandwidth — Every fixed frame admits a sequence of arbitrarily late, simultaneous phase returns. This concerns free propagation of a pulse at the port.
 - [`HilbertHydrodynamics/BandTransport.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandTransport.lean) (4 theorems) — The prime-driven channel as a limit of closed bands — First enlarge and translate the occupation band, keeping the observation time fixed. Then take late times on the resulting channel.
 - [`HilbertHydrodynamics/Bath.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Bath.lean) (19 theorems) — Two limits of a prime oscillator bath — A fixed probability distribution over countably many frequencies has arbitrarily late near-returns. A different limit gives decay.
+- [`HilbertHydrodynamics/ChainClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainClock.lean) (11 theorems) — A single reversible evolution for the prime clock and the chain — A forward tick reads the current clock. A backward tick first recovers that same clock and only then inverts the scattering.
+- [`HilbertHydrodynamics/ChainDecay.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainDecay.lean) (8 theorems) — Finite traffic through every fixed link — The same estimate works on both halves of a complete trajectory. At the cavity, a recurrent control is enough to turn finite incident traffic into eventual escape.
+- [`HilbertHydrodynamics/ChainDrift.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainDrift.lean) (7 theorems) — A bound on total traffic through the reflecting chain — The weighted sum below distinguishes direction. It is bounded by three times the conserved energy.
+- [`HilbertHydrodynamics/ChainEstimate.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainEstimate.lean) (5 theorems) — A weighted estimate for one scattering site — The two directions carry complementary weights. Propagation down the outgoing channel and up the incoming channel lowers the weighted sum.
+- [`HilbertHydrodynamics/ChainInterference.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainInterference.lean) (1 theorem) — The phase of the first echo changes the cavity reading — With positive real reflection strength and the same nonzero port mixer at each tick, phase one gives the strongest destructive interference.
+- [`HilbertHydrodynamics/ChainOccupation.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainOccupation.lean) (15 theorems) — All occupation levels from two onwards — Choose one tick of prime two. Place the cavity at label 2, the outward stream at labels 3,5,... and the inward stream at 4,6,...
+- [`HilbertHydrodynamics/ChainStep.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainStep.lean) (7 theorems) — Reversible propagation with a reflector at every depth — Pack the cavity and two streams into pairs of amplitudes incident on the same vertex. Mix locally and unpack along the opposite directions.
+- [`HilbertHydrodynamics/ChainTail.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ChainTail.lean) (1 theorem) — Vanishing weighted mass — Local escape and a uniform bound on total mass suffice for every nonnegative weight that tends to zero.
 - [`HilbertHydrodynamics/ContinuityObstruction.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ContinuityObstruction.lean) (6 theorems) — The completion used for the energy norm does not support a jointly continuous raw triad interaction. A fixed filtered energy flux can nevertheless have a limit. The two questions have different quantifiers.
 - [`HilbertHydrodynamics/CycleVariation.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/CycleVariation.lean) (5 theorems) — Variation during logarithmic similarity cycles — The scalar interface is designed for X = squared velocity gradient norm and f = velocity time derivative norm.
 - [`HilbertHydrodynamics/DelayReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/DelayReadout.lean) (10 theorems) — Two intensities on a calibrated orbit — The detector receives a present intensity and one earlier reading from a known displacement. No quadrature or future sample is an input.
@@ -273,6 +281,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/PrimeSampling.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeSampling.lean) (3 theorems) — A common sampling interval for prime oscillators — A whole turn of any one reference prime separates the complex phases of all the primes. The reference itself samples to one.
 - [`HilbertHydrodynamics/PrimeSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeSpine.lean) (8 theorems) — Compare the prime readout with the capstone's own exterior acceleration — Use the source mass and the derived coupling of the same WeakFieldLimit.
 - [`HilbertHydrodynamics/ReferenceRecord.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ReferenceRecord.lean) (11 theorems) — A phase reference supplies the distinction lost by homogeneous quadratic measurements. Each coordinate uses a unit spinor. The inverse reads a ratio of two entries of its exact two-channel density matrix.
+- [`HilbertHydrodynamics/ReflectingChain.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ReflectingChain.lean) (8 theorems) — Transport to large occupation labels in one fixed reversible system — Every fixed finite cut loses its energy at late times in either direction. The ordinary squared norm of the chain tends to zero too.
 - [`HilbertHydrodynamics/ResonantBath.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ResonantBath.lean) (8 theorems) — Recurrent prime control and a locally decaying reversible whole — Sampling at a full period of r leaves each resonant port's free phase equal to one. A doubly infinite channel carries information past the cut.
 - [`HilbertHydrodynamics/ResonantGate.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ResonantGate.lean) (7 theorems) — Lossless scattering controlled by a complex reading — The detector value z controls a two-port interaction. Both ports have the same bare frequency. The last result explains that restriction.
 - [`HilbertHydrodynamics/ResonantPorts.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ResonantPorts.lean) (5 theorems) — The two halves of a lossless channel — Both streams belong to the initial state. Each step removes the head of the incoming stream and prepends one output to the outgoing stream.
@@ -593,7 +602,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,006 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,007 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

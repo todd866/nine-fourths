@@ -165,6 +165,7 @@ import Unification.HilbertHydrodynamics.OrbitReadout
 import Unification.HilbertHydrodynamics.ResonantBath
 import Unification.HilbertHydrodynamics.HiddenArrival
 import Unification.HilbertHydrodynamics.BandTransport
+import Unification.HilbertHydrodynamics.ReflectingChain
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
