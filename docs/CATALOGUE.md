@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **754 files**, **17,292 theorems and lemmas**, **386,351 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **755 files**, **17,296 theorems and lemmas**, **386,420 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 537 files, 13,134 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 538 files, 13,138 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (537 files, 13,134 theorems/lemmas, 291,718 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (538 files, 13,138 theorems/lemmas, 291,786 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -321,6 +321,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/ResonantGate.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ResonantGate.lean) (7 theorems) — Lossless scattering controlled by a complex reading — The detector value z controls a two-port interaction. Both ports have the same bare frequency. The last result explains that restriction.
 - [`HilbertHydrodynamics/ResonantPorts.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ResonantPorts.lean) (5 theorems) — The two halves of a lossless channel — Both streams belong to the initial state. Each step removes the head of the incoming stream and prepends one output to the outgoing stream.
 - [`HilbertHydrodynamics/ScatteringLimit.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ScatteringLimit.lean) (4 theorems) — Local energy escapes along a reversible channel — A deterministic sequence of complex couplings can be arbitrarily weak for long stretches. Infinitely many crossings of one positive threshold suffice.
+- [`HilbertHydrodynamics/ShadowReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShadowReadout.lean) (4 theorems) — A fixed continuous linear shadow of the same orbit — No heat premise or evolution equation for the flow in Hinge is supplied. The conclusion applies to its code field when evaluated on this orbit.
 - [`HilbertHydrodynamics/TidalProbe.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TidalProbe.lean) (6 theorems) — A local gravitational test for phase attraction — Use the same linear probe for displacement and acceleration. The measured response is then a sum of signed squares.
 - [`HilbertHydrodynamics/TriadNetwork.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TriadNetwork.lean) (11 theorems) — Closed Fourier triads supply a balanced finite network. The edge current is the actual interference term.
 - [`HilbertHydrodynamics/TriadReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TriadReadout.lean) (5 theorems) — For a closed triad the bilinear channel transforms with the opposite translation phase to the linear channel. Conjugating one puts both channels in the same phase.
@@ -641,7 +642,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,017 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,018 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

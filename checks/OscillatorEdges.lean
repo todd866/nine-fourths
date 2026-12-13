@@ -1,0 +1,61 @@
+import Lean
+import Unification.HilbertHydrodynamics.OscillatorSpine
+
+open Lean
+namespace OscillatorAudit
+private def inProject (roots : Array Name) (modName : Name) : Bool :=
+  roots.any (·.isPrefixOf modName)
+
+private def isProjectConst (env : Environment) (roots : Array Name) (n : Name) : Bool :=
+  match env.getModuleIdxFor? n with
+  | some idx => inProject roots env.header.moduleNames[idx]!
+  | none => false
+
+private def collectProjectDeps (env : Environment) (roots : Array Name) (startExpr : Expr) :
+    NameSet := Id.run do
+  let mut visited : NameSet := {}
+  let mut queue : Array Name := #[]
+  let enqueue (n : Name) (vis : NameSet) (q : Array Name) : NameSet × Array Name :=
+    if vis.contains n then (vis, q)
+    else if isProjectConst env roots n then (vis.insert n, q.push n)
+    else (vis, q)
+  for c in startExpr.getUsedConstants do
+    (visited, queue) := enqueue c visited queue
+  let mut head := 0
+  while head < queue.size do
+    let cur := queue[head]!
+    head := head + 1
+    if let some info := env.find? cur then
+      if let some v := info.value? (allowOpaque := true) then
+        for c in v.getUsedConstants do
+          (visited, queue) := enqueue c visited queue
+      for c in info.type.getUsedConstants do
+        (visited, queue) := enqueue c visited queue
+  return visited
+
+private def checks : Array (Name × Array Name) := #[
+    (`HilbertSpine.Harmonic.seed_gap, #[`HilbertSpine.Harmonic.basis_seed, `HilbertSpine.Harmonic.orbit_gap, `HilbertSpine.Harmonic.weak_escape, `HilbertSpine.Harmonic.projection_decay, `Unification.BitFromIt.FiniteLifts.tendsto_finiteTrunc, `HilbertSpine.Harmonic.pair_energy]),
+    (`HilbertSpine.Harmonic.present_record, #[`HilbertSpine.Harmonic.registrar_cut_matches, `HilbertSpine.Harmonic.same_memory, `HilbertSpine.Harmonic.orbit_pairs, `Unification.TimeFromReversibleWhole.recordAt, `Unification.AgencyClause.AgencyInterface]),
+    (`HilbertSpine.Harmonic.finite_registrar_limit, #[`HilbertSpine.Harmonic.finite_history_cut, `HilbertSpine.Harmonic.no_finite_forecast, `HilbertSpine.Harmonic.swap_arrival, `HilbertSpine.Harmonic.present_record, `HilbertSpine.Harmonic.pair_onto]),
+    (`HilbertSpine.Harmonic.calibrated_orbit, #[`HilbertSpine.Harmonic.joint_identification, `HilbertSpine.Harmonic.calibrate, `HilbertSpine.Harmonic.future_agreement, `HilbertSpine.Harmonic.diagonal_estimate, `HilbertSpine.Harmonic.pair_injective]),
+    (`HilbertSpine.Harmonic.oscillator_spine, #[`HilbertSpine.Harmonic.orbit_norm, `HilbertSpine.Harmonic.cycle_energy, `HilbertSpine.Harmonic.present_record, `HilbertSpine.Harmonic.weak_escape, `HilbertSpine.Harmonic.recover_energy, `HilbertSpine.Harmonic.population_limit, `HilbertSpine.Harmonic.orbit_gap])]
+
+private def excluded : Array Name := #[`Unification.AgencyClause.commit_costs_landauer, `Unification.AgencyClause.infinite_side_never_recurs]
+
+run_cmd do
+  let env ← getEnv
+  for (root, expected) in checks do
+    let some info := env.find? root | throwError "Missing theorem {root}"
+    let some proof := info.value? (allowOpaque := true) | throwError "Missing proof {root}"
+    let used := collectProjectDeps env #[`Unification, `Whole, `Vendor] proof
+    for target in expected do
+      unless used.contains target do
+        throwError "Missing dependency {root} -> {target}"
+    for target in excluded do
+      unless (env.find? target).isSome do
+        throwError "Missing control {target}"
+      if used.contains target then
+        throwError "Unexpected dependency {root} -> {target}"
+    logInfo m!"CHECKED {root} {expected.size} positive and {excluded.size} negative checks"
+
+end OscillatorAudit
