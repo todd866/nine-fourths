@@ -142,6 +142,7 @@ import Unification.S3ClosureGeneral
 import Unification.S3Kappa
 import Unification.TernaryS3
 import Unification.OnsagerFlux
+import Unification.HilbertHydrodynamics
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
