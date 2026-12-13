@@ -9,6 +9,11 @@ additive real counters needed to compute the scalar on arbitrary finite
 records**. This includes implementations with an unrestricted decoder.
 No order of arrivals, spatial coordinate or duration is used in the proof.
 
+[Recovery under reversible mixing](SHEAR_SELECTION.md) derives the
+blindness requirement used here from a test on the registered interaction
+of two pulses. The test only concerns undoing changes of probe labels.
+It leaves the four-counter bound for new additions intact.
+
 There are three distinct dimensions in this result.
 
 | Object | What follows |

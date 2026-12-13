@@ -17,6 +17,11 @@ complex modes, an experiment using zero, one and two copies removes
 any fixed positive definite quadratic background exactly at the density
 level. This correction has a controlled finite-resolution limit.
 
+[Recovery under reversible mixing](SHEAR_SELECTION.md) gives a second
+route. It derives agreement on all records without assuming any calibration
+product. A one-sensor control passes every balanced repeat below and fails
+when intensities are unequal.
+
 ## What the measurement assumes
 
 The [detector model](DETECTOR_SELECTION.md) combines complex linear

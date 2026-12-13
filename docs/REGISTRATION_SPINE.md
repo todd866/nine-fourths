@@ -21,6 +21,13 @@ using an unbounded equilibrium model. Matching two repeat measurements
 selects four real probe directions. A fixed confining background changes
 the raw signal, and a second difference removes it in the two-mode model.
 
+[Recovery under reversible mixing](SHEAR_SELECTION.md) derives the
+silence condition without a thermal premise. It gives a test for when
+one interaction reading suffices to undo a change of probe labels.
+The resulting reading measures relative confinement for every positive
+continuous weight with finite nonzero reference mass. A separate rule
+for multiplying weights selects Gibbs form.
+
 ## Can addition of records determine a spacetime interval?
 
 [Record geometry and thermodynamic balance](RECORD_GEOMETRY.md) develops a
@@ -327,11 +334,12 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 286 results to those 230, including 25 in Orientation,
+The integrated tree adds 340 results to those 230, including 25 in Orientation,
 55 across RecordCone, RecordTests, Composition and HorizonTests, 58
 across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
 63 in the ten modules on detector selection, prediction and overlapping
-probes, and 53 across the eight thermal modules. From the repository root run
+probes, 53 in the original eight thermal modules and 54 in the eight
+modules on reversible mixing and confinement profiles. From the repository root run
 
 ```sh
 cd lean/mathlib

@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **699 files**, **16,761 theorems and lemmas**, **374,362 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **707 files**, **16,815 theorems and lemmas**, **375,212 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 483 files, 12,627 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 491 files, 12,681 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (483 files, 12,627 theorems/lemmas, 280,768 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (491 files, 12,681 theorems/lemmas, 281,618 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -400,13 +400,21 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/RecordTests.lean`](../lean/mathlib/Unification/RegistrationSpine/RecordTests.lean) (13 theorems) — Nine single-pulse tests for a quadratic balance law — The sample family uses the four output labels of RecordCone. We identify the form which vanishes on the samples.
 - [`RegistrationSpine/Relations.lean`](../lean/mathlib/Unification/RegistrationSpine/Relations.lean) (30 theorems) — Unordered phase comparisons, recoverability, and reversible writes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/Relay.lean`](../lean/mathlib/Unification/RegistrationSpine/Relay.lean) (5 theorems) — The exact cost of a missing overlap — Give a decoder the entire labelled input table, even for infinitely many relays. Every deterministic computation of that table is allowed.
+- [`RegistrationSpine/ReversibleShear.lean`](../lean/mathlib/Unification/RegistrationSpine/ReversibleShear.lean) (9 theorems) — Repeated reversible changes of probe labels — For p(v) = 0 the substitution x ↦ x + t p(x) v has inverse t ↦ -t and its coefficients add under composition.
+- [`RegistrationSpine/ShearArray.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearArray.lean) (5 theorems) — From oscillator preparations to confinement — The phase response supplies the two algebraic laws. No channel count or phase orientation is fixed in the necessity direction.
+- [`RegistrationSpine/ShearRecall.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearRecall.lean) (10 theorems) — Undoing a substitution using only the registered interaction — The response is allowed to change. A decoder knows the substitution and the fixed partner, but receives only one scalar about the other pulse.
+- [`RegistrationSpine/ShearSelection.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearSelection.lean) (7 theorems) — A bounded interaction under reversible probe mixing forces silence — The second difference of a pair interaction measures exactly the interaction of two pulses coupled to the same missing direction.
+- [`RegistrationSpine/ShearTests.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearTests.lean) (6 theorems) — A reversible phase sensor that passes every balanced repeat test — A single sensor of total intensity loses information under the same reversible substitutions.
+- [`RegistrationSpine/ShearThermal.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearThermal.lean) (8 theorems) — Thermal confinement and registration from bounded reversible mixing — First derive the two accessible modes. In any resulting chart, the unchanged response law determines the whole calibrated Gibbs reading.
 - [`RegistrationSpine/SmallSignal.lean`](../lean/mathlib/Unification/RegistrationSpine/SmallSignal.lean) (9 theorems) — Local reversible phase response — The differential is with respect to the strength of a pair of controls. No time parameter or position enters. Only four read channels are used.
 - [`RegistrationSpine/ThermalBackground.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalBackground.lean) (13 theorems) — A confining background breaks the naive detector rule — A fixed positive quadratic background normalizes even a blind pulse.
 - [`RegistrationSpine/ThermalGaussian.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalGaussian.lean) (6 theorems) — Normalization of a coupled two-mode Gaussian — The first complex variable may be translated by a continuous function of the second.
 - [`RegistrationSpine/ThermalInterval.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalInterval.lean) (7 theorems) — The Gibbs density of a complete intensity record — Integrate on the two accessible complex probe coordinates with ordinary Lebesgue volume.
 - [`RegistrationSpine/ThermalLink.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalLink.lean) (6 theorems) — When do thermal and phase responses agree? — The dimension test tolerates a bounded multiplicative mismatch. An explicit two-mode model realizes the calibration on all complete records.
 - [`RegistrationSpine/ThermalPeak.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalPeak.lean) (7 theorems) — Finite detector windows — For the equilibrium distribution, count the probability in a small ball and divide by its volume.
+- [`RegistrationSpine/ThermalProduct.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalProduct.lean) (3 theorems) — When does a common penalty profile have Gibbs form? — Only the nonnegative half-line is sampled. Combining two contributions adds their intensities.
 - [`RegistrationSpine/ThermalSelection.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalSelection.lean) (5 theorems) — Selecting dimension by repeating one measurement — For a built intensity record r the four-copy energy at x equals the original energy at 2x.
+- [`RegistrationSpine/ThermalShape.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalShape.lean) (6 theorems) — Profile independence of the registered confinement law — One invertible linear substitution maps each complete intensity table to a balanced table. Its volume factor is independent of the profile.
 - [`RegistrationSpine/ThermalStability.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalStability.lean) (6 theorems) — Free probe directions prevent thermal normalization — A candidate record supplies the entire energy penalty on the accessible probe space. Reference volume is translation invariant.
 - [`RegistrationSpine/ThermalWork.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalWork.lean) (3 theorems) — Free energy of repeat confinement and the cost of a separate reset — Compare two equilibrium free energies at fixed temperature and the same reference volume.
 - [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.

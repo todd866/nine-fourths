@@ -1,4 +1,5 @@
-import Unification.RegistrationSpine.ThermalLink
+import Unification.RegistrationSpine.ThermalProduct
+import Unification.RegistrationSpine.ShearTests
 import Unification.RegistrationSpine.ThermalWork
 import Unification.RegistrationSpine.ProbeFamily
 import Unification.RegistrationSpine.BranchFreedom
@@ -27,6 +28,10 @@ criterion. PredictiveWidth shows this remains necessary for one scalar.
 ProbeFamily distinguishes a single record from a family of queries.
 ThermalSelection compares repeat laws for confinement and phase response.
 ThermalLink realizes the comparison and ThermalPeak treats finite resolution.
+ShearRecall derives agreement from recovery of one scalar after
+reversible relabelling. ShearTests supplies a failing oscillator.
+ThermalShape proves independence of the confinement profile and
+ThermalProduct identifies the extra composition rule for Gibbs weights.
 ThermalWork separates an equilibrium free-energy difference from a reset.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
