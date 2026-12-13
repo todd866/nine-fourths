@@ -4,27 +4,7 @@
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Change one assumption about how physics is written down: start from **a high-dimensional reversible whole that leaves a low-dimensional record**. Nothing is assumed about a universal clock, three-dimensional space, or an arrow of time up front. Yet once a finite physical memory must keep fresh records of a much larger whole, a large, coherent body of machine-checked physics follows — covering local clocks, the heat cost of erasure, quantum measurement, three spatial dimensions, gravity, turbulence, and biochemical turnover laws. Every step is checked in Lean 4 from explicit stated premises. This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
-
-## The capstone theorem
-
-The main theorem, [`Unification.Spine.emergent_spacetime`](lean/mathlib/Unification/Spine.lean), joins the library's seven core results into one machine-checked statement (full module and theorem listings live in [docs/CATALOGUE.md](docs/CATALOGUE.md); the audit of discharged and remaining premises is in [survey/SPINE_ENTRY_AUDIT.md](survey/SPINE_ENTRY_AUDIT.md)):
-
-- **The reversible whole:** no universal clock works across moving frames, a high-dimensional whole cannot be split into independent low-dimensional cuts (scaling at exponent 9/4), and it can change reversibly at zero heat cost.
-- **What stays fixed:** observables independent of local clock settings are precisely closed-loop invariants, which identify the whole up to basis change and stay conserved under reversible flow.
-- **Finite observers and steering:** keeping fresh records in finite memory forces collisions, a compressing code, and a local arrow of time whose steering advantage is bounded by mutual information, while leaving the next merge undetermined by the past record.
-- **Records and measurement:** writing clean records onto finite memory requires erasing old states at Landauer's heat floor, quantum measurement reduces to reversible coupling plus discarding the unread part, and discarding cross-cut correlations forces entropy growth.
-- **Emergent spacetime:** causal order and Lorentz symmetry hold without a global clock, bounded record maintenance uniquely selects three spatial dimensions, local horizon heat balance gives Einstein's field equation, and exported erasure heat bounds horizon area from below.
-- **Match to observation:** the framework recovers the Born rule, Bell-test entanglement bounds, black-hole and LIGO area laws, optical-clock time dilation, short-range gravity, cosmic expansion, Landauer and Szilard lab bounds, Kolmogorov turbulence scaling, and unimodal chemical and biological turnover laws.
-- **Per-pulse laws:** nested oscillator bands squeeze phase space most when they pulse together — setting the clock grain by the slowest band and paying heat per pulse — while an unread stationary whole evolves relationally at zero heat cost.
-
-Results already proved elsewhere in the library (Landauer's heat floor from finite memory, the Unruh temperature, random-walk escape bounds, Kolmogorov's 3/4 cutoff from a single bath interface, molecular-chaos correlation discard, and the 9/4 upper bound) are discharged inside the proof. What remains assumed falls into five classes:
-
-- **Measurements:** published experimental intervals entered as hypotheses, never asserted as theorems — LIGO black-hole merger masses and spins (GW150914 and GW250114), loophole-free Bell-test bounds, optical-clock speeds, short-range torsion-balance gravity bounds (52 μm to 3.0 mm), and 2014 Landauer erasure and 2010 Szilard feedback ceilings.
-- **Physics inputs:** the measured constants (Newton's, light speed, Planck's, Boltzmann's); a local patch of spacetime with a measuring field whose heat balances across its horizon; a weak-field limit; one stable circular orbit whose bookkeeping stays bounded (the number of space dimensions is left free and comes out as 3); a turbulent cascade fed from one bath; a finite memory obeying the second law; an expanding universe in balance at its horizon; and a symmetric distribution of tidal shapes for the cosmic web.
-- **Proved-but-not-formalized:** Malament's 1977 theorem that, in past- and future-distinguishing spacetimes, any bijection preserving continuous timelike curves in both directions is a homeomorphism (published mathematics not yet formalized in Lean/Mathlib).
-- **Proved externally and unrefereed:** the matrix-multiplication bilinear rank lower bound (exponent at least 9/4); the matching upper bound (at most 9/4) is proved unconditionally inside this library, while the lower bound enters from an external, unrefereed formalization separately bridged in [lean/omega-bridge](lean/omega-bridge/README.md).
-- **Conjecture:** one physical identification — that the erasure heat dissipated by a local finite-memory cut is bounded by (exported into) the heat flux across the bounding local horizon.
+This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
 
 ## One assumption, and the two nine-fourths
 
@@ -33,7 +13,7 @@ Start from a single assumption: **a high-dimensional whole leaves a low-dimensio
 **Two fields, eighty-five years apart, landed on the same exponent: $9/4$.**
 
 - **Turbulence (Kolmogorov, 1941).** Stir a fluid hard enough and eddies nest inside eddies down to the scale where viscosity smooths them out. Along each axis the flow holds roughly $\mathrm{Re}^{3/4}$ resolved cells, where $\mathrm{Re}$ is the Reynolds number; across three spatial axes that gives $(\mathrm{Re}^{3/4})^3 = \mathrm{Re}^{9/4}$ cells. [Kolmogorov's scaling](https://ufn.ru/en/articles/1968/6/b/)
-- **Matrix multiplication (2026).** Multiplying two $n \times n$ tables of numbers takes $n^3$ steps by the schoolbook method. Recent algebraic work pins the asymptotic exponent at $\omega = 9/4$ — a quarter above the $n^2$ numbers in the answer. [Status of ω](#status-of-ω)
+- **Matrix multiplication (2026).** Multiplying two $n \times n$ tables of numbers takes $n^3$ steps by the schoolbook method. Recent algebraic work pins the asymptotic exponent at $\omega = 9/4$ — a quarter above the $n^2$ numbers in the answer. [Status of $\omega$](#status-of-ω)
 
 ### Where the nine-fourths stands
 
@@ -117,7 +97,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-656 Lean files, 16,250 theorems and lemmas, 367,409 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 440 files / 12,116; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
+656 Lean files, 16,250 theorems and lemmas, 367,258 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 440 files / 12,116; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh
