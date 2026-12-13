@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **656 files**, **16,245 theorems and lemmas**, **366,315 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **657 files**, **16,268 theorems and lemmas**, **367,304 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -15,7 +15,7 @@ Generated from module docstrings across `lean/`: **656 files**, **16,245 theorem
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 555 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
-- [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
+- [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 6 files, 30 theorems/lemmas
 - [Spacetime bridge (`lean/spacetime-bridge`)](#spacetime-bridge-leanspacetime-bridge) — 6 files, 55 theorems/lemmas
 
 ## Core Lean (`lean/core`)
@@ -710,9 +710,10 @@ Links the grain squeeze to the independent Riemann hypothesis formalization. (7 
 
 ## Matrix-multiplication exponent bridge (`lean/omega-bridge`)
 
-Links the grain squeeze to the independent ω = 9/4 formalization. (5 files, 7 theorems/lemmas, 168 lines.)
+Links the grain squeeze to the independent ω = 9/4 formalization. (6 files, 30 theorems/lemmas, 1,157 lines.)
 
 - [`OmegaBridge/Audit.lean`](../lean/omega-bridge/OmegaBridge/Audit.lean) — Axiom audit module.
+- [`OmegaBridge/Discharge.lean`](../lean/omega-bridge/OmegaBridge/Discharge.lean) (23 theorems) — Discharging `RootNineFourths.ExternalOmegaNineFourths` from `openai/math` — This module constructs the nine-fourths premise `ExternalOmegaNineFourths` (with unit constant `c = 1` and threshold `n₀ = 2`) and...
 - [`OmegaBridge/GrainSqueeze.lean`](../lean/omega-bridge/OmegaBridge/GrainSqueeze.lean) (2 theorems) — Support module.
 - [`OmegaBridge/Lower.lean`](../lean/omega-bridge/OmegaBridge/Lower.lean) (3 theorems) — Support module.
 - [`OmegaBridge/Upper.lean`](../lean/omega-bridge/OmegaBridge/Upper.lean) (2 theorems) — Support module.
