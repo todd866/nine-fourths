@@ -1,7 +1,14 @@
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Topology.Instances.AddCircle.Real
 
-/-! # Integer characters and annihilators of the unit torus -/
+/-!
+# Integer characters and annihilators of the unit torus
+
+Integer characters on the finite-dimensional unit torus and their span annihilators.
+
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+-/
 
 namespace Unification.Spine.Torus
 
