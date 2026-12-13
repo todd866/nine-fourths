@@ -4,6 +4,8 @@ Start with an arbitrary set of independently weighted modes. Under the two condi
 
 The [Lean module](../lean/mathlib/Unification/Spine/ChannelSelection.lean) proves these statements for a specific measurement model. It obtains two **intensity sums**. Representing them by coherent complex amplitudes, measuring relative phase and identifying an interval with spacetime remain physical hypotheses.
 
+A [finite oscillator interaction](PHASE_ALIGNMENT.md) supplies both hypotheses in the limit for a centred ensemble with unequal principal powers. With a nonzero initial phase current, exact gain symmetry fails at every finite step, even when every pair passes a fixed tolerance test.
+
 ## Two conditions that can fail
 
 Let $K_{ij}$ be a symmetric nonnegative pair response with $K_{ii}=0$. For nonnegative intensities $x$ of finite support, assign the score

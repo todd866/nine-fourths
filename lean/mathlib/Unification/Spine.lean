@@ -1,4 +1,4 @@
-import Unification.Spine.ChannelSelection
+import Unification.Spine.PhaseAlignment
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole
@@ -183,6 +183,77 @@ theorem tree_link_bound {V Cell : Type*} [Fintype V] [DecidableEq V]
       by linarith only [e])
   rw [mul_comm (4*Real.pi)]
   exact d
+
+/-- A specified relaxation gives the two sums as a limiting readout.
+The coherent extension still requires independent symmetry and calibration
+tests. The gain parameter is free. -/
+theorem alignment_coordinates {I : Type*} [Fintype I] (z : PhaseAlignment.State I)
+    (hc : PhaseAlignment.Centred z) (hn : ¬ PhaseAlignment.Balanced z)
+    (g : ℝ) (hg : 1 < g) :
+    ∃ (D : ChannelSelection.Kernel I) (G : ChannelSelection.Change D),
+      G.g G.a = g ∧
+      (∀ i j, Tendsto (fun n => PhaseAlignment.response (PhaseAlignment.run z n) i j)
+        atTop (𝓝 (D.K i j))) ∧
+      (∀ s x, ChannelSelection.power D s x =
+        ChannelSelection.total s (ChannelSelection.left G) x *
+        ChannelSelection.total s (ChannelSelection.right G) x) ∧
+      (∀ F : PhaseRecord.Form, (∀ v, PhaseRecord.eval F (PhaseRecord.quarter v) =
+          PhaseRecord.eval F v) →
+        (∀ v, PhaseRecord.eval F (PhaseRecord.mix v) = PhaseRecord.eval F v) →
+        (∀ s : Finset I, PhaseRecord.eval F (ChannelSelection.diagonal G s (fun _ => 1)) =
+          4 * ChannelSelection.power D s (fun _ => 1)) →
+        ∀ v, PhaseRecord.eval F v = PhaseRecord.det v) := by
+  obtain ⟨w,_,_,_,lim,⟨p⟩,gs⟩ := PhaseAlignment.selection z hc hn
+  obtain ⟨G,eq⟩ := gs g hg
+  exact ⟨_,G,eq,lim,ChannelSelection.compressed G (ChannelSelection.four_point p),
+    ChannelSelection.coherent_extension G p⟩
+
+/-- If the two principal power fractions are taken as the two report
+probabilities, then the same resolution test caps the intensity released
+in one update and limits tolerance to readout error over any finite
+window. The identification of a gap with mass, the temperature and
+the heat budget remain separate hypotheses. -/
+theorem alignment_resolution {V Cell I : Type*} [Fintype V] [DecidableEq V] [Fintype I]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    (hw : 0 < OscillatorMass.weight N (fun _ => 1))
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    (z : PhaseAlignment.State I) (hd : PhaseAlignment.d z = 0)
+    (hb : 0 < PhaseAlignment.b z) (gt : PhaseAlignment.b z < PhaseAlignment.a z)
+    (L : RecordTree.Link) (calibration : L = PhaseAlignment.powerLink z hb gt)
+    (n : ℕ) (reg : Registration.Registrar Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi * |RecordTree.leftGain L n-RecordTree.rightGain L n|))
+    (budget : reg.recordHeat flow.record ≤ |RecordTree.leftGain L n-RecordTree.rightGain L n| / 2) :
+    (1 + flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi)) *
+      (PhaseAlignment.energy z - PhaseAlignment.energy (PhaseAlignment.step z)) ≤
+      3 * PhaseAlignment.energy z / 4 ∧
+    ∀ (k : ℕ) (B : ℝ), PhaseAlignment.Resolves z (PhaseAlignment.mirror z) k B →
+      3 * (1 + flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi)) * B <
+        2 * PhaseAlignment.energy z := by
+  have bound := tree_link_bound (flow := flow) hw resolves L n reg temp budget
+  have le : flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi) ≤
+      RecordTree.localGapSq L := by
+    rw [RecordTree.first_gap]
+    exact (div_le_div_iff₀ (by positivity) (by nlinarith [L.pos,L.lt])).mpr
+      (by rw [mul_comm (L.q^2)]; exact bound)
+  have hp : 0 < PhaseAlignment.energy z := add_pos (hb.trans gt) hb
+  have nn : 0 ≤ PhaseAlignment.energy z - PhaseAlignment.energy (PhaseAlignment.step z) := by
+    rw [PhaseAlignment.loss z hp]
+    positivity
+  rw [calibration] at le
+  have release := (mul_le_mul_of_nonneg_right (add_le_add_right le 1) nn).trans_eq
+    (PhaseAlignment.gap_release z hd hb gt)
+  refine ⟨release,?_⟩
+  intro k B resolved
+  have thresh := (PhaseAlignment.mirror_threshold z hp k B).mp resolved
+  have first := PhaseAlignment.silent_cost z hp 1
+  rw [PhaseAlignment.run,PhaseAlignment.run] at first
+  have cap : 9 * B < 8 * (PhaseAlignment.energy z - PhaseAlignment.energy (PhaseAlignment.step z)) := by
+    linarith only [thresh,first,PhaseAlignment.silent_cost z hp k,PhaseAlignment.window_bound z hp k]
+  have hRe := flow.scaling.hRe
+  have pos := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  have coeff : 0 < 1 + flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi) := by
+    positivity
+  linarith only [mul_lt_mul_of_pos_left cap coeff,release]
 
 /-- The gain ratio determined by the comparison kernel bounds the
     possible target at every depth under the same physical assumptions
@@ -620,6 +691,8 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.alignment_coordinates
+#print axioms Unification.Spine.alignment_resolution
 #print axioms Unification.Spine.channel_resolution
 #print axioms Unification.Spine.phase_resolution
 #print axioms Unification.Spine.tree_obstruction
