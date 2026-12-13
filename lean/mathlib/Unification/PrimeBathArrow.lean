@@ -98,6 +98,21 @@ with cut survival energy `|a(t)|²`. When `∑ |c_p|² = 1`, the cut starts at `
      of marginal projection discards mutual information `I(A; B)`; the prime bath provides the
      continuous-time, infinite-mode spectral counterpart showing why discarded off-diagonal
      correlations average to zero (`∑ |c_p|⁴ < 1`) and wait times diverge as bath size grows.
+
+6. **Time symmetry of the cut leak** (`infCutAmp_neg`, `infCutAmp_survival_energy_even`,
+   `infCutAmp_neg_interval_cesaro_eq`, `infCutAmp_cesaro_mean_neg_interval`,
+   `whole_conserved_cut_drops_bidirectional`):
+   - The infinite-bath survival amplitude at `-t` is the complex conjugate of the amplitude at `t`
+     (real weights `|c_p|²`), hence `|a(-t)|² = |a(t)|²` and Cesàro means over `[-T,0]` and
+     `[0,T]` coincide; the Cesàro drop below `1` holds in both time directions.
+   - **THESIS:** the leak alone picks no direction.
+
+7. **Record anchoring** (`WrittenCellAt`, `primeBath_record_anchoring_corollary`):
+   - A completed write in `bridge.run t₀` (`SteadyRegistrar.writes > 0`) anchors cut time at step
+     `t₀`: elapsed cut time is monotone in steps after registration and grows unboundedly, while
+     the prime-bath leak remains symmetric in continuous time; forced erasure forbids recovering
+     the record backward even though the whole evolution is two-sided.
+   - **THESIS:** the direction is set by the record, not by the bath.
 -/
 
 namespace Unification.PrimeBathArrow
@@ -1646,6 +1661,152 @@ theorem primeBath_arrow_at_the_cut {M Cell : Type*} [Fintype M] [Nonempty M]
   arrow_at_the_cut (primeBathWhole primeStep2) (primeAlignmentCut u) m₀
     (primeAlignmentCut_richHistory u) bridge
 
+/-! ## Part 6: Time symmetry of the cut leak -/
+
+/-- The infinite-bath cut amplitude at `-t` is the complex conjugate of the amplitude at `t`
+(real weights `|c_p|²`). -/
+theorem infCutAmp_neg {c : Nat.Primes → ℂ}
+    (hc : Summable (fun p : Nat.Primes => ‖c p‖ ^ 2)) (t : ℝ) :
+    infCutAmp c (-t) = star (infCutAmp c t) := by
+  unfold infCutAmp
+  have hsum : Summable (fun p : Nat.Primes => ((‖c p‖ ^ 2 : ℝ) : ℂ) * primeMode p t) :=
+    Summable.of_norm (by simpa [norm_mul, norm_primeMode] using hc)
+  have hterm : ∀ p : Nat.Primes,
+      ((‖c p‖ ^ 2 : ℝ) : ℂ) * primeMode p (-t) =
+        star (((‖c p‖ ^ 2 : ℝ) : ℂ) * primeMode p t) := by
+    intro p
+    have hmode : star (primeMode p t) = primeMode p (-t) := by
+      rw [star_primeMode]
+      unfold primeMode
+      push_cast
+      ring
+    rw [← hmode, star_mul']
+    simp [Complex.conj_ofReal]
+  calc ∑' p : Nat.Primes, ((‖c p‖ ^ 2 : ℝ) : ℂ) * primeMode p (-t)
+      = ∑' p : Nat.Primes, star (((‖c p‖ ^ 2 : ℝ) : ℂ) * primeMode p t) := tsum_congr hterm
+    _ = star (∑' p : Nat.Primes, ((‖c p‖ ^ 2 : ℝ) : ℂ) * primeMode p t) := tsum_star.symm
+
+/-- Cut survival energy is an even function of time (in particular for real coefficient weights). -/
+theorem infCutAmp_survival_energy_even {c : Nat.Primes → ℂ}
+    (hc : Summable (fun p : Nat.Primes => ‖c p‖ ^ 2)) (t : ℝ) :
+    ‖infCutAmp c (-t)‖ ^ 2 = ‖infCutAmp c t‖ ^ 2 := by
+  rw [infCutAmp_neg hc, norm_star]
+
+lemma continuous_infCutAmp_sq_norm {c : Nat.Primes → ℂ}
+    (hc : Summable (fun p : Nat.Primes => ‖c p‖ ^ 2)) :
+    Continuous (fun t => ‖infCutAmp c t‖ ^ 2) :=
+  ((infCutAmp_isBohrAlmostPeriodic hc).continuous.norm).pow 2
+
+/-- **DEFINITION.** Cesàro mean of a reading on the past interval `[-T, 0]`. -/
+noncomputable def timeAvgNeg (f : ℝ → ℝ) (T : ℝ) : ℝ :=
+  T⁻¹ * ∫ t in (-T)..(0 : ℝ), f t
+
+private lemma intervalIntegral_on_neg_eq_forward_of_even (f : ℝ → ℝ) {T : ℝ} (hT : 0 < T)
+    (heven : ∀ t, f (-t) = f t) (hf : Continuous f) :
+    ∫ t in (-T)..(0 : ℝ), f t = ∫ t in (0:ℝ)..T, f t := by
+  have hf' : Continuous (fun u : ℝ => f (-u)) := hf.comp continuous_neg
+  have hf_comp_int : IntervalIntegrable (fun u : ℝ => f (-u)) volume 0 T :=
+    hf'.intervalIntegrable _ _
+  calc ∫ t in (-T)..(0 : ℝ), f t
+      = ∫ u in (0:ℝ)..T, f (-u) := by
+        simpa using
+          (intervalIntegral.integral_comp_neg (a := 0) (b := T) (f := f) hf_comp_int).symm
+    _ = ∫ u in (0:ℝ)..T, f u :=
+        intervalIntegral.integral_congr (fun u _ => heven u)
+
+/-- Past and future Cesàro means of cut survival energy agree. -/
+theorem infCutAmp_neg_interval_cesaro_eq {c : Nat.Primes → ℂ}
+    (hc : Summable (fun p : Nat.Primes => ‖c p‖ ^ 2)) {T : ℝ} (hT : 0 < T) :
+    timeAvgNeg (fun t => ‖infCutAmp c t‖ ^ 2) T =
+      timeAvg (fun t => ‖infCutAmp c t‖ ^ 2) T := by
+  dsimp only [timeAvgNeg, timeAvg]
+  rw [intervalIntegral_on_neg_eq_forward_of_even _ hT (fun t => infCutAmp_survival_energy_even hc t)
+      (continuous_infCutAmp_sq_norm hc), smul_eq_mul]
+
+/-- **THEOREM (Part 6, backward-interval Cesàro mean).**
+The Cesàro mean of `‖infCutAmp c t‖²` over `[-T, 0]` tends to `∑'_p ‖c_p‖⁴`. -/
+theorem infCutAmp_cesaro_mean_neg_interval {c : Nat.Primes → ℂ}
+    (hc : Summable (fun p : Nat.Primes => ‖c p‖ ^ 2)) :
+    Tendsto (fun T => timeAvgNeg (fun t => ‖infCutAmp c t‖ ^ 2) T)
+      atTop (𝓝 (∑' p : Nat.Primes, ‖c p‖ ^ 4)) := by
+  have h := infCutAmp_cesaro_mean hc
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with T hT
+  rw [infCutAmp_neg_interval_cesaro_eq hc (T := T) (by linarith)]
+
+/-- **THEOREM (Part 6, bidirectional Cesàro drop).**
+Same normalized no-dominant-mode package as `whole_conserved_cut_drops`, with the backward-interval
+Cesàro mean of cut survival energy tending to `∑'_p ‖c_p‖⁴ < 1`. -/
+theorem whole_conserved_cut_drops_bidirectional {c : Nat.Primes → ℂ}
+    (hc : Summable (fun p : Nat.Primes => ‖c p‖ ^ 2))
+    (hnorm : ∑' p : Nat.Primes, ‖c p‖ ^ 2 = 1)
+    (hnoDom : ∀ p : Nat.Primes, ‖c p‖ ^ 2 < 1) :
+    (∀ t : ℝ, wholeState (wholeState c t) (-t) = c) ∧
+    (∀ t : ℝ, ∑' p : Nat.Primes, ‖wholeState c t p‖ ^ 2 = 1) ∧
+    ‖infCutAmp c 0‖ ^ 2 = 1 ∧
+    Tendsto (fun T => timeAvg (fun t => ‖infCutAmp c t‖ ^ 2) T)
+      atTop (𝓝 (∑' p : Nat.Primes, ‖c p‖ ^ 4)) ∧
+    Tendsto (fun T => timeAvgNeg (fun t => ‖infCutAmp c t‖ ^ 2) T)
+      atTop (𝓝 (∑' p : Nat.Primes, ‖c p‖ ^ 4)) ∧
+    ∑' p : Nat.Primes, ‖c p‖ ^ 4 < 1 := by
+  rcases whole_conserved_cut_drops hc hnorm hnoDom with ⟨hrev, hwhole, hinit, hces, hdrop⟩
+  exact ⟨hrev, hwhole, hinit, hces, infCutAmp_cesaro_mean_neg_interval hc, hdrop⟩
+
+/-! ## Part 7: Record anchoring -/
+
+open SteadyRegistrar
+
+/-- A completed write of a physical cell in the cut thermodynamic registrar at step `t₀`. -/
+def WrittenCellAt {Omega O M Cell : Type*} [Fintype M]
+    {bath : Landauer.ThermalBath} [DecidableEq Cell] [Fintype Cell]
+    (W : ReversibleWhole Omega) (C : FiniteCut Omega O M)
+    (bridge : CutThermodynamicBridge W C Cell bath) (t₀ : ℕ) : Prop :=
+  0 < writes (bridge.run t₀).ops
+
+/-- Cut time elapsed since the registration step `t₀`. -/
+noncomputable def cutTimeSince {Omega O M : Type*} [Fintype M]
+    (W : ReversibleWhole Omega) (C : FiniteCut Omega O M) (t₀ t : ℕ) : ℝ :=
+  cutTime W C t - cutTime W C t₀
+
+/-- **COROLLARY (Part 7, record anchoring at step `t₀`).**
+Assume a prime-bath `arrow_at_the_cut` bridge and a completed cell write at `t₀`. The bath leak is
+time-symmetric (`infCutAmp_survival_energy_even`), while the cut arrow is anchored at `t₀`: cut
+time is monotone away from the registration step, diverges along the record clock, and the cut
+record cannot be inverted after forced erasure even though `primeBathWhole` is globally two-sided
+reversible. -/
+theorem primeBath_record_anchoring_corollary {M Cell : Type*} [Fintype M] [Nonempty M]
+    [DecidableEq Cell] [Fintype Cell] {bath : Landauer.ThermalBath}
+    (u : M → Bool → M) (m₀ : M)
+    (bridge : CutThermodynamicBridge (primeBathWhole primeStep2) (primeAlignmentCut u) Cell bath)
+    (t₀ : ℕ) (hWritten : WrittenCellAt (primeBathWhole primeStep2) (primeAlignmentCut u) bridge t₀)
+    {c : Nat.Primes → ℂ} :
+    (Monotone (cutTime (primeBathWhole primeStep2) (primeAlignmentCut u))) ∧
+    (∀ t₁ t₂, t₀ ≤ t₁ → t₁ ≤ t₂ →
+      cutTimeSince (primeBathWhole primeStep2) (primeAlignmentCut u) t₀ t₁ ≤
+        cutTimeSince (primeBathWhole primeStep2) (primeAlignmentCut u) t₀ t₂) ∧
+    (∀ B : ℝ, ∃ t : ℕ, B < cutTime (primeBathWhole primeStep2) (primeAlignmentCut u) t) ∧
+    (Summable (fun p : Nat.Primes => ‖c p‖ ^ 2) →
+      ∀ t : ℝ, ‖infCutAmp c (-t)‖ ^ 2 = ‖infCutAmp c t‖ ^ 2) ∧
+    (¬ ∃ g : M → M × Bool, Function.LeftInverse g (Function.uncurry (primeAlignmentCut u).u)) ∧
+    (∃ tMerge ≥ t₀, ∀ t ≥ tMerge,
+      (¬ ∃ g : M → PrimeTorus,
+        Function.LeftInverse g
+          (recordAt (primeBathWhole primeStep2) (primeAlignmentCut u) m₀ t)) ∧
+      (¬ ∃ g : M → realizedHistories (primeBathWhole primeStep2) (primeAlignmentCut u) t,
+        Function.LeftInverse g fun h =>
+          foldHistory (primeAlignmentCut u) m₀ h.1)) := by
+  have harrow := primeBath_arrow_at_the_cut u m₀ bridge
+  have hmono := harrow.1.2.2
+  have hunb := harrow.2.2.1.1
+  have hnoU := harrow.2.2.2.2.2.1
+  have ⟨tMerge₀, htMerge₀⟩ := harrow.2.2.2.2.2.2
+  refine ⟨hmono, ?_, hunb, fun hc t => infCutAmp_survival_energy_even hc t, hnoU,
+    ⟨max tMerge₀ t₀, le_max_right tMerge₀ t₀, fun t ht =>
+      htMerge₀ t (le_trans (le_max_left tMerge₀ t₀) ht)⟩⟩
+  · intro t₁ t₂ ht₁ ht₂
+    unfold cutTimeSince
+    linarith [hmono ht₁, hmono ht₂]
+
 #print axioms finiteCutAmp_returns_relatively_dense
 #print axioms finiteCutAmp_recurrence
 #print axioms finiteTorus_poincare_recurrence
@@ -1677,6 +1838,12 @@ theorem primeBath_arrow_at_the_cut {M Cell : Type*} [Fintype M] [Nonempty M]
 #print axioms primeAlignmentCut_richHistory
 #print axioms primeBath_forced_erasure
 #print axioms primeBath_arrow_at_the_cut
+#print axioms infCutAmp_neg
+#print axioms infCutAmp_survival_energy_even
+#print axioms infCutAmp_neg_interval_cesaro_eq
+#print axioms infCutAmp_cesaro_mean_neg_interval
+#print axioms whole_conserved_cut_drops_bidirectional
+#print axioms primeBath_record_anchoring_corollary
 
 end
 
