@@ -4,10 +4,10 @@ import Unification.ThetaRecordQuotient
 /-!
 # Centered filtering of finite histories
 
-For a finite-dimensional complex isometry and a real weight `|c| > 2`, centered filtering
-preserves the stabilized history kernel of every linear readout. Thus the first
-`finrank ℂ E` filtered samples distinguish exactly the same pairs of initial states as
-the unfiltered samples.
+For a complex-linear isometric automorphism of a finite-dimensional complex inner-product
+space and a real weight `|c| > 2`, centered filtering preserves the stabilized history
+kernel of every complex-linear readout. Thus the first `finrank ℂ E` filtered samples
+distinguish exactly the same pairs of initial states as the unfiltered samples.
 -/
 
 namespace Unification.Bridges.ThetaHistoryKernel
@@ -69,8 +69,8 @@ private theorem mem_iff_of_invariant_injective [FiniteDimensional ℂ E]
   obtain ⟨y, hy⟩ := LinearMap.surjective_of_injective inj ⟨f x, hx⟩
   exact hinj (congrArg Subtype.val hy) ▸ y.property
 
-/-- For `2 < |c|`, composing any linear readout with the centered filter preserves its
-history kernel at the dimension of the state space. -/
+/-- For `2 < |c|`, composing any complex-linear readout with the centered filter preserves
+its history kernel at the complex dimension of the state space. -/
 theorem historyKernel_centeredFilter [FiniteDimensional ℂ E] (C : E →ₗ[ℂ] W)
     (U : E ≃ₗᵢ[ℂ] E) {c : ℝ} (hc : 2 < |c|) :
     let T := U.toLinearEquiv.toLinearMap
