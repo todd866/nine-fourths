@@ -308,6 +308,7 @@ import Unification.Rivals.WaveFunctionRealism
 import Unification.Rivals.BohmImplicateOrder
 import Unification.Rivals.EntanglementSpacetime
 import Unification.Rivals.CausalSetTheory
+import Unification.Rivals.MyrheimMeyer
 import Unification.Rivals.ConstructorTheory
 import Unification.Rivals.WolframAndTegmark
 import Unification.Rivals.Amplituhedron
