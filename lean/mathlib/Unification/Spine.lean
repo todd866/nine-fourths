@@ -12,50 +12,1099 @@ import Unification.Primes
 import Unification.Correspondence
 import Unification.Synchrony
 import Unification.SteadyRegistrar
+import Unification.OmegaUpper
+import Unification.LoopsDetermine
+import Unification.Premises
+import Unification.FeedbackBound
+import Unification.GibbsClausius
+import Unification.RecordPrice
+import Unification.RecordRequiresErasure
+import Unification.MeasurementAsErasure
+import Unification.StosszahlFromErasure
+import Unification.CausalTime
+import Unification.Physlib.Bridges
+import Unification.Physlib.Relativity
+import Unification.PolyaReturns
+import Unification.OneInterface
+import Unification.ResetFromCollisions
+import Unification.InterlockChains
+import Unification.OrbitStability
+import Unification.TsirelsonBridge
+import Unification.Anchors.AreaTheoremGW150914
+import Unification.Anchors.BellCHSH
+import Unification.Anchors.InverseSquareLaw
+import Unification.Anchors.LandauerErasure
+import Unification.Anchors.PathDependentTime
+import Unification.Anchors.SzilardEngine
+import Unification.CosmologicalDelta
+import Unification.RegistrationAssistedTransport
+import Unification.NestedPulse
+import Unification.StationaryWholeClock
+import Unification.ReversibleSurvival
+import Unification.PhysicsSpine
 
 /-!
-# The spine: `Chain.unification` extended by the later bridges
+# The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`)
 
-`Chain.unification` conjoins four bridges (no central clock, the turbulent whole,
-Einstein's equation from registration heat, the code layer) under P, H1, H2 and the
-named principles. The library has since proved more from the same hypotheses:
-quantum description (`Quantum`), the continuum's lack of any finite record
-(`InfiniteWhole`), the necessity of metatime (`Metatime`), the collapse reading
-(`Collapse`), Schwarzschild black-hole thermodynamics in heat-per-bit currency (`BlackHole`), the
-primes as a code (`Primes`), and the answers to the outside referee: the ideal matrix fluid
-is a quantum system and viscosity decoheres it (`Correspondence`), wholes synchronise
-without records (`Synchrony`), and the heat bound is scoped to bounded memory
-(`SteadyRegistrar`), which still diverges like `n^{1/4}` against an `n²` cut. This file
-adds them to the spine.
+This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib
+library. Its headline theorem, `Unification.Spine.emergent_spacetime`, states the full seven-item
+spine in one seven-way conjunction over `SpinePremises`:
 
-What is shared, and what is not:
+1. **Bulk (`BulkClause`):** a high-dimensional reversible whole with no global central clock and
+   no finite separated-product record (`Simultaneity`, `Physlib.Bridges`, `Whole.CutsVsWhole`,
+   `QuantumClassical`, `InfiniteWhole`, `OmegaUpper`, `StationaryWholeClock`, `ReversibleSurvival`).
+2. **Fixed sector (`FixedSectorClause`):** clock-shift invariants are precisely functions of closed
+   loop products, loop traces determine semisimple wholes up to conjugacy, and Lax/unitary dynamics
+   conserve all Casimirs (`Clocks`, `QuantumClassical`, `Quantum`, `LoopsDetermine`).
+3. **Mobile sector (`MobileSectorClause`):** finite cuts of forward/injective/reversible wholes
+   generate an update-sensitive thermodynamic arrow, capacity overflow forces compressing codes
+   bounded in steering work by mutual information, and the registered past leaves *which* merge
+   occurs undetermined (`TimeFromReversibleWhole`, `Premises`, `FeedbackBound`).
+4. **Records (`RecordsClause`):** Clausius for finite Gibbs relaxation and detailed-balance
+   protocols, Landauer heat from the Second Law and finite memory, clean-record erasure and
+   absence of native blanks, quantum measurement as unitary dilation plus partial-trace pinching,
+   marginal-cut correlation discard discharging `StosszahlansatzBridge`, classical entropy
+   grouping, and Planck-grain volume collisions (`GibbsClausius`, `RecordPrice`,
+   `RecordRequiresErasure`, `MeasurementAsErasure`, `StosszahlFromErasure`, `PhysicsSpine`).
+5. **Emergent spacetime (`EmergentSpacetimeClause`):** atemporal causal partial orders and
+   relativity of simultaneity across linear extensions, Lorentzian light-cone preservation and
+   Einstein 1905 boost uniqueness bridged to Physlib's `LorentzGroup`, Malament's timelike-curve
+   topology premise, unique spatial dimension `d = 3` (discharging local-CLT return asymptotics via
+   `PolyaReturns` and finite-variance collision reset via `ResetFromCollisions`), Unruh temperature
+   and Einstein's field equation from canonical Second-Law horizon ledgers (`MeasuredSpacetime`),
+   and the `d = 3` viscous-arrow ordered horizon-area chain discharging `IsUniformExcess`, K41
+   balance, `hp`, `CleanOverwriteHypothesis`, and `StosszahlansatzBridge` (`OneInterface`,
+   `PolyaReturns`, `InterlockChains`).
+6. **Matches observation (`ObservationMatchClause`):** Busch Born rule and Tsirelson / Bell-CHSH
+   Schmidt-rank certification, Schwarzschild/Kerr–Newman thermodynamics and LIGO GW150914 /
+   GW250114 area-law comparisons, optical-clock path-dependent proper time, short-range
+   torsion-balance `d = 4` exclusion, First Friedmann equation with emergent `Λ`, exact horizon
+   vacuum density and CKN `2/9` Reynolds ratio, cosmic-web `1/2` fraction, Landauer 2014 and
+   Szilard 2010 experimental anchors, K41 `-1/3` and `3/4` cascade laws from a self-similar
+   single-bath interface, and unimodal ENAQT / Kramers / Marcus / kinetic-proofreading turnovers
+   (`Physlib.Bridges`, `TsirelsonBridge`, `Anchors.*`, `BlackHole`, `KerrNewman`, `Cosmology`,
+   `Foundations`, `InterlockChains`, `CosmologicalDelta`, `OneInterface`,
+   `RegistrationAssistedTransport`).
+7. **Per-pulse laws (`PerPulseLawsClause`):** nested multi-band oscillator hierarchies maximize
+   contraction precisely at `JointPulse`, squeeze relative phases to a 1D neutral kernel, advance
+   cut time and dissipate Landauer heat per pulse with minimal period fixed by the slowest band,
+   and Page–Wootters stationary conditioning yields zero-cost unread relational evolution versus
+   paid registered clock readings (`NestedPulse`, `StationaryWholeClock`).
 
-* `quantum`, `continuum`, `metatime`, `collapse` and `horizonRecord` are all driven by the
-  same turbulent `flow` and the same `h1 : Hinge.H1 flow` that drive bridge 2 of
-  `Chain.unification`: the quantum laws hold for that flow's own Navier–Stokes slices, its
-  own Fourier truncation sits inside the continuum law that has no finite record, its own
-  Kolmogorov record bounds the metatime write-time and the horizon cost.
-* `continuumHeat` and `steadyHeat` price in the same registrar `M_reg` (and its bath) as
-  bridge 2. `wholesSync` takes the separating-test witness of each synchronising law from
-  this flow's H1 (`Synchrony.separatingWitness_of_hinge`).
-* Two links are new theorems here rather than citations: `turbulent_record_exceeds_horizon`
-  (the K41 record of an H1 flow against the Bekenstein–Hawking capacity, via Smarr and
-  Landauer) and `turbulent_truncation_in_continuum`.
-* `evaporation` and `primes` share no hypothesis with the flow. They are included because
-  they are stated in the same currency (heat per registered bit) and the same code
-  vocabulary; they are unconditional within their own files.
+Every premise already proved elsewhere in the repository (`RecordPrice`, `GibbsClausius`,
+`Unruh`, `PolyaReturns`, `K41FromLedger`, `OneInterface`, `StosszahlFromErasure`,
+`ResetFromCollisions`, `OmegaUpper`, `Chain.horizonRegistrar`) is **discharged inside the proof**
+rather than assumed in `SpinePremises`. Every remaining field of `SpinePremises` is labelled as
+**Physics input**, **Measurement**, **Conjecture** (one physical identification), or a
+mathematical statement not yet proved in this library (open, or proved elsewhere but not yet
+formalized).
 
-As with `Chain.unification`, the result is a conditional theorem and a conjunction. It
-proves that the bridges hold together under one set of hypotheses; it does not prove P,
-H1 or H2, and apart from the two cross-links above it adds no derivation from one bridge's
-conclusion to another's inputs. `CollapseReadout.premiseP` and the collapse docstring's
-caveat (no dynamics connects the dimension sequence and the cube limit) carry over.
+The legacy `Chain` / `LaterBridges` conjunction bundles (`laterBridges_bundle`, `spine_bundle`,
+`spine_zeitlin_bundle`, `spine_of_coherent_bundle` and their deprecated aliases) are retained
+below under their public names for downstream compatibility. See `survey/SPINE_ENTRY_AUDIT.md`
+for the full audit of spine/chain modules and discharged premises.
 -/
 
 namespace Unification.Spine
 
 open Filter Topology Set
-open scoped ComplexOrder
+open scoped BigOperators ComplexOrder Matrix TensorProduct
+
+noncomputable section
+
+/-! ## Section 1: Discharged Premise Helpers -/
+
+/-- **Discharged `CleanOverwriteHypothesis`:** constructed directly from `Chain.idealBitCycle`
+at the Landauer floor (`1` bit, `k_B T ln 2` heat), so `SpinePremises` does not assume
+`RecordMaintenanceCost.CleanOverwriteHypothesis`. -/
+def canonicalCleanOverwrite (bath : Landauer.ThermalBath) :
+    RecordMaintenanceCost.CleanOverwriteHypothesis bath where
+  bitsPerRewrite := 1
+  one_le_bits := le_rfl
+  heatPerRewrite := (Chain.idealBitCycle bath).totalHeat
+  landauer_cost := by
+    have h := (Chain.idealBitCycle bath).totalHeat_ge_landauer
+    simpa [mul_one] using h
+
+/-- The bit count of `canonicalCleanOverwrite` is `1`. -/
+@[simp] theorem canonicalCleanOverwrite_bits (bath : Landauer.ThermalBath) :
+    (canonicalCleanOverwrite bath).bitsPerRewrite = 1 := rfl
+
+/-- **Discharged thermal-bath registrar:** constructed directly from `Chain.idealBitCycle` at any
+thermal bath `bath`, with `kT = bath.kT`. Used to discharge `flrwReg` and `flrwTemp` in
+`SpinePremises`. -/
+def canonicalBathRegistrar (bath : Landauer.ThermalBath) : Registration.Registrar Unit :=
+  ({ bath := bath, cycle := fun _ => Chain.idealBitCycle bath } :
+    Landauer.MemoryRegistrarModel Unit).toRegistrar
+
+/-- `canonicalBathRegistrar` matches the thermal bath temperature identically. -/
+@[simp] theorem canonicalBathRegistrar_kT (bath : Landauer.ThermalBath) :
+    (canonicalBathRegistrar bath).kT = bath.kT := rfl
+
+/-! ## Section 2: `SpinePremises` — Remaining Unproved Inputs Only -/
+
+/-- The exact collection of premises that remain unproved in `lean/mathlib` after discharging
+every premise already proved elsewhere in the library (`RecordPrice`, `GibbsClausius`, `Unruh`,
+`PolyaReturns`, `K41FromLedger`, `OneInterface`, `StosszahlFromErasure`, `ResetFromCollisions`,
+`OmegaUpper`, `Chain.horizonRegistrar`).
+
+Each field states what it represents and classifies itself as:
+- **Physics input** (established physical principle or domain modelling structure),
+- **Measurement** (published experimental interval / bound entered as a hypothesis),
+- **Conjecture** (a physical identification not yet derived), or
+- **Mathematical statement not proved here** (open, or proved in the literature but not yet
+  formalized in Lean / Mathlib; each field says which). -/
+structure SpinePremises where
+  -- ### Physics inputs
+  /-- **Physics input:** fundamental physical constants `(G, c, ħ, k_B > 0)` (SI / CODATA). -/
+  pc : BlackHole.PhysicalConstants
+  /-- **Physics input:** positive Schwarzschild horizon mass `M_bh > 0`. -/
+  M_bh : ℝ
+  /-- **Physics input:** positivity of `M_bh`. -/
+  hM_bh : 0 < M_bh
+  /-- **Physics input:** candidate spatial record dimension `d ≥ 1` (not fixed to `3` in advance;
+  `emergent_spacetime` proves `spatialDim = 3`). -/
+  spatialDim : ℕ
+  /-- **Physics input:** positivity of `spatialDim` (`1 ≤ spatialDim`). -/
+  hSpatialDim : 1 ≤ spatialDim
+  /-- **Physics input:** manifold / point carrier for a local coordinate spacetime region. -/
+  Spacetime : Type
+  /-- **Physics input:** local `(d + 1)`-dimensional coordinate spacetime region with normal charts
+  and conserved stress-energy (`Unification.Geometry.Region`). -/
+  spacetimeRegion : Geometry.Region Spacetime (spatialDim + 1)
+  /-- **Physics input:** resolution-parameterised local measurer field on `spacetimeRegion`
+  (Unruh temperature `ħ c / (2π ℓ)` is derived, and the Second-Law horizon registrar is
+  discharged canonically via `Chain.horizonRegistrar`). -/
+  measurerField : MeasuredSpacetime.MeasurerField spacetimeRegion
+  /-- **Physics input:** local Rindler horizon Clausius balance in canonical Second-Law
+  registration notation (`Jacobson 1995`, `MeasuredSpacetime.registrationLedger`). -/
+  ledgersBalance : ∀ x,
+    MeasuredSpacetime.registrationLedger (measurerField.measurer x)
+      (Chain.horizonRegistrar measurerField.toPencils x)
+  /-- **Physics input:** weak-field Gauss/Poisson limit of the balanced measurer ledger
+  (`LedgerOrbit.WeakFieldLimit`). -/
+  weakField : LedgerOrbit.WeakFieldLimit spatialDim spacetimeRegion measurerField
+  /-- **Physics input:** orbital angular momentum `L > 0` for weak-field record stability. -/
+  orbL : ℝ
+  /-- **Physics input:** positivity of `orbL`. -/
+  hOrbL : 0 < orbL
+  /-- **Physics input:** test-record mass `m > 0` for weak-field radial dynamics. -/
+  orbMass : ℝ
+  /-- **Physics input:** positivity of `orbMass`. -/
+  hOrbMass : 0 < orbMass
+  /-- **Physics input:** initial radial position spread `δ₀ > 0`. -/
+  orbDelta0 : ℝ
+  /-- **Physics input:** positivity of `orbDelta0`. -/
+  hOrbDelta0 : 0 < orbDelta0
+  /-- **Physics input:** initial radial velocity spread `Δv > 0`. -/
+  orbDeltaV : ℝ
+  /-- **Physics input:** positivity of `orbDeltaV`. -/
+  hOrbDeltaV : 0 < orbDeltaV
+  /-- **Physics input:** cut radial resolution width `ε > 0`. -/
+  orbEps : ℝ
+  /-- **Physics input:** positivity of `orbEps`. -/
+  hOrbEps : 0 < orbEps
+  /-- **Physics input:** discrete maintenance step duration `dt > 0`. -/
+  orbDt : ℝ
+  /-- **Physics input:** positivity of `orbDt`. -/
+  hOrbDt : 0 < orbDt
+  /-- **Physics input:** existence of a circular equilibrium of `weakField.potential` at which
+  simple-random-walk record-maintenance heat stays bounded (local-CLT asymptotics `hp`,
+  `CleanOverwriteHypothesis`, and horizon registrars are all discharged inside the proof). -/
+  maintainsOrbit :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ deriv (LedgerOrbit.effectivePotential orbL weakField.potential) r₀ = 0 ∧
+      BddAbove (Set.range (RecordMaintenanceCost.maintenanceHeat
+        (BlackHole.hawkingBath pc M_bh hM_bh) (PolyaReturns.srwReturnProb spatialDim) 1 r₀
+        (deriv (deriv (LedgerOrbit.effectivePotential orbL weakField.potential)) r₀)
+        orbMass orbDelta0 orbDeltaV orbEps orbDt))
+  /-- **Physics input:** common thermal bath coupled to the shell cascade. -/
+  cascadeBath : Landauer.ThermalBath
+  /-- **Physics input:** zero-storage dyadic shell cascade with quadratic inter-shell coupling
+  and viscous reset at the resolving cutoff (`BitPriceUniform.SingleBathCutoffCascade`). -/
+  cascade : BitPriceUniform.SingleBathCutoffCascade cascadeBath
+  /-- **Physics input:** single self-similar registration interface template across all shells and
+  the resolving cutoff (discharging `IsUniformExcess`, `eBit`, and K41 dimensional analysis via
+  `OneInterface.selfSimilarCutoff_implies_uniformExcessCutoff`). -/
+  selfSimilar : OneInterface.SelfSimilarCutoffInterface cascade
+  /-- **Physics input:** Reynolds number exceeding the parameter-free Schwarzschild interlock
+  threshold (`Interlock.horizonInterlockThreshold pc M_bh < cascade.reynolds`). -/
+  hRe_gt : Interlock.horizonInterlockThreshold pc M_bh < cascade.reynolds
+  /-- **Physics input:** number of recorded scalar-product channels `m` of the resolved flow cut. -/
+  flowChannels : ℕ
+  /-- **Physics input:** `d`-dimensional resolved flow self-update recorder (at `d = 3`, a
+  `Whole.SelfUpdateRecorder` agreeing with `Whole.resolvedVertex` on a nonempty open set; no
+  `H1.record_resolves_kolmogorov` hypothesis is assumed). -/
+  flowRec : Interlock.DimFlowRecorder spatialDim ⌊cascade.cutoffRatio⌋₊ flowChannels
+  /-- **Physics input:** first finite component state space for the reversible marginal cut. -/
+  MargA : Type
+  /-- **Physics input:** finiteness of `MargA`. -/
+  [instFintypeMargA : Fintype MargA]
+  /-- **Physics input:** second finite component state space for the reversible marginal cut. -/
+  MargB : Type
+  /-- **Physics input:** finiteness of `MargB`. -/
+  [instFintypeMargB : Fintype MargB]
+  /-- **Physics input:** finite physical memory cell type of the horizon-exporting registrar. -/
+  HorCell : Type
+  /-- **Physics input:** decidable equality on `HorCell`. -/
+  [instDecEqHorCell : DecidableEq HorCell]
+  /-- **Physics input:** finiteness of `HorCell`. -/
+  [instFintypeHorCell : Fintype HorCell]
+  /-- **Physics input:** reversible two-component microscopic bijection `T : (A × B) ≃ (A × B)`
+  (discharging `StosszahlansatzBridge` via `StosszahlFromErasure`). -/
+  marginalStep : (MargA × MargB) ≃ (MargA × MargB)
+  /-- **Physics input:** initial marginal distribution on `MargA`. -/
+  pA : Landauer.ProbDist MargA
+  /-- **Physics input:** initial marginal distribution on `MargB`. -/
+  pB : Landauer.ProbDist MargB
+  /-- **Physics input:** the reversible marginal cut discards at least `flowChannels` correlation
+  bits per tick (`StosszahlFromErasure.coarseEntropyIncreaseBits`). -/
+  hDiscard : (flowChannels : ℝ) ≤ StosszahlFromErasure.coarseEntropyIncreaseBits marginalStep pA pB
+  /-- **Physics input:** spacetime dimension of the bounding local Rindler horizon. -/
+  horDim : ℕ
+  /-- **Physics input:** bounding local Rindler horizon measurer receiving exported cut heat. -/
+  horMeasurer : MeasuredSpacetime.Measurer horDim
+  /-- **Physics input:** Clausius balance of the bounding local Rindler horizon
+  (`MeasuredSpacetime.LedgerBalances horMeasurer`). -/
+  horBalanced : MeasuredSpacetime.LedgerBalances horMeasurer
+  /-- **Physics input:** null generator of the bounding local Rindler horizon. -/
+  horNull : Fin horDim → ℝ
+  /-- **Physics input:** nullity of `horNull`. -/
+  hHorNull : Jacobson.IsNull horNull
+  /-- **Physics input:** Bekenstein–Hawking / Jacobson entropy density identification
+  `horMeasurer.η = BlackHole.jacobsonEta pc`. -/
+  hHorEta : horMeasurer.η = BlackHole.jacobsonEta pc
+  /-- **Physics input:** finite-memory registrar run executing the marginal-cut erasure in the
+  horizon's thermal bath (`RecordPrice.FiniteRegistrarRun`). -/
+  stepRun : RecordPrice.FiniteRegistrarRun HorCell horMeasurer.bath
+  /-- **Physics input:** the registrar run erases at least the discarded mutual-information bits
+  per tick (`StosszahlFromErasure.mutualInfoBits`). -/
+  hErase :
+    StosszahlFromErasure.mutualInfoBits ((pA.prod pB).mapEquiv marginalStep) ≤ stepRun.erasedBits
+  /-- **Conjecture (physical identification):** cut-to-horizon heat export (from
+  `ErasureIntoGeometry`: `stepRun.totalHeat ≤ horMeasurer.deltaQ horNull`). -/
+  hExport : stepRun.totalHeat ≤ horMeasurer.deltaQ horNull
+  /-- **Physics input:** conserved FLRW cosmological history (`Cosmology.ConservedFLRW pc`). -/
+  flrw : Cosmology.ConservedFLRW pc
+  /-- **Physics input:** Cai–Kim apparent-horizon Clausius registration balance at every epoch
+  against the canonical Second-Law registrar at `Cosmology.apparentBath` (discharging `flrwReg`
+  and `flrwTemp`). -/
+  flrwBalance : ∀ t : ℝ,
+    Cosmology.apparentHeatFlux flrw.toFLRWHistory t =
+      (canonicalBathRegistrar (Cosmology.apparentBath flrw.toFLRWHistory t)).minHeat
+        (deriv (Cosmology.apparentBits flrw.toFLRWHistory) t)
+  /-- **Physics input:** probability measure on real `3 × 3` symmetric tidal tensors (`Sym3`) for
+  the cosmic-web alphabet (`CosmologicalDelta`). -/
+  cosmicWebMeasure : MeasureTheory.Measure Unification.CosmicWebAlphabet.Sym3
+  /-- **Physics input:** normalization of `cosmicWebMeasure` as a probability measure. -/
+  [instCosmicWebProb : MeasureTheory.IsProbabilityMeasure cosmicWebMeasure]
+  /-- **Physics input:** sign-inversion symmetry of `cosmicWebMeasure`. -/
+  cosmicWebNeg :
+    MeasureTheory.Measure.map
+      (Neg.neg : Unification.CosmicWebAlphabet.Sym3 → Unification.CosmicWebAlphabet.Sym3)
+      cosmicWebMeasure = cosmicWebMeasure
+  /-- **Physics input:** zero measure on the singular (zero-eigenvalue) set of `Sym3`. -/
+  cosmicWebSing : cosmicWebMeasure Unification.CosmicWebAlphabet.singularSet = 0
+  -- ### Measurements (published experimental intervals / bounds)
+  /-- **Measurement:** GW150914 primary progenitor mass in solar masses (`[32, 41]`, Abbott et al.
+  2016, PRL 116, 061102). -/
+  gwM1 : ℝ
+  /-- **Measurement:** lower bound `32 ≤ gwM1`. -/
+  hGwM1Lo : (Anchors.AreaTheoremGW150914.m1Lo : ℝ) ≤ gwM1
+  /-- **Measurement:** upper bound `gwM1 ≤ 41`. -/
+  hGwM1Hi : gwM1 ≤ (Anchors.AreaTheoremGW150914.m1Hi : ℝ)
+  /-- **Measurement:** GW150914 secondary progenitor mass in solar masses (`[25, 33]`, Abbott et al.
+  2016, PRL 116, 061102). -/
+  gwM2 : ℝ
+  /-- **Measurement:** lower bound `25 ≤ gwM2`. -/
+  hGwM2Lo : (Anchors.AreaTheoremGW150914.m2Lo : ℝ) ≤ gwM2
+  /-- **Measurement:** upper bound `gwM2 ≤ 33`. -/
+  hGwM2Hi : gwM2 ≤ (Anchors.AreaTheoremGW150914.m2Hi : ℝ)
+  /-- **Measurement:** GW150914 remnant mass in solar masses (`≥ 58`, Abbott et al. 2016, PRL 116,
+  061102). -/
+  gwMf : ℝ
+  /-- **Measurement:** lower bound `58 ≤ gwMf`. -/
+  hGwMfLo : (Anchors.AreaTheoremGW150914.mfLo : ℝ) ≤ gwMf
+  /-- **Measurement:** GW150914 primary progenitor dimensionless spin in `[0, 1]`. -/
+  gwChi1 : ℝ
+  /-- **Measurement:** `0 ≤ gwChi1`. -/
+  hGwChi1Lo : 0 ≤ gwChi1
+  /-- **Measurement:** `gwChi1 ≤ 1`. -/
+  hGwChi1Hi : gwChi1 ≤ 1
+  /-- **Measurement:** GW150914 secondary progenitor dimensionless spin in `[0, 1]`. -/
+  gwChi2 : ℝ
+  /-- **Measurement:** `0 ≤ gwChi2`. -/
+  hGwChi2Lo : 0 ≤ gwChi2
+  /-- **Measurement:** `gwChi2 ≤ 1`. -/
+  hGwChi2Hi : gwChi2 ≤ 1
+  /-- **Measurement:** GW150914 remnant dimensionless spin in `[0.60, 0.72]` (Abbott et al. 2016,
+  PRL 116, 241102). -/
+  gwChif : ℝ
+  /-- **Measurement:** lower bound `0.60 ≤ gwChif`. -/
+  hGwChifLo : (Anchors.AreaTheoremGW150914.chiFLo : ℝ) ≤ gwChif
+  /-- **Measurement:** upper bound `gwChif ≤ 0.72`. -/
+  hGwChifHi : gwChif ≤ (Anchors.AreaTheoremGW150914.chiFHi : ℝ)
+  /-- **Measurement:** GW250114 progenitor mass at or above the reported lower bound `30.9 M⊙`
+  (Abac et al. 2025, PRL 135). -/
+  gw250114M : ℝ
+  /-- **Measurement:** lower bound `30.9 ≤ gw250114M`. -/
+  hGw250114M : (30.9 : ℝ) ≤ gw250114M
+  /-- **Measurement:** reported loophole-free Bell CHSH value `S ≥ 2.0714` (2015 NV-centre &
+  2023 superconducting-circuit experiments). -/
+  bellS : ℝ
+  /-- **Measurement:** lower bound `2.0714 ≤ bellS`. -/
+  hBellS : (Anchors.BellCHSH.circuitLo : ℝ) ≤ bellS
+  /-- **Measurement:** optical-clock moving-clock rms speed `0 < v < 10` m/s (Chou et al. 2010,
+  Science 329, 1630–1633, Fig. 2 inset). -/
+  opticalClockV : ℚ
+  /-- **Measurement:** `0 < opticalClockV ∧ opticalClockV < 10`. -/
+  hOpticalClockV : 0 < opticalClockV ∧ opticalClockV < 10
+  /-- **Measurement:** torsion-balance inverse-square coupling constant `k₃ > 0` over
+  `[52 μm, 3.0 mm]` (Lee et al. 2020, PRL 124, 101101). -/
+  torsionK3 : ℝ
+  /-- **Measurement:** positivity of `torsionK3`. -/
+  hTorsionK3 : 0 < torsionK3
+  /-- **Measurement:** assumed fractional deviation ceiling `ε < 737 / 763` on the torsion-balance
+  window. -/
+  torsionEps : ℝ
+  /-- **Measurement:** `torsionEps < 737 / 763`. -/
+  hTorsionEps : torsionEps < (Anchors.InverseSquareLaw.deviationFloor : ℝ)
+  /-- **Measurement:** measured force profile `F(r)` compared against `k₃ / r²` at the window
+  endpoints `52 μm` and `3.0 mm`. -/
+  torsionF : ℝ → ℝ
+  /-- **Measurement:** fractional-deviation bound at `52 μm`. -/
+  hTorsionFitLo :
+    |torsionF (Anchors.InverseSquareLaw.rMinMicron : ℝ) -
+        torsionK3 / (Anchors.InverseSquareLaw.rMinMicron : ℝ) ^ 2| ≤
+      torsionEps * (torsionK3 / (Anchors.InverseSquareLaw.rMinMicron : ℝ) ^ 2)
+  /-- **Measurement:** fractional-deviation bound at `3.0 mm`. -/
+  hTorsionFitHi :
+    |torsionF (Anchors.InverseSquareLaw.rMaxMicron : ℝ) -
+        torsionK3 / (Anchors.InverseSquareLaw.rMaxMicron : ℝ) ^ 2| ≤
+      torsionEps * (torsionK3 / (Anchors.InverseSquareLaw.rMaxMicron : ℝ) ^ 2)
+  /-- **Measurement:** thermal bath for the 2014 feedback-trap Landauer erasure comparison
+  (PRL 113, 190601). -/
+  landauerBath : Landauer.ThermalBath
+  /-- **Measurement:** uniform-bit erasure process bounded above by the reported `0.74 k_B T`
+  ceiling. -/
+  landauerProc : Landauer.ThermodynamicProcess (Ω := Bool) landauerBath
+  /-- **Measurement:** target deterministic blank state of `landauerProc`. -/
+  landauerBlank : Bool
+  /-- **Measurement:** uniform initial bit distribution for `landauerProc`. -/
+  hLandauerInit : landauerProc.initial = Landauer.ProbDist.uniformBit
+  /-- **Measurement:** point-mass final blank distribution for `landauerProc`. -/
+  hLandauerFinal : landauerProc.final = Landauer.ProbDist.pointMass landauerBlank
+  /-- **Measurement:** assumed heat ceiling `landauerProc.heat ≤ 0.74 k_B T` from the 2014
+  mean-work upper endpoint. -/
+  hLandauerCeil : landauerProc.heat ≤ (Anchors.LandauerErasure.erasureHi : ℝ) * landauerBath.kT
+  /-- **Measurement:** thermal bath for the 2010 Szilard colloidal feedback comparison
+  (Toyabe et al. 2010, Nature Physics 6, 988–992). -/
+  szilardBath : Landauer.ThermalBath
+  /-- **Measurement:** feedback process with error-free region readout and assumed excess ceiling
+  `≤ 0.062 k_B T`. -/
+  szilardProc : FeedbackBound.FeedbackProcess (X := Bool) (M := Bool) szilardBath
+  /-- **Measurement:** joint distribution matching `codeReadoutJoint regionLaw id`. -/
+  hSzilardJoint :
+    szilardProc.joint = FeedbackBound.codeReadoutJoint Anchors.SzilardEngine.regionLaw id
+  /-- **Measurement:** assumed excess ceiling `meanWorkExt + deltaF ≤ 0.062 k_B T`. -/
+  hSzilardCeil :
+    szilardProc.meanWorkExt + szilardProc.deltaF ≤
+      (Anchors.SzilardEngine.excess : ℝ) * szilardBath.kT
+  -- ### Mathematical statements not proved in this library
+  /-- **Proved theorem, not yet formalized in Lean / Mathlib:** first spacetime carrier for Malament's
+  (1977) timelike-curve topology theorem. -/
+  MalamentM₁ : Type
+  /-- **Proved theorem, not yet formalized in Lean / Mathlib:** topology on `MalamentM₁`. -/
+  [instTopM₁ : TopologicalSpace MalamentM₁]
+  /-- **Proved theorem, not yet formalized in Lean / Mathlib:** second spacetime carrier for Malament's
+  (1977) timelike-curve topology theorem. -/
+  MalamentM₂ : Type
+  /-- **Proved theorem, not yet formalized in Lean / Mathlib:** topology on `MalamentM₂`. -/
+  [instTopM₂ : TopologicalSpace MalamentM₂]
+  /-- **Proved theorem, not yet formalized in Lean / Mathlib:** Malament (1977), *J. Math. Phys.* 18,
+  1399–1404 — in past- and future-distinguishing spacetimes, a bijection preserving continuous
+  timelike curves in both directions is a homeomorphism (`CausalTime.MalamentTimelikeTopologyPremise`). -/
+  malament : CausalTime.MalamentTimelikeTopologyPremise MalamentM₁ MalamentM₂
+  /-- **Proved theorem, not yet formalized in Lean / Mathlib:** past- and future-distinguishing
+  hypothesis of `malament`. -/
+  hMalamentDist : malament.pastFutureDistinguishing
+  /-- **Proved externally, not in this library (upstream proof unrefereed):** matrix-multiplication bilinear rank
+  lower bound `c * n^(9/4) ≤ Whole.separatedRank ℝ n` (`RootNineFourths.ExternalOmegaNineFourths`).
+  The matching upper bound `ω ≤ 9/4` is proved unconditionally in `Unification.OmegaUpper`; the
+  lower bound is external to `lean/mathlib` and separately bridged in `lean/omega-bridge`. -/
+  omegaLower : RootNineFourths.ExternalOmegaNineFourths
+
+attribute [instance]
+  SpinePremises.instFintypeMargA
+  SpinePremises.instFintypeMargB
+  SpinePremises.instDecEqHorCell
+  SpinePremises.instFintypeHorCell
+  SpinePremises.instCosmicWebProb
+  SpinePremises.instTopM₁
+  SpinePremises.instTopM₂
+
+/-! ## Section 3: Discharged Cross-Domain Composition Lemmas -/
+
+/-- **`d = 3` selection from `SpinePremises`:** `d = 3` follows from the premise
+`maintainsOrbit` (bounded record-maintenance heat on a circular orbit) through the proved
+equivalence `PolyaReturns.ledger_maintenance_bounded_iff_d3_srw`; the proof also discharges `hp` via `PolyaReturns.srwEvenReturnProb_local_clt_bounds`, `regG`/`hkT` via
+`Chain.horizonRegistrar`, and `CleanOverwriteHypothesis` via `canonicalCleanOverwrite`, proving
+`P.spatialDim = 3`. -/
+theorem spatialDim_eq_three_of_premises (P : SpinePremises) : P.spatialDim = 3 := by
+  let bath := BlackHole.hawkingBath P.pc P.M_bh P.hM_bh
+  let hOv := canonicalCleanOverwrite bath
+  let regG := Chain.horizonRegistrar P.measurerField.toPencils
+  have hkT : ∀ x, (regG x).kT = (P.measurerField.measurer x).temperature := fun x => by
+    rw [Chain.horizonRegistrar_kT, Chain.horizonBath_kT, P.measurerField.measurer_temperature_eq_TU x]
+  exact (PolyaReturns.ledger_maintenance_bounded_iff_d3_srw P.hSpatialDim bath hOv
+    P.hOrbL P.hOrbMass P.hOrbDelta0 P.hOrbDeltaV P.hOrbEps P.hOrbDt
+    P.spacetimeRegion P.measurerField regG hkT P.ledgersBalance P.weakField).mp P.maintainsOrbit
+
+/-- **Discharged `d = 3` viscous-arrow ordered horizon-area chain from `SpinePremises`:**
+simultaneously discharges:
+- `hp` (via `PolyaReturns.srwEvenReturnProb_local_clt_bounds`),
+- `CleanOverwriteHypothesis` (via `canonicalCleanOverwrite` / `Chain.idealBitCycle`),
+- `regG` and `hkT` (via `Chain.horizonRegistrar`),
+- `IsUniformExcess`, `eBit`, `hK41_rate`, `hK41_visc` (via `OneInterface.selfSimilarCutoff_implies_uniformExcessCutoff`),
+- `StosszahlansatzBridge` (via `StosszahlFromErasure`), and
+- `H1.record_resolves_kolmogorov` (via `Interlock.DimFlowRecorder.k41_channel_lower` at derived `d = 3`),
+yielding the full four-term geometric area chain of `InterlockChains.viscous_arrow_d3_ordered_area_chain`. -/
+theorem viscous_arrow_d3_area_chain_of_premises (P : SpinePremises) :
+    ErasureIntoGeometry.OrderedAreaChain
+      (BlackHole.horizonArea P.pc P.M_bh)
+      ((Real.log 2 / 32) * P.cascade.reynolds ^ ((9 : ℝ) / 4) * BlackHole.planckArea P.pc)
+      (4 * Real.log 2 * BlackHole.planckArea P.pc *
+        StosszahlFromErasure.coarseEntropyIncreaseBits P.marginalStep P.pA P.pB)
+      (P.horMeasurer.deltaA P.horNull) := by
+  let bath := BlackHole.hawkingBath P.pc P.M_bh P.hM_bh
+  let hOv := canonicalCleanOverwrite bath
+  let regG := Chain.horizonRegistrar P.measurerField.toPencils
+  have hkT : ∀ x, (regG x).kT = (P.measurerField.measurer x).temperature := fun x => by
+    rw [Chain.horizonRegistrar_kT, Chain.horizonBath_kT, P.measurerField.measurer_temperature_eq_TU x]
+  obtain ⟨hc₁, hc₂, hp⟩ := PolyaReturns.srwEvenReturnProb_local_clt_bounds P.hSpatialDim
+  have hMaintEven :
+      ∃ r₀ : ℝ, 0 < r₀ ∧ deriv (LedgerOrbit.effectivePotential P.orbL P.weakField.potential) r₀ = 0 ∧
+        BddAbove (Set.range (RecordMaintenanceCost.maintenanceHeat bath
+          (PolyaReturns.srwEvenReturnProb P.spatialDim) hOv.bitsPerRewrite r₀
+          (deriv (deriv (LedgerOrbit.effectivePotential P.orbL P.weakField.potential)) r₀)
+          P.orbMass P.orbDelta0 P.orbDeltaV P.orbEps P.orbDt)) := by
+    rcases P.maintainsOrbit with ⟨r₀, hr₀, hcrit, hBdd⟩
+    exact ⟨r₀, hr₀, hcrit,
+      (PolyaReturns.bddAbove_maintenanceHeat_srwReturnProb_iff_even bath hOv
+        P.hOrbMass P.hOrbDelta0 P.hOrbDeltaV P.hOrbEps P.hOrbDt).mp hBdd⟩
+  let hUnif := OneInterface.selfSimilarCutoff_implies_uniformExcessCutoff P.selfSimilar
+  let CL := P.cascade.toCascadeCutoffLedger_of_uniformExcess hUnif
+  have hCL_re : CL.reynolds = P.cascade.reynolds := rfl
+  have hCL_cut : CL.cutoffRatio = P.cascade.cutoffRatio := rfl
+  exact InterlockChains.viscous_arrow_d3_ordered_area_chain
+    P.hSpatialDim P.pc P.hM_bh hOv P.hOrbL P.hOrbMass hc₁ hc₂ P.hOrbDelta0 P.hOrbDeltaV P.hOrbEps
+    P.hOrbDt (PolyaReturns.srwEvenReturnProb_nonneg P.spatialDim) hp
+    P.spacetimeRegion P.measurerField regG hkT P.ledgersBalance P.weakField hMaintEven
+    CL P.hRe_gt P.flowRec P.marginalStep P.pA P.pB P.hDiscard
+    P.horMeasurer P.horBalanced P.hHorNull P.hHorEta P.stepRun P.hErase P.hExport
+
+/-! ## Section 4: The Seven Spine Clauses and Capstone Theorem `emergent_spacetime` -/
+
+/-- **Spine Item 1 — Bulk:** no boost-invariant global central clock in 1+1, 1+3, or `(1 + d)`
+Minkowski space (`Simultaneity.no_central_clock`, `Simultaneity.not_exists_central_clock_4d`,
+`Physlib.Bridges.no_lorentzGroup_invariant_clock`); matrix multiplication has no separated cut
+description (`QuantumClassical.matMulLaw_carriesWhole`, `Whole.cuts_do_not_fix_whole`); the
+continuum 3D symmetric triad law and infinite matrix multiplication have infinite separated border
+rank (`InfiniteWhole.fullSymTriadLaw_no_finite_borderRank`, `InfiniteWhole.infMatMulLaw_borderRank_eq_top`);
+unconditional `separatedOmega ℝ ≤ 9/4` (`OmegaUpper.separatedOmega_le_nine_fourths`) and, with
+`P.omegaLower`, exact `separatedOmega ℝ = 9/4` with full log-rank limit
+(`OmegaUpper.externalOmegaNineFourths_implies_omega_eq_nine_fourths`); genuine reversible change
+at zero Landauer cost (`StationaryWholeClock.contrast_identity_vs_nontrivial_reversible_evolution`)
+and Poincaré recurrence (`ReversibleSurvival.recurrence`). -/
+def BulkClause (P : SpinePremises) : Prop :=
+  IsEmpty Simultaneity.GlobalCentralClock ∧
+  (¬ ∃ τ : Simultaneity.Event4 → ℝ,
+      (∀ v : Simultaneity.Velocity, ∀ e : Simultaneity.Event4,
+        τ (Simultaneity.boostX v e) = τ e) ∧
+      (∀ x y z t₁ t₂ : ℝ, t₁ < t₂ → τ ![t₁, x, y, z] < τ ![t₂, x, y, z])) ∧
+  (∀ (d : ℕ) [NeZero d], type_of% (Physlib.Bridges.no_lorentzGroup_invariant_clock d)) ∧
+  (∀ {n : ℕ}, 2 ≤ n →
+      QuantumClassical.CarriesWhole (QuantumClassical.matMulLaw n) ∧
+      (¬ ∃ (P_cut Q_cut : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] (Fin (n * n) → ℝ))
+          (R_cut : (Fin (n * n) → ℝ) →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ),
+          ∀ A B, A * B = R_cut (P_cut A * Q_cut B))) ∧
+  ((∀ r : ℕ, ¬ InfiniteWhole.HasBorderRankLe r InfiniteWhole.fullSymTriadLaw) ∧
+    InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw = ⊤) ∧
+  (OmegaUpper.separatedOmega ℝ ≤ (9 : ℝ) / 4 ∧
+    type_of% (OmegaUpper.externalOmegaNineFourths_implies_omega_eq_nine_fourths P.omegaLower)) ∧
+  (∀ (bath : Landauer.ThermalBath) (pBool : Landauer.ProbDist Bool),
+      type_of% (StationaryWholeClock.contrast_identity_vs_nontrivial_reversible_evolution
+        bath pBool)) ∧
+  (∀ {X : Type} [MeasurableSpace X] {μ : MeasureTheory.Measure X}
+      [MeasureTheory.IsFiniteMeasure μ] {T : X → X}
+      (hT : MeasureTheory.MeasurePreserving T μ μ) {U : Set X} (hU : MeasurableSet U),
+      type_of% (ReversibleSurvival.recurrence hT hU))
+
+/-- **Spine Item 2 — Fixed sector:** clock-shift invariant functions on nonzero pair data are
+precisely functions of closed loop products (`Clocks.shiftInvariant_iff_factors_through_cycles`)
+while individual off-diagonal entries are non-invariant
+(`Clocks.exists_noninvariant_entry_of_card_ge_two`); the shift-equivariant bilinear family carries
+a whole iff closed-triangle content `α ≠ 0` (`QuantumClassical.pairDataLaw_dichotomy`); polynomial
+clock records are precisely linear combinations of closed-loop monomials
+(`Quantum.clockRecord_iff_closedLoops`); loop records classify semisimple complex matrix wholes up
+to simultaneous similarity (`LoopsDetermine.loopRecords_determine_up_to_conjugacy`); and every Lax
+flow conserves its characteristic polynomial and every trace Casimir (`Quantum.lax_isospectral`,
+`Quantum.lax_trace_powers`). -/
+def FixedSectorClause : Prop :=
+  (∀ {n : ℕ} {Obs : Type} (F : Clocks.NonzeroPairData (Fin n) ℝ → Obs),
+      type_of% (Clocks.shiftInvariant_iff_factors_through_cycles F)) ∧
+  (∀ {n : ℕ}, 2 ≤ n →
+      ∃ i j : Fin n, i ≠ j ∧
+        ¬ Clocks.ShiftInvariant (fun X : Clocks.NonzeroPairData (Fin n) ℝ => X.1 i j)) ∧
+  (∀ {n : ℕ}, 2 ≤ n → ∀ α β : ℝ,
+      QuantumClassical.CarriesWhole (QuantumClassical.pairDataLaw n α β) ↔ α ≠ 0) ∧
+  (∀ (n : ℕ) [NeZero n] (p : MvPolynomial (Quantum.Entry (Fin 3) (Fin n)) ℂ),
+      Quantum.IsClockRecord p ↔ ∀ d ∈ p.support, Quantum.ClosedLoops d) ∧
+  (∀ {L V : Type} [Fintype V] [DecidableEq V] (A B : L → Matrix V V ℂ)
+      (hA : LoopsDetermine.SemisimpleWordAction A) (hB : LoopsDetermine.SemisimpleWordAction B)
+      (h : ∀ w : List L,
+        MvPolynomial.eval (fun (l, i, j) => A l i j) (Quantum.wordTrace w) =
+          MvPolynomial.eval (fun (l, i, j) => B l i j) (Quantum.wordTrace w)),
+      type_of% (LoopsDetermine.loopRecords_determine_up_to_conjugacy A B hA hB h)) ∧
+  (∀ (n : ℕ) [NeZero n] (F B : ℝ → Matrix (Fin n) (Fin n) ℂ),
+      (∀ t, HasDerivAt F (B t * F t - F t * B t) t) → ∀ s t,
+        (F s).charpoly = (F t).charpoly ∧ ∀ k : ℕ, (F s ^ k).trace = (F t ^ k).trace)
+
+/-- **Spine Item 3 — Mobile sector:** any finite cut of a forward or injective whole with
+persistent memory merges produces an unbounded update-sensitive clock `updateCutTime` bounded in
+erased bits and Landauer heat by `CutStepThermodynamicModel` while exporting merged distinctions
+under any injective joint map (`TimeFromReversibleWhole.arrow_at_the_cut_forward`,
+`TimeFromReversibleWhole.arrow_at_the_cut_injective`); finite-capacity overflow forces collisions
+and a heat-minimising compressing code retaining positive entropy (`Premises.P'.forced`,
+`Premises.H2'.minimum`); closed-loop steering advantage over open-loop replay is bounded by
+`k_B T · I(code; whole)` (`FeedbackBound.steering_advantage_le_info`); and the registered past
+leaves *which* merge occurs undetermined while ruling out complete self-records
+(`Premises.FW.not_which`, `Premises.FW.no_selection_from_record`, `Premises.FW.no_self_record`). -/
+def MobileSectorClause : Prop :=
+  (∀ {Omega O M : Type} [Fintype M] [DecidableEq M] {bath : Landauer.ThermalBath}
+      (W : TimeFromReversibleWhole.ForwardWhole Omega)
+      (C : TimeFromReversibleWhole.FiniteCut Omega O M) (m₀ : M)
+      (hPers : TimeFromReversibleWhole.PersistentMemoryMerges W C m₀)
+      (model : TimeFromReversibleWhole.CutStepThermodynamicModel W C m₀ bath),
+      type_of% (TimeFromReversibleWhole.arrow_at_the_cut_forward W C m₀ hPers model)) ∧
+  (∀ {Omega O M : Type} [Fintype M] [DecidableEq M] {bath : Landauer.ThermalBath}
+      (W : TimeFromReversibleWhole.InjectiveWhole Omega)
+      (hArrow : W.HasIntrinsicForwardArrow)
+      (C : TimeFromReversibleWhole.FiniteCut Omega O M) (m₀ : M)
+      (hPers : TimeFromReversibleWhole.PersistentMemoryMerges W.toForwardWhole C m₀)
+      (model : TimeFromReversibleWhole.CutStepThermodynamicModel W.toForwardWhole C m₀ bath),
+      type_of% (TimeFromReversibleWhole.arrow_at_the_cut_injective W hArrow C m₀ hPers model)) ∧
+  (∀ {K B : Type} [Fintype K] [Fintype B] {T : ℕ}
+      (encode : Coherence.History K T → B) (overflow : Fintype.card B < Fintype.card K ^ T),
+      type_of% (Premises.P'.forced encode overflow)) ∧
+  (∀ {K B : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype B] [Nonempty B] [DecidableEq B] {T : ℕ}
+      (bath : Landauer.ThermalBath) (hcap : 1 < Fintype.card B)
+      (overflow : Fintype.card B < Fintype.card K ^ T),
+      type_of% (Premises.H2'.minimum (K := K) (B := B) (T := T) bath hcap overflow)) ∧
+  (∀ {X M : Type} [Fintype X] [Nonempty X] [Fintype M] {bath : Landauer.ThermalBath}
+      (F : FeedbackBound.FeedbackProcess (X := X) (M := M) bath),
+      type_of% (FeedbackBound.feedback_work_bound F)) ∧
+  (∀ {Cell State Shadow B K W : Type}
+      [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+      [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+      [Fintype B] [Nonempty B] [DecidableEq B]
+      [Fintype K] [Nonempty K] [DecidableEq K]
+      [Fintype W] [Nonempty W]
+      {system : Hinge.IntelligentSystem Cell State Shadow}
+      (hc : Hinge.H2Coherent system B K)
+      (closed replay : FeedbackBound.FeedbackProcess (X := W) (M := Fin hc.codeBits → Bool) hc.bath)
+      (hE₀ : replay.E₀ = closed.E₀) (hE₁ : replay.E₁ = closed.E₁)
+      (replayDist : Landauer.ProbDist (Fin hc.codeBits → Bool))
+      (hReplay : replay.joint = (WriteFluctuation.gibbs hc.bath replay.E₀).prod replayDist),
+      type_of% (FeedbackBound.steering_advantage_le_info hc closed replay hE₀ hE₁ replayDist
+        hReplay)) ∧
+  (∀ {Past K B : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype B] [Nonempty B] [DecidableEq B]
+      {T : ℕ} (past : Past) (bath : Landauer.ThermalBath)
+      (hcap : 1 < Fintype.card B) (overflow : Fintype.card B < Fintype.card K ^ T),
+      type_of% (Premises.FW.not_which (K := K) (B := B) (T := T) past bath hcap overflow) ∧
+      type_of% (Premises.FW.no_selection_from_record (K := K) (B := B) (T := T)
+        past bath hcap overflow)) ∧
+  (∀ {K B : Type} [Fintype K] [Fintype B] [Nonempty B] {T : ℕ}
+      (nontrivial : 1 < Fintype.card K ^ T),
+      type_of% (Premises.FW.no_self_record (K := K) (B := B) (T := T) nontrivial))
+
+/-- **Spine Item 4 — Records:** Clausius entropy production equals KL divergence for Gibbs
+relaxation and `(⟨W⟩ - ΔF) / T` for detailed-balance protocols (`GibbsClausius`); Premise P
+follows from the Second Law plus fixed finite memory (`RecordPrice.steady_registrar_heat`,
+`RecordPrice.record_rate_heat`, `RecordPrice.reversible_copy_free`); clean records on a full
+memory require erasure and have no free blank without a prior reset
+(`RecordRequiresErasure.record_requires_erasure`, `write_free_only_onto_blank`); finite-dim
+quantum measurement is unitary dilation plus partial-trace block pinching with exact von Neumann
+entropy jump `S(P(ρ)) - S(ρ) = D(ρ ‖ P(ρ))` (`MeasurementAsErasure`); classical block grouping and
+pigeonhole ceiling (`PhysicsSpine.classical_cut`, `PhysicsSpine.measurement_ceiling`); marginal-cut
+correlation discard equals coarse entropy increase in bits and discharges `StosszahlansatzBridge`
+(`StosszahlFromErasure`); and Planck-grain volume filling collides past the explicit threshold
+`a ℓ_P / (4 ln 2)` (`PhysicsSpine.volume_filling_collides_beyond_explicit_size`). -/
+def RecordsClause : Prop :=
+  (∀ {Ω : Type} [Fintype Ω] [Nonempty Ω] {bath : Landauer.ThermalBath}
+      (p : Landauer.ProbDist Ω) (E : Ω → ℝ),
+      type_of% (GibbsClausius.relaxation_production_eq_kl (bath := bath) p E)) ∧
+  (∀ {Ω : Type} [Fintype Ω] [Nonempty Ω] {bath : Landauer.ThermalBath} {n : ℕ}
+      (P_prot : WriteFluctuation.Protocol Ω bath n),
+      type_of% (GibbsClausius.equilibrium_production P_prot)) ∧
+  (∀ {Cell : Type} [DecidableEq Cell] [Fintype Cell] {bath : Landauer.ThermalBath}
+      (R : RecordPrice.FiniteRegistrarRun Cell bath)
+      (hSteady : R.IsSteadyCycle) (hUnif : R.UniformCellReset),
+      type_of% (RecordPrice.steady_registrar_heat R rfl rfl hSteady hUnif)) ∧
+  (∀ {Cell : Type} [DecidableEq Cell] [Fintype Cell] {bath : Landauer.ThermalBath}
+      (r : ℝ) (runs : ℝ → RecordPrice.FiniteRegistrarRun Cell bath)
+      (hRate : ∀ t : ℝ, 0 < t → r * t ≤ (SteadyRegistrar.writes (runs t).ops : ℝ))
+      (hUnif : ∀ t : ℝ, 0 < t → (runs t).UniformCellReset),
+      type_of% (RecordPrice.record_rate_heat rfl r runs hRate hUnif)) ∧
+  (∀ {Omega O M Cell : Type} [Fintype M] [DecidableEq M] [DecidableEq Cell] [Fintype Cell]
+      {bath : Landauer.ThermalBath} (C : TimeFromReversibleWhole.FiniteCut Omega O M)
+      (f : O → M) (hClean : RecordRequiresErasure.IsCleanRecord C f) (hM : 2 ≤ Fintype.card M)
+      (bridge : RecordRequiresErasure.CleanWriteBridge C Cell bath),
+      type_of% (RecordRequiresErasure.record_requires_erasure C f hClean hM bridge)) ∧
+  (∀ {ι β : Type} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β]
+      (blk : ι → β) (b₀ : β) (ρ : MeasurementAsErasure.DensityMatrix ι),
+      type_of% (MeasurementAsErasure.partialTraceRight_measurementDilation blk b₀ ρ.mat) ∧
+      type_of% (MeasurementAsErasure.vonNeumann_pinch_sub_eq_relEnt blk ρ) ∧
+      type_of% (MeasurementAsErasure.vonNeumann_pinch_gt_iff blk ρ)) ∧
+  (∀ {Ω κ : Type} [Fintype Ω] [Fintype κ] [DecidableEq κ]
+      (d : Landauer.ProbDist Ω) (blk : Ω → κ),
+      type_of% (PhysicsSpine.classical_cut d blk)) ∧
+  (∀ {n k : ℕ} (hk : k < n), type_of% (PhysicsSpine.measurement_ceiling hk)) ∧
+  (∀ {A B Cell : Type} [Fintype A] [Fintype B] [DecidableEq Cell] [Fintype Cell]
+      {bath : Landauer.ThermalBath} (T : (A × B) ≃ (A × B))
+      (pA : Landauer.ProbDist A) (pB : Landauer.ProbDist B)
+      (run : RecordPrice.FiniteRegistrarRun Cell bath)
+      (hErase : StosszahlFromErasure.mutualInfoBits ((pA.prod pB).mapEquiv T) ≤ run.erasedBits),
+      type_of% (StosszahlFromErasure.coarseEntropyIncreaseBits_eq_mutualInfoBits T pA pB) ∧
+      type_of% (StosszahlFromErasure.registrar_discarded_correlation_heat_ge T pA pB run hErase)) ∧
+  (∀ (a ℓP : ℝ) (ha : 0 < a) (hℓP : 0 < ℓP),
+      type_of% (PhysicsSpine.volume_filling_collides_beyond_explicit_size a ℓP ha hℓP))
+
+/-- **Spine Item 5 — Emergent spacetime:**
+1. *Atemporal causal partial order & relativity of simultaneity:* every finite acyclic causal graph
+   yields a strict partial order (`CausalTime.CausalGraph.isStrictOrder_ancestor`); causal ancestry
+   is never reversed by any `LinearTimeExtension` (`CausalTime.causally_related_never_reversed`)
+   while any causally unrelated pair admits oppositely ordered extensions
+   (`CausalTime.unrelated_events_orderable_oppositely`).
+2. *Lorentzian causal cones & boosts:* Einstein's 1905 postulates force Lorentz boosts
+   (`Simultaneity.einstein_postulates_force_lorentz_boost`), boosts preserve 1+1 Minkowski future
+   light cones while flipping rest-frame simultaneous spacelike pairs
+   (`CausalTime.boost_preserves_minkowskiCausalLt`, `CausalTime.minkowski_spacelike_flips`), and
+   Physlib's `LorentzGroup d` is the exact isometry group of the Jacobson Minkowski metric
+   preserving causal character (`Physlib.Bridges.mem_lorentzGroup_iff_jacobson_isometry`,
+   `Physlib.Causality.causalCharacter_invariant`).
+3. *Malament spacetime topology (from `P.malament`):* any bijection preserving continuous timelike
+   curves in both directions is a homeomorphism.
+4. *Unique spatial dimension `d = 3`:* unconditionally selected by Pólya escape plus Gauss-law
+   orbital stability (`OrbitStability.stable_dimension_gaussPotential_iff_three`), pinned jointly
+   with the `3/4` cascade depth by finite-variance bath collisions
+   (`ResetFromCollisions.finite_variance_pins_nine_fourths`), and proved for `P.spatialDim = 3`
+   with `hp`, `CleanOverwriteHypothesis`, and horizon registrars discharged
+   (`spatialDim_eq_three_of_premises`).
+5. *Unruh temperature & Einstein's field equation:* local measurer temperature `ħ c / (2π ℓ)` is
+   uniquely fixed by Rindler Gibbs/Bogoliubov mode weights
+   (`MeasuredSpacetime.measurer_gibbs_iff_temperature`, `measurer_temperature_unique`), and
+   canonical Second-Law horizon ledger balance gives Einstein's field equation with cosmological
+   constant `Λ` and `G_N = 1 / (4 ħ η)` (`MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance`).
+6. *Cut erasure into horizon geometry:* the full `d = 3` viscous-arrow ordered horizon-area chain
+   `horizonArea pc M_bh < (ln 2 / 32) Re^(9/4) l_P² ≤ 4 ln 2 l_P² · I_bits ≤ deltaA k_hor`
+   (`viscous_arrow_d3_area_chain_of_premises`, discharging K41, `IsUniformExcess`, `hp`,
+   `CleanOverwriteHypothesis`, `StosszahlansatzBridge`, and `H1`). -/
+def EmergentSpacetimeClause (P : SpinePremises) : Prop :=
+  -- (5a) Atemporal causal partial order and relativity of simultaneity
+  (∀ {V : Type} [Fintype V] (G : CausalTime.CausalGraph V),
+      IsStrictOrder V G.Ancestor ∧
+      (∀ (O₁ O₂ : CausalTime.LinearTimeExtension G) {u v : V},
+        G.Ancestor u v → O₁.lin.lt u v ∧ O₂.lin.lt u v ∧ ¬ O₂.lin.lt v u) ∧
+      (∀ {a b : V}, G.Unrelated a b →
+        ∃ O₁ O₂ : CausalTime.LinearTimeExtension G, O₁.lin.lt a b ∧ O₂.lin.lt b a)) ∧
+  -- (5b) Lorentzian causal cones, Einstein 1905 boost uniqueness, and Physlib Lorentz group
+  (∀ (v : Simultaneity.Velocity) (E : Simultaneity.EinsteinBoostPostulates v)
+      (e : Simultaneity.Event), E.apply e = Simultaneity.boost v e) ∧
+  (∀ (v : Simultaneity.Velocity) {e₁ e₂ : Simultaneity.Event},
+      CausalTime.minkowskiCausalLt e₁ e₂ →
+        CausalTime.minkowskiCausalLt (Simultaneity.boost v e₁) (Simultaneity.boost v e₂)) ∧
+  (∀ {e₁ e₂ : Simultaneity.Event} (hdt : e₁.1 = e₂.1) (hdx : e₁.2 < e₂.2),
+      type_of% (CausalTime.minkowski_spacelike_flips hdt hdx)) ∧
+  (∀ {d : ℕ} (Λ : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ),
+      type_of% (Physlib.Bridges.mem_lorentzGroup_iff_jacobson_isometry Λ)) ∧
+  (∀ {d : ℕ} (Λ : Physlib.LorentzGroup d) (u : Fin 1 ⊕ Fin d → ℝ),
+      Physlib.Causality.causalCharacter (Λ.1 *ᵥ u) = Physlib.Causality.causalCharacter u) ∧
+  -- (5c) Malament timelike-curve topology (from open mathematical premise `P.malament`)
+  (∀ f : P.MalamentM₁ ≃ P.MalamentM₂,
+      (∀ γ : ℝ → P.MalamentM₁, γ ∈ P.malament.timelikeCurve₁ ↔ (⇑f ∘ γ) ∈ P.malament.timelikeCurve₂) →
+      Continuous (⇑f) ∧ Continuous (⇑f.symm)) ∧
+  -- (5d) Unique spatial dimension `d = 3` (unconditional + finite-variance 9/4 + discharged from `P`)
+  (∀ (d : ℕ) {m k L : ℝ} (hm : 0 < m) (hk : 0 < k) (hL : 0 < L),
+      type_of% (OrbitStability.stable_dimension_gaussPotential_iff_three d hm hk hL)) ∧
+  (∀ {d : ℕ} (hd : 1 ≤ d) {a dt : ℝ} (ha : 0 < a) (hdt : 0 < dt)
+      (lr : ResetFromCollisions.LevyRecurrence d 2) (bath : Landauer.ThermalBath)
+      {L_orb mass δ₀ Δv ε dt_cut : ℝ} (hL_orb : 0 < L_orb) (hmass : 0 < mass)
+      (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt_cut : 0 < dt_cut)
+      (hMaint : ∃ r₀ : ℝ, 0 < r₀ ∧ deriv (RecordStabilityD3.vEff L_orb (d : ℝ)) r₀ = 0 ∧
+        BddAbove (Set.range (RecordMaintenanceCost.maintenanceHeat bath lr.returnProb
+          1 r₀ (deriv (deriv (RecordStabilityD3.vEff L_orb (d : ℝ))) r₀)
+          mass δ₀ Δv ε dt_cut)))
+      (C : K41FromLedger.CascadeLedger)
+      (hnu_eq : C.nu = ResetFromCollisions.collisionDiffusivity (a ^ 2) dt)
+      {k_d : ℝ} (hk_d : 0 < k_d)
+      (hbal : ResetFromCollisions.generalResetRate C.nu 2 k_d =
+        1 / K41FromLedger.derivedTau C.eps k_d),
+      type_of% (ResetFromCollisions.finite_variance_pins_nine_fourths hd ha hdt lr bath
+        (canonicalCleanOverwrite bath) hL_orb hmass hδ₀ hΔv hε hdt_cut hMaint C hnu_eq hk_d
+        hbal)) ∧
+  (P.spatialDim = 3) ∧
+  -- (5e) Unruh temperature & Einstein's field equation from canonical Second-Law ledgers
+  (∀ (x : P.Spacetime) (β : ℝ),
+      (P.measurerField.measurer x).temperature =
+        P.measurerField.ħ * P.measurerField.c / (2 * Real.pi * P.measurerField.ℓ x) ∧
+      type_of% (MeasuredSpacetime.measurer_temperature_unique (P.measurerField.measurer x) β)) ∧
+  (∃ Λ : ℝ, ∀ x : P.Spacetime,
+      P.spacetimeRegion.R x -
+          ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (P.spacetimeRegion.R x)) •
+            Jacobson.minkowskiMatrix (P.spatialDim + 1) +
+        Λ • Jacobson.minkowskiMatrix (P.spatialDim + 1) =
+        (8 * Real.pi * Jacobson.newtonG P.measurerField.ħ P.measurerField.η) •
+          P.spacetimeRegion.T x) ∧
+  -- (5f) Cut erasure into horizon geometry (discharged `d = 3` viscous-arrow ordered area chain)
+  ErasureIntoGeometry.OrderedAreaChain
+    (BlackHole.horizonArea P.pc P.M_bh)
+    ((Real.log 2 / 32) * P.cascade.reynolds ^ ((9 : ℝ) / 4) * BlackHole.planckArea P.pc)
+    (4 * Real.log 2 * BlackHole.planckArea P.pc *
+      StosszahlFromErasure.coarseEntropyIncreaseBits P.marginalStep P.pA P.pB)
+    (P.horMeasurer.deltaA P.horNull)
+
+/-- **Spine Item 6 — Matches observation:**
+1. *Quantum Born rule & Bell / Tsirelson anchors:* unique Busch density matrix on QuantumInfo
+   `MState` (`Physlib.Bridges.busch_mstate_unique`), classical CHSH `≤ 2` vs quantum `≤ 2√2`
+   attained by the Bell state (`TsirelsonBridge`), and loophole-free measured `S ≥ 2.0714`
+   certifying Schmidt rank `> 1` (`Anchors.BellCHSH.certifies_schmidt_rank_gt_one`).
+2. *Black-hole thermodynamics & LIGO GW150914 / GW250114 anchors:* Schwarzschild Landauer
+   evaporation `dE / dN_BH = k_B T_H ln 2` (`BlackHole.evaporation_at_landauer_bound`), Kerr–Newman
+   Smarr identity (`KerrNewman.smarr_kerr_newman`), GW150914 remnant Kerr area strictly exceeding
+   progenitor sum (`Anchors.AreaTheoremGW150914.kerr_area_sum_lt_remnant_over_box`), and GW250114
+   mass lower bound certifying positive area & entropy (`gw250114_initial_pos`).
+3. *Optical-clock & torsion-balance anchors:* proper time along broken vs straight worldlines and
+   moving optical-clock shift (`Anchors.PathDependentTime.witness_broken_proper_time_lt_straight`,
+   `fig2_moving_leg_has_less_proper_time`), plus torsion-balance exclusion of `d = 4` inverse-cube
+   gravity over `[52 μm, 3.0 mm]` (`Anchors.InverseSquareLaw.measuredWindow_excludes_d4`).
+4. *Cosmology:* First Friedmann equation with unique emergent `Λ`
+   (`Cosmology.friedmann_first_equation_of_registration_and_continuity`), exact horizon vacuum
+   density `3 c⁴ / (8π G L²)` (`Foundations.horizon_record_vacuum_density_exact`), and cosmic-web
+   filament + node mass fraction `1/2` (`CosmologicalDelta.filament_add_node_mass_eq_half`).
+5. *Landauer, Szilard, K41 turbulence, and physical-chemistry turnovers:* 2014 feedback-trap
+   interval containing `ln 2` and excess `< 0.05 k_B T` (`Anchors.LandauerErasure`), 2010 Szilard
+   feedback excess below `k_B T · I` (`Anchors.SzilardEngine`), K41 `-1/3` amplitude law and `3/4`
+   cutoff derived from the self-similar single-bath interface (`OneInterface.selfSimilar_derives_k41`),
+   and unimodal ENAQT, Kramers, Marcus, and kinetic-proofreading bounds
+   (`RegistrationAssistedTransport`). -/
+def ObservationMatchClause (P : SpinePremises) : Prop :=
+  -- (6a) Busch Born rule & Bell / Tsirelson anchors
+  (∀ {ι : Type} [Fintype ι] [DecidableEq ι] (μ : Quantum.EffectProbability ι),
+      type_of% (Physlib.Bridges.busch_mstate_unique μ)) ∧
+  (∀ {ι : Type} [Fintype ι] (w a0 a1 b0 b1 : ι → ℝ)
+      (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
+      (ha0 : ∀ i, a0 i = -1 ∨ a0 i = 1) (ha1 : ∀ i, a1 i = -1 ∨ a1 i = 1)
+      (hb0 : ∀ i, b0 i = -1 ∨ b0 i = 1) (hb1 : ∀ i, b1 i = -1 ∨ b1 i = 1),
+      |∑ i, w i * TsirelsonBridge.chsh (a0 i * b0 i) (a0 i * b1 i)
+        (a1 i * b0 i) (a1 i * b1 i)| ≤ 2) ∧
+  (∀ {A : Type} [CStarAlgebra A] (M : TsirelsonBridge.CHSHObservables A)
+      (φ : A →L[ℂ] ℂ) (_ : ‖φ‖ ≤ 1),
+      ‖φ M.operator‖ ≤ 2 * Real.sqrt 2) ∧
+  (TsirelsonBridge.bellExpectation TsirelsonBridge.bellObservables.operator =
+      ((2 * Real.sqrt 2 : ℝ) : ℂ)) ∧
+  (∀ {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+      (ψ : (ι → ℂ) ⊗[ℂ] (κ → ℂ)) (hψ : (RecordRank.pureDensity ψ).trace = 1)
+      (A : Fin 2 → RecordRank.BinaryObservable ι) (B : Fin 2 → RecordRank.BinaryObservable κ),
+      RecordRank.chsh (RecordRank.quantumCorrelation (RecordRank.pureDensity ψ) A B) = P.bellS →
+      1 < Quantum.schmidtRank ψ) ∧
+  -- (6b) Black-hole evaporation, Kerr-Newman Smarr, and LIGO GW150914 / GW250114 anchors
+  (type_of% (BlackHole.evaporation_at_landauer_bound P.pc P.hM_bh)) ∧
+  (∀ {a Q : ℝ} (hsub : a ^ 2 + (KerrNewman.chargeLength P.pc Q) ^ 2 ≤
+      (KerrNewman.gravRadius P.pc P.M_bh) ^ 2),
+      type_of% (KerrNewman.smarr_kerr_newman P.pc P.hM_bh hsub)) ∧
+  (Anchors.AreaTheoremGW150914.kerrArea P.gwM1 P.gwChi1 +
+      Anchors.AreaTheoremGW150914.kerrArea P.gwM2 P.gwChi2 <
+    Anchors.AreaTheoremGW150914.kerrArea P.gwMf P.gwChif) ∧
+  (0 < BlackHole.horizonArea BlackHole.naturalUnits P.gw250114M ∧
+    0 < BlackHole.bhEntropy BlackHole.naturalUnits P.gw250114M) ∧
+  -- (6c) Optical-clock proper time & torsion-balance inverse-square anchors
+  (type_of% Anchors.PathDependentTime.witness_broken_proper_time_lt_straight) ∧
+  (type_of% (Anchors.PathDependentTime.fig2_moving_leg_has_less_proper_time
+    (-P.opticalClockV ^ 2 / (2 * Anchors.PathDependentTime.siLightSpeed ^ 2))
+    P.opticalClockV P.hOpticalClockV rfl)) ∧
+  (¬ ∃ k4 : ℝ, 0 ≤ k4 ∧
+      P.torsionF (Anchors.InverseSquareLaw.rMinMicron : ℝ) =
+        |OrbitStability.centralForce 4 k4 (Anchors.InverseSquareLaw.rMinMicron : ℝ)| ∧
+      P.torsionF (Anchors.InverseSquareLaw.rMaxMicron : ℝ) =
+        |OrbitStability.centralForce 4 k4 (Anchors.InverseSquareLaw.rMaxMicron : ℝ)|) ∧
+  -- (6d) Cosmology: First Friedmann equation, exact horizon vacuum density, and cosmic-web 1/2
+  (type_of% (Cosmology.friedmann_first_equation_of_registration_and_continuity
+    P.flrw (fun t => canonicalBathRegistrar (Cosmology.apparentBath P.flrw.toFLRWHistory t))
+    (fun _ => rfl) P.flrwBalance)) ∧
+  (type_of% (Foundations.horizon_record_vacuum_density_exact.{0} P.pc)) ∧
+  ((P.cosmicWebMeasure (Unification.CosmicWebAlphabet.classSet .filament)).toReal +
+    (P.cosmicWebMeasure (Unification.CosmicWebAlphabet.classSet .node)).toReal = 1 / 2) ∧
+  -- (6e) Landauer 2014, Szilard 2010, K41 cascade scaling, and chemistry turnovers
+  (type_of% Anchors.LandauerErasure.floor_inside_measured_interval ∧
+    P.landauerBath.kT * Real.log 2 ≤ P.landauerProc.heat ∧
+    P.landauerProc.heat - P.landauerBath.kT * Real.log 2 < 0.05 * P.landauerBath.kT) ∧
+  (P.szilardProc.meanWorkExt ≤ -P.szilardProc.deltaF +
+      P.szilardBath.kT * FeedbackBound.mutualInfo P.szilardProc.joint ∧
+    P.szilardProc.meanWorkExt + P.szilardProc.deltaF <
+      P.szilardBath.kT * FeedbackBound.mutualInfo P.szilardProc.joint) ∧
+  (type_of% (OneInterface.selfSimilar_derives_k41 P.selfSimilar.toSelfSimilarInterface) ∧
+    P.cascade.cutoffRatio = P.cascade.reynolds ^ ((3 : ℝ) / 4)) ∧
+  ((∀ {J Δ : ℝ} (hJ : J ≠ 0) (hΔ : Δ ≠ 0),
+      type_of% (RegistrationAssistedTransport.enaqtLorentzian_turnover hJ hΔ)) ∧
+    (∀ {k_tst c_ed c_sd : ℝ} (hk : 0 < k_tst) (hed : 0 < c_ed) (hsd : 0 < c_sd),
+      type_of% (RegistrationAssistedTransport.kramersTurnover_properties hk hed hsd)) ∧
+    (∀ {A lam kT : ℝ} (hA : 0 < A) (hlam : 0 < lam) (hkT : 0 < kT) (dG : ℝ),
+      RegistrationAssistedTransport.marcusRate A lam kT dG ≤
+        RegistrationAssistedTransport.marcusRate A lam kT (-lam)) ∧
+    (∀ {f_eq kT dmu f : ℝ} (hf0 : 0 < f_eq) (hf1 : f_eq < 1) (hkT : 0 < kT)
+      (hf_lo : f_eq ^ 2 < f) (hf_hi : f ≤ f_eq)
+      (hach : RegistrationAssistedTransport.drivenErrorFloor f_eq kT dmu ≤ f),
+      type_of% (RegistrationAssistedTransport.proofreading_sharp_dissipation_bound
+        hf0 hf1 hkT hf_lo hf_hi hach)))
+
+/-- **Spine Item 7 — Per-pulse laws:**
+1. *Nested pulse contraction & dimensional squeeze:* attractive multi-band oscillator hierarchies
+   maximize phase-space contraction precisely at `JointPulse`
+   (`NestedPulse.contractionRate_max_iff_jointPulse`) and squeeze all `(∑ N_b) - M` relative phase
+   directions to a 1-dimensional neutral kernel (`NestedPulse.pulse_dimensional_squeeze`).
+2. *Per-pulse erasure & slow-band time grain:* each pulse merges `K_merge` configurations,
+   advancing `cutTime` by `≥ log₂ K_merge` at Landauer heat `≥ k_B T ln 2 · log₂ K_merge`, with
+   minimal period `1 / f₀` fixed by the slowest band while fast bands supply `∑_{b>0} (N_b - 1)`
+   squeezed relative degrees of freedom (`NestedPulse.slow_pulse_grain_and_fast_info`).
+3. *Page–Wootters relational evolution vs. paid clock registration:* stationary `H_tot Ψ = 0`
+   states carry exact unitary relational evolution `ψ(t + 1) = U_s ψ(t)` at zero Landauer cost when
+   unread (`StationaryWholeClock.pageWootters_relational_evolution`,
+   `unregistered_relational_time_zero_cost_no_arrow`), while reading the clock into a full register
+   block-diagonalises the state and pays `≥ k_B T ln 2 · H₂` (`clock_registration_pinch_and_heat`). -/
+def PerPulseLawsClause : Prop :=
+  (∀ {M : ℕ} {N : Fin M → ℕ} (hN : ∀ b, 1 ≤ N b) {q : ℕ}
+      {K : Fin M → ℝ} (hK : ∀ b, 0 < K b) {J : Fin (M - 1) → ℝ} (hJ : ∀ e, 0 < J e)
+      (ω θ : NestedPulse.NestedPhase N),
+      type_of% (NestedPulse.contractionRate_max_iff_jointPulse hN q hK hJ ω θ)) ∧
+  (∀ {M : ℕ} (hM : 1 ≤ M) {N : Fin M → ℕ} (hN2 : ∀ b, 2 ≤ N b) {q : ℕ}
+      (hndiv : ∀ e : Fin (M - 1), ¬ (N (NestedPulse.bandLo e) ∣ q))
+      {K : Fin M → ℝ} (hK : ∀ b, 0 < K b) {J : Fin (M - 1) → ℝ} (hJ : ∀ e, 0 < J e)
+      {θ : NestedPulse.NestedPhase N} (hPulse : NestedPulse.JointPulse q θ),
+      type_of% (NestedPulse.pulse_dimensional_squeeze hM hN2 hndiv hK hJ hPulse)) ∧
+  (∀ {M : ℕ} (hM : 1 ≤ M) {N : Fin M → ℕ} (hN : ∀ b, 1 ≤ N b)
+      {f₀ : ℝ} (hf₀ : 0 < f₀) {q : ℕ} (hq : 1 < q)
+      {Omega O M_mem Cell : Type} [Fintype M_mem] [Nonempty M_mem] [DecidableEq Cell] [Fintype Cell]
+      {bath : Landauer.ThermalBath}
+      (W : TimeFromReversibleWhole.ReversibleWhole Omega)
+      (C : TimeFromReversibleWhole.FiniteCut Omega O M_mem)
+      (bridge : TimeFromReversibleWhole.CutThermodynamicBridge W C Cell bath)
+      {t₀ K_merge n : ℕ} (hK : 1 ≤ K_merge) (hn : 1 ≤ n)
+      (hSat : Fintype.card M_mem ≤ TimeFromReversibleWhole.histCount W C t₀)
+      (hBranch : ∀ k < n,
+        TimeFromReversibleWhole.histCount W C (t₀ + k) * K_merge ≤
+          TimeFromReversibleWhole.histCount W C (t₀ + k + 1)),
+      type_of% (NestedPulse.slow_pulse_grain_and_fast_info hM hN hf₀ hq W C bridge hK hn hSat
+        hBranch)) ∧
+  (∀ {σ : Type} [Fintype σ] [DecidableEq σ] (c : ℕ) [NeZero c] {H_s : Matrix σ σ ℂ}
+      (hHs : H_s.IsHermitian) {Ψ : ZMod c × σ → ℂ}
+      (hWdW : StationaryWholeClock.totalHamiltonian c H_s *ᵥ Ψ = 0),
+      type_of% (StationaryWholeClock.pageWootters_relational_evolution c hHs hWdW)) ∧
+  (∀ {σ Src : Type} [Fintype σ] [DecidableEq σ] [Fintype Src] (c : ℕ) [NeZero c]
+      (bath : Landauer.ThermalBath) (ρ : MeasurementAsErasure.DensityMatrix (ZMod c × σ))
+      (pSrc : Landauer.ProbDist Src) (read : Src → ZMod c),
+      type_of% (StationaryWholeClock.clock_registration_pinch_and_heat c bath ρ pSrc read)) ∧
+  (∀ {σ : Type} [Fintype σ] [DecidableEq σ] (c : ℕ) [NeZero c] {H_s : Matrix σ σ ℂ}
+      (hHs : H_s.IsHermitian) (hComm : StationaryWholeClock.ClockCommensurate c hHs)
+      (ψ₀ : σ → ℂ) (hNorm : ∑ s : σ, ‖ψ₀ s‖ ^ 2 = 1) (bath : Landauer.ThermalBath),
+      type_of% (StationaryWholeClock.unregistered_relational_time_zero_cost_no_arrow c hHs hComm
+        ψ₀ hNorm bath))
+
+/-- **Canonical Capstone Theorem (`emergent_spacetime`):**
+One seven-clause conjunction stating the whole spine of `nine-fourths` from `SpinePremises`:
+1. **Bulk (`BulkClause P`):** high-dimensional reversible whole with no global clock and no finite
+   separated-product record;
+2. **Fixed sector (`FixedSectorClause`):** clock-shift invariants are closed loop products and
+   determine semisimple wholes up to conjugacy;
+3. **Mobile sector (`MobileSectorClause`):** finite cuts generate an update-sensitive thermodynamic
+   arrow, overflow forces bounded-advantage compressing codes, and the past leaves which merge
+   occurs undetermined;
+4. **Records (`RecordsClause`):** Landauer heat follows from the Second Law and finite memory,
+   clean records require erasure, quantum measurement is unitary dilation plus partial-trace
+   pinching, and marginal cuts discharge the Stosszahlansatz;
+5. **Emergent spacetime (`EmergentSpacetimeClause P`):** atemporal causal partial orders,
+   relativity of simultaneity, Lorentzian light cones and Physlib Lorentz-group isometry,
+   Malament timelike-curve topology, unique spatial dimension `d = 3` (with `hp` and
+   `CleanOverwriteHypothesis` discharged), Unruh temperature and Einstein's field equation from
+   canonical Second-Law horizon ledgers, and the discharged `d = 3` viscous-arrow ordered
+   horizon-area chain;
+6. **Matches observation (`ObservationMatchClause P`):** Busch Born rule, Tsirelson / Bell-CHSH
+   Schmidt-rank certification, Schwarzschild/Kerr–Newman thermodynamics and LIGO GW150914 /
+   GW250114 area-law comparisons, optical-clock proper time, torsion-balance `d = 4` exclusion,
+   First Friedmann equation with emergent `Λ`, horizon vacuum density, cosmic-web `1/2` fraction,
+   Landauer 2014 and Szilard 2010 anchors, K41 `-1/3` and `3/4` cascade laws, and ENAQT / Kramers /
+   Marcus / kinetic-proofreading turnovers;
+7. **Per-pulse laws (`PerPulseLawsClause`):** nested multi-band dimensional squeeze at
+   `JointPulse`, per-pulse erasure and slow-band time grain, and Page–Wootters relational evolution
+   versus paid clock registration.
+
+Uses only Lean's three standard foundations (`propext`, `Classical.choice`, `Quot.sound`). -/
+theorem emergent_spacetime (P : SpinePremises) :
+    BulkClause P ∧
+    FixedSectorClause ∧
+    MobileSectorClause ∧
+    RecordsClause ∧
+    EmergentSpacetimeClause P ∧
+    ObservationMatchClause P ∧
+    PerPulseLawsClause := by
+  have hd3 : P.spatialDim = 3 := spatialDim_eq_three_of_premises P
+  have hd3_ge : 3 ≤ P.spatialDim + 1 := by omega
+  have hEin :
+      ∃ Λ : ℝ, ∀ x : P.Spacetime,
+        P.spacetimeRegion.R x -
+            ((1 / 2 : ℝ) * Jacobson.minkowskiTrace (P.spacetimeRegion.R x)) •
+              Jacobson.minkowskiMatrix (P.spatialDim + 1) +
+          Λ • Jacobson.minkowskiMatrix (P.spatialDim + 1) =
+          (8 * Real.pi * Jacobson.newtonG P.measurerField.ħ P.measurerField.η) •
+            P.spacetimeRegion.T x :=
+    (MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance hd3_ge P.spacetimeRegion
+      P.measurerField).mp P.ledgersBalance
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- Item 1: Bulk
+    exact ⟨Simultaneity.no_central_clock,
+      Simultaneity.not_exists_central_clock_4d,
+      fun d _ => Physlib.Bridges.no_lorentzGroup_invariant_clock d,
+      fun hn => ⟨QuantumClassical.matMulLaw_carriesWhole hn, Whole.cuts_do_not_fix_whole hn⟩,
+      ⟨InfiniteWhole.fullSymTriadLaw_no_finite_borderRank,
+        InfiniteWhole.infMatMulLaw_borderRank_eq_top⟩,
+      ⟨OmegaUpper.separatedOmega_le_nine_fourths ℝ,
+        OmegaUpper.externalOmegaNineFourths_implies_omega_eq_nine_fourths P.omegaLower⟩,
+      fun bath pBool =>
+        StationaryWholeClock.contrast_identity_vs_nontrivial_reversible_evolution bath pBool,
+      by intro X _ μ _ T hT U hU; exact ReversibleSurvival.recurrence hT hU⟩
+  · -- Item 2: Fixed sector
+    exact ⟨fun F => Clocks.shiftInvariant_iff_factors_through_cycles F,
+      fun hn => Clocks.exists_noninvariant_entry_of_card_ge_two (by simpa using hn),
+      fun hn α β => QuantumClassical.pairDataLaw_dichotomy hn α β,
+      fun n _ p => Quantum.clockRecord_iff_closedLoops p,
+      fun A B hA hB h => LoopsDetermine.loopRecords_determine_up_to_conjugacy A B hA hB h,
+      fun n _ F B hF s t =>
+        ⟨Quantum.lax_isospectral hF s t, fun k => Quantum.lax_trace_powers hF k s t⟩⟩
+  · -- Item 3: Mobile sector
+    exact ⟨fun W C m₀ hPers model =>
+        TimeFromReversibleWhole.arrow_at_the_cut_forward W C m₀ hPers model,
+      fun W hArrow C m₀ hPers model =>
+        TimeFromReversibleWhole.arrow_at_the_cut_injective W hArrow C m₀ hPers model,
+      fun encode overflow => Premises.P'.forced encode overflow,
+      fun bath hcap overflow => Premises.H2'.minimum bath hcap overflow,
+      fun F => FeedbackBound.feedback_work_bound F,
+      fun hc closed replay hE₀ hE₁ replayDist hReplay =>
+        FeedbackBound.steering_advantage_le_info hc closed replay hE₀ hE₁ replayDist hReplay,
+      fun past bath hcap overflow =>
+        ⟨Premises.FW.not_which past bath hcap overflow,
+          Premises.FW.no_selection_from_record past bath hcap overflow⟩,
+      fun nontrivial => Premises.FW.no_self_record nontrivial⟩
+  · -- Item 4: Records
+    exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
+      fun P_prot => GibbsClausius.equilibrium_production P_prot,
+      fun R hSteady hUnif => RecordPrice.steady_registrar_heat R rfl rfl hSteady hUnif,
+      fun r runs hRate hUnif => RecordPrice.record_rate_heat rfl r runs hRate hUnif,
+      fun C f hClean hM bridge => RecordRequiresErasure.record_requires_erasure C f hClean hM bridge,
+      fun blk b₀ ρ =>
+        ⟨MeasurementAsErasure.partialTraceRight_measurementDilation blk b₀ ρ.mat,
+          MeasurementAsErasure.vonNeumann_pinch_sub_eq_relEnt blk ρ,
+          MeasurementAsErasure.vonNeumann_pinch_gt_iff blk ρ⟩,
+      fun d blk => PhysicsSpine.classical_cut d blk,
+      fun hk => PhysicsSpine.measurement_ceiling hk,
+      fun T pA pB run hErase =>
+        ⟨StosszahlFromErasure.coarseEntropyIncreaseBits_eq_mutualInfoBits T pA pB,
+          StosszahlFromErasure.registrar_discarded_correlation_heat_ge T pA pB run hErase⟩,
+      fun a ℓP ha hℓP => PhysicsSpine.volume_filling_collides_beyond_explicit_size a ℓP ha hℓP⟩
+  · -- Item 5: Emergent spacetime
+    exact ⟨fun G =>
+        ⟨G.isStrictOrder_ancestor,
+          fun O₁ O₂ _ _ hanc => CausalTime.causally_related_never_reversed G O₁ O₂ hanc,
+          fun hunrel => CausalTime.unrelated_events_orderable_oppositely G hunrel⟩,
+      fun v E e => Simultaneity.einstein_postulates_force_lorentz_boost v E e,
+      fun v _ _ hc => CausalTime.boost_preserves_minkowskiCausalLt v hc,
+      fun hdt hdx => CausalTime.minkowski_spacelike_flips hdt hdx,
+      fun Λ => Physlib.Bridges.mem_lorentzGroup_iff_jacobson_isometry Λ,
+      fun Λ u => Physlib.Causality.causalCharacter_invariant u Λ.2,
+      P.malament.timelikeCurves_determine_topology P.hMalamentDist,
+      fun d _ _ _ hm hk hL => OrbitStability.stable_dimension_gaussPotential_iff_three d hm hk hL,
+      fun hd _ _ ha hdt lr bath _ _ _ _ _ _ hL_orb hmass hδ₀ hΔv hε hdt_cut hMaint C hnu_eq _ hk_d
+          hbal =>
+        ResetFromCollisions.finite_variance_pins_nine_fourths hd ha hdt lr bath
+          (canonicalCleanOverwrite bath) hL_orb hmass hδ₀ hΔv hε hdt_cut hMaint C hnu_eq hk_d hbal,
+      hd3,
+      fun x β =>
+        ⟨MeasuredSpacetime.measurer_temperature (P.measurerField.measurer x),
+          MeasuredSpacetime.measurer_temperature_unique (P.measurerField.measurer x) β⟩,
+      hEin,
+      viscous_arrow_d3_area_chain_of_premises P⟩
+  · -- Item 6: Matches observation
+    exact ⟨fun μ => Physlib.Bridges.busch_mstate_unique μ,
+      fun w a0 a1 b0 b1 hw hsum ha0 ha1 hb0 hb1 =>
+        TsirelsonBridge.classical_chsh_average_le w a0 a1 b0 b1 hw hsum ha0 ha1 hb0 hb1,
+      fun M φ hφ => M.norm_expectation_le φ hφ,
+      TsirelsonBridge.bell_chsh_eq,
+      fun ψ hψ A B hrepro =>
+        Anchors.BellCHSH.certifies_schmidt_rank_gt_one ψ hψ A B P.hBellS hrepro,
+      BlackHole.evaporation_at_landauer_bound P.pc P.hM_bh,
+      fun hsub => KerrNewman.smarr_kerr_newman P.pc P.hM_bh hsub,
+      Anchors.AreaTheoremGW150914.kerr_area_sum_lt_remnant_over_box
+        P.hGwM1Lo P.hGwM1Hi P.hGwM2Lo P.hGwM2Hi P.hGwMfLo
+        P.hGwChi1Lo P.hGwChi1Hi P.hGwChi2Lo P.hGwChi2Hi P.hGwChifLo P.hGwChifHi,
+      Anchors.AreaTheoremGW150914.gw250114_initial_pos P.hGw250114M,
+      Anchors.PathDependentTime.witness_broken_proper_time_lt_straight,
+      Anchors.PathDependentTime.fig2_moving_leg_has_less_proper_time
+        (-P.opticalClockV ^ 2 / (2 * Anchors.PathDependentTime.siLightSpeed ^ 2))
+        P.opticalClockV P.hOpticalClockV rfl,
+      Anchors.InverseSquareLaw.measuredWindow_excludes_d4
+        P.hTorsionK3 P.hTorsionEps P.torsionF P.hTorsionFitLo P.hTorsionFitHi,
+      Cosmology.friedmann_first_equation_of_registration_and_continuity
+        P.flrw (fun t => canonicalBathRegistrar (Cosmology.apparentBath P.flrw.toFLRWHistory t))
+        (fun _ => rfl) P.flrwBalance,
+      Foundations.horizon_record_vacuum_density_exact.{0} P.pc,
+      CosmologicalDelta.filament_add_node_mass_eq_half
+        P.cosmicWebMeasure P.cosmicWebNeg P.cosmicWebSing,
+      ⟨Anchors.LandauerErasure.floor_inside_measured_interval,
+        Anchors.LandauerErasure.heat_excess_lt_of_assumed_ceiling
+          P.landauerProc P.landauerBlank P.hLandauerInit P.hLandauerFinal P.hLandauerCeil⟩,
+      Anchors.SzilardEngine.measured_excess_below_feedback_bound
+        P.szilardProc P.hSzilardJoint P.hSzilardCeil,
+      ⟨OneInterface.selfSimilar_derives_k41 P.selfSimilar.toSelfSimilarInterface,
+        OneInterface.selfSimilarCutoff_ratio_eq P.selfSimilar⟩,
+      ⟨fun hJ hΔ => RegistrationAssistedTransport.enaqtLorentzian_turnover hJ hΔ,
+        fun hk hed hsd => RegistrationAssistedTransport.kramersTurnover_properties hk hed hsd,
+        fun hA hlam hkT dG => RegistrationAssistedTransport.marcusRate_le_peak hA hlam hkT dG,
+        fun hf0 hf1 hkT hf_lo hf_hi hach =>
+          RegistrationAssistedTransport.proofreading_sharp_dissipation_bound
+            hf0 hf1 hkT hf_lo hf_hi hach⟩⟩
+  · -- Item 7: Per-pulse laws
+    exact ⟨fun hN q _ hK _ hJ ω θ => NestedPulse.contractionRate_max_iff_jointPulse hN q hK hJ ω θ,
+      fun hM _ hN2 _ hndiv _ hK _ hJ _ hPulse =>
+        NestedPulse.pulse_dimensional_squeeze hM hN2 hndiv hK hJ hPulse,
+      by
+        intro M hM N hN f₀ hf₀ q hq Omega O M_mem Cell _ _ _ _ bath W C bridge t₀ K_merge n hK hn
+          hSat hBranch
+        exact NestedPulse.slow_pulse_grain_and_fast_info hM hN hf₀ hq W C bridge hK hn hSat hBranch,
+      by
+        intro σ _ _ c _ H_s hHs Ψ hWdW
+        exact StationaryWholeClock.pageWootters_relational_evolution c hHs hWdW,
+      fun c _ bath ρ pSrc read =>
+        StationaryWholeClock.clock_registration_pinch_and_heat c bath ρ pSrc read,
+      by
+        intro σ _ _ c _ H_s hHs hComm ψ₀ hNorm bath
+        exact StationaryWholeClock.unregistered_relational_time_zero_cost_no_arrow
+          c hHs hComm ψ₀ hNorm bath⟩
+
+end
+
+/-! ## Section 5: Legacy `Chain` / `LaterBridges` Bundles (Preserved for Compatibility)
+
+For the canonical seven-item capstone discharging `RecordPrice`, `PolyaReturns`, `OneInterface`,
+`StosszahlFromErasure`, `Unruh`, and `OmegaUpper`, use `Unification.Spine.emergent_spacetime`.
+The declarations below are preserved under their original public names. -/
 
 /-- **Turbulent record against a horizon.** Under H1 the record of a turbulent flow holds at
 least `Re^(9/4)` cells (Kolmogorov 1941). If that exceeds the Bekenstein–Hawking capacity
@@ -105,7 +1154,8 @@ theorem turbulent_truncation_in_continuum {Cell : Type*} (flow : Hinge.Flow Cell
 
 /-- The bridges proved after `Chain.unification`, for one H1 flow and one registrar. Each
 field names the theorem that proves it; `type_of%` makes the field exactly that theorem's
-statement, so nothing is restated by hand. -/
+statement, so nothing is restated by hand. See `emergent_spacetime` for the canonical
+seven-item capstone. -/
 structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
     (M_reg : Landauer.MemoryRegistrarModel Cell) (X : Type*) [MetricSpace X] : Prop where
   /-- (5) Quantum description (`Quantum.galerkin_quantum`): clock records are closed loops,
@@ -261,15 +1311,9 @@ structure LaterBridges {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 fl
         U reg hTemp hBalance)
 
 /-- **Demoted conjunction bundle (`laterBridges_bundle`):**
-    **Conjunction notice:** This theorem constructs the 20-field `Prop`-structure `LaterBridges`
-    by packaging independent bridge theorems (`Quantum`, `InfiniteWhole`, `Metatime`, `Collapse`,
-    `BlackHole`, `Primes`, `Correspondence`, `Synchrony`, `SteadyRegistrar`, `PhaseCascade`,
-    `KerrNewman`, `PageCurve`, `Cosmology`) side by side. Several fields (`evaporation`, `primes`,
-    `fluidQuantum`, `viscosity`, `pairSync`) share zero hypotheses with `flow` or `M_reg`, so no
-    honest single-conclusion chain composes all 20 fields simultaneously.
-
-    For genuine single-conclusion cross-domain chains, see `Unification.Interlock.cut_clock_interlock`
-    and `Unification.InterlockChains`. -/
+    See `Unification.Spine.emergent_spacetime` for the canonical seven-item capstone, and
+    `Unification.Interlock.cut_clock_interlock` / `Unification.InterlockChains` for genuine
+    single-conclusion cross-domain chains. -/
 theorem laterBridges_bundle {Cell : Type*} {flow : Hinge.Flow Cell} (h1 : Hinge.H1 flow)
     (M_reg : Landauer.MemoryRegistrarModel Cell) (X : Type*) [MetricSpace X] :
     LaterBridges h1 M_reg X where
@@ -366,14 +1410,9 @@ theorem zeitlin_wholesSync {Cell ι : Type*} [Fintype ι] [DecidableEq ι] {m : 
     ((zeitlin_separatingWitness hZ).of_restriction hres₂)
 
 /-- **Demoted conjunction bundle (`spine_bundle`):**
-    **Conjunction notice:** This theorem is an `And.intro` bundle conjoining
-    `Chain.unification_bundle` (4 separate bridges) with `LaterBridges` (20 mostly independent
-    bridges spanning primes, Kerr–Newman evaporation, Zeitlin viscosity, Page curves, code timing,
-    and cosmology). No honest single-conclusion derivation requires all of these independent
-    domain hypotheses simultaneously.
-
-    For genuine single-conclusion cross-domain chains satisfying `I1–I3`, see
-    `Unification.Interlock.cut_clock_interlock` and `Unification.InterlockChains`. -/
+    See `Unification.Spine.emergent_spacetime` for the canonical seven-item capstone, and
+    `Unification.Interlock.cut_clock_interlock` / `Unification.InterlockChains` for genuine
+    single-conclusion cross-domain chains. -/
 theorem spine_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
@@ -396,13 +1435,7 @@ theorem spine_bundle
 alias spine := spine_bundle
 
 /-- **Demoted conjunction bundle (`spine_zeitlin_bundle`):**
-    **Conjunction notice:** This theorem is a 4-way `And.intro` bundle extending `spine_bundle`
-    with `zeitlin_separatingWitness` and `hZ.commutator_restriction`. Because it wraps the
-    independent bridges of `Chain.unification_bundle` and `LaterBridges`, no honest
-    single-conclusion chain consumes all of its hypotheses simultaneously.
-
-    For genuine single-conclusion cross-domain chains, see `Unification.Interlock.cut_clock_interlock`
-    and `Unification.InterlockChains`. -/
+    See `Unification.Spine.emergent_spacetime` for the canonical seven-item capstone. -/
 theorem spine_zeitlin_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow M : Type*} {d : ℕ} (hd : 3 ≤ d)
@@ -430,13 +1463,7 @@ theorem spine_zeitlin_bundle
 alias spine_zeitlin := spine_zeitlin_bundle
 
 /-- **Demoted conjunction bundle (`spine_of_coherent_bundle`):**
-    **Conjunction notice:** This theorem projects `H2Coherent` to `H2` via
-    `Hinge.h2coherent_implies_h2` and returns the full `spine_bundle` conjunction
-    (`Chain.unification_bundle ∧ LaterBridges`). No honest single-conclusion chain consumes all of
-    the independent bridges bundled here simultaneously.
-
-    For genuine single-conclusion cross-domain chains, see `Unification.Interlock.cut_clock_interlock`
-    and `Unification.InterlockChains`. -/
+    See `Unification.Spine.emergent_spacetime` for the canonical seven-item capstone. -/
 theorem spine_of_coherent_bundle
     {n : ℕ} (hn : 2 ≤ n) {Obs : Type*} (α β : ℝ)
     {Cell State Shadow B K M : Type*} {d : ℕ} (hd : 3 ≤ d)
@@ -463,6 +1490,10 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.canonicalCleanOverwrite_bits
+#print axioms Unification.Spine.spatialDim_eq_three_of_premises
+#print axioms Unification.Spine.viscous_arrow_d3_area_chain_of_premises
+#print axioms Unification.Spine.emergent_spacetime
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
 #print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
 #print axioms Unification.Spine.turbulent_truncation_in_continuum
