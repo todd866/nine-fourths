@@ -647,7 +647,9 @@ theorem plusState_overlap_le_of_unitary_after_dephasing {γ : ℝ} (hγ0 : 0 ≤
       have hpsd : ((A - B)ᴴ * (A - B)).PosSemidef := Matrix.posSemidef_conjTranspose_mul_self (A - B)
       have hre : 0 ≤ ((A - B)ᴴ * (A - B)).trace := hpsd.trace_nonneg
       exact (Complex.nonneg_iff.mp hre).1
-    have htrA : (A * A).trace.re = 1 := EchoRecord.plusState_pure
+    have htrA : (A * A).trace.re = 1 := by
+      rw [← Quantum.purity_of_isHermitian hA_H, ← MeasurementAsErasure.purity_eq_quantum]
+      exact EchoRecord.plusState_pure
     have htrB : (B * B).trace.re = 1 := by
       have hsq : B * B = V * (A * A) * Vᴴ := by
         unfold B MeasurementAsErasure.unitaryConj
