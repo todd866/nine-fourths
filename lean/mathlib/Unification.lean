@@ -51,6 +51,7 @@ import Unification.TorusArithmeticShells
 import Unification.TorusShellTransfer
 import Unification.TorusMatchedTransfer
 import Unification.AdvectedEulerSensor
+import Unification.AgencyClause
 import Unification.ClockScaleComposition
 import Unification.ShearClockGenerator
 import Unification.PrimeGasControl
@@ -308,6 +309,7 @@ import Unification.Rivals.WaveFunctionRealism
 import Unification.Rivals.BohmImplicateOrder
 import Unification.Rivals.EntanglementSpacetime
 import Unification.Rivals.CausalSetTheory
+import Unification.Rivals.MyrheimMeyer
 import Unification.Rivals.ConstructorTheory
 import Unification.Rivals.WolframAndTegmark
 import Unification.Rivals.Amplituhedron
@@ -357,6 +359,7 @@ import Unification.TimeEquidistributed
 import Unification.SmallCauseLateEffect
 import Unification.ShadowFold
 import Unification.TimeInfiniteD
+import Unification.TranscendenceIsDimension
 import Unification.TimeKronecker
 import Unification.ShellTriads
 import Unification.TensorStack
@@ -370,6 +373,10 @@ import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.PrimeBathArrow
 import Unification.StrongCouplingAreaLaw
+import Unification.StorageVsDynamics
+import Unification.RegistrationSpine.ClockShadow
+import Unification.RegistrationSpine.TimingEcho
+import Unification.RegistrationSpine.PrimeTime
 import Unification.BlowupOctaves
 import Unification.EffectiveDimensionOrbits
 import Unification.PhaseSlipClock
