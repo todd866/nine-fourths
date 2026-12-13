@@ -149,6 +149,9 @@ import Unification.HilbertHydrodynamics.Bath
 import Unification.HilbertHydrodynamics.Encounter
 import Unification.HilbertHydrodynamics.Hidden
 import Unification.HilbertHydrodynamics.PhaseGeometry
+import Unification.HilbertHydrodynamics.FieldReturn
+import Unification.HilbertHydrodynamics.CycleVariation
+import Unification.HilbertHydrodynamics.TidalProbe
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
