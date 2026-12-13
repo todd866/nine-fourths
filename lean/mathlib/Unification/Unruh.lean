@@ -589,7 +589,8 @@ The field `unruh_temp` follows by `rfl` from the definition of `TU` as
 `ħ κ / (2π)`. Under `RindlerModeReading`, `gibbs_iff_unruhTemperature`
 characterizes this temperature by equality of squared amplitudes and Gibbs
 weights at every level. `ofUnruh_temperature` gives that equality at `TU`.
-`Geometry.Pencils.unruh_temp` stays caller-supplied. -/
+See `Geometry.Pencils.ofUnruh` in `Unification.Geometry` for the corresponding
+smart constructor on coordinate pencils. -/
 noncomputable def HorizonThermo.ofUnruh {d : ℕ}
     (T R : Matrix (Fin d) (Fin d) ℝ)
     (T_symm : T.IsSymm) (R_symm : R.IsSymm)
