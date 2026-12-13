@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **739 files**, **17,053 theorems and lemmas**, **381,792 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **741 files**, **17,059 theorems and lemmas**, **381,923 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 523 files, 12,918 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 525 files, 12,924 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (523 files, 12,918 theorems/lemmas, 288,170 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (525 files, 12,924 theorems/lemmas, 288,300 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -255,6 +255,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/BoundaryLipschitz.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryLipschitz.lean) (3 theorems) — Sensitivity to the neighboring amplitude — The two-point identity avoids differentiating the gate. The constant is uniform on each bounded energy ball and is strictly less than one there.
 - [`HilbertHydrodynamics/BoundaryPrecision.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryPrecision.lean) (6 theorems) — A fixed detection floor can hide one full unit of energy forever — Keep the fundamental at one and place another unit farther up the ladder.
 - [`HilbertHydrodynamics/BoundaryReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryReadout.lean) (5 theorems) — What the fundamental energy trace determines — A complete noiseless future identifies a finite-energy ladder with active probes up to the sign at the fundamental.
+- [`HilbertHydrodynamics/BoundarySeries.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundarySeries.lean) (2 theorems) — A bound on the sum of squared differences over an entire record — The readings lie between zero and 1/(n+1) and agree through tick k. Allow the scalar detector to vary with time, with sensitivity at most one.
+- [`HilbertHydrodynamics/BoundarySignal.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundarySignal.lean) (4 theorems) — A distant unit pulse can have arbitrarily little signal over the entire future — For aligned states with unit fundamental, every reading at tick n lies in [0, 1/(n+1)].
 - [`HilbertHydrodynamics/BoundarySweep.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundarySweep.lean) (7 theorems) — Continuing an exact observation outside the recovered region — The window argument recovers cell j from time j onwards. To work back towards the initial state, fix the offset j - t.
 - [`HilbertHydrodynamics/BoundaryThreshold.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryThreshold.lean) (8 theorems) — A jump in a thresholded reading with a continuous underlying record — A path of preparations keeps the total and the initial observed energy fixed.
 - [`HilbertHydrodynamics/BoundaryTrace.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BoundaryTrace.lean) (7 theorems) — A single energy record at the bottom of the ladder — Cell j contains modes 2j and 2j+1. The first layer yields loAt and hiAt. The second layer couples hiAt to loAt of the next cell.
@@ -627,7 +629,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,009 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,010 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
