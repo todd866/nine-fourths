@@ -21,11 +21,12 @@ import Unification.NestedPulse
 import Unification.OrderParameter
 
 /-!
-# Shadow Tails: Intrinsic Heavy Tails from Coupled High-Dimensional Alignment
+# Shadow Tails: Enhanced Finite Excursions and Excess Kurtosis from Coupled Alignment
 
 This module formalizes the mathematical distinction between thin-tailed generic projections,
-intrinsic heavy tails produced by coupling within a high-dimensional whole (with **no** separate
-hidden scale variable), and the artificial boxed scale-mixture contrast.
+enhanced finite excursions and excess kurtosis produced by coupling within a finite high-dimensional
+model (with no separate scale coordinate in the state space), and the artificial boxed scale-mixture
+contrast.
 
 ## Physical framing (CONJECTURE)
 
@@ -46,10 +47,11 @@ hidden scale variable), and the artificial boxed scale-mixture contrast.
   *Asymptotics of graphical projection pursuit*, Ann. Stat. 12:793–815 (fixed generic 1D projections
   of concentrated or independent high-dimensional states are Gaussian / thin-tailed).
 - **Adjacent prior art — mean-field / Curie–Weiss fluctuations:** classical ferromagnetic
-  Curie–Weiss equilibrium (`exp(K S² / n)`) and Lebowitz's 4-point inequality (showing that 1D
-  two-state spins amplify raw excursions `|S| ≥ a n` and unnormalized moments `E[S²], E[S⁴]`, yet
-  decrease normalized kurtosis below `3`; genuine leptokurtic normalized kurtosis `> 3` requires
-  projecting from `d ≥ 3` coupled ambient dimensions).
+  Curie–Weiss equilibrium (`exp(K S² / n)`) and Lebowitz's 4-point inequality. In the finite models
+  formalized here, 1D two-state spins (`n ≥ 2`) amplify raw excursions `|S| ≥ a n` and unnormalized
+  moments `E[S²], E[S⁴]`, while at `n = 2` and `K > 0` normalized kurtosis decreases below `2`
+  (whereas in the `d`-dimensional axial-rotor model at `n = 2` and `d ≥ 3`, coupling `K > 0`
+  strictly raises normalized kurtosis above `3`).
 - **Adjacent prior art — artificial separable-variable contrast (boxed systems):**
   B. Castaing, Y. Gagne & E. J. Hopfinger (1990), *Velocity probability density functions of high
   Reynolds number turbulence*, Physica D 46:177–200; C. Beck & E. G. D. Cohen (2003),
@@ -61,46 +63,56 @@ hidden scale variable), and the artificial boxed scale-mixture contrast.
      `independent_shadow_variance_and_chebyshev`): exact two-sided Hoeffding `≤ 2 exp(-c t²)` and
      variance/Chebyshev bounds directly from Mathlib's `ProbabilityTheory.HasSubgaussianMGF` and
      `IndepFun.variance_sum`.
-  2. **Intrinsic tails from coupling with NO hidden variable:**
-     - General finite Gibbs monotonicity and explicit Radon–Nikodym excursion amplification
-       (`gibbsExpect_strictMono_of_mono`, `gibbsProb_event_amplification`).
+  2. **Enhanced finite excursions and excess kurtosis from coupling (no separate scale coordinate):**
+     - General finite Gibbs monotonicity and explicit Radon–Nikodym excursion amplification lower
+       bounds (`gibbsExpect_strictMono_of_mono`, `gibbsProb_event_amplification`).
      - Exact two-state Curie–Weiss model (`σ ∈ {±1}^n`, weight `exp(K S² / n)`): exact finite-`n`
-       uncoupled kurtosis `3 - 2/n → 3` (`cw_zero_kurtosis`, `cw_zero_kurtosis_tendsto_three`),
-       strictly increasing `E_K[S²]`, `E_K[S⁴]`, and large-excursion probability `P_K(|S| ≥ a n)`
-       with an explicit `> 1` amplification factor (`cw_second_moment_strictMono`,
-       `cw_fourth_moment_strictMono`, `cw_large_excursion_amplification`), PLUS the honesty theorem
-       that 1D two-state spins alone cannot raise normalized kurtosis above `3`
-       (`cw_1d_normalized_kurtosis_decreases_n2`).
+       (`n ≥ 1`) uncoupled kurtosis `3 - 2/n → 3` (`cw_zero_kurtosis`,
+       `cw_zero_kurtosis_tendsto_three`); for `n ≥ 2`, strictly increasing `E_K[S²]` and `E_K[S⁴]`
+       (`cw_second_moment_strictMono`, `cw_fourth_moment_strictMono`), and for any proper nonempty
+       event `{|S| ≥ a n}` (`a > 0`), strictly increasing excursion probability amplified for `K > 0`
+       by at least an explicit lower-bound factor `> 1` (`cw_large_excursion_amplification`), PLUS
+       the `n = 2` honesty check that for two 1D spins `cwKurtosis 2 K = 1 + exp(-2K)` decreases
+       below `cwKurtosis 2 0 = 2` for `K > 0` (`cw_1d_normalized_kurtosis_decreases_n2`).
      - Exact `d`-dimensional coupled axial-rotor model (`v_i ∈ {±e₁, …, ±e_d}`, isotropic pairwise
-       coupling `exp(K n r²) = exp((K / n) ‖∑ v_i‖²)`, 1D shadow `S = ∑ ⟨v_i, e₁⟩`, NO hidden
-       variable): at `K = 0`, exact finite-`n` kurtosis `3 + (d - 3)/n → 3` in every dimension `d`
-       (`axial_zero_kurtosis`, `axial_zero_kurtosis_tendsto_three`); for `n = 2` and every `d ≥ 3`,
-       normalized kurtosis strictly exceeds the `K = 0` value for **every** `K > 0`
-       (`axial_n2_kurtosis_gt_zero`), is strictly increasing on `[0, K_c(d)]`
-       (`axial_n2_kurtosis_strictMono_d_ge_4`, `axial_n2_kurtosis_strictMono_d3`), and **peaks
-       strictly above both endpoints** near the synchronization edge `K_edge = log(2 d)`
+       coupling `exp(K n r²) = exp((K / n) ‖∑ v_i‖²)`, 1D shadow `S = ∑ ⟨v_i, e₁⟩`, no separate
+       scale coordinate): at `K = 0` (`n ≥ 1`, `d ≥ 1`), exact finite-`n` kurtosis
+       `3 + (d - 3)/n → 3` as `n → ∞` (`axial_zero_kurtosis`, `axial_zero_kurtosis_tendsto_three`);
+       for `n = 2` and every `d ≥ 3`, normalized kurtosis strictly exceeds both `3` and its `K = 0`
+       value for **every** `K > 0` (`axial_n2_kurtosis_gt_zero`), is strictly increasing on
+       `[0, log d]` for `d ≥ 4` (`axial_n2_kurtosis_strictMono_d_ge_4`) and on `[0, log 5]` for
+       `d = 3` (`axial_n2_kurtosis_strictMono_d3`), and at the single point `K_edge = log(2 d)`
+       strictly exceeds both `κ_{2,d}(0)` and the strong-coupling limit `d`
        (`axial_n2_kurtosis_edge_exceeds_both_endpoints`); for general `n ≥ 2` and every `d ≥ 1`,
        strong coupling drives kurtosis to `d` (`axial_strong_coupling_kurtosis_limit`, strictly
-       exceeding `κ(0)` for all `d ≥ 4`) and exponentially amplifies aligned shadow excursions
+       exceeding `κ(0)` for all `d ≥ 4`) and for `K > 0` amplifies full-shadow excursions `|S| = n`
+       by at least an explicit lower-bound factor `> 1` that saturates as `K → ∞`
        (`axial_full_shadow_amplification`).
   3. **Alignment amplification & link to `NestedPulse`** (`spin_aligned_subset_amplitude_ge`,
      `phasor_aligned_subset_amplitude_ge`, `tail_event_is_nested_pulse_squeeze`): `k` aligned
-     hidden modes produce shadow amplitude `≥ 2k - n` vs. typical `√n` (`ratio ≥ (2k - n)/√n`),
-     and at a `NestedPulse.JointPulse` the maximal shadow tail event and the dimensional squeeze
-     (`NestedPulse.pulse_dimensional_squeeze`) are one and the same event.
-  4. **Contrast (artificial boxed scale-mixture vs. non-separability of the coupled whole)**
-     (`gaussianReal_fourth_moment_eq_three`, `boxed_scale_mixture_kurtosis`,
-     `cw_nonseparable_shadow_alignment`, `axial_n2_shadow_sq_order_sq_cov_pos`,
-     `axial_n2_rescaled_shadow_dependent_on_alignment`): the artificial boxed model `X = σ Z`
-     (`σ ⟂ Z`, `Z ~ N(0, 1)`) has kurtosis `3 E[σ⁴] / (E[σ²])² ≥ 3` with equality iff `σ²` is
-     a.s. constant; by contrast, in the coupled models `S²` and `r²` have strictly positive
-     covariance (and in `d`-axial rotors even the rescaled shadow `S / r` has different conditional
-     fourth moments at `r² = 1` vs. `r² = 1/2`), so no independent scale variable `σ` exists.
+     hidden modes produce shadow amplitude `≥ 2k - n` vs. typical `√n` (`ratio ≥ (2k - n)/√n`);
+     at any `NestedPulse.JointPulse`, some band reference phases `ψ` realize the maximal shadow
+     `nestedShadow ψ θ = totalOscillators N` alongside `NestedPulse.pulse_dimensional_squeeze`,
+     while conversely the maximal unshifted shadow `nestedShadow0 θ = totalOscillators N` implies
+     `JointPulse` and a 1D neutral kernel (and the specified `splayNestedPhase N` configuration has
+     zero unshifted shadow and high non-contracting dimension).
+  4. **Contrast (artificial boxed scale-mixture vs. non-separability from alignment `r` in the
+     coupled models)** (`gaussianReal_fourth_moment_eq_three`, `boxed_scale_mixture_kurtosis`,
+     `cw_nonseparable_shadow_alignment`, `axial_n2_nonseparable_shadow_alignment`): the artificial
+     boxed model `X = σ Z` (`σ ⟂ Z`, `Z ~ N(0, 1)`) has kurtosis `3 E[σ⁴] / (E[σ²])² ≥ 3` with
+     equality iff `σ²` is a.s. constant; by contrast, in the tested finite coupled models (`n ≥ 2`
+     Curie–Weiss; `n = 2, d ≥ 2` axial rotors), `S²` and the alignment variable `r²` have strictly
+     positive covariance (and in `n = 2, d ≥ 2` axial rotors the rescaled shadow `S / (2 r)` has
+     different conditional fourth moments at `r² = 1` vs. `r² = 1/2`), ruling out independence
+     between the shadow/rescaled shadow and the alignment scale `r` in those models.
   5. **Countermodels** (`countermodel_zero_coupling_no_excess_tail`,
      `countermodel_n1_no_alignment_amplification`,
-     `countermodel_boxed_constant_sigma_kurtosis_three`): `K = 0` yields no excess tail; `n = 1`
-     yields no alignment amplification and no coupling effect; a boxed system with constant `σ ≠ 0`
-     has kurtosis identically `3`.
+     `countermodel_boxed_constant_sigma_kurtosis_three`): at `K = 0`, Curie–Weiss has `κ < 3`
+     (`n ≥ 1`), `d = 3` axial rotors have `κ = 3`, general `d ≥ 1` axial rotors satisfy `κ → 3` as
+     `n → ∞` (though finite-`n` axial kurtosis is `3 + (d - 3)/n > 3` for `d ≥ 4`), and every
+     Curie–Weiss event of positive baseline probability has ratio `1`; `n = 1` yields no alignment
+     amplification and no coupling effect; a boxed system with constant `σ ≠ 0` has kurtosis
+     identically `3`.
 -/
 
 namespace Unification.ShadowTails
@@ -259,7 +271,7 @@ theorem two_sided_tail_of_hasSubgaussianMGF [IsProbabilityMeasure μ]
     _ = 2 * Real.exp (-ε ^ 2 / (2 * (c : ℝ))) := by ring
 
 /-- General Hoeffding tail bound for a sum of `n` mutually independent random variables `W i`
-with per-coordinate bounds `W i ∈ [lo i, hi i]` a.s.:
+with per-coordinate bounds `W i ∈ [lo i, hi i]` a.s.: for every `t ≥ 0`,
 `ℙ(|∑ W_i - 𝔼[∑ W_i]| ≥ t) ≤ 2 exp(-t² / (2 ∑ ((hi_i - lo_i) / 2)²))`. -/
 theorem bounded_iIndep_sum_hoeffding [IsProbabilityMeasure μ]
     {n : ℕ} {lo hi : Fin n → ℝ}
@@ -438,23 +450,24 @@ noncomputable def gibbsWeight (H : α → ℝ) (K : ℝ) (x : α) : ℝ :=
 noncomputable def gibbsZ (H : α → ℝ) (K : ℝ) : ℝ :=
   ∑ x : α, gibbsWeight H K x
 
-/-- Gibbs probability of configuration `x`: `exp(K * H x) / Z(K)`. -/
+/-- Gibbs probability weight of configuration `x`: `exp(K * H x) / Z(K)`
+(a normalized probability distribution when `α` is nonempty; evaluates to `0` on an empty type). -/
 noncomputable def gibbsProb (H : α → ℝ) (K : ℝ) (x : α) : ℝ :=
   gibbsWeight H K x / gibbsZ H K
 
-/-- Gibbs probability of a finite event `A : Finset α`. -/
+/-- Gibbs probability of a finite event `A : Finset α` (normalized probability when `α` is nonempty). -/
 noncomputable def gibbsProbEvent (H : α → ℝ) (K : ℝ) (A : Finset α) : ℝ :=
   ∑ x ∈ A, gibbsProb H K x
 
-/-- Gibbs expectation `𝔼_K[f] = ∑ x, p_K(x) f(x)`. -/
+/-- Gibbs expectation `𝔼_K[f] = ∑ x, p_K(x) f(x)` (expectation when `α` is nonempty). -/
 noncomputable def gibbsExpect (H : α → ℝ) (K : ℝ) (f : α → ℝ) : ℝ :=
   ∑ x : α, gibbsProb H K x * f x
 
-/-- Gibbs covariance `Cov_K(f, g) = 𝔼_K[f g] - 𝔼_K[f] 𝔼_K[g]`. -/
+/-- Gibbs covariance `Cov_K(f, g) = 𝔼_K[f g] - 𝔼_K[f] 𝔼_K[g]` (covariance when `α` is nonempty). -/
 noncomputable def gibbsCov (H : α → ℝ) (K : ℝ) (f g : α → ℝ) : ℝ :=
   gibbsExpect H K (fun x => f x * g x) - gibbsExpect H K f * gibbsExpect H K g
 
-/-- Gibbs variance `Var_K(f) = Cov_K(f, f)`. -/
+/-- Gibbs variance `Var_K(f) = Cov_K(f, f)` (variance when `α` is nonempty). -/
 noncomputable def gibbsVar (H : α → ℝ) (K : ℝ) (f : α → ℝ) : ℝ :=
   gibbsCov H K f f
 
@@ -517,9 +530,9 @@ theorem gibbsCov_eq_half_double_sum [Nonempty α] (H : α → ℝ) (K : ℝ) (f 
   unfold gibbsCov
   ring
 
-/-- Chebyshev / FKG covariance inequality for a finite Gibbs measure: if `f` is monotone in `H`
-(`H x ≤ H y → f x ≤ f y`), then `0 ≤ Cov_K(f, H)`, and strictly `0 < Cov_K(f, H)` whenever there
-exists a pair `(x, y)` with `H x < H y` and `f x < f y`. -/
+/-- Strict Chebyshev / FKG covariance inequality for a finite Gibbs measure on nonempty `α`:
+if `f` is monotone in `H` (`H x ≤ H y → f x ≤ f y`) and there exists a strictly increasing pair
+`(x, y)` with `H x < H y` and `f x < f y`, then `0 < Cov_K(f, H)`. -/
 theorem gibbsCov_pos_of_mono [Nonempty α] (H : α → ℝ) (K : ℝ) (f : α → ℝ)
     (hMono : ∀ x y : α, H x ≤ H y → f x ≤ f y)
     (hStrict : ∃ x y : α, H x < H y ∧ f x < f y) :
@@ -744,7 +757,9 @@ noncomputable def cwExpect (n : ℕ) (K : ℝ) (f : SpinConfig n → ℝ) : ℝ 
 noncomputable def cwProbEvent (n : ℕ) (K : ℝ) (A : Finset (SpinConfig n)) : ℝ :=
   gibbsProbEvent (cwEnergy (n := n)) K A
 
-/-- Fourth-moment ratio (kurtosis) `𝔼_K[S⁴] / (𝔼_K[S²])²` of the Curie–Weiss shadow. -/
+/-- Fourth-moment ratio `𝔼_K[S⁴] / (𝔼_K[S²])²` of the Curie–Weiss shadow
+(interpreted as kurtosis when `𝔼_K[S²] > 0`, e.g. `n ≥ 1`; evaluates to `0` at `n = 0` by Lean's
+division-by-zero convention). -/
 noncomputable def cwKurtosis (n : ℕ) (K : ℝ) : ℝ :=
   cwExpect n K (fun σ => cwShadow σ ^ 4) / (cwExpect n K (fun σ => cwShadow σ ^ 2)) ^ 2
 
@@ -928,7 +943,8 @@ noncomputable def cwExcursionEvent (n : ℕ) (a : ℝ) : Finset (SpinConfig n) :
 For `n ≥ 2` and any threshold `a > 0` such that `A = {σ | |S(σ)| ≥ a n}` is a proper nonempty
 event (in particular `a = 1`, full alignment), the excursion probability `ℙ_K(|S| ≥ a n)` is:
 1. strictly increasing in `K` on `ℝ`, and
-2. for every `K > 0`, strictly larger than at `K = 0` by an explicit factor `> 1`. -/
+2. for every `K > 0`, strictly larger than at `K = 0` and amplified by at least an explicit
+   lower-bound factor `> 1`. -/
 theorem cw_large_excursion_amplification {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : 0 < a)
     (hA : (cwExcursionEvent n a).Nonempty)
     (hAc : (cwExcursionEvent n a)ᶜ.Nonempty) :
@@ -998,12 +1014,11 @@ theorem cw_large_excursion_amplification {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha 
   have hAmp := gibbsProb_event_amplification (cwEnergy (n := n)) A hA hAc hGap hOnA hOffA hK.le
   exact ⟨hAmp.2.2.2.1 hK, hAmp.2.2.2.2.1, hAmp.2.2.2.2.2 hK⟩
 
-/-- **Honesty theorem on 1D two-state Curie–Weiss normalized kurtosis (`n = 2`):**
-In 1D with no transverse dimensions, `cwKurtosis 2 K = 1 + exp(-2 K)`, which is strictly
-**decreasing** in `K` (from `2` at `K = 0` down to `1` as `K → ∞`, where weight concentrates on
-the symmetric two-point distribution `±n`). Thus 1D two-state spins amplify raw excursions and
-unnormalized moments, but genuine **leptokurtic** normalized kurtosis `> 3` requires projecting
-from `d ≥ 3` coupled ambient dimensions (Section 2C below). -/
+/-- **Two-spin 1D Curie–Weiss normalized kurtosis check (`n = 2`):**
+For two 1D spins, `cwKurtosis 2 K = 1 + exp(-2 K)`, which for every `K > 0` is strictly below its
+uncoupled value `cwKurtosis 2 0 = 2` (and stays `≤ 2` for all `K ≥ 0`, whereas it exceeds `3` for
+sufficiently negative `K`). Thus two ferromagnetically coupled (`K ≥ 0`) 1D spins do not produce
+excess kurtosis above `3` (contrast with the `n = 2, d ≥ 3` axial-rotor model in Section 2C below). -/
 theorem cw_1d_normalized_kurtosis_decreases_n2 (K : ℝ) :
     cwKurtosis 2 K = 1 + Real.exp (-2 * K) ∧
     (0 < K → cwKurtosis 2 K < cwKurtosis 2 0) := by
@@ -1050,7 +1065,7 @@ theorem cw_1d_normalized_kurtosis_decreases_n2 (K : ℝ) :
 
 end CurieWeiss
 
-/-! ### Section 2C: High-Dimensional Coupled Axial Rotors (`d ≥ 3` Gives Intrinsic Leptokurtic Tails) -/
+/-! ### Section 2C: High-Dimensional Coupled Axial Rotors (`d ≥ 3` Gives Enhanced Excursions and Excess Kurtosis) -/
 
 section CoupledAxialRotors
 
@@ -1058,7 +1073,8 @@ section CoupledAxialRotors
 abbrev AxialRotor (d : ℕ) : Type := Fin d × Bool
 
 /-- Configuration of `n` coupled unit axial rotors in `ℝ^d` (`2d` states per mode — an explicit
-finite grid on the unit sphere `S^{d-1}`). No hidden scale variable exists in this state space. -/
+finite grid on the unit sphere `S^{d-1}`). The state space consists solely of these `n` axial
+rotors (no separate scale coordinate is included). -/
 abbrev AxialConfig (n d : ℕ) : Type := Fin n → AxialRotor d
 
 /-- Projection of a single axial rotor onto coordinate axis `α : Fin d`: `±1` if aligned with `α`,
@@ -1092,8 +1108,9 @@ noncomputable def axialExpect (n d : ℕ) (K : ℝ) (f : AxialConfig n d → ℝ
 noncomputable def axialProbEvent (n d : ℕ) (K : ℝ) (A : Finset (AxialConfig n d)) : ℝ :=
   gibbsProbEvent (axialEnergy (n := n) (d := d)) K A
 
-/-- Fourth-moment ratio (kurtosis) `𝔼_K[S⁴] / (𝔼_K[S²])²` of the 1D shadow `S` of `n` coupled
-`d`-dimensional unit axial rotors. -/
+/-- Fourth-moment ratio `𝔼_K[S⁴] / (𝔼_K[S²])²` of the 1D shadow `S` of `n` coupled
+`d`-dimensional unit axial rotors (interpreted as kurtosis when `𝔼_K[S²] > 0`, e.g. `n ≥ 1`;
+evaluates to `0` at `n = 0` by Lean's division-by-zero convention). -/
 noncomputable def axialKurtosis (n d : ℕ) (hd : 1 ≤ d) (K : ℝ) : ℝ :=
   axialExpect n d K (fun σ => axialShadow hd σ ^ 4) /
     (axialExpect n d K (fun σ => axialShadow hd σ ^ 2)) ^ 2
@@ -1501,11 +1518,11 @@ theorem axial_n2_kurtosis_closed_form {d : ℕ} (hd : 1 ≤ d) (K : ℝ) :
   field_simp [hx_pos.ne', hxd_pos.ne', hZpos.ne']
   ring
 
-/-- **Intrinsic leptokurtic excess tails for every `d ≥ 3` and every `K > 0` (`n = 2`):**
+/-- **Excess kurtosis for every `d ≥ 3` and every `K > 0` (`n = 2`):**
 with `u = exp K - 1 > 0`,
 `κ_{2,d}(K) - κ_{2,d}(0) = u (2(d - 3) u² + (5 d² - 11 d - 6) u + 4 d (d - 3)) / (4 (u + 1) (u + d)²) > 0`.
-In particular, for every `d ≥ 3` and every `K > 0`, `3 ≤ κ_{2,d}(0) < κ_{2,d}(K)` — with **no**
-separate hidden scale variable. -/
+In particular, for every `d ≥ 3` and every `K > 0`, `3 ≤ κ_{2,d}(0) < κ_{2,d}(K)` in this finite
+axial-rotor model (with no separate scale coordinate in the state space). -/
 theorem axial_n2_kurtosis_gt_zero {d : ℕ} (hd : 3 ≤ d) {K : ℝ} (hK : 0 < K) :
     let hd1 : 1 ≤ d := by omega
     axialKurtosis 2 d hd1 0 < axialKurtosis 2 d hd1 K ∧
@@ -1596,7 +1613,7 @@ theorem hasDerivAt_axial_n2_kurtosis {d : ℕ} (hd : 1 ≤ d) (K : ℝ) :
   ring
 
 /-- **Monotonicity of kurtosis in coupling `K` on `[0, log d]` for every `d ≥ 4` (`n = 2`):**
-on the subcritical regime `K ∈ [0, log d]`, `K ↦ axialKurtosis 2 d hd K` is strictly increasing. -/
+on the interval `K ∈ [0, log d]`, `K ↦ axialKurtosis 2 d hd K` is strictly increasing. -/
 theorem axial_n2_kurtosis_strictMono_d_ge_4 {d : ℕ} (hd : 4 ≤ d) :
     let hd1 : 1 ≤ d := by omega
     StrictMonoOn (fun K => axialKurtosis 2 d hd1 K) (Set.Icc 0 (Real.log (d : ℝ))) := by
@@ -1637,9 +1654,8 @@ theorem axial_n2_kurtosis_strictMono_d_ge_4 {d : ℕ} (hd : 4 ≤ d) :
     linarith
   exact div_pos (mul_pos (by linarith) hQ_pos) hden_pos
 
-/-- **Monotonicity of kurtosis in coupling `K` on `[0, log 5]` at the critical dimension `d = 3`
-(`n = 2`):** starting from the exact Gaussian value `κ_{2,3}(0) = 3`, `K ↦ axialKurtosis 2 3 K`
-is strictly increasing on `[0, log 5]`. -/
+/-- **Monotonicity of kurtosis in coupling `K` on `[0, log 5]` at `d = 3` (`n = 2`):**
+starting from `κ_{2,3}(0) = 3`, `K ↦ axialKurtosis 2 3 K` is strictly increasing on `[0, log 5]`. -/
 theorem axial_n2_kurtosis_strictMono_d3 :
     StrictMonoOn (fun K => axialKurtosis 2 3 (by omega) K) (Set.Icc 0 (Real.log 5)) := by
   have hCont : ContinuousOn (fun K => axialKurtosis 2 3 (by omega) K) (Set.Icc 0 (Real.log 5)) := by
@@ -1664,9 +1680,10 @@ theorem axial_n2_kurtosis_strictMono_d3 :
   rw [hQ_eq]
   exact div_pos (mul_pos (by norm_num) hQ_pos) hden_pos
 
-/-- **Synchronization-edge overshoot (`n = 2`, every `d ≥ 3`):**
-near the synchronization edge at `K_edge = log (2 d)`, the kurtosis strictly exceeds **both**
-endpoints — the uncoupled value `κ_{2,d}(0) = (d + 3) / 2` AND the strong-coupling limit `d`. -/
+/-- **Single-point overshoot above both endpoints (`n = 2`, every `d ≥ 3`):**
+evaluated at `K_edge = log (2 d)`, the kurtosis strictly exceeds both endpoints — the uncoupled
+value `κ_{2,d}(0) = (d + 3) / 2` and the strong-coupling limit `d` (without claiming that `K_edge`
+is a local maximum or critical coupling). -/
 theorem axial_n2_kurtosis_edge_exceeds_both_endpoints {d : ℕ} (hd : 3 ≤ d) :
     let hd1 : 1 ≤ d := by omega
     let K_edge := Real.log (2 * (d : ℝ))
@@ -2041,8 +2058,10 @@ theorem axial_strong_coupling_kurtosis_limit {n d : ℕ} (hn : 2 ≤ n) (hd : 1 
 
 /-- **Aligned full-shadow excursion amplification in the `d`-dimensional coupled axial model:**
 for every `n ≥ 2`, `d ≥ 1`, and `K > 0`, the probability of full alignment along the shadow axis
-(`|S| = n`) strictly exceeds its uncoupled value `2 / (2d)^n` by the explicit factor
-`1 / (1 / (2d)^(n-1) + (1 - 1 / (2d)^(n-1)) * exp(-2 K (n - 1) / n)) > 1`. -/
+(`|S| = n`) strictly exceeds its uncoupled value `2 / (2d)^n` and is amplified by at least the
+explicit lower-bound factor
+`1 / (1 / (2d)^(n-1) + (1 - 1 / (2d)^(n-1)) * exp(-2 K (n - 1) / n)) > 1`
+(which saturates toward `(2d)^(n-1)` as `K → ∞`). -/
 theorem axial_full_shadow_amplification {n d : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ d)
     {K : ℝ} (hK : 0 < K) :
     let A : Finset (AxialConfig n d) :=
@@ -2303,9 +2322,9 @@ noncomputable def phasorShadow {n : ℕ} (ψ : ℝ) (θ : Fin n → ℝ) : ℝ :
 1. If `k` of `n` hidden phase modes align with `ψ` (`cos(θ_i - ψ) = 1` on `A` with `|A| = k`),
    then `2k - n ≤ phasorShadow ψ θ`, and for `1 ≤ n`, `n ≤ 2k`,
    `(2k - n) / √n ≤ |phasorShadow ψ θ| / √n`.
-2. For EVERY phase configuration `θ`, `|phasorShadow ψ θ| ≤ n · r(θ)` (where `r(θ)` is
-   `OrderParameter.orderParameter θ`), so a macroscopic shadow excursion `|S_ψ| ≥ a n` forces
-   macroscopic alignment `r(θ) ≥ a`. -/
+2. For `n ≥ 1` and every phase configuration `θ`, `|phasorShadow ψ θ| ≤ n · r(θ)` (where `r(θ)` is
+   `OrderParameter.orderParameter θ`), so for `n ≥ 1` a macroscopic shadow excursion `|S_ψ| ≥ a n`
+   forces macroscopic alignment `r(θ) ≥ a`. -/
 theorem phasor_aligned_subset_amplitude_ge {n k : ℕ} (ψ : ℝ) (θ : Fin n → ℝ)
     (A : Finset (Fin n)) (hcard : A.card = k)
     (hAligned : ∀ i ∈ A, Real.cos (θ i - ψ) = 1) :
@@ -2369,19 +2388,20 @@ noncomputable def nestedShadow0 {M : ℕ} {N : Fin M → ℕ} (θ : NestedPulse.
 
 /-- **Link to `NestedPulse` (`JointPulse` and `pulse_dimensional_squeeze`):**
 In a nested oscillator hierarchy (`M ≥ 1` bands, `N_b ≥ 2`, `¬ (N_b ∣ q)`, attractive couplings
-`K_b > 0`, `J_e > 0`), the extreme shadow tail event **is** the dimensional squeeze of the coupled
-whole:
-1. At any `NestedPulse.JointPulse q θ`, there exist commensurate band mean phases `ψ` at which the
-   shadow achieves its maximal amplitude `nestedShadow ψ θ = totalOscillators N` (amplification
-   ratio `√(totalOscillators N)` over the `K = 0` typical scale `√(totalOscillators N)`), AND
-   `NestedPulse.contractionRate` attains its global maximum `maxContractionRate N q K J`, AND
-   all `totalOscillators N - M` relative directions strictly contract (every non-contracting
-   subspace has `finrank ≤ M`, exact neutral kernel `finrank = 1`).
-2. Conversely, hitting maximal unshifted shadow `nestedShadow0 θ = totalOscillators N` forces
-   `NestedPulse.JointPulse q θ` and therefore triggers `NestedPulse.pulse_dimensional_squeeze`.
-3. Between pulses (`NestedPulse.splayNestedPhase N`), the unshifted shadow vanishes identically
-   (`nestedShadow0 (splayNestedPhase N) = 0`) while the non-contracting subspace has high dimension
-   `≥ totalOscillators N - 2 (M - 1)` (strictly exceeding `M` whenever `∀ b, 3 ≤ N b`). -/
+`K_b > 0`, `J_e > 0`), proves two separate implications relating maximal shadows and dimensional
+squeeze, plus an evaluation on the specified splay configuration:
+1. **JointPulse → shifted maximal shadow and squeeze:** at any `NestedPulse.JointPulse q θ`, there
+   exist band reference phases `ψ` at which the shifted shadow achieves its maximal amplitude
+   `nestedShadow ψ θ = totalOscillators N` (ratio `√(totalOscillators N)` over
+   `√(totalOscillators N)`), `NestedPulse.contractionRate` attains `maxContractionRate N q K J`,
+   every non-contracting subspace has `finrank ≤ M`, and the neutral kernel has `finrank = 1`.
+2. **Unshifted maximal shadow → JointPulse:** conversely, hitting the maximal *unshifted* shadow
+   `nestedShadow0 θ = totalOscillators N` implies `NestedPulse.JointPulse q θ` and neutral kernel
+   `finrank = 1`.
+3. **Specified splay configuration:** at `NestedPulse.splayNestedPhase N`, the unshifted shadow
+   vanishes identically (`nestedShadow0 (splayNestedPhase N) = 0`) while the non-contracting
+   subspace has dimension `≥ totalOscillators N - 2 (M - 1)` (strictly exceeding `M` whenever
+   `∀ b, 3 ≤ N b`). -/
 theorem tail_event_is_nested_pulse_squeeze {M : ℕ} (hM : 1 ≤ M) {N : Fin M → ℕ}
     (hN2 : ∀ b, 2 ≤ N b) {q : ℕ} (hndiv : ∀ e : Fin (M - 1), ¬ (N (NestedPulse.bandLo e) ∣ q))
     {K : Fin M → ℝ} (hK : ∀ b, 0 < K b)
@@ -2556,8 +2576,9 @@ theorem gaussianReal_fourth_moment_eq_three :
 This theorem formalizes the **artificial-system** case (adjacent prior art: Castaing 1990;
 Beck–Cohen superstatistics 2003; Schwab–Nemenman–Mehta PRL 2014). It presupposes a designed cut
 (a box) separating a hidden scale variable `σ` from an **independent** standard Gaussian signal
-`Z ~ N(0, 1)` (`σ ⟂ᵢ[μ] Z`). Natural coupled systems do **not** have such an independent box
-(see `cw_nonseparable_shadow_alignment` and `axial_n2_rescaled_shadow_dependent_on_alignment`).
+`Z ~ N(0, 1)` (`σ ⟂ᵢ[μ] Z`). By contrast, in the finite coupled models analyzed below, the shadow
+and alignment order parameter `r` fail this independence (see `cw_nonseparable_shadow_alignment`
+for `n ≥ 2` and `axial_n2_nonseparable_shadow_alignment` for `n = 2, d ≥ 2`).
 
 Under this artificial independence assumption (`MemLp σ 4 μ`, `0 < 𝔼[σ²]`):
 1. `𝔼[X²] = 𝔼[σ²]` and `𝔼[X⁴] = 3 𝔼[σ⁴]`,
@@ -2657,8 +2678,9 @@ theorem boxed_scale_mixture_kurtosis
 1. The shadow `S` and alignment `r` are deterministically locked by `S² = n² r²` (same spin
    degrees of freedom, no independent scale box);
 2. `Cov_K(S², r²) > 0` strictly for every `K : ℝ` (`S²` and `r²` are strictly dependent);
-3. No decomposition `S = r · Z` with `Z` non-constant on `{r > 0}` exists: wherever `r(σ) > 0`,
-   `(S(σ) / √(r(σ)²))² = n²` is deterministic and constant! -/
+3. No decomposition `S = r · Z` with non-constant magnitude `|Z|` on `{r > 0}` exists: wherever
+   `r(σ) > 0`, `Z(σ)² = S(σ)² / r(σ)² = n²` is deterministic and constant (the sign of `Z` can still
+   vary, as all-true and all-false configurations demonstrate). -/
 theorem cw_nonseparable_shadow_alignment {n : ℕ} (hn : 2 ≤ n) (K : ℝ) :
     (∀ σ : SpinConfig n, cwShadow σ ^ 2 = (n : ℝ) ^ 2 * cwOrderSq σ) ∧
     0 < gibbsCov (cwEnergy (n := n)) K (fun σ => cwShadow σ ^ 2) cwOrderSq ∧
@@ -2697,10 +2719,11 @@ theorem cw_nonseparable_shadow_alignment {n : ℕ} (hn : 2 ≤ n) (K : ℝ) :
 /-- **Non-separability of the `d`-dimensional coupled axial-rotor model (`n = 2`, `d ≥ 2`, any `K`):**
 1. **Nonzero covariance:** `Cov_K(S², r²) > 0` strictly for EVERY coupling `K : ℝ` (shadow energy
    and alignment order parameter are positively dependent);
-2. **Even after dividing out `r`, the rescaled shadow `Z = S / (2 r)` is NOT independent of `r`:**
+2. **Even after dividing out `2 r`, the rescaled shadow `Z = S / (2 r)` is NOT independent of `r`:**
    conditioned on full alignment (`r² = 1`), the fourth moment of `Z` is `1 / d`, whereas
-   conditioned on partial alignment (`r² = 1 / 2`), the fourth moment of `Z` is `1 / (2 d) ≠ 1 / d`!
-   Hence the coupled model is **not** of the artificial boxed form `S = σ Z` with `Z ⟂ σ`. -/
+   conditioned on partial alignment (`r² = 1 / 2`), the fourth moment of `Z` is `1 / (2 d) ≠ 1 / d`.
+   Hence in this `n = 2, d ≥ 2` model, `S = (2 r) Z` cannot have `Z` independent of the alignment
+   scale `2 r`. -/
 theorem axial_n2_nonseparable_shadow_alignment {d : ℕ} (hd : 2 ≤ d) (K : ℝ) :
     let hd1 : 1 ≤ d := by omega
     0 < gibbsCov (axialEnergy (n := 2) (d := d)) K
@@ -3018,14 +3041,15 @@ end ArtificialBoxVsCoupledWhole
 
 section Countermodels
 
-/-- **Countermodel 1 (`K = 0` — no excess tail without coupling):**
+/-- **Countermodel 1 (`K = 0` — baseline uncoupled kurtosis and trivial event ratio):**
 At zero coupling `K = 0`:
 1. In Curie–Weiss (`n ≥ 1`), `cwKurtosis n 0 = 3 - 2 / n < 3` (no excess kurtosis above Gaussian
    `3`, approaching `3` as `n → ∞`);
-2. In `d = 3` axial rotors (`n ≥ 1`), `axialKurtosis n 3 0 = 3` identically (zero excess kurtosis,
-   versus `> 3` for every `K > 0` at `n = 2`);
+2. In `d = 3` axial rotors (`n ≥ 1`), `axialKurtosis n 3 0 = 3` identically (note that for finite
+   `n` and `d ≥ 4`, `axial_zero_kurtosis` gives `3 + (d - 3) / n > 3`);
 3. In arbitrary dimension `d ≥ 1`, `axialKurtosis n d 0 → 3` as `n → ∞` (zero asymptotic excess);
-4. For any Curie–Weiss event `A`, the coupling amplification factor at `K = 0` is identically `1`. -/
+4. For any Curie–Weiss event `A` with positive baseline probability (`0 < cwProbEvent n 0 A`), the
+   coupling amplification ratio at `K = 0` is identically `1`. -/
 theorem countermodel_zero_coupling_no_excess_tail {n d : ℕ} (hn : 1 ≤ n) (hd : 1 ≤ d) :
     cwKurtosis n 0 < 3 ∧
     axialKurtosis n 3 (by omega) 0 = 3 ∧

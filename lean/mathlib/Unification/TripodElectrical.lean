@@ -22,11 +22,13 @@ import Mathlib.Tactic.Ring
 
 This module formalizes the electrical-network theory of finite weighted star networks `S_k`
 (with hub `O`, `k` grounded tips, and arm resistances `a_i > 0`) and tests how much of
-OpenAI's tripod proof (*The matrix multiplication exponent is nine fourths*, 24 Nov 2026,
+the tripod proof (*The matrix multiplication exponent is nine fourths*, 24 Nov 2026,
 Apache-2.0; §§`sec:boundary`, `sec:profiles`, `sec:energy`, `sec:contact`) is captured by
 classical electrical network principles (Thomson 1848; Kirchhoff 1847; Rayleigh 1871;
-Doyle–Snell 1984; Lyons–Peres 2016) — and proves sharp obstructions showing exactly where
-polynomial multiplication cannot be bypassed.
+Doyle–Snell 1984; Lyons–Peres 2016) — and proves explicit counterexamples showing that
+the listed metric, convexity, homogeneity, and transport axioms (`TripodPriceAxioms`), even
+together with selected contact assumptions, are insufficient to force `D ≥ D_*` or contact
+propagation.
 
 ## Summary of Formalized Results
 
@@ -37,34 +39,36 @@ polynomial multiplication cannot be bypassed.
      `a₀ + a₁ + a₂ - a₀ a₁ a₂ / (a₀ a₁ + a₁ a₂ + a₂ a₀)` at `k = 3`), unit flows
      `∑ θ_i = 1`, Thomson energy `ℰ_a(θ) = ∑ a_i θ_i²`, Kirchhoff/Ohm current
      `θ_i^*(a) = R_eff(a) / a_i`, and Dirichlet co-energy / boundary energy functionals.
-2. **Section 2 — Thomson's Principle, Strict Convexity, Uniqueness, and Dirichlet Duality:**
-   - `thomson_pythagorean`: exact orthogonal decomposition
+2. **Section 2 — Thomson's Principle, Strict Convexity, Uniqueness, and Dirichlet Duality
+   (nonempty stars `k ≥ 1`):**
+   - `thomson_pythagorean`: for `k ≥ 1`, exact orthogonal decomposition
      `ℰ_a(θ) = R_eff(a) + ℰ_a(θ - θ^*(a))` for every unit flow `θ`.
-   - `thomson_principle` & `thomson_unique_minimizer`: `R_eff(a) ≤ ℰ_a(θ)` with equality iff
-     `θ = θ^*(a)`.
+   - `thomson_principle` & `thomson_unique_minimizer`: for `k ≥ 1`, `R_eff(a) ≤ ℰ_a(θ)` with
+     equality iff `θ = θ^*(a)`.
    - `thomsonEnergy_parallelogram` & `thomsonEnergy_strictlyConvex`: exact parallelogram law
      and strict convexity of `θ ↦ ℰ_a(θ)`.
-   - `dirichlet_principle`: dual characterization `2φ - φ² ∑ a_i⁻¹ ≤ R_eff(a)`, with unique
-     maximizer `φ = R_eff(a)`.
-   - `dirichlet_boundary_min` & `harmonicHubPotential_kirchhoff`: for arbitrary tip potentials
-     `u_i`, the Dirichlet energy `∑ a_i⁻¹ (φ - u_i)²` is uniquely minimized at the
+   - `dirichlet_principle`: for `k ≥ 1`, dual characterization `2φ - φ² ∑ a_i⁻¹ ≤ R_eff(a)`, with
+     unique maximizer `φ = R_eff(a)` (at `k = 0`, co-energy `2φ` is unbounded).
+   - `dirichlet_boundary_min` & `harmonicHubPotential_kirchhoff`: for `k ≥ 1` and arbitrary tip
+     potentials `u_i`, the Dirichlet energy `∑ a_i⁻¹ (φ - u_i)²` is uniquely minimized at the
      conductance-weighted mean `φ^* = ∑ θ_i^* u_i`, matching the subharmonic star comparison
      in `motion.tex` eq. `eq:motion-star`.
 3. **Section 3 — Variational `D_*`, Contact Variables, Convexity, and Extremal Rigidity:**
-   - `dStar_eq_max_unitFlow` & `dStar_eq_min_potential`:
+   - `dStar_eq_max_unitFlow` & `dStar_eq_min_potential`: for `k ≥ 1`,
      `D_*^{(k)}(a) = max_{∑ θ_i = 1} ∑ a_i (1 - θ_i²) = min_{φ ∈ ℝ} (W(a) - 2φ + φ² ∑ a_i⁻¹)`,
      each with unique optimizer (`θ^*(a)` and `R_eff(a)` respectively).
-   - `thomson_uniform_test_flow`: testing the uniform flow `θ_i = 1/k` gives AM–HM
+   - `thomson_uniform_test_flow`: testing the uniform flow `θ_i = 1/k` (`k ≥ 1`) gives AM–HM
      `((k² - 1)/k²) W(a) ≤ D_*^{(k)}(a)` with equality iff all arms are equal, directly
-     yielding OpenAI's Corollary `cor:extremal-price` (`tripod_extremal_arms_of_contact`:
+     yielding Corollary `cor:extremal-price` (`tripod_extremal_arms_of_contact`:
      unit-scale `D_* = 1` and `∑ a_i = 9/8` pin `a_i = 3/8` and wire lengths `3/4`).
-   - `contact_divider_identities`: exact electrical dictionary for OpenAI's `contact.tex`
+   - `contact_divider_identities`: exact electrical dictionary for `contact.tex`
      §`sec:profiles` variables (`h = R_eff`, `u_i = 1 - θ_i^* = b_i / a_i`,
      `β_{ik}^* = a_k / (a_j + a_k)`), proving `u_j + u_i β_{ik}^* = 1` and
      `u_j d_i + u_i d_j = D_*(a)` directly from Kirchhoff's laws.
    - `effResistance_concave_combo`, `dStar_convex_combo`, and `dStar_supporting_hyperplane`:
-     `R_eff` is concave and `D_*` is convex in `a`, with strict radial-ray uniqueness of
-     supporting hyperplanes.
+     for `k ≥ 1`, `R_eff` is concave and `D_*` is convex in `a`, and the specified supporting
+     linear functional `flowRateObjective · (kirchhoffFlow S₀)` has contact set precisely equal to
+     the positive radial ray `{c · S₀ | c > 0}`.
 4. **Section 4 — Rayleigh Monotonicity on Finite Stars:**
    - `rayleigh_exact_increment`: `R_eff(a + δ e_i) - R_eff(a) = δ * θ_i^*(a) * θ_i^*(a + δ e_i)`.
    - `rayleigh_monotonicity_one_arm`, `rayleigh_monotonicity_coordwise`, and
@@ -72,22 +76,25 @@ polynomial multiplication cannot be bypassed.
      `δ (θ_i^*(a'))² ≤ R_eff(a') - R_eff(a) ≤ δ (θ_i^*(a))²`.
    - `dStar_one_arm_mono_and_lip`: for `k ≥ 2` and `δ > 0`,
      `0 < D_*(a + δ e_i) - D_*(a) < δ`, so `D_* - W = -R_eff` strictly decreases in `a_i`.
-   - `dStar_three_ge_two_arm_cut`: cutting arm 0 to `∞` gives OpenAI's rectangular comparison
-     `a_0 + a_1 + a_2 - (a_1 a_2)/(a_1 + a_2) < D_*(a)` (`boundary.tex` eq. (52)–(53)).
-5. **Section 5 — Sharp Obstructions (Where Electrical Network Theory Stops):**
+   - `dStar_three_ge_two_arm_cut`: proves the strict finite algebraic two-arm comparison
+     `a_0 + a_1 + a_2 - (a_1 a_2)/(a_1 + a_2) < D_*(a)` (`boundary.tex` eq. (52)–(53); interpreted
+     electrically as opening arm `0`, without formalizing an `a_0 → ∞` limit).
+5. **Section 5 — Sharp Obstructions (Insufficiency of `TripodPriceAxioms`):**
    - Formalizes `TripodPriceAxioms` (1-homogeneity, joint convexity, coordinatewise
      monotonicity + 1-Lipschitz transport, diameter floor, spanning-tree ceiling) and proves:
      1. `diameter_price_obstruction`: satisfies `TripodPriceAxioms` yet fails `D ≥ D_*`
-        (`2 < 8/3` at `(1, 1, 1)`); hence electrical/metric axioms alone cannot prove `D ≥ D_*`.
-     2. `flat_price_not_resistance`: Euclidean-flat pricing `D = W` satisfies `TripodPriceAxioms`
-        and `D ≥ D_*` with defect `R_eff > 0` everywhere (price does not behave like `W - R_eff`).
+        (`2 < 8/3` at `(1, 1, 1)`); hence `TripodPriceAxioms` alone cannot prove `D ≥ D_*`.
+     2. `flat_price_not_resistance`: the chosen flat candidate functional `D = W` satisfies
+        `TripodPriceAxioms` and `D_* < W` with `W - D_* = R_eff` everywhere.
      3. `interior_contact_propagation_obstruction`: satisfies `TripodPriceAxioms`, `D ≥ D_*`,
         and exact contact at `(1, 1, 1)`, yet breaks contact at `(2, 2, 1)` (`Δ = 1/6 > 0`).
-     4. `infinity_contact_propagation_obstruction`: even `S₃`-symmetric, satisfies
-        `TripodPriceAxioms`, `D ≥ D_*`, and exact contact on the entire tail `{(1, 1, b) | b ≥ 3}`
-        (hence contact at infinity), yet fails contact at `(1, 1, 1)` (`Δ = 1/30 > 0`).
-        Hence uniqueness of the minimizing current flow CANNOT replace OpenAI's
-        polynomial-multiplication propagation of equality.
+     4. `infinity_contact_propagation_obstruction`: the chosen formula
+        `max(D_*(a), (9/10) ∑ a_i)` (which is permutation-symmetric by inspection, though symmetry
+        is not part of the theorem statement) satisfies `TripodPriceAxioms`, `D ≥ D_*`, and exact
+        contact on the tail `{(1, 1, b) | b ≥ 3}`, yet fails contact at `(1, 1, 1)` (`Δ = 1/30 > 0`).
+        These counterexamples establish insufficiency of `TripodPriceAxioms` (even together with
+        these contact assumptions), without claiming completeness of the axioms or necessity of
+        polynomial multiplication among all possible proofs.
 
 All theorems are kernel-checked and depend only on the standard Lean axioms
 `[propext, Classical.choice, Quot.sound]`.
@@ -199,8 +206,9 @@ def IsUnitFlow {k : ℕ} (θ : Fin k → ℝ) : Prop :=
 def thomsonEnergy {k : ℕ} (S : StarNetwork k) (θ : Fin k → ℝ) : ℝ :=
   ∑ i : Fin k, S.arm i * (θ i) ^ 2
 
-/-- The Kirchhoff / Ohm minimizing unit current flow from hub `O` to grounded tips `∂S_k`:
-`θ_i^*(a) = R_eff(a) / a_i = a_i⁻¹ / (∑_j a_j⁻¹)`. -/
+/-- The Kirchhoff / Ohm current flow from hub `O` to grounded tips `∂S_k`:
+`θ_i^*(a) = R_eff(a) / a_i = a_i⁻¹ / (∑_j a_j⁻¹)` (for `k ≥ 1`, this is the unique minimizing unit
+flow; at `k = 0`, no unit flow exists). -/
 def kirchhoffFlow {k : ℕ} (S : StarNetwork k) (i : Fin k) : ℝ :=
   S.effResistance / S.arm i
 
@@ -386,8 +394,9 @@ theorem thomsonEnergy_strictlyConvex {k : ℕ} (S : StarNetwork k)
   have ht_pos : 0 < t * (1 - t) := mul_pos ht0 (sub_pos.mpr ht1)
   nlinarith
 
-/-- **Dirichlet co-energy exact square completion:**
-`2 φ - φ² ∑ a_i⁻¹ = R_eff(a) - (∑ a_i⁻¹) (φ - R_eff(a))²`. -/
+/-- **Dirichlet co-energy exact square completion (`k ≥ 1`):**
+`2 φ - φ² ∑ a_i⁻¹ = R_eff(a) - (∑ a_i⁻¹) (φ - R_eff(a))²`
+(at `k = 0`, `totalConductance = 0` and `dirichletCoEnergy S φ = 2 φ` is unbounded). -/
 theorem dirichlet_coEnergy_identity {k : ℕ} (hk : 1 ≤ k) (S : StarNetwork k) (φ : ℝ) :
     dirichletCoEnergy S φ =
       S.effResistance - S.totalConductance * (φ - S.effResistance) ^ 2 := by
@@ -399,7 +408,7 @@ theorem dirichlet_coEnergy_identity {k : ℕ} (hk : 1 ≤ k) (S : StarNetwork k)
   rw [hsq, hrc]
   ring
 
-/-- **Dirichlet's Principle (dual over hub potential `φ`):**
+/-- **Dirichlet's Principle (dual over hub potential `φ`, for `k ≥ 1`):**
 `dirichletCoEnergy S φ ≤ R_eff(S)` for every `φ ∈ ℝ`, with equality **iff** `φ = R_eff(S)`. -/
 theorem dirichlet_principle {k : ℕ} (hk : 1 ≤ k) (S : StarNetwork k) (φ : ℝ) :
     dirichletCoEnergy S φ ≤ S.effResistance ∧
@@ -441,9 +450,10 @@ theorem harmonicHubPotential_kirchhoff {k : ℕ} (hk : 1 ≤ k) (S : StarNetwork
       _ = (S.arm i)⁻¹ * u i := by rw [hrc, one_mul]
   linarith
 
-/-- **Dirichlet's Principle with prescribed boundary potentials `u_1, …, u_k`:**
-the boundary Dirichlet energy `∑_i a_i⁻¹ (φ - u_i)²` splits orthogonally around the
-harmonic hub potential `φ^*(u)` and attains its unique minimum there. -/
+/-- **Dirichlet's Principle with prescribed boundary potentials `u_1, …, u_k` (`k ≥ 1`):**
+for a nonempty star (`k ≥ 1`), the boundary Dirichlet energy `∑_i a_i⁻¹ (φ - u_i)²` splits
+orthogonally around the harmonic hub potential `φ^*(u)` and attains its unique minimum there
+(at `k = 0`, the energy is identically `0` for all `φ`). -/
 theorem dirichlet_boundary_min {k : ℕ} (hk : 1 ≤ k) (S : StarNetwork k)
     (u : Fin k → ℝ) (φ : ℝ) :
     dirichletBoundaryEnergy S u φ =
@@ -632,7 +642,8 @@ theorem compFlow_eq_resArm_div {k : ℕ} (S : StarNetwork k) (i : Fin k) :
   have hi : S.arm i ≠ 0 := (S.arm_pos i).ne'
   field_simp [hi]
 
-/-- Sum of complementary flows: `∑_i u_i = k - 1` (`= 2` on a tripod). -/
+/-- Sum of complementary flows for `k ≥ 1`: `∑_i u_i = k - 1` (`= 2` on a tripod; at `k = 0`, the
+empty sum is `0`, not `-1`). -/
 theorem sum_compFlow_eq {k : ℕ} (hk : 1 ≤ k) (S : StarNetwork k) :
     ∑ i : Fin k, compFlow S i = (k : ℝ) - 1 := by
   unfold compFlow
@@ -770,10 +781,11 @@ theorem dStar_convex_combo {k : ℕ} (hk : 1 ≤ k) (S₁ S₂ : StarNetwork k)
   unfold StarNetwork.dStar
   linarith
 
-/-- **Strict supporting hyperplane of `D_*` at `S₀`:**
-the linear functional `L_{S₀}(S) = ∑_i S.arm i * (1 - (θ_i^*(S₀))²)` bounds `S.dStar`
-from below everywhere, with equality **if and only if** `S` lies on the radial ray of `S₀`
-(`∃ c > 0, ∀ i, S.arm i = c * S₀.arm i`). -/
+/-- **Supporting hyperplane of `D_*` at `S₀` (`k ≥ 1`):**
+the specified linear functional `L_{S₀}(S) = ∑_i S.arm i * (1 - (θ_i^*(S₀))²)` bounds `S.dStar`
+from below everywhere, and its contact set (`L_{S₀}(S) = S.dStar`) is precisely the positive radial
+ray of `S₀` (`∃ c > 0, ∀ i, S.arm i = c * S₀.arm i`). (This characterizes contact for this
+specified functional rather than uniqueness among all supporting hyperplanes.) -/
 theorem dStar_supporting_hyperplane {k : ℕ} (hk : 1 ≤ k) (S₀ S : StarNetwork k) :
     flowRateObjective S (kirchhoffFlow S₀) ≤ S.dStar ∧
     (flowRateObjective S (kirchhoffFlow S₀) = S.dStar ↔
@@ -965,10 +977,11 @@ theorem dStar_one_arm_mono_and_lip {k : ℕ} (hk : 2 ≤ k) (S : StarNetwork k)
   have hR_lt := (rayleigh_monotonicity_one_arm (by omega) S i₀ hδ).2 hpos
   linarith
 
-/-- **Rayleigh-monotonicity proof of OpenAI's rectangular inequality (`boundary.tex` eq. (52)–(53)):**
-cutting arm `0` open (`a_0 → ∞`) strictly increases the parallel effective resistance to
-`(a_1⁻¹ + a_2⁻¹)⁻¹ = a_1 a_2 / (a_1 + a_2)`, hence
-`a_0 + a_1 + a_2 - (a_1 a_2) / (a_1 + a_2) < D_*(a_0, a_1, a_2)`. -/
+/-- **Two-arm rectangular comparison (`boundary.tex` eq. (52)–(53)):**
+proves the strict finite algebraic inequality
+`a_0 + a_1 + a_2 - (a_1 a_2) / (a_1 + a_2) < D_*(a_0, a_1, a_2)` by comparing the three-arm
+parallel resistance with the two-arm resistance `(a_1⁻¹ + a_2⁻¹)⁻¹ = a_1 a_2 / (a_1 + a_2)`
+(interpreted electrically as opening arm `0`; no `a_0 → ∞` limit is formalized here). -/
 theorem dStar_three_ge_two_arm_cut (S : StarNetwork 3) :
     S.arm 0 + S.arm 1 + S.arm 2 - S.arm 1 * S.arm 2 / (S.arm 1 + S.arm 2) <
       S.dStar := by
@@ -991,16 +1004,19 @@ theorem dStar_three_ge_two_arm_cut (S : StarNetwork 3) :
 
 end RayleighMonotonicity
 
-/-! ## Section 5: Sharp Obstructions — Where Electrical Network Theory Stops
+/-! ## Section 5: Sharp Obstructions — Insufficiency of `TripodPriceAxioms`
 
-We isolate the complete set of metric, convexity, homogeneity, and transport axioms that a
-homogeneous spectral tripod rate `D : StarNetwork 3 → ℝ` satisfies before invoking polynomial
-multiplication, and prove four explicit counterexamples showing that:
+We isolate a list of metric, convexity, homogeneity, and transport axioms (`TripodPriceAxioms`) on
+a candidate functional `D : StarNetwork 3 → ℝ`, and prove four explicit counterexamples showing
+that these axioms (including with selected contact assumptions) are insufficient:
 1. `D ≥ D_*` does NOT follow from `TripodPriceAxioms`;
-2. Even when `D ≥ D_*`, `W - D` need not equal a star effective resistance (`D = W` flat case);
+2. Even when `D ≥ D_*`, `W - D` need not equal a star effective resistance (the chosen flat
+   candidate `D = W` satisfies `TripodPriceAxioms` with `W - D_* = R_eff`);
 3. Interior contact `D(1,1,1) = D_*(1,1,1)` does NOT propagate to other arm triples;
-4. Even `S₃`-symmetric contact along the entire ray tail `{(1,1,b) | b ≥ 3}` (hence contact at
-   infinity) does NOT propagate to `(1,1,1)`.
+4. Contact along the tail `{(1,1,b) | b ≥ 3}` does NOT propagate to `(1,1,1)` (even for a
+   permutation-symmetric formula).
+(These counterexamples show insufficiency of `TripodPriceAxioms`, without establishing completeness
+of the listed axioms or necessity of polynomial multiplication among all possible proofs.)
 -/
 
 section ElectricalObstructions
@@ -1232,10 +1248,10 @@ theorem diameter_price_obstruction :
   rw [hval, unitTripod_dStar]
   norm_num
 
-/-- **Obstruction 2 (Where a genuine spectral price stops behaving like `W - R_eff`):**
-on a Euclidean flat, the common-label rate is `D_flat(a) = W(a) = ∑ a_i`; it satisfies
-`TripodPriceAxioms` and `D_* ≤ D_flat`, yet `W(a) - D_flat(a) = 0 ≠ R_eff(a)` and the
-defect `Δ_flat(a) = R_eff(a) > 0` everywhere. -/
+/-- **Obstruction 2 (Chosen flat pricing candidate `D = W`):**
+checks the candidate functional `D_flat(a) = W(a) = ∑ a_i` (modeled as flat pricing, not derived
+from a Euclidean spectral model): it satisfies `TripodPriceAxioms` and `D_* < W` with
+`W(a) - D_*(a) = R_eff(a)` everywhere. -/
 theorem flat_price_not_resistance :
     TripodPriceAxioms (fun S : StarNetwork 3 => S.totalWeight) ∧
     (∀ S : StarNetwork 3, S.dStar < S.totalWeight ∧
@@ -1264,7 +1280,7 @@ private def interiorCoeff : Fin 3 → ℝ
   | ⟨1, _⟩ => 1
   | ⟨2, _⟩ => 2 / 3
 
-/-- **Obstruction 3 (Interior contact does NOT propagate without polynomial multiplication):**
+/-- **Obstruction 3 (Interior contact at `(1, 1, 1)` does NOT propagate from `TripodPriceAxioms` + `D ≥ D_*`):**
 `D_int(a) = max(D_*(a), a_0 + a_1 + (2/3) a_2)` satisfies `TripodPriceAxioms`, `D_* ≤ D_int`,
 and exact interior contact at `(1, 1, 1)`, yet breaks contact at `(2, 2, 1)` with defect `1/6 > 0`. -/
 def interiorContactObstruction (S : StarNetwork 3) : ℝ :=
@@ -1305,11 +1321,12 @@ theorem interior_contact_propagation_obstruction :
     rw [h221_dStar, h221_lin]
     norm_num
 
-/-- **Obstruction 4 (Even `S₃`-symmetric contact at infinity does NOT propagate to `(1, 1, 1)`):**
-`D_inf(a) = max(D_*(a), (9/10) (a_0 + a_1 + a_2))` is permutation-symmetric, satisfies
-`TripodPriceAxioms`, `D_* ≤ D_inf`, and exact contact on the entire infinite ray tail
-`{(1, 1, b) | b ≥ 3}` (so `Δ(1, 1, b) = 0` for all `b ≥ 3`, hence contact at infinity),
-yet strictly fails contact at the unit tripod with `Δ(1, 1, 1) = 1/30 > 0`. -/
+/-- **Obstruction 4 (Tail contact on `{(1, 1, b) | b ≥ 3}` does NOT propagate to `(1, 1, 1)`):**
+the chosen formula `D_inf(a) = max(D_*(a), (9/10) (a_0 + a_1 + a_2))` is permutation-symmetric by
+inspection (a property of the chosen definition, not asserted in the theorem statement below);
+`infinity_contact_propagation_obstruction` proves that it satisfies `TripodPriceAxioms`,
+`D_* ≤ D_inf`, and exact contact on the tail `{(1, 1, b) | b ≥ 3}`, yet has gap `1/30` at the
+unit tripod `(1, 1, 1)`. -/
 def infinityContactObstruction (S : StarNetwork 3) : ℝ :=
   max S.dStar (∑ i : Fin 3, (9 / 10 : ℝ) * S.arm i)
 

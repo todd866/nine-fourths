@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **655 files**, **16,240 theorems and lemmas**, **366,242 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **655 files**, **16,240 theorems and lemmas**, **366,386 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (439 files, 12,106 theorems/lemmas, 272,650 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (439 files, 12,106 theorems/lemmas, 272,794 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -407,7 +407,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ShadowClosure.lean`](../lean/mathlib/Unification/ShadowClosure.lean) (14 theorems) — Shadow closure — A linear readout predicts its next value exactly when its unseen differences stay unseen. Finite histories stabilize by the dimension of a finite-dimensional state space.
 - [`ShadowFold.lean`](../lean/mathlib/Unification/ShadowFold.lean) (21 theorems) — Upper-edge probabilities for sums of independent uniform-phase cosines — For `n` independent uniform phases on `[-π, π]`, `edge n ε` is the probability that the sum of their cosines lies in `(n - ε, n]`.
 - [`ShadowLeak.lean`](../lean/mathlib/Unification/ShadowLeak.lean) (12 theorems) — Finite whole vs infinite bath: what a shadow can lose — The *whole* here is the Hamiltonian system; the *shadow* (the record) is an orthogonal projection `P` of it.
-- [`ShadowTails.lean`](../lean/mathlib/Unification/ShadowTails.lean) (65 theorems) — Shadow Tails: Intrinsic Heavy Tails from Coupled High-Dimensional Alignment — This module formalizes the mathematical distinction between thin-tailed generic projections, intrinsic heavy tails produced by...
+- [`ShadowTails.lean`](../lean/mathlib/Unification/ShadowTails.lean) (65 theorems) — Shadow Tails: Enhanced Finite Excursions and Excess Kurtosis from Coupled Alignment — This module formalizes the mathematical distinction between thin-tailed generic projections, enhanced finite excursions and...
 - [`ShearClockGenerator.lean`](../lean/mathlib/Unification/ShearClockGenerator.lean) (13 theorems) — Integer and logarithmic clocks on the same shear modes — The speed-one ring uses the harmonic index as angular frequency.
 - [`ShearMultiplicity.lean`](../lean/mathlib/Unification/ShearMultiplicity.lean) (1 theorem) — Signed shear wavenumbers on the odd torus — Both the fluid spectral trace and the RH companion use this finite multiplicity. The connection to the actual centered Laplacian is proved in ShearSpectralZeta.
 - [`ShearPrimeRecord.lean`](../lean/mathlib/Unification/ShearPrimeRecord.lean) (3 theorems) — Prime-power weights from the shear spectrum — For a finite Dirichlet series with first coefficient one, matching coefficients in (-D') = D B determines the coefficients of B recursively over divisors.
@@ -417,7 +417,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Signalling/Record.lean`](../lean/mathlib/Unification/Signalling/Record.lean) (11 theorems) — A commitment is a record — Ruling out `m` of `n` future actions writes a record of the future.
 - [`Signalling/SelfOpaque.lean`](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) (36 theorems) — Self-opaque senders — Author's thesis: a high-dimensional intelligence does not know what it will do next, so a costly signal is how it becomes predictable.
 - [`Simultaneity.lean`](../lean/mathlib/Unification/Simultaneity.lean) (62 theorems) — Relativity of Simultaneity and the Absence of a Free Central Clock — Formalization of Einstein's relativity of simultaneity from the Lorentz transformation...
-- [`SliceVsContainerDelta.lean`](../lean/mathlib/Unification/SliceVsContainerDelta.lean) (40 theorems) — The Cosmological Delta: High-D Turbulence in 4D Spacetime (Container) vs. an ∞-D Whole Sliced in 4D (Slice) — This module proves three sharp mathematical separations between two ontologies:
+- [`SliceVsContainerDelta.lean`](../lean/mathlib/Unification/SliceVsContainerDelta.lean) (40 theorems) — The Cosmological Delta: Container vs. Slice Mathematical Comparisons — This module proves three groups of mathematical results — conditional FLRW identities, finite matrix inequalities, and finite...
 - [`SlowCombinations.lean`](../lean/mathlib/Unification/SlowCombinations.lean) (8 theorems) — Slow oscillator combinations — For 50 free oscillators with frequencies in `[0, 100]` cycles per unit time, some signed phase combination stays within one turn of its start on `[0, (2^50 − 1)/5000]`.
 - [`SmallCauseLateEffect.lean`](../lean/mathlib/Unification/SmallCauseLateEffect.lean) (26 theorems) — Late effects of a change in clock frequency — For each fixed `a ≠ 0`, arbitrarily small chosen shifts `ε ≠ 0` produce a cosine gap of `2` at arbitrarily late times.
 - [`SolenoidDensity.lean`](../lean/mathlib/Unification/SolenoidDensity.lean) (25 theorems) — The wound line is dense in the 2-solenoid — The 2-adic solenoid of `PrimeTorusBridges` is a tower of circles, one to each integer level, and level `k + 1` turns twice as fast as level `k`.
