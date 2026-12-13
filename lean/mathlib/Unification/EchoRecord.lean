@@ -11,22 +11,13 @@ import Unification.RecordRequiresErasure
 import Unification.TimeFromReversibleWhole
 
 /-!
-# Echo Recoverability vs. Record Formation (`Unification.EchoRecord`)
+# Echo recovery and record formation
 
-Formalizes echo recoverability vs. record formation on the reversible-whole / finite-cut
-spine (importing `MeasurementAsErasure`, `RecordRequiresErasure`, and
-`TimeFromReversibleWhole`):
+A pinched echo recovers the initial state exactly when the evolved state is block
+diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
 
-- **One reversible whole (`P1`):** forward evolution is a bijection `W.T^[t]` on the whole `Omega`
-  (or unitary conjugation `ρ ↦ U ρ Uᴴ` on `ℂ^ι`), and the **echo** is its exact inverse `W.T.symm^[t]`
-  (or `ρ ↦ Uᴴ ρ U`). Without a record-forming merge/pinch at the cut, the echo recovers the initial
-  state with fidelity `1` and zero heat.
-- **Record formation at the cut (`P2`, `P3`):** forming a record merges alternatives at the cut
-  (combinatorially: a non-injective map `rec : M → M`; quantum-mechanically: coupling to a pointer
-  via `MeasurementAsErasure.measurementDilation` and taking the partial-trace cut `pinch blk`).
-  Once a record is formed, the echo fails to recover the initial cut state **precisely** to the
-  extent of the erased alternatives/coherences, and each recorded bit raises the minimal Landauer
-  erasure heat while lowering the maximal achievable echo fidelity.
+The echo theorems describe inverse evolution. Heat bounds require separate
+thermodynamic processes with specified initial and final distributions.
 
 ## Main results
 
@@ -45,50 +36,41 @@ spine (importing `MeasurementAsErasure`, `RecordRequiresErasure`, and
      `recordedEcho hU₁ hU₂ blk ρ = ρ` **iff** `IsBlockDiagonal blk (unitaryConj U ρ.mat)`
      **iff** `offBlockNormSq blk (unitaryConj U ρ.mat) = 0`
      **iff** `vonNeumannEntropy (recordedEcho ...) = vonNeumannEntropy ρ`.
-   - **Pythagorean echo-fidelity drop (`echoOverlap_recorded_eq_purity_sub_offBlock`):**
-     For `echoOverlap ρ σ := (ρ.mat * σ.mat).trace.re` (the exact Uhlmann fidelity `⟨ψ|σ|ψ⟩` for
-     any pure initial state `ρ = |ψ⟩⟨ψ|`),
+   - **Echo overlap** (`echoOverlap_recorded_eq_purity_sub_offBlock`).
+     The Hilbert–Schmidt overlap `echoOverlap ρ σ := (ρ.mat * σ.mat).trace.re`
+     has the fidelity interpretation `⟨ψ|σ|ψ⟩` for pure `ρ = |ψ⟩⟨ψ|`. In general,
      `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) = purity (pinch blk (U ρ Uᴴ)) = purity ρ - offBlockNormSq blk (U ρ Uᴴ)`.
      For any pure initial state (`purity ρ.mat = 1`), `echoOverlap = 1 ↔ IsBlockDiagonal blk (U ρ Uᴴ)`.
 
-3. **Quantitative recorded-bits vs. echo-fidelity & Landauer-heat tradeoffs (`Section 3`):**
-   - **Block collision-probability ceiling (`echoOverlap_recorded_le_collisionProb`):**
-     For **every** density matrix `ρ` (pure or mixed) and every block cut `blk : ι → β`,
-     `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) ≤ collisionProb (blockDist blk (U ρ Uᴴ))`,
-     where `collisionProb p = ∑ b, (p.prob b)² = 2^(-H₂_coll(p))`.
-   - **Exact `2^(-b)` Rényi-2 recorded-bits law (`echoOverlap_recorded_le_two_pow_neg_collisionBits`):**
-     `echoOverlap ρ (recordedEcho ...) ≤ 2 ^ (-collisionEntropyBits p)`.
-     For a uniform `k`-outcome record (`b = log₂ k` recorded bits), **simultaneously**
-     `echoOverlap ≤ 2^(-b) = 1/k` **and** every full-register recording/reset pays Landauer heat
-     `k_B T ln 2 · b ≤ heat` (`uniform_record_echo_and_heat_tradeoff`).
-   - **General Shannon-bits echo-fidelity & Landauer-heat theorem (`recorded_bits_echo_heat_tradeoff`):**
-     For **any** `k`-block distribution `p = blockDist blk (U ρ Uᴴ)` (`2 ≤ k = |β|`), proving
-     the elementary sharp bound `H(p) ≤ (2 + ln k) √(1 - collisionProb p)` yields **simultaneously**:
-     - `echoOverlap ρ (recordedEcho ...) ≤ 1 - (ln 2 · H₂(p) / (2 + ln k))²`,
-     - `k_B T ln 2 · H₂(p) ≤ heat` for every full-register clean overwrite or reset of `p`
-       (via `MeasurementAsErasure.blockRecord_average_heat_ge` / `RecordRequiresErasure`),
-     - strictly `< 1` echo fidelity and strictly `> 0` Landauer heat whenever two distinct blocks
-       carry positive probability.
+3. **Overlap ceilings and heat lower bounds.** Write `p` for the distribution of the
+   block labels after forward evolution.
+   - `echoOverlap_recorded_le_collisionProb` bounds the overlap by `∑ b, p(b)²`.
+     Its second conjunct gives the same ceiling as `2^(−collisionEntropyBits p)`.
+   - For `k ≥ 2` labels and `b` bits of Shannon entropy, `recorded_bits_echo_heat_tradeoff`
+     gives the additional ceiling `1 − (ln 2 · b / (2 + ln k))²`. The entropy estimate
+     used here is `H(p) ≤ (2 + ln k) √(1 − collisionProb p)` in nats.
+   - The heat lower bound `k_B T ln 2 · b` applies to an overwrite from the independent
+     product `pSrc.prod p` to `FeedbackBound.codeReadoutJoint pSrc read`, or a reset from
+     `p` to a point mass.
+   - For uniform `p`, `uniform_record_echo_and_heat_tradeoff` gives `b = log₂ k` and an
+     overlap ceiling of `2^(−b) = 1/k`. Each extra bit halves that ceiling and raises
+     the heat lower bound by `k_B T ln 2`. These are one-sided bounds for the specified
+     echo and processes. No optimization over recovery maps or heat costs is performed.
 
-4. **Exact 1-qubit partial-record model of Test (a) (`Section 4`):**
-   - Models the tunable heteronuclear controlled-rotation coupling `θ ∈ [0, π/4]` on `Fin 2`
-     with initial coherent state `plusState = |+⟩⟨+|` and post-echo state
-     `partialRecordEcho θ = ½ [[1, cos(2θ)], [cos(2θ), 1]]`:
-     - `echoOverlap plusState (partialRecordEcho θ) = (Real.cos θ)²` (exact Uhlmann fidelity);
-     - `partialRecord_echo_full_recovery_iff`: `echoOverlap = 1 ↔ Real.sin θ = 0`;
-     - `partialRecord_echo_and_heat_monotone_tradeoff`: on `[0, π/4]`, as `θ` sweeps from `0`
-       (0 bits) to `π/4` (1 full bit), `echoOverlap` decreases strictly from `1` to `1/2`,
-       while the recorded-bit entropy `shannonEntropyBits (partialRecordDist θ)` and the minimal
-       Landauer erasure heat `k_B T ln 2 · H₂(partialRecordDist θ)` increase strictly from `0` to
-       `1` bit (`k_B T ln 2`), with exact full-bit pinch match `partialRecordEcho (π/4) = pinchDensity id plusState`.
+4. **One-qubit model.** The reduced state `½ [[1, cos(2θ)], [cos(2θ), 1]]` and binary
+   pointer distribution `(cos²θ, sin²θ)` are stipulated independently. A controlled
+   rotation, pointer reset and echo sequence are a proposed physical interpretation.
+   - The overlap with the pure `plusState` is `cos²θ`. It equals one iff `sin θ = 0`.
+   - On `[0, π/4]` the overlap decreases strictly from one to one half. At `π/4` the
+     reduced state equals the basis pinch of `plusState`.
+   - Pointer entropy increases strictly from zero to one bit, so the lower bound on
+     heat for a reset to a point mass increases from zero to `k_B T ln 2`. Actual
+     reset heat need not follow this curve.
 
-5. **Countermodels (`Section 5`):**
-   - `countermodel_global_unitary_no_cut_perfect_echo`: entangling system and pointer via
-     `measurementUnitary blk b₀` **without** taking the partial-trace cut / reset allows exact
-     global echo `(measurementUnitary blk b₀)ᴴ` with fidelity `1`, zero entropy increase, and
-     zero heat (modeling the coherent-echo control arm vs. the dissipative-record arm).
-   - `countermodel_blockDiagonal_no_echo_loss`: when `U ρ Uᴴ` is already block-diagonal, pinching
-     causes zero echo fidelity loss and zero entropy jump.
+5. **Countermodels.** For any label map, including a constant one, reversing the
+   controlled pointer unitary without a cut restores the initial joint state and
+   its entropy. The overlap is the joint state's purity. With a cut, an already
+   block-diagonal evolved state also gives exact recovery and unchanged entropy.
 
 ## Physical Status (**CONJECTURE**)
 
@@ -291,9 +273,8 @@ theorem recordedEcho_eq_initial_iff_no_record_erasure {U : Matrix ι ι ℂ}
     exact (MeasurementAsErasure.vonNeumann_pinch_eq_iff blk ρ').symm
   exact ⟨h1, h1.trans h2, h1.trans h3⟩
 
-/-- **Hilbert–Schmidt echo overlap `Tr(ρ σ).re`:**
-For any pure initial state `ρ = |ψ⟩⟨ψ|` (`purity ρ.mat = 1`), `echoOverlap ρ σ = ⟨ψ|σ|ψ⟩` is
-the exact Uhlmann quantum fidelity `F(ρ, σ) ∈ [0, 1]`. -/
+/-- Hilbert–Schmidt echo overlap `Tr(ρ σ).re`. For pure `ρ = |ψ⟩⟨ψ|` this has the
+fidelity interpretation `⟨ψ|σ|ψ⟩`. For mixed `ρ` the self-overlap is its purity. -/
 def echoOverlap (ρ σ : MeasurementAsErasure.DensityMatrix ι) : ℝ :=
   (ρ.mat * σ.mat).trace.re
 
@@ -316,7 +297,7 @@ theorem trace_offBlock_mul_pinch (blk : ι → β) (A : Matrix ι ι ℂ) :
   · have hji : blk j ≠ blk i := Ne.symm h
     simp [h, hji]
 
-/-- **Exact Pythagorean Echo-Fidelity Drop:**
+/-- **Pythagorean identity for echo overlap.**
 For any initial density matrix `ρ`, unitary `U`, and block cut `blk`,
 1. `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) = purity (pinch blk (U ρ Uᴴ))`;
 2. `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) = purity ρ.mat - offBlockNormSq blk (U ρ Uᴴ)`;
@@ -402,7 +383,7 @@ theorem pure_echoOverlap_recorded {U : Matrix ι ι ℂ} (hU₁ : U * Uᴴ = 1) 
 
 end QuantumEcho
 
-/-! ## Section 3: Recorded Bits vs. Echo Fidelity & Landauer Heat Tradeoffs -/
+/-! ## Section 3. Recorded bits, echo overlap and heat bounds -/
 
 section BitsEchoHeatTradeoff
 
@@ -523,7 +504,7 @@ theorem purity_pinch_eq_sum_block_purity (blk : ι → β) (A : Matrix ι ι ℂ
     · intro hb; exact absurd (Finset.mem_univ b) hb
   rw [hmul, Matrix.trace_sum, Complex.re_sum]
 
-/-- **Universal collision-probability ceiling on echo fidelity:**
+/-- **Collision-probability ceiling on echo overlap.**
 For **every** initial density matrix `ρ` (pure or mixed), unitary `U`, and block cut `blk`,
 the post-record echo overlap never exceeds the collision probability `∑_b p_b²` of the recorded
 block distribution `p = blockDist blk (U ρ Uᴴ)`:
@@ -744,13 +725,11 @@ theorem collisionProb_le_one_sub_shannonBits_sq
   rw [Real.sq_sqrt h1c] at hsq
   linarith
 
-/-- **Main Uniform-Record Echo & Heat Tradeoff (`2^(-b)` fidelity ceiling + `k_B T ln 2 · b` heat):**
-When a cut forms a uniform `k`-outcome record (`b = log₂ k` recorded bits, `∀ c, p(c) = 1/k`,
-`2 ≤ k`):
-1. `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) ≤ 2^(-b) = 1 / k` (each recorded bit halves the
-   maximal echo overlap);
-2. Every full-register clean overwrite or reset of the recorded distribution `p` dissipates at
-   least `k_B T ln 2 · b` of Landauer heat. -/
+/-- For a uniform record `p` on `k ≥ 2` labels, `b = log₂ k` bits give an overlap ceiling
+of `2^(−b) = 1/k`. The heat lower bound `k_B T ln 2 · b` applies to overwrites from the
+independent product `pSrc.prod p` to `FeedbackBound.codeReadoutJoint pSrc read` and to
+resets from `p` to a point mass. Each extra bit halves the ceiling and raises the lower
+bound by `k_B T ln 2`. -/
 theorem uniform_record_echo_and_heat_tradeoff {Src : Type*} [Fintype Src]
     {U : Matrix ι ι ℂ} (hU₁ : U * Uᴴ = 1) (hU₂ : Uᴴ * U = 1)
     (bath : Landauer.ThermalBath) (blk : ι → β) (ρ : MeasurementAsErasure.DensityMatrix ι)
@@ -805,15 +784,12 @@ theorem uniform_record_echo_and_heat_tradeoff {Src : Type*} [Fintype Src]
     rw [← hHbits]
     exact hheat.2.2.1 blank reset hI hF
 
-/-- **Main General Echo-Fidelity vs. Recorded-Bits & Landauer-Heat Tradeoff:**
-For **every** density matrix `ρ`, unitary `U`, and `k`-block cut `blk : ι → β` (`2 ≤ k`), let
-`p = blockDist blk (U ρ Uᴴ)` and `b = H₂(p)` be the recorded Shannon bits. Then:
-1. `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) ≤ 2^(-collisionEntropyBits p)` (Rényi-2 bound);
-2. `echoOverlap ρ (recordedEcho hU₁ hU₂ blk ρ) ≤ 1 - (ln 2 · b / (2 + ln k))²` (general Shannon-bits
-   fidelity ceiling);
-3. Every full-register clean overwrite or reset of `p` pays Landauer heat `k_B T ln 2 · b ≤ heat`.
-Hence any non-trivial recorded information `b > 0` simultaneously forces maximal echo fidelity
-strictly below `1` and minimal Landauer erasure heat strictly above `0`. -/
+/-- For a cut with `k ≥ 2` labels let `p` be the block distribution of the evolved
+state and `b` its Shannon entropy in bits. The recorded echo overlap is bounded above
+by both `2^(−collisionEntropyBits p)` and `1 − (ln 2 · b / (2 + ln k))²`.
+Heat is at least `k_B T ln 2 · b` for overwrites from the independent product
+`pSrc.prod p` to `FeedbackBound.codeReadoutJoint pSrc read` and for resets from `p` to a
+point mass. For `b > 0` the second ceiling is below one and the heat bound is positive. -/
 theorem recorded_bits_echo_heat_tradeoff {Src : Type*} [Fintype Src]
     {U : Matrix ι ι ℂ} (hU₁ : U * Uᴴ = 1) (hU₂ : Uᴴ * U = 1)
     (bath : Landauer.ThermalBath) (blk : ι → β) (ρ : MeasurementAsErasure.DensityMatrix ι)
@@ -843,7 +819,7 @@ theorem recorded_bits_echo_heat_tradeoff {Src : Type*} [Fintype Src]
 
 end BitsEchoHeatTradeoff
 
-/-! ## Section 4: Exact 1-Qubit Partial-Record Model of Spin Echo -/
+/-! ## Section 4. One-qubit reduced state and binary pointer model -/
 
 section PartialRecordQubit
 
@@ -877,9 +853,8 @@ theorem plusState_pure : MeasurementAsErasure.purity plusState.mat = 1 := by
   unfold plusState plusMat
   simp [Matrix.trace, Matrix.diag, Matrix.mul_apply]
 
-/-- Post-echo 1-qubit state after coupling `|+⟩⟨+|` to a pointer spin by angle `θ`
-(`C(θ) = exp(-i θ σ_z ⊗ σ_x)`), pinching/resetting the pointer, and running the echo:
-`ρ_echo(θ) = ½ [[1, cos(2θ)], [cos(2θ), 1]]`. -/
+/-- Stipulated reduced state `½ [[1, cos(2θ)], [cos(2θ), 1]]` for the one-qubit model.
+The definition takes the matrix directly as a function of `θ`. -/
 def partialRecordEchoMat (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.of fun i j => if i = j then (1 / 2 : ℂ) else ((Real.cos (2 * θ) / 2 : ℝ) : ℂ)
 
@@ -942,7 +917,7 @@ def partialRecordEcho (θ : ℝ) : MeasurementAsErasure.DensityMatrix (Fin 2) wh
   posSemidef := partialRecordEchoMat_posSemidef θ
   trace_eq_one := partialRecordEchoMat_trace θ
 
-/-- **Exact 1-qubit echo fidelity curve (Test (a) prediction):**
+/-- **Overlap with the pure initial state.**
 `echoOverlap |+⟩⟨+| (partialRecordEcho θ) = (1 + cos(2θ)) / 2 = cos²(θ)`. -/
 theorem partialRecord_echoOverlap_eq_cos_sq (θ : ℝ) :
     echoOverlap plusState (partialRecordEcho θ) = (Real.cos θ) ^ 2 := by
@@ -956,7 +931,7 @@ theorem partialRecord_echoOverlap_eq_cos_sq (θ : ℝ) :
     Complex.one_re, Complex.one_im, Complex.div_ofNat_re, Complex.div_ofNat_im]
   linarith
 
-/-- **Full echo recovery iff zero coupling (`sin θ = 0`):**
+/-- For any real angle, the overlap is one exactly at the zeros of sine.
 `echoOverlap |+⟩⟨+| (partialRecordEcho θ) = 1 ↔ sin θ = 0`. -/
 theorem partialRecord_echo_full_recovery_iff (θ : ℝ) :
     echoOverlap plusState (partialRecordEcho θ) = 1 ↔ Real.sin θ = 0 := by
@@ -970,8 +945,8 @@ theorem partialRecord_echo_full_recovery_iff (θ : ℝ) :
     rw [h] at hsc
     linarith
 
-/-- At full 1-bit record (`θ = π / 4`), `partialRecordEcho (π / 4)` coincides exactly with the
-full basis pinch `pinchDensity id plusState`, dropping echo fidelity to `1 / 2`. -/
+/-- At `θ = π / 4` the stipulated state equals the basis pinch of `plusState`
+and its overlap with `plusState` is `1 / 2`. -/
 theorem partialRecord_full_bit_eq_pinch :
     partialRecordEcho (Real.pi / 4) = MeasurementAsErasure.pinchDensity id plusState ∧
     echoOverlap plusState (partialRecordEcho (Real.pi / 4)) = 1 / 2 := by
@@ -989,7 +964,7 @@ theorem partialRecord_full_bit_eq_pinch :
       Real.sq_sqrt (by norm_num)]
     norm_num
 
-/-- The binary pointer-record probability distribution `(cos²θ, sin²θ)` created by coupling angle `θ`. -/
+/-- Stipulated binary pointer distribution `(cos²θ, sin²θ)`. -/
 def partialRecordDist (θ : ℝ) : Landauer.ProbDist Bool where
   prob b := if b then Real.cos θ ^ 2 else Real.sin θ ^ 2
   nonneg b := by split_ifs <;> positivity
@@ -1017,16 +992,11 @@ theorem partialRecordDist_endpoints :
     rw [hp, Landauer.shannonEntropy_uniform]
     simp [Fintype.card_bool, div_self hlogNe]
 
-/-- **Exact 1-Qubit Test (a) Monotone Echo–Heat Law on `[0, π / 4]`:**
-As the coupling angle `θ` increases from `0` (no record) to `π / 4` (1 full bit recorded):
-1. `echoOverlap plusState (partialRecordEcho θ) = (Real.cos θ)²` is **strictly decreasing**
-   from `1` down to `1 / 2`;
-2. The recorded-bit entropy `b(θ) = shannonEntropyBits (partialRecordDist θ)` is **strictly
-   increasing** from `0` up to `1` bit;
-3. At every angle `θ`, any Landauer reset of the pointer distribution `partialRecordDist θ`
-   dissipates at least `k_B T ln 2 · b(θ)` of heat, which equals `0` at `θ = 0` and at least
-   `k_B T ln 2` at `θ = π / 4`. -/
-theorem partialRecord_echo_and_heat_monotone_tradeoff (bath : Landauer.ThermalBath) :
+/-- On `[0, π / 4]` the overlap decreases strictly and pointer entropy `b(θ)` in bits
+increases strictly. At every real angle, a reset from `partialRecordDist θ` to a point
+mass has heat at least `k_B T ln 2 · b(θ)`. This lower bound increases from zero to
+`k_B T ln 2` on the interval. The inequality permits excess heat even at `θ = 0`. -/
+theorem partialRecord_overlap_entropy_monotone_and_heat_bound (bath : Landauer.ThermalBath) :
     StrictAntiOn (fun θ => echoOverlap plusState (partialRecordEcho θ))
       (Set.Icc 0 (Real.pi / 4)) ∧
     StrictMonoOn (fun θ => MeasurementAsErasure.shannonEntropyBits (partialRecordDist θ))
@@ -1138,20 +1108,21 @@ theorem partialRecord_echo_and_heat_monotone_tradeoff (bath : Landauer.ThermalBa
     exact h2
   exact ⟨hEchoAnti, hEntMono, hReset⟩
 
+@[deprecated partialRecord_overlap_entropy_monotone_and_heat_bound (since := "2026-12-12")]
+alias partialRecord_echo_and_heat_monotone_tradeoff :=
+  partialRecord_overlap_entropy_monotone_and_heat_bound
+
 end PartialRecordQubit
 
-/-! ## Section 5: Countermodels (No Cut = Perfect Echo Even After Maximal Coupling) -/
+/-! ## Section 5. Exact recovery with a joint inverse or a block-diagonal state -/
 
 section Countermodels
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β]
 
-/-- **Countermodel 1 (Arm 1 of Test 1 — global coupling without a cut/reset echoes perfectly):**
-Even after maximally coupling the system `ℂ^ι` to the pointer `ℂ^β` via
-`MeasurementAsErasure.measurementUnitary blk b₀`, if no partial-trace cut / pointer reset is
-performed, applying the inverse global unitary `(measurementUnitary blk b₀)ᴴ` restores the
-exact initial joint state `initialJointDensity ρ b₀` with echo overlap `= purity ρ.mat` (`= 1`
-when `ρ` is pure) and zero von Neumann entropy change. -/
+/-- For any `blk`, reversing the controlled pointer unitary without taking the cut
+restores `joint₀ = initialJointDensity ρ b₀` with unchanged entropy and echo overlap
+`purity joint₀.mat`. This includes constant label maps and requires no entanglement. -/
 theorem countermodel_global_unitary_no_cut_perfect_echo
     (blk : ι → β) (b₀ : β) (ρ : MeasurementAsErasure.DensityMatrix ι) :
     let hU₁ := (MeasurementAsErasure.measurementUnitary_isUnitary blk b₀).1
@@ -1171,8 +1142,7 @@ theorem countermodel_global_unitary_no_cut_perfect_echo
 
 /-- **Countermodel 2 (already block-diagonal state suffers zero echo loss):**
 If `U ρ Uᴴ` is already block-diagonal in the cut basis `blk` (zero off-block coherence),
-then the recorded echo recovers `ρ` identically with zero echo-fidelity drop and zero von Neumann
-entropy increase. -/
+then the recorded echo recovers `ρ` with overlap `purity ρ.mat` and unchanged entropy. -/
 theorem countermodel_blockDiagonal_no_echo_loss {U : Matrix ι ι ℂ}
     (hU₁ : U * Uᴴ = 1) (hU₂ : Uᴴ * U = 1) (blk : ι → β)
     (ρ : MeasurementAsErasure.DensityMatrix ι)
