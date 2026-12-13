@@ -2,6 +2,8 @@
 
 A link that copies a sign correctly 80% of the time can sustain two opposite responses to aligned boundaries. At the same reliability, the best observer of a distant, freely generated boundary loses the initial sign. **Order alone is insufficient for a readable memory.**
 
+The [phase test](#what-happens-to-phase) distinguishes a readable measurement from a random phase flip even when the averaged outputs coincide.
+
 The [Lean development](../lean/mathlib/Unification/Spine/RecordTree.lean) connects the distinction to the [node and link spectrum](GRAVITY_RECORD.md#before-assigning-directions). At one layer, two independent requirements select the same normalisation. One fixes a common coefficient in the oscillator spectrum. The other asks that updating a pair of likelihood weights preserve some nondegenerate quadratic. Their agreement has a precise limitation at later layers.
 
 ## What is given?
@@ -86,6 +88,56 @@ $$
 
 This is a change of reference measure. A physical mechanism realising that weighting, or a reason to preserve this quadratic in the first place, is still needed.
 
+## What happens to phase?
+
+The [two-channel extension](../lean/mathlib/Unification/Spine/PhaseRecord.lean) gives a way to test the comparison rule. Consider a link correct 80% of the time, so $q=0.6$. A positive diagonal measurement with its outcome ignored and an input-independent random phase flip produce exactly the same average output for every input. They give different statistics when the outcome is retained.
+
+| Test at the first layer | Positive diagonal measurement | Independent phase flip |
+|---|---|---|
+| Fraction of initial coherence power left, for a coherent input | 0.64 | 0.64 |
+| Probability of flipping phase in the control model | — | 0.10 |
+| Change in positive-label frequency when switching between pure channels | $0.8-0.2=0.6$ | 0 |
+
+One can test this prediction by first measuring interference on a coherent input, then alternating unit intensity in the first and second channels and counting positive tags. This is an analytic control with numerical checks. No experimental data were used.
+
+### Which quadratic survives?
+
+For two complex oscillator outputs $a,b$, use the four Stokes coordinates
+
+$$
+t=|a|^2+|b|^2,\quad x=|a|^2-|b|^2,\quad
+y+iz=2\bar a b.
+$$
+
+Add intensities and cross terms across incoherent contributions. A quarter turn on the second amplitude acts on $(x,y,z)$ as $(x,-z,y)$. Balanced addition and subtraction act as $(y,x,-z)$. Both leave $t$ fixed. The proof starts with all ten coefficients of a homogeneous real quadratic on this span. Eight probes under those two operations leave exactly $A t^2+B(x^2+y^2+z^2)$. The sign is still undetermined.
+
+Require in addition that the calibrated positive-outcome update preserve the value at the single balanced input $(1,0,0,0)$. Its image is $(r,rq,0,0)$ with $r^2(1-q^2)=1$. Since $q>0$, $B=-A$. Conversely, all three operations preserve
+
+$$
+Q=t^2-x^2-y^2-z^2.
+$$
+
+See `optics`, `isotropic`, `unique_quadratic` and `invariant`. $Q$ equals four times the determinant of the coherency matrix in this convention. A pure input has $Q=0$. Two complex channels and the specified operations are supplied. This identifies a quadratic on records up to scale, leaving open the physical origin of the two channels and the interpretation as spacetime. The Stokes geometry is classical. See [Han, Kim and Noz](https://arxiv.org/abs/physics/9707016).
+
+### Exactly how much coherence disappears?
+
+For one child with absolute posterior bias $x_{\rm child}$ and transmitted reliability $s=qx_{\rm child}$, multiply the two complex amplitudes by $\sqrt{(1+s)/2}$ and $\sqrt{(1-s)/2}$. Exchange them for the negative outcome. These are unnormalised branches. For the first layer the positive branch recovers the invariant map above only after multiplying its four coordinates by $2r$. Summing the two branches instead preserves the two intensity coordinates and multiplies both coherence coordinates by $\sqrt{1-s^2}$.
+
+Averaging over the child reliabilities gives visibility $b=\mathbb E\sqrt{1-s^2}$. The parent comparison uses **two independent copies** of that child experiment, so $Z_n=b^2$. For coherence power $C=y^2+z^2$, `loss` gives the exact identity
+
+$$
+Q_{\rm out}-Q_{\rm in}=C_{\rm in}-C_{\rm out}
+=D_n C_{\rm in}=M_n^2 C_{\rm out}.
+$$
+
+For the control, leave the input alone with probability $(1+b)/2$ and apply a half turn otherwise. This input-independent coin reproduces the entire unread map. Its own label gives no information about the input. The positive measurement tag has rate difference $S=q\,\mathbb E x_{\rm child}$ for the two pure channels, with fair tie breaking. Lean proves
+
+$$
+0<S,\qquad S^2\le D_n\le S(2-S)
+$$
+
+at every finite noisy layer. The two bounds follow from the unit circle relation $s^2+(\sqrt{1-s^2})^2=1$ before averaging. A positive coherence loss with $S=0$ rules out this tagged detector when labels are retained faithfully. The unread output alone cannot identify its cause. See `diagonal`, `retained`, `forgotten`, `phase_control`, `tagged` and `visibility_bounds`. Related background includes [Wilde’s discussion of a forgotten measurement](https://arxiv.org/pdf/1106.1445#page=174) on dephasing.
+
 ## Evidence, clocks and the horizon budget
 
 A nonnegative reading depending only on positive overlap and adding for all independent products must be $-k\log Z$ with $k\ge0$. In units $k=1$ this gives $T=\log(1+M^2)$. The older [exponential pointer law](GRAVITY_RECORD.md#from-the-gap-to-a-readable-record) assumes an additive squared strength. Here $F=Z^2=(1-D)^2$ does not multiply when raw squared gaps $D$ are added. These calibrations cannot be identified. See `additive_reading`, `incompatible` and `shared`.
@@ -100,11 +152,11 @@ $$
 \log(1+H)\le -\log Z_n\le-\log(1-q^2),\qquad H(1-q^2)\le q^2.
 $$
 
-At or below the reconstruction threshold, `tree_obstruction` rules out resolving a fixed positive target from sufficiently deep single layers under those premises, even with a new registrar at each depth. These are necessary bounds within a proposed calibration. They give no derivation of horizon physics, a spacetime dimension, Einstein dynamics or an obstruction to a Navier–Stokes theorem.
+At or below the reconstruction threshold, `tree_obstruction` rules out resolving a fixed positive target from sufficiently deep single layers under those premises, even with a new registrar at each depth. For the positive diagonal instrument, `phase_resolution` also requires $(1+H)C_{\rm out}\le C_{\rm in}$ after ignoring a single child outcome. These are necessary bounds within a proposed calibration. They give no derivation of horizon physics, a spacetime dimension, Einstein dynamics or an obstruction to a Navier–Stokes theorem.
 
 ## Reproduction
 
-Run `python3 -B checks/verify_record_tree.py` from the repository root. The [check](../checks/verify_record_tree.py) generates ordered leaf likelihoods by integer recursion, independent of the compressed update. It compares exact posterior laws at four depths for four correlations, including all 65,536 words at depth four for each. Floating-point checks cover the overlap, the four modes of a weighted path, reference weights, likelihood transformations and composition controls. The threshold at irrational $q=1/\sqrt2$ is proved symbolically.
+Run `python3 -B checks/verify_record_tree.py` from the repository root. The [check](../checks/verify_record_tree.py) generates ordered leaf likelihoods by integer recursion, independent of the compressed update. It compares exact posterior laws at four depths for four correlations, including all 65,536 words at depth four for each. Floating-point checks cover the overlap, the four modes of a weighted path, reference weights, likelihood transformations, composition controls, complex amplitude filtering and tagged outcome rates. The threshold at irrational $q=1/\sqrt2$ is proved symbolically.
 
 | $q$ | Accuracy | Aligned response at depth 4 | $I_4$ | Raw squared gap $D_4$ | Independent product through depth 4 |
 |---|---|---|---|---|---|

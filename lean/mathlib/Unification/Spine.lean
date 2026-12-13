@@ -1,4 +1,4 @@
-import Unification.Spine.RecordTree
+import Unification.Spine.PhaseRecord
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole
@@ -135,6 +135,29 @@ theorem tree_resolution {V Cell : Type*} [Fintype V] [DecidableEq V]
   rw [div_le_iff₀ (by positivity)]
   rw [le_div_iff₀ hlog] at bound
   linarith only [bound]
+
+/-- In the positive diagonal model this conditional resolution test
+    limits the coherence left by ignoring one child report. -/
+theorem phase_resolution {V Cell : Type*} [Fintype V] [DecidableEq V]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    (hw : 0 < OscillatorMass.weight N (fun _ => 1))
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    (L : RecordTree.Link) (n : ℕ)
+    (reg : Registration.Registrar Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi * |RecordTree.leftGain L n-RecordTree.rightGain L n|))
+    (budget : reg.recordHeat flow.record ≤ |RecordTree.leftGain L n-RecordTree.rightGain L n| / 2)
+    (v : PhaseRecord.Record) :
+    (1 + flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi)) *
+      PhaseRecord.coherence (PhaseRecord.unread L n v) ≤ PhaseRecord.coherence v := by
+  have h := tree_resolution (flow := flow) hw resolves L n reg temp budget
+  rw [(RecordTree.shared L n).2.2] at h
+  have hRe := flow.scaling.hRe
+  have hp := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  have e := (Real.log_le_log_iff (by positivity) (by positivity)).mp h
+  have hC : 0 ≤ PhaseRecord.coherence (PhaseRecord.unread L n v) :=
+    add_nonneg (sq_nonneg _) (sq_nonneg _)
+  obtain ⟨loss,_,cal⟩ := PhaseRecord.loss L n v
+  linarith only [loss,cal,mul_le_mul_of_nonneg_right e hC]
 
 /-- The two connections out of the root already limit resolution at
     every depth. A larger number of descendants cannot remove this bound. -/
@@ -571,6 +594,7 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.phase_resolution
 #print axioms Unification.Spine.tree_obstruction
 #print axioms Unification.Spine.tree_link_bound
 #print axioms Unification.Spine.tree_resolution

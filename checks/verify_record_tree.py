@@ -52,12 +52,46 @@ def network(words, den, z):
             close(actual/z, (1/z-1+r/2)*f[i], "calibrated network")
 
 
+def stokes(a, b):
+    cross = 2*a.conjugate()*b
+    return (abs(a)**2 + abs(b)**2, abs(a)**2 - abs(b)**2, cross.real, cross.imag)
+
+
+def phase_check(words, den, q, z):
+    # One child, using full conditional likelihoods of its leaf words.
+    # Its independent twin is what generates the parent overlap z.
+    p = (1+float(q))/2
+    pair = [((p*a+(1-p)*b)/den, ((1-p)*a+p*b)/den) for a, b in words]
+    # Give half the ties to each sign. The phase coin is independent.
+    rate_plus = fsum(u if u > v else u/2 if u == v else 0 for u, v in pair)
+    rate_minus = fsum(v if u > v else v/2 if u == v else 0 for u, v in pair)
+    advantage = rate_plus-rate_minus
+    check(advantage > 0, "tag")
+    check(advantage**2-1e-12 <= 1-z <= advantage*(2-advantage)+1e-12, "visibility bounds")
+    if len(words) == 2:
+        close(advantage, q, "first tag")
+    keep = (1+sqrt(z))/2
+    for a, b in ((1, 0), (1, 1j), (.5+.25j, -.75+.5j), (1+1j, 1-1j)):
+        initial, turned = stokes(a, b), stokes(a, -b)
+        outcomes = [stokes(sqrt(u)*a, sqrt(v)*b) for u, v in pair]
+        unread = tuple(fsum(t) for t in zip(*outcomes))
+        for i in range(4):
+            close(unread[i], keep*initial[i]+(1-keep)*turned[i], "phase control")
+        before = initial[2]**2 + initial[3]**2
+        after = unread[2]**2 + unread[3]**2
+        gain = unread[0]**2 - unread[1]**2 - after  # pure input has zero determinant
+        close(gain, before-after, "loss")
+        close(gain, (1-z)*before, "raw loss")
+        close(gain, (1/z-1)*after, "calibrated loss")
+
+
 def run(q, depth):
     law = {F(1): F(1)}
     words, den = [(1, 0), (0, 1)], 1
     ordered = F(1)
     pool, evidence = 1., 0.
     for n in range(1, depth+1):
+        previous, previous_den = words, den
         words, den = leaves(words, den, q)
         check(len(words) == 2**(2**n), "all leaf words")
         check(sum(p for p, _ in words) == sum(m for _, m in words) == den, "normalisation")
@@ -104,6 +138,7 @@ def run(q, depth):
             close(gap/z, sinh(atanh(float(q)))**2, "thermal parameter")
         check(float(info)/2 <= gap + 1e-14 and gap <= float(info)+1e-14, "contrast bounds")
         network(words, den, z)
+        phase_check(previous, previous_den, q, z)
         pool *= z
         evidence -= log(z)
         close(-log(pool), evidence, "product score")
