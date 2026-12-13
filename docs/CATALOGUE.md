@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **686 files**, **16,607 theorems and lemmas**, **373,263 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **687 files**, **16,672 theorems and lemmas**, **375,114 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 470 files, 12,472 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 471 files, 12,537 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (470 files, 12,472 theorems/lemmas, 279,651 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (471 files, 12,537 theorems/lemmas, 281,501 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -352,6 +352,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PolyaReturns.lean`](../lean/mathlib/Unification/PolyaReturns.lean) (16 theorems) — Pólya Local CLT Discharges the Return-Probability Hypothesis (`hp`) — In `Unification.RecordMaintenanceCost`, `Unification.Interlock`, and `Unification.K41FromLedger`, the overwrite-cost bound L1 took an...
 - [`Premises.lean`](../lean/mathlib/Unification/Premises.lean) (19 theorems) — Capacity-forced registration — A write here is the loss of a distinction in the retained record. The thermal claim uses the uniform history ensemble and the second-law field of `Coherence.EncodingProcess`.
 - [`PrimeBalance.lean`](../lean/mathlib/Unification/PrimeBalance.lean) (6 theorems) — Finite prime divisibility, real size, and square-root balance — On the rationals the ordinary absolute value compensates exactly for the product of the normalized finite-place absolute values.
+- [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (65 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
 - [`PrimeClockGap.lean`](../lean/mathlib/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
 - [`PrimeGasControl.lean`](../lean/mathlib/Unification/PrimeGasControl.lean) (19 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
 - [`PrimePeriodClocks.lean`](../lean/mathlib/Unification/PrimePeriodClocks.lean) (47 theorems) — Prime-period clocks — For a finite family of positive integer periods, the first positive joint return is their least common multiple. This is also the number of joint phases visited at natural-number times.
@@ -574,7 +575,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,999 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,000 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
