@@ -287,6 +287,7 @@ import Whole
 -- RecordRank
 #print axioms Whole.record_count_limits
 #print axioms Whole.exponent_of_power_limit
+#print axioms Whole.k41_cutoff_power_limit
 #print axioms Whole.k41_channel_exponents
 #print axioms Whole.record_side_exponent
 #print axioms Whole.record_restriction_trans

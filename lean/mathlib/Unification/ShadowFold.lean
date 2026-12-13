@@ -15,9 +15,10 @@ For `0 < n` and `0 < ε ≤ 1`, comparison with cube volumes gives
 The upper bound holds for every `n` and `ε ≥ 0`.
 
 The ratio `edge n ε / ε` measures average probability mass per unit width at the upper
-endpoint. For one uniform phase its divergence is consistent with the upper-endpoint behavior
-of the arcsine density. For two phases the ratio stays between `1/π²` and `1/2` near zero.
-For each fixed `n ≥ 3` it tends to zero as `ε → 0⁺`.
+endpoint. For one uniform phase the ratio tends to infinity as `ε → 0⁺`, consistent with the
+inverse-square-root singularity of the arcsine density at this one-dimensional nondegenerate
+fold. For two phases, `1/π² ≤ edge 2 ε / ε ≤ 1/2` for every `0 < ε ≤ 1`. For each fixed
+`n ≥ 3` the ratio tends to zero as `ε → 0⁺`.
 -/
 
 namespace Unification.ShadowFold
@@ -103,7 +104,8 @@ theorem edge_eq (n : ℕ) (ε : ℝ) :
 /-- The edge share is nonnegative. -/
 theorem edge_nonneg (n : ℕ) (ε : ℝ) : 0 ≤ edge n ε := ENNReal.toReal_nonneg
 
-/-- **THEOREM**. Within `ε` of the maximum, every phase satisfies `|θᵢ| ≤ (π/√2) √ε`. -/
+/-- For `ε ≥ 0`, if `θ` lies in the phase box `[-π, π]ⁿ` and `reading n θ > n - ε`,
+then every coordinate satisfies `|θᵢ| ≤ (π/√2) √ε`. -/
 theorem edge_subset_cube (n : ℕ) {ε : ℝ} (hε : 0 ≤ ε) :
     {θ | (n : ℝ) - ε < reading n θ} ∩ box n ⊆
       Icc (fun _ => -(π / √2 * √ε)) (fun _ => π / √2 * √ε) := by
@@ -379,9 +381,10 @@ so `edge 1 ε / ε → ∞` as `ε → 0⁺`.
 
 Proof details.
 
-* The comparison sets are cubes, not Euclidean balls. Inside: `|θᵢ| < √(2ε/n)` for every `i`
-  gives `∑ θᵢ²/2 < ε`. Outside: each `1 - cos θᵢ` is at most `n - S_n < ε`, so
-  `|θᵢ| ≤ π √(ε/2)`. Cube volumes are products of interval lengths (`Real.volume_pi_Ioo`,
+* For `n > 0` and `0 < ε ≤ 1`, the inner cube `|θᵢ| < √(2ε/n)` lies in the phase box
+  and gives `∑ θᵢ²/2 < ε`. Conversely, within the phase box, each `1 - cos θᵢ` is at most
+  `n - S_n`, so `n - S_n < ε` implies `|θᵢ| ≤ π √(ε/2)`.
+  Cube volumes are products of interval lengths (`Real.volume_pi_Ioo`,
   `Real.volume_Icc_pi`), so `EuclideanSpace.volume_ball` and its Gamma-function constant are not
   needed. The exponent `n/2` is the same, and the bounds give explicit constants.
 * The lower bound assumes `0 < n`. For `n = 0` the edge share is `1` for every `ε > 0`.
