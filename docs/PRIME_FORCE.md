@@ -3,7 +3,7 @@
 Consider a probe at radius \(r>0\), a positive coupling \(\mu=GM\) and
 a core width \(a>0\). Give equal weight to the prime factorizations of
 all integers from 1 to \(N\), including composites. The [occupation sum](../lean/mathlib/Unification/HilbertHydrodynamics/Bath.lean)
-and the **only** potential used in this test are
+and its candidate potential are
 \[
  Z_N(t)=\frac1N\sum_{j=1}^N e^{-it\log(j/N)},\quad
  V_{N,a}(r)=-\frac{\mu}{a}|Z_N(r/a)|,\qquad
@@ -20,6 +20,41 @@ A common phase, even one that varies with radius, cancels in \(V_{N,a}\).
 This also removes the need for a separate signed channel. The
 [earlier quadrature formula](PRIME_BATH_GRAVITY.md) needs a common phase
 reference and can disagree at finite \(N\).
+
+## Where the potential comes from
+
+[PhaseMinimum](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseMinimum.lean)
+uses the same [cosine interaction](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseGeometry.lean)
+as the single rotor. Introduce **one shared adjustable angle** \(\theta\).
+At fixed radius write \(\phi_j=-(r/a)\log(j/N)\) and \(K=\mu/a\).
+Couple this angle equally to the \(N\) occupied levels, averaging the
+energies \(K(1-\cos(\theta+\phi_j))\). Subtract the constant \(K\) to set
+the zero of energy. For \(N\ge1\) the result is
+\[
+ E(\theta)=-\frac K N\sum_j\cos(\theta+\phi_j)
+           =-K\operatorname{Re}(e^{i\theta}Z_N).
+\]
+At \(\theta=q-\arg Z_N\) the entire energy landscape reduces to
+\[
+ E(\theta)= -K|Z_N|+K|Z_N|(1-\cos q).
+\]
+The minimum over the shared angle is exactly \(V_{N,a}\).
+Every angle minimizes it at zero coherence. At a nonzero amplitude
+the preferred angle cancels the phase of the sum. The individual levels
+can remain far apart. The effective rotor's stiffness \(K|Z_N|\) also
+equals the transverse curvature of the auxiliary metric at alignment.
+This curvature concerns the adjustable angle.
+
+The coupling pattern matters. Giving each level an independently adjustable
+angle would let every term attain its minimum, making the energy independent
+of radius. Coupling every pair to one another as in
+[AlignmentArrow](../lean/mathlib/Unification/AlignmentArrow.lean)
+produces a term proportional to the **squared** coherence. A single shared
+angle gives the first power needed for this gravitational profile.
+
+This is static energy minimization. It leaves open why a physical system
+would track the minimum, where any relaxation energy would go and why a
+radial lag \(r/a\) with \(K=GM/a\) would be selected.
 
 ## What Lean checks
 
@@ -43,7 +78,8 @@ never vanishes at finite lag, so taking a modulus is eventually safe.
   at the probe. Neither exact synchronization nor a zero of the amplitude
   is needed.
 * [PrimeSpine](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeSpine.lean)
-  uses the capstone's own coupling, mass and potential. Under
+  uses the capstone's own coupling, mass and potential. Its theorem
+  `from_alignment` starts from the minimum energy above. Under
   [SpinePremises](../lean/mathlib/Unification/Spine.lean), taking the cutoff
   limit first and then \(a\downarrow0\) recovers the capstone's exterior
   acceleration at fixed \(r>0\). A positive fixed width gives a strictly
@@ -99,8 +135,8 @@ This example illustrates finite resolution. The recurrence theorem provides
 the statement for arbitrarily large cutoffs.
 
 This is a representation of a [Plummer potential](https://galaxiesbook.org/chapters/I-01.-Gravitation_4-Examples-of-spherical-potentials.html).
-The identification of radius with a phase lag, normalization, attractive
-sign and potential are inputs. The calculation neither selects the prime
+The spatial lag, attractive coupling, interaction pattern and static
+equilibration are inputs. The calculation neither selects the prime
 spectrum uniquely nor constructs an instance of the capstone's premises.
 Here \(N\) counts occupied energy levels. In
 [work on the Vlasov–Poisson mean-field limit](https://doi.org/10.1007/s10955-026-03687-y)

@@ -1,5 +1,5 @@
 import Unification.Spine
-import Unification.HilbertHydrodynamics.PrimeForce
+import Unification.HilbertHydrodynamics.PhaseMinimum
 
 /-!
 # Compare the prime readout with the capstone's own exterior acceleration
@@ -104,6 +104,23 @@ theorem wrong_sign (P : SpinePremises) {r : ℝ} (hr : 0 < r) :
   rw [exterior P hr]
   exact div_neg_of_neg_of_pos (neg_neg_of_pos hμ) (pow_pos hr 2)
 
+/-- A single angle equilibrates against all occupation phases. The derivative
+of this minimum converges to the capstone's exterior acceleration in the
+ordered limit. Both the spatial lag and the equilibration rule are inputs. -/
+theorem from_alignment (P : SpinePremises) {r : ℝ} (hr : 0 < r) :
+    Tendsto (fun a => limUnder atTop
+      (fun N => -deriv (PhaseMinimum.relaxed (strength P) a N) r)) (𝓝[>] 0)
+      (𝓝 (-deriv P.weakField.potential r)) := by
+  have hμ : 0 < strength P :=
+    mul_pos (P.weakField.Gd_pos (le_of_eq (spatialDim_eq_three_of_premises P).symm))
+      P.weakField.sourceMass_pos
+  rw [exterior P hr]
+  refine (PhasePotential.point_limit (strength P) hr).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with a ha
+  have hf := PhaseMinimum.force_limit hμ.le (show 0 < a from ha)
+    (N := id) (s := fun _ => r) tendsto_id tendsto_const_nhds
+  exact hf.2.limUnder_eq.symm
+
 end HilbertSpine.PrimeSpine
 
 #print axioms HilbertSpine.PrimeSpine.exterior
@@ -113,3 +130,4 @@ end HilbertSpine.PrimeSpine
 #print axioms HilbertSpine.PrimeSpine.derivative_cutoff
 #print axioms HilbertSpine.PrimeSpine.from_potential
 #print axioms HilbertSpine.PrimeSpine.wrong_sign
+#print axioms HilbertSpine.PrimeSpine.from_alignment

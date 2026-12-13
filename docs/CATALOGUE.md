@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **678 files**, **16,436 theorems and lemmas**, **370,612 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **679 files**, **16,444 theorems and lemmas**, **370,745 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 462 files, 12,302 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 463 files, 12,310 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (462 files, 12,302 theorems/lemmas, 277,005 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (463 files, 12,310 theorems/lemmas, 277,137 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -246,12 +246,13 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/Hidden.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Hidden.lean) (5 theorems) — What a fixed Fourier projection can miss — A six-mode real solenoidal field can have zero resolved coefficients, fixed total energy, and arbitrarily large derivative coefficients.
 - [`HilbertHydrodynamics/HilbertModes.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HilbertModes.lean) (15 theorems) — The Fourier law in InfiniteWhole acts on finitely supported fields. OnsagerFlux takes functions with a square-summability hypothesis. Both descriptions use the same coefficients here.
 - [`HilbertHydrodynamics/PhaseGeometry.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseGeometry.lean) (10 theorems) — Geometry of an attractive pair — An Eisenhart lift of the conservative relative angle δ. Coordinates are (δ,u,v). The potential is an input.
+- [`HilbertHydrodynamics/PhaseMinimum.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseMinimum.lean) (7 theorems) — One shared phase and the finite occupation potential — Couple one adjustable angle to every occupied level with the same cosine potential used in PhaseGeometry.
 - [`HilbertHydrodynamics/PhaseObstruction.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseObstruction.lean) (4 theorems) — A phase-blind readout cannot recover the three-dimensional sign — The explicit six-mode Euler witness has positive enstrophy production.
 - [`HilbertHydrodynamics/PhasePotential.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhasePotential.lean) (12 theorems) — A gravitational potential represented by a continuum of phases — At fixed scale s the phase is 2 s r x, with Gaussian weight in x. A second Gaussian weight over s gives the Plummer potential.
 - [`HilbertHydrodynamics/PrimeFlow.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeFlow.lean) (14 theorems) — Logarithmic phase motion on the Fourier Hilbert sum. The choice of an axis and a diagonal clock is explicit. A record supported on two distinct prime frequencies has no exact nonzero return.
 - [`HilbertHydrodynamics/PrimeForce.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeForce.lean) (17 theorems) — The force from the finite prime potential — Differentiate the modulus of the actual occupation sum. The derivative of each phase is bounded by the absolute log frequency.
 - [`HilbertHydrodynamics/PrimePotential.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimePotential.lean) (3 theorems) — A spatial readout of the prime occupation limit — Assign the dimensionless spatial lag r/a to the centered prime occupation amplitude, with positive length a.
-- [`HilbertHydrodynamics/PrimeSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeSpine.lean) (7 theorems) — Compare the prime readout with the capstone's own exterior acceleration — Use the source mass and the derived coupling of the same WeakFieldLimit.
+- [`HilbertHydrodynamics/PrimeSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PrimeSpine.lean) (8 theorems) — Compare the prime readout with the capstone's own exterior acceleration — Use the source mass and the derived coupling of the same WeakFieldLimit.
 - [`HilbertHydrodynamics/ReferenceRecord.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ReferenceRecord.lean) (11 theorems) — A phase reference supplies the distinction lost by homogeneous quadratic measurements. Each coordinate uses a unit spinor. The inverse reads a ratio of two entries of its exact two-channel density matrix.
 - [`HilbertHydrodynamics/TidalProbe.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TidalProbe.lean) (6 theorems) — A local gravitational test for phase attraction — Use the same linear probe for displacement and acceleration. The measured response is then a sum of signed squares.
 - [`HilbertHydrodynamics/TriadNetwork.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TriadNetwork.lean) (11 theorems) — Closed Fourier triads supply a balanced finite network. The edge current is the actual interference term.
@@ -566,7 +567,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,994 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 555 theorems/lemmas, 16,995 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

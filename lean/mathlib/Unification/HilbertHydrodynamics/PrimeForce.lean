@@ -137,7 +137,7 @@ private theorem potential_deriv (μ a r : ℝ) {f : ℝ → ℂ} {v : ℂ}
     simpa only [slope, Real.sqrt_sq (norm_nonneg _)] using hd.norm_sq.sqrt hn'
   have he : -(μ * slope (f (r/a)) v / a^2) =
       -μ * (slope (f (r/a)) v * (1/a)) / a := by
-    simp only [div_eq_mul_inv, inv_pow]
+    simp only [div_eq_mul_inv]
     ring
   rw [he]
   exact ((hs.comp r ((hasDerivAt_id' r).div_const a)).const_mul (-μ)).div_const a

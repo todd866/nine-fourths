@@ -155,6 +155,7 @@ import Unification.HilbertHydrodynamics.TidalProbe
 import Unification.HilbertHydrodynamics.PhasePotential
 import Unification.HilbertHydrodynamics.PrimePotential
 import Unification.HilbertHydrodynamics.PrimeForce
+import Unification.HilbertHydrodynamics.PhaseMinimum
 import Unification.HilbertHydrodynamics.PrimeSpine
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify

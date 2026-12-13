@@ -4,7 +4,7 @@
 The derivative test includes the product-rule term for a nonconstant phase.
 """
 
-from cmath import exp
+from cmath import exp, phase as argument
 from math import cos, isclose, log, sin, sqrt
 
 from prime_potential_control import log_energies
@@ -41,6 +41,20 @@ def finite_difference(mu, a, r, n):
     return -(potential(mu, a, r + h, n) - potential(mu, a, r - h, n)) / (2.0 * h)
 
 
+def check_shared_angle(mu, a, r, n):
+    """Evaluate all cosine energies directly and displace their common angle."""
+    z, _ = amplitude_and_rate(n, r/a)
+    phases = [-r/a * (level - log(n)) for level in log_energies(n)]
+    minimum = potential(mu, a, r, n)
+    k = mu/a
+    for q in (0.0, 0.45, -1.7, 2.6):
+        theta = q - argument(z)
+        measured = sum(k*(1 - cos(theta + p)) for p in phases)/n - k
+        expected = minimum + k*abs(z)*(1 - cos(q))
+        if measured < minimum - 1e-11 or not isclose(measured, expected, abs_tol=1e-11):
+            raise AssertionError((n, r, theta, measured, expected))
+
+
 def bound(mu, a, r, n):
     """A sufficient resolution test and force error bound at fixed width."""
     if a <= 0 or n < 1:
@@ -59,6 +73,7 @@ def run():
         for a in (0.35, 0.8, 1.7):
             for t in (-2.0, -0.7, 0.4, 1.3, 2.8):
                 r = a * t
+                check_shared_angle(1.0, a, r, n)
                 exact = true_force(1.0, a, r, n)
                 numeric = finite_difference(1.0, a, r, n)
                 error = abs(exact - numeric)
