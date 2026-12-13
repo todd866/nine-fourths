@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **696 files**, **16,768 theorems and lemmas**, **377,639 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **697 files**, **16,773 theorems and lemmas**, **377,739 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 480 files, 12,633 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 481 files, 12,638 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (480 files, 12,633 theorems/lemmas, 284,022 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (481 files, 12,638 theorems/lemmas, 284,121 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -249,6 +249,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/FluxStability.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/FluxStability.lean) (6 theorems) — A fixed observation scale has a continuous flux on the energy space even though the raw three-input test has no such extension. The gain is explicit and depends on the test scale.
 - [`HilbertHydrodynamics/GateResponse.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/GateResponse.lean) (1 theorem) — Stability of the energy fraction at an empty incoming port — This scalar estimate is independent of the detector and the clock.
 - [`HilbertHydrodynamics/Hidden.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Hidden.lean) (5 theorems) — What a fixed Fourier projection can miss — A six-mode real solenoidal field can have zero resolved coefficients, fixed total energy, and arbitrarily large derivative coefficients.
+- [`HilbertHydrodynamics/HiddenArrival.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HiddenArrival.lean) (5 theorems) — Equal-energy arrivals defeat uniform prediction from local histories — Fix a normalized prime clock and any initial cavity amplitude.
 - [`HilbertHydrodynamics/HilbertModes.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HilbertModes.lean) (15 theorems) — The Fourier law in InfiniteWhole acts on finitely supported fields. OnsagerFlux takes functions with a square-summability hypothesis. Both descriptions use the same coefficients here.
 - [`HilbertHydrodynamics/IntensityForecast.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/IntensityForecast.lean) (5 theorems) — A sufficient observation horizon for a known finite set of frequencies — A sum of exponentials with at most n terms is determined by its first n samples at integer times.
 - [`HilbertHydrodynamics/OrbitReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OrbitReadout.lean) (9 theorems) — Inferring a local force exponent from the prime occupation signal — At fixed positive core width a, the continuum potential is the Plummer potential of PhasePotential.
@@ -584,7 +585,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,004 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,005 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
