@@ -15,6 +15,11 @@ whose proofs genuinely compose the newly merged root modules (`K41FromLedger`,
 `StosszahlFromErasure`, `ErasureIntoGeometry`, `AlignmentArrow`, `Interlock`, `Foundations`,
 `Whole.SelfUpdateRecorder`, `MeasuredSpacetime`, `BlackHole`, `Cosmology`).
 
+**Canonical spine entry point:** For the unified seven-item capstone theorem across the whole
+repository (which composes `viscous_arrow_d3_ordered_area_chain` with `PolyaReturns`,
+`OneInterface`, and `Chain.horizonRegistrar` to discharge all intermediate hypotheses), see
+`Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`).
+
 Every headline theorem in this file has **one single inequality** (or one `OrderedAreaChain`) as
 its conclusion — never an `And.intro` bundle of unrelated domain facts — and its proof requires
 each contributing module in sequence:

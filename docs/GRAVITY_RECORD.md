@@ -83,7 +83,7 @@ The horizon argument uses a separate hypothesis. In Planck units identify the **
 
 Two different conditional conclusions use that same ceiling.
 
-- [Spine.oscillator_resolution](../lean/mathlib/Unification/Spine.lean) needs only the resolution clause of H1 from the turbulence hypothesis. A record covering the Kolmogorov cells must satisfy $\mathrm{Re}^{9/4}\le4\pi S/\log 2$ within the budget.
+- [Spine.oscillator_resolution](../lean/mathlib/Unification/Spine/Resolution.lean) needs only the resolution clause of H1 from the turbulence hypothesis. A record covering the Kolmogorov cells must satisfy $\mathrm{Re}^{9/4}\le4\pi S/\log 2$ within the budget.
 - [PhysicsSpine.oscillator_scale_bound](../lean/mathlib/Unification/PhysicsSpine.lean) assumes at least $C n^{9/4}$ separated products, a distinct registered cell per product and $S\le Bn^2$. Above the stipulated starting size, for $n\ge1$, this requires $C n^{1/4}\le4\pi B/\log 2$. The exponent is an input. No identification of $n$ with Reynolds number is needed.
 
 These are optional consequences. The original horizon theorem and the main bundle still apply without an oscillator calibration. The spectral calculation stands without either scaling hypothesis.

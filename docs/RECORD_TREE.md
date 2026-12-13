@@ -148,7 +148,7 @@ For independent trees at depths $1,\ldots,N$, all conditioned on the same hidden
 
 Copying a report, or retaining it and appending a later layer generated solely from it, leaves the overlap unchanged. The score measures discriminability and is independent of the order of the experiments. It cannot supply temporal order, a proper duration, or irreversible registration on its own. See `independent`, `nested`, `score_cap`, `critical_witness` and `pooled_threshold`. In Lean, `score L n` starts at depth $n+1$.
 
-The [spine](../lean/mathlib/Unification/Spine.lean) tests an extra identification in Planck units. Assign the whole Schwarzschild mass to the scaled gap, impose a registrar at $k_BT=1/(8\pi M)$, a heat budget $M/2$, and enough cells to resolve the given flow. Write $H=\mathrm{Re}^{9/4}\log 2/(4\pi)$. Then `tree_resolution` and `tree_link_bound` require
+The [spine](../lean/mathlib/Unification/Spine/Resolution.lean) tests an extra identification in Planck units. Assign the whole Schwarzschild mass to the scaled gap, impose a registrar at $k_BT=1/(8\pi M)$, a heat budget $M/2$, and enough cells to resolve the given flow. Write $H=\mathrm{Re}^{9/4}\log 2/(4\pi)$. Then `tree_resolution` and `tree_link_bound` require
 
 $$
 \log(1+H)\le -\log Z_n\le-\log(1-q^2),\qquad H(1-q^2)\le q^2.

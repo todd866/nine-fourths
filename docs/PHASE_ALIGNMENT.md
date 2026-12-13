@@ -4,7 +4,7 @@ A particular relaxation of a finite set of oscillators does both. An infinite fa
 
 The two-channel symmetry is generally attained only in the limit. A device with finite precision can see it earlier. Two successive exact total intensities give an event count up to an additive constant. Resolving the count becomes increasingly demanding.
 
-[Lean proof](../lean/mathlib/Unification/Spine/PhaseAlignment.lean) · [Integration](../lean/mathlib/Unification/Spine.lean) · [Independent rational calculation](../checks/verify_phase_alignment.py)
+[Lean proof](../lean/mathlib/Unification/Spine/PhaseAlignment.lean) · [Integration](../lean/mathlib/Unification/Spine/Resolution.lean) · [Independent rational calculation](../checks/verify_phase_alignment.py)
 
 ## What the rule assumes
 

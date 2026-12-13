@@ -16,6 +16,11 @@ This module proves the first genuine multi-domain interlock theorem (`cut_clock_
 together with its separate `ω = 9/4` record-side corollary and five `I2` necessity
 countermodels.
 
+**Canonical spine entry point:** For the unified seven-item capstone theorem across the whole
+repository (which discharges this module's `hp`, `CleanOverwriteHypothesis`, and `regG`/`hkT`
+hypotheses via `PolyaReturns` and `Chain.horizonRegistrar`), see
+`Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`).
+
 ## Epistemic scope and framing
 
 - **Cuts and records only:** Every theorem in this module is a mathematical statement about

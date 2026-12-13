@@ -78,7 +78,7 @@ In the coordinates $t=X+Y$, $z=X-Y$, the diagonal record has $t^2-z^2=4W(x)$. Ap
 
 Now **supply** access to two coherent complex amplitudes with quarter-turn and balanced mixing operations. A homogeneous real quadratic agreeing with $4W$ on diagonal unit samples and invariant under those two operations must be the Stokes determinant $t^2-z^2-y^2-w^2$. The probe law fixes the relative sign without separately imposing boost invariance (`coherent_extension`). The two sums do not themselves encode the two missing phase coordinates. Discarding phase leaves the same diagonal data and only a $1+1$ description.
 
-The conditional horizon test in [Spine.channel_resolution](../lean/mathlib/Unification/Spine.lean) gives $\mathrm{Re}^{9/4}\log 2/(4\pi)\le (g_a-g_b)^2/4$ for every depth that satisfies the earlier whole-mass, temperature, heat and resolution assumptions. This is a consistency test of those identifications.
+The conditional horizon test in [Spine.channel_resolution](../lean/mathlib/Unification/Spine/Resolution.lean) gives $\mathrm{Re}^{9/4}\log 2/(4\pi)\le (g_a-g_b)^2/4$ for every depth that satisfies the earlier whole-mass, temperature, heat and resolution assumptions. This is a consistency test of those identifications.
 
 ## How well can a finite detector do?
 
