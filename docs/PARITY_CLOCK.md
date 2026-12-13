@@ -91,3 +91,45 @@ are specified. Any two distinct rates with the same half-turn timing would
 work. The proof establishes a limit on inference from restricted data.
 It does not derive the switch sequence, equate agency with correlation,
 establish randomness or select a thermodynamic direction.
+
+## A choice can change which distinctions survive
+
+**Ontological premise.** This research program takes free will to be real.
+An agent contributes to the constraint formed in an encounter with the world,
+upstream of the measured record. A switch can represent a physical effect
+of that contribution. The tape records specified inputs. No step in the
+proof generates the act of choosing or identifies it with chance.
+
+Consider four equally likely histories and a device that retains one bit.
+Each bit drives the probe for one interval from the same initial phase.
+
+| History | Keep first bit | Reverse that reading | Keep second bit |
+| --- | --- | --- | --- |
+| 00 | 0 | 1 | 0 |
+| 01 | 0 | 1 | 1 |
+| 10 | 1 | 0 | 0 |
+| 11 | 1 | 0 | 1 |
+
+All three readings are evenly split. Reversing the first reading preserves
+every pairwise distinction. Keeping the second bit instead makes 00 and 01
+distinguishable and makes 00 and 10 indistinguishable. That changes which
+differences can affect the next recorded phase.
+
+Theorem `relabel` proves the first observation. Theorem `phase_partitions`
+strengthens the binary case of
+[`Premises.FW.not_which`](../lean/mathlib/Unification/Premises.lean).
+Fix a registered past and a common initial oscillator state. For uniformly
+weighted histories that outnumber the two register states, there is a single
+output distribution and a single minimum heat cost with this property.
+**For any two distinct histories**, an encoding at that cost and distribution
+can give them equal final phases, and another can give them different phases.
+The encodings may depend on the pair. The theorem makes no promise that
+arbitrary decisions about every pair can be satisfied together.
+
+The proof permutes histories under a minimum-heat encoding. Permutations
+preserve the uniform distribution. The model allows every binary encoding
+and assumes ideal thermal processes can attain the entropy bound. The heat
+is for [registration](PREMISES.md), with the old history erased and the
+output retained. The calculation assigns no heat cost to choosing or to the
+oscillator drive. A physical implementation with restricted couplings could
+support fewer encodings.

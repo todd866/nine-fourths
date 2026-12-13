@@ -1,3 +1,4 @@
+import Unification.Premises
 import Unification.BitFromIt.InformationVsIdea
 import Unification.TimeFromReversibleWhole
 import Unification.HilbertHydrodynamics.Bath
@@ -242,6 +243,89 @@ theorem overflow_without_merges (b : Bool) {t : ℕ} (ht : 1 ≤ t) :
   have h : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
   exact max_eq_right (sub_nonneg.mpr h)
 
+/-! ## Which histories become indistinguishable?
+
+A policy supplies a switch for the next interval. The free act itself is
+outside this model. We compare possible physical registrations at fixed
+past, heat and output statistics. Only the supplied switch is read.
+-/
+
+open Unification Unification.Coherence Unification.Landauer Unification.Premises
+
+def response (p q : Nat.Primes) (s : State) (mark : Bool) :=
+  probe p q (clock.T {s with tape := fun _ => mark})
+
+/-- For a common initial phase, equality of the observed phases at the
+next sample is exactly equality of the two control bits. -/
+theorem same_response (p q : Nat.Primes) (s : State) (a b : Bool) :
+    response p q s a = response p q s b ↔ a = b := by
+  let z := rotor (((s.cursor + 1 : ℤ) : ℝ) * duration p q) (modeEnergy p)
+  have hz : z ≠ 0 := Complex.exp_ne_zero _
+  change (if xor s.opposed a then -z else z) = (if xor s.opposed b then -z else z) ↔ _
+  cases s.opposed <;> cases a <;> cases b <;>
+    simp [eq_comm (a := z), CharZero.neg_eq_self_iff, hz.symm]
+
+/-- A uniform reversal relabels the two phase readings and preserves
+the partition of histories. -/
+theorem relabel (p q : Nat.Primes) (s : State) (a b : Bool) :
+    response p q s (!a) = response p q s (!b) ↔ response p q s a = response p q s b := by
+  cases a <;> cases b <;> simp [same_response]
+
+private theorem send_pair {A : Type*} (x y u v : A) (h : x ≠ y) (k : u ≠ v) :
+    ∃ e : Equiv.Perm A, e x = u ∧ e y = v := by
+  classical
+  let f := Equiv.swap x u
+  have hx : f x = u := Equiv.swap_apply_left _ _
+  have hu : u ≠ f y := hx ▸ f.injective.ne h
+  exact ⟨f.trans (Equiv.swap (f y) v), by
+    rw [Equiv.trans_apply, hx, Equiv.swap_apply_of_ne_of_ne hu k],
+    Equiv.swap_apply_left _ _⟩
+
+/-- Strengthen FW.not_which for a binary register. Fix a past, one output
+law and one minimum heat. For *any* given pair of distinct histories,
+a policy with those data can either merge or distinguish their phases.
+The policy may depend on the pair. This uses uniform histories and the
+full class of encodings, with ideal attainment in the thermal model. -/
+theorem phase_partitions {K Past : Type*} [Fintype K] [Nonempty K] [DecidableEq K]
+    {T : ℕ} (past : Past) (bath : ThermalBath) (overflow : 2 < Fintype.card K ^ T)
+    (p q : Nat.Primes) (s : State) :
+    ∃ (law : ProbDist Bool) (heat : ℝ), ∀ x y : Coherence.History K T, x ≠ y →
+      ∀ together : Bool, ∃ c : FW.Choice Past K Bool T, c.past = past ∧
+        outputDistribution c.next = law ∧
+        (∃ run : EncodingProcess bath c.next, IsMinimum run ∧ run.process.heat = heat) ∧
+        (response p q s (c.next x) = response p q s (c.next y) ↔ together = true) := by
+  classical
+  obtain ⟨_, b, _, _, _, run, _, hmin, _, i, j, _, hsep⟩ :=
+    FW.not_which (K := K) (T := T) (B := Bool) past bath (by simp) (by simpa using overflow)
+  have hni : ¬ Function.Injective b.next := by
+    intro inj
+    have hle := Fintype.card_le_of_injective _ inj
+    exact (not_le_of_gt overflow) (by simpa [Coherence.History, Fintype.card_fun] using hle)
+  obtain ⟨k, l, heq, hkl⟩ := Function.not_injective_iff.mp hni
+  refine ⟨outputDistribution b.next, run.process.heat, fun x y hxy together => ?_⟩
+  have pair : ∃ u v, u ≠ v ∧ (b.next u = b.next v ↔ together = true) := by
+    cases together
+    · exact ⟨i, j, fun h => hsep (congrArg b.next h), by simp [hsep]⟩
+    · exact ⟨k, l, hkl, by simp [heq]⟩
+  obtain ⟨u, v, huv, hval⟩ := pair
+  obtain ⟨e, hx, hy⟩ := send_pair x y u v hxy huv
+  let g := b.next ∘ e
+  have law : outputDistribution g = outputDistribution b.next := by
+    apply ProbDist.ext
+    intro w
+    exact Fintype.sum_equiv e _ _ (fun _ => rfl)
+  have charge (f : Coherence.History K T → Bool) :
+      (idealEncoding bath f).process.heat = encodingCharge bath f := by
+    simp [idealEncoding, CodeOrigin.idealEncodingProcess, encodingCharge, shannonEntropy_prod,
+      shannonEntropy_pointMass, shannonEntropy_uniform]
+  have cost : (idealEncoding bath g).process.heat = run.process.heat := by
+    rw [charge, encodingCharge, law]
+    refine le_antisymm (encoding_heat_ge run) ?_
+    simpa only [charge, encodingCharge] using hmin b.next (idealEncoding bath b.next)
+  refine ⟨⟨past, g⟩, rfl, law, ⟨idealEncoding bath g,
+    fun other candidate => cost.trans_le (hmin other candidate), cost⟩, ?_⟩
+  simpa only [same_response, g, Function.comp_apply, hx, hy] using hval
+
 end HilbertSpine.ParityClock
 
 #print axioms HilbertSpine.ParityClock.undo
@@ -259,3 +343,6 @@ end HilbertSpine.ParityClock
 #print axioms HilbertSpine.ParityClock.oscillator_step
 #print axioms HilbertSpine.ParityClock.full
 #print axioms HilbertSpine.ParityClock.overflow_without_merges
+#print axioms HilbertSpine.ParityClock.same_response
+#print axioms HilbertSpine.ParityClock.relabel
+#print axioms HilbertSpine.ParityClock.phase_partitions

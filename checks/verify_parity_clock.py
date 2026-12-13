@@ -45,7 +45,29 @@ def run(limit=8):
     return output
 
 
+def partitions(limit=10):
+    """Compare all binary encodings at fixed optimal output counts."""
+    results = []
+    for size in range(3, limit + 1):
+        # At uniform input, binary entropy is maximal at the most even split.
+        # Fix the label counts too, including when the number of histories is odd.
+        seen = {pair: set() for pair in combinations(range(size), 2)}
+        count = 0
+        for ones in combinations(range(size), size // 2):
+            marks = [i in ones for i in range(size)]
+            count += 1
+            for (i, j), kinds in seen.items():
+                kinds.add(marks[i] == marks[j])
+        if any(kinds != {False, True} for kinds in seen.values()):
+            raise AssertionError(("a forced relation", size))
+        results.append((size, count, len(seen)))
+    return results
+
+
 if __name__ == "__main__":
     print("switches, matched (subset, pattern) bins, shared visible prefixes, complete histories")
     for row in run():
+        print(*row)
+    print("histories, encodings with fixed counts, pairs admitting both relations")
+    for row in partitions():
         print(*row)
