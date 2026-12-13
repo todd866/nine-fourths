@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **748 files**, **17,263 theorems and lemmas**, **385,900 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **754 files**, **17,292 theorems and lemmas**, **386,351 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 531 files, 13,105 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 537 files, 13,134 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (531 files, 13,105 theorems/lemmas, 291,268 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (537 files, 13,134 theorems/lemmas, 291,718 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -239,6 +239,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`GraphConsensus.lean`](../lean/mathlib/Unification/GraphConsensus.lean) (10 theorems) — Graph consensus — The real graph Laplacian governs the linear coupling equation `x' = −Lx` on a finite graph.
 - [`GravityRecord.lean`](../lean/mathlib/Unification/GravityRecord.lean) (61 theorems) — Gravity's own record — The reading is Ian Todd's (4 December 2026): "Gravity is upstream of measurement." and "The only time gravity can measure anything is at the event horizon."
 - [`HelicityGalerkin.lean`](../lean/mathlib/Unification/HelicityGalerkin.lean) (91 theorems) — Energy and Helicity in a Spectral Galerkin Truncation of Euler on a 3D Record Domain — This module continues `Unification/Triads.lean`.
+- [`HilbertHydrodynamics/AgencyReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/AgencyReadout.lean) (1 theorem) — A reversible instance of the finite registrar — At the present state, a registrar encodes the last k+1 boundary energies. The commit field is the next boundary energy.
 - [`HilbertHydrodynamics/ArrowTransfer.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ArrowTransfer.lean) (4 theorems) — A fixed detector and the prime bath time average — The reference branch uses positive exponents. Conjugate both the coefficients and the rotations to transfer its continuous time average.
 - [`HilbertHydrodynamics/BandCollision.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandCollision.lean) (11 theorems) — A closed oscillator band with one coupling port — Coordinates are divided by the fixed profile of the port. In these coordinates the port is constant and its projection is a weighted mean.
 - [`HilbertHydrodynamics/BandEnergy.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandEnergy.lean) (6 theorems) — Energy in the occupation basis — The band port has the same energy as a unit amplitude of the reference mode. Its ordinary squared norm tends to zero as the band moves up.
@@ -296,8 +297,13 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/Hidden.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Hidden.lean) (5 theorems) — What a fixed Fourier projection can miss — A six-mode real solenoidal field can have zero resolved coefficients, fixed total energy, and arbitrarily large derivative coefficients.
 - [`HilbertHydrodynamics/HiddenArrival.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HiddenArrival.lean) (5 theorems) — Equal-energy arrivals defeat uniform prediction from local histories — Fix a normalized prime clock and any initial cavity amplitude.
 - [`HilbertHydrodynamics/HilbertModes.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HilbertModes.lean) (15 theorems) — The Fourier law in InfiniteWhole acts on finitely supported fields. OnsagerFlux takes functions with a square-summability hypothesis. Both descriptions use the same coefficients here.
+- [`HilbertHydrodynamics/HistoryCut.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/HistoryCut.lean) (3 theorems) — Past samples and the finite record on one reversible trajectory — The registrar readout at the present state is the memory obtained by running the cut from the beginning of the observation window.
 - [`HilbertHydrodynamics/IntensityForecast.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/IntensityForecast.lean) (5 theorems) — A sufficient observation horizon for a known finite set of frequencies — A sum of exponentials with at most n terms is determined by its first n samples at integer times.
+- [`HilbertHydrodynamics/LadderFlow.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/LadderFlow.lean) (6 theorems) — The nonlinear reversible cycle on the existing real Hilbert space — The cycle preserves each norm. It need not preserve distances between different trajectories.
+- [`HilbertHydrodynamics/LadderProjection.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/LadderProjection.lean) (7 theorems) — What vanishes on the same Hilbert orbit — Every fixed finite projection and every inner product against a fixed test vector vanish along an aligned orbit. The norm stays constant.
+- [`HilbertHydrodynamics/LadderSpace.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/LadderSpace.lean) (3 theorems) — The octave ladder in real Hilbert space — Cell j pairs successive coefficients of the standard basis at 2j and 2j+1. Exactly the finite-energy ladders arise this way, with all signs retained.
 - [`HilbertHydrodynamics/OrbitReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OrbitReadout.lean) (9 theorems) — Inferring a local force exponent from the prime occupation signal — At fixed positive core width a, the continuum potential is the Plummer potential of PhasePotential.
+- [`HilbertHydrodynamics/OscillatorSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OscillatorSpine.lean) (9 theorems) — One Hilbert orbit for the reversible whole, the finite cut and the registrar — The prime fixes the physical frequency scale under the assumed octave law. It does not select the sampled nonlinear gate.
 - [`HilbertHydrodynamics/ParityClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ParityClock.lean) (25 theorems) — A reversible phase clock with arbitrary-order hidden correlations — The same invertible rule is used for every observation horizon. The controller is an initial two-sided bit tape.
 - [`HilbertHydrodynamics/PhaseGeometry.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseGeometry.lean) (10 theorems) — Geometry of an attractive pair — An Eisenhart lift of the conservative relative angle δ. Coordinates are (δ,u,v). The potential is an input.
 - [`HilbertHydrodynamics/PhaseMinimum.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseMinimum.lean) (7 theorems) — One shared phase and the finite occupation potential — Couple one adjustable angle to every occupied level with the same cosine potential used in PhaseGeometry.
@@ -635,7 +641,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,016 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,017 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
