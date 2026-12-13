@@ -6,11 +6,9 @@ import Unification.Upstream.Extender
 /-!
 # Self-prediction: the diagonal, the unbounded horizon, and the scale
 
-## THESIS
-
-A mind is a high-dimensional return: a torus of many tuned clocks that loops back on itself. A
-system that loops back on itself contains its own predictor. Below the scale where its records
-concentrate, what it does next cannot be settled from inside.
+**THESIS**. A mind can be viewed as a torus of many tuned clocks that loops back on itself.
+In this reading the system contains its own predictor, yet below the scale where its records
+concentrate it cannot settle what it will do next.
 
 This header is a thesis, not a theorem. Reading the mathematics below as an account of free
 will, or as a statement about an infinite-dimensional intelligence, is THESIS. Nothing in this
@@ -39,12 +37,13 @@ variables. What is proved is the formal core: self-reference and undecidability.
 - **PROVED** (diagonal, general form) `no_predictor_correct_on_contrary_closed_class`: on a
   nonempty state space, for a nonempty class of systems closed under "consult `pred`, then
   negate", `pred` is not correct on every system of the class.
-- **DEFINITION** `Dynamics` and `Enters`; **BRIDGE** `SimulatesTuringMachines`: a computably
-  listed family of finitely specified dynamics whose trajectories enter a halting point exactly
-  when a Turing machine halts.
-- **PROVED** from that bridge `no_point_decider`, `no_point_corecider` and
-  `no_region_decider`: no computable decider settles, across the family, whether the trajectory
-  from `x` ever enters a region `A`, and the complement is not even enumerable.
+- **DEFINITION** `Dynamics` and `Enters`. **BRIDGE** `SimulatesTuringMachines` assumes a
+  naturally indexed family with a computable halting reduction. Each member has a primitive
+  recursive step. Uniform computability of the steps in the index is not assumed.
+- **PROVED** under that bridge. For triples (family index, start, target point),
+  `no_point_decider` rules out a computable entry test and `no_point_corecider` rules out
+  recursive enumeration of the triples that never hit their target. By `no_region_decider`,
+  no test correct for all regions is computable on singleton queries.
 - **PROVED** `enters_re` and `Dynamics.enters_re`: for each finitely specified dynamics, entry
   into a point is recursively enumerable. So the question is semidecidable for each system and
   undecidable across a universal family.
@@ -55,8 +54,9 @@ variables. What is proved is the formal core: self-reference and undecidability.
 
 ## Vocabulary
 
-"Free will" is not used for any statement in this module. The proved statement about a single
-next step is that its deviation probability does not fall with the number of couplings.
+The next step in `character_and_step` is one of `n ≥ 1` independent fair coins. For
+`t ≤ 1 / 2` its distance from `1 / 2` is at least `t` with probability one. For `t ≥ 0`
+the probability of that deviation for the mean is at most `2 * exp (-2 * n * t²)`.
 -/
 
 namespace Unification.SelfPrediction
@@ -156,11 +156,10 @@ theorem Dynamics.enters_re (D : Dynamics) (y : ℕ) :
     REPred fun x : ℕ => Enters D.step x {y} :=
   Unification.SelfPrediction.enters_re D.step_primrec y
 
-/-- **BRIDGE** (simulation, after Moore 1990). A family `fam` of finitely specified dynamics,
-listed by natural number, simulates every Turing machine: for each code `c`, the member
-`fam (spec c)` has a start point `start c` whose trajectory enters the point `halt c` exactly
-when the machine `c` halts on `0`. The specification, start and halt points are computable in
-the code. This is a hypothesis about the family, not a result of this module. -/
+/-- **BRIDGE**. A naturally indexed family `fam` with a computable halting reduction.
+Given code `c`, compute the index `spec c`, start `start c` and target point `halt c`.
+The trajectory reaches the target exactly when `c` halts on `0`. Each member has a primitive
+recursive step, with no assumption that these steps are uniformly computable in the index. -/
 structure SimulatesTuringMachines (fam : ℕ → Dynamics) where
   spec : Code → ℕ
   start : Code → ℕ
@@ -228,17 +227,15 @@ theorem no_region_decider {fam : ℕ → Dynamics} (H : SimulatesTuringMachines 
   · have hdec := (hcorrect _ _ _).not.2 h
     simp [hdec, h]
 
-/-! ## Section 3: The scale: the character concentrates, the step does not
+/-! ## Section 3: The mean and one coordinate of independent fair coins
 
-Take `n` fair coins as the couplings. The next step is one coin; the character is their mean.
+Take `n ≥ 1` independent fair coins. The next step reads coin `i` and the character is the mean.
 
-**PROVED**, a corollary of Section 1 and of `Unification.SpaceTimeSplit.coins_character_bound`
-and `Unification.SpaceTimeSplit.coins_thread_deviation_eq_one`, with nothing added
-(`character_and_step`): on a class of systems on the coin configurations that contains the
-next-step system `stepSystem i` and is closed under "consult `pred`, then negate", no predictor
-is right on every system; the character of `n` couplings deviates by `t` with probability at
-most `2 • exp (-2 • n • t²)`; and a single step deviates by any `t ≤ 1 / 2` with probability
-`1`, whatever `n` is.
+**PROVED**. Suppose a class of systems on the coin configurations contains `stepSystem i`
+and is closed under "consult, then negate" for every predictor. No predictor is correct on
+every system in the class. For `t ≥ 0`, the mean deviates from `1 / 2` by at least `t` with
+probability at most `2 * exp (-2 * n * t²)`. For `t ≤ 1 / 2`, coin `i` deviates from
+`1 / 2` by at least `t` with probability one.
 
 **THESIS**, a reading and not a theorem: predictability holds for the character and fails for
 the step. The two probability statements are about independent fair coins. They stand beside
@@ -251,15 +248,13 @@ def stepSystem {n : ℕ} (i : Fin n) : PredictiveSystem (Fin n → Bool) where
   act := fun ω => ω i
   pred := fun _ => true
 
-/-- **PROVED** (the scale; corollary). Let `n ≥ 1` and let `C` be a class of systems on the
-coin configurations that contains the next-step system `stepSystem i` and, for every predictor
-`pred` and every member, contains the system that consults `pred` and negates it. Then:
+/-- **PROVED**. Let `n ≥ 1` and let `C` be a class of systems on the fair-coin configurations
+that contains `stepSystem i` and is closed under "consult, then negate" for every predictor.
 
-1. no predictor is correct on every system of `C` (diagonal);
-2. the character, the mean of the `n` coins, deviates from `1 / 2` by at least `t` with
-   probability at most `2 • exp (-2 • n • t²)` (concentration);
-3. the step, coin `i`, deviates from `1 / 2` by any `t ≤ 1 / 2` with probability `1`, for
-   every `n` (no improvement with `n`). -/
+1. No predictor is correct on every system of `C`.
+2. For `t ≥ 0`, the probability that the mean of the `n` coins deviates from `1 / 2` by at
+   least `t` is at most `2 * exp (-2 * n * t²)`.
+3. For `t ≤ 1 / 2`, coin `i` deviates from `1 / 2` by at least `t` with probability one. -/
 theorem character_and_step {n : ℕ} (hn : 0 < n) (i : Fin n)
     (C : Set (PredictiveSystem (Fin n → Bool))) (hstep : stepSystem i ∈ C)
     (hclosed : ∀ (pred : (Fin n → Bool) → Bool), ∀ sys ∈ C, contrary pred ∈ C) :
