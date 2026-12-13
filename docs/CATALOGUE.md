@@ -2,20 +2,20 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **660 files**, **16,508 theorems and lemmas**, **373,198 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **667 files**, **16,681 theorems and lemmas**, **376,438 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 444 files, 12,373 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 450 files, 12,523 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 556 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
-- [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 5 files, 7 theorems/lemmas
+- [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 6 files, 30 theorems/lemmas
 - [Spacetime bridge (`lean/spacetime-bridge`)](#spacetime-bridge-leanspacetime-bridge) — 6 files, 55 theorems/lemmas
 
 ## Core Lean (`lean/core`)
@@ -65,9 +65,10 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (444 files, 12,373 theorems/lemmas, 279,587 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (450 files, 12,523 theorems/lemmas, 281,832 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
+- [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
 - [`AlignmentArrow.lean`](../lean/mathlib/Unification/AlignmentArrow.lean) (35 theorems) — The Arrow of Time from Phase-Attracting Oscillators (Kuramoto Alignment) — This module formalizes how an arrow of time emerges at the oscillator cut when oscillators attract in phase.
 - [`AlignmentPoints.lean`](../lean/mathlib/Unification/AlignmentPoints.lean) (20 theorems) — Integrality at every prime and residue classes — Among rational numbers, the integers are exactly those with nonnegative valuation at every prime. This includes zero under the convention `padicValRat p 0 = 0`.
@@ -373,6 +374,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Registration.lean`](../lean/mathlib/Unification/Registration.lean) (23 theorems) — Thermodynamics of Registration — This module formalizes the thermodynamic cost of writing a finite record of elementary events (record cells) under Landauer's principle (Landauer 1961), the asymptotic excess...
 - [`RegistrationAssistedTransport.lean`](../lean/mathlib/Unification/RegistrationAssistedTransport.lean) (60 theorems) — Registration-Assisted Transport, Rate Turnovers, and Paid Proofreading — This module formalises five physical-chemistry and biophysics mechanisms grounded in the spine's finite-dimensional pinching...
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
+- [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
+- [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (24 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
+- [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
 - [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
@@ -392,6 +396,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Rivals/EntanglementSpacetime.lean`](../lean/mathlib/Unification/Rivals/EntanglementSpacetime.lean) (7 theorems) — Rival 4: Spacetime from Entanglement (Van Raamsdonk & ER = EPR) — Formalises the holographic "spacetime from entanglement" programme in its strongest published form:
 - [`Rivals/HilbertFundamentalism.lean`](../lean/mathlib/Unification/Rivals/HilbertFundamentalism.lean) (9 theorems) — Rival 1: Hilbert-Space Fundamentalism — Models selected commitments using a unitary family, a supplied bipartite basis change and a logarithmic transform of abstract correlations.
 - [`Rivals/Interface.lean`](../lean/mathlib/Unification/Rivals/Interface.lean) (1 theorem) — Common Ontological Interface and Nine-Fourths Baseline — The comparison tables pair editorial descriptions of each programme with Lean propositions and proofs.
+- [`Rivals/MyrheimMeyer.lean`](../lean/mathlib/Unification/Rivals/MyrheimMeyer.lean) (25 theorems) — Myrheim–Meyer ordering fraction and causal-set dimension counting — Formalises the **counting route** from causal-set theory to spacetime dimension via the expected ordering fraction of sprinkled points in a...
 - [`Rivals/WaveFunctionRealism.lean`](../lean/mathlib/Unification/Rivals/WaveFunctionRealism.lean) (9 theorems) — Rival 2: Wave-Function Realism — Models selected commitments using a complex function on configuration space, a potential on supplied triples and a separate family of unitary matrices.
 - [`Rivals/WolframAndTegmark.lean`](../lean/mathlib/Unification/Rivals/WolframAndTegmark.lean) (10 theorems) — Rival 7: Rewriting and relational structures — Models selected commitments through confluence of finite rewrite paths and isomorphisms of sets equipped with a binary relation.
 - [`RootNineFourths.lean`](../lean/mathlib/Unification/RootNineFourths.lean) (26 theorems) — Re-rooting `turbulent_record_exceeds_horizon` from the `9/4` Matrix Exponent — `Unification.Spine.turbulent_record_exceeds_horizon` previously took `K41RecordAdequacy`...
@@ -439,9 +444,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.
 - [`StationaryWholeClock.lean`](../lean/mathlib/Unification/StationaryWholeClock.lean) (57 theorems) — Problem of Time as a Feature: Change Without Landauer Time vs. Registered Clocks — Formalizes the distinction between reversible change in a whole and thermodynamic clock time at a finite cut: the whole...
 - [`SteadyRegistrar.lean`](../lean/mathlib/Unification/SteadyRegistrar.lean) (21 theorems) — Steady registration: the heat bound and its scope — A lower bound on arithmetic operations does not by itself establish an equal lower bound on bits irreversibly discarded under reversible computation; we...
+- [`StorageVsDynamics.lean`](../lean/mathlib/Unification/StorageVsDynamics.lean) (7 theorems) — Storage vs dynamics: three independent axes — A finite **description** (parameters that generate a trajectory) need not bound how many independent frequencies actually move, nor how large a finite **record**...
 - [`StosszahlFromErasure.lean`](../lean/mathlib/Unification/StosszahlFromErasure.lean) (56 theorems) — Deriving the Stosszahlansatz Bridge from Forced Erasure at a Marginal Cut — Replaces the postulated `MovingSurfaceArrow.StosszahlansatzBridge` with a theorem derived from first principles...
 - [`StrongCouplingAreaLaw.lean`](../lean/mathlib/Unification/StrongCouplingAreaLaw.lean) (44 theorems) — Z/N area law (N ≥ 2) — For a rectangle of area A along distinct coordinate axes inside an equal-sided open d-box, the Wilson loop for the fundamental character obeys `|⟨W⟩| ≤ (16 d β)^A` if `0 ≤ 16 d β < 1`.
-- [`StorageVsDynamics.lean`](../lean/mathlib/Unification/StorageVsDynamics.lean) — Storage vs dynamics: description size, active dimension, and retention are independent — **THESIS.** A mind sits on the dynamics axis; turbulence pairs maximal active dimension with near-zero retention. Prime-log rational independence is imported from `PrimeRooted`.
 - [`SupportUncertainty.lean`](../lean/mathlib/Unification/SupportUncertainty.lean) (9 theorems) — Discrete support uncertainty — For a nonzero function on `ZMod N`, the product of the position and Fourier support sizes is at least `N`. See D. L. Donoho and P. B.
 - [`Synchrony.lean`](../lean/mathlib/Unification/Synchrony.lean) (37 theorems) — Synchronisation as a physical process, with a silent record channel — Referee point (b): "syncRecord is defined as the empty set ...
 - [`TensorStack.lean`](../lean/mathlib/Unification/TensorStack.lean) (35 theorems) — Tensor products of clock functions — For a positive period `N`, the complex functions on `ℤ/N` form a tensor product of dimension `N`, with one factor for each prime power in the factorisation of `N`.
@@ -549,7 +554,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,984 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,990 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -715,9 +720,10 @@ Links the grain squeeze to the independent Riemann hypothesis formalization. (7 
 
 ## Matrix-multiplication exponent bridge (`lean/omega-bridge`)
 
-Links the grain squeeze to the independent ω = 9/4 formalization. (5 files, 7 theorems/lemmas, 168 lines.)
+Links the grain squeeze to the independent ω = 9/4 formalization. (6 files, 30 theorems/lemmas, 1,157 lines.)
 
 - [`OmegaBridge/Audit.lean`](../lean/omega-bridge/OmegaBridge/Audit.lean) — Axiom audit module.
+- [`OmegaBridge/Discharge.lean`](../lean/omega-bridge/OmegaBridge/Discharge.lean) (23 theorems) — Discharging `RootNineFourths.ExternalOmegaNineFourths` from `openai/math` — This module constructs the nine-fourths premise `ExternalOmegaNineFourths` (with unit constant `c = 1` and threshold `n₀ = 2`) and...
 - [`OmegaBridge/GrainSqueeze.lean`](../lean/omega-bridge/OmegaBridge/GrainSqueeze.lean) (2 theorems) — Support module.
 - [`OmegaBridge/Lower.lean`](../lean/omega-bridge/OmegaBridge/Lower.lean) (3 theorems) — Support module.
 - [`OmegaBridge/Upper.lean`](../lean/omega-bridge/OmegaBridge/Upper.lean) (2 theorems) — Support module.
