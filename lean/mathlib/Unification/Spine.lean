@@ -108,7 +108,7 @@ for the full audit of spine/chain modules and discharged premises.
 namespace Unification.Spine
 
 open Filter Topology Set
-open scoped BigOperators ComplexOrder
+open scoped BigOperators ComplexOrder Matrix TensorProduct
 
 noncomputable section
 
@@ -596,14 +596,28 @@ def MobileSectorClause : Prop :=
   (∀ {K B : Type} [Fintype K] [Fintype B] {T : ℕ}
       (encode : Coherence.History K T → B) (overflow : Fintype.card B < Fintype.card K ^ T),
       type_of% (Premises.P'.forced encode overflow)) ∧
-  (∀ {K B : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype B] [DecidableEq B] {T : ℕ}
+  (∀ {K B : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype B] [Nonempty B] [DecidableEq B] {T : ℕ}
       (bath : Landauer.ThermalBath) (hcap : 1 < Fintype.card B)
       (overflow : Fintype.card B < Fintype.card K ^ T),
       type_of% (Premises.H2'.minimum (K := K) (B := B) (T := T) bath hcap overflow)) ∧
-  (∀ {X M : Type} [Fintype X] [Fintype M] {bath : Landauer.ThermalBath}
+  (∀ {X M : Type} [Fintype X] [Nonempty X] [Fintype M] {bath : Landauer.ThermalBath}
       (F : FeedbackBound.FeedbackProcess (X := X) (M := M) bath),
-      type_of% (FeedbackBound.steering_advantage_le_info F)) ∧
-  (∀ {Past K B : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype B] [DecidableEq B]
+      type_of% (FeedbackBound.feedback_work_bound F)) ∧
+  (∀ {Cell State Shadow B K W : Type}
+      [PseudoMetricSpace State] [AddCommGroup State] [Module ℝ State]
+      [AddCommGroup Shadow] [Module ℝ Shadow] [Module.Finite ℝ Shadow]
+      [Fintype B] [Nonempty B] [DecidableEq B]
+      [Fintype K] [Nonempty K] [DecidableEq K]
+      [Fintype W] [Nonempty W]
+      {system : Hinge.IntelligentSystem Cell State Shadow}
+      (hc : Hinge.H2Coherent system B K)
+      (closed replay : FeedbackBound.FeedbackProcess (X := W) (M := Fin hc.codeBits → Bool) hc.bath)
+      (hE₀ : replay.E₀ = closed.E₀) (hE₁ : replay.E₁ = closed.E₁)
+      (replayDist : Landauer.ProbDist (Fin hc.codeBits → Bool))
+      (hReplay : replay.joint = (WriteFluctuation.gibbs hc.bath replay.E₀).prod replayDist),
+      type_of% (FeedbackBound.steering_advantage_le_info hc closed replay hE₀ hE₁ replayDist
+        hReplay)) ∧
+  (∀ {Past K B : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype B] [Nonempty B] [DecidableEq B]
       {T : ℕ} (past : Past) (bath : Landauer.ThermalBath)
       (hcap : 1 < Fintype.card B) (overflow : Fintype.card B < Fintype.card K ^ T),
       type_of% (Premises.FW.not_which (K := K) (B := B) (T := T) past bath hcap overflow) ∧
@@ -635,11 +649,12 @@ def RecordsClause : Prop :=
   (∀ {Cell : Type} [DecidableEq Cell] [Fintype Cell] {bath : Landauer.ThermalBath}
       (R : RecordPrice.FiniteRegistrarRun Cell bath)
       (hSteady : R.IsSteadyCycle) (hUnif : R.UniformCellReset),
-      type_of% (RecordPrice.steady_registrar_heat R hSteady hUnif)) ∧
+      type_of% (RecordPrice.steady_registrar_heat R rfl rfl hSteady hUnif)) ∧
   (∀ {Cell : Type} [DecidableEq Cell] [Fintype Cell] {bath : Landauer.ThermalBath}
-      (R : RecordPrice.FiniteRegistrarRun Cell bath) (hUnif : R.UniformCellReset)
-      {r t : ℝ} (ht : 0 < t) (hr : r * t ≤ (SteadyRegistrar.writes R.ops : ℝ)),
-      type_of% (RecordPrice.record_rate_heat R hUnif ht hr)) ∧
+      (r : ℝ) (runs : ℝ → RecordPrice.FiniteRegistrarRun Cell bath)
+      (hRate : ∀ t : ℝ, 0 < t → r * t ≤ (SteadyRegistrar.writes (runs t).ops : ℝ))
+      (hUnif : ∀ t : ℝ, 0 < t → (runs t).UniformCellReset),
+      type_of% (RecordPrice.record_rate_heat rfl r runs hRate hUnif)) ∧
   (∀ {Omega O M Cell : Type} [Fintype M] [DecidableEq M] [DecidableEq Cell] [Fintype Cell]
       {bath : Landauer.ThermalBath} (C : TimeFromReversibleWhole.FiniteCut Omega O M)
       (f : O → M) (hClean : RecordRequiresErasure.IsCleanRecord C f) (hM : 2 ≤ Fintype.card M)
@@ -699,7 +714,7 @@ def EmergentSpacetimeClause (P : SpinePremises) : Prop :=
   (∀ {V : Type} [Fintype V] (G : CausalTime.CausalGraph V),
       IsStrictOrder V G.Ancestor ∧
       (∀ (O₁ O₂ : CausalTime.LinearTimeExtension G) {u v : V},
-        G.Ancestor u v → O₁.lin.lt u v ∧ ¬ O₂.lin.lt v u) ∧
+        G.Ancestor u v → O₁.lin.lt u v ∧ O₂.lin.lt u v ∧ ¬ O₂.lin.lt v u) ∧
       (∀ {a b : V}, G.Unrelated a b →
         ∃ O₁ O₂ : CausalTime.LinearTimeExtension G, O₁.lin.lt a b ∧ O₂.lin.lt b a)) ∧
   -- (5b) Lorentzian causal cones, Einstein 1905 boost uniqueness, and Physlib Lorentz group
@@ -810,8 +825,8 @@ def ObservationMatchClause (P : SpinePremises) : Prop :=
   (Anchors.AreaTheoremGW150914.kerrArea P.gwM1 P.gwChi1 +
       Anchors.AreaTheoremGW150914.kerrArea P.gwM2 P.gwChi2 <
     Anchors.AreaTheoremGW150914.kerrArea P.gwMf P.gwChif) ∧
-  (0 < BlackHole.horizonArea Anchors.AreaTheoremGW150914.naturalConstants P.gw250114M ∧
-    0 < BlackHole.bhEntropy Anchors.AreaTheoremGW150914.naturalConstants P.gw250114M) ∧
+  (0 < BlackHole.horizonArea BlackHole.naturalUnits P.gw250114M ∧
+    0 < BlackHole.bhEntropy BlackHole.naturalUnits P.gw250114M) ∧
   -- (6c) Optical-clock proper time & torsion-balance inverse-square anchors
   (type_of% Anchors.PathDependentTime.witness_broken_proper_time_lt_straight) ∧
   (type_of% (Anchors.PathDependentTime.fig2_moving_leg_has_less_proper_time
@@ -826,7 +841,7 @@ def ObservationMatchClause (P : SpinePremises) : Prop :=
   (type_of% (Cosmology.friedmann_first_equation_of_registration_and_continuity
     P.flrw (fun t => canonicalBathRegistrar (Cosmology.apparentBath P.flrw.toFLRWHistory t))
     (fun _ => rfl) P.flrwBalance)) ∧
-  (type_of% (Foundations.horizon_record_vacuum_density_exact P.pc)) ∧
+  (type_of% (Foundations.horizon_record_vacuum_density_exact.{0} P.pc)) ∧
   ((P.cosmicWebMeasure (Unification.CosmicWebAlphabet.classSet .filament)).toReal +
     (P.cosmicWebMeasure (Unification.CosmicWebAlphabet.classSet .node)).toReal = 1 / 2) ∧
   -- (6e) Landauer 2014, Szilard 2010, K41 cascade scaling, and chemistry turnovers
@@ -870,7 +885,7 @@ def PerPulseLawsClause : Prop :=
   (∀ {M : ℕ} {N : Fin M → ℕ} (hN : ∀ b, 1 ≤ N b) {q : ℕ}
       {K : Fin M → ℝ} (hK : ∀ b, 0 < K b) {J : Fin (M - 1) → ℝ} (hJ : ∀ e, 0 < J e)
       (ω θ : NestedPulse.NestedPhase N),
-      type_of% (NestedPulse.contractionRate_max_iff_jointPulse hN hK hJ ω θ)) ∧
+      type_of% (NestedPulse.contractionRate_max_iff_jointPulse hN q hK hJ ω θ)) ∧
   (∀ {M : ℕ} (hM : 1 ≤ M) {N : Fin M → ℕ} (hN2 : ∀ b, 2 ≤ N b) {q : ℕ}
       (hndiv : ∀ e : Fin (M - 1), ¬ (N (NestedPulse.bandLo e) ∣ q))
       {K : Fin M → ℝ} (hK : ∀ b, 0 < K b) {J : Fin (M - 1) → ℝ} (hJ : ∀ e, 0 < J e)
@@ -965,7 +980,7 @@ theorem emergent_spacetime (P : SpinePremises) :
         OmegaUpper.externalOmegaNineFourths_implies_omega_eq_nine_fourths P.omegaLower⟩,
       fun bath pBool =>
         StationaryWholeClock.contrast_identity_vs_nontrivial_reversible_evolution bath pBool,
-      fun hT hU => ReversibleSurvival.recurrence hT hU⟩
+      by intro X _ μ _ T hT U hU; exact ReversibleSurvival.recurrence hT hU⟩
   · -- Item 2: Fixed sector
     exact ⟨fun F => Clocks.shiftInvariant_iff_factors_through_cycles F,
       fun hn => Clocks.exists_noninvariant_entry_of_card_ge_two (by simpa using hn),
@@ -981,7 +996,9 @@ theorem emergent_spacetime (P : SpinePremises) :
         TimeFromReversibleWhole.arrow_at_the_cut_injective W hArrow C m₀ hPers model,
       fun encode overflow => Premises.P'.forced encode overflow,
       fun bath hcap overflow => Premises.H2'.minimum bath hcap overflow,
-      fun F => FeedbackBound.steering_advantage_le_info F,
+      fun F => FeedbackBound.feedback_work_bound F,
+      fun hc closed replay hE₀ hE₁ replayDist hReplay =>
+        FeedbackBound.steering_advantage_le_info hc closed replay hE₀ hE₁ replayDist hReplay,
       fun past bath hcap overflow =>
         ⟨Premises.FW.not_which past bath hcap overflow,
           Premises.FW.no_selection_from_record past bath hcap overflow⟩,
@@ -989,8 +1006,8 @@ theorem emergent_spacetime (P : SpinePremises) :
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
       fun P_prot => GibbsClausius.equilibrium_production P_prot,
-      fun R hSteady hUnif => RecordPrice.steady_registrar_heat R hSteady hUnif,
-      fun R hUnif ht hr => RecordPrice.record_rate_heat R hUnif ht hr,
+      fun R hSteady hUnif => RecordPrice.steady_registrar_heat R rfl rfl hSteady hUnif,
+      fun r runs hRate hUnif => RecordPrice.record_rate_heat rfl r runs hRate hUnif,
       fun C f hClean hM bridge => RecordRequiresErasure.record_requires_erasure C f hClean hM bridge,
       fun blk b₀ ρ =>
         ⟨MeasurementAsErasure.partialTraceRight_measurementDilation blk b₀ ρ.mat,
@@ -1005,16 +1022,17 @@ theorem emergent_spacetime (P : SpinePremises) :
   · -- Item 5: Emergent spacetime
     exact ⟨fun G =>
         ⟨G.isStrictOrder_ancestor,
-          fun O₁ O₂ hanc => CausalTime.causally_related_never_reversed G O₁ O₂ hanc,
+          fun O₁ O₂ _ _ hanc => CausalTime.causally_related_never_reversed G O₁ O₂ hanc,
           fun hunrel => CausalTime.unrelated_events_orderable_oppositely G hunrel⟩,
       fun v E e => Simultaneity.einstein_postulates_force_lorentz_boost v E e,
-      fun v hc => CausalTime.boost_preserves_minkowskiCausalLt v hc,
+      fun v _ _ hc => CausalTime.boost_preserves_minkowskiCausalLt v hc,
       fun hdt hdx => CausalTime.minkowski_spacelike_flips hdt hdx,
       fun Λ => Physlib.Bridges.mem_lorentzGroup_iff_jacobson_isometry Λ,
-      fun Λ u => Physlib.Causality.causalCharacter_invariant Λ u,
+      fun Λ u => Physlib.Causality.causalCharacter_invariant u Λ.2,
       P.malament.timelikeCurves_determine_topology P.hMalamentDist,
-      fun d hm hk hL => OrbitStability.stable_dimension_gaussPotential_iff_three d hm hk hL,
-      fun hd ha hdt lr bath hL_orb hmass hδ₀ hΔv hε hdt_cut hMaint C hnu_eq hk_d hbal =>
+      fun d _ _ _ hm hk hL => OrbitStability.stable_dimension_gaussPotential_iff_three d hm hk hL,
+      fun hd _ _ ha hdt lr bath _ _ _ _ _ _ hL_orb hmass hδ₀ hΔv hε hdt_cut hMaint C hnu_eq _ hk_d
+          hbal =>
         ResetFromCollisions.finite_variance_pins_nine_fourths hd ha hdt lr bath
           (canonicalCleanOverwrite bath) hL_orb hmass hδ₀ hΔv hε hdt_cut hMaint C hnu_eq hk_d hbal,
       hd3,
@@ -1046,7 +1064,7 @@ theorem emergent_spacetime (P : SpinePremises) :
       Cosmology.friedmann_first_equation_of_registration_and_continuity
         P.flrw (fun t => canonicalBathRegistrar (Cosmology.apparentBath P.flrw.toFLRWHistory t))
         (fun _ => rfl) P.flrwBalance,
-      Foundations.horizon_record_vacuum_density_exact P.pc,
+      Foundations.horizon_record_vacuum_density_exact.{0} P.pc,
       CosmologicalDelta.filament_add_node_mass_eq_half
         P.cosmicWebMeasure P.cosmicWebNeg P.cosmicWebSing,
       ⟨Anchors.LandauerErasure.floor_inside_measured_interval,
@@ -1063,16 +1081,21 @@ theorem emergent_spacetime (P : SpinePremises) :
           RegistrationAssistedTransport.proofreading_sharp_dissipation_bound
             hf0 hf1 hkT hf_lo hf_hi hach⟩⟩
   · -- Item 7: Per-pulse laws
-    exact ⟨fun hN hK hJ ω θ => NestedPulse.contractionRate_max_iff_jointPulse hN hK hJ ω θ,
-      fun hM hN2 hndiv hK hJ hPulse =>
+    exact ⟨fun hN q _ hK _ hJ ω θ => NestedPulse.contractionRate_max_iff_jointPulse hN q hK hJ ω θ,
+      fun hM _ hN2 _ hndiv _ hK _ hJ _ hPulse =>
         NestedPulse.pulse_dimensional_squeeze hM hN2 hndiv hK hJ hPulse,
-      fun hM hN hf₀ hq W C bridge hK hn hSat hBranch =>
-        NestedPulse.slow_pulse_grain_and_fast_info hM hN hf₀ hq W C bridge hK hn hSat hBranch,
-      fun c _ hHs hWdW => StationaryWholeClock.pageWootters_relational_evolution c hHs hWdW,
+      by
+        intro M hM N hN f₀ hf₀ q hq Omega O M_mem Cell _ _ _ _ bath W C bridge t₀ K_merge n hK hn
+          hSat hBranch
+        exact NestedPulse.slow_pulse_grain_and_fast_info hM hN hf₀ hq W C bridge hK hn hSat hBranch,
+      by
+        intro σ _ _ c _ H_s hHs Ψ hWdW
+        exact StationaryWholeClock.pageWootters_relational_evolution c hHs hWdW,
       fun c _ bath ρ pSrc read =>
         StationaryWholeClock.clock_registration_pinch_and_heat c bath ρ pSrc read,
-      fun c _ hHs hComm ψ₀ hNorm bath =>
-        StationaryWholeClock.unregistered_relational_time_zero_cost_no_arrow
+      by
+        intro σ _ _ c _ H_s hHs hComm ψ₀ hNorm bath
+        exact StationaryWholeClock.unregistered_relational_time_zero_cost_no_arrow
           c hHs hComm ψ₀ hNorm bath⟩
 
 end
