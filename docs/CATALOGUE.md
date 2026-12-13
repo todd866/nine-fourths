@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **697 files**, **16,773 theorems and lemmas**, **377,739 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **705 files**, **16,818 theorems and lemmas**, **378,531 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 481 files, 12,638 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 489 files, 12,683 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (481 files, 12,638 theorems/lemmas, 284,121 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (489 files, 12,683 theorems/lemmas, 284,912 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -238,6 +238,14 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`GravityRecord.lean`](../lean/mathlib/Unification/GravityRecord.lean) (61 theorems) — Gravity's own record — The reading is Ian Todd's (4 December 2026): "Gravity is upstream of measurement." and "The only time gravity can measure anything is at the event horizon."
 - [`HelicityGalerkin.lean`](../lean/mathlib/Unification/HelicityGalerkin.lean) (91 theorems) — Energy and Helicity in a Spectral Galerkin Truncation of Euler on a 3D Record Domain — This module continues `Unification/Triads.lean`.
 - [`HilbertHydrodynamics/ArrowTransfer.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ArrowTransfer.lean) (4 theorems) — A fixed detector and the prime bath time average — The reference branch uses positive exponents. Conjugate both the coefficients and the rotations to transfer its continuous time average.
+- [`HilbertHydrodynamics/BandCollision.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandCollision.lean) (11 theorems) — A closed oscillator band with one coupling port — Coordinates are divided by the fixed profile of the port. In these coordinates the port is constant and its projection is a weighted mean.
+- [`HilbertHydrodynamics/BandEnergy.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandEnergy.lean) (6 theorems) — Energy in the occupation basis — The band port has the same energy as a unit amplitude of the reference mode. Its ordinary squared norm tends to zero as the band moves up.
+- [`HilbertHydrodynamics/BandIntegral.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandIntegral.lean) (6 theorems) — One reference turn across a multiplicative band — Logarithmic measure on [1,r] has vanishing nonzero integer moments under the actual sample phase of prime r.
+- [`HilbertHydrodynamics/BandLimit.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandLimit.lean) (4 theorems) — The channel seen at fixed times — Match the initial port readings at each fixed nonnegative delay. The exact return term from each past emission vanishes in the limit.
+- [`HilbertHydrodynamics/BandMoments.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandMoments.lean) (9 theorems) — Transport from the prime occupation spectrum — At cutoff N = r^m use all occupations labelled by the integers in (N,rN]. Weight energy by the reciprocal label.
+- [`HilbertHydrodynamics/BandQuadrature.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandQuadrature.lean) (3 theorems) — Right endpoints on a multiplicative band — The integers N+1 through rN give a mesh of spacing 1/N on (1,r]. The normalization is by N, so the constant function integrates to r−1.
+- [`HilbertHydrodynamics/BandReturn.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandReturn.lean) (2 theorems) — Free returns at fixed bandwidth — Every fixed frame admits a sequence of arbitrarily late, simultaneous phase returns. This concerns free propagation of a pulse at the port.
+- [`HilbertHydrodynamics/BandTransport.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/BandTransport.lean) (4 theorems) — The prime-driven channel as a limit of closed bands — First enlarge and translate the occupation band, keeping the observation time fixed. Then take late times on the resulting channel.
 - [`HilbertHydrodynamics/Bath.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/Bath.lean) (19 theorems) — Two limits of a prime oscillator bath — A fixed probability distribution over countably many frequencies has arbitrarily late near-returns. A different limit gives decay.
 - [`HilbertHydrodynamics/ContinuityObstruction.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ContinuityObstruction.lean) (6 theorems) — The completion used for the energy norm does not support a jointly continuous raw triad interaction. A fixed filtered energy flux can nevertheless have a limit. The two questions have different quantifiers.
 - [`HilbertHydrodynamics/CycleVariation.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/CycleVariation.lean) (5 theorems) — Variation during logarithmic similarity cycles — The scalar interface is designed for X = squared velocity gradient norm and f = velocity time derivative norm.
@@ -585,7 +593,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,005 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,006 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
