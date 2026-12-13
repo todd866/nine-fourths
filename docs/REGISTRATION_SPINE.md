@@ -88,7 +88,7 @@ The theorem does not require a completion to exist there.
 
 [Relay](../lean/mathlib/Unification/RegistrationSpine/Relay.lean) lets the
 decoder see the whole table of accessible answers simultaneously. For
-the detector f(a,b) = 1 + min(0, cos(b−a))/2, the best possible worst-case
+unrestricted phase configurations and the detector f(a,b) = 1 + min(0, cos(b−a))/2, the best possible worst-case
 absolute error for a requested pair is
 
 | Available information | Error |
@@ -112,6 +112,92 @@ separate inputs. Adaptive processing of the table is allowed. If phases
 evolve, timings carry extra data, physical constraints exclude the witness
 pair, or a relay can perturb an oscillator, this bound needs a new argument.
 It concerns worst-case recovery of one answer, not all information transfer.
+
+### Can unsigned readings supply their own orientation?
+
+Yes, in a relative sense. The [Orientation proofs](../lean/mathlib/Unification/RegistrationSpine/Orientation.lean)
+use the same clipped detector as Relay. The earlier worst case allows every
+other oscillator to sit at one phase. This time the observer first checks
+whether the recorded comparisons rule out that kind of degeneracy.
+
+**Calibration from readings.** Choose four labelled references a, a′, b, b′.
+A reading f(a,a′) = 1/2 certifies that a and a′ are opposite. The same test
+applies to b and b′. Subtracting the two clipped responses restores a full
+cosine projection. Write
+
+$$
+P(x)=2[f(a,x)-f(a',x)],\qquad Q(x)=2[f(b,x)-f(b',x)].
+$$
+
+The observer can compute c = P(b) and D = 1 − c². Theorem `measured_rank`
+identifies D with sin²(b−a). If D > 0, the eight endpoint readings for x
+and y suffice to reconstruct their missing comparison. By `reconstruct`,
+
+$$
+\cos(y-x)=P(x)P(y)+\frac{[Q(x)-cP(x)][Q(y)-cP(y)]}{D}.
+$$
+
+Applying the original clipping rule gives f(x,y). With D = 0, the best
+worst-case error from these two axes is again 1/4. This dichotomy
+(`Orientation.accuracy_iff`) fixes the reference configuration and varies
+both test phases freely. With extra sensors the degenerate case can change.
+
+**What still cannot be measured?** By `relative_turn`,
+
+$$
+P(x)Q(y)-Q(x)P(y)=\sin(y-x)\sin(b-a).
+$$
+
+For example, its sign tells whether the two sines have the same sign when
+both are nonzero. Reflecting every phase changes both signs and preserves
+every unsigned reading. Even a decoder given *all* such readings cannot
+distinguish the two reflected worlds (`reflection_obstruction`). For D > 0,
+supplying one external bit, the sign of sin(b−a), determines sin(y−x) for
+every pair in this frame (`orient_with_bit`). This reconstructs phases
+modulo a full turn, with a chosen origin. Winding counts, an arrow of time
+and a physical mechanism selecting the references remain open.
+
+**Resolution matters.** Let η bound each of the eight endpoint errors and
+hold the calibration readings fixed. For ideal opposite pairs, `stable`
+bounds the absolute error of a clipped decoder by
+
+$$
+4\eta\left(1+\frac{1+|c|}{\sqrt{D}}\right).
+$$
+
+When √D ≤ 4η, the two quarter-turns can give the same noisy sample.
+The best worst-case error is then exactly 1/4 (`noisy_quarter`).
+This is a sufficient condition for losing the advantage. The proofs
+leave a gap between the two bounds at intermediate resolutions.
+
+Perfectly opposite references are optional. If each within-pair reading is
+at most 1/2 + τ with τ < 1/2, and 1/2 < f(a,b) < 1, set c = 2[f(a,b)−1].
+The theorem `near_reconstruct` gives the same upper bound with η replaced
+by η + √τ. Those three calibration readings are exact. The theorem does
+not put error bars on them.
+
+The [Rust check](../rust/src/bin/phase_orientation.rs) sweeps 24 phases for
+each endpoint and all 256 sign patterns of ±0.01 errors on the eight input
+channels. Each row covers 147,456 cases. The last row moves the two opposite
+references by +0.01 and −0.01 radians. The grid maxima are observations,
+while Lean's bounds cover all phase choices and bounded endpoint errors.
+
+| Angle between poles | Opposite reference offset | Largest grid error | Lean upper bound (rounded) |
+|---|---:|---:|---:|
+| 90° | 0 | 0.058169 | 0.080000 |
+| 120° | 0 | 0.083200 | 0.109282 |
+| 120° | 0.01 rad | 0.092526 | 0.163923 |
+
+From the repository root run
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml -p turbulence_ninefourths_sim --bin phase_orientation
+cargo run --locked --manifest-path rust/Cargo.toml -p turbulence_ninefourths_sim --bin phase_orientation
+```
+
+For the horizon question, loss of a direct reading can coexist with exact
+recovery through the other unsigned channels. A physical exclusion argument
+must account for the reference configurations the observer can actually use.
 
 ### What does this share with a black hole?
 
@@ -210,7 +296,7 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 32 results to those 230, including the quantitative isolation lemma in Relations and the new Completions and Relay modules. From the repository root run
+The integrated tree adds 57 results to those 230, including 25 in Orientation. From the repository root run
 
 ```sh
 cd lean/mathlib

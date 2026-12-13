@@ -2,7 +2,7 @@
 
 This page shows how the Lean 4 + Mathlib modules in `Whole/`, `Unification/`, and `Speculative/` connect into one dependency graph, ending at `Unification.Chain.unification_bundle`, `Unification.Spine.spine_bundle`, and `Unification.Quantum.quantum_from_nine_fourths`, followed by an accounting of every physical premise, hypothesis, and external input against the theorems that use it.
 
-[Registration spine](REGISTRATION_SPINE.md) connects the record order, reversible cuts, nine-fourths coverage and recurrent profile tests. The [relay test](REGISTRATION_SPINE.md#can-relays-recover-a-missing-comparison) gives the exact error for a hidden overlap. The [accessibility comparison](REGISTRATION_SPINE.md#what-does-this-share-with-a-black-hole) connects the oscillator budget to the Schwarzschild infall results.
+[Registration spine](REGISTRATION_SPINE.md) connects the record order, reversible cuts, nine-fourths coverage and recurrent profile tests. The [relay test](REGISTRATION_SPINE.md#can-relays-recover-a-missing-comparison) gives the unrestricted worst-case error for a hidden overlap. The [orientation test](REGISTRATION_SPINE.md#can-unsigned-readings-supply-their-own-orientation) identifies when reference readings restore it. The [accessibility comparison](REGISTRATION_SPINE.md#what-does-this-share-with-a-black-hole) connects the oscillator budget to the Schwarzschild infall results.
 
 [When does gravity make a record?](GRAVITY_WRITES.md) connects the restoring-write results to tabletop gravitational entanglement and states the assumptions behind a proposed latency bound.
 

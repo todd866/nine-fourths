@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **669 files**, **16,502 theorems and lemmas**, **370,606 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **670 files**, **16,527 theorems and lemmas**, **371,013 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 453 files, 12,368 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 454 files, 12,393 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,368 theorems/lemmas, 277,013 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (454 files, 12,393 theorems/lemmas, 277,420 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -376,6 +376,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/Conservation.lean`](../lean/mathlib/Unification/RegistrationSpine/Conservation.lean) (23 theorems) — Slice derivatives and conservation under clock changes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/Infall.lean`](../lean/mathlib/Unification/RegistrationSpine/Infall.lean) (2 theorems) — A finite remaining budget during infall versus static time dilation — The radius and both notions of time belong to the Schwarzschild model. No geometry is inferred from the registration bound.
 - [`RegistrationSpine/Intervals.lean`](../lean/mathlib/Unification/RegistrationSpine/Intervals.lean) (3 theorems) — Recoverable overlap records as a locally finite order — Use the same RecordSystem type as the spacetime bridge. The influence field is interpreted as strict information inclusion.
+- [`RegistrationSpine/Orientation.lean`](../lean/mathlib/Unification/RegistrationSpine/Orientation.lean) (25 theorems) — Reconstructing relative orientation from unsigned overlaps — A minimum detector reading certifies opposite phases.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (24 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
 - [`RegistrationSpine/Profiles.lean`](../lean/mathlib/Unification/RegistrationSpine/Profiles.lean) (8 theorems) — Duration bounds for a recurrent similarity profile — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/Relations.lean`](../lean/mathlib/Unification/RegistrationSpine/Relations.lean) (30 theorems) — Unordered phase comparisons, recoverability, and reversible writes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
