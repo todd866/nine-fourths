@@ -153,6 +153,7 @@ import Unification.HilbertHydrodynamics.FieldReturn
 import Unification.HilbertHydrodynamics.CycleVariation
 import Unification.HilbertHydrodynamics.TidalProbe
 import Unification.HilbertHydrodynamics.PhasePotential
+import Unification.HilbertHydrodynamics.PrimePotential
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
