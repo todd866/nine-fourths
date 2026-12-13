@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **656 files**, **16,294 theorems and lemmas**, **367,570 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **657 files**, **16,351 theorems and lemmas**, **368,655 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 440 files, 12,159 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 441 files, 12,216 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (440 files, 12,159 theorems/lemmas, 273,977 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (441 files, 12,216 theorems/lemmas, 275,061 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -302,6 +302,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (95 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
 - [`PeriodicWaveComparison.lean`](../lean/mathlib/Unification/PeriodicWaveComparison.lean) (8 theorems) — Traveling waves on a ring of circumference (2π) — At speed one, signed Fourier mode `m` has temporal angular frequency `-m` and returns after a traversal.
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
+- [`PhaseSlipClock.lean`](../lean/mathlib/Unification/PhaseSlipClock.lean) (57 theorems) — The phase-slip clock — Two coupled phase oscillators with relative phase `φ`, detuning `Δ`, and coupling `K > 0` follow the Adler flow `dφ/dt = Δ − K sin φ`.
 - [`PhaseSlipPeriod.lean`](../lean/mathlib/Unification/PhaseSlipPeriod.lean) (7 theorems) — The phase-slip period — In the positive-drift regime of the Adler phase equation, the time per unit phase is the reciprocal phase velocity. Integrating it over a full turn gives the slip period.
 - [`PhysicalMatMulFloor.lean`](../lean/mathlib/Unification/PhysicalMatMulFloor.lean) (36 theorems) — Physical Matrix-Multiplication Heat Floor and Its Exact Scope — This module formalizes the smooth 2-jet simulation theorem, the `9/4` Landauer heat floor under Premise P, its single-tick simultaneous-cut...
 - [`PhysicsSpine.lean`](../lean/mathlib/Unification/PhysicsSpine.lean) (19 theorems) — The physics spine — Five results about records, scale and horizons, each derived from explicit premises.
@@ -544,7 +545,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,980 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,981 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
