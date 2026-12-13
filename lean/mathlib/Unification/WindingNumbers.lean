@@ -20,7 +20,7 @@ additive real functional on closed runs is a unique real multiple of the winding
 phase motion. Succession of closed runs is addition, driving one oscillator through another is
 multiplication, and prime degrees are the drives that cannot be factored into slower non-unit
 drives. While `forced_count` shows that deformation-invariant additive readings on closed runs are
-forced to be multiples of the winding count, `Unification.PrimeRateForced` (in `lean/pulse`) shows
+forced to be multiples of the winding count, `Unification.PrimeRateForced` shows
 that monotone readings converting multiplication of positive counts into addition are forced to be
 multiples of the logarithm.
 -/
