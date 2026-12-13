@@ -1,4 +1,4 @@
-import Unification.Spine.PhaseRecord
+import Unification.Spine.ChannelSelection
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole
@@ -183,6 +183,32 @@ theorem tree_link_bound {V Cell : Type*} [Fintype V] [DecidableEq V]
       by linarith only [e])
   rw [mul_comm (4*Real.pi)]
   exact d
+
+/-- The gain ratio determined by the comparison kernel bounds the
+    possible target at every depth under the same physical assumptions
+    as tree_resolution. No normalisation of microscopic mode count enters. -/
+theorem channel_resolution {V Cell I P : Type*} [Fintype V] [DecidableEq V]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    (hw : 0 < OscillatorMass.weight N (fun _ => 1))
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    {D : ChannelSelection.Kernel I} (G : ChannelSelection.Change D)
+    (p : ChannelSelection.Probes D P) (n : ℕ)
+    (reg : Registration.Registrar Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi *
+      |RecordTree.leftGain (ChannelSelection.link G) n-RecordTree.rightGain (ChannelSelection.link G) n|))
+    (budget : reg.recordHeat flow.record ≤
+      |RecordTree.leftGain (ChannelSelection.link G) n-RecordTree.rightGain (ChannelSelection.link G) n| / 2) :
+    (∀ s x, ChannelSelection.diagonal G s (fun i => G.g i*x i) =
+      PhaseRecord.lift (ChannelSelection.link G) (ChannelSelection.diagonal G s x)) ∧
+    flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi) ≤
+      ((G.g G.a-G.g G.b)/2)^2 := by
+  refine ⟨ChannelSelection.intertwines G (ChannelSelection.four_point p),?_⟩
+  let L := ChannelSelection.link G
+  have u := tree_link_bound (flow := flow) hw resolves L n reg temp budget
+  rw [← (ChannelSelection.gain_recovery G).2.2,RecordTree.first_gap]
+  have hz : 0 < 1-L.q^2 := by nlinarith [L.pos,L.lt]
+  rw [div_le_div_iff₀ (by positivity) hz]
+  linarith only [u]
 
 /-- At or below the reconstruction threshold no registrar, even one
     chosen afresh for each depth, can keep resolving a fixed positive
@@ -594,6 +620,7 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.channel_resolution
 #print axioms Unification.Spine.phase_resolution
 #print axioms Unification.Spine.tree_obstruction
 #print axioms Unification.Spine.tree_link_bound

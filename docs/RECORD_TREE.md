@@ -6,6 +6,8 @@ The [phase test](#what-happens-to-phase) distinguishes a readable measurement fr
 
 The [Lean development](../lean/mathlib/Unification/Spine/RecordTree.lean) connects the distinction to the [node and link spectrum](GRAVITY_RECORD.md#before-assigning-directions). At one layer, two independent requirements select the same normalisation. One fixes a common coefficient in the oscillator spectrum. The other asks that updating a pair of likelihood weights preserve some nondegenerate quadratic. Their agreement has a precise limitation at later layers.
 
+[Channel selection](CHANNEL_SELECTION.md) gives conditions under which the two intensity sums can be derived from a larger set of modes. It also bounds the error from using a finite set of probe settings. Access to coherent relative phase is an additional requirement.
+
 ## What is given?
 
 A fair binary preparation produces two reports, each of which can produce two more. A link transmits the parent sign with probability $p=(1+q)/2$ for $0<q<1$. Subtrees are independent given their parent. The signs could label opposite phases. The tree, its preparation and its conditional probabilities are inputs. Depth counts comparisons. There are no coordinates or step durations.
