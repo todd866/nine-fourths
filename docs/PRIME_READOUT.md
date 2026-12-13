@@ -121,8 +121,8 @@ This gives no uniform guarantee at arbitrarily late times.
 
 ## Connecting the two prime conventions
 
-The optional [ArrowTransfer](../checks/prime_readout/ArrowTransfer.lean)
-check uses [PrimeBathArrow at the reviewed revision](https://github.com/todd866/nine-fourths/blob/d03c1a7e857fe85595ebad4546743e51dbcee290/lean/mathlib/Unification/PrimeBathArrow.lean).
+[ArrowTransfer](../lean/mathlib/Unification/HilbertHydrodynamics/ArrowTransfer.lean)
+uses [PrimeBathArrow](../lean/mathlib/Unification/PrimeBathArrow.lean).
 It reconciles opposite exponential signs by conjugating both the coefficient
 and the phase. For the continuous trace $R_c(t)=\sum_p c_p p^{-1}e^{-it\log p}$
 the mean intensity over $[0,T]$ tends to $\sum_p |c_p|^2/p^2$.
@@ -135,11 +135,9 @@ needed to guarantee a return in **every** interval. Changing the cutoff
 also changes those weights. The results here do not derive a directed
 arrow of time, an irreversible transfer of energy or a selection rule.
 
-To run the optional check with both source sets, build
-`+Unification.PrimeBathArrow` and `+Unification.HilbertHydrodynamics.UniformReadout`
-with Lake in `lean/mathlib`, then run
-`lake env lean ../../checks/prime_readout/ArrowTransfer.lean` there.
-The main import graph is independent of the companion branch.
+To check both measurement models, run
+`lake build +Unification.HilbertHydrodynamics.DelayReadout +Unification.HilbertHydrodynamics.ArrowTransfer`
+from `lean/mathlib`.
 
 For context on recovery from phaseless dynamical samples, see
 [Beinert and Hasannasab (2023)](https://link.springer.com/article/10.1007/s10444-023-10059-7).

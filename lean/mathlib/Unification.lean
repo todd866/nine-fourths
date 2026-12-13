@@ -160,6 +160,7 @@ import Unification.HilbertHydrodynamics.PrimeSpine
 import Unification.HilbertHydrodynamics.ParityClock
 import Unification.HilbertHydrodynamics.DelayReadout
 import Unification.HilbertHydrodynamics.UniformReadout
+import Unification.HilbertHydrodynamics.ArrowTransfer
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
