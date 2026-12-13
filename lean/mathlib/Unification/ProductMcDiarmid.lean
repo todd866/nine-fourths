@@ -67,7 +67,7 @@ theorem abs_sub_le_sum {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → T
         _ = c i + ∑ i ∈ s, c i := add_comm _ _
   simpa using key Finset.univ
 
-/-- **THEOREM**. A function with bounded differences on a product of nonempty types is
+/-- **THEOREM**. A function with bounded differences on a finite product of nonempty types is
 bounded. -/
 theorem exists_abs_le {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → Type*}
     [∀ i, Nonempty (Ω i)] {F : (∀ i, Ω i) → ℝ} {c : ι → ℝ} (hc : BoundedDifferences F c) :
