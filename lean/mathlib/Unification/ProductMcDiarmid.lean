@@ -2,13 +2,14 @@ import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Analysis.Fourier.AddCircle
 
-/-
-# Bounded differences concentrate on a product of probability spaces
+/-!
+# Finite products of probability spaces
 
-Let `(Ω i, μ i)` be finitely many probability spaces and `F : (Π i, Ω i) → ℝ` measurable with
-bounded differences: changing coordinate `i` alone moves `F` by at most `c i`. Under the product
-measure `Measure.pi μ`, `F` stays within a few `√(Σ c i²)` of its mean except on a set of
-exponentially small measure.
+If `F` is measurable and changing coordinate `i` alone moves it by at most `cᵢ`, then
+`P(|F − E F| ≥ k √S) ≤ 2 exp(−2k²)` for `S = Σ cᵢ² > 0` and `k ≥ 0`.
+
+Here `E F` is the mean of the real-valued function `F` under the product measure.
+If `S = 0`, the function is constant and the probability of any positive absolute deviation is zero.
 
 **THEOREM**. For every real `t`, `∫ exp (t (F - ∫ F)) ≤ exp (t² Σ c i² / 8)`
 (`mgf_le_of_bounded_differences`), so `F - ∫ F` is sub-Gaussian with variance proxy `Σ c i² / 4`
@@ -18,10 +19,10 @@ most `exp (-2 s² / Σ c i²)` (`mcdiarmid`) and the measure of `{|F - ∫ F| �
 equality and the factors may differ. On the torus `(AddCircle (2π))ⁿ` with the product of Haar
 probability measures these are `torus_mcdiarmid` and `torus_mcdiarmid_abs`.
 
-The proof integrates one coordinate at a time. `integral_exp_le_aux` is an induction on `n` for
-factors indexed by `Fin (n + 1)`: `MeasurableEquiv.piFinSuccAbove` splits off coordinate `0`
-(`measurePreserving_piFinSuccAbove`), Fubini (`integral_prod_symm`) puts that coordinate inside,
-and for each value `y` of the others the section `a ↦ F (a, y)` takes values in
+The uncentered bound `integral_exp_le_aux` follows by induction on `n` for factors indexed
+by `Fin n`. In the successor case, `MeasurableEquiv.piFinSuccAbove` splits off coordinate `0`
+(`measurePreserving_piFinSuccAbove`) and Fubini (`integral_prod_symm`) puts that coordinate inside.
+For each value `y` of the others, the section `a ↦ F (a, y)` takes values in
 `[m, m + c 0]` with `m` its infimum, so Mathlib's Hoeffding lemma
 (`hasSubgaussianMGF_of_mem_Icc`) bounds its centred exponential moment by `exp (t² c 0² / 8)`.
 The partial integral `G y = ∫ F (a, y) da` again has bounded differences, with constants
@@ -29,14 +30,9 @@ The partial integral `G y = ∫ F (a, y) da` again has bounded differences, with
 `Fin (card ι)` along `measurePreserving_piCongrLeft`. The tail bounds are Mathlib's Chernoff bound
 for sub-Gaussian variables (`HasSubgaussianMGF.measure_ge_le`).
 
-**BRIDGE**. Hoeffding (1963) is the lemma for one bounded variable, taken from Mathlib.
-Azuma (1967) is the same bound for martingales with bounded increments; the induction above is
-that argument for the Doob martingale of `F` along the coordinates. McDiarmid (1989) is the
-bounded-differences inequality proved here. Lévy's concentration on the sphere is the geometric
-form of the same phenomenon.
-
-**THESIS**. Any reading that depends only a little on each of many independent parts is nearly
-constant, so a high-dimensional whole looks still through any such reading.
+The proof applies a one-variable exponential-moment bound to each coordinate section, then
+integrates over the remaining coordinates. The torus corollaries specialize the product
+inequality to normalized circle Haar measures.
 -/
 
 namespace Unification.ProductMcDiarmid
@@ -86,18 +82,18 @@ theorem exists_abs_le {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → Ty
 def proxy {ι : Type*} [Fintype ι] (c : ι → ℝ) : NNReal :=
   ⟨(∑ i, c i ^ 2) / 4, by positivity⟩
 
-/-- **THEOREM**. The variance proxy as a real number. -/
+/-- Coercing `proxy c` to `ℝ` unfolds its definition. -/
 theorem coe_proxy {ι : Type*} [Fintype ι] (c : ι → ℝ) :
     (proxy c : ℝ) = (∑ i, c i ^ 2) / 4 := rfl
 
-/-- **THEOREM**. A bounded measurable real function is integrable for a finite measure. -/
+/-- A bounded measurable real function is integrable for a finite measure. -/
 private lemma integrable_of_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsFiniteMeasure μ] {f : α → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) :
     Integrable f μ :=
   Integrable.of_bound hf.aestronglyMeasurable C
     (ae_of_all _ fun x => by simpa [Real.norm_eq_abs] using hC x)
 
-/-- **THEOREM**. `exp (t * f)` is bounded when `f` is. -/
+/-- `exp (t * f)` is bounded when `f` is. -/
 private lemma abs_exp_mul_le {f : ℝ} {C t : ℝ} (hf : |f| ≤ C) :
     |exp (t * f)| ≤ exp (|t| * C) := by
   rw [abs_of_pos (exp_pos _), exp_le_exp]
@@ -105,29 +101,28 @@ private lemma abs_exp_mul_le {f : ℝ} {C t : ℝ} (hf : |f| ≤ C) :
     _ = |t| * |f| := abs_mul _ _
     _ ≤ |t| * C := mul_le_mul_of_nonneg_left hf (abs_nonneg _)
 
-/-- **THEOREM**. `exp (t * f)` is integrable for a bounded measurable `f` and a finite
+/-- `exp (t * f)` is integrable for a bounded measurable `f` and a finite
 measure. -/
 private lemma integrable_exp_mul_of_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsFiniteMeasure μ] {f : α → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) (t : ℝ) :
     Integrable (fun x => exp (t * f x)) μ :=
   integrable_of_abs_le (by fun_prop) (fun x => abs_exp_mul_le (t := t) (hC x))
 
-/-- **THEOREM**. The inductive form of the exponential-moment bound, one coordinate at a time:
-`∫ exp (t F) ≤ exp (t ∫ F + t² Σ c i² / 8)` for a bounded measurable `F` with bounded
-differences on a finite product of probability spaces indexed by `Fin n`. -/
-theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)]
+private theorem integral_exp_le_of_bounded_differences :
+    ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)]
     (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)] (F : (∀ i, Ω i) → ℝ)
-    (c : Fin n → ℝ), Measurable F → (∃ C, ∀ x, |F x| ≤ C) → BoundedDifferences F c →
+    (c : Fin n → ℝ), Measurable F → BoundedDifferences F c →
     ∀ t : ℝ, ∫ x, exp (t * F x) ∂(Measure.pi μ) ≤
       exp (t * ∫ x, F x ∂(Measure.pi μ) + t ^ 2 * (∑ i, c i ^ 2) / 8) := by
   intro n
   induction n with
   | zero =>
-    intro Ω _ μ _ F c _ _ _ t
+    intro Ω _ μ _ F c _ _ t
     simp [integral_unique]
   | succ n ih =>
-    intro Ω _ μ _ F c hF hC hc t
-    obtain ⟨C, hC⟩ := hC
+    intro Ω _ μ _ F c hF hc t
+    have : ∀ i, Nonempty (Ω i) := fun i => nonempty_of_isProbabilityMeasure (μ i)
+    obtain ⟨C, hC⟩ := exists_abs_le hc
     set e := MeasurableEquiv.piFinSuccAbove Ω 0 with he_def
     have hmp := (measurePreserving_piFinSuccAbove μ 0).symm e
     set ν := Measure.pi fun j : Fin n => μ (Fin.succAbove 0 j) with hν
@@ -221,8 +216,7 @@ theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, Meas
         ∫ y, ∫ a, exp (t * g (a, y)) ∂(μ 0) ∂ν := by
       rw [← hmp.integral_comp' (fun x => exp (t * F x))]
       exact integral_prod_symm (fun p => exp (t * g p)) hexpg_int
-    have hIH := ih (fun j => μ (Fin.succAbove 0 j)) G (fun j => c (Fin.succAbove 0 j)) hGm
-      ⟨C, hGC⟩ hGc t
+    have hIH := ih (fun j => μ (Fin.succAbove 0 j)) G (fun j => c (Fin.succAbove 0 j)) hGm hGc t
     have hsum : ∑ i, c i ^ 2 = c 0 ^ 2 + ∑ j : Fin n, c (Fin.succAbove 0 j) ^ 2 :=
       Fin.sum_univ_succAbove (fun i => c i ^ 2) 0
     rw [hexpint, hFint, hsum]
@@ -242,19 +236,28 @@ theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, Meas
           congr 1
           ring
 
+/-- On a product of probability spaces indexed by `Fin n`, let `F` be bounded and measurable,
+with bounded differences `c`. Then `∫ exp (t F) ≤ exp (t ∫ F + t² Σ c i² / 8)` for every real `t`. -/
+theorem integral_exp_le_aux : ∀ (n : ℕ) {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)]
+    (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)] (F : (∀ i, Ω i) → ℝ)
+    (c : Fin n → ℝ), Measurable F → (∃ C, ∀ x, |F x| ≤ C) → BoundedDifferences F c →
+    ∀ t : ℝ, ∫ x, exp (t * F x) ∂(Measure.pi μ) ≤
+      exp (t * ∫ x, F x ∂(Measure.pi μ) + t ^ 2 * (∑ i, c i ^ 2) / 8) := by
+  intro n Ω _ μ _ F c hF _ hc t
+  exact integral_exp_le_of_bounded_differences n μ F c hF hc t
+
 section FinIndex
 
 variable {n : ℕ} {Ω : Fin n → Type u} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (μ i)] {F : (∀ i, Ω i) → ℝ} {c : Fin n → ℝ}
 
-/-- **THEOREM**. The exponential-moment bound for factors indexed by `Fin n`:
-`∫ exp (t (F - ∫ F)) ≤ exp (t² Σ c i² / 8)`. -/
+/-- Let `F` be measurable with bounded differences `c` on a product of probability spaces
+indexed by `Fin n`. Then `∫ exp (t (F - ∫ F)) ≤ exp (t² Σ c i² / 8)` for every real `t`. -/
 theorem mgf_le_of_bounded_differences_fin (hF : Measurable F) (hc : BoundedDifferences F c)
     (t : ℝ) :
     ∫ x, exp (t * (F x - ∫ x, F x ∂(Measure.pi μ))) ∂(Measure.pi μ) ≤
       exp (t ^ 2 * (∑ i, c i ^ 2) / 8) := by
-  have : ∀ i, Nonempty (Ω i) := fun i => nonempty_of_isProbabilityMeasure (μ i)
-  have h := integral_exp_le_aux n μ F c hF (exists_abs_le hc) hc t
+  have h := integral_exp_le_of_bounded_differences n μ F c hF hc t
   set m := ∫ x, F x ∂(Measure.pi μ)
   have hsplit : (fun x => exp (t * (F x - m))) = fun x => exp (-(t * m)) * exp (t * F x) := by
     funext x
@@ -379,6 +382,24 @@ theorem mcdiarmid_abs (hF : Measurable F) (hc : BoundedDifferences F c) {s : ℝ
         rw [← hexp]; exact add_le_add h1 h2
     _ = 2 * exp (-2 * s ^ 2 / ∑ i, c i ^ 2) := by ring
 
+/-- If the sum of squared coordinate bounds is zero, every positive absolute deviation
+from the product mean has probability zero. -/
+theorem measure_abs_deviation_eq_zero_of_sum_sq_eq_zero (hc : BoundedDifferences F c)
+    (hzero : (∑ i, c i ^ 2) = 0) {s : ℝ} (hs : 0 < s) :
+    (Measure.pi μ).real {x | s ≤ |F x - ∫ y, F y ∂(Measure.pi μ)|} = 0 := by
+  have hcz (i : ι) : c i = 0 := by
+    have hle := Finset.single_le_sum (f := fun j => c j ^ 2)
+      (fun j _ => sq_nonneg (c j)) (Finset.mem_univ i)
+    rw [hzero] at hle
+    nlinarith
+  obtain ⟨z⟩ := nonempty_of_isProbabilityMeasure (Measure.pi μ)
+  have hconst : F = fun _ => F z := by
+    funext x
+    have h := abs_sub_le_sum hc x z
+    simpa [hcz, sub_eq_zero] using h
+  conv_lhs => rw [hconst]
+  simp [hs.not_ge]
+
 end General
 
 section Torus
@@ -396,8 +417,9 @@ theorem torus_mcdiarmid {n : ℕ} {F : (Fin n → AddCircle (2 * π)) → ℝ} {
       exp (-2 * s ^ 2 / ∑ i, c i ^ 2) :=
   mcdiarmid (Ω := fun _ => AddCircle (2 * π)) hF hc hs
 
-/-- **THEOREM**. Two-sided McDiarmid's inequality on the torus `(AddCircle (2π))ⁿ` with Haar
-probability measure: `P (|F - ∫ F| ≥ s) ≤ 2 exp (-2 s² / Σ c i²)`. -/
+/-- On the product of `n` circles of period `2π`, let `F` be measurable with bounded differences
+`c`. For `s ≥ 0`, the product Haar probability of `|F − ∫F| ≥ s` is at most
+`2 exp (−2 s² / Σ cᵢ²)`. -/
 theorem torus_mcdiarmid_abs {n : ℕ} {F : (Fin n → AddCircle (2 * π)) → ℝ} {c : Fin n → ℝ}
     (hF : Measurable F) (hc : BoundedDifferences F c) {s : ℝ} (hs : 0 ≤ s) :
     (Measure.pi fun _ : Fin n => (AddCircle.haarAddCircle : Measure (AddCircle (2 * π)))).real
@@ -414,6 +436,7 @@ end Unification.ProductMcDiarmid
 #print axioms Unification.ProductMcDiarmid.abs_sub_le_sum
 #print axioms Unification.ProductMcDiarmid.exists_abs_le
 #print axioms Unification.ProductMcDiarmid.coe_proxy
+#print axioms Unification.ProductMcDiarmid.integral_exp_le_of_bounded_differences
 #print axioms Unification.ProductMcDiarmid.integral_exp_le_aux
 #print axioms Unification.ProductMcDiarmid.mgf_le_of_bounded_differences_fin
 #print axioms Unification.ProductMcDiarmid.boundedDifferences_piCongrLeft
@@ -421,40 +444,19 @@ end Unification.ProductMcDiarmid
 #print axioms Unification.ProductMcDiarmid.hasSubgaussianMGF_of_bounded_differences
 #print axioms Unification.ProductMcDiarmid.mcdiarmid
 #print axioms Unification.ProductMcDiarmid.mcdiarmid_abs
+#print axioms Unification.ProductMcDiarmid.measure_abs_deviation_eq_zero_of_sum_sq_eq_zero
 #print axioms Unification.ProductMcDiarmid.torus_mcdiarmid
 #print axioms Unification.ProductMcDiarmid.torus_mcdiarmid_abs
 
-/-
-## REPORT
+/-!
+## Report
 
-**THEOREM**. New in this module: `abs_sub_le_sum`, `exists_abs_le`, `coe_proxy`,
-`integral_exp_le_aux`, `mgf_le_of_bounded_differences_fin`, `boundedDifferences_piCongrLeft`,
-`mgf_le_of_bounded_differences`, `hasSubgaussianMGF_of_bounded_differences`, `mcdiarmid`,
-`mcdiarmid_abs`, `torus_mcdiarmid` and `torus_mcdiarmid_abs`, with the definitions
-`BoundedDifferences` and `proxy`. Hoeffding's lemma (`hasSubgaussianMGF_of_mem_Icc`), the Chernoff
-bound (`HasSubgaussianMGF.measure_ge_le`), `measurePreserving_piFinSuccAbove`,
-`measurePreserving_piCongrLeft` and Fubini are reused from Mathlib and not reproved.
+`mgf_le_of_bounded_differences` and `hasSubgaussianMGF_of_bounded_differences` give the
+centered exponential-moment bound on the finite product. `mcdiarmid` and `mcdiarmid_abs`
+give its one- and two-sided tails. The torus specializations use `AddCircle.haarAddCircle`,
+which has total mass one.
 
-The general product is done: the factors `(Ω i, μ i)` are arbitrary probability spaces, indexed by
-any finite type `ι` with decidable equality, all in one universe. The fallback of the brief (one
-space `Ω` repeated) was not needed. The route is the one in the brief: induction on `n` through
-`piFinSuccAbove`, one coordinate at a time, Hoeffding's lemma at each step; a general `ι` is
-moved to `Fin (card ι)` by `piCongrLeft`.
-
-Changes from the brief's wording, none of them a weakening:
-
-* `mcdiarmid` and `mcdiarmid_abs` do not assume `Σ c i² > 0`. The bound holds without it: when
-  `Σ c i² = 0`, Lean's `x / 0 = 0` makes the right-hand side `exp 0 = 1` (resp. `2`), which bounds
-  any probability. Dropping the hypothesis makes the statements stronger.
-* The tail bounds are stated for `(Measure.pi μ).real`, the real-valued measure, which is the form
-  Mathlib's Chernoff bound takes; for a probability measure it is `ENNReal.toReal` of the
-  `ℝ≥0∞`-valued measure and loses nothing. The event `{F − ∫F ≥ s}` is written
-  `{x | s ≤ F x - ∫ F}`, and the two-sided event `{x | s ≤ |F x - ∫ F|}`.
-* Measurability of `F` is assumed, as in the brief; boundedness is not assumed but derived from
-  bounded differences (`exists_abs_le`), so every exponential moment is finite.
-* `torus_mcdiarmid` uses `AddCircle.haarAddCircle`, Mathlib's Haar measure normalised to total
-  mass `1`, not `volume`, which has total mass `2π`. The positivity of the period is a local
-  instance `Fact (0 < 2 * π)`; any other instance of that `Prop` is definitionally the same.
-
-Not proved: nothing.
+At zero proxy, Lean's division convention gives upper bounds of one and two in the two tail
+inequalities. `measure_abs_deviation_eq_zero_of_sum_sq_eq_zero` gives the exact probability
+for every positive threshold.
 -/
