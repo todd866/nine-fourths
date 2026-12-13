@@ -11,14 +11,14 @@ import Unification.StateFormation.Yield
 import Unification.StateFormation.Cycles
 
 /-!
-# State formation: critical slowing down as the operational signature
+# State formation: critical slowing down and scalar AR(1) proxies
 
-In the consumer–resource model of `Unification.StateFormation.Cycles`, as
-individuals holding extracting roles tighten the legible layer `τ` toward the
-Hopf instability threshold `τ*` from below (`τ → (τ*)⁻`), the Jacobian trace
-`tr J(τ)` rises smoothly to `0` while `det J(τ)` stays strictly positive.
+As tightness `τ` approaches `τ*` from below, the linear return rate tends to
+zero and the recovery time diverges. The Jacobian in
+`Unification.StateFormation.Cycles` has trace tending to zero and positive
+determinant near the threshold.
 
-This module proves the operational pre-bust signature (Scheffer et al. 2009):
+## What is proved
 
 1. **Spectral identification (`eigPlus_charpoly`, `eigMinus_charpoly`,
    `max_re_eq_leadingRealPart`):**
@@ -36,17 +36,17 @@ This module proves the operational pre-bust signature (Scheffer et al. 2009):
    As `τ → (τ*)⁻`, the leading eigenvalue real part tends to `0`, the slowest
    return rate `κ(τ) = -Re λ_lead(τ)` tends to `0⁺`, and both the `e`-folding
    recovery time `1 / κ(τ)` and the time `(-log θ) / κ(τ)` to damp a
-   perturbation to any target fraction `θ ∈ (0, 1)` diverge to `+∞`.
-4. **Time-series early-warning indicators (`lag1Autocorr_tendsto_one`,
-   `varAmplification_tendsto_atTop`):**
-   At any fixed sampling interval `Δt > 0`, the lag-1 perturbation multiplier
-   `ρ(τ) = exp(-κ(τ) Δt)` tends to `1⁻` and the stationary variance
-   amplification factor `1 / (1 - ρ(τ)²)` under repeated perturbations diverges
-   to `+∞`.
-5. **Combined chain (`stateFormation_chain`):**
-   Links the short-run extraction incentive (`Yield`), the Hopf instability
-   threshold (`Cycles`), and the operational critical-slowing signature
-   (`Signature`) in one theorem.
+   mode envelope to any target fraction `θ ∈ (0, 1)` diverge to `+∞`.
+4. **Scalar AR(1) proxies (`lag1Autocorr_tendsto_one`,
+   `varAmplification_tendsto_atTop`)**
+   For fixed `Δt > 0`, `ρ = exp(-κ(τ) Δt)` tends to one from below and
+   `1 / (1 - ρ²)` diverges. Interpreting these as lag-one correlation and
+   stationary variance assumes a scalar AR(1) process with independent
+   unit-variance innovations. Lean proves limits of the formulas only.
+   An observed oscillatory mode can also have a cosine factor in its correlation.
+5. **Combined chain (`stateFormation_chain`)**
+   Combines the yield reversal, continuous Hopf conditions, ordering of the
+   discrete determinant crossing and continuous threshold, and scalar limits.
 -/
 
 namespace Unification.StateFormation.Signature
@@ -197,22 +197,23 @@ a small perturbation. Positive for `τ_min < τ < τ*`. -/
 def returnRate (p : ConsumerResource) (τ : ℝ) : ℝ :=
   -leadingRe p τ
 
-/-- Characteristic `e`-folding recovery time `1 / κ(τ)` after a perturbation. -/
+/-- On `τ_min < τ < τ*`, the positive return rate gives the exponential
+envelope an `e`-folding recovery time of `1 / κ(τ)`. -/
 def recoveryTime (p : ConsumerResource) (τ : ℝ) : ℝ :=
   (returnRate p τ)⁻¹
 
-/-- Exact time `(-log θ) / κ(τ)` for a perturbation along the slowest mode to
-decay to target fraction `θ ∈ (0, 1)`. -/
+/-- For `τ_min < τ < τ*` and `0 < θ < 1`, the time for the slowest mode's
+exponential envelope to decay to fraction `θ` of its initial value. -/
 def dampingTime (p : ConsumerResource) (θ τ : ℝ) : ℝ :=
   -Real.log θ / returnRate p τ
 
-/-- Lag-1 perturbation autocorrelation `ρ(τ) = exp(-κ(τ) Δt)` at fixed observation
-interval `Δt > 0` (Scheffer et al. 2009). -/
+/-- The envelope multiplier `exp(-κ(τ) Δt)`, used as a scalar AR(1)
+lag-one correlation proxy for `Δt > 0` in the stable interior. -/
 def lag1Autocorr (p : ConsumerResource) (Δt τ : ℝ) : ℝ :=
   Real.exp (-returnRate p τ * Δt)
 
-/-- Stationary variance amplification factor `1 / (1 - ρ(τ)²)` under repeated
-unit perturbations along the slowest mode (Scheffer et al. 2009). -/
+/-- Scalar AR(1) variance proxy `1 / (1 - ρ²)`, interpreted for `|ρ| < 1`
+with independent unit-variance innovations. -/
 def varAmplification (p : ConsumerResource) (Δt τ : ℝ) : ℝ :=
   (1 - (lag1Autocorr p Δt τ) ^ 2)⁻¹
 
@@ -362,14 +363,14 @@ theorem returnRate_tendsto_zero (p : ConsumerResource) :
     Tendsto (returnRate p) (nhdsWithin p.tauStar (Set.Iio p.tauStar)) (nhds 0) :=
   (returnRate_tendsto_nhdsGT_zero p).mono_right nhdsWithin_le_nhds
 
-/-- **Diverging perturbation recovery time before the bust:**
-As `τ → (τ*)⁻`, the `e`-folding recovery time `1 / κ(τ)` diverges to `+∞`. -/
+/-- As `τ → (τ*)⁻`, the `e`-folding recovery time `1 / κ(τ)` diverges to `+∞`. -/
 theorem recoveryTime_tendsto_atTop (p : ConsumerResource) :
     Tendsto (recoveryTime p) (nhdsWithin p.tauStar (Set.Iio p.tauStar)) atTop :=
   tendsto_inv_nhdsGT_zero.comp (returnRate_tendsto_nhdsGT_zero p)
 
-/-- Exact damping relation: after `t = dampingTime p θ τ`, a perturbation along
-the slowest mode decays to fraction `θ` (`exp(-κ(τ) * t) = θ`). -/
+/-- For `τ_min < τ < τ*` and every `θ > 0`, the formula solves
+`exp(-κ(τ) * t) = θ`. It describes forward decay only for `0 < θ < 1`.
+At `θ = 1` the time is zero, and for `θ > 1` it is negative. -/
 theorem dampingTime_identity (p : ConsumerResource)
     {θ τ : ℝ} (hθ : 0 < θ) (hmin : p.tauMin < τ) (hlt : τ < p.tauStar) :
     Real.exp (-returnRate p τ * dampingTime p θ τ) = θ := by
@@ -395,10 +396,9 @@ theorem dampingTime_tendsto_atTop (p : ConsumerResource)
   rw [hfun]
   exact Filter.Tendsto.const_mul_atTop hlog (recoveryTime_tendsto_atTop p)
 
-/-! ### Operational time-series indicators under repeated perturbations -/
+/-! ### Limits of scalar AR(1) proxies -/
 
-/-- In the stable interior regime, the lag-1 perturbation autocorrelation sits
-strictly in `(0, 1)`. -/
+/-- For `Δt > 0` and `τ_min < τ < τ*`, the multiplier lies in `(0, 1)`. -/
 theorem lag1Autocorr_mem_Ioo (p : ConsumerResource)
     {Δt τ : ℝ} (hΔ : 0 < Δt) (hmin : p.tauMin < τ) (hlt : τ < p.tauStar) :
     0 < lag1Autocorr p Δt τ ∧ lag1Autocorr p Δt τ < 1 := by
@@ -407,8 +407,8 @@ theorem lag1Autocorr_mem_Ioo (p : ConsumerResource)
   have hneg : -returnRate p τ * Δt < 0 := by nlinarith
   exact ⟨Real.exp_pos _, Real.exp_lt_one_iff.mpr hneg⟩
 
-/-- **Rising autocorrelation early warning (Scheffer et al. 2009):**
-At any fixed observation cadence `Δt > 0`, `ρ(τ) = exp(-κ(τ) Δt) → 1` as `τ → (τ*)⁻`. -/
+/-- For any fixed real `Δt`, the multiplier `exp(-κ(τ) Δt)` tends to one
+as `τ → (τ*)⁻`. -/
 theorem lag1Autocorr_tendsto_one (p : ConsumerResource) (Δt : ℝ) :
     Tendsto (lag1Autocorr p Δt)
       (nhdsWithin p.tauStar (Set.Iio p.tauStar)) (nhds 1) := by
@@ -418,9 +418,8 @@ theorem lag1Autocorr_tendsto_one (p : ConsumerResource) (Δt : ℝ) :
     simpa using ((returnRate_tendsto_zero p).neg).mul_const Δt
   simpa [Function.comp_def] using (Real.continuous_exp.tendsto 0).comp harg
 
-/-- **Diverging variance amplification early warning (Scheffer et al. 2009):**
-At any fixed observation cadence `Δt > 0`, the stationary variance amplification
-factor `1 / (1 - ρ(τ)²)` under repeated perturbations diverges to `+∞` as `τ → (τ*)⁻`. -/
+/-- For fixed `Δt > 0`, the variance proxy `1 / (1 - ρ(τ)²)` diverges to
+`+∞` as `τ → (τ*)⁻`. -/
 theorem varAmplification_tendsto_atTop (p : ConsumerResource)
     {Δt : ℝ} (hΔ : 0 < Δt) :
     Tendsto (varAmplification p Δt)
@@ -443,19 +442,20 @@ theorem varAmplification_tendsto_atTop (p : ConsumerResource)
       linarith
   exact tendsto_inv_nhdsGT_zero.comp hden
 
-/-! ### Combined chain: incentive → instability threshold → operational signature -/
+/-! ### Yield reversal, stability conditions and scalar limits -/
 
-/-- **End-to-end state-formation theorem:**
-(1) *Incentive (`Yield`):* at any fixed positive reservoir, tightening `τ`
-raises short-run output, yet past `τ_MSY = r / 2` it lowers equilibrium
-reservoir, sustainable yield, and equilibrium concentrated stock.
-(2) *Instability (`Cycles`):* in the saturating consumer–resource apparatus, the
-interior equilibrium satisfies all algebraic and transversality Hopf conditions
-at `τ*` (stable below `τ*`, unstable above `τ*`), and under any discrete fiscal
-step `Δt > 0` instability sets in strictly earlier at `τ*_disc(Δt) < τ*`.
-(3) *Operational signature (`Signature`):* as `τ → (τ*)⁻`, the slowest return
-rate vanishes, perturbation recovery time diverges, lag-1 autocorrelation tends
-to `1`, and perturbation variance amplification diverges. -/
+/-- Tightening increases short-run output at any fixed positive reservoir.
+For `τ_MSY ≤ τ₁ < τ₂ < r`, output rises at the old equilibrium while the
+new equilibrium reservoir, sustainable yield and concentrated stock fall.
+
+The continuous Hopf conditions give linear stability for `τ_min < τ < τ*`
+and instability for `τ > τ*`. For `Δt > 0` the discrete comparison here is
+`τ*_disc(Δt) < τ*`. The determinant crosses one there
+(`ConsumerResource.discJacDet_sign_change`). Identifying the onset of
+instability would also require checking the other discrete stability conditions.
+
+As `τ → (τ*)⁻`, the return rate vanishes, recovery time diverges, the
+scalar AR(1) multiplier tends to one and its variance proxy diverges. -/
 theorem stateFormation_chain
     (p : ConsumerResource) (s : StockConversion) {Δt : ℝ} (hΔ : 0 < Δt) :
     let lr : LogisticReservoir := ⟨p.r, p.K, p.hr, p.hK⟩
