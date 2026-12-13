@@ -4,6 +4,8 @@ This page shows how the Lean 4 + Mathlib modules in `Whole/`, `Unification/`, an
 
 [Registration spine](REGISTRATION_SPINE.md) connects the record order, reversible cuts, nine-fourths coverage and recurrent profile tests. The [relay test](REGISTRATION_SPINE.md#can-relays-recover-a-missing-comparison) gives the unrestricted worst-case error for a hidden overlap. The [orientation test](REGISTRATION_SPINE.md#can-unsigned-readings-supply-their-own-orientation) identifies when reference readings restore it. The [accessibility comparison](REGISTRATION_SPINE.md#what-does-this-share-with-a-black-hole) connects the oscillator budget to the Schwarzschild infall results.
 
+[Record geometry](RECORD_GEOMETRY.md) follows the unsigned readout through the additive record order and thirteen response tests to the nine-direction version of Bridge 3. The guide states which assumptions enter at each stage.
+
 [When does gravity make a record?](GRAVITY_WRITES.md) connects the restoring-write results to tabletop gravitational entanglement and states the assumptions behind a proposed latency bound.
 
 ---

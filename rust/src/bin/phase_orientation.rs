@@ -137,4 +137,106 @@ mod tests {
             assert_eq!(pair(FRAC_PI_2, -FRAC_PI_2), 0.5);
         }
     }
+
+    type Record = [f64; 4];
+
+    // Prepare a boundary record, then read it using only the two amplitudes
+    // and the unsigned samples. The reference sign enters preparation alone.
+    fn prepare(k: Record, refs: Sample, decoder: &Decoder) -> Record {
+        let [i, d, y, z] = k;
+        let a = ((i + d) / 2.0).sqrt();
+        let q = ((i - d) / 2.0).sqrt();
+        let phase = z.atan2(y) * (refs[2] - refs[0]).sin().signum();
+        let (t, w) = (sample(refs, 0.0), sample(refs, phase));
+        let (tx, ty) = decoder.axes(t);
+        let (wx, wy) = decoder.axes(w);
+        let b = q * (tx * wx + ty * wy);
+        let r = q * turn(t, w) / decoder.width;
+        [
+            a * a + b * b + r * r,
+            a * a - b * b - r * r,
+            2.0 * a * b,
+            2.0 * a * r,
+        ]
+    }
+
+    // Four linear and ten symmetric quadratic coefficients. No metric
+    // constraint is used to build or row-reduce the design matrix.
+    fn row(k: Record) -> [f64; 14] {
+        let mut out = [0.0; 14];
+        out[..4].copy_from_slice(&k);
+        let mut at = 4;
+        for i in 0..4 {
+            for j in i..4 {
+                out[at] = k[i] * k[j];
+                at += 1;
+            }
+        }
+        out
+    }
+
+    fn rank(mut rows: Vec<[f64; 14]>, start: usize) -> usize {
+        let mut n = 0;
+        for col in start..14 {
+            let Some(pivot) =
+                (n..rows.len()).max_by(|&i, &j| rows[i][col].abs().total_cmp(&rows[j][col].abs()))
+            else {
+                break;
+            };
+            if rows[pivot][col].abs() <= TOL {
+                continue;
+            }
+            rows.swap(n, pivot);
+            let base = rows[n];
+            for r in &mut rows[n + 1..] {
+                let scale = r[col] / base[col];
+                for j in col..14 {
+                    r[j] -= scale * base[j];
+                }
+            }
+            n += 1;
+        }
+        n
+    }
+
+    #[test]
+    fn record_design() {
+        for degree in -179..=179 {
+            if degree == 0 {
+                continue;
+            }
+            let angle = (degree as f64).to_radians();
+            let refs = [0.0, PI, angle, angle + PI];
+            let decoder = Decoder::new(contrast(sample(refs, angle)).0).unwrap();
+            let t = decoder.width / 2.0;
+            let mut design = Vec::new();
+            for i in 1..4 {
+                for sign in [1.0, -1.0] {
+                    let mut k = [1.0, 0.0, 0.0, 0.0];
+                    k[i] = sign;
+                    design.push(k);
+                }
+            }
+            for (i, j) in [(1, 2), (1, 3), (2, 3)] {
+                let mut k = [1.0 + t * t, 0.0, 0.0, 0.0];
+                k[i] = 1.0 - t * t;
+                k[j] = 2.0 * t;
+                design.push(k);
+            }
+            for i in [0, 2, 4, 1] {
+                design.push(design[i].map(|a| 2.0 * a));
+            }
+            let mut rows = Vec::new();
+            for k in design {
+                let read = prepare(k, refs, &decoder);
+                assert!(read.iter().zip(k).all(|(u, v)| (u - v).abs() < TOL));
+                rows.push(row(read));
+            }
+            assert_eq!(rank(rows[..9].to_vec(), 4), 9);
+            assert_eq!(rank(rows.clone(), 0), 13);
+            // The balanced point distinguishes the remaining free scale.
+            rows.push(row([1.0, 0.0, 0.0, 0.0]));
+            assert_eq!(rank(rows, 0), 14);
+        }
+    }
 }

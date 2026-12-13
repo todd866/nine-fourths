@@ -1,4 +1,4 @@
-import Unification.RegistrationSpine.Orientation
+import Unification.RegistrationSpine.HorizonTests
 import Unification.RegistrationSpine.Relay
 import Unification.Spine
 import Unification.TimeFromReversibleWhole
@@ -13,6 +13,8 @@ import Unification.RegistrationSpine.Profiles
 This is the single entry point. Relations alone require no clock. The finite cut
 below introduces a step, the K41 comparison requires a separately queryable
 record, and the final test identifies oscillator motion with similarity time.
+RecordCone and Composition treat additive comparison readouts before HorizonTests
+identifies their outputs with local frame labels under explicit geometric hypotheses.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 

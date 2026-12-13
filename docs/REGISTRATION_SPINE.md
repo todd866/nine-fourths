@@ -6,6 +6,16 @@ and [reversible whole](../lean/mathlib/Unification/TimeFromReversibleWhole.lean)
 The results below have separate hypotheses. A reader interested only in the
 first question can import `Unification.RegistrationSpine.Intervals` directly.
 
+## Can addition of records determine a spacetime interval?
+
+[Record geometry and thermodynamic balance](RECORD_GEOMETRY.md) develops a
+second order on additive intensity and interference outputs. The product
+of two comparisons with a balanced reference recovers a Lorentzian
+interval. A response with pairwise composition can be checked on thirteen
+single pulses. The conditional Jacobson application uses nine tests per
+point once quadraticity is supplied. It requires a separate identification
+of the detector outputs with local horizon generators.
+
 ## What order can we recover before assigning a time?
 
 Start with labels and pairwise phase comparisons. A label has no position,
@@ -296,7 +306,7 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 57 results to those 230, including 25 in Orientation. From the repository root run
+The integrated tree adds 112 results to those 230, including 25 in Orientation and 55 across RecordCone, RecordTests, Composition and HorizonTests. From the repository root run
 
 ```sh
 cd lean/mathlib

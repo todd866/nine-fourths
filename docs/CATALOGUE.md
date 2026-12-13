@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **670 files**, **16,527 theorems and lemmas**, **370,941 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **674 files**, **16,582 theorems and lemmas**, **371,798 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 454 files, 12,393 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 458 files, 12,448 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (454 files, 12,393 theorems/lemmas, 277,348 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (458 files, 12,448 theorems/lemmas, 278,205 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -373,12 +373,16 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/Beats.lean`](../lean/mathlib/Unification/RegistrationSpine/Beats.lean) (34 theorems) — Autonomous phase gates under a shared motion parameter — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/Completions.lean`](../lean/mathlib/Unification/RegistrationSpine/Completions.lean) (4 theorems) — Paying only between completed records — A fixed charge on every real subinterval would freeze the record from the outset. Restrict comparisons to actual completion points instead.
+- [`RegistrationSpine/Composition.lean`](../lean/mathlib/Unification/RegistrationSpine/Composition.lean) (14 theorems) — Recovering an interval response from composition of records — The input is a continuous scalar reading of signed differences of records.
 - [`RegistrationSpine/Conservation.lean`](../lean/mathlib/Unification/RegistrationSpine/Conservation.lean) (23 theorems) — Slice derivatives and conservation under clock changes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
+- [`RegistrationSpine/HorizonTests.lean`](../lean/mathlib/Unification/RegistrationSpine/HorizonTests.lean) (7 theorems) — From finite record tests to a conditional field equation — Only this layer identifies the output labels with a local Lorentz frame. We keep the supplied geometry and constitutive assumptions explicit.
 - [`RegistrationSpine/Infall.lean`](../lean/mathlib/Unification/RegistrationSpine/Infall.lean) (2 theorems) — A finite remaining budget during infall versus static time dilation — The radius and both notions of time belong to the Schwarzschild model. No geometry is inferred from the registration bound.
 - [`RegistrationSpine/Intervals.lean`](../lean/mathlib/Unification/RegistrationSpine/Intervals.lean) (3 theorems) — Recoverable overlap records as a locally finite order — Use the same RecordSystem type as the spacetime bridge. The influence field is interpreted as strict information inclusion.
 - [`RegistrationSpine/Orientation.lean`](../lean/mathlib/Unification/RegistrationSpine/Orientation.lean) (25 theorems) — Reconstructing relative orientation from unsigned overlaps — A minimum detector reading certifies opposite phases.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (24 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
 - [`RegistrationSpine/Profiles.lean`](../lean/mathlib/Unification/RegistrationSpine/Profiles.lean) (8 theorems) — Duration bounds for a recurrent similarity profile — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
+- [`RegistrationSpine/RecordCone.lean`](../lean/mathlib/Unification/RegistrationSpine/RecordCone.lean) (21 theorems) — The cone generated by two-channel intensity and interference records — The primitive is an additive readout of two amplitudes with a common phase removed.
+- [`RegistrationSpine/RecordTests.lean`](../lean/mathlib/Unification/RegistrationSpine/RecordTests.lean) (13 theorems) — Nine single-pulse tests for a quadratic balance law — The sample family uses the four output labels of RecordCone. We identify the form which vanishes on the samples.
 - [`RegistrationSpine/Relations.lean`](../lean/mathlib/Unification/RegistrationSpine/Relations.lean) (30 theorems) — Unordered phase comparisons, recoverability, and reversible writes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/Relay.lean`](../lean/mathlib/Unification/RegistrationSpine/Relay.lean) (5 theorems) — The exact cost of a missing overlap — Give a decoder the entire labelled input table, even for infinitely many relays. Every deterministic computation of that table is allowed.
 - [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.
