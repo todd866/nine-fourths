@@ -16,6 +16,11 @@ continuous, predicting it needs exactly four continuous additive counters.
 The theorem on overlapping probes distinguishes this local requirement
 from the dimension of the whole.
 
+[Thermal confinement](THERMAL_SELECTION.md) tests that blindness rule
+using an unbounded equilibrium model. Matching two repeat measurements
+selects four real probe directions. A fixed confining background changes
+the raw signal, and a second difference removes it in the two-mode model.
+
 ## Can addition of records determine a spacetime interval?
 
 [Record geometry and thermodynamic balance](RECORD_GEOMETRY.md) develops a
@@ -322,11 +327,11 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 233 results to those 230, including 25 in Orientation,
+The integrated tree adds 286 results to those 230, including 25 in Orientation,
 55 across RecordCone, RecordTests, Composition and HorizonTests, 58
 across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
-and 63 in the ten modules on detector selection, prediction and overlapping
-probes. From the repository root run
+63 in the ten modules on detector selection, prediction and overlapping
+probes, and 53 across the eight thermal modules. From the repository root run
 
 ```sh
 cd lean/mathlib

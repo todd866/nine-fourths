@@ -1,4 +1,5 @@
-import Unification.RegistrationSpine.PhaseArray
+import Unification.RegistrationSpine.ThermalLink
+import Unification.RegistrationSpine.ThermalWork
 import Unification.RegistrationSpine.ProbeFamily
 import Unification.RegistrationSpine.BranchFreedom
 import Unification.RegistrationSpine.Relay
@@ -24,6 +25,9 @@ BranchFreedom shows this parity does not determine width. DetectorSelection
 and ProbeCalibration derive a minimum of four real counters under a blindness
 criterion. PredictiveWidth shows this remains necessary for one scalar.
 ProbeFamily distinguishes a single record from a family of queries.
+ThermalSelection compares repeat laws for confinement and phase response.
+ThermalLink realizes the comparison and ThermalPeak treats finite resolution.
+ThermalWork separates an equilibrium free-energy difference from a reset.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 

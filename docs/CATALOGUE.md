@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **691 files**, **16,708 theorems and lemmas**, **373,560 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **699 files**, **16,761 theorems and lemmas**, **374,344 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 475 files, 12,574 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 483 files, 12,627 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (475 files, 12,574 theorems/lemmas, 279,966 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (483 files, 12,627 theorems/lemmas, 280,750 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -401,6 +401,14 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/Relations.lean`](../lean/mathlib/Unification/RegistrationSpine/Relations.lean) (30 theorems) — Unordered phase comparisons, recoverability, and reversible writes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/Relay.lean`](../lean/mathlib/Unification/RegistrationSpine/Relay.lean) (5 theorems) — The exact cost of a missing overlap — Give a decoder the entire labelled input table, even for infinitely many relays. Every deterministic computation of that table is allowed.
 - [`RegistrationSpine/SmallSignal.lean`](../lean/mathlib/Unification/RegistrationSpine/SmallSignal.lean) (9 theorems) — Local reversible phase response — The differential is with respect to the strength of a pair of controls. No time parameter or position enters. Only four read channels are used.
+- [`RegistrationSpine/ThermalBackground.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalBackground.lean) (13 theorems) — A confining background breaks the naive detector rule — A fixed positive quadratic background normalizes even a blind pulse.
+- [`RegistrationSpine/ThermalGaussian.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalGaussian.lean) (6 theorems) — Normalization of a coupled two-mode Gaussian — The first complex variable may be translated by a continuous function of the second.
+- [`RegistrationSpine/ThermalInterval.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalInterval.lean) (7 theorems) — The Gibbs density of a complete intensity record — Integrate on the two accessible complex probe coordinates with ordinary Lebesgue volume.
+- [`RegistrationSpine/ThermalLink.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalLink.lean) (6 theorems) — When do thermal and phase responses agree? — The dimension test tolerates a bounded multiplicative mismatch. An explicit two-mode model realizes the calibration on all complete records.
+- [`RegistrationSpine/ThermalPeak.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalPeak.lean) (7 theorems) — Finite detector windows — For the equilibrium distribution, count the probability in a small ball and divide by its volume.
+- [`RegistrationSpine/ThermalSelection.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalSelection.lean) (5 theorems) — Selecting dimension by repeating one measurement — For a built intensity record r the four-copy energy at x equals the original energy at 2x.
+- [`RegistrationSpine/ThermalStability.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalStability.lean) (6 theorems) — Free probe directions prevent thermal normalization — A candidate record supplies the entire energy penalty on the accessible probe space. Reference volume is translation invariant.
+- [`RegistrationSpine/ThermalWork.lean`](../lean/mathlib/Unification/RegistrationSpine/ThermalWork.lean) (3 theorems) — Free energy of repeat confinement and the cost of a separate reset — Compare two equilibrium free energies at fixed temperature and the same reference volume.
 - [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.
 - [`RegistrationSpine/Windows.lean`](../lean/mathlib/Unification/RegistrationSpine/Windows.lean) (34 theorems) — Finite-window constraints given an ordered motion parameter — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine.lean`](../lean/mathlib/Unification/RegistrationSpine.lean) (9 theorems) — Registration spine: relations, finite memory, record width and profile clocks — This is the single entry point. Relations alone require no clock.

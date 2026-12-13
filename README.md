@@ -26,6 +26,7 @@ The [registration spine](docs/REGISTRATION_SPINE.md) starts with labelled phase 
 [From records to a quadratic interval](docs/RECORD_GEOMETRY.md) separates what follows from a two-channel readout, what needs a rule for combining records, and what requires Jacobson’s spacetime assumptions.
 [Reversible phase loops](docs/REVERSIBLE_LOOPS.md) recover the same local interval under an odd-path condition and show exactly where a finite measurement can disagree.
 [Why four counters?](docs/DETECTOR_SELECTION.md) derives the minimum predictive storage from a blindness condition and shows how different interfaces can sample an infinite-dimensional whole.
+[The thermal repeat test](docs/THERMAL_SELECTION.md) compares two independent scaling laws, identifies a background that defeats the raw detector rule and shows how to remove it.
 
 ## For readers of the BioSystems paper
 
@@ -105,7 +106,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-691 Lean files, 16,708 theorems and lemmas, 373,560 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 475 files / 12,574; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
+699 Lean files, 16,761 theorems and lemmas, 374,344 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 483 files / 12,627; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh

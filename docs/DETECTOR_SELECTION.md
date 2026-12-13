@@ -43,6 +43,11 @@ intensity detection are substantial assumptions. Rule 2 is a proposed
 physical criterion. It requires a measurement to reach every direction
 available to that interface before the scalar can register.
 
+[Thermal selection](THERMAL_SELECTION.md) tests rule 2. It follows when
+a live reading needs a normalizable equilibrium on an unbounded probe
+space confined by the record alone. A separately confined probe gives a
+counterexample. The same analysis provides a repeat test of the dimension.
+
 The proof of *two_modes* uses the following argument.
 
 * If every pair gave zero, the sum rule and zero singles would force
