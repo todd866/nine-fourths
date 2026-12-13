@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **669 files**, **16,502 theorems and lemmas**, **370,601 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **669 files**, **16,502 theorems and lemmas**, **370,606 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,368 theorems/lemmas, 277,008 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,368 theorems/lemmas, 277,013 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -159,7 +159,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Coherence.lean`](../lean/mathlib/Unification/Coherence.lean) (21 theorems) — Coherence and finite interior capacity — A coherence is a maintained condition that survives because other parts moved. Here the code reads the shadow `A` of a state in `A × B`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
-- [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — Order-`k` combination tones of the prime clocks `log p` are the logarithms of the integers with `Ω(n) = k`. Integer frequencies collide; `log p` does not.
+- [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — With nonnegative integer occupations, order-`k` tones are the logarithms of positive integers with exactly `k` prime factors, counted with multiplicity.
 - [`ComplexUnregistered.lean`](../lean/mathlib/Unification/ComplexUnregistered.lean) (11 theorems) — Complex structure and unregistered phase — For nonzero complex pair data, individual off-diagonal phases are the part no clock-free record holds.
 - [`Complexity/Shattering.lean`](../lean/mathlib/Unification/Complexity/Shattering.lean) (19 theorems) — Shattered Solution Sets, Overlap-Gap Obstruction, and Convex Walkability — The observable signature in a finite cut of a high-dimensional problem is a solution set that shatters into many Hamming-separated...
 - [`Complexity/Source.lean`](../lean/mathlib/Unification/Complexity/Source.lean) (35 theorems) — Problem Sources as Wholes and Finite Cuts — Ontological frame (author's thesis): hard problems arise as finite cuts of infinite-dimensional wholes; easy problems arise as cuts of finite-dimensional systems.
@@ -283,7 +283,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Multicellular/Surveillance.lean`](../lean/mathlib/Unification/Multicellular/Surveillance.lean) (21 theorems) — Surveillance as Physics: Kinetic Proofreading, Interactive Probing, and Graceful Degradation — Formalizes the physics of multicellular surveillance across three coupled mechanisms:
 - [`NearThreshold.lean`](../lean/mathlib/Unification/NearThreshold.lean) (33 theorems) — Near-Threshold Computing, Coarse-Graining Cuts, and Weak-Field Coupling — This module develops the cut-and-register theory of registration thresholds on a single reversible whole...
 - [`NestedPulse.lean`](../lean/mathlib/Unification/NestedPulse.lean) (55 theorems) — Nested Oscillation Pulses, Dimensional Squeeze, and Slow-Band Time Grain — This module extends `Unification.AlignmentArrow` to a multi-band nested oscillator hierarchy...
-- [`NestedTorus.lean`](../lean/mathlib/Unification/NestedTorus.lean) (12 theorems) — Nested clocks on a torus — A clock counts turns modulo one. In a layer with rationally independent frequencies, time averages forget the starting phase.
+- [`NestedTorus.lean`](../lean/mathlib/Unification/NestedTorus.lean) (12 theorems) — Nested clocks on a torus — **Unproved bridge.** For rationally independent frequencies, limiting continuous-time averages of continuous observables are independent of the starting phase.
 - [`NeuroMeasure.lean`](../lean/mathlib/Unification/NeuroMeasure.lean) (95 theorems) — Measurement Layer for Multiscale Neural and Imaging Dimensionality Tests — This module proves finite-matrix, spectral and expectation identities for multichannel recordings.
 - [`NotFiniteRecord.lean`](../lean/mathlib/Unification/NotFiniteRecord.lean) (12 theorems) — A Whole with the Dissipative Anomaly Is Not a Faithful Finite Structure in Its Record — Target statement (4 Dec 2026): *a whole with the dissipative anomaly cannot be a faithful finite structure living in its...
 - [`OmegaBridge.lean`](../lean/mathlib/Unification/OmegaBridge.lean) (29 theorems) — Bridge Between the OpenAI `ω = 9/4` Tripod Polar Core and Our `9/4` Spine — This module formalizes the exact algebraic core of OpenAI's matrix-multiplication exponent proof...
