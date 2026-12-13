@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **660 files**, **16,482 theorems and lemmas**, **372,726 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **660 files**, **16,508 theorems and lemmas**, **373,198 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 444 files, 12,347 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 444 files, 12,373 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -34,7 +34,7 @@ Lean 4 standard library only, no Mathlib. (9 files, 433 theorems/lemmas, 10,720 
 
 ## Wholes and cuts (`lean/mathlib/Whole`)
 
-Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 322 theorems/lemmas, 6,495 lines.)
+Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 322 theorems/lemmas, 6,509 lines.)
 
 - [`BlockMul.lean`](../lean/mathlib/Whole/BlockMul.lean) (10 theorems) — The two-block restriction of the matrix field on independent inputs.
 - [`BoolGates.lean`](../lean/mathlib/Whole/BoolGates.lean) (2 theorems) — Binary Boolean gates over the two-element field — A step from the arithmetic model of `Whole/ZeitlinHardness.lean` to gates.
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (444 files, 12,347 theorems/lemmas, 279,129 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (444 files, 12,373 theorems/lemmas, 279,587 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -107,7 +107,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BoxForm.lean`](../lean/mathlib/Unification/BoxForm.lean) (29 theorems) — The Box Isoperimetric Form `S² / (16 V)` and Dimensional Record Counts — This module formalizes the closed geometric form of OpenAI's exact rectangular matrix-multiplication exponent and compares its `d`-cube...
 - [`BoxVsSphereBudget.lean`](../lean/mathlib/Unification/BoxVsSphereBudget.lean) (8 theorems) — Equal-volume cube and sphere record budgets — The three-dimensional Euclidean record uses the usual cube and ball volume formulas.
 - [`BracketClassification.lean`](../lean/mathlib/Unification/BracketClassification.lean) (78 theorems) — Bracket Classification: Density and Irreducibility vs Conservation — This module separates conservation laws and isospectrality from the matrix-multiplication cost floor of a Lie–Poisson or matrix-commutator...
-- [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (43 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
+- [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (59 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
 - [`BranchScale.lean`](../lean/mathlib/Unification/BranchScale.lean) (43 theorems) — Scale-dependent three-site pricing and its endpoint ratios — The scalar profile `hypEquilateralInsize L R` lies strictly between zero and both `L / 2` and `2 * R * arsinh (1 / 2)` for positive `L, R`.
 - [`Bridges/ClockGapDilation.lean`](../lean/mathlib/Unification/Bridges/ClockGapDilation.lean) (1 theorem) — Exact clock gaps characterize the continuous dilation law — The clock record assigns an energy gap to each ratio of positive integer labels.
 - [`Bridges/CubicClockOde.lean`](../lean/mathlib/Unification/Bridges/CubicClockOde.lean) (4 theorems) — Four-mode response to cubic forcing — The four coefficients in `CubicClockSelection.response` are the gains from `ClockHarmonicSelection` weighted by the amplitudes of the cubic input.
@@ -465,8 +465,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`TimeRecordMobius.lean`](../lean/mathlib/Unification/TimeRecordMobius.lean) (12 theorems) — Reciprocal coefficients of the finite prime-gas control — Let `Y = 2⁻ˢ` be the local variable at two. The bare Euler factor has inverse `1 - Y`.
 - [`TimeRecordWeights.lean`](../lean/mathlib/Unification/TimeRecordWeights.lean) (16 theorems) — Connected weights of time records with finite energy degeneracies — A state of the positive bare ladder has energy log k. A sector with shift log m gives label n = m k.
 - [`TorusArithmeticShells.lean`](../lean/mathlib/Unification/TorusArithmeticShells.lean) (11 theorems) — Arithmetic shells of the centered torus Laplacian — The centered Fourier basis labels the spectrum by squared lengths of lattice vectors.
-- [`TorusMatchedTransfer.lean`](../lean/mathlib/Unification/TorusMatchedTransfer.lean) (19 theorems) — Matched transfers on the skew-Hermitian centered torus — The row-phase Fourier convention assigns phase ζ^(ai) to the entry (i,i−d) of the mode indexed by (a,d).
-- [`TorusShellTransfer.lean`](../lean/mathlib/Unification/TorusShellTransfer.lean) (14 theorems) — Two-mode transfer for the centered Euler–Zeitlin field — On the five-point torus the centered row index is the physical frequency plus two.
+- [`TorusMatchedTransfer.lean`](../lean/mathlib/Unification/TorusMatchedTransfer.lean) (24 theorems) — Matched transfers on the skew-Hermitian centered torus — The row-phase Fourier convention assigns phase ζ^(ai) to the entry (i,i−d) of the mode indexed by (a,d).
+- [`TorusShellTransfer.lean`](../lean/mathlib/Unification/TorusShellTransfer.lean) (19 theorems) — Two-mode transfer for the centered Euler–Zeitlin field — On the five-point torus the centered row index is the physical frequency plus two.
 - [`TriadConservation.lean`](../lean/mathlib/Unification/TriadConservation.lean) (16 theorems) — Energy transfers on a finite cyclic grid — The centred difference is skew-adjoint for counting measure.
 - [`TriadLocality.lean`](../lean/mathlib/Unification/TriadLocality.lean) (5 theorems) — Triad locality on a periodic grid — Mathlib's `ZMod.dft_apply` and `ZMod.invDFT_apply` give the counting-measure transform and the inverse factor `1 / N`.
 - [`TriadRank.lean`](../lean/mathlib/Unification/TriadRank.lean) (8 theorems) — The minimal-triad response passes the separating test, which excludes a two-channel room, but it has no excess over its largest cut. The separating test certifies border rank above the slice side `c`.
