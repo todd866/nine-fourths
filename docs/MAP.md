@@ -135,6 +135,8 @@ flowchart TD
     NetworkEnergy["Network energy"] --> ResistanceWhole["Resistance"]
     NetworkEnergy --> OscillatorMass
     OscillatorMass["OscillatorMass"] -->|Spectral gap| PhysicsBudget["PhysicsSpine"]
+    OscillatorMass --> RecordTree["RecordTree"]
+    RecordTree -->|Evidence and resolution| Spine
     PhysicsBudget -->|Shared horizon budget| Spine
     %% Edges: into the spine
     Chain -->|"unification (Bridges 1-4)"| Spine
@@ -177,6 +179,7 @@ flowchart TD
 | [LyapunovExponentAccounting](../lean/mathlib/Unification/LyapunovExponentAccounting.lean) | For sequences of eventually positive reals with scaling exponent `HasExponent f e` (`log (f N) / log N → e`), exponents are unique and additive/subtractive under products and quotients. For `tickEntropy b S q t N = b N * N^q * N^t * S N` with `HasExponent b β`, `tickEntropy` has exponent `β + q + t + s` iff `HasExponent S s`; at `β = 1`, `q = 5/4`, `t = 0`, it has exponent `9/4` iff `HasExponent S 0` (`nine_fourths_iff`), equivalently iff `HasExponent (fun N => b N * S N) 1` (`nine_fourths_iff_physical`), and exceeds `9/4` iff `0 < s`. CONJECTURE: identifying `tickEntropy` with the Kolmogorov–Sinai entropy per tick of a physical flow (via Ruelle's inequality, Pesin's formula, and homogeneity of the positive Lyapunov sum) and asserting exponent `9/4` for a concrete ensemble are unformalised physical identifications. |
 | [Spine/NetworkEnergy](../lean/mathlib/Unification/Spine/NetworkEnergy.lean) | Shared network, Dirichlet energy and Green identity for resistance and collective modes. |
 | [Spine/OscillatorMass](../lean/mathlib/Unification/Spine/OscillatorMass.lean) | Reciprocal mixing gives a collective gap. [The mass interpretation](GRAVITY_RECORD.md#which-oscillator-property-could-play-the-role-of-mass) needs a separate calibration. |
+| [Spine/RecordTree](../lean/mathlib/Unification/Spine/RecordTree.lean) | [Order and memory](RECORD_TREE.md) have different thresholds. A binary likelihood update and a shared network coefficient select the same scale under explicit hypotheses. |
 | [PhysicsSpine](../lean/mathlib/Unification/PhysicsSpine.lean) | Combines `Spine.OscillatorMass`, `AreaCollision`, `Cosmology`, `GravityRecord`, `LowPassEnergy`, and `MeasurementCentre` to bound record capacity, relate fine and coarse entropies, prove low-pass nesting, and compare horizon exit times. |
 | [DimensionEstimateLimit](../lean/mathlib/Unification/DimensionEstimateLimit.lean) | Bounds the log–log correlation-sum slope of an `N`-point sample by `log (N²/2) / log ρ` when at least one pair is counted at the smaller radius and the radius ratio is at least `ρ > 1`. |
 

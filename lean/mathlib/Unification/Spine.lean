@@ -1,3 +1,4 @@
+import Unification.Spine.RecordTree
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole
@@ -108,6 +109,77 @@ theorem network_resolution {V Cell : Type*} [Fintype V] [DecidableEq V]
     (abs_pos.mpr (sub_ne_zero.mpr hne)) _ reg temp budget
   rw [sq_abs]
   linarith only [h.product ha power]
+
+/-- A common roughness coefficient fixes the scale. If the resulting
+    half-gap is used as the whole Schwarzschild mass, the existing
+    resolution bound gives this lower bound on distinguishability.
+    The temperature, heat and resolution conditions remain inputs. -/
+theorem tree_resolution {V Cell : Type*} [Fintype V] [DecidableEq V]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    (hw : 0 < OscillatorMass.weight N (fun _ => 1))
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    (L : RecordTree.Link) (n : ℕ)
+    (reg : Registration.Registrar Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi * |RecordTree.leftGain L n-RecordTree.rightGain L n|))
+    (budget : reg.recordHeat flow.record ≤ |RecordTree.leftGain L n-RecordTree.rightGain L n| / 2) :
+    Real.log (1 + flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi)) ≤
+      RecordTree.score L n := by
+  obtain ⟨hp,hne,he⟩ := RecordTree.shared L n
+  have bound := network_resolution (flow := flow) resolves
+    (OscillatorMass.uniform hw (RecordTree.leftGain L n) (RecordTree.rightGain L n)) (by rw [hp]; norm_num) hne reg temp budget
+  have hlog := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  have hRe := flow.scaling.hRe
+  rw [he]
+  apply Real.log_le_log (by positivity)
+  gcongr
+  rw [div_le_iff₀ (by positivity)]
+  rw [le_div_iff₀ hlog] at bound
+  linarith only [bound]
+
+/-- The two connections out of the root already limit resolution at
+    every depth. A larger number of descendants cannot remove this bound. -/
+theorem tree_link_bound {V Cell : Type*} [Fintype V] [DecidableEq V]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    (hw : 0 < OscillatorMass.weight N (fun _ => 1))
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    (L : RecordTree.Link) (n : ℕ)
+    (reg : Registration.Registrar Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi * |RecordTree.leftGain L n-RecordTree.rightGain L n|))
+    (budget : reg.recordHeat flow.record ≤ |RecordTree.leftGain L n-RecordTree.rightGain L n| / 2) :
+    flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 * (1-L.q^2) ≤ 4 * Real.pi * L.q^2 := by
+  have h := tree_resolution (flow := flow) hw resolves L n reg temp budget
+  obtain ⟨cap,first⟩ := RecordTree.score_cap L n
+  rw [first,← Real.log_inv] at cap
+  have hRe := flow.scaling.hRe
+  have hp := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  have hq : 0 < 1-L.q^2 := by nlinarith [L.pos,L.lt]
+  have e := (Real.log_le_log_iff (by positivity) (inv_pos.mpr hq)).mp (h.trans cap)
+  rw [← one_div,le_div_iff₀ hq,add_mul,one_mul,div_mul_eq_mul_div] at e
+  have d := (div_le_iff₀ (by positivity : 0 < 4*Real.pi)).mp
+    (show flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 * (1-L.q^2) / (4*Real.pi) ≤ L.q^2
+      by linarith only [e])
+  rw [mul_comm (4*Real.pi)]
+  exact d
+
+/-- At or below the reconstruction threshold no registrar, even one
+    chosen afresh for each depth, can keep resolving a fixed positive
+    target at all sufficiently deep single layers under these budgets. -/
+theorem tree_obstruction {V Cell : Type*} [Fintype V] [DecidableEq V]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    (hw : 0 < OscillatorMass.weight N (fun _ => 1)) (L : RecordTree.Link)
+    (h : 2*L.q^2 ≤ 1) :
+    ∀ᶠ n in atTop, ∀ reg : Registration.Registrar Cell,
+      reg.kT = 1 / (8 * Real.pi * |RecordTree.leftGain L n-RecordTree.rightGain L n|) →
+      reg.recordHeat flow.record ≤ |RecordTree.leftGain L n-RecordTree.rightGain L n| / 2 →
+      (flow.record.card : ℝ) < flow.scaling.recordCells := by
+  have hRe := flow.scaling.hRe
+  have hp := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  have p : 0 < Real.log (1 + flow.scaling.Re ^ ((9 : ℝ) / 4) * Real.log 2 / (4 * Real.pi)) :=
+    Real.log_pos (lt_add_of_pos_right _ (by positivity))
+  filter_upwards [(RecordTree.individual_fades L h).eventually (gt_mem_nhds p)]
+    with n hn reg temp budget
+  exact lt_of_not_ge fun resolves =>
+    (not_le.mpr hn) (tree_resolution (flow := flow) hw resolves L n reg temp budget)
 
 /-- **Turbulent record against a rotating, charged horizon.** Extending
 `turbulent_record_exceeds_horizon` from Schwarzschild to subextremal Kerr–Newman (`a² + q² < m²`):
@@ -499,6 +571,9 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.tree_obstruction
+#print axioms Unification.Spine.tree_link_bound
+#print axioms Unification.Spine.tree_resolution
 #print axioms Unification.Spine.network_resolution
 #print axioms Unification.Spine.oscillator_resolution
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
