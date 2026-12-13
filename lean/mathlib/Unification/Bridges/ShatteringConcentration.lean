@@ -2,10 +2,10 @@ import Unification.Complexity.Shattering
 import Unification.ProductMcDiarmid
 
 /-!
-# Product mass of separated clusters
+# Product probability of separated clusters
 
-For two sets separated by more than `gap` in the binary cube of dimension `n > 0`,
-the smaller product mass is at most `exp (-(gap + 1)² / (2n))`.
+For two sets separated by more than `gap` in the binary cube (`n > 0`),
+the smaller mass under any product probability measure is at most `exp (-(gap + 1)² / (2n))`.
 
 Distance to a nonempty set changes by at most one when a single coordinate changes.
 A gap between clusters therefore puts one cluster in a one-sided tail at least half
