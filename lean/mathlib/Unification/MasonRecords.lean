@@ -430,7 +430,7 @@ theorem poly_record_bound_sharp {k : Type u} [Field k] [DecidableEq k] {e : ℝ}
   have hR1 : (1 : ℝ) ≤ (((radical (a * b * 1)).natDegree : ℕ) : ℝ) := by exact_mod_cast hR1'
   have hn1 : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos N
   by_cases he0 : 0 ≤ e
-  · -- nonnegative exponent: the clocks are at most `2n`, so `n ≤ 2 K n ^ e`
+  · -- For `n = N + 1 ≥ 1`, the radical degree is at most `2n`, so `n ≤ 2 K n ^ e`.
     have hmul : (2 * ((N + 1 : ℕ) : ℝ)) ^ e = (2 ^ e) * ((N + 1 : ℕ) : ℝ) ^ e :=
       Real.mul_rpow (by norm_num) (Nat.cast_nonneg _)
     have hfinal : ((N + 1 : ℕ) : ℝ) ≤ 2 * (K * ((N + 1 : ℕ) : ℝ) ^ e) := by
