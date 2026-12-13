@@ -4,7 +4,17 @@ Import [Unification.RegistrationSpine](../lean/mathlib/Unification/RegistrationS
 for the integrated development. It imports the [main spine](../lean/mathlib/Unification/Spine.lean)
 and [reversible whole](../lean/mathlib/Unification/TimeFromReversibleWhole.lean).
 The results below have separate hypotheses. A reader interested only in the
-first question can import `Unification.RegistrationSpine.Intervals` directly.
+first question can import `Unification.RegistrationSpine.CaptureResolution` directly.
+
+## When can alignment register an event?
+
+[Prime capture](PRIME_CAPTURE.md) starts with a reversible exchange
+between a bank of oscillators and a shared receiver. Minimizing their
+quadratic mismatch gives an attractive phase potential. A fixed energy
+threshold limits which relative signs can pass. The prime-log family
+has separated opportunities to write without ever returning to perfect
+alignment for three distinct modes. A comparison can be copied reversibly.
+A separate energy balance limits how often a memory can be recycled.
 
 ## Why four counters?
 
@@ -334,12 +344,13 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 340 results to those 230, including 25 in Orientation,
+The integrated tree adds 398 results to those 230, including 25 in Orientation,
 55 across RecordCone, RecordTests, Composition and HorizonTests, 58
 across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
 63 in the ten modules on detector selection, prediction and overlapping
-probes, 53 in the original eight thermal modules and 54 in the eight
-modules on reversible mixing and confinement profiles. From the repository root run
+probes, 53 in the original eight thermal modules, 54 in the eight modules
+on reversible mixing and confinement profiles and 58 in the eight modules
+on alignment, capture, resolution and memory reuse. From the repository root run
 
 ```sh
 cd lean/mathlib

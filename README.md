@@ -28,6 +28,7 @@ The [registration spine](docs/REGISTRATION_SPINE.md) starts with labelled phase 
 [Why four counters?](docs/DETECTOR_SELECTION.md) derives the minimum predictive storage from a blindness condition and shows how different interfaces can sample an infinite-dimensional whole.
 [The thermal repeat test](docs/THERMAL_SELECTION.md) compares two independent scaling laws, identifies a background that defeats the raw detector rule and shows how to remove it.
 [When does registration measure confinement?](docs/SHEAR_SELECTION.md) derives their agreement from recovery of a scalar interaction under reversible changes of probe labels and gives a phase sensor that fails the test.
+[When can alignment register an event?](docs/PRIME_CAPTURE.md) connects the pull toward synchrony to collective energy transfer, counts the patterns that can trigger a record and prices the reuse of memory.
 
 ## For readers of the BioSystems paper
 
@@ -107,7 +108,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-707 Lean files, 16,815 theorems and lemmas, 375,190 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 491 files / 12,681; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
+715 Lean files, 16,873 theorems and lemmas, 376,056 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 499 files / 12,739; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 68 files / 648).
 <!-- /stats -->
 
 ```sh

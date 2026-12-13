@@ -1,3 +1,4 @@
+import Unification.RegistrationSpine.CaptureResolution
 import Unification.RegistrationSpine.ThermalProduct
 import Unification.RegistrationSpine.ShearTests
 import Unification.RegistrationSpine.ThermalWork
@@ -33,6 +34,12 @@ reversible relabelling. ShearTests supplies a failing oscillator.
 ThermalShape proves independence of the confinement profile and
 ThermalProduct identifies the extra composition rule for Gibbs weights.
 ThermalWork separates an equilibrium free-energy difference from a reset.
+CommonReceiver and AlignmentPotential derive an attractive phase
+potential from the same comparison that captures collective energy.
+PrimeCapture, PrimeEncounters and AlignmentCount distinguish recurrence
+from the fraction of admissible signs. CommitInformation and CommitWork
+separate reversible copying, recycled memory and an energy budget.
+CaptureResolution bounds missed threshold crossings between samples.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 
