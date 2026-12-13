@@ -281,7 +281,7 @@ lemma equalCutAmp_re (P : ℕ) (t : ℝ) :
   rfl
 
 /-- Chord-vs-arc inequality: `‖e^{i θ} - 1‖ ≤ |θ|` for every real angle `θ`. -/
-private lemma norm_exp_I_mul_sub_one_le (θ : ℝ) :
+lemma norm_exp_I_mul_sub_one_le (θ : ℝ) :
     ‖Complex.exp (Complex.I * (θ : ℂ)) - 1‖ ≤ |θ| := by
   have hsq : ‖Complex.exp (Complex.I * (θ : ℂ)) - 1‖ ^ 2 = (2 * Real.sin (θ / 2)) ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_apply, mul_comm Complex.I, Complex.exp_mul_I]
@@ -730,8 +730,8 @@ lemma tendsto_exp_primeCounting_div_log {c : ℝ} (hc : 0 < c) :
 If every block `(k * L, (k + 1) * L]` (`k : ℕ`) contains a point `t` whose closed `r`-ball
 `[t - r, t + r]` lies inside `S`, then for every `K ≥ 1`, the fraction of `(0, K * L]` spent in
 `S` is at least `min r (L / 2) / L`. -/
-private lemma block_density_lower_bound {S : Set ℝ} {L r : ℝ} (hL : 0 < L) (hr : 0 < r)
-    (hcover : ∀ a : ℝ, ∃ t ∈ Set.Ioc a (a + L), Set.Icc (t - r) (t + r) ⊆ S)
+lemma block_density_lower_bound {S : Set ℝ} {L r : ℝ} (hL : 0 < L) (hr : 0 < r)
+    (hcover : ∀ a : ℝ, 0 ≤ a → ∃ t ∈ Set.Ioc a (a + L), Set.Icc (t - r) (t + r) ⊆ S)
     {K : ℕ} (hK : 1 ≤ K) :
     min r (L / 2) / L ≤ volume.real (S ∩ Set.Ioc 0 ((K : ℝ) * L)) / ((K : ℝ) * L) := by
   set δ : ℝ := min r (L / 2) with hδ_def
@@ -742,7 +742,7 @@ private lemma block_density_lower_bound {S : Set ℝ} {L r : ℝ} (hL : 0 < L) (
       J ⊆ S ∩ Set.Ioc ((k.val : ℝ) * L) (((k.val : ℝ) + 1) * L) ∧
       volume J = ENNReal.ofReal δ := by
     intro k
-    obtain ⟨t, ht_mem, ht_sub⟩ := hcover ((k.val : ℝ) * L)
+    obtain ⟨t, ht_mem, ht_sub⟩ := hcover ((k.val : ℝ) * L) (by positivity)
     by_cases hmid : t ≤ (k.val : ℝ) * L + L / 2
     · refine ⟨Set.Ioc t (t + δ), measurableSet_Ioc, ?_, ?_⟩
       · intro u hu
@@ -885,7 +885,7 @@ theorem equalCutAmp_wait_lower_bound {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) 
       have h2 := (div_lt_iff₀ hL).mp h1
       linarith [le_max_left B 0]
     refine ⟨(K' : ℝ) * L, hB, ?_⟩
-    have hblk := block_density_lower_bound hL hr_pos hcoverS hK1
+    have hblk := block_density_lower_bound hL hr_pos (fun a _ => hcoverS a) hK1
     refine hblk.trans ?_
     have hKL_pos : 0 < (K' : ℝ) * L := mul_pos (by exact_mod_cast hK1) hL
     have hsub : S ∩ Set.Ioc 0 ((K' : ℝ) * L) ⊆
@@ -1005,7 +1005,7 @@ theorem phaseBox_wait_lower_bound {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ < Real.
     hlim.comp (tendsto_natCast_atTop_atTop.atTop_mul_const hL)
   have hle : min r (L / 2) / L ≤ (δ / Real.pi) ^ Nat.primeCounting P :=
     ge_of_tendsto hsubseq (eventually_ge_atTop 1 |>.mono fun K hK =>
-      block_density_lower_bound hL hr_pos hcoverS hK)
+      block_density_lower_bound hL hr_pos (fun a _ => hcoverS a) hK)
   have hr_lt : r ≤ L / 2 := by
     by_contra hnot
     push Not at hnot
@@ -1817,6 +1817,8 @@ theorem primeBath_record_anchoring_corollary {M Cell : Type*} [Fintype M] [Nonem
 #print axioms primeCounting_two_pow_ge
 #print axioms log_le_primeCounting_add_one_mul_log_two
 #print axioms tendsto_exp_primeCounting_div_log
+#print axioms norm_exp_I_mul_sub_one_le
+#print axioms block_density_lower_bound
 #print axioms equalCutAmp_wait_lower_bound
 #print axioms equalCutAmp_wait_lower_bound_tendsto_atTop
 #print axioms equalCutAmp_no_uniform_wait_bound

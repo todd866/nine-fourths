@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **733 files**, **17,277 theorems and lemmas**, **385,940 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **744 files**, **17,340 theorems and lemmas**, **387,192 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 516 files, 13,119 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 527 files, 13,182 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (516 files, 13,119 theorems/lemmas, 291,337 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (527 files, 13,182 theorems/lemmas, 292,589 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -381,7 +381,14 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/BranchFreedom.lean`](../lean/mathlib/Unification/RegistrationSpine/BranchFreedom.lean) (2 theorems) — Branch parity alone cannot select the number of channels — One reference with as many opposite leaves as desired passes the odd-path test.
 - [`RegistrationSpine/CaptureResolution.lean`](../lean/mathlib/Unification/RegistrationSpine/CaptureResolution.lean) (2 theorems) — Resolving high and low gates between samples — For phases linear in a configuration label, the spread of slopes bounds the change in captured fraction.
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
+- [`RegistrationSpine/CommitClock.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitClock.lean) (9 theorems) — When a finite-tolerance memory can tick — The calibration g = δ = 1/16 is an example in memory energy units. A valid interval guarantees static preparation and resistance to a bounded disturbance.
+- [`RegistrationSpine/CommitHistory.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitHistory.lean) (6 theorems) — Unbounded histories on a prime section without an equality trigger — Only availability of a protected write is sampled. The phase update is reversible.
 - [`RegistrationSpine/CommitInformation.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitInformation.lean) (10 theorems) — What an alignment can record — Two banks can encode a relative sign. Their separate receiver energies are identical for both messages. An interference comparison recovers the sign without an absolute phase.
+- [`RegistrationSpine/CommitResolution.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitResolution.lean) (4 theorems) — Resolution and dimension — Every fixed finite bank has a positive lower occupation bound uniform over the initial phases.
+- [`RegistrationSpine/CommitRotation.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitRotation.lean) (5 theorems) — An energy-tolerant observation on the prime-2 section — Read the two-mode cut {2,3} once per full revolution of the 2 mode.
+- [`RegistrationSpine/CommitSymmetry.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitSymmetry.lean) (4 theorems) — Reversing an entire preparation opportunity — The readout can remember a sign across bounded disturbances.
+- [`RegistrationSpine/CommitUpdate.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitUpdate.lean) (6 theorems) — Two updates of the same availability signal — The update clock uses a maximum over compatible preparations, not a trajectory average.
+- [`RegistrationSpine/CommitWindow.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitWindow.lean) (5 theorems) — Recurrent excursions for any initial phases — Every open target on the prime torus admits a single bounded window that works across all preparations.
 - [`RegistrationSpine/CommitWork.lean`](../lean/mathlib/Unification/RegistrationSpine/CommitWork.lean) (9 theorems) — Alignment, recycling and a directed record — The energy balance compares configurations. No trajectory or duration is assumed.
 - [`RegistrationSpine/CommonReceiver.lean`](../lean/mathlib/Unification/RegistrationSpine/CommonReceiver.lean) (8 theorems) — A reversible common receiver — A label i names a complex amplitude, with neither position nor duration. The receiver has the same quadratic weight as the collective mode.
 - [`RegistrationSpine/Completions.lean`](../lean/mathlib/Unification/RegistrationSpine/Completions.lean) (4 theorems) — Paying only between completed records — A fixed charge on every real subinterval would freeze the record from the outset. Restrict comparisons to actual completion points instead.
@@ -411,7 +418,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/PhaseArray.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseArray.lean) (6 theorems) — Arbitrary sensor arrays and the pairwise law — The array need not have four entries. For infinitely many sensors we sum the local coefficients subject to summability.
 - [`RegistrationSpine/PhaseBalance.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseBalance.lean) (11 theorems) — A parity criterion for the measured interval — Nodes can be an arbitrary type. A link certifies a minimum unsigned overlap. Its length counts comparisons, with no duration or distance assigned.
 - [`RegistrationSpine/PhaseBarrier.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseBarrier.lean) (7 theorems) — Exact communication height of the oscillator memory — A switching route may use any connected set of valid states. A parameter in the constructive upper bound labels configurations on a circle.
+- [`RegistrationSpine/PhaseBlind.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseBlind.lean) (6 theorems) — Removing the phase reference from a prime-bath readout — A finite cut with arbitrary initial phases can be approximated uniformly in the real label by a translate of the unshifted cut.
 - [`RegistrationSpine/PhaseMemory.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseMemory.lean) (10 theorems) — A relative-phase memory coupled to the common receiver — Fix the middle unit phasor as the phase reference. Two links compare with it, a third compares against an inverted copy.
+- [`RegistrationSpine/PowerTail.lean`](../lean/mathlib/Unification/RegistrationSpine/PowerTail.lean) (6 theorems) — Concentration of the captured power, with arbitrary starting phases — The real-projection estimate applies to two fixed translates of the label interval.
+- [`RegistrationSpine/PowerWait.lean`](../lean/mathlib/Unification/RegistrationSpine/PowerWait.lean) (5 theorems) — Waiting for captured energy at any common phase — Fix a threshold Q and a lower level 2r². Above-threshold samples force a surrounding interval above the lower level.
 - [`RegistrationSpine/PredictiveWidth.lean`](../lean/mathlib/Unification/RegistrationSpine/PredictiveWidth.lean) (4 theorems) — Predicting one scalar under further additions needs the whole record — If two records induce the same response to every possible additional single pulse, the records coincide.
 - [`RegistrationSpine/PrimeCapture.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeCapture.lean) (6 theorems) — Near-maximal collective energy on a prime-log family — s indexes configurations, with no prescribed conversion into elapsed time. Only relative phases enter.
 - [`RegistrationSpine/PrimeEncounters.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeEncounters.lean) (5 theorems) — Repeated, separated opportunities to write — At any relative half turn of two modes at least two units of mismatch remain.
@@ -425,6 +435,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/Relations.lean`](../lean/mathlib/Unification/RegistrationSpine/Relations.lean) (30 theorems) — Unordered phase comparisons, recoverability, and reversible writes — Consolidated from registration-clocks at 8291d60. See docs/REGISTRATION_SPINE.md.
 - [`RegistrationSpine/Relay.lean`](../lean/mathlib/Unification/RegistrationSpine/Relay.lean) (5 theorems) — The exact cost of a missing overlap — Give a decoder the entire labelled input table, even for infinitely many relays. Every deterministic computation of that table is allowed.
 - [`RegistrationSpine/ReversibleShear.lean`](../lean/mathlib/Unification/RegistrationSpine/ReversibleShear.lean) (9 theorems) — Repeated reversible changes of probe labels — For p(v) = 0 the substitution x ↦ x + t p(x) v has inverse t ↦ -t and its coefficients add under composition.
+- [`RegistrationSpine/RobustCommit.lean`](../lean/mathlib/Unification/RegistrationSpine/RobustCommit.lean) (7 theorems) — A write with a finite energy tolerance — The preparation need only come within δ of the best driven energy.
 - [`RegistrationSpine/ShearArray.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearArray.lean) (5 theorems) — From oscillator preparations to confinement — The phase response supplies the two algebraic laws. No channel count or phase orientation is fixed in the necessity direction.
 - [`RegistrationSpine/ShearRecall.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearRecall.lean) (10 theorems) — Undoing a substitution using only the registered interaction — The response is allowed to change. A decoder knows the substitution and the fixed partner, but receives only one scalar about the other pulse.
 - [`RegistrationSpine/ShearSelection.lean`](../lean/mathlib/Unification/RegistrationSpine/ShearSelection.lean) (7 theorems) — A bounded interaction under reversible probe mixing forces silence — The second difference of a pair interaction measures exactly the interaction of two pulses coupled to the same missing direction.

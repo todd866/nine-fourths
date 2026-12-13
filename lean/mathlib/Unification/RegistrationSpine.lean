@@ -1,11 +1,11 @@
-import Unification.RegistrationSpine.MemoryRelease
+import Unification.RegistrationSpine.CommitUpdate
 import Unification.RegistrationSpine.ThermalProduct
 import Unification.RegistrationSpine.ShearTests
 import Unification.RegistrationSpine.ThermalWork
 import Unification.RegistrationSpine.ProbeFamily
 import Unification.RegistrationSpine.BranchFreedom
 import Unification.RegistrationSpine.Relay
-import Unification.Spine
+import Unification.Hinge
 import Unification.TimeFromReversibleWhole
 import Unification.RegistrationSpine.Infall
 import Unification.RegistrationSpine.PrimeTime
@@ -45,6 +45,13 @@ MemoryRoute and MemoryEncounter price switching with the bank attached.
 MemorySelection, MemoryBoundary and MemoryThreshold identify the signal
 strengths at which a driven minimum retains protection on disconnection.
 MemoryValley and MemoryRelease construct the escape route to both wells.
+CommitResolution connects the phase memory to PrimeBathArrow. Finite
+energy tolerance yields two recurrent windows, an exponential density
+bound, arbitrarily late gaps as the bank grows and reversal symmetry.
+CommitHistory and CommitUpdate compare history overflow with overwrite
+and parity on the prime-2 section of the two-mode detector.
+The registration results use Hinge directly. Unification imports both
+this entry point and the separate emergent_spacetime capstone.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 

@@ -1,10 +1,13 @@
 # Which parts of a clock can a record explain?
 
 Import [Unification.RegistrationSpine](../lean/mathlib/Unification/RegistrationSpine.lean)
-for the integrated development. It imports the [main spine](../lean/mathlib/Unification/Spine.lean)
-and [reversible whole](../lean/mathlib/Unification/TimeFromReversibleWhole.lean).
-The results below have separate hypotheses. A reader interested only in the
-first question can import `Unification.RegistrationSpine.CaptureResolution` directly.
+for the integrated registration development. It uses Hinge, the
+[reversible whole](../lean/mathlib/Unification/TimeFromReversibleWhole.lean)
+and the [prime bath](../lean/mathlib/Unification/PrimeBathArrow.lean).
+The [umbrella module](../lean/mathlib/Unification.lean) imports both
+registration and the [spacetime capstone](../lean/mathlib/Unification/Spine.lean).
+Import `Unification.RegistrationSpine.CommitUpdate` for the narrower
+prime memory chain.
 
 ## When can alignment register an event?
 
@@ -20,6 +23,12 @@ A separate energy balance limits how often a memory can be recycled.
 collective signal can select a sign and leave the memory energetically
 open to both signs. The exact threshold and an explicit escape route
 are available through `Unification.RegistrationSpine.MemoryRelease`.
+
+[Reliable write intervals](COMMIT_WINDOWS.md) removes the reference
+phase from the concentration bound. Finite energy tolerance selects two
+usable intervals around a strong encounter. A two-prime detector still
+produces unboundedly many histories. The number of possible old memory
+states merged by a write depends on the update rule.
 
 ## Why four counters?
 
@@ -286,6 +295,12 @@ when the second initial register determines the first. At most |G| of the
 |G|² possible preparations qualify together. The diagonal attains that bound.
 This single-write model leaves preparation, reuse and thermodynamic costs open.
 
+For repeated reads, [the two-prime example](COMMIT_WINDOWS.md#what-the-finite-observer-loses)
+uses one signal to drive two one-bit registers. Both lose the ability to
+distinguish all past histories. At every update after the first, overwrite
+can merge two possible old states for a fixed new observation. XOR always
+keeps them distinct given the new observation.
+
 ## Where does nine-fourths enter?
 
 Give each resolved cell a distinct pair query and retain every subset of
@@ -349,14 +364,16 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 475 results to those 230, including 25 in Orientation,
+The integrated tree adds 538 results to those 230, including 25 in Orientation,
 55 across RecordCone, RecordTests, Composition and HorizonTests, 58
 across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
 63 in the ten modules on detector selection, prediction and overlapping
 probes, 53 in the original eight thermal modules, 54 in the eight modules
 on reversible mixing and confinement profiles, 58 in the eight modules
-on alignment, capture, resolution and memory reuse and 77 in the eleven
-modules on phase memory, joint switching and signal removal. From the repository root run
+on alignment, capture, resolution and memory reuse, 77 in the eleven
+modules on phase memory, joint switching and signal removal and 63
+in the eleven modules on reliable writes and the sampled prime cut.
+From the repository root run
 
 ```sh
 cd lean/mathlib

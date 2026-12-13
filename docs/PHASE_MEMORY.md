@@ -189,6 +189,11 @@ of directionality. No relaxation law, noise model, spontaneous arrow,
 gravity law or metric follows here. An energy barrier alone supplies
 neither a lifetime nor an irreversible increase in entropy.
 
+[Reliable write intervals](COMMIT_WINDOWS.md) extends this model to
+finite preparation error, arbitrary initial phases and a fixed disturbance
+margin. It compares the histories and update costs of two registers
+observing the same availability signal.
+
 ## Replay and numerical checks
 
 The [registration spine](REGISTRATION_SPINE.md#source-map-and-replay)
