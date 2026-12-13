@@ -10,6 +10,11 @@ spacetime metric or duration enter the receiver. The free prime family
 below adds an ordered configuration label. Interpreting it as elapsed
 time would be a further assumption.
 
+[When does an alignment leave a protected bit?](PHASE_MEMORY.md)
+replaces the abstract memory cell with relative phases. It gives the
+signal threshold for retention after disconnection and a separate
+switching criterion when the bank contributes energy.
+
 ## One receiver gives two predictions
 
 Let $x_i$ be the amplitudes of $N$ oscillators, $m=\sum_i x_i/N$ their

@@ -16,6 +16,11 @@ has separated opportunities to write without ever returning to perfect
 alignment for three distinct modes. A comparison can be copied reversibly.
 A separate energy balance limits how often a memory can be recycled.
 
+[Phase memory](PHASE_MEMORY.md) adds a three-oscillator loop. The same
+collective signal can select a sign and leave the memory energetically
+open to both signs. The exact threshold and an explicit escape route
+are available through `Unification.RegistrationSpine.MemoryRelease`.
+
 ## Why four counters?
 
 [Detector selection](DETECTOR_SELECTION.md) starts with an arbitrary complex
@@ -344,13 +349,14 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 398 results to those 230, including 25 in Orientation,
+The integrated tree adds 475 results to those 230, including 25 in Orientation,
 55 across RecordCone, RecordTests, Composition and HorizonTests, 58
 across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
 63 in the ten modules on detector selection, prediction and overlapping
 probes, 53 in the original eight thermal modules, 54 in the eight modules
-on reversible mixing and confinement profiles and 58 in the eight modules
-on alignment, capture, resolution and memory reuse. From the repository root run
+on reversible mixing and confinement profiles, 58 in the eight modules
+on alignment, capture, resolution and memory reuse and 77 in the eleven
+modules on phase memory, joint switching and signal removal. From the repository root run
 
 ```sh
 cd lean/mathlib

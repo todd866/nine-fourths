@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **715 files**, **16,873 theorems and lemmas**, **376,038 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **726 files**, **16,950 theorems and lemmas**, **377,375 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 499 files, 12,739 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 510 files, 12,816 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (499 files, 12,739 theorems/lemmas, 282,444 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (510 files, 12,816 theorems/lemmas, 283,781 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -393,9 +393,20 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/Loop.lean`](../lean/mathlib/Unification/RegistrationSpine/Loop.lean) (14 theorems) — Reversible controls with a state-independent loop reading — The hidden state can be arbitrary. Each family of controls composes by addition of its input and commutes with offsets of a real register.
 - [`RegistrationSpine/LoopBounds.lean`](../lean/mathlib/Unification/RegistrationSpine/LoopBounds.lean) (8 theorems) — A resource obstruction to exact real loop readings — A rectangle of n copies of each of two controls has n² copies of the base shift, but requires only 4n elementary actions.
 - [`RegistrationSpine/LoopModel.lean`](../lean/mathlib/Unification/RegistrationSpine/LoopModel.lean) (8 theorems) — Which reversible loops produce quadratic responses? — A displacement and an additive read of the current state are both reversible for *any* sensor.
+- [`RegistrationSpine/MemoryBoundary.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryBoundary.lean) (9 theorems) — Supporting inequality at the separating energy — Orient both imaginary parts by the message sign.
+- [`RegistrationSpine/MemoryControl.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryControl.lean) (5 theorems) — A switch that can draw on collective alignment — Let q be the captured fraction. In units of the memory coupling, the source has energy c (1-q), with c nonnegative.
+- [`RegistrationSpine/MemoryEncounter.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryEncounter.lean) (7 theorems) — Exact switch threshold on recurrent prime-log excursions — The source scale per mode is j in units of the memory coupling. The same labelled excursion serves all nonnegative j.
+- [`RegistrationSpine/MemoryLift.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryLift.lean) (4 theorems) — Lifting switching routes to an actual family of bank configurations — The first coordinate of a labelled state is the bank label s.
+- [`RegistrationSpine/MemoryRelease.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryRelease.lean) (5 theorems) — Exact test for escape after removal of the signal — A state is open to both signs when the undriven energy sublevel at that state connects to both wells.
+- [`RegistrationSpine/MemoryRoute.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryRoute.lean) (6 theorems) — A sharp joint barrier, including the cost of moving the receiver — Follow one minimum as the coherence increases, cross at the maximum available coherence, and follow the other minimum back.
+- [`RegistrationSpine/MemorySelection.lean`](../lean/mathlib/Unification/RegistrationSpine/MemorySelection.lean) (11 theorems) — Selecting and retaining a sign — The coherence-dependent coupling has no preference between mirror states. Add a signed interaction with the difference of the two interference powers.
+- [`RegistrationSpine/MemoryThreshold.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryThreshold.lean) (5 theorems) — Exact signal threshold for immediate protection after disconnection — Compare a global driven minimum to the undriven energy ceiling. This criterion tests a specified preparation.
+- [`RegistrationSpine/MemoryValley.lean`](../lean/mathlib/Unification/RegistrationSpine/MemoryValley.lean) (8 theorems) — Optimizing the second phase and following the resulting valley — At fixed first phase, the second phasor points along the residual. The construction uses only relative phases.
 - [`RegistrationSpine/Orientation.lean`](../lean/mathlib/Unification/RegistrationSpine/Orientation.lean) (25 theorems) — Reconstructing relative orientation from unsigned overlaps — A minimum detector reading certifies opposite phases.
 - [`RegistrationSpine/PhaseArray.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseArray.lean) (6 theorems) — Arbitrary sensor arrays and the pairwise law — The array need not have four entries. For infinitely many sensors we sum the local coefficients subject to summability.
 - [`RegistrationSpine/PhaseBalance.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseBalance.lean) (11 theorems) — A parity criterion for the measured interval — Nodes can be an arbitrary type. A link certifies a minimum unsigned overlap. Its length counts comparisons, with no duration or distance assigned.
+- [`RegistrationSpine/PhaseBarrier.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseBarrier.lean) (7 theorems) — Exact communication height of the oscillator memory — A switching route may use any connected set of valid states. A parameter in the constructive upper bound labels configurations on a circle.
+- [`RegistrationSpine/PhaseMemory.lean`](../lean/mathlib/Unification/RegistrationSpine/PhaseMemory.lean) (10 theorems) — A relative-phase memory coupled to the common receiver — Fix the middle unit phasor as the phase reference. Two links compare with it, a third compares against an inverted copy.
 - [`RegistrationSpine/PredictiveWidth.lean`](../lean/mathlib/Unification/RegistrationSpine/PredictiveWidth.lean) (4 theorems) — Predicting one scalar under further additions needs the whole record — If two records induce the same response to every possible additional single pulse, the records coincide.
 - [`RegistrationSpine/PrimeCapture.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeCapture.lean) (6 theorems) — Near-maximal collective energy on a prime-log family — s indexes configurations, with no prescribed conversion into elapsed time. Only relative phases enter.
 - [`RegistrationSpine/PrimeEncounters.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeEncounters.lean) (5 theorems) — Repeated, separated opportunities to write — At any relative half turn of two modes at least two units of mismatch remain.

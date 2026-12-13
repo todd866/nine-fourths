@@ -1,4 +1,4 @@
-import Unification.RegistrationSpine.CaptureResolution
+import Unification.RegistrationSpine.MemoryRelease
 import Unification.RegistrationSpine.ThermalProduct
 import Unification.RegistrationSpine.ShearTests
 import Unification.RegistrationSpine.ThermalWork
@@ -40,6 +40,11 @@ PrimeCapture, PrimeEncounters and AlignmentCount distinguish recurrence
 from the fraction of admissible signs. CommitInformation and CommitWork
 separate reversible copying, recycled memory and an energy budget.
 CaptureResolution bounds missed threshold crossings between samples.
+PhaseMemory and PhaseBarrier exhibit two protected relative signs.
+MemoryRoute and MemoryEncounter price switching with the bank attached.
+MemorySelection, MemoryBoundary and MemoryThreshold identify the signal
+strengths at which a driven minimum retains protection on disconnection.
+MemoryValley and MemoryRelease construct the escape route to both wells.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 
