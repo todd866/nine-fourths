@@ -116,8 +116,9 @@ explicit named hypotheses.
      and arbitrary spatial generators. `EmbeddedFieldLoop.point_readout_observability`
      derives `c` from the graph, embedding and kernel. Under the stated positivity
      and spectral assumptions on the loop and supplied dynamics, it reconstructs a
-     linear combination of at most `n` independent spatial modes. Its identification
-     with `L.field θ` uses presynaptic sources and coefficients `L.unitSource (θ j)`.
+     linear combination of spatial generators spanning a space of dimension at most `n`.
+     Its identification with `L.field θ` uses presynaptic sources and coefficients
+     `L.unitSource (θ j)`.
    - For `m ≥ 2`, `T > 0` and injective rates `ω`, `sampledModeMultipliers_boundedConditioning`
      proves `BoundedConditioning` for the transposed sampled Vandermonde matrix with
      `κ = vandermondeCondBound (sampledModeMultipliers T ω)`. Related results include
@@ -126,10 +127,12 @@ explicit named hypotheses.
      `finiteTime_vandermonde_mode_cap` (which caps `m` only when `κ` is fixed before `m`; the
      concrete `κ = vandermondeCondBound (sampledModeMultipliers T ω)` depends on those `m` modes
      and does not cap `m`).
-   - `point_readout_Re_budget_and_cap`: proves `T / τ = Re`, the fixed-`κ` bound
-     `(m : ℝ) ≤ 1 + κ * Re`, the mode-dependent concrete `vandermondeCondBound` clauses (which do
-     not cap `m` unless `κ` is fixed before `m`), and `PointReadoutSaturates n P → (n : ℝ) = Re`
-     without passing `n` to `matMulTensor`.
+   - `point_readout_Re_budget_and_cap`: for `P : PointReadoutPremises`, proves `P.T / P.τ = P.Re`;
+     the fixed-`κ` bound `(m : ℝ) ≤ 1 + κ * P.Re` whenever `m ≥ 2`, every rate lies in
+     `[0, 1 / P.τ]`, and `BoundedConditioning` holds for the transposed sampled Vandermonde matrix;
+     the mode-dependent concrete `vandermondeCondBound` clauses for `m ≥ 2` injective rates in
+     `[0, 1 / P.τ]` (which do not cap `m` unless `κ` is fixed before `m`); and
+     `PointReadoutSaturates n P → (n : ℝ) = P.Re` without passing `n` to `matMulTensor`.
 -/
 
 namespace Unification.BitFromIt.EmbeddedLoop
@@ -3500,9 +3503,10 @@ Given the named physical identifications `P : PointReadoutPremises` (`T = L² / 
    for every injective band-limited `ω` and is **not** a cap on `m` unless a conditioning budget
    `κ` is fixed before `m` is chosen;
 4. Under the named hypothesis `PointReadoutSaturates n P`, `(n : ℝ) = P.Re`.
-*Note:* This theorem does NOT pass `n` to `matMulTensor`; single-point diagonal eigenmode
-dynamics stay in the `D_m` family (`threeHopTrace_single_diag_powers_eq_diagTensor`) and do not
-produce `T_n` without `HopsIndependentlySpanMatrixUnits`. -/
+*Note:* This theorem does NOT pass `n` to `matMulTensor`; powers of a single diagonalizable
+operator give a diagonal contraction (`threeHopTrace_single_diag_powers_eq_diagTensor`), and for
+`n ≥ 2` the same-size matrix-multiplication tensor `T_n` cannot be obtained from `D_n` by
+restriction (`not_triRestrictsTo_matMulTensor_diagTensor`). -/
 theorem point_readout_Re_budget_and_cap (P : PointReadoutPremises) :
     P.T / P.τ = P.Re ∧
     (∀ {m : ℕ} (_ : 2 ≤ m) {κ : ℝ} (ω : Fin m → ℝ),
