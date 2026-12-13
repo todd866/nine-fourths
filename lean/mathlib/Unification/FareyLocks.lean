@@ -16,8 +16,8 @@ exactly once per cycle.
 For `n ≥ 1`, the ratio `fib (n + 1) / fib n` is the convergent of φ at zero-based index `n − 1`.
 Its signed error is `ψ ^ n / fib n`, where `ψ = 1 − φ`. Odd stages lie below φ and even stages
 lie above it. The ratios tend to φ. For every integer numerator `p` and denominator `q ≥ 1`,
-the uniform lower bound is `|φ − p/q| ≥ 1 / ((1 + √5) q²)`. At a positive stage with
-`q = fib n` the error is also at most `1/q²`.
+the uniform lower bound is `|φ − p/q| ≥ 1 / ((1 + √5) q²)`. For `n ≥ 1`, the convergent
+with `p = fib (n + 1)` and `q = fib n` also satisfies `|φ − p/q| ≤ 1/q²`.
 
 The classical infinitely-often bound has a different constant. Every irrational `α` has
 infinitely many reduced fractions `p/q` with `q > 0` and `|α − p/q| < 1/(√5 q²)`.
@@ -48,7 +48,8 @@ noncomputable section
 /-- **DEFINITION**. Periods of the golden pair at stage `n`. -/
 def goldenPeriods (n : ℕ) : Fin 2 → ℕ := ![Nat.fib n, Nat.fib (n + 1)]
 
-/-- **DEFINITION**. The joint cycle length of the golden pair: `fib n * fib (n + 1)`. -/
+/-- **DEFINITION**. For `n ≥ 1`, the product `fib n * fib (n + 1)` is the joint cycle length
+of the golden pair. -/
 def goldenCycle (n : ℕ) : ℕ := Nat.fib n * Nat.fib (n + 1)
 
 /-- At stage `n ≥ 1`, the convergent of φ at zero-based index `n − 1`. At stage zero
@@ -102,7 +103,7 @@ theorem golden_pair_single_cycle (n : ℕ) (hn : 1 ≤ n) :
     (goldenPeriods_pos n hn) (goldenPeriods_coprime n)
   rwa [prod_goldenPeriods] at h
 
-/-- **THEOREM**. The golden pair visits each joint phase exactly once per cycle. -/
+/-- **THEOREM**. For `n ≥ 1`, the golden pair visits each joint phase exactly once per cycle. -/
 theorem golden_pair_visits_each_phase_once (n : ℕ) (hn : 1 ≤ n)
     (θ : PhaseTorus Finset.univ (goldenPeriods n)) :
     ∃ t : ℕ, t < goldenCycle n ∧ diagonalClock Finset.univ (goldenPeriods n) t = θ ∧

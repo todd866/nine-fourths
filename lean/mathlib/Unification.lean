@@ -87,6 +87,7 @@ import Unification.EvaporationExponent
 import Unification.PhaseCascade
 import Unification.QuadraticMinimal
 import Unification.DeffPhase
+import Unification.LatticeGauge2D
 import Unification.KerrNewman
 import Unification.PageCurve
 import Unification.Cosmology
@@ -106,6 +107,7 @@ import Unification.CodeOrigin
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
+import Unification.Spine.CenteredFourier
 import Unification.CenteredKernel
 import Unification.ZeitlinExcess
 import Unification.Quantum.PartialTrace
@@ -201,6 +203,7 @@ import Unification.PhysicsSpine
 import Unification.WriteResetCycle
 import Unification.GaussianEngine
 import Unification.EntropyCertificate
+import Unification.EntropyCertificateFeedback
 import Unification.LyapunovExponentAccounting
 import Unification.SliceVsContainerDelta
 import Unification.Foundations
@@ -277,6 +280,7 @@ import Unification.Anthro.ErrorManagement
 import Unification.Spine.AffineRecursion
 import Unification.Spine.MarkovChain
 import Unification.Spine.RingContagion
+import Unification.Spine.Torus
 import Unification.Spine.Concavity
 import Unification.Spine.LeslieMatrix
 import Unification.Alignment.Readout
@@ -354,11 +358,15 @@ import Unification.TimeEquidistributed
 import Unification.SmallCauseLateEffect
 import Unification.ShadowFold
 import Unification.TimeInfiniteD
+import Unification.TimeKronecker
 import Unification.ShellTriads
 import Unification.TensorStack
 import Unification.ReversibleRoots
 import Unification.CodimTwo
+import Unification.LatticeLinking
+import Unification.VortexAreaLaw
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
 import Unification.MasonRecords
 import Unification.PrimeRooted
+import Unification.StrongCouplingAreaLaw
