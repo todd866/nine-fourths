@@ -60,18 +60,26 @@ complex rotations at the sampling times.
 
 ## Which predictions survive an arbitrary preparation?
 
-Here is a direct statistical consequence of the counting identities.
 Assign probability \(\lambda\) to the odd row and \(1-\lambda\) to the
 even row, uniformly within each row. Every proper-subset distribution
 and every visible prefix distribution stays fixed for
-\(0\le\lambda\le1\). The probability of final opposition is exactly
-\(\lambda\). Estimating the lower-order distributions to higher precision
-cannot determine that probability. The full joint distribution or a
-constraint on the preparation can.
+\(0\le\lambda\le1\). Theorem `conditional` proves that after observing
+**any pattern on any proper subset**, the probability of final opposition
+is still exactly \(\lambda\). It gives each odd word weight \(\lambda\)
+and each even word weight \(1-\lambda\). The total weight of the observed
+pattern is positive and independent of \(\lambda\), so the common
+normalizing constant cancels from the conditional probability.
 
-A controlled intervention gives a different prediction. Flipping just
-one switch reverses the eventual relative sign, independent of the prior.
-This makes the rule testable even when the next outcome is unknown.
+There is no fixed order of correlations that suffices for every horizon.
+For any proposed order \(k\), take \(k+1\) switches. This distinction
+depends on where the observations stop. The full joint distribution for
+a given horizon determines the outcome distribution at that horizon.
+
+Theorem `intervene` gives a prediction shared by every preparation.
+Flipping any one switch while holding the others fixed reverses the
+final relative sign. The law can therefore be tested even when the next
+outcome is unknown.
+
 The model is related to the marker flips in the
 [Kac ring](https://doi.org/10.1007/s10701-020-00373-1). Here the markers
 are on an infinite sequence and the observed variable is a phase relation.

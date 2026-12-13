@@ -94,6 +94,38 @@ theorem matching {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ) (v : Fi
   simp only [final_bit]
   exact parity_proper_subset_balanced S hs v
 
+/-- A preparation gives each odd word weight p and each even word weight 1-p.
+For a probability model take p in [0,1] and divide by the total at S = ∅. -/
+def mass {n : ℕ} (p : ℝ) (S : Finset (Fin n)) (v : Fin n → Bool) (b : Bool) : ℝ :=
+  (if b then p else 1-p) *
+    (Finset.univ.filter (fun x : Fin n → Bool => (∀ i ∈ S, x i = v i) ∧ outcome x = b)).card
+
+/-- For every proper observation, its total weight is positive and independent
+of p. The conditional probability of opposition is exactly p. -/
+theorem conditional {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ)
+    (v : Fin n → Bool) (p : ℝ) (hp : p ∈ Set.Icc (0:ℝ) 1) :
+    let total := mass p S v false + mass p S v true
+    0 ≤ mass p S v false ∧ 0 ≤ mass p S v true ∧ 0 < total ∧
+      total = mass 1 S v true ∧ mass p S v true / total = p := by
+  let c (b : Bool) := (Finset.univ.filter
+    (fun x : Fin n → Bool => (∀ i ∈ S, x i = v i) ∧ outcome x = b)).card
+  have he : c false = c true := matching S hs v
+  have hw : 0 < c (outcome v) := Finset.card_pos.mpr
+    ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun _ _ => rfl, rfl⟩⟩
+  have hc : 0 < c true := by cases h : outcome v <;> rw [h] at hw <;> omega
+  have hr : (0:ℝ) < c true := by exact_mod_cast hc
+  have hm : mass p S v false = (1-p) * c true := by rw [← he]; rfl
+  have ht : mass p S v true = p * c true := rfl
+  dsimp only
+  rw [hm, ht, show mass 1 S v true = 1 * (c true : ℝ) from rfl, one_mul,
+      show (1-p) * (c true : ℝ) + p * c true = c true by ring]
+  exact ⟨mul_nonneg (sub_nonneg.mpr hp.2) hr.le, mul_nonneg hp.1 hr.le, hr, rfl,
+    mul_div_cancel_right₀ _ hr.ne'⟩
+
+theorem intervene {n : ℕ} (x : Fin n → Bool) (i : Fin n) :
+    outcome (flipCoord i x) = !(outcome x) := by
+  rw [final_bit, final_bit, signParity_flipCoord]
+
 theorem no_predictor {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ) :
     ¬ ∃ f : (S → Bool) → Bool, ∀ x : Fin n → Bool, f (fun i => x i.1) = outcome x := by
   simp only [final_bit]
@@ -105,7 +137,7 @@ theorem same_history {n : ℕ} (x : Fin (n+1) → Bool) :
     history clock cut (n+1) (init (load (flipCoord (Fin.last n) x))) =
       history clock cut (n+1) (init (load x)) ∧
     outcome (flipCoord (Fin.last n) x) = !(outcome x) := by
-  refine ⟨?_, by rw [final_bit, final_bit, signParity_flipCoord]⟩
+  refine ⟨?_, intervene x (Fin.last n)⟩
   funext i
   unfold history
   rw [scan, scan]
@@ -218,6 +250,8 @@ end HilbertSpine.ParityClock
 #print axioms HilbertSpine.ParityClock.scan
 #print axioms HilbertSpine.ParityClock.final_bit
 #print axioms HilbertSpine.ParityClock.matching
+#print axioms HilbertSpine.ParityClock.conditional
+#print axioms HilbertSpine.ParityClock.intervene
 #print axioms HilbertSpine.ParityClock.no_predictor
 #print axioms HilbertSpine.ParityClock.same_history
 #print axioms HilbertSpine.ParityClock.synchronized
