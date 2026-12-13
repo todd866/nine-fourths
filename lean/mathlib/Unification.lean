@@ -372,6 +372,7 @@ import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.PrimeBathArrow
 import Unification.StrongCouplingAreaLaw
+import Unification.StorageVsDynamics
 import Unification.RegistrationSpine
 import Unification.BlowupOctaves
 import Unification.EffectiveDimensionOrbits

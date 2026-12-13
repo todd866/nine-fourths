@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **744 files**, **17,340 theorems and lemmas**, **387,192 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **745 files**, **17,347 theorems and lemmas**, **387,388 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 527 files, 13,182 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 528 files, 13,189 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (527 files, 13,182 theorems/lemmas, 292,589 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (528 files, 13,189 theorems/lemmas, 292,784 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -522,6 +522,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.
 - [`StationaryWholeClock.lean`](../lean/mathlib/Unification/StationaryWholeClock.lean) (57 theorems) — Problem of Time as a Feature: Change Without Landauer Time vs. Registered Clocks — Formalizes the distinction between reversible change in a whole and thermodynamic clock time at a finite cut: the whole...
 - [`SteadyRegistrar.lean`](../lean/mathlib/Unification/SteadyRegistrar.lean) (21 theorems) — Steady registration: the heat bound and its scope — A lower bound on arithmetic operations does not by itself establish an equal lower bound on bits irreversibly discarded under reversible computation; we...
+- [`StorageVsDynamics.lean`](../lean/mathlib/Unification/StorageVsDynamics.lean) (7 theorems) — Storage vs dynamics: three independent axes — A finite **description** (parameters that generate a trajectory) need not bound how many independent frequencies actually move, nor how large a finite **record**...
 - [`StosszahlFromErasure.lean`](../lean/mathlib/Unification/StosszahlFromErasure.lean) (56 theorems) — Deriving the Stosszahlansatz Bridge from Forced Erasure at a Marginal Cut — Replaces the postulated `MovingSurfaceArrow.StosszahlansatzBridge` with a theorem derived from first principles...
 - [`StrongCouplingAreaLaw.lean`](../lean/mathlib/Unification/StrongCouplingAreaLaw.lean) (44 theorems) — Z/N area law (N ≥ 2) — For a rectangle of area A along distinct coordinate axes inside an equal-sided open d-box, the Wilson loop for the fundamental character obeys `|⟨W⟩| ≤ (16 d β)^A` if `0 ≤ 16 d β < 1`.
 - [`SupportUncertainty.lean`](../lean/mathlib/Unification/SupportUncertainty.lean) (9 theorems) — Discrete support uncertainty — For a nonzero function on `ZMod N`, the product of the position and Fourier support sizes is at least `N`. See D. L. Donoho and P. B.
@@ -631,7 +632,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,987 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,988 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
