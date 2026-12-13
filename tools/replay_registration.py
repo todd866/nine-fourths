@@ -90,7 +90,7 @@ def main():
         declarations = re.findall(r"^(?:theorem|lemma) ([\w.']+)", body, re.M)
         require(sorted(n.split(".")[-1] for n in targets) == sorted(declarations), src.name)
         names.extend(n if "." in n else src.stem+"."+n for n in targets)
-    require(len(names) == len(set(names)) >= 400, "Incomplete or duplicate targets")
+    require(len(names) == len(set(names)) >= 463, "Incomplete or duplicate targets")
     commands = "import Unification.RegistrationSpine\n" + "".join("#print axioms "+n+"\n" for n in names)
     log = subprocess.check_output(["lean", "--stdin"], input=commands, text=True)
     audits = re.findall(r"^'([\w.']+)' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])", log, re.M)

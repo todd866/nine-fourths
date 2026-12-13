@@ -11,8 +11,10 @@ This is a second way to obtain the polynomial in
 addition of pulse records and comparisons with a balanced record. The
 calculation here starts with two reversible operations. The labels
 0 through 3 refer to those four output channels. We assume access to
-four independently controllable channels and a common reference. Neither
-the number of channels nor their physical interpretation is derived.
+four independently controllable channels and a common reference.
+The loop calculation alone cannot select that number.
+[Detector selection](DETECTOR_SELECTION.md) proves this for arbitrarily
+many leaves and gives an additional test that forces four real counters.
 
 ## Why a uniform register shift fails
 

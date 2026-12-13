@@ -6,6 +6,16 @@ and [reversible whole](../lean/mathlib/Unification/TimeFromReversibleWhole.lean)
 The results below have separate hypotheses. A reader interested only in the
 first question can import `Unification.RegistrationSpine.Intervals` directly.
 
+## Why four counters?
+
+[Detector selection](DETECTOR_SELECTION.md) starts with an arbitrary complex
+probe space. A pairwise scalar response requiring sensitivity to every
+available direction selects two complex modes if each pulse misses a
+direction and some finite record registers. When the scalar response is
+continuous, predicting it needs exactly four continuous additive counters.
+The theorem on overlapping probes distinguishes this local requirement
+from the dimension of the whole.
+
 ## Can addition of records determine a spacetime interval?
 
 [Record geometry and thermodynamic balance](RECORD_GEOMETRY.md) develops a
@@ -312,9 +322,11 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-The integrated tree adds 170 results to those 230, including 25 in Orientation,
-55 across RecordCone, RecordTests, Composition and HorizonTests, and 58
-across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe. From the repository root run
+The integrated tree adds 233 results to those 230, including 25 in Orientation,
+55 across RecordCone, RecordTests, Composition and HorizonTests, 58
+across Loop, LoopBounds, LoopModel, SmallSignal, PhaseBalance and FiniteProbe,
+and 63 in the ten modules on detector selection, prediction and overlapping
+probes. From the repository root run
 
 ```sh
 cd lean/mathlib

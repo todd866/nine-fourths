@@ -1,4 +1,6 @@
-import Unification.RegistrationSpine.FiniteProbe
+import Unification.RegistrationSpine.PhaseArray
+import Unification.RegistrationSpine.ProbeFamily
+import Unification.RegistrationSpine.BranchFreedom
 import Unification.RegistrationSpine.Relay
 import Unification.Spine
 import Unification.TimeFromReversibleWhole
@@ -18,6 +20,10 @@ identifies their outputs with local frame labels under explicit geometric hypoth
 LoopBounds rules out uniform nonzero real readings on compact phase spaces.
 SmallSignal and FiniteProbe recover a local interval from reversible controls
 at a fixed phase preparation. PhaseBalance characterizes path parity.
+BranchFreedom shows this parity does not determine width. DetectorSelection
+and ProbeCalibration derive a minimum of four real counters under a blindness
+criterion. PredictiveWidth shows this remains necessary for one scalar.
+ProbeFamily distinguishes a single record from a family of queries.
 See docs/REGISTRATION_SPINE.md for the boundaries between these assumptions.
 -/
 

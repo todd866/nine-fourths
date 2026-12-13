@@ -40,8 +40,9 @@ model. This is a Stokes-type construction. Its Lorentzian geometry has
 a substantial history, including [Han, Kim and Noz (1997)](https://arxiv.org/abs/physics/9707016).
 The model assumes the two-channel interface, arbitrary real precision,
 freedom to prepare the amplitudes and phases, and addition of outputs.
-It leaves open why a substrate would select this interface or these
-reference pairs.
+[Detector selection](DETECTOR_SELECTION.md) gives independent conditions
+under which two complex probe modes and four real counters are forced.
+The origin of those conditions and the choice of references remain open.
 
 **Compare records by addition.** Write $x\preceq y$ when the difference
 $y-x$ can be assembled from a finite sum of pulses. Lean proves reflexivity,
