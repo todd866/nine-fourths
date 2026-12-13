@@ -1,0 +1,227 @@
+import Unification.BitFromIt.InformationVsIdea
+import Unification.TimeFromReversibleWhole
+import Unification.HilbertHydrodynamics.Bath
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
+/-!
+# A reversible phase clock with arbitrary-order hidden correlations
+
+The same invertible rule is used for every observation horizon.
+The controller is an initial two-sided bit tape. The probe and reference
+start aligned or in opposition. One controlled frequency interval gives
+a half turn of relative phase precisely for a marked site.
+
+The setting is a controlled discrete clock. Nothing here selects the tape,
+derives the switching rule, or identifies an unknown correlation with agency.
+-/
+
+noncomputable section
+namespace HilbertSpine.ParityClock
+
+open Unification.TimeFromReversibleWhole Unification.BitFromIt.InformationVsIdea
+open Unification.Primes Bath
+
+structure State where
+  tape : ℤ → Bool
+  cursor : ℤ
+  opposed : Bool
+
+def step (s : State) : State :=
+  ⟨s.tape, s.cursor + 1, xor s.opposed (s.tape s.cursor)⟩
+
+def back (s : State) : State :=
+  ⟨s.tape, s.cursor - 1, xor s.opposed (s.tape (s.cursor - 1))⟩
+
+theorem undo (s : State) : back (step s) = s ∧ step (back s) = s := by
+  cases s with
+  | mk x i b =>
+    simp only [step, back, add_sub_cancel_right, sub_add_cancel]
+    cases b <;> cases x i <;> cases x (i-1) <;> exact ⟨rfl, rfl⟩
+
+def clock : ReversibleWhole State :=
+  ⟨⟨step, back, fun s => (undo s).1, fun s => (undo s).2⟩⟩
+
+def cut : FiniteCut State Bool Bool := ⟨State.opposed, fun _ b => b⟩
+
+/-- A trajectory in both time directions. The controller contains one
+difference bit per transition. This is a realization, not compression. -/
+theorem any_history (h : ℤ → Bool) :
+    ∃ path : ℤ → State, ∀ i, clock.T (path i) = path (i+1) ∧ cut.obs (path i) = h i := by
+  refine ⟨fun i => ⟨fun k => xor (h k) (h (k+1)), i, h i⟩, fun i => ⟨?_, rfl⟩⟩
+  change State.mk _ _ (xor (h i) (xor (h i) (h (i+1)))) = _
+  have e (a b : Bool) : xor a (xor a b) = b := by cases a <;> cases b <;> rfl
+  rw [e]
+
+/-- The complete two-sided observation fixes every switch on a given
+indexed trajectory. A low-order statistical snapshot generally does not. -/
+theorem recover_switch (s : State) :
+    xor (cut.obs s) (cut.obs (clock.T s)) = s.tape s.cursor := by
+  change xor s.opposed (xor s.opposed (s.tape s.cursor)) = _
+  cases s.opposed <;> cases s.tape s.cursor <;> rfl
+
+def init (u : ℤ → Bool) : State := ⟨u, 0, false⟩
+
+theorem scan (u : ℤ → Bool) (n : ℕ) :
+    clock.T^[n] (init u) =
+      ⟨u, (n : ℤ), signParity (fun i : Fin n => u (i.val : ℤ))⟩ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih]
+    change step _ = _
+    simp only [step, signParity, List.finRange_succ_last, List.foldl_append,
+      List.foldl_map, List.foldl_cons, List.foldl_nil, Fin.val_castSucc, Fin.val_last,
+      Nat.cast_add, Nat.cast_one]
+
+def load {n : ℕ} (x : Fin n → Bool) (k : ℤ) :=
+  if h : k.toNat < n then x ⟨k.toNat, h⟩ else false
+
+def outcome {n : ℕ} (x : Fin n → Bool) :=
+  cut.obs (clock.T^[n] (init (load x)))
+
+theorem final_bit {n : ℕ} (x : Fin n → Bool) : outcome x = signParity x := by
+  rw [outcome, scan]
+  change signParity (fun i : Fin n => load x (i.val : ℤ)) = signParity x
+  congr 1
+  funext i
+  simp [load, i.isLt]
+
+/-- Within the two preparations defined by the final phase, every proper
+subset of the initial switches has exactly the same pattern counts. -/
+theorem matching {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ) (v : Fin n → Bool) :
+    (Finset.univ.filter (fun x : Fin n → Bool => (∀ i ∈ S, x i = v i) ∧ outcome x = false)).card =
+    (Finset.univ.filter (fun x : Fin n → Bool => (∀ i ∈ S, x i = v i) ∧ outcome x = true)).card := by
+  simp only [final_bit]
+  exact parity_proper_subset_balanced S hs v
+
+theorem no_predictor {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ) :
+    ¬ ∃ f : (S → Bool) → Bool, ∀ x : Fin n → Bool, f (fun i => x i.1) = outcome x := by
+  simp only [final_bit]
+  exact parity_not_function_of_proper_subset S hs
+
+/-- Each input admits a partner with the same entire visible prefix and
+opposite next observation. This pairing preserves uniform counting. -/
+theorem same_history {n : ℕ} (x : Fin (n+1) → Bool) :
+    history clock cut (n+1) (init (load (flipCoord (Fin.last n) x))) =
+      history clock cut (n+1) (init (load x)) ∧
+    outcome (flipCoord (Fin.last n) x) = !(outcome x) := by
+  refine ⟨?_, by rw [final_bit, final_bit, signParity_flipCoord]⟩
+  funext i
+  unfold history
+  rw [scan, scan]
+  change signParity (fun j : Fin i.val => load (flipCoord (Fin.last n) x) (j.val : ℤ)) =
+    signParity (fun j : Fin i.val => load x (j.val : ℤ))
+  congr 1
+  funext j
+  have hj : j.val < n := by omega
+  have hj' : j.val < n+1 := by omega
+  have hne : (⟨j.val, hj'⟩ : Fin (n+1)) ≠ Fin.last n := by
+    intro he
+    have := congrArg Fin.val he
+    simp at this
+    omega
+  simp only [load, Int.toNat_natCast, hj', ↓reduceDIte]
+  exact flipCoord_eq_on_ne hne x
+
+/-- One externally specified interval for two unequal log-prime angular rates. -/
+def duration (p q : Nat.Primes) := Real.pi / (modeEnergy q - modeEnergy p)
+
+def ref (p q : Nat.Primes) (s : State) :=
+  rotor ((s.cursor : ℝ) * duration p q) (modeEnergy p)
+
+def probe (p q : Nat.Primes) (s : State) :=
+  if s.opposed then -ref p q s else ref p q s
+
+theorem synchronized (p q : Nat.Primes) (s : State) :
+    probe p q s = ref p q s ↔ cut.obs s = false := by
+  have hn : ref p q s ≠ 0 := by unfold ref rotor; exact Complex.exp_ne_zero _
+  change _ ↔ s.opposed = false
+  unfold probe
+  cases s.opposed <;> simp [CharZero.neg_eq_self_iff, hn]
+
+theorem rate_order {p q : Nat.Primes} (h : p.val < q.val) : modeEnergy p < modeEnergy q := by
+  apply Real.log_lt_log
+  · exact_mod_cast p.property.pos
+  · exact_mod_cast h
+
+private theorem detuning {p q : Nat.Primes} (hpq : modeEnergy p < modeEnergy q) :
+    rotor (duration p q) (modeEnergy q) = -rotor (duration p q) (modeEnergy p) := by
+  have e : -(duration p q * modeEnergy q) = -Real.pi + -(duration p q * modeEnergy p) := by
+    have h := div_mul_cancel₀ Real.pi (sub_pos.mpr hpq).ne'
+    unfold duration
+    linarith
+  rw [rotor, rotor, e, Complex.ofReal_add, add_mul, Complex.ofReal_neg, neg_mul,
+    Complex.exp_add, Complex.exp_neg_pi_mul_I, neg_one_mul]
+
+/-- The reference keeps its rate. The second rotor switches between the
+same two rates at each step according to the next hidden bit. -/
+theorem oscillator_step {p q : Nat.Primes} (hpq : modeEnergy p < modeEnergy q) (s : State) :
+    0 < duration p q ∧
+    ref p q (clock.T s) = ref p q s * rotor (duration p q) (modeEnergy p) ∧
+    probe p q (clock.T s) = probe p q s * rotor (duration p q)
+      (if s.tape s.cursor then modeEnergy q else modeEnergy p) := by
+  have hr : ref p q (clock.T s) = ref p q s * rotor (duration p q) (modeEnergy p) := by
+    change ref p q (step s) = _
+    unfold ref rotor
+    rw [← Complex.exp_add]
+    simp only [step, Int.cast_add, Int.cast_one]
+    push_cast
+    congr 1
+    ring
+  refine ⟨div_pos Real.pi_pos (sub_pos.mpr hpq), hr, ?_⟩
+  unfold probe
+  rw [hr]
+  change (if xor s.opposed (s.tape s.cursor) then _ else _) = _
+  cases s.opposed <;> cases s.tape s.cursor <;> simp [detuning hpq]
+
+
+/-- Every length-t visible history occurs, with the same fixed clock and
+any memory update. This counts possibilities without assigning a prior. -/
+theorem full (u : Bool → Bool → Bool) (t : ℕ) :
+    realizedHistoriesF clock.toForwardWhole ⟨State.opposed, u⟩ t = Set.univ := by
+  apply Set.eq_univ_of_forall
+  intro v
+  obtain ⟨path, hp⟩ := any_history (load v)
+  have hit (m : ℕ) : clock.T^[m] (path 0) = path (m : ℤ) := by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [Function.iterate_succ_apply', ih, (hp _).1, Nat.cast_add, Nat.cast_one]
+  refine ⟨path 0, ?_⟩
+  funext i
+  change cut.obs (clock.T^[i.val] (path 0)) = v i
+  rw [hit, (hp _).2]
+  simp [load, i.isLt]
+
+/-- A one-bit reversible recorder can see every binary history. Capacity
+overflow therefore does not imply a destructive memory update. -/
+theorem overflow_without_merges (b : Bool) {t : ℕ} (ht : 1 ≤ t) :
+    let C : FiniteCut State Bool Bool := ⟨State.opposed, fun m o => xor m o⟩
+    historyOverflowBits clock.toForwardWhole C t = (t : ℝ) - 1 ∧
+      updateCutTime clock.toForwardWhole C b t = 0 := by
+  intro C
+  refine ⟨?_, xorCut_updateCutTime_eq_zero _ State.opposed b t⟩
+  unfold historyOverflowBits historyOverflowRaw histCountF C
+  rw [full]
+  have hc : (Set.univ : Set (Fin t → Bool)).ncard = 2 ^ t := by simp
+  rw [hc, Nat.cast_pow, Nat.cast_ofNat, Real.logb_pow, Real.logb_self_eq_one one_lt_two,
+    mul_one]
+  simp only [Fintype.card_bool, Nat.cast_ofNat, Real.logb_self_eq_one one_lt_two]
+  have h : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+  exact max_eq_right (sub_nonneg.mpr h)
+
+end HilbertSpine.ParityClock
+
+#print axioms HilbertSpine.ParityClock.undo
+#print axioms HilbertSpine.ParityClock.any_history
+#print axioms HilbertSpine.ParityClock.recover_switch
+#print axioms HilbertSpine.ParityClock.scan
+#print axioms HilbertSpine.ParityClock.final_bit
+#print axioms HilbertSpine.ParityClock.matching
+#print axioms HilbertSpine.ParityClock.no_predictor
+#print axioms HilbertSpine.ParityClock.same_history
+#print axioms HilbertSpine.ParityClock.synchronized
+#print axioms HilbertSpine.ParityClock.rate_order
+#print axioms HilbertSpine.ParityClock.oscillator_step
+#print axioms HilbertSpine.ParityClock.full
+#print axioms HilbertSpine.ParityClock.overflow_without_merges

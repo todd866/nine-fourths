@@ -157,6 +157,7 @@ import Unification.HilbertHydrodynamics.PrimePotential
 import Unification.HilbertHydrodynamics.PrimeForce
 import Unification.HilbertHydrodynamics.PhaseMinimum
 import Unification.HilbertHydrodynamics.PrimeSpine
+import Unification.HilbertHydrodynamics.ParityClock
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
