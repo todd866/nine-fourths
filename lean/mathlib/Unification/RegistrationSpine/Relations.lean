@@ -299,14 +299,15 @@ structure Ambiguous (f : G → G → H) (a b c : G) : Prop where
   reverse : f c a = f c b
   visible : f a a ≠ f a b
 
-theorem isolate (E : Family V I) (f : G → G → H) {a b c : G}
+theorem isolate_values (E : Family V I) (f : G → G → H) {a b c : G}
     (h : Ambiguous f a b c) (i : I) :
-    ∃ x y, read E f x i ≠ read E f y i ∧ ∀ j, j ≠ i → read E f x j = read E f y j := by
+    ∃ x y, read E f x i = f a a ∧ read E f y i = f a b ∧ ∀ j, j ≠ i → read E f x j = read E f y j := by
   classical
   let x := fun v => if v = E.right i then a else if v = E.left i then a else c
   let y := fun v => if v = E.right i then b else if v = E.left i then a else c
-  refine ⟨x,y,?_,?_⟩
-  · simpa [read,x,y,E.distinct i] using h.visible
+  refine ⟨x,y,?_,?_,?_⟩
+  · simp [read,x,E.distinct i]
+  · simp [read,y,E.distinct i]
   intro j ne
   by_cases l : E.left j = E.right i
   · have r : E.right j ≠ E.right i := fun e => E.distinct j (l.trans e.symm)
@@ -315,6 +316,12 @@ theorem isolate (E : Family V I) (f : G → G → H) {a b c : G}
   · have d : E.left j ≠ E.left i := fun e => ne (E.unique j i e r)
     simpa [read,x,y,l,r,d] using h.reverse
   simp [read,x,y,l,r]
+
+theorem isolate (E : Family V I) (f : G → G → H) {a b c : G}
+    (h : Ambiguous f a b c) (i : I) :
+    ∃ x y, read E f x i ≠ read E f y i ∧ ∀ j, j ≠ i → read E f x j = read E f y j := by
+  obtain ⟨x,y,hx,hy,eq⟩ := isolate_values E f h i
+  exact ⟨x,y,by rw [hx,hy]; exact h.visible,eq⟩
 
 theorem exact_order (E : Family V I) (f : G → G → H) {a b c : G}
     (h : Ambiguous f a b c) (A B : Set I) : determines E f A B ↔ A ⊆ B := by
@@ -373,3 +380,4 @@ end PairKnowledge
 #print axioms PairKnowledge.antipodes
 #print axioms PairKnowledge.pair_order
 #print axioms PairKnowledge.minimum
+#print axioms PairKnowledge.isolate_values

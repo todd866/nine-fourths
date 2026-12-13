@@ -106,8 +106,8 @@ theorem cutoff (h : Band ω x) {a ε : ℝ} (ha : 0 ≤ a) (pos : 0 < ε)
     (exp_log pos).le
   linarith [remaining h ha hab, exp_pos (3-b)]
 
-/-- Once past the cutoff a cumulative detector with a fixed minimum
-charge per strict refinement retains exactly the same accessible queries. -/
+/-- Legacy all-interval version. Its assumptions already force a constant record
+by continuous_freeze in Completions. Use completed_cap for writes with partial credit. -/
 theorem stabilized (h : Band ω x) (record : ℝ → Finset I)
     (keep : MonotoneOn record (Ici 0)) {ε : ℝ} (pos : 0 < ε)
     (pay : ∀ a b, 0 ≤ a → a ≤ b → record a < record b →

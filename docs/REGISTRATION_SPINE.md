@@ -68,11 +68,50 @@ a = max(0, 3 − log ε). This is a sufficient cutoff, possibly conservative.
 For ε = 0.01 it is about 7.605. Improving resolution tenfold moves this
 bound by log 10 in the positive-cutoff regime. These are model units.
 
-Theorem `stabilized` gives the stronger conclusion that the record at a
-contains exactly the queries ever visible if the detector keeps all prior
-answers and every strict refinement across **any** interval costs at least
-ε from that interval. This excludes advance credit toward a partial write.
-The fresh-write bound still applies without that stronger assumption.
+**Correction to the all-interval model.** The earlier `stabilized` statement
+is true but its charge assumption is too strong for a growing record.
+Because the rate is at most one, every interval shorter than ε would have
+to leave the record unchanged. Subdivide any finite interval and it follows
+that the record never changed at all. This is `continuous_freeze` in
+[Completions](../lean/mathlib/Unification/RegistrationSpine/Completions.lean).
+
+The replacement `Ledger` charges only between completed records in a set C.
+Partial progress between those points is allowed. During the first quarter
+unit every pair gate is idle and A(1/4) − A(0) = 1/4. Theorem `first_write`
+uses this to construct a ledger that grows from the empty record to one
+answer. By `completed_cap`, **any completed record at or beyond the cutoff
+contains every answer ever recorded**. A partly funded write can complete
+there. Two distinct completed states beyond the cutoff are impossible.
+The theorem does not require a completion to exist there.
+
+### Can relays recover a missing comparison?
+
+[Relay](../lean/mathlib/Unification/RegistrationSpine/Relay.lean) lets the
+decoder see the whole table of accessible answers simultaneously. For
+the detector f(a,b) = 1 + min(0, cos(b−a))/2, the best possible worst-case
+absolute error for a requested pair is
+
+| Available information | Error |
+|---|---:|
+| Requested overlap present | 0 |
+| Any collection of other labelled overlaps, even all of them | 1/4 |
+| Signed phase differences through an intermediate oscillator | 0 |
+
+For the middle row put the endpoints at π/2 and π/2, and every other
+phase at zero. Flip the second endpoint to −π/2. All other comparisons
+stay fixed, while the target changes from 1 to 1/2. Whatever a decoder
+returns on this shared input, one error is at least 1/4. Always returning
+3/4 attains that bound. In the last row signed differences add along
+the path, so the intervening phase cancels exactly.
+
+Theorem `pooled_cutoff` applies this argument to the union of all completed
+records, including future ones, when a late completion lacks the query.
+It assumes a fixed ledger independent of the tested phase assignment and
+one static assignment per world. The ledger clock and tested phases are
+separate inputs. Adaptive processing of the table is allowed. If phases
+evolve, timings carry extra data, physical constraints exclude the witness
+pair, or a relay can perturb an oscillator, this bound needs a new argument.
+It concerns worst-case recovery of one answer, not all information transfer.
 
 ### What does this share with a black hole?
 
@@ -171,7 +210,7 @@ models. Building this entry point needs no checkout of that repository.
 | Profiles | ProfileClock, LocalProfile |
 | PrimeTime, ClockShadow, TimingEcho | Same names |
 
-Intervals adds three results, Access eight, Infall two and the entry point nine. From the repository root run
+The integrated tree adds 32 results to those 230, including the quantitative isolation lemma in Relations and the new Completions and Relay modules. From the repository root run
 
 ```sh
 cd lean/mathlib
