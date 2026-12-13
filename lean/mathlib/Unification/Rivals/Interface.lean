@@ -11,9 +11,8 @@ import Unification.TripodRecord
 /-!
 # Common Ontological Interface and Nine-Fourths Baseline
 
-Defines the shared descriptive taxonomy (`OntologyProfile`, `Verdict`) and theorem-backed
-comparison wrapper (`CertifiedVerdict`, `RivalScoreRow`) used to compile rival foundational
-ontologies inside one audited Lean 4 framework.
+The comparison tables pair editorial descriptions of each programme with Lean propositions
+and proofs. Lean checks `proof : claim` for each populated cell.
 
 `OntologyProfile` records five descriptive metadata axes (catalogue fields only — never used
 as premises for "meta-theorems"):
@@ -26,10 +25,9 @@ as premises for "meta-theorems"):
    summary of how records enter.
 5. **Predictions and pins** (`pins`): descriptive list of published programme targets.
 
-Every substantive comparison lives in the proved Lean propositions of `Unification.Rivals.*`
-and `Unification.Rivals.Compare` (`CertifiedVerdict.claim` / `CertifiedVerdict.proof`), whose
-prose `summary` matches the proved `Prop`. No global postulates are introduced; every domain
-hypothesis enters as an explicit structure field.
+The summary, verdict and relevance of a claim to a rival or axis are editorial judgements.
+An empty cell records that the editors supplied no comparison there. It establishes
+nothing about which theorems exist.
 -/
 
 namespace Unification.Rivals
@@ -173,7 +171,7 @@ inductive PredictionPin where
 structure OntologyProfile where
   /-- Short canonical name of the ontology. -/
   name : String
-  /-- Verified primary scholarly citation(s). -/
+  /-- Bibliographic references supplied with the profile. -/
   citation : String
   /-- Axis 1: Fundamental arena. -/
   arena : ArenaKind
@@ -207,20 +205,21 @@ inductive Verdict where
   | weaker
   deriving DecidableEq, Repr
 
-/-- A verdict paired with a machine-checked Lean proposition and its proof. -/
+/-- A proved proposition with an editorial verdict and summary. Only `proof` must
+establish `claim`. Neither descriptive field has to follow from it. -/
 structure CertifiedVerdict where
   /-- Scoreboard classification relative to Nine-Fourths. -/
   verdict : Verdict
-  /-- Concise human-readable statement of the theorem backing this verdict. -/
+  /-- Editorial summary of the comparison. -/
   summary : String
   /-- Exact Lean proposition proved for this axis. -/
   claim : Prop
   /-- Machine-checked proof of `claim`. -/
   proof : claim
 
-/-- Full five-axis theorem-backed scoreboard row comparing one rival against Nine-Fourths.
-An axis is `some v` iff a Lean theorem genuinely involving this rival's structure backs the
-cell; `none` records honestly that no native structure/theorem is formalised on that axis. -/
+/-- Five optional comparisons and one required strength or bridge. By convention,
+`some v` presents a claim relevant to this profile and axis, and `none` leaves the axis
+unscored. The type imposes no relevance or coverage condition. -/
 structure RivalScoreRow where
   /-- The rival's descriptive ontology profile (metadata only). -/
   profile : OntologyProfile
@@ -234,7 +233,7 @@ structure RivalScoreRow where
   recordVerdict : Option CertifiedVerdict
   /-- Axis 5 comparison: predictions and pins. -/
   predictionsVerdict : Option CertifiedVerdict
-  /-- Explicit bridge or rival strength backed by a theorem on the rival's structure. -/
+  /-- Comparison designated as a rival strength or bridge. -/
   rivalStrengthOrBridge : CertifiedVerdict
 
 /-! ## Nine-Fourths Baseline Profile and Certified Core Theorems -/
@@ -261,10 +260,11 @@ def nineFourthsProfile : OntologyProfile where
 /-- **Nine-Fourths Baseline Theorem Bundle:** collects eight audited theorems directly from
 the existing library (`Whole.CutsVsWhole`, `InfiniteWhole`, `Simultaneity`, `Landauer`,
 `TripodRecord`, `Jacobson`):
-1. `InfiniteWhole.infMatMulLaw_borderRank_eq_top`: infinite matrix multiplication has separated
-   border rank `⊤`.
-2. `Whole.cuts_do_not_fix_whole`: for `n ≥ 2`, no factorised `n²`-cut reproduces `n × n` matrix
-   multiplication.
+1. `InfiniteWhole.infMatMulLaw_borderRank_eq_top` gives infinite separated border rank
+   for the trace form `trace(A * B * C)` on finitely supported real `ℕ × ℕ` matrices.
+2. `Whole.cuts_do_not_fix_whole` rules out computing real `n × n` matrix multiplication
+   for `n ≥ 2` by real-linear input maps, coordinatewise multiplication in `ℝ^(n²)`
+   and a real-linear output map.
 3. `Simultaneity.no_central_clock`: `IsEmpty Simultaneity.GlobalCentralClock` in 1+1 Minkowski
    spacetime.
 4. `Landauer.landauer_bit_erasure`: erasing a uniform bit under Clausius's second law satisfies

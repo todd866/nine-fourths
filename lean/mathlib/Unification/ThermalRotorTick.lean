@@ -1,5 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Tactic
+import Unification.WriteRate
 
 /-! # Rephasing of the thermal planar rotor
 
@@ -79,6 +80,31 @@ theorem rotor_rephases_iff {ε ℏ : ℝ} (hε : 0 < ε) (hℏ : 0 < ℏ) (t : �
     Aligned 1 (t / tick ε ℏ) ↔ ∃ k : ℤ, t = (k : ℝ) * tick ε ℏ := by
   have ht : 0 < tick ε ℏ := by unfold tick; positivity
   simp_rw [aligned_iff, one_mul, div_eq_iff ht.ne']
+
+/-- For `ε > 0` and `ℏ > 0`, the rotor tick is the least positive alignment time in the unit
+sector and the least nonnegative zero of the equal-weight overlap for rotor levels zero and one. -/
+theorem tick_isLeast_alignment_and_first_write {ε ℏ : ℝ} (hε : 0 < ε) (hℏ : 0 < ℏ) :
+    IsLeast {t : ℝ | 0 < t ∧ Aligned 1 (t / tick ε ℏ)} (tick ε ℏ) ∧
+    IsLeast {t : ℝ | 0 ≤ t ∧ WriteRate.overlap Landauer.ProbDist.uniformBit
+      (fun b : Bool => if b then energy ε 1 else energy ε 0) ℏ t = 0} (tick ε ℏ) := by
+  constructor
+  · have hτ : 0 < tick ε ℏ := by unfold tick; positivity
+    refine ⟨⟨hτ, (rotor_rephases_iff hε hℏ _).2 ⟨1, by simp⟩⟩, ?_⟩
+    rintro t ⟨ht, ha⟩
+    obtain ⟨k, rfl⟩ := (rotor_rephases_iff hε hℏ t).1 ha
+    have hk : 0 < k := by exact_mod_cast pos_of_mul_pos_left ht hτ.le
+    have hk' : (1 : ℝ) ≤ k := by exact_mod_cast (show (1 : ℤ) ≤ k by omega)
+    simpa using mul_le_mul_of_nonneg_right hk' hτ.le
+  · let E := fun b : Bool => if b then energy ε 1 else energy ε 0
+    have hgap : E true ≠ E false := by simpa [E, energy] using hε.ne'
+    have hwrite := WriteRate.two_level_first_write E hℏ hgap
+    have hspread : WriteRate.energySpread Landauer.ProbDist.uniformBit E = ε / 2 := by
+      rw [WriteRate.two_level_energySpread]
+      simp [E, energy]; positivity
+    rw [hspread, show 2 * (ε / 2) = ε by ring] at hwrite
+    exact hwrite
+
+#print axioms tick_isLeast_alignment_and_first_write
 
 /-- Every transition in all three sectors is compared to one common phase. -/
 def ControlAligned (x : ℝ) : Prop :=
