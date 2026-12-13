@@ -4,7 +4,7 @@
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-
+This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
 
 Change one assumption about how physics is written down: start from **a high-dimensional reversible whole that leaves a low-dimensional record**. Nothing is assumed about a universal clock, three-dimensional space, or an arrow of time up front. Yet once a finite physical memory must keep fresh records of a much larger whole, a large, coherent body of machine-checked physics follows — covering local clocks, the heat cost of erasure, quantum measurement, three spatial dimensions, gravity, turbulence, and biochemical turnover laws. Every step is checked in Lean 4 from explicit stated premises.
 
