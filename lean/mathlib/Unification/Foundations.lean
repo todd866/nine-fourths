@@ -12,7 +12,13 @@ import Mathlib.Tactic.Ring
 
 This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the
 domain modules (`SliceVsContainerDelta`, `Cosmology`, `BlackHole`, `Jacobson`,
-`Hinge`, `InfiniteWhole`, `Turbulence`, `Registration`, `Landauer`):
+`Hinge`, `InfiniteWhole`, `Turbulence`, `Registration`, `Landauer`).
+
+**Canonical spine entry point:** For the unified seven-item capstone theorem across the whole
+repository (which reuses `horizon_record_vacuum_density_exact` from this module), see
+`Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`).
+
+Main parts of this module:
 
 1. **Zero-Box Weyl Mode Counting & Universal Rate Balance (`WeylBand`, `RateBalance`):**
    Replaces spatial lattice boxes with spectral mode counts `(kMax / kMin)^d` between an IR scale

@@ -19,8 +19,7 @@ that depreciates at rate `δ > 0`:
   dC/dt = r * C * (1 - C / K) - τ * C
   dM/dt = η * τ * C - δ * M.
 
-This is the Schaefer (1954) / Gordon (1954) surplus-production geometry read
-on a social complexity reservoir.
+These equations apply logistic surplus production to a social complexity reservoir.
 
 ## What is proved
 
@@ -31,24 +30,23 @@ on a social complexity reservoir.
 2. **Equilibrium reservoir depletion (`eqReservoir_strictAnti`, `netDrift_neg_of_ge_r`):**
    For `0 ≤ τ < r`, the unique positive reservoir equilibrium is
    `C*(τ) = K * (1 - τ / r)`, which is strictly decreasing in `τ`. For `τ ≥ r`,
-   net reservoir drift is strictly negative at every `C > 0`.
+   net drift is negative at every `C > 0`, ruling out a positive equilibrium.
+   This sign test does not establish convergence of trajectories.
 3. **Hump-shaped sustainable yield (`eqYield_eq_quadratic`, `eqYield_le_msy`,
    `eqYield_strictMono_below_msy`, `eqYield_strictAnti_above_msy`):**
-   Equilibrium extracted flow `Y*(τ) = τ * C*(τ)` attains its unique global
-   maximum `r * K / 4` at `τ_MSY = r / 2` (where `C*(τ_MSY) = K / 2`). Below
-   `τ_MSY`, tighter extraction raises sustainable yield; above `τ_MSY`, tighter
-   extraction lowers both sustainable yield and equilibrium concentrated stock
-   `M*(τ) = (η / δ) * Y*(τ)`.
+   The quadratic `Y*(τ) = τ * C*(τ)` attains its unique global maximum
+   `r * K / 4` at `τ_MSY = r / 2` (where `C*(τ_MSY) = K / 2`). Sustainable
+   yield rises on `[0, τ_MSY]` and falls along with equilibrium stock
+   `M*(τ) = (η / δ) * Y*(τ)` on `[τ_MSY, r]`. Beyond `r` the formulas
+   continue algebraically to negative values.
 4. **Short-run vs. long-run reversal (`shortRun_vs_longRun_reversal`):**
    Starting at equilibrium `C*(τ₁)` with `τ_MSY ≤ τ₁ < τ₂ < r`, tightening from
    `τ₁` to `τ₂` strictly increases short-run extraction while strictly reducing
    the new equilibrium reservoir, sustainable yield, and equilibrium stock.
 5. **Scope counterexample (`feedback_eqYield_strictMono`):**
-   If tightening the legible layer accelerates reservoir regeneration at rate
-   `r(τ) = r₀ + α * τ` with `α > 1` (legibility feeding back into `C` faster
-   than it draws), then the interior equilibrium stays bounded above
-   `K * (1 - 1 / α) > 0` and sustainable yield rises strictly for all `τ ≥ 0`
-   with no downturn.
+   With `r(τ) = r₀ + α * τ`, `r₀ > 0`, `K > 0` and `α > 1`, the positive
+   quantity `K * (1 - 1 / α)` is a strict lower bound for the equilibrium
+   reservoir and sustainable yield rises strictly on `τ ≥ 0`.
 -/
 
 namespace Unification.StateFormation.Yield
@@ -90,17 +88,18 @@ def LogisticReservoir.netDrift (p : LogisticReservoir) (τ C : ℝ) : ℝ :=
 def StockConversion.stockDrift (s : StockConversion) (τ C M : ℝ) : ℝ :=
   s.η * shortRunYield τ C - s.δ * M
 
-/-- Positive-branch reservoir equilibrium `C*(τ) = K * (1 - τ / r)`.
-Physically positive for `τ < r`; past `τ = r`, the reservoir collapses to `0`. -/
+/-- The algebraic branch `C*(τ) = K * (1 - τ / r)` is positive for `τ < r`,
+zero at `r` and negative beyond it. For `τ ≥ r` no positive equilibrium exists. -/
 def LogisticReservoir.eqReservoir (p : LogisticReservoir) (τ : ℝ) : ℝ :=
   p.K * (1 - τ / p.r)
 
-/-- Equilibrium extracted flow (sustainable yield) `Y*(τ) = τ * C*(τ)` on the
-interior branch `0 ≤ τ ≤ r`. -/
+/-- The formula `Y*(τ) = τ * C*(τ)` represents sustainable yield for
+`0 ≤ τ ≤ r`, including the zero endpoint at `r`. -/
 def LogisticReservoir.eqYield (p : LogisticReservoir) (τ : ℝ) : ℝ :=
   shortRunYield τ (p.eqReservoir τ)
 
-/-- Equilibrium concentrated stock `M*(τ) = (η / δ) * Y*(τ)` solving `dM/dt = 0`. -/
+/-- The stock formula `M*(τ) = (η / δ) * Y*(τ)` solves `dM/dt = 0`.
+Its physical interpretation uses `0 ≤ τ ≤ r`. -/
 def eqStock (p : LogisticReservoir) (s : StockConversion) (τ : ℝ) : ℝ :=
   (s.η / s.δ) * p.eqYield τ
 
@@ -181,7 +180,8 @@ theorem stockDrift_eq_zero_at_eq (p : LogisticReservoir) (s : StockConversion) (
   field_simp [hδ]
   ring
 
-/-- Tighter extraction strictly lowers the equilibrium complexity reservoir. -/
+/-- The algebraic branch decreases strictly on ℝ. The physical reservoir
+comparison uses `0 ≤ τ ≤ r`. -/
 theorem eqReservoir_strictAnti (p : LogisticReservoir) :
     StrictAnti p.eqReservoir := by
   intro τ₁ τ₂ hτ
@@ -246,7 +246,8 @@ theorem eqYield_eq_msy_iff (p : LogisticReservoir) (τ : ℝ) :
   · intro h
     rw [h, sub_self, zero_pow (by norm_num), mul_zero, sub_zero]
 
-/-- Below `τ_MSY`, tighter extraction strictly raises sustainable yield. -/
+/-- The yield polynomial increases strictly up to `τ_MSY`, giving increasing
+sustainable yield on `[0, τ_MSY]`. -/
 theorem eqYield_strictMono_below_msy (p : LogisticReservoir)
     {τ₁ τ₂ : ℝ} (h12 : τ₁ < τ₂) (h2 : τ₂ ≤ p.tauMSY) :
     p.eqYield τ₁ < p.eqYield τ₂ := by
@@ -256,7 +257,8 @@ theorem eqYield_strictMono_below_msy (p : LogisticReservoir)
     nlinarith
   nlinarith
 
-/-- Above `τ_MSY`, tighter extraction strictly lowers sustainable yield. -/
+/-- The yield polynomial decreases strictly from `τ_MSY` onward, giving
+decreasing sustainable yield on `[τ_MSY, r]`. -/
 theorem eqYield_strictAnti_above_msy (p : LogisticReservoir)
     {τ₁ τ₂ : ℝ} (h1 : p.tauMSY ≤ τ₁) (h12 : τ₁ < τ₂) :
     p.eqYield τ₂ < p.eqYield τ₁ := by
@@ -266,8 +268,8 @@ theorem eqYield_strictAnti_above_msy (p : LogisticReservoir)
     nlinarith
   nlinarith
 
-/-- Above `τ_MSY`, tighter extraction strictly lowers equilibrium concentrated
-stock `M*(τ)`. -/
+/-- The stock formula decreases strictly from `τ_MSY` onward. It describes
+equilibrium stock on the decreasing branch up to and including `r`. -/
 theorem eqStock_strictAnti_above_msy (p : LogisticReservoir) (s : StockConversion)
     {τ₁ τ₂ : ℝ} (h1 : p.tauMSY ≤ τ₁) (h12 : τ₁ < τ₂) :
     eqStock p s τ₂ < eqStock p s τ₁ := by
@@ -303,9 +305,8 @@ def feedbackEqReservoir (r₀ α K τ : ℝ) : ℝ :=
 def feedbackEqYield (r₀ α K τ : ℝ) : ℝ :=
   τ * feedbackEqReservoir r₀ α K τ
 
-/-- When legibility feeds back into reservoir regeneration faster than extraction
-(`α > 1`), the equilibrium reservoir stays bounded strictly above `K * (1 - 1 / α) > 0`
-for all `τ ≥ 0`. -/
+/-- For `r₀ > 0`, `K > 0` and `α > 1`, the quantity `K * (1 - 1 / α)`
+is a strict lower bound for the equilibrium reservoir on `τ ≥ 0`. -/
 theorem feedback_eqReservoir_lower_bound {r₀ α K τ : ℝ}
     (hr₀ : 0 < r₀) (hα : 1 < α) (hK : 0 < K) (hτ : 0 ≤ τ) :
     K * (1 - 1 / α) < feedbackEqReservoir r₀ α K τ := by
@@ -317,9 +318,8 @@ theorem feedback_eqReservoir_lower_bound {r₀ α K τ : ℝ}
     nlinarith
   nlinarith
 
-/-- **Counterexample to hump-shaped sustainable yield:** when legibility boosts
-regeneration as `r(τ) = r₀ + α * τ` with `α > 1`, equilibrium yield is strictly
-increasing for all `τ ≥ 0` — there is no `τ_MSY` downturn. -/
+/-- With `r(τ) = r₀ + α * τ`, `r₀ > 0`, `K > 0` and `α > 1`, equilibrium
+yield increases strictly on `τ ≥ 0`. -/
 theorem feedback_eqYield_strictMono {r₀ α K : ℝ}
     (hr₀ : 0 < r₀) (hα : 1 < α) (hK : 0 < K)
     {τ₁ τ₂ : ℝ} (hτ₁ : 0 ≤ τ₁) (h12 : τ₁ < τ₂) :

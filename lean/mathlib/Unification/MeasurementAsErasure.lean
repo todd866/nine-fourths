@@ -872,21 +872,21 @@ theorem offBlockNormSq_pos_iff (blk : ι → β) (ρ : Matrix ι ι ℂ) :
 
 /-! ### Part 2A: Purity and Rényi-2 Entropy (Pythagorean Identity) -/
 
-/-- Purity `γ(ρ) = Re Tr(ρ²)` of a complex matrix. -/
+/-- Purity `γ(ρ) = Re Tr(ρᴴ ρ)` of a complex matrix (equal to `Re Tr(ρ²)` for Hermitian
+matrices). -/
 def purity (ρ : Matrix ι ι ℂ) : ℝ :=
-  ((ρ * ρ).trace).re
+  delta% Quantum.purity ρ
+
+omit [DecidableEq ι] in
+/-- `MeasurementAsErasure.purity` coincides definitionally with `Quantum.purity`. -/
+theorem purity_eq_quantum (ρ : Matrix ι ι ℂ) :
+    purity ρ = Quantum.purity ρ := rfl
 
 omit [DecidableEq ι] in
 /-- For any Hermitian matrix `ρ`, `Tr(ρ²) = ∑_{i,j} ‖ρ i j‖²`. -/
-theorem purity_eq_sum_norm_sq {ρ : Matrix ι ι ℂ} (hH : ρ.IsHermitian) :
-    purity ρ = ∑ i : ι, ∑ j : ι, ‖ρ i j‖ ^ 2 := by
-  unfold purity
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  have hji : ρ j i = star (ρ i j) := by
-    have h := congrFun (congrFun hH.eq j) i
-    simpa [conjTranspose_apply] using h.symm
-  rw [hji, Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+theorem purity_eq_sum_norm_sq {ρ : Matrix ι ι ℂ} (_hH : ρ.IsHermitian) :
+    purity ρ = ∑ i : ι, ∑ j : ι, ‖ρ i j‖ ^ 2 :=
+  Quantum.purity_eq_sum_norm_sq ρ
 
 /-- Purity of the off-block residual equals `offBlockNormSq`. -/
 theorem purity_offBlock_eq_normSq (blk : ι → β) {ρ : Matrix ι ι ℂ} (hH : ρ.IsHermitian) :
@@ -2011,19 +2011,11 @@ def unitaryConjDensity {ι : Type*} [Fintype ι] [DecidableEq ι]
   posSemidef := unitaryConj_posSemidef U ρ.posSemidef
   trace_eq_one := by rw [unitaryConj_trace hU, ρ.trace_eq_one]
 
-/-- Unitary conjugation preserves purity exactly (`Tr((U ρ Uᴴ)²) = Tr(ρ²)`). -/
+/-- Unitary conjugation preserves purity exactly (`γ(U ρ Uᴴ) = γ(ρ)`). -/
 theorem purity_unitaryConj {ι : Type*} [Fintype ι] [DecidableEq ι]
     {U : Matrix ι ι ℂ} (hU : Uᴴ * U = 1) (ρ : Matrix ι ι ℂ) :
-    purity (unitaryConj U ρ) = purity ρ := by
-  unfold purity unitaryConj
-  congr 1
-  calc
-    (U * ρ * Uᴴ * (U * ρ * Uᴴ)).trace
-        = (U * ρ * (Uᴴ * U) * ρ * Uᴴ).trace := by simp only [Matrix.mul_assoc]
-    _ = (U * ρ * ρ * Uᴴ).trace := by rw [hU, Matrix.mul_one]
-    _ = (Uᴴ * (U * ρ * ρ)).trace := Matrix.trace_mul_comm _ Uᴴ
-    _ = ((Uᴴ * U) * (ρ * ρ)).trace := by simp only [Matrix.mul_assoc]
-    _ = (ρ * ρ).trace := by rw [hU, Matrix.one_mul]
+    purity (unitaryConj U ρ) = purity ρ :=
+  Quantum.purity_unitary_conj_of_left_inv hU ρ
 
 /-- Unitary conjugation preserves Rényi-2 entropy exactly. -/
 theorem renyi2Entropy_unitaryConj {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -2211,6 +2203,7 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.offBlockNormSq_nonneg
 #print axioms Unification.MeasurementAsErasure.offBlockNormSq_eq_zero_iff
 #print axioms Unification.MeasurementAsErasure.offBlockNormSq_pos_iff
+#print axioms Unification.MeasurementAsErasure.purity_eq_quantum
 #print axioms Unification.MeasurementAsErasure.purity_eq_sum_norm_sq
 #print axioms Unification.MeasurementAsErasure.purity_offBlock_eq_normSq
 #print axioms Unification.MeasurementAsErasure.purity_eq_pinch_add_offBlock
