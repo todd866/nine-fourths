@@ -4,8 +4,8 @@ import Unification.PrimePeriodClocks
 /-!
 # Tick counts for a joint residue clock
 
-Advancing every residue by one returns to the starting phase once per least common
-multiple of the selected periods. Counting the initial visit gives one extra tick.
+For positive selected periods, advancing every residue by one returns to the starting
+phase once per least common multiple. Counting the initial visit adds one tick.
 
 The displacement after each iterate is `PrimePeriodClocks.diagonalClock`. Its first
 joint return identifies the period in `CycleClock.ticks_linear`, even when some
