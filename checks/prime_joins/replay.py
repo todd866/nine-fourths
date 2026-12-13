@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the small upstream slice and the three prime-clock checks with Lean 4.34.1."""
+"""Build the small upstream slice and the four prime-clock checks with Lean 4.34.1."""
 import argparse
 import hashlib
 import json
@@ -27,6 +27,7 @@ UPSTREAM = [TRANS + name for name in (
 )]
 
 CLOCKS = {
+    "TranscendenceIsDimension": "7c2afb9bc6583a93991c0bc19dedf25d3a125550132234e4514db217feefa2c4",
     "PrimeZeroModes": "c2aac012040755b71175590056e9acf59fe2ccf7793838e56bcf50ba3e9b7e6a",
     "ClockRecordTransfer": "1d15acb4f60be728c4dd33207a95b7ea06a580a64312c940951f26c895d79d25",
 }
@@ -107,6 +108,9 @@ def clocks(nine_fourths):
         # helper states the definitionally equal lambda version.
         if mod == "ClockRecordTransfer":
             data = data.replace(b"analyticOrderAt_fun_mul", b"analyticOrderAt_mul")
+        # The 4.34 linter requests ordinary proof bindings at these two sites.
+        if mod == "TranscendenceIsDimension":
+            data = data.replace(b"haveI ", b"have ")
         yield "Unification." + mod, data
 
 
@@ -119,9 +123,9 @@ def replay(repo, nine_fourths, linked=False):
             build(root, env, mod, git(repo, "show", REV + ":lean/" + path))
         n = sum(build(root, env, mod, data) for mod, data in clocks(nine_fourths))
         n += sum(build(root, env, mod, (HERE / (mod + ".lean")).read_bytes())
-                for mod in ("PrimeJoins", "GaussianReadout", "ZeroResponse"))
-        if n != 24:
-            raise RuntimeError(f"Expected 24 named reports, got {n}")
+                for mod in ("PrimeJoins", "ClockFields", "GaussianReadout", "ZeroResponse"))
+        if n != 28:
+            raise RuntimeError(f"Expected 28 named reports, got {n}")
         print(f"Passed {len(UPSTREAM)} upstream modules and {n} axiom reports. "
               "Transcendence and RH inputs are parameters.", flush=True)
         if linked:
