@@ -10,7 +10,43 @@ The model assigns an area-based cap `A / (4 ħ G)` (`recordCap`). Jacobson's `ne
 
 ## Which oscillator property could play the role of mass?
 
-A candidate is the collective response that persists when directional imbalance vanishes. The [spectral model](../lean/mathlib/Unification/Spine/OscillatorMass.lean) assumes real reciprocal mixing and a common diagonal response for the side channels. The equations require no spatial sites or time steps. They also supply no evolution law. Interpreting the result as a physical mass needs independent evidence for the channel structure and the calibration of energy and momentum.
+A candidate is the collective response that persists when neighbouring amplitudes agree. Its interpretation as mass needs a calibration of energy and momentum. The following argument derives a minimum spectral magnitude from interactions on a network and then connects it to the earlier reduced calculation.
+
+### Before assigning directions
+
+The [network energy](../lean/mathlib/Unification/Spine/NetworkEnergy.lean) used in electrical resistance also supplies a comparison of oscillator amplitudes. Start with any finite set, symmetric nonnegative link weights $c_{ij}$, no self-loops, and $d_i=\sum_j c_{ij}$. There is no embedding, clock, wavelength, momentum or assigned rest mass. We do assume two kinds of amplitudes and a particular linear interaction. Let $f_i$ live on nodes and $z_{ij}$ on ordered links. On each occupied link the two endpoints enter with fixed gains $u,v$ and opposite signs. The return map is its weighted transpose.
+
+$$
+E z_{ij}=u f_i-v f_j,\qquad
+E d_i f_i=\sum_j c_{ij}(u z_{ij}-v z_{ji}).
+$$
+
+**Why two signs appear.** The same $f$ with $-z$ solves the equations at $-E$. This is a consequence of having only node-to-link and link-to-node terms. It pairs spectral labels. Inferring opposite physical directions or time orientations from the signs would require more input.
+
+For a mode with $A=\sum_i d_i f_i^2>0$, define the dimensionless roughness $R(f)=\sum_{ij}c_{ij}(f_i-f_j)^2/A$. It can be computed without $E$. Eliminating the links gives
+
+$$
+[E^2-(u-v)^2]d_i f_i=2uv\sum_j c_{ij}(f_i-f_j).
+$$
+
+Multiply by $f_i$, sum over nodes and use the discrete Green identity. The [checked result](../lean/mathlib/Unification/Spine/OscillatorMass.lean) is
+
+$$
+E^2=(u-v)^2+uv R(f).
+$$
+
+For $uv\ge0$ on any such network with positive total weight, the minimum visible $E^2$ is exactly $(u-v)^2$. The uniform node pattern attains it. Equal gains allow a zero minimum at arbitrarily strong coupling. A nonzero imbalance survives when all neighbours agree. The calculation excludes pure link modes and gives no gap guarantee for them.
+
+| Change to the interaction | Prediction and check |
+|---|---|
+| Hold the product fixed and change the difference | Every visible pattern can be reconstructed at the shifted nonzero label with squared value $E^2+(r-s)^2-(u-v)^2$ for $rs=uv$. For example, moving from $(1,1)$ to $(3,1/3)$ adds $64/9$ to each squared label. |
+| Hold the sum fixed | On two linked nodes the alternating pattern retains label 2 as gains go from $(1,1)$ to $(3/2,1/2)$. The minimum absolute label moves from 0 to 1. One spectral line can miss the entire change. |
+
+The relevant declarations are `NetworkMode.reflect`, `NetworkMode.spectrum`, `network_minimum`, `NetworkMode.retune` and `fixed_label`. For unequal gains `NetworkMode.toBright` constructs a mode in the reduced model below with the same label, one effective link $u-v$, and opposite diagonal entries of magnitude $\sqrt{uv R(f)}$. This gives a spectral representation. It leaves the sign of momentum and the physical identification of distance and time open. `Spine.network_resolution` uses this construction in the conditional Schwarzschild budget with $M=|u-v|$ in Planck units.
+
+Prior work includes [Bianconi's node and link Dirac equation](https://arxiv.org/abs/2106.02929) and [self-interacting network mass model](https://arxiv.org/abs/2309.07851). Here the two gains are inputs. A microscopic explanation must account for their difference, including when it vanishes. The result is finite-network mathematics. The countable reduction below concerns a separate family.
+
+### The reduced model
 
 Let $a$ be the central amplitude, $b_i$ the side amplitudes, $g_i$ the links, $x,y$ the diagonal responses and $E$ an allowed spectral label. Write
 

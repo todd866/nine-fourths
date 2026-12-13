@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **657 files**, **16,270 theorems and lemmas**, **366,728 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **658 files**, **16,280 theorems and lemmas**, **366,932 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 441 files, 12,136 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 442 files, 12,146 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (441 files, 12,136 theorems/lemmas, 273,135 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (442 files, 12,146 theorems/lemmas, 273,339 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`Alignment/Readout.lean`](../lean/mathlib/Unification/Alignment/Readout.lean) (18 theorems) — A faithful finite readout bounds distinguishable behaviour — A **faithful readout** is a map from the carrier into `Fin k` such that one-step behaviour is a function of the readout and the next readout is a...
@@ -370,7 +370,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationAssistedTransport.lean`](../lean/mathlib/Unification/RegistrationAssistedTransport.lean) (60 theorems) — Registration-Assisted Transport, Rate Turnovers, and Paid Proofreading — This module formalises five physical-chemistry and biophysics mechanisms grounded in the spine's finite-dimensional pinching...
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
-- [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
+- [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (41 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
 - [`ReversibleRoots.lean`](../lean/mathlib/Unification/ReversibleRoots.lean) (48 theorems) — Finite permutation orbits and their prime-power decomposition — For a permutation of a finite set, each orbit is a cycle and each forward-invariant subset is the union of the orbits of its states.
 - [`ReversibleSurvival.lean`](../lean/mathlib/Unification/ReversibleSurvival.lean) (16 theorems) — Recurrence and arithmetic locks — For a conservative map, the basin outside a closed target is null in a second-countable metric space with measurable opens.
@@ -427,10 +427,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
 - [`Spine/LeslieMatrix.lean`](../lean/mathlib/Unification/Spine/LeslieMatrix.lean) (21 theorems) — Companion Renewal (Leslie) Matrices and the Discrete Characteristic Equation — Pure matrix algebra and real analysis of `n × n` companion-type renewal matrices with first row `F` and subdiagonal `P`, together...
 - [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
-- [`Spine/OscillatorMass.lean`](../lean/mathlib/Unification/Spine/OscillatorMass.lean) (22 theorems) — A collective gap from reciprocal mixing — One real channel couples to a family with a common diagonal response. The two input diagonal values can be arbitrary.
+- [`Spine/NetworkEnergy.lean`](../lean/mathlib/Unification/Spine/NetworkEnergy.lean) (4 theorems) — Weighted network energy — The same symmetric network and Green identity support resistance and oscillator comparisons. The original namespace is retained.
+- [`Spine/OscillatorMass.lean`](../lean/mathlib/Unification/Spine/OscillatorMass.lean) (31 theorems) — A collective gap from reciprocal mixing — A reciprocal node and link network generates paired labels and a visible gap. A reduced model couples one real channel to a family with a common diagonal response.
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus
-- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (13 theorems) — The spine: `Chain.unification` extended by the later bridges — `Chain.unification` conjoins four bridges (no central clock, the turbulent whole, Einstein's equation from registration heat, the code layer)...
+- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (14 theorems) — The spine: `Chain.unification` extended by the later bridges — `Chain.unification` conjoins four bridges (no central clock, the turbulent whole, Einstein's equation from registration heat, the code layer)...
 - [`StateFormation/Cycles.lean`](../lean/mathlib/Unification/StateFormation/Cycles.lean) (41 theorems) — State formation: saturating extraction and the Hopf instability threshold — In the consumer–resource (Rosenzweig–MacArthur) form, a complexity reservoir `C` (the high-dimensional activity of individuals)...
 - [`StateFormation/Signature.lean`](../lean/mathlib/Unification/StateFormation/Signature.lean) (22 theorems) — State formation: critical slowing down as the operational signature — In the consumer–resource model of `Unification.StateFormation.Cycles`, as individuals holding extracting roles tighten the legible layer...
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.

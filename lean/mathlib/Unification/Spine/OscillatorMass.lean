@@ -1,3 +1,4 @@
+import Unification.Spine.NetworkEnergy
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -8,7 +9,8 @@ import Mathlib.Tactic.Ring
 /-!
 # A collective gap from reciprocal mixing
 
-One real channel couples to a family with a common diagonal response.
+A reciprocal node and link network generates paired labels and a visible gap.
+A reduced model couples one real channel to a family with a common diagonal response.
 The two input diagonal values can be arbitrary. A mode has a nonzero
 central amplitude (bright) or lies in the kernel of the coupling (dark).
 The equations are spectral constraints. No evolution variable is needed.
@@ -199,6 +201,157 @@ theorem free_pair {l r : ℝ} (hl : 0 < l) (hr : 0 < r) :
   have eq : (l+r)^2 - (l-r)^2 = 4*l*r := by ring
   exact ⟨eq,by rw [eq]; positivity⟩
 
+/-! ### A node and link model upstream of the two diagonal entries
+
+The two gains are uniform. A link compares the amplitudes at its ends.
+There are no diagonal terms, spacetime coordinates or evolution parameter.
+The gap is for node-visible modes. Pure link modes are excluded. -/
+
+open Unification.ResistanceWhole
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {N : ElectricNetwork V} {u v : ℝ} {f : V → ℝ} {z : V → V → ℝ}
+
+def degree (N : ElectricNetwork V) (i : V) := ∑ j, N.cond i j
+
+def weight (N : ElectricNetwork V) (f : V → ℝ) := ∑ i, f i * (degree N i * f i)
+
+/-- Paired node and ordered-link amplitudes. Values on absent links drop out.
+    The node response is the weighted transpose of the link comparison. -/
+structure NetworkMode (N : ElectricNetwork V) (u v E : ℝ)
+    (f : V → ℝ) (z : V → V → ℝ) : Prop where
+  visible : 0 < weight N f
+  node : ∀ i, E * (degree N i * f i) =
+    ∑ j, N.cond i j * (u*z i j - v*z j i)
+  link : ∀ i j, N.cond i j * (E*z i j) = N.cond i j * (u*f i - v*f j)
+
+/-- Sign reversal on links pairs the labels, without a momentum assumption. -/
+theorem NetworkMode.reflect (h : NetworkMode N u v E f z) :
+    NetworkMode N u v (-E) f (fun i j => -z i j) := by
+  refine ⟨h.visible,fun i => ?_,fun i j => by simpa using h.link i j⟩
+  rw [neg_mul, h.node, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- Elimination at each node leaves a constant term and a graph Laplacian. -/
+theorem NetworkMode.eliminate (h : NetworkMode N u v E f z) (i : V) :
+    (E^2-(u-v)^2) * (degree N i * f i) = 2*u*v*N.laplacian f i := by
+  rw [sub_mul, pow_two E, mul_assoc E E, h.node]
+  unfold degree ElectricNetwork.laplacian
+  rw [Finset.sum_mul, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
+      Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  have rev := h.link j i
+  rw [N.cond_symm j i] at rev
+  linarith only [congrArg (fun t => u*t) (h.link i j),congrArg (fun t => v*t) rev]
+
+/-- Network roughness uses only measured node amplitudes and edge weights. -/
+def roughness (N : ElectricNetwork V) (f : V → ℝ) :=
+  2 * N.dirichletEnergy f / weight N f
+
+/-- The two gains fix the offset and the coefficient of graph roughness. -/
+theorem NetworkMode.spectrum (h : NetworkMode N u v E f z) :
+    E^2 - (u*v) * roughness N f = (u-v)^2 := by
+  have eq : (E^2-(u-v)^2) * weight N f = 2*u*v*N.dirichletEnergy f := by
+    rw [N.dirichletEnergy_eq_quadForm]
+    unfold weight
+    rw [Finset.mul_sum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    linarith only [congrArg (fun t => f i * t) (h.eliminate i)]
+  unfold roughness
+  rw [← mul_div_assoc, sub_eq_iff_eq_add]
+  have he : u*v*(2*N.dirichletEnergy f) / weight N f = E^2 - (u-v)^2 :=
+    (div_eq_iff h.visible.ne').mpr (by linarith only [eq])
+  rw [he]
+  ring
+
+/-- The uniform mode attains the bound on any graph of positive total weight. -/
+theorem uniform (hw : 0 < weight N (fun _ => 1)) (u v : ℝ) :
+    NetworkMode N u v (u-v) (fun _ => 1) (fun _ _ => 1) := by
+  refine ⟨hw,fun i => ?_,fun i j => by ring⟩
+  simp only [degree, mul_one, ← Finset.sum_mul]
+  ring
+
+theorem network_minimum (hw : 0 < weight N (fun _ => 1)) (huv : 0 ≤ u*v) :
+    IsLeast {r : ℝ | ∃ E f z, NetworkMode N u v E f z ∧ r = E^2} ((u-v)^2) := by
+  refine ⟨⟨_,_,_,uniform hw u v,rfl⟩,?_⟩
+  rintro _ ⟨e,a,b,h,rfl⟩
+  have hr : 0 ≤ roughness N a :=
+    div_nonneg (mul_nonneg (by norm_num) (N.dirichletEnergy_nonneg a)) h.visible.le
+  linarith only [h.spectrum,mul_nonneg huv hr]
+
+/-- On a visible mode, compare the spectral label with the earlier
+    one-link bright model. This is an equality of accessible labels,
+    not an identification of wave functions or of a spatial direction. -/
+theorem NetworkMode.toBright (h : NetworkMode N u v E f z)
+    (huv : 0 ≤ u*v) (hne : u ≠ v) :
+    BrightAt (fun _ : Unit => u-v) (Real.sqrt (u*v*roughness N f))
+      (-Real.sqrt (u*v*roughness N f)) E := by
+  have hp : 0 ≤ u*v*roughness N f :=
+    mul_nonneg huv (div_nonneg (mul_nonneg (by norm_num)
+      (N.dirichletEnergy_nonneg f)) h.visible.le)
+  have one : HasSum (fun _ : Unit => (u-v)^2) ((u-v)^2) := by simp
+  exact ⟨_,_,realize one (sq_pos_of_ne_zero (sub_ne_zero.mpr hne))
+    (by linarith only [h.spectrum,Real.sq_sqrt hp])⟩
+
+
+/-- Holding the product of the gains fixed shifts every visible squared
+    label by the same amount. The old node pattern is realised again.
+    At zero target label the displayed link reconstruction is undefined. -/
+theorem NetworkMode.retune (h : NetworkMode N u v E f z) {r s L : ℝ}
+    (hp : r*s = u*v) (shift : L^2-(r-s)^2 = E^2-(u-v)^2) (hl : L ≠ 0) :
+    NetworkMode N r s L f (fun i j => (r*f i - s*f j)/L) := by
+  refine ⟨h.visible,fun i => ?_,fun i j => by rw [mul_div_cancel₀ _ hl]⟩
+  apply mul_left_cancel₀ hl
+  rw [← mul_assoc, ← pow_two, Finset.mul_sum]
+  have eq : (L^2-(r-s)^2)*(degree N i*f i) = 2*r*s*N.laplacian f i := by
+    rw [shift, h.eliminate, mul_assoc (2:ℝ) r, hp, ← mul_assoc]
+  rw [sub_mul,sub_eq_iff_eq_add] at eq
+  rw [eq]
+  unfold degree ElectricNetwork.laplacian
+  rw [Finset.sum_mul,Finset.mul_sum,Finset.mul_sum,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
+  field_simp
+  ring
+
+/-- A pattern alternating across all occupied links sees only the sum.
+    Measuring this label alone cannot detect the imbalance. -/
+theorem alternating (hw : 0 < weight N f)
+    (flip : ∀ i j, N.cond i j ≠ 0 → f j = -f i) (u v : ℝ) :
+    NetworkMode N u v (u+v) f (fun i _ => f i) := by
+  refine ⟨hw,fun i => ?_,fun i j => ?_⟩
+  · unfold degree
+    rw [Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    by_cases hz : N.cond i j = 0
+    · simp [hz]
+    rw [flip i j hz]
+    ring
+  · by_cases hz : N.cond i j = 0
+    · simp [hz]
+    rw [flip i j hz]
+    ring
+
+/-- A visible label of two, even as the minimum changes from zero
+    to one, on the same two nodes and the same pattern. -/
+theorem fixed_label :
+    ∃ (G : ElectricNetwork Bool) (a : Bool → ℝ) (b : Bool → Bool → ℝ),
+      0 < weight G (fun _ => 1) ∧ NetworkMode G 1 1 2 a b ∧
+      NetworkMode G (3/2) (1/2) 2 a b := by
+  let G : ElectricNetwork Bool :=
+    ⟨fun i j => if i = j then 0 else 1,
+      fun i j => by simp [eq_comm],
+      fun i j => by split <;> norm_num,fun i => by simp⟩
+  let a : Bool → ℝ := fun i => if i then 1 else -1
+  have hw : 0 < weight G a := by norm_num [weight,degree,G,a]
+  have ht : ∀ i j, G.cond i j ≠ 0 → a j = -a i := by
+    intro i j
+    cases i <;> cases j <;> norm_num [G,a]
+  refine ⟨G,a,fun i _ => a i,by norm_num [weight,degree,G],?_,?_⟩
+  · convert alternating hw ht 1 1 using 1; norm_num
+  · convert alternating hw ht (3/2) (1/2) using 1; norm_num
+
 /-! ### Optional independent records
 A squared overlap lies in [0,1]. Independent writes and invariance
 under splitting a strength into two contributions motivate multiplication.
@@ -333,6 +486,15 @@ end Unification.OscillatorMass
 #print axioms Unification.OscillatorMass.cut_test
 #print axioms Unification.OscillatorMass.parallel_control
 #print axioms Unification.OscillatorMass.free_pair
+#print axioms Unification.OscillatorMass.NetworkMode.reflect
+#print axioms Unification.OscillatorMass.NetworkMode.eliminate
+#print axioms Unification.OscillatorMass.NetworkMode.spectrum
+#print axioms Unification.OscillatorMass.uniform
+#print axioms Unification.OscillatorMass.network_minimum
+#print axioms Unification.OscillatorMass.NetworkMode.toBright
+#print axioms Unification.OscillatorMass.NetworkMode.retune
+#print axioms Unification.OscillatorMass.alternating
+#print axioms Unification.OscillatorMass.fixed_label
 #print axioms Unification.OscillatorMass.no_threshold
 #print axioms Unification.OscillatorMass.Law.positive
 #print axioms Unification.OscillatorMass.additive_linear

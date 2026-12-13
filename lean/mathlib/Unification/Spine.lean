@@ -91,6 +91,24 @@ theorem oscillator_resolution {ι Cell : Type*} {flow : Hinge.Flow Cell}
   (Hinge.record_card_ge_re_nine_fourths flow.scaling.toKolmogorovScaling flow.record resolves).trans
     (PhysicsSpine.oscillator_budget power mode ha hM calibration reg flow.record temp budget)
 
+/-- With the above physical calibration, a network with unequal
+    endpoint gains must supply enough imbalance to resolve the flow.
+    There is no premise here identifying a signed spatial momentum. -/
+theorem network_resolution {V Cell : Type*} [Fintype V] [DecidableEq V]
+    {flow : Hinge.Flow Cell} {N : ResistanceWhole.ElectricNetwork V}
+    {u v E : ℝ} {f : V → ℝ} {z : V → V → ℝ}
+    (resolves : flow.scaling.recordCells ≤ (flow.record.card : ℝ))
+    (net : OscillatorMass.NetworkMode N u v E f z) (huv : 0 ≤ u*v) (hne : u ≠ v)
+    (reg : Registration.Registrar Cell) (temp : reg.kT = 1 / (8 * Real.pi * |u-v|))
+    (budget : reg.recordHeat flow.record ≤ |u-v| / 2) :
+    flow.scaling.Re ^ ((9 : ℝ) / 4) ≤ 4 * Real.pi * (u-v)^2 / Real.log 2 := by
+  obtain ⟨a,b,h,ha⟩ := net.toBright huv hne
+  have power : HasSum (fun _ : Unit => (u-v)^2) ((u-v)^2) := by simp
+  apply oscillator_resolution (flow := flow) resolves power h ha
+    (abs_pos.mpr (sub_ne_zero.mpr hne)) _ reg temp budget
+  rw [sq_abs]
+  linarith only [h.product ha power]
+
 /-- **Turbulent record against a rotating, charged horizon.** Extending
 `turbulent_record_exceeds_horizon` from Schwarzschild to subextremal Kerr–Newman (`a² + q² < m²`):
 once `Re^(9/4)` exceeds `KerrNewman.knBits`, any registrar at the Kerr–Newman Hawking temperature
@@ -481,6 +499,7 @@ alias spine_of_coherent := spine_of_coherent_bundle
 
 end Unification.Spine
 
+#print axioms Unification.Spine.network_resolution
 #print axioms Unification.Spine.oscillator_resolution
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
 #print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
