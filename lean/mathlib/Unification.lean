@@ -180,6 +180,8 @@ import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
+import Unification.MeanDimensionCoords
+import Unification.MeanDimensionFamilies
 import Unification.MeanDimensionFlow
 import Unification.MeanDimensionMaps
 import Unification.MeasuredSpacetime
