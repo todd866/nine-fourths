@@ -9,7 +9,7 @@ lake build
 files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean Games.lean)
 while IFS= read -r -d '' file; do
   files+=("$file")
-done < <(find Whole Unification Speculative NeuroImaging Games -name '*.lean' -print0)
+done < <(find Whole Unification Speculative NeuroImaging Games Vendor/Harfe -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
@@ -121,9 +121,11 @@ whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
 # in the declaring module also permits auditing private lemmas. Existing source
 # audits are checked by Lake above. Replacing them here avoids duplicate commands,
 # fills gaps in source audit blocks and excludes audits of definitions from the count.
-def audit_tier(tier):
+def audit_tier(tier, *, root_module=True):
     audited = set()
-    for path in [Path(f"{tier}.lean"), *sorted(Path(tier).rglob("*.lean"))]:
+    paths = [Path(f"{tier}.lean")] if root_module else []
+    paths.extend(sorted(Path(tier).rglob("*.lean")))
+    for path in paths:
         source = path.read_text()
         uncommented = without_comments(source)
         declarations = set(source_theorems(uncommented))
@@ -142,6 +144,7 @@ unification = audit_tier("Unification")
 speculative = audit_tier("Speculative")
 neuroimaging = audit_tier("NeuroImaging")
 games = audit_tier("Games")
+cubical = audit_tier("Vendor/Harfe", root_module=False)
 
 if not whole:
     sys.exit("Expected nonempty theorem coverage for Whole")
@@ -150,5 +153,6 @@ print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorem
 print(f"unification audit: {len(unification)} unique theorems use only {allowed_label}")
 print(f"speculative audit: {len(speculative)} unique theorems use only {allowed_label}")
 print(f"neuroimaging audit: {len(neuroimaging)} unique theorems use only {allowed_label}")
+print(f"cubical audit: {len(cubical)} unique theorems use only {allowed_label}")
 print(f"games audit: {len(games)} unique theorems use only {allowed_label}")
 PYTHON

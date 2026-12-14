@@ -59,6 +59,12 @@ Below the mean dimension, at least one complete history of readings is
 compatible with uncountably many initial states. The same proof entry
 now checks that each fixed prime orbit has mean dimension zero.
 
+[Reversible prime transport](docs/PRIME_TRANSPORT.md) keeps the same
+magnitude at every coordinate while shifting independently prescribed
+phases. Its mean dimension is exactly the number of real channels per
+tick. The complete record determines the state, but even an exact past
+can leave a later reading anywhere between zero and one.
+
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
@@ -135,7 +141,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-875 Lean files, 18,126 theorems and lemmas, 401,915 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 654 files / 13,942; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
+891 Lean files, 18,259 theorems and lemmas, 405,689 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 668 files / 14,012; `Speculative/`: 3 files / 32; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
 <!-- /stats -->
 
 ```sh

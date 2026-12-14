@@ -2,16 +2,16 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **875 files**, **18,126 theorems and lemmas**, **401,915 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **891 files**, **18,259 theorems and lemmas**, **405,689 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 654 files, 13,942 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 668 files, 14,012 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
-- [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
+- [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 556 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 98 files, 2,271 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (654 files, 13,942 theorems/lemmas, 306,782 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (668 files, 14,012 theorems/lemmas, 307,957 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -106,6 +106,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — Aggregates the twelve audited Lean 4 + Mathlib modules accompanying the paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
+- [`BlockSampling.lean`](../lean/mathlib/Unification/BlockSampling.lean) (4 theorems) — Packing consecutive ticks into a single observation — Block j reads the ticks from j k through j k + k − 1. Within each block the d channels of one tick occupy consecutive positions.
 - [`BlowupOctaves.lean`](../lean/mathlib/Unification/BlowupOctaves.lean) (42 theorems) — Blow-Up Octaves and Registration-Clock Dichotomy — This module isolates the minimal PDE input needed for the registration-clock analysis of a finite-time blow-up.
 - [`BoxForm.lean`](../lean/mathlib/Unification/BoxForm.lean) (29 theorems) — The Box Isoperimetric Form `S² / (16 V)` and Dimensional Record Counts — This module formalizes the closed geometric form of OpenAI's exact rectangular matrix-multiplication exponent and compares its `d`-cube...
 - [`BoxVsSphereBudget.lean`](../lean/mathlib/Unification/BoxVsSphereBudget.lean) (8 theorems) — Equal-volume cube and sphere record budgets — The three-dimensional Euclidean record uses the usual cube and ball volume formulas.
@@ -198,11 +199,15 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CriticalClockSectors.lean`](../lean/mathlib/Unification/CriticalClockSectors.lean) (15 theorems) — A dyadic sector measurement at the Bost–Connes critical point — Write `Pₖ = μ_(2^k) μ_(2^k)^*` for the projection onto multiples of `2^k`.
 - [`CrossDomainInterlock.lean`](../lean/mathlib/Unification/CrossDomainInterlock.lean) (9 theorems) — Cross-domain conjunction bundles, premise countermodels, and standalone cosmology comparisons — **Conjunction-bundle notice:** The three top-level theorems in Part 1...
 - [`CubeConcentration.lean`](../lean/mathlib/Unification/CubeConcentration.lean) (6 theorems) — The fourth moment of a low-degree function
+- [`CubeCover.lean`](../lean/mathlib/Unification/CubeCover.lean) (4 theorems) — The finite cube covering inequality — Choose one member of a small open cover around each vertex of a fine grid.
+- [`CubeDynamics.lean`](../lean/mathlib/Unification/CubeDynamics.lean) (3 theorems) — Reversible shifts and changes of coordinates — The cubical shift has a continuous inverse.
+- [`CubeForecast.lean`](../lean/mathlib/Unification/CubeForecast.lean) (2 theorems) — Forecast ambiguity on the full two-sided cube shift — A complete past can be continued by any prescribed future.
 - [`CubeFourier.lean`](../lean/mathlib/Unification/CubeFourier.lean) (44 theorems) — Basic properties of `E` and `T`
 - [`CubeHoeffding.lean`](../lean/mathlib/Unification/CubeHoeffding.lean) (8 theorems) — Tail bounds on a binary cube — For independent uniform signs `x_i`, let `Z = Σ_i b_i x_i`. If `σ² = Σ_i b_i² > 0` and `t ≥ 0`, then `P(Z ≥ t) ≤ exp(-t² / (2σ²))` (`hoeffding`).
 - [`CubeHypercontractive.lean`](../lean/mathlib/Unification/CubeHypercontractive.lean) (37 theorems) — Cauchy–Schwarz, Hölder and Minkowski for `E` (polynomial forms)
 - [`CubeInduction.lean`](../lean/mathlib/Unification/CubeInduction.lean) (12 theorems) — Splitting off one coordinate
 - [`CubeMcDiarmid.lean`](../lean/mathlib/Unification/CubeMcDiarmid.lean) (12 theorems) — Two-point bound and the induction step
+- [`CubeRate.lean`](../lean/mathlib/Unification/CubeRate.lean) (5 theorems) — From finite cubes to the exact rate of the cubical shift — The finite cube covering inequality enters as an explicit premise. Uniform continuity of the coordinate at zero gives one resolution for every horizon.
 - [`CubeRecord.lean`](../lean/mathlib/Unification/CubeRecord.lean) (3 theorems) — The two-sided cubical shift — A point is a sequence of d-dimensional unit cubes indexed by the integers. Reading each coordinate as a real number preserves the entire sequence.
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
@@ -240,6 +245,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`EntanglementSharedStructure.lean`](../lean/mathlib/Unification/EntanglementSharedStructure.lean) (76 theorems) — Entanglement as Shared High-Dimensional Structure (Cut-Relativity, Registration Fragility, and Goldilocks Coupling) — Formalizes entanglement as shared high-dimensional structure: - Whether a fixed state is...
 - [`EntropyCertificate.lean`](../lean/mathlib/Unification/EntropyCertificate.lean) (33 theorems) — The integer certificate for the conditional converse — A step of a dynamics is recorded as a table of natural-number masses `n a z`: `a` is a finite past word, `z` the next joint label, `n a z` the mass of the...
 - [`EntropyCertificateFeedback.lean`](../lean/mathlib/Unification/EntropyCertificateFeedback.lean) (4 theorems) — Conditional entropy of a count table — Normalization requires positive total mass. For `u > 0`, joint entropy minus row entropy is at least `(r : ℝ) / u` bits exactly when the integer certificate holds.
+- [`EquicontinuousFactor.lean`](../lean/mathlib/Unification/EquicontinuousFactor.lean) (2 theorems) — Equicontinuity passes to a compact factor — View each forward trajectory as a single point in the space of sequences with the uniformity of uniform convergence.
+- [`EquicontinuousRate.lean`](../lean/mathlib/Unification/EquicontinuousRate.lean) (6 theorems) — Separation forced by nonzero mean dimension — Uniform control of all future distances by initial distance gives a single admissible cover at each scale, independent of the time horizon.
 - [`EquilibriumClockSymmetry.lean`](../lean/mathlib/Unification/EquilibriumClockSymmetry.lean) (5 theorems) — What energy alone can select in a degenerate block — On one finite eigenspace the Hamiltonian and its Gibbs density are scalar.
 - [`ErasureIntoGeometry.lean`](../lean/mathlib/Unification/ErasureIntoGeometry.lean) (32 theorems) — Erasure Into Geometry: Cut Information Flow Into Horizon Area — This module formalizes how logical erasure at a finite cut is written into horizon geometry: information erased by a finite cut does not...
 - [`EvaporationExponent.lean`](../lean/mathlib/Unification/EvaporationExponent.lean) (19 theorems) — Evaporation exponents and entropy–lifetime scaling — Given the Schwarzschild–Tangherlini mass–entropy law and the blackbody mass-loss law, the lifetime follows from the ODE.
@@ -522,8 +529,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Premises.lean`](../lean/mathlib/Unification/Premises.lean) (19 theorems) — Capacity-forced registration — A write here is the loss of a distinction in the retained record. The thermal claim uses the uniform history ensemble and the second-law field of `Coherence.EncodingProcess`.
 - [`PrimeBalance.lean`](../lean/mathlib/Unification/PrimeBalance.lean) (6 theorems) — Finite prime divisibility, real size, and square-root balance — On the rationals the ordinary absolute value compensates exactly for the product of the normalized finite-place absolute values.
 - [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (65 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
+- [`PrimeCarrier.lean`](../lean/mathlib/Unification/PrimeCarrier.lean) (9 theorems) — A compact family in the same prime Hilbert space — A d-channel bilateral sequence supplies one quarter-circle phase for each prime.
 - [`PrimeClockGap.lean`](../lean/mathlib/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
+- [`PrimeForecast.lean`](../lean/mathlib/Unification/PrimeForecast.lean) (6 theorems) — Forecast ambiguity for the prime transport detector — On the prescribed transport carrier, the chart gives exactly the two-sided history of the detector.
 - [`PrimeGasControl.lean`](../lean/mathlib/Unification/PrimeGasControl.lean) (19 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
+- [`PrimeGauge.lean`](../lean/mathlib/Unification/PrimeGauge.lean) (4 theorems) — A phase convention along each line of prime coordinates — Choose a bijection between integer sites with d channels and the primes. This indexing is auxiliary.
 - [`PrimeMeanDimension.lean`](../lean/mathlib/Unification/PrimeMeanDimension.lean) (5 theorems) — Mean dimension of the fixed prime orbit — The ambient space can have infinitely many independent modes. For a single fixed preparation, the evolution on the norm-closed hull is an isometry on a compact space.
 - [`PrimeOrbitReadout.lean`](../lean/mathlib/Unification/PrimeOrbitReadout.lean) (8 theorems) — Prime powers as phases in a windowed trace — The parameter t modulates an orbit-length window. This computation does not identify it with external time or assume a Hamiltonian.
 - [`PrimeOrbitStates.lean`](../lean/mathlib/Unification/PrimeOrbitStates.lean) (27 theorems) — Fixed Hilbert states for prime-power weights — Use the positive-frequency part, indexed by n = p^m. Other integers have weight zero. The spectral parameter rotates mode n at log n. The zero coordinate is inert.
@@ -531,8 +541,12 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimePhaseCycles.lean`](../lean/mathlib/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
 - [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (43 theorems) — Rational rank of integer logarithms — The logarithms of the integers in `[2,N]` span a rational vector space of dimension `π(N)`. The logarithms of the primes at most `N` form a basis.
+- [`PrimeSamplingRate.lean`](../lean/mathlib/Unification/PrimeSamplingRate.lean) (6 theorems) — The exact channel threshold for the prime transport model — One block contains k successive ticks of the d-channel detector. At k d real coordinates per block its full two-sided history recovers the state.
+- [`PrimeSphere.lean`](../lean/mathlib/Unification/PrimeSphere.lean) (6 theorems) — Fixed coordinate magnitudes and continuous phase encoding — The coordinate magnitudes of a single Hilbert state supply a uniform summable bound for squared distances between all its rephasings.
 - [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (20 theorems) — Prime ticks — For positive `n`, each prime power `p^k` dividing `n`, with `k ≥ 1`, contributes `log p` to the divisor sum `delivered n = log n`.
 - [`PrimeTorusBridges.lean`](../lean/mathlib/Unification/PrimeTorusBridges.lean) (29 theorems) — Prime clocks and the torus library — The prime clocks of `NestedTorus` and `PrimePeriodClocks` meet a vendored torus library: non-resonance, the lock lattice, almost periodic return and the 2-adic solenoid.
+- [`PrimeTransport.lean`](../lean/mathlib/Unification/PrimeTransport.lean) (10 theorems) — Reversible phase transport with a prescribed positive rate — Send the normalised phase at the next site through the log-prime rotation at the receiving site. The gauge turns this rule into a bilateral shift.
+- [`PrimeTransportSpine.lean`](../lean/mathlib/Unification/PrimeTransportSpine.lean) (3 theorems) — The same Hilbert amplitudes with two different phase laws — A continuous autonomous observation of a fixed compact free orbit cannot realise the transport system.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
 - [`ProductMcDiarmid.lean`](../lean/mathlib/Unification/ProductMcDiarmid.lean) (17 theorems) — Finite products of probability spaces — If `F` is measurable and changing coordinate `i` alone moves it by at most `cᵢ`, then `P(|F − E F| ≥ k √S) ≤ 2 exp(−2k²)` for `S = Σ cᵢ² > 0` and `k ≥ 0`.
@@ -742,8 +756,10 @@ Interface modules linking to external developments. (3 files, 8 theorems/lemmas,
 
 ## Vendored libraries (`lean/mathlib/Vendor`)
 
-Vendored upstream formalizations used by the main library. (13 files, 435 theorems/lemmas, 8,337 lines.)
+Vendored upstream formalizations used by the main library. (15 files, 498 theorems/lemmas, 10,936 lines.)
 
+- [`Harfe/CubicalPrep.lean`](../lean/mathlib/Vendor/Harfe/CubicalPrep.lean) (46 theorems) — Decidability — The predicates above are `def`s, so instance search does not unfold them, and every one of them quantifies only over finite types.
+- [`Harfe/CubicalSperner.lean`](../lean/mathlib/Vendor/Harfe/CubicalSperner.lean) (17 theorems) — Support module.
 - [`PaperLib/LatticeWalk/Basic.lean`](../lean/mathlib/Vendor/PaperLib/LatticeWalk/Basic.lean) (26 theorems) — Elementary Lattice-Walk Primitives on `ℤᵈ` — Minimal pure-Mathlib definitions ported from `PaperLib` (`IntLattice`, `LatticeWalk.Basic`, `LatticeWalk.GreenAsymptotics`, `LatticeWalk.EdgeworthExpansion`)...
 - [`PaperLib/LatticeWalk/LocalCLT.lean`](../lean/mathlib/Vendor/PaperLib/LatticeWalk/LocalCLT.lean) (40 theorems) — Discrete-Time Local Central Limit Theorem on `ℤᵈ` — We prove Lawler's discrete-time local central limit theorem for the `d`-dimensional simple symmetric random walk `latticeWalk d` on `Fin d → ℤ` for all...
 - [`PaperLib/LatticeWalk/PolyaDimension.lean`](../lean/mathlib/Vendor/PaperLib/LatticeWalk/PolyaDimension.lean) (13 theorems) — Pólya's Dimension Theorem and Even-Step Local-CLT Return Bounds on `ℤᵈ` — From Lawler's discrete-time local central limit theorem on `ℤᵈ`...
