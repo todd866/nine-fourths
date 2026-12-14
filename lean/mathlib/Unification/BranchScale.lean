@@ -15,46 +15,23 @@ import Unification.OmegaBridge
 import Unification.TripodRecord
 
 /-!
-# Branching Scale: Locally Flat Records (`ratio → 2`) vs. Large-Scale Branching Wholes (`ratio → 9/4`)
+# Scale-dependent three-site pricing and its endpoint ratios
 
-## Mandatory Framing: Whole → Record
+The scalar profile `hypEquilateralInsize L R` lies strictly between zero and both `L / 2`
+and `2 * R * arsinh (1 / 2)` for positive `L, R`. Its normalization `hypFlatness x`,
+where `x = L / R`, decreases strictly from the limiting value `1` at zero to `0` at infinity.
 
-This module follows the **whole → record** framing:
+A `ScalePricingLaw` interpolates between the equilateral flat and tripod prices. Its
+profile assumptions imply that the cost ratio is nondecreasing in `L / R`, with limits
+`2` and `9/4`. The explicit profile `hypFlatness` gives strict increase. The modeled heat
+costs in `ThreeWayRecord` have the same ratio at a common alphabet size `q ≥ 2`. At
+`q = 1` both logarithmic heat terms vanish. The separate power bound compares alphabets
+of sizes `n ≥ 2` and `q ≥ 2`.
 
-1. **High-dimensional geometry as branching geometry.** From a local point many
-   directions branch out, forming the high-dimensional whole; yet locally there is a
-   low-dimensional locally flat 3D present and 4D before-and-after neighbourhood (the record),
-   while further away it branches into the high-dimensional whole.
-2. **Never explain via Navier–Stokes.** No fluid-mechanics scaling is used as an upstream
-   mechanism here.
-3. **Strict epistemic separation:**
-   - **Proved pure geometry (Section 1):** exact hyperbolic equilateral triangle insize
-     `hypEquilateralInsize L R = 2 * R * arsinh ((1/2) * tanh (L / (2 * R)))` in curvature
-     `-1 / R²`, its small-scale Euclidean limit `insize / (L/2) → 1`, its large-scale Gromov
-     `δ`-thin ceiling `insize → R * log ((3 + √5) / 2)`, and strict monotonicity of the
-     dimensionless flatness fraction `hypFlatness (L / R) ∈ (0, 1)`.
-   - **Proved endpoints + named interpolation hypothesis (Section 2):** the two proved equilateral
-     pricing endpoints from `TripodRecord` / `OmegaBridge` (`equilateralFlatGeom` with ratio `2`,
-     and `equilateralTripodGeom` with `sharedRate = dStar (L/2, L/2, L/2) = (4/3) * L` and ratio
-     `9/4`), together with an explicit named hypothesis `ScalePricingLaw` for the scale-dependent
-     interpolation between them (since OpenAI's 24 Nov 2026 preprints prove `D = per / 2` on flats
-     and `D = D_*` on the extremal tripod, plus the universal sandwich `D_* ≤ D ≤ per / 2`, but do
-     *not* prove a closed formula for `D(L, R)` in a general curved CAT(0) space). Includes the
-     canonical hyperbolic-insize instance `hyperbolicInsizeLaw` and full monotonicity + endpoint
-     theorems.
-   - **Record reading — CONJECTURE (Section 3):** quantitative near-scale (`L ≪ R`, flat record
-     regime, ratio near `2`) vs. far-scale (`L ≫ R`, branching whole regime, ratio near `9/4`)
-     theorems and Landauer-coupled `ThreeWayRecord` surplus decomposition (`9/4 - 2 = 1/4`).
-   - **Discharging `WholeBranchingSpectralBridge` & spine audit (Section 4):** defines
-     `LargeScaleBranchingDischarge` isolating exactly what discharges
-     `TripodRecord.WholeBranchingSpectralBridge` (CAT(0) spectral embedding over `ℂ`, large-scale
-     `δ`-hyperbolicity / `ℝ`-tree asymptotic cone, and asymptotic tripod contact `D = D_*`), proves
-     the reduction `discharge_wholeBranchingSpectralBridge`, and audits honestly what the existing
-     spine modules (`EntanglementSharedStructure`, `MeasurementAsErasure`, `Metatime`) supply and
-     why they do *not* yet discharge the bridge.
-
-All theorems are kernel-checked without proof shortcuts and depend only on the
-standard three Lean foundations `[propext, Classical.choice, Quot.sound]`.
+For general positive arm lengths, a family with linearly scaled pairwise distances and an
+assumed normalized-rate limit at `dStar` gives the corresponding tripod cost-ratio limit.
+This constructs an abstract `WholeBranchingSpectralBridge`. The final theorem collects
+separate results on cut-relative ranks, pinching, heat, clocks, and additive cut pricing.
 -/
 
 namespace Unification.BranchScale
@@ -65,7 +42,7 @@ open Unification.TripodRecord
 
 noncomputable section
 
-/-! ## Section 1: Hyperbolic Equilateral Insize & Flatness Fraction (Pure Geometry) -/
+/-! ## Scalar insize and its normalized profile -/
 
 section HyperbolicInsize
 
@@ -150,13 +127,7 @@ theorem tendsto_tanh_atTop : Tendsto Real.tanh atTop (nhds 1) := by
       atTop (nhds ((1 - 0) / (1 + 0))) := hnum.div hden (by norm_num)
   simpa using hq
 
-/-- **Hyperbolic equilateral triangle insize** in `ℍ²_R` (constant sectional curvature `-1 / R²`,
-`R > 0`) for side length `L`:
-`insize(L, R) = 2 * R * arsinh ((1 / 2) * tanh (L / (2 * R)))`.
-
-Derived from the hyperbolic law of cosines on the equilateral triangle of side `L` and the
-subtriangle formed by a vertex and the two adjacent midpoints (internal points):
-`cosh (insize / R) = 3/2 - 1 / (2 cosh² (L / (2 R))) = 1 + (1/2) tanh² (L / (2 R))`. -/
+/-- Scalar insize profile at side length `L` and scale `R`. -/
 def hypEquilateralInsize (L R : ℝ) : ℝ :=
   2 * R * Real.arsinh ((1 / 2) * Real.tanh (L / (2 * R)))
 
@@ -178,8 +149,7 @@ theorem hypFlatness_eq_insize_div_half {L R : ℝ} (hL : 0 < L) (hR : 0 < R) :
   field_simp [hL.ne', hR.ne']
   ring
 
-/-- Exact hyperbolic law-of-cosines identity for `hypEquilateralInsize L R`:
-`cosh (insize(L, R) / R) = 1 + (1/2) tanh² (L / (2 R)) = 3/2 - 1 / (2 cosh² (L / (2 R)))`. -/
+/-- Two expressions for the hyperbolic cosine of the scalar profile divided by `R > 0`. -/
 theorem hypEquilateralInsize_cosh_eq {L R : ℝ} (hR : 0 < R) :
     Real.cosh (hypEquilateralInsize L R / R) =
       1 + (1 / 2) * (Real.tanh (L / (2 * R))) ^ 2 ∧
@@ -205,8 +175,7 @@ theorem hypEquilateralInsize_cosh_eq {L R : ℝ} (hR : 0 < R) :
   field_simp [(Real.cosh_pos u).ne']
   linarith
 
-/-- Exact ideal-triangle insize constant in `ℍ²`:
-`2 * arsinh (1 / 2) = log ((3 + √5) / 2)`. -/
+/-- Logarithmic form of the limiting constant. -/
 theorem two_mul_arsinh_half_eq_log :
     2 * Real.arsinh (1 / 2) = Real.log ((3 + Real.sqrt 5) / 2) := by
   rw [Real.arsinh]
@@ -304,10 +273,8 @@ theorem hypInsizeCore_concavity_bounds {u : ℝ} (hu : 0 < u) :
     linarith
   · exact (div_lt_one hu).mp hlt2
 
-/-- **Strict bounds on the hyperbolic equilateral insize:** for all `L > 0, R > 0`,
-`0 < hypEquilateralInsize L R`, `hypEquilateralInsize L R < L / 2` (strictly thinner than
-Euclidean), and `hypEquilateralInsize L R < 2 * R * arsinh (1 / 2)` (uniform Gromov `δ`-thin
-ceiling independent of `L`). -/
+/-- For positive `L, R`, the insize profile lies strictly between zero and each of
+`L / 2` and `2 * R * arsinh (1 / 2)`. -/
 theorem hypEquilateralInsize_bounds {L R : ℝ} (hL : 0 < L) (hR : 0 < R) :
     0 < hypEquilateralInsize L R ∧
     hypEquilateralInsize L R < L / 2 ∧
@@ -341,9 +308,7 @@ theorem hypFlatness_mem_Ioo {x : ℝ} (hx : 0 < x) :
   rw [heq]
   exact ⟨div_pos h1.1 (by linarith), (div_lt_one (by linarith)).mpr h1.2.1⟩
 
-/-- **Strict monotonicity of the hyperbolic flatness fraction:** `hypFlatness` is strictly
-decreasing on `(0, ∞)` (larger `L / R` makes an equilateral triangle strictly closer to a metric
-tripod). -/
+/-- The normalized insize profile is strictly decreasing on positive scales. -/
 theorem hypFlatness_strictAntiOn : StrictAntiOn hypFlatness (Set.Ioi 0) := by
   have hg : StrictAntiOn (fun u : ℝ => hypInsizeCore u / u) (Set.Ioi 0) := by
     apply strictAntiOn_of_deriv_neg (convex_Ioi 0)
@@ -368,7 +333,7 @@ theorem hypFlatness_strictAntiOn : StrictAntiOn hypFlatness (Set.Ioi 0) := by
   exact hg (Set.mem_Ioi.mpr (half_pos (Set.mem_Ioi.mp ha)))
     (Set.mem_Ioi.mpr (half_pos (Set.mem_Ioi.mp hb))) (by linarith)
 
-/-- **Small-scale Euclidean limit (`x = L / R → 0+`):** `hypFlatness x → 1`. -/
+/-- The normalized insize profile tends to one as `x → 0+`. -/
 theorem tendsto_hypFlatness_zero :
     Tendsto hypFlatness (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) := by
   have hslope : Tendsto (fun u : ℝ => hypInsizeCore u / u) (nhdsWithin 0 (Set.Ioi 0)) (nhds 1) := by
@@ -400,9 +365,8 @@ theorem tendsto_hypFlatness_zero :
   field_simp [hx0]
   ring
 
-/-- **Large-scale Gromov `δ`-thin limit (`L / R → ∞`):**
-1. At fixed `R > 0`, `hypEquilateralInsize L R → 2 * R * arsinh (1 / 2) = R * log ((3 + √5) / 2)`.
-2. Dimensionless flatness vanishes: `hypFlatness x → 0` as `x → ∞`. -/
+/-- At fixed `R > 0`, the insize profile tends to `R * log ((3 + √5) / 2)` as `L → ∞`.
+The normalized profile tends to zero as `x → ∞`. -/
 theorem tendsto_hypEquilateralInsize_and_flatness_atTop :
     (∀ R : ℝ, 0 < R →
       Tendsto (fun L : ℝ => hypEquilateralInsize L R) atTop
@@ -442,12 +406,12 @@ theorem tendsto_hypEquilateralInsize_and_flatness_atTop :
 
 end HyperbolicInsize
 
-/-! ## Section 2: Scale-Dependent Shared-Label Worth & Named Interpolation Hypothesis -/
+/-! ## Scale-dependent shared worth -/
 
 section ScalePricing
 
-/-- **Proved Flat Endpoint (`ratio = 2`):** equilateral three-site geometry at mutual distance
-`L > 0` with Euclidean flat shared-label worth `D = per / 2 = (3 / 2) * L`. -/
+/-- The flat endpoint assigns shared rate `3 * L / 2` to an equilateral pricing record
+with mutual distance `L > 0`. -/
 def equilateralFlatGeom (L : ℝ) (hL : 0 < L) : ThreeSiteGeometry where
   d₁₂ := L
   d₂₃ := L
@@ -474,10 +438,9 @@ theorem dStar_equilateral {L : ℝ} (hL : 0 < L) :
   field_simp [hL.ne']
   ring
 
-/-- **Proved Flat Endpoint Theorem (from `TripodRecord`):**
-at mutual distance `L > 0`, `equilateralFlatGeom L hL` has perimeter `3 * L`, shared-label rate
-`(3 / 2) * L`, obeys `IsEuclideanFlat`, equals the classical cut-averaged geometry on equal cut
-weights `(L/2, L/2, L/2)`, and has cost ratio `2`. -/
+/-- At mutual distance `L > 0`, the flat endpoint has perimeter `3 * L` and satisfies
+`IsEuclideanFlat`. Its shared rate `3 * L / 2` and cost ratio `2` agree with those of
+the classical cut price with equal weights `L / 2`. -/
 theorem equilateralFlat_endpoint {L : ℝ} (hL : 0 < L) :
     let g := equilateralFlatGeom L hL
     let c : ClassicalCutPrice := ⟨L / 2, L / 2, L / 2, by linarith, by linarith, by linarith, by linarith⟩
@@ -526,12 +489,10 @@ theorem equilateralTripod_endpoint {L : ℝ} (hL : 0 < L) :
     tripod_not_euclideanFlat hh hh hh,
     (tripod_cost_ratio_eq_nine_fourths_iff hh hh hh).mpr ⟨rfl, rfl⟩⟩
 
-/-- **Universal OpenAI Sandwich for Equilateral Triples:**
-every equilateral `ThreeSiteGeometry` (`d₁₂ = d₂₃ = d₃₁ = L > 0`) obeying OpenAI's universal
-spectral bounds `dStar (L/2, L/2, L/2) ≤ sharedRate ≤ perimeter / 2` satisfies
-`(4 / 3) * L ≤ sharedRate ≤ (3 / 2) * L` and `2 ≤ costRatio ≤ 9 / 4`, with endpoint equality
-characterizations. -/
-theorem equilateral_universal_sandwich (g : ThreeSiteGeometry) {L : ℝ} (hL : 0 < L)
+/-- For an equilateral geometry satisfying `dStar ≤ sharedRate ≤ perimeter / 2`, the
+cost ratio lies in `[2, 9/4]`. The lower and upper endpoint equalities characterize flat
+and tripod pricing, respectively. -/
+theorem equilateral_ratio_bounds_of_rate_bounds (g : ThreeSiteGeometry) {L : ℝ} (hL : 0 < L)
     (hd₁₂ : g.d₁₂ = L) (hd₂₃ : g.d₂₃ = L) (hd₃₁ : g.d₃₁ = L)
     (hlo : OmegaBridge.dStar (L / 2) (L / 2) (L / 2) ≤ g.sharedRate)
     (hhi : g.sharedRate ≤ g.perimeter / 2) :
@@ -561,16 +522,11 @@ theorem equilateral_universal_sandwich (g : ThreeSiteGeometry) {L : ℝ} (hL : 0
     rw [div_eq_iff hrpos.ne', hper, hdstar]
     constructor <;> intro h <;> linarith
 
-/-- **Named Hypothesis (`ScalePricingLaw`):**
-OpenAI's 24 Nov 2026 preprints prove exact shared-label pricing on Euclidean flats
-(`D = per / 2`, ratio `2`) and on the extremal branching tripod (`D = D_*`, ratio `9/4`), plus
-the universal sandwich `D_* ≤ D ≤ per / 2`, but do *not* prove a closed interpolation formula for
-`D(L, R)` in a general curved CAT(0) / `δ`-hyperbolic space.
+@[deprecated equilateral_ratio_bounds_of_rate_bounds (since := "2026-12-11")]
+alias equilateral_universal_sandwich := equilateral_ratio_bounds_of_rate_bounds
 
-This structure isolates the scale-dependent interpolation law as an explicit named hypothesis:
-a dimensionless flatness weight `flatness (L / R) ∈ [0, 1]` that is antitone in `x = L / R > 0`,
-tends to `1` as `L / R → 0+` (locally flat regime), and tends to `0` as `L / R → ∞` (large-scale
-branching regime). -/
+/-- An interpolation profile on positive scales, valued in `[0, 1]` and nonincreasing,
+with limit one at zero from above and limit zero at infinity. -/
 structure ScalePricingLaw where
   /-- Dimensionless flatness fraction `θ(L / R) ∈ [0, 1]` governing the interpolation between the
   tripod bound `D_*` (`θ = 0`) and the Euclidean flat rate `per / 2` (`θ = 1`). -/
@@ -586,15 +542,14 @@ structure ScalePricingLaw where
 
 namespace ScalePricingLaw
 
-/-- **Scale-dependent shared-label worth** `D(L, R)` for three sites at mutual distance `L` in a
-space of curvature scale `R`:
-`D(L, R) = dStar (L/2, L/2, L/2) + θ(L/R) * ((3/2) L - dStar (L/2, L/2, L/2))`. -/
+/-- The model's shared-label worth for three sites at mutual distance `L`, interpolating
+between the equal-arm tripod rate and `3 * L / 2` with weight `law.flatness (L / R)`. -/
 def sharedWorth (law : ScalePricingLaw) (L R : ℝ) : ℝ :=
   OmegaBridge.dStar (L / 2) (L / 2) (L / 2) +
     law.flatness (L / R) * ((3 : ℝ) / 2 * L - OmegaBridge.dStar (L / 2) (L / 2) (L / 2))
 
-/-- Closed linear-in-`L` form of `sharedWorth`:
-`sharedWorth law L R = (4 / 3 + (1 / 6) * law.flatness (L / R)) * L`. -/
+/-- For positive `L`, the shared worth factors into `L` times a coefficient depending on
+`L / R`. -/
 theorem sharedWorth_eq (law : ScalePricingLaw) {L R : ℝ} (hL : 0 < L) :
     law.sharedWorth L R = ((4 : ℝ) / 3 + (1 / 6) * law.flatness (L / R)) * L := by
   unfold sharedWorth
@@ -610,8 +565,7 @@ theorem sharedWorth_div_L (law : ScalePricingLaw) {L R : ℝ} (hL : 0 < L) :
   rw [law.sharedWorth_eq hL, unitWorth]
   field_simp [hL.ne']
 
-/-- Universal two-sided bounds on `sharedWorth law L R`:
-`equilateralTripodGeom.sharedRate ≤ sharedWorth ≤ equilateralFlatGeom.sharedRate`. -/
+/-- For positive `L, R`, the shared worth lies between the tripod and flat rates. -/
 theorem sharedWorth_bounds (law : ScalePricingLaw) {L R : ℝ} (hL : 0 < L) (hR : 0 < R) :
     (equilateralTripodGeom L hL).sharedRate ≤ law.sharedWorth L R ∧
     law.sharedWorth L R ≤ (equilateralFlatGeom L hL).sharedRate ∧
@@ -630,7 +584,7 @@ theorem sharedWorth_pos (law : ScalePricingLaw) {L R : ℝ} (hL : 0 < L) (hR : 0
   have hlo := (law.sharedWorth_bounds hL hR).2.2.1
   linarith
 
-/-- The `ThreeSiteGeometry` at mutual distance `L > 0` and curvature scale `R > 0`. -/
+/-- The pricing record at mutual distance `L > 0` with model scale `R > 0`. -/
 def scaleGeom (law : ScalePricingLaw) (L R : ℝ) (hL : 0 < L) (hR : 0 < R) : ThreeSiteGeometry where
   d₁₂ := L
   d₂₃ := L
@@ -649,8 +603,8 @@ def scaleGeom (law : ScalePricingLaw) (L R : ℝ) (hL : 0 < L) (hR : 0 < R) : Th
 def costRatioAt (law : ScalePricingLaw) (x : ℝ) : ℝ :=
   18 / (8 + law.flatness x)
 
-/-- Branching surplus above the flat output-size floor `2`:
-`branchingSurplusAt law x = costRatioAt law x - 2 = 2 * (1 - flatness x) / (8 + flatness x)`. -/
+/-- The surplus is `costRatioAt law x - 2`. For `x > 0`, it equals
+`2 * (1 - law.flatness x) / (8 + law.flatness x)`. -/
 def branchingSurplusAt (law : ScalePricingLaw) (x : ℝ) : ℝ :=
   law.costRatioAt x - 2
 
@@ -666,8 +620,7 @@ theorem scaleGeom_costRatio (law : ScalePricingLaw) {L R : ℝ} (hL : 0 < L) (hR
   rw [div_eq_div_iff (mul_ne_zero hden2.ne' hL.ne') hden.ne']
   ring
 
-/-- Exact closed form of the branching surplus:
-`branchingSurplusAt law x = 2 * (1 - flatness x) / (8 + flatness x)`. -/
+/-- For `x > 0`, the surplus equals `2 * (1 - law.flatness x) / (8 + law.flatness x)`. -/
 theorem branchingSurplusAt_eq (law : ScalePricingLaw) {x : ℝ} (hx : 0 < x) :
     law.branchingSurplusAt x = 2 * (1 - law.flatness x) / (8 + law.flatness x) := by
   unfold branchingSurplusAt costRatioAt
@@ -675,8 +628,7 @@ theorem branchingSurplusAt_eq (law : ScalePricingLaw) {x : ℝ} (hx : 0 < x) :
   field_simp [hden]
   ring
 
-/-- Universal bounds on `costRatioAt` and `branchingSurplusAt`:
-`2 ≤ costRatioAt law x ≤ 9 / 4` and `0 ≤ branchingSurplusAt law x ≤ 1 / 4`. -/
+/-- At positive scale, the model ratio lies in `[2, 9/4]` and its surplus in `[0, 1/4]`. -/
 theorem costRatioAt_bounds (law : ScalePricingLaw) {x : ℝ} (hx : 0 < x) :
     2 ≤ law.costRatioAt x ∧ law.costRatioAt x ≤ (9 : ℝ) / 4 ∧
     0 ≤ law.branchingSurplusAt x ∧ law.branchingSurplusAt x ≤ (1 : ℝ) / 4 := by
@@ -718,12 +670,9 @@ theorem monotonicity_in_dimensionless_scale (law : ScalePricingLaw) :
       exact div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 18) hdb (by linarith)
     linarith
 
-/-- **Monotonicity in distance `L` (at fixed curvature scale `R > 0`) and in curvature scale `R`
-(at fixed distance `L > 0`):**
-- Increasing site separation `L` (fixed `R > 0`) decreases normalized worth `D(L, R) / L` and
-  increases `costRatio` (moving from flat `2` toward branching `9/4`).
-- Increasing curvature radius `R` (flatter space, fixed `L > 0`) increases `sharedWorth` and
-  decreases `costRatio` (moving from branching `9/4` toward flat `2`). -/
+/-- For positive `L` and `R`, increasing `L` at fixed `R` weakly decreases normalized worth
+and weakly increases the ratio. Increasing `R` at fixed `L` weakly increases shared worth
+and weakly decreases the ratio. -/
 theorem monotonicity_in_L_and_R (law : ScalePricingLaw) :
     (∀ {R L₁ L₂ : ℝ}, 0 < R → 0 < L₁ → L₁ ≤ L₂ →
       law.sharedWorth L₂ R / L₂ ≤ law.sharedWorth L₁ R / L₁ ∧
@@ -808,11 +757,8 @@ theorem tendsto_large_scale_tripod (law : ScalePricingLaw) :
     simpa [show (9 : ℝ) / 4 - 2 = 1 / 4 by norm_num] using h
   exact ⟨hu, hc, hs⟩
 
-/-- Fixed-`R` and fixed-`L` endpoint corollaries:
-1. At fixed curvature scale `R > 0`: as `L → 0+`, `costRatioAt (L / R) → 2`; as `L → ∞`,
-   `costRatioAt (L / R) → 9 / 4`.
-2. At fixed site separation `L > 0`: as `R → ∞` (flat limit), `costRatioAt (L / R) → 2`;
-   as `R → 0+` (pure tree / Bruhat–Tits limit), `costRatioAt (L / R) → 9 / 4`. -/
+/-- At fixed `R > 0`, the ratio tends to `2` as `L → 0+` and to `9/4` as `L → ∞`.
+At fixed `L > 0`, it tends to `2` as `R → ∞` and to `9/4` as `R → 0+`. -/
 theorem endpoint_limits_in_L_and_R (law : ScalePricingLaw) :
     (∀ {R : ℝ}, 0 < R →
       Tendsto (fun L => law.costRatioAt (L / R)) (nhdsWithin 0 (Set.Ioi 0)) (nhds 2) ∧
@@ -858,13 +804,7 @@ theorem endpoint_limits_in_L_and_R (law : ScalePricingLaw) :
 
 end ScalePricingLaw
 
-/-- **Canonical Hyperbolic-Insize Witness (`hyperbolicInsizeLaw : ScalePricingLaw`):**
-uses the proved equilateral hyperbolic flatness fraction
-`hypFlatness (L / R) = hypEquilateralInsize L R / (L / 2)` as the interpolation profile.
-
-**Epistemic status:** Every analytic property of `hypFlatness` is proved in Section 1;
-identifying `hyperbolicInsizeLaw` with the actual spectral shared-label price in a curved
-CAT(0) space is a **named model / hypothesis**, not a theorem proved in OpenAI's preprints. -/
+/-- A pricing law with the normalized insize profile as its interpolation weight. -/
 def hyperbolicInsizeLaw : ScalePricingLaw where
   flatness := hypFlatness
   flatness_mem := fun hx => ⟨(hypFlatness_mem_Ioo hx).1.le, (hypFlatness_mem_Ioo hx).2.le⟩
@@ -912,24 +852,14 @@ theorem hyperbolicInsizeLaw_strict_properties :
 
 end ScalePricing
 
-/-! ## Section 3: The Record Reading (CONJECTURE) -/
+/-! ## Endpoint neighborhoods and record heat costs -/
 
 section RecordReading
 
-/-- **Record vs. Whole Scale Regimes (CONJECTURE — physical identification):**
-
-**CONJECTURE (Whole → Record):**
-- The **3D present and its 4D before-and-after neighbourhood** form the **small-`L / R` locally
-  flat regime**: what the record registers prices arbitrarily close to the Euclidean flat output
-  size `2` (`branchingSurplus < η`).
-- The **high-dimensional reversible whole** is the **large-`L / R` branching regime**: widely
-  separated sites price arbitrarily close to the branching tripod ratio `9 / 4`, where the exact
-  `1 / 4` surplus (`9/4 - 2 = 1/4`) is what branching adds above the flat output-size floor `2`.
-
-The theorem below proves the exact quantitative `ε`-`M` separation for any `ScalePricingLaw`; the
-identification of these two mathematical regimes with the physical 3D/4D record and the upstream
-whole is explicitly a **CONJECTURE**. -/
-theorem record_vs_whole_scale_regimes (law : ScalePricingLaw) {η : ℝ} (hη : 0 < η) :
+/-- For every positive tolerance, sufficiently small positive `L / R` places the model
+ratio within that tolerance of `2`, and sufficiently large `L / R` places it within that
+tolerance of `9/4`. -/
+theorem scale_ratio_endpoint_neighborhoods (law : ScalePricingLaw) {η : ℝ} (hη : 0 < η) :
     (∃ ε : ℝ, 0 < ε ∧ ∀ {L R : ℝ}, 0 < L → 0 < R → L < ε * R →
       2 ≤ law.costRatioAt (L / R) ∧
       law.costRatioAt (L / R) < 2 + η ∧
@@ -974,14 +904,13 @@ theorem record_vs_whole_scale_regimes (law : ScalePricingLaw) {η : ℝ} (hη : 
     unfold ScalePricingLaw.branchingSurplusAt at hslo
     linarith
 
-/-- **Landauer-coupled `ThreeWayRecord` reading at scale `(L, R)`:**
-packaging `law.scaleGeom L R hL hR` into `TripodRecord.ThreeWayRecord` at any thermal bath:
-1. `k_B T ln 2` cancels identically in the triangle-to-shared heat ratio, yielding
-   `2 + branchingSurplusAt (L / R)`;
-2. pricing monotonicity forces `n ^ (2 + branchingSurplusAt (L / R)) ≤ q`;
-3. the pure-record classical cut-average on the same pairwise distances `(L, L, L)` has
-   `branchingSurplus = 0` (`costRatio = 2`), isolating the surplus `≤ 1/4` as purely what
-   branching adds. -/
+@[deprecated scale_ratio_endpoint_neighborhoods (since := "2026-12-11")]
+alias record_vs_whole_scale_regimes := scale_ratio_endpoint_neighborhoods
+
+/-- At a common alphabet size `q ≥ 2`, the modeled triangle-to-shared heat-cost ratio is
+`2 + surplus`. At `q = 1` the logarithmic heat terms vanish. For `n ≥ 2`, if the triangle
+heat cost at `n` is at most the shared heat cost at `q ≥ 2`, then `n^(2 + surplus) ≤ q`.
+The equal-weight cut price has ratio `2`, so the difference of ratios equals the surplus. -/
 theorem scaleThreeWayRecord_cost_ratio_and_surplus (law : ScalePricingLaw)
     {L R : ℝ} (hL : 0 < L) (hR : 0 < R)
     (bath : Landauer.ThermalBath) {q n : ℕ} (hq : 2 ≤ q) (hn : 2 ≤ n) :
@@ -1018,52 +947,31 @@ theorem scaleThreeWayRecord_cost_ratio_and_surplus (law : ScalePricingLaw)
 
 end RecordReading
 
-/-! ## Section 4: Discharging `WholeBranchingSpectralBridge` & Existing Spine Module Audit -/
+/-! ## Pricing families and their limiting bridge -/
 
 section DischargeAndSpineAudit
 
-/-- **Exact Discharge Package for `TripodRecord.WholeBranchingSpectralBridge` from Scale-Dependent
-CAT(0) / `δ`-Hyperbolic Geometry:**
-
-What is mathematically required to discharge `WholeBranchingSpectralBridge` from the picture that
-the whole's correlation geometry is CAT(0) and `δ`-hyperbolic at large scale:
-1. **CAT(0) spectral realization over `ℂ` (`hasCAT0Embedding` / `¬ ZeroSumFree ℂ`):** a family of
-   three-site spectral geometries `geomAtScale a₁ a₂ a₃ s` at scale multiplier `s > 0` (modeling
-   sites placed at arms `(s a₁, s a₂, s a₃)` in a complete CAT(0) spectral space over `ℂ`, obeying
-   OpenAI's universal sandwich `D_* ≤ D ≤ per / 2`).
-2. **Large-scale `δ`-hyperbolicity (`insizeBound`):** there is a uniform Gromov thinness ceiling
-   `δ > 0` (e.g. `δ = R * log ((3 + √5) / 2)`) bounding triangle insize at all scales `s > 0`, so
-   the rescaled relative insize `δ / s → 0` as `s → ∞` (yielding an `ℝ`-tree asymptotic cone).
-3. **Asymptotic tripod contact attainment (`contact_at_large_scale`):** as `s → ∞`, the rescaled
-   shared-label rate `D(s a₁, s a₂, s a₃) / s` converges to OpenAI's harmonic-subtracted tripod
-   floor `D_*(a₁, a₂, a₃)` (equivalently, the limiting homogeneous tripod attains zero defect
-   `Δ = D - D_* = 0` at one positive triple or face, which OpenAI's strong minimum principle
-   `contact.tex` propagates to every positive triple).
-
-Note why condition (3) is genuinely load-bearing beyond (1) + (2): an `ℝ`-tree is already CAT(0)
-and `0`-hyperbolic, yet classical cut-averaged pricing (`ClassicalCutPrice`) on a tripod still
-gives `D = per / 2` (ratio `2`), never `D_*`. Therefore CAT(0) + `δ`-hyperbolicity alone removes
-the Euclidean flat obstruction (`thm:flatlaw`), while asymptotic contact (3) is the spectral
-condition that actually hits `9 / 4`. -/
+/-- A family of three-site pricing records with linearly scaled pairwise distances and
+finite-scale rate bounds. For each positive arm triple, the normalized shared rate is
+assumed to converge to `dStar`. The family also carries an independent positive constant
+`delta`. -/
 structure LargeScaleBranchingDischarge where
-  /-- Uniform Gromov thinness / insize ceiling `δ > 0` (e.g. `R * log ((3 + √5) / 2)`). -/
+  /-- An auxiliary real constant. -/
   delta : ℝ
-  /-- Strict positivity of the Gromov thinness scale `δ`. -/
+  /-- The auxiliary constant is positive. -/
   hDeltaPos : 0 < delta
-  /-- Scale-indexed three-site pricing geometry for positive arm triple `(a₁, a₂, a₃)` at scale
-  factor `s > 0` (modeling arms `(s a₁, s a₂, s a₃)` in a CAT(0) `δ`-hyperbolic spectral space). -/
+  /-- A three-site pricing record for positive arm lengths and positive scale factor. -/
   geomAtScale : (a₁ a₂ a₃ s : ℝ) → 0 < a₁ → 0 < a₂ → 0 < a₃ → 0 < s → ThreeSiteGeometry
   /-- Pairwise wire distances scale linearly as `s * (a_i + a_j)`. -/
   hd₁₂ : ∀ a₁ a₂ a₃ s h₁ h₂ h₃ hs, (geomAtScale a₁ a₂ a₃ s h₁ h₂ h₃ hs).d₁₂ = s * (a₁ + a₂)
   hd₂₃ : ∀ a₁ a₂ a₃ s h₁ h₂ h₃ hs, (geomAtScale a₁ a₂ a₃ s h₁ h₂ h₃ hs).d₂₃ = s * (a₂ + a₃)
   hd₃₁ : ∀ a₁ a₂ a₃ s h₁ h₂ h₃ hs, (geomAtScale a₁ a₂ a₃ s h₁ h₂ h₃ hs).d₃₁ = s * (a₃ + a₁)
-  /-- Universal OpenAI sandwich holds at every finite scale `s > 0`:
-  `s * dStar a₁ a₂ a₃ ≤ sharedRate ≤ s * (a₁ + a₂ + a₃)`. -/
+  /-- The assumed lower and upper bounds on the rate at each positive scale. -/
   hSandwich : ∀ a₁ a₂ a₃ s h₁ h₂ h₃ hs,
     s * OmegaBridge.dStar a₁ a₂ a₃ ≤ (geomAtScale a₁ a₂ a₃ s h₁ h₂ h₃ hs).sharedRate ∧
     (geomAtScale a₁ a₂ a₃ s h₁ h₂ h₃ hs).sharedRate ≤ s * (a₁ + a₂ + a₃)
-  /-- **Asymptotic tripod contact:** in the large-scale `ℝ`-tree limit `s → ∞`, the rescaled
-  shared-label rate converges to `dStar a₁ a₂ a₃` (zero defect `Δ → 0`). -/
+  /-- For every positive arm triple, the normalized shared rate converges to `dStar`
+  as the scale grows. -/
   hAsymptoticContact : ∀ a₁ a₂ a₃ (h₁ : 0 < a₁) (h₂ : 0 < a₂) (h₃ : 0 < a₃),
     Tendsto
       (fun s : ℝ =>
@@ -1072,10 +980,13 @@ structure LargeScaleBranchingDischarge where
   /-- Provenance tag describing what supplies this discharge. -/
   citation : String
 
-/-- **Asymptotic cone relative insize vanishes:** for any `LargeScaleBranchingDischarge`, the
-uniform Gromov thinness ceiling `δ` satisfies `δ / s → 0` as `s → ∞`, and the large-scale cost
-ratio converges to the exact tripod ratio `2 * (a₁ + a₂ + a₃) / dStar a₁ a₂ a₃` (which is `9 / 4`
-at `a₁ = a₂ = a₃`). -/
+/-- Dividing any fixed real constant by the scale gives a limit of zero at infinity. -/
+theorem tendsto_const_div_scale (c : ℝ) :
+    Tendsto (fun s : ℝ => c / s) atTop (nhds 0) := by
+  simpa [div_eq_mul_inv] using tendsto_inv_atTop_zero.const_mul c
+
+/-- As `s → ∞`, `delta / s → 0`. The distance equations and the assumed normalized-rate
+limit imply convergence of the cost ratio to the tripod cost ratio. -/
 theorem LargeScaleBranchingDischarge.asymptotic_limits (d : LargeScaleBranchingDischarge)
     {a₁ a₂ a₃ : ℝ} (h₁ : 0 < a₁) (h₂ : 0 < a₂) (h₃ : 0 < a₃) :
     Tendsto (fun s : ℝ => d.delta / s) atTop (nhds 0) ∧
@@ -1084,8 +995,7 @@ theorem LargeScaleBranchingDischarge.asymptotic_limits (d : LargeScaleBranchingD
         if hs : 0 < s then (d.geomAtScale a₁ a₂ a₃ s h₁ h₂ h₃ hs).costRatio else 0)
       atTop (nhds ((tripodGeometry a₁ a₂ a₃ h₁ h₂ h₃).costRatio)) := by
   constructor
-  · have h := tendsto_inv_atTop_zero.const_mul d.delta
-    simpa [div_eq_mul_inv] using h
+  · exact tendsto_const_div_scale d.delta
   · have hrate := d.hAsymptoticContact a₁ a₂ a₃ h₁ h₂ h₃
     have hdpos : 0 < OmegaBridge.dStar a₁ a₂ a₃ := OmegaBridge.dStar_pos h₁ h₂ h₃
     have hdiv : Tendsto
@@ -1110,10 +1020,8 @@ theorem LargeScaleBranchingDischarge.asymptotic_limits (d : LargeScaleBranchingD
     field_simp [hs.ne', hrpos.ne']
     ring
 
-/-- **Formal Reduction Theorem (`discharge_wholeBranchingSpectralBridge`):**
-any `LargeScaleBranchingDischarge` constructs a genuine `TripodRecord.WholeBranchingSpectralBridge`
-(with the asymptotic limit rate uniquely pinned to `OmegaBridge.dStar` by `tendsto_nhds_unique`)
-and immediately yields `TripodRecord.whole_vs_record_geometry_separation`. -/
+/-- Construct a bridge with arm-sum distances and shared rate equal to the assumed
+normalized-rate limit. -/
 def LargeScaleBranchingDischarge.toWholeBranchingBridge
     (d : LargeScaleBranchingDischarge) : WholeBranchingSpectralBridge where
   wholeGeom := fun a₁ a₂ a₃ h₁ h₂ h₃ =>
@@ -1138,8 +1046,8 @@ def LargeScaleBranchingDischarge.toWholeBranchingBridge
     (d.hAsymptoticContact a₁ a₂ a₃ h₁ h₂ h₃).limUnder_eq
   citation := d.citation
 
-/-- Any `LargeScaleBranchingDischarge` discharges `WholeBranchingSpectralBridge` and yields the
-full `TripodRecord.whole_vs_record_geometry_separation` theorem on every positive arm triple. -/
+/-- Apply `whole_vs_record_geometry_separation` to the constructed bridge. Its whole-side
+ratio equals `9/4` exactly when the three arms are equal. -/
 theorem discharge_wholeBranchingSpectralBridge (d : LargeScaleBranchingDischarge)
     {a₁ a₂ a₃ : ℝ} (h₁ : 0 < a₁) (h₂ : 0 < a₂) (h₃ : 0 < a₃) :
     let bridge := d.toWholeBranchingBridge
@@ -1158,11 +1066,9 @@ theorem discharge_wholeBranchingSpectralBridge (d : LargeScaleBranchingDischarge
       Dequantization.ZeroSumFree (Dequantization.BoltzmannSemiring gRec.sharedRate gRec.hRatePos)) :=
   whole_vs_record_geometry_separation d.toWholeBranchingBridge h₁ h₂ h₃
 
-/-- **Canonical Scale-Model Witness of `LargeScaleBranchingDischarge` (for any `ScalePricingLaw`
-at curvature scale `R > 0`, extended to asymmetric arms `(a₁, a₂, a₃)`):**
-shows cleanly that *assuming* `ScalePricingLaw` (i.e. assuming the flatness defect scales down as
-`law.flatness (s * (a₁ + a₂ + a₃) / R) → 0` for large `s`), all fields of
-`LargeScaleBranchingDischarge` hold with Gromov thinness ceiling `δ = R * log ((3 + √5) / 2)`. -/
+/-- Construct a pricing family using the profile argument `s * (a₁ + a₂ + a₃) / R`.
+Its normalized rate converges to `dStar`. The auxiliary positive constant is
+`R * log ((3 + √5) / 2)`. -/
 def scalePricingLawDischarge (law : ScalePricingLaw) {R : ℝ} (hR : 0 < R) :
     LargeScaleBranchingDischarge where
   delta := R * Real.log ((3 + Real.sqrt 5) / 2)
@@ -1240,46 +1146,16 @@ def scalePricingLawDischarge (law : ScalePricingLaw) {R : ℝ} (hR : 0 < R) :
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
     simp only [dite_eq_left hs]
     field_simp [hs.ne']
-  citation :=
-    "ScalePricingLaw conditional discharge (BranchScale.lean): reduces " ++
-    "WholeBranchingSpectralBridge to a CAT(0) delta-hyperbolic spectral realization obeying " ++
-    "ScalePricingLaw (flatness -> 0 at large L/R)"
+  citation := "ScalePricingLaw interpolation at scaled total arm length"
 
-/-! ### Honest Audit of Existing Spine Modules (`EntanglementSharedStructure`, `MeasurementAsErasure`, `Metatime`) -/
+/-! ### Cut ranks, pinching, clocks, and additive pricing -/
 
-/-- **Honest Spine Module Audit (`spine_partial_supply_and_remaining_gap`):**
-
-Collects precisely what the three existing spine modules supply toward the whole-vs.-record
-branching picture—and explicitly exhibits why they do **not** yet discharge
-`WholeBranchingSpectralBridge`:
-
-1. **`EntanglementSharedStructure` (supplied):**
-   - Cut-relativity of shared dimension on the whole (`entanglement_is_cut_relative` via
-     `whole_sharedDim_is_cut_relative`): the same pure state has `sharedDim = 1` under one cut
-     and `min a b ≥ 2` under another;
-   - Unitary invariance of `sharedDim` on `ghzFlattening q` (`ghzFlattening_localUnitary_preserves_sharedDim`).
-   - **Why it does NOT discharge `WholeBranchingSpectralBridge`:** single-copy bipartite
-     flattening ranks (`sharedDim`) only yield additive cut-averaged prices (`ClassicalCutPrice`),
-     which **always** satisfy `IsEuclideanFlat` (`costRatio = 2`) and strictly fail to reach
-     `dStar` (`classicalCutPrice_cannot_branch`).
-2. **`MeasurementAsErasure` (supplied):**
-   - Exact mechanism of the **record side**: partial-trace pinching `pinch Prod.fst` collapses
-     `ghzFlattening q` to a separable block-diagonal state whose observable algebra has classical
-     centre `∑_b c_b Π_b`, erases strictly positive coherence (`0 < quantumRelEnt`), and incurs
-     the Landauer heat floor `k_B T ln 2 * log₂ q` (`ghzFlattening_pinch_collapses_to_classical_record`).
-   - **Why it does NOT discharge `WholeBranchingSpectralBridge`:** it formalizes the flat cut /
-     record mechanism, not CAT(0) / `δ`-hyperbolic curvature or Strassen spectral points on the whole.
-3. **`Metatime` (supplied):**
-   - Strict separation between upstream change on the whole and discrete registered clock ticks
-     (`Metatime.metatime_arrow_witness`: `SilentChange` between ticks of any finite-bandwidth
-     `RegisteredClock`, plus an injective non-surjective forward arrow).
-   - **Why it does NOT discharge `WholeBranchingSpectralBridge`:** it proves that the whole
-     strictly outruns every finite-rate record, without supplying a metric curvature bound or an
-     asymptotic tensor-spectrum evaluation.
-
-**Remaining gap:** constructing a genuine CAT(0) `δ`-hyperbolic spectral space over `ℂ` whose
-asymptotic cone attains tripod contact (`D = D_*`) remains external to the current Lean spine
-(currently discharged only by OpenAI's unrefereed 24 Nov 2026 preprints). -/
+/-- For any normalized `ψ`, two cuts give ranks `1` and `min a b`. For the specified GHZ
+state and first-coordinate block map, pinching gives a block-diagonal separable state
+with positive relative entropy from the original. Processes with the specified initial
+block distribution and final readout obey the heat bound below. The identity trajectory
+exhibits silent change, and the additive cut price on positive arms has ratio `2` and
+shared rate strictly above `dStar`. -/
 theorem spine_partial_supply_and_remaining_gap
     {Src : Type*} [Fintype Src]
     {a b q : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) (hq : 2 ≤ q)
@@ -1300,7 +1176,7 @@ theorem spine_partial_supply_and_remaining_gap
           (EntanglementSharedStructure.bipartiteCoeff a b V_max ψ) = min a b ∧
         ¬ EntanglementSharedStructure.IsProductState
           (EntanglementSharedStructure.bipartiteCoeff a b V_max ψ))) ∧
-    -- (2) MeasurementAsErasure: record side collapses to classical centre & pays Landauer:
+    -- (2) Pinching and the heat bound under the stated endpoint conditions.
     (let h1 : 1 ≤ q := by omega
      let ρ := EntanglementSharedStructure.pureDensity (ghzFlattening q)
        (ghzFlattening_isPureState h1)
@@ -1313,10 +1189,9 @@ theorem spine_partial_supply_and_remaining_gap
        w.initial = pSrc.prod (MeasurementAsErasure.blockDist blk ρ) →
        w.final = FeedbackBound.codeReadoutJoint pSrc read →
        landauerBit bath * Real.logb 2 (q : ℝ) ≤ w.heat ∧ 0 < w.heat)) ∧
-    -- (3) Metatime: upstream whole exhibits silent change beyond every finite-rate clock:
+    -- (3) Silent change for the identity trajectory.
     Metatime.SilentChange (fun r : ℝ => r) C ∧
-    -- (4) Remaining gap (obstruction): additive single-copy cut-averages are always flat
-    -- (ratio = 2) and strictly exceed the branching tripod rate dStar:
+    -- (4) The separately specified additive price has ratio 2 and exceeds dStar.
     (let c : ClassicalCutPrice := ⟨a₁, a₂, a₃, h₁.le, h₂.le, h₃.le, by linarith⟩
      c.toGeometry.IsEuclideanFlat ∧
      c.toGeometry.costRatio = 2 ∧
@@ -1358,7 +1233,7 @@ end Unification.BranchScale
 #print axioms Unification.BranchScale.dStar_equilateral
 #print axioms Unification.BranchScale.equilateralFlat_endpoint
 #print axioms Unification.BranchScale.equilateralTripod_endpoint
-#print axioms Unification.BranchScale.equilateral_universal_sandwich
+#print axioms Unification.BranchScale.equilateral_ratio_bounds_of_rate_bounds
 #print axioms Unification.BranchScale.ScalePricingLaw.sharedWorth_eq
 #print axioms Unification.BranchScale.ScalePricingLaw.sharedWorth_div_L
 #print axioms Unification.BranchScale.ScalePricingLaw.sharedWorth_bounds
@@ -1372,8 +1247,9 @@ end Unification.BranchScale
 #print axioms Unification.BranchScale.ScalePricingLaw.tendsto_large_scale_tripod
 #print axioms Unification.BranchScale.ScalePricingLaw.endpoint_limits_in_L_and_R
 #print axioms Unification.BranchScale.hyperbolicInsizeLaw_strict_properties
-#print axioms Unification.BranchScale.record_vs_whole_scale_regimes
+#print axioms Unification.BranchScale.scale_ratio_endpoint_neighborhoods
 #print axioms Unification.BranchScale.scaleThreeWayRecord_cost_ratio_and_surplus
+#print axioms Unification.BranchScale.tendsto_const_div_scale
 #print axioms Unification.BranchScale.LargeScaleBranchingDischarge.asymptotic_limits
 #print axioms Unification.BranchScale.discharge_wholeBranchingSpectralBridge
 #print axioms Unification.BranchScale.spine_partial_supply_and_remaining_gap

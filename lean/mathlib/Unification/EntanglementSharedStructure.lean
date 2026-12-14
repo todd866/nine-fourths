@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Tactic
 import Unification.AlignmentArrow
 import Unification.MeasurementAsErasure
+import Unification.Quantum.Entanglement
 
 /-!
 # Entanglement as Shared High-Dimensional Structure (Cut-Relativity, Registration Fragility, and Goldilocks Coupling)
@@ -77,7 +78,7 @@ Proved with no proof shortcuts, depending only on the standard Lean foundations
 namespace Unification.EntanglementSharedStructure
 
 open Matrix Finset Filter
-open scoped BigOperators ComplexOrder MatrixOrder Kronecker Topology
+open scoped BigOperators ComplexOrder MatrixOrder Kronecker Topology TensorProduct
 
 noncomputable section
 
@@ -138,29 +139,26 @@ theorem ne_zero_of_isPureState {M : Matrix A B ℂ} (hM : IsPureState M) : M ≠
 
 /-- Pure bipartite density matrix `|ψ⟩⟨ψ| = vecMulVec (flatten M) (star (flatten M))` on `A × B`. -/
 def pureDensityMat (M : Matrix A B ℂ) : Matrix (A × B) (A × B) ℂ :=
-  Matrix.vecMulVec (flatten M) (star (flatten M))
+  delta% Quantum.pureDensityOfMatrix M
+
+omit [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] in
+/-- `EntanglementSharedStructure.pureDensityMat` coincides definitionally with
+`Quantum.pureDensityOfMatrix`. -/
+theorem pureDensityMat_eq_quantum (M : Matrix A B ℂ) :
+    pureDensityMat M = Quantum.pureDensityOfMatrix M := rfl
 
 @[simp]
 theorem pureDensityMat_apply (M : Matrix A B ℂ) (p q : A × B) :
     pureDensityMat M p q = M p.1 p.2 * star (M q.1 q.2) := rfl
 
 /-- `pureDensityMat M` is positive semidefinite for every matrix `M`. -/
-theorem pureDensityMat_posSemidef (M : Matrix A B ℂ) : (pureDensityMat M).PosSemidef := by
-  let colM : Matrix (A × B) Unit ℂ := Matrix.of fun p _ => flatten M p
-  have heq : pureDensityMat M = colM * (1 : Matrix Unit Unit ℂ) * colMᴴ := by
-    ext p q
-    simp [pureDensityMat, Matrix.vecMulVec_apply, colM, Matrix.mul_apply]
-  rw [heq]
-  exact Matrix.PosSemidef.one.mul_mul_conjTranspose_same colM
+theorem pureDensityMat_posSemidef (M : Matrix A B ℂ) : (pureDensityMat M).PosSemidef :=
+  Quantum.pureDensityOfMatrix_posSemidef M
 
 /-- Trace of `pureDensityMat M` equals `Tr(M Mᴴ)`. -/
 theorem pureDensityMat_trace (M : Matrix A B ℂ) :
-    (pureDensityMat M).trace = (M * Mᴴ).trace := by
-  rw [trace_mul_conjTranspose_eq_sum_norm_sq]
-  simp only [Matrix.trace, Matrix.diag, pureDensityMat_apply, Fintype.sum_prod_type,
-    Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    (pureDensityMat M).trace = (M * Mᴴ).trace :=
+  Quantum.pureDensityOfMatrix_trace M
 
 /-- Pure bipartite state as a `MeasurementAsErasure.DensityMatrix (A × B)`. -/
 def pureDensity (M : Matrix A B ℂ) (hM : IsPureState M) :
@@ -171,38 +169,48 @@ def pureDensity (M : Matrix A B ℂ) (hM : IsPureState M) :
 
 /-- Partial trace over `B` of `|ψ⟩⟨ψ|` is `M * Mᴴ`. -/
 theorem partialTraceRight_pureDensityMat (M : Matrix A B ℂ) :
-    MeasurementAsErasure.partialTraceRight (pureDensityMat M) = M * Mᴴ := by
-  ext i₁ i₂
-  simp [MeasurementAsErasure.partialTraceRight, pureDensityMat, Matrix.vecMulVec_apply, flatten,
-    Matrix.mul_apply, Matrix.conjTranspose_apply]
+    MeasurementAsErasure.partialTraceRight (pureDensityMat M) = M * Mᴴ :=
+  Quantum.partialTraceRight_pureDensityOfMatrix M
 
 /-- Partial trace over `A` of `|ψ⟩⟨ψ|` is `Mᵀ * (Mᵀ)ᴴ`. -/
 theorem partialTraceLeft_pureDensityMat (M : Matrix A B ℂ) :
-    MeasurementAsErasure.partialTraceLeft (pureDensityMat M) = Mᵀ * (Mᵀ)ᴴ := by
-  ext j₁ j₂
-  simp [MeasurementAsErasure.partialTraceLeft, pureDensityMat, Matrix.vecMulVec_apply, flatten,
-    Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply]
+    MeasurementAsErasure.partialTraceLeft (pureDensityMat M) = Mᵀ * (Mᵀ)ᴴ :=
+  Quantum.partialTraceLeft_pureDensityOfMatrix M
 
 /-- Reduced density matrix on factor `A`: `ρ_A = Tr_B(|ψ⟩⟨ψ|) = M * Mᴴ`. -/
 def reducedLeft (M : Matrix A B ℂ) (hM : IsPureState M) :
     MeasurementAsErasure.DensityMatrix A where
-  mat := M * Mᴴ
-  posSemidef := by
-    simpa [Matrix.mul_one] using Matrix.PosSemidef.one.mul_mul_conjTranspose_same M
+  mat := Quantum.reducedLeftOfMatrix M
+  posSemidef := Quantum.reducedLeftOfMatrix_posSemidef M
   trace_eq_one := hM
 
 /-- Reduced density matrix on factor `B`: `ρ_B = Tr_A(|ψ⟩⟨ψ|) = Mᵀ * (Mᵀ)ᴴ`. -/
 def reducedRight (M : Matrix A B ℂ) (hM : IsPureState M) :
     MeasurementAsErasure.DensityMatrix B where
-  mat := Mᵀ * (Mᵀ)ᴴ
-  posSemidef := by
-    simpa [Matrix.mul_one] using Matrix.PosSemidef.one.mul_mul_conjTranspose_same Mᵀ
-  trace_eq_one := by
-    have htr : (Mᵀ * (Mᵀ)ᴴ).trace = (M * Mᴴ).trace := by
-      rw [trace_mul_conjTranspose_eq_sum_norm_sq, trace_mul_conjTranspose_eq_sum_norm_sq,
-        Finset.sum_comm]
-      rfl
-    rw [htr, hM]
+  mat := Quantum.reducedRightOfMatrix M
+  posSemidef := Quantum.reducedRightOfMatrix_posSemidef M
+  trace_eq_one := (Quantum.reducedRightOfMatrix_trace M).trans hM
+
+/-- On the coefficient matrix of a bipartite tensor `ψ`, the underlying matrix of `pureDensity`
+equals `Quantum.pureDensity ψ`. -/
+theorem pureDensity_coefficients_mat {a b : Type} [Fintype a] [DecidableEq a]
+    [Fintype b] [DecidableEq b] (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ))
+    (hψ : IsPureState (Quantum.coefficients ψ)) :
+    (pureDensity (Quantum.coefficients ψ) hψ).mat = Quantum.pureDensity ψ := rfl
+
+/-- On the coefficient matrix of a bipartite tensor `ψ`, the underlying matrix of `reducedLeft`
+equals `Quantum.reducedLeft ψ`. -/
+theorem reducedLeft_coefficients_mat {a b : Type} [Fintype a] [DecidableEq a]
+    [Fintype b] [DecidableEq b] (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ))
+    (hψ : IsPureState (Quantum.coefficients ψ)) :
+    (reducedLeft (Quantum.coefficients ψ) hψ).mat = Quantum.reducedLeft ψ := rfl
+
+/-- On the coefficient matrix of a bipartite tensor `ψ`, the underlying matrix of `reducedRight`
+equals `Quantum.reducedRight ψ`. -/
+theorem reducedRight_coefficients_mat {a b : Type} [Fintype a] [DecidableEq a]
+    [Fintype b] [DecidableEq b] (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ))
+    (hψ : IsPureState (Quantum.coefficients ψ)) :
+    (reducedRight (Quantum.coefficients ψ) hψ).mat = Quantum.reducedRight ψ := rfl
 
 @[simp]
 theorem reducedLeft_mat (M : Matrix A B ℂ) (hM : IsPureState M) :
@@ -223,6 +231,11 @@ theorem reducedRight_eq_partialTraceLeft (M : Matrix A B ℂ) (hM : IsPureState 
 /-- **Shared dimension (Schmidt rank):** the matrix rank of the bipartite coefficient matrix `M`.
 "Two parts share high-dimensional structure" means high `sharedDim M`. -/
 def sharedDim (M : Matrix A B ℂ) : ℕ := M.rank
+
+/-- On the coefficient matrix of a bipartite tensor `ψ`, `sharedDim` equals `Quantum.schmidtRank ψ`. -/
+theorem sharedDim_coefficients {a b : Type} [Fintype a] [DecidableEq a]
+    [Fintype b] [DecidableEq b] (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    sharedDim (Quantum.coefficients ψ) = Quantum.schmidtRank ψ := rfl
 
 /-- Schmidt rank is bounded above by `min |A| |B|`. -/
 theorem sharedDim_le_min (M : Matrix A B ℂ) :
@@ -256,27 +269,26 @@ theorem reducedRight_rank_eq_sharedDim (M : Matrix A B ℂ) (hM : IsPureState M)
 
 /-- A bipartite pure state `M` is a **product state** (`|u⟩ ⊗ |v⟩`) iff `M = vecMulVec u v`. -/
 def IsProductState (M : Matrix A B ℂ) : Prop :=
-  ∃ (u : A → ℂ) (v : B → ℂ), M = Matrix.vecMulVec u v
+  delta% Quantum.IsProductMatrix M
+
+omit [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] in
+/-- `EntanglementSharedStructure.IsProductState` coincides definitionally with
+`Quantum.IsProductMatrix`. -/
+theorem isProductState_eq_quantum (M : Matrix A B ℂ) :
+    IsProductState M = Quantum.IsProductMatrix M := rfl
+
+/-- On the coefficient matrix of a bipartite tensor `ψ`, `IsProductState` is equivalent to
+`Quantum.IsProduct ψ`. -/
+theorem isProductState_coefficients_iff {a b : Type} [Fintype a] [DecidableEq a]
+    [Fintype b] [DecidableEq b] (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    IsProductState (Quantum.coefficients ψ) ↔ Quantum.IsProduct ψ :=
+  (Quantum.isProduct_iff_isProductMatrix ψ).symm
 
 /-- **Part (1a): Product state iff Schmidt rank = 1.**
 For any pure state `M` on `ℂ^A ⊗ ℂ^B`, `M` is a product state if and only if `sharedDim M = 1`. -/
 theorem isProductState_iff_sharedDim_eq_one {M : Matrix A B ℂ} (hM : IsPureState M) :
-    IsProductState M ↔ sharedDim M = 1 := by
-  constructor
-  · rintro ⟨u, v, rfl⟩
-    exact le_antisymm (Matrix.rank_vecMulVec_le u v) (one_le_sharedDim hM)
-  · intro hrank
-    have h1 : Module.finrank ℂ (LinearMap.range M.mulVecLin) = 1 := hrank
-    obtain ⟨⟨u, hu_mem⟩, _, hspan⟩ := finrank_eq_one_iff'.mp h1
-    choose v hv using fun j : B =>
-      hspan ⟨M *ᵥ Pi.single j (1 : ℂ), ⟨Pi.single j 1, rfl⟩⟩
-    refine ⟨u, v, ?_⟩
-    ext i j
-    have hcol : v j • u = M *ᵥ Pi.single j (1 : ℂ) := congrArg Subtype.val (hv j)
-    have hi := congrFun hcol i
-    simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_single, MulOpposite.op_one,
-      one_smul, Matrix.col_apply] at hi
-    rw [Matrix.vecMulVec_apply, mul_comm, hi]
+    IsProductState M ↔ sharedDim M = 1 :=
+  Quantum.isProductMatrix_iff_rank_eq_one (ne_zero_of_isPureState hM)
 
 /-! ### Von Neumann Entropy Bounds via Schmidt Rank -/
 
@@ -2467,19 +2479,26 @@ end Unification.EntanglementSharedStructure
 #print axioms Unification.EntanglementSharedStructure.isPureState_iff_sum_norm_sq
 #print axioms Unification.EntanglementSharedStructure.isPureState_iff_dotProduct
 #print axioms Unification.EntanglementSharedStructure.ne_zero_of_isPureState
+#print axioms Unification.EntanglementSharedStructure.pureDensityMat_eq_quantum
 #print axioms Unification.EntanglementSharedStructure.pureDensityMat_apply
 #print axioms Unification.EntanglementSharedStructure.pureDensityMat_posSemidef
 #print axioms Unification.EntanglementSharedStructure.pureDensityMat_trace
 #print axioms Unification.EntanglementSharedStructure.partialTraceRight_pureDensityMat
 #print axioms Unification.EntanglementSharedStructure.partialTraceLeft_pureDensityMat
+#print axioms Unification.EntanglementSharedStructure.pureDensity_coefficients_mat
+#print axioms Unification.EntanglementSharedStructure.reducedLeft_coefficients_mat
+#print axioms Unification.EntanglementSharedStructure.reducedRight_coefficients_mat
 #print axioms Unification.EntanglementSharedStructure.reducedLeft_mat
 #print axioms Unification.EntanglementSharedStructure.reducedRight_mat
 #print axioms Unification.EntanglementSharedStructure.reducedLeft_eq_partialTraceRight
 #print axioms Unification.EntanglementSharedStructure.reducedRight_eq_partialTraceLeft
+#print axioms Unification.EntanglementSharedStructure.sharedDim_coefficients
 #print axioms Unification.EntanglementSharedStructure.sharedDim_le_min
 #print axioms Unification.EntanglementSharedStructure.one_le_sharedDim
 #print axioms Unification.EntanglementSharedStructure.reducedLeft_rank_eq_sharedDim
 #print axioms Unification.EntanglementSharedStructure.reducedRight_rank_eq_sharedDim
+#print axioms Unification.EntanglementSharedStructure.isProductState_eq_quantum
+#print axioms Unification.EntanglementSharedStructure.isProductState_coefficients_iff
 #print axioms Unification.EntanglementSharedStructure.isProductState_iff_sharedDim_eq_one
 #print axioms Unification.EntanglementSharedStructure.vonNeumannEntropy_nonneg
 #print axioms Unification.EntanglementSharedStructure.densityMatrix_rank_pos
