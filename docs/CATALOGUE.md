@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **907 files**, **18,416 theorems and lemmas**, **407,833 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **907 files**, **18,424 theorems and lemmas**, **407,948 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 684 files, 14,169 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 684 files, 14,177 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (684 files, 14,169 theorems/lemmas, 310,101 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (684 files, 14,177 theorems/lemmas, 310,216 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -558,7 +558,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (43 theorems) — Rational rank of integer logarithms — The logarithms of the integers in `[2,N]` span a rational vector space of dimension `π(N)`. The logarithms of the primes at most `N` form a basis.
 - [`PrimeSamplingRate.lean`](../lean/mathlib/Unification/PrimeSamplingRate.lean) (6 theorems) — The exact channel threshold for the prime transport model — One block contains k successive ticks of the d-channel detector. At k d real coordinates per block its full two-sided history recovers the state.
 - [`PrimeSphere.lean`](../lean/mathlib/Unification/PrimeSphere.lean) (6 theorems) — Fixed coordinate magnitudes and continuous phase encoding — The coordinate magnitudes of a single Hilbert state supply a uniform summable bound for squared distances between all its rephasings.
-- [`PrimeSwitchWork.lean`](../lean/mathlib/Unification/PrimeSwitchWork.lean) (15 theorems) — Reversible work at the matching switches — A Boolean selects the next matching. Each port carries half the energy of its active edge.
+- [`PrimeSwitchWork.lean`](../lean/mathlib/Unification/PrimeSwitchWork.lean) (23 theorems) — Reversible work at the matching switches — A Boolean selects the next matching. Each port carries half the energy of its active edge.
 - [`PrimeTicks.lean`](../lean/mathlib/Unification/PrimeTicks.lean) (20 theorems) — Prime ticks — For positive `n`, each prime power `p^k` dividing `n`, with `k ≥ 1`, contributes `log p` to the divisor sum `delivered n = log n`.
 - [`PrimeTorusBridges.lean`](../lean/mathlib/Unification/PrimeTorusBridges.lean) (29 theorems) — Prime clocks and the torus library — The prime clocks of `NestedTorus` and `PrimePeriodClocks` meet a vendored torus library: non-resonance, the lock lattice, almost periodic return and the 2-adic solenoid.
 - [`PrimeTransport.lean`](../lean/mathlib/Unification/PrimeTransport.lean) (10 theorems) — Reversible phase transport with a prescribed positive rate — Send the normalised phase at the next site through the log-prime rotation at the receiving site. The gauge turns this rule into a bilateral shift.

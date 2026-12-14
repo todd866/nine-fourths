@@ -147,7 +147,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-907 Lean files, 18,416 theorems and lemmas, 407,833 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 684 files / 14,169; `Speculative/`: 3 files / 32; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
+907 Lean files, 18,424 theorems and lemmas, 407,948 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 684 files / 14,177; `Speculative/`: 3 files / 32; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
 <!-- /stats -->
 
 ```sh

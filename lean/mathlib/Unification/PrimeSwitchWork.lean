@@ -162,6 +162,113 @@ theorem alternating_loss (ρ : ℝ) (N : ℕ)
   rw [origin_refund, alternating_charge σ _ i (hx k)]
   ring
 
+/-! ## Where a partial refund can go
+
+The two real amplitudes are the refundable edge share (square root)
+and a freely specified incoming bath mode. Each cycle uses a different
+mode. The rotation is reversible even for correlated incoming data.
+-/
+
+def scatter (α : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
+  (cos α * p.1 - sin α * p.2, sin α * p.1 + cos α * p.2)
+
+theorem scatter_inverse (α : ℝ) (p : ℝ × ℝ) :
+    scatter (-α) (scatter α p) = p := by
+  ext <;> simp only [scatter, cos_neg, sin_neg]
+  · linear_combination p.1 * Real.sin_sq_add_cos_sq α
+  · linear_combination p.2 * Real.sin_sq_add_cos_sq α
+
+theorem scatter_energy (α : ℝ) (p : ℝ × ℝ) :
+    (scatter α p).1 ^ 2 + (scatter α p).2 ^ 2 = p.1 ^ 2 + p.2 ^ 2 := by
+  simp only [scatter]
+  linear_combination (p.1 ^ 2 + p.2 ^ 2) * Real.sin_sq_add_cos_sq α
+
+def refundAmp (k : ℕ) :=
+  √(switchWork σ (false, (cubeShift d)^[k] x) (slots d (0,i)).val)
+
+theorem refund_sq (k : ℕ) :
+    refundAmp σ x i k ^ 2 =
+    switchWork σ (false, (cubeShift d)^[k] x) (slots d (0,i)).val := by
+  apply sq_sqrt
+  rw [origin_charge]
+  exact div_nonneg (mul_nonneg (stiffness_pos σ 0 (-1) i).le (sq_nonneg _)) (by norm_num)
+
+variable (α : ℝ) (b : ℕ → ℝ) (N : ℕ)
+
+def outgoing (k : ℕ) := (scatter α (refundAmp σ x i k, b k)).2
+
+/-- A silent incoming channel gives exactly the earlier loss bill. -/
+theorem empty_input_bill :
+    ∑ k ∈ Finset.range N, outgoing σ x i α (fun _ => 0) k ^ 2 =
+      lossBill σ x i (cos α ^ 2) N := by
+  unfold lossBill
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [origin_refund, outgoing, scatter]
+  simp only [mul_zero, add_zero, mul_pow, refund_sq]
+  linear_combination (switchWork σ (false, (cubeShift d)^[k] x)
+    (slots d (0,i)).val) * Real.sin_sq_add_cos_sq α
+
+/-- Completing the square keeps the interference term for arbitrary inputs. -/
+theorem scattering_identity (a u : ℝ) :
+    (1 + cos α ^ 2) * (u ^ 2 + (scatter α (a,u)).2 ^ 2) =
+    sin α ^ 2 * a ^ 2 + ((1 + cos α ^ 2) * u + sin α * cos α * a) ^ 2 := by
+  simp only [scatter]
+  ring
+
+theorem scattering_bound :
+    lossBill σ x i (cos α ^ 2) N ≤ (1 + cos α ^ 2) *
+      ∑ k ∈ Finset.range N, (b k ^ 2 + outgoing σ x i α b k ^ 2) := by
+  rw [← empty_input_bill, Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro k _
+  unfold outgoing
+  rw [scattering_identity]
+  simp only [scatter, mul_zero, add_zero, mul_pow]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- Even a bath chosen with knowledge of the whole signal cannot sustain
+alternating readings with finite total incoming and outgoing energy. -/
+theorem alternating_no_finite_bath (ha : sin α ≠ 0)
+    (hx : ∀ k : ℕ, let y := (cubeShift d)^[k] x
+      ((y 0 i).val = 0 ∧ (y 1 i).val = 1) ∨ ((y 0 i).val = 1 ∧ (y 1 i).val = 0)) :
+    ¬ Summable (fun k => b k ^ 2 + outgoing σ x i α b k ^ 2) := by
+  intro hs
+  let L := (1 - cos α ^ 2) *
+    (stiffness σ (slots d (0,i)).val (slots d (-1,i)).val * π^2 / 16)
+  have hp : 0 < L := by
+    have hsin : 0 < 1 - cos α ^ 2 := by
+      linarith [Real.sin_sq_add_cos_sq α, sq_pos_of_ne_zero ha]
+    have hc := stiffness_pos σ 0 (-1) i
+    unfold L
+    positivity
+  obtain ⟨m,hm⟩ := exists_nat_gt ((1 + cos α ^ 2) *
+    (∑' k, (b k ^ 2 + outgoing σ x i α b k ^ 2)) / L)
+  have hu := scattering_bound σ x i α b m
+  rw [alternating_loss σ x i _ m hx] at hu
+  exact (not_lt_of_ge (hu.trans (mul_le_mul_of_nonneg_left
+    (hs.sum_le_tsum (Finset.range m) (fun k _ => by positivity)) (by positivity))))
+      ((div_lt_iff₀ hp).mp hm)
+
+
+/-- Exact criterion for the existence of a finite-energy scattering history.
+The reverse implication already works with a silent input. -/
+theorem finite_scattering_iff (ha : sin α ≠ 0) :
+    (∃ u : ℕ → ℝ, Summable (fun k => u k ^ 2 + outgoing σ x i α u k ^ 2)) ↔
+      Summable (fun k => refundAmp σ x i k ^ 2) := by
+  constructor
+  · rintro ⟨u,hu⟩
+    have hp := sq_pos_of_ne_zero ha
+    have hd := (hu.mul_left (1 + cos α ^ 2)).div_const (sin α ^ 2)
+    refine Summable.of_nonneg_of_le (fun _ => sq_nonneg _) (fun k => ?_) hd
+    apply (le_div_iff₀ hp).mpr
+    rw [mul_comm, outgoing, scattering_identity]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+  · intro hs
+    refine ⟨fun _ => 0, ?_⟩
+    simpa only [outgoing, scatter, mul_zero, add_zero, zero_pow (by decide : 2 ≠ 0),
+      zero_add, mul_pow] using hs.mul_left (sin α ^ 2)
+
 end Unification.PrimeTransport.Exchange
 
 #print axioms Unification.PrimeTransport.Exchange.switch_inverse
@@ -179,3 +286,11 @@ end Unification.PrimeTransport.Exchange
 #print axioms Unification.PrimeTransport.Exchange.charge_zero_iff
 #print axioms Unification.PrimeTransport.Exchange.alternating_charge
 #print axioms Unification.PrimeTransport.Exchange.alternating_loss
+#print axioms Unification.PrimeTransport.Exchange.scatter_inverse
+#print axioms Unification.PrimeTransport.Exchange.scatter_energy
+#print axioms Unification.PrimeTransport.Exchange.refund_sq
+#print axioms Unification.PrimeTransport.Exchange.empty_input_bill
+#print axioms Unification.PrimeTransport.Exchange.scattering_identity
+#print axioms Unification.PrimeTransport.Exchange.scattering_bound
+#print axioms Unification.PrimeTransport.Exchange.alternating_no_finite_bath
+#print axioms Unification.PrimeTransport.Exchange.finite_scattering_iff
