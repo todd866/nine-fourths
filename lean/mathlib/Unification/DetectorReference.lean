@@ -107,6 +107,82 @@ theorem unit_protocols (i : Fin 3) :
   norm_num [unitTripod, StarNetwork.uniform, StarNetwork.totalWeight,
     StarNetwork.effResistance, StarNetwork.totalConductance, StarNetwork.conductance, Fin.sum_univ_three]
 
+/-- The transmitted vector when a specified set of arms sends relative
+readings. The reference itself is not included in this vector. -/
+def encode (relative : Finset (Fin k)) (y : Fin k → ℝ) (i : Fin k) : ℝ :=
+  if i ∈ relative then y i - reference S y else y i
+
+/-- The all-relative record erases exactly a common shift. -/
+theorem all_relative_eq_iff (hk : 1 ≤ k) (x y : Fin k → ℝ) :
+    encode S Finset.univ x = encode S Finset.univ y ↔
+      ∃ d : ℝ, x = fun i => d + y i := by
+  constructor
+  · intro h
+    refine ⟨reference S x - reference S y, funext fun i => ?_⟩
+    have hi := congrFun h i
+    simp only [encode, Finset.mem_univ, ite_true] at hi
+    change x i = _ + y i
+    linarith
+  · rintro ⟨d, rfl⟩
+    funext i
+    simp only [encode, Finset.mem_univ, ite_true, reference_shift S hk]
+    ring
+
+/-- An exact, noiseless record retains all the readings iff at least one
+absolute reading survives. This is injectivity, without a stability bound. -/
+theorem encode_injective_iff (hk : 1 ≤ k) (relative : Finset (Fin k)) :
+    Function.Injective (encode S relative) ↔ ∃ i, i ∉ relative := by
+  constructor
+  · intro inj
+    by_contra! all
+    have full : relative = Finset.univ := Finset.eq_univ_of_forall all
+    rw [full] at inj
+    have h := inj ((all_relative_eq_iff S hk (fun _ => 1) (fun _ => 0)).mpr
+      ⟨1, by simp⟩)
+    exact one_ne_zero (congrFun h ⟨0, hk⟩)
+  · rintro ⟨j, hj⟩ x y he
+    let d := reference S x - reference S y
+    have diff (i : Fin k) : x i - y i = if i ∈ relative then d else 0 := by
+      have hi := congrFun he i
+      by_cases h : i ∈ relative
+      · simp only [encode, ite_eq_left h] at hi ⊢
+        dsimp only [d]
+        linarith
+      · simp only [encode, ite_eq_right h] at hi ⊢
+        exact sub_eq_zero.mpr hi
+    have strict : (∑ i ∈ relative, kirchhoffFlow S i) < 1 := by
+      have h := kirchhoffFlow_isUnitFlow hk S
+      unfold IsUnitFlow at h
+      rw [← h]
+      calc
+        _ < ∑ i ∈ insert j relative, kirchhoffFlow S i := by
+          rw [Finset.sum_insert hj]
+          exact lt_add_of_pos_left _ (kirchhoffFlow_pos hk S j)
+        _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+          (fun i _ _ => (kirchhoffFlow_pos hk S i).le)
+    have same : d = (∑ i ∈ relative, kirchhoffFlow S i) * d := by
+      calc
+        _ = ∑ i, kirchhoffFlow S i * (x i - y i) := by
+          simp only [d, reference, mul_sub, Finset.sum_sub_distrib]
+        _ = _ := by simp [diff, mul_ite, Finset.sum_mul]
+    have zero : d = 0 := by
+      by_contra hn
+      exact strict.ne (mul_right_cancel₀ hn (same.symm.trans (one_mul d).symm))
+    exact funext fun i => sub_eq_zero.mp (by simp [diff, zero])
+
+/-- On three equal arms, replacing either one or two readings by their
+residuals preserves exact recoverability but changes the quadratic loss. -/
+theorem distinct_loss_injective :
+    Function.Injective (encode unitTripod {0}) ∧
+    Function.Injective (encode unitTripod {0, 1}) ∧
+    loss unitTripod (port 0) = 8 / 3 ∧
+    loss unitTripod (fun i => port 0 i + port 1 i) = 7 / 3 := by
+  refine ⟨(encode_injective_iff _ (by decide) _).mpr ⟨2, by decide⟩,
+    (encode_injective_iff _ (by decide) _).mpr ⟨2, by decide⟩, (unit_protocols 0).2.1, ?_⟩
+  rw [loss_formula _ (by decide)]
+  norm_num [unitTripod, StarNetwork.uniform, StarNetwork.totalWeight, port,
+    StarNetwork.effResistance, StarNetwork.totalConductance, StarNetwork.conductance, Fin.sum_univ_three]
+
 end
 end Unification.DetectorReference
 #print axioms Unification.DetectorReference.reference_shift
@@ -118,3 +194,6 @@ end Unification.DetectorReference
 #print axioms Unification.DetectorReference.loss_formula
 #print axioms Unification.DetectorReference.loss_eq_dStar_iff
 #print axioms Unification.DetectorReference.unit_protocols
+#print axioms Unification.DetectorReference.all_relative_eq_iff
+#print axioms Unification.DetectorReference.encode_injective_iff
+#print axioms Unification.DetectorReference.distinct_loss_injective

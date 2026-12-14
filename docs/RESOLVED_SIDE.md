@@ -137,6 +137,34 @@ reference does not imply that it is used once. These are squared-error
 ratios. They are not bounds on matrix rank, measurements of heat or the
 cost of generating the reference.
 
+The same three detectors can also keep one raw reading and two relative
+ones. Their total loss is then $7/3$. Both this protocol and the $8/3$
+protocol allow **exact recovery of all three original readings**.
+They differ in squared error despite carrying the same recoverable data.
+This is an algebraic claim, without a bound on sensitivity to rounding.
+
+More generally, if every arm sends a difference from the same reference,
+the vector determines the raw readings up to a common shift. That shift is
+the entire ambiguity. Any one absolute reading removes it, because all
+the reference weights are positive. For a fixed set of relative arms
+this is `encode_injective_iff`.
+
+### Applying the detector rule to the reversible oscillator
+
+The [joint check](../checks/ObserverReference.lean) combines the detector
+rule with the [two-system experiment](https://github.com/todd866/nine-fourths/pull/154).
+Two initial excitations have identical histories on every coordinate
+below $k$. Now let the detectors measure coordinate $k$ itself. Every
+detector gets the partner amplitude plus its own arbitrary offset, with
+the same offset history in both experiments.
+
+The difference between the two references tends to one. Yet all the
+relative readings agree exactly at every time. The response has reached
+the detectors and the choice of reference has erased it from the
+transmitted record. Any detector keeping its absolute reading has a
+contrast tending to one. This distinguishes never sampling a coordinate
+from sampling it and losing the common signal.
+
 ## What would connect the physical claims?
 
 The remaining questions are which encodings a flow can realize and why
@@ -174,3 +202,23 @@ The runner compiles four actual Whole modules, three companion modules
 and the connecting theorem in a temporary directory using the upstream
 toolchain. It checks both final axiom reports. It uses prebuilt upstream
 objects and does not rebuild the OpenAI development from source.
+
+The joint check is optional and also needs the oscillator modules from
+[the observer branch](https://github.com/todd866/nine-fourths/tree/73bd3226751878cf2a0c677f50bf6e7096e69cc6).
+In a checkout containing both sets of modules run
+
+```sh
+(cd lean/mathlib && lake build Unification.DetectorReference Unification.HilbertHydrodynamics.UnrecordedResponse && lake env lean ../../checks/ObserverReference.lean)
+```
+
+Before the branches land together, the same check can be run in a fresh
+temporary directory from the repository root with the observer commit
+available locally.
+
+```sh
+work=$(mktemp -d)
+git archive 73bd3226751878cf2a0c677f50bf6e7096e69cc6 lean/mathlib | tar -x -C "$work"
+cp lean/mathlib/Unification/{TripodElectrical,DetectorReference}.lean "$work/lean/mathlib/Unification/"
+cp checks/ObserverReference.lean "$work/"
+(cd "$work/lean/mathlib" && lake build Unification.DetectorReference Unification.HilbertHydrodynamics.UnrecordedResponse && lake env lean ../../ObserverReference.lean)
+```
