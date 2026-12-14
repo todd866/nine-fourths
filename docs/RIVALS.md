@@ -1,4 +1,4 @@
-# Rival Ontologies in Lean: A Machine-Checked Scoreboard
+# Rival ontologies in Lean
 
 Nine-Fourths puts a dimension-free, infinite-border-rank branching structure causally upstream of spacetime, with measurement as finite-cut erasure carrying a Landauer heat floor (`Unification/Rivals/Interface.lean`). Most foundational proposals in physics either add compact dimensions downstream of spacetime (Kaluza–Klein, string compactification) or begin from a different upstream substrate (abstract Hilbert space, configuration space, enfolded holomovement, holographic entanglement, discrete causal posets, counterfactual tasks, multiway hypergraphs, universal mathematical structures, or positive geometries).
 
@@ -14,10 +14,10 @@ This document summarises what is actually formalised and proved in `lean/mathlib
 ## 1. The common interface (`Unification/Rivals/Interface.lean`)
 
 - **DEFINITION (`OntologyProfile`, `Verdict`):** Five-axis descriptive metadata catalogue (`arena`, `dynamics`, `spacetimeOrigin`, `recordMechanism`, `pins`). These descriptive tags are **never** used as premises for scoreboard meta-theorems.
-- **DEFINITION (`CertifiedVerdict`, `RivalScoreRow`):** Bundles a scoreboard verdict with an exact Lean `Prop` (`claim`) and kernel-checked `proof : claim`. Each of the five comparison axes is `Option CertifiedVerdict`: `some v` carries a theorem genuinely involving that rival's structures, while `none` records honestly that no native structure/theorem is formalised on that axis.
+- **DEFINITION** In `CertifiedVerdict` and `RivalScoreRow`, each populated comparison carries a kernel-checked `proof : claim`. The verdict, summary, relevance to a rival and choice of which axes to score are editorial judgements.
 - **PROVED (`nineFourths_core_capabilities`):** Packages eight audited theorems from `InfiniteWhole`, `Whole.CutsVsWhole`, `Simultaneity`, `Landauer`, `TripodRecord`, and `Jacobson`:
-  1. `InfiniteWhole.borderRank InfiniteWhole.infMatMulLaw = ⊤`.
-  2. No factorised `n²`-cut reproduces `n × n` matrix multiplication (`n ≥ 2`).
+  1. The trace form `trace(A * B * C)` on finitely supported real `ℕ × ℕ` matrices has infinite separated border rank.
+  2. For `n ≥ 2`, real `n × n` matrix multiplication cannot factor through coordinatewise multiplication in `ℝ^(n²)` via real-linear input and output maps.
   3. `IsEmpty Simultaneity.GlobalCentralClock` in 1+1 Minkowski spacetime.
   4. `bath.kT * Real.log 2 ≤ P.heat` for uniform-bit erasure under Clausius's second law.
   5. Unit branching tripod `costRatio = 9/4`.
@@ -31,24 +31,24 @@ This document summarises what is actually formalised and proved in `lean/mathlib
 
 ### 1. Hilbert-Space Fundamentalism (`Unification/Rivals/HilbertFundamentalism.lean`)
 *Carroll & Singh (2019; 2018 FQXi essay); Cao, Carroll & Michalakis (2017); Cotler, Penington & Ranard (2019).*
-Fundamental reality consists of a state vector evolving unitarily under a Hamiltonian inside an abstract finite-dimensional Hilbert space, with no pre-given space or tensor factorisation; once a preferred tensor-product structure is chosen, spatial distance is modelled from pairwise mutual information as $d(A, B) = -L \log(I(A:B)/I_0)$.
+The formal model supplies a Hermitian matrix, a density state and an independent unitary family with `U 0 = 1`. It takes a bipartite basis change as input. Selecting that basis from the spectrum and interpreting correlations as spatial distances are additional physical ideas.
 
 - **DEFINITION:** `MadDogSystem`, `UnitaryEvolution`, `SpectralLocalityHypothesis`, `CCMMetricModel`.
 - **PROVED-WEAKER (`ccmDistance_nonneg`, `ccmDistance_symm`, `ccmDistance_self_eq_zero`, `ccmDistance_antiMono`, `ccmDistance_tendsto_atTop`):** Proves nonnegativity, symmetry, zero self-distance, anti-monotonicity, and divergence as $I \to 0^+$ for the abstract logarithmic ansatz $d(x,y) = -L\log(\mathrm{MI}(x,y)/I_0)$ on any positive symmetric function $\mathrm{MI} \le I_0$ with $\mathrm{MI}(x,x) = I_0$. *(Gap: `CCMMetricModel.MI` is an abstract correlation field, not derived from the von Neumann mutual information of a `MadDogSystem` state; triangle inequality / manifold convergence are not proved.)*
 - **PROVED (`bridge_unitary_sector_matches_nine_fourths`):** Closed unitary evolution on `MadDogSystem` preserves purity and von Neumann entropy identically, while applying `pinchDensity blk` strictly increases von Neumann entropy iff off-block entries are nonzero.
-- **PROVED (`state_alone_does_not_fix_entanglement_or_space`):** Any pure unit vector $\psi \in \mathbb{C}^{ab}$ ($a, b \ge 2$) admits both a `SpectralLocalityHypothesis a b` making $\psi$ a product state ($S = 0$) and one making $\psi$ maximally entangled ($S = \log(\min(a,b))$).
+- **PROVED** For any unit vector $\psi \in \mathbb{C}^{ab}$ with $a,b \ge 2$, one choice of basis gives a product state and another gives reduced entropy $\log(\min(a,b))$ (`entanglement_depends_on_bipartite_basis`).
 - **PROVED (`unitary_evolution_no_intrinsic_arrow`):** For every `MadDogSystem` and `UnitaryEvolution`, global entropy change $S(\rho(t_2)) - S(\rho(t_1)) = 0$ identically.
-- **PROVED (`finite_hilbert_admits_all_dimensions`):** `MadDogSystem (Fin (2 ^ d))` is inhabited for every $d : \mathbb{N}$.
+- **PROVED** There is a system of dimension $2^d$ for every natural number $d$ (`madDogSystem_nonempty_two_pow`).
 
 ### 2. Wave-Function Realism (`Unification/Rivals/WaveFunctionRealism.lean`)
 *Albert (1996); Ney (2021).*
-The universal wave function is a complex field living on $3N$-dimensional configuration space rather than 3D space, with manifest 3D coordinates grouped dynamically by a pairwise Hamiltonian potential.
+The field is an arbitrary complex function on configuration space. The pair potential takes a grouping into triples as given. A separate density matrix and pointwise unitary family on a finite type represent dynamics abstractly, with no prescribed link to the field.
 
 - **DEFINITION:** `ConfigSpace`, `WaveFunctionField`, `HamiltonianGrouping`, `DiscreteWaveEvolution`.
 - **PROVED (`wfr_local_amplitude_nonneg`):** Pointwise squared-modulus density $\|\psi(q)\|^2 \ge 0$ at every $q \in \mathbb{R}^{3N}$. *(Note: this proves nonnegativity of $\|\psi(q)\|^2$ only, not metaphysical local separability.)*
 - **PROVED (`wfr_finrank_eq_mul`, `wfr_finrank_three_and_strict_gt`):** $\dim_{\mathbb{R}}(\text{ConfigSpace } N\, d) = N \cdot d$, and for $d = 3, N \ge 2$, $\dim_{\mathbb{R}} = 3N > 3$.
 - **CONDITIONAL (`hamiltonian_grouping_translation_invariant`):** Assuming a 3D translation-invariant pairwise potential (`HamiltonianGrouping.trans_inv`), `totalPotential` is invariant under simultaneous 3D translations (`translate3D`).
-- **PROVED (`bridge_3D_not_fundamental`):** Conjoins $3 < \dim_{\mathbb{R}}(\text{ConfigSpace } N\, 3)$ ($N \ge 2$) with Nine-Fourths' `Whole.cuts_do_not_fix_whole` ($n \ge 2$).
+- **PROVED** For $N \ge 2$ and $n \ge 2$, `configSpace_finrank_gt_three_and_no_factorised_cut` pairs the real finrank bound $3 < \dim_{\mathbb{R}}(\text{ConfigSpace } N\, 3)$ with the real-linear factorisation obstruction in `Whole.cuts_do_not_fix_whole`. The ontological reading of this comparison is an interpretation.
 - **PROVED (`bare_config_space_regrouping_ambiguity`, `two_particles_3D_equiv_three_particles_2D`):** Whenever $N_1 d_1 = N_2 d_2$, `ConfigSpace N₁ d₁` and `ConfigSpace N₂ d₂` are linearly isomorphic over $\mathbb{R}$ (in particular 2 particles in 3D $\simeq$ 3 particles in 2D).
 - **PROVED (`wfr_finite_dim_vs_infinite_whole`):** `ConfigSpace N 3` has finite real dimension $3N$, while `InfiniteWhole.infMatMulLaw` has separated border rank $\top$.
 - **PROVED (`linear_unitary_wf_no_entropy_arrow`):** `DiscreteWaveEvolution` preserves von Neumann entropy identically for all $t : \mathbb{R}$.
@@ -97,17 +97,17 @@ Physical laws are expressed as a counterfactual partition of transformation task
 
 ### 7a. Wolfram's Hypergraph / Multiway Model (`Unification/Rivals/WolframAndTegmark.lean`)
 *Wolfram (2020).*
-Discrete hypergraphs evolve under local non-deterministic rewrite rules; relativistic foliation independence is modelled by Church–Rosser confluence (*causal invariance*).
+The step relation is arbitrary. Local hypergraph updates and relativistic foliation independence are interpretations of rewriting and confluence.
 
 - **DEFINITION:** `Hypergraph`, `RewriteSystem`, `RewriteSystem.MultiStep`, `RewriteSystem.HasDiamond`, `RewriteSystem.IsCausallyInvariant`, `gridGrowthSystem`.
-- **PROVED (`diamond_strip_one_step`, `causal_invariance_of_diamond`):** Full multi-step Church–Rosser confluence (`HasDiamond → IsCausallyInvariant`).
+- **PROVED** Suppose that any two immediate successors of the same state can be joined in one step from each, even when they coincide. Then any two finite paths from the same start can be joined (`diamond_strip_one_step`, `causal_invariance_of_diamond`).
 - **PROVED (`hypergraph_countable`):** For any countable atom type $V$ (in particular $\mathbb{N}$), `Hypergraph V := List (List V)` is countable.
 - **PROVED (`nonconfluent_hypergraph_rule_exists`, `nonconfluent_rule_exists`):** Concrete `RewriteSystem (Hypergraph ℕ)` (starting at `[[0, 1]]` and branching to distinct terminal hypergraphs `[[0, 2]]` and `[[0, 3]]`) and 3-state `Fin 3` rewrite rule failing `IsCausallyInvariant`.
 - **PROVED (`wolfram_causal_invariance_admits_all_dimensions`):** For every $d : \mathbb{N}$, `gridGrowthSystem d` on `Fin d → ℕ` satisfies `IsCausallyInvariant`.
 
 ### 7b. Tegmark's Mathematical Universe Hypothesis (`Unification/Rivals/WolframAndTegmark.lean`)
 *Tegmark (2008).*
-Every consistent relational mathematical structure `(Carrier, Rel)` exists equally up to structural isomorphism (`StructIso`).
+The model supplies a carrier and a relation. Equal physical existence of such structures is a philosophical interpretation.
 
 - **DEFINITION:** `MathStructure`, `StructIso`, `reversibleWholeToMathStructure`.
 - **PROVED (`muh_iso_preserves_basic_properties`, `muh_iso_preserves_reflexivity`):** `StructIso` preserves and reflects reflexivity, symmetry, and transitivity of `Rel`. *(Explicitly these three relational properties, not a general model-theoretic theorem over arbitrary first-order formulas.)*
@@ -134,13 +134,13 @@ Every consistent relational mathematical structure `(Carrier, Rel)` exists equal
 
 ---
 
-## 3. Theorem-backed scoreboard (`Unification.Rivals.Compare`)
+## 3. Scoreboard (`Unification.Rivals.Compare`)
 
-Every non-empty cell below corresponds to a `some` `CertifiedVerdict` in `allRivalsScoreboard` (`lean/mathlib/Unification/Rivals/Compare.lean`). Cells marked `—` (`none` in Lean) indicate axes where no native structure/theorem is formalised for that rival.
+The table summarises `allRivalsScoreboard`. A dash (`none`) means the editors left the axis unscored. Lean checks the proposition in each populated entry and leaves the interpretation to the reader.
 
-| Rival (`Compare` Row) | Arena | Dynamics | Spacetime & Time | Records & Measurement | Predictions & Pins | Certified Strength / Bridge |
+| Rival (`Compare` Row) | Arena | Dynamics | Spacetime & Time | Records & Measurement | Predictions & Pins | Strength / Bridge |
 | --- | --- | --- | --- | --- | --- | --- |
-| **1. Hilbert Fundamentalism** (`hilbertFundamentalismRow`) | **weaker** (`state_alone_does_not_fix_entanglement_or_space`) | **bridge** (`bridge_unitary_sector_matches_nine_fourths`) | **stronger** (`ccmDistance_nonneg`, `ccmDistance_symm`, `ccmDistance_self_eq_zero`, PROVED-WEAKER) | **weaker** (`unitary_evolution_no_intrinsic_arrow`) | **weaker** (`finite_hilbert_admits_all_dimensions`) | **stronger** (`ccmDistance_tendsto_atTop`, PROVED-WEAKER) |
+| **1. Hilbert Fundamentalism** (`hilbertFundamentalismRow`) | **weaker** (`entanglement_depends_on_bipartite_basis`) | **bridge** (`bridge_unitary_sector_matches_nine_fourths`) | **stronger** (`ccmDistance_nonneg`, `ccmDistance_symm`, `ccmDistance_self_eq_zero`, PROVED-WEAKER) | **weaker** (`unitary_evolution_no_intrinsic_arrow`) | **weaker** (`madDogSystem_nonempty_two_pow`) | **stronger** (`ccmDistance_tendsto_atTop`, PROVED-WEAKER) |
 | **2. Wave-Function Realism** (`waveFunctionRealismRow`) | **differ** (`wfr_finite_dim_vs_infinite_whole`) | **weaker** (`linear_unitary_wf_no_entropy_arrow`) | **weaker** (`two_particles_3D_equiv_three_particles_2D`) | — (`none`) | **weaker** (`bare_config_space_regrouping_ambiguity`) | **bridge** (`hamiltonian_grouping_translation_invariant`, CONDITIONAL) |
 | **3. Bohm Implicate Order** (`bohmImplicateOrderRow`) | **bridge** (`explicate_projection_merges_enfolded_states`) | **bridge** (`inkDrop_enfold_unfold_exact`, PROVED-WEAKER) | **weaker** (`pilot_wave_no_boost_invariant_foliation`) | **weaker** (`pure_enfoldment_zero_entropy_change`) | **weaker** (`implicate_admits_arbitrary_explicate_dim`) | **bridge** (`bridge_implicate_with_cut_recovers_forced_erasure`, CONDITIONAL) |
 | **4. Spacetime from Entanglement** (`entanglementSpacetimeRow`) | **differ** (`holographic_model_admits_arbitrary_boundary_dim`) | **bridge** (`bridge_rt_matches_jacobson_eta`) | **stronger** (`vanRaamsdonk_pinch_off`, `er_epr_bridge_pos_iff_entangled`, CONDITIONAL on `rt_law`) | **differ** (`registration_pinch_destroys_entanglement`) | — (`none`) | **stronger** (`er_epr_bridge_pos_iff_entangled`, CONDITIONAL on `rt_law`) |

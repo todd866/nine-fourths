@@ -5,40 +5,39 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
-# Constraint-Forced Split Cascades & Continuous Gaussian Super-Horizon Correlations
+# Split-cascade balance and finite common causes
 
-Formalizes two companion questions alongside `SliceVsContainerDelta`:
+Two-channel conservation fixes the residual flux. For finite nonempty `Λ`, the Gaussian
+formula exceeds `log |Λ|` when `√(1 − |Λ|⁻²) < |ρ| < 1`.
 
-1. **No Free-Standing Low-D Turbulence (Constraint-Forced Split Cascade Ledger):**
-   - `SplitCascadeLedger`: conserved energy injection `ε_in = ε_fwd + ε_inv` between forward
-     small-scale erasure flux `ε_fwd` and upscale inverse-cascade condensation `ε_inv`.
-   - `blocked_reset_forces_inverse_cascade`: blocking any part of forward reset (`ε_fwd < ε_in`)
-     strictly forces `0 < ε_inv` (`invFrac = 1 - fwdFrac > 0`); full block converts 100% upscale.
+1. **Flux balance.** Constrained low-dimensional turbulence motivates the split.
+   The ledger assumes `ε_in = ε_fwd + ε_inv` with positive input and nonnegative fluxes.
+   It has no dimension parameter and makes no claim that turbulence requires a constraint.
+   - `blocked_reset_forces_inverse_cascade` gives `ε_fwd < ε_in ↔ 0 < ε_inv`.
+     If the forward flux vanishes, all input goes to the inverse channel.
    - `split_cascade_weyl_scaling_law`: instantiating `Foundations.RateBalance` & `WeylBand`
      with `α_f := ε_fwd / ε_in ∈ (0, 1]` yields zero-knob scaling ratios
      `k_d(ε_fwd) / k_d(ε_in) = α_f^(1/4)` and `N_3D(ε_fwd) / N_3D(ε_in) = α_f^(3/4)`.
-   - `standing_constraint_heat_tradeoff`: net dissipation reduction condition for sustaining a
-     standing constraint (`Q_constr < (1 - α_f^(3/4)) Q_3D`).
+   - `standing_constraint_heat_tradeoff` assumes total dissipation
+     `α_f^(3/4) Q_3D + Q_constr`. It rearranges the condition for a saving under that
+     model. The mode-count ratio alone supplies no dissipation law.
 
-2. **Continuous Bivariate Gaussian Super-Horizon Mutual Information vs. 4D Causal-Diamond Ceiling:**
-   - `gaussianMI ρ = -(1 / 2) log (1 - ρ²)`: exact mutual information for Gaussian correlation
-     `ρ ∈ (-1, 1)`.
-   - `gaussianMI_tendsto_atTop`: `gaussianMI ρ → +∞` as `ρ → 1⁻`.
-   - `gaussian_slice_beats_causal_diamond`: for ANY finite 4D past causal-diamond type `Λ` and
-     any Gaussian correlation `|ρ| > √(1 - |Λ|⁻²)`, `gaussianMI ρ` strictly exceeds
-     `SliceVsContainerDelta.commonCause_info_le_log_card`'s finite-alphabet ceiling `log |Λ|`.
-     *(Scope note: compares continuous real-valued Gaussian `gaussianMI` against
-     discrete finite `Λ`, separating `ℝ` from finite sets rather than continuous 4D slice vs. container.)*
+2. **Finite common causes.** The standard bivariate Gaussian mutual-information formula
+   `gaussianMI ρ = −(1/2) log (1 − ρ²)` is an input. No continuous distribution is constructed.
+   - `gaussianMI_tendsto_atTop` proves divergence as `ρ → 1⁻`.
+   - For a finite nonempty alphabet `Λ`, finite outputs and `√(1 − |Λ|⁻²) < |ρ| < 1`,
+     `commonCause_info_le_log_card_lt_gaussianMI` gives `I ≤ log |Λ| < gaussianMI ρ`.
+     The causal-diamond interpretation applies only to the finite-alphabet common-cause model.
 -/
 
 namespace Unification.ConstraintSplitCascade
 
 open Filter Topology
 
-/-! ## Part 1: Constraint-Forced Split Cascade (`SplitCascadeLedger`) -/
+/-! ## Part 1. Two-channel flux balance -/
 
-/-- Conservation ledger for a constrained 3D turbulent flow splitting total injection `ε_in`
-    between downscale small-scale erasure `ε_fwd` and upscale inverse condensation `ε_inv`. -/
+/-- A positive input split exactly between two nonnegative fluxes.
+    The cascade interpretation calls them forward and inverse. -/
 structure SplitCascadeLedger where
   /-- Total energy injection rate `ε_in > 0`. -/
   ε_in : ℝ
@@ -63,11 +62,9 @@ noncomputable def SplitCascadeLedger.fwdFrac (L : SplitCascadeLedger) : ℝ :=
 noncomputable def SplitCascadeLedger.invFrac (L : SplitCascadeLedger) : ℝ :=
   L.ε_inv / L.ε_in
 
-/-- **Blocked Reset Forces Inverse Cascade:**
-    1. `fwdFrac + invFrac = 1` and `0 ≤ fwdFrac ≤ 1`;
-    2. Blocking any portion of forward erasure (`ε_fwd < ε_in`) strictly forces positive upscale
-       inverse flux (`0 < ε_inv`, equivalently `0 < invFrac`);
-    3. Completely blocking forward reset (`ε_fwd = 0`) directs 100% of injected flux upscale. -/
+/-- In a two-channel ledger the fractions sum to one. The inverse flux is positive
+    exactly when the forward flux falls short of the input. If the forward flux is zero,
+    the inverse channel receives the entire input. -/
 theorem blocked_reset_forces_inverse_cascade (L : SplitCascadeLedger) :
     L.fwdFrac + L.invFrac = 1 ∧
     (0 ≤ L.fwdFrac ∧ L.fwdFrac ≤ 1) ∧
@@ -197,18 +194,17 @@ theorem split_cascade_weyl_scaling_law (L : SplitCascadeLedger) (hfwd_pos : 0 < 
   rw [← hm_ratio, div_lt_one hm_in_pos] at hm_lt1
   exact ⟨hk_lt1, hm_lt1⟩
 
-/-- **Standing-Constraint Thermodynamic Ledger:** Constraining forward flux reduces turbulent
-    reset dissipation strictly below the unconstrained 3D dissipation rate (`Q_3D`) **if and only if**
-    the cost `Q_constr` of maintaining the standing constraint itself stays below `(1 - α_f^(3/4)) Q_3D`. -/
+/-- Assume the forward contribution to heat is `α_f^(3/4) Q_3D`. Adding the cost
+    `Q_constr` gives a total below `Q_3D` iff `Q_constr < (1 − α_f^(3/4)) Q_3D`. -/
 theorem standing_constraint_heat_tradeoff (L : SplitCascadeLedger) (Q_3D Q_constr : ℝ) :
     L.fwdFrac ^ ((3 : ℝ) / 4) * Q_3D + Q_constr < Q_3D ↔
       Q_constr < (1 - L.fwdFrac ^ ((3 : ℝ) / 4)) * Q_3D := by
   constructor <;> intro h <;> linarith
 
-/-! ## Part 2: Continuous Gaussian Super-Horizon Correlation vs. 4D Causal-Diamond Ceiling -/
+/-! ## Part 2. Gaussian formula and finite-alphabet information bound -/
 
-/-- Exact bivariate Gaussian mutual information `I(X; Y) = -(1 / 2) log(1 - ρ²)` in nats
-    for correlation coefficient `ρ` with `|ρ| < 1`. -/
+/-- The standard bivariate Gaussian mutual-information formula in nats for `|ρ| < 1`,
+    taken as the definition of a real function. -/
 noncomputable def gaussianMI (ρ : ℝ) : ℝ := -(1 / 2 : ℝ) * Real.log (1 - ρ ^ 2)
 
 @[simp]
@@ -238,8 +234,7 @@ theorem gaussianMI_strictMonoOn : StrictMonoOn gaussianMI (Set.Ico (0 : ℝ) 1) 
   unfold gaussianMI
   linarith
 
-/-- As Gaussian correlation approaches unity (`ρ → 1⁻`), `gaussianMI ρ → +∞` (unbounded
-    mutual information in the continuous field, unlike any finite 4D causal diamond). -/
+/-- The stipulated formula diverges as `ρ → 1⁻`. -/
 theorem gaussianMI_tendsto_atTop :
     Tendsto gaussianMI (𝓝[<] 1) atTop := by
   have hlim_sub : Tendsto (fun ρ : ℝ => 1 - ρ ^ 2) (𝓝[<] 1) (𝓝[>] 0) := by
@@ -265,13 +260,10 @@ theorem gaussianMI_tendsto_atTop :
   unfold gaussianMI
   ring
 
-/-- **Continuous Gaussian MI Exceeds Finite Alphabet Ceiling (`log |Λ|`):**
-    For ANY finite `[Fintype Λ] [Nonempty Λ]` and ANY Gaussian correlation `ρ` satisfying
-    `√(1 - |Λ|⁻²) < |ρ|` and `|ρ| < 1`, `SliceVsContainerDelta.commonCause_info_le_log_card`
-    gives `I ≤ log |Λ|`, whereas `log |Λ| < gaussianMI ρ`.
-    *(Audit note: compares continuous real-valued Gaussian `gaussianMI` against discrete finite
-    `Λ` — an unbound continuous-vs-finite separation rather than continuous 4D slice vs. container.)* -/
-theorem gaussian_slice_beats_causal_diamond {Λ P₁ P₂ : Type*}
+/-- For a finite nonempty common-cause alphabet `Λ` and finite outputs, the joint
+    distribution has mutual information at most `log |Λ|`. The Gaussian formula strictly
+    exceeds this ceiling when `√(1 − |Λ|⁻²) < |ρ| < 1`. -/
+theorem commonCause_info_le_log_card_lt_gaussianMI {Λ P₁ P₂ : Type*}
     [Fintype Λ] [Nonempty Λ] [Fintype P₁] [Fintype P₂]
     (pΛ : Landauer.ProbDist Λ) (q₁ : Λ → Landauer.ProbDist P₁) (q₂ : Λ → Landauer.ProbDist P₂)
     {ρ : ℝ} (hρ_gt : Real.sqrt (1 - (Fintype.card Λ : ℝ) ^ (-2 : ℝ)) < |ρ|)
@@ -304,6 +296,9 @@ theorem gaussian_slice_beats_causal_diamond {Λ P₁ P₂ : Type*}
   unfold gaussianMI
   linarith
 
+@[deprecated commonCause_info_le_log_card_lt_gaussianMI (since := "2026-12-12")]
+alias gaussian_slice_beats_causal_diamond := commonCause_info_le_log_card_lt_gaussianMI
+
 end Unification.ConstraintSplitCascade
 
 #print axioms Unification.ConstraintSplitCascade.blocked_reset_forces_inverse_cascade
@@ -313,4 +308,4 @@ end Unification.ConstraintSplitCascade
 #print axioms Unification.ConstraintSplitCascade.gaussianMI_pos
 #print axioms Unification.ConstraintSplitCascade.gaussianMI_strictMonoOn
 #print axioms Unification.ConstraintSplitCascade.gaussianMI_tendsto_atTop
-#print axioms Unification.ConstraintSplitCascade.gaussian_slice_beats_causal_diamond
+#print axioms Unification.ConstraintSplitCascade.commonCause_info_le_log_card_lt_gaussianMI

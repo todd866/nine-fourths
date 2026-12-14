@@ -9,18 +9,20 @@ library's conventions.
 # Fourier analysis on a binary cube
 
 A cube is the set of all ways to answer yes or no on a finite list of coordinates. A real
-function on the cube splits into Walsh characters: a character multiplies the `+1`/`-1` values
-of a chosen subset of coordinates, and two characters are orthogonal for the uniform average.
-A correlated perturbation gives each coordinate a fresh draw that agrees with the original with
-probability `(1 + ρ)/2`, independently across coordinates.
+function on the cube expands in characters. Each character multiplies the `+1`/`-1` values of
+a chosen subset of coordinates. Distinct characters are orthogonal under the uniform average,
+and each has mean square one. For `|ρ| ≤ 1`, the noise operator averages over independent draws
+of the coordinates, each agreeing with its original value with probability `(1 + ρ)/2`.
 
-**THEOREM**. A correlated perturbation of a high-dimensional binary cube damps level-`d`
-structure by `ρ^d`: it multiplies each character on `d` coordinates by exactly `ρ^d` (`T_chi`),
-keeps the average (`E_T`) and has total weight one (`kernel_sum_one`). For `|ρ| ≤ 1` it carries
-functions with values in `[-1, 1]` to functions with values in `[-1, 1]` (`abs_T_le_one`).
-Every function is the sum of its character coefficients (`fourier_expansion`), the average of
-a product is the sum of the products of the coefficients (`plancherel`), and two stacked
-perturbations are one perturbation with the product correlation (`T_T`).
+**THEOREM**. For every real `ρ`, the noise operator multiplies each character on `d` coordinates
+by `ρ^d` (`T_chi`). For `d > 0`, this strictly damps the magnitude when `|ρ| < 1`, preserves it
+when `|ρ| = 1` and amplifies it when `|ρ| > 1`. The operator preserves the average (`E_T`),
+its kernel has total weight one (`kernel_sum_one`), and composition multiplies the parameters
+(`T_T`). For `|ρ| ≤ 1`, it preserves the pointwise bound `|f x| ≤ 1` (`abs_T_le_one`).
+
+Every function is the sum of its coefficients times their corresponding characters
+(`fourier_expansion`). The average of a product is the sum of the products of the corresponding
+coefficients (`plancherel`).
 
 ## REPORT
 
@@ -370,7 +372,7 @@ theorem sum_fc_sq_of_isBoolean {f : (ι → Bool) → ℝ} (hf : IsBoolean f) :
   simp only [sq]
   exact this.symm
 
-/-- For bounded `f`, `Σ_S f̂(S)² ≤ 1`. -/
+/-- For `f` bounded in absolute value by `1` everywhere, `Σ_S f̂(S)² ≤ 1`. -/
 theorem sum_fc_sq_le_one_of_isBounded {f : (ι → Bool) → ℝ} (hf : IsBounded f) :
     ∑ S : Finset ι, fc f S ^ 2 ≤ 1 := by
   have h1 : ∀ x, f x * f x ≤ 1 := by

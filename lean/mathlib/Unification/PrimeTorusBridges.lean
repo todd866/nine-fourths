@@ -17,28 +17,30 @@ unchanged and one in part, and tied here to the prime clocks. The library calls 
 *non-resonant* when no nonzero integer combination of its entries is an integer. It defines Bohr
 almost periodic functions and identifies the doubling solenoid with an adelic quotient.
 
-**THEOREM.** The prime clocks are non-resonant at any scale that is not a rational combination of
-the prime logarithms, and in particular at the scale `log q` of any prime `q` outside the family.
-The condition on the scale is a hypothesis of the theorem. It is not assumed elsewhere.
+**THEOREM.** For a finite family of distinct primes, the frequencies `log (p i) / c` are
+non-resonant if `c` lies outside the rational span of the prime logarithms. The scale `log q` works
+for any prime `q` outside the family. The span condition is also necessary when the family is
+nonempty. The empty family is non-resonant even at `c = 0`.
 
 **THEOREM.** A family `θ` is non-resonant exactly when the lock lattice of the family with a unit
 clock adjoined is zero: `lockLattice (Option.elim' 1 θ) = ⊥`. For `θ` on its own a zero lock
 lattice is necessary and not sufficient: a clock of half a turn has no lock and is resonant.
 
-**THEOREM.** A finite sum of cosines of the prime clocks is Bohr almost periodic, so it returns
-arbitrarily close to itself at arbitrarily late times, uniformly in `t`.
+**THEOREM.** A finite sum of terms `cos (t * log (p i))` is Bohr almost periodic, so it returns
+arbitrarily close to itself at arbitrarily late times, uniformly in `t`. Here `log (p i)` is an
+angular frequency in radians per unit time.
 
 **THEOREM.** The 2-adic solenoid carries one nested tower. Level `k`, for every integer `k`, is a
 circle turning `2 ^ k` times per unit time, so each level runs at twice the rate of the one below.
 In the adelic picture of the library the line that runs through the tower is the real axis. At
-integer times level `-n` is the period-`2 ^ n` clock of `PrimePeriodClocks`, and levels `-1` to
-`-N` first return together at `2 ^ N`.
+nonnegative integer times, level `-n` is the period-`2 ^ n` clock of `PrimePeriodClocks`.
+The first positive integer time when all levels `-n` with `1 ≤ n ≤ N` return is `2 ^ N`.
 
-**BRIDGE** (Bohr hull). The closure of the translates of a finite prime-clock sum is a compact
-abelian group, and it is the finite prime torus, the product of one circle per clock, with the sum
-read at the point whose `i`-th coordinate is `t * log (p i)` modulo one. The library's own
-statement of this is `DirichletGroup.ordinaryBohrTorusEquiv`, in a file that is not vendored here
-(see `THIRD_PARTY_NOTICES.md`). It is cited, not proved.
+**BRIDGE** (Bohr hull). For a finite family of distinct primes, the closure of the translates
+of the cosine sum is a compact abelian group with one circle per distinct prime frequency.
+At time `t` the coordinate on circle `i` is `t * log (p i) / (2π)` modulo one. This identification
+is cited here via `DirichletGroup.ordinaryBohrTorusEquiv` in the unvendored file
+`BohrProjection.lean` (see `THIRD_PARTY_NOTICES.md`). This module does not prove it.
 
 **BRIDGE** (full solenoid). The solenoid over all primes at once, and its place in the alignment
 picture, is not constructed here. Only the one-prime case `p = 2` is.
@@ -70,10 +72,10 @@ private theorem sum_div {ι : Type*} [Fintype ι] (L v : ι → ℝ) (q : ι →
   rw [hv]
   simp only [Algebra.smul_def, div_eq_mul_inv, mul_assoc]
 
-/-! ### Independent prime clocks are non-resonant -/
+/-! ### Rational independence and non-resonance of scaled prime clocks -/
 
-/-- **DEFINITION**. The prime clocks before scaling: clock `i` turns `log (p i)` times per unit
-time. -/
+/-- **DEFINITION**. The unscaled logarithms `log (p i)`. In the cosine sums these are angular
+frequencies in radians per unit time, or `log (p i) / (2π)` turns per unit time. -/
 def logFrequencies {ι : Type*} (p : ι → ℕ) : ι → ℝ :=
   fun i => Real.log (p i)
 
@@ -82,7 +84,8 @@ time. -/
 def primeFrequencies {ι : Type*} (p : ι → ℕ) (c : ℝ) : ι → ℝ :=
   fun i => Real.log (p i) / c
 
-/-- **THEOREM**. At any nonzero scale the prime clocks are rationally independent. -/
+/-- **THEOREM**. For a finite family of distinct primes, the scaled frequencies are rationally
+independent at every nonzero scale. -/
 theorem primeFrequencies_independent {ι : Type*} [Fintype ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) {c : ℝ} (hc : c ≠ 0) :
     LinearIndependent ℚ (primeFrequencies p c) := by
@@ -114,8 +117,9 @@ theorem one_notMem_span_primeFrequencies {ι : Type*} [Fintype ι] {p : ι → �
   rw [one_mul, div_mul_cancel₀ _ hc0] at h2
   exact h2
 
-/-- **THEOREM**. If the scale is not a rational combination of the prime logarithms, the unit
-clock together with the scaled prime clocks is rationally independent. -/
+/-- **THEOREM**. For a finite family of distinct primes, the unit clock and the scaled prime
+clocks are rationally independent if the scale lies outside the rational span of the prime
+logarithms. -/
 theorem primeFrequencies_cons_independent {ι : Type*} [Fintype ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) {c : ℝ}
     (hc : c ∉ span ℚ (Set.range (logFrequencies p))) :
@@ -149,18 +153,18 @@ theorem notMem_span_logFrequencies {ι : Type*} [Fintype ι] [Nonempty ι] {p : 
     have := Fintype.linearIndependent_iff.mp h _ hsum none
     simp at this
 
-/-- **THEOREM**. For a nonempty family of distinct primes, the unit clock and the prime clocks at
-scale `c` are rationally independent exactly when `c` is not a rational combination of the prime
-logarithms. -/
+/-- **THEOREM**. For a nonempty finite family of distinct primes, the unit clock and the prime
+clocks at scale `c` are rationally independent exactly when `c` lies outside the rational span of
+the prime logarithms. -/
 theorem primeFrequencies_cons_independent_iff {ι : Type*} [Fintype ι] [Nonempty ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) (c : ℝ) :
     LinearIndependent ℚ (Option.elim' (1 : ℝ) (primeFrequencies p c)) ↔
       c ∉ span ℚ (Set.range (logFrequencies p)) :=
   ⟨notMem_span_logFrequencies c, primeFrequencies_cons_independent hp hprime⟩
 
-/-- **THEOREM**. Independent prime clocks are non-resonant. The scale must not be a rational
-combination of the prime logarithms. That is a hypothesis of the theorem; it is not assumed
-anywhere else. -/
+/-- **THEOREM**. For a finite family of distinct primes, a scale outside the rational span of
+the prime logarithms suffices for non-resonance. For a nonempty family, necessity follows from
+`primeFrequencies_cons_independent_iff` and the characterization by adjoining the unit clock. -/
 theorem isNonResonantModZ_primeFrequencies {ι : Type*} [Fintype ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) {c : ℝ}
     (hc : c ∉ span ℚ (Set.range (logFrequencies p))) :
@@ -168,8 +172,8 @@ theorem isNonResonantModZ_primeFrequencies {ι : Type*} [Fintype ι] {p : ι →
   UnitAddTorus.isNonResonantModZ_iff_linearIndependent_option.mpr
     (primeFrequencies_cons_independent hp hprime hc)
 
-/-- **THEOREM**. The logarithm of a prime outside the family is not a rational combination of the
-logarithms of the family. -/
+/-- **THEOREM**. For a finite family of distinct primes, the logarithm of any prime outside
+the family lies outside the rational span of the family's logarithms. -/
 theorem log_ne_prime_notMem_span {ι : Type*} [Fintype ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) {q : ℕ} (hq : q.Prime)
     (hnew : ∀ i, p i ≠ q) : Real.log q ∉ span ℚ (Set.range (logFrequencies p)) := by
@@ -198,8 +202,8 @@ theorem log_ne_prime_notMem_span {ι : Type*} [Fintype ι] {p : ι → ℕ}
         (Option.elim' (⟨q, hq⟩ : Nat.Primes) fun i => ⟨p i, hprime i⟩) hinj)).2
   exact h
 
-/-- **THEOREM**. The prime clocks measured against the logarithm of another prime are
-non-resonant. -/
+/-- **THEOREM**. For a finite family of distinct primes, the clocks are non-resonant at scale
+`log q` for any prime `q` outside the family. -/
 theorem isNonResonantModZ_primeFrequencies_log_prime {ι : Type*} [Fintype ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) {q : ℕ} (hq : q.Prime)
     (hnew : ∀ i, p i ≠ q) :
@@ -238,7 +242,8 @@ theorem lockLattice_eq_bot_of_isNonResonantModZ {ι : Type*} [Fintype ι] {θ : 
       (linearIndependent_option.mp
         (UnitAddTorus.isNonResonantModZ_iff_linearIndependent_option.mp h)).1)
 
-/-- **THEOREM**. At any nonzero scale the prime clocks have no integer lock. -/
+/-- **THEOREM**. For a finite family of distinct primes, the clocks have no nonzero integer
+lock at any nonzero scale. -/
 theorem lockLattice_primeFrequencies {ι : Type*} [Fintype ι] {p : ι → ℕ}
     (hp : Function.Injective p) (hprime : ∀ i, (p i).Prime) {c : ℝ} (hc : c ≠ 0) :
     NestedTorus.lockLattice (primeFrequencies p c) = ⊥ :=
@@ -300,13 +305,15 @@ theorem isAlmostPeriodic_cosSum {ι : Type*} (s : Finset ι) (ω : ι → ℝ) :
     ((Fourier.IsBohrAlmostPeriodic.finset_sum s (f := fun i t => Real.cos (t * ω i))
       fun i _ => (Fourier.isBohrAlmostPeriodic_cos_mul (ω i)).congr fun t => by rw [mul_comm]))
 
-/-- **THEOREM**. A finite sum of cosines of the prime clocks is Bohr almost periodic. -/
+/-- **THEOREM**. A finite sum of terms `cos (t * log (p i))` with angles in radians is Bohr
+almost periodic for any natural numbers `p i`. -/
 theorem isAlmostPeriodic_primeCosSum {ι : Type*} (s : Finset ι) (p : ι → ℕ) :
     IsAlmostPeriodic fun t : ℝ => ∑ i ∈ s, Real.cos (t * Real.log (p i)) :=
   isAlmostPeriodic_cosSum s (logFrequencies p)
 
-/-- **THEOREM** (almost-periodic return). A finite sum of cosines of the prime clocks returns
-arbitrarily close to itself at an arbitrarily late time `τ`, uniformly in `t`. -/
+/-- **THEOREM** (almost-periodic return). For every `ε > 0` and lower bound `M`, some shift
+`τ ≥ M` changes the finite sum of `cos (t * log (p i))` by at most `ε` for every `t`. The angles
+are in radians. -/
 theorem exists_return_primeCosSum {ι : Type*} (s : Finset ι) (p : ι → ℕ) {ε : ℝ} (hε : 0 < ε)
     (M : ℝ) :
     ∃ τ ≥ M, ∀ t : ℝ,
@@ -413,17 +420,18 @@ private theorem lcm_powers_two (N : ℕ) : (Finset.Icc 1 N).lcm (fun n : ℕ => 
       rw [hIcc, Finset.lcm_insert, ih]
       exact Nat.lcm_eq_left (pow_dvd_pow 2 (Nat.le_succ N))
 
-/-- **THEOREM**. At integer times, level `-n` of the tower is the residue clock of period
-`2 ^ n`: Mathlib's `ZMod.toAddCircle`, which reads the class of `t` as `t / 2 ^ n` of a turn. -/
+/-- **THEOREM**. At nonnegative integer times, level `-n` of the tower is the residue clock of
+period `2 ^ n`. The map `ZMod.toAddCircle` reads the class of `t` as `t / 2 ^ n` turns modulo one. -/
 theorem twoTower_toAddCircle (n : ℕ) (t : ℕ) :
     twoTower (t : ℝ) (-(n : ℤ)) = ZMod.toAddCircle (t : ZMod (2 ^ n)) := by
   rw [twoTower_apply, ZMod.toAddCircle_natCast]
   refine coe_eq_of_eq ?_
   rw [zpow_neg, zpow_natCast, div_eq_mul_inv, Nat.cast_pow, Nat.cast_ofNat]
 
-/-- **THEOREM**. Levels `-1` to `-N` of the tower first return together at the integer time
-`2 ^ N`. For the clocks of `PrimePeriodClocks` that share one prime the first joint return is the
-slowest period, not the product of the periods. -/
+/-- **THEOREM**. The clocks of periods `2 ^ n` for `1 ≤ n ≤ N` first return together at the
+positive integer time `2 ^ N`. For `N = 0` the empty family returns at time `1`. For `N ≥ 1` the
+return time is the longest period, and for `N ≥ 2` it is strictly less than the product of the
+periods. -/
 theorem twoTower_first_return (N : ℕ) :
     (∀ n ∈ Finset.Icc 1 N, twoTower ((2 ^ N : ℕ) : ℝ) (-(n : ℤ)) = 0) ∧
       ∀ T : ℕ, 0 < T → T < 2 ^ N → ∃ n ∈ Finset.Icc 1 N, twoTower (T : ℝ) (-(n : ℤ)) ≠ 0 := by
