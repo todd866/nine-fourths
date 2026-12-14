@@ -6,7 +6,7 @@ import Unification.HilbertHydrodynamics.OrbitSector
 A single sine coordinate permits both whole turns and reflections. For
 three distinct primes, two coordinates must use the same alternative.
 Unique factorization excludes the common nonzero turn in either case.
-The readings through index four still admit aliases arbitrarily late.
+The readings through index four still have aliases arbitrarily late.
 These are exact equalities, with no claim about stability under noise.
 -/
 
