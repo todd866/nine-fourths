@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **705 files**, **17,357 theorems and lemmas**, **399,508 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **706 files**, **17,412 theorems and lemmas**, **400,755 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 488 files, 13,198 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 489 files, 13,253 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (488 files, 13,198 theorems/lemmas, 304,874 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (489 files, 13,253 theorems/lemmas, 306,120 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -110,6 +110,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BracketClassification.lean`](../lean/mathlib/Unification/BracketClassification.lean) (78 theorems) — Bracket Classification: Density and Irreducibility vs Conservation — This module separates conservation laws and isospectrality from the matrix-multiplication cost floor of a Lie–Poisson or matrix-commutator...
 - [`BracketReductions.lean`](../lean/mathlib/Unification/BracketReductions.lean) (59 theorems) — Bracket Reductions: 2D Zeitlin MHD and Quasi-Geostrophic (QG) Zeitlin — This module closes the MHD / quasi-geostrophic row of the bracket classification by proving linear vector-field restrictions, composition...
 - [`BranchScale.lean`](../lean/mathlib/Unification/BranchScale.lean) (43 theorems) — Scale-dependent three-site pricing and its endpoint ratios — The scalar profile `hypEquilateralInsize L R` lies strictly between zero and both `L / 2` and `2 * R * arsinh (1 / 2)` for positive `L, R`.
+- [`BranchesAreCutRelative.lean`](../lean/mathlib/Unification/BranchesAreCutRelative.lean) (55 theorems) — Branches are cut-relative — In finite-dimensional complex vector spaces, the branch count of a unit state vector depends on the chosen orthonormal basis and is fixed only when a cut registers outcomes into a...
 - [`Bridges/BathShadowRecurrence.lean`](../lean/mathlib/Unification/Bridges/BathShadowRecurrence.lean) (3 theorems) — Recurrence of sampled bath readouts — Along any solution of `ẋ = -i H x` with finite Hermitian `H`, sampled continuous complex-linear readouts return arbitrarily close in squared norm to their initial value.
 - [`Bridges/ClockGapDilation.lean`](../lean/mathlib/Unification/Bridges/ClockGapDilation.lean) (1 theorem) — Exact clock gaps characterize the continuous dilation law — The clock record assigns an energy gap to each ratio of positive integer labels.
 - [`Bridges/CubicClockOde.lean`](../lean/mathlib/Unification/Bridges/CubicClockOde.lean) (4 theorems) — Four-mode response to cubic forcing — The four coefficients in `CubicClockSelection.response` are the gains from `ClockHarmonicSelection` weighted by the amplitudes of the cubic input.
@@ -592,7 +593,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,018 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,019 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
