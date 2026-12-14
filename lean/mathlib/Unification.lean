@@ -181,6 +181,7 @@ import Unification.HilbertHydrodynamics.OrbitSector
 import Unification.HilbertHydrodynamics.ShearProbe
 import Unification.HilbertHydrodynamics.ShearTransport
 import Unification.HilbertHydrodynamics.ShearBody
+import Unification.HilbertHydrodynamics.ShearSpine
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
