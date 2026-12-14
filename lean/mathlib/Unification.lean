@@ -172,6 +172,7 @@ import Unification.HilbertHydrodynamics.BoundaryCalibration
 import Unification.HilbertHydrodynamics.BoundarySignal
 import Unification.HilbertHydrodynamics.OscillatorSpine
 import Unification.HilbertHydrodynamics.ShadowReadout
+import Unification.HilbertHydrodynamics.ContinuousSpine
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
