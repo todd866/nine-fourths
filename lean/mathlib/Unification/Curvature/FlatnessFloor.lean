@@ -701,9 +701,10 @@ theorem finite_ball_equilibrium_residual (hd : 2 ≤ d) (B : FiniteBallVariation
   have hħ : B.ħ ≠ 0 := ne_of_gt B.ħ_pos
   set β : ℝ := 8 * Real.pi * newtonG B.ħ B.η
   have hβ : B.η * β = 2 * Real.pi / B.ħ := by
-    have h1 : β = couplingConstant B.ħ B.η := (couplingConstant_eq_eight_pi_newtonG B.ħ B.η).symm
+    have h1 : β = Unification.Jacobson.couplingConstant B.ħ B.η :=
+      (couplingConstant_eq_eight_pi_newtonG B.ħ B.η).symm
     rw [h1]
-    unfold couplingConstant
+    unfold Unification.Jacobson.couplingConstant
     field_simp [hη, hħ]
   have hquad :
       u ⬝ᵥ (B.einsteinResidual *ᵥ u) =

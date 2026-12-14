@@ -11,6 +11,9 @@ import Mathlib.Tactic
 
 General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
 
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+
 ## Main results
 
 * `affineStep_fixed` / `affineStep_fixed_iff`: for `a ≠ 1`, `x* = b / (1 - a)` is the unique

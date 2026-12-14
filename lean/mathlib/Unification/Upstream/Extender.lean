@@ -3,45 +3,43 @@ import Mathlib.Computability.RE
 import Unification.Upstream.Ghosts
 
 /-!
-# The Extender: Incompleteness, Iterated Extensions, and Diagonal Separation
+# Incompleteness and iterated extensions
 
-Formalises the mathematical structure of Gödelian open-endedness as an iterated-extension
-operator on recursively axiomatised formal systems, and states precisely what can be proved
-about why an extender is not any of the systems it extends.
+Sound systems with recursively enumerable provability that prove every designated
+true halting claim at input zero have strict extensions in the same class.
 
-## Grounding in Mathlib and Literature
+## Incompleteness and strict extension
 
-- **Mathlib (`Mathlib.Computability.Halting`, `Mathlib.Computability.RE`):**
-  Uses `ComputablePred.halting_problem_not_re` (`¬ REPred (fun c => ¬ (eval c 0).Dom)`) directly,
-  with zero external postulates, to prove the Kleene–Gödel First Incompleteness Theorem for
-  every sound, `Σ₁`-complete, recursively enumerable arithmetical system (`incompleteness_from_halting`).
-- **Gödel (1931) / Rosser (1936):**
-  The stronger consistency-only form (dropping semantic soundness in favour of Rosser's
-  recursively inseparable r.e. sets over extensions of Robinson arithmetic `Q`) is recorded
-  as an explicit interface `GodelRosserHypothesis` (citing K. Gödel, *Monatshefte für Mathematik
-  und Physik* 38 (1931), 173–198; J. B. Rosser, *J. Symbolic Logic* 1 (1936), 87–91).
+- `FormalSystem` has recursively enumerable provability and implicational and
+  reductio schemas. In `S.adjoin φ`, a sentence `ψ` is provable exactly when
+  `S` proves `imp φ ψ`. Adjoining an unrefuted sentence preserves consistency.
+  Adjoining an unprovable sentence gives a strict extension.
+- `IsSoundArith` requires soundness for the supplied truth predicate and a proof
+  of `haltSent c` for each code `c` that halts on input zero. The interface requires
+  no general syntax for the arithmetical hierarchy.
+- `incompleteness_from_halting` uses `ComputablePred.halting_problem_not_re` to find
+  a code for which neither `haltSent c` nor its true negation is provable.
+  Adjoining the negation gives a strict extension satisfying `IsSoundArith`
+  (`isSoundArith_exists_strict_extension`).
+- `GodelRosserHypothesis` assumes consistency, closure under adjoining unrefuted
+  sentences and incompleteness for a supplied class. Extensions of arithmetic
+  `Q` and recursively inseparable sets provide external motivation only.
 
-## Main Results
+## Iteration and upper bounds
 
-1. **Formal systems closed under adjoining a sentence (`FormalSystem`, `FormalSystem.adjoin`):**
-   Hilbert-style implicational calculus with r.e. provability (`REPred Prov`). Adjoining any
-   sentence `φ` via `Prov' ψ := Prov (imp φ ψ)` preserves the Hilbert schemas, preserves `REPred`,
-   preserves consistency whenever `¬ Prov (neg φ)`, and strictly extends `S` whenever `¬ Prov φ`.
-2. **Incompleteness from Mathlib's halting theorem (`incompleteness_from_halting`,
-   `SoundArithSystem.not_complete`, `SoundArithSystem.exists_strict_extension`):**
-   Every sound, `Σ₁`-complete r.e. arithmetical system leaves some true non-halting sentence
-   `neg (haltSent c)` undecided, and therefore admits a strictly stronger sound r.e. extension.
-3. **Iterated-extension structure (`Extender`, `godelExtender`, `Extender.chain`,
-   `Extender.chain_strictMono`, `Extender.chain_injective`):**
-   Packages open-endedness as a step operator `step` on a class of formal systems producing a
-   strictly ascending `ℕ`-indexed chain `C₀ ⊂ C₁ ⊂ C₂ ⊂ ⋯` of consistent extensions.
-4. **The extender is not any of the systems it extends (`extender_no_fixed_point`,
-   `extender_no_upper_bound_in_class`, `chain_no_upper_bound_in_chain`,
-   `chain_union_consistent_and_strictly_above`, `choice_function_outside_chain`,
-   `no_system_contains_extender_outputs`):**
-   No system in the class is a fixed point of the extender, no system in the class or chain
-   dominates the chain or contains all sentences chosen by an extension choice function, and
-   the chain union is consistent while lying strictly above every stage.
+An `Extender` sends each class member to a strict extension in the same class.
+There are no fixed points. No class member extends every member or every output
+of the operator across the class (`extender_no_upper_bound_in_class`).
+
+Starting from a member gives a strictly ascending chain. No stage extends all
+stages, and the union of their theorem sets strictly contains each stage's set.
+If every class member is consistent, so are the stages and their union
+(`chain_union_consistent_and_strictly_above`).
+
+For a choice of one newly provable sentence per step, no stage proves every
+sentence chosen along its chain. No class member proves every sentence chosen
+across the class. These statements leave open whether a member outside the chain
+can extend all its stages or prove every sentence chosen along it.
 
 ## Epistemic Boundary
 
@@ -57,7 +55,7 @@ open Computable Nat.Partrec
 /-! ## Section 1: Arithmetical Languages and Recursively Enumerable Formal Systems -/
 
 /-- An effective logical language with computable negation, implication, and halting
-sentences, paired with a standard-model truth predicate `truth`. -/
+sentences, paired with a truth predicate `truth` satisfying the laws below. -/
 structure ArithLanguage where
   Sent : Type
   [primSent : Primcodable Sent]
@@ -180,24 +178,23 @@ theorem adjoin_consistent (S : FormalSystem L) {φ : L.Sent} (hunref : ¬ S.Prov
 
 end FormalSystem
 
-/-! ## Section 2: Gödel–Kleene Incompleteness (Directly from Mathlib's Halting Theorem) -/
+/-! ## Section 2: Incompleteness from the halting problem -/
 
-/-- A formal system over `L` is a **sound arithmetical system** if it proves every true
-halting claim (`Σ₁`-completeness) and only proves sentences true in the standard model. -/
+/-- The system is sound for `L.truth` and complete for the designated true halting
+claims. It proves `L.haltSent c` whenever `c` halts on input zero. -/
 def IsSoundArith (L : ArithLanguage) (S : FormalSystem L) : Prop :=
   (∀ c : Code, (Code.eval c 0).Dom → S.Prov (L.haltSent c)) ∧
   (∀ φ : L.Sent, S.Prov φ → L.truth φ)
 
-/-- Every sound arithmetical system is consistent. -/
+/-- Every system satisfying `IsSoundArith` is consistent. -/
 theorem isSoundArith_consistent {L : ArithLanguage} {S : FormalSystem L}
     (hS : IsSoundArith L S) : S.Consistent := by
   intro φ ⟨h1, h2⟩
   exact (L.truth_neg φ).mp (hS.2 (L.neg φ) h2) (hS.2 φ h1)
 
-/-- **Gödel–Kleene First Incompleteness Theorem (proved from `ComputablePred.halting_problem_not_re`):**
-No sound, `Σ₁`-complete, recursively enumerable arithmetical system `S` is complete.
-Specifically, there exists a non-halting code `c : Nat.Partrec.Code` whose non-halting sentence
-`φ = L.neg (L.haltSent c)` is true in the standard model yet neither provable nor refutable in `S`. -/
+/-- For a recursively enumerable system satisfying `IsSoundArith`, some code `c`
+does not halt on input zero. Its non-halting sentence is true under `L.truth`, and
+the system proves neither `L.haltSent c` nor its negation. -/
 theorem incompleteness_from_halting {L : ArithLanguage} {S : FormalSystem L}
     (hS : IsSoundArith L S) :
     ∃ c : Code,
@@ -228,7 +225,7 @@ theorem incompleteness_from_halting {L : ArithLanguage} {S : FormalSystem L}
     hre.of_eq (fun c => (hiff c).symm)
   exact ComputablePred.halting_problem_not_re 0 hreNotHalt
 
-/-- Corollary: no sound r.e. arithmetical system is complete. -/
+/-- Every system satisfying `IsSoundArith` is incomplete. -/
 theorem isSoundArith_not_complete {L : ArithLanguage} {S : FormalSystem L}
     (hS : IsSoundArith L S) : ¬ S.Complete := by
   intro hComp
@@ -237,17 +234,16 @@ theorem isSoundArith_not_complete {L : ArithLanguage} {S : FormalSystem L}
   · exact hnotPos hp
   · exact hnotNeg hn
 
-/-- Adjoining any true sentence `φ` preserves `IsSoundArith` (soundness, `Σ₁`-completeness,
-and recursive enumerability). -/
+/-- Adjoining a sentence true under `L.truth` preserves soundness and completeness
+for the designated true halting claims at input zero. -/
 theorem adjoin_preserves_isSoundArith {L : ArithLanguage} {S : FormalSystem L}
     (hS : IsSoundArith L S) {φ : L.Sent} (hφ : L.truth φ) :
     IsSoundArith L (S.adjoin φ) := by
   refine ⟨fun c hc => S.adjoin_extends φ _ (hS.1 c hc), fun ψ hψ => ?_⟩
   exact ((L.truth_imp φ ψ).mp (hS.2 _ hψ)) hφ
 
-/-- **Open-Endedness Theorem (Sound Arithmetical Systems):**
-Every sound, `Σ₁`-complete, recursively enumerable arithmetical system admits a strictly
-stronger sound, `Σ₁`-complete, recursively enumerable extension. -/
+/-- Every sound system complete for the designated true halting claims at input
+zero has a strict extension with both properties. -/
 theorem isSoundArith_exists_strict_extension {L : ArithLanguage} {S : FormalSystem L}
     (hS : IsSoundArith L S) :
     ∃ S' : FormalSystem L, IsSoundArith L S' ∧ FormalSystem.StrictlyExtends S S' := by
@@ -256,12 +252,10 @@ theorem isSoundArith_exists_strict_extension {L : ArithLanguage} {S : FormalSyst
     adjoin_preserves_isSoundArith hS htruth,
     S.adjoin_strictlyExtends hnotNeg⟩
 
-/-- **External Literature Interface — Gödel (1931) / Rosser (1936) Consistency-Only Form:**
-For any class `Class` of recursively axiomatised consistent extensions of Robinson arithmetic `Q`
-closed under adjoining an unrefuted sentence (without assuming semantic soundness), the
-Gödel–Rosser First Incompleteness Theorem asserts that no system in `Class` is complete.
-This structure records that stronger consistency-only form explicitly as a named hypothesis
-when soundness is dropped; the sound case is already proved unconditionally above from Mathlib. -/
+/-- Assumptions on an arbitrary class of formal systems. Every member is consistent
+and incomplete, and adjoining any unrefuted sentence keeps a member in the class.
+The motivating arguments about extensions of arithmetic `Q` and recursively inseparable
+sets are external to this interface. -/
 structure GodelRosserHypothesis (L : ArithLanguage) (Class : Set (FormalSystem L)) where
   all_consistent : ∀ S ∈ Class, S.Consistent
   closed_adjoin_unrefuted : ∀ S ∈ Class, ∀ φ, ¬ S.Prov (L.neg φ) → S.adjoin φ ∈ Class
@@ -279,7 +273,7 @@ theorem GodelRosserHypothesis.exists_strict_extension {L : ArithLanguage}
   obtain ⟨φ, hnotPos, hnotNeg⟩ := hnotComp
   exact ⟨S.adjoin φ, H.closed_adjoin_unrefuted S hS φ hnotNeg, S.adjoin_strictlyExtends hnotPos⟩
 
-/-! ## Section 3: Iterated-Extension Structure (`Extender` and `ExtensionChain`) -/
+/-! ## Section 3: Iterating an extender -/
 
 /-- An **extender** on a class `Class` of formal systems over `L`: a total operator mapping
 every system `S ∈ Class` to a strictly stronger system `step S hS ∈ Class`. -/
@@ -288,9 +282,8 @@ structure Extender (L : ArithLanguage) (Class : Set (FormalSystem L)) where
   step_mem : ∀ S (hS : S ∈ Class), step S hS ∈ Class
   step_strict : ∀ S (hS : S ∈ Class), FormalSystem.StrictlyExtends S (step S hS)
 
-/-- Canonical Gödel–Kleene extender on the class of all sound, `Σ₁`-complete r.e.
-arithmetical systems over `L` (uses `Classical.choice` to select an undecided true
-non-halting sentence at each step; proved from Mathlib's `halting_problem_not_re`). -/
+/-- At each step `Classical.choose` selects a strictly stronger system satisfying
+`IsSoundArith`. The specification leaves open which new sentences it proves. -/
 noncomputable def godelExtender (L : ArithLanguage) :
     Extender L {S : FormalSystem L | IsSoundArith L S} where
   step S hS := Classical.choose (isSoundArith_exists_strict_extension hS)
@@ -359,7 +352,7 @@ theorem chain_injective (E : Extender L Class) (S₀ : FormalSystem L) (h₀ : S
 def chainUnion (E : Extender L Class) (S₀ : FormalSystem L) (h₀ : S₀ ∈ Class) : Set L.Sent :=
   {φ | ∃ n : ℕ, (E.chain S₀ h₀ n).1.Prov φ}
 
-/-! ## Section 4: The Extender Is Not Any of the Systems It Extends -/
+/-! ## Section 4: Fixed points, upper bounds and choice ranges -/
 
 /-- **No Fixed Point:** no system `S ∈ Class` equals its own extension `E.step S hS`,
 nor does `S` extend `E.step S hS`. -/
@@ -414,15 +407,13 @@ theorem chain_union_consistent_and_strictly_above (E : Extender L Class)
   have hnN : (E.chain S₀ h₀ N).1.Prov (L.neg φ) := E.chain_mono S₀ h₀ (le_max_right m n) _ hn
   exact hCons (E.chain S₀ h₀ N).1 (E.chain S₀ h₀ N).2 φ ⟨hmN, hnN⟩
 
-/-- **A Choice Function Over Extensions Is Not an Element of the Chain (or Class):**
-Let `choose : ∀ S, S ∈ Class → L.Sent` be any diagonal choice function selecting, for each
-system `S ∈ Class`, a sentence `choose S hS` provable in `E.step S hS` and unprovable in `S`.
-Then:
-1. No stage `C k` of the chain contains the range `{choose (C n) | n : ℕ}` along the chain.
-2. No system `T ∈ Class` contains the range `{choose S | S ∈ Class}` across the class.
-3. No subset `F ⊆ Class` closed under `E.step` (in particular, the chain itself) has a
-   greatest element under `Extends`. -/
-theorem choice_function_outside_chain (E : Extender L Class)
+/-- **No stage or class member captures the corresponding choice range**
+
+For each class member `S`, choose a sentence provable in its extension but unprovable
+in `S`. No stage proves all the sentences chosen along its chain, and no class member
+proves all those chosen across the class. Every subset of the class closed under
+`E.step` lacks a greatest element under `Extends`. -/
+theorem no_stage_or_member_proves_choice_range (E : Extender L Class)
     (choose : ∀ S : FormalSystem L, S ∈ Class → L.Sent)
     (hchoose : ∀ S (hS : S ∈ Class), (E.step S hS).Prov (choose S hS) ∧ ¬ S.Prov (choose S hS))
     (S₀ : FormalSystem L) (h₀ : S₀ ∈ Class) :
@@ -443,11 +434,12 @@ theorem choice_function_outside_chain (E : Extender L Class)
     have hstepF : E.step T hTC ∈ F := hclosed T hTF
     exact (E.extender_no_fixed_point T hTC).2 (hmax (E.step T hTC) hstepF)
 
-/-- **Instantiation on Sound Arithmetical Systems (`godelExtender_outside_its_chain`):**
-Starting from any sound, `Σ₁`-complete r.e. arithmetical system `S₀`, the Mathlib-backed
-`godelExtender` generates a strictly ascending infinite chain of sound r.e. extensions whose
-union is consistent and strictly above every stage, and no sound r.e. system captures all
-outputs of `godelExtender`. -/
+@[deprecated no_stage_or_member_proves_choice_range (since := "2026-12-12")]
+alias choice_function_outside_chain := no_stage_or_member_proves_choice_range
+
+/-- From any system satisfying `IsSoundArith`, iteration gives a strictly ascending
+chain with consistent union. Every stage misses a sentence in that union. No system
+satisfying `IsSoundArith` extends all outputs of `godelExtender` across that class. -/
 theorem godelExtender_outside_its_chain (L : ArithLanguage)
     (S₀ : FormalSystem L) (h₀ : IsSoundArith L S₀) :
     let E := godelExtender L
@@ -468,9 +460,8 @@ theorem godelExtender_outside_its_chain (L : ArithLanguage)
 
 end Extender
 
-/-- **ASSUMED (when soundness is dropped):** The consistency-only Gödel–Rosser form
-(`GodelRosserHypothesis`) is entered as an explicit named interface citing Gödel (1931)
-and Rosser (1936); the sound case is proved unconditionally above from Mathlib. -/
+/-- The class conditions in `GodelRosserHypothesis`, including incompleteness,
+are assumptions. The separate argument for `IsSoundArith` uses the halting problem. -/
 def godelRosserExternalStatus : EpistemicTag := .assumed
 
 /-- **THESIS:** Any philosophical identification of an open-ended extension operator
@@ -507,5 +498,5 @@ end Unification.Upstream.Extender
 #print axioms Unification.Upstream.Extender.Extender.extender_no_upper_bound_in_class
 #print axioms Unification.Upstream.Extender.Extender.chain_no_upper_bound_in_chain
 #print axioms Unification.Upstream.Extender.Extender.chain_union_consistent_and_strictly_above
-#print axioms Unification.Upstream.Extender.Extender.choice_function_outside_chain
+#print axioms Unification.Upstream.Extender.Extender.no_stage_or_member_proves_choice_range
 #print axioms Unification.Upstream.Extender.Extender.godelExtender_outside_its_chain

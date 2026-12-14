@@ -1,6 +1,7 @@
 import Unification.Synchrony
 import Unification.ZeitlinIntegrators
 import Unification.PhaseCascade
+import Unification.BracketClassification
 import Whole.ZeitlinHardness
 import Mathlib.Analysis.Calculus.MeanValue
 
@@ -944,12 +945,13 @@ open Unification.Triads Unification.PhaseCascade
 def kVec (k : WaveVec) : Vec3C := fun j => (k j : ℂ)
 
 /-- Complex 3D cross product `a × b` on `ℂ³`. -/
-def cross3 (a b : Vec3C) : Vec3C :=
-  ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2, a 0 * b 1 - a 1 * b 0]
+@[deprecated Unification.BracketClassification.cross3 +typeChanged (since := "2026-12-13")]
+abbrev cross3 (a b : Vec3C) : Vec3C :=
+  BracketClassification.cross3 a b
 
 /-- Fourier vorticity mode `ω̂(k) = i k × û(k)` on a finite truncation `T`. -/
 def vorticity (T : Truncation) (u : ModeField T) (k : T.K) : Vec3C :=
-  Complex.I • cross3 (kVec k.1) (u k)
+  Complex.I • BracketClassification.cross3 (kVec k.1) (u k)
 
 /-- Fourier negative-Laplacian mode `(-Δ u)̂(k) = |k|² û(k)`. -/
 def negLaplacianMode (T : Truncation) (u : ModeField T) (k : T.K) : Vec3C :=
@@ -985,58 +987,67 @@ lemma cDot_kVec (k : WaveVec) (v : Vec3C) : cDot (kVec k) v = kDot k v := rfl
 lemma cDot_kVec_self (k : WaveVec) : cDot (kVec k) (kVec k) = (waveNormSq k : ℂ) := by
   simp [cDot, kVec, waveNormSq]
 
-lemma cross3_add_right (a b₁ b₂ : Vec3C) : cross3 a (b₁ + b₂) = cross3 a b₁ + cross3 a b₂ := by
-  ext j; fin_cases j <;> simp [cross3] <;> ring
+lemma cross3_add_right (a b₁ b₂ : Vec3C) :
+    BracketClassification.cross3 a (b₁ + b₂) =
+      BracketClassification.cross3 a b₁ + BracketClassification.cross3 a b₂ :=
+  BracketClassification.cross3_add_right a b₁ b₂
 
-lemma cross3_add_left (a₁ a₂ b : Vec3C) : cross3 (a₁ + a₂) b = cross3 a₁ b + cross3 a₂ b := by
-  ext j; fin_cases j <;> simp [cross3] <;> ring
+lemma cross3_add_left (a₁ a₂ b : Vec3C) :
+    BracketClassification.cross3 (a₁ + a₂) b =
+      BracketClassification.cross3 a₁ b + BracketClassification.cross3 a₂ b :=
+  BracketClassification.cross3_add_left a₁ a₂ b
 
 lemma cross3_smul_right (a : Vec3C) (α : ℂ) (b : Vec3C) :
-    cross3 a (α • b) = α • cross3 a b := by
-  ext j; fin_cases j <;> simp [cross3] <;> ring
+    BracketClassification.cross3 a (α • b) = α • BracketClassification.cross3 a b :=
+  BracketClassification.cross3_smul_right α a b
 
 lemma cross3_smul_left (α : ℂ) (a b : Vec3C) :
-    cross3 (α • a) b = α • cross3 a b := by
-  ext j; fin_cases j <;> simp [cross3] <;> ring
+    BracketClassification.cross3 (α • a) b = α • BracketClassification.cross3 a b :=
+  BracketClassification.cross3_smul_left α a b
 
-lemma cross3_zero_right (a : Vec3C) : cross3 a 0 = 0 := by
-  ext j; fin_cases j <;> simp [cross3]
+lemma cross3_zero_right (a : Vec3C) : BracketClassification.cross3 a 0 = 0 :=
+  BracketClassification.cross3_zero_right a
 
-lemma cross3_self (a : Vec3C) : cross3 a a = 0 := by
-  ext j; fin_cases j <;> simp [cross3] <;> ring
+lemma cross3_self (a : Vec3C) : BracketClassification.cross3 a a = 0 :=
+  BracketClassification.cross3_self a
 
 lemma cross3_sum_right {ι : Type*} (s : Finset ι) (a : Vec3C) (f : ι → Vec3C) :
-    cross3 a (∑ i ∈ s, f i) = ∑ i ∈ s, cross3 a (f i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp [cross3_zero_right]
-  | cons x s hx ih => simp [Finset.sum_cons, cross3_add_right, ih]
+    BracketClassification.cross3 a (∑ i ∈ s, f i) =
+      ∑ i ∈ s, BracketClassification.cross3 a (f i) :=
+  BracketClassification.cross3_sum_right s a f
 
-lemma cDot_cross3_self_left (a b : Vec3C) : cDot a (cross3 a b) = 0 := by
-  simp [cDot, cross3, Fin.sum_univ_three]
+lemma cDot_cross3_self_left (a b : Vec3C) :
+    cDot a (BracketClassification.cross3 a b) = 0 := by
+  simp [cDot, BracketClassification.cross3, Fin.sum_univ_three]
   ring
 
 /-- Lagrange identity: `(a × b) · (a × c) = (a · a)(b · c) - (a · b)(a · c)`. -/
 lemma cDot_cross3_cross3 (a b c : Vec3C) :
-    cDot (cross3 a b) (cross3 a c) = cDot a a * cDot b c - cDot a b * cDot a c := by
-  simp [cDot, cross3, Fin.sum_univ_three]
+    cDot (BracketClassification.cross3 a b) (BracketClassification.cross3 a c) =
+      cDot a a * cDot b c - cDot a b * cDot a c := by
+  simp [cDot, BracketClassification.cross3, Fin.sum_univ_three]
   ring
 
 /-- BAC–CAB left identity: `(a × b) × c = (a · c) b - (b · c) a`. -/
 lemma cross3_cross3_left (a b c : Vec3C) :
-    cross3 (cross3 a b) c = cDot a c • b - cDot b c • a := by
-  ext j; fin_cases j <;> simp [cross3, cDot, Fin.sum_univ_three] <;> ring
+    BracketClassification.cross3 (BracketClassification.cross3 a b) c =
+      cDot a c • b - cDot b c • a := by
+  ext j; fin_cases j <;> simp [BracketClassification.cross3, cDot, Fin.sum_univ_three] <;> ring
 
 /-- BAC–CAB right identity: `a × (b × c) = (a · c) b - (a · b) c`. -/
 lemma cross3_cross3_right (a b c : Vec3C) :
-    cross3 a (cross3 b c) = cDot a c • b - cDot a b • c := by
-  ext j; fin_cases j <;> simp [cross3, cDot, Fin.sum_univ_three] <;> ring
+    BracketClassification.cross3 a (BracketClassification.cross3 b c) =
+      cDot a c • b - cDot a b • c := by
+  ext j; fin_cases j <;> simp [BracketClassification.cross3, cDot, Fin.sum_univ_three] <;> ring
 
 lemma vecConj_cross3_kVec (k : WaveVec) (v : Vec3C) :
-    vecConj (cross3 (kVec k) v) = cross3 (kVec k) (vecConj v) := by
-  ext j; fin_cases j <;> simp [vecConj, cross3, kVec]
+    vecConj (BracketClassification.cross3 (kVec k) v) =
+      BracketClassification.cross3 (kVec k) (vecConj v) := by
+  ext j; fin_cases j <;> simp [vecConj, BracketClassification.cross3, kVec]
 
 lemma cross3_leray (k : WaveVec) (v : Vec3C) :
-    cross3 (kVec k) (leray k v) = cross3 (kVec k) v := by
+    BracketClassification.cross3 (kVec k) (leray k v) =
+      BracketClassification.cross3 (kVec k) v := by
   have h : leray k v = v - (kDot k v / (waveNormSq k : ℂ)) • kVec k := by
     ext j; simp [leray, kVec]
   rw [h, sub_eq_add_neg, cross3_add_right, ← neg_one_smul ℂ, cross3_smul_right,
@@ -1095,7 +1106,7 @@ incompressible field `u`, the curl of the Leray-projected advection splits exact
 vorticity advection minus vortex stretching:
 `i k × N_k(u, u) = ∑_{p+q=k} i (û(p) · q) ω̂(q) - ∑_{p+q=k} i (ω̂(p) · q) û(q)`. -/
 theorem curl_navierQuad_eq (T : Truncation) {u : ModeField T} (huI : IsIncomp T u) (k : T.K) :
-    Complex.I • cross3 (kVec k.1) (navierQuad T u u k) =
+    Complex.I • BracketClassification.cross3 (kVec k.1) (navierQuad T u u k) =
       (∑ p : T.K, ∑ q : T.K,
         if p.1 + q.1 = k.1 then (Complex.I * kDot q.1 (u p)) • vorticity T u q else 0) -
       stretchMode T u k := by
@@ -1105,18 +1116,18 @@ theorem curl_navierQuad_eq (T : Truncation) {u : ModeField T} (huI : IsIncomp T 
   have hlamb :
       advectRaw T u u k =
         (∑ p : T.K, ∑ q : T.K,
-          if p.1 + q.1 = k.1 then cross3 (vorticity T u p) (u q) else 0) +
+          if p.1 + q.1 = k.1 then BracketClassification.cross3 (vorticity T u p) (u q) else 0) +
         ((Complex.I / 2 : ℂ) * ∑ p : T.K, ∑ q : T.K,
           if p.1 + q.1 = k.1 then cDot (u p) (u q) else 0) • kVec k.1 := by
     -- Expand `cross3 (vorticity T u p) (u q)` using BAC–CAB.
     have hbc (p q : T.K) :
-        cross3 (vorticity T u p) (u q) =
+        BracketClassification.cross3 (vorticity T u p) (u q) =
           (Complex.I * kDot p.1 (u q)) • u p - (Complex.I * cDot (u p) (u q)) • kVec p.1 := by
       unfold vorticity
       rw [cross3_smul_left, cross3_cross3_left, cDot_kVec, smul_sub, smul_smul, smul_smul]
     have hsplit :
         (∑ p : T.K, ∑ q : T.K,
-          if p.1 + q.1 = k.1 then cross3 (vorticity T u p) (u q) else 0) =
+          if p.1 + q.1 = k.1 then BracketClassification.cross3 (vorticity T u p) (u q) else 0) =
         (∑ p : T.K, ∑ q : T.K,
           if p.1 + q.1 = k.1 then (Complex.I * kDot p.1 (u q)) • u p else 0) -
         (∑ p : T.K, ∑ q : T.K,
@@ -1185,8 +1196,8 @@ theorem curl_navierQuad_eq (T : Truncation) {u : ModeField T} (huI : IsIncomp T 
   simp_rw [cross3_sum_right, Finset.smul_sum]
   -- Apply BAC–CAB right identity `i (p+q) × (ω̂(p) × û(q)) = i(p·û(q))ω̂(p) - i(q·ω̂(p))û(q)`.
   have hterm (p q : T.K) :
-      Complex.I • cross3 (kVec k.1)
-        (if p.1 + q.1 = k.1 then cross3 (vorticity T u p) (u q) else 0) =
+      Complex.I • BracketClassification.cross3 (kVec k.1)
+        (if p.1 + q.1 = k.1 then BracketClassification.cross3 (vorticity T u p) (u q) else 0) =
       (if p.1 + q.1 = k.1 then (Complex.I * kDot p.1 (u q)) • vorticity T u p else 0) -
       (if p.1 + q.1 = k.1 then (Complex.I * kDot q.1 (vorticity T u p)) • u q else 0) := by
     split_ifs with hpq
@@ -1206,7 +1217,8 @@ theorem enstrophyProduction_eq_vortexStretching (T : Truncation) {u : ModeField 
     enstrophyProduction T u = vortexStretching T u := by
   -- Step 1: relate `cDot (vecConj (ω̂ k)) (i k × N_k)` to `|k|² cDot (vecConj (û k)) N_k`.
   have hcurl_dot (k : T.K) :
-      cDot (vecConj (vorticity T u k)) (Complex.I • cross3 (kVec k.1) (navierQuad T u u k)) =
+      cDot (vecConj (vorticity T u k))
+          (Complex.I • BracketClassification.cross3 (kVec k.1) (navierQuad T u u k)) =
         (waveNormSq k.1 : ℂ) * cDot (vecConj (u k)) (navierQuad T u u k) := by
     unfold vorticity
     rw [vecConj_smul, Complex.conj_I, vecConj_cross3_kVec, cDot_smul_left, cDot_smul_right,
@@ -1216,7 +1228,7 @@ theorem enstrophyProduction_eq_vortexStretching (T : Truncation) {u : ModeField 
   have htri :
       triForm T u u (negLaplacianMode T u) =
         ∑ k : T.K, cDot (vecConj (vorticity T u k))
-          (Complex.I • cross3 (kVec k.1) (navierQuad T u u k)) := by
+          (Complex.I • BracketClassification.cross3 (kVec k.1) (navierQuad T u u k)) := by
     unfold triForm negLaplacianMode
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [hcurl_dot k, vecConj_smul, cDot_smul_left]
@@ -1293,11 +1305,11 @@ theorem enstrophyProduction_eq_vortexStretching (T : Truncation) {u : ModeField 
   rw [htri]
   have hsum :
       (∑ k : T.K, cDot (vecConj (vorticity T u k))
-        (Complex.I • cross3 (kVec k.1) (navierQuad T u u k))) =
+        (Complex.I • BracketClassification.cross3 (kVec k.1) (navierQuad T u u k))) =
       -(∑ k : T.K, cDot (vecConj (vorticity T u k)) (stretchMode T u k)) := by
     have hsub :
         (∑ k : T.K, cDot (vecConj (vorticity T u k))
-          (Complex.I • cross3 (kVec k.1) (navierQuad T u u k))) =
+          (Complex.I • BracketClassification.cross3 (kVec k.1) (navierQuad T u u k))) =
         (∑ k : T.K, cDot (vecConj (vorticity T u k))
           (∑ p : T.K, ∑ q : T.K,
             if p.1 + q.1 = k.1 then (Complex.I * kDot q.1 (u p)) • vorticity T u q else 0)) -
@@ -1418,7 +1430,8 @@ theorem stretching_zero_2d (T : Truncation) {u : ModeField T}
         · obtain ⟨hp2, hup2⟩ := h2d p hup
           obtain ⟨hq2, _⟩ := h2d q huq
           have hdot : kDot q.1 (vorticity T u p) = 0 := by
-            simp [kDot, vorticity, cross3, kVec, Fin.sum_univ_three, hp2, hup2, hq2]
+            simp [kDot, vorticity, BracketClassification.cross3, kVec, Fin.sum_univ_three, hp2,
+              hup2, hq2]
           rw [hdot, mul_zero, zero_smul]
     · rfl
   have hv : vortexStretching T u = 0 := by
