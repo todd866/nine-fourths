@@ -54,6 +54,11 @@ example separates exact recovery, noisy timing and a reliable sign decision.
 [How many states can share one record?](docs/ORBIT_DIMENSION.md) explains
 why a fixed prime orbit can have zero mean dimension.
 
+[The channel bound](docs/CHANNEL_BOUND.md) gives a converse constraint.
+Below the mean dimension, at least one complete history of readings is
+compatible with uncountably many initial states. The same proof entry
+now checks that each fixed prime orbit has mean dimension zero.
+
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
@@ -130,7 +135,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-857 Lean files, 18,078 theorems and lemmas, 400,577 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 636 files / 13,894; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
+875 Lean files, 18,126 theorems and lemmas, 401,915 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 654 files / 13,942; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
 <!-- /stats -->
 
 ```sh

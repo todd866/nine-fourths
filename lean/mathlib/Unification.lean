@@ -37,6 +37,7 @@ import Unification.PrimePhaseCycles
 import Unification.PrimeOrbitStates
 import Unification.PrimeOrbitReadout
 import Unification.HilbertHydrodynamics.OscillatorySpine
+import Unification.MeanDimensionRecords
 import Unification.NestedTorus
 import Unification.CascadeRank
 import Unification.ClockCost
