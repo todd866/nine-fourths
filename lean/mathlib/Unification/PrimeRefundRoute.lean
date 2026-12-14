@@ -160,6 +160,86 @@ theorem alternating_draw (n : ℕ)
   intro k
   rw [refund_sq, alternating_charge σ _ i (hx k)]
 
+/-! ## Routing by the existing folded swaps
+
+Carry a separate real bath amplitude at every site, scatter at zero,
+then apply the same two permutations as the phase wire. This extra
+amplitude is transported without rescaling. The original phase wire
+alone does not assert that law.
+-/
+open PrimeOrbitStates Filter Topology
+
+def wireBath (w : ℤ → ℝ) : ℕ → ℤ → ℝ
+  | 0 => w
+  | k+1 => fun l =>
+    (Function.update (wireBath w k) 0
+      (scatter α (a k, wireBath w k 0)).2) (firstPair (secondPair l))
+
+variable (w : ℤ → ℝ)
+
+theorem bath_step (k : ℕ) (l : ℤ) :
+    wireBath α a w (k+1) l =
+      Function.update (wireBath α a w k) 0
+        (scatter α (a k, wireBath α a w k 0)).2 (l+1) := by
+  simp only [wireBath, show firstPair (secondPair l) = l+1 by unfold firstPair secondPair; omega]
+
+theorem bath_inward (k : ℕ) (l : ℤ) (hl : 0 ≤ l) :
+    wireBath α a w k l = w (l+k) := by
+  induction k generalizing l with
+  | zero => simp [wireBath]
+  | succ k ih =>
+    rw [bath_step, Function.update_of_ne (by omega : l+1 ≠ 0), ih _ (by omega)]
+    congr 1
+    omega
+
+theorem bath_fresh (k : ℕ) :
+    wireBath α a w k 0 = incoming α (fun n => (n : ℤ)) a w k := by
+  rw [bath_inward _ _ _ _ _ le_rfl, zero_add, fresh_input _ _ _ _ Nat.cast_injective]
+
+theorem bath_escape (k m : ℕ) :
+    wireBath α a w (k+1+m) (-(m:ℤ)-1) = (scatter α (a k, w k)).2 := by
+  induction m with
+  | zero =>
+    simp only [Nat.add_zero, Nat.cast_zero, neg_zero, zero_sub]
+    rw [bath_step, neg_add_cancel, Function.update_self, bath_inward _ _ _ _ _ le_rfl, zero_add]
+  | succ m ih =>
+    rw [← Nat.add_assoc, bath_step, Function.update_of_ne (by omega : -((m.succ:ℕ):ℤ)-1+1 ≠ 0),
+      show -((m.succ:ℕ):ℤ)-1+1 = -(m:ℤ)-1 by omega, ih]
+
+/-- Every nonzero emitted amplitude eventually exceeds any summable
+time-independent bound on site energy. -/
+theorem envelope_forces_silence (cap : ℤ → ℝ) (hs : Summable cap)
+    (hb : ∀ k l, wireBath α a w k l ^ 2 ≤ cap l) (k : ℕ) :
+    (scatter α (a k, w k)).2 = 0 := by
+  have hi : Function.Injective (fun m : ℕ => -(m:ℤ)-1) := by
+    intro m n h
+    dsimp only at h
+    omega
+  have ht := (hs.comp_injective hi).tendsto_cofinite_zero.mono_left atTop_le_cofinite
+  have he : (scatter α (a k, w k)).2 ^ 2 ≤ 0 := by
+    apply le_of_tendsto_of_tendsto tendsto_const_nhds ht
+    filter_upwards with m
+    simpa only [Function.comp_apply, bath_escape] using hb (k+1+m) (-(m:ℤ)-1)
+  exact sq_eq_zero_iff.mp (le_antisymm he (sq_nonneg _))
+
+theorem prime_envelope (h : 1 < σ)
+    (hb : ∀ k l, wireBath α a w k l ^ 2 ≤ weight σ (slots d (l,i)).val) (k : ℕ) :
+    (scatter α (a k, w k)).2 = 0 := by
+  have hi : Function.Injective (fun l : ℤ => (slots d (l,i)).val) := by
+    intro l m he
+    exact congrArg Prod.fst ((slots d).injective (Subtype.ext he))
+  exact envelope_forces_silence α a w _ (((weight_summable_iff σ).mpr h).comp_injective hi) hb k
+
+theorem capped_refund_frozen (h : 1 < σ) (ha : sin α ≠ 0)
+    (hb : ∀ k l, wireBath α (refundAmp σ x i) (fun _ => 0) k l ^ 2 ≤
+      weight σ (slots d (l,i)).val) (k : ℕ) :
+    let y := (ChannelBound.cubeShift d)^[k] x
+    (y 0 i).val = (y 1 i).val := by
+  have he := prime_envelope α (refundAmp σ x i) σ i (fun _ => 0) h hb k
+  simp only [scatter, mul_zero, add_zero, mul_eq_zero, or_iff_right ha] at he
+  apply (charge_zero_iff σ _ i).mp
+  rw [← refund_sq, he, zero_pow (by decide : 2 ≠ 0)]
+
 end Unification.PrimeTransport.Exchange
 
 #print axioms Unification.PrimeTransport.Exchange.untouched
@@ -175,3 +255,10 @@ end Unification.PrimeTransport.Exchange
 #print axioms Unification.PrimeTransport.Exchange.occupied
 #print axioms Unification.PrimeTransport.Exchange.spent_eq
 #print axioms Unification.PrimeTransport.Exchange.alternating_draw
+#print axioms Unification.PrimeTransport.Exchange.bath_step
+#print axioms Unification.PrimeTransport.Exchange.bath_inward
+#print axioms Unification.PrimeTransport.Exchange.bath_fresh
+#print axioms Unification.PrimeTransport.Exchange.bath_escape
+#print axioms Unification.PrimeTransport.Exchange.envelope_forces_silence
+#print axioms Unification.PrimeTransport.Exchange.prime_envelope
+#print axioms Unification.PrimeTransport.Exchange.capped_refund_frozen

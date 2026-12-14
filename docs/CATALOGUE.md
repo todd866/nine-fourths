@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **908 files**, **18,437 theorems and lemmas**, **408,125 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **908 files**, **18,444 theorems and lemmas**, **408,212 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 685 files, 14,190 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 685 files, 14,197 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (685 files, 14,190 theorems/lemmas, 310,393 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (685 files, 14,197 theorems/lemmas, 310,480 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -555,7 +555,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimePulseRisk.lean`](../lean/mathlib/Unification/PrimePulseRisk.lean) (5 theorems) — Exact forecast error conditional on any completed past — Fix a complete history of tick readings through zero.
 - [`PrimePulseSpine.lean`](../lean/mathlib/Unification/PrimePulseSpine.lean) (4 theorems) — What positive rate requires in the exchange model — Suppose a surjective dynamical system is represented faithfully by completed pulse cycles.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
-- [`PrimeRefundRoute.lean`](../lean/mathlib/Unification/PrimeRefundRoute.lean) (13 theorems) — Returning modes and the cost of a refund — In a frame moving with the bath we visit one cell per tick and change only that cell. The address can follow any permutation orbit.
+- [`PrimeRefundRoute.lean`](../lean/mathlib/Unification/PrimeRefundRoute.lean) (20 theorems) — Returning modes and the cost of a refund — In a frame moving with the bath we visit one cell per tick and change only that cell. The address can follow any permutation orbit.
 - [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (43 theorems) — Rational rank of integer logarithms — The logarithms of the integers in `[2,N]` span a rational vector space of dimension `π(N)`. The logarithms of the primes at most `N` form a basis.
 - [`PrimeSamplingRate.lean`](../lean/mathlib/Unification/PrimeSamplingRate.lean) (6 theorems) — The exact channel threshold for the prime transport model — One block contains k successive ticks of the d-channel detector. At k d real coordinates per block its full two-sided history recovers the state.
 - [`PrimeSphere.lean`](../lean/mathlib/Unification/PrimeSphere.lean) (6 theorems) — Fixed coordinate magnitudes and continuous phase encoding — The coordinate magnitudes of a single Hilbert state supply a uniform summable bound for squared distances between all its rephasings.
