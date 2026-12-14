@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **670 files**, **16,729 theorems and lemmas**, **377,690 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **671 files**, **16,751 theorems and lemmas**, **378,105 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 453 files, 12,571 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 454 files, 12,593 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,571 theorems/lemmas, 283,081 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (454 files, 12,593 theorems/lemmas, 283,495 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -449,6 +449,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`StosszahlFromErasure.lean`](../lean/mathlib/Unification/StosszahlFromErasure.lean) (56 theorems) — Deriving the Stosszahlansatz Bridge from Forced Erasure at a Marginal Cut — Replaces the postulated `MovingSurfaceArrow.StosszahlansatzBridge` with a theorem derived from first principles...
 - [`StrongCouplingAreaLaw.lean`](../lean/mathlib/Unification/StrongCouplingAreaLaw.lean) (44 theorems) — Z/N area law (N ≥ 2) — For a rectangle of area A along distinct coordinate axes inside an equal-sided open d-box, the Wilson loop for the fundamental character obeys `|⟨W⟩| ≤ (16 d β)^A` if `0 ≤ 16 d β < 1`.
 - [`SupportUncertainty.lean`](../lean/mathlib/Unification/SupportUncertainty.lean) (9 theorems) — Discrete support uncertainty — For a nonzero function on `ZMod N`, the product of the position and Fourier support sizes is at least `N`. See D. L. Donoho and P. B.
+- [`SurprisalUniqueness.lean`](../lean/mathlib/Unification/SurprisalUniqueness.lean) (22 theorems) — Surprisal clock uniqueness and finite records vs dimension — Recording an outcome of probability `p ∈ (0, 1]` contributes a duration `f p`.
 - [`Synchrony.lean`](../lean/mathlib/Unification/Synchrony.lean) (37 theorems) — Synchronisation as a physical process, with a silent record channel — Referee point (b): "syncRecord is defined as the empty set ...
 - [`TensorStack.lean`](../lean/mathlib/Unification/TensorStack.lean) (35 theorems) — Tensor products of clock functions — For a positive period `N`, the complex functions on `ℤ/N` form a tensor product of dimension `N`, with one factor for each prime power in the factorisation of `N`.
 - [`TernaryS3.lean`](../lean/mathlib/Unification/TernaryS3.lean) (49 theorems) — Euclidean ternary S³ no-go — "3D" names the **record domain** S³, not the dimension of the closure algebra.
@@ -557,7 +558,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,993 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,994 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
