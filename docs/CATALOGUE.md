@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **681 files**, **16,921 theorems and lemmas**, **381,332 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **688 files**, **16,958 theorems and lemmas**, **381,907 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 464 files, 12,763 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 471 files, 12,800 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (464 files, 12,763 theorems/lemmas, 286,712 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (471 files, 12,800 theorems/lemmas, 287,287 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -122,6 +122,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
+- [`CellBio/Chemistry/Balance.lean`](../lean/mathlib/Unification/CellBio/Chemistry/Balance.lean) (3 theorems) — Stoichiometric balance with measured exchange — A linear stoichiometric map sends signed reaction extents to changes in species amounts.
 - [`CellBio/Motors/CiliaHopf.lean`](../lean/mathlib/Unification/CellBio/Motors/CiliaHopf.lean) (23 theorems) — Eukaryotic Cilia: Dynein Sliding-Control Hopf Instability — **Tier A** — standard biophysics (reduced two-variable axonemal dynein sliding-control oscillator, cf. Camalet, Jülicher & Prost 1999, *Phys. Rev.
 - [`CellBio/Motors/ConformationalSpread.lean`](../lean/mathlib/Unification/CellBio/Motors/ConformationalSpread.lean) (34 theorems) — CW/CCW Switching as Conformational Spread on the C-Ring — **Tier A** — standard statistical mechanics and biophysics (1D periodic Ising / conformational spread model of the bacterial flagellar switch complex)...
 - [`CellBio/Motors/Cooption.lean`](../lean/mathlib/Unification/CellBio/Motors/Cooption.lean) (4 theorems) — Stepwise Co-Option Reachability on Subset Assembly Graphs — **Tier A** — elementary finite graph reachability (exaptation / co-option assembly pathways for multi-part molecular machines; cf.
@@ -131,6 +132,12 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Motors/StatorRecruitment.lean`](../lean/mathlib/Unification/CellBio/Motors/StatorRecruitment.lean) (15 theorems) — Catch-Bond Stator Recruitment Under Mechanical Load — **Tier A** — standard biophysics (stator mechanosensing and catch-bond adsorption kinetics), upstreamable, no programme ontology.
 - [`CellBio/Motors/TorqueSpeed.lean`](../lean/mathlib/Unification/CellBio/Motors/TorqueSpeed.lean) (25 theorems) — Torque–Speed Curve of a Two-Step Stator Cycle — **Tier A** — standard biophysics (stator mechanochemical kinetics), upstreamable, no programme ontology.
 - [`CellBio/Motors.lean`](../lean/mathlib/Unification/CellBio/Motors.lean) — Cell Biology — Flagellar and Ciliary Molecular Motors (Layer 1 Aggregator) — **Tier A** — standard biophysics, statistical mechanics, and chemical kinetics, upstreamable, no nine-fourths programme ontology.
+- [`CellBio/Networks/AggregateRecord.lean`](../lean/mathlib/Unification/CellBio/Networks/AggregateRecord.lean) (12 theorems) — Individual networks from population means — For at least two samples the mean and the corresponding leave-one-out mean recover each individual exactly.
+- [`CellBio/Networks/Circulation.lean`](../lean/mathlib/Unification/CellBio/Networks/Circulation.lean) (6 theorems) — What stationary snapshots miss — For a finite jump process with bidirectional support and a strictly positive stationary distribution, time reversal preserves that distribution and negates every edge current.
+- [`CellBio/Networks/MessagePassing.lean`](../lean/mathlib/Unification/CellBio/Networks/MessagePassing.lean) (3 theorems) — Iterative inference of edge scores — On a finite edge set each edge receives fixed evidence and messages from edges, possibly including itself.
+- [`CellBio/Networks/SubnetworkSearch.lean`](../lean/mathlib/Unification/CellBio/Networks/SubnetworkSearch.lean) (6 theorems) — Exact search over small subnetworks — Enumerate subsets of a finite edge pool, enforce an edge budget and a feasibility test, then remove any candidate beaten on total edge score.
+- [`CellBio/Origins/WetDry.lean`](../lean/mathlib/Unification/CellBio/Origins/WetDry.lean) (7 theorems) — Wet–dry cycles with and without carry-over — The wet phase retains a fraction of the preceding stock. The dry phase adds a fixed yield. Complete washout erases dependence on the previous cycle.
+- [`CellBio.lean`](../lean/mathlib/Unification/CellBio.lean) — Cell biology — This index collects constraints on molecular cycles, membrane transport, motors, copying, sensing, cell lineages and populations. Each result applies under the assumptions of its own model.
 - [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (9 theorems) — Centered torus Laplacian — For `N > 0` and a primitive `N`-th root `ζ`, the Fourier multiplier is the squared centered row frequency plus the squared least-absolute diagonal residue.
 - [`CertaintyFront.lean`](../lean/mathlib/Unification/CertaintyFront.lean) (55 theorems) — Certainty Fronts from Threshold Crossings and Concentration of Measure — Formalizes how a threshold crossing event diffuses certainty outwards via concentration of measure.
 - [`Chain.lean`](../lean/mathlib/Unification/Chain.lean) (20 theorems) — The Unification Chain: Four Bridges and the Master Theorem — This module packages four bridge results under shared hypotheses, including the two central hinge hypotheses...
