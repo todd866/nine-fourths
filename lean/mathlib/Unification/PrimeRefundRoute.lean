@@ -240,6 +240,124 @@ theorem capped_refund_frozen (h : 1 < σ) (ha : sin α ≠ 0)
   apply (charge_zero_iff σ _ i).mp
   rw [← refund_sq, he, zero_pow (by decide : 2 ≠ 0)]
 
+/-! ## Escape at fixed action forces unbounded bare energy
+
+The site labels need not appear in increasing order. Only finitely
+many distinct primes have logarithm below any fixed cutoff. The
+argument allows spreading over arbitrarily many modes.
+-/
+
+def logPrice (p : ℕ → Nat.Primes) (n : ℕ) := log (p n).val
+
+theorem price_escape (p : ℕ → Nat.Primes) (hp : Function.Injective p) :
+    Tendsto (logPrice p) atTop atTop := by
+  have hi : Function.Injective (fun n => (p n).val) :=
+    fun _ _ he => hp (Subtype.ext he)
+  have ht := hi.tendsto_cofinite
+  rw [Nat.cofinite_eq_atTop] at ht
+  exact tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp ht)
+
+theorem price_nonneg (p : ℕ → Nat.Primes) (n : ℕ) : 0 ≤ logPrice p n :=
+  log_nonneg (by exact_mod_cast (p n).property.one_lt.le)
+
+theorem escaping_action (p : ℕ → Nat.Primes) (hp : Function.Injective p)
+    (f : ℕ → ℕ → ℝ) (hf : ∀ t n, 0 ≤ f t n)
+    (hs : ∀ t, Summable (f t))
+    (he : ∀ t, Summable (fun n => logPrice p n * f t n))
+    {M : ℝ} (hm : 0 < M) (hb : ∀ t, M ≤ ∑' n, f t n)
+    (hl : ∀ n, Tendsto (fun t => f t n) atTop (𝓝 0)) :
+    Tendsto (fun t => ∑' n, logPrice p n * f t n) atTop atTop := by
+  apply tendsto_atTop.2
+  intro B
+  let R := |B| / (M/2)
+  have hr : 0 ≤ R := by unfold R; positivity
+  obtain ⟨N,hN⟩ := eventually_atTop.1 ((price_escape p hp).eventually (eventually_ge_atTop R))
+  have small : Tendsto (fun t => ∑ n ∈ Finset.range N, f t n) atTop (𝓝 0) := by
+    simpa using tendsto_finsetSum (Finset.range N) (fun n _ => hl n)
+  filter_upwards [small.eventually_lt_const (half_pos hm)] with t ht
+  have mass := hb t
+  rw [← (hs t).sum_add_tsum_nat_add N] at mass
+  have htail : M/2 ≤ ∑' j, f t (j+N) := by linarith
+  have hx : Summable (fun j => f t (j+N)) := (summable_nat_add_iff N).mpr (hs t)
+  have hy : Summable (fun j => logPrice p (j+N) * f t (j+N)) :=
+    (summable_nat_add_iff N).mpr (he t)
+  calc
+    B ≤ R * (M/2) := by
+      unfold R
+      rw [div_mul_cancel₀ _ (half_pos hm).ne']
+      exact le_abs_self B
+    _ ≤ R * ∑' j, f t (j+N) := mul_le_mul_of_nonneg_left htail hr
+    _ = ∑' j, R * f t (j+N) := by rw [tsum_mul_left]
+    _ ≤ ∑' j, logPrice p (j+N) * f t (j+N) :=
+      (hx.mul_left R).tsum_le_tsum (fun j =>
+        mul_le_mul_of_nonneg_right (hN _ (Nat.le_add_left _ _)) (hf t _)) hy
+    _ ≤ ∑' j, logPrice p j * f t j := by
+      rw [← (he t).sum_add_tsum_nat_add N]
+      exact le_add_of_nonneg_left (Finset.sum_nonneg fun j _ =>
+        mul_nonneg (price_nonneg p j) (hf t j))
+
+/-- A single nonzero output already forces the energy of that
+travelling cell to diverge, regardless of all other emissions. -/
+theorem emitted_energy (k : ℕ) (hn : (scatter α (a k, w k)).2 ≠ 0) :
+    Tendsto (fun m : ℕ => log (slots d (-(m:ℤ)-1,i)).val *
+      wireBath α a w (k+1+m) (-(m:ℤ)-1) ^ 2) atTop atTop := by
+  simp_rw [bath_escape]
+  have hi : Function.Injective (fun m : ℕ => slots d (-(m:ℤ)-1,i)) := by
+    intro l r h
+    have h' := congrArg Prod.fst ((slots d).injective h)
+    dsimp only at h'
+    omega
+  exact (price_escape _ hi).atTop_mul_const (sq_pos_of_ne_zero hn)
+
+/-! ## A conservative two-mode comparison
+
+Keep one unit of action in total and excess energy E above the base
+frequency. Solving both conservation equations fixes the action of
+the high mode uniquely. This gives states, without specifying any
+dynamics that would connect them.
+-/
+
+def carried (ω E ν : ℝ) := E / (ν - ω)
+
+theorem split_unique (ω E ν y : ℝ) (h : ω < ν) :
+    ω * (1-y) + ν * y = ω + E ↔ y = carried ω E ν := by
+  rw [carried, eq_div_iff (sub_pos.mpr h).ne']
+  constructor <;> intro he <;> linarith
+
+theorem split_physical (ω E ν : ℝ) (hE : 0 < E) (h : ω + E ≤ ν) :
+    0 < carried ω E ν ∧ carried ω E ν ≤ 1 ∧
+    ω * (1 - carried ω E ν) + ν * carried ω E ν = ω + E := by
+  have hp : ω < ν := by linarith
+  have hd := sub_pos.mpr hp
+  refine ⟨div_pos hE hd, (div_le_iff₀ hd).mpr ?_, (split_unique ω E ν _ hp).mpr rfl⟩
+  linarith
+
+theorem conservative_escape (p : ℕ → Nat.Primes) (hp : Function.Injective p)
+    (ω E : ℝ) (hE : 0 < E) :
+    let y := fun n => carried ω E (logPrice p n)
+    (∀ᶠ n in atTop, 0 < y n ∧ y n ≤ 1 ∧
+      ω * (1 - y n) + logPrice p n * y n = ω + E) ∧
+    Tendsto y atTop (𝓝 0) ∧
+    Tendsto (fun n => logPrice p n * y n) atTop (𝓝 E) := by
+  intro y
+  have ht := price_escape p hp
+  have he := (ht.eventually (eventually_ge_atTop (ω + E))).mono
+    (fun n hn => split_physical ω E _ hE hn)
+  have hz : Tendsto y atTop (𝓝 0) := by
+    have hd : Tendsto (fun n => logPrice p n - ω) atTop atTop := by
+      apply tendsto_atTop.2
+      intro b
+      filter_upwards [ht.eventually (eventually_ge_atTop (b+ω))] with n hn
+      exact le_sub_iff_add_le.mpr hn
+    exact (tendsto_const_nhds (x := E)).div_atTop hd
+  refine ⟨he, hz, ?_⟩
+  have hv : Tendsto (fun n => E + ω * y n) atTop (𝓝 E) := by
+    simpa using (hz.const_mul ω).const_add E
+  apply hv.congr'
+  filter_upwards [he] with n hn
+  change E + ω * carried ω E (logPrice p n) = logPrice p n * carried ω E (logPrice p n)
+  linarith only [hn.2.2]
+
 end Unification.PrimeTransport.Exchange
 
 #print axioms Unification.PrimeTransport.Exchange.untouched
@@ -262,3 +380,10 @@ end Unification.PrimeTransport.Exchange
 #print axioms Unification.PrimeTransport.Exchange.envelope_forces_silence
 #print axioms Unification.PrimeTransport.Exchange.prime_envelope
 #print axioms Unification.PrimeTransport.Exchange.capped_refund_frozen
+#print axioms Unification.PrimeTransport.Exchange.price_escape
+#print axioms Unification.PrimeTransport.Exchange.price_nonneg
+#print axioms Unification.PrimeTransport.Exchange.escaping_action
+#print axioms Unification.PrimeTransport.Exchange.emitted_energy
+#print axioms Unification.PrimeTransport.Exchange.split_unique
+#print axioms Unification.PrimeTransport.Exchange.split_physical
+#print axioms Unification.PrimeTransport.Exchange.conservative_escape
