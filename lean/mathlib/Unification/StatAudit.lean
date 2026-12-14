@@ -1,4 +1,5 @@
 import Unification.StatAudit.Basic
+import Unification.StatAudit.Parity
 
 /-!
 # Statistics audit
