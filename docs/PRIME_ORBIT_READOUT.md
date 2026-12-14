@@ -129,7 +129,7 @@ phase, the number of recorded bits or the loss of a physical detector.
 From the repository root, with the pinned Mathlib project available,
 
 ```sh
-(cd lean/mathlib && lake build Unification.PrimeOrbitReadout && lake env lean ../../lean/mathlib/Unification/PrimeOrbitReadout.lean)
+(cd lean/mathlib && lake build Unification.PrimeOrbitReadout && lake env lean ../../checks/PrimeOrbitReadout.lean)
 ```
 
 The library reports the axioms used by all 35 theorems. The
