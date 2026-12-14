@@ -154,6 +154,7 @@ import Unification.ConvexIntegration.Beltrami
 import Unification.ConvexIntegration.BeltramiAverage
 import Unification.PlanarNoStretching
 import Unification.BathLeak
+import Unification.Bridges.BathShadowRecurrence
 import Unification.ForcedRecurrence
 import Unification.ConvexIntegration.GeometricLemma
 import Unification.ConvexIntegration.EulerReynolds
