@@ -1,4 +1,5 @@
 import Unification.OmegaMoves
+import Unification.Spine.CenteredFourier
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -245,66 +246,16 @@ noncomputable def doubleCommSymbol (N : ℕ) (ζ : ℂ) (k d : Fin N) : ℂ :=
   let η := ζ ^ d.val
   (2 - ξ - ξ⁻¹) + (2 - η - η⁻¹)
 
-private def differenceCoordinates : Square N ℂ ≃ₗ[ℂ] Square N ℂ where
-  toFun W := Matrix.of fun i d => W i (i - d)
-  invFun W := Matrix.of fun i j => W i (i - j)
-  left_inv W := by ext i j; simp
-  right_inv W := by ext i j; simp
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+open Spine.CenteredFourier (differenceCoordinates synthesis)
 
-private noncomputable def synthesis (ζ : ℂ) : Square N ℂ :=
-  Matrix.of fun i k => (ζ ^ i.val) ^ k.val / (ζ ^ i.val) ^ (N / 2)
+/-- The centered finite Fourier transform on each difference diagonal. -/
+noncomputable abbrev centeredFourier {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    Square N ℂ ≃ₗ[ℂ] Square N ℂ :=
+  Spine.CenteredFourier.centeredFourier hz
 
-private noncomputable def analysis (ζ : ℂ) : Square N ℂ :=
-  Matrix.of fun k i => ((synthesis ζ : Square N ℂ) i k)⁻¹ / N
-
-private theorem synthesis_analysis_entry {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (i l k : Fin N) :
-    synthesis ζ i k * analysis ζ k l =
-      ((ζ ^ i.val / ζ ^ l.val) ^ (N / 2))⁻¹ / N * (ζ ^ i.val / ζ ^ l.val) ^ k.val := by
-  have hζ := hz.ne_zero (NeZero.ne N)
-  simp only [synthesis, analysis, Matrix.of_apply, div_pow]
-  field_simp [pow_ne_zero _ hζ]
-
-private theorem synthesis_mul_analysis {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
-    (synthesis ζ : Square N ℂ) * analysis ζ = 1 := by
-  have hN : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
-  have hζ := hz.ne_zero (NeZero.ne N)
-  ext i l
-  rw [Matrix.mul_apply]
-  simp only [synthesis_analysis_entry hz, ← Finset.mul_sum]
-  by_cases h : i = l
-  · subst l
-    simp [pow_ne_zero _ hζ, hN]
-  · let x := ζ ^ i.val / ζ ^ l.val
-    have hx : x ≠ 1 := fun heq =>
-      h (Fin.ext (hz.pow_inj i.isLt l.isLt ((div_eq_one_iff_eq (pow_ne_zero _ hζ)).mp heq)))
-    have hxN : x ^ N = 1 := by
-      dsimp [x]
-      rw [div_pow, ← pow_mul, ← pow_mul, Nat.mul_comm i.val N, Nat.mul_comm l.val N,
-        pow_mul, pow_mul, hz.pow_eq_one]
-      simp
-    have hsum : ∑ k : Fin N, x ^ k.val = 0 := by
-      rw [Fin.sum_univ_eq_sum_range]
-      exact (mul_eq_zero.mp (by rw [geom_sum_mul, hxN, sub_self])).resolve_right (sub_ne_zero.mpr hx)
-    change (x ^ (N / 2))⁻¹ / N * (∑ k : Fin N, x ^ k.val) = _
-    rw [hsum, mul_zero]
-    simp [h]
-
-/-- Centered finite Fourier transform along difference diagonals on `Square N ℂ`. -/
-noncomputable def centeredFourier {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
-    Square N ℂ ≃ₗ[ℂ] Square N ℂ where
-  toFun W := analysis ζ * differenceCoordinates W
-  invFun A := (differenceCoordinates : Square N ℂ ≃ₗ[ℂ] Square N ℂ).symm (synthesis ζ * A)
-  left_inv W := by
-    dsimp only
-    rw [← Matrix.mul_assoc, synthesis_mul_analysis hz, one_mul, LinearEquiv.symm_apply_apply]
-  right_inv A := by
-    dsimp only
-    rw [LinearEquiv.apply_symm_apply, ← Matrix.mul_assoc,
-      mul_eq_one_comm.mp (synthesis_mul_analysis hz), one_mul]
-  map_add' W V := by rw [map_add, Matrix.mul_add]
-  map_smul' c W := by simp
+/-- The transform used by this operator equals the shared centered Fourier equivalence. -/
+theorem centeredFourier_eq_canonical {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    centeredFourier hz = Spine.CenteredFourier.centeredFourier hz := rfl
 
 private theorem unit_pow_add_one {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (l : Fin N) :
     ζ ^ (l + 1 : Fin N).val = ζ * ζ ^ l.val := by
@@ -466,7 +417,9 @@ private theorem unit_circle_eq_one_of_sym_re_zero {z : ℂ} (hnorm : ‖z‖ = 1
   have himzero : z.im = 0 := by nlinarith
   exact Complex.ext hreeq himzero
 
-private theorem doubleCommSymbol_eq_zero {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (k d : Fin N) :
+/-- At a primitive root the double-commutator symbol vanishes exactly at row frequency
+`N / 2` on the main diagonal. -/
+theorem doubleCommSymbol_eq_zero {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) (k d : Fin N) :
     doubleCommSymbol N ζ k d = 0 ↔ k.val = N / 2 ∧ d = 0 := by
   have hnorm : ‖ζ‖ = 1 := prim_norm_one hz
   have hξ_norm : ‖ζ ^ k.val / ζ ^ (N / 2)‖ = 1 := by simp [hnorm]
@@ -1080,8 +1033,7 @@ end Unification.ZeitlinIntegrators
 #print axioms Unification.ZeitlinIntegrators.complex_diag_eq_of_real
 #print axioms Unification.ZeitlinIntegrators.complexify_productForm
 #print axioms Unification.ZeitlinIntegrators.real_quadraticCount_ge_complex
-#print axioms Unification.ZeitlinIntegrators.synthesis_analysis_entry
-#print axioms Unification.ZeitlinIntegrators.synthesis_mul_analysis
+#print axioms Unification.ZeitlinIntegrators.centeredFourier_eq_canonical
 #print axioms Unification.ZeitlinIntegrators.unit_pow_add_one
 #print axioms Unification.ZeitlinIntegrators.analysis_shift_add
 #print axioms Unification.ZeitlinIntegrators.analysis_shift_sub

@@ -12,6 +12,9 @@ Exact detailed-balance and uniqueness theorems for the stationary distribution o
 Markov chain (or continuous-time two-state jump process) with off-diagonal transition rates or
 probabilities `qBA` (from state `B` to `A`) and `qAB` (from state `A` to `B`).
 
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+
 ## Main results
 
 * `stationaryA`, `stationaryB`: the stationary weights `qBA / (qBA + qAB)` and

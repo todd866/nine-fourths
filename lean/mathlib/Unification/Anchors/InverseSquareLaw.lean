@@ -23,39 +23,37 @@ no declaration consumes it.
 `52 μm ≤ r ≤ 3.0 mm`. The measurement says nothing here about other scales.
 
 The hub is `Unification.OrbitStability`. By Gauss's law the central force in
-`d` spatial dimensions is `centralForce d k r = -k * r ^ (1 - d)`. Its
-magnitude is `k / r²` at `d = 3` and `k / r³` at `d = 4`
-(`centralForce_three_abs`, `centralForce_four_abs`), and
-`inverse_cube_cannot_track_inverse_square` says that no inverse-cube force
-tracks an inverse-square force across a window `r₁ < r₂` to fractional
-deviation `ε` at both ends unless `ε ≥ (r₂ − r₁)/(r₂ + r₁)`.
+`d` spatial dimensions is `centralForce d k r = -k * r ^ (1 - d)`. For
+`r > 0` and `k ≥ 0`, its magnitude is `k / r²` at `d = 3` and `k / r³`
+at `d = 4` (`centralForce_three_abs`, `centralForce_four_abs`).
+We compare `|centralForce 4 k₄ r| = k₄ / r³` for `k₄ ≥ 0` with `k₃ / r²`
+for `k₃ > 0`. If the fractional deviation from `k₃ / r²` is at most `ε`
+at both ends of a window `0 < r₁ < r₂`, then `ε ≥ (r₂ − r₁)/(r₂ + r₁)`
+by `inverse_cube_cannot_track_inverse_square`.
 
 **BRIDGE.** Both theorems below are BRIDGE. The hub theorems take the measured
 window endpoints, and the endpoint inequalities stated at them, as hypotheses.
 
-* `measuredWindow_d4_deviation_floor`: a `d = 4` Gauss force within fractional
-  deviation `ε` of any inverse-square law at both ends of the measured window
-  has `ε ≥ 737/763`, which exceeds `0.9659`. Hub theorem:
-  `inverse_cube_cannot_track_inverse_square`.
-* `measuredWindow_excludes_d4`: if a force `F` lies within fractional deviation
-  `ε < 737/763` of an inverse-square law at both ends of the window, no
-  `d = 4` Gauss force reproduces it at both ends. The hub takes the window
-  endpoints. `ε`, its bound and the fit of `F` are premises of this anchor.
+* `measuredWindow_d4_deviation_floor` specialises this magnitude comparison
+  to the measured endpoints, giving `ε ≥ 737/763 > 0.9659`.
+* `measuredWindow_excludes_d4` assumes that `F` lies within fractional deviation
+  `ε < 737/763` of `k₃ / r²` for `k₃ > 0` at both endpoints. Then no single
+  `k₄ ≥ 0` gives `F(r) = |centralForce 4 k₄ r|` at both endpoints.
 
 The hypotheses `ε < 737/763` and the two endpoint inequalities on `F` are not
 numbers printed by the source. The source reports its fit quality in the
 Yukawa family, and no declaration consumes that report. Reading it as a bound
 on the power-law deviation `ε` is a step this anchor adds. It is a premise of
 `measuredWindow_excludes_d4`, not a result, and not an inference the source
-makes. The premises can be met: `F(r) = k₃ / r²` with `ε = 0` satisfies them.
+makes. For `k₃ > 0`, the choice `F(r) = k₃ / r²` with `ε = 0` satisfies them.
 
 **ILLUSTRATION.** `deviationFloor_eq` and `deviationFloor_gt` evaluate the
-constant `737/763`. `three_is_unique_stable_dimension` combines two hub
-theorems that take no data: `d = 3` is the unique dimension with both a
-summable return series and a linearly stable circular orbit under the canonical
-Gauss-law potential
-(`stable_dimension_gaussPotential_iff_three`), and `d = 4` has no linearly
-stable circular orbit (`d4_no_stable_circularOrbit`).
+constant `737/763`. For mass `m > 0`, coupling `k > 0` and angular momentum
+`L > 0`, `three_is_unique_stable_dimension` combines two results for the
+canonical Gauss-law potential. Only `d = 3` has both a summable return series
+and a linearly stable circular orbit (`stable_dimension_gaussPotential_iff_three`).
+Under the same assumptions, `d = 4` has no linearly stable circular orbit
+(`d4_no_stable_circularOrbit`).
 
 **What this anchor does not show.** It does not show that space has three
 dimensions because of any property of records. The dimension is an input to
@@ -73,9 +71,8 @@ def rMinMicron : ℚ := 52
 /-- Upper end of the measured separation window (3.0 mm), in μm. -/
 def rMaxMicron : ℚ := 3000
 
-/-- The fractional-deviation floor forced on an inverse-cube mimic of an
-inverse-square law over the measured window:
-`(rMax − rMin)/(rMax + rMin) = 2948/3052`. -/
+/-- The measured window's endpoint ratio `(rMax − rMin)/(rMax + rMin) = 2948/3052`,
+used as the fractional-deviation floor in `measuredWindow_d4_deviation_floor`. -/
 def deviationFloor : ℚ := (rMaxMicron - rMinMicron) / (rMaxMicron + rMinMicron)
 
 /-- ILLUSTRATION. The floor in lowest terms. -/
@@ -87,12 +84,11 @@ theorem deviationFloor_gt : (0.9659 : ℚ) < deviationFloor := by
   rw [deviationFloor_eq]
   norm_num
 
-/-- BRIDGE. Over the measured window `[52 μm, 3.0 mm]`, any `d = 4` Gauss-law
-force that stays within fractional deviation `ε` of any inverse-square law at
-both window ends has `ε ≥ 737/763`. Hub theorem:
-`inverse_cube_cannot_track_inverse_square`. The window endpoints are the
-measured data, and the hub theorem takes them and the endpoint inequalities
-as hypotheses. -/
+/-- BRIDGE. Assume `k₃ > 0` and `k₄ ≥ 0`. If the force magnitude
+`|centralForce 4 k₄ r|` lies within fractional deviation `ε` of `k₃ / r²` at
+both ends of the measured window `[52 μm, 3.0 mm]`, then `ε ≥ 737/763`.
+The measured endpoints and the two inequalities enter
+`inverse_cube_cannot_track_inverse_square` as hypotheses. -/
 theorem measuredWindow_d4_deviation_floor {k3 k4 ε : ℝ} (h3 : 0 < k3) (h4 : 0 ≤ k4)
     (hlo : abs (|centralForce 4 k4 ((rMinMicron : ℝ))| - k3 / (rMinMicron : ℝ) ^ 2) ≤
       ε * (k3 / (rMinMicron : ℝ) ^ 2))
@@ -117,13 +113,11 @@ theorem measuredWindow_d4_deviation_floor {k3 k4 ε : ℝ} (h3 : 0 < k3) (h4 : 0
   rw [hdf]
   linarith
 
-/-- BRIDGE. If a force `F` lies within fractional deviation `ε < 737/763` of an
-inverse-square law `k₃ / r²` at both ends of the measured window, then no
-`d = 4` Gauss-law force reproduces `F` at both ends. Hub theorems:
-`inverse_cube_cannot_track_inverse_square`, `centralForce_four_abs`. They take
-the window endpoints as hypotheses. The bound on `ε` and the two endpoint
-inequalities on `F` are premises of this anchor: the source prints none of
-them and reports its fit in the Yukawa family. -/
+/-- BRIDGE. For `k₃ > 0`, suppose `F` lies within fractional deviation
+`ε < 737/763` of `k₃ / r²` at both ends of the measured window. Then no
+`k₄ ≥ 0` makes the force magnitude `|centralForce 4 k₄ r|` equal to `F(r)`
+at both ends. The bound on `ε` and the two endpoint inequalities on `F`
+are assumptions here. The source reports its fit in the Yukawa family. -/
 theorem measuredWindow_excludes_d4 {k3 ε : ℝ} (h3 : 0 < k3)
     (hε : ε < (deviationFloor : ℝ))
     (F : ℝ → ℝ)
@@ -140,10 +134,10 @@ theorem measuredWindow_excludes_d4 {k3 ε : ℝ} (h3 : 0 < k3)
   have hfloor := measuredWindow_d4_deviation_floor h3 h4 hfitLo hfitHi
   linarith
 
-/-- ILLUSTRATION. `d = 3` is the unique dimension with both a summable return
-series and a linearly stable circular orbit under the canonical Gauss-law
-potential, and `d = 4` has no linearly
-stable circular orbit. Hub theorems: `stable_dimension_gaussPotential_iff_three`,
+/-- ILLUSTRATION. For `m > 0`, `k > 0` and `L > 0` under the canonical
+Gauss-law potential, `d = 3` is the unique dimension with both a summable
+return series and a linearly stable circular orbit, and `d = 4` has no
+linearly stable circular orbit. Hub theorems: `stable_dimension_gaussPotential_iff_three`,
 `d4_no_stable_circularOrbit`, `hasGaussLaw_gaussPotential`. No measured value
 is a hypothesis. -/
 theorem three_is_unique_stable_dimension {m k L : ℝ} (hm : 0 < m) (hk : 0 < k)

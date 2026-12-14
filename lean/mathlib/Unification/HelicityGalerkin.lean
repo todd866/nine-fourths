@@ -1,4 +1,5 @@
 import Unification.Triads
+import Unification.BracketClassification
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
@@ -58,54 +59,62 @@ open scoped BigOperators
 /-! ### The cross product on `ℂ³` and the triple-product identity -/
 
 /-- Cross product `x × y` of two vectors of `ℂ³`. -/
-def cross3 (x y : Vec3C) : Vec3C :=
-  ![x 1 * y 2 - x 2 * y 1, x 2 * y 0 - x 0 * y 2, x 0 * y 1 - x 1 * y 0]
+@[deprecated Unification.BracketClassification.cross3 +typeChanged (since := "2026-12-13")]
+abbrev cross3 (x y : Vec3C) : Vec3C :=
+  BracketClassification.cross3 x y
 
-@[simp] lemma cross3_apply_zero (x y : Vec3C) : cross3 x y 0 = x 1 * y 2 - x 2 * y 1 := rfl
-@[simp] lemma cross3_apply_one (x y : Vec3C) : cross3 x y 1 = x 2 * y 0 - x 0 * y 2 := rfl
-@[simp] lemma cross3_apply_two (x y : Vec3C) : cross3 x y 2 = x 0 * y 1 - x 1 * y 0 := rfl
+@[simp] lemma cross3_apply_zero (x y : Vec3C) :
+    BracketClassification.cross3 x y 0 = x 1 * y 2 - x 2 * y 1 :=
+  BracketClassification.cross3_apply_zero x y
+@[simp] lemma cross3_apply_one (x y : Vec3C) :
+    BracketClassification.cross3 x y 1 = x 2 * y 0 - x 0 * y 2 :=
+  BracketClassification.cross3_apply_one x y
+@[simp] lemma cross3_apply_two (x y : Vec3C) :
+    BracketClassification.cross3 x y 2 = x 0 * y 1 - x 1 * y 0 :=
+  BracketClassification.cross3_apply_two x y
 
-lemma cross3_antisymm (x y : Vec3C) : cross3 x y = -cross3 y x := by
-  funext j
-  fin_cases j <;> simp <;> ring
+lemma cross3_antisymm (x y : Vec3C) :
+    BracketClassification.cross3 x y = -BracketClassification.cross3 y x :=
+  BracketClassification.cross3_antisymm x y
 
-lemma cross3_self (x : Vec3C) : cross3 x x = 0 := by
-  funext j
-  fin_cases j <;> simp <;> ring
+lemma cross3_self (x : Vec3C) : BracketClassification.cross3 x x = 0 :=
+  BracketClassification.cross3_self x
 
-lemma cross3_zero_right (x : Vec3C) : cross3 x 0 = 0 := by
-  funext j
-  fin_cases j <;> simp
+lemma cross3_zero_right (x : Vec3C) : BracketClassification.cross3 x 0 = 0 :=
+  BracketClassification.cross3_zero_right x
 
-lemma cross3_add_left (x x' y : Vec3C) : cross3 (x + x') y = cross3 x y + cross3 x' y := by
-  funext j
-  fin_cases j <;> simp [add_mul] <;> ring
+lemma cross3_add_left (x x' y : Vec3C) :
+    BracketClassification.cross3 (x + x') y =
+      BracketClassification.cross3 x y + BracketClassification.cross3 x' y :=
+  BracketClassification.cross3_add_left x x' y
 
-lemma cross3_neg_left (x y : Vec3C) : cross3 (-x) y = -cross3 x y := by
-  funext j
-  fin_cases j <;> simp <;> ring
+lemma cross3_neg_left (x y : Vec3C) :
+    BracketClassification.cross3 (-x) y = -BracketClassification.cross3 x y :=
+  BracketClassification.cross3_neg_left x y
 
-lemma cross3_neg_right (x y : Vec3C) : cross3 x (-y) = -cross3 x y := by
-  funext j
-  fin_cases j <;> simp <;> ring
+lemma cross3_neg_right (x y : Vec3C) :
+    BracketClassification.cross3 x (-y) = -BracketClassification.cross3 x y :=
+  BracketClassification.cross3_neg_right x y
 
-lemma cross3_smul_right (c : ℂ) (x y : Vec3C) : cross3 x (c • y) = c • cross3 x y := by
-  funext j
-  fin_cases j <;> simp [Pi.smul_apply, smul_eq_mul] <;> ring
+lemma cross3_smul_right (c : ℂ) (x y : Vec3C) :
+    BracketClassification.cross3 x (c • y) = c • BracketClassification.cross3 x y :=
+  BracketClassification.cross3_smul_right c x y
 
-lemma cross3_vecConj (x y : Vec3C) : cross3 (vecConj x) (vecConj y) = vecConj (cross3 x y) := by
+lemma cross3_vecConj (x y : Vec3C) :
+    BracketClassification.cross3 (vecConj x) (vecConj y) =
+      vecConj (BracketClassification.cross3 x y) := by
   funext j
   fin_cases j <;> simp [vecConj, map_mul, map_sub]
 
-lemma cross3_add_right (x y y' : Vec3C) : cross3 x (y + y') = cross3 x y + cross3 x y' := by
-  funext j
-  fin_cases j <;> simp [mul_add] <;> ring
+lemma cross3_add_right (x y y' : Vec3C) :
+    BracketClassification.cross3 x (y + y') =
+      BracketClassification.cross3 x y + BracketClassification.cross3 x y' :=
+  BracketClassification.cross3_add_right x y y'
 
 lemma cross3_sum_right {ι : Type*} (s : Finset ι) (x : Vec3C) (f : ι → Vec3C) :
-    cross3 x (∑ i ∈ s, f i) = ∑ i ∈ s, cross3 x (f i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp only [Finset.sum_empty, cross3_zero_right]
-  | cons a s ha ih => simp only [Finset.sum_cons, cross3_add_right, ih]
+    BracketClassification.cross3 x (∑ i ∈ s, f i) =
+      ∑ i ∈ s, BracketClassification.cross3 x (f i) :=
+  BracketClassification.cross3_sum_right s x f
 
 lemma cDot_neg_right (u v : Vec3C) : cDot u (-v) = -cDot u v := by
   simp [cDot, Finset.sum_neg_distrib]
@@ -151,15 +160,18 @@ lemma waveVec_neg_eq_self_iff {k : WaveVec} : -k = k ↔ k = 0 := by
     rw [neg_zero]
 
 /-- `x · (w × y) = -w · (x × y)`: the cross product is antisymmetric under the pairing. -/
-lemma cDot_cross3_antisymm (x w y : Vec3C) : cDot x (cross3 w y) = -cDot w (cross3 x y) := by
+lemma cDot_cross3_antisymm (x w y : Vec3C) :
+    cDot x (BracketClassification.cross3 w y) = -cDot w (BracketClassification.cross3 x y) := by
   simp only [cDot, cross3_apply_zero, cross3_apply_one, cross3_apply_two, Fin.sum_univ_three]
   ring
 
 /-- The triple-product identity: for any seven vectors of `ℂ³`,
 `(w · x)(v · (y × z)) + (w · y)(v · (z × x)) + (w · z)(v · (x × y)) = (x · (y × z))(w · v)`. -/
 lemma triple_product (w v x y z : Vec3C) :
-    cDot w x * cDot v (cross3 y z) + cDot w y * cDot v (cross3 z x) +
-        cDot w z * cDot v (cross3 x y) = cDot x (cross3 y z) * cDot w v := by
+    cDot w x * cDot v (BracketClassification.cross3 y z) +
+        cDot w y * cDot v (BracketClassification.cross3 z x) +
+        cDot w z * cDot v (BracketClassification.cross3 x y) =
+      cDot x (BracketClassification.cross3 y z) * cDot w v := by
   simp only [cDot, cross3_apply_zero, cross3_apply_one, cross3_apply_two, Fin.sum_univ_three]
   ring
 
@@ -196,7 +208,7 @@ lemma iP_navierQuad (T : Truncation) (a b c : ModeField T) :
   rw [conj_cDot, vecConj_vecConj, cDot_comm]
 
 /-- The curl of a mode amplitude: `i k × v`. -/
-def curlMode (k : WaveVec) (v : Vec3C) : Vec3C := Complex.I • cross3 (toC k) v
+def curlMode (k : WaveVec) (v : Vec3C) : Vec3C := Complex.I • BracketClassification.cross3 (toC k) v
 
 /-- The curl of a truncated field, mode by mode (it stays inside the truncation). -/
 def curlU (T : Truncation) (u : ModeField T) : ModeField T := fun k => curlMode k.1 (u k)
@@ -211,9 +223,10 @@ lemma curlU_incomp (T : Truncation) (u : ModeField T) : IsIncomp T (curlU T u) :
 
 /-- Conjugating both arguments conjugates the cross product; a real wavevector is unchanged. -/
 lemma cross3_toC_vecConj (k : WaveVec) (v : Vec3C) :
-    cross3 (toC k) (vecConj v) = vecConj (cross3 (toC k) v) := by
+    BracketClassification.cross3 (toC k) (vecConj v) =
+      vecConj (BracketClassification.cross3 (toC k) v) := by
   funext j
-  fin_cases j <;> simp [cross3, vecConj, map_mul, map_sub, conj_toC]
+  fin_cases j <;> simp [BracketClassification.cross3, vecConj, map_mul, map_sub, conj_toC]
 
 lemma curlMode_neg_conj (k : WaveVec) (v : Vec3C) :
     curlMode (-k) (vecConj v) = vecConj (curlMode k v) := by
@@ -232,14 +245,17 @@ lemma curlU_neg (T : Truncation) (u : ModeField T) : curlU T (-u) = -curlU T u :
 
 /-- The Leray projection does not change the curl of a mode, because `k × k = 0`. -/
 lemma cross3_leray (k : WaveVec) (v : Vec3C) :
-    cross3 (toC k) (leray k v) = cross3 (toC k) v := by
-  have e0 : cross3 (toC k) (leray k v) 0 = cross3 (toC k) v 0 := by
+    BracketClassification.cross3 (toC k) (leray k v) = BracketClassification.cross3 (toC k) v := by
+  have e0 : BracketClassification.cross3 (toC k) (leray k v) 0 =
+      BracketClassification.cross3 (toC k) v 0 := by
     simp only [leray, toC, cross3_apply_zero]
     ring
-  have e1 : cross3 (toC k) (leray k v) 1 = cross3 (toC k) v 1 := by
+  have e1 : BracketClassification.cross3 (toC k) (leray k v) 1 =
+      BracketClassification.cross3 (toC k) v 1 := by
     simp only [leray, toC, cross3_apply_one]
     ring
-  have e2 : cross3 (toC k) (leray k v) 2 = cross3 (toC k) v 2 := by
+  have e2 : BracketClassification.cross3 (toC k) (leray k v) 2 =
+      BracketClassification.cross3 (toC k) v 2 := by
     simp only [leray, toC, cross3_apply_two]
     ring
   funext j
@@ -263,12 +279,19 @@ lemma iP_curl_symm (T : Truncation) (a b : ModeField T) :
 `A, B, C`, the helicity `(z · (B × C))(y · A)` transferred through an ordered triad sums to
 zero over the six orderings of the triad. -/
 theorem triad_helicity_antisymm (x y z A B C : Vec3C) (hsum : x + y + z = 0) :
-    cDot y A * cDot z (cross3 B C) + cDot x B * cDot z (cross3 A C) +
-      cDot z B * cDot x (cross3 C A) + cDot y C * cDot x (cross3 B A) +
-      cDot x C * cDot y (cross3 A B) + cDot z A * cDot y (cross3 C B) = 0 := by
-  have rD : cDot x (cross3 B C) + cDot y (cross3 B C) + cDot z (cross3 B C) = 0 := by
+    cDot y A * cDot z (BracketClassification.cross3 B C) +
+        cDot x B * cDot z (BracketClassification.cross3 A C) +
+        cDot z B * cDot x (BracketClassification.cross3 C A) +
+        cDot y C * cDot x (BracketClassification.cross3 B A) +
+        cDot x C * cDot y (BracketClassification.cross3 A B) +
+        cDot z A * cDot y (BracketClassification.cross3 C B) = 0 := by
+  have rD : cDot x (BracketClassification.cross3 B C) +
+      cDot y (BracketClassification.cross3 B C) +
+      cDot z (BracketClassification.cross3 B C) = 0 := by
     rw [← cDot_add_left, ← cDot_add_left, hsum, cDot_zero_left]
-  have rF : cDot x (cross3 A B) + cDot y (cross3 A B) + cDot z (cross3 A B) = 0 := by
+  have rF : cDot x (BracketClassification.cross3 A B) +
+      cDot y (BracketClassification.cross3 A B) +
+      cDot z (BracketClassification.cross3 A B) = 0 := by
     rw [← cDot_add_left, ← cDot_add_left, hsum, cDot_zero_left]
   have rC : cDot x C + cDot y C + cDot z C = 0 := by
     rw [← cDot_add_left, ← cDot_add_left, hsum, cDot_zero_left]
@@ -279,8 +302,9 @@ theorem triad_helicity_antisymm (x y z A B C : Vec3C) (hsum : x + y + z = 0) :
   rw [cDot_comm z x] at hB
   rw [cross3_antisymm A C, cross3_antisymm B A, cross3_antisymm C B]
   simp only [cDot_neg_right]
-  linear_combination hB - hA - cDot z A * rD + cDot x C * rF - cDot x (cross3 A B) * rC
-    + cDot z (cross3 B C) * rA
+  linear_combination hB - hA - cDot z A * rD + cDot x C * rF -
+    cDot x (BracketClassification.cross3 A B) * rC +
+    cDot z (BracketClassification.cross3 B C) * rA
 
 /-- Exchange of the first two modes of an ordered triad. -/
 def triadSwap (T : Truncation) : (T.K × T.K × T.K) ≃ (T.K × T.K × T.K) where
@@ -358,7 +382,7 @@ lemma sixfold_sum (T : Truncation) (f : (T.K × T.K × T.K) → ℂ) :
 /-- Helicity transferred through one ordered closed triad `(p, q, r)`:
 `(q · û(p)) (r · (û(q) × û(r)))`, the summand of `triForm T u u (curl u)`. -/
 def triadHel {T : Truncation} (u : ModeField T) (t : T.K × T.K × T.K) : ℂ :=
-  kDot t.2.1.1 (u t.1) * kDot t.2.2.1 (cross3 (u t.2.1) (u t.2.2))
+  kDot t.2.1.1 (u t.1) * kDot t.2.2.1 (BracketClassification.cross3 (u t.2.1) (u t.2.2))
 
 /-- **Each triad interaction is antisymmetric (helicity).** The helicity transferred through
 the six orderings of one closed triad sums to zero. -/
@@ -399,7 +423,8 @@ lemma triForm_curl_eq_sum (T : Truncation) {u : ModeField T} (huR : IsReal T u) 
   show Complex.I * kDot t.2.1.1 (u t.1) * cDot (u t.2.1) (curlMode t.2.2.1 (u t.2.2)) = _
   unfold triadHel curlMode
   rw [cDot_smul_right, cDot_cross3_antisymm, ← kDot_eq_cDot]
-  linear_combination -(kDot t.2.1.1 (u t.1) * kDot t.2.2.1 (cross3 (u t.2.1) (u t.2.2))) *
+  linear_combination -(kDot t.2.1.1 (u t.1) *
+      kDot t.2.2.1 (BracketClassification.cross3 (u t.2.1) (u t.2.2))) *
     Complex.I_sq
 
 /-- **Antisymmetry of every triad interaction conserves helicity.** The rate of helicity is
@@ -572,20 +597,20 @@ lemma hasDerivAt_curl_coord (T : Truncation) (k : T.K) {u : ℝ → ModeField T}
   have hD := hasDerivAt_const_mul (toC k.1 0) (h 2)
   have hE := hasDerivAt_const_mul (toC k.1 0) (h 1)
   have hF := hasDerivAt_const_mul (toC k.1 1) (h 0)
-  have h0 : HasDerivAt (fun s => Complex.I * cross3 (toC k.1) (u s k) 0)
-      (Complex.I * cross3 (toC k.1) (v k) 0) t := by
+  have h0 : HasDerivAt (fun s => Complex.I * BracketClassification.cross3 (toC k.1) (u s k) 0)
+      (Complex.I * BracketClassification.cross3 (toC k.1) (v k) 0) t := by
     simpa only [cross3_apply_zero, Pi.sub_apply] using
       hasDerivAt_const_mul Complex.I (hA.sub hB)
-  have h1 : HasDerivAt (fun s => Complex.I * cross3 (toC k.1) (u s k) 1)
-      (Complex.I * cross3 (toC k.1) (v k) 1) t := by
+  have h1 : HasDerivAt (fun s => Complex.I * BracketClassification.cross3 (toC k.1) (u s k) 1)
+      (Complex.I * BracketClassification.cross3 (toC k.1) (v k) 1) t := by
     simpa only [cross3_apply_one, Pi.sub_apply] using
       hasDerivAt_const_mul Complex.I (hC.sub hD)
-  have h2 : HasDerivAt (fun s => Complex.I * cross3 (toC k.1) (u s k) 2)
-      (Complex.I * cross3 (toC k.1) (v k) 2) t := by
+  have h2 : HasDerivAt (fun s => Complex.I * BracketClassification.cross3 (toC k.1) (u s k) 2)
+      (Complex.I * BracketClassification.cross3 (toC k.1) (v k) 2) t := by
     simpa only [cross3_apply_two, Pi.sub_apply] using
       hasDerivAt_const_mul Complex.I (hE.sub hF)
-  change HasDerivAt (fun s => Complex.I * cross3 (toC k.1) (u s k) j)
-    (Complex.I * cross3 (toC k.1) (v k) j) t
+  change HasDerivAt (fun s => Complex.I * BracketClassification.cross3 (toC k.1) (u s k) j)
+    (Complex.I * BracketClassification.cross3 (toC k.1) (v k) j) t
   fin_cases j
   · exact h0
   · exact h1
@@ -778,13 +803,13 @@ lemma axial_ne_zero : (![0, 0, 1] : WaveVec) ≠ 0 := by
 lemma curlMode_axial_plus :
     curlMode ![0, 0, 1] ![1, Complex.I, 0] = (1 : ℝ) • ![1, Complex.I, 0] := by
   funext j
-  fin_cases j <;> simp [curlMode, cross3, toC]
+  fin_cases j <;> simp [curlMode, BracketClassification.cross3, toC]
 
 /-- `curl` acts on `(1, -i, 0)` at the wavevector `(0,0,1)` as multiplication by `-1`. -/
 lemma curlMode_axial_minus :
     curlMode ![0, 0, 1] ![1, -Complex.I, 0] = (-1 : ℝ) • ![1, -Complex.I, 0] := by
   funext j
-  fin_cases j <;> simp [curlMode, cross3, toC]
+  fin_cases j <;> simp [curlMode, BracketClassification.cross3, toC]
 
 lemma kDot_axial (z : ℂ) : kDot ![0, 0, 1] ![1, z, 0] = 0 := by
   simp [kDot, Fin.sum_univ_three]
@@ -847,16 +872,20 @@ theorem enstrophy_nonneg (T : Truncation) (u : ModeField T) : 0 ≤ enstrophy T 
   kineticEnergy_nonneg T _
 
 lemma cross3_cross3 (x y : Vec3C) :
-    cross3 x (cross3 x y) = (cDot x y) • x - (cDot x x) • y := by
-  have e0 : cross3 x (cross3 x y) 0 = ((cDot x y) • x - (cDot x x) • y) 0 := by
+    BracketClassification.cross3 x (BracketClassification.cross3 x y) =
+      (cDot x y) • x - (cDot x x) • y := by
+  have e0 : BracketClassification.cross3 x (BracketClassification.cross3 x y) 0 =
+      ((cDot x y) • x - (cDot x x) • y) 0 := by
     show x 1 * (x 0 * y 1 - x 1 * y 0) - x 2 * (x 2 * y 0 - x 0 * y 2) = _
     simp only [cDot, Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, Pi.sub_apply]
     ring
-  have e1 : cross3 x (cross3 x y) 1 = ((cDot x y) • x - (cDot x x) • y) 1 := by
+  have e1 : BracketClassification.cross3 x (BracketClassification.cross3 x y) 1 =
+      ((cDot x y) • x - (cDot x x) • y) 1 := by
     show x 2 * (x 1 * y 2 - x 2 * y 1) - x 0 * (x 0 * y 1 - x 1 * y 0) = _
     simp only [cDot, Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, Pi.sub_apply]
     ring
-  have e2 : cross3 x (cross3 x y) 2 = ((cDot x y) • x - (cDot x x) • y) 2 := by
+  have e2 : BracketClassification.cross3 x (BracketClassification.cross3 x y) 2 =
+      ((cDot x y) • x - (cDot x x) • y) 2 := by
     show x 0 * (x 2 * y 0 - x 0 * y 2) - x 1 * (x 1 * y 2 - x 2 * y 1) = _
     simp only [cDot, Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul, Pi.sub_apply]
     ring
@@ -877,7 +906,7 @@ theorem enstrophy_eq_zero_iff (T : Truncation) {u : ModeField T} (huI : IsIncomp
     funext k
     show u k = 0
     have h1 : curlMode k.1 (u k) = 0 := congrFun h k
-    have hc : cross3 (toC k.1) (curlMode k.1 (u k)) = 0 := by
+    have hc : BracketClassification.cross3 (toC k.1) (curlMode k.1 (u k)) = 0 := by
       rw [h1, cross3_zero_right]
     have hx : cDot (toC k.1) (toC k.1) = ((waveNormSq k.1 : ℤ) : ℂ) := by
       unfold cDot toC waveNormSq
@@ -900,7 +929,7 @@ theorem enstrophy_eq_zero_iff (T : Truncation) {u : ModeField T} (huI : IsIncomp
 in which the derivative acts on the velocity rather than on the vorticity. -/
 def stretchTerm (T : Truncation) (u : ModeField T) (k : T.K) : Vec3C :=
   ∑ p : T.K, ∑ q : T.K, if p.1 + q.1 = k.1 then
-    (kDot q.1 (u p)) • cross3 (toC p.1) (u q) else 0
+    (kDot q.1 (u p)) • BracketClassification.cross3 (toC p.1) (u q) else 0
 
 /-- **Curl of the truncated advection term** (any field, no hypotheses): mode by mode,
 `curl N(u,u) = ∑_{p+q=k} i (u(p) · q) ω(q) − ∑_{p+q=k} (u(p) · q) (p × u(q))`, the Fourier form
@@ -908,7 +937,7 @@ of `curl((u·∇)u) = (u·∇)ω − (ω·∇)u`. -/
 theorem curl_navierQuad (T : Truncation) (u : ModeField T) (k : T.K) :
     curlMode k.1 (navierQuad T u u k) = advectRaw T u (curlU T u) k - stretchTerm T u k := by
   unfold navierQuad advectRaw stretchTerm
-  show Complex.I • cross3 (toC k.1)
+  show Complex.I • BracketClassification.cross3 (toC k.1)
       (leray k.1 (∑ p : T.K, ∑ q : T.K, if p.1 + q.1 = k.1 then
         (Complex.I * kDot q.1 (u p)) • u q else 0)) = _
   rw [cross3_leray]
@@ -935,9 +964,10 @@ theorem curl_navierQuad (T : Truncation) (u : ModeField T) (k : T.K) :
     simp [cross3_zero_right]
 
 lemma planar_cross3 (k : WaveVec) (v : Vec3C) (hk : k 2 = 0) (hv : v 2 = 0) :
-    cross3 (toC k) v = (cross3 (toC k) v 2) • ![0, 0, 1] := by
+    BracketClassification.cross3 (toC k) v =
+      (BracketClassification.cross3 (toC k) v 2) • ![0, 0, 1] := by
   funext j
-  fin_cases j <;> simp [hk, hv, toC, cross3]
+  fin_cases j <;> simp [hk, hv, toC, BracketClassification.cross3]
 
 /-- The two-dimensional stretching identity: with `u ⊥ p` and `w ⊥ q`, all in the plane, the
 pair `(p, q)`, `(q, p)` of the stretching term cancels. -/
@@ -952,12 +982,12 @@ theorem planar_stretchTerm_eq_zero (T : Truncation) {u : ModeField T} (hT : IsPl
     (hu : IsPlanar T u) (huI : IsIncomp T u) (k : T.K) : stretchTerm T u k = 0 := by
   classical
   have hswap : (∑ p : T.K, ∑ q : T.K, (if q.1 + p.1 = k.1 then
-      (kDot p.1 (u q)) • cross3 (toC q.1) (u p) else 0)) =
+      (kDot p.1 (u q)) • BracketClassification.cross3 (toC q.1) (u p) else 0)) =
       ∑ p : T.K, ∑ q : T.K, (if p.1 + q.1 = k.1 then
-      (kDot q.1 (u p)) • cross3 (toC p.1) (u q) else 0) := Finset.sum_comm
+      (kDot q.1 (u p)) • BracketClassification.cross3 (toC p.1) (u q) else 0) := Finset.sum_comm
   have htwo : stretchTerm T u k +
       (∑ p : T.K, ∑ q : T.K, (if q.1 + p.1 = k.1 then
-      (kDot p.1 (u q)) • cross3 (toC q.1) (u p) else 0)) = 0 := by
+      (kDot p.1 (u q)) • BracketClassification.cross3 (toC q.1) (u p) else 0)) = 0 := by
     unfold stretchTerm
     simp only [← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun p _ => ?_

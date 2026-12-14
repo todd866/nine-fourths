@@ -2,6 +2,7 @@ import Unification.DephasingChannel
 import Unification.DephasingGenerator
 import Unification.Physlib.ChoiKraus
 import Unification.Physlib.ReversibleUnitary
+import Unification.Quantum.PartialTrace
 import Unification.Quantum.States
 import Unification.Registration
 import Unification.Restoring
@@ -169,23 +170,21 @@ theorem blochDensity_defines_record {mx my mz : ℝ} (hball : mx ^ 2 + my ^ 2 + 
       ∀ A, ω.expectation A = (blochDensity mx my mz * A).trace :=
   Quantum.density_defines_record (blochDensity_posSemidef hball) (blochDensity_trace mx my mz)
 
-/-- Purity `Re tr ρ²` of a density matrix: 1 for a pure state, lower for a mixed one. -/
-def densityPurity {n : Type*} [Fintype n] (ρ : Matrix n n ℂ) : ℝ := (ρ * ρ).trace.re
+/-- Purity `γ(ρ) = Re Tr(ρᴴ ρ)` of a density matrix (equal to `Re Tr(ρ²)` for Hermitian
+matrices): 1 for a pure state, lower for a mixed one. -/
+def densityPurity {n : Type*} [Fintype n] (ρ : Matrix n n ℂ) : ℝ :=
+  delta% Quantum.purity ρ
+
+/-- `NeuroImaging.Ontology.densityPurity` coincides definitionally with `Quantum.purity`. -/
+theorem densityPurity_eq_quantum {n : Type*} [Fintype n] (ρ : Matrix n n ℂ) :
+    densityPurity ρ = Quantum.purity ρ := rfl
 
 /-- Every unitary CPTP channel preserves `densityPurity`. -/
 theorem densityPurity_unitary_eq {n : Type*} [Fintype n] [DecidableEq n]
     {Φ : Physlib.CPTPMap n n} (hΦ : Φ.IsUnitary) (ρ : Matrix n n ℂ) :
     densityPurity (Φ.map ρ) = densityPurity ρ := by
   rcases hΦ with ⟨U, rfl⟩
-  unfold densityPurity
-  change ((U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ)).trace.re = (ρ * ρ).trace.re
-  have hU1 : U.valᴴ * U.val = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
-  have hsq : (U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ) = U.val * (ρ * ρ) * U.valᴴ := by
-    calc
-      (U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ)
-        = U.val * (ρ * (U.valᴴ * U.val) * ρ) * U.valᴴ := by simp only [Matrix.mul_assoc]
-      _ = U.val * (ρ * ρ) * U.valᴴ := by rw [hU1, Matrix.mul_one]
-  rw [hsq, Matrix.trace_mul_cycle, hU1, Matrix.one_mul]
+  exact Quantum.purity_unitary_conj_of_left_inv (Matrix.mem_unitaryGroup_iff'.mp U.property) ρ
 
 /-- Any CPTP channel that strictly reduces `densityPurity` on some state admits no two-sided
 CPTP recovery inverse. -/
@@ -202,7 +201,7 @@ theorem no_reversible_cptp_of_densityPurity_lt {n : Type*} [Fintype n] [Decidabl
 theorem blochDensity_purity (mx my mz : ℝ) :
     densityPurity (blochDensity mx my mz) =
       (1 + mx ^ 2 + my ^ 2 + mz ^ 2) / 2 := by
-  unfold densityPurity
+  rw [densityPurity_eq_quantum, Quantum.purity_of_isHermitian (blochDensity_isHermitian mx my mz)]
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two, blochDensity,
     Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Complex.add_re, Complex.mul_re, Complex.div_ofNat_re, Complex.sub_re,
@@ -526,6 +525,7 @@ end NeuroImaging.Ontology
 #print axioms NeuroImaging.Ontology.blochDensity_isHermitian
 #print axioms NeuroImaging.Ontology.blochDensity_posSemidef
 #print axioms NeuroImaging.Ontology.blochDensity_defines_record
+#print axioms NeuroImaging.Ontology.densityPurity_eq_quantum
 #print axioms NeuroImaging.Ontology.densityPurity_unitary_eq
 #print axioms NeuroImaging.Ontology.no_reversible_cptp_of_densityPurity_lt
 #print axioms NeuroImaging.Ontology.blochDensity_purity

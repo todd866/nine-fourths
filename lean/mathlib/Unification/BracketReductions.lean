@@ -205,25 +205,26 @@ theorem zeitlinField_restrictsToMatMul {K : Type*} [CommRing K] {N m : ℕ}
   obtain ⟨E, F, D, h⟩ := Whole.sideLift_field_restriction Δ inv I J apart hj H inverse
   exact ⟨E, F, D, fun X Y => (h X Y).1, fun X Y => (h X Y).2⟩
 
-/-- Dependent-family exponent `ω` transfer: for `N`-indexed real vector fields
-`Q N : V N → W N`, an eventual half-side rank lower bound and linear-in-`separatedRank ℝ N`
-upper bound force `log (quadraticCount ℝ (Q N)) / log N → ω` whenever
-`log (separatedRank ℝ n) / log n → ω`. -/
-theorem family_exponent_omega
-    {V W : ℕ → Type*} [∀ N, AddCommGroup (V N)] [∀ N, Module ℝ (V N)]
-    [∀ N, AddCommGroup (W N)] [∀ N, Module ℝ (W N)]
+/-- Dependent-family exponent `ω` transfer over any commutative ring `K` with
+`StrongRankCondition K` (in particular `ℝ` or `ℂ`): for `N`-indexed vector fields
+`Q N : V N → W N`, an eventual half-side rank lower bound and linear-in-`separatedRank K N`
+upper bound force `log (quadraticCount K (Q N)) / log N → ω` whenever
+`log (separatedRank K n) / log n → ω`. -/
+theorem family_exponent_omega_over (K : Type*) [CommRing K] [StrongRankCondition K]
+    {V W : ℕ → Type*} [∀ N, AddCommGroup (V N)] [∀ N, Module K (V N)]
+    [∀ N, AddCommGroup (W N)] [∀ N, Module K (W N)]
     (Q : ∀ N, V N → W N) (C : ℕ) (hC : 1 ≤ C) (ω : ℝ)
     (exponent : Tendsto
-      (fun n : ℕ => Real.log ((Whole.separatedRank ℝ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω))
-    (low : ∀ᶠ N in atTop, Whole.separatedRank ℝ (N / 2) ≤ 2 * Whole.quadraticCount ℝ (Q N))
-    (up : ∀ᶠ N in atTop, Whole.quadraticCount ℝ (Q N) ≤ C * Whole.separatedRank ℝ N) :
-    Tendsto (fun N : ℕ => Real.log ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) / Real.log N)
+      (fun n : ℕ => Real.log ((Whole.separatedRank K n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω))
+    (low : ∀ᶠ N in atTop, Whole.separatedRank K (N / 2) ≤ 2 * Whole.quadraticCount K (Q N))
+    (up : ∀ᶠ N in atTop, Whole.quadraticCount K (Q N) ≤ C * Whole.separatedRank K N) :
+    Tendsto (fun N : ℕ => Real.log ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) / Real.log N)
       atTop (𝓝 ω) := by
   have halfInf : Tendsto (fun N : ℕ => N / 2) atTop atTop := by
     rw [tendsto_atTop_atTop]
     exact fun b => ⟨2 * b, fun a ha => by omega⟩
   have composed : Tendsto (fun N : ℕ =>
-      Real.log ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) / Real.log ((N / 2 : ℕ) : ℝ))
+      Real.log ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) / Real.log ((N / 2 : ℕ) : ℝ))
       atTop (𝓝 ω) :=
     exponent.comp halfInf
   have logInf : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop :=
@@ -262,54 +263,88 @@ theorem family_exponent_omega
         _ = 1 := div_self e.ne'
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le'
     (g := fun N : ℕ =>
-      (Real.log ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) / Real.log ((N / 2 : ℕ) : ℝ)) *
+      (Real.log ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) / Real.log ((N / 2 : ℕ) : ℝ)) *
         (Real.log ((N / 2 : ℕ) : ℝ) / Real.log (N : ℝ)) - Real.log 2 / Real.log (N : ℝ))
     (h := fun N : ℕ =>
-      Real.log ((Whole.separatedRank ℝ N : ℕ) : ℝ) / Real.log (N : ℝ) +
+      Real.log ((Whole.separatedRank K N : ℕ) : ℝ) / Real.log (N : ℝ) +
         Real.log (C : ℝ) / Real.log (N : ℝ))
     (by simpa only [mul_one, sub_zero] using (composed.mul ratio).sub (small (Real.log 2)))
     (by simpa only [add_zero] using exponent.add (small (Real.log (C : ℝ))))
   · filter_upwards [low, eventually_ge_atTop 4] with N hl hN
-    have hr := Whole.separated_side_le_rank ℝ (N / 2)
+    have hr := Whole.separated_side_le_rank K (N / 2)
     have e : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
     have n1 : (1 : ℝ) < ((N / 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 < N / 2)
-    have lpos : 0 < ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 0 < Whole.quadraticCount ℝ (Q N))
+    have lpos : 0 < ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 0 < Whole.quadraticCount K (Q N))
     have hmnz : Real.log ((N / 2 : ℕ) : ℝ) ≠ 0 := (Real.log_pos n1).ne'
-    have hl' : ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) ≤
-        2 * ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) := by
+    have hl' : ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) ≤
+        2 * ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) := by
       exact_mod_cast hl
-    have rpos : 0 < ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 0 < Whole.separatedRank ℝ (N / 2))
+    have rpos : 0 < ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 0 < Whole.separatedRank K (N / 2))
     have step := Real.log_le_log rpos hl'
     rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) lpos.ne'] at step
-    have hlog : Real.log ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) - Real.log 2 ≤
-        Real.log ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) := by linarith
+    have hlog : Real.log ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) - Real.log 2 ≤
+        Real.log ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) := by linarith
     have ident :
-        (Real.log ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) / Real.log ((N / 2 : ℕ) : ℝ)) *
+        (Real.log ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) / Real.log ((N / 2 : ℕ) : ℝ)) *
           (Real.log ((N / 2 : ℕ) : ℝ) / Real.log (N : ℝ)) =
-        Real.log ((Whole.separatedRank ℝ (N / 2) : ℕ) : ℝ) / Real.log (N : ℝ) := by
+        Real.log ((Whole.separatedRank K (N / 2) : ℕ) : ℝ) / Real.log (N : ℝ) := by
       field_simp [hmnz, e.ne']
     rw [ident, ← sub_div]
     exact div_le_div_of_nonneg_right hlog e.le
   · filter_upwards [up, low, eventually_ge_atTop 4] with N hu hl hN
-    have hr := Whole.separated_side_le_rank ℝ N
-    have hrHalf := Whole.separated_side_le_rank ℝ (N / 2)
+    have hr := Whole.separated_side_le_rank K N
+    have hrHalf := Whole.separated_side_le_rank K (N / 2)
     have e : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
-    have rpos : 0 < ((Whole.separatedRank ℝ N : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 0 < Whole.separatedRank ℝ N)
-    have lpos : 0 < ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 0 < Whole.quadraticCount ℝ (Q N))
+    have rpos : 0 < ((Whole.separatedRank K N : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 0 < Whole.separatedRank K N)
+    have lpos : 0 < ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : 0 < Whole.quadraticCount K (Q N))
     have hC0 : (C : ℝ) ≠ 0 := by exact_mod_cast (by omega : C ≠ 0)
-    have hu' : ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) ≤
-        (C : ℝ) * ((Whole.separatedRank ℝ N : ℕ) : ℝ) := by
+    have hu' : ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) ≤
+        (C : ℝ) * ((Whole.separatedRank K N : ℕ) : ℝ) := by
       exact_mod_cast hu
     have step := Real.log_le_log lpos hu'
     rw [Real.log_mul hC0 rpos.ne'] at step
-    have hlog : Real.log ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) ≤
-        Real.log ((Whole.separatedRank ℝ N : ℕ) : ℝ) + Real.log (C : ℝ) := by linarith
+    have hlog : Real.log ((Whole.quadraticCount K (Q N) : ℕ) : ℝ) ≤
+        Real.log ((Whole.separatedRank K N : ℕ) : ℝ) + Real.log (C : ℝ) := by linarith
     rw [← add_div]
     exact div_le_div_of_nonneg_right hlog e.le
+
+/-- Dependent-family exponent `ω` transfer: for `N`-indexed real vector fields
+`Q N : V N → W N`, an eventual half-side rank lower bound and linear-in-`separatedRank ℝ N`
+upper bound force `log (quadraticCount ℝ (Q N)) / log N → ω` whenever
+`log (separatedRank ℝ n) / log n → ω`. -/
+theorem family_exponent_omega
+    {V W : ℕ → Type*} [∀ N, AddCommGroup (V N)] [∀ N, Module ℝ (V N)]
+    [∀ N, AddCommGroup (W N)] [∀ N, Module ℝ (W N)]
+    (Q : ∀ N, V N → W N) (C : ℕ) (hC : 1 ≤ C) (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank ℝ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω))
+    (low : ∀ᶠ N in atTop, Whole.separatedRank ℝ (N / 2) ≤ 2 * Whole.quadraticCount ℝ (Q N))
+    (up : ∀ᶠ N in atTop, Whole.quadraticCount ℝ (Q N) ≤ C * Whole.separatedRank ℝ N) :
+    Tendsto (fun N : ℕ => Real.log ((Whole.quadraticCount ℝ (Q N) : ℕ) : ℝ) / Real.log N)
+      atTop (𝓝 ω) :=
+  family_exponent_omega_over ℝ Q C hC ω exponent low up
+
+/-- Dependent-family exponent `ω` transfer for any Euler–Zeitlin family satisfying
+`Whole.Hardness K (Δ N) (inv N) (N / 2)` eventually. -/
+theorem zeitlin_family_exponent_omega (K : Type*) [CommRing K] [StrongRankCondition K]
+    (Δ inv : ∀ N, Square N K →ₗ[K] Square N K) (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank K n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω))
+    (hard : ∀ᶠ N in atTop, Whole.Hardness K (Δ N) (inv N) (N / 2)) :
+    Tendsto (fun N : ℕ =>
+        Real.log ((Whole.quadraticCount K (Whole.zeitlinField K (Δ N) (inv N)) : ℕ) : ℝ) /
+          Real.log N)
+      atTop (𝓝 ω) := by
+  refine family_exponent_omega_over K (fun N => Whole.zeitlinField K (Δ N) (inv N))
+    2 (by decide) ω exponent ?_ ?_
+  · filter_upwards [hard] with N hN
+    exact hN.2.1
+  · filter_upwards [hard] with N hN
+    exact hN.2.2
 
 end Restrictions
 
@@ -440,16 +475,13 @@ theorem mhd_upper {K : Type*} [CommRing K] {N : ℕ} {ι : Type*} [Fintype ι]
   refine ⟨p, q, w, fun state => ?_⟩
   simpa [mhdField, fstL, sndL, inlL, inrL] using hw state
 
-/-- Normal-form multiplicative complexity bounds for 2D Zeitlin MHD:
-`Whole.separatedRank K m ≤ 2 * Whole.quadraticCount K (mhdField K Δ inv)` and
-`Whole.quadraticCount K (mhdField K Δ inv) ≤ 6 * Whole.separatedRank K N`. -/
-theorem mhd_cost_bounds {K : Type*} [CommRing K] {N m : ℕ}
+/-- Normal-form multiplicative complexity bounds for 2D Zeitlin MHD from any
+`RestrictsToMatMul K (mhdField K Δ inv) m` witness. -/
+theorem mhd_cost_bounds_of_restricts {K : Type*} [CommRing K] {N m : ℕ}
     (Δ inv : Square N K →ₗ[K] Square N K)
-    (I J : Fin m → Fin N) (apart : ∀ i j, I i ≠ J j) (hj : Function.Injective J)
-    (H : Whole.SideLift Δ I J) (inverse : Whole.InverseModScalars K Δ inv) :
+    (hres : RestrictsToMatMul K (mhdField K Δ inv) m) :
     Whole.separatedRank K m ≤ 2 * Whole.quadraticCount K (mhdField K Δ inv) ∧
       Whole.quadraticCount K (mhdField K Δ inv) ≤ 6 * Whole.separatedRank K N := by
-  have hres := mhd_restricts_matmul Δ inv I J apart hj H inverse
   have hne : ∃ (ι : Type) (_ : Fintype ι), Whole.ProductForm K (mhdField K Δ inv) ι :=
     ⟨_, inferInstance, mhd_upper Δ inv (Whole.separated_naive K N)⟩
   refine ⟨hres.separatedRank_le_quadraticCount hne, ?_⟩
@@ -464,6 +496,17 @@ theorem mhd_cost_bounds {K : Type*} [CommRing K] {N m : ℕ}
     simp only [Fintype.card_sum, hcard]
     omega
   exact hle.trans_eq hcard6
+
+/-- Normal-form multiplicative complexity bounds for 2D Zeitlin MHD:
+`Whole.separatedRank K m ≤ 2 * Whole.quadraticCount K (mhdField K Δ inv)` and
+`Whole.quadraticCount K (mhdField K Δ inv) ≤ 6 * Whole.separatedRank K N`. -/
+theorem mhd_cost_bounds {K : Type*} [CommRing K] {N m : ℕ}
+    (Δ inv : Square N K →ₗ[K] Square N K)
+    (I J : Fin m → Fin N) (apart : ∀ i j, I i ≠ J j) (hj : Function.Injective J)
+    (H : Whole.SideLift Δ I J) (inverse : Whole.InverseModScalars K Δ inv) :
+    Whole.separatedRank K m ≤ 2 * Whole.quadraticCount K (mhdField K Δ inv) ∧
+      Whole.quadraticCount K (mhdField K Δ inv) ≤ 6 * Whole.separatedRank K N :=
+  mhd_cost_bounds_of_restricts Δ inv (mhd_restricts_matmul Δ inv I J apart hj H inverse)
 
 /-- Asymptotic exponent `ω` for any real 2D Zeitlin MHD family admitting half-side `SideLift`
 and `InverseModScalars` eventually. -/
@@ -1076,6 +1119,305 @@ theorem doubleComm_qg_exists_inverseModScalars {ζ : ℂ} (hz : IsPrimitiveRoot 
   rw [hW_eq]
   exact Submodule.smul_mem _ _ hu_span
 
+/-- Unconditional `Whole.Hardness` at odd size `N = 2 * m + 1` for Zeitlin's centered torus
+Laplacian, discharging `InverseModScalars` on `Whole.odd_zeitlin_hardness` via
+`CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem odd_centered_torus_hardness {m : ℕ} (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2 * m + 1))
+    (I J : Fin m ↪ Fin (2 * m + 1)) (apart : ∀ i j, I i ≠ J j) :
+    ∃ inv, Whole.InverseModScalars ℂ (Whole.centeredLaplacian (2 * m + 1) ζ) inv ∧
+      Whole.Hardness ℂ (Whole.centeredLaplacian (2 * m + 1) ζ) inv ((2 * m + 1) / 2) := by
+  obtain ⟨inv, hinv⟩ := CenteredKernel.centeredLaplacian_exists_inverseModScalars hz
+  exact ⟨inv, hinv, Whole.odd_zeitlin_hardness ζ hz I J apart inv hinv⟩
+
+/-- Unconditional `Whole.Hardness` at even size `N = 2 * m` (`m ≥ 1`) for Zeitlin's centered
+torus Laplacian, discharging `InverseModScalars` on `Whole.even_zeitlin_hardness` via
+`CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem even_centered_torus_hardness {m : ℕ} [NeZero m] :
+    let Δ := Whole.centeredLaplacian (2 * m) (Complex.exp (2 * Real.pi * Complex.I / (2 * m : ℕ)))
+    ∃ inv, Whole.InverseModScalars ℂ Δ inv ∧
+      Whole.Hardness ℂ Δ inv ((2 * m) / 2) := by
+  dsimp only
+  obtain ⟨inv, hinv⟩ := CenteredKernel.centeredLaplacian_exists_inverseModScalars
+    (Complex.isPrimitiveRoot_exp (2 * m) (NeZero.ne (2 * m)))
+  exact ⟨inv, hinv, Whole.even_zeitlin_hardness inv hinv⟩
+
+/-- Unconditional `Whole.Hardness` at half-side `⌊N / 2⌋` for Zeitlin's centered torus
+Laplacian at every positive size `N`, unifying `odd_centered_torus_hardness` and
+`even_centered_torus_hardness`. -/
+theorem centered_torus_hardness (N : ℕ) [NeZero N] :
+    let Δ := Whole.centeredLaplacian N (Complex.exp (2 * Real.pi * Complex.I / N))
+    ∃ inv, Whole.InverseModScalars ℂ Δ inv ∧
+      Whole.Hardness ℂ Δ inv (N / 2) := by
+  dsimp only
+  obtain ⟨m, rfl | rfl⟩ : ∃ m, N = 2 * m ∨ N = 2 * m + 1 := ⟨N / 2, by omega⟩
+  · have : NeZero m := ⟨fun hm => NeZero.ne (2 * m) (by simp [hm])⟩
+    simpa using even_centered_torus_hardness (m := m)
+  · let I := (Whole.firstHalf m).trans (Fin.castLEEmb (by omega : 2 * m ≤ 2 * m + 1))
+    let J := (Whole.secondHalf m).trans (Fin.castLEEmb (by omega : 2 * m ≤ 2 * m + 1))
+    exact odd_centered_torus_hardness _
+      (Complex.isPrimitiveRoot_exp (2 * m + 1) (NeZero.ne (2 * m + 1))) I J
+      (fun i j h => by
+        have hh := congrArg Fin.val h
+        change i.val = m + j.val at hh
+        omega)
+
+/-- Unconditional `Whole.Hardness` at odd size `N = 2 * m + 1` for the double-commutator torus
+Laplacian, discharging `InverseModScalars` via
+`ZeitlinIntegrators.doubleCommTorus_exists_inverseModScalars`. -/
+theorem odd_doubleComm_torus_hardness {m : ℕ} {ζ : ℂ} (hz : IsPrimitiveRoot ζ (2 * m + 1)) :
+    ∃ inv, Whole.InverseModScalars ℂ
+        (ZeitlinIntegrators.doubleCommTorusLaplacian (2 * m + 1) ζ) inv ∧
+      Whole.Hardness ℂ
+        (ZeitlinIntegrators.doubleCommTorusLaplacian (2 * m + 1) ζ) inv ((2 * m + 1) / 2) :=
+  ZeitlinIntegrators.doubleComm_torus_hardness hz
+
+/-- Unconditional `Whole.Hardness` at even size `N = 2 * m` (`m ≥ 1`) for the double-commutator
+torus Laplacian, discharging `InverseModScalars` via
+`ZeitlinIntegrators.doubleCommTorus_exists_inverseModScalars`. -/
+theorem even_doubleComm_torus_hardness {m : ℕ} [NeZero m] {ζ : ℂ}
+    (hz : IsPrimitiveRoot ζ (2 * m)) :
+    ∃ inv, Whole.InverseModScalars ℂ
+        (ZeitlinIntegrators.doubleCommTorusLaplacian (2 * m) ζ) inv ∧
+      Whole.Hardness ℂ
+        (ZeitlinIntegrators.doubleCommTorusLaplacian (2 * m) ζ) inv ((2 * m) / 2) :=
+  ZeitlinIntegrators.doubleComm_torus_hardness hz
+
+/-- Unconditional normal-form multiplicative cost bounds at half-side `⌊N / 2⌋` for 2D Zeitlin
+MHD on Zeitlin's centered torus Laplacian at every positive size `N`. -/
+theorem mhd_centered_torus_cost_bounds (N : ℕ) [NeZero N] :
+    let Δ := Whole.centeredLaplacian N (Complex.exp (2 * Real.pi * Complex.I / N))
+    ∃ inv, Whole.InverseModScalars ℂ Δ inv ∧
+      Whole.separatedRank ℂ (N / 2) ≤ 2 * Whole.quadraticCount ℂ (mhdField ℂ Δ inv) ∧
+      Whole.quadraticCount ℂ (mhdField ℂ Δ inv) ≤ 6 * Whole.separatedRank ℂ N := by
+  dsimp only
+  obtain ⟨inv, hinv, hres⟩ := mhd_centered_torus_restricts_matmul N
+  exact ⟨inv, hinv, mhd_cost_bounds_of_restricts _ inv hres⟩
+
+/-- Unconditional half-side (`⌊N / 2⌋`) matrix-multiplication restriction for 2D Zeitlin MHD
+on the double-commutator torus Laplacian at every positive size `N` and every primitive `N`-th
+root `ζ`, discharging `InverseModScalars` via
+`ZeitlinIntegrators.doubleCommTorus_exists_inverseModScalars`. -/
+theorem mhd_doubleComm_torus_restricts_matmul {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+    ∃ inv, Whole.InverseModScalars ℂ Δ inv ∧
+      RestrictsToMatMul ℂ (mhdField ℂ Δ inv) (N / 2) := by
+  dsimp only
+  let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+  obtain ⟨inv, hinv, hres, _, _⟩ := ZeitlinIntegrators.doubleComm_torus_hardness hz
+  exact ⟨inv, hinv, (mhd_restricts_euler Δ inv).restrictsToMatMul hres⟩
+
+/-- Unconditional normal-form multiplicative cost bounds at half-side `⌊N / 2⌋` for 2D Zeitlin
+MHD on the double-commutator torus Laplacian at every positive size `N` and primitive root `ζ`. -/
+theorem mhd_doubleComm_torus_cost_bounds {ζ : ℂ} (hz : IsPrimitiveRoot ζ N) :
+    let Δ := ZeitlinIntegrators.doubleCommTorusLaplacian N ζ
+    ∃ inv, Whole.InverseModScalars ℂ Δ inv ∧
+      Whole.separatedRank ℂ (N / 2) ≤ 2 * Whole.quadraticCount ℂ (mhdField ℂ Δ inv) ∧
+      Whole.quadraticCount ℂ (mhdField ℂ Δ inv) ≤ 6 * Whole.separatedRank ℂ N := by
+  dsimp only
+  obtain ⟨inv, hinv, hres⟩ := mhd_doubleComm_torus_restricts_matmul hz
+  exact ⟨inv, hinv, mhd_cost_bounds_of_restricts _ inv hres⟩
+
+/-- Unconditional dependent-family exponent `ω` transfer for Zeitlin's centered torus
+Euler–Zeitlin family, discharging `InverseModScalars` at every positive size `N + 1` via
+`centered_torus_hardness` and wiring `family_exponent_omega_over`. -/
+theorem centered_torus_exponent_omega (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank ℂ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω)) :
+    ∃ inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ,
+      (∀ N : ℕ,
+        Whole.InverseModScalars ℂ
+          (Whole.centeredLaplacian (N + 1)
+            (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+          (inv N)) ∧
+      Tendsto (fun N : ℕ =>
+          Real.log ((Whole.quadraticCount ℂ
+            (Whole.zeitlinField ℂ
+              (Whole.centeredLaplacian (N + 1)
+                (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+              (inv N)) : ℕ) : ℝ) / Real.log ((N + 1 : ℕ) : ℝ))
+        atTop (𝓝 ω) := by
+  let inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ :=
+    fun N => (centered_torus_hardness (N + 1)).choose
+  have hspec (N : ℕ) := (centered_torus_hardness (N + 1)).choose_spec
+  let Q : ∀ N : ℕ, Square N ℂ → Square N ℂ
+    | 0 => fun _ => 0
+    | N + 1 => Whole.zeitlinField ℂ
+        (Whole.centeredLaplacian (N + 1)
+          (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+        (inv N)
+  have htend : Tendsto
+      (fun N : ℕ => Real.log ((Whole.quadraticCount ℂ (Q N) : ℕ) : ℝ) / Real.log (N : ℝ))
+      atTop (𝓝 ω) := by
+    refine family_exponent_omega_over ℂ Q 2 (by decide) ω exponent ?_ ?_
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2.1
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2.2
+  exact ⟨inv, fun N => (hspec N).1, htend.comp (tendsto_add_atTop_nat 1)⟩
+
+/-- Unconditional dependent-family exponent `ω` transfer for the double-commutator torus
+Euler–Zeitlin family, discharging `InverseModScalars` at every positive size `N + 1` via
+`ZeitlinIntegrators.doubleComm_torus_hardness` and wiring `family_exponent_omega_over`. -/
+theorem doubleComm_torus_exponent_omega
+    (ζ : ℕ → ℂ) (hζ : ∀ N : ℕ, IsPrimitiveRoot (ζ N) (N + 1)) (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank ℂ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω)) :
+    ∃ inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ,
+      (∀ N : ℕ,
+        Whole.InverseModScalars ℂ
+          (ZeitlinIntegrators.doubleCommTorusLaplacian (N + 1) (ζ N)) (inv N)) ∧
+      Tendsto (fun N : ℕ =>
+          Real.log ((Whole.quadraticCount ℂ
+            (Whole.zeitlinField ℂ
+              (ZeitlinIntegrators.doubleCommTorusLaplacian (N + 1) (ζ N))
+              (inv N)) : ℕ) : ℝ) / Real.log ((N + 1 : ℕ) : ℝ))
+        atTop (𝓝 ω) := by
+  let inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ :=
+    fun N => (ZeitlinIntegrators.doubleComm_torus_hardness (hζ N)).choose
+  have hspec (N : ℕ) := (ZeitlinIntegrators.doubleComm_torus_hardness (hζ N)).choose_spec
+  let Q : ∀ N : ℕ, Square N ℂ → Square N ℂ
+    | 0 => fun _ => 0
+    | N + 1 => Whole.zeitlinField ℂ
+        (ZeitlinIntegrators.doubleCommTorusLaplacian (N + 1) (ζ N)) (inv N)
+  have htend : Tendsto
+      (fun N : ℕ => Real.log ((Whole.quadraticCount ℂ (Q N) : ℕ) : ℝ) / Real.log (N : ℝ))
+      atTop (𝓝 ω) := by
+    refine family_exponent_omega_over ℂ Q 2 (by decide) ω exponent ?_ ?_
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2.1
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2.2
+  exact ⟨inv, fun N => (hspec N).1, htend.comp (tendsto_add_atTop_nat 1)⟩
+
+/-- Unconditional dependent-family exponent `ω` transfer for 2D Zeitlin MHD on Zeitlin's
+centered torus Laplacian. -/
+theorem mhd_centered_torus_exponent_omega (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank ℂ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω)) :
+    ∃ inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ,
+      (∀ N : ℕ,
+        Whole.InverseModScalars ℂ
+          (Whole.centeredLaplacian (N + 1)
+            (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+          (inv N)) ∧
+      Tendsto (fun N : ℕ =>
+          Real.log ((Whole.quadraticCount ℂ
+            (mhdField ℂ
+              (Whole.centeredLaplacian (N + 1)
+                (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+              (inv N)) : ℕ) : ℝ) / Real.log ((N + 1 : ℕ) : ℝ))
+        atTop (𝓝 ω) := by
+  let inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ :=
+    fun N => (mhd_centered_torus_cost_bounds (N + 1)).choose
+  have hspec (N : ℕ) := (mhd_centered_torus_cost_bounds (N + 1)).choose_spec
+  let Q : ∀ N : ℕ, MHDState N ℂ → MHDState N ℂ
+    | 0 => fun _ => 0
+    | N + 1 => mhdField ℂ
+        (Whole.centeredLaplacian (N + 1)
+          (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+        (inv N)
+  have htend : Tendsto
+      (fun N : ℕ => Real.log ((Whole.quadraticCount ℂ (Q N) : ℕ) : ℝ) / Real.log (N : ℝ))
+      atTop (𝓝 ω) := by
+    refine family_exponent_omega_over ℂ Q 6 (by decide) ω exponent ?_ ?_
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.1
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2
+  exact ⟨inv, fun N => (hspec N).1, htend.comp (tendsto_add_atTop_nat 1)⟩
+
+/-- Unconditional dependent-family exponent `ω` transfer for 2D Zeitlin MHD on the
+double-commutator torus Laplacian. -/
+theorem mhd_doubleComm_torus_exponent_omega
+    (ζ : ℕ → ℂ) (hζ : ∀ N : ℕ, IsPrimitiveRoot (ζ N) (N + 1)) (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank ℂ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω)) :
+    ∃ inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ,
+      (∀ N : ℕ,
+        Whole.InverseModScalars ℂ
+          (ZeitlinIntegrators.doubleCommTorusLaplacian (N + 1) (ζ N)) (inv N)) ∧
+      Tendsto (fun N : ℕ =>
+          Real.log ((Whole.quadraticCount ℂ
+            (mhdField ℂ
+              (ZeitlinIntegrators.doubleCommTorusLaplacian (N + 1) (ζ N))
+              (inv N)) : ℕ) : ℝ) / Real.log ((N + 1 : ℕ) : ℝ))
+        atTop (𝓝 ω) := by
+  let inv : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ :=
+    fun N => (mhd_doubleComm_torus_cost_bounds (hζ N)).choose
+  have hspec (N : ℕ) := (mhd_doubleComm_torus_cost_bounds (hζ N)).choose_spec
+  let Q : ∀ N : ℕ, MHDState N ℂ → MHDState N ℂ
+    | 0 => fun _ => 0
+    | N + 1 => mhdField ℂ
+        (ZeitlinIntegrators.doubleCommTorusLaplacian (N + 1) (ζ N)) (inv N)
+  have htend : Tendsto
+      (fun N : ℕ => Real.log ((Whole.quadraticCount ℂ (Q N) : ℕ) : ℝ) / Real.log (N : ℝ))
+      atTop (𝓝 ω) := by
+    refine family_exponent_omega_over ℂ Q 6 (by decide) ω exponent ?_ ?_
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.1
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2
+  exact ⟨inv, fun N => (hspec N).1, htend.comp (tendsto_add_atTop_nat 1)⟩
+
+/-- Unconditional dependent-family exponent `ω` transfer for screened QG–Zeitlin on Zeitlin's
+centered torus Laplacian for any screening sequence `μ : ℕ → ℂ` with `(μ N).re ≤ 0`. -/
+theorem centered_qg_exponent_omega (μ : ℕ → ℂ) (hμ : ∀ N, (μ N).re ≤ 0) (ω : ℝ)
+    (exponent : Tendsto
+      (fun n : ℕ => Real.log ((Whole.separatedRank ℂ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω)) :
+    ∃ inv_μ : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ,
+      (∀ N : ℕ,
+        Whole.InverseModScalars ℂ
+          (helmholtz ℂ
+            (Whole.centeredLaplacian (N + 1)
+              (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+            (μ N))
+          (inv_μ N)) ∧
+      Tendsto (fun N : ℕ =>
+          Real.log ((Whole.quadraticCount ℂ
+            (qgField ℂ
+              (Whole.centeredLaplacian (N + 1)
+                (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+              (μ N) (inv_μ N)) : ℕ) : ℝ) / Real.log ((N + 1 : ℕ) : ℝ))
+        atTop (𝓝 ω) := by
+  let inv_μ : ∀ N : ℕ, Square (N + 1) ℂ →ₗ[ℂ] Square (N + 1) ℂ :=
+    fun N => (centered_qg_hardness (N + 1) (μ N) (hμ N)).choose
+  have hspec (N : ℕ) := (centered_qg_hardness (N + 1) (μ N) (hμ N)).choose_spec
+  let Q : ∀ N : ℕ, Square N ℂ → Square N ℂ
+    | 0 => fun _ => 0
+    | N + 1 => qgField ℂ
+        (Whole.centeredLaplacian (N + 1)
+          (Complex.exp (2 * Real.pi * Complex.I / ((N + 1 : ℕ) : ℂ))))
+        (μ N) (inv_μ N)
+  have htend : Tendsto
+      (fun N : ℕ => Real.log ((Whole.quadraticCount ℂ (Q N) : ℕ) : ℝ) / Real.log (N : ℝ))
+      atTop (𝓝 ω) := by
+    refine family_exponent_omega_over ℂ Q 2 (by decide) ω exponent ?_ ?_
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2.2.1
+    · filter_upwards [eventually_ge_atTop 1] with N hN
+      cases N with
+      | zero => omega
+      | succ k => exact (hspec k).2.2.2.2
+  exact ⟨inv_μ, fun N => (hspec N).1, htend.comp (tendsto_add_atTop_nat 1)⟩
+
 end CenteredTorus
 
 end Unification.BracketReductions
@@ -1089,7 +1431,9 @@ end Unification.BracketReductions
 #print axioms Unification.BracketReductions.RestrictsToMatMul.separatedRank_le_two_mul_card
 #print axioms Unification.BracketReductions.RestrictsToMatMul.separatedRank_le_quadraticCount
 #print axioms Unification.BracketReductions.zeitlinField_restrictsToMatMul
+#print axioms Unification.BracketReductions.family_exponent_omega_over
 #print axioms Unification.BracketReductions.family_exponent_omega
+#print axioms Unification.BracketReductions.zeitlin_family_exponent_omega
 #print axioms Unification.BracketReductions.mhdField_trace_zero
 #print axioms Unification.BracketReductions.mhdField_skewHermitian
 #print axioms Unification.BracketReductions.mhd_zero_magnetic_slice
@@ -1097,6 +1441,7 @@ end Unification.BracketReductions
 #print axioms Unification.BracketReductions.mhd_restricts_matmul
 #print axioms Unification.BracketReductions.mhd_induction_restricts_matmul
 #print axioms Unification.BracketReductions.mhd_upper
+#print axioms Unification.BracketReductions.mhd_cost_bounds_of_restricts
 #print axioms Unification.BracketReductions.mhd_cost_bounds
 #print axioms Unification.BracketReductions.mhd_exponent
 #print axioms Unification.BracketReductions.helmholtz_apply
@@ -1123,3 +1468,16 @@ end Unification.BracketReductions
 #print axioms Unification.BracketReductions.centered_qg_restricts_euler
 #print axioms Unification.BracketReductions.centered_qg_hardness
 #print axioms Unification.BracketReductions.doubleComm_qg_exists_inverseModScalars
+#print axioms Unification.BracketReductions.odd_centered_torus_hardness
+#print axioms Unification.BracketReductions.even_centered_torus_hardness
+#print axioms Unification.BracketReductions.centered_torus_hardness
+#print axioms Unification.BracketReductions.odd_doubleComm_torus_hardness
+#print axioms Unification.BracketReductions.even_doubleComm_torus_hardness
+#print axioms Unification.BracketReductions.mhd_centered_torus_cost_bounds
+#print axioms Unification.BracketReductions.mhd_doubleComm_torus_restricts_matmul
+#print axioms Unification.BracketReductions.mhd_doubleComm_torus_cost_bounds
+#print axioms Unification.BracketReductions.centered_torus_exponent_omega
+#print axioms Unification.BracketReductions.doubleComm_torus_exponent_omega
+#print axioms Unification.BracketReductions.mhd_centered_torus_exponent_omega
+#print axioms Unification.BracketReductions.mhd_doubleComm_torus_exponent_omega
+#print axioms Unification.BracketReductions.centered_qg_exponent_omega

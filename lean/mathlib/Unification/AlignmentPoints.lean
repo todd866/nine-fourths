@@ -14,81 +14,25 @@ public import Mathlib.NumberTheory.Primorial
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
-# Alignment points
+# Integrality at every prime and residue classes
 
-The integers are the points where the one-dimensional line and every prime circle agree at
-once. A nonzero rational meets every prime circle in an integral position exactly when it is an
-integer: `padicValRat p q` is nonnegative at every prime `p`. Zero is an integer, and it is
-recorded separately because `padicValRat` sends it to `0` by definition. No finite set of primes
-is enough. For every finite set `S` of primes there is a prime `r ∉ S`, and `1 / r` is integral
-at each `p ∈ S` without being an integer. Alignment uses the whole prime tree.
+Among rational numbers, the integers are exactly those with nonnegative valuation at every prime.
+This includes zero under the convention `padicValRat p 0 = 0`. For any finite set of primes,
+there exists a prime outside the set whose reciprocal passes all the tests in the set
+but has valuation `-1` at that prime.
 
-On one circle, a residue coprime to the modulus visits every position: if `Nat.Coprime a n`,
-then `k ↦ a * k` is a bijection of `ZMod n`. Coprime clocks multiply. For coprime `m` and `n`,
-`ZMod (m * n) ≃+* ZMod m × ZMod n`. Level `k` of the primorial tree is the product of the first
-`k` primes, the `k`-th primorial, and the product clock at that level has that many branches.
-The next prime is coprime to the product of the earlier ones, so each new level is the previous
-clock times one new prime circle.
+If `Nat.Coprime a n`, multiplication by `a` is a bijection of `ZMod n`. For coprime moduli
+`m` and `n`, the Chinese remainder equivalence gives `ZMod (m * n) ≃+* ZMod m × ZMod n`.
+There are `nthPrimorial k` residue classes modulo the product of the first `k` primes.
+At the next level the residue ring splits as the product of this ring and the next prime's
+residue ring.
 
-`1` generates every circle at once, and so does `-1`. Those are the only integers that do. If
-`|a| ≥ 2`, some prime `p` divides `a`, and then `a` is zero in `ZMod p`. The integer `1` is the
-empty product: its valuation is `0` on every prime axis, so it is the origin of the prime
-lattice. Its clock `ZMod 1` is a single point.
+The integers `1` and `-1` each generate the additive group of `ZMod n` for every positive `n`.
+They are the only integers with this property. The module also restates Mathlib's classification
+of nontrivial absolute values on `ℚ` up to equivalence.
 
-**THEOREM**. A nonzero rational is an integer if and only if `padicValRat p q ≥ 0` for every
-prime `p`. Zero is an integer, with `padicValRat p 0 = 0`.
-
-**THEOREM**. For every finite set `S` of primes there is a non-integer rational integral at
-every `p ∈ S`.
-
-**THEOREM**. If `Nat.Coprime a n`, then `k ↦ a * k` is a bijection of `ZMod n`.
-
-**THEOREM**. For coprime `m` and `n`, `ZMod (m * n) ≃+* ZMod m × ZMod n`. The number of branches
-at level `k` of the primorial tree is the `k`-th primorial.
-
-**THEOREM**. Every nontrivial absolute value on `ℚ` is equivalent to the real absolute value or
-to exactly one `p`-adic absolute value. This is Mathlib's `Rat.AbsoluteValue.equiv_real_or_padic`.
-The real place is not equivalent to any `p`-adic place.
-
-**THEOREM**. For every `n ≥ 1`, `1` generates `ZMod n` as an additive group, and so does `-1`.
-An integer generates `ZMod n` for every `n ≥ 1` if and only if it is `1` or `-1`.
-
-**BRIDGE** (Tate 1950). The compact solenoid `(ℝ × Ẑ)/ℤ`, the Pontryagin dual of `ℚ`, is the
-object the alignment points close the line into. No Lean statement is given.
-J. Tate, *Fourier analysis in number fields, and Hecke's zeta-functions*, Princeton thesis, 1950.
-
-**BRIDGE**. In the profinite integers, the multiples of `1` are dense. No Lean statement is given.
-
-## REPORT
-
-Proved: a nonzero rational is an integer if and only if it is integral at every prime
-(`IsInteger`, `AllPlacesIntegral`, `isInteger_iff_allPlacesIntegral`), with zero handled by
-`zero_isInteger` and `padicValRat_zero`. Every finite set of primes misses a non-integer
-rational integral on that set (`exists_noninteger_integral_on`). Coprime multiplication permutes
-`ZMod n` (`coprime_mul_bijective`). Coprime moduli multiply (`coprimeClockMulEquiv`), the `k`-th
-primorial is the product of the first `k` primes (`nthPrimorial`,
-`nthPrimorial_succ_eq_primorial`), and level `k` has that many branches (`primorialTree_card`),
-with each next prime splitting off one circle (`primorialTree_succ`). The integer `1` has
-valuation `0` at every prime (`one_padicValRat`) and `ZMod 1` is a single point
-(`zmod_one_single_point`). `1` and `-1` generate every `ZMod n` for `n ≥ 1`, and they are the
-only such integers (`one_zmultiples_top`, `neg_one_zmultiples_top`, `generates_every_zmod_iff`).
-Ostrowski's theorem for `ℚ` is restated (`absoluteValue_real_or_padic`, `real_not_equiv_padic`).
-
-BRIDGE only: the compact solenoid `(ℝ × Ẑ)/ℤ` (Tate 1950), and density of the multiples of `1`
-in the profinite integers.
-
-Mathlib names used: `padicValRat`, `padicValRat.of_int`, `padicValRat.div`, `padicValRat.self`,
-`padicValRat.one`, `padicValRat.zero`, `padicValInt`, `multiplicity`,
-`one_le_multiplicity_of_dvd`, `multiplicity_eq_zero_of_not_dvd`, `Rat.den_eq_one_iff`,
-`Nat.eq_one_iff_not_exists_prime_dvd`, `Nat.exists_infinite_primes`,
-`Nat.exists_prime_and_dvd`, `Nat.prime_dvd_prime_iff_eq`, `Nat.coprime_primes`,
-`Nat.coprime_prod_left_iff`, `ZMod.unitOfCoprime`, `ZMod.coe_unitOfCoprime`,
-`Units.mulLeft_bijective`, `ZMod.chineseRemainder`, `Nat.card_zmod`, `ZMod.intCast_surjective`,
-`ZMod.intCast_zmod_eq_zero_iff_dvd`, `primorial`, `primorial_eq_prod_primesLE`,
-`Nat.primesLE`, `Nat.nth`, `Nat.nth_count`, `Nat.nth_strictMono`, `Nat.prime_nth_prime`,
-`Nat.primeCounting'`, `Nat.primeCounting'_nth_eq`, `Nat.infinite_setOfPred_prime`,
-`Int.isUnit_iff`, `Int.isUnit_iff_natAbs_eq`, `Rat.AbsoluteValue.equiv_real_or_padic`,
-`Rat.AbsoluteValue.real`, `Rat.AbsoluteValue.padic`, `Rat.AbsoluteValue.not_real_isEquiv_padic`.
+**Background.** Two related topics are the compact solenoid `(ℝ × Ẑ)/ℤ` and the density
+of the integer multiples of `1` in the profinite integers. Both lie outside this module.
 -/
 
 public section
@@ -103,21 +47,21 @@ open Finset
 def IsInteger (q : ℚ) : Prop :=
   ∃ z : ℤ, (z : ℚ) = q
 
-/-- **DEFINITION**. `q` is integral at every prime: the line and every prime circle agree there. -/
+/-- `q` has nonnegative `padicValRat` at every prime. -/
 def AllPlacesIntegral (q : ℚ) : Prop :=
   ∀ p : ℕ, p.Prime → 0 ≤ padicValRat p q
 
-/-- **THEOREM**. Zero is an integer. -/
+/-- Zero is an integer. -/
 theorem zero_isInteger : IsInteger 0 :=
   ⟨0, rfl⟩
 
-/-- **THEOREM**. `padicValRat` sends zero to `0` at every prime. That is the function's default,
-not a valuation read off a denominator. -/
+/-- For every `p : ℕ`, `padicValRat p (0 : ℚ) = 0` by convention. -/
 theorem padicValRat_zero (p : ℕ) : padicValRat p (0 : ℚ) = 0 :=
   padicValRat.zero
 
-/-- **THEOREM**. A nonzero rational is an integer if and only if it is integral at every prime. -/
-theorem isInteger_iff_allPlacesIntegral {q : ℚ} (hq : q ≠ 0) :
+/-- A rational is an integer exactly when its valuation is nonnegative at every prime,
+including the case `q = 0`. -/
+theorem isInteger_iff_forall_padicValRat_nonneg {q : ℚ} :
     IsInteger q ↔ AllPlacesIntegral q := by
   constructor
   · intro ⟨z, hz⟩ p _hp
@@ -140,13 +84,19 @@ theorem isInteger_iff_allPlacesIntegral {q : ℚ} (hq : q ≠ 0) :
         have hm : (1 : ℤ) ≤ multiplicity p q.den := by exact_mod_cast hdenv
         omega
       exact (hall p hp).not_gt hneg
-    have _hnum : q.num ≠ 0 := Rat.num_ne_zero.mpr hq
     exact ⟨q.num, (Rat.den_eq_one_iff q).mp hden⟩
 
-/-- **THEOREM**. No finite set of primes suffices. For every finite set `S` of primes there is a
-non-integer rational integral at every prime in `S`: the reciprocal of a prime outside `S`. -/
-theorem exists_noninteger_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
-    ∃ q : ℚ, ¬IsInteger q ∧ ∀ p ∈ S, 0 ≤ padicValRat p q := by
+/-- The integrality criterion for a nonzero rational. -/
+@[deprecated isInteger_iff_forall_padicValRat_nonneg +typeChanged (since := "2026-12-11")]
+theorem isInteger_iff_allPlacesIntegral {q : ℚ} :
+    (hq : q ≠ 0) → (IsInteger q ↔ AllPlacesIntegral q) :=
+  fun _ => isInteger_iff_forall_padicValRat_nonneg
+
+/-- For a finite set `S` of primes, there exists a prime `r ∉ S` whose reciprocal has
+nonnegative valuation at every member of `S` and valuation `-1` at `r`. -/
+theorem exists_prime_reciprocal_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+    ∃ r : ℕ, r.Prime ∧ r ∉ S ∧ padicValRat r (1 / (r : ℚ)) = -1 ∧
+      ∀ p ∈ S, 0 ≤ padicValRat p (1 / (r : ℚ)) := by
   obtain ⟨r, hrle, hr⟩ := Nat.exists_infinite_primes (∑ p ∈ S, p + 2)
   have hrnotin : r ∉ S := by
     intro hrS
@@ -154,20 +104,12 @@ theorem exists_noninteger_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
       single_le_sum (f := fun p : ℕ => p) (fun _ _ => Nat.zero_le _) hrS
     omega
   have hr0 : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hr.ne_zero
-  let q : ℚ := 1 / r
-  have hq0 : q ≠ 0 := div_ne_zero one_ne_zero hr0
-  have hvalr : padicValRat r q = -1 := by
+  have hvalr : padicValRat r (1 / (r : ℚ)) = -1 := by
     have : Fact r.Prime := ⟨hr⟩
     rw [padicValRat.div (q := (1 : ℚ)) (r := (r : ℚ)) one_ne_zero hr0, padicValRat.one,
       padicValRat.self hr.one_lt]
     omega
-  have hnot : ¬IsInteger q := by
-    intro hint
-    have hle : 0 ≤ padicValRat r q :=
-      (isInteger_iff_allPlacesIntegral hq0).mp hint r hr
-    rw [hvalr] at hle
-    omega
-  refine ⟨q, hnot, ?_⟩
+  refine ⟨r, hr, hrnotin, hvalr, ?_⟩
   intro p hpS
   have hp : p.Prime := hS p hpS
   have hne : p ≠ r := by
@@ -177,12 +119,22 @@ theorem exists_noninteger_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prim
   have hmul : multiplicity p r = 0 :=
     multiplicity_eq_zero_of_not_dvd fun hdiv =>
       hne ((Nat.prime_dvd_prime_iff_eq hp hr).mp hdiv)
-  rw [show q = (1 : ℚ) / r from rfl, padicValRat.div one_ne_zero hr0, padicValRat.one,
+  rw [padicValRat.div one_ne_zero hr0, padicValRat.one,
     padicValRat.of_nat, hmul]
   omega
 
-/-- **THEOREM**. If `a` is coprime to `n`, multiplication by `a` permutes `ZMod n`. A residue
-coprime to the modulus, in particular a prime other than the modulus, visits every position. -/
+/-- For a finite set `S` of primes, there exists a noninteger rational with nonnegative
+valuation at every member of `S`. -/
+theorem exists_noninteger_integral_on (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+    ∃ q : ℚ, ¬IsInteger q ∧ ∀ p ∈ S, 0 ≤ padicValRat p q := by
+  obtain ⟨r, hr, _, hval, hSval⟩ := exists_prime_reciprocal_integral_on S hS
+  refine ⟨1 / (r : ℚ), ?_, hSval⟩
+  intro hint
+  have hle := isInteger_iff_forall_padicValRat_nonneg.mp hint r hr
+  omega
+
+/-- If `Nat.Coprime a n`, multiplication by `a` is a bijection of `ZMod n`.
+In particular, this holds when `a` is prime and does not divide `n`. -/
 theorem coprime_mul_bijective {a n : ℕ} (h : Nat.Coprime a n) :
     Function.Bijective (fun k : ZMod n => (a : ZMod n) * k) := by
   let u : (ZMod n)ˣ := ZMod.unitOfCoprime a h
@@ -210,8 +162,7 @@ theorem nthPrimorial_succ (k : ℕ) :
     nthPrimorial (k + 1) = nthPrimorial k * Nat.nth Nat.Prime k := by
   rw [nthPrimorial, nthPrimorial, Finset.prod_range_succ]
 
-/-- **THEOREM**. The next prime is coprime to the product of the earlier primes, so the prime
-clocks on the tree are pairwise coprime across levels. -/
+/-- The prime of index `k` is coprime to the product of the first `k` primes. -/
 theorem nthPrimorial_coprime_next (k : ℕ) :
     Nat.Coprime (nthPrimorial k) (Nat.nth Nat.Prime k) := by
   rw [nthPrimorial, Nat.coprime_prod_left_iff]
@@ -228,8 +179,8 @@ theorem nthPrimorial_pos (k : ℕ) : 0 < nthPrimorial k := by
     rw [nthPrimorial_succ]
     exact Nat.mul_pos ih (Nat.Prime.pos (Nat.prime_nth_prime k))
 
-/-- **THEOREM**. The `k`-th primorial, for `k ≥ 1`, is Mathlib's primorial of the `k`-th prime
-(zero-indexed): the product of the primes up to that prime. -/
+/-- The product of the first `k + 1` primes equals Mathlib’s `primorial`
+evaluated at the prime of zero-based index `k`. -/
 theorem nthPrimorial_succ_eq_primorial (k : ℕ) :
     nthPrimorial (k + 1) = primorial (Nat.nth Nat.Prime k) := by
   rw [primorial_eq_prod_primesLE]
@@ -261,16 +212,19 @@ def primorialTree_succ (k : ℕ) :
   rw [nthPrimorial_succ]
   exact ZMod.chineseRemainder (nthPrimorial_coprime_next k)
 
-/-- **THEOREM**. The number of branches at level `k` of the primorial tree is the `k`-th primorial. -/
-theorem primorialTree_card (k : ℕ) :
+/-- There are `nthPrimorial k` residue classes modulo the product of the first `k` primes. -/
+theorem card_zmod_nthPrimorial (k : ℕ) :
     Nat.card (ZMod (nthPrimorial k)) = nthPrimorial k :=
   Nat.card_zmod _
 
-/-- **THEOREM**. `1` is the origin of the prime lattice: its valuation is zero at every prime. -/
+@[deprecated card_zmod_nthPrimorial (since := "2026-12-11")]
+alias primorialTree_card := card_zmod_nthPrimorial
+
+/-- For every `p : ℕ`, `padicValRat p (1 : ℚ) = 0`. -/
 theorem one_padicValRat (p : ℕ) : padicValRat p (1 : ℚ) = 0 :=
   padicValRat.one
 
-/-- **THEOREM**. The clock of `1` is a single point. -/
+/-- Every element of `ZMod 1` equals zero. -/
 theorem zmod_one_single_point (x : ZMod 1) : x = 0 :=
   Subsingleton.elim x 0
 
@@ -342,7 +296,8 @@ theorem absoluteValue_real_or_padic (f : AbsoluteValue ℚ ℝ) (hf : f.IsNontri
       ∃! p : ℕ, ∃ _ : Fact p.Prime, f ≈ Rat.AbsoluteValue.padic p :=
   Rat.AbsoluteValue.equiv_real_or_padic f hf
 
-/-- **THEOREM**. The real place is not a `p`-adic place. -/
+/-- For every prime `p`, the real absolute value on `ℚ` is inequivalent to the
+`p`-adic absolute value. -/
 theorem real_not_equiv_padic (p : ℕ) [Fact p.Prime] :
     ¬Rat.AbsoluteValue.real ≈ Rat.AbsoluteValue.padic p :=
   Rat.AbsoluteValue.not_real_isEquiv_padic p
@@ -350,3 +305,8 @@ theorem real_not_equiv_padic (p : ℕ) [Fact p.Prime] :
 end
 
 end Unification.AlignmentPoints
+
+#print axioms Unification.AlignmentPoints.isInteger_iff_forall_padicValRat_nonneg
+#print axioms Unification.AlignmentPoints.exists_prime_reciprocal_integral_on
+#print axioms Unification.AlignmentPoints.exists_noninteger_integral_on
+#print axioms Unification.AlignmentPoints.card_zmod_nthPrimorial
