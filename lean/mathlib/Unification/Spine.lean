@@ -1,3 +1,5 @@
+import Unification.PhaseSlipClock
+import Unification.Physlib.NewtonianGravity
 import Unification.GravityRecord
 import Unification.HorizonCoherence
 import Unification.MRIEcho
@@ -684,7 +686,7 @@ theorem equilibrium_response {X : Type} [Fintype X] [Nonempty X]
   let p := fun j => gibbs bath (H j)
   have split (j : ℝ) (q : ProbDist X) :
       noneqFreeEnergy bath (H j) q = noneqFreeEnergy bath E q - j * meanEnergy q C := by
-    unfold noneqFreeEnergy meanEnergy H
+    unfold noneqFreeEnergy meanEnergy WriteRate.meanEnergy H
     simp only [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
     rw [show (∑ x, q.prob x * (j * C x)) = ∑ x, j * (q.prob x * C x) from
       Finset.sum_congr rfl fun x _ => by ring]
@@ -868,6 +870,52 @@ theorem full_record_dense_tail (a : ℝ) :
   rw [h]
   exact dense_primeFlow_tail a
 
+open PhaseSlipClock TimeRecordWeights in
+/-- A full forward Adler turn sets a deadline for an orthogonal two-level
+write. The branch energies are Newtonian rest energies at two separations.
+The clock and detector are compared over one interval, without assuming
+that the detector drives the clock or that writing entails erasure. -/
+theorem prime_slip_write_window (p q : Nat.Primes) {K t₀ t₁ : ℝ}
+    (hK : 0 ≤ K) (hweak : K < primeDetuning p q)
+    {φ : ℝ → ℝ} (hφ : FollowsAdler (primeDetuning p q) K φ)
+    (hturn : φ t₁ = φ t₀ + 2 * Real.pi)
+    (sys : Physlib.VisViva) {d dx ħ : ℝ}
+    (hG : 0 < sys.G) (hM : 0 < sys.M) (hm : 0 < sys.m)
+    (hd : 0 < d) (hdx : 0 < dx) (hħ : 0 < ħ) (μ : Landauer.ProbDist Bool) :
+    let E := fun b : Bool => sys.m * sys.specificOrbitalEnergy ⟨if b then d + dx else d⟩ 0
+    let Δ := connected full p.val - connected full q.val
+    (∃ t : ℝ, 0 ≤ t ∧ t ≤ t₁ - t₀ ∧ WriteRate.overlap μ E ħ t = 0) ↔
+      μ = Landauer.ProbDist.uniformBit ∧
+      Real.pi * ħ / (sys.G * sys.M * sys.m * dx / (d * (d + dx))) ≤ slipPeriod Δ K := by
+  intro E Δ
+  have rate (r : Nat.Primes) : connected full r.val = Real.log (r.val : ℝ) := by
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := resolved_prime_clock (K := r.val) r le_rfl
+    rw [h₁, h₂, h₃, h₄, PrimeTicks.delivered_eq_log]
+  have hΔ : Δ = primeDetuning p q := by
+    unfold Δ primeDetuning
+    rw [rate p, rate q]
+  rw [elapsed_time_one_slip hK hweak hφ hturn, hΔ]
+  constructor
+  · rintro ⟨t, ht, hle, hw⟩
+    exact ⟨WriteRate.two_level_uniform_of_write μ E hw,
+      (Physlib.NewtonianGravity.gravitational_write_time_ge_of_visViva
+        sys μ hG hM hm hd hdx hħ ht hw).trans hle⟩
+  · rintro ⟨rfl, hle⟩
+    have gap : E true - E false = sys.G * sys.M * sys.m * dx / (d * (d + dx)) := by
+      have he : E = WriteRate.newtonianEnergy sys.G sys.M sys.m d dx := by
+        funext b
+        exact (Physlib.NewtonianGravity.newtonianEnergy_eq_visViva_rest
+          sys.G sys.M sys.m d dx b).symm
+      rw [he, WriteRate.newtonian_energy_gap _ _ _ hd hdx.le]
+    have hg : 0 < E true - E false := by rw [gap]; positivity
+    have first := (WriteRate.two_level_first_write E hħ (sub_pos.mp hg).ne').1
+    have hs : 2 * WriteRate.energySpread Landauer.ProbDist.uniformBit E =
+        sys.G * sys.M * sys.m * dx / (d * (d + dx)) := by
+      rw [WriteRate.two_level_energySpread, abs_of_pos (half_pos hg)]
+      linarith only [gap]
+    rw [hs] at first
+    exact ⟨_, first.1, hle, first.2⟩
+
 /-- A strict Lyapunov observable of an instantaneous continuous prime phase
 readout must already vanish. This assumes the representation for all real times. -/
 theorem phase_descent_zero {V D : ℝ → ℝ} (h : ContinuousLyapunovDescent V D)
@@ -1015,6 +1063,7 @@ def MobileSectorClause : Prop :=
   (type_of% (@receiver_code_event)) ∧
   (type_of% (@echo_overlap_gap)) ∧
   (type_of% full_record_dense_tail) ∧
+  (type_of% (@prime_slip_write_window)) ∧
   (type_of% (@phase_ess_stationary)) ∧
   (type_of% (@phase_pair_synchronous)) ∧
   (type_of% (@recovered_response_rises_iff))
@@ -1398,7 +1447,8 @@ theorem emergent_spacetime (P : SpinePremises) :
       fun nontrivial => Premises.FW.no_self_record nontrivial,
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
       exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
-      @echo_overlap_gap, full_record_dense_tail, @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
+      @echo_overlap_gap, full_record_dense_tail, @prime_slip_write_window,
+      @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
       fun P_prot => GibbsClausius.equilibrium_production P_prot,
@@ -1913,6 +1963,7 @@ end Unification.Spine
 #print axioms Unification.Spine.page_area_cost
 #print axioms Unification.Spine.echo_overlap_gap
 #print axioms Unification.Spine.full_record_dense_tail
+#print axioms Unification.Spine.prime_slip_write_window
 #print axioms Unification.Spine.phase_descent_zero
 #print axioms Unification.Spine.phase_ess_stationary
 #print axioms Unification.Spine.phase_pair_synchronous
