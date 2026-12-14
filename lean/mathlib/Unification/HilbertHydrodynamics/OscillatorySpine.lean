@@ -13,7 +13,7 @@ import Unification.HilbertHydrodynamics.PrimeSpine
 import Unification.HilbertHydrodynamics.ReflectingChain
 import Unification.HilbertHydrodynamics.ShadowReadout
 import Unification.HilbertHydrodynamics.TriadNetwork
-import Unification.PrimeAutonomousCascade
+import Unification.PrimeAdjoint
 
 /-!
 # Oscillatory dynamics, Fourier records and a calibrated clock
