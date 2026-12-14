@@ -146,6 +146,7 @@ import Unification.S3ClosureGeneral
 import Unification.S3Kappa
 import Unification.TernaryS3
 import Unification.OnsagerFlux
+import Unification.OnsetOrderLaw
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
@@ -158,6 +159,7 @@ import Unification.ConvexIntegration.EulerReynolds
 import Unification.ConvexIntegration.OneStep
 import Unification.HelicityGalerkin
 import Unification.CoherenceOnset
+import Unification.CoherenceEdgeLaw
 import Unification.CycleClock
 import Unification.KirillovFloor
 import Unification.LowPassEnergy
@@ -256,6 +258,7 @@ import Unification.OneInterface
 import Unification.RegistrationAssistedTransport
 import Unification.EntanglementSharedStructure
 import Unification.ResetFromCollisions
+import Unification.RenormalizationAsCut
 import Unification.BoxForm
 import Unification.ShadowTails
 import Unification.OmegaBridge
@@ -389,4 +392,5 @@ import Unification.RegistrationSpine.PrimeTime
 import Unification.BlowupOctaves
 import Unification.EffectiveDimensionOrbits
 import Unification.PhaseSlipClock
+import Unification.SurprisalUniqueness
 import Unification.ModularTime
