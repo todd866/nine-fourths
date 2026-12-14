@@ -146,6 +146,47 @@ theorem shell_five_onset (hi : InverseModScalars ℂ (centeredLaplacian 5 ζ) in
     rw [hW, unequal_shell_transfer hz hi, map_smul] at hd
     simpa [mode] using hd
 
+/-- Canonical linear inverse modulo scalars for `centeredLaplacian 5 ζ`, discharged
+unconditionally from `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+noncomputable def canonicalInv : Square 5 ℂ →ₗ[ℂ] Square 5 ℂ :=
+  (centeredLaplacian_exists_inverseModScalars hz).choose
+
+/-- `canonicalInv hz` satisfies `Whole.InverseModScalars` unconditionally. -/
+theorem canonicalInv_spec :
+    InverseModScalars ℂ (centeredLaplacian 5 ζ) (canonicalInv hz) :=
+  (centeredLaplacian_exists_inverseModScalars hz).choose_spec
+
+/-- Unconditional equal-shell cancellation on the five-point centered torus,
+with `InverseModScalars` discharged via `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem equal_shell_cancellation_unconditional :
+    zeitlinField ℂ (centeredLaplacian 5 ζ) (canonicalInv hz) (mode hz 3 0 + mode hz 2 1) = 0 :=
+  equal_shell_cancellation hz (canonicalInv_spec hz)
+
+/-- Unconditional unequal-shell transfer on the five-point centered torus,
+with `InverseModScalars` discharged via `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem unequal_shell_transfer_unconditional :
+    zeitlinField ℂ (centeredLaplacian 5 ζ) (canonicalInv hz) (mode hz 3 0 + mode hz 2 2) =
+      ((3 / 4 : ℂ) * (1 - (ζ ^ 2)⁻¹)) • mode hz 3 2 :=
+  unequal_shell_transfer hz (canonicalInv_spec hz)
+
+/-- Unconditional nonzero shell-five transfer on the five-point centered torus,
+with `InverseModScalars` discharged via `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem transfer_nonzero_on_five_unconditional :
+    let V := zeitlinField ℂ (centeredLaplacian 5 ζ) (canonicalInv hz) (mode hz 3 0 + mode hz 2 2)
+    V ≠ 0 ∧ centeredLaplacian 5 ζ V = (5 : ℂ) • V :=
+  transfer_nonzero_on_five hz (canonicalInv_spec hz)
+
+/-- Unconditional shell-five onset along any differentiable trajectory of the canonical
+five-point centered Euler–Zeitlin field, with `InverseModScalars` discharged via
+`CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem shell_five_onset_unconditional
+    {W : ℝ → Square 5 ℂ} {t : ℝ} (hW : W t = mode hz 3 0 + mode hz 2 2)
+    (hODE : HasDerivAt W (zeitlinField ℂ (centeredLaplacian 5 ζ) (canonicalInv hz) (W t)) t) :
+    centeredFourier hz (W t) 3 2 = 0 ∧
+      HasDerivAt (fun s => centeredFourier hz (W s) 3 2)
+        ((3 / 4 : ℂ) * (1 - (ζ ^ 2)⁻¹)) t :=
+  shell_five_onset hz (canonicalInv_spec hz) hW hODE
+
 open Filter
 open scoped Topology
 
@@ -184,4 +225,9 @@ end Unification.TorusShellTransfer
 #print axioms Unification.TorusShellTransfer.unequal_shell_transfer
 #print axioms Unification.TorusShellTransfer.transfer_nonzero_on_five
 #print axioms Unification.TorusShellTransfer.shell_five_onset
+#print axioms Unification.TorusShellTransfer.canonicalInv_spec
+#print axioms Unification.TorusShellTransfer.equal_shell_cancellation_unconditional
+#print axioms Unification.TorusShellTransfer.unequal_shell_transfer_unconditional
+#print axioms Unification.TorusShellTransfer.transfer_nonzero_on_five_unconditional
+#print axioms Unification.TorusShellTransfer.shell_five_onset_unconditional
 #print axioms Unification.TorusShellTransfer.matched_ratio_onset

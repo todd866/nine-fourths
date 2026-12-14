@@ -32,9 +32,10 @@ source `W` is the work done on the particle. In the hub, `meanWorkExt` is the
 work extracted by the controller and `deltaF` is the equilibrium free-energy
 increase. The identification `meanWorkExt + deltaF = ⟨ΔF − W⟩` is not a
 theorem, and no theorem below assumes it as an equality. The CONDITIONAL
-theorem assumes only the ceiling `meanWorkExt + deltaF ≤ 0.062 kT`. That is a
-premise of this anchor: the source prints `0.062` with no error bound and does
-not state the inequality.
+theorem assumes the ceiling `meanWorkExt + deltaF ≤ 0.062 kT` together with
+the identification of the joint law as the error-free identity readout
+`codeReadoutJoint regionLaw id`. The source prints `0.062` with no error
+bound and does not state the inequality.
 
 The hubs are `Unification.FeedbackBound` (`feedback_work_bound`, the finite
 Sagawa–Ueda bound `W_ext ≤ −ΔF + kT · I`, and `mutualInfo`) and
