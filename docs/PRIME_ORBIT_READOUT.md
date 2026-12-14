@@ -124,6 +124,12 @@ information gain. An independent tensor construction forces a conflicting
 lower bound. This does not identify that information gain with the
 phase, the number of recorded bits or the loss of a physical detector.
 
+## Does the signal drive energy transfer?
+
+[The Fourier construction](ORBIT_SECTOR.md) places this signal on a
+real divergence-free field. Every quadratic advection term between
+fields of this form vanishes, even when their phase rates differ.
+
 ## Reproduce
 
 From the repository root, with the pinned Mathlib project available,
