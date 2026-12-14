@@ -1,3 +1,6 @@
+import Unification.TimeRecordWeights
+import Unification.ShearClockGenerator
+import Unification.PrimeTicks
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole
@@ -45,6 +48,8 @@ import Unification.PhysicsSpine
 import Unification.PrimeBathArrow
 import Unification.RecordMultiplicity
 import Unification.ReceiverOnset
+import Games.Replicator
+import Unification.Anthro.Price
 import Unification.BitFromIt.InformationVsIdea
 
 /-!
@@ -746,6 +751,118 @@ theorem receiver_code_event {E : Type} [NormedAddCommGroup E] [InnerProductSpace
   exact ⟨by norm_num [clip], clip_of_mem hlo hhi⟩
 end
 
+section
+open Games.Core Games.Replicator TimeInfiniteD FeedbackBound Anthro.Price
+open ReceiverOnset.Directional
+
+open TimeRecordWeights ShearClockGenerator in
+/-- At prime labels the full cyclic record, its support, and any resolving
+shear band recover the same generator. No equality at composite labels is assumed. -/
+theorem resolved_prime_clock {K : ℕ} (p : Nat.Primes) (hp : p.val ≤ K) :
+    connected full p.val = connected (support full) p.val ∧
+    connected (support full) p.val = ShearPrimeRecord.logSlope K p.val ∧
+    ShearPrimeRecord.logSlope K p.val = logRate (primeMode p hp) ∧
+    logRate (primeMode p hp) = PrimeTicks.delivered p.val := by
+  have h16 : ¬ 16 ∣ p.val := by
+    intro hd
+    have he := (Nat.dvd_prime_two_le p.property (show 2 ≤ 16 by decide)).mp hd
+    exact (by decide : ¬ Nat.Prime 16) (he.symm ▸ p.property)
+  rw [full_weight_of_not_dvd p.property.pos h16, support_full,
+    bare_agrees_shear p.property.pos hp, ShearPrimeRecord.logSlope_eq_vonMangoldt K _ p.property.pos hp,
+    ArithmeticFunction.vonMangoldt_apply_prime p.property, primeMode_rate, PrimeTicks.delivered_eq_log]
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+open TimeRecordWeights in
+/-- Reconstruct a dense tail from full record coefficients. The band grows
+with the prime, so this makes no infinite resolution claim for a fixed detector. -/
+theorem full_record_dense_tail (a : ℝ) :
+    Dense ((fun t : ℝ => fun p : Nat.Primes =>
+      (↑(t * connected full p.val) : TimeInfiniteD.Phase)) '' Set.Ici a) := by
+  have h : (fun t : ℝ => fun p : Nat.Primes =>
+      (↑(t * connected full p.val) : TimeInfiniteD.Phase)) = primeFlow := by
+    funext t p
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := resolved_prime_clock (K := p.val) p le_rfl
+    change (↑(t * connected full p.val) : TimeInfiniteD.Phase) = ↑(t * Real.log (p.val : ℝ))
+    rw [h₁, h₂, h₃, h₄, PrimeTicks.delivered_eq_log]
+  rw [h]
+  exact dense_primeFlow_tail a
+
+/-- A strict Lyapunov observable of an instantaneous continuous prime phase
+readout must already vanish. This assumes the representation for all real times. -/
+theorem phase_descent_zero {V D : ℝ → ℝ} (h : ContinuousLyapunovDescent V D)
+    (F : PrimeTorus → ℝ) (hF : Continuous F) (θ : PrimeTorus)
+    (rep : ∀ t, V t = F (θ + primeFlow t)) (t : ℝ) : V t = 0 := by
+  have hm : AntitoneOn (fun s => F (θ + primeFlow s)) (Ici 0) := by
+    intro a _ b _ hab
+    change F (θ + primeFlow b) ≤ F (θ + primeFlow a)
+    rw [← rep b, ← rep a]
+    exact h.antitone hab
+  have hc : V = fun _ => F θ := funext fun s =>
+    (rep s).trans (no_strict_phase_descent F hF θ hm _ _)
+  have hd := h.hasDeriv t
+  rw [hc] at hd
+  have hz : D t = 0 := hd.unique (hasDerivAt_const t (F θ))
+  exact le_antisymm (le_of_not_gt fun hp => (h.strict_neg_of_pos t hp).ne hz) (h.nonneg t)
+
+/-- If the divergence to an interior evolutionarily stable strategy is such a
+readout, the interior replicator population already equals that strategy. -/
+theorem phase_ess_stationary {A : Type} [Fintype A] {G : SymmetricGame A}
+    (traj : ReplicatorTrajectory G) {p : MixedStrategy A} (hp : p.IsInterior)
+    (he : IsESS G p) (F : PrimeTorus → ℝ) (hF : Continuous F) (θ : PrimeTorus)
+    (rep : ∀ t, klDiv p (traj.x t) = F (θ + primeFlow t)) (t : ℝ) : traj.x t = p := by
+  have h := phase_descent_zero (interior_ess_to_continuousLyapunovDescent traj hp he)
+    F hF θ rep t
+  exact ((klDiv_eq_zero_iff (p := p) (q := traj.x t)
+    fun i h0 => absurd h0 (traj.interior t i).ne').mp h).symm
+
+/-- The same obstruction applies to the squared error of a diffusively
+coupled pair. This identifies a common constraint, not identical dynamics. -/
+theorem phase_pair_synchronous {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : Synchrony.CoupledPair E) (F : PrimeTorus → ℝ) (hF : Continuous F)
+    (θ : PrimeTorus) (rep : ∀ t, ‖S.err t‖ ^ 2 = F (θ + primeFlow t))
+    (t : ℝ) : S.err t = 0 := by
+  have h := phase_descent_zero (coupledPair_to_continuousLyapunovDescent S) F hF θ rep t
+  simpa using h
+
+/-- One positive-payoff replicator step weights receiver types by their row
+payoffs. With fixed probes, recovery preserves every type's response, so the
+sum of between-group and mean within-group covariances is positive
+exactly when the mean response rises. Group labels partition types. -/
+theorem recovered_response_rises_iff {A B E : Type} [Fintype A] [Fintype B]
+    [DecidableEq B] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (G : SymmetricGame A) (hpos : ∀ i j, 0 < G.payoff i j) (x : MixedStrategy A)
+    (grp : A → B) (u probe : A → E) (hu : ∀ i, ‖u i‖ = 1) (path : A → List Bool) :
+    let z := fun i => weakProbeOutput (formedAlong (u i)) (probe i)
+    let child := fun i => weakProbeOutput (followFieldFissions (path i) (formedAlong (u i))) (probe i)
+    let w := fun i => rowPayoff G.payoff i x
+    let q := x.prob
+    let s := Finset.univ
+    wMean s q z < wMean s (discreteReplicatorStep G hpos x).prob child ↔
+      -wMean Finset.univ (groupWeight s q grp) (withinGroupCov s q grp w z) <
+        wCov Finset.univ (groupWeight s q grp) (groupMean s q grp w) (groupMean s q grp z) := by
+  intro z child w q s
+  have same : child = z := by
+    funext i
+    exact congrArg (fun s => weakProbeOutput s (probe i))
+      ((direction_persists_through_partition (u i) (hu i) (path i)).trans
+        (formedAlong_eq (u i) (hu i)).symm)
+  have hw : wMean s q w = G.expectedPayoff x x := by
+    exact (bilinearPayoff_eq_sum_rowPayoff G.payoff x x).symm
+  have eq : wMean s (discreteReplicatorStep G hpos x).prob child = descendantMean s q w z := by
+    rw [same, descendantMean, hw]
+    unfold wMean
+    rw [Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro i _
+    change x.prob i * w i / G.expectedPayoff x x * z i =
+      x.prob i * (w i * z i) / G.expectedPayoff x x
+    ring
+  rw [eq, ← sub_pos]
+  exact costly_trait_rises_iff (s := s) (G := Finset.univ) (grp := grp)
+    (fun _ _ => Finset.mem_univ _) x.sum_eq_one (fun i _ => x.nonneg i)
+    (show 0 < wMean s q w by rw [hw]; exact expectedPayoff_pos_of_pos hpos x) z
+end
+
 /-- **Spine Item 3 — Mobile sector:** any finite cut of a forward or injective whole with
 persistent memory merges produces an unbounded update-sensitive clock `updateCutTime` bounded in
 erased bits and Landauer heat by `CutStepThermodynamicModel` while exporting merged distinctions
@@ -814,7 +931,11 @@ def MobileSectorClause : Prop :=
   (type_of% exact_alignment_ae_absent) ∧
   (type_of% no_strict_phase_descent) ∧
   (type_of% (@parity_response)) ∧
-  (type_of% (@receiver_code_event))
+  (type_of% (@receiver_code_event)) ∧
+  (type_of% full_record_dense_tail) ∧
+  (type_of% (@phase_ess_stationary)) ∧
+  (type_of% (@phase_pair_synchronous)) ∧
+  (type_of% (@recovered_response_rises_iff))
 
 /-- **Spine Item 4 — Records:** Clausius entropy production equals KL divergence for Gibbs
 relaxation and `(⟨W⟩ - ΔF) / T` for detailed-balance protocols (`GibbsClausius`); Premise P
@@ -1193,7 +1314,8 @@ theorem emergent_spacetime (P : SpinePremises) :
           Premises.FW.no_selection_from_record past bath hcap overflow⟩,
       fun nontrivial => Premises.FW.no_self_record nontrivial,
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
-      exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event⟩
+      exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
+      full_record_dense_tail, @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
       fun P_prot => GibbsClausius.equilibrium_production P_prot,
@@ -1703,3 +1825,10 @@ end Unification.Spine
 #print axioms Unification.Spine.zeitlin_registration
 #print axioms Unification.Spine.zeitlin_wholesSync
 #print axioms Unification.Spine.spine_of_coherent_bundle
+
+#print axioms Unification.Spine.resolved_prime_clock
+#print axioms Unification.Spine.full_record_dense_tail
+#print axioms Unification.Spine.phase_descent_zero
+#print axioms Unification.Spine.phase_ess_stationary
+#print axioms Unification.Spine.phase_pair_synchronous
+#print axioms Unification.Spine.recovered_response_rises_iff
