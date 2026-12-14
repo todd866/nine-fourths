@@ -47,6 +47,12 @@ The imposed phase motion thus gives a control example for a proposed
 cascade mechanism. Any explanation of transfer must identify which
 additional interactions make the contraction nonzero.
 
+## What changes when another wave is present?
+
+[A shear and a displaced sensor](SHEAR_SENSING.md) adds one conjugate
+pair polarized along the second axis. It makes the transfer nonzero.
+The calculation compares fields that agree on every modal energy.
+
 ## Reproduce
 
 From the repository root run
