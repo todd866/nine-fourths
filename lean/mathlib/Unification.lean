@@ -185,6 +185,7 @@ import Unification.MeanDimensionFamilies
 import Unification.MeanDimensionFiberBound
 import Unification.MeanDimensionFlow
 import Unification.MeanDimensionMaps
+import Unification.MeanDimensionSampling
 import Unification.MeasuredSpacetime
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
