@@ -2,20 +2,20 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **669 files**, **16,719 theorems and lemmas**, **377,511 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **673 files**, **16,747 theorems and lemmas**, **378,007 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
-- [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 452 files, 12,561 theorems/lemmas
+- [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 453 files, 12,570 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 556 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
-- [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 6 files, 30 theorems/lemmas
+- [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 7 files, 32 theorems/lemmas
 - [Spacetime bridge (`lean/spacetime-bridge`)](#spacetime-bridge-leanspacetime-bridge) — 6 files, 55 theorems/lemmas
 
 ## Core Lean (`lean/core`)
@@ -34,7 +34,7 @@ Lean 4 standard library only, no Mathlib. (9 files, 433 theorems/lemmas, 10,720 
 
 ## Wholes and cuts (`lean/mathlib/Whole`)
 
-Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 files, 322 theorems/lemmas, 6,509 lines.)
+Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 files, 339 theorems/lemmas, 6,833 lines.)
 
 - [`BlockMul.lean`](../lean/mathlib/Whole/BlockMul.lean) (10 theorems) — The two-block restriction of the matrix field on independent inputs.
 - [`BoolGates.lean`](../lean/mathlib/Whole/BoolGates.lean) (2 theorems) — Binary Boolean gates over the two-element field — A step from the arithmetic model of `Whole/ZeitlinHardness.lean` to gates.
@@ -46,6 +46,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 - [`K41RecordSide.lean`](../lean/mathlib/Whole/K41RecordSide.lean) (5 theorems) — K41 Cascade Balance and the `ω = 9 / 4` Record-Side Match — For a positive real cutoff family `K` and effective transfer rate `γ` (bracket flux divided by shell energy in units of `ν k₀²`), the normalized K41...
 - [`NoPointwiseLaw.lean`](../lean/mathlib/Whole/NoPointwiseLaw.lean) (4 theorems) — Support module.
 - [`Objections.lean`](../lean/mathlib/Whole/Objections.lean) (17 theorems) — Mathematical facts deciding structural questions on gauge invariance, scaling, polarisation, and triangle cancellation.
+- [`RecordEndpoint.lean`](../lean/mathlib/Whole/RecordEndpoint.lean) (6 theorems) — What would a uniform matrix side require? — For exact real linear restrictions of the resolved vertex, a uniform cutoff of order n^(3/4) is equivalent to the endpoint upper bound O(n^(9/4)) for ordinary real...
 - [`RecordFourier.lean`](../lean/mathlib/Whole/RecordFourier.lean) (14 theorems) — The finite Leray-projected vertex, its quadrature and single-mode curl.
 - [`RecordGrid.lean`](../lean/mathlib/Whole/RecordGrid.lean) (7 theorems) — Characters and real-data interpolation on a finite rectangular Fourier grid.
 - [`RecordMatch.lean`](../lean/mathlib/Whole/RecordMatch.lean) (24 theorems) — The retained-plane diagonal embedding and inversion of the matrix rank exponent.
@@ -55,6 +56,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 - [`Smoke.lean`](../lean/mathlib/Whole/Smoke.lean) (1 theorem) — Support module.
 - [`SphericalBlock.lean`](../lean/mathlib/Whole/SphericalBlock.lean) (10 theorems) — One real skew-symmetric input for the spherical Euler–Zeitlin readout — The indices split into source, middle, target and unused blocks.
 - [`SphericalFlagFlow.lean`](../lean/mathlib/Whole/SphericalFlagFlow.lean) (20 theorems) — An affine Euler–Zeitlin orbit on high superdiagonals — A stream operator that preserves the usual (noncyclic) superdiagonal filtration gives an exact affine solution on sufficiently far upper diagonals.
+- [`WaveCollisions.lean`](../lean/mathlib/Whole/WaveCollisions.lean) (11 theorems) — Collisions in a single-wave placement of matrix multiplication — Each of the three matrix edges has one wave and one weight. The desired cycles have zero wave sum and zero weight.
 - [`ZeitlinEven.lean`](../lean/mathlib/Whole/ZeitlinEven.lean) (7 theorems) — The centered-symbol lift on consecutive half intervals of an even lattice.
 - [`ZeitlinHardness.lean`](../lean/mathlib/Whole/ZeitlinHardness.lean) (19 theorems) — Theorem A of the note: the Euler–Zeitlin field is as hard as matrix multiplication — Everything here is for the vector field `zeitlinField K Δ inv W = inv W * W - W * inv W`.
 - [`ZeitlinKernel.lean`](../lean/mathlib/Whole/ZeitlinKernel.lean) (8 theorems) — The centered Fourier symbol on odd cyclic lattices.
@@ -65,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (452 files, 12,561 theorems/lemmas, 282,903 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,570 theorems/lemmas, 283,023 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -214,6 +216,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DepositedFeedback/Transport.lean`](../lean/mathlib/Unification/DepositedFeedback/Transport.lean) (16 theorems) — A scalar deposit feeding back into transported interior activity — The scalar `Directional.Field.x` records the inner product of the two vector activities.
 - [`DepositedFeedback.lean`](../lean/mathlib/Unification/DepositedFeedback.lean) (1 theorem) — A scalar produced by an organised donor supports an independently phased recipient. The recipient supplies its own initial activity and rotation law.
 - [`Dequantization.lean`](../lean/mathlib/Unification/Dequantization.lean) (67 theorems) — Real log-sum-exp limits and conditional packing bounds — For nonempty inner dimension, real log-sum-exp matrix products converge entrywise to max-plus products as `T → 0+`.
+- [`DetectorReference.lean`](../lean/mathlib/Unification/DetectorReference.lean) (9 theorems) — A shared reference for detector readings — A detector reports a common scalar signal plus an error. The model assigns the quadratic loss ∑ aᵢ zᵢ² to an error with coefficients z.
 - [`DimensionEstimateLimit.lean`](../lean/mathlib/Unification/DimensionEstimateLimit.lean) (6 theorems) — The Eckmann–Ruelle limit on a finite sample — Eckmann and Ruelle (1992) observed that a dimension estimated from `N` points by a log-log slope cannot exceed about `2 log₁₀ N`.
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
 - [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
@@ -556,7 +559,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,992 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,016 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -722,7 +725,7 @@ Links the grain squeeze to the independent Riemann hypothesis formalization. (7 
 
 ## Matrix-multiplication exponent bridge (`lean/omega-bridge`)
 
-Links the grain squeeze to the independent ω = 9/4 formalization. (6 files, 30 theorems/lemmas, 1,157 lines.)
+Links the grain squeeze to the independent ω = 9/4 formalization. (7 files, 32 theorems/lemmas, 1,185 lines.)
 
 - [`OmegaBridge/Audit.lean`](../lean/omega-bridge/OmegaBridge/Audit.lean) — Axiom audit module.
 - [`OmegaBridge/Discharge.lean`](../lean/omega-bridge/OmegaBridge/Discharge.lean) (23 theorems) — Discharging `RootNineFourths.ExternalOmegaNineFourths` from `openai/math` — This module constructs the nine-fourths premise `ExternalOmegaNineFourths` (with unit constant `c = 1` and threshold `n₀ = 2`) and...
@@ -730,6 +733,7 @@ Links the grain squeeze to the independent ω = 9/4 formalization. (6 files, 30 
 - [`OmegaBridge/Lower.lean`](../lean/omega-bridge/OmegaBridge/Lower.lean) (3 theorems) — Support module.
 - [`OmegaBridge/Upper.lean`](../lean/omega-bridge/OmegaBridge/Upper.lean) (2 theorems) — Support module.
 - [`OmegaBridge.lean`](../lean/omega-bridge/OmegaBridge.lean) — Root import module.
+- [`ResolvedSide.lean`](../lean/omega-bridge/ResolvedSide.lean) (2 theorems) — Matrix sides in the resolved three-dimensional vertex — In the companion toolchain the rank definitions agree by reduction. The log-exponent theorem uses real linear maps of arbitrary support.
 
 ## Spacetime bridge (`lean/spacetime-bridge`)
 

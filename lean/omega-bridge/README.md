@@ -61,6 +61,24 @@ has to produce both of its inequalities on its own: the shared shape gives no im
 Every bridge theorem, and every upstream result it calls, depends only on `propext`, `Classical.choice` and
 `Quot.sound`.
 
+## A direct application to the resolved Fourier vertex
+
+[ResolvedSide.lean](ResolvedSide.lean) imports the actual
+[Whole.RecordMatch](../mathlib/Whole/RecordMatch.lean) module without
+importing the Zeitlin files. It checks the rank definitions by reduction
+and supplies the rank exponent in the three-dimensional recovery theorem.
+The [reader guide](../../docs/RESOLVED_SIDE.md) describes the K41 input
+and the freedom of the encoders.
+
+With the upstream dependencies built, run
+`python3 lean/omega-bridge/check_resolved.py /path/to/openai-math`
+from the repository root. This separate check accepts the original pin
+above and the December revision
+`0a7d702ba75db81ba09de7600adeefcd637588c1`. The two revisions have
+identical MatrixExponent and SpectralBooks source trees, Lean version and
+Lake manifest. The check compiles the local sources in a temporary
+directory and audits both new declarations.
+
 ## Build and verify
 
 ```sh

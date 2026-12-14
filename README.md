@@ -43,6 +43,11 @@ In this library, turbulence's $9/4 = 3 \times 3/4$ is derived from stated premis
 
 ## For readers of the BioSystems paper
 
+**After submission** · [What can we recover from a 3D fluid record?](docs/RESOLVED_SIDE.md)
+The K41 cutoff and the matrix rank theorem give logarithmic side exponent one
+when linear maps may mix Fourier modes. The guide compares a single-mode
+test, a bank of independent products and three detectors sharing a reference.
+
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
@@ -119,7 +124,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-669 Lean files, 16,719 theorems and lemmas, 377,511 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 452 files / 12,561; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 672).
+673 Lean files, 16,747 theorems and lemmas, 378,007 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 453 files / 12,570; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 70 files / 674).
 <!-- /stats -->
 
 ```sh

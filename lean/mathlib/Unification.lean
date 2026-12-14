@@ -267,6 +267,7 @@ import Unification.CondensateSurface
 import Unification.NeuroMeasure
 import Unification.ResistanceWhole
 import Unification.TripodElectrical
+import Unification.DetectorReference
 import Unification.WholeImpedance
 import Unification.DissipationLyapunov
 import Unification.Engine.PublicPrediction
