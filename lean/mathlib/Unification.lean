@@ -155,6 +155,7 @@ import Unification.ConvexIntegration.EulerReynolds
 import Unification.ConvexIntegration.OneStep
 import Unification.HelicityGalerkin
 import Unification.CoherenceOnset
+import Unification.CoherenceEdgeLaw
 import Unification.CycleClock
 import Unification.KirillovFloor
 import Unification.LowPassEnergy
