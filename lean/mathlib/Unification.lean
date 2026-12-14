@@ -51,6 +51,7 @@ import Unification.TorusArithmeticShells
 import Unification.TorusShellTransfer
 import Unification.TorusMatchedTransfer
 import Unification.AdvectedEulerSensor
+import Unification.AgencyClause
 import Unification.ClockScaleComposition
 import Unification.ShearClockGenerator
 import Unification.PrimeGasControl
@@ -166,6 +167,7 @@ import Unification.MetatimeClock
 import Unification.ClockComparison
 import Unification.WindingGrain
 import Unification.ClockFiberReset
+import Unification.ClockFromComparisons
 import Unification.ClockHiddenCurrent
 import Unification.ClockTickDirection
 import Unification.ClockMixerReset
@@ -295,6 +297,7 @@ import Unification.Complexity.Source
 import Unification.Complexity.Tracking
 import Unification.Complexity.Shattering
 import Unification.ZetaHorizon
+import Unification.ZetaResidue
 import Unification.OpenAI94.Ports
 import Unification.OpenAI94.Section4Chain
 import Unification.Multicellular.ComplexityProfile
@@ -308,6 +311,7 @@ import Unification.Rivals.WaveFunctionRealism
 import Unification.Rivals.BohmImplicateOrder
 import Unification.Rivals.EntanglementSpacetime
 import Unification.Rivals.CausalSetTheory
+import Unification.Rivals.MyrheimMeyer
 import Unification.Rivals.ConstructorTheory
 import Unification.Rivals.WolframAndTegmark
 import Unification.Rivals.Amplituhedron
@@ -357,6 +361,7 @@ import Unification.TimeEquidistributed
 import Unification.SmallCauseLateEffect
 import Unification.ShadowFold
 import Unification.TimeInfiniteD
+import Unification.TranscendenceIsDimension
 import Unification.TimeKronecker
 import Unification.ShellTriads
 import Unification.TensorStack
@@ -368,7 +373,16 @@ import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
 import Unification.MasonRecords
 import Unification.PrimeRooted
+import Unification.PrimeBathArrow
 import Unification.StrongCouplingAreaLaw
 import Unification.CollectiveRegistration
 import Unification.RobustRegistration
 import Unification.CollectiveCut
+import Unification.StorageVsDynamics
+import Unification.RegistrationSpine.ClockShadow
+import Unification.RegistrationSpine.TimingEcho
+import Unification.RegistrationSpine.PrimeTime
+import Unification.BlowupOctaves
+import Unification.EffectiveDimensionOrbits
+import Unification.PhaseSlipClock
+import Unification.ModularTime

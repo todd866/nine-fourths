@@ -24,9 +24,9 @@ prime logarithms over `ℚ` (`maximal_noncolliding_spans_primes`). If it is also
 taking factors at least two, its range is exactly the set of primes at most `N`
 (`primes_unique_closed_family`).
 
-If the original family is non-colliding, `MaximalIn N n` implies that its log span contains
-every integer log in `[2,N]` and its cardinality is at least `π(N)`. If every member is at
-most `N`, the cardinality is exactly `π(N)` and its span equals the prime-log span.
+For a finite non-colliding family `n`, `MaximalIn N n` implies that its rational log span
+contains every integer log in `[2,N]` and its cardinality is at least `π(N)`. If every member
+is also at most `N`, the cardinality is exactly `π(N)` and its span equals the prime-log span.
 For example, each of `{2, 3, 5, 49}` and `{2, 3, 5, 7}` admits no independent extension by
 an integer in `[2,5]`, although each contains four members.
 
@@ -92,8 +92,8 @@ theorem not_mem_support_expVec_of_lt {n p : ℕ} (hn : n ≠ 0) (hpn : n < p) :
   obtain ⟨-, hdvd, -⟩ := Nat.mem_primeFactors.mp h
   exact absurd (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd) (Nat.not_le.mpr hpn)
 
-/-- **THEOREM**. The logarithm of a natural number is an integer combination of the logarithms of
-its prime factors. -/
+/-- The logarithm of a positive natural number is an integer combination of the logarithms
+of its prime factors. -/
 theorem log_nat_eq_combination {n : ℕ} (hn : n ≠ 0) :
     Real.log (n : ℝ) =
       Finsupp.linearCombination ℤ (fun p : ℕ => Real.log (p : ℝ)) (expVec (n : ℚ)) := by
@@ -109,8 +109,8 @@ theorem log_nat_eq_combination {n : ℕ} (hn : n ≠ 0) :
   rw [Real.log_pow, Algebra.smul_def]
   rfl
 
-/-- **THEOREM**. Taking the logarithm turns an integer power product of the rates into the same
-integer combination of the logs. -/
+/-- For a finite family of positive natural numbers, taking the logarithm turns an integer
+power product into the corresponding integer combination of logarithms. -/
 theorem log_prod_zpow [Fintype ι] {n : ι → ℕ} (hn : ∀ i, n i ≠ 0) (k : ι → ℤ) :
     Real.log ((∏ i, (n i : ℚ) ^ k i : ℚ) : ℝ) = ∑ i, k i • Real.log (n i : ℝ) := by
   have hnz : ∀ i, ((n i : ℚ) : ℝ) ≠ 0 := fun i => by exact_mod_cast hn i
@@ -121,7 +121,8 @@ theorem log_prod_zpow [Fintype ι] {n : ι → ℕ} (hn : ∀ i, n i ≠ 0) (k :
   push_cast
   rfl
 
-/-- **THEOREM**. A vanishing integer combination of the logs makes the power product `1`. -/
+/-- For a finite family of positive natural numbers, a vanishing integer combination of the
+logarithms makes the corresponding power product `1`. -/
 theorem prod_zpow_eq_one_of_sum_log_eq_zero [Fintype ι] {n : ι → ℕ} (hn : ∀ i, n i ≠ 0)
     {k : ι → ℤ} (hk : ∑ i, k i • Real.log (n i : ℝ) = 0) : ∏ i, (n i : ℚ) ^ k i = 1 := by
   have hpos : (0 : ℝ) < ((∏ i, (n i : ℚ) ^ k i : ℚ) : ℝ) := by
@@ -131,8 +132,8 @@ theorem prod_zpow_eq_one_of_sum_log_eq_zero [Fintype ι] {n : ι → ℕ} (hn : 
     rw [← Real.exp_log hpos, log_prod_zpow hn k, hk, Real.exp_zero]
   exact_mod_cast h1
 
-/-- **THEOREM**. A family of integers is non-colliding exactly when no nonzero integer vector
-annihilates the rates. -/
+/-- A finite family of natural numbers is non-colliding exactly when the only integer
+combination of its logarithms equal to zero has all coefficients zero. -/
 theorem noncolliding_iff_no_integer_lock [Fintype ι] {n : ι → ℕ} :
     Noncolliding n ↔ ∀ k : ι → ℤ, ∑ i, k i • Real.log (n i : ℝ) = 0 → k = 0 := by
   rw [Noncolliding, ← LinearIndependent.iff_fractionRing ℤ ℚ,
@@ -167,8 +168,8 @@ private theorem sum_smul_expVecQ [Fintype ι] (n : ι → ℕ) (k : ι → ℤ) 
       simp
   exact hmap Finset.univ
 
-/-- **THEOREM**. The exponent vectors are independent over `ℤ` exactly when their rational
-readings `expVecQ` are independent over `ℚ`. -/
+/-- For a finite family of natural numbers, the exponent vectors are independent over `ℤ`
+exactly when their rational images `expVecQ` are independent over `ℚ`. -/
 theorem expVec_independent_iff_expVecQ_independent [Fintype ι] (n : ι → ℕ) :
     LinearIndependent ℤ (fun i => expVec (n i : ℚ)) ↔
       LinearIndependent ℚ (fun i => expVecQ (n i : ℚ)) := by
@@ -184,8 +185,8 @@ theorem expVec_independent_iff_expVecQ_independent [Fintype ι] (n : ι → ℕ)
   · intro h k
     exact ⟨fun hf => (h k).mp (by rw [hf]; simp), fun hk => by rw [hk]; simp⟩
 
-/-- **THEOREM**. A family of integers at least `2` is non-colliding if and only if no nonzero
-integer vector makes a power product of the rates equal to `1`. -/
+/-- A finite family of integers at least `2` is non-colliding if and only if no nonzero
+integer exponent vector makes the power product equal to `1`. -/
 theorem noncolliding_iff_prod_zpow_eq_one [Fintype ι] {n : ι → ℕ}
     (hn : ∀ i, 2 ≤ n i) :
     Noncolliding n ↔ ∀ k : ι → ℤ, ∏ i, (n i : ℚ) ^ k i = 1 → k = 0 := by
@@ -198,9 +199,8 @@ theorem noncolliding_iff_prod_zpow_eq_one [Fintype ι] {n : ι → ℕ}
     simp
   · exact fun h k hk => h k (prod_zpow_eq_one_of_sum_log_eq_zero hnz hk)
 
-/-- **THEOREM**. A family of integers at least `2` is non-colliding if and only if the exponent
-vectors are `ℤ`-linearly independent: the clocks are multiplicatively independent exactly when
-their prime exponents are. -/
+/-- A finite family of integers at least `2` is non-colliding if and only if its prime
+exponent vectors are linearly independent over `ℤ`. -/
 theorem noncolliding_iff_multiplicatively_independent [Fintype ι] {n : ι → ℕ} (hn : ∀ i, 2 ≤ n i) :
     Noncolliding n ↔ LinearIndependent ℤ (fun i => expVec (n i : ℚ)) := by
   have hpos : ∀ i, 0 < (n i : ℚ) := fun i => Nat.cast_pos.mpr (by have := hn i; omega)
@@ -213,14 +213,14 @@ theorem noncolliding_iff_multiplicatively_independent [Fintype ι] {n : ι → �
   · intro h k hk
     exact (h k).mp ((prod_zpow_eq_one_iff hpos k).mp hk)
 
-/-- **THEOREM**. A family of integers at least `2` is non-colliding if and only if the exponent
-vectors are `ℤ`-linearly independent. -/
+/-- A finite family of integers at least `2` is non-colliding if and only if its exponent
+vectors are linearly independent over `ℤ`. -/
 theorem noncolliding_iff_expVec_independent [Fintype ι] {n : ι → ℕ} (hn : ∀ i, 2 ≤ n i) :
     Noncolliding n ↔ LinearIndependent ℤ (fun i => expVec (n i : ℚ)) :=
   noncolliding_iff_multiplicatively_independent hn
 
-/-- **THEOREM**. A family of integers at least `2` is non-colliding if and only if the rational
-readings of the exponent vectors are `ℚ`-linearly independent. -/
+/-- A finite family of integers at least `2` is non-colliding if and only if the rational
+images of its exponent vectors are linearly independent over `ℚ`. -/
 theorem noncolliding_iff_expVecQ_independent [Fintype ι] {n : ι → ℕ} (hn : ∀ i, 2 ≤ n i) :
     Noncolliding n ↔ LinearIndependent ℚ (fun i => expVecQ (n i : ℚ)) :=
   (noncolliding_iff_multiplicatively_independent hn).trans
@@ -384,8 +384,8 @@ def MaximalIn (N : ℕ) (n : ι → ℕ) : Prop :=
   ∀ m, 2 ≤ m → m ≤ N →
     ¬ Noncolliding (fun x : Option ι => match x with | none => m | some i => n i)
 
-/-- **THEOREM**. If adjoining an integer to a non-colliding family makes it collide, the log of
-that integer lies in the family's span. -/
+/-- If adjoining an integer to a finite non-colliding family makes it collide, the log of
+that integer lies in the rational span of the family's logarithms. -/
 theorem log_mem_span_of_adjoin_collides [Fintype ι] {n : ι → ℕ} (h : Noncolliding n) {m : ℕ}
     (hdep : ¬ Noncolliding (fun x : Option ι => match x with | none => m | some i => n i)) :
     Real.log (m : ℝ) ∈ span ℚ (Set.range fun i => Real.log (n i : ℝ)) := by
@@ -412,8 +412,8 @@ theorem log_mem_span_of_adjoin_collides [Fintype ι] {n : ι → ℕ} (h : Nonco
   rw [hsm]
   exact smul_mem _ _ hmem
 
-/-- **THEOREM**. A non-colliding family maximal inside `2, …, N` spans every integer clock log
-up to `N`. -/
+/-- For a finite non-colliding family satisfying `MaximalIn N n`, the rational span of its
+logarithms contains every `log m` with `2 ≤ m ≤ N`. -/
 theorem span_integer_logs_le_maximalIn [Fintype ι] {n : ι → ℕ} (h : Noncolliding n)
     (hmax : MaximalIn N n) :
     span ℚ (Set.range fun m : (integerClocks N : Finset ℕ) => Real.log (m : ℝ)) ≤
@@ -429,7 +429,7 @@ theorem span_integer_logs_le_maximalIn [Fintype ι] {n : ι → ℕ} (h : Noncol
     exact subset_span ⟨i, rfl⟩
   · exact log_mem_span_of_adjoin_collides h (hmax (m : ℕ) hm2 hmN)
 
-/-- **THEOREM**. A non-colliding family maximal inside `2, …, N` has at least `π(N)` members. -/
+/-- A finite non-colliding family satisfying `MaximalIn N n` has at least `π(N)` members. -/
 theorem maximalIn_card_ge [Fintype ι] {n : ι → ℕ} (h : Noncolliding n) (hmax : MaximalIn N n) :
     Nat.primeCounting N ≤ Fintype.card ι := by
   have hle := span_integer_logs_le_maximalIn (N := N) h hmax
@@ -440,14 +440,14 @@ theorem maximalIn_card_ge [Fintype ι] {n : ι → ℕ} (h : Noncolliding n) (hm
     ← finrank_span_eq_card (show LinearIndependent ℚ (fun i => Real.log (n i : ℝ)) from h)]
   exact finrank_mono hle
 
-/-- **THEOREM**. A non-colliding family from `2, …, N` that cannot be enlarged has exactly
+/-- A finite non-colliding family in `[2,N]` satisfying `MaximalIn N n` has exactly
 `π(N)` members. -/
 theorem maximalIn_card_eq [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i ≤ N) (h : Noncolliding n)
     (hmax : MaximalIn N n) : Fintype.card ι = Nat.primeCounting N :=
   le_antisymm (noncolliding_card_le_aux hN h) (maximalIn_card_ge h hmax)
 
-/-- **THEOREM**. A non-colliding family maximal inside `2, …, N`, with every member at most `N`,
-spans the same logs as the primes up to `N`. -/
+/-- A finite non-colliding family in `[2,N]` satisfying `MaximalIn N n` has the same rational
+log span as the primes up to `N`. -/
 theorem maximalIn_spans_primes [Fintype ι] {n : ι → ℕ} (hN : ∀ i, n i ≤ N) (h : Noncolliding n)
     (hmax : MaximalIn N n) :
     span ℚ (Set.range fun i => Real.log (n i : ℝ)) =
@@ -522,8 +522,8 @@ private theorem prime_of_mem_noncolliding_closed_aux [Fintype ι] {n : ι → �
   simp only [hc, ↓reduceIte] at hi0
   omega
 
-/-- A finite non-colliding family of integers at least two, closed under taking factors at
-least two, consists of primes. -/
+/-- Let `n` be a finite, injective, non-colliding family with `2 ≤ n i` for every `i`.
+If it is closed under taking factors at least two, every member is prime. -/
 theorem prime_of_mem_noncolliding_closed [Fintype ι] {n : ι → ℕ} (hinj : Function.Injective n)
     (h2 : ∀ i, 2 ≤ n i) (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (i : ι) :
     (n i).Prime := by
@@ -554,8 +554,8 @@ private theorem primes_unique_closed_family_aux [Fintype ι] {n : ι → ℕ}
   simp only [Set.mem_range, ← Finset.eq_of_subset_of_card_le hsub hle, Finset.mem_image,
     Finset.mem_univ, true_and, Finset.mem_coe]
 
-/-- If a finite non-colliding family in `[2,N]` is closed under taking factors at least two
-and has `π(N)` members, its range is exactly the set of primes at most `N`. -/
+/-- If a finite, injective, non-colliding family in `[2,N]` is closed under taking factors
+at least two and has `π(N)` members, its range is exactly the set of primes at most `N`. -/
 theorem primes_unique_closed_family [Fintype ι] {n : ι → ℕ} (hinj : Function.Injective n)
     (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (hN : ∀ i, n i ≤ N)
     (hcard : Fintype.card ι = Nat.primeCounting N) :
@@ -569,9 +569,9 @@ private theorem maximalIn_eq_primes_aux [Fintype ι] {n : ι → ℕ}
     Set.range n = ((primeClocks N : Finset ℕ) : Set ℕ) :=
   primes_unique_closed_family_aux h hclosed hN (maximalIn_card_eq hN h hmax)
 
-/-- If a finite non-colliding family in `[2,N]` is closed under taking factors at least two
-and admits no independent extension from `[2,N]`, its range is exactly the set of primes at
-most `N`. -/
+/-- If a finite, injective, non-colliding family in `[2,N]` is closed under taking factors
+at least two and admits no independent extension from `[2,N]`, its range is exactly the set
+of primes at most `N`. -/
 theorem maximalIn_eq_primes [Fintype ι] {n : ι → ℕ} (hinj : Function.Injective n)
     (h : Noncolliding n) (hclosed : ClosedUnderFactors n) (hN : ∀ i, n i ≤ N)
     (hmax : MaximalIn N n) :

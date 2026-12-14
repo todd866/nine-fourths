@@ -414,13 +414,20 @@ theorem einsteinTrace_eq (m : Metric d) : einsteinTrace m = einsteinTensor m := 
   unfold einsteinTrace einsteinTensor
   rw [ricci_trace_eq, scalar_trace_eq]
 
-/-- At a normal point, the divergence of `einsteinTrace` vanishes via Stage 2's
-`einstein_divergence_zero_via_second_bianchi`. -/
+/-- Across the entire coordinate chart (with no `NormalAt` hypothesis), the divergence
+of `einsteinTrace` vanishes via `Geometry.einstein_divergence_zero_chart`. -/
+theorem einsteinTrace_divergence_zero (m : Metric d) (b : Fin d) :
+    divTensor m (einsteinTrace m) b = 0 := by
+  rw [einsteinTrace_eq]
+  exact einstein_divergence_zero_chart m b
+
+/-- At a normal point, the divergence of `einsteinTrace` vanishes via canonical
+`Geometry.einstein_divergence_zero`. -/
 theorem einsteinTrace_divergence_zero_normal {m : Metric d} {p : Vec d}
     (n : NormalAt m p) (b : Fin d) :
     ev p (divTensor m (einsteinTrace m) b) = 0 := by
   rw [einsteinTrace_eq]
-  exact einstein_divergence_zero_via_second_bianchi n b
+  exact einstein_divergence_zero n b
 
 end
 end Unification.Curvature
@@ -445,4 +452,5 @@ end Unification.Curvature
 #print axioms Unification.Curvature.ricciTrace_atPoint_symm
 #print axioms Unification.Curvature.scalarTrace_at_normal
 #print axioms Unification.Curvature.einsteinTrace_eq
+#print axioms Unification.Curvature.einsteinTrace_divergence_zero
 #print axioms Unification.Curvature.einsteinTrace_divergence_zero_normal
