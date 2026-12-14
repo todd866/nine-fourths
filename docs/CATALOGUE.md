@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **670 files**, **16,729 theorems and lemmas**, **377,690 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **671 files**, **16,736 theorems and lemmas**, **377,825 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -13,7 +13,7 @@ Generated from module docstrings across `lean/`: **670 files**, **16,729 theorem
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 556 theorems/lemmas
-- [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
+- [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 98 files, 2,271 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 6 files, 30 theorems/lemmas
 - [Spacetime bridge (`lean/spacetime-bridge`)](#spacetime-bridge-leanspacetime-bridge) — 6 files, 55 theorems/lemmas
@@ -609,7 +609,7 @@ Root import files, central audit, and metadata scripts. (47 files, 556 theorems/
 
 ## BioSystems companion (`lean/pulse`)
 
-Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscript. (97 files, 2,264 theorems/lemmas, 48,115 lines.)
+Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscript. (98 files, 2,271 theorems/lemmas, 48,250 lines.)
 
 - [`Audit.lean`](../lean/pulse/Audit.lean) — Paper 144 proof bundle and axiom audit
 - [`Pulse.lean`](../lean/pulse/Pulse.lean) — Root import module.
@@ -657,6 +657,7 @@ Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscr
 - [`Unification/Physlib/Lorentz.lean`](../lean/pulse/Unification/Physlib/Lorentz.lean) (13 theorems) — Port of Physlib's Minkowski matrix, Lorentz group and coordinate boosts — Provenance (ported, minimal): * `Physlib/Relativity/MinkowskiMatrix.lean` — `minkowskiMatrix`, `minkowskiMatrix.as_diagonal`...
 - [`Unification/Physlib/QuantumInfo.lean`](../lean/pulse/Unification/Physlib/QuantumInfo.lean) (16 theorems) — Port of QuantumInfo's Hermitian matrices, mixed states, POVMs and entropies — Provenance (ported, minimal): * `QuantumInfo/ForMathlib/HermitianMat/Basic.lean` — `HermitianMat`, `HermitianMat.mat`...
 - [`Unification/Pinching.lean`](../lean/pulse/Unification/Pinching.lean) (7 theorems) — Pinching by a finite partition — A block labelling `b` specifies the diagonal projections in the Lüders update with the outcome ignored.
+- [`Unification/PredictiveLift.lean`](../lean/pulse/Unification/PredictiveLift.lean) (7 theorems) — When can a finite record predict all future readings? — A finite lift here means finitely many record classes. The underlying state space can be arbitrary.
 - [`Unification/PrimeClockGap.lean`](../lean/pulse/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
 - [`Unification/PrimeGasControl.lean`](../lean/pulse/Unification/PrimeGasControl.lean) (23 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
 - [`Unification/PrimePhaseCycles.lean`](../lean/pulse/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
@@ -666,7 +667,7 @@ Self-contained Lean 4.36.0 / Mathlib project accompanying the BioSystems manuscr
 - [`Unification/PrimonGas.lean`](../lean/pulse/Unification/PrimonGas.lean) (11 theorems) — The primon gas — A bosonic state assigns finitely supported occupations to the prime modes, each with energy `log p` per quantum. Its time phase factors into one phase per occupied mode.
 - [`Unification/PulseCycle.lean`](../lean/pulse/Unification/PulseCycle.lean) (25 theorems) — The three beats of a pulse — Multiply forms the path products, compress sums over the shared index, and resync reads the compressed record together with its neighbourhood.
 - [`Unification/PulseDynamics.lean`](../lean/pulse/Unification/PulseDynamics.lean) (27 theorems) — Pulse dynamics beyond collision shape — `Pulse.SameShape` compares the fibres of a single record map. It says nothing about the evolution within those fibres.
-- [`Unification/PulseExtensions.lean`](../lean/pulse/Unification/PulseExtensions.lean) — Pulse dynamics and path-product geometry extension — This aggregate import root is included by `Pulse.lean` and `Audit.lean`. Build this module by name to check all three extensions.
+- [`Unification/PulseExtensions.lean`](../lean/pulse/Unification/PulseExtensions.lean) — Pulse dynamics and path-product geometry extension — This aggregate import root is included by `Pulse.lean` and `Audit.lean`. Build this module by name to check all four extensions.
 - [`Unification/PulseInstances.lean`](../lean/pulse/Unification/PulseInstances.lean) (7 theorems) — Instances of the dimensional pulse — Each instance names the state and the readout in an existing theorem. The clock bound uses the assumed entropy floor per tick.
 - [`Unification/PulseSectors.lean`](../lean/pulse/Unification/PulseSectors.lean) (46 theorems) — Pulse-relative laws, incompatible fixed sectors, shared geometry channels, and mobile feedback — This module builds on `Unification.FixedSector` to formalize item 7 of the pulse ontology spine: laws are fixed...
 - [`Unification/Quantum/Dynamics.lean`](../lean/pulse/Unification/Quantum/Dynamics.lean) (20 theorems) — Finite torus quantisation and matrix dynamics — We use the finite clock and cyclic shift of the Zeitlin torus as the chosen model. Their matrix entries determine the commutator.
