@@ -2,6 +2,7 @@ import Unification.StatAudit.Basic
 import Unification.StatAudit.Parity
 import Unification.StatAudit.GroupMean
 import Unification.StatAudit.Snapshot
+import Unification.StatAudit.LinearFit
 
 /-!
 # Statistics audit
