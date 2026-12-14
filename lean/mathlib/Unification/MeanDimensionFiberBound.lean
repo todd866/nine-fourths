@@ -3664,10 +3664,10 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     have hd2 : dist z₂ ((suspensionFlow T).act s₂ z₂) < dF / 3 :=
       lt_of_lt_of_le (hσ₀_mod s₂ (lt_of_le_of_lt (abs_le.mpr hs₂) hσ_lt_σ₀) z₂)
         ((min_le_left _ _).trans (min_le_left _ _))
-    rw [← hEq, dist_comm] at hd2
+    rw [hEq, dist_comm] at hd2
     have htri := dist_triangle z₁ ((suspensionFlow T).act s₁ z₁) z₂
     have hsep := hdF_le p j F₁ hF₁ F₂ hF₂ hne z₁ hz₁ z₂ hz₂
-    linarith only [hd1, hd2, htri, hsep]
+    linarith only [hd1, hd2, htri, hsep, hdF_pos]
   have hF_thick_diam : ∀ p j, ∀ F ∈ Ffam p j, ∀ t ∈ Set.Icc (-1 : ℝ) ((q : ℝ) + 2),
       Metric.diam ((suspensionFlow T).act t '' flowThickening (suspensionFlow T) σ F) < ε ∧
       Metric.diam (fstarBar '' ((suspensionFlow T).act t '' flowThickening (suspensionFlow T) σ F)) < δ / 50 := by
@@ -3706,7 +3706,7 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
             ((suspensionFlow T).act t z₂) ((suspensionFlow T).act s₂ ((suspensionFlow T).act t z₂)),
             dist_triangle ((suspensionFlow T).act s₁ ((suspensionFlow T).act t z₁))
             ((suspensionFlow T).act t z₁) ((suspensionFlow T).act t z₂)]
-        rw [dist_comm ((suspensionFlow T).act s₁ _) _] at htri
+        rw [dist_comm] at hd1
         linarith only [hd1, hd2, hd12, htri]
       linarith only [hle, hε_pos]
     · have hle : Metric.diam (fstarBar '' ((suspensionFlow T).act t '' flowThickening (suspensionFlow T) σ F)) ≤
@@ -3733,7 +3733,7 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
             (fstarBar ((suspensionFlow T).act t z₂)) (fstarBar ((suspensionFlow T).act s₂ ((suspensionFlow T).act t z₂))),
             dist_triangle (fstarBar ((suspensionFlow T).act s₁ ((suspensionFlow T).act t z₁)))
             (fstarBar ((suspensionFlow T).act t z₁)) (fstarBar ((suspensionFlow T).act t z₂))]
-        rw [dist_comm (fstarBar ((suspensionFlow T).act s₁ _)) _] at htri
+        rw [dist_comm] at hd1
         linarith only [hd1, hd2, hd12, htri]
       linarith only [hle, hδ_pos]
   -- Instantiate Section 5 ordinary pieces and Lemma 5.1 gap cover!
@@ -3856,6 +3856,7 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     intro b
     refine exists_openCover_diam_preimage_lt hπΛ_cont hπΛ_surj
       ((UnitSuspension.continuous_zeroSection T).comp (T ^ (b.val : ℤ)).continuous) hε_pos fun p => ?_
+    change Metric.diam ((fun x => UnitSuspension.zeroSection T ((T ^ (b.val : ℤ)) x)) '' (πΛ ⁻¹' {p})) < ε
     have hle : Metric.diam ((fun x => UnitSuspension.zeroSection T ((T ^ (b.val : ℤ)) x)) '' (πΛ ⁻¹' {p})) ≤ ε / 16 := by
       refine Metric.diam_le_of_forall_dist_le (by positivity) ?_
       rintro _ ⟨x₁, hx₁, rfl⟩ _ ⟨x₂, hx₂, rfl⟩
@@ -3868,6 +3869,7 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     intro b
     refine exists_openCover_diam_preimage_lt hπΛ_cont hπΛ_surj
       (hfstarRaw_cont.comp (T ^ (b.val : ℤ)).continuous) (by positivity) fun p => ?_
+    change Metric.diam ((fun x => fstarRaw ((T ^ (b.val : ℤ)) x)) '' (πΛ ⁻¹' {p})) < δ / 50
     have hle : Metric.diam ((fun x => fstarRaw ((T ^ (b.val : ℤ)) x)) '' (πΛ ⁻¹' {p})) ≤ 0 := by
       refine Metric.diam_le_of_forall_dist_le le_rfl ?_
       rintro _ ⟨x₁, hx₁, rfl⟩ _ ⟨x₂, hx₂, rfl⟩
@@ -3875,6 +3877,7 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
         hπΛ_w (hx₁.trans hx₂.symm) (b.val : ℤ) (by omega) (by omega)
       have hfEq : fstarRaw ((T ^ (b.val : ℤ)) x₁) = fstarRaw ((T ^ (b.val : ℤ)) x₂) :=
         hfstarRaw_eq _ _ hwEq
+      dsimp only
       rw [hfEq, dist_self]
     linarith
   obtain ⟨Uξ, hUξ_cov, hUξ_diam⟩ := exists_openCover_diam_preimage_lt hπΛ_cont hπΛ_surj hξ_cont hγ_pos fun p => by
@@ -3953,7 +3956,8 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     obtain ⟨uΛ, huΛ, hC0u⟩ := hCC_ref (eQd (i, j)) C0 hC0
     let k : Fin Ktot := ⟨2 * (Q + 1), by dsimp [Ktot]; omega⟩
     obtain ⟨uξ, huξ, huΛξ⟩ := hUΛ_ref k uΛ huΛ
-    have hall_k : allCov k = Uξ := by dsimp [allCov, k]; rw [dif_neg (by omega), dif_neg (by omega), dif_pos rfl]
+    have hall_k : allCov k = Uξ := by
+      dsimp only [allCov, k]; split_ifs <;> first | rfl | omega
     rw [hall_k] at huξ
     have hbd : Bornology.IsBounded (ξ '' (πΛ ⁻¹' uξ)) :=
       (isCompact_univ.image hξ_cont).isBounded.subset (Set.image_mono (Set.subset_univ _))
@@ -3965,8 +3969,12 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     let k : Fin Ktot := ⟨2 * (Q + 1) + 1 + i.val, by dsimp [Ktot]; omega⟩
     obtain ⟨ug, hug, huΛg⟩ := hUΛ_ref k uΛ huΛ
     have hall_k : allCov k = Ug i := by
-      dsimp [allCov, k]; rw [dif_neg (by omega), dif_neg (by omega), dif_neg (by omega)]
-      congr 1; exact Fin.ext (by omega)
+      dsimp only [allCov, k]
+      split_ifs
+      · omega
+      · omega
+      · omega
+      · congr 1; exact Fin.ext (by dsimp only; omega)
     rw [hall_k] at hug
     obtain ⟨G, hG, hsub⟩ := hUg_sub i ug hug
     exact ⟨G, hG, (Set.image_mono (Set.preimage_mono (hC0u.trans huΛg))).trans hsub⟩
@@ -3977,7 +3985,8 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     obtain ⟨uΛ, huΛ, hC0u⟩ := hCC_ref (eQd (i, j)) C0 hC0
     let k : Fin Ktot := ⟨b.val, by dsimp [Ktot]; omega⟩
     obtain ⟨uz, huz, huΛz⟩ := hUΛ_ref k uΛ huΛ
-    have hall_k : allCov k = Uz b := by dsimp [allCov, k]; rw [dif_pos b.isLt]
+    have hall_k : allCov k = Uz b := by
+      dsimp only [allCov, k]; split_ifs <;> first | rfl | omega
     rw [hall_k] at huz
     have hbd : Bornology.IsBounded ((fun x => UnitSuspension.zeroSection T ((T ^ (b.val : ℤ)) x)) '' (πΛ ⁻¹' uz)) :=
       isCompact_univ.isBounded.subset (Set.subset_univ _)
@@ -3994,8 +4003,12 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
     let k : Fin Ktot := ⟨Q + 1 + b.val, by dsimp [Ktot]; omega⟩
     obtain ⟨uf, huf, huΛf⟩ := hUΛ_ref k uΛ huΛ
     have hall_k : allCov k = Uf b := by
-      dsimp [allCov, k]; rw [dif_neg (by omega), dif_pos (by omega)]
-      congr 1; exact Fin.ext (by omega)
+      dsimp only [allCov, k]
+      split_ifs
+      · omega
+      · congr 1; exact Fin.ext (by dsimp only; omega)
+      · omega
+      · omega
     rw [hall_k] at huf
     have hbd : Bornology.IsBounded ((fun x => fstarRaw ((T ^ (b.val : ℤ)) x)) '' (πΛ ⁻¹' uf)) :=
       (isCompact_univ.image (hfstarRaw_cont.comp (T ^ (b.val : ℤ)).continuous)).isBounded.subset
@@ -4033,15 +4046,18 @@ theorem exists_approx_no_separated_fiber_tuple {X : Type*} [MetricSpace X] [Comp
         have hJall_mem : J ∈ Jall := hJfam_union ▸ Finset.mem_biUnion.mpr ⟨p, Finset.mem_univ p, hJ⟩
         obtain ⟨t₀, ht₀⟩ := (hJall_props J hJall_mem).1.nonempty
         have ht₀_Icc : t₀ ∈ Set.Icc (-1 : ℝ) ((q : ℝ) + 2) := by
-          have h1 := (hJall_props J hJall_mem).2.1 ht₀; constructor <;> linarith
+          have h1 := (hJall_props J hJall_mem).2.1 ht₀
+          exact ⟨by linarith [h1.1], by linarith [h1.2]⟩
         have hdiam_bar := (hF_thick_diam p j F hF t₀ ht₀_Icc).2
         have hbd : Bornology.IsBounded (fstarBar '' ((suspensionFlow T).act t₀ '' flowThickening (suspensionFlow T) σ F)) :=
           (isCompact_univ.image hfstarBar_cont).isBounded.subset (Set.image_mono (Set.subset_univ _))
         refine lt_of_le_of_lt (Metric.diam_le_of_forall_dist_le Metric.diam_nonneg ?_) hdiam_bar
         rintro _ ⟨x₁, hx₁, rfl⟩ _ ⟨x₂, hx₂, rfl⟩
-        have h1 : dist (fstarRaw x₁ j) (fstarRaw x₂ j) ≤ dist (fstarRaw x₁) (fstarRaw x₂) :=
-          dist_le_pi_dist _ _ j
-        rw [← linInterp_zeroSection T fstarRaw x₁, ← linInterp_zeroSection T fstarRaw x₂] at h1
+        have h1 : dist (fstarRaw x₁ j) (fstarRaw x₂ j) ≤
+            dist (fstarBar (UnitSuspension.zeroSection T x₁))
+              (fstarBar (UnitSuspension.zeroSection T x₂)) := by
+          simpa only [fstarBar, linInterp_zeroSection] using
+            dist_le_pi_dist (fstarRaw x₁) (fstarRaw x₂) j
         exact h1.trans (Metric.dist_le_diam_of_mem hbd
           ⟨_, hD_thick j p F J I hF hJ hI t₀ ht₀ x₁ hx₁, rfl⟩
           ⟨_, hD_thick j p F J I hF hJ hI t₀ ht₀ x₂ hx₂, rfl⟩)
