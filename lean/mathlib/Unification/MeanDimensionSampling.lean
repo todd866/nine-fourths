@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.Real.Irrational
 import Unification.MeanDimensionFiberBound
+import Unification.RecordMultiplicity
 
 /-!
 # Sampling characterization, countable union theorem, and record regimes for mean dimension
@@ -831,14 +832,8 @@ theorem dense_isGδ_orbitRecord_injective {X : Type*} [MetricSpace X] [CompactSp
   have hmdim_lt_d : mdim (T : X → X) < (d : ℝ≥0∞) := by
     rw [← ENNReal.ofReal_toReal hmdim_ne_top, ← ENNReal.ofReal_natCast]
     exact (ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr hk_lt_d
-  have hfloor_eq_one : Nat.floor ((d : ℝ) / ((d : ℝ) - k)) = 1 := by
-    have hdk_pos : 0 < (d : ℝ) - k := sub_pos.mpr hk_lt_d
-    have hge1 : (1 : ℝ) ≤ (d : ℝ) / ((d : ℝ) - k) := (one_le_div hdk_pos).mpr (by linarith)
-    have hlt2 : (d : ℝ) / ((d : ℝ) - k) < 2 := (div_lt_iff₀ hdk_pos).mpr (by linarith)
-    have h1 : 1 ≤ Nat.floor ((d : ℝ) / ((d : ℝ) - k)) := Nat.le_floor hge1
-    have h2 : Nat.floor ((d : ℝ) / ((d : ℝ) - k)) < 2 :=
-      (Nat.floor_lt (by linarith)).mpr (by norm_num; exact hlt2)
-    omega
+  have hfloor_eq_one : Nat.floor ((d : ℝ) / ((d : ℝ) - k)) = 1 :=
+    (RecordMultiplicity.multiplicityBound_eq_one_iff hk_nn hk_lt_d).mpr h2k_lt_d
   have hA := dense_isGδ_orbitRecord_fiber_le T hmark hmdim_lt_d hsum
   have hEq : S = {f : C(X, Fin d → unitInterval) |
       ∀ z : CubeShift d, (orbitRecord T f ⁻¹' {z}).encard ≤

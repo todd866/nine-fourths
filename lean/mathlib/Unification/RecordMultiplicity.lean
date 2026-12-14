@@ -33,18 +33,14 @@ along a suspension flow), the channel count separates **three regimes**:
 3. **Above twice the rate (`d > 2k`):** `⌊d / (d - k)⌋ = 1`, so a generic record is one-to-one —
    a faithful record of the state.
 
-Mean dimension is not formalized in Mathlib. Accordingly, items 3 and 4 below
-(`GenericRecordMultiplicity` and `CriticalRegistrationRate`) are **named premises** taken from the
-cited mathematics, not proved here. Everything else — the arithmetic of `multiplicityBound`, the
-three-regime characterizations, the ratio bounds on `k / d`, monotonicity in channel count and
-rate, unboundedness near the threshold, and every consequence derived from those two premises
-(injectivity for `2k < d`, collision-class bounds via `CodesFromCollisions.collisionKernel`, the
-finite state-count inequality, and uniqueness of the critical registration rate) — is proved here
-from standard foundations.
+The two structures below are hypotheses for abstract records. For continuous
+orbit observations, `Spine.annotated_record_bound` derives `GenericRecordMultiplicity`
+on a dense Gδ family under the marker property and `CountableClosedSumDim`.
+The conclusion survives adding a finite string. The separate real-rate
+`CriticalRegistrationRate` contract quantifies over all real sampling rates.
 
-**THESIS.** The middle regime `k < d ≤ 2k` is the regime in which codes form: distinct states
-share a record — producing nontrivial equivalence classes rather than a faithful copy — while at
-most boundedly many states (`⌊d / (d - k)⌋`) can collide inside any class.
+**Thesis.** The middle regime allows nontrivial collision classes. An upper
+bound of two or more does not imply a collision or the formation of a code.
 
 **Scope.** The rate `k` in the cited mathematics is zero for every system of finite dimension or
 finite entropy, where one channel generically gives a faithful record. A positive rate describes a

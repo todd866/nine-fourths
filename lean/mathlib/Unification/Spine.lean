@@ -1,3 +1,5 @@
+import Unification.BitFromIt.DimensionLadder
+import Unification.MeanDimensionSampling
 import Unification.PhaseSlipClock
 import Unification.Physlib.NewtonianGravity
 import Unification.GravityRecord
@@ -870,6 +872,55 @@ theorem full_record_dense_tail (a : ℝ) :
   rw [h]
   exact dense_primeFlow_tail a
 
+section
+open scoped ENNReal
+open MeanDimension MeanDimensionMaps MeanDimensionFlow MeanDimensionCoords
+open BitFromIt.DimensionLadder RecordMultiplicity
+
+/-- Below the rate, even an arbitrary finite string attached to the entire
+two-sided record leaves an uncountable class. No bound on string length
+and no continuity of the annotation are needed. -/
+theorem finite_trace_cannot_repair {X : Type} [MetricSpace X] [CompactSpace X]
+    (T : X ≃ₜ X) {d : ℕ} (hgt : (d : ℝ≥0∞) < mdim (T : X → X))
+    (f : C(X, Fin d → unitInterval)) (k : ℕ) (note : X → FiniteTrace k) :
+    ∃ z : CubeShift d, ∃ w : FiniteTrace k,
+      ¬ {x : X | orbitRecord T f x = z ∧ note x = w}.Countable := by
+  letI : Countable (FiniteTrace k) := countable_finiteTrace k
+  by_contra! h
+  apply not_countable_to_one_orbitRecord T hgt f.continuous
+  intro z
+  refine (Set.countable_iUnion (h z)).mono ?_
+  intro x hx
+  exact Set.mem_iUnion.mpr ⟨note x, hx, rfl⟩
+
+/-- Above the rate, one dense Gδ family works for every extra annotation.
+The generic fibre theorem supplies the code library's multiplicity premise.
+Its bound is an upper bound and need not be attained. -/
+theorem annotated_record_bound {X : Type} [MetricSpace X] [CompactSpace X]
+    (T : X ≃ₜ X) (hmark : HasMarkerProperty T) {d : ℕ}
+    (hlt : mdim (T : X → X) < (d : ℝ≥0∞)) (hsum : CountableClosedSumDim.{0}) :
+    ∃ S : Set C(X, Fin d → unitInterval), Dense S ∧ IsGδ S ∧
+      ∀ f ∈ S, ∀ (k : ℕ) (note : X → FiniteTrace k),
+        GenericRecordMultiplicity (fun x => (orbitRecord T f x, note x))
+          (d : ℝ) (mdim (T : X → X)).toReal := by
+  have h := (MeanDimensionSampling.record_regimes T hmark hsum d).2.1 hlt
+  let S : Set C(X, Fin d → unitInterval) := {f | ∀ z : CubeShift d,
+    (orbitRecord T f ⁻¹' {z}).Finite ∧ (orbitRecord T f ⁻¹' {z}).ncard ≤
+      multiplicityBound (d : ℝ) (mdim (T : X → X)).toReal}
+  refine ⟨S, h.1, h.2, ?_⟩
+  intro f hf k note
+  have hrate : (mdim (T : X → X)).toReal < (d : ℝ) := by
+    have hn := ne_of_lt (hlt.trans_le le_top)
+    simpa using (ENNReal.toReal_lt_toReal hn (ENNReal.natCast_ne_top d)).mpr hlt
+  have sub (z : CubeShift d × FiniteTrace k) :
+      (fun x => (orbitRecord T f x, note x)) ⁻¹' {z} ⊆ orbitRecord T f ⁻¹' {z.1} := by
+    intro x hx
+    exact congrArg Prod.fst (show (orbitRecord T f x, note x) = z from hx)
+  exact ⟨ENNReal.toReal_nonneg, hrate, fun z => (hf z.1).1.subset (sub z),
+    fun z => (Set.ncard_le_ncard (sub z) (hf z.1).1).trans (hf z.1).2⟩
+
+end
+
 open PhaseSlipClock TimeRecordWeights in
 /-- A full forward Adler turn sets a deadline for an orthogonal two-level
 write. The branch energies are Newtonian rest energies at two separations.
@@ -1063,6 +1114,8 @@ def MobileSectorClause : Prop :=
   (type_of% (@receiver_code_event)) ∧
   (type_of% (@echo_overlap_gap)) ∧
   (type_of% full_record_dense_tail) ∧
+  (type_of% (@finite_trace_cannot_repair)) ∧
+  (type_of% (@annotated_record_bound)) ∧
   (type_of% (@prime_slip_write_window)) ∧
   (type_of% (@phase_ess_stationary)) ∧
   (type_of% (@phase_pair_synchronous)) ∧
@@ -1447,7 +1500,8 @@ theorem emergent_spacetime (P : SpinePremises) :
       fun nontrivial => Premises.FW.no_self_record nontrivial,
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
       exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
-      @echo_overlap_gap, full_record_dense_tail, @prime_slip_write_window,
+      @echo_overlap_gap, full_record_dense_tail, @finite_trace_cannot_repair,
+      @annotated_record_bound, @prime_slip_write_window,
       @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
@@ -1963,6 +2017,8 @@ end Unification.Spine
 #print axioms Unification.Spine.page_area_cost
 #print axioms Unification.Spine.echo_overlap_gap
 #print axioms Unification.Spine.full_record_dense_tail
+#print axioms Unification.Spine.finite_trace_cannot_repair
+#print axioms Unification.Spine.annotated_record_bound
 #print axioms Unification.Spine.prime_slip_write_window
 #print axioms Unification.Spine.phase_descent_zero
 #print axioms Unification.Spine.phase_ess_stationary
