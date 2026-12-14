@@ -19,7 +19,14 @@ import Unification.Hinge
 This module packages four bridge results under shared hypotheses, including
 the two central hinge hypotheses (`Unification.Hinge.H1` and `Unification.Hinge.H2`) and the
 named standard physical principles (Einstein 1905, Clausius 1865 / Landauer 1961,
-Kolmogorov 1941, Jacobson 1995):
+Kolmogorov 1941, Jacobson 1995).
+
+**Canonical spine entry point:** For the single seven-item capstone theorem discharging
+`RecordPrice`, `PolyaReturns`, `OneInterface`, `StosszahlFromErasure`, `Unruh`, and `OmegaUpper`,
+see `Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`), which reuses this module's
+`idealBitCycle` and `horizonRegistrar` constructions.
+
+The four bridges packaged here are:
 
 1. **Bridge 1 (`bridge_one_no_clock_to_whole`)**:
    Gives the no-central-clock results, factorization of clock-shift invariants through

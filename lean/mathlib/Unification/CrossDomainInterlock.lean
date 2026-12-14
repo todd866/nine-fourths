@@ -18,6 +18,9 @@ interlock criteria `I1` (root-only hypotheses) or `I3` (a single emergent conclu
 composes the contributing domains), and are therefore demoted to `*_bundle` names (retaining
 deprecated aliases only for existing downstream callers and scripts).
 
+**Canonical spine entry point:** For the unified seven-item capstone theorem across the whole
+repository, see `Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`).
+
 For genuine single-conclusion cross-domain chains satisfying `I1–I3`, see:
 - `Unification.Interlock` (`cut_clock_interlock`), and
 - `Unification.InterlockChains` (`viscous_arrow_to_geometry`, `kac_viscous_arrow_to_geometry`,
