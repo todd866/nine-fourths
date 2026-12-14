@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **705 files**, **17,361 theorems and lemmas**, **399,616 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **706 files**, **17,363 theorems and lemmas**, **399,706 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 488 files, 13,202 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 489 files, 13,204 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (488 files, 13,202 theorems/lemmas, 304,982 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (489 files, 13,204 theorems/lemmas, 305,071 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -279,6 +279,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (49 theorems) — Static-offset spin echoes, single-qubit dephasing, and multiple-quantum coherence order — This module studies ideal static-offset refocusing, finite random phases, a qubit dephasing channel, and coherence...
 - [`MasonRecords.lean`](../lean/mathlib/Unification/MasonRecords.lean) (29 theorems) — Radical bounds — Radical degree has sharp exponent one for polynomial abc in characteristic zero. For each real `e ≤ 1`, no `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime integers with `a + b = c`.
 - [`MeanDimension.lean`](../lean/mathlib/Unification/MeanDimension.lean) (29 theorems) — Mean topological dimension of a compact dynamical system — Defines the mean topological dimension `mdim T : ℝ≥0∞` of a continuous self-map `T : X → X` on a compact metric space `X` via finite open covers and...
+- [`MeanDimensionBridge.lean`](../lean/mathlib/Unification/MeanDimensionBridge.lean) (2 theorems) — Mean dimension and channel bounds — The mean dimension and channel developments share one definition of mean dimension.
 - [`MeanDimensionCoords.lean`](../lean/mathlib/Unification/MeanDimensionCoords.lean) (46 theorems) — Finite orbit coordinates, low-dimensional suspension quotients, and image markers — Formalises Section 4 ("Finite coordinates and image markers") of "Mean dimension and finite-to-one maps" (2026):
 - [`MeanDimensionFamilies.lean`](../lean/mathlib/Unification/MeanDimensionFamilies.lean) (42 theorems) — Disclosed families, marker constructions, and flow separation — Formalises the auxiliary results of Section 2 and the separating/labeling machinery of Section 3 from "Mean dimension and finite-to-one maps"...
 - [`MeanDimensionFiberBound.lean`](../lean/mathlib/Unification/MeanDimensionFiberBound.lean) (27 theorems) — Sharp discrete fiber bound for generic observables of marker systems — Formalises Sections 5 and 6 ("Adapted families and the synchronized fiber estimates" and "The sharp discrete fiber bound") of "Mean...
@@ -592,7 +593,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,018 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,019 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

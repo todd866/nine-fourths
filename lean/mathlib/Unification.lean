@@ -184,6 +184,7 @@ import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
+import Unification.MeanDimensionBridge
 import Unification.MeanDimensionCoords
 import Unification.MeanDimensionFamilies
 import Unification.MeanDimensionFiberBound
