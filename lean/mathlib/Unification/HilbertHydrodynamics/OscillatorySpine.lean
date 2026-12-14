@@ -13,11 +13,15 @@ import Unification.HilbertHydrodynamics.PrimeSpine
 import Unification.HilbertHydrodynamics.ReflectingChain
 import Unification.HilbertHydrodynamics.ShadowReadout
 import Unification.HilbertHydrodynamics.TriadNetwork
+import Unification.PrimePulseSpine
 
 /-!
 # Oscillatory dynamics, Fourier records and a calibrated clock
 
-This is the common import for the Hilbert hydrodynamics modules.
+This entry connects Hilbert hydrodynamics to the record and exchange
+proofs. See PrimeTransport.Exchange.positive_requires_excursion for the
+two-port energy constraint and PrimeTransport.Exchange.sharp_error for
+the optimal noisy forecast conditional on an entire recorded past.
 The two results below compare the spatial cutoff in the detector model
 with the existing cubic storage protocol. That protocol counts all
 component slots including redundancy. It gives no lower bound on the

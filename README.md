@@ -65,6 +65,12 @@ phases. Its mean dimension is exactly the number of real channels per
 tick. The complete record determines the state, but even an exact past
 can leave a later reading anywhere between zero and one.
 
+[Two local oscillator pulses](docs/PRIME_EXCHANGE.md) produce that shift
+on a folded chain. A measurement during the second pulse determines
+the next reading. The proof gives the optimal error with noise and
+shows why the pair can conserve total action while its energy weighted
+by the prime frequencies changes temporarily.
+
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
@@ -141,7 +147,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-891 Lean files, 18,259 theorems and lemmas, 405,689 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 668 files / 14,012; `Speculative/`: 3 files / 32; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
+905 Lean files, 18,381 theorems and lemmas, 407,314 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 682 files / 14,134; `Speculative/`: 3 files / 32; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 70 files / 674).
 <!-- /stats -->
 
 ```sh

@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **891 files**, **18,259 theorems and lemmas**, **405,689 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **905 files**, **18,381 theorems and lemmas**, **407,314 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 668 files, 14,012 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 682 files, 14,134 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (668 files, 14,012 theorems/lemmas, 307,957 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (682 files, 14,134 theorems/lemmas, 309,583 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -363,7 +363,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/OrbitReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OrbitReadout.lean) (9 theorems) — Inferring a local force exponent from the prime occupation signal — At fixed positive core width a, the continuum potential is the Plummer potential of PhasePotential.
 - [`HilbertHydrodynamics/OrbitSector.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OrbitSector.lean) (22 theorems) — A transverse Fourier sector for the logarithmic zeta derivative — The offset keeps the two conjugate rays disjoint, even at n = 0. The observation and lift below use the existing diagonal prime flow.
 - [`HilbertHydrodynamics/OscillatorSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OscillatorSpine.lean) (9 theorems) — One Hilbert orbit for the reversible whole, the finite cut and the registrar — The prime fixes the physical frequency scale under the assumed octave law. It does not select the sampled nonlinear gate.
-- [`HilbertHydrodynamics/OscillatorySpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OscillatorySpine.lean) (2 theorems) — Oscillatory dynamics, Fourier records and a calibrated clock — This is the common import for the Hilbert hydrodynamics modules.
+- [`HilbertHydrodynamics/OscillatorySpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OscillatorySpine.lean) (2 theorems) — Oscillatory dynamics, Fourier records and a calibrated clock — This entry connects Hilbert hydrodynamics to the record and exchange proofs.
 - [`HilbertHydrodynamics/ParityClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ParityClock.lean) (25 theorems) — A reversible phase clock with arbitrary-order hidden correlations — The same invertible rule is used for every observation horizon. The controller is an initial two-sided bit tape.
 - [`HilbertHydrodynamics/PhaseGeometry.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseGeometry.lean) (10 theorems) — Geometry of an attractive pair — An Eisenhart lift of the conservative relative angle δ. Coordinates are (δ,u,v). The potential is an input.
 - [`HilbertHydrodynamics/PhaseMinimum.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/PhaseMinimum.lean) (7 theorems) — One shared phase and the finite occupation potential — Couple one adjustable angle to every occupied level with the same cosine potential used in PhaseGeometry.
@@ -531,6 +531,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (65 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
 - [`PrimeCarrier.lean`](../lean/mathlib/Unification/PrimeCarrier.lean) (9 theorems) — A compact family in the same prime Hilbert space — A d-channel bilateral sequence supplies one quarter-circle phase for each prime.
 - [`PrimeClockGap.lean`](../lean/mathlib/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
+- [`PrimeExchange.lean`](../lean/mathlib/Unification/PrimeExchange.lean) (20 theorems) — A reversible exchange of two lifted angles — The mean angle and total action stay fixed. The relative angle q and the action transferred to the first port J form a canonical pair.
+- [`PrimeExchangeMinimax.lean`](../lean/mathlib/Unification/PrimeExchangeMinimax.lean) (7 theorems) — Exact worst-case error for the exchange detector — At a quarter period, action is affine in the lifted partner angle.
+- [`PrimeExchangeReadout.lean`](../lean/mathlib/Unification/PrimeExchangeReadout.lean) (8 theorems) — Reading a lifted partner angle through the first port — With known baseline, initial angle and positive coupling, one action reading at a quarter period recovers the partner's cosine.
+- [`PrimeExchangeUnique.lean`](../lean/mathlib/Unification/PrimeExchangeUnique.lean) (4 theorems) — Uniqueness and the instant of alignment — For the stated Hamilton equations, the squared error in scaled relative angle and impulse has zero derivative. Its initial value is zero, which fixes the entire path.
+- [`PrimeFolding.lean`](../lean/mathlib/Unification/PrimeFolding.lean) (19 theorems) — Two layers of adjacent swaps on a half-line — Place the signed sites in the order 0, −1, 1, −2, 2, … on each channel.
 - [`PrimeForecast.lean`](../lean/mathlib/Unification/PrimeForecast.lean) (6 theorems) — Forecast ambiguity for the prime transport detector — On the prescribed transport carrier, the chart gives exactly the two-sided history of the detector.
 - [`PrimeGasControl.lean`](../lean/mathlib/Unification/PrimeGasControl.lean) (19 theorems) — A finite positive Gibbs control for reflection-symmetric partition functions — Attach a finite subsystem with energies `0, L, 2L` and respective multiplicities `1, 10, 16`, where `L = log 16`.
 - [`PrimeGauge.lean`](../lean/mathlib/Unification/PrimeGauge.lean) (4 theorems) — A phase convention along each line of prime coordinates — Choose a bijection between integer sites with d channels and the primes. This indexing is auxiliary.
@@ -539,6 +544,15 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeOrbitStates.lean`](../lean/mathlib/Unification/PrimeOrbitStates.lean) (27 theorems) — Fixed Hilbert states for prime-power weights — Use the positive-frequency part, indexed by n = p^m. Other integers have weight zero. The spectral parameter rotates mode n at log n. The zero coordinate is inert.
 - [`PrimePeriodClocks.lean`](../lean/mathlib/Unification/PrimePeriodClocks.lean) (47 theorems) — Prime-period clocks — For a finite family of positive integer periods, the first positive joint return is their least common multiple. This is also the number of joint phases visited at natural-number times.
 - [`PrimePhaseCycles.lean`](../lean/mathlib/Unification/PrimePhaseCycles.lean) (9 theorems) — Finite families of prime phases — The angular frequency of a prime mode is `Primes.modeEnergy p = log p`. Unique factorization gives rational independence.
+- [`PrimePulse.lean`](../lean/mathlib/Unification/PrimePulse.lean) (7 theorems) — Simultaneous exchange in the original Hilbert space — A section of the trajectory is specified by its incoming record and the time since switching on one matching.
+- [`PrimePulseAction.lean`](../lean/mathlib/Unification/PrimePulseAction.lean) (10 theorems) — A simultaneous pulse with summable action — The smaller prepared action sets the scale on each edge. Even a full quarter-circle mismatch moves at most half of that action.
+- [`PrimePulseBudget.lean`](../lean/mathlib/Unification/PrimePulseBudget.lean) (8 theorems) — Energy of a prime pulse and the inverse stiffness — We sum over ports, so a two-port exchange contributes its Hamiltonian twice. Fixed ports contribute zero.
+- [`PrimePulseCycle.lean`](../lean/mathlib/Unification/PrimePulseCycle.lean) (9 theorems) — From the local equations to one sampled step — The first matching is active for π time units, then the complementary matching is active for π more.
+- [`PrimePulseDetector.lean`](../lean/mathlib/Unification/PrimePulseDetector.lean) (7 theorems) — A sensor inside one exchange cycle — The first matching fixes the origin. Halfway through the second matching the origin has received an action proportional to the difference of two lifted angles.
+- [`PrimePulseEnergy.lean`](../lean/mathlib/Unification/PrimePulseEnergy.lean) (5 theorems) — A varying detector reading has an exact bare-energy signature — Look at the two prime slots active at the origin during the second pulse. Their actions sum to a constant.
+- [`PrimePulseFrame.lean`](../lean/mathlib/Unification/PrimePulseFrame.lean) (9 theorems) — Lifted phase coordinates and partners for the prime preparation — Only the prime coordinates participate. We work in a fixed phase chart of width π/2 at each prime. Its origin includes the static gauge.
+- [`PrimePulseRisk.lean`](../lean/mathlib/Unification/PrimePulseRisk.lean) (5 theorems) — Exact forecast error conditional on any completed past — Fix a complete history of tick readings through zero.
+- [`PrimePulseSpine.lean`](../lean/mathlib/Unification/PrimePulseSpine.lean) (4 theorems) — What positive rate requires in the exchange model — Suppose a surjective dynamical system is represented faithfully by completed pulse cycles.
 - [`PrimeRecordResolution.lean`](../lean/mathlib/Unification/PrimeRecordResolution.lean) (4 theorems) — Relative resolution of the Chebyshev prime record — Schoenfeld's explicit estimate supplies the analytic input. Squaring its relative error envelope gives a sufficient scale for any requested tolerance.
 - [`PrimeRooted.lean`](../lean/mathlib/Unification/PrimeRooted.lean) (43 theorems) — Rational rank of integer logarithms — The logarithms of the integers in `[2,N]` span a rational vector space of dimension `π(N)`. The logarithms of the primes at most `N` form a basis.
 - [`PrimeSamplingRate.lean`](../lean/mathlib/Unification/PrimeSamplingRate.lean) (6 theorems) — The exact channel threshold for the prime transport model — One block contains k successive ticks of the d-channel detector. At k d real coordinates per block its full two-sided history recovers the state.
@@ -776,7 +790,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,030 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,029 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
