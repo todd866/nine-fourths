@@ -45,6 +45,11 @@ from standard foundations.
 **THESIS.** The middle regime `k < d ≤ 2k` is the regime in which codes form: distinct states
 share a record — producing nontrivial equivalence classes rather than a faithful copy — while at
 most boundedly many states (`⌊d / (d - k)⌋`) can collide inside any class.
+
+**Scope.** The rate `k` in the cited mathematics is zero for every system of finite dimension or
+finite entropy, where one channel generically gives a faithful record. A positive rate describes a
+system that supplies new directions per unit time without limit. The bound is an upper bound: this
+module does not assert that classes of the maximal size occur, and says nothing at `d = k`.
 -/
 
 namespace Unification.RecordMultiplicity
