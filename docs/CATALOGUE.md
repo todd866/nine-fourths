@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **675 files**, **16,849 theorems and lemmas**, **379,952 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **678 files**, **16,874 theorems and lemmas**, **380,476 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 458 files, 12,691 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 461 files, 12,716 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (458 files, 12,691 theorems/lemmas, 285,338 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (461 files, 12,716 theorems/lemmas, 285,859 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -163,6 +163,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CoherenceEdgeLaw.lean`](../lean/mathlib/Unification/CoherenceEdgeLaw.lean) (9 theorems) — Coherence at a participation edge — Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
+- [`CollectiveCut.lean`](../lean/mathlib/Unification/CollectiveCut.lean) (4 theorems) — A one-bit cut of a reversible clock bank — The cut reads phase coordinates alone. Its current observation receives no time argument. A fixed reference phase vector is part of the apparatus.
+- [`CollectiveRegistration.lean`](../lean/mathlib/Unification/CollectiveRegistration.lean) (13 theorems) — Registration by accumulated relative phase — The free evolution is a bijection at every real time. A reader requires a specified relative displacement between each pair of subset tones that it keeps.
 - [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — With nonnegative integer occupations, order-`k` tones are the logarithms of positive integers with exactly `k` prime factors, counted with multiplicity.
 - [`ComplexUnregistered.lean`](../lean/mathlib/Unification/ComplexUnregistered.lean) (11 theorems) — Complex structure and unregistered phase — For nonzero complex pair data, individual off-diagonal phases are the part no clock-free record holds.
 - [`Complexity/Shattering.lean`](../lean/mathlib/Unification/Complexity/Shattering.lean) (19 theorems) — Shattered Solution Sets, Overlap-Gap Obstruction, and Convex Walkability — The observable signature in a finite cut of a high-dimensional problem is a solution set that shatters into many Hamming-separated...
@@ -404,6 +406,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Rivals/MyrheimMeyer.lean`](../lean/mathlib/Unification/Rivals/MyrheimMeyer.lean) (25 theorems) — Myrheim–Meyer ordering fraction and causal-set dimension counting — Formalises the **counting route** from causal-set theory to spacetime dimension via the expected ordering fraction of sprinkled points in a...
 - [`Rivals/WaveFunctionRealism.lean`](../lean/mathlib/Unification/Rivals/WaveFunctionRealism.lean) (9 theorems) — Rival 2: Wave-Function Realism — Models selected commitments using a complex function on configuration space, a potential on supplied triples and a separate family of unitary matrices.
 - [`Rivals/WolframAndTegmark.lean`](../lean/mathlib/Unification/Rivals/WolframAndTegmark.lean) (10 theorems) — Rival 7: Rewriting and relational structures — Models selected commitments through confluence of finite rewrite paths and isomorphisms of sets equipped with a binary relation.
+- [`RobustRegistration.lean`](../lean/mathlib/Unification/RobustRegistration.lean) (8 theorems) — Resolving noisy histories without a prescribed turn threshold — A single unknown subset tone produces an unwrapped phase increment from a common origin.
 - [`RootNineFourths.lean`](../lean/mathlib/Unification/RootNineFourths.lean) (26 theorems) — Re-rooting `turbulent_record_exceeds_horizon` from the `9/4` Matrix Exponent — `Unification.Spine.turbulent_record_exceeds_horizon` previously took `K41RecordAdequacy`...
 - [`S3Closure/Casework.lean`](../lean/mathlib/Unification/S3Closure/Casework.lean) (35 theorems) — S³ Closure No-Go, Part 2: The Classical Casework and the 2D-Record Contrast — Step (d) of `turbulence-ninefourths/docs/S3_NOGO_PROOF.md` (§5.3), machine-checked for every module.
 - [`S3Closure/Characters.lean`](../lean/mathlib/Unification/S3Closure/Characters.lean) (75 theorems) — S³ Closure No-Go, Part 1: Spin(4) Character Theory on Weight Multisets — Combinatorial representation theory of `SU(2)` and `Spin(4) = SU(2) × SU(2)`, done on finite multisets of weights.
@@ -562,7 +565,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,998 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,001 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
