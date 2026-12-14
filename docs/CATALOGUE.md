@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **688 files**, **16,965 theorems and lemmas**, **382,080 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **696 files**, **17,035 theorems and lemmas**, **383,340 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 471 files, 12,807 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 479 files, 12,877 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (471 files, 12,807 theorems/lemmas, 287,460 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (479 files, 12,877 theorems/lemmas, 288,719 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -457,6 +457,14 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
 - [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (22 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
+- [`StatAudit/Basic.lean`](../lean/mathlib/Unification/StatAudit/Basic.lean) (5 theorems) — Shared blind-spot interface for the statistics audit — A statistic `stat : System → Value` has a blind spot for a property `P : System → Prop` when two systems produce the exact same value of `stat` while one...
+- [`StatAudit/GroupMean.lean`](../lean/mathlib/Unification/StatAudit/GroupMean.lean) (12 theorems) — Population mean versus individual sign (group-mean blind spot) — For any population of size `N ≥ 2`, two real outcome vectors can share the exact same population mean while every individual is strictly...
+- [`StatAudit/Index.lean`](../lean/mathlib/Unification/StatAudit/Index.lean) (1 theorem) — Index of machine-checked statistical blind spots — A structured catalogue inside Lean naming each blind spot proved in `Unification.StatAudit`: its identifier, the statistic evaluated, the property that...
+- [`StatAudit/LinearFit.lean`](../lean/mathlib/Unification/StatAudit/LinearFit.lean) (18 theorems) — Product-moment correlation versus independence (linear-fit blind spot) — Zero linear (product-moment) correlation does not imply statistical independence.
+- [`StatAudit/Parity.lean`](../lean/mathlib/Unification/StatAudit/Parity.lean) (11 theorems) — Proper-subset marginals versus joint independence (parity blind spot) — For `n ≥ 2` fair bits, the uniform distribution on all `2^n` strings and the uniform distribution on the `2^(n - 1)` even-parity strings...
+- [`StatAudit/Snapshot.lean`](../lean/mathlib/Unification/StatAudit/Snapshot.lean) (13 theorems) — Stationary snapshot versus cycle current (snapshot blind spot) — A one-time stationary distribution on a finite state space cannot distinguish a detailed-balanced (zero-current) process from a driven cycle...
+- [`StatAudit/StoppingRule.lean`](../lean/mathlib/Unification/StatAudit/StoppingRule.lean) (10 theorems) — Proportional likelihoods versus tail p-values (stopping-rule blind spot) — Observing `s` successes and `k ≥ 1` failures under a fixed-sample design (`n = s + k` trials) and under a stop-at-`k`-th-failure...
+- [`StatAudit.lean`](../lean/mathlib/Unification/StatAudit.lean) — Statistics audit — Machine-checked blind spots for common statistical summaries.
 - [`StateFormation/Cycles.lean`](../lean/mathlib/Unification/StateFormation/Cycles.lean) (41 theorems) — State formation: saturating extraction and the Hopf instability threshold — In the consumer–resource (Rosenzweig–MacArthur) form, a complexity reservoir `C` (the high-dimensional activity of individuals)...
 - [`StateFormation/Signature.lean`](../lean/mathlib/Unification/StateFormation/Signature.lean) (22 theorems) — State formation: critical slowing down and scalar AR(1) proxies — As tightness `τ` approaches `τ*` from below, the linear return rate tends to zero and the recovery time diverges.
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.
@@ -575,7 +583,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,004 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,005 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
