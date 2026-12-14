@@ -24,6 +24,7 @@ import Unification.GalerkinRank
 import Unification.InfiniteWhole
 import Unification.Jacobson
 import Unification.Geometry
+import Unification.CodeLayerGeometry
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.Hinge
