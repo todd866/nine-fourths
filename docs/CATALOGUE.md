@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **668 files**, **16,705 theorems and lemmas**, **377,280 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **669 files**, **16,750 theorems and lemmas**, **377,985 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 451 files, 12,547 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 452 files, 12,592 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (451 files, 12,547 theorems/lemmas, 282,673 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (452 files, 12,592 theorems/lemmas, 283,377 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -273,6 +273,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`MidpointUnroll.lean`](../lean/mathlib/Unification/MidpointUnroll.lean) (104 theorems) — Fixed-Iteration Modin–Viviani Isospectral Midpoint Unrolling and Complexity Floor — Machine-checked formalization showing that every fixed-`k` Picard unrolling of the Modin–Viviani implicit isospectral...
 - [`MixingEntropy.lean`](../lean/mathlib/Unification/MixingEntropy.lean) (5 theorems) — Shannon entropy under mixing — A finite record with `n` entries has Shannon entropy at most `log n`. Uniform weights attain the bound. A doubly stochastic matrix preserves total weight and cannot lower entropy.
 - [`MixtureKraft.lean`](../lean/mathlib/Unification/MixtureKraft.lean) (27 theorems) — Mixture Erasure, Prefix-Free Kraft Coding, Infinite Shor Periods, and Loop-Trace Sharpness — This module closes four results connecting registration thermodynamics, variable-length coding, periodic residue...
+- [`ModularTime.lean`](../lean/mathlib/Unification/ModularTime.lean) (45 theorems) — Modular time, KMS equilibrium, and the infinite-dimensional trace obstruction — In finite dimension, the Gibbs state `ρ = exp(-β H) / tr(exp(-β H))` is positive definite of unit trace, its modular flow equals...
 - [`MonogamyCHSH.lean`](../lean/mathlib/Unification/MonogamyCHSH.lean) (11 theorems) — CHSH monogamy — The quadratic bound of Toner and Verstraete (arXiv:quant-ph/0611001, Theorem 1) holds for six local Hermitian involutions and a single shared state.
 - [`Moonshine/GradedCount.lean`](../lean/mathlib/Unification/Moonshine/GradedCount.lean) (11 theorems) — A whole indexed by grade and the dimensions of its finite-dimensional cuts. The bosonic cuts use the occupation-number basis of the weighted polynomial algebra.
 - [`Moonshine/JCoefficients.lean`](../lean/mathlib/Unification/Moonshine/JCoefficients.lean) (18 theorems) — Exact multiplication modulo `q^6`. Removing the leading `q` from the discriminant makes inversion a triangular integer recurrence.
@@ -555,7 +556,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,991 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,992 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
