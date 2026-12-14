@@ -4,6 +4,7 @@ import Unification.StatAudit.GroupMean
 import Unification.StatAudit.Snapshot
 import Unification.StatAudit.LinearFit
 import Unification.StatAudit.StoppingRule
+import Unification.StatAudit.Index
 
 /-!
 # Statistics audit
