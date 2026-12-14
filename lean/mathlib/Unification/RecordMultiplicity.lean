@@ -19,8 +19,8 @@ finite-to-one registration premises with their collision-class and injectivity c
 
 This module studies the arithmetic and set-theoretic consequences of the generic record
 multiplicity theorem for dynamical systems of mean dimension `k` (dimension per unit time)
-observed through `d` real channels at each time step (see `"Mean dimension and finite-to-one maps"`,
-manuscript, 2026, and the classical fibre theorem for maps of a compact space of dimension below
+observed through `d` real channels at each time step (see `"Mean dimension and finite-to-one maps"`
+(2026), and the classical fibre theorem for maps of a compact space of dimension below
 `d` into the `d`-cube).
 
 For a system with mean dimension `k ≥ 0` observed through `d` channels (or sampled at rate `a`
