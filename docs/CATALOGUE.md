@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **697 files**, **17,283 theorems and lemmas**, **398,223 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **705 files**, **17,357 theorems and lemmas**, **399,508 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 480 files, 13,124 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 488 files, 13,198 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (480 files, 13,124 theorems/lemmas, 303,590 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (488 files, 13,198 theorems/lemmas, 304,874 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -276,7 +276,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`LoopsDetermine.lean`](../lean/mathlib/Unification/LoopsDetermine.lean) (9 theorems) — Loop records determine a semisimple whole — Word traces classify finite semisimple complex matrix actions up to simultaneous similarity.
 - [`LowPassEnergy.lean`](../lean/mathlib/Unification/LowPassEnergy.lean) (12 theorems) — Low-pass energy on a finite cyclic grid — The discrete Fourier transform uses counting measure and negative exponents. The squared norm on grid fields is the sum of their squared amplitudes.
 - [`LyapunovExponentAccounting.lean`](../lean/mathlib/Unification/LyapunovExponentAccounting.lean) (23 theorems) — Exponent accounting for power-law scaling sequences — A sequence `f` of eventually positive reals **has exponent `e`** (`HasExponent f e`) when `log (f N) / log N → e` as `N → ∞`, i.e. `f N = N ^ (e + o(1))`.
-- [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (48 theorems) — Static-offset spin echoes, single-qubit dephasing, and multiple-quantum coherence order — This module studies ideal static-offset refocusing, finite random phases, a qubit dephasing channel, and coherence...
+- [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (49 theorems) — Static-offset spin echoes, single-qubit dephasing, and multiple-quantum coherence order — This module studies ideal static-offset refocusing, finite random phases, a qubit dephasing channel, and coherence...
 - [`MasonRecords.lean`](../lean/mathlib/Unification/MasonRecords.lean) (29 theorems) — Radical bounds — Radical degree has sharp exponent one for polynomial abc in characteristic zero. For each real `e ≤ 1`, no `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime integers with `a + b = c`.
 - [`MeanDimension.lean`](../lean/mathlib/Unification/MeanDimension.lean) (29 theorems) — Mean topological dimension of a compact dynamical system — Defines the mean topological dimension `mdim T : ℝ≥0∞` of a continuous self-map `T : X → X` on a compact metric space `X` via finite open covers and...
 - [`MeanDimensionCoords.lean`](../lean/mathlib/Unification/MeanDimensionCoords.lean) (46 theorems) — Finite orbit coordinates, low-dimensional suspension quotients, and image markers — Formalises Section 4 ("Finite coordinates and image markers") of "Mean dimension and finite-to-one maps" (2026):
@@ -326,7 +326,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OrbitStability.lean`](../lean/mathlib/Unification/OrbitStability.lean) (22 theorems) — Orbital stability of a Gauss-law force, by dimension — In `d` spatial dimensions the field of a point source falls off as `r ^ (1 - d)` by Gauss's law, which gives an attractive central force...
 - [`OrderFinding.lean`](../lean/mathlib/Unification/OrderFinding.lean) (26 theorems) — Order finding in the clock-and-shift algebra — This module formalises order finding as an operation on the clock-and-shift algebra, together with its cost.
 - [`OrderParameter.lean`](../lean/mathlib/Unification/OrderParameter.lean) (5 theorems) — The Kuramoto order parameter — Reading. The order parameter measures how much of the population keeps one shared clock. At `r = 1` the phases give one shared clock record.
-- [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (95 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
+- [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (96 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
 - [`PeriodicWaveComparison.lean`](../lean/mathlib/Unification/PeriodicWaveComparison.lean) (8 theorems) — Traveling waves on a ring of circumference (2π) — At speed one, signed Fourier mode `m` has temporal angular frequency `-m` and returns after a traversal.
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
 - [`PhaseSlipClock.lean`](../lean/mathlib/Unification/PhaseSlipClock.lean) (57 theorems) — The phase-slip clock — Two coupled phase oscillators with relative phase `φ`, detuning `Δ`, and coupling `K > 0` follow the Adler flow `dφ/dt = Δ − K sin φ`.
@@ -465,7 +465,15 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
-- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (29 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
+- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (31 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
+- [`StatAudit/Basic.lean`](../lean/mathlib/Unification/StatAudit/Basic.lean) (5 theorems) — Shared blind-spot interface for the statistics audit — A statistic `stat : System → Value` has a blind spot for a property `P : System → Prop` when two systems produce the exact same value of `stat` while one...
+- [`StatAudit/GroupMean.lean`](../lean/mathlib/Unification/StatAudit/GroupMean.lean) (12 theorems) — Population mean versus individual sign (group-mean blind spot) — For any population of size `N ≥ 2`, two real outcome vectors can share the exact same population mean while every individual is strictly...
+- [`StatAudit/Index.lean`](../lean/mathlib/Unification/StatAudit/Index.lean) (1 theorem) — Index of machine-checked statistical blind spots — A structured catalogue inside Lean naming each blind spot proved in `Unification.StatAudit`: its identifier, the statistic evaluated, the property that...
+- [`StatAudit/LinearFit.lean`](../lean/mathlib/Unification/StatAudit/LinearFit.lean) (18 theorems) — Product-moment correlation versus independence (linear-fit blind spot) — Zero linear (product-moment) correlation does not imply statistical independence.
+- [`StatAudit/Parity.lean`](../lean/mathlib/Unification/StatAudit/Parity.lean) (11 theorems) — Proper-subset marginals versus joint independence (parity blind spot) — For `n ≥ 2` fair bits, the uniform distribution on all `2^n` strings and the uniform distribution on the `2^(n - 1)` even-parity strings...
+- [`StatAudit/Snapshot.lean`](../lean/mathlib/Unification/StatAudit/Snapshot.lean) (13 theorems) — Stationary snapshot versus cycle current (snapshot blind spot) — A one-time stationary distribution on a finite state space cannot distinguish a detailed-balanced (zero-current) process from a driven cycle...
+- [`StatAudit/StoppingRule.lean`](../lean/mathlib/Unification/StatAudit/StoppingRule.lean) (10 theorems) — Proportional likelihoods versus tail p-values (stopping-rule blind spot) — Observing `s` successes and `k ≥ 1` failures under a fixed-sample design (`n = s + k` trials) and under a stop-at-`k`-th-failure...
+- [`StatAudit.lean`](../lean/mathlib/Unification/StatAudit.lean) — Statistics audit — Machine-checked blind spots for common statistical summaries.
 - [`StateFormation/Cycles.lean`](../lean/mathlib/Unification/StateFormation/Cycles.lean) (41 theorems) — State formation: saturating extraction and the Hopf instability threshold — In the consumer–resource (Rosenzweig–MacArthur) form, a complexity reservoir `C` (the high-dimensional activity of individuals)...
 - [`StateFormation/Signature.lean`](../lean/mathlib/Unification/StateFormation/Signature.lean) (22 theorems) — State formation: critical slowing down and scalar AR(1) proxies — As tightness `τ` approaches `τ*` from below, the linear return rate tends to zero and the recovery time diverges.
 - [`StateFormation/Yield.lean`](../lean/mathlib/Unification/StateFormation/Yield.lean) (18 theorems) — State formation: short-run extraction vs. sustainable yield — A complexity reservoir `C` (the high-dimensional activity of individuals) regenerates logistically at rate `r * C * (1 - C / K)`.
@@ -584,7 +592,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,017 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,018 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

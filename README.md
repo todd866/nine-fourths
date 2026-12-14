@@ -48,6 +48,7 @@ The library reads arithmetic as dynamics: each prime is an oscillator with frequ
 - **Synchronisation.** The Kuramoto order parameter as a measure of how much of a population keeps one shared clock, at most one and invariant under a common phase shift (`OrderParameter.lean`); onset of coherence in the reduced model, taking the Ott–Antonsen equation for a Lorentzian frequency distribution as its input (`CoherenceOnset.lean`); an arrow of time at the oscillator cut when phases attract (`AlignmentArrow.lean`).
 - **Primes as clocks.** Joint return of a finite family of periods is their least common multiple, which is also the number of joint phases visited (`PrimePeriodClocks.lean`); each prime power dividing $n$ contributes $\log p$ to its divisor weight (`PrimeTicks.lean`); one zero's term $x^\rho/\rho$ of the explicit formula, evaluated a mode at a time (`PrimeZeroModes.lean`); a sector measurement at the Bost–Connes critical point (`CriticalClockSectors.lean`).
 - **Zeta as a cut-independent residue.** See `ZetaResidue.lean` in the list below.
+- **What common statistics cannot decide.** A shared definition of a blind spot (two different systems with the same value of a statistic that differ on a property) and five instances: marginals below order $n$ against joint independence, a population mean against uniform individual response, a stationary snapshot against directed current, a linear correlation against independence, and a likelihood profile against a tail probability under two stopping rules; with a machine-readable registry in `audit/statistics/` (`StatAudit/`).
 - **What a record keeps.** For a system with dimension rate $k$ (mean dimension) read through $d$ channels per step, the bound $\lfloor d/(d-k) \rfloor$ on how many states share a record, with its regimes proved and the underlying fibre theorem entered as a named premise (`RecordMultiplicity.lean`); a record that discards each code distinguishes a fixed number of histories while one that inherits them distinguishes exponentially many, and code sequences form a totally disconnected tree (`CodeLayerGeometry.lean`); minus log is the only additive duration (`SurprisalUniqueness.lean`).
 - **The tensor side.** The algebraic core of the tripod comparison behind the matrix-multiplication exponent, and the statement that the $k$-leg tripod exponent $2k^2/(k^2-1)$ meets the record-volume exponent $3d/(d+1)$ only at three, where both are $9/4$ (`OmegaBridge.lean`, `CancellationMeet.lean`; see [Status of ω](#status-of-ω)).
 
@@ -133,7 +134,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-697 Lean files, 17,283 theorems and lemmas, 398,223 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 480 files / 13,124; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
+705 Lean files, 17,357 theorems and lemmas, 399,508 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 488 files / 13,198; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
 <!-- /stats -->
 
 ```sh
