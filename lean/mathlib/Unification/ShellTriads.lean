@@ -7,33 +7,27 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
 /-!
-# Shell triads: the golden shell ratio is the one that closes triads
+# Consecutive shell triads and the golden ratio
 
-A shell model of a cascade keeps one wavenumber per shell, `k n = k₀ λ^n`. Energy moves between
-shells through triads: three wavenumbers with `k a + k b = k c`. For most ratios λ, no three
-shells form a triad exactly, so the model has to couple shells that do not actually resonate.
-The golden ratio is the exception: `φ² = φ + 1` says that every three consecutive shells form an
-exact triad. The shells then lie in `ℤ[φ]`, a rank-2 lattice over `ℤ` inside a line. This is the
-smallest step beyond a rank-1, flat cascade.
+For shell wavenumbers `k n = k₀ λ^n` with `k₀ ≠ 0`, the golden ratio is the only positive
+`λ` for which every three consecutive shells form an exact triad.
 
-* **Consecutive triads close iff `λ = φ`**. For `λ > 0` and `k₀ ≠ 0`, the consecutive triad
-  `k₀ λ^n + k₀ λ^(n+1) = k₀ λ^(n+2)` closes at every shell exactly when `λ` is the golden ratio.
-* **No rational ratio closes a consecutive triad**. The usual ratio `λ = 2` never closes one,
-  and neither does any other rational `λ`: `λ² = λ + 1` has no rational root.
-* **Golden shells are a rank-2 lattice**. `φ^n = fib (n-1) + fib n · φ`, so every shell
-  wavenumber has two integer coordinates. The coordinates are unique, `1` and `φ` are
-  linearly independent over `ℤ` and over `ℚ` (by irrationality), and the `ℚ`-span of `ℤ[φ]`
-  has dimension `2`.
+* **Consecutive triads**. For `λ > 0` and `k₀ ≠ 0`, the identity
+  `k n + k (n+1) = k (n+2)` holds for every `n` exactly when `λ = φ`, the positive root of
+  `λ² = λ + 1`.
+* **Rational ratios**. For `k₀ ≠ 0`, no rational ratio `q` closes every consecutive triad.
+  If also `q ≠ 0`, no consecutive triad closes at any shell. At `q = 0`, the identity fails
+  at `n = 0` but holds for all `n ≥ 1`.
+* **Normalized golden shells**. Each `φ^n` lies in the rank-two free abelian subgroup
+  `ℤ[φ]` of `ℝ`. For `n ≥ 1`, `φ^n = fib (n-1) + fib n · φ`, while `φ^0 = 1`.
+  The integer coordinates are unique because `1` and `φ` are linearly independent over
+  `ℤ` and over `ℚ`. The `ℚ`-span of `ℤ[φ]` has dimension `2`.
 * **Every golden triad is a Fibonacci identity**. If `a ≤ b < c` and `φ^a + φ^b = φ^c`, then
-  `b = a + 1` and `c = a + 2`. The consecutive triads are the only exact triads among golden
-  shells.
+  `b = a + 1` and `c = a + 2`. The same conclusion holds after scaling by `k₀ ≠ 0`.
 
-**BRIDGE** (shell models of turbulence). GOY and Sabra shell models (Gledzer 1973; Ohkitani and
-Yamada 1989; L'vov et al. 1998) truncate a cascade to one mode per shell. The usual shell ratio
-is `λ = 2`, where consecutive shells do not resonate and the couplings are not exact triads
-(Biferale 2003, Annu. Rev. Fluid Mech.). Fibonacci-chain and golden-ratio shell constructions
-appear in the same literature; which model uses which ratio is not checked here. Only the
-arithmetic of the ratios is proved.
+**BRIDGE** (shell models of turbulence). A shell model of a cascade keeps one mode per shell.
+For the usual ratio `λ = 2` and `k₀ ≠ 0`, consecutive shells never satisfy the exact triad
+identity. Only the arithmetic of the ratios is proved here.
 
 **THESIS**. A cascade whose shells truly resonate needs more than one scaling direction. The
 golden ratio is the cheapest such choice.
@@ -50,16 +44,16 @@ backwards is `goldenRatio_consecutive_triad`; the step forwards uses `eq_goldenR
 which says the golden ratio is the only positive root of `λ² = λ + 1`.
 
 **THEOREM**. `irrational_of_sq_eq_add_one`: every real root of `λ² = λ + 1` is irrational.
-`rational_ratio_closes_no_consecutive_triad`: no rational ratio closes a consecutive triad at
-every shell. `rational_ratio_no_triad_at`: for a nonzero rational ratio and `k₀ ≠ 0` the
-consecutive triad is inexact at each shell, and `ratio_two_no_consecutive_triad` is the case
-`λ = 2`.
+For `k₀ ≠ 0`, `rational_ratio_not_all_consecutive_triads` rules out closure at every shell
+simultaneously for any rational ratio `q`. If also `q ≠ 0`, `rational_ratio_no_triad_at`
+rules out closure at each individual shell. `ratio_two_no_consecutive_triad` specializes this
+to `q = 2`.
 
 **THEOREM**. `goldenRatio_pow_eq_fib_succ` and `goldenRatio_pow_eq_fib_pred`: the Fibonacci
-coordinates of the golden shells, from Mathlib's `Real.goldenRatio_mul_fib_succ_add_fib`.
-`goldenRatio_pow_mem` and `goldenRatio_pow_mem_goldenLattice`: every shell wavenumber lies in
-`ℤ[φ]`. `rat_lindep_eq_zero`, `int_lindep_eq_zero` and `int_coords_inj`: the two coordinates are
-unique. `one_goldenRatio_linearIndependent_int`, `one_goldenRatio_linearIndependent_rat` and
+coordinates of the normalized shells `φ^(n+1)` for all `n` and `φ^n` for `n ≥ 1`, respectively.
+`goldenRatio_pow_mem` and `goldenRatio_pow_mem_goldenLattice` put each normalized wavenumber
+`φ^n` in `ℤ[φ]`. The coordinates are unique by `rat_lindep_eq_zero`, `int_lindep_eq_zero`
+and `int_coords_inj`. `one_goldenRatio_linearIndependent_int`, `one_goldenRatio_linearIndependent_rat` and
 `goldenLattice_rank_eq_two`: `1` and `φ` are linearly independent over `ℤ` and over `ℚ`, and the
 `ℚ`-span of `ℤ[φ]` has dimension `2`.
 
@@ -134,9 +128,8 @@ theorem consecutive_triads_iff_goldenRatio {lam k₀ : ℝ} (hlam : 0 < lam) (hk
   · rintro rfl n
     rw [← goldenRatio_consecutive_triad n, mul_add]
 
-/-- **THEOREM**. No rational shell ratio closes a consecutive triad: `λ² = λ + 1` has no
-rational root. -/
-theorem rational_ratio_closes_no_consecutive_triad {q : ℚ} {k₀ : ℝ} (hk₀ : k₀ ≠ 0) :
+/-- **THEOREM**. For `k₀ ≠ 0`, no rational ratio closes all consecutive triads. -/
+theorem rational_ratio_not_all_consecutive_triads {q : ℚ} {k₀ : ℝ} (hk₀ : k₀ ≠ 0) :
     ¬ ∀ n : ℕ, k₀ * (q : ℝ) ^ n + k₀ * (q : ℝ) ^ (n + 1) = k₀ * (q : ℝ) ^ (n + 2) := by
   intro h
   have h0 := h 0
@@ -144,7 +137,10 @@ theorem rational_ratio_closes_no_consecutive_triad {q : ℚ} {k₀ : ℝ} (hk₀
   refine irrational_of_sq_eq_add_one (mul_left_cancel₀ hk₀ ?_) ⟨q, rfl⟩
   linarith
 
-/-- **THEOREM**. For a nonzero rational ratio `λ` and `k₀ ≠ 0`, the consecutive triad is never
+@[deprecated rational_ratio_not_all_consecutive_triads (since := "2026-12-12")]
+alias rational_ratio_closes_no_consecutive_triad := rational_ratio_not_all_consecutive_triads
+
+/-- **THEOREM**. For a nonzero rational ratio `q` and `k₀ ≠ 0`, the consecutive triad is never
 exact, at any shell. -/
 theorem rational_ratio_no_triad_at {q : ℚ} (hq : q ≠ 0) {k₀ : ℝ} (hk₀ : k₀ ≠ 0) (n : ℕ) :
     k₀ * (q : ℝ) ^ n + k₀ * (q : ℝ) ^ (n + 1) ≠ k₀ * (q : ℝ) ^ (n + 2) := by
@@ -157,15 +153,15 @@ theorem rational_ratio_no_triad_at {q : ℚ} (hq : q ≠ 0) {k₀ : ℝ} (hk₀ 
     linear_combination -h
   exact irrational_of_sq_eq_add_one hsq ⟨q, rfl⟩
 
-/-- **THEOREM**. The usual shell ratio `λ = 2` closes no consecutive triad, at any shell. -/
+/-- **THEOREM**. For `k₀ ≠ 0`, the ratio `λ = 2` closes no consecutive triad. -/
 theorem ratio_two_no_consecutive_triad {k₀ : ℝ} (hk₀ : k₀ ≠ 0) (n : ℕ) :
     k₀ * (2 : ℝ) ^ n + k₀ * (2 : ℝ) ^ (n + 1) ≠ k₀ * (2 : ℝ) ^ (n + 2) := by
   simpa using rational_ratio_no_triad_at (q := 2) (by norm_num) hk₀ n
 
-/-! ### Golden shells are a rank-2 lattice -/
+/-! ### Integer coordinates of normalized golden shells -/
 
-/-- **THEOREM**. The `n`-th golden shell is a Fibonacci combination of `1` and `φ`:
-`φ^(n+1) = fib n + fib (n+1) φ`. This is Mathlib's `Real.goldenRatio_mul_fib_succ_add_fib`. -/
+/-- **THEOREM**. The normalized wavenumber at shell `n+1` is `φ^(n+1) = fib n + fib (n+1) φ`.
+This is Mathlib's `Real.goldenRatio_mul_fib_succ_add_fib`. -/
 theorem goldenRatio_pow_eq_fib_succ (n : ℕ) :
     φ ^ (n + 1) = (Nat.fib n : ℝ) + Nat.fib (n + 1) * φ := by
   simpa [mul_comm, add_comm] using (Real.goldenRatio_mul_fib_succ_add_fib n).symm
@@ -226,11 +222,10 @@ theorem one_goldenRatio_linearIndependent_rat : LinearIndependent ℚ (![1, φ] 
   intro i
   fin_cases i <;> simp_all
 
-/-- The rank-2 lattice `ℤ[φ]` of golden shell wavenumbers: the `ℤ`-span of `1` and `φ`. -/
+/-- The rank-two free abelian subgroup `ℤ[φ]` of `ℝ`, generated by `1` and `φ`. -/
 noncomputable def goldenLattice : Submodule ℤ ℝ := Submodule.span ℤ (Set.range (![1, φ] : Fin 2 → ℝ))
 
-/-- **THEOREM**. Golden shells are a rank-2 lattice. Extending scalars from `ℤ` to `ℚ`, the
-span of `ℤ[φ]` has dimension `2`: the lattice needs two coordinates, not one. -/
+/-- **THEOREM**. The `ℚ`-span of `ℤ[φ]` in `ℝ` has dimension `2`. -/
 theorem goldenLattice_rank_eq_two :
     Module.finrank ℚ (Submodule.span ℚ ((goldenLattice : Set ℝ))) = 2 := by
   have h : Submodule.span ℚ ((goldenLattice : Set ℝ)) =
@@ -259,14 +254,14 @@ theorem goldenLattice_rank_eq_two :
   rw [h]
   exact finrank_span_eq_card one_goldenRatio_linearIndependent_rat
 
-/-- **THEOREM**. Every golden shell wavenumber has two integer coordinates: there are
-integers `a` and `b` with `φ^n = a + b φ`. -/
+/-- **THEOREM**. Every normalized golden shell wavenumber has the form `φ^n = a + b φ`
+for integers `a` and `b`. -/
 theorem goldenRatio_pow_mem (n : ℕ) : ∃ a b : ℤ, φ ^ n = ((a : ℤ) : ℝ) + ((b : ℤ) : ℝ) * φ := by
   rcases n with _ | m
   · exact ⟨1, 0, by simp⟩
   · exact ⟨Nat.fib m, Nat.fib (m + 1), by push_cast; exact goldenRatio_pow_eq_fib_succ m⟩
 
-/-- **THEOREM**. Every golden shell wavenumber lies in the lattice `ℤ[φ] = {a + b φ}`. -/
+/-- **THEOREM**. Every normalized golden shell wavenumber `φ^n` lies in `ℤ[φ]`. -/
 theorem goldenRatio_pow_mem_goldenLattice (n : ℕ) : φ ^ n ∈ goldenLattice := by
   obtain ⟨a, b, hab⟩ := goldenRatio_pow_mem n
   rw [goldenLattice, Submodule.mem_span_range_iff_exists_fun ℤ]
@@ -361,7 +356,7 @@ theorem scaled_golden_triads_are_consecutive {k₀ : ℝ} (hk₀ : k₀ ≠ 0) {
 #print axioms irrational_of_sq_eq_add_one
 #print axioms goldenRatio_consecutive_triad
 #print axioms consecutive_triads_iff_goldenRatio
-#print axioms rational_ratio_closes_no_consecutive_triad
+#print axioms rational_ratio_not_all_consecutive_triads
 #print axioms rational_ratio_no_triad_at
 #print axioms ratio_two_no_consecutive_triad
 #print axioms goldenRatio_pow_eq_fib_succ

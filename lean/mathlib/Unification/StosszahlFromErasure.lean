@@ -96,8 +96,12 @@ section ProductCut
 variable {Ω A B : Type*} [Fintype Ω] [Fintype A] [Fintype B]
 
 /-- Shannon entropy of a finite distribution in **bits** (`log 2`). -/
-noncomputable def entropyBits (p : Landauer.ProbDist Ω) : ℝ :=
-  Landauer.shannonEntropy p / Real.log 2
+noncomputable abbrev entropyBits (p : Landauer.ProbDist Ω) : ℝ :=
+  delta% Landauer.shannonEntropyBits p
+
+/-- `entropyBits p` equals the entropy in bits defined in `Landauer`. -/
+theorem entropyBits_eq_landauer (p : Landauer.ProbDist Ω) :
+    entropyBits p = Landauer.shannonEntropyBits p := rfl
 
 /-- Mutual information of a finite joint distribution on `A × B` in **bits** (`log 2`). -/
 noncomputable def mutualInfoBits (p : Landauer.ProbDist (A × B)) : ℝ :=
@@ -1632,6 +1636,7 @@ end Countermodels
 end Unification.StosszahlFromErasure
 
 -- Axiom audit for every theorem in Unification.StosszahlFromErasure
+#print axioms Unification.StosszahlFromErasure.entropyBits_eq_landauer
 #print axioms Unification.StosszahlFromErasure.entropyBits_eq_neg_sum_logb
 #print axioms Unification.StosszahlFromErasure.entropyBits_nonneg
 #print axioms Unification.StosszahlFromErasure.entropyBits_mapEquiv
