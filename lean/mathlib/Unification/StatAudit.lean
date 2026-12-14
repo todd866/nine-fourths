@@ -1,5 +1,6 @@
 import Unification.StatAudit.Basic
 import Unification.StatAudit.Parity
+import Unification.StatAudit.GroupMean
 
 /-!
 # Statistics audit
