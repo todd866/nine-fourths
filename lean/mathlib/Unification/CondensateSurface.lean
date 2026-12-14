@@ -16,11 +16,12 @@ import Unification.RegistrationCount
 import Unification.TripodRecord
 
 /-!
-# The Record as a Condensate Surface: Full-Rank Cuts, Threshold Condensation, and the Hubble Check
+# Full-rank cuts, threshold registers and horizon budgets
 
-## Mandatory Framing: Whole → Record
+For each alphabet size `n ≥ 2` there is a positive area whose gravitational bit budget
+equals `log₂ n`.
 
-This module follows the **whole → record** direction:
+## Physical motivation
 
 1. **The whole is upstream of spacetime** and carries branching structure (modeled on the
    three-site side by `Unification.TripodRecord`'s CAT(0) tripod geometry with `2 < costRatio ≤ 9/4`).
@@ -28,9 +29,8 @@ This module follows the **whole → record** direction:
    record budget `η = c³ / (4 G ħ)` (`Unification.GravityRecord.recordCap`, `Unification.BlackHole.jacobsonEta`),
    rather than gravity emerging from records.
 3. **Measurement is block-diagonalisation at a cut (`Unification.MeasurementAsErasure`):**
-   the classical record is the centre of the block-diagonal observable algebra, and writing
-   clean records in a full memory costs Landauer erasure heat (`Unification.RecordRequiresErasure`).
-4. **Never explain via Navier–Stokes:** fluid dynamics plays no explanatory role here.
+   the classical record is the centre of the block-diagonal observable algebra.
+   Heat bounds use the clean-write hypotheses below.
 
 ## Main Results
 
@@ -48,15 +48,16 @@ This module follows the **whole → record** direction:
        is completely removed by pinching, strictly lowers purity, and strictly raises von Neumann
        entropy (`vonNeumannEntropy ρ < vonNeumannEntropy (pinchDensity blk ρ)`).
    - Defines a **record surface** `recordSurface` as the set of patches where a full-rank cut
-     saturates the gravitational per-area bit budget (`log₂ |β| = areaBitBudget pc A`), proves
-     non-vacuity (`exists_recordSurface_area` for every `2 ≤ |ι|`), and proves
-     `recordSurface_maximal_landauer_heat_per_area`:
+     saturates the gravitational bit budget (`log₂ |β| = areaBitBudget pc A`).
+     `exists_recordSurface_area` supplies a budget-saturating area for each `n ≥ 2`.
+     Whether a given family contains a full-rank patch at such an area is a separate question.
+   - `recordSurface_maximal_landauer_heat_per_area` relates the budget to heat.
      - Any cut respecting `log₂ |β| ≤ areaBitBudget pc A` has clean-record Landauer floor per unit
        area bounded by `maximalLandauerHeatPerArea bath pc := bath.kT * jacobsonEta pc =
        bath.kT * c³ / (4 G ħ)` (`ln 2` cancels identically).
-     - Saturation holds **iff** the Landauer heat floor per unit area attains this maximal ceiling
-       `bath.kT * jacobsonEta pc`; every clean write on a full register pays at least
-       `bath.kT * jacobsonEta pc * A`.
+     - Budget saturation is equivalent to equality in this bound. On a full-rank saturated
+       patch, a clean write with an injective encoding costs at least `bath.kT * jacobsonEta pc * A`
+       given a `CleanWriteBridge` or a process from the uniform prior to the encoded point mass.
      - For a Schwarzschild black hole of mass `M > 0`, `BlackHole.bhBits pc M = areaBitBudget pc
        (horizonArea pc M)`, and at Hawking temperature `T_H(M)` the maximal heat ceiling equals the
        exact Smarr energy `M c² / 2` (`schwarzschild_saturates_recordSurface_budget`).
@@ -66,14 +67,14 @@ This module follows the **whole → record** direction:
      and `Unification.NearThreshold` without inventing ad-hoc dynamics: a mode with control
      parameter `x : ℝ` **condenses** (records) when `(x : WithTop ℝ) ≤ θ` and **stays branching**
      when `θ < (x : WithTop ℝ)`.
-   - Proves exact equivalence with `RegistrationCount.ThresholdRegister` (`condensationRegister`,
-     `condenses_iff_thresholdRegister_crosses`):
-     - Below/at threshold (`x ≤ θ`): threshold crossing, non-injective merge
-       (`¬ Function.Injective step`), export of prior states to the unread whole
-       (`superthreshold_exports_to_whole`), flat classical record geometry (`costRatio = 2`).
-     - Above threshold (`θ < x`): strictly subthreshold reversible pass-through (`heat = 0`,
-       bijective via `subthreshold_reversible_pass_through`), branching tripod cost ratio
-       `2 < costRatio ≤ 9/4` (`TripodRecord`).
+   - For a finite real threshold `θ`, `condenses_iff_thresholdRegister_crosses` identifies
+     condensation with a register crossing and branching with a subthreshold pulse.
+     For `2 ≤ |B × Inner|` and positive tripod arms, `condensation_phase_dichotomy` gives
+     the following cases.
+     - At `x ≤ θ` the step is non-injective. A reversible dilation exports the prior states
+       to the unread whole. The classical cut geometry has `costRatio = 2`.
+     - At `θ < x` the step is bijective and the branching geometry has `2 < costRatio ≤ 9/4`.
+       A separate zero-heat process witness specifies the prior but leaves the final state open.
    - Proves threshold-knob monotonicity (`condensedCount_split_added`, `condensedCount_mono_threshold`,
      `transition_band_switches_branching_to_condensed`), sharp cost-ratio discontinuity across `θ`
      (`phaseCostRatio_jump_at_threshold`, exact jump `1 / 4` at the unit tripod), and extreme-knob
@@ -111,8 +112,8 @@ This module follows the **whole → record** direction:
 - **What `r_s(M_H) = c / H` DOES NOT show:** It is an algebraic identity of spatially flat FLRW
   (`k = 0`), not an independent coincidence; an expanding FLRW spacetime has a dynamical apparent
   horizon (homogeneous interior, no static exterior vacuum) rather than a static Schwarzschild
-  event horizon; matter alone (`Ω_m ≈ 0.315`) yields `r_s = 0.315 R_H < R_H`; and larger spheres
-  (`R > R_H / √Ω`, e.g. the particle horizon `~ 46.5 Gly`) satisfy `r_s(M(R)) > R`.
+  event horizon. Matter alone (`Ω_m ≈ 0.315`) yields `r_s = 0.315 R_H < R_H`.
+  For `Ω > 0`, spheres with `R > R_H / √Ω` satisfy `r_s(M(R)) > R`.
 -/
 
 namespace Unification.CondensateSurface
@@ -186,8 +187,8 @@ own 1D block (`blk` is bijective, so the record rank `|β|` equals the full Hilb
 def IsFullRankCut {ι β : Type*} (blk : ι → β) : Prop :=
   Function.Bijective blk
 
-/-- **Full-rank pinching kills every off-diagonal entry (`i ≠ j`):**
-when `blk` is injective (in particular, a full-rank cut), `pinch blk ρ` is strictly diagonal. -/
+/-- For a bijective `blk`, pinching sets every off-diagonal entry to zero and
+`offBlock` retains each such entry. -/
 theorem fullRankCut_pinch_isDiagonal {ι β : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype β] [DecidableEq β] {blk : ι → β} (hFull : IsFullRankCut blk)
     (ρ : Matrix ι ι ℂ) :
@@ -273,8 +274,8 @@ theorem fullRankCut_erases_all_coherence {ι β : Type*} [Fintype ι] [Decidable
   exact ⟨(purity_pinch_lt_iff blk ρ.isHermitian).mpr ⟨i, j, hblk, hne⟩,
     (vonNeumann_pinch_gt_iff blk ρ).mpr ⟨i, j, hblk, hne⟩⟩
 
-/-- A **cut patch** on a surface of positive area `A > 0` at bath temperature `bath`:
-a finite Hilbert space `ℂ^ι` cut by `blk : ι → β` into `|β|` record sectors (`2 ≤ |β|`). -/
+/-- A cut patch of positive area has a thermal bath and a map `blk : ι → β` from a finite
+basis to an alphabet of `|β| ≥ 2` possible labels. Some or all labels may be unused. -/
 structure CutPatch (pc : PhysicalConstants) where
   /-- Basis index type of the cut patch. -/
   ι : Type
@@ -320,8 +321,8 @@ the gravitational per-area bit budget. -/
 def recordSurface {X : Type*} {pc : PhysicalConstants} (patch : X → CutPatch pc) : Set X :=
   {x : X | (patch x).IsSaturatedHorizonCut}
 
-/-- **Non-vacuity of the record surface:** for every finite basis `ι` with `2 ≤ |ι|`, the exact
-area `A = 4 * planckArea pc * Real.log |ι|` is strictly positive and saturates `areaBitBudget pc A = log₂ |ι|`. -/
+/-- For each `n ≥ 2` there exists a positive budget-saturating area.
+The witness is `A = 4 * planckArea pc * Real.log n`. -/
 theorem exists_recordSurface_area (pc : PhysicalConstants) (n : ℕ) (hn : 2 ≤ n) :
     ∃ A : ℝ, 0 < A ∧ Real.logb 2 (n : ℝ) = areaBitBudget pc A := by
   have hn_gt1 : (1 : ℝ) < (n : ℝ) := by exact_mod_cast (show 1 < n by omega)
@@ -341,10 +342,10 @@ For any cut patch `P : CutPatch pc`:
    `areaBitBudget pc P.area`.
 3. On the record surface (`P.IsSaturatedHorizonCut`):
    - the cut is block-diagonal with **maximal abelian centre** (all off-diagonal coherence erased);
-   - every universal clean-record register `M` accepting `P.β` via injective `enc : P.β → M`
-     (`MeasurementAsErasure.blockRecord_universal_register_heat_ge`) dissipates at least
-     `maximalLandauerHeatPerArea P.bath pc * P.area = k_B T * η * A` per write (both via a
-     `CleanWriteBridge` and directly for every uniform-prior `ThermodynamicProcess` on `M`). -/
+   - for a clean record with injective `enc : P.β → M`, the heat is at least
+     `maximalLandauerHeatPerArea P.bath pc * P.area = k_B T * η * A` for each write run
+     of a `CleanWriteBridge` or for a process on `M` from the uniform prior to the point
+     mass at `enc b`. -/
 theorem recordSurface_maximal_landauer_heat_per_area
     {pc : PhysicalConstants} (P : CutPatch pc) :
     P.landauerHeatPerArea ≤ maximalLandauerHeatPerArea P.bath pc ∧
@@ -505,11 +506,9 @@ For any finite real threshold `θ : ℝ`, nontrivial register `2 ≤ |B × Inner
    all prior register states into the unread whole under any reversible dilation
    (`ThresholdRegister.superthreshold_exports_to_whole`), and the classical cut-averaged record has
    Euclidean flat geometry (`costRatio = 2`, `TripodRecord.classicalCutPrice_isEuclideanFlat`).
-2. **Branching phase (`θ < x`):** the register step is bijective, preserves the basin, admits a
-   zero-heat reversible thermodynamic process (`heat = 0`, `subthreshold_reversible_pass_through`),
-   and the uncondensed three-site structure carries a strictly branching tripod cost ratio
-   `2 < costRatio ≤ 9/4` (`TripodRecord.tripod_cost_ratio_gt_two`,
-   `TripodRecord.tripod_cost_ratio_le_nine_fourths`). -/
+2. **Branching phase (`θ < x`)**. The step is bijective and preserves the basin.
+   There exists a process with initial distribution `q` and zero heat. Its final distribution
+   is unspecified. The tripod geometry is nonflat with `2 < costRatio ≤ 9/4`. -/
 theorem condensation_phase_dichotomy {B Inner : Type*} [Fintype B] [DecidableEq B]
     [Fintype Inner] [DecidableEq Inner]
     (attractor : B → Inner) (θ x : ℝ) (target : B) (kick : Inner ≃ Inner)
@@ -656,8 +655,9 @@ theorem condensedCount_split_added {θ₁ θ₂ : WithTop ℝ} (hθ : θ₁ ≤ 
       · exact Or.inr ⟨(branches_iff_not_condenses θ₁ (xs i)).mpr h1, h2⟩
   rw [← hunion, Finset.card_union_of_disjoint hdisj]
 
-/-- **Monotonicity in the condensation knob:** raising `θ₁ ≤ θ₂` can only increase or preserve the
-condensed mode count and the ensemble Landauer heat floor `condensedCount * k_B T ln 2`. -/
+/-- Raising the threshold preserves or increases the condensed count. In an accounting
+model that charges one erased bit per condensation, the corresponding charge
+`condensedCount * landauerBit bath` is therefore nondecreasing. -/
 theorem condensedCount_mono_threshold {θ₁ θ₂ : WithTop ℝ} (hθ : θ₁ ≤ θ₂)
     {T : ℕ} (xs : Fin T → ℝ) (bath : ThermalBath) :
     condensedCount θ₁ xs ≤ condensedCount θ₂ xs ∧
@@ -668,8 +668,9 @@ theorem condensedCount_mono_threshold {θ₁ θ₂ : WithTop ℝ} (hθ : θ₁ �
     exact Nat.le_add_right _ _
   refine ⟨hle, mul_le_mul_of_nonneg_right (by exact_mod_cast hle) (landauerBit_pos bath).le⟩
 
-/-- **Transition-band switching theorem:** any mode `i ∈ newlyCondensed (θ₁ : WithTop ℝ) (θ₂ : WithTop ℝ) xs`
-is reversible/zero-heat branching at `θ₁` and non-injective condensed recording at `θ₂`. -/
+/-- For a newly condensed mode and `2 ≤ |B × Inner|`, the step is bijective at `θ₁`
+and non-injective at `θ₂`. The zero-heat witness starts at `q` with no condition on its
+final distribution. -/
 theorem transition_band_switches_branching_to_condensed
     {B Inner : Type*} [Fintype B] [DecidableEq B] [Fintype Inner] [DecidableEq Inner]
     (attractor : B → Inner) {θ₁ θ₂ : ℝ} {T : ℕ} (xs : Fin T → ℝ) {i : Fin T}
@@ -697,8 +698,8 @@ theorem transition_band_switches_branching_to_condensed
       (condensationPulse (xs i) target kick) hCard).2.mpr hCross2
   exact ⟨hPass1.2.1, ⟨proc, hI, hZero⟩, hNotInj2⟩
 
-/-- **Extreme-knob limit (fully branching):** if every mode lies strictly above `θ`, zero modes
-condense and the ensemble Landauer floor is `0`. -/
+/-- If every mode lies strictly above `θ`, the condensed count and the assumed charge
+of one erased bit per condensation are both zero in total. -/
 theorem fully_branching_at_low_threshold (θ : WithTop ℝ) {T : ℕ} (xs : Fin T → ℝ)
     (hAll : ∀ i : Fin T, branches θ (xs i)) (bath : ThermalBath) :
     condensedCount θ xs = 0 ∧ (condensedCount θ xs : ℝ) * landauerBit bath = 0 := by
@@ -710,9 +711,8 @@ theorem fully_branching_at_low_threshold (θ : WithTop ℝ) {T : ℕ} (xs : Fin 
     exact (branches_iff_not_condenses θ (xs i)).mp (hAll i)
   exact ⟨h0, by simp [h0]⟩
 
-/-- **Extreme-knob limit (fully condensed, `θ = ⊤`):** at `θ = ⊤`, every mode condenses
-(`condensedCount ⊤ xs = T`), so the condensate fraction is `1` and the ensemble Landauer floor is
-`T * k_B T ln 2`. -/
+/-- At `θ = ⊤` the condensed count is `T`, giving a fraction of one when `0 < T`.
+Charging one erased bit per condensation gives a total of `T * landauerBit bath`. -/
 theorem fully_condensed_at_top_threshold {T : ℕ} (xs : Fin T → ℝ) (bath : ThermalBath) :
     condensedCount ⊤ xs = T ∧
     (condensedCount ⊤ xs : ℝ) * landauerBit bath = (T : ℝ) * landauerBit bath := by
@@ -887,10 +887,8 @@ theorem friedmann_omega_one_matches_apparentHorizon
 For an arbitrary Euclidean sphere of radius `R > 0` filled with homogeneous density `ρ = Ω ρ_c`,
 `r_s(M(R)) / R = Ω * (R / R_H)²`.
 - At `R = R_H` and matter-only `Ω_m < 1` (Planck 2018: `Ω_m ≈ 0.315`), `r_s < R_H`.
-- For any larger sphere `R > R_H / √Ω` (such as the observable particle horizon `~ 46.5 Gly`),
-  `r_s(M(R)) > R` even for matter alone — showing that `r_s(M_H) = R_H` is specifically the
-  flat-FLRW apparent-horizon Misner–Sharp condition, not proof of a static Schwarzschild interior
-  or boundary. -/
+- For `Ω > 0` and `R > R_H / √Ω` the formula gives `r_s(M(R)) > R`.
+  The radius identity alone does not establish a static black-hole boundary. -/
 theorem schwarzschildRatio_general_sphere
     (pc : PhysicalConstants) {H R : ℝ} (hH : 0 < H) (hR : 0 < R) (ρ : ℝ) :
     schwarzschildRadius pc (sphereVolume R * ρ) / R =

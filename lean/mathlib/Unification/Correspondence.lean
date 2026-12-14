@@ -1,4 +1,5 @@
 import Unification.Quantum.Dynamics
+import Unification.Quantum.PartialTrace
 import Unification.Quantum.Records
 import Unification.Quantum.States
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
@@ -707,8 +708,11 @@ theorem trace_conserved (s t : ℝ) : (F.W s).trace = (F.W t).trace := by
 def affineState (ε : ℝ) (t : ℝ) : M :=
   ((1 + (ε : ℂ) • F.hamiltonian t).trace)⁻¹ • (1 + (ε : ℂ) • F.hamiltonian t)
 
-/-- Purity `Re tr ρ²`. -/
-def purity (ρ : M) : ℝ := (ρ * ρ).trace.re
+/-- Purity `γ(ρ) = Re Tr(ρᴴ ρ)` (reducing to `Re Tr(ρ²)` for Hermitian matrices). -/
+def purity (ρ : M) : ℝ := delta% Quantum.purity ρ
+
+/-- `ViscousZeitlinFluid.purity` coincides definitionally with `Quantum.purity`. -/
+theorem purity_eq_quantum (ρ : M) : purity ρ = Quantum.purity ρ := rfl
 
 theorem affine_trace_conserved (ε : ℝ) (t : ℝ) :
     (1 + (ε : ℂ) • F.hamiltonian t).trace = (1 + (ε : ℂ) • F.hamiltonian 0).trace := by
@@ -742,7 +746,15 @@ theorem affine_purity_eq (ε : ℝ) (t : ℝ) :
       rw [conjTranspose_mul, (F.hamiltonian_hermitian t).eq]
     rw [← F.enstrophy_hamiltonian]
     exact Complex.ext rfl (by simp [him])
-  unfold purity affineState
+  have haffH : (F.affineState ε t).IsHermitian := by
+    unfold affineState
+    rw [F.affine_trace_conserved ε t]
+    show (c⁻¹ • (1 + (ε : ℂ) • F.hamiltonian t))ᴴ = c⁻¹ • (1 + (ε : ℂ) • F.hamiltonian t)
+    rw [conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul,
+      (F.hamiltonian_hermitian t).eq, hc, ← Complex.ofReal_inv]
+    simp
+  rw [purity_eq_quantum, Quantum.purity_of_isHermitian haffH]
+  unfold affineState
   rw [F.affine_trace_conserved ε t]
   change ((c⁻¹ • (1 + (ε : ℂ) • F.hamiltonian t)) * (c⁻¹ • (1 + (ε : ℂ) • F.hamiltonian t))).trace.re
     = _
@@ -955,6 +967,7 @@ end Unification.Correspondence
 #print axioms Unification.Correspondence.trace_sq_eq_of_charpoly_eq
 #print axioms Unification.Correspondence.ViscousZeitlinFluid.spectrum_changes
 #print axioms Unification.Correspondence.ViscousZeitlinFluid.trace_conserved
+#print axioms Unification.Correspondence.ViscousZeitlinFluid.purity_eq_quantum
 #print axioms Unification.Correspondence.ViscousZeitlinFluid.affine_trace_conserved
 #print axioms Unification.Correspondence.ViscousZeitlinFluid.trace_hermitian_real
 #print axioms Unification.Correspondence.ViscousZeitlinFluid.affine_purity_eq

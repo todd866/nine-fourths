@@ -13,16 +13,19 @@ import Mathlib.NumberTheory.Padics.PadicVal.Basic
 /-!
 # Cascade rank
 
-A cascade of nested oscillators has rational scale ratios between its levels. Two levels are
-genuinely different, meaning neither is locked to the other, exactly when no integer combination
-of their log-ratios vanishes. Positive rationals multiply like vectors of prime exponents (unique
-factorization), so the number of genuinely independent levels equals the rank of the
-prime-exponent matrix. A cascade built on a single ratio has rank 1: every level is locked to
-every other. Levels built on distinct primes are all independent. The textbook eddy cascade, with
-one fixed shell ratio, is the rank-1 flat case.
+Consider a cascade model with positive rational scale ratios. For a finite family of ratios,
+the rational rank of their logarithms equals the rank of their prime-exponent vectors.
 
-**BRIDGE**. The Kolmogorov eddy frequency satisfies `ω ∝ ℓ^{−2/3}`. With a fixed shell ratio the
-log-frequencies lie in arithmetic progression, so the cascade has rank 1.
+The logarithms are rationally independent exactly when no nonzero integer combination of
+them vanishes. The logarithms of distinct primes are rationally independent.
+
+Integer powers of a positive rational `q` have log-rank at most one. The geometric cascade
+`q, q², …, qⁿ` has log-rank one for `n > 0` and `q ≠ 1`. The rank is zero if the family is
+empty, if `q = 1` or if all the exponents are zero.
+
+**BRIDGE**. Under the eddy scaling law `ω ∝ ℓ^{−2/3}`, a fixed positive shell ratio `s` gives
+`log (ωᵢ / ω₀) = −(2i/3) log s` when `ℓᵢ = ℓ₀ sⁱ`. These normalised log-ratios have rational
+rank one if `s ≠ 1` and the family includes a positive shell index.
 
 **BRIDGE**. Shell models that choose the shell ratio to be the golden ratio make triads close
 exactly, `k_{n+2} = k_{n+1} + k_n` (GOY/Sabra literature).
@@ -35,13 +38,16 @@ exactly, `k_{n+2} = k_{n+1} + k_n` (GOY/Sabra literature).
 
 **THEOREM**. For every rational, `expVec` is the finitely supported prime-exponent vector: its
 value at a prime is `padicValRat`, and it vanishes off the primes. On positive rationals it is
-multiplicative and injective. For a finite family of positive rationals, `∏ r i ^ k i = 1` if and
-only if the same integers annihilate the exponent vectors. The rational rank of
-`fun i => Real.log (r i)` equals the rational rank of `expVecQ ∘ r`, because the prime logarithms
-are a basis (`Unification.NestedTorus.primeLog_independent`). A geometric cascade
-`ratio ^ (i + 1)` on `Fin n`, with rational `ratio > 0` and `ratio ≠ 1`, has log-rank 1. Distinct
-prime ratios have full log-rank. Integer powers of one positive ratio span at most one
-log-direction, and adjoining such a power to a finite family does not raise its log-rank.
+multiplicative and injective. For a finite family of positive rationals and each choice of
+integer exponents `k`, `∏ r i ^ k i = 1` if and only if the same integers annihilate the
+exponent vectors. The rational rank of `fun i => Real.log (r i)` equals the rational rank of
+`expVecQ ∘ r`, because the prime logarithms are rationally linearly independent
+(`Unification.NestedTorus.primeLog_independent`).
+
+A geometric cascade `ratio ^ (i + 1)` on `Fin n` has log-rank one when `0 < n`, the rational
+ratio is positive and `ratio ≠ 1`. Distinct prime ratios have full log-rank. Arbitrary integer
+powers of a positive rational ratio have log-rank at most one. Adjoining an integer power of
+a ratio already in a finite family of positive rationals preserves the family's log-rank.
 
 The proofs use `Nat.factorization`, `padicValRat`, `Rat.num`, `Rat.den`,
 `Unification.NestedTorus.frequencyRank` and `Unification.NestedTorus.primeLog_independent`.
@@ -202,8 +208,9 @@ private theorem expVec_prod_zpow [Fintype ι] {r : ι → ℚ} (hr : ∀ i, 0 < 
   refine Fintype.sum_congr _ _ fun i => ?_
   exact expVec_zpow (hr i).ne' (k i)
 
-/-- **THEOREM**. A finite family of positive rationals is multiplicatively dependent if and only
-if the same integers annihilate the exponent vectors. -/
+/-- **THEOREM**. For a finite family of positive rationals and any integer exponents `k`,
+`∏ i, r i ^ k i = 1` exactly when `∑ i, k i • expVec (r i) = 0`. Multiplicative dependence
+requires such a relation with `k ≠ 0`. -/
 theorem prod_zpow_eq_one_iff [Fintype ι] {r : ι → ℚ} (hr : ∀ i, 0 < r i) (k : ι → ℤ) :
     ∏ i, r i ^ k i = 1 ↔ ∑ i, k i • expVec (r i) = 0 := by
   have hpos : 0 < ∏ i, r i ^ k i := Finset.prod_pos fun i _ => zpow_pos (hr i) _
@@ -327,8 +334,8 @@ private theorem finrank_span_comp_injective {M N : Type*} [AddCommGroup M] [Modu
   rw [← hmap]
   exact (S.equivMapOfInjective f hf).finrank_eq.symm
 
-/-- **THEOREM**. Logarithms and prime-exponent vectors of a finite positive family have the same
-rational rank. -/
+/-- **THEOREM**. For a finite family of positive rationals, the logarithms and prime-exponent
+vectors have the same rational rank. -/
 theorem logRank_eq_expRank [Fintype ι] {r : ι → ℚ} (hr : ∀ i, 0 < r i) :
     frequencyRank (fun i => Real.log (r i : ℝ)) =
       Module.finrank ℚ (span ℚ (Set.range (expVecQ ∘ r))) := by
@@ -346,7 +353,8 @@ theorem logRank_eq_expRank [Fintype ι] {r : ι → ℚ} (hr : ∀ i, 0 < r i) :
     funext fun i => embed_primeExp (r i)
   rw [hfun]
 
-/-- **THEOREM**. A geometric cascade on one rational ratio, other than `1`, has log-rank 1. -/
+/-- **THEOREM**. For `n > 0` and a positive rational `ratio ≠ 1`, the first `n` positive
+powers of `ratio` have log-rank one. -/
 theorem geometric_cascade_logRank {n : ℕ} (hn : 0 < n) {ratio : ℚ} (hratio : 0 < ratio)
     (hratio1 : ratio ≠ 1) :
     frequencyRank (fun i : Fin n => Real.log ((ratio ^ (i.val + 1) : ℚ) : ℝ)) = 1 := by
@@ -381,12 +389,14 @@ theorem geometric_cascade_logRank {n : ℕ} (hn : 0 < n) {ratio : ℚ} (hratio :
       norm_num at hpos
   rw [frequencyRank, hspan, finrank_span_singleton hne]
 
-/-- **THEOREM**. Distinct prime ratios are rationally independent, so the log-rank is full. -/
+/-- **THEOREM**. The logarithms of distinct primes are rationally independent, so the
+log-rank is full. -/
 theorem prime_ratios_full_rank [Fintype ι] {p : ι → Nat.Primes} (hp : Function.Injective p) :
     frequencyRank (fun i => Real.log (p i : ℕ)) = Fintype.card ι :=
   (independent_layer (primeLog_independent p hp)).2
 
-/-- **THEOREM**. Integer powers of one positive ratio span at most one log-direction. -/
+/-- **THEOREM**. A finite family of integer powers of one positive rational has log-rank
+at most one. -/
 theorem powers_logRank_le_one [Fintype ι] {q : ℚ} (hq : 0 < q) (k : ι → ℤ) :
     frequencyRank (fun i => Real.log ((q ^ k i : ℚ) : ℝ)) ≤ 1 := by
   have _ : 0 < q := hq
@@ -405,8 +415,8 @@ theorem powers_logRank_le_one [Fintype ι] {q : ℚ} (hq : 0 < q) (k : ι → �
   exact (finrank_mono hspan).trans ((finrank_span_le_card ({Real.log (q : ℝ)} : Set ℝ)).trans
     (by simp))
 
-/-- **THEOREM**. Adjoining an integer power of a ratio already present does not raise the
-log-rank. -/
+/-- **THEOREM**. Adjoining an integer power of a ratio already in a finite family of
+positive rationals preserves its log-rank. -/
 theorem adjoin_power_logRank [Fintype ι] {r : ι → ℚ} (hr : ∀ i, 0 < r i) (j : ι) (m : ℤ) :
     frequencyRank (Sum.elim (fun i => Real.log (r i : ℝ))
         (fun _ : Unit => Real.log ((r j ^ m : ℚ) : ℝ))) =

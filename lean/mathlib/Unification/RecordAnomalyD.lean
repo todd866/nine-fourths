@@ -101,85 +101,89 @@ def vortexStretching {d : ℕ} (T : TruncD d) (u : ModeField T) : ℝ :=
 
 /-! ## Vector algebra -/
 
-private lemma cDot_comm {d : ℕ} (u v : VecD d) : cDot u v = cDot v u := by
+lemma cDot_comm {d : ℕ} (u v : VecD d) : cDot u v = cDot v u := by
   unfold cDot
   refine Finset.sum_congr rfl fun j _ => mul_comm _ _
 
-private lemma cDot_add_right {d : ℕ} (u v₁ v₂ : VecD d) :
+lemma cDot_add_right {d : ℕ} (u v₁ v₂ : VecD d) :
     cDot u (v₁ + v₂) = cDot u v₁ + cDot u v₂ := by
   simp [cDot, mul_add, Finset.sum_add_distrib]
 
-private lemma cDot_smul_right {d : ℕ} (α : ℂ) (u v : VecD d) :
+lemma cDot_smul_right {d : ℕ} (α : ℂ) (u v : VecD d) :
     cDot u (α • v) = α * cDot u v := by
   unfold cDot
   simp [Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
   refine Finset.sum_congr rfl fun _ _ => by ring
 
-private lemma cDot_zero_left {d : ℕ} (v : VecD d) : cDot 0 v = 0 := by simp [cDot]
+lemma cDot_smul_left {d : ℕ} (α : ℂ) (u v : VecD d) :
+    cDot (α • u) v = α * cDot u v := by
+  rw [cDot_comm, cDot_smul_right, cDot_comm]
 
-private lemma cDot_zero_right {d : ℕ} (u : VecD d) : cDot u 0 = 0 := by simp [cDot]
+lemma cDot_zero_left {d : ℕ} (v : VecD d) : cDot 0 v = 0 := by simp [cDot]
 
-private lemma cDot_sum_right {d : ℕ} {ι : Type*} (s : Finset ι) (u : VecD d) (f : ι → VecD d) :
+lemma cDot_zero_right {d : ℕ} (u : VecD d) : cDot u 0 = 0 := by simp [cDot]
+
+lemma cDot_sum_right {d : ℕ} {ι : Type*} (s : Finset ι) (u : VecD d) (f : ι → VecD d) :
     cDot u (∑ i ∈ s, f i) = ∑ i ∈ s, cDot u (f i) := by
   unfold cDot
   simp only [Finset.sum_apply, Finset.mul_sum]
   exact Finset.sum_comm
 
-private lemma kDot_zero_left {d : ℕ} (v : VecD d) : kDot 0 v = 0 := by simp [kDot]
+lemma kDot_zero_left {d : ℕ} (v : VecD d) : kDot 0 v = 0 := by simp [kDot]
 
-private lemma kDot_zero_right {d : ℕ} (k : WaveVecD d) : kDot k 0 = 0 := by simp [kDot]
+lemma kDot_zero_right {d : ℕ} (k : WaveVecD d) : kDot k 0 = 0 := by simp [kDot]
 
-private lemma kDot_neg {d : ℕ} (k : WaveVecD d) (v : VecD d) : kDot (-k) v = -kDot k v := by
+lemma kDot_neg {d : ℕ} (k : WaveVecD d) (v : VecD d) : kDot (-k) v = -kDot k v := by
   simp [kDot, Finset.sum_neg_distrib]
 
-private lemma kDot_smul {d : ℕ} (k : WaveVecD d) (α : ℂ) (v : VecD d) :
+lemma kDot_smul {d : ℕ} (k : WaveVecD d) (α : ℂ) (v : VecD d) :
     kDot k (α • v) = α * kDot k v := by
   unfold kDot
   simp [Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
   refine Finset.sum_congr rfl fun _ _ => by ring
 
-private lemma waveNormSq_neg {d : ℕ} (k : WaveVecD d) : waveNormSq (-k) = waveNormSq k := by
+lemma waveNormSq_neg {d : ℕ} (k : WaveVecD d) : waveNormSq (-k) = waveNormSq k := by
   simp [waveNormSq]
 
-private lemma vecConj_vecConj {d : ℕ} (v : VecD d) : vecConj (vecConj v) = v := by
+lemma vecConj_vecConj {d : ℕ} (v : VecD d) : vecConj (vecConj v) = v := by
   ext j; simp [vecConj]
 
-private lemma vecConj_int_smul {d : ℕ} (n : ℤ) (v : VecD d) :
+lemma vecConj_int_smul {d : ℕ} (n : ℤ) (v : VecD d) :
     vecConj ((n : ℂ) • v) = (n : ℂ) • vecConj v := by
   ext j
   simp only [vecConj, Pi.smul_apply, smul_eq_mul, map_mul, map_intCast]
 
-private lemma leray_zero {d : ℕ} (k : WaveVecD d) : leray k 0 = 0 := by
+lemma leray_zero {d : ℕ} (k : WaveVecD d) : leray k 0 = 0 := by
   ext j; simp [leray, kDot_zero_right]
 
-private lemma kDot_add_right {d : ℕ} (k : WaveVecD d) (u v : VecD d) :
+lemma kDot_add_right {d : ℕ} (k : WaveVecD d) (u v : VecD d) :
     kDot k (u + v) = kDot k u + kDot k v := by
   simp [kDot, mul_add, Finset.sum_add_distrib]
 
-private lemma leray_add {d : ℕ} (k : WaveVecD d) (u v : VecD d) :
+lemma leray_add {d : ℕ} (k : WaveVecD d) (u v : VecD d) :
     leray k (u + v) = leray k u + leray k v := by
   ext j
   simp only [leray, Pi.add_apply, kDot_add_right]
   ring
 
-private lemma leray_smul {d : ℕ} (k : WaveVecD d) (α : ℂ) (v : VecD d) :
+lemma leray_smul {d : ℕ} (k : WaveVecD d) (α : ℂ) (v : VecD d) :
     leray k (α • v) = α • leray k v := by
   ext j
   simp only [leray, Pi.smul_apply, smul_eq_mul, kDot_smul]
   ring
 
-private lemma leray_sum {d : ℕ} {ι : Type*} (s : Finset ι) (k : WaveVecD d) (f : ι → VecD d) :
+lemma leray_sum {d : ℕ} {ι : Type*} (s : Finset ι) (k : WaveVecD d) (f : ι → VecD d) :
     leray k (∑ i ∈ s, f i) = ∑ i ∈ s, leray k (f i) := by
   induction s using Finset.cons_induction with
   | empty => simp [leray_zero]
   | cons a s ha ih => simp [Finset.sum_insert ha, leray_add, ih]
 
-private lemma leray_neg {d : ℕ} (k : WaveVecD d) (v : VecD d) : leray (-k) v = leray k v := by
+lemma leray_neg {d : ℕ} (k : WaveVecD d) (v : VecD d) : leray (-k) v = leray k v := by
   ext j
   simp only [leray, kDot_neg, waveNormSq_neg, Pi.neg_apply, Int.cast_neg]
   ring
 
-private lemma cDot_leray_of_incomp {d : ℕ} {k : WaveVecD d} {c : VecD d}
+lemma cDot_leray_of_incomp {d : ℕ} {k : WaveVecD d} {c : VecD d}
     (hc : kDot k c = 0) (v : VecD d) : cDot c (leray k v) = cDot c v := by
   calc
     cDot c (leray k v)
@@ -192,7 +196,7 @@ private lemma cDot_leray_of_incomp {d : ℕ} {k : WaveVecD d} {c : VecD d}
           rfl
     _ = cDot c v := by rw [hc, mul_zero, sub_zero]
 
-private lemma triForm_eq_triad_sum {d : ℕ} (T : TruncD d) (a b c : ModeField T) :
+lemma triForm_eq_triad_sum {d : ℕ} (T : TruncD d) (a b c : ModeField T) :
     triForm T a b c =
       ∑ t ∈ closedTriads T,
         Complex.I * kDot t.2.1.1 (a t.1) *
@@ -232,7 +236,7 @@ private lemma triForm_eq_triad_sum {d : ℕ} (T : TruncD d) (a b c : ModeField T
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [Fintype.sum_prod_type]
 
-private lemma triForm_eq_triad_sum_of_solenoidal_real {d : ℕ} (T : TruncD d) (a b : ModeField T)
+lemma triForm_eq_triad_sum_of_solenoidal_real {d : ℕ} (T : TruncD d) (a b : ModeField T)
     {c : ModeField T} (hcI : IsIncomp T c) (hcR : IsReal T c) :
     triForm T a b c =
       ∑ t ∈ closedTriads T,
@@ -243,12 +247,12 @@ private lemma triForm_eq_triad_sum_of_solenoidal_real {d : ℕ} (T : TruncD d) (
     rw [hcR t.2.2, vecConj_vecConj]
   rw [hcr, cDot_leray_of_incomp (hcI t.2.2), cDot_comm]
 
-private lemma negLaplacianMode_isIncomp {d : ℕ} (T : TruncD d) {u : ModeField T}
+lemma negLaplacianMode_isIncomp {d : ℕ} (T : TruncD d) {u : ModeField T}
     (huI : IsIncomp T u) : IsIncomp T (negLaplacianMode T u) := by
   intro k
   simp [negLaplacianMode, kDot_smul, huI k]
 
-private lemma negLaplacianMode_isReal {d : ℕ} (T : TruncD d) {u : ModeField T}
+lemma negLaplacianMode_isReal {d : ℕ} (T : TruncD d) {u : ModeField T}
     (huR : IsReal T u) : IsReal T (negLaplacianMode T u) := by
   intro k
   simp only [negLaplacianMode, TruncD.neg_val, waveNormSq_neg, huR k, vecConj_int_smul]
@@ -597,55 +601,55 @@ def frame2 {d : ℕ} (b1 b2 : Fin d → ℝ) : (Fin d → ℝ) × (Fin d → ℝ
 
 def ofR {d : ℕ} (v : Fin d → ℝ) : VecD d := fun i => (v i : ℂ)
 
-private lemma realDot_comm {d : ℕ} (x y : Fin d → ℝ) : realDot x y = realDot y x := by
+lemma realDot_comm {d : ℕ} (x y : Fin d → ℝ) : realDot x y = realDot y x := by
   unfold realDot
   refine Finset.sum_congr rfl fun _ _ => mul_comm _ _
 
-private lemma realDot_add_left {d : ℕ} (x y z : Fin d → ℝ) :
+lemma realDot_add_left {d : ℕ} (x y z : Fin d → ℝ) :
     realDot (x + y) z = realDot x z + realDot y z := by
   unfold realDot
   simp [Pi.add_apply, add_mul, Finset.sum_add_distrib]
 
-private lemma realDot_add_right {d : ℕ} (x y z : Fin d → ℝ) :
+lemma realDot_add_right {d : ℕ} (x y z : Fin d → ℝ) :
     realDot x (y + z) = realDot x y + realDot x z := by
   rw [realDot_comm, realDot_add_left, realDot_comm x y, realDot_comm x z]
 
-private lemma realDot_sub_right {d : ℕ} (x y z : Fin d → ℝ) :
+lemma realDot_sub_right {d : ℕ} (x y z : Fin d → ℝ) :
     realDot x (fun i => y i - z i) = realDot x y - realDot x z := by
   unfold realDot
   simp [mul_sub, Finset.sum_sub_distrib]
 
-private lemma realDot_smul_left {d : ℕ} (c : ℝ) (x y : Fin d → ℝ) :
+lemma realDot_smul_left {d : ℕ} (c : ℝ) (x y : Fin d → ℝ) :
     realDot (fun i => c * x i) y = c * realDot x y := by
   unfold realDot
   simp [Finset.mul_sum]
   refine Finset.sum_congr rfl fun _ _ => by ring
 
-private lemma realDot_smul_right {d : ℕ} (c : ℝ) (x y : Fin d → ℝ) :
+lemma realDot_smul_right {d : ℕ} (c : ℝ) (x y : Fin d → ℝ) :
     realDot x (fun i => c * y i) = c * realDot x y := by
   rw [realDot_comm, realDot_smul_left, realDot_comm]
 
-private lemma realDot_zero_left {d : ℕ} (y : Fin d → ℝ) : realDot 0 y = 0 := by
+lemma realDot_zero_left {d : ℕ} (y : Fin d → ℝ) : realDot 0 y = 0 := by
   simp [realDot]
 
-private lemma realDot_zero_right {d : ℕ} (x : Fin d → ℝ) : realDot x 0 = 0 := by
+lemma realDot_zero_right {d : ℕ} (x : Fin d → ℝ) : realDot x 0 = 0 := by
   simp [realDot]
 
-private lemma realDot_self_nonneg {d : ℕ} (x : Fin d → ℝ) : 0 ≤ realDot x x :=
+lemma realDot_self_nonneg {d : ℕ} (x : Fin d → ℝ) : 0 ≤ realDot x x :=
   Finset.sum_nonneg fun _ _ => mul_self_nonneg _
 
-private lemma realDot_self_eq_zero {d : ℕ} {x : Fin d → ℝ} (h : realDot x x = 0) : x = 0 := by
+lemma realDot_self_eq_zero {d : ℕ} {x : Fin d → ℝ} (h : realDot x x = 0) : x = 0 := by
   ext i
   have h0 : x i * x i = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => mul_self_nonneg (x j))).mp h i (Finset.mem_univ i)
   exact mul_self_eq_zero.mp h0
 
-private lemma normalize_of_zero {d : ℕ} {v : Fin d → ℝ} (h : realDot v v = 0) :
+lemma normalize_of_zero {d : ℕ} {v : Fin d → ℝ} (h : realDot v v = 0) :
     normalize v = 0 := by
   ext i
   simp [normalize, h]
 
-private lemma normalize_self_dot {d : ℕ} (v : Fin d → ℝ) :
+lemma normalize_self_dot {d : ℕ} (v : Fin d → ℝ) :
     realDot (normalize v) (normalize v) = if realDot v v = 0 then 0 else 1 := by
   by_cases h : realDot v v = 0
   · rw [normalize_of_zero h, realDot_zero_left, h]
@@ -682,7 +686,7 @@ private lemma frame_v2 {d : ℕ} (b1 b2 : Fin d → ℝ) :
     (fun i => b2 i - realDot b2 (normalize b1) * (normalize b1) i) =
       fun i => b2 i - realDot b2 (frame2 b1 b2).1 * (frame2 b1 b2).1 i := rfl
 
-private lemma frame_ortho {d : ℕ} (b1 b2 : Fin d → ℝ) :
+lemma frame_ortho {d : ℕ} (b1 b2 : Fin d → ℝ) :
     realDot (frame2 b1 b2).1 (frame2 b1 b2).2 = 0 := by
   show realDot (normalize b1)
       (normalize (fun i => b2 i - realDot b2 (normalize b1) * (normalize b1) i)) = 0
@@ -711,14 +715,14 @@ private lemma frame_ortho {d : ℕ} (b1 b2 : Fin d → ℝ) :
       ring]
     rw [realDot_smul_right, horth, mul_zero]
 
-private lemma frame_norm1 {d : ℕ} (b1 b2 : Fin d → ℝ) :
+lemma frame_norm1 {d : ℕ} (b1 b2 : Fin d → ℝ) :
     realDot (frame2 b1 b2).1 (frame2 b1 b2).1 = 0 ∨
       realDot (frame2 b1 b2).1 (frame2 b1 b2).1 = 1 := by
   unfold frame2
   rw [normalize_self_dot]
   by_cases h : realDot b1 b1 = 0 <;> simp [h]
 
-private lemma frame_norm2 {d : ℕ} (b1 b2 : Fin d → ℝ) :
+lemma frame_norm2 {d : ℕ} (b1 b2 : Fin d → ℝ) :
     realDot (frame2 b1 b2).2 (frame2 b1 b2).2 = 0 ∨
       realDot (frame2 b1 b2).2 (frame2 b1 b2).2 = 1 := by
   unfold frame2
@@ -726,7 +730,7 @@ private lemma frame_norm2 {d : ℕ} (b1 b2 : Fin d → ℝ) :
   by_cases h : realDot (fun i => b2 i - realDot b2 (normalize b1) * normalize b1 i)
       (fun i => b2 i - realDot b2 (normalize b1) * normalize b1 i) = 0 <;> simp [h]
 
-private lemma span_trans {d : ℕ} {a b c e v : Fin d → ℝ}
+lemma span_trans {d : ℕ} {a b c e v : Fin d → ℝ}
     (ha : VecInSpan c e a) (hb : VecInSpan c e b) (hv : VecInSpan a b v) :
     VecInSpan c e v := by
   rcases ha with ⟨a1, a2, rfl⟩
@@ -746,7 +750,7 @@ private lemma span_normalize_src {d : ℕ} (v : Fin d → ℝ) : VecInSpan v 0 (
     rw [normalize, ite_eq_right h, div_eq_mul_inv]
     ring
 
-private lemma span_src_normalize {d : ℕ} (v : Fin d → ℝ) : VecInSpan (normalize v) 0 v := by
+lemma span_src_normalize {d : ℕ} (v : Fin d → ℝ) : VecInSpan (normalize v) 0 v := by
   by_cases h : realDot v v = 0
   · refine ⟨0, 0, ?_⟩
     ext i
@@ -773,7 +777,7 @@ private lemma span_swap {d : ℕ} {a b v : Fin d → ℝ} (hv : VecInSpan a b v)
   ext i
   ring
 
-private lemma span_add {d : ℕ} {b1 b2 v w : Fin d → ℝ}
+lemma span_add {d : ℕ} {b1 b2 v w : Fin d → ℝ}
     (hv : VecInSpan b1 b2 v) (hw : VecInSpan b1 b2 w) : VecInSpan b1 b2 (v + w) := by
   rcases hv with ⟨x, y, rfl⟩
   rcases hw with ⟨x', y', rfl⟩
@@ -789,7 +793,7 @@ private lemma span_smul {d : ℕ} {b1 b2 v : Fin d → ℝ} (c : ℝ) (hv : VecI
   ext i
   ring
 
-private lemma span_frame {d : ℕ} (b1 b2 v : Fin d → ℝ) (hv : VecInSpan b1 b2 v) :
+lemma span_frame {d : ℕ} (b1 b2 v : Fin d → ℝ) (hv : VecInSpan b1 b2 v) :
     VecInSpan (frame2 b1 b2).1 (frame2 b1 b2).2 v := by
   unfold frame2
   set e1 := normalize b1
@@ -816,7 +820,7 @@ private lemma span_frame {d : ℕ} (b1 b2 v : Fin d → ℝ) (hv : VecInSpan b1 
     exact hadd
   exact span_trans hb1 hb2 hv
 
-private lemma recompose_ortho {d : ℕ} {e1 e2 v : Fin d → ℝ}
+lemma recompose_ortho {d : ℕ} {e1 e2 v : Fin d → ℝ}
     (h1 : realDot e1 e1 = 0 ∨ realDot e1 e1 = 1)
     (h2 : realDot e2 e2 = 0 ∨ realDot e2 e2 = 1)
     (ho : realDot e1 e2 = 0) (hv : VecInSpan e1 e2 v) :

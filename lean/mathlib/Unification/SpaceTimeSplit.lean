@@ -13,11 +13,9 @@ import Unification.Turbulence
 /-!
 # Packing versus unfolding: three spatial arms against one time arm
 
-## THESIS
-
-The whole is infinite-dimensional. Packed into three spatial dimensions, it concentrates and
-becomes locatable and lawful. Unfolded along a single time dimension, it does not concentrate, so
-what happens next stays open.
+**THESIS**. An infinite-dimensional whole concentrates when packed into three spatial
+dimensions. On this reading, it becomes locatable and lawful in space, while what happens
+next stays open along a single time dimension.
 
 The asymmetry is three spatial arms against one time arm. The proposed mechanism is
 concentration of measure. Flat systems (diffusion, pairwise coupling) pin down time as well;
@@ -32,26 +30,26 @@ independent bounded random variables.
 
 - **PROVED** `Unification.SpaceTimeSplit.card_le_height_mul_width` (Mirsky): a finite partial
   order has at most `height * width` elements, partitioned by level into antichains.
-- **PROVED** `Unification.SpaceTimeSplit.variance_armMean_eq`: the mean of `n` independent
-  real variables of variance `σ²` has variance `σ² / n` (Mathlib
-  `ProbabilityTheory.IndepFun.variance_sum`), so its fluctuation falls as `n^(-1/2)`
-  (`Unification.SpaceTimeSplit.sqrt_variance_armMean`).
+- **PROVED**. For `n > 0` independent, square-integrable real readings with common variance
+  `σ²`, the average has variance `σ² / n` and standard deviation `|σ| / √n`
+  (`variance_armMean_eq`, `sqrt_variance_armMean`). At `n = 0` Lean gives the empty mean
+  and its variance the value zero.
 - **PROVED** `Unification.SpaceTimeSplit.fluct_ratio_k41` and
   `Unification.SpaceTimeSplit.fluct_ratio_k41_arms`: the exponent arithmetic giving the
   fluctuation ratio `Re^(7/8)` of the time arm against the space slice.
 - **BRIDGE** (effective dimension): reading a physical arm as `d` *independent* cells, with
   `d = Re^(1/2)` on the time arm and `d = Re^(9/4)` on the space slice. Correlations lower the
   counts; the independence is assumed there, not proved.
-- **PROVED** the dynamic-exponent statements:
-  `Unification.SpaceTimeSplit.rpow_gt_base_iff` (`(η / L)^z > η / L ↔ z < 1`), and the arm
-  exponents `Re^(9/4 + (3/4) • z)` for `z = 2/3`, `z = 1` and `z = 2`. The exponent `z` of a
-  system is an input.
-- **NAMED PREMISE** (exponential error growth): three-body errors grow as `δ • exp (Λ • t)`
-  with `Λ > 0`. The precision law `Unification.SpaceTimeSplit.keeps_error_iff` derived from
-  it is **PROVED**; non-integrability is not.
-- **PROVED** `Unification.SpaceTimeSplit.hoeffding_armMean`, the single-coordinate bound
-  `Unification.SpaceTimeSplit.coordinate_deviation_le`, and the fair-coin witness
-  `Unification.SpaceTimeSplit.coins_character_eventually_below_thread`.
+- **PROVED**. For `Re > 1`, the base `η / L` lies strictly between zero and one. Then
+  `(η / L)^z > η / L` exactly when `z < 1` (`timing_gt_spatial_iff`). The arm count
+  `Re^(9/4 + (3/4) * z)` has exponents `11/4`, `3` and `15/4` at `z = 2/3`, `1` and `2`.
+  **BRIDGE**. Reading these inputs as K41, sweeping and diffusion is a physical interpretation.
+- **NAMED PREMISE**. Reconstruction error grows as `δ * exp (Λ * t)`.
+  **PROVED**. For `Λ, δ, ε > 0` and `T ≥ 0`, error stays at or below `ε` on `[0, T]`
+  exactly when `log (1/δ) ≥ log (1/ε) + Λ * T` (`keeps_error_iff`).
+- **PROVED**. For independent readings in `[0, 1]`, `hoeffding_armMean` bounds the mean's
+  deviation probability for `t ≥ 0`. The single-coordinate bound `coordinate_deviation_le`
+  holds for `t > 0`. Fair coins rule out uniform decay with `n` for `0 < t ≤ 1 / 2`.
 - **THESIS** the reading of the last section as "who someone is" against "what they do next".
 
 ## Vocabulary
@@ -228,7 +226,7 @@ section Concentration
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-/-- **DEFINITION** (arm mean). The average of `n` real readings along an arm. -/
+/-- **DEFINITION**. The average of `n > 0` real readings, with value zero for `n = 0`. -/
 noncomputable def armMean {n : ℕ} (X : Fin n → Ω → ℝ) : Ω → ℝ :=
   fun ω => (∑ i, X i ω) / (n : ℝ)
 
@@ -237,8 +235,8 @@ whose effective dimension is `d`. -/
 noncomputable def fluct (d : ℝ) : ℝ := d ^ (-(1 / 2 : ℝ))
 
 omit [IsProbabilityMeasure μ] in
-/-- **PROVED** (concentration). The mean of `n` independent real variables, each of variance
-`σ²`, has variance `σ² / n`. Built on Mathlib `ProbabilityTheory.IndepFun.variance_sum`. -/
+/-- **PROVED**. For `n` independent, square-integrable real readings with common variance
+`σ²`, the arm mean has variance `σ² / n`. Both sides are zero for `n = 0`. -/
 theorem variance_armMean_eq {n : ℕ} {σ : ℝ} {X : Fin n → Ω → ℝ}
     (hLp : ∀ i, MemLp (X i) 2 μ) (hvar : ∀ i, variance (X i) μ = σ ^ 2)
     (hIndep : iIndepFun X μ) : variance (armMean X) μ = σ ^ 2 / n := by
@@ -257,9 +255,9 @@ theorem variance_armMean_eq {n : ℕ} {σ : ℝ} {X : Fin n → Ω → ℝ}
   · field_simp
 
 omit [IsProbabilityMeasure μ] in
-/-- **PROVED** (fluctuation form of the concentration law). The standard deviation of the arm
-mean of `n` independent readings of variance `σ²` is `|σ| • n ^ (-1/2)`: the fluctuation falls
-as the inverse square root of the number of independent readings. -/
+/-- **PROVED**. For `n > 0` independent, square-integrable readings with common variance
+`σ²`, the average has standard deviation `|σ| / √n`. At `n = 0`, both the standard deviation
+and `fluct 0` are zero. -/
 theorem sqrt_variance_armMean {n : ℕ} {σ : ℝ} {X : Fin n → Ω → ℝ}
     (hLp : ∀ i, MemLp (X i) 2 μ) (hvar : ∀ i, variance (X i) μ = σ ^ 2)
     (hIndep : iIndepFun X μ) :
@@ -380,17 +378,16 @@ theorem arms_k41 (k : KolmogorovScaling) :
   rw [arms_eq]
   norm_num
 
-/-- **PROVED** (diffusion, `z = 2`). A diffusive whole gives its time arm exponent `3/2` and
-its arms `Re^(15/4)`, above the `Re^3` of the sweeping frame: the flat case, where time is
-over-constrained. -/
+/-- **PROVED**. At `z = 2` the arm count is `Re^(15/4)`. (Not part of the statement: since
+`15/4 > 3`, this exceeds `Re^3` exactly when `Re > 1`.)
+**BRIDGE**. The diffusion interpretation supplies `z = 2`. -/
 theorem arms_diffusion (k : KolmogorovScaling) :
     arms k ((2 : ℝ)) = k.Re ^ ((15 / 4 : ℝ)) := by
   rw [arms_eq]
   norm_num
 
-/-- **PROVED** (fixed-probe sweeping frame, `z = 1`). A frame that sweeps a fixed probe with
-the flow has effective exponent `1`, and the arms hold exactly `Re^3` cells: no gap. An external
-clock imports spatial structure into the timeline. -/
+/-- **PROVED**. At `z = 1` the arm count is `Re^3`.
+**BRIDGE**. A flow sweeping past a fixed probe is the physical reading of `z = 1`. -/
 theorem arms_sweeping (k : KolmogorovScaling) :
     arms k ((1 : ℝ)) = k.Re ^ ((3 : ℝ)) := by
   rw [arms_eq]
@@ -459,18 +456,18 @@ theorem timing_ratio_k41 (k : KolmogorovScaling) :
   congr 1
   norm_num
 
-/-- **PROVED** (fluctuation ratio of the arms). The time arm at exponent `z` fluctuates
-`Re^(9/8 - (3/8) • z)` times more than the space slice. -/
+/-- **PROVED**. The ratio of time-arm fluctuation to space-slice fluctuation at exponent
+`z` is `Re^(9/8 - (3/8) * z)`. -/
 theorem fluct_ratio_arms (k : KolmogorovScaling) (z : ℝ) :
     fluct (timeArm k z) / fluct k.recordCells = k.Re ^ ((9 / 8 : ℝ) - (3 / 8 : ℝ) * z) := by
   rw [timeArm_eq, k.recordCells_eq_rpow, fluct_ratio k.hRe]
   congr 1
   ring
 
-/-- **BRIDGE** (effective dimension), with its **PROVED** arithmetic. Under K41 (`z = 2/3`)
-the time arm counts `Re^(1/2)` cells and the space slice `Re^(9/4)`, so the time arm's
-fluctuation exceeds the space slice's by the factor `Re^(7/8)`. Counting the cells as
-independent readings is the bridge: correlations lower the counts. -/
+/-- **PROVED**. At `z = 2/3` the time-to-space fluctuation ratio is `Re^(7/8)`.
+(Not part of the statement: since `7/8 > 0`, it exceeds one exactly when `Re > 1`.)
+**BRIDGE**. The K41 reading treats the counts `Re^(1/2)` and `Re^(9/4)` as effective
+numbers of independent readings. -/
 theorem fluct_ratio_k41_arms (k : KolmogorovScaling) :
     fluct (timeArm k ((2 / 3 : ℝ))) / fluct k.recordCells = k.Re ^ ((7 / 8 : ℝ)) := by
   rw [fluct_ratio_arms]
@@ -482,9 +479,9 @@ end DynamicExponent
 
 **NAMED PREMISE**: errors in a reconstruction grow as `δ • exp (Λ • t)` with `Λ > 0`.
 
-**PROVED** from that premise: keeping the error at or below `ε` up to horizon `T` requires
-`log (1/δ) ≥ log (1/ε) + Λ • T`, so the precision a record must carry grows linearly in the
-horizon, while a three-body snapshot stays a fixed `18` numbers.
+**PROVED**. For `Λ, δ, ε > 0` and `T ≥ 0`, this error stays at or below `ε` on `[0, T]`
+exactly when `log (1/δ) ≥ log (1/ε) + Λ * T`. The lower bound on precision grows linearly
+with the horizon, while the three-body snapshot contains a fixed `18` numbers.
 
 Background, not proved here: two bodies couple pairwise and are integrable, the flat case.
 Three-way coupling is not (Poincaré; Bruns). Sundman's series for the three-body problem is
@@ -497,8 +494,8 @@ section ThreeBody
 `δ` drifts as `δ • exp (Λ • t)`. This law is an input, not a result of this module. -/
 noncomputable def errorGrowth (Λ δ : ℝ) (t : ℝ) : ℝ := δ * Real.exp (Λ * t)
 
-/-- **DEFINITION** (required precision). The natural-log precision `log (1 / δ)` an initial
-record needs to hold the error below `ε` up to horizon `T`. -/
+/-- **DEFINITION**. For `Λ, δ, ε > 0` and `T ≥ 0`, the lower bound on initial precision
+`log (1 / δ)` needed to keep error at or below `ε` on `[0, T]`. -/
 noncomputable def requiredPrecision (ε : ℝ) (Λ T : ℝ) : ℝ := Real.log (1 / ε) + Λ * T
 
 /-- **DEFINITION** (three-body snapshot). Three bodies, each with a position and a momentum of
@@ -509,8 +506,8 @@ def threeBodySnapshotCount : ℕ := 3 * (3 + 3)
 /-- **DEFINITION** (three-body snapshot count): `3 • (3 + 3) = 18`. -/
 theorem threeBodySnapshotCount_eq : threeBodySnapshotCount = 18 := rfl
 
-/-- **PROVED** (precision law). Errors growing as `δ • exp (Λ • t)` stay at or below `ε` up to
-horizon `T` exactly when `log (1/δ) ≥ log (1/ε) + Λ • T`. -/
+/-- **PROVED**. For `Λ, δ, ε > 0` and `T ≥ 0`, the error `δ * exp (Λ * t)` stays at or
+below `ε` on `[0, T]` exactly when `log (1/δ) ≥ log (1/ε) + Λ * T`. -/
 theorem keeps_error_iff {Λ δ ε T : ℝ} (hΛ : 0 < Λ) (hδ : 0 < δ) (hε : 0 < ε) (hT : 0 ≤ T) :
     (∀ t ∈ Set.Icc 0 T, errorGrowth Λ δ t ≤ ε) ↔
       Real.log (1 / δ) ≥ requiredPrecision ε Λ T := by
@@ -532,8 +529,8 @@ theorem keeps_error_iff {Λ δ ε T : ℝ} (hΛ : 0 < Λ) (hδ : 0 < δ) (hε : 
   rw [one_div, Real.log_inv, one_div, Real.log_inv]
   constructor <;> intro h <;> linarith
 
-/-- **PROVED** (not vacuous). For every horizon there is an initial error that keeps the error
-at `ε` on the whole horizon: `δ = ε • exp (-Λ • T)`. -/
+/-- **PROVED**. For `Λ, ε > 0`, choosing `δ = ε * exp (-Λ * T)` keeps the error at or
+below `ε` throughout `[0, T]`. -/
 theorem errorGrowth_meets_horizon (Λ ε T : ℝ) (hΛ : 0 < Λ) (hε : 0 < ε) :
     ∀ t ∈ Set.Icc 0 T, errorGrowth Λ (ε * Real.exp (-(Λ * T))) t ≤ ε := by
   intro t ht
@@ -568,12 +565,14 @@ end ThreeBody
 
 /-! ## Section 5: Who versus what next: stable character, open next step
 
-Take `n` independent bounded couplings `X₁, …, Xₙ` in `[0, 1]`.
+Take `n ≥ 1` independent couplings in `[0, 1]`. Call their mean the character and one
+coordinate the next step.
 
-**PROVED**: their mean, the character, concentrates (`hoeffding_armMean`), while a single
-coupling, the next step, has a deviation bound that does not depend on `n`
-(`coordinate_deviation_le`), and that bound cannot be improved with `n`
-(`coins_thread_deviation_eq_one`, `coins_character_eventually_below_thread`).
+**PROVED**. The probability of a deviation of at least `t` from expectation is bounded by
+`2 * exp (-2 * n * t²)` for the mean when `t ≥ 0`, and by `1 / (4 * t²)` for a single
+coordinate when `t > 0`. For `0 < t ≤ 1 / 2`, a fair-coin coordinate has deviation probability
+one for all `n ≥ 1`. This rules out uniform decay with `n` in that range. The example does
+not establish sharpness of the numerical bound for general `t`.
 
 **THESIS**, a reading and not a theorem: more couplings make an identity more stable
 (concentration); the single time-thread gets none of that; so who someone is becomes
@@ -596,9 +595,9 @@ theorem integral_armMean {n : ℕ} {X : Fin n → Ω → ℝ} (hint : ∀ i, Int
     integral_div _ _
   rw [hid, integral_finsetSum _ fun i _ => hint i]
 
-/-- **PROVED** (Hoeffding, two-sided). The mean of `n` independent couplings in `[0, 1]`
-concentrates: its deviation from its expectation by at least `t` has probability at most
-`2 • exp (-2 • n • t²)`. Built on Mathlib's Hoeffding lemma
+/-- **PROVED**. For `t ≥ 0` and independent, almost everywhere measurable readings almost
+surely in `[0, 1]`, the probability that the arm mean deviates from its expectation by at
+least `t` is at most `2 * exp (-2 * n * t²)`. The empty mean is zero. Built on Mathlib's
 `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` and
 `ProbabilityTheory.HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun`. -/
 theorem hoeffding_armMean {n : ℕ} {X : Fin n → Ω → ℝ} (hIndep : iIndepFun X μ)
@@ -683,9 +682,9 @@ theorem hoeffding_armMean {n : ℕ} {X : Fin n → Ω → ℝ} (hIndep : iIndepF
         rw [hE] at hTail hTailW
         linarith
 
-/-- **PROVED** (a single coupling: no dependence on `n`). A single coordinate of any family of
-couplings in `[0, 1]` obeys the Chebyshev bound `1 / (4 • t²)`, from Mathlib's Popoviciu
-inequality. No `n` appears: averaging over more couplings does not tighten it. -/
+/-- **PROVED**. For `t > 0`, an almost everywhere measurable coordinate almost surely in
+`[0, 1]` deviates from its expectation by at least `t` with probability at most `1 / (4 * t²)`.
+This bound is independent of `n` and requires no independence between coordinates. -/
 theorem coordinate_deviation_le {n : ℕ} {X : Fin n → Ω → ℝ} (i : Fin n)
     (hMeas : AEMeasurable (X i) μ) (hBound : ∀ᵐ ω ∂μ, X i ω ∈ Set.Icc (0 : ℝ) 1)
     {t : ℝ} (ht : 0 < t) :
@@ -729,7 +728,7 @@ theorem trueIndicator_integral (n : ℕ) (i : Fin n) :
   rw [hEq]
   exact h
 
-/-- The character of the fair-coin couplings has expectation `1 / 2`. -/
+/-- For `n > 0`, the mean of the fair-coin readings has expectation `1 / 2`. -/
 theorem coins_mean_integral (n : ℕ) (hn : n ≠ 0) :
     ∫ ω, armMean (fun j ω => trueIndicator (ω j)) ω ∂fairCoinProductMeasure n = 1 / 2 := by
   rw [integral_armMean (fun i => Integrable.of_finite), Finset.sum_div]
@@ -738,8 +737,8 @@ theorem coins_mean_integral (n : ℕ) (hn : n ≠ 0) :
   have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn
   field_simp
 
-/-- **PROVED** (the character concentrates). For the fair-coin couplings the deviation of the
-mean from `1 / 2` by `t` has probability at most `2 • exp (-2 • n • t²)`. -/
+/-- **PROVED**. For `n > 0` and `t ≥ 0`, the probability that the fair-coin mean deviates
+from `1 / 2` by at least `t` is at most `2 * exp (-2 * n * t²)`. -/
 theorem coins_character_bound (n : ℕ) (hn : 0 < n) {t : ℝ} (ht : 0 ≤ t) :
     (fairCoinProductMeasure n).real
       {ω | t ≤ |armMean (fun j ω => trueIndicator (ω j)) ω - 1 / 2|} ≤
@@ -752,9 +751,8 @@ theorem coins_character_bound (n : ℕ) (hn : 0 < n) {t : ℝ} (ht : 0 ≤ t) :
       exact trueIndicator_mem_Icc (ω i))
     ht
 
-/-- **PROVED** (the next step does not concentrate). For every `n` and every coordinate, a fair
-coin lands at distance at least `t` from `1 / 2` with probability `1` whenever `t ≤ 1 / 2`.
-Nothing here improves with `n`. -/
+/-- **PROVED**. For every `n ≥ 1` and `t ≤ 1 / 2`, each fair-coin coordinate lies at
+distance at least `t` from `1 / 2` with probability one. -/
 theorem coins_thread_deviation_eq_one (n : ℕ) (i : Fin n) {t : ℝ} (ht : t ≤ 1 / 2) :
     (fairCoinProductMeasure n).real {ω | t ≤ |trueIndicator (ω i) - 1 / 2|} = 1 := by
   have hv : ∀ ω : Fin n → Bool, |trueIndicator (ω i) - (1 / 2 : ℝ)| = 1 / 2 := by
@@ -769,8 +767,8 @@ theorem coins_thread_deviation_eq_one (n : ℕ) (i : Fin n) {t : ℝ} (ht : t �
 
 /-- **PROVED** (the gap in the limit). The probability that the character of `n` fair-coin
 couplings deviates from `1 / 2` by at least `t` tends to `0` as `n` grows, for every fixed
-`t > 0`; by `coins_thread_deviation_eq_one` the same probability for a single coordinate is `1`
-for every `n` whenever `t ≤ 1 / 2`. -/
+`t > 0`. For `0 < t ≤ 1 / 2`, the corresponding probability for any single coordinate is
+one for every `n ≥ 1` by `coins_thread_deviation_eq_one`. -/
 theorem coins_character_deviation_tendsto_zero {t : ℝ} (ht : 0 < t) :
     Tendsto (fun n : ℕ => (fairCoinProductMeasure n).real
       {ω | t ≤ |armMean (fun j ω => trueIndicator (ω j)) ω - 1 / 2|}) atTop (nhds (0 : ℝ)) := by
@@ -798,9 +796,9 @@ theorem coins_character_deviation_tendsto_zero {t : ℝ} (ht : 0 < t) :
         0 ≤ (fairCoinProductMeasure n).real
           {ω | t ≤ |armMean (fun j ω => trueIndicator (ω j)) ω - 1 / 2|})) hle
 
-/-- **PROVED** (the thread gets none of it). For every fixed `0 < t ≤ 1 / 2`, from some `n` on
-the probability that the character of `n` fair-coin couplings deviates by `t` is strictly below
-the probability that a single coupling does, which is `1` for every `n`. -/
+/-- **PROVED**. For fixed `0 < t ≤ 1 / 2` and all sufficiently large `n`, the probability
+of a deviation from `1 / 2` by at least `t` is strictly smaller for the fair-coin mean
+than for any single coordinate. -/
 theorem coins_character_eventually_below_thread {t : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 2) :
     ∀ᶠ n in (atTop : Filter ℕ), ∀ i : Fin n,
       (fairCoinProductMeasure n).real
