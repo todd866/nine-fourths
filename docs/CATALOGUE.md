@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **908 files**, **18,451 theorems and lemmas**, **408,337 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **909 files**, **18,465 theorems and lemmas**, **408,523 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 685 files, 14,204 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 686 files, 14,218 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (685 files, 14,204 theorems/lemmas, 310,605 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (686 files, 14,218 theorems/lemmas, 310,791 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -564,6 +564,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeTorusBridges.lean`](../lean/mathlib/Unification/PrimeTorusBridges.lean) (29 theorems) — Prime clocks and the torus library — The prime clocks of `NestedTorus` and `PrimePeriodClocks` meet a vendored torus library: non-resonance, the lock lattice, almost periodic return and the 2-adic solenoid.
 - [`PrimeTransport.lean`](../lean/mathlib/Unification/PrimeTransport.lean) (10 theorems) — Reversible phase transport with a prescribed positive rate — Send the normalised phase at the next site through the log-prime rotation at the receiving site. The gauge turns this rule into a bilateral shift.
 - [`PrimeTransportSpine.lean`](../lean/mathlib/Unification/PrimeTransportSpine.lean) (3 theorems) — The same Hilbert amplitudes with two different phase laws — A continuous autonomous observation of a fixed compact free orbit cannot realise the transport system.
+- [`PrimeTriadFlow.lean`](../lean/mathlib/Unification/PrimeTriadFlow.lean) (14 theorems) — Transferring excess energy with a compensating low mode — Fix one unit of total action and base frequency ω.
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
 - [`ProductMcDiarmid.lean`](../lean/mathlib/Unification/ProductMcDiarmid.lean) (17 theorems) — Finite products of probability spaces — If `F` is measurable and changing coordinate `i` alone moves it by at most `cᵢ`, then `P(|F − E F| ≥ k √S) ≤ 2 exp(−2k²)` for `S = Σ cᵢ² > 0` and `k ≥ 0`.
