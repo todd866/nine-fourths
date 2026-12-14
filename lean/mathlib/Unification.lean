@@ -220,6 +220,7 @@ import Unification.RecordStabilityD3
 import Unification.RecordRequiresErasure
 import Unification.LedgerOrbit
 import Unification.RecordMaintenanceCost
+import Unification.RecordMultiplicity
 import Unification.AlignmentArrow
 import Unification.Interlock
 import Unification.K41FromLedger
