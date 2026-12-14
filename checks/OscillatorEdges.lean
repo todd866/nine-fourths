@@ -1,5 +1,5 @@
 import Lean
-import Unification.HilbertHydrodynamics.ContinuousSpine
+import Unification.HilbertHydrodynamics.TraceSpine
 
 open Lean
 namespace OscillatorAudit
@@ -44,7 +44,11 @@ private def checks : Array (Name × Array Name) := #[
     (`HilbertSpine.Harmonic.tick_ne_stream, #[`HilbertSpine.Harmonic.instant_transfer, `HilbertSpine.Harmonic.amplified_deriv, `HilbertSpine.Harmonic.tick_third, `HilbertSpine.Harmonic.cycle_pairs]),
     (`HilbertSpine.Harmonic.pulse_symmetry, #[`HilbertSpine.Harmonic.reverse_stream, `HilbertSpine.Harmonic.reverse_velocity, `HilbertSpine.Harmonic.stream_evolves]),
     (`HilbertSpine.Harmonic.continuous_spine, #[`HilbertSpine.Harmonic.driven_unique, `HilbertSpine.Harmonic.stream_add, `HilbertSpine.Harmonic.stream_norm, `HilbertSpine.Harmonic.refinement_limit, `HilbertSpine.Harmonic.cut_flux, `HilbertSpine.Harmonic.bounded_growth_impossible, `HilbertSpine.Harmonic.no_mode_floor, `HilbertSpine.Harmonic.stream_weak, `HilbertSpine.Harmonic.stream_gap, `HilbertSpine.Harmonic.stream_population, `HilbertSpine.Chain.weighted_escape]),
-    (`HilbertSpine.Harmonic.shared_gap, #[`HilbertSpine.Harmonic.orbit_gap, `HilbertSpine.Harmonic.weak_escape, `HilbertSpine.Harmonic.stream_gap, `HilbertSpine.Harmonic.continuous_cut_escape])]
+    (`HilbertSpine.Harmonic.shared_gap, #[`HilbertSpine.Harmonic.orbit_gap, `HilbertSpine.Harmonic.weak_escape, `HilbertSpine.Harmonic.stream_gap, `HilbertSpine.Harmonic.continuous_cut_escape]),
+    (`HilbertSpine.Harmonic.trace_forces_path, #[`HilbertSpine.Harmonic.driven_path, `HilbertSpine.Harmonic.driven_iff, `HilbertSpine.Harmonic.trace_injective, `HilbertSpine.Harmonic.trace_coordinates, `HilbertSpine.Harmonic.prepared_pos, `HilbertSpine.Harmonic.instant_transfer, `HilbertSpine.Harmonic.entry_deriv]),
+    (`HilbertSpine.Harmonic.common_path, #[`HilbertSpine.Harmonic.driven_unique, `HilbertSpine.Harmonic.calibrated, `HilbertSpine.Harmonic.driven_iff]),
+    (`HilbertSpine.Harmonic.trace_resolution, #[`HilbertSpine.Harmonic.distant_invisible, `HilbertSpine.Harmonic.window_locality, `HilbertSpine.Harmonic.allowance_upper, `HilbertSpine.Harmonic.local_rate, `HilbertSpine.Harmonic.compare_product, `HilbertSpine.Harmonic.trace_falls, `HilbertSpine.Harmonic.trace_vanishes, `HilbertSpine.Harmonic.trace_distinguishes]),
+    (`HilbertSpine.Harmonic.detector_limit, #[`HilbertSpine.Harmonic.decoder_floor, `HilbertSpine.Harmonic.trace_resolution, `HilbertSpine.Harmonic.distant_separation])]
 
 private def excluded : Array Name := #[`Unification.AgencyClause.commit_costs_landauer, `Unification.AgencyClause.infinite_side_never_recurs]
 
