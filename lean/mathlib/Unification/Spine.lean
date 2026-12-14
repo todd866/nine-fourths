@@ -44,6 +44,9 @@ import Unification.ReversibleSurvival
 import Unification.PhysicsSpine
 import Unification.PrimeBathArrow
 import Unification.RecordMultiplicity
+import Unification.ReceiverOnset
+import Games.Replicator
+import Unification.Anthro.Price
 import Unification.BitFromIt.InformationVsIdea
 
 /-!
@@ -709,6 +712,122 @@ theorem parity_response {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ)
 
 end
 
+section
+open ReceiverOnset ReceiverOnset.Directional
+/-- For initial amplitudes x and y in [3/4, 1], the calibrated probe (z/4)u
+along the trained unit direction u, with z in [-1, 1], gives zero
+on a blank receiver and reproduces its scalar input after two training steps
+and any finite lineage of the specified partition and recovery protocol.
+The test holds the carrier at zero before the next update. One cell here
+counts a scalar channel, with no claim about its bit precision. -/
+theorem receiver_code_event {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (u : E) (hu : ‖u‖ = 1) {x y : ℝ}
+    (hx : 3 / 4 ≤ x) (hx' : x ≤ 1) (hy : 3 / 4 ≤ y) (hy' : y ≤ 1)
+    (path : List Bool) :
+    let initial := liftState u (blank x y)
+    let acquired := followFieldFissions path (evolve (evolve initial))
+    let test := fun (r : E) (z : ℝ) => (evolve (⟨0, (z / 4) • u, r⟩ : ReceiverOnset.Directional.Field E)).x
+    CodeShadow.cellsWritten (influence initial.r) = 0 ∧
+    CodeShadow.cellsWritten (influence acquired.r) = 1 ∧
+    ∀ z : ℝ, -1 ≤ z → z ≤ 1 → test initial.r z = 0 ∧ test acquired.r z = z := by
+  intro initial acquired test
+  have hi : initial.r = 0 := zero_smul ℝ u
+  have ha : acquired = liftState u trained := by
+    unfold acquired initial
+    rw [form_direction u hu hx hx' hy hy', ← formedAlong_eq u hu]
+    exact direction_persists_through_partition u hu path |>.trans (formedAlong_eq u hu).symm
+  have hr : acquired.r = u := by rw [ha]; exact one_smul ℝ u
+  have hc := formed_channel_cells u hu hx hx' hy hy'
+  rw [form_direction u hu hx hx' hy hy'] at hc
+  refine ⟨hc.1, by rw [ha]; exact hc.2, ?_⟩
+  intro z hlo hhi
+  rw [hi, hr]
+  simp only [test, evolve_uses_influence,
+    zero_div, zero_add, influence_apply, real_inner_smul_right, real_inner_self_eq_norm_sq, hu]
+  rw [show 4 * (z / 4 * (1 : ℝ) ^ 2) = z by ring]
+  exact ⟨by norm_num [clip], clip_of_mem hlo hhi⟩
+end
+
+section
+open Games.Core Games.Replicator TimeInfiniteD FeedbackBound Anthro.Price
+open ReceiverOnset.Directional
+
+/-- A strict Lyapunov observable of an instantaneous continuous prime phase
+readout must already vanish. This assumes the representation for all real times. -/
+theorem phase_descent_zero {V D : ℝ → ℝ} (h : ContinuousLyapunovDescent V D)
+    (F : PrimeTorus → ℝ) (hF : Continuous F) (θ : PrimeTorus)
+    (rep : ∀ t, V t = F (θ + primeFlow t)) (t : ℝ) : V t = 0 := by
+  have hm : AntitoneOn (fun s => F (θ + primeFlow s)) (Ici 0) := by
+    intro a _ b _ hab
+    change F (θ + primeFlow b) ≤ F (θ + primeFlow a)
+    rw [← rep b, ← rep a]
+    exact h.antitone hab
+  have hc : V = fun _ => F θ := funext fun s =>
+    (rep s).trans (no_strict_phase_descent F hF θ hm _ _)
+  have hd := h.hasDeriv t
+  rw [hc] at hd
+  have hz : D t = 0 := hd.unique (hasDerivAt_const t (F θ))
+  exact le_antisymm (le_of_not_gt fun hp => (h.strict_neg_of_pos t hp).ne hz) (h.nonneg t)
+
+/-- If the divergence to an interior evolutionarily stable strategy is such a
+readout, the interior replicator population already equals that strategy. -/
+theorem phase_ess_stationary {A : Type} [Fintype A] {G : SymmetricGame A}
+    (traj : ReplicatorTrajectory G) {p : MixedStrategy A} (hp : p.IsInterior)
+    (he : IsESS G p) (F : PrimeTorus → ℝ) (hF : Continuous F) (θ : PrimeTorus)
+    (rep : ∀ t, klDiv p (traj.x t) = F (θ + primeFlow t)) (t : ℝ) : traj.x t = p := by
+  have h := phase_descent_zero (interior_ess_to_continuousLyapunovDescent traj hp he)
+    F hF θ rep t
+  exact ((klDiv_eq_zero_iff (p := p) (q := traj.x t)
+    fun i h0 => absurd h0 (traj.interior t i).ne').mp h).symm
+
+/-- The same obstruction applies to the squared error of a diffusively
+coupled pair. This identifies a common constraint, not identical dynamics. -/
+theorem phase_pair_synchronous {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : Synchrony.CoupledPair E) (F : PrimeTorus → ℝ) (hF : Continuous F)
+    (θ : PrimeTorus) (rep : ∀ t, ‖S.err t‖ ^ 2 = F (θ + primeFlow t))
+    (t : ℝ) : S.err t = 0 := by
+  have h := phase_descent_zero (coupledPair_to_continuousLyapunovDescent S) F hF θ rep t
+  simpa using h
+
+/-- One positive-payoff replicator step weights receiver types by their row
+payoffs. With fixed probes, recovery preserves every type's response, so the
+sum of between-group and mean within-group covariances is positive
+exactly when the mean response rises. Group labels partition types. -/
+theorem recovered_response_rises_iff {A B E : Type} [Fintype A] [Fintype B]
+    [DecidableEq B] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (G : SymmetricGame A) (hpos : ∀ i j, 0 < G.payoff i j) (x : MixedStrategy A)
+    (grp : A → B) (u probe : A → E) (hu : ∀ i, ‖u i‖ = 1) (path : A → List Bool) :
+    let z := fun i => weakProbeOutput (formedAlong (u i)) (probe i)
+    let child := fun i => weakProbeOutput (followFieldFissions (path i) (formedAlong (u i))) (probe i)
+    let w := fun i => rowPayoff G.payoff i x
+    let q := x.prob
+    let s := Finset.univ
+    wMean s q z < wMean s (discreteReplicatorStep G hpos x).prob child ↔
+      -wMean Finset.univ (groupWeight s q grp) (withinGroupCov s q grp w z) <
+        wCov Finset.univ (groupWeight s q grp) (groupMean s q grp w) (groupMean s q grp z) := by
+  intro z child w q s
+  have same : child = z := by
+    funext i
+    exact congrArg (fun s => weakProbeOutput s (probe i))
+      ((direction_persists_through_partition (u i) (hu i) (path i)).trans
+        (formedAlong_eq (u i) (hu i)).symm)
+  have hw : wMean s q w = G.expectedPayoff x x := by
+    exact (bilinearPayoff_eq_sum_rowPayoff G.payoff x x).symm
+  have eq : wMean s (discreteReplicatorStep G hpos x).prob child = descendantMean s q w z := by
+    rw [same, descendantMean, hw]
+    unfold wMean
+    rw [Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro i _
+    change x.prob i * w i / G.expectedPayoff x x * z i =
+      x.prob i * (w i * z i) / G.expectedPayoff x x
+    ring
+  rw [eq, ← sub_pos]
+  exact costly_trait_rises_iff (s := s) (G := Finset.univ) (grp := grp)
+    (fun _ _ => Finset.mem_univ _) x.sum_eq_one (fun i _ => x.nonneg i)
+    (show 0 < wMean s q w by rw [hw]; exact expectedPayoff_pos_of_pos hpos x) z
+end
+
 /-- **Spine Item 3 — Mobile sector:** any finite cut of a forward or injective whole with
 persistent memory merges produces an unbounded update-sensitive clock `updateCutTime` bounded in
 erased bits and Landauer heat by `CutStepThermodynamicModel` while exporting merged distinctions
@@ -776,7 +895,11 @@ def MobileSectorClause : Prop :=
       type_of% (prime_record_return u m₀ θ extra)) ∧
   (type_of% exact_alignment_ae_absent) ∧
   (type_of% no_strict_phase_descent) ∧
-  (type_of% (@parity_response))
+  (type_of% (@parity_response)) ∧
+  (type_of% (@receiver_code_event)) ∧
+  (type_of% (@phase_ess_stationary)) ∧
+  (type_of% (@phase_pair_synchronous)) ∧
+  (type_of% (@recovered_response_rises_iff))
 
 /-- **Spine Item 4 — Records:** Clausius entropy production equals KL divergence for Gibbs
 relaxation and `(⟨W⟩ - ΔF) / T` for detailed-balance protocols (`GibbsClausius`); Premise P
@@ -1155,7 +1278,8 @@ theorem emergent_spacetime (P : SpinePremises) :
           Premises.FW.no_selection_from_record past bath hcap overflow⟩,
       fun nontrivial => Premises.FW.no_self_record nontrivial,
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
-      exact_alignment_ae_absent, no_strict_phase_descent, @parity_response⟩
+      exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
+      @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
       fun P_prot => GibbsClausius.equilibrium_production P_prot,
@@ -1651,6 +1775,7 @@ end Unification.Spine
 #print axioms Unification.Spine.no_strict_phase_descent
 #print axioms Unification.Spine.equilibrium_response
 #print axioms Unification.Spine.parity_response
+#print axioms Unification.Spine.receiver_code_event
 #print axioms Unification.Spine.emergent_spacetime
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
 #print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
@@ -1664,3 +1789,8 @@ end Unification.Spine
 #print axioms Unification.Spine.zeitlin_registration
 #print axioms Unification.Spine.zeitlin_wholesSync
 #print axioms Unification.Spine.spine_of_coherent_bundle
+
+#print axioms Unification.Spine.phase_descent_zero
+#print axioms Unification.Spine.phase_ess_stationary
+#print axioms Unification.Spine.phase_pair_synchronous
+#print axioms Unification.Spine.recovered_response_rises_iff
