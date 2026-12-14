@@ -183,6 +183,9 @@ index is placed at a site, and identifying that site with an individual
 or a detector is a modeling choice. The [prime-clock copy bound](PRIME_COPY_GEOMETRY.md)
 begins with an already readable label.
 
+The [prime orbit calculation](PRIME_ORBIT_READOUT.md) illustrates the same
+distinction between a measured quantity and the parameter used to analyze it.
+
 ## Reproduce the checks
 
 The main Lean 4.36.0 project imports the finite criterion, the collision
