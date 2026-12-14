@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **775 files**, **17,405 theorems and lemmas**, **388,182 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **778 files**, **17,429 theorems and lemmas**, **388,493 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 558 files, 13,247 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 561 files, 13,271 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (558 files, 13,247 theorems/lemmas, 293,546 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (561 files, 13,271 theorems/lemmas, 293,856 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -315,6 +315,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/LadderFlow.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/LadderFlow.lean) (6 theorems) — The nonlinear reversible cycle on the existing real Hilbert space — The cycle preserves each norm. It need not preserve distances between different trajectories.
 - [`HilbertHydrodynamics/LadderProjection.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/LadderProjection.lean) (7 theorems) — What vanishes on the same Hilbert orbit — Every fixed finite projection and every inner product against a fixed test vector vanish along an aligned orbit. The norm stays constant.
 - [`HilbertHydrodynamics/LadderSpace.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/LadderSpace.lean) (3 theorems) — The octave ladder in real Hilbert space — Cell j pairs successive coefficients of the standard basis at 2j and 2j+1. Exactly the finite-energy ladders arise this way, with all signs retained.
+- [`HilbertHydrodynamics/ObserverCoupling.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ObserverCoupling.lean) (14 theorems) — Direct coupling of two full ladders — The two entries are the system and its partner. Both are in the same real Hilbert space.
+- [`HilbertHydrodynamics/ObserverResonance.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ObserverResonance.lean) (4 theorems) — Matched prime frequencies and direct response without a register — The model uses a particular resonant interaction.
 - [`HilbertHydrodynamics/OrbitReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OrbitReadout.lean) (9 theorems) — Inferring a local force exponent from the prime occupation signal — At fixed positive core width a, the continuum potential is the Plummer potential of PhasePotential.
 - [`HilbertHydrodynamics/OscillatorSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/OscillatorSpine.lean) (9 theorems) — One Hilbert orbit for the reversible whole, the finite cut and the registrar — The prime fixes the physical frequency scale under the assumed octave law. It does not select the sampled nonlinear gate.
 - [`HilbertHydrodynamics/ParityClock.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ParityClock.lean) (25 theorems) — A reversible phase clock with arbitrary-order hidden correlations — The same invertible rule is used for every observation horizon. The controller is an initial two-sided bit tape.
@@ -345,6 +347,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/TriadReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TriadReadout.lean) (5 theorems) — For a closed triad the bilinear channel transforms with the opposite translation phase to the linear channel. Conjugating one puts both channels in the same phase.
 - [`HilbertHydrodynamics/TwoChannel.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TwoChannel.lean) (8 theorems) — The common detector data are just two complex amplitudes and their outer product. No spacetime, horizon, or temperature hypotheses enter this module.
 - [`HilbertHydrodynamics/UniformReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/UniformReadout.lean) (10 theorems) — Uniform finite-precision prediction on the very same detector — A single delay can approximate every complex reading, simultaneously over time and over the whole sphere of preparations of squared norm two.
+- [`HilbertHydrodynamics/UnrecordedResponse.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/UnrecordedResponse.lean) (6 theorems) — A partner can respond differently under identical detector histories — For any fixed finite prefix and the same initial partner state w, place the difference in one of the next two modes.
 - [`HilbertHydrodynamics/WindowEstimate.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/WindowEstimate.lean) (5 theorems) — How fast can a discrepancy reach the fundamental? — The two incoming products at a site use only its nearest neighbours.
 - [`HilbertHydrodynamics/WindowReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/WindowReadout.lean) (4 theorems) — Observability from one exact energy trace — Equality on an open time interval lets us differentiate at its interior points. At each step the coordinate being divided out is strictly positive.
 - [`HilbertHydrodynamics.lean`](../lean/mathlib/Unification/HilbertHydrodynamics.lean) (6 theorems) — One field, one family of recorded Fourier coefficients. The cut, the flux estimate and the storage count refer to exactly the same finite cube.
@@ -662,7 +665,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,020 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 17,021 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

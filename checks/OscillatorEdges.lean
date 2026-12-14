@@ -1,5 +1,5 @@
 import Lean
-import Unification.HilbertHydrodynamics.TraceSpine
+import Unification.HilbertHydrodynamics.ObserverResonance
 
 open Lean
 namespace OscillatorAudit
@@ -48,7 +48,13 @@ private def checks : Array (Name × Array Name) := #[
     (`HilbertSpine.Harmonic.trace_forces_path, #[`HilbertSpine.Harmonic.driven_path, `HilbertSpine.Harmonic.driven_iff, `HilbertSpine.Harmonic.trace_injective, `HilbertSpine.Harmonic.trace_coordinates, `HilbertSpine.Harmonic.prepared_pos, `HilbertSpine.Harmonic.instant_transfer, `HilbertSpine.Harmonic.entry_deriv]),
     (`HilbertSpine.Harmonic.common_path, #[`HilbertSpine.Harmonic.driven_unique, `HilbertSpine.Harmonic.calibrated, `HilbertSpine.Harmonic.driven_iff]),
     (`HilbertSpine.Harmonic.trace_resolution, #[`HilbertSpine.Harmonic.distant_invisible, `HilbertSpine.Harmonic.window_locality, `HilbertSpine.Harmonic.allowance_upper, `HilbertSpine.Harmonic.local_rate, `HilbertSpine.Harmonic.compare_product, `HilbertSpine.Harmonic.trace_falls, `HilbertSpine.Harmonic.trace_vanishes, `HilbertSpine.Harmonic.trace_distinguishes]),
-    (`HilbertSpine.Harmonic.detector_limit, #[`HilbertSpine.Harmonic.decoder_floor, `HilbertSpine.Harmonic.trace_resolution, `HilbertSpine.Harmonic.distant_separation])]
+    (`HilbertSpine.Harmonic.detector_limit, #[`HilbertSpine.Harmonic.decoder_floor, `HilbertSpine.Harmonic.trace_resolution, `HilbertSpine.Harmonic.distant_separation]),
+    (`HilbertSpine.Harmonic.coupled_bonds, #[`HilbertSpine.Harmonic.coupled_rate, `HilbertSpine.Harmonic.incident_eq, `HilbertSpine.Harmonic.calibrated, `HilbertSpine.Harmonic.stream_evolves]),
+    (`HilbertSpine.Harmonic.coupled_swap, #[`HilbertSpine.Harmonic.stream_mirror, `HilbertSpine.Harmonic.coupled_mix]),
+    (`HilbertSpine.Harmonic.partner_gain, #[`HilbertSpine.Harmonic.stream_gap, `HilbertSpine.Harmonic.stream_weak]),
+    (`HilbertSpine.Harmonic.observer_spine, #[`HilbertSpine.Harmonic.carrier_match, `HilbertSpine.Harmonic.rotor_injective, `HilbertSpine.Harmonic.coupled_bonds, `HilbertSpine.Harmonic.coupled_energy, `HilbertSpine.Harmonic.coupled_inverse, `HilbertSpine.Harmonic.coupled_distance, `HilbertSpine.Harmonic.local_agreement, `HilbertSpine.Harmonic.identical_pair_trace, `HilbertSpine.Harmonic.partner_difference, `HilbertSpine.Harmonic.silent_below]),
+    (`HilbertSpine.Harmonic.partner_not_from_prefix, #[`HilbertSpine.Harmonic.identical_pair_trace, `HilbertSpine.Harmonic.partner_difference, `HilbertSpine.Harmonic.encounter_start]),
+    (`HilbertSpine.Harmonic.relative_identification, #[`HilbertSpine.Harmonic.trace_injective, `HilbertSpine.Harmonic.trace_coordinates, `HilbertSpine.Harmonic.instant_transfer])]
 
 private def excluded : Array Name := #[`Unification.AgencyClause.commit_costs_landauer, `Unification.AgencyClause.infinite_side_never_recurs]
 
@@ -67,5 +73,20 @@ run_cmd do
       if used.contains target then
         throwError "Unexpected dependency {root} -> {target}"
     logInfo m!"CHECKED {root} {expected.size} positive and {excluded.size} negative checks"
+
+run_cmd do
+  let env ← getEnv
+  let root := `HilbertSpine.Harmonic.coupled
+  let some info := env.find? root | throwError "Missing dynamics"
+  let some value := info.value? (allowOpaque := true) | throwError "Missing evolution definition"
+  let used := collectProjectDeps env #[`Unification, `Whole, `Vendor] value
+  unless used.contains `HilbertSpine.Harmonic.stream do
+    throwError "Missing continuous evolution"
+  for name in #[`HilbertSpine.Harmonic.prefixTrace, `HilbertSpine.Harmonic.readEnergy, `HilbertSpine.Harmonic.firstTrace, `Unification.BitFromIt.FiniteLifts.finiteTrunc, `Unification.TimeFromReversibleWhole.recordAt, `Unification.AgencyClause.AgencyInterface] do
+    unless (env.find? name).isSome do
+      throwError "Missing measurement control {name}"
+    if used.contains name then
+      throwError "Unexpected measurement dependency {name}"
+  logInfo "CHECKED HilbertSpine.Harmonic.coupled 1 positive and 6 negative checks"
 
 end OscillatorAudit

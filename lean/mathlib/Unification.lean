@@ -174,6 +174,7 @@ import Unification.HilbertHydrodynamics.OscillatorSpine
 import Unification.HilbertHydrodynamics.ShadowReadout
 import Unification.HilbertHydrodynamics.ContinuousSpine
 import Unification.HilbertHydrodynamics.TraceSpine
+import Unification.HilbertHydrodynamics.ObserverResonance
 import Unification.ConvexIntegration.InverseDivergence
 import Unification.ConvexIntegration.Mollify
 import Unification.ConvexIntegration.Beltrami
