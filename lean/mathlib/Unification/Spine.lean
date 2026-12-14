@@ -1,3 +1,4 @@
+import Unification.BitFromIt.TimeRoot
 import Unification.BitFromIt.DimensionLadder
 import Unification.MeanDimensionSampling
 import Unification.PhaseSlipClock
@@ -893,6 +894,70 @@ theorem finite_trace_cannot_repair {X : Type} [MetricSpace X] [CompactSpace X]
   intro x hx
   exact Set.mem_iUnion.mpr ⟨note x, hx, rfl⟩
 
+open BitFromIt.CouplingSpace in
+/-- A finite linear readout of a continuous history, even augmented with the
+current weighted integral and an arbitrary finite string, leaves uncountably
+many values of the history contribution at a single later time. The time
+can be fixed before the annotation rule is chosen. -/
+theorem delayed_drive_ambiguity {τ : ℝ} (hτ : 0 < τ)
+    (w : C(DelayWindow τ, ℝ)) (hw : ∀ s, 0 < w s)
+    {V : Type} [AddCommGroup V] [Module ℝ V] [Module.Finite ℝ V]
+    (P : C(DelayWindow τ, ℝ) →ₗ[ℝ] V) :
+    ∃ t : Set.Icc (0 : ℝ) τ, 0 < t.val ∧
+      ∀ (k : ℕ) (note : C(DelayWindow τ, ℝ) → FiniteTrace k), ∃ a : FiniteTrace k,
+        ¬ {y : ℝ | ∃ f : C(DelayWindow τ, ℝ), P f = 0 ∧
+          (delayIntegralCoupling hτ w hw).eval f = 0 ∧ note f = a ∧
+          delayFutureDrive w f t = y}.Countable := by
+  let D := (delayIntegralCoupling hτ w hw).eval
+  let Q := P.prod D
+  have hex : ∃ f, Q f = 0 ∧ f ≠ 0 := by
+    by_contra! h
+    apply BitFromIt.TimeRoot.continuousDelayHistory_not_finite_dim hτ
+    apply Module.Finite.of_injective Q
+    intro f g he
+    exact sub_eq_zero.mp (h (f - g) (by rw [map_sub, he, sub_self]))
+  obtain ⟨f, hf, hne⟩ := hex
+  have hp : P f = 0 := congrArg Prod.fst hf
+  have hd : D f = 0 := congrArg Prod.snd hf
+  have scale (c : ℝ) (t : Set.Icc (0 : ℝ) τ) :
+      delayFutureDrive w (c • f) t = c * delayFutureDrive w f t := by
+    have he : (fun s => delayExtend w s * delayExtend (c • f) s) =
+        (fun s => c * (delayExtend w s * delayExtend f s)) := by
+      funext s
+      by_cases hs : s ∈ Set.Icc (-τ) 0
+      · simp [delayExtend, hs]; ring
+      · simp [delayExtend, hs]
+    unfold delayFutureDrive
+    rw [he, intervalIntegral.integral_const_mul]
+  have ht : ∃ t, delayFutureDrive w f t ≠ 0 := by
+    by_contra! h
+    apply hne
+    apply delayFutureDrive_injective hτ w hw
+    funext t
+    simpa only [zero_smul, zero_mul, h t] using (scale 0 t).symm
+  obtain ⟨t, ht⟩ := ht
+  have hpos : 0 < t.val := by
+    refine lt_of_le_of_ne t.property.1 ?_
+    intro h
+    apply ht
+    unfold delayFutureDrive
+    rw [← h, zero_sub]
+    exact hd
+  refine ⟨t, hpos, ?_⟩
+  intro k note
+  letI : Countable (FiniteTrace k) := countable_finiteTrace k
+  by_contra! hall
+  apply Cardinal.not_countable_real
+  refine (Set.countable_iUnion hall).mono ?_
+  intro y _
+  let c := y / delayFutureDrive w f t
+  refine Set.mem_iUnion.mpr ⟨note (c • f), c • f, ?_, ?_, rfl, ?_⟩
+  · rw [map_smul, hp, smul_zero]
+  · change D (c • f) = 0
+    rw [map_smul, hd, smul_zero]
+  · rw [scale]
+    exact div_mul_cancel₀ y ht
+
 /-- Above the rate, one dense Gδ family works for every extra annotation.
 The generic fibre theorem supplies the code library's multiplicity premise.
 Its bound is an upper bound and need not be attained. -/
@@ -1115,6 +1180,7 @@ def MobileSectorClause : Prop :=
   (type_of% (@echo_overlap_gap)) ∧
   (type_of% full_record_dense_tail) ∧
   (type_of% (@finite_trace_cannot_repair)) ∧
+  (type_of% (@delayed_drive_ambiguity)) ∧
   (type_of% (@annotated_record_bound)) ∧
   (type_of% (@prime_slip_write_window)) ∧
   (type_of% (@phase_ess_stationary)) ∧
@@ -1501,7 +1567,7 @@ theorem emergent_spacetime (P : SpinePremises) :
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
       exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
       @echo_overlap_gap, full_record_dense_tail, @finite_trace_cannot_repair,
-      @annotated_record_bound, @prime_slip_write_window,
+      @delayed_drive_ambiguity, @annotated_record_bound, @prime_slip_write_window,
       @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
@@ -2018,6 +2084,7 @@ end Unification.Spine
 #print axioms Unification.Spine.echo_overlap_gap
 #print axioms Unification.Spine.full_record_dense_tail
 #print axioms Unification.Spine.finite_trace_cannot_repair
+#print axioms Unification.Spine.delayed_drive_ambiguity
 #print axioms Unification.Spine.annotated_record_bound
 #print axioms Unification.Spine.prime_slip_write_window
 #print axioms Unification.Spine.phase_descent_zero

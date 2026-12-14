@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **706 files**, **17,416 theorems and lemmas**, **400,863 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **706 files**, **17,416 theorems and lemmas**, **400,854 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (489 files, 13,257 theorems/lemmas, 306,228 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (489 files, 13,257 theorems/lemmas, 306,219 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -100,7 +100,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BitFromIt/InformationVsIdea.lean`](../lean/mathlib/Unification/BitFromIt/InformationVsIdea.lean) (24 theorems) — Target 1: Information versus Idea — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.2, 3.4, and 4.3.
 - [`BitFromIt/MeasurabilityHorizon.lean`](../lean/mathlib/Unification/BitFromIt/MeasurabilityHorizon.lean) (20 theorems) — Target 4: The Measurability Horizon — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 3.1, 3.2, and 3.3, together with the physical resource horizon...
 - [`BitFromIt/ProofIrrelevance.lean`](../lean/mathlib/Unification/BitFromIt/ProofIrrelevance.lean) (19 theorems) — Target 2: Proof Irrelevance — The Gear Train in Lean's Own Kernel — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, and 6.
-- [`BitFromIt/TimeRoot.lean`](../lean/mathlib/Unification/BitFromIt/TimeRoot.lean) (15 theorems) — Target 7: The Root Is Time — Clocked versus Relational Timing — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.3, and 4.1–4.3.
+- [`BitFromIt/TimeRoot.lean`](../lean/mathlib/Unification/BitFromIt/TimeRoot.lean) (14 theorems) — Target 7: The Root Is Time — Clocked versus Relational Timing — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.3, and 4.1–4.3.
 - [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — Aggregates the twelve audited Lean 4 + Mathlib modules accompanying the paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
@@ -466,7 +466,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
-- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (34 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
+- [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (35 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
 - [`StatAudit/Basic.lean`](../lean/mathlib/Unification/StatAudit/Basic.lean) (5 theorems) — Shared blind-spot interface for the statistics audit — A statistic `stat : System → Value` has a blind spot for a property `P : System → Prop` when two systems produce the exact same value of `stat` while one...
 - [`StatAudit/GroupMean.lean`](../lean/mathlib/Unification/StatAudit/GroupMean.lean) (12 theorems) — Population mean versus individual sign (group-mean blind spot) — For any population of size `N ≥ 2`, two real outcome vectors can share the exact same population mean while every individual is strictly...
 - [`StatAudit/Index.lean`](../lean/mathlib/Unification/StatAudit/Index.lean) (1 theorem) — Index of machine-checked statistical blind spots — A structured catalogue inside Lean naming each blind spot proved in `Unification.StatAudit`: its identifier, the statistic evaluated, the property that...
