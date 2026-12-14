@@ -1,3 +1,9 @@
+import Unification.GravityRecord
+import Unification.HorizonCoherence
+import Unification.MRIEcho
+import Unification.TimeRecordWeights
+import Unification.ShearClockGenerator
+import Unification.PrimeTicks
 import Unification.Chain
 import Unification.Quantum
 import Unification.InfiniteWhole
@@ -752,6 +758,116 @@ section
 open Games.Core Games.Replicator TimeInfiniteD FeedbackBound Anthro.Price
 open ReceiverOnset.Directional
 
+open PageCurve HorizonCoherence in
+/-- At a stage beyond half the area capacity, the emitted basis labels
+exceed the remaining register. The same area excess bounds both the exterior
+bits needed for an injective encoding and the Hawking-bath heat of an
+interior-only uniform reset. The latter is a separate encoding process,
+not a heat claim about the unitary evaporation schedule itself. -/
+theorem page_area_cost (pc : BlackHole.PhysicalConstants) (M : ℝ) {N : ℕ}
+    (B : BekensteinBoundedSchedule pc M N) (k : Fin (N + 1)) :
+    let cap := GravityRecord.recordCap pc.ħ (pc.G / pc.c ^ 3) (BlackHole.horizonArea pc M)
+    let excess := 2 * (k.val : ℝ) - cap / Real.log 2
+    0 < excess →
+      PageCurve.renyiTwo (PageCurve.reducedRight (B.state k)) ≤ cap / 2 ∧
+      (∀ (e : ℕ) (f : QubitReg k.val → QubitReg (N - k.val) × QubitReg e),
+        Function.Injective f → excess ≤ (e : ℝ)) ∧
+      (∀ (f : QubitReg k.val → QubitReg (N - k.val))
+        (run : Coherence.EncodingProcess (BlackHole.hawkingBath pc M B.mass_pos) f),
+        ¬ Function.Injective f ∧
+        pc.kB * BlackHole.hawkingTemp pc M * Real.log 2 * excess ≤ run.process.heat) := by
+  intro cap excess hpos
+  have hcap : BlackHole.bhBits pc M = cap / Real.log 2 :=
+    GravityRecord.bhBits_eq_recordCap pc M
+  have hn := B.qubit_cap
+  rw [hcap] at hn
+  have hk : k.val ≤ N := Nat.lt_succ_iff.mp k.isLt
+  have hgap : excess ≤ (k.val : ℝ) - ((N - k.val : ℕ) : ℝ) := by
+    rw [Nat.cast_sub hk]
+    unfold excess
+    linarith
+  have hlt : N - k.val < k.val := by
+    have h : ((N - k.val : ℕ) : ℝ) < (k.val : ℝ) := by linarith
+    exact_mod_cast h
+  have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
+  refine ⟨?_, ?_, ?_⟩
+  · have h := (bhBits_page_time_cap B k).2.2.1
+    rw [hcap] at h
+    refine h.trans (le_of_eq ?_)
+    field_simp
+  · intro e f hf
+    have h := overflow_requires_exterior_bits k hf
+    have hc : ((k.val - (N - k.val) : ℕ) : ℝ) ≤ (e : ℝ) := by exact_mod_cast h
+    rw [Nat.cast_sub hlt.le] at hc
+    exact hgap.trans hc
+  · intro f run
+    obtain ⟨hmerge, hheat, _⟩ := overflow_heat_hawking B.mass_pos k (by omega) run
+    have hprice := mul_pos (mul_pos pc.hkB (BlackHole.hawkingTemp_pos pc B.mass_pos)) hlog
+    exact ⟨hmerge, (mul_le_mul_of_nonneg_left hgap hprice.le).trans hheat⟩
+
+open MRIEcho Matrix in
+/-- For independent phase draws, a qubit dephased by the echo magnitude
+retains an overlap deficit of at least one quarter the mean squared chord
+distance. A subsequent unitary on the qubit alone cannot remove this deficit
+when two distinct phase factors have positive probability. -/
+theorem echo_overlap_gap {Ω : Type} [Fintype Ω] (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ)
+    (a b : Ω) (ha : 0 < ν.prob a) (hb : 0 < ν.prob b)
+    (hne : Complex.exp (Complex.I * (δ a : ℂ)) ≠ Complex.exp (Complex.I * (δ b : ℂ)))
+    (V : Matrix (Fin 2) (Fin 2) ℂ) (h₁ : V * Vᴴ = 1) (h₂ : Vᴴ * V = 1) :
+    let γ := ‖stochasticEchoFactor ν δ‖
+    let gap := (1 / 4 : ℝ) * ∑ i : Ω, ∑ j : Ω, ν.prob i * ν.prob j *
+      Complex.normSq (Complex.exp (Complex.I * (δ i : ℂ)) - Complex.exp (Complex.I * (δ j : ℂ)))
+    0 < gap ∧ gap ≤ 1 - EchoRecord.echoOverlap EchoRecord.plusState
+      (MeasurementAsErasure.unitaryConjDensity h₂
+        (dephaseDensity γ ⟨by dsimp [γ]; linarith [norm_nonneg (stochasticEchoFactor ν δ)],
+          norm_stochasticEchoFactor_le_one ν δ⟩ EchoRecord.plusState)) := by
+  intro γ gap
+  have bound := plusState_overlap_le_of_unitary_after_dephasing
+    (norm_nonneg (stochasticEchoFactor ν δ)) (norm_stochasticEchoFactor_le_one ν δ) h₁ h₂
+  have loss : γ = 1 - 2 * gap := by
+    unfold γ gap
+    rw [stochasticEchoFactor_eq_normSq_charFn, Complex.norm_real,
+      Real.norm_of_nonneg (sq_nonneg _), phaseCharFn_eq_expectation,
+      ← Complex.normSq_eq_norm_sq, NeuroImaging.Echo.randomPhase_normSq_identity]
+    ring
+  have strict : γ < 1 := stochastic_t2_echo_strictly_lt_one ν δ a b ha hb hne
+  constructor
+  · linarith only [loss, strict]
+  · unfold γ at loss
+    linarith only [bound, loss]
+
+open TimeRecordWeights ShearClockGenerator in
+/-- At prime labels the full cyclic record, its support, and any resolving
+shear band recover the same generator. No equality at composite labels is assumed. -/
+theorem resolved_prime_clock {K : ℕ} (p : Nat.Primes) (hp : p.val ≤ K) :
+    connected full p.val = connected (support full) p.val ∧
+    connected (support full) p.val = ShearPrimeRecord.logSlope K p.val ∧
+    ShearPrimeRecord.logSlope K p.val = logRate (primeMode p hp) ∧
+    logRate (primeMode p hp) = PrimeTicks.delivered p.val := by
+  have h16 : ¬ 16 ∣ p.val := by
+    intro hd
+    have he := (Nat.dvd_prime_two_le p.property (show 2 ≤ 16 by decide)).mp hd
+    exact (by decide : ¬ Nat.Prime 16) (he.symm ▸ p.property)
+  rw [full_weight_of_not_dvd p.property.pos h16, support_full,
+    bare_agrees_shear p.property.pos hp, ShearPrimeRecord.logSlope_eq_vonMangoldt K _ p.property.pos hp,
+    ArithmeticFunction.vonMangoldt_apply_prime p.property, primeMode_rate, PrimeTicks.delivered_eq_log]
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+open TimeRecordWeights in
+/-- Reconstruct a dense tail from full record coefficients. The band grows
+with the prime, so this makes no infinite resolution claim for a fixed detector. -/
+theorem full_record_dense_tail (a : ℝ) :
+    Dense ((fun t : ℝ => fun p : Nat.Primes =>
+      (↑(t * connected full p.val) : TimeInfiniteD.Phase)) '' Set.Ici a) := by
+  have h : (fun t : ℝ => fun p : Nat.Primes =>
+      (↑(t * connected full p.val) : TimeInfiniteD.Phase)) = primeFlow := by
+    funext t p
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := resolved_prime_clock (K := p.val) p le_rfl
+    change (↑(t * connected full p.val) : TimeInfiniteD.Phase) = ↑(t * Real.log (p.val : ℝ))
+    rw [h₁, h₂, h₃, h₄, PrimeTicks.delivered_eq_log]
+  rw [h]
+  exact dense_primeFlow_tail a
+
 /-- A strict Lyapunov observable of an instantaneous continuous prime phase
 readout must already vanish. This assumes the representation for all real times. -/
 theorem phase_descent_zero {V D : ℝ → ℝ} (h : ContinuousLyapunovDescent V D)
@@ -897,6 +1013,8 @@ def MobileSectorClause : Prop :=
   (type_of% no_strict_phase_descent) ∧
   (type_of% (@parity_response)) ∧
   (type_of% (@receiver_code_event)) ∧
+  (type_of% (@echo_overlap_gap)) ∧
+  (type_of% full_record_dense_tail) ∧
   (type_of% (@phase_ess_stationary)) ∧
   (type_of% (@phase_pair_synchronous)) ∧
   (type_of% (@recovered_response_rises_iff))
@@ -1092,6 +1210,7 @@ def ObservationMatchClause (P : SpinePremises) : Prop :=
       RecordRank.chsh (RecordRank.quantumCorrelation (RecordRank.pureDensity ψ) A B) = P.bellS →
       1 < Quantum.schmidtRank ψ) ∧
   -- (6b) Black-hole evaporation, Kerr-Newman Smarr, and LIGO GW150914 / GW250114 anchors
+  (type_of% (@page_area_cost P.pc P.M_bh)) ∧
   (type_of% (BlackHole.evaporation_at_landauer_bound P.pc P.hM_bh)) ∧
   (∀ {a Q : ℝ} (hsub : a ^ 2 + (KerrNewman.chargeLength P.pc Q) ^ 2 ≤
       (KerrNewman.gravRadius P.pc P.M_bh) ^ 2),
@@ -1279,7 +1398,7 @@ theorem emergent_spacetime (P : SpinePremises) :
       fun nontrivial => Premises.FW.no_self_record nontrivial,
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
       exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
-      @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
+      @echo_overlap_gap, full_record_dense_tail, @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
       fun P_prot => GibbsClausius.equilibrium_production P_prot,
@@ -1326,7 +1445,7 @@ theorem emergent_spacetime (P : SpinePremises) :
       TsirelsonBridge.bell_chsh_eq,
       fun ψ hψ A B hrepro =>
         Anchors.BellCHSH.certifies_schmidt_rank_gt_one ψ hψ A B P.hBellS hrepro,
-      BlackHole.evaporation_at_landauer_bound P.pc P.hM_bh,
+      @page_area_cost P.pc P.M_bh, BlackHole.evaporation_at_landauer_bound P.pc P.hM_bh,
       fun hsub => KerrNewman.smarr_kerr_newman P.pc P.hM_bh hsub,
       Anchors.AreaTheoremGW150914.kerr_area_sum_lt_remnant_over_box
         P.hGwM1Lo P.hGwM1Hi P.hGwM2Lo P.hGwM2Hi P.hGwMfLo
@@ -1790,6 +1909,10 @@ end Unification.Spine
 #print axioms Unification.Spine.zeitlin_wholesSync
 #print axioms Unification.Spine.spine_of_coherent_bundle
 
+#print axioms Unification.Spine.resolved_prime_clock
+#print axioms Unification.Spine.page_area_cost
+#print axioms Unification.Spine.echo_overlap_gap
+#print axioms Unification.Spine.full_record_dense_tail
 #print axioms Unification.Spine.phase_descent_zero
 #print axioms Unification.Spine.phase_ess_stationary
 #print axioms Unification.Spine.phase_pair_synchronous
