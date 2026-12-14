@@ -1,0 +1,177 @@
+import Unification.PrimeSwitchWork
+
+/-!
+# Returning modes and the cost of a refund
+
+In a frame moving with the bath we visit one cell per tick and change
+only that cell. The address can follow any permutation orbit. A simple
+path reads the initial data, while a return reads the previous output.
+At a quarter turn every visit after the first recovers the previous
+amplitude up to sign. Thus even a silent finite loop can behave
+differently from a silent open path with the same local coupling.
+-/
+noncomputable section
+namespace Unification.PrimeTransport.Exchange
+
+open Real
+variable {ι : Type} [DecidableEq ι] (α : ℝ) (j : ℕ → ι) (a : ℕ → ℝ) (u : ι → ℝ)
+
+def cells : ℕ → ι → ℝ
+  | 0 => u
+  | k+1 => Function.update (cells k) (j k) (scatter α (a k, cells k (j k))).2
+
+def incoming (k : ℕ) := cells α j a u k (j k)
+def recovered (k : ℕ) := (scatter α (a k, incoming α j a u k)).1
+
+theorem untouched (v : ι) {m n : ℕ} (hm : m ≤ n)
+    (h : ∀ k, m ≤ k → k < n → v ≠ j k) :
+    cells α j a u n v = cells α j a u m v := by
+  induction n, hm using Nat.le_induction with
+  | base => rfl
+  | succ n hn ih =>
+    rw [cells, Function.update_of_ne (h n hn (by omega))]
+    exact ih (fun k hk hkn => h k hk (by omega))
+
+theorem first_visit (n : ℕ) (h : ∀ k, k < n → j n ≠ j k) :
+    incoming α j a u n = u (j n) :=
+  untouched α j a u (j n) (Nat.zero_le n) (fun k _ hk => h k hk)
+
+theorem fresh_input (hj : Function.Injective j) (n : ℕ) :
+    incoming α j a u n = u (j n) :=
+  first_visit α j a u n (fun _ hk he => (Nat.ne_of_gt hk) (hj he))
+
+theorem fresh_summable (hj : Function.Injective j) (hu : Summable (fun v => u v ^ 2)) :
+    Summable (fun k => incoming α j a u k ^ 2) := by
+  simp_rw [fresh_input α j a u hj]
+  exact hu.comp_injective hj
+
+theorem next_visit {m n : ℕ} (hm : m < n) (he : j n = j m)
+    (h : ∀ k, m < k → k < n → j n ≠ j k) :
+    incoming α j a u n = (scatter α (a m, incoming α j a u m)).2 := by
+  unfold incoming
+  rw [untouched α j a u (j n) (show m+1 ≤ n from hm) h, he, cells,
+    Function.update_self]
+
+omit [DecidableEq ι] in
+theorem orbit_repeat (e : Equiv.Perm ι) (v : ι) :
+    Function.Injective (fun k : ℕ => e^[k] v) ↔ ∀ p : ℕ, 0 < p → e^[p] v ≠ v := by
+  constructor
+  · intro hi p hp he
+    exact hp.ne' (hi (show e^[p] v = e^[0] v from he))
+  · intro h m n he
+    have aux : ∀ s t : ℕ, s < t → e^[s] v = e^[t] v → False := by
+      intro s t hst ht
+      apply h (t-s) (by omega)
+      apply (e.injective.iterate s)
+      rw [← Function.iterate_add_apply, Nat.add_sub_of_le hst.le, ht]
+    exact le_antisymm (le_of_not_gt (fun hn => aux n m hn he.symm))
+      (le_of_not_gt (fun hn => aux m n hn he))
+
+theorem loop_feedback (e : Equiv.Perm ι) (v : ι) (p : ℕ) (hp : 0 < p)
+    (he : e^[p] v = v) (hmin : ∀ l, 0 < l → l < p → e^[l] v ≠ v) (n : ℕ) :
+    incoming α (fun k => e^[k] v) a u (n+p) =
+      (scatter α (a n, incoming α (fun k => e^[k] v) a u n)).2 := by
+  apply next_visit α _ a u (by omega : n < n+p)
+  · simp only [Function.iterate_add_apply, he]
+  intro k hnk hkp hk
+  apply hmin (k-n) (by omega) (by omega)
+  apply (e.injective.iterate n)
+  simp only [Function.iterate_add_apply, he] at hk
+  rw [← Function.iterate_add_apply, Nat.add_sub_of_le hnk.le, hk]
+
+theorem loop_quarter_refund (e : Equiv.Perm ι) (v : ι) (p : ℕ) (hp : 0 < p)
+    (he : e^[p] v = v) (hmin : ∀ l, 0 < l → l < p → e^[l] v ≠ v) (n : ℕ) :
+    recovered (π/2) (fun k => e^[k] v) a u (n+p) = -a n := by
+  rw [recovered, loop_feedback _ a u e v p hp he hmin n]
+  simp [scatter]
+
+theorem cell_balance (k : ℕ) (v : ι) :
+    cells α j a u (k+1) v ^ 2 - cells α j a u k v ^ 2 =
+      if v = j k then a k ^ 2 - recovered α j a u k ^ 2 else 0 := by
+  by_cases he : v = j k
+  · subst v
+    rw [cells, Function.update_self, ite_eq_left rfl]
+    have hb := scatter_energy α (a k, cells α j a u k (j k))
+    unfold recovered incoming
+    dsimp only at hb
+    linarith
+  · rw [cells, Function.update_of_ne he, ite_eq_right he, sub_self]
+
+/-- Returning modes count once in the bath ledger even if they visit often. -/
+theorem route_balance (n : ℕ) (s : Finset ι) (hs : ∀ k < n, j k ∈ s) :
+    ∑ k ∈ Finset.range n, (a k ^ 2 - recovered α j a u k ^ 2) =
+      ∑ v ∈ s, (cells α j a u n v ^ 2 - u v ^ 2) := by
+  induction n with
+  | zero => simp [cells]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih (fun k hk => hs k (by omega))]
+    have he : a n ^ 2 - recovered α j a u n ^ 2 =
+        ∑ v ∈ s, (cells α j a u (n+1) v ^ 2 - cells α j a u n v ^ 2) := by
+      simp only [cell_balance]
+      simp [hs n (by omega)]
+    rw [he, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro v _
+    ring
+
+def visited (n : ℕ) := (Finset.range n).image j
+
+theorem occupied (A : ℝ) (ha : ∀ k, a k ^ 2 = A) (n : ℕ) (v : ι) :
+    cells (π/2) j a (fun _ => 0) n v ^ 2 = if v ∈ visited j n then A else 0 := by
+  induction n with
+  | zero => simp [cells, visited]
+  | succ n ih =>
+    rw [cells, show visited j (n+1) = insert (j n) (visited j n) by
+      simp [visited, Finset.range_add_one]]
+    by_cases he : v = j n
+    · subst v
+      simp [scatter, ha]
+    · rw [Function.update_of_ne he, ih]
+      simp [he]
+
+def spent (n : ℕ) := ∑ k ∈ Finset.range n,
+  (a k ^ 2 - recovered (π/2) j a (fun _ => 0) k ^ 2)
+
+/-- Exact net draw for a silent bath, for any pattern of returns. -/
+theorem spent_eq (A : ℝ) (ha : ∀ k, a k ^ 2 = A) (n : ℕ) :
+    spent j a n = (visited j n).card * A := by
+  unfold spent
+  induction n with
+  | zero => simp [visited]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, ha n, recovered, incoming]
+    simp only [scatter, cos_pi_div_two, sin_pi_div_two, zero_mul, one_mul, zero_sub, neg_sq]
+    rw [occupied j a A ha n (j n), show visited j (n+1) = insert (j n) (visited j n) by
+      simp [visited, Finset.range_add_one]]
+    by_cases h : j n ∈ visited j n
+    · simp [h, Finset.insert_eq_of_mem h]
+    · rw [Finset.card_insert_of_notMem h, ite_eq_right h]
+      push_cast
+      ring
+
+variable {d : ℕ} [NeZero d] (σ : ℝ) (x : ChannelBound.CubeRecord d) (i : Fin d)
+
+theorem alternating_draw (n : ℕ)
+    (hx : ∀ k : ℕ, let y := (ChannelBound.cubeShift d)^[k] x
+      ((y 0 i).val = 0 ∧ (y 1 i).val = 1) ∨ ((y 0 i).val = 1 ∧ (y 1 i).val = 0)) :
+    spent j (refundAmp σ x i) n = (visited j n).card *
+      (stiffness σ (slots d (0,i)).val (slots d (-1,i)).val * π^2 / 16) := by
+  apply spent_eq
+  intro k
+  rw [refund_sq, alternating_charge σ _ i (hx k)]
+
+end Unification.PrimeTransport.Exchange
+
+#print axioms Unification.PrimeTransport.Exchange.untouched
+#print axioms Unification.PrimeTransport.Exchange.first_visit
+#print axioms Unification.PrimeTransport.Exchange.fresh_input
+#print axioms Unification.PrimeTransport.Exchange.fresh_summable
+#print axioms Unification.PrimeTransport.Exchange.next_visit
+#print axioms Unification.PrimeTransport.Exchange.orbit_repeat
+#print axioms Unification.PrimeTransport.Exchange.loop_feedback
+#print axioms Unification.PrimeTransport.Exchange.loop_quarter_refund
+#print axioms Unification.PrimeTransport.Exchange.cell_balance
+#print axioms Unification.PrimeTransport.Exchange.route_balance
+#print axioms Unification.PrimeTransport.Exchange.occupied
+#print axioms Unification.PrimeTransport.Exchange.spent_eq
+#print axioms Unification.PrimeTransport.Exchange.alternating_draw
