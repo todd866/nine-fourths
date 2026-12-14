@@ -17,7 +17,7 @@ finite layers, but the residue term they leave behind is the same zeta number in
 class.
 
 The regulators themselves are not proved here from first principles when Mathlib stops short;
-they are named hypothesis structures, never axioms.
+they are named hypothesis structures, never global postulates.
 -/
 
 namespace Unification.ZetaResidue
@@ -63,7 +63,7 @@ theorem residue_convergent {s : ℂ} (hs : 1 < s.re) {φ : ℕ → ℕ → ℂ}
 
 /-- **NAMED PREMISE:** The Bose–Einstein weight integral linking black-body spectral density to
 `ζ(4)`. Mathlib does not yet supply this identity at this dependency pin; it is entered as a
-structure field rather than an axiom. -/
+structure field rather than a global postulate. -/
 structure StefanBoltzmannBoseIntegral where
   integral_eq_gamma_zeta :
     ∫ x in Ioi (0 : ℝ), x ^ 3 / (Real.exp x - 1) =
