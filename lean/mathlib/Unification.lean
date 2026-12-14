@@ -182,6 +182,7 @@ import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionCoords
 import Unification.MeanDimensionFamilies
+import Unification.MeanDimensionFiberBound
 import Unification.MeanDimensionFlow
 import Unification.MeanDimensionMaps
 import Unification.MeasuredSpacetime
