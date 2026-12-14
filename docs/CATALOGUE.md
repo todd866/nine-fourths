@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **669 files**, **16,715 theorems and lemmas**, **377,459 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **670 files**, **16,729 theorems and lemmas**, **377,690 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 452 files, 12,557 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 453 files, 12,571 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (452 files, 12,557 theorems/lemmas, 282,851 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,571 theorems/lemmas, 283,081 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -138,6 +138,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ClockCost.lean`](../lean/mathlib/Unification/ClockCost.lean) (24 theorems) — The cost of a global clock — For `n ≥ 1`, equal nonzero frequencies give rational frequency rank `1` and lock rank `n - 1`, maximal among nonzero vectors. The zero vector has lock rank `n`.
 - [`ClockCylinderScale.lean`](../lean/mathlib/Unification/ClockCylinderScale.lean) (18 theorems) — Multiplicative labels from equilibrium cylinder probabilities — For a BC isometry at label `n`, the imaginary-time eigenvalue at inverse temperature `β` is `exp (-β log n)`.
 - [`ClockFiberReset.lean`](../lean/mathlib/Unification/ClockFiberReset.lean) (5 theorems) — Heat delivered when resetting hidden clock sectors — The visible record is retained while a memory holding the hidden sector is reset.
+- [`ClockFromComparisons.lean`](../lean/mathlib/Unification/ClockFromComparisons.lean) (14 theorems) — Clocks from coincidence counts and comparison geometry — A finite outcome distribution carries two linked clocks.
 - [`ClockHarmonicHomotopy.lean`](../lean/mathlib/Unification/ClockHarmonicHomotopy.lean) (10 theorems) — Removing the weaker harmonic of a clock signal — On the unit circle the two harmonics of `a z + b z³` have constant amplitudes.
 - [`ClockHarmonicSelection.lean`](../lean/mathlib/Unification/ClockHarmonicSelection.lean) (17 theorems) — Harmonic selection by a damped resonator — The tones w and w³ are unit-amplitude inputs to a positively damped first-order resonator. The dominant harmonic of its bounded response switches at Ω = 2.
 - [`ClockHiddenCurrent.lean`](../lean/mathlib/Unification/ClockHiddenCurrent.lean) (21 theorems) — A stationary current hidden by a winding clock — The preparation consists of two phases on a thirty-point grid. The readout records the windings (2,3) and (−1,6).
@@ -556,7 +557,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,992 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,993 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

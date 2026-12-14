@@ -167,6 +167,7 @@ import Unification.MetatimeClock
 import Unification.ClockComparison
 import Unification.WindingGrain
 import Unification.ClockFiberReset
+import Unification.ClockFromComparisons
 import Unification.ClockHiddenCurrent
 import Unification.ClockTickDirection
 import Unification.ClockMixerReset
