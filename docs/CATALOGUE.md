@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **670 files**, **16,729 theorems and lemmas**, **377,690 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **674 files**, **16,804 theorems and lemmas**, **379,243 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 453 files, 12,571 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 457 files, 12,646 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (453 files, 12,571 theorems/lemmas, 283,081 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (457 files, 12,646 theorems/lemmas, 284,630 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -160,6 +160,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CodesFromCollisions.lean`](../lean/mathlib/Unification/CodesFromCollisions.lean) (47 theorems) — Codes from Collisions: Chemical Registers, Template Replication, Error Threshold, and Phase Alignment — This module extends the spine...
 - [`CodimTwo.lean`](../lean/mathlib/Unification/CodimTwo.lean) (56 theorems) — Discrete phase winding and the rectangular Stokes formula — Closed discrete phase paths have integer winding, and rectangular lattice sums satisfy a branch-cut correction formula.
 - [`Coherence.lean`](../lean/mathlib/Unification/Coherence.lean) (21 theorems) — Coherence and finite interior capacity — A cohering step restores the visible component (the shadow) to its class representative while preserving input distinctions in the interior `B`.
+- [`CoherenceEdgeLaw.lean`](../lean/mathlib/Unification/CoherenceEdgeLaw.lean) (9 theorems) — Coherence at a participation edge — Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
 - [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — With nonnegative integer occupations, order-`k` tones are the logarithms of positive integers with exactly `k` prime factors, counted with multiplicity.
@@ -296,6 +297,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OneBitRecord.lean`](../lean/mathlib/Unification/OneBitRecord.lean) (8 theorems) — The record in its own terms
 - [`OneInterface.lean`](../lean/mathlib/Unification/OneInterface.lean) (59 theorems) — One Self-Similar Interface vs. Two-Interface Breaks (Discharging Residual H1'') — This module discharges residual hypothesis **H1''** (`IsUniformExcess`) via a self-similar single-interface cycle and...
 - [`OnsagerFlux.lean`](../lean/mathlib/Unification/OnsagerFlux.lean) (99 theorems) — The Energy-Conserving Half of Onsager's Conjecture in Fourier / Shell Flux Form — This module formalises in Lean the Fourier / Littlewood–Paley shell-flux proof of the energy-conserving half of Onsager's...
+- [`OnsetOrderLaw.lean`](../lean/mathlib/Unification/OnsetOrderLaw.lean) (25 theorems) — Onset order and coherence tails — Participation density `ρ` on log-depth `u ≥ 0`. Coherence `Z(t) = ∫₀^∞ ρ(u) e^{itu} du`; potential at distance `r` is proportional to `−|Z(r/a)|`.
 - [`OpenAI94/Candidates.lean`](../lean/mathlib/Unification/OpenAI94/Candidates.lean) (9 theorems) — OpenAI 9/4 Preprint: Remaining Category (d) Candidate Statements — This module provides formal open-proposition statements (`def ... : Prop`, with zero postulates and zero proof shortcuts) for every remaining...
 - [`OpenAI94/ElementDistinctness.lean`](../lean/mathlib/Unification/OpenAI94/ElementDistinctness.lean) (33 theorems) — OpenAI 9/4 Preprint: Element Distinctness and Trivalent Tensor Networks — This module formalizes the definitions and open proposition statements for **Theorem 2.2** (*Volume of list distinctness*) of OpenAI's...
 - [`OpenAI94/Ports.lean`](../lean/mathlib/Unification/OpenAI94/Ports.lean) (28 theorems) — The Ports Property in OpenAI's 9/4 Preprint — This module formalizes the exact definition of a class of Hadamard (complete `CAT(0)`) spaces or a field **having ports** from OpenAI's companion preprints `[oaG]`...
@@ -378,6 +380,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (24 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
 - [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.
+- [`RenormalizationAsCut.lean`](../lean/mathlib/Unification/RenormalizationAsCut.lean) (19 theorems) — Renormalisation as a moving cut — A coarse-graining step is the registrar redrawing its cut one level up; irrelevant directions are deep levels that participate but cannot be recorded; running couplings are...
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
 - [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
@@ -449,6 +452,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`StosszahlFromErasure.lean`](../lean/mathlib/Unification/StosszahlFromErasure.lean) (56 theorems) — Deriving the Stosszahlansatz Bridge from Forced Erasure at a Marginal Cut — Replaces the postulated `MovingSurfaceArrow.StosszahlansatzBridge` with a theorem derived from first principles...
 - [`StrongCouplingAreaLaw.lean`](../lean/mathlib/Unification/StrongCouplingAreaLaw.lean) (44 theorems) — Z/N area law (N ≥ 2) — For a rectangle of area A along distinct coordinate axes inside an equal-sided open d-box, the Wilson loop for the fundamental character obeys `|⟨W⟩| ≤ (16 d β)^A` if `0 ≤ 16 d β < 1`.
 - [`SupportUncertainty.lean`](../lean/mathlib/Unification/SupportUncertainty.lean) (9 theorems) — Discrete support uncertainty — For a nonzero function on `ZMod N`, the product of the position and Fourier support sizes is at least `N`. See D. L. Donoho and P. B.
+- [`SurprisalUniqueness.lean`](../lean/mathlib/Unification/SurprisalUniqueness.lean) (22 theorems) — Surprisal clock uniqueness and finite records vs dimension — Recording an outcome of probability `p ∈ (0, 1]` contributes a duration `f p`.
 - [`Synchrony.lean`](../lean/mathlib/Unification/Synchrony.lean) (37 theorems) — Synchronisation as a physical process, with a silent record channel — Referee point (b): "syncRecord is defined as the empty set ...
 - [`TensorStack.lean`](../lean/mathlib/Unification/TensorStack.lean) (35 theorems) — Tensor products of clock functions — For a positive period `N`, the complex functions on `ℤ/N` form a tensor product of dimension `N`, with one factor for each prime power in the factorisation of `N`.
 - [`TernaryS3.lean`](../lean/mathlib/Unification/TernaryS3.lean) (49 theorems) — Euclidean ternary S³ no-go — "3D" names the **record domain** S³, not the dimension of the closure algebra.
@@ -557,7 +561,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,993 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 556 theorems/lemmas, 16,997 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
