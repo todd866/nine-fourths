@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **911 files**, **18,482 theorems and lemmas**, **408,794 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **911 files**, **18,494 theorems and lemmas**, **408,924 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 688 files, 14,235 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 688 files, 14,247 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (688 files, 14,235 theorems/lemmas, 311,061 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (688 files, 14,247 theorems/lemmas, 311,191 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -529,7 +529,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Polya.lean`](../lean/mathlib/Unification/Polya.lean) (103 theorems) — Pólya recurrence on a record domain — George Pólya, Mathematische Annalen 84 (1921), 149–160, doi 10.1007/BF01458701, proved that simple random walk on `ℤ^d` returns to the origin with probability 1 if and...
 - [`PolyaReturns.lean`](../lean/mathlib/Unification/PolyaReturns.lean) (16 theorems) — Pólya Local CLT Discharges the Return-Probability Hypothesis (`hp`) — In `Unification.RecordMaintenanceCost`, `Unification.Interlock`, and `Unification.K41FromLedger`, the overwrite-cost bound L1 took an...
 - [`Premises.lean`](../lean/mathlib/Unification/Premises.lean) (19 theorems) — Capacity-forced registration — A write here is the loss of a distinction in the retained record. The thermal claim uses the uniform history ensemble and the second-law field of `Coherence.EncodingProcess`.
-- [`PrimeAutonomousCascade.lean`](../lean/mathlib/Unification/PrimeAutonomousCascade.lean) (14 theorems) — An autonomous nearest-neighbour trajectory — Write uₙ in coordinates of squared norm ∑ uₙ²/n!. In orthonormal coordinates the adjacent coefficients are square roots.
+- [`PrimeAutonomousCascade.lean`](../lean/mathlib/Unification/PrimeAutonomousCascade.lean) (26 theorems) — An autonomous nearest-neighbour trajectory — Write uₙ in coordinates of squared norm ∑ uₙ²/n!. In orthonormal coordinates the adjacent coefficients are square roots.
 - [`PrimeBalance.lean`](../lean/mathlib/Unification/PrimeBalance.lean) (6 theorems) — Finite prime divisibility, real size, and square-root balance — On the rationals the ordinary absolute value compensates exactly for the product of the normalized finite-place absolute values.
 - [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (65 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
 - [`PrimeCarrier.lean`](../lean/mathlib/Unification/PrimeCarrier.lean) (9 theorems) — A compact family in the same prime Hilbert space — A d-channel bilateral sequence supplies one quarter-circle phase for each prime.
