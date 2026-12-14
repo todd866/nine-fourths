@@ -42,6 +42,10 @@ import Unification.NestedPulse
 import Unification.StationaryWholeClock
 import Unification.ReversibleSurvival
 import Unification.PhysicsSpine
+import Unification.PrimeBathArrow
+import Unification.RecordMultiplicity
+import Unification.ReceiverOnset
+import Unification.BitFromIt.InformationVsIdea
 
 /-!
 # The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`)
@@ -569,6 +573,179 @@ def FixedSectorClause : Prop :=
       (∀ t, HasDerivAt F (B t * F t - F t * B t) t) → ∀ s t,
         (F s).charpoly = (F t).charpoly ∧ ∀ k : ℕ, (F s ^ k).trace = (F t ^ k).trace)
 
+open PrimeBathArrow TimeInfiniteD TimeFromReversibleWhole in
+/-- Even with any extra finite readout, one joint record recurs along each
+trajectory with arbitrarily large gaps in history overflow. Clock 3 advances
+by a nonzero phase between those ticks. Overflow counts possible histories
+across initial states. It need not measure heat or actual memory erasures. -/
+theorem prime_record_return {M A : Type} [Fintype M] [Nonempty M] [Fintype A]
+    (u : M → Bool → M) (m₀ : M) (θ : PrimeTorus) (extra : ℕ → A) :
+    let W := primeBathWhole primeStep2
+    let C := primeAlignmentCut u
+    let obs := fun t => (recordAt W C m₀ t θ, extra t)
+    ∃ s : ℕ, {t | (CodesFromCollisions.collisionKernel obs).r s t}.Infinite ∧
+      ∀ B : ℝ, ∃ t : ℕ, s < t ∧
+      recordAt W C m₀ t θ = recordAt W C m₀ s θ ∧ extra t = extra s ∧
+      (t - s) • primeFlow primeStep2 primeThree ≠ 0 ∧
+      B < cutTime W C t - cutTime W C s := by
+  intro W C readout
+  obtain ⟨a, hf⟩ := Finite.exists_infinite_fiber readout
+  have ha := Set.infinite_coe_iff.mp hf
+  obtain ⟨s, hs⟩ := ha.nonempty
+  refine ⟨s, ?_, fun B => ?_⟩
+  · rw [RecordMultiplicity.GenericRecordMultiplicity.collisionKernel_class_eq_fibre,
+        show readout s = a from hs]
+    exact ha
+  have hlim := cutTime_tendsto_atTop W C (primeAlignmentCut_richHistory u)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hlim.eventually (eventually_gt_atTop (B + cutTime W C s)))
+  obtain ⟨t, ht, hst⟩ := ha.exists_gt (max s N)
+  have hlt := (max_lt_iff.mp hst).1
+  have heq : readout t = readout s := (show readout t = a from ht).trans
+    (show readout s = a from hs).symm
+  exact ⟨t, hlt, congrArg Prod.fst heq, congrArg Prod.snd heq,
+    primeThreePhase_infiniteOrder (Nat.sub_pos_of_lt hlt).ne',
+    (lt_sub_iff_add_lt).2 (hN t (max_lt_iff.mp hst).2.le)⟩
+
+section
+open TimeInfiniteD PrimeBathArrow TimeFromReversibleWhole MeasureTheory Set Filter
+local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+
+/-- A continuous function of the whole prime phase state that never increases
+along even one forward orbit is constant on the entire torus. -/
+theorem no_strict_phase_descent (F : PrimeTorus → ℝ) (hF : Continuous F)
+    (θ : PrimeTorus) (h : AntitoneOn (fun t => F (θ + primeFlow t)) (Ici 0)) :
+    ∀ x y : PrimeTorus, F x = F y := by
+  have hd (a : ℝ) (S : Set PrimeTorus) (hc : IsClosed S)
+      (hs : ∀ t : ℝ, a ≤ t → θ + primeFlow t ∈ S) (y : PrimeTorus) : y ∈ S := by
+    have sub : primeFlow '' Ici a ⊆ (fun z => θ + z) ⁻¹' S := by
+      rintro _ ⟨t, ht, rfl⟩
+      exact hs t ht
+    have hy := closure_minimal sub (hc.preimage (continuous_const.add continuous_id))
+      (dense_primeFlow_tail a (y - θ))
+    change θ + (y - θ) ∈ S at hy
+    rwa [add_comm, sub_add_cancel] at hy
+  have lower (y : PrimeTorus) (t : ℝ) (ht : 0 ≤ t) : F y ≤ F (θ + primeFlow t) :=
+    hd t _ (isClosed_le hF (continuous_const (y := F (θ + primeFlow t))))
+      (fun s hs => h ht (ht.trans hs) hs) y
+  have bound (x y : PrimeTorus) : F x ≤ F y :=
+    hd 0 _ (isClosed_le (continuous_const (y := F x)) hF) (lower x) y
+  exact fun x y => le_antisymm (bound x y) (bound y x)
+
+/-- At the clock-2 samples an exact zero of clock 3 almost surely never occurs
+under normalized Haar initial phases. This statement does not concern a finite window. -/
+theorem exact_alignment_ae_absent :
+    ∀ᵐ θ ∂primeHaar, ∀ n : ℕ, ((primeBathWhole primeStep2).T^[n] θ) primeThree ≠ 0 := by
+  let T : PrimeTorus → PrimeTorus := (primeBathWhole primeStep2).T
+  have hT : MeasurePreserving T primeHaar primeHaar :=
+    measurePreserving_add_right primeHaar (primeFlow primeStep2)
+  let U : Set PrimeTorus := {θ | θ primeThree = 0}
+  have hU : MeasurableSet U :=
+    (isClosed_eq (continuous_apply primeThree) continuous_const).measurableSet
+  have hn : primeHaar U = 0 := by
+    by_contra hn
+    obtain ⟨x, hx, n, hn0, hr⟩ := hT.exists_mem_iterate_mem hU.nullMeasurableSet hn
+    have hit : ∀ k : ℕ, T^[k] x = x + k • primeFlow primeStep2 := by
+      intro k
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Function.iterate_succ_apply', ih, succ_nsmul, ← add_assoc]
+        rfl
+    change x primeThree = 0 at hx
+    change (T^[n] x) primeThree = 0 at hr
+    apply primeThreePhase_infiniteOrder hn0
+    simpa only [hit, Pi.add_apply, Pi.smul_apply, hx, zero_add] using hr
+  apply ae_all_iff.2
+  intro n
+  rw [ae_iff]
+  simp only [not_ne_iff]
+  exact ((hT.iterate n).measure_preimage hU.nullMeasurableSet).trans hn
+
+end
+
+section
+open FeedbackBound Landauer WriteFluctuation BitFromIt.InformationVsIdea
+
+/-- Equilibrium response to changing only the coefficient of a statistic C.
+This compares two Gibbs states. It assumes no path of relaxation between them. -/
+theorem equilibrium_response {X : Type} [Fintype X] [Nonempty X]
+    (bath : ThermalBath) (E C : X → ℝ) {a b : ℝ} (hab : a < b) :
+    meanEnergy (gibbs bath (fun x => E x - a * C x)) C ≤
+    meanEnergy (gibbs bath (fun x => E x - b * C x)) C := by
+  let H := fun (j : ℝ) (x : X) => E x - j * C x
+  let p := fun j => gibbs bath (H j)
+  have split (j : ℝ) (q : ProbDist X) :
+      noneqFreeEnergy bath (H j) q = noneqFreeEnergy bath E q - j * meanEnergy q C := by
+    unfold noneqFreeEnergy meanEnergy H
+    simp only [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
+    rw [show (∑ x, q.prob x * (j * C x)) = ∑ x, j * (q.prob x * C x) from
+      Finset.sum_congr rfl fun x _ => by ring]
+    ring
+  have opt (i j : ℝ) : noneqFreeEnergy bath (H i) (p i) ≤
+      noneqFreeEnergy bath (H i) (p j) := by
+    rw [show p i = gibbs bath (H i) from rfl, noneqFreeEnergy_gibbs]
+    exact freeEnergy_le_noneqFreeEnergy _ _ _
+  have h₁ := opt a b
+  have h₂ := opt b a
+  simp only [split] at h₁ h₂
+  change meanEnergy (p a) C ≤ meanEnergy (p b) C
+  apply le_of_mul_le_mul_left _ (sub_pos.mpr hab)
+  linarith only [h₁, h₂]
+
+/-- An n-way parity interaction cannot be evaluated from a proper subtuple.
+Increasing its coupling weakly increases its equilibrium mean. -/
+theorem parity_response {n : ℕ} (S : Finset (Fin n)) (hs : S ≠ Finset.univ)
+    (bath : ThermalBath) (E : (Fin n → Bool) → ℝ) {a b : ℝ} (hab : a < b) :
+    let C := fun x : Fin n → Bool => if signParity x then (1 : ℝ) else -1
+    (¬ ∃ f : (S → Bool) → ℝ, ∀ x : Fin n → Bool, f (fun i => x i.1) = C x) ∧
+    meanEnergy (gibbs bath (fun x => E x - a * C x)) C ≤
+    meanEnergy (gibbs bath (fun x => E x - b * C x)) C := by
+  intro C
+  refine ⟨?_, equilibrium_response bath E C hab⟩
+  rintro ⟨f, hf⟩
+  apply parity_not_function_of_proper_subset S hs
+  refine ⟨fun y => decide (0 < f y), fun x => ?_⟩
+  simp only [hf, C]
+  cases signParity x <;> norm_num
+
+end
+
+section
+open ReceiverOnset ReceiverOnset.Directional
+/-- For initial amplitudes x and y in [3/4, 1], the calibrated probe (z/4)u
+along the trained unit direction u, with z in [-1, 1], gives zero
+on a blank receiver and reproduces its scalar input after two training steps
+and any finite lineage of the specified partition and recovery protocol.
+The test holds the carrier at zero before the next update. One cell here
+counts a scalar channel, with no claim about its bit precision. -/
+theorem receiver_code_event {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (u : E) (hu : ‖u‖ = 1) {x y : ℝ}
+    (hx : 3 / 4 ≤ x) (hx' : x ≤ 1) (hy : 3 / 4 ≤ y) (hy' : y ≤ 1)
+    (path : List Bool) :
+    let initial := liftState u (blank x y)
+    let acquired := followFieldFissions path (evolve (evolve initial))
+    let test := fun (r : E) (z : ℝ) => (evolve (⟨0, (z / 4) • u, r⟩ : ReceiverOnset.Directional.Field E)).x
+    CodeShadow.cellsWritten (influence initial.r) = 0 ∧
+    CodeShadow.cellsWritten (influence acquired.r) = 1 ∧
+    ∀ z : ℝ, -1 ≤ z → z ≤ 1 → test initial.r z = 0 ∧ test acquired.r z = z := by
+  intro initial acquired test
+  have hi : initial.r = 0 := zero_smul ℝ u
+  have ha : acquired = liftState u trained := by
+    unfold acquired initial
+    rw [form_direction u hu hx hx' hy hy', ← formedAlong_eq u hu]
+    exact direction_persists_through_partition u hu path |>.trans (formedAlong_eq u hu).symm
+  have hr : acquired.r = u := by rw [ha]; exact one_smul ℝ u
+  have hc := formed_channel_cells u hu hx hx' hy hy'
+  rw [form_direction u hu hx hx' hy hy'] at hc
+  refine ⟨hc.1, by rw [ha]; exact hc.2, ?_⟩
+  intro z hlo hhi
+  rw [hi, hr]
+  simp only [test, evolve_uses_influence,
+    zero_div, zero_add, influence_apply, real_inner_smul_right, real_inner_self_eq_norm_sq, hu]
+  rw [show 4 * (z / 4 * (1 : ℝ) ^ 2) = z by ring]
+  exact ⟨by norm_num [clip], clip_of_mem hlo hhi⟩
+end
+
 /-- **Spine Item 3 — Mobile sector:** any finite cut of a forward or injective whole with
 persistent memory merges produces an unbounded update-sensitive clock `updateCutTime` bounded in
 erased bits and Landauer heat by `CutStepThermodynamicModel` while exporting merged distinctions
@@ -578,7 +755,12 @@ and a heat-minimising compressing code retaining positive entropy (`Premises.P'.
 `Premises.H2'.minimum`); closed-loop steering advantage over open-loop replay is bounded by
 `k_B T · I(code; whole)` (`FeedbackBound.steering_advantage_le_info`); and the registered past
 leaves *which* merge occurs undetermined while ruling out complete self-records
-(`Premises.FW.not_which`, `Premises.FW.no_selection_from_record`, `Premises.FW.no_self_record`). -/
+(`Premises.FW.not_which`, `Premises.FW.no_selection_from_record`, `Premises.FW.no_self_record`). On the prime torus
+one joint memory and finite readout recurs with unbounded history-overflow gaps and a nonzero
+phase advance. This recurrence needs no thermodynamic model. With Haar initial phases
+the exact detector almost surely never fires, and continuous monotone descent on the
+whole phase flow is trivial. At a finite thermal cut an imposed parity coupling has
+a monotone equilibrium response. No relaxation dynamics is inferred. -/
 def MobileSectorClause : Prop :=
   (∀ {Omega O M : Type} [Fintype M] [DecidableEq M] {bath : Landauer.ThermalBath}
       (W : TimeFromReversibleWhole.ForwardWhole Omega)
@@ -625,7 +807,14 @@ def MobileSectorClause : Prop :=
         past bath hcap overflow)) ∧
   (∀ {K B : Type} [Fintype K] [Fintype B] [Nonempty B] {T : ℕ}
       (nontrivial : 1 < Fintype.card K ^ T),
-      type_of% (Premises.FW.no_self_record (K := K) (B := B) (T := T) nontrivial))
+      type_of% (Premises.FW.no_self_record (K := K) (B := B) (T := T) nontrivial)) ∧
+  (∀ {M A : Type} [Fintype M] [Nonempty M] [Fintype A]
+      (u : M → Bool → M) (m₀ : M) (θ : TimeInfiniteD.PrimeTorus) (extra : ℕ → A),
+      type_of% (prime_record_return u m₀ θ extra)) ∧
+  (type_of% exact_alignment_ae_absent) ∧
+  (type_of% no_strict_phase_descent) ∧
+  (type_of% (@parity_response)) ∧
+  (type_of% (@receiver_code_event))
 
 /-- **Spine Item 4 — Records:** Clausius entropy production equals KL divergence for Gibbs
 relaxation and `(⟨W⟩ - ΔF) / T` for detailed-balance protocols (`GibbsClausius`); Premise P
@@ -1002,7 +1191,9 @@ theorem emergent_spacetime (P : SpinePremises) :
       fun past bath hcap overflow =>
         ⟨Premises.FW.not_which past bath hcap overflow,
           Premises.FW.no_selection_from_record past bath hcap overflow⟩,
-      fun nontrivial => Premises.FW.no_self_record nontrivial⟩
+      fun nontrivial => Premises.FW.no_self_record nontrivial,
+      fun u m₀ θ extra => prime_record_return u m₀ θ extra,
+      exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
       fun P_prot => GibbsClausius.equilibrium_production P_prot,
@@ -1493,6 +1684,12 @@ end Unification.Spine
 #print axioms Unification.Spine.canonicalCleanOverwrite_bits
 #print axioms Unification.Spine.spatialDim_eq_three_of_premises
 #print axioms Unification.Spine.viscous_arrow_d3_area_chain_of_premises
+#print axioms Unification.Spine.prime_record_return
+#print axioms Unification.Spine.exact_alignment_ae_absent
+#print axioms Unification.Spine.no_strict_phase_descent
+#print axioms Unification.Spine.equilibrium_response
+#print axioms Unification.Spine.parity_response
+#print axioms Unification.Spine.receiver_code_event
 #print axioms Unification.Spine.emergent_spacetime
 #print axioms Unification.Spine.turbulent_record_exceeds_horizon
 #print axioms Unification.Spine.turbulent_record_exceeds_kerrNewman
