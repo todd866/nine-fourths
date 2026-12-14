@@ -41,6 +41,17 @@ Start from a single assumption: **a high-dimensional whole leaves a low-dimensio
 
 In this library, turbulence's $9/4 = 3 \times 3/4$ is derived from stated premises: finite-variance bath collisions fix both spatial dimension $d = 3$ and the $k^2$ reset law, whose crossing with the cascade transfer law gives the $3/4$ cutoff (`K41FromLedger.lean`, `ResetFromCollisions.lean`). A **third $9/4$** — Quentin Stout's light-cone optimum for no-cancellation matrix multiplication on a 3D nearest-neighbour mesh ([arXiv:2412.14441](https://arxiv.org/abs/2412.14441)) — has exactly turbulence's layout: $n^{9/4}$ cells and $n^{3/4}$ crossing ticks (`MeshBridge.lean`). By contrast, the link to the algebraic matrix-multiplication exponent $\omega = 9/4$ (which relies on additive cancellation over a ring) is a separate open question, stated here strictly as a hypothesis.
 
+## For readers coming from dynamical systems or number theory
+
+The library reads arithmetic as dynamics: each prime is an oscillator with frequency $\log p$, and a record is what a finite cut can keep of their joint motion. A short path through the relevant modules, all under [`lean/mathlib/Unification`](lean/mathlib/Unification):
+
+- **Synchronisation.** The Kuramoto order parameter as a measure of how much of a population keeps one shared clock, at most one and invariant under a common phase shift (`OrderParameter.lean`); onset of coherence in the reduced model, taking the Ott–Antonsen equation for a Lorentzian frequency distribution as its input (`CoherenceOnset.lean`); an arrow of time at the oscillator cut when phases attract (`AlignmentArrow.lean`).
+- **Primes as clocks.** Joint return of a finite family of periods is their least common multiple, which is also the number of joint phases visited (`PrimePeriodClocks.lean`); each prime power dividing $n$ contributes $\log p$ to its divisor weight (`PrimeTicks.lean`); one zero's term $x^\rho/\rho$ of the explicit formula, evaluated a mode at a time (`PrimeZeroModes.lean`); a sector measurement at the Bost–Connes critical point (`CriticalClockSectors.lean`).
+- **Zeta as a cut-independent residue.** See `ZetaResidue.lean` in the list below.
+- **The tensor side.** The algebraic core of the tripod comparison behind the matrix-multiplication exponent, and the statement that the $k$-leg tripod exponent $2k^2/(k^2-1)$ meets the record-volume exponent $3d/(d+1)$ only at three, where both are $9/4$ (`OmegaBridge.lean`, `CancellationMeet.lean`; see [Status of ω](#status-of-ω)).
+
+What is not here: no proof of the Riemann hypothesis, and no formalised statement about the random-matrix statistics of the zeros. The identification of these arithmetic structures with physical ones is argued in the module headers and marked there as a reading or a thesis, separately from what Lean checks.
+
 ## For readers of the BioSystems paper
 
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
