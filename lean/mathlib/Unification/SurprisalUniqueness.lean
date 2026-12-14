@@ -23,9 +23,9 @@ or monotone in the sense that rarer outcomes contribute no less (`p ≤ q` impli
 then the clock is uniquely `f p = -c · log p` with `c = f (1 / Real.exp 1)`; when
 rarer-contributes-no-less holds, `c ≥ 0`.
 
-**THESIS.** Measurement is dimensional collapse. A finite record lists only outcome frequencies on
+**THESIS.** Measurement reduces dimension. A finite record lists only outcome frequencies on
 finitely many tests, so it cannot witness the dimension of a model carrier: any such record is
-reproduced exactly by a classical probability model on a finite product of outcome sets (equivalently
+reproduced exactly by an ordinary probability model on a finite product of outcome sets (equivalently
 a diagonal density matrix of finite size). The infinite-dimensional whole therefore does not
 contradict finite-dimensional realizations on record data alone; it could only be exposed by
 structure a finite model would not produce.
