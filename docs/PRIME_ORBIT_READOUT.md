@@ -13,7 +13,7 @@ $2\pi/L_p$. These are dual roles for one number.
 
 [PrimePhaseCycles](../lean/mathlib/Unification/PrimePhaseCycles.lean)
 identifies the Euler phase at a prime. The companion
-[PrimeOrbitReadout](../checks/PrimeOrbitReadout.lean) carries this through
+[PrimeOrbitReadout](../lean/mathlib/Unification/PrimeOrbitReadout.lean) carries this through
 to a test function in the [explicit-formula predicate](../lean/mathlib/Unification/Primes.lean).
 
 For a window $g$, put $h_t(x)=g(x)e^{-itx}$. Then
@@ -38,13 +38,81 @@ The last statement is easy to see numerically. The orbit for 3 is
 longer than that for 2, while the spectral oscillation for 3 has the
 shorter period. A conversion of units preserves the order. Taking reciprocal periods reverses it.
 
-The explicit formula is **an input**. This check proves no convergence
-of a formal prime series, constructs no Hamiltonian, and supplies no
-identification of the spectral parameter with measured time. A stronger
-model should specify an evolution and a readout which recover the weights,
-both signs and the non-prime contributions on a defined class of windows.
-The [detector comparison](RESOLVED_SIDE.md) explains why matching a
-growth exponent or a phase in isolation leaves that question open.
+## Can one fixed pair of states supply the weights?
+
+[PrimeOrbitStates](../lean/mathlib/Unification/PrimeOrbitStates.lean)
+works on complex ℓ² over the natural numbers. For $n>0$ write
+
+$$
+(U_t x)_n=e^{-it\log n}x_n,\qquad
+w_\sigma(n)=\Lambda(n)n^{-\sigma}.
+$$
+
+The von Mangoldt function $\Lambda$ assigns $\log p$ to $p^m$ for
+$m\ge 1$ and zero to other integers. The coordinate at zero is inert
+and has zero weight. This is a chosen preparation on the prime modes.
+The choice of the weights is explicit. The evolution preserves the
+norm, composes by addition and has inverse $U_{-t}$.
+
+Ask for two fixed states $x,y$ satisfying
+
+$$
+\sum_{n\in S}\overline{x_n}y_n=\sum_{n\in S}w_\sigma(n)
+$$
+
+for **every finite selection** $S$, before inserting any additional
+window factors. The answer is exactly $\sigma>1$ (`represented_iff`).
+
+- Necessity already follows on the first repetitions. The products of
+  two square-summable sequences are absolutely summable. The required
+  prime magnitudes dominate $(\log 2)p^{-\sigma}$, whose sum diverges
+  for $\sigma\le 1$. Extra frequencies cannot fix those coordinates.
+- For $\sigma>1$ take $x_n=y_n=\sqrt{w_\sigma(n)}$. With the same
+  state for all $t$, `autocorrelation` and Mathlib's von Mangoldt
+  series theorem give
+
+$$
+\langle x,U_t x\rangle=-\frac{\zeta'(\sigma+it)}{\zeta(\sigma+it)}.
+$$
+
+This is an unnormalized correlation in the half-plane of absolute
+convergence. At the explicit formula's $\sigma=1/2$, multiplying the
+weights by $e^{-\tau\log n}$ restores this construction precisely
+when $\tau>1/2$. Equality at the threshold fails.
+
+## What the detector recovers at a fixed cutoff
+
+For a cutoff $N$ use the same square roots at $n<N$ and zero
+elsewhere. For a fixed $N$, one preparation works for every $t$
+and every window vanishing at $\pm\log n$ for $n\ge N$.
+For example, vanishing outside $|x|<\log N$ suffices when $N>0$.
+The readout has access to individual mode contributions and weights
+the two orientations at $t$ and $-t$. The theorem `detector_response`
+recovers both signs and every prime-power weight, including the zeros
+beyond the cutoff. The theorem `trace_of_finite_detector` substitutes
+those values into the explicit formula **assuming that equality**.
+The zero sum, poles and archimedean term remain inputs.
+
+What if the preparation and detector states both change with $N$?
+Put $M_N=\sum_{n<N}w_\sigma(n)$. At $t=0$ all phases align. Matching
+even this one unwindowed value to absolute error $\varepsilon$ forces
+
+$$
+\|x_N\|\,\|y_N\|\ge M_N-\varepsilon.
+$$
+
+The truncated square roots attain equality for zero error. For
+$\sigma\le1$ the lower bound diverges at any fixed error. After
+normalization the share $M_K/M_N$ in each fixed band $n<K$
+tends to zero. These are limits as **the cutoff grows**. Each
+individual trajectory keeps every coordinate magnitude constant.
+
+At $\sigma=1/2$ no fixed pair of Hilbert states can reproduce
+the raw weights coordinate by coordinate. This leaves room for smoother
+windows, non-coordinate observables, distributional traces and
+constructions that use cancellations with the other terms. The result
+does not identify the spectral parameter with physical time or derive
+the arithmetic weights from an interaction law.
 
 ## Where tensor geometry enters
 
@@ -61,7 +129,8 @@ phase, the number of recorded bits or the loss of a physical detector.
 From the repository root, with the pinned Mathlib project available,
 
 ```sh
-(cd lean/mathlib && lake build Unification.PrimePhaseCycles && lake env lean ../../checks/PrimeOrbitReadout.lean)
+(cd lean/mathlib && lake build Unification.PrimeOrbitReadout && lake env lean ../../lean/mathlib/Unification/PrimeOrbitReadout.lean)
 ```
 
-The companion prints the axiom dependencies of all four declarations.
+The library reports the axioms used by all 35 theorems. The
+[standalone check](../checks/PrimeOrbitReadout.lean) repeats nine of them.

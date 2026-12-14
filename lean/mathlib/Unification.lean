@@ -34,6 +34,8 @@ import Unification.LoopsDetermine
 import Unification.ComplexUnregistered
 import Unification.Primes
 import Unification.PrimePhaseCycles
+import Unification.PrimeOrbitStates
+import Unification.PrimeOrbitReadout
 import Unification.NestedTorus
 import Unification.CascadeRank
 import Unification.ClockCost
