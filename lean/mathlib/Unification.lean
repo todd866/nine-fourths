@@ -179,6 +179,7 @@ import Unification.CubicClockSelection
 import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.PseudoRiemannian.LeviCivita
+import Unification.MeanDimension
 import Unification.MeasuredSpacetime
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
