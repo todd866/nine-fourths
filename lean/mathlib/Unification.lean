@@ -26,6 +26,7 @@ import Unification.Jacobson
 import Unification.Geometry
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
+import Unification.SelectionGradient
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.Hinge
@@ -392,6 +393,7 @@ import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.PrimeBathArrow
 import Unification.StrongCouplingAreaLaw
+import Unification.CutProject
 import Unification.WindingNumbers
 import Unification.CollectiveRegistration
 import Unification.RobustRegistration
