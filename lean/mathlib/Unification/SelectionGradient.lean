@@ -430,4 +430,36 @@ theorem nonzero_uniform_not_potentialDiff {c : ℝ} (hc : c ≠ 0) :
 
 end CycleCirculation
 
+/-- Proved. Side-by-side summary of the gradient and circulating parts:
+1. Proportional selection raises mean payoff by the payoff variance divided by
+   the current mean, strictly unless `f` is constant on the support of `x`.
+2. On the open simplex, the replicator field is the gradient of the linear mean
+   payoff potential in the simplex inner product.
+3. On a directed 3-cycle, any edge current with nonzero cycle sum is not a
+   potential difference and carries a unique nonzero uniform circulation that is
+   itself not a potential difference. -/
+theorem selection_gradient_vs_circulation {I : Type*} [Fintype I]
+    {f : I → ℝ} (hf : ∀ i, 0 < f i) (x : ProbDist I) (hx : ∀ i, 0 < x.prob i)
+    (J : Fin 3 → ℝ) (hJ : ∑ k : Fin 3, J k ≠ 0) :
+    (wMean univ (selection hf x).prob f - wMean univ x.prob f =
+      (∑ i : I, x.prob i * (f i - wMean univ x.prob f) ^ 2) / wMean univ x.prob f) ∧
+    (0 < wMean univ (selection hf x).prob f - wMean univ x.prob f ↔
+      ¬ ∃ c : ℝ, ∀ i : I, 0 < x.prob i → f i = c) ∧
+    (∀ w : I → ℝ, ∑ i : I, w i = 0 →
+      simplexInner x (replicatorField f x) w = ∑ i : I, f i * w i ∧
+      HasDerivAt (fun s : ℝ => meanPotential f (fun i => x.prob i + s * w i))
+        (simplexInner x (replicatorField f x) w) 0) ∧
+    (¬ IsPotentialDiff J ∧
+      uniformCirculation J ≠ 0 ∧
+      ¬ IsPotentialDiff (fun _ : Fin 3 => uniformCirculation J)) := by
+  have hc : uniformCirculation J ≠ 0 := by
+    unfold uniformCirculation
+    exact div_ne_zero hJ (by norm_num)
+  refine ⟨selection_mean_gain hf x,
+    selection_mean_gain_pos_iff hf x,
+    fun w hw => replicatorField_is_gradient f x hx w hw,
+    mt (isPotentialDiff_iff_sum_zero J).mp hJ,
+    hc,
+    nonzero_uniform_not_potentialDiff hc⟩
+
 end Unification.SelectionGradient

@@ -26,6 +26,7 @@ import Unification.Jacobson
 import Unification.Geometry
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
+import Unification.SelectionGradient
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.Hinge
