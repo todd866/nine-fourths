@@ -353,4 +353,336 @@ theorem horizon_ge_singleHorizon_exp {N : ℕ} (hN : 1 ≤ N) {F η : ℝ} (hF :
   rw [← horizon_one_eq_singleHorizon F η]
   exact horizon_ge_four_thirds_pow hN hF hη
 
+/-! ## 4. Quadratic gradient flow never finishes in high dimension -/
+
+/-- The diagonal quadratic potential `V(x) = (1 / 2) * ∑ i, lam i * (x i) ^ 2`. -/
+noncomputable def quadPotential {d : ℕ} (lam x : Fin d → ℝ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ i, lam i * (x i) ^ 2
+
+/-- The gradient flow `xᵢ(t) = xᵢ(0) * exp (-lamᵢ * t)` for `quadPotential lam`. -/
+noncomputable def gradFlow {d : ℕ} (lam x₀ : Fin d → ℝ) (t : ℝ) (i : Fin d) : ℝ :=
+  x₀ i * Real.exp (-(lam i) * t)
+
+/-- The time required for a single mode with rate `r` and initial amplitude `a` to reduce its
+quadratic energy `(1 / 2) * r * a ^ 2 * exp (-2 * r * t)` to threshold `ε`. -/
+noncomputable def modeDescentTime (r a ε : ℝ) : ℝ :=
+  (1 / (2 * r)) * Real.log (r * a ^ 2 / (2 * ε))
+
+/-- The quadratic potential with positive rates is nonnegative everywhere. -/
+theorem quadPotential_nonneg {d : ℕ} {lam : Fin d → ℝ} (hlam : ∀ i, 0 < lam i) (x : Fin d → ℝ) :
+    0 ≤ quadPotential lam x := by
+  unfold quadPotential
+  refine mul_nonneg (by norm_num) ?_
+  exact Finset.sum_nonneg fun i _ => mul_nonneg (hlam i).le (sq_nonneg _)
+
+/-- With all rates positive, `x = 0` is the unique global minimum of `quadPotential lam`,
+attaining value `0`. -/
+theorem quadPotential_eq_zero_iff {d : ℕ} {lam : Fin d → ℝ} (hlam : ∀ i, 0 < lam i)
+    (x : Fin d → ℝ) :
+    quadPotential lam x = 0 ↔ x = 0 := by
+  constructor
+  · intro h
+    unfold quadPotential at h
+    have hsum : ∑ i : Fin d, lam i * (x i) ^ 2 = 0 := by linarith
+    have hall := (Finset.sum_eq_zero_iff_of_nonneg fun i _ =>
+      mul_nonneg (hlam i).le (sq_nonneg (x i))).mp hsum
+    ext i
+    have hi : lam i * (x i) ^ 2 = 0 := hall i (Finset.mem_univ i)
+    have hsq : (x i) ^ 2 = 0 := (mul_eq_zero.mp hi).resolve_left (hlam i).ne'
+    exact sq_eq_zero_iff.mp hsq
+  · intro hx
+    subst hx
+    simp [quadPotential]
+
+/-- Exact mode-sum formula for the potential along the diagonal gradient flow. -/
+theorem quadPotential_gradFlow_eq {d : ℕ} (lam x₀ : Fin d → ℝ) (t : ℝ) :
+    quadPotential lam (gradFlow lam x₀ t) =
+      (1 / 2 : ℝ) * ∑ i, lam i * (x₀ i) ^ 2 * Real.exp (-(2 * lam i * t)) := by
+  unfold quadPotential gradFlow
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  have hexp : (Real.exp (-(lam i) * t)) ^ 2 = Real.exp (-(2 * lam i * t)) := by
+    rw [sq, ← Real.exp_add]
+    congr 1
+    ring
+  calc
+    lam i * (x₀ i * Real.exp (-(lam i) * t)) ^ 2
+      = lam i * (x₀ i) ^ 2 * (Real.exp (-(lam i) * t)) ^ 2 := by ring
+    _ = lam i * (x₀ i) ^ 2 * Real.exp (-(2 * lam i * t)) := by rw [hexp]
+
+/-- Starting at the minimum `x₀ = 0`, the potential stays identically `0` along the flow. -/
+theorem quadPotential_along_flow_zero {d : ℕ} (lam : Fin d → ℝ) (t : ℝ) :
+    quadPotential lam (gradFlow lam 0 t) = 0 := by
+  simp [quadPotential, gradFlow]
+
+/-- (a) Along the diagonal gradient flow with all `lam i > 0`, `quadPotential` is strictly
+decreasing in time whenever `x₀ ≠ 0`. -/
+theorem quadPotential_strictAnti_along_flow {d : ℕ} {lam x₀ : Fin d → ℝ}
+    (hlam : ∀ i, 0 < lam i) (hx₀ : x₀ ≠ 0) {t₁ t₂ : ℝ} (ht : t₁ < t₂) :
+    quadPotential lam (gradFlow lam x₀ t₂) < quadPotential lam (gradFlow lam x₀ t₁) := by
+  have hex : ∃ j : Fin d, x₀ j ≠ 0 := by
+    by_contra hall
+    apply hx₀
+    ext i
+    by_contra hi
+    exact hall ⟨i, hi⟩
+  obtain ⟨j, hxj⟩ := hex
+  rw [quadPotential_gradFlow_eq, quadPotential_gradFlow_eq]
+  refine mul_lt_mul_of_pos_left ?_ (by norm_num)
+  refine Finset.sum_lt_sum ?_ ⟨j, Finset.mem_univ j, ?_⟩
+  · intro i _
+    have hexp : Real.exp (-(2 * lam i * t₂)) ≤ Real.exp (-(2 * lam i * t₁)) :=
+      Real.exp_le_exp.mpr (by nlinarith [hlam i])
+    exact mul_le_mul_of_nonneg_left hexp (mul_nonneg (hlam i).le (sq_nonneg _))
+  · have hexp : Real.exp (-(2 * lam j * t₂)) < Real.exp (-(2 * lam j * t₁)) :=
+      Real.exp_lt_exp.mpr (by nlinarith [hlam j])
+    have hcoeff : 0 < lam j * (x₀ j) ^ 2 := mul_pos (hlam j) (sq_pos_of_ne_zero hxj)
+    exact mul_lt_mul_of_pos_left hexp hcoeff
+
+/-- (b) For `x₀ ≠ 0` and all `lam i > 0`, the gradient flow never reaches the minimum `0`
+in finite time: both the potential remains strictly positive and the state remains nonzero. -/
+theorem gradFlow_never_reaches_minimum {d : ℕ} {lam x₀ : Fin d → ℝ}
+    (hlam : ∀ i, 0 < lam i) (hx₀ : x₀ ≠ 0) (t : ℝ) :
+    0 < quadPotential lam (gradFlow lam x₀ t) ∧ gradFlow lam x₀ t ≠ 0 := by
+  have hex : ∃ j : Fin d, x₀ j ≠ 0 := by
+    by_contra hall
+    apply hx₀
+    ext i
+    by_contra hi
+    exact hall ⟨i, hi⟩
+  obtain ⟨j, hxj⟩ := hex
+  have hne : gradFlow lam x₀ t ≠ 0 := by
+    intro hzero
+    have hj := congrFun hzero j
+    have hmul : x₀ j * Real.exp (-(lam j) * t) = 0 := hj
+    exact (mul_ne_zero hxj (Real.exp_pos _).ne') hmul
+  have hpos : 0 < quadPotential lam (gradFlow lam x₀ t) := by
+    have hnn := quadPotential_nonneg hlam (gradFlow lam x₀ t)
+    have hne0 : quadPotential lam (gradFlow lam x₀ t) ≠ 0 :=
+      mt (quadPotential_eq_zero_iff hlam _).mp hne
+    exact lt_of_le_of_ne hnn hne0.symm
+  exact ⟨hpos, hne⟩
+
+/-- (c1) At every time `t`, the remaining potential is at least the energy of any single mode `j`. -/
+theorem quadPotential_gradFlow_ge_mode {d : ℕ} {lam : Fin d → ℝ}
+    (hlam : ∀ i, 0 < lam i) (x₀ : Fin d → ℝ) (j : Fin d) (t : ℝ) :
+    (1 / 2 : ℝ) * lam j * (x₀ j) ^ 2 * Real.exp (-(2 * lam j * t)) ≤
+      quadPotential lam (gradFlow lam x₀ t) := by
+  rw [quadPotential_gradFlow_eq]
+  have hterm :
+      lam j * (x₀ j) ^ 2 * Real.exp (-(2 * lam j * t)) ≤
+        ∑ i : Fin d, lam i * (x₀ i) ^ 2 * Real.exp (-(2 * lam i * t)) :=
+    Finset.single_le_sum
+      (f := fun i => lam i * (x₀ i) ^ 2 * Real.exp (-(2 * lam i * t)))
+      (fun i _ => mul_nonneg (mul_nonneg (hlam i).le (sq_nonneg _)) (Real.exp_pos _).le)
+      (Finset.mem_univ j)
+  linarith
+
+/-- (c2) Reaching potential target `ε > 0` requires time at least `modeDescentTime (lam j) (x₀ j) ε`
+for every mode `j` with `x₀ j ≠ 0`. -/
+theorem descent_time_ge_modeDescentTime {d : ℕ} {lam x₀ : Fin d → ℝ}
+    (hlam : ∀ i, 0 < lam i) {j : Fin d} (hxj : x₀ j ≠ 0) {ε : ℝ} (hε : 0 < ε)
+    {t : ℝ} (ht : quadPotential lam (gradFlow lam x₀ t) ≤ ε) :
+    modeDescentTime (lam j) (x₀ j) ε ≤ t := by
+  have hmode : (1 / 2 : ℝ) * lam j * (x₀ j) ^ 2 * Real.exp (-(2 * lam j * t)) ≤ ε :=
+    le_trans (quadPotential_gradFlow_ge_mode hlam x₀ j t) ht
+  have hexp_pos : 0 < Real.exp (2 * lam j * t) := Real.exp_pos _
+  have hprod : Real.exp (-(2 * lam j * t)) * Real.exp (2 * lam j * t) = 1 := by
+    rw [← Real.exp_add]
+    simp
+  have hmul : (1 / 2 : ℝ) * lam j * (x₀ j) ^ 2 ≤ ε * Real.exp (2 * lam j * t) := by
+    have h1 := mul_le_mul_of_nonneg_right hmode hexp_pos.le
+    calc
+      (1 / 2 : ℝ) * lam j * (x₀ j) ^ 2
+        = (1 / 2 : ℝ) * lam j * (x₀ j) ^ 2 *
+            (Real.exp (-(2 * lam j * t)) * Real.exp (2 * lam j * t)) := by
+          rw [hprod]; ring
+      _ = (1 / 2 : ℝ) * lam j * (x₀ j) ^ 2 * Real.exp (-(2 * lam j * t)) *
+            Real.exp (2 * lam j * t) := by ring
+      _ ≤ ε * Real.exp (2 * lam j * t) := h1
+  have hratio_le : lam j * (x₀ j) ^ 2 / (2 * ε) ≤ Real.exp (2 * lam j * t) := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith
+  have hratio_pos : 0 < lam j * (x₀ j) ^ 2 / (2 * ε) := by
+    have hsq : 0 < (x₀ j) ^ 2 := sq_pos_of_ne_zero hxj
+    have hj : 0 < lam j := hlam j
+    positivity
+  have hlog : Real.log (lam j * (x₀ j) ^ 2 / (2 * ε)) ≤ 2 * lam j * t := by
+    have h1 := Real.log_le_log hratio_pos hratio_le
+    rwa [Real.log_exp] at h1
+  unfold modeDescentTime
+  have h2lam : 0 < 2 * lam j := by linarith [hlam j]
+  calc
+    1 / (2 * lam j) * Real.log (lam j * (x₀ j) ^ 2 / (2 * ε))
+      ≤ 1 / (2 * lam j) * (2 * lam j * t) :=
+        mul_le_mul_of_nonneg_left hlog (by positivity)
+    _ = t := by
+      have hlamj : lam j ≠ 0 := (hlam j).ne'
+      field_simp [hlamj]
+
+/-- (d1) Pairwise rate comparison at equal or larger initial mode energy above `ε`:
+a strictly smaller rate `r₂ < r₁` with initial energy `(1 / 2) * r₂ * a₂ ^ 2` above `ε` and at
+least `(1 / 2) * r₁ * a₁ ^ 2` gives a strictly larger descent-time lower bound. -/
+theorem modeDescentTime_lt_of_rate_lt_of_energy_le {r₁ r₂ a₁ a₂ ε : ℝ}
+    (hr₂ : 0 < r₂) (hrr : r₂ < r₁) (hε : 0 < ε)
+    (hE₂ : ε < (1 / 2 : ℝ) * r₂ * a₂ ^ 2)
+    (hE : (1 / 2 : ℝ) * r₁ * a₁ ^ 2 ≤ (1 / 2 : ℝ) * r₂ * a₂ ^ 2) :
+    modeDescentTime r₁ a₁ ε < modeDescentTime r₂ a₂ ε := by
+  have hr₁ : 0 < r₁ := lt_trans hr₂ hrr
+  have hratio₂ : 1 < r₂ * a₂ ^ 2 / (2 * ε) := by
+    rw [one_lt_div (by positivity)]
+    linarith
+  have hlog₂ : 0 < Real.log (r₂ * a₂ ^ 2 / (2 * ε)) := Real.log_pos hratio₂
+  have hT₂ : 0 < modeDescentTime r₂ a₂ ε := by
+    unfold modeDescentTime
+    exact mul_pos (by positivity) hlog₂
+  by_cases hE₁ : (1 / 2 : ℝ) * r₁ * a₁ ^ 2 ≤ ε
+  · have hlog₁ : Real.log (r₁ * a₁ ^ 2 / (2 * ε)) ≤ 0 := by
+      by_cases ha₁ : a₁ = 0
+      · subst ha₁
+        simp
+      · have hpos₁ : 0 < r₁ * a₁ ^ 2 / (2 * ε) := by
+          have hsq : 0 < a₁ ^ 2 := sq_pos_of_ne_zero ha₁
+          positivity
+        have hle1 : r₁ * a₁ ^ 2 / (2 * ε) ≤ 1 := by
+          rw [div_le_one (by positivity)]
+          linarith
+        exact Real.log_nonpos hpos₁.le hle1
+    have hT₁ : modeDescentTime r₁ a₁ ε ≤ 0 := by
+      unfold modeDescentTime
+      exact mul_nonpos_of_nonneg_of_nonpos (by positivity) hlog₁
+    exact lt_of_le_of_lt hT₁ hT₂
+  · have hE₁' : ε < (1 / 2 : ℝ) * r₁ * a₁ ^ 2 := lt_of_not_ge hE₁
+    have hratio₁ : 1 < r₁ * a₁ ^ 2 / (2 * ε) := by
+      rw [one_lt_div (by positivity)]
+      linarith
+    have hratio_le : r₁ * a₁ ^ 2 / (2 * ε) ≤ r₂ * a₂ ^ 2 / (2 * ε) :=
+      div_le_div_of_nonneg_right (by linarith) (by positivity)
+    have hlog_pos₁ : 0 < Real.log (r₁ * a₁ ^ 2 / (2 * ε)) := Real.log_pos hratio₁
+    have hlog_le : Real.log (r₁ * a₁ ^ 2 / (2 * ε)) ≤ Real.log (r₂ * a₂ ^ 2 / (2 * ε)) :=
+      Real.log_le_log (by linarith) hratio_le
+    have hinv_lt : 1 / (2 * r₁) < 1 / (2 * r₂) := by
+      rw [one_div_lt_one_div (by positivity) (by positivity)]
+      linarith
+    unfold modeDescentTime
+    calc
+      1 / (2 * r₁) * Real.log (r₁ * a₁ ^ 2 / (2 * ε))
+        < 1 / (2 * r₂) * Real.log (r₁ * a₁ ^ 2 / (2 * ε)) :=
+          mul_lt_mul_of_pos_right hinv_lt hlog_pos₁
+      _ ≤ 1 / (2 * r₂) * Real.log (r₂ * a₂ ^ 2 / (2 * ε)) :=
+          mul_le_mul_of_nonneg_left hlog_le (by positivity)
+
+/-- (d2) Pairwise rate comparison at equal amplitude `a ≠ 0`: as long as the slower mode's
+initial energy `(1 / 2) * r₂ * a ^ 2` is at least `exp 1 * ε` (so the factor `1 / r` dominates the
+logarithm of `r`), lowering the rate from `r₁` to `r₂ < r₁` strictly lengthens `modeDescentTime`. -/
+theorem modeDescentTime_lt_of_rate_lt_same_amp {r₁ r₂ a ε : ℝ}
+    (hr₂ : 0 < r₂) (hrr : r₂ < r₁) (ha : a ≠ 0) (hε : 0 < ε)
+    (hE₂ : Real.exp 1 * ε ≤ (1 / 2 : ℝ) * r₂ * a ^ 2) :
+    modeDescentTime r₁ a ε < modeDescentTime r₂ a ε := by
+  let u₁ : ℝ := r₁ * a ^ 2 / (2 * ε)
+  let u₂ : ℝ := r₂ * a ^ 2 / (2 * ε)
+  have hsq : 0 < a ^ 2 := sq_pos_of_ne_zero ha
+  have hr₁ : 0 < r₁ := lt_trans hr₂ hrr
+  have hu₂_ge : Real.exp 1 ≤ u₂ := by
+    change Real.exp 1 ≤ r₂ * a ^ 2 / (2 * ε)
+    rw [le_div_iff₀ (by positivity)]
+    linarith
+  have hu₂_pos : 0 < u₂ := lt_of_lt_of_le (Real.exp_pos 1) hu₂_ge
+  have hu_lt : u₂ < u₁ := by
+    change r₂ * a ^ 2 / (2 * ε) < r₁ * a ^ 2 / (2 * ε)
+    exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_right hrr hsq) (by positivity)
+  have hu₁_pos : 0 < u₁ := lt_trans hu₂_pos hu_lt
+  have hq_gt : 1 < u₁ / u₂ := (one_lt_div hu₂_pos).mpr hu_lt
+  have hq_pos : 0 < u₁ / u₂ := lt_trans zero_lt_one hq_gt
+  have hlog_q_lt : Real.log (u₁ / u₂) < u₁ / u₂ - 1 :=
+    Real.log_lt_sub_one_of_pos hq_pos hq_gt.ne'
+  have hlog_u₂_ge : 1 ≤ Real.log u₂ := by
+    have h1 := Real.log_le_log (Real.exp_pos 1) hu₂_ge
+    rwa [Real.log_exp] at h1
+  have hlog_q_mul : Real.log (u₁ / u₂) < (u₁ / u₂ - 1) * Real.log u₂ := by
+    have hsub_pos : 0 < u₁ / u₂ - 1 := sub_pos.mpr hq_gt
+    have h1 : u₁ / u₂ - 1 ≤ (u₁ / u₂ - 1) * Real.log u₂ := by
+      nlinarith
+    exact lt_of_lt_of_le hlog_q_lt h1
+  have hcross : u₂ * Real.log u₁ < u₁ * Real.log u₂ := by
+    have hmul := mul_lt_mul_of_pos_left hlog_q_mul hu₂_pos
+    rw [Real.log_div hu₁_pos.ne' hu₂_pos.ne'] at hmul
+    have hsimp : u₂ * ((u₁ / u₂ - 1) * Real.log u₂) = (u₁ - u₂) * Real.log u₂ := by
+      field_simp [hu₂_pos.ne']
+    rw [hsimp] at hmul
+    linarith
+  have hdiv : Real.log u₁ / u₁ < Real.log u₂ / u₂ := by
+    rw [div_lt_div_iff₀ hu₁_pos hu₂_pos]
+    linarith
+  have hscale : 0 < a ^ 2 / (4 * ε) := by positivity
+  have hT₁ : modeDescentTime r₁ a ε = (a ^ 2 / (4 * ε)) * (Real.log u₁ / u₁) := by
+    unfold modeDescentTime
+    change 1 / (2 * r₁) * Real.log u₁ = a ^ 2 / (4 * ε) * (Real.log u₁ / (r₁ * a ^ 2 / (2 * ε)))
+    field_simp [hr₁.ne', hsq.ne', hε.ne']
+    ring
+  have hT₂ : modeDescentTime r₂ a ε = (a ^ 2 / (4 * ε)) * (Real.log u₂ / u₂) := by
+    unfold modeDescentTime
+    change 1 / (2 * r₂) * Real.log u₂ = a ^ 2 / (4 * ε) * (Real.log u₂ / (r₂ * a ^ 2 / (2 * ε)))
+    field_simp [hr₂.ne', hsq.ne', hε.ne']
+    ring
+  rw [hT₁, hT₂]
+  exact mul_lt_mul_of_pos_left hdiv hscale
+
+/-- (d3) Adding a `(d + 1)`-th mode with a strictly smaller rate `r_new < lam i` (for all `i`)
+and initial mode energy above `ε` and at least each existing mode's initial energy strictly
+lengthens the mode descent-time bound over every existing mode, and forces the augmented gradient
+flow to take at least `modeDescentTime r_new a_new ε` to reach `ε`. -/
+theorem append_slower_mode_lengthens_time {d : ℕ} {lam x₀ : Fin d → ℝ}
+    (hlam : ∀ i, 0 < lam i) {r_new a_new ε : ℝ}
+    (hr_new : 0 < r_new) (hsmaller : ∀ i, r_new < lam i) (hε : 0 < ε)
+    (hE_new : ε < (1 / 2 : ℝ) * r_new * a_new ^ 2)
+    (hE_ge : ∀ i, (1 / 2 : ℝ) * lam i * (x₀ i) ^ 2 ≤ (1 / 2 : ℝ) * r_new * a_new ^ 2) :
+    (∀ i : Fin d, modeDescentTime (lam i) (x₀ i) ε < modeDescentTime r_new a_new ε) ∧
+    (∀ t : ℝ,
+      quadPotential (Fin.snoc (α := fun _ => ℝ) lam r_new)
+        (gradFlow (Fin.snoc (α := fun _ => ℝ) lam r_new)
+          (Fin.snoc (α := fun _ => ℝ) x₀ a_new) t) ≤ ε →
+      modeDescentTime r_new a_new ε ≤ t) := by
+  have hlam' : ∀ k : Fin (d + 1), 0 < Fin.snoc (α := fun _ => ℝ) lam r_new k := by
+    intro k
+    refine Fin.lastCases ?_ ?_ k
+    · simpa using hr_new
+    · intro i
+      simpa using hlam i
+  have ha_new : a_new ≠ 0 := by
+    intro h0
+    subst h0
+    linarith
+  refine ⟨fun i => modeDescentTime_lt_of_rate_lt_of_energy_le hr_new (hsmaller i) hε hE_new (hE_ge i),
+    fun t ht => ?_⟩
+  have hlast := descent_time_ge_modeDescentTime hlam' (j := Fin.last d)
+    (by simpa using ha_new) hε ht
+  simpa using hlast
+
+/-- (d4) Adding a `(d + 1)`-th mode with strictly smaller rate `r_new < lam i` at the same
+nonzero amplitude `a` (with initial energy at least `exp 1 * ε`) strictly lengthens the
+mode descent-time bound over every existing mode and bounds the augmented flow. -/
+theorem append_slower_mode_same_amp_lengthens_time {d : ℕ} {lam : Fin d → ℝ}
+    (hlam : ∀ i, 0 < lam i) {r_new a ε : ℝ}
+    (hr_new : 0 < r_new) (hsmaller : ∀ i, r_new < lam i) (ha : a ≠ 0) (hε : 0 < ε)
+    (hE_new : Real.exp 1 * ε ≤ (1 / 2 : ℝ) * r_new * a ^ 2) :
+    (∀ i : Fin d, modeDescentTime (lam i) a ε < modeDescentTime r_new a ε) ∧
+    (∀ t : ℝ,
+      quadPotential (Fin.snoc (α := fun _ => ℝ) lam r_new)
+        (gradFlow (Fin.snoc (α := fun _ => ℝ) lam r_new)
+          (Fin.snoc (α := fun _ => ℝ) (fun _ : Fin d => a) a) t) ≤ ε →
+      modeDescentTime r_new a ε ≤ t) := by
+  have hlam' : ∀ k : Fin (d + 1), 0 < Fin.snoc (α := fun _ => ℝ) lam r_new k := by
+    intro k
+    refine Fin.lastCases ?_ ?_ k
+    · simpa using hr_new
+    · intro i
+      simpa using hlam i
+  refine ⟨fun i => modeDescentTime_lt_of_rate_lt_same_amp hr_new (hsmaller i) ha hε hE_new,
+    fun t ht => ?_⟩
+  have hlast := descent_time_ge_modeDescentTime hlam' (j := Fin.last d)
+    (by simpa using ha) hε ht
+  simpa using hlast
+
 end Unification.ForwardHorizon
