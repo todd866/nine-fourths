@@ -196,6 +196,7 @@ import Unification.MeasuredSpacetime
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
 import Unification.CutTower
+import Unification.CutAveragedRank
 import Unification.GravityRecord
 import Unification.MeasurementCentre
 import Unification.S3Model.Quaternions
