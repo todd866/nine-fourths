@@ -97,6 +97,7 @@ import Unification.PageCurve
 import Unification.Cosmology
 import Unification.Spine
 import Unification.SpineWitness
+import Unification.SpineWitnessMatter
 import Unification.Correspondence
 import Unification.OrderFinding
 import Unification.Synchrony
