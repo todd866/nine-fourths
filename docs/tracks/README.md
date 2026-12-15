@@ -11,4 +11,4 @@ Every route ends at [`Unification.Spine.emergent_spacetime`](../../lean/mathlib/
 | [Biologists & Neuroscientists](BIOLOGISTS.md) | Tissue electrophysiology, neural dynamics | What does "high-dimensional whole bound to a low-dimensional code shadow" mean, and how do you test it with a clocked/unclocked control? | Separating Test & Code Shadow |
 | [Skeptics](SKEPTICS.md) | Referees & critics | Which statements are pure math (0 assumptions), which are conditional on $\omega = 9/4$ (2026 preprint) or the Second Law, and which depend on `P`, `H1`, or `H2`? | Hypothesis X-Ray (Pure Math filter) |
 
-All cited Lean theorems are checked under Lean 4.36.0 with zero `sorry`, `admit`, `axiom`, or `native_decide`, and depend only on `{propext, Classical.choice, Quot.sound}`.
+All cited Lean theorems are checked under Lean 4.36.0 from their stated premises, and depend only on Lean's three standard foundations (`propext`, `Classical.choice`, `Quot.sound`).
