@@ -405,3 +405,4 @@ import Unification.PhaseSlipClock
 import Unification.SurprisalUniqueness
 import Unification.ModularTime
 import Unification.StatAudit
+import Unification.ForwardHorizon
