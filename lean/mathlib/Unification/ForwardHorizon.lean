@@ -281,4 +281,76 @@ theorem horizon_tendsto_atTop {F η : ℝ} (hF : 0 < F) (hη : 0 < η) :
     _ ≤ c * horizonFactor N := mul_le_mul_of_nonneg_left hfac hc.le
     _ = horizon N F η := (horizon_eq_mul_factor N F η).symm
 
+/-! ## 3. Single-oscillator horizon and contrast with `N` coordinates -/
+
+/-- The real-valued phase of a single free oscillator with frequency `f` and initial phase `θ₀`. -/
+noncomputable def singlePhase (f θ₀ t : ℝ) : ℝ :=
+  θ₀ + 2 * Real.pi * t * f
+
+/-- The exact forward prediction horizon `η / (2 * π * f)` of a single free oscillator
+of frequency `f` at phase tolerance `η`. -/
+noncomputable def singleHorizon (f η : ℝ) : ℝ :=
+  η / (2 * Real.pi * f)
+
+/-- `singlePhase` agrees with `SlowCombinations.freePhase` on a one-oscillator family. -/
+theorem singlePhase_eq_freePhase (f θ₀ t : ℝ) :
+    singlePhase f θ₀ t = freePhase (fun _ : Fin 1 => f) (fun _ : Fin 1 => θ₀) 0 t := by
+  unfold singlePhase freePhase
+  ring
+
+/-- For `f ≥ 0` and `t ≥ 0`, the absolute phase displacement of a single oscillator from time zero
+is `2 * π * t * f`. -/
+theorem singlePhase_displacement {f : ℝ} (hf : 0 ≤ f) (θ₀ : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    |singlePhase f θ₀ t - singlePhase f θ₀ 0| = 2 * Real.pi * t * f := by
+  have hsub : singlePhase f θ₀ t - singlePhase f θ₀ 0 = 2 * Real.pi * t * f := by
+    unfold singlePhase
+    ring
+  rw [hsub, abs_of_nonneg (by positivity)]
+
+/-- Up to `singleHorizon f η`, a single oscillator of frequency `f > 0` stays within `η`
+of its starting phase. -/
+theorem singleOscillator_within_horizon {f η : ℝ} (hf : 0 < f) (θ₀ : ℝ)
+    {t : ℝ} (ht : 0 ≤ t) (htH : t ≤ singleHorizon f η) :
+    |singlePhase f θ₀ t - singlePhase f θ₀ 0| ≤ η := by
+  rw [singlePhase_displacement hf.le θ₀ ht]
+  have hden : 0 < 2 * Real.pi * f := by positivity
+  have hle : t * (2 * Real.pi * f) ≤ η := (le_div_iff₀ hden).mp htH
+  linarith
+
+/-- Strictly past `singleHorizon f η`, a single oscillator of frequency `f > 0` has phase
+displacement strictly exceeding `η`. -/
+theorem singleOscillator_exceeds_horizon {f η : ℝ} (hf : 0 < f) (hη : 0 < η) (θ₀ : ℝ)
+    {t : ℝ} (htH : singleHorizon f η < t) :
+    η < |singlePhase f θ₀ t - singlePhase f θ₀ 0| := by
+  have hden : 0 < 2 * Real.pi * f := by positivity
+  have hHpos : 0 < singleHorizon f η := div_pos hη hden
+  have ht : 0 ≤ t := (lt_trans hHpos htH).le
+  rw [singlePhase_displacement hf.le θ₀ ht]
+  have hlt : η < t * (2 * Real.pi * f) := (div_lt_iff₀ hden).mp htH
+  linarith
+
+/-- Exact horizon characterization for a single oscillator of frequency `f > 0`: for `t ≥ 0`,
+its phase displacement stays within `η` if and only if `t ≤ singleHorizon f η`. -/
+theorem singleOscillator_horizon_iff {f η : ℝ} (hf : 0 < f) (hη : 0 < η) (θ₀ : ℝ)
+    {t : ℝ} (ht : 0 ≤ t) :
+    |singlePhase f θ₀ t - singlePhase f θ₀ 0| ≤ η ↔ t ≤ singleHorizon f η := by
+  constructor
+  · intro hle
+    by_contra hgt
+    exact (not_lt_of_ge hle) (singleOscillator_exceeds_horizon hf hη θ₀ (lt_of_not_ge hgt))
+  · exact singleOscillator_within_horizon hf θ₀ ht
+
+/-- For `N = 1`, the multi-oscillator horizon reduces to the single-oscillator horizon at `F`. -/
+theorem horizon_one_eq_singleHorizon (F η : ℝ) :
+    horizon 1 F η = singleHorizon F η := by
+  unfold horizon singleHorizon
+  norm_num
+
+/-- `N` oscillators achieve a collective horizon at least `(4 / 3) ^ (N - 1)` times the
+single-oscillator horizon at the top frequency `F`. -/
+theorem horizon_ge_singleHorizon_exp {N : ℕ} (hN : 1 ≤ N) {F η : ℝ} (hF : 0 < F) (hη : 0 < η) :
+    (4 / 3 : ℝ) ^ (N - 1) * singleHorizon F η ≤ horizon N F η := by
+  rw [← horizon_one_eq_singleHorizon F η]
+  exact horizon_ge_four_thirds_pow hN hF hη
+
 end Unification.ForwardHorizon
