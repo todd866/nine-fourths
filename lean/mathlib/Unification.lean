@@ -414,3 +414,6 @@ import Unification.StatAudit
 import Unification.LedgerFromRecords
 import Unification.RateDimension
 import Unification.ForwardHorizon
+import Unification.EventCount
+import Unification.SharedEvent
+import Unification.ThresholdFromLandauer
