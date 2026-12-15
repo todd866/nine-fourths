@@ -167,4 +167,84 @@ theorem selection_mean_gain_pos_iff {f : I → ℝ} (hf : ∀ i, 0 < f i) (x : P
 
 end SelectionVariance
 
+section SimplexGradient
+
+variable {I : Type*} [Fintype I]
+
+/-- Continuous-time replicator vector field `v i = x i * (f i - mean_x f)` for
+state-independent payoffs `f`. -/
+def replicatorField (f : I → ℝ) (x : ProbDist I) (i : I) : ℝ :=
+  x.prob i * (f i - wMean univ x.prob f)
+
+/-- Inner product `∑ i, u i * w i / x i` on tangent vectors at an interior point
+`x` of the probability simplex. -/
+def simplexInner (x : ProbDist I) (u w : I → ℝ) : ℝ :=
+  ∑ i : I, u i * w i / x.prob i
+
+/-- Linear mean-payoff functional `V(y) = ∑ i, y i * f i`. -/
+def meanPotential (f y : I → ℝ) : ℝ :=
+  ∑ i : I, y i * f i
+
+/-- Proved. The replicator field is tangent to the simplex (`∑ i, v i = 0`). -/
+theorem replicatorField_sum_zero (f : I → ℝ) (x : ProbDist I) :
+    ∑ i : I, replicatorField f x i = 0 := by
+  unfold replicatorField
+  simp_rw [mul_sub, sum_sub_distrib]
+  rw [← sum_mul, x.sum_eq_one, one_mul]
+  exact sub_self _
+
+/-- Proved. At an interior point `x` of the simplex, pairing the replicator field
+with any tangent vector `w` (`∑ i, w i = 0`) in the simplex inner product yields
+`∑ i, f i * w i`. -/
+theorem replicatorField_simplexInner (f : I → ℝ) (x : ProbDist I)
+    (hx : ∀ i, 0 < x.prob i) (w : I → ℝ) (hw : ∑ i : I, w i = 0) :
+    simplexInner x (replicatorField f x) w = ∑ i : I, f i * w i := by
+  unfold simplexInner replicatorField
+  have hterm : ∀ i : I,
+      x.prob i * (f i - wMean univ x.prob f) * w i / x.prob i =
+        f i * w i - wMean univ x.prob f * w i := by
+    intro i
+    have hi : x.prob i ≠ 0 := (hx i).ne'
+    field_simp [hi]
+  simp_rw [hterm, sum_sub_distrib, ← mul_sum, hw, mul_zero, sub_zero]
+
+/-- Proved. Because `V(y) = ∑ i, y i * f i` is linear in `y`, its directional
+derivative along `w` at any `t` equals `∑ i, f i * w i`. -/
+theorem meanPotential_hasDerivAt (f y w : I → ℝ) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => meanPotential f (fun i => y i + s * w i))
+      (∑ i : I, f i * w i) t := by
+  have hterm : ∀ i : I,
+      HasDerivAt (fun s : ℝ => (y i + s * w i) * f i) (f i * w i) t := by
+    intro i
+    have hlin : HasDerivAt (fun s : ℝ => y i + s * w i) (w i) t := by
+      simpa using (hasDerivAt_id t).mul_const (w i) |>.const_add (y i)
+    simpa [mul_comm] using hlin.mul_const (f i)
+  exact HasDerivAt.fun_sum fun i _ => hterm i
+
+/-- Proved. On the open simplex, the replicator field is the gradient of the mean
+payoff potential `V(y) = ∑ i, y i * f i` in the simplex inner product: for every
+tangent `w`, `⟨v, w⟩_x = ∑ i, f i * w i = d/ds|_{s=0} V(x + s w)`. -/
+theorem replicatorField_is_gradient (f : I → ℝ) (x : ProbDist I)
+    (hx : ∀ i, 0 < x.prob i) (w : I → ℝ) (hw : ∑ i : I, w i = 0) :
+    simplexInner x (replicatorField f x) w = ∑ i : I, f i * w i ∧
+    HasDerivAt (fun s : ℝ => meanPotential f (fun i => x.prob i + s * w i))
+      (simplexInner x (replicatorField f x) w) 0 := by
+  have hid := replicatorField_simplexInner f x hx w hw
+  refine ⟨hid, ?_⟩
+  rw [hid]
+  exact meanPotential_hasDerivAt f x.prob w 0
+
+/-- Proved. The squared norm of the replicator field in the simplex inner product
+equals the payoff variance `wVar`. -/
+theorem replicatorField_simplexInner_self (f : I → ℝ) (x : ProbDist I)
+    (hx : ∀ i, 0 < x.prob i) :
+    simplexInner x (replicatorField f x) (replicatorField f x) = wVar univ x.prob f := by
+  rw [wVar_eq_wMean_sq]
+  unfold simplexInner replicatorField wMean
+  refine sum_congr rfl fun i _ => ?_
+  have hi : x.prob i ≠ 0 := (hx i).ne'
+  field_simp [hi]
+
+end SimplexGradient
+
 end Unification.SelectionGradient
