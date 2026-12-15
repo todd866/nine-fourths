@@ -685,4 +685,37 @@ theorem append_slower_mode_same_amp_lengthens_time {d : ℕ} {lam : Fin d → �
     (by simpa using ha) hε ht
   simpa using hlast
 
+/-! ## 5. Combined statement: unfinished descent and growing forward horizon -/
+
+/-- Side-by-side summary:
+(i) Quadratic gradient descent on `d` positive-rate modes with nonzero start `x₀` is strictly
+decreasing, never reaches the minimum in finite time, and takes at least
+`modeDescentTime (lam j) (x₀ j) ε` to reach any target `ε > 0` for every excited mode `j`
+(in particular, the slowest excited mode).
+(ii) Among `N > 0` free oscillators with frequencies in `[0, F]` (`F > 0`), some nonzero signed
+combination with coefficients in `{-1, 0, 1}` stays within tolerance `η > 0` of its initial
+collective phase over `[0, η * (2 ^ N - 1) / (2 * π * N * F)]`, a horizon at least
+`(4 / 3) ^ (N - 1)` times the single-oscillator horizon `η / (2 * π * F)`. -/
+theorem descent_and_forward_horizon
+    {d : ℕ} {lam x₀ : Fin d → ℝ} (hlam : ∀ i, 0 < lam i) (hx₀ : x₀ ≠ 0)
+    {ε : ℝ} (hε : 0 < ε)
+    {N : ℕ} (hN : 0 < N) {F η : ℝ} (hF : 0 < F) (hη : 0 < η)
+    (f θ₀ : Fin N → ℝ) (hf : ∀ i, 0 ≤ f i ∧ f i ≤ F) :
+    ((∀ t₁ t₂ : ℝ, t₁ < t₂ →
+        quadPotential lam (gradFlow lam x₀ t₂) < quadPotential lam (gradFlow lam x₀ t₁)) ∧
+      (∀ t : ℝ, 0 < quadPotential lam (gradFlow lam x₀ t) ∧ gradFlow lam x₀ t ≠ 0) ∧
+      (∀ j : Fin d, x₀ j ≠ 0 → ∀ t : ℝ,
+        quadPotential lam (gradFlow lam x₀ t) ≤ ε →
+        modeDescentTime (lam j) (x₀ j) ε ≤ t)) ∧
+    ((∃ k : Fin N → ℤ, k ≠ 0 ∧
+        (∀ i, k i = -1 ∨ k i = 0 ∨ k i = 1) ∧
+        ∀ t : ℝ, 0 ≤ t → t ≤ η * ((2 : ℝ) ^ N - 1) / (2 * Real.pi * (N : ℝ) * F) →
+          |collectivePhase k f θ₀ t - collectivePhase k f θ₀ 0| ≤ η) ∧
+      (4 / 3 : ℝ) ^ (N - 1) * singleHorizon F η ≤ horizon N F η) := by
+  refine ⟨⟨fun _ _ ht => quadPotential_strictAnti_along_flow hlam hx₀ ht,
+    fun t => gradFlow_never_reaches_minimum hlam hx₀ t,
+    fun _ hxj _ ht => descent_time_ge_modeDescentTime hlam hxj hε ht⟩,
+    ⟨exists_slow_collective_horizon hN hF hη f θ₀ hf,
+      horizon_ge_singleHorizon_exp hN hF hη⟩⟩
+
 end Unification.ForwardHorizon
