@@ -11,9 +11,11 @@ simplex inner product, and the negative log share of a strict maximiser drops at
 every non-degenerate step. By contrast, a directed three-cycle current with
 nonzero sum cannot be written as potential differences.
 
-THESIS: forming and selecting codes is the gradient part of the dynamics (paid
-for in heat, repaid by reuse); the circulating part has no potential and is what
-a driven system maintains; a living system has both.
+THESIS: forming and selecting codes is gradient descent, paid for in heat and
+repaid by reuse. The gradient lives on a high-dimensional landscape whose
+structure comes from the world, so the descent has modes at every rate and the
+slow ones carry the long view. The cycle statement records the complementary
+fact about currents: a circulation has no potential.
 -/
 
 noncomputable section
