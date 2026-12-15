@@ -185,6 +185,7 @@ import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
+import Unification.MeanDimensionBridge
 import Unification.MeanDimensionCoords
 import Unification.MeanDimensionFamilies
 import Unification.MeanDimensionFiberBound
@@ -272,6 +273,7 @@ import Unification.ShadowTails
 import Unification.OmegaBridge
 import Unification.TripodRecord
 import Unification.BranchScale
+import Unification.BranchesAreCutRelative
 import Unification.CancellationMeet
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
