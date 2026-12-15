@@ -193,6 +193,7 @@ import Unification.MeanDimensionFlow
 import Unification.MeanDimensionMaps
 import Unification.MeanDimensionSampling
 import Unification.MeasuredSpacetime
+import Unification.MechanismBudgets
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
 import Unification.CutTower
