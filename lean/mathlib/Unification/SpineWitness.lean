@@ -55,11 +55,6 @@ It does not show that the witness is the physical world. The witness is a flat, 
 carrying a point-source potential, a toy cascade, and a horizon chosen to balance the books. It
 is a consistency model. It also does not prove the lower bound: within this package that field
 stays an input.
-
-Several choices are forced, which is evidence that the premises are not vacuous. An empty
-spacetime fails `lambda_zero`. A zero potential fails `inner_gauss_flux`. A vacuum bounding
-horizon fails `hExport`. A single point mass fails the sign symmetry of the cosmic-web measure
-together with `cosmicWebSing`. A fully efficient feedback loop fails `hSzilardCeil`.
 -/
 
 namespace Unification.SpineWitness
