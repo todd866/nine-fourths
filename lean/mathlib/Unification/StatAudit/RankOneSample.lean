@@ -217,5 +217,67 @@ theorem sampleEst_eq_decomp {N : ℕ} {G : Type*} (hN : 3 ≤ N)
   simpa only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] using
     sampleEst_eq_decomp_entry hN x δ i g h
 
+/-! ### Item 3: Pairwise differences between per-sample estimates -/
+
+/-- Pairwise difference between two samples' estimates with the same weight `δ`:
+the pooled covariance term cancels identically, leaving
+`sampleCoeff N δ • (d i ⊗ d i - d j ⊗ d j)`. -/
+theorem sampleEst_sub_eq {N : ℕ} {G : Type*} (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i j : Fin N) :
+    sampleEst x δ i - sampleEst x δ j =
+      sampleCoeff N δ • (outerProd (centered x i) - outerProd (centered x j)) := by
+  rw [sampleEst_eq_decomp hN x δ i, sampleEst_eq_decomp hN x δ j, smul_sub]
+  abel
+
+/-- Entrywise pairwise difference: the `(g, h)` entry of `est δ i - est δ j` depends
+only on `d i g * d i h - d j g * d j h`. -/
+theorem sampleEst_sub_entry {N : ℕ} {G : Type*} (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i j : Fin N) (g h : G) :
+    (sampleEst x δ i - sampleEst x δ j) g h =
+      sampleCoeff N δ * (centered x i g * centered x i h - centered x j g * centered x j h) := by
+  rw [sampleEst_sub_eq hN x δ i j]
+  simp only [Matrix.smul_apply, Matrix.sub_apply, outerProd_apply, smul_eq_mul]
+
+/-- Auxiliary rank bound: if every column of `A` lies in a submodule `W`, then
+`A.rank ≤ finrank ℝ W`. -/
+theorem rank_le_finrank_of_cols_mem {G : Type*} [Fintype G]
+    (A : Matrix G G ℝ) (W : Submodule ℝ (G → ℝ)) (hW : ∀ h : G, A.col h ∈ W) :
+    A.rank ≤ Module.finrank ℝ W := by
+  rw [Matrix.rank_eq_finrank_span_cols]
+  refine Submodule.finrank_mono ?_
+  rw [Submodule.span_le]
+  rintro _ ⟨h, rfl⟩
+  exact hW h
+
+/-- For any two samples `i, j` and shared weight `δ`, the difference matrix
+`sampleEst x δ i - sampleEst x δ j` has rank at most `2`. -/
+theorem rank_sampleEst_sub_le_two {N : ℕ} {G : Type*} [Fintype G] (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i j : Fin N) :
+    (sampleEst x δ i - sampleEst x δ j).rank ≤ 2 := by
+  classical
+  let s : Finset (G → ℝ) := {centered x i, centered x j}
+  have hcols : ∀ h : G,
+      (sampleEst x δ i - sampleEst x δ j).col h ∈ Submodule.span ℝ (s : Set (G → ℝ)) := by
+    intro h
+    have hcol_eq :
+        (sampleEst x δ i - sampleEst x δ j).col h =
+          (sampleCoeff N δ * centered x i h) • centered x i -
+            (sampleCoeff N δ * centered x j h) • centered x j := by
+      ext g
+      simp only [Matrix.col_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      rw [sampleEst_sub_entry hN x δ i j g h]
+      ring
+    rw [hcol_eq]
+    refine Submodule.sub_mem _ ?_ ?_
+    · refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
+      simp [s]
+    · refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
+      simp [s]
+  calc (sampleEst x δ i - sampleEst x δ j).rank
+      ≤ Module.finrank ℝ (Submodule.span ℝ (s : Set (G → ℝ))) :=
+        rank_le_finrank_of_cols_mem _ _ hcols
+    _ ≤ s.card := finrank_span_finset_le_card s
+    _ ≤ 2 := Finset.card_le_two
+
 end Unification.StatAudit
 end
