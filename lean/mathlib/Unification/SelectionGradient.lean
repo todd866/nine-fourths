@@ -342,4 +342,92 @@ theorem negLog_descent {f : I → ℝ} (hf : ∀ j, 0 < f j) (x : ProbDist I)
 
 end DiscreteDescent
 
+section CycleCirculation
+
+/-- An edge current `J` on the directed 3-cycle (`k → k + 1`) is a potential
+difference if there exists a vertex potential `φ` with `J k = φ k - φ (k + 1)`. -/
+def IsPotentialDiff (J : Fin 3 → ℝ) : Prop :=
+  ∃ φ : Fin 3 → ℝ, ∀ k : Fin 3, J k = φ k - φ (k + 1)
+
+/-- Uniform circulation component `(∑ k, J k) / 3` of a 3-cycle current. -/
+def uniformCirculation (J : Fin 3 → ℝ) : ℝ :=
+  (∑ k : Fin 3, J k) / 3
+
+/-- Potential-difference component `J k - (∑ j, J j) / 3` of a 3-cycle current. -/
+def potentialPart (J : Fin 3 → ℝ) (k : Fin 3) : ℝ :=
+  J k - uniformCirculation J
+
+/-- Proved. An edge current on the directed 3-cycle is a potential difference if
+and only if its cycle sum vanishes. -/
+theorem isPotentialDiff_iff_sum_zero (J : Fin 3 → ℝ) :
+    IsPotentialDiff J ↔ ∑ k : Fin 3, J k = 0 := by
+  constructor
+  · rintro ⟨φ, hφ⟩
+    rw [Fin.sum_univ_three, hφ 0, hφ 1, hφ 2]
+    have h01 : (0 : Fin 3) + 1 = 1 := by decide
+    have h12 : (1 : Fin 3) + 1 = 2 := by decide
+    have h20 : (2 : Fin 3) + 1 = 0 := by decide
+    rw [h01, h12, h20]
+    ring
+  · intro hsum
+    rw [Fin.sum_univ_three] at hsum
+    refine ⟨![0, -J 0, -(J 0 + J 1)], fun k => ?_⟩
+    fin_cases k
+    · change J 0 = (0 : ℝ) - (-J 0)
+      ring
+    · change J 1 = -J 0 - -(J 0 + J 1)
+      ring
+    · change J 2 = -(J 0 + J 1) - 0
+      linarith
+
+/-- Proved. Subtracting the uniform circulation leaves a potential difference. -/
+theorem potentialPart_isPotentialDiff (J : Fin 3 → ℝ) :
+    IsPotentialDiff (potentialPart J) := by
+  rw [isPotentialDiff_iff_sum_zero]
+  unfold potentialPart uniformCirculation
+  rw [Fin.sum_univ_three, Fin.sum_univ_three]
+  ring
+
+/-- Proved. Every 3-cycle current splits uniquely as a potential difference plus
+the uniform circulation `(∑ k, J k) / 3` on every edge. -/
+theorem cycle_split_unique (J : Fin 3 → ℝ) :
+    IsPotentialDiff (potentialPart J) ∧
+    (∀ k : Fin 3, J k = potentialPart J k + uniformCirculation J) ∧
+    (∀ (g : Fin 3 → ℝ) (c : ℝ),
+      IsPotentialDiff g → (∀ k : Fin 3, J k = g k + c) →
+      g = potentialPart J ∧ c = uniformCirculation J) := by
+  refine ⟨potentialPart_isPotentialDiff J, fun k => by unfold potentialPart; ring, ?_⟩
+  intro g c hg hsplit
+  have hgs : ∑ k : Fin 3, g k = 0 := (isPotentialDiff_iff_sum_zero g).mp hg
+  have hsum : ∑ k : Fin 3, J k = (∑ k : Fin 3, g k) + 3 * c := by
+    rw [Fin.sum_univ_three, Fin.sum_univ_three, hsplit 0, hsplit 1, hsplit 2]
+    ring
+  have hc : c = uniformCirculation J := by
+    unfold uniformCirculation
+    linarith
+  refine ⟨funext fun k => ?_, hc⟩
+  unfold potentialPart
+  linarith [hsplit k]
+
+/-- Proved. Existence-and-uniqueness packaging of the 3-cycle decomposition into
+a potential difference and a uniform circulation. -/
+theorem cycle_split_existsUnique (J : Fin 3 → ℝ) :
+    ∃! p : (Fin 3 → ℝ) × ℝ,
+      IsPotentialDiff p.1 ∧ (∀ k : Fin 3, J k = p.1 k + p.2) := by
+  obtain ⟨hpot, hsum, huniq⟩ := cycle_split_unique J
+  refine ⟨(potentialPart J, uniformCirculation J), ⟨hpot, hsum⟩, ?_⟩
+  rintro ⟨g, c⟩ ⟨hg, hgc⟩
+  obtain ⟨rfl, rfl⟩ := huniq g c hg hgc
+  rfl
+
+/-- Proved. Any nonzero uniform circulation on the 3-cycle is not a potential
+difference. -/
+theorem nonzero_uniform_not_potentialDiff {c : ℝ} (hc : c ≠ 0) :
+    ¬ IsPotentialDiff (fun _ : Fin 3 => c) := by
+  rw [isPotentialDiff_iff_sum_zero, Fin.sum_univ_three]
+  intro h
+  exact hc (by linarith)
+
+end CycleCirculation
+
 end Unification.SelectionGradient
