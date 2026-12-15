@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **712 files**, **17,619 theorems and lemmas**, **404,592 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **713 files**, **17,667 theorems and lemmas**, **405,355 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 495 files, 13,460 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 496 files, 13,508 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (495 files, 13,460 theorems/lemmas, 309,952 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (496 files, 13,508 theorems/lemmas, 310,714 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -384,6 +384,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`QuantumClassical/SpectralTensor.lean`](../lean/mathlib/Unification/QuantumClassical/SpectralTensor.lean) (13 theorems) — Spectral evaluation on three-tensors — Adapted from OpenAI's `lean/OAI/LinearAlgebra/SpectralBooks/{Tensor,SpectralPoint}.lean` and...
 - [`QuantumClassical.lean`](../lean/mathlib/Unification/QuantumClassical.lean) (49 theorems) — Quantum vs Classical Laws: Border Rank, Cut Size, and the Triangle Dichotomy — Formalization of Assignment A (`QuantumClassical.lean`) for the unification library, building on `Whole.CutsVsWhole`...
 - [`QuantumClassicalCrossover.lean`](../lean/mathlib/Unification/QuantumClassicalCrossover.lean) (11 theorems) — Quantum–classical crossover: record capacity and pinning cost — An equal-resolution record with `d` axes and `m` values on each axis has room for `m ^ d` distinguishable entries.
+- [`RateDimension.lean`](../lean/mathlib/Unification/RateDimension.lean) (48 theorems) — Rate–dimension trade-off, representable width, and configuration alignment counts — This module establishes the quantitative trade-off between commit rate and represented dimension under a fixed power budget...
 - [`ReceiverOnset/Asynchronous.lean`](../lean/mathlib/Unification/ReceiverOnset/Asynchronous.lean) (14 theorems) — Local updates with different event orders
 - [`ReceiverOnset/Controls.lean`](../lean/mathlib/Unification/ReceiverOnset/Controls.lean) (14 theorems) — Formation, retention and matched probe histories
 - [`ReceiverOnset/Directional.lean`](../lean/mathlib/Unification/ReceiverOnset/Directional.lean) (16 theorems) — Formation and inheritance of a directionally selective receiver
@@ -599,7 +600,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,024 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,025 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
