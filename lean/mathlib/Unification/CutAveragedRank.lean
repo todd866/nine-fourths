@@ -154,13 +154,15 @@ theorem splitThresholds_eq_widthInterval {S : Finset ℝ} (hne : S.Nonempty)
     splitThresholds S = siteWidthInterval S hne := by
   ext c
   constructor
-  · intro h
-    rcases h with ⟨s, hs, t, ht, hslt, hle⟩
-    refine ⟨(le_of_lt (lt_of_le_of_lt (Finset.inf'_le S hs) hslt)),
-      lt_of_le_of_lt hle (Finset.lt_sup'_ S ht)⟩
+  · rintro ⟨s, hs, t, ht, hslt, hle⟩
+    have h1 : S.inf' hne id ≤ s := Finset.inf'_le id hs
+    have h2 : t ≤ S.sup' hne id := Finset.le_sup' id ht
+    exact ⟨lt_of_le_of_lt h1 hslt, le_trans hle h2⟩
   · intro hc
-    refine ⟨S.inf' hne id, Finset.inf'_mem hne, S.sup' hne id, Finset.sup'_mem hne, ?_, hc.2⟩
-    exact lt_of_le_of_lt (Finset.inf'_le S (Finset.inf'_mem hne)) hc.1
+    have hc' : S.inf' hne id < c ∧ c ≤ S.sup' hne id := hc
+    obtain ⟨s, hs, hse⟩ := Finset.exists_mem_eq_inf' hne id
+    obtain ⟨t, ht, hte⟩ := Finset.exists_mem_eq_sup' hne id
+    exact ⟨s, hs, t, ht, lt_of_eq_of_lt hse.symm hc'.1, le_of_le_of_eq hc'.2 hte⟩
 
 /-- Lebesgue measure of splitting thresholds equals the site width `max S − min S`. -/
 theorem splitThreshold_volume_eq_width {S : Finset ℝ} (hne : S.Nonempty)
@@ -230,6 +232,7 @@ theorem tripod_dStar_lt_arm_sum {a₁ a₂ a₃ : ℝ} (h₁ : 0 < a₁) (h₂ :
     (tripodGeometry a₁ a₂ a₃ h₁ h₂ h₃).sharedRate < a₁ + a₂ + a₃ := by
   have h := tripod_dStar_lt_half_perimeter h₁ h₂ h₃
   rw [tripodGeometry_sharedRate, tripodGeometry_perimeter] at h
+  rw [tripodGeometry_sharedRate]
   linarith
 
 end TripodParallelSum
