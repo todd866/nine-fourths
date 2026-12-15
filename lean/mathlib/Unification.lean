@@ -272,6 +272,7 @@ import Unification.ShadowTails
 import Unification.OmegaBridge
 import Unification.TripodRecord
 import Unification.BranchScale
+import Unification.BranchesAreCutRelative
 import Unification.CancellationMeet
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
