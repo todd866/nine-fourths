@@ -2,6 +2,8 @@
 
 Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unification/`, and `Speculative/`. Every mathematical claim in these files cites the exact Lean theorem name(s) that verify it, and separates proved mathematics from named physical principles, external inputs, and open hypotheses (`P`, `H1`, `H2`).
 
+Every route through the library ends at [`Unification.Spine.emergent_spacetime`](../lean/mathlib/Unification/Spine.lean), and earlier bundles are steps toward it.
+
 | Document | Scope | Primary Lean modules |
 | --- | --- | --- |
 | [JACOBSON.md](JACOBSON.md) | Machine-checked formalization of the logical structure of the derivation of Einstein's field equation from local Rindler horizon thermodynamics (Jacobson 1995), coordinate curvature and focusing from the metric, the past-horizon sign check, verification commands, and extensions | `Unification/Jacobson.lean`, `Unification/Geometry.lean`, `Unification/Chain.lean` |
@@ -29,7 +31,7 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unificati
 
 ## Illustrated guides
 
-[Black holes](../guides/blackholes/README.md) · [Collapse](../guides/collapse/README.md) · [Entanglement](../guides/entanglement/README.md) · [Metatime](../guides/metatime/README.md) · [Orch OR](../guides/orchor/README.md)
+[Black holes](../guides/blackholes/README.md) · [Collapse](../guides/collapse/README.md) · [Entanglement](../guides/entanglement/README.md) · [Metatime](../guides/metatime/README.md) · [Orch OR](../guides/orchor/README.md) · [Record price](../guides/record-price/README.md)
 
 ## Verification convention
 
