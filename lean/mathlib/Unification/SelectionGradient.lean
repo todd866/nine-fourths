@@ -247,4 +247,99 @@ theorem replicatorField_simplexInner_self (f : I → ℝ) (x : ProbDist I)
 
 end SimplexGradient
 
+section DiscreteDescent
+
+variable {I : Type*} [Fintype I]
+
+/-- Proved. If `i` is a strict maximiser of `f`, the population mean payoff never
+exceeds `f i`. -/
+theorem wMean_le_of_strictMax (x : ProbDist I) (f : I → ℝ) (i : I)
+    (hmax : ∀ j, j ≠ i → f j < f i) :
+    wMean univ x.prob f ≤ f i := by
+  calc wMean univ x.prob f
+      = ∑ j : I, x.prob j * f j := rfl
+    _ ≤ ∑ j : I, x.prob j * f i := by
+        refine sum_le_sum fun j _ => mul_le_mul_of_nonneg_left ?_ (x.nonneg j)
+        by_cases hji : j = i
+        · simp [hji]
+        · exact (hmax j hji).le
+    _ = (∑ j : I, x.prob j) * f i := (sum_mul ..).symm
+    _ = f i := by rw [x.sum_eq_one, one_mul]
+
+/-- Proved. If `i` is a strict maximiser of `f` and `x i ≠ 1`, then some rival has
+positive weight, so the population mean payoff is strictly below `f i`. -/
+theorem wMean_lt_of_strictMax (x : ProbDist I) (f : I → ℝ) (i : I)
+    (hmax : ∀ j, j ≠ i → f j < f i) (hne : x.prob i ≠ 1) :
+    wMean univ x.prob f < f i := by
+  classical
+  have hlt1 : x.prob i < 1 := lt_of_le_of_ne (x.prob_le_one i) hne
+  have herase_pos : 0 < ∑ j ∈ univ.erase i, x.prob j := by
+    have hsplit : x.prob i + ∑ j ∈ univ.erase i, x.prob j = 1 :=
+      (add_sum_erase univ x.prob (mem_univ i)).trans x.sum_eq_one
+    linarith
+  have hex : ∃ j ∈ univ.erase i, 0 < x.prob j := by
+    by_contra hall
+    push Not at hall
+    have hzero : ∑ j ∈ univ.erase i, x.prob j = 0 :=
+      sum_eq_zero fun j hj => le_antisymm (hall j hj) (x.nonneg j)
+    linarith
+  obtain ⟨j₀, hj₀, hj₀pos⟩ := hex
+  have hj₀ne : j₀ ≠ i := (mem_erase.mp hj₀).1
+  calc wMean univ x.prob f
+      = ∑ j : I, x.prob j * f j := rfl
+    _ < ∑ j : I, x.prob j * f i := by
+        refine sum_lt_sum (fun j _ => mul_le_mul_of_nonneg_left ?_ (x.nonneg j))
+          ⟨j₀, mem_univ j₀, mul_lt_mul_of_pos_left (hmax j₀ hj₀ne) hj₀pos⟩
+        by_cases hji : j = i
+        · simp [hji]
+        · exact (hmax j hji).le
+    _ = (∑ j : I, x.prob j) * f i := (sum_mul ..).symm
+    _ = f i := by rw [x.sum_eq_one, one_mul]
+
+/-- Proved. Along the discrete replicator step, `-log (x i)` does not increase
+when `i` is a strict maximiser of `f` with positive share `x i > 0`. -/
+theorem negLog_step_le {f : I → ℝ} (hf : ∀ j, 0 < f j) (x : ProbDist I)
+    (i : I) (hxi : 0 < x.prob i) (hmax : ∀ j, j ≠ i → f j < f i) :
+    -Real.log ((selection hf x).prob i) ≤ -Real.log (x.prob i) := by
+  have hm := mean_pos hf x
+  have hle : x.prob i ≤ (selection hf x).prob i := by
+    rw [selection_prob, le_div_iff₀ hm]
+    exact mul_le_mul_of_nonneg_left (wMean_le_of_strictMax x f i hmax) hxi.le
+  exact neg_le_neg (Real.log_le_log hxi hle)
+
+/-- Proved. Along the discrete replicator step, `-log (x i)` decreases strictly
+when `i` is a strict maximiser of `f` with `0 < x i` if and only if `x i ≠ 1`. -/
+theorem negLog_step_lt_iff {f : I → ℝ} (hf : ∀ j, 0 < f j) (x : ProbDist I)
+    (i : I) (hxi : 0 < x.prob i) (hmax : ∀ j, j ≠ i → f j < f i) :
+    -Real.log ((selection hf x).prob i) < -Real.log (x.prob i) ↔ x.prob i ≠ 1 := by
+  have hm := mean_pos hf x
+  constructor
+  · intro hlt h1
+    have hge : x.prob i ≤ (selection hf x).prob i := by
+      rw [selection_prob, le_div_iff₀ hm]
+      exact mul_le_mul_of_nonneg_left (wMean_le_of_strictMax x f i hmax) hxi.le
+    have heq : (selection hf x).prob i = x.prob i :=
+      le_antisymm ((selection hf x).prob_le_one i |>.trans_eq h1.symm) hge
+    rw [heq] at hlt
+    exact lt_irrefl _ hlt
+  · intro hne
+    have hlt : x.prob i < (selection hf x).prob i := by
+      rw [selection_prob, lt_div_iff₀ hm]
+      exact mul_lt_mul_of_pos_left (wMean_lt_of_strictMax x f i hmax hne) hxi
+    exact neg_lt_neg (Real.log_lt_log hxi hlt)
+
+/-- Proved. Summary descent property for `-log (x i)` at a strict maximiser `i`
+with positive share: it is nonnegative, never increases under `selection`, and
+decreases strictly if and only if `x i ≠ 1`. -/
+theorem negLog_descent {f : I → ℝ} (hf : ∀ j, 0 < f j) (x : ProbDist I)
+    (i : I) (hxi : 0 < x.prob i) (hmax : ∀ j, j ≠ i → f j < f i) :
+    0 ≤ -Real.log (x.prob i) ∧
+    -Real.log ((selection hf x).prob i) ≤ -Real.log (x.prob i) ∧
+    (-Real.log ((selection hf x).prob i) < -Real.log (x.prob i) ↔ x.prob i ≠ 1) :=
+  ⟨neg_nonneg.mpr (Real.log_nonpos hxi.le (x.prob_le_one i)),
+    negLog_step_le hf x i hxi hmax,
+    negLog_step_lt_iff hf x i hxi hmax⟩
+
+end DiscreteDescent
+
 end Unification.SelectionGradient
