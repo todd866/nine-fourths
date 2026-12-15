@@ -55,37 +55,47 @@ def wirePairMatrix : Matrix (Fin 2) (Fin 2) ℝ :=
 def pureBasisProduct (i j : Fin 2) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun r c => if r = i ∧ c = j then 1 else 0
 
-private theorem fin_two_diag_ne_zero (i : Fin 2) : ![1, 1] i ≠ 0 := by
-  fin_cases i <;> norm_num
+private theorem fin_two_diag_eq_const : (![1, 1] : Fin 2 → ℝ) = fun _ => 1 := by
+  funext i
+  fin_cases i <;> first | rfl | simp
 
 /-- The wire diagonal state has matrix rank `2`. -/
 theorem wirePairMatrix_rank : wirePairMatrix.rank = 2 := by
-  unfold wirePairMatrix
-  rw [Matrix.rank_diagonal]
-  apply Fintype.card_congr
-  refine Equiv.subtypeEquivRight fun i => fin_two_diag_ne_zero i
+  have h : wirePairMatrix = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+    unfold wirePairMatrix
+    rw [fin_two_diag_eq_const]
+    exact Matrix.diagonal_one
+  rw [h, Matrix.rank_one, Fintype.card_fin]
 
 /-- Every pure basis product on `Fin 2` has matrix rank `1`. -/
 theorem pureBasisProduct_rank (i j : Fin 2) : (pureBasisProduct i j).rank = 1 := by
-  set u : Fin 2 → ℝ := Pi.single i 1
-  set v : Fin 2 → ℝ := Pi.single j 1
-  have hEq : pureBasisProduct i j = Matrix.vecMulVec u v := by
+  have hEq : pureBasisProduct i j =
+      Matrix.vecMulVec (Pi.single i 1 : Fin 2 → ℝ) (Pi.single j 1 : Fin 2 → ℝ) := by
     ext r c
-    simp [pureBasisProduct, Matrix.vecMulVec, u, v, Pi.single]
-    split_ifs with hrc <;> aesop
-  rw [hEq]
-  have hle : (Matrix.vecMulVec u v).rank ≤ 1 := Matrix.rank_vecMulVec_le u v
-  have hpos : 0 < (Matrix.vecMulVec u v).rank := by
-    rw [Matrix.rank_eq_finrank_span_cols]
-    refine Module.finrank_pos_iff_exists_ne_zero.mpr ?_
-    refine ⟨⟨v j • u, ?_⟩, fun hz => ?_⟩
-    · apply Submodule.subset_span
-      refine ⟨j, ?_⟩
-      ext r
-      simp [Matrix.vecMulVec, Pi.single, u, v, smul_eq_mul, mul_comm]
-    · have : v j * u i = (1 : ℝ) := by simp [u, v, Pi.single]
-      have : u i • v j ≠ 0 := by simpa [this] using one_ne_zero
-      exact this (congrArg Subtype.val hz)
+    by_cases hr : r = i <;> by_cases hc : c = j <;>
+      first
+        | simp [pureBasisProduct, Matrix.vecMulVec_apply, Pi.single_apply, hr, hc]
+        | (simp only [pureBasisProduct, Matrix.of_apply, Matrix.vecMulVec_apply, Pi.single_apply]
+           split_ifs <;> simp_all)
+  have hle : (pureBasisProduct i j).rank ≤ 1 := by
+    rw [hEq]
+    exact Matrix.rank_vecMulVec_le _ _
+  have hval : ((pureBasisProduct i j) *ᵥ (Pi.single j 1 : Fin 2 → ℝ)) i = 1 := by
+    rw [Matrix.mulVec_single_one]
+    simp [pureBasisProduct, Matrix.col_apply]
+  have hpos : 0 < (pureBasisProduct i j).rank := by
+    unfold Matrix.rank
+    refine (Module.finrank_pos_iff_exists_ne_zero (R := ℝ)).mpr
+      ⟨⟨(pureBasisProduct i j).mulVecLin (Pi.single j 1),
+        LinearMap.mem_range_self _ _⟩, fun hz => ?_⟩
+    have h0 : (pureBasisProduct i j).mulVecLin (Pi.single j 1 : Fin 2 → ℝ) = 0 := by
+      first
+        | exact congrArg Subtype.val hz
+        | simpa using Subtype.ext_iff.mp hz
+    have h1 : ((pureBasisProduct i j) *ᵥ (Pi.single j 1 : Fin 2 → ℝ)) i = 0 :=
+      congrFun h0 i
+    rw [hval] at h1
+    exact one_ne_zero h1
   omega
 
 end WireMatrixRank
@@ -104,8 +114,16 @@ noncomputable def wireCutLogRank (x y c : ℝ) : ℝ :=
 
 theorem wireCutRank_eq_two_iff {x y c : ℝ} :
     wireCutRank x y c = 2 ↔ x ≤ c ∧ c < y := by
-  unfold wireCutRank
-  split_ifs with h <;> simp_all
+  constructor
+  · intro h2
+    by_contra hn
+    have h1 : wireCutRank x y c = 1 := by
+      unfold wireCutRank
+      exact dif_neg hn
+    omega
+  · intro h
+    unfold wireCutRank
+    exact dif_pos h
 
 theorem wireCutLogRank_eq_one {x y c : ℝ} (h : x ≤ c ∧ c < y) :
     wireCutLogRank x y c = 1 := by
@@ -115,25 +133,31 @@ theorem wireCutLogRank_eq_one {x y c : ℝ} (h : x ≤ c ∧ c < y) :
 
 theorem wireCutLogRank_eq_zero {x y c : ℝ} (h : ¬ (x ≤ c ∧ c < y)) :
     wireCutLogRank x y c = 0 := by
-  unfold wireCutLogRank wireCutRank
+  unfold wireCutLogRank
   have hrank : wireCutRank x y c = 1 := by
     unfold wireCutRank
-    split_ifs with hif <;> simp_all
+    exact dif_neg h
   rw [hrank, Nat.cast_one, Real.logb_one]
 
 /-- Lebesgue measure of thresholds `c` with `x ≤ c < y` equals `y − x`. -/
 theorem wireThreshold_volume {x y : ℝ} (hxy : x < y) :
     volume.real (Set.Ioc x y) = y - x := by
-  rw [measureReal_def, Real.volume_Ioc, sub_zero]
+  first
+    | exact Real.volume_real_Ioc_of_le hxy.le
+    | rw [measureReal_def, Real.volume_Ioc, ENNReal.toReal_ofReal (sub_nonneg.mpr hxy.le)]
 
 /-- On `[x, y]`, the cut integral of `log₂` rank equals the wire length `y − x`. -/
 theorem wireCutLogRank_interval_integral {x y : ℝ} (hxy : x < y) :
     ∫ c in x..y, wireCutLogRank x y c = y - x := by
-  have hconst : ∀ c ∈ Set.Icc x y, wireCutLogRank x y c = 1 := by
-    intro c ⟨hx, hy⟩
-    exact wireCutLogRank_eq_one ⟨hx, hy⟩
-  rw [intervalIntegral.integral_const hxy.le]
-  simp [hconst, sub_eq_add_neg]
+  have hy : ({y}ᶜ : Set ℝ) ∈ ae (volume : Measure ℝ) :=
+    compl_mem_ae_iff.mpr Real.volume_singleton
+  have hcongr : ∫ c in x..y, wireCutLogRank x y c = ∫ _ in x..y, (1 : ℝ) := by
+    apply intervalIntegral.integral_congr_ae
+    filter_upwards [hy] with c hc hmem
+    rw [Set.uIoc_of_le hxy.le] at hmem
+    have hne : c ≠ y := hc
+    exact wireCutLogRank_eq_one ⟨hmem.1.le, lt_of_le_of_ne hmem.2 hne⟩
+  rw [hcongr, intervalIntegral.integral_const, smul_eq_mul, mul_one]
 
 end WireCutIntegral
 
@@ -153,6 +177,7 @@ theorem splitThresholds_eq_widthInterval {S : Finset ℝ} (hne : S.Nonempty)
     (hw : S.inf' hne id < S.sup' hne id) :
     splitThresholds S = siteWidthInterval S hne := by
   ext c
+  simp only [splitThresholds, siteWidthInterval, Set.mem_setOf_eq, Set.mem_Ioc]
   constructor
   · rintro ⟨s, hs, t, ht, hslt, hle⟩
     have h1 : S.inf' hne id ≤ s := Finset.inf'_le id hs
@@ -197,7 +222,8 @@ def flatSharedHalfPerimeter (a b c : ℝ) : ℝ :=
 theorem triangle_wire_flat_ratio (a b c : ℝ) (hper : 0 < a + b + c) :
     triangleWirePrice a b c / flatSharedHalfPerimeter a b c = 2 := by
   unfold triangleWirePrice flatSharedHalfPerimeter
-  field_simp [ne_of_gt hper]
+  rw [div_eq_iff (div_pos hper two_pos).ne']
+  ring
 
 end TriangleBookkeeping
 
@@ -222,9 +248,8 @@ theorem unit_tripod_dStar_eight_thirds : unitTripod.dStar = (8 : ℝ) / 3 :=
 theorem unit_tripod_perimeter_over_dStar :
     let g := tripodGeometry 1 1 1 zero_lt_one zero_lt_one zero_lt_one
     g.perimeter / g.sharedRate = (9 : ℝ) / 4 := by
-  dsimp only
-  rcases unit_tripod_cost_ratio_eq_nine_fourths with ⟨_, _, hratio, _⟩
-  exact hratio
+  intro g
+  exact unit_tripod_cost_ratio_eq_nine_fourths.2.2.1
 
 /-- Strict parallel-sum saving: `D_* < a₁ + a₂ + a₃` for positive arms
 (`TripodRecord.tripod_dStar_lt_half_perimeter`). -/
