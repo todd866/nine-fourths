@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **713 files**, **17,659 theorems and lemmas**, **405,246 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **713 files**, **17,660 theorems and lemmas**, **405,292 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 496 files, 13,500 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 496 files, 13,501 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (496 files, 13,500 theorems/lemmas, 310,605 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (496 files, 13,501 theorems/lemmas, 310,651 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -272,7 +272,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Landauer.lean`](../lean/mathlib/Unification/Landauer.lean) (43 theorems) — Landauer's Principle from the Second Law of Thermodynamics — This module derives Landauer's bound `Q ≥ k_B T ln 2` per erased or registered bit from a single physical principle — the Second Law of...
 - [`LatticeGauge2D.lean`](../lean/mathlib/Unification/LatticeGauge2D.lean) (32 theorems) — Exact 2D area law — On a finite rectangular lattice with free boundary and cyclic gauge group ℤ/Nℤ of order N ≥ 1, a rectangular Wilson loop of charge `r` and area `A` has Gibbs expectation `c_r(β)^A`.
 - [`LatticeLinking.lean`](../lean/mathlib/Unification/LatticeLinking.lean) (32 theorems) — Winding and linking in a finite cubic box — Signed phase winding around a primal loop equals the intersection of the loop with any dual surface spanning the defect.
-- [`LedgerFromRecords.lean`](../lean/mathlib/Unification/LedgerFromRecords.lean) (40 theorems) — The horizon ledger from records — `Unification.MeasuredSpacetime` proves that the canonical registration ledger balancing at every point and null direction is equivalent to the field equation...
+- [`LedgerFromRecords.lean`](../lean/mathlib/Unification/LedgerFromRecords.lean) (41 theorems) — The horizon ledger from records — `Unification.MeasuredSpacetime` proves that the canonical registration ledger balancing at every point and null direction is equivalent to the field equation...
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
 - [`LedgerRateBalance.lean`](../lean/mathlib/Unification/LedgerRateBalance.lean) (1 theorem) — Agreement of the ledger and rate-balance cutoffs — The transfer and reset rates agree at the ledger's resolving wavenumber. Uniqueness of the positive rate-balance cutoff identifies it with that wavenumber.
 - [`LockClosure.lean`](../lean/mathlib/Unification/LockClosure.lean) (40 theorems) — Lock closure: the origin as a fixed point — **MODEL**. Lock sets select molecular repertoires, and those repertoires maintain lock sets.

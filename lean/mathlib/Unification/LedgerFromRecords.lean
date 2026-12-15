@@ -1,20 +1,21 @@
 import Unification.MeasuredSpacetime
+import Unification.PolyaReturns
 
 /-!
 # The horizon ledger from records
 
 `Unification.MeasuredSpacetime` proves that the canonical registration ledger
 balancing at every point and null direction is equivalent to the field equation
-(`einstein_iff_canonical_landauer_ledgers_balance`). Used as a premise, that
-ledger is therefore the field equation in another notation. This module asks what
-has to be said about *records* for the ledger to follow.
+(`einstein_iff_canonical_landauer_ledgers_balance`). This module states
+hypotheses about *records* from which that ledger follows by proof, and records
+which of them are equivalent to it.
 
 ## What is proved
 
 A measurer fixes two quadratic forms on null vectors: the heat `δQ` (stress, by
-`heat_flux`) and the area change `δA` (Ricci, by `raychaudhuri_area`). Any
-hypothesis that yields the ledger must connect them, so it has to add record data
-and say how that data meets each side.
+`heat_flux`) and the area change `δA` (Ricci, by `raychaudhuri_area`). The
+hypotheses below add record data per generator and relate it to each form
+separately.
 
 1. **Erasure records.** For each generator `k` an `Erasure` is a finite-memory
    thermodynamic process in the measurer's bath. Three separate statements:
@@ -34,8 +35,8 @@ and say how that data meets each side.
    bit count per generator) `ledgerBalances_iff_exists_bits` and
    `einstein_iff_exists_bits` prove that the existence of a bit count that is both
    priced by the heat and laid on the area is *equivalent* to the ledger, hence to
-   the field equation. The record hypothesis is a factorisation of the field
-   equation through a record count, not an independent source for it.
+   the field equation. Each half alone holds for every measurer
+   (`exists_bitsPriced`, `exists_bitsOnArea`).
 4. **One-directional reductions.**
    * `ledgerFloor_of_erasure`: heat identification and the area law as an
      inequality give the one-sided ledger `T η δA ≤ δQ` on every generator, by the
@@ -44,12 +45,17 @@ and say how that data meets each side.
      `5e₀ + 3eᵢ + 4eⱼ` gives balance on every null generator.
    * `ledgerBalances_of_floor_and_fan_closure`: the one-sided ledger together with
      one scalar inequality per point (total heat through the fan does not exceed
-     its total price) gives the full ledger.
+     its total price) gives the full ledger. This pair is again equivalent to the
+     ledger (`ledgerBalances_iff_floor_and_fan_closure`): it is smaller, not
+     logically weaker.
 5. **Field level.** `ledgersBalance_of_records` and
    `ledgersBalance_of_secondLaw_and_fan_closure` produce exactly the proposition
    `∀ x, registrationLedger (ms.measurer x) (Chain.horizonRegistrar ms.toPencils x)`,
    and `einstein_of_records`, `einstein_of_secondLaw_and_fan_closure` the field
-   equation.
+   equation. `three_dimensions_and_einstein_of_records` adds the weak-field orbit
+   hypothesis of `PolyaReturns.ledger_maintenance_bounded_iff_d3_srw` and concludes
+   three spatial dimensions together with the field equation, with no ledger
+   hypothesis and no dimension hypothesis beyond `1 ≤ n`.
 
 ## What is not proved
 
@@ -58,10 +64,18 @@ and say how that data meets each side.
   proved; the converse is proved only in the scalar bit model.
 * Nothing here derives the area law or the absence of excess dissipation; they are
   hypotheses.
-* Dimension `d ≥ 3` is a hypothesis of the field-equation corollaries.
+* Dimension `d ≥ 3` is a hypothesis of `einstein_of_records` and of the fan
+  results.
+* The premise structure of `Unification.Spine` is not changed here; these theorems
+  produce the proposition its ledger field requires.
 
-THESIS. The measurer's horizon is the edge of its record. Read that way, gravity is
-the statement that the records registered across a horizon are paid for at the
+THESIS. Used as a premise, the balanced ledger is the field equation in another
+notation. Any hypothesis that yields it has to connect the heat form to the area
+form, so a record hypothesis is a factorisation of the field equation through a
+record count rather than an independent source for it. What the factorisation
+buys is that each factor relates the record to only one of heat and area, and
+that one half of the balance is the Second Law. The measurer's horizon is the edge
+of its record. Read that way, gravity is the statement that the records registered across a horizon are paid for at the
 bath's price with nothing wasted, and that they sit on the horizon at a fixed
 density. The Second Law supplies half of the balance for any record whatever; the
 other half is local equilibrium, and one scalar per point is enough to state it.
@@ -647,6 +661,38 @@ theorem einstein_iff_exists_bits (hd : 3 ≤ d) (s : Geometry.Region M d)
           (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x :=
   (ledgersBalance_iff_exists_bits ms).symm.trans
     (einstein_iff_canonical_landauer_ledgers_balance hd s ms)
+
+/-- **Three spatial dimensions and the field equation from erasure records.** Over
+a region of dimension `n + 1` with `1 ≤ n`, given erasure records over a field of
+measurers, a weak-field limit, and a circular equilibrium of the effective
+potential at which simple-random-walk record-maintenance heat is bounded, the
+spatial dimension is `n = 3` and there is a constant `Λ` with
+`R - ½ (tr_G R) G + Λ G = 8π G_N T`, `G_N = 1/(4 ħ η)`. The balanced ledger used by
+`PolyaReturns.ledger_maintenance_bounded_iff_d3_srw` is supplied by
+`ledgersBalance_of_records`. -/
+theorem three_dimensions_and_einstein_of_records {X : Type*} {n : ℕ} (hn : 1 ≤ n)
+    (bath : Landauer.ThermalBath) (hOv : RecordMaintenanceCost.CleanOverwriteHypothesis bath)
+    {L mass δ₀ Δv ε dt : ℝ}
+    (hL : 0 < L) (hmass : 0 < mass)
+    (hδ₀ : 0 < δ₀) (hΔv : 0 < Δv) (hε : 0 < ε) (hdt : 0 < dt)
+    (s : Geometry.Region X (n + 1)) (ms : MeasurerField s) (H : HorizonRecords ms)
+    (wf : LedgerOrbit.WeakFieldLimit n s ms)
+    (hOrbit : ∃ r₀ : ℝ, 0 < r₀ ∧
+      deriv (LedgerOrbit.effectivePotential L wf.potential) r₀ = 0 ∧
+      BddAbove (Set.range (RecordMaintenanceCost.maintenanceHeat bath
+        (PolyaReturns.srwReturnProb n) hOv.bitsPerRewrite r₀
+        (deriv (deriv (LedgerOrbit.effectivePotential L wf.potential)) r₀)
+        mass δ₀ Δv ε dt))) :
+    n = 3 ∧
+      ∃ Λ : ℝ, ∀ x : X,
+        s.R x - ((1 / 2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix (n + 1) +
+          Λ • minkowskiMatrix (n + 1) =
+          (8 * Real.pi * newtonG ms.ħ ms.η) • s.T x := by
+  have hn3 : n = 3 :=
+    (PolyaReturns.ledger_maintenance_bounded_iff_d3_srw hn bath hOv hL hmass hδ₀ hΔv hε hdt
+      s ms (Chain.horizonRegistrar ms.toPencils) (horizonRegistrar_kT_eq ms)
+      (ledgersBalance_of_records ms H) wf).mp hOrbit
+  exact ⟨hn3, einstein_of_records (by omega) s ms H⟩
 
 end
 
