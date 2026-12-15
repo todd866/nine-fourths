@@ -953,7 +953,7 @@ theorem freeEnergy_loss_of_productCut (bath : Landauer.ThermalBath)
         FeedbackBound.meanEnergy (FeedbackBound.fstMarginal p) E_A +
           FeedbackBound.meanEnergy (FeedbackBound.sndMarginal p) E_B := by
     intro p
-    unfold FeedbackBound.meanEnergy FeedbackBound.fstMarginal FeedbackBound.sndMarginal
+    unfold FeedbackBound.meanEnergy WriteRate.meanEnergy FeedbackBound.fstMarginal FeedbackBound.sndMarginal
     dsimp only
     simp_rw [mul_add, Finset.sum_add_distrib]
     congr 1

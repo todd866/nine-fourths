@@ -12,6 +12,9 @@ import Mathlib.Tactic
 Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes
 value `true` at the next step if at least one of its two neighbors is `true` (`orStep`).
 
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+
 ## Main results
 
 * `orStep_block_spread`: a contiguous block of length `m ≥ 2` of `true` values grows by one

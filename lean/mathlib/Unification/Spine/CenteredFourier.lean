@@ -2,7 +2,15 @@ import Whole.ZeitlinSide
 import Mathlib.Basic.Complex.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
-/-! # Centered finite Fourier transform on difference diagonals -/
+/-!
+# Centered finite Fourier transform on difference diagonals
+
+Centered finite Fourier synthesis and analysis matrices on difference diagonals for square complex
+matrices.
+
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+-/
 
 namespace Unification.Spine.CenteredFourier
 
