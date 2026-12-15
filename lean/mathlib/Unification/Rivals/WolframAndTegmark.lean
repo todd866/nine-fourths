@@ -4,32 +4,24 @@ import Mathlib.Tactic
 import Unification.Rivals.Interface
 
 /-!
-# Rival 7: Wolfram's Hypergraph Model and Tegmark's Mathematical Universe Hypothesis
+# Rival 7: Rewriting and relational structures
 
-Formalises the core ontological commitments of two radical mathematical/computational
-proposals in their strongest published forms:
+Models selected commitments through confluence of finite rewrite paths
+and isomorphisms of sets equipped with a binary relation.
 
-- **Stephen Wolfram (2020)**, *"A Class of Models with the Potential to Represent
-  Fundamental Physics"*, *Complex Systems* 29(2), 107–536.
-- **Max Tegmark (2008)**, *"The Mathematical Universe"*, *Foundations of Physics* 38,
-  101–150.
+`RewriteSystem.Step` can be any binary relation on any state type. Hypergraphs
+provide one example. Locality of updates and relativistic foliation independence
+are physical interpretations. The formal condition `IsCausallyInvariant` is confluence.
 
-## Core commitments (entered as structure fields, never global postulates)
-1. **Wolfram (`RewriteSystem`):** Space is a discrete hypergraph (collection of hyperedge
-   tuples) evolving via local non-deterministic rewrite rules (`Step : S → S → Prop`),
-   generating a multiway branching graph (`MultiStep := Relation.ReflTransGen Step`).
-   Relativistic foliation independence enters via **causal invariance** (confluence /
-   Church–Rosser property: `CausalInvariance`).
-2. **Tegmark (`MathStructure`):** Under the Mathematical Universe Hypothesis (MUH),
-   physical existence coincides with mathematical existence: every consistent relational
-   structure `(Carrier, Rel)` exists equally in the Level IV ensemble up to isomorphism
-   (`StructIso`).
+`MathStructure` supplies a carrier and a binary relation. `StructIso` identifies
+carriers by a bijection that preserves and reflects the relation. Equal physical
+existence of the structures is an interpretation outside these definitions.
 
 ## Summary of proved results
-- **Derived strengths (Wolfram):**
-  - `causal_invariance_of_diamond`: full multi-step Church–Rosser confluence from the local
+- **Rewriting:**
+  - `causal_invariance_of_diamond`: confluence of finite rewrite paths from the local
     diamond property (`HasDiamond → IsCausallyInvariant`).
-- **Derived properties & bridge (Tegmark):**
+- **Relational structures:**
   - `muh_iso_preserves_basic_properties`: `StructIso S₁ S₂` preserves reflexivity, symmetry,
     and transitivity of `Rel` (explicitly these three relational properties, not an
     unformalised metatheorem over all first-order formulas).
@@ -42,7 +34,7 @@ proposals in their strongest published forms:
   - `nonconfluent_hypergraph_rule_exists`: an explicit `RewriteSystem (Hypergraph ℕ)` fails
     `IsCausallyInvariant` (a starting hypergraph `[[0, 1]]` branches to two distinct terminal
     hypergraphs `[[0, 2]]` and `[[0, 3]]` with no common descendant).
-  - `nonconfluent_rule_exists`: minimal 3-state (`Fin 3`) witness failing `IsCausallyInvariant`.
+  - `nonconfluent_rule_exists`: a three-state (`Fin 3`) witness failing `IsCausallyInvariant`.
   - `wolfram_causal_invariance_admits_all_dimensions`: for every `d : ℕ`, the coordinate
     increment rule `gridGrowthSystem d` on `Fin d → ℕ` satisfies `IsCausallyInvariant`.
   - `muh_non_selectivity`: `MathStructure` simultaneously admits a globally reflexive
@@ -57,34 +49,33 @@ open Unification.TimeFromReversibleWhole
 
 noncomputable section
 
-/-! ## Part A: Wolfram's Hypergraph / Multiway Rewriting Model (Wolfram 2020) -/
+/-! ## Part A: Hypergraphs and rewriting -/
 
 /-- A discrete hypergraph on atom type `V`: a finite list of hyperedges (tuples of atoms). -/
 abbrev Hypergraph (V : Type*) := List (List V)
 
-/-- **Countability of the Wolfram hypergraph state space (`hypergraph_countable`):**
+/-- **Countability of the hypergraph state space (`hypergraph_countable`):**
 Whenever the atom alphabet `V` is countable (e.g. `ℕ`), the entire state space
 `Hypergraph V := List (List V)` of finite hypergraphs is countable. -/
 theorem hypergraph_countable {V : Type*} [Countable V] : Countable (Hypergraph V) :=
   inferInstance
 
-/-- Abstract multiway rewriting system (Wolfram 2020): states (such as hypergraphs) and a
-local non-deterministic one-step rewrite relation `Step`. -/
+/-- An arbitrary one-step relation on states of type `S`, with no locality assumption. -/
 structure RewriteSystem (S : Type*) where
-  /-- One-step local rewrite relation `a → b`. -/
+  /-- One-step rewrite relation `a → b`. -/
   Step : S → S → Prop
 
 /-- Multi-step multiway evolution `a →* b` (reflexive-transitive closure of `Step`). -/
 def RewriteSystem.MultiStep {S : Type*} (R : RewriteSystem S) : S → S → Prop :=
   Relation.ReflTransGen R.Step
 
-/-- Local diamond property (one-step confluence): any two immediate rewrites from `a`
-rejoin in at most one step. -/
+/-- Any two immediate successors of a state can reach a common state in one step
+from each successor. Even when the successors coincide, an outgoing step is required. -/
 def RewriteSystem.HasDiamond {S : Type*} (R : RewriteSystem S) : Prop :=
   ∀ {a b c : S}, R.Step a b → R.Step a c → ∃ d : S, R.Step b d ∧ R.Step c d
 
-/-- Global causal invariance (Church–Rosser confluence, Wolfram 2020): any two finite
-multiway rewrite sequences starting from `a` share a common descendant `d`. -/
+/-- Confluence means that any two finite rewrite paths from the same state
+can be joined by further finite paths, possibly of length zero. -/
 def RewriteSystem.IsCausallyInvariant {S : Type*} (R : RewriteSystem S) : Prop :=
   ∀ {a b c : S}, R.MultiStep a b → R.MultiStep a c →
     ∃ d : S, R.MultiStep b d ∧ R.MultiStep c d
@@ -104,10 +95,8 @@ theorem diamond_strip_one_step {S : Type*} {R : RewriteSystem S} (hD : R.HasDiam
     · obtain ⟨d, hwd, hyd⟩ := hD hstep hxy
       exact ⟨d, Relation.ReflTransGen.tail hbw hwd, Or.inr hyd⟩
 
-/-- **Wolfram Causal Invariance Theorem (`causal_invariance_of_diamond`):**
-Every rewrite system satisfying the local diamond property is globally causally invariant
-(Church–Rosser confluent): different update orders along the multiway graph always
-converge to a common hypergraph state. -/
+/-- Under the diamond property, any two finite rewrite paths from a common
+start can be joined. This gives no termination or infinite-path convergence guarantee. -/
 theorem causal_invariance_of_diamond {S : Type*} {R : RewriteSystem S} (hD : R.HasDiamond) :
     R.IsCausallyInvariant := by
   intro a b c hab hac
@@ -122,9 +111,7 @@ theorem causal_invariance_of_diamond {S : Type*} {R : RewriteSystem S} (hD : R.H
     · exact hcw
     · exact Relation.ReflTransGen.tail hcw hstep
 
-/-- **Separating Theorem A1 (`nonconfluent_rule_exists`):**
-Causal invariance is an extra dynamical assumption, not a theorem of generic rewrite rules:
-there exists a 3-state rewrite system (`Fin 3`) that fails `IsCausallyInvariant`. -/
+/-- A rewrite relation on the three states of `Fin 3` can fail confluence. -/
 theorem nonconfluent_rule_exists :
     ∃ R : RewriteSystem (Fin 3), ¬ R.IsCausallyInvariant := by
   let R : RewriteSystem (Fin 3) := {
@@ -240,26 +227,23 @@ theorem wolfram_causal_invariance_admits_all_dimensions (d : ℕ) :
     · exact hcw
     · exact Relation.ReflTransGen.tail hcw hstep
 
-/-! ## Part B: Tegmark's Mathematical Universe Hypothesis (Tegmark 2008) -/
+/-! ## Part B: Relational structures and isomorphisms -/
 
-/-- An abstract relational mathematical structure (Tegmark 2008, §II): a carrier set
-equipped with a binary relation (the "bird's-eye view" free of human notation). -/
+/-- A carrier type equipped with a binary relation. -/
 structure MathStructure where
   /-- Underlying abstract set of entities. -/
   Carrier : Type
   /-- Fundamental structural relation on `Carrier`. -/
   Rel : Carrier → Carrier → Prop
 
-/-- Structural isomorphism between two `MathStructure`s (Tegmark 2008: isomorphic
-structures represent the exact same physical reality). -/
+/-- A bijection of carriers that preserves and reflects the binary relation. -/
 structure StructIso (S₁ S₂ : MathStructure) where
   /-- Bijection between carriers. -/
   equiv : S₁.Carrier ≃ S₂.Carrier
   /-- Preservation and reflection of the structural relation. -/
   map_rel : ∀ x y : S₁.Carrier, S₁.Rel x y ↔ S₂.Rel (equiv x) (equiv y)
 
-/-- **Tegmark Structural Invariance (basic relational properties):**
-A `StructIso S₁ S₂` preserves and reflects reflexivity, symmetry, and transitivity of `Rel`. -/
+/-- A structural isomorphism preserves and reflects reflexivity, symmetry and transitivity. -/
 theorem muh_iso_preserves_basic_properties {S₁ S₂ : MathStructure} (e : StructIso S₁ S₂) :
     ((∀ x : S₁.Carrier, S₁.Rel x x) ↔ (∀ y : S₂.Carrier, S₂.Rel y y)) ∧
     ((∀ x y : S₁.Carrier, S₁.Rel x y → S₁.Rel y x) ↔
@@ -311,12 +295,9 @@ theorem bridge_reversibleWhole_is_mathStructure {Ω : Type} (W : ReversibleWhole
     refine ⟨W.T.symm y, W.T.apply_symm_apply y, fun x hx => ?_⟩
     exact ((W.T.symm_apply_eq).mpr hx.symm).symm
 
-/-- **Separating Theorem B1 (`muh_non_selectivity`):**
-Because Tegmark's Level IV ensemble grants equal physical existence to every consistent
-`MathStructure`, it simultaneously contains structures realising incompatible laws
-(for instance, both a globally reflexive structure and a globally irreflexive structure,
-and finite structures of every dimension `d : ℕ`). Consequently MUH makes zero
-unconditional physical selections without an external observer-measure hypothesis. -/
+/-- There exist a reflexive structure, an irreflexive structure with nonempty
+carrier, and structures on finite-dimensional real coordinate carriers `Fin d → ℝ`
+for every `d : ℕ`. Only the irreflexive witness has an explicit nonemptiness requirement. -/
 theorem muh_non_selectivity :
     (∃ S₁ : MathStructure, ∀ x : S₁.Carrier, S₁.Rel x x) ∧
     (∃ S₂ : MathStructure, Nonempty S₂.Carrier ∧ ∀ x : S₂.Carrier, ¬ S₂.Rel x x) ∧
@@ -325,7 +306,7 @@ theorem muh_non_selectivity :
           ⟨⟨Unit, fun _ _ => False⟩, ⟨()⟩, fun _ h => h⟩,
           fun d => ⟨⟨Fin d → ℝ, fun x y => x = y⟩, rfl⟩⟩
 
-/-- Instantiated ontology profile for Wolfram's Hypergraph Model. -/
+/-- Editorial profile for the hypergraph interpretation. -/
 def wolframProfile : OntologyProfile where
   name := "Wolfram's Hypergraph / Multiway Model"
   citation := "Wolfram (2020), Complex Systems 29(2):107–536"
@@ -338,7 +319,7 @@ def wolframProfile : OntologyProfile where
   derivesLandauerRecordCost := false
   pins := [.causalInvarianceRelativity]
 
-/-- Instantiated ontology profile for Tegmark's Mathematical Universe Hypothesis. -/
+/-- Editorial profile for the mathematical universe hypothesis. -/
 def tegmarkProfile : OntologyProfile where
   name := "Tegmark's Mathematical Universe (MUH)"
   citation := "Tegmark (2008), Foundations of Physics 38:101–150"

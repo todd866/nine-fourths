@@ -8,33 +8,32 @@ conventions.
 # The one-bit record of a perturbed cube
 
 A one-bit record is a readout that answers `+1` or `-1` at every point of a binary cube. It is
-balanced when it answers `+1` on exactly half the cube. A record reads one axis when its answer
-depends on a single coordinate: that is a dictator. Before the record is read, the cube is
-perturbed, each coordinate being redrawn as a copy that agrees with probability `(1 + ρ)/2`.
+balanced when it answers `+1` on exactly half the cube. A dictator reads the sign of a single
+coordinate or its negative. For `ρ ∈ [-1, 1]`, the perturbation redraws each coordinate
+independently, agreeing with its original value with probability `(1 + ρ)/2`.
 
 **DEFINITION**. In the record's own terms, a point of the cube is a list `Fin N → Bool`, the
 average is `expect`, balancedness is `IsBalanced`, and the perturbation is `noiseOp` with its
 kernel `noiseKernel`. A dictator is `IsDictator`: some coordinate `i` with
 `f = fun x => sgn (x i)` or `f = fun x => -sgn (x i)`.
 
-**BRIDGE** (balanced Courtade–Kumar inequality; Javanmard, Mirrokni and Woodruff,
-arXiv:2612.11578; machine-checked in the source repository, not here). Among balanced one-bit
-readouts of the perturbed cube, the entropy bound is attained only by a single-coordinate
-readout. In the source's terms, the binary entropy of a balanced readout after perturbation is
-at least the entropy of one perturbed coordinate, and for `0 < |ρ| < 1` equality holds exactly
-for dictators. The theorems here are the dictionary that statement needs: the record's noise
-operator is the operator `T` of `Unification.CubeFourier`, and its averages, balancedness and
-dictators are the ones studied there.
+**BRIDGE**. The source repository for arXiv:2612.11578 proves the entropy bound for balanced
+one-bit readouts. The binary entropy after perturbation is at least the entropy of one perturbed
+coordinate. For `0 < |ρ| < 1`, equality holds exactly for dictators.
+
+**THEOREM**. On `Fin N`, the record's noise operator and average agree with `T` and `E` from
+`Unification.CubeFourier`, and balancedness means `E f = 0`. Both `Spec.IsDictator` and the
+general `IsDictator` are defined in `Unification.OneBitRecord`. The theorem `spec_isDictator_iff`
+identifies them on `Fin N`.
 
 **THEOREM**. The noise operator carries a single coordinate to `ρ` times that coordinate
 (`T_sgn`), and a single coordinate has average zero. A Boolean readout whose first-level
 coefficient on coordinate `i` is `1` is the dictator on `i` (`eq_sgn_of_fc_singleton_eq_one`):
 no aggregate of several coordinates reaches that coefficient.
 
-**THESIS**. The most informative one-bit record of a high-dimensional whole reads one axis,
-while aggregates concentrate and keep less. Perturbation scales a character on `d` coordinates
-by `ρ^d`, so a readout spread over many coordinates loses most of its shape, while a readout of
-one coordinate keeps the factor `ρ` and nothing more.
+**THESIS**. For `0 < |ρ| < 1`, the most informative balanced one-bit records read one axis
+up to sign. A single-coordinate readout retains a factor of `ρ`, while a character on `d > 1`
+coordinates retains a factor of `ρ^d` of smaller magnitude.
 
 ## REPORT
 
@@ -131,7 +130,7 @@ theorem spec_isBalanced_iff {N : ℕ} (f : (Fin N → Bool) → ℝ) : Spec.IsBa
     · exact h
     · exact absurd h (pow_ne_zero _ two_ne_zero)
 
-/-- The record's dictators are dictators. -/
+/-- On `Fin N`, the pointwise definition `Spec.IsDictator` agrees with `IsDictator`. -/
 theorem spec_isDictator_iff {N : ℕ} (f : (Fin N → Bool) → ℝ) :
     Spec.IsDictator f ↔ IsDictator f := by
   have h : ∀ b : Bool, (if b then (-1 : ℝ) else 1) = -sgn b := by
