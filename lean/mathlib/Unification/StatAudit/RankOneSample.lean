@@ -591,5 +591,92 @@ theorem rankOneSample_not_decidable {N : ℕ} (hN : 3 ≤ N) (δ : ℝ) :
         g (sampleEstFamily δ s) ↔ HasDifferentUnderlyingCov s :=
   (rankOneSample_blindSpot hN δ).not_decidable_by_stat
 
+/-! ### Item 5: Rank bounds and singularity when coordinates are at least sample size -/
+
+/-- After subtracting the scaled pooled covariance `pooledCoeff N δ • S`, the remaining
+sample-specific term `sampleEst x δ i - pooledCoeff N δ • S` has rank at most `1`. -/
+theorem rank_sampleEst_sub_pooled_le_one {N : ℕ} {G : Type*} [Fintype G] (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) :
+    (sampleEst x δ i - pooledCoeff N δ • sampleCov x).rank ≤ 1 := by
+  have hsub :
+      sampleEst x δ i - pooledCoeff N δ • sampleCov x =
+        Matrix.vecMulVec (sampleCoeff N δ • centered x i) (centered x i) := by
+    rw [sampleEst_eq_decomp hN x δ i, add_sub_cancel_left]
+    ext g h
+    simp [outerProd, Matrix.vecMulVec_apply, smul_eq_mul, mul_assoc]
+  rw [hsub]
+  exact Matrix.rank_vecMulVec_le _ _
+
+/-- Every per-sample covariance estimate `sampleEst x δ i` has rank at most `N - 1`
+(for any real weight `δ`, and in particular for `0 ≤ δ ≤ 1`), because all columns lie in
+the span of the `N` centered vectors `d k`, which satisfy `∑ k, d k = 0`. -/
+theorem rank_sampleEst_le {N : ℕ} {G : Type*} [Fintype G] (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) :
+    (sampleEst x δ i).rank ≤ N - 1 := by
+  classical
+  let k0 : Fin N := ⟨0, by omega⟩
+  let s : Finset (G → ℝ) := (Finset.univ.erase k0).image (centered x)
+  have hmem : ∀ k : Fin N, centered x k ∈ Submodule.span ℝ (s : Set (G → ℝ)) := by
+    intro k
+    by_cases hk : k = k0
+    · rw [hk]
+      have hneg : centered x k0 = - ∑ j ∈ Finset.univ.erase k0, centered x j := by
+        ext g
+        simp only [Pi.neg_apply, Finset.sum_apply]
+        linarith [sum_erase_centered (by omega) x k0 g]
+      rw [hneg]
+      refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj => Submodule.subset_span ?_)
+      exact Finset.mem_coe.mpr (Finset.mem_image_of_mem (centered x) hj)
+    · refine Submodule.subset_span (Finset.mem_coe.mpr ?_)
+      exact Finset.mem_image_of_mem (centered x) (Finset.mem_erase.mpr ⟨hk, Finset.mem_univ k⟩)
+  have hcols : ∀ h : G, (sampleEst x δ i).col h ∈ Submodule.span ℝ (s : Set (G → ℝ)) := by
+    intro h
+    have hcol_eq :
+        (sampleEst x δ i).col h =
+          (∑ k : Fin N, (pooledCoeff N δ * ((N : ℝ) - 1)⁻¹ * centered x k h) • centered x k) +
+            (sampleCoeff N δ * centered x i h) • centered x i := by
+      ext g
+      simp only [Matrix.col_apply, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      rw [sampleEst_eq_decomp_entry hN x δ i g h]
+      simp only [sampleCov, Matrix.of_apply, outerProd_apply]
+      rw [Finset.mul_sum, Finset.mul_sum]
+      congr 1
+      · refine Finset.sum_congr rfl fun k _ => by ring
+      · ring
+    rw [hcol_eq]
+    refine Submodule.add_mem _ ?_ ?_
+    · exact Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (hmem k)
+    · exact Submodule.smul_mem _ _ (hmem i)
+  calc (sampleEst x δ i).rank
+      ≤ Module.finrank ℝ (Submodule.span ℝ (s : Set (G → ℝ))) :=
+        rank_le_finrank_of_cols_mem _ _ hcols
+    _ ≤ s.card := finrank_span_finset_le_card s
+    _ ≤ (Finset.univ.erase k0).card := Finset.card_image_le
+    _ = N - 1 := by
+        rw [Finset.card_erase_of_mem (Finset.mem_univ k0), Finset.card_univ, Fintype.card_fin]
+
+/-- Whenever the number of coordinates is at least the sample size (`N ≤ Fintype.card G`),
+every per-sample covariance estimate `sampleEst x δ i` is singular (`det = 0`). -/
+theorem det_sampleEst_eq_zero {N : ℕ} {G : Type*} [Fintype G] [DecidableEq G]
+    (hN : 3 ≤ N) (hG : N ≤ Fintype.card G)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) :
+    (sampleEst x δ i).det = 0 := by
+  by_contra hdet
+  have hfull : (sampleEst x δ i).rank = Fintype.card G :=
+    Matrix.rank_of_det_ne_zero hdet
+  have hle := rank_sampleEst_le hN x δ i
+  omega
+
+/-- Whenever `N ≤ Fintype.card G`, `sampleEst x δ i` is not invertible (`¬ IsUnit`). -/
+theorem not_isUnit_sampleEst {N : ℕ} {G : Type*} [Fintype G] [DecidableEq G]
+    (hN : 3 ≤ N) (hG : N ≤ Fintype.card G)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) :
+    ¬ IsUnit (sampleEst x δ i) := by
+  intro hu
+  have hfull : (sampleEst x δ i).rank = Fintype.card G :=
+    Matrix.rank_of_isUnit _ hu
+  have hle := rank_sampleEst_le hN x δ i
+  omega
+
 end Unification.StatAudit
 end
