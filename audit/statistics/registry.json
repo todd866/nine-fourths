@@ -185,6 +185,37 @@
         "same evidence gives same p-value",
         "stopping-rule invariance of p-values"
       ]
+    },
+    {
+      "id": "rank_one_sample_covariance",
+      "applies_when": [
+        "The paper constructs per-sample covariance or co-variation matrices by combining a single sample's outer product with a leave-one-out cohort covariance, and infers that two samples come from different underlying covariance structures."
+      ],
+      "does_not_apply_when": [
+        "The claim is limited to sample-level quadratic deviations relative to the cohort mean.",
+        "The study measures repeated replicates per sample or establishes independent longitudinal or experimental evidence of sample-specific covariance."
+      ],
+      "what_would_settle_it": "Collect repeated observations within each individual unit (or an independent experimental perturbation design) to estimate within-unit covariance directly, rather than inferring sample-specific covariance from one observation per unit plus a leave-one-out cohort term, and report uncertainty for between-unit covariance differences.",
+      "question": "Does the paper infer sample-specific underlying covariance differences from leave-one-out single-sample estimates, and what within-sample replicate evidence supports distinct covariance laws?",
+      "statistic": "Family of per-sample covariance estimates combining a single-sample outer product with a leave-one-out cohort covariance",
+      "cannot_decide": "Whether two samples have different underlying covariance matrices",
+      "lean_theorem": "Unification.StatAudit.rankOneSample_blindSpot",
+      "witness": "For N >= 3 samples on {-1, +1}^2, a shared uncorrelated law (off-diagonal covariance 0) and a heterogeneous law where sample 0 has off-diagonal covariance 1/2 both assign positive probability to the exact same realized dataset and therefore yield identical per-sample estimates for every weight.",
+      "trigger_phrases": [
+        "sample-specific network",
+        "single-sample covariance",
+        "leave-one-out covariance",
+        "per-sample covariance",
+        "individual-specific network",
+        "sample-specific co-expression"
+      ],
+      "claim_patterns": [
+        "distinct underlying covariance",
+        "sample-specific regulatory rewiring",
+        "individual covariance structure differs",
+        "sample-level network rewiring",
+        "heterogeneous underlying covariance"
+      ]
     }
   ]
 }
