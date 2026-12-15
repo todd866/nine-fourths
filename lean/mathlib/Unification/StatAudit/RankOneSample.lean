@@ -170,5 +170,52 @@ theorem looCov_identity {N : ℕ} {G : Type*} (hN : 3 ≤ N)
   simpa only [Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul] using
     looCov_identity_entry hN x i g h
 
+/-! ### Item 2: Weighted per-sample estimate decomposition -/
+
+/-- Per-sample covariance estimate combining sample `i`'s outer product `d i ⊗ d i` with
+the leave-one-out covariance `S' i` using weight `δ`. -/
+def sampleEst {N : ℕ} {G : Type*} (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) :
+    Matrix G G ℝ :=
+  δ • outerProd (centered x i) + (1 - δ) • looCov x i
+
+/-- Coefficient of the pooled sample covariance `S` in the decomposition of `sampleEst`. -/
+def pooledCoeff (N : ℕ) (δ : ℝ) : ℝ :=
+  (1 - δ) * ((N : ℝ) - 1) / ((N : ℝ) - 2)
+
+/-- Coefficient of the rank-one outer product `d i ⊗ d i` in the decomposition of `sampleEst`. -/
+def sampleCoeff (N : ℕ) (δ : ℝ) : ℝ :=
+  δ - (1 - δ) * (N : ℝ) / (((N : ℝ) - 1) * ((N : ℝ) - 2))
+
+/-- Entrywise decomposition of `sampleEst x δ i` into pooled covariance plus rank-one update. -/
+theorem sampleEst_eq_decomp_entry {N : ℕ} {G : Type*} (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) (g h : G) :
+    sampleEst x δ i g h =
+      pooledCoeff N δ * sampleCov x g h +
+        sampleCoeff N δ * outerProd (centered x i) g h := by
+  have hN_ge : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hN1 : (N : ℝ) - 1 ≠ 0 := by linarith
+  have hN2 : (N : ℝ) - 2 ≠ 0 := by linarith
+  have hloo := looCov_identity_entry hN x i g h
+  have hS' : looCov x i g h =
+      (((N : ℝ) - 1) * sampleCov x g h -
+        ((N : ℝ) / ((N : ℝ) - 1)) * outerProd (centered x i) g h) / ((N : ℝ) - 2) := by
+    rw [eq_div_iff hN2]
+    linarith
+  simp only [sampleEst, pooledCoeff, sampleCoeff, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  rw [hS']
+  field_simp [hN1, hN2]
+  ring
+
+/-- Matrix decomposition:
+`sampleEst x δ i = pooledCoeff N δ • S + sampleCoeff N δ • (d i ⊗ d i)`. -/
+theorem sampleEst_eq_decomp {N : ℕ} {G : Type*} (hN : 3 ≤ N)
+    (x : Fin N → (G → ℝ)) (δ : ℝ) (i : Fin N) :
+    sampleEst x δ i =
+      pooledCoeff N δ • sampleCov x +
+        sampleCoeff N δ • outerProd (centered x i) := by
+  ext g h
+  simpa only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] using
+    sampleEst_eq_decomp_entry hN x δ i g h
+
 end Unification.StatAudit
 end
