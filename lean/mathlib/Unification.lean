@@ -408,3 +408,4 @@ import Unification.SurprisalUniqueness
 import Unification.ModularTime
 import Unification.StatAudit
 import Unification.ForwardHorizon
+import Unification.HorizonLimit
