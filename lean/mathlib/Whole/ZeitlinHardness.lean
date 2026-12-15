@@ -198,7 +198,13 @@ section Real
 
 /-- **Theorem A (iii)** (`thm:A`, arithmetic implication): for a family on fixed real
 modules, the eventual half-side lower bound and full-side upper bound imply
-`log L(Q_N) / log N → ω` when `log R(MM n) / log n → ω`. -/
+`log L(Q_N) / log N → ω` when `log R(MM n) / log n → ω`.
+
+For `N`-indexed matrix families whose ambient spaces vary with `N` (`Q : ∀ N, V N → W N`),
+see the canonical dependent-module squeeze `Unification.BracketReductions.family_exponent_omega`
+(and its ring-polymorphic version `Unification.BracketReductions.family_exponent_omega_over`
+together with the unconditional torus applications `centered_torus_exponent_omega` and
+`doubleComm_torus_exponent_omega`). -/
 theorem zeitlin_exponent {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
     (Q : ℕ → V → W) (ω : ℝ) (hω : 0 < ω)
     (exponent : Tendsto (fun n : ℕ => Real.log ((separatedRank ℝ n : ℕ) : ℝ) / Real.log n) atTop (𝓝 ω))
@@ -380,7 +386,11 @@ theorem odd_sphere_hardness {m : ℕ} (a minus : Square (2*m+1) ℂ)
 
 /-- **Theorem A (i),(ii)** for Zeitlin's torus Laplacian (symbol `a² + b²`) at odd size
 `N = 2m+1`, for any two disjoint index sets (Proposition `prop:half` (b)); the side is
-`m = ⌊N/2⌋`. Both parts, with `InverseModScalars` as the named hypothesis. -/
+`m = ⌊N/2⌋`. Both parts, with `InverseModScalars` as the named hypothesis.
+
+At the `Unification` layer, `InverseModScalars` is discharged unconditionally by
+`Unification.CenteredKernel.centeredLaplacian_exists_inverseModScalars` and packaged in
+`Unification.BracketReductions.odd_centered_torus_hardness`. -/
 theorem odd_zeitlin_hardness {m : ℕ} (ζ : ℂ) (hz : IsPrimitiveRoot ζ (2*m+1))
     (I J : Fin m ↪ Fin (2*m+1)) (apart : ∀ i j, I i ≠ J j)
     (inv : Square (2*m+1) ℂ →ₗ[ℂ] Square (2*m+1) ℂ)
@@ -399,7 +409,11 @@ section Even
 
 /-- **Theorem A (i),(ii)** for Zeitlin's torus Laplacian (symbol `a² + b²`) at even size
 `N = 2m`, on the two consecutive halves (Proposition `prop:half` (c)); the side is
-`m = ⌊N/2⌋`. Both parts, with `InverseModScalars` as the named hypothesis. -/
+`m = ⌊N/2⌋`. Both parts, with `InverseModScalars` as the named hypothesis.
+
+At the `Unification` layer, `InverseModScalars` is discharged unconditionally by
+`Unification.CenteredKernel.centeredLaplacian_exists_inverseModScalars` and packaged in
+`Unification.BracketReductions.even_centered_torus_hardness`. -/
 theorem even_zeitlin_hardness {m : ℕ} [NeZero m]
     (inv : Square (2*m) ℂ →ₗ[ℂ] Square (2*m) ℂ)
     (inverse : InverseModScalars ℂ

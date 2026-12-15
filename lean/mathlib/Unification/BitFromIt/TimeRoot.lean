@@ -1,3 +1,4 @@
+import Unification.BitFromIt.CouplingSpace
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Tactic.FieldSimp
@@ -118,96 +119,19 @@ theorem silent_change_between_ticks {X : Type*} [MetricSpace X] {x : ℝ → X}
 /-! ### 2. Delay-history spaces are infinite-dimensional (Paper Section 3.3, Izhikevich 2006) -/
 
 /-- The closed delay window `[-τ, 0]` of signals in flight for conduction delay `τ`. -/
-abbrev DelayWindow (τ : ℝ) := Set.Icc (-τ) 0
+abbrev DelayWindow (τ : ℝ) := CouplingSpace.DelayWindow τ
 
-/-- Grid node `-τ * k / (m + 1)` inside the delay window `[-τ, 0]`. -/
-private noncomputable def delayNode {τ : ℝ} (hτ : 0 < τ) (m : ℕ) (k : Fin (m + 1)) : DelayWindow τ :=
-  ⟨-(τ * (k.val : ℝ) / ((m + 1 : ℕ) : ℝ)), by
-    have hm : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-    have hk_le : (k.val : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by
-      exact_mod_cast le_of_lt k.isLt
-    have hfrac_le : (k.val : ℝ) / ((m + 1 : ℕ) : ℝ) ≤ 1 := (div_le_one hm).mpr hk_le
-    have hmul_le : τ * ((k.val : ℝ) / ((m + 1 : ℕ) : ℝ)) ≤ τ := by
-      nlinarith
-    have hnonneg : 0 ≤ τ * (k.val : ℝ) / ((m + 1 : ℕ) : ℝ) := by positivity
-    constructor
-    · have : τ * (k.val : ℝ) / ((m + 1 : ℕ) : ℝ) ≤ τ := by
-        simpa [mul_div_assoc] using hmul_le
-      linarith
-    · linarith⟩
+theorem delayWindow_eq_interval (τ : ℝ) :
+    DelayWindow τ = Set.Icc (-τ) 0 := rfl
 
-/-- Continuous tent function peaking at `1` at `delayNode hτ m k` and vanishing at every
-other grid node `delayNode hτ m j` (`j ≠ k`). -/
-private noncomputable def delayTent {τ : ℝ} (hτ : 0 < τ) (m : ℕ) (k : Fin (m + 1)) :
-    C(DelayWindow τ, ℝ) :=
-  ⟨fun t => max 0 (1 - (((m + 1 : ℕ) : ℝ) / τ) * |t.1 - (delayNode hτ m k).1|),
-   by fun_prop⟩
-
-private theorem delayTent_apply_self {τ : ℝ} (hτ : 0 < τ) (m : ℕ) (k : Fin (m + 1)) :
-    delayTent hτ m k (delayNode hτ m k) = 1 := by
-  simp [delayTent]
-
-private theorem delayTent_apply_ne {τ : ℝ} (hτ : 0 < τ) (m : ℕ) {k j : Fin (m + 1)}
-    (hne : j ≠ k) : delayTent hτ m k (delayNode hτ m j) = 0 := by
-  have hm : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-  have hdiff : |(delayNode hτ m j).1 - (delayNode hτ m k).1| =
-      (τ / ((m + 1 : ℕ) : ℝ)) * |(j.val : ℝ) - (k.val : ℝ)| := by
-    simp only [delayNode]
-    have heq : -(τ * (j.val : ℝ) / ((m + 1 : ℕ) : ℝ)) - -(τ * (k.val : ℝ) / ((m + 1 : ℕ) : ℝ)) =
-        -(τ / ((m + 1 : ℕ) : ℝ) * ((j.val : ℝ) - (k.val : ℝ))) := by ring
-    rw [heq, abs_neg, abs_mul, abs_of_pos (div_pos hτ hm)]
-  have hge1 : (1 : ℝ) ≤ |(j.val : ℝ) - (k.val : ℝ)| := by
-    have hval_ne : j.val ≠ k.val := fun h => hne (Fin.ext h)
-    rcases lt_or_gt_of_ne hval_ne with hlt | hgt
-    · have h1 : (j.val : ℝ) + 1 ≤ (k.val : ℝ) := by exact_mod_cast hlt
-      rw [abs_of_neg (by linarith)]
-      linarith
-    · have h1 : (k.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast hgt
-      rw [abs_of_pos (by linarith)]
-      linarith
-  have hprod : 1 ≤ (((m + 1 : ℕ) : ℝ) / τ) * |(delayNode hτ m j).1 - (delayNode hτ m k).1| := by
-    rw [hdiff]
-    have hcancel : (((m + 1 : ℕ) : ℝ) / τ) * (τ / ((m + 1 : ℕ) : ℝ)) = 1 := by
-      field_simp [hτ.ne', hm.ne']
-    calc
-      1 ≤ |(j.val : ℝ) - (k.val : ℝ)| := hge1
-      _ = 1 * |(j.val : ℝ) - (k.val : ℝ)| := (one_mul _).symm
-      _ = ((((m + 1 : ℕ) : ℝ) / τ) * (τ / ((m + 1 : ℕ) : ℝ))) * |(j.val : ℝ) - (k.val : ℝ)| := by
-            rw [hcancel]
-      _ = (((m + 1 : ℕ) : ℝ) / τ) * ((τ / ((m + 1 : ℕ) : ℝ)) * |(j.val : ℝ) - (k.val : ℝ)|) := by
-            ring
-  simp only [delayTent, ContinuousMap.coe_mk]
-  exact max_eq_left (by linarith)
+#print axioms delayWindow_eq_interval
 
 /-- **Paper Section 3.3 (Izhikevich 2006, p. 246, fn. 1):** for any positive conduction
 delay `τ > 0`, the space `C(Set.Icc (-τ) 0, ℝ)` of continuous initial histories across
 the delay window `[-τ, 0]` is infinite-dimensional over `ℝ`. -/
 theorem continuousDelayHistory_not_finite_dim {τ : ℝ} (hτ : 0 < τ) :
-    ¬ Module.Finite ℝ C(DelayWindow τ, ℝ) := by
-  intro hfin
-  let d : ℕ := Module.finrank ℝ C(DelayWindow τ, ℝ)
-  let eval : C(DelayWindow τ, ℝ) →ₗ[ℝ] (Fin (d + 1) → ℝ) :=
-    { toFun := fun g k => g (delayNode hτ d k)
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  have hsurj : Function.Surjective eval := by
-    intro v
-    refine ⟨∑ k : Fin (d + 1), v k • delayTent hτ d k, ?_⟩
-    rw [map_sum]
-    funext j
-    simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul, eval,
-      LinearMap.coe_mk, AddHom.coe_mk]
-    rw [Finset.sum_eq_single j]
-    · rw [delayTent_apply_self, mul_one]
-    · intro k _ hkj
-      rw [delayTent_apply_ne hτ d (Ne.symm hkj), mul_zero]
-    · intro hj
-      exact absurd (Finset.mem_univ j) hj
-  have hle : Module.finrank ℝ (Fin (d + 1) → ℝ) ≤ Module.finrank ℝ C(DelayWindow τ, ℝ) :=
-    LinearMap.finrank_le_finrank_of_surjective hsurj
-  rw [Module.finrank_pi, Fintype.card_fin] at hle
-  dsimp only [d] at hle
-  omega
+    ¬ Module.Finite ℝ C(DelayWindow τ, ℝ) :=
+  CouplingSpace.not_finiteDimensional_delayWindow hτ
 
 /-! ### 3. Clocked synchronous systems and named premises (Paper Sections 3.3 & 4.1–4.3) -/
 

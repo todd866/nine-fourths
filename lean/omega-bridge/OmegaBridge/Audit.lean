@@ -9,6 +9,21 @@ import OAI.LinearAlgebra.SpectralBooks.ExactExponent
 #print axioms OmegaBridge.determinant_is_squeeze
 #print axioms OmegaBridge.tripling_is_squeeze
 
+#print axioms OmegaBridge.Discharge.rankAtMost_matrixTensor_iff_separated
+#print axioms OmegaBridge.Discharge.tensorRank_matrixTensor_eq_separatedRank
+#print axioms OmegaBridge.Discharge.recordRestriction_iff_separated
+#print axioms OmegaBridge.Discharge.recordMatrixRank_eq_separatedRank
+#print axioms OmegaBridge.Discharge.separatedRank_ge_nine_fourths
+#print axioms OmegaBridge.Discharge.externalOmegaNineFourths
+#print axioms OmegaBridge.Discharge.separatedRank_le_nine_fourths_add
+#print axioms OmegaBridge.Discharge.tendsto_log_separatedRank_div_log
+#print axioms OmegaBridge.Discharge.tendsto_log_recordMatrixRank_div_log
+#print axioms OmegaBridge.Discharge.k41RecordAdequacy_of_root_unconditional
+#print axioms OmegaBridge.Discharge.commutator_turbulent_record_exceeds_horizon_unconditional
+#print axioms OmegaBridge.Discharge.countermodel_drop_k41_dictionary_unconditional
+#print axioms OmegaBridge.Discharge.countermodel_d_no_premise_p_burgers_collapse_unconditional
+#print axioms OmegaBridge.Discharge.cut_clock_omega_nine_fourths_unconditional
+
 open OAI.LinearAlgebra
 open MatrixExponent SpectralBooks
 open MatrixExponent.Upper.TensorClass
