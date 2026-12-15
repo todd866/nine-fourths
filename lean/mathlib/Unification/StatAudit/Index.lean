@@ -4,6 +4,7 @@ import Unification.StatAudit.GroupMean
 import Unification.StatAudit.Snapshot
 import Unification.StatAudit.LinearFit
 import Unification.StatAudit.StoppingRule
+import Unification.StatAudit.RankOneSample
 
 /-!
 # Index of machine-checked statistical blind spots
@@ -61,8 +62,13 @@ def blindSpotIndex : List BlindSpotEntry :=
       cannotDecide := "Whether the frequentist one-sided upper-tail p-value lies below 0.05"
       theoremName := "Unification.StatAudit.stoppingRule_blindSpot"
       witness := "Observing 5 successes and 1 failure under a fair-coin null (1/2) gives proportional likelihoods under fixed-sample (n = 6) and stop-at-first-failure designs, yet p = 7/64 (> 0.05) versus p = 1/32 (< 0.05)." }
+  , { id := "rank_one_sample_covariance"
+      statistic := "Family of per-sample covariance estimates combining a single-sample outer product with a leave-one-out cohort covariance"
+      cannotDecide := "Whether two samples have different underlying covariance matrices"
+      theoremName := "Unification.StatAudit.rankOneSample_blindSpot"
+      witness := "For N >= 3 samples on {-1, +1}^2, a shared uncorrelated law (off-diagonal covariance 0) and a heterogeneous law where sample 0 has off-diagonal covariance 1/2 both assign positive probability to the exact same realized dataset and therefore yield identical per-sample estimates for every weight." }
   ]
 
-theorem blindSpotIndex_length : blindSpotIndex.length = 6 := rfl
+theorem blindSpotIndex_length : blindSpotIndex.length = 7 := rfl
 
 end Unification.StatAudit
