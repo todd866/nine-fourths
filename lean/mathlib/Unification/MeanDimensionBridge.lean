@@ -86,4 +86,105 @@ theorem dense_isGδ_genericRecordMultiplicity {X : Type*} [MetricSpace X] [Compa
   rw [hset]
   exact MeanDimensionFiberBound.dense_isGδ_orbitRecord_fiber_finite_ncard_le T hmark hlt hsum
 
+private theorem genericRecordMultiplicity_comp_embedding {X A R : Type*} {rec : X → R}
+    {c k : ℝ} (h : GenericRecordMultiplicity rec c k) (e : A ↪ X) :
+    GenericRecordMultiplicity (rec ∘ e) c k where
+  rate_nonneg := h.rate_nonneg
+  rate_lt_channels := h.rate_lt_channels
+  fibre_finite r := (h.fibre_finite r).preimage_embedding e
+  fibre_ncard_le r :=
+    (Set.ncard_le_ncard_of_injOn (s := (rec ∘ e) ⁻¹' {r}) (t := rec ⁻¹' {r}) e
+      (fun _ hx => hx) e.injective.injOn (h.fibre_finite r)).trans (h.fibre_ncard_le r)
+
+section RecordConsequences
+
+open Filter
+open scoped Topology
+
+variable {X : Type*} [MetricSpace X] [CompactSpace X]
+    (T : X ≃ₜ X) (hmark : HasMarkerProperty T) {d : ℕ}
+    (hlt : mdim (T : X → X) < (d : ℝ≥0∞)) (hsum : CountableClosedSumDim.{0})
+
+include hmark hlt hsum
+
+private theorem eventually_genericRecordMultiplicity :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _,
+      GenericRecordMultiplicity (orbitRecord T f) (d : ℝ) (mdim (T : X → X)).toReal := by
+  obtain ⟨hdense, hgd⟩ := dense_isGδ_genericRecordMultiplicity T hmark hlt hsum
+  exact mem_residual.mpr ⟨_, Set.Subset.rfl, hgd, hdense⟩
+
+/-- In the faithful regime, a residual set of observables has injective orbit records. -/
+theorem eventually_orbitRecord_injective_of_two_mul_lt
+    (h2k : 2 * (mdim (T : X → X)).toReal < (d : ℝ)) :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _, Function.Injective (orbitRecord T f) :=
+  (eventually_genericRecordMultiplicity T hmark hlt hsum).mono fun _ h =>
+    h.injective_of_two_mul_lt h2k
+
+/-- For a residual set of observables, every state has a finite, bounded collision class. -/
+theorem eventually_orbitRecord_collisionClass_by_state_le :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _, ∀ x : X,
+      {y : X | (CodesFromCollisions.collisionKernel (orbitRecord T f)).r x y}.Finite ∧
+        {y : X | (CodesFromCollisions.collisionKernel (orbitRecord T f)).r x y}.ncard ≤
+          multiplicityBound (d : ℝ) (mdim (T : X → X)).toReal :=
+  (eventually_genericRecordMultiplicity T hmark hlt hsum).mono fun _ h x =>
+    h.collisionClass_by_state_le x
+
+/-- For a residual set of observables, every class in the collision quotient is finite and
+obeys the multiplicity bound. -/
+theorem eventually_orbitRecord_collisionClass_quotient_le :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _,
+      ∀ q : Quotient (CodesFromCollisions.collisionKernel (orbitRecord T f)),
+        {x : X | Quotient.mk (CodesFromCollisions.collisionKernel (orbitRecord T f)) x = q}.Finite ∧
+          {x : X | Quotient.mk (CodesFromCollisions.collisionKernel (orbitRecord T f)) x = q}.ncard ≤
+            multiplicityBound (d : ℝ) (mdim (T : X → X)).toReal :=
+  (eventually_genericRecordMultiplicity T hmark hlt hsum).mono fun _ h q =>
+    h.collisionClass_quotient_le q
+
+/-! The finite-state consequences apply to records restricted to a finite collection of states
+in the ambient marker system. The embedding enumerates the collection without repetitions. -/
+
+/-- For a residual set of observables, each record is realized by at most the multiplicity
+bound many states in the finite collection. -/
+theorem eventually_orbitRecord_finset_collisionClass_card_le {A : Type*} [Fintype A]
+    [DecidableEq (CubeShift d)] (e : A ↪ X) :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _, ∀ r : CubeShift d,
+      (CodesFromCollisions.collisionClass (orbitRecord T f ∘ e) r).card ≤
+        multiplicityBound (d : ℝ) (mdim (T : X → X)).toReal :=
+  (eventually_genericRecordMultiplicity T hmark hlt hsum).mono fun _ h r =>
+    (genericRecordMultiplicity_comp_embedding h e).finset_collisionClass_card_le r
+
+/-- For a residual set of observables, the count of states in the finite collection is at most
+the multiplicity bound times the number of distinct records in its code image. -/
+theorem eventually_orbitRecord_card_le_mul_card_codeImage {A : Type*} [Fintype A]
+    [DecidableEq (CubeShift d)] (e : A ↪ X) :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _,
+      Fintype.card A ≤ multiplicityBound (d : ℝ) (mdim (T : X → X)).toReal *
+        (CodesFromCollisions.codeImage (orbitRecord T f ∘ e)).card :=
+  (eventually_genericRecordMultiplicity T hmark hlt hsum).mono fun _ h =>
+    (genericRecordMultiplicity_comp_embedding h e).card_le_mul_card_codeImage
+
+/-- For a residual set of observables, the count bound uses the cardinality of the set of
+distinct records. -/
+theorem eventually_orbitRecord_card_le_mul_range_ncard {A : Type*} [Fintype A] (e : A ↪ X) :
+    ∀ᶠ f : C(X, Fin d → unitInterval) in residual _,
+      Fintype.card A ≤ multiplicityBound (d : ℝ) (mdim (T : X → X)).toReal *
+        (Set.range (orbitRecord T f ∘ e)).ncard :=
+  (eventually_genericRecordMultiplicity T hmark hlt hsum).mono fun _ h =>
+    (genericRecordMultiplicity_comp_embedding h e).card_le_mul_range_ncard
+
+end RecordConsequences
+
+/-! ## Sampling and the critical registration rate
+
+`MeanDimensionSampling.theoremC_sampling_characterization` identifies mean dimension in
+`ℝ≥0∞` with the infimum of the positive real rates for which a continuous scalar
+observable on the unit suspension has finite sampled-record fibres. It also gives
+infima for existence and genericity of a uniform finite degree. The finite-fibre
+infimum rules out positive rates below it and allows an admissible rate below any
+strictly larger positive rate. The `CriticalRegistrationRate` contract requires
+existence at each strictly larger rate and nonexistence at each strictly smaller
+rate, including nonpositive rates when they lie below the threshold. It uses a real
+threshold, while the infimum in the sampling characterization may be infinite.
+-/
+
 end Unification.MeanDimensionBridge

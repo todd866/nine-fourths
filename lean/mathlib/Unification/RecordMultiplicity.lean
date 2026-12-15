@@ -46,6 +46,12 @@ bound of two or more does not imply a collision or the formation of a code.
 finite entropy, where one channel generically gives a faithful record. A positive rate describes a
 system that supplies new directions per unit time without limit. The bound is an upper bound: this
 module does not assert that classes of the maximal size occur, and says nothing at `d = k`.
+`MeanDimensionBridge.dense_isGδ_genericRecordMultiplicity` derives `GenericRecordMultiplicity`
+for orbit records under the marker property, strict channel excess, and `CountableClosedSumDim`.
+The bridge gives the resulting corollaries for a residual set of observables.
+`CriticalRegistrationRate` remains a premise. The bridge's sampling discussion explains the
+difference between its pointwise conditions on real rates and the positive-rate infimum in
+`MeanDimensionSampling.theoremC_sampling_characterization`.
 -/
 
 namespace Unification.RecordMultiplicity
