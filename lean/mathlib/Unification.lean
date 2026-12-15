@@ -84,6 +84,7 @@ import Unification.ClockRecordTransfer
 import Unification.ClockCylinderScale
 import Unification.ThetaRecordQuotient
 import Unification.AnnularVoltageClock
+import Unification.MetabolicDimension
 import Unification.Metatime
 import Unification.Collapse
 import Unification.Scale
@@ -135,6 +136,7 @@ import Unification.FeedbackBound
 import Unification.ClosureRigidity
 import Unification.ReceiverOnset
 import Unification.DepositedFeedback
+import Unification.DescentCodeCost
 import Unification.ThermalHistory
 import Unification.Physlib.CanonicalEnsemble
 import Unification.Physlib.NewtonianGravity
@@ -195,9 +197,11 @@ import Unification.MeanDimensionFlow
 import Unification.MeanDimensionMaps
 import Unification.MeanDimensionSampling
 import Unification.MeasuredSpacetime
+import Unification.MechanismBudgets
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
 import Unification.CutTower
+import Unification.CutAveragedRank
 import Unification.GravityRecord
 import Unification.MeasurementCentre
 import Unification.S3Model.Quaternions
@@ -408,4 +412,6 @@ import Unification.PhaseSlipClock
 import Unification.SurprisalUniqueness
 import Unification.ModularTime
 import Unification.StatAudit
+import Unification.LedgerFromRecords
+import Unification.RateDimension
 import Unification.ForwardHorizon
