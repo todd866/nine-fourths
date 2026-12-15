@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **709 files**, **17,517 theorems and lemmas**, **402,727 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **710 files**, **17,544 theorems and lemmas**, **403,127 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 492 files, 13,358 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 493 files, 13,385 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (492 files, 13,358 theorems/lemmas, 308,089 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (493 files, 13,385 theorems/lemmas, 308,488 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -230,6 +230,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DepositedFeedback/Transport.lean`](../lean/mathlib/Unification/DepositedFeedback/Transport.lean) (16 theorems) — A scalar deposit feeding back into transported interior activity — The scalar `Directional.Field.x` records the inner product of the two vector activities.
 - [`DepositedFeedback.lean`](../lean/mathlib/Unification/DepositedFeedback.lean) (1 theorem) — A scalar produced by an organised donor supports an independently phased recipient. The recipient supplies its own initial activity and rotation law.
 - [`Dequantization.lean`](../lean/mathlib/Unification/Dequantization.lean) (67 theorems) — Real log-sum-exp limits and conditional packing bounds — For nonempty inner dimension, real log-sum-exp matrix products converge entrywise to max-plus products as `T → 0+`.
+- [`DescentCodeCost.lean`](../lean/mathlib/Unification/DescentCodeCost.lean) (27 theorems) — Descent and the cost of a code — Five results on finite state spaces, all for the relative entropy `klDiv p q = ∑ p log (p / q)` of `FeedbackBound`.
 - [`DimensionEstimateLimit.lean`](../lean/mathlib/Unification/DimensionEstimateLimit.lean) (6 theorems) — The Eckmann–Ruelle limit on a finite sample — Eckmann and Ruelle (1992) observed that a dimension estimated from `N` points by a log-log slope cannot exceed about `2 log₁₀ N`.
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
 - [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
@@ -596,7 +597,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,022 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,023 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
