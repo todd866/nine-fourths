@@ -55,6 +55,8 @@ import Unification.ReversibleSurvival
 import Unification.PhysicsSpine
 import Unification.PrimeBathArrow
 import Unification.RecordMultiplicity
+import Unification.ThresholdRecord
+import Unification.NearThreshold
 import Unification.ReceiverOnset
 import Games.Replicator
 import Unification.Anthro.Price
@@ -874,6 +876,74 @@ theorem full_record_dense_tail (a : ℝ) :
   exact dense_primeFlow_tail a
 
 section
+open BitFromIt.InformationVsIdea
+local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+
+/-- One scalar prime flow realises any prescribed pattern of parity bits on
+finitely many disjoint blocks of clocks, with bounded gaps for that query.
+In each block one may simultaneously prescribe any proper subset of the raw
+bits. Constant targets give agreement across blocks. The detector is fixed
+before the query. Recurring agreement alone implies no causal interaction,
+learned decoder, spatial adjacency or permanent synchronisation. -/
+theorem prime_block_codes {B n : ℕ} (p : (Fin B × Fin n) ↪ Nat.Primes)
+    (c : Phase) (hc : c ≠ 0) (S : Fin B → Finset (Fin n))
+    (hs : ∀ b, S b ≠ Finset.univ) (v : Fin B → Fin n → Bool) (code : Fin B → Bool) :
+    ∃ L : ℝ, 0 < L ∧ ∀ a : ℝ, ∃ t ∈ Set.Ioc a (a + L), ∀ b : Fin B,
+      let word := fun i : Fin n =>
+        ThresholdRecord.threshold (dist c 0 / 2) (dist (primeFlow t (p (b, i))) 0)
+      (∀ i ∈ S b, word i = v b i) ∧ signParity word = code b := by
+  classical
+  have complete : ∀ b, ∃ x : Fin n → Bool,
+      (∀ i ∈ S b, x i = v b i) ∧ signParity x = code b := by
+    intro b
+    by_cases h : signParity (v b) = code b
+    · exact ⟨v b, fun _ _ => rfl, h⟩
+    have hmiss : ∃ j, j ∉ S b := by
+      by_contra! hall
+      exact hs b (Finset.eq_univ_iff_forall.mpr hall)
+    obtain ⟨j, hj⟩ := hmiss
+    refine ⟨flipCoord j (v b), ?_, ?_⟩
+    · intro i hi
+      have hij : i ≠ j := fun e => hj (e ▸ hi)
+      simp [flipCoord, hij]
+    · rw [signParity_flipCoord]
+      revert h
+      cases signParity (v b) <;> cases code b <;> decide
+  choose x hx hcode using complete
+  let ε := dist c 0 / 2
+  have he : 0 < ε := half_pos (dist_pos.mpr hc)
+  let center := fun bit : Bool => if bit then c else (0 : Phase)
+  have decode (bit : Bool) (z : Phase) (hz : dist z (center bit) < ε) :
+      ThresholdRecord.threshold ε (dist z 0) = bit := by
+    cases bit
+    · exact Bool.eq_false_of_not_eq_true fun h =>
+        (not_le.mpr (show dist z 0 < ε from hz)) ((ThresholdRecord.threshold_fires _ _).mp h)
+    · apply (ThresholdRecord.threshold_fires _ _).mpr
+      change dist z c < dist c 0 / 2 at hz
+      have h := dist_triangle c z 0
+      rw [dist_comm c z] at h
+      unfold ε
+      linarith
+  let s := Finset.univ.image (fun k => p k)
+  let aim := fun k : Fin B × Fin n => center (x k.1 k.2)
+  let θ : TimeKronecker.Torus s := fun q => Function.extend p aim (fun _ => 0) q.val
+  obtain ⟨L, hL, hvisit⟩ := TimeKronecker.visits_relatively_dense θ he
+  refine ⟨L, hL, fun a => ?_⟩
+  obtain ⟨t, ht, hit⟩ := hvisit a
+  refine ⟨t, ht, ?_⟩
+  intro b word
+  have hword : word = x b := by
+    funext i
+    have hp : p (b, i) ∈ s := Finset.mem_image.mpr ⟨(b, i), Finset.mem_univ _, rfl⟩
+    have hd : dist (primeFlow t (p (b, i))) (θ ⟨p (b, i), hp⟩) < ε := hit ⟨p (b, i), hp⟩
+    change dist (primeFlow t (p (b, i))) (Function.extend p aim (fun _ => 0) (p (b, i))) < ε at hd
+    rw [p.injective.extend_apply] at hd
+    exact decode (x b i) (primeFlow t (p (b, i))) hd
+  rw [hword]
+  exact ⟨hx b, hcode b⟩
+end
+
+section
 open scoped ENNReal
 open MeanDimension MeanDimensionMaps MeanDimensionFlow MeanDimensionCoords
 open BitFromIt.DimensionLadder RecordMultiplicity
@@ -895,19 +965,15 @@ theorem finite_trace_cannot_repair {X : Type} [MetricSpace X] [CompactSpace X]
   exact Set.mem_iUnion.mpr ⟨note x, hx, rfl⟩
 
 open BitFromIt.CouplingSpace in
-/-- A finite linear readout of a continuous history, even augmented with the
-current weighted integral and an arbitrary finite string, leaves uncountably
-many values of the history contribution at a single later time. The time
-can be fixed before the annotation rule is chosen. -/
-theorem delayed_drive_ambiguity {τ : ℝ} (hτ : 0 < τ)
+/-- On the joint kernel of the finite readout and current integral, the
+future drive at one time ranges over all of ℝ by scaling a hidden history. -/
+theorem delayed_drive_range {τ : ℝ} (hτ : 0 < τ)
     (w : C(DelayWindow τ, ℝ)) (hw : ∀ s, 0 < w s)
     {V : Type} [AddCommGroup V] [Module ℝ V] [Module.Finite ℝ V]
     (P : C(DelayWindow τ, ℝ) →ₗ[ℝ] V) :
     ∃ t : Set.Icc (0 : ℝ) τ, 0 < t.val ∧
-      ∀ (k : ℕ) (note : C(DelayWindow τ, ℝ) → FiniteTrace k), ∃ a : FiniteTrace k,
-        ¬ {y : ℝ | ∃ f : C(DelayWindow τ, ℝ), P f = 0 ∧
-          (delayIntegralCoupling hτ w hw).eval f = 0 ∧ note f = a ∧
-          delayFutureDrive w f t = y}.Countable := by
+      ∀ y : ℝ, ∃ f : C(DelayWindow τ, ℝ), P f = 0 ∧
+        (delayIntegralCoupling hτ w hw).eval f = 0 ∧ delayFutureDrive w f t = y := by
   let D := (delayIntegralCoupling hτ w hw).eval
   let Q := P.prod D
   have hex : ∃ f, Q f = 0 ∧ f ≠ 0 := by
@@ -944,19 +1010,101 @@ theorem delayed_drive_ambiguity {τ : ℝ} (hτ : 0 < τ)
     rw [← h, zero_sub]
     exact hd
   refine ⟨t, hpos, ?_⟩
+  intro y
+  let c := y / delayFutureDrive w f t
+  refine ⟨c • f, ?_, ?_, ?_⟩
+  · rw [map_smul, hp, smul_zero]
+  · change D (c • f) = 0
+    rw [map_smul, hd, smul_zero]
+  · rw [scale]
+    exact div_mul_cancel₀ y ht
+
+open BitFromIt.CouplingSpace in
+/-- A finite linear readout of a continuous history, even augmented with the
+current weighted integral and an arbitrary finite string, leaves uncountably
+many values of the history contribution at a single later time. The time
+can be fixed before the annotation rule is chosen. -/
+theorem delayed_drive_ambiguity {τ : ℝ} (hτ : 0 < τ)
+    (w : C(DelayWindow τ, ℝ)) (hw : ∀ s, 0 < w s)
+    {V : Type} [AddCommGroup V] [Module ℝ V] [Module.Finite ℝ V]
+    (P : C(DelayWindow τ, ℝ) →ₗ[ℝ] V) :
+    ∃ t : Set.Icc (0 : ℝ) τ, 0 < t.val ∧
+      ∀ (k : ℕ) (note : C(DelayWindow τ, ℝ) → FiniteTrace k), ∃ a : FiniteTrace k,
+        ¬ {y : ℝ | ∃ f : C(DelayWindow τ, ℝ), P f = 0 ∧
+          (delayIntegralCoupling hτ w hw).eval f = 0 ∧ note f = a ∧
+          delayFutureDrive w f t = y}.Countable := by
+  obtain ⟨t, ht, realise⟩ := delayed_drive_range hτ w hw P
+  refine ⟨t, ht, ?_⟩
   intro k note
   letI : Countable (FiniteTrace k) := countable_finiteTrace k
   by_contra! hall
   apply Cardinal.not_countable_real
   refine (Set.countable_iUnion hall).mono ?_
   intro y _
-  let c := y / delayFutureDrive w f t
-  refine Set.mem_iUnion.mpr ⟨note (c • f), c • f, ?_, ?_, rfl, ?_⟩
-  · rw [map_smul, hp, smul_zero]
-  · change D (c • f) = 0
-    rw [map_smul, hd, smul_zero]
-  · rw [scale]
-    exact div_mul_cancel₀ y ht
+  obtain ⟨f, hp, hd, hy⟩ := realise y
+  exact Set.mem_iUnion.mpr ⟨note f, f, hp, hd, rfl, hy⟩
+
+open RegistrationCount in
+/-- On a reset bit the threshold record is the output of the register.
+It fires precisely when that pulse merges some prior register states. -/
+theorem threshold_bit_step (θ x : ℝ) :
+    let R := NearThreshold.regOfThreshold (fun _ : Bool => ()) (θ : WithTop ℝ)
+    let u : Pulse Bool Unit := ⟨x, true, Equiv.refl Unit⟩
+    ((R.step (false, ()) u).1 = true ↔ ThresholdRecord.threshold θ x = true) ∧
+    ((R.step (false, ()) u).1 = true ↔ ¬ Restoring.IsCarryForward (fun s => R.step s u)) := by
+  intro R u
+  have hcross : R.crosses u ↔ θ ≤ x := by
+    change ((θ : WithTop ℝ) ≤ (x : WithTop ℝ)) ↔ θ ≤ x
+    simp
+  have hstep : (R.step (false, ()) u).1 = true ↔ R.crosses u := by
+    by_cases hc : R.crosses u
+    · rw [R.step_of_crosses _ hc]
+      exact iff_of_true rfl hc
+    · rw [R.step_of_subthreshold _ ((R.subthreshold_iff_not_crosses u).mpr hc)]
+      exact iff_of_false Bool.false_ne_true hc
+  exact ⟨hstep.trans (hcross.trans (ThresholdRecord.threshold_fires θ x).symm),
+    hstep.trans (R.step_injective_iff_subthreshold u (by simp)).2.symm⟩
+
+open BitFromIt.CouplingSpace RegistrationCount in
+/-- Fix the sampling time before attaching any finite string. For each
+annotation rule, outside a countable exceptional set of thresholds, identical
+records can lead to opposite next register bits. No classifier of the record
+decides that bit. The exceptional set may depend on the annotation, which
+can encode the answer at a chosen threshold. This is a single sampled pulse
+on unrestricted continuous histories, with no probabilistic hypothesis. -/
+theorem delayed_threshold_blind_spot {τ : ℝ} (hτ : 0 < τ)
+    (w : C(DelayWindow τ, ℝ)) (hw : ∀ s, 0 < w s)
+    {V : Type} [AddCommGroup V] [Module ℝ V] [Module.Finite ℝ V]
+    (P : C(DelayWindow τ, ℝ) →ₗ[ℝ] V) :
+    ∃ t : Set.Icc (0 : ℝ) τ, 0 < t.val ∧
+      ∀ (k : ℕ) (note : C(DelayWindow τ, ℝ) → FiniteTrace k),
+        ∃ E : Set ℝ, E.Countable ∧ ∀ θ ∉ E,
+          let stat := fun f => (P f, (delayIntegralCoupling hτ w hw).eval f, note f)
+          let R := NearThreshold.regOfThreshold (fun _ : Bool => ()) (θ : WithTop ℝ)
+          let pulse := fun f => (⟨delayFutureDrive w f t, true, Equiv.refl Unit⟩ : Pulse Bool Unit)
+          let fires := fun f => (R.step (false, ()) (pulse f)).1 = true
+          StatAudit.BlindSpot stat fires ∧
+          (¬ ∃ g : V × ℝ × FiniteTrace k → Prop, ∀ f, g (stat f) ↔ fires f) ∧
+          (∀ f, fires f ↔ ¬ Restoring.IsCarryForward (fun s => R.step s (pulse f))) := by
+  obtain ⟨t, ht, realise⟩ := delayed_drive_range hτ w hw P
+  refine ⟨t, ht, ?_⟩
+  intro k note
+  letI : Countable (FiniteTrace k) := countable_finiteTrace k
+  let readout := fun f => (P f, (delayIntegralCoupling hτ w hw).eval f, note f)
+  have hS := Set.countable_range (fun a : FiniteTrace k => ((0 : V), (0 : ℝ), a))
+  obtain ⟨E, hE, hblind⟩ := ThresholdRecord.blind_except_countable readout
+    (fun f => delayFutureDrive w f t) hS (by
+      intro y
+      obtain ⟨f, hp, hd, hy⟩ := realise y
+      exact ⟨f, hy, note f, by simp [readout, hp, hd]⟩)
+  refine ⟨E, hE, ?_⟩
+  intro θ hθ stat R pulse fires
+  obtain ⟨f, g, he, hf, hg⟩ := (hblind θ hθ).exists_pair
+  have hb : StatAudit.BlindSpot stat fires := by
+    refine StatAudit.BlindSpot.ofPair f g he ?_ ?_
+    · exact (threshold_bit_step θ (delayFutureDrive w f t)).1.mpr hf
+    · exact fun h => hg ((threshold_bit_step θ (delayFutureDrive w g t)).1.mp h)
+  exact ⟨hb, hb.not_decidable_by_stat, fun f => (threshold_bit_step θ (delayFutureDrive w f t)).2⟩
 
 /-- Above the rate, one dense Gδ family works for every extra annotation.
 The generic fibre theorem supplies the code library's multiplicity premise.
@@ -1177,10 +1325,14 @@ def MobileSectorClause : Prop :=
   (type_of% no_strict_phase_descent) ∧
   (type_of% (@parity_response)) ∧
   (type_of% (@receiver_code_event)) ∧
+  (type_of% (@ReceiverOnset.Basin.clocks_write.{0})) ∧
+  (type_of% (@ReceiverOnset.Basin.separate_quiet.{0})) ∧
   (type_of% (@echo_overlap_gap)) ∧
   (type_of% full_record_dense_tail) ∧
+  (type_of% (@prime_block_codes)) ∧
   (type_of% (@finite_trace_cannot_repair)) ∧
   (type_of% (@delayed_drive_ambiguity)) ∧
+  (type_of% (@delayed_threshold_blind_spot)) ∧
   (type_of% (@annotated_record_bound)) ∧
   (type_of% (@prime_slip_write_window)) ∧
   (type_of% (@phase_ess_stationary)) ∧
@@ -1566,8 +1718,10 @@ theorem emergent_spacetime (P : SpinePremises) :
       fun nontrivial => Premises.FW.no_self_record nontrivial,
       fun u m₀ θ extra => prime_record_return u m₀ θ extra,
       exact_alignment_ae_absent, no_strict_phase_descent, @parity_response, @receiver_code_event,
-      @echo_overlap_gap, full_record_dense_tail, @finite_trace_cannot_repair,
-      @delayed_drive_ambiguity, @annotated_record_bound, @prime_slip_write_window,
+      @ReceiverOnset.Basin.clocks_write.{0}, @ReceiverOnset.Basin.separate_quiet.{0},
+      @echo_overlap_gap, full_record_dense_tail, @prime_block_codes, @finite_trace_cannot_repair,
+      @delayed_drive_ambiguity, @delayed_threshold_blind_spot,
+      @annotated_record_bound, @prime_slip_write_window,
       @phase_ess_stationary, @phase_pair_synchronous, @recovered_response_rises_iff⟩
   · -- Item 4: Records
     exact ⟨fun p E => GibbsClausius.relaxation_production_eq_kl p E,
@@ -2084,7 +2238,11 @@ end Unification.Spine
 #print axioms Unification.Spine.echo_overlap_gap
 #print axioms Unification.Spine.full_record_dense_tail
 #print axioms Unification.Spine.finite_trace_cannot_repair
+#print axioms Unification.Spine.prime_block_codes
+#print axioms Unification.Spine.delayed_drive_range
 #print axioms Unification.Spine.delayed_drive_ambiguity
+#print axioms Unification.Spine.threshold_bit_step
+#print axioms Unification.Spine.delayed_threshold_blind_spot
 #print axioms Unification.Spine.annotated_record_bound
 #print axioms Unification.Spine.prime_slip_write_window
 #print axioms Unification.Spine.phase_descent_zero
