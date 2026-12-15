@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **714 files**, **17,755 theorems and lemmas**, **406,841 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **714 files**, **17,756 theorems and lemmas**, **406,856 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 497 files, 13,596 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 497 files, 13,597 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (497 files, 13,596 theorems/lemmas, 312,199 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (497 files, 13,597 theorems/lemmas, 312,214 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -472,7 +472,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
 - [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (39 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
 - [`SpineWitness.lean`](../lean/mathlib/Unification/SpineWitness.lean) (40 theorems) — A witness for the spine premises (`Unification.SpineWitness`) — `Unification.Spine.emergent_spacetime` takes one argument, a term of the structure `Unification.Spine.SpinePremises`.
-- [`SpineWitnessMatter.lean`](../lean/mathlib/Unification/SpineWitnessMatter.lean) (96 theorems) — A witness for the spine premises in a world with matter (`Unification.SpineWitnessMatter`) — `Unification.SpineWitness.spineWitness` shows that the premises of `Unification.Spine.emergent_spacetime` can hold...
+- [`SpineWitnessMatter.lean`](../lean/mathlib/Unification/SpineWitnessMatter.lean) (97 theorems) — A witness for the spine premises in a world with matter (`Unification.SpineWitnessMatter`) — `Unification.SpineWitness.spineWitness` shows that the premises of `Unification.Spine.emergent_spacetime` can hold...
 - [`StatAudit/Basic.lean`](../lean/mathlib/Unification/StatAudit/Basic.lean) (5 theorems) — Shared blind-spot interface for the statistics audit — A statistic `stat : System → Value` has a blind spot for a property `P : System → Prop` when two systems produce the exact same value of `stat` while one...
 - [`StatAudit/GroupMean.lean`](../lean/mathlib/Unification/StatAudit/GroupMean.lean) (12 theorems) — Population mean versus individual sign (group-mean blind spot) — For any population of size `N ≥ 2`, two real outcome vectors can share the exact same population mean while every individual is strictly...
 - [`StatAudit/Index.lean`](../lean/mathlib/Unification/StatAudit/Index.lean) (1 theorem) — Index of machine-checked statistical blind spots — A structured catalogue inside Lean naming each blind spot proved in `Unification.StatAudit`: its identifier, the statistic evaluated, the property that...

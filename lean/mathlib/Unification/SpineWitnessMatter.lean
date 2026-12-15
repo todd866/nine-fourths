@@ -12,11 +12,11 @@ bound `omegaLower` on the matrix-multiplication rank is the single argument `ω`
 
 ## Field groups: what carries content here, and what does not
 
-* **Expansion history: non-trivial.** Expansion rate `H t = 1 + exp (-t)`, positive and strictly
-  decreasing, with density `ρ = 3 H² / (8π G)` and the pressure the continuity equation then
-  requires. The density is positive at every time, `ρ + p / c²` is positive at every time, and
-  the heat crossing the apparent horizon is positive at every time, so the horizon balance holds
-  with both sides nonzero (`matterExpansion_density_pos`, `matterExpansion_heatFlux_pos`).
+* **Expansion history: non-trivial.** Expansion rate `H t = 1 + exp (-t)`, positive, with density
+  `ρ = 3 H² / (8π G)` and the pressure the continuity equation then requires. The density is
+  positive at every time and the heat crossing the apparent horizon is positive at every time,
+  so the horizon balance holds with both sides nonzero (`matterExpansion_density_pos`,
+  `matterExpansion_heatFlux_pos`).
 * **Bounding horizon: non-trivial** (as it already was). Curvature and stress are nonzero
   multiples of the identity and the heat crossing along the chosen null direction is positive
   (`mHorizon_heat_pos`).
@@ -25,7 +25,8 @@ bound `omegaLower` on the matrix-multiplication rank is the single argument `ω`
   extracted work is exactly `0.031 kT`: positive, and strictly below the `0.062 kT` ceiling
   (`workingFeedback_meanWork`).
 * **Erasure: non-trivial.** A one-bit reset that releases `kT ln 2 + kT / 50`, strictly above the
-  reversible value and below the `0.74 kT` ceiling (`lossyErasure_above`).
+  reversible value (`lossyErasure_above`) and at most the `0.74 kT` ceiling
+  (`lossyErasure_ceiling`).
 * **Cascade: partly non-trivial.** Every shell runs a dissipative cycle, releasing one unit of
   heat above the reversible price, and even and odd shells reset to opposite blank states, so
   the shells are not all the same cycle. The premise `selfSimilar` itself requires every shell
@@ -36,12 +37,14 @@ bound `omegaLower` on the matrix-multiplication rank is the single argument `ω`
   symmetric tensors with a density; using one would need the statement that the set of tensors
   with zero determinant has measure zero under a density, which is not proved here.
 * **Measured numbers.** The force profile is off the inverse-square law by a quarter, inside a
-  tolerance of one half; the other numbers stay at interval end points.
+  tolerance of one half (`off_law_fit`); the other numbers stay at interval end points, since
+  the premises only ask that each lies in its interval.
 * **Spacetime region and measurer field: non-trivial on one chart.** A `Geometry.Region` is a
   family of charts indexed by its points. The region here has two points. One carries the flat
   chart. The other carries the metric `exp (-(x₀² + x₁²))` times the flat one, whose Ricci tensor
-  at the chart centre is `diag(2, 2, 0, 0)` with zero scalar curvature (`curved_ricci`,
-  `curved_trace`, `curved_dscalar`). The stress is `η / (2π)` times the Ricci tensor, which is
+  at the chart centre is `diag(2, 2, 0, 0)` with zero trace and zero first derivatives of the
+  scalar curvature there (`curved_ricci`, `curved_trace`, `curved_dscalar`,
+  `matterWitness_curved_chart`). The stress is `η / (2π)` times the Ricci tensor, which is
   the field equation with no cosmological term; on the curved chart the energy density is
   positive, and the heat crossing and the area change along the null direction `e₀ + e₁` are
   both positive, so that ledger balances with both sides nonzero (`matter_density_pos`,
@@ -54,15 +57,20 @@ bound `omegaLower` on the matrix-multiplication rank is the single argument `ω`
   inverse-distance potential of a unit point source. The premises `exterior_static_vacuum` and
   `linearised_ricci00_eq_laplacian`, with the potential vanishing at infinity, require zero
   stress and zero `R₀₀` along the radial line, so the curved chart cannot carry it.
-* **Flow recorder, marginal cut, curve-topology premise.** Unchanged in kind from
-  `Unification.SpineWitness`.
+* **Flow recorder, marginal cut, curve-topology premise: unchanged.** These are the terms of
+  `Unification.SpineWitness`, at this cascade's cutoff. The marginal cut is the copy of one
+  register into another and already discards as many bits as there are flow channels, so it is
+  not empty. The flow recorder is a chosen one, known only to exist, and the curve-topology
+  premise is taken on the real line with all continuous curves; neither has matter content to
+  add.
 
 ## What this shows, and what it does not
 
 It shows that the premises other than `omegaLower` are jointly consistent in a model whose
 local region has a chart with curvature and stress, whose expansion history contains matter,
-whose feedback loop extracts work, and whose erasure and cascade dissipate. `matterWitness_nontrivial` lists the nonzero quantities and
-`emergent_spacetime_matter` is the seven-clause conclusion at this witness.
+whose feedback loop extracts work, and whose erasure and cascade dissipate.
+`matterWitness_nontrivial` lists the nonzero quantities and `emergent_spacetime_matter` is the
+seven-clause conclusion at this witness.
 
 It is not a claim that this witness is the physical world. The fluid is chosen so that the
 equations close, the local region is two unglued charts of which one is flat and empty, and the
@@ -595,6 +603,7 @@ theorem lossyCascade_reynolds_gt (bath : Landauer.ThermalBath) (q : ℝ) (hq : 0
 
 /-! ## A force profile off the inverse-square law -/
 
+/-- The profile `5 / (4 r²)` lies within one half of the inverse-square profile `1 / r²`. -/
 theorem off_law_fit (r : ℝ) : |5 / 4 * (1 / r ^ 2) - 1 / r ^ 2| ≤ 1 / 2 * (1 / r ^ 2) := by
   have hy : 0 ≤ 1 / r ^ 2 := by positivity
   rw [abs_le]
@@ -1390,6 +1399,12 @@ curvature; the curvature and stress sit on the other chart. -/
 theorem matterWitness_flat_chart (ω : RootNineFourths.ExternalOmegaNineFourths) :
     (matterWitness ω).spacetimeRegion.R false = 0 :=
   mixedFrames_R_false 1
+
+/-- The curved chart of the spacetime region has Ricci tensor `diag(2, 2, 0, 0)` at its
+centre. -/
+theorem matterWitness_curved_chart (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    (matterWitness ω).spacetimeRegion.R true = Matrix.diagonal ![2, 2, 0, 0] :=
+  (mixedFrames_R_true 1).trans (by rw [mul_one])
 
 /-- The witness with matter lives in three spatial dimensions. -/
 theorem matterWitness_spatialDim (ω : RootNineFourths.ExternalOmegaNineFourths) :
