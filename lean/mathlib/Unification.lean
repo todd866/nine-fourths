@@ -26,6 +26,7 @@ import Unification.Jacobson
 import Unification.Geometry
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
+import Unification.SelectionGradient
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.Hinge
@@ -134,6 +135,7 @@ import Unification.FeedbackBound
 import Unification.ClosureRigidity
 import Unification.ReceiverOnset
 import Unification.DepositedFeedback
+import Unification.DescentCodeCost
 import Unification.ThermalHistory
 import Unification.Physlib.CanonicalEnsemble
 import Unification.Physlib.NewtonianGravity
@@ -194,9 +196,11 @@ import Unification.MeanDimensionFlow
 import Unification.MeanDimensionMaps
 import Unification.MeanDimensionSampling
 import Unification.MeasuredSpacetime
+import Unification.MechanismBudgets
 import Unification.Curvature
 import Unification.Curvature.FlatnessFloor
 import Unification.CutTower
+import Unification.CutAveragedRank
 import Unification.GravityRecord
 import Unification.MeasurementCentre
 import Unification.S3Model.Quaternions
@@ -407,3 +411,4 @@ import Unification.PhaseSlipClock
 import Unification.SurprisalUniqueness
 import Unification.ModularTime
 import Unification.StatAudit
+import Unification.ForwardHorizon
