@@ -95,4 +95,76 @@ theorem payoffUses_gt_of_erasure (b : ℕ) {bath : ThermalBath}
 
 end BreakEven
 
+section SelectionVariance
+
+variable {I : Type*} [Fintype I]
+
+/-- Proved. Under proportional selection, the increase in mean payoff equals the
+weighted payoff variance divided by the current mean payoff. -/
+theorem selection_mean_gain_wVar {f : I → ℝ} (hf : ∀ i, 0 < f i) (x : ProbDist I) :
+    wMean univ (selection hf x).prob f - wMean univ x.prob f =
+      wVar univ x.prob f / wMean univ x.prob f := by
+  have hm : wMean univ x.prob f ≠ 0 := (mean_pos hf x).ne'
+  have hdesc : wMean univ (selection hf x).prob f = descendantMean univ x.prob f f := by
+    unfold descendantMean wMean
+    rw [sum_div]
+    exact sum_congr rfl fun i _ => by rw [selection_prob]; unfold wMean; ring
+  have hprice := price_equation_faithful x.sum_eq_one hm f
+  have hdiv : traitChange univ x.prob f f f = wVar univ x.prob f / wMean univ x.prob f := by
+    rw [eq_div_iff hm, mul_comm]
+    exact hprice
+  simpa [traitChange, hdesc] using hdiv
+
+/-- Proved. Explicit squared-deviation form of the mean payoff increase:
+`mean(x') - mean(x) = (∑ i, x i * (f i - mean)^2) / mean`. -/
+theorem selection_mean_gain {f : I → ℝ} (hf : ∀ i, 0 < f i) (x : ProbDist I) :
+    wMean univ (selection hf x).prob f - wMean univ x.prob f =
+      (∑ i : I, x.prob i * (f i - wMean univ x.prob f) ^ 2) / wMean univ x.prob f := by
+  rw [selection_mean_gain_wVar hf x, wVar_eq_wMean_sq]
+  rfl
+
+/-- Proved. Weighted variance vanishes if and only if `f` is constant on the
+positive support `{i | 0 < x.prob i}`. -/
+theorem wVar_eq_zero_iff_const_on_support (x : ProbDist I) (f : I → ℝ) :
+    wVar univ x.prob f = 0 ↔ ∃ c : ℝ, ∀ i : I, 0 < x.prob i → f i = c := by
+  rw [wVar_eq_wMean_sq]
+  unfold wMean
+  constructor
+  · intro h0
+    refine ⟨∑ j : I, x.prob j * f j, fun i hi => ?_⟩
+    have hterm : x.prob i * (f i - ∑ j : I, x.prob j * f j) ^ 2 = 0 :=
+      (sum_eq_zero_iff_of_nonneg fun j _ =>
+        mul_nonneg (x.nonneg j) (sq_nonneg _)).mp h0 i (mem_univ i)
+    have hsq : (f i - ∑ j : I, x.prob j * f j) ^ 2 = 0 :=
+      (mul_eq_zero.mp hterm).resolve_left hi.ne'
+    exact sub_eq_zero.mp (sq_eq_zero_iff.mp hsq)
+  · rintro ⟨c, hc⟩
+    have hmean : ∑ j : I, x.prob j * f j = c := by
+      calc ∑ j : I, x.prob j * f j
+          = ∑ j : I, x.prob j * c := by
+            refine sum_congr rfl fun j _ => ?_
+            rcases eq_or_lt_of_le (x.nonneg j) with h0 | hpos
+            · simp [← h0]
+            · rw [hc j hpos]
+        _ = (∑ j : I, x.prob j) * c := (sum_mul ..).symm
+        _ = c := by rw [x.sum_eq_one, one_mul]
+    refine sum_eq_zero fun i _ => ?_
+    rcases eq_or_lt_of_le (x.nonneg i) with h0 | hpos
+    · simp [← h0]
+    · dsimp only
+      rw [hmean, hc i hpos, sub_self, zero_pow two_ne_zero, mul_zero]
+
+/-- Proved. Mean payoff rises strictly under proportional selection if and only if
+`f` is not constant on the support of `x`. -/
+theorem selection_mean_gain_pos_iff {f : I → ℝ} (hf : ∀ i, 0 < f i) (x : ProbDist I) :
+    0 < wMean univ (selection hf x).prob f - wMean univ x.prob f ↔
+      ¬ ∃ c : ℝ, ∀ i : I, 0 < x.prob i → f i = c := by
+  have hm := mean_pos hf x
+  rw [selection_mean_gain_wVar hf x, div_pos_iff_of_pos_right hm,
+    ← wVar_eq_zero_iff_const_on_support]
+  have hnn : 0 ≤ wVar univ x.prob f := wVar_nonneg (fun i _ => x.nonneg i) f
+  exact ⟨ne_of_gt, fun hne => lt_of_le_of_ne hnn (Ne.symm hne)⟩
+
+end SelectionVariance
+
 end Unification.SelectionGradient
