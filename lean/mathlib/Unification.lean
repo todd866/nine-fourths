@@ -133,6 +133,7 @@ import Unification.FeedbackBound
 import Unification.ClosureRigidity
 import Unification.ReceiverOnset
 import Unification.DepositedFeedback
+import Unification.DescentCodeCost
 import Unification.ThermalHistory
 import Unification.Physlib.CanonicalEnsemble
 import Unification.Physlib.NewtonianGravity
