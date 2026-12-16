@@ -438,3 +438,4 @@ import Unification.RateDimension
 import Unification.ForwardHorizon
 import Unification.SectorJoin
 import Unification.ArrayKernel
+import Unification.ArrayRingLoss
