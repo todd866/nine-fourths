@@ -323,6 +323,82 @@ theorem closing_pays_still (a w : ℝ) (u v : Bool → ℝ) (x : Bool) (m n : �
   rw [hmd, ← hnd]
   nlinarith [key]
 
+/-- The contrast denominator is positive when the partner switches at most half the time. -/
+theorem den_pos (r w k : ℝ) (hr : 0 < r * w) (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2) :
+    0 < 2 * k + (1 - 2 * k) * (r * w) := by
+  have h1 : 0 ≤ (1 - 2 * k) * (r * w) := mul_nonneg (by linarith) hr.le
+  rcases hk0.eq_or_lt with h | h
+  · rw [← h]
+    linarith
+  · linarith
+
+/-- The two balance equations, at relaxation rate `r` and drives `d`, `e`, determine both
+conditional means when the partner switches at most half the time. -/
+theorem balance_solve (r w k d e m n : ℝ) (hr : 0 < r * w) (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2)
+    (left : m = (1 - k) * ((1 - r * w) * m + r * w * d) + k * ((1 - r * w) * n + r * w * e))
+    (right : n = (1 - k) * ((1 - r * w) * n + r * w * e) + k * ((1 - r * w) * m + r * w * d)) :
+    m = (d + e) / 2 + (1 - 2 * k) * (r * w) * (d - e) / (2 * (2 * k + (1 - 2 * k) * (r * w))) ∧
+    n = (d + e) / 2 - (1 - 2 * k) * (r * w) * (d - e) / (2 * (2 * k + (1 - 2 * k) * (r * w))) := by
+  have den := den_pos r w k hr hk0 hk1
+  have sum : r * w * (m + n - (d + e)) = 0 := by linear_combination left + right
+  have hs : m + n = d + e := by
+    have := (mul_eq_zero.mp sum).resolve_left (ne_of_gt hr)
+    linarith
+  have diff : (2 * k + (1 - 2 * k) * (r * w)) * (m - n) = (1 - 2 * k) * (r * w) * (d - e) := by
+    linear_combination left - right
+  have hd : m - n = (1 - 2 * k) * (r * w) * (d - e) / (2 * k + (1 - 2 * k) * (r * w)) := by
+    rw [eq_div_iff (ne_of_gt den)]
+    linear_combination diff
+  constructor
+  · have : m = ((m + n) + (m - n)) / 2 := by ring
+    rw [this, hs, hd]
+    field_simp
+  · have : n = ((m + n) - (m - n)) / 2 := by ring
+    rw [this, hs, hd]
+    field_simp
+
+/-- Both worlds relax at the closed rate `g` with drives divided by `g`, against the open rate
+`a`. With `0 < a ≤ 1`, `0 < g ≤ 1` and a partner that switches at most half the time, the
+closed means paired with the drives return at least as much as the open ones. -/
+theorem closing_pays_paired (a g w k d e m n m' n' : ℝ) (ha : 0 < a) (ha1 : a ≤ 1)
+    (hg : 0 < g) (hg1 : g ≤ 1) (hw : 0 < w) (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2)
+    (lo : m = (1 - k) * ((1 - a * w) * m + a * w * d) + k * ((1 - a * w) * n + a * w * e))
+    (ro : n = (1 - k) * ((1 - a * w) * n + a * w * e) + k * ((1 - a * w) * m + a * w * d))
+    (lc : m' = (1 - k) * ((1 - g * w) * m' + g * w * (d / g)) +
+      k * ((1 - g * w) * n' + g * w * (e / g)))
+    (rc : n' = (1 - k) * ((1 - g * w) * n' + g * w * (e / g)) +
+      k * ((1 - g * w) * m' + g * w * (d / g))) :
+    m * d + n * e ≤ m' * d + n' * e := by
+  obtain ⟨hm, hn⟩ := balance_solve a w k d e m n (mul_pos ha hw) hk0 hk1 lo ro
+  obtain ⟨hm', hn'⟩ := balance_solve g w k (d / g) (e / g) m' n' (mul_pos hg hw) hk0 hk1 lc rc
+  have Da := den_pos a w k (mul_pos ha hw) hk0 hk1
+  have Dg := den_pos g w k (mul_pos hg hw) hk0 hk1
+  have key : (m' * d + n' * e) - (m * d + n * e) =
+      (d + e) ^ 2 * (1 - g) / (2 * g) +
+        (d - e) ^ 2 * ((1 - 2 * k) * w) * (2 * k * (1 - a) + (1 - 2 * k) * (a * w) * (1 - g)) /
+          (2 * (2 * k + (1 - 2 * k) * (g * w)) * (2 * k + (1 - 2 * k) * (a * w))) := by
+    rw [hm, hn, hm', hn']
+    have h3 := hg.ne'
+    generalize hA : 2 * k + (1 - 2 * k) * (a * w) = A at Da ⊢
+    generalize hB : 2 * k + (1 - 2 * k) * (g * w) = B at Dg ⊢
+    have h1 := Da.ne'
+    have h2 := Dg.ne'
+    field_simp
+    rw [← hA, ← hB]
+    ring
+  have t1 : 0 ≤ (d + e) ^ 2 * (1 - g) / (2 * g) :=
+    div_nonneg (mul_nonneg (sq_nonneg _) (by linarith)) (by linarith)
+  have t2 : 0 ≤ (d - e) ^ 2 * ((1 - 2 * k) * w) * (2 * k * (1 - a) + (1 - 2 * k) * (a * w) * (1 - g)) /
+      (2 * (2 * k + (1 - 2 * k) * (g * w)) * (2 * k + (1 - 2 * k) * (a * w))) := by
+    apply div_nonneg
+    · apply mul_nonneg
+      · exact mul_nonneg (sq_nonneg _) (mul_nonneg (by linarith) hw.le)
+      · have : 0 ≤ (1 - 2 * k) * (a * w) * (1 - g) :=
+          mul_nonneg (mul_nonneg (by linarith) (mul_pos ha hw).le) (by linarith)
+        nlinarith
+    · positivity
+  linarith
+
 end
 
 end Unification.EncounterLoop
