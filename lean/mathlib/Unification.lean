@@ -113,6 +113,7 @@ import Unification.ArrayOrigin
 import Unification.ArrayExchange
 import Unification.ArrayCopy
 import Unification.ArraySteer
+import Unification.ArrayCouple
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
