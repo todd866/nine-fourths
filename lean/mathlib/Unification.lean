@@ -96,6 +96,7 @@ import Unification.KerrNewman
 import Unification.PageCurve
 import Unification.Cosmology
 import Unification.Spine
+import Unification.SpineWitness
 import Unification.Correspondence
 import Unification.OrderFinding
 import Unification.Synchrony
@@ -258,6 +259,15 @@ import Unification.BitPriceUniform
 import Unification.InterlockChains
 import Unification.Dequantization
 import Unification.OmegaUpper
+import Unification.OmegaLowerInternal
+import Unification.OmegaNetworks.Assembly
+import Unification.OmegaNetworks.CompressClosed
+import Unification.OmegaNetworks.PriceAtlas
+import Unification.OmegaNetworks.PriceContact
+import Unification.OmegaNetworks.PriceMenus
+import Unification.OmegaNetworks.PriceClosed
+import Unification.OmegaNetworks.HardClosed
+import Unification.OmegaNetworks.Closed
 import Unification.PolyaReturns
 import Unification.CodesFromCollisions
 import Unification.MeshBridge

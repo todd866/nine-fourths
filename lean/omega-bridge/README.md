@@ -9,8 +9,9 @@ copied or changed; the bridge calls its theorems directly.
 
 **Epistemic status:** `openai/math` is an **unrefereed** upstream development. Its Lean theorems pass the
 Lean `v4.34.1` kernel using only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`), and
-`lean/mathlib` remains completely independent of it so main-library theorems stay explicitly parameterized
-by `ExternalOmegaNineFourths` and countermodels remain testable.
+`lean/mathlib` remains completely independent of it; the main package now proves the same lower bound in
+[`Unification.OmegaNetworks.Closed`](../mathlib/Unification/OmegaNetworks/Closed.lean), while this bridge keeps a
+separate checkable formalization.
 
 ## What it shows
 
