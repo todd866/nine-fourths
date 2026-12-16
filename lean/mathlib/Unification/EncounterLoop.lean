@@ -288,6 +288,41 @@ theorem closed_unpinned (w k : ℝ) :
     ring
   · norm_num [mean]
 
+/-- In a world that does not switch, a fixed point of the open law is the trial drive. -/
+theorem open_fixed (a w : ℝ) (u v : Bool → ℝ) (x : Bool) (m : ℝ) (ha : 0 < a) (hw : 0 < w)
+    (hm : push (openStay a w u v) x m = m) : m = u x - v x := by
+  rw [push_open] at hm
+  have h : a * w * (u x - v x - m) = 0 := by linear_combination hm
+  have := (mul_eq_zero.mp h).resolve_left (ne_of_gt (mul_pos ha hw))
+  linarith
+
+/-- In a world that does not switch, a fixed point of the closed law times the relaxation rate
+is the drive. -/
+theorem closed_fixed (a w : ℝ) (u v : Bool → ℝ) (x : Bool) (n : ℝ) (hw : 0 < w)
+    (hn : push (closedStay a w u v) x n = n) : relax a (u x + v x - 1) * n = u x - v x := by
+  rw [push_closed] at hn
+  have h : w * (u x - v x - relax a (u x + v x - 1) * n) = 0 := by linear_combination hn
+  have := (mul_eq_zero.mp h).resolve_left (ne_of_gt hw)
+  linarith
+
+/-- In a world that does not switch, when both actions together succeed at least half the time,
+used visits of the closed law return at least as much over a fair action as those of the open
+law, each at its fixed point. The return is `(1 - a) m (u - v) / 2`. -/
+theorem closing_pays_still (a w : ℝ) (u v : Bool → ℝ) (x : Bool) (m n : ℝ) (ha : 0 < a)
+    (ha1 : a ≤ 1) (hw : 0 < w) (hc0 : 0 ≤ u x + v x - 1) (hc1 : u x + v x - 1 ≤ 1)
+    (hm : push (openStay a w u v) x m = m) (hn : push (closedStay a w u v) x n = n) :
+    (1 - a) * m * (u x - v x) / 2 ≤ (1 - a) * n * (u x - v x) / 2 := by
+  have hmd := open_fixed a w u v x m ha hw hm
+  have hnd := closed_fixed a w u v x n hw hn
+  have g1 : relax a (u x + v x - 1) ≤ 1 := by
+    simp only [relax]; nlinarith
+  have g0 : 0 ≤ relax a (u x + v x - 1) := by
+    simp only [relax]; nlinarith
+  have key : 0 ≤ (1 - a) * relax a (u x + v x - 1) * (1 - relax a (u x + v x - 1)) * n ^ 2 :=
+    mul_nonneg (mul_nonneg (mul_nonneg (by linarith) g0) (by linarith)) (sq_nonneg n)
+  rw [hmd, ← hnd]
+  nlinarith [key]
+
 end
 
 end Unification.EncounterLoop
