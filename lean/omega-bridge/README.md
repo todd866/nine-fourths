@@ -1,36 +1,81 @@
-# omega-bridge: the ω = 9/4 proof's decisive comparisons as grain squeezes
+# omega-bridge: grain squeezes and premise discharge against `openai/math`
 
-A small Lean library, `OmegaBridge`, that builds **against** OpenAI's machine-checked proof that the
-matrix-multiplication exponent is 9/4, in [openai/math](https://github.com/openai/math) at commit `3344da5`
-(Lean 4.34.1, that project's pinned Mathlib). None of the proof's files are copied or changed; the bridge calls its
-theorems.
+A small companion Lean library, `OmegaBridge`, that builds **against** the unrefereed machine-checked proof
+that the matrix-multiplication exponent is `9/4`, in [openai/math](https://github.com/openai/math) at pinned
+commit `231fff3d84657fd4e36282e32c099d048bbe6b68` (whose `OAI.LinearAlgebra.MatrixExponent` and
+`OAI.LinearAlgebra.SpectralBooks` subtrees are identical to commit `3344da59991ed94f9ba711217b29c1d760badfa6`;
+Lean `v4.34.1`, Mathlib `d13f23b723b8a846827a245b89c10fc7d3f11612`). None of the upstream proof files are
+copied or changed; the bridge calls its theorems directly.
 
-What it shows (statements, step-by-step verdicts and scope in [REPORT.md](REPORT.md)):
+**Epistemic status:** `openai/math` is an **unrefereed** upstream development. Its Lean theorems pass the
+Lean `v4.34.1` kernel using only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`), and
+`lean/mathlib` remains completely independent of it; the main package now proves the same lower bound in
+[`Unification.OmegaNetworks.Closed`](../mathlib/Unification/OmegaNetworks/Closed.lean), while this bridge keeps a
+separate checkable formalization.
 
-- `omega_lower_is_squeeze`: for any exact division-free circuit multiplying two n×n matrices (n ≥ 2), the rank of
-  the matrix-multiplication tensor lies between n^(9/4) (the **floor**) and twice the circuit's multiplication count
-  (the **cap**).
-- `compressed_list_is_squeeze`: in the decisive step of the lower bound, the size of one exact list-distinctness
-  network is held between a hardness floor and a compression cap; the upstream iteration makes the cap fall below
-  the floor, which is the contradiction.
-- `formalOmega_lower_bound_via_lists`: the division-free exponent is at least 9/4 over every field, by that route.
-- `determinant_is_squeeze`, `tripling_is_squeeze`: in the upper-bound construction, a tag floor and a degeneration cap
-  hold the same character value.
+## What it shows
+
+Full statements, step-by-step verdicts, toolchain-gap notes, and axiom audits are in [REPORT.md](REPORT.md):
+
+- **Grain squeezes (`OmegaBridge/Lower.lean`, `OmegaBridge/Upper.lean`):**
+  - `omega_lower_is_squeeze`: for any exact division-free circuit multiplying two `n × n` matrices (`n ≥ 2`),
+    the rank of the matrix-multiplication tensor lies between `n^(9/4)` (the **floor**) and twice the
+    circuit's multiplication count (the **cap**).
+  - `compressed_list_is_squeeze`: in the decisive step of the lower bound, the size of one exact
+    list-distinctness network is held between a hardness floor and a compression cap; the upstream iteration
+    makes the cap fall below the floor, which is the contradiction.
+  - `formalOmega_lower_bound_via_lists`: the division-free exponent is at least `9/4` over every field, by
+    that route.
+  - `determinant_is_squeeze`, `tripling_is_squeeze`: in the upper-bound construction, a tag floor and a
+    degeneration cap hold the same character value.
+- **Premise discharge and unconditional consumer instantiations (`OmegaBridge/Discharge.lean`):**
+  - `tensorRank_matrixTensor_eq_separatedRank` and `recordMatrixRank_eq_separatedRank`: exact natural-number
+    identities equating `OAI`'s coordinate tensor rank `tensorRank (matrixTensor F n n n)` with
+    `Whole.separatedRank F n` over every field `F`, and `Whole.recordMatrixRank n` with
+    `Whole.separatedRank ℝ n`.
+  - `externalOmegaNineFourths`: constructs `RootNineFourths.ExternalOmegaNineFourths` with unit constant
+    `c = 1` and threshold `n₀ = 2` directly from `formalOmega_lower_bound_via_lists` and
+    `rpow_formalOmega_le_tensorRank`.
+  - `tendsto_log_separatedRank_div_log` and `tendsto_log_recordMatrixRank_div_log`: prove the exact
+    asymptotic rank-exponent limit `Real.log (recordMatrixRank n) / Real.log n → 9 / 4`.
+  - Five headline consumers from `Unification.RootNineFourths`, `Unification.Interlock`, and
+    `Unification.CrossDomainInterlock` instantiated unconditionally in `ω`:
+    1. `k41RecordAdequacy_of_root_unconditional` (`RootNineFourths.k41RecordAdequacy_of_root`)
+    2. `commutator_turbulent_record_exceeds_horizon_unconditional`
+       (`RootNineFourths.commutator_turbulent_record_exceeds_horizon` / horizon leg of
+       `CrossDomainInterlock.k41_root_fluid_horizon_interlock_bundle`)
+    3. `countermodel_drop_k41_dictionary_unconditional`
+       (`CrossDomainInterlock.countermodel_drop_k41_dictionary`)
+    4. `countermodel_d_no_premise_p_burgers_collapse_unconditional`
+       (`Interlock.countermodel_d_no_premise_p_burgers_collapse`)
+    5. `cut_clock_omega_nine_fourths_unconditional`
+       (`Interlock.cut_clock_omega_nine_fourths_iff` and the `ω`-exponent leg of
+       `CrossDomainInterlock.k41_root_fluid_horizon_interlock_bundle`)
+
+Because `openai/math` fixes Lean `v4.34.1` (`fixedToolchain := true`) while `lean/mathlib` targets Lean
+`v4.36.0` (blocking direct imports at `lean/mathlib/Whole/ZeitlinSide.lean:144`), the nine-fourths premise
+and interface declarations are restated verbatim in `OmegaBridge/Discharge.lean` and checked for syntactic
+identity against `lean/mathlib/` by [`check_sync.py`](check_sync.py).
 
 The same squeeze shape appears in the Riemann hypothesis proof ([`../rh-bridge`](../rh-bridge/README.md)). Each proof
 has to produce both of its inequalities on its own: the shared shape gives no implication between the two results.
 Every bridge theorem, and every upstream result it calls, depends only on `propext`, `Classical.choice` and
 `Quot.sound`.
 
-## Build
+## Build and verify
 
 ```sh
-git clone https://github.com/openai/math && cd math && git checkout 3344da5 && cd lean
+# 1. Verify syntactic identity of all restated nine-fourths definitions against lean/mathlib/
+python3 lean/omega-bridge/check_sync.py
+
+# 2. Build and audit OmegaBridge against the pinned openai/math checkout (Lean 4.34.1)
+git clone https://github.com/openai/math && cd math && git checkout 231fff3d84657fd4e36282e32c099d048bbe6b68 && cd lean
 cp -R /path/to/nine-fourths/lean/omega-bridge/OmegaBridge /path/to/nine-fourths/lean/omega-bridge/OmegaBridge.lean .
 printf '\nlean_lib OmegaBridge where\n  globs := #[`OmegaBridge, `OmegaBridge.+]\n' >> lakefile.lean
 lake exe cache get
 lake build OmegaBridge
 lake env lean OmegaBridge/Audit.lean
+lake env leanchecker --fresh OmegaBridge.Discharge
 ```
 
 This accompanies the cycle's arithmetic in *Pulses of dimensional expansion and collapse* (submitted to

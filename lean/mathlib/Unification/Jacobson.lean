@@ -420,7 +420,9 @@ structure SpacetimeDiffGeom (M : Type*) (d : ℕ) where
   using the normal-coordinate proof and the chart-to-global interface. -/
   contracted_bianchi :
     div R = ((1 / 2 : ℝ)) • extDeriv (fun x => minkowskiTrace (R x))
-  /-- Metric compatibility `∇ᵃ (f g_{ab}) = ∇_b f`, assumed at field level (Jacobson 1995). -/
+  /-- Metric compatibility `∇ᵃ (f g_{ab}) = ∇_b f`, assumed at field level (Jacobson 1995).
+  `SpacetimeDiffGeom.ofNormalAt` in `Unification.Geometry` supplies this field from the
+  proved coordinate identity `Geometry.div_scalar_metric` and a chart-to-global interface. -/
   div_scalar_metric : ∀ f : M → ℝ, div (scalarMetricField d f) = extDeriv f
   /-- Connected-region integration (Jacobson 1995): a scalar field with
   vanishing differential `d f = 0` is constant on `M`. -/

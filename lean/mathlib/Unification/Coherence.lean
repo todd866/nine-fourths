@@ -6,22 +6,26 @@ import Mathlib.Order.ConditionallyCompleteLattice.Finset
 /-!
 # Coherence and finite interior capacity
 
-A coherence is a maintained condition that survives because other
-parts moved. Here the code reads the shadow `A` of a state in `A × B`. A cohering
-step returns the shadow to its tolerance-class representative while preserving the
-distinctions between inputs in the interior `B`. Interior change can thus be silent
-to the shadow, as in the distinction between change and records in Metatime.
+A cohering step restores the visible component (the shadow) to its class
+representative while preserving input distinctions in the interior `B`.
 
-* Restore: erases distinctions in a nontrivial class and pays per step.
-* Fall apart (carry forward): no Landauer erasure charge, but unstable as a record.
-* Cohere: sustained at ongoing free-energy cost (`FlowModel`), with zero Landauer erasure
-  charge (`coherence_no_erasure`) up to interior capacity, after which it pays or compresses.
+* Restoration has a positive entropy-drop charge only if it merges
+  distinctions present in the input ensemble. A point mass loses no entropy.
+* Carrying distinctions forward means injectivity. Record instability would
+  be a separate physical assumption, as the identity map illustrates.
+* On finite `A × B` with nonempty `B`, global coherence forces every shadow
+  to be its own representative. Nontrivial absorption uses `IsCoheringOn`
+  on reachable inputs. Its entropy-drop charge is zero by
+  `coherence_no_erasure_on`.
 
-Coherence costs a sustaining flow: maintaining a connected interior against relaxation requires
-positive free-energy throughput (`FlowModel`). Under that sustaining flow, connected configurations
-of many weakly connected parts vastly outnumber separated ones, making coherence the
-path of least resistance. That physical premise motivates the flow field below.
-The counting theorems concern the distinguishable states of a finite interior.
+If all `k` perturbations in a class can accompany every reachable interior
+at each step, coherence through `T` steps requires `k^T ≤ |B|`. Overflow
+forces collisions at a fixed shadow. The positive heat bound assumes an
+`EncodingProcess` on uniform histories. Given a shorter informative code,
+`compress_cheaper` compares heat lower bounds.
+
+`FlowModel` assumes only monotonicity. Positive sustaining cost is a separate
+physical premise supplied by `Hinge.H2Coherent` in `Hinge.lean`.
 -/
 
 namespace Unification.Coherence
@@ -64,10 +68,9 @@ def IsCoheringOn (P : TolerancePartition A C) (step : A × B → A × B)
     (inputs : Set (A × B)) : Prop :=
   Set.InjOn step inputs ∧ ∀ s ∈ inputs, (step s).1 = P.representative (P.classOf s.1)
 
-/-- Within interior capacity, a cohering endomap is a bijection on the finite state space, so
-its entropy-drop Landauer erasure charge is zero for every input ensemble. Sustaining the
-coherent interior itself still requires free-energy flow (`FlowModel`); only the bit-erasure
-charge vanishes here. -/
+/-- A globally cohering endomap of the finite state space is a permutation.
+Its entropy-drop charge is zero for every input ensemble. With nonempty
+interior, global coherence also forces trivial shadow classes. -/
 theorem coherence_no_erasure [Fintype A] [Fintype B] {P : TolerancePartition A C}
     {step : A × B → A × B} (coheres : IsCohering P step) (bath : ThermalBath)
     (p : ProbDist (A × B)) :
@@ -102,9 +105,9 @@ theorem coherence_extends_to_permutation {P : TolerancePartition A C} {step : A 
     (fun x y h => Subtype.ext (coheres.1 x.2 y.2 h))
   exact ⟨perm, fun s hs => agrees ⟨s, hs⟩⟩
 
-/-- A restricted cohering step is a bijection from its input set to its image, so its
-Landauer erasure charge vanishes on every ensemble of reachable inputs (distinct from
-the positive free-energy throughput needed to sustain the coherent interior). -/
+/-- A step satisfying `IsCoheringOn` maps its reachable inputs bijectively
+onto its image. The entropy-drop charge vanishes for every distribution on
+those inputs, independently of any sustaining cost. -/
 theorem coherence_no_erasure_on {P : TolerancePartition A C} {step : A × B → A × B}
     {inputs : Set (A × B)} [Fintype inputs]
     [Fintype (Set.range (fun s : inputs => step s.1))]
@@ -166,7 +169,8 @@ theorem coherence_history_injective {P : TolerancePartition A C} {c : C} {initia
       (congrArg (fun z => z.2.1) hp)
     exact (Fin.consEquiv fun _ => ToleranceClass P c).symm.injective (Prod.ext hhead htail)
 
-/-- The final interior needs one distinct state for every length-`T` history. -/
+/-- If each step coheres on every pairing of a class perturbation with a
+reachable interior, the final interior needs a distinct state per history. -/
 theorem coherence_history_capacity [Fintype A] [Fintype B]
     {P : TolerancePartition A C} {c : C} {initial : B} {step : A × B → A × B} {T : ℕ}
     (coheres : ∀ n < T, IsCoheringOn P step
@@ -174,8 +178,8 @@ theorem coherence_history_capacity [Fintype A] [Fintype B]
     Fintype.card (ToleranceClass P c) ^ T ≤ Fintype.card B := by
   simpa [Fintype.card_fun] using Fintype.card_le_of_injective _ (coherence_history_injective coheres)
 
-/-- With at least two perturbations to choose from, the erasure-free step count
-is at most the base-`k` logarithm of interior capacity. -/
+/-- If all `k > 1` class perturbations are available at every reachable
+interior and the step coheres on those inputs, `T ≤ log_k |B|`. -/
 theorem coherence_steps_le_log [Fintype A] [Fintype B]
     {P : TolerancePartition A C} {c : C} {initial : B} {step : A × B → A × B} {T : ℕ}
     (coheres : ∀ n < T, IsCoheringOn P step
@@ -284,8 +288,8 @@ theorem overflow_heat {bath : ThermalBath} {encode : H → O}
 
 end Encoding
 
-/-- The heat bound for representative coherence is the history entropy in
-excess of the interior's bit capacity, at the library's price per bit. -/
+/-- For an `EncodingProcess` mapping uniform histories into the interior at
+overflow, the excess history bits give a strictly positive heat lower bound. -/
 theorem coherence_overflow_heat {K : Type*} [Fintype K] [Fintype B] [Nonempty K]
     [DecidableEq K] [DecidableEq B] {T : ℕ} {bath : ThermalBath}
     {encode : History K T → B} (run : EncodingProcess bath encode)
@@ -299,11 +303,10 @@ theorem coherence_overflow_heat {K : Type*} [Fintype K] [Fintype B] [Nonempty K]
   dsimp only
   convert h using 2 <;> unfold Real.logb <;> field_simp
 
-/-- Learning a code of `bits` binary cells can clear the interior while
-leaving a record. When the code is shorter than the history and retains
-positive entropy, the Landauer lower bound lies between the charge for losing
-all but `bits` bits and the strictly larger charge for erasing the whole history.
-The recorded entropy determines the erased bit count. -/
+/-- Assume an `EncodingProcess` for uniform histories with a shorter binary
+code retaining positive entropy. Its heat lower bound is at least the price
+of losing all but `bits` bits and strictly below the full-erasure bound.
+The comparison neither constructs a code nor orders actual heat costs. -/
 theorem compress_cheaper {K : Type*} [Fintype K] [Nonempty K] [DecidableEq K]
     {T bits : ℕ} {bath : ThermalBath} {encode : History K T → (Fin bits → Bool)}
     (run : EncodingProcess bath encode)
@@ -330,9 +333,9 @@ theorem compress_cheaper {K : Type*} [Fintype K] [Nonempty K] [DecidableEq K]
   unfold Real.logb
   field_simp
 
-/-- Free-energy throughput sustaining weakly connected interior dimensions
-against relaxation to equilibrium. Flow sustains the interior; the Landauer
-charge concerns entropy erased in a thermal process. -/
+/-- Required flow is nondecreasing in interior dimension. Constant zero and
+negative functions are allowed. The positive sustaining cost in
+`Hinge.H2Coherent` is an additional assumption. -/
 structure FlowModel where
   flowNeeded : ℕ → ℝ
   flowNeeded_mono : Monotone flowNeeded

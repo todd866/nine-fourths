@@ -12,7 +12,12 @@ import Mathlib.Tactic
 /-!
 # Concavity Helpers and Monotone Comparative Statics on `(0, ∞)`
 
-Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology:
+Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology.
+
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+
+Main lemmas:
 
 * `log_jensen`: two-point Jensen inequality for `Real.log` at `1` and `x > 0`:
   `w · log x ≤ log (1 - w + w · x)` for `w ∈ [0, 1]`.

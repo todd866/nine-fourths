@@ -451,15 +451,7 @@ theorem CPTPMap.IsUnitary.purity_eq {Φ : CPTPMap ι ι} (hΦ : Φ.IsUnitary) (�
     Correspondence.ViscousZeitlinFluid.purity (Φ.map ρ) =
       Correspondence.ViscousZeitlinFluid.purity ρ := by
   rcases hΦ with ⟨U, rfl⟩
-  unfold Correspondence.ViscousZeitlinFluid.purity
-  change ((U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ)).trace.re = (ρ * ρ).trace.re
-  have hU1 : U.valᴴ * U.val = 1 := Matrix.mem_unitaryGroup_iff'.mp U.property
-  have hsq : (U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ) = U.val * (ρ * ρ) * U.valᴴ := by
-    calc
-      (U.val * ρ * U.valᴴ) * (U.val * ρ * U.valᴴ)
-        = U.val * (ρ * (U.valᴴ * U.val) * ρ) * U.valᴴ := by simp only [Matrix.mul_assoc]
-      _ = U.val * (ρ * ρ) * U.valᴴ := by rw [hU1, Matrix.mul_one]
-  rw [hsq, Correspondence.trace_conj hU1]
+  exact Quantum.purity_unitary_conj_of_left_inv (Matrix.mem_unitaryGroup_iff'.mp U.property) ρ
 
 /-- Any CPTP channel that strictly reduces purity on some state admits **no** two-sided
 CPTP recovery inverse. -/

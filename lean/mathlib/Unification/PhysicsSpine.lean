@@ -13,6 +13,11 @@ import Mathlib.Tactic.Ring
 
 Five results about records, scale and horizons, each derived from explicit premises.
 
+**Canonical spine entry point:** For the unified seven-item capstone theorem across the whole
+repository, see `Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`), which reuses
+`classical_cut`, `measurement_ceiling`, and `volume_filling_collides_beyond_explicit_size`
+from this module.
+
 1. `vacuum_density_area_bound`: an area budget on bits plus an energy cap per bit gives an
    energy density bounded by `C / L²`. Identifying this with the observed cosmological constant
    is a CONJECTURE.
