@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,039 files**, **35,282 theorems and lemmas**, **754,892 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,040 files**, **35,284 theorems and lemmas**, **754,951 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 822 files, 31,123 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 823 files, 31,125 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (822 files, 31,123 theorems/lemmas, 660,226 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (823 files, 31,125 theorems/lemmas, 660,284 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -145,6 +145,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (9 theorems) — Centered torus Laplacian — For `N > 0` and a primitive `N`-th root `ζ`, the Fourier multiplier is the squared centered row frequency plus the squared least-absolute diagonal residue.
 - [`CertaintyFront.lean`](../lean/mathlib/Unification/CertaintyFront.lean) (55 theorems) — Certainty Fronts from Threshold Crossings and Concentration of Measure — Formalizes how a threshold crossing event diffuses certainty outwards via concentration of measure.
 - [`Chain.lean`](../lean/mathlib/Unification/Chain.lean) (20 theorems) — The Unification Chain: Four Bridges and the Master Theorem — This module packages four bridge results under shared hypotheses, including the two central hinge hypotheses...
+- [`ChainRecall.lean`](../lean/mathlib/Unification/ChainRecall.lean) (2 theorems) — The value of remembering a contact before a disturbance — The score of an action at a record and a later observation is its total successful mass there. Empty groups contribute zeros.
 - [`ClockAliasReadout.lean`](../lean/mathlib/Unification/ClockAliasReadout.lean) (5 theorems) — Distinguishing third-turn shifts in a two-harmonic clock — The observable is a complex amplitude, including both quadratures. A third-turn shift fixes the cubic contribution exactly.
 - [`ClockComparison.lean`](../lean/mathlib/Unification/ClockComparison.lean) (33 theorems) — Comparing pulse histories — In flat spacetime, the transverse light path gives the same time dilation as the Minkowski interval. Comparing pulses by reception adds a propagation term.
 - [`ClockCost.lean`](../lean/mathlib/Unification/ClockCost.lean) (24 theorems) — The cost of a global clock — For `n ≥ 1`, equal nonzero frequencies give rational frequency rank `1` and lock rank `n - 1`, maximal among nonzero vectors. The zero vector has lock rank `n`.
@@ -926,7 +927,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,050 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,051 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
