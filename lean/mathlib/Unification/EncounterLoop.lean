@@ -399,6 +399,113 @@ theorem closing_pays_paired (a g w k d e m n m' n' : ℝ) (ha : 0 < a) (ha1 : a 
     · positivity
   linarith
 
+
+/-- A mixture of two positive weights, with the second taken at least as often as the
+first is doubled, is positive. -/
+theorem mix_pos (k x y : ℝ) (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2) (hx : 0 < x) (hy : 0 < y) :
+    0 < k * x + (1 - 2 * k) * y := by
+  have h1 : 0 ≤ (1 - 2 * k) * y := mul_nonneg (by linarith) hy.le
+  rcases hk0.eq_or_lt with h | h
+  · rw [← h]
+    linarith
+  · nlinarith
+
+/-- The stationary return of the closed rule when the two worlds relax at their own rates
+`g₁ w` and `g₂ w`, each world's drive being divided by its own rate. -/
+theorem return_closed (g₁ g₂ w k d e m n : ℝ) (hg₁ : g₁ ≠ 0) (hg₂ : g₂ ≠ 0) (hw : 0 < w)
+    (left : m = (1 - k) * ((1 - g₁ * w) * m + g₁ * w * (d / g₁)) +
+      k * ((1 - g₂ * w) * n + g₂ * w * (e / g₂)))
+    (right : n = (1 - k) * ((1 - g₂ * w) * n + g₂ * w * (e / g₂)) +
+      k * ((1 - g₁ * w) * m + g₁ * w * (d / g₁))) :
+    (k * (g₁ + g₂) + (1 - 2 * k) * (w * g₁ * g₂)) * (m * d + n * e) =
+      k * (d + e) ^ 2 + (1 - 2 * k) * (w * (g₂ * d ^ 2 + g₁ * e ^ 2)) := by
+  have h₁ : g₁ * w * (d / g₁) = w * d := by field_simp
+  have h₂ : g₂ * w * (e / g₂) = w * e := by field_simp
+  rw [h₁, h₂] at left right
+  have key : w * ((k * (g₁ + g₂) + (1 - 2 * k) * (w * g₁ * g₂)) * (m * d + n * e)) =
+      w * (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (g₂ * d ^ 2 + g₁ * e ^ 2))) := by
+    linear_combination (d * (g₂ * w * (left - right) +
+      (2 * k + (1 - 2 * k) * (g₂ * w)) * (left + right)) +
+      e * ((2 * k + (1 - 2 * k) * (g₁ * w)) * (left + right) -
+      g₁ * w * (left - right))) / 2
+  exact mul_left_cancel₀ hw.ne' key
+
+/-- The stationary return of the open rule, at the common rate `a w`. -/
+theorem return_open (a w k d e m n : ℝ) (hr : 0 < a * w)
+    (left : m = (1 - k) * ((1 - a * w) * m + a * w * d) + k * ((1 - a * w) * n + a * w * e))
+    (right : n = (1 - k) * ((1 - a * w) * n + a * w * e) + k * ((1 - a * w) * m + a * w * d)) :
+    (k * 2 + (1 - 2 * k) * (a * w)) * (m * d + n * e) =
+      k * (d + e) ^ 2 + (1 - 2 * k) * (a * w * (d ^ 2 + e ^ 2)) := by
+  have key : (a * w) * ((k * 2 + (1 - 2 * k) * (a * w)) * (m * d + n * e)) =
+      (a * w) * (k * (d + e) ^ 2 + (1 - 2 * k) * (a * w * (d ^ 2 + e ^ 2))) := by
+    linear_combination (d * (a * w * (left - right) +
+      (2 * k + (1 - 2 * k) * (a * w)) * (left + right)) +
+      e * ((2 * k + (1 - 2 * k) * (a * w)) * (left + right) -
+      a * w * (left - right))) / 2
+  exact mul_left_cancel₀ hr.ne' key
+
+/-- Closing the loop pays even when the two worlds relax at different rates. The partner
+switches at most half the time, and each world's closed rate lies in `(0, 1]`. The open
+rule's rate `a` need not lie below them. -/
+theorem closing_pays (a g₁ g₂ w k d e m n m' n' : ℝ) (ha : 0 < a) (ha1 : a ≤ 1)
+    (hg₁ : 0 < g₁) (hg₁1 : g₁ ≤ 1) (hg₂ : 0 < g₂) (hg₂1 : g₂ ≤ 1) (hw : 0 < w)
+    (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2)
+    (lo : m = (1 - k) * ((1 - a * w) * m + a * w * d) + k * ((1 - a * w) * n + a * w * e))
+    (ro : n = (1 - k) * ((1 - a * w) * n + a * w * e) + k * ((1 - a * w) * m + a * w * d))
+    (lc : m' = (1 - k) * ((1 - g₁ * w) * m' + g₁ * w * (d / g₁)) +
+      k * ((1 - g₂ * w) * n' + g₂ * w * (e / g₂)))
+    (rc : n' = (1 - k) * ((1 - g₂ * w) * n' + g₂ * w * (e / g₂)) +
+      k * ((1 - g₁ * w) * m' + g₁ * w * (d / g₁))) :
+    m * d + n * e ≤ m' * d + n' * e := by
+  have j0 : 0 ≤ 1 - 2 * k := by linarith
+  have Mo := mix_pos k 2 (a * w) hk0 hk1 (by norm_num) (mul_pos ha hw)
+  have Mc := mix_pos k (g₁ + g₂) (w * g₁ * g₂) hk0 hk1 (by linarith)
+    (mul_pos (mul_pos hw hg₁) hg₂)
+  have M1 := mix_pos k (1 + g₂) (w * 1 * g₂) hk0 hk1 (by linarith) (by positivity)
+  have M2 := mix_pos k (1 + 1) (w * 1 * 1) hk0 hk1 (by norm_num) (by positivity)
+  have po := return_open a w k d e m n (mul_pos ha hw) lo ro
+  have pc := return_closed g₁ g₂ w k d e m' n' hg₁.ne' hg₂.ne' hw lc rc
+  have hP : m * d + n * e = (k * (d + e) ^ 2 + (1 - 2 * k) * (a * w * (d ^ 2 + e ^ 2))) /
+      (k * 2 + (1 - 2 * k) * (a * w)) := by
+    rw [eq_div_iff Mo.ne']
+    linarith [po]
+  have hQ : m' * d + n' * e = (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (g₂ * d ^ 2 + g₁ * e ^ 2))) /
+      (k * (g₁ + g₂) + (1 - 2 * k) * (w * g₁ * g₂)) := by
+    rw [eq_div_iff Mc.ne']
+    linarith [pc]
+  rw [hP, hQ]
+  -- lowering a closed rate to one only lowers the return
+  have s1 : (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (g₂ * d ^ 2 + 1 * e ^ 2))) /
+        (k * (1 + g₂) + (1 - 2 * k) * (w * 1 * g₂)) ≤
+      (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (g₂ * d ^ 2 + g₁ * e ^ 2))) /
+        (k * (g₁ + g₂) + (1 - 2 * k) * (w * g₁ * g₂)) := by
+    rw [div_le_div_iff₀ M1 Mc]
+    nlinarith [mul_nonneg (sub_nonneg.2 hg₁1)
+      (sq_nonneg (k * (d + e) + (1 - 2 * k) * w * g₂ * d))]
+  have s2 : (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (1 * d ^ 2 + 1 * e ^ 2))) /
+        (k * (1 + 1) + (1 - 2 * k) * (w * 1 * 1)) ≤
+      (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (g₂ * d ^ 2 + 1 * e ^ 2))) /
+        (k * (1 + g₂) + (1 - 2 * k) * (w * 1 * g₂)) := by
+    rw [div_le_div_iff₀ M2 M1]
+    nlinarith [mul_nonneg (sub_nonneg.2 hg₂1)
+      (sq_nonneg (k * (d + e) + (1 - 2 * k) * w * e))]
+  -- at rate one the closed return exceeds the open return at rate `a`
+  have s3 : (k * (d + e) ^ 2 + (1 - 2 * k) * (a * w * (d ^ 2 + e ^ 2))) /
+        (k * 2 + (1 - 2 * k) * (a * w)) ≤
+      (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (1 * d ^ 2 + 1 * e ^ 2))) /
+        (k * (1 + 1) + (1 - 2 * k) * (w * 1 * 1)) := by
+    rw [div_le_div_iff₀ Mo M2]
+    have gap : (k * (d + e) ^ 2 + (1 - 2 * k) * (w * (1 * d ^ 2 + 1 * e ^ 2))) *
+          (k * 2 + (1 - 2 * k) * (a * w)) -
+        (k * (d + e) ^ 2 + (1 - 2 * k) * (a * w * (d ^ 2 + e ^ 2))) *
+          (k * (1 + 1) + (1 - 2 * k) * (w * 1 * 1)) =
+        ((1 - 2 * k) * w * (1 - a)) * (k * (d - e) ^ 2) := by ring
+    have hn : 0 ≤ ((1 - 2 * k) * w * (1 - a)) * (k * (d - e) ^ 2) :=
+      mul_nonneg (mul_nonneg (mul_nonneg j0 hw.le) (sub_nonneg.2 ha1))
+        (mul_nonneg hk0 (sq_nonneg (d - e)))
+    linarith
+  linarith
+
 end
 
 end Unification.EncounterLoop
