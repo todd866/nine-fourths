@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,037 files**, **35,399 theorems and lemmas**, **756,498 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,049 files**, **35,769 theorems and lemmas**, **761,801 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 820 files, 31,240 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 832 files, 31,610 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (820 files, 31,240 theorems/lemmas, 661,835 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (832 files, 31,610 theorems/lemmas, 667,126 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -89,6 +89,17 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Anthro/Regression.lean`](../lean/mathlib/Unification/Anthro/Regression.lean) (13 theorems) — Weighted Two-Predictor Least-Squares Regression — General finite-sample weighted least-squares regression of a response `f : ι → ℝ` on two predictors `x₁, x₂ : ι → ℝ` with an intercept, over a finite set...
 - [`AreaCollision.lean`](../lean/mathlib/Unification/AreaCollision.lean) (3 theorems) — Collisions at the area budget — Reading. Gravity's area budget forces collisions at large scale. The fibres of the record map are the collision classes that form the code the region can hold.
 - [`AreaFromCut.lean`](../lean/mathlib/Unification/AreaFromCut.lean) (22 theorems) — From crossing bonds to cell erasures — A cut exposes one index per crossing link. We work with the two contracted halves of the network, so internal links only affect their matrix entries.
+- [`ArrayBoundary.lean`](../lean/mathlib/Unification/ArrayBoundary.lean) (73 theorems) — Conventions meeting across a wire — Two groups of arrays can use different kick tables and meet through one wiring. A difference that only renames cell values leaves recoverable readings unchanged.
+- [`ArrayCausal.lean`](../lean/mathlib/Unification/ArrayCausal.lean) (32 theorems) — Arrival records from a wired law — An event at count n receives the state after n rounds of routing and, if another arrival is available, pulses that state locally. A terminal event only receives.
+- [`ArrayCompete.lean`](../lean/mathlib/Unification/ArrayCompete.lean) (47 theorems) — Proposals and records after one loss — The two-cell binary arrays, the law `pair`, the rule accepting just cyclic proposals and the choice of payoff are inputs.
+- [`ArrayCopy.lean`](../lean/mathlib/Unification/ArrayCopy.lean) (11 theorems) — Copying an array or its record — Counting gives a minimum array size for distinguishing all histories.
+- [`ArrayCouple.lean`](../lean/mathlib/Unification/ArrayCouple.lean) (37 theorems) — Records and kick tables across arrays — The newest round is at index zero. Wiring sends source positions to destinations.
+- [`ArrayExchange.lean`](../lean/mathlib/Unification/ArrayExchange.lean) (19 theorems) — History capacity under exchange — Each arrival acts at one coordinate before a fixed permutation of the array. Rotation brings a fresh part to the port until the first circuit is complete.
+- [`ArrayKernel.lean`](../lean/mathlib/Unification/ArrayKernel.lean) (6 theorems) — Blank surviving words — The cells after a burst are parities of the first arrivals, so two bursts collide exactly when their difference is a change the surviving arrays cannot see.
+- [`ArrayOrigin.lean`](../lean/mathlib/Unification/ArrayOrigin.lean) (18 theorems) — Histories held between parts and read at ports — An array can hold more histories than any coordinate can distinguish. At overflow a lossy packing covers the interior.
+- [`ArrayPersist.lean`](../lean/mathlib/Unification/ArrayPersist.lean) (39 theorems) — A joint record across one external reset — Index zero is the newest round. In the binary examples the first round carries one bit per array, then `s` quiet rounds precede the reset and `u` rounds follow it.
+- [`ArrayRingLoss.lean`](../lean/mathlib/Unification/ArrayRingLoss.lean) (40 theorems) — One loss in a ring of three arrays — The law and wiring of this ring of three binary two-cell arrays are inputs. One informative round precedes `s` quiet rounds and a reset.
+- [`ArraySteer.lean`](../lean/mathlib/Unification/ArraySteer.lean) (20 theorems) — Reading and steering a reversible array — A reading determines the next kick table. Distinct kinds can give the same kick.
 - [`BathLeak.lean`](../lean/mathlib/Unification/BathLeak.lean) (35 theorems) — BathLeak: a shadow coupled to a large bath loses energy at a rate set by coupling, not friction — The whole is infinite-dimensional; what we observe is a finite shadow.
 - [`BitFromIt/CertificationVsDigestion.lean`](../lean/mathlib/Unification/BitFromIt/CertificationVsDigestion.lean) (12 theorems) — Target 3: Certification versus Digestion — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
 - [`BitFromIt/CouplingSpace.lean`](../lean/mathlib/Unification/BitFromIt/CouplingSpace.lean) (53 theorems) — Coupling Without a Grid Creates the State Space (T1–T4) — Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*.
@@ -238,6 +249,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
 - [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
 - [`EffectiveDimensionOrbits.lean`](../lean/mathlib/Unification/EffectiveDimensionOrbits.lean) (54 theorems) — Scale-Dependent Effective Dimension and Circular-Orbit Stability — **THESIS.** Whether a gravitating object can hold a stable orbit depends on the effective dimension at its scale, not on the dimension of the...
+- [`EncounterLoop.lean`](../lean/mathlib/Unification/EncounterLoop.lean) (28 theorems) — A bit kept by its own use — One address holds one bit, read as an action: keep the present surroundings (`true`) or redraw them (`false`).
 - [`Engine/GameChoice.lean`](../lean/mathlib/Unification/Engine/GameChoice.lean) (14 theorems) — Choice of game, exit-bounded extraction, enclosure, and seasonal switching — Motivated by the author's thesis on game-choice and by David Wengrow and David Graeber (2015), "Farewell to the 'childhood of man'...
 - [`Engine/Performativity.lean`](../lean/mathlib/Unification/Engine/Performativity.lean) (20 theorems) — Camera vs. engine: performativity, equilibrium selection, and identification failure — Donald MacKenzie (2006), *An Engine, Not a Camera*, MIT Press (DOI `10.7551/mitpress/9780262134606.001.0001`); Donald...
 - [`Engine/PublicPrediction.lean`](../lean/mathlib/Unification/Engine/PublicPrediction.lean) (12 theorems) — Public prediction under individual reaction — Grunberg and Modigliani (1954), "The Predictability of Social Events," *Journal of Political Economy* **62**(6), 465–478 (DOI `10.1086/257604`), and Herbert A.
@@ -924,7 +936,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,047 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,059 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
