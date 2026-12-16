@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,024 files**, **34,990 theorems and lemmas**, **749,465 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,031 files**, **35,217 theorems and lemmas**, **753,446 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 807 files, 30,831 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 814 files, 31,058 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (807 files, 30,831 theorems/lemmas, 654,814 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (814 files, 31,058 theorems/lemmas, 658,788 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -209,6 +209,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
 - [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (24 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...
+- [`CutAveragedRank.lean`](../lean/mathlib/Unification/CutAveragedRank.lean) (16 theorems) — Cut-averaged matrix rank on a line and tripod price bookkeeping — **THESIS:** Prices are cut-averaged ranks: the cost of shared structure is how much information crosses a cut, averaged over cuts.
 - [`CutProject.lean`](../lean/mathlib/Unification/CutProject.lean) (40 theorems) — Cut-and-project model sets and Sturmian mechanical words — An aperiodic but perfectly ordered one-dimensional binary sequence — a mechanical (Sturmian) word of irrational slope `α ∈ (0, 1)` — is the exact...
 - [`CutTower.lean`](../lean/mathlib/Unification/CutTower.lean) (9 theorems) — Cut tower — The tower preserves an entry when all labels agree and zeros it otherwise. If any cut separates two indices, `g ∘ cutTower bs` has no left inverse for any `g`.
 - [`CycleClock.lean`](../lean/mathlib/Unification/CycleClock.lean) (9 theorems) — Cycle clock — An orbit of a finite self-map eventually reaches a periodic point, possibly a fixed point. The tick count counts visits to the first point on that cycle.
@@ -231,6 +232,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DepositedFeedback/Transport.lean`](../lean/mathlib/Unification/DepositedFeedback/Transport.lean) (16 theorems) — A scalar deposit feeding back into transported interior activity — The scalar `Directional.Field.x` records the inner product of the two vector activities.
 - [`DepositedFeedback.lean`](../lean/mathlib/Unification/DepositedFeedback.lean) (1 theorem) — A scalar produced by an organised donor supports an independently phased recipient. The recipient supplies its own initial activity and rotation law.
 - [`Dequantization.lean`](../lean/mathlib/Unification/Dequantization.lean) (67 theorems) — Real log-sum-exp limits and conditional packing bounds — For nonempty inner dimension, real log-sum-exp matrix products converge entrywise to max-plus products as `T → 0+`.
+- [`DescentCodeCost.lean`](../lean/mathlib/Unification/DescentCodeCost.lean) (27 theorems) — Descent and the cost of a code — Five results on finite state spaces, all for the relative entropy `klDiv p q = ∑ p log (p / q)` of `FeedbackBound`.
 - [`DimensionEstimateLimit.lean`](../lean/mathlib/Unification/DimensionEstimateLimit.lean) (6 theorems) — The Eckmann–Ruelle limit on a finite sample — Eckmann and Ruelle (1992) observed that a dimension estimated from `N` points by a log-log slope cannot exceed about `2 log₁₀ N`.
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
 - [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
@@ -273,6 +275,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Landauer.lean`](../lean/mathlib/Unification/Landauer.lean) (43 theorems) — Landauer's Principle from the Second Law of Thermodynamics — This module derives Landauer's bound `Q ≥ k_B T ln 2` per erased or registered bit from a single physical principle — the Second Law of...
 - [`LatticeGauge2D.lean`](../lean/mathlib/Unification/LatticeGauge2D.lean) (32 theorems) — Exact 2D area law — On a finite rectangular lattice with free boundary and cyclic gauge group ℤ/Nℤ of order N ≥ 1, a rectangular Wilson loop of charge `r` and area `A` has Gibbs expectation `c_r(β)^A`.
 - [`LatticeLinking.lean`](../lean/mathlib/Unification/LatticeLinking.lean) (32 theorems) — Winding and linking in a finite cubic box — Signed phase winding around a primal loop equals the intersection of the loop with any dual surface spanning the defect.
+- [`LedgerFromRecords.lean`](../lean/mathlib/Unification/LedgerFromRecords.lean) (41 theorems) — The horizon ledger from records — `Unification.MeasuredSpacetime` proves that the canonical registration ledger balancing at every point and null direction is equivalent to the field equation...
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
 - [`LedgerRateBalance.lean`](../lean/mathlib/Unification/LedgerRateBalance.lean) (1 theorem) — Agreement of the ledger and rate-balance cutoffs — The transfer and reset rates agree at the ledger's resolving wavenumber. Uniqueness of the positive rate-balance cutoff identifies it with that wavenumber.
 - [`LockClosure.lean`](../lean/mathlib/Unification/LockClosure.lean) (40 theorems) — Lock closure: the origin as a fixed point — **MODEL**. Lock sets select molecular repertoires, and those repertoires maintain lock sets.
@@ -293,7 +296,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`MeasuredSpacetime.lean`](../lean/mathlib/Unification/MeasuredSpacetime.lean) (31 theorems) — Thermodynamics of measurement — Jacobson (1995) calls the local-Rindler argument the thermodynamics of spacetime.
 - [`MeasurementAsErasure.lean`](../lean/mathlib/Unification/MeasurementAsErasure.lean) (99 theorems) — Measurement as Erasure (Finite-Dimensional Block-Diagonalisation Cut) — Formalizes finite-dimensional quantum measurement as block-diagonalisation erasure at a cut...
 - [`MeasurementCentre.lean`](../lean/mathlib/Unification/MeasurementCentre.lean) (78 theorems) — What measurement is, as matrix math — Reading (Ian Todd, 4 Dec 2026: "Which tells you something about what measurement *is* in terms of high and variably dimensional matrix math").
+- [`MechanismBudgets.lean`](../lean/mathlib/Unification/MechanismBudgets.lean) (25 theorems) — What a measured cycle can pay for — Bounds on what a kinetic cycle's measured current and affinity can pay for.
 - [`MeshBridge.lean`](../lean/mathlib/Unification/MeshBridge.lean) (71 theorems) — 3-Space Mesh Packing Law and the Kolmogorov Turbulence Bridge — This module connects Quentin F.
+- [`MetabolicDimension.lean`](../lean/mathlib/Unification/MetabolicDimension.lean) (38 theorems) — Metabolic Rate Bounds Represented Dimension — One Landauer is `k_B T ln 2` of heat: the least heat delivered to a bath at temperature `T` when one unpredictable bit is written and reset.
 - [`Metatime.lean`](../lean/mathlib/Unification/Metatime.lean) (24 theorems) — Change and Intrinsic Arrow Upstream of Records (Metatime) — A completed write has an integer index. The real argument of a trajectory labels its states before any writes are counted.
 - [`MetatimeBlowup.lean`](../lean/mathlib/Unification/MetatimeBlowup.lean) (38 theorems) — an infinite dimensional system doesn't blow up, it just stops registering measurable change in its 3d shadow.
 - [`MetatimeClock.lean`](../lean/mathlib/Unification/MetatimeClock.lean) (40 theorems) — an infinite dimensional system doesn't blow up, it just stops registering measurable change in its 3d shadow.
@@ -695,6 +700,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`QuantumClassical/SpectralTensor.lean`](../lean/mathlib/Unification/QuantumClassical/SpectralTensor.lean) (13 theorems) — Spectral evaluation on three-tensors — Adapted from OpenAI's `lean/OAI/LinearAlgebra/SpectralBooks/{Tensor,SpectralPoint}.lean` and...
 - [`QuantumClassical.lean`](../lean/mathlib/Unification/QuantumClassical.lean) (49 theorems) — Quantum vs Classical Laws: Border Rank, Cut Size, and the Triangle Dichotomy — Formalization of Assignment A (`QuantumClassical.lean`) for the unification library, building on `Whole.CutsVsWhole`...
 - [`QuantumClassicalCrossover.lean`](../lean/mathlib/Unification/QuantumClassicalCrossover.lean) (11 theorems) — Quantum–classical crossover: record capacity and pinning cost — An equal-resolution record with `d` axes and `m` values on each axis has room for `m ^ d` distinguishable entries.
+- [`RateDimension.lean`](../lean/mathlib/Unification/RateDimension.lean) (48 theorems) — Rate–dimension trade-off, representable width, and configuration alignment counts — This module establishes the quantitative trade-off between commit rate and represented dimension under a fixed power budget...
 - [`ReceiverOnset/Asynchronous.lean`](../lean/mathlib/Unification/ReceiverOnset/Asynchronous.lean) (14 theorems) — Local updates with different event orders
 - [`ReceiverOnset/Controls.lean`](../lean/mathlib/Unification/ReceiverOnset/Controls.lean) (14 theorems) — Formation, retention and matched probe histories
 - [`ReceiverOnset/Directional.lean`](../lean/mathlib/Unification/ReceiverOnset/Directional.lean) (16 theorems) — Formation and inheritance of a directionally selective receiver
@@ -754,6 +760,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`S3Model/Quaternions.lean`](../lean/mathlib/Unification/S3Model/Quaternions.lean) (64 theorems) — Quaternion frame on `S³` — Stage 0 of `turbulence-ninefourths/docs/S3_MODEL_PLAN.md`.
 - [`Saturation.lean`](../lean/mathlib/Unification/Saturation.lean) (59 theorems) — Bandwidth Saturation, Apparent Irrationality, Condensation, and Costly Display — When upstream load `N` must pass through `m` capacity-limited channels (total capacity `C`) together with one unbounded overflow...
 - [`Scale.lean`](../lean/mathlib/Unification/Scale.lean) (11 theorems) — Resolved scales and nested clocks — This models the frequency hierarchy proposed by Hameroff, Bandyopadhyay and Lauretta (2026, DOI 10.53765/20512201.33.1.211). Empirical tests of Orch OR are outside its scope.
+- [`SectorJoin.lean`](../lean/mathlib/Unification/SectorJoin.lean) (32 theorems) — Dependence visible only in the full family — Conditioning independent sectors on the sum of their uniform r-bit readouts preserves every proper marginal and reduces the joint entropy by r log 2.
 - [`SelectionGradient.lean`](../lean/mathlib/Unification/SelectionGradient.lean) (26 theorems) — Selection as a gradient step and circulation without a potential — A code pays a fixed formation cost once and saves a positive amount per use, so reuse recovers the upfront cost strictly above a finite...
 - [`SelfPrediction.lean`](../lean/mathlib/Unification/SelfPrediction.lean) (10 theorems) — Self-prediction: the diagonal, the unbounded horizon, and the scale — **THESIS**. A mind can be viewed as a torus of many tuned clocks that loops back on itself.
 - [`ShadowClosure.lean`](../lean/mathlib/Unification/ShadowClosure.lean) (14 theorems) — Shadow closure — A linear readout predicts its next value exactly when its unseen differences stay unseen. Finite histories stabilize by the dimension of a finite-dimensional state space.
@@ -911,7 +918,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,035 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,042 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
