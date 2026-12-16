@@ -191,6 +191,7 @@ Several modules in `lean/mathlib` already engage with the algebraic and geometri
 
 1. **External $\omega = 9/4$ input (`Unification/Registration.lean`, `Unification/RootNineFourths.lean`, `Unification/OmegaUpper.lean`, `Whole/RecordMatch.lean`, `docs/SIGNIFICANCE.md`):**
    - `Registration.WholeProductScaling` and `RootNineFourths.ExternalOmegaNineFourths` take the **lower bound** $\operatorname{separatedRank} \ge c n^{9/4}$ as an explicit external hypothesis (which OpenAI's **Theorem 1.1 / Corollary 1.2** claims to supply over every field, while **Proposition 2.3** supplies the finite-field core).
+   - The main library now constructs `RootNineFourths.ExternalOmegaNineFourths` with no hypothesis (`omegaNineFourths` in [`Unification.OmegaNetworks.Closed`](../lean/mathlib/Unification/OmegaNetworks/Closed.lean)); consumers that take it as a parameter can be instantiated there.
    - `Unification/OmegaUpper.lean` proves the matching **upper bound** $\omega \le 9/4$ unconditionally in characteristic $0$ via Rafael Pass's `arXiv:2610.28627`, whereas OpenAI's **Section 11.3 (U10)** re-proves $\omega_F \le 9/4$ over every field directly from **Proposition 8.1**.
    - **What is NOT connected:** Nothing in `nine-fourths`' thermodynamic/fluid/spacetime bridges depends on Theorem 2.2 (Element Distinctness) or on Parts II–IV (free-fermion sphere concentration and conditional sorting). Those live strictly on the complexity-theoretic lower-bound side.
 
