@@ -437,3 +437,4 @@ import Unification.AreaFromCut
 import Unification.RateDimension
 import Unification.ForwardHorizon
 import Unification.SectorJoin
+import Unification.ArrayRingLoss
