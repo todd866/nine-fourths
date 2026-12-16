@@ -5,6 +5,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.InformationTheory.KullbackLeibler.KLFun
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Tactic
+import Unification.Quantum.PartialTrace
 import Unification.RecordRequiresErasure
 
 /-!
@@ -449,15 +450,27 @@ theorem center_of_blockDiagonal_iff (blk : ι → β) (Z : Matrix ι ι ℂ) :
 
 /-! ### Partial-Trace Realisation (One Ontological Universe: No Separate Classical World) -/
 
+-- Expand the canonical definition once so `simp only [partialTraceRight]` and
+-- `simp only [partialTraceLeft]` still expose the matrix sums.
 /-- Partial trace over the right factor `B` of a bipartite matrix on `A × B`. -/
 def partialTraceRight {A B : Type*} [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix A A ℂ :=
-  Matrix.of fun i₁ i₂ => ∑ j : B, ρ (i₁, j) (i₂, j)
+  delta% Quantum.partialTraceRight ρ
+
+/-- Tracing out `B` gives the canonical marginal on `A`. -/
+theorem partialTraceRight_eq_quantum {A B : Type*} [Fintype B]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceRight ρ = Quantum.partialTraceRight ρ := rfl
 
 /-- Partial trace over the left factor `A` of a bipartite matrix on `A × B`. -/
 def partialTraceLeft {A B : Type*} [Fintype A]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix B B ℂ :=
-  Matrix.of fun j₁ j₂ => ∑ i : A, ρ (i, j₁) (i, j₂)
+  delta% Quantum.partialTraceLeft ρ
+
+/-- Tracing out `A` gives the canonical marginal on `B`. -/
+theorem partialTraceLeft_eq_quantum {A B : Type*} [Fintype A]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceLeft ρ = Quantum.partialTraceLeft ρ := rfl
 
 /-- Controlled pointer swap `(i, b) ↦ (i, swap b₀ (blk i) b)` on the joint system–pointer basis
 `ι × β`. It is a bijection (in fact an involution), requiring no group structure on `β`. -/
@@ -859,21 +872,21 @@ theorem offBlockNormSq_pos_iff (blk : ι → β) (ρ : Matrix ι ι ℂ) :
 
 /-! ### Part 2A: Purity and Rényi-2 Entropy (Pythagorean Identity) -/
 
-/-- Purity `γ(ρ) = Re Tr(ρ²)` of a complex matrix. -/
+/-- Purity `γ(ρ) = Re Tr(ρᴴ ρ)` of a complex matrix (equal to `Re Tr(ρ²)` for Hermitian
+matrices). -/
 def purity (ρ : Matrix ι ι ℂ) : ℝ :=
-  ((ρ * ρ).trace).re
+  delta% Quantum.purity ρ
+
+omit [DecidableEq ι] in
+/-- `MeasurementAsErasure.purity` coincides definitionally with `Quantum.purity`. -/
+theorem purity_eq_quantum (ρ : Matrix ι ι ℂ) :
+    purity ρ = Quantum.purity ρ := rfl
 
 omit [DecidableEq ι] in
 /-- For any Hermitian matrix `ρ`, `Tr(ρ²) = ∑_{i,j} ‖ρ i j‖²`. -/
-theorem purity_eq_sum_norm_sq {ρ : Matrix ι ι ℂ} (hH : ρ.IsHermitian) :
-    purity ρ = ∑ i : ι, ∑ j : ι, ‖ρ i j‖ ^ 2 := by
-  unfold purity
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  have hji : ρ j i = star (ρ i j) := by
-    have h := congrFun (congrFun hH.eq j) i
-    simpa [conjTranspose_apply] using h.symm
-  rw [hji, Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+theorem purity_eq_sum_norm_sq {ρ : Matrix ι ι ℂ} (_hH : ρ.IsHermitian) :
+    purity ρ = ∑ i : ι, ∑ j : ι, ‖ρ i j‖ ^ 2 :=
+  Quantum.purity_eq_sum_norm_sq ρ
 
 /-- Purity of the off-block residual equals `offBlockNormSq`. -/
 theorem purity_offBlock_eq_normSq (blk : ι → β) {ρ : Matrix ι ι ℂ} (hH : ρ.IsHermitian) :
@@ -1479,16 +1492,18 @@ variable {ι β M : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [Decidable
   [Fintype M] [DecidableEq M]
 
 /-- Shannon entropy of a finite distribution measured in **bits**: `H₂(p) = H(p) / ln 2`. -/
-def shannonEntropyBits {α : Type*} [Fintype α] (p : Landauer.ProbDist α) : ℝ :=
-  Landauer.shannonEntropy p / Real.log 2
+abbrev shannonEntropyBits {α : Type*} [Fintype α] (p : Landauer.ProbDist α) : ℝ :=
+  delta% Landauer.shannonEntropyBits p
+
+/-- `shannonEntropyBits p` equals the entropy in bits defined in `Landauer`. -/
+theorem shannonEntropyBits_eq_landauer {α : Type*} [Fintype α] (p : Landauer.ProbDist α) :
+    shannonEntropyBits p = Landauer.shannonEntropyBits p := rfl
 
 /-- Bit-to-nat identity: `k_B T ln 2 · H₂(p) = k_B T · H(p)`. -/
 theorem landauer_mul_shannonEntropyBits {α : Type*} [Fintype α]
     (bath : Landauer.ThermalBath) (p : Landauer.ProbDist α) :
     bath.kT * Real.log 2 * shannonEntropyBits p = bath.kT * Landauer.shannonEntropy p := by
-  have hlogNe : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
-  unfold shannonEntropyBits
-  field_simp [hlogNe]
+  exact Landauer.landauer_mul_shannonEntropyBits bath p
 
 /-- The label entropy in bits never exceeds `log₂ |β|`: `H₂(p) ≤ log₂ k`. -/
 theorem shannonEntropyBits_le_logb_card {α : Type*} [Fintype α] (p : Landauer.ProbDist α) :
@@ -1996,19 +2011,11 @@ def unitaryConjDensity {ι : Type*} [Fintype ι] [DecidableEq ι]
   posSemidef := unitaryConj_posSemidef U ρ.posSemidef
   trace_eq_one := by rw [unitaryConj_trace hU, ρ.trace_eq_one]
 
-/-- Unitary conjugation preserves purity exactly (`Tr((U ρ Uᴴ)²) = Tr(ρ²)`). -/
+/-- Unitary conjugation preserves purity exactly (`γ(U ρ Uᴴ) = γ(ρ)`). -/
 theorem purity_unitaryConj {ι : Type*} [Fintype ι] [DecidableEq ι]
     {U : Matrix ι ι ℂ} (hU : Uᴴ * U = 1) (ρ : Matrix ι ι ℂ) :
-    purity (unitaryConj U ρ) = purity ρ := by
-  unfold purity unitaryConj
-  congr 1
-  calc
-    (U * ρ * Uᴴ * (U * ρ * Uᴴ)).trace
-        = (U * ρ * (Uᴴ * U) * ρ * Uᴴ).trace := by simp only [Matrix.mul_assoc]
-    _ = (U * ρ * ρ * Uᴴ).trace := by rw [hU, Matrix.mul_one]
-    _ = (Uᴴ * (U * ρ * ρ)).trace := Matrix.trace_mul_comm _ Uᴴ
-    _ = ((Uᴴ * U) * (ρ * ρ)).trace := by simp only [Matrix.mul_assoc]
-    _ = (ρ * ρ).trace := by rw [hU, Matrix.one_mul]
+    purity (unitaryConj U ρ) = purity ρ :=
+  Quantum.purity_unitary_conj_of_left_inv hU ρ
 
 /-- Unitary conjugation preserves Rényi-2 entropy exactly. -/
 theorem renyi2Entropy_unitaryConj {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -2177,6 +2184,8 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.initialJointState_posSemidef
 #print axioms Unification.MeasurementAsErasure.initialJointState_trace
 #print axioms Unification.MeasurementAsErasure.measurementDilation_apply
+#print axioms Unification.MeasurementAsErasure.partialTraceRight_eq_quantum
+#print axioms Unification.MeasurementAsErasure.partialTraceLeft_eq_quantum
 #print axioms Unification.MeasurementAsErasure.partialTraceRight_measurementDilation
 #print axioms Unification.MeasurementAsErasure.partialTraceLeft_measurementDilation
 #print axioms Unification.MeasurementAsErasure.trace_blockProj_mul
@@ -2194,6 +2203,7 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.offBlockNormSq_nonneg
 #print axioms Unification.MeasurementAsErasure.offBlockNormSq_eq_zero_iff
 #print axioms Unification.MeasurementAsErasure.offBlockNormSq_pos_iff
+#print axioms Unification.MeasurementAsErasure.purity_eq_quantum
 #print axioms Unification.MeasurementAsErasure.purity_eq_sum_norm_sq
 #print axioms Unification.MeasurementAsErasure.purity_offBlock_eq_normSq
 #print axioms Unification.MeasurementAsErasure.purity_eq_pinch_add_offBlock
@@ -2212,6 +2222,7 @@ end Unification.MeasurementAsErasure
 #print axioms Unification.MeasurementAsErasure.vonNeumann_pinch_eq_iff
 #print axioms Unification.MeasurementAsErasure.vonNeumann_pinch_gt_iff
 #print axioms Unification.MeasurementAsErasure.erasure_content_of_pinching
+#print axioms Unification.MeasurementAsErasure.shannonEntropyBits_eq_landauer
 #print axioms Unification.MeasurementAsErasure.landauer_mul_shannonEntropyBits
 #print axioms Unification.MeasurementAsErasure.shannonEntropyBits_le_logb_card
 #print axioms Unification.MeasurementAsErasure.blockRecord_average_heat_ge

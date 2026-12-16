@@ -6,9 +6,11 @@ open Unification.MeasurementAsErasure
 /-!
 # Cut tower
 
-A list of measurement cuts, folded as `pinchDensity`. The tower returns the original entry
-when all labels agree and zero otherwise. Coherence that some cut separates has no downstream
-left inverse. Every `blockDist` on the diagonal survives.
+The tower preserves an entry when all labels agree and zeros it otherwise.
+If any cut separates two indices, `g ∘ cutTower bs` has no left inverse for any `g`.
+
+The tower folds `pinchDensity` over a list of measurement cuts. Every diagonal
+`blockDist` survives.
 
 ## Status
 
@@ -214,7 +216,7 @@ theorem cutTower_injective_iff (bs : List (ι → β)) :
     rw [← h₁, ← h₂]
     exact congrArg (fun σ => σ.mat x y) hEq
 
-/-- **PROVED:** a separating cut leaves no left inverse for any downstream map. -/
+/-- **PROVED:** if a cut separates two indices, `g ∘ cutTower bs` has no left inverse for any `g`. -/
 theorem downstream_no_leftInverse (bs : List (ι → β)) {L : Type*}
     (g : DensityMatrix ι → L) {b : ι → β} (hb : b ∈ bs)
     {i j : ι} (hij : b i ≠ b j) :
