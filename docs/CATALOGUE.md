@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,034 files**, **35,250 theorems and lemmas**, **754,304 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,039 files**, **35,282 theorems and lemmas**, **754,892 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 817 files, 31,091 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 822 files, 31,123 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (817 files, 31,091 theorems/lemmas, 659,643 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (822 files, 31,123 theorems/lemmas, 660,226 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -251,6 +251,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (45 theorems) — Fibonacci convergents and joint periods of two modular clocks — At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (58 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
 - [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit in finite systems — Nonzero flat systems have rank one. A finite reading cannot increase rank, and a flat reading need not imply a flat system.
+- [`FoldEntrain.lean`](../lean/mathlib/Unification/FoldEntrain.lean) (9 theorems) — A structural match describes motion on the synchronized graph. It does not put an arbitrary receiver on that graph.
+- [`FoldTask.lean`](../lean/mathlib/Unification/FoldTask.lean) (4 theorems) — A disturbance is revealed after a population has been recruited. What must it be able to do, across all possible disturbances? An action can be acceptable in several situations.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (65 theorems) — Forced recurrence — For fixed `0 < ε < 1`, cube volume shrinks as `ε ^ d`. Assuming the reciprocal-measure formula for that cube, the mean return time grows as `ε ^ (-d)`.
 - [`ForwardHorizon.lean`](../lean/mathlib/Unification/ForwardHorizon.lean) (34 theorems) — Forward prediction horizon from high dimension — For `N > 0` free oscillators with frequencies in `[0, F]` (`F > 0`) and any phase tolerance `η > 0`, some nonzero signed combination with coefficients in...
 - [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (21 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
@@ -306,6 +308,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`MidpointUnroll.lean`](../lean/mathlib/Unification/MidpointUnroll.lean) (104 theorems) — Fixed-Iteration Modin–Viviani Isospectral Midpoint Unrolling and Complexity Floor — Machine-checked formalization showing that every fixed-`k` Picard unrolling of the Modin–Viviani implicit isospectral...
 - [`MixingEntropy.lean`](../lean/mathlib/Unification/MixingEntropy.lean) (5 theorems) — Shannon entropy under mixing — A finite record with `n` entries has Shannon entropy at most `log n`. Uniform weights attain the bound. A doubly stochastic matrix preserves total weight and cannot lower entropy.
 - [`MixtureKraft.lean`](../lean/mathlib/Unification/MixtureKraft.lean) (27 theorems) — Mixture Erasure, Prefix-Free Kraft Coding, Infinite Shor Periods, and Loop-Trace Sharpness — This module closes four results connecting registration thermodynamics, variable-length coding, periodic residue...
+- [`ModeLock.lean`](../lean/mathlib/Unification/ModeLock.lean) (7 theorems) — Support module.
+- [`ModePersistence.lean`](../lean/mathlib/Unification/ModePersistence.lean) (6 theorems) — Retention under changing detuning — Use the phase measured from the chosen branch and the memory in its orientation. Shifting the phase by π and negating the memory preserves the two equations.
+- [`ModeRepertoire.lean`](../lean/mathlib/Unification/ModeRepertoire.lean) (6 theorems) — How many independent signed relations can a feedback budget hold? — Each relation uses the pure phase and memory law of ModeLock. A disturbance is a constant detuning chosen after the gains are allocated.
 - [`ModularTime.lean`](../lean/mathlib/Unification/ModularTime.lean) (45 theorems) — Modular time, KMS equilibrium, and the infinite-dimensional trace obstruction — In finite dimension, the Gibbs state `ρ = exp(-β H) / tr(exp(-β H))` is positive definite of unit trace, its modular flow equals...
 - [`MonogamyCHSH.lean`](../lean/mathlib/Unification/MonogamyCHSH.lean) (11 theorems) — CHSH monogamy — The quadratic bound of Toner and Verstraete (arXiv:quant-ph/0611001, Theorem 1) holds for six local Hermitian involutions and a single shared state.
 - [`Moonshine/GradedCount.lean`](../lean/mathlib/Unification/Moonshine/GradedCount.lean) (11 theorems) — A whole indexed by grade and the dimensions of its finite-dimensional cuts. The bosonic cuts use the occupation-number basis of the weighted polynomial algebra.
@@ -921,7 +926,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,045 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,050 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

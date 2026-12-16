@@ -428,3 +428,8 @@ import Unification.AreaFromCut
 import Unification.RateDimension
 import Unification.ForwardHorizon
 import Unification.SectorJoin
+import Unification.ModeLock
+import Unification.FoldEntrain
+import Unification.FoldTask
+import Unification.ModeRepertoire
+import Unification.ModePersistence
