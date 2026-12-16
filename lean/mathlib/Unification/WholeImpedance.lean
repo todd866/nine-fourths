@@ -25,53 +25,44 @@ import Unification.TripodRecord
 import Unification.WholeHyperbolic
 
 /-!
-# Lossless Whole Impedance vs. Dissipative Effective Resistance on Finite Trees
+# Lossless impedance on finite stars and pricing on tripods
 
-## Mandatory Framing: Whole → Record
+On a finite star with `k ≥ 1` arms, the DC reactance slope equals the
+effective resistance. The price axioms and the conditional comparison
+between whole and record geometries concern tripods (`k = 3`).
 
-This module addresses the objection that electrical resistance is dissipative (a record-side,
-paid, classical quantity) whereas the upstream whole does not dissipate
-(extending `Unification.ResistanceWhole` and `Unification.TripodElectrical`):
+1. **Lossless stars**
+   - With arm inductances `L_i > 0` and hub capacitance `C_O > 0`,
+     `L_eff = (∑ L_i⁻¹)⁻¹ = R_eff` and `Ω_LC = (C_O L_eff)⁻¹/² > 0`.
+   - The impedance has an admittance form for `s ≠ 0` and a partial-fraction
+     form away from `± i Ω_LC`. Its real part is positive for `Re s > 0`.
+     At nonresonant real frequencies it is purely reactive with positive
+     reactance slope. Lean's division by zero gives a value at the poles
+     with no physical interpretation. At DC, `Z_LC(0) = 0` and
+     `X'_LC(0) = Z'_LC(0) = R_eff`.
+   - For series-LC arms, resonances may coincide. Susceptance has positive
+     slope away from every arm resonance and `-ω B(ω) → R_eff⁻¹` as `ω → ∞`.
+   - The explicit voltage and current trajectories conserve energy. With
+     zero initial hub voltage and net current, any zero-sum arm currents
+     remain stationary (`lc_star_hamiltonian_conservation`).
 
-1. **Section 1 — Purely Reactive (LC) Star Networks, Foster/Cauer Forms, Brune Positive-Real
-   Theorem, and Lossless Hamiltonian Conservation:**
-   - Replace resistors `a_i > 0` by lossless inductors `L_i = a_i` coupled to a hub capacitor
-     `C_O > 0` (`ReactiveStar k`), with effective inductance `L_eff = (∑ a_i⁻¹)⁻¹ = R_eff(O, ∂S)`
-     and resonant frequency `Ω_LC = (C_O L_eff)⁻¹/²` (equal to `ResistanceWhole.walkFreq` at
-     `C_O = 1`).
-   - Proves the exact **Cauer continued-fraction form** `Z_LC(s) = (s C_O + (s L_eff)⁻¹)⁻¹`
-     (`lcImpedance_eq_cauer`), **Foster partial-fraction form** with conjugate imaginary poles
-     `± i Ω_LC` and positive residues `1 / (2 C_O)` (`lcImpedance_eq_foster_partialFraction`),
-     **Brune (1931) positive-real property** (`lcImpedance_positiveReal`), **Foster (1924)
-     reactance theorem** (`Re Z_LC(i ω) = 0`, oddness, strict positive slope `X'_LC(ω) > 0`;
-     `lcImpedance_lossless_foster`), and **DC slope identity** `X'_LC(0) = Z'_LC(0) = L_eff = R_eff`
-     while `Z_LC(0) = 0` (`lcImpedance_dc_slope_eq_effResistance`).
-   - Also formalizes a general multi-resonant series-LC star `FosterLCStar k` with strict positive
-     susceptance slope `B'(ω) > 0` and high-frequency inductive limit `R_eff⁻¹`
-     (`fosterLCStar_susceptance_slope_and_hf_limit`).
-   - Solves the lossless Kirchhoff–Faraday Hamiltonian ODEs `C_O V'_O = -∑ I_i`, `L_i I'_i = V_O`
-     explicitly, proving exact electromagnetic energy conservation `E(t) = E(0)` and stationary
-     zero-frequency persistent circulating dark loop currents `∑ I_dark = 0`
-     (`lc_star_hamiltonian_conservation`).
-
-2. **Section 2 — Coherent Quantum-Walk Resolvent, Unitary Conservation, Period-Averaged Shadow,
-   and Emergence of Resistance Only After the Cut:**
-   - Explicit resolvent `G(z) = (z I - H_A)⁻¹` of `ResistanceWhole.starWalkHam S`
-     (`starWalkResolvent_spec`), proving exact equality `i · G_OO(i s) = Z_LC(s)` (at `C_O = 1`),
-     DC resolvent slope `-G'_OO(0) = R_eff`, and hub-to-leaf Green's weights `θ*_i = R_eff / a_i`.
+2. **Quantum walk and damping**
+   - For `z ≠ 0` and `z² ≠ Ω²`, `starWalkResolvent` inverts `z I - H_A`.
+     The extended scalar hub entry satisfies `i G_OO(i s) = Z_LC(s)` at
+     unit capacitance and `-G'_OO(0) = R_eff`. For `z² ≠ Ω²`, normalized
+     hub-to-leaf weights are `R_eff / L_i` (`starWalkResolvent_spec`).
    - Proves unitary conservation (constant unit purity and constant `⟨ψ(t)|H_A²|ψ(t)⟩ = R_eff⁻¹`)
      and exact period-averaged exit probabilities `(1/T) ∫_0^T |⟨i|U(t)|O⟩|² dt = (1/2) θ*_i`
      whose conditional arm-weighted quadratic sum is `R_eff`
      (`starWalk_unitary_conservation_and_period_average`).
-   - Adds resistive cut damping `γ ≥ 0` (`dampedLCImpedance R γ s`): at `γ = 0`, dissipation vanishes
-     identically (`Re Z_0(i ω) = 0`, `Z_0(0) = 0`); for every `γ > 0`, `Re Z_γ(i ω) > 0`,
-     `Z_γ(0) = γ R_eff > 0`, and `lim_{γ → 0⁺} Z_γ(0) / γ = R_eff = Z'_0(0)`
-     (`damped_vs_lossless_emergence`).
+   - Zero damping recovers the lossless formula. For `γ > 0` the real part
+     is positive at every real frequency, `Z_γ(0) = γ R_eff`, and
+     `Re Z_γ(0) / γ → R_eff` as `γ → 0⁺` (`damped_vs_lossless_emergence`).
 
-3. **Section 3 — The `k`-Fold Interfering Whole vs. Record Collapse & Exact Status of `λ = 1`:**
-   - Proves the dark/circulating subspace has exact complex dimension `k - 1`
-     (`darkSubspace_finrank_eq`) and vanishes identically over any `ZeroSumFree` record carrier
-     (`zeroSumFree_no_dark_mode`).
+3. **Partition cuts and tripod prices**
+   - The complex dark subspace has dimension `k - 1` (`darkSubspace_finrank_eq`).
+     Separately, in a `ZeroSumFree` monoid, an unweighted finite sum can
+     vanish only if each summand vanishes (`zeroSumFree_summands_eq_zero`).
    - For any partition cut `f : Fin k → B`, proves the exact pinched arm-weighted purity formula
      `Re Tr(A (pinch_f ρ_b)²) = λ(S, f) · R_eff` with `1 ≤ λ(S, f) ≤ k`,
      `λ(S, f) = 1 ↔ Function.Injective f` (complete arm-resolving classical cut),
@@ -80,31 +71,32 @@ paid, classical quantity) whereas the upstream whole does not dissipate
      the uniform tripod (`partial_cut_countermodel`).
    - For `D_λ(a) = W(a) - λ R_eff(a)` on `TripodElectrical.StarNetwork 3`, proves the sharp
      characterization `TripodPriceAxioms (dLambda λ) ↔ 0 ≤ λ ∧ λ ≤ 1`
-     (`dLambda_satisfies_tripodPriceAxioms_iff`): subtracting the unpinched coherent `k R_eff`
-     (`λ = 3`) or any `λ > 1` breaks both monotonicity and the diameter lower bound
-     (`unpinched_k_copies_violates_axioms`); every `λ ∈ [0, 1)` is an explicit off-contact
-     countermodel (`subExtremal_lambda_countermodel`); and the unique intersection `[0, 1] ∩ [1, 3]`
-     is `{1}` (`lambda_one_unique_intersection`).
+     (`dLambda_satisfies_tripodPriceAxioms_iff`). Every `λ > 1`, including
+     `λ = 3`, violates the diameter bound on a suitable tripod. Every
+     `λ ∈ [0, 1)` is an off-contact counterexample to uniqueness. The admissible
+     interval intersects the tripod cut range `[1, 3]` only at `1`.
 
-4. **Section 4 — Consistency with `TripodElectrical` and Predictions Off Contact:**
-   - Dynamic Laplace inductance `L_dyn(a; σ) = Z_LC(σ)/σ = R_eff / (1 + σ² C_O R_eff)` equals
-     `ResistanceWhole.starPosteriorVar` at prior variance `(σ² C_O)⁻¹`, hits contact at `σ = 0`,
-     gives strictly positive defect `0 < Δ < R_eff` for `σ > 0`, tends to flat `W` as `σ → ∞`, and
-     breaks `1`-homogeneity at fixed `σ > 0` (`reactive_contact_and_off_contact`,
-     `reactiveFixedFreq_breaks_homogeneity`).
-   - Dimensionless detuning `σ = α Ω_LC` (`α ≥ 0`) maps bijectively onto `D_{1/(1+α²)}`, satisfying
-     all `TripodPriceAxioms` with contact iff `α = 0` (`reactiveDetunedRate_off_contact_family`).
+4. **Contact and detuning**
+   - For `σ > 0`, `L_dyn = Re Z_LC(σ) / σ` equals the posterior variance
+     at prior variance `(σ² C_O)⁻¹`. Its continuous extension has value
+     `R_eff` at zero. The rate `W - L_dyn` has contact at zero and defect
+     strictly between zero and `R_eff` for `σ > 0`. As `σ → ∞`,
+     `L_dyn → 0` and `reactiveRate → W`. At fixed `σ > 0`, the rate fails
+     degree-one homogeneity (`reactiveFixedFreq_breaks_homogeneity`).
+   - With `σ = α Ω_LC`, the tripod price has coefficient `λ = 1/(1+α²)`.
+     Finite `α ≥ 0` spans `(0, 1]`, excluding the admissible endpoint zero.
+     `reactiveDetunedRate_off_contact_family` proves the formula and
+     admissibility for real `α`, and tests contact on `unitTripod` only.
    - Real-frequency dispersion `X_LC(ω)/ω` exceeds `R_eff` below resonance `0 < ω < Ω_LC` and flips
      sign above resonance `ω > Ω_LC` (`reactive_realFreq_dispersion_and_signFlip`), while remaining
      fully consistent with all four obstructions of `TripodElectrical`
      (`reactive_consistent_with_tripodElectrical_obstructions`).
 
-5. **Section 5 — Discharge:**
-   - States the pure RLC quality-factor trade-off: at fixed lossless star geometry, raising
-     resistive cut damping `γ > 0` strictly lowers `Q = Ω_LC / γ` and strictly raises the DC
+5. **Damping trade-off and conditional tripod pricing**
+   - For a fixed star with `k ≥ 1`, raising resistive cut damping `γ > 0` strictly lowers `Q = Ω_LC / γ` and strictly raises the DC
      resistance `Re Z_γ(0) = γ R_eff` (`rlcQualityFactor_strictAnti_damping`).
-   - Conditionally discharges `WholeHyperbolic.ResistanceAdjustedTreePrice` and
-     `TripodRecord.WholeBranchingSpectralBridge` from the lossless DC reactance slope
+   - On tripods the DC slope premise supplies `WholeHyperbolic.ResistanceAdjustedTreePrice`
+     and hence `TripodRecord.WholeBranchingSpectralBridge`
      (`ReactiveDCSlopePrice`, `reactiveDCSlope_discharges_whole_vs_record_separation`).
 
 All theorems are kernel-checked and depend only on the standard three Lean axioms
@@ -167,7 +159,7 @@ theorem effInductance_pos {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
     0 < R.effInductance :=
   R.toWeightedStar.effResistance_pos hk
 
-/-- Natural lossless oscillation frequency of the LC star:
+/-- Natural oscillation frequency, positive for `k ≥ 1`, given by
 `Ω_LC(R) = (C_O · L_eff(R))⁻¹/² = (C_O · R_eff(O, ∂S))⁻¹/²`. -/
 def lcFreq {k : ℕ} (R : ReactiveStar k) : ℝ :=
   Real.sqrt (R.hubCap * R.effInductance)⁻¹
@@ -201,7 +193,7 @@ def lcReactance {k : ℕ} (R : ReactiveStar k) (ω : ℝ) : ℝ :=
   ω * R.effInductance / (1 - ω ^ 2 * (R.effInductance * R.hubCap))
 
 /-- **Cauer continued-fraction / admittance-inverse identity:**
-for every `s ≠ 0` away from the resonant poles (`1 + s² L_eff C_O ≠ 0`),
+for `k ≥ 1` and `s ≠ 0`, the totalized formulas satisfy
 `Z_LC(s) = (s C_O + ∑_i (s L_i)⁻¹)⁻¹ = (s C_O + (s L_eff)⁻¹)⁻¹`. -/
 theorem lcImpedance_eq_cauer {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) {s : ℂ}
     (hs : s ≠ 0) :
@@ -230,7 +222,7 @@ theorem lcImpedance_eq_cauer {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) {s : 
     rw [hsum]
 
 /-- **Foster partial-fraction (pole-residue) decomposition:**
-away from the conjugate purely imaginary poles `s = ± i Ω_LC`,
+for `k ≥ 1` away from the poles `s = ± i Ω_LC`,
 `Z_LC(s) = (1 / (2 C_O)) / (s - i Ω_LC) + (1 / (2 C_O)) / (s + i Ω_LC)`,
 with strictly positive equal residues `r_± = 1 / (2 C_O) > 0`. -/
 theorem lcImpedance_eq_foster_partialFraction {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) {s : ℂ}
@@ -286,7 +278,7 @@ theorem lcImpedance_eq_foster_partialFraction {k : ℕ} (hk : 1 ≤ k) (R : Reac
             ((R.lcFreq : ℂ) ^ 2 * (R.effInductance : ℂ) * (R.hubCap : ℂ))) := by ring
     _ = s * (1 + s ^ 2 * ((R.effInductance : ℂ) * (R.hubCap : ℂ))) := by rw [hsq]; ring
 
-/-- **Brune (1931) Positive-Real Theorem for the Lossless LC Star:**
+/-- **Positive-real property for a lossless star with `k ≥ 1` arms**
 1. Reality symmetry: `Z_LC(star s) = star (Z_LC s)` for all `s ∈ ℂ`;
 2. Open right-half-plane passivity: whenever `0 < s.re`, the denominator is nonzero and
    `0 < (Z_LC s).re`. -/
@@ -338,13 +330,11 @@ theorem lcImpedance_positiveReal {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
     rw [hcauer, Complex.inv_re]
     exact div_pos hYre (Complex.normSq_pos.mpr hYne)
 
-/-- **Foster (1924) Lossless Reactance Theorem for `ReactiveStar k`:**
-1. Oddness (time-reversal / losslessness): `Z_LC(-s) = -Z_LC(s)`;
-2. Purely imaginary on the real-frequency axis: `Z_LC(i ω) = i · X_LC(ω)` and `Re Z_LC(i ω) = 0`
-   (zero dissipation at every frequency!);
-3. **Foster's Reactance Slope Theorem:** at every non-resonant frequency `ω ≠ ± Ω_LC`
-   (`1 - ω² L_eff C_O ≠ 0`), `X_LC` has derivative
-   `X'_LC(ω) = L_eff (1 + ω² L_eff C_O) / (1 - ω² L_eff C_O)² > 0`. -/
+/-- For `k ≥ 1`, the impedance is odd and satisfies
+`Z_LC(i ω) = i X_LC(ω)` with zero real part for every real `ω` in Lean.
+At the poles Lean assigns zero by totalized division. The physical reading
+of zero dissipation applies away from the poles, where
+`X'_LC(ω) = L_eff (1 + ω² L_eff C_O) / (1 - ω² L_eff C_O)² > 0`. -/
 theorem lcImpedance_lossless_foster {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
     (∀ s : ℂ, R.lcImpedance (-s) = -R.lcImpedance s) ∧
     (∀ ω : ℝ,
@@ -391,10 +381,8 @@ theorem lcImpedance_lossless_foster {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k
     have hnumpos : 0 < R.effInductance * (1 + ω ^ 2 * c) := by positivity
     exact div_pos hnumpos hden2
 
-/-- **DC Slope Identity (`R_eff` as the Lossless Zero-Frequency Inductance):**
-in the lossless whole (`γ = 0`), the DC impedance itself vanishes (`Z_LC(0) = 0`, `X_LC(0) = 0`)
-and dissipation is zero (`Re Z_LC(i ω) = 0`), while the effective resistance `R_eff(O, ∂S)` is the
-exact zero-frequency reactive slope `X'_LC(0) = Z'_LC(0) = lim_{ω → 0} X_LC(ω) / ω = L_eff`. -/
+/-- For `k ≥ 1`, both impedance and reactance vanish at DC, and
+`X'_LC(0) = Z'_LC(0) = lim_{ω → 0, ω ≠ 0} X_LC(ω) / ω = R_eff`. -/
 theorem lcImpedance_dc_slope_eq_effResistance {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
     R.lcImpedance 0 = 0 ∧
     R.lcReactance 0 = 0 ∧
@@ -436,9 +424,9 @@ theorem lcImpedance_dc_slope_eq_effResistance {k : ℕ} (hk : 1 ≤ k) (R : Reac
 
 end ReactiveStar
 
-/-- General multi-resonant Foster series-LC star: each arm `i` carries a series inductor
-`L_i = arm i > 0` and capacitor `C_i = armCap i > 0`, giving `k` arm resonant poles
-`± ω_i = ± (L_i C_i)⁻¹/²` and driving-point susceptance `B(ω) = ∑ ω C_i / (1 - ω² L_i C_i)`. -/
+/-- Each series-LC arm has inductance `L_i > 0`, capacitance `C_i > 0`
+and resonances `± (L_i C_i)⁻¹/²`. Different arms may resonate at the same
+frequencies. -/
 structure FosterLCStar (k : ℕ) extends WeightedStar k where
   /-- Series arm capacitances `C_i > 0`. -/
   armCap : Fin k → ℝ
@@ -449,10 +437,9 @@ structure FosterLCStar (k : ℕ) extends WeightedStar k where
 def FosterLCStar.susceptance {k : ℕ} (F : FosterLCStar k) (ω : ℝ) : ℝ :=
   ∑ i : Fin k, ω * F.armCap i / (1 - ω ^ 2 * (F.arm i * F.armCap i))
 
-/-- **Foster's Multi-Mode Susceptance Slope & High-Frequency Inductive Limit:**
-away from the `k` arm resonant poles `1 - ω² L_i C_i = 0`, the multi-mode susceptance `B(ω)` has
-strictly positive derivative `B'(ω) > 0` (Foster's theorem across all `k` arms), and as `ω → ∞`
-the inductive envelope `-ω B(ω)` converges to `∑ L_i⁻¹ = R_eff(O, ∂S)⁻¹`. -/
+/-- For `k ≥ 1`, the susceptance has strictly positive slope wherever
+`1 - ω² L_i C_i ≠ 0` for every arm. As `ω → ∞`, the inductive envelope
+`-ω B(ω)` tends to `∑ L_i⁻¹ = R_eff⁻¹`. -/
 theorem fosterLCStar_susceptance_slope_and_hf_limit {k : ℕ} (hk : 1 ≤ k) (F : FosterLCStar k) :
     (∀ ω : ℝ, (∀ i : Fin k, 1 - ω ^ 2 * (F.arm i * F.armCap i) ≠ 0) →
       let slope := ∑ i : Fin k,
@@ -586,7 +573,9 @@ for every `k ≥ 1`, initial data `(v₀, j₀)`, and circulating dark current `
 3. **Exact electromagnetic energy conservation (zero dissipation):**
    `E(t) = (1/2) C_O v₀² + (1/2) L_eff j₀² + (1/2) ∑_i L_i (I_dark i)² = E(0)` for all `t ∈ ℝ`;
 4. **Stationary trapped dark loop modes:** when `v₀ = 0, j₀ = 0`, `V_O(t) = 0` and
-   `I_i(t) = I_dark i` for all `t`, storing constant positive magnetic energy invisible to the hub. -/
+   `I_i(t) = I_dark i` for all `t`. The energy formula gives constant nonnegative
+   magnetic energy, strictly positive exactly when the dark current is nonzero.
+   With one arm the zero-sum condition forces zero current. -/
 theorem lc_star_hamiltonian_conservation {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k)
     (v₀ j₀ : ℝ) (I_dark : Fin k → ℝ) (hdark : (∑ i : Fin k, I_dark i) = 0) :
     (∀ t : ℝ, HasDerivAt (fun τ => R.lcStarVoltage v₀ j₀ τ)
@@ -791,9 +780,9 @@ end ReactiveStarNetwork
 
 section ResolventAndCutEmergence
 
-/-- Exact resolvent (Green's function) `G(z) = (z I - H_A)⁻¹` of `ResistanceWhole.starWalkHam S`
-on `Option (Fin k)`:
-`G(z) = z⁻¹ (I - Q) + (z / (z² - Ω²)) Q + (Ω / (z² - Ω²)) X`. -/
+/-- Matrix formula `G(z) = z⁻¹ (I - Q) + (z Q + Ω X) / (z² - Ω²)`.
+For `k ≥ 1`, `starWalkResolvent_spec` proves it inverts `z I - H_A` when
+`z ≠ 0` and `z² ≠ Ω²`. The formula uses totalized division elsewhere. -/
 def starWalkResolvent {k : ℕ} (S : WeightedStar k) (z : ℂ) :
     Matrix (Option (Fin k)) (Option (Fin k)) ℂ :=
   let P_O : Matrix (Option (Fin k)) (Option (Fin k)) ℂ :=
@@ -909,13 +898,12 @@ private lemma resolvent_algebra_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Exact Resolvent–Impedance Bridge for the Coherent Quantum Walk:**
 for every `k ≥ 1` and `S : WeightedStar k`:
-1. Away from the spectrum `{0, ± Ω}`, `starWalkResolvent S z` is the exact two-sided inverse of
-   `z • 1 - starWalkHam S`;
-2. The hub-to-hub Green's function is `G_OO(z) = z / (z² - Ω²)`;
-3. **Exact LC Impedance Identity:** at unit hub capacitance `C_O = 1`, Wick-rotating `z = i s`
-   recovers the lossless LC impedance identically:
-   `i · G_OO(i s) = (ReactiveStar.ofWeightedStar S).lcImpedance s`;
-4. **DC Resolvent Derivative:** `HasDerivAt (fun z => G_OO(z)) (-R_eff(O, ∂S)) 0`;
+1. For `z ≠ 0` and `z² ≠ Ω²`, the matrix is a two-sided inverse of
+   `z • 1 - starWalkHam S`. Excluding zero is a sufficient restriction even
+   for one arm, where zero is outside the spectrum.
+2. The extended scalar hub entry is `G_OO(z) = z / (z² - Ω²)`.
+3. At unit capacitance, the totalized formulas satisfy `i G_OO(i s) = Z_LC(s)`.
+4. The DC derivative `G'_OO(0) = -R_eff` concerns this scalar extension.
 5. **Hub-to-leaf Green's weights:** for `z² ≠ Ω²`, `‖G_{i O}(z)‖² / ∑_j ‖G_{j O}(z)‖² = θ*_i`,
    so the Kirchhoff/Ohm split lives already inside the lossless resolvent. -/
 theorem starWalkResolvent_spec {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
@@ -1184,17 +1172,14 @@ def dampedLCImpedance {k : ℕ} (R : ReactiveStar k) (γ : ℝ) (s : ℂ) : ℂ 
   ((s + (γ : ℂ)) * (R.effInductance : ℂ)) /
     (1 + s * (s + (γ : ℂ)) * ((R.effInductance * R.hubCap : ℝ) : ℂ))
 
-/-- **Emergence of Effective Resistance Only After the Dissipative Cut:**
-comparing the lossless whole (`γ = 0`) against the cut-coupled network (`γ > 0`):
-1. At `γ = 0` (no cut), `Z_0(s) = Z_LC(s)`, dissipation vanishes (`Re Z_0(i ω) = 0`), and DC
-   resistance vanishes (`Z_0(0) = 0`);
-2. For every `γ > 0` (dissipative cut active), the real part on the entire real-frequency axis is
-   strictly positive (`Re Z_γ(i ω) = γ R_eff / ((1 - ω² L_eff C_O)² + (γ ω L_eff C_O)²) > 0`),
-   and the exact DC limit is `Z_γ(0) = γ R_eff(O, ∂S) > 0` (`= R_eff` at `γ = 1`);
-3. **Vanishing-cut normalized DC limit vs. lossless DC slope:**
-   `lim_{γ → 0⁺} Z_γ(0) / γ = R_eff(O, ∂S) = Z'_0(0)`, whereas `lim_{ω → 0} Z_0(i ω) = 0` —
-   showing resistance appears ONLY when `γ > 0` (the dissipative cut) turns on, while its exact
-   magnitude is fixed upstream by the lossless reactive slope `L_eff = Z'_0(0)`. -/
+/-- For `k ≥ 1`, zero damping recovers the lossless formula with zero DC
+impedance and zero real part on the imaginary axis. The physical reading
+excludes the lossless poles. For `γ > 0`, `Re Z_γ(i ω) > 0` at every real
+frequency, `Z_γ(0) = γ R_eff`, and `Re Z_γ(0) / γ → R_eff` as `γ → 0⁺`.
+
+The complex normalized limit follows from the DC identity. The separate
+limit `Z_0(i ω) → 0` as `ω → 0` follows from continuity at DC supplied by
+`lcImpedance_dc_slope_eq_effResistance`. -/
 theorem damped_vs_lossless_emergence {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
     (∀ s : ℂ, dampedLCImpedance R 0 s = R.lcImpedance s) ∧
     (∀ ω : ℝ, (dampedLCImpedance R 0 (Complex.I * (ω : ℂ))).re = 0) ∧
@@ -1325,11 +1310,10 @@ theorem darkSubspace_finrank_eq {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
   unfold darkSubspace
   omega
 
-/-- **ZeroSumFree Record Obstruction (No Dark Subspace Without Cancellation):**
-in any `ZeroSumFree` commutative additive monoid `M` (such as the record Boltzmann/tropical
-semirings in `Unification.Dequantization`), a finite sum of terms vanishes iff every term vanishes;
-hence no nonzero dark/circulating mode exists in a `ZeroSumFree` carrier. -/
-theorem zeroSumFree_no_dark_mode {M : Type*} [AddCommMonoid M] (hM : ZeroSumFree M) {k : ℕ}
+/-- In a `ZeroSumFree` additive monoid, a zero sum forces every summand
+to vanish. For weighted terms this would imply vanishing of the underlying
+inputs only with an additional assumption that each weighting reflects zero. -/
+theorem zeroSumFree_summands_eq_zero {M : Type*} [AddCommMonoid M] (hM : ZeroSumFree M) {k : ℕ}
     (v : Fin k → M) (hsum : (∑ i : Fin k, v i) = 0) :
     ∀ i : Fin k, v i = 0 := by
   intro i
@@ -1337,6 +1321,9 @@ theorem zeroSumFree_no_dark_mode {M : Type*} [AddCommMonoid M] (hM : ZeroSumFree
     rw [Finset.add_sum_erase _ _ (Finset.mem_univ i)]
     exact hsum
   exact (hM _ _ hsplit).1
+
+@[deprecated zeroSumFree_summands_eq_zero (since := "2026-12-12")]
+alias zeroSumFree_no_dark_mode := zeroSumFree_summands_eq_zero
 
 /-- Effective copy multiplier `λ(S, f)` of `R_eff(O, ∂S)` surviving under an arbitrary partition
 block-diagonalisation cut `f : Fin k → B`:
@@ -1556,8 +1543,8 @@ def dLambda (lam : ℝ) (S : StarNetwork 3) : ℝ :=
 - For `lam ∈ [0, 1]`, `D_lam(a) = W(a) - lam * R_eff(a)` satisfies every metric, convexity,
   homogeneity, and `1`-Lipschitz transport condition in `TripodElectrical.TripodPriceAxioms`;
 - For `lam < 0`, `D_lam` violates the spanning-tree ceiling `D ≤ W`;
-- For `lam > 1`, `D_lam` violates BOTH the diameter lower bound `D ≥ a_1 + a_2` AND coordinatewise
-  monotonicity (`transport`) on the asymmetric star `(ε, 1, 1)`. -/
+- For `lam > 1`, the diameter bound fails on the tripod `(ε, 1, 1)`
+  with `ε = (lam - 1) / 4`. -/
 theorem dLambda_satisfies_tripodPriceAxioms_iff (lam : ℝ) :
     TripodPriceAxioms (dLambda lam) ↔ 0 ≤ lam ∧ lam ≤ 1 := by
   constructor
@@ -1652,10 +1639,9 @@ theorem dLambda_satisfies_tripodPriceAxioms_iff (lam : ℝ) :
           have hRpos := S.effResistance_pos (by omega)
           nlinarith }
 
-/-- **Obstruction Against Subtracting the Unpinched Coherent `k R_eff` (`lam = 3` on the Tripod):**
-any `lam > 1` (including the unpinched coherent whole `lam = 3` and every coarse partial cut
-`λ(f) > 1`) violates `TripodPriceAxioms` — specifically breaking both the diameter bound and
-monotonicity. -/
+/-- Every `lam > 1`, including the unpinched tripod value `3`, fails the
+conjunction of price axioms. The characterization uses the diameter bound
+to exclude this range. -/
 theorem unpinched_k_copies_violates_axioms {lam : ℝ} (hlam : 1 < lam) :
     ¬ TripodPriceAxioms (dLambda lam) := by
   rw [dLambda_satisfies_tripodPriceAxioms_iff]
@@ -1726,12 +1712,13 @@ end KFoldAndLambdaOne
 
 section OffContactPredictions
 
-/-- Dynamic effective inductance at Euclidean / Laplace frequency `σ ≥ 0`:
-`L_dyn(R; σ) = L_eff / (1 + σ² L_eff C_O) = Z_LC(σ) / σ`. -/
+/-- Dynamic inductance `L_eff / (1 + σ² L_eff C_O)`. For `k ≥ 1` and
+`σ > 0` it equals `Re Z_LC(σ) / σ`. At zero the continuous extension gives
+`L_eff = R_eff > 0`, while the totalized quotient gives zero. -/
 def dynInductance {k : ℕ} (R : ReactiveStar k) (σ : ℝ) : ℝ :=
   R.effInductance / (1 + σ ^ 2 * (R.effInductance * R.hubCap))
 
-/-- Reactive-impedance tripod rate at Laplace frequency `σ ≥ 0`:
+/-- Reactive rate of a star at Laplace frequency `σ ≥ 0` given by
 `D_react(R; σ) = W(R) - L_dyn(R; σ)`. -/
 def reactiveRate {k : ℕ} (R : ReactiveStar k) (σ : ℝ) : ℝ :=
   R.totalWeight - dynInductance R σ
@@ -1742,7 +1729,7 @@ def reactiveDefect {k : ℕ} (R : ReactiveStar k) (σ : ℝ) : ℝ :=
   reactiveRate R σ - R.toStarNetwork.dStar
 
 /-- **Laplace Impedance & GFF Posterior Variance Equivalence:**
-for every `σ > 0`, `dynInductance R σ` equals BOTH `(lcImpedance R σ).re / σ` AND
+for `k ≥ 1` and `σ > 0`, `dynInductance R σ` equals both `(lcImpedance R σ).re / σ` and
 `ResistanceWhole.starPosteriorVar R.toWeightedStar ((σ² C_O)⁻¹)`. -/
 theorem dynInductance_eq_impedance_and_gff {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k)
     {σ : ℝ} (hσ : 0 < σ) :
@@ -1771,12 +1758,11 @@ theorem dynInductance_eq_impedance_and_gff {k : ℕ} (hk : 1 ≤ k) (R : Reactiv
     field_simp [hRpos.ne', hden'.ne', hsum.ne']
     ring
 
-/-- **Reactive Predictions at Contact (`σ = 0`) vs. Off Contact (`σ > 0`):**
+/-- For a star with `k ≥ 1`, the reactive rate satisfies the following bounds and limits.
 1. At DC (`σ = 0`): exact contact (`reactiveRate R 0 = D_*(R)`, `reactiveDefect R 0 = 0`);
 2. Off DC (`σ > 0`): strictly off contact (`0 < reactiveDefect R σ < R_eff`,
    `D_*(R) < reactiveRate R σ < W(R)`) with exact defect `σ² C_O R_eff² / (1 + σ² C_O R_eff)`;
-3. High-frequency / UV limit (`σ → ∞`): `dynInductance R σ → 0`, so `reactiveRate R σ → W(R)`
-   (Euclidean flat limit, ratio `2`). -/
+3. As `σ → ∞`, `dynInductance R σ → 0` and `reactiveRate R σ → W(R)`. -/
 theorem reactive_contact_and_off_contact {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
     reactiveRate R 0 = R.toStarNetwork.dStar ∧
     reactiveDefect R 0 = 0 ∧
@@ -1837,7 +1823,7 @@ theorem reactive_contact_and_off_contact {k : ℕ} (hk : 1 ≤ k) (R : ReactiveS
   exact ⟨h0, hd0, hoff, hlim_dyn, hlim_rate⟩
 
 /-- **Scale Breaking at Fixed Physical Frequency:**
-at any fixed physical frequency `σ > 0` and fixed hub capacitance `C_O > 0`, rescaling the arm
+for `k ≥ 1` at fixed `σ > 0` and hub capacitance `C_O > 0`, rescaling the arm
 inductances `a ↦ c · a` (`c > 1`) breaks `1`-homogeneity:
 `reactiveRate (scale c) σ > c · reactiveRate R σ`. Thus a fixed-frequency reactive response cannot
 be a homogeneous `TripodPriceAxioms` functional. -/
@@ -1880,11 +1866,13 @@ theorem reactiveFixedFreq_breaks_homogeneity {k : ℕ} (hk : 1 ≤ k) (R : React
     exact div_lt_div_of_pos_left (mul_pos hcpos hLpos) hd1 hlt_den
   linarith
 
-/-- **Dimensionless Detuning (`σ = α · Ω_LC`) Reproduces the Exact Admissible Off-Contact Family:**
-evaluating `reactiveRate` at dimensionless frequency detuning `σ = α · Ω_LC(R)` (`α ≥ 0`) gives
-`dynInductance R (α Ω_LC) = (1 / (1 + α²)) R_eff`, so the detuned tripod rate
-`D_{1/(1+α²)}(S)` satisfies ALL `TripodElectrical.TripodPriceAxioms`, achieves contact iff `α = 0`,
-lies strictly in `(D_*, W)` for `α > 0`, and tends to Euclidean-flat `W` as `α → ∞`. -/
+/-- For every real `α`, detuning a tripod by `σ = α Ω_LC` gives inductance
+`λ R_eff` and admissible price `D_λ` with `λ = 1/(1+α²)`. On `unitTripod`
+the price equals `dStar` iff `α = 0`.
+
+For finite `α ≥ 0` the formula ranges over `0 < λ ≤ 1`, leaving out `λ = 0`.
+General strict bounds `D_* < D_λ < W` for `α > 0` and convergence to `W`
+as `α → ∞` require further arguments from the formula. -/
 theorem reactiveDetunedRate_off_contact_family (α : ℝ) :
     (∀ (R : ReactiveStar 3),
       dynInductance R (α * R.lcFreq) = (1 + α ^ 2)⁻¹ * R.effInductance ∧
@@ -1924,7 +1912,7 @@ theorem reactiveDetunedRate_off_contact_family (α : ℝ) :
       norm_num
 
 /-- **Real-Frequency (`s = i ω`) Reactive Predictions Invisible to DC Resistance:**
-on the lossless oscillatory axis `Z_LC(i ω) = i X_LC(ω)`:
+for `k ≥ 1` away from resonance on the oscillatory axis,
 1. Below resonance (`0 < ω < Ω_LC`), the secant reactance `X_LC(ω) / ω` strictly EXCEEDS `R_eff`;
 2. Above resonance (`ω > Ω_LC`), `X_LC(ω) / ω < 0` flips sign from inductive to capacitive. -/
 theorem reactive_realFreq_dispersion_and_signFlip {k : ℕ} (hk : 1 ≤ k) (R : ReactiveStar k) :
@@ -2004,7 +1992,7 @@ def rlcQualityFactor {k : ℕ} (R : ReactiveStar k) (γ : ℝ) : ℝ :=
   R.lcFreq / γ
 
 /-- **RLC Quality-Factor / DC-Resistance Trade-Off:**
-at fixed lossless star geometry `R`, raising the resistive cut damping `0 < γ₁ < γ₂`
+at fixed star geometry `R` with `k ≥ 1`, raising the resistive cut damping `0 < γ₁ < γ₂`
 simultaneously:
 1. Strictly lowers the RLC quality factor `Q = Ω_LC / γ`;
 2. Strictly raises the DC resistance `(Z_{γ₁}(0)).re < (Z_{γ₂}(0)).re`. -/
@@ -2044,7 +2032,7 @@ def resistancePrice_of_reactiveDCSlope (P : ReactiveDCSlopePrice) :
   hRate S := P.hSlope S
   citation := P.citation
 
-/-- Canonical finite-tree witness of `ReactiveDCSlopePrice`. -/
+/-- Canonical tripod witness of `ReactiveDCSlopePrice`. -/
 def canonicalReactiveDCSlopePrice : ReactiveDCSlopePrice where
   toGeom S := WholeHyperbolic.weightedStarResistancePrice.toGeom S
   hd₁₂ _ := rfl
@@ -2097,7 +2085,7 @@ end Unification.WholeImpedance
 #print axioms Unification.WholeImpedance.starWalk_unitary_conservation_and_period_average
 #print axioms Unification.WholeImpedance.damped_vs_lossless_emergence
 #print axioms Unification.WholeImpedance.darkSubspace_finrank_eq
-#print axioms Unification.WholeImpedance.zeroSumFree_no_dark_mode
+#print axioms Unification.WholeImpedance.zeroSumFree_summands_eq_zero
 #print axioms Unification.WholeImpedance.partition_pinch_weighted_purity
 #print axioms Unification.WholeImpedance.partial_cut_countermodel
 #print axioms Unification.WholeImpedance.dLambda_satisfies_tripodPriceAxioms_iff

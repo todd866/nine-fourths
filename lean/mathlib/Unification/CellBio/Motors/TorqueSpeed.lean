@@ -27,15 +27,15 @@ Inverting `ω(τ) = δ / t_step(τ)` yields the exact closed-form torque–speed
 
   τ(ω) = τ_stall - (γ · ω_c · ω) / (ω_c - ω),       ω_c = δ · k_c,
 
-on `0 ≤ ω ≤ ω_max`, where `ω_max = ω_c · τ_stall / (τ_stall + γ · ω_c)` is the zero-torque
-maximum speed (cf. Chen & Berg 2000, *Biophys. J.* 78:1036–1041; Berg 2003, *Annu. Rev.
-Biochem.* 72:19–54).
+on `0 < ω ≤ ω_max`, where `ω_max = ω_c · τ_stall / (τ_stall + γ · ω_c)` is the zero-torque
+maximum speed. At `ω = 0`, the formula gives stall torque separately. Lean defines division
+by zero to give zero, so `speed (torque 0) = speed stallTorque = ω_c > 0`.
 
 ## Main results (`PROVED` in this stator-cycle model)
 
 1. **Exact step-time inversion (`speed_torque_inverse`, `torque_speed_inverse`):**
-   `speed(torque(ω)) = ω` on `[0, ω_max]` and `torque(speed(τ)) = τ` on `[0, τ_stall)`.
-2. **Boundary limits (`torque_zero`, `torque_at_maxSpeed`, `maxSpeed_lt_kineticCeiling`):**
+   `speed(torque(ω)) = ω` on `(0, ω_max]` and `torque(speed(τ)) = τ` for every `τ < τ_stall`.
+2. **Boundary values (`torque_zero`, `torque_at_maxSpeed`, `maxSpeed_lt_kineticCeiling`):**
    - At zero speed (`ω = 0`), torque equals the thermodynamic bound `τ_stall = Δμ / δ`,
      independent of the kinetic rate `k_c`.
    - At zero torque, speed is `ω_max = ω_c · τ_stall / (τ_stall + γ · ω_c) < ω_c`, bounded
@@ -46,12 +46,11 @@ Biochem.* 72:19–54).
      on `[0, ω_max]` (concave downward).
    - Define the closed-form knee speed
        `ω_knee = ω_c · (1 - √(γ · ω_c / (τ_stall + γ · ω_c)))`.
-     Then `ω_max / 2 < ω_knee < ω_max`, and the slope magnitude `|dτ/dω|` crosses the mean
-     secant slope `τ_stall / ω_max` **uniquely at `ω = ω_knee`**:
-     - **Low-speed plateau regime (`0 ≤ ω < ω_knee`):** `|dτ/dω| < τ_stall / ω_max` (torque
-       stays close to the thermodynamic stall plateau).
-     - **High-speed kinetic-fall regime (`ω_knee < ω ≤ ω_max`):** `|dτ/dω| > τ_stall / ω_max`
-       (torque drops sharply toward zero as speed approaches the kinetic limit).
+     Then `ω_max / 2 < ω_knee < ω_max`. The slope magnitude equals the secant magnitude
+     `τ_stall / ω_max` only at the knee on `[0, ω_max]`.
+     - For `0 ≤ ω < ω_knee`, `|dτ/dω| < τ_stall / ω_max`.
+     - For `ω_knee < ω ≤ ω_max`, `|dτ/dω| > τ_stall / ω_max`. The curve reaches zero torque
+       at the endpoint `ω_max < ω_c`.
 4. **Power optimality of the knee (`power_le_at_knee`, `power_lt_at_knee_of_ne`):**
    Mechanical power `P(ω) = ω · τ(ω)` attains its unique strict global maximum on `[0, ω_max]`
    at the exact same closed-form knee speed `ω_knee`.
@@ -116,7 +115,7 @@ def speed (τ : ℝ) : ℝ :=
 def torque (ω : ℝ) : ℝ :=
   M.stallTorque - M.internalDrag * M.kineticCeiling * ω / (M.kineticCeiling - ω)
 
-/-- Exact derivative `dτ/dω = -γ · ω_c² / (ω_c - ω)²`. -/
+/-- For `ω ≠ ω_c`, the torque derivative is `dτ/dω = -γ · ω_c² / (ω_c - ω)²`. -/
 def torqueSlope (ω : ℝ) : ℝ :=
   -(M.internalDrag * M.kineticCeiling ^ 2 / (M.kineticCeiling - ω) ^ 2)
 
@@ -254,7 +253,7 @@ theorem speed_torque_inverse {ω : ℝ} (hω0 : 0 < ω) (hωmax : ω ≤ M.maxSp
 
 /-! ### Boundary values, derivative, monotonicity, and concavity -/
 
-/-- At zero speed, torque attains the thermodynamic stall plateau `τ_stall = Δμ / δ`. -/
+/-- At zero speed, torque equals the thermodynamic stall torque `τ_stall = Δμ / δ`. -/
 @[simp]
 theorem torque_zero : M.torque 0 = M.stallTorque := by
   simp [torque]
@@ -288,7 +287,7 @@ theorem torque_nonneg {ω : ℝ} (hω0 : 0 ≤ ω) (hωmax : ω ≤ M.maxSpeed) 
       _ = M.kineticCeiling * M.stallTorque := hmax
   nlinarith
 
-/-- Exact derivative of the torque–speed curve on `[0, ω_max]`. -/
+/-- The derivative formula holds for every `ω ≠ ω_c`, including all of `[0, ω_max]`. -/
 theorem hasDerivAt_torque {ω : ℝ} (hgap : M.kineticCeiling - ω ≠ 0) :
     HasDerivAt M.torque (M.torqueSlope ω) ω := by
   unfold torque torqueSlope
@@ -413,8 +412,8 @@ theorem torqueSlope_at_knee :
   field_simp [hden.ne', hwc, hτ, hγ]
 
 /-- **Two-regime torque–speed theorem (`PROVED` in `StatorCycle`):**
-The closed-form knee `ω_knee` cleanly separates the curve into two regimes relative to the
-secant slope `τ_stall / ω_max`:
+The knee `ω_knee` separates two regimes by comparing the slope magnitude with the
+secant magnitude `τ_stall / ω_max`.
 - For `0 ≤ ω < ω_knee` (plateau regime), `|dτ/dω| < τ_stall / ω_max`;
 - At `ω = ω_knee`, `|dτ/dω| = τ_stall / ω_max`;
 - For `ω_knee < ω ≤ ω_max` (kinetic-fall regime), `|dτ/dω| > τ_stall / ω_max`. -/
@@ -500,7 +499,7 @@ theorem power_lt_at_knee_of_ne {ω : ℝ} (hωmax : ω ≤ M.maxSpeed) (hne : ω
 
 end StatorCycle
 
-/-- Non-vacuous witness matching *E. coli* stator-cycle scales. -/
+/-- Illustrative stator cycle with positive parameter values. -/
 def ecoliStatorWitness : StatorCycle where
   kChem := 10000
   stepAngle := 2 * Real.pi / 26

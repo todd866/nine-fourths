@@ -5,11 +5,9 @@ import Mathlib.Tactic.FinCases
 /-!
 # Lock closure: the origin as a fixed point
 
-A pattern of locked clocks and the molecular layer beneath it can select each other. The lock
-set favours the molecules whose modes match its locks. Those molecules, in turn, maintain a lock
-set. The pattern closes on itself when the lock set the molecules maintain is the one that
-selected them. That is a fixed point of the round trip. Closure is the formal sense of a
-hierarchy that loops back on itself.
+**MODEL**. Lock sets select molecular repertoires, and those repertoires maintain lock sets.
+A pattern closes on itself when the molecules maintain exactly the locks that selected them.
+This is a fixed point of the round trip.
 
 Take two complete lattices: `L` for lock sets and `M` for molecular repertoires, each ordered by
 inclusion. A `LockSystem L M` carries two monotone maps, `select : L → M` and
@@ -22,12 +20,12 @@ many locks. The round trip `maintain ∘ select` maps lock sets to lock sets.
   repertoire maintaining that lock set. The closed pairs with a fixed lock set correspond to the
   pairs with a fixed repertoire, and the least ones map to each other under `select` and
   `maintain`.
-* Growth from below reaches closure. Starting from `⊥` (no locks), the iterates of the round trip
-  increase and stay below the least fixed point. If the chain stabilises, it has reached it. For
-  a finite lattice it stabilises within the height of the lattice. Starting from `⊤` the iterates
-  decrease and stay above the greatest fixed point.
-* Strictly more than its parts. On two locks and two molecules, neither map takes `⊥` to its half
-  of the closed pair. The round trip reaches a nonempty closed pair in two steps.
+* Growth from below. Starting from `⊥` (no locks), the iterates of the round trip increase and
+  stay below the least fixed point. If they stabilise, they have reached it. On a finite lattice
+  they reach it after fewer steps than the number of elements of `L`. Starting from `⊤` the
+  iterates decrease and stay above the greatest fixed point.
+* Two locks and two molecules. One application of either map to `⊥` falls short of its half of
+  the closed pair. Two round trips from `⊥` reach the least closed lock set.
 
 **BRIDGE** (Pattee). Symbols and life co-originate: a symbol only means something in a system
 that interprets it, and the interpreting machinery only persists because of what its symbols
@@ -43,10 +41,10 @@ RAF theory itself is not proved here.
 **THESIS**. The origin of life is the first nonempty closed pair reached from an array of simple
 parts under energy flow.
 
-The thesis is not a theorem. What is proved is that closure exists for every monotone pair of
-maps, that it is reached from below on a finite lattice, and that in a small example it needs
-both maps. Nothing here says that a prebiotic chemistry realises such a pair, or which one it
-would reach first.
+The fixed-point results apply to every monotone pair of maps on complete lattices. For finite
+`L`, iteration from below reaches the least fixed point. In the example, neither map reaches
+its target in one application from `⊥`. Whether prebiotic chemistry realises such a pair and
+which closure it would reach first remain open.
 
 ## REPORT
 
@@ -56,9 +54,9 @@ point `L₀` satisfies `lfp ≤ L₀ ≤ gfp`.
 
 **THEOREM**. If `L₀` is a fixed point of the round trip then `select L₀` is a fixed point of the
 reverse trip `select ∘ maintain`. In the other direction, if `M₀` is a fixed point of the reverse
-trip then `maintain M₀` is a fixed point of the round trip. The converse is stated for the
-maintained set, not for an arbitrary preimage: with a constant `select`, every repertoire is
-fixed under the reverse trip while only the maintained set is fixed under the round trip.
+trip then `maintain M₀` is a fixed point of the round trip. For example, if `select` is constant
+with value `m`, the reverse trip is constant with unique fixed point `m`. Every lock set selects
+`m`, but only `maintain m` is fixed by the round trip.
 Applying `select` to the least fixed point gives the least fixed point of the reverse trip, and
 applying `maintain` to that returns the least fixed point of the round trip. The same holds for
 the greatest fixed points. So `(lfp, select lfp)` is the least closed pair: every other closed
@@ -72,13 +70,12 @@ for some `k` with `k + 1 ≤ Fintype.card L`. From `⊤` the iterates decrease a
 greatest fixed point, and two consecutive equal iterates from `⊤` give the greatest fixed point.
 
 **THEOREM**. On `Set (Fin 2)` for both lattices, take the system `seed`: molecule `0` needs no
-lock and holds lock `0`, lock `0` selects molecule `1`, and molecule `1` holds both locks. Neither
-map alone reaches its half of the closed pair: `select ⊥ = {0}` is not the closed repertoire
-`{0, 1}`, and `maintain ⊥ = ⊥` is not the closed lock set `{0, 1}`. Selection gives the closed
-repertoire only from a lock set that already holds lock `0`, and maintenance gives the closed
-lock set only from a repertoire that already holds molecule `1`. The round trip from `⊥` gives
-`{0}` after one step, which is not closed, and `{0, 1}` after two steps, which is the least
-fixed point. The empty lock set is not closed, so this closure is the first nonempty one.
+lock and holds lock `0`, lock `0` selects molecule `1`, and molecule `1` holds both locks.
+One application from `⊥` gives `select ⊥ = {0}` or `maintain ⊥ = ⊥`. Both fall short of
+`{0, 1}`. Selection gives the closed repertoire exactly when the input contains lock `0`,
+and maintenance gives the closed lock set exactly when the input contains molecule `1`.
+The first round trip from `⊥` gives `{0}`, which is not closed. The second gives the least
+fixed point `{0, 1}`. The empty lock set is not closed, so this closure is the first nonempty one.
 
 The proofs use `OrderHom.isLeast_lfp`, `OrderHom.isGreatest_gfp`, `OrderHom.lfp_le_fixed`,
 `OrderHom.le_gfp`, `OrderHom.map_le_lfp`, `OrderHom.gfp_le_map`, `OrderHom.map_lfp_comp`,
@@ -336,7 +333,7 @@ theorem LockSystem.lfp_eq_iterate_bot_of_fintype (S : LockSystem L M) [Fintype L
     ∃ k, k + 1 ≤ Fintype.card L ∧ S.roundTrip.lfp = S.roundTrip^[k] ⊥ :=
   LockSystem.exists_lfp_eq_iterate_bot S.roundTrip
 
-/-! ### Strictly more than its parts -/
+/-! ### Two round trips from the empty lock set -/
 
 /-- **DEFINITION**. Two locks and two molecules. Molecule `0` needs no lock. Lock `0` selects
 molecule `1`. -/
@@ -374,8 +371,8 @@ theorem mem_seedSelect (X : Set (Fin 2)) (m : Fin 2) :
     m ∈ seedSelect X ↔ m = 0 ∨ (m = 1 ∧ (0 : Fin 2) ∈ X) :=
   Iff.rfl
 
-/-- **THEOREM**. A lock is maintained exactly when some molecule is present, or when it is lock
-`1` and molecule `1` is present. -/
+/-- **THEOREM**. A lock is maintained exactly when it is lock `0` and some molecule is present,
+or it is lock `1` and molecule `1` is present. -/
 theorem mem_seedMaintain (S : Set (Fin 2)) (ℓ : Fin 2) :
     ℓ ∈ seedMaintain S ↔ (ℓ = 0 ∧ S.Nonempty) ∨ (ℓ = 1 ∧ (1 : Fin 2) ∈ S) :=
   Iff.rfl
@@ -466,9 +463,9 @@ private theorem singleton_zero_ne_bot : ({0} : Set (Fin 2)) ≠ ⊥ := by
   rw [h] at h0
   simp at h0
 
-/-- **THEOREM**. Strictly more than its parts. Neither map alone takes `⊥` to its half of the
-closed pair. The empty lock set and the single lock `0` are not closed. The round trip from `⊥`
-reaches the closed lock set in two steps, and it is the least fixed point. -/
+/-- **THEOREM**. Neither map reaches its half of the closed pair in one application from `⊥`.
+The empty lock set and the single lock `0` are not closed. Two round trips from `⊥` reach
+the least fixed point. -/
 theorem seed_more_than_its_parts :
     seed.select ⊥ ≠ seed.select seed.roundTrip.lfp ∧
       seed.maintain ⊥ ≠ seed.roundTrip.lfp ∧

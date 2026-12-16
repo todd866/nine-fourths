@@ -15,6 +15,9 @@ Pure matrix algebra and real analysis of `n × n` companion-type renewal matrice
 row `F` and subdiagonal `P`, together with the associated discrete characteristic (Euler–Lotka)
 sum `∑_{x : Fin n} m x · exp (-r (x + 1))`.
 
+Reusable mathematical helper module under `Unification.Spine`; for the canonical seven-item
+capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
+
 ## Main results
 
 1. **Discrete characteristic equation** (`charSum`, `AdmissibleWeights`, `charSum_strictAnti`,
