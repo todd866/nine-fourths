@@ -34,12 +34,12 @@ The main theorem, [`Unification.Spine.emergent_spacetime`](lean/mathlib/Unificat
 - **Match to observation:** the framework recovers the Born rule, Bell-test entanglement bounds, black-hole and LIGO area laws, optical-clock time dilation, short-range gravity, cosmic expansion, Landauer and Szilard lab bounds, Kolmogorov turbulence scaling, and unimodal chemical and biological turnover laws (`ObservationMatchClause`).
 - **Per-pulse laws:** nested oscillator bands squeeze phase space most when they pulse together — setting the clock grain by the slowest band and paying heat per pulse — while an unread stationary whole evolves relationally at zero heat cost (`PerPulseLawsClause`).
 
-Results already proved elsewhere in the library (Landauer's heat floor from finite memory, the Unruh temperature, random-walk escape bounds, Kolmogorov's 3/4 cutoff from a single bath interface, molecular-chaos correlation discard, and the 9/4 upper bound) are discharged inside the proof. What remains assumed falls into five classes:
+Results already proved elsewhere in the library (Landauer's heat floor from finite memory, the Unruh temperature, random-walk escape bounds, Kolmogorov's 3/4 cutoff from a single bath interface, molecular-chaos correlation discard, and both 9/4 matrix rank bounds) are discharged inside the proof. What remains assumed falls into four classes, with one further in-library result noted below:
 
 - **Measurements:** published experimental intervals entered as hypotheses, never asserted as theorems — LIGO black-hole merger masses and spins (GW150914 and GW250114), loophole-free Bell-test bounds, optical-clock speeds, short-range torsion-balance gravity bounds (52 μm to 3.0 mm), and 2014 Landauer erasure and 2010 Szilard feedback ceilings.
 - **Physics inputs:** the measured constants (Newton's, light speed, Planck's, Boltzmann's); a local patch of spacetime with a measuring field whose heat balances across its horizon; a weak-field limit; one stable circular orbit whose bookkeeping stays bounded (the number of space dimensions is left free and comes out as 3); a turbulent cascade fed from one bath; a finite memory obeying the second law; an expanding universe in balance at its horizon; and a symmetric distribution of tidal shapes for the cosmic web.
 - **Proved-but-not-formalized:** Malament's 1977 theorem that, in past- and future-distinguishing spacetimes, any bijection preserving continuous timelike curves in both directions is a homeomorphism (published mathematics not yet formalized in Lean/Mathlib).
-- **Proved externally and kernel-checked:** the matrix-multiplication bilinear rank lower bound (exponent at least 9/4); the matching upper bound (at most 9/4) is proved unconditionally inside this library, while the lower bound enters from an external Lean formalization that passes the kernel on the three standard axioms, separately bridged in [lean/omega-bridge](lean/omega-bridge/README.md).
+- **Now proved inside the library:** the rank lower bound for matrix multiplication (exponent at least 9/4, a recent external result: see [Status of ω](#status-of-ω)) now has a formal proof in the main package ([`Unification.OmegaNetworks.Closed`](lean/mathlib/Unification/OmegaNetworks/Closed.lean), `separatedOmega_real`), beside the upper bound; the rank premise of the entry theorem is constructed (`omegaNineFourths`) and the premises are jointly satisfiable (`nonempty_spinePremises`); the witness is the flat, empty model of `SpineWitness`, measured-quantity premises hold there by construction, and joint satisfiability is consistency, not a claim about the world; an independent formalization remains in [lean/omega-bridge](lean/omega-bridge/README.md).
 - **Conjecture:** one physical identification — that the erasure heat dissipated by a local finite-memory cut is bounded by (exported into) the heat flux across the bounding local horizon.
 
 ## One assumption, and the two nine-fourths
@@ -150,7 +150,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-722 Lean files, 17,881 theorems and lemmas, 409,640 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 505 files / 13,722; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
+1,034 Lean files, 35,250 theorems and lemmas, 754,304 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 817 files / 31,091; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
 <!-- /stats -->
 
 ```sh
