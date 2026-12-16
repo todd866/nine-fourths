@@ -450,5 +450,6 @@ import Unification.FoldCollectiveReset
 import Unification.FoldPhaseRelay
 import Unification.FoldRelayHeat
 import Unification.FoldBranchRank
+import Unification.EncounterLoop
 import Unification.ArrayKernel
 import Unification.ArrayRingLoss

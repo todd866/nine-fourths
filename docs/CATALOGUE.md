@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,058 files**, **35,686 theorems and lemmas**, **760,609 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,059 files**, **35,714 theorems and lemmas**, **761,014 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 841 files, 31,527 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 842 files, 31,555 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (841 files, 31,527 theorems/lemmas, 665,924 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (842 files, 31,555 theorems/lemmas, 666,328 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -249,6 +249,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
 - [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
 - [`EffectiveDimensionOrbits.lean`](../lean/mathlib/Unification/EffectiveDimensionOrbits.lean) (54 theorems) — Scale-Dependent Effective Dimension and Circular-Orbit Stability — **THESIS.** Whether a gravitating object can hold a stable orbit depends on the effective dimension at its scale, not on the dimension of the...
+- [`EncounterLoop.lean`](../lean/mathlib/Unification/EncounterLoop.lean) (28 theorems) — A bit kept by its own use — One address holds one bit, read as an action: keep the present surroundings (`true`) or redraw them (`false`).
 - [`Engine/GameChoice.lean`](../lean/mathlib/Unification/Engine/GameChoice.lean) (14 theorems) — Choice of game, exit-bounded extraction, enclosure, and seasonal switching — Motivated by the author's thesis on game-choice and by David Wengrow and David Graeber (2015), "Farewell to the 'childhood of man'...
 - [`Engine/Performativity.lean`](../lean/mathlib/Unification/Engine/Performativity.lean) (20 theorems) — Camera vs. engine: performativity, equilibrium selection, and identification failure — Donald MacKenzie (2006), *An Engine, Not a Camera*, MIT Press (DOI `10.7551/mitpress/9780262134606.001.0001`); Donald...
 - [`Engine/PublicPrediction.lean`](../lean/mathlib/Unification/Engine/PublicPrediction.lean) (12 theorems) — Public prediction under individual reaction — Grunberg and Modigliani (1954), "The Predictability of Social Events," *Journal of Political Economy* **62**(6), 465–478 (DOI `10.1086/257604`), and Herbert A.
@@ -945,7 +946,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,069 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,070 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
