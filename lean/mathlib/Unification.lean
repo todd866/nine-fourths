@@ -110,6 +110,7 @@ import Unification.Coherence
 import Unification.HorizonCoherence
 import Unification.CodeOrigin
 import Unification.ArrayOrigin
+import Unification.ArrayExchange
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
