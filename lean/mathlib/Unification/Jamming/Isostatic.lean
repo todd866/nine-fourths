@@ -5,7 +5,11 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # Isostatic jamming
 
-Maxwell counting for a frictionless packing, as a rank bound on the rigidity matrix.
+Maxwell counting for frictionless packings uses a rank bound for linear maps
+with kernel dimension `globalMotions d`. The count does not establish geometric rigidity.
+
+The formal bound `d * N ≤ C + globalMotions d` applies to any linear map from
+dimension `d * N` to dimension `C` with the prescribed kernel dimension.
 -/
 
 namespace Unification.Jamming.Isostatic
@@ -45,7 +49,7 @@ lemma globalMotions_two : globalMotions 2 = 3 := by decide
 
 lemma globalMotions_three : globalMotions 3 = 6 := by decide
 
-/-- Isostatic coordination of a frictionless packing: `Z_iso = 2d`. -/
+/-- The counting convention defines isostatic coordination by `Z_iso = 2d`. -/
 def isoCoordination (d : ℕ) : ℕ :=
   2 * d
 
@@ -88,8 +92,8 @@ theorem rigidityMatrix_rank_nullity {d N C : ℕ}
     finrank K (LinearMap.range R) + finrank K (LinearMap.ker R) = d * N := by
   simpa [Module.finrank_fin_fun K] using R.finrank_range_add_finrank_ker
 
-/-- A frictionless packing whose kernel has dimension `globalMotions d` meets Maxwell's count:
-`d * N ≤ C + globalMotions d`. -/
+/-- For a linear map from dimension `d * N` to dimension `C`, assuming kernel dimension
+`globalMotions d` gives the Maxwell bound `d * N ≤ C + globalMotions d`. -/
 theorem maxwell_counting {d N C : ℕ}
     (R : (Fin (d * N) → K) →ₗ[K] (Fin C → K))
     (hrigid : finrank K (LinearMap.ker R) = globalMotions d) :
@@ -100,17 +104,17 @@ theorem maxwell_counting {d N C : ℕ}
   omega
 
 /-- The same bound with integer coordination `Z`, with codomain dimension `N * Z / 2`.
-Exactness of that division is the separate lemma `contactCount_exact`, which this
-theorem does not assume. -/
+Exactness of that division is the separate lemma `contactCount_exact`, which is not
+assumed here. -/
 theorem maxwell_coordination {d N Z : ℕ}
     (R : (Fin (d * N) → K) →ₗ[K] (Fin (N * Z / 2) → K))
     (hrigid : finrank K (LinearMap.ker R) = globalMotions d) :
     d * N ≤ N * Z / 2 + globalMotions d :=
   maxwell_counting R hrigid
 
-/-- Maxwell's 1864 count in three dimensions: a rigid frame on `N` points needs at least
-`3 * N - 6` bars when the codomain has dimension `N * Z / 2`. Exactness of that
-division is the separate lemma `contactCount_exact`, which this theorem does not assume. -/
+/-- In three dimensions, a linear map with domain dimension `3 * N` and kernel dimension
+six satisfies `3 * N ≤ N * Z / 2 + 6` when the codomain has dimension `N * Z / 2`.
+This count uses natural division and needs no parity hypothesis. -/
 theorem maxwell_three_dimensional {N Z : ℕ}
     (R : (Fin (3 * N) → K) →ₗ[K] (Fin (N * Z / 2) → K))
     (hrigid : finrank K (LinearMap.ker R) = 6) :
@@ -125,8 +129,8 @@ theorem isostatic_marginal {d N : ℕ}
   LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     rfl
 
-/-- If `0 < d * N`, every linear map into a space of dimension `d * N - 1` has kernel
-dimension at least 1. -/
+/-- If `0 < d * N`, every linear map from dimension `d * N` to dimension `d * N - 1`
+has kernel dimension at least 1. -/
 theorem isostatic_remove_contact_rank_deficit {d N : ℕ} (hpos : 0 < d * N)
     (R : (Fin (d * N) → K) →ₗ[K] (Fin (d * N - 1) → K)) :
     1 ≤ finrank K (LinearMap.ker R) := by
@@ -135,8 +139,8 @@ theorem isostatic_remove_contact_rank_deficit {d N : ℕ} (hpos : 0 < d * N)
   have hlt : d * N - 1 < d * N := Nat.sub_lt hpos (by decide)
   omega
 
-/-- If `0 < d * N`, every linear map into a space of dimension `d * N - 1` has a
-nontrivial kernel. -/
+/-- If `0 < d * N`, every linear map from dimension `d * N` to dimension `d * N - 1`
+has a nontrivial kernel. -/
 theorem isostatic_remove_contact_zero_mode {d N : ℕ} (hpos : 0 < d * N)
     (R : (Fin (d * N) → K) →ₗ[K] (Fin (d * N - 1) → K)) :
     LinearMap.ker R ≠ ⊥ :=
@@ -154,8 +158,8 @@ theorem self_stress_dim {d N C : ℕ}
   rw [hrn, Module.finrank_fin_fun K] at hpair
   omega
 
-/-- With no zero mode and `Z ≥ Z_iso = 2d`, the number of independent self-stress states is
-`N * (Z - Z_iso) / 2`. -/
+/-- With no zero mode, `Z ≥ Z_iso = 2d` and `Even (N * Z)`, the number of independent
+self-stress states is `N * (Z - Z_iso) / 2`. -/
 theorem self_stress_eq_excess {d N Z : ℕ}
     (hZ : isoCoordination d ≤ Z) (hE : Even (N * Z))
     (R : (Fin (d * N) → K) →ₗ[K] (Fin (N * Z / 2) → K))

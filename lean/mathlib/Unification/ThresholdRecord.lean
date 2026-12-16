@@ -1,10 +1,11 @@
 import Unification.Restoring
+import Unification.StatAudit.Basic
+import Unification.WriteFluctuation
 
 /-!
 # Threshold records
 
-There is no "noise" in a biological system. What an analyst calls noise is the
-variation a particular registration discards ("noise is registration residue").
+This model treats noise as variation discarded by a particular registration.
 A threshold is a restoring write. Unregistered variation that the threshold would
 discard on its own can carry a subthreshold input into the record. This is
 stochastic resonance (conventionally, noise-enhanced detection) in a finite model.
@@ -22,6 +23,29 @@ noncomputable def threshold (θ₀ x : ℝ) : Bool := decide (θ₀ ≤ x)
 /-- The Boolean readout reports exactly the above-threshold class. -/
 theorem threshold_fires (θ₀ x : ℝ) : threshold θ₀ x = true ↔ θ₀ ≤ x := by
   simp [threshold]
+
+/-- Suppose a countable set of records suffices to realise every real drive.
+Except at countably many thresholds, some record then admits both responses.
+Indeed, witnesses at two different predictable thresholds must carry different
+records, since the higher threshold separates them. -/
+theorem blind_except_countable {X Y : Type*} (stat : X → Y) (drive : X → ℝ)
+    {S : Set Y} (hS : S.Countable) (realise : ∀ y, ∃ x, drive x = y ∧ stat x ∈ S) :
+    ∃ E : Set ℝ, E.Countable ∧ ∀ θ ∉ E,
+      StatAudit.BlindSpot stat (fun x => threshold θ (drive x) = true) := by
+  choose x hx hs using realise
+  let E := {θ : ℝ | ¬ StatAudit.BlindSpot stat (fun z => threshold θ (drive z) = true)}
+  have le_of_same {a b : ℝ} (ha : a ∈ E) (he : stat (x a) = stat (x b)) : a ≤ b := by
+    by_contra hn
+    apply ha
+    refine StatAudit.BlindSpot.ofPair (x a) (x b) he ?_ ?_
+    · exact (threshold_fires _ _).mpr (hx a).ge
+    · intro h
+      exact hn ((threshold_fires _ _).mp h |>.trans (hx b).le)
+  have hinj : Set.InjOn (fun y => stat (x y)) E := by
+    intro a ha b hb he
+    exact le_antisymm (le_of_same ha he) (le_of_same hb he.symm)
+  have hmap : Set.MapsTo (fun y => stat (x y)) E S := fun y _ => hs y
+  exact ⟨E, hmap.countable_of_injOn hinj hS, fun _ he => not_not.mp he⟩
 
 /-- The threshold and one point below it represent the two classes. -/
 noncomputable def thresholdPartition (θ₀ : ℝ) : Restoring.TolerancePartition ℝ Bool where
@@ -116,7 +140,10 @@ theorem saturated_no_information (θ₀ : ℝ) (prior : ProbDist S) (s : S → �
   simp [recordGiven, threshold, crosses, variation.sum_eq_one]
 
 /-- The two equally likely labels in the example carry values `0` and `a`. -/
-def twoPoint (a : ℝ) (b : Bool) : ℝ := if b then a else 0
+noncomputable def twoPoint (a : ℝ) (b : Bool) : ℝ := WriteFluctuation.latchEnergy a b
+
+/-- Only the numerical two-level map is shared. No energy interpretation is required. -/
+theorem twoPoint_eq_latchEnergy (a : ℝ) : twoPoint a = WriteFluctuation.latchEnergy a := rfl
 
 /-- Fair input on `{0, 1}`, fair independent variation on `{0, a}`, and threshold `2`. -/
 noncomputable def twoPointInformation (a : ℝ) : ℝ :=
@@ -130,12 +157,14 @@ theorem variation_enables_record :
   have row₀ : recordGiven 2 ProbDist.uniformBit (twoPoint 1) (twoPoint 1 false) =
       ProbDist.pointMass false := by
     ext b
-    cases b <;> norm_num [recordGiven, twoPoint, threshold, Fintype.sum_bool,
+    cases b <;> norm_num [recordGiven, twoPoint, WriteFluctuation.latchEnergy,
+        threshold, Fintype.sum_bool,
       ProbDist.uniformBit, ProbDist.uniform, ProbDist.pointMass]
   have row₁ : recordGiven 2 ProbDist.uniformBit (twoPoint 1) (twoPoint 1 true) =
       ProbDist.uniformBit := by
     ext b
-    cases b <;> norm_num [recordGiven, twoPoint, threshold, Fintype.sum_bool,
+    cases b <;> norm_num [recordGiven, twoPoint, WriteFluctuation.latchEnergy,
+        threshold, Fintype.sum_bool,
       ProbDist.uniformBit, ProbDist.uniform]
   have marginal (b : Bool) : (recordMarginal ProbDist.uniformBit
       (fun i => recordGiven 2 ProbDist.uniformBit (twoPoint 1) (twoPoint 1 i))).prob b =
@@ -165,7 +194,8 @@ theorem twoPoint_endpoints : twoPointInformation 0 = 0 ∧
   · have row (i : Bool) : recordGiven 2 ProbDist.uniformBit (twoPoint 0) (twoPoint 1 i) =
         ProbDist.pointMass false := by
       ext b
-      cases i <;> cases b <;> norm_num [recordGiven, twoPoint, threshold, Fintype.sum_bool,
+      cases i <;> cases b <;> norm_num [recordGiven, twoPoint, WriteFluctuation.latchEnergy,
+        threshold, Fintype.sum_bool,
         ProbDist.uniformBit, ProbDist.uniform, ProbDist.pointMass]
     simpa only [twoPointInformation, row] using
       const_record_information ProbDist.uniformBit (ProbDist.pointMass false)
@@ -173,7 +203,11 @@ theorem twoPoint_endpoints : twoPointInformation 0 = 0 ∧
     apply too_much_variation _ _ _ _ _ (1 / 2)
     have ha' : (2 : ℝ) ≤ 1 + a := by linarith
     intro i
-    cases i <;> norm_num [recordGiven, twoPoint, threshold, Fintype.sum_bool, ha, ha',
+    cases i <;> norm_num [recordGiven, twoPoint, WriteFluctuation.latchEnergy,
+        threshold, Fintype.sum_bool, ha, ha',
       ProbDist.uniformBit, ProbDist.uniform]
 
 end Unification.ThresholdRecord
+
+#print axioms Unification.ThresholdRecord.blind_except_countable
+#print axioms Unification.ThresholdRecord.twoPoint_eq_latchEnergy

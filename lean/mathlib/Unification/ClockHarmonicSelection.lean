@@ -9,9 +9,8 @@ import Mathlib.Tactic.Ring
 
 /-! # Harmonic selection by a damped resonator
 
-An oscillator supplies the unit phase w and a cubic coupling supplies w³. Both
-enter a first-order resonator with unit gain. Its bounded particular response
-changes its dominant harmonic as the resonator frequency crosses two.
+The tones w and w³ are unit-amplitude inputs to a positively damped first-order
+resonator. The dominant harmonic of its bounded response switches at Ω = 2.
 -/
 
 namespace Unification.ClockHarmonicSelection
@@ -24,10 +23,10 @@ def rate (γ Ω : ℝ) : ℂ := (γ : ℂ) - (Ω : ℂ) * I
 /-- Unit input tone of frequency k. -/
 noncomputable def tone (k t : ℝ) : ℂ := exp ((t : ℂ) * ((k : ℂ) * I))
 
-/-- Steady coefficient of a unit-amplitude k-tone. -/
+/-- For positive damping, the steady-state coefficient for a unit-amplitude k-tone. -/
 noncomputable def gain (γ Ω k : ℝ) : ℂ := ((γ : ℂ) + ((k - Ω : ℝ) : ℂ) * I)⁻¹
 
-/-- Forced response of the two channels. -/
+/-- For positive damping, the bounded particular response to both input tones. -/
 noncomputable def response (γ Ω t : ℝ) : ℂ :=
   gain γ Ω 1 * tone 1 t + gain γ Ω 3 * tone 3 t
 
@@ -65,7 +64,7 @@ theorem gain_cancels {γ : ℝ} (hγ : 0 < γ) (Ω k : ℝ) :
     ring
   rw [h, gain, inv_mul_cancel₀ (denominator_ne hγ Ω k)]
 
-/-- The displayed response solves u' + (γ−iΩ)u = w+w³ at every real time. -/
+/-- For positive damping, the response solves u' + (γ−iΩ)u = w+w³ at every real time. -/
 theorem response_ode {γ : ℝ} (hγ : 0 < γ) (Ω t : ℝ) :
     HasDerivAt (response γ Ω)
       (tone 1 t + (tone 1 t) ^ 3 - rate γ Ω * response γ Ω t) t := by
@@ -95,7 +94,7 @@ theorem transient_norm (γ Ω t : ℝ) (c : ℂ) :
   simp [rate, mul_re]
   ring
 
-/-- Response from a specified complex initial value. -/
+/-- For positive damping, the forced response with complex initial value u₀. -/
 noncomputable def trajectory (γ Ω : ℝ) (u₀ : ℂ) (t : ℝ) : ℂ :=
   response γ Ω t + (u₀ - response γ Ω 0) * exp (-(t : ℂ) * rate γ Ω)
 
@@ -123,7 +122,8 @@ theorem distance_from_response (γ Ω : ℝ) (u₀ : ℂ) (t : ℝ) :
   rw [dist_eq_norm, trajectory, add_sub_cancel_left]
   exact transient_norm γ Ω t _
 
-/-- Squared amplitude selected by the resonator at frequency k. -/
+/-- The squared norm of the gain is the squared output amplitude for positive damping
+and a unit-amplitude input at frequency k. -/
 theorem gain_power (γ Ω k : ℝ) :
     ‖gain γ Ω k‖ ^ 2 = (γ ^ 2 + (k - Ω) ^ 2)⁻¹ := by
   rw [Complex.sq_norm, gain, normSq_inv]
@@ -144,7 +144,7 @@ theorem equal_gain_iff (γ Ω : ℝ) :
   rw [gain_power, gain_power, inv_inj]
   constructor <;> intro h <;> nlinarith
 
-/-- The response loses its phase somewhere on the input cycle exactly at the crossover. -/
+/-- For positive damping, the response vanishes at some real time exactly at the crossover Ω = 2. -/
 theorem response_zero_iff {γ : ℝ} (hγ : 0 < γ) (Ω : ℝ) :
     (∃ t : ℝ, response γ Ω t = 0) ↔ Ω = 2 := by
   let a := gain γ Ω 1
