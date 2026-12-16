@@ -119,6 +119,8 @@ import Unification.ArraySteer
 import Unification.ArrayCouple
 import Unification.ArrayCausal
 import Unification.ArrayPersist
+import Unification.ArrayBoundary
+import Unification.ArrayCompete
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
@@ -436,3 +438,5 @@ import Unification.RateDimension
 import Unification.ForwardHorizon
 import Unification.SectorJoin
 import Unification.EncounterLoop
+import Unification.ArrayKernel
+import Unification.ArrayRingLoss
