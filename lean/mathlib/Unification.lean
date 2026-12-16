@@ -109,6 +109,7 @@ import Unification.LoopResonance
 import Unification.Coherence
 import Unification.HorizonCoherence
 import Unification.CodeOrigin
+import Unification.ArrayOrigin
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
