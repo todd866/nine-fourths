@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **719 files**, **17,848 theorems and lemmas**, **408,782 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **720 files**, **17,880 theorems and lemmas**, **409,295 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 502 files, 13,689 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 503 files, 13,721 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (502 files, 13,689 theorems/lemmas, 314,135 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (503 files, 13,721 theorems/lemmas, 314,647 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -450,6 +450,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`S3Model/Quaternions.lean`](../lean/mathlib/Unification/S3Model/Quaternions.lean) (64 theorems) — Quaternion frame on `S³` — Stage 0 of `turbulence-ninefourths/docs/S3_MODEL_PLAN.md`.
 - [`Saturation.lean`](../lean/mathlib/Unification/Saturation.lean) (59 theorems) — Bandwidth Saturation, Apparent Irrationality, Condensation, and Costly Display — When upstream load `N` must pass through `m` capacity-limited channels (total capacity `C`) together with one unbounded overflow...
 - [`Scale.lean`](../lean/mathlib/Unification/Scale.lean) (11 theorems) — Resolved scales and nested clocks — This models the frequency hierarchy proposed by Hameroff, Bandyopadhyay and Lauretta (2026, DOI 10.53765/20512201.33.1.211). Empirical tests of Orch OR are outside its scope.
+- [`SectorJoin.lean`](../lean/mathlib/Unification/SectorJoin.lean) (32 theorems) — Dependence visible only in the full family — Conditioning independent sectors on the sum of their uniform r-bit readouts preserves every proper marginal and reduces the joint entropy by r log 2.
 - [`SelectionGradient.lean`](../lean/mathlib/Unification/SelectionGradient.lean) (26 theorems) — Selection as a gradient step and circulation without a potential — A code pays a fixed formation cost once and saves a positive amount per use, so reuse recovers the upfront cost strictly above a finite...
 - [`SelfPrediction.lean`](../lean/mathlib/Unification/SelfPrediction.lean) (10 theorems) — Self-prediction: the diagonal, the unbounded horizon, and the scale — **THESIS**. A mind can be viewed as a torus of many tuned clocks that loops back on itself.
 - [`ShadowClosure.lean`](../lean/mathlib/Unification/ShadowClosure.lean) (14 theorems) — Shadow closure — A linear readout predicts its next value exactly when its unseen differences stay unseen. Finite histories stabilize by the dimension of a finite-dimensional state space.
@@ -606,7 +607,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,031 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,032 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
