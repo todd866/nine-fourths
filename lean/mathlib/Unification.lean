@@ -97,6 +97,8 @@ import Unification.KerrNewman
 import Unification.PageCurve
 import Unification.Cosmology
 import Unification.Spine
+import Unification.SpineFromCells
+import Unification.SpineFromRecords
 import Unification.Correspondence
 import Unification.OrderFinding
 import Unification.Synchrony
