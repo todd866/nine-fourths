@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **725 files**, **17,985 theorems and lemmas**, **410,999 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **726 files**, **18,024 theorems and lemmas**, **411,539 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 508 files, 13,826 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 509 files, 13,865 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (508 files, 13,826 theorems/lemmas, 316,346 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (509 files, 13,865 theorems/lemmas, 316,885 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -92,6 +92,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ArrayCouple.lean`](../lean/mathlib/Unification/ArrayCouple.lean) (37 theorems) — Records and kick tables across arrays — The newest round is at index zero. Wiring sends source positions to destinations.
 - [`ArrayExchange.lean`](../lean/mathlib/Unification/ArrayExchange.lean) (19 theorems) — History capacity under exchange — Each arrival acts at one coordinate before a fixed permutation of the array. Rotation brings a fresh part to the port until the first circuit is complete.
 - [`ArrayOrigin.lean`](../lean/mathlib/Unification/ArrayOrigin.lean) (18 theorems) — Histories held between parts and read at ports — An array can hold more histories than any coordinate can distinguish. At overflow a lossy packing covers the interior.
+- [`ArrayPersist.lean`](../lean/mathlib/Unification/ArrayPersist.lean) (39 theorems) — A joint record across one external reset — Index zero is the newest round. In the binary examples the first round carries one bit per array, then `s` quiet rounds precede the reset and `u` rounds follow it.
 - [`ArraySteer.lean`](../lean/mathlib/Unification/ArraySteer.lean) (20 theorems) — Reading and steering a reversible array — A reading determines the next kick table. Distinct kinds can give the same kick.
 - [`BathLeak.lean`](../lean/mathlib/Unification/BathLeak.lean) (35 theorems) — BathLeak: a shadow coupled to a large bath loses energy at a rate set by coupling, not friction — The whole is infinite-dimensional; what we observe is a finite shadow.
 - [`BitFromIt/CertificationVsDigestion.lean`](../lean/mathlib/Unification/BitFromIt/CertificationVsDigestion.lean) (12 theorems) — Target 3: Certification versus Digestion — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
@@ -612,7 +613,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,037 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,038 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
