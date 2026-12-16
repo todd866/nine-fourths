@@ -123,6 +123,7 @@ cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
 
 Lean 4 checks every theorem from its stated premises using only its three standard axioms. File-by-file summaries live in [docs/CATALOGUE.md](docs/CATALOGUE.md); dependencies and physical inputs are in [docs/MAP.md](docs/MAP.md) and [docs/BRIDGES.md](docs/BRIDGES.md). Items marked *(added since submission)* are on `main` after the `BioSystems` tag.
 
+- **[Arrays in contact](docs/ARRAYS.md).** Start from arrays of cells, one reversible law and a wiring, with no clock and no space. See what a record held between arrays keeps, when it survives the reset of one array, what each array gains from the wiring it ends up in, and what a difference of convention costs at a boundary. The page sorts every statement into what is put in by hand, what follows from the law, and what the law leaves open.
 - **[Cell biology](docs/BIOLOGY.md).** Find the assumptions behind bounds on motor torque, proofreading costs and feedback, and see when a marker can lag behind tissue decline.
 - **[Statistics audit](audit/statistics/README.md).** Machine-checked blind spots (`Unification/StatAudit/*.lean`) and a machine-readable registry ([`audit/statistics/registry.json`](audit/statistics/registry.json)) proving what common summaries — proper-subset marginals, group means, stationary snapshots, product-moment correlation, and proportional likelihoods without a stopping rule — cannot decide on their own.
 - **Turbulence and K41.** The $3/4$ cascade cutoff is derived from a reset-vs-transfer crossing in a shell ledger without dimensional analysis, and bath collisions pin both $d = 3$ and the $k^2$ reset law *(added since submission)* (`K41FromLedger.lean`, `ResetFromCollisions.lean`). Earlier modules prove the $\mathrm{Re}^{9/4}$ cell count, why three dimensions and diffusive viscosity are selected, and the Fourier triad obstruction (`Turbulence.lean`, `Triads.lean`, `Collapse.lean`, `RecordStabilityD3.lean`, `RecordLocalityD3.lean`).
@@ -150,7 +151,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,047 Lean files, 35,344 theorems and lemmas, 755,711 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 830 files / 31,185; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
+1,058 Lean files, 35,686 theorems and lemmas, 760,609 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 841 files / 31,527; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
 <!-- /stats -->
 
 ```sh

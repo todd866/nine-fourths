@@ -112,6 +112,15 @@ import Unification.LoopResonance
 import Unification.Coherence
 import Unification.HorizonCoherence
 import Unification.CodeOrigin
+import Unification.ArrayOrigin
+import Unification.ArrayExchange
+import Unification.ArrayCopy
+import Unification.ArraySteer
+import Unification.ArrayCouple
+import Unification.ArrayCausal
+import Unification.ArrayPersist
+import Unification.ArrayBoundary
+import Unification.ArrayCompete
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
@@ -441,3 +450,5 @@ import Unification.FoldCollectiveReset
 import Unification.FoldPhaseRelay
 import Unification.FoldRelayHeat
 import Unification.FoldBranchRank
+import Unification.ArrayKernel
+import Unification.ArrayRingLoss
