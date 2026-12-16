@@ -116,6 +116,7 @@ import Unification.ArraySteer
 import Unification.ArrayCouple
 import Unification.ArrayCausal
 import Unification.ArrayPersist
+import Unification.ArrayBoundary
 import Unification.ArrayCompete
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
