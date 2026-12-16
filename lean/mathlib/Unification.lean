@@ -97,6 +97,8 @@ import Unification.KerrNewman
 import Unification.PageCurve
 import Unification.Cosmology
 import Unification.Spine
+import Unification.SpineFromCells
+import Unification.SpineFromRecords
 import Unification.SpineWitness
 import Unification.SpineWitnessCurved
 import Unification.SpineWitnessMatter
@@ -423,6 +425,7 @@ import Unification.SurprisalUniqueness
 import Unification.ModularTime
 import Unification.StatAudit
 import Unification.LedgerFromRecords
+import Unification.AreaFromCut
 import Unification.RateDimension
 import Unification.ForwardHorizon
 import Unification.SectorJoin
