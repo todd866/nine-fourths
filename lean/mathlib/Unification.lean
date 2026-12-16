@@ -115,6 +115,7 @@ import Unification.ArrayCopy
 import Unification.ArraySteer
 import Unification.ArrayCouple
 import Unification.ArrayCausal
+import Unification.ArrayPersist
 import Unification.Physlib.Bridges
 import Unification.Physlib.Upstream
 import Unification.OmegaMoves
