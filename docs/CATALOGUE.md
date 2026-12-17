@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,046 files**, **35,631 theorems and lemmas**, **759,881 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,062 files**, **35,874 theorems and lemmas**, **763,482 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 829 files, 31,472 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 845 files, 31,715 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (829 files, 31,472 theorems/lemmas, 665,208 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (845 files, 31,715 theorems/lemmas, 668,794 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -263,6 +263,18 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`FareyLocks.lean`](../lean/mathlib/Unification/FareyLocks.lean) (45 theorems) — Fibonacci convergents and joint periods of two modular clocks — At stage `n ≥ 1`, the periods `fib n` and `fib (n + 1)` are coprime.
 - [`FeedbackBound.lean`](../lean/mathlib/Unification/FeedbackBound.lean) (58 theorems) — Quantitative Feedback Thermodynamics (Sagawa–Ueda) and the Steering Bound for H2 — This module formalizes finite-state classical feedback thermodynamics following: - **Sagawa & Ueda (2008)**, *Phys. Rev.
 - [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit in finite systems — Nonzero flat systems have rank one. A finite reading cannot increase rank, and a flat reading need not imply a flat system.
+- [`FoldBranchCost.lean`](../lean/mathlib/Unification/FoldBranchCost.lean) (6 theorems) — The price of routing a shared motion through a reusable register — Each of m pairs can stay at rest or move. A controller that fixes its actions in advance can miss every active choice.
+- [`FoldBranchRank.lean`](../lean/mathlib/Unification/FoldBranchRank.lean) (1 theorem) — Reset heat for a controller with one independent branch per product — The same index set labels the products in an exact real matrix algorithm and the sites whose choices the controller must support...
+- [`FoldCollectiveReset.lean`](../lean/mathlib/Unification/FoldCollectiveReset.lean) (5 theorems) — The price of losing one participant in a collective code — Draw uniform shares in a finite abelian group. One stored symbol is their sum.
+- [`FoldContactReset.lean`](../lean/mathlib/Unification/FoldContactReset.lean) (7 theorems) — What can a partner still supply when a record is cleared? — Use the same finite joint state space for both strokes. The first coordinate is the stored word. The second is what remains at the partner.
+- [`FoldContinuousExchange.lean`](../lean/mathlib/Unification/FoldContinuousExchange.lean) (10 theorems) — Synchronising an open common motion by exporting disagreement — Two positions are q+d and q-d. The midpoint q follows the autonomous oscillator.
+- [`FoldExchange.lean`](../lean/mathlib/Unification/FoldExchange.lean) (10 theorems) — A reversible exchange hidden behind a scalar record — The visible coordinate exchanges amplitude with two one-sided reservoirs.
+- [`FoldLastCopy.lean`](../lean/mathlib/Unification/FoldLastCopy.lean) (5 theorems) — Clearing the last copy — For two finite systems, the least heat of successive resets with side information is independent of their order. A whole family of responses to one shared input can be cleared together.
+- [`FoldOpenOscillator.lean`](../lean/mathlib/Unification/FoldOpenOscillator.lean) (14 theorems) — Rest and a complete oscillation from the same state — The law is autonomous. Its restoring term is continuous and fails local Lipschitz regularity at the origin. A pulse can start and end at rest.
+- [`FoldPhaseRelay.lean`](../lean/mathlib/Unification/FoldPhaseRelay.lean) (8 theorems) — A collective phase from local contacts — At each link a finite phase is shifted by the local offset and then passed on or replaced by a uniform draw.
+- [`FoldRegularChoice.lean`](../lean/mathlib/Unification/FoldRegularChoice.lean) (7 theorems) — Two ways to make the same oscillator deterministic — Round the square root on the nonnegative half line. Two constant forces differing by 2ε select rest and a full periodic orbit.
+- [`FoldRelayHeat.lean`](../lean/mathlib/Unification/FoldRelayHeat.lean) (6 theorems) — Resetting a collective symbol through a noisy chain — Local phase preferences are independent and uniform. The contact is the endpoint of the phase chain, initialised at zero.
+- [`FoldSharedMotion.lean`](../lean/mathlib/Unification/FoldSharedMotion.lean) (5 theorems) — An open common motion with a fixed relation — Two populations experience a force at their midpoint and a linear restoring force in their separation.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (65 theorems) — Forced recurrence — For fixed `0 < ε < 1`, cube volume shrinks as `ε ^ d`. Assuming the reciprocal-measure formula for that cube, the mean return time grows as `ε ^ (-d)`.
 - [`ForwardHorizon.lean`](../lean/mathlib/Unification/ForwardHorizon.lean) (34 theorems) — Forward prediction horizon from high dimension — For `N > 0` free oscillators with frequencies in `[0, F]` (`F > 0`) and any phase tolerance `η > 0`, some nonzero signed combination with coefficients in...
 - [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (21 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
@@ -681,6 +693,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PlanarNoStretching.lean`](../lean/mathlib/Unification/PlanarNoStretching.lean) (41 theorems) — Planar fields on a record domain have no vortex stretching — `Unification.RecordAnomalyD` writes a Fourier (closed-triad) field on a record domain of dimension `d` and proves `stretching_positive_of_three_le`...
 - [`Polya.lean`](../lean/mathlib/Unification/Polya.lean) (103 theorems) — Pólya recurrence on a record domain — George Pólya, Mathematische Annalen 84 (1921), 149–160, doi 10.1007/BF01458701, proved that simple random walk on `ℤ^d` returns to the origin with probability 1 if and...
 - [`PolyaReturns.lean`](../lean/mathlib/Unification/PolyaReturns.lean) (16 theorems) — Pólya Local CLT Discharges the Return-Probability Hypothesis (`hp`) — In `Unification.RecordMaintenanceCost`, `Unification.Interlock`, and `Unification.K41FromLedger`, the overwrite-cost bound L1 took an...
+- [`PoolRegister.lean`](../lean/mathlib/Unification/PoolRegister.lean) (10 theorems) — Logical computation on the sum of finite group shares. Each pool has one share. A logical operation may inspect the entire tuple. No locality or physical implementation of the gate is assumed.
 - [`Premises.lean`](../lean/mathlib/Unification/Premises.lean) (19 theorems) — Capacity-forced registration — A write here is the loss of a distinction in the retained record. The thermal claim uses the uniform history ensemble and the second-law field of `Coherence.EncodingProcess`.
 - [`PrimeBalance.lean`](../lean/mathlib/Unification/PrimeBalance.lean) (6 theorems) — Finite prime divisibility, real size, and square-root balance — On the rationals the ordinary absolute value compensates exactly for the product of the normalized finite-place absolute values.
 - [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (66 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
@@ -805,6 +818,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`SpineFromCells.lean`](../lean/mathlib/Unification/SpineFromCells.lean) (6 theorems) — The seven spine clauses from cell counts — We assume that areas on both finite fans come in whole cells of one positive size, that both entropy densities are calibrated to that size and the same number of bits...
 - [`SpineFromRecords.lean`](../lean/mathlib/Unification/SpineFromRecords.lean) (5 theorems) — The seven spine clauses from horizon records — Erasure records and the Second Law give both horizon balances and hence all seven clauses, including the field equation.
 - [`SpineWitness.lean`](../lean/mathlib/Unification/SpineWitness.lean) (40 theorems) — A witness for the spine premises (`Unification.SpineWitness`) — `Unification.Spine.emergent_spacetime` takes one argument, a term of the structure `Unification.Spine.SpinePremises`.
+- [`SpineWitnessCurved.lean`](../lean/mathlib/Unification/SpineWitnessCurved.lean) (49 theorems) — One chart for the source and the exterior — The region is the connected plane of origins `(0,0,y,z)` in **one** smooth four-dimensional chart.
+- [`SpineWitnessFamily.lean`](../lean/mathlib/Unification/SpineWitnessFamily.lean) (3 theorems) — The spine premises do not fix what the region contains (`Unification.SpineWitnessFamily`) — `Unification.Spine.SpinePremises` is satisfied by an empty flat region (`Unification.SpineWitness`) and by a single...
+- [`SpineWitnessMatter.lean`](../lean/mathlib/Unification/SpineWitnessMatter.lean) (97 theorems) — A witness for the spine premises in a world with matter (`Unification.SpineWitnessMatter`) — `Unification.SpineWitness.spineWitness` shows that the premises of `Unification.Spine.emergent_spacetime` can hold...
 - [`StatAudit/Basic.lean`](../lean/mathlib/Unification/StatAudit/Basic.lean) (5 theorems) — Shared blind-spot interface for the statistics audit — A statistic `stat : System → Value` has a blind spot for a property `P : System → Prop` when two systems produce the exact same value of `stat` while one...
 - [`StatAudit/GroupMean.lean`](../lean/mathlib/Unification/StatAudit/GroupMean.lean) (12 theorems) — Population mean versus individual sign (group-mean blind spot) — For any population of size `N ≥ 2`, two real outcome vectors can share the exact same population mean while every individual is strictly...
 - [`StatAudit/Index.lean`](../lean/mathlib/Unification/StatAudit/Index.lean) (1 theorem) — Index of machine-checked statistical blind spots — A structured catalogue inside Lean naming each blind spot proved in `Unification.StatAudit`: its identifier, the statistic evaluated, the property that...
@@ -933,7 +949,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,057 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,072 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
