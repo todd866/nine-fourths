@@ -4,11 +4,27 @@
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-This library proves, in Lean 4, one seven-part theorem, [`Unification.Spine.emergent_spacetime`](lean/mathlib/Unification/Spine.lean): given its explicit stated premises (`SpinePremises`), a high-dimensional reversible whole leaving a finite low-dimensional record admits no global clock, yet yields closed-loop invariants, local cut clocks and compressing codes, erasure-priced records and quantum measurement, causal order, three space dimensions, the field equation of gravity, matched observational bounds, and per-pulse laws.
+**How can a population of oscillators produce a single event that a cell could remember?** Nine fourths studies how a system with many degrees of freedom can leave a small, durable record. The Lean proofs track what that record preserves, what it hides, and when reusing memory costs heat.
 
 This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
 
-Change one assumption about how physics is written down: start from **a high-dimensional reversible whole that leaves a low-dimensional record**. Nothing is assumed about a universal clock, three-dimensional space, or an arrow of time up front. Yet once a finite physical memory must keep fresh records of a much larger whole, a large, coherent body of machine-checked physics follows — covering local clocks, the heat cost of erasure, quantum measurement, three spatial dimensions, gravity, turbulence, and biochemical turnover laws. Every step is checked in Lean 4 from explicit stated premises.
+[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Verification instructions](#check-it-yourself)
+
+## How a shared event becomes a clock
+
+These results came after submission. They illustrate the paper's central question with a model that can be checked by hand.
+
+**One event can require the whole population.** Picture four oscillators as four arrows of length one. Add the arrows, square the length of the sum and divide by four. Four aligned arrows score 4. Any three score at most 9/4, even in perfect alignment. Set the threshold at 3 and every oscillator must participate for the event to register. Some imperfect alignments still qualify, so the event leaves the exact phases unresolved.
+
+For $N$ inputs the exact range of thresholds that accepts full alignment and rejects every smaller group is $(N-1)^2/N < \theta \le N$. The denominator stays fixed when an input goes silent. The 9/4 in this example comes from counting arrows and has no bearing on the matrix multiplication exponent. See [`order_registration_iff`](lean/mathlib/Unification/SharedEvent.lean).
+
+**A shared event can occur without a shared period.** Take two oscillators with angular frequencies $\log 2$ and $\log 3$, starting in phase. At half a beat they cancel. At a full beat they align again, even though they never both return to their starting phases at the same positive time. [`shared_event`](lean/mathlib/Unification/SharedEvent.lean) proves this for any two distinct primes with the stated threshold.
+
+**Two clocks can then be compared by counting.** In a separate model, count each system's events between consecutive shared events, including the closing event. If one counts six and the other counts two, the ratio is three. Stretching the gaps between step labels leaves that ratio unchanged. [`relative_rate`](lean/mathlib/Unification/EventCount.lean) proves this for an ordered orbit. It assumes an order of steps and leaves open how a physical system establishes that order.
+
+**Research update · proof pending public release.** For two distinct bounded integer combinations of log-prime frequencies starting in phase, we obtained a finite deadline for reaching a relative phase of 120°. At that instant the cubes of their unit phase vectors coincide, so the cubic term in a shared readout $Az+Bz^3$ drops out of the difference. The remaining separation is $\sqrt{3}|A|$ before thermal effects. In the normalized two-sector model the error is at most four times the excitation probability. The bound guarantees distinguishability only when the separation exceeds that error. The public verification below covers only the results already in this repository.
+
+The biological question is whether a cell can retain and reuse such a collective event. The threshold model specifies a detector. It leaves the origin of that detector and the mechanism of durable memory open.
 
 ## Read this first
 
@@ -92,7 +108,7 @@ biological question.
 | Prediction and observability of the pulse's records, in the low-dimensional corner (added after submission) | `PulseDynamics` (a collapsed record has its own update exactly when its collision classes are preserved by the dynamics; otherwise grouping states by their full future history is the coarsest repair), `PathProductGeometry` (actual path products have rank-one slices; their records are exactly the matrices of rank at most the inner width, so once the hidden width reaches the record width every matrix is reachable), `PathProductDynamics` (two exact records fix every hidden slice only when the hidden width is at most the record width and the rates are known and distinct); notes in [`writeups/pulse-dynamics-geometry`](writeups/pulse-dynamics-geometry/README.md) |
 
 ```sh
-cd lean/pulse && ./verify.sh   # builds, scans for sorry/axioms, audits every cited declaration
+(cd lean/pulse && ./verify.sh) # builds, scans for sorry/axioms, audits every cited declaration
 python3 checks/verify_weil_control.py   # interval Weil forms for the 27-state control (needs mpmath)
 ```
 
