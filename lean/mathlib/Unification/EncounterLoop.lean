@@ -558,6 +558,58 @@ theorem closing_pays_law (a w k : ℝ) (u v : Bool → ℝ) (ha : 0 < a) (ha1 : 
     (mean p true) (mean q false) (mean q true) ha ha1 (pos false) (le1 false) (pos true)
     (le1 true) hw hk0 hk1 lo ro (by rw [e₁, e₂]; exact l0) (by rw [e₁, e₂]; exact r0)
 
+
+/-! ### Visits that depend on what the bit holds
+
+Here the visit probability is `w b` when the bit holds `b`: what the bit prescribes changes how
+often the surroundings are met. Each held value then has its own rate. -/
+
+/-- Keep probability when the visit probability depends on the held bit. -/
+def stayHeld (closed : Bool) (a : ℝ) (w : Bool → ℝ) (u v : ℝ) (held : Bool) : ℝ :=
+  stay closed a (w held) u v held
+
+/-- Open law with visits that depend on the held bit, in each world. -/
+def openHeld (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x b : Bool) : ℝ :=
+  stayHeld false a w (u x) (v x) b
+
+/-- Closed law with visits that depend on the held bit, in each world. -/
+def closedHeld (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x b : Bool) : ℝ :=
+  stayHeld true a w (u x) (v x) b
+
+/-- Open law with held-dependent visits: the mean still moves affinely, but its rate and
+drive now mix the two visit probabilities. -/
+theorem push_openHeld (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : Bool) (μ : ℝ) :
+    push (openHeld a w u v) x μ =
+      (1 - a * (w true * (1 - u x + v x) + w false * (1 + u x - v x)) / 2) * μ +
+        a * (w false * (1 + u x - v x) - w true * (1 - u x + v x)) / 2 := by
+  simp only [push, openHeld, stayHeld, stay_open_true, stay_open_false]
+  ring
+
+/-- In the open law a used visit writes nothing, yet once visits depend on the held bit the
+bit is driven even where the two actions succeed equally often: the drive is
+`a (w false - w true) / 2`. So the held value acts on its own keeping through whom it meets. -/
+theorem openHeld_driven (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : Bool) (μ : ℝ)
+    (same : u x = v x) :
+    push (openHeld a w u v) x μ =
+      (1 - a * (w true + w false) / 2) * μ + a * (w false - w true) / 2 := by
+  rw [push_openHeld, same]
+  ring
+
+/-- With visits that do not depend on the held bit, the open law is the earlier one. -/
+theorem openHeld_const (a w : ℝ) (u v : Bool → ℝ) :
+    openHeld a (fun _ => w) u v = openStay a w u v := by
+  rfl
+
+/-- Closed law with held-dependent visits. -/
+theorem push_closedHeld (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : Bool) (μ : ℝ) :
+    push (closedHeld a w u v) x μ =
+      (1 - (w true * ((1 - a) * (1 - u x) + a * (1 - u x + v x) / 2) +
+          w false * ((1 - a) * (1 - v x) + a * (1 + u x - v x) / 2))) * μ +
+        (w false * ((1 - a) * (1 - v x) + a * (1 + u x - v x) / 2) -
+          w true * ((1 - a) * (1 - u x) + a * (1 - u x + v x) / 2)) := by
+  simp only [push, closedHeld, stayHeld, stay_closed_true, stay_closed_false]
+  ring
+
 end
 
 end Unification.EncounterLoop
