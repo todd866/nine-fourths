@@ -562,7 +562,10 @@ theorem closing_pays_law (a w k : ℝ) (u v : Bool → ℝ) (ha : 0 < a) (ha1 : 
 /-! ### Visits that depend on what the bit holds
 
 Here the visit probability is `w b` when the bit holds `b`: what the bit prescribes changes how
-often the surroundings are met. Each held value then has its own rate. -/
+often the surroundings are met. Each held value then has its own rate. This covers how often an
+encounter happens, not which world is met, which would break the one half on each world. The
+open law sees the visit and trial probabilities only through their product, so for it a trial
+probability that depends on the held bit is covered too. -/
 
 /-- Keep probability when the visit probability depends on the held bit. -/
 def stayHeld (closed : Bool) (a : ℝ) (w : Bool → ℝ) (u v : ℝ) (held : Bool) : ℝ :=
@@ -587,7 +590,7 @@ theorem push_openHeld (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : Boo
 
 /-- In the open law a used visit writes nothing, yet once visits depend on the held bit the
 bit is driven even where the two actions succeed equally often: the drive is
-`a (w false - w true) / 2`. So the held value acts on its own keeping through whom it meets. -/
+`a (w false - w true) / 2`, towards the value that is visited less. -/
 theorem openHeld_driven (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : Bool) (μ : ℝ)
     (same : u x = v x) :
     push (openHeld a w u v) x μ =
@@ -609,6 +612,66 @@ theorem push_closedHeld (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : B
           w true * ((1 - a) * (1 - u x) + a * (1 - u x + v x) / 2)) := by
   simp only [push, closedHeld, stayHeld, stay_closed_true, stay_closed_false]
   ring
+
+
+/-- In a world that does not switch, with held-dependent visits, the stationary mean sign of
+the closed law is at least the open law's when keeping is the better action and the two
+success rates add to at least one. The visit probabilities may be any positive numbers: they
+enter both laws in the same way and cancel from the comparison. This compares how often the
+better action is held, not the return per round, which also counts how often each held value
+is visited. -/
+theorem closing_holds_better (a : ℝ) (w : Bool → ℝ) (u v : Bool → ℝ) (x : Bool) (μ μ' : ℝ)
+    (ha : 0 < a) (ha1 : a ≤ 1) (hwt : 0 < w true) (hwf : 0 < w false)
+    (hu : u x ≤ 1) (hv : v x ≤ 1) (better : v x ≤ u x) (gap : u x - v x < 1)
+    (hc : 1 ≤ u x + v x)
+    (fo : μ = push (openHeld a w u v) x μ) (fc : μ' = push (closedHeld a w u v) x μ') :
+    μ ≤ μ' := by
+  rw [push_openHeld] at fo
+  rw [push_closedHeld] at fc
+  set Ct := (1 - a) * (1 - u x) + a * (1 - u x + v x) / 2
+  set Cf := (1 - a) * (1 - v x) + a * (1 + u x - v x) / 2
+  have j : 0 ≤ 1 - a := by linarith
+  have pt : 0 < a * (1 - u x + v x) / 2 := by
+    have : 0 < 1 - u x + v x := by linarith
+    positivity
+  have pf : 0 < a * (1 + u x - v x) / 2 := by
+    have : 0 < 1 + u x - v x := by linarith
+    positivity
+  have hCt : 0 < Ct := by
+    show 0 < (1 - a) * (1 - u x) + a * (1 - u x + v x) / 2
+    have : 0 ≤ (1 - a) * (1 - u x) := mul_nonneg j (by linarith)
+    linarith
+  have hCf : 0 < Cf := by
+    show 0 < (1 - a) * (1 - v x) + a * (1 + u x - v x) / 2
+    have : 0 ≤ (1 - a) * (1 - v x) := mul_nonneg j (by linarith)
+    linarith
+  set Lo := a * (w true * (1 - u x + v x) + w false * (1 + u x - v x)) / 2
+  set Lc := w true * Ct + w false * Cf
+  have hLo : 0 < Lo := by
+    have h : Lo = w true * (a * (1 - u x + v x) / 2) + w false * (a * (1 + u x - v x) / 2) := by
+      ring
+    rw [h]
+    positivity
+  have hLc : 0 < Lc := by positivity
+  have eo : μ = (a * (w false * (1 + u x - v x) - w true * (1 - u x + v x)) / 2) / Lo := by
+    rw [eq_div_iff hLo.ne']
+    linear_combination fo
+  have ec : μ' = (w false * Cf - w true * Ct) / Lc := by
+    rw [eq_div_iff hLc.ne']
+    linear_combination fc
+  rw [eo, ec, div_le_div_iff₀ hLo hLc]
+  have key : (w false * Cf - w true * Ct) * Lo -
+      (a * (w false * (1 + u x - v x) - w true * (1 - u x + v x)) / 2) * Lc =
+      w true * w false * a * (1 - a) * (u x - v x) * (u x + v x - 1) := by
+    simp only [Lo, Lc, Ct, Cf]
+    ring
+  have hn : 0 ≤ w true * w false * a * (1 - a) * (u x - v x) * (u x + v x - 1) := by
+    have h1 : 0 ≤ u x - v x := by linarith
+    have h2 : 0 ≤ u x + v x - 1 := by linarith
+    have := mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg hwt.le hwf.le) ha.le) j)
+      h1) h2
+    simpa only [mul_assoc] using this
+  linarith
 
 end
 
