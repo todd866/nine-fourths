@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,059 files**, **35,714 theorems and lemmas**, **761,014 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,062 files**, **35,863 theorems and lemmas**, **763,208 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 842 files, 31,555 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 845 files, 31,704 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (842 files, 31,555 theorems/lemmas, 666,328 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (845 files, 31,704 theorems/lemmas, 668,520 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -818,6 +818,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`SpineFromCells.lean`](../lean/mathlib/Unification/SpineFromCells.lean) (6 theorems) — The seven spine clauses from cell counts — We assume that areas on both finite fans come in whole cells of one positive size, that both entropy densities are calibrated to that size and the same number of bits...
 - [`SpineFromRecords.lean`](../lean/mathlib/Unification/SpineFromRecords.lean) (5 theorems) — The seven spine clauses from horizon records — Erasure records and the Second Law give both horizon balances and hence all seven clauses, including the field equation.
 - [`SpineWitness.lean`](../lean/mathlib/Unification/SpineWitness.lean) (40 theorems) — A witness for the spine premises (`Unification.SpineWitness`) — `Unification.Spine.emergent_spacetime` takes one argument, a term of the structure `Unification.Spine.SpinePremises`.
+- [`SpineWitnessCurved.lean`](../lean/mathlib/Unification/SpineWitnessCurved.lean) (49 theorems) — One chart for the source and the exterior — The region is the connected plane of origins `(0,0,y,z)` in **one** smooth four-dimensional chart.
+- [`SpineWitnessFamily.lean`](../lean/mathlib/Unification/SpineWitnessFamily.lean) (3 theorems) — The spine premises do not fix what the region contains (`Unification.SpineWitnessFamily`) — `Unification.Spine.SpinePremises` is satisfied by an empty flat region (`Unification.SpineWitness`) and by a single...
+- [`SpineWitnessMatter.lean`](../lean/mathlib/Unification/SpineWitnessMatter.lean) (97 theorems) — A witness for the spine premises in a world with matter (`Unification.SpineWitnessMatter`) — `Unification.SpineWitness.spineWitness` shows that the premises of `Unification.Spine.emergent_spacetime` can hold...
 - [`StatAudit/Basic.lean`](../lean/mathlib/Unification/StatAudit/Basic.lean) (5 theorems) — Shared blind-spot interface for the statistics audit — A statistic `stat : System → Value` has a blind spot for a property `P : System → Prop` when two systems produce the exact same value of `stat` while one...
 - [`StatAudit/GroupMean.lean`](../lean/mathlib/Unification/StatAudit/GroupMean.lean) (12 theorems) — Population mean versus individual sign (group-mean blind spot) — For any population of size `N ≥ 2`, two real outcome vectors can share the exact same population mean while every individual is strictly...
 - [`StatAudit/Index.lean`](../lean/mathlib/Unification/StatAudit/Index.lean) (1 theorem) — Index of machine-checked statistical blind spots — A structured catalogue inside Lean naming each blind spot proved in `Unification.StatAudit`: its identifier, the statistic evaluated, the property that...
@@ -946,7 +949,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,070 lines.)
+Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,072 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
