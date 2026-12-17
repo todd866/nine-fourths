@@ -400,8 +400,7 @@ theorem closing_pays_paired (a g w k d e m n m' n' : ℝ) (ha : 0 < a) (ha1 : a 
   linarith
 
 
-/-- A mixture of two positive weights, with the second taken at least as often as the
-first is doubled, is positive. -/
+/-- For `0 ≤ k ≤ 1/2` and positive `x`, `y`, the combination `k x + (1 - 2k) y` is positive. -/
 theorem mix_pos (k x y : ℝ) (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2) (hx : 0 < x) (hy : 0 < y) :
     0 < k * x + (1 - 2 * k) * y := by
   have h1 : 0 ≤ (1 - 2 * k) * y := mul_nonneg (by linarith) hy.le
@@ -505,6 +504,59 @@ theorem closing_pays (a g₁ g₂ w k d e m n m' n' : ℝ) (ha : 0 < a) (ha1 : a
         (mul_nonneg hk0 (sq_nonneg (d - e)))
     linarith
   linarith
+
+
+/-- Stationary closed law when each world has its own `c`: the two balance equations, with
+rate `relax a (u x + v x - 1)` and drive `u x - v x` in world `x`. -/
+theorem closed_balance_each (a w k : ℝ) (u v : Bool → ℝ) (p : Bool → Bool → ℝ) (hp : Fair p)
+    (fix : step (closedStay a w u v) k p = p) :
+    mean p false = (1 - k) * ((1 - relax a (u false + v false - 1) * w) * mean p false +
+          w * (u false - v false)) +
+        k * ((1 - relax a (u true + v true - 1) * w) * mean p true + w * (u true - v true)) ∧
+    mean p true = (1 - k) * ((1 - relax a (u true + v true - 1) * w) * mean p true +
+          w * (u true - v true)) +
+        k * ((1 - relax a (u false + v false - 1) * w) * mean p false +
+          w * (u false - v false)) := by
+  have h0 := stationary_means _ k p hp fix false
+  have h1 := stationary_means _ k p hp fix true
+  simp only [push_closed, Bool.not_false, Bool.not_true] at h0 h1
+  exact ⟨h0, h1⟩
+
+/-- Closing the loop pays, stated on the two laws themselves. In each world the success
+rates are at most one and add to at least one, the partner switches at most half the time,
+and `p`, `q` are fixed points of the open and closed laws. Then the closed law's mean sign,
+weighted by each world's drive `u x - v x`, is at least the open law's. -/
+theorem closing_pays_law (a w k : ℝ) (u v : Bool → ℝ) (ha : 0 < a) (ha1 : a ≤ 1) (hw : 0 < w)
+    (hk0 : 0 ≤ k) (hk1 : k ≤ 1 / 2) (hu : ∀ x, u x ≤ 1) (hv : ∀ x, v x ≤ 1)
+    (hc : ∀ x, 1 ≤ u x + v x) (p q : Bool → Bool → ℝ) (hp : Fair p) (hq : Fair q)
+    (fo : step (openStay a w u v) k p = p) (fc : step (closedStay a w u v) k q = q) :
+    mean p false * (u false - v false) + mean p true * (u true - v true) ≤
+      mean q false * (u false - v false) + mean q true * (u true - v true) := by
+  have pos : ∀ x, 0 < relax a (u x + v x - 1) := by
+    intro x
+    have h1 := hu x
+    have h2 := hv x
+    have h3 := hc x
+    unfold relax
+    nlinarith [mul_nonneg (sub_nonneg.2 ha1) (by linarith : (0 : ℝ) ≤ 2 - u x - v x)]
+  have le1 : ∀ x, relax a (u x + v x - 1) ≤ 1 := by
+    intro x
+    have h3 := hc x
+    unfold relax
+    nlinarith [mul_nonneg (sub_nonneg.2 ha1) (by linarith : (0 : ℝ) ≤ u x + v x - 1)]
+  obtain ⟨lo, ro⟩ := open_balance a w k u v p hp fo
+  obtain ⟨l0, r0⟩ := closed_balance_each a w k u v q hq fc
+  set g₁ := relax a (u false + v false - 1)
+  set g₂ := relax a (u true + v true - 1)
+  have e₁ : g₁ * w * ((u false - v false) / g₁) = w * (u false - v false) := by
+    have h := (pos false).ne'
+    rw [mul_comm g₁ w, mul_assoc, mul_div_cancel₀ _ h]
+  have e₂ : g₂ * w * ((u true - v true) / g₂) = w * (u true - v true) := by
+    have h := (pos true).ne'
+    rw [mul_comm g₂ w, mul_assoc, mul_div_cancel₀ _ h]
+  exact closing_pays a g₁ g₂ w k (u false - v false) (u true - v true) (mean p false)
+    (mean p true) (mean q false) (mean q true) ha ha1 (pos false) (le1 false) (pos true)
+    (le1 true) hw hk0 hk1 lo ro (by rw [e₁, e₂]; exact l0) (by rw [e₁, e₂]; exact r0)
 
 end
 
