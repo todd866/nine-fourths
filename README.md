@@ -10,6 +10,16 @@ This repository holds the machine-checked Lean 4 mathematics behind *Pulses of d
 
 [Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Verification instructions](#check-it-yourself)
 
+## Where Nine fourths fits
+
+**[Deep Thought](https://github.com/todd866/deep-thought) → Nine fourths → [42](https://github.com/todd866/42)**
+
+- **Upstream, Deep Thought** asks how much the underlying mathematical structure can change while each observer sees the same thing.
+- **Here, Nine fourths** asks when those hidden differences affect a physical interaction, what a finite system can remember, and what it costs to reuse that memory.
+- **Downstream, 42** asks what people can infer from partial records when reasoning about cooperation, ethics, law and politics.
+
+This is a reading order. [42 also imports Nine fourths as a Lean dependency](#downstream-42).
+
 ## How a shared event becomes a clock
 
 These results came after submission. They illustrate the paper's central question with a model that can be checked by hand.
