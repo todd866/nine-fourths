@@ -11,10 +11,9 @@ whether the premises can hold together. If they could not, the entry theorem wou
 
 `spineWitness ω : SpinePremises` is an explicit term for every field except one. The one field
 that is not built here is `omegaLower`, the lower bound `c * n ^ (9/4) ≤ separatedRank ℝ n` on
-the number of products needed to multiply two `n × n` matrices. This library proves the matching
-upper bound only; the lower bound is proved in the companion package `lean/omega-bridge`, on a
-different toolchain, and cannot be imported here. So the witness takes that bound as its single
-argument `ω`.
+the number of products needed to multiply two `n × n` matrices. This module takes that bound as
+its single argument `ω`. `Unification.OmegaNetworks.Closed` proves the bound and supplies the
+argument (`nonempty_spinePremises`, `emergent_spacetime_closed`).
 
 The model, field group by field group:
 
@@ -53,8 +52,8 @@ bound holds, and `nonempty_spinePremises_iff_omega` restates that as `separatedO
 
 It does not show that the witness is the physical world. The witness is a flat, empty region
 carrying a point-source potential, a toy cascade, and a horizon chosen to balance the books. It
-is a consistency model. It also does not prove the lower bound: within this package that field
-stays an input.
+is a consistency model. This module does not prove the lower bound; it is proved in
+`Unification.OmegaNetworks.Closed`, which applies it to this witness.
 -/
 
 namespace Unification.SpineWitness
