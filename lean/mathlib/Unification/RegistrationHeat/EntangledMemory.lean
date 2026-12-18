@@ -1,0 +1,512 @@
+import Unification.RegistrationHeat.KrausConvex
+
+/-!
+# The quantum heat law when the memory starts entangled with the system
+
+(header written at the end)
+-/
+
+namespace Unification.RegistrationCore
+
+open MeasurementAsErasure Matrix Landauer Finset
+open scoped ComplexOrder Kronecker
+
+noncomputable section
+
+/-! ## Partial traces and the memory's record basis -/
+
+section PartialTrace
+
+variable {ι M : Type*} [Fintype ι] [DecidableEq ι] [Fintype M] [DecidableEq M]
+
+/-- The isometry `ℂ^ι → ℂ^ι ⊗ ℂ^M`, `|i⟩ ↦ |i⟩ ⊗ |m⟩`: the system with the memory at `m`. -/
+def memSel (m : M) : Matrix (ι × M) ι ℂ := fun x i => if x = (i, m) then 1 else 0
+
+/-- The isometry `ℂ^M → ℂ^ι ⊗ ℂ^M`, `|m⟩ ↦ |i⟩ ⊗ |m⟩`. -/
+def sysSel (i : ι) : Matrix (ι × M) M ℂ := fun x m => if x = (i, m) then 1 else 0
+
+theorem memSel_conj_apply (m : M) (X : Matrix (ι × M) (ι × M) ℂ) (i j : ι) :
+    ((memSel m)ᴴ * X * memSel m : Matrix ι ι ℂ) i j = X (i, m) (j, m) := by
+  simp only [Matrix.mul_apply, conjTranspose_apply, memSel]
+  simp only [apply_ite star, star_one, star_zero, ite_mul, one_mul, zero_mul, mul_ite, mul_one,
+    mul_zero]
+  rw [Finset.sum_eq_single (j, m) (fun x _ hx => by simp [hx]) (by simp)]
+  simp
+
+theorem sysSel_conj_apply (i : ι) (X : Matrix (ι × M) (ι × M) ℂ) (m m' : M) :
+    ((sysSel i)ᴴ * X * sysSel i : Matrix M M ℂ) m m' = X (i, m) (i, m') := by
+  simp only [Matrix.mul_apply, conjTranspose_apply, sysSel]
+  simp only [apply_ite star, star_one, star_zero, ite_mul, one_mul, zero_mul, mul_ite, mul_one,
+    mul_zero]
+  rw [Finset.sum_eq_single (i, m') (fun x _ hx => by simp [hx]) (by simp)]
+  simp
+
+theorem memSel_isometry (m : M) : (memSel (ι := ι) m)ᴴ * memSel (ι := ι) m = (1 : Matrix ι ι ℂ) := by
+  ext i j
+  simp only [Matrix.mul_apply, conjTranspose_apply, memSel, Matrix.one_apply]
+  simp only [apply_ite star, star_one, star_zero, ite_mul, one_mul, zero_mul]
+  rw [Finset.sum_eq_single (i, m) (fun x _ hx => by simp [hx]) (by simp)]
+  by_cases h : i = j <;> simp [h]
+
+/-- The memory's block of a joint matrix at record state `m`: `⟨m| X |m⟩`, an operator on the
+system. -/
+def memBlock (X : Matrix (ι × M) (ι × M) ℂ) (m : M) : Matrix ι ι ℂ := (memSel (ι := ι) m)ᴴ * X * memSel m
+
+/-- The partial trace over the memory: `tr_M X = Σ_m ⟨m| X |m⟩`. -/
+def trMem (X : Matrix (ι × M) (ι × M) ℂ) : Matrix ι ι ℂ := fun i j => ∑ m, X (i, m) (j, m)
+
+/-- The partial trace over the system: `tr_S X = Σ_i ⟨i| X |i⟩`. -/
+def trSys (X : Matrix (ι × M) (ι × M) ℂ) : Matrix M M ℂ := fun m m' => ∑ i, X (i, m) (i, m')
+
+theorem trMem_eq_sum_memBlock (X : Matrix (ι × M) (ι × M) ℂ) : trMem X = ∑ m, memBlock X m := by
+  ext i j
+  rw [Matrix.sum_apply]
+  simp only [memBlock, memSel_conj_apply, trMem]
+
+theorem trSys_eq_sum (X : Matrix (ι × M) (ι × M) ℂ) :
+    trSys X = ∑ i, (sysSel (M := M) i)ᴴ * X * sysSel i := by
+  ext m m'
+  rw [Matrix.sum_apply]
+  simp only [sysSel_conj_apply, trSys]
+
+theorem trace_trMem (X : Matrix (ι × M) (ι × M) ℂ) : (trMem X).trace = X.trace := by
+  simp only [Matrix.trace, Matrix.diag, trMem]
+  rw [Fintype.sum_prod_type]
+
+theorem trace_trSys (X : Matrix (ι × M) (ι × M) ℂ) : (trSys X).trace = X.trace := by
+  simp only [Matrix.trace, Matrix.diag, trSys]
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
+
+/-- The system's state: the partial trace of the joint state over the memory. -/
+def sysMarginal (ω : DensityMatrix (ι × M)) : DensityMatrix ι where
+  mat := trMem ω.mat
+  posSemidef := by
+    rw [trMem_eq_sum_memBlock]
+    exact posSemidef_sum _ fun m _ => ω.posSemidef.conjTranspose_mul_mul_same _
+  trace_eq_one := by rw [trace_trMem, ω.trace_eq_one]
+
+/-- The memory's state: the partial trace of the joint state over the system. -/
+def memMarginal (ω : DensityMatrix (ι × M)) : DensityMatrix M where
+  mat := trSys ω.mat
+  posSemidef := by
+    rw [trSys_eq_sum]
+    exact posSemidef_sum _ fun i _ => ω.posSemidef.conjTranspose_mul_mul_same _
+  trace_eq_one := by rw [trace_trSys, ω.trace_eq_one]
+
+/-- `tr_M ((A ⊗ 1) X (B ⊗ 1)) = A (tr_M X) B`: an operator on the system passes through the trace
+over the memory. -/
+theorem trMem_kron_conj (A B : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M) ℂ) :
+    trMem ((A ⊗ₖ (1 : Matrix M M ℂ)) * X * (B ⊗ₖ (1 : Matrix M M ℂ))) = A * trMem X * B := by
+  ext i j
+  simp only [trMem, Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply]
+  simp only [mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+  simp only [Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [Finset.sum_comm]
+
+/-- `tr_S ((A ⊗ 1) X (B ⊗ 1)) = tr_S (((B A) ⊗ 1) X)`: the cyclicity of the trace over the system. -/
+theorem trSys_kron_conj (A B : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M) ℂ) :
+    trSys ((A ⊗ₖ (1 : Matrix M M ℂ)) * X * (B ⊗ₖ (1 : Matrix M M ℂ))) =
+      trSys (((B * A) ⊗ₖ (1 : Matrix M M ℂ)) * X) := by
+  ext m m'
+  simp only [trSys, Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply]
+  simp only [mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+  simp only [Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+theorem trMem_sum {α : Type*} (s : Finset α) (X : α → Matrix (ι × M) (ι × M) ℂ) :
+    trMem (∑ a ∈ s, X a) = ∑ a ∈ s, trMem (X a) := by
+  ext i j
+  simp only [trMem, Matrix.sum_apply]
+  rw [Finset.sum_comm]
+
+theorem trSys_sum {α : Type*} (s : Finset α) (X : α → Matrix (ι × M) (ι × M) ℂ) :
+    trSys (∑ a ∈ s, X a) = ∑ a ∈ s, trSys (X a) := by
+  ext i j
+  simp only [trSys, Matrix.sum_apply]
+  rw [Finset.sum_comm]
+
+theorem trSys_add (X Y : Matrix (ι × M) (ι × M) ℂ) : trSys (X + Y) = trSys X + trSys Y := by
+  ext i j; simp only [trSys, Matrix.add_apply, Finset.sum_add_distrib]
+
+theorem trSys_one_kron_mul (X : Matrix (ι × M) (ι × M) ℂ) :
+    trSys (((1 : Matrix ι ι ℂ) ⊗ₖ (1 : Matrix M M ℂ)) * X) = trSys X := by
+  rw [one_kronecker_one, Matrix.one_mul]
+
+/-- The blocks of `blk` seen on the joint space: `Π_b ⊗ 1`. -/
+theorem blockProj_fst {β : Type*} [DecidableEq β] (blk : ι → β) (b : β) :
+    blockProj (fun x : ι × M => blk x.1) b = blockProj blk b ⊗ₖ (1 : Matrix M M ℂ) := by
+  ext x y
+  rw [blockProj_apply, kronecker_apply, blockProj_apply, Matrix.one_apply]
+  obtain ⟨i, m⟩ := x
+  obtain ⟨j, m'⟩ := y
+  by_cases hij : i = j <;> by_cases hm : m = m' <;> simp [hij, hm]
+
+theorem kron_one_sum {α : Type*} (s : Finset α) (C : α → Matrix ι ι ℂ) :
+    (∑ a ∈ s, C a) ⊗ₖ (1 : Matrix M M ℂ) = ∑ a ∈ s, C a ⊗ₖ (1 : Matrix M M ℂ) := by
+  ext x y
+  simp only [kroneckerMap_apply, Matrix.sum_apply, Finset.sum_mul]
+
+/-- `A ⊗ |m⟩⟨m| = S_m A S_mᴴ`. -/
+theorem kron_single_eq (A : Matrix ι ι ℂ) (m : M) :
+    A ⊗ₖ Matrix.single m m (1 : ℂ) = memSel m * A * (memSel (ι := ι) m)ᴴ := by
+  ext ⟨i, n⟩ ⟨j, n'⟩
+  rw [kronecker_apply, Matrix.single_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, memSel, apply_ite star, star_one, star_zero,
+    mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul]
+  by_cases h1 : n = m <;> by_cases h2 : n' = m <;> simp [h1, h2, Prod.ext_iff, eq_comm]
+  all_goals (try intro h)
+  all_goals simp_all
+
+/-- `tr(A ⟨m|X|m⟩ Aᴴ) = tr((A ⊗ |m⟩⟨m|) X (A ⊗ |m⟩⟨m|)ᴴ)`: the Born weight of `A` on the system
+with the memory read at `m`. -/
+theorem trace_memBlock_conj (A : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M) ℂ) (m : M) :
+    (A * memBlock X m * Aᴴ).trace =
+      ((A ⊗ₖ Matrix.single m m (1 : ℂ)) * X * (A ⊗ₖ Matrix.single m m (1 : ℂ))ᴴ).trace := by
+  rw [kron_single_eq]
+  have e : memSel m * A * (memSel (ι := ι) m)ᴴ * X * (memSel m * A * (memSel (ι := ι) m)ᴴ)ᴴ =
+      memSel m * (A * memBlock X m * Aᴴ) * (memSel (ι := ι) m)ᴴ := by
+    simp only [memBlock, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+  rw [e]
+  conv_rhs => rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, memSel_isometry, Matrix.one_mul]
+
+end PartialTrace
+
+/-! ## A memory entangled with the system: the joint history -/
+
+section Joint
+
+variable {ι M β : Type*} [Fintype ι] [DecidableEq ι] [Fintype M] [DecidableEq M] [Fintype β]
+  [DecidableEq β]
+
+/-- **A system and a memory in an arbitrary joint state.** `ω` is any density matrix on
+`ℂ^ι ⊗ ℂ^M`: product, classically correlated or entangled. At step `k` the system is conjugated
+by `U k` and pinched onto the blocks `blk k`; the memory is not touched by the system's steps. The
+memory's basis `|m⟩` is its record basis: the cut's update `u` acts on it. -/
+structure EntangledHistory (ι M β : Type*) [Fintype ι] [DecidableEq ι] [Fintype M]
+    [DecidableEq M] where
+  ω : DensityMatrix (ι × M)
+  U : ℕ → Matrix ι ι ℂ
+  unitary : ∀ k, (U k)ᴴ * U k = 1
+  blk : ℕ → ι → β
+
+namespace EntangledHistory
+
+variable (E : EntangledHistory ι M β)
+
+theorem kron_unitary (k : ℕ) :
+    (E.U k ⊗ₖ (1 : Matrix M M ℂ))ᴴ * (E.U k ⊗ₖ (1 : Matrix M M ℂ)) = 1 := by
+  rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, E.unitary k, Matrix.one_mul,
+    one_kronecker_one]
+
+/-- The history of system and memory together: `U k ⊗ 1`, then the pinching onto `Π_b ⊗ 1`. -/
+def joint : QuantumHistory (ι × M) β where
+  ρ₀ := E.ω
+  U k := E.U k ⊗ₖ (1 : Matrix M M ℂ)
+  unitary := E.kron_unitary
+  blk k x := E.blk k x.1
+
+/-- The system's own history, from its marginal `tr_M ω`. -/
+def sys : QuantumHistory ι β := ⟨sysMarginal E.ω, E.U, E.unitary, E.blk⟩
+
+theorem pinch_fst (k : ℕ) (Y : Matrix (ι × M) (ι × M) ℂ) :
+    pinch (fun x : ι × M => E.blk k x.1) Y =
+      ∑ b, (blockProj (E.blk k) b ⊗ₖ (1 : Matrix M M ℂ)) * Y *
+        (blockProj (E.blk k) b ⊗ₖ (1 : Matrix M M ℂ)) := by
+  unfold pinch
+  simp_rw [blockProj_fst]
+
+theorem trMem_step (k : ℕ) (X : Matrix (ι × M) (ι × M) ℂ) :
+    trMem (pinch (fun x : ι × M => E.blk k x.1) (unitaryConj (E.U k ⊗ₖ (1 : Matrix M M ℂ)) X)) =
+      pinch (E.blk k) (unitaryConj (E.U k) (trMem X)) := by
+  rw [pinch_fst, trMem_sum]
+  unfold pinch unitaryConj
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [conjTranspose_kronecker, conjTranspose_one, trMem_kron_conj, trMem_kron_conj]
+
+theorem trSys_step (k : ℕ) (X : Matrix (ι × M) (ι × M) ℂ) :
+    trSys (pinch (fun x : ι × M => E.blk k x.1) (unitaryConj (E.U k ⊗ₖ (1 : Matrix M M ℂ)) X)) =
+      trSys X := by
+  rw [pinch_fst, trSys_sum]
+  simp_rw [trSys_kron_conj, blockProj_mul_same]
+  rw [← trSys_sum, ← Finset.sum_mul, ← kron_one_sum, sum_blockProj, trSys_one_kron_mul]
+  unfold unitaryConj
+  rw [conjTranspose_kronecker, conjTranspose_one, trSys_kron_conj, E.unitary k, trSys_one_kron_mul]
+
+/-- **THEOREM** (the system's state is its own history). After `k` steps the system's marginal of
+the joint state is the state of the history that starts from `tr_M ω`: whatever the memory holds,
+entangled or not, it does not change what the system's steps do to the system. -/
+theorem sysMarginal_state (k : ℕ) : sysMarginal (E.joint.state k) = E.sys.state k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    apply DensityMatrix.ext
+    change trMem (pinch (fun x : ι × M => E.blk k x.1)
+      (unitaryConj (E.U k ⊗ₖ (1 : Matrix M M ℂ)) (E.joint.state k).mat)) = _
+    rw [E.trMem_step]
+    change _ = pinch (E.blk k) (unitaryConj (E.U k) (E.sys.state k).mat)
+    rw [← ih]
+    rfl
+
+/-- **THEOREM** (the memory's state is untouched). After `k` steps the memory's marginal of the
+joint state is its marginal at the start. -/
+theorem memMarginal_state (k : ℕ) : memMarginal (E.joint.state k) = memMarginal E.ω := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    apply DensityMatrix.ext
+    change trSys (pinch (fun x : ι × M => E.blk k x.1)
+      (unitaryConj (E.U k ⊗ₖ (1 : Matrix M M ℂ)) (E.joint.state k).mat)) = _
+    rw [E.trSys_step]
+    exact congrArg DensityMatrix.mat ih
+
+/-! ### The memory read in its record basis -/
+
+/-- The law of the memory's record state at the start: `ν(m) = ⟨m| tr_S ω |m⟩`. -/
+def memLaw : ProbDist M := diagDist (memMarginal E.ω)
+
+theorem trace_memBlock (m : M) : (memBlock E.ω.mat m).trace = ((E.memLaw.prob m : ℝ) : ℂ) := by
+  have h : (memBlock E.ω.mat m).trace = (memMarginal E.ω).mat m m := by
+    simp only [Matrix.trace, Matrix.diag, memBlock, memSel_conj_apply]
+    rfl
+  rw [h]
+  exact ((memMarginal E.ω).diag_eq_ofReal m).symm
+
+theorem memBlock_posSemidef (m : M) : (memBlock E.ω.mat m).PosSemidef :=
+  E.ω.posSemidef.conjTranspose_mul_mul_same _
+
+/-- The system's state given that the memory reads `m` (the system's marginal if `ν(m) = 0`). -/
+def condState (m : M) : DensityMatrix ι :=
+  if h : E.memLaw.prob m = 0 then sysMarginal E.ω else
+    { mat := (((E.memLaw.prob m)⁻¹ : ℝ) : ℂ) • memBlock E.ω.mat m
+      posSemidef := (E.memBlock_posSemidef m).smul (by
+        exact_mod_cast inv_nonneg.2 (E.memLaw.nonneg m))
+      trace_eq_one := by
+        rw [trace_smul, E.trace_memBlock, smul_eq_mul, ← Complex.ofReal_mul, inv_mul_cancel₀ h,
+          Complex.ofReal_one] }
+
+/-- **THEOREM**. `ν(m) ρ_m = ⟨m| ω |m⟩` for every `m`. -/
+theorem smul_condState (m : M) :
+    ((E.memLaw.prob m : ℝ) : ℂ) • (E.condState m).mat = memBlock E.ω.mat m := by
+  by_cases h : E.memLaw.prob m = 0
+  · have h0 : memBlock E.ω.mat m = 0 := by
+      rw [← (E.memBlock_posSemidef m).trace_eq_zero_iff, E.trace_memBlock, h, Complex.ofReal_zero]
+    rw [h0, h, Complex.ofReal_zero, zero_smul]
+  · unfold condState
+    rw [dif_neg h]
+    change _ • ((((E.memLaw.prob m)⁻¹ : ℝ) : ℂ) • memBlock E.ω.mat m) = _
+    rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ h, Complex.ofReal_one, one_smul]
+
+/-- **The memory read in its record basis.** The classical–quantum state
+`Σ_m ν(m) |m⟩⟨m| ⊗ ρ_m` obtained by dephasing the memory of `ω` in its record basis, with the
+system's steps. -/
+def toCQ : CQHistory M ι β := ⟨E.memLaw, E.condState, E.U, E.unitary, E.blk⟩
+
+/-- **THEOREM**. Dephasing the memory does not change the system's state: `Σ_m ν(m) ρ_m = tr_M ω`. -/
+theorem mixDensity_condState : mixDensity E.memLaw E.condState = sysMarginal E.ω := by
+  apply DensityMatrix.ext
+  change ∑ m, ((E.memLaw.prob m : ℝ) : ℂ) • (E.condState m).mat = trMem E.ω.mat
+  simp_rw [E.smul_condState]
+  exact (trMem_eq_sum_memBlock _).symm
+
+theorem toCQ_mixed : E.toCQ.mixed = E.sys := by
+  unfold CQHistory.mixed sys
+  rw [show E.toCQ.ν = E.memLaw from rfl, show E.toCQ.ρ = E.condState from rfl,
+    mixDensity_condState]
+  rfl
+
+/-- **THEOREM** (the system's state, entangled start). After `k` steps the system's marginal of
+the joint state is the state of the classical–quantum history obtained by reading the memory in
+its record basis. -/
+theorem sysMarginal_state_eq_cq (k : ℕ) : sysMarginal (E.joint.state k) = E.toCQ.mixed.state k := by
+  rw [E.sysMarginal_state, E.toCQ_mixed]
+
+/-- **THEOREM** (the Born rule for the record's law). The probability that the memory reads `m`
+and the first `k` outcomes are `b` is `tr((K_b ⊗ |m⟩⟨m|) ω (K_b ⊗ |m⟩⟨m|)ᴴ)`, with
+`K_b = Π_{b_{k−1}} U_{k−1} ⋯ Π_{b₀} U₀` the system's operator of those outcomes. So the record's law
+used below is derived from the joint state `ω`, entangled or not, by the Born rule. -/
+theorem toCQ_law_prob (k : ℕ) (m : M) (b : Fin k → β) :
+    (E.toCQ.law k).prob (m, b) =
+      (((E.sys.seqOp k b ⊗ₖ Matrix.single m m (1 : ℂ)) * E.ω.mat *
+        (E.sys.seqOp k b ⊗ₖ Matrix.single m m (1 : ℂ))ᴴ).trace).re := by
+  rw [← trace_memBlock_conj, ← E.smul_condState]
+  change E.memLaw.prob m * ((E.toCQ.comp m).seqDist k).prob b = _
+  rw [seqDist_prob, E.toCQ.seqOp_comp, E.toCQ_mixed, Matrix.mul_smul, Matrix.smul_mul,
+    trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  rfl
+
+end EntangledHistory
+
+end Joint
+
+/-! ## The classical–quantum record over a stretch -/
+
+section CQStretch
+
+variable {ι M β : Type*} [Fintype ι] [DecidableEq ι] [Fintype M] [DecidableEq M] [Fintype β]
+  [DecidableEq β]
+
+namespace CQCutRecord
+
+variable {bath : ThermalBath} (R : CQCutRecord bath M ι β)
+
+/-- **THEOREM** (one step, prior correlated through a classical–quantum state).
+`S(ρ_{k+1}) − S(ρ_k) ≤ H(b_k | memory_k)`. -/
+theorem step_entropy_le_memJoint (k : ℕ) :
+    vonNeumannEntropy (R.cq.mixed.state (k + 1)) - vonNeumannEntropy (R.cq.mixed.state k) ≤
+      condEntropy (R.toHistory.joint k) := by
+  have h1 := R.cq.step_entropy_le k
+  rw [← R.cq.condEntropy_fullJoint k] at h1
+  exact h1.trans (R.cq.condEntropy_fullJoint_le_memJoint R.u k)
+
+/-- **THEOREM** (the stretch bound, classical–quantum prior). For `p ≤ q`,
+`S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k | memory_k)`. -/
+theorem entropy_stretch_le_condInfo {p q : ℕ} (hpq : p ≤ q) :
+    vonNeumannEntropy (R.cq.mixed.state q) - vonNeumannEntropy (R.cq.mixed.state p) ≤
+      R.toHistory.condInfo p q := by
+  induction q, hpq using Nat.le_induction with
+  | base => simp [CorrRecordHistory.condInfo]
+  | succ q hpq ih =>
+    rw [CorrRecordHistory.condInfo, Finset.sum_Ico_succ_top hpq]
+    have := R.step_entropy_le_memJoint q
+    rw [CorrRecordHistory.condInfo] at ih
+    linarith
+
+/-- **THEOREM** (quantum Clausius over any stretch, classical–quantum prior). For `p ≤ q`,
+`heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` over `[p, q)`, no mutual-information term. At `p = 0` this
+is `CQCutRecord.quantum_clausius`. -/
+theorem quantum_clausius_stretch {p q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((vonNeumannEntropy (R.cq.mixed.state q) - vonNeumannEntropy (R.cq.mixed.state p)) -
+      (shannonEntropy (R.toHistory.record q) - shannonEntropy (R.toHistory.record p))) ≤
+      R.toHistory.heat p q := by
+  have h1 := R.toHistory.heat_ge hpq
+  have h2 := R.entropy_stretch_le_condInfo hpq
+  have := bath.kT_pos
+  nlinarith
+
+end CQCutRecord
+
+end CQStretch
+
+/-! ## The record of an entangled memory -/
+
+section EntRecord
+
+variable {ι M β : Type*} [Fintype ι] [DecidableEq ι] [Fintype M] [DecidableEq M] [Fintype β]
+  [DecidableEq β]
+
+/-- **NAMED HYPOTHESIS: the record of a memory that starts in any joint state with the system.**
+The memory of an `EntangledHistory` absorbs the outcome of step `k` by the cut's update `u k`, which
+acts on its record basis; at every step one second-law process takes the law of (memory, outcome)
+to the updated memory, the outcome's carrier left at `slot`. The law of (memory, outcome) is the
+Born law of the joint state with the memory read in its record basis
+(`EntangledHistory.toCQ_law_prob`). The same physical input as `CQCutRecord` and
+`QuantumCutRecord`: one second-law process per registration. -/
+structure EntangledCutRecord (bath : ThermalBath) (ι M β : Type*) [Fintype ι] [DecidableEq ι]
+    [Fintype M] [DecidableEq M] [Fintype β] [DecidableEq β] where
+  ent : EntangledHistory ι M β
+  u : ℕ → M → β → M
+  slot : β
+  proc : ℕ → ThermodynamicProcess (Ω := M × β) bath
+  initial_eq : ∀ k, (proc k).initial = ent.toCQ.memJoint u k
+  final_eq : ∀ k, (proc k).final = (fstDist (ent.toCQ.memJoint u (k + 1))).prod
+    (ProbDist.pointMass slot)
+
+namespace EntangledCutRecord
+
+variable {bath : ThermalBath} (R : EntangledCutRecord bath ι M β)
+
+/-- The same registrations, with the memory read in its record basis. -/
+def toCQRecord : CQCutRecord bath M ι β :=
+  ⟨R.ent.toCQ, R.u, R.slot, R.proc, R.initial_eq, R.final_eq⟩
+
+/-- The registrations as a record history. -/
+def toHistory : CorrRecordHistory bath M β := R.toCQRecord.toHistory
+
+/-- The entropy of the system's state after `k` steps, `S(tr_M ω_k)`. -/
+def sysEntropy (k : ℕ) : ℝ := vonNeumannEntropy (sysMarginal (R.ent.joint.state k))
+
+/-- **THEOREM** (quantum Clausius for a memory entangled with the system, any stretch). For
+`p ≤ q`, `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`, with `ΔS_vN` the entropy produced in the system's
+state over `[p, q)`. No correction term: the start may be entangled. -/
+theorem quantum_clausius_stretch {p q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((R.sysEntropy q - R.sysEntropy p) -
+      (shannonEntropy (R.toHistory.record q) - shannonEntropy (R.toHistory.record p))) ≤
+      R.toHistory.heat p q := by
+  have h := R.toCQRecord.quantum_clausius_stretch hpq
+  unfold sysEntropy
+  rw [R.ent.sysMarginal_state_eq_cq, R.ent.sysMarginal_state_eq_cq]
+  exact h
+
+/-- **THEOREM** (the entropy bound behind it). `S(tr_M ω_q) − S(tr_M ω_p) ≤
+Σ_{k∈[p,q)} H(b_k | memory_k)`. -/
+theorem sysEntropy_stretch_le {p q : ℕ} (hpq : p ≤ q) :
+    R.sysEntropy q - R.sysEntropy p ≤ R.toHistory.condInfo p q := by
+  have h := R.toCQRecord.entropy_stretch_le_condInfo hpq
+  unfold sysEntropy
+  rw [R.ent.sysMarginal_state_eq_cq, R.ent.sysMarginal_state_eq_cq]
+  exact h
+
+/-! ### The conditional form -/
+
+/-- The joint entropy `S(ω_k)` of system and memory. -/
+def jointEntropy (k : ℕ) : ℝ := vonNeumannEntropy (R.ent.joint.state k)
+
+/-- The memory's entropy `S(tr_S ω_k)`. -/
+def memEntropy (k : ℕ) : ℝ := vonNeumannEntropy (memMarginal (R.ent.joint.state k))
+
+/-- The conditional von Neumann entropy `S(S | M)_k = S(ω_k) − S(tr_S ω_k)`; negative for an
+entangled state such as `Φ`. -/
+def condVN (k : ℕ) : ℝ := R.jointEntropy k - R.memEntropy k
+
+/-- The quantum mutual information `I(S : M)_k = S(tr_M ω_k) + S(tr_S ω_k) − S(ω_k)`. -/
+def mutualVN (k : ℕ) : ℝ := R.sysEntropy k + R.memEntropy k - R.jointEntropy k
+
+theorem condVN_add_mutualVN (k : ℕ) : R.condVN k + R.mutualVN k = R.sysEntropy k := by
+  unfold condVN mutualVN; ring
+
+theorem memEntropy_eq (k : ℕ) : R.memEntropy k = R.memEntropy 0 := by
+  unfold memEntropy
+  rw [R.ent.memMarginal_state k]
+  rfl
+
+/-- **THEOREM** (the conditional entropy over a stretch, with the labels' own information). For
+`p ≤ q`, `S(S|M)_q − S(S|M)_p ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`: the memory's content does not
+enter. -/
+theorem condVN_stretch_le {p q : ℕ} (hpq : p ≤ q) :
+    R.condVN q - R.condVN p ≤ ∑ k ∈ Finset.Ico p q, condEntropy (R.ent.joint.seqJoint k) := by
+  have h := (R.ent.joint.entropy_stretch_le hpq).1
+  unfold condVN jointEntropy
+  rw [R.memEntropy_eq q, R.memEntropy_eq p]
+  linarith
+
+/-- **THEOREM** (the corrected conditional law). For `p ≤ q`,
+`heat + k_B T ΔH(memory) ≥ k_B T (ΔS(S|M) − (I(S:M)_p − I(S:M)_q))`. The correction is the
+system–memory correlation that the collapses of the stretch destroy. It is the stretch theorem
+rewritten by `S(S|M) + I(S:M) = S(S)`, so it is exactly as sharp. -/
+theorem quantum_clausius_conditional {p q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((R.condVN q - R.condVN p) - (R.mutualVN p - R.mutualVN q) -
+      (shannonEntropy (R.toHistory.record q) - shannonEntropy (R.toHistory.record p))) ≤
+      R.toHistory.heat p q := by
+  have h := R.quantum_clausius_stretch hpq
+  have e1 := R.condVN_add_mutualVN p
+  have e2 := R.condVN_add_mutualVN q
+  have e : (R.condVN q - R.condVN p) - (R.mutualVN p - R.mutualVN q) =
+      R.sysEntropy q - R.sysEntropy p := by linarith
+  rw [e]; exact h
+
+end EntangledCutRecord
+
+end EntRecord
+
+end
+
+end Unification.RegistrationCore
