@@ -30,6 +30,7 @@ import Unification.Geometry.ConformalFRW
 import Unification.Geometry.ChartFocusing
 import Unification.Geometry.ConformalCongruence
 import Unification.Geometry.FrameRegion
+import Unification.Geometry.JetCongruence
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient
