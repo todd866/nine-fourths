@@ -100,6 +100,50 @@ theorem openai_flow_emergent_unconditional (ν : ℝ) (hν : 0 < ν) :
     ⟨div_nonneg ht₀.1 hν.le, div_lt_div_of_pos_right ht₀.2 hν⟩
     (rescaled_rate hp hν ht₀.1 hlow)
 
+/-- The emergent-time fields: `v (τ, x) = uν (σ τ, x)` and likewise for pressure and force. -/
+def emergentField {V : Type*} (σ : ℝ → ℝ) (g : SpaceTime → V) : SpaceTime → V :=
+  fun z => g (σ z.1, z.2)
+
+/-- **THEOREM** (the emergent-time Navier–Stokes equation, closed form). For every `ν > 0`,
+OpenAI's statement-(C) data at viscosity `ν` admit no global smooth finite-energy solution, and
+for every Premise P clock there is a strictly increasing bijection `σ : [0, ∞) → [0, 1/ν)` such
+that `v = uν ∘ σ`, `q = pν ∘ σ`, `g = fν ∘ σ` satisfy, for every `τ > 0` and `x`,
+
+    ∂_τ v (τ, x) = (−(v·∇)v + νΔv − ∇q + g)(τ, x) / (κ (L sup_y ‖v (τ, y)‖ / ν)³ + w₀),
+
+with `v (0, ·) = 0` and `div v = 0` for all `τ ≥ 0`. Every quantity on the right is evaluated on
+the emergent-time fields at `τ`. The solution exists for all `τ ∈ [0, ∞)`. -/
+theorem openai_emergent_solution (ν : ℝ) (hν : 0 < ν) :
+    ∃ u : VelocityField, ∃ p : PressureField, ∃ f : VelocityField,
+      R3CompactCandidate.Properties u p f ∧
+      ¬ (∃ v q, Comparator.NavierStokesExistenceAndSmoothnessRn ν (fun _ => 0)
+          (toComparator (rescaledForce ν f)) v q) ∧
+      ∀ κ L w₀ : ℝ, 0 < κ → 0 < L → 0 < w₀ →
+        ∃ σ : ℝ → ℝ, σ 0 = 0 ∧ StrictMonoOn σ (Ici 0) ∧
+          MapsTo σ (Ici 0) (Ico 0 (1 / ν)) ∧ SurjOn σ (Ici 0) (Ico 0 (1 / ν)) ∧
+          (∀ x, emergentField σ (rescale ν ν u) (0, x) = 0) ∧
+          (∀ τ ≥ 0, ∀ x, spatialDivergence (emergentField σ (rescale ν ν u)) τ x = 0) ∧
+          ∀ τ > 0, ∀ x, HasDerivAt (fun τ' => emergentField σ (rescale ν ν u) (τ', x))
+            ((cubeRate κ L ν w₀ (speed (emergentField σ (rescale ν ν u))) τ)⁻¹ •
+              nsRHS ν (emergentField σ (rescale ν ν u))
+                (emergentField σ (rescale (ν ^ 2) ν p))
+                (emergentField σ (rescaledForce ν f)) τ x) τ := by
+  obtain ⟨u, p, f, hp, hno, -, hem⟩ := openai_flow_emergent_unconditional ν hν
+  refine ⟨u, p, f, hp, hno, fun κ L w₀ hκ hL hw₀ => ?_⟩
+  obtain ⟨σ, h0, hmono, hmaps, hsurj, -, -, hd⟩ := hem κ L w₀ hκ hL hw₀
+  refine ⟨σ, h0, hmono, hmaps, hsurj, ?_, ?_, fun τ hτ x => hd τ hτ x⟩
+  · intro x
+    simp [emergentField, h0, rescale, hp.zero_initial_velocity x]
+  · intro τ hτ x
+    have hm := hmaps hτ
+    have hνt : ν * σ τ ∈ Ico (0 : ℝ) 1 := by
+      refine ⟨mul_nonneg hν.le hm.1, ?_⟩
+      have := hm.2
+      rwa [lt_div_iff₀ hν, mul_comm] at this
+    change spatialDivergence (rescale ν ν u) (σ τ) x = 0
+    rw [rescale_divergence, hp.divergence_free _ hνt x, mul_zero]
+
 end OpenAIBridge.Unconditional
 
 #print axioms OpenAIBridge.Unconditional.openai_flow_emergent_unconditional
+#print axioms OpenAIBridge.Unconditional.openai_emergent_solution
