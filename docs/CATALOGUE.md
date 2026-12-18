@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,118 files**, **36,588 theorems and lemmas**, **776,876 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,119 files**, **36,599 theorems and lemmas**, **777,162 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 893 files, 32,320 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 894 files, 32,331 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (893 files, 32,320 theorems/lemmas, 680,076 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (894 files, 32,331 theorems/lemmas, 680,361 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -752,7 +752,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Quantum/Effects.lean`](../lean/mathlib/Unification/Quantum/Effects.lean) (9 theorems) — Busch's finite-dimensional effect theorem. The probability is defined only on the order interval between zero and the identity. Its range supplies nonnegativity.
 - [`Quantum/Entanglement.lean`](../lean/mathlib/Unification/Quantum/Entanglement.lean) (29 theorems) — Entanglement across cuts — A bipartite vector has a coefficient matrix in the product basis. Its left reduced density matrix is the Gram matrix of the coefficient rows.
 - [`Quantum/Isospectral.lean`](../lean/mathlib/Unification/Quantum/Isospectral.lean) (5 theorems) — `N Nᴴ` and `Nᴴ N` carry the same entropy — The last gap on the way to the Araki-Lieb triangle inequality, and so to step 5 of the BioSystems draft's Appendix D for a coarse readout.
-- [`Quantum/KroneckerKernel.lean`](../lean/mathlib/Unification/Quantum/KroneckerKernel.lean) (3 theorems) — The joint state vanishes on the kernel of the product of its marginals — `MarginalSupport` gives Klein's kernel hypothesis on *product* vectors.
+- [`Quantum/KroneckerKernel.lean`](../lean/mathlib/Unification/Quantum/KroneckerKernel.lean) (4 theorems) — The joint state vanishes on the kernel of the product of its marginals — `MarginalSupport` gives Klein's kernel hypothesis on *product* vectors.
+- [`Quantum/KroneckerLog.lean`](../lean/mathlib/Unification/Quantum/KroneckerLog.lean) (10 theorems) — Subadditivity with no faithfulness hypothesis — `Unification.Quantum.Subadditivity` proves `S(ρ_AB) ≤ S(ρ_A) + S(ρ_B)` for a joint state whose marginals are *faithful*, and says so.
 - [`Quantum/MarginalSupport.lean`](../lean/mathlib/Unification/Quantum/MarginalSupport.lean) (8 theorems) — The support of a marginal controls the support of the joint state — Subadditivity as proved in `Subadditivity` assumes faithful marginals, because the logarithm of a singular state is not well behaved under...
 - [`Quantum/PartialTrace.lean`](../lean/mathlib/Unification/Quantum/PartialTrace.lean) (15 theorems) — Partial traces, purity, and Rényi-2 entropy of finite complex matrices — Tracing out either factor of a finite bipartite matrix preserves trace and positive semidefiniteness.
 - [`Quantum/Preparation.lean`](../lean/mathlib/Unification/Quantum/Preparation.lean) (5 theorems) — A preparation from H1. On a finite complex slice space with its given inner product, choose the squared separating-test operator and normalize it by its trace. H1 supplies the nonzero denominator.
@@ -997,7 +998,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,184 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,185 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

@@ -384,15 +384,33 @@ so expanding `w` in that basis, a coefficient can be nonzero only where
 `a_j b_k = 0`, and there one factor's eigenvector is killed by its own marginal,
 which is exactly where `MarginalSupport` applies.
 
-So Klein's hypothesis for `D(rho_AB || rho_A x rho_B)` is now available with no
-faithfulness assumption at all. One ingredient remains: the Kronecker logarithm
-identity *on the support*. `matrixLog_kronecker` needs positive definiteness
-because `log(a b) = log a + log b` fails at a zero eigenvalue -- with Mathlib's
-`log 0 = 0`, the two sides differ exactly on pairs where `a_j = 0` or `b_k = 0`.
-What has to be shown is that the joint state has no weight on those pairs, which is
-the same support fact in a diagonal-matrix-element form rather than a kernel form.
-Until that is done, `vonNeumann_add_sub_eq_relEnt_kronecker` still carries its
-faithful-marginals hypothesis and step 5 for a coarse cut is not proved.
+So Klein's hypothesis for `D(rho_AB || rho_A x rho_B)` is available with no
+faithfulness assumption at all. The second ingredient was the Kronecker logarithm,
+and it is now settled too, in
+[KroneckerLog](../lean/mathlib/Unification/Quantum/KroneckerLog.lean) -- settled
+rather than proved, because the identity `log(A x B) = log A x 1 + 1 x log B` is
+*false* for a singular factor and cannot be rescued. With Mathlib's `log 0 = 0`,
+the two matrices differ exactly on the eigenvalue pairs where `a_j = 0` or
+`b_k = 0`, and they really do differ there. What survives is the only thing the
+entropy argument uses: the *trace against the joint state* is the same either way.
+`trace_mul_matrixLog_kroneckerMarginals` proves it by reading both logarithms in
+the product eigenbasis -- `kronecker_spectral` for the diagonalisation,
+`matrixLog_kronecker_eq_diagonal` and `kronecker_logSum_eq_diagonal` for the two
+diagonals, `trace_mul_conj_diagonal` to turn the trace into a sum of quadratic
+forms -- and killing the sum term by term: where the two diagonals disagree the
+eigenvalue product vanishes, so the basis vector lies in `ker(rho_A x rho_B)`, so
+by `KroneckerKernel` it lies in `ker rho_AB` and the quadratic form is zero.
+
+**Subadditivity therefore holds for every joint state.**
+`vonNeumann_add_sub_eq_relEnt_marginals` gives the identity
+`S(rho_A) + S(rho_B) - S(rho_AB) = D(rho_AB || rho_A x rho_B)` with no hypothesis,
+`vonNeumannEntropy_le_add_marginals'` the inequality, and
+`vonNeumannEntropy_eq_add_marginals_iff'` equality exactly for a product state. The
+faithful versions in `Subadditivity` are kept as they were landed; these supersede
+them. That removes the obstruction named above -- the dilation of a readout is an
+isometry, hence never faithful -- and the Araki-Lieb assembly is no longer blocked
+on a support condition. What remains for step 5 is to put the pieces together: the
+dilation itself, and `S(A) <= S(B) + S(AB)` from subadditivity applied to it.
 
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a

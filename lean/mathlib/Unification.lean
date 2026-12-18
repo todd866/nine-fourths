@@ -149,6 +149,7 @@ import Unification.Quantum.Purification
 import Unification.Quantum.Isospectral
 import Unification.Quantum.MarginalSupport
 import Unification.Quantum.KroneckerKernel
+import Unification.Quantum.KroneckerLog
 import Unification.Quantum.TomographyUncertainty
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus

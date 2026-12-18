@@ -35,6 +35,19 @@ theorem kronecker_mulVec_prod (A : Matrix ι ι ℂ) (B : Matrix κ κ ℂ) (u :
   refine Finset.sum_congr rfl fun k _ => ?_
   ring
 
+/-- **The product eigenvectors.** `A ⊗ₖ B` sends the product of an eigenvector of
+`A` and one of `B` to the product of the two eigenvalues times itself. -/
+theorem kronecker_mulVec_eigenvectorBasis {A : Matrix ι ι ℂ} {B : Matrix κ κ ℂ}
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (j : ι) (k : κ) :
+    (A ⊗ₖ B) *ᵥ (fun p : ι × κ => (⇑(hA.eigenvectorBasis j)) p.1 * (⇑(hB.eigenvectorBasis k)) p.2)
+      = ((hA.eigenvalues j * hB.eigenvalues k : ℝ) : ℂ) •
+          fun p : ι × κ => (⇑(hA.eigenvectorBasis j)) p.1 * (⇑(hB.eigenvectorBasis k)) p.2 := by
+  rw [kronecker_mulVec_prod, hA.mulVec_eigenvectorBasis, hB.mulVec_eigenvectorBasis]
+  funext p
+  simp only [Pi.smul_apply, smul_eq_mul, RCLike.real_smul_eq_coe_mul, Complex.ofReal_mul,
+    RCLike.ofReal_eq_complex_ofReal]
+  ring
+
 /-- For a Hermitian matrix, `⟪x, M y⟫ = ⟪M x, y⟫`. -/
 private theorem dotProduct_hermitian_comm {n : Type*} [Fintype n] [DecidableEq n]
     {M : Matrix n n ℂ} (hM : M.IsHermitian) (x y : n → ℂ) :
@@ -67,11 +80,8 @@ theorem mulVec_eq_zero_of_kroneckerMarginals
       ((partialTraceRight ρ) ⊗ₖ (partialTraceLeft ρ)) *ᵥ (fun p : ι × κ => W p r)
         = ((hA.eigenvalues r.1 * hB.eigenvalues r.2 : ℝ) : ℂ) • (fun p : ι × κ => W p r) := by
     intro r
-    rw [hcol r, kronecker_mulVec_prod, hA.mulVec_eigenvectorBasis, hB.mulVec_eigenvectorBasis]
-    funext p
-    simp only [Pi.smul_apply, smul_eq_mul, RCLike.real_smul_eq_coe_mul, Complex.ofReal_mul,
-      RCLike.ofReal_eq_complex_ofReal]
-    ring
+    rw [hcol r]
+    exact kronecker_mulVec_eigenvectorBasis hA hB r.1 r.2
   -- the coefficient of `w` at a basis vector with nonzero eigenvalue vanishes
   set c : ι × κ → ℂ := fun r => star (fun p : ι × κ => W p r) ⬝ᵥ w with hcdef
   have hkill : ∀ r : ι × κ,
@@ -132,5 +142,6 @@ end Unification.Quantum
 section Audit
 open Unification.Quantum
 #print axioms Unification.Quantum.kronecker_mulVec_prod
+#print axioms Unification.Quantum.kronecker_mulVec_eigenvectorBasis
 #print axioms Unification.Quantum.mulVec_eq_zero_of_kroneckerMarginals
 end Audit
