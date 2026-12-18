@@ -37,6 +37,7 @@ A history is parametrised by a preordered set `P`. The parameter is a label: eve
 | Fluid, inside count | `fluidCount`, `fluidCount_unending`, `fluid_two_clocks` (from `EmergentNavierStokes`) | Proved, given divergent registered time |
 | Thermal clock | `thermalCount`, `thermal_shares`: two thermal clocks share a clock at ratio `τ₁/τ₂` | Proved |
 | Static gravity | `RegistrationClock.placeCount`, `places_share`, `static_places_share`: one count per place; any two places share a clock at the ratio of redshifted temperatures; at Tolman–Ehrenfest equilibrium all places agree tick for tick | Proved |
+| Cuts of one whole | `cutCount`, `cutCount_unending`, `cuts_no_shared_clock`, `cuts_no_global_clock` (`RegistrationCoreCuts`): each finite cut of a reversible whole keeps its own count of merged bits; a merging cut and a reversible cut share no clock; no count is shared by every cut | Proved |
 | Registered clock | `workCount`, `ownTimeCount`, `work_le_rate_ownTime` (from `Metatime`) | Proved |
 
 ## Still to refit
@@ -45,7 +46,6 @@ Each is a separate change. Until it is done, the module named keeps its own noti
 
 - **Fluid, outside count.** The energy-priced clock (bath energy gained, divided by a fixed price) satisfies the budget hypothesis of `two_clocks`. It is proved on the `premise-p` branch (`energyClock_integral_le`); wire it in when that lands.
 - **Fluid, inside count without an assumed clock.** The channel clock on `premise-p` gives divergence from the bath model; use it for `hdiv`.
-- **Discrete cut time.** `TimeFromReversibleWhole.updateCutTime` (merged bits) as a `TickCount ℕ`.
 - **The commit law.** A neural assembly between commits: the wait for `M` incommensurate oscillators to align, from `TimeInfiniteD`. This is the instance behind *Coherence Time* (BioSystems 263, 105755).
 - **Horizon.** An infalling clock and a distant one as an unending and an ending count.
 - **Clock gauge.** `Clocks.shiftAction`: say how loop products relate to counts.

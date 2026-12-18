@@ -222,6 +222,7 @@ import Unification.LerayRegistration
 import Unification.EmergentNavierStokes
 import Unification.RegistrationCore
 import Unification.RegistrationClock
+import Unification.RegistrationCoreCuts
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
