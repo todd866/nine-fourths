@@ -113,6 +113,57 @@ R² 0.373 instead of 0.520, and once the filtered depth is in, the unfiltered on
 retains −0.16. A contact the others already force really does behave as though
 it costs nothing.
 
+## Why no count of registrations can work here
+
+The model above was put twice more, each time with less left out, and both
+attempts failed in the same way. The way they failed is worth more than the
+correlations.
+
+**Second attempt: the spectrum.** The chain's modes are oscillations, so the
+contacts were projected onto the slowest modes of an elastic network and
+weighted by compliance, giving `slow_half`: how many registrations it takes to
+collect half the compliance the native set ever collects. On two-state folders
+it correlates at −0.171, and controlling for long-range order it is −0.038:
+nothing. The flaw is plain once stated -- the network was built on the **native**
+structure, so the slow motions it finds are the ones the native contacts have
+already killed. It asks a question whose answer is built in.
+
+**Third attempt: fold it, recomputing the spectrum as it goes.** Start from the
+bare backbone, find the softest mode still alive, register the contact that takes
+the most out of that mode, recompute, repeat. This is the model the ontology
+actually asks for. It does not run, for a reason that turns out to be the point.
+
+A bare backbone of `n` residues has `3n` coordinates and `n - 1` springs, and it
+has exactly `3n - (n - 1)` zero modes -- measured, not assumed: 197 for a
+98-residue chain, 303 for a 151-residue one, both exact. Every spring removes
+exactly one degree of freedom. That is not a fact about proteins; it is what
+"independent constraint" means in a generic system, and `cost_insert_of_notMem`
+is the same statement.
+
+So **in this model class every count is length.** The number of registrations to
+rigidify, the number to span any subspace, the rank of the native set: each is
+fixed by dimension counting and carries no topology. The measurements agree,
+every time:
+
+- rank of the native contact set saturates within a few of the mode count;
+- registrations needed to span the ten slowest modes: exactly ten, for every
+  chain;
+- zero modes of the bare backbone: exactly `2n + 1`.
+
+That has a consequence for the ontology, and it is the real result of this page.
+Time is the count of registrations -- but if every registration costs the same,
+the count is the dimension, and the dimension is the length. A folding rate that
+varies by ten orders of magnitude at fixed length cannot come from such a count.
+Either the quantity that matters is **which** registrations are made rather than
+how many -- the reach -- or **the price of a registration is not constant**.
+
+`depth` is the first of those: counting overlapping intervals is reach wearing a
+count's clothing, which is why it ties long-range order so exactly. The second is
+untested here, and it is the next model: a collapse that takes away a global
+motion, with many residues moving together, should not cost what a local one
+costs. That is a statement about Landauer cost per collapse, and nothing in this
+repository yet says what it should be.
+
 ## What this is and is not
 
 It is: a quantity derived from the ontology, stated in advance, that predicts
@@ -153,6 +204,12 @@ is the result -- not a victory over them.
 
 ## Next
 
+0. **A price per registration.** The finding above says a unit-price model
+   cannot predict a folding rate, so the next model needs a price that varies
+   with what the collapse takes away -- the amplitude of the mode it kills, or
+   how much of the chain moves in it. That is a question for
+   `Unification.Landauer` and `CodeLayerGeometry` before it is a question for a
+   structure.
 1. **Hold out.** Fit on half, test on half; repeat with the split by structural
    class. Until that is done the numbers above are descriptions, not
    predictions.

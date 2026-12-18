@@ -136,11 +136,52 @@ def model(path: Path, chain: str, cutoff: float, separation: int):
             # A rotation about this bond moves the far end only; the near end
             # is upstream of it and does not move.
             rows[row, column] = np.dot(unit, np.cross(axis, ca[j] - origin))
-    return rows, len(bonds), contacts, n
+
+    # The same contacts as rows in the 3N coordinate space, which is where the
+    # chain's oscillations live: the gradient of the pair distance is +u at one
+    # end and -u at the other.
+    cartesian = np.zeros((len(contacts), 3 * n))
+    for row, (i, j) in enumerate(contacts):
+        unit = (ca[j] - ca[i]) / np.linalg.norm(ca[j] - ca[i])
+        cartesian[row, 3 * i:3 * i + 3] = -unit
+        cartesian[row, 3 * j:3 * j + 3] = unit
+    return rows, len(bonds), contacts, n, ca, cartesian
+
+
+def slow_modes(ca: np.ndarray, count: int, cutoff: float = 13.0):
+    """The slowest oscillations of the chain, as an elastic network.
+
+    Springs between every pair of alpha carbons within `cutoff`, unit constant:
+    the standard anisotropic network model. Its Hessian's lowest nonzero
+    eigenvectors are the global, slow modes -- the ones a fold has to kill if it
+    is to stop moving as a whole. Six zero modes (rigid translation and
+    rotation) are dropped.
+
+    Returns the modes as rows in the 3N coordinate space.
+    """
+    n = len(ca)
+    hessian = np.zeros((3 * n, 3 * n))
+    for i in range(n):
+        for j in range(i + 1, n):
+            gap = ca[j] - ca[i]
+            distance = float(np.linalg.norm(gap))
+            if distance > cutoff or distance < 1e-6:
+                continue
+            block = np.outer(gap, gap) / (distance * distance)
+            for a, b, sign in ((i, j, -1.0), (j, i, -1.0)):
+                hessian[3 * a:3 * a + 3, 3 * b:3 * b + 3] += sign * block
+                del b, sign
+            hessian[3 * i:3 * i + 3, 3 * i:3 * i + 3] += block
+            hessian[3 * j:3 * j + 3, 3 * j:3 * j + 3] += block
+    values, vectors = np.linalg.eigh(hessian)
+    keep = slice(6, 6 + count)
+    return vectors[:, keep].T, values[keep]
 
 
 def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
-              local: int = 8):
+              local: int = 8, cartesian: np.ndarray | None = None,
+              slow: np.ndarray | None = None,
+              compliance: np.ndarray | None = None):
     """Walk the contacts in reach order, keeping the ones that register.
 
     The rank of the *whole* native set saturates -- a folded protein's contacts
@@ -201,6 +242,38 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
     lro = long_range / n if n else float("nan")
     aco = (span / total) if total else float("nan")
 
+    # How many registrations it takes to kill the chain's slow oscillations.
+    #
+    # Spanning is the wrong test: any ten generic rows span a ten-dimensional
+    # subspace, so "how many contacts until the slow subspace is spanned" is
+    # always the number of slow modes. What matters is how much of each slow
+    # oscillation a contact actually takes away. A contact's grip on mode `k` is
+    # the squared overlap of its (normalised) row with that mode, and a soft
+    # mode is worth more than a stiff one, so each is weighted by its compliance
+    # `1 / lambda_k`.
+    #
+    # `slow_half` is how many registrations, walked in reach order and counting
+    # only the ones that register, it takes to collect half of the compliance
+    # the whole native set ever collects. It is a count of registrations, like
+    # `depth`, but it counts them in mode space: it asks when the chain stops
+    # moving as a whole, not when a bond stops turning.
+    slow_half, slow_basis_frac = 0, float("nan")
+    if cartesian is not None and slow is not None and len(slow) and total:
+        norms = np.linalg.norm(cartesian, axis=1)
+        norms[norms < tolerance] = 1.0
+        overlap = ((cartesian / norms[:, None]) @ slow.T) ** 2    # contacts x modes
+        grip = overlap @ compliance                               # contacts
+        kept_set = set(map(tuple, kept))
+        running, collected = 0.0, []
+        for index in order:
+            if tuple(contacts[index]) in kept_set:
+                running += float(grip[index])
+                collected.append(running)
+        if collected and collected[-1] > 0:
+            half = 0.5 * collected[-1]
+            slow_half = next(k + 1 for k, value in enumerate(collected) if value >= half)
+            slow_basis_frac = float(collected[-1] / grip.sum())
+
     coverage = np.zeros(n + 1, dtype=int)
     for i, j in kept:
         coverage[i:j] += 1
@@ -216,6 +289,7 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
     depth_all = int(coverage_all.max()) if total else 0
 
     return {"residues": n, "modes": modes, "contacts": total, "rank": rank,
+            "slow_half": slow_half, "slow_basis_frac": slow_basis_frac,
             "free": total - rank, "co": co,
             "local_frac": (rank_within(local) / rank) if rank else float("nan"),
             "reach50": reach_for(0.5), "reach90": reach_for(0.9),
@@ -235,6 +309,8 @@ def main() -> int:
                         help="least separation along the chain for a contact")
     parser.add_argument("--tolerance", type=float, default=1e-8,
                         help="singular values below this count as zero")
+    parser.add_argument("--slow", type=int, default=10,
+                        help="how many of the chain's slowest modes must be locked")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
@@ -252,8 +328,13 @@ def main() -> int:
             continue
         try:
             path = fetch(pdb_id, args.cache)
-            rows, modes, contacts, n = model(path, chain, args.cutoff, args.separation)
-            summary = summarise(rows, modes, contacts, n, args.tolerance)
+            rows, modes, contacts, n, ca, cartesian = model(
+                path, chain, args.cutoff, args.separation)
+            slow, eigenvalues = slow_modes(ca, args.slow)
+            compliance = 1.0 / np.clip(eigenvalues, 1e-9, None)
+            summary = summarise(rows, modes, contacts, n, args.tolerance,
+                                cartesian=cartesian, slow=slow,
+                                compliance=compliance)
         except Exception as error:                      # a chain we cannot read
             print(f"{pdb_id}{chain}: skipped ({error})", file=sys.stderr)
             continue
@@ -265,12 +346,13 @@ def main() -> int:
         print(f"{pdb_id}{chain}: {summary['contacts']} contacts, rank {summary['rank']}, "
               f"{summary['free']} free, {summary['modes']} modes, "
               f"local {summary['local_frac']:.2f}, reach50 {summary['reach50']:.3f}, "
-              f"depth {summary['depth']}",
+              f"depth {summary['depth']}, slow_half {summary['slow_half']}",
               flush=True)
 
     fields = ["pdb", "chain", "residues", "modes", "contacts", "rank", "free",
               "co", "local_frac", "reach50", "reach90", "depth", "depth_frac",
-              "depth_all", "long_range", "lro", "aco_own"]
+              "depth_all", "slow_half", "slow_basis_frac", "long_range", "lro",
+              "aco_own"]
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()

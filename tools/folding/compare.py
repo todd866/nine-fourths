@@ -37,6 +37,10 @@ QUANTITIES = [
     ("depth", "depth: registrations that must be made in sequence"),
     ("depth_frac", "depth / rank"),
     ("log_depth", "log depth"),
+    ("slow_half", "registrations to kill half the slow-mode compliance"),
+    ("log_slow_half", "log of that"),
+    ("slow_half_frac", "that, over the total registrations"),
+    ("slow_basis_frac", "compliance the independent contacts capture"),
     ("depth_all", "depth without the independence test"),
     ("log_depth_all", "log depth without the independence test"),
     ("lro", "long-range order: contacts past 12 residues, over length"),
@@ -78,6 +82,10 @@ def load(path: Path, table: Path):
                 entry["log_aco"] = math.log(entry["aco"])
             if entry.get("depth", 0) > 0:
                 entry["log_depth"] = math.log(entry["depth"])
+            if entry.get("slow_half", 0) > 0:
+                entry["log_slow_half"] = math.log(entry["slow_half"])
+                if entry.get("rank"):
+                    entry["slow_half_frac"] = entry["slow_half"] / entry["rank"]
             if entry.get("depth_all", 0) > 0:
                 entry["log_depth_all"] = math.log(entry["depth_all"])
             if entry.get("contacts"):
@@ -121,7 +129,7 @@ def main() -> int:
 
     # Does any of it survive once the published baselines have had their say?
     needed = ("co_table", "ln_kf", "log_depth", "aco", "log_aco", "length",
-              "lro", "aco_own", "log_depth_all")
+              "lro", "aco_own", "log_depth_all", "log_slow_half", "slow_half_frac")
     usable = [r for r in two_state
               if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
     if len(usable) >= 10:
@@ -148,6 +156,11 @@ def main() -> int:
                 ("log_depth", ["log_depth_all"]),
                 ("log_depth_all", ["log_depth"]),
                 ("log_depth", ["log_depth_all", "lro"]),
+                ("log_slow_half", ["lro"]),
+                ("log_slow_half", ["log_depth"]),
+                ("log_slow_half", ["co_table", "lro", "log_depth", "length"]),
+                ("lro", ["log_slow_half"]),
+                ("slow_half_frac", ["lro", "log_depth"]),
                 ("co_table", ["log_depth"]),
                 ("log_aco", ["log_depth"]),
                 ("length", ["log_depth"])]:
@@ -164,6 +177,13 @@ def main() -> int:
                            ("contact order + log depth", ["co_table", "log_depth"]),
                            ("every rival together", ["co_table", "lro", "aco_own", "length"]),
                            ("log depth, no independence test", ["log_depth_all"]),
+                           ("log slow-half", ["log_slow_half"]),
+                           ("log depth + log slow-half", ["log_depth", "log_slow_half"]),
+                           ("every rival + log slow-half",
+                            ["co_table", "lro", "aco_own", "length", "log_slow_half"]),
+                           ("every rival + log depth + log slow-half",
+                            ["co_table", "lro", "aco_own", "length", "log_depth",
+                             "log_slow_half"]),
                            ("every rival + log depth",
                             ["co_table", "lro", "aco_own", "length", "log_depth"]),
                            ("log aco + log depth", ["log_aco", "log_depth"])]:
