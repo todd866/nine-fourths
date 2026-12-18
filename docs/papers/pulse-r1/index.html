@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions, each of which has passed the full build and axiom audit on its own branch and is being merged: the quantum bound for a record with correlated labels (end of step 5 of the unification appendix) and the nine-fourths record at the horizon (step 12). The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the record built from the crossing matter (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2052,10 +2052,10 @@ for a memory that starts full,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>Q</mi><mo>≥</mo><mi>T</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\delta Q\ge T\,dS</annotation></semantics></math>.
 The correction term cannot be dropped in general: if the memory may be
 correlated with a label before that label’s collapse, there is a model
-in which the bound without it fails. <strong>[Proved, in
-review]</strong> Not shown: the same bound over a stretch that starts
-after the first step, and for a memory whose starting content is already
-correlated with the system. <strong>[Open]</strong></p></li>
+in which the bound without it fails. <strong>[Proved, merged]</strong>
+Not shown: the same bound over a stretch that starts after the first
+step, and for a memory whose starting content is already correlated with
+the system. <strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2154,11 +2154,22 @@ assumptions. It has two limits. Its region is a single point, so
 conservation of energy holds there trivially. And each clock’s window is
 chosen direction by direction. If each clock’s lost registrations are
 required to scale with the direction in the natural way, no whole number
-of clocks can satisfy the area law in every null direction; only a
-real-valued number of crossings can, and the theorems of steps 9 and 10
-are not yet stated for that kind of count. <strong>[Proved,
-merged]</strong> A model on an extended region, and the theorems for a
-real-valued count, are not shown. <strong>[Open]</strong></p></li>
+of clocks can satisfy the area law in every null direction.
+<strong>[Proved, merged]</strong> Both limits are now removed in part.
+The theorems of steps 9 and 10 hold for a real-valued number of
+crossings, with the whole-number statements as the special case. With
+clocks that scale in the natural way and the area law, that number is
+forced: it scales in proportion to the direction’s normalisation, which
+no whole number does. There is a model with such clocks, and a model on
+an extended region, a lattice with one time label and one space label,
+on which the energy and the curvature are not constant and conservation
+is not trivial; and one model with both. <strong>[Proved,
+merged]</strong> What remains: the region is a lattice with difference
+operators, not a continuum, and the present definitions do not admit the
+ordinary derivative; the curvature is chosen to satisfy the field
+equation and is not computed from a metric; and no premise of this paper
+says what a non-whole number of crossings counts.
+<strong>[Open]</strong></p></li>
 <li><p><strong>The nine-fourths record at the horizon.</strong> Step 10
 took a horizon record that merges nothing. The record of Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> does merge: an unclocked record of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>
@@ -2172,8 +2183,8 @@ equally weighted histories stores the fraction
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">w/3</annotation></semantics></math>
 of the information that arrives and merges the rest, so at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">w=9/4</annotation></semantics></math>
-it stores exactly three quarters. <strong>[Proved, in review]</strong>
-Now assume the horizon’s record stores one fixed fraction
+it stores exactly three quarters. <strong>[Proved, merged]</strong> Now
+assume the horizon’s record stores one fixed fraction
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
 of what crosses, in every null direction. <strong>[Assumed]</strong>
 Then, with nothing assumed about fullness or balance, the record’s
@@ -2194,8 +2205,8 @@ with the constant unchanged exactly when the record ends short of its
 capacity by the information it merged. If
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
 differed between null directions at one point, no coupling constant
-would satisfy the equation. <strong>[Proved, in review]</strong> The
-same counting rules something out. If the
+would satisfy the equation. <strong>[Proved, merged]</strong> The same
+counting rules something out. If the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
 of a single record is identified with the linear size of the cut, the
 horizon holds
@@ -2207,10 +2218,24 @@ cells, an exponent of
 in the area, and any such law forces nothing to cross a local horizon.
 The area law is compatible with the nine-fourths record only if the
 horizon carries many records of one fixed size, in number proportional
-to its area. <strong>[Proved, in review]</strong> Not shown: that a
-horizon’s record follows the merging law, which is the assumed step;
-which of the two cases of fullness holds; and where the record’s bath
-is. <strong>[Open]</strong></p></li>
+to its area. <strong>[Proved, merged]</strong> Building the record from
+the matter that crosses does not yet remove the assumed step. In one
+null direction it is a theorem: when the lost count is a whole number of
+ticks, the record’s labels are those ticks, each carrying at most one
+bit, and the record follows the merging law with a stored fraction fixed
+by how histories are written into cells. Two ways of writing are
+consistent with the model and give different fractions: three quarters
+in the limit if a history’s information is counted, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msup><mi>n</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">R(n)/n^{3}</annotation></semantics></math>
+if each history counts as one tick. And records of whole ticks cannot
+sit in every null direction at once: the heat law then forces nothing to
+cross. <strong>[Proved, in review]</strong> The choice between the two
+cases of fullness comes down to one number, the lost ticks per registrar
+that the horizon gains. Einstein’s equation with the coupling unchanged
+is the case in which that number is one. Not shown: that a horizon’s
+record follows the merging law in every null direction, which is the
+assumed step; which way of writing holds; the value of that number; and
+where the record’s bath is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2228,8 +2253,10 @@ Einstein’s equation in the vocabulary of registration. What the present
 account adds is that both sides of the equation are counts of the same
 kind of event, that the heat law which prices them is the one proved for
 a finite cut in step 5, and that a failure of the balance has a definite
-price in heat. Second, the limits of the consistency model in step 11:
-one point, and windows chosen direction by direction. Third, the density
+price in heat. Second, the limits of the consistency models in step 11:
+a lattice and not a continuum, a curvature not computed from a metric,
+and a real-valued number of crossings with no stated meaning as a count.
+Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
@@ -2239,10 +2266,8 @@ could be derived, so Newton’s constant is an input. Fourth, the two
 narrower quantum cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>The theorems of steps 9 and 10 for a real-valued count of crossings,
-with a model on an extended region; then whether the merging law of step
-12 follows from the matter that crosses, and which case of fullness
-holds.</p>
+<p>Whether the merging law of step 12 follows from the matter that
+crosses, and which case of fullness holds.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -2946,6 +2971,21 @@ logarithms of state counts the balance holds only with nothing
 crossing.</td>
 </tr>
 <tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.QuantumClausius</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius</code>,
+<code>Unification.RegistrationCore.shannonEntropy_strong_subadditivity</code>,
+<code>Unification.RegistrationCore.mutualInfo_term_needed</code></td>
+<td style="text-align: left;">For the record a finite cut keeps of a
+quantum history, heat plus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the memory’s entropy gain is at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the entropy produced, from the start of the history, with no term
+for the correlation between memory and labels. Classical strong
+subadditivity. The term cannot be dropped when the joint law of memory
+and label is free.</td>
+</tr>
+<tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.Witness</code></td>
 <td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited</code>,
 <code>Unification.RegistrationCore.HorizonPencil.covariant_whole_crossings_vanish</code></td>
@@ -2954,6 +2994,43 @@ satisfies every assumption of the two horizon theorems with matter
 crossing in every null direction, on a one-point region with each
 emitter’s window chosen direction by direction. Whole emitters whose
 lost count scales covariantly cannot carry the area law.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.Weighted</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.weighted_einstein_of_horizonSaturated_mergeFree</code>,
+<code>Unification.RegistrationCore.HorizonPencil.weight_density_law</code></td>
+<td style="text-align: left;">The horizon theorems for a real-valued
+number of crossings, with the whole-number statements as the special
+case. With clocks that scale covariantly and the area law, the number of
+crossings is forced to scale in proportion to the null direction’s
+normalisation.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessExtended</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_extended_covariant</code>,
+<code>Unification.RegistrationCore.HorizonPencil.no_linearMap_eq_deriv</code></td>
+<td style="text-align: left;">A model on a lattice region with
+non-constant energy and curvature and covariant clocks satisfies every
+assumption of the horizon theorems. The present definitions do not admit
+the ordinary derivative on a continuum region.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.fraction_nine_fourths</code>,
+<code>Unification.RegistrationCore.HorizonPencil.einstein_of_saturated_merging</code>,
+<code>Unification.RegistrationCore.HorizonPencil.einstein_iff_deficit_merging</code>,
+<code>Unification.RegistrationCore.HorizonPencil.power_law_vanish</code></td>
+<td style="text-align: left;">A record with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">N^{9/4}</annotation></semantics></math>
+cells for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mn>3</mn></msup><annotation encoding="application/x-tex">N^{3}</annotation></semantics></math>
+histories stores three quarters of what arrives. Under the merging law,
+a full horizon record gives Einstein’s equation with the coupling
+multiplied by the stored fraction; a record full only at the start gives
+it unchanged exactly when the end deficit equals the merged information.
+If the bits that cross are a power, other than the first, of the
+registrars the cross-section gains, the area does not change in any null
+direction.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
