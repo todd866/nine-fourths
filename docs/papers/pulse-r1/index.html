@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the counts for a cut of the three-dimensional record (end of step 12 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2214,10 +2214,19 @@ metric that has an orthonormal frame at each point, varying smoothly,
 the same equivalence holds with the area change read from families of
 curves that are light rays only to first order at the point; where exact
 families exist they give the same area change. <strong>[Proved,
-merged]</strong> What remains: exact families for a metric that is not
-of that form, and the smooth frame, which is supplied and not
-constructed; the area beyond first order; the matter is read off from
-the curvature; the quantities at each point (the density
+merged]</strong> The frame need not be supplied. For every metric whose
+time–time component is negative and whose spatial part is positive, in
+the sense of a stated set of inequalities on its components, a smooth
+frame is constructed from the metric, and the equivalence is stated with
+coordinate quantities only. One such metric is not of the form
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>
+in its chart, and for it every assumption of steps 8 to 10 holds with
+nothing left as a hypothesis. <strong>[Proved, merged]</strong> What
+remains: exact families for a metric that is not of the form
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>;
+a frame outside the stated class; the area beyond first order; the
+matter is read off from the curvature; the quantities at each point (the
+density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
 the windows, the capacities) are chosen; and no premise of this paper
 says what a non-whole number of crossings counts.
@@ -2339,9 +2348,39 @@ drops. <strong>[Proved, merged]</strong> This is not a derivation of the
 field equation. Given the heat law, the assumed statement is equivalent
 to the balance, so it carries the content. What is new is its form:
 whole counts that agree to within a bounded number, which the earlier
-obstructions to whole counts on every null direction do not exclude. Not
-shown: the assumed statement from a model of the horizon’s registrars,
-and the density
+obstructions to whole counts on every null direction do not exclude. One
+model of the horizon’s registrars has been tried and does not supply the
+statement. The record of Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> has a
+derived dimension: a record that cannot cancel has as many cells as the
+whole has terms only when it is packed in three dimensions. Its linear
+size is then its crossing time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><msup><mi>n</mi><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">T=n^{3/4}</annotation></semantics></math>,
+and a cut through it has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>T</mi><mn>2</mn></msup><mo>=</mo><msup><mi>n</mi><mrow><mn>3</mn><mi>/</mi><mn>2</mn></mrow></msup></mrow><annotation encoding="application/x-tex">T^{2}=n^{3/2}</annotation></semantics></math>
+cells, not
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>2</mn></msup><annotation encoding="application/x-tex">n^{2}</annotation></semantics></math>.
+With signals at one cell per step, at most one registration crosses each
+cell of the cut per step, and exactly one when the record sweeps across
+it. That equates what crosses with the registrars the cut
+<em>holds</em>. The assumed statement equates what crosses with the
+registrars the cut <em>gains</em>, and a cut of fixed size gains none; a
+cut that gained one registrar per cell per step would double at every
+step. The horizon side also selects no dimension: the square in the
+argument above is the degree of the curvature and energy terms in the
+ray’s direction, and it holds in every dimension. If the cells of a
+horizon’s cross-section are the cells of such a record with side
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>,
+then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mi>/</mi><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma=1/a^{2}</annotation></semantics></math>,
+and the measured Newton’s constant corresponds to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+of about
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1.67</mn><annotation encoding="application/x-tex">1.67</annotation></semantics></math>
+Planck lengths; nothing here fixes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
+<strong>[Proved, in review]</strong> Not shown: the assumed statement
+from any model of the horizon’s registrars, which would need a
+cross-section whose area grows by what crosses it; and the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 <strong>[Open]</strong> Not shown: that a horizon’s record follows the
 merging law in every null direction, which is the assumed step; which
@@ -2369,8 +2408,10 @@ failure of the balance has a definite price in heat. Second, the limits
 of the consistency models in step 11: the light-ray form is exact only
 for metrics of the form
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>,
-the quantities at each point are chosen, and a real-valued number of
-crossings has no stated meaning as a count. Third, the density
+the matter in them is defined from the curvature so the field equation
+holds there by construction, the quantities at each point are chosen,
+and a real-valued number of crossings has no stated meaning as a count.
+Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
@@ -2383,9 +2424,11 @@ horizon’s heat law, which uses the system’s own entropy.</p>
 on.</h4>
 <p>Exact families of light rays for an arbitrary metric, which needs
 solutions of the light-ray equation with prescribed second derivatives
-at a point; and whether the statement assumed at the end of step 12
-follows from a model in which the horizon’s registrars are the cells of
-its record.</p>
+at a point; a model in which a horizon’s cross-section grows by the
+registrations that cross it, since a cut of a record of fixed size does
+not; and matter and light built from the oscillator model, so that the
+matter in the field equation is no longer read off from the
+curvature.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -3242,6 +3285,16 @@ only if Einstein’s equation. For every metric with a smooth orthonormal
 frame: the same with first-order families. The model for every
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>
 that meets a strict convergence condition.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessSplit</code></td>
+<td style="text-align: left;"><code>Unification.Geometry.FrameGramSchmidt.split_clausius_iff_einstein</code>,
+<code>Unification.RegistrationCore.HorizonPencil.capstone_static_holds</code></td>
+<td style="text-align: left;">A smooth frame built from any metric in a
+stated class, and the heat balance if and only if Einstein’s equation in
+coordinate quantities. A static metric outside the form
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>
+for which the model’s assumptions all hold.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
