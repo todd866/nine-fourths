@@ -219,6 +219,7 @@ import Unification.MetatimeBlowup
 import Unification.LerayRegistration
 import Unification.BlowupHandover
 import Unification.EmergentNavierStokes
+import Unification.NavierStokesSubstrate
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
