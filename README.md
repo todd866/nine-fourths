@@ -109,8 +109,8 @@ connect the argument to Navier–Stokes blow-up and the prime clocks. The last a
 unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
 what is machine-checked, what is assumed and what is still open. Its present end point: Einstein's equation is
 proved equivalent to a balance of two counts of registrations at a horizon, and models show that the assumptions of those theorems hold
-together, and the programme's own 9/4 record, placed on the horizon, keeps the equation's form while storing three quarters of what
-crosses. The balance itself is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
+together, including one whose curvature and area changes come from a metric. At a horizon the least-cost record merges nothing and
+needs no clock. That a horizon's arrivals are the matter's lost registrations, one registrar gained for each, is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
