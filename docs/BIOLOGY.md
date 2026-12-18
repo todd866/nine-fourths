@@ -8,7 +8,7 @@ applies to models satisfying the hypotheses in that file.
 | --- | --- | --- | --- |
 | Chemistry and reaction networks | [Balance](../lean/mathlib/Unification/CellBio/Chemistry/Balance.lean), [kinetic cycle](../lean/mathlib/Unification/CellBio/Motors/KineticCycle.lean), [thermal bounds](../lean/mathlib/Unification/GibbsClausius.lean) | Detailed balance forces cycle closure. A strictly positive state distribution gives nonnegative entropy production. | Which compatible changes also respect irreversible steps? |
 | Membranes and transport | [Membrane](../lean/mathlib/NeuroImaging/Bio/Membrane.lean), [cable](../lean/mathlib/NeuroImaging/Bio/Cable.lean), [diffusion](../lean/mathlib/NeuroImaging/Bio/Diffusion.lean), [transport](../lean/mathlib/Unification/RegistrationAssistedTransport.lean), [turnover](../lean/mathlib/Unification/ReceiverOnset/Turnover.lean) | A model transfer rate peaks at a specific driving energy. A trained receiver recovers in two steps after one slot is erased. With only one of three slots left, it cannot recover. | How does a pump change the passive equilibrium? |
-| Protein folding | [Basin occupancy](../lean/mathlib/Unification/CellBio/Folding/Basin.lean), [delay coverage](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean) | An exact two-state law for every preparation requires equal next-step folded probabilities for states with the same label. | Which additional measurement best separates states with different exit probabilities? |
+| Protein folding | [Basin occupancy](../lean/mathlib/Unification/CellBio/Folding/Basin.lean), [delay coverage](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean), [contact order](../lean/mathlib/Unification/CellBio/Folding/ContactOrder.lean) | An exact two-state law for every preparation requires equal next-step folded probabilities for states with the same label. A contact can hide from every sequence statistic below its own order, so no bounded-order coupling analysis is complete. | Do the triples that a pairwise model cannot reproduce sit at structural contacts? |
 | Motors | [All eight modules](../lean/mathlib/Unification/CellBio/Motors.lean) | The energy budget bounds torque and gives a minimum ion count per revolution. | Which measured loads violate the budget? |
 | Codes and proofreading | [Copying](../lean/mathlib/Unification/CodesFromCollisions.lean), [proofreading](../lean/mathlib/Unification/RegistrationAssistedTransport.lean), [timing](../lean/mathlib/Unification/CodeTiming.lean), [geometry](../lean/mathlib/Unification/CodeLayerGeometry.lean), [shadow](../lean/mathlib/Unification/CodeShadow.lean), [fibres](../lean/mathlib/Unification/CodeFibre.lean) | Repeated discrimination reduces error geometrically in the stated model. A target error places a lower bound on free energy. A permutation that leaves a readout unchanged moves exactly those statistics that are not functions of that readout. | What changes with correlated copying errors? |
 | Sensing and feedback | [Feedback](../lean/mathlib/Unification/FeedbackBound.lean), [receivers](../lean/mathlib/Unification/ReceiverOnset.lean), [Classical](../lean/mathlib/Unification/Signalling/Classical.lean), [Record](../lean/mathlib/Unification/Signalling/Record.lean), [SelfOpaque](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) | Mutual information bounds the work advantage available from feedback under the finite protocol assumptions. | When can two sensors share that advantage? |
@@ -20,6 +20,90 @@ applies to models satisfying the hypotheses in that file.
 | Statistics audit | [Blind-spot library](../lean/mathlib/Unification/StatAudit.lean), [registry](../audit/statistics/registry.json), [guide](../audit/statistics/README.md) | Proper-subset marginals miss parity constraints, group means miss individual sign, stationary snapshots miss cycle current and direction, zero product-moment correlation misses parabolic dependence, and proportional likelihoods give different tail p-values under different stopping rules. | Which extra observables or design constraints close each blind spot? |
 
 [CONJECTURES.md](CONJECTURES.md) maps Anthropic's Claude Conjectures catalogue onto this library's ontology: where its 270 entries sit in the record-to-product chain, with counts, and pairings with the theorems above. Each pairing is a labelled reading, not a result.
+
+## What order of statistic does a contact hide from?
+
+Coupling analysis predicts which residues touch by reading **pairwise** statistics of
+a sequence alignment: the one- and two-site frequencies. Its working definition of a
+contact is the graphical-model one — two residues are coupled when fixing all the
+others leaves them dependent.
+
+[`ContactOrder`](../lean/mathlib/Unification/CellBio/Folding/ContactOrder.lean) shows
+that this is a cut at order two, and that the cut can hide an arbitrary amount. Take
+the uniform ensemble on binary sequences and the uniform ensemble on those of even
+parity. The two agree on the marginal of **every proper subset** of residues, so on
+every one- and two-site frequency. In the first, no pair is coupled. In the second,
+*every* pair is coupled: flipping one residue of a pair reverses the parity and
+flipping both restores it, so one diagonal of the conditional two-by-two table holds
+all of the mass and the other holds none.
+
+The consequence is one-sided in a usable way. A predictor that reads only those
+statistics and reports a contact only where one exists must report **no** contact on
+the parity ensemble, yet all `n (n − 1) / 2` pairs are contacts there
+(`predictor_from_lowOrder_misses_every_contact`). What a pairwise method loses are
+false negatives, and no amount of extra sequence recovers them: the limit is the
+order of the statistic, not the sample size. Taking `n = k + 1` gives the general
+form — for every order `k` there is a chain long enough that a complete contact
+graph is invisible at order `k` (`contacts_need_unbounded_order`). Pairwise coupling
+analysis is `k = 2`.
+
+That is an existence result about ensembles, not a claim about proteins. Whether real
+families sit anywhere near it is a separate, measurable question, and the answer is
+that they do, modestly.
+
+### Measuring it: three families carry coupling above order two
+
+[`tools/folding/triplet_order.py`](../tools/folding/triplet_order.py) fits, to a Pfam
+alignment, the pairwise maximum-entropy model that reproduces its observed one- and
+two-site statistics — by Boltzmann-machine learning with Gibbs sampling, to a
+residual below 0.03 on every moment — and then compares the observed **connected**
+third-order correlation of every residue triple against that model's. The model is
+the point of the exercise: a pairwise model already manufactures apparent three-body
+correlation through chains of pair couplings, and that is the confound no local
+triplet test can control. The scale for the comparison comes from the model too:
+replicate data sets of the alignment's own effective size are drawn from it, and
+their spread is the null.
+
+Each column is reduced to one bit, consensus residue or not. Sequences are reweighted
+at 80% identity, because an alignment is a phylogeny and not a sample. Two further
+controls decide the result:
+
+- **Gaps.** An indel removes a block of columns at once, so gap structure is
+  higher-order correlated by construction, and coding a gap as "not the consensus"
+  hands that straight to the statistic. Only sequences with no gap at all in the kept
+  columns are used. Relaxing this to 20% was the first run, and it showed why not to:
+  every one of the strongest triples sat in one glutamate-rich variable loop.
+- **Sequence register.** Neighbouring residues correlate through local structure and
+  through a one-residue alignment shift alike, so `--min-sep 5` requires the members
+  of a triple to be at least five columns apart.
+
+With both in force:
+
+| Pfam family | columns | effective *N* | RMS third-order gap, data / model | \|z\| > 3 | \|z\| > 5 |
+| --- | --- | --- | --- | --- | --- |
+| PF00014 Kunitz/BPTI | 51 | 1604 | **1.18** | 1.64% (0.41% expected) | 0.09% (0.00%) |
+| PF00018 SH3 | 43 | 860 | **1.40** | 3.54% (0.29%) | 0.28% (0.00%) |
+| PF00595 PDZ | 70 | 590 | **1.37** | 3.38% (0.25%) | 0.22% (0.00%) |
+
+The expected figures are what the fitted model's own replicates give, so the
+enrichment of strongly discrepant triples is four- to thirteen-fold. `--control`
+reruns the whole pipeline on data drawn from the fitted model instead of the
+alignment: there the ratios are 0.98, 0.96 and 0.98, and no triple at all exceeds
+`|z| = 5` in any of the three. So the pipeline reports nothing when there is nothing,
+and something when there is.
+
+The effect is not large — a fifth to two fifths more third-order correlation than a
+pairwise model can carry — and it is not a disulfide phenomenon: the two families
+without disulfides show it more strongly than Kunitz, which has six cysteines in
+three bonds.
+
+**What this does not show.** Excess third-order correlation is not a contact. These
+runs identify triples a pairwise model cannot reproduce; they do not map those triples
+onto structure, and no PDB structure was used. The honest next step is that mapping:
+if the theorem's mechanism is at work, the triples with the largest excess should sit
+at contacts that pairwise scores rank poorly. Three families is also three families,
+the reduction to one bit a column discards most of the alphabet, and the fit residual
+of 0.03 is an upper bound on how much of the gap is the fitter's own.
 
 ## What can a population network tell you?
 
