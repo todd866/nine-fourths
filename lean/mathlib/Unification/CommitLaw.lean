@@ -553,6 +553,77 @@ theorem commit_two_clocks (hs : 2 ≤ s.card) {η : ℝ} (hη : 0 < η) (hηπ :
     no_shared_clock_commit s hne hV hVne hVA x, ?_⟩
   simpa only [hmin] using inside_per_commit s hη p₀ x
 
+/-! ### What the first-opposite bound measures: the cut never mixes, and some combination
+decorrelates only after a time exponential in the number read -/
+
+/-- **THEOREM**. A single reading of a nonempty cut has Haar measure zero. -/
+theorem cutHaar_singleton (hs : s.Nonempty) (y : Cut s) : cutHaar s {y} = 0 := by
+  obtain ⟨p, hp⟩ := hs
+  rw [show ({y} : Set (Cut s)) = Set.pi univ fun q => Metric.closedBall (y q) 0 by
+    ext z; simp [funext_iff], cutHaar, Measure.pi_pi]
+  exact Finset.prod_eq_zero (Finset.mem_univ ⟨p, hp⟩) (by rw [haar_closedBall]; simp)
+
+/-- **THEOREM** (the cut never mixes). From a definite state of the whole, the law of the cut's
+reading at every label is a point mass, singular to the Haar measure. Its total-variation
+distance to the Haar measure is `1` at every label, so a mixing time defined by that distance
+does not exist, while the occupation laws above hold from every state. -/
+theorem reading_law_singular (hs : s.Nonempty) (x : PrimeTorus) (t : ℝ) :
+    Measure.dirac (reading s x t) ⟂ₘ cutHaar s :=
+  ⟨{reading s x t}ᶜ, (measurableSet_singleton _).compl, by simp,
+    by rw [compl_compl]; exact cutHaar_singleton s hs _⟩
+
+private theorem combinationPhase_add (k : Nat.Primes →₀ ℤ) (x y : PrimeTorus) :
+    combinationPhase k (x + y) = combinationPhase k x + combinationPhase k y := by
+  simp only [combinationPhase, Finsupp.sum, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+
+private theorem combinationPhase_primeFlow (k : Nat.Primes →₀ ℤ) (t : ℝ) :
+    combinationPhase k (primeFlow t) = ((t * frequency k : ℝ) : Phase) := by
+  let q := QuotientAddGroup.mk' (AddSubgroup.zmultiples (2 * Real.pi))
+  change _ = q (t * frequency k)
+  simp only [frequency_eq_sum, Finsupp.sum, Finset.mul_sum, _root_.map_sum]
+  apply Finset.sum_congr rfl
+  intro p _
+  change k p • ((t * Real.log (p.val : ℝ) : ℝ) : Phase) = ((t * _ : ℝ) : Phase)
+  rw [← AddCircle.coe_zsmul, zsmul_eq_mul]
+  congr 1
+  ring
+
+/-- **THEOREM** (a slow combination of the cut). Let `q > 0` and let the cut `s` have at least
+`8q` oscillators, `L = ∑ log p`. Some signed unit combination `k` of at least `q` of them has
+nonzero frequency at most `L / 2^q`. Its phase moves by at most `|t| L / 2^q` over any label
+length `t`, from every state; from phase zero it first reaches the antipode at `π / |freq k|`,
+which is at least `π 2^q / L`. -/
+theorem slow_combination {q : ℕ} (hq : 0 < q) (hn : 8 * q ≤ s.card) :
+    ∃ k : Nat.Primes →₀ ℤ, k.support ⊆ s ∧ q ≤ k.support.card ∧ (∀ p, (k p).natAbs ≤ 1) ∧
+      frequency k ≠ 0 ∧ |frequency k| ≤ logWidth s / 2 ^ q ∧
+      IsLeast (oppositeVisits (frequency k) 0) (Real.pi / |frequency k|) ∧
+      Real.pi * 2 ^ q / logWidth s ≤ Real.pi / |frequency k| ∧
+      ∀ (x : PrimeTorus) (t : ℝ),
+        dist (combinationPhase k (x + primeFlow t)) (combinationPhase k x) ≤
+          |t| * (logWidth s / 2 ^ q) := by
+  obtain ⟨k, hks, hkq, hku, hb⟩ :=
+    exists_exponential_firstOpposite s hq hn (le_refl (0 : ℝ)) Real.pi_pos
+  have hk : k ≠ 0 := by
+    rintro rfl
+    simp at hkq
+    omega
+  have hw := frequency_ne_zero hk
+  have hleast := firstOpposite_isLeast hw (le_refl (0 : ℝ)) Real.pi_pos
+  rw [hleast.csInf_eq, sub_zero] at hb
+  rw [sub_zero] at hleast
+  have hL : 0 < logWidth s := logWidth_pos s (Finset.card_pos.1 (by omega))
+  have hwpos := abs_pos.2 hw
+  have h2 : (0 : ℝ) < 2 ^ q := by positivity
+  have hfreq : |frequency k| ≤ logWidth s / 2 ^ q := by
+    rw [div_le_div_iff₀ hL hwpos] at hb
+    rw [le_div_iff₀ h2]
+    nlinarith [Real.pi_pos]
+  refine ⟨k, hks, hkq, hku, hw, hfreq, hleast, hb, fun x t => ?_⟩
+  rw [combinationPhase_add, combinationPhase_primeFlow, dist_self_add_left]
+  calc ‖((t * frequency k : ℝ) : Phase)‖ ≤ ‖t * frequency k‖ := QuotientAddGroup.norm_mk_le_norm
+    _ = |t| * |frequency k| := by rw [Real.norm_eq_abs, abs_mul]
+    _ ≤ |t| * (logWidth s / 2 ^ q) := mul_le_mul_of_nonneg_left hfreq (abs_nonneg t)
+
 end
 
 end Unification.CommitLaw
