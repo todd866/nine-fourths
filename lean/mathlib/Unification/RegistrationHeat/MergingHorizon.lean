@@ -818,3 +818,202 @@ theorem log_law_vanish {H : HorizonGeometry d} {ι : Type*} (L : LostRegistrars 
 end
 
 end Unification.RegistrationCore.HorizonPencil
+
+/-! ## 5. Saturation from the finite cut -/
+
+namespace Unification.RegistrationCore
+
+open Landauer Finset
+
+noncomputable section
+
+section Saturation
+
+/-- **THEOREM** (the equality case of `log |B|`). A distribution supported on a nonempty finset `B`
+has entropy exactly `ln |B|` if and only if it is uniform on `B`. -/
+theorem shannonEntropy_eq_log_card_iff {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (q : ProbDist Ω)
+    (B : Finset Ω) (hB : B.Nonempty) (hsupp : ∀ x ∉ B, q.prob x = 0) :
+    shannonEntropy q = Real.log (B.card : ℝ) ↔ ∀ x ∈ B, q.prob x = (B.card : ℝ)⁻¹ := by
+  have hn : (0 : ℝ) < B.card := Nat.cast_pos.2 hB.card_pos
+  have hS : shannonEntropy q = ∑ x ∈ B, Real.negMulLog (q.prob x) := by
+    unfold shannonEntropy
+    refine (Finset.sum_subset (subset_univ B) fun x _ hx => ?_).symm
+    rw [hsupp x hx, Real.negMulLog_zero]
+  have hsum : ∑ x ∈ B, q.prob x = 1 := by
+    rw [← q.sum_eq_one]
+    exact Finset.sum_subset (subset_univ B) fun x _ hx => hsupp x hx
+  set g : Ω → ℝ := fun x => (B.card : ℝ)⁻¹ - q.prob x -
+    (Real.negMulLog (q.prob x) - q.prob x * Real.log B.card) with hgdef
+  have key : ∀ x, 0 < q.prob x →
+      q.prob x * Real.log ((B.card : ℝ)⁻¹ / q.prob x) =
+        Real.negMulLog (q.prob x) - q.prob x * Real.log B.card := by
+    intro x hpos
+    rw [Real.log_div (inv_pos.2 hn).ne' hpos.ne', Real.log_inv, Real.negMulLog]; ring
+  have h3 : ∀ x, 0 < q.prob x →
+      q.prob x * ((B.card : ℝ)⁻¹ / q.prob x - 1) = (B.card : ℝ)⁻¹ - q.prob x := by
+    intro x hpos; field_simp
+  have hg : ∀ x, 0 ≤ g x := by
+    intro x
+    rcases (q.nonneg x).eq_or_lt with h0 | hpos
+    · simp only [hgdef, ← h0, Real.negMulLog_zero, zero_mul, sub_zero]; positivity
+    · have hr : 0 < (B.card : ℝ)⁻¹ / q.prob x := by positivity
+      have h2 := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos hr) hpos.le
+      rw [key x hpos, h3 x hpos] at h2
+      simp only [hgdef]; linarith
+  have hsumg : ∑ x ∈ B, g x = Real.log B.card - shannonEntropy q := by
+    simp only [hgdef, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.sum_mul,
+      hsum, ← hS]
+    field_simp; ring
+  constructor
+  · intro hH x hx
+    have hz : ∑ x ∈ B, g x = 0 := by rw [hsumg, hH, sub_self]
+    have hgx := (Finset.sum_eq_zero_iff_of_nonneg (fun y _ => hg y)).1 hz x hx
+    rcases (q.nonneg x).eq_or_lt with h0 | hpos
+    · exfalso
+      simp only [hgdef, ← h0, Real.negMulLog_zero, zero_mul, sub_zero] at hgx
+      exact (inv_pos.2 hn).ne' hgx
+    · by_contra hne
+      have hr : 0 < (B.card : ℝ)⁻¹ / q.prob x := by positivity
+      have hr1 : (B.card : ℝ)⁻¹ / q.prob x ≠ 1 := by
+        intro h1; apply hne; rw [div_eq_one_iff_eq hpos.ne'] at h1; exact h1.symm
+      have h2 := mul_lt_mul_of_pos_left (Real.log_lt_sub_one_of_pos hr hr1) hpos
+      rw [key x hpos, h3 x hpos] at h2
+      simp only [hgdef] at hgx; linarith
+  · intro hU
+    have : q = ProbDist.uniformOn B hB := by
+      ext x
+      by_cases hx : x ∈ B
+      · simp [ProbDist.uniformOn, hx, hU x hx]
+      · simp [ProbDist.uniformOn, hx, hsupp x hx]
+    rw [this, shannonEntropy_uniformOn]
+
+/-- **THEOREM** (saturation of a finite cut). A record whose content at step `k` lies in the finite
+set `states k`, with capacity `ln |states k|` (`HorizonRecord.ofStates`), is saturated at `k`
+exactly when its law is uniform on `states k`: every distinguishable state of the cut carries
+the same weight. -/
+theorem HorizonRecord.ofStates_saturated_iff {bath : ThermalBath} {R β : Type*} [Fintype R]
+    [DecidableEq R] [Fintype β] [DecidableEq β] (Hs : CorrRecordHistory bath R β)
+    (states : ℕ → Finset R) (hne : ∀ k, (states k).Nonempty)
+    (hsupp : ∀ k, ∀ r ∉ states k, (Hs.record k).prob r = 0) (k : ℕ) :
+    (HorizonRecord.ofStates Hs states hne hsupp).Saturated k ↔
+      ∀ r ∈ states k, (Hs.record k).prob r = ((states k).card : ℝ)⁻¹ :=
+  shannonEntropy_eq_log_card_iff _ _ (hne k) (hsupp k)
+
+open MergingRecord
+
+variable {R₀ H κ : Type} [Fintype R₀] [DecidableEq R₀] [Fintype H] [DecidableEq H]
+  [Fintype κ] [DecidableEq κ]
+
+theorem push_prob_eq_zero_of_not_written (f : H → κ) (ν : ProbDist H) {c : κ}
+    (hc : c ∉ written f) : (pushDist f ν).prob c = 0 := by
+  rw [pushDist_prob]
+  change ∑ x ∈ fibre f c, ν.prob x = 0
+  rw [fibre_eq_empty_of_not_mem hc, Finset.sum_empty]
+
+/-- **THEOREM** (the merging record is a finite cut). If `μ₀` lives on `S₀`, the record after the
+registration lives on `S₀ × (cells written)`, a set of `|S₀| · r` states. -/
+theorem mergeRecord_support_one (bath : ThermalBath) (f : H → κ) (μ₀ : ProbDist R₀)
+    (ν : ProbDist H) (c₀ : κ) (h₀ : H) (cap₀ cap₁ : ℝ) (hc₀ hc₁) (S₀ : Finset R₀)
+    (hS₀ : ∀ r ∉ S₀, μ₀.prob r = 0) :
+    (∀ x ∉ S₀ ×ˢ written f,
+        ((mergeRecord bath f μ₀ ν c₀ h₀ cap₀ cap₁ hc₀ hc₁).record 1).prob x = 0) ∧
+      (S₀ ×ˢ written f).card = S₀.card * registrations f := by
+  refine ⟨fun x hx => ?_, Finset.card_product _ _⟩
+  change ((mergeHistory bath f μ₀ ν c₀ h₀).record (0 + 1)).prob x = 0
+  rw [mergeHistory_record_succ]
+  simp only [ProbDist.prod]
+  rcases Finset.mem_product.not.1 hx |> not_and_or.1 with h | h
+  · rw [hS₀ _ h, zero_mul]
+  · rw [push_prob_eq_zero_of_not_written f ν h, mul_zero]
+
+/-- **THEOREM** (saturation after a registration). Saturated at the start (`H(μ₀) = cap₀`), with
+the capacity after the registration `cap₀ + ln r` (the cut's distinguishable states multiplied by
+the `r` cells written), the merging record is saturated after the registration exactly when the
+written cells carry `ln r`, that is, exactly when they are equally likely. -/
+theorem mergeRecord_saturated_one_iff [Nonempty H] (bath : ThermalBath) (f : H → κ)
+    (μ₀ : ProbDist R₀) (ν : ProbDist H) (c₀ : κ) (h₀ : H) (cap₀ : ℝ) (hc₀ hc₁)
+    (h0 : shannonEntropy μ₀ = cap₀) :
+    (mergeRecord bath f μ₀ ν c₀ h₀ cap₀ (cap₀ + Real.log (registrations f : ℝ)) hc₀ hc₁).Saturated 1 ↔
+      ∀ c ∈ written f, (pushDist f ν).prob c = ((registrations f : ℝ))⁻¹ := by
+  unfold HorizonRecord.Saturated
+  rw [mergeRecord_entropy_one, mergeRecord_cap_one, h0, add_right_inj]
+  exact shannonEntropy_eq_log_card_iff _ (written f) (Finset.univ_nonempty.image f)
+    (fun c hc => push_prob_eq_zero_of_not_written f ν hc)
+
+/-- **THEOREM** (saturation from the merging law). Equally weighted histories, uniform classes,
+and a start uniform on the cut's states `S₀`: the merging record with the finite-cut capacities
+`ln |S₀|` and `ln (|S₀| · r)` is saturated before and after the registration. -/
+theorem mergeRecord_saturated_of_uniform [Nonempty H] (bath : ThermalBath) {f : H → κ} {T : ℕ}
+    (hT : ∀ c ∈ written f, (fibre f c).card = T) (S₀ : Finset R₀) (hS : S₀.Nonempty) (c₀ : κ)
+    (h₀ : H) (hc₀ hc₁) :
+    (mergeRecord bath f (ProbDist.uniformOn S₀ hS) (uniformHist H) c₀ h₀
+        (Real.log (S₀.card : ℝ)) (Real.log (S₀.card : ℝ) + Real.log (registrations f : ℝ))
+        hc₀ hc₁).Saturated 0 ∧
+      (mergeRecord bath f (ProbDist.uniformOn S₀ hS) (uniformHist H) c₀ h₀
+        (Real.log (S₀.card : ℝ)) (Real.log (S₀.card : ℝ) + Real.log (registrations f : ℝ))
+        hc₀ hc₁).Saturated 1 := by
+  have h0 := shannonEntropy_uniformOn S₀ hS
+  refine ⟨?_, ?_⟩
+  · unfold HorizonRecord.Saturated
+    rw [mergeRecord_entropy_zero, mergeRecord_cap_zero, h0]
+  · unfold HorizonRecord.Saturated
+    rw [mergeRecord_entropy_one, mergeRecord_cap_one, h0, (push_uniformHist_uniform hT).1]
+
+/-- The readout of three equally weighted histories into two cells, one of class size `1` and one
+of class size `2`. -/
+def unequalReadout : Fin 3 → Bool := fun x => decide (x = 0)
+
+theorem unequalReadout_registrations : registrations unequalReadout = 2 := by decide
+
+theorem unequalReadout_entropy :
+    shannonEntropy (pushDist unequalReadout (uniformHist (Fin 3))) =
+      Real.log 3 - (2 / 3) * Real.log 2 := by
+  rw [shannonEntropy_push_uniformHist, Fintype.sum_bool]
+  have h1 : (fibre unequalReadout true).card = 1 := by decide
+  have h2 : (fibre unequalReadout false).card = 2 := by decide
+  rw [h1, h2]
+  simp only [Fintype.card_fin, Nat.cast_one, Nat.cast_ofNat, Real.log_one, mul_zero, zero_add]
+  ring
+
+theorem unequalReadout_entropy_lt : Real.log 3 - (2 / 3) * Real.log 2 < Real.log 2 := by
+  have h : Real.log ((3 : ℝ) ^ 3) < Real.log ((2 : ℝ) ^ 5) :=
+    Real.log_lt_log (by norm_num) (by norm_num)
+  rw [Real.log_pow, Real.log_pow] at h
+  push_cast at h
+  linarith
+
+/-- **THEOREM** (saturation does not follow from the registration core alone). There is a merging
+record of three equally weighted histories into two cells (`unequalReadout`) whose capacities are
+the finite cut's own (`ln 1` before, `ln (1 · r)` after, `r = 2` cells written), saturated before
+the registration and not after it: the cells are not equally likely (classes of sizes `1` and `2`). -/
+theorem unequal_classes_unsaturated (bath : ThermalBath) :
+    ∃ Hr : HorizonRecord bath (Unit × Bool) (Fin 3),
+      Hr.cap 0 = Real.log (1 : ℕ) ∧ Hr.cap 1 = Real.log ((1 * registrations unequalReadout : ℕ)) ∧
+      Hr.Saturated 0 ∧ ¬ Hr.Saturated 1 ∧ ¬ Hr.MergeFree 0 1 := by
+  have hl := Real.log_pos one_lt_two
+  have hE := unequalReadout_entropy
+  have hlt := unequalReadout_entropy_lt
+  have hc₀ : shannonEntropy (ProbDist.pointMass ()) ≤ 0 := by rw [shannonEntropy_pointMass]
+  have hc₁ : shannonEntropy (ProbDist.pointMass ()) +
+      shannonEntropy (pushDist unequalReadout (uniformHist (Fin 3))) ≤ Real.log 2 := by
+    rw [shannonEntropy_pointMass, hE]; linarith
+  refine ⟨mergeRecord bath unequalReadout (ProbDist.pointMass ()) (uniformHist (Fin 3)) false 0
+    0 (Real.log 2) hc₀ hc₁, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [mergeRecord_cap_zero]
+  · rw [mergeRecord_cap_one, unequalReadout_registrations]; norm_num
+  · unfold HorizonRecord.Saturated
+    rw [mergeRecord_entropy_zero, mergeRecord_cap_zero, shannonEntropy_pointMass]
+  · unfold HorizonRecord.Saturated
+    rw [mergeRecord_entropy_one, mergeRecord_cap_one, shannonEntropy_pointMass, hE]
+    intro h; linarith
+  · rw [mergeRecord_mergeFree_iff]
+    intro hinj
+    have : (1 : Fin 3) = 2 := hinj (by simp [uniformHist, ProbDist.uniformOn])
+      (by simp [uniformHist, ProbDist.uniformOn]) (by decide)
+    exact absurd this (by decide)
+
+end Saturation
+
+end
+
+end Unification.RegistrationCore
