@@ -5,7 +5,74 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 /-!
 # Where classical Navier–Stokes stops: the reversible handover
 
-PLACEHOLDER
+`Viscosity.navier_stokes_markov_limit` obtains Galerkin Navier–Stokes as the Markov limit
+`L → ∞` of the exact resolved law of a conservative oscillator whole. At a finite bandwidth `L`
+the limit holds only for resolved motion slow compared with `L`. This module computes what a
+Gaussian band of finite width does to a mode of frequency `Ω`. It then shows that a Leray blowup
+drives the viscous-scale frequency past every finite bandwidth strictly before the blowup time.
+
+## What is proved
+
+*The golden rule.* On the free mode `g(s) = e^{-iΩs}` the memory term of the Gaussian band of
+width `L` and flat density `γ/π` factorises as `R_L(Ω, t) g(t)` with
+`R_L(Ω, t) = ∫₀ᵗ K_L(σ) e^{iΩσ} dσ` (`kernelAction_rot`, `bandAction_eq`). As `t → ∞`,
+`R_L → Λ_L(Ω) = ∫₀^∞ K_L(σ) e^{iΩσ} dσ` (`bandResponse_tendsto`, `bandAction_late`), and
+`Re Λ_L(Ω) = γ e^{-(Ω/L)²}` (`lateResponse_re`). The proof uses the full-line Fourier transform
+`∫ K_L(σ) e^{iΩσ} dσ = 2γ e^{-(Ω/L)²}` (`bandKernel_fourier`) and the evenness of the real
+kernel (`bandIntegrand_neg`). So the long-time damping of the mode (`bandDamping`) tends to
+`Γ_L(Ω) = γ e^{-(Ω/L)²}` (`goldenRate`, `bandDamping_tendsto`). `Γ_L(Ω) → γ` as `L → ∞`
+(`goldenRate_tendsto_markov`) and `Γ_L(Ω) → 0` as `Ω → ∞` (`goldenRate_tendsto_zero`).
+
+*The Markov error.* The Markov damping `γ g(t)` exceeds the damping the band exerts
+(`markovError`) by `γ (1 - e^{-(Ω/L)²})` at late times (`markovError_tendsto`). At finite
+`t > 0` the excess is at least `γ (1 - e^{-(Ω/L)²}) - (4|γ|/(√π L t)) e^{-(Lt)²/4}`
+(`markovError_ge`, from `markovError_sub_le` and the Gaussian tail `bandKernel_tail_le`).
+
+*The blowup.* For a `LerayBlowup` the viscous-scale frequency `Ω(t) = U(t)²/ν`
+(`viscousFrequency`) is at least `A²/(ν(T★ - t))` (`viscousFrequency_ge`) and diverges at `T★`
+(`viscousFrequency_tendsto`). For every `L > 0` the handover time
+`t_c = max 0 (T★ - A²/(νL))` (`handoverTime`) satisfies `t_c < T★` (`handoverTime_lt`), and
+`Ω(t) > L` on `(t_c, T★)` (`viscousFrequency_gt`). There `Γ_L(Ω(t)) < γ/e`
+(`goldenRate_lt_of_gt`), and the ratio `γ / Γ_L(Ω(t)) = e^{(Ω(t)/L)²}` (`damping_ratio_eq`)
+diverges as `t → T★⁻` (`damping_ratio_tendsto`).
+
+*Reversibility.* Running a solution of the whole backwards and conjugating it, `t ↦ conj u(-t)`,
+`t ↦ conj b(-t)`, gives a solution of the reversed whole (`Whole.reverse`,
+`IsWholeSolution.reverse`). The reversed whole has the same frequencies and the same memory
+kernels (`memoryKernel_reverse`), and reversal is an involution (`Whole.reverse_reverse`,
+`reverseShadow_reverseShadow`, `reverseBath_reverseBath`). It preserves the shadow and bath
+energies (`shadowEnergy_reverse`, `bathEnergy_reverse`). `exact_law_reversible` collects these
+with `total_energy_conserved`. The Markov law is not reversible: if `u̇ = -γu` with `γ ≠ 0` and
+the reversed path also obeys it, then `u = 0` (`markov_damping_irreversible`).
+
+*The thermal bandwidth.* `k_BΘ/ħ` (`thermalBandwidth`) is the inverse of Kim's Markov time `ħβ`
+(`thermalBandwidth_mul_markovTime`). The validity condition `U²/ν < L` is `|U| < √(νL)`
+(`classical_valid_iff`). With `A = c√ν` the handover window `T★ - t_c` is `c²` Markov times,
+whatever the viscosity (`handover_window_thermal`).
+
+*Capstone.* `classical_fails_before_blowup` combines the handover time, the frequency bound, the
+golden-rule damping, the Markov error and the divergent damping ratio. It also states the exact
+generalized Langevin law, energy conservation and time reversal for every finite whole.
+
+## What is assumed
+
+* `LerayBlowup`: Leray's lower bound `U(t) ≥ A (T★ - t)^{-1/2}`, as in `LerayRegistration`.
+* The Gaussian band is the model of the bath. Other spectral densities give other rates
+  `Γ(Ω) = π J(Ω)`, and the same argument holds for any band that decays at large `Ω`. Only the
+  Gaussian is proved here.
+* Identifying `L` with the thermal bandwidth `k_BΘ/ħ` is a physical reading. Lean proves only
+  the arithmetic.
+
+## What is not shown
+
+* The damping statements are about the memory term acting on a free mode `e^{-iΩs}` of fixed
+  frequency. Reading them at `Ω = Ω(t)` treats the viscous-scale mode as oscillating at its
+  instantaneous frequency for many bath memory times `1/L`. That frozen-frequency reading is not
+  proved. The capstone states the threshold and the single-mode rates at each `t`. It does not
+  state the behaviour of a nonlinear solution.
+* Solutions of the whole are not shown to converge to solutions of Navier–Stokes, nor to
+  deviate from them by a computed amount (see `Viscosity`).
+* Time reversal is the symmetry of the law. Backward uniqueness of solutions is not proved.
 -/
 
 noncomputable section
@@ -506,6 +573,16 @@ theorem classical_valid_iff {U ν L : ℝ} (hν : 0 < ν) :
     U ^ 2 / ν < L ↔ |U| < √(ν * L) := by
   rw [div_lt_iff₀ hν, Real.lt_sqrt (abs_nonneg U), sq_abs, mul_comm]
 
+/-- **The handover window in thermal time.** With Leray's constant written `A = c √ν`, the window
+`T★ - t_c = A² / (ν L)` is `c² / L`, independent of the viscosity; at the thermal bandwidth it is
+`c²` Markov times `ħ β`. -/
+theorem handover_window_thermal (F : LerayBlowup) {c kB Θ ħ : ℝ} (hA : F.A = c * √F.ν)
+    (hk : 0 < kB) (hΘ : 0 < Θ) (hħ : 0 < ħ) :
+    F.A ^ 2 / (F.ν * thermalBandwidth kB Θ ħ) = c ^ 2 * (ħ * (1 / (kB * Θ))) := by
+  rw [hA, mul_pow, Real.sq_sqrt F.ν_pos.le, thermalBandwidth]
+  have := F.ν_pos.ne'
+  field_simp
+
 /-! ## 6. Capstone -/
 
 /-- **Classical Navier–Stokes fails before the blowup; the reversible whole does not.** Let `F` be
@@ -568,6 +645,7 @@ theorem classical_fails_before_blowup (F : LerayBlowup) {γ L : ℝ} (hγ : 0 < 
 #print axioms exact_law_reversible
 #print axioms thermalBandwidth_mul_markovTime
 #print axioms classical_valid_iff
+#print axioms handover_window_thermal
 #print axioms classical_fails_before_blowup
 
 end Unification.OscillatorNavierStokes

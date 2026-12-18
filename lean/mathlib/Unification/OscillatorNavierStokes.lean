@@ -4,6 +4,7 @@ import Unification.OscillatorNavierStokes.MarkovLimit
 import Unification.OscillatorNavierStokes.Viscosity
 import Unification.OscillatorNavierStokes.PrimeArrow
 import Unification.OscillatorNavierStokes.Derivation
+import Unification.OscillatorNavierStokes.ReversibleHandover
 
 /-!
 # Navier–Stokes as the resolved shadow of a conservative oscillator whole
@@ -22,6 +23,10 @@ Fourier modes with their triad advection, each coupled linearly to a bath of osc
 * `PrimeArrow`: with prime-rooted bath frequencies `log p`, the memory of every finite cut
   returns, while that of the infinite prime bath drops on average.
 * `Derivation`: the capstone `oscillator_navier_stokes`.
+* `ReversibleHandover`: at finite bandwidth `L` a mode of frequency `Ω` is damped at the golden
+  rule rate `γ e^{-(Ω/L)²}`. A Leray blowup pushes the viscous-scale frequency past every `L`
+  before `T★`, so the Markov (Navier–Stokes) law fails there. The exact law is time-reversible.
+  Capstone `classical_fails_before_blowup`.
 
-See `docs/OSCILLATOR_NAVIER_STOKES.md`.
+See `docs/OSCILLATOR_NAVIER_STOKES.md` and `docs/REVERSIBLE_HANDOVER.md`.
 -/
