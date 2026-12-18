@@ -227,6 +227,8 @@ cargo test --release --locked --manifest-path rust/Cargo.toml
 python3 tools/stats.py --check && python3 tools/catalogue.py --check
 ```
 
+[docs/CONNECTIVITY.md](docs/CONNECTIVITY.md) measures how the Lean modules join by theorem use (not imports) and lists the field pairs no theorem yet joins; regenerate it with `python3 tools/connectivity.py --update` after `lake build Unification`.
+
 For the [`v2026.12.03e`](https://github.com/todd866/nine-fourths/tree/v2026.12.03e) snapshot, `Whole`, `Unification`, `Audit`, and their Mathlib dependencies were exported with `lean4export` and accepted by two independent kernels (`con-leche` and `con-ron`, 708,449 declarations; see [reproduction notes](writeups/records-without-a-clock/records.md#proof-index-and-reproduction)).
 
 ## Status of ω
