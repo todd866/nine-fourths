@@ -228,6 +228,8 @@ import Unification.RegistrationClock
 import Unification.RegistrationCoreCuts
 import Unification.RegistrationCoreHorizon
 import Unification.RegistrationCoreFluid
+import Unification.RegistrationCoreKinematics
+import Unification.RegistrationCoreSchwarzschild
 import Unification.Folds
 import Unification.Leray
 import Unification.BlowupHandover
