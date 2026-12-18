@@ -2,7 +2,11 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
+<<<<<<< HEAD
 Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/QuantumStretch.lean` (the stretch bound from quantum strong subadditivity; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents).
+=======
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath).
+>>>>>>> origin/main
 
 ## The law
 
@@ -589,7 +593,7 @@ No statement in the library fixes `σ`. `landauer_action` gives an action per ti
 * `HorizonSaturated` and `HorizonMergeFree` from anything else in the library.
 * A physical record whose capacity is a real number that is not `ln` of a count of states. By `deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`.
 * ~~That all the hypotheses of the capstone can hold together with nonzero bits.~~ Shown in D⁗ (`capstone_inhabited`).
-* `labels_are_lost` from the emitters: that the information the horizon record absorbs is the lost registrations, one bit each.
+* `labels_are_lost` from the emitters: that the information the horizon record absorbs is the lost registrations, one bit each. On one pencil, done in D⁷ (`tick_labels_are_lost_iff`, given whole ticks); on every null pencil excluded for whole ticks (`tick_records_vanish`).
 * A value of `σ`.
 
 ### Referee objections (D‴)
@@ -783,10 +787,10 @@ COMPARISON (not derived here). Logarithmic corrections to horizon entropy, `S = 
 ### NOT SHOWN (D⁵)
 
 * `MergingLaw θ` with `θ = 3/4` from the emitters: that a horizon pencil's record is the merging record of `MergingRecord`. One pencil's uniform-class record gives it; uniform labels cannot sit on every null pencil (`bits_eq_zero_of_log_nat`).
-* Which accounting (one history per lost registration, or one bit) is the physical one. It changes `θ` from `3/4` to `n^{−3/4}`.
+* Which accounting (one history per lost registration, or one bit) is the physical one. It changes `θ` from `3/4` to `n^{−3/4}`. D⁷ (d): a lost registration is at most one bit; both accountings are consistent with the emitter model; the choice is the record's write map.
 * Which branch holds. `HorizonSaturated` reduces to uniformity only for finite cuts, which the null cone excludes.
 * A value of `σ`.
-* Where the record's bath is, and so whether `(1/4) δQ` is emitted to the outside.
+* Where the record's bath is, and so whether `(1/4) δQ` is emitted to the outside. Still not placed by the built record (D⁷ (f)).
 * A region with more than one point in the witness; a `θ` varying from point to point under conservation and the contracted Bianchi identity.
 
 ### Referee objections (D⁵)
@@ -889,11 +893,125 @@ New: `WeightedLostRegistrars.flux_is_lost_heat`, `WeightedLostRegistrars.LostBit
 2. **The weight is tuned** (referee). Correct, and forced: once the per-emitter count is covariant and the area law holds, `W(k)` is determined (`weight_eq_of_area`) and must scale as `|t|` (`weight_density_law`). What is open is what physical matter realises `W` as a count.
 3. **`R` is built from `T`** (referee). Correct. Since the capstone is equivalent to Einstein's equation, any witness must have `R` and `T` related by it. The content of (ii) is that this relation, the conservation of a non-constant `T`, and the region's identities are mutually consistent on a region with more than one point.
 
+## D⁷. The horizon record built from the emitters
+
+Lean: `RegistrationHeat/EmitterRecord.lean`.
+
+D‴ to D⁶ take the horizon's record as given: `labels_are_lost`, `MergingLaw θ`, and the branch (S: `HorizonSaturated`; D: `SaturatedStart` only). Here a record is built from the emitters' ticks and each of the three is checked against it.
+
+### (a) The label of a tick
+
+An emitter keeps its own count in a register of finite capacity. A tick is a registration: the register absorbs the label of the mode that ticked by one second-law process, with the label independent of what the register held (`TickStep`, the physical input of one step of `CutRegistrar`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `TickStep` | Register law before and after, label law, one `ThermodynamicProcess` from (register ⊗ label) to (register after ⊗ carrier at `slot`). | Structure (the per-step input of `CutRegistrar`) |
+| `TickStep.heat_ge` | The tick exports at least `k_B T (H(before) + H(label) − H(after))`. | THEOREM |
+| `TickStep.FullBefore`, `heat_ge_label_of_full` | With the register full before the tick (entropy `ln \|R\|`): at least `k_B T H(label)`. | Definition, THEOREM |
+| `TickStep.Tight`, `heat_eq_label_of_tight` | A tight tick whose register keeps its entropy exports exactly `k_B T H(label)`. | Definition, THEOREM |
+| `tick_heat_eq` | A reversible ledger exports exactly `k_B T ln 2` over a stretch in which its count advances by one. | THEOREM |
+| `Emitter.tick_label_le` | Reversible emitter, one tick of its count, a full register, and the tick's process carrying the ledger's heat for that tick: the label carries at most `ln 2`. | THEOREM |
+| `Emitter.tick_label_eq` | The same with the tick tight and the register keeping its entropy: exactly `ln 2`. | THEOREM |
+| `bool_entropy_eq_log_two_iff` | A two-way label carries `ln 2` exactly when it is fair. | THEOREM |
+| `Emitter.card_le_two_of_uniform`, `triple_label_not_one_tick` | A uniform label on more than two classes is not the label of one tick; for `n ≥ 2`, the label of a triple-coupled mode (one of `n³` equally weighted triples, `3 ln n` nats) is not one tick. | THEOREM |
+
+**One bit per lost registration.** The upper bound comes out of the model: a reversible emitter pays `k_B T ln 2` per tick, and a full register cannot absorb more than that pays for. Equality needs two further facts, both named in `Emitter.tick_label_eq`: the tick is tight (no entropy produced beyond the label's), and the register stays full. Two inputs are identifications, not consequences: that the tick's `ThermodynamicProcess` is the ledger's tick (`hheat`: its heat is the ledger's heat over that tick), and that the register is full before it (`FullBefore`).
+
+### (b) The cell record
+
+The record holds `μ₀` before the pencil and has one cell per arriving label, blank (`c₀`) at the start. At step `k < J` it writes `g k (label)` into cell `k` (`cellAbsorb`). The labels are independent, law `lab`, and independent of what the record holds (`cellLaw`: the joint law at step `k` is the record's law times `lab`). Every step is a tight second-law process (`cellHistory`). With a capacity bounding its entropy it is a `HorizonRecord` (`cellRecord`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cellLaw_blank` | Before step `k`, cells `j ≥ k` are blank almost surely. | THEOREM |
+| `cellLaw_entropy_succ`, `cellLaw_entropy` | Each writing step adds `H(g_k₊ lab)`; after `k` steps the record holds `H(μ₀) + Σ_{j < min(k, J)} H(g_j₊ lab)`. | THEOREM |
+| `cell_condInfo` | Over `[p, q)` the record absorbs `(q − p) H(lab)`. | THEOREM |
+| `cell_mergedInfo` | Over the `J` writing steps it merges `Σ_j (H(lab) − H(g_j₊ lab))`. | THEOREM |
+| `cell_mergesFraction_iff` | It merges the fraction `1 − θ` exactly when `Σ_j H(g_j₊ lab) = θ J H(lab)`. | THEOREM |
+| `tickBlock_entropy`, `tickBlock_prob` | A label `uniformHist (Fin B → Bool)` is `B` independent fair ticks, `2^{−B}` per block, and carries `B ln 2`. | THEOREM |
+
+### (c) `labels_are_lost` on one pencil
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `tick_labels_are_lost_iff` | A cell record whose `J` labels are blocks of `B` fair ticks absorbs `ln 2 ×` the pencil's lost bits exactly when the pencil loses `J B` ticks. | THEOREM |
+| `floor_tick_labels` | For a real lost count `bits ≥ 0`, the record of its `⌊bits⌋` whole fair ticks absorbs `I` with `I ≤ ln 2 · bits < I + ln 2`. | THEOREM |
+| `tick_records_vanish` | With reversible emitters and the flux identification, a `HorizonCut` whose every null pencil absorbs a whole number of bits (`N ln 2`) has no null pencil that loses a bit. | THEOREM (obstruction) |
+
+**Verdict on (1).** `labels_are_lost` is a THEOREM for one pencil of the built record, with one extra identification, exact: the pencil's lost count `L.bits k` is the number of whole ticks the record receives (`J B`). The lost count of `LostRegistrars` is the real `(own reading − crossing reading)/τ₀`; it is a whole number only when each window is a whole number of thermal ticks. On every null pencil at once, with the heat law, this cannot hold with nonzero bits (`tick_records_vanish`, the record-side twin of `integer_crossings_vanish`): `bits (t k) = t² bits k` is not a whole number for every `t`. The nearest true statement for a real count is `floor_tick_labels`: the record is short by less than one bit per pencil. On the whole cone `labels_are_lost` stays a NAMED HYPOTHESIS. The witnesses meet it with chosen laws whose entropy is `ln 2 ×` a real number; records of whole ticks cannot.
+
+### (d) The stored fraction: which accounting
+
+Both records below absorb the same thing, `ln 2` per fair tick, and both are `cellRecord`s. They differ only in the write map `g`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `countWrite`, `countLaw_entropy` | Count accounting: `a + b` ticks, one per history; the cells of the first `a` are written, the rest left blank (their tick is merged). The record holds `H(μ₀) + min(k, a) ln 2` after `k` ticks. | Definition, THEOREM |
+| `countRecord_fraction` | It merges the fraction `b/(a + b)`: `θ = a/(a + b)`, whatever its capacity. With `a = R(n)`, `a + b = n³`: `θ = R(n)/n³`. | THEOREM |
+| `infoRecord_fraction` | Information accounting: each step absorbs one equally weighted history (for instance a block of ticks `Fin B → Bool`) and writes its class `f`: `θ = H(f₊ U)/H(U)`. | THEOREM |
+| `infoRecord_fraction_uniform` | Uniform classes, `r` written, `T` histories each: `θ = ln r / ln (r T)` (`storedFraction`); `3/4` at the power law `w = 9/4` (`fraction_nine_fourths`), `ln R(n)/ln n³ → 3/4` with `R(n)` cells (`rankFraction_tendsto`). | THEOREM |
+
+**Verdict on (2).** `MergingLaw θ` is a THEOREM for the built record on one pencil, with `θ` determined exactly by the record's write map: `θ = Σ_j H(g_j₊ lab) / (J H(lab))` (`cell_mergesFraction_iff`). The emitter model fixes the unit and the arrival: a tick carries at most one bit (a), and a history name with `n³ ≥ 8` equally weighted values is never one tick (`triple_label_not_one_tick`). Both accountings are consistent with that: in the count accounting a history is one tick and its content one bit; in the information accounting a history is named by `3 log₂ n` ticks (exactly, when `n` is a power of two). So the emitter model does not decide between `θ = R(n)/n³` and `θ = ln R(n)/ln n³`. The choice is the write map: R(n) one-bit cells, one per term, each keeping one history's tick (`countWrite`), or one cell of `R(n)` values written with the term of the arriving history (`infoRecord`). NAMED CHOICE: `RecordWriteMap` (the write map `g` of the horizon's cell record). D⁵'s question "is one lost registration one history or one bit of one" is answered in part: it is at most one bit; whether a history is one registration or several is the choice above.
+
+### (e) The cross-section's capacity: branch S or D
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `capPerTick`, `countRecordTick`, `countRecordTick_branchD` | One bit of capacity per arriving tick (a cell for every tick, written or blank): saturated at the start, capacity grows by exactly what is absorbed, `(a + b) ln 2`, the end deficit is `b ln 2`, and that is what was merged. Branch D's identity on one pencil. | Definition, THEOREM |
+| `capPerCell`, `countRecordCell`, `countRecordCell_branchS` | One bit of capacity per written cell: saturated at every step; capacity grows by `a ln 2`, the fraction `a/(a + b)` of what is absorbed. Branch S on one pencil. | Definition, THEOREM |
+| `HorizonCut.deficitStop_eq` | Merging law, saturated at the start: the end deficit is `ln 2 (gained − θ bits)`. | THEOREM |
+| `HorizonCut.theta_bits_le_gained` | Hence `θ bits ≤ gained`. | THEOREM |
+| `HorizonCut.balance_iff_one_tick` | If the cross-section gains `W > 0` registrars and the pencil loses `W ℓ` bits (`ℓ` lost ticks per gained registrar), the balance holds exactly when `ℓ = 1`. | THEOREM |
+| `HorizonCut.saturated_iff_theta_ell`, `theta_le_inv_ell` | With the merging law and saturation at the start: saturated at the end exactly when `θ ℓ = 1`, and always `θ ℓ ≤ 1`. | THEOREM |
+| `GainsCrossers` | The registrars the cross-section gains are the crossing emitters (weights `W`), each losing `b k` ticks: `gained = W`, `bits = W b`. The lattice-cut reading of `cutFamily` and `cut_bits` (one emitter per crossing link, `ℓ = Δ/τ₀`). | NAMED HYPOTHESIS |
+| `gainsCrossers_not_covariant` | With the heat law and `GainsCrossers`, per-emitter losses that scale as `\|t\|` (the covariant clocks of D⁶) force zero bits on every null pencil. | THEOREM (obstruction) |
+
+**Verdict on (3).** The model does not decide. Both branches are inhabited by the built record on one pencil, with the same arriving ticks and the same write map; they differ in whether the cross-section's capacity counts a registrar for every arriving tick (D: `countRecordTick_branchD`) or for every written cell (S: `countRecordCell_branchS`). On the whole null cone neither can be inhabited by tick records (`tick_records_vanish`). The fact that would decide is the number `ℓ` of lost ticks per registrar the cross-section gains: the balance at `σ`, and so Einstein's equation with `G_N = 1/(4ħσ ln 2)`, holds exactly when `ℓ = 1` (`balance_iff_one_tick`); saturation at the end holds exactly when `θ ℓ = 1`, and then the cross-section gains `θ · bits` (`gained_of_saturated`); with that on every null pencil and one `θ`, `einstein_of_saturated_merging` gives `G_N = θ/(4ħσ ln 2)`. In the lattice cut, `ℓ = Δ/τ₀`: the window of own proper time after crossing, in thermal ticks. With `θ < 1` the two are exclusive for nonzero bits, and `θ ℓ ≤ 1` always (`theta_le_inv_ell`). Under `GainsCrossers` the per-emitter loss must be invariant under `k ↦ t k`, not covariant (`gainsCrossers_not_covariant`), so the covariant witness of D⁶ is not a `GainsCrossers` model.
+
+### (f) The bath
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `pencil_heat_ge_flux` | A record on a null pencil that absorbs `ln 2 · bits` and merges the fraction `1 − θ`, with its bath at `k_B T = T_U`, reversible emitters and the flux identification: heat `≥ (1 − θ) δQ`. | THEOREM |
+| `RecordBathAtUnruh` (the hypothesis `bath.kT = H.TU` of `pencil_heat_ge_flux`) | The horizon record's bath is at the Unruh temperature. | NAMED HYPOTHESIS |
+
+**Verdict on (4).** The model does not place the record's bath. The cell record's steps are tight second-law processes into a bath that is a parameter; the emitters' ledgers are at `T_U` (`LostRegistrars.T_eq`), but nothing ties the record's cells to them, and nothing in the library locates a bath inside or outside the horizon. The consequence, as a theorem under the named bath: at least `(1 − θ) δQ` is exported by the record on each null pencil; with the count accounting at `n`, `(1 − R(n)/n³) δQ`; with the information accounting and uniform classes, `(1 − ln R(n)/ln n³) δQ`, a coefficient that tends to `1/4` (`rankFraction_tendsto`). Both are instances of `pencil_heat_ge_flux`. Whether that heat is part of `δQ` or in addition to it is not modelled: the emitters' lost heat and the record's merge heat are two ledgers, and no energy balance joins them.
+
+### Summary: which hypotheses are now theorems of a built model
+
+| Hypothesis | After D⁷ |
+| --- | --- |
+| At most one bit per lost tick | THEOREM (`Emitter.tick_label_le`), from the reversible ledger, a full register and the tick's process carrying the ledger's heat (two identifications, named above). |
+| Exactly one bit per lost tick | THEOREM given a tight tick and a register that stays full (`Emitter.tick_label_eq`); these are NAMED. |
+| `labels_are_lost` | THEOREM on one pencil of the cell record of fair ticks, iff the lost count is the whole number of ticks received (`tick_labels_are_lost_iff`). On every null pencil: impossible with whole ticks (`tick_records_vanish`); remains a NAMED HYPOTHESIS. |
+| `MergingLaw θ` | THEOREM for the cell record on one pencil, `θ = Σ H(g_j₊ lab)/(J H(lab))`; `a/(a + b)` (count), `ln r/ln (r T)` (information). The write map is a NAMED CHOICE; the emitter model admits both. On every null pencil: remains NAMED. |
+| Branch S or D | NOT DECIDED. Both inhabited on one pencil by the built record. Decided by `ℓ`, lost ticks per gained registrar: `ℓ = 1` gives the balance at `σ`; `θ ℓ = 1` gives S. `GainsCrossers` NAMED. |
+| Bath at `T_U` | NAMED (`RecordBathAtUnruh`); its consequence `heat ≥ (1 − θ) δQ` is a THEOREM. |
+
+### NOT SHOWN (D⁷)
+
+* The cell record as a `CutRegistrar` of a `ForwardWhole` that presents the ticks. Its steps are tight second-law processes from the actual joint law to the updated memory, which is the content of `CutRegistrar` and `QuantumCutRecord`, but no whole is built whose cut observes the ticks.
+* That the ticks of different emitters, or successive ticks of one, are independent. The cell record takes them independent; correlated ticks absorb less (`CorrRecordHistory.condInfo_le_labelInfo`), and `labels_are_lost` would then fail as a strict inequality.
+* A `HorizonCut` on every null pencil built from emitter ticks with nonzero bits. Excluded for whole ticks (`tick_records_vanish`); with labels of real entropy it is the witnesses' chosen construction, not a derivation.
+* Which write map the horizon realises (count or information accounting), and so the value of `θ`.
+* `ℓ`, the lost ticks per registrar gained, from a model of the pencil's window; `GainsCrossers` from a model in which the cross-section grows.
+* Where the record's bath is, and an energy balance joining the emitters' lost heat and the record's merge heat.
+
+### Referee objections (D⁷)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **The one-bit bound assumes the register is full** (referee). Correct, and named (`FullBefore`). An emitter whose register has room can take a label larger than one bit at `k_B T ln 2` and pay later; the bound over a long history is then `heat_ge_sub_capacity`. *My view:* a registrar that keeps registering is full after finitely many ticks, which is the regime of an emitter that has been ticking before it crosses.
+2. **Independent fair ticks are chosen** (referee). The independence is chosen (NOT SHOWN above). Fairness is not separately chosen: on a two-way label, one bit is fairness (`bool_entropy_eq_log_two_iff`), and one bit is what a tight tick of a reversible emitter delivers.
+3. **The lost count is real, the record counts whole ticks** (referee). Correct: `tick_labels_are_lost_iff` needs the whole number, `floor_tick_labels` bounds the gap by one bit per pencil, and `tick_records_vanish` shows the whole cone cannot be covered by whole ticks. This is the same obstruction as `integer_crossings_vanish` and `deltaA_eq_zero_of_finite`, now on the label side.
+4. **θ is put in by the write map** (referee). *My view:* yes, and that is the result: given the arrivals, `θ` is a function of the record's write map and nothing else (`cell_mergesFraction_iff`), so the question "what is θ" is exactly "what does the horizon's record write", which the emitter model does not answer.
+5. **`GainsCrossers` is a reading of a static lattice** (referee). Correct: `cut_bits` has a fixed cross-section; that the cross-section gains its crossers is the reading of it as a growing one. It is named, and it is contradicted by covariant clocks (`gainsCrossers_not_covariant`).
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -932,5 +1050,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * Done in D″ for the continuum: bits and `δA` share `c` (`continuumBits_eq_weight`) and the count has the `t²` scaling. Still open: whether the cross-section holds the lost registrations (the balance), and `σ`.
 * D‴: a physical record with a real capacity (the finite record fails on the whole null cone, `deltaA_eq_zero_of_finite`); `labels_are_lost` from the emitters; whether anything in the core forces `HorizonMergeFree` or `HorizonSaturated`. D⁵: the programme's own record is not merge-free; for finite cuts saturation is uniformity over the cut's states; `MergingLaw θ` from the emitters, and the accounting (history or bit) that fixes `θ`.
 * ~~Inhabit the full set of D″ hypotheses with `Emitter` ledgers: one horizon geometry, a `LostRegistrars` and a `CrossSection` that balance with nonzero bits.~~ Done in D⁗ and D⁶.
+* D⁷: `ℓ` (lost ticks per registrar the cross-section gains) from a model of the pencil's window, which decides the branch; the horizon's write map, which decides `θ`; the cell record as a `CutRegistrar` of a whole that presents the ticks; the record's bath.
 * D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
