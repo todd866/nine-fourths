@@ -282,6 +282,141 @@ theorem norm_ell_I_mul_le_orderedNorm (t : ℝ) (X : Matrix (A × B × C) (A × 
 
 end ConsistentPair
 
+/-! ### The Gibbs family `σ^z` -/
+
+section Gibbs
+
+variable {H : Matrix (A × B × C) (A × B × C) ℂ} (hH : H.IsHermitian) (β : ℝ)
+
+/-- `Z_β = Tr e^{-βH} = ∑ᵢ e^{-β λᵢ}`. -/
+def partition : ℝ := ∑ i, Real.exp (-(β * hH.eigenvalues i))
+
+theorem partition_pos [Nonempty A] [Nonempty B] [Nonempty C] : 0 < partition hH β :=
+  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+
+/-- `log σ = -βH - log Z` on eigenvalues. -/
+def gibbsExp : ℝ → ℝ := fun h => -(β * h) - Real.log (partition hH β)
+
+/-- `σ^z = exp(z log σ)` for `σ = e^{-βH}/Z`. -/
+def sigmaPow (z : ℂ) : Matrix (A × B × C) (A × B × C) ℂ := epow hH (gibbsExp hH β) z
+
+/-- `e^{-iβtH}`. -/
+def evol (t : ℝ) : Matrix (A × B × C) (A × B × C) ℂ := epow hH (fun h => -(β * h)) (I * t)
+
+theorem sigmaPow_zero : sigmaPow hH β 0 = 1 := epow_zero _ _
+
+theorem sigmaPow_mul (a b : ℂ) : sigmaPow hH β a * sigmaPow hH β b = sigmaPow hH β (a + b) :=
+  epow_mul_epow _ _ a b
+
+theorem sigmaPow_conjTranspose (z : ℂ) :
+    (sigmaPow hH β z)ᴴ = sigmaPow hH β (starRingEnd ℂ z) := epow_conjTranspose _ _ z
+
+theorem trace_sigmaPow_one [Nonempty A] [Nonempty B] [Nonempty C] :
+    (sigmaPow hH β 1).trace = 1 := by
+  rw [sigmaPow, trace_epow]
+  have hZ := partition_pos hH β
+  have : ∀ i, cexp (1 * (gibbsExp hH β (hH.eigenvalues i) : ℂ)) =
+      ((Real.exp (-(β * hH.eigenvalues i)) / partition hH β : ℝ) : ℂ) := by
+    intro i
+    rw [one_mul, ← Complex.ofReal_exp, gibbsExp, Real.exp_sub, Real.exp_log hZ]
+  simp only [this]
+  rw [← Complex.ofReal_sum, ← Finset.sum_div, ← partition, div_self hZ.ne', Complex.ofReal_one]
+
+/-- `σ^{it} = Z^{-it} e^{-iβtH}`. -/
+theorem sigmaPow_I_mul (t : ℝ) :
+    sigmaPow hH β (I * t) = cexp (-(I * t) * Real.log (partition hH β)) • evol hH β t := by
+  unfold sigmaPow evol epow
+  rw [← hfun_smul]
+  congr 1
+  funext x
+  simp only [Pi.smul_apply, smul_eq_mul, gibbsExp, ← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+theorem evol_unitary (t : ℝ) : (evol hH β t)ᴴ * evol hH β t = 1 :=
+  star_epow_I_mul hH _ t
+
+theorem evol_unitary' (t : ℝ) : evol hH β t * (evol hH β t)ᴴ = 1 :=
+  epow_I_mul_star hH _ t
+
+end Gibbs
+
+namespace ConsistentPair
+
+variable [Nonempty A] [Nonempty C] (ω : ConsistentPair A B C)
+variable {H : Matrix (A × B × C) (A × B × C) ℂ} (hH : H.IsHermitian) (β : ℝ)
+
+/-- **The strip function** `f(z) = ℓ_z(σ^z) = Tr(ω_B^{z-1} ω_AB^{1-z} σ^z ω_BC^{1-z})`
+(Kim, eq. 11). -/
+def stripFun (z : ℂ) : ℂ := ω.ell z (sigmaPow hH β z)
+
+theorem stripFun_apply (z : ℂ) : ω.stripFun hH β z =
+    (liftB A C (ω.pB (z - 1)) * liftAB C (ω.pAB (1 - z)) * sigmaPow hH β z *
+      liftBC A (ω.pBC (1 - z))).trace := rfl
+
+/-- `f(0) = 1`. -/
+theorem stripFun_zero : ω.stripFun hH β 0 = 1 := by
+  rw [stripFun, sigmaPow_zero, ell_one_zero]
+
+/-- **Eq. (12), inequality.** `|f(it)| ≤ ‖e^{-iβtH}‖_{A:C|B}`. -/
+theorem norm_stripFun_I_mul_le (t : ℝ) :
+    ‖ω.stripFun hH β (I * t)‖ ≤ orderedNorm (evol hH β t) := by
+  rw [stripFun, sigmaPow_I_mul, map_smul, smul_eq_mul, norm_mul]
+  have : ‖cexp (-(I * t) * Real.log (partition hH β))‖ = 1 := by
+    rw [Complex.norm_exp]; simp
+  rw [this, one_mul]
+  exact ω.norm_ell_I_mul_le_orderedNorm t _
+
+/-- **Eq. (14).** `|f(1/2 + it)| ≤ 1`. -/
+theorem norm_stripFun_half_le_one [Nonempty B] (t : ℝ) :
+    ‖ω.stripFun hH β (1/2 + I * t)‖ ≤ 1 := by
+  set z : ℂ := 1/2 + I * t with hz
+  have hzz : starRingEnd ℂ z + z = 1 := by
+    rw [hz]; apply Complex.ext <;> norm_num
+  set PB := liftB A C (ω.pB (z - 1))
+  set PAB := liftAB C (ω.pAB (1 - z))
+  set PBC := liftBC A (ω.pBC (1 - z))
+  set S := sigmaPow hH β z
+  set M := PBC * PB * PAB
+  have hf : ω.stripFun hH β z = (M * S).trace := by
+    rw [stripFun_apply, trace_mul_comm]
+    simp only [M, Matrix.mul_assoc]
+    rfl
+  -- `‖σ^z‖₂ = 1`.
+  have hS : hsNorm S = 1 := by
+    have h := trace_conjTranspose_mul_self S
+    rw [sigmaPow_conjTranspose, sigmaPow_mul, hzz, trace_sigmaPow_one] at h
+    rw [hsNorm, show hsSq S = 1 by exact_mod_cast h.symm, Real.sqrt_one]
+  -- `‖ω_BC^{1-z} ω_B^{z-1} ω_AB^{1-z}‖₂ = 1`.
+  have hM : hsNorm M = 1 := by
+    have h := trace_conjTranspose_mul_self M
+    have hu : starRingEnd ℂ (1 - z) + (1 - z) = 1 := by
+      rw [map_sub, map_one]; linear_combination (-1 : ℂ) * hzz
+    have hu' : (1 - z) + starRingEnd ℂ (1 - z) = 1 := by rw [add_comm, hu]
+    have hv : (1 : ℂ) + (starRingEnd ℂ (z - 1) + 1 + (z - 1)) = 1 := by
+      rw [map_sub, map_one]; linear_combination hzz
+    have e : (Mᴴ * M).trace = 1 := by
+      simp only [M, PB, PAB, PBC, conjTranspose_mul, liftAB_conjTranspose, liftB_conjTranspose,
+        liftBC_conjTranspose, pAB_conjTranspose, pB_conjTranspose, pBC_conjTranspose]
+      simp only [Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc (liftBC A _) (liftBC A _), liftBC_mul, pBC_mul, hu, pBC_one,
+        trace_mul_comm]
+      simp only [Matrix.mul_assoc]
+      rw [liftAB_mul, pAB_mul, hu', pAB_one, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+        liftB_mul_liftBC, liftBC_mul_liftB, trace_liftBC_mul_liftAB]
+      change (ω.ωB * ptrC (onBC C (ω.pB (starRingEnd ℂ (z - 1))) * ω.ωBC *
+        onBC C (ω.pB (z - 1)))).trace = 1
+      rw [ptrC_mul_onBC, ptrC_onBC_mul, ← ω.ωB_eq_ptrC, ← ω.pB_one, pB_mul, pB_mul, pB_mul,
+        hv, pB_one, ω.trace_B]
+    rw [e] at h
+    rw [hsNorm, show hsSq M = 1 by exact_mod_cast h.symm, Real.sqrt_one]
+  rw [hf]
+  refine (norm_trace_mul_le M S).trans ?_
+  rw [hS, hM, one_mul]
+
+end ConsistentPair
+
 end
 
 end Unification.GlobalMarkov
