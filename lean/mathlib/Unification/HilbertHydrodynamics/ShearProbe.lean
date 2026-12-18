@@ -150,7 +150,8 @@ theorem reposition (T : Truncation) (hc : carrier ∈ T.K) (hl : ray 2 ∈ T.K)
   simp only [site, ← mul_sub, ← Complex.sub_re, key]
   norm_num
 
-/-- For any fixed uniform grid there are two physical solution curves.
+/-- For any fixed uniform grid there are two local Galerkin solution curves
+(real and incompressible near time zero).
 All initial on-grid readings agree. One offset reading separates the
 states, and their low-mode energies move in opposite directions. -/
 theorem sensing_and_motion (T : Truncation) (hc : carrier ∈ T.K) (hl : ray 2 ∈ T.K)

@@ -8,7 +8,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 The real solenoidal subspace is finite dimensional. The quadratic and
 viscous terms act on that subspace, so a local integral curve there
-satisfies the physical constraints throughout its interval of existence.
+satisfies the physical constraints on a neighbourhood of the initial time.
 -/
 
 noncomputable section
