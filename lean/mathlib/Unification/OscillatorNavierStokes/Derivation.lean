@@ -21,7 +21,8 @@ and isotropic baths whose kernels approximate Gaussian bands of coupling density
 4. *Energy bookkeeping.* In the Markov limit the bath gains energy at the rate at which the viscous
    term removes it from the resolved modes.
 
-What is chosen and what is assumed: `γₖ = ν |k|²` is a choice of coupling density;
+What is assumed: `γₖ = ν |k|²` is taken as the coupling density here (it is derived from
+relational registration in `RelationalViscosity.relational_viscosity`);
 `ViscousBathFamily` is a hypothesis on the chosen finite baths; `PhysicalPath` is a hypothesis
 on the trajectory. Convergence of solutions (rather than of the vector field along a path) is not
 proved.

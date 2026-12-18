@@ -35,16 +35,48 @@ wave `e^{iκ·x}` it acts as multiplication by its symbol `m(κ) = Σ_r w(r) e^{
 * **`ν = ℓ²/(6τ)`.** On one shell `|r| = ℓ` with total weight `Σ_r c(r) = 1/τ`,
   `ν = ℓ²/(6τ)` exactly (`shell_viscosity`).
 
-The Whole, the Markov limit and Navier–Stokes with the derived viscosity are in the second half
-of the file (`relational_memoryKernel`, `relational_whole_markov_limit`,
-`relational_navier_stokes`, `relational_viscosity`).
+* **The hypothesis is not vacuous.** The six nearest neighbours `±eᵢ` with a constant weight
+  `c₀ ≥ 0` form a cubic stencil (`nnStencil_cubic`) with `ν = c₀` (`nnStencil_viscosity`) and
+  `γ(κ) = 2c₀ Σᵢ (1 - cos κᵢ)`, the symbol of the lattice Laplacian (`nnStencil_regRate`).
+
+## The relational whole
+
+Every resolved mode `k` of the Galerkin truncation gets one copy of a base bath (frequencies
+`Ω₀ⱼ`, couplings `dⱼ`) per displacement `r`, coupled through the difference amplitude:
+`c_{k,(r,j)} = √(c(r)/(2a²)) (e^{ik·(a r)} - 1) dⱼ` (`relCoupling`, `relWhole`). The base bath does
+not depend on `k`.
+
+* `relational_memoryKernel`: the exact memory kernel of mode `k` is
+  `Kₖ(τ) = γₐ(k) · Σⱼ |dⱼ|² e^{-iΩ₀ⱼ τ}`. The coupling density `γₐ(k)` is an output.
+* `relational_whole_markov_limit`: under `UnitBandFamily`, the exact memory term converges (dense
+  base baths, then a flat band) to `γₐ(k) ûₖ(t)`. `bandMemory_eq_rateMemory`: `Viscosity`'s band
+  memory is the case `γ = ν|k|²`.
+* `relational_navier_stokes`: as `a → 0` the Markovian field `navierQuad(û, û)ₖ - γₐ(k) ûₖ` tends
+  to the Galerkin Navier–Stokes field with `ν = Σ_r c(r)|r|²/6`. `relational_departure`: at
+  spacing `a` the two fields differ by at most `a² C |k|⁴ |ûₖ|`.
+* `relRate_zero_mode`: the mode `k = 0` is undamped. `relRate_le_viscousRate`: `γₐ(k) ≤ ν|k|²`.
+* `rate_markov_bath_gain`, `relational_loss_tendsto`, `rateLoss_le_viscousLoss`: the bath gains
+  `2 Σₖ γₐ(k) |ûₖ|²`, which is at most, and as `a → 0` tends to, the viscous loss
+  `2ν Σₖ |k|² |ûₖ|²`.
+* `relational_viscosity`: the capstone, collecting these.
+
+## A viscosity floor
+
+`no_floor_without_ballistic`: a registration time `τ ≥ t₀` and a length `ℓ ≥ λ` alone give no
+lower bound on `ν = ℓ²/(6τ)`, because `ν` falls as `τ` grows. With the further hypothesis
+`BallisticRegistration` (`ℓ = vτ`): `planckian_floor` gives `ν ≥ ħ/(6m)` from `v² = k_BT/m` and
+`τ ≥ ħ/(k_BT)`, and `de_broglie_floor` gives `ν ≥ √(2π) ħ/(6m)` from `v = √(k_BT/m)` and `ℓ` at
+least the thermal de Broglie length `ħ√(2π/(m k_BT))`. Reading `ħ/(k_BT)` as the thermal tick and
+`ℓ`, `τ` as the registration length and time is an interpretation.
 
 ## What is assumed
 
-The premise itself (channels read finite stencils; isotropy is the cubic invariance of
-`CubicStencil`). `UnitBandFamily` (uniform convergence of the finite base baths to the unit
-Gaussian band, as `DenseBathLimit`). The value of `ν` is a material constant: the weights `c(r)`
-are not derived.
+The premise itself: channels read finite stencils of the velocity field; relative motion only is
+the difference form; isotropy is the cubic invariance of `CubicStencil`. `UnitBandFamily`:
+uniform convergence of the finite base baths to the unit Gaussian band, as `DenseBathLimit`.
+`BallisticRegistration`, for the floor only. The value of `ν` is a material constant: the weights
+`c(r)` are not derived. As in `Viscosity`, only vector fields along a fixed path converge, not
+solutions.
 -/
 
 noncomputable section
@@ -475,6 +507,408 @@ theorem lattice_shell_viscosity {R : Finset Disp} {c : Disp → ℝ} {ℓ τ a :
   · rw [shell_viscosity hℓ hτ]
     field_simp
 
+/-! ## A cubic stencil exists: the six nearest neighbours -/
+
+/-- The unit vector `+eᵢ` (`true`) or `-eᵢ` (`false`). -/
+def nnVec (p : Fin 3 × Bool) : Disp := if p.2 then Pi.single p.1 1 else -Pi.single p.1 1
+
+open scoped Classical in
+/-- The six nearest neighbours `±eᵢ`. -/
+def nnStencil : Finset Disp := Finset.univ.image nnVec
+
+theorem flipAt_nnVec (i : Fin 3) (p : Fin 3 × Bool) :
+    flipAt i (nnVec p) = nnVec (p.1, if p.1 = i then !p.2 else p.2) := by
+  obtain ⟨j, b⟩ := p
+  funext l
+  fin_cases i <;> fin_cases j <;> fin_cases l <;> cases b <;>
+    simp [flipAt, nnVec]
+
+theorem swapAt_nnVec (i j : Fin 3) (p : Fin 3 × Bool) :
+    swapAt i j (nnVec p) = nnVec (Equiv.swap i j p.1, p.2) := by
+  obtain ⟨l, b⟩ := p
+  funext m
+  cases b <;> simp [swapAt, nnVec, Pi.single_apply, Equiv.swap_apply_eq_iff]
+
+theorem nnVec_injective : Function.Injective nnVec := by
+  rintro ⟨i, b⟩ ⟨j, b'⟩ h
+  have h1 := congrFun h i
+  have h2 := congrFun h j
+  fin_cases i <;> fin_cases j <;> cases b <;> cases b' <;> first | rfl | norm_num [nnVec] at h1
+
+theorem sqNorm_nnVec (p : Fin 3 × Bool) : sqNorm (nnVec p) = 1 ^ 2 := by
+  obtain ⟨i, b⟩ := p
+  fin_cases i <;> cases b <;> simp [sqNorm, nnVec, Fin.sum_univ_three]
+
+/-- **The nearest-neighbour stencil with a constant weight is cubic.** `CubicStencil` is not
+vacuous. -/
+theorem nnStencil_cubic {c₀ : ℝ} (hc : 0 ≤ c₀) : CubicStencil nnStencil (fun _ => c₀) := by
+  classical
+  refine ⟨fun _ _ => hc, ?_, fun _ _ _ => rfl, ?_, fun _ _ _ _ => rfl⟩
+  · intro i r hr
+    simp only [nnStencil, Finset.mem_image, Finset.mem_univ, true_and] at hr ⊢
+    obtain ⟨p, rfl⟩ := hr
+    exact ⟨_, (flipAt_nnVec i p).symm⟩
+  · intro i j r hr
+    simp only [nnStencil, Finset.mem_image, Finset.mem_univ, true_and] at hr ⊢
+    obtain ⟨p, rfl⟩ := hr
+    exact ⟨_, (swapAt_nnVec i j p).symm⟩
+
+/-- The nearest-neighbour stencil of weight `c₀` has viscosity `ν = c₀`. -/
+theorem nnStencil_viscosity (c₀ : ℝ) : viscosityOf nnStencil (fun _ => c₀) = c₀ := by
+  classical
+  have hcard : nnStencil.card = 6 := by
+    rw [nnStencil, Finset.card_image_of_injective _ nnVec_injective]
+    simp
+  have hsum : ∑ r ∈ nnStencil, (fun _ => c₀) r = 1 / (1 / (6 * c₀)) := by
+    simp only [Finset.sum_const, hcard, nsmul_eq_mul]
+    rcases eq_or_ne c₀ 0 with h | h
+    · simp [h]
+    · field_simp; norm_num
+  have hℓ : ∀ r ∈ nnStencil, sqNorm r = 1 ^ 2 := by
+    intro r hr
+    simp only [nnStencil, Finset.mem_image, Finset.mem_univ, true_and] at hr
+    obtain ⟨p, rfl⟩ := hr
+    exact sqNorm_nnVec p
+  rw [shell_viscosity hℓ hsum]
+  rcases eq_or_ne c₀ 0 with h | h
+  · simp [h]
+  · field_simp
+
+/-- The nearest-neighbour registration rate is the symbol of the lattice Laplacian,
+`γ(κ) = 2 c₀ Σᵢ (1 - cos κᵢ)`. -/
+theorem nnStencil_regRate (c₀ : ℝ) (κ : Disp) :
+    regRate nnStencil (fun _ => c₀) κ = 2 * c₀ * ∑ i, (1 - Real.cos (κ i)) := by
+  classical
+  rw [regRate, nnStencil, Finset.sum_image fun x _ y _ h => nnVec_injective h,
+    Fintype.sum_prod_type, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hp : phase κ (Pi.single i 1) = κ i := by simp [phase, Pi.single_apply]
+  have hn : phase κ (-Pi.single i 1) = -κ i := by
+    simp only [phase, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
+    simpa [phase] using congrArg Neg.neg hp
+  simp only [Fintype.univ_bool, Finset.mem_singleton, Bool.true_eq_false, not_false_eq_true,
+    Finset.sum_insert, Finset.sum_singleton, nnVec, ite_true, Bool.false_eq_true, ite_false, hp, hn,
+    Real.cos_neg]
+  ring
+
+/-! ## The relational bath of the Galerkin whole -/
+
+section Whole
+
+variable {T : Truncation} {J : Type*} [Fintype J]
+
+/-- Frequency of bath oscillator `(r, j)`: the base frequency `Ω₀ j`, the same in every channel. -/
+def relFreq (R : Finset Disp) (Ω₀ : J → ℝ) : T.K → (R × J) → ℝ := fun _ q => Ω₀ q.2
+
+/-- Coupling of mode `k` to bath oscillator `(r, j)` at lattice spacing `a`: the amplitude
+`√(c(r)/(2a²)) (e^{ik·(a r)} - 1)` of the difference across displacement `a r`, times the base
+coupling `d j`. Nothing here is a coupling density of `k`: the `k`-dependence is the difference. -/
+def relCoupling (R : Finset Disp) (c : Disp → ℝ) (a : ℝ) (d : J → ℂ) : T.K → (R × J) → ℂ :=
+  fun k q => ((Real.sqrt (c q.1 / (2 * a ^ 2)) : ℝ) : ℂ) * diffAmp (realWave k.1) (a • q.1.1) * d q.2
+
+/-- The Galerkin whole with relational registration channels: zero resolved frequencies, the
+triad advection, and for every mode one base bath per displacement. -/
+def relWhole (R : Finset Disp) (c : Disp → ℝ) (a : ℝ) (Ω₀ : J → ℝ) (d : J → ℂ) :
+    Whole (Coord T) (R × J) :=
+  galerkinWhole T (fun _ => 0) (relFreq R Ω₀) (relCoupling R c a d)
+
+/-- The kernel `Σⱼ |dⱼ|² e^{-iΩ₀ⱼ τ}` of the base bath, the same for every mode and channel. -/
+def unitKernel (Ω₀ : J → ℝ) (d : J → ℂ) (τ : ℝ) : ℂ := ∑ j, (normSq (d j) : ℂ) * rot (Ω₀ j) τ
+
+/-- The registration rate of mode `k` at lattice spacing `a`. -/
+def relRate (R : Finset Disp) (c : Disp → ℝ) (a : ℝ) (k : T.K) : ℝ :=
+  latticeRate R c a (realWave k.1)
+
+/-- **The memory kernel of the relational whole factors.** For every mode `k`,
+`Kₖ(τ) = γₐ(k) · Σⱼ |dⱼ|² e^{-iΩ₀ⱼ τ}`: the coupling density `γₐ(k)` comes out of the difference
+couplings; it is not put in. -/
+theorem relational_memoryKernel {R : Finset Disp} {c : Disp → ℝ} (hc : ∀ r ∈ R, 0 ≤ c r)
+    (a : ℝ) (Ω₀ : J → ℝ) (d : J → ℂ) (k : T.K) (b : Fin 3) (τ : ℝ) :
+    memoryKernel (relWhole (T := T) R c a Ω₀ d) (k, b) τ =
+      (relRate R c a k : ℂ) * unitKernel Ω₀ d τ := by
+  rw [relWhole, galerkin_memoryKernel, Fintype.sum_prod_type, relRate, latticeRate_eq, unitKernel,
+    Complex.ofReal_sum, Finset.sum_mul, ← Finset.sum_coe_sort R]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hs : 0 ≤ c r / (2 * a ^ 2) := div_nonneg (hc r r.2) (by positivity)
+  simp only [relCoupling, relFreq, map_mul, normSq_diffAmp, Complex.normSq_ofReal,
+    Real.mul_self_sqrt hs]
+  push_cast
+  rcases eq_or_ne a 0 with ha | ha
+  · subst ha; simp
+  · field_simp
+
+theorem kernelAction_const_mul (z : ℂ) (K g : ℝ → ℂ) (t : ℝ) :
+    kernelAction (fun τ => z * K τ) g t = z * kernelAction K g t := by
+  simp only [kernelAction, mul_assoc, intervalIntegral.integral_const_mul]
+
+/-- The Gaussian band of density `γ` is `γ` times the unit band. -/
+theorem continuumKernel_gaussianDensity (γ L τ : ℝ) :
+    continuumKernel (gaussianDensity γ L) τ =
+      (γ : ℂ) * continuumKernel (gaussianDensity 1 L) τ := by
+  rw [continuumKernel, continuumKernel, ← MeasureTheory.integral_const_mul]
+  congr 1
+  funext Ω
+  simp only [gaussianDensity]
+  push_cast
+  ring
+
+/-- The memory term of the Gaussian band of width `L` and coupling density `γ(k)`. -/
+def rateMemory (γ : T.K → ℝ) (L : ℝ) (u : ℝ → Coord T → ℂ) (p : Coord T) (t : ℝ) : ℂ :=
+  kernelAction (continuumKernel (gaussianDensity (γ p.1) L)) (fun s => u s p) t
+
+/-- `Viscosity.bandMemory` is the case `γ = ν|k|²`. -/
+theorem bandMemory_eq_rateMemory (ν L : ℝ) (u : ℝ → Coord T → ℂ) (p : Coord T) (t : ℝ) :
+    bandMemory ν L u p t = rateMemory (viscousRate ν) L u p t := rfl
+
+theorem rateMemory_eq (γ : T.K → ℝ) (L : ℝ) (u : ℝ → Coord T → ℂ) (p : Coord T) (t : ℝ) :
+    rateMemory γ L u p t = (γ p.1 : ℂ) * rateMemory (fun _ => 1) L u p t := by
+  rw [rateMemory, rateMemory, funext (continuumKernel_gaussianDensity (γ p.1) L),
+    kernelAction_const_mul]
+
+/-- The Markov limit for any coupling density `γ`. -/
+theorem rate_markov_limit (γ : T.K → ℝ) {u : ℝ → Coord T → ℂ}
+    (hu : ∀ p, Continuous fun s => u s p) (p : Coord T) {t : ℝ} (ht : 0 < t) :
+    Tendsto (fun L => rateMemory γ L u p t) atTop (𝓝 ((γ p.1 : ℂ) * u t p)) :=
+  gaussian_markov_limit _ (hu p) ht
+
+/-- Finite base baths, indexed by a width `L` and a refinement `n`, whose kernels converge
+uniformly on `[0, t]` to the kernel of the unit Gaussian band, for every `L > 0`. A hypothesis
+about one scalar bath; unlike `ViscousBathFamily` it carries no dependence on the wavevector. -/
+structure UnitBandFamily (t : ℝ) {J : ℕ → Type*} [∀ n, Fintype (J n)]
+    (Ω₀ : ℝ → (n : ℕ) → J n → ℝ) (d : ℝ → (n : ℕ) → J n → ℂ) : Prop where
+  /-- Dense-bath convergence of the base kernels. -/
+  dense : ∀ L, 0 < L →
+    DenseBathLimit (fun n => unitKernel (Ω₀ L n) (d L n)) (continuumKernel (gaussianDensity 1 L)) t
+
+/-- **The relational whole has local damping at the registration rate as its iterated limit.** At
+every lattice spacing `a`, the exact memory term of the relational whole converges as the base baths
+become dense to the band memory of density `γₐ(k)`, and that converges as the band becomes flat to
+`γₐ(k) ûₖ(t)`. -/
+theorem relational_whole_markov_limit {R : Finset Disp} {c : Disp → ℝ} (hc : ∀ r ∈ R, 0 ≤ c r)
+    (a : ℝ) {t : ℝ} (ht : 0 < t) {J : ℕ → Type*} [∀ n, Fintype (J n)]
+    {Ω₀ : ℝ → (n : ℕ) → J n → ℝ} {d : ℝ → (n : ℕ) → J n → ℂ} (hB : UnitBandFamily t Ω₀ d)
+    {u : ℝ → Coord T → ℂ} (hu : ∀ p, Continuous fun s => u s p) (k : T.K) (b : Fin 3) :
+    (∀ L, 0 < L → Tendsto
+      (fun n => memory (relWhole (T := T) R c a (Ω₀ L n) (d L n)) u (k, b) t) atTop
+      (𝓝 (rateMemory (relRate R c a) L u (k, b) t))) ∧
+    Tendsto (fun L => rateMemory (relRate R c a) L u (k, b) t) atTop
+      (𝓝 ((relRate R c a k : ℂ) * u t (k, b))) := by
+  refine ⟨fun L hL => ?_, rate_markov_limit _ hu _ ht⟩
+  have h := ((hB.dense L hL).tendsto_kernelAction ht.le (hu (k, b))).const_mul
+    (relRate R c a k : ℂ)
+  rw [rateMemory_eq]
+  refine h.congr fun n => ?_
+  rw [memory_eq_kernelAction, funext (relational_memoryKernel hc a _ _ k b),
+    kernelAction_const_mul]
+
+/-! ## Navier–Stokes with the derived viscosity -/
+
+/-- The mode `k = 0`, uniform motion, is not damped at any lattice spacing. -/
+theorem relRate_zero_mode (R : Finset Disp) (c : Disp → ℝ) (a : ℝ) {k : T.K} (hk : k.1 = 0) :
+    relRate R c a k = 0 := by
+  have : realWave k.1 = 0 := by funext j; simp [realWave, hk]
+  rw [relRate, this, latticeRate_zero_wave]
+
+/-- `|γₐ(k) - ν|k|²| ≤ a² C |k|⁴` on the torus modes. -/
+theorem abs_relRate_sub_le {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c) {a : ℝ}
+    (ha : a ≠ 0) (k : T.K) :
+    |relRate R c a k - viscousRate (viscosityOf R c) k| ≤
+      a ^ 2 * (quarticConst R c * (waveNormSq k.1 : ℝ) ^ 2) := by
+  have := abs_latticeRate_sub_le h ha (realWave k.1)
+  rwa [sqNorm_realWave] at this
+
+/-- `γₐ(k) ≤ ν|k|²`: the lattice registers no mode faster than Navier–Stokes damps it. -/
+theorem relRate_le_viscousRate {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c) {a : ℝ}
+    (ha : a ≠ 0) (k : T.K) : relRate R c a k ≤ viscousRate (viscosityOf R c) k := by
+  have h1 := (regRate_sandwich h (a • realWave k.1)).2
+  rw [sqNorm_smul, sqNorm_realWave] at h1
+  rw [relRate, latticeRate, viscousRate, div_le_iff₀ (by positivity)]
+  linarith
+
+theorem relRate_tendsto {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c) (k : T.K) :
+    Tendsto (fun a => relRate R c a k) (𝓝[≠] 0) (𝓝 (viscousRate (viscosityOf R c) k)) := by
+  have := latticeRate_tendsto h (realWave k.1)
+  rwa [sqNorm_realWave] at this
+
+/-- **Galerkin Navier–Stokes with the derived viscosity.** The Markovian vector field
+`navierQuad(û, û)ₖ - γₐ(k) ûₖ` of the relational whole tends, as `a → 0`, to the Galerkin
+Navier–Stokes field with `ν = Σ_r c(r)|r|²/6`. -/
+theorem relational_navier_stokes {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c)
+    (x : Coord T → ℂ) (k : T.K) (b : Fin 3) :
+    Tendsto (fun a => navierQuad T (toField T x) (toField T x) k b - (relRate R c a k : ℂ) * x (k, b))
+      (𝓝[≠] 0)
+      (𝓝 ((navierQuad T (toField T x) (toField T x) k +
+        viscousTerm T (viscosityOf R c) (toField T x) k) b)) := by
+  rw [Pi.add_apply, viscousTerm_apply, ← sub_eq_add_neg]
+  have := ((Complex.continuous_ofReal.tendsto _).comp (relRate_tendsto h k)).mul_const (x (k, b))
+  exact this.const_sub _
+
+/-- **The first departure from Navier–Stokes is fourth order.** The Markovian field of the
+relational whole differs from the Galerkin Navier–Stokes field by at most `a² C |k|⁴ |ûₖ|`. -/
+theorem relational_departure {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c) {a : ℝ}
+    (ha : a ≠ 0) (x : Coord T → ℂ) (k : T.K) (b : Fin 3) :
+    ‖(navierQuad T (toField T x) (toField T x) k b - (relRate R c a k : ℂ) * x (k, b)) -
+      (navierQuad T (toField T x) (toField T x) k +
+        viscousTerm T (viscosityOf R c) (toField T x) k) b‖ ≤
+      a ^ 2 * (quarticConst R c * (waveNormSq k.1 : ℝ) ^ 2) * ‖x (k, b)‖ := by
+  rw [Pi.add_apply, viscousTerm_apply]
+  have e : navierQuad T (toField T x) (toField T x) k b - (relRate R c a k : ℂ) * x (k, b) -
+      (navierQuad T (toField T x) (toField T x) k b +
+        -((viscousRate (viscosityOf R c) k : ℂ) * toField T x k b)) =
+      ((viscousRate (viscosityOf R c) k - relRate R c a k : ℝ) : ℂ) * x (k, b) := by
+    push_cast
+    simp only [toField]
+    ring
+  rw [e, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_sub_comm]
+  exact mul_le_mul_of_nonneg_right (abs_relRate_sub_le h ha k) (norm_nonneg _)
+
+/-! ## Energy -/
+
+/-- Rate `2 Σₖ γ(k) |ûₖ|²` at which damping of density `γ` removes energy. -/
+def rateLoss (γ : T.K → ℝ) (x : Coord T → ℂ) : ℝ := 2 * ∑ p, γ p.1 * ‖x p‖ ^ 2
+
+theorem viscousLoss_eq_rateLoss (ν : ℝ) (x : Coord T → ℂ) :
+    viscousLoss ν x = rateLoss (viscousRate ν) x := rfl
+
+/-- In the Markov limit the bath gains energy at the rate `rateLoss γ`. -/
+theorem rate_markov_bath_gain (γ : T.K → ℝ) {u : ℝ → Coord T → ℂ}
+    (hu : ∀ p, Continuous fun s => u s p) {t : ℝ} (ht : 0 < t) :
+    Tendsto (fun L => 2 * ∑ p, (conj (u t p) * rateMemory γ L u p t).re) atTop
+      (𝓝 (rateLoss γ (u t))) := by
+  rw [rateLoss]
+  refine Tendsto.const_mul 2 (tendsto_finsetSum _ fun p _ => ?_)
+  have h := ((rate_markov_limit γ hu p ht).const_mul (conj (u t p)))
+  have hre := (Complex.continuous_re.tendsto _).comp h
+  have e : (conj (u t p) * ((γ p.1 : ℂ) * u t p)).re = γ p.1 * ‖u t p‖ ^ 2 := by
+    rw [mul_left_comm, Complex.re_ofReal_mul, mul_comm (conj _), Complex.mul_conj,
+      Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+  rw [← e]
+  exact hre
+
+/-- As `a → 0` the bath gain of the relational whole tends to the viscous loss of Navier–Stokes. -/
+theorem relational_loss_tendsto {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c)
+    (x : Coord T → ℂ) :
+    Tendsto (fun a => rateLoss (relRate R c a) x) (𝓝[≠] 0)
+      (𝓝 (viscousLoss (viscosityOf R c) x)) := by
+  rw [viscousLoss_eq_rateLoss]
+  exact (tendsto_finsetSum _ fun p _ => (relRate_tendsto h p.1).mul_const _).const_mul 2
+
+/-- The relational whole dissipates no faster than Navier–Stokes: `rateLoss γₐ ≤ viscousLoss ν`. -/
+theorem rateLoss_le_viscousLoss {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c) {a : ℝ}
+    (ha : a ≠ 0) (x : Coord T → ℂ) :
+    rateLoss (relRate R c a) x ≤ viscousLoss (viscosityOf R c) x := by
+  rw [viscousLoss_eq_rateLoss, rateLoss, rateLoss]
+  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun p _ => ?_) (by norm_num)
+  exact mul_le_mul_of_nonneg_right (relRate_le_viscousRate h ha p.1) (sq_nonneg _)
+
+/-- **Galerkin Navier–Stokes, with its viscosity derived from relational registration.** For a
+cubic stencil of difference channels with weights `c(r)`, and base baths with
+`UnitBandFamily`:
+
+1. uniform motion (`k = 0`) is not damped at any lattice spacing;
+2. at every spacing `a ≠ 0`, `γₐ(k) ≤ ν|k|²` and `|γₐ(k) - ν|k|²| ≤ a² C |k|⁴`, with
+   `ν = Σ_r c(r)|r|²/6` and `C = Σ_r c(r)|r|⁴/24`;
+3. at every spacing, the exact memory term of the relational whole converges, as the base baths
+   become dense and then as the bands become flat, to `γₐ(k) ûₖ(t)`;
+4. as `a → 0` the resulting vector field tends to the Galerkin Navier–Stokes field with viscosity
+   `ν`, and the bath gain tends to the viscous loss. -/
+theorem relational_viscosity {R : Finset Disp} {c : Disp → ℝ} (h : CubicStencil R c) {t : ℝ}
+    (ht : 0 < t) {J : ℕ → Type*} [∀ n, Fintype (J n)] {Ω₀ : ℝ → (n : ℕ) → J n → ℝ}
+    {d : ℝ → (n : ℕ) → J n → ℂ} (hB : UnitBandFamily t Ω₀ d) :
+    -- 1. uniform motion is not registered
+    (∀ a (k : T.K), k.1 = 0 → relRate R c a k = 0) ∧
+    -- 2. the k² law and its fourth-order departure
+    (∀ a, a ≠ 0 → ∀ k : T.K, relRate R c a k ≤ viscousRate (viscosityOf R c) k ∧
+      |relRate R c a k - viscousRate (viscosityOf R c) k| ≤
+        a ^ 2 * (quarticConst R c * (waveNormSq k.1 : ℝ) ^ 2)) ∧
+    -- 3. the Markov limit of the exact memory at every spacing
+    (∀ a (v : ℝ → Coord T → ℂ), (∀ p, Continuous fun s => v s p) → ∀ k b,
+      (∀ L, 0 < L → Tendsto
+        (fun n => memory (relWhole (T := T) R c a (Ω₀ L n) (d L n)) v (k, b) t) atTop
+        (𝓝 (rateMemory (relRate R c a) L v (k, b) t))) ∧
+      Tendsto (fun L => rateMemory (relRate R c a) L v (k, b) t) atTop
+        (𝓝 ((relRate R c a k : ℂ) * v t (k, b)))) ∧
+    -- 4. Navier–Stokes and its energy bookkeeping in the scaling limit
+    (∀ (x : Coord T → ℂ) k b,
+      Tendsto (fun a => navierQuad T (toField T x) (toField T x) k b -
+          (relRate R c a k : ℂ) * x (k, b)) (𝓝[≠] 0)
+        (𝓝 ((navierQuad T (toField T x) (toField T x) k +
+          viscousTerm T (viscosityOf R c) (toField T x) k) b))) ∧
+    (∀ x : Coord T → ℂ, Tendsto (fun a => rateLoss (relRate R c a) x) (𝓝[≠] 0)
+      (𝓝 (viscousLoss (viscosityOf R c) x))) :=
+  ⟨fun a _ hk => relRate_zero_mode R c a hk,
+    fun _ ha k => ⟨relRate_le_viscousRate h ha k, abs_relRate_sub_le h ha k⟩,
+    fun a _ hv k b => relational_whole_markov_limit h.nonneg a ht hB hv k b,
+    fun x k b => relational_navier_stokes h x k b,
+    fun x => relational_loss_tendsto h x⟩
+
+end Whole
+
+/-! ## A viscosity floor under ballistic registration -/
+
+/-- **Ballistic registration** (a hypothesis): the registration length `ℓ` is covered at speed
+`v ≥ 0` in the registration time `τ > 0`. -/
+structure BallisticRegistration (ℓ τ v : ℝ) : Prop where
+  /-- The registration time is positive. -/
+  time_pos : 0 < τ
+  /-- The speed is nonnegative. -/
+  speed_nonneg : 0 ≤ v
+  /-- `ℓ = v τ`. -/
+  ballistic : ℓ = v * τ
+
+theorem BallisticRegistration.viscosity_eq {ℓ τ v : ℝ} (h : BallisticRegistration ℓ τ v) :
+    ℓ ^ 2 / (6 * τ) = v ^ 2 * τ / 6 ∧ ℓ ^ 2 / (6 * τ) = v * ℓ / 6 := by
+  have hτ := h.time_pos.ne'
+  rw [h.ballistic]
+  constructor <;> field_simp
+
+/-- **Planckian floor.** With ballistic registration at the thermal speed `v² = k_B T / m` and a
+registration time no shorter than the thermal time `ħ/(k_B T)`, `ν = ℓ²/(6τ) ≥ ħ/(6m)`. -/
+theorem planckian_floor {ℓ τ v ħ kT m : ℝ} (h : BallisticRegistration ℓ τ v) (hm : 0 < m)
+    (hkT : 0 < kT) (hv : v ^ 2 = kT / m) (hτ : ħ / kT ≤ τ) : ħ / (6 * m) ≤ ℓ ^ 2 / (6 * τ) := by
+  rw [h.viscosity_eq.1, hv]
+  have : kT / m * (ħ / kT) ≤ kT / m * τ := mul_le_mul_of_nonneg_left hτ (by positivity)
+  have e : kT / m * (ħ / kT) = ħ / m := by field_simp
+  rw [e] at this
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  rw [div_le_iff₀ hm] at this
+  nlinarith
+
+/-- **de Broglie floor.** With ballistic registration at the thermal speed `v = √(k_B T / m)` over a
+length no shorter than the thermal de Broglie length `ħ √(2π/(m k_B T))`,
+`ν = ℓ²/(6τ) ≥ √(2π) ħ/(6m)`. -/
+theorem de_broglie_floor {ℓ τ v ħ kT m : ℝ} (h : BallisticRegistration ℓ τ v) (hm : 0 < m)
+    (hkT : 0 < kT) (hv : v = Real.sqrt (kT / m))
+    (hℓ : ħ * Real.sqrt (2 * Real.pi / (m * kT)) ≤ ℓ) :
+    Real.sqrt (2 * Real.pi) * ħ / (6 * m) ≤ ℓ ^ 2 / (6 * τ) := by
+  rw [h.viscosity_eq.2]
+  have hvl : v * (ħ * Real.sqrt (2 * Real.pi / (m * kT))) = Real.sqrt (2 * Real.pi) * ħ / m := by
+    rw [hv, mul_left_comm, ← Real.sqrt_mul (by positivity)]
+    have e : kT / m * (2 * Real.pi / (m * kT)) = (2 * Real.pi) / m ^ 2 := by field_simp
+    rw [e, Real.sqrt_div' _ (sq_nonneg m), Real.sqrt_sq hm.le]
+    ring
+  have := mul_le_mul_of_nonneg_left hℓ h.speed_nonneg
+  rw [hvl] at this
+  have e6 : Real.sqrt (2 * Real.pi) * ħ / (6 * m) = (Real.sqrt (2 * Real.pi) * ħ / m) / 6 := by
+    field_simp
+  rw [e6]
+  linarith
+
+/-- **No floor from the two bounds alone.** A registration time no shorter than `t₀ > 0` and a
+length no shorter than any `λ` do not bound `ν = ℓ²/(6τ)` below: `ν` falls as `τ` grows. -/
+theorem no_floor_without_ballistic {t₀ lam ε : ℝ} (ht₀ : 0 < t₀) (hε : 0 < ε) :
+    ∃ ℓ τ : ℝ, lam ≤ ℓ ∧ t₀ ≤ τ ∧ ℓ ^ 2 / (6 * τ) < ε := by
+  refine ⟨lam, t₀ + lam ^ 2 / ε + 1, le_rfl, by have := div_nonneg (sq_nonneg lam) hε.le; linarith,
+    ?_⟩
+  have hτ : 0 < t₀ + lam ^ 2 / ε + 1 := by have := div_nonneg (sq_nonneg lam) hε.le; linarith
+  rw [div_lt_iff₀ (by positivity)]
+  have e : ε * (6 * (t₀ + lam ^ 2 / ε + 1)) = 6 * ε * t₀ + 6 * lam ^ 2 + 6 * ε := by
+    field_simp
+  rw [e]
+  nlinarith [sq_nonneg lam, mul_pos hε ht₀]
+
 #print axioms stencil_plane_wave
 #print axioms stencil_uniform
 #print axioms uniformBlind_iff
@@ -501,5 +935,28 @@ theorem lattice_shell_viscosity {R : Finset Disp} {c : Disp → ℝ} {ℓ τ a :
 #print axioms latticeRate_tendsto
 #print axioms shell_viscosity
 #print axioms lattice_shell_viscosity
+
+#print axioms nnStencil_cubic
+#print axioms nnStencil_viscosity
+#print axioms nnStencil_regRate
+#print axioms relational_memoryKernel
+#print axioms continuumKernel_gaussianDensity
+#print axioms rateMemory_eq
+#print axioms rate_markov_limit
+#print axioms relational_whole_markov_limit
+#print axioms relRate_zero_mode
+#print axioms abs_relRate_sub_le
+#print axioms relRate_le_viscousRate
+#print axioms relRate_tendsto
+#print axioms relational_navier_stokes
+#print axioms relational_departure
+#print axioms rate_markov_bath_gain
+#print axioms relational_loss_tendsto
+#print axioms rateLoss_le_viscousLoss
+#print axioms relational_viscosity
+#print axioms BallisticRegistration.viscosity_eq
+#print axioms planckian_floor
+#print axioms de_broglie_floor
+#print axioms no_floor_without_ballistic
 
 end Unification.OscillatorNavierStokes
