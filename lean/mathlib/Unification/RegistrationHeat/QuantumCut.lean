@@ -19,14 +19,15 @@ The correction is the mutual information between each label and what the record 
 With fresh labels it is zero (`RecordHistory.toCorr_condInfo`) and the statement is
 `RecordedQuantumHistory.quantum_clausius`.
 
-**NOT SHOWN** (the statement without the correction). `heat + k_B T ΔH(record) ≥ k_B T ΔS_vN` for
-correlated labels would follow from `S(ρ_q) − S(ρ_p) ≤ Σₖ H(labelₖ | recordₖ)`. That needs the
-record's content to be the record of this history's own earlier outcomes, with the joint law of
-the outcomes being the sequential (Lüders) law of the pinchings, and then the multi-step bound
-`S(ρ_t) − S(ρ_0) ≤ H(b₀, …, b_{t−1})` for that joint law. In `CorrRecordHistory` the joint law of
-(record, label) is a free input, not tied to the quantum state, and the bound fails there: a record
-whose initial content is a copy of the first label can absorb it at no heat while the pinching of
-`|+⟩` produces `ln 2` (a sketch, not formalised). It is not claimed.
+**NOT SHOWN** (the statement without the correction, for a record of fixed capacity).
+`heat + k_B T ΔH(record) ≥ k_B T ΔS_vN` for correlated labels. `KrausBound.lean` proves
+`S(ρ_t) − S(ρ₀) ≤ Σ_{k<t} H(b_k | b₀ … b_{k−1})` for the history's own sequential law of outcomes
+(`QuantumHistory.entropy_le_sum_condEntropy`). What is missing is a model in which the record's
+content is a function `f` of the earlier outcomes with that law, and the classical inequality
+`H(b_k | f(b_{<k})) ≥ H(b_k | b_{<k})`. In `CorrRecordHistory` the joint law of (record, label) is a
+free input and the bound fails there: a record whose initial content is a copy of the first label
+can absorb it at no heat while the pinching of `|+⟩` produces `ln 2` (a sketch, not formalised).
+It is not claimed.
 
 **A finite cut as the record** (`CutRecordedQuantumHistory`). The labels are registered by a
 finite cut with memory `M` (`CutRegistrar`). Then (`cut_quantum_clausius`) between steps `p ≤ q`
