@@ -24,14 +24,13 @@ tracial functional so no finite-dimensional matrix algebra is type III.
    `tr(ρ A α_{i β}(B)) = tr(ρ B A)` (`kms_condition`), as well as the shifted form
    `tr(ρ A α_{z + i β}(B)) = tr(ρ α_z(B) A)` (`kms_condition_shifted`).
 
-2. **Finite-dimensional algebras are never type III.** On `Matrix (Fin n) (Fin n) ℂ`,
+2. **Full matrix algebras are never type III.** On `Matrix (Fin n) (Fin n) ℂ`,
    `Matrix.trace` is a faithful positive tracial linear functional (`finite_dim_has_faithful_trace`),
    and for `n > 0` its normalization `n⁻¹ · trace` is a faithful tracial state
    (`finite_dim_tracial_state`). Because a faithful positive trace pulls back along any
    star-algebra isomorphism (`isFaithfulPositiveTrace_comp_starAlgEquiv`), a traceless type III
-   algebra of local quantum field theory cannot be isomorphic to any finite-dimensional matrix
-   algebra (`DetectorClockCrossedProduct.typeIII_not_iso_finite_matrix`); type III structure
-   genuinely requires infinite dimension.
+   algebra of local quantum field theory cannot be isomorphic to a full matrix algebra
+   `Matrix (Fin n) (Fin n) ℂ` (`DetectorClockCrossedProduct.typeIII_not_iso_finite_matrix`).
 
 3. **Explicit physical premises (structures, never global postulates).**
    - `ThermalTimePremise` states the thermal-time hypothesis: on an observable algebra, physical
@@ -441,12 +440,12 @@ structure IsFaithfulPositiveTrace {Alg : Type*} [Ring Alg] [StarRing Alg] [Modul
   /-- Faithfulness: `τ(x* x) = 0` forces `x = 0`. -/
   faithful : ∀ x : Alg, τ (star x * x) = 0 → x = 0
 
-/-- **Finite-dimensional algebras always carry a faithful positive trace.**
+/-- **The matrix algebra `Matrix (Fin n) (Fin n) ℂ` carries a faithful positive trace.**
 On `Matrix (Fin n) (Fin n) ℂ`, `Matrix.trace` is `ℂ`-linear, tracial (`tr(A B) = tr(B A)`),
 positive (`0 ≤ tr(Aᴴ A)`), and faithful (`tr(Aᴴ A) = 0 → A = 0`).
 
-A finite-dimensional algebra is therefore never type III; the traceless type III algebras of
-local quantum field theory require infinite dimension. -/
+A full matrix algebra is therefore never type III: a traceless type III algebra cannot be
+isomorphic to it. -/
 theorem finite_dim_has_faithful_trace (n : ℕ) :
     IsFaithfulPositiveTrace (Matrix.trace : Matrix (Fin n) (Fin n) ℂ → ℂ) where
   linear a b A B := by
@@ -662,7 +661,8 @@ namespace DetectorClockCrossedProduct
 
 /-- **Consequence of `DetectorClockCrossedProduct` and `finite_dim_has_faithful_trace`.**
 The traceless algebra `AlgIII` cannot be star-algebra isomorphic to `Matrix (Fin n) (Fin n) ℂ`
-for any finite dimension `n : ℕ`. Type III algebras therefore require infinite dimension. -/
+for any finite dimension `n : ℕ`: a traceless algebra cannot be isomorphic to a full matrix
+algebra. -/
 theorem typeIII_not_iso_finite_matrix (P : DetectorClockCrossedProduct) (n : ℕ) :
     IsEmpty (P.AlgIII ≃⋆ₐ[ℂ] Matrix (Fin n) (Fin n) ℂ) :=
   ⟨fun e =>
@@ -693,9 +693,11 @@ theorem entropy_defined_with_clock (P : DetectorClockCrossedProduct) (ψ : P.Sta
     ∃ (ρ : P.AlgII) (S : ℝ), P.crossedTrace ρ = 1 ∧ S = P.entropy ψ :=
   ⟨P.density ψ, P.entropy ψ, P.density_trace_one ψ, rfl⟩
 
-/-- **Trace-normalization invariance of entropy differences.**
-In a type II algebra, rescaling the trace shifts every state's entropy by the same constant
-`c : ℝ`; entropy differences `S(ψ₁) - S(ψ₂)` are independent of that additive normalization. -/
+/-- **An additive constant cancels in entropy differences.**
+For any `c : ℝ`, `(S(ψ₁) + c) - (S(ψ₂) + c) = S(ψ₁) - S(ψ₂)`; this is arithmetic. The physical
+reading, that rescaling the trace in a type II algebra shifts every state's entropy by the same
+constant, is external: `entropy` is an unconstrained field of the premise and is not tied to
+`crossedTrace` here. -/
 theorem entropyDiff_invariant_under_shift (P : DetectorClockCrossedProduct) (c : ℝ)
     (ψ₁ ψ₂ : P.State) :
     (P.entropy ψ₁ + c) - (P.entropy ψ₂ + c) = P.entropy ψ₁ - P.entropy ψ₂ := by

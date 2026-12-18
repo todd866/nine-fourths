@@ -12,14 +12,19 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY = Path(__file__).resolve().parent / "registry.json"
 DEFAULT_LEAN_DIR = REPO_ROOT / "lean" / "mathlib" / "Unification" / "StatAudit"
 
-REQUIRED_FIELDS = (
-    "id",
+TEXT_FIELDS = (
     "statistic",
     "cannot_decide",
     "lean_theorem",
     "witness",
+    "what_would_settle_it",
+    "question",
+)
+LIST_FIELDS = (
     "trigger_phrases",
     "claim_patterns",
+    "applies_when",
+    "does_not_apply_when",
 )
 
 NAME = r"[\w.']+"
@@ -96,37 +101,27 @@ def collect_index_theorems(index_file: Path) -> set[str]:
     return set(re.findall(r'theoremName\s*:=\s*"([^"]+)"', text))
 
 
-def validate_registry(registry_path: Path, lean_dir: Path) -> list[str]:
-    """Validate registry schema and check all lean_theorem references exist."""
-    errors: list[str] = []
-    try:
-        payload = json.loads(registry_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        return [f"Failed to read {registry_path}: {exc}"]
-
+def read_entries(registry_path: Path) -> list:
+    payload = json.loads(registry_path.read_text(encoding="utf-8"))
     if isinstance(payload, dict) and isinstance(payload.get("entries"), list):
         entries = payload["entries"]
     elif isinstance(payload, list):
         entries = payload
     else:
-        return [f"{registry_path}: expected object with 'entries' list or a top-level list"]
-
+        raise ValueError(f"{registry_path}: expected object with 'entries' list or a top-level list")
     if not entries:
-        return [f"{registry_path}: entries list is empty"]
+        raise ValueError(f"{registry_path}: entries list is empty")
+    return entries
 
-    declarations = collect_declarations(lean_dir)
-    if not declarations:
-        errors.append(f"No Lean declarations found under {lean_dir}")
 
-    index_theorems = collect_index_theorems(lean_dir / "Index.lean")
+def entry_errors(entries: list) -> list[str]:
+    errors: list[str] = []
     seen_ids: set[str] = set()
-    registry_theorems: set[str] = set()
-
     for idx, entry in enumerate(entries):
         if not isinstance(entry, dict):
             errors.append(f"Entry {idx}: expected JSON object")
             continue
-        for field in REQUIRED_FIELDS:
+        for field in ("id", *TEXT_FIELDS, *LIST_FIELDS):
             if field not in entry:
                 errors.append(f"Entry {idx}: missing required field '{field}'")
         entry_id = entry.get("id", f"#{idx}")
@@ -137,12 +132,12 @@ def validate_registry(registry_path: Path, lean_dir: Path) -> list[str]:
         else:
             seen_ids.add(entry_id)
 
-        for str_field in ("statistic", "cannot_decide", "lean_theorem", "witness"):
+        for str_field in TEXT_FIELDS:
             val = entry.get(str_field)
             if not isinstance(val, str) or not val.strip():
                 errors.append(f"Entry '{entry_id}': '{str_field}' must be a non-empty string")
 
-        for list_field in ("trigger_phrases", "claim_patterns"):
+        for list_field in LIST_FIELDS:
             val = entry.get(list_field)
             if not isinstance(val, list) or not val or not all(
                 isinstance(item, str) and item.strip() for item in val
@@ -151,13 +146,37 @@ def validate_registry(registry_path: Path, lean_dir: Path) -> list[str]:
                     f"Entry '{entry_id}': '{list_field}' must be a non-empty list of strings"
                 )
 
-        theorem_name = entry.get("lean_theorem")
-        if isinstance(theorem_name, str) and theorem_name.strip():
-            registry_theorems.add(theorem_name)
-            if theorem_name not in declarations:
-                errors.append(
-                    f"Entry '{entry_id}': lean_theorem '{theorem_name}' not found under {lean_dir}"
-                )
+    return errors
+
+
+def load_registry(registry_path: Path) -> list[dict]:
+    """Read the registry and validate its fields."""
+    entries = read_entries(registry_path)
+    if errors := entry_errors(entries):
+        raise ValueError("\n".join(errors))
+    return entries
+
+
+def validate_registry(registry_path: Path, lean_dir: Path) -> list[str]:
+    """Validate registry schema and check all lean_theorem references exist."""
+    try:
+        entries = load_registry(registry_path)
+    except (OSError, ValueError) as exc:
+        return [str(exc)]
+
+    errors: list[str] = []
+    declarations = collect_declarations(lean_dir)
+    if not declarations:
+        errors.append(f"No Lean declarations found under {lean_dir}")
+
+    index_theorems = collect_index_theorems(lean_dir / "Index.lean")
+    registry_theorems = {entry["lean_theorem"] for entry in entries}
+    for entry in entries:
+        theorem_name = entry["lean_theorem"]
+        if theorem_name not in declarations:
+            errors.append(
+                f"Entry '{entry['id']}': lean_theorem '{theorem_name}' not found under {lean_dir}"
+            )
 
     if index_theorems and index_theorems != registry_theorems:
         missing_in_index = sorted(registry_theorems - index_theorems)
@@ -182,8 +201,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {err}", file=sys.stderr)
         return 1
 
-    payload = json.loads(args.registry.read_text(encoding="utf-8"))
-    entries = payload["entries"] if isinstance(payload, dict) else payload
+    entries = read_entries(args.registry)
     print(f"OK: verified {len(entries)} statistical blind-spot entries against {args.lean_dir}")
     return 0
 
