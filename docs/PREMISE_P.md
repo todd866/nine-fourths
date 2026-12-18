@@ -81,7 +81,7 @@ a continuous function of a continuous readout functional `P`. It lies below `w_C
 | energy quanta `ε₀` (§1) | none; total `≤ E/ε₀` | bounded | no |
 | fixed threshold `δ` (§1) | `≤ viscousLoss/(2δ)`; total `≤ E(0)/(2δ)` | bounded | no |
 | fixed truncation (§2) | `≤ ν Σ_{T.K} \|k\|²` | `O(t)` | no |
-| unweighted channel count `\|S\|` | `≥ (θA)²/E₀ · (T★ − t)^{-1}` (`capacity`) | `≳ log 1/(T★ − t)` | yes, at the borderline |
+| unweighted channel count `\|S\|` | `≥ (θA)²/E₀ · (T★ − t)^{-1}` (`capacity`) | `≳ log 1/(T★ − t)` | yes, at the borderline (by `absorption_iff_exponent` at exponent 1; not packaged as its own theorem) |
 | **channel clock `Σ_S ν\|k\|²`** | `≥ K (T★ − t)^{-5/3} − 5ν` | `≳ (T★ − t)^{-2/3}` | **yes** |
 | Premise P `κ(L U/ν)³` | `≥ κ(LA/ν)³ (T★ − t)^{-3/2}` | `≳ (T★ − t)^{-1/2}` | yes |
 
