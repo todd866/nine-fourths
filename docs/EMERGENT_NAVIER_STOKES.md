@@ -26,10 +26,14 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 - `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`; it is derived in `Unification/Leray/` (next item). With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
 - `Leray.navierStokes_emergent_global_unconditional` removes that hypothesis for an unforced smooth solution with compact support uniform in time: Leray's bound is proved there, including the Duhamel formula, the Oseen bound and the pressure step, and the only premises are the solution class, `f = 0` and blowup. `Leray.navierStokes_emergent_global_of_duhamel` is the earlier form, which takes the Duhamel formula (`Leray.Duhamel`) as a hypothesis. See `docs/LERAY_BOUND.md`.
+- `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`, since it is not yet formalised. With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
+- `Leray.navierStokes_emergent_global_of_duhamel` replaces that hypothesis with the Duhamel formula (`Leray.Duhamel`) for a smooth compactly supported solution, from which Leray's bound is proved. The Oseen bound and the rest of Leray's argument are proved. See `docs/LERAY_BOUND.md`.
 - Premise P is the programme's physical input: a registrar must resolve the flow down to the viscous scale.
 
 ## Reading
 
 A finite-time blowup is a property of the clocked equation. In the time the programme admits, the same history is a global solution, defined for every registered time. Near the singular instant the emergent velocity is the clocked velocity divided by a rate that grows like `‖v‖³`, so the flow never reaches the coordinate instant `T★`. The clocked solution remains correct inside its own frame, which is why OpenAI's Lean proof stands as mathematics. What the programme denies is that its time parameter is physical time.
+
+For OpenAI's actual flow the Leray hypothesis is not needed: `docs/OPENAI_NAVIER_STOKES_BRIDGE.md` proves, on Lean 4.34 against OpenAI's library, that its speed at the origin is `j (1 − t)^{-(1/2+h)}` and that the flow is global in emergent time unconditionally.
 
 Related: `docs/METATIME_BLOWUP.md` (registration demand, degrees of freedom, hand-over to the prime-oscillator sector).
