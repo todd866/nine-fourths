@@ -136,15 +136,55 @@ stacking panels that used to sit side by side. Figures 1 to 6 of `blackholes` we
 one or two rows of two and three panels; they are now single columns of two and
 three. Each panel ends up *wider* than it was before — Figure 1's panels went from
 5.3 in to 6.65 in — so nothing is crowded, and the smallest labels moved from 4.0
-to 4.8 pt on the page up to 7.2 to 7.7 pt.
+to 4.8 pt on the page up to 7.3 to 8.2 pt.
 
 A figure is a float, so there is a ceiling: past about 8.6 in tall, counting its
 caption, LaTeX reports `Float too large for page` and carries the figure to the
 end of the document. Figures 3 and 5 are sized just under it. The guide went from
 18 pages to 21, which is what legible figures cost here.
 
+## What figcheck cannot see: the layout audit
+
+`figcheck` reads the finished PDF, where it can measure font sizes, widths and
+image resolution. It cannot tell that a label sits on top of another label, or
+that a line of text has run out of the box drawn around it: in a PDF those are
+just two strings and a rectangle, all of them perfectly legal.
+
+So that check lives where the figure is drawn, as `audit` in
+`guides/scripts/ninefourths_style.py`, ported from the one
+`guides/metatime/make_figures.py` already had. Given a drawn figure it reports:
+
+- **Text outside the figure canvas.** A margin set too tight pushes tick labels
+  or a panel heading off the edge, where only `bbox_inches="tight"` rescues them,
+  and that quietly widens the saved file past the text block.
+- **Two pieces of text overlapping.** Measured from the rendered glyph boxes.
+- **Text escaping a `FancyBboxPatch` it sits in.** A callout box is drawn at a
+  fixed size while the text in it is whatever mathtext makes of it.
+
+`guides/blackholes/make_figures.py` runs it on every figure as it is saved and
+prints `layout problems: none` or a numbered list at the end of the run.
+
+Two subtleties are worth recording:
+
+**Measure an `Annotation` with `Text.get_window_extent`, not its own.**
+`Annotation.get_window_extent` includes the arrow, so a label on a long leader
+line "overlaps" everything its arrow crosses. Figure 2 produced two such false
+positives. A collision is about the glyphs, so the audit calls
+`matplotlib.text.Text.get_window_extent(text, renderer=renderer)` explicitly.
+(metatime's original `audit` still has this bug; it has never bitten there.)
+
+**Fit the box to the text, not the text to the box.** `fit_box` in the same
+module draws the figure once, measures the artists that belong in a box, and
+resets the patch's bounds in data coordinates with a padding in points. Figure
+4's `ΔA = 4 ln 2 ℓ_P²` was over its box edge by 13 px before this.
+
+The audit found five problems the eye had missed on figures that had already been
+re-laid out and looked right: three real (a twin-axis label and two panel labels
+off the canvas) and two of its own making, since fixed.
+
 ## Known faults
 
 None. `figcheck guides --from-tex` with the six `--allow-raster` names above
-reports `OK: 72 figure files under guides pass`, and `blackholes.tex` builds with
-no LaTeX warnings.
+reports `OK: 72 figure files under guides pass`; the blackholes layout audit
+reports `layout problems: none`; and `blackholes.tex` builds with no LaTeX
+warnings.

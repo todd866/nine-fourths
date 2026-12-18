@@ -40,6 +40,9 @@ from scipy.spatial import SphericalVoronoi
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from ninefourths_style import audit, fit_box  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent
 FIG_DIR = ROOT / "figures"
 ANIM_DIR = ROOT / "animations"
@@ -160,9 +163,22 @@ def panel_label(ax: plt.Axes, letter: str, title: str, tag: str | None = None, y
             bbox=dict(boxstyle="round,pad=0.22", facecolor="#F4F6FA", edgecolor="#D8DEE8", linewidth=0.6),
         )
 
+LAYOUT_PROBLEMS: list[str] = []
+
+
+def report_layout() -> None:
+    """One line at the end of a run, so a collision cannot pass unnoticed."""
+    if LAYOUT_PROBLEMS:
+        print(f"layout problems: {len(LAYOUT_PROBLEMS)}")
+    else:
+        print("layout problems: none")
+
+
 def save_figure(fig: plt.Figure, stem: str) -> None:
     pdf_path = FIG_DIR / f"{stem}.pdf"
     png_path = FIG_DIR / f"{stem}.png"
+    # Audit before writing: a collision is cheaper to find here than in the PDF.
+    LAYOUT_PROBLEMS.extend(f"{stem}: {p}" for p in audit(fig, stem))
     fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.08)
     fig.savefig(png_path, dpi=300, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
@@ -670,7 +686,7 @@ def make_fig2() -> None:
 def make_fig3() -> None:
     print("Generating Figure 3: Hawking evaporation at the Landauer bound...")
     fig, (ax1, ax2, ax3) = plt.subplots(
-        3, 1, figsize=(TEXT_WIDTH_IN, 8.45),
+        3, 1, figsize=(TEXT_WIDTH_IN, 8.0),
         gridspec_kw={"hspace": 0.34, "height_ratios": [1.15, 1.0, 1.05]}
     )
 
@@ -795,7 +811,7 @@ def make_fig3() -> None:
     style_axes(ax3)
     panel_label(ax3, "c", "First law & Smarr geometry", "[Theorem]")
 
-    fig.subplots_adjust(left=0.10, right=0.95, bottom=0.06, top=0.95, hspace=0.34)
+    fig.subplots_adjust(left=0.11, right=0.90, bottom=0.075, top=0.95, hspace=0.34)
     save_figure(fig, "fig3_hawking_landauer")
 
 
@@ -818,7 +834,7 @@ def make_fig4() -> None:
     # aspect and sits in the middle of its row, the capacity plot gets the width
     # its 50 decades of ticks need, and the three bridge boxes get more room than
     # they had in the old right-hand column.
-    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 8.9))
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 8.4))
     gs = fig.add_gridspec(3, 1, height_ratios=[1.45, 1.05, 0.62], hspace=0.30)
     ax_sph = fig.add_subplot(gs[0, 0])
     ax_scale = fig.add_subplot(gs[1, 0])
@@ -932,13 +948,15 @@ def make_fig4() -> None:
     for ix in range(2):
         for iy in range(2):
             fc = PAL["ochre_light"] if (ix, iy) != (1, 1) else "#F4E2B8"
-            ax_sph.add_patch(patches.Rectangle(
+            grid_icon = ax_sph.add_patch(patches.Rectangle(
                 (gx0 + ix * gs_s, gy0 + iy * gs_s), gs_s, gs_s,
                 facecolor=fc, edgecolor=PAL["ochre"], lw=0.7, zorder=10
             ))
-    ax_sph.text(0.97, 0.96, r"1 bit cell", fontsize=8.2, fontweight="bold", color=PAL["ochre"], ha="left", va="center", zorder=10)
-    ax_sph.text(0.97, 0.83, r"$\Delta A = 4\ln 2\,\ell_{\mathrm{P}}^2$", fontsize=7.8, color=PAL["ink"], ha="left", va="center", zorder=10)
-    ax_sph.text(0.97, 0.72, r"$\approx 2.773\,\ell_{\mathrm{P}}^2$", fontsize=7.4, color=PAL["ink_mid"], ha="left", va="center", zorder=10)
+    callout = [
+        ax_sph.text(0.97, 0.96, r"1 bit cell", fontsize=8.2, fontweight="bold", color=PAL["ochre"], ha="left", va="center", zorder=10),
+        ax_sph.text(0.97, 0.83, r"$\Delta A = 4\ln 2\,\ell_{\mathrm{P}}^2$", fontsize=7.8, color=PAL["ink"], ha="left", va="center", zorder=10),
+        ax_sph.text(0.97, 0.72, r"$\approx 2.773\,\ell_{\mathrm{P}}^2$", fontsize=7.4, color=PAL["ink_mid"], ha="left", va="center", zorder=10),
+    ]
 
     # Bottom caption annotation inside sphere axis
     ax_sph.text(
@@ -1049,7 +1067,13 @@ def make_fig4() -> None:
     ax_bridge.text(0.42, 3.04, r"Universal $\eta$ consistency (jacobson_field_consistent_with_bh)",
                    ha="left", va="center", fontsize=8.4, color=PAL["ink"])
 
-    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.06, top=0.90)
+    # left=0.02 left panel b's tick labels off the canvas; only bbox_inches
+    # "tight" was rescuing them, and it widened the saved figure past the text
+    # block to do it.
+    fig.subplots_adjust(left=0.11, right=0.97, bottom=0.05, top=0.95)
+    # The box is in data coordinates and its text is in points, so fit the one
+    # to the other now that the axes are final.
+    fit_box(fig, tile_box, callout + [grid_icon], pad_pt=5.0)
     save_figure(fig, "fig4_horizon_capacity_jacobson")
 
 
@@ -1324,7 +1348,7 @@ def make_fig6() -> None:
     add_radius_top_axis(ax2)
     panel_label(ax2, "b", "Surface redshift at the compactness landmarks", "[Theorem + Standard physics]", y=1.15)
 
-    fig.subplots_adjust(left=0.10, right=0.96, bottom=0.06, top=0.93, hspace=0.40)
+    fig.subplots_adjust(left=0.11, right=0.96, bottom=0.075, top=0.90, hspace=0.46)
     save_figure(fig, "fig6_buchdahl_compactness")
 
 
@@ -2092,6 +2116,7 @@ def main() -> None:
             if name not in all_b:
                 raise SystemExit(f"Unknown target: {name}. Choose from {list(all_b)}")
             all_b[name]()
+        report_layout()
         return
 
     if args.stills:
@@ -2100,6 +2125,7 @@ def main() -> None:
         make_anim_infall(make_gif=False)
         make_anim_evap(make_gif=False)
         make_anim_conc(make_gif=False)
+        report_layout()
         return
 
     if args.anims:

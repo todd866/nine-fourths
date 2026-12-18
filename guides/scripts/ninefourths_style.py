@@ -174,3 +174,112 @@ def add_epistemic_badge(ax: plt.Axes, text: str, loc: str = "upper right",
         bbox=dict(boxstyle="round,pad=0.26", facecolor="#F4F6FA",
                   edgecolor="#D8DEE8", linewidth=0.6, alpha=0.95),
     )
+
+
+def fit_box(fig, patch, artists, pad_pt: float = 5.0) -> None:
+    """Resize a `FancyBboxPatch` drawn in data coordinates to hold `artists`.
+
+    A callout box is drawn in data coordinates and its text is drawn in points,
+    so the two drift apart whenever the axes change: limits, aspect, the figure's
+    width. Rather than tune the box by hand after every such change, measure the
+    text and fit the box to it. Call this after the artists exist and before the
+    figure is saved.
+    """
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    boxes = [a.get_window_extent(renderer=renderer) for a in artists]
+    x0 = min(b.x0 for b in boxes)
+    x1 = max(b.x1 for b in boxes)
+    y0 = min(b.y0 for b in boxes)
+    y1 = max(b.y1 for b in boxes)
+    pad = pad_pt * fig.dpi / 72.0
+    inv = patch.axes.transData.inverted()
+    (dx0, dy0), (dx1, dy1) = inv.transform([(x0 - pad, y0 - pad),
+                                            (x1 + pad, y1 + pad)])
+    patch.set_bounds(dx0, dy0, dx1 - dx0, dy1 - dy0)
+
+
+# ----------------------------------------------------------------- the audit
+
+def audit(fig, name: str = "") -> list[str]:
+    """Report text that leaves the canvas, overlaps other text, or escapes its box.
+
+    The first two checks are `guides/metatime/make_figures.py`'s `audit`, which
+    has been catching this class of fault in that guide for a while; this is that
+    function, generalised and moved somewhere every guide can import it.
+
+    The third check is new, and it is the one that matters for a callout: a label
+    drawn inside a rounded box keeps its point size while the box, drawn in data
+    coordinates, moves with the axes. Nothing in the figure's own code notices
+    when the text outgrows the box. So: a text whose centre lies inside a patch
+    belongs to that patch, and must stay inside it.
+
+    Returns the problems, so a caller can count them or fail on them.
+    """
+    import matplotlib
+    problems: list[str] = []
+    try:
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        width, height = fig.bbox.size
+
+        # Tick labels for ticks outside the view are laid out but not drawn.
+        hidden = set()
+        for ax in fig.axes:
+            for axis in (ax.xaxis, ax.yaxis):
+                lo, hi = sorted(axis.get_view_interval())
+                for tick in axis.get_major_ticks() + axis.get_minor_ticks():
+                    if not lo <= tick.get_loc() <= hi:
+                        hidden.update((tick.label1, tick.label2))
+
+        items = []
+        for text in fig.findobj(matplotlib.text.Text):
+            label = text.get_text().strip()
+            if not label or not text.get_visible() or text in hidden:
+                continue
+            # An Annotation's own get_window_extent takes in its arrow, so a
+            # label on a long leader line would "overlap" everything the arrow
+            # crosses. Text's method measures the glyphs alone, which is what a
+            # collision is about.
+            box = matplotlib.text.Text.get_window_extent(text, renderer=renderer)
+            if box.width > 0 and box.height > 0:
+                items.append((label, box, text))
+
+        for label, box, _ in items:
+            if (box.x0 < -0.5 or box.y0 < -0.5
+                    or box.x1 > width + 0.5 or box.y1 > height + 0.5):
+                problems.append(f"text outside canvas: {label!r}")
+
+        for i in range(len(items)):
+            for j in range(i + 1, len(items)):
+                a, b = items[i][1], items[j][1]
+                over_x = min(a.x1, b.x1) - max(a.x0, b.x0)
+                over_y = min(a.y1, b.y1) - max(a.y0, b.y0)
+                smaller = min(a.width * a.height, b.width * b.height)
+                if smaller > 0 and over_x > 0 and over_y > 0:
+                    if over_x * over_y > 0.3 * smaller:
+                        problems.append(
+                            f"overlap: {items[i][0]!r} / {items[j][0]!r}")
+
+        # A text sitting inside a box has to fit in it.
+        boxes = []
+        for patch in fig.findobj(matplotlib.patches.FancyBboxPatch):
+            if patch.get_visible():
+                boxes.append((patch, patch.get_window_extent(renderer=renderer)))
+        for label, tb, _ in items:
+            cx, cy = (tb.x0 + tb.x1) / 2, (tb.y0 + tb.y1) / 2
+            for _, pb in boxes:
+                if not (pb.x0 <= cx <= pb.x1 and pb.y0 <= cy <= pb.y1):
+                    continue
+                out = max(pb.x0 - tb.x0, tb.x1 - pb.x1,
+                          pb.y0 - tb.y0, tb.y1 - pb.y1)
+                if out > 1.0:        # one pixel of slack for rounded corners
+                    problems.append(
+                        f"text escapes its box by {out:.0f} px: {label!r}")
+                break
+    except Exception as error:      # the audit must never stop a figure run
+        problems.append(f"audit failed: {error!r}")
+
+    for problem in problems:
+        print(f"  [layout] {name}: {problem}")
+    return problems
