@@ -4,7 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
-- R1 web copy: entangled memory (step 5, in review); light rays for every conformally flat metric (step 11) (this change)
+- R1 web copy: entangled-memory result merged (this change)
+- `RegistrationHeat.EntangledMemory`: the quantum heat law for any joint start of system and memory; the conditional form needs a mutual-information term (Bell-pair counterexample) ([#348](https://github.com/todd866/nine-fourths/pull/348))
+- R1 web copy: entangled memory (step 5, in review); light rays for every conformally flat metric (step 11) ([#349](https://github.com/todd866/nine-fourths/pull/349))
 - `Geometry.FrameRegion`, `JetCongruence`, `ConformallyFlat`, `RegistrationHeat.WitnessFrame`: exact equilibrium light rays and Clausius iff Einstein for every metric e^{2φ}η; first-order form for every metric with a frame field ([#347](https://github.com/todd866/nine-fourths/pull/347))
 - R1 web copy: bounded-mismatch result merged, ArrivalBalance row ([#346](https://github.com/todd866/nine-fourths/pull/346))
 - R1 web copy: step 12 narrowed to one assumed statement ([#345](https://github.com/todd866/nine-fourths/pull/345))
