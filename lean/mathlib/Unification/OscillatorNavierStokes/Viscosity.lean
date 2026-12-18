@@ -27,15 +27,15 @@ bands. The resolved frequencies are set to `0` and the bath starts empty, so the
   removes energy from the resolved modes. `navier_stokes_energy_rate`: on solenoidal real fields that
   is the whole energy loss of Galerkin Navier–Stokes, because the triad term does no work.
 
-## What is assumed and not proved
+## What is assumed here
 
 * `γₖ = ν |k|²` is a choice of coupling density. Nothing here derives it from the prime structure or
   from registration; any other density `γₖ` gives the same theorems with `ν |k|²` replaced by `γₖ`.
-* `ViscousBathFamily` is a hypothesis: uniform convergence of the finite-bath kernels to the
-  Gaussian-band kernel (see `MarkovLimit.DenseBathLimit`).
-* The limits are limits of the vector field along a fixed continuous path. Convergence of the
-  solutions of the whole to the solution of Galerkin Navier–Stokes, which needs a Grönwall estimate
-  for the nonlinear memory equation, is not proved.
+* `ViscousBathFamily` is a hypothesis in this file: uniform convergence of the finite-bath kernels to
+  the Gaussian-band kernel (see `MarkovLimit.DenseBathLimit`). `DenseBath.viscousLattice_family`
+  proves it for concrete lattice baths.
+* The limits here are limits of the vector field along a fixed continuous path. Convergence of the
+  solutions is in `SolutionLimit`.
 -/
 
 noncomputable section

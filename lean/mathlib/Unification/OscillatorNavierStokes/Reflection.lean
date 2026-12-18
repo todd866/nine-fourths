@@ -14,7 +14,7 @@ field.
 
 * `contDiff_galerkinF`, `galerkinF_lipschitzOnWith`: the triad nonlinearity of the Galerkin whole is
   smooth, so Lipschitz on every closed ball.
-* `ode_unique`: on a finite-dimensional space, two global solutions of `ẋ = V(x)` with a `C¹` field
+* `ode_unique`: on a proper (for example finite-dimensional) space, two global solutions of `ẋ = V(x)` with a `C¹` field
   `V` that agree at one time agree at all times (`ODE_solution_unique_of_mem_Icc` on a ball holding
   both).
 * `isWholeSolution_iff`, `contDiff_wholeField`: a solution of the Galerkin whole is a solution of one
@@ -44,7 +44,8 @@ open scoped Topology ComplexConjugate NNReal
 
 /-! ## Uniqueness for `C¹` autonomous fields -/
 
-/-- **Uniqueness of global solutions of a `C¹` autonomous ODE** on a finite-dimensional space. -/
+/-- **Uniqueness of global solutions of a `C¹` autonomous ODE** on a proper space (for example a
+finite-dimensional one). -/
 theorem ode_unique {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
     {V : E → E} (hV : ContDiff ℝ 1 V) {f g : ℝ → E} (hf : ∀ t, HasDerivAt f (V (f t)) t)
     (hg : ∀ t, HasDerivAt g (V (g t)) t) {t₀ : ℝ} (h0 : f t₀ = g t₀) : f = g := by

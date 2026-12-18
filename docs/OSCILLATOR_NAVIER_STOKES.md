@@ -10,8 +10,8 @@ eliminated exactly, and the viscous law appears in a Markov limit of the bath. T
 [`Derivation`](../lean/mathlib/Unification/OscillatorNavierStokes/Derivation.lean).
 
 Every result below is proved in Lean with no `sorry`. `#print axioms` shows only `propext`,
-`Classical.choice` and `Quot.sound`. Every gap is a named hypothesis structure. The gaps are
-listed at the end.
+`Classical.choice` and `Quot.sound`. Every remaining gap is a named hypothesis structure or an
+explicit existence hypothesis. The gaps are listed at the end.
 
 ## 1. The resolved sector
 
@@ -91,6 +91,23 @@ integral, so it is reached through Gaussian bands $J_L(\Omega)=(\gamma/\pi)e^{-(
 The kernel tends to $2\gamma\,\delta(\tau)$. The memory integral runs from $0$ to $t$ and sees half
 of it, which gives $\gamma$. That is the usual factor of Wigner–Weisskopf.
 
+**Dense lattice baths** ([`DenseBath`](../lean/mathlib/Unification/OscillatorNavierStokes/DenseBath.lean)).
+The lattice bath of density $J$ has frequencies $\Omega_j=j\Delta$ for $|j|\le N$ and couplings
+$|c_j|^2=J(j\Delta)\Delta$; its kernel is $K_{\Delta,N}(\tau)=\sum_{|j|\le N}J(j\Delta)\Delta
+e^{-ij\Delta\tau}$ (`latticeKernel`).
+
+| Statement | Theorem |
+| --- | --- |
+| for $C^1$ $f$ with $\lVert f'\rVert\le g$: $\lVert\int_a^{a+M\Delta}f-\sum_{k<M}\Delta f(a+k\Delta)\rVert\le\Delta\int_a^{a+M\Delta}g$ | `cell_error`, `riemann_error` |
+| for $0\le J\le B$, $J,J'$ integrable, $\lvert\tau\rvert\le t$: $\lVert K_{\Delta,N}(\tau)-K_J(\tau)\rVert\le\Delta\int(\lvert J'\rvert+tJ)+\Delta B+(\int J-\int_{-N\Delta}^{N\Delta}J)$ | `latticeKernel_error` |
+| as $\Delta\to0$ and $N\Delta\to\infty$, $K_{\Delta,N}\to K_J$ uniformly on $[-t,t]$ | `latticeKernel_tendstoUniformlyOn` |
+| the same for the Gaussian band $J_L$, $\gamma\ge0$: `DenseBathLimit` holds | `gaussian_latticeKernel_denseBathLimit` |
+| $\Delta_n=1/(n+1)$, $N_n=(n+1)^2$, $c_{k,j}=\sqrt{J_L(j\Delta_n)\Delta_n}$ with $\gamma_k=\nu\lvert k\rvert^2$, $\nu\ge0$: a `ViscousBathFamily` | `viscousLattice_family` |
+| the iterated Markov limit of the exact memory for these baths, with no hypothesis | `galerkin_lattice_markov_limit` |
+
+The Riemann bound uses the total variation of the integrand, $\Delta\int\lvert f'\rvert$, not a
+global Lipschitz constant times the number of cells, so it does not grow with $N$.
+
 ## 5. Viscosity
 
 Choose the coupling density of wavevector $k$ to be $\gamma_k=\nu|k|^2$ (`viscousRate`). Set the
@@ -107,9 +124,60 @@ resolved frequencies to $0$ and start with an empty bath.
 
 The limit vector field is the Galerkin Navier–Stokes field
 $N_k(\hat u,\hat u)-\nu|k|^2\hat u_k$ of `Triads.navierStokesRHS` (`navierQuad` plus
-`viscousTerm`), Leray-projected as `navierQuad` already is. The capstone
-`oscillator_navier_stokes` collects the exact law, exact conservation, the Markov limit of the
-vector field and the energy bookkeeping.
+`viscousTerm`), Leray-projected as `navierQuad` already is.
+
+**The solenoidal real sector is invariant**
+([`Reflection`](../lean/mathlib/Unification/OscillatorNavierStokes/Reflection.lean)). Call bath data
+symmetric (`SymmetricBath`) if an involution $\sigma$ of the oscillators gives
+$\omega_{-k}=-\omega_k$, $\Omega_{-k,\sigma j}=-\Omega_{k,j}$ and $c_{-k,\sigma j}=\overline{c_{k,j}}$.
+
+| Statement | Theorem |
+| --- | --- |
+| the triad term commutes with $\hat u\mapsto(k\mapsto\overline{\hat u_{-k}})$ | `navierQuad_reflField` |
+| two global solutions of a $C^1$ autonomous ODE that agree once agree always | `ode_unique` |
+| the vector field of the Galerkin whole is $C^1$; the triad term is Lipschitz on balls | `contDiff_wholeField`, `galerkinF_lipschitzOnWith` |
+| for symmetric data, $(\overline{\hat u_{-k}},\,-\overline{b_{-k,\sigma j}})$ is again a solution | `IsWholeSolution.reflect` |
+| a real initial field with a reflection-fixed initial bath stays real | `real_of_symmetric` |
+| $k\cdot\hat u_k$ and $k\cdot b_{k,j}$ solve a linear conservative whole, so solenoidal data stay solenoidal (no symmetry needed) | `IsWholeSolution.divergence`, `incomp_of_initial` |
+| empty bath plus solenoidal real initial field gives `PhysicalPath` | `physicalPath_of_empty_bath` |
+| the lattice baths are symmetric with $\sigma=$ `Fin.rev` ($j\mapsto-j$) | `viscousLattice_symmetric` |
+
+The bath reflection carries a sign, $\tilde b_{k,j}=-\overline{b_{-k,\sigma j}}$. With that sign
+the condition on the couplings is $c_{-k,\sigma j}=\overline{c_{k,j}}$; without it it would be
+$c_{-k,\sigma j}=-\overline{c_{k,j}}$.
+
+## 6. Convergence of solutions
+
+[`SolutionLimit`](../lean/mathlib/Unification/OscillatorNavierStokes/SolutionLimit.lean) compares
+$\dot u=N(u)-\int_0^sK(s-r)u(r)\,dr$ with $\dot v=N(v)-\gamma v$ on a finite space, one kernel
+$K_p$ and one rate $\gamma_p$ per coordinate.
+
+| Statement | Theorem |
+| --- | --- |
+| if $N$ is `Lip`-Lipschitz on a ball holding both solutions on $[0,t]$, $\int_0^t\lvert K_p\rvert\le\Gamma$ and $u(0)=v(0)$, then $\lVert u(s)-v(s)\rVert\le2e^{\kappa t}\int_0^t\lVert\int_0^rK(r-q)v(q)\,dq-\gamma v(r)\rVert dr$ on $[0,t]$, $\kappa=2(\mathrm{Lip}+\Gamma)+1$ | `memory_stability` |
+| a family with common constants whose defects tend to $0$ converges uniformly on $[0,t]$ | `memory_solutions_tendstoUniformlyOn` |
+| $\int_0^t\lvert K_{J_L}\rvert\le\gamma$ for every $L$ | `integral_norm_gaussianKernel_le` |
+| the defect of a continuous path tends to $0$ as $L\to\infty$ | `gaussian_defect_tendsto` |
+| solutions of the resolved memory law with Gaussian bands converge to the Galerkin NS solution | `memory_shadow_tendsto_navier_stokes` |
+| there is a diagonal refinement $m(L)$ with lattice kernels within $1/L$ of the band kernels | `exists_diagonal_refinement` |
+| along it, solutions of the exact finite wholes converge to the Galerkin NS solution | `finite_wholes_tendsto_navier_stokes` |
+
+The proof is a Grönwall argument in the weighted norm $\sup_{[0,t]}\lVert u-v\rVert e^{-\kappa s}$.
+The memory term depends on the whole past, so the pointwise Grönwall lemma of Mathlib does not
+apply directly; the weight absorbs the history, since
+$\int_0^r\lvert K(r-q)\rvert e^{\kappa q}dq\le\Gamma e^{\kappa r}$. For the finite wholes the
+uniform bound is not assumed: along the physical path, resolved plus bath energy is conserved and
+the bath starts empty, so $\lVert\hat u(s)\rVert\le\sqrt{E_{\rm res}(0)}$.
+
+## 7. The capstone
+
+`oscillator_navier_stokes` (for $\nu\ge0$, $t>0$ and the concrete wholes `viscousWhole T ν L n`)
+collects: (1) the exact law with an empty bath; (2) the physical path and conservation of energy
+from solenoidal real initial data; (3) the Markov limit of the exact memory and of the vector
+field; (4) bath gain equals viscous loss; (5) along a diagonal refinement, solutions of the wholes
+converge uniformly on $[0,t]$ to the Galerkin NS solution with the same initial field. Part 5 assumes
+only that the solutions exist. `oscillator_navier_stokes_of_family` keeps the earlier form, parts
+1–4 for any `ViscousBathFamily`, with `PhysicalPath` as a hypothesis.
 
 **$\gamma_k=\nu|k|^2$ is a choice of coupling density.** It is not derived here from the prime
 structure or from registration. Every theorem holds with any other $\gamma_k$ in its place. The
@@ -117,7 +185,7 @@ choice $\nu|k|^2$ reproduces the Laplacian. A coupling density that grows like $
 finer resolved scales couple more strongly to what the shadow does not resolve. That is a
 motivation for the choice. It is not a proof.
 
-## 6. The viscous arrow and the prime bath
+## 8. The viscous arrow and the prime bath
 
 Give every wavevector one bath oscillator per prime $p$ of a finite set $s$, at frequency $\log p$
 (`primeWhole`). The memory kernel is the cut amplitude of
@@ -138,24 +206,31 @@ although the whole returns along one sequence of times to every state
 cut, which `PrimeBathArrow` reads as registration. The identification of the two arrows is an
 interpretation. The theorems are the statements in the table.
 
+## What moved from assumed to proved
+
+| Before | Now |
+| --- | --- |
+| `DenseBathLimit` and `ViscousBathFamily` were hypotheses | proved for lattice baths (`gaussian_latticeKernel_denseBathLimit`, `viscousLattice_family`) |
+| `PhysicalPath` was a hypothesis | proved from solenoidal real initial data and an empty bath, for symmetric baths (`physicalPath_of_empty_bath`) |
+| only the vector field converged along a fixed path | solutions converge (`memory_shadow_tendsto_navier_stokes`, `finite_wholes_tendsto_navier_stokes`) |
+
 ## What is assumed
 
-* `PhysicalPath`: the resolved field stays solenoidal and real along the trajectory. It is needed
-  only for the energy statements, because the triad term does no work only on such fields. It is
-  not proved that the coupled law preserves this subspace. That would need symmetric bath data
-  ($\Omega_{-k,j}=-\Omega_{k,j}$, $c_{-k,j}=\overline{c_{k,j}}$, a real solenoidal initial bath).
-* `DenseBathLimit` and `ViscousBathFamily`: the chosen finite baths have kernels that converge
-  uniformly on $[0,t]$ to the Gaussian-band kernel. For lattice baths this is a Riemann-sum
-  statement for a smooth, rapidly decaying integrand. It is standard, but it is not proved here.
-* $\gamma_k=\nu|k|^2$, as above.
+* Existence of solutions. `finite_wholes_tendsto_navier_stokes` and part 5 of the capstone assume
+  that each finite whole has a solution for all times and that Galerkin Navier–Stokes has one on
+  $[0,t]$. Both follow in principle from Picard–Lindelöf and the energy bounds; that extension to
+  global solutions is not proved here. `memory_shadow_tendsto_navier_stokes` also assumes solutions
+  of the continuum memory law with a bound uniform in $L$ (`MemoryShadowSolutions`), and
+  `GalerkinNSSolution`.
+* $\gamma_k=\nu|k|^2$, as above, with $\nu\ge0$ so that the couplings are real.
+* `PhysicalPath` remains a hypothesis in the general statements (`galerkin_energy_conserved`,
+  `oscillator_navier_stokes_of_family`) that allow any bath. It is discharged for symmetric baths.
 
 ## What is not shown
 
-* Convergence of solutions. The Markov limit is proved for the action of the memory term on a fixed
-  continuous path, so for the vector field. It is not proved that solutions of the whole converge
-  to the solution of Galerkin Navier–Stokes. That needs a Grönwall estimate for the nonlinear
-  memory equation.
-* Existence of solutions of the whole is not used. Every statement is about any solution.
+* The diagonal refinement $m(L)$ is shown to exist, not computed. An explicit rate would follow from
+  `latticeKernel_error` with a Gaussian tail estimate.
+* Convergence is uniform on bounded $[0,t]$; nothing is claimed for $t\to\infty$.
 * The infinite prime bath is not a solved system here. $K_\infty$ is the kernel such a bath would
   have. Log-prime frequencies are not dense on a band, so the prime bath does not by itself give the
   flat band of step 4. The Markov limit is a separate dense-bath limit.

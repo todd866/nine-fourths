@@ -403,7 +403,7 @@ def viscousRates (ν : ℝ) : Coord T → ℝ := fun p => viscousRate ν p.1
 theorem memOp_bandKernels (ν L : ℝ) (u : ℝ → Coord T → ℂ) (s : ℝ) (p : Coord T) :
     memOp (bandKernels (viscousRates ν) L) u s p = bandMemory ν L u p s := rfl
 
-/-- Solutions, for every width `L > 0`, of the resolved memory law with an empty bath and Gaussian
+/-- Solutions, for every width `L > 0`, of the resolved memory law without noise and with Gaussian
 bands of coupling density `ν |k|²`, `dû/ds = navierQuad(û, û) - ∫₀ˢ K_L(s-r) û(r) dr` on `(0, t)`,
 with initial value `x₀` and a bound `R` uniform in `L`. A hypothesis: existence and the a priori
 bound are not proved here. -/
