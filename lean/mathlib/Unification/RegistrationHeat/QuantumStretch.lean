@@ -638,6 +638,44 @@ content and absorbs each outcome by `u`. -/
 def memJoint (u : ℕ → M → β → M) (k : ℕ) : ProbDist (M × β) :=
   pushDist (fun y : (M × (Fin k → β)) × β => (cutMemAt u k y.1.1 y.1.2, y.2)) (Q.fullJoint k)
 
+omit [DecidableEq M] in
+theorem law_init (k : ℕ) [DecidableEq M] :
+    pushDist (fun x : M × (Fin (k + 1) → β) => (x.1, Fin.init x.2)) (Q.law (k + 1)) = Q.law k := by
+  ext ⟨m, b⟩
+  rw [pushDist_prob, Finset.sum_filter, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single m]
+  · change ∑ b' : Fin (k + 1) → β, (if (m, Fin.init b') = (m, b) then
+        Q.ν.prob m * ((Q.comp m).seqDist (k + 1)).prob b' else 0) =
+      Q.ν.prob m * ((Q.comp m).seqDist k).prob b
+    rw [← (Q.comp m).seqDist_init k, pushDist_prob, Finset.sum_filter, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b' _ => ?_
+    by_cases h : Fin.init b' = b
+    · simp [h]
+    · have : (m, Fin.init b') ≠ (m, b) := fun e => h (Prod.mk.inj e).2
+      simp [h, this]
+  · intro m' _ hm'
+    refine Finset.sum_eq_zero fun b' _ => ?_
+    have : (m', Fin.init b') ≠ (m, b) := fun e => hm' (Prod.mk.inj e).1
+    simp [this]
+  · simp
+
+/-- **THEOREM**. The memory's law at step `k + 1` is the image of (memory, outcome) at step `k`
+under the update. -/
+theorem memJoint_succ (u : ℕ → M → β → M) (k : ℕ) :
+    fstDist (Q.memJoint u (k + 1)) = pushDist (fun p : M × β => u k p.1 p.2) (Q.memJoint u k) := by
+  have hL : fstDist (Q.memJoint u (k + 1)) =
+      pushDist (fun x : M × (Fin (k + 1) → β) => cutMemAt u (k + 1) x.1 x.2) (Q.law (k + 1)) := by
+    conv_rhs => rw [← Q.law_init (k + 1)]
+    unfold memJoint fullJoint fstDist
+    simp only [pushDist_pushDist]
+    rfl
+  have hR : pushDist (fun p : M × β => u k p.1 p.2) (Q.memJoint u k) =
+      pushDist (fun x : M × (Fin (k + 1) → β) => cutMemAt u (k + 1) x.1 x.2) (Q.law (k + 1)) := by
+    unfold memJoint fullJoint
+    simp only [pushDist_pushDist]
+    rfl
+  rw [hL, hR]
+
 /-- **THEOREM** (the memory knows no more than the prior and the earlier outcomes).
 `H(b_k | prior, b₀ … b_{k−1}) ≤ H(b_k | memory_k)`. -/
 theorem condEntropy_fullJoint_le_memJoint (u : ℕ → M → β → M) (k : ℕ) :
@@ -658,8 +696,6 @@ structure CQCutRecord (bath : ThermalBath) (M ι β : Type*) [Fintype ι] [Decid
   proc : ℕ → ThermodynamicProcess (Ω := M × β) bath
   initial_eq : ∀ k, (proc k).initial = cq.memJoint u k
   final_eq : ∀ k, (proc k).final = (fstDist (cq.memJoint u (k + 1))).prod (ProbDist.pointMass slot)
-  rec_succ : ∀ k, fstDist (cq.memJoint u (k + 1)) = pushDist (fun p : M × β => u k p.1 p.2)
-    (cq.memJoint u k)
 
 namespace CQCutRecord
 
@@ -673,7 +709,7 @@ def toHistory : CorrRecordHistory bath M β where
   proc := R.proc
   initial_eq := R.initial_eq
   final_eq := R.final_eq
-  rec_succ := R.rec_succ
+  rec_succ k := R.cq.memJoint_succ R.u k
 
 /-- **THEOREM** (quantum Clausius with a prior correlated through a state, given
 `KrausGainConvex` at every step). From the start to step `t`,
