@@ -37,7 +37,7 @@ lemma contDiff_one_of_infty {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
     {f : Space → F} (hf : ContDiff ℝ ∞ f) : ContDiff ℝ 1 f :=
   hf.of_le (by exact_mod_cast le_top)
 
-lemma ContDiff.dir {f : Space → E} (hf : ContDiff ℝ ∞ f) (v : Space) :
+lemma contDiff_dir {f : Space → E} (hf : ContDiff ℝ ∞ f) (v : Space) :
     ContDiff ℝ ∞ (dir f v) :=
   (hf.fderiv_right (m := ∞) (by exact_mod_cast le_top)).clm_apply contDiff_const
 
