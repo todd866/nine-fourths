@@ -310,6 +310,77 @@ theorem heat_ge_production_of_cut {β : Type*} [Fintype β] [DecidableEq β]
   le_trans (mul_le_mul_of_nonneg_left (production_le_finest_outcomeEntropy blk ρ)
     bath.kT_pos.le) cycle.totalHeat_ge
 
+/-! ### What a coarse cut does and does not buy
+
+A correction to an earlier reading of these results. It is tempting to say that
+if the cut leaves no coherence *within* a block then step 5 becomes classical,
+because each block's state is then diagonal and `S(ρ_b)` is a Shannon entropy.
+That is wrong. With `ρ_b` diagonal the identity `∑_b p_b H(q|b) = H(q) - H(p)`
+turns step 5 into `H(q) - H(p) ≤ S(ρ)`, whereas the classical grouping
+inequality proved above gives `H(p) ≤ H(q)` -- the other direction, and no
+help. The three results here say exactly what is left.
+
+The one case that is genuinely free is the state with no coherence at all. -/
+
+/-- **No within-block coherence.** Every off-diagonal entry of `ρ` connects two
+states the cut separates; inside a block `ρ` is already diagonal. -/
+def NoWithinBlockCoherence {β : Type*} (blk : ι → β) (ρ : DensityMatrix ι) : Prop :=
+  ∀ i j : ι, i ≠ j → blk i = blk j → ρ.mat i j = 0
+
+/-- **Such a cut is not coarse at all.** If the state has no within-block
+coherence then pinching along `blk` is the *finest* pinching: the coarse readout
+and the full dephasing give the same post-measurement state. -/
+theorem pinchDensity_eq_id_of_noWithinBlockCoherence {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (ρ : DensityMatrix ι) (h : NoWithinBlockCoherence blk ρ) :
+    pinchDensity blk ρ = pinchDensity (id : ι → ι) ρ := by
+  apply DensityMatrix.ext
+  rw [pinchDensity_mat, pinchDensity_mat]
+  funext i j
+  rw [pinch_apply, pinch_apply]
+  by_cases hij : i = j
+  · subst hij; simp
+  · by_cases hb : blk i = blk j
+    · simp [hij, hb, h i j hij hb]
+    · simp [hij, hb]
+
+/-- **What step 5 reduces to, for such a state.** The entropy the readout
+produces is exactly the relative entropy between `ρ` and its full dephasing. So
+step 5 asks for `D(ρ ‖ diag ρ) ≤ H(p)`: the coherence the readout destroys is
+bounded by the entropy of the *coarse* label. That is still a quantum statement
+-- the label entropy on the right can be as small as `log` of the number of
+blocks while the left-hand side counts every basis state. Removing within-block
+coherence does not make it classical. -/
+theorem production_eq_relEnt_diag_of_noWithinBlockCoherence
+    {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (ρ : DensityMatrix ι) (h : NoWithinBlockCoherence blk ρ) :
+    vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ
+      = quantumRelEnt ρ (pinchDensity (id : ι → ι) ρ) := by
+  rw [pinchDensity_eq_id_of_noWithinBlockCoherence blk ρ h]
+  exact vonNeumann_pinch_sub_eq_relEnt _ ρ
+
+/-- **The case that is free.** If the state is already diagonal in the readout
+basis -- no coherence at all, within blocks or across them -- then every cut
+produces nothing. -/
+theorem production_eq_zero_of_diagonal {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (ρ : DensityMatrix ι) (h : ∀ i j : ι, i ≠ j → ρ.mat i j = 0) :
+    vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ = 0 :=
+  sub_eq_zero.mpr ((vonNeumann_pinch_eq_iff blk ρ).mpr
+    fun i j hne => h i j fun hij => hne (congrArg blk hij))
+
+/-- **Step 5, for a classical state and any cut however coarse.** This is the
+whole of what the coarse case gives us today: when the state carries no
+coherence the production is zero, and the cycle's heat is nonnegative, so the
+inequality holds with the *coarse* label entropy on the right -- which is what
+step 5 asks. For any state with coherence it is still open. -/
+theorem heat_ge_production_of_diagonal {β : Type*} [Fintype β] [DecidableEq β]
+    {bath : ThermalBath} (blk : ι → β) (ρ : DensityMatrix ι)
+    (h : ∀ i j : ι, i ≠ j → ρ.mat i j = 0)
+    (cycle : RegistrationCycle bath (labelDist blk ρ)) :
+    bath.kT * (vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ)
+      ≤ cycle.totalHeat := by
+  rw [production_eq_zero_of_diagonal blk ρ h, mul_zero]
+  exact le_trans (mul_nonneg bath.kT_pos.le (shannonEntropy_nonneg _)) cycle.totalHeat_ge
+
 end Unification.CellBio
 
 section Audit
@@ -329,4 +400,9 @@ open Unification.CellBio
 #print axioms Unification.CellBio.labelEntropy_le_outcomeEntropy
 #print axioms Unification.CellBio.labelEntropy_id_eq_outcomeEntropy
 #print axioms Unification.CellBio.finest_bound_shortfall_nonneg
+#print axioms Unification.CellBio.NoWithinBlockCoherence
+#print axioms Unification.CellBio.pinchDensity_eq_id_of_noWithinBlockCoherence
+#print axioms Unification.CellBio.production_eq_relEnt_diag_of_noWithinBlockCoherence
+#print axioms Unification.CellBio.production_eq_zero_of_diagonal
+#print axioms Unification.CellBio.heat_ge_production_of_diagonal
 end Audit

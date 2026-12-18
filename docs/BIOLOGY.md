@@ -286,6 +286,21 @@ is the Araki-Lieb triangle inequality on the Stinespring dilation of the readout
 Mathlib has no von Neumann entropy at all, and nothing in this repository proves
 Araki-Lieb or subadditivity for it, so there is nothing to borrow.
 
+One tempting shortcut is now closed off, in the module itself. It looks as though
+the coarse case becomes classical as soon as the cut leaves no coherence *within* a
+block, because each block's state is then diagonal and every `S(ρ_b)` is a Shannon
+entropy. It does not. `pinchDensity_eq_id_of_noWithinBlockCoherence` shows such a
+cut is not coarse at all -- it pinches to the same state the finest cut does -- and
+`production_eq_relEnt_diag_of_noWithinBlockCoherence` turns step 5 for it into
+`D(ρ ‖ diag ρ) ≤ H(p)`, the coherence destroyed bounded by the entropy of the
+*coarse* label. That is still quantum: the right-hand side can be as small as the
+log of the number of blocks while the left counts every basis state. The classical
+grouping inequality proved above runs the other way, `H(p) ≤ H(diag ρ)`, and does
+not help. What is genuinely free is only the state with no coherence at all:
+`production_eq_zero_of_diagonal` and `heat_ge_production_of_diagonal` give step 5
+for a classical state under any cut however coarse, because the production is then
+zero.
+
 ## How much can a delay trace recover?
 
 Even perfect knowledge of the entire folded fraction over time cannot
@@ -322,7 +337,7 @@ of the latest commit on this branch.
 |---|---|---|
 | 1 | A fold's collapse price is an entropy the second law charges, from `second_law` alone and not from an assumed per-mode floor | **Done.** `heat_ge_totalPrice_of_registrations`, with `states_amplitude_of_stiffness` ruling out vacuity |
 | 2 | Step 5's first inequality, for a readout that resolves every state | **Done.** `production_le_outcomeEntropy`, chained by `heat_ge_production` |
-| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Open, and blocked.** Needs Araki–Lieb on the Stinespring dilation; Mathlib has no von Neumann entropy at the pinned revision and nothing here proves subadditivity. The distance to it is measured: `finest_bound_shortfall_nonneg` |
+| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Open, and blocked, except for a classical state.** `heat_ge_production_of_diagonal` settles the no-coherence case for any cut; with coherence it needs Araki–Lieb on the Stinespring dilation, and Mathlib has no von Neumann entropy at the pinned revision. The distance to it is measured (`finest_bound_shortfall_nonneg`) and the no-within-block-coherence shortcut is proved not to close it (`production_eq_relEnt_diag_of_noWithinBlockCoherence`) |
 | 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
