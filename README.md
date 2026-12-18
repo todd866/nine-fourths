@@ -70,6 +70,34 @@ What is not here: no proof of the Riemann hypothesis, and no formalised statemen
 
 ## For readers of the BioSystems paper
 
+**After submission** · [What can we recover from a 3D fluid record?](docs/RESOLVED_SIDE.md)
+The K41 cutoff and the matrix rank theorem give logarithmic side exponent one
+when linear maps may mix Fourier modes. The guide compares a single-mode
+test, a bank of independent products and three detectors sharing a reference.
+
+**After submission** · [Which questions can a fluid clock answer?](docs/PRIME_SHEAR_CLOCK.md)
+A single import now connects the Hilbert hydrodynamics modules. The worked
+example separates exact recovery, noisy timing and a reliable sign decision.
+[How many states can share one record?](docs/ORBIT_DIMENSION.md) explains
+why a fixed prime orbit can have zero mean dimension.
+
+[The channel bound](docs/CHANNEL_BOUND.md) gives a converse constraint.
+Below the mean dimension, at least one complete history of readings is
+compatible with uncountably many initial states. The same proof entry
+now checks that each fixed prime orbit has mean dimension zero.
+
+[Reversible prime transport](docs/PRIME_TRANSPORT.md) keeps the same
+magnitude at every coordinate while shifting independently prescribed
+phases. Its mean dimension is exactly the number of real channels per
+tick. The complete record determines the state, but even an exact past
+can be followed by readings as different as zero and one.
+
+[Two local oscillator pulses](docs/PRIME_EXCHANGE.md) produce that shift
+on a folded chain. A measurement during the second pulse determines
+the next reading. The proof gives the optimal error with noise and
+shows why the pair can conserve total action while its energy weighted
+by the prime frequencies changes temporarily.
+
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
@@ -152,7 +180,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,123 Lean files, 36,963 theorems and lemmas, 783,228 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 890 files / 32,532; `Speculative/`: 11 files / 195; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 77 files / 782).
+1,354 Lean files, 38,544 theorems and lemmas, 810,939 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,115 files / 34,024; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh
