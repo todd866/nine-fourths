@@ -29,7 +29,7 @@ and illegible on the page.
 | PDF and PNG companions | both present | the convention here: LaTeX takes the PDF, the README links the PNG |
 | PNG resolution | at least `--min-dpi`, default 300 | below that it is visibly soft in print |
 | A figure script's local imports exist in the tree | all of them | otherwise the figure cannot be rebuilt, only possessed |
-| Smallest text as it reaches the page | at least `--min-font-pt`, default 6 | see below |
+| Smallest run of text as it reaches the page | at least `--min-font-pt`, default 6 | see below |
 | Drawn width, against widths given with `--width-pt` | within `--width-tol`, default 6 pt | a figure drawn to no column is scaled to fit |
 
 ## Text is judged at the size it reaches the page, not the size it was set at
@@ -47,10 +47,17 @@ multiplies. `--place-pt` gives the width by hand when there is no document to re
 A figure included with no width option is reported separately if its natural width
 overflows the text block.
 
-This is the check that found something. At the time it was written, 26 of the 36
-figure PDFs under `guides/` put their smallest text on the page below 6 pt, and all
+A size on its own says too little, though. mathtext sets a subscript at about
+seven tenths of its label's size and a nested one smaller still, so the *smallest*
+size in almost any figure is a subscript carrying two or three characters. Judging
+that against a floor would fail nearly everything and mean nothing. So each size is
+weighed by how many glyphs are actually shown at it, and what is checked is the
+smallest size carrying at least `--min-glyphs` of them, twelve by default.
+
+This is the check that found something. At the time it was written, 20 of the 36
+figure PDFs under `guides/` put a real run of text on the page below 6 pt, and all
 eleven in `guides/blackholes` were 1.4 to 1.8 times wider than the width they are
-placed at, landing their smallest labels between 2.2 and 5.2 pt. None of that is
+placed at, landing runs of 12 to 240 glyphs between 2.8 and 5.4 pt. None of that is
 visible while looking at a figure file on its own, which is how all of them had
 been looked at.
 
@@ -100,8 +107,9 @@ The thresholds in the table above are this repository's, and a script decides th
 ## Known faults
 
 `figcheck` reports faults rather than warnings, so the tree does not pass yet. The
-backlog is in the figure scripts, not the checker: missing `pdf.fonttype`, three
-guides saving at 210–220 dpi, `guides/orchor/make_figures.py` saving no PNGs,
-figures drawn far wider than the column they go in, and
+backlog is in the figure scripts, not the checker: 48 faults at the time of
+writing — missing `pdf.fonttype`, three guides saving at 210–220 dpi,
+`guides/orchor/make_figures.py` saving no PNGs, figures drawn far wider than the
+column they go in, and
 `guides/blackholes/make_part2_figures.py` importing a `ninefourths_style` module
 that is not in the tree and never has been.

@@ -25,8 +25,12 @@ TOOLS = REPO_ROOT / "tools" / "figures"
 def build_pdf(width: float = 400.0, height: float = 300.0, *, fonts: int = 1,
               embed: bool = True, type3: bool = False, images: int = 0,
               font_sizes: tuple[float, ...] = (9.0,), compress: bool = True,
-              pages: int = 1) -> bytes:
+              pages: int = 1, glyphs: int = 40) -> bytes:
     """A file with the markers the scan looks for, not a readable document.
+
+    An entry of `font_sizes` is a size, or a `(size, glyph count)` pair when the
+    run length matters -- a mathtext subscript shows two or three characters where
+    a tick label shows dozens.
 
     `figcheck` decides from the markers a PDF writer leaves -- `/BaseFont`,
     `/FontFile`, `/Subtype /Image`, `/MediaBox`, and the `Tf` operators inside the
@@ -43,7 +47,9 @@ def build_pdf(width: float = 400.0, height: float = 300.0, *, fonts: int = 1,
             body.append(b"/FontFile3 42 0 R\n")
     for i in range(images):
         body.append(b"/Subtype /Image\n")
-    stream = b" ".join(b"/F0 %.2f Tf (x) Tj" % s for s in font_sizes)
+    runs = [(f, glyphs) if isinstance(f, (int, float)) else f for f in font_sizes]
+    stream = b" ".join(b"/F0 %.2f Tf (%s) Tj" % (size, b"x" * n)
+                       for size, n in runs)
     if compress:
         stream = zlib.compress(stream)
     body.append(b"stream\n" + stream + b"\nendstream\n")
@@ -68,7 +74,8 @@ def build_png(width: int = 100, height: int = 80, dpi: float | None = 300.0) -> 
 
 def args(**over) -> argparse.Namespace:
     base = dict(width_pt=None, width_tol=6.0, min_dpi=300.0, allow_type3=False,
-                allow_raster=None, place_pt=None, min_font_pt=6.0, from_tex=None)
+                allow_raster=None, place_pt=None, min_font_pt=6.0, from_tex=None,
+                min_glyphs=12)
     base.update(over)
     return argparse.Namespace(**base)
 
@@ -98,6 +105,7 @@ class ReaderTests(unittest.TestCase):
         f = self.fc.PdfFacts(self.write(
             "a.pdf", build_pdf(font_sizes=(4.83, 9.0, 11.5), compress=True)))
         self.assertEqual(f.font_sizes, [4.83, 9.0, 11.5])
+        self.assertEqual(f.glyphs_per_size[9.0], 40)
 
     def test_font_sizes_come_out_of_a_plain_stream_too(self):
         f = self.fc.PdfFacts(self.write(
@@ -263,6 +271,31 @@ class CheckTests(unittest.TestCase):
         # At its natural width the same text is fine.
         self.assertEqual([f for f in self.faults(root, place_pt=960.0)
                           if "reaches the page" in f], [])
+
+    def test_a_mathtext_subscript_is_not_mistaken_for_a_label(self):
+        """A few glyphs well below the label size is a subscript, not small text."""
+        root = self.tree(
+            "\\documentclass{article}\\begin{document}"
+            "\\includegraphics[width=\\textwidth]{figures/fig1.pdf}\\end{document}",
+            {"fig1.pdf": build_pdf(width=480.0,
+                                   font_sizes=((9.0, 200), (5.25, 2))),
+             "fig1.png": build_png(dpi=300)})
+        facts = self.fc.PdfFacts(root / "figures" / "fig1.pdf")
+        self.assertEqual(facts.font_sizes, [5.25, 9.0])
+        self.assertEqual(facts.smallest_text(12), 9.0)
+        self.assertEqual([f for f in self.faults(root, place_pt=480.0)
+                          if "reaches the page" in f], [])
+
+    def test_a_small_size_carrying_real_text_is_still_judged(self):
+        root = self.tree(
+            "\\documentclass{article}\\begin{document}"
+            "\\includegraphics[width=\\textwidth]{figures/fig1.pdf}\\end{document}",
+            {"fig1.pdf": build_pdf(width=480.0,
+                                   font_sizes=((5.25, 60), (9.0, 200))),
+             "fig1.png": build_png(dpi=300)})
+        got = [f for f in self.faults(root, place_pt=480.0) if "reaches the page" in f]
+        self.assertEqual(len(got), 1)
+        self.assertIn("5.25 pt", got[0])
 
     def test_a_figure_with_no_text_is_not_judged_on_text(self):
         root = self.tree(
