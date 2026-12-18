@@ -25,7 +25,8 @@ modes, and for each wavevector `k` a lattice bath `Ωⱼ = jΔₙ`, `|j| ≤ N�
    `viscousWhole T ν L (m L)` from a solenoidal real initial field converge uniformly on `[0, t]`
    to the Galerkin Navier–Stokes solution from the same field, as `L → ∞`.
 
-What is chosen and what is assumed: `γₖ = ν |k|²` is a choice of coupling density. In part 5 the
+What is assumed: `γₖ = ν |k|²` is taken as the coupling density here (it is derived from
+relational registration in `RelationalViscosity.relational_viscosity`). In part 5 the
 existence of the solutions (of each finite whole for all times, and of Galerkin Navier–Stokes on
 `[0, t]`) is a hypothesis; the uniform bound is proved. The diagonal `m` is shown to exist, not
 computed. Nothing here concerns the continuum Navier–Stokes equations: `T` is finite.

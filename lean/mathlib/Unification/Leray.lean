@@ -5,6 +5,13 @@ import Unification.Leray.Solution
 import Unification.Leray.Mild
 import Unification.Leray.Oseen
 import Unification.Leray.Duhamel
+import Unification.Leray.HeatCalculus
+import Unification.Leray.KernelIdentities
+import Unification.Leray.SolutionCalculus
+import Unification.Leray.Pressure
+import Unification.Leray.DuhamelProof
+import Unification.Leray.OseenContinuity
+import Unification.Leray.DuhamelForced
 import Unification.Leray.Emergent
 
 /-!
@@ -25,10 +32,19 @@ solution that loses regularity at `T`:
    hypothesis `MildOseen`; Leray's bound proved from it.
 6. `Unification.Leray.Oseen` — (B3) the Oseen operator written through heat-kernel
    derivatives, and `‖O_τ[v]‖_∞ ≤ 30√2 τ^{-1/2} ‖v‖_∞²`. Proved.
-7. `Unification.Leray.Duhamel` — (B2) the Duhamel formula with that operator as the named
-   hypothesis `Duhamel`; Leray's bound proved from it, with `c = 1/(480√2)` when unforced.
-8. `Unification.Leray.Emergent` — `LerayRegistration.LerayBlowup` and
-   `navierStokes_emergent_global` with Leray's bound derived from `MildOseen` or `Duhamel`.
+7. `Unification.Leray.Duhamel` — (B2) the Duhamel formula with that operator as the hypothesis
+   structure `Duhamel`; Leray's bound proved from it, with `c = 1/(480√2)` when unforced.
+8. `Unification.Leray.HeatCalculus`, `KernelIdentities`, `SolutionCalculus`, `Pressure`,
+   `DuhamelProof` — (B2) proved for unforced solutions: `Solution.duhamelOfUnforced` constructs
+   `Duhamel S` with `Φ = 0`, and `leray_lower_bound_unconditional` needs only blowup.
+9. `Unification.Leray.OseenContinuity`, `DuhamelForced` — continuity of `oseenOp` in time
+   along a solution, and (B2) for forced solutions: `Solution.duhamel` constructs `Duhamel S`
+   with `Φ = Solution.forceTerm` from the named hypothesis `Solution.ForceBound`, a uniform
+   bound on that term; `leray_lower_bound_forced`.
+10. `Unification.Leray.Emergent` — `LerayRegistration.LerayBlowup` and
+   `navierStokes_emergent_global` with Leray's bound derived from `MildOseen` or `Duhamel`, and
+   `navierStokes_emergent_global_unconditional` for unforced solutions with no analytic
+   hypothesis.
 
 See `docs/LERAY_BOUND.md`.
 -/

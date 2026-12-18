@@ -29,8 +29,10 @@ bands. The resolved frequencies are set to `0` and the bath starts empty, so the
 
 ## What is assumed here
 
-* `γₖ = ν |k|²` is a choice of coupling density. Nothing here derives it from the prime structure or
-  from registration; any other density `γₖ` gives the same theorems with `ν |k|²` replaced by `γₖ`.
+* `γₖ = ν |k|²` is taken here as the coupling density. `RelationalViscosity` derives it, as the
+  scaling limit of the rate of registration channels that read only velocity differences,
+  isotropically (`RelationalViscosity.relational_viscosity`). Any other density `γₖ` gives the
+  theorems of this file with `ν |k|²` replaced by `γₖ` (`RelationalViscosity.rate_markov_limit`).
 * `ViscousBathFamily` is a hypothesis in this file: uniform convergence of the finite-bath kernels to
   the Gaussian-band kernel (see `MarkovLimit.DenseBathLimit`). `DenseBath.viscousLattice_family`
   proves it for concrete lattice baths.
@@ -47,7 +49,8 @@ open scoped Topology ComplexConjugate
 
 variable {T : Truncation}
 
-/-- The bath coupling density of wavevector `k`: `γₖ = ν |k|²`. A choice, not a derivation. -/
+/-- The bath coupling density of wavevector `k`: `γₖ = ν |k|²`. Derived in `RelationalViscosity`
+as the scaling limit of the relational registration rate. -/
 def viscousRate (ν : ℝ) (k : T.K) : ℝ := ν * (waveNormSq k.1 : ℝ)
 
 /-- The memory term of resolved coordinate `p = (k, a)` for the Gaussian band of width `L` and

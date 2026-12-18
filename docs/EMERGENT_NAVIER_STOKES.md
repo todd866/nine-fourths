@@ -24,14 +24,17 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Premises
 
-- `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`, since it is not yet formalised. With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
-- `Leray.navierStokes_emergent_global_of_duhamel` replaces that hypothesis with the Duhamel formula (`Leray.Duhamel`) for a smooth compactly supported solution, from which Leray's bound is proved. The Oseen bound and the rest of Leray's argument are proved. See `docs/LERAY_BOUND.md`.
+- `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`; it is derived in `Unification/Leray/` (next item). With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
+- `Leray.navierStokes_emergent_global_unconditional` removes that hypothesis for an unforced smooth solution with compact support uniform in time: Leray's bound is proved there, including the Duhamel formula, the Oseen bound and the pressure step, and the only premises are the solution class, `f = 0` and blowup. `Leray.navierStokes_emergent_global_of_duhamel` is the earlier form, which takes the Duhamel formula (`Leray.Duhamel`) as a hypothesis. See `docs/LERAY_BOUND.md`.
 - Premise P is the programme's physical input: a registrar must resolve the flow down to the viscous scale.
+- [PREMISE_P.md](PREMISE_P.md) replaces Premise P by a clock read off the oscillator bath: the leak-weighted count of bath channels that register the state. `bath_channel_clock_global` proves the same global-in-registered-time conclusion from Leray's bound and an energy bound, with rate exponent 5/3 against Premise P's 3/2. A clock that charges a fixed energy per tick provably converges, so the input that remains is that a tick is a channel firing, not an energy quantum.
 
 ## Reading
 
 A finite-time blowup is a property of the clocked equation. In the time the programme admits, the same history is a global solution, defined for every registered time. Near the singular instant the emergent velocity is the clocked velocity divided by a rate that grows like `‖v‖³`, so the flow never reaches the coordinate instant `T★`. The clocked solution remains correct inside its own frame, which is why OpenAI's Lean proof stands as mathematics. What the programme denies is that its time parameter is physical time.
 
+The clock rate `w(u)` is a tick rate. [REGISTRATION_CLOCK.md](REGISTRATION_CLOCK.md) shows that a registrar following `u` at temperature `T(u)` gives the clock `w = k_B T(u)/ħ`, that every clock has this form, and that `k_B T/ħ` is the ceiling for a registrar at fixed `T`.
+
+Related: `docs/METATIME_BLOWUP.md` (registration demand, degrees of freedom, hand-over to the prime-oscillator sector). [NAVIER_STOKES_ONTOLOGY.md](NAVIER_STOKES_ONTOLOGY.md) is the overview from premise to theorem, ending in the bounded, global substrate trajectory of `Unification/NavierStokesSubstrate.lean`.
 For OpenAI's actual flow the Leray hypothesis is not needed: `docs/OPENAI_NAVIER_STOKES_BRIDGE.md` proves, on Lean 4.34 against OpenAI's library, that its speed at the origin is `j (1 − t)^{-(1/2+h)}` and that the flow is global in emergent time unconditionally.
 
-Related: `docs/METATIME_BLOWUP.md` (registration demand, degrees of freedom, hand-over to the prime-oscillator sector).
