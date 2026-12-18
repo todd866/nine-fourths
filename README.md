@@ -212,7 +212,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,405 Lean files, 39,318 theorems and lemmas, 823,230 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,166 files / 34,798; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
+1,414 Lean files, 39,516 theorems and lemmas, 826,908 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,174 files / 34,996; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh
@@ -226,6 +226,8 @@ ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)" bash lean/core/verify.sh
 cargo test --release --locked --manifest-path rust/Cargo.toml
 python3 tools/stats.py --check && python3 tools/catalogue.py --check
 ```
+
+[docs/CONNECTIVITY.md](docs/CONNECTIVITY.md) measures how the Lean modules join by theorem use (not imports) and lists the field pairs no theorem yet joins; regenerate it with `python3 tools/connectivity.py --update` after `lake build Unification`.
 
 For the [`v2026.12.03e`](https://github.com/todd866/nine-fourths/tree/v2026.12.03e) snapshot, `Whole`, `Unification`, `Audit`, and their Mathlib dependencies were exported with `lean4export` and accepted by two independent kernels (`con-leche` and `con-ron`, 708,449 declarations; see [reproduction notes](writeups/records-without-a-clock/records.md#proof-index-and-reproduction)).
 
