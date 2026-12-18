@@ -34,7 +34,7 @@ noncomputable def runEvents : List Coordinate → State → State
 noncomputable def sweep (o : SweepOrder) := runEvents o.events
 
 /-- On the nonnegative cone, every coordinate update is order-preserving. -/
-private structure PosLE (a b : State) : Prop where
+structure PosLE (a b : State) : Prop where
   x0 : 0 ≤ a.x
   y0 : 0 ≤ a.y
   r0 : 0 ≤ a.r
@@ -42,11 +42,11 @@ private structure PosLE (a b : State) : Prop where
   yle : a.y ≤ b.y
   rle : a.r ≤ b.r
 
-private theorem PosLE.trans {a b c : State} (h : PosLE a b) (g : PosLE b c) :
+theorem PosLE.trans {a b c : State} (h : PosLE a b) (g : PosLE b c) :
     PosLE a c :=
   ⟨h.x0, h.y0, h.r0, h.xle.trans g.xle, h.yle.trans g.yle, h.rle.trans g.rle⟩
 
-private theorem activation_monotone {a b c A B C : ℝ} (ha : 0 ≤ a)
+theorem activation_monotone {a b c A B C : ℝ} (ha : 0 ≤ a)
     (hb : 0 ≤ b) (hc : 0 ≤ c) (la : a ≤ A) (lb : b ≤ B) (lc : c ≤ C) :
     0 ≤ clip (a / 2 + 4*b*c) ∧ clip (a / 2 + 4*b*c) ≤ clip (A / 2 + 4*B*C) := by
   have h := mul_le_mul lb lc hc (hb.trans lb)

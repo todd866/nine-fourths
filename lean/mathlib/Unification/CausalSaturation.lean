@@ -39,9 +39,9 @@ that antichain has more than one event, this capacity is not its cardinality, so
 load strictly above `1` forces overflow even when that load is still at most the
 number of unordered events.
 
-A record's cardinality is the capacity of that chain, not the overflow. `forcedLoad C N`
-equals `N - C` once `N` exceeds `C`, so it equals the record size only for the special
-load `N = 2C`. That reading is false in this ontology and is not stated.
+A record's cardinality gives its chain capacity `C`. For `C > 0`, the forced overflow
+`forcedLoad C N` equals the record size exactly when `N = 2C`. For an empty record,
+`C = 0` and every `N ≤ 0` gives zero forced overflow.
 -/
 
 namespace Unification.CausalSaturation
@@ -164,15 +164,15 @@ theorem orderCapacity_mono {S T : Set V} (hST : S ⊆ T) :
   · rw [ite_eq_right hS]
     exact Nat.zero_le _
 
-/-- **DEFINITION.** Unfolding `forcedLoad` at `orderCapacity`: a load at or below that
-count is zero. Ancestry is not a hypothesis. -/
+/-- **DEFINITION.** Forced overflow is zero when the load is at or below
+`orderCapacity`. Ancestry is not a hypothesis. -/
 theorem orderCapacity_load_le_no_force {S : Set V} {N : ℝ}
     (hN : N ≤ (orderCapacity G S : ℝ)) :
     forcedLoad (orderCapacity G S : ℝ) N = 0 :=
   forcedLoad_eq_zero_of_le hN
 
-/-- **DEFINITION.** Unfolding `forcedLoad` at `orderCapacity`: a load strictly above that
-count equals the excess. Ancestry is not a hypothesis. -/
+/-- **DEFINITION.** Forced overflow equals the excess when the load exceeds
+`orderCapacity`. Ancestry is not a hypothesis. -/
 theorem orderCapacity_load_above {S : Set V} {N : ℝ}
     (hN : (orderCapacity G S : ℝ) < N) :
     forcedLoad (orderCapacity G S : ℝ) N = N - (orderCapacity G S : ℝ) ∧
@@ -183,15 +183,15 @@ theorem orderCapacity_load_above {S : Set V} {N : ℝ}
   rw [heq]
   exact sub_pos.mpr hN
 
-/-- **DEFINITION.** Unfolding `forcedLoad` at `orderCapacity G Set.univ`. A load at or
-below that count is zero. Ancestry is not a hypothesis. -/
+/-- **DEFINITION.** Forced overflow is zero when the load is at or below
+`orderCapacity G Set.univ`. Ancestry is not a hypothesis. -/
 theorem graph_load_le_no_force {N : ℝ}
     (hN : N ≤ (orderCapacity G Set.univ : ℝ)) :
     forcedLoad (orderCapacity G Set.univ : ℝ) N = 0 :=
   orderCapacity_load_le_no_force G hN
 
-/-- **DEFINITION.** Unfolding `forcedLoad` at `orderCapacity G Set.univ`. A load strictly
-above that count equals the excess. Ancestry is not a hypothesis. -/
+/-- **DEFINITION.** Forced overflow equals the excess when the load exceeds
+`orderCapacity G Set.univ`. Ancestry is not a hypothesis. -/
 theorem graph_load_above_forces {N : ℝ}
     (hN : (orderCapacity G Set.univ : ℝ) < N) :
     forcedLoad (orderCapacity G Set.univ : ℝ) N =

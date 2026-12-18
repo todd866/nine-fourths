@@ -18,7 +18,9 @@ else
 fi
 
 python3 - <<'PYTHON'
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import os
 import re
 import subprocess
 import sys
@@ -121,9 +123,15 @@ whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
 # in the declaring module also permits auditing private lemmas. Existing source
 # audits are checked by Lake above. Replacing them here avoids duplicate commands,
 # fills gaps in source audit blocks and excludes audits of definitions from the count.
+# Each replay is a separate lean process, so threads are enough to run several at once.
+# AUDIT_JOBS sets how many; the default is one per processor. A failed file ends the run.
+AUDIT_JOBS = max(1, int(os.environ.get("AUDIT_JOBS") or os.cpu_count() or 1))
+
+
 def audit_tier(tier):
     audited = set()
-    for path in [Path(f"{tier}.lean"), *sorted(Path(tier).rglob("*.lean"))]:
+
+    def audit_file(path):
         source = path.read_text()
         uncommented = without_comments(source)
         declarations = set(source_theorems(uncommented))
@@ -132,7 +140,12 @@ def audit_tier(tier):
         commands = "\n".join(f"#print axioms {name}" for name in sorted(declarations))
         checked = check_audit(path, declarations,
                               lean_audit("--stdin", source=f"{source}\n{commands}\n"))
-        audited.update(checked)
+        return checked
+
+    paths = [Path(f"{tier}.lean"), *sorted(Path(tier).rglob("*.lean"))]
+    with ThreadPoolExecutor(max_workers=AUDIT_JOBS) as pool:
+        for checked in pool.map(audit_file, paths):
+            audited.update(checked)
     if not audited:
         sys.exit(f"Expected nonempty theorem coverage for {tier}")
     return audited
