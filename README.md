@@ -130,17 +130,21 @@ grain, the collapse of a pulse. Continuous integration builds and audits `lean/p
 
 ## Formal companion to 'Bit from It'
 
-The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*. Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **PROVED-WEAKER**, **CONDITIONAL**, **DEFINITION**, **ILLUSTRATION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
+The [Lean companion](lean/mathlib/Unification/BitFromIt.lean) imports twelve modules. The table summarises the seven targets of `bit_from_it_core_bundle` and related results. [The claim guide](docs/BIT_FROM_IT.md) maps selected claims to declarations, distinguishes interpretive theses with no corresponding declaration, and lists axiom dependencies for a subset of the companion.
 
 | Target | Lean module | Main results |
 | --- | --- | --- |
-| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | Finite traces & decidable checks, `distinct_wholes_same_cuts` (`Whole.cuts_do_not_fix_whole`), matched parity readout vs. proper subsets, factored product `∏ (1 + xᵢ)` with exact `2n - 1` binary op count (`factored_product_expansion_and_ops`), existence without fixing realisation |
-| Proof irrelevance (gear train) | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof-irrelevance illustrations (`rfl`), trace-anchored certificate irrelevance, classical case-split and vacuous-layer illustrations, idle-gear padding/stripping invariance on `GearTrain` |
-| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | Trace-only checking vs. `DigestionModel` (`IsEmpty Reader` illustration), non-determination of digestion/understanding by trace, `EpistemicStage` / Table 1 `QuadrantCase` definitions and illustrations, cues/basins and non-trivial silence-cue witness, `Prover` vs. `PedagogicalEngine` interfaces |
-| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | Relative volume `εᵈ → 0`, exact `(1 / ε)ᵈ` covering lower bounds on `[0, 1]ᵈ` and the unit `L^∞`-ball `[-1, 1]ᵈ`, `d ≤ log N / log (1 / ε)`, named `LloydResourceBound` keeping Lloyd (2002) `ops ≤ 10¹²⁰` (`d ≤ 120`, `d ≤ 398`, Eckmann–Ruelle slope `≤ 240`) and `bits ≤ 10⁹⁰` (`d ≤ 90`, `d ≤ 298`, slope `≤ 180`) separate, plus affine log-scaling shift surjectivity |
-| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | Faithful representation of modular addition on `ZMod n` by unit-circle phase characters (`phaseChar_add`), trigonometric circuit (Nanda et al. 2023), character orthogonality, unique resonance maximum at `c = a + b` |
-| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict extension chains, non-membership of strict upper bounds, named `GodelIncompletenessHypothesis` (see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2` for independent external formalisations), proved record-unpredictability (`RecordUnpredictability`, linked to `Unification.Premises.FW`), and placeholder lift-trichotomy named premise (`FreeWillNotBindingPremise`) |
-| The root is time | `Unification.BitFromIt.TimeRoot` | Direct links to `Simultaneity`, `Clocks`, `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous delay-history space `C([-τ, 0], ℝ)` (Izhikevich 2006), `ClockedSystem` vs. named `UnclockedMindPremise` and `TransformerClockedPremise` |
+| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | For `n ≥ 2`, the bundle excludes real matrix multiplication via two linear encoders, pointwise multiplication on `n²` channels and a linear decoder. `InformationVsIdea.distinct_wholes_same_cuts` also proves equal flattening ranks. For `n ≥ 1`, the factored expression for `∏ (1 + xᵢ)` uses `2n - 1` binary operations. |
+| Proof irrelevance | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof irrelevance and invariance of gear-train certification under padding or stripping idle gears. |
+| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | When two readers differ in grade or understanding on the same trace, the trace alone cannot determine that outcome. A two-reader example exhibits both differences. |
+| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | `εᵈ → 0` for `0 ≤ ε < 1`. For `ε > 0`, finite covers of `[0, 1]ᵈ` or `[-1, 1]ᵈ` with sup-metric diameters at most `ε` or `2ε`, respectively, require at least `(1 / ε)ᵈ` cells. If `0 < ε < 1` and `N ≥ (1 / ε)ᵈ`, then `d ≤ log N / log (1 / ε)`. |
+| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | For `n ≠ 0`, `phaseChar_add` sends addition on `ZMod n` to multiplication. The fundamental character `phaseChar n 1` differs from `1` at every `x ≠ 0` (`phaseChar_one_ne_one_of_ne_zero`), and `phaseChar n k 0 = 1` (`phaseChar_zero`). The resonance score peaks uniquely at `c = a + b`. |
+| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict upper bounds lie outside the chain. In the uniform-history thermal model with `1 < card B < (card K)^T`, `thermal_overflow_record_unpredictable` exhibits an instance of `RecordUnpredictability`. Incompleteness and the lift restriction are named premises. |
+| The root is time | `Unification.BitFromIt.TimeRoot` | Continuous delay histories `C([-τ, 0], ℝ)` form an infinite-dimensional space for `τ > 0`. Timing sensitivity and synchronous updates enter as named premises. |
+
+The resource corollaries require the cover-cell or sample count to fit the corresponding `LloydResourceBound` budget. For unit-cube covers at diameters `1/10` and `1/2`, the dimension bounds are `120` and `398` under the `10¹²⁰` operations cap, or `90` and `298` under the `10⁹⁰` bits cap. The respective slope bounds of `240` and `180` require at least two samples, a positive correlation sum at `r₁ > 0` and `r₂ ≥ 10 r₁`.
+
+In `FiniteLifts`, finite stages in `ℓ²` approximate the values of any finite family of continuous linear readouts at any target to any positive tolerance. The absence of a countable algebraic basis applies to infinite-dimensional real Banach spaces, using completeness.
 
 ```sh
 cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
@@ -180,7 +184,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,355 Lean files, 38,549 theorems and lemmas, 811,045 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,116 files / 34,029; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
+1,355 Lean files, 38,549 theorems and lemmas, 810,981 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,116 files / 34,029; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh
