@@ -41,7 +41,7 @@ noncomputable section
 namespace Unification.OscillatorNavierStokes
 
 open Complex MeasureTheory Filter Set intervalIntegral Unification.Triads
-open scoped Topology NNReal Interval
+open scoped Topology NNReal Interval Real
 
 /-! ## Memory operators -/
 
@@ -264,6 +264,214 @@ theorem memory_stability {N : (ι → ℂ) → ι → ℂ} {Lip : ℝ≥0} {R : 
           (Real.exp_pos _).le (by positivity)
     _ = _ := by ring
 
+/-- **Memory solutions converge to the Markov solution.** A family of solutions of memory
+equations, with a common Lipschitz constant on a common ball, a common kernel bound `Γ` and the
+initial value of the Markov solution, converges uniformly on `[0, t]` to the Markov solution when
+the memory defects of the Markov solution tend to `0`. -/
+theorem memory_solutions_tendstoUniformlyOn {α : Type*} {l : Filter α}
+    {N : (ι → ℂ) → ι → ℂ} {Lip : ℝ≥0} {R : ℝ}
+    (hN : LipschitzOnWith Lip N (Metric.closedBall 0 R)) {K : α → ι → ℝ → ℂ} {Γ : ℝ}
+    (hΓ : 0 ≤ Γ) {t : ℝ} (ht : 0 ≤ t) {γ : ι → ℝ} {u : α → ℝ → ι → ℂ} {v : ℝ → ι → ℂ}
+    (hK : ∀ᶠ a in l, ∀ p, Continuous (K a p) ∧ ∫ τ in (0 : ℝ)..t, ‖K a p τ‖ ≤ Γ)
+    (hu : ∀ᶠ a in l, Continuous (u a) ∧
+      (∀ s ∈ Ioo 0 t, HasDerivAt (u a) (N (u a s) - memOp (K a) (u a) s) s) ∧
+      (∀ s ∈ Icc 0 t, ‖u a s‖ ≤ R) ∧ u a 0 = v 0)
+    (hvc : Continuous v) (hv : ∀ s ∈ Ioo 0 t, HasDerivAt v (N (v s) - markovOp γ (v s)) s)
+    (hvR : ∀ s ∈ Icc 0 t, ‖v s‖ ≤ R)
+    (hD : Tendsto (fun a => ∫ r in (0 : ℝ)..t, ‖memOp (K a) v r - markovOp γ (v r)‖) l (𝓝 0)) :
+    TendstoUniformlyOn u v l (Icc 0 t) := by
+  have hD' := hD.const_mul (2 * Real.exp ((2 * (Lip + Γ) + 1) * t))
+  rw [mul_zero] at hD'
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [hK, hu, hD'.eventually (gt_mem_nhds hε)] with a hKa hua hDa s hs
+  rw [dist_eq_norm, norm_sub_rev]
+  exact (memory_stability hN (fun p => (hKa p).1) hΓ ht (fun p => (hKa p).2) hua.1 hvc hua.2.1 hv
+    hua.2.2.1 hvR hua.2.2.2 s hs).trans_lt hDa
+
+theorem norm_markovOp_le {γ : ι → ℝ} {Γ : ℝ} (hγ : ∀ p, 0 ≤ γ p) (hΓ : ∀ p, γ p ≤ Γ)
+    (x : ι → ℂ) : ‖markovOp γ x‖ ≤ Γ * ‖x‖ := by
+  have hΓ0 : ∀ p, 0 ≤ Γ := fun p => (hγ p).trans (hΓ p)
+  by_cases hι : Nonempty ι
+  · obtain ⟨p₀⟩ := hι
+    refine (pi_norm_le_iff_of_nonneg (mul_nonneg (hΓ0 p₀) (norm_nonneg _))).2 fun p => ?_
+    rw [markovOp, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hγ p)]
+    exact mul_le_mul (hΓ p) (norm_le_pi_norm x p) (norm_nonneg _) (hΓ0 p)
+  · have : markovOp γ x = 0 := funext fun p => (hι ⟨p⟩).elim
+    rw [this, norm_zero]
+    have hx : x = 0 := funext fun p => (hι ⟨p⟩).elim
+    simp [hx]
+
 end Abstract
+
+/-! ## The Gaussian band -/
+
+theorem continuous_gaussianKernel (γ : ℝ) {L : ℝ} (hL : 0 < L) :
+    Continuous (continuumKernel (gaussianDensity γ L)) := by
+  rw [funext (gaussian_continuumKernel γ hL)]
+  unfold scaledKernel gaussianProfile
+  fun_prop
+
+theorem integral_gaussianProfile_real (γ : ℝ) :
+    ∫ x in Ioi (0 : ℝ), γ / √π * Real.exp (-x ^ 2 / 4) = γ := by
+  have h := gaussianProfile_integral γ
+  unfold gaussianProfile at h
+  rw [integral_complex_ofReal] at h
+  exact_mod_cast h
+
+theorem integrableOn_gaussianProfile_real (γ : ℝ) :
+    IntegrableOn (fun x : ℝ => γ / √π * Real.exp (-x ^ 2 / 4)) (Ioi 0) := by
+  have h : Integrable fun x : ℝ => Real.exp (-(1 / 4 : ℝ) * x ^ 2) :=
+    integrable_exp_neg_mul_sq (by norm_num)
+  refine ((h.const_mul (γ / √π)).congr (Eventually.of_forall fun x => ?_)).integrableOn
+  simp only
+  congr 2
+  ring
+
+/-- **The Gaussian kernels have `L¹` norm at most `γ` on every `[0, t]`, uniformly in the width.** -/
+theorem integral_norm_gaussianKernel_le {γ : ℝ} (hγ : 0 ≤ γ) {L : ℝ} (hL : 0 < L) {t : ℝ}
+    (ht : 0 ≤ t) : ∫ τ in (0 : ℝ)..t, ‖continuumKernel (gaussianDensity γ L) τ‖ ≤ γ := by
+  set f : ℝ → ℝ := fun x => γ / √π * Real.exp (-x ^ 2 / 4)
+  have hf0 : ∀ x, 0 ≤ f x := fun x => by positivity
+  have hn : ∀ τ, ‖continuumKernel (gaussianDensity γ L) τ‖ = L * f (L * τ) := by
+    intro τ
+    rw [gaussian_continuumKernel γ hL, scaledKernel, gaussianProfile, norm_mul, Complex.norm_real,
+      Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hL, abs_of_nonneg (hf0 _)]
+  rw [intervalIntegral.integral_congr (fun τ _ => hn τ), intervalIntegral.integral_const_mul,
+    intervalIntegral.mul_integral_comp_mul_left,
+    mul_zero, intervalIntegral.integral_of_le (by positivity)]
+  rw [← integral_gaussianProfile_real γ]
+  exact setIntegral_mono_set (integrableOn_gaussianProfile_real γ)
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun x _ => hf0 x))
+    (Eventually.of_forall fun x hx => (Ioc_subset_Ioi_self : Ioc (0 : ℝ) (L * t) ⊆ Ioi 0) hx)
+
+section GaussianFamily
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Gaussian bands of width `L`, one per coordinate, with rates `γ_p`. -/
+def bandKernels (γ : ι → ℝ) (L : ℝ) : ι → ℝ → ℂ :=
+  fun p => continuumKernel (gaussianDensity (γ p) L)
+
+/-- **The memory defect of every continuous path vanishes in the flat-band limit.**
+`∫₀ᵗ ‖memOp K_L v r - γ v(r)‖ dr → 0` as `L → ∞`. -/
+theorem gaussian_defect_tendsto {γ : ι → ℝ} (hγ : ∀ p, 0 ≤ γ p) {v : ℝ → ι → ℂ}
+    (hv : Continuous v) {t : ℝ} (ht : 0 ≤ t) :
+    Tendsto (fun L => ∫ r in (0 : ℝ)..t, ‖memOp (bandKernels γ L) v r - markovOp γ (v r)‖)
+      atTop (𝓝 0) := by
+  obtain ⟨Rv, hRv⟩ := isCompact_Icc.exists_bound_of_continuousOn (hv.continuousOn (s := Icc 0 t))
+  have hRv0 : 0 ≤ Rv := (norm_nonneg _).trans (hRv 0 ⟨le_rfl, ht⟩)
+  set Γ := ∑ p, γ p
+  have hγΓ : ∀ p, γ p ≤ Γ := fun p =>
+    Finset.single_le_sum (fun q _ => hγ q) (Finset.mem_univ p)
+  have hΓ0 : 0 ≤ Γ := Finset.sum_nonneg fun p _ => hγ p
+  have hK : ∀ L, 0 < L → ∀ p, Continuous (bandKernels γ L p) :=
+    fun L hL p => continuous_gaussianKernel _ hL
+  have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence (μ := volume)
+    (a := 0) (b := t) (l := atTop) (f := fun _ => (0 : ℝ))
+    (F := fun L r => ‖memOp (bandKernels γ L) v r - markovOp γ (v r)‖)
+    (fun _ => Γ * Rv + Γ * Rv) ?_ ?_ intervalIntegrable_const ?_
+  · simpa using h
+  · filter_upwards [eventually_gt_atTop 0] with L hL
+    exact ((continuous_memOp (hK L hL) hv).sub ((continuous_markovOp γ).comp hv)).norm
+      |>.aestronglyMeasurable
+  · filter_upwards [eventually_gt_atTop 0] with L hL
+    refine Eventually.of_forall fun r hr => ?_
+    rw [uIoc_of_le ht] at hr
+    rw [norm_norm]
+    refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+    · exact norm_memOp_le (hK L hL) hv hΓ0 hr.1.le hRv0
+        (fun p => (integral_norm_gaussianKernel_le (hγ p) hL hr.1.le).trans (hγΓ p))
+        fun q hq => hRv q ⟨hq.1, hq.2.trans hr.2⟩
+    · exact (norm_markovOp_le hγ hγΓ _).trans
+        (mul_le_mul_of_nonneg_left (hRv r ⟨hr.1.le, hr.2⟩) hΓ0)
+  · refine Eventually.of_forall fun r hr => ?_
+    rw [uIoc_of_le ht] at hr
+    have hlim : Tendsto (fun L => memOp (bandKernels γ L) v r) atTop (𝓝 (markovOp γ (v r))) :=
+      tendsto_pi_nhds.2 fun p => gaussian_markov_limit (γ p) ((continuous_apply p).comp hv) hr.1
+    simpa using (hlim.sub_const (markovOp γ (v r))).norm
+
+end GaussianFamily
+
+/-! ## Galerkin Navier–Stokes -/
+
+variable {T : Truncation}
+
+/-- The rates `γ_(k,a) = ν |k|²` on resolved coordinates. -/
+def viscousRates (ν : ℝ) : Coord T → ℝ := fun p => viscousRate ν p.1
+
+theorem memOp_bandKernels (ν L : ℝ) (u : ℝ → Coord T → ℂ) (s : ℝ) (p : Coord T) :
+    memOp (bandKernels (viscousRates ν) L) u s p = bandMemory ν L u p s := rfl
+
+/-- Solutions, for every width `L > 0`, of the resolved memory law with an empty bath and Gaussian
+bands of coupling density `ν |k|²`, `dû/ds = navierQuad(û, û) - ∫₀ˢ K_L(s-r) û(r) dr` on `(0, t)`,
+with initial value `x₀` and a bound `R` uniform in `L`. A hypothesis: existence and the a priori
+bound are not proved here. -/
+structure MemoryShadowSolutions (ν t R : ℝ) (u : ℝ → ℝ → Coord T → ℂ) (x₀ : Coord T → ℂ) :
+    Prop where
+  /-- Each solution is continuous. -/
+  continuous : ∀ L, 0 < L → Continuous (u L)
+  /-- The resolved memory law on `(0, t)`. -/
+  solves : ∀ L, 0 < L → ∀ s ∈ Ioo 0 t, HasDerivAt (u L)
+    (fun p => navierQuad T (toField T (u L s)) (toField T (u L s)) p.1 p.2 -
+      bandMemory ν L (u L) p s) s
+  /-- The a priori bound, uniform in `L`. -/
+  bounded : ∀ L, 0 < L → ∀ s ∈ Icc 0 t, ‖u L s‖ ≤ R
+  /-- The common initial value. -/
+  initial : ∀ L, 0 < L → u L 0 = x₀
+
+/-- A solution of Galerkin Navier–Stokes `dû/ds = navierQuad(û, û) - ν |k|² û` on `(0, t)`,
+continuous, with initial value `x₀`. A hypothesis: existence is not proved here. -/
+structure GalerkinNSSolution (ν t : ℝ) (v : ℝ → Coord T → ℂ) (x₀ : Coord T → ℂ) : Prop where
+  /-- The solution is continuous. -/
+  continuous : Continuous v
+  /-- Galerkin Navier–Stokes on `(0, t)`. -/
+  solves : ∀ s ∈ Ioo 0 t, HasDerivAt v
+    (fun p => (navierQuad T (toField T (v s)) (toField T (v s)) p.1 +
+      viscousTerm T ν (toField T (v s)) p.1) p.2) s
+  /-- The initial value. -/
+  initial : v 0 = x₀
+
+theorem GalerkinNSSolution.markov {ν t : ℝ} {v : ℝ → Coord T → ℂ} {x₀ : Coord T → ℂ}
+    (hv : GalerkinNSSolution ν t v x₀) :
+    ∀ s ∈ Ioo 0 t, HasDerivAt v (galerkinF T (v s) - markovOp (viscousRates ν) (v s)) s := by
+  intro s hs
+  refine (hv.solves s hs).congr_deriv (funext fun p => ?_)
+  simp only [Pi.add_apply, viscousTerm_apply, Pi.sub_apply, galerkinF, markovOp, viscousRates,
+    ofField, sub_eq_add_neg]
+  rfl
+
+/-- **Solutions of the resolved memory law converge to Galerkin Navier–Stokes.** For `ν ≥ 0` and
+`t ≥ 0`, solutions of the resolved memory law with Gaussian bands of coupling density `ν |k|²`
+(`MemoryShadowSolutions`) converge uniformly on `[0, t]`, as the bands become flat (`L → ∞`), to
+the solution of Galerkin Navier–Stokes with the same initial value (`GalerkinNSSolution`). -/
+theorem memory_shadow_tendsto_navier_stokes {ν t R : ℝ} (hν : 0 ≤ ν) (ht : 0 ≤ t)
+    {u : ℝ → ℝ → Coord T → ℂ} {v : ℝ → Coord T → ℂ} {x₀ : Coord T → ℂ}
+    (hu : MemoryShadowSolutions ν t R u x₀) (hv : GalerkinNSSolution ν t v x₀) :
+    TendstoUniformlyOn u v atTop (Icc 0 t) := by
+  obtain ⟨Rv, hRv⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hv.continuous.continuousOn (s := Icc 0 t))
+  obtain ⟨Lip, hLip⟩ := galerkinF_lipschitzOnWith (T := T) (max R Rv)
+  have hγ : ∀ p : Coord T, 0 ≤ viscousRates ν p := fun p => viscousRate_nonneg hν p.1
+  set Γ := ∑ p, viscousRates (T := T) ν p
+  have hγΓ : ∀ p, viscousRates ν p ≤ Γ := fun p =>
+    Finset.single_le_sum (fun q _ => hγ q) (Finset.mem_univ p)
+  have hΓ0 : 0 ≤ Γ := Finset.sum_nonneg fun p _ => hγ p
+  refine memory_solutions_tendstoUniformlyOn hLip hΓ0 ht (K := bandKernels (viscousRates ν))
+    ?_ ?_ hv.continuous hv.markov (fun s hs => (hRv s hs).trans (le_max_right _ _))
+    (gaussian_defect_tendsto hγ hv.continuous ht)
+  · filter_upwards [eventually_gt_atTop 0] with L hL p
+    exact ⟨continuous_gaussianKernel _ hL,
+      (integral_norm_gaussianKernel_le (hγ p) hL ht).trans (hγΓ p)⟩
+  · filter_upwards [eventually_gt_atTop 0] with L hL
+    refine ⟨hu.continuous L hL, fun s hs => hu.solves L hL s hs,
+      fun s hs => (hu.bounded L hL s hs).trans (le_max_left _ _), ?_⟩
+    rw [hu.initial L hL, hv.initial]
+
+#print axioms memory_stability
+#print axioms memory_solutions_tendstoUniformlyOn
+#print axioms integral_norm_gaussianKernel_le
+#print axioms gaussian_defect_tendsto
+#print axioms memory_shadow_tendsto_navier_stokes
 
 end Unification.OscillatorNavierStokes
