@@ -438,6 +438,387 @@ theorem tick_least {J : ℕ} (hJ : J ≤ N) {R β : Type*} [Fintype R] [Decidabl
   rw [(tick_mergeFree N μ₀ bath hJ).2]
   exact le_trans (mul_nonneg bath'.kT_pos.le (Hr.mergedInfo_nonneg p q)) (Hr.heat_ge_merged p q)
 
+/-! ### `labels_are_lost` for the tick record -/
+
+/-- **THEOREM** (`labels_are_lost` on one pencil, exactly). The tick record run for `J` arrivals
+absorbs `ln 2 ×` the pencil's lost bits exactly when the pencil loses `J` whole ticks. -/
+theorem arrival_labels_are_lost_iff (L : LostRegistrars H ι) (k : Fin d → ℝ) (J : ℕ) :
+    (tickRecord N μ₀ bath).condInfo 0 J = Real.log 2 * L.bits k ↔ L.bits k = J := by
+  rw [tick_condInfo]
+  have hl := (Real.log_pos one_lt_two).ne'
+  constructor
+  · intro h; apply mul_left_cancel₀ hl; linarith
+  · intro h; rw [h]; ring
+
+/-- **THEOREM** (the nearest true statement for a real count). Run for the pencil's arrivals, the
+tick record absorbs `ln 2 ×` the pencil's lost bits to within less than one bit. -/
+theorem arrival_labels_within_one_bit (L : LostRegistrars H ι) (k : Fin d → ℝ) :
+    |(tickRecord N μ₀ bath).condInfo 0 (L.arrivals k) - Real.log 2 * L.bits k| < Real.log 2 := by
+  rw [tick_condInfo]
+  have h := L.arrivals_sub_lt k
+  have hl := Real.log_pos one_lt_two
+  rw [show (L.arrivals k : ℝ) * Real.log 2 - Real.log 2 * L.bits k =
+      Real.log 2 * -(L.bits k - L.arrivals k) by ring, abs_mul, abs_neg, abs_of_pos hl]
+  exact mul_lt_of_lt_one_right hl h
+
+/-! ### Quadratic along null rays -/
+
+/-- **THEOREM**. A function that is quadratic along every null ray and bounded along every null
+ray vanishes on the null cone. -/
+theorem quadratic_bounded_vanish (f : (Fin d → ℝ) → ℝ)
+    (hf : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → f (t • k) = t ^ 2 * f k)
+    (hB : ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |f (t • k)| ≤ B) :
+    ∀ k, IsNull k → f k = 0 := by
+  intro k hk
+  obtain ⟨B, hB⟩ := hB k hk
+  by_contra h
+  have hpos : 0 < |f k| := abs_pos.2 h
+  set t : ℝ := (|B| + 1) / |f k| + 1 with ht_def
+  have hq : 0 ≤ (|B| + 1) / |f k| := by positivity
+  have ht1 : 1 ≤ t := by linarith
+  have ht0 : t ≠ 0 := by linarith
+  have hb := hB t ht0
+  rw [hf k hk t ht0, abs_mul, abs_of_nonneg (sq_nonneg t)] at hb
+  have h2 : |B| + 1 ≤ t * |f k| := by
+    have : (|B| + 1) / |f k| * |f k| = |B| + 1 := div_mul_cancel₀ _ hpos.ne'
+    nlinarith
+  have htt : t ≤ t ^ 2 := by nlinarith
+  have h3 : t * |f k| ≤ t ^ 2 * |f k| := mul_le_mul_of_nonneg_right htt hpos.le
+  linarith [le_abs_self B]
+
+/-- **THEOREM**. A function that is quadratic along every null ray and takes whole values on the
+null cone vanishes there. -/
+theorem quadratic_int_vanish (H : HorizonGeometry d) (f : (Fin d → ℝ) → ℝ)
+    (hf : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → f (t • k) = t ^ 2 * f k)
+    (hint : ∀ k, IsNull k → ∃ n : ℤ, f k = n) : ∀ k, IsNull k → f k = 0 := by
+  intro k hk
+  by_contra h
+  have hpos : 0 < |f k| := abs_pos.2 h
+  have hs : 0 < 1 / (2 * |f k|) := by positivity
+  set t : ℝ := Real.sqrt (1 / (2 * |f k|))
+  have ht0 : t ≠ 0 := (Real.sqrt_pos.2 hs).ne'
+  have ht2 : t ^ 2 = 1 / (2 * |f k|) := Real.sq_sqrt hs.le
+  obtain ⟨n, hn⟩ := hint (t • k) (deltaA_smul H hk ht0).1
+  rw [hf k hk t ht0, ht2] at hn
+  have hsign : f k / |f k| = 1 ∨ f k / |f k| = -1 := by
+    rcases lt_or_gt_of_ne h with hneg | hp
+    · right; rw [abs_of_neg hneg, div_neg, div_self hneg.ne]
+    · left; rw [abs_of_pos hp, div_self hp.ne']
+  have h2n : (2 * n : ℝ) = f k / |f k| := by
+    rw [← hn]; field_simp
+  rcases hsign with h1 | h1
+  · have : (2 * n : ℤ) = 1 := by exact_mod_cast h2n.trans h1
+    omega
+  · have : (2 * n : ℤ) = -1 := by exact_mod_cast h2n.trans h1
+    omega
+
+/-- **THEOREM**. The cross-section's gain is quadratic along null rays. -/
+theorem CrossSection.gained_smul (C : CrossSection H) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ}
+    (ht : t ≠ 0) : C.gained (t • k) = t ^ 2 * C.gained k := by
+  obtain ⟨htk, hδ⟩ := deltaA_smul H hk ht
+  rw [C.gained_eq htk, C.gained_eq hk, hδ]; ring
+
+/-! ### Cells are registrars -/
+
+/-- **NAMED HYPOTHESIS** (cells are registrars). On every null generator the registrars the
+cross-section gains, `C.gained k = σ δA(k)`, are the `cells k` cells the pencil's record fills, to
+within less than one registrar. Physically: the cross-section gains a registrar exactly when a
+blank cell of the horizon's record is filled; `σ δA` is that whole count read as a real number. -/
+def CellsAreRegistrars (C : CrossSection H) (cells : (Fin d → ℝ) → ℕ) : Prop :=
+  ∀ k, IsNull k → |C.gained k - cells k| < 1
+
+/-- **NAMED HYPOTHESIS** (cells are registrars, exactly): the gain is the whole number of filled
+cells on every null generator. Excluded on the cone where the area changes (`cellsExact_vanish`). -/
+def CellsAreRegistrarsExact (C : CrossSection H) (cells : (Fin d → ℝ) → ℕ) : Prop :=
+  ∀ k, IsNull k → C.gained k = cells k
+
+/-- **THEOREM** (obstruction: exact whole cells on the cone). If the cross-section gains a whole
+number of registrars on every null generator, its area change is zero on every null generator. -/
+theorem cellsExact_vanish (C : CrossSection H) {cells : (Fin d → ℝ) → ℕ}
+    (hc : CellsAreRegistrarsExact C cells) : ∀ k, IsNull k → H.deltaA k = 0 ∧ C.gained k = 0 := by
+  have h0 := quadratic_int_vanish H C.gained (fun k hk t ht => C.gained_smul hk ht)
+    (fun k hk => ⟨cells k, by rw [hc k hk]; simp⟩)
+  intro k hk
+  have h := h0 k hk
+  rw [C.gained_eq hk] at h
+  exact ⟨(mul_eq_zero.1 h).resolve_left C.σ_pos.ne', h0 k hk⟩
+
+/-- **THEOREM** (obstruction: exact `labels_are_lost` for tick records on the cone). With reversible
+emitters and the flux identification, if on every null pencil the tick record absorbs exactly
+`ln 2 ×` the lost bits (so the bits are whole, `arrival_labels_are_lost_iff`), no null pencil loses
+a bit. -/
+theorem tick_labels_vanish (L : LostRegistrars H ι) (hR : L.Reversible) (Nc J : (Fin d → ℝ) → ℕ)
+    (hlab : ∀ k, IsNull k → (tickRecord (Nc k) μ₀ bath).condInfo 0 (J k) = Real.log 2 * L.bits k) :
+    ∀ k, IsNull k → L.bits k = 0 :=
+  quadratic_int_vanish H L.bits (fun k hk t ht => L.bits_smul hR hk ht)
+    (fun k hk => by
+      have h := (arrival_labels_are_lost_iff (Nc k) μ₀ bath L k (J k)).1 (hlab k hk)
+      exact ⟨J k, by rw [h]; simp⟩)
+
+/-- **THEOREM** (the count balance, generic). Let `b` and `g` be quadratic along null rays and
+within less than one of whole counts `J` and `c` on the null cone. Then `b = g` on the null cone
+exactly when the mismatch `J − c` is bounded along every null ray. -/
+theorem count_balance_iff (H : HorizonGeometry d) (b g : (Fin d → ℝ) → ℝ) (J c : (Fin d → ℝ) → ℕ)
+    (hb : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → b (t • k) = t ^ 2 * b k)
+    (hg : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → g (t • k) = t ^ 2 * g k)
+    (hJ : ∀ k, IsNull k → |b k - J k| < 1) (hc : ∀ k, IsNull k → |g k - c k| < 1) :
+    (∀ k, IsNull k → b k = g k) ↔
+      ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(J (t • k) : ℝ) - c (t • k)| ≤ B := by
+  have near : ∀ k, IsNull k → |(b k - g k) - ((J k : ℝ) - c k)| < 2 := by
+    intro k hk
+    have h1 := hJ k hk
+    have h2 := hc k hk
+    rw [abs_lt] at h1 h2 ⊢; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  constructor
+  · intro hB k hk
+    refine ⟨2, fun t ht => ?_⟩
+    have htk := (deltaA_smul H hk ht).1
+    have h := near _ htk
+    rw [hB _ htk, sub_self, zero_sub, abs_neg] at h
+    exact h.le
+  · intro hm k hk
+    have h0 := quadratic_bounded_vanish (fun k => b k - g k)
+      (fun k hk t ht => by
+        show b (t • k) - g (t • k) = t ^ 2 * (b k - g k)
+        rw [hb k hk t ht, hg k hk t ht]; ring)
+      (fun k hk => by
+        obtain ⟨B, hB⟩ := hm k hk
+        refine ⟨B + 2, fun t ht => ?_⟩
+        have h := near _ (deltaA_smul H hk ht).1
+        have h' := hB t ht
+        have h'' := abs_sub_abs_le_abs_sub (b (t • k) - g (t • k)) ((J (t • k) : ℝ) - c (t • k))
+        show |b (t • k) - g (t • k)| ≤ B + 2
+        linarith) k hk
+    exact sub_eq_zero.1 h0
+
+/-- **THEOREM** (the balance from cells and arrivals). With reversible emitters, the flux
+identification and `CellsAreRegistrars C c`: the balance holds exactly when, along every null ray,
+the arrivals and the counted cells differ by a bounded number. -/
+theorem balance_iff_bounded_mismatch (L : LostRegistrars H ι) (hR : L.Reversible)
+    (C : CrossSection H) (c : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C c) :
+    RegistrationBalance L C ↔
+      ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(L.arrivals (t • k) : ℝ) - c (t • k)| ≤ B :=
+  count_balance_iff H L.bits C.gained L.arrivals c (fun _k hk _t ht => L.bits_smul hR hk ht)
+    (fun _k hk _t ht => C.gained_smul hk ht) (fun k _ => L.arrivals_sub_lt k) hc
+
+/-- **THEOREM** (ℓ = 1 from cells = registrars). With reversible emitters and the flux
+identification, if the cross-section gains, to within one registrar, one registrar per arrival
+(`CellsAreRegistrars C L.arrivals`), the balance holds exactly on every null generator. -/
+theorem balance_of_cells (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    (hc : CellsAreRegistrars C L.arrivals) : RegistrationBalance L C :=
+  (balance_iff_bounded_mismatch L hR C L.arrivals hc).2 fun _ _ => ⟨0, fun _ _ => by simp⟩
+
+/-- **THEOREM** (ℓ = 1). Under the hypotheses of `balance_of_cells`, on every null pencil whose
+cross-section gains `W > 0` registrars while `W ℓ` bits are lost, `ℓ = 1`. -/
+theorem ell_eq_one_of_cells (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    (hc : CellsAreRegistrars C L.arrivals) {k : Fin d → ℝ} (hk : IsNull k) {W ℓ : ℝ}
+    (hW : 0 < W) (hg : C.gained k = W) (hb : L.bits k = W * ℓ) : ℓ = 1 :=
+  (HorizonCut.balance_iff_one_tick hW hg hb).1 (balance_of_cells L hR C hc k hk)
+
+/-- **THEOREM** (where the balance fails, the mismatch grows as the pencil). Under
+`CellsAreRegistrars C c`, on a null `k` the mismatch on `t k` exceeds `t² |bits − gained|(k) − 2`. -/
+theorem mismatch_grows (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    (c : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C c) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ}
+    (ht : t ≠ 0) :
+    t ^ 2 * |L.bits k - C.gained k| - 2 < |(L.arrivals (t • k) : ℝ) - c (t • k)| := by
+  have htk := (deltaA_smul H hk ht).1
+  have h1 := L.arrivals_sub_lt (t • k)
+  have h2 := hc _ htk
+  have hd : L.bits (t • k) - C.gained (t • k) = t ^ 2 * (L.bits k - C.gained k) := by
+    rw [L.bits_smul hR hk ht, C.gained_smul hk ht]; ring
+  have habs : |L.bits (t • k) - C.gained (t • k)| = t ^ 2 * |L.bits k - C.gained k| := by
+    rw [hd, abs_mul, abs_of_nonneg (sq_nonneg t)]
+  have h3 := abs_sub_abs_le_abs_sub (L.bits (t • k) - C.gained (t • k))
+    ((L.arrivals (t • k) : ℝ) - c (t • k))
+  have h4 : |(L.bits (t • k) - C.gained (t • k)) - ((L.arrivals (t • k) : ℝ) - c (t • k))| < 2 := by
+    rw [abs_lt] at h1 h2 ⊢; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+  linarith
+
+/-! ### What fails without the identification: drops and spare cells -/
+
+/-- **THEOREM** (a full record drops arrivals). Let the pencil's record have `N k` cells, so it
+fills `min(J, N)` (`tick_filled`), and let the cross-section gain those filled cells
+(`CellsAreRegistrars C (min J N)`). The balance holds exactly when the number of dropped arrivals
+`J − min(J, N)` is bounded along every null ray. -/
+theorem balance_iff_drops_bounded (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    (Nc : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C fun k => min (L.arrivals k) (Nc k)) :
+    RegistrationBalance L C ↔ ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
+      ((L.arrivals (t • k) - min (L.arrivals (t • k)) (Nc (t • k)) : ℕ) : ℝ) ≤ B := by
+  rw [balance_iff_bounded_mismatch L hR C _ hc]
+  have key : ∀ k', |(L.arrivals k' : ℝ) - ((min (L.arrivals k') (Nc k') : ℕ) : ℝ)| =
+      ((L.arrivals k' - min (L.arrivals k') (Nc k') : ℕ) : ℝ) := by
+    intro k'
+    rw [Nat.cast_sub (min_le_left _ _), abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast min_le_left _ _))]
+  simp only [key]
+
+/-- **THEOREM** (dropping is paid). Under the hypotheses of `balance_iff_drops_bounded`, with every
+pencil's record the tick record at one bath: the balance holds exactly when the heat the records
+export is bounded along every null ray. Where it fails, by `mismatch_grows` the heat grows as `t²`. -/
+theorem balance_iff_heat_bounded (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    (Nc : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C fun k => min (L.arrivals k) (Nc k)) :
+    RegistrationBalance L C ↔ ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
+      (tickRecord (Nc (t • k)) μ₀ bath).heat 0 (L.arrivals (t • k)) ≤ B := by
+  rw [balance_iff_drops_bounded L hR C Nc hc]
+  have hK : 0 < bath.kT * Real.log 2 := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
+  have hh : ∀ k', (tickRecord (Nc k') μ₀ bath).heat 0 (L.arrivals k') =
+      bath.kT * Real.log 2 * ((L.arrivals k' - min (L.arrivals k') (Nc k') : ℕ) : ℝ) := by
+    intro k'; rw [tick_heat]; ring
+  simp only [hh]
+  constructor
+  · intro h k hk
+    obtain ⟨B, hB⟩ := h k hk
+    exact ⟨bath.kT * Real.log 2 * B, fun t ht => mul_le_mul_of_nonneg_left (hB t ht) hK.le⟩
+  · intro h k hk
+    obtain ⟨B, hB⟩ := h k hk
+    refine ⟨B / (bath.kT * Real.log 2), fun t ht => ?_⟩
+    rw [le_div_iff₀ hK]
+    linarith [hB t ht]
+
+/-- **THEOREM** (spare cells counted as registrars). Let the pencil's record have `N k ≥ J` cells and
+let the cross-section gain all of them, filled or blank (`CellsAreRegistrars C N`). The balance
+holds exactly when the number of spare blank cells `N − J` is bounded along every null ray. -/
+theorem balance_iff_spare_bounded (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    (Nc : (Fin d → ℝ) → ℕ) (hroom : ∀ k, L.arrivals k ≤ Nc k) (hc : CellsAreRegistrars C Nc) :
+    RegistrationBalance L C ↔ ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
+      ((Nc (t • k) - L.arrivals (t • k) : ℕ) : ℝ) ≤ B := by
+  rw [balance_iff_bounded_mismatch L hR C _ hc]
+  have key : ∀ k', |(L.arrivals k' : ℝ) - (Nc k' : ℝ)| = ((Nc k' - L.arrivals k' : ℕ) : ℝ) := by
+    intro k'
+    rw [Nat.cast_sub (hroom k'), abs_sub_comm,
+      abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hroom k'))]
+  simp only [key]
+
+/-- **THEOREM** (one pencil, cells = registrars exactly). On a null pencil whose lost count is the
+whole number `J` of its arrivals, with a record of `N ≥ J` cells whose filled cells the
+cross-section gains exactly: the record absorbs exactly `ln 2 ×` the lost bits
+(`labels_are_lost`), merges nothing, exports no heat, and the balance holds with `ℓ = 1`. -/
+theorem one_pencil_balance (L : LostRegistrars H ι) (C : CrossSection H) {k : Fin d → ℝ}
+    (hwhole : L.bits k = L.arrivals k) (hroom : L.arrivals k ≤ N)
+    (hcells : C.gained k = (min (L.arrivals k) N : ℕ)) :
+    (tickRecord N μ₀ bath).condInfo 0 (L.arrivals k) = Real.log 2 * L.bits k ∧
+      (tickRecord N μ₀ bath).MergeFree 0 (L.arrivals k) ∧
+      (tickRecord N μ₀ bath).heat 0 (L.arrivals k) = 0 ∧
+      L.bits k = C.gained k ∧
+      ∀ W ℓ : ℝ, 0 < W → C.gained k = W → L.bits k = W * ℓ → ℓ = 1 := by
+  have hb : L.bits k = C.gained k := by rw [hcells, min_eq_left hroom, hwhole]
+  exact ⟨(arrival_labels_are_lost_iff N μ₀ bath L k _).2 hwhole,
+    (tick_mergeFree N μ₀ bath hroom).1, (tick_mergeFree N μ₀ bath hroom).2, hb,
+    fun W ℓ hW hg hbW => (HorizonCut.balance_iff_one_tick hW hg hbW).1 hb⟩
+
+/-- **THEOREM** (one pencil, spare cells counted as gained: `ℓ < 1`). A pencil losing the whole
+number `J` of its arrivals, a record of `N > J` cells, and a cross-section gaining all `N` cells,
+filled or not, with the record full against the cross-section at the start: the balance fails,
+the bits are `ℓ ×` the gain with `ℓ = J/N < 1`, the record exports no heat, and against the
+cross-section's capacity `ln 2 ×` the registrars held it ends `(N − J) ln 2` short. -/
+theorem spare_cells (L : LostRegistrars H ι) (C : CrossSection H) {k : Fin d → ℝ}
+    (hwhole : L.bits k = L.arrivals k) (hlt : L.arrivals k < N) (hgain : C.gained k = N)
+    (hstart : shannonEntropy μ₀ = Real.log 2 * C.held k (C.start k)) :
+    L.bits k ≠ C.gained k ∧ L.bits k = C.gained k * ((L.arrivals k : ℝ) / N) ∧
+      (L.arrivals k : ℝ) / N < 1 ∧ (tickRecord N μ₀ bath).heat 0 (L.arrivals k) = 0 ∧
+      Real.log 2 * C.held k (C.stop k) -
+          shannonEntropy ((tickRecord N μ₀ bath).record (L.arrivals k)) =
+        ((N : ℝ) - L.arrivals k) * Real.log 2 := by
+  have hN : (0 : ℝ) < N := by exact_mod_cast (lt_of_le_of_lt (Nat.zero_le _) hlt)
+  have hlt' : (L.arrivals k : ℝ) < N := by exact_mod_cast hlt
+  refine ⟨?_, ?_, ?_, (tick_mergeFree N μ₀ bath hlt.le).2, ?_⟩
+  · rw [hwhole, hgain]; exact hlt'.ne
+  · rw [hwhole, hgain]; field_simp
+  · rw [div_lt_one hN]; exact hlt'
+  · have hs := tick_saturated N μ₀ bath (L.arrivals k)
+    unfold HorizonRecord.Saturated at hs
+    rw [hs]
+    change Real.log 2 * C.held k (C.stop k) - ownCap N μ₀ (L.arrivals k) = _
+    unfold ownCap
+    rw [min_eq_left hlt.le, hstart]
+    have : C.held k (C.stop k) - C.held k (C.start k) = N := hgain
+    linear_combination Real.log 2 * this
+
+/-- **THEOREM** (one pencil, a full record drops arrivals: `ℓ > 1`). A pencil losing the whole
+number `J` of its arrivals, a record of `N < J` cells, all filled, gained by the cross-section:
+the balance fails; the record merges `(J − N) ln 2`, one bit per dropped arrival; with reversible
+emitters, the flux identification and the record's bath at `T_U`, its heat is exactly the
+fraction `(J − N)/J` of the flux, `heat · J = (J − N) δQ`; it is full at the end. -/
+theorem dropped_arrivals (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
+    {k : Fin d → ℝ} (hk : IsNull k) (hwhole : L.bits k = L.arrivals k) (hlt : N < L.arrivals k)
+    (hgain : C.gained k = N) (hT : bath.kT = H.TU) :
+    L.bits k ≠ C.gained k ∧
+      (tickRecord N μ₀ bath).mergedInfo 0 (L.arrivals k) = ((L.arrivals k : ℝ) - N) * Real.log 2 ∧
+      0 < (tickRecord N μ₀ bath).mergedInfo 0 (L.arrivals k) ∧
+      (tickRecord N μ₀ bath).heat 0 (L.arrivals k) * L.arrivals k =
+        ((L.arrivals k : ℝ) - N) * H.deltaQ k ∧
+      (tickRecord N μ₀ bath).Saturated (L.arrivals k) := by
+  have hlt' : (N : ℝ) < L.arrivals k := by exact_mod_cast hlt
+  have hm : (tickRecord N μ₀ bath).mergedInfo 0 (L.arrivals k) =
+      ((L.arrivals k : ℝ) - N) * Real.log 2 := by
+    rw [tick_mergedInfo, min_eq_right hlt.le, Nat.cast_sub hlt.le]
+  have hl := Real.log_pos one_lt_two
+  refine ⟨?_, hm, ?_, ?_, tick_saturated N μ₀ bath _⟩
+  · rw [hwhole, hgain]; exact hlt'.ne'
+  · rw [hm]; exact mul_pos (by linarith) hl
+  · rw [tick_heat, min_eq_right hlt.le, Nat.cast_sub hlt.le, hT, L.heat_law hR k hk, hwhole]
+    ring
+
+/-! ### Capacity and saturation against the cross-section -/
+
+/-- **THEOREM** (the deficit against the cross-section's capacity). With the record full at the
+start against the cross-section (`H(μ₀) = ln 2 × registrars held`), after `J` arrivals it is short
+of `ln 2 ×` the registrars held at the end by `ln 2 (gained − min(J, N))`. -/
+theorem tick_real_deficit (C : CrossSection H) (k : Fin d → ℝ) (J : ℕ)
+    (hstart : shannonEntropy μ₀ = Real.log 2 * C.held k (C.start k)) :
+    Real.log 2 * C.held k (C.stop k) - shannonEntropy ((tickRecord N μ₀ bath).record J) =
+      Real.log 2 * (C.gained k - (min J N : ℕ)) := by
+  have hs := tick_saturated N μ₀ bath J
+  unfold HorizonRecord.Saturated at hs
+  rw [hs]
+  change Real.log 2 * C.held k (C.stop k) - ownCap N μ₀ J = _
+  unfold ownCap CrossSection.gained
+  rw [hstart]; ring
+
+/-- **THEOREM** (saturation against the cross-section is whole cells). Under the hypothesis of
+`tick_real_deficit`, the record is full against the cross-section's capacity at the end exactly when
+the cross-section gains exactly its filled cells. -/
+theorem tick_real_saturated_iff (C : CrossSection H) (k : Fin d → ℝ) (J : ℕ)
+    (hstart : shannonEntropy μ₀ = Real.log 2 * C.held k (C.start k)) :
+    shannonEntropy ((tickRecord N μ₀ bath).record J) = Real.log 2 * C.held k (C.stop k) ↔
+      C.gained k = (min J N : ℕ) := by
+  have h := tick_real_deficit N μ₀ bath C k J hstart
+  have hl := (Real.log_pos one_lt_two).ne'
+  constructor
+  · intro he
+    rw [he, sub_self] at h
+    have := (mul_eq_zero.1 h.symm).resolve_left hl
+    linarith
+  · intro he
+    rw [he, sub_self, mul_zero] at h
+    linarith
+
+/-- **THEOREM** (obstruction: saturation against the cross-section on the cone). If on every null
+pencil the tick record (full against the cross-section at the start) is full against it at the
+end, the area change is zero on every null generator. This is `deltaA_eq_zero_of_finite` for the
+first-blank record: its own capacity is `ln` of a state count (`ownCap_eq_log`). -/
+theorem tick_real_saturation_vanish (C : CrossSection H) (Nc J : (Fin d → ℝ) → ℕ)
+    (hstart : ∀ k, IsNull k → shannonEntropy μ₀ = Real.log 2 * C.held k (C.start k))
+    (hsat : ∀ k, IsNull k → shannonEntropy ((tickRecord (Nc k) μ₀ bath).record (J k)) =
+      Real.log 2 * C.held k (C.stop k)) :
+    ∀ k, IsNull k → H.deltaA k = 0 :=
+  fun k hk => (cellsExact_vanish C (cells := fun k => min (J k) (Nc k)) fun k hk =>
+    (tick_real_saturated_iff (Nc k) μ₀ bath C k (J k) (hstart k hk)).1 (hsat k hk)) k hk |>.1
+
+/-- **THEOREM** (the nearest statement: saturated to within one bit). If the cross-section gains its
+filled cells to within one registrar, from above (`min(J, N) ≤ gained < min(J, N) + 1`), the
+record full against it at the start ends short of it by at least zero and less than one bit. -/
+theorem tick_real_deficit_lt (C : CrossSection H) (k : Fin d → ℝ) (J : ℕ)
+    (hstart : shannonEntropy μ₀ = Real.log 2 * C.held k (C.start k))
+    (hlo : ((min J N : ℕ) : ℝ) ≤ C.gained k) (hhi : C.gained k < (min J N : ℕ) + 1) :
+    0 ≤ Real.log 2 * C.held k (C.stop k) - shannonEntropy ((tickRecord N μ₀ bath).record J) ∧
+      Real.log 2 * C.held k (C.stop k) - shannonEntropy ((tickRecord N μ₀ bath).record J) <
+        Real.log 2 := by
+  rw [tick_real_deficit N μ₀ bath C k J hstart]
+  have hl := Real.log_pos one_lt_two
+  constructor
+  · exact mul_nonneg hl.le (by linarith)
+  · nlinarith
+
 end
 
 end Unification.RegistrationCore.HorizonPencil
