@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the comparison of clock cost and merging cost for a job and for a horizon (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, where each has passed the full build and axiom audit. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2290,8 +2290,8 @@ arrivals apart and in order with no count of its own: it never ticks, so
 it needs no clock, until it is full. So for a job written at one step
 the least-cost record is the merging one, and at a horizon it is the one
 that merges nothing, with the coupling of the field equation unchanged.
-<strong>[Proved, in review]</strong> The difference rests on how things
-are presented: a job’s histories at one step, a horizon’s arrivals in
+<strong>[Proved, merged]</strong> The difference rests on how things are
+presented: a job’s histories at one step, a horizon’s arrivals in
 sequence. The models are built that way and nothing derives it; if a
 job’s histories were presented in sequence, the same cut would keep them
 apart at no cost, and the nine-fourths record would need a reason other
@@ -3138,6 +3138,17 @@ chart. For the metric
 an equilibrium family of null rays exists at every point and null
 direction, and the area change along it is the stated multiple of the
 curvature; the metric model with that area change.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.HorizonClock</code></td>
+<td style="text-align: left;"><code>Unification.HorizonClock.job_merging_lt_separated</code>,
+<code>Unification.HorizonClock.arrival_count_zero</code>,
+<code>Unification.HorizonClock.horizon_clock_outcome</code></td>
+<td style="text-align: left;">For a job written at one step, every
+merging record costs less than a separated record’s clock. A cut that
+writes each arrival into its next blank cell keeps arrivals apart with
+zero count, so it needs no clock. At a horizon least forced heat then
+selects the record that merges nothing.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>

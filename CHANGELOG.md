@@ -4,6 +4,8 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- R1 web copy: #338 results merged; clock cost for a job and a horizon (step 12); changelog through #339 ([#341](https://github.com/todd866/nine-fourths/pull/341))
+- RegistrationHeat.HorizonClock: the clock's charge; per job every merging record beats a separated record's clock; a first-blank horizon record is merge-free with no clock; the presentation named as the hinge ([#340](https://github.com/todd866/nine-fourths/pull/340))
 - R1 web copy: strong subadditivity proved; area change from light rays; changelog through #337 ([#339](https://github.com/todd866/nine-fourths/pull/339))
 - Quantum strong subadditivity proved in the form the stretch bounds use (joint convexity of relative entropy; `KrausGainConvex` a theorem); Raychaudhuri focusing in a chart and the area change derived from light rays for the metric witness ([#338](https://github.com/todd866/nine-fourths/pull/338))
 - R1 web copy: step 11 merged; least-cost premise at the horizon (step 12); changelog through #335 ([#337](https://github.com/todd866/nine-fourths/pull/337))
