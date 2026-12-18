@@ -162,7 +162,7 @@ theorem norm_bandIntegrand'_le (hJ0 : ∀ x, 0 ≤ J x) {τ t : ℝ} (hτ : |τ|
 theorem continuumKernel_eq_integral (τ : ℝ) :
     continuumKernel J τ = ∫ Ω, bandIntegrand J τ Ω := rfl
 
-theorem integrable_bandIntegrand (hJ : ∀ x, HasDerivAt J (J' x) x) (hJ0 : ∀ x, 0 ≤ J x)
+theorem integrable_densityBandIntegrand (hJ : ∀ x, HasDerivAt J (J' x) x) (hJ0 : ∀ x, 0 ≤ J x)
     (hJi : Integrable J) (τ : ℝ) : Integrable (bandIntegrand J τ) := by
   have hJc : Continuous J := continuous_iff_continuousAt.mpr fun x => (hJ x).continuousAt
   have hc : Continuous (bandIntegrand J τ) := by
@@ -221,7 +221,7 @@ theorem latticeKernel_error (hJ : ∀ x, HasDerivAt J (J' x) x) (hJ' : Continuou
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hΔ, norm_bandIntegrand hJ0]
     exact mul_le_mul_of_nonneg_left (hJB _) hΔ.le
   -- the tails
-  have hfi := integrable_bandIntegrand hJ hJ0 hJi τ
+  have hfi := integrable_densityBandIntegrand hJ hJ0 hJi τ
   have h3 : ‖(∫ Ω in -(N * Δ)..N * Δ, bandIntegrand J τ Ω) - ∫ Ω, bandIntegrand J τ Ω‖ ≤
       (∫ Ω, J Ω) - ∫ Ω in -(N * Δ)..N * Δ, J Ω := by
     rw [intervalIntegral.integral_of_le hR, intervalIntegral.integral_of_le hR,
