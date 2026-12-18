@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions, each of which has passed the full build and axiom audit on its own branch and is being merged: the quantum bound over a later stretch and for a correlated starting memory (end of step 5 of the unification appendix) and the consistency models on a continuum region and with a curvature computed from a metric (step 11). The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the consistency models on a continuum region and with a curvature computed from a metric (step 11 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2061,9 +2061,9 @@ proof library does not contain: strong subadditivity of quantum entropy
 1973)</span>, used in the form that the entropy an instrument produces
 is convex in the state. It is carried as a named assumption. Without it,
 the stretch bound is proved with an explicit non-negative correction.
-<strong>[Proved, in review]</strong> Not shown: strong subadditivity
-itself inside the library, and a memory entangled with the system at the
-start. <strong>[Open]</strong></p></li>
+<strong>[Proved, merged]</strong> Not shown: strong subadditivity itself
+inside the library, and a memory entangled with the system at the start.
+<strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -3007,6 +3007,17 @@ times the entropy produced, from the start of the history, with no term
 for the correlation between memory and labels. Classical strong
 subadditivity. The term cannot be dropped when the joint law of memory
 and label is free.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.QuantumStretch</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.KrausGainConvex</code>,
+<code>Unification.RegistrationCore.QuantumHistory.entropy_stretch_le</code>,
+<code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch</code></td>
+<td style="text-align: left;">Given convexity of the entropy an
+instrument produces (a form of quantum strong subadditivity, carried as
+a named assumption), the entropy produced over any stretch of a quantum
+history is at most the information of that stretch’s labels given the
+earlier ones, and the heat bound holds over the stretch.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.Witness</code></td>
