@@ -250,6 +250,37 @@ theorem conv_advection {φ : Space → ℝ} (hφ : ContDiff ℝ ∞ φ) {v : Spa
     exact hc.integrable_of_hasCompactSupport
       (hasCompactSupport_apply (hasCompactSupport_dir (hasCompactSupport_coord_smul hvs k) (e k)))
 
+/-- **THEOREM** (the transport term). For divergence-free `v` and `τ > 0`,
+`∫ G_τ(x − y) (v·∇)v(y) dy = ∫ transportIntegrand τ (x − y) (v y) dy`, the first part of
+`oseenOp τ v`. -/
+theorem conv_transport {τ : ℝ} (hτ : 0 < τ) {v : Space → Space} (hv : ContDiff ℝ ∞ v)
+    (hvs : HasCompactSupport v) (hdiv : ∀ y, div v y = 0) (x : Space) :
+    ∫ y, heatKernel τ (x - y) • fderiv ℝ v y (v y) =
+      ∫ y, transportIntegrand τ (x - y) (v y) := by
+  have hv1 := contDiff_one_of_infty hv
+  have hvd : Differentiable ℝ v := hv1.differentiable (by simp)
+  have hG := contDiff_heatKernel τ
+  have hW : ∀ k, ContDiff ℝ 1 fun y => coord k (v y) • v y := fun k => contDiff_coord_smul hv1 k
+  have hl : ∀ y, heatKernel τ (x - y) • fderiv ℝ v y (v y) =
+      ∑ k : Fin 3, heatKernel τ (x - y) • dir (fun y => coord k (v y) • v y) (e k) y := by
+    intro y; rw [advection_eq_sum hvd hdiv y, Finset.smul_sum]
+  have hr : ∀ y, transportIntegrand τ (x - y) (v y) =
+      ∑ k : Fin 3, dir (heatKernel τ) (e k) (x - y) • (coord k (v y) • v y) := by
+    intro y
+    rw [transportIntegrand_eq hτ, clm_apply_eq_sum, Finset.sum_smul]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [mul_smul]; rfl
+  rw [integral_congr_ae (Eventually.of_forall hl), integral_congr_ae (Eventually.of_forall hr),
+    integral_finsetSum, integral_finsetSum]
+  · exact Finset.sum_congr rfl fun k _ =>
+      conv_ibp (contDiff_one_of_infty hG) (hW k) (hasCompactSupport_coord_smul hvs k) x (e k)
+  · intro k _
+    exact integrable_kernel_smul (continuous_dir (contDiff_one_of_infty hG) (e k))
+      (hW k).continuous (hasCompactSupport_coord_smul hvs k) x
+  · intro k _
+    exact integrable_kernel_smul hG.continuous (continuous_dir (hW k) (e k))
+      (hasCompactSupport_dir (hasCompactSupport_coord_smul hvs k) (e k)) x
+
 /-- **THEOREM**. For `φ = ∂_w G_σ`, `D²φ(z)[v, v] = ⟨pressureIntegrand σ z v, w⟩`. -/
 theorem dir_heatKernel_pressure {σ : ℝ} (hσ : 0 < σ) (z v w : Space) :
     fderiv ℝ (fderiv ℝ (dir (heatKernel σ) w)) z v v = inner ℝ (pressureIntegrand σ z v) w := by

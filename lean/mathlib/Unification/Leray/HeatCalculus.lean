@@ -273,6 +273,33 @@ theorem tendsto_heatConv_atTop {g : Space → E} (hg : Integrable g) (x : Space)
   filter_upwards [eventually_gt_atTop 0] with σ hσ
   exact norm_heatConv_le_L1 hσ hg x
 
+/-! ## Joint continuity in time and space -/
+
+/-- **THEOREM**. `(σ, z) ↦ G_σ(z)` is continuous on `(0, ∞) × ℝ³`. -/
+theorem continuousOn_heatKernel :
+    ContinuousOn (fun z : ℝ × Space => heatKernel z.1 z.2) (Ioi 0 ×ˢ univ) := by
+  unfold heatKernel
+  have h1 : ContinuousOn (fun z : ℝ × Space => 4 * π * z.1) (Ioi 0 ×ˢ univ) :=
+    (continuous_const.mul continuous_fst).continuousOn
+  refine (h1.rpow_const fun z hz => Or.inl ?_).mul ?_
+  · have : 0 < z.1 := hz.1; positivity
+  · refine Real.continuous_exp.comp_continuousOn ?_
+    refine ContinuousOn.div (continuous_snd.norm.pow 2).neg.continuousOn
+      (continuous_const.mul continuous_fst).continuousOn fun z hz => ?_
+    have : 0 < z.1 := hz.1; exact mul_ne_zero four_ne_zero this.ne'
+
+/-- **THEOREM**. `(σ, z) ↦ ∂_σ G_σ(z)` is continuous on `(0, ∞) × ℝ³`. -/
+theorem continuousOn_heatKernelTime :
+    ContinuousOn (fun z : ℝ × Space => heatKernelTime z.1 z.2) (Ioi 0 ×ˢ univ) := by
+  unfold heatKernelTime
+  refine continuousOn_heatKernel.mul (ContinuousOn.sub ?_ ?_)
+  · refine ContinuousOn.div (continuous_snd.norm.pow 2).continuousOn
+      (continuous_const.mul (continuous_fst.pow 2)).continuousOn fun z hz => ?_
+    have : 0 < z.1 := hz.1; exact mul_ne_zero four_ne_zero (pow_ne_zero 2 this.ne')
+  · refine ContinuousOn.div continuousOn_const
+      (continuous_const.mul continuous_fst).continuousOn fun z hz => ?_
+    have : 0 < z.1 := hz.1; exact mul_ne_zero two_ne_zero this.ne'
+
 end
 
 end Unification.Leray
