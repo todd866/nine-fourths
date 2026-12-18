@@ -1,0 +1,48 @@
+# Hand coding of a deterministic sample (every 7th entry by id) of the Claude
+# Conjectures catalogue, against the buckets defined in classify.py.
+#
+# Coded by reading each entry's title and summary. The rules in classify.py were
+# written and then tuned after this reading, so the agreement that
+# `classify.py --check` reports measures whether the rules faithfully restate a
+# hand reading, NOT an independent confirmation of the taxonomy. Treat the
+# per-bucket counts as a reproducible summary of one reading of the corpus.
+id	bucket	note
+1	word-length	1- and 2-nt exons: the symbol is shorter than a codon
+8	record-rewritten	somatic loss of heterozygosity in antibody-producing cells
+14	channel-lost	receptor genes gone, so the whole T-cell subset is gone
+21	recognition-code	one protein segment per site segment
+27	alphabet-extended	two of the four letters replaced
+33	channel-new	a restriction-like cutting channel in an animal
+39	distributed-whole	one genome spread over hundreds of molecules
+46	record-underdetermines	the mRNA gains an exon no gene of its own supplies
+53	recognition-code	a repeat protein reading a specific DNA sequence
+59	recognition-code	one repeat per codon
+68	decoder-swapped	the phage supplies the reader, not the message
+75	record-rewritten	different segment order in somatic cells
+81	readout-map	stop codons read as sense in one gene
+87	record-rewritten	edits appear to have become heritable DNA changes
+94	record-underdetermines	the gene is incomplete yet a domain is produced
+101	record-underdetermines	what counts as a splicable intron shifts with stage
+110	record-rewritten	whole mRNAs written back into the genome
+117	annotation-miscut	annotated as a helicase, carries a recombinase fold too
+123	record-rewritten	excision in soma, retention in germ line
+131	channel-new	spacers from an unexpected source feed the defence channel
+137	recognition-code	repeats reading a peptide rather than DNA
+143	record-underdetermines	the mature RNA is not colinear with its gene
+151	channel-lost	the usual replicative polymerase is absent
+158	annotation-miscut	mitochondrial genes of phage origin
+168	channel-new	a cutting channel in three animal lineages
+175	record-underdetermines	the intron supplies its own catalyst
+182	readout-map	two codes in one genome
+189	record-underdetermines	one stretch read both as guide array and as protein
+200	decoder-swapped	a second anticodon on the reader itself
+208	annotation-miscut	a channel family found outside its assumed domain
+219	decoder-swapped	the modifying enzyme is imported, not encoded
+225	annotation-miscut	known for one reaction, proposed for another
+239	record-rewritten	DNA written into another organism's genome
+250	record-underdetermines	the frame selects which stops get edited
+258	channel-new	a cutting channel tuned to absent sites
+266	record-geometry	spacing quantised by the helical turn
+274	channel-new	a nuclease and its guide kept as a unit
+280	alphabet-extended	a fifth base made for defence
+287	recognition-code	the guide-pairing part built into the repeat

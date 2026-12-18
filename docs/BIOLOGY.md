@@ -19,7 +19,7 @@ applies to models satisfying the hypotheses in that file.
 | Population change | [Selection](../lean/mathlib/Unification/Anthro/Price.lean), [replicator dynamics](../lean/mathlib/Games/Replicator.lean), [cyclic competition](../lean/mathlib/Games/RockPaperScissors.lean) | The change in a mean trait splits into selection and transmission terms. | Can distinct mixtures produce the same trend? |
 | Statistics audit | [Blind-spot library](../lean/mathlib/Unification/StatAudit.lean), [registry](../audit/statistics/registry.json), [guide](../audit/statistics/README.md) | Proper-subset marginals miss parity constraints, group means miss individual sign, stationary snapshots miss cycle current and direction, zero product-moment correlation misses parabolic dependence, and proportional likelihoods give different tail p-values under different stopping rules. | Which extra observables or design constraints close each blind spot? |
 
-[CONJECTURES.md](CONJECTURES.md) pairs entries from Anthropic's Claude Conjectures catalogue with the theorems above. Each pairing is a labelled reading, not a result.
+[CONJECTURES.md](CONJECTURES.md) maps Anthropic's Claude Conjectures catalogue onto this library's ontology: where its 270 entries sit in the record-to-product chain, with counts, and pairings with the theorems above. Each pairing is a labelled reading, not a result.
 
 ## What can a population network tell you?
 
