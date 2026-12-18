@@ -4,6 +4,7 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- R1 web copy: steps 11 and 12 merged; README end point; changelog through #327 ([#328](https://github.com/todd866/nine-fourths/pull/328))
 - R1 web copy: quantum bound merged; consistency models extended; changelog through #326 ([#327](https://github.com/todd866/nine-fourths/pull/327))
 - RegistrationHeat.MergingHorizon, Weighted, WitnessCovariant, WitnessExtended: the 9/4 merging record on the horizon keeps 3/4 and merges 1/4, Einstein's equation exact with one stored fraction; horizon theorems for a real-weighted count; consistency models with covariant clocks and on a lattice region ([#325](https://github.com/todd866/nine-fourths/pull/325))
 - R1 web copy: the nine-fourths record at the horizon (step 12) ([#326](https://github.com/todd866/nine-fourths/pull/326))
