@@ -35,13 +35,13 @@ flat at density `γ/π` as `L → ∞` (`gaussianDensity_tendsto_flat`).
 * `DenseBathLimit.tendsto_kernelAction`: if the kernels of a sequence of finite baths converge
   uniformly on `[0, t]` to a continuum kernel, their memory terms converge too.
 
-## What is assumed and not proved
+## What is assumed here
 
-`DenseBathLimit` is a hypothesis: that the Riemann sums of a particular sequence of finite
-baths converge uniformly on `[0, t]` to the continuum kernel. It is standard for the Gaussian
-band (the integrand is smooth and decays fast) but it is not proved here. Only the action of the
-memory term on a fixed continuous path converges; convergence of the solutions of the
-nonlinear generalized Langevin equation to the solution of the Markovian equation is not proved.
+`DenseBathLimit` is a hypothesis in this file: that the Riemann sums of a particular sequence of
+finite baths converge uniformly on `[0, t]` to the continuum kernel. `DenseBath` proves it for
+lattice baths of the Gaussian band (`gaussian_latticeKernel_denseBathLimit`). Here only the action of
+the memory term on a fixed continuous path converges; convergence of solutions is in
+`SolutionLimit`.
 -/
 
 noncomputable section
