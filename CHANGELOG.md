@@ -4,7 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
-- R1 web copy: frame from the metric merged (step 11); cut of the three-dimensional record (step 12, in review) (this change)
+- R1 PDF: unification appendix in outline (about one page); the web copy keeps the full step-by-step log (this change)
+- `docs/ONTOLOGY.md`: premise 17 (no central clock, so no separate parts); R1 web copy: the central chain stated in the main text, appendix D steps split into sub-items ([#355](https://github.com/todd866/nine-fourths/pull/355))
+- R1 web copy: frame from the metric merged (step 11); cut of the three-dimensional record (step 12, in review) ([#354](https://github.com/todd866/nine-fourths/pull/354))
 - `docs/ONTOLOGY.md`: light and matter premises 14 to 16, stated by the author on 18 Dec 2026 ([#352](https://github.com/todd866/nine-fourths/pull/352))
 - `Geometry.FrameGramSchmidt`, `StaticRicci`, `RegistrationHeat.WitnessSplit`: a frame field constructed from the metric for a stated class; a static metric outside e^{2φ}η with every capstone hypothesis proved ([#351](https://github.com/todd866/nine-fourths/pull/351))
 - R1 web copy: entangled-memory result merged ([#350](https://github.com/todd866/nine-fourths/pull/350))
