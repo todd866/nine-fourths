@@ -286,6 +286,31 @@ is the Araki-Lieb triangle inequality on the Stinespring dilation of the readout
 Mathlib has no von Neumann entropy at all, and nothing in this repository proves
 Araki-Lieb or subadditivity for it, so there is nothing to borrow.
 
+The route to it is now written down, and its first two bricks are laid. Dilate the
+readout: with `B` a register started in a pure state there is a unitary `U` on
+`A ⊗ B` with `U(ρ ⊗ |0><0|)U^H = σ`, `Tr_B σ = P(ρ)`, `Tr_A σ = diag(p)`. A unitary
+on a product with a pure ancilla does not move entropy, so `S(σ) = S(ρ)`, and the
+Araki-Lieb triangle inequality `S(AB) >= S(A) - S(B)` reads
+`S(ρ) >= S(P(ρ)) - H(p)` -- step 5 exactly, for a cut of any coarseness. Araki-Lieb
+in turn needs only purification and subadditivity, and subadditivity is
+`D(ρ_AB || ρ_A ⊗ ρ_B) >= 0`, which is Klein's inequality -- already proved here as
+`quantumRelEnt_nonneg_and_eq_zero_iff`.
+
+What stood in the way was not any of those steps but a gap one level below them.
+`spectralMap` applies a function to a Hermitian matrix through *Mathlib's chosen*
+eigenvector unitary, and nothing said the answer agrees with the one you get from a
+diagonalisation you built yourself -- so there was no way to compute the logarithm
+of a matrix assembled out of others, and in particular no `log(ρ_A ⊗ ρ_B)`.
+[SpectralCalculus](../lean/mathlib/Unification/Quantum/SpectralCalculus.lean)
+closes it. `spectralMap_eq_of_spectral` proves basis independence by an elementary
+argument -- two diagonalisations force `diag(λ)W = W diag(d)`, so `W i j` vanishes
+unless `λ i = d j`, whence `g` satisfies the same relation whatever `g` is, with
+degeneracy and reordering costing nothing -- and `matrixLog_kronecker` gives
+`log(A ⊗ B) = log A ⊗ 1 + 1 ⊗ log B` for positive definite `A`, `B`. Both are
+general facts about Hermitian matrices, not about this programme, and both are
+upstreamable. What remains is the trace bookkeeping that turns the Kronecker
+logarithm into subadditivity, then purification, then the dilation above.
+
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a
 block, because each block's state is then diagonal and every `S(ρ_b)` is a Shannon
@@ -337,7 +362,7 @@ of the latest commit on this branch.
 |---|---|---|
 | 1 | A fold's collapse price is an entropy the second law charges, from `second_law` alone and not from an assumed per-mode floor | **Done.** `heat_ge_totalPrice_of_registrations`, with `states_amplitude_of_stiffness` ruling out vacuity |
 | 2 | Step 5's first inequality, for a readout that resolves every state | **Done.** `production_le_outcomeEntropy`, chained by `heat_ge_production` |
-| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Open, and blocked, except for a classical state.** `heat_ge_production_of_diagonal` settles the no-coherence case for any cut; with coherence it needs Araki–Lieb on the Stinespring dilation, and Mathlib has no von Neumann entropy at the pinned revision. The distance to it is measured (`finest_bound_shortfall_nonneg`) and the no-within-block-coherence shortcut is proved not to close it (`production_eq_relEnt_diag_of_noWithinBlockCoherence`) |
+| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Open, and blocked, except for a classical state.** `heat_ge_production_of_diagonal` settles the no-coherence case for any cut; with coherence it needs Araki–Lieb on the dilation, whose first two bricks (`spectralMap_eq_of_spectral`, `matrixLog_kronecker`) are now proved and whose remaining steps are subadditivity, purification and the dilation itself. The distance to it is measured (`finest_bound_shortfall_nonneg`) and the no-within-block-coherence shortcut is proved not to close it (`production_eq_relEnt_diag_of_noWithinBlockCoherence`) |
 | 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |

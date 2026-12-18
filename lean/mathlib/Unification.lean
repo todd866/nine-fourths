@@ -143,6 +143,7 @@ import Unification.Spine.CenteredFourier
 import Unification.CenteredKernel
 import Unification.ZeitlinExcess
 import Unification.Quantum.PartialTrace
+import Unification.Quantum.SpectralCalculus
 import Unification.Quantum.TomographyUncertainty
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus
