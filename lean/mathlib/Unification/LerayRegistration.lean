@@ -37,17 +37,21 @@ spread), every finite registered-time budget is exceeded before `T★`; at a pos
 per write (the Landauer floor) and any finite power, so is every finite heat budget and every
 finite running time.
 
-**READING.** The singular time `T★` is a coordinate on the continuum solution's clock. It is
-never an event on a finite registrar's clock: any record of the approach to `T★` needs
-unbounded registered time and unbounded erasure heat. In the programme's terms (no global
-clock, `BulkClause`; time as a count of registered events, `MobileSectorClause`), a blow-up is
-not a physical event. This does **not** settle the Clay problem: whether smooth solutions of
-the equations blow up is a statement about the continuum equations, which Lean does not touch
-here. What is proved is that, if one does, no finite-power observer ever registers it. OpenAI's
-September 2026 construction (smooth compactly supported force, start from rest, bounded energy,
-unbounded `‖u‖_∞`) claims one. Fefferman's Clay statements (C) and (D) allow a smooth force, so
-it is a claimed negative answer to the Clay problem as posed; nothing here checks it. The local-existence argument behind
-both premises carries over to a smooth bounded force, with constants depending on the force.
+**READING.** Every blowup theorem for Navier–Stokes, Clay's statements (C) and (D) included, is
+posed on `ℝ³ × [0, ∞)`. Time is a primitive coordinate there, given before any measurement. In
+this programme time is not primitive: it is the count of registered events (`BulkClause`,
+`MobileSectorClause`). `global_in_registered_time` shows that, under Premise P, reparametrising
+the flow by registered time sends `[0, T★)` onto `[0, ∞)`. The singular time sits at registered
+time `+∞`. A finite-time blowup is therefore finite only in the assumed coordinate time. In
+emergent time the flow exists for all time and nothing blows up.
+
+What this does and does not touch: a blowup theorem about the continuum equations, such as
+OpenAI's September 2026 construction (a smooth compactly supported force, start from rest,
+bounded energy, unbounded `‖u‖_∞`; it builds and passes Comparator against Formal Conjectures'
+(C) and (D)), stays a correct theorem about that model. The claim here is that its "finite time"
+is not physical time. That rests on Premise P, which is where the physics enters. The
+local-existence argument behind both premises carries over to a smooth bounded force, with
+constants depending on the force.
 
 **BRIDGE.** At the Kolmogorov scale `η = (ν³/ε)^{1/4}`, `(L/η)³ ~ Re^{9/4}` cells
 (`K41FromLedger`). The scale `ν/‖u‖_∞` used here is the local version: the box is resolved to the
@@ -176,7 +180,8 @@ def demand {F : LerayBlowup} (R : Registrar F) : Demand F.T where
     linarith
 
 /-- **THEOREM**. For any positive write-rate cap `rMax`, every finite registered-time budget is
-exceeded before `T★`. **READING**: the singular time is never registered. -/
+exceeded before `T★`. **READING**: the singular time is never registered. It lies at registered
+time `+∞` (`global_in_registered_time`). -/
 theorem never_registered {F : LerayBlowup} (R : Registrar F) {rMax : ℝ} (hr : 0 < rMax) :
     ∀ τ : ℝ, ∃ t, 0 ≤ t ∧ t < F.T ∧ τ < registeredTime (demand R) rMax t :=
   not_yet_registered (demand R) hr (demand_diverges R)
@@ -229,6 +234,49 @@ theorem bkm_demand_diverges (F : BKMBlowup) {κ : ℝ} (hκ : 0 < κ) {w : ℝ �
   intro s hs
   exact hrate s ⟨hs.1, lt_of_le_of_lt hs.2 ht.2⟩
 
+/-! ### Global in registered time -/
+
+/-- **THEOREM**. Registered time is a clock: strictly increasing in coordinate time on
+`[0, T★)`. -/
+theorem registeredTime_strictMonoOn {F : LerayBlowup} (R : Registrar F) {rMax : ℝ}
+    (hr : 0 < rMax) : StrictMonoOn (registeredTime (demand R) rMax) (Ico 0 F.T) := by
+  intro x hx y hy hxy
+  unfold registeredTime
+  apply div_lt_div_of_pos_right _ hr
+  show ∫ s in (0 : ℝ)..x, R.w s < ∫ s in (0 : ℝ)..y, R.w s
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_w R le_rfl hx.1 hx.2) (intervalIntegrable_w R hx.1 hxy.le hy.2)]
+  have hpos : 0 < ∫ s in x..y, R.w s := by
+    refine intervalIntegral.intervalIntegral_pos_of_pos_on
+      (intervalIntegrable_w R hx.1 hxy.le hy.2) (fun s hs => w_pos R ?_) hxy
+    exact ⟨hx.1.trans hs.1.le, hs.2.trans hy.2⟩
+  linarith
+
+/-- **THEOREM**. Every registered time `τ ≥ 0` is reached at exactly one coordinate time before
+`T★`. Reparametrised by registered time, the flow is defined for all `τ ∈ [0, ∞)`.
+**READING**: the singularity at coordinate time `T★` sits at registered time `+∞`. A finite-time
+blowup is finite only in the coordinate time that the continuum equations assume. -/
+theorem global_in_registered_time {F : LerayBlowup} (R : Registrar F) {rMax : ℝ}
+    (hr : 0 < rMax) {τ : ℝ} (hτ : 0 ≤ τ) :
+    ∃! t, t ∈ Ico 0 F.T ∧ registeredTime (demand R) rMax t = τ := by
+  obtain ⟨t₁, h0, h1, hlt⟩ := never_registered R hr τ
+  have hcont : ContinuousOn (registeredTime (demand R) rMax) (Icc 0 t₁) := by
+    have hI : IntegrableOn R.w (uIcc 0 t₁) volume := by
+      rw [uIcc_of_le h0]
+      exact (R.w_cont.mono (fun s (hs : s ∈ Icc 0 t₁) => ⟨hs.1, lt_of_le_of_lt hs.2 h1⟩)).integrableOn_Icc
+    have := intervalIntegral.continuousOn_primitive_interval hI
+    rw [uIcc_of_le h0] at this
+    exact this.div_const rMax
+  have hzero : registeredTime (demand R) rMax 0 = 0 := by
+    simp [registeredTime, demand]
+  obtain ⟨t, ht, hteq⟩ := intermediate_value_Icc h0 hcont ⟨by rw [hzero]; exact hτ, hlt.le⟩
+  refine ⟨t, ⟨⟨ht.1, lt_of_le_of_lt ht.2 h1⟩, hteq⟩, ?_⟩
+  rintro t' ⟨ht', ht'eq⟩
+  exact (registeredTime_strictMonoOn R hr).injOn ht' ⟨ht.1, lt_of_le_of_lt ht.2 h1⟩
+    (ht'eq.trans hteq.symm)
+
+#print axioms registeredTime_strictMonoOn
+#print axioms global_in_registered_time
 #print axioms rate_ge
 #print axioms w_pos
 #print axioms demand_ge_power
