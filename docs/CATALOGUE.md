@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,417 files**, **39,782 theorems and lemmas**, **830,311 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,430 files**, **40,034 theorems and lemmas**, **834,820 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,177 files, 35,262 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,190 files, 35,514 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,177 files, 35,262 theorems/lemmas, 727,712 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,190 files, 35,514 theorems/lemmas, 732,210 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -984,6 +984,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (66 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
 - [`PrimeCarrier.lean`](../lean/mathlib/Unification/PrimeCarrier.lean) (9 theorems) — A compact family in the same prime Hilbert space — A d-channel bilateral sequence supplies one quarter-circle phase for each prime.
 - [`PrimeClockGap.lean`](../lean/mathlib/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
+- [`PrimeCollapse.lean`](../lean/mathlib/Unification/PrimeCollapse.lean) (21 theorems) — Collapse is averaging, not restriction — A finite cut `s` of the whole (a finite set of primes) keeps the phases on `s` and discards the rest.
+- [`PrimeDuality.lean`](../lean/mathlib/Unification/PrimeDuality.lean) (54 theorems) — Prime duality: arithmetic is the character group of the oscillator whole — The whole is the torus of prime phases `TimeInfiniteD.PrimeTorus`, with history `TimeInfiniteD.primeFlow`...
 - [`PrimeExchange.lean`](../lean/mathlib/Unification/PrimeExchange.lean) (20 theorems) — A reversible exchange of two lifted angles — The mean angle and total action stay fixed. The relative angle q and the action transferred to the first port J form a canonical pair.
 - [`PrimeExchangeMinimax.lean`](../lean/mathlib/Unification/PrimeExchangeMinimax.lean) (7 theorems) — Exact worst-case error for the exchange detector — At a quarter period, action is affine in the lifted partner angle.
 - [`PrimeExchangeReadout.lean`](../lean/mathlib/Unification/PrimeExchangeReadout.lean) (8 theorems) — Reading a lifted partner angle through the first port — With known baseline, initial angle and positive coupling, one action reading at a quarter period recovers the partner's cosine.
@@ -1063,7 +1065,17 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationCoreCuts.lean`](../lean/mathlib/Unification/RegistrationCoreCuts.lean) (6 theorems) — Cuts of one whole as a family of clocks — `TimeFromReversibleWhole.updateCutTime` is the time a finite cut of a reversible whole keeps: the bits its record update has merged.
 - [`RegistrationCoreFluid.lean`](../lean/mathlib/Unification/RegistrationCoreFluid.lean) (6 theorems) — The fluid's outside count: dissipated energy in fixed quanta — Along a solenoidal real solution of Galerkin Navier–Stokes with viscosity `ν ≥ 0`, the energy the resolved modes have handed to the bath, counted...
 - [`RegistrationCoreHorizon.lean`](../lean/mathlib/Unification/RegistrationCoreHorizon.lean) (6 theorems) — A horizon as a pair of counts — A clock falls through a horizon. Its history is labelled by its own proper time `τ`, and it crosses at `τ = τh`. It ticks once per `τ₀` throughout.
+- [`RegistrationCoreKinematics.lean`](../lean/mathlib/Unification/RegistrationCoreKinematics.lean) (44 theorems) — Moving clocks as counts: velocity, light, acceleration — Flat `1+1` spacetime with `c = 1`.
+- [`RegistrationCoreSchwarzschild.lean`](../lean/mathlib/Unification/RegistrationCoreSchwarzschild.lean) (11 theorems) — The horizon from the metric: Schwarzschild null rays — `RegistrationCoreHorizon` entered the horizon as the definition of the distant record. This module derives it.
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
+- [`RegistrationHeat/Capacity.lean`](../lean/mathlib/Unification/RegistrationHeat/Capacity.lean) (18 theorems) — A record of finite capacity: label information in, merges forced, heat paid — The information a collapse adds is a label (which block, which collision class).
+- [`RegistrationHeat/ClockCost.lean`](../lean/mathlib/Unification/RegistrationHeat/ClockCost.lean) (6 theorems) — A clock costs, and the whole does not pay for one — Premise 13 of `docs/ONTOLOGY.md`, as a theorem about counts.
+- [`RegistrationHeat/Collapse.lean`](../lean/mathlib/Unification/RegistrationHeat/Collapse.lean) (22 theorems) — The heat of a collapse: thermodynamics of registration in a finite cut — Two finite models of one thing: a registration is a collapse, and a collapse is where heat is paid.
+- [`RegistrationHeat/Horizon.lean`](../lean/mathlib/Unification/RegistrationHeat/Horizon.lean) (12 theorems) — The heat of a horizon: registrations lost, at the Unruh tick rate — **Registrations the outside can no longer make.** At a horizon the inside count runs on while the outside record ends...
+- [`RegistrationHeat/Law.lean`](../lean/mathlib/Unification/RegistrationHeat/Law.lean) (13 theorems) — The registration heat law — One structure, `RegistrationHeat`, for any system whose time is a `RegistrationCore.TickCount` measured in bits and which exports heat at a temperature `T`.
+- [`RegistrationHeat/Oscillator.lean`](../lean/mathlib/Unification/RegistrationHeat/Oscillator.lean) (17 theorems) — The heat of dephasing, from the prime oscillators up — The whole is the prime torus `PrimeTorus = Nat.Primes → Phase` with its reversible flow.
+- [`RegistrationHeat/QuantumBound.lean`](../lean/mathlib/Unification/RegistrationHeat/QuantumBound.lean) (28 theorems) — The quantum form: a pinching produces at most the label's information — This is the quantum-mechanical form of the oscillator result in `RegistrationHeat/Oscillator.lean`.
+- [`RegistrationHeat.lean`](../lean/mathlib/Unification/RegistrationHeat.lean) (5 theorems) — One heat law for a quantum collapse and for a horizon — `RegistrationCore.RegistrationHeat` (in `RegistrationHeat/Law.lean`) is a count of registrations in bits, a temperature, and a heat ledger obeying...
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (25 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
 - [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.
@@ -1144,6 +1156,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
 - [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (39 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
+- [`SpineEmergentTime.lean`](../lean/mathlib/Unification/SpineEmergentTime.lean) (1 theorem) — The spine with an emergent-time clause — `Unification.Spine.emergent_spacetime` states seven clauses over `SpinePremises`.
 - [`SpineFromCells.lean`](../lean/mathlib/Unification/SpineFromCells.lean) (6 theorems) — The seven spine clauses from cell counts — We assume that areas on both finite fans come in whole cells of one positive size, that both entropy densities are calibrated to that size and the same number of bits...
 - [`SpineFromRecords.lean`](../lean/mathlib/Unification/SpineFromRecords.lean) (5 theorems) — The seven spine clauses from horizon records — Erasure records and the Second Law give both horizon balances and hence all seven clauses, including the field equation.
 - [`SpineWitness.lean`](../lean/mathlib/Unification/SpineWitness.lean) (40 theorems) — A witness for the spine premises (`Unification.SpineWitness`) — `Unification.Spine.emergent_spacetime` takes one argument, a term of the structure `Unification.Spine.SpinePremises`.
@@ -1293,7 +1306,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,377 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,388 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
