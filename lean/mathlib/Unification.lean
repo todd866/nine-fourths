@@ -229,6 +229,11 @@ import Unification.RegistrationCoreCuts
 import Unification.RegistrationCoreHorizon
 import Unification.RegistrationCoreFluid
 import Unification.SpineEmergentTime
+import Unification.RegistrationHeat.Law
+import Unification.RegistrationHeat.Collapse
+import Unification.RegistrationHeat.ClockCost
+import Unification.RegistrationHeat.Horizon
+import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.Leray
 import Unification.BlowupHandover

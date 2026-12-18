@@ -24,8 +24,8 @@ law) from that distribution to its image under the update.
 * `cut_tick_iff_heat`: the count advances at a step exactly when some realised branch of the step
   cannot be implemented without exporting heat. With `tick_iff_collapse`: tick ⇔ collapse ⇔ heat.
 
-**Quantum history** (`QuantumHistory`). A density matrix evolves by unitaries `U k`, each followed
-by a pinching onto blocks `blk k` (`MeasurementAsErasure.pinchDensity`: the cut keeps the
+**Quantum history** (`QuantumHistory`). At each step a density matrix is conjugated by a unitary
+`U k` and then pinched onto blocks `blk k` (`MeasurementAsErasure.pinchDensity`: the cut keeps the
 block-diagonal part). `entropyCount` is the von Neumann entropy produced since the start, in bits;
 it is a `TickCount` because pinching never lowers the entropy and unitaries preserve it
 (`MeasurementAsErasure.vonNeumann_pinch_ge`, `vonNeumann_unitaryConj`).
@@ -38,6 +38,11 @@ it is a `TickCount` because pinching never lowers the entropy and unitaries pres
 * `quantumHeat`: the reversible ledger `heat = T k_B × (entropy produced)`;
   `quantumHeat_eq` gives that formula and `quantum_heat_pos_iff` says heat is exported at step `k`
   exactly when there was coherence across blocks.
+
+**WHOLE.** The pinching is the partial trace of one unitary system–pointer interaction
+(`MeasurementAsErasure.partialTraceRight_measurementDilation`), which leaves the joint entropy
+unchanged (`MeasurementAsErasure.countermodel_unitary_no_cut`). The entropy produced here is
+produced in the shadow; nothing is lost from the whole.
 
 **NOT SHOWN.** The quantum ledger takes the Clausius relation with equality: the entropy produced
 at the cut is exported at temperature `T`. The inequality form, from the second law, is proved
@@ -347,6 +352,10 @@ theorem quantum_change_without_time (hone : ∀ k i j, H.blk k i = H.blk k j) :
 noncomputable def quantumHeat {kB T ħ : ℝ} (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) :
     RegistrationHeat ℕ :=
   RegistrationHeat.ofCount H.entropyCount hk hT hħ
+
+theorem quantumHeat_reversible {kB T ħ : ℝ} (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) :
+    (H.quantumHeat hk hT hħ).Reversible :=
+  RegistrationHeat.ofCount_reversible _ hk hT hħ
 
 /-- **THEOREM**. The heat of the quantum history between two moments is `T k_B ΔS`, with `ΔS` the
 von Neumann entropy produced. -/

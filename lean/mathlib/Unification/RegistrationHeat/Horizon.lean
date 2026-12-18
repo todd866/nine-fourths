@@ -235,7 +235,7 @@ theorem einstein_of_registration (hd : 3 ≤ d) {H : HorizonGeometry d} (R : Pen
     ∃! f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d :=
   jacobson_pointwise hd R.toThermo
 
-/-- **THEOREM** (the converse). Every `HorizonThermo` is a `PencilRegistration` with
+/-- **CONSTRUCTION** (the converse). Every `HorizonThermo` is a `PencilRegistration` with
 `η δA / ln 2` bits lost per pencil. -/
 noncomputable def registration_of_thermo (H : HorizonThermo d) :
     PencilRegistration H.toHorizonGeometry where
