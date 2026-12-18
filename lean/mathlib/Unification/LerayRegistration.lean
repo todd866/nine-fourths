@@ -277,6 +277,71 @@ theorem global_in_registered_time {F : LerayBlowup} (R : Registrar F) {rMax : �
 
 #print axioms registeredTime_strictMonoOn
 #print axioms global_in_registered_time
+/-! ### The clocked three-dimensional model runs out of dimensions -/
+
+/-- Cells of the box of side `L` resolved down to the viscous scale `ν/U(t)`: the number of
+degrees of freedom a finite model must carry at coordinate time `t` (Premise P). -/
+def modeCount (F : LerayBlowup) (L t : ℝ) : ℝ := (L * F.U t / F.ν) ^ 3
+
+/-- **THEOREM**. Leray's bound gives `modeCount ≥ (L A / ν)³ (T★ − t)^{-3/2}`. -/
+theorem modeCount_ge (F : LerayBlowup) {L t : ℝ} (hL : 0 < L) (ht : t ∈ Ico 0 F.T) :
+    (L * F.A / F.ν) ^ 3 * (F.T - t) ^ (-(3 / 2 : ℝ)) ≤ modeCount F L t := by
+  have hgap : 0 ≤ F.T - t := (sub_pos.mpr ht.2).le
+  have hlow : 0 ≤ F.A * (F.T - t) ^ (-(1 / 2 : ℝ)) :=
+    mul_nonneg F.A_pos.le (Real.rpow_nonneg hgap _)
+  have hbase : L * (F.A * (F.T - t) ^ (-(1 / 2 : ℝ))) / F.ν ≤ L * F.U t / F.ν :=
+    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (F.leray t ht) hL.le) F.ν_pos.le
+  have hcube := pow_le_pow_left₀ (div_nonneg (mul_nonneg hL.le hlow) F.ν_pos.le) hbase 3
+  have heq : (L * F.A / F.ν) ^ 3 * (F.T - t) ^ (-(3 / 2 : ℝ)) =
+      (L * (F.A * (F.T - t) ^ (-(1 / 2 : ℝ))) / F.ν) ^ 3 := by
+    rw [← rpow_half_cube hgap]; ring
+  rw [heq]; exact hcube
+
+/-- **THEOREM**. The required number of degrees of freedom diverges as `t → T★⁻`. -/
+theorem modeCount_tendsto (F : LerayBlowup) {L : ℝ} (hL : 0 < L) :
+    Tendsto (modeCount F L) (𝓝[<] F.T) atTop := by
+  have hc : 0 < (L * F.A / F.ν) ^ 3 := by have := F.A_pos; have := F.ν_pos; positivity
+  have hpow : Tendsto (fun t => (F.T - t) ^ (-(3 / 2 : ℝ))) (𝓝[<] F.T) atTop :=
+    (tendsto_rpow_neg_nhdsGT_zero (by norm_num)).comp tendsto_remaining_nhdsLT
+  refine tendsto_atTop_mono' _ ?_ (hpow.const_mul_atTop hc)
+  filter_upwards [Ioo_mem_nhdsLT F.T_pos] with t ht
+  exact modeCount_ge F hL ⟨ht.1.le, ht.2⟩
+
+/-- **THEOREM**. No model with a fixed number `n` of degrees of freedom is adequate up to `T★`:
+some coordinate time before `T★` needs more than `n`. -/
+theorem no_fixed_dimension (F : LerayBlowup) {L : ℝ} (hL : 0 < L) (n : ℕ) :
+    ∃ t ∈ Ico 0 F.T, (n : ℝ) < modeCount F L t := by
+  have h := ((modeCount_tendsto F hL).eventually_gt_atTop (n : ℝ)).and
+    (Ioo_mem_nhdsLT F.T_pos)
+  obtain ⟨t, ht, ht'⟩ := h.exists
+  exact ⟨t, ⟨ht'.1.le, ht'.2⟩, ht⟩
+
+/-- **THEOREM**. Along registered time, the required dimension eventually exceeds every `n`:
+past some registered time `τ₀`, every coordinate time registered at `τ ≥ τ₀` needs more than
+`n` degrees of freedom. **READING**: the registered history continues for all `τ`
+(`global_in_registered_time`), but no fixed-dimensional clocked model follows it. The
+coordinate singular time `T★` marks where the three-dimensional clocked description must hand
+over to a description with unboundedly many degrees of freedom. -/
+theorem dimension_grows_in_registered_time {F : LerayBlowup} (R : Registrar F) {rMax : ℝ}
+    (hr : 0 < rMax) (n : ℕ) :
+    ∃ τ₀ : ℝ, ∀ t ∈ Ico 0 F.T, τ₀ ≤ registeredTime (demand R) rMax t →
+      (n : ℝ) < modeCount F R.L t := by
+  obtain ⟨a, ha, hsub⟩ := (mem_nhdsLT_iff_exists_Ioo_subset).1
+    ((modeCount_tendsto F R.L_pos).eventually_gt_atTop (n : ℝ))
+  set a' := max a 0
+  have ha' : a' ∈ Ico 0 F.T := ⟨le_max_right _ _, max_lt ha F.T_pos⟩
+  refine ⟨registeredTime (demand R) rMax a' + 1, fun t ht hτ => ?_⟩
+  have hlt : a' < t := by
+    by_contra hle
+    push_neg at hle
+    have := (registeredTime_strictMonoOn R hr).monotoneOn ht ha' hle
+    linarith
+  exact hsub ⟨lt_of_le_of_lt (le_max_left _ _) hlt, ht.2⟩
+
+#print axioms modeCount_ge
+#print axioms modeCount_tendsto
+#print axioms no_fixed_dimension
+#print axioms dimension_grows_in_registered_time
 #print axioms rate_ge
 #print axioms w_pos
 #print axioms demand_ge_power
