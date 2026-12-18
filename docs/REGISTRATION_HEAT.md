@@ -431,7 +431,7 @@ By `deltaA_eq_zero_of_finite`, if every record in 5 is finite the hypotheses hol
 | --- | --- | --- |
 | `HorizonCut.heat_ge_of_shrinking` | Saturated at the start, `δA < 0` on a null `k`: the record merges and exports at least `k_B T ln 2 (bits + σ\|δA\|) > 0`. | THEOREM |
 
-The inequality that holds in place of the balance, for every sign of `δA`, is `heat_record ≥ k_B T ln 2 (bits − σ δA)` (`heat_ge`). Where the area grows the floor can be zero; where it shrinks it is positive even with nothing crossing: a saturated record whose capacity falls has to merge, and the merge is paid. In the model nothing returns to the outside as registrations; what the record cannot keep leaves as heat. READING: this has the form of horizon emission from a shrinking horizon. It is not a theorem here about any radiation spectrum.
+The inequality that holds in place of the balance, for every sign of `δA`, is `heat_record ≥ k_B T ln 2 (bits − σ δA)` (`heat_ge`). Where the area grows the floor can be zero; where it shrinks it is positive even with nothing crossing: a saturated record whose capacity falls has to merge, and the merge is paid. In the model nothing returns to the outside as registrations; what the record cannot keep is exported from it as heat, and the whole loses nothing (`erased_goes_to_whole`). READING: this has the form of horizon emission from a shrinking horizon. It is not a theorem here about any radiation spectrum.
 
 ### (e) σ
 
@@ -464,7 +464,7 @@ No statement in the library fixes `σ`. `landauer_action` gives an action per ti
 
 These are objections an outside referee would raise. Where I hold a view of my own it is marked.
 
-1. **Saturation plus merge-freedom is the balance with new names** (referee). Partly. `balance_iff` shows the balance is weaker than the pair: it is one equation, deficit = merged. *My view:* the gain is that each side is now a property of one record with a second-law ledger, so the balance failing has a price, `heat_ge`, and the shrinking case has a definite floor instead of no statement.
+1. **Saturation plus merge-freedom is the balance with new names** (referee). *My view:* partly. `balance_iff` shows the balance is weaker than the pair: it is one equation, deficit = merged. The gain is that each side is now a property of one record with a second-law ledger, so the balance failing has a price, `heat_ge`, and the shrinking case has a definite floor instead of no statement.
 2. **`labels_are_lost` carries the physics** (referee). It equates the record's absorbed information, a conditional entropy, with `ln 2` times the matter's lost ticks. Nothing here derives it.
 3. **A real-valued capacity is not a finite cut** (referee). Correct, and proved: finite records fail on the whole null cone (`deltaA_eq_zero_of_finite`). The real capacity is the same step D″ took for the matter count (a density of crossings).
 4. **Bekenstein saturation holds only for black holes in equilibrium** (referee). `HorizonSaturated` is asked at both ends of every local pencil. It is a named input with this content, not a consequence of the stationary case.
