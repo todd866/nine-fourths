@@ -6,8 +6,7 @@ import Unification.Leray.Solution
 
 For `S : Solution ν T` and `s ∈ (0, T)`:
 
-* `slice_contDiff`, `pslice_contDiff`: `u(s)` and `p(s)` are `C^∞` in space (also at `s = 0`
-  for `u`).
+* `slice_contDiff`, `pslice_contDiff`: `u(s)` and `p(s)` are `C^∞` in space for `s ∈ [0, T)`.
 * `ut s y`, the time derivative `∂ₛu(s, y)`: `hasDerivAt_ut`, its joint continuity on
   `(0, T) × ℝ³` (`continuousOn_ut`), and `ut = 0` off the support set `K` (`ut_eq_zero`).
 * `hasCompactSupport_slice`, `div_slice`: `u(s)` has compact support and `∇·u(s) = 0`.

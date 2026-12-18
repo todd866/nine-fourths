@@ -18,7 +18,8 @@ the transport term of `oseenOp`.
 
 **THEOREM** (`conv_advection`). `∫ ∇φ(x − y) · (v·∇)v(y) dy = ∫ D²φ(x − y)[v(y), v(y)] dy`.
 
-**THEOREM** (`dir_heatKernel_pressure`). For `φ = ∂_w G_σ`, `D²φ(z)[v, v] = ⟨pressureIntegrand σ z v, w⟩`.
+**THEOREM** (`dir_heatKernel_pressure`). For `σ > 0` and `φ = ∂_w G_σ`,
+`D²φ(z)[v, v] = ⟨pressureIntegrand σ z v, w⟩`.
 -/
 
 namespace Unification.Leray
@@ -85,7 +86,8 @@ lemma conv_ibp_mul {A : Space → ℝ} (hA : ContDiff ℝ 1 A) {W : Space → �
 /-- The divergence `Σᵢ ⟨eᵢ, ∂ᵢV⟩`. -/
 def div (V : Space → Space) (y : Space) : ℝ := ∑ i : Fin 3, coord i (dir V (e i) y)
 
-/-- **THEOREM**. `∫ ∇φ(x − y) · V(y) dy = ∫ φ(x − y) (∇·V)(y) dy`. -/
+/-- **THEOREM**. For `φ` of class `C¹` and `V` of class `C¹` with compact support,
+`∫ ∇φ(x − y) · V(y) dy = ∫ φ(x − y) (∇·V)(y) dy`. -/
 theorem conv_fderiv_eq_div {φ : Space → ℝ} (hφ : ContDiff ℝ 1 φ) {V : Space → Space}
     (hV : ContDiff ℝ 1 V) (hVs : HasCompactSupport V) (x : Space) :
     ∫ y, fderiv ℝ φ (x - y) (V y) = ∫ y, φ (x - y) * div V y := by
@@ -159,7 +161,8 @@ lemma hasCompactSupport_apply {F G : Type*} [NormedAddCommGroup F] [NormedSpace 
     (hW : HasCompactSupport W) : HasCompactSupport fun y => L y (W y) :=
   hW.mono' fun y hy => subset_tsupport _ fun h => hy (by simp [h])
 
-/-- **THEOREM**. For divergence-free `v`, `∫ ∇φ(x − y) · Δv(y) dy = 0`. -/
+/-- **THEOREM**. For `φ` of class `C^∞` and `v` of class `C^∞`, compactly supported and
+divergence-free, `∫ ∇φ(x − y) · Δv(y) dy = 0`. -/
 theorem conv_laplacian_eq_zero {φ : Space → ℝ} (hφ : ContDiff ℝ ∞ φ) {v : Space → Space}
     (hv : ContDiff ℝ ∞ v) (hvs : HasCompactSupport v) (hdiv : ∀ y, div v y = 0) (x : Space) :
     ∫ y, fderiv ℝ φ (x - y) (lap v y) = 0 := by
@@ -212,7 +215,8 @@ lemma contDiff_coord_smul {n : WithTop ℕ∞} {v : Space → Space} (hv : ContD
     (k : Fin 3) : ContDiff ℝ n fun y => coord k (v y) • v y :=
   (contDiff_coord hv k).smul hv
 
-/-- **THEOREM** (the advection term against a kernel gradient). For divergence-free `v`,
+/-- **THEOREM** (the advection term against a kernel gradient). For `φ` of class `C^∞` and `v`
+of class `C^∞`, compactly supported and divergence-free,
 `∫ ∇φ(x − y) · (v·∇)v(y) dy = ∫ D²φ(x − y)[v(y), v(y)] dy`. -/
 theorem conv_advection {φ : Space → ℝ} (hφ : ContDiff ℝ ∞ φ) {v : Space → Space}
     (hv : ContDiff ℝ ∞ v) (hvs : HasCompactSupport v) (hdiv : ∀ y, div v y = 0) (x : Space) :
@@ -250,7 +254,8 @@ theorem conv_advection {φ : Space → ℝ} (hφ : ContDiff ℝ ∞ φ) {v : Spa
     exact hc.integrable_of_hasCompactSupport
       (hasCompactSupport_apply (hasCompactSupport_dir (hasCompactSupport_coord_smul hvs k) (e k)))
 
-/-- **THEOREM** (the transport term). For divergence-free `v` and `τ > 0`,
+/-- **THEOREM** (the transport term). For `v` of class `C^∞`, compactly supported and
+divergence-free, and `τ > 0`,
 `∫ G_τ(x − y) (v·∇)v(y) dy = ∫ transportIntegrand τ (x − y) (v y) dy`, the first part of
 `oseenOp τ v`. -/
 theorem conv_transport {τ : ℝ} (hτ : 0 < τ) {v : Space → Space} (hv : ContDiff ℝ ∞ v)
@@ -281,7 +286,7 @@ theorem conv_transport {τ : ℝ} (hτ : 0 < τ) {v : Space → Space} (hv : Con
     exact integrable_kernel_smul hG.continuous (continuous_dir (hW k) (e k))
       (hasCompactSupport_dir (hasCompactSupport_coord_smul hvs k) (e k)) x
 
-/-- **THEOREM**. For `φ = ∂_w G_σ`, `D²φ(z)[v, v] = ⟨pressureIntegrand σ z v, w⟩`. -/
+/-- **THEOREM**. For `σ > 0` and `φ = ∂_w G_σ`, `D²φ(z)[v, v] = ⟨pressureIntegrand σ z v, w⟩`. -/
 theorem dir_heatKernel_pressure {σ : ℝ} (hσ : 0 < σ) (z v w : Space) :
     fderiv ℝ (fderiv ℝ (dir (heatKernel σ) w)) z v v = inner ℝ (pressureIntegrand σ z v) w := by
   have hG := contDiff_heatKernel σ
