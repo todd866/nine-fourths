@@ -13,6 +13,16 @@ Read this before working on physics in this repository. These are the programme'
 6. **Many clocks.** Every registering system keeps its own count of registrations, so there are as many clocks as there are systems and no global clock. Two systems share time only to the extent that they register each other. Comparing any pair gives an inside count (what a system registers of itself) and an outside count (what the other registers of it). A blowup, a horizon and a mind between commits are the same case: the inside count runs on while the outside count stops.
 7. **Causation is not a temporal relation.** What injects new information is upstream of what is measured.
 
+## The folds
+
+Stated by the author on 18 December 2026. The glosses are a reading; the mathematics cited is standard.
+
+1. **Before the first fold there can be no logic.** The undivided whole has no distinguishable states, so nothing in it can carry a truth value. It has change (its resonances) and nothing else. Logic, and so any formal proof, lives downstream of the first fold and cannot define what is upstream of it.
+2. **The first fold is the first axis of condensation.** For the prime system, ζ is the partition function, with the real coordinate as inverse temperature (the measurement axis) and the imaginary coordinate as the reversible direction (the resonance axis). The system has a phase transition at real coordinate 1 (Bost–Connes): one symmetric state on the hot side, many distinct states on the cold side. The zeros of ζ, on the line ½, are the resonances of the hot side.
+3. **The primes are the second fold.** The product over primes converges only on the cold side. Separate primes exist only after the first fold; before it there are only the collective resonances. Zeros and primes describe the same object from either side.
+
+Open: whether premise 4 should now read that the prime oscillators are the first structure downstream of the whole, with the zeros describing the whole itself. Identifying the first fold with the Big Bang is a proposal, not a result.
+
 ## Fluids
 
 8. **The movement (advection) term is the upstream part.** It is infinite-dimensional and reversible, and it is upstream of what is measured.
