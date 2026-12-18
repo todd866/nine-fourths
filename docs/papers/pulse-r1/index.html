@@ -75,9 +75,9 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-sources">The mathematics this paper uses</a>: what is borrowed from machine-checked results and what is proposed here</li>
 <li><a href="#r1-ns">Navier–Stokes: why the blow-up is not a singularity of the flow</a></li>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
-<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a fourteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
+<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a fifteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions: the growing record (end of step 12 of the unification appendix) and matter (step 14) have each passed the full build and axiom audit on their own branches and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2411,9 +2411,29 @@ of about
 Planck lengths; nothing here fixes
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
 <strong>[Proved, merged]</strong></p></li>
-<li><p>Not shown: the assumed statement from any model of the horizon’s
-registrars, which would need a cross-section whose area grows by what
-crosses it; and the density
+<li><p>A record that grows has been tried next. Let each registration
+that is absorbed write one new cell, and let an unabsorbed one write
+nothing. Then the cut gains exactly what it absorbs; a signal path is
+longer by exactly the number of cells inserted on it; and a clock runs
+slower where more was absorbed. With the heat law, the number of cells
+the cut gains in every null direction is within one cell of a single
+quadratic form, proportional to the energy term, which is a focusing law
+for the record’s own count. <strong>[Proved, in
+review]</strong></p></li>
+<li><p>What the growing record does not give is that its count of cells
+is the area that the geometry assigns. That identification is now the
+assumed statement in its sharpest form: the area of a horizon’s
+cross-section, counted in cells, and the cells its record gains differ
+by a bounded number along every light ray. Given the heat law it is
+equivalent to the balance. The growth rule alone is strictly weaker:
+there is a case in which the rule holds and the balance fails. Least
+forced heat selects at least one cell for each absorbed registration,
+and does not exclude spare cells. <strong>[Assumed]</strong>
+<strong>[Proved, in review]</strong></p></li>
+<li><p>Not shown: that the area a geometry assigns is the record’s
+count, for a geometry that is itself built from the record’s counts;
+this is being tested with a metric defined by the record’s clock rates
+and path lengths. And the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 <strong>[Open]</strong></p></li>
 <li><p>Not shown: that a horizon’s record follows the merging law in
@@ -2458,6 +2478,47 @@ Maxwell’s equations with sources; polarisation; and why the phase
 freedom is that of a circle and no larger group.
 <strong>[Open]</strong></p></li>
 </ul></li>
+<li><p><strong>Matter.</strong> Matter is taken to be a pattern of the
+oscillators some of whose energy is tied up in the record: carried by
+rhythms that the record’s cut reads. The rest of its energy is free.
+<strong>[Assumed]</strong></p>
+<ul>
+<li><p>The tied-up energy is exactly what the record’s averaging keeps.
+The record keeps a count of a pattern if and only if some of its energy
+is tied up, so a pattern with none is light in the sense of step 13.
+With a fixed action for each rhythm, the tied-up energy is that action
+times the rate at which the record counts the pattern. <strong>[Proved,
+in review]</strong></p></li>
+<li><p>Reversible change never moves energy between the tied-up part and
+the free part, because distinct rhythms have distinct rates. Energy
+becomes matter only when a record begins to read its rhythms, and the
+total is conserved. A record that ties a pattern up reads more rhythms
+and its own count runs slower, by a fixed factor for each rhythm added.
+<strong>[Proved, in review]</strong></p></li>
+<li><p>At a horizon, the energy term of matter made of such patterns is
+a count: the action of one tick times the ticks that cross. The assumed
+pricing of what crosses (step 8) then reduces to one condition, that
+each tick carries the action
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">\hbar\ln 2/2\pi</annotation></semantics></math>.
+If a tick is one full turn of a rhythm carrying one quantum, the
+condition fails by the factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><mi>/</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mo>≈</mo><mn>57</mn></mrow><annotation encoding="application/x-tex">4\pi^{2}/\ln 2\approx 57</annotation></semantics></math>;
+nothing here fixes the action of a tick. <strong>[Proved, in
+review]</strong> <strong>[Open]</strong></p></li>
+<li><p>Matter given first has been checked against a geometry. For the
+metric model of step 11 in two space dimensions, conserved patterns at
+rest are exactly its matter and the field equation holds with the
+computed curvature. In three space dimensions no family of patterns fits
+that metric, because its matter has negative pressure; a
+three-dimensional geometry whose matter is such patterns is not yet in
+the proof library. <strong>[Proved, in review]</strong>
+<strong>[Open]</strong></p></li>
+<li><p>Matter built this way fixes the matter side of the balance and
+says nothing about the curvature side: the same patterns sit on a
+geometry with twice the curvature. Not shown: the action of a tick;
+velocity and position from the oscillators; spin, charge and statistics.
+<strong>[Open]</strong></p></li>
+</ul></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2466,14 +2527,14 @@ registrations: those a finite record cannot hold apart, and those the
 outside can no longer make.</p></li>
 </ol>
 <h4 data-number="11.1.0.1" id="what-is-missing."><span class="header-section-number">11.1.0.1</span> What is missing.</h4>
-<p>First, one physical statement: that a horizon gains a registrar for
-each registration that crosses it, to within a bounded number along
-every light ray (the end of step 12), which is the balance of step 9 in
-the form of whole counts. Given it, Einstein’s equation is a theorem;
-nothing on the matter side supplies it, and it is not derived from the
-premises of this paper. A referee can fairly say that the balance
-restates the null part of Einstein’s equation in the vocabulary of
-registration. What the present account adds is that both sides of the
+<p>First, one physical statement: that the area of a horizon’s
+cross-section is its record’s count of cells, to within a bounded number
+along every light ray (the end of step 12), which is the balance of step
+9 in the form of whole counts. Given it, Einstein’s equation is a
+theorem; nothing on the matter side supplies it, and it is not derived
+from the premises of this paper. A referee can fairly say that the
+balance restates the null part of Einstein’s equation in the vocabulary
+of registration. What the present account adds is that both sides of the
 equation are counts of the same kind of event, that the heat law which
 prices them is the one proved for a finite cut in step 5, and that a
 failure of the balance has a definite price in heat. Second, the limits
@@ -3353,6 +3414,30 @@ gained is equivalent to the assumed statement.</td>
 cut does not read collapses to zero with anything the record reads. A
 record is blind to the unread part exactly when that part never changes
 the read history; then it adds no tick and no heat.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.GrowingRecord</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.GrowingRecord.count_focusing</code>,
+<code>Unification.RegistrationCore.GrowingRecord.area_is_count_iff_balance</code>,
+<code>Unification.RegistrationCore.GrowingRecord.growth_rule_not_balance</code></td>
+<td style="text-align: left;">A record that writes one cell per absorbed
+registration: the cells its cut gains are within one of a quadratic form
+in the energy term. The area being the count is equivalent to the
+balance. The growth rule alone does not give the balance.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.MatterSubstrate</code></td>
+<td style="text-align: left;"><code>Unification.MatterSubstrate.countRate_eq_zero_iff_tied</code>,
+<code>Unification.MatterSubstrate.tied_conserved</code>,
+<code>Unification.MatterSubstrate.MatterPencils.flux_all_iff</code>,
+<code>Unification.MatterSubstrate.no_patterns_fit</code></td>
+<td style="text-align: left;">The record counts a pattern if and only if
+some of its energy is tied up. Energy-conserving reversible change
+conserves the tied-up part. The pricing of what crosses a horizon holds
+if and only if a tick carries action
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">\hbar\ln 2/2\pi</annotation></semantics></math>.
+No family of patterns fits the metric model in three space
+dimensions.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
