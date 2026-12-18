@@ -502,14 +502,15 @@ of the latest commit on this branch.
 | 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
-| 7 | The paper's status markings match what the companion contains | **Pending someone else.** PR #312 corrects Appendix D step 5's marking; unmerged, because it is a manuscript under review and the call is the author's |
+| 7 | The paper's status markings match what the companion contains | **Pending someone else, and the pending change is now obsolete.** PR #312 narrowed step 5's clause and added the coarse readout to the **Not shown** list; both edits would now be wrong, because item 3 is done, so the clause is accurate as the paper already has it and the `[Proved, in review]` marking is earned. Recommended on the PR: close it unmerged. Not closed, because it is a manuscript under review and the call is the author's |
 | 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
 leg -- items 1, 2, 3 and 4 -- which never used a folding rate and is untouched by
-the rate findings. Item 7 is now the only item not done, and it waits on a person,
-not on mathematics.
+the rate findings. Item 7 is the only item not done, and it waits on a person, not
+on mathematics -- and what it waits on is now a decision to *withdraw* a correction
+rather than to apply one, which is the right kind of problem to be left with.
 
 ## Related work elsewhere
 
