@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law).
 
 ## The law
 
@@ -44,9 +44,47 @@ READING. The thermal rate `k_B T/ħ` is where the two floors cross, up to the co
 | `quantum_tick_iff_collapse` | The count advances at step `k` exactly when the state before the pinching has a nonzero entry between two different blocks. | THEOREM |
 | `quantum_no_tick_iff` | It does not advance exactly when that state is already block-diagonal. | THEOREM |
 | `quantum_change_without_time` | With one block at every step, the state is conjugated by `U k` at every step and the count is zero throughout. | THEOREM |
-| `quantumHeat`, `quantumHeat_reversible`, `quantumHeat_eq`, `quantum_heat_pos_iff` | The ledger `heat = T k_B × ΔS_vN`; heat is exported at step `k` exactly when there was coherence across blocks. | Definition, THEOREM |
+| `quantumHeat`, `quantumHeat_reversible`, `quantumHeat_eq`, `quantum_heat_pos_iff` | The reversible ledger `heat = T k_B × ΔS_vN`; heat is exported at step `k` exactly when there was coherence across blocks. §A2 proves it is the floor of every implementation whose labels enter a full record. | Definition, THEOREM |
 
-NOT SHOWN. On the quantum side the Clausius relation is taken with equality: the entropy produced at the cut is exported at `T`. The inequality form from the second law is proved for the classical cut. The bound that would carry it over, `S(Pρ) − S(ρ) ≤ H(p)` with `p` the block distribution (recording the label costs at least `k_B T ln 2 · H(p)`, `MeasurementAsErasure.blockRecord_average_heat_ge`), is not proved.
+### A1. From the oscillators up
+
+The whole is the prime torus with its reversible flow; a cut keeps a finite set `s` of prime phases; collapse is the Haar average over the discarded phases (`PrimeCollapse.collapse_primeChar`). A system's modes `ι` are coupled to the whole through characters `κ i`. The **label** of a mode is the part of its character on the discarded phases, `modeLabel s κ i = dropPart s (κ i)`. No density matrix, spectral theorem or von Neumann entropy is used in this subsection: the inputs are the torus, Shannon entropy and the second law of `Landauer.ThermodynamicProcess`.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `collapse_coupledModes`, `collapse_coupledModes_apply` | Collapsing onto `s` keeps the amplitude of every pair of modes with the same label and kills every pair with different labels: the collapse is the pinching onto the label blocks, then the retained phases. The blocks are fixed by which primes the cut keeps. `collapse_dephases` is the one-qubit case. | THEOREM |
+| `labelDist`, `labelInfo`, `labelInfo_le_log_card` | With mode weights `w`, the label is a random variable; its entropy is the information the collapse adds to the record, at most `ln` (number of labels). | Definition, THEOREM |
+| `collapse_adds_at_most_label` | For any joint distribution of a configuration and its label, `H(config, label) − H(config) ≤ H(label)`. | THEOREM |
+| `shannonEntropy_push_le`, `shannonEntropy_le_add_marginals` | Coarse-graining never raises entropy; subadditivity. | THEOREM |
+| `TripleCoupling`, `TripleCoupling.nonempty` | The `n × n × n` whole: three disjoint families of `n` primes outside the cut, mode `(i, j, k)` coupled through `p_i q_j r_k`. Such a coupling exists for every `n` and every finite cut. | NAMED HYPOTHESIS (inhabited) |
+| `TripleCoupling.label_injective`, `collapse_kills_cross`, `labelInfo_uniform` | The `n³` modes have `n³` distinct labels (unique factorisation); the collapse kills every amplitude between distinct triples; with equal weights the label carries `3 ln n`. | THEOREM |
+| `absorb_heat_ge`, `absorb_heat_ge_label` | A second-law process that takes (record content, arriving label) to the record after it has absorbed the label exports at least `k_B T (H(joint) − H(record after))`, hence at least `k_B T (H(label) − ln \|R\|)`, whatever the record held. | THEOREM |
+| `not_injective_of_card_lt`, `not_injective_of_exponent_lt` | Pigeonhole: a record with fewer states than labels merges distinct labels; no readout of the `n³` triples into at most `n^w` cells is injective for `w < 3`, `n ≥ 2`. | THEOREM |
+| `unregisteredBits_ge_of_card_le`, `readout_elapsed_ge_exponent`, `readout_heat_ge_exponent` | Into at most `n^w` cells: at least `(3 − w) log₂ n` bits unregistered; the readout cut's count advances by at least that; every process implementing the readout pays at least `k_B T ln 2 · (3 − w) log₂ n` (`collapse_heat_ge`). | THEOREM |
+| `TripleCoupling.forced_merge` | The above for the triple-coupled modes: the collapse separates the `n³` triples, the label carries `3 ln n`, and absorbing it into a record of at most `n^w` states costs at least `k_B T (3 − w) ln n` per collapse. At `w = 9/4`: `(3/4) ln n`. | THEOREM |
+| `RecordHistory`, `RecordHistory.fresh` | A record of states `R` receiving one label per step, each step a second-law process. `fresh`: the arriving label is independent of the record's content (premise 7: new information comes from upstream). | Definition, NAMED HYPOTHESIS |
+| `RecordHistory.heat_ge` | Between steps `p ≤ q`: heat `+ k_B T ×` (record's entropy gain) `≥ k_B T ×` (label information that arrived). | THEOREM |
+| `heat_ge_sub_capacity`, `heat_ge_of_full` | The heat falls short of `k_B T ×` label information by at most `k_B T ln \|R\|` over any stretch, however long; once the record is full (entropy `ln \|R\|`), not at all. | THEOREM |
+| `heat_ge_triples` | Uniform labels on the `n³` triples into a record of at most `n^w` states: `t` steps export at least `k_B T (3t − w) ln n`. | THEOREM |
+
+READING. Each collapse adds a label: the class of modes the discarded phases tell apart. The record is low-dimensional, so it cannot hold the labels apart; it holds at most `ln |R|`, and everything beyond is merged. A merge is logically irreversible and the second law charges `k_B T` per merged nat. So the heat is forced by counting, not by a premise that a pointer is reset. For the `n × n × n` whole read into `n^{9/4}` cells, `3 ln n` arrives per collapse and at least `(3/4) ln n` is merged at each one; along a history with fresh labels all but a one-time `(9/4) ln n` is merged.
+
+### A2. The quantum form, and Clausius proved
+
+This subsection uses the standard formalism: density matrices, the spectral theorem and von Neumann entropy (`MeasurementAsErasure`).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `specEntropy_mul_conjTranspose`, `specEntropy_diagonal`, `vonNeumann_pinch_id` | `X Xᴴ` and `Xᴴ X` have the same spectral entropy (`Matrix.charpoly_mul_comm'`); a pinching to single basis states leaves the Shannon entropy of the diagonal. | THEOREM |
+| `vonNeumann_pinch_sub_le` | `S(Pρ) − S(ρ) ≤ H(p)`, `p = blockDist`. Proof: `X` with columns `√λⱼ Π_b vⱼ` has `X Xᴴ = Pρ`; `Xᴴ X` has diagonal `r(j, b) = λⱼ ‖Π_b vⱼ‖²` with marginals `λ` and `p`; `S(Pρ) = S(Xᴴ X) ≤ H(r) ≤ H(λ) + H(p)`. | THEOREM |
+| `QuantumHistory.entropyCount_step_le` | The quantum count advances at a step by at most the label information of its pinching, in bits. | THEOREM |
+| `torus_collapse_entropy_le` | A state coupled to the prime whole through `κ` and collapsed onto `s` is the label pinching conjugated by the retained phases; its entropy exceeds `S(ρ)` by at most `labelInfo s κ`. The quantum bound is an instance of §A1 with the torus's blocks. | THEOREM |
+| `RecordedQuantumHistory` | A `QuantumHistory` whose pinching labels (`blockDist`) are the labels of a `RecordHistory`. | Definition (uses `fresh`) |
+| `quantum_clausius` | Between steps `p ≤ q`: heat `+ k_B T ×` (record's entropy gain) `≥ k_B T ΔS_vN`. | THEOREM |
+| `quantum_clausius_sub_capacity` | Heat `≥ k_B T (ΔS_vN − ln \|R\|)`. | THEOREM |
+| `quantum_clausius_of_full`, `quantum_heat_law` | Once the record is full, heat `≥ T k_B ΔS_vN`, the heat of `quantumHeat`: `δQ ≥ T dS`, from the second law. | THEOREM |
+
+What the proof uses about the pointer. No reset to a standard state is assumed. Each step is a second-law process that takes (record content, label) to the record after absorbing the label (the label's carrier left at a fixed state, `slot`, because the label is now in the record). Two conditions enter: `fresh` (the label is independent of the record's content), used for the history bounds only, not for the per-collapse bound `absorb_heat_ge_label`; and, for the exact Clausius relation over a stretch, that the record is full at its start. Without the second condition the exact obstruction is the record's entropy gain, `k_B T (H(rec_q) − H(rec_p))`, which lies in `[−k_B T ln |R|, k_B T ln |R|]`: a record can take up to `log₂ |R|` bits without paying for them yet. The proved statement in that case is `δQ + T dS_record ≥ T dS_produced`.
 
 ## B. A clock costs
 
@@ -95,29 +133,36 @@ NOT SHOWN. The area law. `lostCount` counts one emitter's lost ticks; that a hor
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `SpeedLimit`, and the existing `Schwarzschild.OutsideSignalsGlobal`. The `clockedBits` computer is a model, not a hypothesis about nature.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `SpeedLimit`, `RecordHistory.fresh`, `TripleCoupling` (inhabited), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+
+The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
 ## Referee objections
 
 These are objections an outside referee would raise. Where I hold a view of my own it is marked.
 
-1. **Dephasing need not export heat** (referee). Pure dephasing can conserve the system's energy; the standard account puts the entropy increase into system–environment correlations, not into heat. The quantum ledger's `δQ = T dS_vN` is a definition. *My view:* this is the real gap on the quantum side. Closing it needs `S(Pρ) − S(ρ) ≤ H(p)`, so that resetting the pointer's record pays for the entropy produced through the second law, as the classical cut already does.
-2. **The uniform prior is a choice** (referee). `collapse_heat_ge` starts from the uniform distribution on the compatible states. From a non-uniform prior the floor is `k_B T ×` the entropy drop, which can be less than `k_B T ln 2 ×` the merged-state bits, because `stepMergedBits` counts states, not probability.
+1. **Dephasing need not export heat** (referee). Pure dephasing can conserve the system's energy; the standard account puts the entropy increase into system–environment correlations, not into heat. *My view:* the heat is not paid by the dephasing itself but by the record that receives its label. §A1–A2 prove that a record of finite capacity must merge what it cannot hold, and that the second law then charges at least `k_B T ΔS_vN` once the record is full (`quantum_heat_law`). What is not shown is that a given physical environment is such a record; an environment with unbounded capacity defers the heat indefinitely, and the theorem says so (`δQ + T dS_record ≥ T dS_produced`).
+2. **The uniform prior is a choice** (referee). `collapse_heat_ge` starts from the uniform distribution on the compatible states. From a non-uniform prior the floor is `k_B T ×` the entropy drop, which can be less than `k_B T ln 2 ×` the merged-state bits, because `stepMergedBits` counts states, not probability. *My view:* `absorb_heat_ge` and `RecordHistory.heat_ge` take the actual distributions, so their floor is the entropy of the labels, not a count of states; the uniform prior enters only `collapse_heat_ge` and `readout_heat_ge_exponent`.
 3. **The clocked computer is a straw man** (referee). Real clocked logic need not erase every register at every tick (clock gating, event-driven design). The theorem is about the floor of a computer that does; the programme's claim is that the whole is the limit in which nothing unregistered is paid for.
 4. **The area law is the whole content of Jacobson** (referee). With `η` an input, the registration reading adds a temperature with a tick-rate interpretation and a monotone count, not the Einstein equation itself.
 5. **The null energy condition fails for quantum fields** (referee). Where it fails the pencil count is not monotone and is not a `TickCount`.
 6. **The speed-limit constant** (referee). Margolus–Levitin gives the crossover `(2 ln 2/π) k_B T/ħ`, not `k_B T/ħ`. The identification of a tick with one thermal time remains a premise outside the Unruh case.
 7. **Units** (referee). The horizon instance uses `k_B = c = 1` with `ħ` explicit; the quantum instance keeps `k_B` free. The law is the same; the instances do not share a unit convention.
+8. **Freshness is assumed** (referee). `RecordHistory.fresh` makes each label independent of what the record holds. If the same basis is measured twice the second label is a copy of the first and the record need not pay again; in that case the pinching produces no entropy either, but the history bound as stated does not cover correlated labels. The per-collapse bound `absorb_heat_ge_label` needs no freshness.
+9. **The carrier's final state** (referee). The process ends with the label's carrier at `slot`. A referee may call that a reset. *My view:* it is the statement that the label has entered the record; a carrier that kept the label would be part of the record, and its states would count in `|R|`.
+10. **Where `n^{9/4}` comes from** (referee). The record's capacity `n^w` is an input to `forced_merge` and `heat_ge_triples`; that the record of the bilinear whole has `n^{9/4}` cells is the rank optimum of `MergingRecord` and `NineFourthsTime` (with `UniformCover`), not derived here. The bounds hold for every `w`; `9/4` is the programme's value.
+11. **Product structure** (referee). `TripleCoupling` ties a collapse's blocks to `n × n × n` by coupling each mode through a product of three primes outside the cut. It is inhabited for every `n` and cut, but a given system has to be coupled this way; equal weights are a condition on the state.
 
 ## What would count as a checkable prediction
 
 1. **Clocked versus unclocked floor.** For one computation on `n` registers of `|M|` states run for `t` steps, a globally clocked implementation that rewrites every register at every tick has Landauer floor `n t k_B T ln |M|`; an implementation that writes only where the computation merges states has floor `k_B T ln 2 · Σᵢ cutCountᵢ`. The prediction is the difference, and that it grows linearly in `t` for every register whose update is reversible. Measurable in calorimetry on low-dissipation logic (single-electron or nanomagnetic bits, where `k_B T ln 2` has been resolved; `Anchors/LandauerErasure`).
-2. **Decoherence heat per registered bit.** If the registration reading holds on the quantum side, an environment that fully dephases a qubit at temperature `T` receives heat `k_B T ΔS_vN`: `k_B T ln 2` for an equal superposition of the two blocks and zero for a block-diagonal input, whatever the strength of the coupling. Standard pure-dephasing models predict no energy flow. This separates the two pictures.
+2. **Decoherence heat per registered bit.** An environment that dephases a qubit at temperature `T` and keeps the label in a record of finite capacity exports at least `k_B T ΔS_vN` per collapse once the record is full (`quantum_heat_law`): `k_B T ln 2` for an equal superposition of the two blocks and zero for a block-diagonal input, whatever the strength of the coupling. Before it is full the deficit is at most `k_B T ln |R|` in total. Standard pure-dephasing models predict no energy flow. The prediction is the onset: no heat needed until the record's capacity is used, then at least `k_B T` per nat of entropy produced.
 3. **The registration rate at the Unruh temperature.** A detector of proper acceleration `a` that registers at its thermal tick registers `a/2π` per unit proper time, one per `2π` of rapidity, independent of `ħ` (`unruhCount_own`). Any analogue-gravity realisation of the Unruh effect that can count detector transitions per proper time tests the rate directly, not only the temperature.
 4. **Fast registration costs more than Landauer.** Under the speed limit, a registrar running faster than `(2 ln 2/π) k_B T/ħ` (about `1.7 × 10¹³ s⁻¹` at 300 K) must pay at least `πħν/2` per bit, growing linearly with the rate. Finite-time Landauer bounds from stochastic thermodynamics give an excess decreasing as `1/τ` at slow rates; the crossover regime is where the two would be compared.
 
 ## Next steps
 
-* Prove `S(Pρ) − S(ρ) ≤ H(blockDist)` and replace the quantum ledger's equality by the second-law inequality through the pointer reset.
+* Correlated labels: replace `RecordHistory.fresh` by the conditional entropy of each label given the record, and prove the history bound with the multi-step form `S(ρ_t) − S(ρ_0) ≤ H(labels₁..t)` (needs strong subadditivity or Araki–Lieb, not yet in the library).
+* Derive the record's capacity `n^{9/4}` inside the torus model rather than taking it from the rank optimum.
 * A history-valued horizon ledger: a family of pencils along a generator, with `lostCount` as the count, so that the horizon instance is a `TickCount ℝ` rather than two moments.
 * Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
