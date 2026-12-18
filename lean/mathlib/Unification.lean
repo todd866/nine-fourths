@@ -33,6 +33,7 @@ import Unification.Geometry.FrameRegion
 import Unification.Geometry.JetCongruence
 import Unification.Geometry.ConformallyFlat
 import Unification.Geometry.FrameGramSchmidt
+import Unification.Geometry.StaticRicci
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient

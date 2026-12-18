@@ -1,5 +1,5 @@
 import Unification.RegistrationHeat.WitnessFrame
-import Unification.Geometry.FrameGramSchmidt
+import Unification.Geometry.StaticRicci
 
 /-!
 # The registration capstones for every metric in `TimeSplit`, with no frame supplied
@@ -21,6 +21,9 @@ coordinate vector `v` at every point.
   `δA = −c dθ/dλ` along the first-order equilibrium congruences `jetCongruences`.
 * `capstone_static`: the same for the static metric `−e^{|x|²} (dx⁰)² + |dx|²` of
   `FrameGramSchmidt.staticMetric`, under `NullConvergence`.
+* `nullConvergence_static`, `capstone_static_holds`: for `d = n + 1 ≥ 3` that metric satisfies
+  `NullConvergence` (`StaticRicci.static_null_pos`), so `capstone_static` holds with no hypothesis
+  left: a metric in `TimeSplit` that is not of the form `e^{2φ} η` in the chart.
 
 The matter in the capstones is `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)`, defined from `R̂`, so the field
 equation holds by construction there; what the capstones show is that the registration hypotheses
@@ -107,6 +110,27 @@ theorem capstone_static {n : ℕ} (M : MetricData (n + 1))
     capstone_split M static_timeSplit hNC
   exact ⟨H, L, C, Hc, σ, h1, h5, h7, h8, h9, h10, h11, h12⟩
 
+/-- **THEOREM**. For `n ≥ 2` the static metric `−e^{|x|²} (dx⁰)² + |dx|²` has strict null
+convergence. -/
+theorem nullConvergence_static {n : ℕ} (hn : 2 ≤ n) : NullConvergence (staticMetric (n := n)) :=
+  fun x v hv h0 => StaticRicci.static_null_pos hn x v hv h0
+
+/-- **THEOREM** (`capstone_static` holds). For every `MetricData` on `ℝ^{n+1}` (so `n + 1 ≥ 3`),
+the capstone conclusions hold over the static metric `−e^{|x|²} (dx⁰)² + |dx|²`, which is in
+`TimeSplit` and not of the form `e^{2φ} η` in the chart, with no hypothesis left. -/
+theorem capstone_static_holds {n : ℕ} (M : MetricData (n + 1)) :
+    ∃ (H : FieldHorizonField (Vec (n + 1)) (n + 1))
+      (L : ∀ x, LostRegistrars (H.horizon x) Unit) (C : ∀ x, CrossSection (H.horizon x))
+      (Hc : ∀ x, HorizonCut (L x) (C x)) (σ : ℝ),
+      (∀ x, H.R x = Rhat (frameField static_timeSplit) x) ∧
+      0 < σ ∧ (∀ x, (L x).Reversible) ∧ (∀ x, (Hc x).HorizonSaturated) ∧
+      (∀ x, (Hc x).HorizonMergeFree) ∧ (∀ x, RegistrationBalance (L x) (C x)) ∧
+      (∀ x k, IsNull k → 0 < (L x).bits k) ∧
+      ∃ Λ : ℝ, ∀ x,
+        H.R x - ((1 / 2 : ℝ) * minkowskiTrace (H.R x)) • minkowskiMatrix (n + 1) +
+          Λ • minkowskiMatrix (n + 1) = couplingConstant H.ħ (σ * Real.log 2) • H.T x :=
+  capstone_static M (nullConvergence_static (by have := M.three_le; omega))
+
 end
 
 end Unification.RegistrationCore.HorizonPencil
@@ -115,3 +139,5 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.strictNullConvergence_iff
 #print axioms Unification.RegistrationCore.HorizonPencil.capstone_split
 #print axioms Unification.RegistrationCore.HorizonPencil.capstone_static
+#print axioms Unification.RegistrationCore.HorizonPencil.nullConvergence_static
+#print axioms Unification.RegistrationCore.HorizonPencil.capstone_static_holds
