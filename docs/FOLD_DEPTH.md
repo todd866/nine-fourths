@@ -223,6 +223,62 @@ identifies. It still adds 0.05 of R² over every structural rival together, and
 `log_depth` controlling for `price_mean` is −0.641 -- the two are near enough to
 independent that they are measuring different things.
 
+## Fifth attempt: the price paid along the fold's own path
+
+The specification error above is fixable, and the fix is the model the law
+asks for. In torsion space the free chain has no restoring force but a finite
+range, so the substrate contributes one unit of stiffness per torsion and each
+registered contact adds a spring on its own distance. Walk the contacts in reach
+order; before closing each one, read the compliance the chain still has along it,
+`gᵀH⁻¹g`, and pay `½ log(gᵀH⁻¹g / δ²)` if that is positive. Then register it and
+go on. The inverse is carried by Sherman-Morrison, one rank-one update a step.
+Two things fall out of the construction rather than being added to it: the
+stiffness is the one the coordinate has **at the moment it is registered**, and a
+contact whose compliance has already fallen below tolerance costs nothing --
+`cost_insert_of_mem` with a resolution in place of an exact test.
+
+Four predictions again, written before the join (`PREDICTION.txt`, third block):
+
+| | prediction | measured (two-state, n=78) | verdict |
+|---|---|---|---|
+| Q1 | `walk_price_mean` correlates negatively with ln kf, surviving length | **+0.158**; +0.094 after length | **sign still wrong** |
+| Q2 | its residual after contact order, long-range order, absolute contact order and length is negative, \|r\| ≥ 0.2 | **−0.363** | held -- the largest residual on this page |
+| Q3 | the total price tracks length; its post-length partial is weaker than the mean's | −0.412 after length, so *stronger* | **failed, and the other way round** |
+| Q4 | the path price beats the native spectrum's price | better residual (−0.363 vs −0.322) and better in combination (R² 0.597 vs 0.584); worse alone (0.025 vs 0.201) | mixed |
+
+Q3's failure is the one that teaches something, because it reverses on a second
+control. The total path price looks strong after length (−0.412) and then
+collapses to **+0.085** once contact order, long-range order and absolute contact
+order are also removed: its apparent signal was contact count, which is what
+those three already measure. The price **per registration** does the opposite --
+it predicts almost nothing alone (R² 0.025) and keeps −0.363 against all four.
+
+That pattern is what `totalPrice_const` describes. The price per registration is
+nearly the same for every chain, so on its own it is close to the unit-price
+model and predicts about as much as one. What varies is small, and it is
+precisely the part no structural count can reach. Two signs of that, and they are
+the result of this attempt:
+
+- Adding the price per registration to every structural rival gives R² 0.597,
+  where adding depth gives 0.577. The price is the better addition of the two.
+- It does not compete with depth or long-range order; it **sharpens** them.
+  Depth's partial goes from −0.613 alone to −0.717 once the price is controlled,
+  and long-range order's from −0.723 to −0.761. The price is absorbing variance
+  that was masking them, which is what a cost term should do to a count.
+
+The best combination found is every rival, plus depth, plus both prices: R² 0.605
+against 0.535 for the rivals alone.
+
+**Against all of that:** by now many quantities have been tried on the same 78
+chains. A residual of −0.36 and 0.06 of R² is weak evidence at that number of
+attempts, and this page should not be read as having established the price law on
+structures. What it has established is sharper and smaller: the law is derived,
+not fitted; it says counts cannot work and the measurements agree; and the only
+form of it that survives contact with the rivals is the per-registration price,
+whose residual has the sign the derivation asks for. The held-out test is no
+longer item 1 of the next steps -- it is the thing that decides whether any of
+this is real. Censoni and Martínez did theirs.
+
 ## What this is and is not
 
 It is: a quantity derived from the ontology, stated in advance, that predicts
@@ -289,9 +345,11 @@ is the result -- not a victory over them.
    registered so far, summed over the registration order `depth` already walks.
    That is one compliance per step rather than one spectrum per chain, and it is
    the next run.
-1. **Hold out.** Fit on half, test on half; repeat with the split by structural
-   class. Until that is done the numbers above are descriptions, not
-   predictions.
+1. **Hold out -- first, before anything else is tried.** Fit on half, test on
+   half, repeated, and with the split by structural class. Enough quantities have
+   now been tried on these 78 chains that nothing further should be added to the
+   table before this is done. The comparison to beat is the one the prior art
+   already ran: 66 train, 29 test, five repeats, about 10% drop.
 2. **Same contacts as the baseline.** Recompute depth on the contact definition
    that reproduces the published contact order, so the comparison is like for
    like.

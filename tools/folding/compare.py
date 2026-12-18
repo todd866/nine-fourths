@@ -195,7 +195,12 @@ def main() -> int:
                 ("walk_price_mean", ["co_table", "lro", "aco_own", "length", "log_depth"]),
                 ("walk_paid_frac", ["length", "lro"]),
                 ("log_depth", ["walk_price_mean"]),
-                ("lro", ["walk_price_mean"])]:
+                ("lro", ["walk_price_mean"]),
+                ("log_walk_price", ["co_table", "lro", "aco_own", "length"]),
+                ("log_walk_price", ["log_depth"]),
+                ("log_walk_price", ["co_table", "lro", "aco_own", "length", "log_depth"]),
+                ("log_depth", ["log_walk_price"]),
+                ("lro", ["log_walk_price"])]:
             pearson, spearman = partial(target, controls)
             print(f"  {target:<12} controlling for {', '.join(controls):<34}"
                   f" {pearson:>7.3f} {spearman:>8.3f}")
@@ -235,6 +240,15 @@ def main() -> int:
                             ["walk_price_mean", "log_depth"]),
                            ("every rival + path price per registration",
                             ["co_table", "lro", "aco_own", "length", "walk_price_mean"]),
+                           ("log path price + log depth", ["log_walk_price", "log_depth"]),
+                           ("every rival + log path price",
+                            ["co_table", "lro", "aco_own", "length", "log_walk_price"]),
+                           ("every rival + log depth + log path price",
+                            ["co_table", "lro", "aco_own", "length", "log_depth",
+                             "log_walk_price"]),
+                           ("every rival + log depth + log path price + path price per registration",
+                            ["co_table", "lro", "aco_own", "length", "log_depth",
+                             "log_walk_price", "walk_price_mean"]),
                            ("every rival + log depth + path price per registration",
                             ["co_table", "lro", "aco_own", "length", "log_depth",
                              "walk_price_mean"]),
