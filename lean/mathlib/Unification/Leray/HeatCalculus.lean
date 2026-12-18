@@ -300,6 +300,22 @@ theorem continuousOn_heatKernelTime :
       (continuous_const.mul continuous_fst).continuousOn fun z hz => ?_
     have : 0 < z.1 := hz.1; exact mul_ne_zero two_ne_zero this.ne'
 
+lemma continuousOn_heatKernel_comp {X : Type*} [TopologicalSpace X] {f : X → ℝ} {g : X → Space}
+    {s : Set X} (hf : ContinuousOn f s) (hg : ContinuousOn g s) (hpos : ∀ x ∈ s, 0 < f x) :
+    ContinuousOn (fun x => heatKernel (f x) (g x)) s := by
+  have h := ContinuousOn.comp (g := fun z : ℝ × Space => heatKernel z.1 z.2)
+    (f := fun x => (f x, g x)) (t := Ioi 0 ×ˢ univ) continuousOn_heatKernel (hf.prodMk hg)
+    (fun x hx => ⟨hpos x hx, trivial⟩)
+  exact h
+
+lemma continuousOn_heatKernelTime_comp {X : Type*} [TopologicalSpace X] {f : X → ℝ}
+    {g : X → Space} {s : Set X} (hf : ContinuousOn f s) (hg : ContinuousOn g s)
+    (hpos : ∀ x ∈ s, 0 < f x) : ContinuousOn (fun x => heatKernelTime (f x) (g x)) s := by
+  have h := ContinuousOn.comp (g := fun z : ℝ × Space => heatKernelTime z.1 z.2)
+    (f := fun x => (f x, g x)) (t := Ioi 0 ×ˢ univ) continuousOn_heatKernelTime (hf.prodMk hg)
+    (fun x hx => ⟨hpos x hx, trivial⟩)
+  exact h
+
 end
 
 end Unification.Leray
