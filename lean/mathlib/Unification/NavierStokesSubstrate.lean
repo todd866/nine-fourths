@@ -1,5 +1,6 @@
 import Unification.EmergentNavierStokes
 import Unification.BlowupHandover
+import Unification.CoherenceEdgeLaw
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -35,9 +36,18 @@ picture: the energy stays bounded, only the peak diverges.
   together with a substrate trajectory `Φ : ℝ → State` of constant energy `E₀`, defined at every
   registered time, whose active-mode count is at least the Premise P count and `U(σ τ)²/E₀`,
   whose peak covers the clocked peak speed, and whose mode count tends to infinity as `τ → ∞`.
+* `coherent_only_at_zero`, `readout_lt_capacity`, `coherent_peak_approached`: for positive
+  amplitudes on three distinct primes, the readout reaches its capacity `a + b + c` only at
+  `τ = 0` (by the `ℚ`-linear independence of the `log p`), and it tends to the capacity along one
+  sequence of return times `τ_k → ∞`. The coherent peak is approached, never held.
+* `spread_readout_coherence`, `spread_readout_floor`: the phase-corrected readout of the evolved
+  spread state, divided by its peak, is the hard-edge discrete coherence of `CoherenceEdgeLaw`.
+  Given a `MellinExpansion` for the hard edge, it misses the continuum value `φ̃(1 − iτ)` by at
+  least `(‖ζ(iτ)‖ − err N τ)/N`.
 
 **HYPOTHESES.** Leray's bound `A (T★ − t)^{-1/2} ≤ ‖u(t)‖` (being formalised on branch
-`leray-bound`); the Leray energy inequality, entered as `EnergyBound`; the Premise P clock.
+`leray-bound`); the Leray energy inequality, entered as `EnergyBound`; the Premise P clock. The
+edge-law link also takes a `MellinExpansion` for the hard edge.
 
 **READING.** The clocked three-dimensional blowup is the readout of a bounded, global substrate
 trajectory. The divergence lives in the coherent readout and in the degrees-of-freedom count,
@@ -369,7 +379,7 @@ energy inequality, a hypothesis). Take the Premise P clock. Then:
 * `peak (Φ τ) ≥ ‖u(σ τ)‖`: the substrate state can carry the clocked peak speed;
 * for `τ ≥ 0`, every substrate state that carries at most the flow's energy `e(σ τ)` and reaches
   the peak speed `‖u(σ τ)‖` has at least `‖u(σ τ)‖²/E₀` active modes, so `N τ` exceeds the
-  minimum by less than the ceiling and the Premise P count;
+  minimum only through rounding up and through the Premise P count;
 * `N τ → ∞` and `‖u(σ τ)‖ → ∞` as `τ → ∞`.
 
 The energy of `Φ` never changes and no `τ` is singular. The divergences are in the clocked peak
@@ -419,4 +429,250 @@ theorem substrate_global (S : ClockedSolution F) {ν A κ L w₀ : ℝ} (hν : 0
 
 end Capstone
 
+/-! ## 6. The coherent peak is approached, never held -/
+
+section Alignment
+
+open Unification.Primes Unification.PrimePhaseCycles
+
+/-- Two prime modes in phase at `τ` complete a whole number of relative turns. -/
+theorem aligned_pair {p q : Nat.Primes} {τ : ℝ} (h : rotation τ p.val = rotation τ q.val) :
+    ∃ k : ℤ, τ * (modeEnergy q - modeEnergy p) = 2 * Real.pi * k := by
+  unfold rotation at h
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp h
+  refine ⟨k, ?_⟩
+  have him := congrArg Complex.im hk
+  simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+    Complex.add_im, Complex.intCast_re, Complex.intCast_im, Complex.mul_re] at him
+  norm_num at him
+  unfold modeEnergy
+  linarith
+
+/-- **THEOREM**. Three distinct prime modes are never all in phase at a nonzero time. Uses the
+`ℚ`-linear independence of the prime logarithms (`modeEnergy_linearIndependent`). -/
+theorem no_triple_alignment {p q r : Nat.Primes} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    {τ : ℝ} (hτ : τ ≠ 0) (h₁ : rotation τ p.val = rotation τ q.val)
+    (h₂ : rotation τ p.val = rotation τ r.val) : False := by
+  obtain ⟨k, hk⟩ := aligned_pair h₁
+  obtain ⟨m, hm⟩ := aligned_pair h₂
+  have hli := (LinearIndependent.iff_fractionRing ℤ ℚ).mpr modeEnergy_linearIndependent
+  let f : Fin 3 → Nat.Primes := ![p, q, r]
+  have hf : Function.Injective f := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all [f, eq_comm]
+  have hli3 := Fintype.linearIndependent_iff.mp (hli.comp f hf) ![m - k, -m, k]
+  have cross : (m - k : ℝ) * modeEnergy p + (-m : ℝ) * modeEnergy q + (k : ℝ) * modeEnergy r
+      = 0 := by
+    suffices τ * ((m - k : ℝ) * modeEnergy p + (-m : ℝ) * modeEnergy q +
+        (k : ℝ) * modeEnergy r) = 0 from (mul_eq_zero.mp this).resolve_left hτ
+    linear_combination (-(m : ℝ)) * hk + (k : ℝ) * hm
+  have hsum : ∑ i, (![m - k, -m, k] : Fin 3 → ℤ) i • (modeEnergy ∘ f) i = 0 := by
+    simp only [Fin.sum_univ_three, Function.comp, f, zsmul_eq_mul]
+    simpa [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] using cross
+  have hm0 : m = 0 := by simpa using hli3 hsum 1
+  have hk0 : k = 0 := by simpa using hli3 hsum 2
+  rw [hk0, Int.cast_zero, mul_zero, mul_eq_zero] at hk
+  have := sub_eq_zero.mp (hk.resolve_left hτ)
+  exact hpq (modeEnergy_linearIndependent.injective this).symm
+
+lemma norm_amp {a : ℝ} (ha : 0 < a) (τ : ℝ) (n : ℕ) : ‖(a : ℂ) * rotation τ n‖ = a := by
+  rw [norm_mul, rotation_unit, mul_one, Complex.norm_real, Real.norm_of_nonneg ha.le]
+
+/-- Equality in the triangle inequality for two nonzero amplitudes forces equal phases. -/
+lemma phase_eq_of_norm_add {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {τ : ℝ} {m n : ℕ}
+    (h : ‖(a : ℂ) * rotation τ m + (b : ℂ) * rotation τ n‖ = a + b) :
+    rotation τ m = rotation τ n := by
+  have hray : SameRay ℝ ((a : ℂ) * rotation τ m) ((b : ℂ) * rotation τ n) := by
+    rw [sameRay_iff_norm_add, norm_amp ha, norm_amp hb, h]
+  have := hray.norm_smul_eq
+  rw [norm_amp ha, norm_amp hb, Complex.real_smul, Complex.real_smul, ← mul_assoc,
+    ← mul_assoc, mul_comm (b : ℂ) (a : ℂ)] at this
+  have hab : (a : ℂ) * b ≠ 0 := by
+    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr ha.ne') (Complex.ofReal_ne_zero.mpr hb.ne')
+  exact (mul_left_cancel₀ hab this).symm
+
+/-- **THEOREM** (the coherent peak is held only at `τ = 0`). For positive amplitudes on three
+distinct primes, the readout `a p^{-iτ} + b q^{-iτ} + c r^{-iτ}` reaches the capacity `a + b + c`
+only at `τ = 0`. -/
+theorem coherent_only_at_zero {p q r : Nat.Primes} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    {a b c τ : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (h : ‖(a : ℂ) * rotation τ p.val + (b : ℂ) * rotation τ q.val + (c : ℂ) * rotation τ r.val‖
+      = a + b + c) : τ = 0 := by
+  by_contra hτ
+  set z₁ := (a : ℂ) * rotation τ p.val
+  set z₂ := (b : ℂ) * rotation τ q.val
+  set z₃ := (c : ℂ) * rotation τ r.val
+  have n₁ : ‖z₁‖ = a := norm_amp ha τ _
+  have n₂ : ‖z₂‖ = b := norm_amp hb τ _
+  have n₃ : ‖z₃‖ = c := norm_amp hc τ _
+  have h12 : ‖z₁ + z₂‖ = a + b := by
+    have := norm_add_le (z₁ + z₂) z₃
+    have := norm_add_le z₁ z₂
+    linarith
+  have h13 : ‖z₁ + z₃‖ = a + c := by
+    have e : z₁ + z₂ + z₃ = (z₁ + z₃) + z₂ := by ring
+    rw [e] at h
+    have := norm_add_le (z₁ + z₃) z₂
+    have := norm_add_le z₁ z₃
+    linarith
+  exact no_triple_alignment hpq hpr hqr hτ (phase_eq_of_norm_add ha hb h12)
+    (phase_eq_of_norm_add ha hc h13)
+
+/-- **THEOREM**. At every nonzero time the three-prime readout falls strictly short of its
+capacity. -/
+theorem readout_lt_capacity {p q r : Nat.Primes} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
+    {a b c τ : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hτ : τ ≠ 0) :
+    ‖(a : ℂ) * rotation τ p.val + (b : ℂ) * rotation τ q.val + (c : ℂ) * rotation τ r.val‖
+      < a + b + c := by
+  refine lt_of_le_of_ne ?_ fun h => hτ (coherent_only_at_zero hpq hpr hqr ha hb hc h)
+  calc _ ≤ ‖(a : ℂ) * rotation τ p.val + (b : ℂ) * rotation τ q.val‖ +
+        ‖(c : ℂ) * rotation τ r.val‖ := norm_add_le _ _
+    _ ≤ ‖(a : ℂ) * rotation τ p.val‖ + ‖(b : ℂ) * rotation τ q.val‖ +
+        ‖(c : ℂ) * rotation τ r.val‖ := by gcongr; exact norm_add_le _ _
+    _ = a + b + c := by rw [norm_amp ha, norm_amp hb, norm_amp hc]
+
+/-- **THEOREM**. One sequence of registered times `τ_k → ∞` returns every mode phase to `1`
+(from `OrbitSector.simultaneous_return`). -/
+theorem phases_return :
+    ∃ τ : ℕ → ℝ, Tendsto τ atTop atTop ∧
+      ∀ n : ℕ, Tendsto (fun k => rotation (τ k) n) atTop (𝓝 1) := by
+  obtain ⟨τ, hτ, hret⟩ := HilbertSpine.OrbitSector.simultaneous_return
+  refine ⟨τ, hτ, fun n => ?_⟩
+  let x : State := lp.single 2 n (1 : ℂ)
+  have hx : Tendsto (fun k => evolve (τ k) x) atTop (𝓝 x) := hret x
+  have hcoord : ∀ y : State, ‖(y : ℕ → ℂ) n - (x : ℕ → ℂ) n‖ ≤ ‖y - x‖ := fun y => by
+    have := lp.norm_apply_le_norm (p := 2) (by norm_num) (y - x) n
+    simpa [lp.coeFn_sub] using this
+  have hxn : (x : ℕ → ℂ) n = 1 := by simp [x, lp.single_apply]
+  have hev : ∀ k, (evolve (τ k) x : ℕ → ℂ) n = rotation (τ k) n := fun k => by
+    rw [evolve_apply, hxn, mul_one]
+  rw [tendsto_iff_norm_sub_tendsto_zero] at hx ⊢
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun k => ?_) hx
+  rw [← hev k, ← hxn]
+  exact hcoord _
+
+/-- **THEOREM** (the coherent peak is a limit). Along the return times, the three-prime readout
+tends to its capacity `a + b + c`. With `readout_lt_capacity`, the coherent peak is approached
+as `τ → ∞` and held only at `τ = 0`. -/
+theorem coherent_peak_approached (p q r : ℕ) (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hc : 0 ≤ c) :
+    ∃ τ : ℕ → ℝ, Tendsto τ atTop atTop ∧
+      Tendsto (fun k => ‖(a : ℂ) * rotation (τ k) p + (b : ℂ) * rotation (τ k) q +
+        (c : ℂ) * rotation (τ k) r‖) atTop (𝓝 (a + b + c)) := by
+  obtain ⟨τ, hτ, hret⟩ := phases_return
+  refine ⟨τ, hτ, ?_⟩
+  have hlim := ((((hret p).const_mul (a : ℂ)).add ((hret q).const_mul (b : ℂ))).add
+    ((hret r).const_mul (c : ℂ))).norm
+  have hval : ‖(a : ℂ) * 1 + (b : ℂ) * 1 + (c : ℂ) * 1‖ = a + b + c := by
+    rw [mul_one, mul_one, mul_one, ← Complex.ofReal_add, ← Complex.ofReal_add, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity)]
+  rwa [hval] at hlim
+
+end Alignment
+
+/-! ## 7. The spread readout is a hard-edge Dirichlet mode sum -/
+
+section EdgeLaw
+
+open Complex Unification.CoherenceEdgeLaw Unification.CoherenceEdgeLaw.Participation
+
+/-- The hard-edge profile: equal participation of every mode up to the cut. -/
+def hardEdge : ℝ → ℝ := fun _ => 1
+
+lemma rotation_eq_cpow (τ : ℝ) {j : ℕ} (hj : j ≠ 0) :
+    rotation τ j = (j : ℂ) ^ (-(τ : ℂ) * I) := by
+  rw [phase_divisor τ j hj, neg_mul, Complex.cpow_neg]
+
+theorem hardEdge_mass (N : ℕ) : modeMass hardEdge N = N := by
+  simp [modeMass, hardEdge]
+
+/-- **THEOREM**. The phase-corrected readout of the evolved spread state is its peak times the
+hard-edge discrete coherence: `N^{iτ} · readout = peak · Σ_{j ≤ N} (j/N)^{-iτ} / N`. It uses the
+resampling identity `mode_sum_scaled` of a `MellinExpansion` for the hard edge. -/
+theorem spread_readout_coherence (h : MellinExpansion hardEdge) {E : ℝ} (hE : 0 ≤ E) {N : ℕ}
+    (hN : 1 ≤ N) (τ : ℝ) :
+    (N : ℂ) ^ ((τ : ℂ) * I) * readout (evolve τ (spread E N)) =
+      (peak (spread E N) : ℂ) * discreteCoherence hardEdge N τ := by
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hNc : (N : ℂ) ≠ 0 := by exact_mod_cast hNr.ne'
+  rw [readout_evolve (spread_supportedIn E N)]
+  rw [Finset.sum_congr rfl fun j hj => by
+    rw [spread_apply, ite_eq_left hj, rotation_eq_cpow τ (by
+      have := Finset.mem_Icc.mp hj; omega)]]
+  rw [discreteCoherence, hardEdge_mass, h.mode_sum_scaled N τ, spread_peak hE]
+  have hsq : Real.sqrt (N * E) = N * Real.sqrt (E / N) := by
+    rw [← Real.sqrt_sq hNr.le, ← Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hNr.le]
+    congr 1; field_simp
+  rw [hsq, ← Finset.sum_mul]
+  simp only [hardEdge, Complex.ofReal_one, one_mul]
+  push_cast
+  field_simp
+
+/-- **THEOREM** (the ζ floor on the substrate readout). Normalise the readout of the evolved
+spread state by its peak and undo the overall phase `N^{-iτ}`. The result misses the continuum
+hard-edge coherence `φ̃(1 − iτ)` by at least `(‖ζ(iτ)‖ − err N τ) / N`. So at finite `N` the
+substrate readout carries the discreteness of its modes. Premise: a `MellinExpansion` for the
+hard edge, with remainder size `err`. -/
+theorem spread_readout_floor (h : MellinExpansion hardEdge) {E : ℝ} (hE : 0 < E) {N : ℕ}
+    (hN : 1 ≤ N) (τ : ℝ) :
+    ‖riemannZeta (τ * I)‖ - h.err N τ ≤
+      N * ‖(N : ℂ) ^ ((τ : ℂ) * I) * readout (evolve τ (spread E N)) / (peak (spread E N) : ℂ) -
+        h.phiTilde (1 - τ * I)‖ := by
+  have hpk : (peak (spread E N) : ℂ) ≠ 0 := by
+    rw [spread_peak hE.le, Complex.ofReal_ne_zero]
+    exact (Real.sqrt_pos.mpr (mul_pos (by exact_mod_cast hN) hE)).ne'
+  rw [spread_readout_coherence h hE.le hN τ, mul_div_cancel_left₀ _ hpk, discreteCoherence,
+    hardEdge_mass]
+  have := zeta_floor h hN τ
+  simpa [hardEdge] using this
+
+end EdgeLaw
+
 end HilbertSpine.NavierStokesSubstrate
+
+#print axioms HilbertSpine.NavierStokesSubstrate.ActiveOn.supportedIn
+#print axioms HilbertSpine.NavierStokesSubstrate.peak_nonneg
+#print axioms HilbertSpine.NavierStokesSubstrate.peak_eq_sum
+#print axioms HilbertSpine.NavierStokesSubstrate.readout_eq_sum
+#print axioms HilbertSpine.NavierStokesSubstrate.norm_sq_eq_sum
+#print axioms HilbertSpine.NavierStokesSubstrate.norm_readout_le
+#print axioms HilbertSpine.NavierStokesSubstrate.peak_sq_le
+#print axioms HilbertSpine.NavierStokesSubstrate.peak_le
+#print axioms HilbertSpine.NavierStokesSubstrate.modes_needed
+#print axioms HilbertSpine.NavierStokesSubstrate.modes_needed_of_energy
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_apply
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_supportedIn
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_active
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_card
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_norm_sq
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_peak
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_extremal
+#print axioms HilbertSpine.NavierStokesSubstrate.evolve_apply
+#print axioms HilbertSpine.NavierStokesSubstrate.rotation_ne_zero
+#print axioms HilbertSpine.NavierStokesSubstrate.evolve_activeOn
+#print axioms HilbertSpine.NavierStokesSubstrate.evolve_supportedIn
+#print axioms HilbertSpine.NavierStokesSubstrate.peak_evolve
+#print axioms HilbertSpine.NavierStokesSubstrate.readout_evolve
+#print axioms HilbertSpine.NavierStokesSubstrate.leray_pos
+#print axioms HilbertSpine.NavierStokesSubstrate.leray_sq
+#print axioms HilbertSpine.NavierStokesSubstrate.requiredModes_ge
+#print axioms HilbertSpine.NavierStokesSubstrate.required_modes
+#print axioms HilbertSpine.NavierStokesSubstrate.requiredModes_tendsto
+#print axioms HilbertSpine.NavierStokesSubstrate.peakSpeed_tendsto
+#print axioms HilbertSpine.NavierStokesSubstrate.premise_diverges
+#print axioms HilbertSpine.NavierStokesSubstrate.sigma_tendsto
+#print axioms HilbertSpine.NavierStokesSubstrate.one_le_nModes
+#print axioms HilbertSpine.NavierStokesSubstrate.ceil_le_nModes
+#print axioms HilbertSpine.NavierStokesSubstrate.modeCount_le_nModes
+#print axioms HilbertSpine.NavierStokesSubstrate.required_le_nModes
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_covers
+#print axioms HilbertSpine.NavierStokesSubstrate.substrate_global
+#print axioms HilbertSpine.NavierStokesSubstrate.aligned_pair
+#print axioms HilbertSpine.NavierStokesSubstrate.no_triple_alignment
+#print axioms HilbertSpine.NavierStokesSubstrate.coherent_only_at_zero
+#print axioms HilbertSpine.NavierStokesSubstrate.readout_lt_capacity
+#print axioms HilbertSpine.NavierStokesSubstrate.phases_return
+#print axioms HilbertSpine.NavierStokesSubstrate.coherent_peak_approached
+#print axioms HilbertSpine.NavierStokesSubstrate.hardEdge_mass
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_readout_coherence
+#print axioms HilbertSpine.NavierStokesSubstrate.spread_readout_floor
