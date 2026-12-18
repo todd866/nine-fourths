@@ -1,3 +1,4 @@
+import Unification.RegistrationSpine.PrimeTime
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
@@ -51,12 +52,14 @@ noncomputable section
 
 /-- For positive `n`, sum the arithmetic weight `Λ` over its divisors. Each prime-power divisor
 `p^k` with `k ≥ 1` contributes `log p`. At zero the divisor set is empty, so `delivered 0 = 0`. -/
-def delivered (n : ℕ) : ℝ :=
-  ∑ d ∈ n.divisors, Λ d
+def delivered (n : ℕ) : ℝ := PrimeTime.record n
+
+theorem delivered_eq_sum (n : ℕ) :
+    delivered n = ∑ d ∈ n.divisors, Λ d := PrimeTime.record_eq_sum n
 
 /-- **THEOREM**. The record on tick `n` is `log n`. -/
 theorem delivered_eq_log (n : ℕ) : delivered n = Real.log n :=
-  ArithmeticFunction.vonMangoldt_sum
+  (delivered_eq_sum n).trans ArithmeticFunction.vonMangoldt_sum
 
 /-- For every positive integer `p`, exactly `⌊N / p⌋` integers in `1..N` are divisible by `p`. -/
 theorem fire_count (p N : ℕ) (hp : 0 < p) :
@@ -101,7 +104,7 @@ theorem delivered_sum_legendre (N : ℕ) :
     ∑ n ∈ Icc 1 N, delivered n =
       ∑ d ∈ Icc 1 N, Λ d * ((N / d : ℕ) : ℝ) := by
   classical
-  unfold delivered
+  simp_rw [delivered_eq_sum]
   have hdiv : ∀ n ∈ Icc 1 N, n.divisors = (Icc 1 N).filter (fun d => d ∣ n) := by
     intro n hn
     ext d
@@ -691,6 +694,7 @@ alias fire_bit_entropy := binEntropy_one_div_le
 
 end
 
+#print axioms delivered_eq_sum
 #print axioms delivered_eq_log
 #print axioms fire_count
 #print axioms delivered_sum_eq_log_factorial
