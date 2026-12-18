@@ -69,10 +69,12 @@ theorem trSys_eq_sum (X : Matrix (ι × M) (ι × M) ℂ) :
   rw [Matrix.sum_apply]
   simp only [sysSel_conj_apply, trSys]
 
+omit [DecidableEq ι] [DecidableEq M] in
 theorem trace_trMem (X : Matrix (ι × M) (ι × M) ℂ) : (trMem X).trace = X.trace := by
   simp only [Matrix.trace, Matrix.diag, trMem]
   rw [Fintype.sum_prod_type]
 
+omit [DecidableEq ι] [DecidableEq M] in
 theorem trace_trSys (X : Matrix (ι × M) (ι × M) ℂ) : (trSys X).trace = X.trace := by
   simp only [Matrix.trace, Matrix.diag, trSys]
   rw [Fintype.sum_prod_type, Finset.sum_comm]
@@ -93,6 +95,7 @@ def memMarginal (ω : DensityMatrix (ι × M)) : DensityMatrix M where
     exact posSemidef_sum _ fun i _ => ω.posSemidef.conjTranspose_mul_mul_same _
   trace_eq_one := by rw [trace_trSys, ω.trace_eq_one]
 
+omit [DecidableEq ι] in
 /-- `tr_M ((A ⊗ 1) X (B ⊗ 1)) = A (tr_M X) B`: an operator on the system passes through the trace
 over the memory. -/
 theorem trMem_kron_conj (A B : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M) ℂ) :
@@ -106,6 +109,7 @@ theorem trMem_kron_conj (A B : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M)
   refine Finset.sum_congr rfl fun l _ => ?_
   rw [Finset.sum_comm]
 
+omit [DecidableEq ι] in
 /-- `tr_S ((A ⊗ 1) X (B ⊗ 1)) = tr_S (((B A) ⊗ 1) X)`: the cyclicity of the trace over the system. -/
 theorem trSys_kron_conj (A B : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M) ℂ) :
     trSys ((A ⊗ₖ (1 : Matrix M M ℂ)) * X * (B ⊗ₖ (1 : Matrix M M ℂ))) =
@@ -122,18 +126,21 @@ theorem trSys_kron_conj (A B : Matrix ι ι ℂ) (X : Matrix (ι × M) (ι × M)
   refine Finset.sum_congr rfl fun i _ => ?_
   ring
 
+omit [Fintype ι] [DecidableEq ι] [DecidableEq M] in
 theorem trMem_sum {α : Type*} (s : Finset α) (X : α → Matrix (ι × M) (ι × M) ℂ) :
     trMem (∑ a ∈ s, X a) = ∑ a ∈ s, trMem (X a) := by
   ext i j
   simp only [trMem, Matrix.sum_apply]
   rw [Finset.sum_comm]
 
+omit [DecidableEq ι] [Fintype M] [DecidableEq M] in
 theorem trSys_sum {α : Type*} (s : Finset α) (X : α → Matrix (ι × M) (ι × M) ℂ) :
     trSys (∑ a ∈ s, X a) = ∑ a ∈ s, trSys (X a) := by
   ext i j
   simp only [trSys, Matrix.sum_apply]
   rw [Finset.sum_comm]
 
+omit [DecidableEq ι] [Fintype M] [DecidableEq M] in
 theorem trSys_add (X Y : Matrix (ι × M) (ι × M) ℂ) : trSys (X + Y) = trSys X + trSys Y := by
   ext i j; simp only [trSys, Matrix.add_apply, Finset.sum_add_distrib]
 
@@ -141,6 +148,7 @@ theorem trSys_one_kron_mul (X : Matrix (ι × M) (ι × M) ℂ) :
     trSys (((1 : Matrix ι ι ℂ) ⊗ₖ (1 : Matrix M M ℂ)) * X) = trSys X := by
   rw [one_kronecker_one, Matrix.one_mul]
 
+omit [Fintype ι] [Fintype M] in
 /-- The blocks of `blk` seen on the joint space: `Π_b ⊗ 1`. -/
 theorem blockProj_fst {β : Type*} [DecidableEq β] (blk : ι → β) (b : β) :
     blockProj (fun x : ι × M => blk x.1) b = blockProj blk b ⊗ₖ (1 : Matrix M M ℂ) := by
@@ -150,11 +158,13 @@ theorem blockProj_fst {β : Type*} [DecidableEq β] (blk : ι → β) (b : β) :
   obtain ⟨j, m'⟩ := y
   by_cases hij : i = j <;> by_cases hm : m = m' <;> simp [hij, hm]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype M] in
 theorem kron_one_sum {α : Type*} (s : Finset α) (C : α → Matrix ι ι ℂ) :
     (∑ a ∈ s, C a) ⊗ₖ (1 : Matrix M M ℂ) = ∑ a ∈ s, C a ⊗ₖ (1 : Matrix M M ℂ) := by
   ext x y
   simp only [kroneckerMap_apply, Matrix.sum_apply, Finset.sum_mul]
 
+omit [Fintype M] in
 /-- `A ⊗ |m⟩⟨m| = S_m A S_mᴴ`. -/
 theorem kron_single_eq (A : Matrix ι ι ℂ) (m : M) :
     A ⊗ₖ Matrix.single m m (1 : ℂ) = memSel m * A * (memSel (ι := ι) m)ᴴ := by
@@ -163,7 +173,7 @@ theorem kron_single_eq (A : Matrix ι ι ℂ) (m : M) :
   simp only [Matrix.mul_apply, conjTranspose_apply, memSel, apply_ite star, star_one, star_zero,
     mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul]
   by_cases h1 : n = m <;> by_cases h2 : n' = m <;> simp [h1, h2, Prod.ext_iff, eq_comm]
-  all_goals (try intro h)
+  all_goals intro h
   all_goals simp_all
 
 /-- `tr(A ⟨m|X|m⟩ Aᴴ) = tr((A ⊗ |m⟩⟨m|) X (A ⊗ |m⟩⟨m|)ᴴ)`: the Born weight of `A` on the system
@@ -202,6 +212,7 @@ namespace EntangledHistory
 
 variable (E : EntangledHistory ι M β)
 
+omit [Fintype β] [DecidableEq β] in
 theorem kron_unitary (k : ℕ) :
     (E.U k ⊗ₖ (1 : Matrix M M ℂ))ᴴ * (E.U k ⊗ₖ (1 : Matrix M M ℂ)) = 1 := by
   rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, E.unitary k, Matrix.one_mul,
@@ -273,6 +284,7 @@ theorem memMarginal_state (k : ℕ) : memMarginal (E.joint.state k) = memMargina
 /-- The law of the memory's record state at the start: `ν(m) = ⟨m| tr_S ω |m⟩`. -/
 def memLaw : ProbDist M := diagDist (memMarginal E.ω)
 
+omit [Fintype β] [DecidableEq β] in
 theorem trace_memBlock (m : M) : (memBlock E.ω.mat m).trace = ((E.memLaw.prob m : ℝ) : ℂ) := by
   have h : (memBlock E.ω.mat m).trace = (memMarginal E.ω).mat m m := by
     simp only [Matrix.trace, Matrix.diag, memBlock, memSel_conj_apply]
@@ -280,6 +292,7 @@ theorem trace_memBlock (m : M) : (memBlock E.ω.mat m).trace = ((E.memLaw.prob m
   rw [h]
   exact ((memMarginal E.ω).diag_eq_ofReal m).symm
 
+omit [Fintype β] [DecidableEq β] in
 theorem memBlock_posSemidef (m : M) : (memBlock E.ω.mat m).PosSemidef :=
   E.ω.posSemidef.conjTranspose_mul_mul_same _
 
@@ -293,6 +306,7 @@ def condState (m : M) : DensityMatrix ι :=
         rw [trace_smul, E.trace_memBlock, smul_eq_mul, ← Complex.ofReal_mul, inv_mul_cancel₀ h,
           Complex.ofReal_one] }
 
+omit [Fintype β] [DecidableEq β] in
 /-- **THEOREM**. `ν(m) ρ_m = ⟨m| ω |m⟩` for every `m`. -/
 theorem smul_condState (m : M) :
     ((E.memLaw.prob m : ℝ) : ℂ) • (E.condState m).mat = memBlock E.ω.mat m := by
@@ -301,8 +315,7 @@ theorem smul_condState (m : M) :
       rw [← (E.memBlock_posSemidef m).trace_eq_zero_iff, E.trace_memBlock, h, Complex.ofReal_zero]
     rw [h0, h, Complex.ofReal_zero, zero_smul]
   · unfold condState
-    rw [dif_neg h]
-    change _ • ((((E.memLaw.prob m)⁻¹ : ℝ) : ℂ) • memBlock E.ω.mat m) = _
+    simp only [h, ↓reduceDIte]
     rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ h, Complex.ofReal_one, one_smul]
 
 /-- **The memory read in its record basis.** The classical–quantum state
@@ -310,6 +323,7 @@ theorem smul_condState (m : M) :
 system's steps. -/
 def toCQ : CQHistory M ι β := ⟨E.memLaw, E.condState, E.U, E.unitary, E.blk⟩
 
+omit [Fintype β] [DecidableEq β] in
 /-- **THEOREM**. Dephasing the memory does not change the system's state: `Σ_m ν(m) ρ_m = tr_M ω`. -/
 theorem mixDensity_condState : mixDensity E.memLaw E.condState = sysMarginal E.ω := by
   apply DensityMatrix.ext
@@ -317,6 +331,7 @@ theorem mixDensity_condState : mixDensity E.memLaw E.condState = sysMarginal E.�
   simp_rw [E.smul_condState]
   exact (trMem_eq_sum_memBlock _).symm
 
+omit [Fintype β] [DecidableEq β] in
 theorem toCQ_mixed : E.toCQ.mixed = E.sys := by
   unfold CQHistory.mixed sys
   rw [show E.toCQ.ν = E.memLaw from rfl, show E.toCQ.ρ = E.condState from rfl,
@@ -546,9 +561,9 @@ theorem memBlock_cqState (ν : ProbDist M) (ρ : M → DensityMatrix ι) (m : M)
   rw [memBlock, memSel_conj_apply]
   change (∑ m', ((ν.prob m' : ℝ) : ℂ) • ((ρ m').mat ⊗ₖ Matrix.single m' m' (1 : ℂ))) (i, m) (j, m) = _
   rw [Matrix.sum_apply, Finset.sum_eq_single m]
-  · simp [kronecker_apply, Matrix.single_apply]
+  · simp
   · intro m' _ hm'
-    simp [Matrix.single_apply, hm']
+    simp [hm']
   · simp
 
 namespace CQHistory
@@ -558,6 +573,7 @@ variable (Q : CQHistory M ι β)
 /-- The classical–quantum history as a joint history of system and memory. -/
 def toEntangled : EntangledHistory ι M β := ⟨cqState Q.ν Q.ρ, Q.U, Q.unitary, Q.blk⟩
 
+omit [Fintype β] [DecidableEq β] in
 theorem toEntangled_memLaw : Q.toEntangled.memLaw = Q.ν := by
   ext m
   have h := Q.toEntangled.trace_memBlock m
@@ -565,6 +581,7 @@ theorem toEntangled_memLaw : Q.toEntangled.memLaw = Q.ν := by
   rw [memBlock_cqState, trace_smul, (Q.ρ m).trace_eq_one, smul_eq_mul, mul_one] at h
   exact_mod_cast h.symm
 
+omit [Fintype β] [DecidableEq β] in
 theorem toEntangled_condState {m : M} (hm : Q.ν.prob m ≠ 0) :
     Q.toEntangled.condState m = Q.ρ m := by
   apply DensityMatrix.ext
@@ -593,6 +610,7 @@ theorem toEntangled_memJoint (u : ℕ → M → β → M) (k : ℕ) :
   unfold memJoint fullJoint
   rw [Q.toEntangled_law]
 
+omit [Fintype β] [DecidableEq β] in
 theorem sysMarginal_cqState : sysMarginal (cqState Q.ν Q.ρ) = mixDensity Q.ν Q.ρ := by
   apply DensityMatrix.ext
   change trMem (cqState Q.ν Q.ρ).mat = ∑ m, ((Q.ν.prob m : ℝ) : ℂ) • (Q.ρ m).mat
@@ -720,7 +738,7 @@ theorem bellDist_prob_of_ne {x : Bool × Bool} (h : x.1 ≠ x.2) : bellDist.prob
 
 theorem shannonEntropy_bellDist : shannonEntropy bellDist = Real.log 2 := by
   unfold shannonEntropy
-  simp only [bellDist, Fintype.sum_prod_type, Fintype.univ_bool, Finset.mem_insert,
+  simp only [bellDist, Fintype.sum_prod_type, Fintype.univ_bool,
     Finset.mem_singleton, Bool.true_eq_false, not_false_eq_true, Finset.sum_insert,
     Finset.sum_singleton, ite_true, Bool.false_eq_true, ite_false, Real.negMulLog_zero]
   rw [Real.negMulLog, one_div, Real.log_inv]
@@ -769,10 +787,10 @@ theorem bellHistory_state_one :
   by_cases hxy : x = y
   · simp [hxy]
   · by_cases h1 : x.1 = y.1
-    · rw [if_pos h1, if_neg hxy]
+    · simp only [h1, hxy, ↓reduceIte]
       apply bellState_mat_of_ne
       by_contra hc
-      push_neg at hc
+      push Not at hc
       exact hxy (Prod.ext h1 (by rw [← hc.1, ← hc.2, h1]))
     · simp [h1, hxy]
 
@@ -788,7 +806,7 @@ theorem bell_sysMarginal_offdiag (i j : Bool) (h : i ≠ j) : (sysMarginal bellS
   change ∑ m, bellState.mat (i, m) (j, m) = 0
   refine Finset.sum_eq_zero fun m _ => bellState_mat_of_ne ?_
   by_contra hc
-  push_neg at hc
+  push Not at hc
   exact h (hc.1.trans hc.2.symm)
 
 theorem bell_memMarginal_offdiag (m m' : Bool) (h : m ≠ m') :
@@ -796,7 +814,7 @@ theorem bell_memMarginal_offdiag (m m' : Bool) (h : m ≠ m') :
   change ∑ i, bellState.mat (i, m) (i, m') = 0
   refine Finset.sum_eq_zero fun i _ => bellState_mat_of_ne ?_
   by_contra hc
-  push_neg at hc
+  push Not at hc
   exact h (hc.1.symm.trans hc.2)
 
 theorem bell_memMarginal_diag (m : Bool) : (memMarginal bellState).mat m m = 1 / 2 := by
@@ -943,3 +961,112 @@ end Bell
 end
 
 end Unification.RegistrationCore
+
+/-! ## The horizon's quantum step with an entangled memory -/
+
+namespace Unification.RegistrationCore.HorizonPencil
+
+open Landauer Jacobson MeasurementAsErasure
+
+noncomputable section
+
+variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*} {L : LostRegistrars H ι} {C : CrossSection H}
+
+/-- **NAMED HYPOTHESIS: the horizon record is the memory of a cut whose memory may start entangled
+with the system.** For every null generator `k`, the record of the pencil of `k` is the memory of an
+`EntangledCutRecord` on `ℂ^{V k} ⊗ ℂ^R`, `R` the pencil's record states: the pencil's system and
+its record may start in any joint state. -/
+structure EntangledHorizonStretch (Hc : HorizonCut L C) where
+  /-- The system's basis on the pencil of `k`. -/
+  V : (Fin d → ℝ) → Type
+  [instF : ∀ k, Fintype (V k)]
+  [instD : ∀ k, DecidableEq (V k)]
+  /-- The record of the pencil of `k`, its memory possibly entangled with the system. -/
+  ent : (k : Fin d → ℝ) →
+    EntangledCutRecord (Hc.pencil k).bath (V k) (Hc.pencil k).R (Hc.pencil k).β
+  realises : ∀ k, IsNull k → (Hc.pencil k).hist.toCorrRecordHistory = (ent k).toHistory
+
+attribute [instance] EntangledHorizonStretch.instF EntangledHorizonStretch.instD
+
+namespace EntangledHorizonStretch
+
+variable {Hc : HorizonCut L C} (Es : EntangledHorizonStretch Hc)
+
+/-- The entropy produced in the system's state over the pencil of `k`. -/
+def entropyProduced (k : Fin d → ℝ) : ℝ :=
+  (Es.ent k).sysEntropy (Hc.pencil k).q - (Es.ent k).sysEntropy (Hc.pencil k).p
+
+/-- The change of the conditional entropy `S(S | M)` over the pencil of `k`. -/
+def condProduced (k : Fin d → ℝ) : ℝ :=
+  (Es.ent k).condVN (Hc.pencil k).q - (Es.ent k).condVN (Hc.pencil k).p
+
+/-- The system–memory correlation destroyed over the pencil of `k`, `I(S:M)_p − I(S:M)_q`. -/
+def destroyed (k : Fin d → ℝ) : ℝ :=
+  (Es.ent k).mutualVN (Hc.pencil k).p - (Es.ent k).mutualVN (Hc.pencil k).q
+
+/-- **THEOREM** (the horizon's quantum step, entangled memory). On every null generator,
+`S(tr_M ω_q) − S(tr_M ω_p) ≤ ln 2 · L.bits k`. -/
+theorem entropy_le_bits {k : Fin d → ℝ} (hk : IsNull k) :
+    Es.entropyProduced k ≤ Real.log 2 * L.bits k := by
+  have h := (Es.ent k).sysEntropy_stretch_le (Hc.pencil k).hpq
+  have e : (Hc.pencil k).hist.condInfo (Hc.pencil k).p (Hc.pencil k).q =
+      (Es.ent k).toHistory.condInfo (Hc.pencil k).p (Hc.pencil k).q :=
+    congrArg (fun G => CorrRecordHistory.condInfo G (Hc.pencil k).p (Hc.pencil k).q)
+      (Es.realises k hk)
+  rw [← e, Hc.labels_are_lost k hk] at h
+  exact h
+
+/-- **THEOREM** (the conditional form on the horizon). On every null generator,
+`ΔS(S|M) − (I_p − I_q) ≤ ln 2 · L.bits k`; the correction cannot be dropped
+(`bell_conditional_uncorrected_fails`). -/
+theorem condProduced_le_bits {k : Fin d → ℝ} (hk : IsNull k) :
+    Es.condProduced k - Es.destroyed k ≤ Real.log 2 * L.bits k := by
+  have h := Es.entropy_le_bits hk
+  have e1 := (Es.ent k).condVN_add_mutualVN (Hc.pencil k).p
+  have e2 := (Es.ent k).condVN_add_mutualVN (Hc.pencil k).q
+  unfold condProduced destroyed
+  unfold entropyProduced at h
+  linarith
+
+/-- **THEOREM** (the horizon's heat, entangled memory). Saturated at the start of the pencil of a
+null `k`, the record exports at least `k_B T (ΔS_vN − ln 2 σ δA)`. -/
+theorem heat_ge {k : Fin d → ℝ} (hk : IsNull k) (hs : Hc.SaturatedStart k) :
+    (Hc.pencil k).bath.kT * (Es.entropyProduced k - Real.log 2 * (C.σ * H.deltaA k)) ≤
+      Hc.heat k := by
+  have h1 := Hc.heat_ge hk hs
+  have h2 := Es.entropy_le_bits hk
+  have := (Hc.pencil k).bath.kT_pos
+  nlinarith
+
+/-- **THEOREM** (the balance bounds the entropy by the area, entangled memory). -/
+theorem entropy_le_area (hB : RegistrationBalance L C) {k : Fin d → ℝ} (hk : IsNull k) :
+    Es.entropyProduced k ≤ Real.log 2 * (C.σ * H.deltaA k) := by
+  have h := Es.entropy_le_bits hk
+  rwa [hB k hk, C.gained_eq hk] at h
+
+end EntangledHorizonStretch
+
+/-- The product-start horizon record (`QuantumHorizonStretch`) as an entangled one. -/
+def QuantumHorizonStretch.toEntangled {Hc : HorizonCut L C} (Qs : QuantumHorizonStretch Hc) :
+    EntangledHorizonStretch Hc where
+  V := Qs.V
+  ent k := (Qs.quantum k).toCQRecord.toEntangled
+  realises k hk := by
+    rw [CQCutRecord.toEntangled_toHistory, QuantumCutRecord.toCQRecord_toHistory]
+    exact Qs.realises k hk
+
+/-- **THEOREM**. The embedding keeps the entropy produced, so `EntangledHorizonStretch.entropy_le_bits`
+contains `QuantumHorizonStretch.entropy_le_bits`. -/
+theorem QuantumHorizonStretch.toEntangled_entropyProduced {Hc : HorizonCut L C}
+    (Qs : QuantumHorizonStretch Hc) (k : Fin d → ℝ) :
+    Qs.toEntangled.entropyProduced k = Qs.entropyProduced k := by
+  unfold EntangledHorizonStretch.entropyProduced QuantumHorizonStretch.entropyProduced
+  change (Qs.quantum k).toCQRecord.toEntangled.sysEntropy _ -
+    (Qs.quantum k).toCQRecord.toEntangled.sysEntropy _ = _
+  rw [CQCutRecord.toEntangled_sysEntropy, CQCutRecord.toEntangled_sysEntropy]
+  rw [show (Qs.quantum k).toCQRecord.cq.mixed = (Qs.quantum k).hist from
+    (Qs.quantum k).prodCQ_mixed]
+
+end
+
+end Unification.RegistrationCore.HorizonPencil
