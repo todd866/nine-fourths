@@ -32,7 +32,7 @@ time; the counts below are the times.
   and its rate is at most `M (ε/π)^|s|`; for the whole the fold never recurs and the count ends.
 * Metatime (`forwardShift`, `forwardShift_hasIntrinsicForwardArrow`,
   `forwardShift_mem_range_iff`): the time-`τ` map `x ↦ x + primeFlow τ` on the forward orbit
-  `{primeFlow t : t ≥ 0}` is an `Metatime.InjectiveWhole` with an intrinsic forward arrow: the
+  `{primeFlow t : t ≥ 0}` is a `Metatime.InjectiveWhole` with an intrinsic forward arrow: the
   states with no predecessor are exactly those at labels in `[0, τ)`, the fold among them.
   `torusShift_not_hasIntrinsicForwardArrow`, `orbitShift_not_hasIntrinsicForwardArrow`: the same
   map on the whole torus (the closure of the forward orbit, `closure_forwardOrbit`) or on the
@@ -260,6 +260,209 @@ theorem foldRate_le (s : Finset Nat.Primes) (b : Bump s) {ε M : ℝ} (hε : 0 �
     _ ≤ (ε / Real.pi) ^ s.card * M := mul_le_mul_of_nonneg_right hmeas hM0
     _ = _ := mul_comm _ _
 
+/-! ### The whole folds once -/
+
+/-- The labels in `[0, t]` at which the whole is folded. -/
+def wholeFoldLabels (t : ℝ) : Set ℝ := {σ | 0 ≤ σ ∧ σ ≤ t ∧ primeFlow σ = 0}
+
+theorem wholeFoldLabels_eq {t : ℝ} (ht : 0 ≤ t) : wholeFoldLabels t = {0} := by
+  ext σ
+  simp only [wholeFoldLabels, mem_ofPred_eq, mem_singleton_iff, primeFlow_eq_zero_iff]
+  constructor
+  · exact fun h => h.2.2
+  · rintro rfl; exact ⟨le_rfl, ht, rfl⟩
+
+/-- **DEFINITION**. The whole's exact count of its folds: the number of labels in `[0, t]` at
+which every prime oscillator is in phase. -/
+def wholeFoldCount : TickCount ℝ≥0 where
+  count t := ((wholeFoldLabels t).ncard : ℝ)
+  mono := by
+    intro a c _
+    show ((wholeFoldLabels a).ncard : ℝ) ≤ ((wholeFoldLabels c).ncard : ℝ)
+    rw [wholeFoldLabels_eq a.coe_nonneg, wholeFoldLabels_eq c.coe_nonneg]
+
+/-- **THEOREM**. The whole's fold count is `1` at every label `t ≥ 0`. -/
+theorem wholeFoldCount_eq_one (t : ℝ≥0) : wholeFoldCount.count t = 1 := by
+  show ((wholeFoldLabels t).ncard : ℝ) = 1
+  rw [wholeFoldLabels_eq t.coe_nonneg, ncard_singleton, Nat.cast_one]
+
+/-- **THEOREM** (the whole's count ends). -/
+theorem wholeFoldCount_ends : wholeFoldCount.Ends :=
+  ⟨1, by rintro _ ⟨t, rfl⟩; exact (wholeFoldCount_eq_one t).le⟩
+
+/-- **THEOREM** (a cut and the whole keep different times). No count shares a clock both with a
+finite cut's fold count and with the whole's. -/
+theorem fold_no_shared_clock (s : Finset Nat.Primes) (b : Bump s) :
+    ¬ ∃ G : TickCount ℝ≥0, G.SharedClock (foldCount s b) ∧ G.SharedClock wholeFoldCount := by
+  rintro ⟨G, h1, h2⟩
+  exact no_shared_clock (foldCount_unending s b) wholeFoldCount_ends (h1.symm.trans h2)
+
+/-- The constant bump on the empty cut. -/
+def emptyBump : Bump ∅ := ⟨ContinuousMap.const _ 1, fun _ => zero_le_one, one_pos⟩
+
+/-- **THEOREM** (no global clock for the folds). No count shares a clock with the fold count of
+every finite cut, for every bump, and with the whole's fold count. -/
+theorem fold_no_global_clock :
+    ¬ ∃ G : TickCount ℝ≥0,
+      (∀ (s : Finset Nat.Primes) (b : Bump s), G.SharedClock (foldCount s b)) ∧
+        G.SharedClock wholeFoldCount := by
+  rintro ⟨G, h1, h2⟩
+  exact fold_no_shared_clock ∅ emptyBump ⟨G, h1 ∅ emptyBump, h2⟩
+
+/-! ### Durability -/
+
+/-- **THEOREM** (the fold is durable only for the whole).
+For every finite cut `s` and bump `b`:
+1. to every tolerance, the cut is folded again after every label;
+2. its fold count is unending, with long-run rate `foldRate s b > 0`;
+3. if `b ≤ M` and `b` vanishes away from the closed `ε`-neighbourhood of alignment in each
+   coordinate, the rate is at most `M (ε/π)^|s|`;
+4. if `s` has at least `8q` primes (`q > 0`), some signed unit combination of at least `q` of them,
+   started at the fold, takes label length at least `π 2^q / logWidth s` to reach the opposite
+   phase (`TimeInfiniteD.exists_exponential_firstOpposite` with `δ = 0`).
+For the whole: it is folded exactly at label `0`, never after any positive label, and its fold
+count ends. -/
+theorem fold_durability :
+    (∀ (s : Finset Nat.Primes) (b : Bump s),
+      (∀ U ∈ 𝓝 (0 : s → Phase), ∀ a : ℝ, ∃ t, a ≤ t ∧ cutReading s t ∈ U) ∧
+      (foldCount s b).Unending ∧ 0 < foldRate s b ∧
+      Tendsto (fun T : ℝ≥0 => (foldCount s b).count T / T) atTop (𝓝 (foldRate s b)) ∧
+      (∀ ε M : ℝ, 0 ≤ ε → (∀ y, b.f y ≤ M) → (∀ y, b.f y ≠ 0 → ∀ p, dist (y p) 0 ≤ ε) →
+        foldRate s b ≤ M * (ε / Real.pi) ^ s.card) ∧
+      (∀ q : ℕ, 0 < q → 8 * q ≤ s.card →
+        ∃ k : Nat.Primes →₀ ℤ, k.support ⊆ s ∧ q ≤ k.support.card ∧ (∀ p, (k p).natAbs ≤ 1) ∧
+          Real.pi * (2 : ℝ) ^ q / logWidth s ≤ sInf (oppositeVisits (frequency k) 0))) ∧
+    (∀ t, primeFlow t = 0 ↔ t = 0) ∧ (∀ a : ℝ, 0 < a → ∀ t, a ≤ t → primeFlow t ≠ 0) ∧
+      wholeFoldCount.Ends := by
+  refine ⟨fun s b => ⟨fun U hU a => finite_fold_recurs s hU a, foldCount_unending s b,
+    foldRate_pos s b, foldCount_rate s b, fun ε M hε hM hs => foldRate_le s b hε hM hs,
+    fun q hq hn => ?_⟩, primeFlow_eq_zero_iff, fun a ha t hat h => ?_, wholeFoldCount_ends⟩
+  · simpa using exists_exponential_firstOpposite s hq hn le_rfl Real.pi_pos
+  · linarith [(primeFlow_eq_zero_iff t).1 h]
+
+/-! ### Metatime: an order without a count -/
+
+/-- The forward orbit: the states of the whole at labels `t ≥ 0`. -/
+def forwardOrbit : Set PrimeTorus := primeFlow '' Ici 0
+
+/-- The fold, as a state of the forward orbit. -/
+def foldState : forwardOrbit := ⟨0, 0, (mem_Ici.2 le_rfl), primeFlow_zero⟩
+
+theorem primeFlow_add (a b : ℝ) : primeFlow (a + b) = primeFlow a + primeFlow b := by
+  ext p
+  simp [primeFlow, add_mul]
+
+/-- **DEFINITION**. The label-`τ` shift `x ↦ x + primeFlow τ` on the forward orbit, `τ ≥ 0`. It is
+injective, so it is a `Metatime.InjectiveWhole`. -/
+def forwardShift (τ : ℝ) (hτ : 0 ≤ τ) : Metatime.InjectiveWhole forwardOrbit where
+  T x := ⟨x.1 + primeFlow τ, by
+    obtain ⟨t, ht, hx⟩ := x.2
+    exact ⟨t + τ, add_nonneg ht hτ, by rw [primeFlow_add, hx]⟩⟩
+  injective := by
+    intro x y h
+    exact Subtype.ext (add_right_cancel (congrArg Subtype.val h))
+
+/-- **THEOREM**. A state of the forward orbit at label `t` has a predecessor under the label-`τ`
+shift exactly when `τ ≤ t`. -/
+theorem forwardShift_mem_range_iff {τ : ℝ} (hτ : 0 ≤ τ) {t : ℝ} (ht : 0 ≤ t) :
+    (∃ y, (forwardShift τ hτ).T y = ⟨primeFlow t, t, ht, rfl⟩) ↔ τ ≤ t := by
+  constructor
+  · rintro ⟨⟨_, u, hu, rfl⟩, h⟩
+    have h' : primeFlow (u + τ) = primeFlow t := by
+      rw [primeFlow_add]; exact congrArg Subtype.val h
+    have := primeFlow_injective h'
+    have hu' : (0 : ℝ) ≤ u := hu
+    linarith
+  · intro h
+    refine ⟨⟨primeFlow (t - τ), t - τ, sub_nonneg.2 h, rfl⟩, Subtype.ext ?_⟩
+    change primeFlow (t - τ) + primeFlow τ = primeFlow t
+    rw [← primeFlow_add, sub_add_cancel]
+
+/-- **THEOREM** (the fold creates an arrow). For `τ > 0` the label-`τ` shift on the forward orbit
+has an intrinsic forward arrow: it is injective and not surjective. The fold has no predecessor. -/
+theorem forwardShift_hasIntrinsicForwardArrow {τ : ℝ} (hτ : 0 < τ) :
+    (forwardShift τ hτ.le).HasIntrinsicForwardArrow ∧
+      ∀ y, (forwardShift τ hτ.le).T y ≠ foldState := by
+  have hfold : ∀ y, (forwardShift τ hτ.le).T y ≠ foldState := by
+    intro y hy
+    have : foldState = ⟨primeFlow 0, 0, (mem_Ici.2 le_rfl), rfl⟩ :=
+      Subtype.ext (show (0 : PrimeTorus) = primeFlow 0 from primeFlow_zero.symm)
+    rw [this] at hy
+    exact absurd ((forwardShift_mem_range_iff hτ.le le_rfl).1 ⟨y, hy⟩) (not_le.2 hτ)
+  exact ⟨fun hs => by obtain ⟨y, hy⟩ := hs foldState; exact hfold y hy, hfold⟩
+
+/-- **THEOREM**. The closure of the forward orbit is the whole torus. -/
+theorem closure_forwardOrbit : closure forwardOrbit = univ :=
+  (dense_primeFlow_tail 0).closure_eq
+
+/-- The label-`τ` shift on the whole torus. -/
+def torusShift (τ : ℝ) : Metatime.InjectiveWhole PrimeTorus where
+  T x := x + primeFlow τ
+  injective := fun _ _ h => add_right_cancel h
+
+/-- **THEOREM** (no arrow on the orbit closure). On the whole torus, the closure of the forward
+orbit, the shift is a bijection: it has no intrinsic forward arrow. -/
+theorem torusShift_not_hasIntrinsicForwardArrow (τ : ℝ) :
+    ¬ (torusShift τ).HasIntrinsicForwardArrow :=
+  fun h => h fun x => ⟨x - primeFlow τ, sub_add_cancel x _⟩
+
+/-- The label-`τ` shift on the two-sided orbit `{primeFlow t : t ∈ ℝ}`. -/
+def orbitShift (τ : ℝ) : Metatime.InjectiveWhole (range primeFlow) where
+  T x := ⟨x.1 + primeFlow τ, by
+    obtain ⟨t, ht⟩ := x.2
+    exact ⟨t + τ, by rw [primeFlow_add, ht]⟩⟩
+  injective := fun x y h => Subtype.ext (add_right_cancel (congrArg Subtype.val h))
+
+/-- **THEOREM** (no arrow on the two-sided orbit). Without a first state the shift is a
+bijection. -/
+theorem orbitShift_not_hasIntrinsicForwardArrow (τ : ℝ) :
+    ¬ (orbitShift τ).HasIntrinsicForwardArrow := by
+  intro h
+  apply h
+  rintro ⟨_, t, rfl⟩
+  refine ⟨⟨primeFlow (t - τ), t - τ, rfl⟩, Subtype.ext ?_⟩
+  change primeFlow (t - τ) + primeFlow τ = primeFlow t
+  rw [← primeFlow_add, sub_add_cancel]
+
+/-- State `x` comes no later than state `y` along the history. -/
+def IsBefore (x y : PrimeTorus) : Prop := ∃ a b : ℝ, a ≤ b ∧ primeFlow a = x ∧ primeFlow b = y
+
+/-- **THEOREM**. The order of states is antisymmetric: by `Folds.primeFlow_injective` each state
+has one label. -/
+theorem isBefore_antisymm {x y : PrimeTorus} (h1 : IsBefore x y) (h2 : IsBefore y x) : x = y := by
+  obtain ⟨a, b, hab, rfl, rfl⟩ := h1
+  obtain ⟨c, d, hcd, hc, hd⟩ := h2
+  have := primeFlow_injective hc
+  have := primeFlow_injective hd
+  have : a = b := by linarith
+  rw [this]
+
+/-- **THEOREM**. The order of states is transitive. -/
+theorem isBefore_trans {x y z : PrimeTorus} (h1 : IsBefore x y) (h2 : IsBefore y z) :
+    IsBefore x z := by
+  obtain ⟨a, b, hab, rfl, rfl⟩ := h1
+  obtain ⟨c, d, hcd, hc, rfl⟩ := h2
+  have := primeFlow_injective hc
+  exact ⟨a, d, by linarith, rfl, rfl⟩
+
+/-- **THEOREM**. The fold comes before every state of the forward orbit. -/
+theorem fold_isBefore (x : forwardOrbit) : IsBefore 0 x := by
+  obtain ⟨_, t, ht, rfl⟩ := x
+  exact ⟨0, t, ht, primeFlow_zero, rfl⟩
+
 end
+
+#print axioms foldCount_rate
+#print axioms foldCount_unending
+#print axioms map_proj_primeHaar
+#print axioms foldRate_le
+#print axioms wholeFoldCount_ends
+#print axioms fold_no_shared_clock
+#print axioms fold_no_global_clock
+#print axioms fold_durability
+#print axioms forwardShift_hasIntrinsicForwardArrow
+#print axioms torusShift_not_hasIntrinsicForwardArrow
+#print axioms orbitShift_not_hasIntrinsicForwardArrow
+#print axioms isBefore_antisymm
 
 end Unification.FoldClock
