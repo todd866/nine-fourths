@@ -7,58 +7,74 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# The Cosmological Delta: High-D Turbulence in 4D Spacetime (Container) vs. an $\infty$-D Whole Sliced in 4D (Slice)
+# The Cosmological Delta: Container vs. Slice Mathematical Comparisons
 
-This module proves three sharp mathematical separations between two ontologies:
+This module proves three groups of mathematical results — conditional FLRW identities, finite
+matrix inequalities, and finite probability-distribution bounds — motivated by and interpreted as
+contrasting two physical pictures (neither an infinite-dimensional whole nor causal spacetime
+geometry is formalized directly here):
 
-* **Model A (Container):** 4D spacetime *contains* high-dimensional turbulent dynamics inside
-  ordinary 4D fields (`T_{μν}` local, autonomous 4D dynamics, causal-diamond locality).
-* **Model B (Slice):** an infinite-dimensional whole is *sliced/measured* in 4D spacetime
-  (horizon registration, unread degrees of freedom coupled to 4D observables, shared non-4D whole).
+* **Model A (Container — interpretation):** 4D spacetime *contains* high-dimensional dynamics inside
+  ordinary 4D fields (local `T_{μν}`, autonomous 4D updates, causal-diamond common-cause locality).
+* **Model B (Slice — interpretation):** an infinite-dimensional whole is *sliced/measured* in 4D
+  spacetime (horizon registration, unread degrees of freedom coupled to 4D observables, shared
+  latent correlations beyond a finite common past).
 
-## Three Proved Deltas
+## Three Proved Comparisons
 
-1. **Part 1 — Horizon Irreversibility Trilemma & CKN Bulk-vs-Horizon Separation:**
-   * `noneq_registration_iff_modified_raychaudhuri`: Non-equilibrium apparent-horizon Landauer
-     registration with irreversible bit production `σ_irr` (`minHeat(N_A') = Q_flux + minHeat(σ_irr)`)
-     holds **iff** the Raychaudhuri equation acquires the exact dimensionless drag
-     `-(H / 2) * (σ_irr / N_A)`.
-   * `horizon_irreversibility_trilemma_identity` and `horizon_trilemma_no_go`: Combining
-     non-equilibrium horizon balance with the time derivative of `Λ_eff = (3/c²)(H² - (8πG/3)ρ)`
-     yields the exact trilemma:
+1. **Part 1 — Conditional Horizon Irreversibility Trilemma & Budget-Ratio Limit:**
+   * `noneq_registration_iff_modified_raychaudhuri`: Assuming temperature matching
+     `reg.kT = (apparentBath U t).kT`, non-equilibrium apparent-horizon Landauer registration with
+     irreversible bit production `σ_irr` (`minHeat(N_A') = Q_flux + minHeat(σ_irr)`) holds **iff**
+     the Raychaudhuri equation acquires the exact dimensionless drag `-(H / 2) * (σ_irr / N_A)`.
+   * `horizon_irreversibility_trilemma_identity` and `horizon_trilemma_no_go`: Under temperature
+     matching and the assumed non-equilibrium registration balance, combining with the time
+     derivative of `Λ_eff = (3/c²)(H² - (8πG/3)ρ)` yields the exact trilemma:
      `Λ_eff' + (8πG/c²) * continuityLeak = -(3 H² / c²) * (σ_irr / N_A)`.
      When `σ_irr > 0`, 4D matter continuity (`continuityLeak = 0`) and a static cosmological
      constant (`Λ_eff' = 0`) cannot both hold.
    * `conserved_matter_forces_thawing_lambda` & `thawing_eos_exact_and_ge_neg_one`:
-     If 4D matter-energy is conserved (`continuityLeak = 0`) and `σ_irr ≥ 0`, then `Λ_eff' ≤ 0`
-     and the effective dark-energy equation of state obeys
+     Under temperature matching, the assumed registration balance, conserved 4D matter
+     (`continuityLeak = 0`), and `σ_irr ≥ 0`, we get `Λ_eff' ≤ 0` (`< 0` if `σ_irr > 0`);
+     assuming additionally `Λ_eff > 0`, the effective dark-energy equation of state obeys
      `w_DE = -1 + (σ_irr / (H N_A)) / (3 Ω_Λ) ≥ -1` (strictly `> -1` if `σ_irr > 0`),
-     ruling out late-time phantom behavior (`w_DE < -1`) under conserved 4D matter.
-   * `fixed_lambda_forces_4d_energy_leak`: If `Λ_eff' = 0` and `σ_irr > 0`, then
-     `continuityLeak < 0` (4D matter-energy drains into unread degrees of freedom).
-   * `ckn_bulk_to_horizon_vanishes`: The Cohen–Kaplan–Nelson (1999) bulk entropy ceiling inside a
-     4D container scales as `(r / ℓP)^(3/2)`, so its ratio to horizon area bits `(r / ℓP)^2`
-     scales as `(r / ℓP)^(-1/2) → 0`: 4D bulk turbulence inside a container cannot supply an
-     `O(1)` dimensionless horizon rate `σ_irr / (H N_A)`.
+     ruling out phantom values (`w_DE < -1`) under those premises.
+   * `fixed_lambda_forces_4d_energy_leak`: Under temperature matching, the assumed registration
+     balance, `Λ_eff' = 0`, and `σ_irr > 0`, we have `continuityLeak < 0` (interpreted as 4D
+     matter-energy draining into unread degrees of freedom; the negative residual alone establishes
+     no destination).
+   * `ckn_bulk_to_horizon_vanishes`: For the two defined budget functions
+     `cknBulkEntropy C ℓP r = C (r / ℓP)^(3/2)` (motivated by Cohen–Kaplan–Nelson 1999) and
+     `horizonAreaBits ℓP r = π r² / (ℓP² ln 2)` (`ℓP > 0`), their ratio equals
+     `(C ln 2 / π) (r / ℓP)^(-1/2)` for `r > 0` and vanishes as `r → ∞`. (Any implication for
+     dimensionless horizon rates `σ_irr / (H N_A)` would require an additional rate-to-budget
+     premise.)
 
-2. **Part 2 — Green–Wald Container Deceleration vs. Schur-Complement Slice Softening & Non-Closure:**
-   * `green_wald_container_decelerates`: Traceless weak-energy-condition 4D turbulent
-     backreaction (`p_eff = ρ_eff / 3`, `ρ_eff ≥ 0`) satisfies `ρ_eff + 3 p_eff = 2 ρ_eff ≥ 0`
-     and strictly decelerates expansion (`-(4πG/3)(ρ_eff + 3 p_eff) ≤ 0`).
-   * `schur_complement_softening` & `schur_complement_strict_softening`: Eliminating a coupled
-     positive-definite unread block `M_YY` from a coupled system via the Schur complement
-     `M_XX - M_XY M_YY⁻¹ M_XYᵀ` produces a strictly negative shift on every mode with `M_XYᵀ x ≠ 0`.
-   * `slice_vs_container_sign_split`: Opposite signs (`sliceShift < 0 < containerActiveDensity`).
-   * `coupled_slice_fails_autonomous_closure`: Any nonzero linear coupling `A_XY ≠ 0` from unread
-     degrees of freedom rules out an autonomous 4D update law `f(x)` on the slice coordinates alone.
+2. **Part 2 — Traceless WEC Sign Inequality vs. Schur-Complement Softening & Linear Non-Closure:**
+   * `green_wald_container_decelerates`: Any traceless weak-energy-condition fluid
+     (`p_eff = ρ_eff / 3`, `ρ_eff ≥ 0`, `G > 0`) satisfies `ρ_eff + 3 p_eff = 2 ρ_eff ≥ 0` and
+     nonpositive acceleration contribution `-(4πG/3)(ρ_eff + 3 p_eff) ≤ 0` (equal to `0` at
+     `ρ_eff = 0`, and strictly negative `< 0` when `ρ_eff > 0`).
+   * `schur_complement_softening` & `schur_complement_strict_softening`: For finite real matrices,
+     eliminating a positive-definite block `M_YY` via the Schur complement
+     `M_XX - M_XY M_YY⁻¹ M_XYᵀ` produces a nonpositive quadratic-form shift, strictly negative on
+     every vector `x` with `M_XYᵀ x ≠ 0`.
+   * `slice_vs_container_sign_split`: Under `ρ_eff > 0` and `M_XYᵀ x ≠ 0`, juxtaposes opposite
+     signs (`sliceShift < 0` and `0 < ρ_eff + 3 p_eff`).
+   * `coupled_slice_fails_autonomous_closure`: Any nonzero linear coupling matrix `A_XY ≠ 0` rules
+     out an autonomous update law `f(x)` depending on `x` alone (interpreted as non-closure of
+     4D slice coordinates).
 
-3. **Part 3 — Causal-Diamond Common-Cause Ceiling vs. Shared-Whole Slice Correlation:**
-   * `commonCause_zero_overlap_info_zero` & `commonCause_info_le_log_card`: Any joint distribution
-     on two causally separated 4D patches mediated by a common 4D causal past `Λ` obeys the
-     Markov data-processing bound `I(P₁; P₂) ≤ S(Λ) ≤ log |Λ|` (and `= 0` when `|Λ| = 1`).
-   * `shared_whole_beats_container_diamond`: A shared-whole slice copying `r` uniform bits has
-     `I(P₁; P₂) = r log 2`, strictly exceeding the container causal-diamond ceiling whenever
-     `|Λ| < 2^r` (and exceeding `0` for all `r ≥ 1` when past light cones do not overlap).
+3. **Part 3 — Finite Conditionally Independent Mixture Ceiling vs. Copied-Bits Mutual Information:**
+   * `commonCause_zero_overlap_info_zero` & `commonCause_info_le_log_card`: Modeling two causally
+     separated patches mediated by a common past as a finite conditionally independent mixture
+     `commonCauseJoint pΛ q₁ q₂` over a finite nonempty latent space `Λ`, the Markov
+     data-processing bound gives `I(P₁; P₂) ≤ S(Λ) ≤ log |Λ|`, and `= 0` when "no overlap" is
+     modeled by a singleton latent space (`[Subsingleton Λ] [Nonempty Λ]`, i.e., `|Λ| = 1`, never
+     empty).
+   * `shared_whole_beats_container_diamond`: The copied-bits distribution on `r ≥ 1` uniform bits
+     (interpreted as a shared-whole slice) has `I(P₁; P₂) = r log 2 > 0`, strictly exceeding the
+     `commonCauseJoint` bound whenever `|Λ| < 2^r` (in particular for singleton `Λ`).
 -/
 
 namespace Unification.SliceVsContainerDelta
@@ -192,9 +208,10 @@ theorem horizon_irreversibility_trilemma_identity {Cell : Type*}
   rw [(hasDerivAt_effectiveLambda_of_noneq U reg hTemp σ_irr hBalance).deriv]
   ring
 
-/-- **Trilemma No-Go Theorem:** With strictly positive irreversible horizon bit production
-    (`0 < σ_irr`), 4D matter continuity (`continuityLeak = 0`) and a static cosmological
-    constant (`deriv (effectiveLambda U) t = 0`) cannot both hold. -/
+/-- **Trilemma No-Go Theorem:** Under temperature matching `hTemp`, the assumed registration
+    balance `hBalance`, and strictly positive irreversible horizon bit production (`0 < σ_irr`),
+    4D matter continuity (`continuityLeak = 0`) and a static cosmological constant
+    (`deriv (effectiveLambda U) t = 0`) cannot both hold. -/
 theorem horizon_trilemma_no_go {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -213,11 +230,13 @@ theorem horizon_trilemma_no_go {Cell : Type*}
     positivity
   linarith
 
-/-- If 4D matter-energy is conserved (`continuityLeak = 0`) and `0 ≤ σ_irr`, then
-    `Λ_eff` cannot increase (`deriv (effectiveLambda U) t ≤ 0`, and strictly `< 0` if `0 < σ_irr`).
-    *(Terminology note: "thawing" in the theorem name refers to non-phantom `w_DE ≥ -1`;
-    constant `ε` yields freezing `w_DE'(a) < 0` in Part 1C, whereas thawing `dw/da > 0` requires
-    growing `ε(t)` in `dynamic_slice_cpl_slope_and_mirage_exact`.)* -/
+/-- Under temperature matching `hTemp`, the assumed registration balance `hBalance`, conserved
+    4D matter-energy (`continuityLeak = 0`), and `0 ≤ σ_irr`, `Λ_eff` cannot increase
+    (`deriv (effectiveLambda U) t ≤ 0`, and strictly `< 0` if `0 < σ_irr`).
+    *(Terminology note: "thawing" in the theorem name refers only to non-increasing `Λ_eff` /
+    non-phantom `w_DE ≥ -1`; constant `ε` yields strictly decreasing `matterSliceEOS`
+    (`StrictAntiOn`) in Part 1C, whereas positive CPL slope requires growing `ε(t)` in
+    `dynamic_slice_cpl_slope_and_mirage_exact`.)* -/
 theorem conserved_matter_forces_thawing_lambda {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -242,10 +261,11 @@ theorem conserved_matter_forces_thawing_lambda {Cell : Type*}
       positivity
     linarith
 
-/-- **Non-Phantom Dark Energy EOS Theorem (`w_DE ≥ -1`):** Under conserved 4D matter
-    (`continuityLeak = 0`) and `0 < Λ_eff`, non-equilibrium horizon registration forces
+/-- **Non-Phantom Dark Energy EOS Theorem (`w_DE ≥ -1`):** Under temperature matching `hTemp`,
+    the assumed registration balance `hBalance`, `0 ≤ σ_irr`, conserved 4D matter
+    (`continuityLeak = 0`), and `0 < Λ_eff`, we have
     `w_DE = -1 + (σ_irr / (H N_A)) / (3 Ω_Λ) ≥ -1` (strictly `> -1` for `0 < σ_irr`),
-    forbidding late-time phantom crossing (`w_DE < -1`).
+    forbidding phantom values (`w_DE < -1`) under these premises.
     *(Audit terminology note: this proves non-phantom `w_DE ≥ -1`, not thawing `dw/da > 0`.)* -/
 theorem thawing_eos_exact_and_ge_neg_one {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
@@ -289,8 +309,11 @@ theorem thawing_eos_exact_and_ge_neg_one {Cell : Type*}
       positivity
     linarith
 
-/-- **4D Matter Leakage Dual:** If `Λ_eff` is held strictly constant (`deriv (effectiveLambda U) t = 0`)
-    with `0 < σ_irr`, then 4D matter-energy must strictly leak (`continuityLeak U t < 0`). -/
+/-- **Negative Continuity Residual Dual:** Under temperature matching `hTemp`, the assumed
+    registration balance `hBalance`, `0 < σ_irr`, and constant `Λ_eff`
+    (`deriv (effectiveLambda U) t = 0`), the 4D continuity residual is strictly negative
+    (`continuityLeak U t < 0`; interpreted as 4D energy leakage into unread degrees of freedom,
+    though the identity itself establishes no destination for the residual). -/
 theorem fixed_lambda_forces_4d_energy_leak {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -312,18 +335,20 @@ theorem fixed_lambda_forces_4d_energy_leak {Cell : Type*}
     positivity
   nlinarith
 
-/-- Cohen–Kaplan–Nelson (1999) bulk entropy ceiling inside a 4D container of radius `r`:
-    `S_CKN(r) = C * (r / ℓP)^(3/2)`. -/
+/-- Defined bulk entropy scaling function `S_CKN(r) = C * (r / ℓP)^(3/2)` (motivated by
+    Cohen–Kaplan–Nelson 1999; stipulated here rather than derived from quantum field theory). -/
 def cknBulkEntropy (C ℓP r : ℝ) : ℝ :=
   C * (r / ℓP) ^ ((3 : ℝ) / 2)
 
-/-- Horizon area bit budget at radius `r`: `N_A(r) = π r² / (ℓP² ln 2)`. -/
+/-- Defined horizon area bit budget function at radius `r`: `N_A(r) = π r² / (ℓP² ln 2)`. -/
 def horizonAreaBits (ℓP r : ℝ) : ℝ :=
   Real.pi * r ^ 2 / (ℓP ^ 2 * Real.log 2)
 
-/-- **CKN Container Suppression:** The ratio of the maximum local-QFT bulk entropy inside a 4D
-    container of radius `r` to the horizon area bit budget equals
-    `(C ln 2 / π) * (r / ℓP)^(-1/2)` and vanishes as `r → ∞`. -/
+/-- **Ratio Limit of `cknBulkEntropy` to `horizonAreaBits`:** For `ℓP > 0`, the ratio of the two
+    defined budget functions equals `(C ln 2 / π) * (r / ℓP)^(-1/2)` for every `r > 0` and vanishes
+    as `r → ∞`. *(Scope note: proves only the asymptotic ratio of these two defined functions; it
+    does not derive the CKN bound from field theory or bound `σ_irr / (H N_A)` without an extra
+    rate-to-budget premise.)* -/
 theorem ckn_bulk_to_horizon_vanishes (C ℓP : ℝ) (hℓP : 0 < ℓP) :
     (∀ r : ℝ, 0 < r →
       cknBulkEntropy C ℓP r / horizonAreaBits ℓP r =
@@ -366,9 +391,11 @@ theorem ckn_bulk_to_horizon_vanishes (C ℓP : ℝ) (hℓP : 0 < ℓP) :
 /-! ### Part 2: Green–Wald Container Deceleration vs. Schur-Complement Slice Softening & Non-Closure -/
 
 /-- **Traceless WEC Container Sign Inequality (motivated by Green–Wald 2011):** Any traceless
-    weak-energy-condition fluid (`p_eff = ρ_eff / 3`, `0 ≤ ρ_eff`) has `ρ_eff + 3 p_eff = 2 ρ_eff ≥ 0`
-    and negative prefactor `-(4πG/3)(ρ_eff + 3 p_eff) ≤ 0`. *(Scope note: algebraic sign identity
-    only; does not formalize the Burnett / Green–Wald high-frequency GR limit.)* -/
+    weak-energy-condition fluid (`p_eff = ρ_eff / 3`, `0 ≤ ρ_eff`, `G > 0`) has
+    `ρ_eff + 3 p_eff = 2 ρ_eff ≥ 0` and nonpositive prefactor `-(4πG/3)(ρ_eff + 3 p_eff) ≤ 0`
+    (equal to `0` at `ρ_eff = 0`, and strictly negative `< 0` when `0 < ρ_eff`). *(Scope note:
+    algebraic sign identity only; does not formalize the Burnett / Green–Wald high-frequency GR
+    limit.)* -/
 theorem green_wald_container_decelerates {G ρ_eff p_eff : ℝ}
     (hG : 0 < G) (hρ : 0 ≤ ρ_eff) (htrace : p_eff = ρ_eff / 3) :
     ρ_eff + 3 * p_eff = 2 * ρ_eff ∧
@@ -424,9 +451,10 @@ theorem schur_complement_strict_softening {ι κ : Type*} [Fintype ι] [Fintype 
     simpa using hinv.dotProduct_mulVec_pos hcoupl
   linarith
 
-/-- **Sign-Split Juxtaposition (Slice vs. Container):** Juxtaposes negative Schur-complement
-    shift of a coupled quadratic block `M` (`xᵀ S x - xᵀ M_XX x < 0`) with positive 4D
-    traceless WEC density `ρ_eff + 3 p_eff > 0` (abstract algebraic comparison on separate objects). -/
+/-- **Sign-Split Juxtaposition (Slice vs. Container):** Assuming `M_YY.PosDef`, `M_XYᵀ *ᵥ x ≠ 0`,
+    and `0 < ρ_eff` with `p_eff = ρ_eff / 3`, juxtaposes negative Schur-complement shift of a
+    coupled quadratic block (`xᵀ S x - xᵀ M_XX x < 0`) with strictly positive traceless WEC active
+    density `0 < ρ_eff + 3 p_eff` (abstract algebraic comparison on separate objects). -/
 theorem slice_vs_container_sign_split {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (M_XX : Matrix ι ι ℝ) (M_XY : Matrix ι κ ℝ) {M_YY : Matrix κ κ ℝ}
     (hYY : M_YY.PosDef) {x : ι → ℝ} (hcoupl : M_XYᵀ *ᵥ x ≠ 0)
@@ -464,8 +492,9 @@ theorem coupled_slice_fails_autonomous_closure {ι κ : Type*} [Fintype ι] [Fin
 
 /-! ### Part 3: Causal-Diamond Common-Cause Bound vs. Shared-Whole Slice Correlation -/
 
-/-- Joint distribution on two spatially separated 4D patches `P₁ × P₂` mediated by a
-    shared causal-past variable `Λ` (`P(x, y) = ∑ l, p(l) q₁(x|l) q₂(y|l)`). -/
+/-- Finite conditionally independent mixture distribution on `P₁ × P₂` mediated by a finite
+    latent variable `Λ` (`P(x, y) = ∑ l, p(l) q₁(x|l) q₂(y|l)`), used to model two causally
+    separated 4D patches sharing a common causal past `Λ`. -/
 def commonCauseJoint {Λ P₁ P₂ : Type*} [Fintype Λ] [Fintype P₁] [Fintype P₂]
     (pΛ : Landauer.ProbDist Λ) (q₁ : Λ → Landauer.ProbDist P₁)
     (q₂ : Λ → Landauer.ProbDist P₂) : Landauer.ProbDist (P₁ × P₂) where
@@ -494,8 +523,9 @@ def commonCauseJoint {Λ P₁ P₂ : Type*} [Fintype Λ] [Fintype P₁] [Fintype
       _ = 1 := pΛ.sum_eq_one
 
 -- Cleaner direct proof of sum_eq_one via sum_comm if needed; let's keep helper lemmas tidy.
-/-- If two 4D patches have no overlapping causal past (`Subsingleton Λ`), any common-cause
-    joint distribution is a product distribution and has zero mutual information. -/
+/-- Modeling "no overlapping causal past" by a singleton finite latent space
+    (`[Subsingleton Λ] [Nonempty Λ]`, i.e., `|Λ| = 1`, never empty), any conditionally independent
+    mixture `commonCauseJoint pΛ q₁ q₂` is a product distribution and has zero mutual information. -/
 theorem commonCause_zero_overlap_info_zero {Λ P₁ P₂ : Type*}
     [Fintype Λ] [Fintype P₁] [Fintype P₂] [Subsingleton Λ] [Nonempty Λ]
     (pΛ : Landauer.ProbDist Λ) (q₁ : Λ → Landauer.ProbDist P₁)
@@ -589,9 +619,10 @@ private theorem fstMarginal_cond13OfY {Λ P₁ P₂ : Type*} [Fintype Λ] [Finty
   · rw [← Finset.sum_div]
     rfl
 
-/-- **Causal-Diamond Common-Cause Ceiling (Data-Processing Bound):**
-    Any joint distribution on two causally separated 4D patches `P₁ × P₂` mediated through a
-    shared causal past `Λ` satisfies `I(P₁; P₂) ≤ S(Λ) ≤ log |Λ|`. -/
+/-- **Conditionally Independent Mixture Ceiling (Data-Processing Bound):**
+    Any finite conditionally independent mixture `commonCauseJoint pΛ q₁ q₂` over a nonempty finite
+    latent space `Λ` (interpreted as a shared causal past mediating two causally separated patches)
+    satisfies `I(P₁; P₂) ≤ S(Λ) ≤ log |Λ|`. -/
 theorem commonCause_info_le_log_card {Λ P₁ P₂ : Type*}
     [Fintype Λ] [Fintype P₁] [Fintype P₂] [Nonempty Λ]
     (pΛ : Landauer.ProbDist Λ) (q₁ : Λ → Landauer.ProbDist P₁)
@@ -710,11 +741,12 @@ theorem commonCause_info_le_log_card {Λ P₁ P₂ : Type*}
     exact hmi_le.trans h2
   exact ⟨hle_S, hle_S.trans (Landauer.shannonEntropy_le_log_card pΛ)⟩
 
-/-- **Shared-Whole Slice Beats Container Causal-Diamond Ceiling:**
-    A shared-whole slice copying `r` uniform bits has mutual information `r * log 2`,
-    which strictly exceeds `0` (zero causal-past overlap) for any `r ≥ 1`, and strictly
-    exceeds `commonCause_info_le_log_card`'s ceiling for any container causal past with
-    `|Λ| < 2^r`. -/
+/-- **Copied-Bits Distribution Beats Finite Conditionally Independent Mixture Ceiling:**
+    The copied-bits joint distribution `copyDist (uniformBits r)` on `r ≥ 1` uniform bits
+    (interpreted as a shared-whole slice) has mutual information `r * log 2 > 0`, strictly
+    exceeding `commonCause_info_le_log_card`'s bound for any finite conditionally independent
+    mixture `commonCauseJoint pΛ q₁ q₂` over a nonempty finite latent space `Λ` with `|Λ| < 2^r`
+    (in particular for a singleton latent space modeling zero overlap). -/
 theorem shared_whole_beats_container_diamond {Λ : Type*} [Fintype Λ] [Nonempty Λ]
     (r : ℕ) (hr : 1 ≤ r)
     (pΛ : Landauer.ProbDist Λ)
@@ -758,7 +790,7 @@ theorem shared_whole_beats_container_diamond {Λ : Type*} [Fintype Λ] [Nonempty
   rw [hmi]
   exact hbound.trans_lt hlt_log
 
-/-! ### Part 1B: Global All-Epoch Non-Phantom Lock, CPL Exclusion, and Analytic Vacuum-Slice Attractor -/
+/-! ### Part 1B: Global All-Epoch Non-Phantom Lock, CPL Exclusion, and Explicit Vacuum-Slice Solution -/
 
 /-- **Global All-Epoch Sign Rule:** Nonnegative irreversible horizon registration
     (`∀ t, 0 ≤ σ_irr t`) with conserved 4D matter (`∀ t, continuityLeak U t = 0`) and
@@ -783,10 +815,12 @@ theorem all_epoch_nonphantom_and_antitone_lambda {Cell : Type*}
     fun t => (thawing_eos_exact_and_ge_neg_one U t (reg t) (hTemp t) (hσ t)
       (hBalance t) (hcont t) (hLam t)).2.1⟩
 
-/-- **Strict Global Decay & Strict Thawing:** With strictly positive irreversible horizon
-    registration (`∀ t, 0 < σ_irr t`) and conserved 4D matter, `effectiveLambda U` is
-    globally strictly decreasing (`StrictAnti`) and `-1 < effectiveDarkEnergyEOS U t`
-    at every epoch. -/
+/-- **Strict Global Decay & Strictly Non-Phantom EOS:** Under temperature matching `hTemp`,
+    the assumed registration balance `hBalance`, strictly positive irreversible horizon registration
+    (`∀ t, 0 < σ_irr t`), conserved 4D matter (`∀ t, continuityLeak U t = 0`), and
+    `∀ t, 0 < effectiveLambda U t`, `effectiveLambda U` is globally strictly decreasing
+    (`StrictAnti`) and `-1 < effectiveDarkEnergyEOS U t` at every epoch (strictly non-phantom; this
+    theorem does not assert a positive EOS derivative). -/
 theorem all_epoch_strict_antitone_lambda {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc)
     (reg : ℝ → Registration.Registrar Cell)
@@ -837,9 +871,11 @@ theorem cpl_nonphantom_iff_bounds (w₀ wₐ : ℝ) :
     rw [hid]
     nlinarith
 
-/-- **Phantom Dark Energy Forces 4D Matter Leakage:** Under `0 ≤ σ_irr` and `0 < Λ_eff(t)`,
-    observing `w_DE(t) < -1` forces `continuityLeak U t < 0` exceeding the horizon dissipation
-    rate `(3 H(t)² / c²) * (σ_irr / N_A(t))`. -/
+/-- **Phantom Dark Energy Forces Negative 4D Continuity Residual:** Under temperature matching
+    `hTemp`, the assumed registration balance `hBalance`, `0 ≤ σ_irr`, and `0 < Λ_eff(t)`,
+    having `w_DE(t) < -1` forces `continuityLeak U t < 0` with the scaled leakage
+    `-(8πG / c²) * continuityLeak U t` strictly exceeding the horizon dissipation rate
+    `(3 H(t)² / c²) * (σ_irr / N_A(t))`. -/
 theorem phantom_requires_4d_matter_leakage {Cell : Type*}
     {pc : BlackHole.PhysicalConstants} (U : DiffFLRW pc) (t : ℝ)
     (reg : Registration.Registrar Cell)
@@ -875,13 +911,14 @@ theorem phantom_requires_4d_matter_leakage {Cell : Type*}
   have hcont_neg : continuityLeak U t < 0 := by nlinarith
   exact ⟨hcont_neg, hterm_lt⟩
 
-/-- Closed-form vacuum-slice Hubble rate `H(t) = H₀ / (1 + (ε H₀ / 2) t)` solving
-    `H'(t) = -(ε / 2) H(t)²` for constant dimensionless irreversible defect `ε = σ_irr / (H N_A)`. -/
+/-- Explicit closed-form vacuum-slice Hubble rate `H(t) = H₀ / (1 + (ε H₀ / 2) t)`, which solves
+    `H'(t) = -(ε / 2) H(t)²` for `H₀ > 0`, `ε > 0`, and `t ≥ 0` (modeling constant dimensionless
+    irreversible defect `ε = σ_irr / (H N_A)`). -/
 def vacuumSliceHubble (H₀ ε t : ℝ) : ℝ :=
   H₀ / (1 + (ε * H₀ / 2) * t)
 
-/-- Effective cosmological constant `Λ_eff(t) = (3 / c²) H(t)²` along the vacuum-slice
-    attractor (`ρ = 0`, `p = 0`). -/
+/-- Effective cosmological constant `Λ_eff(t) = (3 / c²) H(t)²` along the explicit vacuum-slice
+    solution (`ρ = 0`, `p = 0`). -/
 def vacuumSliceLambda (pc : BlackHole.PhysicalConstants) (H₀ ε t : ℝ) : ℝ :=
   (3 / pc.c ^ 2) * (vacuumSliceHubble H₀ ε t) ^ 2
 
@@ -921,12 +958,15 @@ theorem hasDerivAt_vacuumSliceLambda (pc : BlackHole.PhysicalConstants) {H₀ ε
   have hc : pc.c ≠ 0 := pc.hc.ne'
   field_simp [hc]
 
-/-- **Exact Analytic Vacuum-Slice Attractor Dynamics:** For `ρ = 0`, `p = 0` and any constant
-    irreversible registration defect `ε > 0`, the closed-form solution satisfies:
+/-- **Explicit Analytic Vacuum-Slice Solution:** For `H₀ > 0` and `ε > 0`, verifies the following
+    identities for `t ≥ 0` and limits as `t → ∞` for the explicit `ρ = 0, p = 0` solution
+    (without proving attraction of other trajectories or thawing):
     1. `H(t) > 0` and `Λ_eff(t) > 0` for all `t ≥ 0`;
-    2. exact deceleration parameter `q(t) = -1 - H'(t)/H(t)² = -1 + ε/2` (accelerating iff `ε < 2`);
-    3. exact thawing EOS `w_DE(t) = -1 - Λ_eff'(t)/(3 H(t) Λ_eff(t)) = -1 + ε/3 > -1`;
-    4. `Λ_eff(t) → 0` as `t → ∞` (no eternal de Sitter fixed point); and
+    2. constant deceleration parameter `q(t) = -1 - H'(t)/H(t)² = -1 + ε/2` for all `t ≥ 0`
+       (accelerating iff `ε < 2`);
+    3. constant non-phantom EOS `w_DE(t) = -1 - Λ_eff'(t)/(3 H(t) Λ_eff(t)) = -1 + ε/3` (`> -1`)
+       for all `t ≥ 0`;
+    4. `Λ_eff(t) → 0` as `t → ∞`; and
     5. `maxCosmicRe(Λ_eff(t)) → ∞` as `t → ∞`. -/
 theorem vacuumSlice_exact_dynamics (pc : BlackHole.PhysicalConstants)
     {H₀ ε : ℝ} (hH₀ : 0 < H₀) (hε : 0 < ε) :
@@ -1242,15 +1282,16 @@ theorem matterSlice_geom_vs_clustering_split (pc : BlackHole.PhysicalConstants)
     linarith
   exact ⟨hH2_pos, hLam_pos, hOm_gt, hOm_lt⟩
 
-/-- **Constant-`ε` Strict Freezing & Early/Late Attractors:**
-    With conserved 4D dust and constant `0 < ε < 3 (1 - Ωm₀)`:
-    1. `Ω_Λ(a)` is strictly increasing on `(0, ∞)` and `w_DE(a)` is **strictly decreasing**
-       (`StrictAntiOn`), i.e., `wₐ > 0` strictly (proving constant `ε` is ruled out in sign
-       if observations require `wₐ < 0`);
-    2. `-1 + ε/3 < w_DE(a) < 0` for all `a > 0`;
-    3. Late-time vacuum attractor: `Ω_Λ(a) → 1` and `w_DE(a) → -1 + ε/3` as `a → ∞`;
-    4. Early-time tracking attractor: `Ω_Λ(a) → ε/3` and `w_DE(a) → 0` as `a → 0⁺`
-       (no early-universe blow-up). -/
+/-- **Constant-`ε` Monotonicity & Early/Late Limits:**
+    For `H₀ > 0`, `Ωm₀ > 0`, and `0 < ε < 3 (1 - Ωm₀)`:
+    1. `matterSliceOmegaLambda H₀ Ωm₀ ε` is strictly increasing (`StrictMonoOn`) on `(0, ∞)` and
+       `matterSliceEOS H₀ Ωm₀ ε` is strictly decreasing (`StrictAntiOn`) on `(0, ∞)`
+       *(strict monotonicity alone does not compute a derivative or fitted CPL coefficient `wₐ`,
+       though a strictly decreasing `w_DE(a)` has the opposite qualitative trend from a CPL fit
+       with `wₐ < 0`)*;
+    2. `-1 + ε/3 < matterSliceEOS H₀ Ωm₀ ε a < 0` for all `a > 0`;
+    3. Late-time limit: `Ω_Λ(a) → 1` and `w_DE(a) → -1 + ε/3` as `a → ∞`;
+    4. Early-time limit: `Ω_Λ(a) → ε/3` and `w_DE(a) → 0` as `a → 0⁺`. -/
 theorem matterSlice_freezing_and_attractors
     {H₀ Ωm₀ ε : ℝ} (hH₀ : 0 < H₀) (hΩ : 0 < Ωm₀) (hε : 0 < ε) (hsub : ε < 3 * (1 - Ωm₀)) :
     StrictMonoOn (matterSliceOmegaLambda H₀ Ωm₀ ε) (Ioi 0) ∧

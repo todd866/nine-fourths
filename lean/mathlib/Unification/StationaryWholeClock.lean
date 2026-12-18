@@ -46,18 +46,23 @@ finite cuts (`TimeFromReversibleWhole.FiniteCut`), block-diagonalisation pinches
      (`unitaryExp_hasDerivAt_entry`).
    - **Global observables genuinely change:** `exists_changing_observable_of_distinct_eigenvalues`
      proves that whenever `H` has distinct eigenvalues `λ₁ ≠ λ₂` and `exp(-i t (λ₁ - λ₂)) ≠ 1`,
-     there exist a pure density matrix `ρ` and a Hermitian observable `A` whose expectation value
-     strictly changes (`expectation A (evolveDensity hH t ρ) ≠ expectation A ρ`). A concrete
-     2-level witness (`qubitHz`, `qubitSx`, `qubitPlus`, `t = π / 2`) exhibits `U ≠ 1` and
-     `⟨σ_x⟩` changing from `1` to `-1`.
-   - **Zero Landauer time and zero cost:** along any unitary evolution, von Neumann entropy,
-     purity, and Rényi-2 entropy are strictly constant (`vonNeumann_evolveDensity`), evolution is
-     a bijection on `DensityMatrix ι` (no histories merge), `cutTime` of the identity /
-     fully-resolving cut stays `0` for all `t` (`cutTime_identityCut_eq_zero`), and reversible
-     state permutations allow an explicit zero-heat (`heat = 0`) thermodynamic process.
+     there exist a density matrix `ρ` (the proof constructs a pure witness `pureDensity`) and a
+     Hermitian observable `A` whose expectation value strictly changes
+     (`expectation A (evolveDensity hH t ρ) ≠ expectation A ρ`). A concrete 2-level witness
+     (`qubitHz`, `qubitSx`, `qubitPlus`, `t = π / 2`) exhibits `U ≠ 1` and `⟨σ_x⟩` changing from
+     `1` to `-1`.
+   - **Constant unitary entropy alongside separate zero-heat permutation models:** along any unitary
+     evolution, von Neumann entropy, purity, and Rényi-2 entropy are strictly constant
+     (`vonNeumann_evolveDensity`) and evolution is a bijection on `DensityMatrix ι`; on separate
+     finite reversible permutation models, `cutTime` of the identity cut stays `0` for all `k`
+     (`cutTime_identityCut_eq_zero`), and there exists a zero-heat (`heat = 0`)
+     `ThermodynamicProcess` implementing any finite permutation on probability distributions.
    - **Contrast (`contrast_identity_vs_nontrivial_reversible_evolution`):** juxtaposes identity
-     evolution (`U = 1`, no change, zero registered time) with nontrivial reversible evolution
-     (`U ≠ 1`, genuine observable change, still zero registered time and zero heat).
+     qubit evolution (`H = 0`, `U = 1`, no observable change, constant entropy, plus `cutTime = 0`
+     for `Equiv.refl Bool`, with no heat conjunct) with nontrivial reversible qubit evolution
+     (`H_z`, `t = π / 2`, `U ≠ 1`, observable change on a witness, constant entropy, bijectivity)
+     presented alongside a separate zero-heat Boolean swap model (without supplying a thermodynamic
+     implementation linking the qubit evolution to the Boolean swap).
    - **Wheeler–DeWitt special frame (`wheelerDeWitt_stationary_frame`):** states `H Ψ = 0` as a
      special energy-eigenstate frame in which `U(t) Ψ = Ψ` and all global expectations are
      stationary (change is relational only), not as the general model of the whole.
@@ -77,27 +82,34 @@ finite cuts (`TimeFromReversibleWhole.FiniteCut`), block-diagonalisation pinches
      `ψ₀`, with exact uniform clock distribution on `ZMod c`.
 
 3. **Section 3 — Reading the Clock is a Registration (New Content):**
-   - `clock_registration_pinch_and_heat`: reading the clock value into a full register (no native
-     blanks) is a block-diagonalisation (`MeasurementAsErasure.pinch Prod.fst`) onto clock
-     eigenspaces and pays `≥ k_B T ln 2 · H₂(clock distribution)` (strictly positive on the
-     Page–Wootters state for `c ≥ 2`, where `H₂ = log₂ c ≥ 1` and pinching strictly raises von
-     Neumann entropy).
-   - `registered_ticks_advance_cutTime` & `cyclic_clock_registered_ticks_cost`: each
-     distinguishable registered clock tick merges histories in the cut (`cutTime` advances by
-     `≥ 1` bit per tick, and by `log₂ c ≥ 1` for `clockRegisterCut c`), yielding
-     `elapsed registered relational time ≤ cutTime` and
-     `k_B T ln 2 · (registered ticks) ≤ heat` (both via `CutThermodynamicBridge` and directly via
-     `RecordRequiresErasure.CleanRecordRun` / `DirectCleanRecordRun`).
-   - `unregistered_relational_time_zero_cost_no_arrow`: relational time that is never registered
-     (no cut) has `cutTime = 0`, `heat = 0`, constant von Neumann entropy, and no arrow.
+   - `clock_registration_pinch_and_heat`: proves the unitary-dilation / block-diagonalisation
+     identities (`MeasurementAsErasure.pinch Prod.fst`), nondecreasing von Neumann entropy
+     (`S(ρ) ≤ S(P(ρ))`), and heat lower bounds `≥ k_B T ln 2 · H₂(p_clock)` (or `R` times this) for
+     specified overwrite (assuming an independent prior register `pSrc.prod p_clock`), reset, and
+     clean-record processes. Strict Page–Wootters bounds (`c ≥ 2`, `H₂ = log₂ c ≥ 1`, strict
+     entropy increase, strict purity drop, and `≥ k_B T ln 2 · log₂ c`) are proved separately in
+     `pwHistory_clock_registration_strict`.
+   - `registered_ticks_advance_cutTime` & `cyclic_clock_registered_ticks_cost`: in the general
+     theorem, assuming nonempty memory saturated at `t₀`, doubling of realized histories at every
+     step, and a `CutThermodynamicBridge`, `cutTime` advances by `≥ 1` bit per step and total heat
+     is `≥ k_B T ln 2 · n` (note that increasing `cutTime` alone does not imply memory erasure:
+     cf. `TimeFromReversibleWhole.passive_cut_unbounded_cutTime_zero_memory_erasure`). In the
+     cyclic-clock theorem (`c ≥ 2`), on the bilateral shift `movingSurfaceWhole (ZMod c)` (all
+     sequences `ℤ → ZMod c`, not `cyclicClockWhole c`), `cutTime` equals `n · log₂ c`, and both a
+     supplied `CutThermodynamicBridge` and `CleanRecordRun` / `DirectCleanRecordRun` export the
+     `k_B T ln 2 · n ≤ heat` floor.
+   - `unregistered_relational_time_zero_cost_no_arrow`: shows that stationary unitary evolution on
+     `ρ_PW` preserves entropy alongside `cutTime = 0` on `cyclicClockWhole c` and existence of a
+     separate zero-heat shift permutation process on `ZMod c`.
 
 4. **Section 4 — Countermodels:**
    - `countermodel_trivial_clock_c_eq_one`: a clock with `c = 1` has no distinguishable readings,
      no relational evolution (`ψ(t + 1) = ψ(t)`), trivial pinching, zero entropy change, zero
      heat, and `cutTime = 0` for all `t` (no ticks).
    - `countermodel_unread_reversible_clock`: an explicit `c ≥ 2` qubit Page–Wootters system
-     exhibits genuine nontrivial relational evolution (`ψ(1) ≠ ψ(0)`), yet when unread
-     (reversible, no pinch) has `cutTime = 0`, constant entropy, and zero heat.
+     exhibits nontrivial relational evolution (`ψ(1) ≠ ψ(0)`) with constant unitary entropy and
+     purity, juxtaposed with `cutTime = 0` on `cyclicClockWhole c` and existence of a separate
+     zero-heat permutation process on `ZMod c`.
 -/
 
 namespace Unification.StationaryWholeClock
@@ -485,8 +497,9 @@ theorem expectation_pure (A : Matrix ι ι ℂ) (ψ : ι → ℂ) (hNorm : ∑ i
 
 /-- **General observable change under nontrivial unitary evolution:**
 Whenever a finite-dimensional Hermitian Hamiltonian `H` has two eigenvalues `λ₁, λ₂` and time `t`
-with `exp(-i t (λ₁ - λ₂)) ≠ 1`, there exist a pure density matrix `ρ` and a Hermitian observable `A`
-whose global expectation value strictly changes: `expectation A (evolveDensity hH t ρ) ≠ expectation A ρ`. -/
+with `exp(-i t (λ₁ - λ₂)) ≠ 1`, there exist a density matrix `ρ` (the proof uses a pure witness
+`pureDensity`) and a Hermitian observable `A` whose global expectation value strictly changes:
+`expectation A (evolveDensity hH t ρ) ≠ expectation A ρ`. -/
 theorem exists_changing_observable_of_distinct_eigenvalues
     {H : Matrix ι ι ℂ} (hH : H.IsHermitian) {i₀ j₀ : ι} {t : ℝ}
     (hne : Complex.exp (-Complex.I * (t : ℂ) * ((hH.eigenvalues i₀ - hH.eigenvalues j₀ : ℝ) : ℂ)) ≠ 1) :
@@ -913,21 +926,21 @@ theorem expectation_qubitSx_evolve (t : ℝ) :
   ring
 
 /-- **Contrast Theorem (`contrast_identity_vs_nontrivial_reversible_evolution`):**
-1. **Identity evolution (`H = 0`, `U(t) = 1`):** no global observable ever changes
-   (`expectation A (evolveDensity 0 t ρ) = expectation A ρ` for all `A, ρ, t`), entropy is
-   constant, `cutTime` of the identity cut is `0`, and Landauer cost is `0`.
-2. **Nontrivial reversible evolution (`H = H_z`, `t = π / 2`):** `U(π / 2) ≠ 1` and the global
-   observable `σ_x` genuinely changes (`⟨σ_x⟩(0) = 1 ≠ -1 = ⟨σ_x⟩(π / 2)`), **yet**:
-   - von Neumann entropy, purity, and Rényi-2 entropy are strictly constant;
-   - evolution is bijective on `DensityMatrix (Fin 2)` (no histories merge);
-   - on the 2-state reversible orbit `Bool` swapped by `U(π / 2)` (`|+⟩ ↔ |-⟩`), the
-     fully-resolving identity cut has `cutTime = 0` for all `t : ℕ`;
-   - and the reversible swap on any distribution admits an explicit zero-heat (`heat = 0`)
-     thermodynamic process.
-Change is reversible transformation; Landauer time is registered merging. -/
+1. **Identity evolution (`H = 0`, `U(t) = 1`):** no global observable changes
+   (`expectation A (evolveDensity 0 t ρ) = expectation A ρ` for all `A, ρ, t`), von Neumann entropy
+   is constant, and `cutTime` of the identity cut on `Equiv.refl Bool` is `0` (this branch makes no
+   heat claim).
+2. **Nontrivial reversible evolution (`H = H_z`, `t = π / 2`) alongside a separate zero-heat
+   permutation model:** `U(π / 2) ≠ 1` and on the witness `qubitPlus` the observable `σ_x` changes
+   (`⟨σ_x⟩(0) = 1 ≠ -1 = ⟨σ_x⟩(π / 2)`), while:
+   - von Neumann entropy is constant and evolution is bijective on `DensityMatrix (Fin 2)`;
+   - on the separate 2-state reversible permutation `Equiv.swap false true` on `Bool`, the identity
+     cut has `cutTime = 0` for all `k : ℕ`, and for any `pBool` there exists a zero-heat
+     (`heat = 0`) `ThermodynamicProcess` implementing the swap (no thermodynamic implementation
+     linking the unitary qubit evolution to the Boolean swap is supplied). -/
 theorem contrast_identity_vs_nontrivial_reversible_evolution
     (bath : Landauer.ThermalBath) (pBool : Landauer.ProbDist Bool) :
-    -- (A) Identity evolution (H = 0): U = 1, no change, zero entropy change, zero cutTime, zero heat
+    -- (A) Identity evolution (H = 0): U = 1, no change, constant entropy, zero cutTime on Bool
     (let hZero : (0 : Matrix (Fin 2) (Fin 2) ℂ).IsHermitian := by simp [Matrix.IsHermitian]
      (∀ t : ℝ, unitaryExp hZero t = 1) ∧
      (∀ (t : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (ρ : DensityMatrix (Fin 2)),
@@ -937,8 +950,7 @@ theorem contrast_identity_vs_nontrivial_reversible_evolution
      (∀ k : ℕ, TimeFromReversibleWhole.cutTime
        (⟨Equiv.refl Bool⟩ : TimeFromReversibleWhole.ReversibleWhole Bool)
        (identityCut Bool) k = 0)) ∧
-    -- (B) Nontrivial reversible evolution (H_z, t = π/2): U ≠ 1, genuine observable change,
-    --     yet constant von Neumann entropy, injective/bijective evolution, zero cutTime, zero heat
+    -- (B) Nontrivial reversible evolution (H_z, t = π/2) alongside a separate zero-heat Bool swap
     (unitaryExp qubitHz_isHermitian (Real.pi / 2) ≠ 1 ∧
      expectation qubitSx qubitPlus = 1 ∧
      expectation qubitSx (evolveDensity qubitHz_isHermitian (Real.pi / 2) qubitPlus) = -1 ∧
@@ -1327,7 +1339,10 @@ theorem unitaryExp_totalHamiltonian_one (c : ℕ) [NeZero c] {H_s : Matrix σ σ
 def rawConditionalState {c : ℕ} (Ψ : ZMod c × σ → ℂ) (t : ZMod c) : σ → ℂ :=
   fun s => Ψ (t, s)
 
-/-- Normalized Page–Wootters conditional system vector `ψ(t) = √c · (⟨t| ⊗ 1) Ψ`. -/
+/-- Scaled Page–Wootters conditional system vector `ψ(t) = √c · (⟨t| ⊗ 1) Ψ`.
+(This scaling yields a unit vector under normalized history assumptions such as `pwHistoryVec` with
+`‖ψ₀‖² = 1`; for an arbitrary stationary `Ψ`, e.g. `Ψ = 0`, multiplying by `√c` does not normalize
+`Ψ`.) -/
 def conditionalState (c : ℕ) (Ψ : ZMod c × σ → ℂ) (t : ZMod c) : σ → ℂ :=
   ((Real.sqrt (c : ℝ) : ℝ) : ℂ) • rawConditionalState Ψ t
 
@@ -1336,8 +1351,8 @@ In the special stationary frame `H_tot Ψ = 0` (`H_tot = H_c ⊗ 1 + 1 ⊗ H_s`,
 the cyclic clock shift `S_c` on `ZMod c` and `U_s = exp(-i H_s)`):
 1. The global state `Ψ` is stationary under `U_tot(t) = exp(-i t H_tot)` for all `t : ℝ`;
 2. `(S_c ⊗ U_s) Ψ = Ψ`;
-3. The conditional system state `ψ(t) ∝ (⟨t| ⊗ 1) Ψ` obeys the exact relational evolution law
-   `ψ(t + 1) = U_s ψ(t)` (both raw and `√c`-normalized) and `ψ(t + n) = exp(-i n H_s) ψ(t) = U_s^n ψ(t)`
+3. The conditional system vector `ψ(t) ∝ (⟨t| ⊗ 1) Ψ` obeys the exact relational evolution law
+   `ψ(t + 1) = U_s ψ(t)` (both raw and `√c`-scaled) and `ψ(t + n) = exp(-i n H_s) ψ(t) = U_s^n ψ(t)`
    for every `t : ZMod c` and `n : ℕ`. -/
 theorem pageWootters_relational_evolution (c : ℕ) [NeZero c] {H_s : Matrix σ σ ℂ}
     (hHs : H_s.IsHermitian) {Ψ : ZMod c × σ → ℂ}
@@ -1392,8 +1407,9 @@ theorem pageWootters_relational_evolution (c : ℕ) [NeZero c] {H_s : Matrix σ 
 /-! ### Explicit Construction of Normalized Page–Wootters Stationary History States -/
 
 /-- A system Hamiltonian `H_s` is **clock-commensurate** with a cyclic clock `ZMod c` if every
-eigenvalue lies in the discrete Fourier grid `{2π k / c | k : ZMod c}` (the exact periodicity
-condition `U_s^c = 1` for a periodic cyclic clock). -/
+eigenvalue lies in the principal discrete Fourier grid `{2π k / c | k : ZMod c}` (a sufficient
+spectral condition for periodicity `U_s^c = 1`; periodicity alone also allows shifts by integer
+multiples of `2π`). -/
 def ClockCommensurate (c : ℕ) [NeZero c] {H_s : Matrix σ σ ℂ} (hHs : H_s.IsHermitian) : Prop :=
   ∀ j : σ, ∃ k : ZMod c, hHs.eigenvalues j = 2 * Real.pi * (k.val : ℝ) / (c : ℝ)
 
@@ -1569,21 +1585,19 @@ variable {σ : Type*} [Fintype σ] [DecidableEq σ]
 /-- Clock-eigenspace block partition `Prod.fst : ZMod c × σ → ZMod c`. -/
 def clockBlk (c : ℕ) (σ : Type*) : ZMod c × σ → ZMod c := Prod.fst
 
-/-- **Part (3A) — Reading the clock is a block-diagonalisation registration with Landauer price:**
+/-- **Part (3A) — Clock block-diagonalisation identities and Landauer bounds for clean processes:**
 For any joint clock–system density matrix `ρ : DensityMatrix (ZMod c × σ)` and thermal bath `bath`:
 1. Unitary dilation `measurementUnitary (clockBlk c σ) 0` followed by partial trace over the
    pointer register recovers exact block-diagonalisation `pinch (clockBlk c σ) ρ.mat` onto clock
-   eigenspaces, while partial trace over clock–system recovers the classical clock distribution
+   eigenspaces, while partial trace over clock–system recovers the diagonal clock distribution
    `p_clock = blockDist (clockBlk c σ) ρ`;
-2. Pinching never decreases von Neumann entropy (`S(ρ) ≤ S(P(ρ))`);
-3. Registering the clock value into a full register (no native blanks) holding `p_clock` costs at
-   least `k_B T ln 2 · H₂(p_clock)` on every direct clean overwrite and every reset, and at least
-   `k_B T ln 2 · R · H₂(p_clock)` across `R` registered clock reads;
-4. On the Page–Wootters stationary history state `ρ_PW` with `2 ≤ c`:
-   - `H₂(p_clock) = log₂ c ≥ 1`,
-   - cross-clock coherence is nonzero, so pinching **strictly** increases von Neumann entropy
-     (`S(ρ_PW) < S(P(ρ_PW))`) and **strictly** decreases purity, and
-   - every registered clock read pays at least `k_B T ln 2 · log₂ c ≥ k_B T ln 2 > 0`. -/
+2. Pinching does not decrease von Neumann entropy (`S(ρ) ≤ S(P(ρ))`);
+3. For specified clean processes — an overwrite `w` starting from an independent prior register
+   holding `p_clock` (`w.initial = pSrc.prod p_clock`) to `codeReadoutJoint pSrc read`, a reset
+   from `p_clock` to `pointMass blank`, or `R`-step `CleanRecordRun` / `DirectCleanRecordRun` —
+   heat is at least `k_B T ln 2 · H₂(p_clock)` (respectively `k_B T ln 2 · R · H₂(p_clock)`).
+See `pwHistory_clock_registration_strict` below for the separate strict bounds on the
+Page–Wootters state `ρ_PW` when `2 ≤ c`. -/
 theorem clock_registration_pinch_and_heat (c : ℕ) [NeZero c]
     {Src : Type*} [Fintype Src]
     (bath : Landauer.ThermalBath)
@@ -1615,9 +1629,10 @@ theorem clock_registration_pinch_and_heat (c : ℕ) [NeZero c]
     hHeat.1, hHeat.2.2.1, hHeat.2.2.2.1, hHeat.2.2.2.2⟩
 
 /-- Specialization of `clock_registration_pinch_and_heat` to the Page–Wootters stationary history
-state `ρ_PW` for any clock with `2 ≤ c`: pinching onto clock eigenspaces **strictly** increases
-von Neumann entropy and decreases purity, `H₂(clock) = log₂ c ≥ 1`, and each registered read pays
-at least `k_B T ln 2 · log₂ c ≥ k_B T ln 2 > 0`. -/
+state `ρ_PW` for any clock with `2 ≤ c`: `H₂(p_clock) = log₂ c ≥ 1`, pinching onto clock
+eigenspaces **strictly** increases von Neumann entropy and **strictly** decreases purity, and any
+overwrite `w` starting from an independent prior register holding `p_clock`
+(`w.initial = pSrc.prod p_clock`) pays at least `k_B T ln 2 · log₂ c ≥ k_B T ln 2`. -/
 theorem pwHistory_clock_registration_strict (c : ℕ) [NeZero c] (hc : 2 ≤ c)
     {Src : Type*} [Fintype Src]
     {H_s : Matrix σ σ ℂ} (hHs : H_s.IsHermitian)
@@ -1694,16 +1709,20 @@ theorem pwHistory_clock_registration_strict (c : ℕ) [NeZero c] (hc : 2 ≤ c)
     simpa [mul_one] using mul_le_mul_of_nonneg_left hlog1 hlandPos
   exact ⟨h1, hge.trans h1⟩
 
-/-- **Part (3B, general) — Each distinguishable registered clock step merges histories in the cut:**
-For ANY reversible whole `W` and finite cut `C` with nonempty memory `M` saturated at step `t₀`
-(`|M| ≤ histCount W C t₀`), if each of `n` subsequent registered ticks doubles (or more) the
-number of realized histories (`2 * histCount W C (t₀ + k) ≤ histCount W C (t₀ + k + 1)`):
-1. Every registered tick advances `cutTime` by at least `1` bit:
+/-- **Part (3B, general) — Conditional `cutTime` advance and heat bound under saturation, doubling,
+and a thermodynamic bridge:**
+Distinguishable ticks alone do not imply one bit of `cutTime` per step, nor does increasing
+`cutTime` alone imply memory erasure (cf.
+`TimeFromReversibleWhole.passive_cut_unbounded_cutTime_zero_memory_erasure`). Assuming a reversible
+whole `W` and finite cut `C` with nonempty memory `M` saturated at step `t₀`
+(`|M| ≤ histCount W C t₀`), doubling of realized histories at each of `n` subsequent steps
+(`2 * histCount W C (t₀ + k) ≤ histCount W C (t₀ + k + 1)`), and a
+`CutThermodynamicBridge W C Cell bath`:
+1. Each step advances `cutTime` by at least `1` bit:
    `1 ≤ cutTime W C (t₀ + k + 1) - cutTime W C (t₀ + k)`;
-2. **Elapsed registered relational time `≤ cutTime`:**
-   `(n : ℝ) ≤ cutTime W C (t₀ + n) - cutTime W C t₀` and `(n : ℝ) ≤ cutTime W C (t₀ + n)`;
-3. **Heat `≥ k_B T ln 2 · (registered ticks)`:** under any `CutThermodynamicBridge W C Cell bath`,
-   `bath.kT * Real.log 2 * (n : ℝ) ≤ bath.kT * Real.log 2 * cutTime W C (t₀ + n) ≤ totalHeat`. -/
+2. `(n : ℝ) ≤ cutTime W C (t₀ + n) - cutTime W C t₀` and `(n : ℝ) ≤ cutTime W C (t₀ + n)`;
+3. `bath.kT * Real.log 2 * (n : ℝ) ≤ bath.kT * Real.log 2 * cutTime W C (t₀ + n)` and
+   `bath.kT * Real.log 2 * (n : ℝ) ≤ (bridge.run (t₀ + n)).totalHeat`. -/
 theorem registered_ticks_advance_cutTime {Omega O M Cell : Type*}
     [Fintype M] [Nonempty M] [DecidableEq Cell] [Fintype Cell]
     {bath : Landauer.ThermalBath}
@@ -1795,18 +1814,18 @@ def clockRegisterCut (c : ℕ) [NeZero c] :
     TimeFromReversibleWhole.FiniteCut (ℤ → ZMod c) (ZMod c) (ZMod c) :=
   RecordRequiresErasure.movingSurfaceCut (ZMod c) (ZMod c) id
 
-/-- **Part (3B, cyclic clock) — Exact `cutTime`, elapsed registered relational time `≤ cutTime`,
-and Landauer heat floor `≥ k_B T ln 2 · n` (both via `CutThermodynamicBridge` and directly via
-`CleanRecordRun` / `DirectCleanRecordRun` with no external bridge):**
-For any cyclic clock with `2 ≤ c` and any `n : ℕ` elapsed registered ticks (after the initial
-reading at step `1`):
+/-- **Part (3B, bilateral-shift clock register) — Exact `cutTime` on `movingSurfaceWhole (ZMod c)`
+and `k_B T ln 2 · n` heat floors:**
+For `2 ≤ c`, `n : ℕ`, and the bilateral shift whole `W = movingSurfaceWhole (ZMod c)` on all
+sequences `ℤ → ZMod c` (not the deterministic cyclic shift `cyclicClockWhole c`), given a
+`CutThermodynamicBridge` `bridge` on `(W, clockRegisterCut c)`:
 1. `cutTime W (clockRegisterCut c) (1 + n) = n · log₂ c`;
-2. Every registered tick advances `cutTime` by `log₂ c ≥ 1` bit;
-3. **Elapsed registered relational time `≤ cutTime`:** `(n : ℝ) ≤ cutTime W (clockRegisterCut c) (1 + n)`;
-4. **Landauer heat floor:** `k_B T ln 2 · n ≤ k_B T ln 2 · cutTime W (clockRegisterCut c) (1 + n) ≤ heat`
-   under any `CutThermodynamicBridge`, AND directly `k_B T ln 2 · n ≤ k_B T ln 2 · n · log₂ c ≤ run.totalHeat`
-   for any `CleanRecordRun` or `DirectCleanRecordRun` registering `n` ticks of the Page–Wootters
-   clock distribution into a full register. -/
+2. Every step advances `cutTime` by at least `1` bit (the proof establishes the exact step
+   increment `log₂ c ≥ 1`);
+3. `(n : ℝ) ≤ cutTime W (clockRegisterCut c) (1 + n)`;
+4. Exports the heat floor `k_B T ln 2 · n ≤ heat` for `bridge.run (1 + n)` and for any `n`-step
+   `CleanRecordRun` or `DirectCleanRecordRun` over `p_clock` (derived in the proof from the
+   stronger intermediate `k_B T ln 2 · n · log₂ c` bounds). -/
 theorem cyclic_clock_registered_ticks_cost (c : ℕ) [NeZero c] (hc : 2 ≤ c)
     {Cell Src : Type*} [DecidableEq Cell] [Fintype Cell] [Fintype Src]
     {bath : Landauer.ThermalBath}
@@ -2053,7 +2072,8 @@ theorem countermodel_trivial_clock_c_eq_one
   exact ⟨hsub, hshift1, hHc1, fun t₁ t₂ => by rw [hsub t₁ t₂], hpinch, hoff, hvn, hpm, hH0,
     hWrite0, hcount, hcut0⟩
 
-/-- Concrete clock-commensurate qubit system Hamiltonian `H_s = diag(0, 2π / c)` on `Fin 2`. -/
+/-- Concrete qubit system Hamiltonian `H_s = diag(0, 2π / c)` on `Fin 2`
+(clock-commensurate for `2 ≤ c`; see `pwQubitHs_clockCommensurate`). -/
 def pwQubitHs (c : ℕ) [NeZero c] : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.diagonal ![0, ((2 * Real.pi / (c : ℝ) : ℝ) : ℂ)]
 
