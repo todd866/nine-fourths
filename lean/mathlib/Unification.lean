@@ -147,6 +147,7 @@ import Unification.Quantum.SpectralCalculus
 import Unification.Quantum.Subadditivity
 import Unification.Quantum.Purification
 import Unification.Quantum.Isospectral
+import Unification.Quantum.MarginalSupport
 import Unification.Quantum.TomographyUncertainty
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus

@@ -360,7 +360,26 @@ the support restriction for Klein's inequality -- the kernel hypothesis that
 `quantumRelEnt_nonneg_and_eq_zero_iff` already takes is the right one, and
 `supp(rho_AB)` is contained in `supp(rho_A) x supp(rho_B)`, which
 `posSemidef_eq_zero_of_trace_eq_zero` can deliver -- or purifying into a space sized
-by the rank rather than the whole doubled system. Neither is done.
+by the rank rather than the whole doubled system.
+
+The geometric half of the first route is now proved, in
+[MarginalSupport](../lean/mathlib/Unification/Quantum/MarginalSupport.lean):
+`mulVec_eq_zero_of_partialTraceRight_mulVec_eq_zero` says a vector killed by a
+marginal kills the joint state along its whole fibre, `rho (u x v) = 0` for every
+`v`, and `mulVec_eq_zero_of_partialTraceLeft_mulVec_eq_zero` says the same on the
+other factor. No spectral theory is needed: for positive semidefinite `rho` the
+quadratic form at `u x e_k`, summed over `k`, is exactly the quadratic form of
+`Tr_B rho` at `u`; each term is nonnegative, so a vanishing total forces each to
+vanish, and for a positive semidefinite matrix a vanishing quadratic form means a
+vanishing image. Linearity in the second factor finishes it.
+
+That gives Klein's kernel hypothesis on *product* vectors. What it does not yet
+give is the hypothesis for an arbitrary vector in `ker(rho_A x rho_B)`, which needs
+that kernel to be spanned by such products -- true, and visible in the Kronecker
+eigenbasis, but not proved here. Nor is the second ingredient: the Kronecker
+logarithm identity on the support, where `log(a b) = log a + log b` fails at a zero
+eigenvalue and the discrepancy has to be shown to sit where the joint state has no
+weight. Both are named so neither is mistaken for done.
 
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a
