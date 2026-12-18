@@ -238,6 +238,7 @@ import Unification.RegistrationHeat.Oscillator
 import Unification.RegistrationHeat.QuantumBound
 import Unification.RegistrationHeat
 import Unification.Folds
+import Unification.CommitLaw
 import Unification.CondensationAxis
 import Unification.FoldClock
 import Unification.Leray
@@ -527,6 +528,8 @@ import Unification.EncounterLoop
 import Unification.ArrayKernel
 import Unification.ArrayRingLoss
 import Unification.GlobalMarkov
+import Unification.PrimeDuality
+import Unification.PrimeCollapse
 import Unification.OscillatorLogic
 import Unification.PrimeDuality
 import Unification.PrimeCollapse
