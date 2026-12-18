@@ -178,6 +178,88 @@ theorem foldCount_unending (s : Finset Nat.Primes) (b : Bump s) : (foldCount s b
   obtain ⟨T, hT, h⟩ := foldIntegral_unending s b K
   exact ⟨⟨T, hT⟩, h⟩
 
+/-! ### The rate of a narrow bump -/
+
+/-- Normalised Haar measure on the phases of the cut: the product of the circle measures. -/
+def cutHaar (s : Finset Nat.Primes) : Measure (s → Phase) :=
+  Measure.pi fun _ => AddCircle.haarAddCircle
+
+instance (s : Finset Nat.Primes) : IsProbabilityMeasure (cutHaar s) := by
+  unfold cutHaar; infer_instance
+
+instance (s : Finset Nat.Primes) : Measure.IsAddHaarMeasure (cutHaar s) := by
+  unfold cutHaar; infer_instance
+
+instance (s : Finset Nat.Primes) : ((primeHaar).map (proj s)).IsAddLeftInvariant := by
+  constructor
+  intro g
+  classical
+  let g' : PrimeTorus := fun p => if h : p ∈ s then g ⟨p, h⟩ else 0
+  have hcomm : (fun y => g + y) ∘ proj s = proj s ∘ fun x => g' + x := by
+    funext x
+    funext p
+    simp [proj, g', p.2]
+  rw [Measure.map_map (measurable_const_add g) (measurable_proj s), hcomm,
+    ← Measure.map_map (measurable_proj s) (measurable_const_add g'),
+    Measure.IsAddLeftInvariant.map_add_left_eq_self]
+
+/-- **THEOREM**. What a finite cut reads of Haar measure on the whole is the product of the
+normalised circle measures. -/
+theorem map_proj_primeHaar (s : Finset Nat.Primes) : (primeHaar).map (proj s) = cutHaar s := by
+  have h := Measure.isAddInvariant_eq_smul_of_compactSpace ((primeHaar).map (proj s)) (cutHaar s)
+  have h1 := congrArg (fun μ : Measure (s → Phase) => μ univ) h
+  simp only [measure_univ, smul_apply, ENNReal.smul_def, smul_eq_mul, mul_one] at h1
+  have hc : Measure.addHaarScalarFactor ((primeHaar).map (proj s)) (cutHaar s) = 1 := by
+    exact_mod_cast h1.symm
+  rw [h, hc, one_smul]
+
+theorem integral_proj (s : Finset Nat.Primes) (b : Bump s) :
+    foldRate s b = ∫ y, b.f y ∂cutHaar s := by
+  rw [foldRate, ← map_proj_primeHaar,
+    integral_map (measurable_proj s).aemeasurable b.f.continuous.aestronglyMeasurable]
+
+/-- The normalised measure of an arc of radius `ε ≥ 0` is at most `ε / π`. -/
+theorem haarAddCircle_closedBall_le {ε : ℝ} (hε : 0 ≤ ε) :
+    (AddCircle.haarAddCircle : Measure Phase).real (Metric.closedBall 0 ε) ≤ ε / Real.pi := by
+  have hv := AddCircle.volume_closedBall (T := 2 * Real.pi) (x := 0) ε
+  rw [AddCircle.volume_eq_smul_haarAddCircle, smul_apply, smul_eq_mul] at hv
+  have hr := congrArg ENNReal.toReal hv
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal Real.two_pi_pos.le,
+    ENNReal.toReal_ofReal (le_min Real.two_pi_pos.le (by linarith))] at hr
+  have hpi := Real.pi_pos
+  rw [measureReal_def, le_div_iff₀ hpi]
+  have : min (2 * Real.pi) (2 * ε) ≤ 2 * ε := min_le_right _ _
+  nlinarith
+
+/-- **THEOREM** (a narrow fold ticks exponentially slowly). Let the bump be at most `M` and vanish
+except where every coordinate of the cut is within `ε ≥ 0` of alignment. Then the cut's fold rate
+is at most `M (ε / π)^|s|`. -/
+theorem foldRate_le (s : Finset Nat.Primes) (b : Bump s) {ε M : ℝ} (hε : 0 ≤ ε)
+    (hM : ∀ y, b.f y ≤ M) (hsupp : ∀ y, b.f y ≠ 0 → ∀ p, dist (y p) 0 ≤ ε) :
+    foldRate s b ≤ M * (ε / Real.pi) ^ s.card := by
+  set B : Set (s → Phase) := Set.pi univ fun _ => Metric.closedBall 0 ε
+  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ => Metric.isClosed_closedBall.measurableSet
+  have hM0 : 0 ≤ M := (b.nonneg 0).trans (hM 0)
+  have hle : ∀ y, b.f y ≤ B.indicator (fun _ => M) y := by
+    intro y
+    by_cases hy : y ∈ B
+    · rw [indicator_of_mem hy]; exact hM y
+    · rw [indicator_of_notMem hy]
+      by_contra hne
+      exact hy fun p _ => Metric.mem_closedBall.2 (hsupp y (by intro h; rw [h] at hne; exact hne (le_refl _)) p)
+  have hint : ∫ y, b.f y ∂cutHaar s ≤ ∫ y, B.indicator (fun _ => M) y ∂cutHaar s :=
+    integral_mono (b.f.continuous.integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)) ((integrable_const M).indicator hB) hle
+  rw [integral_indicator_const _ hB, smul_eq_mul] at hint
+  have hmeas : (cutHaar s).real B ≤ (ε / Real.pi) ^ s.card := by
+    rw [measureReal_def, cutHaar, Measure.pi_pi, ENNReal.toReal_prod]
+    simp only [Finset.prod_const, Finset.card_univ, Fintype.card_coe]
+    exact pow_le_pow_left₀ ENNReal.toReal_nonneg (haarAddCircle_closedBall_le hε) _
+  rw [integral_proj]
+  calc _ ≤ (cutHaar s).real B * M := hint
+    _ ≤ (ε / Real.pi) ^ s.card * M := mul_le_mul_of_nonneg_right hmeas hM0
+    _ = _ := mul_comm _ _
+
 end
 
 end Unification.FoldClock
