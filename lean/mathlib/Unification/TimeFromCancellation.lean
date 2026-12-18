@@ -563,11 +563,13 @@ theorem whole_registers_nothing {Omega O M : Type*} [Fintype M] (W : ReversibleW
   intro t
   rw [(change_without_time W hmove C hSlice m₀).2 t, zero_mul]
 
-/-- **(c) What the unclocked record saves.** A record whose cells keep their own counts makes
-exactly its writes: with `once`, `n ^ 3`. A clocked computer of the same record makes those writes
-and at least `n ^ 3` clock registrations more. The saving is the clock, not the writes: the
-heat floors that follow are `record_heat_ge` (`n ^ 3 k_B T ln 2`) and `clocked_heat_ge` (at
-least twice that). -/
+/-- **(c) The fully separated record and its clock.** With `once`, the class sizes of the cells
+sum to `n ^ 3`: that sum counts histories, not writes. A record that writes every triple
+separately makes `n ^ 3` registrations, and a clocked computer of that record makes at least
+`n ^ 3` clock registrations more; the heat floors are `record_heat_ge` (`n ^ 3 k_B T ln 2`) and
+`clocked_heat_ge` (at least twice that). This is the classical limit with nothing left in the
+whole. A merging record makes fewer registrations (`MergingRecord.full_registration_iff`,
+`MergingRecord.meanCount_is_mean_class_size`). -/
 theorem saving_is_the_clock {R : Type*} [Ring R] [Nontrivial R] {n : ℕ} {ι : Type*} [Fintype ι]
     (D : Decomp R n ι) (once : ∀ x, ∃! t, Covers D t x) (order : Triple n → ℕ) {k : ℕ}
     (hk : ∀ x, order x < k) {V T : ℕ} (L : ClockedLayout n V T) :

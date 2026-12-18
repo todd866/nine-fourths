@@ -103,7 +103,7 @@ THEOREMS:
 
 **Which count the record makes: corrected** ([MERGING_RECORD.md](MERGING_RECORD.md)). The account first given here read each covered triple as a separate write, so that the record made `n³` registrations and the saving was only the clock above it. That is the record which merges nothing. A registration is a collapse: it merges its collision class into one entry, and what it does not separate stays in the whole. `MergingRecord.full_registration_iff` proves that `n³` registrations happen exactly when every class is a single history, and that then the readout gets no tick from the whole; `separated_record_needs_clock` proves such a record's `n³` writes are put in order by a count that is not its own. The cancelling record makes `r = n^ω` registrations, each merging `n^{3−ω}` histories (`meanCount_is_mean_class_size`).
 
-The theorems above stay true as statements about the fully separated, clocked record. (c) `saving_is_the_clock` says the class sizes sum to `n³`; that sum counts histories, not writes. Its docstring's "the saving is the clock, not the writes" describes the separated record only.
+The theorems above stay true as statements about the fully separated, clocked record. (c) `saving_is_the_clock` says the class sizes sum to `n³`; that sum counts histories, not writes.
 
 **Heat, corrected.** The cancelling record writes `n^ω` entries (per-write floor `n^ω k_B T ln 2`) and merges `n^{3−ω}` histories in each (per-merge floor `n^ω (3 − ω) ln n · k_B T`). Against the separated record's `n³ k_B T ln 2`, writes plus merges are `o(n³)` (`MergingRecord.recordFloor_ratio_tendsto_zero`). The saving is the factor `n^{3−ω}` in writes, up to the logarithm, and the clock on top of that.
 

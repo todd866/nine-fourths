@@ -96,7 +96,7 @@ THEOREMS: `cellsAt_mul_classAt` (`= N³`), `separated_end`, `optimum_point`, `to
 
 ## What changed elsewhere
 
-`TIME_FROM_CANCELLATION.md` §1 and §7 and its BioSystems paragraph now state the merging account. The Lean statements of `TimeFromCancellation` are unchanged and remain true; the docstring of `saving_is_the_clock` there ("the saving is the clock, not the writes") describes the fully separated record only, and is superseded by this page. That file is owned by another branch and was not edited here.
+`TIME_FROM_CANCELLATION.md` §1 and §7 and its BioSystems paragraph now state the merging account. The Lean statements of `TimeFromCancellation` are unchanged and remain true; the docstring of `saving_is_the_clock` now says that it describes the fully separated record only.
 
 ## Next steps
 
