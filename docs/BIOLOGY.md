@@ -412,6 +412,37 @@ isometry, hence never faithful -- and the Araki-Lieb assembly is no longer block
 on a support condition. What remains for step 5 is to put the pieces together: the
 dilation itself, and `S(A) <= S(B) + S(AB)` from subadditivity applied to it.
 
+Both are now done, and **step 5 for a coarse readout is proved**.
+[ArakiLieb](../lean/mathlib/Unification/Quantum/ArakiLieb.lean) gives
+`vonNeumannEntropy_marginalRight_le_add`: `S(rho_B) <= S(rho_A) + S(rho_AB)` for
+every bipartite state. The proof purifies `rho_AB` and regroups the purification's
+coefficient matrix as a coefficient matrix for the cut `B : AC` -- `arakiMat`, a
+relabelling of entries, which is all a regrouping of a pure state is -- so that
+`S(rho_B) = S(rho_AC)` by the Schmidt statement, `rho_AC` has marginals `rho_A` and
+one isospectral with `rho_AB`, and subadditivity on the cut `A : C` closes it. That
+last step is the one that needed the faithfulness hypothesis gone: `rho_AC` is a
+marginal of a pure state on a doubled space, so its own marginals are singular
+whenever `rho_AB` is not of full rank.
+
+[CoarseReadout](../lean/mathlib/Unification/CellBio/CoarseReadout.lean) then builds
+the dilation. The block projectors stack into an isometry
+`readoutIsometry : H -> K x H`, `V = sum_b Pi_b (x) |b>`, and `V rho V^H` has the
+pinch as its system marginal (`marginalRight_dilateReadout` -- by construction,
+since tracing out the label adds up `Pi_b rho Pi_b`, which is what the pinch *is*),
+the label distribution as its label marginal (`marginalLeft_dilateReadout`,
+diagonal because the projectors are orthogonal), and `S(rho)` as its own entropy
+(`vonNeumannEntropy_conjIsometry`: writing `rho = R R^H` the dilated state is
+`(VR)(VR)^H` and `(VR)^H (VR) = R^H R`, so the nonzero spectra agree). Araki-Lieb
+on it is `vonNeumannEntropy_pinch_le_add`:
+
+`S(P(rho)) <= H(p) + S(rho)` for **every** state and every block map,
+
+which is step 5's first inequality for a coarse cut, and
+`heat_ge_production_of_blocks` chains it to the registration cycle's own bound to
+give `kT (S(P(rho)) - S(rho)) <= Q`. No diagonality, no faithfulness, no rank
+condition. The threshold readout -- the physically relevant case, and the one the
+draft's Appendix D actually needs -- is covered.
+
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a
 block, because each block's state is then diagonal and every `S(ρ_b)` is a Shannon
@@ -463,7 +494,7 @@ of the latest commit on this branch.
 |---|---|---|
 | 1 | A fold's collapse price is an entropy the second law charges, from `second_law` alone and not from an assumed per-mode floor | **Done.** `heat_ge_totalPrice_of_registrations`, with `states_amplitude_of_stiffness` ruling out vacuity |
 | 2 | Step 5's first inequality, for a readout that resolves every state | **Done.** `production_le_outcomeEntropy`, chained by `heat_ge_production` |
-| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Open, and blocked, except for a classical state.** `heat_ge_production_of_diagonal` settles the no-coherence case for any cut; with coherence it needs Araki–Lieb on the dilation, whose first two bricks (`spectralMap_eq_of_spectral`, `matrixLog_kronecker`) are now proved and whose remaining steps are subadditivity, purification and the dilation itself. The distance to it is measured (`finest_bound_shortfall_nonneg`) and the no-within-block-coherence shortcut is proved not to close it (`production_eq_relEnt_diag_of_noWithinBlockCoherence`) |
+| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Done, for every state.** `production_le_labelEntropy` and `heat_ge_production_of_blocks`, from Araki-Lieb (`vonNeumannEntropy_marginalRight_le_add`) applied to the dilation of the readout (`dilateReadout`). The chain took seven modules: `SpectralCalculus`, `Subadditivity`, `Purification`, `Isospectral`, `MarginalSupport`, `KroneckerKernel`, `KroneckerLog`. The distance that used to be measured (`finest_bound_shortfall_nonneg`) and the shortcut that did not close it (`production_eq_relEnt_diag_of_noWithinBlockCoherence`) are kept as they were |
 | 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
@@ -472,9 +503,9 @@ of the latest commit on this branch.
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
-leg -- items 1, 2 and 4 -- which never used a folding rate and is untouched by the
-rate findings. Item 3 is the only open item that is blocked on mathematics rather
-than on a decision; item 7 is the only one waiting on a person.
+leg -- items 1, 2, 3 and 4 -- which never used a folding rate and is untouched by
+the rate findings. Item 7 is now the only item not done, and it waits on a person,
+not on mathematics.
 
 ## Related work elsewhere
 
