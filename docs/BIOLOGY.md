@@ -8,7 +8,7 @@ applies to models satisfying the hypotheses in that file.
 | --- | --- | --- | --- |
 | Chemistry and reaction networks | [Balance](../lean/mathlib/Unification/CellBio/Chemistry/Balance.lean), [kinetic cycle](../lean/mathlib/Unification/CellBio/Motors/KineticCycle.lean), [thermal bounds](../lean/mathlib/Unification/GibbsClausius.lean) | Detailed balance forces cycle closure. A strictly positive state distribution gives nonnegative entropy production. | Which compatible changes also respect irreversible steps? |
 | Membranes and transport | [Membrane](../lean/mathlib/NeuroImaging/Bio/Membrane.lean), [cable](../lean/mathlib/NeuroImaging/Bio/Cable.lean), [diffusion](../lean/mathlib/NeuroImaging/Bio/Diffusion.lean), [transport](../lean/mathlib/Unification/RegistrationAssistedTransport.lean), [turnover](../lean/mathlib/Unification/ReceiverOnset/Turnover.lean) | A model transfer rate peaks at a specific driving energy. A trained receiver recovers in two steps after one slot is erased. With only one of three slots left, it cannot recover. | How does a pump change the passive equilibrium? |
-| Protein folding | [Basin occupancy](../lean/mathlib/Unification/CellBio/Folding/Basin.lean), [delay coverage](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean), [contact order](../lean/mathlib/Unification/CellBio/Folding/ContactOrder.lean) | An exact two-state law for every preparation requires equal next-step folded probabilities for states with the same label. A contact can hide from every sequence statistic below its own order, so no bounded-order coupling analysis is complete. | Do the triples that a pairwise model cannot reproduce sit at structural contacts? |
+| Protein folding | [Basin occupancy](../lean/mathlib/Unification/CellBio/Folding/Basin.lean), [delay coverage](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean), [contact order](../lean/mathlib/Unification/CellBio/Folding/ContactOrder.lean) | An exact two-state law for every preparation requires equal next-step folded probabilities for states with the same label. A contact can hide from every sequence statistic below its own order, so no bounded-order coupling analysis is complete. | The triples a pairwise model cannot reproduce sit at contacts, but not at the contacts pairwise scores miss: what distinguishes the two sets? |
 | Motors | [All eight modules](../lean/mathlib/Unification/CellBio/Motors.lean) | The energy budget bounds torque and gives a minimum ion count per revolution. | Which measured loads violate the budget? |
 | Codes and proofreading | [Copying](../lean/mathlib/Unification/CodesFromCollisions.lean), [proofreading](../lean/mathlib/Unification/RegistrationAssistedTransport.lean), [timing](../lean/mathlib/Unification/CodeTiming.lean), [geometry](../lean/mathlib/Unification/CodeLayerGeometry.lean), [shadow](../lean/mathlib/Unification/CodeShadow.lean), [fibres](../lean/mathlib/Unification/CodeFibre.lean) | Repeated discrimination reduces error geometrically in the stated model. A target error places a lower bound on free energy. A permutation that leaves a readout unchanged moves exactly those statistics that are not functions of that readout. | What changes with correlated copying errors? |
 | Sensing and feedback | [Feedback](../lean/mathlib/Unification/FeedbackBound.lean), [receivers](../lean/mathlib/Unification/ReceiverOnset.lean), [Classical](../lean/mathlib/Unification/Signalling/Classical.lean), [Record](../lean/mathlib/Unification/Signalling/Record.lean), [SelfOpaque](../lean/mathlib/Unification/Signalling/SelfOpaque.lean) | Mutual information bounds the work advantage available from feedback under the finite protocol assumptions. | When can two sensors share that advantage? |
@@ -97,13 +97,58 @@ pairwise model can carry — and it is not a disulfide phenomenon: the two famil
 without disulfides show it more strongly than Kunitz, which has six cysteines in
 three bonds.
 
-**What this does not show.** Excess third-order correlation is not a contact. These
-runs identify triples a pairwise model cannot reproduce; they do not map those triples
-onto structure, and no PDB structure was used. The honest next step is that mapping:
-if the theorem's mechanism is at work, the triples with the largest excess should sit
-at contacts that pairwise scores rank poorly. Three families is also three families,
-the reduction to one bit a column discards most of the alphabet, and the fit residual
-of 0.03 is an upper bound on how much of the gap is the fitter's own.
+### Where those triples sit: at the structure, but not at the missed contacts
+
+Excess third-order correlation is a fact about sequence. Whether it is a fact about
+structure is the test that decides whether any of this describes folding, and
+[`tools/folding/triplet_structure.py`](../tools/folding/triplet_structure.py) runs it.
+Alignment columns are mapped to residues by aligning a family member's own structural
+sequence to the profile of the match columns; for PF00014 against 5PTI the mapping is
+exact, placing all six cysteine columns on bovine trypsin inhibitor's Cys 5, 14, 30,
+38, 51 and 55. Contacts follow the convention of the coupling-analysis literature,
+C-beta to C-beta within 8 Å at a separation of five or more residues, and the null is
+a permutation of the discrepancy scores across triples, which keeps the contact map
+and the triple set fixed and destroys only the association between them.
+
+Two questions, with opposite answers.
+
+**Are high-discrepancy triples enriched for contacts? Yes, in all three families.**
+Taking the top *L* triples by `|z|`, where *L* is the number of mapped columns:
+
+| | ≥1 of the 3 pairs in contact | ≥2 pairs | all 3 pairs |
+| --- | --- | --- | --- |
+| PF00014 / 5PTI | 45.1% vs 26.0%, *p* = 0.004 | 7.8% vs 1.8%, *p* = 0.012 | 0% vs 0.2% |
+| PF00018 / 1SHG | 46.5% vs 28.8%, *p* = 0.007 | 18.6% vs 2.6%, *p* = 0.0002 | 11.6% vs 0.3%, *p* = 0.0002 |
+| PF00595 / 1BE9 | 30.9% vs 18.4%, *p* = 0.009 | 1.5% vs 0.8%, *p* = 0.45 | 1.5% vs 0.1%, *p* = 0.074 |
+
+The second figure in each cell is the base rate over every tested triple. SH3 is the
+striking case: an eighth of its top triples are fully contacting triangles against a
+base rate of three in a thousand, a fortyfold enrichment. So the triples a pairwise
+model cannot account for are not scattered — they lie on the fold.
+
+**Do they mark the contacts the pairwise score misses? No.** This was the sharper
+prediction, since the theorem says a pairwise method's losses are false negatives, and
+it fails. Scoring each pair by the largest `|z|` of any triple containing it, and
+asking whether the top *L* such pairs are enriched for contacts that the same model's
+own APC-corrected coupling score leaves outside its top *L*: PF00014 gives 7.8%
+against 6.3%, *p* = 0.40; PF00595 gives 5.9% against 5.2%, *p* = 0.48; PF00018 is
+marginal at 14.0% against 7.2%, *p* = 0.072. Where the triple score does mark contacts
+it marks ones the pairwise score already has (PF00018, contacts of any kind, 20.9%
+against 8.7%, *p* = 0.011).
+
+So the measurement supports the premise the theorem needs — real families carry
+coupling above order two, and it is structural — and does not support the application
+that would make it useful, that third-order statistics recover what pairwise ones
+miss. On this evidence they do not.
+
+**What is still not shown.** Three families is three families, and each was scored
+against a single structure. Reducing a column to one bit throws away most of the
+alphabet, so these are lower bounds on the alphabet's own higher-order structure and
+say nothing about which amino acids are involved. The fit residual of 0.03 on every
+moment is an upper bound on how much of the third-order gap is the fitter's own, not a
+proof that none of it is. And an association between discrepant triples and contacts
+is not the mechanism of `ContactOrder`: nothing here exhibits a protein constraint of
+parity type, which remains a mathematical witness rather than an observed one.
 
 ## What can a population network tell you?
 

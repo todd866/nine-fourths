@@ -61,8 +61,13 @@ STATE = Path(os.environ.get("FOLDING_STATE", Path.home() / ".local/state/folding
 
 # --------------------------------------------------------------------------- IO
 
-def parse_stockholm(path: str) -> tuple[list[str], list[str]]:
-    """Sequence names and aligned sequences of a Stockholm file, gzipped or not."""
+def parse_stockholm(path: str, upper: bool = True) -> tuple[list[str], list[str]]:
+    """Sequence names and aligned sequences of a Stockholm file, gzipped or not.
+
+    With `upper` false the case is kept, which matters because Pfam writes match
+    states in upper case with `-` for a gap and insert states in lower case with
+    `.`: that is how `tools/folding/triplet_structure.py` finds the match columns.
+    """
     op = gzip.open if str(path).endswith(".gz") else open
     rows: dict[str, list[str]] = {}
     order: list[str] = []
@@ -79,7 +84,8 @@ def parse_stockholm(path: str) -> tuple[list[str], list[str]]:
                 rows[name] = []
                 order.append(name)
             rows[name].append(seq.strip())
-    return order, ["".join(rows[n]).upper() for n in order]
+    joined = ["".join(rows[n]) for n in order]
+    return order, [s.upper() for s in joined] if upper else joined
 
 
 # ------------------------------------------------------------------- filtering
@@ -350,6 +356,33 @@ def analyse(path: str, args) -> None:
         exp = float((np.abs(reps - mo[None, :]) / null_sd[None, :] > thr).mean())
         print(f"  |z| > {thr:>3.0f}: {frac * 100:6.2f}% of triples "
               f"(model replicates give {exp * 100:6.2f}%)")
+    if args.save:
+        # APC-corrected pairwise coupling score, the usual contact score of a fitted
+        # pairwise model: |J| with its row and column means divided out.
+        S = np.abs(J)
+        np.fill_diagonal(S, 0.0)
+        mean_all = S.sum() / (L * (L - 1))
+        row = S.sum(axis=1) / (L - 1)
+        apc = np.outer(row, row) / max(mean_all, 1e-12)
+        score = S - apc
+        stem = Path(args.save)
+        stem.parent.mkdir(parents=True, exist_ok=True)
+        with open(f"{stem}.cols.tsv", "w") as fh:
+            fh.write("kept_index\talignment_column\tconsensus\n")
+            for a, c in enumerate(cols):
+                fh.write(f"{a}\t{c}\t{cons[a]}\n")
+        with open(f"{stem}.pairs.tsv", "w") as fh:
+            fh.write("i\tj\tJ\tapc_score\n")
+            for i in range(L):
+                for j in range(i + 1, L):
+                    fh.write(f"{i}\t{j}\t{J[i, j]:.6f}\t{score[i, j]:.6f}\n")
+        with open(f"{stem}.triples.tsv", "w") as fh:
+            fh.write("i\tj\tk\tc_data\tc_model\tz\n")
+            for a in range(len(trip)):
+                i, j, k = trip[a]
+                fh.write(f"{i}\t{j}\t{k}\t{d[a]:.6f}\t{mo[a]:.6f}\t{z[a]:.4f}\n")
+        print(f"\n  wrote {stem}.cols.tsv, {stem}.pairs.tsv, {stem}.triples.tsv")
+
     order = np.argsort(-np.abs(z))[:args.top]
     print("\n  strongest triples (alignment column indices, 0-based within kept columns)")
     for t in order:
@@ -383,6 +416,9 @@ def main() -> int:
     ap.add_argument("--control", action="store_true",
                     help="run on data drawn from the fitted model, which must report "
                          "no excess")
+    ap.add_argument("--save", default=None,
+                    help="write PREFIX.cols.tsv, PREFIX.pairs.tsv and "
+                         "PREFIX.triples.tsv for tools/folding/triplet_structure.py")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
     analyse(args.alignment, args)
