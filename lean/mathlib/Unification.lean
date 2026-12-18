@@ -223,6 +223,7 @@ import Unification.EmergentNavierStokes
 import Unification.RegistrationCore
 import Unification.RegistrationClock
 import Unification.RegistrationCoreCuts
+import Unification.RegistrationCoreHorizon
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
