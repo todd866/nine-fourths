@@ -1,4 +1,5 @@
 import Unification.Geometry
+import Unification.Geometry.FieldRegion
 
 /-!
 # Raychaudhuri focusing in an arbitrary chart
@@ -19,6 +20,23 @@ statement is proved in any chart of any `Geometry.Metric`, with the Christoffel 
   `dθ/dλ (p) = −R_{ab} u^a u^b`, with `R` the coordinate Ricci tensor of `Geometry.ricci`.
 * `Equilibrium.toChart`: at a normal point the existing `Equilibrium` is a `ChartEquilibrium`,
   so `raychaudhuri_focusing` is the special case.
+
+**A local horizon from light rays (general).** `PointFrame`: an orthonormal frame at `p`
+(`Eᵀ g(p) E = η`); `PointFrame.ricci = Eᵀ R(p) E`.
+* `congruenceDeltaA`: the area change read from a congruence, `−c dθ/dλ (p)`.
+* `deltaA_from_congruence`: it equals `c û·R̂ û` on every null frame direction `û`.
+* `integrated_area_chart`: it is the integral over the pencil `λ ∈ [−L, 0]` of the first-order
+  expansion `θ(p) + λ dθ/dλ(p)`, with `c = L²/2 = ∫(−λ) dλ` (unit cross section).
+* `congruenceHorizon`: a `HorizonGeometry` whose `R` is the frame Ricci tensor and whose `δA` is
+  `congruenceDeltaA`; its field `raychaudhuri_area` is the theorem above, not a definition.
+* `congruenceField`, `congruence_clausius_iff_einstein`: for any region of admissible fields whose
+  `R` is, point by point, the frame Ricci tensor of a metric chart with equilibrium congruences,
+  Clausius with `δA` from the light rays holds at every point exactly when Einstein's equation does.
+
+**NAMED HYPOTHESIS.** `EquilibriumCongruences m p F`: an equilibrium null congruence through `p`
+for every null frame direction. Its existence for a general metric is NOT SHOWN here (it needs a
+local solution of the eikonal equation with prescribed second derivatives at `p`, smooth on the
+chart); it is constructed for `e^{2x⁰} η` in `Geometry.ConformalCongruence`.
 -/
 
 namespace Unification.Geometry
@@ -398,6 +416,62 @@ theorem congruenceHorizon_deltaA {F : PointFrame m p} (gen : EquilibriumCongruen
       -c * ev p (along (gen u hu).k (expansion m (gen u hu).k)) := by
   simp [congruenceHorizon, congruenceDeltaA, hu]
 
+/-! ## A region whose horizons are read from light rays -/
+
+variable {M : Type*}
+
+/-- **CONSTRUCTION** (general). A region of admissible fields `G` whose `R` at each point `x` is the
+frame Ricci tensor of a metric chart `chart x` at `pt x`, with equilibrium congruences there (the
+NAMED HYPOTHESIS `EquilibriumCongruences`, supplied as `gen`): the `FieldHorizonField` whose
+horizon at `x` is `congruenceHorizon (gen x)`. Its area change is read from the light rays at every
+point; nothing about `δA` is assumed. -/
+def congruenceField (G : FieldDiffGeom M d) (chart : M → Metric d) (pt : M → Vec d)
+    (F : ∀ x, PointFrame (chart x) (pt x)) (gen : ∀ x, EquilibriumCongruences (chart x) (pt x) (F x))
+    (hR : ∀ x, (F x).ricci = G.R x) (T_symm : ∀ x, (G.T x).IsSymm) (η ħ κ c : ℝ) (η_pos : 0 < η)
+    (ħ_pos : 0 < ħ) (κ_pos : 0 < κ) (c_pos : 0 < c) : FieldHorizonField M d where
+  toFieldDiffGeom := G
+  η := η
+  η_pos := η_pos
+  ħ := ħ
+  ħ_pos := ħ_pos
+  c := c
+  c_pos := c_pos
+  horizon x := congruenceHorizon (gen x) (G.T x) (T_symm x) η ħ κ c η_pos ħ_pos κ_pos c_pos
+  horizon_T _ := rfl
+  horizon_R x := hR x
+  horizon_η _ := rfl
+  horizon_ħ _ := rfl
+  horizon_c _ := rfl
+
+/-- **THEOREM** (Jacobson with the area change from light rays, general). For the region of
+`congruenceField`, `d ≥ 3`: the Clausius relation `δQ = T_U η δA` on every null generator at every
+point, with `δA = −c dθ/dλ` along the metric's equilibrium congruences, holds exactly when Einstein's
+equation holds with some `Λ` and coupling `2π/(ħη)`. -/
+theorem congruence_clausius_iff_einstein (hd : 3 ≤ d) (G : FieldDiffGeom M d)
+    (chart : M → Metric d) (pt : M → Vec d) (F : ∀ x, PointFrame (chart x) (pt x))
+    (gen : ∀ x, EquilibriumCongruences (chart x) (pt x) (F x)) (hR : ∀ x, (F x).ricci = G.R x)
+    (T_symm : ∀ x, (G.T x).IsSymm) (η ħ κ c : ℝ) (η_pos : 0 < η) (ħ_pos : 0 < ħ) (κ_pos : 0 < κ)
+    (c_pos : 0 < c) :
+    (∀ x k (hk : IsNull k), (κ * c) * (k ⬝ᵥ (G.T x *ᵥ k)) = ħ * κ / (2 * Real.pi) * η *
+        (-c * ev (pt x) (along (gen x k hk).k (expansion (chart x) (gen x k hk).k)))) ↔
+      ∃ Λ : ℝ, ∀ x, G.R x - ((1 / 2 : ℝ) * minkowskiTrace (G.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = couplingConstant ħ η • G.T x := by
+  have h := field_clausius_iff_einstein hd
+    (congruenceField G chart pt F gen hR T_symm η ħ κ c η_pos ħ_pos κ_pos c_pos)
+  refine Iff.trans ?_ h
+  have hA : ∀ x k (hk : IsNull k), congruenceDeltaA (gen x) c k =
+      -c * ev (pt x) (along (gen x k hk).k (expansion (chart x) (gen x k hk).k)) := by
+    intro x k hk; simp [congruenceDeltaA, hk]
+  constructor
+  · intro H x k hk
+    change (κ * c) * (k ⬝ᵥ (G.T x *ᵥ k)) = ħ * κ / (2 * Real.pi) * η * congruenceDeltaA (gen x) c k
+    rw [hA x k hk]; exact H x k hk
+  · intro H x k hk
+    have := H x k hk
+    change (κ * c) * (k ⬝ᵥ (G.T x *ᵥ k)) = ħ * κ / (2 * Real.pi) * η *
+      congruenceDeltaA (gen x) c k at this
+    rw [hA x k hk] at this; exact this
+
 end
 
 end Unification.Geometry
@@ -422,3 +496,5 @@ end Unification.Geometry
 #print axioms Unification.Geometry.integrated_area_chart
 #print axioms Unification.Geometry.congruenceHorizon
 #print axioms Unification.Geometry.congruenceHorizon_deltaA
+#print axioms Unification.Geometry.congruenceField
+#print axioms Unification.Geometry.congruence_clausius_iff_einstein

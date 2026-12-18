@@ -13,7 +13,8 @@ in the metric's own chart, `Geometry.raychaudhuri_focusing_chart`). The curvatur
 identity and the matter are those of `WitnessMetric`.
 
 **THEOREMS.**
-* `horizonRays`, `regionRays`: the local horizons and the `FieldHorizonField`, `R = R̂` by
+* `horizonRays`, `regionRays`: the local horizons and the `FieldHorizonField`; `regionRays` is the
+  general `Geometry.congruenceField` instantiated with the constructed congruences, `R = R̂` by
   `frame_ricci`, `δA` read from the congruences.
 * `regionRays_deltaA`: `δA(k) = −c dθ/dλ (x)` on every null `k` at every `x`.
 * `pointRays`: every point carries a `WitnessPoint`; `δA > 0` on the null cone now follows from
@@ -45,21 +46,14 @@ def horizonRays (x : Vec d) : HorizonGeometry d :=
   congruenceHorizon (congruence x) (fluidT M.α x) (fluidT_symm M.α x) (M.σ * Real.log 2) M.ħ
     M.κ M.c (densityEta_pos M.σ_pos) M.ħ_pos M.κ_pos M.c_pos
 
-/-- **The metric region with `δA` from the light rays.** -/
-def regionRays : FieldHorizonField (Vec d) d where
-  toFieldDiffGeom := geom M.α M.α_pos.ne'
-  η := M.σ * Real.log 2
-  η_pos := densityEta_pos M.σ_pos
-  ħ := M.ħ
-  ħ_pos := M.ħ_pos
-  c := M.c
-  c_pos := M.c_pos
-  horizon x := M.horizonRays x
-  horizon_T _ := rfl
-  horizon_R x := frame_ricci x
-  horizon_η _ := rfl
-  horizon_ħ _ := rfl
-  horizon_c _ := rfl
+/-- **The metric region with `δA` from the light rays**: the general `Geometry.congruenceField`
+for the chart of `e^{2x⁰} η` at every point, its frames and its constructed congruences. -/
+def regionRays : FieldHorizonField (Vec d) d :=
+  congruenceField (geom M.α M.α_pos.ne') (fun _ => metric d) (fun x => x) frame congruence
+    (fun x => frame_ricci x) (fluidT_symm M.α) (M.σ * Real.log 2) M.ħ M.κ M.c
+    (densityEta_pos M.σ_pos) M.ħ_pos M.κ_pos M.c_pos
+
+theorem regionRays_horizon (x : Vec d) : M.regionRays.horizon x = M.horizonRays x := rfl
 
 /-- **THEOREM**. On every null `k` at every `x`, `δA(k) = −c dθ/dλ (x)` along the metric's
 equilibrium congruence of `k` through `x`. -/
@@ -196,6 +190,7 @@ end Unification.RegistrationCore.HorizonPencil
 
 #print axioms Unification.RegistrationCore.HorizonPencil.MetricData.horizonRays
 #print axioms Unification.RegistrationCore.HorizonPencil.MetricData.regionRays
+#print axioms Unification.RegistrationCore.HorizonPencil.MetricData.regionRays_horizon
 #print axioms Unification.RegistrationCore.HorizonPencil.MetricData.regionRays_deltaA
 #print axioms Unification.RegistrationCore.HorizonPencil.MetricData.regionRays_deltaA_eq
 #print axioms Unification.RegistrationCore.HorizonPencil.MetricData.pointRays
