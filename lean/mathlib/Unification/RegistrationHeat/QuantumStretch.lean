@@ -457,6 +457,249 @@ end QuantumContinuation
 
 end Record
 
+/-! ## A prior content correlated with the system through a state -/
+
+section CQ
+
+theorem pushDist_prob_of_injective {Ω Ω' : Type*} [Fintype Ω] [Fintype Ω'] [DecidableEq Ω']
+    {f : Ω → Ω'} (hf : Function.Injective f) (p : ProbDist Ω) (x : Ω) :
+    (pushDist f p).prob (f x) = p.prob x := by
+  rw [pushDist_prob]
+  have hs : Finset.univ.filter (fun y => f y = f x) = {x} := by
+    ext y; simp [hf.eq_iff]
+  rw [hs, Finset.sum_singleton]
+
+theorem fstDist_eq_of_cond {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    (J : ProbDist (α × β)) (w : ProbDist α) (P : α → ProbDist β)
+    (hJ : ∀ a b, J.prob (a, b) = w.prob a * (P a).prob b) : fstDist J = w := by
+  ext a
+  unfold fstDist
+  rw [pushDist_fst_prob]
+  simp_rw [hJ]
+  rw [← Finset.mul_sum, (P a).sum_eq_one, mul_one]
+
+variable {ι β M : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β] [Fintype M]
+  [DecidableEq M]
+
+/-- **A prior content correlated with the system through a state.** With probability `ν(m)` the
+prior content is `m` and the system is in `ρ m`: the classical–quantum state
+`Σ_m ν(m) |m⟩⟨m| ⊗ ρ m`. The unitaries and blocks of the history are fixed. -/
+structure CQHistory (M ι β : Type*) [Fintype M] [Fintype ι] [DecidableEq ι] where
+  ν : ProbDist M
+  ρ : M → DensityMatrix ι
+  U : ℕ → Matrix ι ι ℂ
+  unitary : ∀ k, (U k)ᴴ * U k = 1
+  blk : ℕ → ι → β
+
+namespace CQHistory
+
+variable (Q : CQHistory M ι β)
+
+/-- The history given the prior content `m`. -/
+def comp (m : M) : QuantumHistory ι β := ⟨Q.ρ m, Q.U, Q.unitary, Q.blk⟩
+
+/-- The history of the system's state `Σ_m ν(m) ρ m`. -/
+def mixed : QuantumHistory ι β := ⟨mixDensity Q.ν Q.ρ, Q.U, Q.unitary, Q.blk⟩
+
+omit [Fintype β] [DecidableEq M] in
+theorem seqOp_comp (m : M) (k : ℕ) : (Q.comp m).seqOp k = Q.mixed.seqOp k := by
+  induction k with
+  | zero => rfl
+  | succ k ih => funext b; simp only [QuantumHistory.seqOp, ih]; rfl
+
+/-- The joint law of (prior content, outcomes of the first `k` steps). -/
+def law (k : ℕ) : ProbDist (M × (Fin k → β)) where
+  prob x := Q.ν.prob x.1 * ((Q.comp x.1).seqDist k).prob x.2
+  nonneg x := mul_nonneg (Q.ν.nonneg _) (ProbDist.nonneg _ _)
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    simp_rw [← Finset.mul_sum, ProbDist.sum_eq_one, mul_one]
+    exact Q.ν.sum_eq_one
+
+omit [DecidableEq M] in
+/-- **THEOREM**. The system's state after `k` steps is the mixture, over (prior content, outcomes),
+of the branches. -/
+theorem mixDensity_law_branch (k : ℕ) :
+    mixDensity (Q.law k) (fun x => (Q.comp x.1).branch k x.2) = Q.mixed.state k := by
+  apply DensityMatrix.ext
+  change ∑ x : M × (Fin k → β), (((Q.ν.prob x.1 * ((Q.comp x.1).seqDist k).prob x.2 : ℝ)) : ℂ) •
+    ((Q.comp x.1).branch k x.2).mat = _
+  rw [Fintype.sum_prod_type, Q.mixed.state_mat_eq_seq k]
+  have hm : ∀ m : M, ∑ b : Fin k → β, ((Q.ν.prob m * ((Q.comp m).seqDist k).prob b : ℝ) : ℂ) •
+      ((Q.comp m).branch k b).mat =
+      ((Q.ν.prob m : ℝ) : ℂ) • ∑ b, Q.mixed.seqOp k b * (Q.ρ m).mat * (Q.mixed.seqOp k b)ᴴ := by
+    intro m
+    have h := congrArg DensityMatrix.mat ((Q.comp m).mixDensity_branch k)
+    change ∑ b, (((Q.comp m).seqDist k).prob b : ℂ) • ((Q.comp m).branch k b).mat = _ at h
+    rw [(Q.comp m).state_mat_eq_seq k, Q.seqOp_comp m k] at h
+    change _ = ((Q.ν.prob m : ℝ) : ℂ) • ∑ b, Q.mixed.seqOp k b * (Q.comp m).ρ₀.mat *
+      (Q.mixed.seqOp k b)ᴴ
+    rw [← h, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [smul_smul, Complex.ofReal_mul]
+  simp_rw [hm]
+  change _ = ∑ b, Q.mixed.seqOp k b * (∑ m, ((Q.ν.prob m : ℝ) : ℂ) • (Q.ρ m).mat) *
+    (Q.mixed.seqOp k b)ᴴ
+  simp_rw [Finset.mul_sum, Finset.sum_mul, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun b _ => ?_
+  rw [Matrix.mul_smul, Matrix.smul_mul]
+
+omit [DecidableEq M] in
+/-- **THEOREM** (one step, correlated prior, given `KrausGainConvex`). The entropy produced at
+step `k` is at most what its outcome adds beyond the prior content and all earlier outcomes:
+`S(ρ_{k+1}) − S(ρ_k) ≤ Σ_m ν(m) H(b_k | b₀ … b_{k−1}; prior m)`. -/
+theorem step_entropy_le (k : ℕ) (hG : KrausGainConvex ι β (M × (Fin k → β))) :
+    vonNeumannEntropy (Q.mixed.state (k + 1)) - vonNeumannEntropy (Q.mixed.state k) ≤
+      ∑ m, Q.ν.prob m * condEntropy ((Q.comp m).seqJoint k) := by
+  have h := mix_kraus_sub_le hG (Q.mixed.stepKraus k) (Q.law k)
+    (fun x => (Q.comp x.1).branch k x.2)
+  rw [Q.mixDensity_law_branch, ← Q.mixed.state_succ_eq_kraus] at h
+  refine h.trans (le_of_eq ?_)
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [(Q.comp m).condEntropy_seqJoint_eq_branch k, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  change Q.ν.prob m * ((Q.comp m).seqDist k).prob b *
+    shannonEntropy (krausDist ((Q.comp m).stepKraus k) ((Q.comp m).branch k b)) = _
+  ring
+
+/-- The outcomes' information given the prior content: `H(b₀ … b_{t−1} | m) = Σ_m ν(m) H_m(b₀ … b_{t−1})`. -/
+def condLabelInfo (t : ℕ) : ℝ := ∑ m, Q.ν.prob m * shannonEntropy ((Q.comp m).seqDist t)
+
+omit [DecidableEq M] in
+/-- **THEOREM** (correlated prior, given `KrausGainConvex` at every step). From the start,
+`S(ρ_t) − S(ρ₀) ≤ H(b₀ … b_{t−1} | prior content)`. -/
+theorem entropy_le_condLabelInfo (t : ℕ)
+    (hG : ∀ k < t, KrausGainConvex ι β (M × (Fin k → β))) :
+    vonNeumannEntropy (Q.mixed.state t) - vonNeumannEntropy Q.mixed.ρ₀ ≤ Q.condLabelInfo t := by
+  induction t with
+  | zero =>
+    have : Q.condLabelInfo 0 = 0 := by
+      unfold condLabelInfo
+      simp [shannonEntropy_of_subsingleton]
+    rw [this]; simp [QuantumHistory.state]
+  | succ t ih =>
+    have h1 := ih fun k hk => hG k (by omega)
+    have h2 := Q.step_entropy_le t (hG t (by omega))
+    have e : Q.condLabelInfo (t + 1) = Q.condLabelInfo t +
+        ∑ m, Q.ν.prob m * condEntropy ((Q.comp m).seqJoint t) := by
+      unfold condLabelInfo
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      rw [(Q.comp m).seqDist_succ]; ring
+    rw [e]; linarith
+
+/-- The joint law of ((prior content, earlier outcomes), outcome of step `k`). -/
+def fullJoint (k : ℕ) : ProbDist ((M × (Fin k → β)) × β) :=
+  pushDist (fun x : M × (Fin (k + 1) → β) => ((x.1, Fin.init x.2), x.2 (Fin.last k))) (Q.law (k + 1))
+
+omit [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β] [Fintype M] [DecidableEq M] in
+theorem fullJoint_inj (k : ℕ) : Function.Injective
+    (fun x : M × (Fin (k + 1) → β) => ((x.1, Fin.init x.2), x.2 (Fin.last k))) := by
+  rintro ⟨m, b⟩ ⟨m', b'⟩ h
+  simp only [Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, h1⟩, h2⟩ := h
+  rw [← Fin.snoc_init_self b, ← Fin.snoc_init_self b', h1, h2]
+
+/-- **THEOREM**. `H(b_k | prior, b₀ … b_{k−1}) = Σ_m ν(m) H_m(b_k | b₀ … b_{k−1})`. -/
+theorem condEntropy_fullJoint (k : ℕ) :
+    condEntropy (Q.fullJoint k) = ∑ m, Q.ν.prob m * condEntropy ((Q.comp m).seqJoint k) := by
+  set P : M × (Fin k → β) → ProbDist β :=
+    fun x => krausDist ((Q.comp x.1).stepKraus k) ((Q.comp x.1).branch k x.2) with hP
+  have hJ : ∀ x c, (Q.fullJoint k).prob (x, c) = (Q.law k).prob x * (P x).prob c := by
+    rintro ⟨m, b⟩ c
+    have e := pushDist_prob_of_injective (fullJoint_inj (M := M) (β := β) k) (Q.law (k + 1)) (m, Fin.snoc b c)
+    simp only [Fin.init_snoc, Fin.snoc_last] at e
+    unfold fullJoint
+    rw [e]
+    change Q.ν.prob m * ((Q.comp m).seqDist (k + 1)).prob (Fin.snoc b c) =
+      Q.ν.prob m * ((Q.comp m).seqDist k).prob b * (P (m, b)).prob c
+    by_cases h : ((Q.comp m).seqDist k).prob b = 0
+    · rw [h, mul_zero, zero_mul]
+      have h1 := le_pushDist_prob Prod.fst ((Q.comp m).seqJoint k) (b, c)
+      change _ ≤ (fstDist ((Q.comp m).seqJoint k)).prob b at h1
+      rw [(Q.comp m).seqJoint_fst, h, QuantumHistory.seqJoint_prob] at h1
+      rw [le_antisymm h1 (ProbDist.nonneg _ _), mul_zero]
+    · rw [hP]
+      simp only
+      rw [(Q.comp m).krausDist_branch h, mul_assoc, ← mul_assoc _ (_⁻¹), mul_inv_cancel₀ h,
+        one_mul]
+  have hf := fstDist_eq_of_cond _ _ _ hJ
+  rw [condEntropy_eq_sum_of_cond _ P (by rw [hf]; exact hJ), hf, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [(Q.comp m).condEntropy_seqJoint_eq_branch k, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  change Q.ν.prob m * ((Q.comp m).seqDist k).prob b * shannonEntropy (P (m, b)) = _
+  ring
+
+/-- The joint law of (memory, outcome) at step `k`, for a memory that starts with the prior
+content and absorbs each outcome by `u`. -/
+def memJoint (u : ℕ → M → β → M) (k : ℕ) : ProbDist (M × β) :=
+  pushDist (fun y : (M × (Fin k → β)) × β => (cutMemAt u k y.1.1 y.1.2, y.2)) (Q.fullJoint k)
+
+/-- **THEOREM** (the memory knows no more than the prior and the earlier outcomes).
+`H(b_k | prior, b₀ … b_{k−1}) ≤ H(b_k | memory_k)`. -/
+theorem condEntropy_fullJoint_le_memJoint (u : ℕ → M → β → M) (k : ℕ) :
+    condEntropy (Q.fullJoint k) ≤ condEntropy (Q.memJoint u k) :=
+  condEntropy_le_push (Q.fullJoint k) (fun a : M × (Fin k → β) => cutMemAt u k a.1 a.2)
+
+end CQHistory
+
+/-- **NAMED HYPOTHESIS: the record of a correlated prior.** A memory whose content before step `0`
+is the prior content `m` of a `CQHistory` (so the memory is correlated with the system), updated by
+`u k` at step `k`; at every step one second-law process takes the derived law of (memory, outcome)
+to the updated memory, the outcome's carrier left at `slot`. -/
+structure CQCutRecord (bath : ThermalBath) (M ι β : Type*) [Fintype ι] [DecidableEq ι] [Fintype β]
+    [DecidableEq β] [Fintype M] [DecidableEq M] where
+  cq : CQHistory M ι β
+  u : ℕ → M → β → M
+  slot : β
+  proc : ℕ → ThermodynamicProcess (Ω := M × β) bath
+  initial_eq : ∀ k, (proc k).initial = cq.memJoint u k
+  final_eq : ∀ k, (proc k).final = (fstDist (cq.memJoint u (k + 1))).prod (ProbDist.pointMass slot)
+  rec_succ : ∀ k, fstDist (cq.memJoint u (k + 1)) = pushDist (fun p : M × β => u k p.1 p.2)
+    (cq.memJoint u k)
+
+namespace CQCutRecord
+
+variable {bath : ThermalBath} (R : CQCutRecord bath M ι β)
+
+/-- The registrations as a record history with correlated labels. -/
+def toHistory : CorrRecordHistory bath M β where
+  joint := R.cq.memJoint R.u
+  absorb k p := R.u k p.1 p.2
+  slot := R.slot
+  proc := R.proc
+  initial_eq := R.initial_eq
+  final_eq := R.final_eq
+  rec_succ := R.rec_succ
+
+/-- **THEOREM** (quantum Clausius with a prior correlated through a state, given
+`KrausGainConvex` at every step). From the start to step `t`,
+`heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`, where `ΔS_vN` is the entropy produced in the system's
+state `Σ_m ν(m) ρ m`. No mutual-information term, although the memory is correlated with the
+system from the start. -/
+theorem quantum_clausius (t : ℕ) (hG : ∀ k < t, KrausGainConvex ι β (M × (Fin k → β))) :
+    bath.kT * ((vonNeumannEntropy (R.cq.mixed.state t) - vonNeumannEntropy R.cq.mixed.ρ₀) -
+      (shannonEntropy (R.toHistory.record t) - shannonEntropy (R.toHistory.record 0))) ≤
+      R.toHistory.heat 0 t := by
+  have h1 := R.toHistory.heat_ge (Nat.zero_le t)
+  have h2 := R.cq.entropy_le_condLabelInfo t hG
+  have h3 : R.cq.condLabelInfo t ≤ R.toHistory.condInfo 0 t := by
+    have e : R.cq.condLabelInfo t = ∑ k ∈ Finset.range t, condEntropy (R.cq.fullJoint k) := by
+      unfold CQHistory.condLabelInfo
+      simp_rw [CQHistory.condEntropy_fullJoint, (R.cq.comp _).seqDist_eq_sum, Finset.mul_sum]
+      rw [Finset.sum_comm]
+    rw [e, CorrRecordHistory.condInfo, ← Nat.Ico_zero_eq_range]
+    exact Finset.sum_le_sum fun k _ => R.cq.condEntropy_fullJoint_le_memJoint R.u k
+  have := bath.kT_pos
+  nlinarith
+
+end CQCutRecord
+
+end CQ
+
 /-! ## What a quantum cut on `ℂ^V` can register per step -/
 
 section Capacity
