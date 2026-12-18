@@ -2,7 +2,7 @@ import Unification.EmergentNavierStokes
 import Unification.Metatime
 
 /-!
-# The registration core: time as a count of registrations, and the two clocks
+# The registration core: time as a count of registrations, one clock per system
 
 This module states once the objects that the programme's time modules share
 (`docs/ONTOLOGY.md`, `docs/REGISTRATION_CORE.md`).
@@ -13,14 +13,18 @@ of parameter (`unending_reparam_iff`, `ends_reparam_iff`, `Shares.reparam`). A `
 cumulative number of registrations made along the history by one registering system. Its time
 is that count.
 
-Two systems have two counts. They *share a clock* when each count advances at a rate bounded
+Every registering system has its own count, so there are as many clocks as systems. Two of them *share a clock* when each count advances at a rate bounded
 above and below by the other's (`SharedClock`). A count is *unending* when it exceeds every
 number and *ends* when it is bounded.
 
 **What is proved.**
 * `ends_of_budget`: a count whose every tick is paid at a fixed price from a nonnegative budget
   ends.
+* `sharedClock_equivalence`: sharing a clock is an equivalence relation; each class is one
+  time.
 * `no_shared_clock`: an unending count and an ending count share no clock.
+* `no_global_clock`: in any family containing an unending count and an ending count, no clock
+  is shared by all.
 * `dilation_unbounded`: between a fixed moment and later ones, the unending count advances by
   any amount while the ending count advances by at most a fixed amount.
 * `two_clocks`: the three statements together, for an inside count that is unending and an
@@ -129,6 +133,38 @@ theorem SharedClock.symm {A B : TickCount P} (h : A.SharedClock B) : B.SharedClo
   obtain ⟨c, C, h⟩ := h
   exact ⟨_, _, h.symm⟩
 
+theorem Shares.refl (A : TickCount P) : A.Shares A 1 1 :=
+  ⟨one_pos, one_pos, fun p q _ => by simp⟩
+
+theorem Shares.trans {A B D : TickCount P} {c C c' C' : ℝ} (h : A.Shares B c C)
+    (h' : B.Shares D c' C') : A.Shares D (c' * c) (C' * C) := by
+  obtain ⟨hc, hC, h⟩ := h
+  obtain ⟨hc', hC', h'⟩ := h'
+  refine ⟨mul_pos hc' hc, mul_pos hC' hC, fun p q hpq => ?_⟩
+  obtain ⟨h1, h2⟩ := h p q hpq
+  obtain ⟨h3, h4⟩ := h' p q hpq
+  constructor
+  · calc c' * c * A.elapsed p q = c' * (c * A.elapsed p q) := by ring
+      _ ≤ c' * B.elapsed p q := mul_le_mul_of_nonneg_left h1 hc'.le
+      _ ≤ D.elapsed p q := h3
+  · calc D.elapsed p q ≤ C' * B.elapsed p q := h4
+      _ ≤ C' * (C * A.elapsed p q) := mul_le_mul_of_nonneg_left h2 hC'.le
+      _ = C' * C * A.elapsed p q := by ring
+
+theorem SharedClock.refl (A : TickCount P) : A.SharedClock A := ⟨1, 1, Shares.refl A⟩
+
+theorem SharedClock.trans {A B D : TickCount P} (h : A.SharedClock B) (h' : B.SharedClock D) :
+    A.SharedClock D := by
+  obtain ⟨c, C, h⟩ := h
+  obtain ⟨c', C', h'⟩ := h'
+  exact ⟨_, _, h.trans h'⟩
+
+/-- **THEOREM** (many clocks). Sharing a clock is an equivalence relation on the counts along a
+history. Each class is one time, kept by the systems in it; there are as many times as
+classes. -/
+theorem sharedClock_equivalence : Equivalence (SharedClock (P := P)) :=
+  ⟨SharedClock.refl, SharedClock.symm, SharedClock.trans⟩
+
 /-- **THEOREM**. Sharing a clock does not depend on the parametrisation. -/
 theorem Shares.reparam {A B : TickCount P} {c C : ℝ} (h : A.Shares B c C) (φ : Q → P)
     (hφ : Monotone φ) : (A.reparam φ hφ).Shares (B.reparam φ hφ) c C :=
@@ -176,6 +212,14 @@ theorem no_shared_clock (hA : A.Unending) (hB : B.Ends) : ¬ A.SharedClock B := 
   simp only [elapsed] at h3
   linarith
 
+/-- **THEOREM** (no global clock). Take any family of systems along one history. If one system's
+count is unending and another's ends, no clock is shared by all of them: there is no count `G`
+with which every system shares a clock. -/
+theorem no_global_clock {ι : Type*} (A : ι → TickCount P) {i j : ι} (hi : (A i).Unending)
+    (hj : (A j).Ends) : ¬ ∃ G : TickCount P, ∀ k, G.SharedClock (A k) := by
+  rintro ⟨G, hG⟩
+  exact no_shared_clock hi hj ((hG i).symm.trans (hG j))
+
 /-- **THEOREM** (dilation). From any moment `p₀` on, the unending count advances by any amount
 `K` while the ending count advances by at most a fixed `M`: ticks of `A` per tick of `B` are
 unbounded. -/
@@ -195,7 +239,7 @@ theorem dilation_unbounded (hA : A.Unending) (hB : B.Ends) (p₀ : P) :
   · simp only [elapsed]
     linarith [hM ⟨p, rfl⟩]
 
-/-- **THEOREM** (two clocks). Let the inside count `A` be unending and let every tick of the
+/-- **THEOREM** (a pair of clocks). The pairwise case of the many-clock picture. Let the inside count `A` be unending and let every tick of the
 outside count `B` be paid at a fixed price from a nonnegative budget. Then `B` ends, the two
 share no clock, and `A` advances without bound per bounded advance of `B`. -/
 theorem two_clocks (hA : A.Unending) {E : P → ℝ} {ε : ℝ} (hε : 0 < ε) (hE : ∀ p, 0 ≤ E p)
@@ -284,7 +328,9 @@ end Fluid
 
 #print axioms TickCount.unending_reparam_iff
 #print axioms TickCount.ends_of_budget
+#print axioms TickCount.sharedClock_equivalence
 #print axioms no_shared_clock
+#print axioms no_global_clock
 #print axioms dilation_unbounded
 #print axioms two_clocks
 #print axioms thermal_shares

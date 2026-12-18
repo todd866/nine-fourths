@@ -7,7 +7,7 @@
 1. **The whole.** Infinitely many prime-rooted oscillators, evolving reversibly and conserving energy, with no clock and no positions.
 2. **The shadow.** A finite cut of the whole: the low-dimensional, classical, deterministic part. Space and the fluid live here.
 3. **Registration.** The only irreversible thing. The shadow records a relative, local difference, exports the unrecorded distinctions to the whole, and pays heat.
-4. **Time.** A count of registrations. Any system has two counts: what it registers of itself (inside) and what another system registers of it (outside). The two systems share time only to the extent that they register each other.
+4. **Time.** A count of registrations. Every registering system keeps its own count, so there are as many clocks as there are systems, and no clock belongs to all of them. Two systems share time only to the extent that they register each other. Comparing a pair gives the inside count (what a system registers of itself) and the outside count (what the other registers of it); that is one comparison among many.
 5. **Movement and viscosity.** Movement is the whole's reversible dynamics seen in the shadow. Viscosity is the registration of that movement.
 6. **Hand-over.** When movement outruns registration, the shadow's classical description stops predicting. Nothing singular happens in the whole.
 7. **Instances.** A fluid core near blowup, a neural assembly between commits, a horizon and a thermal state are the same structure with different numbers.
@@ -20,13 +20,15 @@ A history is parametrised by a preordered set `P`. The parameter is a label: eve
 | --- | --- |
 | `TickCount P` | The cumulative count of one system's registrations along the history. Its time is that count. |
 | `Unending`, `Ends` | The count exceeds every number; the count is bounded. |
-| `SharedClock A B` | Each count advances at a rate bounded above and below by the other's. Symmetric (`SharedClock.symm`). |
+| `SharedClock A B` | Each count advances at a rate bounded above and below by the other's. |
+| `sharedClock_equivalence` | Sharing a clock is an equivalence relation. The systems along a history fall into classes; each class is one time. |
 | `ends_of_budget` | A count whose ticks are each paid at a fixed price from a nonnegative budget ends. |
 | `no_shared_clock` | An unending count and an ending count share no clock. |
+| `no_global_clock` | In any family of systems that contains an unending count and an ending count, no count shares a clock with every member. |
 | `dilation_unbounded` | From any moment, the unending count advances by any amount while the ending count advances by at most a fixed amount. |
-| `two_clocks` | The three together: an unending inside count, an outside count paid from a budget. |
+| `two_clocks` | The pairwise case in full: an unending inside count, an outside count paid from a budget. |
 
-`two_clocks` is point 4 and point 6 as one theorem. The outside count of a finite-energy system ends; if its inside count is unending, the two decorrelate, and inside time per outside tick is unbounded. Both earlier readings of a blowup, "registered time stops" and "registered time diverges", are this theorem seen from the two sides.
+`sharedClock_equivalence` and `no_global_clock` are point 4: many clocks, grouped by who registers whom, with no clock over all of them. `two_clocks` is point 6 for one pair. The outside count of a finite-energy system ends; if its inside count is unending, the two decorrelate, and inside time per outside tick is unbounded. Both earlier readings of a blowup, "registered time stops" and "registered time diverges", are this theorem seen from the two sides.
 
 ## Instances so far
 

@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,359 files**, **38,578 theorems and lemmas**, **811,562 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,359 files**, **38,584 theorems and lemmas**, **811,608 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,120 files, 34,058 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,120 files, 34,064 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,120 files, 34,058 theorems/lemmas, 709,127 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,120 files, 34,064 theorems/lemmas, 709,173 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1006,7 +1006,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrarCycle.lean`](../lean/mathlib/Unification/RegistrarCycle.lean) (4 theorems) — Checking a cycle of registrar writes and resets — Each input word selects a cell. The trace writes all selected cells, then resets them in reverse order.
 - [`Registration.lean`](../lean/mathlib/Unification/Registration.lean) (23 theorems) — Thermodynamics of Registration — This module formalizes the thermodynamic cost of writing a finite record of elementary events (record cells) under Landauer's principle (Landauer 1961), the asymptotic excess...
 - [`RegistrationAssistedTransport.lean`](../lean/mathlib/Unification/RegistrationAssistedTransport.lean) (60 theorems) — Registration-Assisted Transport, Rate Turnovers, and Paid Proofreading — This module formalises five physical-chemistry and biophysics mechanisms grounded in the spine's finite-dimensional pinching...
-- [`RegistrationCore.lean`](../lean/mathlib/Unification/RegistrationCore.lean) (17 theorems) — The registration core: time as a count of registrations, and the two clocks — This module states once the objects that the programme's time modules share (`docs/ONTOLOGY.md`, `docs/REGISTRATION_CORE.md`).
+- [`RegistrationCore.lean`](../lean/mathlib/Unification/RegistrationCore.lean) (23 theorems) — The registration core: time as a count of registrations, one clock per system — This module states once the objects that the programme's time modules share (`docs/ONTOLOGY.md`, `docs/REGISTRATION_CORE.md`).
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (25 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.

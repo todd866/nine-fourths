@@ -9,7 +9,7 @@ Read this before working on physics in this repository. These are the programme'
 3. **Spacetime is downstream.** Three-dimensional space and clocked time are the shadow of a higher-dimensional whole.
 4. **The whole is modelled by prime-rooted oscillators.** Modes at frequencies log p, with reversible, energy-conserving evolution. This is the default high-dimensional model here.
 5. **The world is a mix.** Real systems, biology especially, combine low-dimensional classical determinism with high-dimensional reversible non-determinism. A model needs both, and the question is where the boundary sits.
-6. **Two clocks.** Any system has two counts of registrations: what it registers of itself, and what another system registers of it. Two systems share time only to the extent that they register each other. A blowup, a horizon and a mind between commits are the same case: the inside count runs on while the outside count stops.
+6. **Many clocks.** Every registering system keeps its own count of registrations, so there are as many clocks as there are systems and no global clock. Two systems share time only to the extent that they register each other. Comparing any pair gives an inside count (what a system registers of itself) and an outside count (what the other registers of it). A blowup, a horizon and a mind between commits are the same case: the inside count runs on while the outside count stops.
 7. **Causation is not a temporal relation.** What injects new information is upstream of what is measured.
 
 ## Fluids
@@ -37,7 +37,8 @@ A language model arrives with the textbook picture as its default and falls back
 | Near a singularity, compute harder with the same classical model. | Past the hand-over a classical model cannot calculate what happens next: the information is processed reversibly. | State where the classical model's validity ends before using it. |
 | Randomness is noise occurring in time. | What injects new information is upstream of time. Causation is not a temporal relation. | Do not order causes by a clock. |
 | A horizon or a divergence is where time stops. | Time does not stop. Clock rates vary with mass and energy. | Say which clock, and what it registers. |
-| "Registered time" is one clock, so at a blowup it either stops or diverges. | There are two counts. The outside count stops and the inside count runs on. | Say whose count. Use `RegistrationCore.TickCount`; do not define a new notion of time in a module. |
+| "Registered time" is one clock, so at a blowup it either stops or diverges. | Every system keeps its own count. At a blowup the outside count stops and the inside count runs on. | Say whose count. Use `RegistrationCore.TickCount`; do not define a new notion of time in a module. |
+| There are two clocks: the system's and the observer's. | There are as many clocks as registering systems. "Two" is what comparing one pair looks like. No clock is shared by all (`no_global_clock`). | Never write "the two clocks" as the ontology. State results for a family of counts; give the pair as a case. |
 | Lead with the objection a mathematician would raise. | Reason from the physics first. | Test an objection physically before raising it. Label a referee's objection as a referee's. |
 
 ### How to use the table
