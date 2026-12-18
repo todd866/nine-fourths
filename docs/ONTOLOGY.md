@@ -82,7 +82,7 @@ A language model arrives with the textbook picture as its default and falls back
 | 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`; [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
 | 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover` |
 | 5 | `QuantumClassicalCrossover`, `TimeFromReversibleWhole` |
-| 1, 6 | `RegistrationCore` (`two_clocks`); [REGISTRATION_CORE.md](REGISTRATION_CORE.md) |
+| 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
 | 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
 | 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
 
