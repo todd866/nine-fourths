@@ -581,7 +581,7 @@ lemma diagonal_lockSubtorus {N : ℕ} (hN : 0 < N) :
         have hread : ∑ i, k i • θ i = θ j - θ i0 := by
           simp only [k, Pi.sub_apply, sub_smul, Finset.sum_sub_distrib]
           simp
-        rw [hread] at hsum
+        rw [Spine.Torus.χ, hread] at hsum
         rw [ite_eq_left hj, sub_eq_zero.mp hsum, hi0eq]
     · by_cases hjo : j = i1
       · subst hjo
@@ -622,7 +622,7 @@ lemma diagonal_lockSubtorus {N : ℕ} (hN : 0 < N) :
         have hread : ∑ i, k i • θ i = θ j - θ i1 := by
           simp only [k, Pi.sub_apply, sub_smul, Finset.sum_sub_distrib]
           simp
-        rw [hread] at hsum
+        rw [Spine.Torus.χ, hread] at hsum
         rw [ite_eq_right hj, sub_eq_zero.mp hsum, hi1eq]
   · intro hθ k hk
     rw [diagonal_lockLattice_iff] at hk
@@ -640,7 +640,7 @@ lemma diagonal_lockSubtorus {N : ℕ} (hN : 0 < N) :
         have hi' : ¬Even (i : ℕ) := by
           simpa only [oddIdx, Finset.mem_filter, Finset.mem_univ, true_and] using hi
         simp [hθ i, hi', i1]
-    rw [hsplit, ← Finset.sum_smul, ← Finset.sum_smul, hk.1, hk.2, zero_zsmul, zero_zsmul,
+    rw [Spine.Torus.χ, hsplit, ← Finset.sum_smul, ← Finset.sum_smul, hk.1, hk.2, zero_zsmul, zero_zsmul,
       add_zero]
 
 lemma nsmul_sub_cancel {u : AddCircle (1 : ℝ)} {m n : ℕ} (h : m • u = n • u) (hle : n ≤ m) :
@@ -726,14 +726,14 @@ lemma lockLevel_eq_coset {ι : Type*} [Fintype ι] (L : Submodule ℤ (ι → �
     refine ⟨fun i => φ i - θ i, ?_, ?_⟩
     · intro k hk
       have h := hφ k hk
-      simp only [smul_sub, Finset.sum_sub_distrib] at h ⊢
+      simp only [Spine.Torus.χ, smul_sub, Finset.sum_sub_distrib] at h ⊢
       rw [sub_eq_zero]
       exact h
     · ext i
       simp
   · rintro ⟨ψ, hψ, rfl⟩
     intro k hk
-    have h0 := hψ k hk
+    have h0 : ∑ i, k i • ψ i = 0 := hψ k hk
     simp only [Pi.add_apply, smul_add, Finset.sum_add_distrib, h0, add_zero]
 
 /-- Exhibiting `r` independent integer locks bounds the frequency rank from above. -/
