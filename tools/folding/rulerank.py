@@ -228,15 +228,19 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
     `cost_insert_of_mem` with a resolution instead of an exact test. The count of
     contacts that still cost something is a graded rank.
 
-    Returns `(total, mean, paid)`: the summed price, the price per paid
-    registration, and how many were paid.
+    Returns a dict: the summed price, the price per paid registration, how many
+    were paid, and the waiting times `WaitTime` derives from the amplitudes that
+    arrive at each coordinate -- their log-sum-exp (`wait_total`, the fold's own
+    time), the largest single one (`wait_max`, the registration that sets the
+    rate), their mean, and the gap between the first two.
     """
     m = rows.shape[1]
     if m == 0:
-        return float("nan"), float("nan"), 0
+        return {}
     inverse = np.eye(m) / stiffness
     total = 0.0
     paid = 0
+    waits: list[float] = []
     for index in order:
         row = rows[index]
         moved = inverse @ row
@@ -244,10 +248,36 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
         if compliance > delta * delta:
             total += 0.5 * math.log(compliance / (delta * delta))
             paid += 1
+            # What pays for the registration: the waves arriving from the modes
+            # that project onto this coordinate. With thermal amplitudes and
+            # unit masses the arriving speed is `T * ||g||^2`, whatever the
+            # stiffnesses -- `WaitTime.logWait_eq_log_compliance`. So the log of
+            # the waiting time is log(spread^2) - log(delta) - log(||g||).
+            speed = float(row @ row) * temperature
+            if speed > 0.0:
+                waits.append(math.log(compliance) - math.log(delta)
+                             - 0.5 * math.log(speed))
         # Register it either way: it is a contact the native structure holds.
         if compliance > 0.0:
             inverse -= np.outer(moved, moved) / (1.0 + float(row @ moved))
-    return total, (total / paid if paid else float("nan")), paid
+
+    if not waits:
+        return {"walk_price": float("nan"), "walk_price_mean": float("nan"),
+                "walk_paid": 0, "wait_max": float("nan"),
+                "wait_total": float("nan"), "wait_mean": float("nan"),
+                "wait_gap": float("nan")}
+    # The fold's time is the sum of the waiting times, so its log is a
+    # log-sum-exp of the per-step logs, and `log_total_sub_log_max_le_log_card`
+    # says that sits within `log (number of steps)` of the largest one.
+    peak = max(waits)
+    wait_total = peak + math.log(sum(math.exp(value - peak) for value in waits))
+    return {"walk_price": total,
+            "walk_price_mean": total / paid,
+            "walk_paid": paid,
+            "wait_max": peak,
+            "wait_total": wait_total,
+            "wait_mean": sum(waits) / len(waits),
+            "wait_gap": wait_total - peak}
 
 
 def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
@@ -294,7 +324,7 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
         curve.append((int(separations[index]), len(basis)))
 
     rank = len(basis)
-    walk_price, walk_price_mean, walk_paid = path_price(rows, order)
+    walk = path_price(rows, order)
     span = int(separations.sum()) if total else 0
     co = (span / (total * n)) if total and n else float("nan")
 
@@ -369,9 +399,9 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
             "depth": depth, "depth_frac": (depth / rank) if rank else float("nan"),
             "long_range": long_range, "lro": lro, "aco_own": aco,
             "depth_all": depth_all,
-            "walk_price": walk_price, "walk_price_mean": walk_price_mean,
-            "walk_paid": walk_paid,
-            "walk_paid_frac": (walk_paid / total) if total else float("nan")}
+            **walk,
+            "walk_paid_frac": (walk.get("walk_paid", 0) / total) if total
+                              else float("nan")}
 
 
 def main() -> int:
@@ -426,14 +456,16 @@ def main() -> int:
               f"{summary['free']} free, {summary['modes']} modes, "
               f"local {summary['local_frac']:.2f}, reach50 {summary['reach50']:.3f}, "
               f"depth {summary['depth']}, price/mode {summary['price_mean']:.3f}, "
-              f"walk {summary['walk_price']:.0f} over {summary['walk_paid']} paid",
+              f"walk {summary['walk_price']:.0f} over {summary['walk_paid']} paid, "
+              f"wait {summary['wait_total']:.2f} peak {summary['wait_max']:.2f}",
               flush=True)
 
     fields = ["pdb", "chain", "residues", "modes", "contacts", "rank", "free",
               "co", "local_frac", "reach50", "reach90", "depth", "depth_frac",
               "depth_all", "slow_half", "slow_basis_frac", "price",
               "price_mean", "price_spread", "walk_price", "walk_price_mean",
-              "walk_paid", "walk_paid_frac", "long_range", "lro", "aco_own"]
+              "walk_paid", "walk_paid_frac", "wait_max", "wait_total",
+              "wait_mean", "wait_gap", "long_range", "lro", "aco_own"]
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()

@@ -47,6 +47,10 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 | `modePrice_eq`, `modePrice_antitone` | Registering a mode of stiffness `k` to resolution `δ` costs `½ log(T/(k δ²))`. A softer mode costs more. |
 | `totalPrice_eq` | A spectrum's price splits as `(m/2)·log(T/δ²) − ½ Σ log kᵢ`: a term that only counts modes, so is fixed by chain length, and a log-determinant. |
 | `totalPrice_const` | Equal stiffnesses make the total a bare count times a unit price. That is the only case where counting suffices. |
+| `logWait_eq` (`WaitTime`) | A coordinate does not pay for itself: the waves arriving from the modes around it do. Its waiting time splits into the price of the collapse and the rate at which attempts arrive, `sqrt v / σ`. |
+| `waitTime_eq`, `waitTime_strictMono_sigma` | The spread enters **squared**: a floppy coordinate merges more states *and* its attempts are slower. |
+| `waitTime_antitone_speed` | Faster waves register sooner. Amplitude and frequency pull opposite ways and neither alone sets the time. |
+| `log_total_sub_log_max_le_log_card` | A fold's time is the time of its **dearest single registration**, give or take `log` of how many there are. |
 
 ## Why the category, and not just the number
 
@@ -106,8 +110,11 @@ Each item is an interpretation of the theorems, not a theorem.
   stating the law is that the measurement is now worth making: for a solved
   structure, the gap between the contact count and the rank of the contact rules
   is a number nobody has had a reason to compute.
-- Any rate. Nothing here says how fast a registration happens, only how many
-  there are.
+- Any rate from `RuleRank` alone. This file says how many registrations there
+  are; `CollapsePrice` says what each costs, and `WaitTime` says what pays for
+  one and so how long it waits. That last step assumes the arriving amplitudes
+  are thermal and the attempts are harmonic level crossings: both are the
+  standard readings, stated rather than derived.
 
 ## Measured
 

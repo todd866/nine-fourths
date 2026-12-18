@@ -54,6 +54,11 @@ QUANTITIES = [
     ("walk_paid", "registrations that still cost something, at tolerance"),
     ("walk_paid_frac", "that, over the contacts"),
     ("log_walk_price", "log of the path price"),
+    ("wait_total", "log of the fold's own waiting time, summed over steps"),
+    ("wait_max", "the longest single wait: the rate-limiting registration"),
+    ("wait_mean", "mean log wait per registration"),
+    ("wait_gap", "wait_total - wait_max, bounded by log of the step count"),
+    ("neg_wait_total", "minus that, for reading the slope against ln kf"),
     ("aco", "absolute contact order: published CO x length"),
     ("log_aco", "log absolute contact order"),
 ]
@@ -98,6 +103,8 @@ def load(path: Path, table: Path):
                 entry["log_depth_all"] = math.log(entry["depth_all"])
             if entry.get("walk_price", 0) > 0:
                 entry["log_walk_price"] = math.log(entry["walk_price"])
+            if math.isfinite(entry.get("wait_total", float("nan"))):
+                entry["neg_wait_total"] = -entry["wait_total"]
             if entry.get("contacts"):
                 entry["free_frac"] = entry["free"] / entry["contacts"]
             entry["pdb"] = row["pdb"] + row["chain"]
@@ -139,6 +146,10 @@ MODELS = [
      ["co_table", "lro", "aco_own", "length", "log_depth", "log_walk_price",
       "walk_price_mean"]),
     ("log depth alone", ["log_depth"]),
+    ("wait_total alone", ["wait_total"]),
+    ("wait_max alone", ["wait_max"]),
+    ("long-range order + wait_total", ["lro", "wait_total"]),
+    ("long-range order + wait_max", ["lro", "wait_max"]),
     ("long-range order + log depth", ["lro", "log_depth"]),
     ("long-range order + path price per registration",
      ["lro", "walk_price_mean"]),
@@ -214,7 +225,8 @@ def main() -> int:
     needed = ("co_table", "ln_kf", "log_depth", "aco", "log_aco", "length",
               "lro", "aco_own", "log_depth_all", "log_slow_half", "slow_half_frac",
               "price", "price_mean", "price_spread", "walk_price",
-              "walk_price_mean", "walk_paid_frac", "log_walk_price")
+              "walk_price_mean", "walk_paid_frac", "log_walk_price",
+              "wait_total", "wait_max", "wait_mean", "wait_gap")
     usable = [r for r in two_state
               if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
     if len(usable) >= 10:
@@ -273,10 +285,31 @@ def main() -> int:
                 ("log_walk_price", ["log_depth"]),
                 ("log_walk_price", ["co_table", "lro", "aco_own", "length", "log_depth"]),
                 ("log_depth", ["log_walk_price"]),
-                ("lro", ["log_walk_price"])]:
+                ("lro", ["log_walk_price"]),
+                ("wait_total", ["length"]),
+                ("wait_total", ["co_table", "lro", "aco_own", "length"]),
+                ("wait_max", ["co_table", "lro", "aco_own", "length"]),
+                ("wait_total", ["log_depth"]),
+                ("log_depth", ["wait_total"]),
+                ("lro", ["wait_total"])]:
             pearson, spearman = partial(target, controls)
             print(f"  {target:<12} controlling for {', '.join(controls):<34}"
                   f" {pearson:>7.3f} {spearman:>8.3f}")
+
+        if all(math.isfinite(r.get("wait_total", float("nan"))) for r in usable):
+            w = np.array([r["wait_total"] for r in usable])
+            design = np.column_stack([np.ones(len(usable)), -w])
+            beta = np.linalg.lstsq(design, y, rcond=None)[0]
+            residual = y - design @ beta
+            spread = float(np.sqrt(np.sum(residual ** 2) / (len(usable) - 2)))
+            error = spread / float(np.sqrt(np.sum((w - w.mean()) ** 2)))
+            print(f"\nThe parameter-free test: ln kf on minus the waiting time.")
+            print(f"  derivation says the slope is 1 (delta, the mass and the "
+                  f"time unit move the intercept only)")
+            print(f"  measured slope {beta[1]:.3f} +/- {error:.3f}, "
+                  f"intercept {beta[0]:.3f}")
+            print(f"  ln kf spans {y.max() - y.min():.1f} nats; "
+                  f"the waiting time spans {w.max() - w.min():.1f}")
 
         print("\nFits, two-state only (R^2):")
         for name, keys in [("contact order", ["co_table"]),
@@ -313,6 +346,10 @@ def main() -> int:
                             ["walk_price_mean", "log_depth"]),
                            ("every rival + path price per registration",
                             ["co_table", "lro", "aco_own", "length", "walk_price_mean"]),
+                           ("the fold's own waiting time", ["wait_total"]),
+                           ("the longest single wait", ["wait_max"]),
+                           ("mean log wait", ["wait_mean"]),
+                           ("waiting time + long-range order", ["wait_total", "lro"]),
                            ("log path price + log depth", ["log_walk_price", "log_depth"]),
                            ("every rival + log path price",
                             ["co_table", "lro", "aco_own", "length", "log_walk_price"]),
