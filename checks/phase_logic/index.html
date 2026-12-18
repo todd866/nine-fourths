@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase logic: the 16 Boolean rules from coupled phase oscillators</title>
+<meta name="description" content="Interactive demo: phase oscillators compute all 16 two-input Boolean rules, eight by rotation (phase addition) and eight by locking (a threshold); the Adler locking tongue; and an XOR pyramid built from oscillators that blurs as the coupling drops below the locking threshold.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --wash: rgba(37, 125, 224, 0.09);
+    --s1: #257de0;       /* series 1: reads 0 */
+    --s2: #f47230;       /* series 2: reads 1, a half turn */
+    --critical: #dc3c3d; /* a wrong reading */
+    --seq-lo: #cce3fd;   /* sequential blue, least drift */
+    --seq-hi: #0e3d7e;   /* sequential blue, most drift */
+    --tile0: #cce3fd;    /* pyramid cell reading 0 */
+    --tile1: #1757ac;    /* pyramid cell reading 1 */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --wash: rgba(51, 140, 237, 0.16);
+      --s1: #338ced;
+      --s2: #e76624;
+      --seq-lo: #0e3d7e;
+      --seq-hi: #cce3fd;
+      --tile0: #0e3d7e;
+      --tile1: #84b9f3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 12px 16px 16px; }
+  header h1 { font-size: 19px; line-height: 1.25; margin: 0 0 3px; font-weight: 650; }
+  .lede { margin: 0; color: var(--ink-2); max-width: 118ch; }
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px;
+    margin: 10px 0 6px; padding: 8px 14px 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .control { display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: baseline; }
+  .control label { font-size: 12px; color: var(--ink-2); }
+  .control output { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .control input[type=range] { grid-column: 1 / -1; width: 132px; margin: 2px 0 0; accent-color: var(--s1); }
+  .control select { grid-column: 1 / -1; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 4px; padding: 1px 4px; }
+  .check { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; padding-bottom: 4px; }
+  .check input { accent-color: var(--s1); margin: 0; }
+  .status { margin: 0 0 8px; font-size: 13px; }
+  .status strong { font-weight: 650; }
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(372px, 1fr)); gap: 12px; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px 10px; min-width: 0; }
+  .panel h2 { font-size: 15px; margin: 0 0 2px; font-weight: 650; }
+  .caption { margin: 0 0 6px; font-size: 12px; color: var(--ink-2); }
+  .caption strong { color: var(--ink); font-weight: 600; }
+  canvas { display: block; width: 100%; height: auto; }
+  canvas:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 4px; }
+  .detail { margin: 4px 0 2px; font-size: 13px; min-height: 2.6em; }
+  .detail .formula { font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 4px; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+  .key.s1, .swatch.s1 { background: var(--s1); }
+  .key.s2, .swatch.s2 { background: var(--s2); }
+  .swatch.t0 { background: var(--tile0); }
+  .swatch.t1 { background: var(--tile1); }
+  .swatch.critical { background: var(--critical); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pair figure { margin: 0; }
+  .pair figcaption { font-size: 12px; color: var(--ink-2); margin-bottom: 2px; }
+  .stat { margin: 4px 0 2px; font-size: 13px; }
+  details { margin-top: 6px; font-size: 12px; }
+  summary { cursor: pointer; color: var(--ink-2); }
+  .tablewrap { max-height: 260px; overflow: auto; margin-top: 4px; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 1px 8px 1px 0; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--ink-2); font-weight: 600; }
+  td.wrong { color: var(--ink); font-weight: 650; }
+  td.wrong::after { content: " ✗"; color: var(--critical); }
+  .tooltip {
+    position: fixed; z-index: 2; pointer-events: none; max-width: 300px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  }
+  .tooltip .value { font-weight: 650; }
+  .tooltip .name { color: var(--ink-2); }
+  .tooltip[hidden] { display: none; }
+  footer { margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Phase logic: the 16 two-input Boolean rules from coupled phase oscillators</h1>
+  <p class="lede">A bit is a phase: 0, or a half turn (π), read against a common pump. Eight of the sixteen rules are phase addition with an optional half turn (<strong>rotation</strong>). The other eight are a majority vote: the output locks to whichever way the summed phasors point (<strong>locking</strong>). Every reading below is simulated from the oscillators' equations.</p>
+</header>
+
+<div class="controls" role="group" aria-label="Oscillator settings">
+  <div class="control">
+    <label for="k">Coupling K</label><output id="kOut" for="k">1.00</output>
+    <input id="k" type="range" min="0" max="2" step="0.01" value="1">
+  </div>
+  <div class="control">
+    <label for="dw">Detuning Δω</label><output id="dwOut" for="dw">1.00</output>
+    <input id="dw" type="range" min="-2" max="2" step="0.01" value="1">
+  </div>
+  <div class="control">
+    <label for="noise">Noise σ</label><output id="noiseOut" for="noise">0.00</output>
+    <input id="noise" type="range" min="0" max="1.5" step="0.01" value="0">
+  </div>
+  <div class="control">
+    <label for="depth">Pyramid rows</label><output id="depthOut" for="depth">64</output>
+    <input id="depth" type="range" min="8" max="128" step="1" value="64">
+  </div>
+  <div class="control">
+    <label for="rule">Rule</label>
+    <select id="rule" aria-label="Rule to highlight"></select>
+  </div>
+  <label class="check"><input id="readEachRow" type="checkbox" checked> Read each pyramid row before the next is built</label>
+</div>
+<p class="status" id="status"></p>
+
+<main class="panels">
+  <section class="panel" aria-labelledby="h-rules">
+    <h2 id="h-rules">1. The 16 rules from oscillators</h2>
+    <p class="caption">Each input is an oscillator locked 2:1 to the pump, so it has two stable phases a half turn apart. In a cell, the four dials are the input pairs (a, b) = 00, 01, 10, 11 read across. The needle is the settled output phase; the digit under it is the rule's truth table. Click a cell to pick a rule.</p>
+    <div class="legend">
+      <span><i class="key s1"></i>rests at 0 (reads 0)</span>
+      <span><i class="key s2"></i>rests at π (reads 1)</span>
+      <span><i class="swatch critical"></i>wrong reading (✗)</span>
+    </div>
+    <canvas id="rules" tabindex="0" role="img" aria-label="Four by four grid of the 16 rules, each with four dials showing the settled output phase for the four input pairs"></canvas>
+    <p class="detail" id="ruleLine"></p>
+    <canvas id="traces" role="img" aria-label="Output phase against time for the picked rule's four input pairs"></canvas>
+    <canvas id="fourier" role="img" aria-label="Walsh coefficients of the picked rule on the characters 1, a, b, ab"></canvas>
+    <details>
+      <summary>Data tables</summary>
+      <p class="caption">Settled reading for every rule and input pair, then the picked rule's output phase against time (radians, wrapped).</p>
+      <div class="tablewrap" id="rulesTable"></div>
+      <div class="tablewrap" id="traceTable"></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="h-tongue">
+    <h2 id="h-tongue">2. Locking tongue</h2>
+    <p class="caption">Two oscillators with relative phase φ obey dφ/dt = Δω − 2K sin φ. Colour is the mean phase drift rate, measured from the simulation. Dashed: the boundary |Δω| = 2K. Inside it the pair holds a fixed relative phase; outside, φ slips. Click or drag to move the marked point.</p>
+    <canvas id="tongue" tabindex="0" role="img" aria-label="Heat map of measured phase drift rate over detuning and coupling, with the locking boundary and the current point"></canvas>
+    <canvas id="slip" role="img" aria-label="Relative phase against time at the marked point"></canvas>
+    <p class="stat" id="slipLine"></p>
+    <details>
+      <summary>Data table</summary>
+      <p class="caption">Measured drift rate (per time unit) on a coarse grid. Blank cells fall between grid points.</p>
+      <div class="tablewrap" id="tongueTable"></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="h-pyramid">
+    <h2 id="h-pyramid">3. Oscillator pyramid</h2>
+    <p class="caption">Iterated XOR: Pascal's triangle mod 2, each row the XOR of neighbouring cells, with a 0 running down each side. With oscillators every cell is a gate locked to the phase sum of its two neighbours, given 16 time units to settle, then read as a bit.</p>
+    <div class="pair">
+      <figure>
+        <figcaption>In bits (exact)</figcaption>
+        <canvas id="pyramidExact" role="img" aria-label="Pascal's triangle mod 2"></canvas>
+      </figure>
+      <figure>
+        <figcaption>With oscillators</figcaption>
+        <canvas id="pyramidOsc" role="img" aria-label="The XOR pyramid computed by phase oscillators"></canvas>
+      </figure>
+    </div>
+    <div class="legend">
+      <span><i class="swatch t1"></i>reads 1</span>
+      <span><i class="swatch t0"></i>reads 0</span>
+      <span><i class="swatch critical"></i>wrong reading</span>
+      <span>faint cell: phase far from both 0 and π</span>
+    </div>
+    <p class="stat" id="pyramidStat"></p>
+    <canvas id="curve" tabindex="0" role="img" aria-label="Error fraction of the oscillator pyramid against coupling K"></canvas>
+    <details>
+      <summary>Data table</summary>
+      <p class="caption">Wrong readings per row, then the error fraction against K.</p>
+      <div class="tablewrap" id="pyramidTable"></div>
+      <div class="tablewrap" id="curveTable"></div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  Inspired by the <a href="https://tempolux.life/opmap" rel="noopener">“opmap” binary-operation atlas by rpborkowski</a>; nothing on this page is copied from it.
+  The locking condition |Δω| ≤ 2|K| is <code>TwoOscillatorLock.adler_fixed_point_iff</code> in <code>lean/mathlib</code>.
+  The simulation core is <code>phase_logic.js</code> (node: <code>node --test checks/phase_logic/test_phase_logic.mjs</code>). Work claim: <a href="https://github.com/todd866/nine-fourths/issues/301" rel="noopener">issue #301</a>.
+</footer>
+</div>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<script type="module">
+import {
+  PI,
+  RULES,
+  INPUT_PAIRS,
+  beginPyramid,
+  integrate,
+  isLocked,
+  lockedPhase,
+  oscillatorPyramid,
+  readPhase,
+  simulateRule,
+  wrapPhase,
+  xorPyramid
+} from './phase_logic.js';
+
+// ---------------------------------------------------------------- settings
+
+/** Integrator settings fixed by the page. The controls feed K, dOmega, noise and depth. */
+const PAGE = {
+  rule: { dt: 0.02, settleTime: 20, sampleEvery: 4 }, // 1000 steps, 251 samples
+  pyramid: { dt: 0.05, settleTime: 16 }, // 320 steps per gate
+  heat: {
+    dwMin: -2, dwMax: 2, dwSteps: 60, kMin: 0, kMax: 2, kSteps: 40,
+    dt: 0.05, settleTime: 12, measureTime: 60
+  },
+  slipDt: 0.02,
+  slipTime: 24,
+  slipSampleEvery: 12, // a sample every 0.24 time units
+  curve: { kMax: 2, kSteps: 40, depthCap: 32, seeds: [1, 2, 3, 4] }
+};
+const SEED = 1;
+
+const state = { K: 1, dOmega: 1, noise: 0, depth: 64, rule: 6, readEachRow: true };
+
+/** Exposed for a headless render: `ready` turns true once every panel has been computed once. */
+window.__phaseLogic = { ready: false, state };
+
+// ---------------------------------------------------------------- look
+
+let colors = null;
+function theme() {
+  if (!colors) {
+    const css = getComputedStyle(document.documentElement);
+    const get = (name) => css.getPropertyValue(name).trim();
+    const rgb = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    colors = {};
+    for (const name of ['page', 'surface', 'ink', 'ink2', 'grid', 'axis', 's1', 's2', 'critical', 'seqLo', 'seqHi', 'tile0', 'tile1']) {
+      colors[name] = get('--' + name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
+    }
+    colors.wash = get('--wash');
+    colors.seqLoRgb = rgb(colors.seqLo);
+    colors.seqHiRgb = rgb(colors.seqHi);
+  }
+  return colors;
+}
+
+function rgba(hex, alpha = 1) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Sequential ramp, least (t = 0) to most (t = 1). */
+function ramp(t) {
+  const a = theme().seqLoRgb;
+  const b = theme().seqHiRgb;
+  const channel = (i) => Math.round(a[i] * (1 - t) + b[i] * t);
+  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+}
+
+// ---------------------------------------------------------------- drawing helpers
+
+/** Size a canvas to its CSS width and the given CSS height, sharp on high-density screens. */
+function fit(canvas, height) {
+  const w = Math.max(10, Math.round(canvas.clientWidth));
+  const h = Math.round(typeof height === 'function' ? height(w) : height);
+  const ratio = window.devicePixelRatio || 1;
+  const targetW = Math.round(w * ratio);
+  const targetH = Math.round(h * ratio);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return { ctx, w, h };
+}
+
+function text(ctx, str, x, y, { align = 'left', baseline = 'alphabetic', color, size = 11, weight = 400 } = {}) {
+  ctx.fillStyle = color || theme().ink;
+  ctx.font = `${weight} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = baseline;
+  ctx.fillText(str, x, y);
+}
+
+function hairline(ctx, x1, y1, x2, y2, color, width = 1) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.setLineDash([]);
+  ctx.stroke();
+}
+
+/** A reference line (limit, threshold, rest phase): 1.5px dashed, in the secondary text colour. */
+function reference(ctx, x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = theme().ink2;
+  ctx.setLineDash([6, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** A bar of the given width from the baseline to its data end, which is rounded (square at the baseline). */
+function barPath(ctx, cx, yBase, yTip, width) {
+  const r = Math.min(4, width / 2, Math.abs(yBase - yTip));
+  const half = width / 2;
+  const top = Math.min(yBase, yTip);
+  const bottom = Math.max(yBase, yTip);
+  ctx.beginPath();
+  ctx.moveTo(cx - half, yBase);
+  ctx.lineTo(cx - half, yTip + (yTip < yBase ? r : -r));
+  ctx.arcTo(cx - half, yTip, cx - half + r, yTip, r);
+  ctx.lineTo(cx + half - r, yTip);
+  ctx.arcTo(cx + half, yTip, cx + half, yTip + (yTip < yBase ? r : -r), r);
+  ctx.lineTo(cx + half, yBase);
+  ctx.closePath();
+  void top;
+  void bottom;
+}
+
+function marker(ctx, x, y, r, fill) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * PI);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = theme().surface;
+  ctx.stroke();
+}
+
+const fmt = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d);
+const signed = (x, d = 2) => `${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(d)}`;
+const degrees = (rad) => `${Math.round((rad * 180) / PI)}°`;
+
+// ---------------------------------------------------------------- jobs
+
+const jobs = new Map();
+/**
+ * Run thunks in slices of at most `budget` ms, one slice per animation frame, so the page
+ * keeps answering while a 128-row pyramid is computed. A new job with the same key replaces
+ * the old one. `job.done` tells whether the current job of a key has finished.
+ */
+function runJob(key, steps, { onSlice, onDone, budget = 8 } = {}) {
+  jobs.get(key)?.cancel();
+  let live = true;
+  const job = { done: false, cancel() { live = false; } };
+  jobs.set(key, job);
+  let index = 0;
+  const slice = () => {
+    if (!live) return;
+    const start = performance.now();
+    while (index < steps.length && performance.now() - start < budget) steps[index++]();
+    if (onSlice) onSlice(index, steps.length);
+    if (index < steps.length) requestAnimationFrame(slice);
+    else {
+      job.done = true;
+      if (onDone) onDone();
+    }
+  };
+  requestAnimationFrame(slice);
+}
+
+// ---------------------------------------------------------------- tooltip
+
+const tooltip = document.getElementById('tooltip');
+/** lines: strings, or { key: css colour, value, name } rows. Text only, never markup. */
+function showTip(lines, x, y) {
+  tooltip.replaceChildren(
+    ...lines.map((line) => {
+      const row = document.createElement('div');
+      if (typeof line === 'string') {
+        row.textContent = line;
+        return row;
+      }
+      if (line.key) {
+        const key = document.createElement('i');
+        key.className = 'key';
+        key.style.background = line.key;
+        row.append(key);
+      }
+      const value = document.createElement('span');
+      value.className = 'value';
+      value.textContent = line.value;
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = ` ${line.name}`;
+      row.append(value, name);
+      return row;
+    })
+  );
+  tooltip.hidden = false;
+  const box = tooltip.getBoundingClientRect();
+  tooltip.style.left = `${Math.max(4, Math.min(x + 14, window.innerWidth - box.width - 8))}px`;
+  tooltip.style.top = `${Math.max(4, Math.min(y + 14, window.innerHeight - box.height - 8))}px`;
+}
+function hideTip() {
+  tooltip.hidden = true;
+}
+
+/** Canvas pointer coordinates in CSS pixels. */
+function localPoint(canvas, event) {
+  const box = canvas.getBoundingClientRect();
+  return { x: event.clientX - box.left, y: event.clientY - box.top };
+}
+
+// ---------------------------------------------------------------- controls
+
+const $ = (id) => document.getElementById(id);
+const inputs = { K: $('k'), dOmega: $('dw'), noise: $('noise'), depth: $('depth'), rule: $('rule'), readEachRow: $('readEachRow') };
+const outputs = { K: $('kOut'), dOmega: $('dwOut'), noise: $('noiseOut'), depth: $('depthOut') };
+
+function readControls() {
+  for (const key of ['K', 'dOmega', 'noise', 'depth']) state[key] = Number(inputs[key].value);
+  state.readEachRow = inputs.readEachRow.checked;
+}
+
+function writeControls() {
+  for (const key of ['K', 'dOmega', 'noise', 'depth']) inputs[key].value = state[key];
+  inputs.readEachRow.checked = state.readEachRow;
+  inputs.rule.value = String(state.rule);
+  syncOutputs();
+}
+
+function syncOutputs() {
+  outputs.K.textContent = fmt(state.K);
+  outputs.dOmega.textContent = fmt(state.dOmega);
+  outputs.noise.textContent = fmt(state.noise);
+  outputs.depth.textContent = String(state.depth);
+}
+
+//__NEXT__
+</script>
+</body>
+</html>
