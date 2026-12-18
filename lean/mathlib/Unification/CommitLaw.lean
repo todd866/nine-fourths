@@ -287,6 +287,114 @@ theorem occupation_lower {U : Set (Cut s)} (hU : IsOpen U) (x : PrimeTorus) {γ 
   have := occupation_add_compl s hU.measurableSet x hT0
   nlinarith
 
+/-! ### The exact rate law for alignment -/
+
+theorem cutHaar_tube_toReal {η : ℝ} (hη : 0 ≤ η) (p₀ : s) :
+    (cutHaar s (tube s η p₀)).toReal = min 1 (η / Real.pi) ^ (s.card - 1) := by
+  rw [cutHaar_tube s hη, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal (le_min zero_le_one (div_nonneg hη Real.pi_pos.le))]
+
+/-- Every oscillator of the cut strictly within `η` of `p₀`. -/
+def openTube (η : ℝ) (p₀ : s) : Set (Cut s) := {y | ∀ p, dist (y p) (y p₀) < η}
+
+theorem isOpen_openTube (η : ℝ) (p₀ : s) : IsOpen (openTube s η p₀) := by
+  rw [show openTube s η p₀ = ⋂ p, {y : Cut s | dist (y p) (y p₀) < η} by ext; simp [openTube]]
+  exact isOpen_iInter_of_finite fun p =>
+    isOpen_lt ((continuous_apply p).dist (continuous_apply p₀)) continuous_const
+
+/-- **THEOREM** (the exact rate law). Let `0 < η`. From every state of the whole, the fraction of
+label in `(0, T]` along which every oscillator of the cut lies within `η` of `p₀` converges to
+`min 1 (η/π) ^ (M - 1)`, `M` the number of oscillators read. -/
+theorem tube_rate {η : ℝ} (hη : 0 < η) (p₀ : s) (x : PrimeTorus) :
+    Tendsto (fun T => occupation s (tube s η p₀) x T / T) atTop
+      (𝓝 (min 1 (η / Real.pi) ^ (s.card - 1))) := by
+  rw [tendsto_order]
+  refine ⟨fun a ha => ?_, fun b hb => ?_⟩
+  · have hcont : ContinuousAt (fun e : ℝ => min 1 (e / Real.pi) ^ (s.card - 1)) η :=
+      ((continuous_const.min (continuous_id.div_const _)).pow _).continuousAt
+    have hev : ∀ᶠ e in 𝓝[<] η, a < min 1 (e / Real.pi) ^ (s.card - 1) :=
+      (hcont.tendsto.mono_left nhdsWithin_le_nhds).eventually (lt_mem_nhds ha)
+    obtain ⟨e, hae, he⟩ := (hev.and (Ioo_mem_nhdsLT hη)).exists
+    have hsub1 : tube s e p₀ ⊆ openTube s η p₀ := fun y hy p => (hy p).trans_lt he.2
+    have hsub2 : openTube s η p₀ ⊆ tube s η p₀ := fun y hy p => (hy p).le
+    have hμ : a < (cutHaar s (openTube s η p₀)).toReal := by
+      refine hae.trans_le ?_
+      rw [← cutHaar_tube_toReal s he.1.le]
+      exact ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono hsub1)
+    filter_upwards [occupation_lower s (isOpen_openTube s η p₀) x hμ, eventually_gt_atTop 0]
+      with T hT hT0
+    rw [lt_div_iff₀ hT0]
+    exact hT.trans_le (occupation_mono_set s hsub2 x T)
+  · filter_upwards [occupation_upper s (isClosed_tube s η p₀) x (γ := b)
+      (by rw [cutHaar_tube_toReal s hη.le]; exact hb), eventually_gt_atTop 0] with T hT hT0
+    rw [div_lt_iff₀ hT0]
+    exact hT
+
+/-- **THEOREM** (the rate law for alignment to a common phase). Let `0 < η` and let the cut be
+nonempty, with `M` oscillators. The long-run fraction of label along which all of them lie within
+`η` of some common phase is eventually above every number below `min 1 (η/π) ^ (M - 1)` and
+eventually below every number above `min 1 (2η/π) ^ (M - 1)`. -/
+theorem aligned_rate {η : ℝ} (hη : 0 < η) (hs : s.Nonempty) (x : PrimeTorus) :
+    (∀ a < min 1 (η / Real.pi) ^ (s.card - 1),
+      ∀ᶠ T in atTop, a < occupation s (aligned s η) x T / T) ∧
+    (∀ b > min 1 (2 * η / Real.pi) ^ (s.card - 1),
+      ∀ᶠ T in atTop, occupation s (aligned s η) x T / T < b) := by
+  obtain ⟨p, hp⟩ := hs
+  let p₀ : s := ⟨p, hp⟩
+  refine ⟨fun a ha => ?_, fun b hb => ?_⟩
+  · filter_upwards [(tendsto_order.1 (tube_rate s hη p₀ x)).1 a ha, eventually_gt_atTop 0]
+      with T hT hT0
+    exact hT.trans_le (div_le_div_of_nonneg_right
+      (occupation_mono_set s (tube_subset_aligned s η p₀) x T) hT0.le)
+  · filter_upwards [(tendsto_order.1 (tube_rate s (by positivity : 0 < 2 * η) p₀ x)).2 b hb,
+      eventually_gt_atTop 0] with T hT hT0
+    exact (div_le_div_of_nonneg_right
+      (occupation_mono_set s (aligned_subset_tube s η p₀) x T) hT0.le).trans_lt hT
+
+/-! ### Commits: alignment held for a dwell -/
+
+/-- **THEOREM**. A record of commits, each an alignment held for the dwell `d` on its own
+stretch `[a, a + d)` of label inside `(0, T]`, the stretches disjoint, has at most
+`occupation / d` entries: `card · d ≤ occupation`. -/
+theorem commits_le_occupation {A : Set (Cut s)} (x : PrimeTorus) {d T : ℝ} (hd : 0 ≤ d)
+    (C : Finset ℝ) (hdisj : (C : Set ℝ).PairwiseDisjoint fun a => Ico a (a + d))
+    (hin : ∀ a ∈ C, Ico a (a + d) ⊆ Ioc 0 T ∩ reading s x ⁻¹' A) :
+    (C.card : ℝ) * d ≤ occupation s A x T := by
+  have hU : volume (⋃ a ∈ C, Ico a (a + d)) = ∑ a ∈ C, volume (Ico a (a + d)) :=
+    measure_biUnion_finset hdisj fun a _ => measurableSet_Ico
+  simp only [Real.volume_Ico, add_sub_cancel_left, Finset.sum_const, nsmul_eq_mul] at hU
+  have hle := ENNReal.toReal_mono (occ_ne_top s A x T) (measure_mono (iUnion₂_subset hin))
+  rw [hU, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_ofReal hd] at hle
+  exact hle
+
+/-- **THEOREM** (the commit rate is bounded by the measure of the acceptance set). For a closed
+acceptance set `F`, dwell `0 < d` and any `γ` with `μ(F) < γ d`, eventually every commit record
+in `(0, T]` has fewer than `γ T` commits. -/
+theorem commit_rate_upper {F : Set (Cut s)} (hF : IsClosed F) (x : PrimeTorus) {d γ : ℝ}
+    (hd : 0 < d) (hγ : (cutHaar s F).toReal < γ * d) :
+    ∀ᶠ T in atTop, ∀ C : Finset ℝ, (C : Set ℝ).PairwiseDisjoint (fun a => Ico a (a + d)) →
+      (∀ a ∈ C, Ico a (a + d) ⊆ Ioc 0 T ∩ reading s x ⁻¹' F) → (C.card : ℝ) < γ * T := by
+  filter_upwards [occupation_upper s hF x hγ] with T hT C hdisj hin
+  have h := commits_le_occupation s x hd.le C hdisj hin
+  nlinarith
+
+/-- **THEOREM** (commits of `M` oscillators are exponentially rare). Let the cut be nonempty with
+`M` oscillators, `0 < η`, and dwell `0 < d`. For any `γ` with `min 1 (2η/π) ^ (M - 1) < γ d`,
+eventually every record of commits (alignment to a common phase within `η`, held for `d`) in
+`(0, T]` has fewer than `γ T` commits. The mean label between commits is therefore at least
+`d / min 1 (2η/π) ^ (M - 1)`. -/
+theorem aligned_commit_rate {η : ℝ} (hη : 0 ≤ η) (hs : s.Nonempty) (x : PrimeTorus) {d γ : ℝ}
+    (hd : 0 < d) (hγ : min 1 (2 * η / Real.pi) ^ (s.card - 1) < γ * d) :
+    ∀ᶠ T in atTop, ∀ C : Finset ℝ, (C : Set ℝ).PairwiseDisjoint (fun a => Ico a (a + d)) →
+      (∀ a ∈ C, Ico a (a + d) ⊆ Ioc 0 T ∩ reading s x ⁻¹' aligned s η) →
+        (C.card : ℝ) < γ * T := by
+  obtain ⟨p, hp⟩ := hs
+  let p₀ : s := ⟨p, hp⟩
+  filter_upwards [commit_rate_upper s (isClosed_tube s (2 * η) p₀) x hd
+    (by rw [cutHaar_tube_toReal s (by positivity)]; exact hγ)] with T hT C hdisj hin
+  exact hT C hdisj fun a ha => (hin a ha).trans
+    (inter_subset_inter_right _ (preimage_mono (aligned_subset_tube s η p₀)))
+
 end
 
 end Unification.CommitLaw
