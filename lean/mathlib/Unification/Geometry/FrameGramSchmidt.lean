@@ -1,4 +1,5 @@
 import Unification.Geometry.FrameRegion
+import Unification.Geometry.JetCongruence
 
 namespace Unification.Geometry.FrameGramSchmidt
 
@@ -205,7 +206,204 @@ theorem cholesky : ∀ (n : ℕ) (h : X → Matrix (Fin n) (Fin n) ℝ), SmoothE
     refine Fin.cases ?_ (fun i => ?_) r <;> refine Fin.cases ?_ (fun j => ?_) c <;>
       simp [Matrix.one_apply, Fin.succ_ne_zero, Fin.succ_inj, (Fin.succ_ne_zero _).symm]
 
+/-- **THEOREM** (smooth Lorentzian Gram–Schmidt). A smooth family of symmetric matrices with
+`h₀₀ < 0` and positive definite Schur complement `S = H − b bᵀ/h₀₀` has a smooth family `L` with
+`Lᵀ h L = η = diag(−1, 1, …, 1)`. Column `0` is `e₀/√(−h₀₀)`. -/
+theorem lorentz (h : X → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (hs : SmoothEntries h)
+    (hsym : ∀ x, (h x).IsSymm) (ha : ∀ x, h x 0 0 < 0) (hS : ∀ x, PosForm (schur (h x))) :
+    ∃ L : X → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ, SmoothEntries L ∧
+      ∀ x, (L x)ᵀ * h x * L x = Jacobson.minkowskiMatrix (n + 1) := by
+  obtain ⟨L', hL', hL'1⟩ := cholesky n (fun x => schur (h x))
+    (smooth_schur h hs fun x => (ha x).ne) (fun x => symm_schur _ (hsym x)) hS
+  have hna : ∀ x, 0 < -h x 0 0 := fun x => neg_pos.mpr (ha x)
+  let s : X → ℝ := fun x => (Real.sqrt (-h x 0 0))⁻¹
+  have hsq : ∀ x, s x * s x * h x 0 0 = -1 := fun x => by
+    have := Real.mul_self_sqrt (hna x).le
+    have := Real.sqrt_pos.mpr (hna x)
+    simp only [s]; field_simp; linarith
+  have hs' : ContDiff ℝ ∞ s :=
+    (((hs 0 0).neg).sqrt fun x => (hna x).ne').inv fun x => (Real.sqrt_pos.mpr (hna x)).ne'
+  refine ⟨fun x => stepMat (s x) (h x) (L' x),
+    smooth_stepMat s hs' h hs (fun x => (ha x).ne) L' hL', fun x => ?_⟩
+  rw [step_apply (s x) (-1) (h x) (hsym x) (ha x).ne (hsq x), hL'1 x]
+  ext r c
+  refine Fin.cases ?_ (fun i => ?_) r <;> refine Fin.cases ?_ (fun j => ?_) c <;>
+    simp [Matrix.one_apply, Jacobson.minkowskiMatrix, Matrix.diagonal_apply, Fin.succ_inj,
+      (Fin.succ_ne_zero _).symm]
+
 end Smooth
+
+/-! ## The frame field of a metric with `g₀₀ < 0` and positive definite Schur complement -/
+
+/-- **DEFINITION** (the class, as inequalities on the components). A metric on `ℝ^{n+1}` with
+`g₀₀ < 0` everywhere and, at every point, `∑_{k,l} v_k (g_{kl} − g_{k0} g_{0l}/g₀₀) v_l > 0` for
+every nonzero spatial `v` (indices `k, l ≥ 1`). -/
+structure TimeSplit (m : Metric (n + 1)) : Prop where
+  time_neg : ∀ x, ev x (m.g 0 0) < 0
+  schur_pos : ∀ x (v : Fin n → ℝ), v ≠ 0 →
+    0 < ∑ k, ∑ l, v k * (ev x (m.g k.succ l.succ) -
+      ev x (m.g k.succ 0) * ev x (m.g 0 l.succ) / ev x (m.g 0 0)) * v l
+
+theorem TimeSplit.posForm {m : Metric (n + 1)} (hm : TimeSplit m) (x : Vec (n + 1)) :
+    PosForm (schur (atPoint x m.g)) := hm.schur_pos x
+
+theorem smooth_g (m : Metric (n + 1)) : SmoothEntries fun x => atPoint x m.g := fun a b =>
+  (m.g a b).property
+
+theorem symm_g (m : Metric (n + 1)) (x : Vec (n + 1)) : (atPoint x m.g).IsSymm := by
+  ext a b; exact congrArg (ev x) (m.symm b a)
+
+/-- **THEOREM**. `g₀₀ < 0` and a positive definite spatial block `g_{kl}` (`k, l ≥ 1`) give
+`TimeSplit`: the `1 + (n)` split of the brief is inside the class. -/
+theorem TimeSplit.of_spatial (m : Metric (n + 1)) (h0 : ∀ x, ev x (m.g 0 0) < 0)
+    (hsp : ∀ x (v : Fin n → ℝ), v ≠ 0 → 0 < ∑ k, ∑ l, v k * ev x (m.g k.succ l.succ) * v l) :
+    TimeSplit m :=
+  ⟨h0, fun x v hv => schur_pos_of_neg (atPoint x m.g) (symm_g m x) (h0 x) (hsp x) v hv⟩
+
+theorem exists_frame {m : Metric (n + 1)} (hm : TimeSplit m) :
+    ∃ L : Vec (n + 1) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ, SmoothEntries L ∧
+      ∀ x, (L x)ᵀ * atPoint x m.g * L x = Jacobson.minkowskiMatrix (n + 1) :=
+  lorentz _ (smooth_g m) (symm_g m) hm.time_neg hm.posForm
+
+/-- **CONSTRUCTION** (the frame field, from the metric). For every metric in `TimeSplit`, the
+smooth Gram–Schmidt frame of `lorentz` as a `FrameRegion.FrameField`. -/
+def frameField {m : Metric (n + 1)} (hm : TimeSplit m) : FrameRegion.FrameField m where
+  E a b := ⟨fun x => (exists_frame hm).choose x a b, (exists_frame hm).choose_spec.1 a b⟩
+  orthonormal x := (exists_frame hm).choose_spec.2 x
+
+/-! ## Clausius and Einstein in coordinates, for any metric with a frame field -/
+
+section Coordinates
+
+open FrameRegion Jacobson
+
+variable {d : ℕ} {m : Metric d} (F : FrameField m)
+
+theorem at_co_E (x : Vec d) : atPoint x F.co * atPoint x F.E = 1 := by
+  rw [← FrameRegion.atPoint_mul, co_mul_E, FrameRegion.atPoint_one]
+
+theorem at_E_co (x : Vec d) : atPoint x F.E * atPoint x F.co = 1 := by
+  rw [← FrameRegion.atPoint_mul, E_mul_co, FrameRegion.atPoint_one]
+
+/-- **THEOREM**. Conjugation by the frame is injective: `Eᵀ A E = Eᵀ B E → A = B`. -/
+theorem conj_inj (x : Vec d) {A B : Matrix (Fin d) (Fin d) ℝ}
+    (h : (atPoint x F.E)ᵀ * A * atPoint x F.E = (atPoint x F.E)ᵀ * B * atPoint x F.E) : A = B := by
+  have hl : (atPoint x F.co)ᵀ * (atPoint x F.E)ᵀ = 1 := by
+    rw [← Matrix.transpose_mul, at_E_co, Matrix.transpose_one]
+  have := congrArg (fun M => (atPoint x F.co)ᵀ * M * atPoint x F.co) h
+  simp only [← Matrix.mul_assoc, hl, one_mul] at this
+  simpa [Matrix.mul_assoc, at_E_co] using this
+
+/-- The frame components `Eᵀ T E` of a coordinate tensor `T`. -/
+def frameT (T : Tensor d) (x : Vec d) : Matrix (Fin d) (Fin d) ℝ := atPoint x (F.Eᵀ * T * F.E)
+
+theorem frameT_mem (T : Tensor d) : frameT F T ∈ ConformalFRW.smoothTensors d := fun a b =>
+  ((F.Eᵀ * T * F.E) a b).2
+
+theorem frameT_div (T : Tensor d) (hT : ∀ c, divTensor m T c = 0) :
+    divF F ⟨frameT F T, frameT_mem F T⟩ = 0 := by
+  have h : toT ⟨frameT F T, frameT_mem F T⟩ = F.Eᵀ * T * F.E := by ext a b; rfl
+  funext x b
+  change ev x (∑ c, F.E c b * divTensor m (F.lift (toT _)) c) = 0
+  rw [h, lift_frame]
+  simp [hT]
+
+theorem frameT_symm (T : Tensor d) (hTs : ∀ a b, T a b = T b a) (x : Vec d) :
+    (frameT F T x).IsSymm := by
+  unfold frameT
+  rw [FrameRegion.atPoint_mul, FrameRegion.atPoint_mul, FrameRegion.atPoint_transpose]
+  have hs : (atPoint x T).IsSymm := by ext a b; exact congrArg (ev x) (hTs b a)
+  rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
+    hs.eq, Matrix.mul_assoc]
+
+/-- **THEOREM** (the field equation in the frame is the field equation in coordinates). -/
+theorem einstein_frame_iff (T : Tensor d) (x : Vec d) (Λ α : ℝ) :
+    Rhat F x - ((1 / 2 : ℝ) * minkowskiTrace (Rhat F x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = α • frameT F T x ↔
+      atPoint x (ricci m) - ((1 / 2 : ℝ) * ev x (scalarCurvature m)) • atPoint x m.g +
+        Λ • atPoint x m.g = α • atPoint x T := by
+  have hR : Rhat F x = (atPoint x F.E)ᵀ * atPoint x (ricci m) * atPoint x F.E := by
+    unfold Rhat; rw [FrameRegion.atPoint_mul, FrameRegion.atPoint_mul, FrameRegion.atPoint_transpose]
+  have hT : frameT F T x = (atPoint x F.E)ᵀ * atPoint x T * atPoint x F.E := by
+    unfold frameT; rw [FrameRegion.atPoint_mul, FrameRegion.atPoint_mul, FrameRegion.atPoint_transpose]
+  have hη := F.orthonormal x
+  rw [trace_Rhat F x, ← hη, hR, hT]
+  set E := atPoint x F.E
+  have conj : ∀ M : Matrix (Fin d) (Fin d) ℝ,
+      Eᵀ * (atPoint x (ricci m) - ((1 / 2 : ℝ) * ev x (scalarCurvature m)) • atPoint x m.g +
+        Λ • atPoint x m.g) * E =
+      Eᵀ * atPoint x (ricci m) * E -
+        ((1 / 2 : ℝ) * ev x (scalarCurvature m)) • (Eᵀ * atPoint x m.g * E) +
+        Λ • (Eᵀ * atPoint x m.g * E) := fun _ => by
+    simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_smul,
+      Matrix.smul_mul]
+  constructor
+  · intro h
+    apply conj_inj F x
+    rw [conj 0, h, Matrix.mul_smul, Matrix.smul_mul]
+  · intro h
+    rw [← conj 0, h, Matrix.mul_smul, Matrix.smul_mul]
+
+variable [NeZero d]
+
+include F in
+/-- **THEOREM** (Clausius ⇔ Einstein, in coordinates, for any metric with a frame field). For a
+smooth symmetric coordinate tensor `T` with `∇^a T_{ab} = 0`: Clausius with `δA = −c dθ/dλ` along
+the first-order equilibrium congruence `jetCongruence` of every nonzero `g`-null vector `v` at every
+point holds exactly when `Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`. The frame field enters only
+the proof. -/
+theorem coord_clausius_iff_einstein (hd : 3 ≤ d) (T : Tensor d) (hTs : ∀ a b, T a b = T b a)
+    (hdivT : ∀ c, divTensor m T c = 0)
+    (η ħ κ c : ℝ) (η_pos : 0 < η) (ħ_pos : 0 < ħ) (κ_pos : 0 < κ) (c_pos : 0 < c) :
+    (∀ x v (hv : v ≠ 0) (hn : metricForm m x v v = 0),
+        (κ * c) * (v ⬝ᵥ (atPoint x T *ᵥ v)) = ħ * κ / (2 * Real.pi) * η *
+          (-c * ev x (along (jetCongruence m x v hn hv).k
+            (expansion m (jetCongruence m x v hn hv).k)))) ↔
+      ∃ Λ : ℝ, ∀ x, atPoint x (ricci m) - ((1 / 2 : ℝ) * ev x (scalarCurvature m)) • atPoint x m.g +
+        Λ • atPoint x m.g = couplingConstant ħ η • atPoint x T := by
+  have key := frame_clausius_iff_einstein' hd m F (frameT F T) (frameT_mem F T)
+    (frameT_div F T hdivT) (frameT_symm F T hTs) η ħ κ c η_pos ħ_pos κ_pos c_pos
+  have hq : ∀ x k, k ⬝ᵥ (frameT F T x *ᵥ k) =
+      ((F.at x).E *ᵥ k) ⬝ᵥ (atPoint x T *ᵥ ((F.at x).E *ᵥ k)) := fun x k => by
+    rw [quad_frame]; unfold frameT
+    rw [FrameRegion.atPoint_mul, FrameRegion.atPoint_mul, FrameRegion.atPoint_transpose]; rfl
+  constructor
+  · intro h
+    obtain ⟨Λ, hΛ⟩ := key.mp fun x k hk => by
+      rw [hq]; exact h x _ ((F.at x).mulVec_ne_zero hk.2)
+        (by rw [(F.at x).metricForm_frame]; exact hk.1)
+    exact ⟨Λ, fun x => (einstein_frame_iff F T x Λ _).mp (hΛ x)⟩
+  · rintro ⟨Λ, hΛ⟩ x v hv hn
+    have h := key.mpr ⟨Λ, fun x => (einstein_frame_iff F T x Λ _).mpr (hΛ x)⟩
+    obtain ⟨k, rfl⟩ : ∃ k, (F.at x).E *ᵥ k = v :=
+      ⟨atPoint x F.co *ᵥ v, by
+        change atPoint x F.E *ᵥ (atPoint x F.co *ᵥ v) = v
+        rw [Matrix.mulVec_mulVec, at_E_co, Matrix.one_mulVec]⟩
+    have hk : IsNull k := ⟨by rw [← (F.at x).metricForm_frame]; exact hn,
+      fun h0 => hv (by rw [h0, Matrix.mulVec_zero])⟩
+    have := h x k hk
+    rw [hq] at this
+    exact this
+
+end Coordinates
+
+/-! ## The class `TimeSplit`: no frame in the hypotheses -/
+
+/-- **THEOREM** (Clausius ⇔ Einstein for every metric in `TimeSplit`, no frame supplied). For
+every metric on `ℝ^{n+1}`, `n + 1 ≥ 3`, with `g₀₀ < 0` and positive definite Schur complement,
+and every smooth symmetric conserved coordinate tensor `T`: Clausius with `δA` along the
+first-order equilibrium congruences of all nonzero `g`-null vectors at all points ⇔
+`Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`. -/
+theorem split_clausius_iff_einstein (hd : 3 ≤ n + 1) {m : Metric (n + 1)} (hm : TimeSplit m)
+    (T : Tensor (n + 1)) (hTs : ∀ a b, T a b = T b a) (hdivT : ∀ c, divTensor m T c = 0)
+    (η ħ κ c : ℝ) (η_pos : 0 < η) (ħ_pos : 0 < ħ) (κ_pos : 0 < κ) (c_pos : 0 < c) :
+    (∀ x v (hv : v ≠ 0) (hn : metricForm m x v v = 0),
+        (κ * c) * (v ⬝ᵥ (atPoint x T *ᵥ v)) = ħ * κ / (2 * Real.pi) * η *
+          (-c * ev x (along (jetCongruence m x v hn hv).k
+            (expansion m (jetCongruence m x v hn hv).k)))) ↔
+      ∃ Λ : ℝ, ∀ x, atPoint x (ricci m) - ((1 / 2 : ℝ) * ev x (scalarCurvature m)) • atPoint x m.g +
+        Λ • atPoint x m.g = Jacobson.couplingConstant ħ η • atPoint x T :=
+  coord_clausius_iff_einstein (frameField hm) hd T hTs hdivT η ħ κ c η_pos ħ_pos κ_pos c_pos
 
 end
 
