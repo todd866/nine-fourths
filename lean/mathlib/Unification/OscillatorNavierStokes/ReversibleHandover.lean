@@ -103,7 +103,7 @@ def goldenRate (γ L Ω : ℝ) : ℝ := γ * Real.exp (-(Ω / L) ^ 2)
 def bandAction (γ L Ω t : ℝ) : ℂ := kernelAction (bandKernel γ L) (rot Ω) t
 
 /-- The damping the memory term exerts on the mode `g = e^{-iΩs}`: `Re(conj g(t) · memory(t))`.
-Since `|g(t)| = 1` this is the instantaneous decay rate of `|g|²`, halved. -/
+Along a path through `g(t)` the memory term lowers `|u|²` at twice this rate. -/
 def bandDamping (γ L Ω t : ℝ) : ℝ := (conj (rot Ω t) * bandAction γ L Ω t).re
 
 /-- The Markov error in the damping: `Re(conj g(t) · (γ g(t) - memory(t)))`, how much the local
@@ -255,8 +255,8 @@ theorem bandDamping_tendsto (γ : ℝ) {L : ℝ} (hL : 0 < L) (Ω : ℝ) :
   rw [funext (bandDamping_eq γ L Ω), ← lateResponse_re γ hL Ω]
   exact (Complex.continuous_re.tendsto _).comp (bandResponse_tendsto γ hL Ω)
 
-/-- **The long-time memory term is `(Γ + i·shift) g(t)`.** For every `ε > 0`, eventually
-`‖memory(t) - Λ_L(Ω) g(t)‖ < ε`, where `Re Λ_L(Ω) = γ e^{-(Ω/L)²}`. -/
+/-- **The long-time memory term is `(Γ + i·shift) g(t)`.** `memory(t) - Λ_L(Ω) g(t) → 0` as
+`t → ∞`, and `Re Λ_L(Ω) = γ e^{-(Ω/L)²}`. -/
 theorem bandAction_late (γ : ℝ) {L : ℝ} (hL : 0 < L) (Ω : ℝ) :
     Tendsto (fun t => bandAction γ L Ω t - lateResponse γ L Ω * rot Ω t) atTop (𝓝 0) ∧
       (lateResponse γ L Ω).re = goldenRate γ L Ω := by
@@ -596,7 +596,10 @@ a finite-time singularity with Leray's bound, `γ > 0` the Markov damping of a G
 3. the ratio of classical to true damping, `e^{(Ω(t)/L)²}`, diverges as `t → T★⁻`;
 4. for every finite whole and every solution, the exact generalized Langevin law holds at every
    time, total energy is conserved when the nonlinearity does no work, and the time-reversed path
-   solves the reversed whole. -/
+   solves the reversed whole.
+
+Items 2 and 3 give the rates for a free mode of frequency `Ω(t)`, the frozen-frequency reading.
+They are not statements about a nonlinear solution. -/
 theorem classical_fails_before_blowup (F : LerayBlowup) {γ L : ℝ} (hγ : 0 < γ) (hL : 0 < L) :
     (0 ≤ handoverTime F L ∧ handoverTime F L < F.T ∧
       F.T - F.A ^ 2 / (F.ν * L) ≤ handoverTime F L) ∧
