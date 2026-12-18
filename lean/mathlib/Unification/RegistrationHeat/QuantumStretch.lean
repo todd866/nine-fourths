@@ -267,6 +267,195 @@ end QuantumHistory
 
 end Branches
 
+/-! ## The record over a stretch, and two records spliced -/
+
+section Record
+
+variable {ι β M : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β] [Fintype M]
+  [DecidableEq M]
+
+namespace QuantumCutRecord
+
+variable {bath : ThermalBath} (Q : QuantumCutRecord bath ι β M)
+
+/-- **THEOREM** (given `KrausGainConvex` on the stretch). Between steps `p ≤ q`,
+`S(ρ_q) − S(ρ_p) ≤ Σ_{k ∈ [p, q)} H(b_k | memory_k)`. -/
+theorem entropy_stretch_le_condInfo {p q : ℕ} (hpq : p ≤ q)
+    (hG : ∀ k ∈ Finset.Ico p q, KrausGainConvex ι β (Fin k → β)) :
+    vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p) ≤
+      Q.toHistory.condInfo p q :=
+  (Q.hist.entropy_stretch_le hpq hG).1.trans (Finset.sum_le_sum fun k _ =>
+    Q.hist.condEntropy_seqJoint_le_recJoint Q.init Q.u k)
+
+/-- **THEOREM** (quantum Clausius over a stretch, given `KrausGainConvex` on the stretch). Between
+steps `p ≤ q`, `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`. No mutual-information term, and the memory
+at `p` may be correlated with the system through the outcomes before `p`. -/
+theorem quantum_clausius_stretch {p q : ℕ} (hpq : p ≤ q)
+    (hG : ∀ k ∈ Finset.Ico p q, KrausGainConvex ι β (Fin k → β)) :
+    bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) -
+      (shannonEntropy (Q.toHistory.record q) - shannonEntropy (Q.toHistory.record p))) ≤
+      Q.toHistory.heat p q := by
+  have h1 := Q.toHistory.heat_ge hpq
+  have h2 := Q.entropy_stretch_le_condInfo hpq hG
+  have := bath.kT_pos
+  nlinarith
+
+/-- **THEOREM** (the full record over a stretch, given `KrausGainConvex` on the stretch). If the
+memory is full at step `p`, `H(memory_p) = ln |M|`, then `heat ≥ k_B T (S(ρ_q) − S(ρ_p))`. -/
+theorem quantum_clausius_stretch_of_full {p q : ℕ} (hpq : p ≤ q)
+    (hG : ∀ k ∈ Finset.Ico p q, KrausGainConvex ι β (Fin k → β))
+    (hfull : shannonEntropy (Q.toHistory.record p) = Real.log (Fintype.card M : ℝ)) :
+    bath.kT * (vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) ≤
+      Q.toHistory.heat p q := by
+  have h := Q.quantum_clausius_stretch hpq hG
+  have h1 := shannonEntropy_le_log_card (Q.toHistory.record q)
+  have := bath.kT_pos
+  rw [hfull] at h
+  nlinarith
+
+/-- **THEOREM** (quantum Clausius over a stretch, no hypothesis). Between steps `p ≤ q`,
+`heat + k_B T ΔH(memory) ≥ k_B T (ΔS_vN − unpaid p)`, where `unpaid p ≥ 0` is the label information
+of the first `p` steps that did not become entropy, and `unpaid 0 = 0`. -/
+theorem quantum_clausius_stretch_unpaid {p q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) -
+      Q.hist.unpaid p -
+      (shannonEntropy (Q.toHistory.record q) - shannonEntropy (Q.toHistory.record p))) ≤
+      Q.toHistory.heat p q := by
+  have h1 := Q.toHistory.heat_ge hpq
+  have h2 := Q.hist.entropy_stretch_le_add_unpaid hpq
+  have h3 : ∑ k ∈ Finset.Ico p q, condEntropy (Q.hist.seqJoint k) ≤ Q.toHistory.condInfo p q :=
+    Finset.sum_le_sum fun k _ => Q.hist.condEntropy_seqJoint_le_recJoint Q.init Q.u k
+  have := bath.kT_pos
+  nlinarith
+
+end QuantumCutRecord
+
+/-- The update of a record that follows `u₁` before step `p` and `u₂` from step `p` on. -/
+def spliceU (p : ℕ) (u₁ u₂ : ℕ → M → β → M) : ℕ → M → β → M :=
+  fun k => if k < p then u₁ k else u₂ k
+
+omit [Fintype β] [DecidableEq β] [Fintype M] [DecidableEq M] in
+theorem cutMemAt_congr {u u' : ℕ → M → β → M} {k : ℕ} (h : ∀ j < k, u j = u' j) :
+    cutMemAt u k = cutMemAt u' k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    funext m b
+    rw [cutMemAt_succ, cutMemAt_succ, ih fun j hj => h j (by omega), h k (by omega)]
+
+theorem recJoint_congr (H : QuantumHistory ι β) (ν : ProbDist M) {u u' : ℕ → M → β → M} {k : ℕ}
+    (h : ∀ j < k, u j = u' j) : H.recJoint ν u k = H.recJoint ν u' k := by
+  unfold QuantumHistory.recJoint; rw [cutMemAt_congr h]
+
+theorem recLaw_congr (H : QuantumHistory ι β) (ν : ProbDist M) {u u' : ℕ → M → β → M} {k : ℕ}
+    (h : ∀ j < k, u j = u' j) : H.recLaw ν u k = H.recLaw ν u' k := by
+  unfold QuantumHistory.recLaw; rw [cutMemAt_congr h]
+
+omit [Fintype β] [DecidableEq β] [Fintype M] [DecidableEq M] in
+theorem spliceU_lt {p : ℕ} {u₁ u₂ : ℕ → M → β → M} {k : ℕ} (hk : k < p) :
+    spliceU p u₁ u₂ k = u₁ k := ite_eq_left hk
+
+/-- **A record continued over a second stretch** (NAMED HYPOTHESIS: the second-law processes of
+the second stretch). `Q` registers the history from step `0`; from step `p` on the same memory is
+updated by `u₂`, so its content at `p` is the record of the first stretch, a function of the
+initial content and of the outcomes `b₀ … b_{p−1}`, and is correlated with the system. At every
+step `k ≥ p` a second-law process takes the derived law of (memory, outcome) to the updated
+memory. -/
+structure QuantumContinuation {bath : ThermalBath} (Q : QuantumCutRecord bath ι β M) (p : ℕ) where
+  /-- The update from step `p` on. -/
+  u₂ : ℕ → M → β → M
+  /-- The process carrying out step `k ≥ p`. -/
+  proc₂ : ℕ → ThermodynamicProcess (Ω := M × β) bath
+  initial_eq : ∀ k, p ≤ k → (proc₂ k).initial = Q.hist.recJoint Q.init (spliceU p Q.u u₂) k
+  final_eq : ∀ k, p ≤ k →
+    (proc₂ k).final = (Q.hist.recLaw Q.init (spliceU p Q.u u₂) (k + 1)).prod
+      (ProbDist.pointMass Q.slot)
+
+namespace QuantumContinuation
+
+variable {bath : ThermalBath} {Q : QuantumCutRecord bath ι β M} {p : ℕ} (C : QuantumContinuation Q p)
+
+/-- The two stretches as one record: a `QuantumCutRecord` with the spliced update. -/
+def compose : QuantumCutRecord bath ι β M where
+  hist := Q.hist
+  init := Q.init
+  u := spliceU p Q.u C.u₂
+  slot := Q.slot
+  proc k := if k < p then Q.proc k else C.proc₂ k
+  initial_eq k := by
+    by_cases hk : k < p
+    · rw [ite_eq_left hk, Q.initial_eq k]
+      exact recJoint_congr _ _ fun j hj => (spliceU_lt (by omega)).symm
+    · rw [ite_eq_right hk]; exact C.initial_eq k (by omega)
+  final_eq k := by
+    by_cases hk : k < p
+    · rw [ite_eq_left hk, Q.final_eq k]
+      congr 1
+      exact recLaw_congr _ _ fun j hj => (spliceU_lt (by omega)).symm
+    · rw [ite_eq_right hk]; exact C.final_eq k (by omega)
+
+/-- The heat of the second stretch. -/
+def heat₂ (q : ℕ) : ℝ := ∑ k ∈ Finset.Ico p q, (C.proc₂ k).heat
+
+theorem compose_heat_first : C.compose.toHistory.heat 0 p = Q.toHistory.heat 0 p := by
+  unfold CorrRecordHistory.heat
+  refine Finset.sum_congr rfl fun k hk => ?_
+  change (if k < p then Q.proc k else C.proc₂ k).heat = (Q.proc k).heat
+  rw [ite_eq_left (Finset.mem_Ico.1 hk).2]
+
+theorem compose_heat_second (q : ℕ) : C.compose.toHistory.heat p q = C.heat₂ q := by
+  unfold CorrRecordHistory.heat heat₂
+  refine Finset.sum_congr rfl fun k hk => ?_
+  change (if k < p then Q.proc k else C.proc₂ k).heat = (C.proc₂ k).heat
+  rw [ite_eq_right (by have := (Finset.mem_Ico.1 hk).1; omega)]
+
+/-- **THEOREM**. Up to step `p` the composite's memory is the first record's memory. -/
+theorem compose_record_le {k : ℕ} (hk : k ≤ p) : C.compose.toHistory.record k = Q.toHistory.record k := by
+  rw [QuantumCutRecord.toHistory_record, QuantumCutRecord.toHistory_record]
+  exact recLaw_congr _ _ fun j hj => spliceU_lt (by omega)
+
+/-- **THEOREM** (the two stretches together, from the start, no hypothesis). For `p ≤ q`:
+`heat₁[0, p) + heat₂[p, q) + k_B T (H(memory_q) − H(ν)) ≥ k_B T (S(ρ_q) − S(ρ₀))`. -/
+theorem quantum_clausius_composite {q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy Q.hist.ρ₀) -
+      (shannonEntropy (C.compose.toHistory.record q) - shannonEntropy Q.init)) ≤
+      Q.toHistory.heat 0 p + C.heat₂ q := by
+  have h := C.compose.quantum_clausius q
+  have e : C.compose.toHistory.heat 0 q = C.compose.toHistory.heat 0 p +
+      C.compose.toHistory.heat p q := by
+    unfold CorrRecordHistory.heat
+    rw [Finset.sum_Ico_consecutive _ (Nat.zero_le p) hpq]
+  rw [e, compose_heat_first, compose_heat_second] at h
+  exact h
+
+/-- **THEOREM** (the second stretch alone, given `KrausGainConvex` on it). For `p ≤ q`, a record
+whose content at `p` is the record of the first stretch obeys
+`heat₂[p, q) + k_B T (H(memory_q) − H(memory_p)) ≥ k_B T (S(ρ_q) − S(ρ_p))`. No
+mutual-information term for the correlation of the memory at `p` with the system. -/
+theorem quantum_clausius_second {q : ℕ} (hpq : p ≤ q)
+    (hG : ∀ k ∈ Finset.Ico p q, KrausGainConvex ι β (Fin k → β)) :
+    bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) -
+      (shannonEntropy (C.compose.toHistory.record q) - shannonEntropy (Q.toHistory.record p))) ≤
+      C.heat₂ q := by
+  have h := C.compose.quantum_clausius_stretch hpq hG
+  rw [compose_heat_second, C.compose_record_le le_rfl] at h
+  exact h
+
+/-- **THEOREM** (the second stretch alone, no hypothesis). For `p ≤ q`,
+`heat₂[p, q) + k_B T (H(memory_q) − H(memory_p)) ≥ k_B T (S(ρ_q) − S(ρ_p) − unpaid p)`. -/
+theorem quantum_clausius_second_unpaid {q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) -
+      Q.hist.unpaid p -
+      (shannonEntropy (C.compose.toHistory.record q) - shannonEntropy (Q.toHistory.record p))) ≤
+      C.heat₂ q := by
+  have h := C.compose.quantum_clausius_stretch_unpaid hpq
+  rw [compose_heat_second, C.compose_record_le le_rfl] at h
+  exact h
+
+end QuantumContinuation
+
+end Record
+
 end
 
 end Unification.RegistrationCore
