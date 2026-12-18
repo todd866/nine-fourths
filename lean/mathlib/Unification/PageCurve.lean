@@ -1,7 +1,9 @@
+import Unification.Collapse
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Unification.Quantum.PartialTrace
 import Unification.Quantum.States
 import Unification.Quantum.Entanglement
 import Unification.Quantum.Preparation
@@ -26,7 +28,7 @@ error-correcting code shadows, addressing open direction (c) of `blackholes.tex`
   projections (`γ(ρ) = 1 ↔ ρ² = ρ`) and maximally mixed states (`γ(ρ) = 1 / |ι| ↔ ρ = |ι|⁻¹ I`).
 
 - **Part PC2 (Bipartite symmetry, universal Page-triangle bound, and Bell evaporation):**
-  Defines the right reduced density matrix `reducedRight ψ = Cᴴ C` alongside
+  Re-exports the right reduced density matrix `reducedRight ψ = Cᵀ (Cᵀ)ᴴ = (Cᴴ C)ᵀ` alongside
   `Quantum.reducedLeft ψ = C Cᴴ`, proves equality of all positive power traces and hence
   exact bipartite purity and Rényi-2 symmetry
   `S₂(ρ_A) = S₂(ρ_B)` for all bipartite vectors, derives the universal Page-triangle bound
@@ -73,93 +75,66 @@ set_option backward.isDefEq.respectTransparency false
 /-- Purity `γ(ρ) = Re Tr(ρᴴ ρ)` of a complex square matrix `ρ` (Hilbert–Schmidt squared norm,
 reducing to `Re Tr(ρ²)` whenever `ρ` is Hermitian; Lubkin 1978). -/
 def purity {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) : ℝ :=
-  (ρᴴ * ρ).trace.re
+  delta% Quantum.purity ρ
+
+/-- `PageCurve.purity` coincides definitionally with `Quantum.purity`. -/
+theorem purity_eq_quantum {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
+    purity ρ = Quantum.purity ρ := rfl
 
 /-- Rényi-2 fine-grained entropy `S₂(ρ) = -ln γ(ρ)` in nats (Rényi 1961; Lubkin 1978; Page 1993). -/
 def renyiTwo {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) : ℝ :=
   -Real.log (purity ρ)
 
+/-- `PageCurve.renyiTwo` coincides definitionally with `Quantum.renyiTwo`. -/
+theorem renyiTwo_eq_quantum {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
+    renyiTwo ρ = Quantum.renyiTwo ρ := rfl
+
 /-- Entrywise expansion of purity as the sum of squared moduli `∑_{i, j} |ρ_{ij}|²`. -/
 theorem purity_eq_sum_normSq {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
-    purity ρ = ∑ i : ι, ∑ j : ι, Complex.normSq (ρ i j) := by
-  unfold purity
-  have htr : (ρᴴ * ρ).trace = ∑ j : ι, ∑ i : ι, (Complex.normSq (ρ i j) : ℂ) := by
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply]
-    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-    rw [Complex.star_def, mul_comm, Complex.mul_conj]
-  rw [htr, Finset.sum_comm]
-  simp
+    purity ρ = ∑ i : ι, ∑ j : ι, Complex.normSq (ρ i j) :=
+  Quantum.purity_eq_sum_normSq ρ
 
 /-- The complex trace `Tr(ρᴴ ρ)` equals `(purity ρ : ℂ)` with vanishing imaginary part. -/
 theorem trace_conjTranspose_mul_self_eq_purity {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
-    (ρᴴ * ρ).trace = (purity ρ : ℂ) := by
-  rw [purity_eq_sum_normSq]
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply,
-    Complex.ofReal_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  rw [Complex.star_def, mul_comm, Complex.mul_conj]
+    (ρᴴ * ρ).trace = (purity ρ : ℂ) :=
+  Quantum.trace_conjTranspose_mul_self_eq_purity ρ
 
 /-- Purity is nonnegative for every complex matrix. -/
 theorem purity_nonneg {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
-    0 ≤ purity ρ := by
-  rw [purity_eq_sum_normSq]
-  exact Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => Complex.normSq_nonneg _
+    0 ≤ purity ρ :=
+  Quantum.purity_nonneg ρ
 
 /-- Purity vanishes if and only if the matrix is identically zero. -/
 theorem purity_eq_zero_iff {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
-    purity ρ = 0 ↔ ρ = 0 := by
-  rw [purity_eq_sum_normSq]
-  constructor
-  · intro hz
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun i _ => Finset.sum_nonneg fun j _ => Complex.normSq_nonneg (ρ i j))).mp hz
-    ext i j
-    have hj := (Finset.sum_eq_zero_iff_of_nonneg
-      (fun j _ => Complex.normSq_nonneg (ρ i j))).mp (hi i (Finset.mem_univ i))
-    exact Complex.normSq_eq_zero.mp (hj j (Finset.mem_univ j))
-  · rintro rfl
-    simp
+    purity ρ = 0 ↔ ρ = 0 :=
+  Quantum.purity_eq_zero_iff ρ
 
 /-- Every nonzero matrix has strictly positive purity. -/
 theorem purity_pos_of_ne_zero {ι : Type*} [Fintype ι] {ρ : Matrix ι ι ℂ} (h : ρ ≠ 0) :
     0 < purity ρ :=
-  (purity_nonneg ρ).lt_of_ne' (mt (purity_eq_zero_iff ρ).mp h)
+  Quantum.purity_pos_of_ne_zero h
 
 /-- For a Hermitian matrix `ρ`, `purity ρ = Re Tr(ρ²)`. -/
 theorem purity_of_isHermitian {ι : Type*} [Fintype ι] {ρ : Matrix ι ι ℂ} (h : ρ.IsHermitian) :
-    purity ρ = (ρ * ρ).trace.re := by
-  unfold purity
-  rw [h.eq]
+    purity ρ = (ρ * ρ).trace.re :=
+  Quantum.purity_of_isHermitian h
 
 /-- Purity is invariant under conjugate transposition. -/
 theorem purity_conjTranspose {ι : Type*} [Fintype ι] (ρ : Matrix ι ι ℂ) :
-    purity ρᴴ = purity ρ := by
-  unfold purity
-  rw [conjTranspose_conjTranspose, Matrix.trace_mul_comm]
+    purity ρᴴ = purity ρ :=
+  Quantum.purity_conjTranspose ρ
 
 /-- Purity is invariant under unitary conjugation `ρ ↦ U ρ Uᴴ`. -/
 theorem purity_unitary_conj {ι : Type*} [Fintype ι] [DecidableEq ι]
     (ρ : Matrix ι ι ℂ) {U : Matrix ι ι ℂ} (hU : U ∈ unitary (Matrix ι ι ℂ)) :
-    purity (U * ρ * Uᴴ) = purity ρ := by
-  have hu : Uᴴ * U = 1 := (Unitary.mem_iff.mp hU).1
-  unfold purity
-  have hgram : (U * ρ * Uᴴ)ᴴ * (U * ρ * Uᴴ) = U * (ρᴴ * ρ) * Uᴴ := by
-    calc
-      (U * ρ * Uᴴ)ᴴ * (U * ρ * Uᴴ) = U * ρᴴ * (Uᴴ * U) * ρ * Uᴴ := by
-        rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose]
-        simp only [Matrix.mul_assoc]
-      _ = U * (ρᴴ * ρ) * Uᴴ := by
-        rw [hu, Matrix.mul_one]
-        simp only [Matrix.mul_assoc]
-  rw [hgram, Matrix.trace_mul_cycle, hu, Matrix.one_mul]
+    purity (U * ρ * Uᴴ) = purity ρ :=
+  Quantum.purity_unitary_conj ρ hU
 
 /-- Rényi-2 entropy is invariant under unitary conjugation `ρ ↦ U ρ Uᴴ`. -/
 theorem renyiTwo_unitary_conj {ι : Type*} [Fintype ι] [DecidableEq ι]
     (ρ : Matrix ι ι ℂ) {U : Matrix ι ι ℂ} (hU : U ∈ unitary (Matrix ι ι ℂ)) :
-    renyiTwo (U * ρ * Uᴴ) = renyiTwo ρ := by
-  unfold renyiTwo
-  rw [purity_unitary_conj ρ hU]
+    renyiTwo (U * ρ * Uᴴ) = renyiTwo ρ :=
+  Quantum.renyiTwo_unitary_conj ρ hU
 
 /-- Purity is conserved along Hamiltonian unitary time evolution `Quantum.propagator H ℏ t`. -/
 theorem purity_propagator_invariant {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -501,39 +476,42 @@ theorem maximallyMixed_properties (ι : Type*) [Fintype ι] [DecidableEq ι] [No
 /-! ### Part PC2: Bipartite Purity Symmetry, Page-Triangle Bound, and Bell Evaporation -/
 
 /-- Partial trace of a bipartite pure state over the first factor, giving the reduced density
-matrix `Cᴴ C` on `b` dual to `Quantum.reducedLeft ψ = C Cᴴ` on `a`. -/
+matrix `Cᵀ (Cᵀ)ᴴ = (Cᴴ C)ᵀ` on `b` dual to `Quantum.reducedLeft ψ = C Cᴴ` on `a`. -/
 def reducedRight {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) : Matrix b b ℂ :=
-  (Quantum.coefficients ψ)ᴴ * Quantum.coefficients ψ
+  delta% Quantum.reducedRight ψ
+
+/-- `PageCurve.reducedRight` coincides definitionally with `Quantum.reducedRight`. -/
+theorem reducedRight_eq_quantum {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+    (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    reducedRight ψ = Quantum.reducedRight ψ := rfl
 
 /-- `reducedRight ψ` is positive semidefinite for every bipartite vector `ψ`. -/
 theorem reducedRight_posSemidef {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
     (reducedRight ψ).PosSemidef :=
-  posSemidef_conjTranspose_mul_self (Quantum.coefficients ψ)
+  Quantum.reducedRight_posSemidef ψ
 
 /-- The trace of `reducedRight ψ` equals the squared norm of `ψ` in the product basis. -/
 theorem reducedRight_trace {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
     (reducedRight ψ).trace =
-      ∑ i : a, ∑ j : b, (Complex.normSq (Quantum.coefficients ψ i j) : ℂ) := by
-  unfold reducedRight
-  rw [Matrix.trace_mul_comm, ← Quantum.reducedLeft, Quantum.reduced_trace]
+      ∑ i : a, ∑ j : b, (Complex.normSq (Quantum.coefficients ψ i j) : ℂ) :=
+  Quantum.reducedRight_trace ψ
 
 /-- The matrix rank of `reducedRight ψ` equals `Quantum.schmidtRank ψ`. -/
 theorem reducedRight_rank_eq_schmidtRank
     {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
     (reducedRight ψ).rank = Quantum.schmidtRank ψ :=
-  Matrix.rank_conjTranspose_mul_self (Quantum.coefficients ψ)
+  Quantum.reducedRight_rank_eq_schmidtRank ψ
 
 /-- Left and right reduced density matrices have identical support rank (`rank ρ_A = rank ρ_B`). -/
 theorem reducedLeft_rank_eq_reducedRight_rank
     {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
-    (Quantum.reducedLeft ψ).rank = (reducedRight ψ).rank := by
-  rw [Quantum.reducedLeft, Matrix.rank_self_mul_conjTranspose,
-    reducedRight, Matrix.rank_conjTranspose_mul_self]
+    (Quantum.reducedLeft ψ).rank = (reducedRight ψ).rank :=
+  Quantum.reducedLeft_rank_eq_reducedRight_rank ψ
 
 -- Mirrors RFT-SIRM's `Matrix.trace_mul_pow_comm_of_ne_zero` from Mathlib PR #44917
 -- (Apache-2.0, commit ad49fadc9d42bbf123827c177f2e8649a5e775cf).
@@ -552,8 +530,16 @@ private theorem trace_mul_pow_comm_of_ne_zero
 theorem bipartite_trace_pow_symm
     {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) {k : ℕ} (hk : 0 < k) :
-    (Quantum.reducedLeft ψ ^ k).trace = (reducedRight ψ ^ k).trace :=
-  trace_mul_pow_comm_of_ne_zero (Quantum.coefficients ψ) (Quantum.coefficients ψ)ᴴ hk.ne'
+    (Quantum.reducedLeft ψ ^ k).trace = (reducedRight ψ ^ k).trace := by
+  have hpow : ∀ n : ℕ, ((Quantum.coefficients ψ)ᴴ * Quantum.coefficients ψ)ᵀ ^ n =
+      (((Quantum.coefficients ψ)ᴴ * Quantum.coefficients ψ) ^ n)ᵀ := by
+    intro n
+    induction n with
+    | zero => exact Matrix.transpose_one.symm
+    | succ n ih => rw [pow_succ, pow_succ', ih, ← Matrix.transpose_mul]
+  rw [reducedRight_eq_quantum, Quantum.reducedRight_eq_conjTranspose_mul_self_transpose,
+    hpow, Matrix.trace_transpose]
+  exact trace_mul_pow_comm_of_ne_zero (Quantum.coefficients ψ) (Quantum.coefficients ψ)ᴴ hk.ne'
 
 -- At exponent zero, the traces count the respective subsystem dimensions.
 example (ψ : (Fin 2 → ℂ) ⊗[ℂ] (Fin 3 → ℂ)) :
@@ -617,11 +603,15 @@ theorem bipartite_renyiTwo_page_bound
   exact renyiTwo_le_log_card hposL htrL
 
 /-- Register of `m` computational-basis qubits (`Fin m → Bool`, Hilbert dimension `2^m`). -/
-abbrev QubitReg (m : ℕ) : Type := Fin m → Bool
+abbrev QubitReg (m : ℕ) : Type := Collapse.Cube m
+
+theorem qubitReg_eq_cube (m : ℕ) : QubitReg m = Collapse.Cube m := rfl
+
+#print axioms qubitReg_eq_cube
 
 /-- Cardinality of an `m`-qubit computational basis is `2^m`. -/
 theorem card_qubitReg (m : ℕ) : Fintype.card (QubitReg m) = 2 ^ m := by
-  simp [QubitReg]
+  simp [QubitReg, Collapse.Cube]
 
 /-- Coercion equivalence between `((min k (N - k) : ℕ) : ℝ)` and `min (k : ℝ) ((N : ℝ) - (k : ℝ))`
 for every step `k : Fin (N + 1)`. -/
@@ -775,9 +765,9 @@ Page curve at every emission step `k ∈ {0, …, N}`. -/
 def bellEvaporationSchedule (N : ℕ) : UnitaryEvaporationSchedule N where
   state k := Quantum.coefficients.symm (bellEvaporationMatrix N k)
   normalized k := by
-    rw [← reducedRight_trace]
-    unfold reducedRight
-    rw [LinearEquiv.apply_symm_apply, bellEvaporationMatrix_gram, trace_sum]
+    rw [← reducedRight_trace, reducedRight_eq_quantum,
+      Quantum.reducedRight_eq_conjTranspose_mul_self_transpose, Matrix.trace_transpose,
+      LinearEquiv.apply_symm_apply, bellEvaporationMatrix_gram, trace_sum]
     have htr_sum :
         (∑ z : QubitReg (min k.val (N - k.val)),
           ((((((2 : ℝ) ^ (min k.val (N - k.val)))⁻¹ : ℝ) : ℂ) •
@@ -802,10 +792,11 @@ theorem bellEvaporation_saturates_pageCurve (N : ℕ) (k : Fin (N + 1)) :
   have hg_inj : Function.Injective g := embedQubitPrefix_injective _
   have hρ : reducedRight ((bellEvaporationSchedule N).state k) =
       ∑ z : QubitReg r, ((((2 : ℝ) ^ r)⁻¹ : ℝ) : ℂ) • Matrix.single (g z) (g z) 1 := by
-    unfold reducedRight bellEvaporationSchedule
-    dsimp only
-    rw [LinearEquiv.apply_symm_apply]
-    exact bellEvaporationMatrix_gram N k
+    rw [reducedRight_eq_quantum, Quantum.reducedRight_eq_conjTranspose_mul_self_transpose]
+    dsimp only [bellEvaporationSchedule]
+    rw [LinearEquiv.apply_symm_apply, bellEvaporationMatrix_gram]
+    simp [Matrix.transpose_sum, Matrix.transpose_single]
+    rfl
   have hH : (reducedRight ((bellEvaporationSchedule N).state k)).IsHermitian :=
     (reducedRight_posSemidef _).isHermitian
   have hpurity : purity (reducedRight ((bellEvaporationSchedule N).state k)) =
@@ -885,7 +876,12 @@ def bipartiteVec {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [Decidable
 /-- Joint pure-state density matrix `|ψ⟩⟨ψ|` on `a × b` associated with a bipartite state `ψ`. -/
 def jointPureDensity {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) : Matrix (a × b) (a × b) ℂ :=
-  vecMulVec (bipartiteVec ψ) (star (bipartiteVec ψ))
+  delta% Quantum.pureDensity ψ
+
+/-- `PageCurve.jointPureDensity` coincides definitionally with `Quantum.pureDensity`. -/
+theorem jointPureDensity_eq_quantum {a b : Type} [Fintype a] [DecidableEq a]
+    [Fintype b] [DecidableEq b] (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    jointPureDensity ψ = Quantum.pureDensity ψ := rfl
 
 /-- Every normalized bipartite state `ψ` induces a pure rank-one projection `jointPureDensity ψ`
 on `a × b` with `PosSemidef`, `trace = 1`, `purity = 1`, and `renyiTwo = 0`. -/
@@ -909,7 +905,7 @@ theorem jointPureDensity_pure
   have htr : (jointPureDensity ψ).trace = 1 :=
     (trace_vecMulVec v (star v)).trans hdot
   have hidem : jointPureDensity ψ * jointPureDensity ψ = jointPureDensity ψ := by
-    unfold jointPureDensity
+    change vecMulVec v (star v) * vecMulVec v (star v) = vecMulVec v (star v)
     rw [vecMulVec_mul_vecMulVec, hdot', one_smul]
   have hp : purity (jointPureDensity ψ) = 1 :=
     (purity_eq_one_iff_idempotent hpos htr).mpr hidem
@@ -967,10 +963,11 @@ theorem early_late_radiation_coexists_with_purity {m : ℕ} (hm : 1 ≤ m) :
       conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
       ← Complex.ofReal_mul, hsmul_eq]
   have hright : reducedRight ψ = ρ_mix := by
-    unfold reducedRight
-    rw [hcoeff, conjTranspose_smul, Complex.star_def, Complex.conj_ofReal,
+    rw [reducedRight_eq_quantum, Quantum.reducedRight_eq_conjTranspose_mul_self_transpose,
+      hcoeff, conjTranspose_smul, Complex.star_def, Complex.conj_ofReal,
       conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
       ← Complex.ofReal_mul, hsmul_eq]
+    simp [ρ_mix, Matrix.transpose_smul, Matrix.transpose_one]
   have hmix_props := maximallyMixed_properties (QubitReg m)
   rw [card_qubitReg] at hmix_props
   obtain ⟨_, htr_mix, _, hrenyi_mix⟩ := hmix_props
@@ -1047,8 +1044,9 @@ theorem swapLeft_twoCopy_trace_eq
   have hrhs : (reducedRight ψ * reducedRight ψ).trace =
       ∑ j₁ : b, ∑ j₂ : b, ∑ i₁ : a, ∑ i₂ : a,
         (star (C i₁ j₁) * C i₁ j₂) * (star (C i₂ j₂) * C i₂ j₁) := by
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, reducedRight,
-      Matrix.conjTranspose_apply]
+    rw [reducedRight_eq_quantum, Quantum.reducedRight_eq_conjTranspose_mul_self_transpose,
+      ← Matrix.transpose_mul, Matrix.trace_transpose]
+    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply, C]
     refine Finset.sum_congr rfl fun j₁ _ => Finset.sum_congr rfl fun j₂ _ => ?_
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun i₁ _ => ?_
@@ -1395,56 +1393,53 @@ theorem twoDesign_expected_renyiTwo_near_maximal
 
 /-! ### Part PC4: Knill–Laflamme Quantum Code Shadows, `[[3, 1, 2]]` Qutrit Witness, and `bhBits` Bridge -/
 
+-- Expand the canonical definition once so `simp only [partialTraceRight]` and
+-- `simp only [partialTraceLeft]` still expose the matrix sums.
 /-- Partial trace of a general mixed matrix on `A × B` over the right factor `B`, yielding a
 marginal matrix on `A`. -/
 def partialTraceRight {A B : Type*} [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix A A ℂ :=
-  Matrix.of fun i₁ i₂ => ∑ j : B, ρ (i₁, j) (i₂, j)
+  delta% Quantum.partialTraceRight ρ
+
+/-- Tracing out `B` gives the canonical marginal on `A`. -/
+theorem partialTraceRight_eq_quantum {A B : Type*} [Fintype B]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceRight ρ = Quantum.partialTraceRight ρ := rfl
 
 /-- Partial trace of a general mixed matrix on `A × B` over the left factor `A`, yielding a
 marginal matrix on `B`. -/
 def partialTraceLeft {A B : Type*} [Fintype A]
     (ρ : Matrix (A × B) (A × B) ℂ) : Matrix B B ℂ :=
-  Matrix.of fun j₁ j₂ => ∑ i : A, ρ (i, j₁) (i, j₂)
+  delta% Quantum.partialTraceLeft ρ
+
+/-- Tracing out `A` gives the canonical marginal on `B`. -/
+theorem partialTraceLeft_eq_quantum {A B : Type*} [Fintype A]
+    (ρ : Matrix (A × B) (A × B) ℂ) :
+    partialTraceLeft ρ = Quantum.partialTraceLeft ρ := rfl
 
 /-- `partialTraceRight` preserves the full matrix trace: `Tr_A(Tr_B ρ) = Tr(ρ)`. -/
 theorem partialTraceRight_trace {A B : Type*} [Fintype A] [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) :
-    (partialTraceRight ρ).trace = ρ.trace := by
-  simp only [Matrix.trace, Matrix.diag, partialTraceRight, Matrix.of_apply]
-  symm
-  exact Fintype.sum_prod_type _
+    (partialTraceRight ρ).trace = ρ.trace :=
+  Quantum.partialTraceRight_trace ρ
 
 /-- `partialTraceLeft` preserves the full matrix trace: `Tr_B(Tr_A ρ) = Tr(ρ)`. -/
 theorem partialTraceLeft_trace {A B : Type*} [Fintype A] [Fintype B]
     (ρ : Matrix (A × B) (A × B) ℂ) :
-    (partialTraceLeft ρ).trace = ρ.trace := by
-  simp only [Matrix.trace, Matrix.diag, partialTraceLeft, Matrix.of_apply]
-  rw [Finset.sum_comm]
-  symm
-  exact Fintype.sum_prod_type _
+    (partialTraceLeft ρ).trace = ρ.trace :=
+  Quantum.partialTraceLeft_trace ρ
 
 /-- `partialTraceRight` preserves positive semidefiniteness (`ρ ≥ 0 → Tr_B ρ ≥ 0`). -/
 theorem partialTraceRight_posSemidef {A B : Type*} [Fintype A] [Fintype B]
     {ρ : Matrix (A × B) (A × B) ℂ} (hρ : ρ.PosSemidef) :
-    (partialTraceRight ρ).PosSemidef := by
-  have heq : partialTraceRight ρ =
-      ∑ j : B, ρ.submatrix (fun i : A => (i, j)) (fun i : A => (i, j)) := by
-    ext i₁ i₂
-    simp [partialTraceRight, Matrix.sum_apply, Matrix.submatrix_apply]
-  rw [heq]
-  exact posSemidef_sum Finset.univ fun j _ => hρ.submatrix (fun i => (i, j))
+    (partialTraceRight ρ).PosSemidef :=
+  Quantum.partialTraceRight_posSemidef hρ
 
 /-- `partialTraceLeft` preserves positive semidefiniteness (`ρ ≥ 0 → Tr_A ρ ≥ 0`). -/
 theorem partialTraceLeft_posSemidef {A B : Type*} [Fintype A] [Fintype B]
     {ρ : Matrix (A × B) (A × B) ℂ} (hρ : ρ.PosSemidef) :
-    (partialTraceLeft ρ).PosSemidef := by
-  have heq : partialTraceLeft ρ =
-      ∑ i : A, ρ.submatrix (fun j : B => (i, j)) (fun j : B => (i, j)) := by
-    ext j₁ j₂
-    simp [partialTraceLeft, Matrix.sum_apply, Matrix.submatrix_apply]
-  rw [heq]
-  exact posSemidef_sum Finset.univ fun i _ => hρ.submatrix (fun j => (i, j))
+    (partialTraceLeft ρ).PosSemidef :=
+  Quantum.partialTraceLeft_posSemidef hρ
 
 /-- Partial-trace expectation duality on subsystem `A`:
 `Tr((Tr_B ρ) O_A) = Tr(ρ (O_A ⊗ₖ I_B))`. -/
@@ -1503,10 +1498,16 @@ with `Quantum.reducedLeft ψ`. -/
 theorem partialTraceRight_jointPureDensity
     {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
     (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
-    partialTraceRight (jointPureDensity ψ) = Quantum.reducedLeft ψ := by
-  ext i₁ i₂
-  simp [partialTraceRight, jointPureDensity, bipartiteVec, Quantum.reducedLeft,
-    Matrix.mul_apply, Matrix.conjTranspose_apply, vecMulVec_apply]
+    partialTraceRight (jointPureDensity ψ) = Quantum.reducedLeft ψ :=
+  Quantum.partialTraceRight_pureDensity ψ
+
+/-- On a pure bipartite state `ψ`, `partialTraceLeft (jointPureDensity ψ)` agrees identically
+with `reducedRight ψ`. -/
+theorem partialTraceLeft_jointPureDensity
+    {a b : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+    (ψ : (a → ℂ) ⊗[ℂ] (b → ℂ)) :
+    partialTraceLeft (jointPureDensity ψ) = reducedRight ψ :=
+  Quantum.partialTraceLeft_pureDensity ψ
 
 /-- Isometric encoding map `ρ_L ↦ V ρ_L Vᴴ` from a logical matrix space `L` into a physical
 matrix space `P`. -/
@@ -2114,6 +2115,8 @@ end Unification.PageCurve
 -- Foundational audit of every theorem and lemma declared in this module:
 #print axioms Unification.PageCurve.purity_eq_sum_normSq
 #print axioms Unification.PageCurve.trace_conjTranspose_mul_self_eq_purity
+#print axioms Unification.PageCurve.purity_eq_quantum
+#print axioms Unification.PageCurve.renyiTwo_eq_quantum
 #print axioms Unification.PageCurve.purity_nonneg
 #print axioms Unification.PageCurve.purity_eq_zero_iff
 #print axioms Unification.PageCurve.purity_pos_of_ne_zero
@@ -2140,6 +2143,7 @@ end Unification.PageCurve
 #print axioms Unification.PageCurve.renyiTwo_le_log_card
 #print axioms Unification.PageCurve.renyiTwo_eq_log_card_iff_maximallyMixed
 #print axioms Unification.PageCurve.maximallyMixed_properties
+#print axioms Unification.PageCurve.reducedRight_eq_quantum
 #print axioms Unification.PageCurve.reducedRight_posSemidef
 #print axioms Unification.PageCurve.reducedRight_trace
 #print axioms Unification.PageCurve.reducedRight_rank_eq_schmidtRank
@@ -2162,6 +2166,7 @@ end Unification.PageCurve
 #print axioms Unification.PageCurve.bellEvaporation_saturates_pageCurve
 #print axioms Unification.PageCurve.bellEvaporation_strict_rise
 #print axioms Unification.PageCurve.bellEvaporation_strict_fall
+#print axioms Unification.PageCurve.jointPureDensity_eq_quantum
 #print axioms Unification.PageCurve.jointPureDensity_pure
 #print axioms Unification.PageCurve.early_late_radiation_coexists_with_purity
 #print axioms Unification.PageCurve.swapLeft_mul_apply
@@ -2176,6 +2181,8 @@ end Unification.PageCurve
 #print axioms Unification.PageCurve.twoDesign_expected_renyiTwo_ge
 #print axioms Unification.PageCurve.lubkin_page_near_maximal_bound
 #print axioms Unification.PageCurve.twoDesign_expected_renyiTwo_near_maximal
+#print axioms Unification.PageCurve.partialTraceRight_eq_quantum
+#print axioms Unification.PageCurve.partialTraceLeft_eq_quantum
 #print axioms Unification.PageCurve.partialTraceRight_trace
 #print axioms Unification.PageCurve.partialTraceLeft_trace
 #print axioms Unification.PageCurve.partialTraceRight_posSemidef
@@ -2183,6 +2190,7 @@ end Unification.PageCurve
 #print axioms Unification.PageCurve.partialTraceRight_mul_trace
 #print axioms Unification.PageCurve.partialTraceLeft_mul_trace
 #print axioms Unification.PageCurve.partialTraceRight_jointPureDensity
+#print axioms Unification.PageCurve.partialTraceLeft_jointPureDensity
 #print axioms Unification.PageCurve.isometry_encode_preserves
 #print axioms Unification.PageCurve.codeShadow_encode_purity
 #print axioms Unification.PageCurve.codeShadow_encode_renyiTwo

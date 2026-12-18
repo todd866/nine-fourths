@@ -33,7 +33,7 @@ where `17.27 - ln(e / 6.105) > 0`.
 3. `satVapourPressure_dewPoint` and `dewPoint_satVapourPressure`: `e_s(Td(e)) = e` on
    `(0, magnusUpperBound)` and `Td(e_s(T)) = T` on `(-237.7, +∞)`.
 4. `dewPoint_le_iff_le_satVapourPressure` and `dewPoint_le_iff_relativeHumidity_le_one`:
-   `Td(e) ≤ T ↔ e ≤ e_s(T) ↔ RH(e, T) ≤ 1`.
+   `Td(e) ≤ T ↔ e ≤ e_s(T) ↔ RH(e, T) ≤ 1` for `0 < e < magnusUpperBound` and `T > -237.7`.
 5. `dewPoint_strictMonoOn`: `Td` is strictly increasing in `e` on `(0, magnusUpperBound)`.
 -/
 
@@ -233,8 +233,9 @@ theorem dewPoint_lt_iff_lt_satVapourPressure {e T : ℝ}
   have hTd : -magnusC < dewPoint e := dewPoint_gt_neg_magnusC he hup
   rw [← satVapourPressure_lt_iff hTd hT, satVapourPressure_dewPoint he hup]
 
-/-- **Relative-humidity equivalence (`RH ≤ 100% ↔ Td ≤ T`):** relative humidity is at most `1`
-(100%) if and only if dew point is at most air temperature. -/
+/-- **Relative-humidity equivalence (`RH ≤ 100% ↔ Td ≤ T`):** on the Magnus domain `T > -237.7`
+and `0 < e < 6.105 · exp(17.27)`, relative humidity is at most `1` (100%) if and only if dew point
+is at most air temperature. -/
 theorem dewPoint_le_iff_relativeHumidity_le_one {e T : ℝ}
     (he : 0 < e) (hup : e < magnusUpperBound) (hT : -magnusC < T) :
     dewPoint e ≤ T ↔ relativeHumidity e T ≤ 1 := by

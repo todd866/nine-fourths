@@ -7,6 +7,7 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.Linarith
 import Unification.Landauer
+import Unification.CodesFromCollisions
 
 /-!
 # The Limits of Falsifiability in High-Dimensional Social Games
@@ -90,12 +91,17 @@ theorem counterfactual_indistinguishability {G A : Type*} [DecidableEq G]
 /-- The equivalence class (fiber) of game-state cells indistinguishable under observation projection
 `π : G → Y` at endpoint label `y : Y`. -/
 def obsFiber {G Y : Type*} [Fintype G] [DecidableEq Y] (π : G → Y) (y : Y) : Finset G :=
-  Finset.univ.filter fun g => π g = y
+  Unification.CodesFromCollisions.collisionClass π y
+
+theorem obsFiber_eq_filter {G Y : Type*} [Fintype G] [DecidableEq Y] (π : G → Y) (y : Y) :
+    obsFiber π y = Finset.univ.filter (fun g => π g = y) := rfl
+
+#print axioms obsFiber_eq_filter
 
 /-- Partition identity: summing fiber cardinalities over all endpoint labels recovers `|G|`. -/
 theorem sum_card_obsFiber {G Y : Type*} [Fintype G] [Fintype Y] [DecidableEq Y] (π : G → Y) :
     ∑ y : Y, (obsFiber π y).card = Fintype.card G := by
-  unfold obsFiber
+  unfold obsFiber Unification.CodesFromCollisions.collisionClass
   have h := Finset.card_eq_sum_card_fiberwise (s := (Finset.univ : Finset G))
     (t := (Finset.univ : Finset Y)) (f := π) (fun g _ => Finset.mem_univ (π g))
   simpa using h.symm
@@ -151,7 +157,7 @@ def pushforwardEndpoint {G Y : Type*} [Fintype G] [Fintype Y] [DecidableEq Y]
   prob y := ∑ g ∈ obsFiber π y, p.prob g
   nonneg y := Finset.sum_nonneg fun g _ => p.nonneg g
   sum_eq_one := by
-    unfold obsFiber
+    unfold obsFiber Unification.CodesFromCollisions.collisionClass
     have h := Finset.sum_fiberwise_of_maps_to (s := (Finset.univ : Finset G))
       (t := (Finset.univ : Finset Y)) (g := π) (f := p.prob)
       (fun g _ => Finset.mem_univ (π g))
@@ -177,14 +183,14 @@ theorem pushforward_eq_of_same_fiber {G Y : Type*} [Fintype G] [Fintype Y] [Deci
       simp only [pushforwardEndpoint, ProbDist.pointMass, ↓reduceIte]
       have hfull : ∑ g ∈ obsFiber π y, p.prob g = ∑ g : G, p.prob g := by
         refine Finset.sum_subset (Finset.subset_univ _) fun g _ hg => ?_
-        unfold obsFiber at hg
+        unfold obsFiber Unification.CodesFromCollisions.collisionClass at hg
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
         exact hp g hg
       rw [hfull, p.sum_eq_one]
     · change ∑ g ∈ obsFiber π y, p.prob g = if y = y₀ then 1 else 0
       rw [ite_eq_right hy]
       refine Finset.sum_eq_zero fun g hg => ?_
-      unfold obsFiber at hg
+      unfold obsFiber Unification.CodesFromCollisions.collisionClass at hg
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
       exact hp g (hg.symm ▸ hy)
   rw [hpoint p₁ h₁, hpoint p₂ h₂]
@@ -202,14 +208,14 @@ theorem product_projection_refines_endpoint {G Y₁ Y₂ : Type*}
       (obsFiber (fun g => (π₁ g, π₂ g)) (y₁, y₂)).card < (obsFiber π₁ y₁).card) := by
   have hsub : obsFiber (fun g => (π₁ g, π₂ g)) (y₁, y₂) ⊆ obsFiber π₁ y₁ := by
     intro g hg
-    unfold obsFiber at hg ⊢
+    unfold obsFiber Unification.CodesFromCollisions.collisionClass at hg ⊢
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq] at hg ⊢
     exact hg.1
   refine ⟨hsub, ?_⟩
   rintro ⟨g, hg1, hg2⟩
   refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun hEq => ?_⟩)
   rw [← hEq] at hg1
-  unfold obsFiber at hg1
+  unfold obsFiber Unification.CodesFromCollisions.collisionClass at hg1
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Prod.mk.injEq] at hg1
   exact hg2 hg1.2
 

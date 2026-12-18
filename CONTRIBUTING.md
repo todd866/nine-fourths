@@ -44,6 +44,16 @@ Add `--compare-tips` to the same command before porting work between repositorie
 | Python | The script, its imported helpers and inputs | Run the affected `python3 checks/verify_*.py` script by its full name. |
 | Workboard | Worktree visibility and overlap detection | `python3 -m unittest discover -s tests` |
 
+A clean build and a clean axiom audit show that a proof is correct, not that it proves what its name, docstring or catalogue line says. Before a new or changed Lean module is merged, someone other than its author reads each public statement beside its prose and checks five things:
+
+- the statement says what the name and docstring claim, with no missing hypothesis that makes the claim stronger than the proof;
+- the prose does not call a special case, a bound or one direction the general result;
+- quantifiers and edge cases (empty families, zero, equal periods) behave as the text implies;
+- a biological or physical reading is labelled as a reading, not as what the theorem proves;
+- the README and catalogue lines match the statement.
+
+Fix the prose, or rename with a `@[deprecated] alias` for the old name. Prove a stronger statement only where it is cheap. Say in the pull request that the check was done.
+
 A contributor working on a new Lean module can own its proof and local audit. If two branches need the same import root or verifier, name the contributor who will integrate those lines and run the combined audit. For mirrored sources, agree which checkout owns the edit and name the commit to import. Review the file-level diff on the receiving side before bringing it across.
 
 GitHub's Verify workflow selects checks by comparing the checkout with a successful `main` push in its history. A later documentation change will retry a still-outstanding code check. For a pull request, the comparison includes the proposed changes and any unverified changes on its base. Manual runs, changes to the verification workflow or selector, and runs without a usable baseline exercise the full suite.

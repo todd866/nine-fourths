@@ -225,6 +225,55 @@ theorem matched_energy_ratios {inv : Square 7 ℂ →ₗ[ℂ] Square 7 ℂ}
   exact TorusShellTransfer.matched_ratio_onset (hW ▸ hh) (hW ▸ hl)
     (deriv_coordinate hz hODE 6 1) (deriv_coordinate hz hODE 2 6) heq hpos
 
+/-- Canonical linear inverse modulo scalars for `centeredLaplacian 7 ζ`, discharged
+unconditionally from `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+noncomputable def canonicalInv : Square 7 ℂ →ₗ[ℂ] Square 7 ℂ :=
+  (centeredLaplacian_exists_inverseModScalars hz).choose
+
+/-- `canonicalInv hz` satisfies `Whole.InverseModScalars` unconditionally. -/
+theorem canonicalInv_spec :
+    InverseModScalars ℂ (centeredLaplacian 7 ζ) (canonicalInv hz) :=
+  (centeredLaplacian_exists_inverseModScalars hz).choose_spec
+
+/-- Unconditional matched Fourier coefficients on the seven-point centered torus,
+with `InverseModScalars` discharged via `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem matched_coefficients_unconditional :
+    let V := centeredFourier hz (zeitlinField ℂ (centeredLaplacian 7 ζ) (canonicalInv hz) (input ζ))
+    V 6 1 = (4/5 : ℂ) * (1 - ζ⁻¹) ∧
+      V 2 6 = ζ⁻¹ * ((4/5 : ℂ) * (1 - ζ⁻¹)) :=
+  matched_coefficients hz (canonicalInv_spec hz)
+
+/-- Unconditional matched amplitude rates on shell 10 and shell 2 for the skew-Hermitian
+initial vorticity, with `InverseModScalars` discharged via
+`CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem matched_transfer_unconditional :
+    let V := centeredFourier hz (zeitlinField ℂ (centeredLaplacian 7 ζ) (canonicalInv hz) (input ζ))
+    ‖V 6 1‖ = ‖V 2 6‖ ∧ 0 < ‖V 6 1‖ :=
+  matched_transfer hz (canonicalInv_spec hz)
+
+/-- Unconditional initial amplitude derivatives on any trajectory of the canonical seven-point
+centered Euler–Zeitlin field through the matched skew state, with `InverseModScalars` discharged
+via `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem matched_onset_unconditional
+    {W : ℝ → Square 7 ℂ} {t : ℝ} (hW : W t = input ζ)
+    (hODE : HasDerivAt W (zeitlinField ℂ (centeredLaplacian 7 ζ) (canonicalInv hz) (W t)) t) :
+    let c := (4/5 : ℂ) * (1 - ζ⁻¹)
+    HasDerivAt (fun s => (centeredFourier hz (W s) 6 1, centeredFourier hz (W s) 2 6))
+      (c, ζ⁻¹ * c) t :=
+  matched_onset hz (canonicalInv_spec hz) hW hODE
+
+/-- Unconditional matched enstrophy and 5:1 kinetic-energy ratios near the matched initial
+state on the canonical seven-point centered Euler–Zeitlin field, with `InverseModScalars`
+discharged via `CenteredKernel.centeredLaplacian_exists_inverseModScalars`. -/
+theorem matched_energy_ratios_unconditional
+    {W : ℝ → Square 7 ℂ} {t₀ : ℝ} (hW : W t₀ = input ζ)
+    (hODE : HasDerivAt W (zeitlinField ℂ (centeredLaplacian 7 ζ) (canonicalInv hz) (W t₀)) t₀) :
+    let high := fun t => centeredFourier hz (W t) 6 1
+    let low := fun t => centeredFourier hz (W t) 2 6
+    Tendsto (fun t => ‖low t‖ ^ 2 / ‖high t‖ ^ 2) (𝓝[≠] t₀) (𝓝 1) ∧
+    Tendsto (fun t => (‖low t‖ ^ 2 / 2) / (‖high t‖ ^ 2 / 10)) (𝓝[≠] t₀) (𝓝 5) :=
+  matched_energy_ratios hz (canonicalInv_spec hz) hW hODE
+
 end Unification.TorusMatchedTransfer
 
 #print axioms Unification.TorusMatchedTransfer.input_skew
@@ -235,3 +284,8 @@ end Unification.TorusMatchedTransfer
 #print axioms Unification.TorusMatchedTransfer.matched_onset
 
 #print axioms Unification.TorusMatchedTransfer.matched_energy_ratios
+#print axioms Unification.TorusMatchedTransfer.canonicalInv_spec
+#print axioms Unification.TorusMatchedTransfer.matched_coefficients_unconditional
+#print axioms Unification.TorusMatchedTransfer.matched_transfer_unconditional
+#print axioms Unification.TorusMatchedTransfer.matched_onset_unconditional
+#print axioms Unification.TorusMatchedTransfer.matched_energy_ratios_unconditional

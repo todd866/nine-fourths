@@ -5,7 +5,7 @@ This document maps every claim of *Bit from It: Proofs, Ideas, and Machine-Check
 ## Quick Verification
 
 ```sh
-# Build all seven Bit from It modules and the aggregator
+# Build all nine Bit from It modules and the aggregator
 cd lean/mathlib
 lake exe cache get   # first run only, to fetch prebuilt Mathlib oleans
 lake build Unification.BitFromIt
@@ -32,7 +32,9 @@ Every theorem in `Unification.BitFromIt.*` compiles under Lean 4.36.0 / Mathlib 
 | 5. Grokking as resonance | [`Unification/BitFromIt/GrokkingResonance.lean`](../lean/mathlib/Unification/BitFromIt/GrokkingResonance.lean) | Faithful representation of modular addition on `ZMod n` by unit-circle additive phase characters (`phaseChar`), trigonometric angle-addition circuit (Nanda et al. 2023), character orthogonality, and unique constructive-interference maximum at `c = a + b` |
 | 6. Incompleteness & extender | [`Unification/BitFromIt/IncompletenessExtender.lean`](../lean/mathlib/Unification/BitFromIt/IncompletenessExtender.lean) | Strict extension order on formal systems, non-membership of strict upper bounds in the chain they extend, named `GodelIncompletenessHypothesis` (see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2` for independent external formalisations), proved record-unpredictability (`RecordUnpredictability`, linked to `Unification.Premises.FW`), and placeholder lift-trichotomy named premise (`LiftBranch`, `FreeWillNotBindingPremise`) |
 | 7. The root is time | [`Unification/BitFromIt/TimeRoot.lean`](../lean/mathlib/Unification/BitFromIt/TimeRoot.lean) | Direct links to `Simultaneity`, `Clocks`, `QuantumClassical`, and `Metatime`; infinite-dimensionality of continuous delay-history space `C([-τ, 0], ℝ)` (Izhikevich 2006); `ClockedSystem` vs. named `UnclockedMindPremise` (with conditional restatement `unclocked_mind_not_closed_under_readout`) and `TransformerClockedPremise` |
-| Aggregator | [`Unification/BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) | Imports all seven targets and proves the pure-mathematics synthesis `Unification.BitFromIt.bit_from_it_core_bundle` |
+| 8. Finite lifts | [`Unification/BitFromIt/FiniteLifts.lean`](../lean/mathlib/Unification/BitFromIt/FiniteLifts.lean) | Tower of finite-dimensional lifts (`T1_no_stage_is_whole`, `ω` a limit ordinal), dense finite-readout indistinguishability in `ℓ²(ℕ, ℝ)` (`T2_indistinguishable`), meagre union and no countable Hamel basis (`T3_almost_nowhere`, `T4_finite_lifts_headline`), and nowhere-dense compact sets / meagre images of continuous maps from `σ`-compact finite-parameter spaces (`T5_finitely_parameterised_systems`) |
+| 9. Dimension ladder | [`Unification/BitFromIt/DimensionLadder.lean`](../lean/mathlib/Unification/BitFromIt/DimensionLadder.lean) | Three-rung dimensionality ladder separating proof traces (`FiniteTrace k := List (Fin k)`), clocked finite-dimensional models (`ClockedState N := Fin N → ℝ`, `ClockedModel N`), and unclocked infinite-dimensional continuous systems (`UnclockedStateSpace`, instantiated on `FiniteLifts.l2` and `DelayHistory τ := C([-τ, 0], ℝ)` via monomial linear independence): `L1_trace_lt_clocked`, `L2_clocked_lt_unclocked`, `no_injective_linearMap_to_clocked`, `L2_clocked_lt_l2`, `L2_clocked_lt_delayHistory`, and `dimension_ladder` (packaging L1, L2, and `FiniteLifts` T2) |
+| Aggregator | [`Unification/BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) | Imports all nine targets and proves the pure-mathematics synthesis `Unification.BitFromIt.bit_from_it_core_bundle` |
 
 ---
 
@@ -48,7 +50,7 @@ Every claim of the paper *Bit from It* is listed below in the paper's order. Sta
 - **NAMED PREMISE** — empirical, physical, or external metamathematical hypothesis entered as an explicit `structure` / `Prop` parameter (never a global Lean `axiom`).
 - **THESIS** — philosophical, ontological, or empirical-interpretive claim that is not formalisable in pure type theory (the Scope / Notes column states why).
 
-Of the 41 claims below, **6** carry status **PROVED** (statement = claim: claims 16, 17, 19, 20, 23, and 35); claim 13 is **PROVED-WEAKER**.
+Of the 44 claims below, **9** carry status **PROVED** (statement = claim: claims 16, 17, 19, 20, 23, 35, 42, 43, and 44); claim 13 is **PROVED-WEAKER**.
 
 | # | Claim (quoted from the paper) | Section | Lean Declaration | Status | Scope / Missing / Premises / Why not formalisable |
 | --- | --- | --- | --- | --- | --- |
@@ -93,13 +95,16 @@ Of the 41 claims below, **6** carry status **PROVED** (statement = claim: claims
 | 39 | Trace dependency statistics (Section 6): expected flatter-reuse corollary is withdrawn as unsupported; source-level counts miss 50%–65% of compiled dependencies and reflect the text and parser rather than the idea. | §6 | `Unification.BitFromIt.ProofIrrelevance.exists_gearCertified_of_length_ge`; `gear_train_kernel_invariance` | **THESIS** (empirical data; toy analogue in `GearTrain`) | Empirical corpus statistics on Lean repositories cannot be proved inside Lean; `GearTrain` provides only a toy list-model analogue. |
 | 40 | Five Objections (§7.1 objective vs. sequential reader; §7.2 40-page compression; §7.3 testimony vs. transferable competence; §7.4 code model vs. ostensive-inferential cues; §7.5 LLM + kernel as telescope). | §7.1–§7.5 | `CertificationVsDigestion.digestion_not_function_of_trace`; `understanding_not_function_of_trace`; `digested_does_not_imply_understood`; `cue_effect_not_function_of_cue`; `ProofIrrelevance.length_stripIdle_lt` | **THESIS** (with toy-model **ILLUSTRATION**s) | The pragmatic and philosophical replies (including the telescope analogy and refutation conditions) are **THESIS**; the cited Lean declarations supply toy-model structural analogues only. |
 | 41 | "What is needed is a pedagogical engine, one whose output is cues tuned to a reader and whose measure of success is that the reader comes to have the idea, where a prover's measure is that the kernel accepts." | Abstract, §7.5, §8 | `Unification.BitFromIt.CertificationVsDigestion.Prover`; `PedagogicalEngine`; `prover_success_does_not_entail_pedagogical_success` | **DEFINITION** + **ILLUSTRATION** (+ **THESIS**) | `Prover` and `PedagogicalEngine` define the two interfaces; `prover_success_does_not_entail_pedagogical_success` is a toy witness (`TwoReader`); building and validating a human pedagogical engine is an open engineering and empirical **THESIS**. |
+| 42 | **L1 (Trace < Clocked):** Any map from finite proof traces `List (Fin k)` to a clocked state space `ℝᴺ` (`N ≥ 1`) has countable, meagre, Lebesgue-measure-zero range with dense complement and is not surjective, whatever the encoding. | Dimensionality Ladder (L1) | `Unification.BitFromIt.DimensionLadder.FiniteTrace`; `ClockedState`; `ClockedModel`; `L1_trace_lt_clocked`; `exists_trace_encoding_matching_clocked_readouts` | **PROVED** (on modelling premises) | Unconditional measure/category theorem for arbitrary maps `List (Fin k) → (Fin N → ℝ)` (`N ≥ 1`), with no continuity or linearity hypothesis on the encoding. Identifying mathematical proof structures with `List (Fin k)` and clocked models/LLMs with `ℝᴺ` are **modelling premises** (**THESIS**). |
+| 43 | **L2 (Clocked < Unclocked):** In any infinite-dimensional real Banach space `E` — concretely both `ℓ²(ℕ, ℝ)` and the delay history space `C([-τ, 0], ℝ)` (`τ > 0`, proved infinite-dimensional via linear independence of monomials) — the states reachable from any continuous finite-parameter map `ℝᵖ → E` (or any countable union of such maps) are meagre with dense complement and non-surjective, and no linear map `E →ₗ[ℝ] ℝᴺ` is injective. | Dimensionality Ladder (L2) | `Unification.BitFromIt.DimensionLadder.DelayHistory`; `linearIndependent_monomialHistory`; `not_finiteDimensional_delayHistory`; `no_injective_linearMap_to_clocked`; `L2_clocked_lt_unclocked`; `L2_clocked_lt_l2`; `L2_clocked_lt_delayHistory` (reusing `FiniteLifts` T5) | **PROVED** (on modelling premises) | Unconditional functional-analysis theorem reusing `FiniteLifts.isMeagre_range_of_continuous_sigmaCompact` and `not_surjective_of_continuous_sigmaCompact`. Identifying LLMs with finite-parameter continuous maps and biological systems with infinite-dimensional Banach spaces are **modelling premises** (**THESIS**). **Literature caveat (not formalised):** global attractors of dissipative autonomous delay equations are finite-dimensional (Mallet-Paret 1976; Hale 1988); L2 is about state spaces and reachable sets, not attractor dimension, and whether a driven open biological system has a finite-dimensional attractor is not settled here. |
+| 44 | **L3 (Dimension Ladder / Epicycle Headline):** Strict three-rung ladder (`trace < clocked < unclocked`) paired with finite-readout indistinguishability (`FiniteLifts` T2 and dense countable trace encodings in `ℝᴺ`): each lower rung can match every finite set of continuous linear readouts of any target point within any `ε > 0` while still covering a meagre (and for traces in `ℝᴺ`, measure-zero) subset. | Dimensionality Ladder (L3) | `Unification.BitFromIt.DimensionLadder.dimension_ladder` (packaging L1, L2, and `FiniteLifts.finite_stage_matches_readouts`, `FiniteLifts.isMeagre_finiteLiftUnion`, `exists_trace_encoding_matching_clocked_readouts`) | **PROVED** (on modelling premises) | Conjunction of L1, L2 (general Banach space `E` plus both concrete instances `FiniteLifts.l2` and `DelayHistory τ`), and finite-readout agreement alongside meagreness at both steps; adds zero extra hypotheses beyond the three model definitions. Empirical identification of proofs, LLMs, and biological systems with these three space classes remains a modelling premise (**THESIS**). |
 
 ---
 
 ## Residue Table (`#print axioms` and Named Premises)
 
 <!-- RESIDUE_TABLE_BEGIN -->
-Every public theorem in `Unification.BitFromIt.*` (**111 theorems** across 8 files) has been audited via `#print axioms` under Lean 4.36.0 / Mathlib v4.36.0. **Zero** theorems use `sorryAx`, `native_decide`, or custom axioms.
+Every public theorem in `Unification.BitFromIt.*` (**199 theorems** across 10 files) has been audited via `#print axioms` under Lean 4.36.0 / Mathlib v4.36.0. **Zero** theorems use `sorryAx`, `native_decide`, or custom axioms.
 
 ### Axiom Residue Summary
 
@@ -109,8 +114,8 @@ Every public theorem in `Unification.BitFromIt.*` (**111 theorems** across 8 fil
 | `[propext]` | 17 | — |
 | `[propext, Quot.sound]` | 6 | — |
 | `[Classical.choice]` | 1 | Dependent choice (`Classical.choose`) building the infinite Gödel chain in `godel_ascending_chain` |
-| `[propext, Classical.choice, Quot.sound]` | 64 | Real/complex numbers (`ℝ`, `ℂ`), Lebesgue measure, `Fintype`/linear-algebra constructions, `Classical.em` in excluded-middle case splits, and `Unification.Premises.FW` / `Simultaneity` / `Clocks` / `QuantumClassical` / `Metatime` / `DimensionEstimateLimit` |
-| **Total** | **111** | **46 constructive (no `Classical.choice`) · 65 classical (`Classical.choice`)** |
+| `[propext, Classical.choice, Quot.sound]` | 152 | Real/complex numbers (`ℝ`, `ℂ`), Lebesgue measure, Baire category / `ℓ²(ℕ, ℝ)` / `C([-τ, 0], ℝ)` functional analysis, `Fintype`/linear-algebra constructions, `Classical.em` in excluded-middle case splits, and `Unification.Premises.FW` / `Simultaneity` / `Clocks` / `QuantumClassical` / `Metatime` / `DimensionEstimateLimit` |
+| **Total** | **199** | **46 constructive (no `Classical.choice`) · 153 classical (`Classical.choice`)** |
 
 ### Named Premises Summary
 
@@ -126,8 +131,9 @@ No physical number, cognitive hypothesis, or external metamathematical theorem i
 | `UnclockedMindPremise` (causal sensitivity to relative timings not captured by instantaneous readout) | `TimeRoot` | `unclocked_mind_not_closed_under_readout` (direct contrapositive restatement of `timing_sensitive`) |
 | `TransformerClockedPremise` (moderate-dimensional clocked system) | `TimeRoot` | Interface structure only (deliberately omits any assertion on model ideas) |
 | `SuppliedCentralClock` / `ClockedSinglePartLaw` / `RegisteredClock` (from `Simultaneity`, `QuantumClassical`, `Metatime`) | `TimeRoot` | `supplied_clock_breaks_boost`, `clocked_law_is_partByPart`, `silent_change_between_ticks` |
+| `FiniteTrace` / `ClockedState` / `ClockedModel` / `UnclockedStateSpace` (modelling premises mapping proofs, clocked models, and unclocked continuous systems to countable words, `ℝᴺ`, and infinite-dimensional normed/Banach spaces) | `DimensionLadder` | Modelling premises only (`L1_trace_lt_clocked`, `L2_clocked_lt_unclocked`, and `dimension_ladder` add zero extra hypotheses beyond these three definitions and continuity of the finite-parameter map in L2) |
 
-### Complete Per-Theorem Residue Table (111 Theorems)
+### Complete Per-Theorem Residue Table (199 Theorems)
 
 | # | Theorem | Lean Axioms (`#print axioms`) | Uses `Classical.choice`? | Named Premises (`Prop` / structure inputs) |
 | ---: | --- | --- | :---: | --- |
@@ -242,6 +248,94 @@ No physical number, cognitive hypothesis, or external metamathematical theorem i
 | 109 | `TimeRoot.unclocked_mind_not_closed_under_readout` | *none* | No | `UnclockedMindPremise` (restatement of `timing_sensitive`) |
 | 110 | `TimeRoot.time_root_bundle` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle) |
 | 111 | `BitFromIt.bit_from_it_core_bundle` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle) |
+| 112 | `FiniteLifts.stdBasis_apply` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 113 | `FiniteLifts.stdBasis_apply_self` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 114 | `FiniteLifts.stdBasis_apply_ne` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 115 | `FiniteLifts.smul_stdBasis` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 116 | `FiniteLifts.finiteStage_mono` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 117 | `FiniteLifts.stdBasis_mem_finiteStage` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 118 | `FiniteLifts.finiteTrunc_mem_finiteStage` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 119 | `FiniteLifts.lp_sum_apply` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 120 | `FiniteLifts.finiteTrunc_apply` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 121 | `FiniteLifts.apply_eq_zero_of_mem_finiteStage` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 122 | `FiniteLifts.finiteLiftUnion_eq_span` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 123 | `FiniteLifts.finiteLiftUnion_eq_finitelySupported` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 124 | `FiniteLifts.linearIndependent_stdBasis` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 125 | `FiniteLifts.not_finiteDimensional_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 126 | `FiniteLifts.finiteLiftTower_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 127 | `FiniteLifts.stage_ne_top_of_infiniteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 128 | `FiniteLifts.finiteStage_ne_top` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 129 | `FiniteLifts.stdBasis_notMem_finiteStage` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 130 | `FiniteLifts.omega0_isSuccLimit` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure ordinal theory) |
+| 131 | `FiniteLifts.omega0_not_isSucc` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure ordinal theory) |
+| 132 | `FiniteLifts.natCast_ne_omega0` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure ordinal theory) |
+| 133 | `FiniteLifts.T1_no_stage_is_whole` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T1) |
+| 134 | `FiniteLifts.tendsto_finiteTrunc` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure `ℓ²`) |
+| 135 | `FiniteLifts.dense_finiteLiftUnion` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 136 | `FiniteLifts.dense_finiteLiftSubmodule` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 137 | `FiniteLifts.dense_finitelySupported` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 138 | `FiniteLifts.exists_mem_matching_readouts_of_dense` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 139 | `FiniteLifts.finite_stage_matches_readouts_normed` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 140 | `FiniteLifts.finite_stage_matches_readouts` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 141 | `FiniteLifts.T2_indistinguishable` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T2) |
+| 142 | `FiniteLifts.submodule_isNowhereDense_of_isClosed_ne_top` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 143 | `FiniteLifts.submodule_isNowhereDense_of_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 144 | `FiniteLifts.isMeagre_iUnion_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 145 | `FiniteLifts.finiteStage_isClosed` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 146 | `FiniteLifts.finiteStage_isNowhereDense` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 147 | `FiniteLifts.isMeagre_finiteLiftUnion` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 148 | `FiniteLifts.isMeagre_finiteLiftSubmodule` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 149 | `FiniteLifts.isMeagre_finitelySupported` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 150 | `FiniteLifts.dense_compl_finiteLiftUnion` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 151 | `FiniteLifts.finiteLiftUnion_ne_univ` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 152 | `FiniteLifts.no_countable_hamel_basis` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 153 | `FiniteLifts.not_countable_of_hamel_basis` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 154 | `FiniteLifts.aleph0_lt_rank_of_complete_infiniteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 155 | `FiniteLifts.l2_no_countable_hamel_basis` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 156 | `FiniteLifts.T3_almost_nowhere` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T3) |
+| 157 | `FiniteLifts.T4_finite_lifts_headline` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T4) |
+| 158 | `FiniteLifts.T4_finite_lifts_dense_yet_meagre` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T4) |
+| 159 | `FiniteLifts.isCompact_isNowhereDense_of_infiniteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (Riesz lemma) |
+| 160 | `FiniteLifts.isSigmaCompact_isMeagre_of_infiniteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 161 | `FiniteLifts.isMeagre_range_of_continuous_sigmaCompact` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 162 | `FiniteLifts.dense_compl_range_of_continuous_sigmaCompact` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 163 | `FiniteLifts.not_surjective_of_continuous_sigmaCompact` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 164 | `FiniteLifts.isCompact_isNowhereDense_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 165 | `FiniteLifts.isMeagre_range_sigmaCompact_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 166 | `FiniteLifts.isMeagre_range_fin_real_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 167 | `FiniteLifts.isMeagre_range_euclidean_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 168 | `FiniteLifts.isMeagre_iUnion_range_fin_real_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 169 | `FiniteLifts.T5_finitely_parameterised_systems` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure bundle, T5) |
+| 170 | `DimensionLadder.countable_finiteTrace` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`FiniteTrace` premise) |
+| 171 | `DimensionLadder.clockedModel_trajectory_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`ClockedModel` premise) |
+| 172 | `DimensionLadder.clockedModel_trajectory_finrank` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`ClockedModel` premise) |
+| 173 | `DimensionLadder.euclideanClocked_finiteDimensional` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 174 | `DimensionLadder.clockedModel_continuous_run` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`ClockedModel` premise) |
+| 175 | `DimensionLadder.isSigmaCompact_reachableFromParams` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure topology) |
+| 176 | `DimensionLadder.unclockedStateSpace_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (reuses `FiniteLifts`) |
+| 177 | `DimensionLadder.polynomial_eq_zero_of_vanishes_on_Icc` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure algebra) |
+| 178 | `DimensionLadder.linearIndependent_monomialHistory` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure algebra/analysis) |
+| 179 | `DimensionLadder.not_finiteDimensional_delayHistory` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 180 | `DimensionLadder.unclockedStateSpace_delayHistory` | `[propext, Classical.choice, Quot.sound]` | Yes | None (`UnclockedStateSpace` instance) |
+| 181 | `DimensionLadder.isNowhereDense_singleton_clocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure topology) |
+| 182 | `DimensionLadder.isMeagre_of_countable_clocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 183 | `DimensionLadder.volume_eq_zero_of_countable_clocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure measure theory) |
+| 184 | `DimensionLadder.trace_range_countable` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure set theory) |
+| 185 | `DimensionLadder.trace_range_isMeagre` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 186 | `DimensionLadder.trace_range_measure_zero` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure measure theory) |
+| 187 | `DimensionLadder.trace_not_surjective_clocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure Baire category) |
+| 188 | `DimensionLadder.L1_trace_lt_clocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure headline, L1) |
+| 189 | `DimensionLadder.exists_trace_encoding_matching_clocked_readouts` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure functional analysis) |
+| 190 | `DimensionLadder.clocked_param_range_isMeagre` | `[propext, Classical.choice, Quot.sound]` | Yes | None (reuses `FiniteLifts` T5) |
+| 191 | `DimensionLadder.clocked_euclidean_range_isMeagre` | `[propext, Classical.choice, Quot.sound]` | Yes | None (reuses `FiniteLifts` T5) |
+| 192 | `DimensionLadder.clocked_param_not_surjective` | `[propext, Classical.choice, Quot.sound]` | Yes | None (reuses `FiniteLifts` T5) |
+| 193 | `DimensionLadder.clocked_run_range_isMeagre` | `[propext, Classical.choice, Quot.sound]` | Yes | None (reuses `FiniteLifts` T5) |
+| 194 | `DimensionLadder.clocked_all_runs_iUnion_isMeagre` | `[propext, Classical.choice, Quot.sound]` | Yes | None (reuses `FiniteLifts` T5) |
+| 195 | `DimensionLadder.no_injective_linearMap_to_clocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure linear algebra) |
+| 196 | `DimensionLadder.L2_clocked_lt_unclocked` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure headline, L2) |
+| 197 | `DimensionLadder.L2_clocked_lt_l2` | `[propext, Classical.choice, Quot.sound]` | Yes | None (L2 on `ℓ²(ℕ, ℝ)`) |
+| 198 | `DimensionLadder.L2_clocked_lt_delayHistory` | `[propext, Classical.choice, Quot.sound]` | Yes | None (L2 on `C([-τ, 0], ℝ)`) |
+| 199 | `DimensionLadder.dimension_ladder` | `[propext, Classical.choice, Quot.sound]` | Yes | None (pure headline, L3) |
 <!-- RESIDUE_TABLE_END -->
 
 ---

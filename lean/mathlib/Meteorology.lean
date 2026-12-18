@@ -15,16 +15,17 @@ import Meteorology.Turbulence
 # Meteorology
 
 Machine-checked atmospheric physics and forecast interpolation theorems over `ℝ`, backing the
-Isobar weather core (`~/Projects/constraint/specs/isobar/DESIGN.md`).
+Isobar weather core.
 
 * `Meteorology.Moisture`: Magnus saturation vapour pressure, exact dew-point inverse, monotonicity,
-  and the saturation equivalence `Td ≤ T ↔ e ≤ e_s(T)` (`RH ≤ 100%`) over exact reals `ℝ`.
+  and the saturation equivalence `Td ≤ T ↔ e ≤ e_s(T)` (`RH ≤ 100%`) on the Magnus domain
+  (`0 < e < 6.105 · exp(17.27)`, `T > -237.7`) over exact reals `ℝ`.
 * `Meteorology.Apparent`: Steadman (1994) apparent temperature monotonicity in `Ta`, `e`, `Q`,
   exact pairwise and global wind-speed decrease equivalences (sharp at `Q = -100`), local
   derivative sign equivalence, and the zero-radiation upper bound.
 * `Meteorology.Ladder`: linear frame-blend no-overshoot and endpoint properties, clamped `n`-knot
   piecewise-linear interpolation over strictly increasing hour lists (global min/max bounds and
-  continuity on `ℝ`), and rain-rate monotonicity and accumulation recovery (over `ℝ`, not `f64`).
+  continuity on `ℝ`), and rain-rate nonnegativity under monotone accumulation and accumulation recovery (over `ℝ`, not `f64`).
 * `Meteorology.Geostrophic`: geostrophic balance on `ℝ²`, isobar orthogonality, wind speed
   `|v_g| = |∇p| / (ρ · |f|)`, and hemispheric circulation sign theorems under explicit sign
   hypotheses on `ρ`, `f`, and `r · ∇p`.

@@ -5,11 +5,16 @@ import Unification.BitFromIt.MeasurabilityHorizon
 import Unification.BitFromIt.GrokkingResonance
 import Unification.BitFromIt.IncompletenessExtender
 import Unification.BitFromIt.TimeRoot
+import Unification.BitFromIt.FiniteLifts
+import Unification.BitFromIt.DimensionLadder
+import Unification.BitFromIt.CouplingSpace
+import Unification.BitFromIt.FieldOscillators
+import Unification.BitFromIt.EmbeddedFieldLoop
 
 /-!
 # Formal Companion to *Bit from It*
 
-Aggregates the seven audited Lean 4 + Mathlib modules accompanying the
+Aggregates the twelve audited Lean 4 + Mathlib modules accompanying the
 paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 
 1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
@@ -43,6 +48,49 @@ paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
 7. `Unification.BitFromIt.TimeRoot` — links to `Simultaneity`, `Clocks`,
    `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous
    delay-history spaces, and clocked vs. unclocked named premises.
+8. `Unification.BitFromIt.FiniteLifts` — finite lift stages in `ℓ²(ℕ, ℝ)`,
+   dense-yet-meagre finite-readout indistinguishability, no countable Hamel
+   basis, and compact / `σ`-compact meagreness in infinite-dimensional normed
+   spaces.
+9. `Unification.BitFromIt.DimensionLadder` — dimensionality ladder: exact-`ℝ` L1
+   vs. finite-precision finiteness/surjection (`L1_reverses_finitePrecision`) and
+   `sepCount` ceiling/saturation/reversal (`finitePrecision_sepCount_le`,
+   `finitePrecision_sepCount_saturates`, `finitePrecision_sepCount_reverses`),
+   `σ`-compact / single-curve category scope (`single_trajectory_isMeagre`,
+   `dimension_ladder_category`, `L2_not_cardinal`,
+   `infiniteDimensional_iff_no_linear_injection`), packing-vs-covering sandwich
+   (`coverCount_le_sepCount_le_coverCount_half`) and strict packing-number order
+   (`metric_entropy_ladder`) with compact Hilbert cubes in `ℓ²` and `C(K, ℝ)`,
+   paired with `CouplingSpace` finite-grid non-determination
+   (`upper_rung_from_continuum_coupling`, `upper_rung_from_delay_coupling`,
+   `upper_rung_from_spatial_coupling`).
+10. `Unification.BitFromIt.CouplingSpace` — coupling without a grid creates the
+    state space (T1–T4): clocked/gridded `finrank = N * L` vs. non-gridded
+    continuum `C(K, ℝ)` instantiated on time `[-τ, 0]` and space `SpatialPatch`,
+    relational `n(n-1)/2` pairwise coordinates, and additive noise vs. uncertain
+    timing (Maass–Orponen / Maass–Sontag).
+11. `Unification.BitFromIt.FieldOscillators` — closed-loop graph → ephaptic
+    field → nonlinear back-action model (T1–T5): embedding changes `generatedField`
+    (zero-edge-current witness), positive-kernel/monotone-`F` coupling corollary,
+    genuine three-body drive via third-order mixed difference with nonconstant gain
+    `β(θ_i)` (refuting all-pairs pairwise models; `Unification.Clocks` triangle
+    invariance kept separate), sensitivity of `delayedDrive` to embedding, `F`, and
+    conduction delays plus distinct-connectome instantaneous-drive equivalence, and
+    finite-rank (`≤ n + n²`) instantaneous field vs. infinite-dimensional field-history
+    and continuum-delay images.
+12. `Unification.BitFromIt.EmbeddedFieldLoop` — scale-free generalization of
+    `FieldOscillators` with brain, chromosome (`polymerLoopGraph`), vesicle-array,
+    and scalar vortex-field toy instances inheriting the full T1–T6 conjunction
+    `AllLoopTheorems` in one line; `SameShape` morphisms preserving `mixedThirdDiff`
+    and `¬ IsAllPairsDrive`; loop-derived one-hop Jacobians realizing `T_n` under
+    explicit `HopsIndependentlySpanMatrixUnits` vs. collapsing to `D_n`
+    (`diagTensor n`, `triRank = n`, separated from `T_n`) on diagonal, causal
+    (lower-triangular in a shared time order), and simultaneously diagonalizable
+    families; `P1_from_loop` under independent matrix-unit hops and standalone
+    `tripod_load_nine_fourths_bound` / `recordMatrixRank_exponent_of_asymptotic_modes`;
+    and loop-derived single-point observability (`point_readout_observability`),
+    concrete Vandermonde conditioning (`vandermondeCondBound`), and
+    `point_readout_Re_budget_and_cap`.
 
 See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
 -/

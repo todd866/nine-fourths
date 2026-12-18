@@ -1,6 +1,6 @@
 # Meteorology (`lean/mathlib/Meteorology`)
 
-Machine-checked atmospheric physics and forecast interpolation theorems over exact real numbers `ℝ` (Lean 4.36 + Mathlib `v4.36.0`), backing the Isobar weather core specified in `~/Projects/constraint/specs/isobar/DESIGN.md`.
+Machine-checked atmospheric physics and forecast interpolation theorems over exact real numbers `ℝ` (Lean 4.36 + Mathlib `v4.36.0`), backing the Isobar weather core.
 
 > **Scope (`ℝ`, not `f64`):** Every theorem in this library is proved over mathematical real numbers `ℝ`. Floating-point (`f64`) rounding error, subnormal/overflow limits, and `NaN` propagation in Rust (`crates/isobar-core`) or TypeScript (`web/src/lib/`) are **not** formalised here.
 
