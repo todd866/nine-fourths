@@ -667,3 +667,24 @@ theorem entropy_le_area_of_einstein {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHor
   rwa [hCσ x] at h
 
 end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.sum_pushDist_mul
+#print axioms Unification.RegistrationCore.condEntropy_le_push
+#print axioms Unification.RegistrationCore.shannonEntropy_strong_subadditivity
+#print axioms Unification.RegistrationCore.pushDist_prod_map_snd
+#print axioms Unification.RegistrationCore.QuantumHistory.fstDist_recJoint
+#print axioms Unification.RegistrationCore.QuantumHistory.sndDist_recJoint
+#print axioms Unification.RegistrationCore.QuantumHistory.recLaw_succ
+#print axioms Unification.RegistrationCore.QuantumHistory.condEntropy_seqJoint_le_recJoint
+#print axioms Unification.RegistrationCore.QuantumCutRecord.entropy_le_condInfo
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_sub_capacity
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_of_full
+#print axioms Unification.RegistrationCore.QuantumCutRecord.heat_ge_outcomes
+#print axioms Unification.RegistrationCore.QuantumHistory.repeated_blockDist
+#print axioms Unification.RegistrationCore.mutualInfo_term_needed
+#print axioms Unification.RegistrationCore.mutualInfo_term_needed_qubit
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonCut.entropy_le_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonCut.heat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonCut.entropy_le_area
+#print axioms Unification.RegistrationCore.HorizonPencil.entropy_le_area_of_einstein
