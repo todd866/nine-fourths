@@ -164,6 +164,63 @@ motion, with many residues moving together, should not cost what a local one
 costs. That is a statement about Landauer cost per collapse, and nothing in this
 repository yet says what it should be.
 
+## Fourth attempt: a price per registration, derived rather than fitted
+
+The section above ends with a demand: if every registration costs the same, the
+count is the length, so the price must vary. That price is not free to choose.
+The ontology already says what a collapse is -- states that were distinguishable
+become one -- so the price of a collapse is the log of how many it merged. For a
+harmonic mode of stiffness `k` at temperature `T` the thermal amplitude is
+`sqrt(T/k)`, so registering it to resolution `δ` merges `sqrt(T/k)/δ` states and
+costs `½ log(T/(k δ²))`. Nothing is fitted; `Unification.CellBio.Folding.CollapsePrice`
+proves the consequence:
+
+    totalPrice T δ k = (m/2) · log(T/δ²) − ½ · Σ log kᵢ
+
+The first term counts modes, so it is fixed by chain length -- it is the unit-price
+model, and `totalPrice_const` says a count suffices only when every stiffness is
+equal. The second term is a log-determinant. **Two chains of the same length
+differ only in the log-determinant of their stiffnesses.** That is the quantity to
+measure, and it was measured: `price = −½ Σ log λ` over the elastic-network
+spectrum (zero modes skipped), `price_mean` the same per mode, `price_spread`
+the spread of `log λ`.
+
+### What came back, against what was written down first
+
+Four predictions were written before any price column met a rate
+(`PREDICTION.txt`, second block). The result:
+
+| | prediction | measured (two-state, n=78) | verdict |
+|---|---|---|---|
+| P1 | `price_mean` correlates **negatively** with ln kf, surviving length | **+0.522**; +0.407 controlling for length | **sign is wrong** |
+| P2 | total `price` works mostly through length | partial on length +0.160, against +0.407 for `price_mean` | held |
+| P3 | `price_mean` carries something CO, ACO, LRO and length do not | −0.322 controlling for all four | held, with the predicted sign |
+| P4 | adding `price_mean` to every rival raises R² | 0.535 → 0.584 | held |
+
+P1 failed on sign and the failure is the informative part. Raw, a *softer*
+native spectrum goes with *faster* folding. The reason is that the stiffnesses
+measured are those of the **native** structure, and native stiffness is how
+tightly the finished fold pins a mode: a chain laced with long-range contacts is
+stiff, and long-range order is itself the strongest slow-folding signal in the
+table (−0.723). So raw `price_mean` is largely reading tightness backwards
+through LRO. Control for LRO and it turns over to −0.328, the sign the
+derivation asks for.
+
+That diagnosis is not a rescue, it is a specification error, and it can be
+stated exactly. The price law needs `k` along the direction a registration is
+actually made, at the moment it is made, with `δ` set by chemistry -- not the
+native `k` with a fixed `δ`. If `δ` is instead taken to be the native amplitude
+itself, `√(T/k)`, the price per mode is constant and the model collapses back
+to a count. Using the native spectrum sits between those two readings, which is
+precisely why it behaves like a tightness proxy with a weak residual of the
+right sign.
+
+The honest summary of this attempt: the derivation is proved and sharp, and the
+proxy used to test it is the wrong measurement, in a way the derivation itself
+identifies. It still adds 0.05 of R² over every structural rival together, and
+`log_depth` controlling for `price_mean` is −0.641 -- the two are near enough to
+independent that they are measuring different things.
+
 ## What this is and is not
 
 It is: a quantity derived from the ontology, stated in advance, that predicts
@@ -204,12 +261,15 @@ is the result -- not a victory over them.
 
 ## Next
 
-0. **A price per registration.** The finding above says a unit-price model
-   cannot predict a folding rate, so the next model needs a price that varies
-   with what the collapse takes away -- the amplitude of the mode it kills, or
-   how much of the chain moves in it. That is a question for
-   `Unification.Landauer` and `CodeLayerGeometry` before it is a question for a
-   structure.
+0. **The price along the path, not at the destination.** Done in part: the price
+   per collapse is now derived (`CollapsePrice`) and measured on the native
+   spectrum, where its raw sign comes out wrong for the reason given above. The
+   measurement the law actually asks for is the stiffness along each contact's
+   own direction in the **partially folded** structure at the step it registers:
+   `k_c = 1 / (gᶜᵀ H⁺ gᶜ)`, with `H` built from the backbone plus the contacts
+   registered so far, summed over the registration order `depth` already walks.
+   That is one compliance per step rather than one spectrum per chain, and it is
+   the next run.
 1. **Hold out.** Fit on half, test on half; repeat with the split by structural
    class. Until that is done the numbers above are descriptions, not
    predictions.

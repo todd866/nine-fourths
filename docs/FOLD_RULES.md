@@ -43,6 +43,10 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 | `priceFunctor` | Folds ordered by what they force are a category; the price is a functor out of it. |
 | `price_sup_of_disjoint` | Folds with no rule in common: their prices add. |
 | `price_sup_add_price_inf` | In general the price is a valuation. What two folds share is paid once. |
+| `price_mul`, `price_mono` (`CollapsePrice`) | A collapse merges distinguishable states, so its price is `log N`: merging independently merged sets adds, merging more costs more. |
+| `modePrice_eq`, `modePrice_antitone` | Registering a mode of stiffness `k` to resolution `δ` costs `½ log(T/(k δ²))`. A softer mode costs more. |
+| `totalPrice_eq` | A spectrum's price splits as `(m/2)·log(T/δ²) − ½ Σ log kᵢ`: a term that only counts modes, so is fixed by chain length, and a log-determinant. |
+| `totalPrice_const` | Equal stiffnesses make the total a bare count times a unit price. That is the only case where counting suffices. |
 
 ## Why the category, and not just the number
 

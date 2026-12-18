@@ -175,7 +175,33 @@ def slow_modes(ca: np.ndarray, count: int, cutoff: float = 13.0):
             hessian[3 * j:3 * j + 3, 3 * j:3 * j + 3] += block
     values, vectors = np.linalg.eigh(hessian)
     keep = slice(6, 6 + count)
-    return vectors[:, keep].T, values[keep]
+    return vectors[:, keep].T, values[keep], values
+
+
+def collapse_price(values: np.ndarray, skip: int = 6):
+    """What it costs to register the chain's oscillations, from the ontology.
+
+    A registration is a dimensional collapse: degrees of freedom that were
+    distinct are identified. Its price is the log of how many distinguishable
+    states it merges -- not one, and not the same for every collapse.
+
+    A mode of stiffness `lambda` has thermal amplitude `sqrt(kT/lambda)`, so
+    registering it to a resolution `delta` merges `sqrt(kT/lambda)/delta` states
+    and costs `(1/2) log(kT / (lambda delta^2))`. A soft mode costs more than a
+    stiff one, and the price is finite only because registration has a
+    resolution.
+
+    Summed over the chain's modes that is `-(1/2) sum log lambda` plus a term in
+    the resolution that counts the modes and so is fixed by length. The part
+    that depends on the structure, and not on how long it is, is the mean log
+    stiffness; `price` is the sum and `price_mean` the mean.
+    """
+    live = values[skip:]
+    live = live[live > 1e-12]
+    if live.size == 0:
+        return float("nan"), float("nan"), float("nan")
+    logs = np.log(live)
+    return float(-0.5 * logs.sum()), float(-0.5 * logs.mean()), float(logs.std())
 
 
 def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
@@ -330,11 +356,14 @@ def main() -> int:
             path = fetch(pdb_id, args.cache)
             rows, modes, contacts, n, ca, cartesian = model(
                 path, chain, args.cutoff, args.separation)
-            slow, eigenvalues = slow_modes(ca, args.slow)
+            slow, eigenvalues, spectrum = slow_modes(ca, args.slow)
+            price, price_mean, price_spread = collapse_price(spectrum)
             compliance = 1.0 / np.clip(eigenvalues, 1e-9, None)
             summary = summarise(rows, modes, contacts, n, args.tolerance,
                                 cartesian=cartesian, slow=slow,
                                 compliance=compliance)
+            summary.update({"price": price, "price_mean": price_mean,
+                            "price_spread": price_spread})
         except Exception as error:                      # a chain we cannot read
             print(f"{pdb_id}{chain}: skipped ({error})", file=sys.stderr)
             continue
@@ -346,13 +375,13 @@ def main() -> int:
         print(f"{pdb_id}{chain}: {summary['contacts']} contacts, rank {summary['rank']}, "
               f"{summary['free']} free, {summary['modes']} modes, "
               f"local {summary['local_frac']:.2f}, reach50 {summary['reach50']:.3f}, "
-              f"depth {summary['depth']}, slow_half {summary['slow_half']}",
+              f"depth {summary['depth']}, price/mode {summary['price_mean']:.3f}",
               flush=True)
 
     fields = ["pdb", "chain", "residues", "modes", "contacts", "rank", "free",
               "co", "local_frac", "reach50", "reach90", "depth", "depth_frac",
-              "depth_all", "slow_half", "slow_basis_frac", "long_range", "lro",
-              "aco_own"]
+              "depth_all", "slow_half", "slow_basis_frac", "price",
+              "price_mean", "price_spread", "long_range", "lro", "aco_own"]
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()

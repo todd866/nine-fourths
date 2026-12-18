@@ -46,6 +46,9 @@ QUANTITIES = [
     ("lro", "long-range order: contacts past 12 residues, over length"),
     ("long_range", "long-range contacts, count"),
     ("aco_own", "absolute contact order, recomputed here"),
+    ("price", "collapse price of the spectrum: -(1/2) sum log k"),
+    ("price_mean", "the same per mode: -(1/2) mean log k"),
+    ("price_spread", "spread of log stiffness over the modes"),
     ("aco", "absolute contact order: published CO x length"),
     ("log_aco", "log absolute contact order"),
 ]
@@ -129,7 +132,8 @@ def main() -> int:
 
     # Does any of it survive once the published baselines have had their say?
     needed = ("co_table", "ln_kf", "log_depth", "aco", "log_aco", "length",
-              "lro", "aco_own", "log_depth_all", "log_slow_half", "slow_half_frac")
+              "lro", "aco_own", "log_depth_all", "log_slow_half", "slow_half_frac",
+              "price", "price_mean", "price_spread")
     usable = [r for r in two_state
               if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
     if len(usable) >= 10:
@@ -163,7 +167,17 @@ def main() -> int:
                 ("slow_half_frac", ["lro", "log_depth"]),
                 ("co_table", ["log_depth"]),
                 ("log_aco", ["log_depth"]),
-                ("length", ["log_depth"])]:
+                ("length", ["log_depth"]),
+                ("price_mean", ["length"]),
+                ("price_mean", ["co_table"]),
+                ("price_mean", ["lro"]),
+                ("price_mean", ["log_depth"]),
+                ("price_mean", ["co_table", "lro", "aco_own", "length"]),
+                ("price_mean", ["co_table", "lro", "aco_own", "length", "log_depth"]),
+                ("price", ["length"]),
+                ("price_spread", ["length", "price_mean"]),
+                ("log_depth", ["price_mean"]),
+                ("lro", ["price_mean"])]:
             pearson, spearman = partial(target, controls)
             print(f"  {target:<12} controlling for {', '.join(controls):<34}"
                   f" {pearson:>7.3f} {spearman:>8.3f}")
@@ -186,7 +200,18 @@ def main() -> int:
                              "log_slow_half"]),
                            ("every rival + log depth",
                             ["co_table", "lro", "aco_own", "length", "log_depth"]),
-                           ("log aco + log depth", ["log_aco", "log_depth"])]:
+                           ("log aco + log depth", ["log_aco", "log_depth"]),
+                           ("collapse price per mode", ["price_mean"]),
+                           ("collapse price, total", ["price"]),
+                           ("length + price per mode", ["length", "price_mean"]),
+                           ("length + price per mode + spread",
+                            ["length", "price_mean", "price_spread"]),
+                           ("price per mode + log depth", ["price_mean", "log_depth"]),
+                           ("every rival + price per mode",
+                            ["co_table", "lro", "aco_own", "length", "price_mean"]),
+                           ("every rival + log depth + price per mode",
+                            ["co_table", "lro", "aco_own", "length", "log_depth",
+                             "price_mean"])]:
             design = np.column_stack([np.ones(len(usable))]
                                      + [np.array([r[k] for r in usable]) for k in keys])
             fit = design @ np.linalg.lstsq(design, y, rcond=None)[0]
