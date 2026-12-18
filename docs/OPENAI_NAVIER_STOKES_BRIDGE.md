@@ -38,6 +38,7 @@ OpenAI only states that the speed of the flow is unbounded (`SpeedUnboundedAtOne
 
 - **Premise P** fixes the clock: `w(t) = κ (L sup_x ‖uν(t, x)‖ / ν)³ + w₀`, with `κ, L, w₀ > 0` free. This is the programme's physical input, not a theorem.
 - The emergent-time equation is the pointwise time reparametrisation of the classical equation. Spatial operators act on `v(τ, ·) = uν(σ τ, ·)`, so they are unchanged.
+- The flow enters every statement through an existential `∃ u p f`, because OpenAI's `selected_witness` is a theorem and its witness has no name. In each proof the witness is the term that `selected_compact_candidate` extracts. The statements also pin it down: it satisfies `R3CompactCandidate.Properties`, and its force is the one for which statement (C) has no global solution.
 - Nothing else is assumed. The Leray hypothesis in `Flow.openai_flow_emergent_leray` is superseded by `Unconditional`.
 
 The theorem does not contradict OpenAI's result. Their flow still blows up at the coordinate time `1/ν`, and statement (C) still holds. What changes is the time parameter: with time counted by Premise P registrations, the same history is defined for every `τ ∈ [0, ∞)`.
