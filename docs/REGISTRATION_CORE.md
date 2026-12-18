@@ -42,6 +42,7 @@ A history is parametrised by a preordered set `P`. The parameter is a label: eve
 | Horizon | `Horizon.insideCount`, `outsideRecord`, `horizon_two_clocks` (`RegistrationCoreHorizon`): the infalling clock's own count is unending; the distant record of its ticks agrees with it before the crossing and then stops; they share no clock. Same conclusion as `fluid_two_clocks` | Proved, with the horizon entered as the definition of the record |
 | Fluid, outside count | `Fluid.dissipationCount`, `dissipationCount_ends`, `fluid_outside_two_clocks` (`RegistrationCoreFluid`): energy handed to the bath in fixed quanta along Galerkin Navier–Stokes. It is a count only because viscosity gives the exchange a sign; it ends, and shares no clock with any unending count | Proved (Galerkin truncation) |
 | Registered clock | `workCount`, `ownTimeCount`, `work_le_rate_ownTime` (from `Metatime`) | Proved |
+| Oscillator logic | `OscillatorLogic.reversible_gates_count_zero`, `layer_tick_iff`, `reversible_free_threshold_ticks` ([OSCILLATOR_LOGIC.md](OSCILLATOR_LOGIC.md)): bits are phases 0 and π against a reference mode; NOT and XOR are phase shifts and keep a cut's count at zero; every gate of two or more bits (AND, OR, majority as thresholds on summed phasors) merges inputs, so on one reversible whole its layer's count is unending and shares no clock with a reversible layer | Proved |
 
 ## Still to refit
 
