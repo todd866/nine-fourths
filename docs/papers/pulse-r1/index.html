@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, where each has passed the full build and axiom audit. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the reduction of the field equation to a bounded mismatch of whole counts (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2295,9 +2295,29 @@ presented: a job’s histories at one step, a horizon’s arrivals in
 sequence. The models are built that way and nothing derives it; if a
 job’s histories were presented in sequence, the same cut would keep them
 apart at no cost, and the nine-fourths record would need a reason other
-than the clock. <strong>[Assumed]</strong> Still not shown: that a
-horizon’s arrivals are the matter’s lost registrations in every null
-direction, and that the horizon gains one registrar for each.
+than the clock. <strong>[Assumed]</strong> What was left has been
+narrowed to one statement. Take the arrivals in a null direction to be
+the whole ticks of the matter’s lost count, in their order. Suppose the
+horizon gains a registrar exactly when it fills a blank cell with an
+arrival, so that in every null direction the registrars gained and the
+cells filled agree to within one. <strong>[Assumed]</strong> Then the
+balance of step 9 holds exactly, not approximately: both counts grow as
+the square of the direction’s normalisation, and a quantity that grows
+in that way and stays bounded is zero. Einstein’s equation with the
+coupling unchanged follows, with a record that merges nothing and
+exports no heat. Stated as an equivalence: the field equation holds if
+and only if, at every point and along every light ray, the registrars
+the horizon gains and the registrations that cross it differ by a
+bounded number. Spare cells break it only if their number grows without
+bound along a ray, and the same is true of arrivals that a full record
+drops. <strong>[Proved, in review]</strong> This is not a derivation of
+the field equation. Given the heat law, the assumed statement is
+equivalent to the balance, so it carries the content. What is new is its
+form: whole counts that agree to within a bounded number, which the
+earlier obstructions to whole counts on every null direction do not
+exclude. Not shown: the assumed statement from a model of the horizon’s
+registrars, and the density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 <strong>[Open]</strong> Not shown: that a horizon’s record follows the
 merging law in every null direction, which is the assumed step; which
 way of writing holds; the value of that number; and where the record’s
@@ -2310,19 +2330,20 @@ registrations: those a finite record cannot hold apart, and those the
 outside can no longer make.</p></li>
 </ol>
 <h4 data-number="11.1.0.1" id="what-is-missing."><span class="header-section-number">11.1.0.1</span> What is missing.</h4>
-<p>First, the physical statements: that the horizon’s record is full and
-merges nothing, or equivalently the balance of step 9. Given them,
-Einstein’s equation is a theorem; nothing on the matter side supplies
-them, and they are not derived from the premises of this paper. A
-referee can fairly say that the balance restates the null part of
-Einstein’s equation in the vocabulary of registration. What the present
-account adds is that both sides of the equation are counts of the same
-kind of event, that the heat law which prices them is the one proved for
-a finite cut in step 5, and that a failure of the balance has a definite
-price in heat. Second, the limits of the consistency models in step 11:
-they are built for one metric, the quantities at each point are chosen,
-and a real-valued number of crossings has no stated meaning as a count.
-Third, the density
+<p>First, one physical statement: that a horizon gains a registrar for
+each registration that crosses it, to within a bounded number along
+every light ray (the end of step 12), which is the balance of step 9 in
+the form of whole counts. Given it, Einstein’s equation is a theorem;
+nothing on the matter side supplies it, and it is not derived from the
+premises of this paper. A referee can fairly say that the balance
+restates the null part of Einstein’s equation in the vocabulary of
+registration. What the present account adds is that both sides of the
+equation are counts of the same kind of event, that the heat law which
+prices them is the one proved for a finite cut in step 5, and that a
+failure of the balance has a definite price in heat. Second, the limits
+of the consistency models in step 11: they are built for one metric, the
+quantities at each point are chosen, and a real-valued number of
+crossings has no stated meaning as a count. Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
@@ -2332,7 +2353,10 @@ could be derived, so Newton’s constant is an input. Fourth, the quantum
 cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>The two statements left open at the end of step 12.</p>
+<p>The light-ray derivation of step 11 for metrics beyond the one
+treated; and whether the statement assumed at the end of step 12 follows
+from a model in which the horizon’s registrars are the cells of its
+record.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
