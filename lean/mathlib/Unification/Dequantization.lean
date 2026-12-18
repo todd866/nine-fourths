@@ -25,14 +25,10 @@ import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.OrderClosed
 
 /-!
-# Maslov Dequantisation, Zero-Sum-Freeness, and the No-Cancellation `9/4` Exponent
+# Real log-sum-exp limits and conditional packing bounds
 
-This module formalises the algebraic transition from finite-temperature Boltzmann weights
-(and complex quantum amplitudes) to the max-plus tropical semiring via Maslov dequantisation,
-and separates zero-sum-free carriers (where cancellation is impossible and Stout's no-cancellation
-3-space `9/4` / `3/4` matrix-multiplication geometry applies) from ring carriers (where additive
-inverses enable Strassen-type subtraction schemes and 3-space time drops to Gentleman's `n^(2/3)`
-communication bound).
+For nonempty inner dimension, real log-sum-exp matrix products converge entrywise to
+max-plus products as `T → 0+`.
 
 ## Contents
 
@@ -42,38 +38,30 @@ communication bound).
    `lse T a → max_i a_i` as `T → 0+` (`nhdsWithin 0 (Set.Ioi 0)`).
    In matrix form, `(lseMatMul T A B) i j = lse T (fun k ↦ A i k + B k j)` converges entrywise
    to the max-plus (tropical) matrix product `maxPlusMatMul`, uniformly with error `≤ T * log n`.
-2. **Exponential conjugacy & Maslov dequantisation (`expDivMat`, `lseAdd`, `BoltzmannSemiring`)**:
-   Proves `expDivMat T (lseMatMul T A B) = expDivMat T A * expDivMat T B`: at `T > 0`, log-sum-exp
-   matrix multiplication is conjugate to ordinary matrix multiplication on positive Boltzmann
-   weights, and `T → 0+` is Maslov dequantisation. Proves `(ℝ, lseAdd T, +)` satisfies
-   associativity, commutativity, and distributivity via the bijection `x ↦ exp(x / T)` onto
-   `(ℝ_{>0}, +, *)`, and extends this on `WithBot ℝ` to a commutative semiring isomorphism
-   `boltzmannRingEquiv : ℝ≥0 ≃+* BoltzmannSemiring T hT`.
-3. **No cancellation (`ZeroSumFree`), Strassen obstruction, and Stout's `9/4` layout**:
-   Defines `ZeroSumFree M` (`a + b = 0 → a = 0 ∧ b = 0`) and proves:
-   - `ℝ≥0`, `MaxTropical (WithBot R)` (which is also idempotent: `a + a = a`), and
-     `BoltzmannSemiring T hT` are `ZeroSumFree`;
-   - `ℂ`, `ℝ`, and every nontrivial ring are **not** `ZeroSumFree`.
-   Ports Strassen's 7-multiplication `2 × 2` matrix identity (`strassenMul_eq_mul`) for any
-   `[CommRing R]` and proves that additive inverses — and hence Strassen's subtraction formulas —
-   are unavailable in any nontrivial `ZeroSumFree` semiring (explicitly, in `MaxTropical (WithBot ℝ)`,
-   there is no `x` with `1 + x = 0`).
-   Derives Stout's no-cancellation 3-space packing law (`n^3 ≤ T * V * b` with light-cone bound
-   `V ≤ c * T^3` forces `T = Ω(n^(3/4))` and at optimal time `V = Ω(n^(9/4))`, with exact optimum
-   `T = n^(3/4)`, `V = n^(9/4)`), generalizes to `d` space dimensions (`3/(d+1)` and `3d/(d+1)`),
-   and contrasts with Gentleman's communication bound `T = Ω(n^(2/3))` for ring carriers.
-   *(Composes directly with `Unification.MeshBridge`.)*
-4. **Phases restore cancellation (`phaseWeight`, `phase_cancellation_exhibit`)**:
-   With complex path weights `exp(i S / ħ)`, two paths of equal modulus `‖·‖ = 1` and opposite
-   phase (`S` and `S + π ħ`) sum to `0`, directly witnessing `¬ ZeroSumFree ℂ`.
-   Both the classical stationary-phase limit `ħ → 0` and the zero-temperature limit `T → 0+`
-   eliminate destructive phase cancellation and land in the zero-sum-free tropical semiring.
-5. **Countermodels**:
-   - Fixed `T > 0` strictly exceeds `max` whenever two entries tie:
-     `lse T ![a, a] = a + T * log 2 > a` (and `a + T * log n` for `n ≥ 2` equal entries, and
-     likewise for `lseMatMul`).
-   - A ring carrier (`ℂ`, `ℝ`) admits Strassen's 7-multiplication `2 × 2` scheme (`7 < 8`),
-     which relies on additive inverses (`-1`).
+2. **Exponential conjugacy.** For inner dimension `n ≥ 1` and `T > 0`,
+   `expDivMat T (lseMatMul T A B) = expDivMat T A * expDivMat T B`.
+   The entrywise exponential thus converts log-sum-exp multiplication into ordinary
+   multiplication of positive matrices. For `T > 0`, `(ℝ, lseAdd T, +)` satisfies
+   associativity, commutativity and distributivity via the bijection `x ↦ exp(x / T)`.
+   Adjoining `⊥` gives the semiring isomorphism `ℝ≥0 ≃+* BoltzmannSemiring T hT`.
+3. **Zero-sum-freeness.** In `ℝ≥0`, `MaxTropical (WithBot ℝ)` and `BoltzmannSemiring T hT`,
+   `a + b = 0` forces both summands to vanish. These carriers have no nonzero additive
+   inverses. Every nontrivial ring fails this test. The formula `strassenMul` uses
+   subtraction and gives ordinary `2 × 2` multiplication over any commutative ring.
+4. **Conditional packing bounds.** Here `T` denotes time. Assume positive `n, T, b, c, k`
+   and nonnegative volume `V`. The cubic work requirement
+   `n³ ≤ T V b` and the light-cone bound `V ≤ c T³` imply `T ≥ (c b)^(−1/4) n^(3/4)`.
+   Given the work bound and `T ≤ k n^(3/4)`, one has `V ≥ (k b)⁻¹ n^(9/4)`.
+   All three inequalities are independent computational assumptions in
+   `dequantised_layout_bounds`. Zero-sum-freeness supplies none of them.
+   The powers `T = n^(3/4)` and `V = n^(9/4)` saturate the normalized real packing
+   equations. A separate communication assumption `n² ≤ c T³` gives a time lower
+   bound of `c^(−1/3) n^(2/3)`. The comparison of powers constructs no mesh or algorithm.
+5. **Complex phases.** For `ħ ≠ 0`, the unit-modulus weights for actions `S` and `S + π ħ`
+   sum to zero. The only tropical limit here concerns real positive temperatures.
+6. **Countermodels.** At fixed `T > 0` the strict gaps are proved for a tied pair,
+   constant vectors of length `n ≥ 2` and constant `2 × 2` matrix factors. For complex
+   matrices the countermodel checks `strassenMul A B = A * B` and separately `7 < 8`.
 
 ## Physics Identifications (CONJECTURE)
 
@@ -81,10 +69,8 @@ communication bound).
   later subtraction.* Accordingly, the 4D record computes over a zero-sum-free semiring, whereas
   the reversible unregistered whole carries complex phases (interference = cancellation) and
   computes over a ring.
-- **CONJECTURE**: *`9/4` is the exponent of dequantised computation in 3+1 dimensions* (optimal
-  spatial volume `V = n^(9/4)` and time `T = n^(3/4)` for cubic no-cancellation matrix
-  multiplication under a 3D causal light cone, matching Kolmogorov's `Re^(9/4)` cells and
-  `Re^(3/4)` crossing ticks; algebraic ring `ω` bounds remain a separate ring-level question).
+- **CONJECTURE**. A physical model of dequantised computation might satisfy the cubic
+  work and light-cone hypotheses and attain the normalized packing powers.
 
 ## Prior Art
 
@@ -341,7 +327,7 @@ theorem add_lseAdd_right {T : ℝ} (hT : 0 < T) (x y z : ℝ) :
     lseAdd T x y + z = lseAdd T (x + z) (y + z) := by
   rw [add_comm, add_lseAdd_left hT, add_comm z x, add_comm z y]
 
-/-! ### Complete positive Boltzmann semiring on `WithBot ℝ` (isomorphic to `ℝ≥0`)
+/-! ### Commutative semiring on `WithBot ℝ` (isomorphic to `ℝ≥0`)
 
 Adapted from `PaperLib.Tropical.MaslovSemiring` (`MaslovDequantization.lean`), parametrized by
 temperature `T > 0` (exponential base `e^(1/T)`) instead of base `h > 1`. -/
@@ -518,12 +504,13 @@ def boltzmannRingEquiv (T : ℝ) (hT : 0 < T) : ℝ≥0 ≃+* BoltzmannSemiring 
 
 end Conjugacy
 
-/-! ## Section 3: Zero-Sum-Freeness, No Cancellation, Strassen Obstruction, and Stout's `9/4` -/
+/-! ## Section 3. Zero-sum-freeness, subtraction and packing bounds -/
 
 section NoCancellation
 
-/-- An additive monoid `M` is *zero-sum-free* (no additive cancellation) if `a + b = 0` implies
-both `a = 0` and `b = 0`.
+/-- An additive monoid `M` is *zero-sum-free* if `a + b = 0` forces `a = b = 0`.
+This excludes nonzero additive inverses. Ordinary additive cancellation
+(`a + b = a + c → b = c`) can still hold, as in `ℝ≥0`.
 
 **CONJECTURE (physics reading)**: Registered records are zero-sum-free: a crossing cannot be
 un-written by a later subtraction. -/
@@ -646,7 +633,7 @@ theorem maxPlusMatMul_eq_maxTropical_mul {m n p : ℕ} (hn : 1 ≤ n)
   apply MaxTropical.untrop_injective
   simp [WithBot.coe_add]
 
-/-! ### Ported Strassen `2 × 2` Identity and Unavailability in Zero-Sum-Free Carriers -/
+/-! ### A `2 × 2` ring identity and its use of subtraction -/
 
 /-- Strassen's 7-product algorithm for multiplying two `2 × 2` matrices over a commutative ring `R`.
 Ported from `PaperLib.Matrix.strassenMul`
@@ -676,10 +663,9 @@ theorem strassenMul_eq_mul {R : Type*} [CommRing R] (A B : Matrix (Fin 2) (Fin 2
   fin_cases i <;> fin_cases j <;>
     simp [strassenMul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
-/-- No nontrivial zero-sum-free semiring admits an additive-inverse operation `neg : S → S` with
-`∀ a, a + neg a = 0`. Consequently, subtraction-based bilinear schemes such as Strassen's
-`strassenMul` (which require `B 0 1 - B 1 1`, `B 1 0 - B 0 0`, `A 1 0 - A 0 0`, `A 0 1 - A 1 1`,
-and `-f5`, `-f2`) cannot be defined over any nontrivial zero-sum-free carrier. -/
+/-- No nontrivial zero-sum-free semiring admits an operation `neg : S → S` satisfying
+`∀ a, a + neg a = 0`. This prevents interpreting the subtractions in `strassenMul`
+as addition of inverses in such a semiring. -/
 theorem no_add_inverse_op_of_zeroSumFree {S : Type*} [Semiring S] [Nontrivial S]
     (hZ : ZeroSumFree S) :
     ¬ ∃ neg : S → S, ∀ a : S, a + neg a = 0 := by
@@ -693,49 +679,46 @@ theorem maxTropical_no_add_inverse_op :
   rintro ⟨neg, hneg⟩
   exact maxTropical_no_neg_one ⟨neg 1, hneg 1⟩
 
-/-! ### Stout's No-Cancellation Model and the `9/4` vs Gentleman `2/3` Packing Laws -/
+/-! ### Conditional work and communication bounds -/
 
-/-- A carrier inside Stout's polymorphic no-cancellation matrix-multiplication model
-(Q. F. Stout, arXiv:2412.14441, `AlgebraicMesh3D`): any carrier equipped with an associative
-addition `opAdd` and an arbitrary multiplication `opMul`, with no subtraction. -/
+/-- The operation signature consists of associative addition and arbitrary multiplication.
+Even a ring supplies such operations. The structure imposes no restriction on additive
+inverses, algorithms or the amount of work performed. -/
 structure StoutNoCancellationCarrier (α : Type*) where
   /-- Associative addition operation. -/
   opAdd : α → α → α
   /-- Arbitrary multiplication operation. -/
   opMul : α → α → α
-  /-- Associativity of `opAdd` (the only algebraic law used by Stout's Theorem 1). -/
+  /-- The only required law is associativity of `opAdd`. -/
   opAdd_assoc : ∀ a b c : α, opAdd (opAdd a b) c = opAdd a (opAdd b c)
 
-/-- The tropical limit carrier `MaxTropical (WithBot ℝ)` lies in Stout's no-cancellation model. -/
+/-- The tropical operations supply the required signature. -/
 def maxTropicalStoutCarrier : StoutNoCancellationCarrier (MaxTropical (WithBot ℝ)) where
   opAdd := (· + ·)
   opMul := (· * ·)
   opAdd_assoc := add_assoc
 
-/-- The real max-plus algebra `(ℝ, max, +)` lies in Stout's no-cancellation model. -/
+/-- On real numbers take `max` as addition and `+` as multiplication. -/
 def realMaxPlusStoutCarrier : StoutNoCancellationCarrier ℝ where
   opAdd := max
   opMul := (· + ·)
   opAdd_assoc := max_assoc
 
-/-- The finite-temperature Boltzmann semiring `BoltzmannSemiring T hT` lies in Stout's
-no-cancellation model. -/
+/-- The operations of `BoltzmannSemiring T hT` supply the required signature. -/
 def boltzmannStoutCarrier (T : ℝ) (hT : 0 < T) :
     StoutNoCancellationCarrier (BoltzmannSemiring T hT) where
   opAdd := (· + ·)
   opMul := (· * ·)
   opAdd_assoc := add_assoc
 
-/-- `(ℝ≥0, +, *)` lies in Stout's no-cancellation model. -/
+/-- The usual operations on `ℝ≥0` supply the required signature. -/
 def nnrealStoutCarrier : StoutNoCancellationCarrier ℝ≥0 where
   opAdd := (· + ·)
   opMul := (· * ·)
   opAdd_assoc := add_assoc
 
-/-- Stout's 3-space light-cone time lower bound (cf. Stout arXiv:2412.14441, Theorem 1 /
-`generalMatMul_linear_speedup_lower_bound_3D` & `generalMatMul_universal_lower_bound_3D`):
-from cubic no-cancellation work `n^3 ≤ T * V * b` and 3D light-cone volume `V ≤ c * T^3`,
-time satisfies `T ≥ (c * b)^(-1/4) * n^(3/4)`. -/
+/-- Assuming cubic work `n³ ≤ T V b` and a 3D light-cone bound `V ≤ c T³`,
+the time satisfies `T ≥ (c b)^(−1/4) n^(3/4)`. -/
 theorem stout_time_lower_bound_three_fourths
     {n T V b c : ℝ} (hn : 0 < n) (hT : 0 < T) (hb : 0 < b) (hc : 0 < c)
     (hWork : n ^ (3 : ℝ) ≤ T * V * b) (hCone : V ≤ c * T ^ (3 : ℝ)) :
@@ -763,12 +746,8 @@ theorem stout_time_lower_bound_three_fourths
     norm_num
   linarith
 
-/-- Stout's 3-space volume lower bound at optimal time:
-from `n^3 ≤ T * V * b` and optimal wall-clock time `T ≤ k * n^(3/4)`, spatial volume satisfies
-`V ≥ (k * b)⁻¹ * n^(9/4)`.
-
-**CONJECTURE (physics reading)**: `9/4` is the exponent of dequantised computation in 3+1
-dimensions. -/
+/-- Assuming `n³ ≤ T V b` and a time cap `T ≤ k n^(3/4)`, the volume satisfies
+`V ≥ (k b)⁻¹ n^(9/4)`. -/
 theorem stout_volume_lower_bound_nine_fourths
     {n T V b k : ℝ} (hn : 0 < n) (hV : 0 ≤ V) (hb : 0 < b) (hk : 0 < k)
     (hWork : n ^ (3 : ℝ) ≤ T * V * b) (hTime : T ≤ k * n ^ (3 / 4 : ℝ)) :
@@ -791,9 +770,9 @@ theorem stout_volume_lower_bound_nine_fourths
       mul_le_mul_of_nonneg_left hcancel (inv_nonneg.mpr hkb.le)
     _ = V := by field_simp [hkb.ne']
 
-/-- Exact 3-space light-cone optimum: `T = n^(3/4)` and `V = n^(9/4)` saturate both `V * T = n^3`
-and `V = T^3`. -/
-theorem stout_light_cone_optimum {n : ℝ} (hn : 0 < n) :
+/-- For positive real `n` the powers `T = n^(3/4)` and `V = n^(9/4)` saturate
+the normalized packing equations `V T = n³` and `V = T³`. -/
+theorem normalized_light_cone_packing_equalities {n : ℝ} (hn : 0 < n) :
     let T := n ^ (3 / 4 : ℝ)
     let V := n ^ (9 / 4 : ℝ)
     V * T = n ^ (3 : ℝ) ∧ V = T ^ (3 : ℝ) := by
@@ -801,6 +780,9 @@ theorem stout_light_cone_optimum {n : ℝ} (hn : 0 < n) :
   constructor
   · rw [← Real.rpow_add hn]; norm_num
   · rw [← Real.rpow_mul hn.le]; norm_num
+
+@[deprecated normalized_light_cone_packing_equalities (since := "2026-12-12")]
+alias stout_light_cone_optimum := normalized_light_cone_packing_equalities
 
 /-- General `d`-dimensional light-cone packing for cubic no-cancellation work (`d > 0`):
 `n^3 ≤ T * V * b` and `V ≤ c * T^d` force `T ≥ (c * b)^(-1/(d+1)) * n^(3/(d+1))`, and any
@@ -854,10 +836,8 @@ theorem stout_general_dim_packing
         mul_le_mul_of_nonneg_left hcancel (inv_nonneg.mpr hkb.le)
       _ = V := by field_simp [hkb.ne']
 
-/-- Gentleman's 3-space communication lower bound (Gentleman 1978; Stout arXiv:2412.14441
-`gentleman_lower_bound_3D`): for any carrier (including rings with fast subtraction schemes),
-packing `n^2` single-copy inputs into a 3D light-cone ball `V ≤ c * T^3` forces
-`T ≥ c^(-1/3) * n^(2/3)`. -/
+/-- The communication assumption `n² ≤ c T³` gives the lower bound
+`T ≥ c^(−1/3) n^(2/3)`. Attainment is a separate question. -/
 theorem gentleman_communication_lower_bound
     {n T c : ℝ} (hn : 0 < n) (hT : 0 < T) (hc : 0 < c)
     (hComm : n ^ (2 : ℝ) ≤ c * T ^ (3 : ℝ)) :
@@ -873,8 +853,8 @@ theorem gentleman_communication_lower_bound
     norm_num
   linarith
 
-/-- Strict separation between Gentleman's ring communication exponent (`2/3` time, `2` volume)
-and Stout's no-cancellation exponent (`3/4` time, `9/4` volume) for every `n > 1`. -/
+/-- For `n > 1` compare the powers of `n` in the communication and cubic-work bounds.
+This comparison is independent of any implementation. -/
 theorem gentleman_strictly_below_stout {n : ℝ} (hn : 1 < n) :
     (2 : ℝ) / 3 < 3 / 4 ∧
       n ^ (2 / 3 : ℝ) < n ^ (3 / 4 : ℝ) ∧
@@ -883,10 +863,10 @@ theorem gentleman_strictly_below_stout {n : ℝ} (hn : 1 < n) :
   · exact Real.rpow_lt_rpow_of_exponent_lt hn (by norm_num)
   · exact Real.rpow_lt_rpow_of_exponent_lt hn (by norm_num)
 
-/-- Dequantised layout theorem: the `T → 0+` limit carrier `MaxTropical (WithBot ℝ)` is
-zero-sum-free, idempotent, lacks additive inverses, and lies in Stout's no-cancellation model,
-so every 3D light-cone-limited no-cancellation layout obeys `T ≥ (c * b)^(-1/4) * n^(3/4)` and
-(at optimal time `T ≤ k * n^(3/4)`) `V ≥ (k * b)⁻¹ * n^(9/4)`. -/
+/-- The tropical carrier is zero-sum-free and additively idempotent, and `1` has no
+additive inverse. Separately, the time lower bound follows from `hWork` and `hCone`,
+and the volume lower bound follows from `hWork` and `hTime`. These three packing
+assumptions are supplied independently of the algebraic properties. -/
 theorem dequantised_layout_bounds
     {n T V b c k : ℝ} (hn : 0 < n) (hT : 0 < T) (hV : 0 ≤ V)
     (hb : 0 < b) (hc : 0 < c) (hk : 0 < k)
@@ -905,15 +885,11 @@ theorem dequantised_layout_bounds
 
 end NoCancellation
 
-/-! ## Section 4: Phases Restore Cancellation (`ℂ` as the Quantum Carrier)
+/-! ## Section 4. Complex phase cancellation
 
-In the reversible unregistered whole, path weights carry complex phases `exp(i S / ħ)` rather
-than positive real Boltzmann weights `exp(a / T)`. Two paths of identical modulus and opposite
-phase cancel identically to `0`, making `ℂ` a ring (not zero-sum-free).
-
-Both classical limits — the stationary-phase limit `ħ → 0` (where oscillating phases cancel away
-from stationary action) and the zero-temperature limit `T → 0+` (`tendsto_lse_finMax`) — remove
-destructive cancellation and land in the zero-sum-free tropical semiring. -/
+For `ħ ≠ 0`, shifting the action by `π ħ` produces a pair of nonzero weights with sum
+zero. This finite identity proves failure of `ZeroSumFree ℂ`. No stationary-phase
+limit as `ħ → 0` is established here. -/
 
 section QuantumPhases
 
@@ -932,7 +908,7 @@ theorem phaseWeight_ne_zero (S hbar : ℝ) : phaseWeight S hbar ≠ 0 := by
   rw [h, norm_zero] at h1
   norm_num at h1
 
-/-- Shifting the action by `π * ħ` flips the sign of the path weight:
+/-- For `ħ ≠ 0`, shifting the action by `π ħ` flips the sign of the path weight,
 `exp(i (S + π ħ) / ħ) = -exp(i S / ħ)`. -/
 theorem phaseWeight_opposite_phase (S : ℝ) {hbar : ℝ} (hhbar : hbar ≠ 0) :
     phaseWeight (S + Real.pi * hbar) hbar = -phaseWeight S hbar := by
@@ -1044,11 +1020,10 @@ theorem countermodel_fixed_temp_matmul_strict_gap (a b : ℝ) {T : ℝ} (hT : 0 
   rw [hfun]
   exact countermodel_fixed_temp_strict_gap_pair (a + b) hT
 
-/-- Countermodel 2 (ring carrier admits Strassen's 7-multiplication `2 × 2` scheme using
-subtraction, whereas zero-sum-free carriers exclude additive inverses):
-for `ℂ`, `strassenMul A B = A * B` with `7 < 8` multiplications and `¬ ZeroSumFree ℂ`,
-contrasting with `ZeroSumFree (MaxTropical (WithBot ℝ))` and `maxTropical_no_neg_one`. -/
-theorem countermodel_ring_strassen_seven_muls (A B : Matrix (Fin 2) (Fin 2) ℂ) :
+/-- Over `ℂ` the ring formula gives the matrix product. Its seven products are visible
+as `f1` through `f7` in `strassenMul`. The independent arithmetic check `7 < 8` does
+not count operations. The other conjuncts compare additive inverses in `ℂ` and max-plus. -/
+theorem countermodel_ring_identity_and_zeroSumFree (A B : Matrix (Fin 2) (Fin 2) ℂ) :
     strassenMul A B = A * B ∧
       (7 : ℕ) < 8 ∧
       ¬ ZeroSumFree ℂ ∧
@@ -1056,6 +1031,9 @@ theorem countermodel_ring_strassen_seven_muls (A B : Matrix (Fin 2) (Fin 2) ℂ)
       ¬ ∃ x : MaxTropical (WithBot ℝ), (1 : MaxTropical (WithBot ℝ)) + x = 0 :=
   ⟨strassenMul_eq_mul A B, by norm_num, not_zeroSumFree_complex,
     zeroSumFree_maxTropical, maxTropical_no_neg_one⟩
+
+@[deprecated countermodel_ring_identity_and_zeroSumFree (since := "2026-12-12")]
+alias countermodel_ring_strassen_seven_muls := countermodel_ring_identity_and_zeroSumFree
 
 end Countermodels
 
@@ -1112,7 +1090,7 @@ end Unification.Dequantization
 #print axioms Unification.Dequantization.maxTropical_no_add_inverse_op
 #print axioms Unification.Dequantization.stout_time_lower_bound_three_fourths
 #print axioms Unification.Dequantization.stout_volume_lower_bound_nine_fourths
-#print axioms Unification.Dequantization.stout_light_cone_optimum
+#print axioms Unification.Dequantization.normalized_light_cone_packing_equalities
 #print axioms Unification.Dequantization.stout_general_dim_packing
 #print axioms Unification.Dequantization.gentleman_communication_lower_bound
 #print axioms Unification.Dequantization.gentleman_strictly_below_stout
@@ -1126,4 +1104,4 @@ end Unification.Dequantization
 #print axioms Unification.Dequantization.countermodel_fixed_temp_strict_gap_pair
 #print axioms Unification.Dequantization.countermodel_fixed_temp_strict_gap_const
 #print axioms Unification.Dequantization.countermodel_fixed_temp_matmul_strict_gap
-#print axioms Unification.Dequantization.countermodel_ring_strassen_seven_muls
+#print axioms Unification.Dequantization.countermodel_ring_identity_and_zeroSumFree

@@ -4,24 +4,20 @@ import Unification.ForcedRecurrence
 /-!
 # The cost of a global clock
 
-A global clock forces every oscillator onto one shared phase. That is the largest lock set
-there is: lock rank `n - 1`, orbit dimension `1`. The volume law makes the holding cost grow with
-the codimension. So a clocked system pays the most and keeps the least dimension.
+For `n ≥ 1`, equal nonzero frequencies give rational frequency rank `1` and lock rank `n - 1`,
+maximal among nonzero vectors. The zero vector has lock rank `n`.
 
-A system that holds only `r` locks pays for `r` and keeps `n - r` dimensions. Among many weakly
-locked oscillators, coherence is kept without a shared phase reference.
+**MODEL**. Global synchrony here means a common nonzero frequency. Initial phases may differ.
+Reading frequency rank as the dimension of the orbit closure would give dimension `1` in
+this case. Coherence among weakly locked oscillators is also an interpretation.
 
-The theorems count locks, dimensions and cost for `n` clocks with frequencies `ω : ι → ℝ`. The
-frequency rank and the lock span are those of `Unification.NestedTorus`. The frequency rank
-counts the directions the motion keeps. The dimension `r` of the lock span counts the independent
-integer combinations of clocks whose phases stay in a fixed relation. The cost is the codimension
-log-volume law of `Unification.ForcedRecurrence`: contracting `r` transverse directions by a
-fixed factor `0 < c < 1` loses the log-volume `r * log (1 / c)` in one step.
+The frequency rank and lock span are those of `Unification.NestedTorus`. The dimension `r` of
+the lock span counts independent integer relations among the frequencies. The frequency rank
+is `n - r`. Under the volume law of `Unification.ForcedRecurrence`, contracting `r` transverse
+directions by a fixed factor `0 < c < 1` loses log-volume `r * log (1 / c)` in one step.
 
-* Global synchrony has maximal lock rank. If every frequency is equal and nonzero and `n ≥ 1`,
-  the lock span has dimension `n - 1` and the frequency rank is `1`.
-* No lock set without a zero frequency exceeds it. If some frequency is nonzero, the frequency
-  rank is at least `1`, so the lock span has dimension at most `n - 1`.
+* A nonzero component gives frequency rank at least `1`, hence lock rank at most `n - 1`.
+  Every vector of frequency rank `1` attains that bound.
 * Fewer locks, more dimension, smaller cost. For two frequency vectors on the same `n` clocks,
   lock dimension `r₁ < r₂` holds exactly when the first keeps more dimensions
   (`n - r₁ > n - r₂`), and exactly when the per-step log-volume cost `r * log (1 / c)` is
@@ -49,7 +45,7 @@ locks it holds.
 rank-one vector ties it. The case `n = 0` is false in `ℕ`, where `0 - 1 = 0` while the frequency
 rank is `0`. If some frequency is nonzero, the frequency rank is positive and the lock span has dimension
 at most `n - 1`. The bound is sharp: the lock span is the whole space exactly when every
-frequency is zero. Every frequency vector keeps `n - r` directions, where `r` is its lock
+frequency is zero. Every frequency vector has frequency rank `n - r`, where `r` is its lock
 dimension.
 
 **THEOREM**. For two frequency vectors on the same `n` clocks, lock dimension `r₁ < r₂` holds
@@ -57,16 +53,15 @@ exactly when `n - r₁ > n - r₂`, and for a fixed `0 < c < 1` exactly when the
 `r * log (1 / c)` is strictly smaller. The cost equals the one-step log-volume loss
 `-log (c ^ r)` of `ForcedRecurrence`. It is positive exactly when a lock is held, zero when no
 lock is held, monotone in the lock dimension, and after `m` steps it is `-log (c ^ (r * m))`,
-which grows without bound exactly when `r > 0`. A synchronised vector has the least frequency
-rank, the largest lock dimension and the largest per-step cost among vectors with a nonzero
-frequency.
+which grows without bound when `r > 0`. For `n ≥ 1` clocks with a common nonzero frequency,
+the frequency rank is minimal and the lock dimension and per-step cost are maximal among
+vectors with a nonzero component.
 
 **THEOREM**. Enlarging the lock lattice enlarges the lock span and never raises the frequency
-rank. A larger lock span never raises it either. Adding a vector outside the old lock span raises
-the lock dimension by exactly one when the new span contains that vector. If the new lock span
-lies between the old one and the old one plus `ℚ ∙ q`, with `q` outside the old span and inside
-the new one, the lock dimension gains one and the frequency rank loses one. The two inclusions
-alone also hold when the span does not grow.
+rank. A larger lock span never raises it either. Suppose the old span is contained in the new
+span and the new span is contained in the join of the old span with `ℚ ∙ q`. If `q` belongs
+to the new span and lies outside the old one, the lock dimension gains one and the frequency
+rank loses one. The two inclusions alone allow the span to stay unchanged.
 An independent layer has lock dimension `0` and zero cost.
 
 The proofs use `Fintype.card_pos_iff`, `finrank_span_singleton`,
@@ -106,7 +101,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-! ### Global synchrony -/
 
-/-- **THEOREM**. One common nonzero frequency has rational rank `1`. -/
+/-- **THEOREM**. A nonempty family with one common nonzero frequency has rational rank `1`. -/
 theorem frequencyRank_const (hn : 1 ≤ Fintype.card ι) {c : ℝ} (hc : c ≠ 0) {ω : ι → ℝ}
     (hω : ∀ i, ω i = c) : frequencyRank ω = 1 := by
   have : Nonempty ι := Fintype.card_pos_iff.mp hn
@@ -114,8 +109,8 @@ theorem frequencyRank_const (hn : 1 ≤ Fintype.card ι) {c : ℝ} (hc : c ≠ 0
   rw [frequencyRank, hω', Set.range_const]
   exact finrank_span_singleton hc
 
-/-- **THEOREM**. Global synchrony has maximal lock rank. If all frequencies are equal and nonzero
-and `n ≥ 1`, the lock span has dimension `n - 1` and the frequency rank is `1`. -/
+/-- **THEOREM**. For `n ≥ 1` clocks with a common nonzero frequency, the lock span has
+dimension `n - 1` and the rational frequency rank is `1`. -/
 theorem global_synchrony_maximal_lock_rank {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (hc : c ≠ 0)
     {ω : Fin n → ℝ} (hω : ∀ i, ω i = c) :
     Module.finrank ℚ (lockSpan ω) = n - 1 ∧ frequencyRank ω = 1 := by
@@ -125,9 +120,9 @@ theorem global_synchrony_maximal_lock_rank {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (h
     frequencyRank_const (by rw [Fintype.card_fin]; exact hn) hc hω
   exact ⟨by omega, h1⟩
 
-/-- **THEOREM**. For `n ≥ 1`, a frequency vector has the maximal lock dimension `n - 1` exactly
-when its frequency rank is `1`. The hypothesis `1 ≤ n` is required: in `ℕ`, `0 - 1 = 0`, so the
-zero-clock case has lock dimension `n - 1` and frequency rank `0`. -/
+/-- **THEOREM**. For `n ≥ 1`, lock dimension `n - 1` is equivalent to frequency rank `1`.
+This dimension is maximal among vectors with a nonzero component. For `n = 0`, subtraction in
+`ℕ` gives `n - 1 = 0`, and both ranks are zero. -/
 theorem lockRank_maximal_iff_rank_one {n : ℕ} (hn : 1 ≤ n) {ω : Fin n → ℝ} :
     Module.finrank ℚ (lockSpan ω) = n - 1 ↔ frequencyRank ω = 1 := by
   have h := frequencyRank_add_lockRank ω
@@ -144,7 +139,7 @@ theorem lockRank_maximal_iff_rank_one {n : ℕ} (hn : 1 ≤ n) {ω : Fin n → �
       ((congrArg (fun k : ℕ => k - 1) h.symm).trans
           (Nat.add_sub_cancel_left 1 (Module.finrank ℚ (lockSpan ω)))).symm
 
-/-! ### No lock set without a zero frequency exceeds it -/
+/-! ### Lock rank with at least one nonzero frequency -/
 
 /-- **THEOREM**. A nonzero frequency gives a positive frequency rank. -/
 theorem frequencyRank_pos_of_ne_zero {ω : ι → ℝ} {i : ι} (h : ω i ≠ 0) : 0 < frequencyRank ω := by
@@ -154,8 +149,7 @@ theorem frequencyRank_pos_of_ne_zero {ω : ι → ℝ} {i : ι} (h : ω i ≠ 0)
   exact Module.finrank_pos_iff_exists_ne_zero.mpr
     ⟨⟨ω i, Submodule.subset_span ⟨i, rfl⟩⟩, fun hz => h (by simpa using congrArg Subtype.val hz)⟩
 
-/-- **THEOREM**. No lock set without a zero frequency exceeds global synchrony: the lock span
-has dimension at most `n - 1`. -/
+/-- **THEOREM**. If some frequency is nonzero, the lock span has dimension at most `n - 1`. -/
 theorem lockSpan_finrank_le_of_ne_zero {ω : ι → ℝ} {i : ι} (h : ω i ≠ 0) :
     Module.finrank ℚ (lockSpan ω) ≤ Fintype.card ι - 1 := by
   have hr := frequencyRank_add_lockRank ω
@@ -285,9 +279,9 @@ by
   · intro h
     exact fewer_locks_more_dimension.mpr h.1
 
-/-- **THEOREM**. A clocked system pays the most and keeps the least dimension. For `n ≥ 1`
-clocks a synchronised vector has the least frequency rank, the largest lock dimension and the
-largest per-step cost among frequency vectors with a nonzero frequency. -/
+/-- **THEOREM**. For `n ≥ 1` and fixed `0 < c < 1`, a common nonzero frequency minimises
+frequency rank and maximises lock dimension and per-step cost among vectors with at least
+one nonzero component. -/
 theorem global_clock_pays_most_keeps_least {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (hc0 : 0 < c)
     (hc1 : c < 1) {a : ℝ} (ha : a ≠ 0) {ω ψ : Fin n → ℝ} (hω : ∀ i, ω i = a) {j : Fin n}
     (hψ : ψ j ≠ 0) :

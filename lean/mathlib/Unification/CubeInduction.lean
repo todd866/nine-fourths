@@ -12,18 +12,21 @@ this library's conventions.
 A cube with one more coordinate is two copies of the smaller cube, one for each value of the
 new coordinate, so its functions are pairs. Relabelling the coordinates changes nothing.
 
-**THEOREM**. Stacking coordinates is a tensor product with the empty cube as unit. The empty
-cube is one point, so its real functions form a one-dimensional space and expectation and noise
-act trivially. Averaging on the larger cube is the average of the two section averages, and the
-noise operator is the noise operator on the average section plus `ρ` times the coordinate value
-times the noise operator on the difference section. Any statement about cubes that survives
-relabelling, holds for the empty cube and passes from a cube to the cube with one more
-coordinate holds for every finite cube (`cube_induction`).
+**THEOREM**. Adding a coordinate gives the Cartesian product of `Bool` with the smaller cube
+(`optCube`). On the cube with no coordinates, expectation evaluates a function at the unique
+point and the noise operator is the identity (`E_of_isEmpty`, `T_of_isEmpty`). Any statement
+about cubes that survives relabelling, holds for the empty cube and passes from a cube to the
+cube with one more coordinate holds for every finite cube (`cube_induction`).
 
-**THEOREM**. A concave function on `[-1, 1]` falls fastest at the ends of an interval: the sum
-of its values at `c ± w₂` is at most its sum at `c ± w₁` when `|w₁| ≤ w₂` and both pairs stay
-inside `[-1, 1]` (`two_point_le`), strictly so for a strictly concave function and
-`|w₁| < w₂` (`two_point_lt`).
+For the sections `h₊` and `h₋` at `true` and `false`, let `a = (h₊ + h₋)/2` be their half-sum
+and `b = (h₊ − h₋)/2` their half-difference. Expectation averages the two section averages
+(`E_option`). At new coordinate `c`, the noise operator gives `T_ρ a + ρ · sgn c · T_ρ b`
+(`T_option`).
+
+**THEOREM**. For a concave function on `[-1, 1]`, the symmetric sum of its values at `c ± w`
+is nonincreasing as the spread `|w|` increases. When `|w₁| ≤ w₂` and `c ± w₂` lie in the
+interval, the sum at `w₂` is at most the sum at `w₁` (`two_point_le`). For a strictly concave
+function and `|w₁| < w₂`, the sum strictly decreases (`two_point_lt`).
 
 ## REPORT
 
@@ -42,8 +45,8 @@ Not ported: the moment inequalities for `E` and the fourth and sixth moment boun
 them, the level bound, and the Rademacher moment combinatorics from the same source file, and
 the compression construction that uses the two-point inequality. Nothing is weakened.
 `cube_induction` is stated for predicates on finite index types in one universe, as in the
-source. The two-point inequalities are proved for every real function concave on the closed
-interval; the last two statements need no cube at all.
+source. On `[-1, 1]`, `two_point_le` assumes concavity and `two_point_lt` assumes strict
+concavity. Neither inequality requires a cube.
 -/
 
 namespace Unification.CubeInduction
@@ -93,7 +96,8 @@ lemma E_option (F : (Option α → Bool) → ℝ) :
   rw [sum_cube_option, Fintype.card_option, pow_succ]
   field_simp
 
-/-- `T_ρ h = T_ρ a + ρ x_new T_ρ b` with `a, b` the two sections of `h` in the new coordinate. -/
+/-- For the sections `h₊` at `true` and `h₋` at `false`, set `a = (h₊ + h₋)/2` and
+`b = (h₊ − h₋)/2`. Then `T_ρ h (ocons c x) = T_ρ a x + ρ · sgn c · T_ρ b x`. -/
 lemma T_option (ρ : ℝ) (h : (Option α → Bool) → ℝ) (c : Bool) (x : α → Bool) :
     T ρ h (ocons c x) = T ρ (fun y => (h (ocons true y) + h (ocons false y)) / 2) x +
       ρ * sgn c * T ρ (fun y => (h (ocons true y) - h (ocons false y)) / 2) x := by

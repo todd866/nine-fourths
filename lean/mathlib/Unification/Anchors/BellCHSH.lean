@@ -2,69 +2,22 @@ import Unification.RecordRank
 import Unification.TsirelsonBridge
 
 /-!
-# Loophole-free CHSH measurements against the proved bounds
+# CHSH comparisons using reported interval endpoints
 
-Two published loophole-free Bell-test values enter as explicit rational intervals,
-as hypotheses. Data are never asserted as theorems.
+Each interval lies above every finite separable record’s CHSH value and below the specified
+Bell-state value.
 
-* B. Hensen, H. Bernien, A. E. Dréau et al., *Loophole-free Bell inequality
-  violation using electron spins separated by 1.3 kilometres*, Nature **526**,
-  682–686 (2015), doi `10.1038/nature15759` (Crossref: title, authors, volume
-  and pages as quoted). The publisher abstract reports 245 trials between
-  NV-centre electron spins 1.3 km apart with `S = 2.42 ± 0.20`. It enters here
-  as the rational interval `[2.22, 2.62]`.
-* S. Storz, J. Schär, A. Kulikov et al., *Loophole-free Bell inequality
-  violation with superconducting circuits*, Nature **617**, 265–270 (2023), doi
-  `10.1038/s41586-023-05885-0` (Crossref: title, authors, volume and pages as
-  quoted). The publisher abstract reports more than one million trials between
-  superconducting qubits 30 m apart with `S = 2.0747 ± 0.0033`. It enters here as
-  the rational interval `[2.0714, 2.0780]`.
+* The 2015 NV-centre experiment reports `2.42 ± 0.20`, giving endpoints `2.22` and `2.62`
+  (doi `10.1038/nature15759`).
+* The 2023 superconducting-circuit experiment reports `2.0747 ± 0.0033`, giving endpoints
+  `2.0714` and `2.0780` (doi `10.1038/s41586-023-05885-0`).
 
-Each theorem below takes a measured value in one of these intervals as a
-hypothesis. One of them is a BRIDGE: in `certifies_schmidt_rank_gt_one` the
-measured lower bound and the reproduction premise discharge the violation
-hypothesis of the hub theorem `schmidt_rank_gt_one_of_chsh_violation`. Every
-other theorem is CONDITIONAL. Its hub statement is an unconditional bound or an
-identity, the datum is not one of its hypotheses, and the datum enters only in
-the arithmetic that compares the hub's conclusion with `S`. Nothing here is a
-test of any ontology, and no statement fixes a number that standard physics
-leaves free: standard quantum mechanics predicts the same bounds.
-
-**From `Unification.RecordRank`.** For a measured `S` in either interval:
-
-1. `exceeds_every_record` (CONDITIONAL): `S` strictly exceeds the CHSH value of
-   every finite separable record (`chsh_record_bound`, on every finite convex
-   mixture of local response laws). The hub theorem takes only the separability
-   of the record.
-2. `below_quantum_value` (CONDITIONAL): `S` lies strictly below the quantum
-   value `2√2` attained by the Bell state with the standard settings
-   (`bell_chsh_value`, an identity).
-3. `certifies_schmidt_rank_gt_one` (BRIDGE, conditional on the reproduction
-   hypothesis): if a normalized pure bipartite state with binary observables
-   reproduces `S`, its Schmidt rank exceeds one
-   (`schmidt_rank_gt_one_of_chsh_violation`).
-
-**From `Unification.TsirelsonBridge`.** The same intervals against that module's
-bounds, all CONDITIONAL. There is one source of truth for each bound; this file
-proves none of them again.
-
-4. `exceeds_every_classical_mixture`: `S` strictly exceeds every finite
-   probability mixture of deterministic local assignments
-   (`classical_chsh_average_le`, which takes only the mixture).
-5. `below_exact_quantum_attainment`: `S` lies strictly below the exact
-   C⋆-algebraic attainment `2√2` of the Bell vector on the standard Pauli
-   settings (`bell_chsh_eq`, an identity).
-6. `below_box_value`: `S` lies strictly below the CHSH value `4` of the
-   no-signalling box (`box_chsh_eq_four`, an identity).
-
-`nv_interval` and `circuit_interval` (CONDITIONAL) pair item 1 with item 2 for
-one interval each.
-
-**What this anchor does not show.** It does not show that a measured correlation
-is a record of any particular kind, or that the state in the laboratory is the
-Bell state. It shows only that two measured intervals are consistent with proved
-bounds, and that, under the reproduction premise, they meet the hypothesis of
-one hub theorem.
+Only `nv_interval` and `circuit_interval` require both endpoints. The other lemmas use either
+`2.0714 ≤ S` for comparison with separable records and classical mixtures, or `S ≤ 2.62`
+for comparison with the Bell-state and box values. A normalized finite-dimensional pure
+bipartite state has Schmidt rank greater than one if two local ±1 observables per side
+give CHSH expectation exactly `S` with `S ≥ 2.0714`.
+The statistical interpretation of the reported uncertainties lies outside the formalization.
 -/
 
 namespace Unification.Anchors.BellCHSH
@@ -88,11 +41,7 @@ section Generic
 
 variable {S : ℝ}
 
-/-- CONDITIONAL. A measured CHSH value at least `2.0714`, the lower end of the
-narrower measured interval, strictly exceeds the CHSH value of every finite
-separable record. Hub theorem: `chsh_record_bound`, which takes only the
-separability of the record. The datum is not its hypothesis; it enters in the
-comparison of the hub's bound `2` with `S`. -/
+/-- Every finite separable record has CHSH value strictly below any real `S ≥ 2.0714`. -/
 theorem exceeds_every_record (hlo : (circuitLo : ℝ) ≤ S)
     {P : JointLaw} (hP : IsSeparable P) :
     chsh (correlation P) < S := by
@@ -102,10 +51,8 @@ theorem exceeds_every_record (hlo : (circuitLo : ℝ) ≤ S)
     _ ≤ 2 := h2
     _ < S := hS
 
-/-- CONDITIONAL. A measured CHSH value at most `2.62`, the upper end of the wider
-measured interval, lies strictly below the quantum value `2√2` attained by the
-Bell state. Hub theorem: `bell_chsh_value`, an identity that takes no datum.
-The datum enters only in the comparison with `2√2`. -/
+/-- Any real `S ≤ 2.62` lies strictly below the CHSH value of the specified Bell state
+and settings. -/
 theorem below_quantum_value (hhi : S ≤ (nvHi : ℝ)) :
     S < chsh (quantumCorrelation (pureDensity bellState) bellAlice bellBob) := by
   rw [bell_chsh_value]
@@ -118,11 +65,8 @@ theorem below_quantum_value (hhi : S ≤ (nvHi : ℝ)) :
     linarith
   linarith
 
-/-- BRIDGE, conditional on the reproduction hypothesis. A normalized pure
-bipartite state whose CHSH correlations for binary observables reproduce a
-measured value of at least `2.0714` has Schmidt rank greater than one. Hub
-theorem: `schmidt_rank_gt_one_of_chsh_violation`. Its violation hypothesis is
-discharged by the measured lower bound, through `hrepro`. -/
+/-- If two local ±1 observables per side give CHSH expectation exactly `S ≥ 2.0714`
+in a normalized finite-dimensional pure bipartite state, its Schmidt rank exceeds one. -/
 theorem certifies_schmidt_rank_gt_one
     {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (ψ : (ι → ℂ) ⊗[ℂ] (κ → ℂ)) (hψ : (pureDensity ψ).trace = 1)
@@ -142,9 +86,8 @@ section Instantiations
 
 variable {S : ℝ}
 
-/-- CONDITIONAL. The NV-centre 2015 interval `[2.22, 2.62]`: a measured value
-in it excludes every finite separable record and lies strictly below the
-Bell-state value `2√2`. Both conjuncts are CONDITIONAL theorems of this file. -/
+/-- For every real `S` in `[2.22, 2.62]`, every finite separable record has CHSH value
+strictly below `S`, and `S` is strictly below the specified Bell-state value. -/
 theorem nv_interval (hlo : (nvLo : ℝ) ≤ S) (hhi : S ≤ (nvHi : ℝ)) :
     (∀ {P : JointLaw}, IsSeparable P → chsh (correlation P) < S) ∧
       S < chsh (quantumCorrelation (pureDensity bellState) bellAlice bellBob) := by
@@ -153,10 +96,8 @@ theorem nv_interval (hlo : (nvLo : ℝ) ≤ S) (hhi : S ≤ (nvHi : ℝ)) :
     linarith
   exact ⟨fun hP => exceeds_every_record hlo' hP, below_quantum_value hhi⟩
 
-/-- CONDITIONAL. The superconducting-circuit 2023 interval `[2.0714, 2.0780]`: a
-measured value in it excludes every finite separable record and lies strictly
-below the Bell-state value `2√2`. Both conjuncts are CONDITIONAL theorems of
-this file. -/
+/-- For every real `S` in `[2.0714, 2.0780]`, every finite separable record has CHSH value
+strictly below `S`, and `S` is strictly below the specified Bell-state value. -/
 theorem circuit_interval (hlo : (circuitLo : ℝ) ≤ S) (hhi : S ≤ (circuitHi : ℝ)) :
     (∀ {P : JointLaw}, IsSeparable P → chsh (correlation P) < S) ∧
       S < chsh (quantumCorrelation (pureDensity bellState) bellAlice bellBob) := by
@@ -173,10 +114,8 @@ section TsirelsonBridge
 
 variable {S : ℝ}
 
-/-- CONDITIONAL. A measured CHSH value at least `2.0714` strictly exceeds every
-finite probability mixture of deterministic local assignments. Hub theorem:
-`classical_chsh_average_le`, which takes only the mixture. The datum is not its
-hypothesis; it enters in the comparison of the hub's bound `2` with `S`. -/
+/-- The weighted mean CHSH value of any finite probability mixture of deterministic local
+±1 assignments is strictly below any real `S ≥ 2.0714`. -/
 theorem exceeds_every_classical_mixture (hlo : (circuitLo : ℝ) ≤ S)
     {ι : Type*} [Fintype ι] (w a0 a1 b0 b1 : ι → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
@@ -194,10 +133,8 @@ theorem exceeds_every_classical_mixture (hlo : (circuitLo : ℝ) ≤ S)
     _ ≤ 2 := h2
     _ < S := hS
 
-/-- CONDITIONAL. A measured CHSH value at most `2.62` lies strictly below the
-exact C⋆-algebraic attainment `2√2` of the Bell vector on the standard Pauli
-settings. Hub theorem: `bell_chsh_eq`, an identity that takes no datum. The
-datum enters only in the comparison with `2√2`. -/
+/-- Any real `S ≤ 2.62` lies strictly below the Bell vector’s CHSH expectation for the
+standard Pauli settings. -/
 theorem below_exact_quantum_attainment (hhi : S ≤ (nvHi : ℝ)) :
     S < (Unification.TsirelsonBridge.bellExpectation
       Unification.TsirelsonBridge.bellObservables.operator).re := by
@@ -209,10 +146,7 @@ theorem below_exact_quantum_attainment (hhi : S ≤ (nvHi : ℝ)) :
   have : (nvHi : ℝ) = 2.62 := by norm_num [nvHi]
   linarith
 
-/-- CONDITIONAL. A measured CHSH value at most `2.62` lies strictly below the
-CHSH value of the no-signalling box. Hub theorem: `box_chsh_eq_four`, an
-identity that takes no datum. The datum enters only in the comparison with
-`4`. -/
+/-- Any real `S ≤ 2.62` lies strictly below the CHSH value `4` of `boxCorrelation`. -/
 theorem below_box_value (hhi : S ≤ (nvHi : ℝ)) :
     S < Unification.TsirelsonBridge.chsh (Unification.TsirelsonBridge.boxCorrelation 0 0)
       (Unification.TsirelsonBridge.boxCorrelation 0 1)

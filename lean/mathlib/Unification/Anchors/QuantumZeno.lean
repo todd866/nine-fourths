@@ -4,40 +4,16 @@ import Mathlib.Topology.Order.Basic
 import Unification.MeasurementAsErasure
 
 /-!
-# Repeated level pinches of a two-level rotation (ILLUSTRATION)
+# Excited population under repeated two-level rotations and pinches
 
-`pinch` and `unitaryConj` from `MeasurementAsErasure` give the population after
-`n` rotations by `θ / n`, each followed by the level pinch. The excited entry
-equals `(1/2) (1 - cos(θ / n) ^ n)`, and that population tends to `0`.
+Starting in the ground level, `n` rotations by `θ/n`, each followed by a level pinch, give
+excited population `(1 - cos(θ/n)^n) / 2`. For fixed total angle `θ`, the excited population
+tends to zero as the step count tends to infinity. Each pinch discards the measurement outcome.
 
-W. M. Itano, D. J. Heinzen, J. J. Bollinger and D. J. Wineland, *Quantum Zeno
-effect*, Phys. Rev. A **41**, 2295–2300 (1990), doi `10.1103/PhysRevA.41.2295`.
-Crossref (9 Dec 2026): title *Quantum Zeno effect*, volume 41, issue 5, pages
-2295–2300, issued 1 March 1990. The APS abstract describes an rf transition
-between two `9Be+` ground-state hyperfine levels of ions in a Penning trap.
-Short light pulses make the measurements: one level scatters a few photons and
-the other scatters none, and the abstract says agreement with calculations was
-found. That abstract quotes no transition probability, no pulse count, and no
-uncertainty. The article PDF is not in the open record, so no rational interval
-from the experiment enters this file.
-
-The closed form is the population of the recurrence below. For an on-resonance
-π pulse it is the expression Venugopalan and Ghosh attribute to Itano et al.,
-`[1 - cos^N(π/N)] / 2` (*Decoherence and the Quantum Zeno Effect*, arXiv
-`quant-ph/9506029`, Eq. (3)). That equation is a calculation, not a measured
-interval. `zenoBound θ n = 1 - cos(θ / (2n)) ^ (2n)` is only a majorant: at
-`θ = π` and `n = 2` the population is `1/2` and the majorant is `3/4`.
-
-**No hub theorem takes a measured probability as a hypothesis.**
-`block_diagonalisation_as_cut` and `erasure_content_of_pinching` ask for a
-block map and a density matrix. `pinch_isBlockDiagonal` is the positive-step
-case of `iterated_isBlockDiagonal`. The iteration is an ILLUSTRATION of `pinch`
-and `unitaryConj` on `Fin 2`. It is not a BRIDGE, and it is not a confirmation
-that a level measurement registers a cut. This repository has no ledger row
-for that reading.
-
-The source is right that frequent level projections suppress this rotation.
-That suppression is the closed form proved here.
+Experimental reference: *Quantum Zeno effect*, Phys. Rev. A **41**, 2295–2300 (1990),
+doi `10.1103/PhysRevA.41.2295`. For `θ = π`, the closed form specializes to
+`[1 - cos(π/n)^n] / 2` (arXiv `quant-ph/9506029`, Eq. (3)). At two steps the excited
+population is `1/2` and its majorant is `3/4`.
 -/
 
 namespace Unification.Anchors.QuantumZeno
@@ -47,8 +23,8 @@ open Matrix Filter
 
 noncomputable section
 
-/-- DEFINITION. Each of the two levels is its own block, so `pinch` on this
-map is the level measurement. -/
+/-- Each level forms its own block. Pinching preserves the level populations and sets
+the off-diagonal entries to zero. -/
 def levelBlocks : Fin 2 → Fin 2
   | 0 => 0
   | 1 => 1
@@ -64,8 +40,7 @@ def levelRotation (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
     if i = j then (Real.cos (φ / 2) : ℂ)
     else -Complex.I * (Real.sin (φ / 2) : ℂ)
 
-/-- DEFINITION. Diagonal state with ground population `g` and excited
-population `1 - g`. -/
+/-- Diagonal matrix with entries `g` and `1 - g`. It represents a state when `0 ≤ g ≤ 1`. -/
 def levelDiag (g : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.diagonal ![(g : ℂ), (1 - g : ℂ)]
 
@@ -99,7 +74,7 @@ theorem basis_eq_levelDiag : (basisState (0 : Fin 2)).mat = levelDiag 1 := by
   fin_cases i <;> fin_cases j <;>
     simp [basisState, basisStateMat, levelDiag]
 
-/-- Ground entry of one rotation of a diagonal state. -/
+/-- Ground entry of one rotation of a diagonal matrix. -/
 private theorem rotate_ground_entry (φ g : ℝ) :
     unitaryConj (levelRotation φ) (levelDiag g) 0 0 =
       (Real.cos (φ / 2) ^ 2 * g + Real.sin (φ / 2) ^ 2 * (1 - g) : ℂ) := by
@@ -141,7 +116,7 @@ private theorem rotate_ground_entry (φ g : ℝ) :
   simp only [neg_neg, one_mul]
   ring
 
-/-- Excited entry of one rotation of a diagonal state. -/
+/-- Excited entry of one rotation of a diagonal matrix. -/
 private theorem rotate_excited_entry (φ g : ℝ) :
     unitaryConj (levelRotation φ) (levelDiag g) 1 1 =
       (1 - (Real.cos (φ / 2) ^ 2 * g + Real.sin (φ / 2) ^ 2 * (1 - g)) : ℂ) := by
@@ -195,8 +170,8 @@ private theorem rotate_excited_entry (φ g : ℝ) :
         push_cast
         ring
 
-/-- PROVED. One rotation of a diagonal state, then the hub `pinch`, is the
-diagonal state whose ground population is `cos²(φ/2) · g + sin²(φ/2) · (1 - g)`. -/
+/-- Rotating `levelDiag g` by `φ` and pinching gives
+`levelDiag (cos²(φ/2) · g + sin²(φ/2) · (1 - g))`. -/
 theorem pinch_rotate_levelDiag (φ g : ℝ) :
     pinch levelBlocks (unitaryConj (levelRotation φ) (levelDiag g)) =
       levelDiag (Real.cos (φ / 2) ^ 2 * g + Real.sin (φ / 2) ^ 2 * (1 - g)) := by
@@ -232,9 +207,8 @@ theorem iteratedMat_eq (φ : ℝ) (k : ℕ) :
   | succ k ih =>
       rw [iteratedMat, ih, groundAfter, pinch_rotate_levelDiag]
 
-/-- PROVED-WEAKER. Every iterate is block-diagonal for `levelBlocks`. The case
-`k = 0` is `basis_eq_levelDiag`. Every positive step is the hub fact
-`pinch_isBlockDiagonal`, which does not use the measured experiment. -/
+/-- Every iterate is diagonal in the level basis. The initial basis state is diagonal,
+and each subsequent step ends with `pinch levelBlocks`. -/
 theorem iterated_isBlockDiagonal (φ : ℝ) (k : ℕ) :
     IsBlockDiagonal levelBlocks (iteratedMat φ k) := by
   cases k with
@@ -303,19 +277,31 @@ theorem groundAfter_closed (φ : ℝ) (k : ℕ) :
       rw [ih, hcos2, hsin]
       ring
 
-/-- PROVED, cf. Venugopalan and Ghosh, arXiv `quant-ph/9506029`, Eq. (3),
-who attribute `[1 - cos^N(π/N)] / 2` to Itano et al. for a π pulse. After `n`
-steps of `unitaryConj (levelRotation (θ/n))` followed by `pinch levelBlocks`,
-starting from `basisState 0`, the excited population equals
-`(1/2) (1 - cos(θ/n) ^ n)`. -/
+/-- Starting from `basisState 0`, `n` rotate-then-pinch steps at angle `θ/n` give an
+excited diagonal entry with real part `(1/2) * (1 - cos(θ/n)^n)`. -/
 theorem transition_eq_closedForm (θ : ℝ) (n : ℕ) :
     ((iteratedMat (θ / (n : ℝ)) n) 1 1).re =
       (1 / 2) * (1 - Real.cos (θ / (n : ℝ)) ^ n) := by
   rw [iteratedMat_eq, levelDiag_excited, groundAfter_closed]
   ring
 
-/-- PROVED. At a π pulse and `n = 2` the excited population is `1/2`, strictly
-below the majorant `zenoBound Real.pi 2 = 3/4`. -/
+/-- At total angle `π` and two steps, the population majorant equals `3/4`. -/
+theorem zenoBound_pi_two : zenoBound Real.pi 2 = 3 / 4 := by
+  have hpow : Real.cos (Real.pi / 4) ^ (2 * 2) = 1 / 4 := by
+    rw [show (2 * 2 : ℕ) = 4 from rfl, Real.cos_pi_div_four]
+    have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by positivity)
+    calc
+      (Real.sqrt 2 / 2) ^ 4 = Real.sqrt 2 ^ 4 / 2 ^ 4 := by ring
+      _ = (Real.sqrt 2 ^ 2) ^ 2 / 16 := by ring
+      _ = 2 ^ 2 / 16 := by rw [hsq]
+      _ = 1 / 4 := by norm_num
+  have hangle : Real.pi / (2 * ((2 : ℕ) : ℝ)) = Real.pi / 4 := by ring
+  unfold zenoBound
+  rw [hangle, hpow]
+  norm_num
+
+/-- At total angle `π` and two steps, the excited population is `1/2` and is strictly
+below `zenoBound Real.pi 2`. -/
 theorem piPulse_two_below_majorant :
     ((iteratedMat (Real.pi / (2 : ℝ)) 2) 1 1).re = 1 / 2 ∧
       (1 / 2 : ℝ) < zenoBound Real.pi 2 := by
@@ -323,17 +309,7 @@ theorem piPulse_two_below_majorant :
   · have h := transition_eq_closedForm Real.pi 2
     simp only [Nat.cast_ofNat, Real.cos_pi_div_two, pow_two, mul_zero, sub_zero, mul_one] at h
     exact h
-  · have hpow : Real.cos (Real.pi / 4) ^ (2 * 2) = 1 / 4 := by
-      rw [show (2 * 2 : ℕ) = 4 from rfl, Real.cos_pi_div_four]
-      have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by positivity)
-      calc
-        (Real.sqrt 2 / 2) ^ 4 = Real.sqrt 2 ^ 4 / 2 ^ 4 := by ring
-        _ = (Real.sqrt 2 ^ 2) ^ 2 / 16 := by ring
-        _ = 2 ^ 2 / 16 := by rw [hsq]
-        _ = 1 / 4 := by norm_num
-    have hangle : Real.pi / (2 * ((2 : ℕ) : ℝ)) = Real.pi / 4 := by ring
-    unfold zenoBound
-    rw [hangle, hpow]
+  · rw [zenoBound_pi_two]
     norm_num
 
 /-- The angle `θ / (2(n+1))` tends to `0`. -/
@@ -465,7 +441,7 @@ theorem zenoBound_tendsto_zero (θ : ℝ) :
 
 /-- PROVED. The closed form `(1/2) (1 - cos(θ/(n+1)) ^ (n+1))` tends to `0`,
 by the squeeze `0 ≤` that form `≤ zenoBound θ (n+1)`. -/
-theorem transition_tendsto_zero (θ : ℝ) :
+theorem closedForm_tendsto_zero (θ : ℝ) :
     Tendsto (fun n : ℕ =>
         (1 / 2) * (1 - Real.cos (θ / ((n + 1 : ℕ) : ℝ)) ^ (n + 1))) atTop (nhds 0) := by
   refine squeeze_zero (fun n => ?_) (fun n => ?_) (zenoBound_tendsto_zero θ)
@@ -479,6 +455,15 @@ theorem transition_tendsto_zero (θ : ℝ) :
     rw [← hhalf]
     linarith [groundAfter_ge_cosPow (θ / ((n + 1 : ℕ) : ℝ)) (n + 1)]
 
+@[deprecated closedForm_tendsto_zero (since := "2026-12-11")]
+alias transition_tendsto_zero := closedForm_tendsto_zero
+
+/-- At fixed total angle `θ`, the excited population of the matrix iterate tends to zero. -/
+theorem iteratedMat_excited_tendsto_zero (θ : ℝ) :
+    Tendsto (fun n : ℕ => ((iteratedMat (θ / ((n + 1 : ℕ) : ℝ)) (n + 1)) 1 1).re)
+      atTop (nhds 0) := by
+  simpa only [transition_eq_closedForm] using closedForm_tendsto_zero θ
+
 end
 
 end Unification.Anchors.QuantumZeno
@@ -489,4 +474,6 @@ end Unification.Anchors.QuantumZeno
 #print axioms Unification.Anchors.QuantumZeno.transition_eq_closedForm
 #print axioms Unification.Anchors.QuantumZeno.piPulse_two_below_majorant
 #print axioms Unification.Anchors.QuantumZeno.zenoBound_tendsto_zero
-#print axioms Unification.Anchors.QuantumZeno.transition_tendsto_zero
+#print axioms Unification.Anchors.QuantumZeno.closedForm_tendsto_zero
+#print axioms Unification.Anchors.QuantumZeno.zenoBound_pi_two
+#print axioms Unification.Anchors.QuantumZeno.iteratedMat_excited_tendsto_zero
