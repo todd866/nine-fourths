@@ -28,7 +28,8 @@ basis: the cut's update `u k` acts on it, so the first write reads the memory in
 * The conditional form. With `S(S|M) = S(ω) − S(tr_S ω)` (negative for an entangled `ω`) and
   `I(S:M) = S(tr_M ω) + S(tr_S ω) − S(ω)`:
   `condVN_stretch_le`: `ΔS(S|M) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`;
-  `quantum_clausius_conditional`: `heat + k_B T ΔH(memory) ≥ k_B T (ΔS(S|M) − (I_p − I_q))`.
+  `quantum_clausius_conditional`: `heat + k_B T ΔH(memory) ≥ k_B T (ΔS(S|M) − (I_p − I_q))`, with
+  `I_p − I_q` the correlation the collapses export from system and memory (the whole keeps it).
 * `bell_conditional_uncorrected_fails`: the correction cannot be dropped. For the Bell pair
   `Φ = |ψ⟩⟨ψ|`, `ψ = (|00⟩ + |11⟩)/√2`, pinched once in `{|0⟩, |1⟩}`, with a record that keeps its
   content, `heat + k_B T ΔH(memory) = 0 < k_B T ln 2 = k_B T ΔS(S|M)`: `S(S|M)` rises from `−ln 2`
@@ -560,8 +561,9 @@ theorem condVN_stretch_le {p q : ℕ} (hpq : p ≤ q) :
 
 /-- **THEOREM** (the corrected conditional law). For `p ≤ q`,
 `heat + k_B T ΔH(memory) ≥ k_B T (ΔS(S|M) − (I(S:M)_p − I(S:M)_q))`. The correction is the
-system–memory correlation that the collapses of the stretch destroy. It is the stretch theorem
-rewritten by `S(S|M) + I(S:M) = S(S)`, so it is exactly as sharp. -/
+system–memory correlation that the collapses of the stretch export from system and memory. It is the stretch theorem
+rewritten by `S(S|M) + I(S:M) = S(S)`, so it is exactly as sharp. The correlation is exported from
+system and memory, not from the whole: each pinching is the partial trace of a unitary. -/
 theorem quantum_clausius_conditional {p q : ℕ} (hpq : p ≤ q) :
     bath.kT * ((R.condVN q - R.condVN p) - (R.mutualVN p - R.mutualVN q) -
       (shannonEntropy (R.toHistory.record q) - shannonEntropy (R.toHistory.record p))) ≤
@@ -1005,7 +1007,7 @@ theorem bell_condEntropy_zero :
 `Φ` of system and memory, pinched once in `{|0⟩, |1⟩}`, with a record that keeps its content:
 `heat + k_B T ΔH(memory) = 0 < k_B T ln 2 = k_B T ΔS(S|M)` over the first step. The conditional
 entropy starts at `−ln 2` and rises to `0`; the system's own entropy does not change; and the
-correlation destroyed, `I(S:M)₀ − I(S:M)₁ = ln 2`, is exactly the correction term of
+correlation exported from system and memory, `I(S:M)₀ − I(S:M)₁ = ln 2`, is exactly the correction term of
 `EntangledCutRecord.quantum_clausius_conditional`. -/
 theorem bell_conditional_uncorrected_fails (bath : ThermalBath) :
     let R := bellRecord bath
@@ -1089,8 +1091,9 @@ def entropyProduced (k : Fin d → ℝ) : ℝ :=
 def condProduced (k : Fin d → ℝ) : ℝ :=
   (Es.ent k).condVN (Hc.pencil k).q - (Es.ent k).condVN (Hc.pencil k).p
 
-/-- The system–memory correlation destroyed over the pencil of `k`, `I(S:M)_p − I(S:M)_q`. -/
-def destroyed (k : Fin d → ℝ) : ℝ :=
+/-- The system–memory correlation the pencil's collapses export from system and memory,
+`I(S:M)_p − I(S:M)_q`. -/
+def exportedCorrelation (k : Fin d → ℝ) : ℝ :=
   (Es.ent k).mutualVN (Hc.pencil k).p - (Es.ent k).mutualVN (Hc.pencil k).q
 
 /-- **THEOREM** (the horizon's quantum step, entangled memory). On every null generator,
@@ -1109,11 +1112,11 @@ theorem entropy_le_bits {k : Fin d → ℝ} (hk : IsNull k) :
 `ΔS(S|M) − (I_p − I_q) ≤ ln 2 · L.bits k`; the correction cannot be dropped
 (`bell_conditional_uncorrected_fails`). -/
 theorem condProduced_le_bits {k : Fin d → ℝ} (hk : IsNull k) :
-    Es.condProduced k - Es.destroyed k ≤ Real.log 2 * L.bits k := by
+    Es.condProduced k - Es.exportedCorrelation k ≤ Real.log 2 * L.bits k := by
   have h := Es.entropy_le_bits hk
   have e1 := (Es.ent k).condVN_add_mutualVN (Hc.pencil k).p
   have e2 := (Es.ent k).condVN_add_mutualVN (Hc.pencil k).q
-  unfold condProduced destroyed
+  unfold condProduced exportedCorrelation
   unfold entropyProduced at h
   linarith
 

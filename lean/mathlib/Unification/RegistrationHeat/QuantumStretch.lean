@@ -57,7 +57,7 @@ carries a hypothesis on the entropy.
 `KrausGainConvex` itself, for every Kraus family, is proved in `KrausConvex.lean`
 (`krausGainConvex`).
 
-**NOT SHOWN.** A prior correlated with the system in a way that is not a classical–quantum state; `mutualInfo_term_needed` shows that a free joint law of record and
+**NOT SHOWN here.** A prior correlated with the system in a way that is not a classical–quantum state (treated in `EntangledMemory.lean`); `mutualInfo_term_needed` shows that a free joint law of record and
 label needs the mutual-information term.
 -/
 
