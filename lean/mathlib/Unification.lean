@@ -253,6 +253,7 @@ import Unification.RegistrationHeat.QuantumClausius
 import Unification.RegistrationHeat.RelEntConvex
 import Unification.RegistrationHeat.QuantumStretch
 import Unification.RegistrationHeat.KrausConvex
+import Unification.RegistrationHeat.EntangledMemory
 import Unification.RegistrationHeat.RankRecord
 import Unification.RegistrationHeat.Witness
 import Unification.RegistrationHeat.MergingHorizon

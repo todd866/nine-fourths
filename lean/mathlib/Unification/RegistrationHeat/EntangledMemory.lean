@@ -3,7 +3,55 @@ import Unification.RegistrationHeat.KrausConvex
 /-!
 # The quantum heat law when the memory starts entangled with the system
 
-(header written at the end)
+`QuantumStretch.lean` proved `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` for a record whose memory
+starts uncorrelated with the system (`QuantumCutRecord`) or classically correlated with it through a
+classical–quantum state (`CQCutRecord`). This module takes an arbitrary joint state `ω` of the
+system `ℂ^ι` and the memory `ℂ^M`, entangled included.
+
+**The model** (`EntangledHistory`). At step `k` the system is conjugated by `U k` and pinched onto
+`Π_b ⊗ 1`; the memory is not touched by the system's steps. The memory's basis `|m⟩` is its record
+basis: the cut's update `u k` acts on it, so the first write reads the memory in that basis.
+
+**What entanglement with the memory changes, and what it does not** (every item a THEOREM).
+* `EntangledHistory.sysMarginal_state`: the system's state `tr_M ω_k` is the state of the history
+  that starts from `tr_M ω`. `memMarginal_state`: the memory's state `tr_S ω_k` is `tr_S ω` at every
+  step.
+* `toCQ`, `cqState_toCQ_apply`, `mixDensity_condState`, `toCQ_law_prob`: reading the memory in its
+  record basis dephases it, `ω ↦ Σ_m |m⟩⟨m| ω |m⟩⟨m| = Σ_m ν(m) ρ_m ⊗ |m⟩⟨m|`; this leaves the
+  system's state unchanged, and the law of (memory reading, outcomes) is the Born law
+  `tr((K_b ⊗ |m⟩⟨m|) ω (K_b ⊗ |m⟩⟨m|)ᴴ)` of `ω` itself. `eq_cqState_of_dephased`: a memory with no
+  coherence between its record states is classically correlated with the system.
+* `EntangledCutRecord.quantum_clausius_stretch`: for a memory that starts in any joint state with
+  the system, over any stretch `[p, q)`, `heat + k_B T ΔH(memory) ≥ k_B T (S(tr_M ω_q) −
+  S(tr_M ω_p))`. **No correction term.** The heat law in the form the stretch theorem states holds
+  for an entangled start.
+* The conditional form. With `S(S|M) = S(ω) − S(tr_S ω)` (negative for an entangled `ω`) and
+  `I(S:M) = S(tr_M ω) + S(tr_S ω) − S(ω)`:
+  `condVN_stretch_le`: `ΔS(S|M) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`;
+  `quantum_clausius_conditional`: `heat + k_B T ΔH(memory) ≥ k_B T (ΔS(S|M) − (I_p − I_q))`.
+* `bell_conditional_uncorrected_fails`: the correction cannot be dropped. For the Bell pair
+  `Φ = |ψ⟩⟨ψ|`, `ψ = (|00⟩ + |11⟩)/√2`, pinched once in `{|0⟩, |1⟩}`, with a record that keeps its
+  content, `heat + k_B T ΔH(memory) = 0 < k_B T ln 2 = k_B T ΔS(S|M)`: `S(S|M)` rises from `−ln 2`
+  to `0`, the system's entropy does not change, and `I₀ − I₁ = ln 2`.
+* Corollaries (the earlier laws are cases): `CQCutRecord.quantum_clausius_stretch` (new: the
+  classical–quantum law over any stretch), `CQCutRecord.quantum_clausius_stretch_of_entangled`,
+  `quantum_clausius_of_entangled`, `QuantumCutRecord.quantum_clausius_stretch_of_entangled`,
+  through `CQHistory.toEntangled` (`cqState`) and `QuantumCutRecord.prodCQ`.
+* The horizon: `HorizonPencil.EntangledHorizonStretch` (NAMED HYPOTHESIS: each pencil's record is
+  the memory of an `EntangledCutRecord`), with `entropy_le_bits`, `condProduced_le_bits`, `heat_ge`,
+  `entropy_le_area`; `QuantumHorizonStretch.toEntangled` embeds the product-start structure with the
+  same entropy produced.
+
+**NAMED HYPOTHESES.** `EntangledCutRecord` (one second-law process per registration, from the
+derived law of (memory, outcome); the same physical input as `QuantumCutRecord` and `CQCutRecord`),
+`EntangledHorizonStretch`.
+
+**NOT SHOWN.** (i) The bound with quantum side information, `S(tr_M ω_{k+1}) − S(tr_M ω_k) ≤
+S(b_k | M)` for the memory left unread (comparison: it follows from the monotonicity of the Holevo
+quantity, equivalently strong subadditivity); the record here reads the memory in a basis.
+(ii) A record whose writes act coherently on the memory without reading it. (iii) `I_p ≥ I_q`, that
+the system's collapses never create system–memory correlation (comparison: monotonicity of relative
+entropy under the pinching `P ⊗ id`).
 -/
 
 namespace Unification.RegistrationCore
@@ -566,6 +614,47 @@ theorem memBlock_cqState (ν : ProbDist M) (ρ : M → DensityMatrix ι) (m : M)
     simp [hm']
   · simp
 
+theorem cqState_apply (ν : ProbDist M) (ρ : M → DensityMatrix ι) (i j : ι) (m m' : M) :
+    (cqState ν ρ).mat (i, m) (j, m') = if m = m' then ((ν.prob m : ℝ) : ℂ) * (ρ m).mat i j else 0 := by
+  change (∑ n, ((ν.prob n : ℝ) : ℂ) • ((ρ n).mat ⊗ₖ Matrix.single n n (1 : ℂ))) (i, m) (j, m') = _
+  rw [Matrix.sum_apply, Finset.sum_eq_single m]
+  · by_cases h : m = m' <;> simp [h]
+  · intro n _ hn
+    simp only [Matrix.smul_apply, kronecker_apply, Matrix.single_apply]
+    simp [hn]
+  · simp
+
+omit [Fintype β] [DecidableEq β] in
+/-- **THEOREM** (reading the memory is dephasing it). The classical–quantum state of
+`EntangledHistory.toCQ` is `ω` with every entry between two different record states of the memory
+set to zero: `Σ_m |m⟩⟨m| ω |m⟩⟨m|`. -/
+theorem EntangledHistory.cqState_toCQ_apply (E : EntangledHistory ι M β) (i j : ι) (m m' : M) :
+    (cqState E.memLaw E.condState).mat (i, m) (j, m') =
+      if m = m' then E.ω.mat (i, m) (j, m) else 0 := by
+  rw [cqState_apply]
+  by_cases h : m = m'
+  · subst h
+    simp only [↓reduceIte]
+    have := congrFun (congrFun (E.smul_condState m) i) j
+    rw [Matrix.smul_apply, smul_eq_mul, memBlock, memSel_conj_apply] at this
+    exact this
+  · simp only [h, ↓reduceIte]
+
+omit [Fintype β] [DecidableEq β] in
+/-- **THEOREM** (a memory already dephased in its record basis is classically correlated). If `ω`
+has no entry between two different record states of the memory, `ω` is the classical–quantum state
+`Σ_m ν(m) ρ_m ⊗ |m⟩⟨m|` of `toCQ`. So entanglement with the memory is possible only while the memory
+holds coherence between its record states, before it is read. -/
+theorem EntangledHistory.eq_cqState_of_dephased (E : EntangledHistory ι M β)
+    (h : ∀ i j m m', m ≠ m' → E.ω.mat (i, m) (j, m') = 0) :
+    cqState E.memLaw E.condState = E.ω := by
+  apply DensityMatrix.ext
+  ext ⟨i, m⟩ ⟨j, m'⟩
+  rw [E.cqState_toCQ_apply]
+  by_cases hm : m = m'
+  · simp only [hm, ↓reduceIte]
+  · simp only [hm, ↓reduceIte, h i j m m' hm]
+
 namespace CQHistory
 
 variable (Q : CQHistory M ι β)
@@ -1070,3 +1159,86 @@ theorem QuantumHorizonStretch.toEntangled_entropyProduced {Hc : HorizonCut L C}
 end
 
 end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.memSel_conj_apply
+#print axioms Unification.RegistrationCore.sysSel_conj_apply
+#print axioms Unification.RegistrationCore.memSel_isometry
+#print axioms Unification.RegistrationCore.trMem_eq_sum_memBlock
+#print axioms Unification.RegistrationCore.trSys_eq_sum
+#print axioms Unification.RegistrationCore.trace_trMem
+#print axioms Unification.RegistrationCore.trace_trSys
+#print axioms Unification.RegistrationCore.trMem_kron_conj
+#print axioms Unification.RegistrationCore.trSys_kron_conj
+#print axioms Unification.RegistrationCore.trMem_sum
+#print axioms Unification.RegistrationCore.trSys_sum
+#print axioms Unification.RegistrationCore.trSys_add
+#print axioms Unification.RegistrationCore.trSys_one_kron_mul
+#print axioms Unification.RegistrationCore.blockProj_fst
+#print axioms Unification.RegistrationCore.kron_one_sum
+#print axioms Unification.RegistrationCore.kron_single_eq
+#print axioms Unification.RegistrationCore.trace_memBlock_conj
+#print axioms Unification.RegistrationCore.EntangledHistory.kron_unitary
+#print axioms Unification.RegistrationCore.EntangledHistory.pinch_fst
+#print axioms Unification.RegistrationCore.EntangledHistory.trMem_step
+#print axioms Unification.RegistrationCore.EntangledHistory.trSys_step
+#print axioms Unification.RegistrationCore.EntangledHistory.sysMarginal_state
+#print axioms Unification.RegistrationCore.EntangledHistory.memMarginal_state
+#print axioms Unification.RegistrationCore.EntangledHistory.trace_memBlock
+#print axioms Unification.RegistrationCore.EntangledHistory.memBlock_posSemidef
+#print axioms Unification.RegistrationCore.EntangledHistory.smul_condState
+#print axioms Unification.RegistrationCore.EntangledHistory.mixDensity_condState
+#print axioms Unification.RegistrationCore.EntangledHistory.toCQ_mixed
+#print axioms Unification.RegistrationCore.EntangledHistory.sysMarginal_state_eq_cq
+#print axioms Unification.RegistrationCore.EntangledHistory.toCQ_law_prob_block
+#print axioms Unification.RegistrationCore.EntangledHistory.toCQ_law_prob
+#print axioms Unification.RegistrationCore.CQCutRecord.step_entropy_le_memJoint
+#print axioms Unification.RegistrationCore.CQCutRecord.entropy_stretch_le_condInfo
+#print axioms Unification.RegistrationCore.CQCutRecord.quantum_clausius_stretch
+#print axioms Unification.RegistrationCore.EntangledCutRecord.quantum_clausius_stretch
+#print axioms Unification.RegistrationCore.EntangledCutRecord.sysEntropy_stretch_le
+#print axioms Unification.RegistrationCore.EntangledCutRecord.condVN_add_mutualVN
+#print axioms Unification.RegistrationCore.EntangledCutRecord.memEntropy_eq
+#print axioms Unification.RegistrationCore.EntangledCutRecord.condVN_stretch_le
+#print axioms Unification.RegistrationCore.EntangledCutRecord.quantum_clausius_conditional
+#print axioms Unification.RegistrationCore.corrRecordHistory_eq
+#print axioms Unification.RegistrationCore.memBlock_cqState
+#print axioms Unification.RegistrationCore.cqState_apply
+#print axioms Unification.RegistrationCore.EntangledHistory.cqState_toCQ_apply
+#print axioms Unification.RegistrationCore.EntangledHistory.eq_cqState_of_dephased
+#print axioms Unification.RegistrationCore.CQHistory.toEntangled_memLaw
+#print axioms Unification.RegistrationCore.CQHistory.toEntangled_condState
+#print axioms Unification.RegistrationCore.CQHistory.toEntangled_law
+#print axioms Unification.RegistrationCore.CQHistory.toEntangled_memJoint
+#print axioms Unification.RegistrationCore.CQHistory.sysMarginal_cqState
+#print axioms Unification.RegistrationCore.CQHistory.toEntangled_sysMarginal_state
+#print axioms Unification.RegistrationCore.CQCutRecord.toEntangled_toHistory
+#print axioms Unification.RegistrationCore.CQCutRecord.toEntangled_sysEntropy
+#print axioms Unification.RegistrationCore.CQCutRecord.quantum_clausius_stretch_of_entangled
+#print axioms Unification.RegistrationCore.CQCutRecord.quantum_clausius_of_entangled
+#print axioms Unification.RegistrationCore.QuantumCutRecord.prodCQ_law
+#print axioms Unification.RegistrationCore.QuantumCutRecord.prodCQ_memJoint
+#print axioms Unification.RegistrationCore.QuantumCutRecord.prodCQ_mixed
+#print axioms Unification.RegistrationCore.QuantumCutRecord.toCQRecord_toHistory
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch_of_entangled
+#print axioms Unification.RegistrationCore.bellDist_prob_of_ne
+#print axioms Unification.RegistrationCore.shannonEntropy_bellDist
+#print axioms Unification.RegistrationCore.bellState_mat
+#print axioms Unification.RegistrationCore.bellState_mat_of_ne
+#print axioms Unification.RegistrationCore.vonNeumann_of_diagonal
+#print axioms Unification.RegistrationCore.bellHistory_state_one
+#print axioms Unification.RegistrationCore.bell_jointEntropy_zero
+#print axioms Unification.RegistrationCore.bell_jointEntropy_one
+#print axioms Unification.RegistrationCore.bell_sysMarginal_offdiag
+#print axioms Unification.RegistrationCore.bell_memMarginal_offdiag
+#print axioms Unification.RegistrationCore.bell_memMarginal_diag
+#print axioms Unification.RegistrationCore.bell_memEntropy
+#print axioms Unification.RegistrationCore.bell_sysState_one
+#print axioms Unification.RegistrationCore.pushDist_prob_eq_zero
+#print axioms Unification.RegistrationCore.bell_law_one_of_ne
+#print axioms Unification.RegistrationCore.bell_condEntropy_zero
+#print axioms Unification.RegistrationCore.bell_conditional_uncorrected_fails
+#print axioms Unification.RegistrationCore.HorizonPencil.EntangledHorizonStretch.entropy_le_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.EntangledHorizonStretch.condProduced_le_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.EntangledHorizonStretch.heat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.EntangledHorizonStretch.entropy_le_area
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.toEntangled_entropyProduced
