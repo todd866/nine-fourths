@@ -1,8 +1,14 @@
+import Unification.EntanglementSharedStructure
 import Unification.MeasurementAsErasure
 import Unification.Landauer
 
 /-!
-# A cell's register: what a readout produces, and what clearing it costs
+# A cell's register: what a readout produces, and the floor under clearing it
+
+A readout that resolves every basis state produces exactly the Shannon entropy of
+its own outcome distribution less the entropy of the state read, and a register
+that must be cleared before it registers again has `k_B T` times that production
+as a floor on the heat it exports.
 
 The BioSystems draft's Appendix D, step 5, gives the route to its quantum heat
 inequality in two parts:
@@ -15,45 +21,58 @@ inequality in two parts:
 
 The second part is already machine-checked and merged, as
 `Landauer.RegistrationCycle.reset_heat_ge` and `.totalHeat_ge` (Bennett 1982).
-This file supplies the first part **for a readout in a basis** -- the case a cell
-is in, where a threshold reads one observable and leaves a mark, and the case the
-draft's own proposed test describes -- and then chains the two.
+This file supplies the first part **for the finest readout in a basis**: one whose
+projectors are rank one, so that the readout resolves every basis state. It then
+chains the two.
 
-The argument needs no concavity of entropy, which is why it can be done at all
-here. Dephasing in a basis takes `ρ` to the diagonal matrix of its own diagonal,
-whose spectrum **is** that diagonal, so its von Neumann entropy is exactly the
-Shannon entropy of the outcome distribution. The entropy produced is that minus
-`S ρ`, and `S ρ ≥ 0`, so the production is at most the label entropy, with
-equality exactly when the state going in is pure.
+Dephasing in a basis takes `ρ` to the diagonal matrix of its own diagonal, whose
+spectrum **is** that diagonal, so its von Neumann entropy is exactly the Shannon
+entropy of the outcome distribution. The entropy produced is that minus `S ρ`, and
+`S ρ ≥ 0`, so the production is at most the label entropy, with equality exactly
+when `S ρ = 0`.
 
-* `vonNeumannEntropy_diagonal`: the entropy of a diagonal density matrix is the
-  Shannon entropy of its diagonal. Proved from the characteristic polynomial: the
-  roots of `charpoly (diagonal d)` are the multiset `d`, and the roots of a
-  Hermitian matrix's characteristic polynomial are its eigenvalues.
-* `entropy_pinch_self_eq_outcomeEntropy`: so dephasing in a basis produces a state
-  whose entropy is the Shannon entropy of the readout's outcome distribution.
-* `production_le_outcomeEntropy`: **step 5's first inequality**, for a readout in
-  a basis: the entropy produced is at most the entropy of the label. Said plainly,
-  the work is the identity above; once it is in hand this inequality is immediate
-  from `vonNeumannEntropy_nonneg`, and nobody should mistake it for the general
-  case, which needs concavity.
+* `entropy_pinch_self_eq_outcomeEntropy`: dephasing in a basis produces a state
+  whose entropy is the Shannon entropy of the readout's outcome distribution. This
+  is the one identity the file turns on, and it is a specialisation: the entropy of
+  a diagonal density matrix is `EntanglementSharedStructure.vonNeumannEntropy_diagonal`,
+  which the repository already carried, and what is added here is that the
+  rank-one pinch of `ρ` is such a matrix, with `ρ`'s own diagonal as its spectrum.
+* `production_le_outcomeEntropy`: **step 5's first inequality**, for the finest
+  readout in a basis: the entropy produced is at most the entropy of the label.
+  Said plainly, the identity above is the whole of it; on top of that identity this
+  inequality is `S ρ ≥ 0` and nothing more, by the merged
+  `EntanglementSharedStructure.vonNeumannEntropy_nonneg`. Nobody should mistake it
+  for the general case.
 * `production_eq_outcomeEntropy_iff_zero_entropy`: with equality exactly when the
   state read was pure -- the draft's equal superposition.
 * `heat_ge_production`: **the chain.** A register that must be cleared before it
   can register again exports at least `k_B T` times the entropy the readout
   produced.
 
-**READING.** A threshold cell is the biological case: it reads one observable of
-its own membrane, writes a mark, and must restore the register -- pump the
-gradients back -- before it can respond again. The theorem says that cycle cannot
-cost less than `k_B T` times the entropy the readout itself produced, and that a
-readout of a state with no coherence in its own basis produces nothing and is
-free.
+**READING.** A cell that reads its own membrane, writes a mark, and must restore
+the register -- pump the gradients back -- before it can respond again is the
+biological picture. The theorem says that cycle cannot cost less than `k_B T`
+times the entropy the readout produced. It says this for a register whose
+microstates are in bijection with the states read, which is a full-resolution
+register, not a one-bit mark: a **threshold** readout, the two-outcome case the
+draft's proposed test describes, is a coarse cut and is *not* covered -- see below.
+And where `ρ` has no coherence in its own basis the production is zero, so the
+floor is zero, which is not the same as the cycle being free: `0 ≤ totalHeat` is
+then all that is left of the charge, and `write_heat_nonneg` gives that much
+unconditionally.
 
-**Not claimed.** The general-block case: `production_le_outcomeEntropy` is for
-`blk = id`, a readout that resolves every basis state, and a coarser cut needs the
-concavity argument the draft describes, which is not here and is not in Mathlib.
-That the dephasing is what a cell physically does, rather than a model of it. And
+**Not claimed.** Any coarser cut, where two or more basis states share a label --
+including the threshold readout just named. `production_le_outcomeEntropy` is for
+`blk = id`, whose projectors are rank one. The general statement
+`S(P ρ) - S ρ ≤ H p` is true, but the route to it is not concavity, which points
+the other way (it gives `S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)`, whereas the step needed is
+`∑ pᵦ S(ρᵦ) ≤ S ρ`); it is the Araki-Lieb triangle inequality applied to the
+Stinespring dilation `V ψ = ∑ᵦ Πᵦ ψ ⊗ bᵦ`, under which `S(V ρ V†) = S ρ`, one
+partial trace is `P ρ` and the other is `diag p`. Mathlib has no von Neumann
+entropy at all, so neither Araki-Lieb nor subadditivity is available to borrow,
+and nothing in this repository proves either. That the dephasing is what a cell
+physically does, rather than a model of it. That a readout with no production is
+free, as against having a floor of zero. And
 nothing here identifies `k_B T ln 2` with any particular cell's measured
 metabolic cost: that comparison is in
 [FOLD_DEPTH.md](../../../../docs/FOLD_DEPTH.md) for folding, and is not attempted
@@ -64,49 +83,9 @@ noncomputable section
 namespace Unification.CellBio
 
 open Unification.MeasurementAsErasure Unification.Landauer
-open Matrix Polynomial
+open Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- **The entropy of a diagonal density matrix is the Shannon entropy of its
-diagonal.** The spectrum of `diagonal d` is `d` itself, so no spectral
-decomposition is needed beyond the characteristic polynomial. -/
-theorem vonNeumannEntropy_diagonal (ρ : DensityMatrix ι)
-    (d : ι → ℝ) (hd : ρ.mat = Matrix.diagonal fun i => (d i : ℂ)) :
-    vonNeumannEntropy ρ = ∑ i : ι, Real.negMulLog (d i) := by
-  classical
-  have hherm := ρ.isHermitian
-  -- The characteristic polynomial, read two ways.
-  have hchar : ρ.mat.charpoly = ∏ i : ι, (X - C ((d i : ℂ))) := by
-    rw [hd, Matrix.charpoly_diagonal]
-  have hprod : (∏ i : ι, (X - C ((d i : ℂ))))
-      = (Multiset.map (fun a : ℂ => X - C a)
-          (Multiset.map (fun i => ((d i : ℂ))) Finset.univ.val)).prod := by
-    rw [Multiset.map_map, Finset.prod_eq_multiset_prod]
-    rfl
-  have hroots_diag : ρ.mat.charpoly.roots
-      = Multiset.map (fun i => ((d i : ℂ))) Finset.univ.val := by
-    rw [hchar, hprod, roots_multiset_prod_X_sub_C]
-  have hroots_eig := hherm.roots_charpoly_eq_eigenvalues
-  have hmulti : Multiset.map (RCLike.ofReal ∘ hherm.eigenvalues) Finset.univ.val
-      = Multiset.map (fun i => ((d i : ℂ))) Finset.univ.val := by
-    rw [← hroots_eig, hroots_diag]
-  -- Read a real-valued function off both multisets.
-  have hmap := congrArg (Multiset.map fun z : ℂ => Real.negMulLog z.re) hmulti
-  rw [Multiset.map_map, Multiset.map_map] at hmap
-  have hleft : ((fun z : ℂ => Real.negMulLog z.re) ∘ RCLike.ofReal ∘ hherm.eigenvalues)
-      = fun i => Real.negMulLog (hherm.eigenvalues i) := by
-    funext i
-    simp [Function.comp]
-  have hright : ((fun z : ℂ => Real.negMulLog z.re) ∘ fun i => ((d i : ℂ)))
-      = fun i => Real.negMulLog (d i) := by
-    funext i
-    simp [Function.comp]
-  rw [hleft, hright] at hmap
-  have hsum := congrArg Multiset.sum hmap
-  rw [vonNeumannEntropy]
-  simp only [Finset.sum_eq_multiset_sum]
-  exact hsum
 
 /-- The distribution a readout in the basis returns: the diagonal of `ρ`. Its
 entries are real and nonnegative and sum to one, because `ρ` is a density
@@ -131,36 +110,19 @@ theorem pinch_id_eq_diagonal (A : Matrix ι ι ℂ) :
   · simp [h]
 
 /-- **So a readout in the basis produces a state whose entropy is the Shannon
-entropy of its own outcome distribution.** -/
+entropy of its own outcome distribution.** The entropy of a diagonal density
+matrix is the merged `EntanglementSharedStructure.vonNeumannEntropy_diagonal`;
+what is specific to the readout is that `pinch id ρ` is diagonal with `ρ`'s own
+diagonal on it. -/
 theorem entropy_pinch_self_eq_outcomeEntropy (ρ : DensityMatrix ι) :
     vonNeumannEntropy (pinchDensity (id : ι → ι) ρ) = shannonEntropy (outcomeDist ρ) := by
-  refine vonNeumannEntropy_diagonal _ (fun i => (ρ.mat i i).re) ?_ |>.trans ?_
+  refine EntanglementSharedStructure.vonNeumannEntropy_diagonal _
+      (fun i => (ρ.mat i i).re) ?_ |>.trans ?_
   · rw [pinchDensity_mat, pinch_id_eq_diagonal]
     congr 1
     funext i
     exact (ρ.diag_eq_ofReal i).symm
   · rfl
-
-/-- Every density matrix has nonnegative von Neumann entropy: its eigenvalues are
-nonnegative and sum to one, so each lies in `[0, 1]` and each `negMulLog` term is
-nonnegative. -/
-theorem vonNeumannEntropy_nonneg (ρ : DensityMatrix ι) : 0 ≤ vonNeumannEntropy ρ := by
-  classical
-  have hherm := ρ.isHermitian
-  have hnonneg : ∀ i, 0 ≤ hherm.eigenvalues i := fun i =>
-    ρ.posSemidef.eigenvalues_nonneg i
-  have hsum : ∑ i : ι, hherm.eigenvalues i = 1 := by
-    have h := hherm.trace_eq_sum_eigenvalues
-    rw [ρ.trace_eq_one] at h
-    have hre := congrArg Complex.re h
-    simpa [Complex.re_sum] using hre.symm
-  have hle : ∀ i, hherm.eigenvalues i ≤ 1 := by
-    intro i
-    have := Finset.single_le_sum (f := fun j => hherm.eigenvalues j)
-      (fun j _ => hnonneg j) (Finset.mem_univ i)
-    rwa [hsum] at this
-  exact Finset.sum_nonneg fun i _ =>
-    Real.negMulLog_nonneg (hnonneg i) (hle i)
 
 /-- **Step 5's first inequality, for a readout in a basis.** The entropy the
 dephasing produces is at most the Shannon entropy of the label it leaves. -/
@@ -168,10 +130,12 @@ theorem production_le_outcomeEntropy (ρ : DensityMatrix ι) :
     vonNeumannEntropy (pinchDensity (id : ι → ι) ρ) - vonNeumannEntropy ρ
       ≤ shannonEntropy (outcomeDist ρ) := by
   rw [entropy_pinch_self_eq_outcomeEntropy]
-  linarith [vonNeumannEntropy_nonneg ρ]
+  linarith [EntanglementSharedStructure.vonNeumannEntropy_nonneg ρ]
 
-/-- **And it is an equality exactly when the state read was pure.** The draft's
-equal superposition is this case: all of the label's entropy is produced. -/
+/-- **And it is an equality exactly when `S ρ = 0`.** That is the pure case -- the
+draft's equal superposition -- but purity itself is not what is proved: the
+statement is about the entropy vanishing, and `S ρ = 0 ↔ ρ` pure is not proved
+here. All of the label's entropy is produced in that case. -/
 theorem production_eq_outcomeEntropy_iff_zero_entropy (ρ : DensityMatrix ι) :
     vonNeumannEntropy (pinchDensity (id : ι → ι) ρ) - vonNeumannEntropy ρ
         = shannonEntropy (outcomeDist ρ) ↔ vonNeumannEntropy ρ = 0 := by
@@ -182,9 +146,19 @@ theorem production_eq_outcomeEntropy_iff_zero_entropy (ρ : DensityMatrix ι) :
 
 /-- **The chain.** A register that must be cleared before it can register again
 exports at least `k_B T` times the entropy its readout produced. The write stage
-is free by `write_heat_nonneg` and the reset stage pays the label's entropy by
-`reset_heat_ge` (Bennett 1982; Landauer 1961); the production is at most that
-entropy by `production_le_outcomeEntropy`. Only `second_law` is assumed. -/
+cannot *extract* heat (`write_heat_nonneg`: `0 ≤ Q_write`, which is not the same as
+being free) and the reset stage has the label's entropy as a floor
+(`reset_heat_ge`: `k_B T * S ≤ Q_reset`; Bennett 1982, Landauer 1961); the
+production is at most that entropy by `production_le_outcomeEntropy`.
+
+Two honest qualifications. This bound is *weaker* than the merged
+`RegistrationCycle.totalHeat_ge` it is derived from, which already gives
+`k_B T * H p ≤ totalHeat`; since `S ρ ≥ 0`, what is added here is not
+thermodynamic strength but the reading of the right-hand side as "the entropy the
+readout produced". And the only physical *law* assumed is `second_law`, but
+`RegistrationCycle` carries modelling hypotheses besides -- a perfect copy, an
+exact reset to a deterministic blank, independence at the start, and a register
+indexed by `ι` itself, one microstate per state read. -/
 theorem heat_ge_production {bath : ThermalBath} (ρ : DensityMatrix ι)
     (cycle : RegistrationCycle bath (outcomeDist ρ)) :
     bath.kT * (vonNeumannEntropy (pinchDensity (id : ι → ι) ρ) - vonNeumannEntropy ρ)
@@ -194,3 +168,13 @@ theorem heat_ge_production {bath : ThermalBath} (ρ : DensityMatrix ι)
     exact mul_le_mul_of_nonneg_left this bath.kT_pos.le) cycle.totalHeat_ge
 
 end Unification.CellBio
+
+section Audit
+open Unification.CellBio
+#print axioms Unification.CellBio.outcomeDist
+#print axioms Unification.CellBio.pinch_id_eq_diagonal
+#print axioms Unification.CellBio.entropy_pinch_self_eq_outcomeEntropy
+#print axioms Unification.CellBio.production_le_outcomeEntropy
+#print axioms Unification.CellBio.production_eq_outcomeEntropy_iff_zero_entropy
+#print axioms Unification.CellBio.heat_ge_production
+end Audit

@@ -227,32 +227,46 @@ These results do not select a native structure or establish a mechanism for a pa
 
 ## What does a cell pay for a readout?
 
-A threshold cell reads one observable of its own membrane, leaves a mark, and has
-to restore the register -- pump the gradients back -- before it can respond again.
+A cell that reads its own membrane, leaves a mark, and has to restore the register
+-- pump the gradients back -- before it can respond again is the picture.
 [`RegisterCycle.lean`](../lean/mathlib/Unification/CellBio/RegisterCycle.lean)
-puts a floor under that cycle.
+puts a floor under that cycle, for a readout fine enough to resolve every state it
+reads, and for a register with one microstate per such state.
 
 Dephasing in a basis takes a state to the diagonal matrix of its own diagonal, and
 the spectrum of a diagonal matrix **is** that diagonal, so its von Neumann entropy
 is exactly the Shannon entropy of the readout's outcome distribution
-(`vonNeumannEntropy_diagonal`, `entropy_pinch_self_eq_outcomeEntropy`; proved from
-the characteristic polynomial, since the roots of `charpoly (diagonal d)` are the
-multiset `d`). The entropy the readout *produces* is that minus the entropy of the
-state read, so it is at most the entropy of the label, with equality exactly when
-the state read was pure (`production_le_outcomeEntropy`,
-`production_eq_outcomeEntropy_iff_zero_entropy`). Chaining that with the
-already-merged reset bound (`Landauer.RegistrationCycle.totalHeat_ge`, Bennett
-1982) gives `heat_ge_production`: **the cycle exports at least `k_B T` times the
-entropy the readout produced**, and a readout of a state with no coherence in its
-own basis produces nothing and is free.
+(`entropy_pinch_self_eq_outcomeEntropy`). The entropy the readout *produces* is
+that minus the entropy of the state read, so it is at most the entropy of the
+label, with equality exactly when the state read has zero entropy -- the pure case,
+though purity as such is not what the theorem says
+(`production_le_outcomeEntropy`, `production_eq_outcomeEntropy_iff_zero_entropy`).
+Chaining that with the already-merged reset bound
+(`Landauer.RegistrationCycle.totalHeat_ge`, Bennett 1982) gives
+`heat_ge_production`: **the cycle exports at least `k_B T` times the entropy the
+readout produced.** Where the state has no coherence in its own basis the
+production is zero, so the floor is zero -- which is not the cycle being free, only
+the charge falling back to `0 ≤ heat`.
+
+Three things to be straight about. The chained bound is *weaker* than the merged
+`totalHeat_ge` it comes from, which already gives `k_B T` times the label entropy;
+what is added is the reading of the right-hand side as the production, not extra
+thermodynamic strength. The entropy of a diagonal density matrix was already in the
+repository (`EntanglementSharedStructure.vonNeumannEntropy_diagonal`, with
+`vonNeumannEntropy_nonneg` beside it), so the new content is the specialisation to
+the rank-one pinch, not that lemma. And a **threshold** readout -- two outcomes --
+is a coarse cut, so despite being the obvious biological case it is *not* what is
+proved here.
 
 Why this is here: it is the first half of step 5 of the BioSystems draft's
 Appendix D, which the draft lists as open -- "the entropy produced in the system is
-at most the entropy of that label" -- in the case a cell is in, where the readout
-resolves every basis state. The honest accounting is that the *identity* is the
-work and the inequality then follows from entropy being nonnegative. A coarser cut,
-where several basis states share a label, still needs the concavity argument the
-draft describes, and neither this repository nor Mathlib has it.
+at most the entropy of that label" -- in the finest-cut case. A coarser cut, where
+several basis states share a label, is true but out of reach here, and not for the
+reason first recorded: concavity of entropy points the wrong way, giving
+`S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)` where the step needed is `∑ pᵦ S(ρᵦ) ≤ S(ρ)`. The route
+is the Araki-Lieb triangle inequality on the Stinespring dilation of the readout.
+Mathlib has no von Neumann entropy at all, and nothing in this repository proves
+Araki-Lieb or subadditivity for it, so there is nothing to borrow.
 
 ## How much can a delay trace recover?
 
