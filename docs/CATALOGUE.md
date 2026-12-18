@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,367 files**, **38,785 theorems and lemmas**, **813,599 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,368 files**, **38,787 theorems and lemmas**, **813,663 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,128 files, 34,265 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,129 files, 34,267 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,128 files, 34,265 theorems/lemmas, 711,164 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,129 files, 34,267 theorems/lemmas, 711,227 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -130,6 +130,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Bridges/BathShadowRecurrence.lean`](../lean/mathlib/Unification/Bridges/BathShadowRecurrence.lean) (3 theorems) — Recurrence of sampled bath readouts — Along any solution of `ẋ = -i H x` with finite Hermitian `H`, sampled continuous complex-linear readouts return arbitrarily close in squared norm to their initial value.
 - [`Bridges/ClockGapDilation.lean`](../lean/mathlib/Unification/Bridges/ClockGapDilation.lean) (1 theorem) — Exact clock gaps characterize the continuous dilation law — The clock record assigns an energy gap to each ratio of positive integer labels.
 - [`Bridges/CubicClockOde.lean`](../lean/mathlib/Unification/Bridges/CubicClockOde.lean) (4 theorems) — Four-mode response to cubic forcing — The four coefficients in `CubicClockSelection.response` are the gains from `ClockHarmonicSelection` weighted by the amplitudes of the cubic input.
+- [`Bridges/CycleJointClock.lean`](../lean/mathlib/Unification/Bridges/CycleJointClock.lean) (2 theorems) — Tick counts for a joint residue clock — For positive selected periods, advancing every residue by one returns to the starting phase once per least common multiple. Counting the initial visit adds one tick.
 - [`Bridges/EntropyCertificateGibbs.lean`](../lean/mathlib/Unification/Bridges/EntropyCertificateGibbs.lean) (3 theorems) — An integer certificate for a Gibbs entropy difference — For a finite count table of positive total mass, joint Gibbs entropy minus row Gibbs entropy equals `k * Real.log 2` times conditional entropy in bits.
 - [`Bridges/EulerSensorMoments.lean`](../lean/mathlib/Unification/Bridges/EulerSensorMoments.lean) (6 theorems) — Exact sampled moments of the two-mode vorticity sensor — At the `N` sample times `t_j = 2πj/N` (`0 ≤ j < N`) with `N ≥ 13`, the unit-speed sensor has mean square 1 and fourth moment 9/4.
 - [`Bridges/EvaporationLifetime.lean`](../lean/mathlib/Unification/Bridges/EvaporationLifetime.lean) (1 theorem) — Evaporation lifetime — 4D Schwarzschild formulas and fourth-power radiation (fixed physical constants, fixed κ>0) fix T>0 (∝ M₀³, S₀^(3/2)) for a continuous trajectory from M₀>0, positive until T, to 0 at T.
@@ -1244,7 +1245,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,213 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,214 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
