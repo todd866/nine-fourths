@@ -60,12 +60,22 @@ the emitters' increments.
   bits whatever the generator, the number crossing is a natural number, and the area law holds
   on the whole null cone, then no emitter crosses any pencil and `δA = 0` on every null `k`.
   So a registrar density counted in whole registrars cannot give the area law on the whole cone;
-  the per-emitter window has to depend on the normalisation of the generator.
+  the per-emitter window has to depend on the normalisation of the generator. The reason is
+  `deltaA_smul`: rescaling a null generator by `t` multiplies `δA` by `t²`.
+  `LostRegistrars.uniform_crossings_vanish`: the same for emitters with one common tick and one
+  common window after crossing (`pencilBits_uniform`).
 * `LostBitsPerArea` (**NAMED HYPOTHESIS**): `bits = σ δA` on every null `k`, `σ` lost bits per
   unit area change. `area_law_of_density`: it gives the area law with `η = σ ln 2`;
   `density_of_area_law`: the area law gives it with `σ = η / ln 2`. `einstein_of_lost_registrations`:
   the lost-registration bits, the named flux identification, reversible emitters and the
   density give `(2π / ħη) T = R + f G` for a unique `f` in `d ≥ 3`, with `η = σ ln 2`.
+
+**THEOREMS (the history).**
+* `EmitterFamily.pencilCount_unending`: once an emitter whose clock reads past every bound is in
+  the family, the pencil's count exceeds every bound. The pencil's count is a `TickCount` on the
+  whole label, not on two moments.
+* `LostRegistrars.pencilHeat_elapsed`: the two-moment ledger `pencilHeat` of `Horizon.lean` counts,
+  between its moments, exactly the history's bits between `start k` and `stop k`.
 
 **NOT SHOWN.** That the lost bits are proportional to Jacobson's area change `δA = c (k·R k)`.
 The count proves locality in the interval (only crossing emitters count, `pencilBits_of_bifurcation`)
@@ -597,4 +607,78 @@ theorem einstein_of_lost_registrations (hd : 3 ≤ d) (hR : L.Reversible) {σ : 
 
 end LostRegistrars
 
+/-! ## The pencil as a history -/
+
+theorem lostCount_nonneg {τ₀ : ℝ} (hτ₀ : 0 < τ₀) (τh τ : ℝ) : 0 ≤ (lostCount τ₀ hτ₀ τh).count τ :=
+  div_nonneg (sub_nonneg.2 (min_le_left τ τh)) hτ₀.le
+
+/-- **THEOREM** (the pencil's count is unending). If one emitter of the family has a clock that
+reads past every value along the pencil's label, the pencil's count of lost registrations exceeds
+every bound: after its crossing that emitter's count runs on and none of it reaches the outside. -/
+theorem EmitterFamily.pencilCount_unending {ι : Type*} (F : EmitterFamily ι) {i : ι}
+    (hi : i ∈ F.emitters) (hclock : ∀ K : ℝ, ∃ s, K ≤ F.clock i s) : F.pencilCount.Unending := by
+  intro K
+  obtain ⟨τ, hτ⟩ := lostCount_unending (F.emitter i).tick_pos (F.emitter i).cross K
+  obtain ⟨s, hs⟩ := hclock τ
+  refine ⟨s, lt_of_lt_of_le hτ ?_⟩
+  have h1 : (lostCount _ (F.emitter i).tick_pos (F.emitter i).cross).count τ ≤
+      (F.lostAlong i).count s := (lostCount _ (F.emitter i).tick_pos (F.emitter i).cross).mono hs
+  refine h1.trans ?_
+  exact Finset.single_le_sum (f := fun j => (F.lostAlong j).count s)
+    (fun j _ => lostCount_nonneg (F.emitter j).tick_pos _ _) hi
+
+/-- **THEOREM** (two moments of the history). With reversible emitters and the area law, the
+two-moment ledger `pencilHeat` of `Horizon.lean` for the resulting `HorizonThermo` counts, between
+its two moments, exactly the bits of the history `pencilCount` between `start k` and `stop k`. -/
+theorem LostRegistrars.pencilHeat_elapsed {H : HorizonGeometry d} {ι : Type*}
+    (L : LostRegistrars H ι) (hR : L.Reversible)
+    (area : ∀ k, IsNull k → Real.log 2 * L.bits k = H.η * H.deltaA k) {k : Fin d → ℝ}
+    (hk : IsNull k) (hN : NullEnergy (L.toPencilRegistration hR area).toThermo.toHorizonGeometry k) :
+    (pencilHeat (L.toPencilRegistration hR area).toThermo hk hN).count.elapsed false true =
+      (L.family k).pencilCount.elapsed (L.start k) (L.stop k) := by
+  have hl := (Real.log_pos one_lt_two).ne'
+  change (if true = true then H.η * H.deltaA k / Real.log 2 else 0) -
+    (if false = true then H.η * H.deltaA k / Real.log 2 else 0) = L.bits k
+  simp only [ite_true, Bool.false_eq_true, ite_false, sub_zero]
+  rw [← area k hk]
+  field_simp
+
 end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.HorizonPencil.tickCount_ext
+#print axioms Unification.RegistrationCore.HorizonPencil.countSum_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.ledgerReparam_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.ledgerSum_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.after_insideCount
+#print axioms Unification.RegistrationCore.HorizonPencil.lostLedger_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.tick_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.count_eq_inside
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.lost_count
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.pencilCount_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.emitter_elapsed_not_crossed
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.emitter_elapsed_crossing
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.emitter_elapsed_behind
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.pencilBits_of_bifurcation
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.pencilBits_uniform
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.pencilLedger_count
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.pencilLedger_heat
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.lostHeat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.lostHeat_eq
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.bits_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.heat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.heat_law
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.thermalTick_eq
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.toPencilRegistration_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.nullEnergy_of_lostHeat
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.nullEnergy
+#print axioms Unification.RegistrationCore.HorizonPencil.flux_ne_lostHeat
+#print axioms Unification.RegistrationCore.HorizonPencil.area_law_fails_of_shrinking
+#print axioms Unification.RegistrationCore.HorizonPencil.deltaA_smul
+#print axioms Unification.RegistrationCore.HorizonPencil.integer_crossings_vanish
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.uniform_crossings_vanish
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.area_law_of_density
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.density_of_area_law
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.einstein_of_lost_registrations
+#print axioms Unification.RegistrationCore.HorizonPencil.lostCount_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.pencilCount_unending
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.pencilHeat_elapsed

@@ -233,6 +233,8 @@ import Unification.RegistrationHeat.Law
 import Unification.RegistrationHeat.Collapse
 import Unification.RegistrationHeat.ClockCost
 import Unification.RegistrationHeat.Horizon
+import Unification.RegistrationHeat.Pencil
+import Unification.RegistrationHeat.AreaCut
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.Leray
