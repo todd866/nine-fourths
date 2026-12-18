@@ -324,6 +324,70 @@ The honest model to carry forward is therefore two terms, not seven:
 
     ln kf ≈ 32.1 − 4.44 · (long-range order) − 15.3 · (price per registration)
 
+## Sixth attempt: what pays for the registration, and so how long it waits
+
+Everything above prices a registration and says nothing about when the price is
+paid. A coordinate does not pay for itself: the waves arriving from the
+oscillators around it do, and they arrive at different amplitudes and different
+frequencies. Mode `i` delivers `aᵢ (uᵢ ⬝ g)`, so the spread `σ² = Σ aᵢ² (uᵢ ⬝ g)²`
+fixes the chance an attempt lands inside `δ` and the arriving speed
+`v = Σ aᵢ² ωᵢ² (uᵢ ⬝ g)²` fixes how often attempts come.
+`Unification.CellBio.Folding.WaitTime` proves what follows: the waiting time is
+`(σ/δ)·(σ/√v)`, the spread enters **squared** (a floppy coordinate merges more
+states *and* attempts more slowly), and -- because a fold's time is the sum of its
+registrations' waits -- that sum lies between the dearest single wait and the step
+count times it. In logs, `log_total_sub_log_max_le_log_card`: **a fold's time is
+its slowest registration's time, give or take `log` of how many there are.**
+
+With thermal amplitudes and unit masses the per-step log wait is
+`log(compliance) − log δ − log‖g‖`, which is what `rulerank.py` accumulates.
+Four predictions, written before the join (`PREDICTION.txt`, fourth block):
+
+| | prediction | measured (two-state, n=78) | verdict |
+|---|---|---|---|
+| W1 | ln kf correlates negatively with `wait_total` | −0.138, and `wait_max` −0.354 | held, barely |
+| W2 | the slope of ln kf on −`wait_total` is 1, nothing free to set it | **0.923 ± 0.761** | not falsified -- and not evidence either, see below |
+| W3 | `wait_max` beats `wait_mean`, because a sum of exponentials is its largest term | \|r\| 0.354 against **0.714** | **failed** |
+| W4 | `wait_total` beats the price per registration and depth, held out | −0.073 held out, against 0.512 and 0.456 | **failed** |
+
+**The slope is the interesting number and it is not the good news it looks
+like.** 0.923 against a predicted 1 is the first parameter-free number this
+programme has put against an experiment, and it is not refuted. But the error on
+it is ±0.761, so the measurement is equally consistent with 0.2 and with 1.7,
+and -- the real objection -- ln kf spans 15.4 nats across these chains while the
+waiting time spans only 3.3. A slope of 1 on a predictor with a fifth of the
+range cannot produce the rates, whatever its sign. Held out, `wait_total` alone
+scores **−0.073**: worse than predicting the training mean.
+
+**W3's failure says where the fault is.** The mean log wait correlates at
+**+0.714** -- stronger than anything else on this page, and with the wrong sign,
+the same inversion `price_mean` had: it is reading native softness, which tracks
+long-range order. The dearest wait carries the derived sign (−0.354) and almost
+no variance (held-out R² 0.018). Neither carries anything beyond structure:
+controlling for contact order, long-range order, absolute contact order and
+length leaves `wait_total` at +0.156 and `wait_max` at +0.031.
+
+The fault is locatable, and it is the assumption the module labels as one.
+Thermal amplitudes, `aᵢ = √(T/kᵢ)`, make every mode deliver the same kinetic
+energy, so `v = T‖g‖²` -- **the stiffnesses cancel out of the arriving speed
+entirely.** All the structure then sits in `σ` and the attempt frequency is the
+same for every chain up to a norm. That is why the predicted range came out five
+times too small: the model has no way for one chain's oscillators to deliver
+their amplitude faster than another's. The general form in `WaitTime` keeps the
+mode structure in both terms; it is the thermal choice that flattens it, and that
+choice is a bath assumption rather than anything the ontology asks for.
+
+So the next step is not another structural quantity. It is what sets the
+amplitudes when there is no bath -- which is the `oscillator-logic` branch's
+question (a prime-rooted spectrum, amplitudes fixed by the substrate rather than
+by a temperature), not a question a contact map can answer. Until that is
+answered this page should say, and now does, that **the registration picture
+prices a fold but does not yet time one.**
+
+The best held-out model is unchanged by this attempt: long-range order plus the
+price per registration, 0.512. Adding the waiting time to long-range order gives
+0.482, against 0.478 for long-range order alone -- nothing.
+
 ## What this is and is not
 
 It is: two quantities derived from the ontology and stated in advance -- the
@@ -331,6 +395,11 @@ number of registrations that must be made in sequence, and the price each one
 costs -- of which the second improves the best structural predictor of folding
 rate on chains it was not fitted to, by 0.03 to 0.05 of R² at three seeds, with
 the sign the derivation requires and a coefficient that was not chosen.
+
+It is also an attempt at a *rate*, in the section above, which does not work: the
+waiting time the ontology derives has a fifth of the range the rates have, and
+the reason is traced to the thermal-amplitude assumption rather than left as a
+puzzle.
 
 It is not a new best predictor on its own. Depth ties long-range order in sample
 and loses to it out of sample. The fair summary is that the registration picture
