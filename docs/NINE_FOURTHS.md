@@ -58,6 +58,8 @@ THEOREMS:
 
 **READING.** `n^{9/16}` (`Re^{9/16}`) is the price, in degrees of freedom, of registering instead of cancelling. A record that could pack the whole's cancelling algorithm would need only `n^{27/16}` cells.
 
+**Reread under [TIME_FROM_CANCELLATION.md](TIME_FROM_CANCELLATION.md) §5.** The `27/16` route packs the whole's `n^{9/4}` terms as work over ticks. The whole registers nothing, so this puts time on the side that has none and drops the `n^{3/4}` gap on the record side, where time comes from: it counts time twice. `TimeFromCancellation.fast_packing_undercounts` (THEOREM): such a layout registers `n^{9/4} < n³` events, fewer than any record of the job holds. The `27/16` layout is a correct statement about a clocked machine with signed registers running the cancelling algorithm on a mesh, not about the record of the whole. So `n^{9/16}` compares the record with that machine, not with the whole. The partly cancelling family below uses the same packing; the construction in `TimeFromCancellation` gives the other branch of the open choice (cells `n^{ω'}`, ticks `n^{3−ω'}`, dimension `ω'/(3 − ω')`).
+
 **Proposed test (not proved).** A cascade that keeps part of its phase coherence (cancels a fraction of its work) has a degrees-of-freedom exponent strictly between `27/16` and `9/4`, with crossing ticks `N^{1/3}`. An intermittent cascade with the same `N` has ticks `Re³/N`. So measure both the resolved degrees of freedom `N` and the crossing ticks `T` at several `Re`. `N T = Re³` with `T = N^{1/D}` means intermittency. `T = N^{1/3}` with `N T = Re^{ω'}`, `ω' < 3`, means partial cancellation. The two can be told apart at any `N` below `Re^{9/4}`. Open choice, owner's: this family keeps the record's dimension at the `3` fixed by the fully registering case. If instead the record's dimension followed `ω'` as `w/(m − w)`, the cells would be `n^{ω'}`, which lies above `9/4`, and the prediction reverses.
 
 ## 4. The map (`NineFourthsTime` §1, §4)
@@ -88,6 +90,14 @@ THEOREMS:
 - `subsetCeiling_succ_eq_cubic_iff`: it equals the matrix-multiplication record exponent `3k/(k + 1)` iff `k = 3`. `subsetCeiling_succ_eq_tripod_iff`: it equals the tripod exponent `2k²/(k² − 1)` iff `k = 3`.
 
 So `subsetCeiling 4 = 9/4` is an exact identity of formulas with the clique ratio and with `k`-index work in `k` dimensions. It meets the matrix-multiplication `9/4` only at `k = 3`, the same coincidence as `CancellationMeet.tripod_kWork_coincidence_iff_three`. No mechanism was found that ties a threshold energy to a packing exponent. For the `1/2` at `N = 2`: no link to the critical line was found. It is `recordVolumeExp 1 1`, the even split of one-index work between cells and ticks.
+
+## 6. Time from cancellation (`TimeFromCancellation`)
+
+Full account: [TIME_FROM_CANCELLATION.md](TIME_FROM_CANCELLATION.md). Summary of status:
+
+- **THEOREM.** `CancellationJob` with `ticksPerCell := recordCost / wholeCost`; the mean of the cells' own counts (`meanCount`, a `TickCount`) ends at `n³ / wholeCost`, which is `ticksPerCell` for a least record (`meanCount_final_eq_ticksPerCell`). No cancellation gives at most one write per cell (`cellCount_le_one_of_noCancel`); a ring cannot be a record (`zeroSumFree_ring_iff_subsingleton`); an adding register over a finite ring makes no time (`ring_register_no_time`, via `change_without_time`). For the best whole over any field, `n^{3−ω−ε}/C ≤ n³/R(n) ≤ n^{3−ω}` (`bestTicks_le`, `bestTicks_ge`). The ledger's crossing ticks equal `Re^{3−ω}` iff `ω = 9/4` (`ledger_ticks_iff`). `ticks · (R(n)/n²) = n` with `1 ≤ ticks ≤ n` (`bestTicks_mul_excess`, `bestTicks_le_n`, `one_le_bestTicks`). A clocked computer of the record dissipates at least `2 n³ k_B T ln 2`; the record at least `n³ k_B T ln 2`; the reversible whole's own floor is zero (`clocked_heat_ge`, `record_heat_ge`, `whole_registers_nothing`).
+- **NAMED HYPOTHESIS.** `MatMulExponent ω := separatedOmega ℝ = ω`, discharged at `9/4` by `OmegaNetworks.separatedOmega_real` (`matMulExponent_nine_fourths`).
+- **READING.** Time is the cost of not cancelling: the record cannot cancel, so each of its `n^ω` registrations merges `n^{3−ω}` histories into one entry ([MERGING_RECORD.md](MERGING_RECORD.md)). A record that wrote all `n³` triples separately would merge nothing, get no tick from the whole, and need a clock; that is the classical limit. Kolmogorov's `3/4` is three minus the matrix exponent; that equality is the checkable content.
 
 ## Proposed README wording (not applied)
 

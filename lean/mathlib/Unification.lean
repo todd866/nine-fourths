@@ -346,6 +346,8 @@ import Unification.BranchScale
 import Unification.BranchesAreCutRelative
 import Unification.CancellationMeet
 import Unification.NineFourthsTime
+import Unification.TimeFromCancellation
+import Unification.MergingRecord
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
 import Unification.WholeHyperbolic
@@ -523,4 +525,6 @@ import Unification.EncounterLoop
 import Unification.ArrayKernel
 import Unification.ArrayRingLoss
 import Unification.GlobalMarkov
+import Unification.PrimeDuality
+import Unification.PrimeCollapse
 import Unification.OscillatorLogic
