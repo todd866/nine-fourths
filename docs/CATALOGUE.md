@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,419 files**, **39,574 theorems and lemmas**, **828,081 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,424 files**, **39,837 theorems and lemmas**, **831,751 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,179 files, 35,054 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,184 files, 35,317 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,179 files, 35,054 theorems/lemmas, 725,482 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,184 files, 35,317 theorems/lemmas, 729,147 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -219,12 +219,14 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ColourRefinement.lean`](../lean/mathlib/Unification/ColourRefinement.lean) (1 theorem) — Refinement along a finite orbit segment — Intersect a base set with one pullback at each time. A point in the intersection determines each choice because that time's pieces are disjoint.
 - [`ColouredCover.lean`](../lean/mathlib/Unification/ColouredCover.lean) (1 theorem) — Finite covers with bounded overlap — If sets of the same colour are pairwise disjoint, at most one index of each colour contributes at any point.
 - [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — With nonnegative integer occupations, order-`k` tones are the logarithms of positive integers with exactly `k` prime factors, counted with multiplicity.
+- [`CommitLaw.lean`](../lean/mathlib/Unification/CommitLaw.lean) (60 theorems) — The commit law of an assembly that reads a finite cut of the prime oscillators — This module is the commit-law instance of `RegistrationCore` behind *Coherence Time* (BioSystems 263, 105755).
 - [`ComplexUnregistered.lean`](../lean/mathlib/Unification/ComplexUnregistered.lean) (11 theorems) — Complex structure and unregistered phase — For nonzero complex pair data, individual off-diagonal phases are the part no clock-free record holds.
 - [`Complexity/Shattering.lean`](../lean/mathlib/Unification/Complexity/Shattering.lean) (19 theorems) — Shattered Solution Sets, Overlap-Gap Obstruction, and Convex Walkability — The observable signature in a finite cut of a high-dimensional problem is a solution set that shatters into many Hamming-separated...
 - [`Complexity/Source.lean`](../lean/mathlib/Unification/Complexity/Source.lean) (35 theorems) — Problem Sources as Wholes and Finite Cuts — Ontological frame (author's thesis): hard problems arise as finite cuts of infinite-dimensional wholes; easy problems arise as cuts of finite-dimensional systems.
 - [`Complexity/Tracking.lean`](../lean/mathlib/Unification/Complexity/Tracking.lean) (35 theorems) — Solving versus Tracking: Conjugate Evolution and One-Registration Readout — Ontological frame (author's thesis): although a finite polynomial procedure cannot solve an infinite-dimensional problem source, one...
 - [`ComplexityEngine.lean`](../lean/mathlib/Unification/ComplexityEngine.lean) (16 theorems) — The complexity engine: laws of one expansion-then-collapse cycle — The working substance of the complexity engine is a whole that is never read; the only measurable quantity is the record a readout writes from...
 - [`CondensateSurface.lean`](../lean/mathlib/Unification/CondensateSurface.lean) (29 theorems) — Full-rank cuts, threshold registers and horizon budgets — For each alphabet size `n ≥ 2` there is a positive area whose gravitational bit budget equals `log₂ n`.
+- [`CondensationAxis.lean`](../lean/mathlib/Unification/CondensationAxis.lean) (34 theorems) — The condensation axis of the prime system — The prime system has one level `log n` for every `n ≥ 1`; the level of `n` is the sum of the prime levels `log p` given by its factorisation...
 - [`ConstraintSplitCascade.lean`](../lean/mathlib/Unification/ConstraintSplitCascade.lean) (8 theorems) — Split-cascade balance and finite common causes — Two-channel conservation fixes the residual flux. For finite nonempty `Λ`, the Gaussian formula exceeds `log |Λ|` when `√(1 − |Λ|⁻²) < |ρ| < 1`.
 - [`ContinuumDiffusion.lean`](../lean/mathlib/Unification/ContinuumDiffusion.lean) (33 theorems) — One continuum shear trace has a viscous limit and infinite linear dimension — For positive streaming d and relaxation r the heat approximation has rate d²/(2r).
 - [`ContinuumShear.lean`](../lean/mathlib/Unification/ContinuumShear.lean) (15 theorems) — One continuum shear model has infinitely many observable directions — A constant-rate exchange operator averages over one fixed circle of velocity labels. Streaming uses their cosine.
@@ -311,6 +313,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`FlatLimit.lean`](../lean/mathlib/Unification/FlatLimit.lean) (21 theorems) — The flat limit in finite systems — Nonzero flat systems have rank one. A finite reading cannot increase rank, and a flat reading need not imply a flat system.
 - [`FoldBranchCost.lean`](../lean/mathlib/Unification/FoldBranchCost.lean) (6 theorems) — The price of routing a shared motion through a reusable register — Each of m pairs can stay at rest or move. A controller that fixes its actions in advance can miss every active choice.
 - [`FoldBranchRank.lean`](../lean/mathlib/Unification/FoldBranchRank.lean) (1 theorem) — Reset heat for a controller with one independent branch per product — The same index set labels the products in an exact real matrix algorithm and the sites whose choices the controller must support...
+- [`FoldClock.lean`](../lean/mathlib/Unification/FoldClock.lean) (32 theorems) — The fold clock: every finite cut counts its folds for ever; the whole folds once — `Unification.Folds` proves that the whole (all prime oscillators, `TimeInfiniteD.primeFlow`) is folded, in total alignment, at...
 - [`FoldCollectiveReset.lean`](../lean/mathlib/Unification/FoldCollectiveReset.lean) (5 theorems) — The price of losing one participant in a collective code — Draw uniform shares in a finite abelian group. One stored symbol is their sum.
 - [`FoldContactReset.lean`](../lean/mathlib/Unification/FoldContactReset.lean) (7 theorems) — What can a partner still supply when a record is cleared? — Use the same finite joint state space for both strokes. The first coordinate is the stored word. The second is what remains at the partner.
 - [`FoldContinuousExchange.lean`](../lean/mathlib/Unification/FoldContinuousExchange.lean) (10 theorems) — Synchronising an open common motion by exporting disagreement — Two positions are q+d and q-d. The midpoint q follows the autonomous oscillator.
@@ -608,6 +611,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`NestedPulse.lean`](../lean/mathlib/Unification/NestedPulse.lean) (55 theorems) — Nested Oscillation Pulses, Dimensional Squeeze, and Slow-Band Time Grain — This module extends `Unification.AlignmentArrow` to a multi-band nested oscillator hierarchy...
 - [`NestedTorus.lean`](../lean/mathlib/Unification/NestedTorus.lean) (13 theorems) — Nested clocks on a torus — **Unproved bridge.** For rationally independent frequencies, limiting continuous-time averages of continuous observables are independent of the starting phase.
 - [`NeuroMeasure.lean`](../lean/mathlib/Unification/NeuroMeasure.lean) (95 theorems) — Measurement Layer for Multiscale Neural and Imaging Dimensionality Tests — This module proves finite-matrix, spectral and expectation identities for multichannel recordings.
+- [`NineFourthsTime.lean`](../lean/mathlib/Unification/NineFourthsTime.lean) (43 theorems) — The two nine-fourths: cells from the whole, ticks from not cancelling — The whole is reversible and cancels: its carrier is a field. The record cannot cancel: its carrier is `ZeroSumFree`.
 - [`NotFiniteRecord.lean`](../lean/mathlib/Unification/NotFiniteRecord.lean) (12 theorems) — A Whole with the Dissipative Anomaly Is Not a Faithful Finite Structure in Its Record — Target statement (4 Dec 2026): *a whole with the dissipative anomaly cannot be a faithful finite structure living in its...
 - [`ObservationWindow.lean`](../lean/mathlib/Unification/ObservationWindow.lean) (3 theorems) — What a bound on the fibres of a complete history gives at finite resolution — Each trajectory provides a reading at every integer tick. A task Q may be the state itself or just a feature of it.
 - [`OmegaBridge.lean`](../lean/mathlib/Unification/OmegaBridge.lean) (29 theorems) — Bridge Between the OpenAI `ω = 9/4` Tripod Polar Core and Our `9/4` Spine — This module formalizes the exact algebraic core of OpenAI's matrix-multiplication exponent proof...
@@ -935,6 +939,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OrderFinding.lean`](../lean/mathlib/Unification/OrderFinding.lean) (26 theorems) — Order finding in the clock-and-shift algebra — This module formalises order finding as an operation on the clock-and-shift algebra, together with its cost.
 - [`OrderParameter.lean`](../lean/mathlib/Unification/OrderParameter.lean) (5 theorems) — The Kuramoto order parameter — Reading. The order parameter measures how much of the population keeps one shared clock. At `r = 1` the phases give one shared clock record.
 - [`OrderRefinement.lean`](../lean/mathlib/Unification/OrderRefinement.lean) (1 theorem) — Refinement with a pointwise overlap bound — At a given point, each base index permits exactly one choice of a piece for each iterate.
+- [`OscillatorLogic.lean`](../lean/mathlib/Unification/OscillatorLogic.lean) (94 theorems) — Oscillator logic: how logic is encoded in oscillatory modes — The substrate is a family of oscillator phases on the circle `TimeInfiniteD.Phase` (`AddCircle (2π)`).
 - [`OscillatorNavierStokes/ChannelCount.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/ChannelCount.lean) (33 theorems) — Counting the bath channels that register a state — In the oscillator whole every resolved wavevector `k` has its own bath, and in the Markov limit that bath drains the mode at the leak rate `γₖ = ν |k|²`...
 - [`OscillatorNavierStokes/DenseBath.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/DenseBath.lean) (31 theorems) — Dense lattice baths: the Riemann-sum limit, proved — `MarkovLimit.DenseBathLimit` asks that the kernels of a sequence of finite baths converge uniformly on `[0, t]` to a continuum kernel.
 - [`OscillatorNavierStokes/Derivation.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Derivation.lean) (2 theorems) — Galerkin Navier–Stokes from a conservative oscillator whole — The capstone of `OscillatorNavierStokes`. Fix a Galerkin truncation `T`, a viscosity `ν ≥ 0` and a time `t > 0`.
@@ -1295,7 +1300,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,377 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,382 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

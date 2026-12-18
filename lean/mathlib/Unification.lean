@@ -235,6 +235,9 @@ import Unification.RegistrationHeat.ClockCost
 import Unification.RegistrationHeat.Horizon
 import Unification.RegistrationHeat
 import Unification.Folds
+import Unification.CommitLaw
+import Unification.CondensationAxis
+import Unification.FoldClock
 import Unification.Leray
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
@@ -342,6 +345,7 @@ import Unification.TripodRecord
 import Unification.BranchScale
 import Unification.BranchesAreCutRelative
 import Unification.CancellationMeet
+import Unification.NineFourthsTime
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
 import Unification.WholeHyperbolic
@@ -519,3 +523,4 @@ import Unification.EncounterLoop
 import Unification.ArrayKernel
 import Unification.ArrayRingLoss
 import Unification.GlobalMarkov
+import Unification.OscillatorLogic
