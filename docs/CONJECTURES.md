@@ -52,6 +52,56 @@ Read `obs` as translation: the fibres are the synonymy classes, a readout-preser
 
 **What the module does not do.** It fixes what a class of controls can detect, in a finite combinatorial setting. It says nothing about statistical power at finite sample size, nothing about whether any organism uses its fibres, and nothing about which sequence feature a given statistic measures. The `THESIS` block in the module header marks the biological reading as a reading.
 
+## The result: robustness and capacity are the same resource
+
+The five entries above make the fibre a *carrier*. Ask what that carrier costs and the ontology gives a sharp answer, because the question is about order again: the protein is the low-order record, the fibre is what the record discards, and a second signal on the fibre is a second record of the same whole. The two records compete for one thing.
+
+Mutational robustness is the fraction of changes that land inside a fibre. Side-channel capacity is the number of distinct messages the fibre can hold. They are the same reserve seen twice: **a change inside a fibre across which the second code differs is no longer silent for the pair.** Spending capacity spends robustness, one silent substitution at a time.
+
+This is proved, with the exact exchange rate, in [`Unification.CodeFibreCost`](../lean/mathlib/Unification/CodeFibreCost.lean). Write `FibreStep adj obs` for a change `adj` that stays inside a fibre of the readout `obs`, and `ZeroCost adj obs g` for a second code `g` that removes no silent change.
+
+- **A second code never buys robustness** (`silent_of_jointSilent`): whatever is silent for the pair was already silent for the readout.
+- **Free capacity is a connectivity property** (`zeroCost_iff_constant_on_components`): `g` costs nothing exactly when it is constant along every chain of fibre-internal changes.
+- **Capacity, exactly** (`zeroCost_iff_factors_through_quot`, `zeroCostEquiv`): the free codes are in bijection with the labellings of the components, so a readout carries exactly `|B|` to the power of the number of components of its fibres, and no more.
+- **Paying is explicit** (`exists_spent_step_of_nonconstant`, `cost_of_nonconstant_on_connected_fibre`): a code that is not constant on a connected fibre names the change it has spent.
+- **Full use leaves nothing** (`no_jointSilent_of_jointly_injective`): if the pair separates every state, no change between distinct states is silent.
+
+So the free capacity of a genetic code is the product, over amino acids, of the number of connected components of their codon classes under single-base change. That is a finite computation, done in [`tools/conjectures/code_frontier.py`](../tools/conjectures/code_frontier.py).
+
+### The standard code's price list
+
+The 61 sense codons admit 549 single-base changes, of which 67 are silent (24.4% synonymous, 4.2% nonsense, 71.4% missense). The code's total fibre holds 28.34 bits, 1.417 bits per residue, with zero for tryptophan and methionine. What it costs to use, cheapest first:
+
+Taking the first bit out of each amino acid, cheapest first:
+
+| First bit from | Silent changes it costs | Bits that class holds in all |
+| --- | --- | --- |
+| serine, at the `AGY` \| `UCN` boundary | **0** | 2.58 |
+| each of the nine two-codon families (C D E F H K N Q Y) | 1 | 1 |
+| leucine, arginine, isoleucine | 2 | 2.58, 2.58, 1.58 |
+| each four-codon family (A G P T V) | 3 | 2 |
+| tryptophan, methionine | — | 0 |
+
+Serine is the only amino acid whose synonymous class is disconnected: `{AGC, AGU}` and `{UCA, UCC, UCG, UCU}` differ in two positions, so no single base change crosses between them. The free bit is that boundary, and it is unique — the only 1-bit split of serine that keeps all seven of its silent changes is exactly the component split. Leucine and arginine come next because each is two blocks joined by a bridge of only two silent changes (`UUR`–`CUN` for leucine, `AGR`–`CGN` for arginine; in both the cut is not unique, but every minimum cut costs two). The exact Pareto frontier is a staircase: 8 bits costs 7 of 67 silent changes (10%), 20 bits costs 34 (51%), and the full 28.34 bits leaves 1.
+
+### Every known genetic code carries at least one free bit
+
+Across all 27 NCBI translation tables (`code_frontier.py --all`), serine's class is disconnected in **27 of 27**, so every code known to be used by any organism has free capacity of at least one bit. Twenty-four have exactly one bit. Three have more, and each got it by reassigning the `CUN` block, which lies two changes away from its new partner:
+
+| Table | Reassignment | Free capacity |
+| --- | --- | --- |
+| 3, Yeast Mitochondrial | `CUN` Leu → Thr | 2 bits (Thr splits too) |
+| 12, Alternative Yeast Nuclear | `CUG` Leu → Ser | 1.58 bits (serine gains a third component) |
+| 26, *Pachysolen tannophilus* Nuclear | `CUG` Leu → Ala | 2 bits (Ala splits) |
+
+The asymmetry is the point. Across the 27 tables the silent-change count ranges from 63 to 73 — reassignments move robustness up and down by around 15% — while free capacity never falls below one bit and in 24 cases is exactly one. **Natural codes vary on the robustness axis and are nearly invariant on the capacity axis.** The reassignments that touch capacity all *raise* it; none of the 27 spends serine's bit. The four codes that put `AGR` into serine (tables 5, 9, 14, 21) merge those codons into serine's `AGY` block, which taken alone turns 67 silent changes into 69 while leaving capacity at exactly one bit — robustness bought without touching the free bit.
+
+Part of this is forced: `UCN` and `AGY` are two changes apart, so while both are serine the split cannot close. The non-trivial half is that no code drops either block, and that the reassignments which do create components choose the one block in the table that is two changes from everything.
+
+**A prediction, and it has not been tested.** If the fibre is a carrier, a second code on it should load the free boundary preferentially: in genomes where a fibre-carried signal is claimed — the five systems above — serine sites should carry more of that signal per site than the capacity-weighted expectation, and the `AGY`/`UCN` choice should covary with the signal more than within-block synonymous choice does. I have run no sequence data against this. It is cheap to run and it is the test that would make the framing worth more than the theorem.
+
+**Credit.** Codon-family connectivity in this same graph, and its evolutionary consequences, are studied independently by Clayworth and Kornilov (doi 10.64898/2026.04.25.720843), who show that natural reassignments are depleted for moves that break codon-family topology (relative risk 0.32, permutation *p* ≤ 10⁻⁴). The graph, and the finding that topology matters to which reassignments occur, are theirs; serine's split assignment is textbook. What is added here is the conjugate quantity — that the same topology is a capacity, with an exact theorem for how much of it is free and an exact price for the rest — and the observation that the reassignments which break topology are the ones that *add* capacity.
+
 ## What I got wrong on the first pass
 
 Worth recording, because both errors were the same error — reaching for a big number instead of a sharp one.
@@ -81,9 +131,11 @@ So the ontology's claim is not that biology is high-order. It is that **order is
 In order of value over cost.
 
 1. ~~**Fibre-preserving permutations and power.**~~ Done: [`Unification.CodeFibre`](../lean/mathlib/Unification/CodeFibre.lean), nine theorems, described above.
-2. **What a second code on the fibre costs.** `CodeFibre` has the separation half: `joint_separates_iff` and `joint_separates_within_fibre` show that two states in one fibre of the first readout, differing in the second, are separated by the joint record and not by the first. The thermodynamic half is open — by `copy_into_full_register_heat_ge_entropy` the heat floor for registering both should be the joint entropy, additive only when the two are independent, so a second code carried on the fibre is not free. That needs the counting results of `CodeLayerGeometry` joined to the `Landauer` bound, and is the natural next module.
-3. **Marginal-blind testing has no power.** A corollary of `parity_blindSpot`: any test depending only on proper-subset marginals has zero power against a dependence carried solely by the joint distribution. Reuses the existing witness.
-4. **Channel-loss trade-off.** In [`Surveillance`](../lean/mathlib/Unification/Multicellular/Surveillance.lean): for `0 < q < 1` and `b < C`, residual error `q^((C−b)·L)` is at most the original `q^(C·L₀)` exactly when `(C − b)·L ≥ C·L₀`. Gives [MULTICELLULAR.md](MULTICELLULAR.md) a named case in the lineages that lost a channel (#38, #14, #252, #273).
+2. ~~**What a second code on the fibre costs, in robustness.**~~ Done: [`Unification.CodeFibreCost`](../lean/mathlib/Unification/CodeFibreCost.lean), described above.
+3. **What it costs in heat.** Still open, and the other half of the same question. By `copy_into_full_register_heat_ge_entropy` the floor for registering both codes should be the joint entropy, additive only when the two are independent, so a second code is not free thermodynamically either. That needs the counting results of `CodeLayerGeometry` joined to the `Landauer` bound. The robustness result predicts the shape: the free bit should be free in heat as well, because registering it erases nothing the first record was keeping.
+4. **The minimum cut is the exchange rate.** `exists_spent_step_of_nonconstant` names one spent change; the quantitative statement is that splitting a connected fibre into `k` parts costs at least `k − 1` silent changes, and that the cheapest `k = 2` split costs the minimum cut. The price list above is that statement computed; it is not yet a theorem, and proving it needs graph cut counting that this library does not have.
+5. **Marginal-blind testing has no power.** A corollary of `parity_blindSpot`: any test depending only on proper-subset marginals has zero power against a dependence carried solely by the joint distribution. Reuses the existing witness.
+6. **Channel-loss trade-off.** In [`Surveillance`](../lean/mathlib/Unification/Multicellular/Surveillance.lean): for `0 < q < 1` and `b < C`, residual error `q^((C−b)·L)` is at most the original `q^(C·L₀)` exactly when `(C − b)·L ≥ C·L₀`. Gives [MULTICELLULAR.md](MULTICELLULAR.md) a named case in the lineages that lost a channel (#38, #14, #252, #273).
 
 ## The corpus map
 

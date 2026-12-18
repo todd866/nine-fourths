@@ -147,5 +147,95 @@ class ConjecturesToolsTest(unittest.TestCase):
             self.assertIn(bucket, classify.FAMILY, f"{bucket} is not a known bucket")
 
 
+STANDARD_NCBIEAA = ("FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTT"
+                    "NNKKSSRRVVVVAAAADDEEGGGG")
+FAKE_GC = """Genetic-code-table ::= {{
+ {{
+  name "Standard" ,
+  id 1 ,
+  ncbieaa  "{std}",
+  sncbieaa "---M------------------------------MM----"
+ }},
+ {{
+  name "Toy" ,
+  id 99 ,
+  ncbieaa  "{toy}",
+  sncbieaa "----------------------------------------"
+ }}
+}}
+"""
+
+
+class CodeFrontierTests(unittest.TestCase):
+    """The fibre-capacity computation, offline and on a synthetic table file."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(TOOLS))
+        try:
+            import code_frontier
+        finally:
+            sys.path.pop(0)
+        cls.cf = code_frontier
+
+    def write_fake(self, root: Path) -> None:
+        toy = STANDARD_NCBIEAA.replace("L", "F", 1)
+        (root / "gc.prt").write_text(FAKE_GC.format(std=STANDARD_NCBIEAA, toy=toy))
+
+    def test_parses_tables_and_codon_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.write_fake(root)
+            old = self.cf.STATE
+            self.cf.STATE = root
+            try:
+                tables = self.cf.load_tables(offline=True)
+            finally:
+                self.cf.STATE = old
+        self.assertEqual(sorted(tables), [1, 99])
+        name, code = tables[1]
+        self.assertEqual(name, "Standard")
+        self.assertEqual(len(code), 64)
+        # gc.prt lists codons with base 1 slowest over TCAG, so the first
+        # letter is TTT and the last is GGG.
+        self.assertEqual(code["TTT"], "F")
+        self.assertEqual(code["GGG"], "G")
+        self.assertEqual(code["ATG"], "M")
+        self.assertEqual(code["TGA"], "*")
+
+    def test_components_of_a_known_set(self):
+        comps = self.cf.components(["TCT", "TCC", "AGT", "AGC"])
+        self.assertEqual(sorted(comps), [["AGC", "AGT"], ["TCC", "TCT"]])
+        self.assertEqual(len(self.cf.components(["TCT", "TCC", "TCA", "TCG"])), 1)
+
+    def test_standard_code_capacity(self):
+        order = [a + b + c for a in self.cf.BASES for b in self.cf.BASES
+                 for c in self.cf.BASES]
+        code = dict(zip(order, STANDARD_NCBIEAA))
+        a = self.cf.analyse(code)
+        self.assertEqual(a["sense"], 61)
+        self.assertEqual(len(a["fibres"]), 20)
+        self.assertEqual(a["total_silent"], 67)
+        # Serine is the only synonymous class that one base change cannot
+        # traverse, so the code's cost-free capacity is exactly one bit.
+        self.assertEqual(list(a["disconnected"]), ["S"])
+        self.assertEqual(a["free_bits"], 1.0)
+        self.assertEqual({len(c) for c in a["comps"]["S"]}, {2, 4})
+
+    def test_frontier_is_monotone_and_starts_free(self):
+        order = [a + b + c for a in self.cf.BASES for b in self.cf.BASES
+                 for c in self.cf.BASES]
+        a = self.cf.analyse(dict(zip(order, STANDARD_NCBIEAA)))
+        f = self.cf.pareto(a["frontier"])
+        self.assertEqual(f(0.0), 67)
+        self.assertEqual(f(1.0), 67)   # the free bit costs nothing
+        self.assertEqual(f(2.0), 66)   # the second bit costs one silent step
+        prev = 68
+        for bits in [0, 1, 2, 4, 8, 16, 24]:
+            cur = f(float(bits))
+            self.assertLessEqual(cur, prev)
+            prev = cur
+
+
 if __name__ == "__main__":
     unittest.main()
