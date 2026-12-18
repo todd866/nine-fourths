@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/todd866/nine-fourths/actions/workflows/verify.yml/badge.svg)](https://github.com/todd866/nine-fourths/actions/workflows/verify.yml)
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 **How can a population of oscillators produce a single event that a cell could remember?** Nine fourths studies how a system with many degrees of freedom can leave a small, durable record. The Lean proofs track what that record preserves, what it hides, and when reusing memory costs heat.
 
@@ -96,6 +96,34 @@ What is not here: no proof of the Riemann hypothesis, and no formalised statemen
 
 ## For readers of the BioSystems paper
 
+**After submission** · [What can we recover from a 3D fluid record?](docs/RESOLVED_SIDE.md)
+The K41 cutoff and the matrix rank theorem give logarithmic side exponent one
+when linear maps may mix Fourier modes. The guide compares a single-mode
+test, a bank of independent products and three detectors sharing a reference.
+
+**After submission** · [Which questions can a fluid clock answer?](docs/PRIME_SHEAR_CLOCK.md)
+A single import now connects the Hilbert hydrodynamics modules. The worked
+example separates exact recovery, noisy timing and a reliable sign decision.
+[How many states can share one record?](docs/ORBIT_DIMENSION.md) explains
+why a fixed prime orbit can have zero mean dimension.
+
+[The channel bound](docs/CHANNEL_BOUND.md) gives a converse constraint.
+Below the mean dimension, at least one complete history of readings is
+compatible with uncountably many initial states. The same proof entry
+now checks that each fixed prime orbit has mean dimension zero.
+
+[Reversible prime transport](docs/PRIME_TRANSPORT.md) keeps the same
+magnitude at every coordinate while shifting independently prescribed
+phases. Its mean dimension is exactly the number of real channels per
+tick. The complete record determines the state, but even an exact past
+can be followed by readings as different as zero and one.
+
+[Two local oscillator pulses](docs/PRIME_EXCHANGE.md) produce that shift
+on a folded chain. A measurement during the second pulse determines
+the next reading. The proof gives the optimal error with noise and
+shows why the pair can conserve total action while its energy weighted
+by the prime frequencies changes temporarily.
+
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
 Every statement the paper labels **Theorem** is a declaration in [`lean/pulse`](lean/pulse/README.md), a
@@ -153,6 +181,7 @@ Lean 4 checks every theorem from its stated premises using only its three standa
 - **[Cell biology](docs/BIOLOGY.md).** Find the assumptions behind bounds on motor torque, proofreading costs and feedback, and see when a marker can lag behind tissue decline.
 - **[Statistics audit](audit/statistics/README.md).** Machine-checked blind spots (`Unification/StatAudit/*.lean`) and a machine-readable registry ([`audit/statistics/registry.json`](audit/statistics/registry.json)) proving what common summaries — proper-subset marginals, group means, stationary snapshots, product-moment correlation, and proportional likelihoods without a stopping rule — cannot decide on their own.
 - **Turbulence and K41.** The $3/4$ cascade cutoff is derived from a reset-vs-transfer crossing in a shell ledger without dimensional analysis, and bath collisions pin both $d = 3$ and the $k^2$ reset law *(added since submission)* (`K41FromLedger.lean`, `ResetFromCollisions.lean`). Earlier modules prove the $\mathrm{Re}^{9/4}$ cell count, why three dimensions and diffusive viscosity are selected, and the Fourier triad obstruction (`Turbulence.lean`, `Triads.lean`, `Collapse.lean`, `RecordStabilityD3.lean`, `RecordLocalityD3.lean`).
+- **One pulse through a shell cascade** *(added since submission)*. [Two quadratic models](docs/CASCADE_RESPONSE.md) carry the same steady energy flux. One has a rank-one response to small pulses. The other has unbounded response rank. In the discrete model, removing shell $n$ and deeper shells first affects the coupled response at lag $2n$. For `b = 2` and step `2⁻ⁿ`, a single noisy record through lag `2n` fits both predictions exactly when its per-slope error is at least `2^{−n(n−1)}/2` (`common_record_iff`); another experiment may separate them more easily. In [continuous time](docs/CASCADE_TIME.md), one bounded probe has zero Taylor radius at the pulse. Suitable ordinary readings within any positive time window starting at the pulse require arbitrarily many linear state coordinates as precision improves.
 - **Three arms against one.** A finite partial order has at most height × width elements, partitioned by level into antichains; the mean of $n$ independent readings has variance $\sigma^2/n$; the arm exponent $9/4 + (3/4)z$ gives $\mathrm{Re}^{11/4}$ at $z = 2/3$, $\mathrm{Re}^{15/4}$ for diffusion ($z = 2$) and exactly $\mathrm{Re}^3$ for a sweeping frame ($z = 1$), with timing uncertainty above spatial uncertainty exactly when $z < 1$; exponential error growth forces precision $\log(1/\varepsilon) + \Lambda T$ against a fixed 18-number snapshot; and for independent couplings in $[0,1]$ the mean obeys a two-sided Hoeffding bound $2e^{-2nt^2}$ while a single coupling's bound is independent of $n$ and cannot be improved (fair-coin witness) *(added since submission)* (`SpaceTimeSplit.lean`). Reading these as a thesis (an infinite-dimensional whole concentrates when packed into three spatial arms and stays open along one time arm) is labelled THESIS in the module; reading an arm's cells as independent is labelled BRIDGE.
 - **Self-prediction and the open step.** On a nonempty state space no predictor is right on every system in a class closed under "consult it, then negate" (the diagonal argument). For a computably listed family of finitely specified dynamics that simulates Turing machines (**BRIDGE**, a hypothesis; Moore 1990) no computable procedure decides whether the trajectory from a point ever enters a region, and the non-entry half is not even enumerable. The character of $n$ independent couplings concentrates to within $2e^{-2nt^2}$, while a single next step does not improve with $n$ *(added since submission)* (`SelfPrediction.lean`). Reading a system that contains its own predictor as a mind, and the open next step as free will, is labelled THESIS in the module; no statement in it concerns a living system.
 - **Landauer and records.** A finite cut has no native blank register: clean recording merges prior memory states and exports lost distinctions to the unread whole, paying at least $k_B T \ln 2$ per erased bit *(added since submission)* (`RecordRequiresErasure.lean`, `StosszahlFromErasure.lean`, `ErasureIntoGeometry.lean`, `RecordPrice.lean`, `Landauer.lean`). Copying with blank memory before reset costs zero heat.
@@ -177,7 +206,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,081 Lean files, 36,014 theorems and lemmas, 765,976 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 864 files / 31,855; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 673).
+1,352 Lean files, 38,519 theorems and lemmas, 810,523 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,113 files / 33,999; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh
@@ -218,4 +247,4 @@ Nine fourths is the mathematical and physical spine of the programme. [42](https
 
 ## Licence
 
-Code and proofs: [MIT](LICENSE). Text: CC BY 4.0. See [CITATION.cff](CITATION.cff) for citation metadata.
+Code and proofs: [Apache 2.0](LICENSE). Text: CC BY 4.0. See [CITATION.cff](CITATION.cff) for citation metadata.

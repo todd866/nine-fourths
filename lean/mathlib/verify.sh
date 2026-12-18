@@ -6,10 +6,10 @@ export PATH="$HOME/.elan/bin:$PATH"
 # Regenerate the proof graph: lake build Whole Unification Speculative Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
 lake build
 # Scan nested modules, including the QuantumClassical spectral rank port.
-files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean Games.lean)
+files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean Games.lean Meteorology.lean)
 while IFS= read -r -d '' file; do
   files+=("$file")
-done < <(find Whole Unification Speculative NeuroImaging Games -name '*.lean' -print0)
+done < <(find Whole Unification Speculative NeuroImaging Games Meteorology Vendor/Harfe -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
@@ -128,7 +128,7 @@ whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
 AUDIT_JOBS = max(1, int(os.environ.get("AUDIT_JOBS") or os.cpu_count() or 1))
 
 
-def audit_tier(tier):
+def audit_tier(tier, *, root_module=True):
     audited = set()
 
     def audit_file(path):
@@ -142,7 +142,8 @@ def audit_tier(tier):
                               lean_audit("--stdin", source=f"{source}\n{commands}\n"))
         return checked
 
-    paths = [Path(f"{tier}.lean"), *sorted(Path(tier).rglob("*.lean"))]
+    paths = [Path(f"{tier}.lean")] if root_module else []
+    paths.extend(sorted(Path(tier).rglob("*.lean")))
     with ThreadPoolExecutor(max_workers=AUDIT_JOBS) as pool:
         for checked in pool.map(audit_file, paths):
             audited.update(checked)
@@ -155,6 +156,8 @@ unification = audit_tier("Unification")
 speculative = audit_tier("Speculative")
 neuroimaging = audit_tier("NeuroImaging")
 games = audit_tier("Games")
+meteorology = audit_tier("Meteorology")
+cubical = audit_tier("Vendor/Harfe", root_module=False)
 
 if not whole:
     sys.exit("Expected nonempty theorem coverage for Whole")
@@ -163,5 +166,7 @@ print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorem
 print(f"unification audit: {len(unification)} unique theorems use only {allowed_label}")
 print(f"speculative audit: {len(speculative)} unique theorems use only {allowed_label}")
 print(f"neuroimaging audit: {len(neuroimaging)} unique theorems use only {allowed_label}")
+print(f"cubical audit: {len(cubical)} unique theorems use only {allowed_label}")
 print(f"games audit: {len(games)} unique theorems use only {allowed_label}")
+print(f"meteorology audit: {len(meteorology)} unique theorems use only {allowed_label}")
 PYTHON

@@ -150,7 +150,7 @@ lemma isingDecimate_iterate (t : ℝ) (n : ℕ) :
     rw [Function.iterate_succ_apply', isingDecimate, ih, ← pow_mul, pow_succ]
 
 /-- For a nonnegative effective coupling in `[0, 1)`, repeated decimation drives the coupling to
-the zero-temperature-disordered fixed point `t = 0`. -/
+the zero-coupling (disordered) fixed point `t = 0`. -/
 theorem ising_coupling_tendsto_zero {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     Tendsto (fun n => isingDecimate^[n] t) atTop (𝓝 0) := by
   rcases eq_or_lt_of_le ht₀ with rfl | ht₀'
@@ -187,8 +187,8 @@ theorem isingDecimate_contracts_on_unit_interval {t : ℝ} (ht₀ : 0 < t) (ht�
   unfold isingDecimate
   nlinarith
 
-/-- For finite temperature (`K` finite), the effective coupling is strictly below one and flows to
-zero under decimation. -/
+/-- For a nonnegative coupling at finite temperature (`0 ≤ K`, `K` finite), the effective coupling
+is strictly below one and flows to zero under decimation. -/
 theorem isingCoupling_tendsto_zero_of_nonneg_coupling {K : ℝ} (hK : 0 ≤ K) :
     Tendsto (fun n => isingDecimate^[n] (isingCoupling K)) atTop (𝓝 0) :=
   ising_coupling_tendsto_zero (tanh_nonneg_of_nonneg hK) (tanh_lt_one K)
