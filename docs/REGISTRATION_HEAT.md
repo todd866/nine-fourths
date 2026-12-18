@@ -1390,9 +1390,9 @@ The module adds no hypothesis structure. Its theorems use: `ClockedLayout` (the 
 ### NOT SHOWN (D¹¹)
 
 * That a job's histories are written at one step. This is the library's model of the job (`readoutCut`), not derived from the whole. If they come in sequence, the separated record needs no clock (`sequential_job_no_clock`), and the nine-fourths record is ahead only under a per-write charge.
-* That the arrivals at a horizon are the emitters' lost registrations in the order of the pencil. The arrival whole is a stream. Tying its entries to `LostRegistrars` is `labels_are_lost` (D⁷), still named on the cone.
-* A first-blank record with a real capacity on every null pencil. The arrival cut is finite, so `deltaA_eq_zero_of_finite` and `tick_records_vanish` apply to it as to every finite record.
-* `ℓ`. The arrival cut fixes its cells, `N`. Whether the cross-section gains one cell per arrival (`ℓ = 1`, Einstein at `σ`) is not decided.
+* ~~That the arrivals at a horizon are the emitters' lost registrations in the order of the pencil.~~ D¹²: the arrivals are the whole ticks of the pencil's lost count (`LostRegistrars.arrivals`), and the ledger's records are the arrival cut's memories (`arrival_support_core`). Exact `labels_are_lost` on the cone stays excluded (`tick_labels_vanish`).
+* A first-blank record with a real capacity on every null pencil. The arrival cut is finite, so `deltaA_eq_zero_of_finite` and `tick_records_vanish` apply to it as to every finite record. (D¹²: not needed for Einstein's equation; `einstein_of_arrival_cells`.)
+* ~~`ℓ`. The arrival cut fixes its cells, `N`. Whether the cross-section gains one cell per arrival (`ℓ = 1`, Einstein at `σ`) is not decided.~~ D¹²: under the named `CellsAreRegistrars`, `ℓ = 1` exactly on every null pencil (`ell_eq_one_of_cells`).
 * The per-job minimiser of least registrations (one cell is cheaper than `R(n)` cells, (b)), and a principle that selects `R(n)` from premise 13 rather than from the cheapest whole.
 * A general theorem that ledger merge-freedom (`HorizonRecord.MergeFree`) implies a zero core count. The converse is false (`firstBlank_merged_pos` with `arrival_count_zero`).
 
@@ -1406,11 +1406,138 @@ These are objections an outside referee would raise. Where I hold a view of my o
 4. **Full records drop arrivals for free** (referee). Not for free on the ledger (`firstBlank_merged_pos`). They are free only in the core count, which conditions on the observation. *My view:* the ledger is the right charge for a record of arrivals, since the label is part of what crosses. The core count measures the record's own collapses, and those are none.
 5. **The comparison uses accounting (A)** (referee). With writes charged (C) as well, the `R(n)` record is still at most `n³` against `2n³` for the clocked separated record (`job_merging_lt_separated`).
 
+## D¹². The balance from the first-blank horizon record
+
+Lean: `RegistrationHeat/ArrivalBalance.lean`.
+
+D¹¹ built `arrivalCut N`, a finite cut of the reversible shift that writes each arrival at the first blank of `N` cells, with count zero at every label. It uses one cell per arrival. That is not yet `ℓ = 1`: nothing tied its arrivals to `LostRegistrars`, or its cells to `CrossSection.gained`. Here both ties are made, and what follows for the balance, the heat, saturation and Einstein's equation is proved.
+
+**Verdicts.**
+1. **Arrivals are lost ticks.** The arrivals of the pencil of `k` are the whole ticks of its lost count over its interval (`LostRegistrars.arrivals`). They are presented in the order of the label. On the ledger, the first-blank record absorbs `ln 2` per fair tick, and `labels_are_lost` on one pencil holds exactly when the lost count is a whole number (`arrival_labels_are_lost_iff`). It always holds to within less than one bit (`arrival_labels_within_one_bit`). Exact `labels_are_lost` on every null pencil forces zero bits (`tick_labels_vanish`).
+2. **Exact or up to one bit.** The balance holds **exactly** on the whole cone. The error is less than one tick on every pencil, while bits and `σ δA` both scale as `t²` along each null ray. A defect that is quadratic and bounded along a ray is zero (`quadratic_bounded_vanish`). What is only approximate is the information ledger (`labels_are_lost`, saturation against `ln 2 σ A`), and Einstein's equation does not use it on this route.
+3. **ℓ = 1.** With the named `CellsAreRegistrars` (the cross-section gains the cells the record fills, to within one registrar), `ℓ = 1` holds on every null pencil (`ell_eq_one_of_cells`), and so does the balance and Einstein's equation at `σ` (`einstein_of_arrival_cells`). Given the heat law, `CellsAreRegistrars` with the arrivals is **equivalent** to the balance (`cells_iff_balance`). It carries the content of the balance.
+4. **Saturation.** Against its own capacity, the record is full at every step (`tick_saturated`): its prior content plus `ln 2` per filled cell, which is the logarithm of a whole number (`ownCap_eq_log`). Against `ln 2 × σ ×` area, it is full at the end exactly when the gain is a whole number of cells. That is excluded on the cone (`tick_real_saturation_vanish`), and it is not needed.
+
+### (a) The first-blank record on the ledger
+
+`arrivalRecord N μ₀ lab`: a `HorizonRecord` on `M₀ × (Fin N → Option α)` whose update at every step is `fbAbsorb N`, the prior part kept and the arrival written by `HorizonClock.firstBlank` (no step index). Arrivals are independent of what the record holds, law `lab`; every step is a tight second-law process.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `fbAbsorb_eq_cellAbsorb` | On every (record, arrival) of positive weight at step `k`, the first-blank write is D⁷'s write of cell `k` (while `k < N`) and keeps the record once full. | THEOREM |
+| `arrival_eq_cell_ledger` | Its joint laws, absorbed and merged information and heat are those of `cellRecord` with cells filled by the arrival. | THEOREM |
+| `arrival_condInfo`, `arrival_record_entropy` | Over `[p, q)` it absorbs `(q − p) H(lab)`; after `k` steps it holds `H(μ₀) + min(k, N) H(lab)`. | THEOREM |
+| `arrival_mergedInfo`, `arrival_mergeFree`, `arrival_heat_eq` | Over `J` steps it merges `(J − min(J, N)) H(lab)`: nothing with room, one label per arrival once full. It exports exactly `k_B T ×` that. | THEOREM |
+| `arrival_filled` | Every record of positive weight after `k` steps has `min(k, N)` cells filled. | THEOREM |
+| `arrival_support_core` | Every record of positive weight after `k` steps holds the memory that `arrivalCut N`, a cut of the reversible shift, holds after `k` steps for some stream. With `arrival_count_zero` (D¹¹), the cut's own count is zero. | THEOREM |
+
+### (b) The arrivals are the pencil's lost ticks
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `wholeTicks`, `wholeTicks_sub_lt` | The whole numbers a `TickCount` passes over `[p, q]`, `⌊A(q)⌋ − ⌊A(p)⌋`; within less than one of `A.elapsed p q`. | Definition, THEOREM |
+| `wholeTicks_eq_iff`, `wholeTicks_add` | Exact exactly when the fractional parts at the two ends agree. Additive along the label: the ticks of `[p, r]` are those of `[p, q]` followed by those of `[q, r]`. | THEOREM |
+| `LostRegistrars.arrivals`, `arrivals_sub_lt` (and the weighted forms) | The pencil's arrivals: the whole ticks of its lost count, `(L.family k).pencilCount`, over its interval; within one tick of `L.bits k`. | Definition, THEOREM |
+| `WeightedLostRegistrars.bits_smul` | The weighted count is quadratic along null rays (from its heat law). | THEOREM |
+| `tickRecord`, `tick_condInfo`, `tick_mergedInfo`, `tick_heat`, `tick_mergeFree` | The record of fair ticks with `N` cells and its own capacity. It absorbs `J ln 2`, merges `(J − min(J, N)) ln 2`, and exports `k_B T ln 2` per dropped arrival; with room, nothing. | Definition, THEOREM |
+| `tick_core`, `tick_least` | Its records are the core cut's memories, with count zero. With room it exports no heat, so no record pays less. | THEOREM |
+| `arrival_labels_are_lost_iff` | Run for `J` arrivals, it absorbs `ln 2 ×` the lost bits exactly when the pencil loses `J` whole ticks. | THEOREM |
+| `arrival_labels_within_one_bit` | Run for the pencil's arrivals, it absorbs `ln 2 × bits` to within less than `ln 2`. | THEOREM |
+| `tick_labels_vanish` | Reversible emitters, the flux identification, exact `labels_are_lost` for tick records on every null pencil: no null pencil loses a bit. | THEOREM (obstruction) |
+| `quadratic_int_vanish` | A function quadratic along null rays that takes whole values on the null cone is zero there. | THEOREM |
+
+**What the weighted form on the whole cone requires.** Exact `labels_are_lost` on every null pencil requires each record to absorb `ln 2 ×` a real number that scales as `t²`. A record of whole fair ticks absorbs `ln 2 ×` a whole number, so it cannot (`tick_labels_vanish`). The witnesses meet it with labels of real entropy, chosen. The nearest true statement is `arrival_labels_within_one_bit`. Its effect on the field equation is nil: (c) reaches the balance without `labels_are_lost`.
+
+### (c) Cells are registrars: the balance, exactly
+
+**NAMED HYPOTHESIS** `CellsAreRegistrars C c`: on every null generator, `|C.gained k − c k| < 1`, where `c k` is the number of cells the pencil's record fills (`min(J, N)` by `tick_filled`). In physical terms, the cross-section gains a registrar exactly when a blank cell of the horizon's record is filled, and `σ δA` is that whole count to within one. `CellsAreRegistrarsExact` asks for equality.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `quadratic_bounded_vanish` | A function quadratic along every null ray and bounded along every null ray is zero on the cone. | THEOREM |
+| `CrossSection.gained_smul` | `gained (t k) = t² gained k`. | THEOREM |
+| `count_balance_iff` | Two counts quadratic along null rays, each within one of a whole count: they are equal on the cone exactly when the whole counts differ by a bounded amount along every null ray. | THEOREM |
+| `balance_iff_bounded_mismatch` | Reversible emitters, flux identification, `CellsAreRegistrars C c`: the balance ⇔ `J − c` is bounded along every null ray. | THEOREM |
+| `balance_of_cells`, `ell_eq_one_of_cells` | With `c = J` (one cell gained per arrival): the balance holds exactly on every null generator, and `ℓ = 1` wherever the gain is positive. | THEOREM |
+| `cells_of_balance`, `cells_iff_balance` | The balance gives `CellsAreRegistrars C J`; given the heat law the two are equivalent. | THEOREM |
+| `mismatch_grows` | Where the balance fails on `k`, the mismatch on `t k` exceeds `t² \|bits − gained\|(k) − 2`. | THEOREM |
+| `one_pencil_balance` | One pencil, whole lost count `J`, room, gain exactly the filled cells: `labels_are_lost` exactly, merge-free, zero heat, the balance and `ℓ = 1`. | THEOREM |
+| `cellsExact_vanish` | `CellsAreRegistrarsExact` on every null pencil forces `δA = 0` and zero gain there. | THEOREM (obstruction) |
+| `arrivals_pos_along_ray` | On every null ray that loses bits, some pencil has at least one arrival. | THEOREM |
+
+### (d) What fails without it: spare cells and drops
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `balance_iff_spare_bounded` | Records with `N ≥ J` cells, the cross-section gaining all of them, filled or blank (`CellsAreRegistrars C N`): the balance ⇔ the spare cells `N − J` are bounded along every null ray. | THEOREM |
+| `spare_cells` | One pencil, whole `J < N`, gain `N`: the balance fails; bits `= ℓ ×` gain with `ℓ = J/N < 1`; zero heat; against `ln 2 ×` registrars held, the record ends `(N − J) ln 2` short. | THEOREM |
+| `balance_iff_drops_bounded`, `balance_iff_heat_bounded` | The cross-section gaining the filled cells `min(J, N)`: the balance ⇔ the dropped arrivals `J − min(J, N)` are bounded along every null ray ⇔ the heat the records export is bounded along every null ray. | THEOREM |
+| `dropped_arrivals` | One pencil, whole `J > N`, gain `N`: the balance fails (`ℓ = J/N > 1`); the record merges `(J − N) ln 2 > 0`; with reversible emitters, the flux identification and the bath at `T_U`, `heat · J = (J − N) δQ`; it is full against its own capacity. | THEOREM |
+
+**Dropping.** A full record drops what arrives. The dropped ticks are lost from the record, not from the whole: the record pays `k_B T ln 2` for each (`tick_heat`), and the balance fails by the number dropped. On the cone, a bounded number of drops along each ray does not matter. The balance fails exactly when the drops grow without bound along some ray, and then they grow as `t²`, carrying the fraction `(J − N)/J` of the flux as heat.
+
+### (e) Capacity and saturation
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `ownCap`, `tick_saturated` | Own capacity `H(μ₀) + min(k, N) ln 2`: the record is full against it at every step. | Definition, THEOREM |
+| `ownCap_eq_log` | With the prior part uniform on `M₀`, the own capacity is `ln (\|M₀\| · 2^{min(k, N)})`, the logarithm of a whole number. | THEOREM |
+| `tick_blank_gap` | A cell has three values (two arrivals and blank), so the cell part has `3^N` states. Against `H(μ₀) + ln 3^N` the record is short by at least `N ln (3/2)` at every step. | THEOREM |
+| `tick_real_deficit` | Full against the cross-section at the start (`H(μ₀) = ln 2 × registrars held`), after `J` arrivals it is short of `ln 2 ×` registrars held at the end by `ln 2 (gained − min(J, N))`. | THEOREM |
+| `tick_real_saturated_iff` | Full against the cross-section at the end ⇔ the gain is exactly the filled cells. | THEOREM |
+| `tick_real_saturation_vanish` | Full against the cross-section at both ends of every null pencil forces `δA = 0` on the cone. | THEOREM (obstruction) |
+| `tick_real_deficit_lt` | With `min(J, N) ≤ gained < min(J, N) + 1`, the deficit against the cross-section is in `[0, ln 2)`. | THEOREM |
+
+**Reconciliation with `deltaA_eq_zero_of_finite`.** The first-blank record's legitimate capacity is its own: the prior content plus `ln 2` per filled cell. That is the logarithm of a whole number, not the logarithm of its full state count, which counts blank as a third value and is never reached (`tick_blank_gap`). Taken as the cross-section's capacity at both ends of every pencil, it is exactly the finite case of `deltaA_eq_zero_of_finite`, so `δA = 0` (`tick_real_saturation_vanish`). The real number `ln 2 · σ · A` is the cross-section's count, not the record's capacity. Under `CellsAreRegistrars` the two agree to within less than one bit per pencil. So `HorizonSaturated` with the real capacity is not a theorem for this record: it holds on a pencil exactly when the gain is whole. It is also not needed, because (c) gives the balance without saturation.
+
+### (f) Einstein's equation
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `einstein_of_arrival_cells` | `d ≥ 3`; `SpacetimeHorizonField`; at every point reversible `LostRegistrars` and a `CrossSection` at one `σ`; `CellsAreRegistrars C J` at every point. Then `R − ½(tr R) G + Λ G = (2π/ħσ ln 2) T` for some `Λ`: `G_N = 1/(4ħσ ln 2)`. | THEOREM |
+| `einstein_iff_bounded_mismatch` | The same, any whole cell count `c`: Einstein's equation at `σ` ⇔ at every point `J − c` is bounded along every null ray. | THEOREM |
+| `weighted_einstein_of_arrival_cells` | The same with weighted matter counts (arrivals = whole ticks of the weighted count). | THEOREM |
+| `arrival_capstone` | Records with room on every pencil, the cross-section gaining their filled cells to within one: Einstein's equation, and on every null pencil the balance, `ℓ = 1`, a record that merges nothing, exports no heat, is full against its own capacity, and absorbs `ln 2 × bits` to within one bit. | THEOREM |
+| `arrival_inhabited`, `arrival_inhabited_metric` | The one-point witness of D⁗ and the metric region `e^{2x⁰} η` of D¹⁰ (light-ray `δA`, non-constant fields) satisfy `CellsAreRegistrars` with the arrivals at every point, with positive bits on every null generator. | THEOREM |
+
+**The strongest end-to-end statement** is `arrival_capstone`. It uses:
+1. `d ≥ 3`;
+2. `SpacetimeHorizonField` (Jacobson's geometric fields, conservation, the contracted Bianchi identity, metric compatibility, connectedness), NAMED and inhabited (D⁶, D⁸, D¹⁰);
+3. `LostRegistrars.flux_is_lost_heat`, NAMED; emitters at `T_U`, `k_B = 1`, reversible;
+4. `CrossSection.density` and `area_change`, NAMED, with one `σ` (an input);
+5. `CellsAreRegistrars`, NAMED.
+
+It also uses three constructions: the arrivals as whole ticks presented in the order of the label (the presentation, D¹¹'s named choice); fair independent ticks; and the first-blank write.
+
+**Which identification carries the content.** `CellsAreRegistrars` carries the balance: given 3, it is equivalent to it (`cells_iff_balance`). `flux_is_lost_heat` carries the matter side (the heat law), and `density` with `σ` carries the coupling. So this is not a derivation of Einstein's equation from the premises. It is an exact reduction: Einstein's equation at `σ` holds exactly when, at every point and along every null ray, the cells the cross-section gains and the registrations that cross it differ by a bounded whole number (`einstein_iff_bounded_mismatch`). Least forced heat is not used. The record with room pays zero heat and no record pays less (`tick_least`), which agrees with form H. `Member` cannot host it on the cone, because `Member` needs exact `labels_are_lost` (`tick_labels_vanish`).
+
+### Named hypotheses (D¹²)
+
+`CellsAreRegistrars` (and its exact form `CellsAreRegistrarsExact`, excluded on the cone). Constructions, not hypotheses: the arrivals (`wholeTicks`), the fair independent ticks of the ledger, the first-blank write.
+
+### NOT SHOWN (D¹²)
+
+* `CellsAreRegistrars` from a model of the cross-section. What is missing is a model in which the cross-section's registrars *are* the record's cells, so that `C.held` counts filled cells; the library's `CrossSection` takes `held = σ × area` as a field.
+* The phase of each pencil's count at its start (where between two whole ticks it stands). `wholeTicks` is within one for every phase. An ensemble over phases is not formalised.
+* Correlated ticks. As in D⁷, correlated arrivals absorb less, and `labels_are_lost` within one bit would need the correlation bounded.
+* That the ledger's law over records is the push-forward of a law over streams of the shift. `arrival_support_core` gives one direction (every record of positive weight is a core memory). The full equality of laws is not built.
+* A value of `σ`.
+
+### Referee objections (D¹²)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **`CellsAreRegistrars` is the balance renamed** (referee). Correct, and proved (`cells_iff_balance`). *My view:* the gain is that the balance is now a statement about whole numbers to within one per pencil. The D‴ to D⁷ obstructions (`deltaA_eq_zero_of_finite`, `tick_records_vanish`) excluded exact whole counts on the cone. They do not exclude this, and records with whole cells suffice.
+2. **A uniform error bound on every pencil is strong** (referee). The bound is "less than one registrar" on every pencil, small or large. *My view:* it is what "a registrar is gained when a cell is filled" says once the gain is read as the real `σ δA`. A whole count and a real number quadratic along the ray can agree to within one on every pencil; they cannot agree exactly (`cellsExact_vanish`).
+3. **The scaling argument compares different records** (referee). Correct: the pencil of `t k` has its own record and its own whole count. The theorem uses only that each is within one of a quantity that is quadratic along the ray.
+4. **Fair independent ticks are chosen** (referee). As in D⁷. One bit per tick is `Emitter.tick_label_eq` under its named conditions.
+5. **The blank symbol is free** (referee). It is not free on the capacity: counting it gives `ln 3` per cell and a record that is never full (`tick_blank_gap`). The record's own capacity counts only what it can be filled with.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1453,5 +1580,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁶: a continuum witness; an `R` that is the Ricci tensor of a metric on the region.~~ Done in D⁸. Still open from D⁶: what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.
+* D¹²: derive `CellsAreRegistrars` (the cross-section gains one registrar per filled cell, to within one per pencil) from a model in which the cross-section's registrars are the record's cells; a model of the tick phase; correlated ticks.
 * D¹⁰: `EquilibriumCongruences` for an arbitrary metric (a local equilibrium null congruence through every point and direction, smooth on the chart); the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
