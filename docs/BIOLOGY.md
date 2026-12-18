@@ -225,6 +225,35 @@ applied to a chosen basin. Compare [transition path analysis](https://pmc.ncbi.n
 and [single-molecule tests of a reduced coordinate](https://www.nature.com/articles/nphys3677).
 These results do not select a native structure or establish a mechanism for a particular protein.
 
+## What does a cell pay for a readout?
+
+A threshold cell reads one observable of its own membrane, leaves a mark, and has
+to restore the register -- pump the gradients back -- before it can respond again.
+[`RegisterCycle.lean`](../lean/mathlib/Unification/CellBio/RegisterCycle.lean)
+puts a floor under that cycle.
+
+Dephasing in a basis takes a state to the diagonal matrix of its own diagonal, and
+the spectrum of a diagonal matrix **is** that diagonal, so its von Neumann entropy
+is exactly the Shannon entropy of the readout's outcome distribution
+(`vonNeumannEntropy_diagonal`, `entropy_pinch_self_eq_outcomeEntropy`; proved from
+the characteristic polynomial, since the roots of `charpoly (diagonal d)` are the
+multiset `d`). The entropy the readout *produces* is that minus the entropy of the
+state read, so it is at most the entropy of the label, with equality exactly when
+the state read was pure (`production_le_outcomeEntropy`,
+`production_eq_outcomeEntropy_iff_zero_entropy`). Chaining that with the
+already-merged reset bound (`Landauer.RegistrationCycle.totalHeat_ge`, Bennett
+1982) gives `heat_ge_production`: **the cycle exports at least `k_B T` times the
+entropy the readout produced**, and a readout of a state with no coherence in its
+own basis produces nothing and is free.
+
+Why this is here: it is the first half of step 5 of the BioSystems draft's
+Appendix D, which the draft lists as open -- "the entropy produced in the system is
+at most the entropy of that label" -- in the case a cell is in, where the readout
+resolves every basis state. The honest accounting is that the *identity* is the
+work and the inequality then follows from entropy being nonnegative. A coarser cut,
+where several basis states share a label, still needs the concavity argument the
+draft describes, and neither this repository nor Mathlib has it.
+
 ## How much can a delay trace recover?
 
 Even perfect knowledge of the entire folded fraction over time cannot
