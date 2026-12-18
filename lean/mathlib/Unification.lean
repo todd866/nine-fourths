@@ -211,6 +211,7 @@ import Unification.ClockHarmonicHomotopy
 import Unification.CubicClockSelection
 import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
+import Unification.LerayRegistration
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
@@ -385,6 +386,8 @@ import Unification.Saturation
 import Unification.Jamming.Isostatic
 import Unification.CausalSaturation
 import Unification.CausalTime
+import Unification.CellBio.ConformationTorus
+import Unification.CellBio.Motors
 import Unification.CellBio
 import Unification.PrimeTicks
 import Unification.Bridges.PrimeTicksAdelic
