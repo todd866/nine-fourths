@@ -1374,10 +1374,10 @@ The construction. Gradients of null functions of `η` are null rays of `g`, with
 
 ### NOT SHOWN (D¹⁰)
 
-* Equilibrium congruences for an arbitrary `Geometry.Metric`. What is missing is a local construction of a null geodesic congruence with zero optical map at a given point and direction (for instance from the exponential map), smooth on the whole chart as the library's `Scalar` requires.
+* Equilibrium congruences for an arbitrary `Geometry.Metric` (D¹³: constructed for every metric `e^{2φ} η`; to first order for every metric). What is missing is a local construction of a null geodesic congruence with zero optical map at a given point and direction (for instance from the exponential map), smooth on the whole chart as the library's `Scalar` requires.
 * The area beyond first order. `δA` is the integral over the pencil of the first-order expansion `θ(p) + λ dθ/dλ(p)` (`integrated_area_chart`); this is the order of Jacobson's construction. The cross-sectional area of the pencil transported along the rays, and a bound on the `O(λ²)` remainder of `θ`, are not formalised.
 * `c` from anything: it is the pencil weight, a positive constant of the construction, as in every witness.
-* A `FieldDiffGeom` for an arbitrary metric (as in D⁸). `congruenceField` takes the region as given.
+* ~~A `FieldDiffGeom` for an arbitrary metric (as in D⁸).~~ Done in D¹³ for every metric with an orthonormal frame field (`FrameRegion.geom`).
 * The matter and the pointwise data, as in D⁸.
 
 ### Referee objections (D¹⁰)
@@ -1468,9 +1468,9 @@ The module adds no hypothesis structure. Its theorems use: `ClockedLayout` (the 
 ### NOT SHOWN (D¹¹)
 
 * That a job's histories are written at one step. This is the library's model of the job (`readoutCut`), not derived from the whole. If they come in sequence, the separated record needs no clock (`sequential_job_no_clock`), and the nine-fourths record is ahead only under a per-write charge.
-* That the arrivals at a horizon are the emitters' lost registrations in the order of the pencil. The arrival whole is a stream. Tying its entries to `LostRegistrars` is `labels_are_lost` (D⁷), still named on the cone.
-* A first-blank record with a real capacity on every null pencil. The arrival cut is finite, so `deltaA_eq_zero_of_finite` and `tick_records_vanish` apply to it as to every finite record.
-* `ℓ`. The arrival cut fixes its cells, `N`. Whether the cross-section gains one cell per arrival (`ℓ = 1`, Einstein at `σ`) is not decided.
+* ~~That the arrivals at a horizon are the emitters' lost registrations in the order of the pencil.~~ D¹²: the arrivals are the whole ticks of the pencil's lost count (`LostRegistrars.arrivals`), and the ledger's records are the arrival cut's memories (`arrival_support_core`). Exact `labels_are_lost` on the cone stays excluded (`tick_labels_vanish`).
+* A first-blank record with a real capacity on every null pencil. The arrival cut is finite, so `deltaA_eq_zero_of_finite` and `tick_records_vanish` apply to it as to every finite record. (D¹²: not needed for Einstein's equation; `einstein_of_arrival_cells`.)
+* ~~`ℓ`. The arrival cut fixes its cells, `N`. Whether the cross-section gains one cell per arrival (`ℓ = 1`, Einstein at `σ`) is not decided.~~ D¹²: under the named `CellsAreRegistrars`, `ℓ = 1` exactly on every null pencil (`ell_eq_one_of_cells`).
 * The per-job minimiser of least registrations (one cell is cheaper than `R(n)` cells, (b)), and a principle that selects `R(n)` from premise 13 rather than from the cheapest whole.
 * A general theorem that ledger merge-freedom (`HorizonRecord.MergeFree`) implies a zero core count. The converse is false (`firstBlank_merged_pos` with `arrival_count_zero`).
 
@@ -1484,11 +1484,200 @@ These are objections an outside referee would raise. Where I hold a view of my o
 4. **Full records drop arrivals for free** (referee). Not for free on the ledger (`firstBlank_merged_pos`). They are free only in the core count, which conditions on the observation. *My view:* the ledger is the right charge for a record of arrivals, since the label is part of what crosses. The core count measures the record's own collapses, and those are none.
 5. **The comparison uses accounting (A)** (referee). With writes charged (C) as well, the `R(n)` record is still at most `n³` against `2n³` for the clocked separated record (`job_merging_lt_separated`).
 
+## D¹². The balance from the first-blank horizon record
+
+Lean: `RegistrationHeat/ArrivalBalance.lean`.
+
+D¹¹ built `arrivalCut N`, a finite cut of the reversible shift that writes each arrival at the first blank of `N` cells, with count zero at every label. It uses one cell per arrival. That is not yet `ℓ = 1`: nothing tied its arrivals to `LostRegistrars`, or its cells to `CrossSection.gained`. Here both ties are made, and what follows for the balance, the heat, saturation and Einstein's equation is proved.
+
+**Verdicts.**
+1. **Arrivals are lost ticks.** The arrivals of the pencil of `k` are the whole ticks of its lost count over its interval (`LostRegistrars.arrivals`). They are presented in the order of the label. On the ledger, the first-blank record absorbs `ln 2` per fair tick, and `labels_are_lost` on one pencil holds exactly when the lost count is a whole number (`arrival_labels_are_lost_iff`). It always holds to within less than one bit (`arrival_labels_within_one_bit`). Exact `labels_are_lost` on every null pencil forces zero bits (`tick_labels_vanish`).
+2. **Exact or up to one bit.** The balance holds **exactly** on the whole cone. The error is less than one tick on every pencil, while bits and `σ δA` both scale as `t²` along each null ray. A defect that is quadratic and bounded along a ray is zero (`quadratic_bounded_vanish`). What is only approximate is the information ledger (`labels_are_lost`, saturation against `ln 2 σ A`), and Einstein's equation does not use it on this route.
+3. **ℓ = 1.** With the named `CellsAreRegistrars` (the cross-section gains the cells the record fills, to within one registrar), `ℓ = 1` holds on every null pencil (`ell_eq_one_of_cells`), and so does the balance and Einstein's equation at `σ` (`einstein_of_arrival_cells`). Given the heat law, `CellsAreRegistrars` with the arrivals is **equivalent** to the balance (`cells_iff_balance`). It carries the content of the balance.
+4. **Saturation.** Against its own capacity, the record is full at every step (`tick_saturated`): its prior content plus `ln 2` per filled cell, which is the logarithm of a whole number (`ownCap_eq_log`). Against `ln 2 × σ ×` area, it is full at the end exactly when the gain is a whole number of cells. That is excluded on the cone (`tick_real_saturation_vanish`), and it is not needed.
+
+### (a) The first-blank record on the ledger
+
+`arrivalRecord N μ₀ lab`: a `HorizonRecord` on `M₀ × (Fin N → Option α)` whose update at every step is `fbAbsorb N`, the prior part kept and the arrival written by `HorizonClock.firstBlank` (no step index). Arrivals are independent of what the record holds, law `lab`; every step is a tight second-law process.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `fbAbsorb_eq_cellAbsorb` | On every (record, arrival) of positive weight at step `k`, the first-blank write is D⁷'s write of cell `k` (while `k < N`) and keeps the record once full. | THEOREM |
+| `arrival_eq_cell_ledger` | Its joint laws, absorbed and merged information and heat are those of `cellRecord` with cells filled by the arrival. | THEOREM |
+| `arrival_condInfo`, `arrival_record_entropy` | Over `[p, q)` it absorbs `(q − p) H(lab)`; after `k` steps it holds `H(μ₀) + min(k, N) H(lab)`. | THEOREM |
+| `arrival_mergedInfo`, `arrival_mergeFree`, `arrival_heat_eq` | Over `J` steps it merges `(J − min(J, N)) H(lab)`: nothing with room, one label per arrival once full. It exports exactly `k_B T ×` that. | THEOREM |
+| `arrival_filled` | Every record of positive weight after `k` steps has `min(k, N)` cells filled. | THEOREM |
+| `arrival_support_core` | Every record of positive weight after `k` steps holds the memory that `arrivalCut N`, a cut of the reversible shift, holds after `k` steps for some stream. With `arrival_count_zero` (D¹¹), the cut's own count is zero. | THEOREM |
+
+### (b) The arrivals are the pencil's lost ticks
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `wholeTicks`, `wholeTicks_sub_lt` | The whole numbers a `TickCount` passes over `[p, q]`, `⌊A(q)⌋ − ⌊A(p)⌋`; within less than one of `A.elapsed p q`. | Definition, THEOREM |
+| `wholeTicks_eq_iff`, `wholeTicks_add` | Exact exactly when the fractional parts at the two ends agree. Additive along the label: the ticks of `[p, r]` are those of `[p, q]` followed by those of `[q, r]`. | THEOREM |
+| `LostRegistrars.arrivals`, `arrivals_sub_lt` (and the weighted forms) | The pencil's arrivals: the whole ticks of its lost count, `(L.family k).pencilCount`, over its interval; within one tick of `L.bits k`. | Definition, THEOREM |
+| `WeightedLostRegistrars.bits_smul` | The weighted count is quadratic along null rays (from its heat law). | THEOREM |
+| `tickRecord`, `tick_condInfo`, `tick_mergedInfo`, `tick_heat`, `tick_mergeFree` | The record of fair ticks with `N` cells and its own capacity. It absorbs `J ln 2`, merges `(J − min(J, N)) ln 2`, and exports `k_B T ln 2` per dropped arrival; with room, nothing. | Definition, THEOREM |
+| `tick_core`, `tick_least` | Its records are the core cut's memories, with count zero. With room it exports no heat, so no record pays less. | THEOREM |
+| `arrival_labels_are_lost_iff` | Run for `J` arrivals, it absorbs `ln 2 ×` the lost bits exactly when the pencil loses `J` whole ticks. | THEOREM |
+| `arrival_labels_within_one_bit` | Run for the pencil's arrivals, it absorbs `ln 2 × bits` to within less than `ln 2`. | THEOREM |
+| `tick_labels_vanish` | Reversible emitters, the flux identification, exact `labels_are_lost` for tick records on every null pencil: no null pencil loses a bit. | THEOREM (obstruction) |
+| `quadratic_int_vanish` | A function quadratic along null rays that takes whole values on the null cone is zero there. | THEOREM |
+
+**What the weighted form on the whole cone requires.** Exact `labels_are_lost` on every null pencil requires each record to absorb `ln 2 ×` a real number that scales as `t²`. A record of whole fair ticks absorbs `ln 2 ×` a whole number, so it cannot (`tick_labels_vanish`). The witnesses meet it with labels of real entropy, chosen. The nearest true statement is `arrival_labels_within_one_bit`. Its effect on the field equation is nil: (c) reaches the balance without `labels_are_lost`.
+
+### (c) Cells are registrars: the balance, exactly
+
+**NAMED HYPOTHESIS** `CellsAreRegistrars C c`: on every null generator, `|C.gained k − c k| < 1`, where `c k` is the number of cells the pencil's record fills (`min(J, N)` by `tick_filled`). In physical terms, the cross-section gains a registrar exactly when a blank cell of the horizon's record is filled, and `σ δA` is that whole count to within one. `CellsAreRegistrarsExact` asks for equality.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `quadratic_bounded_vanish` | A function quadratic along every null ray and bounded along every null ray is zero on the cone. | THEOREM |
+| `CrossSection.gained_smul` | `gained (t k) = t² gained k`. | THEOREM |
+| `count_balance_iff` | Two counts quadratic along null rays, each within one of a whole count: they are equal on the cone exactly when the whole counts differ by a bounded amount along every null ray. | THEOREM |
+| `balance_iff_bounded_mismatch` | Reversible emitters, flux identification, `CellsAreRegistrars C c`: the balance ⇔ `J − c` is bounded along every null ray. | THEOREM |
+| `balance_of_cells`, `ell_eq_one_of_cells` | With `c = J` (one cell gained per arrival): the balance holds exactly on every null generator, and `ℓ = 1` wherever the gain is positive. | THEOREM |
+| `cells_of_balance`, `cells_iff_balance` | The balance gives `CellsAreRegistrars C J`; given the heat law the two are equivalent. | THEOREM |
+| `mismatch_grows` | Where the balance fails on `k`, the mismatch on `t k` exceeds `t² \|bits − gained\|(k) − 2`. | THEOREM |
+| `one_pencil_balance` | One pencil, whole lost count `J`, room, gain exactly the filled cells: `labels_are_lost` exactly, merge-free, zero heat, the balance and `ℓ = 1`. | THEOREM |
+| `cellsExact_vanish` | `CellsAreRegistrarsExact` on every null pencil forces `δA = 0` and zero gain there. | THEOREM (obstruction) |
+| `arrivals_pos_along_ray` | On every null ray that loses bits, some pencil has at least one arrival. | THEOREM |
+
+### (d) What fails without it: spare cells and drops
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `balance_iff_spare_bounded` | Records with `N ≥ J` cells, the cross-section gaining all of them, filled or blank (`CellsAreRegistrars C N`): the balance ⇔ the spare cells `N − J` are bounded along every null ray. | THEOREM |
+| `spare_cells` | One pencil, whole `J < N`, gain `N`: the balance fails; bits `= ℓ ×` gain with `ℓ = J/N < 1`; zero heat; against `ln 2 ×` registrars held, the record ends `(N − J) ln 2` short. | THEOREM |
+| `balance_iff_drops_bounded`, `balance_iff_heat_bounded` | The cross-section gaining the filled cells `min(J, N)`: the balance ⇔ the dropped arrivals `J − min(J, N)` are bounded along every null ray ⇔ the heat the records export is bounded along every null ray. | THEOREM |
+| `dropped_arrivals` | One pencil, whole `J > N`, gain `N`: the balance fails (`ℓ = J/N > 1`); the record merges `(J − N) ln 2 > 0`; with reversible emitters, the flux identification and the bath at `T_U`, `heat · J = (J − N) δQ`; it is full against its own capacity. | THEOREM |
+
+**Dropping.** A full record drops what arrives. The dropped ticks are lost from the record, not from the whole: the record pays `k_B T ln 2` for each (`tick_heat`), and the balance fails by the number dropped. On the cone, a bounded number of drops along each ray does not matter. The balance fails exactly when the drops grow without bound along some ray, and then they grow as `t²`, carrying the fraction `(J − N)/J` of the flux as heat.
+
+### (e) Capacity and saturation
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `ownCap`, `tick_saturated` | Own capacity `H(μ₀) + min(k, N) ln 2`: the record is full against it at every step. | Definition, THEOREM |
+| `ownCap_eq_log` | With the prior part uniform on `M₀`, the own capacity is `ln (\|M₀\| · 2^{min(k, N)})`, the logarithm of a whole number. | THEOREM |
+| `tick_blank_gap` | A cell has three values (two arrivals and blank), so the cell part has `3^N` states. Against `H(μ₀) + ln 3^N` the record is short by at least `N ln (3/2)` at every step. | THEOREM |
+| `tick_real_deficit` | Full against the cross-section at the start (`H(μ₀) = ln 2 × registrars held`), after `J` arrivals it is short of `ln 2 ×` registrars held at the end by `ln 2 (gained − min(J, N))`. | THEOREM |
+| `tick_real_saturated_iff` | Full against the cross-section at the end ⇔ the gain is exactly the filled cells. | THEOREM |
+| `tick_real_saturation_vanish` | Full against the cross-section at both ends of every null pencil forces `δA = 0` on the cone. | THEOREM (obstruction) |
+| `tick_real_deficit_lt` | With `min(J, N) ≤ gained < min(J, N) + 1`, the deficit against the cross-section is in `[0, ln 2)`. | THEOREM |
+
+**Reconciliation with `deltaA_eq_zero_of_finite`.** The first-blank record's legitimate capacity is its own: the prior content plus `ln 2` per filled cell. That is the logarithm of a whole number, not the logarithm of its full state count, which counts blank as a third value and is never reached (`tick_blank_gap`). Taken as the cross-section's capacity at both ends of every pencil, it is exactly the finite case of `deltaA_eq_zero_of_finite`, so `δA = 0` (`tick_real_saturation_vanish`). The real number `ln 2 · σ · A` is the cross-section's count, not the record's capacity. Under `CellsAreRegistrars` the two agree to within less than one bit per pencil. So `HorizonSaturated` with the real capacity is not a theorem for this record: it holds on a pencil exactly when the gain is whole. It is also not needed, because (c) gives the balance without saturation.
+
+### (f) Einstein's equation
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `einstein_of_arrival_cells` | `d ≥ 3`; `SpacetimeHorizonField`; at every point reversible `LostRegistrars` and a `CrossSection` at one `σ`; `CellsAreRegistrars C J` at every point. Then `R − ½(tr R) G + Λ G = (2π/ħσ ln 2) T` for some `Λ`: `G_N = 1/(4ħσ ln 2)`. | THEOREM |
+| `einstein_iff_bounded_mismatch` | The same, any whole cell count `c`: Einstein's equation at `σ` ⇔ at every point `J − c` is bounded along every null ray. | THEOREM |
+| `weighted_einstein_of_arrival_cells` | The same with weighted matter counts (arrivals = whole ticks of the weighted count). | THEOREM |
+| `arrival_capstone` | Records with room on every pencil, the cross-section gaining their filled cells to within one: Einstein's equation, and on every null pencil the balance, `ℓ = 1`, a record that merges nothing, exports no heat, is full against its own capacity, and absorbs `ln 2 × bits` to within one bit. | THEOREM |
+| `arrival_inhabited`, `arrival_inhabited_metric` | The one-point witness of D⁗ and the metric region `e^{2x⁰} η` of D¹⁰ (light-ray `δA`, non-constant fields) satisfy `CellsAreRegistrars` with the arrivals at every point, with positive bits on every null generator. | THEOREM |
+
+**The strongest end-to-end statement** is `arrival_capstone`. It uses:
+1. `d ≥ 3`;
+2. `SpacetimeHorizonField` (Jacobson's geometric fields, conservation, the contracted Bianchi identity, metric compatibility, connectedness), NAMED and inhabited (D⁶, D⁸, D¹⁰);
+3. `LostRegistrars.flux_is_lost_heat`, NAMED; emitters at `T_U`, `k_B = 1`, reversible;
+4. `CrossSection.density` and `area_change`, NAMED, with one `σ` (an input);
+5. `CellsAreRegistrars`, NAMED.
+
+It also uses three constructions: the arrivals as whole ticks presented in the order of the label (the presentation, D¹¹'s named choice); fair independent ticks; and the first-blank write.
+
+**Which identification carries the content.** `CellsAreRegistrars` carries the balance: given 3, it is equivalent to it (`cells_iff_balance`). `flux_is_lost_heat` carries the matter side (the heat law), and `density` with `σ` carries the coupling. So this is not a derivation of Einstein's equation from the premises. It is an exact reduction: Einstein's equation at `σ` holds exactly when, at every point and along every null ray, the cells the cross-section gains and the registrations that cross it differ by a bounded whole number (`einstein_iff_bounded_mismatch`). Least forced heat is not used. The record with room pays zero heat and no record pays less (`tick_least`), which agrees with form H. `Member` cannot host it on the cone, because `Member` needs exact `labels_are_lost` (`tick_labels_vanish`).
+
+### Named hypotheses (D¹²)
+
+`CellsAreRegistrars` (and its exact form `CellsAreRegistrarsExact`, excluded on the cone). Constructions, not hypotheses: the arrivals (`wholeTicks`), the fair independent ticks of the ledger, the first-blank write.
+
+### NOT SHOWN (D¹²)
+
+* `CellsAreRegistrars` from a model of the cross-section. What is missing is a model in which the cross-section's registrars *are* the record's cells, so that `C.held` counts filled cells; the library's `CrossSection` takes `held = σ × area` as a field.
+* The phase of each pencil's count at its start (where between two whole ticks it stands). `wholeTicks` is within one for every phase. An ensemble over phases is not formalised.
+* Correlated ticks. As in D⁷, correlated arrivals absorb less, and `labels_are_lost` within one bit would need the correlation bounded.
+* That the ledger's law over records is the push-forward of a law over streams of the shift. `arrival_support_core` gives one direction (every record of positive weight is a core memory). The full equality of laws is not built.
+* A value of `σ`.
+
+### Referee objections (D¹²)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **`CellsAreRegistrars` is the balance renamed** (referee). Correct, and proved (`cells_iff_balance`). *My view:* the gain is that the balance is now a statement about whole numbers to within one per pencil. The D‴ to D⁷ obstructions (`deltaA_eq_zero_of_finite`, `tick_records_vanish`) excluded exact whole counts on the cone. They do not exclude this, and records with whole cells suffice.
+2. **A uniform error bound on every pencil is strong** (referee). The bound is "less than one registrar" on every pencil, small or large. *My view:* it is what "a registrar is gained when a cell is filled" says once the gain is read as the real `σ δA`. A whole count and a real number quadratic along the ray can agree to within one on every pencil; they cannot agree exactly (`cellsExact_vanish`).
+3. **The scaling argument compares different records** (referee). Correct: the pencil of `t k` has its own record and its own whole count. The theorem uses only that each is within one of a quantity that is quadratic along the ray.
+4. **Fair independent ticks are chosen** (referee). As in D⁷. One bit per tick is `Emitter.tick_label_eq` under its named conditions.
+5. **The blank symbol is free** (referee). It is not free on the capacity: counting it gives `ln 3` per cell and a record that is never full (`tick_blank_gap`). The record's own capacity counts only what it can be filled with.
+## D¹³. Light rays and a field region for every metric `e^{2φ} η`; focusing for every metric
+
+Lean: `Geometry/FrameRegion.lean`, `Geometry/JetCongruence.lean`, `Geometry/ConformallyFlat.lean`, `RegistrationHeat/WitnessFrame.lean`.
+
+D¹⁰ derived `δA` from the light rays of one metric, `e^{2x⁰} η`. For a general metric it left two gaps: the equilibrium congruences (`EquilibriumCongruences`, a NAMED HYPOTHESIS) and the field region (`FieldDiffGeom` existed only for that one metric). `x⁰` and the affine parameter `λ` of a ray are labels, as in D¹⁰.
+
+**Answers.**
+
+1. **Every metric `e^{2φ} η`, exactly.** For every metric given in the chart as `g = e^{2φ} η` with smooth `φ` on all of `ℝᵈ`, an exact equilibrium null congruence is constructed at every point and for every null direction: null and affinely geodesic on a neighbourhood of the point, with zero expansion, shear and twist there. For this class `EquilibriumCongruences` is a theorem. The metric has a field region whose `R` is its own Ricci tensor in the frame `e^{−φ} ∂_a`, with Bianchi from the metric. On it, Clausius with `δA` read from these light rays at every point and null frame direction holds exactly when Einstein's equation holds with some `Λ` (`conformal_clausius_iff_einstein`). The registration capstones hold over it under strict null convergence (`capstone_conformal`), and that hypothesis holds for `φ = x⁰` (`capstone_conformal_x0`).
+2. **Every metric, to first order in the congruence.** For every `Geometry.Metric`, at every point and for every nonzero null `u`, there is a congruence that is null and affinely geodesic to first order at the point, with zero optical map there (`jetCongruence`). The proof of Raychaudhuri focusing uses exactly these conditions, so `dθ/dλ(p) = −R_{ab} u^a u^b` holds for it (`raychaudhuri_focusing_jet`). Two such congruences at `(p, u)` have the same focusing rate, and an exact light-ray congruence, where one exists, has that rate too (`focusing_independent`, `focusing_exact_eq_jet`). The rate is fixed by the metric at `p`. The congruence is exactly null and geodesic only to first order: an exact one for an arbitrary metric is NOT SHOWN, and `EquilibriumCongruences` remains the named hypothesis for that case. Route (i) of the brief, a quadratic phase in normal coordinates, also gives only a first-order congruence: a quadratic `S` makes `g^{ab} ∂_a S ∂_b S` vanish with its first derivatives at `p`, not on a neighbourhood (a remark; no theorem states it). The construction here works in the given chart and needs no change of chart.
+3. **A field region for every metric with an orthonormal frame field** (`FrameRegion.geom`). `div` and `extDeriv` are the Levi-Civita divergence and the real differential, in frame components. Metric compatibility, the contracted Bianchi identity (`Geometry.contracted_bianchi_chart`) and connectedness are proved from the metric. With it, `frame_clausius_iff_einstein`: for every metric on `ℝᵈ` with an orthonormal frame field, and every smooth conserved symmetric `T̂`, Clausius with `δA = −c dθ/dλ` along first-order equilibrium congruences at every point and null frame direction ⇔ `R̂ − ½ (tr R̂) η + Λ η = (2π/ħη) T̂` for some `Λ`, with `R̂` the metric's own Ricci tensor. `capstone_frame` and `capstone_frame_covariant` state the registration capstones over it.
+4. **What generality the statement now has.** "Einstein's equation ⇔ the Clausius/registration balance with the area change taken from the metric's own light rays" is proved:
+   * for **every metric of the form `e^{2φ} η`** in the given chart, `φ` smooth on all of `ℝᵈ`, with exact light rays. A metric that is conformally flat only locally, or only after a change of chart, is not covered.
+   * For **all smooth metrics on the chart `ℝᵈ` that carry an orthonormal frame field**, the light-ray statement is NOT SHOWN. What is proved is the same equivalence with `δA` read from congruences that are null and geodesic to first order at each point (`frame_clausius_iff_einstein`). Their `δA` equals the light-ray `δA` wherever an exact congruence exists (`focusing_exact_eq_jet`); for these metrics that equivalence has the same content as Clausius with `δA = c k·R̂ k`.
+   What is still chosen: the constant `c` (the pencil weight, `L²/2` for `λ ∈ [−L, 0]`); the order (first order in `λ`, the integral of `θ(p) + λ dθ/dλ(p)`); the frame field for a general metric (constructed for conformally flat metrics); the matter `T̂` (supplied conserved; in the capstones defined from `R̂`, so the field equation holds by construction and what the capstones show is that the registration hypotheses are inhabited together with it); and, for the capstones, strict null convergence. The chart is all of `ℝᵈ`, because `Geometry.Metric` is a metric on the whole chart.
+
+### THEOREM (D¹³)
+
+| Result | Statement |
+| --- | --- |
+| `FrameRegion.FrameField`, `co_mul_E`, `E_mul_co`, `E_eta_Et` | A smooth `E` with `Eᵀ g E = η` everywhere (NAMED HYPOTHESIS, data). The coframe `Θ = η Eᵀ g` satisfies `ΘE = EΘ = 1`, and `E η Eᵀ = g⁻¹`. |
+| `lift_eta`, `metric_compat` | The coordinate tensor of `f η` is `f g`. `divF (f η) = extDerivF f`, from `Geometry.div_scalar_metric`. |
+| `Rhat`, `lift_Rhat`, `trace_Rhat`, `bianchi` | `R̂ = Eᵀ Ric(g) E`, whose coordinate tensor is `Ric(g)`. `tr_η R̂` is the scalar curvature. `divF R̂ = ½ extDerivF (tr R̂)`, from `contracted_bianchi_chart`. |
+| `connected`, `geom` | Zero frame differential ⇒ constant (`E` invertible, then the mean value theorem). A `FieldDiffGeom (ℝᵈ) d` for any smooth conserved `T̂`. |
+| `einsteinT_conserved`, `einsteinGeom`, `quad_einsteinT` | With `T̂ = α⁻¹(R̂ − ½ (tr R̂) η)`, conservation is derived. On the null cone `k·R̂ k = α k·T̂ k`. |
+| `JetEquilibrium`, `ChartEquilibrium.toJet` | At `p`: `g(k,k)` and the acceleration vanish with their first derivatives, and the optical map vanishes on the screen. Every exact equilibrium congruence is one. |
+| `raychaudhuri_focusing_jet`, `expansion_zero_jet` | `θ(p) = 0`, `dθ/dλ(p) = −R_{ab} u^a u^b`, any metric, any chart. |
+| `focusing_independent`, `focusing_exact_eq_jet` | The focusing rate at `(p, u)` is the same for every first-order or exact equilibrium congruence. |
+| `jetField`, `jetCongruence`, `jetCongruence_deformation` | For every metric, `p` and null `u ≠ 0`: `k^a = u^a − Γ^a_{ib}(p) u^b y^i + ½ Q^a_{ij} y^i y^j`, with `A^b_j = −Γ^b_{jc}(p) u^c` and `Q^a_{ij} u^i = −u^i(∂_j Γ^a_{ib} u^b + Γ^a_{ib} A^b_j)` at `p`. It is a `JetEquilibrium` whose optical map vanishes at `p`. |
+| `jetCongruences`, `jetDeltaA_eq`, `jetHorizon`, `jetField'`, `jet_clausius_iff_einstein` | At every point with a frame: first-order congruences for every null frame direction, `δA = −c dθ/dλ = c û·R̂ û`, the horizon and region built from them, and Clausius ⇔ Einstein over the region. |
+| `frame_clausius_iff_einstein`, `frame_clausius_iff_einstein'` | Every metric with a frame field, any choice of first-order congruences (or the constructed ones): Clausius with `δA` from those congruences, on every null frame direction, ⇔ Einstein for the metric's Ricci tensor. |
+| `ConformallyFlat.metric`, `gamma_eq` | `g = e^{2φ} η` for any smooth `φ`. `Γ^a_{bc} = δ^a_b ∂_c φ + δ^a_c ∂_b φ − η_{bc} η^{aa} ∂_a φ`, computed from `Geometry.gamma`. |
+| `ev_deformation`, `ev_acceleration`, `ev_tangentSquare`, `null_geodesic_of_null_function` | For `k = e^{−2φ} ℓ`, the velocity gradient, acceleration and norm. If `η(df, df) = 0` near `p`, then `k = e^{−2φ} η^{-1} df` is null and affinely geodesic for `g` near `p`. |
+| `Nw`, `sw`, `s_germ`, `s_first_at`, `s_second_at`, `s_grad_germ`, `wave_null` | `s = N/(1 + √(1 + κN))` with `N = 2m·ȳ + κ|ȳ|²`. Near `p`, `2s + κs² = N`, so `|∇s| = 1` and `f = −λ(x⁰ + s)` is null. At `p`, `∇s = m` and `∂_i∂_j s = κ(δ_{ij} − m_i m_j)` on spatial indices. One formula covers spherical (`κ ≠ 0`) and plane (`κ = 0`) wavefronts. |
+| `cong_tangent`, `cong_screen` | With `κ = (∂φ(p)·û)/û⁰`: the tangent is `e^{−φ(p)} û`, and `B v = (κ v⁰ − ∂φ(p)·v) k(p)` for every `v ⊥_η û`. Expansion, shear and twist vanish. |
+| `frameField`, `congruences`, `deltaA_from_congruence`, `expansion_at` | `e^{−φ} ∂_a` is an orthonormal frame field. `EquilibriumCongruences (metric φ) x _` at every `x`. `−c dθ/dλ = c û·R̂ û` and `θ = 0` there. |
+| `conformal_clausius_iff_einstein` | Every metric `e^{2φ} η` (smooth `φ` on `ℝᵈ`): Clausius with `δA` from its exact light rays, on every null frame direction, ⇔ Einstein's equation with some `Λ`. |
+| `capstone_frame`, `capstone_frame_covariant`, `capstone_conformal` | The D⁸/D¹⁰ capstone conclusions (whole-emitter or covariant counts, saturated merge-free cuts, balance, positive bits, Einstein's equation with coupling `2π/(ħσ ln 2)`) over any metric with a frame field and over every metric `e^{2φ} η`, under strict null convergence. `T̂` is defined from `R̂`, so the field equation holds by construction; the content is that the registration hypotheses are inhabited together. |
+| `metric_x0_eq`, `Rhat_x0`, `strictNullConvergence_x0`, `capstone_conformal_x0` | For `φ = x⁰` the metric is that of `ConformalFRW`, the hypothesis holds, and `capstone_conformal` is inhabited. |
+
+### Named hypotheses (D¹³)
+
+| Name | Where | Status |
+| --- | --- | --- |
+| `EquilibriumCongruences` (exact) | general metric | still a hypothesis. A THEOREM for every conformally flat metric (`ConformallyFlat.congruences`). For every metric the first-order version is a THEOREM (`jetCongruences`). |
+| `FrameRegion.FrameField` | general metric | NAMED HYPOTHESIS (data). Constructed for every conformally flat metric (`ConformallyFlat.frameField`). |
+| `StrictNullConvergence` | capstones | `k·R̂ k > 0` on the null cone at every point. A THEOREM for `φ = x⁰` (`strictNullConvergence_x0`). |
+
+### NOT SHOWN (D¹³)
+
+* Exact equilibrium null congruences for an arbitrary metric. The obstruction is a local solution of the eikonal equation `g^{ab} ∂_a S ∂_b S = 0` with prescribed second derivatives at `p` (equivalently, the geodesic flow smooth in its initial data), smooth on the chart. It is not formalised in the repository. The nearest true statement is `jetCongruence` with `focusing_exact_eq_jet`: congruences null and geodesic to first order exist, and their focusing rate is the one any exact congruence would have.
+* An orthonormal frame field for an arbitrary metric. It is an input of `FrameRegion`, and the signature of the metric is not assumed elsewhere.
+* A region on an open subset `U ⊊ ℝᵈ`: `Geometry.Metric` is a metric on the whole chart `ℝᵈ`.
+* A closed form of the Ricci tensor of `e^{2φ} η`. `R̂ = Eᵀ Ric(g) E` is computed by `Geometry.ricci` and used as it is.
+* The area beyond first order, and `c` from anything, as in D¹⁰.
+* The matter from anything upstream of the field equation, as in D⁸.
+
+### Referee objections (D¹³)
+
+1. **A first-order congruence is not a congruence of light rays** (referee). Correct, and the theorems say so: `jetCongruence` is null and geodesic to first order at `p` only. What is proved is that `dθ/dλ(p)` depends only on those first-order conditions (`raychaudhuri_focusing_jet`), so every exact congruence through `(p, u)` has the same rate (`focusing_exact_eq_jet`). For conformally flat metrics the rays are exact.
+2. **The frame field is assumed** (referee). Correct for a general metric. It is constructed for every conformally flat metric. The pointwise focusing statements need only a frame at the point (`PointFrame`); the field region needs the frame field.
+3. **Conformally flat is a small class** (referee). In `d = 4` it contains every spatially flat FRW metric written in conformal coordinates whose scale factor is smooth and positive for every value of the conformal label (COMPARISON, textbook). In every `d` it contains every metric `e^{2φ} η` with smooth `φ`. It excludes every metric not of the form `e^{2φ} η` in the given chart (in `d ≥ 4`, every metric with nonzero Weyl tensor); for those, exact rays are NOT SHOWN.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1532,5 +1721,8 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁶: a continuum witness; an `R` that is the Ricci tensor of a metric on the region.~~ Done in D⁸. Still open from D⁶: what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.
+* D¹²: derive `CellsAreRegistrars` (the cross-section gains one registrar per filled cell, to within one per pencil) from a model in which the cross-section's registrars are the record's cells; a model of the tick phase; correlated ticks.
 * D¹⁰: `EquilibriumCongruences` for an arbitrary metric (a local equilibrium null congruence through every point and direction, smooth on the chart); the pencil's area beyond the first-order expansion.
+* ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. ~~Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.~~ Done in D¹³ (`FrameRegion.geom`).
+* D¹⁰: `EquilibriumCongruences` for an arbitrary metric. Done in D¹³ for every metric `e^{2φ} η` (smooth `φ` on `ℝᵈ`), and to first order for every metric. Still open: exact congruences for metrics with nonzero Weyl tensor (the eikonal equation near a point), an orthonormal frame field for an arbitrary metric, and the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.

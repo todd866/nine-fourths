@@ -29,6 +29,9 @@ import Unification.Geometry.SmoothRegion
 import Unification.Geometry.ConformalFRW
 import Unification.Geometry.ChartFocusing
 import Unification.Geometry.ConformalCongruence
+import Unification.Geometry.FrameRegion
+import Unification.Geometry.JetCongruence
+import Unification.Geometry.ConformallyFlat
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient
@@ -264,9 +267,11 @@ import Unification.RegistrationHeat.FieldCapstone
 import Unification.RegistrationHeat.WitnessContinuum
 import Unification.RegistrationHeat.WitnessMetric
 import Unification.RegistrationHeat.WitnessCongruence
+import Unification.RegistrationHeat.WitnessFrame
 import Unification.RegistrationHeat.EmitterRecord
 import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat.HorizonClock
+import Unification.RegistrationHeat.ArrivalBalance
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
