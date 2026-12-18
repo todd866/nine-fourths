@@ -77,7 +77,7 @@ theorem leak_nonneg {ν : ℝ} (hν : 0 ≤ ν) (k : WaveVec) : 0 ≤ leak ν k 
 theorem one_le_waveNormSq {k : WaveVec} (hk : k ≠ 0) : 1 ≤ waveNormSq k := by
   obtain ⟨j, hj⟩ : ∃ j, k j ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     exact hk (funext h)
   have h1 : 1 ≤ |k j| := Int.one_le_abs hj
   have h2 : 1 ≤ k j * k j := by
@@ -140,13 +140,13 @@ theorem mem_box {r : ℕ} {k : WaveVec} : k ∈ box r ↔ ∀ j, -(r : ℤ) ≤ 
 theorem sq_le_waveNormSq_of_not_mem_box {r : ℕ} {k : WaveVec} (hk : k ∉ box r) :
     ((r : ℝ) + 1) ^ 2 ≤ waveNormSq k := by
   rw [mem_box] at hk
-  push_neg at hk
+  push Not at hk
   obtain ⟨j, hj⟩ := hk
   have hsq : ((r : ℤ) + 1) * ((r : ℤ) + 1) ≤ k j * k j := by
     by_cases h : -(r : ℤ) ≤ k j
     · have := hj h
       nlinarith
-    · push_neg at h
+    · push Not at h
       nlinarith
   have := hsq.trans (mul_self_le_waveNormSq k j)
   have : (((r : ℤ) + 1) * ((r : ℤ) + 1) : ℤ) ≤ waveNormSq k := this
@@ -223,7 +223,7 @@ theorem sum_waveNormSq_ge (S : Finset WaveVec) :
   by_cases hm : 3 ≤ m
   · have := sum_waveNormSq_ge_pow_five S hm (rpow_third_cube hN).le
     linarith
-  · push_neg at hm
+  · push Not at hm
     have h5 : m ^ 5 < 3 ^ 5 := pow_lt_pow_left₀ hm hm0 (by norm_num)
     have hs : 0 ≤ ∑ k ∈ S, (waveNormSq k : ℝ) :=
       Finset.sum_nonneg fun k _ => by exact_mod_cast waveNormSq_nonneg k
