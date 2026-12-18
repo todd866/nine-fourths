@@ -45,7 +45,8 @@ not a physical event. This does **not** settle the Clay problem: whether smooth 
 the equations blow up is a statement about the continuum equations, which Lean does not touch
 here. What is proved is that, if one does, no finite-power observer ever registers it. OpenAI's
 September 2026 construction (smooth compactly supported force, start from rest, bounded energy,
-unbounded `‖u‖_∞`; not checked here) is a claimed instance. The local-existence argument behind
+unbounded `‖u‖_∞`) claims one. Fefferman's Clay statements (C) and (D) allow a smooth force, so
+it is a claimed negative answer to the Clay problem as posed; nothing here checks it. The local-existence argument behind
 both premises carries over to a smooth bounded force, with constants depending on the force.
 
 **BRIDGE.** At the Kolmogorov scale `η = (ν³/ε)^{1/4}`, `(L/η)³ ~ Re^{9/4}` cells
