@@ -260,6 +260,120 @@ theorem push_uniformHist_uniform {f : H → κ} {T : ℕ}
 
 end Partition
 
+/-! ## 3. The stored fraction -/
+
+section Fraction
+
+variable {bath : ThermalBath} {R β : Type*} [Fintype R] [DecidableEq R] [Fintype β]
+  [DecidableEq β]
+
+/-- **NAMED HYPOTHESIS** form (a merging law with stored fraction `θ`): over `[p, q)` the record
+merges the fraction `1 − θ` of the information it absorbs, and so keeps the fraction `θ`. It is a
+theorem for the merging record with uniform classes (`mergeRecord_fraction_uniform`). -/
+def HorizonRecord.MergesFraction (Hr : HorizonRecord bath R β) (θ : ℝ) (p q : ℕ) : Prop :=
+  Hr.mergedInfo p q = (1 - θ) * Hr.condInfo p q
+
+/-- **THEOREM**. A record that merges the fraction `1 − θ` of what it absorbs gains `θ` times the
+information absorbed. -/
+theorem HorizonRecord.entropy_gain_of_fraction (Hr : HorizonRecord bath R β) {θ : ℝ} {p q : ℕ}
+    (hpq : p ≤ q) (h : Hr.MergesFraction θ p q) :
+    shannonEntropy (Hr.record q) - shannonEntropy (Hr.record p) = θ * Hr.condInfo p q := by
+  rw [Hr.entropy_gain_eq hpq, h]; ring
+
+/-- The stored fraction of a registration of uniform classes: `ln r / ln (r T)`, with `r` cells
+written and `T` histories per class. -/
+def storedFraction (r T : ℕ) : ℝ := Real.log (r : ℝ) / Real.log ((r : ℝ) * T)
+
+open MergingRecord in
+/-- **THEOREM** (the merging law, exact, for uniform classes). The merging record of equally
+weighted histories into cells that each merge `T` of them keeps the fraction
+`ln r / ln (r T)` of what it absorbs and merges the rest: `mergedInfo = ln T`,
+`condInfo = ln (r T)`. -/
+theorem mergeRecord_fraction_uniform {R₀ H κ : Type} [Fintype R₀] [DecidableEq R₀] [Fintype H]
+    [DecidableEq H] [Fintype κ] [DecidableEq κ] [Nonempty H] {f : H → κ} {T : ℕ}
+    (hT : ∀ c ∈ written f, (fibre f c).card = T) (μ₀ : ProbDist R₀) (c₀ : κ) (h₀ : H)
+    (cap₀ cap₁ : ℝ) (hc₀ : shannonEntropy μ₀ ≤ cap₀)
+    (hc₁ : shannonEntropy μ₀ + shannonEntropy (pushDist f (uniformHist H)) ≤ cap₁) :
+    (mergeRecord bath f μ₀ (uniformHist H) c₀ h₀ cap₀ cap₁ hc₀ hc₁).MergesFraction
+      (storedFraction (registrations f) T) 0 1 := by
+  obtain ⟨-, hm⟩ := push_uniformHist_uniform hT
+  have hcard := card_eq_registrations_mul hT
+  unfold HorizonRecord.MergesFraction storedFraction
+  rw [mergeRecord_mergedInfo, mergeRecord_condInfo, hm, uniformHist_entropy]
+  have hNe : (Fintype.card H : ℝ) = registrations f * T := by exact_mod_cast hcard
+  rw [hNe]
+  have hr : (0 : ℝ) < registrations f := by exact_mod_cast registrations_pos f
+  have hN : (0 : ℝ) < Fintype.card H := by exact_mod_cast Fintype.card_pos
+  have hTpos : (0 : ℝ) < T := by
+    rw [hNe] at hN; exact pos_of_mul_pos_right hN hr.le
+  rw [Real.log_mul hr.ne' hTpos.ne']
+  by_cases h0 : Real.log (registrations f : ℝ) + Real.log T = 0
+  · have h1 := Real.log_nonneg (show (1 : ℝ) ≤ registrations f by exact_mod_cast registrations_pos f)
+    have h2 := Real.log_nonneg (show (1 : ℝ) ≤ T by
+      exact_mod_cast Nat.one_le_iff_ne_zero.2 (by rintro rfl; simp at hTpos))
+    have hT0 : Real.log (T : ℝ) = 0 := by linarith
+    rw [h0, hT0]; ring
+  · field_simp; ring
+
+/-- **THEOREM** (the merging law at a power law). With `N^w` cells of `N^{3−w}` histories each
+(`MergingRecord.cellsAt`, `classAt`), `N > 1`, the stored fraction is exactly `w / 3`, for every
+`N`. -/
+theorem fraction_power {N : ℝ} (hN : 1 < N) (w : ℝ) :
+    Real.log (MergingRecord.cellsAt N w) /
+        Real.log (MergingRecord.cellsAt N w * MergingRecord.classAt N w) = w / 3 := by
+  have hN0 : 0 < N := by linarith
+  rw [MergingRecord.cellsAt_mul_classAt hN0, MergingRecord.cellsAt, Real.log_rpow hN0,
+    Real.log_rpow hN0]
+  have hl := (Real.log_pos hN).ne'
+  field_simp
+
+/-- **THEOREM**. At the programme's exponent `w = 9/4` the stored fraction is `3/4` and the merged
+fraction `1/4`. -/
+theorem fraction_nine_fourths {N : ℝ} (hN : 1 < N) :
+    Real.log (MergingRecord.cellsAt N (9 / 4)) /
+        Real.log (MergingRecord.cellsAt N (9 / 4) * MergingRecord.classAt N (9 / 4)) = 3 / 4 := by
+  rw [fraction_power hN]; norm_num
+
+/-- **THEOREM** (count accounting). A readout of `a + b` fair bits that keeps `a` of them
+(`2^a` cells of `2^b` histories each) stores the fraction `a / (a + b)`. With `a = R(n)`
+registrations of one bit each and `a + b = n³` histories of one bit each, the fraction is
+`R(n) / n³`. -/
+theorem storedFraction_pow_two (a b : ℕ) (hab : 0 < a + b) :
+    storedFraction (2 ^ a) (2 ^ b) = (a : ℝ) / (a + b) := by
+  unfold storedFraction
+  push_cast
+  rw [← pow_add, Real.log_pow, Real.log_pow]
+  have hl := (Real.log_pos one_lt_two).ne'
+  have : ((a + b : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hab.ne'
+  push_cast at this ⊢
+  field_simp
+
+open TimeFromCancellation in
+/-- **THEOREM** (finite `n`). The stored fraction of a uniform-class record with `R(n)` cells
+(`R(n) = Whole.separatedRank ℝ n`, the fewest terms of a whole over `ℝ`) of the `n³` histories,
+`ln R(n) / ln n³`, tends to `3/4`. At finite `n` it is not `3/4`: it depends on `n`. -/
+theorem rankFraction_tendsto :
+    Tendsto (fun n : ℕ => Real.log (Whole.separatedRank ℝ n : ℝ) / Real.log ((n : ℝ) ^ 3))
+      atTop (𝓝 (3 / 4)) := by
+  have h := log_bestTicks_div_log_tendsto
+  have hlim : Tendsto (fun n : ℕ => 1 - (1 / 3) * (Real.log (bestTicks ℝ n) / Real.log (n : ℝ)))
+      atTop (𝓝 (3 / 4)) := by
+    have := (tendsto_const_nhds (x := (1 : ℝ))).sub (h.const_mul (1 / 3))
+    convert this using 2; norm_num
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop 2] with n hn
+  have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hl := (Real.log_pos hn1).ne'
+  have hR := separatedRank_pos ℝ (show 1 ≤ n by omega)
+  have hn0 : (0 : ℝ) < n := by linarith
+  unfold bestTicks
+  rw [Real.log_div (by positivity) hR.ne', Real.log_pow]
+  push_cast
+  field_simp
+  ring
+
+end Fraction
+
 end
 
 end Unification.RegistrationCore
