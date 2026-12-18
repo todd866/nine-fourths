@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the record built from the crossing matter (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the quantum bound over a later stretch and for a correlated starting memory (end of step 5 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2053,9 +2053,17 @@ for a memory that starts full,
 The correction term cannot be dropped in general: if the memory may be
 correlated with a label before that label’s collapse, there is a model
 in which the bound without it fails. <strong>[Proved, merged]</strong>
-Not shown: the same bound over a stretch that starts after the first
-step, and for a memory whose starting content is already correlated with
-the system. <strong>[Open]</strong></p></li>
+The same bound holds over a stretch that starts after the first step,
+and for a memory whose starting content is classically correlated with
+the system, given one known theorem of quantum information that the
+proof library does not contain: strong subadditivity of quantum entropy
+<span class="citation" data-cites="liebruskai">(Lieb and Ruskai
+1973)</span>, used in the form that the entropy an instrument produces
+is convex in the state. It is carried as a named assumption. Without it,
+the stretch bound is proved with an explicit non-negative correction.
+<strong>[Proved, in review]</strong> Not shown: strong subadditivity
+itself inside the library, and a memory entangled with the system at the
+start. <strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2229,7 +2237,7 @@ in the limit if a history’s information is counted, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msup><mi>n</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">R(n)/n^{3}</annotation></semantics></math>
 if each history counts as one tick. And records of whole ticks cannot
 sit in every null direction at once: the heat law then forces nothing to
-cross. <strong>[Proved, in review]</strong> The choice between the two
+cross. <strong>[Proved, merged]</strong> The choice between the two
 cases of fullness comes down to one number, the lost ticks per registrar
 that the horizon gains. Einstein’s equation with the coupling unchanged
 is the case in which that number is one. Not shown: that a horizon’s
@@ -2262,8 +2270,8 @@ The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
 and nothing here supplies a length from which
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
-could be derived, so Newton’s constant is an input. Fourth, the two
-narrower quantum cases named at the end of step 5.</p>
+could be derived, so Newton’s constant is an input. Fourth, the quantum
+cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
 <p>Whether the merging law of step 12 follows from the matter that
@@ -3033,6 +3041,17 @@ registrars the cross-section gains, the area does not change in any null
 direction.</td>
 </tr>
 <tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.EmitterRecord</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.Emitter.tick_label_le</code>,
+<code>Unification.RegistrationCore.HorizonPencil.tick_labels_are_lost_iff</code>,
+<code>Unification.RegistrationCore.HorizonPencil.tick_records_vanish</code></td>
+<td style="text-align: left;">A reversible emitter’s tick carries at
+most one bit. In one null direction the horizon record’s labels are the
+lost ticks exactly when the lost count is the whole number of ticks
+received. Records of whole ticks in every null direction force no bits
+to cross.</td>
+</tr>
+<tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
 <td style="text-align: left;"><code>Unification.PrimeDuality.isCharacter_iff_rat</code>,
 <code>Unification.PrimeDuality.ratChar_flow</code>,
@@ -3252,6 +3271,11 @@ Patterns in-Form Natural, Synthetic, and Hybrid Embodiments.”</span>
 Levin, Michael, and Christopher J. Martyniuk. 2018. <span>“The
 Bioelectric Code: An Ancient Computational Medium for Dynamic Control of
 Growth and Form.”</span> <em>BioSystems</em> 164: 76–93. <a href="https://doi.org/10.1016/j.biosystems.2017.08.009">https://doi.org/10.1016/j.biosystems.2017.08.009</a>.
+</div>
+<div id="ref-liebruskai" class="csl-entry" role="listitem">
+Lieb, Elliott H., and Mary Beth Ruskai. 1973. <span>“Proof of the Strong
+Subadditivity of Quantum-Mechanical Entropy.”</span> <em>Journal of
+Mathematical Physics</em> 14 (12): 1938–41. <a href="https://doi.org/10.1063/1.1666274">https://doi.org/10.1063/1.1666274</a>.
 </div>
 <div id="ref-liuGRH" class="csl-entry" role="listitem">
 Liu, Baiying. 2026. <em>On a Complete Written Proof of the Generalized
