@@ -275,6 +275,8 @@ import Unification.RegistrationHeat.EmitterRecord
 import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat.HorizonClock
 import Unification.RegistrationHeat.ArrivalBalance
+import Unification.RegistrationHeat.LightSubstrate
+import Unification.RegistrationHeat.LightRecord
 import Unification.RegistrationHeat.RecordGeometry
 import Unification.RegistrationHeat.GrowingRecord
 import Unification.RegistrationHeat
