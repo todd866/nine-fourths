@@ -273,8 +273,12 @@ thermodynamic strength. The entropy of a diagonal density matrix was already in 
 repository (`EntanglementSharedStructure.vonNeumannEntropy_diagonal`, with
 `vonNeumannEntropy_nonneg` beside it), so the new content is the specialisation to
 the rank-one pinch, not that lemma. And a **threshold** readout -- two outcomes --
-is a coarse cut, so despite being the obvious biological case it is *not* what is
-proved here.
+is a coarse cut, so despite being the obvious biological case it is *not* what that
+module proves; it is proved further down this page, in `CoarseReadout`.
+
+The rest of this section is a record of how the coarse case was closed, written as
+it happened. Where it says the coarse cut is out of reach, read that as the
+position at the time: the final subsection proves it.
 
 Why this is here: it is the first half of step 5 of the BioSystems draft's
 Appendix D, which the draft lists as open -- "the entropy produced in the system is

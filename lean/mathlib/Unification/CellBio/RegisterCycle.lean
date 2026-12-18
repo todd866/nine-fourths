@@ -61,27 +61,31 @@ biological picture. The theorem says that cycle cannot cost less than `k_B T`
 times the entropy the readout produced. It says this for a register whose
 microstates are in bijection with the states read, which is a full-resolution
 register, not a one-bit mark: a **threshold** readout, the two-outcome case the
-draft's proposed test describes, is a coarse cut and is *not* covered -- see below.
+draft's proposed test describes, is a coarse cut and is not covered *by this file*
+-- it is covered by `Unification.CellBio.CoarseReadout`, which proves step 5 for
+every cut and every state; see below for what this file does and does not add.
 And where `ρ` has no coherence in its own basis the production is zero, so the
 floor is zero, which is not the same as the cycle being free: `0 ≤ totalHeat` is
 then all that is left of the charge, and `write_heat_nonneg` gives that much
 unconditionally.
 
-**Not claimed.** Step 5's inequality for a coarser cut, where two or more basis
-states share a label -- including the threshold readout just named.
+**Not claimed here.** Step 5's inequality for a coarser cut, where two or more
+basis states share a label -- including the threshold readout just named.
 `production_le_outcomeEntropy` is for `blk = id`, whose projectors are rank one.
-What *is* proved for every cut is the weaker
+What this file proves for every cut is the weaker
 `production_le_finest_outcomeEntropy`, whose right-hand side is the finest label's
 entropy rather than the cut's own; the two coincide exactly when the cut is the
-finest one. The general statement
-`S(P ρ) - S ρ ≤ H p` is true, but the route to it is not concavity, which points
-the other way (it gives `S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)`, whereas the step needed is
-`∑ pᵦ S(ρᵦ) ≤ S ρ`); it is the Araki-Lieb triangle inequality applied to the
-Stinespring dilation `V ψ = ∑ᵦ Πᵦ ψ ⊗ bᵦ`, under which `S(V ρ V†) = S ρ`, one
-partial trace is `P ρ` and the other is `diag p`. Mathlib has no von Neumann
-entropy at all, so neither Araki-Lieb nor subadditivity is available to borrow,
-and nothing in this repository proves either. That the dephasing is what a cell
-physically does, rather than a model of it. That a readout with no production is
+finest one. The general statement `S(P ρ) - S ρ ≤ H p` is **proved**, in
+`Unification.CellBio.CoarseReadout` (`production_le_labelEntropy`,
+`heat_ge_production_of_blocks`), by the route sketched when this file was written:
+not concavity, which points the other way (it gives `S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)`,
+whereas the step needed is `∑ pᵦ S(ρᵦ) ≤ S ρ`), but the Araki-Lieb triangle
+inequality applied to the Stinespring dilation `V ψ = ∑ᵦ Πᵦ ψ ⊗ bᵦ`, under which
+`S(V ρ V†) = S ρ`, one partial trace is `P ρ` and the other is `diag p`. Mathlib
+still has no von Neumann entropy, so nothing was borrowed: Araki-Lieb and
+subadditivity are both proved in `Unification.Quantum`. What this file does not
+claim is that the dephasing is what a cell physically does, rather than a model of
+it. That a readout with no production is
 free, as against having a floor of zero. And
 nothing here identifies `k_B T ln 2` with any particular cell's measured
 metabolic cost: that comparison is in
@@ -312,15 +316,16 @@ theorem heat_ge_production_of_cut {β : Type*} [Fintype β] [DecidableEq β]
 
 /-! ### What a coarse cut does and does not buy
 
-A correction to an earlier reading of these results. It is tempting to say that
-if the cut leaves no coherence *within* a block then step 5 becomes classical,
-because each block's state is then diagonal and `S(ρ_b)` is a Shannon entropy.
-That is wrong. With `ρ_b` diagonal the identity `∑_b p_b H(q|b) = H(q) - H(p)`
-turns step 5 into `H(q) - H(p) ≤ S(ρ)`, whereas the classical grouping
-inequality proved above gives `H(p) ≤ H(q)` -- the other direction, and no
-help. The three results here say exactly what is left.
-
-The one case that is genuinely free is the state with no coherence at all. -/
+A correction to an earlier reading of these results, kept because the shortcut it
+rules out is a tempting one. It is tempting to say that if the cut leaves no
+coherence *within* a block then step 5 becomes classical, because each block's
+state is then diagonal and `S(ρ_b)` is a Shannon entropy. That is wrong. With
+`ρ_b` diagonal the identity `∑_b p_b H(q|b) = H(q) - H(p)` turns step 5 into
+`H(q) - H(p) ≤ S(ρ)`, whereas the classical grouping inequality proved above gives
+`H(p) ≤ H(q)` -- the other direction, and no help. The coarse case was closed by
+quantum means instead, in `Unification.CellBio.CoarseReadout`; these results say
+what could be had without them, and the one case that is free outright is the
+state with no coherence at all. -/
 
 /-- **No within-block coherence.** Every off-diagonal entry of `ρ` connects two
 states the cut separates; inside a block `ρ` is already diagonal. -/
@@ -367,11 +372,13 @@ theorem production_eq_zero_of_diagonal {β : Type*} [Fintype β] [DecidableEq β
   sub_eq_zero.mpr ((vonNeumann_pinch_eq_iff blk ρ).mpr
     fun i j hne => h i j fun hij => hne (congrArg blk hij))
 
-/-- **Step 5, for a classical state and any cut however coarse.** This is the
-whole of what the coarse case gives us today: when the state carries no
-coherence the production is zero, and the cycle's heat is nonnegative, so the
-inequality holds with the *coarse* label entropy on the right -- which is what
-step 5 asks. For any state with coherence it is still open. -/
+/-- **Step 5, for a classical state and any cut however coarse.** When the state
+carries no coherence the production is zero, and the cycle's heat is nonnegative,
+so the inequality holds with the *coarse* label entropy on the right -- which is
+what step 5 asks. This was all the coarse case gave before Araki-Lieb was proved;
+`CoarseReadout.heat_ge_production_of_blocks` now gives the same conclusion for
+every state, and this is its no-coherence special case, proved without any of that
+machinery. -/
 theorem heat_ge_production_of_diagonal {β : Type*} [Fintype β] [DecidableEq β]
     {bath : ThermalBath} (blk : ι → β) (ρ : DensityMatrix ι)
     (h : ∀ i j : ι, i ≠ j → ρ.mat i j = 0)
