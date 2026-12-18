@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,417 files**, **39,738 theorems and lemmas**, **829,768 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,421 files**, **39,854 theorems and lemmas**, **831,725 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,177 files, 35,218 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,181 files, 35,334 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,177 files, 35,218 theorems/lemmas, 727,169 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,181 files, 35,334 theorems/lemmas, 729,124 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -219,6 +219,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ColourRefinement.lean`](../lean/mathlib/Unification/ColourRefinement.lean) (1 theorem) — Refinement along a finite orbit segment — Intersect a base set with one pullback at each time. A point in the intersection determines each choice because that time's pieces are disjoint.
 - [`ColouredCover.lean`](../lean/mathlib/Unification/ColouredCover.lean) (1 theorem) — Finite covers with bounded overlap — If sets of the same colour are pairwise disjoint, at most one index of each colour contributes at any point.
 - [`CombinationTones.lean`](../lean/mathlib/Unification/CombinationTones.lean) (21 theorems) — Combination tones of the prime clocks — With nonnegative integer occupations, order-`k` tones are the logarithms of positive integers with exactly `k` prime factors, counted with multiplicity.
+- [`CommitLaw.lean`](../lean/mathlib/Unification/CommitLaw.lean) (60 theorems) — The commit law of an assembly that reads a finite cut of the prime oscillators — This module is the commit-law instance of `RegistrationCore` behind *Coherence Time* (BioSystems 263, 105755).
 - [`ComplexUnregistered.lean`](../lean/mathlib/Unification/ComplexUnregistered.lean) (11 theorems) — Complex structure and unregistered phase — For nonzero complex pair data, individual off-diagonal phases are the part no clock-free record holds.
 - [`Complexity/Shattering.lean`](../lean/mathlib/Unification/Complexity/Shattering.lean) (19 theorems) — Shattered Solution Sets, Overlap-Gap Obstruction, and Convex Walkability — The observable signature in a finite cut of a high-dimensional problem is a solution set that shatters into many Hamming-separated...
 - [`Complexity/Source.lean`](../lean/mathlib/Unification/Complexity/Source.lean) (35 theorems) — Problem Sources as Wholes and Finite Cuts — Ontological frame (author's thesis): hard problems arise as finite cuts of infinite-dimensional wholes; easy problems arise as cuts of finite-dimensional systems.
@@ -1064,6 +1065,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationCoreCuts.lean`](../lean/mathlib/Unification/RegistrationCoreCuts.lean) (6 theorems) — Cuts of one whole as a family of clocks — `TimeFromReversibleWhole.updateCutTime` is the time a finite cut of a reversible whole keeps: the bits its record update has merged.
 - [`RegistrationCoreFluid.lean`](../lean/mathlib/Unification/RegistrationCoreFluid.lean) (6 theorems) — The fluid's outside count: dissipated energy in fixed quanta — Along a solenoidal real solution of Galerkin Navier–Stokes with viscosity `ν ≥ 0`, the energy the resolved modes have handed to the bath, counted...
 - [`RegistrationCoreHorizon.lean`](../lean/mathlib/Unification/RegistrationCoreHorizon.lean) (6 theorems) — A horizon as a pair of counts — A clock falls through a horizon. Its history is labelled by its own proper time `τ`, and it crosses at `τ = τh`. It ticks once per `τ₀` throughout.
+- [`RegistrationCoreKinematics.lean`](../lean/mathlib/Unification/RegistrationCoreKinematics.lean) (44 theorems) — Moving clocks as counts: velocity, light, acceleration — Flat `1+1` spacetime with `c = 1`.
+- [`RegistrationCoreSchwarzschild.lean`](../lean/mathlib/Unification/RegistrationCoreSchwarzschild.lean) (11 theorems) — The horizon from the metric: Schwarzschild null rays — `RegistrationCoreHorizon` entered the horizon as the definition of the distant record. This module derives it.
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (25 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
@@ -1145,6 +1148,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
 - [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (39 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
+- [`SpineEmergentTime.lean`](../lean/mathlib/Unification/SpineEmergentTime.lean) (1 theorem) — The spine with an emergent-time clause — `Unification.Spine.emergent_spacetime` states seven clauses over `SpinePremises`.
 - [`SpineFromCells.lean`](../lean/mathlib/Unification/SpineFromCells.lean) (6 theorems) — The seven spine clauses from cell counts — We assume that areas on both finite fans come in whole cells of one positive size, that both entropy densities are calibrated to that size and the same number of bits...
 - [`SpineFromRecords.lean`](../lean/mathlib/Unification/SpineFromRecords.lean) (5 theorems) — The seven spine clauses from horizon records — Erasure records and the Second Law give both horizon balances and hence all seven clauses, including the field equation.
 - [`SpineWitness.lean`](../lean/mathlib/Unification/SpineWitness.lean) (40 theorems) — A witness for the spine premises (`Unification.SpineWitness`) — `Unification.Spine.emergent_spacetime` takes one argument, a term of the structure `Unification.Spine.SpinePremises`.
@@ -1293,7 +1297,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,377 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,379 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
