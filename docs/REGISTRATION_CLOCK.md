@@ -1,6 +1,6 @@
-# One registration clock, four limits
+# A field of registration clocks, four limits
 
-`Unification/RegistrationClock.lean` puts quantum mechanics, thermodynamics, static general relativity and the emergent-time Navier–Stokes equation on one clock. The clock is not given. It is the count of registration events made by local systems, each at its own temperature. The module proves that this one count is the modular parameter of the local Gibbs state (QM), carries Landauer's heat and the arrow of time (thermodynamics), and is the uniform Killing clock of a static field, with proper time as its local reading (GR). It also shows that a Navier–Stokes registration rate is the same kind of count.
+`Unification/RegistrationClock.lean` puts quantum mechanics, thermodynamics, static general relativity and the emergent-time Navier–Stokes equation on one kind of clock. No clock is given. Each local system counts its own registration events, at its own temperature. The module proves that such a count is the modular parameter of the local Gibbs state (QM), carries Landauer's heat and the arrow of time (thermodynamics), and is the uniform Killing clock of a static field, with proper time as its local reading (GR). It also shows that a Navier–Stokes registration rate is the same kind of count.
 
 ## The clock
 
