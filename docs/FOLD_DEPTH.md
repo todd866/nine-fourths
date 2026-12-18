@@ -601,13 +601,77 @@ be equally likely, both of which bias `δ`; or that a registration's resolution 
 timing a fold and its resolution for pricing one are not the same quantity. The
 third would be a claim about the ontology and needs an argument, not a fit.
 
+## Where the rate signal actually lives
+
+The section above left three options for which leg gives way. The first is
+testable with what is already on disk, and it is the one that holds.
+
+**At a fine resolution the price per registration is the mean log compliance, and
+nothing else.** If `δ` is small enough that every registration is charged, the
+charged set is the whole walk and
+
+    price / registration = (1/2) · mean log compliance − log δ
+
+exactly. At `δ = 0.4 Å` every registration of every two-state chain is charged, and the fit
+gives a slope of **0.5000** against the predicted 0.5, an intercept of **0.9163**
+against the predicted `−log 0.4 = 0.9163`, and a correlation of **1.000000**. The
+two are not merely correlated: they are the same feature, up to an affine change of
+variable that carries no information.
+[`tools/folding/pricedecomp.py`](../tools/folding/pricedecomp.py) runs both tests
+of this section. So the quantity that improved the held-out prediction carries
+no information about the resolution, about the thresholding, or about collapse
+pricing as such: its content is how compliant the contact set is, in the log. The
+held-out scores confirm it -- `LRO + clocks + price at 0.4 Å` and
+`LRO + clocks + mean log compliance` both score 0.517, sd 0.122, worst −0.145, to
+three decimals, over the same 400 splits.
+
+That is what the price's predictive advantage reduces to, and it explains the
+δ-dependence of the previous section exactly: the advantage is flat below 0.6 Å
+because nothing is being thresholded there, and it decays above because
+thresholding starts to bite.
+
+**And it does not survive a split by structural class.** Random splits mix the
+classes, so a model can learn class membership from the training set. Fitting on
+all classes but one and testing on the one held out, using the published
+`Structural Class` column:
+
+| tested class | n | LRO + clocks | + price at 0.4 Å | + price at 1.02 Å |
+|---|---|---|---|---|
+| A (α) | 21 | 0.663 | 0.659 | 0.667 |
+| A+B (α+β) | 20 | 0.510 | 0.427 | 0.413 |
+| B (β) | 28 | 0.453 | 0.531 | 0.459 |
+
+(Classes as the published table labels them. Its two small groups, 3 designed
+proteins and 1 α/β chain, are below the four-chain floor this test uses and are
+left out of the table; 5 rows carry no class label and are reported by the script
+as one unlabelled group.)
+
+The price helps on β, hurts on α+β by about as much, and does nothing on α. There
+is no consistent gain across classes, where the random-split gain was consistent
+across seeds. The fair reading is that the random-split result was partly a
+within-class result.
+
+**So the predictive claim of this page is weaker than it was stated.** What stands:
+long-range order and the mean clock count predict folding rate out of sample, and
+adding the log-compliance of the contact set helps on random splits. What does not
+stand: that a quantity derived as a *collapse price* earns its place by that
+derivation. At the resolution where it predicts, it is a log-compliance average
+wearing the price's name; at the resolution the heat calibration picks, it does not
+predict; and across structural classes it does not generalise. The heat-floor
+result in the section above is untouched by this -- it never used a rate -- but the
+two are no longer one story.
+
 ## What this is and is not
 
 It is: two quantities derived from the ontology and stated in advance -- the
 number of registrations that must be made in sequence, and the price each one
 costs -- of which the second improves the best structural predictor of folding
-rate on chains it was not fitted to, by 0.03 to 0.05 of R² at three seeds, with
-the sign the derivation requires and a coefficient that was not chosen.
+rate on random held-out splits, by 0.03 to 0.05 of R² at three seeds, with the sign
+the derivation requires and a coefficient that was not chosen. With two
+qualifications established above and not to be dropped when this is quoted: at the
+resolution where that gain appears, the price per registration is an exact affine
+function of the mean log compliance, so the derivation is not what earns the gain;
+and the gain does not survive a leave-one-class-out split.
 
 It is also two results that do not hold at the same resolution: the predictive gain
 needs `δ ≤ 0.6 Å` and the entropy match needs `δ ≈ 1.0 Å`, as the section above
