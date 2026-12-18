@@ -22,7 +22,9 @@ not yet in Mathlib, which has the three-line theorem and the Poisson formula on 
 Everything else is proved: the kernel bound `P(x,t) ≤ x · π / sinh²(πt)`, the passage
 `x → 0⁺` (`deriv_le_of_norm_le_exp`), the boundary data of the strip function, and the
 conclusion `prop1_pair` for every full-rank consistent pair, stated with the lower
-Lebesgue integral (always defined; the integrand is nonnegative).
+Lebesgue integral (always defined; the integrand is nonnegative). `prop1` takes the
+infimum `medStar` over full-rank consistent pairs (nonempty: `maximallyMixed`) and assumes
+the integral is finite. The paper's infimum also admits singular pairs.
 -/
 
 namespace Unification.GlobalMarkov

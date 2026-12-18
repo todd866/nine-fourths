@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,093 files**, **36,248 theorems and lemmas**, **770,591 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,102 files**, **36,472 theorems and lemmas**, **772,922 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 868 files, 31,980 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 877 files, 32,204 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (868 files, 31,980 theorems/lemmas, 673,811 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (877 files, 32,204 theorems/lemmas, 676,141 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -297,6 +297,15 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`GaussianEngine.lean`](../lean/mathlib/Unification/GaussianEngine.lean) (34 theorems) — The complexity engine on a Gaussian system — `Unification.ComplexityEngine` and `Unification.WriteResetCycle` state the laws of one EXPAND, WRITE, RESET cycle on the binary cube.
 - [`Geometry.lean`](../lean/mathlib/Unification/Geometry.lean) (77 theorems) — Curvature and local horizon focusing in coordinates — A Lean formalization of the logical structure of Jacobson's 1995 argument.
 - [`GibbsClausius.lean`](../lean/mathlib/Unification/GibbsClausius.lean) (8 theorems) — Clausius for finite Gibbs states — For one fixed energy the entropy produced by relaxing an arbitrary state `p` to the Gibbs state, with heat equal to the drop in mean energy, is Boltzmann's constant times the...
+- [`GlobalMarkov/OpNorm.lean`](../lean/mathlib/Unification/GlobalMarkov/OpNorm.lean) (25 theorems) — Operator and Hilbert–Schmidt norms on the tripartite system — The operator norm is Mathlib's `ℓ²` operator norm on matrices (`Matrix.Norms.L2Operator`).
+- [`GlobalMarkov/OrderedNorm.lean`](../lean/mathlib/Unification/GlobalMarkov/OrderedNorm.lean) (35 theorems) — The ordered norm `‖X‖_{A:C|B}` — For `X` on `A ⊗ B ⊗ C`, `‖X‖_{A:C|B} = inf { ∑ⱼ ‖Lⱼ‖ ‖Rⱼ‖ : X = ∑ⱼ (Lⱼ ⊗ 1_C)(1_A ⊗ Rⱼ) }` with `Lⱼ` on `AB`, `Rⱼ` on `BC`, and `‖·‖` the operator norm (Kim, eq. 8).
+- [`GlobalMarkov/Relaxation.lean`](../lean/mathlib/Unification/GlobalMarkov/Relaxation.lean) (20 theorems) — Proposition 1: the relaxation gap is bounded by real-time locality — Kim's Proposition 1: for `H = H_L + H_R`, `F⋆ − F⋆_{A:C|B} ≤ ∫ π / sinh²(πt) · log ‖e^{-iβtH}‖_{A:C|B} dt`.
+- [`GlobalMarkov/Spectral.lean`](../lean/mathlib/Unification/GlobalMarkov/Spectral.lean) (30 theorems) — Complex spectral calculus for Hermitian matrices — `hfun hA g = U diag(g ∘ λ) Uᴴ` for a Hermitian matrix `A` with eigenvector unitary `U` and a complex-valued function `g : ℝ → ℂ` of the eigenvalues.
+- [`GlobalMarkov/StripBounds.lean`](../lean/mathlib/Unification/GlobalMarkov/StripBounds.lean) (8 theorems) — The strip function is bounded on `0 ≤ Re z ≤ 1/2` — `‖hfun g‖ ≤ ∑ᵢ ‖g(λᵢ)‖`, so every factor of `f` is bounded on the closed strip, and `|Tr X| ≤ dim · ‖X‖` finishes the bound (`stripFun_bounded`).
+- [`GlobalMarkov/StripDerivative.lean`](../lean/mathlib/Unification/GlobalMarkov/StripDerivative.lean) (12 theorems) — `f'(0) = F⋆ − F_{A:C|B}(ω_AB, ω_BC)` (Kim, eq. 12) — With `H = H_L ⊗ 1_C + 1_A ⊗ H_R`, the MED free energy of a consistent pair is `F_{A:C|B} = β(Tr ω_AB H_L + Tr ω_BC H_R) − (S(ω_AB) + S(ω_BC) − S(ω_B))` and...
+- [`GlobalMarkov/StripFunction.lean`](../lean/mathlib/Unification/GlobalMarkov/StripFunction.lean) (45 theorems) — The strip function `f(z) = Tr(ω_B^{z-1} ω_AB^{1-z} σ^z ω_BC^{1-z})` — For a consistent pair of full-rank states `ω_AB`, `ω_BC` (common marginal `ω_B`) and the Gibbs state `σ = e^{-βH}/Z`, Kim (eq.
+- [`GlobalMarkov/Tripartite.lean`](../lean/mathlib/Unification/GlobalMarkov/Tripartite.lean) (49 theorems) — A finite tripartite system `A ⊗ B ⊗ C` — The index type is `A × B × C = A × (B × C)`.
+- [`GlobalMarkov.lean`](../lean/mathlib/Unification/GlobalMarkov.lean) — Global Markov property of quantum Gibbs states: the analytic core — Companion to Isaac H. Kim, *Global Markov property of quantum Gibbs states*, hexagon:2612.03328v1 (CC BY 4.0).
 - [`GraphConsensus.lean`](../lean/mathlib/Unification/GraphConsensus.lean) (10 theorems) — Graph consensus — The real graph Laplacian governs the linear coupling equation `x' = −Lx` on a finite graph.
 - [`GravityRecord.lean`](../lean/mathlib/Unification/GravityRecord.lean) (61 theorems) — Gravity's own record — The reading is Ian Todd's (4 December 2026): "Gravity is upstream of measurement." and "The only time gravity can measure anything is at the event horizon."
 - [`HelicityGalerkin.lean`](../lean/mathlib/Unification/HelicityGalerkin.lean) (91 theorems) — Energy and Helicity in a Spectral Galerkin Truncation of Euler on a 3D Record Domain — This module continues `Unification/Triads.lean`.
@@ -972,7 +981,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,164 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,165 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
