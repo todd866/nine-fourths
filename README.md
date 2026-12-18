@@ -6,7 +6,13 @@
 
 **How can a population of oscillators produce a single event that a cell could remember?** Nine fourths studies how a system with many degrees of freedom can leave a small, durable record. The Lean proofs track what that record preserves, what it hides, and when reusing memory costs heat.
 
-This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
+This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026, BIOSYS-D-26-02095).
+
+**If you are here from *BioSystems*:**
+
+- **The version under review:** [submitted manuscript (PDF)](docs/papers/pulse-submitted/pulse-submitted.pdf), with the code exactly as submitted at the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05). The paper relies on nothing added after that tag.
+- **Where the work is now:** the [R1 working draft](https://todd866.github.io/nine-fourths/papers/pulse-r1/) ([PDF](docs/papers/pulse-r1/pulse-r1.pdf), [folder](docs/papers/pulse-r1)). New passages are marked, and each new statement is labelled theorem, hypothesis or reading.
+- **Everything else:** `main` also carries work that has moved on in other directions since submission (fluids and Navier–Stokes, the prime clocks, relativity, thermodynamics). It is listed under [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper) and in the [changelog](CHANGELOG.md), and is marked as added after submission.
 
 [Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Verification instructions](#check-it-yourself)
 
@@ -246,7 +252,7 @@ OpenAI's 24 November 2026 result gives $\omega = 9/4$ for division-free circuits
 
 ## Papers, guides, and layout
 
-- **Papers:** *Pulses of dimensional expansion and collapse* (submitted to *BioSystems*, 5 December 2026; [phone-readable edition](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju)); earlier drafts [Why a Warm Living System Requires a Quantum Description](paper/whole-nine-fourths-draft.pdf) and [Records Without a Clock](paper/records-without-a-clock-draft.pdf).
+- **Papers:** *Pulses of dimensional expansion and collapse* ([submitted to *BioSystems*, 5 December 2026](docs/papers/pulse-submitted/pulse-submitted.pdf); [R1 working draft](https://todd866.github.io/nine-fourths/papers/pulse-r1/); [all versions](docs/papers/README.md)); earlier drafts [Why a Warm Living System Requires a Quantum Description](paper/whole-nine-fourths-draft.pdf) and [Records Without a Clock](paper/records-without-a-clock-draft.pdf).
 - **Reader tracks:** [biologists](docs/tracks/BIOLOGISTS.md) · [physicists](docs/tracks/PHYSICISTS.md) · [mathematicians](docs/tracks/MATHEMATICIANS.md) · [sceptics](docs/tracks/SKEPTICS.md) · [illustrated guides](docs/README.md#illustrated-guides) · [module catalogue](docs/CATALOGUE.md) · [changelog](CHANGELOG.md).
 - **Layout:**
   - `lean/core/` — Core Lean 4 proofs (standard library only).
