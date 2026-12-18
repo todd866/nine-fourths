@@ -203,8 +203,9 @@ theorem leray_of_integralBound {M : ℝ → ℝ} {T C ν F : ℝ} (hT : 0 < T) (
     _ = bootConst C * ν / 2 := by field_simp
     _ < bootConst C * ν := by linarith
 
-/-- **THEOREM** (Leray's lower bound from (★), unforced case). With `F = 0`,
-`√(c₀ ν / (T − t)) ≤ M t` for every `t ∈ [0, T)`, with `c₀ = 1/(256 C²)`. -/
+/-- **THEOREM** (Leray's lower bound from (★), unforced case). If `M ≥ 0` is continuous on
+`[0, T)`, satisfies (★) with `F = 0` and is unbounded near `T`, then `√(c₀ ν / (T − t)) ≤ M t`
+for every `t ∈ [0, T)`, with `c₀ = 1/(256 C²)`. -/
 theorem leray_of_integralBound_unforced {M : ℝ → ℝ} {T C ν : ℝ} (hC : 0 < C)
     (hν : 0 < ν) (hcont : ContinuousOn M (Ico 0 T)) (hnn : ∀ t ∈ Ico 0 T, 0 ≤ M t)
     (hint : IntegralBound M T C ν 0) (hunb : UnboundedNear M T) {t : ℝ} (ht : t ∈ Ico 0 T) :

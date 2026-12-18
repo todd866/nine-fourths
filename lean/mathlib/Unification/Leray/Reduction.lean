@@ -59,8 +59,9 @@ theorem sq_mul_gap_ge {M : ℝ → ℝ} {T c₀ ν Bstar : ℝ}
   have := hstep t₀ ht₀ B (le_max_right _ _) (le_max_left _ _) t ht hcov
   linarith
 
-/-- **THEOREM** (Leray's lower bound from the doubling estimate). For `t₀ ∈ [0, T)` with
-`B★² (T − t₀) < c₀ ν`, `√(c₀ ν / (T − t₀)) ≤ M t₀`. -/
+/-- **THEOREM** (Leray's lower bound from the doubling estimate). Under the doubling estimate
+with floor `B★`, if `M` is unbounded near `T`, then `√(c₀ ν / (T − t₀)) ≤ M t₀` at every
+`t₀ ∈ [0, T)` with `M t₀ ≥ 0` and `B★² (T − t₀) < c₀ ν`. -/
 theorem lower_bound_of_doubling {M : ℝ → ℝ} {T c₀ ν Bstar : ℝ}
     (hstep : DoublingStep M T c₀ ν Bstar) (hunb : UnboundedNear M T)
     {t₀ : ℝ} (ht₀ : t₀ ∈ Ico 0 T) (hM : 0 ≤ M t₀)
@@ -71,8 +72,9 @@ theorem lower_bound_of_doubling {M : ℝ → ℝ} {T c₀ ν Bstar : ℝ}
   rw [Real.sqrt_le_left hM, div_le_iff₀ hgap]
   exact h
 
-/-- **THEOREM**. If the doubling estimate holds for every floor `B★ > 0` (no force), then
-`√(c₀ ν / (T − t₀)) ≤ M t₀` for every `t₀ ∈ [0, T)`. -/
+/-- **THEOREM**. Let `c₀ ν > 0` and `M ≥ 0` on `[0, T)`. If the doubling estimate holds for every
+floor `B★ > 0` (no force) and `M` is unbounded near `T`, then `√(c₀ ν / (T − t₀)) ≤ M t₀` for
+every `t₀ ∈ [0, T)`. -/
 theorem lower_bound_of_doubling_all {M : ℝ → ℝ} {T c₀ ν : ℝ} (hc : 0 < c₀ * ν)
     (hstep : ∀ Bstar > 0, DoublingStep M T c₀ ν Bstar) (hunb : UnboundedNear M T)
     (hM : ∀ t ∈ Ico 0 T, 0 ≤ M t) {t₀ : ℝ} (ht₀ : t₀ ∈ Ico 0 T) :
