@@ -1950,10 +1950,20 @@ blocks, and under unitary evolution alone the state changes while the
 count stays at zero. <strong>[Proved, in review]</strong> That this
 entropy is exported as heat at temperature
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
-is at present a definition. The inequality that would derive it from the
-second law, as is done for the classical cut, is not proved. A referee
-can fairly say that pure dephasing need not export heat, and this is the
-main gap on the quantum side. <strong>[Open]</strong></p></li>
+is at present a definition, and a referee can fairly say that pure
+dephasing need not export heat at the moment it happens. The route to a
+proof puts the heat where the record is reused. The dephasing is one
+reversible interaction with a pointer, which afterwards holds the label
+of the block. The entropy produced in the system is at most the entropy
+of that label. A pointer of finite memory must be reset before it can
+register again, and the reset exports at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the entropy of the label. So a count that keeps advancing in
+finite memory pays at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the entropy it produced, over each cycle of record and reset.
+Neither inequality is yet machine-checked.
+<strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2009,19 +2019,25 @@ registrations into one, which fixes how the time of the turbulent record
 in Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> is counted and what it costs. The
 merging and final audit of the branches marked as in review.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
-<p>Two predictions separate this account from the standard one. An
-environment that fully dephases a qubit at temperature
+<p>Dephase a qubit by coupling it to a pointer that is reset at
+temperature
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
-should receive heat
+after each use. Over each cycle the heat exported should be at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>
-for an equal superposition and none for a state with no coherence,
-whatever the strength of the coupling. Standard models of pure dephasing
-predict no energy flow. And a detector of proper acceleration
+for an equal superposition and can be zero for a state with no
+coherence. This agrees with standard accounts of measurement and
+erasure, and a measured cost below that floor would refute the heat law.
+Two further tests go beyond the standard account. A detector of proper
+acceleration
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
 should register
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">a/2\pi</annotation></semantics></math>
 transitions per unit of its own time, a rate that does not contain
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ℏ</mi><annotation encoding="application/x-tex">\hbar</annotation></semantics></math>.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ℏ</mi><annotation encoding="application/x-tex">\hbar</annotation></semantics></math>.
+And for one computation, a device that rewrites every register at every
+tick of a global clock should have a heat floor above that of a device
+that writes only where states merge, by an amount that grows in
+proportion to the running time.</p>
 <p><strong>Reading.</strong> If the open steps close, quantum mechanics
 and general relativity are two cases of one thermodynamics of
 registration, and the quantum rules by which a flow and a living system
