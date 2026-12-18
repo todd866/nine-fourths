@@ -1023,7 +1023,7 @@ None new. `FieldDiffGeom` and `FieldHorizonField` are interfaces: in the three i
 
 Lean: `Geometry/ChartFocusing.lean`, `Geometry/ConformalCongruence.lean`, `RegistrationHeat/WitnessCongruence.lean`.
 
-D⁸ left `δA(k) = c k·R̂ k` as the definition of `δA` in `horizonAt`, with the field `raychaudhuri_area` holding by `rfl`. Two things stood in the way of deriving it. `Geometry.raychaudhuri_focusing` is proved only at a point where the chart is normal (`NormalAt`: `g(p) = η`, `∂g(p) = 0`), and the chart of `e^{2x⁰} η` is not normal anywhere (its Christoffel symbols are nonzero constants, `gamma_eq`). And no equilibrium congruence of that metric had been constructed.
+D⁸ left `δA(k) = c k·R̂ k` as the definition of `δA` in `horizonAt`, with the field `raychaudhuri_area` holding by `rfl`. Two things stood in the way of deriving it. `Geometry.raychaudhuri_focusing` is proved only at a point where the chart is normal (`NormalAt`: `g(p) = η`, `∂g(p) = 0`), and the chart of `e^{2x⁰} η` is normal at no point (`not_normalAt`; its Christoffel symbols are nonzero constants, `gamma_eq`). And no equilibrium congruence of that metric had been constructed.
 
 **Answers.** (1) Raychaudhuri focusing is now proved in any chart of any `Geometry.Metric`, Christoffel symbols kept. (2) For `e^{2x⁰} η`, at every point and for every null `k`, an equilibrium null congruence of the metric is constructed, and the area change read from it, `−c dθ/dλ`, is `c k·R̂ k` by that theorem. `capstone_inhabited_metric_congruence` restates `capstone_inhabited_metric` with `δA` read from these light rays; `raychaudhuri_area` is a theorem there. (3) In general: any region of admissible fields whose `R` is, point by point, the frame Ricci tensor of a metric chart that carries equilibrium congruences gets horizons with `δA` read from the light rays, and Clausius at every point is then equivalent to Einstein's equation. The existence of the congruences for a general metric is the one NAMED HYPOTHESIS, `EquilibriumCongruences`.
 
@@ -1074,6 +1074,7 @@ The construction. Gradients of null functions of `η` are null rays of `g`, with
 
 | Result | Statement | Status |
 | --- | --- | --- |
+| `not_normalAt` | The chart is normal at no point: `∂₀ g₀₀ ≠ 0`. | THEOREM |
 | `ev_deformation`, `ev_acceleration`, `ev_tangentSquare` | For `k = e^{−2x⁰} ℓ`: `B^a_i = e^{−2x⁰}(∂_i ℓ^a − δ_{i0} ℓ^a + δ_{ai} ℓ⁰ + δ_{a0} η_{ii} ℓ^i)`; `A^a = e^{−4x⁰}(ℓ·∂ ℓ^a + δ_{a0} η(ℓ, ℓ))`; `g(k, k) = e^{−2x⁰} η(ℓ, ℓ)`. From `gamma_eq`. | THEOREM |
 | `null_geodesic_of_null_function` | `η(dφ, dφ) = 0` near `p` ⇒ `k` null and affinely geodesic for `g` near `p`. | THEOREM |
 | `rdist`, `rdist_sq_germ`, `rdist_first`, `rdist_second` | `r̃ = √h(|x − q|²)` is smooth and positive on `ℝᵈ`, `r̃² = |x − q|²` near `p`; its first derivatives near `p` and second derivatives at `p` follow from that identity. | Definition, THEOREM |

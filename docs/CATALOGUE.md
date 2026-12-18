@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,456 files**, **40,845 theorems and lemmas**, **849,330 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,456 files**, **40,846 theorems and lemmas**, **849,341 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,216 files, 36,325 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,216 files, 36,326 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,216 files, 36,325 theorems/lemmas, 746,694 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,216 files, 36,326 theorems/lemmas, 746,705 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -335,7 +335,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`GalerkinRank.lean`](../lean/mathlib/Unification/GalerkinRank.lean) (20 theorems) — Rank and the output cut of Fourier Galerkin advection — On the centred cube in three dimensions, the Galerkin law has no exponent excess over its largest cut.
 - [`GaussianEngine.lean`](../lean/mathlib/Unification/GaussianEngine.lean) (34 theorems) — The complexity engine on a Gaussian system — `Unification.ComplexityEngine` and `Unification.WriteResetCycle` state the laws of one EXPAND, WRITE, RESET cycle on the binary cube.
 - [`Geometry/ChartFocusing.lean`](../lean/mathlib/Unification/Geometry/ChartFocusing.lean) (15 theorems) — Raychaudhuri focusing in an arbitrary chart — `Geometry.raychaudhuri_focusing` is proved at a point where the chart is normal (`NormalAt`: `g(p) = η`, `∂g(p) = 0`), so the Christoffel symbols vanish there.
-- [`Geometry/ConformalCongruence.lean`](../lean/mathlib/Unification/Geometry/ConformalCongruence.lean) (47 theorems) — The light rays of `g = e^{2x⁰} η`: an equilibrium congruence through every point — `Geometry.ChartFocusing` proves Raychaudhuri focusing in any chart and builds a local horizon whose area change is read from...
+- [`Geometry/ConformalCongruence.lean`](../lean/mathlib/Unification/Geometry/ConformalCongruence.lean) (48 theorems) — The light rays of `g = e^{2x⁰} η`: an equilibrium congruence through every point — `Geometry.ChartFocusing` proves Raychaudhuri focusing in any chart and builds a local horizon whose area change is read from...
 - [`Geometry/ConformalFRW.lean`](../lean/mathlib/Unification/Geometry/ConformalFRW.lean) (55 theorems) — A curved metric whose Ricci tensor is computed: `g = e^{2x⁰} η` on ℝᵈ — The metric `g_{ab}(x) = e^{2x⁰} η_{ab}`, `η = diag(−1, 1, …, 1)`, as a `Geometry.Metric d` on all of `ℝᵈ`, with inverse `e^{−2x⁰} η`.
 - [`Geometry/FieldRegion.lean`](../lean/mathlib/Unification/Geometry/FieldRegion.lean) (11 theorems) — Jacobson's field-level step on a space of admissible fields — `Jacobson.SpacetimeDiffGeom` takes `div` and `extDeriv` as linear maps on *all* functions `M → Matrix` and `M → ℝ`, and asks `connected_const` for...
 - [`Geometry/SmoothRegion.lean`](../lean/mathlib/Unification/Geometry/SmoothRegion.lean) (15 theorems) — A continuum region: smooth fields on an open connected set, with Fréchet derivatives — The instance of `FieldDiffGeom` on an open, preconnected set `U ⊆ ℝᵈ`, in the frame's own coordinates...

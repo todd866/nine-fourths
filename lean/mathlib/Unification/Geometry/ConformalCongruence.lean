@@ -24,6 +24,7 @@ distance their convergence cancels the conformal term exactly: the optical map v
 screen (`cong_screen`).
 
 **THEOREMS.**
+* `not_normalAt`: the chart is normal nowhere, so the normal-chart focusing theorem does not apply.
 * `ev_deformation`, `ev_acceleration`, `ev_tangentSquare`: the velocity gradient, acceleration and
   norm of `k = e^{−2x⁰} ℓ`, from the computed Christoffel symbols.
 * `null_geodesic_of_null_function`: gradients of null functions give null geodesics of `g`.
@@ -136,6 +137,15 @@ theorem ev_tangentSquare (ℓ : Velocity d) (x : Vec d) :
     linear_combination (Real.exp (-2 * x 0) * eta a * ev x (ℓ a) * ev x (ℓ a)) * hx
   · intro b _ hb; simp [η_apply, δ_ne (Ne.symm hb)]
   · simp
+
+/-- **THEOREM**. The chart of `e^{2x⁰} η` is normal at no point (`∂₀ g₀₀ = −2 e^{2x⁰} ≠ 0`), so
+`Geometry.raychaudhuri_focusing`, which needs `NormalAt`, does not apply in it; the chart version
+`raychaudhuri_focusing_chart` does. -/
+theorem not_normalAt (p : Vec d) : ¬ NormalAt (metric d) p := by
+  intro n
+  have h := n.dg_zero 0 0 0
+  rw [D_g, map_mul, map_mul, ev_C, ev_C, ev_expS] at h
+  simp [δ, minkowskiMatrix] at h
 
 /-! ## Gradients of null functions -/
 
@@ -589,6 +599,7 @@ end Unification.Geometry.ConformalCongruence
 #print axioms Unification.Geometry.ConformalCongruence.ev_tangentSquare
 #print axioms Unification.Geometry.ConformalCongruence.grad
 #print axioms Unification.Geometry.ConformalCongruence.normSq
+#print axioms Unification.Geometry.ConformalCongruence.not_normalAt
 #print axioms Unification.Geometry.ConformalCongruence.ev_grad_sq
 #print axioms Unification.Geometry.ConformalCongruence.ev_grad_transport
 #print axioms Unification.Geometry.ConformalCongruence.germ_D
