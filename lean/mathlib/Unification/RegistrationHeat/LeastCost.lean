@@ -445,9 +445,10 @@ section Readout
 variable {H κ : Type*} [Fintype H] [DecidableEq H] [Fintype κ] [DecidableEq κ]
 
 open Classical in
-/-- Clock slots one readout needs: one if the readout cut's own count never advances (its write is
-registered by no tick of its own and must be ordered by a clock, `separated_record_needs_clock`;
-one slot per write, `TimeFromCancellation.ClockedLayout.work_le`), none otherwise. -/
+/-- Clock slots charged to one readout: one if the readout cut's own count never advances (its
+write is registered by no tick of its own; for writes made at one readout step it is ordered by a
+clock, `separated_record_needs_clock`, one slot per write at the least, `ClockedLayout.work_le`),
+none otherwise. Writes presented one per step need no clock (`HorizonClock.arrival_count_zero`). -/
 def clockSlots (f : H → κ) : ℝ := if ∀ t, (readoutCount f).count t = 0 then 1 else 0
 
 /-- **Form R of premise 13, per readout.** The registrations one readout of a history costs, in
@@ -671,8 +672,9 @@ theorem countRecord_step_merged {j : ℕ} (hj : j < a + b) :
 open Classical in
 /-- **Form R on a record.** Over its steps `[0, J)`: the record's own registrations in bits
 (merged information over `ln 2`, one tick per merged bit), plus `c` clock registrations for each
-step at which it merges nothing (a step with no tick of its own is ordered by a clock,
-`separated_record_needs_clock`; `c = 1` is one slot per write, `ClockedLayout.work_le`). -/
+step at which it merges nothing (the charge D⁹ tests; `c = 1` is one slot per write,
+`ClockedLayout.work_le`). Arrivals presented one per step need no clock
+(`HorizonClock.arrival_count_zero`), where `c = 0`. -/
 def recordCost {R β : Type*} [Fintype R] [DecidableEq R] [Fintype β] [DecidableEq β]
     (c : ℝ) (Hr : HorizonRecord bath R β) (J : ℕ) : ℝ :=
   Hr.mergedInfo 0 J / Real.log 2 + c * ((Finset.range J).filter (fun j => Hr.merged j = 0)).card
