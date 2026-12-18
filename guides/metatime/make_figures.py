@@ -98,7 +98,12 @@ def audit(fig, name):
             label = text.get_text().strip()
             if not label or not text.get_visible() or text in hidden_tick_labels:
                 continue
-            box = text.get_window_extent(renderer=renderer)
+            # An Annotation's own get_window_extent takes in its arrow, so a
+            # label on a long leader line would "overlap" everything the arrow
+            # crosses. Text's method measures the glyphs alone, which is what a
+            # collision is about. (The same fix as in guides/scripts/ninefourths_style.py,
+            # where this audit now also lives; it never bit here, but it would.)
+            box = matplotlib.text.Text.get_window_extent(text, renderer=renderer)
             if box.width <= 0 or box.height <= 0:
                 continue
             items.append((label, box))
