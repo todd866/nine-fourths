@@ -1,5 +1,5 @@
 import Unification.Geometry.FrameRegion
-import Unification.Geometry.JetCongruence
+import Unification.Geometry.ConformallyFlat
 
 namespace Unification.Geometry.FrameGramSchmidt
 
@@ -404,6 +404,142 @@ theorem split_clausius_iff_einstein (hd : 3 ≤ n + 1) {m : Metric (n + 1)} (hm 
       ∃ Λ : ℝ, ∀ x, atPoint x (ricci m) - ((1 / 2 : ℝ) * ev x (scalarCurvature m)) • atPoint x m.g +
         Λ • atPoint x m.g = Jacobson.couplingConstant ħ η • atPoint x T :=
   coord_clausius_iff_einstein (frameField hm) hd T hTs hdivT η ħ κ c η_pos ħ_pos κ_pos c_pos
+
+/-! ## Diagonal metrics: a family inside `TimeSplit` that is not of the form `e^{2φ} η` -/
+
+section Diagonal
+
+open ConformallyFlat (eφ ev_eφ exp_cancel)
+
+variable {d : ℕ} [NeZero d]
+
+omit [NeZero d] in
+theorem C_zero : (C 0 : Scalar d) = 0 := rfl
+
+omit [NeZero d] in
+theorem eta_off {a b : Fin d} (h : a ≠ b) : Jacobson.minkowskiMatrix d a b = 0 :=
+  Matrix.diagonal_apply_ne _ h
+
+/-- **CONSTRUCTION**. The diagonal metric `g = diag(−e^{2f₀}, e^{2f₁}, …, e^{2f_{d−1}})` for smooth
+`f_a`, with inverse `diag(−e^{−2f₀}, e^{−2f₁}, …)`. -/
+def diagMetric (f : Fin d → Scalar d) : Metric d where
+  g a b := eφ (f a) 2 * C (Jacobson.minkowskiMatrix d a b)
+  inv a b := eφ (f a) (-2) * C (Jacobson.minkowskiMatrix d a b)
+  symm a b := by
+    by_cases h : a = b
+    · subst h; rfl
+    · rw [eta_off h, eta_off (Ne.symm h), C_zero, mul_zero, mul_zero]
+  invSymm a b := by
+    by_cases h : a = b
+    · subst h; rfl
+    · rw [eta_off h, eta_off (Ne.symm h), C_zero, mul_zero, mul_zero]
+  inverse := by
+    apply Matrix.ext; intro a b
+    apply Subtype.ext; funext p
+    let A : Tensor d := fun a b => eφ (f a) 2 * C (Jacobson.minkowskiMatrix d a b)
+    let B : Tensor d := fun a b => eφ (f a) (-2) * C (Jacobson.minkowskiMatrix d a b)
+    change ev p ((A * B) a b) = ev p ((1 : Tensor d) a b)
+    rw [Matrix.mul_apply, map_sum, Finset.sum_eq_single a]
+    · simp only [A, B, map_mul, ev_eφ, ConformalFRW.ev_C]
+      rw [show Real.exp (2 * ev p (f a)) * Jacobson.minkowskiMatrix d a a *
+          (Real.exp (-2 * ev p (f a)) * Jacobson.minkowskiMatrix d a b) =
+          (Real.exp (2 * ev p (f a)) * Real.exp (-2 * ev p (f a))) *
+            (Jacobson.minkowskiMatrix d a a * Jacobson.minkowskiMatrix d a b) by ring,
+        exp_cancel (f a) p 2 (-2) (by norm_num), one_mul]
+      by_cases h : a = b
+      · subst h
+        rw [ConformalFRW.η_apply, ConformalFRW.δ_self, one_mul, ConformalFRW.eta_sq]
+        simp
+      · rw [eta_off h, mul_zero]
+        simp [Matrix.one_apply_ne h]
+    · intro c _ hc
+      simp [A, B, eta_off (Ne.symm hc)]
+    · simp
+
+omit [NeZero d] in
+theorem ev_diag_g (f : Fin d → Scalar d) (x : Vec d) (a b : Fin d) :
+    ev x ((diagMetric f).g a b) = Real.exp (2 * ev x (f a)) * Jacobson.minkowskiMatrix d a b := rfl
+
+omit [NeZero d] in
+/-- **THEOREM**. With every `f_a = φ`, the diagonal metric is `e^{2φ} η`. -/
+theorem diagMetric_const (φ : Scalar d) : diagMetric (fun _ => φ) = ConformallyFlat.metric φ := rfl
+
+/-- **THEOREM**. If `f₀(x) ≠ f_i(x)` at one point for one `i ≠ 0`, the diagonal metric is not of the
+form `e^{2φ} η` in the chart, for any smooth `φ`. -/
+theorem diag_not_conformal (f : Fin d → Scalar d) {i : Fin d} (hi : i ≠ 0) (x : Vec d)
+    (hx : ev x (f 0) ≠ ev x (f i)) : ∀ φ : Scalar d, (diagMetric f).g ≠ (ConformallyFlat.metric φ).g := by
+  intro φ h
+  have h0 := congrArg (ev x) (congrFun (congrFun h 0) 0)
+  have h1 := congrArg (ev x) (congrFun (congrFun h i) i)
+  rw [ev_diag_g] at h0 h1
+  change _ = ev x (eφ φ 2 * C _) at h0 h1
+  simp only [map_mul, ev_eφ, ConformalFRW.ev_C, ConformalFRW.η_apply, ConformalFRW.δ_self,
+    ConformalFRW.eta_of_zero, ConformalFRW.eta_of_ne hi, mul_one, mul_neg] at h0 h1
+  have e0 := Real.exp_injective (neg_inj.mp h0)
+  have e1 := Real.exp_injective h1
+  exact hx (by linarith)
+
+end Diagonal
+
+section DiagonalSplit
+
+open ConformallyFlat (eφ ev_eφ)
+
+/-- **THEOREM**. Every diagonal metric `diag(−e^{2f₀}, e^{2f₁}, …)` is in `TimeSplit`. -/
+theorem diag_timeSplit (f : Fin (n + 1) → Scalar (n + 1)) : TimeSplit (diagMetric f) := by
+  refine TimeSplit.of_spatial _ (fun x => ?_) (fun x v hv => ?_)
+  · rw [ev_diag_g, ConformalFRW.η_apply, ConformalFRW.δ_self, one_mul, ConformalFRW.eta_of_zero]
+    nlinarith [Real.exp_pos (2 * ev x (f 0))]
+  · have hrow : ∀ k, ∑ l, v k * ev x ((diagMetric f).g k.succ l.succ) * v l =
+        Real.exp (2 * ev x (f k.succ)) * (v k * v k) := fun k => by
+      rw [Finset.sum_eq_single k]
+      · rw [ev_diag_g, ConformalFRW.η_apply, ConformalFRW.δ_self, one_mul,
+          ConformalFRW.eta_of_ne (Fin.succ_ne_zero k)]
+        ring
+      · intro l _ hl
+        rw [ev_diag_g, eta_off (fun e => hl (Fin.succ_inj.mp e).symm)]; ring
+      · simp
+    simp only [hrow]
+    obtain ⟨k, hk⟩ : ∃ k, v k ≠ 0 := by
+      by_contra h; exact hv (funext fun k => not_not.mp fun hk => h ⟨k, hk⟩)
+    exact Finset.sum_pos' (fun j _ => mul_nonneg (Real.exp_pos _).le (mul_self_nonneg _))
+      ⟨k, Finset.mem_univ _, mul_pos (Real.exp_pos _) (mul_self_pos.mpr hk)⟩
+
+/-- **THEOREM** (frame field from the metric, for every diagonal metric). -/
+def diagFrame (f : Fin (n + 1) → Scalar (n + 1)) : FrameRegion.FrameField (diagMetric f) :=
+  frameField (diag_timeSplit f)
+
+/-- The spatial radius-squared function `½ ∑_{i ≥ 1} (x^i)²`. -/
+def halfRadiusSq : Scalar (n + 1) :=
+  ⟨fun x => (1 / 2 : ℝ) * ∑ i : Fin n, x i.succ * x i.succ, by
+    show ContDiff ℝ ∞ (fun x : Vec (n + 1) => (1 / 2 : ℝ) * ∑ i : Fin n, x i.succ * x i.succ)
+    refine contDiff_const.mul (ContDiff.sum fun i _ => ?_)
+    have h : ContDiff ℝ ∞ (fun x : Vec (n + 1) => x i.succ) :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) => ℝ) i.succ).contDiff
+    exact h.mul h⟩
+
+/-- **CONSTRUCTION** (a static metric). `g = −e^{|x|²} (dx⁰)² + ∑_{i ≥ 1} (dx^i)²`, `|x|²` the
+spatial coordinate radius squared: `diagMetric` with `f₀ = ½ |x|²` and `f_i = 0`. -/
+def staticMetric : Metric (n + 1) := diagMetric (Pi.single 0 halfRadiusSq)
+
+/-- **THEOREM**. The static metric is in `TimeSplit`. -/
+theorem static_timeSplit : TimeSplit (staticMetric (n := n)) := diag_timeSplit _
+
+/-- **THEOREM**. For `n ≥ 1` the static metric is not of the form `e^{2φ} η` in the chart: at the
+point `x¹ = 1`, all other coordinates `0`, `g₀₀ = −e` while `g₁₁ = 1`. -/
+theorem static_not_conformal (hn : 1 ≤ n) (φ : Scalar (n + 1)) :
+    (staticMetric (n := n)).g ≠ (ConformallyFlat.metric φ).g := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  refine diag_not_conformal _ (i := (0 : Fin (m + 1)).succ) (Fin.succ_ne_zero _)
+    (Pi.single (0 : Fin (m + 1)).succ 1) ?_ φ
+  simp only [Pi.single_eq_same, ne_eq, Fin.succ_ne_zero, not_false_eq_true, Pi.single_eq_of_ne]
+  change (1 / 2 : ℝ) * ∑ i : Fin (m + 1), _ ≠ ev _ 0
+  rw [Fin.sum_univ_succ]
+  simp [Fin.succ_succ_ne_one]
+
+end DiagonalSplit
+
+
 
 end
 
