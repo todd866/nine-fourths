@@ -21,6 +21,7 @@ coordinate vector `v` at every point.
   `δA = −c dθ/dλ` along the first-order equilibrium congruences `jetCongruences`.
 * `capstone_static`: the same for the static metric `−e^{|x|²} (dx⁰)² + |dx|²` of
   `FrameGramSchmidt.staticMetric`, under `NullConvergence`.
+* `nullConvergence_x0`: `e^{2x⁰} η` satisfies `NullConvergence` (from `strictNullConvergence_x0`).
 * `nullConvergence_static`, `capstone_static_holds`: for `d = n + 1 ≥ 3` that metric satisfies
   `NullConvergence` (`StaticRicci.static_null_pos`), so `capstone_static` holds with no hypothesis
   left: a metric in `TimeSplit` that is not of the form `e^{2φ} η` in the chart.
@@ -110,6 +111,12 @@ theorem capstone_static {n : ℕ} (M : MetricData (n + 1))
     capstone_split M static_timeSplit hNC
   exact ⟨H, L, C, Hc, σ, h1, h5, h7, h8, h9, h10, h11, h12⟩
 
+open Unification.Geometry.ConformalCongruence (coord) in
+/-- **THEOREM**. `e^{2x⁰} η` satisfies `NullConvergence` in every `d ≥ 3`. -/
+theorem nullConvergence_x0 [NeZero d] (hd : 3 ≤ d) :
+    NullConvergence (ConformallyFlat.metric (coord (0 : Fin d))) :=
+  (strictNullConvergence_iff _).mp (strictNullConvergence_x0 hd)
+
 /-- **THEOREM**. For `n ≥ 2` the static metric `−e^{|x|²} (dx⁰)² + |dx|²` has strict null
 convergence. -/
 theorem nullConvergence_static {n : ℕ} (hn : 2 ≤ n) : NullConvergence (staticMetric (n := n)) :=
@@ -141,3 +148,4 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.capstone_static
 #print axioms Unification.RegistrationCore.HorizonPencil.nullConvergence_static
 #print axioms Unification.RegistrationCore.HorizonPencil.capstone_static_holds
+#print axioms Unification.RegistrationCore.HorizonPencil.nullConvergence_x0
