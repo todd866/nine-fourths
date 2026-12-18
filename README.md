@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/todd866/nine-fourths/actions/workflows/verify.yml/badge.svg)](https://github.com/todd866/nine-fourths/actions/workflows/verify.yml)
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 This library proves, in Lean 4, one seven-part theorem, [`Unification.Spine.emergent_spacetime`](lean/mathlib/Unification/Spine.lean): given its explicit stated premises (`SpinePremises`), a high-dimensional reversible whole leaving a finite low-dimensional record admits no global clock, yet yields closed-loop invariants, local cut clocks and compressing codes, erasure-priced records and quantum measurement, causal order, three space dimensions, the field equation of gravity, matched observational bounds, and per-pulse laws.
 
@@ -192,4 +192,4 @@ Nine fourths is the mathematical and physical spine of the programme. [42](https
 
 ## Licence
 
-Code and proofs: [MIT](LICENSE). Text: CC BY 4.0. See [CITATION.cff](CITATION.cff) for citation metadata.
+Code and proofs: [Apache 2.0](LICENSE). Text: CC BY 4.0. See [CITATION.cff](CITATION.cff) for citation metadata.

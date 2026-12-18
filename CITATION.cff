@@ -7,7 +7,7 @@ authors:
     given-names: Ian
 repository-code: "https://github.com/todd866/nine-fourths"
 url: "https://github.com/todd866/nine-fourths"
-license: MIT
+license: Apache-2.0
 keywords:
   - lean4
   - formal-verification
