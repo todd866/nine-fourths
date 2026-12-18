@@ -74,7 +74,7 @@ map commuting with them, mdim(source) ≤ mdim(target) whenever each
 fibre is zero-dimensional. This covers countable fibres and can also
 handle uncountable fibres with arbitrarily fine clopen partitions.
 The map need not be onto. The [cube shift](../lean/mathlib/Unification/CubeRecord.lean)
-on bi-infinite sequences of d-dimensional unit cubes has mean dimension
+on bi-infinite sequences of points of the d-dimensional unit cube has mean dimension
 at most d by reading its coordinates. This proof only gives the upper
 bound. It uses neither the generic multiplicity theorem nor a lower
 bound on the dimension of a cube.

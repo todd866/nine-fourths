@@ -37,7 +37,7 @@ theorem tick_lower_order {X : Type} [MetricSpace X] [CompactSpace X] {T : X → 
   have hxy := (Metric.dist_le_diam_of_mem hbd hx hy).trans_lt (hadm s hs _ hq)
   exact (dist_le_pi_dist (F x) (F y) ⟨j % k, Nat.mod_lt j hk⟩).trans (hmesh hxy).le
 
-/-- Sampling every k steps increases the rate per observed step by at least k. -/
+/-- The mean dimension of the k-th iterate is at least k times that of `T`. -/
 theorem tick_lower {X : Type} [MetricSpace X] [CompactSpace X] {T : X → X}
     (hT : Continuous T) {k : ℕ} (hk : 0 < k) :
     (k : ℝ≥0∞) * mdim T ≤ mdim (T^[k]) := by

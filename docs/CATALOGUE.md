@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,334 files**, **38,033 theorems and lemmas**, **801,817 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,334 files**, **38,033 theorems and lemmas**, **801,818 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,676 theorems/lemmas, 701,912 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,676 theorems/lemmas, 701,913 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -246,7 +246,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CubeInduction.lean`](../lean/mathlib/Unification/CubeInduction.lean) (12 theorems) — Splitting off one coordinate
 - [`CubeMcDiarmid.lean`](../lean/mathlib/Unification/CubeMcDiarmid.lean) (12 theorems) — Two-point bound and the induction step
 - [`CubeRate.lean`](../lean/mathlib/Unification/CubeRate.lean) (5 theorems) — From finite cubes to the exact rate of the cubical shift — The finite cube covering inequality enters as an explicit premise. Uniform continuity of the coordinate at zero gives one resolution for every horizon.
-- [`CubeRecord.lean`](../lean/mathlib/Unification/CubeRecord.lean) (3 theorems) — The two-sided cubical shift — A point is a sequence of d-dimensional unit cubes indexed by the integers. Reading each coordinate as a real number preserves the entire sequence.
+- [`CubeRecord.lean`](../lean/mathlib/Unification/CubeRecord.lean) (3 theorems) — The two-sided cubical shift — A point is a sequence of points of the d-dimensional unit cube indexed by the integers. Reading each coordinate as a real number preserves the entire sequence.
 - [`CubicClockSelection.lean`](../lean/mathlib/Unification/CubicClockSelection.lean) (9 theorems) — Harmonic selection from a single real cubic input — Writing the input as the real quadrature `w + w⁻¹` on the unit circle forces four harmonics with coefficients 1, 3, 3, 1.
 - [`Curvature/FlatnessFloor.lean`](../lean/mathlib/Unification/Curvature/FlatnessFloor.lean) (25 theorems) — Finite-resolution flatness bounds and entanglement equilibrium with remainder — Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and `turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
 - [`Curvature.lean`](../lean/mathlib/Unification/Curvature.lean) (24 theorems) — Coordinate curvature operator, Ricci trace, and scalar trace — Stages 3 and 4 of `Bridges/LORENTZ_CURVATURE_PLAN.md`, building directly on `Unification.Geometry`...

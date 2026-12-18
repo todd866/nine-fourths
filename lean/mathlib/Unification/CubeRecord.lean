@@ -4,7 +4,8 @@ import Mathlib.Topology.Metrizable.Uniformity
 /-!
 # The two-sided cubical shift
 
-A point is a sequence of d-dimensional unit cubes indexed by the integers.
+A point is a sequence of points of the d-dimensional unit cube indexed by
+the integers.
 Reading each coordinate as a real number preserves the entire sequence.
 The resulting upper bound also applies to systems admitting an equivariant
 map into this shift with countable fibres.
