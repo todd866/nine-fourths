@@ -1,6 +1,10 @@
 // Node checks for checks/phase_logic/phase_logic.js. Run: node --test checks/phase_logic/test_phase_logic.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { buildBrowserBundle } from './build_browser.mjs';
 import {
   DEFAULT_PARAMS,
   INPUT_PAIRS,
@@ -24,6 +28,12 @@ import {
   wrapPhase,
   xorPyramid
 } from './phase_logic.js';
+
+test('phase_logic.browser.js matches build_browser.mjs', () => {
+  const dir = dirname(fileURLToPath(import.meta.url));
+  const onDisk = readFileSync(join(dir, 'phase_logic.browser.js'), 'utf8');
+  assert.equal(onDisk, buildBrowserBundle());
+});
 
 const close = (actual, expected, tolerance, message) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} vs ${expected} (tol ${tolerance})`);

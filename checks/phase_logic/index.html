@@ -215,8 +215,9 @@
 </div>
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
 
-<script type="module">
-import {
+<script src="phase_logic.browser.js"></script>
+<script>
+const {
   PI,
   RULES,
   INPUT_PAIRS,
@@ -224,12 +225,19 @@ import {
   integrate,
   isLocked,
   lockedPhase,
-  oscillatorPyramid,
+  adlerDriftRate,
+  adlerRate,
+  adlerMeanDrift,
+  hash32,
+  makeRng,
+  pyramidErrorFraction,
+  phaseOf,
   readPhase,
   simulateRule,
+  simulateAllRules,
   wrapPhase,
   xorPyramid
-} from './phase_logic.js';
+} = globalThis.PhaseLogic;
 
 // ---------------------------------------------------------------- settings
 
@@ -474,7 +482,896 @@ function syncOutputs() {
   outputs.depth.textContent = String(state.depth);
 }
 
-//__NEXT__
+
+// ---------------------------------------------------------------- data
+
+const canvases = {
+  rules: $('rules'),
+  traces: $('traces'),
+  fourier: $('fourier'),
+  tongue: $('tongue'),
+  slip: $('slip'),
+  pyramidExact: $('pyramidExact'),
+  pyramidOsc: $('pyramidOsc'),
+  curve: $('curve')
+};
+
+const cache = {
+  allRules: null,
+  traces: null,
+  heat: null,
+  slip: null,
+  exact: null,
+  pyramid: null,
+  curve: null
+};
+
+let jobsPending = 0;
+
+function simParams(extra = {}) {
+  return {
+    K: state.K,
+    dOmega: state.dOmega,
+    noise: state.noise,
+    seed: SEED,
+    pumpLock: 1,
+    ...PAGE.rule,
+    ...extra
+  };
+}
+
+function pyramidParams(extra = {}) {
+  return {
+    K: state.K,
+    dOmega: state.dOmega,
+    noise: state.noise,
+    seed: SEED,
+    readEachRow: state.readEachRow,
+    ...PAGE.pyramid,
+    ...extra
+  };
+}
+
+function unwrapSeries(samples) {
+  if (!samples?.length) return [];
+  let y = samples[0];
+  const out = [y];
+  for (let i = 1; i < samples.length; i++) {
+    let next = samples[i];
+    while (next - y > PI) next -= 2 * PI;
+    while (next - y < -PI) next += 2 * PI;
+    y = next;
+    out.push(y);
+  }
+  return out;
+}
+
+function driftColor(rate, maxAbs) {
+  const t = maxAbs > 0 ? Math.min(1, Math.abs(rate) / maxAbs) : 0;
+  return ramp(t);
+}
+
+// ---------------------------------------------------------------- draw: rules grid
+
+function dial(ctx, cx, cy, r, theta, wrong) {
+  const col = theme();
+  const bit = readPhase(theta).bit;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 2 * PI);
+  ctx.fillStyle = col.surface;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = col.axis;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + r * 0.78 * Math.cos(theta), cy - r * 0.78 * Math.sin(theta));
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = bit ? col.s2 : col.s1;
+  ctx.stroke();
+  if (wrong) {
+    text(ctx, '✗', cx, cy + 3, { align: 'center', baseline: 'middle', color: col.critical, size: 10, weight: 700 });
+  }
+}
+
+function rulesLayout(w, h) {
+  const pad = 10;
+  const cols = 4;
+  const rows = 4;
+  const cellW = (w - 2 * pad) / cols;
+  const cellH = (h - 2 * pad) / rows;
+  return { pad, cellW, cellH, cols, rows };
+}
+
+function ruleAt(px, py, w, h) {
+  const { pad, cellW, cellH, cols } = rulesLayout(w, h);
+  const c = Math.floor((px - pad) / cellW);
+  const r = Math.floor((py - pad) / cellH);
+  if (c < 0 || c >= 4 || r < 0 || r >= 4) return null;
+  return r * 4 + c;
+}
+
+function drawRules() {
+  const canvas = canvases.rules;
+  const { ctx, w, h } = fit(canvas, Math.max(260, canvas.clientWidth * 0.72));
+  const col = theme();
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const layout = rulesLayout(w, h);
+  const runs = cache.allRules;
+  if (!runs) {
+    text(ctx, 'Computing…', w / 2, h / 2, { align: 'center', baseline: 'middle', color: col.ink2 });
+    return;
+  }
+  for (let ri = 0; ri < 16; ri++) {
+    const rule = RULES[ri];
+    const c = ri % 4;
+    const r = (ri / 4) | 0;
+    const x = layout.pad + c * layout.cellW;
+    const y = layout.pad + r * layout.cellH;
+    const selected = state.rule === ri;
+    ctx.fillStyle = selected ? col.wash : col.surface;
+    roundRect(ctx, x + 2, y + 2, layout.cellW - 4, layout.cellH - 4, 6);
+    ctx.fill();
+    if (selected) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = col.s1;
+      roundRect(ctx, x + 2, y + 2, layout.cellW - 4, layout.cellH - 4, 6);
+      ctx.stroke();
+    } else {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = col.grid;
+      roundRect(ctx, x + 2, y + 2, layout.cellW - 4, layout.cellH - 4, 6);
+      ctx.stroke();
+    }
+    text(ctx, rule.name, x + layout.cellW / 2, y + 11, { align: 'center', size: 10, weight: 600 });
+    const tag = rule.kind === 'affine' ? 'rotation' : 'locking';
+    text(ctx, tag, x + layout.cellW / 2, y + 22, { align: 'center', size: 9, color: col.ink2 });
+    const dialR = Math.min(11, layout.cellW * 0.11, layout.cellH * 0.08);
+    const gx = x + layout.cellW / 2 - dialR * 1.25;
+    const gy = y + 38;
+    INPUT_PAIRS.forEach(([a, b], pi) => {
+      const run = runs[ri][pi];
+      const dc = pi % 2;
+      const dr = (pi / 2) | 0;
+      const cx = gx + dc * dialR * 2.6;
+      const cy = gy + dr * dialR * 2.6;
+      dial(ctx, cx, cy, dialR, run.phase, !run.correct);
+      text(ctx, String(run.expected), cx, cy + dialR + 9, { align: 'center', size: 9, color: col.ink2 });
+    });
+    const bits = rule.truthTable.join('');
+    text(ctx, bits, x + layout.cellW / 2, y + layout.cellH - 8, { align: 'center', size: 9, color: col.ink2 });
+  }
+}
+
+// ---------------------------------------------------------------- draw: traces & fourier
+
+const pairNames = ['00', '01', '10', '11'];
+
+function drawTraces() {
+  const canvas = canvases.traces;
+  const { ctx, w, h } = fit(canvas, 148);
+  const col = theme();
+  const padL = 36;
+  const padR = 8;
+  const padT = 10;
+  const padB = 22;
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const traces = cache.traces;
+  if (!traces) {
+    text(ctx, 'Computing…', w / 2, h / 2, { align: 'center', baseline: 'middle', color: col.ink2 });
+    return;
+  }
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const y0 = padT + plotH * 0.5;
+  reference(ctx, padL, y0, w - padR, y0);
+  reference(ctx, padL, padT + plotH * 0.25, w - padR, padT + plotH * 0.25);
+  reference(ctx, padL, padT + plotH * 0.75, w - padR, padT + plotH * 0.75);
+  text(ctx, '0', padL - 4, y0 + 3, { align: 'right', size: 9, color: col.ink2 });
+  text(ctx, 'π', padL - 4, padT + plotH * 0.25 + 3, { align: 'right', size: 9, color: col.ink2 });
+  const tMax = PAGE.rule.settleTime;
+  let yMin = 0;
+  let yMax = PI;
+  for (const series of traces) {
+    const ys = series.y;
+    yMin = Math.min(yMin, ...ys);
+    yMax = Math.max(yMax, ...ys);
+  }
+  const yScale = (v) => padT + plotH - ((v - yMin) / (yMax - yMin || 1)) * plotH;
+  const xScale = (t) => padL + (t / tMax) * plotW;
+  traces.forEach((series, i) => {
+    ctx.beginPath();
+    series.y.forEach((yv, j) => {
+      const xp = xScale(series.t[j]);
+      const yp = yScale(yv);
+      if (j === 0) ctx.moveTo(xp, yp);
+      else ctx.lineTo(xp, yp);
+    });
+    const hue = series.bit ? col.s2 : col.s1;
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = hue;
+    ctx.stroke();
+    text(ctx, pairNames[i], w - padR - 2, padT + 12 + i * 12, { align: 'right', size: 9, color: hue });
+  });
+  text(ctx, 'time', w / 2, h - 4, { align: 'center', baseline: 'ideographic', size: 9, color: col.ink2 });
+}
+
+function drawFourier() {
+  const canvas = canvases.fourier;
+  const { ctx, w, h } = fit(canvas, 108);
+  const col = theme();
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const rule = RULES[state.rule];
+  const labels = ['1', 'a', 'b', 'ab'];
+  const padL = 28;
+  const padR = 8;
+  const padB = 22;
+  const plotW = w - padL - padR;
+  const barW = plotW / labels.length * 0.55;
+  const base = h - padB;
+  reference(ctx, padL, base, w - padR, base);
+  const yMid = padB + (h - 2 * padB) * 0.5;
+  hairline(ctx, padL, yMid, w - padR, yMid, col.grid, 1);
+  labels.forEach((lab, i) => {
+    const c = rule.fourier[i];
+    const cx = padL + (i + 0.5) * (plotW / labels.length);
+    const yTip = yMid - (c / 1) * (h - 2 * padB) * 0.38;
+    barPath(ctx, cx, base, yTip, barW);
+    ctx.fillStyle = c >= 0 ? col.s1 : col.s2;
+    ctx.fill();
+    text(ctx, signed(c, 0), cx, yTip + (c < 0 ? 12 : -4), { align: 'center', size: 9 });
+    text(ctx, lab, cx, h - 6, { align: 'center', baseline: 'ideographic', size: 10 });
+  });
+  text(ctx, 'Walsh', padL, 12, { size: 10, weight: 600 });
+}
+
+// ---------------------------------------------------------------- tongue
+
+function tongueAxes(w, h) {
+  const m = { l: 42, r: 12, t: 12, b: 30 };
+  return { pad: m, plotW: w - m.l - m.r, plotH: h - m.t - m.b };
+}
+
+function tonguePoint(dw, K, w, h) {
+  const ax = tongueAxes(w, h);
+  const { dwMin, dwMax, kMin, kMax } = PAGE.heat;
+  const x = ax.pad.l + ((dw - dwMin) / (dwMax - dwMin)) * ax.plotW;
+  const y = ax.pad.t + ax.plotH - ((K - kMin) / (kMax - kMin)) * ax.plotH;
+  return { x, y };
+}
+
+function tongueFromCanvas(px, py, w, h) {
+  const ax = tongueAxes(w, h);
+  const { dwMin, dwMax, kMin, kMax } = PAGE.heat;
+  const dw = dwMin + ((px - ax.pad.l) / ax.plotW) * (dwMax - dwMin);
+  const K = kMax - ((py - ax.pad.t) / ax.plotH) * (kMax - kMin);
+  return {
+    dOmega: Math.max(dwMin, Math.min(dwMax, dw)),
+    K: Math.max(kMin, Math.min(kMax, K))
+  };
+}
+
+function drawTongue() {
+  const canvas = canvases.tongue;
+  const { ctx, w, h } = fit(canvas, 228);
+  const col = theme();
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const ax = tongueAxes(w, h);
+  const heat = cache.heat;
+  if (!heat) {
+    text(ctx, 'Computing…', w / 2, h / 2, { align: 'center', baseline: 'middle', color: col.ink2 });
+    return;
+  }
+  const { dwMin, dwMax, kMin, kMax, dwSteps, kSteps } = PAGE.heat;
+  const { grid, maxAbs } = heat;
+  for (let ik = 0; ik < kSteps; ik++) {
+    for (let idw = 0; idw < dwSteps; idw++) {
+      const x0 = ax.pad.l + (idw / dwSteps) * ax.plotW;
+      const y0 = ax.pad.t + ax.plotH - ((ik + 1) / kSteps) * ax.plotH;
+      const cellW = ax.plotW / dwSteps + 0.5;
+      const cellH = ax.plotH / kSteps + 0.5;
+      ctx.fillStyle = driftColor(grid[ik][idw], maxAbs);
+      ctx.fillRect(x0, y0, cellW, cellH);
+    }
+  }
+  hairline(ctx, ax.pad.l, ax.pad.t + ax.plotH, ax.pad.l + ax.plotW, ax.pad.t + ax.plotH, col.axis);
+  hairline(ctx, ax.pad.l, ax.pad.t, ax.pad.l, ax.pad.t + ax.plotH, col.axis);
+  const boundary = (dw) => Math.abs(dw) / 2;
+  ctx.beginPath();
+  for (let idw = 0; idw <= dwSteps; idw++) {
+    const dw = dwMin + (idw / dwSteps) * (dwMax - dwMin);
+    const K = boundary(dw);
+    if (K > kMax) continue;
+    const pt = tonguePoint(dw, K, w, h);
+    if (idw === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  }
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = col.ink;
+  ctx.setLineDash([5, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  text(ctx, 'Δω', ax.pad.l + ax.plotW / 2, h - 8, { align: 'center', size: 10, color: col.ink2 });
+  text(ctx, 'K', 14, ax.pad.t + ax.plotH / 2, { align: 'center', baseline: 'middle', size: 10, color: col.ink2 });
+  const mark = tonguePoint(state.dOmega, state.K, w, h);
+  marker(ctx, mark.x, mark.y, 5, col.s2);
+}
+
+function drawSlip() {
+  const canvas = canvases.slip;
+  const { ctx, w, h } = fit(canvas, 120);
+  const col = theme();
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const slip = cache.slip;
+  const padL = 34;
+  const padR = 8;
+  const padT = 8;
+  const padB = 20;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  hairline(ctx, padL, padT + plotH, w - padR, padT + plotH, col.axis);
+  if (!slip) {
+    text(ctx, 'Computing…', w / 2, h / 2, { align: 'center', baseline: 'middle', color: col.ink2 });
+    return;
+  }
+  let yMin = -PI;
+  let yMax = PI;
+  if (slip.y.length) {
+    yMin = Math.min(yMin, ...slip.y.map(wrapPhase));
+    yMax = Math.max(yMax, ...slip.y.map(wrapPhase));
+  }
+  const xScale = (t) => padL + (t / slip.tMax) * plotW;
+  const yScale = (v) => padT + plotH - ((wrapPhase(v) - yMin) / (yMax - yMin || 1)) * plotH;
+  ctx.beginPath();
+  slip.t.forEach((tv, j) => {
+    const xp = xScale(tv);
+    const yp = yScale(slip.y[j]);
+    if (j === 0) ctx.moveTo(xp, yp);
+    else ctx.lineTo(xp, yp);
+  });
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = col.s1;
+  ctx.stroke();
+  text(ctx, 'φ', 10, padT + plotH / 2, { align: 'center', baseline: 'middle', size: 10, color: col.ink2 });
+  text(ctx, 'time', w / 2, h - 4, { align: 'center', baseline: 'ideographic', size: 9, color: col.ink2 });
+}
+
+// ---------------------------------------------------------------- pyramids
+
+function pyramidHeight() {
+  return Math.min(420, Math.max(160, 8 + state.depth * 4.5));
+}
+
+function drawOnePyramid(canvas, data, { osc = false } = {}) {
+  const depth = data.bits.length;
+  const { ctx, w, h } = fit(canvas, pyramidHeight());
+  const col = theme();
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const pad = 6;
+  const cell = Math.min((w - 2 * pad) / (depth + 1), (h - 2 * pad) / depth, 14);
+  const span = depth * cell;
+  const xOrigin = (w - span) / 2;
+  for (let n = 0; n < depth; n++) {
+    const rowLen = n + 1;
+    const xRow = xOrigin + ((depth - rowLen) * cell) / 2;
+    const y = pad + n * cell;
+    for (let k = 0; k <= n; k++) {
+      const bit = data.bits[n][k];
+      const x = xRow + k * cell;
+      const wrong = osc && data.exact && data.bits[n][k] !== data.exact[n][k];
+      let fill = bit ? col.tile1 : col.tile0;
+      let alpha = 1;
+      if (osc && data.distance?.[n]) {
+        const margin = data.distance[n][k];
+        if (margin < 0.35) alpha = 0.35 + margin;
+      }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = wrong ? col.critical : fill;
+      ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawPyramids() {
+  const depth = state.depth;
+  const exact = cache.exact || xorPyramid(depth);
+  const exactView = { bits: exact, exact: null, distance: null };
+  drawOnePyramid(canvases.pyramidExact, exactView);
+  if (cache.pyramid) drawOnePyramid(canvases.pyramidOsc, { ...cache.pyramid, exact: cache.pyramid.exact }, { osc: true });
+  else {
+    const { ctx, w, h } = fit(canvases.pyramidOsc, pyramidHeight());
+    text(ctx, 'Computing…', w / 2, h / 2, { align: 'center', baseline: 'middle', color: theme().ink2 });
+  }
+}
+
+function drawCurve() {
+  const canvas = canvases.curve;
+  const { ctx, w, h } = fit(canvas, 136);
+  const col = theme();
+  const padL = 36;
+  const padR = 10;
+  const padT = 10;
+  const padB = 24;
+  ctx.fillStyle = col.page;
+  ctx.fillRect(0, 0, w, h);
+  const curve = cache.curve;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  hairline(ctx, padL, padT + plotH, w - padR, padT + plotH, col.axis);
+  hairline(ctx, padL, padT, padL, padT + plotH, col.axis);
+  if (!curve) {
+    text(ctx, 'Computing…', w / 2, h / 2, { align: 'center', baseline: 'middle', color: col.ink2 });
+    return;
+  }
+  const { kMax, kSteps } = PAGE.curve;
+  const kThr = Math.abs(state.dOmega) / 2;
+  const xScale = (K) => padL + (K / kMax) * plotW;
+  const yScale = (e) => padT + plotH - e * plotH;
+  if (kThr <= kMax) reference(ctx, xScale(kThr), padT, xScale(kThr), padT + plotH);
+  ctx.beginPath();
+  curve.K.forEach((K, i) => {
+    const xp = xScale(K);
+    const yp = yScale(curve.err[i]);
+    if (i === 0) ctx.moveTo(xp, yp);
+    else ctx.lineTo(xp, yp);
+  });
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = col.s1;
+  ctx.stroke();
+  const ki = curve.K.reduce((best, k, i) => (Math.abs(k - state.K) < Math.abs(curve.K[best] - state.K) ? i : best), 0);
+  marker(ctx, xScale(curve.K[ki]), yScale(curve.err[ki]), 4, col.s2);
+  text(ctx, 'K', w / 2, h - 6, { align: 'center', size: 9, color: col.ink2 });
+  text(ctx, 'error', 12, padT + plotH / 2, { align: 'center', baseline: 'middle', size: 9, color: col.ink2 });
+}
+
+// ---------------------------------------------------------------- tables & status
+
+function updateRuleLine() {
+  const r = RULES[state.rule];
+  const kind = r.kind === 'affine' ? 'rotation' : 'locking';
+  $('ruleLine').innerHTML = `<strong>${r.name}</strong> (${kind}): <span class="formula">${r.formula}</span> — truth table ${r.truthTable.join('')} for (a,b) = 00, 01, 10, 11.`;
+}
+
+function updateSlipLine() {
+  const locked = isLocked(state.dOmega, state.K);
+  const analytic = adlerMeanDrift(state.dOmega, state.K);
+  const measured = cache.heat ? cache.heat.at(state.dOmega, state.K) : null;
+  const parts = [
+    locked ? 'locked' : 'slipping',
+    `analytic drift ${signed(analytic, 3)}/t`,
+    measured !== null ? `grid ${signed(measured, 3)}/t` : ''
+  ].filter(Boolean);
+  $('slipLine').textContent = `At Δω = ${fmt(state.dOmega)}, K = ${fmt(state.K)}: ${parts.join('; ')}.`;
+}
+
+function updatePyramidStat() {
+  const p = cache.pyramid;
+  if (!p) {
+    $('pyramidStat').textContent = 'Building pyramid…';
+    return;
+  }
+  $('pyramidStat').innerHTML = `<strong>${(p.errorFraction * 100).toFixed(2)}%</strong> wrong (${p.errors} of ${p.cells} cells) at K = ${fmt(state.K)}, Δω = ${fmt(state.dOmega)}.`;
+}
+
+function updateStatus() {
+  const runs = cache.allRules;
+  if (!runs) {
+    $('status').textContent = 'Computing rules…';
+    return;
+  }
+  let wrong = 0;
+  for (const row of runs) for (const run of row) if (!run.correct) wrong++;
+  if (wrong === 0) $('status').innerHTML = `All <strong>16</strong> rules read correctly on all <strong>64</strong> input pairs at these settings.`;
+  else $('status').innerHTML = `<strong>${wrong}</strong> of 64 simulated readings are wrong — coupling is below what the gates need.`;
+}
+
+function fillRulesTable() {
+  const wrap = $('rulesTable');
+  const runs = cache.allRules;
+  if (!runs) {
+    wrap.textContent = '';
+    return;
+  }
+  const head = '<table><thead><tr><th>Rule</th><th>00</th><th>01</th><th>10</th><th>11</th></tr></thead><tbody>';
+  const rows = RULES.map((rule, ri) => {
+    const cells = runs[ri]
+      .map((run) => {
+        const cls = run.correct ? '' : ' class="wrong"';
+        return `<td${cls}>${run.bit}</td>`;
+      })
+      .join('');
+    return `<tr><td>${rule.name}</td>${cells}</tr>`;
+  }).join('');
+  wrap.innerHTML = head + rows + '</tbody></table>';
+}
+
+function fillTraceTable() {
+  const wrap = $('traceTable');
+  const traces = cache.traces;
+  if (!traces?.length) {
+    wrap.textContent = '';
+    return;
+  }
+  let html = `<table><thead><tr><th>t</th>${pairNames.map((p) => `<th>a,b=${p}</th>`).join('')}</tr></thead><tbody>`;
+  const len = traces[0].y.length;
+  for (let j = 0; j < len; j++) {
+    html += `<tr><td>${fmt(traces[0].t[j], 3)}</td>`;
+    for (const s of traces) html += `<td>${fmt(wrapPhase(s.y[j]), 3)}</td>`;
+    html += '</tr>';
+  }
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function fillTongueTable() {
+  const wrap = $('tongueTable');
+  const heat = cache.heat;
+  if (!heat) {
+    wrap.textContent = '';
+    return;
+  }
+  const { dwMin, dwMax, kMin, kMax, dwSteps, kSteps } = PAGE.heat;
+  const dwCoarse = 8;
+  const kCoarse = 6;
+  let html = '<table><thead><tr><th>K \\ Δω</th>';
+  for (let i = 0; i <= dwCoarse; i++) {
+    const dw = dwMin + (i / dwCoarse) * (dwMax - dwMin);
+    html += `<th>${fmt(dw, 2)}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+  for (let j = 0; j <= kCoarse; j++) {
+    const K = kMin + (j / kCoarse) * (kMax - kMin);
+    html += `<tr><td>${fmt(K, 2)}</td>`;
+    for (let i = 0; i <= dwCoarse; i++) {
+      const dw = dwMin + (i / dwCoarse) * (dwMax - dwMin);
+      const idw = Math.round(((dw - dwMin) / (dwMax - dwMin)) * (dwSteps - 1));
+      const ik = Math.round(((K - kMin) / (kMax - kMin)) * (kSteps - 1));
+      const v = heat.grid[ik][idw];
+      html += `<td>${Math.abs(v) < 1e-4 ? '' : fmt(v, 3)}</td>`;
+    }
+    html += '</tr>';
+  }
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function fillPyramidTable() {
+  const wrap = $('pyramidTable');
+  const p = cache.pyramid;
+  if (!p) {
+    wrap.textContent = '';
+    return;
+  }
+  let html = '<table><thead><tr><th>row</th><th>wrong</th><th>cells</th></tr></thead><tbody>';
+  for (let n = 0; n < p.depth; n++) {
+    let rowWrong = 0;
+    for (let k = 0; k <= n; k++) if (p.bits[n][k] !== p.exact[n][k]) rowWrong++;
+    html += `<tr><td>${n}</td><td>${rowWrong}</td><td>${n + 1}</td></tr>`;
+  }
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function fillCurveTable() {
+  const wrap = $('curveTable');
+  const curve = cache.curve;
+  if (!curve) {
+    wrap.textContent = '';
+    return;
+  }
+  let html = '<table><thead><tr><th>K</th><th>error fraction</th></tr></thead><tbody>';
+  curve.K.forEach((K, i) => {
+    html += `<tr><td>${fmt(K, 3)}</td><td>${fmt(curve.err[i], 4)}</td></tr>`;
+  });
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
+function redrawAll() {
+  drawRules();
+  drawTraces();
+  drawFourier();
+  drawTongue();
+  drawSlip();
+  drawPyramids();
+  drawCurve();
+  updateRuleLine();
+  updateSlipLine();
+  updatePyramidStat();
+  updateStatus();
+  fillRulesTable();
+  fillTraceTable();
+  fillTongueTable();
+  fillPyramidTable();
+  fillCurveTable();
+}
+
+// ---------------------------------------------------------------- recompute (heavy)
+
+function jobStart() {
+  jobsPending++;
+  window.__phaseLogic.ready = false;
+}
+
+function jobEnd() {
+  jobsPending--;
+  if (jobsPending <= 0) {
+    jobsPending = 0;
+    window.__phaseLogic.ready = true;
+  }
+}
+
+function recomputeRules() {
+  jobStart();
+  runJob(
+    'rules',
+    [
+      () => {
+        cache.allRules = simulateAllRules(simParams());
+      }
+    ],
+  { onDone: () => { jobEnd(); redrawAll(); } }
+  );
+}
+
+function recomputeTraces() {
+  jobStart();
+  cache.traces = [];
+  runJob(
+    'traces',
+    INPUT_PAIRS.map(([a, b], pi) => () => {
+      const run = simulateRule(state.rule, a, b, simParams());
+      const dt = PAGE.rule.dt * PAGE.rule.sampleEvery;
+      const y = unwrapSeries(run.samples || [run.phase]);
+      const t = y.map((_, j) => j * dt);
+      cache.traces[pi] = { y, t, bit: run.bit };
+    }),
+    { onDone: () => { jobEnd(); redrawAll(); } }
+  );
+}
+
+function recomputeHeat() {
+  jobStart();
+  const { dwMin, dwMax, kMin, kMax, dwSteps, kSteps } = PAGE.heat;
+  const steps = [];
+  const grid = Array.from({ length: kSteps }, () => new Float64Array(dwSteps));
+  let maxAbs = 0;
+  for (let ik = 0; ik < kSteps; ik++) {
+    for (let idw = 0; idw < dwSteps; idw++) {
+      steps.push(() => {
+        const K = kMin + (ik / (kSteps - 1)) * (kMax - kMin);
+        const dw = dwMin + (idw / (dwSteps - 1)) * (dwMax - dwMin);
+        const rate = adlerDriftRate(dw, K, PAGE.heat);
+        grid[ik][idw] = rate;
+        maxAbs = Math.max(maxAbs, Math.abs(rate));
+      });
+    }
+  }
+  runJob('heat', steps, {
+    onSlice: () => {
+      cache.heat = { grid, maxAbs, at(dw, K) {
+        const idw = Math.round(((dw - dwMin) / (dwMax - dwMin)) * (dwSteps - 1));
+        const ik = Math.round(((K - kMin) / (kMax - kMin)) * (kSteps - 1));
+        return grid[ik]?.[idw] ?? 0;
+      } };
+      drawTongue();
+      fillTongueTable();
+    },
+    onDone: () => {
+      cache.heat = { grid, maxAbs, at(dw, K) {
+        const idw = Math.round(((dw - dwMin) / (dwMax - dwMin)) * (dwSteps - 1));
+        const ik = Math.round(((K - kMin) / (kMax - kMin)) * (kSteps - 1));
+        return grid[ik]?.[idw] ?? 0;
+      } };
+      jobEnd();
+      redrawAll();
+    }
+  });
+}
+
+function recomputeSlip() {
+  jobStart();
+  runJob(
+    'slip',
+    [
+      () => {
+        const p = { dt: PAGE.slipDt, noise: state.noise, seed: SEED };
+        const noisy = state.noise > 0;
+        const rng = noisy ? makeRng(hash32(SEED, 0x51)) : null;
+        const run = integrate(
+          (phi) => adlerRate(state.dOmega, state.K, phi),
+          0.2,
+          PAGE.slipDt,
+          PAGE.slipTime,
+          { noise: state.noise, rng: noisy ? rng : null, sampleEvery: PAGE.slipSampleEvery }
+        );
+        const dt = PAGE.slipDt * PAGE.slipSampleEvery;
+        cache.slip = {
+          y: run.samples,
+          t: run.samples.map((_, j) => j * dt),
+          tMax: run.time
+        };
+      }
+    ],
+    { onDone: () => { jobEnd(); redrawAll(); } }
+  );
+}
+
+function recomputePyramid() {
+  jobStart();
+  cache.exact = xorPyramid(state.depth);
+  const build = beginPyramid(state.depth, pyramidParams());
+  const steps = [];
+  for (let i = 0; i < state.depth - 1; i++) steps.push(() => build.nextRow());
+  steps.push(() => {
+    cache.pyramid = build.result();
+  });
+  runJob('pyramid', steps, {
+    onSlice: () => drawPyramids(),
+    onDone: () => { jobEnd(); redrawAll(); }
+  });
+}
+
+function recomputeCurve() {
+  jobStart();
+  const { kMax, kSteps, depthCap, seeds } = PAGE.curve;
+  const depth = Math.min(state.depth, depthCap);
+  const K = new Float64Array(kSteps);
+  const err = new Float64Array(kSteps);
+  const steps = [];
+  for (let i = 0; i < kSteps; i++) {
+    steps.push(() => {
+      const kVal = (i / (kSteps - 1)) * kMax;
+      K[i] = kVal;
+      let sum = 0;
+      for (const seed of seeds) {
+        sum += pyramidErrorFraction(depth, pyramidParams({ K: kVal, seed }));
+      }
+      err[i] = sum / seeds.length;
+    });
+  }
+  runJob('curve', steps, {
+    onSlice: () => {
+      cache.curve = { K: [...K], err: [...err] };
+      drawCurve();
+      fillCurveTable();
+    },
+    onDone: () => {
+      cache.curve = { K: [...K], err: [...err] };
+      jobEnd();
+      redrawAll();
+    }
+  });
+}
+
+function refreshParams() {
+  cache.traces = null;
+  cache.allRules = null;
+  cache.slip = null;
+  cache.pyramid = null;
+  cache.curve = null;
+  cache.exact = null;
+  recomputeRules();
+  recomputeTraces();
+  recomputeSlip();
+  recomputePyramid();
+  recomputeCurve();
+  redrawAll();
+}
+
+function pickRule(index) {
+  state.rule = index;
+  inputs.rule.value = String(index);
+  cache.traces = null;
+  recomputeTraces();
+  redrawAll();
+}
+
+// ---------------------------------------------------------------- interaction
+
+function initRulesCanvas() {
+  const canvas = canvases.rules;
+  canvas.addEventListener('click', (ev) => {
+    const p = localPoint(canvas, ev);
+    const { w, h } = fit(canvas, Math.max(260, canvas.clientWidth * 0.72));
+    const hit = ruleAt(p.x, p.y, w, h);
+    if (hit !== null) pickRule(hit);
+  });
+  canvas.addEventListener('keydown', (ev) => {
+    let c = state.rule % 4;
+    let r = (state.rule / 4) | 0;
+    if (ev.key === 'ArrowLeft') c = Math.max(0, c - 1);
+    else if (ev.key === 'ArrowRight') c = Math.min(3, c + 1);
+    else if (ev.key === 'ArrowUp') r = Math.max(0, r - 1);
+    else if (ev.key === 'ArrowDown') r = Math.min(3, r + 1);
+    else return;
+    ev.preventDefault();
+    pickRule(r * 4 + c);
+  });
+}
+
+let tongueDrag = false;
+
+function setTongueState(dw, K) {
+  state.dOmega = dw;
+  state.K = K;
+  inputs.dOmega.value = state.dOmega;
+  inputs.K.value = state.K;
+  syncOutputs();
+  drawTongue();
+  updateSlipLine();
+}
+
+function applyTonguePoint(dw, K) {
+  setTongueState(dw, K);
+  refreshParams();
+}
+
+function initTongueCanvas() {
+  const canvas = canvases.tongue;
+  const pointFromEvent = (ev) => {
+    const p = localPoint(canvas, ev);
+    const { w, h } = fit(canvas, 228);
+    return tongueFromCanvas(p.x, p.y, w, h);
+  };
+  canvas.addEventListener('pointerdown', (ev) => {
+    tongueDrag = true;
+    canvas.setPointerCapture(ev.pointerId);
+    const { dOmega, K } = pointFromEvent(ev);
+    setTongueState(dOmega, K);
+  });
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!tongueDrag) return;
+    const { dOmega, K } = pointFromEvent(ev);
+    setTongueState(dOmega, K);
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (tongueDrag) refreshParams();
+    tongueDrag = false;
+  });
+  canvas.addEventListener('click', (ev) => {
+    const { dOmega, K } = pointFromEvent(ev);
+    applyTonguePoint(dOmega, K);
+  });
+}
+
+// ---------------------------------------------------------------- init
+
+function init() {
+  RULES.forEach((r) => {
+    const opt = document.createElement('option');
+    opt.value = String(r.index);
+    opt.textContent = r.name;
+    inputs.rule.append(opt);
+  });
+  writeControls();
+  for (const key of ['K', 'dOmega', 'noise', 'depth']) {
+    inputs[key].addEventListener('input', () => {
+      readControls();
+      syncOutputs();
+      refreshParams();
+    });
+  }
+  inputs.rule.addEventListener('change', () => pickRule(Number(inputs.rule.value)));
+  inputs.readEachRow.addEventListener('change', () => {
+    readControls();
+    refreshParams();
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    colors = null;
+    redrawAll();
+  });
+  window.addEventListener('resize', () => redrawAll());
+  initRulesCanvas();
+  initTongueCanvas();
+  recomputeHeat();
+  refreshParams();
+}
+
+init();
 </script>
 </body>
 </html>
