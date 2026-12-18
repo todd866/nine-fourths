@@ -165,7 +165,30 @@ So that check lives where the figure is drawn, as `audit` in
   under it.
 
 `guides/blackholes/make_figures.py` runs it on every figure as it is saved and
-prints `layout problems: none` or a numbered list at the end of the run.
+prints `layout problems: none` or a numbered list at the end of the run. For the
+other guides, whose scripts do not call it,
+
+    uv run --no-project --with matplotlib --with scipy --with pillow \
+        python3 tools/figures/auditlayout.py          # every guide
+    ... python3 tools/figures/auditlayout.py guides/metatime   # one of them
+
+runs each script with `Figure.savefig` wrapped: audit the figure, then write it
+to a scratch directory rather than the repository, so a check never rewrites a
+tracked figure. It takes about eight minutes for all seven scripts.
+
+Three things it had to learn before its reports were worth reading, each of which
+had it crying wolf over a figure that was fine:
+
+- **Each script gets its own process.** A figure script sets rcParams globally
+  and does not put them back, so running two in one process measures the
+  second one's text in the first one's font. One guide reported an overlap in
+  the batch that it does not report alone.
+- **Only redirect writes inside the repository.** Redirecting every write handed
+  an animation writer a path where it wanted a buffer, and moved a script's own
+  scratch stills out from under the line that read them back.
+- **`ax.axis("off")` does not hide the tick labels from the audit.** They stay
+  in place reporting themselves visible, which is how a diagram with no axes at
+  all reported six tick labels off the canvas.
 
 Two subtleties are worth recording:
 
@@ -175,6 +198,13 @@ line "overlaps" everything its arrow crosses. Figure 2 produced two such false
 positives. A collision is about the glyphs, so the audit calls
 `matplotlib.text.Text.get_window_extent(text, renderer=renderer)` explicitly.
 (metatime's original `audit` still has this bug; it has never bitten there.)
+
+**Text past the canvas edge only matters without a tight bbox.**
+`bbox_inches="tight"` crops to the artists, so the text is not lost: the saved
+figure simply comes out larger than the one that was drawn, which is figcheck's
+business, since the cost is measured against the width the figure is placed at.
+The audit takes a `tight` flag and skips the rule when it is set. Every guide but
+`collapse` saves tight.
 
 **A line under an opaque box is not a collision.** The curve-crossing check
 compares zorder: if the box is opaque and the line is drawn beneath it, the line
@@ -197,6 +227,7 @@ was added after a person saw something the checks could not.
 
 None. `figcheck guides --from-tex` with the six `--allow-raster` names above
 reports `OK: 72 figure files under guides pass`; the blackholes layout audit
-reports `layout problems: none`; and `blackholes.tex` builds with no
+reports `layout problems: none`; `auditlayout.py` reports
+`OK: no layout problems in 7 figure script(s)`; and `blackholes.tex` builds with no
 `Float too large for page`. The hbox warnings it does issue are all in prose
 paragraphs (lines 141, 198, 270, 296, 303, 431, 455, 463), none at a figure.

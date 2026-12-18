@@ -230,7 +230,7 @@ def _crosses(box, start, end) -> bool:
     return t0 <= t1
 
 
-def audit(fig, name: str = "") -> list[str]:
+def audit(fig, name: str = "", tight: bool = False) -> list[str]:
     """Report text that collides with the canvas edge, other text, its box, or a curve.
 
     The first two checks are `guides/metatime/make_figures.py`'s `audit`, which
@@ -257,10 +257,19 @@ def audit(fig, name: str = "") -> list[str]:
         renderer = fig.canvas.get_renderer()
         width, height = fig.bbox.size
 
-        # Tick labels for ticks outside the view are laid out but not drawn.
+        # Tick labels for ticks outside the view are laid out but not drawn,
+        # and neither is anything on an axes whose frame is switched off --
+        # `ax.axis("off")` leaves the labels in place, reporting themselves
+        # visible, which is how a diagram with no axes at all reports six
+        # tick labels off the canvas.
         hidden = set()
         for ax in fig.axes:
             for axis in (ax.xaxis, ax.yaxis):
+                if not getattr(ax, "axison", True):
+                    for tick in axis.get_major_ticks() + axis.get_minor_ticks():
+                        hidden.update((tick.label1, tick.label2))
+                    hidden.add(axis.get_label())
+                    continue
                 lo, hi = sorted(axis.get_view_interval())
                 for tick in axis.get_major_ticks() + axis.get_minor_ticks():
                     if not lo <= tick.get_loc() <= hi:
@@ -279,10 +288,16 @@ def audit(fig, name: str = "") -> list[str]:
             if box.width > 0 and box.height > 0:
                 items.append((label, box, text))
 
-        for label, box, _ in items:
-            if (box.x0 < -0.5 or box.y0 < -0.5
-                    or box.x1 > width + 0.5 or box.y1 > height + 0.5):
-                problems.append(f"text outside canvas: {label!r}")
+        # `bbox_inches="tight"` crops to the artists, so text past the canvas
+        # is not lost -- the saved figure simply comes out larger than the one
+        # that was drawn. That is figcheck's business, since what it costs is
+        # measured against the width the figure is placed at. Without a tight
+        # bbox the same text is cut off, which is this check's business.
+        if not tight:
+            for label, box, _ in items:
+                if (box.x0 < -0.5 or box.y0 < -0.5
+                        or box.x1 > width + 0.5 or box.y1 > height + 0.5):
+                    problems.append(f"text clipped by the canvas edge: {label!r}")
 
         for i in range(len(items)):
             for j in range(i + 1, len(items)):

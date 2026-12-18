@@ -239,7 +239,9 @@ def fig1_silent_change():
         ax.plot([t, t], [0.95, 1.0], transform=ax.get_xaxis_transform(), color=BRICK, lw=1.5, solid_capstyle="butt")
     k0 = len(tw) // 2
     ax.axvspan(tw[k0], tw[k0 + 1], color=TEAL, alpha=0.12, lw=0)
-    ax.annotate("no write,\nstate still changing", xy=(0.5 * (tw[k0] + tw[k0 + 1]), 0.60),
+    # Above the curves, not across them: at 0.60 the teal expectation ran
+    # through the label, which is translucent, so it showed.
+    ax.annotate("no write,\nstate still changing", xy=(0.5 * (tw[k0] + tw[k0 + 1]), 0.80),
                 xycoords=ax.get_xaxis_transform(), ha="center", va="center", fontsize=7, color=TEAL,
                 bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.5))
     ax.set_ylim(-1.45, 1.1)

@@ -178,7 +178,9 @@ def save_figure(fig: plt.Figure, stem: str) -> None:
     pdf_path = FIG_DIR / f"{stem}.pdf"
     png_path = FIG_DIR / f"{stem}.png"
     # Audit before writing: a collision is cheaper to find here than in the PDF.
-    LAYOUT_PROBLEMS.extend(f"{stem}: {p}" for p in audit(fig, stem))
+    # tight=True: this save crops to the artists, so figcheck's width rule is
+    # what catches a label that has wandered off the canvas.
+    LAYOUT_PROBLEMS.extend(f"{stem}: {p}" for p in audit(fig, stem, tight=True))
     fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.08)
     fig.savefig(png_path, dpi=300, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
