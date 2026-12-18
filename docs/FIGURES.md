@@ -13,8 +13,17 @@ and illegible on the page.
 
 `tools/figures/figcheck.py` decides all of that from the bytes on disk.
 
-    python3 tools/figures/figcheck.py guides --from-tex
+    python3 tools/figures/figcheck.py guides --from-tex --allow-raster \
+        fig7_anim_infall_stills.pdf fig8_anim_evap_stills.pdf \
+        fig9_anim_conc_stills.pdf fig_separating_test.pdf \
+        fig_zeitlin_snapshot.pdf fig4_clock_theorem.pdf
+
     python3 tools/figures/figcheck.py guides --list        # inventory, no verdict
+
+Those six carry a raster image on purpose: three are montages of animation stills,
+and three show a field snapshot or a filled matrix that is an image by nature.
+Every other figure is vector throughout. `--from-tex` needs `tectonic`, because it
+compiles each document's preamble to measure its column.
 
 ## What is checked
 
@@ -29,7 +38,7 @@ and illegible on the page.
 | PDF and PNG companions | both present | the convention here: LaTeX takes the PDF, the README links the PNG |
 | PNG resolution | at least `--min-dpi`, default 300 | below that it is visibly soft in print |
 | A figure script's local imports exist in the tree | all of them | otherwise the figure cannot be rebuilt, only possessed |
-| Smallest run of text as it reaches the page | at least `--min-font-pt`, default 6 | see below |
+| Smallest label as it reaches the page | at least `--min-font-pt`, default 6 | see below |
 | Drawn width, against widths given with `--width-pt` | within `--width-tol`, default 6 pt | a figure drawn to no column is scaled to fit |
 
 ## Text is judged at the size it reaches the page, not the size it was set at
@@ -49,17 +58,19 @@ overflows the text block.
 
 A size on its own says too little, though. mathtext sets a subscript at about
 seven tenths of its label's size and a nested one smaller still, so the *smallest*
-size in almost any figure is a subscript carrying two or three characters. Judging
-that against a floor would fail nearly everything and mean nothing. So each size is
-weighed by how many glyphs are actually shown at it, and what is checked is the
-smallest size carrying at least `--min-glyphs` of them, twelve by default.
+size in almost any figure is a subscript of two or three characters. Nor is the
+total enough: a figure with fifteen subscripts shows thirty glyphs at the subscript
+size. What separates a label from a subscript is the longest unbroken run, so the
+size checked against the floor is the smallest one that shows a run of at least
+`--min-run` glyphs, four by default. In this repository's figures every size below
+6 pt turned out to be made of nothing but two-glyph runs.
 
-This is the check that found something. At the time it was written, 20 of the 36
-figure PDFs under `guides/` put a real run of text on the page below 6 pt, and all
-eleven in `guides/blackholes` were 1.4 to 1.8 times wider than the width they are
-placed at, landing runs of 12 to 240 glyphs between 2.8 and 5.4 pt. None of that is
-visible while looking at a figure file on its own, which is how all of them had
-been looked at.
+This is the check that found something. Seven figures fail it, six of them the main
+figures of `guides/blackholes`: they are drawn 1.6 to 1.8 times wider than the text
+block they are placed in, so runs of 22 to 54 glyphs — axis titles, annotations,
+legend entries — reach the page between 4.0 and 4.8 pt. None of that is visible
+while looking at a figure file on its own, which is how all of them had been looked
+at.
 
 ## Seeing a figure where it will actually appear
 
@@ -106,10 +117,23 @@ The thresholds in the table above are this repository's, and a script decides th
 
 ## Known faults
 
-`figcheck` reports faults rather than warnings, so the tree does not pass yet. The
-backlog is in the figure scripts, not the checker: 48 faults at the time of
-writing — missing `pdf.fonttype`, three guides saving at 210–220 dpi,
-`guides/orchor/make_figures.py` saving no PNGs, figures drawn far wider than the
-column they go in, and
-`guides/blackholes/make_part2_figures.py` importing a `ninefourths_style` module
-that is not in the tree and never has been.
+Six faults remain, all of them the main figures of `guides/blackholes`:
+Figures 1 to 6 are drawn 780 to 867 pt wide for a 481 pt text block, so their
+smallest labels reach the page between 4.0 and 4.8 pt.
+
+Scaling the canvas down is not the fix, and the attempt is worth recording so the
+next person does not repeat it. Shrinking a figure in shape leaves its text at the
+same number of points while the panels around it shrink, so the text takes 1.8
+times more of the width and collides with everything: a trial run of Figure 4 at
+6.654 in buried the panel title under its own epistemic badge and ran the panel-c
+heading through the axis label. The constraint is a ratio — a label must be at
+least 6/481, or 1.25%, of the figure's width, where Figure 4's is 0.66% — and no
+resizing changes it. These six need re-laying out: fewer panels per row, or the
+annotations moved out of the plot area, or the figure split in two.
+
+Everything else now passes. `guides/scripts/ninefourths_style.py` was
+reconstructed (`guides/blackholes/make_part2_figures.py` had imported it since it
+was written, from a file that was never committed, so that script could not run at
+all); its two figures are redrawn at the width they are placed at, with TrueType
+glyphs in place of Type 3. `collapse`, `entanglement` and `metatime` now save PNGs
+at 300 dpi rather than 210 or 220, and `orchor` saves a PNG beside each PDF.

@@ -75,7 +75,7 @@ def build_png(width: int = 100, height: int = 80, dpi: float | None = 300.0) -> 
 def args(**over) -> argparse.Namespace:
     base = dict(width_pt=None, width_tol=6.0, min_dpi=300.0, allow_type3=False,
                 allow_raster=None, place_pt=None, min_font_pt=6.0, from_tex=None,
-                min_glyphs=12)
+                min_run=4)
     base.update(over)
     return argparse.Namespace(**base)
 
@@ -106,6 +106,7 @@ class ReaderTests(unittest.TestCase):
             "a.pdf", build_pdf(font_sizes=(4.83, 9.0, 11.5), compress=True)))
         self.assertEqual(f.font_sizes, [4.83, 9.0, 11.5])
         self.assertEqual(f.glyphs_per_size[9.0], 40)
+        self.assertEqual(f.longest_run[9.0], 40)
 
     def test_font_sizes_come_out_of_a_plain_stream_too(self):
         f = self.fc.PdfFacts(self.write(
@@ -273,25 +274,28 @@ class CheckTests(unittest.TestCase):
                           if "reaches the page" in f], [])
 
     def test_a_mathtext_subscript_is_not_mistaken_for_a_label(self):
-        """A few glyphs well below the label size is a subscript, not small text."""
+        """Short runs well below the label size are subscripts, not small text."""
         root = self.tree(
             "\\documentclass{article}\\begin{document}"
             "\\includegraphics[width=\\textwidth]{figures/fig1.pdf}\\end{document}",
             {"fig1.pdf": build_pdf(width=480.0,
-                                   font_sizes=((9.0, 200), (5.25, 2))),
+                                   font_sizes=[(9.0, 200)] + [(5.25, 2)] * 20),
              "fig1.png": build_png(dpi=300)})
         facts = self.fc.PdfFacts(root / "figures" / "fig1.pdf")
         self.assertEqual(facts.font_sizes, [5.25, 9.0])
-        self.assertEqual(facts.smallest_text(12), 9.0)
+        # Forty glyphs at 5.25 pt, but never more than two in a row.
+        self.assertEqual(facts.glyphs_per_size[5.25], 40)
+        self.assertEqual(facts.longest_run[5.25], 2)
+        self.assertEqual(facts.smallest_text(4), 9.0)
         self.assertEqual([f for f in self.faults(root, place_pt=480.0)
                           if "reaches the page" in f], [])
 
-    def test_a_small_size_carrying_real_text_is_still_judged(self):
+    def test_a_label_at_a_small_size_is_still_judged(self):
         root = self.tree(
             "\\documentclass{article}\\begin{document}"
             "\\includegraphics[width=\\textwidth]{figures/fig1.pdf}\\end{document}",
             {"fig1.pdf": build_pdf(width=480.0,
-                                   font_sizes=((5.25, 60), (9.0, 200))),
+                                   font_sizes=((5.25, 18), (9.0, 200))),
              "fig1.png": build_png(dpi=300)})
         got = [f for f in self.faults(root, place_pt=480.0) if "reaches the page" in f]
         self.assertEqual(len(got), 1)

@@ -80,7 +80,7 @@ def style() -> None:
             "axes.spines.right": False,
             "legend.frameon": False,
             "figure.dpi": 110,
-            "savefig.dpi": 220,
+            "savefig.dpi": 300,
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
             "lines.linewidth": 1.2,

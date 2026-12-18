@@ -14,9 +14,14 @@ import numpy as np
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
-from ninefourths_style import add_epistemic_badge, apply_style  # noqa: E402
+from ninefourths_style import (  # noqa: E402
+    add_epistemic_badge, apply_style, width_in)
 
 OUT_DIR = Path(__file__).resolve().parent / "figures"
+
+# horizons_part2.tex places both figures at 0.94\textwidth; drawing them
+# any wider only makes LaTeX scale the labels down again.
+WIDTH = width_in("blackholes", 0.94)
 
 
 def make_part2_figures() -> None:
@@ -24,7 +29,7 @@ def make_part2_figures() -> None:
     pal = apply_style("light")
 
     # Fig P1: Kerr-Newman Penrose efficiency & ZAMO frame-dragging lock
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(WIDTH, 2.62))
     a_vals = np.linspace(0.0, 0.999, 300)
     # Irreducible mass fraction M_irr / M = sqrt((1 + sqrt(1 - a^2)) / 2) for Q = 0
     m_irr = np.sqrt(0.5 * (1.0 + np.sqrt(1.0 - a_vals ** 2)))
@@ -62,7 +67,7 @@ def make_part2_figures() -> None:
     plt.close(fig)
 
     # Fig P2: Bekenstein-bounded Page peak + de Sitter horizon exit
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(WIDTH, 2.62))
     N = 16
     ks = np.arange(0, N + 1)
     s2 = np.minimum(ks, N - ks) * math.log(2)
@@ -85,7 +90,8 @@ def make_part2_figures() -> None:
     ax2.plot(ts, r_comoving, color=pal["navy"], lw=2.0, label=r"Comoving $r_0 e^{Ht}$")
     ax2.axhline(1.0, color=pal["accent"], ls="--", lw=1.2, label=r"Horizon $r_H$")
     ax2.scatter([t_exit], [1.0], color=pal["teal"], s=42, zorder=5)
-    ax2.annotate(f"Exit $t_{{\\mathrm{{exit}}}} = {t_exit:.2f}$", xy=(t_exit, 1.0), xytext=(0.25, 1.45),
+    # Below the horizon line: the upper left belongs to the legend.
+    ax2.annotate(f"Exit $t_{{\\mathrm{{exit}}}} = {t_exit:.2f}$", xy=(t_exit, 1.0), xytext=(0.08, 0.22),
                  arrowprops=dict(arrowstyle="->", color=pal["muted"], lw=0.9), fontsize=8)
     ax2.set_xlabel(r"Comoving time $Ht$")
     ax2.set_ylabel(r"Radius $r / r_H$")

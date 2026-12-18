@@ -61,7 +61,8 @@ plt.rcParams.update({
 
 def save_plate(fig, stem):
     fig.savefig(FIGURES / f"{stem}.pdf", metadata={"CreationDate": None})
-    fig.savefig(FIGURES / f"{stem}.png", dpi=210)
+    # 300 dpi is the floor tools/figures/figcheck.py enforces for print.
+    fig.savefig(FIGURES / f"{stem}.png", dpi=300)
     plt.close(fig)
 
 

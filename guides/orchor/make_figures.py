@@ -36,9 +36,13 @@ plt.rcParams.update({
 })
 
 
-def save(fig, directory, filename):
+def save(fig, directory, filename, close=True):
+    """Write the PDF the document uses and the PNG the README links."""
     fig.savefig(directory / f"{filename}.pdf", bbox_inches="tight", pad_inches=0.08)
-    plt.close(fig)
+    fig.savefig(directory / f"{filename}.png", dpi=300, bbox_inches="tight",
+                pad_inches=0.08)
+    if close:
+        plt.close(fig)
 
 
 def lifetime_figure(directory):
@@ -182,7 +186,8 @@ def drift_figure(directory):
     counter.yaxis.label.set_color(RED)
     ax.grid()
     ax.set_axisbelow(True)
-    fig.savefig(directory / "fig04_unitary_drift.pdf", bbox_inches="tight", pad_inches=0.08)
+    # The animation below draws on this figure's canvas, so it stays open.
+    save(fig, directory, "fig04_unitary_drift", close=False)
     fig.canvas.draw()
     background = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())).convert("RGB")
     _, height = background.size

@@ -66,7 +66,7 @@ plt.rcParams.update({
     "legend.fontsize": 7.2,
     "legend.frameon": False,
     "lines.linewidth": 1.1,
-    "savefig.dpi": 220,
+    "savefig.dpi": 300,
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.03,
     "pdf.fonttype": 42,

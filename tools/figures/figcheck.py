@@ -20,9 +20,9 @@ Checks, each of which fails loudly rather than warns:
 * every font a figure PDF names has an embedded program (or is Type 3, whose glyphs
   are inline by construction, which is reported since some venues refuse it);
 * a PDF figure carries no raster image XObject unless `--allow-raster` names it;
-* the smallest *run* of text in a figure -- the smallest size carrying at least
-  `--min-glyphs` glyphs, which skips the one- and two-character subscripts
-  mathtext sets well below their label's size -- still reaches the page at least
+* the smallest *label* in a figure -- the smallest size that shows an unbroken
+  run of at least `--min-run` glyphs, which skips the one- and two-character
+  subscripts mathtext sets well below their label's size -- reaches the page at
   `--min-font-pt` points, after the scaling LaTeX applies to fit the figure into
   the width it is placed at. `--from-tex` reads that width out of the document --
   its measured `\\columnwidth` times the factor the figure's own
@@ -102,12 +102,17 @@ class PdfFacts:
         else:
             self.width_pt = self.height_pt = None
         self.pages = max(len(re.findall(rb"/Type\s*/Page[^s]", data)), 1)
-        self.glyphs_per_size = _glyphs_per_size(data)
-        self.font_sizes = sorted(self.glyphs_per_size)
+        self.runs_per_size = _runs_per_size(data)
+        self.glyphs_per_size = {size: sum(runs)
+                                for size, runs in self.runs_per_size.items()}
+        self.longest_run = {size: max(runs)
+                            for size, runs in self.runs_per_size.items()}
+        self.font_sizes = sorted(self.runs_per_size)
 
-    def smallest_text(self, min_glyphs: int) -> float | None:
-        """The smallest size carrying at least `min_glyphs` glyphs."""
-        carrying = [s for s, n in self.glyphs_per_size.items() if n >= min_glyphs]
+    def smallest_text(self, min_run: int) -> float | None:
+        """The smallest size that shows a run of at least `min_run` glyphs."""
+        carrying = [s for s, longest in self.longest_run.items()
+                    if longest >= min_run]
         return min(carrying) if carrying else None
         self.producer = ""
         prod = re.search(rb"/Producer\s*\(([^)]*)\)", data)
@@ -129,20 +134,25 @@ def _content_streams(data: bytes):
             yield chunk
 
 
-def _glyphs_per_size(data: bytes) -> dict[float, int]:
-    """How many glyphs are shown at each size, from the text operators.
+def _runs_per_size(data: bytes) -> dict[float, list[int]]:
+    """The length of each run of glyphs shown, grouped by the size it is set at.
 
     A size alone says too little. mathtext sets a subscript at about seven tenths
     of its label's size and a nested one smaller still, so the *smallest* size in
-    a figure is almost always a subscript carrying a handful of characters, while
-    the axis labels and tick labels sit several points above it. Counting the
-    glyphs shown at each size separates the two: what is checked against a floor
-    is the smallest size that actually carries text.
+    a figure is almost always a subscript, while the axis and tick labels sit
+    several points above it. Nor is the total enough: a figure with fifteen
+    subscripts shows thirty glyphs at the subscript size.
+
+    What separates them is the longest run. A subscript is one to three
+    characters; a label, a legend entry or an annotation produces a longer piece
+    somewhere, even though matplotlib splits text into kerned pieces and so
+    understates run length. Every size below 6 pt in this repository's figures
+    turned out to consist of nothing but two-glyph runs.
 
     A size here is in the figure's own points, which is what the text measures
     only when the figure is placed at its natural width.
     """
-    counts: dict[float, int] = {}
+    runs: dict[float, list[int]] = {}
     for body in _content_streams(data):
         size = None
         for tok in SHOW_TEXT.finditer(body):
@@ -159,8 +169,8 @@ def _glyphs_per_size(data: bytes) -> dict[float, int]:
                 n = len(tok.group(3))
             else:                                             # < ... > Tj
                 n = len(tok.group(4).replace(b" ", b"")) // 4
-            counts[size] = counts.get(size, 0) + n
-    return counts
+            runs.setdefault(size, []).append(n)
+    return runs
 
 
 def png_facts(path: Path) -> dict:
@@ -345,16 +355,16 @@ def check(root: Path, args) -> list[str]:
                     f"{entry['block']:.1f} pt text block it has to fit into")
             if place is None and args.width_pt and len(args.width_pt) == 1:
                 place = args.width_pt[0]
-            drawn = f.smallest_text(args.min_glyphs)
+            drawn = f.smallest_text(args.min_run)
             if place and f.width_pt and drawn is not None:
                 scale = place / f.width_pt
                 smallest = drawn * scale
                 if smallest < args.min_font_pt:
-                    n = f.glyphs_per_size[drawn]
+                    n = f.longest_run[drawn]
                     faults.append(
                         f"{fig}: drawn {f.width_pt:.1f} pt wide and placed at "
                         f"{place:.1f} pt, a scale of {scale:.2f}, so its smallest "
-                        f"run of text ({n} glyphs at {drawn:.2f} pt as drawn) "
+                        f"label (a run of {n} glyphs at {drawn:.2f} pt as drawn) "
                         f"reaches the page at {smallest:.2f} pt, below "
                         f"{args.min_font_pt:.1f}")
             png = fig.with_suffix(".png")
@@ -384,7 +394,7 @@ def inventory(root: Path) -> None:
             print(f"{rel:<58} {'pdf':>5} {f.width_pt or 0:>7.1f} "
                   f"{f.height_pt or 0:>7.1f} {len(f.base_fonts):>6} {f.embedded:>4} "
                   f"{f.images:>4} {'':>6} "
-                  f"{f.smallest_text(12) or 0:>6.2f}")
+                  f"{f.smallest_text(4) or 0:>6.2f}")
         elif fig.suffix.lower() == ".png":
             i = png_facts(fig)
             dpi = f"{i['dpi']:.0f}" if i["dpi"] else "-"
@@ -416,9 +426,10 @@ def main() -> int:
                          "\\includegraphics asks for. Needs tectonic")
     ap.add_argument("--min-font-pt", type=float, default=6.0,
                     help="smallest text a figure may show on the page (default 6)")
-    ap.add_argument("--min-glyphs", type=int, default=12,
-                    help="how many glyphs a size must carry before it counts as "
-                         "text rather than as a mathtext subscript (default 12)")
+    ap.add_argument("--min-run", type=int, default=4,
+                    help="how long an unbroken run of glyphs a size must show "
+                         "before it counts as a label rather than as a mathtext "
+                         "subscript (default 4)")
     ap.add_argument("--min-dpi", type=float, default=300.0)
     ap.add_argument("--allow-type3", action="store_true")
     ap.add_argument("--allow-raster", nargs="*", default=None,
