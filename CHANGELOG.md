@@ -4,6 +4,10 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- RegistrationHeat.Witness: the horizon theorems' assumptions hold together in a model, on a one-point region with per-direction windows; covariant whole emitters cannot carry the area law ([#319](https://github.com/todd866/nine-fourths/pull/319))
+- R1 web copy: consistency model with its limits; README end point ([#318](https://github.com/todd866/nine-fourths/pull/318))
+- R1 web copy and PDF refresh ([#317](https://github.com/todd866/nine-fourths/pull/317))
+- RegistrationHeat.Saturation: a saturated, merge-free horizon record gives the balance and Einstein's equation; the converse fails; Einstein's equation iff end deficit equals information merged ([#316](https://github.com/todd866/nine-fourths/pull/316))
 - R1 web copy: balance as a property of one record; consistency named as the first open item ([#315](https://github.com/todd866/nine-fourths/pull/315))
 - RegistrationHeat: Einstein's equation iff the balance of two registration counts; the record as a finite cut's memory; correlated labels; the whole's record and the 9/4 capacity ([#314](https://github.com/todd866/nine-fourths/pull/314))
 - R1 web copy: ten-step unification appendix; README states the present end point ([#313](https://github.com/todd866/nine-fourths/pull/313))

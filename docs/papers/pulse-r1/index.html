@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a twelve-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the consistency model (step 11 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, where each has passed the full build and axiom audit. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2134,7 +2134,7 @@ cross-section holding registrars at a density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
 and a horizon record that is full and merges nothing, in which every
 assumption of steps 8 to 10 holds, the balance holds, and Einstein’s
-equation holds. <strong>[Proved, in review]</strong> The model shows
+equation holds. <strong>[Proved, merged]</strong> The model shows
 consistency and derives nothing: its quantities are chosen to meet the
 assumptions. It has two limits. Its region is a single point, so
 conservation of energy holds there trivially. And each clock’s window is
@@ -2142,8 +2142,8 @@ chosen direction by direction. If each clock’s lost registrations are
 required to scale with the direction in the natural way, no whole number
 of clocks can satisfy the area law in every null direction; only a
 real-valued number of crossings can, and the theorems of steps 9 and 10
-are not yet stated for that kind of count. <strong>[Proved, in
-review]</strong> A model on an extended region, and the theorems for a
+are not yet stated for that kind of count. <strong>[Proved,
+merged]</strong> A model on an extended region, and the theorems for a
 real-valued count, are not shown. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
@@ -2865,6 +2865,16 @@ merge-free at every point gives Einstein’s equation. The balance does
 not imply saturation and merge-freedom. With capacities that are
 logarithms of state counts the balance holds only with nothing
 crossing.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.Witness</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited</code>,
+<code>Unification.RegistrationCore.HorizonPencil.covariant_whole_crossings_vanish</code></td>
+<td style="text-align: left;">In every dimension from three up a model
+satisfies every assumption of the two horizon theorems with matter
+crossing in every null direction, on a one-point region with each
+emitter’s window chosen direction by direction. Whole emitters whose
+lost count scales covariantly cannot carry the area law.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
