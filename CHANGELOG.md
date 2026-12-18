@@ -4,6 +4,11 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- R1 web copy: quantum stretch bound merged; changelog through #334 ([#335](https://github.com/todd866/nine-fourths/pull/335))
+- Continuum region with real derivatives; consistency models on ℝᵈ, one with curvature the Ricci tensor of a metric ([#333](https://github.com/todd866/nine-fourths/pull/333))
+- R1 web copy: continuum region and curvature from a metric (step 11) ([#334](https://github.com/todd866/nine-fourths/pull/334))
+- R1 web copy: emitter record merged; quantum stretch bound (step 5); changelog through #330 ([#332](https://github.com/todd866/nine-fourths/pull/332))
+- RegistrationHeat.QuantumStretch: quantum heat law over any stretch and for a classically correlated prior, given quantum strong subadditivity as a named hypothesis; horizon link without a fixed start ([#331](https://github.com/todd866/nine-fourths/pull/331))
 - R1 web copy: the record built from the crossing matter (step 12) ([#330](https://github.com/todd866/nine-fourths/pull/330))
 - RegistrationHeat.EmitterRecord: the horizon record built from the emitters on one pencil; a tick carries at most one bit; whole-tick records cannot sit on every null pencil; what remains a choice ([#329](https://github.com/todd866/nine-fourths/pull/329))
 - R1 web copy: steps 11 and 12 merged; README end point; changelog through #327 ([#328](https://github.com/todd866/nine-fourths/pull/328))

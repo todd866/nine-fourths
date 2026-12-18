@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/QuantumStretch.lean` (the stretch bound from quantum strong subadditivity; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock).
 
 ## The law
 
@@ -205,13 +205,82 @@ The types match: a `PencilRecord`'s state types and bath are those of the `Quant
 | `strassenReal`, `strassenReal_wholeRecord` | Strassen's seven terms over `ℝ` satisfy `WholeRecord`: each of the eight histories in one term, term `0` holding two. | Definition, THEOREM |
 | `strassenReal_cells` | Its record has `7` cells; the library gives `5 ≤ R(2) ≤ 7`. | THEOREM |
 | `rankOptimal_wholeRecord_two_iff`, `rankOptimal_wholeRecord_two` | Strassen's whole is rank-optimal exactly when `R(2) = 7`; given `R(2) = 7` (an input), a rank-optimal whole over `ℝ` at `n = 2` has `WholeRecord` and `R(2)` cells. | THEOREM |
+| `termWeight`, `slice_eq`, `card_termWeight_ne_zero_ge`, `card_ge_sq_add_kills` | Toward `R(2) ≥ 7`, the substitution step over any field: the slice of the tensor at an invertible `A₀` is `A₀ᵀ ⊗ 1`, of rank `n²`, a sum of one rank-one matrix per term with `u_t(A₀) ≠ 0`; so every whole has at least `n² + #{t : u_t(A₀) = 0}` terms. | Definition, THEOREM |
 
 ### NOT SHOWN (A6)
 
-* The von Neumann form over a stretch `[p, q)` with `p > 0`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k | memory_k)`. The memory at `p` is correlated with the earlier labels, and the needed `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})` is not proved. Proved instead: the statement from the start, and the stretch form in the labels' Shannon entropy (`heat_ge_outcomes`). This is why `QuantumHorizonCut` carries `start_zero`.
-* A prior memory content correlated with the system. The model takes `ν ⊗ seqDist`; `mutualInfo_term_needed` shows a record correlated with a label before its collapse breaks the bound, and nothing here states the bound for prior correlations made by an earlier quantum history.
-* That `QuantumHorizonCut` is inhabited with nonzero bits (as for `HorizonCut` in §D‴).
-* `R(2) ≥ 7` (Winograd 1971) is not in the library; the library proves `R(2) ≥ 5` from `n^{9/4} ≤ R(n)`. For `n ≥ 3` the library knows `R(n)` only between `n^{9/4}` and `C_ε n^{9/4+ε}`; no whole with exactly `R(n)` terms is exhibited, and nothing shows that a rank-optimal whole can be chosen with each history in one term. `WholeRecord` for a rank-optimal whole is therefore a theorem at `n = 1`, a theorem given `R(2) = 7` at `n = 2`, and open for `n ≥ 3`. The heat floor of the cheapest whole (`rankRecord_heat_ge`) does not use `WholeRecord`; only `WholeRecord.cells_ge` does.
+* The von Neumann form over a stretch `[p, q)` with `p > 0`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k | memory_k)`. The memory at `p` is correlated with the earlier labels, and the needed `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})` is not proved. Proved instead: the statement from the start, and the stretch form in the labels' Shannon entropy (`heat_ge_outcomes`). This is why `QuantumHorizonCut` carries `start_zero`. §A7: true, proved from quantum strong subadditivity (`KrausGainConvex`), and with no hypothesis up to `unpaid p`; `QuantumHorizonStretch` drops `start_zero`.
+* A prior memory content correlated with the system. The model takes `ν ⊗ seqDist`; `mutualInfo_term_needed` shows a record correlated with a label before its collapse breaks the bound, and nothing here states the bound for prior correlations made by an earlier quantum history. §A7: proved for a prior that is the record of an earlier stretch (`QuantumContinuation`) and for a prior correlated through a classical–quantum state (`CQCutRecord`), both given `KrausGainConvex`.
+* That `QuantumHorizonCut` is inhabited with nonzero bits (as for `HorizonCut` in §D‴). §A7: impossible on the witness with one fixed `V` (`not_quantumHorizonCut`); with `V` depending on the generator the witness is realised with equality (`WitnessData.quantumStretch`).
+* `R(2) ≥ 7` (Winograd 1971) is not in the library; the library proves `R(2) ≥ 5` from `n^{9/4} ≤ R(n)`. What remains, exactly: by `card_ge_sq_add_kills` it would follow from an invertible `A₀` at which three `A`-forms of every whole over `ℝ` vanish. Strassen's whole has such an `A₀` (checked by exhaustive search over its forms, not in Lean); that every whole, in particular a hypothetical six-term one, has one is not shown, and the case analysis of Winograd or Hopcroft–Kerr is not formalised. For `n ≥ 3` the library knows `R(n)` only between `n^{9/4}` and `C_ε n^{9/4+ε}`; no whole with exactly `R(n)` terms is exhibited, and nothing shows that a rank-optimal whole can be chosen with each history in one term. `WholeRecord` for a rank-optimal whole is therefore a theorem at `n = 1`, a theorem given `R(2) = 7` at `n = 2`, and open for `n ≥ 3`. The heat floor of the cheapest whole (`rankRecord_heat_ge`) does not use `WholeRecord`; only `WholeRecord.cells_ge` does.
+
+### A7. Over a stretch, with a correlated prior, and on the horizon
+
+Lean: `RegistrationHeat/QuantumStretch.lean`. Standard formalism on the quantum side.
+
+**Where the stretch bound comes from, and what it needs.** At step `k` the state is the mixture of its branches, `ρ_k = Σ_b p(b) σ_b` over the outcomes `b = b₀ … b_{k−1}` (`mixDensity_branch`); step `k` is one instrument (`stepKraus`: the unitary, then the block projectors). Each branch satisfies `S(K σ_b) − S(σ_b) ≤ H(b_k | branch b)` (`vonNeumann_kraus_sub_le`), and `Σ_b p(b) H(b_k | branch b) = H(b_k | b₀ … b_{k−1})` (`condEntropy_seqJoint_eq_branch`). What joins the branches is that the entropy an instrument produces is convex in the state. That is the concavity of the conditional von Neumann entropy, equivalent to quantum strong subadditivity (Lieb–Ruskai 1973), and it is exactly what overlapping branches need: when the branches are orthogonal the mixture's spectrum is the union of theirs and nothing more is used. Quantum strong subadditivity is not in Mathlib or in this repository, so it enters as one named hypothesis. The stretch bound is therefore true (no counterexample exists), proved here from that hypothesis, and proved with no hypothesis up to an explicit term.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `mixDensity` | The mixture `Σ_a w(a) σ_a` of density matrices. | Definition |
+| `KrausGainConvex ι β α` | For every Kraus family `K` with outcomes in `β`, law `w` on `α` and states `σ_a`: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) (S(K σ_a) − S(σ_a))`. Quantum strong subadditivity in the form used; a known theorem, not proved here. | NAMED HYPOTHESIS |
+| `mix_kraus_sub_le` | Given it: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) H(p_a)`. | THEOREM |
+| `condEntropy_eq_sum_of_cond` | `J(a, b) = w(a) P_a(b)` ⇒ `H(b \| a) = Σ_a w(a) H(P_a)`. | THEOREM |
+| `stepKraus`, `state_succ_eq_kraus`, `branch`, `mixDensity_branch`, `krausDist_branch`, `condEntropy_seqJoint_eq_branch` | Step `k` as one instrument; the branch states; `ρ_k` is their mixture with the outcomes' law; the outcome of step `k` in branch `b` has law `p(b, c)/p(b)`; `H(b_k \| b₀ … b_{k−1})` is the branch average of its entropy. | Definition, THEOREM |
+| `QuantumHistory.step_entropy_le` | Given `KrausGainConvex`: `S(ρ_{k+1}) − S(ρ_k) ≤ H(b_k \| b₀ … b_{k−1})`. | THEOREM |
+| `QuantumHistory.entropy_stretch_le` | Given it on `[p, q)`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k \| b₀ … b_{k−1}) = H(b_p … b_{q−1} \| b₀ … b_{p−1})`. | THEOREM |
+| `unpaid`, `unpaid_nonneg`, `unpaid_zero` | `unpaid p = H(b₀ … b_{p−1}) − (S(ρ_p) − S(ρ₀)) ≥ 0`: the label information of the first `p` steps that did not become entropy; `unpaid 0 = 0`. | Definition, THEOREM |
+| `entropy_stretch_le_add_unpaid` | No hypothesis: `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} \| b₀ … b_{p−1}) + unpaid p`. | THEOREM |
+| `QuantumCutRecord.entropy_stretch_le_condInfo`, `quantum_clausius_stretch` | Given `KrausGainConvex` on `[p, q)`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k \| memory_k)` and `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` over the stretch. The memory at `p` is correlated with the system through the earlier outcomes. | THEOREM |
+| `quantum_clausius_stretch_of_full` | Given it, memory full at `p`: `heat ≥ k_B T (S(ρ_q) − S(ρ_p))`. | THEOREM |
+| `quantum_clausius_stretch_unpaid` | No hypothesis: `heat + k_B T ΔH(memory) ≥ k_B T (ΔS_vN − unpaid p)`. | THEOREM |
+
+So the heat law for a stretch is: `δQ + T dS_record ≥ T dS_produced` exactly, given quantum strong subadditivity; without it, `δQ + T dS_record ≥ T (dS_produced − unpaid p)`, and the two agree when the first `p` steps turned all their label information into entropy.
+
+**Two records of one history** (task (b)). `QuantumContinuation Q p`: the memory of `Q` keeps registering the same history from step `p` on with a new update `u₂` and new second-law processes (NAMED HYPOTHESIS, the same input as `QuantumCutRecord`). Its content at `p` is the record of the first stretch. `compose` is the spliced `QuantumCutRecord` (`spliceU`, `cutMemAt_congr`); `compose_record_le`: up to `p` its memory is `Q`'s.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `quantum_clausius_composite` | No hypothesis: `heat₁[0, p) + heat₂[p, q) + k_B T (H(memory_q) − H(ν)) ≥ k_B T (S(ρ_q) − S(ρ₀))`. | THEOREM |
+| `quantum_clausius_second` | Given `KrausGainConvex` on `[p, q)`: `heat₂[p, q) + k_B T (H(memory_q) − H(memory_p)) ≥ k_B T (S(ρ_q) − S(ρ_p))`. No mutual-information term. | THEOREM |
+| `quantum_clausius_second_unpaid` | No hypothesis: the same with `− unpaid p` on the right. | THEOREM |
+
+**A prior correlated with the system through a state.** `CQHistory`: with probability `ν(m)` the prior content is `m` and the system is in `ρ_m`, the classical–quantum state `Σ_m ν(m) |m⟩⟨m| ⊗ ρ_m`; fixed unitaries and blocks. `CQCutRecord` (NAMED HYPOTHESIS): a memory starting at `m`, updated by `u`, one second-law process per step from the derived law of (memory, outcome) (`memJoint`; its memory step is a theorem, `memJoint_succ`).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `CQHistory.mixDensity_law_branch` | The system's state after `k` steps is the mixture over (prior, outcomes) of the branches. | THEOREM |
+| `CQHistory.step_entropy_le`, `entropy_le_condLabelInfo` | Given `KrausGainConvex`: `S(ρ_t) − S(ρ₀) ≤ H(b₀ … b_{t−1} \| prior) = Σ_m ν(m) H_m(b₀ … b_{t−1})`. | THEOREM |
+| `condEntropy_fullJoint`, `condEntropy_fullJoint_le_memJoint` | `H(b_k \| prior, b₀ … b_{k−1}) = Σ_m ν(m) H_m(b_k \| b₀ … b_{k−1}) ≤ H(b_k \| memory_k)`. | THEOREM |
+| `CQCutRecord.quantum_clausius` | Given `KrausGainConvex`: from the start, `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`, no mutual-information term, with the memory correlated with the system from the start. | THEOREM |
+
+What cannot be removed for an arbitrary correlated prior: a correlation of record and label that no state of record and system produces. `mutualInfo_term_needed` (§A6) is that case, a free joint law with the record holding a copy of each label before the collapse that produces it; there the term `Σ I(label; record)` is nonzero and needed. A prior correlated through a classical–quantum state needs no such term (given `KrausGainConvex`). The §A6 reading ("such a joint law is not the law of any state of system and record with coherence") now has this theorem behind it, given `KrausGainConvex`: for every classical–quantum prior the bound holds, so a counterexample must come from outside that class.
+
+**The horizon without `start_zero`** (task (d)).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `shannonEntropy_blockDist_le`, `QuantumCutRecord.condInfo_le_card` | A pinching on `ℂ^V` produces a label of entropy `≤ ln \|V\|`; a quantum cut absorbs `≤ (q − p) ln \|V\|` over `[p, q)`. | THEOREM |
+| `QuantumHorizonStretch` | For every null generator `k`, the record of the pencil of `k` is the memory of a `QuantumCutRecord` on `ℂ^{V k}`; the pencil may start at any step and `V` may depend on `k`. | NAMED HYPOTHESIS |
+| `QuantumHorizonCut.toStretch`, `toStretch_entropyProduced` | The §A6 structure (`V : Type`) is the case `V k = V`, `p = 0`, with the same entropy produced. | Construction, THEOREM |
+| `QuantumHorizonStretch.entropy_le_bits` | Given `KrausGainConvex` on the pencil's steps: `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k`. | THEOREM |
+| `entropy_le_bits_of_start` | No hypothesis, pencil starting at `0`: the same. | THEOREM |
+| `entropy_le_bits_add_unpaid` | No hypothesis: `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k + unpaid p`. | THEOREM |
+| `QuantumHorizonStretch.heat_ge`, `entropy_le_area` | Given `KrausGainConvex`: saturated at the start, heat `≥ k_B T (ΔS_vN − ln 2 σ δA)`; under the balance, `ΔS_vN ≤ ln 2 σ δA`. | THEOREM |
+| `QuantumHorizonStretch.bits_le` | `ln 2 · L.bits k ≤ (q − p) ln \|V k\|`. | THEOREM |
+| `sqrtState`, `vonNeumann_sqrtState`, `appendQHist`, `appendQHist_entropy` | `\|ψ⟩`, `ψ = (√ν(i))ᵢ`, has entropy `0`; pinched in its own basis it produces exactly `H(ν)`. | Definition, THEOREM |
+| `appendQuantum`, `appendQHist_recJoint`, `appendQuantum_toHistory` | The witness's appending record (§D⁗) is the record of a quantum cut: the joint law of (memory, outcome) of that history is the appending record's at every step. | Definition, THEOREM |
+| `WitnessData.quantumStretch`, `quantumStretch_entropy` | The witness's horizon cut is realised by quantum cuts on `ℂ^β` (`β` the pencil's label type) on every null generator, and the entropy produced is exactly `ln 2 · bits = ln 2 σ δA(k) > 0`: the quantum step's bound is attained. | Definition, THEOREM |
+| `WitnessData.not_quantumHorizonCut` | Obstruction: if the witness has a null generator, no `QuantumHorizonCut` of its cut on one fixed `ℂ^V` exists. Its pencils are one step, a step on `ℂ^V` carries `≤ ln \|V\|`, and its bits `t² σ δA(k)` on `t k` are unbounded on the null cone. | THEOREM |
+
+So `start_zero` is removed, at the price of `KrausGainConvex` on the pencil's steps (or of the `unpaid` term without it). The fixed `V` of §A6 is too strong for any horizon cut whose pencils have a bounded number of steps and unbounded bits; letting the system depend on the generator removes that.
+
+### NOT SHOWN (A7)
+
+* `KrausGainConvex` (quantum strong subadditivity, Lieb–Ruskai). Every stretch and correlated-prior result above that is not marked "no hypothesis" uses it.
+* The exact stretch bound without it: only the `unpaid` form is proved. `unpaid p = 0` (the first `p` steps turned all their label information into entropy) gives the exact bound with no hypothesis; for orthogonal branch states the argument at the head of this section needs no convexity, but that case is not formalised.
+* A prior correlated with the system other than through a classical–quantum state (for example entangled with it): not treated. A free joint law of record and label needs the mutual-information term (`mutualInfo_term_needed`).
+* `QuantumHorizonCut` with a fixed `V` inhabited with nonzero bits: impossible for the witness (`not_quantumHorizonCut`); not attempted for multi-step pencils.
 
 ## B. A clock costs
 
@@ -1019,6 +1088,107 @@ None new. `FieldDiffGeom` and `FieldHorizonField` are interfaces: in the three i
 3. **Frame components are not covariant** (referee). The operators are the frame components of the Levi-Civita divergence and of `df` in an orthonormal frame (`frame_orthonormal`), so `G = η` in the interface is the metric in that frame. `lift_Rhat` and `trace_Rhat` state the link to the coordinate tensors.
 4. **One metric** (referee). Correct: one exact solution, every `d ≥ 3`. It shows that the capstones' hypotheses hold together with a computed curvature on a continuum with real derivatives; it derives neither the metric nor the matter.
 
+## D⁹. Does "the universe pays for no clock" select the horizon's record?
+
+Lean: `RegistrationHeat/LeastCost.lean`.
+
+D⁷ left three choices open: the write map (so `θ`), `ℓ` (lost ticks per registrar the cross-section gains), and the branch S or D. Premise 13 (ONTOLOGY.md) says: a clock is registration, registration has a thermodynamic cost, "the universe would not pay it unless it had to", and "only what is registered is paid for". It names the cost (registration) and the rule (nothing paid that need not be). It does not name the unit in which registrations are counted, or whether ordering the writes of a record that never ticks is a cost. So it is formalised twice.
+
+* **Form H** (least forced heat): among the records of the family, the one realised is forced to export no more heat than any other, on every null pencil. `LeastForcedHeat S m`.
+* **Form R** (least registrations, the clock counted): per readout of a history, the readout cut's own registrations plus one clock slot if its own count never advances (`readoutCost`); on a record, its own merged bits plus `c` clock registrations per step at which it does not tick (`recordCost`).
+
+"Fewest cells" is not what the premise says: a cell is a registration only in the write-and-reset model (`MergingRecord.writeHeat_ge`). It is the existing reading "the whole is the cheapest one" (`R(n)` terms, §A4) and is not formalised here as a selection.
+
+### (a) The family and its forced heat
+
+`Member L`: a cross-section `C`, a `HorizonCut L C`, a stored fraction `θ` with `MergingLaw θ`, saturated at the start of every null pencil. `θ`, the write map behind it, `C` (so `ℓ` and the branch) and each pencil's bath are free. `forcedHeat θ k = k_B T (1 − θ k) ln 2 · bits k`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `heat_ge_forcedHeat`, `forcedHeat_eq_merged`, `forcedHeat_nonneg` | The record exports at least its forced heat, which is `k_B T ×` the information merged, never negative. | THEOREM |
+| `saturationFloor_le_forcedHeat` | Saturated at the start, the floor `k_B T ln 2 (bits − σ δA)` of `HorizonCut.heat_ge` is at most the forced heat: the merge floor is the larger. | THEOREM |
+| `cell_heat_eq`, `heat_eq_forcedHeat_of_tight` | The cell record of D⁷ is tight: its heat is exactly `k_B T · mergedInfo` over every stretch. A tight record pays exactly its forced heat. | THEOREM |
+| `forcedHeat_eq_perBit`, `forcedHeat_eq_flux` | Per crossing bit: `k_B T ln 2 (1 − θ)`. At `k_B T = T_U` with reversible emitters: `(1 − θ) δQ`. | THEOREM |
+| `forcedHeat_congr` | Two cuts on the same matter count over any two cross-sections, same bath and same `θ` on a pencil: same forced heat. `ℓ`, `σ` and the branch do not enter it. | THEOREM |
+| `forcedHeat_eq_zero_iff`, `forcedHeat_lt_iff` | On a pencil that loses bits: zero exactly when `θ = 1`; strictly falling in `θ` at one bath. | THEOREM |
+
+The forced heat of each inhabited case, per crossing bit, in units of `k_B T ln 2`: the merge-free record (`θ = 1`, D⁗ witness) `0`; the information-accounting record at the power law (`θ = 3/4`) `1/4`; with `R(n)` cells and uniform classes `1 − ln R(n)/ln n³ → 1/4`; the count-accounting record `1 − R(n)/n³`. The same in branch S and D, and for every `ℓ`.
+
+### (b) Form H as a selection
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `LeastForcedHeat` | `m ∈ S` and no member of `S` has a lower forced heat on any null pencil. | Definition (the principle) |
+| `least_of_one`, `Member.ofMergeFree`, `witness_least` | A member with `θ = 1` is selected in every family containing it; the D⁗ witness is such a member. | THEOREM |
+| `least_mergeFree` | If `S` contains a member with `θ = 1`, every selected member merges nothing on every null pencil (`HorizonMergeFree`), and `θ k = 1` wherever bits cross. | THEOREM |
+| `not_least_of_merging` | In such a family, a member with `θ k ≠ 1` on a pencil that loses bits is not selected: the records with `θ = 3/4`, `ln R(n)/ln n³`, `R(n)/n³` are excluded wherever bits cross. | THEOREM |
+| `least_ell_le_one` | A selected member, cross-section gaining `W > 0` while `W ℓ` bits are lost: `ℓ ≤ 1`. | THEOREM |
+| `least_saturatedStop_iff_balance` | For a selected member, saturated at the end ⇔ the balance, on every null pencil: branches S and D are one condition. | THEOREM |
+| `slackRecord_facts` | On one pencil: the count record of `a ≥ 1` ticks, all written, with capacity slack `e ≥ 0`, is saturated at the start, absorbs `a ln 2`, merges nothing, exports zero heat, gains `a ln 2 + e` of capacity, and is saturated at the end iff `e = 0`. So `ℓ = 1` (`e = 0`) and `ℓ < 1` (`e > 0`) are both minimisers, at zero heat. | THEOREM |
+| `least_balance_rescaled` | A member whose bits are `ℓ ×` the gain on every null pencil, one `ℓ > 0`, balances at the density `ℓ σ`. No selection used. | THEOREM |
+| `einstein_iff_saturatedStop_of_least` | `d ≥ 3`, `SpacetimeHorizonField`, reversible `LostRegistrars` (named flux identification), at every point a family containing a member with `θ = 1` and a selected member of density `σ`: Einstein's equation with coupling `2π/(ħ σ ln 2)` ⇔ every selected record is saturated at the end of every null pencil. | THEOREM |
+
+**Verdict, form H.** It selects (iii), the merge-free record, and nothing else among `θ`: wherever bits cross, `θ = 1`. With it the branches coincide (S ≡ D), the `R(n)` record and every `θ < 1` record are excluded, and the bath is not selected (at `θ = 1` the forced heat is zero at every bath). It does not select (i): `ℓ` is left anywhere in `(0, 1]`, with the same zero heat (`slackRecord_facts`), and the coupling is then `2π/(ħ σ ℓ ln 2)` (`least_balance_rescaled`, with `balance_iff_einstein`). Einstein's equation at `σ` needs `ℓ = 1`, which holds with or without the principle as `balance_iff_one_tick`, and which under form H is the same as saturation at the end. The selection is conditional on the family containing a merge-free member (a hypothesis of `least_mergeFree`); the witness supplies one.
+
+### (c) The clock counted: form R
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `clockSlots`, `readoutCost` | Per readout: the readout cut's tick at the readout step (`readout_elapsed_eq`), plus one slot if its count never advances. | Definition (the accounting) |
+| `clockSlots_eq` | A slot is needed exactly when the readout is injective (`readoutCount_zero_iff`). | THEOREM |
+| `readoutCost_of_injective`, `readoutCost_of_not_injective`, `readoutCost_uniform` | Separated: cost `1` (the clock slot). Merging: its unregistered bits, no clock. Uniform classes of size `T ≥ 2`: `log₂ T`. | THEOREM |
+| `separated_le_uniform` | The separated readout with its clock costs no more than any uniform merging readout, and the same exactly when `T = 2`. | THEOREM |
+| `readoutCost_ge`, `pairMerge_registrations`, `pairMerge_cost` | For `N ≥ 3` histories every readout costs at least `log₂ N − log₂ (N − 1) < 1`, with equality exactly when it writes `N − 1` cells; the readout merging one pair reaches it. | THEOREM |
+| `logb_bestTicks_eventually_gt_one`, `rankReadout_cost_gt_separated` | For all large `n`, `log₂ (n³/R(n)) > 1`; then a readout of the `n³` histories into `R(n)` cells merges, costs `log₂ (n³/R(n))`, and costs strictly more than the separated readout with its clock. | THEOREM |
+| `countRecord_step_merged` | The count record merges nothing at a written tick and one bit at a blank one. | THEOREM |
+| `recordCost`, `countRecord_cost` | On a record: merged bits plus `c` clock registrations per step without a tick. The count record (`a` written, `b` merged) costs `b + c a`. | Definition, THEOREM |
+| `countRecord_cost_flat`, `countRecord_cost_lt_iff` | At `c = 1` (one slot per write, `ClockedLayout.work_le`) the cost is `a + b` for every split: flat in `θ`. For `c < 1` writing more is strictly cheaper (minimiser `θ = 1`); for `c > 1` strictly dearer (minimiser `θ = 0`). | THEOREM |
+
+**The tension, as a theorem with explicit quantities.** Per readout of `N` histories: the merge-free record pays no merge heat and one clock registration; the `R(n)` record pays no clock and `log₂ (n³/R(n)) = (3/4 + o(1)) log₂ n` bits. For large `n` the merge-free record with its clock is the cheaper of the two (`rankReadout_cost_gt_separated`). Neither is the cheapest: merging exactly one pair costs `log₂ (N/(N − 1)) < 1` (`pairMerge_cost`). In the count accounting at the library's clock the cost is the same, one registration per arriving tick, for every `θ` (`countRecord_cost_flat`).
+
+COMPARISON (existing, a different accounting). Per job, with each class merged once (`MergingRegistrar`), the merging floor `N^w ln N^{3−w}` is below the separated record's write floor `N³ ln 2` at every `w` (`MergingRecord.mergeHeatAt_lt_separated`). The horizon record absorbs one label per step (`CorrRecordHistory`), which is the per-readout accounting above, not the per-job one.
+
+**Verdict, form R.** Per readout: (v), something not among the inhabited cases, the readout that merges one pair; it is not the merge-free record and not the `R(n)` record, and the `R(n)` record eventually costs more than the merge-free record with its clock. In the count accounting: (iv), flat in `θ` at `c = 1`; the answer flips with `c`. So form R does not select the horizon's record either; what it selects depends on the write map (D⁷'s open choice) and on the price of a clock slot.
+
+### (d) The hypotheses of the capstones after D⁹
+
+For `einstein_of_horizonSaturated_mergeFree` and `einstein_iff_deficit_merging`.
+
+| Hypothesis | Status |
+| --- | --- |
+| `d ≥ 3` | Given |
+| `SpacetimeHorizonField` | NAMED; inhabited on a lattice (D⁶) |
+| `LostRegistrars.flux_is_lost_heat` | NAMED; reduced to `FluxIsBoostEnergy`, `EnergyIsTickCost` (D″); inhabited |
+| Reversible emitters | NAMED (a property of the emitters' ledgers); inhabited |
+| `CrossSection.density`, `area_change`, one `σ` | NAMED; `σ` an input |
+| `capacity_start`, `capacity_stop`, `entropy_le` for a real capacity | NAMED |
+| `labels_are_lost` | THEOREM on one pencil for whole ticks (D⁷); NAMED on the cone |
+| `SaturatedStart` | NAMED (a field of `Member`) |
+| `HorizonMergeFree` | SELECTED by form H, given a merge-free member in the family (`least_mergeFree`); not selected by form R |
+| `MergingLaw θ` | THEOREM on one pencil from the write map (D⁷); under form H `θ = 1` wherever bits cross |
+| Write map | Under form H injective on the support; under form R per readout the one-pair merge; otherwise a NAMED CHOICE |
+| `SaturatedStop` (end of `HorizonSaturated`) | Not selected; under form H equivalent to the balance, so to `ℓ = 1` |
+| `ℓ` | Not selected; `ℓ ≤ 1` under form H; `ℓ = 1` NAMED (`GainsCrossers` with `b = 1`) |
+| Bath at `T_U` | Not selected; irrelevant under form H (zero forced heat at every bath) |
+| A merge-free member exists in the family | NAMED (hypothesis of `least_mergeFree`); THEOREM in the witness (`witness_least`) |
+
+### NOT SHOWN (D⁹)
+
+* That premise 13 fixes the accounting: per readout or per job, the unit of an entry (D⁷'s write map), the price `c` of a clock slot.
+* That ordering the writes of a merge-free horizon record needs a clock. `separated_record_needs_clock` shows the record's own count never advances; on the horizon the arrivals are ordered by the pencil's label, which is not a time. Whether a record with a blank symbol can keep them in order by an injective update until it is full, with no count of its own, is not proved here. Form H charges nothing for that order; form R charges one slot per write.
+* `ℓ` from the premises. Form H leaves `(0, 1]`.
+* A merge-free member on every null pencil built from whole ticks: excluded by `tick_records_vanish`; the witness uses labels of real entropy.
+* The job-level minimiser of form R (each class merged once).
+
+### Referee objections (D⁹)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **Form H ignores the clock** (referee). Correct; form R counts it, and the two disagree. *My view:* form H is the premise's "only what is registered is paid for" taken literally, since a merge-free record registers nothing (by `tick_iff_collapse`; a reading here, as `HorizonRecord` is not connected to `cutCount`); form R adds the claim that its order must be registered, which the premise does not state.
+2. **The selection is conditional on a merge-free member** (referee). Correct and named. Without one in the family, `LeastForcedHeat` can select a record with `θ < 1`.
+3. **The clock slot costs one registration** (referee). From `ClockedLayout.work_le` (one slot per write) and `clocked_heat_ge` (one registration per slot). In the count accounting `c` is kept as a parameter, and the answer changes at `c = 1`.
+4. **Per readout is the wrong unit for the whole** (referee). The horizon record absorbs one label per step, so per readout is its accounting. Per job the comparison is `mergeHeatAt_lt_separated`, and the merging record wins it.
+5. **ℓ < 1 leaves empty registrars on the cross-section** (referee). Correct: such a record is not saturated at the end. The premise as written does not charge for capacity that is not filled; a premise that did would select `ℓ = 1` under form H (candidate wording in the report).
 ## D¹⁰. The area change from the metric's own light rays
 
 Lean: `Geometry/ChartFocusing.lean`, `Geometry/ConformalCongruence.lean`, `RegistrationHeat/WitnessCongruence.lean`.
@@ -1116,7 +1286,7 @@ The construction. Gradients of null functions of `η` are null rays of `g`, with
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 

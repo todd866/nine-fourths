@@ -250,6 +250,7 @@ import Unification.RegistrationHeat.AreaCut
 import Unification.RegistrationHeat.Balance
 import Unification.RegistrationHeat.Saturation
 import Unification.RegistrationHeat.QuantumClausius
+import Unification.RegistrationHeat.QuantumStretch
 import Unification.RegistrationHeat.RankRecord
 import Unification.RegistrationHeat.Witness
 import Unification.RegistrationHeat.MergingHorizon
@@ -261,6 +262,7 @@ import Unification.RegistrationHeat.WitnessContinuum
 import Unification.RegistrationHeat.WitnessMetric
 import Unification.RegistrationHeat.WitnessCongruence
 import Unification.RegistrationHeat.EmitterRecord
+import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

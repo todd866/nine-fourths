@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the quantum bound over a later stretch and for a correlated starting memory (end of step 5 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the application of the least-cost premise to the horizon's record (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2061,9 +2061,9 @@ proof library does not contain: strong subadditivity of quantum entropy
 1973)</span>, used in the form that the entropy an instrument produces
 is convex in the state. It is carried as a named assumption. Without it,
 the stretch bound is proved with an explicit non-negative correction.
-<strong>[Proved, in review]</strong> Not shown: strong subadditivity
-itself inside the library, and a memory entangled with the system at the
-start. <strong>[Open]</strong></p></li>
+<strong>[Proved, merged]</strong> Not shown: strong subadditivity itself
+inside the library, and a memory entangled with the system at the start.
+<strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2172,10 +2172,24 @@ no whole number does. There is a model with such clocks, and a model on
 an extended region, a lattice with one time label and one space label,
 on which the energy and the curvature are not constant and conservation
 is not trivial; and one model with both. <strong>[Proved,
-merged]</strong> What remains: the region is a lattice with difference
-operators, not a continuum, and the present definitions do not admit the
-ordinary derivative; the curvature is chosen to satisfy the field
-equation and is not computed from a metric; and no premise of this paper
+merged]</strong> The lattice is not needed either. The step from the
+balance to the field equation, and every theorem of steps 9 and 10, hold
+on an open connected region of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+with ordinary derivatives of smooth fields. There is a model there with
+energy and curvature that are not constant. And there is a model in
+which the curvature is computed from a metric: for the metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><msup><mi>x</mi><mn>0</mn></msup></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2x^{0}}\eta</annotation></semantics></math>
+the curvature is its Ricci tensor, the identity that makes conservation
+consistent follows from the metric, a perfect fluid solves the field
+equation exactly at every point, and every assumption of steps 8 to 10
+holds with matter crossing in every null direction. <strong>[Proved,
+merged]</strong> What remains: in these models the area change in each
+null direction is still defined from the curvature and not derived from
+the metric’s own light rays; the matter is read off from the curvature;
+the quantities at each point (the density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+the windows, the capacities) are chosen; and no premise of this paper
 says what a non-whole number of crossings counts.
 <strong>[Open]</strong></p></li>
 <li><p><strong>The nine-fourths record at the horizon.</strong> Step 10
@@ -2240,10 +2254,28 @@ sit in every null direction at once: the heat law then forces nothing to
 cross. <strong>[Proved, merged]</strong> The choice between the two
 cases of fullness comes down to one number, the lost ticks per registrar
 that the horizon gains. Einstein’s equation with the coupling unchanged
-is the case in which that number is one. Not shown: that a horizon’s
-record follows the merging law in every null direction, which is the
-assumed step; which way of writing holds; the value of that number; and
-where the record’s bath is. <strong>[Open]</strong></p></li>
+is the case in which that number is one. The premise that nothing is
+paid that does not have to be has been applied to this choice, in two
+readings, because the premise does not say which is meant. Read as least
+forced heat, it selects a horizon record that merges nothing: every
+record that stores less than everything it receives, the nine-fourths
+record included, exports more heat wherever anything crosses, and the
+two cases of fullness become one. It does not fix the number of lost
+ticks per registrar, so the field equation with the coupling unchanged
+is still not derived. Read as fewest registrations with the clock’s own
+registrations counted, the outcome depends on what the clock is charged
+for each step, which the premise does not state; at one registration per
+step, in the accounting where each history is one tick, the count is the
+same for every stored fraction. <strong>[Proved, in review]</strong>
+This leaves a tension that is not resolved here. Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> takes the unclocked record with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
+cells as the cheap one, and at a horizon the reading by forced heat
+prefers the record that merges nothing. Which reading of the premise
+applies at a horizon, and whether a record that merges nothing can be
+kept there without a clock, are open. <strong>[Open]</strong> Not shown:
+that a horizon’s record follows the merging law in every null direction,
+which is the assumed step; which way of writing holds; the value of that
+number; and where the record’s bath is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2262,9 +2294,9 @@ account adds is that both sides of the equation are counts of the same
 kind of event, that the heat law which prices them is the one proved for
 a finite cut in step 5, and that a failure of the balance has a definite
 price in heat. Second, the limits of the consistency models in step 11:
-a lattice and not a continuum, a curvature not computed from a metric,
-and a real-valued number of crossings with no stated meaning as a count.
-Third, the density
+the area change is defined from the curvature and not derived from light
+rays, the quantities at each point are chosen, and a real-valued number
+of crossings has no stated meaning as a count. Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
@@ -2274,8 +2306,9 @@ could be derived, so Newton’s constant is an input. Fourth, the quantum
 cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>Whether the merging law of step 12 follows from the matter that
-crosses, and which case of fullness holds.</p>
+<p>Whether the premise that the universe pays for no clock selects among
+the horizon records of step 12; and a proof inside the library of the
+quantum theorem assumed at the end of step 5.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -2994,6 +3027,17 @@ subadditivity. The term cannot be dropped when the joint law of memory
 and label is free.</td>
 </tr>
 <tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.QuantumStretch</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.KrausGainConvex</code>,
+<code>Unification.RegistrationCore.QuantumHistory.entropy_stretch_le</code>,
+<code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch</code></td>
+<td style="text-align: left;">Given convexity of the entropy an
+instrument produces (a form of quantum strong subadditivity, carried as
+a named assumption), the entropy produced over any stretch of a quantum
+history is at most the information of that stretch’s labels given the
+earlier ones, and the heat bound holds over the stretch.</td>
+</tr>
+<tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.Witness</code></td>
 <td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited</code>,
 <code>Unification.RegistrationCore.HorizonPencil.covariant_whole_crossings_vanish</code></td>
@@ -3021,6 +3065,29 @@ normalisation.</td>
 non-constant energy and curvature and covariant clocks satisfies every
 assumption of the horizon theorems. The present definitions do not admit
 the ordinary derivative on a continuum region.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.FieldCapstone</code></td>
+<td style="text-align: left;"><code>Unification.Jacobson.field_jacobson_einstein_equation</code>,
+<code>Unification.RegistrationCore.HorizonPencil.field_einstein_of_horizonSaturated_mergeFree</code></td>
+<td style="text-align: left;">The step from the balance to the field
+equation, and the horizon theorems, on a region whose derivative
+operators act on admissible fields; smooth fields on an open connected
+region of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+are an instance.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessMetric</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_continuum</code>,
+<code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_metric</code></td>
+<td style="text-align: left;">Models on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+satisfying every assumption of the horizon theorems: one with
+non-constant smooth energy and curvature, and one whose curvature is the
+Ricci tensor of the metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><msup><mi>x</mi><mn>0</mn></msup></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2x^{0}}\eta</annotation></semantics></math>
+with a perfect fluid solving the field equation at every point.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
