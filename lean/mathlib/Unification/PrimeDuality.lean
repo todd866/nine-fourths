@@ -3,7 +3,7 @@ import Unification.PrimeOrbitStates
 
 namespace Unification.PrimeDuality
 
-open TimeInfiniteD MeasureTheory Filter Set
+open TimeInfiniteD TimeLineHull MeasureTheory Filter Set
 open scoped BigOperators Topology
 
 noncomputable section
@@ -329,6 +329,209 @@ theorem ratChar_factors_iff {q : ℚ} (hq : q ≠ 0) (s : Finset Nat.Primes) :
   rw [ratChar, primeChar_factors_iff]
   exact ⟨fun h p hp => h ((mem_support_ratExponent hq p).mpr hp),
     fun h p hp => h p ((mem_support_ratExponent hq p).mp hp)⟩
+
+/-! ## Orthogonality: the integers are an orthonormal family of observables -/
+
+theorem primeChar_neg (k : Nat.Primes →₀ ℤ) (x : PrimeTorus) :
+    primeChar (-k) x = (primeChar k x)⁻¹ := by
+  have h := congrFun (primeChar_add (-k) k) x
+  rw [neg_add_cancel, primeChar_zero] at h
+  exact (eq_inv_of_mul_eq_one_left h.symm)
+
+/-- `χ_k · conj χ_l = χ_{k-l}` pointwise. -/
+theorem primeChar_mul_conj (k l : Nat.Primes →₀ ℤ) (x : PrimeTorus) :
+    (primeChar k x : ℂ) * starRingEnd ℂ (primeChar l x) = primeChar (k - l) x := by
+  rw [← Circle.coe_inv_eq_conj, ← primeChar_neg, ← Circle.coe_mul, sub_eq_add_neg,
+    primeChar_add, Pi.mul_apply]
+
+/-- **THEOREM** (item 4, orthogonality along the flow). The long-label mean of
+`χ_k · conj χ_l` along the history of the whole is `1` if `k = l` and `0` otherwise. -/
+theorem flow_orthogonal (k l : Nat.Primes →₀ ℤ) :
+    Tendsto (fun T => timeAvg (fun t => (primeChar k (primeFlow t) : ℂ) *
+        starRingEnd ℂ (primeChar l (primeFlow t))) T) atTop
+      (𝓝 (if k = l then 1 else 0)) := by
+  have h := tendsto_timeAvg_exp (frequency (k - l))
+  have hif : (frequency (k - l) = 0) ↔ k = l := by
+    rw [← sub_eq_zero (a := k)]
+    exact ⟨fun h0 => frequency_injective (h0.trans (by simp [frequency_eq_sum])),
+      fun h0 => by rw [h0]; simp [frequency_eq_sum]⟩
+  simp only [hif] at h
+  refine h.congr fun T => ?_
+  congr 1
+  funext t
+  rw [primeChar_mul_conj, primeChar_flow, mul_comm (t : ℂ)]
+
+/-- **THEOREM** (item 4 for rationals). For positive rationals `m, n` the mean of
+`m^{it} · conj n^{it}` along the flow is `1` if `m = n` and `0` otherwise. -/
+theorem flow_orthogonal_rat {m n : ℚ} (hm : 0 < m) (hn : 0 < n) :
+    Tendsto (fun T => timeAvg (fun t => (ratChar m (primeFlow t) : ℂ) *
+        starRingEnd ℂ (ratChar n (primeFlow t))) T) atTop
+      (𝓝 (if m = n then 1 else 0)) := by
+  have h := flow_orthogonal (ratExponent m) (ratExponent n)
+  have hiff : ratExponent m = ratExponent n ↔ m = n :=
+    ⟨fun h => by rw [← ofExponent_ratExponent hm, ← ofExponent_ratExponent hn, h],
+      fun h => h ▸ rfl⟩
+  simpa only [hiff, ratChar] using h
+
+/-- The character as a continuous complex observable. -/
+def primeCharC (k : Nat.Primes →₀ ℤ) : C(PrimeTorus, ℂ) :=
+  ⟨fun x => (primeChar k x : ℂ), continuous_subtype_val.comp (continuous_primeChar k)⟩
+
+theorem integrable_cont (f : C(PrimeTorus, ℂ)) : Integrable f primeHaar :=
+  ⟨f.continuous.aestronglyMeasurable,
+    HasFiniteIntegral.of_bounded (C := ‖f‖) (ae_of_all _ f.norm_coe_le_norm)⟩
+
+/-- **THEOREM** (item 4, Haar form). `∫ χ_k · conj χ_l d(Haar) = δ_{kl}`. Obtained from the
+orbit mean `flow_orthogonal` and unique ergodicity of the flow (`primeFlow_uniform_haar`): the
+two limits of the same orbit average agree. -/
+theorem haar_orthonormal (k l : Nat.Primes →₀ ℤ) :
+    ∫ x, (primeChar k x : ℂ) * starRingEnd ℂ (primeChar l x) ∂primeHaar =
+      if k = l then 1 else 0 := by
+  have hu := (primeFlow_uniform_haar (primeCharC (k - l))).tendsto_at 0
+  have ho := flow_orthogonal k l
+  simp only [primeCharC, ContinuousMap.coe_mk, zero_add] at hu
+  simp only [primeChar_mul_conj] at ho ⊢
+  exact tendsto_nhds_unique hu ho
+
+/-! ## Surjectivity: every continuous character is a `primeChar` -/
+
+theorem primeCharC_add (k l : Nat.Primes →₀ ℤ) :
+    primeCharC (k + l) = primeCharC k * primeCharC l := by
+  ext x; simp [primeCharC, primeChar_add]
+
+private theorem span_primeChars :
+    (Submodule.span ℂ (range primeCharC)).topologicalClosure = ⊤ := by
+  classical
+  let A : StarSubalgebra ℂ C(PrimeTorus, ℂ) := {
+    toSubalgebra := Algebra.adjoin ℂ (range primeCharC)
+    star_mem' := by
+      change Algebra.adjoin ℂ (range primeCharC) ≤ star (Algebra.adjoin ℂ (range primeCharC))
+      apply Algebra.adjoin_le
+      rintro _ ⟨k, rfl⟩
+      refine Algebra.subset_adjoin ⟨-k, ?_⟩
+      ext x
+      simp only [primeCharC, ContinuousMap.coe_mk, ContinuousMap.star_apply, primeChar_neg,
+        Circle.coe_inv_eq_conj]
+      rfl }
+  have hspan : A.toSubalgebra.toSubmodule = Submodule.span ℂ (range primeCharC) := by
+    apply Algebra.adjoin_eq_span_of_subset
+    refine .trans (fun x => Submonoid.closure_induction (fun _ => id) ⟨0, ?_⟩ ?_)
+      Submodule.subset_span
+    · ext x
+      simp [primeCharC, primeChar_zero]
+    · rintro _ _ _ _ ⟨k, rfl⟩ ⟨l, rfl⟩
+      exact ⟨k + l, primeCharC_add k l⟩
+  rw [← hspan]
+  apply congr_arg (fun B : StarSubalgebra ℂ C(PrimeTorus, ℂ) => B.toSubalgebra.toSubmodule)
+    (ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints A ?_)
+  intro x y hxy
+  obtain ⟨p, hp⟩ := Function.ne_iff.mp hxy
+  let k := Finsupp.single p (1 : ℤ)
+  refine ⟨_, ⟨primeCharC k, Algebra.subset_adjoin ⟨k, rfl⟩, rfl⟩, ?_⟩
+  intro he
+  apply hp
+  apply AddCircle.injective_toCircle Real.two_pi_pos.ne'
+  apply Circle.coe_inj.mp
+  simpa [k, primeCharC, primeChar, combinationPhase, Finsupp.sum_single_index] using he
+
+/-- A continuous character of the whole. -/
+def IsCharacter (χ : PrimeTorus → Circle) : Prop :=
+  Continuous χ ∧ ∀ x y, χ (x + y) = χ x * χ y
+
+theorem isCharacter_primeChar (k : Nat.Primes →₀ ℤ) : IsCharacter (primeChar k) :=
+  ⟨continuous_primeChar k, primeChar_translate k⟩
+
+/-- A nontrivial continuous character has Haar mean zero. -/
+private theorem integral_nontrivial {ψ : PrimeTorus → Circle} (hψ : IsCharacter ψ)
+    (hne : ψ ≠ 1) : ∫ x, (ψ x : ℂ) ∂primeHaar = 0 := by
+  obtain ⟨a, ha⟩ := Function.ne_iff.mp hne
+  have h := integral_add_left_eq_self (μ := primeHaar) (fun x => (ψ x : ℂ)) a
+  simp only [hψ.2, Circle.coe_mul, integral_const_mul] at h
+  have ha' : (ψ a : ℂ) - 1 ≠ 0 := fun h0 => ha (Circle.coe_inj.mp (by simpa [sub_eq_zero] using h0))
+  have : ((ψ a : ℂ) - 1) * ∫ x, (ψ x : ℂ) ∂primeHaar = 0 := by rw [sub_mul, h, one_mul, sub_self]
+  exact (mul_eq_zero.mp this).resolve_left ha'
+
+/-- **THEOREM** (surjectivity: the duality is complete). Every continuous character of the whole
+is `primeChar k` for exactly one integer exponent vector `k`. Proof: if `χ` were none of them,
+`χ · conj χ_k` would be a nontrivial character for every `k`, so `χ` would be Haar-orthogonal to
+every `χ_k` and hence, by Stone–Weierstrass, to every continuous function, including `χ`. -/
+theorem isCharacter_iff (χ : PrimeTorus → Circle) :
+    IsCharacter χ ↔ ∃! k, χ = primeChar k := by
+  refine ⟨fun hχ => ?_, fun ⟨k, hk, _⟩ => hk ▸ isCharacter_primeChar k⟩
+  refine existsUnique_of_exists_of_unique ?_ fun k l hk hl => primeChar_injective (hk ▸ hl)
+  by_contra hnone
+  push Not at hnone
+  let χC : C(PrimeTorus, ℂ) := ⟨fun x => (χ x : ℂ), continuous_subtype_val.comp hχ.1⟩
+  -- `χ` is orthogonal to every character
+  have horth : ∀ k, ∫ x, χC x * starRingEnd ℂ (primeCharC k x) ∂primeHaar = 0 := by
+    intro k
+    let ψ : PrimeTorus → Circle := fun x => χ x * (primeChar k x)⁻¹
+    have hψ : IsCharacter ψ := ⟨hχ.1.mul ((continuous_primeChar k).inv),
+      fun x y => by
+        simp only [ψ, hχ.2, primeChar_translate, mul_inv]; exact mul_mul_mul_comm _ _ _ _⟩
+    have hne : ψ ≠ 1 := by
+      intro h1
+      apply hnone k
+      funext x
+      have := congrFun h1 x
+      simp only [ψ, Pi.one_apply, mul_inv_eq_one] at this
+      exact this
+    have := integral_nontrivial hψ hne
+    simp only [ψ, χC, primeCharC, ContinuousMap.coe_mk, Circle.coe_mul,
+      Circle.coe_inv_eq_conj] at this ⊢
+    exact this
+  -- hence to every element of the span
+  have hspan : ∀ g ∈ Submodule.span ℂ (range primeCharC),
+      ∫ x, χC x * starRingEnd ℂ (g x) ∂primeHaar = 0 := by
+    intro g hg
+    induction hg using Submodule.span_induction with
+    | mem f hf => obtain ⟨k, rfl⟩ := hf; exact horth k
+    | zero => simp
+    | add f g _ _ hf hg =>
+      simp only [ContinuousMap.add_apply, map_add, mul_add]
+      rw [integral_add, hf, hg, add_zero]
+      · exact integrable_cont (χC * star f)
+      · exact integrable_cont (χC * star g)
+    | smul c f _ hf =>
+      simp only [ContinuousMap.smul_apply, smul_eq_mul, map_mul, mul_left_comm (χC _)]
+      rw [integral_const_mul, hf, mul_zero]
+  -- approximate `χ` itself
+  have hd : χC ∈ closure (Submodule.span ℂ (range primeCharC) : Set C(PrimeTorus, ℂ)) := by
+    rw [← Submodule.topologicalClosure_coe, span_primeChars]; trivial
+  obtain ⟨g, hg, hχg⟩ := Metric.mem_closure_iff.mp hd (1/2) (by norm_num)
+  have hone : ∫ x, χC x * starRingEnd ℂ (χC x) ∂primeHaar = 1 := by
+    have : ∀ x, χC x * starRingEnd ℂ (χC x) = 1 := fun x => by
+      simp [χC, ← Circle.coe_inv_eq_conj]
+    simp [this]
+  have hdiff : ‖∫ x, χC x * starRingEnd ℂ (χC x) ∂primeHaar -
+      ∫ x, χC x * starRingEnd ℂ (g x) ∂primeHaar‖ ≤ dist χC g := by
+    have hs := integral_sub (integrable_cont (χC * star χC)) (integrable_cont (χC * star g))
+    simp only [ContinuousMap.mul_apply, ContinuousMap.star_apply, Complex.star_def] at hs
+    rw [← hs]
+    have hb : ∀ x, ‖χC x * starRingEnd ℂ (χC x) - χC x * starRingEnd ℂ (g x)‖ ≤ dist χC g := by
+      intro x
+      rw [← mul_sub, norm_mul, ← map_sub, Complex.norm_conj]
+      have h1 : ‖χC x‖ = 1 := by simp [χC]
+      rw [h1, one_mul, ← dist_eq_norm]
+      exact ContinuousMap.dist_apply_le_dist x
+    simpa using norm_integral_le_of_norm_le_const (μ := primeHaar) (ae_of_all _ hb)
+  rw [hone, hspan g hg, sub_zero, norm_one] at hdiff
+  linarith
+
+/-- **THEOREM** (Pontryagin duality for the whole, rational form). The continuous characters of
+the torus of prime phases are exactly the `ratChar q`, `q` a positive rational, each once. -/
+theorem isCharacter_iff_rat (χ : PrimeTorus → Circle) :
+    IsCharacter χ ↔ ∃! q : {q : ℚ // 0 < q}, χ = ratChar q := by
+  rw [isCharacter_iff]
+  constructor
+  · rintro ⟨k, rfl, hk⟩
+    refine ⟨⟨ofExponent k, ofExponent_pos k⟩, by simp [ratChar, ratExponent_ofExponent], ?_⟩
+    rintro ⟨q, hq⟩ h
+    apply Subtype.ext
+    simp only
+    rw [← ofExponent_ratExponent hq, primeChar_injective h]
+  · rintro ⟨q, rfl, hq⟩
+    exact ⟨ratExponent q, rfl, fun k hk => (primeChar_injective hk).symm⟩
 
 end
 
