@@ -266,6 +266,7 @@ import Unification.RegistrationHeat.FieldCapstone
 import Unification.RegistrationHeat.WitnessContinuum
 import Unification.RegistrationHeat.WitnessMetric
 import Unification.RegistrationHeat.WitnessCongruence
+import Unification.RegistrationHeat.WitnessFrame
 import Unification.RegistrationHeat.EmitterRecord
 import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat.HorizonClock
