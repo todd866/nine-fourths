@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,090 files**, **36,124 theorems and lemmas**, **768,126 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,091 files**, **36,189 theorems and lemmas**, **769,586 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 865 files, 31,856 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 866 files, 31,921 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (865 files, 31,856 theorems/lemmas, 671,349 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (866 files, 31,921 theorems/lemmas, 672,808 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -871,6 +871,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThermalTime.lean`](../lean/mathlib/Unification/ThermalTime.lean) (40 theorems) — Thermal time and the Tolman–Ehrenfest law — Connes and Rovelli (1994) propose that the statistical state of a system fixes its time flow: the thermal time of a state is the modular flow of that state.
 - [`ThermalTraceRigidity.lean`](../lean/mathlib/Unification/ThermalTraceRigidity.lean) (11 theorems) — Integer trace weights and the charge lattice — The input is the real positive-type Gram kernel of signed charge multiplicities.
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
+- [`ThreeGap.lean`](../lean/mathlib/Unification/ThreeGap.lean) (65 theorems) — Three gaps — **THEOREM**. For a real step `α` and `N ≥ 1`, the points `k·α` on the circle, `k < N`, cut the circle into arcs of at most three lengths.
 - [`ThresholdFromLandauer.lean`](../lean/mathlib/Unification/ThresholdFromLandauer.lean) (11 theorems) — Energy budgets for shared threshold records — A legal finite run returns to its initial occupancy.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (10 theorems) — Threshold records — This model treats noise as variation discarded by a particular registration. A threshold is a restoring write.
 - [`TimeEquidistributed.lean`](../lean/mathlib/Unification/TimeEquidistributed.lean) (33 theorems) — Equidistribution on finite prime tori — For each cutoff `P`, the time average of every continuous observable of the prime phases converges to its integral under the product Haar law.
@@ -969,7 +970,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,161 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,162 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
