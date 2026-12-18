@@ -266,6 +266,7 @@ import Unification.RegistrationHeat.WitnessCongruence
 import Unification.RegistrationHeat.EmitterRecord
 import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat.HorizonClock
+import Unification.RegistrationHeat.ArrivalBalance
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
