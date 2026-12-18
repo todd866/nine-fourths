@@ -4,48 +4,37 @@ import Mathlib.Tactic
 import Unification.Rivals.Interface
 
 /-!
-# Rival 1: Hilbert-Space Fundamentalism (Mad-Dog Everettianism & Space from Hilbert Space)
+# Rival 1: Hilbert-Space Fundamentalism
 
-Formalises the core ontological commitments of Hilbert-space fundamentalism in its strongest
-published form:
+Models selected commitments using a unitary family, a supplied bipartite basis change
+and a logarithmic transform of abstract correlations.
 
-- **Sean M. Carroll and Ashmeet Singh (2019; arXiv:1801.08132, 2018 FQXi essay)**,
-  *"Mad-Dog Everettianism: Quantum Mechanics at Its Most Minimal"*, in A. Aguirre,
-  B. Foster, and Z. Merali (eds.), *What is Fundamental?*, pp. 95–104 (Springer).
-- **ChunJun Cao, Sean M. Carroll, and Spyridon Michalakis (2017)**,
-  *"Space from Hilbert Space: Recovering Geometry from Bulk Entanglement"*,
-  *Physical Review D* 95, 024031.
-- **Jordan S. Cotler, Geoffrey R. Penington, and Daniel H. Ranard (2019)**,
-  *"Locality from the Spectrum"*, *Communications in Mathematical Physics* 368, 1267–1328.
+`MadDogSystem` supplies a density matrix `ρ₀` and a Hermitian matrix `H` on `ℂ^ι`.
+`UnitaryEvolution` supplies unitary matrices `U t` independently of `H`, with `U 0 = 1`.
+Conjugating `ρ₀` by each `U t` defines `evolvedState`. Neither continuity nor a
+composition law is required. `SpectralLocalityHypothesis` supplies a unitary basis change for
+fixed factors of sizes `a` and `b`. No spectral selection criterion is imposed.
 
-## Core commitments (entered as structure fields, never global postulates)
-1. **Arena (`MadDogSystem`):** An abstract finite-dimensional complex Hilbert space `ℂ^ι`
-   with a state `ρ₀` and Hermitian Hamiltonian `H`, without any pre-given spatial manifold
-   or tensor-product factorisation.
-2. **Dynamics (`UnitaryEvolution`):** Globally reversible unitary evolution `ρ(t) = U(t) ρ₀ U(t)ᴴ`.
-3. **Factorisation choice (`SpectralLocalityHypothesis`):** A chosen unitary change of basis
-   `V` inducing a bipartite factorisation `ℂ^(a*b) ≃ ℂ^a ⊗ ℂ^b`.
-4. **Abstract correlation-distance ansatz (`CCMMetricModel`):** Given an abstract symmetric
-   positive function `MI : V → V → ℝ` bounded above by `I₀` with `MI x x = I₀`, defines
-   `d(x, y) = -L * log (MI(x, y) / I₀)`. Note: `MI` is an abstract correlation field on `V`,
-   not computed from a `MadDogSystem` density matrix's von Neumann mutual information.
+`CCMMetricModel` starts with a positive symmetric correlation function `MI` bounded by
+its diagonal value `I₀`. For `L > 0` it sets `d(x, y) = -L * log (MI(x, y) / I₀)`.
+There is no link to a density matrix. Constant `MI = I₀` gives zero for every pair,
+and the assumptions impose no triangle inequality.
 
 ## Summary of proved results
 - **Derived properties of `CCMMetricModel`:** `ccmDistance_nonneg`, `ccmDistance_symm`,
   `ccmDistance_self_eq_zero`, `ccmDistance_antiMono`, `ccmDistance_tendsto_atTop`.
-- **Bridge to Nine-Fourths:** `bridge_unitary_sector_matches_nine_fourths` (closed unitary
-  evolution on `MadDogSystem` preserves purity and von Neumann entropy identically, while
-  applying `pinchDensity blk` strictly increases von Neumann entropy iff off-block entries
-  are nonzero).
+- `bridge_unitary_sector_matches_nine_fourths` proves that each unitary conjugation
+  preserves purity and von Neumann entropy. Pinching strictly increases entropy
+  exactly when at least one off-block entry of the conjugated state is nonzero.
 - **Separating theorems:**
-  - `state_alone_does_not_fix_entanglement_or_space` (via
+  - `entanglement_depends_on_bipartite_basis` (via
     `EntanglementSharedStructure.entanglement_is_cut_relative`: for any pure unit vector
     `ψ : Fin (a * b) → ℂ` with `a, b ≥ 2`, there exist two `SpectralLocalityHypothesis a b`
     factorisations under one of which `ψ` is a product state (`S = 0`) and under the other
     maximally entangled (`S = log (min a b)`)).
   - `unitary_evolution_no_intrinsic_arrow` (for every `MadDogSystem` and `UnitaryEvolution`,
     global von Neumann entropy change `S(ρ(t₂)) - S(ρ(t₁)) = 0` for all `t₁, t₂`).
-  - `finite_hilbert_admits_all_dimensions` (`MadDogSystem (Fin (2 ^ d))` is inhabited for
+  - `madDogSystem_nonempty_two_pow` (`MadDogSystem (Fin (2 ^ d))` is inhabited for
     every `d : ℕ`).
 -/
 
@@ -59,21 +48,20 @@ open Unification.TripodRecord
 
 noncomputable section
 
-/-- Minimal Mad-Dog Everettian system (Carroll & Singh 2019): a finite-dimensional Hilbert
-space `ℂ^ι`, a Hermitian Hamiltonian `H`, and a normalized density state `ρ₀`, with no
-pre-given spatial coordinates or tensor-product factorisation. -/
+/-- A Hermitian matrix and density state on a finite-dimensional complex space,
+with no prescribed spatial coordinates or tensor factorisation. -/
 structure MadDogSystem (ι : Type*) [Fintype ι] [DecidableEq ι] where
-  /-- Hermitian Hamiltonian generator on `ℂ^ι`. -/
+  /-- Hamiltonian on `ℂ^ι`. -/
   H : Matrix ι ι ℂ
   /-- Hermiticity of the Hamiltonian (`Hᴴ = H`). -/
   isHermitian : H.IsHermitian
   /-- Global quantum state on `ℂ^ι`. -/
   ρ₀ : DensityMatrix ι
 
-/-- One-parameter family of global unitary operators representing closed Schrödinger evolution
-`U(t) = exp(-i H t)`. -/
+/-- An abstract family of unitary matrices indexed by `ℝ`, equal to the identity at zero.
+The matrices need not depend on `H`, vary continuously or obey a composition law. -/
 structure UnitaryEvolution (ι : Type*) [Fintype ι] [DecidableEq ι] where
-  /-- Unitary propagator at parameter `t : ℝ`. -/
+  /-- Matrix at parameter `t : ℝ`. -/
   U : ℝ → Matrix ι ι ℂ
   /-- Unitarity `U(t)ᴴ U(t) = I` for every `t`. -/
   isUnitary : ∀ t : ℝ, (U t)ᴴ * U t = 1
@@ -85,48 +73,44 @@ def evolvedState {ι : Type*} [Fintype ι] [DecidableEq ι]
     (sys : MadDogSystem ι) (ev : UnitaryEvolution ι) (t : ℝ) : DensityMatrix ι :=
   unitaryConjDensity (ev.isUnitary t) sys.ρ₀
 
-/-- Explicit hypothesis capturing Cotler–Penington–Ranard (2019) spectral locality:
-the energy spectrum of `H` selects a distinguished bipartite (or multipartite) unitary
-factorisation `V` of `ℂ^(a*b) ≃ ℂ^a ⊗ ℂ^b`. Kept as a hypothesis rather than a global
-postulate. -/
+/-- A supplied unitary change of basis for bipartite coefficients of shape `a × b`.
+The data include neither a Hamiltonian nor a rule for selecting a basis from its spectrum. -/
 structure SpectralLocalityHypothesis (a b : ℕ) where
-  /-- Chosen unitary change of basis inducing the local tensor-product structure. -/
+  /-- Basis change on the space of dimension `a * b`. -/
   V : Matrix (Fin (a * b)) (Fin (a * b)) ℂ
-  /-- Unitarity of the selected factorisation map. -/
+  /-- Unitarity of the basis change. -/
   isUnitary : IsUnitary V
 
-/-- Abstract Cao–Carroll–Michalakis (2017) logarithmic correlation-distance ansatz on a set of
-regions `V`: `d(x, y) = -L * log (MI(x, y) / I₀)`.
-Note: `MI` is an abstract symmetric positive function bounded by `I₀`, not derived from the
-von Neumann mutual information of a `MadDogSystem` state. -/
+/-- Data for a logarithmic transform of abstract correlations on `V`.
+The correlation values need not arise from quantum mutual information, and the
+transform need not separate distinct points or satisfy the triangle inequality. -/
 structure CCMMetricModel (V : Type*) where
-  /-- Characteristic length scale `L > 0`. -/
+  /-- Scale factor `L > 0`. -/
   L : ℝ
-  /-- Positivity of the length scale. -/
+  /-- Positivity of the scale factor. -/
   hL : 0 < L
-  /-- Reference maximal mutual information `I₀ > 0`. -/
+  /-- Upper bound `I₀ > 0` for the correlations. -/
   I₀ : ℝ
-  /-- Positivity of the reference mutual information. -/
+  /-- Positivity of the upper bound. -/
   hI₀ : 0 < I₀
-  /-- Pairwise quantum mutual information `I(x : y)` between tensor factors. -/
+  /-- Abstract pairwise correlation on `V`. -/
   MI : V → V → ℝ
-  /-- Symmetry of mutual information. -/
+  /-- Symmetry of the correlation. -/
   mi_symm : ∀ x y, MI x y = MI y x
-  /-- Positivity of mutual information between connected regions. -/
+  /-- Strict positivity for every pair. -/
   mi_pos : ∀ x y, 0 < MI x y
-  /-- Mutual information is bounded above by the reference ceiling `I₀`. -/
+  /-- Every correlation is at most `I₀`. -/
   mi_le_max : ∀ x y, MI x y ≤ I₀
-  /-- Self-correlation attains the maximal ceiling `I₀`. -/
+  /-- Self-correlation attains `I₀`. -/
   mi_self : ∀ x, MI x x = I₀
 
-/-- Entanglement distance `d(x, y) = -L * log (MI(x, y) / I₀)` (Cao–Carroll–Michalakis 2017). -/
+/-- Logarithmic correlation transform `d(x, y) = -L * log (MI(x, y) / I₀)`. -/
 def CCMMetricModel.dist {V : Type*} (m : CCMMetricModel V) (x y : V) : ℝ :=
   -m.L * Real.log (m.MI x y / m.I₀)
 
-/-! ## Section 1: What Hilbert-Space Fundamentalism Derives (Steelman) -/
+/-! ## Section 1: Properties of the logarithmic transform -/
 
-/-- **CCM metric nonnegativity:** whenever `0 < MI(x, y) ≤ I₀`, the entanglement distance
-`d(x, y) = -L log(MI(x, y) / I₀)` is nonnegative. -/
+/-- The bounds `0 < MI(x, y) ≤ I₀` make the transform nonnegative. -/
 theorem ccmDistance_nonneg {V : Type*} (m : CCMMetricModel V) (x y : V) :
     0 ≤ m.dist x y := by
   unfold CCMMetricModel.dist
@@ -135,7 +119,7 @@ theorem ccmDistance_nonneg {V : Type*} (m : CCMMetricModel V) (x y : V) :
   have hlog_nonpos : Real.log (m.MI x y / m.I₀) ≤ 0 := Real.log_nonpos hdiv_pos.le hdiv_le
   nlinarith [m.hL]
 
-/-- **CCM metric symmetry:** `d(x, y) = d(y, x)`. -/
+/-- Symmetric correlations give `d(x, y) = d(y, x)`. -/
 theorem ccmDistance_symm {V : Type*} (m : CCMMetricModel V) (x y : V) :
     m.dist x y = m.dist y x := by
   unfold CCMMetricModel.dist
@@ -147,8 +131,7 @@ theorem ccmDistance_self_eq_zero {V : Type*} (m : CCMMetricModel V) (x : V) :
   unfold CCMMetricModel.dist
   rw [m.mi_self x, div_self m.hI₀.ne', Real.log_one, mul_zero]
 
-/-- **CCM entanglement-distance anti-monotonicity:** strictly greater mutual information
-between two regions strictly decreases their emergent spatial separation. -/
+/-- The pair with strictly higher correlation has strictly smaller `dist`. -/
 theorem ccmDistance_antiMono {V : Type*} (m : CCMMetricModel V) {x₁ y₁ x₂ y₂ : V}
     (hlt : m.MI x₁ y₁ < m.MI x₂ y₂) :
     m.dist x₂ y₂ < m.dist x₁ y₁ := by
@@ -159,8 +142,7 @@ theorem ccmDistance_antiMono {V : Type*} (m : CCMMetricModel V) {x₁ y₁ x₂ 
     Real.log_lt_log hdiv1 hdiv_lt
   nlinarith [m.hL]
 
-/-- **CCM disentangling limit:** as mutual information `I → 0⁺`, the emergent distance
-`-L * log (I / I₀)` diverges to `+∞`. -/
+/-- For positive `L` and `I₀`, the scalar transform diverges to `+∞` as `I → 0⁺`. -/
 theorem ccmDistance_tendsto_atTop {L I₀ : ℝ} (hL : 0 < L) (hI₀ : 0 < I₀) :
     Tendsto (fun I : ℝ => -L * Real.log (I / I₀)) (nhdsWithin 0 (Set.Ioi 0)) atTop := by
   have hdiv : Tendsto (fun I : ℝ => I / I₀) (nhdsWithin 0 (Set.Ioi 0)) (nhdsWithin 0 (Set.Ioi 0)) := by
@@ -185,12 +167,8 @@ theorem ccmDistance_tendsto_atTop {L I₀ : ℝ} (hL : 0 < L) (hI₀ : 0 < I₀)
 
 /-! ## Section 2: Bridge to Nine-Fourths -/
 
-/-- **Bridge (`bridge_unitary_sector_matches_nine_fourths`):**
-Closed Mad-Dog unitary evolution preserves both purity and von Neumann entropy identically
-for all `t`, matching the uncut reversible-whole sector of Nine-Fourths
-(`MeasurementAsErasure.purity_unitaryConj`, `vonNeumann_unitaryConj`). Moreover,
-introducing a block-diagonalisation cut `pinch blk` immediately produces strict von Neumann
-entropy increase if and only if off-block coherences are nonzero. -/
+/-- Conjugation by `ev.U t` preserves purity and von Neumann entropy. Pinching the
+result strictly increases entropy exactly when some off-block entry is nonzero. -/
 theorem bridge_unitary_sector_matches_nine_fourths {ι β : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype β] [DecidableEq β] (sys : MadDogSystem ι) (ev : UnitaryEvolution ι)
     (blk : ι → β) (t : ℝ) :
@@ -206,12 +184,10 @@ theorem bridge_unitary_sector_matches_nine_fourths {ι β : Type*} [Fintype ι] 
 
 /-! ## Section 3: Separating Theorems -/
 
-/-- **Separating Theorem 1 (TPS non-uniqueness without a factorisation-selection criterion):**
-Fix any pure unit vector `ψ : Fin (a * b) → ℂ` with `a, b ≥ 2`. There exist BOTH a
-`SpectralLocalityHypothesis a b` factorisation `h_prod` under which `ψ` is a product state
-(`S = 0`, `sharedDim = 1`) AND a `SpectralLocalityHypothesis a b` factorisation `h_max` under
-which `ψ` is maximally entangled (`S = log (min a b)`, `sharedDim = min a b`). -/
-theorem state_alone_does_not_fix_entanglement_or_space {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b)
+/-- For a unit vector in dimension `a * b` with `a, b ≥ 2`, one unitary basis change
+gives a product state with shared dimension one and entropy zero. Another gives
+shared dimension `min a b` and reduced entropy `log (min a b)`. -/
+theorem entanglement_depends_on_bipartite_basis {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b)
     (ψ : Fin (a * b) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
     (∃ h_prod : SpectralLocalityHypothesis a b,
       IsProductState (bipartiteCoeff a b h_prod.V ψ) ∧
@@ -230,9 +206,10 @@ theorem state_alone_does_not_fix_entanglement_or_space {a b : ℕ} (ha : 2 ≤ a
     ⟨⟨Vp, hVp, h1, h2, h3⟩, ⟨Vm, hVm, g1, g2, g3⟩⟩
   exact ⟨⟨⟨Vp, hVp⟩, h1, h2, h3⟩, ⟨⟨Vm, hVm⟩, g1, g2, g3⟩⟩
 
-/-- **Separating Theorem 2 (No intrinsic global entropy arrow from unitary dynamics alone):**
-For every `MadDogSystem` and every `UnitaryEvolution`, the global von Neumann entropy
-difference `S(ρ(t₂)) - S(ρ(t₁))` is identically `0` for all `t₁, t₂ : ℝ`. -/
+@[deprecated entanglement_depends_on_bipartite_basis (since := "2026-12-12")]
+alias state_alone_does_not_fix_entanglement_or_space := entanglement_depends_on_bipartite_basis
+
+/-- The global von Neumann entropy difference between any two parameters is zero. -/
 theorem unitary_evolution_no_intrinsic_arrow {ι : Type*} [Fintype ι] [DecidableEq ι]
     (sys : MadDogSystem ι) (ev : UnitaryEvolution ι) (t₁ t₂ : ℝ) :
     vonNeumannEntropy (evolvedState sys ev t₂) -
@@ -243,9 +220,8 @@ theorem unitary_evolution_no_intrinsic_arrow {ι : Type*} [Fintype ι] [Decidabl
     vonNeumannEntropy (unitaryConjDensity (ev.isUnitary t₁) sys.ρ₀) = 0
   linarith
 
-/-- **Separating Theorem 3 (Hilbert-space postulates allow arbitrary qubit count `d`):**
-For every natural number `d`, there exists a valid `MadDogSystem (Fin (2 ^ d))`. -/
-theorem finite_hilbert_admits_all_dimensions (d : ℕ) :
+/-- For every natural number `d`, there is a system of dimension `2 ^ d`. -/
+theorem madDogSystem_nonempty_two_pow (d : ℕ) :
     Nonempty (MadDogSystem (Fin (2 ^ d))) := by
   have hpos : 0 < 2 ^ d := Nat.two_pow_pos d
   let i0 : Fin (2 ^ d) := ⟨0, hpos⟩
@@ -254,6 +230,9 @@ theorem finite_hilbert_admits_all_dimensions (d : ℕ) :
     isHermitian := Matrix.isHermitian_zero
     ρ₀ := basisState i0
   }⟩
+
+@[deprecated madDogSystem_nonempty_two_pow (since := "2026-12-12")]
+alias finite_hilbert_admits_all_dimensions := madDogSystem_nonempty_two_pow
 
 /-- Instantiated ontology profile for Hilbert-space fundamentalism. -/
 def profile : OntologyProfile where

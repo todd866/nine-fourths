@@ -683,9 +683,9 @@ at `ℓ > 0` and zero at radius zero. The coupling uses `G_N = 1/(4 ħ η)`. -/
 theorem ballMeasurer_stationarity_iff_ledger {d : ℕ} (hd : 2 ≤ d) (B : BallMeasurer d) :
     (B.ledgerBalances ↔
       B.einstein + (B.referenceCurvature +
-          8 * Real.pi * EntanglementEquilibrium.newtonG B.ħ B.η * B.X) •
+          8 * Real.pi * newtonG B.ħ B.η * B.X) •
           minkowskiMatrix d =
-        (8 * Real.pi * EntanglementEquilibrium.newtonG B.ħ B.η) • B.stress) ∧
+        (8 * Real.pi * newtonG B.ħ B.η) • B.stress) ∧
     (∀ u, EntanglementEquilibrium.IsRestFrame u →
       B.deltaA u = -EntanglementEquilibrium.areaDeficitCoefficient d B.ℓ *
         (u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u))) ∧
