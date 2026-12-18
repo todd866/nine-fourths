@@ -324,9 +324,26 @@ singular state is undefined and Klein's inequality carries its own support
 hypothesis; the usual restriction-to-support argument for a singular marginal is
 not done here.
 
-What remains is purification -- for a state on `A`, a pure state on `A x A` whose
-left marginal it is, which is the spectral decomposition written as a vector --
-and then the dilation above.
+[Purification](../lean/mathlib/Unification/Quantum/Purification.lean) is the next
+link, and it is proved: `purifyMat` writes the spectral decomposition as a vector,
+`M i k = U i k sqrt(l k)`, and `purifyMat_mul_conjTranspose` gives `M M^H = rho`, so
+`purify_reducedLeft` says the state is the left marginal of a pure state on the
+doubled system. The construction was chosen so the *complementary* marginal is not
+merely isospectral with `rho` but literally diagonal
+(`purifyMat_transpose_mul_conjTranspose`), which is what lets
+`vonNeumannEntropy_purifyRight` give `S(C) = S(rho)` from `vonNeumannEntropy_diagonal`
+alone, with no Schmidt decomposition.
+
+That is the `S(AB) = S(C)` half of Araki-Lieb. The other half, `S(A) = S(BC)`, is a
+*different* bipartition of the same pure state -- rows `A`, columns `B x C` -- and
+for that the complementary marginal is not diagonal by construction. It needs the
+general statement that both marginals of a pure state carry the same entropy, i.e.
+that `N N^H` and `N^H N` have the same nonzero spectrum for rectangular `N`. That
+is the one piece of the chain still missing. Mathlib has
+`Matrix.charpoly_mul_comm_of_le` for rectangular products, and this repository
+already links charpoly roots to the entropy sum in
+`vonNeumannEntropy_diagonal` and `vonNeumannEntropy_le_log_rank_and_eq_iff`, so the
+route exists; it is not yet walked. After it: Araki-Lieb, then the dilation.
 
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a
