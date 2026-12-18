@@ -108,8 +108,9 @@ quantum rules because it runs no central clock, and that a living system is in t
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
 unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
 what is machine-checked, what is assumed and what is still open. Its present end point: Einstein's equation is
-proved equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions of those theorems hold
-together. The balance itself is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
+proved equivalent to a balance of two counts of registrations at a horizon, and models show that the assumptions of those theorems hold
+together, and the programme's own 9/4 record, placed on the horizon, keeps the equation's form while storing three quarters of what
+crosses. The balance itself is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
@@ -229,7 +230,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,452 Lean files, 40,734 theorems and lemmas, 847,168 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,212 files / 36,214; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
+1,453 Lean files, 40,777 theorems and lemmas, 847,987 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,213 files / 36,257; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh
