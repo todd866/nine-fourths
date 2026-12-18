@@ -233,6 +233,9 @@ import Unification.RegistrationHeat.Law
 import Unification.RegistrationHeat.Collapse
 import Unification.RegistrationHeat.ClockCost
 import Unification.RegistrationHeat.Horizon
+import Unification.RegistrationHeat.Capacity
+import Unification.RegistrationHeat.Oscillator
+import Unification.RegistrationHeat.QuantumBound
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CondensationAxis

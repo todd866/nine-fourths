@@ -413,6 +413,33 @@ theorem quantum_clausius_of_full {ħ : ℝ} (hħ : 0 < ħ) {p q : ℕ} (hpq : p 
   have := bath.kT_pos
   nlinarith
 
+/-- **THEOREM** (the quantum heat law, as an inequality from the second law). For a quantum history
+whose labels enter a record of capacity `|R|` (fresh labels):
+1. each step's count is at most the label information of its pinching, in bits;
+2. over every stretch, the heat is at least `k_B T ln 2 ×` (registrations `−` `log₂ |R|`);
+3. from the moment the record is full, the heat is at least that of the reversible ledger
+   `quantumHeat`: `δQ ≥ T dS`. -/
+theorem quantum_heat_law {ħ : ℝ} (hħ : 0 < ħ) :
+    (∀ k, Q.hist.entropyCount.elapsed k (k + 1) ≤
+        Landauer.shannonEntropyBits (blockDist (Q.hist.blk k) (Q.hist.pre k))) ∧
+      (∀ p q, p ≤ q → bath.kT * Real.log 2 *
+          (Q.hist.entropyCount.elapsed p q - Real.logb 2 (Fintype.card R : ℝ)) ≤
+            Q.record.heat p q) ∧
+      (∀ p q, p ≤ q → shannonEntropy (Q.record.record p) = Real.log (Fintype.card R : ℝ) →
+        (Q.hist.quantumHeat bath.hk bath.hT hħ).heat q -
+          (Q.hist.quantumHeat bath.hk bath.hT hħ).heat p ≤ Q.record.heat p q) := by
+  refine ⟨fun k => Q.hist.entropyCount_step_le k, fun p q hpq => ?_,
+    fun p q hpq hfull => Q.quantum_clausius_of_full hħ hpq hfull⟩
+  have h := Q.quantum_clausius_sub_capacity hpq
+  rw [QuantumHistory.entropyCount_elapsed]
+  have e : bath.kT * Real.log 2 *
+      ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) / Real.log 2 -
+        Real.logb 2 (Fintype.card R : ℝ)) =
+      bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) -
+        Real.log (Fintype.card R : ℝ)) := by
+    rw [Real.logb]; field_simp [(Real.log_pos one_lt_two).ne']
+  rw [e]; exact h
+
 end RecordedQuantumHistory
 
 end Clausius
@@ -432,3 +459,4 @@ end Unification.RegistrationCore
 #print axioms Unification.RegistrationCore.RecordedQuantumHistory.quantum_clausius
 #print axioms Unification.RegistrationCore.RecordedQuantumHistory.quantum_clausius_sub_capacity
 #print axioms Unification.RegistrationCore.RecordedQuantumHistory.quantum_clausius_of_full
+#print axioms Unification.RegistrationCore.RecordedQuantumHistory.quantum_heat_law

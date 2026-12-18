@@ -13,7 +13,9 @@ count does not advance. This module collects its instances and states the law on
 
 **Instances.**
 1. `QuantumHistory.quantumHeat` (`RegistrationHeat/Collapse.lean`): a finite quantum history of
-   unitaries and pinchings; count = von Neumann entropy produced, in bits; reversible.
+   unitaries and pinchings; count = von Neumann entropy produced, in bits; reversible. It is the
+   floor of every implementation whose labels enter a full record of finite capacity
+   (`RecordedQuantumHistory.quantum_heat_law`, `RegistrationHeat/QuantumBound.lean`).
 2. `cutHeat`: a finite cut of a reversible whole; count = bits merged (`cutCount`); the Landauer
    floor, which every implementation of each step pays (`cut_step_heat_ge`).
 3. `pencilHeat` (`RegistrationHeat/Horizon.lean`): one pencil of a local Rindler horizon under the

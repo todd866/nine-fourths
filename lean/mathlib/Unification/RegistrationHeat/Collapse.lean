@@ -47,11 +47,12 @@ it is a `TickCount` because pinching never lowers the entropy and unitaries pres
 unchanged (`MeasurementAsErasure.countermodel_unitary_no_cut`). The entropy produced here is
 produced in the shadow; nothing is lost from the whole.
 
-**NOT SHOWN.** The quantum ledger takes the Clausius relation with equality: the entropy produced
-at the cut is exported at temperature `T`. The inequality form, from the second law, is proved
-for the classical cut. That recording the block label costs at least `k_B T ln 2 · H(p)` is
-`MeasurementAsErasure.blockRecord_average_heat_ge`; that it bounds the von Neumann entropy
-produced (`S(P ρ) − S(ρ) ≤ H(p)`) is not proved here.
+**The ledger here is the reversible one.** `quantumHeat` takes the Clausius relation with
+equality. The inequality is proved in `RegistrationHeat/QuantumBound.lean`: a pinching produces at
+most the label's information, `S(P ρ) − S(ρ) ≤ H(p)` (`vonNeumann_pinch_sub_le`), and when the
+labels enter a record of finite capacity the second law makes every implementation export at least
+this ledger's heat once the record is full (`RecordedQuantumHistory.quantum_heat_law`). The
+oscillator form, from which the blocks come, is `RegistrationHeat/Oscillator.lean`.
 -/
 
 namespace Unification.RegistrationCore
