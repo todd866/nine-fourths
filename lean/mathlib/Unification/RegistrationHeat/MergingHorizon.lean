@@ -663,6 +663,158 @@ theorem einstein_iff_deficit_merging {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHo
 
 end Capstone
 
+/-! ### Obstructions on the whole null cone -/
+
+namespace HorizonCut
+
+variable {H : HorizonGeometry d} {ι : Type*} {L : LostRegistrars H ι} {C : CrossSection H}
+
+/-- **THEOREM** (obstruction: uniform labels). With reversible emitters and the named flux
+identification, if on every null generator the information the record absorbs is the logarithm
+of a natural number (a label uniform on finitely many histories, as in `mergeRecord` with
+`uniformHist`, whose absorbed information is `ln |H|`), then no null pencil loses a bit. The
+absorbed information `ln 2 · bits (t k) = t² ln 2 · bits k` takes uncountably many values along a
+ray, the logarithms of natural numbers countably many. -/
+theorem bits_eq_zero_of_log_nat (Hc : HorizonCut L C) (hR : L.Reversible)
+    (hlog : ∀ k, IsNull k → ∃ N : ℕ,
+      (Hc.pencil k).hist.condInfo (Hc.pencil k).p (Hc.pencil k).q = Real.log N) :
+    ∀ k, IsNull k → L.bits k = 0 := by
+  intro k hk
+  by_contra hb
+  set S : Set ℝ := Set.range (fun N : ℕ => Real.log N)
+  have hS : S.Countable := Set.countable_range _
+  set g : ℝ → ℝ := fun s => Real.log 2 * (Real.exp (2 * s) * L.bits k)
+  have hmaps : Set.MapsTo g Set.univ S := by
+    intro s _
+    have ht : Real.exp s ≠ 0 := (Real.exp_pos s).ne'
+    have htk := (deltaA_smul H hk ht).1
+    obtain ⟨N, hN⟩ := hlog _ htk
+    rw [Hc.labels_are_lost _ htk, L.bits_smul hR hk ht] at hN
+    refine ⟨N, ?_⟩
+    simp only [g]
+    rw [← hN, show Real.exp (2 * s) = Real.exp s ^ 2 by rw [← Real.exp_nat_mul]; norm_num]
+  have hinj : Set.InjOn g Set.univ := by
+    intro s₁ _ s₂ _ h
+    have hc : Real.log 2 * L.bits k ≠ 0 := mul_ne_zero (Real.log_pos one_lt_two).ne' hb
+    have : Real.exp (2 * s₁) = Real.exp (2 * s₂) := by
+      have h' : (Real.log 2 * L.bits k) * Real.exp (2 * s₁) =
+          (Real.log 2 * L.bits k) * Real.exp (2 * s₂) := by simp only [g] at h; linarith
+      exact mul_left_cancel₀ hc h'
+    have := Real.exp_injective this
+    linarith
+  exact Cardinal.not_countable_real (hmaps.countable_of_injOn hinj hS)
+
+end HorizonCut
+
+/-! ### Exponents: bits against area -/
+
+/-- **THEOREM**. With `A = N²` cells of the cut, `N^{9/4}` registrations are `A^{9/8}`. -/
+theorem nine_fourths_of_area {N : ℝ} (hN : 0 ≤ N) :
+    (N ^ (2 : ℝ)) ^ ((9 : ℝ) / 8) = N ^ ((9 : ℝ) / 4) := by
+  rw [← Real.rpow_mul hN]; norm_num
+
+/-- **THEOREM**. With `R = A` registrations, `R^{4/3}` histories: `(R^{3/4})³ = R^{9/4}`; so if the
+registrations are the cut's registrars, the histories crossing are `A^{4/3}`. -/
+theorem histories_of_registrations {A : ℝ} (hA : 0 ≤ A) :
+    (A ^ ((4 : ℝ) / 9)) ^ (3 : ℝ) = A ^ ((4 : ℝ) / 3) ∧
+      (A ^ ((4 : ℝ) / 9)) ^ ((9 : ℝ) / 4) = A := by
+  constructor
+  · rw [← Real.rpow_mul hA]; norm_num
+  · rw [← Real.rpow_mul hA]; norm_num
+
+/-- **THEOREM** (an exponent other than `1` is not an area law). If `α ≠ 1`, no `σ` makes
+`A^α = σ A` for every `A > 0`. -/
+theorem not_area_law_of_exponent {α : ℝ} (hα : α ≠ 1) : ¬ ∃ σ : ℝ, ∀ A : ℝ, 0 < A → A ^ α = σ * A := by
+  rintro ⟨σ, h⟩
+  have h1 := h 1 one_pos
+  rw [Real.one_rpow, mul_one] at h1
+  have h2 := h 2 two_pos
+  rw [← h1, one_mul] at h2
+  have : Real.log ((2 : ℝ) ^ α) = Real.log 2 := by rw [h2]
+  rw [Real.log_rpow two_pos] at this
+  exact hα (mul_right_cancel₀ (Real.log_pos one_lt_two).ne' (by linarith))
+
+/-- **THEOREM** (a logarithm is not an area law). No `σ` makes `b ln A = σ A` for every `A > 0`
+unless `b = 0`. -/
+theorem not_area_law_of_log {b : ℝ} (hb : b ≠ 0) :
+    ¬ ∃ σ : ℝ, ∀ A : ℝ, 0 < A → b * Real.log A = σ * A := by
+  rintro ⟨σ, h⟩
+  have h1 := h 1 one_pos
+  rw [Real.log_one, mul_zero] at h1
+  have h2 := h 2 two_pos
+  have hσ0 : σ = 0 := by linarith
+  rw [hσ0, zero_mul] at h2
+  exact (mul_ne_zero hb (Real.log_pos one_lt_two).ne') h2
+
+/-- **THEOREM** (obstruction: a power law between what crosses and what is held). With reversible
+emitters and the named flux identification, if on every null generator with `δA ≥ 0` the bits
+that cross are `b · gained^α` with `b > 0` and `α ≠ 1`, then `δA = 0` on every such generator.
+Both counts scale as `t²` along a null ray (`bits_smul`, `deltaA_smul`); `t² = t^{2α}` fails at
+`t = 2`. -/
+theorem power_law_vanish {H : HorizonGeometry d} {ι : Type*} (L : LostRegistrars H ι)
+    (C : CrossSection H) (hR : L.Reversible) {b α : ℝ} (hb : 0 < b) (hα : α ≠ 1)
+    (hpow : ∀ k, IsNull k → 0 ≤ H.deltaA k → L.bits k = b * C.gained k ^ α) :
+    ∀ k, IsNull k → 0 ≤ H.deltaA k → H.deltaA k = 0 := by
+  intro k hk hA
+  obtain ⟨h2k, hδ⟩ := deltaA_smul H hk (two_ne_zero : (2 : ℝ) ≠ 0)
+  have hA2 : 0 ≤ H.deltaA ((2 : ℝ) • k) := by rw [hδ]; positivity
+  have e1 := hpow _ h2k hA2
+  have e0 := hpow k hk hA
+  rw [L.bits_smul hR hk two_ne_zero, C.gained_eq h2k, hδ] at e1
+  rw [C.gained_eq hk] at e0
+  have hg : 0 ≤ C.σ * H.deltaA k := mul_nonneg C.σ_pos.le hA
+  rw [show C.σ * ((2 : ℝ) ^ 2 * H.deltaA k) = (2 : ℝ) ^ 2 * (C.σ * H.deltaA k) by ring,
+    Real.mul_rpow (by positivity) hg, e0] at e1
+  -- `4 b g^α = b 4^α g^α`.
+  have hne : ((2 : ℝ) ^ 2) ^ α ≠ (2 : ℝ) ^ 2 := by
+    intro h
+    have : Real.log (((2 : ℝ) ^ 2) ^ α) = Real.log ((2 : ℝ) ^ 2) := by rw [h]
+    rw [Real.log_rpow (by positivity)] at this
+    have hl : Real.log ((2 : ℝ) ^ 2) ≠ 0 := (Real.log_pos (by norm_num)).ne'
+    exact hα (mul_right_cancel₀ hl (by linarith))
+  have hz : (C.σ * H.deltaA k) ^ α = 0 := by
+    have : b * (C.σ * H.deltaA k) ^ α * ((2 : ℝ) ^ 2 - ((2 : ℝ) ^ 2) ^ α) = 0 := by linarith
+    rcases mul_eq_zero.1 this with h | h
+    · exact (mul_eq_zero.1 h).resolve_left hb.ne'
+    · exact absurd (by linarith : ((2 : ℝ) ^ 2) ^ α = (2 : ℝ) ^ 2) hne
+  rcases (Real.rpow_eq_zero_iff_of_nonneg hg).1 hz with ⟨h0, -⟩
+  exact (mul_eq_zero.1 h0).resolve_left C.σ_pos.ne'
+
+/-- **THEOREM** (obstruction: a logarithmic law). With reversible emitters and the named flux
+identification, if on every null generator with `δA ≥ 0` the bits that cross are
+`b ln (gained)` with `b ≠ 0`, then `δA = 0` on every such generator. -/
+theorem log_law_vanish {H : HorizonGeometry d} {ι : Type*} (L : LostRegistrars H ι)
+    (C : CrossSection H) (hR : L.Reversible) {b : ℝ} (hb : b ≠ 0)
+    (hlog : ∀ k, IsNull k → 0 ≤ H.deltaA k → L.bits k = b * Real.log (C.gained k)) :
+    ∀ k, IsNull k → 0 ≤ H.deltaA k → H.deltaA k = 0 := by
+  intro k hk hA
+  have scale : ∀ t : ℝ, 1 < t → Real.log (t ^ 2) + Real.log (C.gained k) =
+      t ^ 2 * Real.log (C.gained k) ∨ C.gained k = 0 := by
+    intro t ht
+    obtain ⟨htk, hδ⟩ := deltaA_smul H hk (by linarith : t ≠ 0)
+    have hAt : 0 ≤ H.deltaA (t • k) := by rw [hδ]; positivity
+    have e1 := hlog _ htk hAt
+    have e0 := hlog k hk hA
+    rw [L.bits_smul hR hk (by linarith), C.gained_eq htk, hδ, e0] at e1
+    rcases (mul_nonneg C.σ_pos.le hA).eq_or_lt with h0 | hpos
+    · right; rw [C.gained_eq hk]; exact h0.symm
+    · left
+      rw [show C.σ * (t ^ 2 * H.deltaA k) = t ^ 2 * (C.σ * H.deltaA k) by ring,
+        Real.log_mul (by positivity) hpos.ne'] at e1
+      rw [C.gained_eq hk] at e1 ⊢
+      exact mul_left_cancel₀ hb (by linear_combination e1.symm)
+  rcases scale 2 one_lt_two with h2 | h0
+  · rcases scale 3 (by norm_num) with h3 | h0
+    · -- `ln g = ln 4 / 3` and `ln g = ln 9 / 8`, and `8 ln 4 ≠ 3 ln 9`.
+      exfalso
+      norm_num at h2 h3
+      have e : Real.log ((4 : ℝ) ^ 8) = Real.log ((9 : ℝ) ^ 3) := by
+        rw [Real.log_pow, Real.log_pow]; push_cast; linarith
+      have := Real.log_injOn_pos (Set.mem_Ioi.2 (by positivity)) (Set.mem_Ioi.2 (by positivity)) e
+      norm_num at this
+    · rw [C.gained_eq hk] at h0; exact (mul_eq_zero.1 h0).resolve_left C.σ_pos.ne'
+  · rw [C.gained_eq hk] at h0; exact (mul_eq_zero.1 h0).resolve_left C.σ_pos.ne'
+
 end
 
 end Unification.RegistrationCore.HorizonPencil
