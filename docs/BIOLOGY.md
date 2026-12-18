@@ -308,8 +308,25 @@ unless `λ i = d j`, whence `g` satisfies the same relation whatever `g` is, wit
 degeneracy and reordering costing nothing -- and `matrixLog_kronecker` gives
 `log(A ⊗ B) = log A ⊗ 1 + 1 ⊗ log B` for positive definite `A`, `B`. Both are
 general facts about Hermitian matrices, not about this programme, and both are
-upstreamable. What remains is the trace bookkeeping that turns the Kronecker
-logarithm into subadditivity, then purification, then the dilation above.
+upstreamable.
+
+[Subadditivity](../lean/mathlib/Unification/Quantum/Subadditivity.lean) is the
+next link, and it is proved. The content is an identity, not an inequality:
+`vonNeumann_add_sub_eq_relEnt_kronecker` shows the gap is exactly
+`D(rho_AB || rho_A x rho_B)`, so Klein's inequality gives
+`vonNeumannEntropy_le_add_marginals` and
+`vonNeumannEntropy_eq_add_marginals_iff` -- equality precisely for a product
+state. Besides the Kronecker logarithm it needs only two trace pairings,
+`trace_mul_kronecker_one` and `trace_mul_one_kronecker`: an operator acting on one
+factor alone sees only that factor's marginal. Both are proved from the definition
+of the partial trace. The marginals must be faithful, because the logarithm of a
+singular state is undefined and Klein's inequality carries its own support
+hypothesis; the usual restriction-to-support argument for a singular marginal is
+not done here.
+
+What remains is purification -- for a state on `A`, a pure state on `A x A` whose
+left marginal it is, which is the spectral decomposition written as a vector --
+and then the dilation above.
 
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a

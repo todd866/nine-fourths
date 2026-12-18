@@ -144,6 +144,7 @@ import Unification.CenteredKernel
 import Unification.ZeitlinExcess
 import Unification.Quantum.PartialTrace
 import Unification.Quantum.SpectralCalculus
+import Unification.Quantum.Subadditivity
 import Unification.Quantum.TomographyUncertainty
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus

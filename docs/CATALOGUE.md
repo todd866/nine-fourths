@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,113 files**, **36,561 theorems and lemmas**, **776,166 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,114 files**, **36,566 theorems and lemmas**, **776,327 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 888 files, 32,293 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 889 files, 32,298 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (888 files, 32,293 theorems/lemmas, 679,371 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (889 files, 32,298 theorems/lemmas, 679,531 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -757,6 +757,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Quantum/Scale.lean`](../lean/mathlib/Unification/Quantum/Scale.lean) (3 theorems) — The matrix side that fits a K41 record — We can choose the side of the Weyl truncation to equal the largest matrix side admitted by the library's record restriction.
 - [`Quantum/SpectralCalculus.lean`](../lean/mathlib/Unification/Quantum/SpectralCalculus.lean) (8 theorems) — Spectral functional calculus in an arbitrary diagonalising basis — `Unification.MeasurementAsErasure.spectralMap hA g` applies `g` to a Hermitian matrix through *Mathlib's chosen* eigenvector unitary.
 - [`Quantum/States.lean`](../lean/mathlib/Unification/Quantum/States.lean) (6 theorems) — Finite complex record algebras. The algebra of records and the operational assumptions of positivity and normalization are inputs. Trace duality and positivity of the representing matrix are conclusions.
+- [`Quantum/Subadditivity.lean`](../lean/mathlib/Unification/Quantum/Subadditivity.lean) (5 theorems) — Subadditivity of the von Neumann entropy — `S(ρ_AB) ≤ S(ρ_A) + S(ρ_B)`, for a joint state whose marginals are faithful.
 - [`Quantum/TomographyUncertainty.lean`](../lean/mathlib/Unification/Quantum/TomographyUncertainty.lean) (31 theorems) — Pure-Projector Tomography, Bargmann Loops, Purity Stability, Uncertainty, and Cut Rank Loss — This module closes five formal results connecting operational quantum state tomography, clock-invariant ket...
 - [`Quantum.lean`](../lean/mathlib/Unification/Quantum.lean) (7 theorems) — Quantum records of a finite whole — Independent phase shifts select the loop polynomials among polynomials in the entries without conjugates.
 - [`QuantumClassical/GeometricBorderRank.lean`](../lean/mathlib/Unification/QuantumClassical/GeometricBorderRank.lean) (17 theorems) — Geometric border rank bounds asymptotic rank — Adapted from OpenAI's `lean/OAI/LinearAlgebra/SpectralBooks/` modules `BorderRank`, `PowerClosure`, `RankGrowth`, `RankProfileHistogram`, `RankProfiles`...
@@ -992,7 +993,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,179 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,180 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
