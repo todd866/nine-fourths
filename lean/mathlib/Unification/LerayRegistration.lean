@@ -43,7 +43,10 @@ unbounded registered time and unbounded erasure heat. In the programme's terms (
 clock, `BulkClause`; time as a count of registered events, `MobileSectorClause`), a blow-up is
 not a physical event. This does **not** settle the Clay problem: whether smooth solutions of
 the equations blow up is a statement about the continuum equations, which Lean does not touch
-here. What is proved is that, if one does, no finite-power observer ever registers it.
+here. What is proved is that, if one does, no finite-power observer ever registers it. OpenAI's
+September 2026 construction (smooth compactly supported force, start from rest, bounded energy,
+unbounded `‖u‖_∞`; not checked here) is a claimed instance. The local-existence argument behind
+both premises carries over to a smooth bounded force, with constants depending on the force.
 
 **BRIDGE.** At the Kolmogorov scale `η = (ν³/ε)^{1/4}`, `(L/η)³ ~ Re^{9/4}` cells
 (`K41FromLedger`). The scale `ν/‖u‖_∞` used here is the local version: the box is resolved to the
