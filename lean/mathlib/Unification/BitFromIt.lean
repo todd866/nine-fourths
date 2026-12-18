@@ -37,8 +37,9 @@ This file imports twelve companion modules and bundles seven results in
    at least two samples, a positive correlation sum at `r₁ > 0` and `r₂ ≥ 10 r₁`.
 5. `Unification.BitFromIt.GrokkingResonance` — for `n ≠ 0`, `phaseChar_add`
    sends addition in `ZMod n` to multiplication for each character. The fundamental
-   character is faithful (`phaseChar_one_ne_one_of_ne_zero`), while `k = 0`
-   gives the trivial character. Orthogonality yields a unique resonance maximum.
+   character `phaseChar n 1` differs from `1` at every `x ≠ 0`
+   (`phaseChar_one_ne_one_of_ne_zero`), and every character sends `0` to `1`
+   (`phaseChar_zero`). Orthogonality yields a unique resonance maximum.
 6. `Unification.BitFromIt.IncompletenessExtender` — strict extension chains
    exclude their strict upper bounds. In the uniform-history thermal model with
    `1 < |B| < |K|^T`, `thermal_overflow_record_unpredictable` exhibits an instance

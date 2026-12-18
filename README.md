@@ -138,7 +138,7 @@ The [Lean companion](lean/mathlib/Unification/BitFromIt.lean) imports twelve mod
 | Proof irrelevance | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof irrelevance and invariance of gear-train certification under padding or stripping idle gears. |
 | Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | When two readers differ in grade or understanding on the same trace, the trace alone cannot determine that outcome. A two-reader example exhibits both differences. |
 | Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | `εᵈ → 0` for `0 ≤ ε < 1`. For `ε > 0`, finite covers of `[0, 1]ᵈ` or `[-1, 1]ᵈ` with sup-metric diameters at most `ε` or `2ε`, respectively, require at least `(1 / ε)ᵈ` cells. If `0 < ε < 1` and `N ≥ (1 / ε)ᵈ`, then `d ≤ log N / log (1 / ε)`. |
-| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | For `n ≠ 0`, `phaseChar_add` sends addition on `ZMod n` to multiplication. The fundamental character is faithful (`phaseChar_one_ne_one_of_ne_zero`), while `k = 0` is trivial. The resonance score peaks uniquely at `c = a + b`. |
+| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | For `n ≠ 0`, `phaseChar_add` sends addition on `ZMod n` to multiplication. The fundamental character `phaseChar n 1` differs from `1` at every `x ≠ 0` (`phaseChar_one_ne_one_of_ne_zero`), and `phaseChar n k 0 = 1` (`phaseChar_zero`). The resonance score peaks uniquely at `c = a + b`. |
 | Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict upper bounds lie outside the chain. In the uniform-history thermal model with `1 < card B < (card K)^T`, `thermal_overflow_record_unpredictable` exhibits an instance of `RecordUnpredictability`. Incompleteness and the lift restriction are named premises. |
 | The root is time | `Unification.BitFromIt.TimeRoot` | Continuous delay histories `C([-τ, 0], ℝ)` form an infinite-dimensional space for `τ > 0`. Timing sensitivity and synchronous updates enter as named premises. |
 
@@ -184,7 +184,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,352 Lean files, 38,519 theorems and lemmas, 810,443 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,113 files / 33,999; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
+1,352 Lean files, 38,519 theorems and lemmas, 810,459 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,113 files / 33,999; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh

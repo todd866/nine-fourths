@@ -1257,8 +1257,11 @@ determines the future. This pathwise statement assumes no probability law.
 
 For infinite compact Hausdorff `K`, the chosen domain `C(K, ℝ)` has uncountable
 rank and admits no injective linear map into `ℝᴺ`. No finite point grid
-determines a strictly positive linear functional on this domain. -/
-theorem T4_noise_is_not_timing (N : ℕ) (K : Type*) [TopologicalSpace K]
+determines a strictly positive linear functional on this domain.
+
+The two clauses are only conjoined: the statement makes no claim about timing.
+The former name `T4_noise_is_not_timing` remains as a deprecated alias. -/
+theorem T4_noisy_state_span_finite_and_profile_domain_infinite (N : ℕ) (K : Type*) [TopologicalSpace K]
     [CompactSpace K] [T2Space K] [Infinite K] :
     -- (1) Additive noise on a fixed state space leaves the space unchanged (finrank N)
     (FiniteDimensional ℝ (Fin N → ℝ) ∧
@@ -1286,6 +1289,9 @@ theorem T4_noise_is_not_timing (N : ℕ) (K : Type*) [TopologicalSpace K]
     fun P hP => not_finiteDimensional_continuousMap_of_infinite (K := K)
       (Module.Finite.of_injective P hP),
     fun I S => no_finite_grid_determines_coupling I S⟩⟩
+
+@[deprecated T4_noisy_state_span_finite_and_profile_domain_infinite (since := "2026-12-18")]
+alias T4_noise_is_not_timing := T4_noisy_state_span_finite_and_profile_domain_infinite
 
 /-! ## Section 6: Headline Synthesis (T1–T4) -/
 
@@ -1338,8 +1344,8 @@ theorem coupling_space_headline (L N n d : ℕ) (hd : 1 ≤ d)
     (T3_relational_growth n).2.1,
     (T3_relational_growth n).2.2.1,
     fun hn => ((T3_relational_growth n).2.2.2.1 hn).1⟩,
-   ⟨(T4_noise_is_not_timing N K).1.2.1,
-    (T4_noise_is_not_timing N K).1.2.2.1⟩⟩
+   ⟨(T4_noisy_state_span_finite_and_profile_domain_infinite N K).1.2.1,
+    (T4_noisy_state_span_finite_and_profile_domain_infinite N K).1.2.2.1⟩⟩
 
 end Unification.BitFromIt.CouplingSpace
 
@@ -1348,5 +1354,5 @@ end Unification.BitFromIt.CouplingSpace
 #print axioms Unification.BitFromIt.CouplingSpace.T2_time_delay_instance
 #print axioms Unification.BitFromIt.CouplingSpace.T2_spatial_patch_instance
 #print axioms Unification.BitFromIt.CouplingSpace.T3_relational_growth
-#print axioms Unification.BitFromIt.CouplingSpace.T4_noise_is_not_timing
+#print axioms Unification.BitFromIt.CouplingSpace.T4_noisy_state_span_finite_and_profile_domain_infinite
 #print axioms Unification.BitFromIt.CouplingSpace.coupling_space_headline

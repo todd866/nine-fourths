@@ -93,8 +93,8 @@ positive `ε` under the following hypotheses.
      (`hilbertCubeC_sepCount_ge`), beating every `(C / ε) ^ N` as `ε → 0⁺`
      (`hilbertCubeC_superpolynomial`).
 4. **Headline (`metric_entropy_ladder`) and `CouplingSpace` pairing
-   (`upper_rung_from_continuum_coupling`, `upper_rung_from_delay_coupling`,
-   `upper_rung_from_spatial_coupling`):**
+   (`upper_rung_paired_with_continuum_coupling`, `upper_rung_paired_with_delay_coupling`,
+   `upper_rung_paired_with_spatial_coupling`):**
    - `metric_entropy_ladder`: for fixed `k ≥ 2`, `L`, `N ≥ 1`, `r > 0`, `R > 0`,
      `Metric.closedBall x₀ r ⊆ B ⊆ Metric.closedBall x₁ R`, and compact Hausdorff `K` with
      `Infinite K`, there exists `ε₀ > 0` (depending on `k, L, N, r, R`) such that for all
@@ -102,12 +102,12 @@ positive `ε` under the following hypotheses.
      and `sepCount B ε < sepCount hilbertCubeL2 ε` (the two cubes are not compared with each
      other, and the three `sepCount`s live in their respective metric spaces), and both cubes beat
      every fixed `(C / ε) ^ M` for sufficiently small `ε > 0`.
-   - `upper_rung_from_continuum_coupling` pairs finite-grid non-determination for a
+   - `upper_rung_paired_with_continuum_coupling` pairs finite-grid non-determination for a
      strictly positive linear functional with the existence of a compact set `H` with
      superpolynomial packing growth and the ordering above. The proof uses `hilbertCubeC K`
-     as the witness. For `τ > 0`, `upper_rung_from_delay_coupling` names the delay cube
+     as the witness. For `τ > 0`, `upper_rung_paired_with_delay_coupling` names the delay cube
      and also rules out linear clocked-stack encoders for the positive-kernel drive.
-   - `upper_rung_from_spatial_coupling` combines infinite-dimensionality of
+   - `upper_rung_paired_with_spatial_coupling` combines infinite-dimensionality of
      `C(SpatialPatch d a b, ℝ)` and `CouplingSpace` finite-sensor-grid non-determination with
      compactness and superpolynomial growth of `hilbertCubeC (SpatialPatch d a b)` (without
      restating the three-rung ordering clause).
@@ -2103,7 +2103,7 @@ functional `I : CouplingSpace.StrictlyPositiveCoupling K`:
    for sufficiently small positive `ε` (`metric_entropy_ladder`).
 
 Only the finite-grid obstruction uses the coupling hypothesis `I`. -/
-theorem upper_rung_from_continuum_coupling
+theorem upper_rung_paired_with_continuum_coupling
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
     (I : CouplingSpace.StrictlyPositiveCoupling K) :
     -- (1) Infinite-dimensional C(K, ℝ) (from compact Hausdorff infinite K) and finite-grid non-determination (from I)
@@ -2137,7 +2137,7 @@ infinite-dimensionality of `DelayHistory τ = C([-τ, 0], ℝ)`, compactness and
 `sepCount` growth of `hilbertCubeDelay τ hτ` (which need only compact Hausdorff infinite
 `DelayWindow τ`), and the three-rung packing inequality for `k ≥ 2`, `N ≥ 1` and
 positive inner and outer radii as in `metric_entropy_ladder`. -/
-theorem upper_rung_from_delay_coupling {τ : ℝ} (hτ : 0 < τ) :
+theorem upper_rung_paired_with_delay_coupling {τ : ℝ} (hτ : 0 < τ) :
     -- (1) Distributed-delay coupling separates every finite sample grid and rules out linear clocked-stack encoders for the drive
     (¬ FiniteDimensional ℝ (DelayHistory τ) ∧
      ∀ (w : DelayHistory τ) (hw : ∀ s, 0 < w s),
@@ -2178,7 +2178,7 @@ with compactness and superpolynomial `sepCount` growth of
 `hilbertCubeC (CouplingSpace.SpatialPatch d a b)` (which need only compact Hausdorff infinite
 `SpatialPatch d a b`). Note: this theorem does not restate the three-rung ordering clause
 (which follows directly from `metric_entropy_ladder` instantiated on `SpatialPatch d a b`). -/
-theorem upper_rung_from_spatial_coupling {d : ℕ} (hd : 1 ≤ d)
+theorem upper_rung_paired_with_spatial_coupling {d : ℕ} (hd : 1 ≤ d)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i) :
     letI : CompactSpace (CouplingSpace.SpatialPatch d a b) :=
       CouplingSpace.compactSpace_spatialPatch a b
@@ -2200,6 +2200,15 @@ theorem upper_rung_from_spatial_coupling {d : ℕ} (hd : 1 ≤ d)
   exact ⟨⟨hT2.1, fun w hw S => (hT2.2.2.1 w hw S).2⟩,
     isCompact_hilbertCubeC (CouplingSpace.SpatialPatch d a b),
     fun M C hC => hilbertCubeC_superpolynomial (CouplingSpace.SpatialPatch d a b) M hC⟩
+
+@[deprecated upper_rung_paired_with_continuum_coupling (since := "2026-12-18")]
+alias upper_rung_from_continuum_coupling := upper_rung_paired_with_continuum_coupling
+
+@[deprecated upper_rung_paired_with_delay_coupling (since := "2026-12-18")]
+alias upper_rung_from_delay_coupling := upper_rung_paired_with_delay_coupling
+
+@[deprecated upper_rung_paired_with_spatial_coupling (since := "2026-12-18")]
+alias upper_rung_from_spatial_coupling := upper_rung_paired_with_spatial_coupling
 
 end Unification.BitFromIt.DimensionLadder
 
@@ -2226,7 +2235,7 @@ end Unification.BitFromIt.DimensionLadder
 #print axioms Unification.BitFromIt.DimensionLadder.isCompact_hilbertCubeC
 #print axioms Unification.BitFromIt.DimensionLadder.hilbertCubeC_superpolynomial
 #print axioms Unification.BitFromIt.DimensionLadder.metric_entropy_ladder
-#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_from_continuum_coupling
-#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_from_delay_coupling
-#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_from_spatial_coupling
+#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_paired_with_continuum_coupling
+#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_paired_with_delay_coupling
+#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_paired_with_spatial_coupling
 
