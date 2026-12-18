@@ -4,8 +4,8 @@ import Unification.CellBio.RegisterCycle
 /-!
 # Step 5 for a coarse readout
 
-A registrar that reads which *block* a state is in, not which basis vector, pays no
-less heat than the entropy it produces. In the draft's numbering this is step 5 of
+A registrar that reads which *block* a state is in, not which basis vector, pays at
+least `k_B T` times the entropy it produces. In the draft's numbering this is step 5 of
 Appendix D, and until now it was proved here only for a readout in a basis
 (`RegisterCycle.production_le_outcomeEntropy`) and for a state already diagonal
 (`heat_ge_production_of_diagonal`). The general statement is
@@ -17,7 +17,8 @@ and the registration cycle's own bound `kT H(p) ≤ Q` then pays for the product
 
 The route is the standard dilation of a readout, now that the quantum pieces are in
 place. The block projectors stack into an isometry `V : H → K ⊗ H`,
-`V = ∑_b Π_b ⊗ |b⟩`, and `V ρ Vᴴ` is a joint state whose
+`V = ∑_b |b⟩ ⊗ Π_b` -- the label factor first, as the index type `β × ι` has it --
+and `V ρ Vᴴ` is a joint state whose
 
 * marginal on `H` is the pinch `P(ρ)` -- by construction, since tracing out the
   label adds up `Π_b ρ Π_b`;

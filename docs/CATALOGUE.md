@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,121 files**, **36,619 theorems and lemmas**, **777,555 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,121 files**, **36,627 theorems and lemmas**, **777,653 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 896 files, 32,351 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 896 files, 32,359 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (896 files, 32,351 theorems/lemmas, 680,753 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (896 files, 32,359 theorems/lemmas, 680,851 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -137,7 +137,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
 - [`CellBio/Chemistry/Balance.lean`](../lean/mathlib/Unification/CellBio/Chemistry/Balance.lean) (3 theorems) — Stoichiometric balance with measured exchange — A linear stoichiometric map sends signed reaction extents to changes in species amounts.
-- [`CellBio/CoarseReadout.lean`](../lean/mathlib/Unification/CellBio/CoarseReadout.lean) (12 theorems) — Step 5 for a coarse readout — A registrar that reads which *block* a state is in, not which basis vector, pays no less heat than the entropy it produces.
+- [`CellBio/CoarseReadout.lean`](../lean/mathlib/Unification/CellBio/CoarseReadout.lean) (12 theorems) — Step 5 for a coarse readout — A registrar that reads which *block* a state is in, not which basis vector, pays at least `k_B T` times the entropy it produces.
 - [`CellBio/ConformationTorus.lean`](../lean/mathlib/Unification/CellBio/ConformationTorus.lean) (38 theorems) — Target occupancy on an idealized backbone torus — The model assigns two angles to each of `N` residues and fixes all remaining geometry and terminal conventions. A target is any point of this ambient torus.
 - [`CellBio/Folding/Basin.lean`](../lean/mathlib/Unification/CellBio/Folding/Basin.lean) (13 theorems) — When folded occupancy predicts its own evolution — A finite state can encode many coordinates, including the environment. Fix a subset of states called folded.
 - [`CellBio/Folding/CollapsePrice.lean`](../lean/mathlib/Unification/CellBio/Folding/CollapsePrice.lean) (7 theorems) — What a collapse costs, and why a count of collapses cannot be a folding time — `RuleRank` counts registrations.
@@ -749,7 +749,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PseudoRiemannian/Basic.lean`](../lean/mathlib/Unification/PseudoRiemannian/Basic.lean) (30 theorems) — Pseudo-Riemannian metrics — A pseudo-Riemannian metric on a smooth manifold is a smooth section of symmetric nondegenerate bilinear forms on the tangent spaces.
 - [`PseudoRiemannian/LeviCivita.lean`](../lean/mathlib/Unification/PseudoRiemannian/LeviCivita.lean) (16 theorems) — Levi-Civita connection of a pseudo-Riemannian metric — A connection on `TM` is Levi-Civita for a pseudo-Riemannian metric `g` when it is torsion-free and compatible with `g`.
 - [`QuadraticMinimal.lean`](../lean/mathlib/Unification/QuadraticMinimal.lean) (20 theorems) — Minimal Quadratic Order for Translation-Equivariant Inter-Shell Energy Transfer (F1) — This module formalizes the conditional minimality theorem (F1) on an arbitrary finite Fourier truncation...
-- [`Quantum/ArakiLieb.lean`](../lean/mathlib/Unification/Quantum/ArakiLieb.lean) (8 theorems) — The Araki-Lieb triangle inequality — `S(ρ_B) ≤ S(ρ_A) + S(ρ_AB)` for every bipartite state.
+- [`Quantum/ArakiLieb.lean`](../lean/mathlib/Unification/Quantum/ArakiLieb.lean) (16 theorems) — The Araki-Lieb triangle inequality — `S(ρ_B) ≤ S(ρ_A) + S(ρ_AB)` for every bipartite state.
 - [`Quantum/Dynamics.lean`](../lean/mathlib/Unification/Quantum/Dynamics.lean) (20 theorems) — Finite torus quantisation and matrix dynamics — We use the finite clock and cyclic shift of the Zeitlin torus as the chosen model. Their matrix entries determine the commutator.
 - [`Quantum/Effects.lean`](../lean/mathlib/Unification/Quantum/Effects.lean) (9 theorems) — Busch's finite-dimensional effect theorem. The probability is defined only on the order interval between zero and the identity. Its range supplies nonnegativity.
 - [`Quantum/Entanglement.lean`](../lean/mathlib/Unification/Quantum/Entanglement.lean) (29 theorems) — Entanglement across cuts — A bipartite vector has a coefficient matrix in the product basis. Its left reduced density matrix is the Gram matrix of the coefficient rows.

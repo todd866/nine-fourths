@@ -127,6 +127,95 @@ theorem vonNeumannEntropy_marginalRight_le_add (σ : DensityMatrix (ι × κ)) :
     vonNeumannEntropy_congr (marginalLeft_arakiPartner σ)] at hsub
   exact hsub
 
+/-! ### The other direction, and the triangle inequality
+
+The same construction with the two factors exchanged. Nothing is reused by
+symmetry: swapping the factors of a joint state is a reindexing, and proving that
+reindexing leaves the entropy alone costs as much as repeating the four
+computations, which is what is done here. -/
+
+/-- The purification of `ρ_AB`, regrouped for the cut `A : (B × C)`. -/
+noncomputable def arakiMatSwap (σ : DensityMatrix (ι × κ)) : Matrix ι (κ × (ι × κ)) ℂ :=
+  Matrix.of fun a p => purifyMat σ (a, p.1) p.2
+
+/-- Across the cut `A : BC`, the `A` marginal is still `Tr_B ρ_AB`. -/
+theorem arakiMatSwap_mul_conjTranspose (σ : DensityMatrix (ι × κ)) :
+    arakiMatSwap σ * (arakiMatSwap σ)ᴴ = partialTraceRight σ.mat := by
+  ext a a'
+  conv_rhs => rw [← purifyMat_mul_conjTranspose σ]
+  simp only [arakiMatSwap, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
+    partialTraceRight, Fintype.sum_prod_type]
+
+theorem arakiMatSwap_isPureState (σ : DensityMatrix (ι × κ)) :
+    EntanglementSharedStructure.IsPureState (arakiMatSwap σ) := by
+  unfold EntanglementSharedStructure.IsPureState
+  rw [arakiMatSwap_mul_conjTranspose, partialTraceRight_trace]
+  exact σ.trace_eq_one
+
+/-- The state on `B × C` complementary to `A`. -/
+noncomputable def arakiPartnerSwap (σ : DensityMatrix (ι × κ)) :
+    DensityMatrix (κ × (ι × κ)) :=
+  EntanglementSharedStructure.reducedRight (arakiMatSwap σ) (arakiMatSwap_isPureState σ)
+
+theorem marginalLeft_arakiPartnerSwap (σ : DensityMatrix (ι × κ)) :
+    (marginalLeft (arakiPartnerSwap σ)).mat = (marginalRight σ).mat := by
+  ext b b'
+  show partialTraceRight ((arakiMatSwap σ)ᵀ * ((arakiMatSwap σ)ᵀ)ᴴ) b b'
+    = partialTraceLeft σ.mat b b'
+  conv_rhs => rw [← purifyMat_mul_conjTranspose σ]
+  simp only [arakiMatSwap, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+    Matrix.of_apply, partialTraceLeft, partialTraceRight, Fintype.sum_prod_type]
+  conv_lhs => enter [2, y]; rw [Finset.sum_comm]
+  rw [Finset.sum_comm]
+
+theorem marginalRight_arakiPartnerSwap (σ : DensityMatrix (ι × κ)) :
+    (marginalRight (arakiPartnerSwap σ)).mat = (purifyMat σ)ᵀ * ((purifyMat σ)ᵀ)ᴴ := by
+  ext c c'
+  show partialTraceLeft ((arakiMatSwap σ)ᵀ * ((arakiMatSwap σ)ᵀ)ᴴ) c c'
+    = ((purifyMat σ)ᵀ * ((purifyMat σ)ᵀ)ᴴ) c c'
+  simp only [arakiMatSwap, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+    Matrix.of_apply, partialTraceLeft, Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+
+theorem vonNeumannEntropy_arakiPartnerSwap (σ : DensityMatrix (ι × κ)) :
+    vonNeumannEntropy (arakiPartnerSwap σ) = vonNeumannEntropy (marginalLeft σ) := by
+  rw [arakiPartnerSwap, ← vonNeumannEntropy_reducedLeft_eq_reducedRight (arakiMatSwap σ)
+    (arakiMatSwap_isPureState σ)]
+  refine vonNeumannEntropy_congr ?_
+  rw [EntanglementSharedStructure.reducedLeft_mat, arakiMatSwap_mul_conjTranspose]
+  rfl
+
+theorem vonNeumannEntropy_marginalRight_arakiPartnerSwap (σ : DensityMatrix (ι × κ)) :
+    vonNeumannEntropy (marginalRight (arakiPartnerSwap σ)) = vonNeumannEntropy σ := by
+  have hN := purifyMat_isPureState σ
+  have h1 : vonNeumannEntropy (marginalRight (arakiPartnerSwap σ))
+      = vonNeumannEntropy (EntanglementSharedStructure.reducedRight (purifyMat σ) hN) :=
+    vonNeumannEntropy_congr (by
+      rw [marginalRight_arakiPartnerSwap, EntanglementSharedStructure.reducedRight_mat])
+  have h2 : vonNeumannEntropy (EntanglementSharedStructure.reducedLeft (purifyMat σ) hN)
+      = vonNeumannEntropy σ :=
+    vonNeumannEntropy_congr (by
+      rw [EntanglementSharedStructure.reducedLeft_mat, purifyMat_mul_conjTranspose])
+  rw [h1, ← vonNeumannEntropy_reducedLeft_eq_reducedRight (purifyMat σ) hN, h2]
+
+/-- **Araki-Lieb, the other way round.** `S(ρ_A) ≤ S(ρ_B) + S(ρ_AB)`. -/
+theorem vonNeumannEntropy_marginalLeft_le_add (σ : DensityMatrix (ι × κ)) :
+    vonNeumannEntropy (marginalLeft σ)
+      ≤ vonNeumannEntropy (marginalRight σ) + vonNeumannEntropy σ := by
+  have hsub := vonNeumannEntropy_le_add_marginals' (arakiPartnerSwap σ)
+  rw [vonNeumannEntropy_arakiPartnerSwap, vonNeumannEntropy_marginalRight_arakiPartnerSwap,
+    vonNeumannEntropy_congr (marginalLeft_arakiPartnerSwap σ)] at hsub
+  exact hsub
+
+/-- **The triangle inequality.** `|S(ρ_A) - S(ρ_B)| ≤ S(ρ_AB)`. -/
+theorem abs_sub_vonNeumannEntropy_marginals_le (σ : DensityMatrix (ι × κ)) :
+    |vonNeumannEntropy (marginalLeft σ) - vonNeumannEntropy (marginalRight σ)|
+      ≤ vonNeumannEntropy σ := by
+  have h1 := vonNeumannEntropy_marginalLeft_le_add σ
+  have h2 := vonNeumannEntropy_marginalRight_le_add σ
+  rw [abs_sub_le_iff]
+  exact ⟨by linarith, by linarith⟩
+
 end Unification.Quantum
 
 section Audit
@@ -139,4 +228,9 @@ open Unification.Quantum
 #print axioms Unification.Quantum.vonNeumannEntropy_arakiPartner
 #print axioms Unification.Quantum.vonNeumannEntropy_marginalRight_arakiPartner
 #print axioms Unification.Quantum.vonNeumannEntropy_marginalRight_le_add
+#print axioms Unification.Quantum.arakiMatSwap_mul_conjTranspose
+#print axioms Unification.Quantum.marginalLeft_arakiPartnerSwap
+#print axioms Unification.Quantum.marginalRight_arakiPartnerSwap
+#print axioms Unification.Quantum.vonNeumannEntropy_marginalLeft_le_add
+#print axioms Unification.Quantum.abs_sub_vonNeumannEntropy_marginals_le
 end Audit

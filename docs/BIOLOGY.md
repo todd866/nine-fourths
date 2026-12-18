@@ -287,8 +287,10 @@ several basis states share a label, is true but out of reach here, and not for t
 reason first recorded: concavity of entropy points the wrong way, giving
 `S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)` where the step needed is `∑ pᵦ S(ρᵦ) ≤ S(ρ)`. The route
 is the Araki-Lieb triangle inequality on the Stinespring dilation of the readout.
-Mathlib has no von Neumann entropy at all, and nothing in this repository proves
-Araki-Lieb or subadditivity for it, so there is nothing to borrow.
+Mathlib has no von Neumann entropy at all, and at the time this was written nothing
+in this repository proved Araki-Lieb or subadditivity for it, so there was nothing
+to borrow. Mathlib still has none; the two are now proved here, in
+`Quantum/ArakiLieb` and `Quantum/KroneckerLog`.
 
 The route to it is now written down, and its first two bricks are laid. Dilate the
 readout: with `B` a register started in a pure state there is a unitary `U` on
@@ -430,7 +432,8 @@ whenever `rho_AB` is not of full rank.
 
 [CoarseReadout](../lean/mathlib/Unification/CellBio/CoarseReadout.lean) then builds
 the dilation. The block projectors stack into an isometry
-`readoutIsometry : H -> K x H`, `V = sum_b Pi_b (x) |b>`, and `V rho V^H` has the
+`readoutIsometry : H -> K x H`, `V = sum_b |b> (x) Pi_b` -- label factor first, as
+the index type `beta x iota` has it -- and `V rho V^H` has the
 pinch as its system marginal (`marginalRight_dilateReadout` -- by construction,
 since tracing out the label adds up `Pi_b rho Pi_b`, which is what the pinch *is*),
 the label distribution as its label marginal (`marginalLeft_dilateReadout`,
@@ -503,14 +506,16 @@ of the latest commit on this branch.
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
 | 7 | The paper's status markings match what the companion contains | **Pending someone else, and the pending change is now obsolete.** PR #312 narrowed step 5's clause and added the coarse readout to the **Not shown** list; both edits would now be wrong, because item 3 is done, so the clause is accurate as the paper already has it and the `[Proved, in review]` marking is earned. Recommended on the PR: close it unmerged. Not closed, because it is a manuscript under review and the call is the author's |
-| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected |
+| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
 leg -- items 1, 2, 3 and 4 -- which never used a folding rate and is untouched by
 the rate findings. Item 7 is the only item not done, and it waits on a person, not
 on mathematics -- and what it waits on is now a decision to *withdraw* a correction
-rather than to apply one, which is the right kind of problem to be left with.
+rather than to apply one, which is the right kind of problem to be left with. No
+item is marked done on the strength of an unread module: the read of the quantum
+chain is part of item 8 above, and the claims it corrected are corrected.
 
 ## Related work elsewhere
 

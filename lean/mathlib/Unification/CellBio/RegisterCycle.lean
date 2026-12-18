@@ -80,13 +80,14 @@ finest one. The general statement `S(P ρ) - S ρ ≤ H p` is **proved**, in
 `heat_ge_production_of_blocks`), by the route sketched when this file was written:
 not concavity, which points the other way (it gives `S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)`,
 whereas the step needed is `∑ pᵦ S(ρᵦ) ≤ S ρ`), but the Araki-Lieb triangle
-inequality applied to the Stinespring dilation `V ψ = ∑ᵦ Πᵦ ψ ⊗ bᵦ`, under which
+inequality applied to the Stinespring dilation `V ψ = ∑ᵦ bᵦ ⊗ Πᵦ ψ`, under which
 `S(V ρ V†) = S ρ`, one partial trace is `P ρ` and the other is `diag p`. Mathlib
 still has no von Neumann entropy, so nothing was borrowed: Araki-Lieb and
-subadditivity are both proved in `Unification.Quantum`. What this file does not
-claim is that the dephasing is what a cell physically does, rather than a model of
-it. That a readout with no production is
-free, as against having a floor of zero. And
+subadditivity are both proved in `Unification.Quantum`.
+
+What this file does not claim: that the dephasing is what a cell physically does,
+rather than a model of it; or that a readout with no production is free, as
+against having a floor of zero. And
 nothing here identifies `k_B T ln 2` with any particular cell's measured
 metabolic cost: that comparison is in
 [FOLD_DEPTH.md](../../../../docs/FOLD_DEPTH.md) for folding, and is not attempted
@@ -162,9 +163,9 @@ above, because a cut leaves the diagonal alone.
 **This is not step 5 for a coarse cut**, and must not be read as it. Step 5 asks
 for the entropy of the *cut's own* label, `H p` over the blocks, which is smaller
 than the finest label's entropy whenever any block holds more than one state. So
-this bound is weaker exactly where a coarse cut differs from a fine one, and the
-general statement is still out of reach -- see the module header for why, and for
-why concavity is not the missing piece. -/
+this bound is weaker exactly where a coarse cut differs from a fine one. The
+general statement is proved, but not here:
+`Unification.CellBio.production_le_labelEntropy`. -/
 theorem production_le_finest_outcomeEntropy {β : Type*} [Fintype β] [DecidableEq β]
     (blk : ι → β) (ρ : DensityMatrix ι) :
     vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ

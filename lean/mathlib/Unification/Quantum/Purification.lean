@@ -23,7 +23,9 @@ off, and `vonNeumannEntropy_purifyRight` gives `S(C) = S(ρ)` from
 
 What this supplies for Araki-Lieb is therefore the `S(AB) = S(C)` half. The other
 half, `S(A) = S(BC)` for a different bipartition of the same pure state, does need
-the general Schmidt statement, and is still open here.
+the general Schmidt statement, which this file does not prove;
+`Unification.Quantum.Isospectral` does, as
+`vonNeumannEntropy_reducedLeft_eq_reducedRight`.
 -/
 
 namespace Unification.Quantum
