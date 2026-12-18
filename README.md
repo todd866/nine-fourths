@@ -152,6 +152,7 @@ cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
 Lean 4 checks every theorem from its stated premises using only its three standard axioms. File-by-file summaries live in [docs/CATALOGUE.md](docs/CATALOGUE.md); dependencies and physical inputs are in [docs/MAP.md](docs/MAP.md) and [docs/BRIDGES.md](docs/BRIDGES.md). Items marked *(added since submission)* are on `main` after the `BioSystems` tag.
 
 - **[Arrays in contact](docs/ARRAYS.md).** Start from arrays of cells, one reversible law and a wiring, with no clock and no space. See what a record held between arrays keeps, when it survives the reset of one array, what each array gains from the wiring it ends up in, and what a difference of convention costs at a boundary. The page sorts every statement into what is put in by hand, what follows from the law, and what the law leaves open.
+- **[Navier–Stokes blowup from premise to theorem](docs/NAVIER_STOKES_ONTOLOGY.md).** Follow a clocked blowup through registered time and growing degrees of freedom to a bounded, global prime-oscillator trajectory whose readout is the blowing-up flow, with every hypothesis named.
 - **[Cell biology](docs/BIOLOGY.md).** Find the assumptions behind bounds on motor torque, proofreading costs and feedback, and see when a marker can lag behind tissue decline.
 - **[Statistics audit](audit/statistics/README.md).** Machine-checked blind spots (`Unification/StatAudit/*.lean`) and a machine-readable registry ([`audit/statistics/registry.json`](audit/statistics/registry.json)) proving what common summaries — proper-subset marginals, group means, stationary snapshots, product-moment correlation, and proportional likelihoods without a stopping rule — cannot decide on their own.
 - **Turbulence and K41.** The $3/4$ cascade cutoff is derived from a reset-vs-transfer crossing in a shell ledger without dimensional analysis, and bath collisions pin both $d = 3$ and the $k^2$ reset law *(added since submission)* (`K41FromLedger.lean`, `ResetFromCollisions.lean`). Earlier modules prove the $\mathrm{Re}^{9/4}$ cell count, why three dimensions and diffusive viscosity are selected, and the Fourier triad obstruction (`Turbulence.lean`, `Triads.lean`, `Collapse.lean`, `RecordStabilityD3.lean`, `RecordLocalityD3.lean`).
@@ -179,7 +180,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,346 Lean files, 38,294 theorems and lemmas, 806,188 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,107 files / 33,774; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
+1,347 Lean files, 38,343 theorems and lemmas, 806,867 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,108 files / 33,823; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh

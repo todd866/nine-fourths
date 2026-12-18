@@ -63,3 +63,5 @@ So a blowup theorem is correct about the continuum model and makes no claim abou
 - `handover`: at every coordinate time `t < T★`, the sector holds such a field with at least `modeCount F L t` active modes. The demand itself diverges, its dynamics is the log-frequency rotation, and it recurs.
 
 The clocked three-dimensional model runs out of degrees of freedom at the blowup. The prime-oscillator description supplies any number of them at finite energy, with none of the coupling that concentrates energy. It recurs instead of blowing up. This is a capacity statement. It does not map a particular blowing-up flow into the sector or construct its continuation there.
+
+`Unification/NavierStokesSubstrate.lean` replaces the energy-`n` witness with a finite-energy one and builds a bounded, global substrate trajectory behind the blowup (`substrate_global`). [NAVIER_STOKES_ONTOLOGY.md](NAVIER_STOKES_ONTOLOGY.md) follows the whole chain from premise to theorem.
