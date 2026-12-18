@@ -273,8 +273,8 @@ theorem recordAtF_overwrite {W : ForwardWhole Omega} (C : FiniteCut Omega M M)
   rfl
 
 /-- **THEOREM** (the exact condition for non-interaction). From two states `w`, `w'` of the whole,
-every record that reads through `π` (any finite memory, any update) keeps the same history, if and
-only if every Boolean probe of the read sector does, if and only if the read sector's history is
+every record that reads through `π` (any finite memory and observation type in `Type`, any update)
+keeps the same history, if and only if every Boolean probe of the read sector does, if and only if the read sector's history is
 the same from both. -/
 theorem record_blind_iff (W : ForwardWhole Omega) (π : Omega → R) (w w' : Omega) :
     ((∀ (O M : Type) [Fintype M] (C : FiniteCut R O M) (m₀ : M) (t : ℕ),
@@ -310,8 +310,8 @@ theorem closed_blind {W : ForwardWhole Omega} {π : Omega → R} {TR : R → R}
     π (W.T^[k] w) = π (W.T^[k] w') := by
   rw [h.iterate, h.iterate, hw]
 
-/-- The skew product: the read part evolves by `TR`; the unread part by `TL r`, which may depend
-on the read part. -/
+/-- The skew product: at each step the read part goes by `TR` and the unread part by `TL r`,
+which may depend on the read part. -/
 def skew {L : Type*} (TR : R → R) (TL : R → L → L) : ForwardWhole (R × L) :=
   ⟨fun p => (TR p.1, TL p.1 p.2)⟩
 

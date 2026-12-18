@@ -28,9 +28,10 @@ uniformly by a worldline `x = x₀ + v t` with `|v| ≤ 1` and own count `inerti
   unabsorbed pattern is not an emitter of any pencil.
 * `timeless_heat_zero`, `timeless_terms_vanish` (THEOREMS): a ledger whose count does not
   advance exports no heat; in a weighted sum of ledgers, the members that keep no count contribute
-  nothing, so the sum is the sum over the members that register. Under the named hypothesis
-  `flux_is_lost_heat`, light crossing a pencil unabsorbed adds nothing to `δQ`: the horizon
-  charges light only through the registrations of what absorbs it.
+  nothing, so the sum is the sum over the members that register. READING, with
+  `emitter_not_timeless`: under the named hypothesis `flux_is_lost_heat`, light crossing a pencil
+  unabsorbed adds nothing to `δQ`; the horizon charges light only through the registrations of
+  what absorbs it.
 * `streamTensor`, `streamTensor_contract`, `streamTensor_nonneg`, `streamTensor_traceless`
   (COMPARISON): the rank-one form `n (Gk)(Gk)ᵀ` with `n ≥ 0` has `T(k', k') = n g(k, k')² ≥ 0` on
   every vector and, for null `k`, zero Minkowski trace. This is the form of the Maxwell plane-wave
