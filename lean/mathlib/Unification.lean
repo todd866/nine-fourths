@@ -215,6 +215,7 @@ import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.LerayRegistration
 import Unification.EmergentNavierStokes
+import Unification.Leray
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
