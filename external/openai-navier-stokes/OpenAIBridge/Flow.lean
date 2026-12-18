@@ -187,6 +187,73 @@ theorem rescaled_equation {u : VelocityField} {p : PressureField} {f : VelocityF
   rw [this]
   abel
 
+/-- The conclusions of `openai_flow_emergent` for any flow with OpenAI's compact candidate
+properties. -/
+theorem emergent_of_properties {u : VelocityField} {p : PressureField} {f : VelocityField}
+    (h : R3CompactCandidate.Properties u p f) (ν : ℝ) (hν : 0 < ν) :
+    Comparator.InitialVelocityConditionDecay (fun _ : Space => (0 : Space)) ∧
+    Comparator.ForceConditionDecay (toComparator (rescaledForce ν f)) ∧
+    ¬ (∃ v q, Comparator.NavierStokesExistenceAndSmoothnessRn ν (fun _ => 0)
+        (toComparator (rescaledForce ν f)) v q) ∧
+    ContDiffOn ℝ ∞ (rescale ν ν u) (Ico 0 (1 / ν) ×ˢ univ) ∧
+    (∀ x, rescale ν ν u (0, x) = 0) ∧
+    (∀ t ∈ Ioo 0 (1 / ν), ∀ x, temporalDerivative (rescale ν ν u) t x =
+      nsRHS ν (rescale ν ν u) (rescale (ν ^ 2) ν p) (rescaledForce ν f) t x) ∧
+    (∀ C : ℝ, ¬ ∀ t ∈ Ico 0 (1 / ν), speed (rescale ν ν u) t ≤ C) ∧
+    ∀ κ L w₀ A α t₀ : ℝ, 0 < κ → 0 < L → 0 < w₀ → 0 < A → 1 / 3 ≤ α →
+      t₀ ∈ Ico 0 (1 / ν) →
+      (∀ t ∈ Ico t₀ (1 / ν), A * (1 / ν - t) ^ (-α) ≤ speed (rescale ν ν u) t) →
+      ∃ σ : ℝ → ℝ, σ 0 = 0 ∧ StrictMonoOn σ (Ici 0) ∧
+        MapsTo σ (Ici 0) (Ico 0 (1 / ν)) ∧ SurjOn σ (Ici 0) (Ico 0 (1 / ν)) ∧
+        (∀ t ∈ Ico 0 (1 / ν),
+          σ (∫ s in (0 : ℝ)..t, cubeRate κ L ν w₀ (speed (rescale ν ν u)) s) = t) ∧
+        (∀ τ > 0, HasDerivAt σ (cubeRate κ L ν w₀ (speed (rescale ν ν u)) (σ τ))⁻¹ τ) ∧
+        ∀ τ > 0, ∀ x, HasDerivAt (fun τ' => rescale ν ν u (σ τ', x))
+          ((cubeRate κ L ν w₀ (speed (rescale ν ν u)) (σ τ))⁻¹ •
+            nsRHS ν (rescale ν ν u) (rescale (ν ^ 2) ν p) (rescaledForce ν f) (σ τ) x) τ := by
+  have hT : (0 : ℝ) < 1 / ν := by positivity
+  have hs := rescale_smoothOn h.velocity_smooth hν ν
+  obtain ⟨K, hK, hKz⟩ := h.velocity_support
+  have hz : ∀ t ∈ Ico 0 (1 / ν), ∀ x, x ∉ K → rescale ν ν u (t, x) = 0 := by
+    intro t ht x hx
+    have hνt : ν * t ∈ Ico (0 : ℝ) 1 := by
+      refine ⟨mul_nonneg hν.le ht.1, ?_⟩
+      have := ht.2
+      rwa [lt_div_iff₀ hν, mul_comm] at this
+    simp [rescale, hKz (ν * t) hνt x hx]
+  refine ⟨zero_initial_condition_decay, ?_, ?_, hs, ?_,
+    fun t ht x => rescaled_equation h hν ht x, ?_, ?_⟩
+  · obtain ⟨S, hS, hsupp⟩ := h.force_support
+    exact CompactSpatialForceDecay.forceConditionDecay hS
+      (rescale_smooth h.force_smooth (ν ^ 2) hν.le)
+      (CompactSpatialForceDecay.rescale_supported hsupp (ν ^ 2) hν.le)
+      (rescale_support h.force_time_support (ν ^ 2) hν)
+  · rintro ⟨v, q, hv⟩
+    exact compact_candidate_excludes_global_solution h (normalized_solution_Rn hν hv)
+  · intro x
+    simp [rescale, h.zero_initial_velocity x]
+  · -- Unbounded speed: a bound `C` on `[0, 1/ν)` bounds `‖u‖` by `C / ν` on `[0, 1)`.
+    intro C hC
+    have hb : ∃ C' : ℝ, ∀ t ∈ Ico (0 : ℝ) 1, ∀ x : Space, ‖u (t, x)‖ ≤ C' := by
+      refine ⟨C / ν, fun t ht x => ?_⟩
+      have ht' : t / ν ∈ Ico 0 (1 / ν) :=
+        ⟨div_nonneg ht.1 hν.le, div_lt_div_of_pos_right ht.2 hν⟩
+      have hcont : Continuous fun y => rescale ν ν u (t / ν, y) :=
+        hs.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
+          (fun _ => ⟨ht', mem_univ _⟩)
+      have hbdd : BddAbove (range fun y => ‖rescale ν ν u (t / ν, y)‖) :=
+        speed_bddAbove hK hcont (hz _ ht')
+      have hle : ‖rescale ν ν u (t / ν, x)‖ ≤ C := (le_ciSup hbdd x).trans (hC _ ht')
+      have hval : rescale ν ν u (t / ν, x) = ν • u (t, x) := by
+        simp [rescale, mul_div_cancel₀ t hν.ne']
+      rw [hval, norm_smul, Real.norm_of_nonneg hν.le] at hle
+      rw [le_div_iff₀ hν]
+      linarith
+    exact unbounded_speed_excludes_uniform_bound h.speed_unbounded hb
+  · intro κ L w₀ A α t₀ hκ hL hw₀ hA hα ht₀ hlow
+    exact emergent_of_field hT hs hK hz (fun t ht x => rescaled_equation h hν ht x)
+      hκ hL hν hw₀ hA hα ht₀ hlow
+
 /-- **THEOREM** (OpenAI's flow in emergent time). For every viscosity `ν > 0` there are
 OpenAI's velocity `u`, pressure `p` and force `f` (the compact whole-space flow of
 `R3CompactCandidate.selected_compact_candidate`), such that:
@@ -224,48 +291,7 @@ theorem openai_flow_emergent (ν : ℝ) (hν : 0 < ν) :
             ((cubeRate κ L ν w₀ (speed (rescale ν ν u)) (σ τ))⁻¹ •
               nsRHS ν (rescale ν ν u) (rescale (ν ^ 2) ν p) (rescaledForce ν f) (σ τ) x) τ := by
   obtain ⟨u, p, f, h⟩ := R3CompactCandidate.selected_compact_candidate
-  have hT : (0 : ℝ) < 1 / ν := by positivity
-  have hs := rescale_smoothOn h.velocity_smooth hν ν
-  obtain ⟨K, hK, hKz⟩ := h.velocity_support
-  have hz : ∀ t ∈ Ico 0 (1 / ν), ∀ x, x ∉ K → rescale ν ν u (t, x) = 0 := by
-    intro t ht x hx
-    have hνt : ν * t ∈ Ico (0 : ℝ) 1 := by
-      refine ⟨mul_nonneg hν.le ht.1, ?_⟩
-      have := ht.2
-      rwa [lt_div_iff₀ hν, mul_comm] at this
-    simp [rescale, hKz (ν * t) hνt x hx]
-  refine ⟨u, p, f, h, zero_initial_condition_decay, ?_, ?_, hs, ?_,
-    fun t ht x => rescaled_equation h hν ht x, ?_, ?_⟩
-  · obtain ⟨S, hS, hsupp⟩ := h.force_support
-    exact CompactSpatialForceDecay.forceConditionDecay hS
-      (rescale_smooth h.force_smooth (ν ^ 2) hν.le)
-      (CompactSpatialForceDecay.rescale_supported hsupp (ν ^ 2) hν.le)
-      (rescale_support h.force_time_support (ν ^ 2) hν)
-  · rintro ⟨v, q, hv⟩
-    exact compact_candidate_excludes_global_solution h (normalized_solution_Rn hν hv)
-  · intro x
-    simp [rescale, h.zero_initial_velocity x]
-  · -- Unbounded speed: a bound `C` on `[0, 1/ν)` bounds `‖u‖` by `C / ν` on `[0, 1)`.
-    intro C hC
-    have hb : ∃ C' : ℝ, ∀ t ∈ Ico (0 : ℝ) 1, ∀ x : Space, ‖u (t, x)‖ ≤ C' := by
-      refine ⟨C / ν, fun t ht x => ?_⟩
-      have ht' : t / ν ∈ Ico 0 (1 / ν) :=
-        ⟨div_nonneg ht.1 hν.le, div_lt_div_of_pos_right ht.2 hν⟩
-      have hcont : Continuous fun y => rescale ν ν u (t / ν, y) :=
-        hs.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
-          (fun _ => ⟨ht', mem_univ _⟩)
-      have hbdd : BddAbove (range fun y => ‖rescale ν ν u (t / ν, y)‖) :=
-        speed_bddAbove hK hcont (hz _ ht')
-      have hle : ‖rescale ν ν u (t / ν, x)‖ ≤ C := (le_ciSup hbdd x).trans (hC _ ht')
-      have hval : rescale ν ν u (t / ν, x) = ν • u (t, x) := by
-        simp [rescale, mul_div_cancel₀ t hν.ne']
-      rw [hval, norm_smul, Real.norm_of_nonneg hν.le] at hle
-      rw [le_div_iff₀ hν]
-      linarith
-    exact unbounded_speed_excludes_uniform_bound h.speed_unbounded hb
-  · intro κ L w₀ A α t₀ hκ hL hw₀ hA hα ht₀ hlow
-    exact emergent_of_field hT hs hK hz (fun t ht x => rescaled_equation h hν ht x)
-      hκ hL hν hw₀ hA hα ht₀ hlow
+  exact ⟨u, p, f, h, emergent_of_properties h ν hν⟩
 
 /-- **THEOREM** (OpenAI's flow in emergent time, under Leray's bound). For every `ν > 0`, the
 viscosity-`ν` OpenAI flow `uν` on `[0, 1/ν)` with the statement-(C) force is a global solution
