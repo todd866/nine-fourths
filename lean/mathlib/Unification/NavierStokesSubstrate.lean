@@ -14,8 +14,8 @@ prime-oscillator state space `State = ℓ²(ℕ, ℂ)` of `PrimeOrbitStates`, wi
 picture: the energy stays bounded, only the peak diverges.
 
 **DEFINITIONS.**
-* `peak x = Σ' n, ‖x n‖`: the coherent readout capacity, the largest value the point readout
-  `Σ x n` can take over all phase alignments. `readout x = Σ' n, x n` is the point readout.
+* `peak x = Σ' n, ‖x n‖`: the coherent readout capacity, an upper bound for the point readout
+  `readout x = Σ' n, x n` (`norm_readout_le`).
 * `SupportedIn x s`: `x` vanishes off the finite set `s`. `ActiveOn x s`: `s` is exactly the set
   of active modes of `x`.
 * `spread E n`: amplitude `√(E/n)` on each of the modes `1, …, n`.
@@ -66,8 +66,8 @@ open scoped Topology
 
 /-! ## 1. Coherent readout and support -/
 
-/-- The coherent readout capacity: the sum of the mode amplitudes. It is the largest modulus the
-point readout `Σ x n` reaches over all phase alignments. -/
+/-- The coherent readout capacity: the sum of the mode amplitudes. The point readout `Σ x n`
+never exceeds it (`norm_readout_le`), and equals it in modulus when every phase is aligned. -/
 def peak (x : State) : ℝ := ∑' n, ‖(x : ℕ → ℂ) n‖
 
 /-- The point readout: the sum of the mode amplitudes with their phases. -/
