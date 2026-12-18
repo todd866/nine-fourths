@@ -553,6 +553,54 @@ tightly distributed to begin with, so the honest claim is that the price law get
 the per-residue scale right with one constant -- not that there are 116
 independent confirmations of it.
 
+## The two legs want different resolutions
+
+The price has been asked to do two things: improve the prediction of folding rates
+out of sample, and account for the measured conformational entropy. Both were
+reported at `δ = 0.5 Å`, which was chosen before any of this and never varied. With
+the compliance sequences in hand the price can be recomputed at any resolution
+without rerunning anything, so the obvious check is whether either result depends
+on that choice. One does.
+
+Held-out mean R², two-state chains, 400 splits at seed 1 (52 fitted, 26 tested).
+The baselines carry no price term and so do not move with `δ`: long-range order
+alone 0.454, long-range order with the mean clock count 0.427, every structural
+rival with log depth 0.411.
+
+| δ (Å) | LRO + clocks + price per registration | rivals + price per registration |
+|---|---|---|
+| 0.2–0.4 | 0.481 | 0.441 |
+| 0.5 | 0.482 | 0.443 |
+| 0.6 | 0.474 | 0.434 |
+| 0.7 | 0.460 | 0.419 |
+| 0.8 | 0.422 | 0.369 |
+| 0.9 | 0.419 | 0.360 |
+| 1.02 | 0.410 | 0.350 |
+| 1.2 | 0.410 | 0.351 |
+
+The predictive gain is flat below about 0.6 Å, decays from 0.7 Å, and is **gone by
+0.9 Å**: at 1.02 Å the model with the price (0.410) is *below* the same model
+without it (0.427), and the same holds at two further seeds -- 0.483 and 0.493 at
+0.5 Å against 0.414 and 0.432 at 1.02 Å.
+
+**So the two legs select different resolutions.** The price that predicts rates
+wants a fine one, 0.6 Å or below; the resolution that makes the registrations
+account for the measured conformational entropy is about 1.0 Å, and there the
+predictive advantage is absent. This does not refute either result on its own --
+each stands at its own resolution, and the heat calibration never used a rate --
+but it does refute the combined reading, that *one* price both predicts rates and
+matches the measured entropy. At no single `δ` is both true. The earlier version of
+this page implied the combined reading by reporting both at 0.5 Å without saying
+that only one of them survives the move to the calibrated value.
+
+Which leg gives way is not decided here. The honest options are that the rate
+signal is carried by something correlated with the fine-resolution price rather
+than by the price itself; that the entropy comparison is off by the factor its own
+assumptions allow, since it takes the floor to be attained and the merged blocks to
+be equally likely, both of which bias `δ`; or that a registration's resolution for
+timing a fold and its resolution for pricing one are not the same quantity. The
+third would be a claim about the ontology and needs an argument, not a fit.
+
 ## What this is and is not
 
 It is: two quantities derived from the ontology and stated in advance -- the
@@ -560,6 +608,10 @@ number of registrations that must be made in sequence, and the price each one
 costs -- of which the second improves the best structural predictor of folding
 rate on chains it was not fitted to, by 0.03 to 0.05 of R² at three seeds, with
 the sign the derivation requires and a coefficient that was not chosen.
+
+It is also two results that do not hold at the same resolution: the predictive gain
+needs `δ ≤ 0.6 Å` and the entropy match needs `δ ≈ 1.0 Å`, as the section above
+sets out. Each stands where it stands; the combined reading does not.
 
 It is also, through `FoldHeat`, a heat floor: the price is an entropy the second
 law charges `k_B T` for, given a floor for each mode. Calibrating it against the
