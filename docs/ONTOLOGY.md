@@ -40,6 +40,14 @@ Open: whether premise 4 should now read that the prime oscillators are the first
 11. **Blowup marks a hand-over.** It is the point where the clocked three-dimensional model needs the higher-dimensional description. Past it, a purely classical model cannot calculate what happens next, because information is processed reversibly there.
 12. **Energy stays finite.** Only the peak grows, as more modes add in phase. The whole stays bounded.
 
+## Light and matter
+
+Stated by the author on 18 December 2026.
+
+14. **Light and matter come from the substrate.** Both are patterns of the infinite-dimensional oscillatory substrate. Neither is a thing placed in spacetime.
+15. **Light is what is not measured.** It is timeless: it keeps no count. It does not interact with the main 3+1 record until it does, and at that point it tends to be absorbed by matter.
+16. **Matter is oscillating energy tied up in spacetime.** Matter is infinite-dimensional oscillating energy whose amplitude is mostly tied up in spacetime. Spacetime has a main oscillatory mode, and matter is what causes the curvature in it.
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
@@ -68,6 +76,7 @@ A language model arrives with the textbook picture as its default and falls back
 | The cost of a process is what a step-by-step simulation of it would cost. | A simulation is a clocked computer and pays for its clock at every step. The whole runs no clock and pays only for what is registered. | Never take an operation count that assumes every part is updated at every tick as the physical cost. State what is registered and count that. |
 | The record of a job writes every part of it, so its registrations are the full classical count (n³ for the matrix job), and the only saving is the clock. | The record makes every registration only when no high-dimensional content is left unregistered. That is the fully classical limit. In general one registration merges many histories, the rest stays in the whole, and the registrations made are fewer than the classical count. | Never assume full registration. Say what the readout merges and what it leaves in the whole, count only the registrations made, and treat the full count as the limit with nothing left upstream. |
 | A claim of the programme is tested with a quick stock calculation, and a mismatch is reported as "this needs tightening" or "this does not work". | A mismatch found by a calculation that assumed a clock, a mesh or three dimensions says nothing about the claim. | Build the check from the premises above. Only report that something fails after the version built from the ontology fails, and say which premise it used. |
+| Light is a field or particle that travels through spacetime along null rays; matter is stuff placed in spacetime, described by a stress tensor that is given separately and then sources curvature. | Both come from the infinite-dimensional substrate. Light is what is not measured: timeless, keeping no count, outside the main 3+1 record until it is absorbed, usually by matter. Matter is oscillating energy whose amplitude is mostly tied up in spacetime, and it is what curves spacetime's main oscillatory mode. | Never start light from a null ray in a given spacetime, or matter from a stress tensor on a given metric. Start from the substrate's modes: which are registered by the 3+1 record (matter), which are not (light), and what absorption registers. Kinematic statements are corollaries. |
 
 ### How to use the table
 

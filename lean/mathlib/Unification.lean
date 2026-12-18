@@ -32,6 +32,8 @@ import Unification.Geometry.ConformalCongruence
 import Unification.Geometry.FrameRegion
 import Unification.Geometry.JetCongruence
 import Unification.Geometry.ConformallyFlat
+import Unification.Geometry.FrameGramSchmidt
+import Unification.Geometry.StaticRicci
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient
@@ -268,6 +270,7 @@ import Unification.RegistrationHeat.WitnessContinuum
 import Unification.RegistrationHeat.WitnessMetric
 import Unification.RegistrationHeat.WitnessCongruence
 import Unification.RegistrationHeat.WitnessFrame
+import Unification.RegistrationHeat.WitnessSplit
 import Unification.RegistrationHeat.EmitterRecord
 import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat.HorizonClock
