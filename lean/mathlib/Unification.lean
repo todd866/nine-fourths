@@ -236,6 +236,10 @@ import Unification.RegistrationHeat.Horizon
 import Unification.RegistrationHeat.Capacity
 import Unification.RegistrationHeat.Oscillator
 import Unification.RegistrationHeat.QuantumBound
+import Unification.RegistrationHeat.CutRecord
+import Unification.RegistrationHeat.QuantumCut
+import Unification.RegistrationHeat.KrausBound
+import Unification.RegistrationHeat.WholeRecord
 import Unification.RegistrationHeat.Pencil
 import Unification.RegistrationHeat.AreaCut
 import Unification.RegistrationHeat.Balance
