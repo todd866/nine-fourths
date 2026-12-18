@@ -596,3 +596,4 @@ import Unification.GlobalMarkov
 import Unification.PrimeDuality
 import Unification.PrimeCollapse
 import Unification.OscillatorLogic
+import Unification.PhaseLogic
