@@ -93,8 +93,10 @@ of it, which gives $\gamma$. That is the usual factor of Wigner–Weisskopf.
 
 ## 5. Viscosity
 
-Choose the coupling density of wavevector $k$ to be $\gamma_k=\nu|k|^2$ (`viscousRate`). Set the
-resolved frequencies to $0$ and start with an empty bath.
+Give the bath of wavevector $k$ the coupling density $\gamma_k=\nu|k|^2$ (`viscousRate`). This density
+is derived in [RELATIONAL_VISCOSITY.md](RELATIONAL_VISCOSITY.md) from registration channels that read
+only velocity differences, isotropically; see the end of this section. Set the resolved frequencies
+to $0$ and start with an empty bath.
 
 | Statement | Theorem |
 | --- | --- |
@@ -111,11 +113,17 @@ $N_k(\hat u,\hat u)-\nu|k|^2\hat u_k$ of `Triads.navierStokesRHS` (`navierQuad` 
 `oscillator_navier_stokes` collects the exact law, exact conservation, the Markov limit of the
 vector field and the energy bookkeeping.
 
-**$\gamma_k=\nu|k|^2$ is a choice of coupling density.** It is not derived here from the prime
-structure or from registration. Every theorem holds with any other $\gamma_k$ in its place. The
-choice $\nu|k|^2$ reproduces the Laplacian. A coupling density that grows like $|k|^2$ says that
-finer resolved scales couple more strongly to what the shadow does not resolve. That is a
-motivation for the choice. It is not a proof.
+**Where $\nu|k|^2$ comes from.** The premise is that viscosity is measurement, and that a measurement
+registers only relative motion, locally and isotropically. A channel blind to uniform motion reads
+only velocity differences $u(x+r)-u(x)$ (`stencilSymbol_eq_differences`). Coupling every mode to
+such channels, with weights $c(r)$ on a cubic set of displacements, makes the exact memory kernel
+factor as $\gamma_a(k)$ times one base kernel (`relational_memoryKernel`), with
+$\gamma_a(k)=\sum_r c(r)(1-\cos k\cdot(ar))/a^2$. This rate vanishes at $k=0$, lies within
+$a^2C|k|^4$ below $\nu|k|^2$ with $\nu=\sum_rc(r)|r|^2/6$, and tends to $\nu|k|^2$ as $a\to0$. The
+Markov limit then gives Galerkin Navier–Stokes with this $\nu$ (`relational_navier_stokes`,
+`relational_viscosity`). The form $\nu|k|^2$ is derived. The value of $\nu$ is a material constant:
+the weights $c(r)$ are data. Every theorem of this section also holds with any other density
+$\gamma_k$ in place of $\nu|k|^2$ (`rate_markov_limit`).
 
 ## 6. The viscous arrow and the prime bath
 
@@ -147,7 +155,9 @@ interpretation. The theorems are the statements in the table.
 * `DenseBathLimit` and `ViscousBathFamily`: the chosen finite baths have kernels that converge
   uniformly on $[0,t]$ to the Gaussian-band kernel. For lattice baths this is a Riemann-sum
   statement for a smooth, rapidly decaying integrand. It is standard, but it is not proved here.
-* $\gamma_k=\nu|k|^2$, as above.
+* $\gamma_k=\nu|k|^2$ is taken as the density in `Viscosity`. `RelationalViscosity` derives its form
+  from the registration premise, under `CubicStencil` and `UnitBandFamily`; the value of $\nu$ is
+  not derived.
 
 ## What is not shown
 
