@@ -33,8 +33,7 @@ chosen so that the acceleration vanishes to first order.
 **NOT SHOWN.** That the constructed field is exactly null and geodesic near `p`: it is so to first
 order only. An exact equilibrium congruence for an arbitrary metric needs a local solution of the
 eikonal equation `g^{ab} ∂_a S ∂_b S = 0` with prescribed second derivatives at `p` (the geodesic
-flow, smooth in its initial data), which is not available in the repository or in the pinned
-Mathlib. For a general metric the exact version stays the NAMED HYPOTHESIS
+flow, smooth in its initial data), which is not formalised in the repository. For a general metric the exact version stays the NAMED HYPOTHESIS
 `EquilibriumCongruences`; for conformally flat metrics it is constructed
 (`Geometry/ConformallyFlat.lean`).
 -/
@@ -55,8 +54,8 @@ variable {d : ℕ}
 
 /-- **First-order equilibrium null congruence** at `p` with tangent `u`. A smooth velocity field
 whose norm `g(k,k)` and acceleration `k^i ∇_i k^a` vanish at `p` with their first derivatives, and
-whose optical map vanishes on the screen `u^⊥/⟨u⟩` at `p`. These are the conditions that the focusing
-rate at `p` depends on. -/
+whose optical map vanishes on the screen `u^⊥/⟨u⟩` at `p`. These are the conditions that the proof of
+focusing at `p` uses. -/
 structure JetEquilibrium (m : Metric d) (p : Vec d) (u : Vec d) where
   k : Velocity d
   tangent : value p k = u
@@ -446,11 +445,13 @@ theorem jet_clausius_iff_einstein (hd : 3 ≤ d) (G : FieldDiffGeom M d)
 
 open FrameRegion
 
-/-- **THEOREM** (Clausius from the light rays ⇔ Einstein, **every metric with a frame field**).
+/-- **THEOREM** (Clausius from first-order equilibrium congruences ⇔ Einstein, **every metric with a
+frame field**). The `δA` used equals the light-ray `δA` wherever an exact congruence exists
+(`focusing_exact_eq_jet`).
 Let `m` be any metric on `ℝᵈ`, `d ≥ 3`, with an orthonormal frame field `E`, and `T̂` any smooth
 conserved symmetric frame tensor. For any choice `gen` of first-order equilibrium congruences at
-every point (one exists: `jetCongruences`), Clausius `δQ = T_U η δA` on every null `k` at every
-point, with `δA = −c dθ/dλ` along the congruence of `k`, holds exactly when
+every point (one exists: `jetCongruences`), Clausius `δQ = T_U η δA` on every null frame direction `k`
+at every point (generator `E k`), with `δA = −c dθ/dλ` along the congruence of `k`, holds exactly when
 `R̂ − ½ (tr R̂) η + Λ η = (2π/ħη) T̂` for some `Λ`, with `R̂ = Eᵀ Ric(g) E` the metric's own Ricci
 tensor in the frame. -/
 theorem frame_clausius_iff_einstein (hd : 3 ≤ d) [NeZero d] (m : Metric d) (F : FrameField m)

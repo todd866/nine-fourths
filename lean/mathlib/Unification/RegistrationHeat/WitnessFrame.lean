@@ -22,8 +22,8 @@ is what makes every null generator carry positive bits (`WitnessPoint.deltaA_pos
 **THEOREMS.**
 * `frameRegion`, `framePoint`: the `FieldHorizonField` and a `WitnessPoint` at every point.
 * `capstone_frame`, `capstone_frame_covariant`: for every metric with a frame field, every choice of
-  first-order equilibrium congruences, and strict null convergence: whole-emitter (covariant)
-  counts, cross-sections with one `σ > 0` and horizon cuts satisfying every hypothesis of
+  first-order equilibrium congruences, and strict null convergence: whole-emitter counts
+  (`capstone_frame`) or covariant weighted counts (`capstone_frame_covariant`), cross-sections with one `σ > 0` and horizon cuts satisfying every hypothesis of
   `field_einstein_of_horizonSaturated_mergeFree` (weighted), positive bits on every null generator,
   `δA = −c dθ/dλ` along the congruences, `θ = 0` at every point, `R̂` the metric's Ricci tensor and
   `tr R̂` its scalar curvature, and Einstein's equation with coupling `2π/(ħσ ln 2)`.
@@ -100,7 +100,8 @@ end MetricData
 `d ≥ 3`, with an orthonormal frame field `F`, every choice `gen` of first-order equilibrium null
 congruences at every point, and strict null convergence: the region of `m` with the horizon at
 each point read from `gen` satisfies every hypothesis of
-`field_einstein_of_horizonSaturated_mergeFree` with whole emitters, and Einstein's equation holds. -/
+`field_einstein_of_horizonSaturated_mergeFree` with whole emitters, and Einstein's equation holds. The matter is `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)`, defined from `R̂`, so the field equation holds by
+construction; what is shown is that all the registration hypotheses are inhabited together with it. -/
 theorem capstone_frame [NeZero d] (M : MetricData d) {m : Metric d} (F : FrameField m)
     (gen : ∀ x, JetCongruences m x (F.at x)) (hNC : StrictNullConvergence F) :
     ∃ (H : FieldHorizonField (Vec d) d)
@@ -127,7 +128,8 @@ theorem capstone_frame [NeZero d] (M : MetricData d) {m : Metric d} (F : FrameFi
 
 /-- **THEOREM** (the covariant capstone over any metric with a frame field). As `capstone_frame`,
 with covariant weighted counts satisfying every hypothesis of
-`field_weighted_einstein_of_horizonSaturated_mergeFree`. -/
+`field_weighted_einstein_of_horizonSaturated_mergeFree`. The matter is `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)`, defined from `R̂`, so the field equation holds by
+construction; what is shown is that all the registration hypotheses are inhabited together with it. -/
 theorem capstone_frame_covariant [NeZero d] (M : MetricData d) {m : Metric d} (F : FrameField m)
     (gen : ∀ x, JetCongruences m x (F.at x)) (hNC : StrictNullConvergence F) :
     ∃ (H : FieldHorizonField (Vec d) d)
@@ -157,7 +159,8 @@ open Unification.Geometry.ConformallyFlat in
 /-- **THEOREM** (the capstone over every conformally flat metric, `δA` from its exact light rays).
 For every smooth `φ` on `ℝᵈ`, `d ≥ 3`, with strict null convergence of `e^{2φ} η`: the capstone
 conclusions, with `δA(k) = −c dθ/dλ` along the exact equilibrium null congruence `cong φ x k`
-(null and affinely geodesic on a neighbourhood of `x`). -/
+(null and affinely geodesic on a neighbourhood of `x`). The matter is `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)`, defined from `R̂`, so the field equation holds by
+construction; what is shown is that all the registration hypotheses are inhabited together with it. -/
 theorem capstone_conformal [NeZero d] (M : MetricData d) (φ : Scalar d)
     (hNC : StrictNullConvergence (frameField φ)) :
     ∃ (H : FieldHorizonField (Vec d) d)

@@ -31,7 +31,7 @@ components `Eᵀ v`. Then
   field equation.
 * `at_ricci`: the frame Ricci tensor of the point frame `F.at x` is `R̂(x)`.
 
-**NAMED INPUT.** The frame field `E` (`FrameField`). Its existence for a given metric is not
+**NAMED HYPOTHESIS** (data). The frame field `E` (`FrameField`). Its existence for a given metric is not
 proved here; it is constructed for every conformally flat metric in
 `Geometry/ConformallyFlat.lean`.
 -/
@@ -86,7 +86,7 @@ theorem g_transpose (m : Metric d) : m.gᵀ = m.g := Matrix.ext fun a b => m.sym
 
 /-! ## Orthonormal frame fields -/
 
-/-- **NAMED INPUT** (an orthonormal frame field). A smooth matrix field `E` whose columns are the
+/-- **NAMED HYPOTHESIS** (data: an orthonormal frame field). A smooth matrix field `E` whose columns are the
 coordinate components of frame vectors, with `E(x)ᵀ g(x) E(x) = η` at every point. -/
 structure FrameField (m : Metric d) where
   E : Tensor d

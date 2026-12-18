@@ -13,15 +13,16 @@ a neighbourhood of `p` (`ChartEquilibrium`), not only to first order.
 `Geometry.gamma`). The frame field `ê_a = e^{−φ} ∂_a` is orthonormal (`frameField`).
 
 **The rays.** If `η(df, df) = 0` near `p`, then `k = e^{−2φ} η^{-1} df` is null and affinely
-geodesic for `g` near `p` (`null_geodesic_of_null_function`): the null rays of `η` are those of `g`
-with the affine label rescaled.
+geodesic for `g` near `p` (`null_geodesic_of_null_function`): rescaled gradients of `η`-null
+functions are null geodesic congruences of `g`, with the affine label rescaled.
 
 **The wave.** `f = −λ (x⁰ + s)`, with `s` a function of the spatial coordinates `ȳ = x̄ − p̄` only:
 `s = N / (1 + √(1 + κ N))`, `N = 2 m·ȳ + κ |ȳ|²`, `m` a unit spatial vector and `κ` real (smoothed
-far from `p` so that it is smooth on all of `ℝᵈ`). Near `p`, `2 s + κ s² = N`, so `|∇s| = 1` and
+where `1 + κ N < 1/2`, so that it is smooth on all of `ℝᵈ`). Near `p`, `2 s + κ s² = N`, so `|∇s| = 1` and
 the wave is null (`wave_null`); `∇s(p) = m` and `∂_i ∂_j s(p) = κ (δ_{ij} − m_i m_j)` on spatial
-indices (`s_first_at`, `s_second_at`). `κ > 0`: wavefronts converging on a focus at distance
-`1/κ`; `κ = 0`: a plane wave; `κ < 0`: diverging. One formula covers the three cases.
+indices (`s_first_at`, `s_second_at`). Reading (no theorem states it): for `κ > 0` the
+wavefronts are spheres of radius `1/κ`, for `κ = 0` planes, for `κ < 0` spheres curved the other way;
+whether the rays converge or diverge depends also on the sign of `λ`. One formula covers the cases.
 
 **The choice of `κ`.** For `û` at `p`, with `σ = ∂φ(p)`: `m = −û_spatial / û⁰`, `λ = e^{φ(p)} û⁰`
 and `κ = (σ·û) / û⁰`. Then the conformal term `δ^a_i (σ·ℓ)` of the velocity gradient cancels the
@@ -221,7 +222,7 @@ theorem ev_tangentSquare (ℓ : Velocity d) (x : Vec d) :
   · intro b _ hb; simp [η_apply, δ_ne (Ne.symm hb)]
   · simp
 
-/-- **THEOREM** (null rays of `η` are null rays of `e^{2φ} η`). If `η(df, df)` vanishes near `p`,
+/-- **THEOREM** (rescaled gradients of `η`-null functions are null geodesic for `e^{2φ} η`). If `η(df, df)` vanishes near `p`,
 then `k = e^{−2φ} η^{-1} df` is null and affinely geodesic for `e^{2φ} η` near `p`. -/
 theorem null_geodesic_of_null_function {f : Scalar d} {p : Vec d}
     (hN : (normSq f).val =ᶠ[𝓝 p] 0) :
@@ -616,7 +617,8 @@ theorem expansion_at (x : Vec d) (u : Vec d) (hu : IsNull u) :
 
 /-- **THEOREM** (Clausius from the light rays ⇔ Einstein, **every conformally flat metric**). For
 every smooth `φ` on `ℝᵈ`, `d ≥ 3`, and every smooth conserved symmetric frame tensor `T̂`:
-Clausius `δQ = T_U η δA` on every null `k` at every point, with `δA = −c dθ/dλ` along the exact
+Clausius `δQ = T_U η δA` on every null frame direction `k` at every point, with `δA = −c dθ/dλ`
+along the exact
 light-ray congruence `cong φ x k` of `e^{2φ} η`, holds exactly when
 `R̂ − ½ (tr R̂) η + Λ η = (2π/ħη) T̂` for some `Λ`, with `R̂` the metric's Ricci tensor in the frame
 `e^{−φ} ∂_a`. -/
