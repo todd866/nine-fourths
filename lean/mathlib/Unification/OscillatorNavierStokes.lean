@@ -2,6 +2,9 @@ import Unification.OscillatorNavierStokes.Elimination
 import Unification.OscillatorNavierStokes.GalerkinWhole
 import Unification.OscillatorNavierStokes.MarkovLimit
 import Unification.OscillatorNavierStokes.Viscosity
+import Unification.OscillatorNavierStokes.DenseBath
+import Unification.OscillatorNavierStokes.Reflection
+import Unification.OscillatorNavierStokes.SolutionLimit
 import Unification.OscillatorNavierStokes.PrimeArrow
 import Unification.OscillatorNavierStokes.Derivation
 
@@ -19,6 +22,12 @@ Fourier modes with their triad advection, each coupled linearly to a bath of osc
   (Wigner–Weisskopf).
 * `Viscosity`: with coupling density `ν |k|²` (a choice), the Markov limit of the resolved law is
   Galerkin Navier–Stokes, and the bath gains what viscosity removes.
+* `DenseBath`: the Riemann-sum limit `DenseBathLimit` for lattice baths, and a concrete
+  `ViscousBathFamily` (lattice `Ωⱼ = jΔ`, couplings `√(J_L(jΔ)Δ)`).
+* `Reflection`: the solenoidal real sector is invariant for symmetric bath data (conjugate
+  reflection and ODE uniqueness; the divergences solve a linear conservative whole).
+* `SolutionLimit`: a weighted Grönwall bound; solutions of the memory law, and of the exact finite
+  wholes along a diagonal refinement, converge to the Galerkin Navier–Stokes solution.
 * `PrimeArrow`: with prime-rooted bath frequencies `log p`, the memory of every finite cut
   returns, while that of the infinite prime bath drops on average.
 * `Derivation`: the capstone `oscillator_navier_stokes`.
