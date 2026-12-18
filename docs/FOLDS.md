@@ -21,6 +21,7 @@ A finite cut `s` reads the phases of the primes in `s` only (`cutReading s t`). 
 | The rate is positive, so every finite cut's fold count is unending | `foldRate_pos`, `foldCount_unending` | THEOREM |
 | What a finite cut reads of Haar measure on the whole is the product of the normalised circle measures | `map_proj_primeHaar` | THEOREM |
 | If `f ≤ M` and `f` vanishes except where every coordinate is within `ε` of alignment, the rate is at most `M (ε/π)^|s|` | `foldRate_le` | THEOREM |
+| If `f ≥ m` wherever every coordinate is within `ε ≤ π` of alignment, the rate is at least `m (ε/π)^|s|`. With the line above: the rate lies between two multiples of `(ε/π)^|s|` | `le_foldRate` | THEOREM |
 | The whole's fold count is `1` at every label: it ends | `wholeFoldCount_eq_one`, `wholeFoldCount_ends` | THEOREM |
 | No count shares a clock both with a finite cut's fold count and with the whole's | `fold_no_shared_clock` | THEOREM |
 | No count shares a clock with every finite cut's fold count and the whole's | `fold_no_global_clock` | THEOREM |
@@ -32,7 +33,7 @@ A finite cut `s` reads the phases of the primes in `s` only (`cutReading s t`). 
 
 ## In plain words
 
-Every finite cut keeps a clock: the count of its own folds. That count never stops (THEOREM). Its long-run rate is fixed by Haar measure alone. A cut that folds only when all of its `|s|` primes are within `ε` of alignment ticks at most `(ε/π)^|s|` as often as a cut that counts everything (THEOREM): each added prime divides that bound by `π/ε`.
+Every finite cut keeps a clock: the count of its own folds. That count never stops (THEOREM). Its long-run rate is fixed by Haar measure alone. A cut that folds only when all of its `|s|` primes are within `ε` of alignment ticks at most `(ε/π)^|s|` as often as a cut that counts everything (THEOREM), and a bump that is at least `m` on that box ticks at least `m (ε/π)^|s|` (THEOREM). So the rate of a fold of tolerance `ε < π` falls exponentially in the number of primes read, with base `ε/π`, from both sides.
 
 The whole keeps a count too, and it reads one: the whole is folded at one label and never again (THEOREM). So the whole's count of its folds ends, every finite cut's count is unending, and by `RegistrationCore.no_shared_clock` no count shares a clock with a finite cut and with the whole (THEOREM). This is the cosmology's case of `no_global_clock`: there is no clock that the cuts and the whole all keep.
 
@@ -45,6 +46,5 @@ The order of states needs no count. `Folds.primeFlow_injective` gives each state
 ## What is not shown
 
 - The cut's count is a soft count: it weighs closeness to alignment by `f`. Exact alignment of two or more primes of a cut is also a single event (the argument of `Folds.primeFlow_eq_zero_iff` works for any two primes with irrational log-ratio; it is proved here only for the whole, through the primes 2 and 3).
-- `foldRate_le` is an upper bound. No lower bound on the rate of a given narrow bump is stated.
 - Two finite cuts' fold counts are not shown to share or not share a clock.
 - Identifying the first fold with the origin of the cosmology is a proposal (ONTOLOGY.md), not a result.

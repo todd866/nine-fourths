@@ -25,6 +25,9 @@ time; the counts below are the times.
 * `foldRate_le`: if `f ≤ M` and `f` vanishes outside the set where every coordinate is within
   `ε` of alignment, the rate is at most `M (ε/π)^|s|`. The marginal of Haar measure on the cut is
   the product of the normalised circle measures (`map_proj_primeHaar`).
+* `le_foldRate`: if `f ≥ m` wherever every coordinate is within `ε ≤ π` of alignment, the rate is
+  at least `m (ε/π)^|s|`. Together: a fold of tolerance `ε < π` read by `|s|` primes ticks at a
+  rate between two multiples of `(ε/π)^|s|`.
 * `wholeFoldCount_eq_one`, `wholeFoldCount_ends`: the whole's count is `1` at every label: it ends.
 * `fold_no_shared_clock`, `fold_no_global_clock`: no count shares a clock both with a finite cut's
   fold count and with the whole's; no count shares a clock with every finite cut and the whole.
@@ -49,8 +52,8 @@ from the fold: the forward orbit starts at the fold, and the fold has no predece
 **RESTRICTION.** The cut's count is a soft count: it weighs closeness to alignment by `f`. The
 exact alignment of two or more primes of a cut is itself a single event (the argument of
 `Folds.primeFlow_eq_zero_iff` applies to any two primes with irrational log-ratio; it is not
-proved here for a general cut). The rate bound is an upper bound; no lower bound on the rate of a
-given bump is stated.
+proved here for a general cut). The two rate bounds hold for bumps adapted to a box of
+tolerance `ε`; the exact rate of a given bump is its Haar integral.
 -/
 
 namespace Unification.FoldClock
@@ -260,6 +263,47 @@ theorem foldRate_le (s : Finset Nat.Primes) (b : Bump s) {ε M : ℝ} (hε : 0 �
     _ ≤ (ε / Real.pi) ^ s.card * M := mul_le_mul_of_nonneg_right hmeas hM0
     _ = _ := mul_comm _ _
 
+/-- The normalised measure of an arc of radius `0 ≤ ε ≤ π` is exactly `ε / π`. -/
+theorem haarAddCircle_closedBall_eq {ε : ℝ} (hε : 0 ≤ ε) (hπ : ε ≤ Real.pi) :
+    (AddCircle.haarAddCircle : Measure Phase).real (Metric.closedBall 0 ε) = ε / Real.pi := by
+  have hv := AddCircle.volume_closedBall (T := 2 * Real.pi) (x := 0) ε
+  rw [AddCircle.volume_eq_smul_haarAddCircle, smul_apply, smul_eq_mul] at hv
+  have hr := congrArg ENNReal.toReal hv
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal Real.two_pi_pos.le,
+    ENNReal.toReal_ofReal (le_min Real.two_pi_pos.le (by linarith)),
+    min_eq_right (by linarith)] at hr
+  have hpi := Real.pi_pos
+  rw [measureReal_def, eq_div_iff hpi.ne']
+  linarith
+
+/-- **THEOREM** (the matching lower bound). If the bump is at least `m` wherever every coordinate
+of the cut is within `ε` of alignment, `0 ≤ ε ≤ π`, the cut's fold rate is at least
+`m (ε / π)^|s|`. With `foldRate_le`, a fold of tolerance `ε < π` read by `|s|` primes ticks at a
+rate between two multiples of `(ε / π)^|s|`. -/
+theorem le_foldRate (s : Finset Nat.Primes) (b : Bump s) {ε m : ℝ} (hε : 0 ≤ ε)
+    (hπ : ε ≤ Real.pi) (hm : ∀ y : s → Phase, (∀ p, dist (y p) 0 ≤ ε) → m ≤ b.f y) :
+    m * (ε / Real.pi) ^ s.card ≤ foldRate s b := by
+  set B : Set (s → Phase) := Set.pi univ fun _ => Metric.closedBall 0 ε
+  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ => Metric.isClosed_closedBall.measurableSet
+  have hmeas : (cutHaar s).real B = (ε / Real.pi) ^ s.card := by
+    rw [measureReal_def, cutHaar, Measure.pi_pi, ENNReal.toReal_prod]
+    simp only [Finset.prod_const, Finset.card_univ, Fintype.card_coe]
+    rw [← measureReal_def, haarAddCircle_closedBall_eq hε hπ]
+  rcases le_or_gt m 0 with hm' | hm'
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm' (by positivity)).trans (foldRate_pos s b).le
+  have hle' : ∀ y, B.indicator (fun _ => m) y ≤ b.f y := by
+    intro y
+    by_cases hy : y ∈ B
+    · rw [indicator_of_mem hy]
+      exact hm y fun p => Metric.mem_closedBall.1 (hy p (mem_univ _))
+    · rw [indicator_of_notMem hy]; exact b.nonneg y
+  have hint : ∫ y, B.indicator (fun _ => m) y ∂cutHaar s ≤ ∫ y, b.f y ∂cutHaar s :=
+    integral_mono ((integrable_const m).indicator hB) (b.f.continuous.integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)) hle'
+  rw [integral_indicator_const _ hB, smul_eq_mul, hmeas] at hint
+  rw [integral_proj]
+  linarith
+
 /-! ### The whole folds once -/
 
 /-- The labels in `[0, t]` at which the whole is folded. -/
@@ -456,6 +500,7 @@ end
 #print axioms foldCount_unending
 #print axioms map_proj_primeHaar
 #print axioms foldRate_le
+#print axioms le_foldRate
 #print axioms wholeFoldCount_ends
 #print axioms fold_no_shared_clock
 #print axioms fold_no_global_clock
