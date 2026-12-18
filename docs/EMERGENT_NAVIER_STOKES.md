@@ -24,8 +24,8 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Premises
 
-- `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`, since it is not yet formalised. With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
-- `Leray.navierStokes_emergent_global_of_duhamel` replaces that hypothesis with the Duhamel formula (`Leray.Duhamel`) for a smooth compactly supported solution, from which Leray's bound is proved. The Oseen bound and the rest of Leray's argument are proved. See `docs/LERAY_BOUND.md`.
+- `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`; it is derived in `Unification/Leray/` (next item). With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
+- `Leray.navierStokes_emergent_global_unconditional` removes that hypothesis for an unforced smooth solution with compact support uniform in time: Leray's bound is proved there, including the Duhamel formula, the Oseen bound and the pressure step, and the only premises are the solution class, `f = 0` and blowup. `Leray.navierStokes_emergent_global_of_duhamel` is the earlier form, which takes the Duhamel formula (`Leray.Duhamel`) as a hypothesis. See `docs/LERAY_BOUND.md`.
 - Premise P is the programme's physical input: a registrar must resolve the flow down to the viscous scale.
 
 ## Reading
