@@ -268,6 +268,7 @@ theorem cellLaw_blank (k : ℕ) {x : M₀ × (Fin J → κ)} (hx : 0 < (cellLaw 
       · intro he; rw [he] at hj; simp at hj
     · exact hy1 j (by omega)
 
+omit [DecidableEq β] in
 /-- **THEOREM** (one step). For `k < J` the record's entropy rises by `H(g_k₊ lab)`; for `k ≥ J`
 it is unchanged. -/
 theorem cellLaw_entropy_succ (k : ℕ) :
@@ -307,6 +308,7 @@ theorem cellLaw_entropy_succ (k : ℕ) :
     change shannonEntropy (fstDist (P.prod lab)) = _
     rw [fstDist_prod]
 
+omit [DecidableEq β] in
 /-- **THEOREM** (what the record holds). After `k` steps the record's entropy is
 `H(μ₀) + Σ_{j < min(k, J)} H(g_j₊ lab)`. -/
 theorem cellLaw_entropy (k : ℕ) :
@@ -389,6 +391,424 @@ theorem cell_mergesFraction_iff (θ : ℝ) :
 
 end Cells
 
+/-! ## 3. Tick labels -/
+
+section Ticks
+
+/-- **THEOREM**. A block of `B` fair ticks, equally weighted, carries `B ln 2`. -/
+theorem tickBlock_entropy (B : ℕ) :
+    shannonEntropy (uniformHist (Fin B → Bool)) = B * Real.log 2 := by
+  rw [uniformHist_entropy]
+  simp [Fintype.card_bool, Real.log_pow]
+
+/-- **THEOREM**. The label `uniformHist (Fin B → Bool)` is `B` independent fair two-way labels:
+its law is the product of fair bits, `2^{−B}` on every block. -/
+theorem tickBlock_prob (B : ℕ) (x : Fin B → Bool) :
+    (uniformHist (Fin B → Bool)).prob x = (1 / 2 : ℝ) ^ B := by
+  simp [uniformHist, ProbDist.uniformOn, Fintype.card_bool]
+
+end Ticks
+
+/-! ## 4. The two accountings -/
+
+section Accountings
+
+variable {M₀ : Type} [Fintype M₀] [DecidableEq M₀]
+
+/-- **Count accounting.** One fair tick per history, `a + b` histories; the cells of the first `a`
+are written, the rest are left blank (their tick is merged). -/
+def countWrite (a : ℕ) : ℕ → Bool → Bool := fun j x => if j < a then x else false
+
+theorem countWrite_entropy (a j : ℕ) :
+    shannonEntropy (pushDist (countWrite a j) (uniformHist Bool)) =
+      if j < a then Real.log 2 else 0 := by
+  unfold countWrite
+  split_ifs with h
+  · rw [pushDist_id', uniformHist_entropy]; simp
+  · rw [pushDist_const, shannonEntropy_pointMass]
+
+theorem sum_range_ite_lt (m a : ℕ) (c : ℝ) :
+    ∑ j ∈ Finset.range m, (if j < a then c else 0) = (min m a : ℕ) * c := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih]
+    split_ifs with h
+    · rw [show min (m + 1) a = min m a + 1 by omega]; push_cast; ring
+    · rw [show min (m + 1) a = min m a by omega]; ring
+
+/-- **THEOREM** (what the count record holds). After `k` ticks it holds `H(μ₀) + min(k, a) ln 2`. -/
+theorem countLaw_entropy (a b : ℕ) (μ₀ : ProbDist M₀) (k : ℕ) :
+    shannonEntropy (cellLaw (a + b) (countWrite a) μ₀ false (uniformHist Bool) k) =
+      shannonEntropy μ₀ + (min k a : ℕ) * Real.log 2 := by
+  rw [cellLaw_entropy]
+  simp_rw [countWrite_entropy]
+  rw [sum_range_ite_lt, show min (min k (a + b)) a = min k a by omega]
+
+/-- **THEOREM** (count accounting: `θ = a/(a + b)`). The count record of `a + b` fair ticks with
+`a` written merges the fraction `b/(a + b)` of what it absorbs, whatever its capacity. With
+`a = R(n)` and `a + b = n³`: `θ = R(n)/n³`. -/
+theorem countRecord_fraction (a b : ℕ) (hab : 0 < a + b) (μ₀ : ProbDist M₀) (bath : ThermalBath)
+    (cap : ℕ → ℝ)
+    (hcap : ∀ k, shannonEntropy (cellLaw (a + b) (countWrite a) μ₀ false (uniformHist Bool) k) ≤
+      cap k) :
+    (cellRecord (a + b) (countWrite a) μ₀ false (uniformHist Bool) bath false cap hcap).MergesFraction
+      ((a : ℝ) / (a + b)) 0 (a + b) := by
+  rw [cell_mergesFraction_iff]
+  simp_rw [countWrite_entropy]
+  rw [sum_range_ite_lt, uniformHist_entropy]
+  simp only [Fintype.card_bool, Nat.cast_ofNat]
+  rw [show min (a + b) a = a by omega]
+  have : ((a : ℝ) + b) ≠ 0 := by exact_mod_cast hab.ne'
+  push_cast
+  field_simp
+
+/-- **THEOREM** (information accounting: `θ = H(f₊ U)/H(U)`). Each step absorbs one equally
+weighted history `x` of a type `Hh` (for instance a block of ticks `Fin B → Bool`) and writes its
+class `f x`. Over `J` steps the record merges the fraction `1 − H(f₊ U)/H(U)` of what it
+absorbs. -/
+theorem infoRecord_fraction {Hh κ : Type} [Fintype Hh] [DecidableEq Hh] [Nonempty Hh] [Fintype κ]
+    [DecidableEq κ] (f : Hh → κ) (c₀ : κ) (h₀ : Hh) (J : ℕ) (μ₀ : ProbDist M₀)
+    (bath : ThermalBath) (cap : ℕ → ℝ)
+    (hcap : ∀ k, shannonEntropy (cellLaw J (fun _ => f) μ₀ c₀ (uniformHist Hh) k) ≤ cap k)
+    (hU : shannonEntropy (uniformHist Hh) ≠ 0) :
+    (cellRecord J (fun _ => f) μ₀ c₀ (uniformHist Hh) bath h₀ cap hcap).MergesFraction
+      (shannonEntropy (pushDist f (uniformHist Hh)) / shannonEntropy (uniformHist Hh)) 0 J := by
+  rw [cell_mergesFraction_iff, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  field_simp
+
+open MergingRecord in
+/-- **THEOREM** (information accounting, uniform classes). If every written class merges `T`
+histories and `r` classes are written (`r T ≥ 2`), the stored fraction is `ln r / ln (r T)`
+(`storedFraction r T`): at the power law `w/3`, `3/4` at `w = 9/4` (`fraction_power`); with the
+library's `R(n)` cells of `n³` histories it is `ln R(n)/ln n³`, which tends to `3/4`
+(`rankFraction_tendsto`). -/
+theorem infoRecord_fraction_uniform {Hh κ : Type} [Fintype Hh] [DecidableEq Hh] [Nonempty Hh]
+    [Fintype κ] [DecidableEq κ] {f : Hh → κ} {T : ℕ} (hT : ∀ c ∈ written f, (fibre f c).card = T)
+    (c₀ : κ) (h₀ : Hh) (J : ℕ) (μ₀ : ProbDist M₀) (bath : ThermalBath) (cap : ℕ → ℝ)
+    (hcap : ∀ k, shannonEntropy (cellLaw J (fun _ => f) μ₀ c₀ (uniformHist Hh) k) ≤ cap k)
+    (hU : 2 ≤ Fintype.card Hh) :
+    (cellRecord J (fun _ => f) μ₀ c₀ (uniformHist Hh) bath h₀ cap hcap).MergesFraction
+      (storedFraction (registrations f) T) 0 J := by
+  have hne : shannonEntropy (uniformHist Hh) ≠ 0 := by
+    rw [uniformHist_entropy]
+    exact (Real.log_pos (by exact_mod_cast hU)).ne'
+  have h := infoRecord_fraction f c₀ h₀ J μ₀ bath cap hcap hne
+  obtain ⟨h1, -⟩ := push_uniformHist_uniform hT
+  have hcard : (Fintype.card Hh : ℝ) = registrations f * T := by
+    exact_mod_cast card_eq_registrations_mul hT
+  rw [h1, uniformHist_entropy, hcard] at h
+  exact h
+
+
+/-! ### Both capacities on the count record -/
+
+section CountCapacities
+
+variable (a b : ℕ) (μ₀ : ProbDist M₀) (bath : ThermalBath)
+
+/-- Capacity of one bit per arriving tick (one cell per tick, written or blank). -/
+def capPerTick : ℕ → ℝ := fun k => shannonEntropy μ₀ + (min k (a + b) : ℕ) * Real.log 2
+
+/-- Capacity of one bit per written cell. -/
+def capPerCell : ℕ → ℝ := fun k => shannonEntropy μ₀ + (min k a : ℕ) * Real.log 2
+
+theorem capPerTick_ge (k : ℕ) :
+    shannonEntropy (cellLaw (a + b) (countWrite a) μ₀ false (uniformHist Bool) k) ≤
+      capPerTick a b μ₀ k := by
+  rw [countLaw_entropy]; unfold capPerTick
+  have : ((min k a : ℕ) : ℝ) ≤ (min k (a + b) : ℕ) := by exact_mod_cast (by omega)
+  nlinarith [Real.log_pos one_lt_two]
+
+theorem capPerCell_eq (k : ℕ) :
+    shannonEntropy (cellLaw (a + b) (countWrite a) μ₀ false (uniformHist Bool) k) =
+      capPerCell a μ₀ k := countLaw_entropy a b μ₀ k
+
+/-- The count record with one bit of capacity per arriving tick. -/
+def countRecordTick : HorizonRecord bath (M₀ × (Fin (a + b) → Bool)) Bool :=
+  cellRecord (a + b) (countWrite a) μ₀ false (uniformHist Bool) bath false (capPerTick a b μ₀)
+    (capPerTick_ge a b μ₀)
+
+/-- The count record with one bit of capacity per written cell. -/
+def countRecordCell : HorizonRecord bath (M₀ × (Fin (a + b) → Bool)) Bool :=
+  cellRecord (a + b) (countWrite a) μ₀ false (uniformHist Bool) bath false (capPerCell a μ₀)
+    (fun k => (capPerCell_eq a b μ₀ k).le)
+
+theorem countRecordTick_condInfo :
+    (countRecordTick a b μ₀ bath).condInfo 0 (a + b) = (a + b : ℕ) * Real.log 2 := by
+  unfold countRecordTick
+  rw [cell_condInfo, uniformHist_entropy, Nat.sub_zero]; simp
+
+/-- **THEOREM** (capacity per tick: branch D on one pencil). The count record with one bit of
+capacity per arriving tick is saturated at the start, its capacity grows by exactly what it
+absorbs, `(a + b) ln 2`, it ends short of capacity by `b ln 2`, and that is exactly what it
+merged. -/
+theorem countRecordTick_branchD :
+    (countRecordTick a b μ₀ bath).Saturated 0 ∧
+      (countRecordTick a b μ₀ bath).cap (a + b) - (countRecordTick a b μ₀ bath).cap 0 =
+        (countRecordTick a b μ₀ bath).condInfo 0 (a + b) ∧
+      (countRecordTick a b μ₀ bath).deficit (a + b) = b * Real.log 2 ∧
+      (countRecordTick a b μ₀ bath).mergedInfo 0 (a + b) = b * Real.log 2 := by
+  have he : ∀ k, shannonEntropy ((countRecordTick a b μ₀ bath).record k) =
+      shannonEntropy μ₀ + (min k a : ℕ) * Real.log 2 := fun k => by
+    unfold countRecordTick; rw [cell_record_entropy, ← cellLaw_entropy, countLaw_entropy]
+  have hc : ∀ k, (countRecordTick a b μ₀ bath).cap k = capPerTick a b μ₀ k := fun _ => rfl
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold HorizonRecord.Saturated; rw [he, hc]; simp [capPerTick]
+  · rw [hc, hc, countRecordTick_condInfo]; simp [capPerTick]
+  · unfold HorizonRecord.deficit; rw [he, hc]; unfold capPerTick
+    rw [show min (a + b) (a + b) = a + b by omega, show min (a + b) a = a by omega]; push_cast; ring
+  · have h := (countRecordTick a b μ₀ bath).entropy_gain_eq (Nat.zero_le (a + b))
+    rw [he, he, countRecordTick_condInfo] at h
+    rw [show min (a + b) a = a by omega] at h
+    simp at h; push_cast at h; linarith
+
+/-- **THEOREM** (capacity per written cell: branch S on one pencil). The count record with one
+bit of capacity per written cell is saturated at every step, and its capacity grows by `a ln 2`,
+the fraction `a/(a + b)` of what it absorbs. -/
+theorem countRecordCell_branchS :
+    (∀ k, (countRecordCell a b μ₀ bath).Saturated k) ∧
+      (countRecordCell a b μ₀ bath).cap (a + b) - (countRecordCell a b μ₀ bath).cap 0 =
+        a * Real.log 2 := by
+  refine ⟨fun k => ?_, ?_⟩
+  · unfold HorizonRecord.Saturated countRecordCell
+    rw [cell_record_entropy, ← cellLaw_entropy]; exact capPerCell_eq a b μ₀ k
+  · change capPerCell a μ₀ (a + b) - capPerCell a μ₀ 0 = _
+    unfold capPerCell; rw [show min (a + b) a = a by omega]; simp
+
+end CountCapacities
+
+end Accountings
+
 end
 
 end Unification.RegistrationCore
+
+/-! ## 5. On a horizon pencil -/
+
+namespace Unification.RegistrationCore.HorizonPencil
+
+open Landauer Jacobson Matrix
+
+noncomputable section
+
+variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*}
+
+/-- **THEOREM** (`labels_are_lost` for one pencil, exactly). Let a pencil's record be a cell record
+whose `J` labels are blocks of `B` fair ticks. It absorbs `ln 2 ×` the pencil's lost bits exactly
+when the pencil loses `J B` ticks. -/
+theorem tick_labels_are_lost_iff {M₀ κ : Type} [Fintype M₀] [DecidableEq M₀] [Fintype κ]
+    [DecidableEq κ] (L : LostRegistrars H ι) (k : Fin d → ℝ) (B J : ℕ) (g : ℕ → (Fin B → Bool) → κ)
+    (μ₀ : ProbDist M₀) (c₀ : κ) (bath : ThermalBath) (b₀ : Fin B → Bool) (cap : ℕ → ℝ)
+    (hcap : ∀ k, shannonEntropy (cellLaw J g μ₀ c₀ (uniformHist (Fin B → Bool)) k) ≤ cap k) :
+    (cellRecord J g μ₀ c₀ (uniformHist (Fin B → Bool)) bath b₀ cap hcap).condInfo 0 J =
+        Real.log 2 * L.bits k ↔ L.bits k = (J * B : ℕ) := by
+  rw [cell_condInfo, tickBlock_entropy, Nat.sub_zero]
+  have hl := (Real.log_pos one_lt_two).ne'
+  push_cast
+  constructor
+  · intro h; apply mul_left_cancel₀ hl; linarith
+  · intro h; rw [h]; ring
+
+/-- **THEOREM** (the nearest statement for a real count). If the pencil loses `bits ≥ 0` ticks,
+not necessarily a whole number, the cell record of its `⌊bits⌋` whole fair ticks absorbs less
+than `ln 2 · bits`, by less than one bit. -/
+theorem floor_tick_labels {M₀ κ : Type} [Fintype M₀] [DecidableEq M₀] [Fintype κ] [DecidableEq κ]
+    (L : LostRegistrars H ι) (k : Fin d → ℝ) (g : ℕ → (Fin 1 → Bool) → κ) (μ₀ : ProbDist M₀)
+    (c₀ : κ) (bath : ThermalBath) (b₀ : Fin 1 → Bool) (cap : ℕ → ℝ)
+    (hcap : ∀ j, shannonEntropy (cellLaw ⌊L.bits k⌋₊ g μ₀ c₀ (uniformHist (Fin 1 → Bool)) j) ≤
+      cap j) :
+    let I := (cellRecord ⌊L.bits k⌋₊ g μ₀ c₀ (uniformHist (Fin 1 → Bool)) bath b₀ cap hcap).condInfo
+      0 ⌊L.bits k⌋₊
+    I ≤ Real.log 2 * L.bits k ∧ Real.log 2 * L.bits k < I + Real.log 2 := by
+  intro I
+  have hI : I = (⌊L.bits k⌋₊ : ℝ) * Real.log 2 := by
+    simp only [I]; rw [cell_condInfo, tickBlock_entropy, Nat.sub_zero]; push_cast; ring
+  have hl := Real.log_pos one_lt_two
+  have h0 := L.bits_nonneg k
+  have f1 := Nat.floor_le h0
+  have f2 := Nat.lt_floor_add_one (L.bits k)
+  rw [hI]
+  constructor <;> nlinarith
+
+/-- **THEOREM** (obstruction: tick records cannot sit on every null pencil). With reversible
+emitters and the named flux identification, if on every null generator the horizon record absorbs
+a whole number of bits (`N ln 2`, as every record of whole fair ticks does, `cell_condInfo`,
+`tickBlock_entropy`), then no null pencil loses a bit. -/
+theorem tick_records_vanish {L : LostRegistrars H ι} {C : CrossSection H} (Hc : HorizonCut L C)
+    (hR : L.Reversible)
+    (hticks : ∀ k, IsNull k → ∃ N : ℕ,
+      (Hc.pencil k).hist.condInfo (Hc.pencil k).p (Hc.pencil k).q = N * Real.log 2) :
+    ∀ k, IsNull k → L.bits k = 0 := by
+  refine Hc.bits_eq_zero_of_log_nat hR fun k hk => ?_
+  obtain ⟨N, hN⟩ := hticks k hk
+  exact ⟨2 ^ N, by rw [hN]; push_cast; rw [Real.log_pow]⟩
+
+/-! ### The cross-section's capacity -/
+
+namespace HorizonCut
+
+variable {L : LostRegistrars H ι} {C : CrossSection H} {Hc : HorizonCut L C}
+
+/-- **THEOREM** (the end deficit, exactly). Under the merging law, with the record saturated at
+the start, the record of a null pencil ends short of its capacity by
+`ln 2 (gained − θ · bits)`. -/
+theorem deficitStop_eq {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) :
+    Hc.deficitStop k = Real.log 2 * (C.gained k - θ k * L.bits k) := by
+  have h := (Hc.pencil k).hist.growth_sub_info_eq (Hc.pencil k).hpq
+  rw [Hc.growth_eq hk, Hc.labels_are_lost k hk, ← C.gained_eq hk] at h
+  have hm := merged_eq hθ hk
+  unfold HorizonCut.merged at hm
+  have hd0 : (Hc.pencil k).hist.deficit (Hc.pencil k).p = 0 :=
+    ((Hc.pencil k).hist.saturated_iff _).1 hs
+  unfold deficitStop
+  rw [hd0, hm] at h
+  linarith
+
+/-- **THEOREM**. Under the merging law, saturated at the start: `θ · bits ≤ gained`. A record
+cannot keep more than its cross-section's new capacity. -/
+theorem theta_bits_le_gained {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) : θ k * L.bits k ≤ C.gained k := by
+  have h := deficitStop_eq hθ hk hs
+  have h0 := (Hc.pencil k).hist.deficit_nonneg (Hc.pencil k).q
+  unfold deficitStop at h
+  have hl := Real.log_pos one_lt_two
+  nlinarith
+
+/-- **THEOREM** (the balance with `ℓ` ticks per gained registrar). If the cross-section gains `W > 0`
+registrars on the pencil of `k` and the pencil's lost bits are `W ℓ` (each gained registrar standing
+for `ℓ` lost ticks), the balance holds there exactly when `ℓ = 1`. -/
+theorem balance_iff_one_tick {k : Fin d → ℝ} {W ℓ : ℝ} (hW : 0 < W) (hg : C.gained k = W)
+    (hb : L.bits k = W * ℓ) : L.bits k = C.gained k ↔ ℓ = 1 := by
+  rw [hg, hb]
+  constructor
+  · intro h; field_simp at h; linarith [h]
+  · intro h; rw [h, mul_one]
+
+/-- **THEOREM** (saturation with `ℓ` ticks per gained registrar). Under the merging law, saturated
+at the start, with `W > 0` registrars gained and bits `W ℓ`: the record is saturated at the end
+exactly when `θ ℓ = 1`. -/
+theorem saturated_iff_theta_ell {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) {W ℓ : ℝ} (hW : 0 < W) (hg : C.gained k = W)
+    (hb : L.bits k = W * ℓ) : Hc.SaturatedStop k ↔ θ k * ℓ = 1 := by
+  have h := deficitStop_eq hθ hk hs
+  rw [hg, hb] at h
+  unfold SaturatedStop
+  rw [HorizonRecord.saturated_iff]
+  change Hc.deficitStop k = 0 ↔ _
+  rw [h]
+  have hl := (Real.log_pos one_lt_two).ne'
+  constructor
+  · intro h0
+    have : W - θ k * (W * ℓ) = 0 := by
+      rcases mul_eq_zero.1 h0 with h1 | h1
+      · exact absurd h1 hl
+      · exact h1
+    have : W * (1 - θ k * ℓ) = 0 := by linarith
+    rcases mul_eq_zero.1 this with h1 | h1
+    · linarith
+    · linarith
+  · intro h1
+    have : W - θ k * (W * ℓ) = 0 := by
+      have : θ k * (W * ℓ) = W * (θ k * ℓ) := by ring
+      rw [this, h1, mul_one, sub_self]
+    rw [this, mul_zero]
+
+/-- **THEOREM** (the stored fraction is at most one per tick). Under the merging law, saturated at
+the start, with `W > 0` registrars gained and bits `W ℓ`: `θ ℓ ≤ 1`. -/
+theorem theta_le_inv_ell {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) {W ℓ : ℝ} (hW : 0 < W) (hg : C.gained k = W)
+    (hb : L.bits k = W * ℓ) : θ k * ℓ ≤ 1 := by
+  have h := theta_bits_le_gained hθ hk hs
+  rw [hg, hb] at h
+  have : W * (θ k * ℓ) ≤ W * 1 := by nlinarith
+  exact le_of_mul_le_mul_left this hW
+
+end HorizonCut
+
+/-- **NAMED HYPOTHESIS** (`GainsCrossers`, the lattice-cut reading of `cutFamily`): on every null
+generator the registrars the cross-section gains are the crossing emitters, counted with weights
+`W k`, and each loses `b k` ticks over the pencil, so that `bits = W b`. -/
+def GainsCrossers (L : LostRegistrars H ι) (C : CrossSection H) (W b : (Fin d → ℝ) → ℝ) : Prop :=
+  ∀ k, IsNull k → C.gained k = W k ∧ L.bits k = W k * b k
+
+/-- **THEOREM** (obstruction: gained crossers with covariant clocks). With reversible emitters and
+the flux identification, if the cross-section gains the crossing emitters (`GainsCrossers`) and
+each emitter's loss is covariant, `b (t k) = |t| b k`, then no null pencil loses a bit. The
+geometry makes `W = σ δA` scale as `t²`, the heat law makes `bits` scale as `t²`, and `W b` would
+scale as `|t|³`. -/
+theorem gainsCrossers_not_covariant {L : LostRegistrars H ι} {C : CrossSection H}
+    {W b : (Fin d → ℝ) → ℝ} (hR : L.Reversible) (hG : GainsCrossers L C W b)
+    (hcov : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → b (t • k) = |t| * b k) :
+    ∀ k, IsNull k → L.bits k = 0 := by
+  intro k hk
+  have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
+  obtain ⟨hk2, hδ⟩ := deltaA_smul H hk h2
+  have hb2 := L.bits_smul hR hk h2
+  obtain ⟨hg1, hb1⟩ := hG k hk
+  obtain ⟨hg2, hb2'⟩ := hG _ hk2
+  have hW2 : W ((2 : ℝ) • k) = 4 * W k := by
+    rw [← hg2, ← hg1, C.gained_eq hk2, C.gained_eq hk, hδ]; ring
+  rw [hb2', hW2, hcov k hk 2 h2, hb1] at hb2
+  rw [hb1]
+  have : |(2 : ℝ)| = 2 := abs_of_pos two_pos
+  rw [this] at hb2
+  nlinarith
+
+/-! ### The bath -/
+
+/-- **THEOREM** (the merged heat on one pencil). Let a record on the pencil of a null `k` absorb
+`ln 2 × bits` (`labels_are_lost` at `k`) and merge the fraction `1 − θ` of it, and let its bath be
+at `k_B T = T_U`. With reversible emitters and the flux identification, it exports at least
+`(1 − θ) δQ`. -/
+theorem pencil_heat_ge_flux {R β : Type*} [Fintype R] [DecidableEq R] [Fintype β] [DecidableEq β]
+    {bath : ThermalBath} (L : LostRegistrars H ι) (hR : L.Reversible) {k : Fin d → ℝ}
+    (hk : IsNull k) (Hr : HorizonRecord bath R β) {p q : ℕ} {θ : ℝ}
+    (hlab : Hr.condInfo p q = Real.log 2 * L.bits k) (hθ : Hr.MergesFraction θ p q)
+    (hT : bath.kT = H.TU) : (1 - θ) * H.deltaQ k ≤ Hr.heat p q := by
+  have h := Hr.heat_ge_merged p q
+  unfold HorizonRecord.MergesFraction at hθ
+  rw [hθ, hlab, hT] at h
+  rw [L.heat_law hR k hk]
+  linarith
+
+end
+
+end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.TickStep.heat_ge
+#print axioms Unification.RegistrationCore.TickStep.heat_ge_label_of_full
+#print axioms Unification.RegistrationCore.TickStep.heat_eq_label_of_tight
+#print axioms Unification.RegistrationCore.tick_heat_eq
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.tick_label_le
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.tick_label_eq
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.card_le_two_of_uniform
+#print axioms Unification.RegistrationCore.HorizonPencil.triple_label_not_one_tick
+#print axioms Unification.RegistrationCore.bool_entropy_eq_log_two_iff
+#print axioms Unification.RegistrationCore.cellLaw_blank
+#print axioms Unification.RegistrationCore.cellLaw_entropy_succ
+#print axioms Unification.RegistrationCore.cellLaw_entropy
+#print axioms Unification.RegistrationCore.cell_condInfo
+#print axioms Unification.RegistrationCore.cell_record_entropy
+#print axioms Unification.RegistrationCore.cell_mergedInfo
+#print axioms Unification.RegistrationCore.cell_mergesFraction_iff
+#print axioms Unification.RegistrationCore.tickBlock_entropy
+#print axioms Unification.RegistrationCore.tickBlock_prob
+#print axioms Unification.RegistrationCore.countLaw_entropy
+#print axioms Unification.RegistrationCore.countRecord_fraction
+#print axioms Unification.RegistrationCore.infoRecord_fraction
+#print axioms Unification.RegistrationCore.infoRecord_fraction_uniform
+#print axioms Unification.RegistrationCore.countRecordTick_condInfo
+#print axioms Unification.RegistrationCore.countRecordTick_branchD
+#print axioms Unification.RegistrationCore.countRecordCell_branchS
+#print axioms Unification.RegistrationCore.HorizonPencil.tick_labels_are_lost_iff
+#print axioms Unification.RegistrationCore.HorizonPencil.floor_tick_labels
+#print axioms Unification.RegistrationCore.HorizonPencil.tick_records_vanish
+#print axioms Unification.RegistrationCore.HorizonPencil.HorizonCut.deficitStop_eq
+#print axioms Unification.RegistrationCore.HorizonPencil.HorizonCut.theta_bits_le_gained
+#print axioms Unification.RegistrationCore.HorizonPencil.HorizonCut.balance_iff_one_tick
+#print axioms Unification.RegistrationCore.HorizonPencil.HorizonCut.saturated_iff_theta_ell
+#print axioms Unification.RegistrationCore.HorizonPencil.HorizonCut.theta_le_inv_ell
+#print axioms Unification.RegistrationCore.HorizonPencil.gainsCrossers_not_covariant
+#print axioms Unification.RegistrationCore.HorizonPencil.pencil_heat_ge_flux
