@@ -1,4 +1,5 @@
 import Unification.Jacobson
+import Unification.Unruh
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -374,6 +375,37 @@ theorem g_mul_gamma (m : Metric d) (a b c : Fin d) :
   simp_rw [hmul, m.inverse, Matrix.one_apply, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
+/-- Metric compatibility reduces `∇^a (f g_{ab})` to `∂_b f` across the entire chart.
+The connection terms cancel `f ∂_i g_{ab}`, and the inverse metric contracts the other term. -/
+theorem div_scalar_metric (m : Metric d) (f : Scalar d) (b : Fin d) :
+    divTensor m (f • m.g) b = D b f := by
+  have metric_compatible (i a : Fin d) :
+      (∑ e, (gamma m e i a * m.g e b + gamma m e i b * m.g a e)) = D i (m.g a b) := by
+    calc
+      _ = (∑ e, m.g a e * gamma m e i b) + (∑ e, m.g b e * gamma m e i a) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [m.symm e b]
+        ring
+      _ = _ := by rw [g_mul_gamma, g_mul_gamma, firstKind_add_swap]
+  calc
+    _ = ∑ i, ∑ a, m.inv i a * (D i f * m.g a b) := by
+      unfold divTensor
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun a _ => ?_
+      simp only [Matrix.smul_apply, smul_eq_mul, D_mul]
+      have h : (∑ e, (gamma m e i a * (f * m.g e b) + gamma m e i b * (f * m.g a e))) =
+          f * (∑ e, (gamma m e i a * m.g e b + gamma m e i b * m.g a e)) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun e _ => by ring
+      rw [h, metric_compatible, add_sub_cancel_right]
+    _ = ∑ i, D i f * (m.g * m.inv) b i := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Matrix.mul_apply, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [m.symm a b, m.invSymm i a]
+      ring
+    _ = _ := by rw [m.inverse]; simp [Matrix.one_apply, mul_ite]
+
 /-- Express the covariant Riemann tensor purely in terms of `firstKind` and `m.inv`. -/
 theorem covariantRiemann_eq_firstKind (m : Metric d) (a b c t : Fin d) :
     covariantRiemann m a b c t =
@@ -623,12 +655,469 @@ theorem einstein_divergence_zero_of_second_bianchi
   simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   linear_combination -(1/2 : ℝ) * ev p (D b (scalarCurvature m)) * hs
 
-include n in
-/-- Specialisation of `einstein_divergence_zero_of_second_bianchi` to the proved
-`second_bianchi_normal`. -/
-theorem einstein_divergence_zero_via_second_bianchi (b : Fin d) :
-    ev p (divTensor m (einsteinTensor m) b) = 0 :=
-  einstein_divergence_zero_of_second_bianchi n (second_bianchi_normal n) b
+@[deprecated einstein_divergence_zero (since := "2026-12-13")]
+alias einstein_divergence_zero_via_second_bianchi := einstein_divergence_zero
+
+/-! ## Full-chart second Bianchi, contracted Bianchi, and divergence-free Einstein tensor -/
+
+theorem inv_mul_g (m : Metric d) : m.inv * m.g = 1 := by
+  have hg : m.g.transpose = m.g := Matrix.ext fun a b => m.symm b a
+  have hh : m.inv.transpose = m.inv := Matrix.ext fun a b => m.invSymm b a
+  simpa [Matrix.transpose_mul, hg, hh] using congrArg Matrix.transpose m.inverse
+
+/-- Coordinate partial of the inverse metric expressed through the Christoffel symbols
+(metric compatibility of `m.inv`): `∂_u g^{bt} = -∑_e (Γ^b_{ue} g^{et} + Γ^t_{ue} g^{be})`. -/
+theorem D_inv_eq (m : Metric d) (u b t : Fin d) :
+    D u (m.inv b t) = -∑ e, (gamma m b u e * m.inv e t + gamma m t u e * m.inv b e) := by
+  have h := congrFun (congrFun (inverse_derivative m u) b) t
+  change D u (m.inv b t) = -((m.inv * DM u m.g * m.inv) b t) at h
+  rw [h]
+  congr 1
+  simp only [Matrix.mul_apply, DM]
+  have hexp :
+      (∑ q, (∑ p, m.inv b p * D u (m.g p q)) * m.inv q t) =
+      (∑ q, (∑ p, m.inv b p * firstKind m p u q) * m.inv q t) +
+      (∑ p, (∑ q, m.inv t q * firstKind m q u p) * m.inv b p) := by
+    have hsplit (q : Fin d) :
+        (∑ p, m.inv b p * D u (m.g p q)) * m.inv q t =
+        (∑ p, m.inv b p * firstKind m p u q) * m.inv q t +
+        (∑ p, m.inv b p * firstKind m q u p * m.inv q t) := by
+      simp_rw [← firstKind_add_swap m _ q u, mul_add, Finset.sum_add_distrib, add_mul]
+      rw [Finset.sum_mul (s := Finset.univ) (f := fun p => m.inv b p * firstKind m q u p)]
+    simp_rw [hsplit, Finset.sum_add_distrib]
+    congr 1
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [m.invSymm q t]
+    ring
+  rw [hexp, Finset.sum_add_distrib]
+  simp only [gamma]
+
+/-- Covariant derivative `(∇_u R)^a_{bct}` of the `(1,3)` Riemann curvature tensor on the chart. -/
+def covDerivRiemann (m : Metric d) (u a b c t : Fin d) : Scalar d :=
+  D u (riemann m a b c t) +
+    ∑ e, gamma m a u e * riemann m e b c t -
+    ∑ e, gamma m e u b * riemann m a e c t -
+    ∑ e, gamma m e u c * riemann m a b e t -
+    ∑ e, gamma m e u t * riemann m a b c e
+
+/-- Covariant derivative `(∇_u Ric)_{bt}` of the Ricci tensor on the chart. -/
+def covDerivRicci (m : Metric d) (u b t : Fin d) : Scalar d :=
+  D u (ricci m b t) -
+    ∑ e, gamma m e u b * ricci m e t -
+    ∑ e, gamma m e u t * ricci m b e
+
+/-- **Full-chart second Bianchi identity** (no `NormalAt` hypothesis):
+`(∇_u R)^a_{bct} + (∇_c R)^a_{btu} + (∇_t R)^a_{buc} = 0` identically in `Scalar d`. -/
+theorem second_bianchi (m : Metric d) (u a b c t : Fin d) :
+    covDerivRiemann m u a b c t + covDerivRiemann m c a b t u +
+      covDerivRiemann m t a b u c = 0 := by
+  let core (p q r : Fin d) : Scalar d :=
+    D p (riemann m a b q r) +
+      ∑ e, gamma m a p e * riemann m e b q r -
+      ∑ e, gamma m e p b * riemann m a e q r
+  have htail :
+      (-(∑ e, gamma m e u c * riemann m a b e t) - ∑ e, gamma m e u t * riemann m a b c e) +
+      (-(∑ e, gamma m e c t * riemann m a b e u) - ∑ e, gamma m e c u * riemann m a b t e) +
+      (-(∑ e, gamma m e t u * riemann m a b e c) - ∑ e, gamma m e t c * riemann m a b u e) = 0 := by
+    have hp (x y z : Fin d) :
+        (∑ e, gamma m e x y * riemann m a b e z) +
+        (∑ e, gamma m e y x * riemann m a b z e) = 0 := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_eq_zero fun e _ => ?_
+      rw [gamma_symm m e y x, riemann_skew m a b z e]
+      ring
+    linear_combination -(hp u c t) - (hp c t u) - (hp t u c)
+  have hcore_exp (p q r : Fin d) :
+      core p q r =
+        (D p (D q (gamma m a r b)) - D p (D r (gamma m a q b))) +
+        ∑ e, (D p (gamma m a q e) * gamma m e r b + gamma m a q e * D p (gamma m e r b) -
+              D p (gamma m a r e) * gamma m e q b - gamma m a r e * D p (gamma m e q b) +
+              gamma m a p e * D q (gamma m e r b) - gamma m a p e * D r (gamma m e q b) -
+              gamma m e p b * D q (gamma m a r e) + gamma m e p b * D r (gamma m a q e)) +
+        ∑ e, ∑ f, (gamma m a p e * gamma m e q f * gamma m f r b -
+                   gamma m a p e * gamma m e r f * gamma m f q b -
+                   gamma m a q e * gamma m e r f * gamma m f p b +
+                   gamma m a r e * gamma m e q f * gamma m f p b) := by
+    have hD : D p (riemann m a b q r) =
+        (D p (D q (gamma m a r b)) - D p (D r (gamma m a q b))) +
+        ∑ e, (D p (gamma m a q e) * gamma m e r b + gamma m a q e * D p (gamma m e r b) -
+              D p (gamma m a r e) * gamma m e q b - gamma m a r e * D p (gamma m e q b)) := by
+      simp only [riemann, map_add, map_sub, map_sum, D_mul]
+      congr 1
+      refine Finset.sum_congr rfl fun e _ => by ring
+    have hL : (∑ e, gamma m a p e * riemann m e b q r) =
+        (∑ e, (gamma m a p e * D q (gamma m e r b) - gamma m a p e * D r (gamma m e q b))) +
+        ∑ e, ∑ f, (gamma m a p e * gamma m e q f * gamma m f r b -
+                   gamma m a p e * gamma m e r f * gamma m f q b) := by
+      simp only [riemann, mul_add, mul_sub, Finset.sum_add_distrib, Finset.mul_sum]
+      congr 1
+      refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun f _ => by ring
+    have hR : (∑ e, gamma m e p b * riemann m a e q r) =
+        (∑ e, (gamma m e p b * D q (gamma m a r e) - gamma m e p b * D r (gamma m a q e))) +
+        ∑ e, ∑ f, (gamma m a q e * gamma m e r f * gamma m f p b -
+                   gamma m a r e * gamma m e q f * gamma m f p b) := by
+      simp only [riemann, mul_add, mul_sub, Finset.sum_add_distrib, Finset.mul_sum]
+      congr 1
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun e _ => Finset.sum_congr rfl fun f _ => by ring
+    dsimp only [core]
+    rw [hD, hL, hR]
+    have hlin :
+        (∑ e, (D p (gamma m a q e) * gamma m e r b + gamma m a q e * D p (gamma m e r b) -
+              D p (gamma m a r e) * gamma m e q b - gamma m a r e * D p (gamma m e q b))) +
+        (∑ e, (gamma m a p e * D q (gamma m e r b) - gamma m a p e * D r (gamma m e q b))) -
+        (∑ e, (gamma m e p b * D q (gamma m a r e) - gamma m e p b * D r (gamma m a q e))) =
+        ∑ e, (D p (gamma m a q e) * gamma m e r b + gamma m a q e * D p (gamma m e r b) -
+              D p (gamma m a r e) * gamma m e q b - gamma m a r e * D p (gamma m e q b) +
+              gamma m a p e * D q (gamma m e r b) - gamma m a p e * D r (gamma m e q b) -
+              gamma m e p b * D q (gamma m a r e) + gamma m e p b * D r (gamma m a q e)) := by
+      rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun e _ => by ring
+    have hcub :
+        (∑ e, ∑ f, (gamma m a p e * gamma m e q f * gamma m f r b -
+                   gamma m a p e * gamma m e r f * gamma m f q b)) -
+        (∑ e, ∑ f, (gamma m a q e * gamma m e r f * gamma m f p b -
+                   gamma m a r e * gamma m e q f * gamma m f p b)) =
+        ∑ e, ∑ f, (gamma m a p e * gamma m e q f * gamma m f r b -
+                   gamma m a p e * gamma m e r f * gamma m f q b -
+                   gamma m a q e * gamma m e r f * gamma m f p b +
+                   gamma m a r e * gamma m e q f * gamma m f p b) := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun f _ => by ring
+    linear_combination hlin + hcub
+  have hcore : core u c t + core c t u + core t u c = 0 := by
+    let A (p q r : Fin d) : Scalar d :=
+      D p (D q (gamma m a r b)) - D p (D r (gamma m a q b))
+    let B (p q r : Fin d) : Scalar d :=
+      ∑ e, (D p (gamma m a q e) * gamma m e r b + gamma m a q e * D p (gamma m e r b) -
+            D p (gamma m a r e) * gamma m e q b - gamma m a r e * D p (gamma m e q b) +
+            gamma m a p e * D q (gamma m e r b) - gamma m a p e * D r (gamma m e q b) -
+            gamma m e p b * D q (gamma m a r e) + gamma m e p b * D r (gamma m a q e))
+    let K (p q r : Fin d) : Scalar d :=
+      ∑ e, ∑ f, (gamma m a p e * gamma m e q f * gamma m f r b -
+                 gamma m a p e * gamma m e r f * gamma m f q b -
+                 gamma m a q e * gamma m e r f * gamma m f p b +
+                 gamma m a r e * gamma m e q f * gamma m f p b)
+    have h1 : A u c t + A c t u + A t u c = 0 := by
+      dsimp only [A]
+      rw [D_comm c u (gamma m a t b), D_comm t u (gamma m a c b), D_comm t c (gamma m a u b)]
+      ring
+    have h2 : B u c t + B c t u + B t u c = 0 := by
+      dsimp only [B]
+      simp only [← Finset.sum_add_distrib]
+      exact Finset.sum_eq_zero fun e _ => by ring
+    have h3 : K u c t + K c t u + K t u c = 0 := by
+      dsimp only [K]
+      simp only [← Finset.sum_add_distrib]
+      exact Finset.sum_eq_zero fun e _ => Finset.sum_eq_zero fun f _ => by ring
+    have hcore_abk (p q r : Fin d) : core p q r = A p q r + B p q r + K p q r := hcore_exp p q r
+    calc
+      core u c t + core c t u + core t u c
+          = (A u c t + B u c t + K u c t) + (A c t u + B c t u + K c t u) +
+              (A t u c + B t u c + K t u c) := by
+            rw [hcore_abk u c t, hcore_abk c t u, hcore_abk t u c]
+      _ = (A u c t + A c t u + A t u c) + (B u c t + B c t u + B t u c) +
+            (K u c t + K c t u + K t u c) := by ring
+      _ = 0 := by rw [h1, h2, h3]; ring
+  have hdef :
+      covDerivRiemann m u a b c t + covDerivRiemann m c a b t u + covDerivRiemann m t a b u c =
+        (core u c t + core c t u + core t u c) +
+        ((-(∑ e, gamma m e u c * riemann m a b e t) - ∑ e, gamma m e u t * riemann m a b c e) +
+         (-(∑ e, gamma m e c t * riemann m a b e u) - ∑ e, gamma m e c u * riemann m a b t e) +
+         (-(∑ e, gamma m e t u * riemann m a b e c) - ∑ e, gamma m e t c * riemann m a b u e)) := by
+    dsimp only [covDerivRiemann, core]
+    ring
+  rw [hdef, hcore, htail, add_zero]
+
+/-- Once-contracted full-chart second Bianchi identity:
+`(∇_u Ric)_{bt} - (∇_t Ric)_{bu} + ∑_a (∇_a R)^a_{btu} = 0`. -/
+theorem once_contracted_bianchi (m : Metric d) (u b t : Fin d) :
+    covDerivRicci m u b t - covDerivRicci m t b u +
+      ∑ a, covDerivRiemann m a a b t u = 0 := by
+  have hsum : ∑ a : Fin d,
+      (covDerivRiemann m u a b a t + covDerivRiemann m a a b t u +
+        covDerivRiemann m t a b u a) = 0 :=
+    Finset.sum_eq_zero fun a _ => second_bianchi m u a b a t
+  have h1 : ∑ a, covDerivRiemann m u a b a t =
+      covDerivRicci m u b t +
+        (∑ a, ∑ e, gamma m a u e * riemann m e b a t) -
+        (∑ a, ∑ e, gamma m e u a * riemann m a b e t) := by
+    simp only [covDerivRiemann, covDerivRicci, ricci, map_sum, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, Finset.mul_sum]
+    rw [Finset.sum_comm (f := fun a e => gamma m e u b * riemann m a e a t),
+        Finset.sum_comm (f := fun a e => gamma m e u t * riemann m a b a e)]
+    ring
+  have h3 : ∑ a, covDerivRiemann m t a b u a =
+      -covDerivRicci m t b u -
+        (∑ a, ∑ e, gamma m a t e * riemann m e b a u) +
+        (∑ a, ∑ e, gamma m e t a * riemann m a b e u) := by
+    have hskew (a : Fin d) :
+        covDerivRiemann m t a b u a =
+          -D t (riemann m a b a u) -
+          (∑ e, gamma m a t e * riemann m e b a u) +
+          (∑ e, gamma m e t b * riemann m a e a u) +
+          (∑ e, gamma m e t u * riemann m a b a e) +
+          (∑ e, gamma m e t a * riemann m a b e u) := by
+      dsimp only [covDerivRiemann]
+      rw [riemann_skew m a b u a, map_neg]
+      have s1 : (∑ e, gamma m a t e * riemann m e b u a) =
+          -∑ e, gamma m a t e * riemann m e b a u := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun e _ => by rw [riemann_skew m e b u a]; ring
+      have s2 : (∑ e, gamma m e t b * riemann m a e u a) =
+          -∑ e, gamma m e t b * riemann m a e a u := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun e _ => by rw [riemann_skew m a e u a]; ring
+      have s3 : (∑ e, gamma m e t u * riemann m a b e a) =
+          -∑ e, gamma m e t u * riemann m a b a e := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun e _ => by rw [riemann_skew m a b e a]; ring
+      have s4 : (∑ e, gamma m e t a * riemann m a b u e) =
+          -∑ e, gamma m e t a * riemann m a b e u := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun e _ => by rw [riemann_skew m a b u e]; ring
+      rw [s1, s2, s3, s4]
+      ring
+    simp_rw [hskew]
+    simp only [covDerivRicci, ricci, map_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      Finset.sum_neg_distrib, Finset.mul_sum]
+    rw [Finset.sum_comm (f := fun a e => gamma m e t b * riemann m a e a u),
+        Finset.sum_comm (f := fun a e => gamma m e t u * riemann m a b a e)]
+    ring
+  have hc1 : (∑ a, ∑ e, gamma m a u e * riemann m e b a t) =
+      ∑ a, ∑ e, gamma m e u a * riemann m a b e t := by
+    exact Finset.sum_comm
+  have hc2 : (∑ a, ∑ e, gamma m a t e * riemann m e b a u) =
+      ∑ a, ∑ e, gamma m e t a * riemann m a b e u := by
+    exact Finset.sum_comm
+  simp only [Finset.sum_add_distrib] at hsum
+  rw [h1, h3, hc1, hc2] at hsum
+  linear_combination hsum
+
+/-- Coordinate partial of scalar curvature equals the `m.inv`-trace of `covDerivRicci`. -/
+theorem D_scalarCurvature (m : Metric d) (u : Fin d) :
+    D u (scalarCurvature m) = ∑ b, ∑ t, m.inv b t * covDerivRicci m u b t := by
+  simp only [scalarCurvature, map_sum, D_mul, D_inv_eq, covDerivRicci, mul_sub, neg_mul, add_mul,
+    neg_add, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_neg_distrib,
+    Finset.mul_sum, Finset.sum_mul]
+  have s1 : (∑ b, ∑ t, ∑ e, gamma m b u e * m.inv e t * ricci m b t) =
+      ∑ b, ∑ t, ∑ e, m.inv b t * (gamma m e u b * ricci m e t) := by
+    conv_lhs =>
+      arg 2; ext b
+      rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun e _ => by ring
+  have s2 : (∑ b, ∑ t, ∑ e, gamma m t u e * m.inv b e * ricci m b t) =
+      ∑ b, ∑ t, ∑ e, m.inv b t * (gamma m e u t * ricci m b e) := by
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun e _ => by ring
+  rw [s1, s2]
+  ring
+
+/-- Index contraction of the `(1,3)` Riemann tensor with `m.inv`:
+`∑_{b,t} g^{bt} R^a_{btu} = -∑_p g^{ap} Ric_{pu}`. -/
+theorem sum_inv_riemann (m : Metric d) (a u : Fin d) :
+    ∑ b, ∑ t, m.inv b t * riemann m a b t u = -∑ p, m.inv a p * ricci m p u := by
+  have hraise (b t : Fin d) :
+      riemann m a b t u = ∑ p, m.inv a p * covariantRiemann m p b t u := by
+    simp only [covariantRiemann, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    have hmul (e : Fin d) :
+        ∑ p, m.inv a p * (m.g p e * riemann m e b t u) =
+          (m.inv * m.g) a e * riemann m e b t u := by
+      simp only [Matrix.mul_apply, Finset.sum_mul, mul_assoc]
+    simp_rw [hmul, inv_mul_g, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  have hstep :
+      (∑ b, ∑ t, m.inv b t * riemann m a b t u) =
+      -∑ p, m.inv a p * ∑ t, ∑ b, m.inv t b * covariantRiemann m b p t u := by
+    simp_rw [hraise, Finset.mul_sum]
+    rw [Finset.sum_comm (f := fun b t => ∑ p, m.inv b t * (m.inv a p * covariantRiemann m p b t u))]
+    conv_lhs =>
+      arg 2; ext t
+      rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [covariantRiemann_skew_first m p b t u, m.invSymm t b]
+    ring
+  rw [hstep]
+  congr 1
+  refine Finset.sum_congr rfl fun p _ => ?_
+  congr 1
+  unfold ricci
+  refine Finset.sum_congr rfl fun t _ => ?_
+  simp only [covariantRiemann, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  have hmul (e : Fin d) :
+      ∑ b, m.inv t b * (m.g b e * riemann m e p t u) =
+        (m.inv * m.g) t e * riemann m e p t u := by
+    simp only [Matrix.mul_apply, Finset.sum_mul, mul_assoc]
+  simp_rw [hmul, inv_mul_g, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+/-- **Full-chart contracted Bianchi identity** (no `NormalAt` hypothesis):
+`∇^a Ric_{au} = (1/2) ∂_u R` identically across the entire coordinate chart. -/
+theorem contracted_bianchi_chart (m : Metric d) (u : Fin d) :
+    divTensor m (ricci m) u = C (1/2) * D u (scalarCurvature m) := by
+  have hdiv_eq : divTensor m (ricci m) u = ∑ b, ∑ t, m.inv b t * covDerivRicci m t b u := by
+    simp only [divTensor, covDerivRicci]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun t _ => ?_
+    rw [m.invSymm t b]
+    simp only [Finset.sum_add_distrib]
+    ring
+  have hthird :
+      (∑ a, ∑ b, ∑ t, m.inv b t * covDerivRiemann m a a b t u) = -divTensor m (ricci m) u := by
+    have hper (a : Fin d) :
+        (∑ b, ∑ t, m.inv b t * covDerivRiemann m a a b t u) =
+        -(∑ p, m.inv a p * (D a (ricci m p u) -
+          ∑ e, (gamma m e a p * ricci m e u + gamma m e a u * ricci m p e))) := by
+      have hD := congrArg (D a) (sum_inv_riemann m a u)
+      simp only [map_sum, map_neg, D_mul, D_inv_eq, neg_mul, add_mul, neg_add,
+        Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_mul] at hD
+      have hL1 : (∑ b, ∑ t, ∑ e, gamma m b a e * m.inv e t * riemann m a b t u) =
+          ∑ b, ∑ t, m.inv b t * ∑ e, gamma m e a b * riemann m a e t u := by
+        conv_lhs =>
+          arg 2; ext b
+          rw [Finset.sum_comm]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun e _ => by ring
+      have hL2 : (∑ b, ∑ t, ∑ e, gamma m t a e * m.inv b e * riemann m a b t u) =
+          ∑ b, ∑ t, m.inv b t * ∑ e, gamma m e a t * riemann m a b e u := by
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun e _ => by ring
+      have hC1 : (∑ b, ∑ t, m.inv b t * ∑ e, gamma m a a e * riemann m e b t u) =
+          -∑ e, ∑ p, gamma m a a e * m.inv e p * ricci m p u := by
+        simp_rw [Finset.mul_sum]
+        rw [Finset.sum_comm (f := fun b t => ∑ e, m.inv b t * (gamma m a a e * riemann m e b t u))]
+        conv_lhs =>
+          arg 2; ext t
+          rw [Finset.sum_comm]
+        rw [Finset.sum_comm]
+        rw [← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun e _ => ?_
+        have hpull : (∑ t, ∑ b, m.inv b t * (gamma m a a e * riemann m e b t u)) =
+            gamma m a a e * ∑ b, ∑ t, m.inv b t * riemann m e b t u := by
+          rw [Finset.sum_comm, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun t _ => by ring
+        rw [hpull, sum_inv_riemann, mul_neg, Finset.mul_sum]
+        congr 1
+        refine Finset.sum_congr rfl fun p _ => by ring
+      have hC2 : (∑ b, ∑ t, m.inv b t * ∑ e, gamma m e a u * riemann m a b t e) =
+          -∑ p, ∑ e, m.inv a p * (gamma m e a u * ricci m p e) := by
+        simp_rw [Finset.mul_sum]
+        rw [Finset.sum_comm (f := fun b t => ∑ e, m.inv b t * (gamma m e a u * riemann m a b t e))]
+        conv_lhs =>
+          arg 2; ext t
+          rw [Finset.sum_comm]
+        rw [Finset.sum_comm]
+        rw [Finset.sum_comm (f := fun p e => m.inv a p * (gamma m e a u * ricci m p e)),
+            ← Finset.sum_neg_distrib]
+        refine Finset.sum_congr rfl fun e _ => ?_
+        have hpull : (∑ t, ∑ b, m.inv b t * (gamma m e a u * riemann m a b t e)) =
+            gamma m e a u * ∑ b, ∑ t, m.inv b t * riemann m a b t e := by
+          rw [Finset.sum_comm, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun t _ => by ring
+        rw [hpull, sum_inv_riemann, mul_neg, Finset.mul_sum]
+        congr 1
+        refine Finset.sum_congr rfl fun p _ => by ring
+      have hR1 : (∑ p, ∑ e, gamma m a a e * m.inv e p * ricci m p u) =
+          ∑ e, ∑ p, gamma m a a e * m.inv e p * ricci m p u := Finset.sum_comm
+      have hR2 : (∑ p, ∑ e, gamma m p a e * m.inv a e * ricci m p u) =
+          ∑ p, ∑ e, m.inv a p * (gamma m e a p * ricci m e u) := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun e _ => by ring
+      have hLHS :
+          (∑ b, ∑ t, m.inv b t * covDerivRiemann m a a b t u) =
+          (∑ b, ∑ t, m.inv b t * D a (riemann m a b t u)) +
+          (∑ b, ∑ t, m.inv b t * ∑ e, gamma m a a e * riemann m e b t u) -
+          (∑ b, ∑ t, m.inv b t * ∑ e, gamma m e a b * riemann m a e t u) -
+          (∑ b, ∑ t, m.inv b t * ∑ e, gamma m e a t * riemann m a b e u) -
+          (∑ b, ∑ t, m.inv b t * ∑ e, gamma m e a u * riemann m a b t e) := by
+        simp only [covDerivRiemann, mul_add, mul_sub, Finset.sum_add_distrib,
+          Finset.sum_sub_distrib]
+      have hRHS :
+          -(∑ p, m.inv a p * (D a (ricci m p u) -
+            ∑ e, (gamma m e a p * ricci m e u + gamma m e a u * ricci m p e))) =
+          -(∑ p, m.inv a p * D a (ricci m p u)) +
+          (∑ p, ∑ e, m.inv a p * (gamma m e a p * ricci m e u)) +
+          (∑ p, ∑ e, m.inv a p * (gamma m e a u * ricci m p e)) := by
+        simp only [mul_sub, Finset.mul_sum, mul_add, Finset.sum_sub_distrib,
+          Finset.sum_add_distrib]
+        ring
+      rw [hLHS, hRHS]
+      rw [hL1, hL2, hR1, hR2] at hD
+      rw [hC1, hC2]
+      linear_combination hD
+    simp_rw [hper, Finset.sum_neg_distrib]
+    rfl
+  have hsum : ∑ b, ∑ t, m.inv b t *
+      (covDerivRicci m u b t - covDerivRicci m t b u +
+        ∑ a, covDerivRiemann m a a b t u) = 0 :=
+    Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun t _ => by
+      rw [once_contracted_bianchi m u b t, mul_zero]
+  simp only [mul_add, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Finset.mul_sum] at hsum
+  have hswap :
+      (∑ b, ∑ t, ∑ a, m.inv b t * covDerivRiemann m a a b t u) =
+      ∑ a, ∑ b, ∑ t, m.inv b t * covDerivRiemann m a a b t u := by
+    conv_lhs =>
+      arg 2; ext b
+      rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+  rw [hswap, ← D_scalarCurvature, ← hdiv_eq, hthird] at hsum
+  have htwo : C (1/2 : ℝ) * (2 : Scalar d) = 1 := by
+    apply Subtype.ext; funext _; change (1/2 : ℝ) * 2 = 1; norm_num
+  linear_combination -(divTensor m (ricci m) u) * htwo - C (1/2) * hsum
+
+/-- **Full-chart divergence-free Einstein tensor** (no `NormalAt` hypothesis):
+`∇^a G_{ab} = 0` identically in `Scalar d`, combining `contracted_bianchi_chart` and
+`div_scalar_metric`. -/
+theorem einstein_divergence_zero_chart (m : Metric d) (b : Fin d) :
+    divTensor m (einsteinTensor m) b = 0 := by
+  have hsub (A B : Tensor d) :
+      divTensor m (A - B) b = divTensor m A b - divTensor m B b := by
+    unfold divTensor
+    simp only [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun a _ => ?_
+    simp only [Matrix.sub_apply, map_sub]
+    have he :
+        (∑ e, (gamma m e i a * (A e b - B e b) + gamma m e i b * (A a e - B a e))) =
+        (∑ e, (gamma m e i a * A e b + gamma m e i b * A a e)) -
+        (∑ e, (gamma m e i a * B e b + gamma m e i b * B a e)) := by
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun e _ => by ring
+    rw [he]
+    ring
+  have hE : einsteinTensor m = ricci m - (C (1/2) * scalarCurvature m) • m.g := by
+    ext a c
+    simp [einsteinTensor, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  rw [hE, hsub, contracted_bianchi_chart, div_scalar_metric, D_mul, D_const, zero_mul, zero_add,
+    sub_self]
 
 /-! ## Expansion of an affinely parametrized congruence -/
 
@@ -904,6 +1393,38 @@ def Region.toDiffGeom (s : Region M d) : SpacetimeDiffGeom M d where
   div_scalar_metric := s.div_scalar_metric
   connected_const := s.connected_const
 
+/-- Smart constructor for `Region` from a normal frame field `Frames M d` and
+chart-to-global compatibility of `div` and `extDeriv`. Discharges `Region.div_scalar_metric`
+from the proved coordinate metric-compatibility theorem `Geometry.div_scalar_metric`
+instead of assuming `div (f • G) = extDeriv f` directly. -/
+def Region.ofNormalAt (frames : Frames M d)
+    (T : M → Matrix (Fin d) (Fin d) ℝ)
+    (div : (M → Matrix (Fin d) (Fin d) ℝ) →ₗ[ℝ] (M → Vec d))
+    (extDeriv : (M → ℝ) →ₗ[ℝ] (M → Vec d))
+    (div_in_frame : ∀ x b, div frames.R x b =
+      ev (frames.origin x) (divTensor (frames.metric x) (ricci (frames.metric x)) b))
+    (dtrace_in_frame : ∀ x b, extDeriv (fun y => minkowskiTrace (frames.R y)) x b =
+      ev (frames.origin x) (D b (scalarCurvature (frames.metric x))))
+    (scalar_in_frame : ∀ (f : M → ℝ) (x : M), ∃ fChart : Scalar d,
+      (∀ b, div (scalarMetricField d f) x b =
+        ev (frames.origin x) (divTensor (frames.metric x) (fChart • (frames.metric x).g) b)) ∧
+      (∀ b, extDeriv f x b = ev (frames.origin x) (D b fChart)))
+    (conserved : div T = 0)
+    (connected_const : ∀ f, extDeriv f = 0 → ∃ c : ℝ, ∀ x, f x = c) :
+    Region M d where
+  toFrames := frames
+  T := T
+  div := div
+  extDeriv := extDeriv
+  div_in_frame := div_in_frame
+  dtrace_in_frame := dtrace_in_frame
+  conserved := conserved
+  div_scalar_metric := fun f => by
+    funext x b
+    obtain ⟨fChart, hdiv, hd⟩ := scalar_in_frame f x
+    rw [hdiv b, hd b, Unification.Geometry.div_scalar_metric]
+  connected_const := connected_const
+
 /-- Past-horizon area *coefficient* obtained by integrating the linear term
 λ θ′(0) with positive pencil normalization c (Jacobson 1995, Eqs. 3, 6).
 The Jacobson interface only observes this function on null directions. -/
@@ -963,6 +1484,52 @@ structure Pencils (s : Region M d) where
   /-- Unruh temperature of the boost observer (Unruh 1976, Jacobson 1995). -/
   unruh_temp : ∀ x, TU x = ħ * κ x / (2 * Real.pi)
 
+/-- Smart constructor for `Pencils` that sets `TU x := Unruh.unruhTemperature ħ (κ x)`
+and discharges `unruh_temp` automatically (matching `Jacobson.HorizonThermo.ofUnruh`). -/
+def Pencils.ofUnruh {s : Region M d}
+    (η : ℝ) (η_pos : 0 < η)
+    (ħ : ℝ) (ħ_pos : 0 < ħ)
+    (c : ℝ) (c_pos : 0 < c)
+    (κ : M → ℝ) (κ_pos : ∀ x, 0 < κ x)
+    (deltaQ : M → Vec d → ℝ)
+    (T_symm : ∀ x, (s.T x).IsSymm)
+    (generators : ∀ x u, IsNull u → Equilibrium (s.metric x) (s.origin x) u)
+    (heat_flux : ∀ x u, IsNull u → deltaQ x u = (κ x * c) * (u ⬝ᵥ (s.T x *ᵥ u))) :
+    Pencils s where
+  η := η
+  η_pos := η_pos
+  ħ := ħ
+  ħ_pos := ħ_pos
+  c := c
+  c_pos := c_pos
+  κ := κ
+  κ_pos := κ_pos
+  TU x := Unruh.unruhTemperature ħ (κ x)
+  deltaQ := deltaQ
+  T_symm := T_symm
+  generators := generators
+  heat_flux := heat_flux
+  unruh_temp _ := rfl
+
+/-- `Pencils.ofUnruh` sets `TU x` to `Unruh.unruhTemperature ħ (κ x)`. Under a
+`RindlerModeReading` at `x`, the squared mode amplitudes equal the Gibbs weights at
+inverse temperature `1 / TU x`. -/
+theorem Pencils.ofUnruh_temperature {s : Region M d}
+    (η : ℝ) (η_pos : 0 < η)
+    (ħ : ℝ) (ħ_pos : 0 < ħ)
+    (c : ℝ) (c_pos : 0 < c)
+    (κ : M → ℝ) (κ_pos : ∀ x, 0 < κ x)
+    (deltaQ : M → Vec d → ℝ)
+    (T_symm : ∀ x, (s.T x).IsSymm)
+    (generators : ∀ x u, IsNull u → Equilibrium (s.metric x) (s.origin x) u)
+    (heat_flux : ∀ x u, IsNull u → deltaQ x u = (κ x * c) * (u ⬝ᵥ (s.T x *ᵥ u)))
+    (x : M) {freq : ℝ} (reading : Unruh.RindlerModeReading freq (κ x)) :
+    (Pencils.ofUnruh η η_pos ħ ħ_pos c c_pos κ κ_pos deltaQ T_symm generators heat_flux).TU x =
+      Unruh.unruhTemperature ħ (κ x) ∧
+    ∀ n : ℕ, reading.reducedAmplitude n ^ 2 =
+      Unruh.gibbsWeight (1 / Unruh.unruhTemperature ħ (κ x)) ħ freq n :=
+  ⟨rfl, Unruh.one_temperature (κ x) ħ ħ_pos reading⟩
+
 def Pencils.horizon {s : Region M d} (l : Pencils s) (x : M) : HorizonGeometry d where
   T := s.T x
   R := s.R x
@@ -1011,6 +1578,59 @@ theorem einstein_of_coordinate_pencils (hd : 3 ≤ d) (s : Region M d) (l : Penc
     ∃ Λ : ℝ, ∀ x, s.R x - ((1/2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix d +
       Λ • minkowskiMatrix d = couplingConstant l.ħ l.η • s.T x :=
   jacobson_einstein_equation hd l.toHorizonField clausius.balance
+
+/-- Einstein-equation corollary with `Pencils.unruh_temp` discharged via `Pencils.ofUnruh`. -/
+theorem einstein_of_coordinate_pencils_ofUnruh (hd : 3 ≤ d) (s : Region M d)
+    (η : ℝ) (η_pos : 0 < η)
+    (ħ : ℝ) (ħ_pos : 0 < ħ)
+    (c : ℝ) (c_pos : 0 < c)
+    (κ : M → ℝ) (κ_pos : ∀ x, 0 < κ x)
+    (deltaQ : M → Vec d → ℝ)
+    (T_symm : ∀ x, (s.T x).IsSymm)
+    (generators : ∀ x u, IsNull u → Equilibrium (s.metric x) (s.origin x) u)
+    (heat_flux : ∀ x u, IsNull u → deltaQ x u = (κ x * c) * (u ⬝ᵥ (s.T x *ᵥ u)))
+    (balance : ∀ x u, IsNull u → deltaQ x u =
+      Unruh.unruhTemperature ħ (κ x) * η * areaCoefficient _ _ c (generators x) u) :
+    ∃ Λ : ℝ, ∀ x, s.R x - ((1/2 : ℝ) * minkowskiTrace (s.R x)) • minkowskiMatrix d +
+      Λ • minkowskiMatrix d = couplingConstant ħ η • s.T x :=
+  einstein_of_coordinate_pencils hd s
+    (Pencils.ofUnruh η η_pos ħ ħ_pos c c_pos κ κ_pos deltaQ T_symm generators heat_flux)
+    ⟨balance⟩
+
+/-- Einstein-equation corollary discharging `Region.div_scalar_metric` via `Region.ofNormalAt`,
+`contracted_bianchi` via `contracted_bianchi_normal`, and `Pencils.unruh_temp` via
+`Pencils.ofUnruh`. -/
+theorem einstein_of_normal_pencils_ofUnruh (hd : 3 ≤ d)
+    (frames : Frames M d)
+    (T : M → Matrix (Fin d) (Fin d) ℝ)
+    (div : (M → Matrix (Fin d) (Fin d) ℝ) →ₗ[ℝ] (M → Vec d))
+    (extDeriv : (M → ℝ) →ₗ[ℝ] (M → Vec d))
+    (div_in_frame : ∀ x b, div frames.R x b =
+      ev (frames.origin x) (divTensor (frames.metric x) (ricci (frames.metric x)) b))
+    (dtrace_in_frame : ∀ x b, extDeriv (fun y => minkowskiTrace (frames.R y)) x b =
+      ev (frames.origin x) (D b (scalarCurvature (frames.metric x))))
+    (scalar_in_frame : ∀ (f : M → ℝ) (x : M), ∃ fChart : Scalar d,
+      (∀ b, div (scalarMetricField d f) x b =
+        ev (frames.origin x) (divTensor (frames.metric x) (fChart • (frames.metric x).g) b)) ∧
+      (∀ b, extDeriv f x b = ev (frames.origin x) (D b fChart)))
+    (conserved : div T = 0)
+    (connected_const : ∀ f, extDeriv f = 0 → ∃ c : ℝ, ∀ x, f x = c)
+    (η : ℝ) (η_pos : 0 < η)
+    (ħ : ℝ) (ħ_pos : 0 < ħ)
+    (c : ℝ) (c_pos : 0 < c)
+    (κ : M → ℝ) (κ_pos : ∀ x, 0 < κ x)
+    (deltaQ : M → Vec d → ℝ)
+    (T_symm : ∀ x, (T x).IsSymm)
+    (generators : ∀ x u, IsNull u → Equilibrium (frames.metric x) (frames.origin x) u)
+    (heat_flux : ∀ x u, IsNull u → deltaQ x u = (κ x * c) * (u ⬝ᵥ (T x *ᵥ u)))
+    (balance : ∀ x u, IsNull u → deltaQ x u =
+      Unruh.unruhTemperature ħ (κ x) * η * areaCoefficient _ _ c (generators x) u) :
+    ∃ Λ : ℝ, ∀ x, frames.R x - ((1/2 : ℝ) * minkowskiTrace (frames.R x)) • minkowskiMatrix d +
+      Λ • minkowskiMatrix d = couplingConstant ħ η • T x :=
+  einstein_of_coordinate_pencils_ofUnruh hd
+    (Region.ofNormalAt frames T div extDeriv div_in_frame dtrace_in_frame scalar_in_frame
+      conserved connected_const)
+    η η_pos ħ ħ_pos c c_pos κ κ_pos deltaQ T_symm generators heat_flux balance
 
 /-! ## Flat Minkowski witnesses -/
 
@@ -1204,6 +1824,66 @@ theorem flat_einstein (hd : 3 ≤ d) (stress : ℝ) (x : Vec d) :
 end
 end Unification.Geometry
 
+namespace Unification.Jacobson
+
+/-- Smart constructor for `Jacobson.SpacetimeDiffGeom` from a normal frame field
+`Geometry.Frames M d` and chart-to-global compatibility of `div` and `extDeriv`.
+Discharges both `contracted_bianchi` (via `Geometry.contracted_bianchi_normal`) and
+`div_scalar_metric` (via `Geometry.div_scalar_metric`). -/
+noncomputable def SpacetimeDiffGeom.ofNormalAt {M : Type*} {d : ℕ}
+    (frames : Geometry.Frames M d)
+    (T : M → Matrix (Fin d) (Fin d) ℝ)
+    (div : (M → Matrix (Fin d) (Fin d) ℝ) →ₗ[ℝ] (M → Fin d → ℝ))
+    (extDeriv : (M → ℝ) →ₗ[ℝ] (M → Fin d → ℝ))
+    (div_in_frame : ∀ x b, div frames.R x b =
+      Geometry.ev (frames.origin x)
+        (Geometry.divTensor (frames.metric x) (Geometry.ricci (frames.metric x)) b))
+    (dtrace_in_frame : ∀ x b, extDeriv (fun y => minkowskiTrace (frames.R y)) x b =
+      Geometry.ev (frames.origin x)
+        (Geometry.D b (Geometry.scalarCurvature (frames.metric x))))
+    (scalar_in_frame : ∀ (f : M → ℝ) (x : M), ∃ fChart : Geometry.Scalar d,
+      (∀ b, div (scalarMetricField d f) x b =
+        Geometry.ev (frames.origin x)
+          (Geometry.divTensor (frames.metric x) (fChart • (frames.metric x).g) b)) ∧
+      (∀ b, extDeriv f x b = Geometry.ev (frames.origin x) (Geometry.D b fChart)))
+    (div_T_eq_zero : div T = 0)
+    (connected_const : ∀ f : M → ℝ, extDeriv f = 0 → ∃ c : ℝ, ∀ x : M, f x = c) :
+    SpacetimeDiffGeom M d :=
+  (Geometry.Region.ofNormalAt frames T div extDeriv div_in_frame dtrace_in_frame
+    scalar_in_frame div_T_eq_zero connected_const).toDiffGeom
+
+/-- Einstein-equation corollary from pointwise proportionality `α • T(x) = R(x) + f(x) • G`
+with `contracted_bianchi` and `div_scalar_metric` discharged via `SpacetimeDiffGeom.ofNormalAt`. -/
+theorem einstein_of_proportional_and_normal {M : Type*} {d : ℕ}
+    (frames : Geometry.Frames M d)
+    (T : M → Matrix (Fin d) (Fin d) ℝ)
+    (div : (M → Matrix (Fin d) (Fin d) ℝ) →ₗ[ℝ] (M → Fin d → ℝ))
+    (extDeriv : (M → ℝ) →ₗ[ℝ] (M → Fin d → ℝ))
+    (div_in_frame : ∀ x b, div frames.R x b =
+      Geometry.ev (frames.origin x)
+        (Geometry.divTensor (frames.metric x) (Geometry.ricci (frames.metric x)) b))
+    (dtrace_in_frame : ∀ x b, extDeriv (fun y => minkowskiTrace (frames.R y)) x b =
+      Geometry.ev (frames.origin x)
+        (Geometry.D b (Geometry.scalarCurvature (frames.metric x))))
+    (scalar_in_frame : ∀ (f : M → ℝ) (x : M), ∃ fChart : Geometry.Scalar d,
+      (∀ b, div (scalarMetricField d f) x b =
+        Geometry.ev (frames.origin x)
+          (Geometry.divTensor (frames.metric x) (fChart • (frames.metric x).g) b)) ∧
+      (∀ b, extDeriv f x b = Geometry.ev (frames.origin x) (Geometry.D b fChart)))
+    (div_T_eq_zero : div T = 0)
+    (connected_const : ∀ f : M → ℝ, extDeriv f = 0 → ∃ c : ℝ, ∀ x : M, f x = c)
+    (α : ℝ) (f : M → ℝ)
+    (hEq : ∀ x : M, α • T x = frames.R x + f x • minkowskiMatrix d) :
+    ∃ Λ : ℝ, ∀ x : M,
+      frames.R x - ((1 / 2 : ℝ) * minkowskiTrace (frames.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = α • T x :=
+  einstein_of_proportional_and_bianchi
+    (SpacetimeDiffGeom.ofNormalAt frames T div extDeriv div_in_frame dtrace_in_frame
+      scalar_in_frame div_T_eq_zero connected_const)
+    α f hEq
+
+end Unification.Jacobson
+
 #print axioms Unification.Geometry.D_const
 #print axioms Unification.Geometry.D_mul
 #print axioms Unification.Geometry.D_comm
@@ -1229,6 +1909,7 @@ end Unification.Geometry
 #print axioms Unification.Geometry.einstein_divergence_zero
 #print axioms Unification.Geometry.firstKind_add_swap
 #print axioms Unification.Geometry.g_mul_gamma
+#print axioms Unification.Geometry.div_scalar_metric
 #print axioms Unification.Geometry.covariantRiemann_eq_firstKind
 #print axioms Unification.Geometry.covariantRiemann_skew_last
 #print axioms Unification.Geometry.covariantRiemann_first_bianchi
@@ -1242,7 +1923,14 @@ end Unification.Geometry
 #print axioms Unification.Geometry.once_contracted_bianchi_of_second_bianchi
 #print axioms Unification.Geometry.contracted_bianchi_of_second_bianchi
 #print axioms Unification.Geometry.einstein_divergence_zero_of_second_bianchi
-#print axioms Unification.Geometry.einstein_divergence_zero_via_second_bianchi
+#print axioms Unification.Geometry.inv_mul_g
+#print axioms Unification.Geometry.D_inv_eq
+#print axioms Unification.Geometry.second_bianchi
+#print axioms Unification.Geometry.once_contracted_bianchi
+#print axioms Unification.Geometry.D_scalarCurvature
+#print axioms Unification.Geometry.sum_inv_riemann
+#print axioms Unification.Geometry.contracted_bianchi_chart
+#print axioms Unification.Geometry.einstein_divergence_zero_chart
 #print axioms Unification.Geometry.einsteinTensor_atPoint_eq
 #print axioms Unification.Geometry.deformation_normal
 #print axioms Unification.Geometry.deformation_commutator
@@ -1260,7 +1948,11 @@ end Unification.Geometry
 #print axioms Unification.Geometry.region_contracted_bianchi
 #print axioms Unification.Geometry.raychaudhuri_area
 #print axioms Unification.Geometry.integrated_linearized_area
+#print axioms Unification.Geometry.Pencils.ofUnruh_temperature
 #print axioms Unification.Geometry.einstein_of_coordinate_pencils
+#print axioms Unification.Geometry.einstein_of_coordinate_pencils_ofUnruh
+#print axioms Unification.Geometry.einstein_of_normal_pencils_ofUnruh
+#print axioms Unification.Jacobson.einstein_of_proportional_and_normal
 
 #print axioms Unification.Geometry.flat_normal
 #print axioms Unification.Geometry.flat_gamma

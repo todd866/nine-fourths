@@ -59,7 +59,7 @@ distribution and `ZMod N` ring geometry shared with `Unification.Spine.RingConta
    we prove `χ_N(0) = 1`, `1 < χ_N(J) < N` for `N ≥ 2, J > 0`, and strict monotonicity
    separately in ring size `N ≥ 2` and in coupling `J > 0` (the identification
    `isingRingHill N J = boltzmannHill N J` is cross-checked numerically in `rust/motor-check`
-   for `N ≤ 10`, not proved in Lean).
+   for `N ∈ {2, 4, 6, 8, 10}` and `J ∈ {0, 0.4, 1, 1.5}`, not proved in Lean).
 5. **CheY-P binding field (`cheYField`, `cheYField_strictMono`):**
    For distinct CW/CCW dissociation constants `0 < K_CW < K_CCW`, the effective biasing field
    `h(c) = (1/2) log((1 + c / K_CW) / (1 + c / K_CCW)) - h₀` is strictly increasing in CheY-P

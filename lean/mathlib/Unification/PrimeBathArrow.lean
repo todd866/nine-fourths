@@ -1,4 +1,5 @@
 import Unification.TimeKronecker
+import Unification.CombinationTones
 import Unification.AlignmentRare
 import Unification.ReversibleSurvival
 import Unification.TimeFromReversibleWhole
@@ -1502,8 +1503,10 @@ def primeBathWhole (τ : ℝ) : ReversibleWhole PrimeTorus where
 /-- One complete cycle of prime oscillator `2`: `τ₂ = 2π / log 2`. -/
 def primeStep2 : ℝ := 2 * Real.pi / Real.log 2
 
-/-- The prime `3` as an element of `Nat.Primes`. -/
-def primeThree : Nat.Primes := ⟨3, Nat.prime_three⟩
+export CombinationTones (primeThree)
+
+/-- The shared prime is definitionally the same element used in the alignment cut. -/
+theorem primeThree_eq : primeThree = (⟨3, Nat.prime_three⟩ : Nat.Primes) := rfl
 
 /-- At step `τ₂ = 2π / log 2`, prime clock `3` advances by an angle of infinite order in
 `AddCircle (2π)`, because `log 3 / log 2` is irrational. -/
@@ -1848,3 +1851,5 @@ theorem primeBath_record_anchoring_corollary {M Cell : Type*} [Fintype M] [Nonem
 end
 
 end Unification.PrimeBathArrow
+
+#print axioms Unification.PrimeBathArrow.primeThree_eq
