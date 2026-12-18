@@ -55,6 +55,14 @@ import Unification.ShearPrimeRecord
 import Unification.TorusArithmeticShells
 import Unification.TorusShellTransfer
 import Unification.TorusMatchedTransfer
+import Unification.KineticFold
+import Unification.KineticExchange
+import Unification.ExchangeDiffusion
+import Unification.ContinuumShear
+import Unification.ContinuumDiffusion
+import Unification.SpectralDefect
+import Unification.ShearClosure
+import Unification.FourierBudget
 import Unification.AdvectedEulerSensor
 import Unification.EulerProbeDimension
 import Unification.AgencyClause
@@ -204,6 +212,7 @@ import Unification.ClockHarmonicHomotopy
 import Unification.CubicClockSelection
 import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
+import Unification.LerayRegistration
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
@@ -225,6 +234,7 @@ import Unification.S3Model.Quaternions
 import Unification.S3Model.Frame
 import Unification.S3Model.Harmonic
 import Unification.ThermalTime
+import Unification.MarkovTick
 import Unification.AreaCollision
 import Unification.BoxVsSphereBudget
 import Unification.DephasingChannel
@@ -378,6 +388,8 @@ import Unification.Saturation
 import Unification.Jamming.Isostatic
 import Unification.CausalSaturation
 import Unification.CausalTime
+import Unification.CellBio.ConformationTorus
+import Unification.CellBio.Motors
 import Unification.CellBio
 import Unification.PrimeTicks
 import Unification.Bridges.PrimeTicksAdelic
