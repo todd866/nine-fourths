@@ -5,9 +5,11 @@ import Unification.HilbertHydrodynamics.ShearTranslation
 /-!
 # What a coupled oscillator can and cannot infer
 
-A single calibrated force probe identifies an initial energy derivative
-from the local velocity trace. For fixed positive shear, distinct hidden
-signs split velocity at order two and position at order three. Reversing
+For nonzero coupling, a single calibrated force probe identifies the
+initial energy derivative of the retained wave (0,1,2) from the local
+velocity trace. For fixed positive shear and nonzero coupling, distinct
+hidden signs split velocity at order two and position at order three,
+with limits −2gb and −2gb/3. Reversing
 both signs gives a translated solution with identical sensor motion.
 This is a family of solutions of the actual finite Galerkin equation.
 -/

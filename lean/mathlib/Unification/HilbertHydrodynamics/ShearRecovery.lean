@@ -4,8 +4,9 @@ import Unification.HilbertHydrodynamics.ShearQuotient
 /-!
 # Identifiability and the cost of finite resolution
 
-Every nonempty open window identifies the full band when the sensor
-position and adjacent coefficient are available exactly. On a finite
+For nonzero shear and coupling, every nonempty open window identifies
+the full band when the sensor position and adjacent coefficient are
+available exactly. On a finite
 schedule even a nonlinear decoder receiving velocity as well has worst
 case error at least one on the unit sphere. The zero estimator attains
 one. The same obstruction holds for arbitrary positive uniform error

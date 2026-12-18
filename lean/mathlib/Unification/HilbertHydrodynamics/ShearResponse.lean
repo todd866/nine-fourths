@@ -8,7 +8,8 @@ import Unification.HilbertHydrodynamics.ShearBody
 The sensor starts at rest. It exerts no initial force but changes the
 flow as soon as it moves. On the calibrated initial slice the first
 velocity derivative is common. The second derivative identifies the
-initial kinetic-energy rate after correcting for damping. Frequency
+initial energy slope of the retained wave (0,1,2) after correcting for
+damping. Frequency
 enters the equations but drops out of this leading response.
 -/
 

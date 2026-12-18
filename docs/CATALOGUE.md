@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,334 files**, **38,032 theorems and lemmas**, **801,765 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,334 files**, **38,033 theorems and lemmas**, **801,811 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,103 files, 33,675 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,103 files, 33,676 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,675 theorems/lemmas, 701,860 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,676 theorems/lemmas, 701,906 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -203,7 +203,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CodesFromCollisions.lean`](../lean/mathlib/Unification/CodesFromCollisions.lean) (47 theorems) — Codes from Collisions: Chemical Registers, Template Replication, Error Threshold, and Phase Alignment — This module extends the spine...
 - [`CodimTwo.lean`](../lean/mathlib/Unification/CodimTwo.lean) (56 theorems) — Discrete phase winding and the rectangular Stokes formula — Closed discrete phase paths have integer winding, and rectangular lattice sums satisfy a branch-cut correction formula.
 - [`Coherence.lean`](../lean/mathlib/Unification/Coherence.lean) (21 theorems) — Coherence and finite interior capacity — A cohering step restores the visible component (the shadow) to its class representative while preserving input distinctions in the interior `B`.
-- [`CoherenceEdgeLaw.lean`](../lean/mathlib/Unification/CoherenceEdgeLaw.lean) (9 theorems) — Coherence at a participation edge — Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`.
+- [`CoherenceEdgeLaw.lean`](../lean/mathlib/Unification/CoherenceEdgeLaw.lean) (10 theorems) — Coherence at a participation edge — Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
 - [`CollectiveCut.lean`](../lean/mathlib/Unification/CollectiveCut.lean) (4 theorems) — A one-bit cut of a reversible clock bank — The cut reads phase coordinates alone. Its current observation receives no time argument. A fixed reference phase vector is part of the apparatus.
@@ -457,7 +457,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/ShearBody.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearBody.lean) (6 theorems) — An informative motion can be entirely prearranged — A single threshold comparison suffices on the binary family. It is robust to bounded error even with an unknown drift with |b| ≤ 2, on a grid L = 4m > 0.
 - [`HilbertHydrodynamics/ShearConsistency.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearConsistency.lean) (5 theorems) — Local consistency of the infinite band with forced Galerkin Euler — Restrict the global square-summable trajectory to any finite mask containing the carrier.
 - [`HilbertHydrodynamics/ShearConvergence.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearConvergence.lean) (2 theorems) — Strong convergence of the cut dynamics on finite time intervals — For a fixed exact trajectory the velocities visited over a compact interval form a compact set.
-- [`HilbertHydrodynamics/ShearCoupled.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearCoupled.lean) (8 theorems) — What a coupled oscillator can and cannot infer — A single calibrated force probe identifies an initial energy derivative from the local velocity trace.
+- [`HilbertHydrodynamics/ShearCoupled.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearCoupled.lean) (8 theorems) — What a coupled oscillator can and cannot infer — For nonzero coupling, a single calibrated force probe identifies the initial energy derivative of the retained wave (0,1,2) from the local velocity trace.
 - [`HilbertHydrodynamics/ShearCut.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearCut.lean) (8 theorems) — Strong convergence of symmetric band truncations — Keep all sites from −n to n and both oscillator coordinates.
 - [`HilbertHydrodynamics/ShearDrag.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearDrag.lean) (4 theorems) — A slider with inertia and a restoring spring — The diagonal rail fixes Y - Z. The slider starts at rest at the spring's equilibrium.
 - [`HilbertHydrodynamics/ShearEvolution.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearEvolution.lean) (3 theorems) — Two local Galerkin solutions with a common initial observation — The conclusion holds on each finite Fourier cube with radius at least four. The right neighborhood may depend on the cube and the viscosity.
@@ -472,7 +472,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/ShearQuotient.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearQuotient.lean) (10 theorems) — The exact information in one oscillator trace — The staggered reflection M fixes the sensor.
 - [`HilbertHydrodynamics/ShearRail.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearRail.lean) (7 theorems) — A passive probe on a diagonal rail — In the YZ plane the fluid velocity is (V, 0). Assume a fixed 45° rail, isotropic linear drag, negligible inertia and no feedback on the flow.
 - [`HilbertHydrodynamics/ShearReciprocal.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearReciprocal.lean) (1 theorem) — Two-way coupling of a finite Galerkin fluid and an oscillator — A scalar readout drives the oscillator. Its velocity forces the fluid along a fixed real solenoidal field.
-- [`HilbertHydrodynamics/ShearRecovery.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearRecovery.lean) (5 theorems) — Identifiability and the cost of finite resolution — Every nonempty open window identifies the full band when the sensor position and adjacent coefficient are available exactly.
+- [`HilbertHydrodynamics/ShearRecovery.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearRecovery.lean) (5 theorems) — Identifiability and the cost of finite resolution — For nonzero shear and coupling, every nonempty open window identifies the full band when the sensor position and adjacent coefficient are available exactly.
 - [`HilbertHydrodynamics/ShearResolution.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearResolution.lean) (1 theorem) — Finite precision on a compact observation window — For an operator-norm continuous family with finite-dimensional output, one unit input is uniformly below any prescribed positive tolerance on a compact window.
 - [`HilbertHydrodynamics/ShearResponse.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearResponse.lean) (5 theorems) — Reading a modal energy derivative through a reciprocal oscillator — The sensor starts at rest. It exerts no initial force but changes the flow as soon as it moves.
 - [`HilbertHydrodynamics/ShearScript.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearScript.lean) (3 theorems) — A constant-speed control for the rail — The imposed path is Y = -π/2 - t and Z = π/4 - t. A clock set from the grid size chooses a single sample.
@@ -483,7 +483,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/ShearTransport.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearTransport.lean) (9 theorems) — What a stationary sensor can learn by waiting — For a velocity of the form (U(t,Y,Z), V(Z), 0), independent of the first coordinate, divergence is zero.
 - [`HilbertHydrodynamics/ShearTruncated.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearTruncated.lean) (4 theorems) — A masked shear trajectory solves the finite Galerkin equations — Here the bilateral chain itself evolves with zeros outside the mask.
 - [`HilbertHydrodynamics/ShearViscousRail.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearViscousRail.lean) (4 theorems) — Initial diffusion at the rail origin — At the starting point of the diagonal rail both hidden cosines vanish. Every second derivative along an affine line there is independent of the hidden amplitude.
-- [`HilbertHydrodynamics/ShearVisibility.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearVisibility.lean) (5 theorems) — Exact observation of an infinite shear band — A sensor state trace and one adjacent amplitude over any open time interval identify all the band coefficients on that interval.
+- [`HilbertHydrodynamics/ShearVisibility.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearVisibility.lean) (5 theorems) — Exact observation of an infinite shear band — For nonzero shear and coupling, a sensor state trace and one adjacent amplitude over any open time interval identify all the band coefficients on that interval.
 - [`HilbertHydrodynamics/ShearWork.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearWork.lean) (6 theorems) — Power transferred by a force on a finite fluid — The coupling enters the velocity equation as `-c • e`.
 - [`HilbertHydrodynamics/TidalProbe.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TidalProbe.lean) (6 theorems) — A local gravitational test for phase attraction — Use the same linear probe for displacement and acceleration. The measured response is then a sum of signed squares.
 - [`HilbertHydrodynamics/TraceResolution.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TraceResolution.lean) (4 theorems) — Exact observability and the obstruction at any fixed error tolerance — A distant pulse can have arbitrarily little influence on the measured energy, uniformly over the whole future.

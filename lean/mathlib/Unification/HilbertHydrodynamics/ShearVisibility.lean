@@ -3,8 +3,9 @@ import Unification.HilbertHydrodynamics.ShearGlobal
 /-!
 # Exact observation of an infinite shear band
 
-A sensor state trace and one adjacent amplitude over any open time
-interval identify all the band coefficients on that interval. The
+For nonzero shear and coupling, a sensor state trace and one adjacent
+amplitude over any open time interval identify all the band
+coefficients on that interval. The
 argument uses exact derivatives at every step. It gives no stability
 estimate for a finite sample rate or a noisy instrument.
 -/

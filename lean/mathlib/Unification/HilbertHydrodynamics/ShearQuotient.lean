@@ -4,11 +4,12 @@ import Unification.HilbertHydrodynamics.ShearVisibility
 /-!
 # The exact information in one oscillator trace
 
-The staggered reflection M fixes the sensor. Over any nonempty open
-time window, position alone determines precisely the sum x + Mx
+The staggered reflection M fixes the sensor. For nonzero shear and
+coupling, over any nonempty open time window, position alone determines precisely the sum x + Mx
 together with the initial sensor state. The antisymmetric component
-can carry energy forever without producing a signal. An adjacent
-coefficient observed on the same window removes that ambiguity.
+can carry energy forever without producing a signal. Under the
+same nonzero shear and coupling, an adjacent coefficient observed on
+the same window removes that ambiguity.
 -/
 
 noncomputable section
