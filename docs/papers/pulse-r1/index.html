@@ -24,6 +24,8 @@ caption{text-align:left;color:var(--mut);padding-bottom:.4rem}th,td{vertical-ali
 .csl-entry{font-size:.85rem;margin:.45rem 0;padding-left:1.4rem;text-indent:-1.4rem}
 @media(max-width:480px){body{font-size:17px}.rone{margin-left:0}}
 @media(max-width:640px){table thead{display:none}table,tbody,tr,td{display:block}td{min-width:0;border-top:0;padding:.15rem .6rem}tr{border-top:1px solid var(--rule);padding:.45rem 0}td:first-child{font-weight:600}}
+
+a { overflow-wrap: anywhere; }
 </style></head><body><main>
 <header id="title-block-header"><p class="kicker">BIOSYS-D-26-02095 · R1 working draft</p>
 <h1 class="title">Pulses of dimensional expansion and collapse:
@@ -72,9 +74,9 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-sources">The mathematics this paper uses</a>: what is borrowed from machine-checked results and what is proposed here</li>
 <li><a href="#r1-ns">Navier–Stokes: why the blow-up is not a singularity of the flow</a></li>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
-<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a></li>
+<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a nine-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open, with what is missing and what is being worked on</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> The clock statements, the fold statement and everything in the Navier–Stokes appendix are on the main branch of the companion repository. The alignment law, the logic, the nine-fourths statements, the prime duality, the condensation point and the relativity statements passed the full build and axiom audit on their own branches and are queued for merging. Two things are still being formalised: time defined as the ratio of the two costs, and the single heat law behind the unification appendix. The draft labels both as reading or hypothesis. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> The clock statements, the fold statement and everything in the Navier–Stokes appendix are on the main branch of the companion repository. The alignment law, the logic, the nine-fourths statements, the prime duality, the condensation point and the relativity statements passed the full build and axiom audit on their own branches and are queued for merging. The heat-law statements behind the unification appendix are machine-checked on a branch whose final audit is still running; that appendix marks every step with its own status and lists the three open gaps (the area law, the quantum heat inequality, and a horizon history). The account of a record that merges many registrations into one is still being formalised. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -1598,8 +1600,11 @@ from fields and flows to living tissue. It leaves the equations
 appropriate to each scale in place. In living systems a richly reused
 code binds the whole to an ongoing history of action and learning.</p>
 <p>The same counts describe clocks in relativity, and the heat paid at a
-registration has the form of the heat law used to derive Einstein’s
-equation. <a href="#app:unification" data-reference-type="ref" data-reference="app:unification">Appendix D</a> sets this out.</p>
+registration obeys the heat law from which Einstein’s equation has been
+derived. Because the account relates quantum mechanics to
+thermodynamics, it relates it to spacetime by the same step. <a href="#app:unification" data-reference-type="ref" data-reference="app:unification">Appendix D</a> sets out that path to a
+unification of physics step by step, and marks which steps are
+machine-checked, which are assumed and which are open.</p>
 <p>The evidence for the ontology is that known results from separate
 fields are readings of one structure. Sampling, closed-loop timing,
 shared quantum correlations and erasure each specify how an evolving
@@ -1765,7 +1770,7 @@ rates
 This appendix collects exact statements about that model: how long
 alignment takes, how the model carries logic, and how arithmetic is read
 from it.</p>
-<h2 data-number="10.1" id="alignment-and-recurrence"><span class="header-section-number">10.1</span> Alignment and recurrence</h2>
+<h2 data-number="10.1" id="alignment-and-recurrence"><span class="header-section-number">C.1</span> Alignment and recurrence</h2>
 <p><strong>Theorem.</strong> Take
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
 uncoupled rhythms running at the prime rates
@@ -1800,7 +1805,7 @@ on. A finite reader of a whole sees alignment return for ever, while for
 the whole it happened once. The same event is both a single past
 occurrence and a recurring one, depending on how much of the whole the
 reader takes in.</p>
-<h2 data-number="10.2" id="logic"><span class="header-section-number">10.2</span> Logic</h2>
+<h2 data-number="10.2" id="logic"><span class="header-section-number">C.2</span> Logic</h2>
 <p><strong>Theorem.</strong> Encode a bit as the phase of a rhythm
 relative to a shared reference rhythm, zero or half a turn. Negation and
 exclusive-or are then phase shifts. They are invertible, and a readout
@@ -1821,7 +1826,7 @@ Time, as the count of registrations, enters a computation only at its
 thresholds. The need for a reference rhythm is the logical form of the
 resync beat: without a shared mode there is nothing for a phase to be
 relative to, and no bit.</p>
-<h2 data-number="10.3" id="arithmetic-as-the-dual-of-the-whole"><span class="header-section-number">10.3</span> Arithmetic as the dual of the
+<h2 data-number="10.3" id="arithmetic-as-the-dual-of-the-whole"><span class="header-section-number">C.3</span> Arithmetic as the dual of the
 whole</h2>
 <p><strong>Theorem.</strong> The joint phases of the prime clocks form a
 torus with one circle for each prime. A character of the torus is a
@@ -1852,7 +1857,7 @@ keeps the arithmetic built from those primes and erases the rest by
 averaging. That averaging is the pinching of Section <a href="#sec:faces" data-reference-type="ref" data-reference="sec:faces">3</a>. The study of dimensional change and
 the logic of whole numbers meet here as two descriptions of one
 object.</p>
-<h2 data-number="10.4" id="the-condensation-point"><span class="header-section-number">10.4</span> The condensation point</h2>
+<h2 data-number="10.4" id="the-condensation-point"><span class="header-section-number">C.4</span> The condensation point</h2>
 <p><strong>Theorem.</strong> For real
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>,
 the sum of the Boltzmann weights of the integer records converges
@@ -1899,26 +1904,131 @@ flow and a horizon. In each case one count runs on while another record
 of it stops. A mind between commitments, a fluid’s interior between
 dissipative events and a clock beyond a horizon are the same pair of
 counts.</p>
-<p><strong>Hypothesis.</strong> A note on unification. If heat is paid
-only where a count advances, quantum mechanics acquires a
-thermodynamics. Reversible evolution is free, a registration costs at
-least
+<h2 data-number="11.1" id="a-path-to-unification-with-its-present-state"><span class="header-section-number">D.1</span> A path to unification, with
+its present state</h2>
+<p>The claim is that one heat law holds on both sides of physics. Heat
+is paid only where a count of registrations advances, at no less than
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>
-for each bit it merges <span class="citation" data-cites="landauer">(Landauer 1961)</span>, and the heat law
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>Q</mi><mo>=</mo><mi>T</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\delta Q=T\,dS</annotation></semantics></math>
-is that cost summed over a count. Relativity already has a
-thermodynamics of this form. An accelerated clock has a temperature
-proportional to its acceleration <span class="citation" data-cites="unruh">(Unruh 1976)</span>, and Einstein’s equation follows
-from
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>Q</mi><mo>=</mo><mi>T</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\delta Q=T\,dS</annotation></semantics></math>
-applied to local horizons <span class="citation" data-cites="jacobson">(Jacobson 1995)</span>. On the present account a
-horizon is a place where one count runs on while another’s record of it
-stops, so the two heat laws are one law about registration. We offer
-this as a direction. The derivation for horizons assumes that horizon
-entropy is proportional to area, and the identification of the two heat
-laws is not yet a checked statement. If it holds, a theory that relates
-quantum mechanics to thermodynamics relates it to spacetime by the same
-step, and that is a unification of physics.</p>
+for each bit <span class="citation" data-cites="landauer">(Landauer
+1961)</span>. On the quantum side the registration is a collapse. On the
+relativity side it is a registration lost across a horizon, and there
+the same law is the input from which Einstein’s equation follows <span class="citation" data-cites="jacobson">(Jacobson 1995)</span>. The steps
+are listed in order. Each carries one of four marks. <strong>[Proved,
+merged]</strong> means machine-checked and on the main branch of the
+companion repository. <strong>[Proved, in review]</strong> means
+machine-checked on a branch whose final audit or merge is still running.
+<strong>[Assumed]</strong> means a named hypothesis that the theorems
+take as a premise. <strong>[Open]</strong> means not shown.</p>
+<ol>
+<li><p><strong>Time is a count.</strong> A clock is a count of
+registrations. Two clocks share a time only when their counts stay
+within a bounded ratio, and no count shares a time with every clock.
+<strong>[Proved, merged]</strong></p></li>
+<li><p><strong>A tick is a collapse.</strong> For a finite cut of a
+reversible whole, the count advances at a step exactly when the step
+merges states that were distinct. A reversible process changes with its
+count at zero. <strong>[Proved, merged]</strong></p></li>
+<li><p><strong>Relativity is the same structure.</strong> The clock
+statements in the theorem above. <strong>[Proved, in review]</strong>
+The horizon statement takes the existence of outgoing light rays for all
+later times as a premise. <strong>[Assumed]</strong></p></li>
+<li><p><strong>The heat law.</strong> Charge each tick Landauer’s floor
+and sum over the count. The sum is the Clausius relation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>Q</mi><mo>≥</mo><mi>T</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\delta Q\ge T\,dS</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>S</mi><mo>=</mo><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">dS=k_{\mathrm{B}}\ln 2</annotation></semantics></math>
+per tick. Between two moments no heat is exported exactly when the count
+does not advance. For a finite cut the three statements coincide: the
+count ticks, states merge, and every physical implementation of the step
+exports heat. <strong>[Proved, in review]</strong></p></li>
+<li><p><strong>The quantum side.</strong> Take a quantum state evolved
+by unitaries and, at each step, stripped of its coherences between the
+blocks that a cut distinguishes. The von Neumann entropy produced is a
+count. It advances at a step exactly when the state had coherence across
+blocks, and under unitary evolution alone the state changes while the
+count stays at zero. <strong>[Proved, in review]</strong> That this
+entropy is exported as heat at temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is at present a definition. The inequality that would derive it from the
+second law, as is done for the classical cut, is not proved. A referee
+can fairly say that pure dephasing need not export heat, and this is the
+main gap on the quantum side. <strong>[Open]</strong></p></li>
+<li><p><strong>A clock costs.</strong> A model computer with one global
+clock rewrites every register at every tick. Its Landauer floor exceeds
+that of the same parts registering only where they merge states, and the
+excess grows without bound when any part is reversible. <strong>[Proved,
+in review]</strong> This is a theorem about the model. That nature is
+the limit in which nothing unregistered is paid for is the premise of
+this paper. <strong>[Assumed]</strong></p></li>
+<li><p><strong>Temperature is a tick rate.</strong> Landauer’s floor
+multiplied by the thermal time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>/</mi><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">\hbar/k_{\mathrm{B}}T</annotation></semantics></math>
+is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">\hbar\ln 2</annotation></semantics></math>
+at every temperature. A clock of proper acceleration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+that ticks once per thermal time at its Unruh temperature <span class="citation" data-cites="unruh">(Unruh 1976)</span> registers
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">a/2\pi</annotation></semantics></math>
+ticks per unit of its own time. <strong>[Proved, in review]</strong>
+Outside the accelerated case, that a tick takes one thermal time is a
+premise. The quantum speed limit fixes the rate only to within a
+constant factor. <strong>[Assumed]</strong></p></li>
+<li><p><strong>The horizon.</strong> The registrations of an infalling
+clock that the outside never receives form a count: zero up to the
+crossing, then tick for tick with the infalling clock. <strong>[Proved,
+in review]</strong> Assume that energy flux through the horizon is not
+negative, and that the bits lost across a patch of horizon are
+proportional to its change in area. <strong>[Assumed]</strong> Then the
+heat law of step 4, at the Unruh temperature, is the Clausius relation
+that Jacobson used, and Einstein’s equation with a cosmological constant
+follows. Conversely, every instance of Jacobson’s relation arises in
+this way. <strong>[Proved, in review]</strong></p></li>
+<li><p><strong>One law.</strong> A single theorem states that the
+quantum history of step 5 and the horizon patch of step 8 satisfy the
+same relation, heat
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mspace width="0.167em"></mspace><mo>×</mo></mrow><annotation encoding="application/x-tex">=k_{\mathrm{B}}T\ln 2\,\times</annotation></semantics></math>
+registrations, and that each exports heat exactly when its count
+advances. <strong>[Proved, in review]</strong></p></li>
+</ol>
+<h4 data-number="11.1.0.1" id="what-is-missing."><span class="header-section-number">11.1.0.1</span> What is missing.</h4>
+<p>Three things stand between this list and a unification. First, the
+area law. It is assumed, and a referee can fairly say that it carries
+most of the content of Jacobson’s derivation. Deriving it would mean
+showing that the registrations lost behind a horizon, summed over what
+lies behind it, are proportional to its area. Second, the quantum heat
+inequality of step 5. Third, the horizon statement is first order and
+concerns one patch at two moments, not a history. In addition, the
+energy condition in step 8 is known to fail for quantum fields, and
+where it fails the horizon count is not monotone and is not a clock.</p>
+<h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
+on.</h4>
+<p>The quantum heat inequality. A derivation of the area law from the
+count of lost registrations. The account of a record that merges many
+registrations into one, which fixes how the time of the turbulent record
+in Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> is counted and what it costs. The
+merging and final audit of the branches marked as in review.</p>
+<h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
+<p>Two predictions separate this account from the standard one. An
+environment that fully dephases a qubit at temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+should receive heat
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>
+for an equal superposition and none for a state with no coherence,
+whatever the strength of the coupling. Standard models of pure dephasing
+predict no energy flow. And a detector of proper acceleration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+should register
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">a/2\pi</annotation></semantics></math>
+transitions per unit of its own time, a rate that does not contain
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ℏ</mi><annotation encoding="application/x-tex">\hbar</annotation></semantics></math>.</p>
+<p><strong>Reading.</strong> If the open steps close, quantum mechanics
+and general relativity are two cases of one thermodynamics of
+registration, and the quantum rules by which a flow and a living system
+calculate are the unclocked side of the same law that gives spacetime
+its geometry. That would be a unification of physics. The
+machine-checked statements show that the structure is consistent and say
+exactly what it assumes. They do not show that the world is built this
+way.</p>
 </div>
 <h1 data-number="12" id="app:lean"><span class="header-section-number">Appendix E.</span> The Lean record</h1>
 <p>The companion code records premises and conclusions separately. In

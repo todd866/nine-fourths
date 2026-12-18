@@ -99,7 +99,9 @@ What is not here: no proof of the Riemann hypothesis, and no formalised statemen
 **Working revision** · [Pulses of dimensional expansion and collapse, R1 draft](https://todd866.github.io/nine-fourths/papers/pulse-r1/)
 A readable web build of the revision in progress. Its main text argues that a turbulent flow calculates by
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
-connect the argument to Navier–Stokes blow-up, the prime clocks and thermodynamics. The premises are in
+connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
+unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
+what is machine-checked, what is assumed and what is still open. The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
