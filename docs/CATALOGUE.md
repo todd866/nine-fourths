@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,094 files**, **36,286 theorems and lemmas**, **771,380 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,095 files**, **36,296 theorems and lemmas**, **771,544 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 869 files, 32,018 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 870 files, 32,028 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (869 files, 32,018 theorems/lemmas, 674,598 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (870 files, 32,028 theorems/lemmas, 674,761 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -327,6 +327,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`LowPassEnergy.lean`](../lean/mathlib/Unification/LowPassEnergy.lean) (12 theorems) — Low-pass energy on a finite cyclic grid — The discrete Fourier transform uses counting measure and negative exponents. The squared norm on grid fields is the sum of their squared amplitudes.
 - [`LyapunovExponentAccounting.lean`](../lean/mathlib/Unification/LyapunovExponentAccounting.lean) (23 theorems) — Exponent accounting for power-law scaling sequences — A sequence `f` of eventually positive reals **has exponent `e`** (`HasExponent f e`) when `log (f N) / log N → e` as `N → ∞`, i.e. `f N = N ^ (e + o(1))`.
 - [`MRIEcho.lean`](../lean/mathlib/Unification/MRIEcho.lean) (49 theorems) — Static-offset spin echoes, single-qubit dephasing, and multiple-quantum coherence order — This module studies ideal static-offset refocusing, finite random phases, a qubit dephasing channel, and coherence...
+- [`MarkovTick.lean`](../lean/mathlib/Unification/MarkovTick.lean) (10 theorems) — The global Markov bound read as one tick of thermal time — Isaac Kim (December 2026, `hexagonmath:2612.03328`) proves that a Gibbs state `σ = e^{-βH}/Z` of any finite-range lattice Hamiltonian is a global...
 - [`MasonRecords.lean`](../lean/mathlib/Unification/MasonRecords.lean) (29 theorems) — Radical bounds — Radical degree has sharp exponent one for polynomial abc in characteristic zero. For each real `e ≤ 1`, no `K > 0` gives `c ≤ K rad(abc)^e` for all positive coprime integers with `a + b = c`.
 - [`MeanDimension.lean`](../lean/mathlib/Unification/MeanDimension.lean) (29 theorems) — Mean topological dimension of a compact dynamical system — Defines the mean topological dimension `mdim T : ℝ≥0∞` of a continuous self-map `T : X → X` on a compact metric space `X` via finite open covers and...
 - [`MeanDimensionBridge.lean`](../lean/mathlib/Unification/MeanDimensionBridge.lean) (10 theorems) — Mean dimension and channel bounds — The mean dimension and channel developments share one definition of mean dimension.
@@ -973,7 +974,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,166 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,167 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

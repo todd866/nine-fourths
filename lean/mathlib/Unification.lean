@@ -224,6 +224,7 @@ import Unification.S3Model.Quaternions
 import Unification.S3Model.Frame
 import Unification.S3Model.Harmonic
 import Unification.ThermalTime
+import Unification.MarkovTick
 import Unification.AreaCollision
 import Unification.BoxVsSphereBudget
 import Unification.DephasingChannel
