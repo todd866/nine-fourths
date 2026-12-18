@@ -24,8 +24,8 @@ For every natural `d`, `m > 0`, `k > 0`, `L > 0` and any `U` with `HasGaussLaw d
 
 1. First and second radial derivatives of `V_eff` on `(0, ∞)`
    (`hasDerivAt_vEff`, `deriv_vEff_eq`, `secondDeriv_vEff_eq`).
-2. A circular orbit is a positive radius with `V_eff'(r₀) = 0`; it is linearly
-   stable when `V_eff''(r₀) > 0` (`IsCircularOrbit`, `IsStableCircularOrbit`).
+2. A circular orbit is a positive radius with `V_eff'(r₀) = 0`. We define linear
+   stability at such a radius by `V_eff''(r₀) > 0` (`IsCircularOrbit`, `IsStableCircularOrbit`).
 3. At any circular orbit `V_eff''(r₀) = (4 - d) * L^2 / (m * r₀^4)`
    (`secondDeriv_at_circularOrbit`), so linear stability holds exactly when
    `d < 4` (`stable_at_circularOrbit_iff`).
@@ -87,7 +87,8 @@ def HasGaussLaw (d : ℕ) (k : ℝ) (U : ℝ → ℝ) : Prop :=
 
 /-- Canonical explicit Gauss-law radial potential for natural dimension `d`:
 - `d = 2`: logarithmic potential `k * log r`,
-- otherwise: inverse-power potential `-(k / (d - 2)) * r ^ (2 - d)` (so `-k / r` at `d = 3`). -/
+- for `d ≠ 2`, the power law `-(k / (d - 2)) * r ^ (2 - d)` has positive exponent
+  at `d = 0, 1` and is an inverse power for `d ≥ 3` (giving `-k / r` at `d = 3`). -/
 def gaussPotential (d : ℕ) (k r : ℝ) : ℝ :=
   if d = 2 then k * Real.log r
   else -(k / ((d : ℝ) - 2)) * r ^ (2 - (d : ℝ))
@@ -214,17 +215,20 @@ theorem secondDeriv_vEff_eq {d : ℕ} {m k L r : ℝ} {U : ℝ → ℝ}
 
 /-! ## Section 3: Circular Orbits and their stability -/
 
-/-- A circular orbit at radius `r₀ > 0` is a stationary point of the effective radial potential:
-centrifugal force balances the central attractive force (`V_eff'(r₀) = 0`). -/
+/-- A positive radius where `deriv (vEff m L U) r₀ = 0`. This expresses force balance
+when the effective potential is differentiable there, as under `HasGaussLaw d k U`
+with `m > 0`. At a point of nondifferentiability Lean also returns zero for `deriv`. -/
 def IsCircularOrbit (m L : ℝ) (U : ℝ → ℝ) (r₀ : ℝ) : Prop :=
   0 < r₀ ∧ deriv (vEff m L U) r₀ = 0
 
-/-- A circular orbit at `r₀ > 0` is linearly stable if `V_eff''(r₀) > 0` (restoring radial force
-under small radial perturbations). -/
+/-- We adopt positive radial curvature `V_eff''(r₀) > 0` at a circular orbit as the
+criterion for linear stability. -/
 def IsStableCircularOrbit (m L : ℝ) (U : ℝ → ℝ) (r₀ : ℝ) : Prop :=
   IsCircularOrbit m L U r₀ ∧ 0 < deriv (deriv (vEff m L U)) r₀
 
-/-- Explicit circular orbit radius `r₀ = (L^2 / (m * k)) ^ (1 / (4 - d))`. -/
+/-- For `d ≠ 4`, positive `m, k, L` and `HasGaussLaw d k U`, this gives a circular
+orbit radius (`isCircularOrbit_circularRadius`). At `d = 4` the exponent evaluates
+to zero, so the formula returns one regardless of whether an orbit exists. -/
 def circularRadius (d : ℕ) (m k L : ℝ) : ℝ :=
   (L ^ 2 / (m * k)) ^ ((4 - (d : ℝ))⁻¹)
 
@@ -322,8 +326,10 @@ theorem isCircularOrbit_circularRadius {d : ℕ} (hd4 : d ≠ 4) {m k L : ℝ} {
     exact hd4 (by exact_mod_cast h4)
   rw [← Real.rpow_mul hbase, inv_mul_cancel₀ hne, Real.rpow_one]
 
-/-- At `d = 4`, no linearly stable circular orbit exists: either no circular orbit exists (`L^2 ≠ m * k`),
-or every radius is neutrally flat (`V_eff''(r₀) = 0`). -/
+/-- At `d = 4`, no linearly stable circular orbit exists.
+Separately, `isCircularOrbit_iff` gives no circular orbit if `L^2 ≠ m * k` and a circular
+orbit at every positive radius otherwise. In the latter case
+`secondDeriv_at_circularOrbit` gives zero curvature at each such radius. -/
 theorem d4_no_stable_circularOrbit {m k L : ℝ} {U : ℝ → ℝ}
     (hU : HasGaussLaw 4 k U) (hm : 0 < m) (hk : 0 < k) (hL : 0 < L) :
     ¬ ∃ r₀ : ℝ, IsStableCircularOrbit m L U r₀ := by
@@ -416,9 +422,8 @@ theorem centralForce_four_abs {k r : ℝ} (hk : 0 ≤ k) (hr : 0 < r) :
 
 /-- **No inverse-cube force tracks an inverse-square force across a window.** If an
 inverse-cube force `k₄ / r³` stays within fractional deviation `ε` of an inverse-square
-force `k₃ / r²` (`k₃ > 0`) at both ends of a window `r₁ < r₂`, then
-`ε ≥ (r₂ − r₁)/(r₂ + r₁)`. No choice of `k₄` avoids this: the floor grows with the width
-of the window. -/
+force `k₃ / r²` (`k₃ > 0`) at both ends of a window `0 < r₁ < r₂`, then
+`ε ≥ (r₂ − r₁)/(r₂ + r₁)`. This floor increases with the ratio `r₂/r₁`. -/
 theorem inverse_cube_cannot_track_inverse_square {k3 k4 r1 r2 ε : ℝ} (h3 : 0 < k3)
     (hr1 : 0 < r1) (hr12 : r1 < r2)
     (hlo : |k4 / r1 ^ 3 - k3 / r1 ^ 2| ≤ ε * (k3 / r1 ^ 2))
