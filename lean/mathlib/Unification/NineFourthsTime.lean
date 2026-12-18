@@ -14,7 +14,7 @@ multiplication and where three dimensions come out.
 
 * **THEOREM** (Lean, standard axioms only): everything stated with `theorem` below.
 * **Named hypothesis**: `UniformCover` (§4), the one gap in the map from the whole's
-  multiplications to record cells. It is a `structure`, never an axiom.
+  multiplications to record cells. It is a `structure` taken as an explicit argument.
 * **READING**: the section *Readings* below. A reading interprets a theorem; it is neither a
   theorem nor an objection.
 * **Proposed test**: the section *Proposed test* below. Not proved; checkable against data.
