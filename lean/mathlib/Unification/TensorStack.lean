@@ -8,30 +8,30 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
-# Functions on a clock are a tensor of its prime-power clocks
+# Tensor products of clock functions
 
-Counting stacks dimension from a one-dimensional base, much like a matrix product. A tick on
-`ℤ/N` is a joint tick of one clock per prime-power factor of `N`. A function of the tick splits
-into a combination of products of functions of the separate clocks. The space of functions has
-dimension `N`, the product of the factors' dimensions. The trivial clock `ℤ/1` contributes a
-one-dimensional space. This is the tensor unit, so stacking it changes nothing: `1` is the clock
-every stack contains. The Fourier transform on `ℤ/N` factors the same way into the transforms of
-the pieces.
+For a positive period `N`, the complex functions on `ℤ/N` form a tensor product of dimension
+`N`, with one factor for each prime power in the factorisation of `N`.
+
+Each tick corresponds to a tuple of prime-power readings. Each function is a linear combination
+of products of functions of those readings. The trivial clock `ℤ/1` contributes a one-dimensional
+space, so it can be inserted into any stack without changing the space up to linear equivalence.
 
 **THEOREM**. For coprime `m` and `n`, `ZMod (m * n) ≃+* ZMod m × ZMod n`. This is
 `ZMod.chineseRemainder`.
 
-**THEOREM**. For coprime `m` and `n`,
-`(ZMod (m * n) → ℂ) ≃ₗ[ℂ] (ZMod m → ℂ) ⊗[ℂ] (ZMod n → ℂ)`. On basis vectors,
+**THEOREM**. For positive coprime periods `m` and `n`,
+`(ZMod m → ℂ) ⊗[ℂ] (ZMod n → ℂ) ≃ₗ[ℂ] (ZMod (m * n) → ℂ)`. On basis vectors,
 `pulse a ⊗ pulse b` maps to the pulse of the joint tick. The dimension of the function space is
 the period, so the stack has dimension `m * n`.
 
 **THEOREM**. `ZMod 1` is a singleton, so `(ZMod 1 → ℂ) ⊗[ℂ] V ≃ₗ[ℂ] V`, and dimension multiplies
-with unit `1`. Over the prime-power factorisation `N = ∏ p^{k_p}`, the iterated stack has
+with unit `1`. For `N ≠ 0` with factorisation `N = ∏ p^{k_p}`, the iterated stack has
 dimension `∏ p^{k_p} = N`, which is the dimension of the functions on `ℤ/N`.
 
-**THEOREM**. Under the Chinese remainder map, each additive character of `ℤ/(mn)` is the product
-of a character of `ℤ/m` and a character of `ℤ/n`, and this pairing of frequencies is a bijection.
+**THEOREM**. For positive coprime periods `m` and `n`, each character `x ↦ ZMod.toCircle (k * x)`
+on `ℤ/(mn)` factors into one such character on each clock. The joint frequency indices `k`
+correspond bijectively to pairs of frequency indices on the two clocks.
 After reindexing rows by the tick split and columns by the frequency pairing, the DFT matrix of
 `ℤ/(mn)` is the Kronecker product of the two DFT matrices.
 
@@ -51,14 +51,15 @@ factor per prime clock.
 
 ## REPORT
 
-**THEOREM**. `tickSplit` is `ZMod.chineseRemainder`. `stackEquiv` is the linear equivalence of the
-function space of the joint clock with the tensor product of the function spaces of the pieces,
-and it sends `pulse a ⊗ₜ pulse b` to the pulse of the joint tick. `finrank` of the functions on
-a clock equals the period. `unitStackEquiv` identifies `(ZMod 1 → ℂ) ⊗[ℂ] V` with `V`. The
-iterated stack over `p ↦ p^{k_p}` has `finrank` equal to `N`. `char_factor` writes each additive
-character of `ℤ/(mn)` as a product of one character from each factor, `charIndexEquiv` is the
-bijection on frequencies, and `dftMatrix_kronecker` is the Kronecker product of the DFT matrices
-after that reindexing.
+**THEOREM**. For positive coprime periods, `tickSplit` is `ZMod.chineseRemainder` and
+`stackEquiv` sends `pulse a ⊗ₜ pulse b` to the pulse of the joint tick. For `N ≠ 0`, both the
+function space on `ZMod N` and the iterated prime-power stack have `finrank` equal to `N`.
+`unitStackEquiv` identifies `(ZMod 1 → ℂ) ⊗[ℂ] V` with `V`.
+
+`char_factor` factors the characters `x ↦ ZMod.toCircle (k * x)` of the joint clock.
+`charIndexEquiv` pairs the frequency indices bijectively, and `char_pair_injective` shows that
+distinct pairs give distinct product characters. After reindexing, `dftMatrix_kronecker`
+identifies the joint DFT matrix with the Kronecker product of the two DFT matrices.
 
 The proofs use `ZMod.chineseRemainder`, `Module.Basis.tensorProduct`, `Basis.piTensorProduct`,
 `Module.finrank_tensorProduct`, `TensorProduct.lid`, `ZMod.toCircle`, `ZMod.injective_toCircle`,
@@ -146,8 +147,8 @@ def stackEquiv (h : m.Coprime n) :
   (((Pi.basisFun ℂ (ZMod m)).tensorProduct (Pi.basisFun ℂ (ZMod n))).reindex
     (Equiv.symm (tickEquiv h))).equivFun
 
-/-- **THEOREM**. On basis vectors the stack is `pulse a ⊗ pulse b ↦ pulse (tickSplit (a, b))`:
-the pulses of the joint clock are the products of the pulses of the pieces. -/
+/-- **THEOREM**. On basis vectors the stack sends `pulse a ⊗ pulse b` to
+`pulse ((tickSplit h).symm (a, b))`, the pulse at the reconstructed joint tick. -/
 theorem stackEquiv_delta (h : m.Coprime n) (a : ZMod m) (b : ZMod n) :
     stackEquiv h (pulse a ⊗ₜ[ℂ] pulse b) = pulse ((tickSplit h).symm (a, b)) := by
   have hb : ((Pi.basisFun ℂ (ZMod m)).tensorProduct (Pi.basisFun ℂ (ZMod n))).reindex
@@ -192,11 +193,11 @@ theorem stackEquiv_tmul (h : m.Coprime n) (u : ZMod m → ℂ) (v : ZMod n → �
   rw [lift, TensorProduct.lift.tmul]
   rfl
 
-/-- **THEOREM**. The space of functions on a clock has the clock's period as its dimension. -/
+/-- **THEOREM**. For a positive period `N`, the functions on the clock have dimension `N`. -/
 theorem finrank_clock (N : ℕ) [NeZero N] : Module.finrank ℂ (ZMod N → ℂ) = N := by
   rw [Module.finrank_fintype_fun_eq_card, ZMod.card]
 
-/-- **THEOREM**. The dimension of the stack is the product of the dimensions of the pieces. -/
+/-- **THEOREM**. For positive periods, the stack has dimension equal to their product. -/
 theorem finrank_stack :
     Module.finrank ℂ ((ZMod m → ℂ) ⊗[ℂ] (ZMod n → ℂ)) = m * n := by
   rw [Module.finrank_tensorProduct, finrank_clock, finrank_clock]
@@ -305,8 +306,8 @@ private theorem toCircle_lift_right {m n : ℕ} [NeZero m] [NeZero n] (j : ℕ) 
   push_cast
   ring
 
-/-- **THEOREM** (Good–Thomas character factorisation). A character of the joint clock is the
-product of one character of each clock: `χ_k (x) = χ_{k/n}(x mod m) · χ_{k/m}(x mod n)`. -/
+/-- **THEOREM**. The joint character `χ_k (x) = ZMod.toCircle (k * x)` factors as
+`χ_{k/n}(x mod m) · χ_{k/m}(x mod n)`. -/
 theorem char_factor (h : m.Coprime n) (k x : ZMod (m * n)) :
     ZMod.toCircle (k * x) =
       ZMod.toCircle (N := m) ((charIndex h k).1 * (tickSplit h x).1) *
@@ -354,9 +355,8 @@ def charIndexEquiv (h : m.Coprime n) : ZMod (m * n) ≃ ZMod m × ZMod n where
     simp only [charIndex, ZMod.val_natCast, hm, hn, Nat.cast_mul, mul_assoc, unit_mul_inv h,
       unit_mul_inv h.symm, mul_one, ZMod.natCast_zmod_val]
 
-/-- **THEOREM**. The pairing of frequencies is a bijection onto the characters of the joint
-clock: distinct pairs of characters give distinct characters of the joint clock, and
-`char_factor` shows every joint character arises this way. -/
+/-- **THEOREM**. Distinct pairs of frequency indices give distinct product characters on
+the joint clock. -/
 theorem char_pair_injective (h : m.Coprime n) :
     Function.Injective (fun (p : ZMod m × ZMod n) (x : ZMod (m * n)) =>
       ZMod.toCircle (N := m) (p.1 * (tickSplit h x).1) *
@@ -462,8 +462,8 @@ end Unit
 
 section Factorisation
 
-/-- **DEFINITION**. The period of the prime-power clock of a prime `p ∣ N`: `p^{k_p}`, where
-`k_p` is the number of factors `p` in `N`. -/
+/-- **DEFINITION**. For `N ≠ 0` and a prime `p ∣ N`, the corresponding clock has period
+`p^{k_p}`, where `k_p` is the multiplicity of `p` in `N`. -/
 def primePower (N : ℕ) (p : ℕ) : ℕ := p ^ N.factorization p
 
 /-- **DEFINITION**. The functions on the prime-power clock of a prime `p ∣ N`. -/
@@ -473,8 +473,9 @@ abbrev primeClockSpace (N : ℕ) (p : N.primeFactors) : Type :=
 local instance (N : ℕ) (p : N.primeFactors) : NeZero (primePower N (p : ℕ)) :=
   ⟨pow_ne_zero _ (Nat.Prime.ne_zero (Nat.prime_of_mem_primeFactors p.property))⟩
 
-/-- **DEFINITION**. The stack over the prime-power factorisation: one tensor factor per prime
-power `p^{k_p} ∥ N`. -/
+/-- **DEFINITION**. The stack has one tensor factor for each prime in `N.primeFactors`.
+For `N ≠ 0` each factor is the function space on a clock of period `p^{k_p} ∥ N`.
+At `N = 0` the index set is empty. -/
 abbrev primeStack (N : ℕ) : Type := ⨂[ℂ] p : N.primeFactors, primeClockSpace N p
 
 /-- **DEFINITION**. The tick of each prime-power clock. -/
@@ -499,20 +500,19 @@ private theorem prime_powers_coprime (N : ℕ) :
   exact Nat.Coprime.pow _ _ <| (Nat.coprime_primes (Nat.prime_of_mem_primeFactors hx)
     (Nat.prime_of_mem_primeFactors hy)).mpr hxy
 
-/-- **THEOREM**. The prime powers of the factorisation are pairwise coprime and multiply to
-`N`, so their least common multiple is `N`. -/
+/-- **THEOREM**. For `N ≠ 0`, the prime powers are pairwise coprime and multiply to `N`,
+so their least common multiple is `N`. -/
 private theorem lcm_prime_powers (N : ℕ) (hN : N ≠ 0) :
     N.primeFactors.lcm (primePower N) = N := by
   rw [Finset.lcm_eq_prod (prime_powers_coprime N)]
   exact (Nat.prod_primeFactors_pow_factorization hN).symm
 
-/-- **THEOREM**. `N` is the product `∏ p^{k_p}` over its prime factors. -/
+/-- **THEOREM**. For `N ≠ 0`, the product `∏ p^{k_p}` over its prime factors equals `N`. -/
 theorem prod_prime_powers (N : ℕ) (hN : N ≠ 0) :
     ∏ p : N.primeFactors, primePower N (p : ℕ) = N :=
   (Nat.prod_primeFactors_coe_pow_factorization hN).symm
 
-/-- **THEOREM** (Chinese remainder, iterated). A tick is determined by its readings on the
-prime-power clocks. -/
+/-- **THEOREM**. For `N ≠ 0`, the prime-power readings determine the joint tick. -/
 theorem factorTick_injective (N : ℕ) (hN : N ≠ 0) : Function.Injective (factorTick N) := by
   have : NeZero N := ⟨hN⟩
   intro x y hxy
@@ -526,7 +526,7 @@ theorem factorTick_injective (N : ℕ) (hN : N ≠ 0) : Function.Injective (fact
   rw [Nat.ModEq, Nat.mod_eq_of_lt x.val_lt, Nat.mod_eq_of_lt y.val_lt] at hl
   exact hl
 
-/-- **THEOREM**. The prime-power clocks are in bijection with the joint clock. -/
+/-- **THEOREM**. For `N ≠ 0`, joint ticks correspond bijectively to tuples of prime-power readings. -/
 theorem factorTick_bijective (N : ℕ) (hN : N ≠ 0) : Function.Bijective (factorTick N) := by
   have : NeZero N := ⟨hN⟩
   classical
@@ -535,7 +535,8 @@ theorem factorTick_bijective (N : ℕ) (hN : N ≠ 0) : Function.Bijective (fact
   simp only [ZMod.card]
   exact (prod_prime_powers N hN).symm
 
-/-- **DEFINITION**. The joint tick as a function of the prime-power ticks. -/
+/-- **DEFINITION**. For `N ≠ 0`, this map sends a joint tick to its prime-power readings.
+Its inverse `(factorTickEquiv N hN).symm` reconstructs the joint tick. -/
 def factorTickEquiv (N : ℕ) (hN : N ≠ 0) :
     ZMod N ≃ ∀ p : N.primeFactors, ZMod (primePower N (p : ℕ)) :=
   Equiv.ofBijective (factorTick N) (factorTick_bijective N hN)
@@ -547,15 +548,16 @@ theorem factorTickEquiv_symm (N : ℕ) (hN : N ≠ 0)
     (((Equiv.symm (factorTickEquiv N hN) a).val : ℕ) : ZMod (primePower N (p : ℕ))) = a p :=
   congrFun (Equiv.apply_symm_apply (factorTickEquiv N hN) a) p
 
-/-- **DEFINITION**. The iterated stack is the function space of the whole clock. -/
+/-- **DEFINITION**. For `N ≠ 0`, the iterated stack is linearly equivalent to the function
+space of the whole clock. -/
 def factorStackEquiv (N : ℕ) [NeZero N] (hN : N ≠ 0) :
     primeStack N ≃ₗ[ℂ] (ZMod N → ℂ) :=
   ((Basis.piTensorProduct (fun p : N.primeFactors =>
     Pi.basisFun ℂ (ZMod (primePower N (p : ℕ))))).reindex
     (Equiv.symm (factorTickEquiv N hN))).equivFun
 
-/-- **THEOREM**. On basis vectors the iterated stack sends the product of the pulses of the
-prime-power clocks to the pulse of the joint tick. -/
+/-- **THEOREM**. For `N ≠ 0`, the iterated stack sends the tensor product of the prime-power
+pulses to the pulse of the joint tick. -/
 theorem factorStackEquiv_tprod (N : ℕ) [NeZero N] (hN : N ≠ 0)
     (a : ∀ p : N.primeFactors, ZMod (primePower N (p : ℕ))) :
     factorStackEquiv N hN (⨂ₜ[ℂ] p, pulse (a p)) =
@@ -571,7 +573,8 @@ theorem factorStackEquiv_tprod (N : ℕ) [NeZero N] (hN : N ≠ 0)
   funext y
   simp [pulse_apply, Finsupp.single_apply, eq_comm]
 
-/-- **THEOREM**. The dimension of the stack is the product of the prime powers. -/
+/-- **THEOREM**. The dimension of the stack is the product of the prime powers.
+At `N = 0` this is the empty product, equal to `1`. -/
 theorem finrank_primeStack (N : ℕ) :
     Module.finrank ℂ (primeStack N) = ∏ p : N.primeFactors, primePower N (p : ℕ) := by
   classical
@@ -579,8 +582,8 @@ theorem finrank_primeStack (N : ℕ) :
     Pi.basisFun ℂ (ZMod (primePower N (p : ℕ))))), Fintype.card_pi]
   simp only [ZMod.card]
 
-/-- **THEOREM**. The dimension of the iterated stack is `∏ p^{k_p} = N`, the dimension of
-the function space on the whole clock. -/
+/-- **THEOREM**. For `N ≠ 0`, the iterated stack has dimension `∏ p^{k_p} = N`, the dimension
+of the function space on the whole clock. -/
 theorem finrank_primeStack_eq (N : ℕ) [NeZero N] (hN : N ≠ 0) :
     Module.finrank ℂ (primeStack N) = N := by
   rw [finrank_primeStack, prod_prime_powers N hN]

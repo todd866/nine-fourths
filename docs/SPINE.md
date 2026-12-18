@@ -1,4 +1,6 @@
-# Upstream Spine: General Mathematical Lemmas for `42`
+# Index of Lemmas Shared with the Downstream Project (`42`)
+
+For the entry theorem of this library, see [`Unification.Spine.emergent_spacetime`](../lean/mathlib/Unification/Spine.lean).
 
 This document indexes the general mathematical lemmas upstreamed into `nine-fourths` (Lake package `whole`) so that `42` can import them as a single downward-flowing Lean spine. Each proposition is algebraic or analytic and carries no domain hypotheses; `42` supplies the domain readings. A few identifiers keep the downstream name so that `42` can import them unchanged (`hamilton_sign`, `emt_gain_affine`, `tullock_nash`, `twoNeighborBestReply`); their docstrings state the mathematical content only.
 

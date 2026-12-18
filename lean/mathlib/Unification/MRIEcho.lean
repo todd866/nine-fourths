@@ -1,3 +1,4 @@
+import NeuroImaging.Echo
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -354,7 +355,13 @@ section IrreversibleT2Record
 
 /-- Characteristic function `E[e^{i δ}] = ∑_ω p(ω) e^{i δ(ω)}` of a finite phase distribution. -/
 def phaseCharFn {Ω : Type*} [Fintype Ω] (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ) : ℂ :=
-  ∑ ω : Ω, (ν.prob ω : ℂ) * Complex.exp (Complex.I * (δ ω : ℂ))
+  NeuroImaging.Echo.randomPhaseExpectation ν δ
+
+theorem phaseCharFn_eq_expectation {Ω : Type*} [Fintype Ω]
+    (ν : Landauer.ProbDist Ω) (δ : Ω → ℝ) :
+    phaseCharFn ν δ = NeuroImaging.Echo.randomPhaseExpectation ν δ := rfl
+
+#print axioms phaseCharFn_eq_expectation
 
 /-- Expected phase factor for the difference of two independent draws with the same law
 `ν` and phase map `δ`. -/
@@ -369,7 +376,7 @@ theorem stochasticEchoFactor_eq_normSq_charFn {Ω : Type*} [Fintype Ω]
   have hmul : phaseCharFn ν δ * star (phaseCharFn ν δ) = ((‖phaseCharFn ν δ‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   rw [← hmul]
-  unfold stochasticEchoFactor phaseCharFn
+  unfold stochasticEchoFactor phaseCharFn NeuroImaging.Echo.randomPhaseExpectation
   rw [star_sum, Finset.sum_mul]
   conv_rhs =>
     arg 2
@@ -411,79 +418,7 @@ theorem stochastic_t2_echo_strictly_lt_one {Ω : Type*} [Fintype Ω]
     ‖stochasticEchoFactor ν δ‖ < 1 := by
   rw [stochasticEchoFactor_eq_normSq_charFn, Complex.norm_real,
     Real.norm_of_nonneg (sq_nonneg _)]
-  -- Prove `‖phaseCharFn ν δ‖ < 1` via exact algebraic identity on `1 - ‖∑ p_ω z_ω‖²`.
-  set z : Ω → ℂ := fun ω => Complex.exp (Complex.I * (δ ω : ℂ))
-  have hznorm : ∀ ω : Ω, ‖z ω‖ = 1 := fun ω => by
-    simp only [z, mul_comm Complex.I]
-    exact Complex.norm_exp_ofReal_mul_I (δ ω)
-  have hznormSq : ∀ ω : Ω, (z ω * star (z ω)).re = 1 := fun ω => by
-    rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq,
-      hznorm ω, one_pow]
-  -- Expand `1 - ‖∑ p_ω z_ω‖² = (1/2) ∑_a ∑_b p_a p_b ‖z_a - z_b‖² > 0`.
-  have hdiff_id :
-      1 - ‖phaseCharFn ν δ‖ ^ 2 =
-        (1 / 2 : ℝ) * ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * ‖z a - z b‖ ^ 2 := by
-    have hnorm_sub : ∀ a b : Ω,
-        ‖z a - z b‖ ^ 2 = 2 - 2 * (z a * star (z b)).re := by
-      intro a b
-      rw [← Complex.normSq_eq_norm_sq, ← Complex.ofReal_re (Complex.normSq (z a - z b)),
-        ← Complex.mul_conj, ← Complex.star_def]
-      have hexp : (z a - z b) * star (z a - z b) =
-          z a * star (z a) + z b * star (z b) - z a * star (z b) - z b * star (z a) := by
-        rw [star_sub]; ring
-      rw [hexp, Complex.sub_re, Complex.sub_re, Complex.add_re, hznormSq a, hznormSq b]
-      have hsym : (z b * star (z a)).re = (z a * star (z b)).re := by
-        have h := Complex.conj_re (z a * star (z b))
-        rw [← Complex.star_def, star_mul', star_star, mul_comm] at h
-        exact h
-      linarith
-    have hsum_re : ‖phaseCharFn ν δ‖ ^ 2 =
-        ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * (z a * star (z b)).re := by
-      rw [← Complex.normSq_eq_norm_sq, ← Complex.ofReal_re (Complex.normSq (phaseCharFn ν δ)),
-        ← Complex.mul_conj, ← Complex.star_def]
-      unfold phaseCharFn
-      rw [star_sum, Finset.sum_mul]
-      simp_rw [Finset.mul_sum, Complex.re_sum]
-      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-      rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def]
-      change ((ν.prob a : ℂ) * z a * ((ν.prob b : ℂ) * star (z b))).re = _
-      have hcomm : (ν.prob a : ℂ) * z a * ((ν.prob b : ℂ) * star (z b)) =
-          ((ν.prob a * ν.prob b : ℝ) : ℂ) * (z a * star (z b)) := by push_cast; ring
-      rw [hcomm, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-    have hprob_sum : ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b = 1 := by
-      simp_rw [← Finset.mul_sum, ν.sum_eq_one, mul_one]
-      exact ν.sum_eq_one
-    simp_rw [hnorm_sub, mul_sub, Finset.sum_sub_distrib]
-    have h2sum : ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * 2 = 2 := by
-      have : ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * 2 =
-          (∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b) * 2 := by
-        simp_rw [← Finset.sum_mul]
-      rw [this, hprob_sum, one_mul]
-    have h2re : ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * (2 * (z a * star (z b)).re) =
-        2 * ‖phaseCharFn ν δ‖ ^ 2 := by
-      rw [hsum_re, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun b _ => by ring
-    rw [h2sum, h2re]
-    ring
-  have hterm_pos : 0 < ν.prob ω₁ * ν.prob ω₂ * ‖z ω₁ - z ω₂‖ ^ 2 := by
-    have hd : 0 < ‖z ω₁ - z ω₂‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
-    positivity
-  have hsum_ge : ν.prob ω₁ * ν.prob ω₂ * ‖z ω₁ - z ω₂‖ ^ 2 ≤
-      ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * ‖z a - z b‖ ^ 2 := by
-    have hinner : ν.prob ω₁ * ν.prob ω₂ * ‖z ω₁ - z ω₂‖ ^ 2 ≤
-        ∑ b : Ω, ν.prob ω₁ * ν.prob b * ‖z ω₁ - z b‖ ^ 2 :=
-      Finset.single_le_sum (f := fun b : Ω => ν.prob ω₁ * ν.prob b * ‖z ω₁ - z b‖ ^ 2)
-        (fun b _ => by have := ν.nonneg ω₁; have := ν.nonneg b; positivity)
-        (Finset.mem_univ ω₂)
-    have houter : (∑ b : Ω, ν.prob ω₁ * ν.prob b * ‖z ω₁ - z b‖ ^ 2) ≤
-        ∑ a : Ω, ∑ b : Ω, ν.prob a * ν.prob b * ‖z a - z b‖ ^ 2 :=
-      Finset.single_le_sum (f := fun a : Ω => ∑ b : Ω, ν.prob a * ν.prob b * ‖z a - z b‖ ^ 2)
-        (fun a _ => Finset.sum_nonneg fun b _ => by
-          have := ν.nonneg a; have := ν.nonneg b; positivity) (Finset.mem_univ ω₁)
-    exact hinner.trans houter
-  linarith
+  exact (NeuroImaging.Echo.independentRandomPhase_echo_decays ν δ h1 h2 hne).2
 
 /-! ### Qubit dephasing and subsequent unitary conjugation -/
 
@@ -571,8 +506,9 @@ theorem dephaseDensity_plusState_eq_partialRecordEcho (θ : ℝ) :
 theorem purity_dephase_plusState {γ : ℝ} (hγ : -1 ≤ γ ∧ γ ≤ 1) :
     MeasurementAsErasure.purity (dephaseDensity γ hγ EchoRecord.plusState).mat =
       (1 + γ ^ 2) / 2 := by
-  unfold MeasurementAsErasure.purity dephaseDensity dephaseMat EchoRecord.plusState
-    EchoRecord.plusMat
+  rw [MeasurementAsErasure.purity_eq_quantum,
+    Quantum.purity_of_isHermitian (dephaseDensity γ hγ EchoRecord.plusState).isHermitian]
+  unfold dephaseDensity dephaseMat EchoRecord.plusState EchoRecord.plusMat
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.of_apply, Fin.sum_univ_two,
     ↓reduceIte, Fin.reduceEq]
   simp only [Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
@@ -591,24 +527,8 @@ theorem unitary_after_dephase_plusState_ne_plusState {γ : ℝ} (hγ : -1 < γ �
   have hinv : MeasurementAsErasure.purity
       (MeasurementAsErasure.unitaryConjDensity hV₂
         (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState)).mat =
-      MeasurementAsErasure.purity (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat := by
-    unfold MeasurementAsErasure.purity MeasurementAsErasure.unitaryConjDensity
-      MeasurementAsErasure.unitaryConj
-    have hsq : V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ *
-        (V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ) =
-        V * ((dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat *
-          (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat) * Vᴴ := by
-      calc
-        V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ *
-            (V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ)
-            = V * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat *
-              (Vᴴ * V) * (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat * Vᴴ := by
-              simp only [Matrix.mul_assoc]
-        _ = V * ((dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat *
-              (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat) * Vᴴ := by
-              rw [hV₂, Matrix.mul_one]
-              simp only [Matrix.mul_assoc]
-    rw [hsq, Matrix.trace_mul_cycle, ← Matrix.mul_assoc, hV₂, Matrix.one_mul]
+      MeasurementAsErasure.purity (dephaseDensity γ ⟨hγ.1.le, hγ.2.le⟩ EchoRecord.plusState).mat :=
+    MeasurementAsErasure.purity_unitaryConj hV₂ _
   rw [hinv, purity_dephase_plusState, EchoRecord.plusState_pure] at hp
   have hsq_lt : γ ^ 2 < 1 := by nlinarith
   linarith
@@ -662,7 +582,9 @@ theorem plusState_overlap_le_of_unitary_after_dephasing {γ : ℝ} (hγ0 : 0 ≤
       have hpsd : ((A - B)ᴴ * (A - B)).PosSemidef := Matrix.posSemidef_conjTranspose_mul_self (A - B)
       have hre : 0 ≤ ((A - B)ᴴ * (A - B)).trace := hpsd.trace_nonneg
       exact (Complex.nonneg_iff.mp hre).1
-    have htrA : (A * A).trace.re = 1 := EchoRecord.plusState_pure
+    have htrA : (A * A).trace.re = 1 := by
+      rw [← Quantum.purity_of_isHermitian hA_H, ← MeasurementAsErasure.purity_eq_quantum]
+      exact EchoRecord.plusState_pure
     have htrB : (B * B).trace.re = 1 := by
       have hsq : B * B = V * (A * A) * Vᴴ := by
         unfold B MeasurementAsErasure.unitaryConj

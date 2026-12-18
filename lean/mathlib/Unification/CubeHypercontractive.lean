@@ -8,10 +8,9 @@ this library's conventions.
 
 # Hypercontractivity on a binary cube
 
-The noise operator `T_σ` replaces a function on the cube by a smoothed copy: each Fourier level
-`d` is scaled by `σ^d`. Averaging lowers a second moment. Hypercontractivity says what that
-buys: for `σ` small enough, the second moment of the original function still controls the fourth
-and sixth moments of the smoothed one, although the smoothing has already shrunk it.
+The noise operator `T_σ` scales each Fourier level `d` by `σ^d`. For `σ² ≤ 1`, it does not
+increase the second moment. For sufficiently small `σ²`, the second moment of the original
+function also controls the fourth and sixth moments of the smoothed function.
 
 **THEOREM**. For `σ² ≤ 1/3`, `E[(T_σ h)^4] ≤ E[h²]²` (`hypercontractive_four`), and for
 `σ² ≤ 1/5`, `E[(T_σ h)^6] ≤ E[h²]³` (`hypercontractive_six`). The moment bounds are squares and
@@ -218,7 +217,9 @@ lemma E_T_pow_option (σ : ℝ) (h : (Option α → Bool) → ℝ) (n : ℕ) :
   simp only [sgn, ite_true, Bool.false_eq_true, ite_false]
   ring
 
-/-- **THEOREM**. `‖h‖₂² = ‖a‖₂² + ‖b‖₂²` for the sections `a, b` of `h` in the new coordinate. -/
+/-- **THEOREM**. Let `u` and `v` be the restrictions of `h` to `true` and `false` in the new
+coordinate. For their half-sum `a = (u + v) / 2` and half-difference `b = (u - v) / 2`,
+`‖h‖₂² = ‖a‖₂² + ‖b‖₂²`. -/
 lemma E_sq_option (h : (Option α → Bool) → ℝ) :
     E (fun x => h x ^ 2) = E (fun x => ((h (ocons true x) + h (ocons false x)) / 2) ^ 2) +
       E (fun x => ((h (ocons true x) - h (ocons false x)) / 2) ^ 2) := by
@@ -407,7 +408,7 @@ lemma factorial_two_mul_eq (n : ℕ) : (2 * n)! = 2 ^ n * n ! * (2 * n - 1)‼ :
     rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, h, show 2 * n + 1 + 1 = 2 * (n + 1) by ring,
       Nat.doubleFactorial_two_mul, show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
 
-/-- **THEOREM**. `C(2k,2j) (2j-1)!! (2k-2j-1)!! = C(k,j) (2k-1)!!`. -/
+/-- **THEOREM**. For `j ≤ k`, `C(2k,2j) (2j-1)!! (2k-2j-1)!! = C(k,j) (2k-1)!!`. -/
 lemma choose_mul_dfac_eq (k j : ℕ) (hj : j ≤ k) :
     (2 * k).choose (2 * j) * (2 * j - 1)‼ * (2 * (k - j) - 1)‼ = k.choose j * (2 * k - 1)‼ := by
   have hfac := Nat.choose_mul_factorial_mul_factorial (show 2 * j ≤ 2 * k by omega)
@@ -425,7 +426,7 @@ lemma choose_mul_dfac_eq (k j : ℕ) (hj : j ≤ k) :
     _ = 2 ^ k * k ! * (2 * k - 1)‼ := hfac
     _ = 2 ^ k * j ! * (k - j)! * (k.choose j * (2 * k - 1)‼) := by rw [← hk]; ring
 
-/-- **THEOREM**. The coefficient comparison `C(2k,2j) (2k-2j-1)!! ≤ C(k,j) (2k-1)!!`. -/
+/-- **THEOREM**. For `j ≤ k`, `C(2k,2j) (2k-2j-1)!! ≤ C(k,j) (2k-1)!!`. -/
 lemma choose_mul_dfac_le (k j : ℕ) (hj : j ≤ k) :
     (2 * k).choose (2 * j) * (2 * (k - j) - 1)‼ ≤ k.choose j * (2 * k - 1)‼ := by
   rw [← choose_mul_dfac_eq k j hj]

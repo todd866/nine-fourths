@@ -8,19 +8,36 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 # Matter-fraction identities, growth comparison, and logarithmic slope bounds
 
 For positive `a, Ωm₀` and `0 ≤ ε < 3(1 − Ωm₀)`, the model matter fractions have ratio
-`1 - ε/3`. Their ordering for positive `ε` gives a strict
-comparison of Riccati growth rates for solutions with a common continuous coefficient
-and ordered initial values. For positive differentiable amplitudes on `[x₀, x₁]` with
-`δ_s(x₀) ≤ δ_g(x₀)`, a strictly smaller logarithmic derivative for `δ_s` than for `δ_g`
-on `(x₀, x₁]` implies `δ_s < δ_g` on that interval. For constant `ε`, the matter deficit
-also satisfies an algebraic identity.
+`1 - ε/3`.
+
+For `ε > 0` in this range the clustering fraction is smaller. Suppose the two growth
+rates are differentiable at every point of `[x₀, x₁]`, where `x₀ < x₁`, and solve the
+corresponding Riccati equations there with a common continuous coefficient `μ`.
+Then `f_s(x₀) ≤ f_g(x₀)` gives `f_s < f_g` on `(x₀, x₁]`. For positive differentiable
+amplitudes on the closed interval with logarithmic derivatives `f_s, f_g` and
+`δ_s(x₀) ≤ δ_g(x₀)`, this rate ordering gives `δ_s < δ_g` on `(x₀, x₁]`. The product
+inequality `f_s δ_s < f_g δ_g` holds there wherever `0 < f_s`.
+
+For constant positive `ε` in the same range, the matter deficit equals both `1 + w_inf`
+and `(2/3)(q_inf + 1)` for the stipulated expressions `w_inf = −1 + ε/3` and
+`q_inf = −1 + ε/2`. Equal positive matter fractions give zero deficit, incompatible
+with `1 + w_inf > 0`. An observational comparison would require a separate link to
+`S₈` and a justification of the proposed limiting values.
 
 For a sign-invariant probability measure with zero singular mass, the filament and node
-probabilities sum to one half. The local CPL theorem assumes that the prescribed fraction
-starts at this combined mass. The thresholds for the derivative of the effective equation
-of state require temperature matching, heat balance and vanishing continuity leak near
-the evaluation time, dust and positive effective Λ at that time, a positive normalization,
-and a fraction that is positive and differentiable there.
+probabilities sum to one half. A Gaussian ensemble is a possible application once both
+measure assumptions are verified. The local CPL theorem assumes that the prescribed
+fraction starts at this combined mass. With positive normalization, a positive
+differentiable fraction, dust, positive effective Λ, temperature matching, heat balance
+and zero continuity leak at `t`, the proxy `w_fn(t)` equals the effective equation of
+state there and exceeds `−1`. The local slope uses `w_fn′(t)`. The separate result for
+the effective equation of state's derivative assumes temperature matching, heat balance
+and zero continuity leak throughout a neighborhood of `t`.
+
+For `H₀, Ωm₀ > 0` and constant `0 < ε₀ < 3(1 − Ωm₀)`, the closed-form `matterSliceEOS`
+decreases strictly on positive scale factors. Separately, a differentiable fraction
+`0 < f ≤ 1` on `[a₀, 2a₀]` starting at `f(a₀) = 1/2` with `a₀ > 0` has no uniform lower
+bound above one on its logarithmic slope. This allows steeper growth at individual points.
 -/
 
 namespace Unification.CosmologicalDelta
@@ -256,10 +273,10 @@ theorem growth_amplitude_lt_of_log_deriv_lt {x₀ x₁ : ℝ} (hx01 : x₀ < x�
   have hfs_lt : f_s x < f_g x := hf_lt x hx
   exact mul_lt_mul' hfs_lt.le hδ_lt (hδs_pos x ⟨hx.1.le, hx.2⟩).le (hfs_pos.trans hfs_lt)
 
-/-- Suppose `Ωm₀ > 0` and `0 < ε < 3 (1 − Ωm₀)`. On `[x₀, x₁]`, let the rates solve the
-two matter-fraction Riccati equations at `a = exp x` with a common continuous `μ`, and let
-the amplitudes be positive and differentiable with logarithmic derivatives equal to their
-respective rates. If the initial rates and amplitudes are weakly ordered, then `f_s < f_g`
+/-- Suppose `Ωm₀ > 0` and `0 < ε < 3 (1 − Ωm₀)`. On `[x₀, x₁]`, let differentiable rates
+solve the two matter-fraction Riccati equations at `a = exp x` with a common continuous `μ`.
+Let the amplitudes be positive and differentiable with logarithmic derivatives equal to
+their respective rates. If the initial rates and amplitudes are weakly ordered, then `f_s < f_g`
 and `δ_s < δ_g` on `(x₀, x₁]`. There `f_s δ_s < f_g δ_g` wherever `0 < f_s`. -/
 theorem matterSlice_strict_growth_suppression {Ωm₀ ε x₀ x₁ : ℝ} (hx01 : x₀ < x₁)
     (hΩ : 0 < Ωm₀) (hε : 0 < ε) (hsub : ε < 3 * (1 - Ωm₀))
@@ -469,9 +486,9 @@ theorem matterSliceEOS_strictAntiOn_of_constant_epsilon {H₀ Ωm₀ ε₀ : ℝ
     StrictAntiOn (SliceVsContainerDelta.matterSliceEOS H₀ Ωm₀ ε₀) (Set.Ioi 0) :=
   (SliceVsContainerDelta.matterSlice_freezing_and_attractors hH₀ hΩ hε₀ hsub).2.1
 
-/-- If `0 < f ≤ 1` on `[a₀, 2a₀]`, `a₀ > 0` and `f(a₀) = 1/2`, every uniform lower bound
-`p_min` on `a f′(a)/f(a)` satisfies `p_min ≤ 1`. Thus `p_min < 1 − 3 w₀ (1 − Ω_Λ)`
-whenever `w₀ < 0` and `Ω_Λ < 1`. -/
+/-- Suppose `a₀ > 0` and `f` is differentiable with `0 < f ≤ 1` on `[a₀, 2a₀]`.
+If `f(a₀) = 1/2`, every uniform lower bound `p_min` on `a f′(a)/f(a)` satisfies
+`p_min ≤ 1`. Thus `p_min < 1 − 3 w₀ (1 − Ω_Λ)` whenever `w₀ < 0` and `Ω_Λ < 1`. -/
 theorem uniform_log_slope_le_one_over_doubling
     {a₀ p_min : ℝ} (ha₀ : 0 < a₀)
     {f f' : ℝ → ℝ}
