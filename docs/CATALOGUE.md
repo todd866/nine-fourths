@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,455 files**, **40,884 theorems and lemmas**, **850,123 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,456 files**, **40,915 theorems and lemmas**, **850,725 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,215 files, 36,364 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,216 files, 36,395 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,215 files, 36,364 theorems/lemmas, 747,488 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,216 files, 36,395 theorems/lemmas, 748,089 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1081,6 +1081,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/EmitterRecord.lean`](../lean/mathlib/Unification/RegistrationHeat/EmitterRecord.lean) (43 theorems) — The horizon record built from the emitters — `Saturation.lean` and `MergingHorizon.lean` take the horizon's record as given: its absorbed information is the matter's lost bits (`HorizonCut.labels_are_lost`)...
 - [`RegistrationHeat/FieldCapstone.lean`](../lean/mathlib/Unification/RegistrationHeat/FieldCapstone.lean) (11 theorems) — The horizon capstones over a region of admissible fields — `balance_iff_einstein`, `einstein_of_horizonSaturated_mergeFree` and their weighted forms are stated over `SpacetimeHorizonField`, whose `div` and...
 - [`RegistrationHeat/Horizon.lean`](../lean/mathlib/Unification/RegistrationHeat/Horizon.lean) (12 theorems) — The heat of a horizon: registrations lost, at the Unruh tick rate — **Registrations the outside can no longer make.** At a horizon the inside count runs on while the outside record ends...
+- [`RegistrationHeat/HorizonClock.lean`](../lean/mathlib/Unification/RegistrationHeat/HorizonClock.lean) (31 theorems) — Does a merge-free horizon record need a clock, and what does the clock cost? — `LeastCost` found a tension.
 - [`RegistrationHeat/KrausBound.lean`](../lean/mathlib/Unification/RegistrationHeat/KrausBound.lean) (28 theorems) — Kraus instruments, and the multi-step bound of a quantum history — Standard finite-dimensional formalism (density matrices, von Neumann entropy).
 - [`RegistrationHeat/Law.lean`](../lean/mathlib/Unification/RegistrationHeat/Law.lean) (13 theorems) — The registration heat law — One structure, `RegistrationHeat`, for any system whose time is a `RegistrationCore.TickCount` measured in bits and which exports heat at a temperature `T`.
 - [`RegistrationHeat/LeastCost.lean`](../lean/mathlib/Unification/RegistrationHeat/LeastCost.lean) (37 theorems) — Does "the universe pays for no clock" select the horizon's record? — Premise 13 of `docs/ONTOLOGY.md`: "A clock costs, and the universe does not pay for one.
@@ -1331,7 +1332,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,413 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,414 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
