@@ -456,7 +456,11 @@ No statement in the library fixes `σ`. `landauer_action` gives an action per ti
 
 * `HorizonSaturated` and `HorizonMergeFree` from anything else in the library.
 * A physical record whose capacity is a real number that is not `ln` of a count of states. By `deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`.
+<<<<<<< HEAD
 * ~~That all the hypotheses of the capstone can hold together with nonzero bits.~~ Shown in D⁗ (`capstone_inhabited`).
+=======
+* That all the hypotheses of the capstone can hold together with nonzero bits.
+>>>>>>> origin/main
 * `labels_are_lost` from the emitters: that the information the horizon record absorbs is the lost registrations, one bit each.
 * A value of `σ`.
 
@@ -469,6 +473,7 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **A real-valued capacity is not a finite cut** (referee). Correct, and proved: finite records fail on the whole null cone (`deltaA_eq_zero_of_finite`). The real capacity is the same step D″ took for the matter count (a density of crossings).
 4. **Bekenstein saturation holds only for black holes in equilibrium** (referee). `HorizonSaturated` is asked at both ends of every local pencil. It is a named input with this content, not a consequence of the stationary case.
 
+<<<<<<< HEAD
 ## D⁗. A witness: the capstones' hypotheses hold together
 
 Lean: `RegistrationHeat/Witness.lean`.
@@ -527,6 +532,8 @@ None new. Every named hypothesis of D″ and D‴ is proved in the witness: `flu
 1. **A one-point region makes conservation and Bianchi empty** (referee). Correct. `SpacetimeHorizonField` asks for a linear `div` and `extDeriv` with four identities; on one point the zero maps satisfy them. The witness shows the pointwise hypotheses are consistent; the field-level hypotheses are consistent only in this trivial way here.
 2. **The emitter's window is tuned to `δA`** (referee). Correct, and stated: the witness is about consistency, not derivation. `covariant_whole_crossings_vanish` says which tuning a covariant whole-emitter count cannot have.
 
+=======
+>>>>>>> origin/main
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.

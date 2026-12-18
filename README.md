@@ -107,7 +107,9 @@ A readable web build of the revision in progress. Its main text argues that a tu
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
 unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
-what is machine-checked, what is assumed and what is still open. The premises are in
+what is machine-checked, what is assumed and what is still open. Its present end point: Einstein's equation is
+proved equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions of those theorems hold
+together. The balance itself is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
