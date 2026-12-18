@@ -14,85 +14,75 @@ import Unification.BitFromIt.EmbeddedFieldLoop
 /-!
 # Formal Companion to *Bit from It*
 
-Aggregates the twelve audited Lean 4 + Mathlib modules accompanying the
-paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
+This file imports twelve companion modules and bundles seven results in
+`bit_from_it_core_bundle`. The module summaries also describe separate theorems.
 
-1. `Unification.BitFromIt.InformationVsIdea` — finite traces, decidable checking,
-   identical cut readouts for non-equivalent wholes (`Whole.cuts_do_not_fix_whole`),
-   matched parity readout vs. proper subsets, factored multilinear products with
-   exact `2n - 1` binary operation count, and existence without fixing internal
-   realisation.
+1. `Unification.BitFromIt.InformationVsIdea` — for `n ≥ 2`, the bundle rules out
+   computing real matrix multiplication by two linear encoders into `n²` channels,
+   pointwise multiplication and a linear decoder. Separately,
+   `InformationVsIdea.distinct_wholes_same_cuts` gives equal flattening ranks
+   `(n², n², n²)` over any field. For `n ≥ 1`, the factored product expression
+   for `∏ (1 + xᵢ)` uses exactly `2n - 1` binary operations.
 2. `Unification.BitFromIt.ProofIrrelevance` — definitional proof irrelevance
-   illustrations in Lean's kernel, and the gear-train model of idle gears and
-   shortening/padding invariance.
-3. `Unification.BitFromIt.CertificationVsDigestion` — trace-only checking vs.
-   reader-side digestion models, non-determination of reader digestion/understanding
-   by trace, epistemic-stage and Table 1 definitions/illustrations, cues/basins
-   and a non-trivial silence-cue witness, and prover vs. pedagogical engine
-   interfaces.
-4. `Unification.BitFromIt.MeasurabilityHorizon` — relative volume `ε^d → 0`,
-   exact `(1 / ε)^d` covering lower bounds on `[0, 1]^d` (diameter `≤ ε`) and the
-   unit `L^∞`-ball `[-1, 1]^d` (diameter `≤ 2ε` and `ε`-balls), `log N / log (1 / ε)`
-   dimension ceiling, Lloyd (2002) operations (`10^120`) and bits (`10^90`) kept
-   separate under named resource hypotheses with Eckmann–Ruelle (1992) corollaries,
-   and affine log-scaling shift surjectivity.
-5. `Unification.BitFromIt.GrokkingResonance` — faithful representation of modular
-   addition on `ZMod n` via unit-circle additive phase characters, trigonometric
-   angle-addition circuit (Nanda et al. 2023), and character-orthogonality resonance.
-6. `Unification.BitFromIt.IncompletenessExtender` — strict extension chains,
-   non-membership of strict upper bounds, named `GodelIncompletenessHypothesis`
-   (see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2` for
-   independent external Lean 4 formalisations), proved record-unpredictability
-   (`RecordUnpredictability`, linked to `Unification.Premises.FW`), and the
-   placeholder lift-trichotomy named premise (`FreeWillNotBindingPremise`).
-7. `Unification.BitFromIt.TimeRoot` — links to `Simultaneity`, `Clocks`,
-   `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous
-   delay-history spaces, and clocked vs. unclocked named premises.
-8. `Unification.BitFromIt.FiniteLifts` — finite lift stages in `ℓ²(ℕ, ℝ)`,
-   dense-yet-meagre finite-readout indistinguishability, no countable Hamel
-   basis, and compact / `σ`-compact meagreness in infinite-dimensional normed
-   spaces.
-9. `Unification.BitFromIt.DimensionLadder` — dimensionality ladder: exact-`ℝ` L1
-   vs. finite-precision finiteness/surjection (`L1_reverses_finitePrecision`) and
-   `sepCount` ceiling/saturation/reversal (`finitePrecision_sepCount_le`,
-   `finitePrecision_sepCount_saturates`, `finitePrecision_sepCount_reverses`),
-   `σ`-compact / single-curve category scope (`single_trajectory_isMeagre`,
-   `dimension_ladder_category`, `L2_not_cardinal`,
-   `infiniteDimensional_iff_no_linear_injection`), packing-vs-covering sandwich
-   (`coverCount_le_sepCount_le_coverCount_half`) and strict packing-number order
-   (`metric_entropy_ladder`) with compact Hilbert cubes in `ℓ²` and `C(K, ℝ)`,
-   paired with `CouplingSpace` finite-grid non-determination
-   (`upper_rung_from_continuum_coupling`, `upper_rung_from_delay_coupling`,
-   `upper_rung_from_spatial_coupling`).
-10. `Unification.BitFromIt.CouplingSpace` — coupling without a grid creates the
-    state space (T1–T4): clocked/gridded `finrank = N * L` vs. non-gridded
-    continuum `C(K, ℝ)` instantiated on time `[-τ, 0]` and space `SpatialPatch`,
-    relational `n(n-1)/2` pairwise coordinates, and additive noise vs. uncertain
-    timing (Maass–Orponen / Maass–Sontag).
-11. `Unification.BitFromIt.FieldOscillators` — closed-loop graph → ephaptic
-    field → nonlinear back-action model (T1–T5): embedding changes `generatedField`
-    (zero-edge-current witness), positive-kernel/monotone-`F` coupling corollary,
-    genuine three-body drive via third-order mixed difference with nonconstant gain
-    `β(θ_i)` (refuting all-pairs pairwise models; `Unification.Clocks` triangle
-    invariance kept separate), sensitivity of `delayedDrive` to embedding, `F`, and
-    conduction delays plus distinct-connectome instantaneous-drive equivalence, and
-    finite-rank (`≤ n + n²`) instantaneous field vs. infinite-dimensional field-history
-    and continuum-delay images.
-12. `Unification.BitFromIt.EmbeddedFieldLoop` — scale-free generalization of
-    `FieldOscillators` with brain, chromosome (`polymerLoopGraph`), vesicle-array,
-    and scalar vortex-field toy instances inheriting the full T1–T6 conjunction
-    `AllLoopTheorems` in one line; `SameShape` morphisms preserving `mixedThirdDiff`
-    and `¬ IsAllPairsDrive`; loop-derived one-hop Jacobians realizing `T_n` under
-    explicit `HopsIndependentlySpanMatrixUnits` vs. collapsing to `D_n`
-    (`diagTensor n`, `triRank = n`, separated from `T_n`) on diagonal, causal
-    (lower-triangular in a shared time order), and simultaneously diagonalizable
-    families; `P1_from_loop` under independent matrix-unit hops and standalone
-    `tripod_load_nine_fourths_bound` / `recordMatrixRank_exponent_of_asymptotic_modes`;
-    and loop-derived single-point observability (`point_readout_observability`),
-    concrete Vandermonde conditioning (`vandermondeCondBound`), and
-    `point_readout_Re_budget_and_cap`.
+   and invariance under padding or stripping idle gears in a gear train.
+3. `Unification.BitFromIt.CertificationVsDigestion` — when readers differ in
+   grade or understanding on the same trace, the trace alone cannot determine
+   the differing outcome. A two-reader example exhibits both differences.
+4. `Unification.BitFromIt.MeasurabilityHorizon` — `ε^d → 0` for `0 ≤ ε < 1`.
+   For `ε > 0`, finite covers of `[0, 1]^d` by sets of diameter at most `ε`
+   or `[-1, 1]^d` by sets of diameter at most `2ε` require at least `(1 / ε)^d`
+   cells in the sup metric. For `0 < ε < 1` and `N ≥ (1 / ε)^d`,
+   `d ≤ log N / log (1 / ε)`. Resource corollaries require cell or sample counts
+   within the respective operations or storage budget. Slope bounds also require
+   at least two samples, a positive correlation sum at `r₁ > 0` and `r₂ ≥ 10 r₁`.
+5. `Unification.BitFromIt.GrokkingResonance` — for `n ≠ 0`, `phaseChar_add`
+   sends addition in `ZMod n` to multiplication for each character. The fundamental
+   character `phaseChar n 1` differs from `1` at every `x ≠ 0`
+   (`phaseChar_one_ne_one_of_ne_zero`), and every character sends `0` to `1`
+   (`phaseChar_zero`). Orthogonality yields a unique resonance maximum.
+6. `Unification.BitFromIt.IncompletenessExtender` — strict extension chains
+   exclude their strict upper bounds. In the uniform-history thermal model with
+   `1 < |B| < |K|^T`, `thermal_overflow_record_unpredictable` exhibits an instance
+   of `RecordUnpredictability`. Incompleteness and the lift restriction enter as
+   named premises.
+7. `Unification.BitFromIt.TimeRoot` — clock comparisons, named timing premises
+   and infinite-dimensional continuous delay histories for `τ > 0`.
+8. `Unification.BitFromIt.FiniteLifts` — in `ℓ²` the finite stages have dense,
+   meagre union and can approximate any target to any positive tolerance on
+   any finite family of continuous linear readouts. Infinite-dimensional real
+   Banach spaces have no countable algebraic basis.
+9. `Unification.BitFromIt.DimensionLadder` — countable trace images in exact
+   real coordinates, finite-precision reversals and meagre continuous
+   finite-parameter images in infinite-dimensional spaces. For `k ≥ 2`, `N ≥ 1`
+   and a region of `ℝᴺ` between closed balls of positive radii, its packing
+   count eventually exceeds that of bounded-length traces and falls below
+   those of the specified compact cubes (`metric_entropy_ladder`).
+10. `Unification.BitFromIt.CouplingSpace` — a stack of `L` samples on `N`
+    channels has dimension `N * L`. Assuming the full domain `C(K, ℝ)` for
+    infinite compact Hausdorff `K`, finite point samples cannot determine a
+    strictly positive linear functional and finite-dimensional linear encoders
+    cannot determine an injective drive. The module also counts independent
+    pairwise coordinates and bounds the span of states visited under arbitrary
+    additive noise.
+11. `Unification.BitFromIt.FieldOscillators` — examples show sensitivity to
+    embedding, back-action and delay. For `n ≥ 3` and `τ > 0`, a constructed
+    quadratic system has nonzero third mixed difference, ruling out an
+    all-pairs drive for that example. The instantaneous field has rank at most
+    `n + n²`. The field-history range is infinite-dimensional for `τ > 0`
+    when some source has nonzero kernel response. Specific families varying
+    an active edge delay or a field lag witness linear independence over a
+    continuum of delays.
+12. `Unification.BitFromIt.EmbeddedFieldLoop` — `SameShape.preserves_mixedThirdDiff`
+    transports the difference up to a nonzero scale. Independent matrix-unit
+    spans for the three hops yield the matrix multiplication tensor. Diagonal,
+    jointly triangular and simultaneously diagonalizable cases reduce to a
+    diagonal contraction, with tensor separation for `n ≥ 2`. Under a strictly
+    positive kernel, nonnegative graph weights and a real eigenbasis of nonnegative
+    columns with distinct eigenvalues, `point_readout_observability` reconstructs
+    the field in the finite mode span from `n` samples at one point.
 
-See `docs/BIT_FROM_IT.md` for the full claim-by-claim mapping and residue table.
+`docs/BIT_FROM_IT.md` maps selected claims, including theses with no declaration,
+and records `#print axioms` results for a subset of the companion.
 -/
 
 namespace Unification.BitFromIt
@@ -105,7 +95,9 @@ seven targets of the *Bit from It* formal companion (uses only Lean's standard
 axioms; no physical, empirical, or external metamathematical named premises). -/
 theorem bit_from_it_core_bundle {n m : ℕ} (hn : 2 ≤ n) [NeZero m]
     {P : Prop} (p q : P) {τ : ℝ} (hτ : 0 < τ) :
-    -- (1) Cuts do not fix the whole
+    -- (1) For n ≥ 2, real matrix multiplication has no such linear factorisation
+    -- through pointwise multiplication. For equal flattening ranks see
+    -- InformationVsIdea.distinct_wholes_same_cuts.
     (¬ ∃ (P_map Q_map : Matrix (Fin n) (Fin n) ℝ →ₗ[ℝ] (Fin (n * n) → ℝ))
         (R_map : (Fin (n * n) → ℝ) →ₗ[ℝ] Matrix (Fin n) (Fin n) ℝ),
         ∀ A B, A * B = R_map (P_map A * Q_map B)) ∧

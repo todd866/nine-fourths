@@ -48,26 +48,26 @@ This module formalises two complementary layers for comparing three classes of s
   non-surjectivity / `≠ Set.univ`), every continuous finite-parameter map `f : (Fin p → ℝ) → E`
   has meagre range, dense complement, and is not surjective, and every countable union of such
   maps has meagre union, dense complement, and satisfies `(⋃ m, Set.range (f m)) ≠ Set.univ`.
-  Unlike L1, L2 is not a cardinality gap: `L2_not_cardinal` exhibits continuous
-  `f : (Fin p → ℝ) → l2` with uncountable range for every `p ≥ 1`. Linear non-embeddability into
-  `ClockedState N` is not an independent conclusion but is equivalent to `¬ FiniteDimensional ℝ E`
-  (`infiniteDimensional_iff_no_linear_injection`).
+  For each `p ≥ 1`, `L2_not_cardinal` exhibits a continuous map from `ℝᵖ` into `ℓ²` with
+  uncountable range. This example makes no general comparison of cardinalities.
+  By `infiniteDimensional_iff_no_linear_injection`, infinite dimensionality is equivalent
+  to the failure of linear injection into `ClockedState N` for **every** finite `N`.
 
 ## Part B: Metric-Entropy Packing Order (`sepCount` as `ε → 0⁺`)
 
-Category and cardinality do not form one transitive order across all three rungs. Metric entropy —
-measured by the `ε`-separated packing count `sepCount S ε` (maximum size of a finite `F ⊆ S` with
-pairwise distances `> ε`), which satisfies the exact covering-number sandwich
-`coverCount S ε ≤ sepCount S ε ≤ coverCount S (ε / 2)` for every totally bounded `S` and `ε > 0`
-(`coverCount_le_sepCount_le_coverCount_half`, via `exists_closedBall_cover_of_totallyBounded` and
-`sepCount_le_closedBall_half_cover`) — yields a strict inequality of three packing numbers for
-sufficiently small `ε > 0`:
+For finite subsets of `S` with pairwise distances `> ε`, `sepCount S ε` is the supremum
+of their sizes in `ℕ`. It is a maximum when these sizes are bounded. The infimum in `ℕ`
+of the sizes of finite closed-ball covers, `coverCount S ε`, is a minimum when such a
+cover exists. For totally bounded `S` and `ε > 0` both conditions hold, and
+`coverCount S ε ≤ sepCount S ε ≤ coverCount S (ε / 2)`
+(`coverCount_le_sepCount_le_coverCount_half`). We compare packing counts for small
+positive `ε` under the following hypotheses.
 
 1. **Rung 1 (bounded-length proof traces):** `boundedTraces k L = {w : FiniteTrace k | w.length ≤ L}`
    has cardinality `∑ j ∈ Finset.range (L + 1), k ^ j` (`card_boundedTraces_eq`), at most
    `k ^ (L + 1)` for `k ≥ 2` (`card_boundedTraces_le`), so for *every* pseudometric space `X`,
    *every* encoding `enc : FiniteTrace k → X`, and *every* `ε : ℝ`,
-   `sepCount (enc '' boundedTraces k L) ε ≤ k ^ (L + 1)` — **constant, independent of `ε`**
+   `sepCount (enc '' boundedTraces k L) ε ≤ k ^ (L + 1)` — a **uniform upper bound**
    (`trace_sepCount_le`).
 2. **Rung 2 (clocked model in bounded regions of `ℝᴺ`):**
    - For any closed ball `Metric.closedBall x₀ R` (`R > 0`) and all `ε > 0`,
@@ -93,20 +93,21 @@ sufficiently small `ε > 0`:
      (`hilbertCubeC_sepCount_ge`), beating every `(C / ε) ^ N` as `ε → 0⁺`
      (`hilbertCubeC_superpolynomial`).
 4. **Headline (`metric_entropy_ladder`) and `CouplingSpace` pairing
-   (`upper_rung_from_continuum_coupling`, `upper_rung_from_delay_coupling`,
-   `upper_rung_from_spatial_coupling`):**
-   - `metric_entropy_ladder`: for fixed `k ≥ 2`, `L`, `N ≥ 1`,
+   (`upper_rung_paired_with_continuum_coupling`, `upper_rung_paired_with_delay_coupling`,
+   `upper_rung_paired_with_spatial_coupling`):**
+   - `metric_entropy_ladder`: for fixed `k ≥ 2`, `L`, `N ≥ 1`, `r > 0`, `R > 0`,
      `Metric.closedBall x₀ r ⊆ B ⊆ Metric.closedBall x₁ R`, and compact Hausdorff `K` with
      `Infinite K`, there exists `ε₀ > 0` (depending on `k, L, N, r, R`) such that for all
      `0 < ε < ε₀`, `sepCount (enc '' boundedTraces k L) ε < sepCount B ε < sepCount (hilbertCubeC K) ε`
      and `sepCount B ε < sepCount hilbertCubeL2 ε` (the two cubes are not compared with each
      other, and the three `sepCount`s live in their respective metric spaces), and both cubes beat
      every fixed `(C / ε) ^ M` for sufficiently small `ε > 0`.
-   - `upper_rung_from_continuum_coupling` and `upper_rung_from_delay_coupling` combine the
-     `CouplingSpace` finite-grid (and, for delay, clocked-stack) non-determination theorems with
-     infinite-dimensionality of `C(K, ℝ)`, compactness and superpolynomial growth of the Hilbert
-     cube, and the three-rung packing inequality from `metric_entropy_ladder`.
-   - `upper_rung_from_spatial_coupling` combines infinite-dimensionality of
+   - `upper_rung_paired_with_continuum_coupling` pairs finite-grid non-determination for a
+     strictly positive linear functional with the existence of a compact set `H` with
+     superpolynomial packing growth and the ordering above. The proof uses `hilbertCubeC K`
+     as the witness. For `τ > 0`, `upper_rung_paired_with_delay_coupling` names the delay cube
+     and also rules out linear clocked-stack encoders for the positive-kernel drive.
+   - `upper_rung_paired_with_spatial_coupling` combines infinite-dimensionality of
      `C(SpatialPatch d a b, ℝ)` and `CouplingSpace` finite-sensor-grid non-determination with
      compactness and superpolynomial growth of `hilbertCubeC (SpatialPatch d a b)` (without
      restating the three-rung ordering clause).
@@ -124,9 +125,9 @@ On a finite-precision grid `Fin N → Fin B`, two separate finite-precision phen
 2. **Metric-entropy ceiling, saturation, and reversal (`finitePrecision_sepCount_le`,
    `finitePrecision_sepCount_saturates`, `finitePrecision_sepCount_reverses`):** for *any* map
    `ι : (Fin N → Fin B) → X` into a pseudometric space and *every* `ε : ℝ`,
-   `sepCount (Set.range ι) ε ≤ B ^ N` (constant in `ε`). If `ι` is injective into a metric space,
-   there exists `ε_min > 0` below which `sepCount (Set.range ι) ε = B ^ N`. Moreover, for any
-   injective trace encoding `enc : FiniteTrace k → X` into a metric space and any `L` with
+   `sepCount (Set.range ι) ε ≤ B ^ N`. For an injective map into a metric space, there
+   exists `ε_min > 0` such that equality holds for `0 < ε < ε_min`. For any grid map as
+   above, any injective trace encoding `enc` into a metric space and any `L` with
    `B ^ N < ∑ j ∈ Finset.range (L + 1), k ^ j`, there exists `ε₀ > 0` such that
    `sepCount (Set.range ι) ε < sepCount (enc '' boundedTraces k L) ε` for all `0 < ε < ε₀`.
 
@@ -149,17 +150,16 @@ active set into a finite-dimensional record, whereas this module proves infinite
   explicit equivalence `infiniteDimensional_iff_no_linear_injection`).
 - **Hypotheses used for the metric-entropy packing order:**
   1. On Rung 1: trace length cap `L : ℕ` and alphabet size `k ≥ 2` (needed for `∑_{j≤L} k^j ≤ k^{L+1}`).
-  2. On Rung 2: boundedness of the clocked state region `B ⊆ Metric.closedBall x₁ R` (needed for
+  2. On Rung 2: containment `B ⊆ Metric.closedBall x₁ R` with `R > 0` (needed for
      the upper bound `(3R / ε)^N`), plus an interior ball `Metric.closedBall x₀ r ⊆ B` with `r > 0`
      and `N ≥ 1` (needed for the strict lower separation `Rung 1 < Rung 2`).
   3. On Rung 3: compact Hausdorff `K` with `Infinite K` for `hilbertCubeC K` (with
      `StrictlyPositiveCoupling K` / positive kernels added in Section 9 for the `CouplingSpace`
      finite-grid non-determination clauses), or the explicit compact cube `hilbertCubeL2 ⊆ l2`.
-- **What is forbidden:** no bounded-length trace encoding grows with `1 / ε`; no bounded region
-  of `ℝᴺ` exceeds polynomial degree `N` in `1 / ε`; no finite-precision grid `Fin N → Fin B`
-  exceeds `B ^ N` in `sepCount`; no finite sample grid on `K` determines a strictly positive
-  coupling functional; and no fixed degree `M` polynomial in `1 / ε` bounds `sepCount` of
-  `hilbertCubeC K` or `hilbertCubeL2` as `ε → 0⁺`.
+- **Growth bounds.** Bounded-length traces and finite-precision grids have uniformly
+  bounded packing counts. Bounded regions of `ℝᴺ` have a polynomial upper bound
+  of degree `N` in `1 / ε`. The two specified compact cubes eventually exceed every
+  fixed polynomial bound as `ε → 0⁺`.
 - **What is NOT claimed:** Baire category does not separate single continuous curves from
   continuous images of `ℝᵖ` (`single_trajectory_isMeagre`); `hilbertCubeC K` and `hilbertCubeL2`
   are not compared with each other; `metric_entropy_ladder` is a packing-number inequality on
@@ -208,13 +208,14 @@ def ClockedModel.trajectory {N : ℕ} (M : ClockedModel N) (s₀ : ClockedState 
     Fin (T + 1) → ClockedState N :=
   fun t => M.run s₀ t.val
 
-/-- The space of `T`-step trajectories of a width-`N` clocked model is finite-dimensional. -/
+/-- The ambient trajectory space of sequences of `T + 1` width-`N` states is finite-dimensional.
+Runs of a fixed model need not fill it or form a vector subspace. -/
 theorem clockedModel_trajectory_finiteDimensional (N T : ℕ) :
     FiniteDimensional ℝ (Fin (T + 1) → ClockedState N) :=
   inferInstance
 
-/-- The real vector-space dimension of the `T`-step trajectory space of a width-`N`
-clocked model is `(T + 1) * N`. -/
+/-- The ambient trajectory space of all width-`N` state sequences at ticks `0, …, T`
+has real dimension `(T + 1) * N`. -/
 theorem clockedModel_trajectory_finrank (N T : ℕ) :
     Module.finrank ℝ (Fin (T + 1) → ClockedState N) = (T + 1) * N := by
   rw [Module.finrank_pi_fintype]
@@ -532,9 +533,8 @@ theorem clocked_all_runs_iUnion_isMeagre {E : Type*} [NormedAddCommGroup E] [Nor
     IsMeagre (⋃ m : ℕ, Set.range (f m)) :=
   isMeagre_iUnion fun m => clocked_param_range_isMeagre hinf (hf m)
 
-/-- **Linear-embedding equivalence (replaces the restated conjunct in L2):**
-An `ℝ`-vector space `E` is infinite-dimensional if and only if no `ℝ`-linear map
-`L : E →ₗ[ℝ] ClockedState N` is injective. -/
+/-- A real vector space `E` is infinite-dimensional if and only if for every finite
+width `N`, every linear map from `E` into `ClockedState N` fails to be injective. -/
 theorem infiniteDimensional_iff_no_linear_injection {E : Type*} [AddCommGroup E] [Module ℝ E] :
     ¬ FiniteDimensional ℝ E ↔
       ∀ N, ∀ L : E →ₗ[ℝ] ClockedState N, ¬ Function.Injective L := by
@@ -576,7 +576,7 @@ real Banach space `E`:
 The meagreness conclusions in both clauses follow from `isMeagre_of_sigmaCompact` (and apply
 equally to any continuous curve `γ : ℝ → E`, see `single_trajectory_isMeagre`). Dense complement
 (`dense_of_mem_residual`) and non-surjectivity / `≠ Set.univ` (`not_isMeagre_of_isOpen`)
-additionally require completeness `[CompleteSpace E]`. Linear non-embedding into `ClockedState N`
+additionally require completeness `[CompleteSpace E]`. Linear non-embedding into `ClockedState N` for all finite `N`
 is recorded separately as the equivalence `infiniteDimensional_iff_no_linear_injection`. -/
 theorem L2_clocked_lt_unclocked {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -611,10 +611,9 @@ theorem dimension_ladder_category {τ : ℝ} (hτ : 0 < τ) :
     L2CategoryStatement FiniteLifts.l2 ∧ L2CategoryStatement (DelayHistory τ) :=
   ⟨L2_clocked_lt_l2, L2_clocked_lt_delayHistory hτ⟩
 
-/-- **Split headline 2 (L2 is not a cardinality gap):** For every `p ≥ 1`, there exists a
-continuous map `f : (Fin p → ℝ) → FiniteLifts.l2` whose range is uncountable, showing
-directly why L1 (countability) and L2 (Baire category) are distinct predicates rather than
-one transitive order. -/
+/-- For each `p ≥ 1`, some continuous map from `ℝᵖ` into `ℓ²` has uncountable range.
+Thus the meagreness result allows uncountable images. This example establishes
+no general equality of cardinalities. -/
 theorem L2_not_cardinal (p : ℕ) (hp : 1 ≤ p) :
     ∃ f : (Fin p → ℝ) → FiniteLifts.l2, Continuous f ∧ ¬ (Set.range f).Countable := by
   let i0 : Fin p := ⟨0, hp⟩
@@ -646,11 +645,10 @@ of `F` lie at distance strictly greater than `ε`. -/
 def IsEpsSeparated {X : Type*} [PseudoMetricSpace X] (S : Set X) (ε : ℝ) (F : Finset X) : Prop :=
   (↑F : Set X) ⊆ S ∧ ∀ x ∈ F, ∀ y ∈ F, x ≠ y → ε < dist x y
 
-/-- The `ε`-separated count (packing number) of `S ⊆ X`: the supremum in `ℕ` of the
-cardinalities of `ε`-separated finite subsets of `S`. Whenever the set of cardinalities is
-bounded above (in particular, for every finite set, every bounded subset of `ℝᴺ`, and every
-totally bounded / compact set at `ε > 0`), `sepCount S ε` is the exact maximum cardinality
-of an `ε`-separated finite subset of `S`. -/
+/-- The supremum in `ℕ` of the sizes of finite `ε`-separated subsets of `S`. It is a
+maximum whenever these sizes are bounded, including for finite `S` at any `ε` and
+for totally bounded `S` (in particular compact sets and bounded subsets of `ℝᴺ`)
+at `ε > 0`. -/
 noncomputable def sepCount {X : Type*} [PseudoMetricSpace X] (S : Set X) (ε : ℝ) : ℕ :=
   sSup { n : ℕ | ∃ F : Finset X, IsEpsSeparated S ε F ∧ F.card = n }
 
@@ -727,9 +725,9 @@ theorem sepCount_le_closedBall_half_cover {X : Type*} [PseudoMetricSpace X]
   have hcy : dist c y ≤ ε / 2 := by rw [dist_comm]; exact Metric.mem_closedBall.mp hy
   linarith [dist_triangle x c y]
 
-/-- The `r`-covering number of `S ⊆ X`: the minimum cardinality (`sInf` in `ℕ`) of a finite set
-`C : Finset X` whose closed `r`-balls cover `S`. Whenever `S` is totally bounded and `r > 0`,
-this infimum is attained by a finite cover. -/
+/-- The infimum in `ℕ` of the numbers of centres in finite covers of `S` by closed
+`r`-balls. It is a minimum if a finite cover exists, in particular for totally
+bounded `S` and `r > 0`. -/
 noncomputable def coverCount {X : Type*} [PseudoMetricSpace X] (S : Set X) (r : ℝ) : ℕ :=
   sInf { n : ℕ | ∃ C : Finset X, C.card = n ∧ S ⊆ ⋃ c ∈ C, Metric.closedBall c r }
 
@@ -774,7 +772,7 @@ theorem sepCount_bddAbove_of_isCompact {X : Type*} [PseudoMetricSpace X]
     BddAbove { n : ℕ | ∃ F : Finset X, IsEpsSeparated H ε F ∧ F.card = n } :=
   sepCount_bddAbove_of_totallyBounded hH.totallyBounded hε
 
-/-- Lower bound for `sepCount` on a compact set `H`: any `ε`-separated `F ⊆ H` gives
+/-- Lower bound for `sepCount` on a compact set `H` at `ε > 0`: any `ε`-separated `F ⊆ H` gives
 `F.card ≤ sepCount H ε`. -/
 theorem le_sepCount_of_isCompact {X : Type*} [PseudoMetricSpace X]
     {H : Set X} (hH : IsCompact H) {ε : ℝ} (hε : 0 < ε)
@@ -855,7 +853,7 @@ theorem coverCount_le_sepCount_le_coverCount_half_of_isCompact {X : Type*} [Pseu
     coverCount H ε ≤ sepCount H ε ∧ sepCount H ε ≤ coverCount H (ε / 2) :=
   coverCount_le_sepCount_le_coverCount_half hH.totallyBounded hε
 
-/-! ## Section 5: Rung 1 Metric Entropy — Bounded Proof Traces (Constant in `ε`) -/
+/-! ## Section 5: Rung 1 Metric Entropy — Uniform Bound for Bounded Proof Traces -/
 
 /-- The set of proof traces of length at most `L` over a `k`-symbol alphabet. -/
 def boundedTraces (k L : ℕ) : Set (FiniteTrace k) :=
@@ -938,10 +936,8 @@ theorem finite_boundedTraces (k L : ℕ) : (boundedTraces k L).Finite := by
     Finite.of_equiv _ (boundedTracesEquivSigma k L).symm
   exact Set.finite_coe_iff.mp this
 
-/-- **Rung 1 metric entropy (constant in `ε`):** For `k ≥ 2`, length cap `L`, *any*
-pseudometric space `X`, *any* encoding `enc : FiniteTrace k → X`, and *every* `ε : ℝ`,
-the `ε`-separated count of `enc '' boundedTraces k L` is at most `k ^ (L + 1)` — completely
-independent of `ε`. -/
+/-- For `k ≥ 2`, every encoding of traces of length at most `L` into a pseudometric
+space has packing count bounded above by `k ^ (L + 1)` uniformly in `ε`. -/
 theorem trace_sepCount_le {X : Type*} [PseudoMetricSpace X] {k : ℕ} (hk : 2 ≤ k) (L : ℕ)
     (enc : FiniteTrace k → X) (ε : ℝ) :
     sepCount (enc '' boundedTraces k L) ε ≤ k ^ (L + 1) := by
@@ -1231,10 +1227,8 @@ theorem exists_eps_sepCount_finset_eq_card {X : Type*} [MetricSpace X] (A : Fins
         exact hne ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hxy⟩⟩
       exact le_sepCount_of_bddAbove (hbdd ε) hsep
 
-/-- **Finite-precision `sepCount` ceiling (constant in `ε`):** For any width `N`, per-coordinate
-precision `B`, any pseudometric space `X`, any embedding `ι : (Fin N → Fin B) → X`, and *every*
-`ε : ℝ`, `sepCount (Set.range ι) ε ≤ B ^ N` — constant and independent of `ε`, unlike the
-`(r / ε) ^ N` lower bound on exact `ℝᴺ` (`clocked_closedBall_sepCount_gt`). -/
+/-- For any map of the width-`N`, precision-`B` grid into a pseudometric space,
+`B ^ N` is an upper bound for the image's packing count at every `ε`. -/
 theorem finitePrecision_sepCount_le {X : Type*} [PseudoMetricSpace X] (N B : ℕ)
     (ι : (Fin N → Fin B) → X) (ε : ℝ) :
     sepCount (Set.range ι) ε ≤ B ^ N := by
@@ -1965,16 +1959,17 @@ theorem hilbertCubeDelay_superpolynomial {τ : ℝ} (hτ : 0 < τ) (N : ℕ) {C 
 
 /-! ## Section 8: Headline — One Unified Metric-Entropy Ladder (`metric_entropy_ladder`) -/
 
-/-- **Headline (`metric_entropy_ladder`) — Strict Packing-Number Order for Small `ε`:**
-Measured by `sepCount S ε` (maximum cardinality of an `ε`-separated finite subset of `S`,
-sandwiched with `coverCount` by `coverCount_le_sepCount_le_coverCount_half`:
-`coverCount S ε ≤ sepCount S ε ≤ coverCount S (ε / 2)`):
+/-- **Strict packing order for small positive `ε`.** Assume `k ≥ 2`, `N ≥ 1`,
+`r > 0`, `R > 0`, `Metric.closedBall x₀ r ⊆ B ⊆ Metric.closedBall x₁ R` and
+infinite compact Hausdorff `K`. For these totally bounded sets and `ε > 0`,
+`sepCount` is a maximum and `coverCount` a minimum
+(see `coverCount_le_sepCount_le_coverCount_half`).
 
-1. **Rung 1 (bounded-length proof traces):** `sepCount (enc '' boundedTraces k L) ε ≤ k ^ (L + 1)`
-   for every `ε : ℝ`, independent of `ε`.
-2. **Rung 2 (clocked model in a bounded region `B ⊆ ClockedState N` with interior ball
-   `Metric.closedBall x₀ r ⊆ B ⊆ Metric.closedBall x₁ R`, `N ≥ 1`):** for `0 < ε ≤ R`,
-   `(r / ε) ^ N < sepCount B ε ≤ (3 * R / ε) ^ N` (polynomial of degree `N` in `1 / ε`).
+1. **Bounded traces.** The uniform upper bound
+   `sepCount (enc '' boundedTraces k L) ε ≤ k ^ (L + 1)` holds for every real `ε`.
+2. **Clocked states.** For `0 < ε ≤ R`, the packing count lies between two
+   degree-`N` polynomial bounds in `1 / ε`, giving
+   `(r / ε) ^ N < sepCount B ε ≤ (3 * R / ε) ^ N`.
 3. **Strict three-rung ordering for `0 < ε < ε₀`:** there exists `ε₀ > 0` (depending on
    `k, L, N, r, R`) such that for every `0 < ε < ε₀`,
    `sepCount (enc '' boundedTraces k L) ε < sepCount B ε < sepCount (hilbertCubeC K) ε`
@@ -1984,12 +1979,14 @@ sandwiched with `coverCount` by `coverCount_le_sepCount_le_coverCount_half`:
    constant `C > 0`, there exists `ε₁ > 0` such that for all `0 < ε < ε₁`,
    `(C / ε) ^ M < sepCount (hilbertCubeC K) ε` and `(C / ε) ^ M < sepCount hilbertCubeL2 ε`.
 
-**Finite-precision note:** For a finite-precision grid `Fin N → Fin B`, see the separate
-theorems `L1_reverses_finitePrecision` (finiteness and surjection from `FiniteTrace k`),
-`finitePrecision_sepCount_le` (`sepCount (Set.range ι) ε ≤ B ^ N` for all `ε`),
-`finitePrecision_sepCount_saturates` (saturation at `B ^ N` below `ε_min > 0`), and
-`finitePrecision_sepCount_reverses` (reversal below `ε₀ > 0` when
-`B ^ N < ∑ j ∈ Finset.range (L + 1), k ^ j`). -/
+**Finite precision.** For `k ≥ 1` and `B ≥ 1`, traces surject onto the finite grid
+`Fin N → Fin B` (`L1_reverses_finitePrecision`). Every grid map into a pseudometric
+space has packing count at most `B ^ N` (`finitePrecision_sepCount_le`). For an
+injective grid map into a metric space, equality holds for sufficiently small
+positive `ε` (`finitePrecision_sepCount_saturates`). For an injective trace encoding
+into a metric space with `B ^ N < ∑ j ∈ Finset.range (L + 1), k ^ j`, the trace
+count exceeds the grid image count for sufficiently small positive `ε`, even for
+an arbitrary grid map (`finitePrecision_sepCount_reverses`). -/
 theorem metric_entropy_ladder
     {X : Type*} [PseudoMetricSpace X]
     {k L N : ℕ} (hk : 2 ≤ k) (hN : 1 ≤ N) (enc : FiniteTrace k → X)
@@ -1997,9 +1994,9 @@ theorem metric_entropy_ladder
     (hr : 0 < r) (hR : 0 < R)
     (hsub : Metric.closedBall x₀ r ⊆ B) (hsup : B ⊆ Metric.closedBall x₁ R)
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K] :
-    -- (1) Rung 1 is constant in ε
+    -- (1) Rung 1 has a uniform upper bound
     (∀ ε : ℝ, sepCount (enc '' boundedTraces k L) ε ≤ k ^ (L + 1)) ∧
-    -- (2) Rung 2 is polynomial of degree N in 1 / ε
+    -- (2) Rung 2 lies between degree-N polynomial bounds in 1 / ε
     (∀ ε : ℝ, 0 < ε → ε ≤ R →
       (r / ε) ^ N < (sepCount B ε : ℝ) ∧ (sepCount B ε : ℝ) ≤ (3 * R / ε) ^ N) ∧
     -- (3) Strict three-rung ordering for all 0 < ε < ε₀
@@ -2097,18 +2094,16 @@ functional `I : CouplingSpace.StrictlyPositiveCoupling K`:
    `CouplingSpace.not_finiteDimensional_continuousMap_of_infinite`), and no finite sample grid
    `S : Finset K` determines `I.eval` on `C(K, ℝ)` (from `I` via
    `CouplingSpace.no_finite_grid_determines_coupling`).
-2. `C(K, ℝ)` contains the explicit compact cube `H = hilbertCubeC K` (constructed using only
-   `[CompactSpace K] [T2Space K] [Infinite K]`) whose `ε`-separated count exceeds `(C / ε) ^ M`
-   for every fixed `M : ℕ` and `C > 0` as `ε → 0⁺`.
-3. For every bounded-length proof-trace encoding (`k ≥ 2`) and every bounded clocked state
-   region `B ⊆ ClockedState N` (`N ≥ 1`, with `Metric.closedBall x₀ r ⊆ B ⊆ Metric.closedBall x₁ R`),
-   there exists `ε₀ > 0` such that `sepCount (enc '' boundedTraces k L) ε < sepCount B ε < sepCount H ε`
-   for all `0 < ε < ε₀` (`metric_entropy_ladder`).
+2. There exists a compact set `H ⊆ C(K, ℝ)`, witnessed in the proof by
+   `hilbertCubeC K`, whose packing count eventually exceeds `(C / ε) ^ M` as
+   `ε → 0⁺` for every fixed `M : ℕ` and `C > 0`.
+3. For this same `H`, given `k ≥ 2`, `N ≥ 1`, `r > 0`, `R > 0` and
+   `Metric.closedBall x₀ r ⊆ B ⊆ Metric.closedBall x₁ R`, every trace encoding
+   satisfies `sepCount (enc '' boundedTraces k L) ε < sepCount B ε < sepCount H ε`
+   for sufficiently small positive `ε` (`metric_entropy_ladder`).
 
-**Role of hypotheses:** building `hilbertCubeC K` and proving clauses (2)–(3) need only
-compact Hausdorff `K` with `Infinite K`; the coupling hypothesis `I` is used specifically for
-the finite-grid non-determination lemma in clause (1). -/
-theorem upper_rung_from_continuum_coupling
+Only the finite-grid obstruction uses the coupling hypothesis `I`. -/
+theorem upper_rung_paired_with_continuum_coupling
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K]
     (I : CouplingSpace.StrictlyPositiveCoupling K) :
     -- (1) Infinite-dimensional C(K, ℝ) (from compact Hausdorff infinite K) and finite-grid non-determination (from I)
@@ -2118,7 +2113,7 @@ theorem upper_rung_from_continuum_coupling
     (∃ H : Set C(K, ℝ), IsCompact H ∧
       (∀ (M : ℕ) (C : ℝ), 0 < C → ∃ ε₁ > 0, ∀ ε : ℝ, 0 < ε → ε < ε₁ →
         (C / ε) ^ M < (sepCount H ε : ℝ)) ∧
-      -- (3) H strictly tops bounded trace sets and bounded ℝ^N regions containing a ball for 0 < ε < ε₀
+      -- (3) H strictly tops bounded trace sets and bounded ℝ^N regions containing a positive-radius ball for 0 < ε < ε₀
       (∀ {X : Type*} [PseudoMetricSpace X] {k L N : ℕ} (_ : 2 ≤ k) (_ : 1 ≤ N)
         (enc : FiniteTrace k → X) {B : Set (ClockedState N)} (x₀ x₁ : ClockedState N)
         {r R : ℝ} (_ : 0 < r) (_ : 0 < R)
@@ -2140,9 +2135,10 @@ no finite time grid determines `delayIntegralCoupling hτ w hw` and no linear pr
 clocked lag stack `ClockedLagState L N` determines `delayFutureDrive w`) with
 infinite-dimensionality of `DelayHistory τ = C([-τ, 0], ℝ)`, compactness and superpolynomial
 `sepCount` growth of `hilbertCubeDelay τ hτ` (which need only compact Hausdorff infinite
-`DelayWindow τ`), and the three-rung packing inequality from `metric_entropy_ladder`. -/
-theorem upper_rung_from_delay_coupling {τ : ℝ} (hτ : 0 < τ) :
-    -- (1) Distributed-delay coupling separates every finite sample grid and refuses every clocked stack
+`DelayWindow τ`), and the three-rung packing inequality for `k ≥ 2`, `N ≥ 1` and
+positive inner and outer radii as in `metric_entropy_ladder`. -/
+theorem upper_rung_paired_with_delay_coupling {τ : ℝ} (hτ : 0 < τ) :
+    -- (1) Distributed-delay coupling separates every finite sample grid and rules out linear clocked-stack encoders for the drive
     (¬ FiniteDimensional ℝ (DelayHistory τ) ∧
      ∀ (w : DelayHistory τ) (hw : ∀ s, 0 < w s),
        (∀ S : Finset (CouplingSpace.DelayWindow τ),
@@ -2182,7 +2178,7 @@ with compactness and superpolynomial `sepCount` growth of
 `hilbertCubeC (CouplingSpace.SpatialPatch d a b)` (which need only compact Hausdorff infinite
 `SpatialPatch d a b`). Note: this theorem does not restate the three-rung ordering clause
 (which follows directly from `metric_entropy_ladder` instantiated on `SpatialPatch d a b`). -/
-theorem upper_rung_from_spatial_coupling {d : ℕ} (hd : 1 ≤ d)
+theorem upper_rung_paired_with_spatial_coupling {d : ℕ} (hd : 1 ≤ d)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i) :
     letI : CompactSpace (CouplingSpace.SpatialPatch d a b) :=
       CouplingSpace.compactSpace_spatialPatch a b
@@ -2204,6 +2200,15 @@ theorem upper_rung_from_spatial_coupling {d : ℕ} (hd : 1 ≤ d)
   exact ⟨⟨hT2.1, fun w hw S => (hT2.2.2.1 w hw S).2⟩,
     isCompact_hilbertCubeC (CouplingSpace.SpatialPatch d a b),
     fun M C hC => hilbertCubeC_superpolynomial (CouplingSpace.SpatialPatch d a b) M hC⟩
+
+@[deprecated upper_rung_paired_with_continuum_coupling (since := "2026-12-18")]
+alias upper_rung_from_continuum_coupling := upper_rung_paired_with_continuum_coupling
+
+@[deprecated upper_rung_paired_with_delay_coupling (since := "2026-12-18")]
+alias upper_rung_from_delay_coupling := upper_rung_paired_with_delay_coupling
+
+@[deprecated upper_rung_paired_with_spatial_coupling (since := "2026-12-18")]
+alias upper_rung_from_spatial_coupling := upper_rung_paired_with_spatial_coupling
 
 end Unification.BitFromIt.DimensionLadder
 
@@ -2230,7 +2235,7 @@ end Unification.BitFromIt.DimensionLadder
 #print axioms Unification.BitFromIt.DimensionLadder.isCompact_hilbertCubeC
 #print axioms Unification.BitFromIt.DimensionLadder.hilbertCubeC_superpolynomial
 #print axioms Unification.BitFromIt.DimensionLadder.metric_entropy_ladder
-#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_from_continuum_coupling
-#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_from_delay_coupling
-#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_from_spatial_coupling
+#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_paired_with_continuum_coupling
+#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_paired_with_delay_coupling
+#print axioms Unification.BitFromIt.DimensionLadder.upper_rung_paired_with_spatial_coupling
 

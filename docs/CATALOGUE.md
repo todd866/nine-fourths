@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,355 files**, **38,550 theorems and lemmas**, **811,049 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,356 files**, **38,555 theorems and lemmas**, **811,091 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,116 files, 34,030 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,117 files, 34,035 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,116 files, 34,030 theorems/lemmas, 708,618 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,117 files, 34,035 theorems/lemmas, 708,659 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -104,7 +104,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ArraySteer.lean`](../lean/mathlib/Unification/ArraySteer.lean) (20 theorems) — Reading and steering a reversible array — A reading determines the next kick table. Distinct kinds can give the same kick.
 - [`BathLeak.lean`](../lean/mathlib/Unification/BathLeak.lean) (35 theorems) — BathLeak: a shadow coupled to a large bath loses energy at a rate set by coupling, not friction — The whole is infinite-dimensional; what we observe is a finite shadow.
 - [`BitFromIt/CertificationVsDigestion.lean`](../lean/mathlib/Unification/BitFromIt/CertificationVsDigestion.lean) (12 theorems) — Target 3: Certification versus Digestion — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, 3.5, 7.2, 7.4, and 8.
-- [`BitFromIt/CouplingSpace.lean`](../lean/mathlib/Unification/BitFromIt/CouplingSpace.lean) (53 theorems) — Coupling Without a Grid Creates the State Space (T1–T4) — Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*.
+- [`BitFromIt/CouplingSpace.lean`](../lean/mathlib/Unification/BitFromIt/CouplingSpace.lean) (53 theorems) — Finite grids and continuous coupling profiles — We assume that every profile in `C(K, ℝ)` is an admissible input.
 - [`BitFromIt/DimensionLadder.lean`](../lean/mathlib/Unification/BitFromIt/DimensionLadder.lean) (91 theorems) — The Dimensionality Ladder: Category Scope, Finite-Precision Bounds, and Metric-Entropy Order — Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*.
 - [`BitFromIt/EmbeddedFieldLoop.lean`](../lean/mathlib/Unification/BitFromIt/EmbeddedFieldLoop.lean) (106 theorems) — Embedded field loops, three-hop tensors and point readout — The loop supplies spatial readout weights. Reconstruction also requires suitable linear dynamics supplied separately.
 - [`BitFromIt/FieldOscillators.lean`](../lean/mathlib/Unification/BitFromIt/FieldOscillators.lean) (62 theorems) — Oscillators Coupled Through Their Own Field: Graph → Field → Back-Action Loop — Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*.
@@ -115,7 +115,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BitFromIt/MeasurabilityHorizon.lean`](../lean/mathlib/Unification/BitFromIt/MeasurabilityHorizon.lean) (20 theorems) — Target 4: The Measurability Horizon — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 3.1, 3.2, and 3.3, together with the physical resource horizon...
 - [`BitFromIt/ProofIrrelevance.lean`](../lean/mathlib/Unification/BitFromIt/ProofIrrelevance.lean) (19 theorems) — Target 2: Proof Irrelevance — The Gear Train in Lean's Own Kernel — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.4, and 6.
 - [`BitFromIt/TimeRoot.lean`](../lean/mathlib/Unification/BitFromIt/TimeRoot.lean) (14 theorems) — Target 7: The Root Is Time — Clocked versus Relational Timing — Formal companion to the paper (*Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*), Sections 1, 3.3, and 4.1–4.3.
-- [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — Aggregates the twelve audited Lean 4 + Mathlib modules accompanying the paper *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*:
+- [`BitFromIt.lean`](../lean/mathlib/Unification/BitFromIt.lean) (1 theorem) — Formal Companion to *Bit from It* — This file imports twelve companion modules and bundles seven results in `bit_from_it_core_bundle`. The module summaries also describe separate theorems.
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
 - [`BlockSampling.lean`](../lean/mathlib/Unification/BlockSampling.lean) (4 theorems) — Packing consecutive ticks into a single observation — Block j reads the ticks from j k through j k + k − 1. Within each block the d channels of one tick occupy consecutive positions.
@@ -134,6 +134,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Bridges/EvaporationLifetime.lean`](../lean/mathlib/Unification/Bridges/EvaporationLifetime.lean) (1 theorem) — Evaporation lifetime — 4D Schwarzschild formulas and fourth-power radiation (fixed physical constants, fixed κ>0) fix T>0 (∝ M₀³, S₀^(3/2)) for a continuous trajectory from M₀>0, positive until T, to 0 at T.
 - [`Bridges/GaussianThetaTrace.lean`](../lean/mathlib/Unification/Bridges/GaussianThetaTrace.lean) (2 theorems) — The Gaussian theta trace in length and squared-length coordinates — The lattice trace at length `x` equals the squared-gap theta kernel at `x ^ 2`.
 - [`Bridges/PrimeTicksAdelic.lean`](../lean/mathlib/Unification/Bridges/PrimeTicksAdelic.lean) (2 theorems) — Local and global divisor weights — For positive integers, each prime contributes the negative logarithm of its local norm.
+- [`Bridges/ThetaHistoryKernel.lean`](../lean/mathlib/Unification/Bridges/ThetaHistoryKernel.lean) (5 theorems) — Centered filtering of finite histories — For a complex-linear isometric automorphism of a finite-dimensional complex inner-product space and a real weight `|c| > 2`, centered filtering preserves the stabilized...
 - [`Bridges/TriadFourierTransfer.lean`](../lean/mathlib/Unification/Bridges/TriadFourierTransfer.lean) (4 theorems) — Fourier transfer for the energy-conserving split form — The split nonlinearity on the real cyclic grid has a Fourier coefficient supported on pairwise sums of input modes.
 - [`Bridges/WeilLadderLoss.lean`](../lean/mathlib/Unification/Bridges/WeilLadderLoss.lean) (3 theorems) — Oscillator loss under visible ladder gains — A visible gain `r = 4*b + 1` sends mode `j` to `r*j + b`. At frequency `r*ξ`, the total loss of these modes is the original finite bank's loss at `ξ` divided by `r`.
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
@@ -1232,7 +1233,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,209 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,210 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
