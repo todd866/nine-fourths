@@ -105,6 +105,17 @@ Each item is an interpretation of the theorems, not a theorem.
 - Any rate. Nothing here says how fast a registration happens, only how many
   there are.
 
+## Measured
+
+[FOLD_DEPTH.md](FOLD_DEPTH.md) takes this model to 78 two-state folders with
+measured rates. The headline: the *total* price saturates and predicts nothing
+(r = −0.22, no better than length), but the number of registrations that must be
+made **in sequence** predicts folding rate at r = −0.72, beating relative contact
+order and tying the best existing structural predictor. Dropping the implied
+contacts -- the part that comes from this ontology and not from topology -- is
+what makes it work: without that filter the same count gives R² 0.37 instead of
+0.52.
+
 ## Next
 
 1. **Measure the gap.** For a set of solved structures, build the contact rule

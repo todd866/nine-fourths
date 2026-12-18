@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Put the rule-rank numbers against measured folding rates.
+
+Reads the table `rulerank.py` writes and reports, for the two-state proteins and
+for all of them, how well each structural quantity predicts the measured folding
+rate `ln kf`. Spearman is used as well as Pearson because nothing here claims the
+relation is linear.
+
+    uv run --no-project --with numpy --with scipy python3 -I \\
+        tools/folding/compare.py --ranks <our csv> --table <published csv>
+
+The point of comparison is relative contact order, which is the quantity the
+literature already uses. A new quantity earns its place only by beating it, or by
+explaining what it leaves.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+from pathlib import Path
+
+import numpy as np
+from scipy import stats
+
+QUANTITIES = [
+    ("co", "relative contact order (recomputed here)"),
+    ("co_table", "relative contact order (as published)"),
+    ("length", "chain length"),
+    ("contacts", "native contacts"),
+    ("rank", "registrations: rank of the contact rules"),
+    ("free", "contacts the others already force"),
+    ("free_frac", "free fraction: free / contacts"),
+    ("local_frac", "rank reachable within 8 residues, over total rank"),
+    ("reach50", "reach for half the rank, over chain length"),
+    ("reach90", "reach for nine tenths of the rank, over chain length"),
+    ("depth", "depth: registrations that must be made in sequence"),
+    ("depth_frac", "depth / rank"),
+    ("log_depth", "log depth"),
+    ("depth_all", "depth without the independence test"),
+    ("log_depth_all", "log depth without the independence test"),
+    ("lro", "long-range order: contacts past 12 residues, over length"),
+    ("long_range", "long-range contacts, count"),
+    ("aco_own", "absolute contact order, recomputed here"),
+    ("aco", "absolute contact order: published CO x length"),
+    ("log_aco", "log absolute contact order"),
+]
+
+
+def load(path: Path, table: Path):
+    """Join our structural measurements to the published rates, by PDB id and chain."""
+    rates = {}
+    with table.open(newline="", encoding="utf-8", errors="replace") as handle:
+        for row in csv.DictReader(handle):
+            key = ((row.get("PDB Id") or "").strip().upper(),
+                   (row.get("Chain") or "A").strip() or "A")
+            rates[key] = {"ln_kf": row.get("ln kf", ""),
+                          "co_table": row.get("Contact Order", ""),
+                          "length": row.get("Protein Length", ""),
+                          "folding_type": row.get("Folding Type", "")}
+
+    rows = []
+    with path.open(newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            published = rates.get((row["pdb"].strip().upper(), row["chain"].strip()))
+            if published is None:
+                continue
+            row = {**row, **published}
+            try:
+                entry = {k: float(v) for k, v in row.items()
+                         if k not in ("pdb", "chain", "folding_type") and v not in ("", "NA")}
+            except ValueError:
+                continue
+            if "ln_kf" not in entry:
+                continue
+            if entry.get("co_table") and entry.get("length"):
+                entry["aco"] = entry["co_table"] * entry["length"] / 100.0
+                entry["log_aco"] = math.log(entry["aco"])
+            if entry.get("depth", 0) > 0:
+                entry["log_depth"] = math.log(entry["depth"])
+            if entry.get("depth_all", 0) > 0:
+                entry["log_depth_all"] = math.log(entry["depth_all"])
+            if entry.get("contacts"):
+                entry["free_frac"] = entry["free"] / entry["contacts"]
+            entry["pdb"] = row["pdb"] + row["chain"]
+            entry["folding_type"] = (row.get("folding_type") or "").strip()
+            rows.append(entry)
+    return rows
+
+
+def report(rows, title: str) -> None:
+    print(f"\n{title}: {len(rows)} chains")
+    if len(rows) < 5:
+        return
+    y = np.array([r["ln_kf"] for r in rows])
+    print(f"  {'quantity':<52} {'pearson':>8} {'spearman':>9}")
+    for key, label in QUANTITIES:
+        usable = [r for r in rows if key in r and math.isfinite(r[key])]
+        if len(usable) < 5:
+            continue
+        x = np.array([r[key] for r in usable])
+        yy = np.array([r["ln_kf"] for r in usable])
+        pearson = stats.pearsonr(x, yy).statistic
+        spearman = stats.spearmanr(x, yy).statistic
+        print(f"  {label:<52} {pearson:>8.3f} {spearman:>9.3f}  (n={len(usable)})")
+    del y
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ranks", required=True, type=Path,
+                        help="the table rulerank.py wrote")
+    parser.add_argument("--table", required=True, type=Path,
+                        help="the published table the rates come from")
+    args = parser.parse_args()
+    rows = load(args.ranks, args.table)
+
+    two_state = [r for r in rows if r["folding_type"].lower().startswith("two")]
+    report(two_state, "Two-state folders")
+    report(rows, "Every chain with a measured rate")
+
+    # Does any of it survive once the published baselines have had their say?
+    needed = ("co_table", "ln_kf", "log_depth", "aco", "log_aco", "length",
+              "lro", "aco_own", "log_depth_all")
+    usable = [r for r in two_state
+              if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
+    if len(usable) >= 10:
+        y = np.array([r["ln_kf"] for r in usable])
+
+        def partial(target: str, controls: list[str]) -> tuple[float, float]:
+            """Correlation of `target` with ln kf once `controls` are removed from both."""
+            design = np.column_stack([np.ones(len(usable))]
+                                     + [np.array([r[c] for r in usable]) for c in controls])
+            x = np.array([r[target] for r in usable])
+            rx = x - design @ np.linalg.lstsq(design, x, rcond=None)[0]
+            ry = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+            return stats.pearsonr(rx, ry).statistic, stats.spearmanr(rx, ry).statistic
+
+        print(f"\nPartial correlations with ln kf, two-state only (n={len(usable)}):")
+        for target, controls in [
+                ("log_depth", ["co_table"]),
+                ("log_depth", ["log_aco"]),
+                ("log_depth", ["co_table", "length"]),
+                ("log_depth", ["co_table", "log_aco", "length"]),
+                ("log_depth", ["lro"]),
+                ("log_depth", ["co_table", "lro", "aco_own", "length"]),
+                ("lro", ["log_depth"]),
+                ("log_depth", ["log_depth_all"]),
+                ("log_depth_all", ["log_depth"]),
+                ("log_depth", ["log_depth_all", "lro"]),
+                ("co_table", ["log_depth"]),
+                ("log_aco", ["log_depth"]),
+                ("length", ["log_depth"])]:
+            pearson, spearman = partial(target, controls)
+            print(f"  {target:<12} controlling for {', '.join(controls):<34}"
+                  f" {pearson:>7.3f} {spearman:>8.3f}")
+
+        print("\nFits, two-state only (R^2):")
+        for name, keys in [("contact order", ["co_table"]),
+                           ("log absolute contact order", ["log_aco"]),
+                           ("log depth", ["log_depth"]),
+                           ("long-range order", ["lro"]),
+                           ("contact order + long-range order", ["co_table", "lro"]),
+                           ("contact order + log depth", ["co_table", "log_depth"]),
+                           ("every rival together", ["co_table", "lro", "aco_own", "length"]),
+                           ("log depth, no independence test", ["log_depth_all"]),
+                           ("every rival + log depth",
+                            ["co_table", "lro", "aco_own", "length", "log_depth"]),
+                           ("log aco + log depth", ["log_aco", "log_depth"])]:
+            design = np.column_stack([np.ones(len(usable))]
+                                     + [np.array([r[k] for r in usable]) for k in keys])
+            fit = design @ np.linalg.lstsq(design, y, rcond=None)[0]
+            r2 = 1.0 - np.sum((y - fit) ** 2) / np.sum((y - y.mean()) ** 2)
+            print(f"  {name:<34} {r2:>6.3f}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
