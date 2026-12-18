@@ -4,7 +4,7 @@ import Unification.PrimeOrbitStates
 namespace Unification.PrimeDuality
 
 open TimeInfiniteD TimeLineHull MeasureTheory Filter Set
-open scoped BigOperators Topology
+open scoped BigOperators Topology InnerProductSpace
 
 noncomputable section
 
@@ -532,6 +532,140 @@ theorem isCharacter_iff_rat (χ : PrimeTorus → Circle) :
     rw [← ofExponent_ratExponent hq, primeChar_injective h]
   · rintro ⟨q, rfl, hq⟩
     exact ⟨ratExponent q, rfl, fun k hk => (primeChar_injective hk).symm⟩
+
+/-! ## Dirichlet polynomials are observables of the whole -/
+
+/-- The term `n^{-β} n^{-it}` is the reading along the flow of `n^{-β} · ratChar (1/n)`. -/
+theorem term_reading {n : ℕ} (hn : 0 < n) (β t : ℝ) :
+    (((n : ℝ) ^ (-β) : ℝ) : ℂ) * ratChar ((n : ℚ)⁻¹) (primeFlow t) =
+      1 / (n : ℂ) ^ ((β : ℂ) + t * Complex.I) := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hq : (0 : ℚ) < (n : ℚ)⁻¹ := by positivity
+  rw [(ratChar_flow hq t).1, Real.rpow_def_of_pos hn',
+    Complex.cpow_def_of_ne_zero (by exact_mod_cast hn.ne'), ← Complex.ofReal_natCast,
+    ← Complex.ofReal_log hn'.le, one_div, ← Complex.exp_neg, Complex.ofReal_exp,
+    ← Complex.exp_add]
+  congr 1
+  push_cast
+  rw [Real.log_inv]
+  push_cast
+  ring
+
+/-- The observable `Σ_{n ≤ N} n^{-β} · ratChar (1/n)` of the whole: the Boltzmann-weighted
+characters of the first `N` positive integers, with `β` the inverse temperature. -/
+def zetaObs (β : ℝ) (N : ℕ) (x : PrimeTorus) : ℂ :=
+  ∑ n ∈ Finset.range N, ((((n + 1 : ℕ) : ℝ) ^ (-β) : ℝ) : ℂ) * ratChar (((n + 1 : ℕ) : ℚ)⁻¹) x
+
+/-- **THEOREM** (item 5). Read along the flow at label `t`, `zetaObs β N` is the partial sum
+`Σ_{n=1}^{N} n^{-(β + it)}` of ζ. -/
+theorem zetaObs_flow (β : ℝ) (N : ℕ) (t : ℝ) :
+    zetaObs β N (primeFlow t) =
+      ∑ n ∈ Finset.range N, 1 / ((n : ℂ) + 1) ^ ((β : ℂ) + t * Complex.I) := by
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rw [term_reading (Nat.succ_pos n)]
+  push_cast
+  rfl
+
+/-- **THEOREM** (item 5, the limit on the cold side). For `β > 1` the readings of `zetaObs β N`
+along the flow converge to `ζ(β + it)` as `N → ∞`. Nothing is claimed for `β ≤ 1`. -/
+theorem zetaObs_tendsto {β : ℝ} (hβ : 1 < β) (t : ℝ) :
+    Tendsto (fun N => zetaObs β N (primeFlow t)) atTop
+      (𝓝 (riemannZeta ((β : ℂ) + t * Complex.I))) := by
+  have hre : 1 < ((β : ℂ) + t * Complex.I).re := by simpa using hβ
+  have hs : Summable fun n : ℕ => 1 / ((n : ℂ) + 1) ^ ((β : ℂ) + t * Complex.I) := by
+    have := (summable_nat_add_iff 1).mpr (Complex.summable_one_div_nat_cpow.mpr hre)
+    simpa using this
+  simp only [zetaObs_flow]
+  rw [zeta_eq_tsum_one_div_nat_add_one_cpow hre]
+  exact hs.hasSum.tendsto_sum_nat
+
+/-! ## Join to the Hilbert side: the evolution is diagonal in the characters -/
+
+/-- **THEOREM** (item 6). The phase `PrimeOrbitStates.rotation t n` by which the Hilbert evolution
+turns mode `n ≥ 1` is the character of `1/n` read along the flow of the whole. -/
+theorem rotation_eq_ratChar {n : ℕ} (hn : 0 < n) (t : ℝ) :
+    PrimeOrbitStates.rotation t n = ratChar ((n : ℚ)⁻¹) (primeFlow t) := by
+  have hq : (0 : ℚ) < (n : ℚ)⁻¹ := by positivity
+  rw [(ratChar_flow hq t).1, PrimeOrbitStates.rotation]
+  congr 1
+  push_cast
+  rw [Real.log_inv]
+  push_cast
+  ring
+
+/-- **THEOREM** (item 6). The unitary evolution `PrimeOrbitStates.evolve t` of the Hilbert state
+acts on mode `n ≥ 1` by the reading of `ratChar (1/n)` along the flow of the whole. -/
+theorem evolve_eq_ratChar (t : ℝ) (x : PrimeOrbitStates.State) {n : ℕ} (hn : 0 < n) :
+    PrimeOrbitStates.evolve t x n = (ratChar ((n : ℚ)⁻¹) (primeFlow t) : ℂ) • x n := by
+  rw [← rotation_eq_ratChar hn]
+  rfl
+
+/-- The observable of the whole whose reading is the Hilbert autocorrelation of the truncated
+prime-power state: `Σ_{1 ≤ n < N} w_σ(n) · ratChar (1/n)`, with `w_σ(n) = Λ(n)/n^σ`. -/
+def signalObs (σ : ℝ) (N : ℕ) (x : PrimeTorus) : ℂ :=
+  ∑ n ∈ Finset.range N, (PrimeOrbitStates.weight σ n : ℂ) * ratChar ((n : ℚ)⁻¹) x
+
+/-- **THEOREM** (item 6). The Hilbert autocorrelation `⟪ψ_N, U_t ψ_N⟫` of the truncated state of
+`PrimeOrbitStates` is the reading along the flow of the observable `signalObs σ N` of the whole. -/
+theorem truncated_signal_reading (σ : ℝ) (N : ℕ) (t : ℝ) :
+    ⟪PrimeOrbitStates.truncated σ N, PrimeOrbitStates.evolve t (PrimeOrbitStates.truncated σ N)⟫_ℂ
+      = signalObs σ N (primeFlow t) := by
+  rw [PrimeOrbitStates.truncated_signal]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [PrimeOrbitStates.weight]
+  · rw [rotation_eq_ratChar hn, mul_comm]
+
+/-- **THEOREM** (item 6, the quantum spectrum is read by orthogonality). The long-label mean of
+the Hilbert autocorrelation against `conj ratChar (1/m)` recovers the weight of mode `m`:
+`w_σ(m)` if `1 ≤ m < N`, and `0` for every other `m ≥ 1`. The characters of the whole are the
+orthonormal family that diagonalises the Hilbert evolution. -/
+theorem signal_mode_mean (σ : ℝ) (N : ℕ) {m : ℕ} (hm : 0 < m) :
+    Tendsto (fun T => timeAvg (fun t =>
+        ⟪PrimeOrbitStates.truncated σ N,
+          PrimeOrbitStates.evolve t (PrimeOrbitStates.truncated σ N)⟫_ℂ *
+        starRingEnd ℂ (ratChar ((m : ℚ)⁻¹) (primeFlow t))) T) atTop
+      (𝓝 (if m < N then (PrimeOrbitStates.weight σ m : ℂ) else 0)) := by
+  simp only [truncated_signal_reading, signalObs, Finset.sum_mul]
+  have hint : ∀ n T, IntervalIntegrable (fun t => (PrimeOrbitStates.weight σ n : ℂ) *
+      ratChar ((n : ℚ)⁻¹) (primeFlow t) * starRingEnd ℂ (ratChar ((m : ℚ)⁻¹) (primeFlow t)))
+      volume 0 T := fun n T => by
+    apply Continuous.intervalIntegrable
+    have hc : ∀ q, Continuous fun t => (ratChar q (primeFlow t) : ℂ) := fun q =>
+      continuous_subtype_val.comp ((continuous_primeChar _).comp
+        (continuous_pi fun p => (AddCircle.continuous_mk' _).comp
+          (continuous_id.mul continuous_const)))
+    exact (continuous_const.mul (hc _)).mul (Complex.continuous_conj.comp (hc _))
+  have hsum : (fun T => timeAvg (fun t => ∑ n ∈ Finset.range N, (PrimeOrbitStates.weight σ n : ℂ) *
+      ratChar ((n : ℚ)⁻¹) (primeFlow t) * starRingEnd ℂ (ratChar ((m : ℚ)⁻¹) (primeFlow t))) T) =
+      fun T => ∑ n ∈ Finset.range N, timeAvg (fun t => (PrimeOrbitStates.weight σ n : ℂ) *
+        ratChar ((n : ℚ)⁻¹) (primeFlow t) * starRingEnd ℂ (ratChar ((m : ℚ)⁻¹) (primeFlow t))) T := by
+    funext T
+    exact timeAvg_sum _ _ _ fun n _ => hint n T
+  rw [hsum]
+  have hterm : ∀ n ∈ Finset.range N, Tendsto (fun T => timeAvg (fun t =>
+      (PrimeOrbitStates.weight σ n : ℂ) * ratChar ((n : ℚ)⁻¹) (primeFlow t) *
+        starRingEnd ℂ (ratChar ((m : ℚ)⁻¹) (primeFlow t))) T) atTop
+      (𝓝 (if n = m then (PrimeOrbitStates.weight σ m : ℂ) else 0)) := by
+    intro n _
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · have hm0 : (0 : ℕ) ≠ m := hm.ne
+      simp only [PrimeOrbitStates.weight, ArithmeticFunction.map_zero, zero_div,
+        Complex.ofReal_zero, zero_mul, hm0, ↓reduceIte]
+      exact tendsto_const_nhds.congr fun T => by simp [timeAvg]
+    have h := (flow_orthogonal_rat (m := (n : ℚ)⁻¹) (n := (m : ℚ)⁻¹) (by positivity)
+      (by positivity)).const_mul (PrimeOrbitStates.weight σ n : ℂ)
+    have hiff : ((n : ℚ)⁻¹ = (m : ℚ)⁻¹) ↔ n = m := by
+      rw [inv_inj, Nat.cast_inj]
+    simp only [hiff] at h
+    refine (h.congr fun T => ?_).trans (by split_ifs with h1 <;> simp [h1])
+    rw [← TimeLineFourth.timeAvg_const_mul]
+    congr 1
+    funext t
+    ring
+  refine (tendsto_finsetSum _ hterm).trans ?_
+  rw [Finset.sum_ite_eq' (Finset.range N) m]
+  simp [Finset.mem_range]
 
 end
 
