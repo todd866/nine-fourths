@@ -525,3 +525,5 @@ import Unification.ArrayKernel
 import Unification.ArrayRingLoss
 import Unification.GlobalMarkov
 import Unification.OscillatorLogic
+import Unification.PrimeDuality
+import Unification.PrimeCollapse
