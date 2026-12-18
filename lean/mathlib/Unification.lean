@@ -442,6 +442,7 @@ import Unification.LatticeLinking
 import Unification.VortexAreaLaw
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
+import Unification.Bridges.ShatteringConcentration
 import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.PrimeBathArrow
