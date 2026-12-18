@@ -21,8 +21,10 @@ heat-kernel derivatives: `transportIntegrand τ z v = (∇G_τ(z)·v) v`, and
 `D³G_σ(z)[v, v, w]`.
 
 That `oseenOp τ v` equals `e^{τΔ} P ∇·(v ⊗ v)` (moving the derivatives from `v ⊗ v` onto the
-kernel, and the time integral for `Δ⁻¹`) is not proved here. It is part of the Duhamel step
-(B2).
+kernel, and the time integral for `Δ⁻¹`) is not proved here. For a solution slice the Duhamel step
+(B2) proves what it needs: `KernelIdentities.conv_transport` gives the transport part, and
+`Solution.heatConv_gradient_p` (in `Unification.Leray.Pressure`) shows that `G_τ ∗ ∇p` is the
+pressure part.
 
 **THEOREM** (`norm_oseenOp_le`). If `‖v(y)‖ ≤ K` everywhere, then for `τ > 0`
 `‖O_τ[v](x)‖ ≤ 30√2 τ^{-1/2} K²`. The transport part contributes `2√2 K² / √τ`. The pressure

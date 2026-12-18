@@ -15,9 +15,9 @@ one named hypothesis structure, `MildOseen`:
 * **(B3) Oseen bound** (field `oseen_bound`). `‖O_τ[v]‖_∞ ≤ C τ^{-1/2} ‖v‖_∞²` for `τ > 0`.
 * **Force bound** (field `force_bound`). `‖Φ_τ(s)‖_∞ ≤ F`.
 
-The operators `O` and `Φ` are data of the structure. A proof of (B2) and (B3) would construct
-them as the Oseen-kernel and projected-heat convolutions and prove the three fields from the
-equations in `Solution`. That is the remaining work (see `docs/LERAY_BOUND.md`).
+The operators `O` and `Φ` are data of the structure. `Duhamel.toMildOseen` constructs it with
+`O = oseenOp`, and `Solution.duhamelOfUnforced` (`Unification.Leray.DuhamelProof`) proves the
+Duhamel formula for every unforced solution (see `docs/LERAY_BOUND.md`).
 
 **THEOREM** (`integralBound_of_mild`, proved). The heat semigroup is an `L∞` contraction
 (`HeatKernel.norm_heatConv_le`), so `MildOseen` gives the integral inequality (★) of

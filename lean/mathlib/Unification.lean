@@ -222,6 +222,11 @@ import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.LerayRegistration
 import Unification.EmergentNavierStokes
+import Unification.NavierStokesSubstrate
+import Unification.RegistrationCore
+import Unification.RegistrationClock
+import Unification.RegistrationCoreCuts
+import Unification.RegistrationCoreHorizon
 import Unification.Leray
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita

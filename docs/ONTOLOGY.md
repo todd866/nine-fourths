@@ -4,20 +4,22 @@ Read this before working on physics in this repository. These are the programme'
 
 ## Premises
 
+0. **Change is upstream of time.** A reversible system has change but no time. Measurement is dimensional collapse: degrees of freedom that were distinct are identified, irreversibly. Time is the count of those collapses. So change comes first, measurement second, time third; nothing needs time in order to change.
 1. **Reality is unclocked.** There is no global time. Time emerges from registration (measurement). Clock rates depend on mass and energy. Time does not stop even at a horizon.
 2. **"High-dimensional" means degrees of freedom.** It never means extra spatial directions.
 3. **Spacetime is downstream.** Three-dimensional space and clocked time are the shadow of a higher-dimensional whole.
 4. **The whole is modelled by prime-rooted oscillators.** Modes at frequencies log p, with reversible, energy-conserving evolution. This is the default high-dimensional model here.
 5. **The world is a mix.** Real systems, biology especially, combine low-dimensional classical determinism with high-dimensional reversible non-determinism. A model needs both, and the question is where the boundary sits.
-6. **Causation is not a temporal relation.** What injects new information is upstream of what is measured.
+6. **Many clocks.** Every registering system keeps its own count of registrations, so there are as many clocks as there are systems and no global clock. Two systems share time only to the extent that they register each other. Comparing any pair gives an inside count (what a system registers of itself) and an outside count (what the other registers of it). A blowup, a horizon and a mind between commits are the same case: the inside count runs on while the outside count stops.
+7. **Causation is not a temporal relation.** What injects new information is upstream of what is measured.
 
 ## Fluids
 
-7. **The movement (advection) term is the upstream part.** It is infinite-dimensional and reversible, and it is upstream of what is measured.
-8. **Viscosity is the measurement.** It is the registration of the motion, not a separate force. A measurement registers only relative motion, locally, which is why its rate is ν|k|² and why uniform motion is undamped.
-9. **A blowup theorem is about the clocked model.** Proofs of finite-time blowup assume a time coordinate on ℝ³. They are correct mathematics about that model and make no claim about emergent time.
-10. **Blowup marks a hand-over.** It is the point where the clocked three-dimensional model needs the higher-dimensional description. Past it, a purely classical model cannot calculate what happens next, because information is processed reversibly there.
-11. **Energy stays finite.** Only the peak grows, as more modes add in phase. The whole stays bounded.
+8. **The movement (advection) term is the upstream part.** It is infinite-dimensional and reversible, and it is upstream of what is measured.
+9. **Viscosity is the measurement.** It is the registration of the motion, not a separate force. A measurement registers only relative motion, locally, which is why its rate is ν|k|² and why uniform motion is undamped.
+10. **A blowup theorem is about the clocked model.** Proofs of finite-time blowup assume a time coordinate on ℝ³. They are correct mathematics about that model and make no claim about emergent time.
+11. **Blowup marks a hand-over.** It is the point where the clocked three-dimensional model needs the higher-dimensional description. Past it, a purely classical model cannot calculate what happens next, because information is processed reversibly there.
+12. **Energy stays finite.** Only the peak grows, as more modes add in phase. The whole stays bounded.
 
 ## Stock picture against this ontology
 
@@ -36,6 +38,11 @@ A language model arrives with the textbook picture as its default and falls back
 | Near a singularity, compute harder with the same classical model. | Past the hand-over a classical model cannot calculate what happens next: the information is processed reversibly. | State where the classical model's validity ends before using it. |
 | Randomness is noise occurring in time. | What injects new information is upstream of time. Causation is not a temporal relation. | Do not order causes by a clock. |
 | A horizon or a divergence is where time stops. | Time does not stop. Clock rates vary with mass and energy. | Say which clock, and what it registers. |
+| Change needs time: a state changes over time, so time comes first. | Change is upstream of time. A reversible system changes without any time passing; time is the count of collapses (`change_without_time`, `tick_iff_collapse`). | Never say a reversible system "evolves in time". A parameter along its history is a label, not a time. Time appears only where something is measured. |
+| Measurement reads off a value that was already there in a low-dimensional state. | Measurement is dimensional collapse: it identifies degrees of freedom that were distinct. | Model a measurement as a non-injective update, not as a read-out. |
+| Turbulence is a three-dimensional flow; its 9/4 is cells packed into 3D space. | Turbulence is the measurement of a high-dimensional system that lives in infinite-dimensional space upstream of spacetime. Three dimensions belong to the record, and are an output. | Never start a turbulence argument from a 3D mesh. Start from the whole and derive the dimension of the record (`CancellationMeet.coincidence_iff_dim` gives d = 3 from the whole's exponent 9/4 and three-index work). |
+| "Registered time" is one clock, so at a blowup it either stops or diverges. | Every system keeps its own count. At a blowup the outside count stops and the inside count runs on. | Say whose count. Use `RegistrationCore.TickCount`; do not define a new notion of time in a module. |
+| There are two clocks: the system's and the observer's. | There are as many clocks as registering systems. "Two" is what comparing one pair looks like. No clock is shared by all (`no_global_clock`). | Never write "the two clocks" as the ontology. State results for a family of counts; give the pair as a case. |
 | Lead with the objection a mathematician would raise. | Reason from the physics first. | Test an objection physically before raising it. Label a referee's objection as a referee's. |
 
 ### How to use the table
@@ -51,12 +58,15 @@ A language model arrives with the textbook picture as its default and falls back
 | 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`; [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
 | 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover` |
 | 5 | `QuantumClassicalCrossover`, `TimeFromReversibleWhole` |
-| 6 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
-| 9, 10 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
+| 1, 6 | `RegistrationCore` (`two_clocks`); [REGISTRATION_CORE.md](REGISTRATION_CORE.md) |
+| 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
+| 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
 
-Work in progress on premises 7, 8, 10 and 11 (the oscillator derivation of Navier–Stokes, relational viscosity, the reversible hand-over, the finite-energy substrate) is listed in the open pull requests.
+Work in progress on premises 8, 9, 11 and 12 (the oscillator derivation of Navier–Stokes, relational viscosity, the reversible hand-over, the finite-energy substrate) is listed in the open pull requests.
 
 ## For agents
+
+- The single model that every time module must instantiate is in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Build from the whole of it, not from one sentence of a brief.
 
 - A new session knows none of this unless it reads this page. Read it first.
 - When the author states a premise in conversation that is missing here, add it here in his words, in the same change as the work that uses it.

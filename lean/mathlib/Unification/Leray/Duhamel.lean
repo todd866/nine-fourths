@@ -9,9 +9,11 @@ through derivatives of the heat kernel, with constant `30√2`. What remains of 
 Duhamel formula (B2) with that operator. This module states it as the hypothesis structure
 `Duhamel` and derives Leray's bound from it.
 
-**HYPOTHESIS** (`Duhamel`, step (B2), not proved here). For `0 ≤ t₀ < t < T`,
+**HYPOTHESIS** (`Duhamel`, step (B2)). For `0 ≤ t₀ < t < T`,
 `u(t) = e^{ν(t−t₀)Δ} u(t₀) − ∫_{t₀}^t oseenOp (ν(t−s)) u(s) ds + ∫_{t₀}^t Φ(ν(t−s), s) ds`, with a
-force term `‖Φ‖_∞ ≤ F`.
+force term `‖Φ‖_∞ ≤ F`. It is constructed for every unforced solution by
+`Solution.duhamelOfUnforced` (`Unification.Leray.DuhamelProof`, `Φ = 0`), and for a forced one
+under `Solution.ForceBound` by `Solution.duhamel` (`Unification.Leray.DuhamelForced`).
 
 **THEOREM** (`Duhamel.toMildOseen`). `Duhamel` gives `MildOseen` with Oseen constant `30√2`.
 
@@ -35,8 +37,8 @@ def oseenConst : ℝ := 30 * Real.sqrt 2
 
 lemma oseenConst_pos : 0 < oseenConst := by unfold oseenConst; positivity
 
-/-- **HYPOTHESIS** (step (B2), not proved here). The Duhamel formula for `S` with the Oseen
-operator `oseenOp` and a bounded force term `Φ`. -/
+/-- **HYPOTHESIS** (step (B2)). The Duhamel formula for `S` with the Oseen operator `oseenOp`
+and a bounded force term `Φ`. Constructed by `Solution.duhamelOfUnforced` when `f = 0`. -/
 structure Duhamel (S : Solution ν T) where
   /-- The force term `Φ τ s = e^{τΔ} P f(s)`. -/
   Φ : ℝ → ℝ → Space → Space

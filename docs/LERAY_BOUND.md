@@ -6,7 +6,9 @@ Leray (1934, *Acta Math.* 63:193, §34) proved that a smooth solution of the thr
 
 with `c > 0` universal. `LerayRegistration` takes this bound as the field `LerayBlowup.leray`, and `EmergentNavierStokes.navierStokes_emergent_global` takes it as the hypothesis `hLeray`. The modules under `lean/mathlib/Unification/Leray/` derive it.
 
-One step is still assumed: the Duhamel formula (B2). It enters as the named hypothesis structure `Duhamel`, not as an axiom. The continuation argument (A), the bootstrap (B4), the heat-kernel bounds (B1) and the Oseen bound (B3) are proved. Every theorem below depends only on `propext`, `Classical.choice` and `Quot.sound`.
+For an unforced solution (`f = 0`) nothing is assumed beyond the solution class and blowup. The continuation argument (A), the heat-kernel bounds (B1), the Duhamel formula (B2), the Oseen bound (B3) and the bootstrap (B4) are all proved. `leray_lower_bound_unconditional` gives `(1/(480√2)) √(ν/(T − t)) ≤ ‖u(t)‖_∞` on `[0, T)`. `navierStokes_emergent_global_unconditional` is the emergent-time theorem with no analytic hypothesis.
+
+With a force, the Duhamel formula is also proved, with an explicit force term. One hypothesis remains: that the force term is bounded (`Solution.ForceBound`). It is a named hypothesis structure, not an axiom. Every theorem below depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## The argument
 
@@ -22,7 +24,11 @@ One step is still assumed: the Duhamel formula (B2). It enters as the named hypo
        e^{τΔ} P ∇·(v⊗v) = Σₖ ∂ₖG_τ ∗ (vⱼvₖ) + ∫_τ^∞ Σₗₖ ∂ⱼ∂ₗ∂ₖG_σ ∗ (vₗvₖ) dσ.
 
    The first kernel has `L¹` norm `≲ τ^{-1/2}`. The second has `L¹` norm `≲ σ^{-3/2}`, and `∫_τ^∞ σ^{-3/2} dσ = 2τ^{-1/2}`. So `‖e^{τΔ}P∇·(v⊗v)‖_∞ ≤ 30√2 τ^{-1/2} ‖v‖_∞²`. This route needs no closed form for the Oseen kernel and no error function.
-5. **(B2) Duhamel formula.** This step is assumed. It states `u(t) = e^{ν(t−t₀)Δ} u(t₀) − ∫_{t₀}^t O_{ν(t−s)}[u(s)] ds + ∫_{t₀}^t e^{ν(t−s)Δ} P f(s) ds`, with `O_τ` the operator of step 4. With (B1) and (B3) it gives (★) with `C = 30√2`.
+5. **(B2) Duhamel formula.** `u(t) = e^{ν(t−t₀)Δ} u(t₀) − ∫_{t₀}^t O_{ν(t−s)}[u(s)] ds + ∫_{t₀}^t Φ(ν(t−s), s) ds`, with `O_τ` the operator of step 4 and `Φ` the force term (`Φ = 0` when `f = 0`). With (B1) and (B3) it gives (★) with `C = 30√2`. The proof has four steps.
+   - (i) Fix `t` and `x`. Then `Ψ(s) = ∫ G_{ν(t−s)}(x − y) u(s, y) dy` has `Ψ'(s) = ∫ G (∂ₛu − νΔu)`. Differentiating the kernel gives `−ν ∂_σG = −ν ΔG`, and two integrations by parts move `Δ` onto `u`. All boundary terms vanish because `u(s)` has compact support.
+   - (ii) With `∇·u = 0`, `(u·∇)u = Σₖ ∂ₖ(uₖ u)`. Moving `∂ₖ` onto `G` gives the transport term of `O_τ`.
+   - (iii) The pressure. With `f = 0`, the equation gives `∇p = −∂ₛu − (u·∇)u + νΔu`. This vanishes off the support set `K`, so `∇p(s)` has compact support and no decay hypothesis on `p` is needed. Write `h(σ) = G_σ ∗ ∇p`. Then `h(τ) = −∫_τ^∞ h'(σ) dσ` because `h(σ) → 0`. Pair `h'(σ) = ΔG_σ ∗ ∇p` with a vector `w`. Move one derivative onto `∂_w p`, use the symmetry of the Hessian of `p`, and move `∂_w` back. This gives `∇(∂_w G_σ) ∗ ∇p`. Substitute the equation. The `∂ₛu` term is the time derivative of `∇(∂_w G) ∗ u = (∂_w G) ∗ ∇·u = 0`. The `Δu` term moves onto the kernel and becomes a divergence, so it vanishes. The `(u·∇)u` term gives `−∂³G_σ ∗ (u ⊗ u)`. So `G_τ ∗ ∇p` is the pressure part `∫_τ^∞ ∂³G_σ ∗ (u ⊗ u) dσ` of `O_τ`.
+   - (iv) The rescaled form `Ψ(s) = ∫ G_1(w) u(s, x − √(ν(t − s)) w) dw` is continuous on the closed interval `[t₀, t]` and equals `u(t, x)` at `s = t`. The fundamental theorem of calculus applies directly, with no limit `ε → 0`. The integrand is a derivative, hence measurable, and the Oseen bound dominates it by `C (t − s)^{-1/2}`.
 
 ## What Lean proves
 
@@ -47,6 +53,25 @@ One step is still assumed: the Duhamel formula (B2). It enters as the named hypo
 | `Duhamel` | `leray_lower_bound_of_duhamel_unforced` | With force bound `F = 0`: `(1/(480√2)) √(ν/(T−t)) ≤ ‖u(t)‖_∞` for every `t ∈ [0, T)` |
 | `Emergent` | `Solution.lerayBlowup`, `Solution.lerayBlowupOfDuhamel` | Such a solution is a `LerayRegistration.LerayBlowup` with `U = ‖u(·)‖_∞`. Leray's field is proved, not assumed |
 | `Emergent` | `navierStokes_emergent_global_of_duhamel` | `navierStokes_emergent_global` with `hLeray` replaced by `Duhamel` (with `F = 0`) and blowup of a `Solution` whose peak speed is the clocked state norm |
+| `HeatCalculus` | `dir_comm`, `heatKernelTime_eq_laplacian` | Directional derivatives of a `C^∞` function commute; `∂_σG_σ = Σᵢ ∂ᵢ∂ᵢG_σ` |
+| `HeatCalculus` | `conv_ibp` | `A ∈ C¹`, `W ∈ C¹` with compact support ⟹ `∫ A(x−y) ∂_vW(y) dy = ∫ ∂_vA(x−y) W(y) dy` |
+| `HeatCalculus` | `hasDerivAt_integral_bilin` | Differentiation under the integral of `s ↦ ∫ B(k(s,y), w(s,y)) dy` when `w(s)` vanishes off one compact set |
+| `HeatCalculus` | `heatConv_eq_scaled`, `tendsto_heatConv_atTop` | `∫ G_τ(x−y) g(y) dy = ∫ G_1(w) g(x − √τ w) dw`; `G_σ ∗ g → 0` as `σ → ∞` for integrable `g` |
+| `KernelIdentities` | `conv_fderiv_eq_div` | `∫ ∇φ(x−y)·V(y) dy = ∫ φ(x−y) ∇·V(y) dy` for `V ∈ C¹` with compact support |
+| `KernelIdentities` | `conv_transport` | Divergence-free `v` ⟹ `∫ G_τ(x−y) (v·∇)v(y) dy` is the transport part of `oseenOp τ v` |
+| `KernelIdentities` | `conv_laplacian_eq_zero`, `conv_advection` | Divergence-free `v` ⟹ `∫ ∇φ(x−y)·Δv(y) dy = 0` and `∫ ∇φ(x−y)·(v·∇)v(y) dy = ∫ D²φ(x−y)[v, v] dy` |
+| `SolutionCalculus` | `hasDerivAt_ut`, `ut_eq_zero`, `gradient_p_eq` | `∂ₛu` exists and is continuous on `(0, T) × ℝ³`, vanishes off `K`; `∇p = f − ∂ₛu − (u·∇)u + νΔu` |
+| `Pressure` | `hasCompactSupport_gradient_p` | `f = 0` ⟹ `∇p(s)` has compact support for `s ∈ (0, T)` |
+| `Pressure` | `heatConv_gradient_p` | `f = 0`, `s ∈ (0, T)`, `τ > 0` ⟹ `∫ G_τ(x−y) ∇p(s, y) dy = ∫_τ^∞ ∫ pressureIntegrand σ (x−y) (u(s, y)) dy dσ` |
+| `DuhamelProof` | `Solution.hasDerivAt_heatConv_u` | `f = 0` ⟹ `d/ds ∫ G_{ν(t−s)}(x−y) u(s, y) dy = −oseenOp (ν(t−s)) (u(s)) x` for `t₀ < s < t` |
+| `DuhamelProof` | `Solution.duhamel_formula_unforced` | `f = 0`, `0 ≤ t₀ < t < T` ⟹ `u(t, x) = ∫ G_{ν(t−t₀)}(x−y) u(t₀, y) dy − ∫_{t₀}^t oseenOp (ν(t−s)) (u(s)) x ds` |
+| `DuhamelProof` | `Solution.duhamelOfUnforced` | `f = 0` ⟹ `Duhamel S` with `Φ = 0`, `F = 0` |
+| `DuhamelProof` | `leray_lower_bound_unconditional` | `f = 0` and blowup ⟹ `(1/(480√2)) √(ν/(T−t)) ≤ ‖u(t)‖_∞` for every `t ∈ [0, T)` |
+| `OseenContinuity` | `FieldFamily.continuousAt_oseenOp` | For a field family continuous on `I × ℝ³`, zero off a compact set and bounded, `s ↦ oseenOp (τ(s)) (v(s)) x` is continuous where `τ` is continuous and positive |
+| `DuhamelForced` | `Solution.forceTerm_eq_zero_of_unforced` | `f = 0`, `s ∈ (0, T)`, `τ > 0` ⟹ `forceTerm τ s x = 0` |
+| `DuhamelForced` | `Solution.duhamel_formula_forced`, `Solution.duhamel` | `ForceBound` ⟹ the Duhamel formula with `Φ = forceTerm`, as `Duhamel S` |
+| `DuhamelForced` | `leray_lower_bound_forced` | `ForceBound` and blowup ⟹ `√(c₀ν/(T−t)) ≤ ‖u(t)‖_∞` on some `[t₁, T)` |
+| `Emergent` | `Solution.lerayBlowupUnforced`, `navierStokes_emergent_global_unconditional` | An unforced `Solution` that blows up at `T` is a `LerayBlowup`; `navierStokes_emergent_global` for it with no analytic hypothesis |
 
 ## The solution class
 
@@ -60,32 +85,29 @@ This follows the class of OpenAI's September 2026 construction, with three chang
 
 ## What is assumed
 
-`Duhamel S` is the hypothesis for step (B2). It has two parts:
+For unforced solutions: nothing beyond the solution class, `f = 0`, and blowup (`UnboundedNear S.speed T`).
 
-- `force_bound`: a force term `Φ` (the role of `e^{τΔ} P f(s)`) with `‖Φ τ s‖_∞ ≤ F`.
-- `duhamel`: for `0 ≤ t₀ < t < T`, `u(t, x) = (G_{ν(t−t₀)} ∗ u(t₀))(x) − ∫_{t₀}^t oseenOp (ν(t−s)) u(s) x ds + ∫_{t₀}^t Φ(ν(t−s), s)(x) ds`.
+For forced solutions, one hypothesis: `Solution.ForceBound S`, that `‖forceTerm τ s x‖ ≤ F` for `τ > 0` and `s ∈ [0, T)`. The force term is
 
-`oseenOp` is a fixed, explicit operator. `Φ` is data, so `Duhamel` asserts that once the free heat flow and the Oseen term are subtracted, the remainder is a time integral of terms bounded by `F`. The earlier and weaker `MildOseen` also leaves the operator `O` and the constant `C` free, and assumes the Oseen bound. `Duhamel.toMildOseen` discharges that bound.
+    forceTerm τ s x = ∫ G_τ(x − y) (f − ∇p)(s, y) dy + ∫_τ^∞ ∫ pressureIntegrand σ (x − y) (u(s, y)) dy dσ.
+
+Both terms are defined with no decay hypothesis on `p`. Outside `K` the equation gives `∇p = f`, so `f − ∇p = ∂ₛu + (u·∇)u − νΔu` has compact support. In the standard theory, `∇p` splits into the pressure `∇p_u` of `u` and the gradient part `Q f` of the force. Then the first term is `e^{τΔ}(P f − ∇p_u)` and the second is `e^{τΔ}∇p_u`, so `forceTerm τ s = e^{τΔ} P f(s)`, the heat-propagated projected force. That identification is a reading; Lean proves only that the force term vanishes when `f = 0` (`forceTerm_eq_zero_of_unforced`). `ForceBound` is not automatic, because `f − ∇p` contains `∂ₛu` and `Δu`, which can grow as `t → T`. In the standard theory it holds when `‖P f(s)‖_∞` is bounded uniformly in time, for example for a force that is smooth and compactly supported uniformly in time.
+
+The weaker layers `Duhamel` and `MildOseen` remain as hypothesis structures. Every unforced `Solution` now satisfies `Duhamel`, and so does every forced one under `ForceBound`.
 
 Three limits apply:
 
-- The Navier–Stokes equations in `Solution` are not used directly. They enter only through `Duhamel`, which (B2) would derive from them.
-- `oseenOp` is defined by its kernel formula. The theorems `transportIntegrand_eq` and `pressureIntegrand_eq` show that the integrands are the stated heat-kernel derivatives. That the operator equals `e^{τΔ} P ∇·(v⊗v)` is part of (B2): the derivatives move from `v⊗v` onto the kernel, and the `σ`-integral represents `Δ⁻¹`.
-- For a general bounded force, `P f` need not be bounded in `L∞`, so `force_bound` can fail. It holds for the compactly supported forces of OpenAI's class. With `f = 0`, `Φ = 0` and `F = 0` would be admissible once (B2) is proved. Until then the unforced theorems take `D.F = 0` as a hypothesis.
+- The class requires one compact set to contain the support of every slice `u(t)`, `0 ≤ t < T`. That is the class of OpenAI's construction. It is what makes `∇p(s)` compactly supported when `f = 0`, and it lets the pressure step avoid any decay hypothesis on `p`.
+- `oseenOp` is defined by its kernel formula. The pressure step proves that, for a solution slice, `G_τ ∗ ∇p` equals its pressure part. The identity `oseenOp = e^{τΔ} P ∇·(v ⊗ v)` for an arbitrary field `v` is not stated.
+- The forced theorems need `ForceBound`. The emergent-time theorem is stated for unforced solutions. A forced version would also need `LerayRegistration.demand_diverges` to accept a bound that holds only near `T`.
 
 ## What remains
 
-(B2): show that every `Solution` satisfies `Duhamel`. The steps are:
-
-1. Prove `∂_σ G_σ = ΔG_σ`, and differentiate `s ↦ ∫ G_{ν(t−s)}(x−y) u(s, y) dy` under the integral. Compact support gives the domination.
-2. Substitute the equation for `∂ₛu` and integrate by parts in `y` to move `∇·(u⊗u)`, `Δu` and `∇p` onto the kernel. Mathlib has `integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable`.
-3. Remove the pressure. Taking the divergence of the equation gives `Δp = ∇·f − ∂ᵢ∂ⱼ(uᵢuⱼ)`. Then `G_τ ∗ ∇p = −∫_τ^∞ ∇G_σ ∗ Δp dσ`, which needs `G_σ ∗ p → 0` as `σ → ∞` (true for decaying `p`, for example the compactly supported pressure of OpenAI's class). This produces the `σ`-integral in `oseenOp` and the force term `Φ`.
-4. Integrate in `s` from `t₀` to `t`, and take the limit `s → t` using `G_τ ∗ g → g` as `τ → 0` for continuous compactly supported `g`.
-
-With (B2) done, `leray_lower_bound_of_duhamel_unforced` and `navierStokes_emergent_global_of_duhamel` hold for every unforced `Solution` with no hypothesis beyond blowup. Steps 1, 2 and 4 are standard. Step 3 needs the most new machinery.
+- Prove `ForceBound` for a concrete class of forces, for example smooth forces with compact support uniform in time, through `forceTerm = e^{τΔ} P f`. That needs the decaying pressure `p_u = Δ⁻¹ ∂ᵢ∂ⱼ(uᵢuⱼ)` and uniqueness of the pressure up to a function of time.
+- A forced emergent-time theorem, after `LerayRegistration.demand_diverges` is generalised to bounds that hold near `T`.
 
 ## Sources
 
-The heat kernel definition and its derivative formula are ported from OpenAI's Navier–Stokes formalisation, `NavierStokes/R3/HeatKernel.lean` (Apache License 2.0); the file header of `Leray/HeatKernel.lean` credits it. The solution class follows its `NavierStokes/R3/ProblemStatement.lean`. Leray's argument follows Robinson, Sadowski and Silva, "Lower bounds on blow up solutions of the three-dimensional Navier–Stokes equations in homogeneous Sobolev spaces", *J. Math. Phys.* 53:115618 (2012).
+The heat kernel definition and its derivative formula are ported from OpenAI's Navier–Stokes formalisation, `NavierStokes/R3/HeatKernel.lean` (Apache License 2.0); the file header of `Leray/HeatKernel.lean` credits it. The solution class follows its `NavierStokes/R3/ProblemStatement.lean`. The proof of (B2) (`HeatCalculus`, `KernelIdentities`, `SolutionCalculus`, `Pressure`, `DuhamelProof`, `OseenContinuity`, `DuhamelForced`) is new and ports nothing. Leray's argument follows Robinson, Sadowski and Silva, "Lower bounds on blow up solutions of the three-dimensional Navier–Stokes equations in homogeneous Sobolev spaces", *J. Math. Phys.* 53:115618 (2012).
 
 Related: `docs/EMERGENT_NAVIER_STOKES.md`, `docs/METATIME_BLOWUP.md`.
