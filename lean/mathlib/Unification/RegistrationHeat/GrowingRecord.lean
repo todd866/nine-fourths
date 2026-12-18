@@ -196,7 +196,8 @@ theorem growth_insert_unabsorbed [DecidableEq ι] (E : Finset ι) {i : ι} (hi :
     growth link absorbed (insert i E) = growth link absorbed E := by
   funext j
   unfold growth
-  rw [filter_insert, if_neg (fun h => hi h.1)]
+  rw [filter_insert]
+  simp [hi]
 
 /-- **THEOREM** (an absorbed registration inserts one cell). Adding a new registration absorbed at
 link `j` adds one cell after old cell `j` and none elsewhere. -/
@@ -428,6 +429,7 @@ near cut to fibre `z` (`dY y z` steps), cross the slab along fibre `z` (`L + gY 
 move across the far cut to `y'`. -/
 def routeCost (dY : Y → Y → ℕ) (y y' z : Y) : ℕ := dY y z + (L + gY z) + dY z y'
 
+omit [Fintype Y] in
 /-- **THEOREM** (when the straight fibre is a shortest crossing). With `dY y y = 0`, the route
 along fibre `y` itself is a least-cost route from `y` to `y` exactly when no fibre `z` is shorter
 than `y`'s by more than the detour `dY y z + dY z y`. -/
@@ -439,6 +441,7 @@ theorem straight_least_iff (dY : Y → Y → ℕ) (y : Y) (hy : dY y y = 0) :
   refine forall_congr' fun z => ?_
   omega
 
+omit [Fintype Y] in
 /-- **THEOREM** (shortest paths go round what absorbed much). If fibre `y` absorbed more than fibre
 `z` plus the detour to `z` and back, the straight crossing along `y` is not a shortest one: the
 route through `z` is strictly shorter. COMPARISON (standard general relativity, not used): in
@@ -450,4 +453,388 @@ theorem deflected (dY : Y → Y → ℕ) {y z : Y} (hy : dY y y = 0)
 
 end Slab
 
+/-! ## §3 On the horizon -/
+
+section Horizon
+
+open HorizonPencil Jacobson Matrix
+
+variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*}
+
+/-- **The growing record on a horizon's pencils.** For each generator `k`: the cells the pencil's
+cut holds at the start of its interval, and the registrations absorbed on it over the interval,
+no more than the pencil's arrivals. -/
+structure GrowingCut (L : LostRegistrars H ι) where
+  start : (Fin d → ℝ) → ℕ
+  absorbed : (Fin d → ℝ) → ℕ
+  absorbed_le : ∀ k, absorbed k ≤ L.arrivals k
+
+namespace GrowingCut
+
+variable {L : LostRegistrars H ι} (G : GrowingCut L)
+
+/-- **The growth rule** (the model's rule, a definition): at the end of the interval the cut holds
+its cells at the start plus one new cell per absorbed registration. Unabsorbed arrivals add
+nothing. -/
+def stop (k : Fin d → ℝ) : ℕ := G.start k + G.absorbed k
+
+/-- The cells the cut gains over the pencil's interval. -/
+def gain (k : Fin d → ℝ) : ℕ := G.stop k - G.start k
+
+/-- **THEOREM** (the cut gains what it absorbs, exactly). By the growth rule. -/
+theorem gain_eq (k : Fin d → ℝ) : G.gain k = G.absorbed k := by simp [gain, stop]
+
+/-- The arrivals that cross the pencil unabsorbed. -/
+noncomputable def unabsorbed (k : Fin d → ℝ) : ℕ := L.arrivals k - G.absorbed k
+
+/-- **THEOREM**. Cells gained plus unabsorbed arrivals are the arrivals. -/
+theorem gain_add_unabsorbed (k : Fin d → ℝ) : G.gain k + G.unabsorbed k = L.arrivals k := by
+  rw [gain_eq, unabsorbed]; have := G.absorbed_le k; omega
+
+/-- Every arrival on every null pencil is absorbed. -/
+def AllAbsorbed : Prop := ∀ k, IsNull k → G.absorbed k = L.arrivals k
+
+/-- **NAMED HYPOTHESIS** (light reaching the record is absorbed, up to a bounded number per ray).
+Along every null ray the arrivals that cross unabsorbed are bounded. A reading of premise 15
+("at that point it tends to be absorbed by matter"). -/
+def BoundedUnabsorbed : Prop :=
+  ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → (G.unabsorbed (t • k) : ℝ) ≤ B
+
+/-- **THEOREM**. If every arrival is absorbed, the unabsorbed arrivals are bounded (by zero). -/
+theorem AllAbsorbed.bounded {G : GrowingCut L} (h : G.AllAbsorbed) : G.BoundedUnabsorbed :=
+  fun k hk => ⟨0, fun t ht => by
+    rw [unabsorbed, h _ (deltaA_smul H hk ht).1, Nat.sub_self]; simp⟩
+
+/-- **CONSTRUCTION**. The growing record that absorbs every arrival, from any starting count. -/
+noncomputable def ofArrivals (L : LostRegistrars H ι) (s : (Fin d → ℝ) → ℕ) : GrowingCut L :=
+  ⟨s, L.arrivals, fun _ => le_rfl⟩
+
+theorem ofArrivals_allAbsorbed (L : LostRegistrars H ι) (s : (Fin d → ℝ) → ℕ) :
+    (ofArrivals L s).AllAbsorbed := fun _ _ => rfl
+
+end GrowingCut
+
+/-- **The count's quadratic form**: `(2π c / ħ ln 2) k·T k`. -/
+noncomputable def countForm (H : HorizonGeometry d) (k : Fin d → ℝ) : ℝ :=
+  2 * Real.pi * H.c / (H.ħ * Real.log 2) * (k ⬝ᵥ (H.T *ᵥ k))
+
+/-- **THEOREM** (the heat law as a count). With reversible emitters and the flux identification,
+the bits lost across a null pencil are `countForm H k`. -/
+theorem bits_eq_countForm (L : LostRegistrars H ι) (hR : L.Reversible) {k : Fin d → ℝ}
+    (hk : IsNull k) : L.bits k = countForm H k := by
+  have h := L.heat_law hR k hk
+  rw [H.heat_flux k hk, H.unruh_temp] at h
+  have hħ := H.ħ_pos; have hκ := H.κ_pos; have hl := Real.log_pos one_lt_two
+  have hπ := Real.pi_pos
+  unfold countForm
+  rw [div_mul_eq_mul_div, eq_div_iff (by positivity)]
+  field_simp at h
+  linarith
+
+variable {L : LostRegistrars H ι}
+
+/-- **THEOREM** (the discrete focusing law). With reversible emitters, the flux identification and
+every arrival absorbed, the cells the record's cut gains on every null pencil are within less than
+one cell of `(2π c / ħ ln 2) k·T k`. COMPARISON (standard general relativity, not used): the
+Raychaudhuri focusing `δA = c k·R k` with `R(k, k) = (2π / ħ σ ln 2) T(k, k)` at `σ = 1`. -/
+theorem count_focusing (hR : L.Reversible) (G : GrowingCut L) (hA : G.AllAbsorbed) {k : Fin d → ℝ}
+    (hk : IsNull k) : |(G.gain k : ℝ) - countForm H k| < 1 := by
+  rw [G.gain_eq, hA k hk, ← bits_eq_countForm L hR hk, abs_sub_comm]
+  exact L.arrivals_sub_lt k
+
+/-- **THEOREM** (the count is near its form along every ray). With reversible emitters, the flux
+identification and boundedly many unabsorbed arrivals along every null ray, the count gain and
+`countForm` differ by a bounded number along every null ray. -/
+theorem count_form_near (hR : L.Reversible) (G : GrowingCut L) (hU : G.BoundedUnabsorbed)
+    {k : Fin d → ℝ} (hk : IsNull k) :
+    ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(G.gain (t • k) : ℝ) - countForm H (t • k)| ≤ B := by
+  obtain ⟨B, hB⟩ := hU k hk
+  refine ⟨B + 1, fun t ht => ?_⟩
+  have htk := (deltaA_smul H hk ht).1
+  have h1 := L.arrivals_sub_lt (t • k)
+  rw [bits_eq_countForm L hR htk] at h1
+  have h2 := hB t ht
+  have h3 : (G.gain (t • k) : ℝ) = L.arrivals (t • k) - G.unabsorbed (t • k) := by
+    have := G.gain_add_unabsorbed (t • k)
+    rw [← this]; push_cast; ring
+  rw [h3]
+  have h0 : (0 : ℝ) ≤ G.unabsorbed (t • k) := Nat.cast_nonneg _
+  rw [abs_lt] at h1
+  rw [abs_le]; constructor <;> linarith [h1.1, h1.2]
+
+/-- **THEOREM** (the count fixes its form on the cone). Under the hypotheses of `count_form_near`,
+every function quadratic along null rays and within a bounded distance of the count gain along
+every null ray is `countForm` on the null cone. -/
+theorem count_form_unique (hR : L.Reversible) (G : GrowingCut L) (hU : G.BoundedUnabsorbed)
+    (f : (Fin d → ℝ) → ℝ) (hf : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → f (t • k) = t ^ 2 * f k)
+    (hb : ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |f (t • k) - G.gain (t • k)| ≤ B) :
+    ∀ k, IsNull k → f k = countForm H k := by
+  have hq : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → (f (t • k) - L.bits (t • k)) =
+      t ^ 2 * (f k - L.bits k) := fun k hk t ht => by
+    rw [hf k hk t ht, L.bits_smul hR hk ht]; ring
+  have h0 := quadratic_bounded_vanish (fun k => f k - L.bits k) hq (fun k hk => by
+    obtain ⟨B1, hB1⟩ := hb k hk
+    obtain ⟨B2, hB2⟩ := count_form_near hR G hU hk
+    refine ⟨B1 + B2, fun t ht => ?_⟩
+    have htk := (deltaA_smul H hk ht).1
+    have e := bits_eq_countForm L hR htk
+    have h1 := hB1 t ht
+    have h2 := hB2 t ht
+    show |f (t • k) - L.bits (t • k)| ≤ B1 + B2
+    rw [e]
+    calc |f (t • k) - countForm H (t • k)|
+        = |(f (t • k) - G.gain (t • k)) + ((G.gain (t • k) : ℝ) - countForm H (t • k))| := by ring_nf
+      _ ≤ |f (t • k) - G.gain (t • k)| + |(G.gain (t • k) : ℝ) - countForm H (t • k)| :=
+          abs_add_le _ _
+      _ ≤ B1 + B2 := add_le_add h1 h2)
+  intro k hk
+  have := h0 k hk
+  rw [← bits_eq_countForm L hR hk]
+  linarith
+
+/-! ### The count as the cross-section's area -/
+
+/-- **THEOREM** (obstruction: the exact count is not the theorems' area). If a `CrossSection` gains
+exactly the record's count on every null generator, then `δA = 0` and nothing is absorbed on every
+null generator. -/
+theorem exact_count_vanish (G : GrowingCut L) (C : CrossSection H)
+    (hC : ∀ k, IsNull k → C.gained k = G.gain k) :
+    ∀ k, IsNull k → H.deltaA k = 0 ∧ G.absorbed k = 0 := by
+  have h := cellsExact_vanish C (cells := G.absorbed) fun k hk => by rw [hC k hk, G.gain_eq]
+  intro k hk
+  refine ⟨(h k hk).1, ?_⟩
+  have h2 := (h k hk).2
+  rw [hC k hk, G.gain_eq] at h2
+  exact_mod_cast h2
+
+/-- **THEOREM** (one registrar per cell: `σ = 1`). A lattice cross-section with cells of unit side
+has `σ = 1`, and its gain is the change in its count of sites. -/
+theorem unit_lattice_sigma (sites : (Fin d → ℝ) → ℝ → ℕ) (start stop : (Fin d → ℝ) → ℝ)
+    (hA : ∀ k, IsNull k →
+      (1 : ℝ) ^ 2 * (sites k (stop k) : ℝ) - 1 ^ 2 * (sites k (start k) : ℝ) = H.deltaA k)
+    (k : Fin d → ℝ) :
+    (CrossSection.lattice (H := H) one_pos sites start stop hA).σ = 1 ∧
+      (CrossSection.lattice (H := H) one_pos sites start stop hA).gained k =
+        (sites k (stop k) : ℝ) - sites k (start k) :=
+  ⟨by simp [CrossSection.lattice], CrossSection.lattice_gained _ _ _ _ _ _⟩
+
+/-- **THEOREM** (the record's cut as a unit lattice exists only where nothing focuses). A unit
+lattice cross-section whose sites at the ends of each null pencil are the growing record's counts
+forces `δA = 0` and no absorption on the cone. -/
+theorem count_lattice_vanish (G : GrowingCut L) (sites : (Fin d → ℝ) → ℝ → ℕ)
+    (start stop : (Fin d → ℝ) → ℝ)
+    (hA : ∀ k, IsNull k →
+      (1 : ℝ) ^ 2 * (sites k (stop k) : ℝ) - 1 ^ 2 * (sites k (start k) : ℝ) = H.deltaA k)
+    (hs : ∀ k, IsNull k → sites k (start k) = G.start k ∧ sites k (stop k) = G.stop k) :
+    ∀ k, IsNull k → H.deltaA k = 0 ∧ G.absorbed k = 0 :=
+  exact_count_vanish G (CrossSection.lattice (H := H) one_pos sites start stop hA) fun k hk => by
+    rw [CrossSection.lattice_gained, (hs k hk).1, (hs k hk).2, GrowingCut.gain, GrowingCut.stop,
+      Nat.add_sub_cancel_left]
+    push_cast; ring
+
+/-- **NAMED HYPOTHESIS** (the horizon's area is the record's count). On every null generator the
+cross-section's registrars gained, `σ δA`, and the cells the growing record's cut gains differ by
+a bounded number along every null ray. -/
+def AreaIsCount (G : GrowingCut L) (C : CrossSection H) : Prop :=
+  ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |C.gained (t • k) - G.gain (t • k)| ≤ B
+
+/-- **THEOREM**. `CellsAreRegistrars` with the absorbed count gives `AreaIsCount` (bound one). -/
+theorem area_is_count_of_cells (G : GrowingCut L) (C : CrossSection H)
+    (h : CellsAreRegistrars C G.absorbed) : AreaIsCount G C := fun k hk => ⟨1, fun t ht => by
+  rw [G.gain_eq]; exact (h _ (deltaA_smul H hk ht).1).le⟩
+
+/-- **THEOREM** (the area is the count exactly when the balance holds). With reversible emitters,
+the flux identification and boundedly many unabsorbed arrivals along every null ray:
+`AreaIsCount G C` ⇔ the balance. -/
+theorem area_is_count_iff_balance (hR : L.Reversible) (G : GrowingCut L)
+    (hU : G.BoundedUnabsorbed) (C : CrossSection H) :
+    AreaIsCount G C ↔ RegistrationBalance L C := by
+  constructor
+  · intro h k hk
+    rw [count_form_unique hR G hU C.gained (fun k hk t ht => C.gained_smul hk ht) h k hk,
+      bits_eq_countForm L hR hk]
+  · intro hB k hk
+    obtain ⟨B, hB'⟩ := count_form_near hR G hU hk
+    refine ⟨B, fun t ht => ?_⟩
+    have htk := (deltaA_smul H hk ht).1
+    rw [← hB _ htk, bits_eq_countForm L hR htk, abs_sub_comm]
+    exact hB' t ht
+
+/-- **THEOREM** (equal in strength to `CellsAreRegistrars`). Under the hypotheses of
+`area_is_count_iff_balance`, `AreaIsCount G C` ⇔ `CellsAreRegistrars C L.arrivals`. -/
+theorem cells_iff_area_is_count (hR : L.Reversible) (G : GrowingCut L) (hU : G.BoundedUnabsorbed)
+    (C : CrossSection H) : CellsAreRegistrars C L.arrivals ↔ AreaIsCount G C :=
+  (cells_iff_balance L hR C).trans (area_is_count_iff_balance hR G hU C).symm
+
+/-- **THEOREM** (the pointwise field equation). For `d ≥ 3`, under the hypotheses of
+`area_is_count_iff_balance`: `AreaIsCount G C` ⇔ `(2π/ħσ ln 2) T = R + f η` for some `f`. -/
+theorem area_is_count_iff_pointwise (hd : 3 ≤ d) (hR : L.Reversible) (G : GrowingCut L)
+    (hU : G.BoundedUnabsorbed) (C : CrossSection H) :
+    AreaIsCount G C ↔
+      ∃ f : ℝ, couplingConstant H.ħ (C.σ * Real.log 2) • H.T = H.R + f • minkowskiMatrix d :=
+  (area_is_count_iff_balance hR G hU C).trans (balance_iff_einstein_pointwise hd L C hR)
+
+/-- `C` with every registrar counted `r` times: density `r σ`, same area. -/
+noncomputable def scaleCross (C : CrossSection H) {r : ℝ} (hr : 0 < r) : CrossSection H where
+  σ := r * C.σ
+  σ_pos := mul_pos hr C.σ_pos
+  start := C.start
+  stop := C.stop
+  area := C.area
+  held k s := r * C.held k s
+  density k s := by rw [C.density]; ring
+  area_change := C.area_change
+
+theorem scaleCross_gained (C : CrossSection H) {r : ℝ} (hr : 0 < r) (k : Fin d → ℝ) :
+    (scaleCross C hr).gained k = r * C.gained k := by
+  simp only [CrossSection.gained, scaleCross]; ring
+
+/-- **THEOREM** (counterexample: the growth rule alone does not give the balance). For every
+`d ≥ 3` there are a horizon geometry, reversible emitters with positive bits on every null
+generator, a cross-section and a growing record that absorbs every arrival, for which the balance
+fails and the area is not the count. The growth rule is a statement about the record only; it
+carries no geometric content. -/
+theorem growth_rule_not_balance (hd : 3 ≤ d) :
+    ∃ (H : HorizonGeometry d) (L : LostRegistrars H Unit) (C : CrossSection H) (G : GrowingCut L),
+      L.Reversible ∧ G.AllAbsorbed ∧ (∀ k, IsNull k → 0 < L.bits k) ∧
+        ¬ RegistrationBalance L C ∧ ¬ AreaIsCount G C := by
+  obtain ⟨F, L, C, σ, -, -, hR, hc, -, hpos⟩ := arrival_inhabited hd
+  have hB := (cells_iff_balance (L ()) (hR ()) (C ())).1 (hc ())
+  let G := GrowingCut.ofArrivals (L ()) fun _ => 0
+  have hA : G.AllAbsorbed := GrowingCut.ofArrivals_allAbsorbed _ _
+  have hnot : ¬ RegistrationBalance (L ()) (scaleCross (C ()) two_pos) := by
+    intro h
+    have hk := isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)
+    have h1 := h _ hk
+    rw [scaleCross_gained, ← hB _ hk] at h1
+    have := hpos () _ hk
+    linarith
+  refine ⟨F.horizon (), L (), scaleCross (C ()) two_pos, G, hR (), hA, hpos (), hnot, fun h => hnot
+    ((area_is_count_iff_balance (hR ()) G hA.bounded _).1 h)⟩
+
+/-! ### Premise 13 and the rule -/
+
+/-- **THEOREM** (fewer new cells than absorbed registrations is paid for). A record that writes
+`J` absorbed fair ticks into `N` new cells exports no heat exactly when `J ≤ N`: least forced heat
+(form H, D⁹) excludes fewer than one new cell per absorbed registration. It does not exclude more:
+spare cells also cost nothing (`tick_mergeFree`). -/
+theorem growth_heat_zero_iff {M₀ : Type} [Fintype M₀] [DecidableEq M₀] (N : ℕ)
+    (μ₀ : Landauer.ProbDist M₀) (bath : Landauer.ThermalBath) (J : ℕ) :
+    (tickRecord N μ₀ bath).heat 0 J = 0 ↔ J ≤ N := by
+  rw [tick_heat]
+  have hk := bath.kT_pos
+  have hl := Real.log_pos one_lt_two
+  constructor
+  · intro h
+    rcases mul_eq_zero.1 h with h | h
+    · exact absurd h hk.ne'
+    · rcases mul_eq_zero.1 h with h | h
+      · have : J - min J N = 0 := by exact_mod_cast h
+        omega
+      · exact absurd h hl.ne'
+  · intro h
+    rw [min_eq_left h, Nat.sub_self]; simp
+
+/-! ### Einstein's equation from the growing record -/
+
+/-- **THEOREM** (Einstein's equation from the growing record). `d ≥ 3`; `SpacetimeHorizonField`;
+at every point reversible `LostRegistrars` (named `flux_is_lost_heat`) and a `CrossSection` at one
+`σ`; at every point a growing record with boundedly many unabsorbed arrivals along every null ray
+(named), and `AreaIsCount` (named). Then Einstein's equation with coupling `2π/(ħ σ ln 2)`. The
+proof goes through `einstein_of_arrival_cells`. -/
+theorem einstein_of_growing_record {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (G : ∀ x, GrowingCut (L x)) (hU : ∀ x, (G x).BoundedUnabsorbed)
+    (hAC : ∀ x, AreaIsCount (G x) (C x)) :
+    ∃ Λ : ℝ, ∀ x : M,
+      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
+  einstein_of_arrival_cells hd F L C hσ hCσ hR fun x =>
+    (cells_iff_area_is_count (hR x) (G x) (hU x) (C x)).2 (hAC x)
+
+/-- **THEOREM** (Einstein's equation exactly when the area is the count). Same hypotheses without
+`AreaIsCount`: Einstein's equation at `σ` holds exactly when `AreaIsCount` holds at every point. -/
+theorem einstein_iff_area_is_count {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (G : ∀ x, GrowingCut (L x)) (hU : ∀ x, (G x).BoundedUnabsorbed) :
+    (∃ Λ : ℝ, ∀ x : M,
+      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
+      ∀ x, AreaIsCount (G x) (C x) :=
+  (balance_iff_einstein hd F L C hσ hCσ hR).symm.trans
+    (forall_congr' fun x => (area_is_count_iff_balance (hR x) (G x) (hU x) (C x)).symm)
+
+/-- **THEOREM** (the hypotheses hold together). In the one-point witness of D⁗ the growing record
+that absorbs every arrival satisfies every hypothesis of `einstein_of_growing_record`, with
+positive bits on every null generator. -/
+theorem growing_inhabited (hd : 3 ≤ d) :
+    ∃ (F : SpacetimeHorizonField Unit d) (L : ∀ x, LostRegistrars (F.horizon x) Unit)
+      (C : ∀ x, CrossSection (F.horizon x)) (σ : ℝ) (G : ∀ x, GrowingCut (L x)),
+      0 < σ ∧ (∀ x, (C x).σ = σ) ∧ (∀ x, (L x).Reversible) ∧ (∀ x, (G x).AllAbsorbed) ∧
+        (∀ x, AreaIsCount (G x) (C x)) ∧ (∀ x k, IsNull k → 0 < (L x).bits k) := by
+  obtain ⟨F, L, C, σ, hσ, hCσ, hR, hc, -, hpos⟩ := arrival_inhabited hd
+  refine ⟨F, L, C, σ, fun x => GrowingCut.ofArrivals (L x) fun _ => 0, hσ, hCσ, hR,
+    fun x => GrowingCut.ofArrivals_allAbsorbed _ _, fun x => ?_, hpos⟩
+  exact area_is_count_of_cells _ _ (hc x)
+
+end Horizon
+
 end Unification.RegistrationCore.GrowingRecord
+
+#print axioms Unification.RegistrationCore.GrowingRecord.pos_zero
+#print axioms Unification.RegistrationCore.GrowingRecord.pos_succ
+#print axioms Unification.RegistrationCore.GrowingRecord.pos_flat
+#print axioms Unification.RegistrationCore.GrowingRecord.pos_strictMono
+#print axioms Unification.RegistrationCore.GrowingRecord.pos_sub
+#print axioms Unification.RegistrationCore.GrowingRecord.card_newCells
+#print axioms Unification.RegistrationCore.GrowingRecord.UnitSpeed.dist_le
+#print axioms Unification.RegistrationCore.GrowingRecord.straight_unitSpeed
+#print axioms Unification.RegistrationCore.GrowingRecord.straight_zero
+#print axioms Unification.RegistrationCore.GrowingRecord.straight_arrives
+#print axioms Unification.RegistrationCore.GrowingRecord.steps_isLeast
+#print axioms Unification.RegistrationCore.GrowingRecord.chain_steps
+#print axioms Unification.RegistrationCore.GrowingRecord.delay_eq_inserted
+#print axioms Unification.RegistrationCore.GrowingRecord.growth_insert_unabsorbed
+#print axioms Unification.RegistrationCore.GrowingRecord.growth_insert_absorbed
+#print axioms Unification.RegistrationCore.GrowingRecord.sum_growth
+#print axioms Unification.RegistrationCore.GrowingRecord.clock_period
+#print axioms Unification.RegistrationCore.GrowingRecord.clock_slower_iff
+#print axioms Unification.RegistrationCore.GrowingRecord.clock_ticks_le
+#print axioms Unification.RegistrationCore.GrowingRecord.chain_cut_card
+#print axioms Unification.RegistrationCore.GrowingRecord.card_layerCells
+#print axioms Unification.RegistrationCore.GrowingRecord.slab_steps
+#print axioms Unification.RegistrationCore.GrowingRecord.slab_reached_iff
+#print axioms Unification.RegistrationCore.GrowingRecord.slab_reached_card
+#print axioms Unification.RegistrationCore.GrowingRecord.normal_cut_card
+#print axioms Unification.RegistrationCore.GrowingRecord.parallel_cut_gain
+#print axioms Unification.RegistrationCore.GrowingRecord.fibre_steps
+#print axioms Unification.RegistrationCore.GrowingRecord.fibre_reached_card
+#print axioms Unification.RegistrationCore.GrowingRecord.shortfall_eq
+#print axioms Unification.RegistrationCore.GrowingRecord.sum_shortfall
+#print axioms Unification.RegistrationCore.GrowingRecord.sum_shortfall_total
+#print axioms Unification.RegistrationCore.GrowingRecord.shortfall_le_absorbed
+#print axioms Unification.RegistrationCore.GrowingRecord.straight_least_iff
+#print axioms Unification.RegistrationCore.GrowingRecord.deflected
+#print axioms Unification.RegistrationCore.GrowingRecord.GrowingCut.gain_eq
+#print axioms Unification.RegistrationCore.GrowingRecord.GrowingCut.gain_add_unabsorbed
+#print axioms Unification.RegistrationCore.GrowingRecord.GrowingCut.AllAbsorbed.bounded
+#print axioms Unification.RegistrationCore.GrowingRecord.GrowingCut.ofArrivals_allAbsorbed
+#print axioms Unification.RegistrationCore.GrowingRecord.bits_eq_countForm
+#print axioms Unification.RegistrationCore.GrowingRecord.count_focusing
+#print axioms Unification.RegistrationCore.GrowingRecord.count_form_near
+#print axioms Unification.RegistrationCore.GrowingRecord.count_form_unique
+#print axioms Unification.RegistrationCore.GrowingRecord.exact_count_vanish
+#print axioms Unification.RegistrationCore.GrowingRecord.unit_lattice_sigma
+#print axioms Unification.RegistrationCore.GrowingRecord.count_lattice_vanish
+#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_of_cells
+#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_iff_balance
+#print axioms Unification.RegistrationCore.GrowingRecord.cells_iff_area_is_count
+#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_iff_pointwise
+#print axioms Unification.RegistrationCore.GrowingRecord.scaleCross_gained
+#print axioms Unification.RegistrationCore.GrowingRecord.growth_rule_not_balance
+#print axioms Unification.RegistrationCore.GrowingRecord.growth_heat_zero_iff
+#print axioms Unification.RegistrationCore.GrowingRecord.einstein_of_growing_record
+#print axioms Unification.RegistrationCore.GrowingRecord.einstein_iff_area_is_count
+#print axioms Unification.RegistrationCore.GrowingRecord.growing_inhabited
