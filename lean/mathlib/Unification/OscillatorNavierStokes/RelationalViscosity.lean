@@ -4,8 +4,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # The viscous rate from relational registration
 
-`Viscosity` takes the coupling density `γₖ = ν |k|²` as a choice. Here it is derived from one
-premise: **a registration channel registers only relative motion, locally and isotropically.**
+The coupling density `γₖ = ν |k|²` of `Viscosity` is derived here, as the scaling limit of a
+registration rate, from one premise: **a registration channel registers only relative motion,
+locally and isotropically.**
 
 A channel reads a finite linear stencil `Σ_r w(r) u(x + r)` of the velocity field. On the plane
 wave `e^{iκ·x}` it acts as multiplication by its symbol `m(κ) = Σ_r w(r) e^{iκ·r}`

@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,360 files**, **38,652 theorems and lemmas**, **812,748 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,360 files**, **38,652 theorems and lemmas**, **812,749 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,121 files, 34,132 theorems/lemmas, 710,319 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,121 files, 34,132 theorems/lemmas, 710,320 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -902,7 +902,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OscillatorNavierStokes/GalerkinWhole.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/GalerkinWhole.lean) (11 theorems) — The Galerkin shadow of a conservative oscillator whole — The resolved sector is a Galerkin truncation `T` of the Fourier velocity field: a shadow coordinate is a pair `(k, a)` of a retained wavevector...
 - [`OscillatorNavierStokes/MarkovLimit.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/MarkovLimit.lean) (9 theorems) — The Markov limit of the memory term (Wigner–Weisskopf, van Hove) — The exact shadow law (`Elimination.generalized_langevin`) carries a memory term `∫₀ᵗ K(t-s) u(s) ds`.
 - [`OscillatorNavierStokes/PrimeArrow.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/PrimeArrow.lean) (8 theorems) — The viscous arrow is the prime-bath arrow — Give every resolved Fourier mode a bath of prime-rooted oscillators: one oscillator for each prime `p` of a finite set `s`, at frequency `log p` (`primeWhole`).
-- [`OscillatorNavierStokes/RelationalViscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/RelationalViscosity.lean) (76 theorems) — The viscous rate from relational registration — `Viscosity` takes the coupling density `γₖ = ν |k|²` as a choice.
+- [`OscillatorNavierStokes/RelationalViscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/RelationalViscosity.lean) (76 theorems) — The viscous rate from relational registration — The coupling density `γₖ = ν |k|²` of `Viscosity` is derived here, as the scaling limit of a registration rate, from one premise: **a registration channel...
 - [`OscillatorNavierStokes/Viscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Viscosity.lean) (9 theorems) — Viscosity as the Markov limit of a conservative bath — The resolved Fourier modes of the Galerkin whole obey an exact generalized Langevin equation (`GalerkinWhole.galerkin_generalized_langevin`).
 - [`OscillatorNavierStokes.lean`](../lean/mathlib/Unification/OscillatorNavierStokes.lean) — Navier–Stokes as the resolved shadow of a conservative oscillator whole — Galerkin Navier–Stokes on a truncation `T` is derived from a conservative whole: the resolved Fourier modes with their triad advection...
 - [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (96 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
