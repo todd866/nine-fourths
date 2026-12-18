@@ -51,8 +51,8 @@ resonance axis).
 * `gibbs_exists_iff`, `gibbs_unique`, `gibbs_eq`: a normalised Gibbs distribution on the levels
   (weights in the ratio `n^{-β}`) exists exactly when `β > 1`; it is unique and equals `n^{-β}/ζ(β)`.
 * `gibbs_divisible`, `gibbs_independent`: under it, the event "`d` divides the level" has weight
-  `d^{-β}`, and these events for coprime `d`, `e` are independent. The cold-side equilibrium is a
-  product of independent prime oscillators.
+  `d^{-β}`, and these events for coprime `d`, `e` are independent; for prime powers of distinct
+  primes this is the independence of the two prime oscillators.
 * `gibbs_dyadic`, `gibbsTail`: the dyadic tail weights of the Gibbs distribution are `(2^{-β})^k`,
   the Bost–Connes tail law that `CriticalClockSectors.KMSTail` takes as its input.
 
@@ -182,8 +182,8 @@ noncomputable def occupation (β : ℝ) (p : Nat.Primes) (k : ℕ) : ℝ :=
 theorem modePartition_eq_tsum (β : ℝ) (p : Nat.Primes) :
     modePartition β p = ∑' k, occupation β p k := rfl
 
-/-- **THEOREM.** One prime oscillator has a convergent partition function exactly when `β > 0`;
-it is then the geometric series `(1 − p^{-β})⁻¹` (`Primes.modePartition_eq`). -/
+/-- **THEOREM.** One prime oscillator has a convergent partition function exactly when `β > 0`.
+Its value there is the geometric sum `(1 − p^{-β})⁻¹`, proved as `Primes.modePartition_eq`. -/
 theorem mode_summable_iff (β : ℝ) (p : Nat.Primes) : Summable (occupation β p) ↔ 0 < β := by
   refine ⟨fun h => ?_, fun h => summable_modeBoltzmann h p⟩
   by_contra hβ
@@ -474,9 +474,10 @@ theorem gibbs_divisible {β : ℝ} {P : ℕ+ → ℝ} (hP : IsGibbs β P) (hβ :
       · exact h
     exact absurd ⟨⟨k, hk0⟩, PNat.eq (by rw [hk]; exact PNat.mul_coe d ⟨k, hk0⟩)⟩ hnr
 
-/-- **THEOREM** (the cold-side equilibrium is a product of independent prime oscillators). For
-coprime `d` and `e`, the weight of "`d` and `e` both divide the level" is the product of the
-weights of "`d` divides" and "`e` divides". -/
+/-- **THEOREM** (divisibility by coprime numbers is independent). For coprime `d` and `e`, the
+weight of "`d` and `e` both divide the level" is the product of the weights of "`d` divides" and
+"`e` divides". With `d = p^a` and `e = q^b` for distinct primes, the joint tail of the two
+exponents factorises: the oscillators of `p` and `q` are independent under the cold-side state. -/
 theorem gibbs_independent {β : ℝ} {P : ℕ+ → ℝ} (hP : IsGibbs β P) (hβ : 1 < β) (d e : ℕ+)
     (hde : Nat.Coprime d e) :
     ∑' n : ℕ+, (if (d : ℕ) ∣ n ∧ (e : ℕ) ∣ n then P n else 0) =
