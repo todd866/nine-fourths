@@ -75,9 +75,9 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-sources">The mathematics this paper uses</a>: what is borrowed from machine-checked results and what is proposed here</li>
 <li><a href="#r1-ns">Navier–Stokes: why the blow-up is not a singularity of the flow</a></li>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
-<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
+<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a fourteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the statements about light (step 13 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2421,6 +2421,43 @@ every null direction, which is the assumed step; which way of writing
 holds; the value of that number; and where the record’s bath is.
 <strong>[Open]</strong></p></li>
 </ul></li>
+<li><p><strong>Light.</strong> Light is taken to be what the record does
+not measure: a pattern of the oscillators that reaches rhythms the cut
+does not keep. <strong>[Assumed]</strong></p>
+<ul>
+<li><p>From that definition alone: the record reads nothing of such a
+pattern; while the part the record reads is not driven by the unread
+part, the record’s count and its heat are those of the read part alone,
+so light adds no tick and no heat; and the condition is exact, since a
+record is blind to the unread part if and only if that part never
+changes the history of what is read. The pattern’s phase is carried
+whole. <strong>[Proved, in review]</strong></p></li>
+<li><p>Absorption is the step at which the read part takes the pattern
+up. Before it the record’s count is the count without the light. In a
+two-bit model the count is zero before absorption and one bit after it,
+and the absorbing step costs at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>.
+An absorbing rhythm’s overlap with an arriving one is exactly one when
+their rates match and falls off inversely with the mismatch times the
+duration otherwise. <strong>[Proved, in review]</strong></p></li>
+<li><p>That light moves at the record’s signal speed is then a corollary
+and not a starting point: in the record’s kinematics a pattern keeps
+zero count exactly when it moves at that speed. <strong>[Proved, in
+review]</strong></p></li>
+<li><p>On a lattice of rhythms, the phase around a closed loop does not
+depend on the unmeasured phase origins, and the phases around the faces
+of a cube combine to nothing, which is the source-free half of Maxwell’s
+equations in lattice form. <strong>[Proved, in review]</strong></p></li>
+<li><p>An open point follows at the horizon. Under the assumed pricing
+of what crosses, light that crosses unabsorbed adds no heat, whereas
+radiation that is never absorbed gravitates in the standard account.
+Either the horizon’s count must include absorptions that happen beyond
+it, or the pricing fails for radiation; which is not shown. Also not
+shown: a dynamics of absorption from the oscillators; the half of
+Maxwell’s equations with sources; polarisation; and why the phase
+freedom is that of a circle and no larger group.
+<strong>[Open]</strong></p></li>
+</ul></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -3306,6 +3343,16 @@ cells and what crosses it at one cell per step. A cut of fixed size
 gains nothing and misses the crossings; gaining one registrar per cell
 per step is doubling. The identification of crossings with registrars
 gained is equivalent to the assumed statement.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.LightSubstrate</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.LightSubstrate.record_reads_no_light</code>,
+<code>Unification.RegistrationCore.LightSubstrate.record_blind_iff</code>,
+<code>Unification.RegistrationCore.LightSubstrate.light_adds_no_heat</code></td>
+<td style="text-align: left;">A pattern of the prime rhythms that the
+cut does not read collapses to zero with anything the record reads. A
+record is blind to the unread part exactly when that part never changes
+the read history; then it adds no tick and no heat.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
