@@ -120,7 +120,8 @@ def slackRecord (bath : ThermalBath) (he : 0 ≤ e) : HorizonRecord bath (M₀ �
 /-- **THEOREM** (two merge-free records with different `ℓ`, both at zero heat). The count record of
 `a ≥ 1` fair ticks, all written, with slack `e ≥ 0`: saturated at the start; absorbs `a ln 2`;
 merges nothing; exports zero heat; its capacity grows by `a ln 2 + e`; it is saturated at the end
-exactly when `e = 0`. Its lost ticks per nat of capacity gained, `ℓ = a ln 2/(a ln 2 + e)`, is `1`
+exactly when `e = 0`. Its lost ticks per registrar of capacity gained (`ln 2` each),
+`ℓ = a ln 2/(a ln 2 + e)`, is `1`
 at `e = 0` and below `1` for `e > 0`; the heat is the same, zero, the floor of every record
 (`heat_ge_merged`, `mergedInfo_nonneg`). -/
 theorem slackRecord_facts (bath : ThermalBath) (he : 0 ≤ e) (ha : 1 ≤ a) :
@@ -513,7 +514,8 @@ theorem separated_le_uniform {H' κ' : Type*} [Fintype H'] [DecidableEq H'] [Fin
 /-! ### The least readout cost -/
 
 /-- **THEOREM** (the floor of form R per readout). Every readout of `N ≥ 3` equally weighted
-histories costs at least `log₂ N − log₂ (N − 1)`. -/
+histories costs at least `log₂ N − log₂ (N − 1)`, with equality exactly when it writes `N − 1`
+cells. -/
 theorem readoutCost_ge [Nonempty H] (hN : 3 ≤ Fintype.card H) (f : H → κ) :
     Real.logb 2 (Fintype.card H) - Real.logb 2 ((Fintype.card H - 1 : ℕ) : ℝ) ≤ readoutCost f ∧
       (Real.logb 2 (Fintype.card H) - Real.logb 2 ((Fintype.card H - 1 : ℕ) : ℝ) = readoutCost f ↔
