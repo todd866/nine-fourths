@@ -1,3 +1,4 @@
+import Unification.Spine.Resolution
 import Unification.BitFromIt.TimeRoot
 import Unification.BitFromIt.DimensionLadder
 import Unification.MeanDimensionSampling
@@ -1837,10 +1838,12 @@ theorem turbulent_record_exceeds_horizon {Cell : Type*} {flow : Hinge.Flow Cell}
     (reg : Registration.Registrar Cell) (hTemp : reg.kT = pc.kB * BlackHole.hawkingTemp pc M)
     (hcap : BlackHole.bhBits pc M < flow.scaling.Re ^ ((9 : ℝ) / 4)) :
     BlackHole.bhEntropy pc M < (flow.record.card : ℝ) * (pc.kB * Real.log 2) ∧
-      BlackHole.massEnergy pc M / 2 < reg.recordHeat flow.record :=
-  (BlackHole.horizon_capacity_cap pc hM reg hTemp flow.record).1
-    (hcap.trans_le
-      (Hinge.record_card_ge_re_nine_fourths _ _ h1.record_resolves_kolmogorov))
+      BlackHole.massEnergy pc M / 2 < reg.recordHeat flow.record := by
+  have cap := PhysicsSpine.horizon_record_budget pc hM reg hTemp flow.record
+  have excess := hcap.trans_le
+    (Hinge.record_card_ge_re_nine_fourths _ _ h1.record_resolves_kolmogorov)
+  rw [cap.2.2.1] at excess
+  exact (cap.2.1 excess).symm
 
 /-- **Turbulent record against a rotating, charged horizon.** Extending
 `turbulent_record_exceeds_horizon` from Schwarzschild to subextremal Kerr–Newman (`a² + q² < m²`):

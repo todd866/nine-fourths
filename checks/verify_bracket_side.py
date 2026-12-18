@@ -133,4 +133,5 @@ def main():
     print("ALL CHECKS PASSED")
 
 
-main()
+if __name__ == "__main__":
+    main()
