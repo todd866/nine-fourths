@@ -395,6 +395,7 @@ import Unification.CubeHoeffding
 import Unification.CubeMcDiarmid
 import Unification.AlignmentPoints
 import Unification.FareyLocks
+import Unification.ThreeGap
 import Unification.Hurwitz
 import Unification.ReversibleSurvival
 import Unification.SelfPrediction

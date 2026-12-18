@@ -2,17 +2,17 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,083 files**, **36,036 theorems and lemmas**, **766,432 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,092 files**, **36,210 theorems and lemmas**, **769,962 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 866 files, 31,877 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 867 files, 31,942 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 47 files, 557 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 55 files, 666 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 97 files, 2,264 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 6 files, 30 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (866 files, 31,877 theorems/lemmas, 671,723 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (867 files, 31,942 theorems/lemmas, 673,183 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -872,6 +872,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ThermalTime.lean`](../lean/mathlib/Unification/ThermalTime.lean) (40 theorems) — Thermal time and the Tolman–Ehrenfest law — Connes and Rovelli (1994) propose that the statistical state of a system fixes its time flow: the thermal time of a state is the modular flow of that state.
 - [`ThermalTraceRigidity.lean`](../lean/mathlib/Unification/ThermalTraceRigidity.lean) (11 theorems) — Integer trace weights and the charge lattice — The input is the real positive-type Gram kernel of signed charge multiplicities.
 - [`ThetaRecordQuotient.lean`](../lean/mathlib/Unification/ThetaRecordQuotient.lean) (8 theorems) — Closed spans of translated theta records — The centered factor of the 27-state gas on the critical line is `5/2 + 2 cos(t log 16)`.
+- [`ThreeGap.lean`](../lean/mathlib/Unification/ThreeGap.lean) (65 theorems) — Three gaps — **THEOREM**. For a real step `α` and `N ≥ 1`, the points `k·α` on the circle, `k < N`, cut the circle into arcs of at most three lengths.
 - [`ThresholdFromLandauer.lean`](../lean/mathlib/Unification/ThresholdFromLandauer.lean) (11 theorems) — Energy budgets for shared threshold records — A legal finite run returns to its initial occupancy.
 - [`ThresholdRecord.lean`](../lean/mathlib/Unification/ThresholdRecord.lean) (10 theorems) — Threshold records — This model treats noise as variation discarded by a particular registration. A threshold is a restoring write.
 - [`TimeEquidistributed.lean`](../lean/mathlib/Unification/TimeEquidistributed.lean) (33 theorems) — Equidistribution on finite prime tori — For each cutoff `P`, the time average of every continuous observable of the prime phases converges to its integral under the product Haar law.
@@ -970,7 +971,7 @@ Vendored upstream formalizations used by the main library. (13 files, 435 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (47 files, 557 theorems/lemmas, 17,093 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,163 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -986,6 +987,14 @@ Root import files, central audit, and metadata scripts. (47 files, 557 theorems/
 - [`Games/Replicator.lean`](../lean/mathlib/Games/Replicator.lean) (41 theorems) — Replicator Dynamics, Evolutionarily Stable Strategies, Potential Games, and the Stability Bridge — This module develops evolutionary stability and potential-game dynamics and builds an explicit, shared...
 - [`Games/RockPaperScissors.lean`](../lean/mathlib/Games/RockPaperScissors.lean) (20 theorems) — Rock–Paper–Scissors Replicator Dynamics and Empirical Contact — A three-strategy Rock–Paper–Scissors (RPS) payoff matrix is not a free-standing world; it is a low-dimensional reduction forced when three...
 - [`Games.lean`](../lean/mathlib/Games.lean) — Support module.
+- [`Meteorology/Adiabat.lean`](../lean/mathlib/Meteorology/Adiabat.lean) (12 theorems) — Potential Temperature and the Hydrostatic Isentropic Lapse Rate — This module formalises Poisson's potential temperature definition: ``` θ(T, p) = T · (p₀ / p)^(R / cp) ``` and derives the dry adiabatic lapse...
+- [`Meteorology/Apparent.lean`](../lean/mathlib/Meteorology/Apparent.lean) (15 theorems) — Steadman (1994) Apparent Temperature — This module formalises the Steadman apparent temperature with solar radiation used by the Isobar weather core...
+- [`Meteorology/Geostrophic.lean`](../lean/mathlib/Meteorology/Geostrophic.lean) (14 theorems) — Geostrophic Balance and Hemispheric Circulation — This module formalises horizontal geostrophic balance on `ℝ²`...
+- [`Meteorology/Hydrostatic.lean`](../lean/mathlib/Meteorology/Hydrostatic.lean) (8 theorems) — Hydrostatic Balance and the Isothermal Scale Height — This module formalises vertical hydrostatic balance coupled with the ideal gas law: ``` ρ = p / (R · T), dp/dz = -ρ · g ``` For an isothermal atmosphere...
+- [`Meteorology/Ladder.lean`](../lean/mathlib/Meteorology/Ladder.lean) (29 theorems) — Forecast Time-Ladder Interpolation and Rain Rate — This module formalises the exact real-number (`ℝ`) properties of the Isobar forecast time-ladder blend, clamped `n`-knot piecewise-linear interpolation, and...
+- [`Meteorology/Moisture.lean`](../lean/mathlib/Meteorology/Moisture.lean) (22 theorems) — Magnus Saturation Vapour Pressure and Dew Point — This module formalises the Magnus–Tetens saturation vapour pressure curve used by the Isobar weather core...
+- [`Meteorology/Turbulence.lean`](../lean/mathlib/Meteorology/Turbulence.lean) (9 theorems) — Atmospheric Boundary-Layer Reading of the K41 Ledger Cutoff — **Status: Reading (not a new turbulence derivation).** This module does not derive Navier–Stokes turbulence or modify...
+- [`Meteorology.lean`](../lean/mathlib/Meteorology.lean) — Meteorology — Machine-checked atmospheric physics and forecast interpolation theorems over `ℝ`, backing the Isobar weather core.
 - [`NeuroImaging/Axioms.lean`](../lean/mathlib/NeuroImaging/Axioms.lean) (9 theorems) — Axiom Audit and Exact Rational Golden Vectors for NeuroImaging — This module verifies: 1.
 - [`NeuroImaging/Bio/Astrocyte.lean`](../lean/mathlib/NeuroImaging/Bio/Astrocyte.lean) (19 theorems) — Astrocytic Syncytium: Weighted Graph Laplacian, Slow Modes, and the Li–Rinzel `IP₃/Ca²⁺` Model — This module formalizes a gap-junction-coupled astrocytic syncytium as diffusion on a finite weighted graph...
 - [`NeuroImaging/Bio/Audit.lean`](../lean/mathlib/NeuroImaging/Bio/Audit.lean) (9 theorems) — NeuroImaging.Bio Golden-Vector Checks and Foundation Audit — Exact computable rational (`ℚ`) golden vectors proved by kernel reduction (`rfl` / `norm_num`) for future cross-verification against a Rust...
