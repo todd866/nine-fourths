@@ -220,6 +220,7 @@ import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.LerayRegistration
 import Unification.EmergentNavierStokes
+import Unification.RegistrationCore
 import Unification.RegistrationClock
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
@@ -260,6 +261,7 @@ import Unification.PhysicsSpine
 import Unification.WriteResetCycle
 import Unification.GaussianEngine
 import Unification.EntropyCertificate
+import Unification.Bridges.EntropyCertificateGibbs
 import Unification.EntropyCertificateFeedback
 import Unification.LyapunovExponentAccounting
 import Unification.SliceVsContainerDelta
@@ -442,6 +444,7 @@ import Unification.LatticeLinking
 import Unification.VortexAreaLaw
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
+import Unification.Bridges.ShatteringConcentration
 import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.PrimeBathArrow

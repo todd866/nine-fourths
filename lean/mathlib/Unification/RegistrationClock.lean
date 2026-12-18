@@ -1,11 +1,15 @@
 import Unification.ModularTime
 import Unification.Landauer
 import Unification.EmergentNavierStokes
+import Unification.RegistrationCore
 
 /-!
-# One registration clock, four limits
+# A field of registration clocks, four limits
 
-A **registration clock** is a field of local registering systems. At each place `x` there is a
+A **registration clock** here is a field of local registering systems: one clock per place, with
+no clock given in advance over all of them. Each place's count is a
+`RegistrationCore.TickCount` (`placeCount`); any two places share a clock (`places_share`), and at
+Tolman–Ehrenfest equilibrium they agree tick for tick (`static_places_share`). At each place `x` there is a
 local temperature `T x > 0` (inverse temperature `β x = 1 / (k_B T x)`), and the clock advances by
 **ticks**. A tick is one registration event: one bit written into a memory cell and the cell reset
 (`Landauer.BitRegistrationCycle`).
@@ -460,6 +464,58 @@ theorem uniform_iff_tolman {M : Type*} (C : RegistrationClock M) (N : M → ℝ)
     refine ⟨C.kB * T₀ / C.ħ, fun x => ?_⟩
     rw [← h x, RegistrationClock.tickRate]
     ring
+
+/-! ### The places as a family of counts
+
+Each place keeps its own count (`RegistrationCore.TickCount`). The history is labelled by Killing
+time `t`; the count at `x` is the ticks registered there over its own proper time `N x · t`. -/
+
+/-- The count kept at place `x` in a field with lapse `N`: ticks over proper time `N x · t`. -/
+noncomputable def placeCount {M : Type*} (C : RegistrationClock M) (N : M → ℝ)
+    (hN : ∀ x, 0 < N x) (x : M) : RegistrationCore.TickCount ℝ where
+  count t := C.ticks x (ThermalTime.properTime N x t)
+  mono := by
+    intro a b hab
+    simp only [RegistrationClock.ticks_eq, ThermalTime.properTime]
+    have hr : 0 ≤ C.tickRate x := by
+      unfold RegistrationClock.tickRate
+      exact div_nonneg (mul_nonneg C.kB_pos.le (C.T_pos x).le) C.ħ_pos.le
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hab (hN x).le) hr
+
+theorem placeCount_elapsed {M : Type*} (C : RegistrationClock M) (N : M → ℝ)
+    (hN : ∀ x, 0 < N x) (x : M) (p q : ℝ) :
+    (C.placeCount N hN x).elapsed p q = C.kB * (C.T x * N x) / C.ħ * (q - p) := by
+  simp only [RegistrationCore.TickCount.elapsed, placeCount, RegistrationClock.ticks_eq,
+    ThermalTime.properTime, RegistrationClock.tickRate]
+  ring
+
+/-- **THEOREM** (every pair of places shares a clock). In any static field, with or without
+equilibrium, the counts at two places share a clock, at the ratio of their redshifted
+temperatures `T y N y / (T x N x)`. -/
+theorem places_share {M : Type*} (C : RegistrationClock M) (N : M → ℝ) (hN : ∀ x, 0 < N x)
+    (x y : M) :
+    (C.placeCount N hN x).Shares (C.placeCount N hN y)
+      (C.T y * N y / (C.T x * N x)) (C.T y * N y / (C.T x * N x)) := by
+  have hx : 0 < C.T x * N x := mul_pos (C.T_pos x) (hN x)
+  have hy : 0 < C.T y * N y := mul_pos (C.T_pos y) (hN y)
+  refine ⟨div_pos hy hx, div_pos hy hx, fun p q _ => ?_⟩
+  have h : C.T y * N y / (C.T x * N x) * (C.placeCount N hN x).elapsed p q =
+      (C.placeCount N hN y).elapsed p q := by
+    rw [placeCount_elapsed, placeCount_elapsed]
+    have hħ := C.ħ_pos.ne'
+    have hT := (C.T_pos x).ne'
+    have hNx := (hN x).ne'
+    field_simp
+  exact ⟨h.le, h.ge⟩
+
+/-- **THEOREM** (Tolman–Ehrenfest is tick-for-tick agreement). At equilibrium the counts at all
+places share a clock at ratio one: the whole static field is one class of
+`RegistrationCore.sharedClock_equivalence`. -/
+theorem static_places_share {M : Type*} (S : StaticRegistrationClock M) (x y : M) :
+    (S.toRegistrationClock.placeCount S.N S.N_pos x).Shares
+      (S.toRegistrationClock.placeCount S.N S.N_pos y) 1 1 := by
+  have h := places_share S.toRegistrationClock S.N S.N_pos x y
+  rwa [S.tolman x, S.tolman y, div_self S.Tinf_pos.ne'] at h
 
 /-- **Schwarzschild.** Outside a mass with Schwarzschild radius `r_s > 0`, at Tolman equilibrium
 with temperature `T∞` far away, the saturating registration clock on `r > r_s`. -/

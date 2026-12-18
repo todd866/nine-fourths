@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,357 files**, **38,602 theorems and lemmas**, **811,741 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,360 files**, **38,634 theorems and lemmas**, **812,314 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,118 files, 34,082 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,121 files, 34,114 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,118 files, 34,082 theorems/lemmas, 709,308 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,121 files, 34,114 theorems/lemmas, 709,878 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -130,10 +130,12 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Bridges/BathShadowRecurrence.lean`](../lean/mathlib/Unification/Bridges/BathShadowRecurrence.lean) (3 theorems) — Recurrence of sampled bath readouts — Along any solution of `ẋ = -i H x` with finite Hermitian `H`, sampled continuous complex-linear readouts return arbitrarily close in squared norm to their initial value.
 - [`Bridges/ClockGapDilation.lean`](../lean/mathlib/Unification/Bridges/ClockGapDilation.lean) (1 theorem) — Exact clock gaps characterize the continuous dilation law — The clock record assigns an energy gap to each ratio of positive integer labels.
 - [`Bridges/CubicClockOde.lean`](../lean/mathlib/Unification/Bridges/CubicClockOde.lean) (4 theorems) — Four-mode response to cubic forcing — The four coefficients in `CubicClockSelection.response` are the gains from `ClockHarmonicSelection` weighted by the amplitudes of the cubic input.
+- [`Bridges/EntropyCertificateGibbs.lean`](../lean/mathlib/Unification/Bridges/EntropyCertificateGibbs.lean) (3 theorems) — An integer certificate for a Gibbs entropy difference — For a finite count table of positive total mass, joint Gibbs entropy minus row Gibbs entropy equals `k * Real.log 2` times conditional entropy in bits.
 - [`Bridges/EulerSensorMoments.lean`](../lean/mathlib/Unification/Bridges/EulerSensorMoments.lean) (6 theorems) — Exact sampled moments of the two-mode vorticity sensor — At the `N` sample times `t_j = 2πj/N` (`0 ≤ j < N`) with `N ≥ 13`, the unit-speed sensor has mean square 1 and fourth moment 9/4.
 - [`Bridges/EvaporationLifetime.lean`](../lean/mathlib/Unification/Bridges/EvaporationLifetime.lean) (1 theorem) — Evaporation lifetime — 4D Schwarzschild formulas and fourth-power radiation (fixed physical constants, fixed κ>0) fix T>0 (∝ M₀³, S₀^(3/2)) for a continuous trajectory from M₀>0, positive until T, to 0 at T.
 - [`Bridges/GaussianThetaTrace.lean`](../lean/mathlib/Unification/Bridges/GaussianThetaTrace.lean) (2 theorems) — The Gaussian theta trace in length and squared-length coordinates — The lattice trace at length `x` equals the squared-gap theta kernel at `x ^ 2`.
 - [`Bridges/PrimeTicksAdelic.lean`](../lean/mathlib/Unification/Bridges/PrimeTicksAdelic.lean) (2 theorems) — Local and global divisor weights — For positive integers, each prime contributes the negative logarithm of its local norm.
+- [`Bridges/ShatteringConcentration.lean`](../lean/mathlib/Unification/Bridges/ShatteringConcentration.lean) (3 theorems) — Product probability of separated clusters — For two sets separated by more than `gap` in the binary cube (`n > 0`), the smaller mass under any product probability measure is at most `exp (-(gap + 1)² / (2n))`.
 - [`Bridges/ThetaHistoryKernel.lean`](../lean/mathlib/Unification/Bridges/ThetaHistoryKernel.lean) (5 theorems) — Centered filtering of finite histories — For a complex-linear isometric automorphism of a finite-dimensional complex inner-product space and a real weight `|c| > 2`, centered filtering preserves the stabilized...
 - [`Bridges/TriadFourierTransfer.lean`](../lean/mathlib/Unification/Bridges/TriadFourierTransfer.lean) (4 theorems) — Fourier transfer for the energy-conserving split form — The split nonlinearity on the real cyclic grid has a Fourier coefficient supported on pairwise sums of input modes.
 - [`Bridges/WeilLadderLoss.lean`](../lean/mathlib/Unification/Bridges/WeilLadderLoss.lean) (3 theorems) — Oscillator loss under visible ladder gains — A visible gain `r = 4*b + 1` sends mode `j` to `r*j + b`. At frequency `r*ξ`, the total loss of these modes is the original finite bank's loss at `ξ` divided by `r`.
@@ -1004,7 +1006,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrarCycle.lean`](../lean/mathlib/Unification/RegistrarCycle.lean) (4 theorems) — Checking a cycle of registrar writes and resets — Each input word selects a cell. The trace writes all selected cells, then resets them in reverse order.
 - [`Registration.lean`](../lean/mathlib/Unification/Registration.lean) (23 theorems) — Thermodynamics of Registration — This module formalizes the thermodynamic cost of writing a finite record of elementary events (record cells) under Landauer's principle (Landauer 1961), the asymptotic excess...
 - [`RegistrationAssistedTransport.lean`](../lean/mathlib/Unification/RegistrationAssistedTransport.lean) (60 theorems) — Registration-Assisted Transport, Rate Turnovers, and Paid Proofreading — This module formalises five physical-chemistry and biophysics mechanisms grounded in the spine's finite-dimensional pinching...
-- [`RegistrationClock.lean`](../lean/mathlib/Unification/RegistrationClock.lean) (47 theorems) — One registration clock, four limits — A **registration clock** is a field of local registering systems.
+- [`RegistrationClock.lean`](../lean/mathlib/Unification/RegistrationClock.lean) (50 theorems) — A field of registration clocks, four limits — A **registration clock** here is a field of local registering systems: one clock per place, with no clock given in advance over all of them.
+- [`RegistrationCore.lean`](../lean/mathlib/Unification/RegistrationCore.lean) (23 theorems) — The registration core: time as a count of registrations, one clock per system — This module states once the objects that the programme's time modules share (`docs/ONTOLOGY.md`, `docs/REGISTRATION_CORE.md`).
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (25 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
@@ -1234,7 +1237,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,211 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,214 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

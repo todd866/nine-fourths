@@ -78,3 +78,7 @@ Related: [THERMAL_TIME.md](THERMAL_TIME.md), [GLOBAL_MARKOV.md](GLOBAL_MARKOV.md
 ## How to check it
 
 From `lean/mathlib`, build `Unification.RegistrationClock`. The module ends with a `#print axioms` line for each of its 47 theorems. It is imported by `Unification.lean`, so `./verify.sh` audits it.
+
+## The places as a family of clocks
+
+Each place keeps its own count, and none is given over all of them ([REGISTRATION_CORE.md](REGISTRATION_CORE.md)). `placeCount` is the count at one place as a `RegistrationCore.TickCount`, with Killing time as the label of the history. `places_share` proves that the counts at any two places in a static field share a clock, at the ratio of their redshifted temperatures `T·N`. `static_places_share` proves that at Tolman–Ehrenfest equilibrium the ratio is one, so the whole static field is a single class of `sharedClock_equivalence`. Gravitational time dilation is then the difference between that shared count and each place's own proper time.
