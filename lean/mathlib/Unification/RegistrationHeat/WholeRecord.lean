@@ -37,8 +37,8 @@ triple-coupled whole into a record of `|R|` states costs every second-law proces
 output in `n²` cells. `productReadout_not_wholeRecord` (`n ≥ 2`, every whole over `ℝ` satisfying
 `WholeRecord`): it has fewer cells than the whole has terms, and it puts two histories that the
 whole registers in different terms into one cell. It is a record of the job's output, not of the
-whole's terms. Its forced heat per collapse is `k_B T ln n` (`productRecord_heat_ge`), more than
-`k_B T ln (n³ / R(n)) ≤ k_B T (3/4) ln n` (`rankRecord_floor_lt_product`).
+whole's terms. Its floor per collapse is `k_B T ln n` (`productRecord_heat_ge`), above the floor
+`k_B T ln (n³ / R(n)) ≤ k_B T (3/4) ln n` of the whole's record (`rankRecord_floor_lt_product`).
 
 **What is forced and what is a reading.** Forced, given `WholeRecord`: cells `=` terms `≥ R(n) ≥
 n ^ (9/4)`. Forced for the cheapest whole (`R(n)` terms): cells `≤ R(n)`, so the cell exponent is

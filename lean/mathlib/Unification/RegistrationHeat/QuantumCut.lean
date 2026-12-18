@@ -24,8 +24,9 @@ correlated labels would follow from `S(ρ_q) − S(ρ_p) ≤ Σₖ H(labelₖ | 
 record's content to be the record of this history's own earlier outcomes, with the joint law of
 the outcomes being the sequential (Lüders) law of the pinchings, and then the multi-step bound
 `S(ρ_t) − S(ρ_0) ≤ H(b₀, …, b_{t−1})` for that joint law. In `CorrRecordHistory` the joint law of
-(record, label) is a free input, not tied to the quantum state, so the bound is false there in
-general; it is not claimed.
+(record, label) is a free input, not tied to the quantum state, and the bound fails there: a record
+whose initial content is a copy of the first label can absorb it at no heat while the pinching of
+`|+⟩` produces `ln 2` (a sketch, not formalised). It is not claimed.
 
 **A finite cut as the record** (`CutRecordedQuantumHistory`). The labels are registered by a
 finite cut with memory `M` (`CutRegistrar`). Then (`cut_quantum_clausius`) between steps `p ≤ q`

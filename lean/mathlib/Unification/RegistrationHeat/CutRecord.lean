@@ -553,7 +553,7 @@ theorem labelCut_label_eq (W : Metatime.ForwardWhole Omega) (s : Finset Nat.Prim
 open NineFourthsTime in
 /-- **THEOREM** (the triple-coupled whole read by a finite cut). Let a finite cut with memory `M`
 observe the collapse labels of the `n × n × n` whole (`TripleCoupling`). If at every step the mode
-presented is uniform on the `n³` triples and independent of the memory, then over `t` steps every
+presented is uniform on the `n³` triples and the observed label is independent of the memory, then over `t` steps every
 registrar exports at least `k_B T (3t ln n − ln |M|)`; with `|M| ≤ n ^ w`, at least
 `k_B T (3t − w) ln n`. -/
 theorem labelCut_triple_heat_ge {n : ℕ} [NeZero n] {s : Finset Nat.Primes}
