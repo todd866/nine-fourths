@@ -10,18 +10,19 @@ For a forced `Solution`, the Duhamel formula holds with the force term
 `f − ∇p = ∂ₛu + (u·∇)u − νΔu` is compactly supported, so both terms are defined without a decay
 hypothesis on `p`. In the standard theory, with `∇p = ∇p_u + Q f` split into the pressure of `u`
 and the gradient part of `f`, the first term is `e^{τΔ}(P f − ∇p_u)` and the second is
-`e^{τΔ}∇p_u`, so `forceTerm τ s = e^{τΔ} P f(s)`, the heat-propagated projected force. That
-identification is a reading and is not proved here. What is proved:
+`e^{τΔ}∇p_u`, so `forceTerm τ s = e^{τΔ} P f(s)`, the heat-propagated projected force. For a
+force with compact spatial support this is proved in `Unification.Leray.ForceBound`
+(`Solution.forceTerm_eq`). What is proved here:
 
 **THEOREM** (`Solution.forceTerm_eq_zero_of_unforced`). With `f = 0`, `forceTerm τ s x = 0` for
 `s ∈ (0, T)` and `τ > 0` (by `Solution.heatConv_gradient_p`).
 
 **HYPOTHESIS** (`Solution.ForceBound`). `‖forceTerm τ s x‖ ≤ F` for `τ > 0`,
 `s ∈ (0, T)`. Proved for a force with compact spatial support in `Unification.Leray.ForceBound`
-(`Solution.forceBound_of_compactForce`). This is the `force_bound` field of `Duhamel` for this force term. It is not
-automatic: `f − ∇p` involves `∂ₛu` and `Δu`, which may grow as `t → T`. In the standard theory it
-holds when `‖P f(s)‖_∞` is bounded uniformly in `s`, for example for a force that is smooth and
-compactly supported uniformly in time.
+(`Solution.forceBound_of_compactForce`). This is the `force_bound` field of `Duhamel` for this
+force term. It is not automatic from the definition: `f − ∇p` involves `∂ₛu` and `Δu`, which
+may grow as `t → T`; the growth cancels against the pressure part, which `Solution.forceTerm_eq`
+makes explicit.
 
 **THEOREM** (`Solution.hasDerivAt_heatConv_u_forced`). `d/ds ∫ G_{ν(t−s)}(x − y) u(s, y) dy =
 −oseenOp (ν(t − s)) (u(s)) x + forceTerm (ν(t − s)) s x`.
