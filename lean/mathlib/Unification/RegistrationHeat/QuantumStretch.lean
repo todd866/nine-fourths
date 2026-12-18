@@ -1,4 +1,5 @@
 import Unification.RegistrationHeat.QuantumClausius
+import Unification.RegistrationHeat.Witness
 
 /-!
 # The quantum heat law over a stretch
@@ -456,6 +457,439 @@ end QuantumContinuation
 
 end Record
 
+/-! ## What a quantum cut on `ℂ^V` can register per step -/
+
+section Capacity
+
+variable {V β M : Type*} [Fintype V] [DecidableEq V] [Fintype β] [DecidableEq β] [Fintype M]
+  [DecidableEq M]
+
+/-- **THEOREM**. A pinching of a state on `ℂ^V` produces a label of entropy at most `ln |V|`. -/
+theorem shannonEntropy_blockDist_le (blk : V → β) (ρ : DensityMatrix V) :
+    shannonEntropy (blockDist blk ρ) ≤ Real.log (Fintype.card V : ℝ) := by
+  have hV : Nonempty V := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    have := ρ.trace_eq_one
+    simp [Matrix.trace] at this
+  set B := Finset.univ.image blk with hB
+  have hne : B.Nonempty := Finset.univ_nonempty.image _
+  have hsupp : ∀ b ∉ B, (blockDist blk ρ).prob b = 0 := by
+    intro b hb
+    rw [blockDist_prob, trace_blockProj_mul]
+    refine (congrArg Complex.re (Finset.sum_eq_zero fun i _ => ?_)).trans Complex.zero_re
+    rw [ite_eq_right]
+    exact fun h => hb (h ▸ Finset.mem_image_of_mem blk (Finset.mem_univ i))
+  refine (shannonEntropy_le_log_card_of_support _ B hne hsupp).trans ?_
+  have h1 : (0 : ℝ) < B.card := Nat.cast_pos.2 hne.card_pos
+  exact Real.log_le_log h1 (by exact_mod_cast Finset.card_image_le)
+
+/-- **THEOREM** (a quantum cut registers at most `ln |V|` per step). For a `QuantumCutRecord` on
+`ℂ^V`, the information its memory absorbs over `[p, q)` is at most `(q − p) ln |V|`. -/
+theorem QuantumCutRecord.condInfo_le_card {bath : ThermalBath} (Q : QuantumCutRecord bath V β M)
+    (p q : ℕ) :
+    Q.toHistory.condInfo p q ≤ ((q - p : ℕ) : ℝ) * Real.log (Fintype.card V : ℝ) := by
+  unfold CorrRecordHistory.condInfo
+  calc ∑ k ∈ Finset.Ico p q, condEntropy (Q.toHistory.joint k)
+      ≤ ∑ _k ∈ Finset.Ico p q, Real.log (Fintype.card V : ℝ) := Finset.sum_le_sum fun k _ => by
+        refine (condEntropy_le _).trans ?_
+        change shannonEntropy (sndDist (Q.hist.recJoint Q.init Q.u k)) ≤ _
+        rw [QuantumHistory.sndDist_recJoint]
+        exact shannonEntropy_blockDist_le _ _
+    _ = ((q - p : ℕ) : ℝ) * Real.log (Fintype.card V : ℝ) := by
+        rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul]
+
+end Capacity
+
+/-! ## A pure state pinched in its own basis, and an appending record -/
+
+section Pure
+
+variable {β : Type*} [Fintype β] [DecidableEq β]
+
+/-- The amplitude vector `(√ν(i))ᵢ`. -/
+def sqrtAmp (ν : ProbDist β) : β → ℂ := fun i => ((Real.sqrt (ν.prob i) : ℝ) : ℂ)
+
+omit [DecidableEq β] in
+theorem sqrtAmp_mul_star (ν : ProbDist β) (i : β) :
+    sqrtAmp ν i * star (sqrtAmp ν i) = ((ν.prob i : ℝ) : ℂ) := by
+  unfold sqrtAmp
+  rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
+    Real.mul_self_sqrt (ν.nonneg i)]
+
+/-- The pure state `|ψ⟩⟨ψ|` with `ψ = (√ν(i))ᵢ`. -/
+def sqrtState (ν : ProbDist β) : DensityMatrix β where
+  mat := Matrix.vecMulVec (sqrtAmp ν) (star (sqrtAmp ν))
+  posSemidef := Matrix.posSemidef_vecMulVec_self_star _
+  trace_eq_one := by
+    simp only [Matrix.trace, Matrix.diag, Matrix.vecMulVec_apply, Pi.star_apply, sqrtAmp_mul_star]
+    exact_mod_cast ν.sum_eq_one
+
+theorem diagDist_sqrtState (ν : ProbDist β) : diagDist (sqrtState ν) = ν := by
+  ext i
+  change ((Matrix.vecMulVec (sqrtAmp ν) (star (sqrtAmp ν))) i i).re = _
+  rw [Matrix.vecMulVec_apply, Pi.star_apply, sqrtAmp_mul_star, Complex.ofReal_re]
+
+/-- **THEOREM**. The state `|ψ⟩⟨ψ|` has von Neumann entropy `0`. -/
+theorem vonNeumann_sqrtState (ν : ProbDist β) : vonNeumannEntropy (sqrtState ν) = 0 := by
+  set X : Matrix β Unit ℂ := fun i _ => sqrtAmp ν i with hX
+  have h1 : X * Xᴴ = (sqrtState ν).mat := by
+    ext i j
+    rw [Matrix.mul_apply]
+    simp [hX, sqrtState, Matrix.vecMulVec_apply]
+    exact Or.inl rfl
+  have hGram : (Xᴴ * X).PosSemidef := posSemidef_conjTranspose_mul_self X
+  have htr : (Xᴴ * X).trace = 1 := by
+    rw [Matrix.trace_mul_comm, h1]; exact (sqrtState ν).trace_eq_one
+  let G : DensityMatrix Unit := ⟨Xᴴ * X, hGram, htr⟩
+  have h2 : vonNeumannEntropy (sqrtState ν) = vonNeumannEntropy G := by
+    rw [vonNeumannEntropy_eq_specEntropy, vonNeumannEntropy_eq_specEntropy,
+      specEntropy_congr _ (isHermitian_mul_conjTranspose_self X) h1.symm,
+      specEntropy_mul_conjTranspose]
+  rw [h2]
+  have hs := DensityMatrix.sum_eigenvalues_eq_one G
+  rw [Fintype.sum_unique] at hs
+  unfold vonNeumannEntropy
+  rw [Fintype.sum_unique, hs, Real.negMulLog_one]
+
+/-- The blocks of the appending history: each basis state at step `0`, one block `b₀` after. -/
+def appendBlk (b₀ : β) : ℕ → β → β
+  | 0 => fun i => i
+  | _ + 1 => fun _ => b₀
+
+/-- The quantum history behind the appending record: `|ψ⟩`, `ψ = (√ν(i))ᵢ`, pinched in its own
+basis at step `0`; no unitary, and one block from step `1` on. -/
+def appendQHist (ν : ProbDist β) (b₀ : β) : QuantumHistory β β where
+  ρ₀ := sqrtState ν
+  U _ := 1
+  unitary _ := by simp
+  blk := appendBlk b₀
+
+theorem appendQHist_pre_mat (ν : ProbDist β) (b₀ : β) (k : ℕ) :
+    ((appendQHist ν b₀).pre k).mat = ((appendQHist ν b₀).state k).mat := by
+  change unitaryConj 1 _ = _
+  simp [unitaryConj]
+
+theorem blockDist_const (b₀ : β) {ι : Type*} [Fintype ι] [DecidableEq ι] (ρ : DensityMatrix ι) :
+    blockDist (fun _ : ι => b₀) ρ = ProbDist.pointMass b₀ := by
+  ext b
+  rw [blockDist_prob, trace_blockProj_mul]
+  by_cases hb : b₀ = b
+  · subst hb
+    simp only [ite_true]
+    have := congrArg Complex.re ρ.trace_eq_one
+    simpa [Matrix.trace, ProbDist.pointMass] using this
+  · simp [hb, ProbDist.pointMass, Ne.symm hb]
+
+theorem blockDist_id_sqrtState (ν : ProbDist β) :
+    blockDist (fun i : β => i) (sqrtState ν) = ν := by
+  ext b
+  rw [blockDist_prob, trace_blockProj_mul, Finset.sum_ite_eq']
+  simp only [Finset.mem_univ, ite_true]
+  change ((Matrix.vecMulVec (sqrtAmp ν) (star (sqrtAmp ν))) b b).re = _
+  rw [Matrix.vecMulVec_apply, Pi.star_apply, sqrtAmp_mul_star, Complex.ofReal_re]
+
+/-- **THEOREM**. The appending history produces exactly `H(ν)` at its first step:
+`S(ρ₁) − S(ρ₀) = H(ν)`. -/
+theorem appendQHist_entropy (ν : ProbDist β) (b₀ : β) :
+    vonNeumannEntropy ((appendQHist ν b₀).state 1) - vonNeumannEntropy (appendQHist ν b₀).ρ₀ =
+      shannonEntropy ν := by
+  have h1 : (appendQHist ν b₀).state 1 = pinchDensity (fun i : β => i) (sqrtState ν) := by
+    apply DensityMatrix.ext
+    rw [QuantumHistory.state_succ]
+    change pinch (fun i => i) ((appendQHist ν b₀).pre 0).mat = pinch (fun i => i) (sqrtState ν).mat
+    rw [appendQHist_pre_mat]; rfl
+  rw [h1, vonNeumann_pinch_id, diagDist_sqrtState]
+  change _ - vonNeumannEntropy (sqrtState ν) = _
+  rw [vonNeumann_sqrtState, sub_zero]
+
+/-- A joint law whose second marginal is a point mass is the product of its first marginal with it. -/
+theorem joint_eq_prod_pointMass {α : Type*} [Fintype α] [DecidableEq α] (J : ProbDist (α × β))
+    (c : β) (h : sndDist J = ProbDist.pointMass c) :
+    J = (fstDist J).prod (ProbDist.pointMass c) := by
+  have hz : ∀ a b, b ≠ c → J.prob (a, b) = 0 := by
+    intro a b hb
+    have h1 := le_pushDist_prob Prod.snd J (a, b)
+    change _ ≤ (sndDist J).prob b at h1
+    rw [h, ProbDist.pointMass] at h1
+    simp only [hb, ite_false] at h1
+    exact le_antisymm h1 (J.nonneg _)
+  ext ⟨a, b⟩
+  simp only [ProbDist.prod, ProbDist.pointMass]
+  by_cases hb : b = c
+  · subst hb
+    simp only [ite_true, mul_one]
+    change _ = (pushDist Prod.fst J).prob a
+    rw [pushDist_prob]
+    rw [Finset.sum_eq_single (a, b)]
+    · intro x _ hx
+      obtain ⟨a', b'⟩ := x
+      by_cases hb' : b' = b
+      · subst hb'
+        simp only [Finset.mem_filter] at *
+        exact absurd (by simp_all) hx
+      · exact hz a' b' hb'
+    · simp
+  · simp only [hb, ite_false, mul_zero]
+    exact hz a b hb
+
+end Pure
+
 end
 
 end Unification.RegistrationCore
+
+namespace Unification.RegistrationCore.HorizonPencil
+
+open Landauer Jacobson MeasurementAsErasure
+
+noncomputable section
+
+section AppendQuantum
+
+variable {R₀ β : Type} [Fintype R₀] [DecidableEq R₀] [Fintype β] [DecidableEq β]
+  (bath : ThermalBath) (μ₀ : ProbDist R₀) (ν : ProbDist β) (b₀ : β)
+
+/-- The update of the appending record, as a cut's update. -/
+def appendU : ℕ → (R₀ × β) → β → R₀ × β := fun k m b => appendAbsorb k (m, b)
+
+/-- **THEOREM**. The joint law of (memory, outcome) of the appending history registered by the
+appending update, from `μ₀ × (blank slot)`, is the appending record's joint law at every step. -/
+theorem appendQHist_recJoint (k : ℕ) :
+    (appendQHist ν b₀).recJoint (μ₀.prod (ProbDist.pointMass b₀)) appendU k =
+      appendJoint μ₀ ν b₀ k := by
+  induction k with
+  | zero =>
+    change pushDist (fun z : (R₀ × β) × (Fin 1 → β) => (z.1, z.2 (Fin.last 0))) _ = _
+    rw [pushDist_prod_map_snd (μ₀.prod (ProbDist.pointMass b₀)) ((appendQHist ν b₀).seqDist (0 + 1))
+      (fun b => b (Fin.last 0)), (appendQHist ν b₀).seqDist_last 0]
+    change _ = (μ₀.prod (ProbDist.pointMass b₀)).prod ν
+    congr 1
+    have : blockDist ((appendQHist ν b₀).blk 0) ((appendQHist ν b₀).pre 0) =
+        blockDist (fun i : β => i) (sqrtState ν) := by
+      ext b
+      rw [blockDist_prob, blockDist_prob, appendQHist_pre_mat]; rfl
+    rw [this, blockDist_id_sqrtState]
+  | succ k ih =>
+    set J := (appendQHist ν b₀).recJoint (μ₀.prod (ProbDist.pointMass b₀)) appendU (k + 1)
+    have hsnd : sndDist J = ProbDist.pointMass b₀ := by
+      rw [QuantumHistory.sndDist_recJoint]
+      exact blockDist_const b₀ _
+    rw [joint_eq_prod_pointMass J b₀ hsnd, QuantumHistory.fstDist_recJoint,
+      QuantumHistory.recLaw_succ, ih]
+    change _ = (μ₀.prod ν).prod (ProbDist.pointMass b₀)
+    congr 1
+    have h := (appendHistory ⟨1, 1, one_pos, one_pos⟩ μ₀ ν b₀).rec_succ k
+    change fstDist (appendJoint μ₀ ν b₀ (k + 1)) = pushDist (appendAbsorb k) (appendJoint μ₀ ν b₀ k)
+      at h
+    change pushDist (appendAbsorb k) (appendJoint μ₀ ν b₀ k) = _
+    rw [← h]
+    exact fstDist_prod _ _
+
+/-- **The appending record as a quantum cut's memory.** -/
+def appendQuantum : QuantumCutRecord bath β β (R₀ × β) where
+  hist := appendQHist ν b₀
+  init := μ₀.prod (ProbDist.pointMass b₀)
+  u := appendU
+  slot := b₀
+  proc := (appendHistory bath μ₀ ν b₀).proc
+  initial_eq k := by
+    rw [appendQHist_recJoint]; exact (appendHistory bath μ₀ ν b₀).initial_eq k
+  final_eq k := by
+    rw [(appendHistory bath μ₀ ν b₀).final_eq k, ← QuantumHistory.fstDist_recJoint,
+      appendQHist_recJoint]
+    rfl
+
+theorem corrRecordHistory_ext {R : Type*} [Fintype R] [DecidableEq R]
+    {A B : CorrRecordHistory bath R β} (hj : A.joint = B.joint) (ha : A.absorb = B.absorb)
+    (hs : A.slot = B.slot) (hp : A.proc = B.proc) : A = B := by
+  cases A; cases B
+  cases hj; cases ha; cases hs; cases hp
+  rfl
+
+/-- **THEOREM**. The appending record history is the record of `appendQuantum`. -/
+theorem appendQuantum_toHistory :
+    (appendQuantum bath μ₀ ν b₀).toHistory = appendHistory bath μ₀ ν b₀ :=
+  corrRecordHistory_ext bath (funext fun k => appendQHist_recJoint μ₀ ν b₀ k) rfl rfl rfl
+
+end AppendQuantum
+
+variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*} {L : LostRegistrars H ι} {C : CrossSection H}
+
+/-- **NAMED HYPOTHESIS: the horizon record over its stretch is a quantum cut's memory.** For every
+null generator `k`, the record of the pencil of `k` is the memory of a `QuantumCutRecord` on
+`ℂ^{V k}`. Unlike `QuantumHorizonCut`, the pencil need not start at step `0`, and the dimension
+`V k` may depend on the generator. -/
+structure QuantumHorizonStretch (Hc : HorizonCut L C) where
+  /-- The system's basis on the pencil of `k`. -/
+  V : (Fin d → ℝ) → Type
+  [instF : ∀ k, Fintype (V k)]
+  [instD : ∀ k, DecidableEq (V k)]
+  /-- The quantum cut whose memory is the record of the pencil of `k`. -/
+  quantum : (k : Fin d → ℝ) →
+    QuantumCutRecord (Hc.pencil k).bath (V k) (Hc.pencil k).β (Hc.pencil k).R
+  realises : ∀ k, IsNull k → (Hc.pencil k).hist.toCorrRecordHistory = (quantum k).toHistory
+
+attribute [instance] QuantumHorizonStretch.instF QuantumHorizonStretch.instD
+
+namespace QuantumHorizonStretch
+
+variable {Hc : HorizonCut L C} (Qs : QuantumHorizonStretch Hc)
+
+/-- The von Neumann entropy produced over the pencil of `k`, `S(ρ_q) − S(ρ_p)`. -/
+def entropyProduced (k : Fin d → ℝ) : ℝ :=
+  vonNeumannEntropy ((Qs.quantum k).hist.state (Hc.pencil k).q) -
+    vonNeumannEntropy ((Qs.quantum k).hist.state (Hc.pencil k).p)
+
+theorem condInfo_eq {k : Fin d → ℝ} (hk : IsNull k) :
+    (Hc.pencil k).hist.condInfo (Hc.pencil k).p (Hc.pencil k).q =
+      (Qs.quantum k).toHistory.condInfo (Hc.pencil k).p (Hc.pencil k).q :=
+  congrArg (fun G => CorrRecordHistory.condInfo G (Hc.pencil k).p (Hc.pencil k).q)
+    (Qs.realises k hk)
+
+/-- **THEOREM** (the quantum step over the stretch, given `KrausGainConvex` on it). On every null
+generator, `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k`. -/
+theorem entropy_le_bits {k : Fin d → ℝ} (hk : IsNull k)
+    (hG : ∀ j ∈ Finset.Ico (Hc.pencil k).p (Hc.pencil k).q,
+      KrausGainConvex (Qs.V k) (Hc.pencil k).β (Fin j → (Hc.pencil k).β)) :
+    Qs.entropyProduced k ≤ Real.log 2 * L.bits k := by
+  have h := (Qs.quantum k).entropy_stretch_le_condInfo (Hc.pencil k).hpq hG
+  rw [← Qs.condInfo_eq hk, Hc.labels_are_lost k hk] at h
+  exact h
+
+/-- **THEOREM** (the quantum step from the start of the history, no hypothesis). If the pencil of a
+null `k` starts at step `0`, `S(ρ_q) − S(ρ₀) ≤ ln 2 · L.bits k`. -/
+theorem entropy_le_bits_of_start {k : Fin d → ℝ} (hk : IsNull k) (h0 : (Hc.pencil k).p = 0) :
+    Qs.entropyProduced k ≤ Real.log 2 * L.bits k := by
+  have e := Qs.condInfo_eq hk
+  have hl := Hc.labels_are_lost k hk
+  rw [h0] at e hl
+  have h := (Qs.quantum k).entropy_le_condInfo (Hc.pencil k).q
+  unfold entropyProduced
+  rw [h0]
+  change _ - vonNeumannEntropy (Qs.quantum k).hist.ρ₀ ≤ _
+  linarith
+
+/-- **THEOREM** (the quantum step over the stretch, no hypothesis). On every null generator,
+`S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k + unpaid p`. -/
+theorem entropy_le_bits_add_unpaid {k : Fin d → ℝ} (hk : IsNull k) :
+    Qs.entropyProduced k ≤
+      Real.log 2 * L.bits k + (Qs.quantum k).hist.unpaid (Hc.pencil k).p := by
+  have h := (Qs.quantum k).hist.entropy_stretch_le_add_unpaid (Hc.pencil k).hpq
+  have h3 : ∑ j ∈ Finset.Ico (Hc.pencil k).p (Hc.pencil k).q,
+      condEntropy ((Qs.quantum k).hist.seqJoint j) ≤
+        (Qs.quantum k).toHistory.condInfo (Hc.pencil k).p (Hc.pencil k).q :=
+    Finset.sum_le_sum fun j _ =>
+      (Qs.quantum k).hist.condEntropy_seqJoint_le_recJoint (Qs.quantum k).init (Qs.quantum k).u j
+  rw [← Qs.condInfo_eq hk, Hc.labels_are_lost k hk] at h3
+  unfold entropyProduced
+  linarith
+
+/-- **THEOREM** (the horizon's heat over the stretch, given `KrausGainConvex` on it). Saturated at
+the start of the pencil of a null `k`, the record exports at least `k_B T (ΔS_vN − ln 2 σ δA)`. -/
+theorem heat_ge {k : Fin d → ℝ} (hk : IsNull k)
+    (hG : ∀ j ∈ Finset.Ico (Hc.pencil k).p (Hc.pencil k).q,
+      KrausGainConvex (Qs.V k) (Hc.pencil k).β (Fin j → (Hc.pencil k).β))
+    (hs : Hc.SaturatedStart k) :
+    (Hc.pencil k).bath.kT * (Qs.entropyProduced k - Real.log 2 * (C.σ * H.deltaA k)) ≤
+      Hc.heat k := by
+  have h1 := Hc.heat_ge hk hs
+  have h2 := Qs.entropy_le_bits hk hG
+  have := (Hc.pencil k).bath.kT_pos
+  nlinarith
+
+/-- **THEOREM** (the balance bounds the entropy of the stretch by the area, given
+`KrausGainConvex` on it). -/
+theorem entropy_le_area (hB : RegistrationBalance L C) {k : Fin d → ℝ} (hk : IsNull k)
+    (hG : ∀ j ∈ Finset.Ico (Hc.pencil k).p (Hc.pencil k).q,
+      KrausGainConvex (Qs.V k) (Hc.pencil k).β (Fin j → (Hc.pencil k).β)) :
+    Qs.entropyProduced k ≤ Real.log 2 * (C.σ * H.deltaA k) := by
+  have h := Qs.entropy_le_bits hk hG
+  rwa [hB k hk, C.gained_eq hk] at h
+
+/-- **THEOREM** (what one pencil can carry). On every null generator,
+`ln 2 · L.bits k ≤ (q − p) · ln |V k|`. -/
+theorem bits_le {k : Fin d → ℝ} (hk : IsNull k) :
+    Real.log 2 * L.bits k ≤
+      (((Hc.pencil k).q - (Hc.pencil k).p : ℕ) : ℝ) * Real.log (Fintype.card (Qs.V k) : ℝ) := by
+  rw [← Hc.labels_are_lost k hk, Qs.condInfo_eq hk]
+  exact (Qs.quantum k).condInfo_le_card _ _
+
+end QuantumHorizonStretch
+
+/-- **THEOREM**. Every `QuantumHorizonCut` with `V : Type` is a `QuantumHorizonStretch` with
+`V k = V` on every generator, with the same entropy produced. -/
+def QuantumHorizonCut.toStretch {Hc : HorizonCut L C} {V : Type} [Fintype V] [DecidableEq V]
+    (Qh : QuantumHorizonCut Hc V) : QuantumHorizonStretch Hc where
+  V _ := V
+  quantum := Qh.quantum
+  realises := Qh.realises
+
+theorem QuantumHorizonCut.toStretch_entropyProduced {Hc : HorizonCut L C} {V : Type} [Fintype V]
+    [DecidableEq V] (Qh : QuantumHorizonCut Hc V) {k : Fin d → ℝ} (hk : IsNull k) :
+    Qh.toStretch.entropyProduced k = Qh.entropyProduced k := by
+  unfold QuantumHorizonStretch.entropyProduced QuantumHorizonCut.entropyProduced
+  rw [Qh.start_zero k hk]
+  rfl
+
+namespace WitnessData
+
+variable (W : WitnessData)
+
+/-- **The witness's horizon record, realised by quantum cuts.** On the pencil of `k`, the system is
+`ℂ^β` with `β` the pencil's label type; the state is `|ψ⟩`, `ψ = (√ν_k(i))ᵢ`, pinched in its own
+basis; the memory starts with content `μ₀` and an empty slot, and the update writes the outcome into
+the slot. -/
+def quantumStretch [NeZero d] : QuantumHorizonStretch (W.cut (d := d)) where
+  V k := (W.pencilRecord k).β
+  quantum k := appendQuantum W.bath W.μ₀ (W.ν k) (0 : Fin (entN (W.h₁_nonneg (d := d) k) + 1))
+  realises k _ :=
+    (appendQuantum_toHistory W.bath W.μ₀ (W.ν k) (0 : Fin (entN (W.h₁_nonneg (d := d) k) + 1))).symm
+
+/-- **THEOREM** (the witness saturates the quantum step). On every null generator of the witness,
+the von Neumann entropy produced is exactly `ln 2 · L.bits k = ln 2 σ δA(k) > 0`: the bound
+`QuantumHorizonStretch.entropy_le_bits_of_start` holds with equality. -/
+theorem quantumStretch_entropy [NeZero d] {k : Fin d → ℝ} (hk : IsNull k) :
+    W.quantumStretch.entropyProduced k = Real.log 2 * (W.lost d).bits k ∧
+      W.quantumStretch.entropyProduced k = Real.log 2 * (W.σ * (W.horizon d).deltaA k) ∧
+      0 < W.quantumStretch.entropyProduced k := by
+  have e : W.quantumStretch.entropyProduced k = shannonEntropy (W.ν k) :=
+    appendQHist_entropy (W.ν k) 0
+  have e2 : W.quantumStretch.entropyProduced k = Real.log 2 * (W.σ * (W.horizon d).deltaA k) := by
+    rw [e, W.ν_entropy]
+  refine ⟨by rw [e2, W.lost_bits], e2, ?_⟩
+  rw [e2]
+  have := W.horizon_deltaA_pos hk
+  have := W.σ_pos
+  have := Real.log_pos one_lt_two
+  positivity
+
+/-- **THEOREM** (obstruction: one fixed `ℂ^V` cannot realise the witness). If the witness has a
+null generator, then for every finite `V` there is no `QuantumHorizonCut` of the witness's cut on
+`ℂ^V`: each pencil is one step, a step on `ℂ^V` registers at most `ln |V|`, and the witness's bits
+`σ δA(t k) = t² σ δA(k)` are unbounded on the null cone. -/
+theorem not_quantumHorizonCut [NeZero d] {k₀ : Fin d → ℝ} (hk₀ : IsNull k₀) (V : Type) [Fintype V]
+    [DecidableEq V] : IsEmpty (QuantumHorizonCut (W.cut (d := d)) V) := by
+  refine ⟨fun Qh => ?_⟩
+  set x := Real.log 2 * (W.lost d).bits k₀ with hx
+  have hxpos : 0 < x := mul_pos (Real.log_pos one_lt_two) (W.lost_bits_pos hk₀)
+  set Lg := Real.log (Fintype.card V : ℝ) with hLg
+  have hLg0 : 0 ≤ Lg := Real.log_natCast_nonneg _
+  set t := Lg / x + 1 with ht
+  have ht1 : 1 ≤ t := by have := div_nonneg hLg0 hxpos.le; linarith
+  have htne : t ≠ 0 := by linarith
+  have hnull := (deltaA_smul (W.horizon d) hk₀ htne).1
+  have hb := Qh.toStretch.bits_le hnull
+  change Real.log 2 * (W.lost d).bits (t • k₀) ≤ (((1 : ℕ) - 0 : ℕ) : ℝ) * Lg at hb
+  rw [W.lost_bits_smul hk₀ htne] at hb
+  norm_num at hb
+  have h1 : Lg < t * x := by
+    rw [ht, add_mul, div_mul_cancel₀ _ hxpos.ne']; linarith
+  have h2 : t * x ≤ t ^ 2 * x := by nlinarith
+  nlinarith
+
+end WitnessData
+
+end
+
+end Unification.RegistrationCore.HorizonPencil
