@@ -24,19 +24,26 @@ so the heat law already in the repository applies to a fold with nothing added.
 * `heat_ge_price_of_states`: in the form `CollapsePrice` states it, for a block
   whose size is the amplitude over the resolution.
 * `heat_ge_modePrice`: pinning one oscillatory mode of stiffness `k` to
-  resolution `δ` exports at least `k_B T * (1/2) * log (T / (k δ²))`.
+  resolution `δ` exports at least `k_B T * (1/2) * log (k_B T / (k δ²))`, where the
+  mode's thermal energy is the bath's own -- the hypothesis `T = bath.kT` ties
+  them, without which the statement admits a hot mode in a cold bath.
 * `heat_ge_totalPrice`: the floors add, so given a floor for each mode, a fold of
   total price `P` cannot be made for less than `k_B T P`.
-* `price_one_heat_floor_zero`: a registration that merges nothing has a floor of
-  zero. A fold that forces no new relation is free, which is
-  `cost_insert_of_mem` read as a heat.
+* `price_one_heat_floor_zero`: a registration that merges nothing has a heat floor
+  of zero -- the second law charges a fold that forces no new relation nothing,
+  which is `cost_insert_of_mem` read as a heat. A zero floor is not freeness: the
+  second law still gives only `0 ≤ heat`, and a real contact may dissipate as much
+  as it likes.
 
 **READING.** This is the cell-biology leg of the one heat law of the BioSystems
-draft's Appendix D: the same `heat = k_B T ln 2 × registrations` that the draft
-applies to a dephasing history and to a horizon patch applies to a protein
-closing its native contacts, because all three are collapses and the price of a
-collapse is an entropy. The quantity on the right is measured, chain by chain, in
-[FOLD_DEPTH.md](../../../../docs/FOLD_DEPTH.md).
+draft's Appendix D: the same `k_B T ×` (an entropy) floor that the draft applies
+to a dephasing history and to a horizon patch applies to a protein closing its
+native contacts, because all three are collapses and the price of a collapse is an
+entropy. It is a floor, not an equality, and the entropy is not `ln 2` per
+registration: it is `log N` for the block that registration merges, which is the
+whole difference from a unit-price model. The quantity on the right is *computed*
+chain by chain in [FOLD_DEPTH.md](../../../../docs/FOLD_DEPTH.md), and its one free
+scale is calibrated there against a measured conformational entropy.
 
 **Not claimed.** That a fold attains the floor; the second law gives an
 inequality and says nothing about how close a real process comes. That the
@@ -85,7 +92,10 @@ theorem cycle_heat_ge_price [Nonempty Ω] [DecidableEq Ω] {bath : ThermalBath}
   rwa [← price_card_eq_shannonEntropy_uniform] at h
 
 /-- The same floor written as `CollapsePrice` states it: a block whose size is an
-amplitude over a resolution. -/
+amplitude over a resolution. `hcard` is satisfiable only when `a / δ` is a positive
+integer, so this is the idealised case where the resolution divides the amplitude;
+in the measured application it never does, and `price (states a δ)` is used there
+as the continuous extension. -/
 theorem heat_ge_price_of_states [Nonempty Ω] [DecidableEq Ω] {bath : ThermalBath}
     {a δ : ℝ} (proc : ThermodynamicProcess (Ω := Ω) bath) (ω₀ : Ω)
     (hinit : proc.initial = ProbDist.uniform (Ω := Ω))
@@ -96,12 +106,13 @@ theorem heat_ge_price_of_states [Nonempty Ω] [DecidableEq Ω] {bath : ThermalBa
   rwa [hcard] at h
 
 /-- **Pinning one mode has a heat floor.** Registering an oscillatory mode of
-stiffness `k` at temperature `T` to resolution `δ` exports at least
-`k_B T * (1/2) * log (T / (k δ²))`. A softer mode costs more heat, by
-`modePrice_antitone`: that is the whole difference from a unit-price model, now
-in energy rather than in counts. -/
+stiffness `k`, whose thermal energy `T` is the bath's own `k_B T`, to resolution
+`δ` exports at least `k_B T * (1/2) * log (T / (k δ²))`. A softer mode has a
+higher floor, by `modePrice_antitone`: that is the whole difference from a
+unit-price model, now in energy rather than in counts. The floor is what the
+second law charges, not what the mode costs. -/
 theorem heat_ge_modePrice [Nonempty Ω] [DecidableEq Ω] {bath : ThermalBath}
-    {T δ k : ℝ} (hT : 0 < T) (hδ : 0 < δ) (hk : 0 < k)
+    {T δ k : ℝ} (hT : 0 < T) (hδ : 0 < δ) (hk : 0 < k) (_hTbath : T = bath.kT)
     (proc : ThermodynamicProcess (Ω := Ω) bath) (ω₀ : Ω)
     (hinit : proc.initial = ProbDist.uniform (Ω := Ω))
     (hfinal : proc.final = ProbDist.pointMass ω₀)
@@ -116,19 +127,21 @@ is what `heat_ge_modePrice` supplies for a mode registered from a uniform block 
 the total is at least `k_B T` times the total price. The content is only that the
 floors add; the per-mode floors are assumed here, not reproved. With
 `totalPrice_eq` the sum splits into a term fixed by the number of modes and a
-log-determinant, so two chains of the same length have heat floors differing only
-by the log-determinant of their stiffnesses. -/
+log-determinant, so two chains of the same length, at the same `T` and the same
+`δ`, have heat floors differing by `k_B T / 2` times the difference of the
+log-determinants of their stiffnesses. -/
 theorem heat_ge_totalPrice {m : ℕ} {T δ : ℝ} {kk : Fin m → ℝ} {bath : ThermalBath}
     (heat : Fin m → ℝ) (hfloor : ∀ i, bath.kT * modePrice T δ (kk i) ≤ heat i) :
     bath.kT * totalPrice T δ kk ≤ ∑ i, heat i := by
   rw [totalPrice, Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ => hfloor i
 
-/-- **A registration that merges nothing has no floor.** `price 1 = 0`, so a
-contact already forced by the contacts in place costs no heat, which is
-`RuleRank.cost_insert_of_mem` read through the heat law. Zero registrations, zero
-heat: the biological case of the draft's "a reversible process changes with its
-count at zero". -/
+/-- **A registration that merges nothing has a heat floor of zero.** `price 1 = 0`,
+so the second law charges nothing for a contact already forced by the contacts in
+place, which is `RuleRank.cost_insert_of_mem` read through the heat law. This is a
+floor of zero, not freeness: `0 ≤ heat` is all that remains, and a real
+already-forced contact can still dissipate. The biological case of the draft's "a
+reversible process changes with its count at zero". -/
 @[simp] theorem price_one_heat_floor_zero (bath : ThermalBath) :
     bath.kT * price 1 = 0 := by
   simp

@@ -206,7 +206,8 @@ def collapse_price(values: np.ndarray, skip: int = 6):
 
 
 def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
-               delta: float = 0.5, temperature: float = 1.0):
+               delta: float = 0.5, temperature: float = 1.0,
+               record: list[float] | None = None):
     """The collapse price of a fold, paid along its own path.
 
     `CollapsePrice.modePrice_eq` says registering a coordinate whose thermal
@@ -247,6 +248,14 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
         row = rows[index]
         moved = inverse @ row
         compliance = float(row @ moved) * temperature
+        # The compliance sequence does not depend on `delta`: every contact
+        # updates the Hessian below, whether or not this `delta` charges for it.
+        # So recording it once gives the price at *every* resolution exactly,
+        # `price(delta) = sum over {c > delta^2} of (1/2) log(c / delta^2)`,
+        # instead of extrapolating one resolution's price to another -- which is
+        # wrong as soon as the resolution crosses a contact's compliance.
+        if record is not None:
+            record.append(compliance)
         if compliance > delta * delta:
             total += 0.5 * math.log(compliance / (delta * delta))
             paid += 1
@@ -333,7 +342,8 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
 def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
               local: int = 8, cartesian: np.ndarray | None = None,
               slow: np.ndarray | None = None,
-              compliance: np.ndarray | None = None):
+              compliance: np.ndarray | None = None,
+              delta: float = 0.5, record: list[float] | None = None):
     """Walk the contacts in reach order, keeping the ones that register.
 
     The rank of the *whole* native set saturates -- a folded protein's contacts
@@ -374,7 +384,7 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
         curve.append((int(separations[index]), len(basis)))
 
     rank = len(basis)
-    walk = path_price(rows, order)
+    walk = path_price(rows, order, delta=delta, record=record)
     span = int(separations.sum()) if total else 0
     co = (span / (total * n)) if total and n else float("nan")
 
@@ -467,6 +477,12 @@ def main() -> int:
                         help="singular values below this count as zero")
     parser.add_argument("--slow", type=int, default=10,
                         help="how many of the chain's slowest modes must be locked")
+    parser.add_argument("--delta", type=float, default=0.5,
+                        help="the resolution a registration needs, angstroms: the one "
+                             "scale the collapse price depends on")
+    parser.add_argument("--compliances", type=Path, default=None,
+                        help="also write each chain's compliance sequence here, "
+                             "which fixes the price at every resolution")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
@@ -477,6 +493,7 @@ def main() -> int:
         entries = entries[:args.limit]
 
     results = []
+    sequences: list[tuple[str, str, int, list[float]]] = []
     for entry in entries:
         pdb_id = (entry.get("PDB Id") or "").strip()
         chain = (entry.get("Chain") or "A").strip() or "A"
@@ -489,9 +506,13 @@ def main() -> int:
             slow, eigenvalues, spectrum = slow_modes(ca, args.slow)
             price, price_mean, price_spread = collapse_price(spectrum)
             compliance = 1.0 / np.clip(eigenvalues, 1e-9, None)
+            record: list[float] | None = [] if args.compliances else None
             summary = summarise(rows, modes, contacts, n, args.tolerance,
                                 cartesian=cartesian, slow=slow,
-                                compliance=compliance)
+                                compliance=compliance, delta=args.delta,
+                                record=record)
+            if record is not None:
+                sequences.append((pdb_id, chain, summary["residues"], record))
             summary.update({"price": price, "price_mean": price_mean,
                             "price_spread": price_spread})
         except Exception as error:                      # a chain we cannot read
@@ -524,6 +545,12 @@ def main() -> int:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         writer.writerows(results)
+    if args.compliances:
+        with args.compliances.open("w", encoding="utf-8") as handle:
+            for pdb_id, chain, residues, record in sequences:
+                values = " ".join(f"{value:.6g}" for value in record)
+                handle.write(f"{pdb_id},{chain},{residues},{values}\n")
+        print(f"wrote {args.compliances} ({len(sequences)} chains)")
     print(f"wrote {args.out} ({len(results)} chains)")
     return 0
 

@@ -7,13 +7,29 @@ at least `k_B T P`. That makes the right-hand side measurable, because the
 entropy a chain loses on folding has been measured.
 
 The price the walk accumulates depends on one scale, the resolution `delta` a
-registration needs, and only through `- log delta` per paid registration:
+registration needs. A registration is charged only when its compliance exceeds
+`delta^2`, so exactly
+
+    price(delta) = sum over {c_i > delta^2} of (1/2) log(c_i / delta^2)
+
+over the compliance sequence `c_i` the walk meets. That sequence does not depend
+on `delta` -- every contact updates the Hessian whether or not it is charged for
+-- so recording it once fixes the price at every resolution. Holding the charged
+set fixed gives the affine law
 
     price / residue = A - (registrations / residue) * log delta
 
-So one measured number fixes `delta`, and the test is whether the value it fixes
-is physically sensible and whether it is the *same* for every chain. Nothing here
-is fitted to a folding rate.
+which is exact only while no compliance crosses `delta^2`, and so may not be used
+to carry one resolution's price to a distant resolution. With `--compliances` this
+script solves `price(delta) = target * residues` for each chain directly; without
+it, it reports the affine estimate and says that is what it is.
+
+The test is whether the resolution so fixed is the *same* for every chain. Nothing
+here is fitted to a folding rate. What the comparison assumes beyond that: that
+the floor is attained, since it sets the price equal to the measured entropy
+rather than below it -- `FoldHeat` proves only the inequality -- and that the
+merged blocks are equally likely, without which the price is an upper bound on the
+entropy and the slack is absorbed into `delta`.
 
 Measured value used, quoted exactly:
 
@@ -30,7 +46,8 @@ is over backbone torsions only. Both comparisons are reported.
 
 Usage, from the repository root:
 
-    python3 tools/folding/foldheat.py --ranks docs/data/folding_depth.csv
+    python3 tools/folding/foldheat.py --ranks docs/data/folding_depth.csv \
+        --compliances <the file rulerank.py --compliances wrote>
 """
 
 from __future__ import annotations
@@ -49,6 +66,47 @@ TEMPERATURE = 300.0                   # K, the temperature Baxa et al. report at
 WALK_DELTA = 0.5                      # angstroms, the resolution rulerank.py used
 
 
+def price_at(compliances: list[float], delta: float) -> float:
+    """The walk's exact price at resolution `delta`: only registrations whose
+    compliance still exceeds `delta ** 2` are charged, and each pays half the log
+    of the ratio."""
+    floor = delta * delta
+    return sum(0.5 * math.log(value / floor) for value in compliances
+               if value > floor)
+
+
+def solve_delta(compliances: list[float], target: float) -> float | None:
+    """The resolution at which this chain's registrations account for exactly
+    `target` nats. `price_at` falls monotonically in `delta`, so bisect. Returns
+    None when even an arbitrarily fine resolution cannot reach the target."""
+    low, high = 1e-4, 1e3
+    if price_at(compliances, low) < target:
+        return None
+    if price_at(compliances, high) > target:
+        return None
+    for _ in range(200):
+        middle = math.sqrt(low * high)
+        if price_at(compliances, middle) > target:
+            low = middle
+        else:
+            high = middle
+    return math.sqrt(low * high)
+
+
+def read_compliances(path: Path) -> dict[tuple[str, str], list[float]]:
+    """The per-chain compliance sequences `rulerank.py --compliances` wrote."""
+    sequences: dict[tuple[str, str], list[float]] = {}
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            fields = line.rstrip("\n").split(",")
+            if len(fields) < 4:
+                continue
+            pdb_id, chain = fields[0], fields[1]
+            sequences[(pdb_id, chain)] = [float(value)
+                                          for value in fields[3].split()]
+    return sequences
+
+
 def summarise(values: list[float]) -> str:
     """Median, mean, spread and range of a column, for the report."""
     return (f"median {statistics.median(values):.2f}  mean {statistics.fmean(values):.2f}  "
@@ -63,6 +121,10 @@ def main() -> int:
                         help="the table rulerank.py wrote")
     parser.add_argument("--delta", type=float, default=WALK_DELTA,
                         help="the resolution that table was measured at, angstroms")
+    parser.add_argument("--compliances", type=Path, default=None,
+                        help="the compliance sequences rulerank.py --compliances "
+                             "wrote: with them the resolution is solved for "
+                             "exactly instead of extrapolated")
     args = parser.parse_args()
 
     rt = GAS_CONSTANT_KCAL * TEMPERATURE
@@ -73,9 +135,12 @@ def main() -> int:
     print(f"  T dS_total   {BAXA_KCAL_PER_RESIDUE} kcal/mol per residue = {total:.2f} nats per residue")
     print(f"  backbone part, their 80%                      = {backbone:.2f} nats per residue")
 
+    sequences = read_compliances(args.compliances) if args.compliances else {}
     per_residue: list[float] = []
     per_registration: list[float] = []
     implied: dict[str, list[float]] = {"backbone": [], "total": []}
+    solved: dict[str, list[float]] = {"backbone": [], "total": []}
+    unsolved = 0
     with args.ranks.open(newline="") as handle:
         for row in csv.DictReader(handle):
             try:
@@ -88,10 +153,19 @@ def main() -> int:
                 continue
             per_residue.append(price / residues)
             per_registration.append(paid / residues)
+            compliances = sequences.get(((row.get("pdb") or "").strip(),
+                                         (row.get("chain") or "").strip()))
             for name, target in (("backbone", backbone), ("total", total)):
-                # price/residue is affine in -log delta with slope paid/residue.
+                # Holding the charged set fixed, price/residue is affine in
+                # -log delta with slope paid/residue. Reported as an estimate.
                 implied[name].append(
                     args.delta * math.exp((price / residues - target) / (paid / residues)))
+                if compliances:
+                    answer = solve_delta(compliances, target * residues)
+                    if answer is None:
+                        unsolved += 1
+                    else:
+                        solved[name].append(answer)
 
     if not per_residue:
         print("no usable rows")
@@ -101,11 +175,25 @@ def main() -> int:
     print(f"  price per residue (nats)             {summarise(per_residue)}")
     print(f"  paid registrations per residue       {summarise(per_registration)}")
     print("\nThe resolution each chain's price implies, if its registrations are to")
-    print("account for exactly the measured conformational entropy:")
+    print("account for exactly the measured conformational entropy.")
+    print("Affine estimate, which holds the charged set fixed and so is a LOWER")
+    print("bound on the answer whenever it lands above the measured resolution:")
     print(f"  against the backbone part (A)        {summarise(implied['backbone'])}")
     print(f"  against the total (A)                {summarise(implied['total'])}")
+    if solved["backbone"]:
+        print("Solved exactly from the compliance sequences:")
+        print(f"  against the backbone part (A)        {summarise(solved['backbone'])}")
+        print(f"  against the total (A)                {summarise(solved['total'])}")
+        if unsolved:
+            print(f"  ({unsolved} chain-targets had no solution at any resolution)")
+    else:
+        print("No compliance sequences given, so the affine estimate is all there is;")
+        print("pass --compliances for the exact solution.")
     print("\nThe test is the spread, not the centre: one resolution for every chain")
-    print("is a claim, a different one per chain would be a fit.")
+    print("is a claim, a different one per chain would be a fit. The centre is not")
+    print("free either way -- the walk's compliances are computed at unit stiffness")
+    print("and unit thermal energy in the angstrom units the contact gradients")
+    print("carry, which is what puts the answer near an angstrom at all.")
     return 0
 
 

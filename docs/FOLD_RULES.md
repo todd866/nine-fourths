@@ -30,7 +30,10 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 ## What is proved
 
 **THEOREM** below means proved in Lean with no `sorry`, axioms only `propext`,
-`Classical.choice`, `Quot.sound`. Every statement in the module is unconditional.
+`Classical.choice`, `Quot.sound`. Every statement in `RuleRank` is unconditional;
+the `CollapsePrice`, `WaitTime` and `FoldHeat` rows carry the hypotheses their own
+modules name -- for the heat rows, that the block starts uniform, ends in a point
+mass, and has size `a/δ`.
 
 | Theorem | Statement |
 | --- | --- |
@@ -54,9 +57,11 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 | `JointPeriod.jointPeriod` (borrowed) | Independent clocks return together only at the product of their periods: `2^n ≤ jointPeriod n`. Adding clocks **multiplies** a wait. |
 | Alignment law (borrowed, BioSystems R1 App. C.1) | `M` free rhythms lie within `η` of a reference for exactly `(η/π)^(M−1)` of the time, so a registration needing a dwell `D` waits at least `D (π/η)^(M−1)`. |
 | `PhaseSlipPeriod` (borrowed) | With coupling `K` and detuning `Δω`, the slip period is `2π/√((Δω)² − 4K²)`; **below threshold the relative phase is stationary** and the relation simply locks. |
-| `price_card_eq_shannonEntropy_uniform` (`FoldHeat`) | The price of a collapse **is** the Shannon entropy of what it merged. |
+| `price_card_eq_shannonEntropy_uniform` (`FoldHeat`) | The price of a collapse **is** the Shannon entropy of what it merged, when the merged states are **equally likely**. Off the uniform case `shannonEntropy_le_log_card` runs the other way: the price is then an *upper* bound on the entropy. |
 | `heat_ge_price`, `cycle_heat_ge_price` | So the second law charges it: registering a block of equally likely configurations down to one exports at least `k_B T ×` its price, and a register that must be cleared before it registers again pays that over the cycle (Bennett 1982). |
-| `heat_ge_modePrice` | Pinning one mode of stiffness `k` to resolution `δ` exports at least `k_B T × (1/2) log(T/(k δ²))`. |
+| `heat_ge_modePrice` | Pinning one mode of stiffness `k` to resolution `δ`, from a uniform block of `amplitude T k / δ` states, exports at least `k_B T × (1/2) log(T/(k δ²))`, the mode's thermal energy `T` being the bath's own `k_B T`. |
+| `heat_ge_price_of_states` | The same floor in the form `CollapsePrice` states it, for a block whose size is an amplitude over a resolution. |
+| `heat_ge_totalPrice` | **Given** a floor for each mode, the floors add: the spectrum's total floor is `k_B T ×` the total price. The per-mode floors are a hypothesis, not reproved here. |
 | `price_one_heat_floor_zero` | A contact the others already force has a heat floor of zero: `cost_insert_of_mem` read as a heat. |
 
 ## Why the category, and not just the number
@@ -140,14 +145,21 @@ what makes it work: without that filter the same count gives R² 0.37 instead of
 this file's price to `Unification.Landauer`. The join is an identification, not a
 new assumption: a collapse's price is the Shannon entropy of what it merged, and
 `Landauer` already charges `k_B T` times an entropy from the second law alone. So
-a fold of total price `P` cannot be made for less than `k_B T P` of exported heat,
-and a fold that forces no new relation is free.
+given a floor for each mode the floors add, and a fold of total price `P` cannot
+then be made for less than `k_B T P` of exported heat; a fold that forces no new
+relation has a floor of zero, which is not the same as being free -- `0 ≤ heat` is
+all that is left of the charge. The per-mode floors are a hypothesis of
+`heat_ge_totalPrice`, and each needs its own mode's block to start uniform and end
+in a point mass; the total law is conditional on them, not a consequence of the
+second law alone.
 
 That is the cell-biology leg of the one heat law in the BioSystems draft's
-Appendix D. The draft applies `heat = k_B T ln 2 × registrations` to a dephasing
+Appendix D. The draft applies a `k_B T ×` (an entropy) floor to a dephasing
 history and to a horizon patch; a protein closing its native contacts is the
-third case, and it is the one where the right-hand side is measured chain by
-chain ([FOLD_DEPTH.md](FOLD_DEPTH.md)). Nothing is added to the physics: the only
+third case, and it is the one where the right-hand side is *computed* chain by
+chain ([FOLD_DEPTH.md](FOLD_DEPTH.md)) and its one free scale calibrated against a
+measured entropy. The entropy is `log N` per collapse, not `ln 2`: a varying
+price is the whole difference from a unit-price model. Nothing is added to the physics: the only
 physical field in play is `Landauer.ThermodynamicProcess.second_law`, which the
 repository already carried.
 
