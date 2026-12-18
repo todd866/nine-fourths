@@ -75,9 +75,9 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-sources">The mathematics this paper uses</a>: what is borrowed from machine-checked results and what is proposed here</li>
 <li><a href="#r1-ns">Navier–Stokes: why the blow-up is not a singularity of the flow</a></li>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
-<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a twelve-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
+<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the quantum bound for a record with correlated labels (end of step 5 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions, each of which has passed the full build and axiom audit on its own branch and is being merged: the quantum bound for a record with correlated labels (end of step 5 of the unification appendix) and the nine-fourths record at the horizon (step 12). The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2159,6 +2159,58 @@ real-valued number of crossings can, and the theorems of steps 9 and 10
 are not yet stated for that kind of count. <strong>[Proved,
 merged]</strong> A model on an extended region, and the theorems for a
 real-valued count, are not shown. <strong>[Open]</strong></p></li>
+<li><p><strong>The nine-fourths record at the horizon.</strong> Step 10
+took a horizon record that merges nothing. The record of Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> does merge: an unclocked record of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>
+histories has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
+cells. A record with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mi>w</mi></msup><annotation encoding="application/x-tex">N^{w}</annotation></semantics></math>
+cells for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mn>3</mn></msup><annotation encoding="application/x-tex">N^{3}</annotation></semantics></math>
+equally weighted histories stores the fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">w/3</annotation></semantics></math>
+of the information that arrives and merges the rest, so at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">w=9/4</annotation></semantics></math>
+it stores exactly three quarters. <strong>[Proved, in review]</strong>
+Now assume the horizon’s record stores one fixed fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+of what crosses, in every null direction. <strong>[Assumed]</strong>
+Then, with nothing assumed about fullness or balance, the record’s
+entropy rises by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mspace width="0.167em"></mspace><mi>δ</mi><mi>Q</mi><mi>/</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">\theta\,\delta Q/T</annotation></semantics></math>,
+it merges
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>δ</mi><mi>Q</mi><mi>/</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">(1-\theta)\,\delta Q/T</annotation></semantics></math>,
+and if its bath is at the horizon temperature it exports at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>θ</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>δ</mi><mi>Q</mi></mrow><annotation encoding="application/x-tex">(1-\theta)\,\delta Q</annotation></semantics></math>
+as heat. Einstein’s equation keeps its form in both cases that fullness
+allows. If the record is full at both ends, the equation holds with
+Newton’s constant multiplied by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>;
+this cannot be observed, because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is an input. If the record is full only at the start, the equation holds
+with the constant unchanged exactly when the record ends short of its
+capacity by the information it merged. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+differed between null directions at one point, no coupling constant
+would satisfy the equation. <strong>[Proved, in review]</strong> The
+same counting rules something out. If the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+of a single record is identified with the linear size of the cut, the
+horizon holds
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
+registrations on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>2</mn></msup><annotation encoding="application/x-tex">n^{2}</annotation></semantics></math>
+cells, an exponent of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9</mn><mi>/</mi><mn>8</mn></mrow><annotation encoding="application/x-tex">9/8</annotation></semantics></math>
+in the area, and any such law forces nothing to cross a local horizon.
+The area law is compatible with the nine-fourths record only if the
+horizon carries many records of one fixed size, in number proportional
+to its area. <strong>[Proved, in review]</strong> Not shown: that a
+horizon’s record follows the merging law, which is the assumed step;
+which of the two cases of fullness holds; and where the record’s bath
+is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2188,8 +2240,9 @@ narrower quantum cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
 <p>The theorems of steps 9 and 10 for a real-valued count of crossings,
-with a model on an extended region; then a derivation of fullness and of
-the absence of merging at a horizon.</p>
+with a model on an extended region; then whether the merging law of step
+12 follows from the matter that crosses, and which case of fullness
+holds.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -2209,7 +2262,19 @@ transitions per unit of its own time, a rate that does not contain
 And for one computation, a device that rewrites every register at every
 tick of a global clock should have a heat floor above that of a device
 that writes only where states merge, by an amount that grows in
-proportion to the running time.</p>
+proportion to the running time. A fourth test is conditional on the
+assumed step of step 12. If a horizon’s record follows the nine-fourths
+merging law, its own entropy rises by three quarters of the Clausius
+entropy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>A</mi><mi>/</mi><mn>4</mn><mi>ℏ</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">\delta A/4\hbar G</annotation></semantics></math>
+that crosses, at leading order, and at least a quarter of the heat that
+crosses is exported again at the horizon temperature if the record’s
+bath is outside. Known logarithmic corrections to horizon entropy are
+below leading order, so this differs from them. A calculation or
+measurement giving the full
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>/</mi><mn>4</mn><mi>ℏ</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">A/4\hbar G</annotation></semantics></math>
+for the entropy of the horizon’s own state would contradict it, provided
+that state is the record; that identification is not made here.</p>
 <p><strong>Reading.</strong> If the open steps close, quantum mechanics
 and general relativity are two cases of one thermodynamics of
 registration, and the quantum rules by which a flow and a living system
