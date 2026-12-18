@@ -378,8 +378,9 @@ theorem rotated_recovery (two : Bool) (d : ZMod 31) (a b old : ZMod 31 → Bool)
       rotate d (load a b (fun i => (target31 two i, old i))) := by
   rw [run_rotate, recover31 two a b old he]
 
-/-- Flipping the right lane at 1, 2 and 4 raises the score at site 2
-from eight to eleven. The two-error guarantee is tight for this rule. -/
+/-- Some right lane three flips from the clean one leaves target site 2 off, so the
+two-error guarantee of `recover31` is tight for this rule. (The witness flips sites 1, 2
+and 4; the score rising from eight to eleven is computed in the proof, not stated.) -/
 theorem third_error :
     ∃ b : ZMod 31 → Bool, hammingDist (right31 true) b = 3 ∧
       target31 true 2 = true ∧

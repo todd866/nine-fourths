@@ -261,8 +261,9 @@ theorem hit_count :
     omega
   rw [h, Finset.card_range]
 
-/-- For any fixed relational state i and a uniform phase x, the other
-phase i-x is uniform as well. This holds separately for every i. -/
+/-- For each fixed relational state `i`, the map `x ↦ i - x` is a bijection. **READING**: on a
+finite group it carries the uniform distribution to itself, so for a uniform phase `x` the
+other phase `i - x` is uniform as well. That reading is not part of the statement. -/
 def partner {A : Type} [AddCommGroup A] (i : A) : A ≃ A where
   toFun x := i-x
   invFun y := i-y
