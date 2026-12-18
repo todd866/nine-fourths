@@ -21,18 +21,18 @@ We use the sign convention E₀₀ + E₀₁ + E₁₀ − E₁₁.
 * S. Popescu and D. Rohrlich, the PR-box paper on nonlocality as a principle,
   Found. Phys. **24** (1994), 379–385. DOI 10.1007/BF02058098.
 
-Three bounds are proved here from the definitions, each in the form a measured
-CHSH value can be compared with.
+We prove two CHSH bounds and give a no-signalling example attaining `4`.
 
 * `classical_chsh_average_le`: every finite probability mixture of deterministic
   local assignments has CHSH value of absolute value at most `2`.
 * `CHSHObservables.norm_operator_le` and `CHSHObservables.norm_expectation_le`:
-  in any complex C⋆-algebra, two commuting parties of self-adjoint involutions
+  in any unital complex C⋆-algebra, two commuting parties of self-adjoint involutions
   have a CHSH operator of norm at most `2√2`, so every contractive linear
   functional gives an expectation of modulus at most `2√2`. `bell_chsh_eq` shows
   the bound is attained by the standard Pauli settings in the Bell vector.
-* `box_not_realizable`: the no-signalling box with CHSH value `4` is not
-  realised by such observables and such a functional.
+* `box_chsh_eq_four` evaluates the explicit no-signalling PR box.
+  `box_not_realizable` excludes its correlations for the observables and
+  contractive functionals above.
 
 `Unification.Anchors.BellCHSH` places published loophole-free measurements
 against these bounds. That placement is arithmetic on hypotheses. It is not a
@@ -436,7 +436,7 @@ theorem box_chsh_eq_four :
   norm_num [chsh, boxCorrelation_eq, beq_iff_eq, h01]
 
 /-- The no-signalling box cannot be realised by commuting local self-adjoint involutions in
-any complex C⋆-algebra and a state. Even contractive linear functionals cannot realise it. -/
+any unital complex C⋆-algebra and a state. Even contractive linear functionals cannot realise it. -/
 theorem box_not_realizable {A : Type*} [CStarAlgebra A]
     (M : CHSHObservables A) (φ : A →L[ℂ] ℂ) (hφ : ‖φ‖ ≤ 1) :
     ¬ ∀ x y, (φ (M.alice x * M.bob y)).re = boxCorrelation x y := by

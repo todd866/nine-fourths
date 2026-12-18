@@ -24,9 +24,11 @@ then the clock is uniquely `f p = -c · log p` with `c = f (1 / Real.exp 1)`; wh
 rarer-contributes-no-less holds, `c ≥ 0`.
 
 **THESIS.** Measurement reduces dimension. A finite record lists only outcome frequencies on
-finitely many tests, so it cannot witness the dimension of a model carrier: any such record is
-reproduced exactly by an ordinary probability model on a finite product of outcome sets (equivalently
-a diagonal density matrix of finite size). The infinite-dimensional whole therefore does not
+finitely many tests. In Lean a `FiniteRecord` has finite outcome sets by definition, and its product
+distribution on the finite product of outcome sets reproduces every recorded marginal. The reading,
+not proved here, is that such a record cannot witness the dimension of a model carrier (equivalently,
+it is matched by a diagonal density matrix of finite size); no infinite carrier and no density matrix
+occurs in this module. The infinite-dimensional whole therefore does not
 contradict finite-dimensional realizations on record data alone; it could only be exposed by
 structure a finite model would not produce.
 
@@ -396,8 +398,10 @@ theorem record_realised_finite_dim (i : Fin m) (ω : R.Outcome i) :
     R.marginalProb R.productDist i ω = (R.prob i).prob ω :=
   marginal_prob R i ω
 
-/-- **Corollary.** A finite frequency record does not distinguish infinite from finite carriers:
-the same marginals are realised on a finite state space, of cardinality `stateCardinality`. -/
+/-- **Corollary.** A `FiniteRecord` (finite outcome sets by definition) is realised by its product
+distribution: the recorded marginals are reproduced on a finite state space, of cardinality
+`stateCardinality`. Reading it as "a finite record does not distinguish infinite from finite
+carriers" is an interpretation; no infinite carrier occurs here. -/
 theorem record_cannot_refute_finite_dim :
     (∀ i : Fin m, ∀ ω : R.Outcome i,
         R.marginalProb R.productDist i ω = (R.prob i).prob ω) ∧
