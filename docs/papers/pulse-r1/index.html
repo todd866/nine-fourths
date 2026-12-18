@@ -75,7 +75,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-sources">The mathematics this paper uses</a>: what is borrowed from machine-checked results and what is proposed here</li>
 <li><a href="#r1-ns">Navier–Stokes: why the blow-up is not a singularity of the flow</a></li>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
-<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a ten-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to one statement, a balance of two counts of registrations at a horizon, which is not yet derived</li>
+<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: an eleven-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon. That balance is not yet derived, and the assumptions of the final theorems have not yet been shown to hold together in a model</li>
 </ol>
 <p class="status"><strong>Status of the new theorems.</strong> On the main branch of the companion repository: the clock statements, the fold statement, the logic, the nine-fourths count without a mesh, the merging record, the condensation point, the alignment law, the prime duality, the relativity statements, the heat law, and everything in the Navier–Stokes appendix. Passed the full build and axiom audit on their own branches and being merged: the derivation of quantum heat from the oscillator model, the finite-cut record, and the horizon statements including the balance theorem. The unification appendix marks each of its steps separately and says what is still assumed. New rows of the Lean table are shaded.</p>
 </aside>
@@ -2101,6 +2101,31 @@ hold in every null direction only where the area does not change. Where
 the area shrinks, the geometry count falls and the matter count cannot,
 so the balance as stated fails there. <strong>[Proved, in
 review]</strong></p></li>
+<li><p><strong>The balance as a property of one record.</strong> Treat
+the patch as a record in the sense of step 5: the outside’s record of
+what has crossed, with a capacity of one bit for each registrar of the
+cross-section, absorbing as its labels the registrations lost with the
+crossing matter. If that record is full at both ends of every interval
+and merges nothing, the balance holds, and Einstein’s equation follows.
+The converse fails in that form: a record can merge exactly as much as
+it leaves unfilled. With the record full at the start, the balance holds
+exactly when what the record leaves unfilled at the end equals the
+information it merged. Where the balance fails the record exports heat
+of at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>
+times the lost bits less
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+times the change in area; where the area shrinks this is positive even
+when nothing crosses. <strong>[Proved, in review]</strong> That the
+horizon’s record is full, and that it merges nothing, are two physical
+statements. Neither follows from the reversibility of the whole, since a
+reversible whole can have a cut that merges. Also assumed are the
+capacity of one bit per registrar and the identification of the absorbed
+labels with the lost registrations. <strong>[Assumed]</strong> A record
+with a finite number of states cannot carry a change in area in every
+null direction, so the capacity has to be a real number and not the
+logarithm of a count of states. <strong>[Proved, in
+review]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2109,27 +2134,33 @@ registrations: those a finite record cannot hold apart, and those the
 outside can no longer make.</p></li>
 </ol>
 <h4 data-number="11.1.0.1" id="what-is-missing."><span class="header-section-number">11.1.0.1</span> What is missing.</h4>
-<p>The path now rests on one physical statement and four lesser ones.
-The physical statement is the balance of step 9: what the outside loses
-from crossing matter, the horizon’s cross-section gains. Given it,
-Einstein’s equation is a theorem; without it, nothing on the matter side
-supplies it. It is not yet derived from the premises of this paper, and
-a referee can fairly say that it restates the null part of Einstein’s
-equation in the vocabulary of registration. What it adds is that both
-sides of the equation are counts of the same kind of event, and that the
-heat law which prices them is the one proved for a finite cut in step 5.
-The lesser items are: the value of the density
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
-which is an input and fixes Newton’s constant; a model in which lost
-registrations are in fact held on the cross-section; a balance that
-survives a shrinking area, which needs registrations that return to the
-outside; and the open quantum case named in step 5.</p>
+<p>First, consistency. The theorems of steps 9 and 10 are implications
+from a list of named assumptions, and it has not yet been shown that all
+of them can hold together while something crosses the horizon. Until a
+model is exhibited in which they do, those theorems could be true only
+vacuously. This is the first thing being checked. Second, the physical
+statements themselves: that the horizon’s record is full and merges
+nothing, or equivalently the balance of step 9. Given them, Einstein’s
+equation is a theorem; nothing on the matter side supplies them, and
+they are not derived from the premises of this paper. A referee can
+fairly say that the balance restates the null part of Einstein’s
+equation in the vocabulary of registration. What the present account
+adds is that both sides of the equation are counts of the same kind of
+event, that the heat law which prices them is the one proved for a
+finite cut in step 5, and that a failure of the balance has a definite
+price in heat. Third, the density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
+The field equation fixes only the product
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
+and nothing here supplies a length from which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+could be derived, so Newton’s constant is an input. Fourth, the open
+quantum case named in step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>A derivation of the balance, or a model in which it is a theorem; the
-density
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>;
-and the merging and final audit of the branches marked as in review.</p>
+<p>A model in which every assumption of steps 9 and 10 holds with
+something crossing, or a proof that there is none; then a derivation of
+fullness and of the absence of merging at a horizon.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
