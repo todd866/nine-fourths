@@ -63,6 +63,7 @@ import Unification.SpectralDefect
 import Unification.ShearClosure
 import Unification.FourierBudget
 import Unification.AdvectedEulerSensor
+import Unification.EulerProbeDimension
 import Unification.AgencyClause
 import Unification.ClockScaleComposition
 import Unification.ShearClockGenerator
@@ -403,16 +404,18 @@ import Unification.CubeHoeffding
 import Unification.CubeMcDiarmid
 import Unification.AlignmentPoints
 import Unification.FareyLocks
+import Unification.ThreeGap
 import Unification.Hurwitz
 import Unification.ReversibleSurvival
 import Unification.SelfPrediction
+import Unification.JointPeriod
+import Unification.ShadowFold
 import Unification.TimeLineHull
 import Unification.TimeLineFourth
 import Unification.TimeLineMoments
 import Unification.AlignmentRare
 import Unification.TimeEquidistributed
 import Unification.SmallCauseLateEffect
-import Unification.ShadowFold
 import Unification.TimeInfiniteD
 import Unification.TranscendenceIsDimension
 import Unification.TimeKronecker
