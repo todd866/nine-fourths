@@ -15,9 +15,9 @@ multiplication and where three dimensions come out.
 * **THEOREM** (Lean, standard axioms only): everything stated with `theorem` below.
 * **Named hypothesis**: `UniformCover` (§4), the one gap in the map from the whole's
   multiplications to record cells. It is a `structure`, never an axiom.
-* **READING**: paragraphs headed *Reading*. They interpret a theorem; they are neither a
+* **READING**: the section *Readings* below. A reading interprets a theorem; it is neither a
   theorem nor an objection.
-* **Proposed test**: paragraphs headed *Proposed test*. Not proved; checkable against data.
+* **Proposed test**: the section *Proposed test* below. Not proved; checkable against data.
 
 ## Contents
 
@@ -50,6 +50,22 @@ multiplication and where three dimensions come out.
 5. *The subset ceiling.* `SharedEvent.subsetCeiling (k + 1) = k ^ 2 / (k + 1)`, the record
    exponent of `k`-index work in `k` dimensions (`subsetCeiling_succ_eq`); it meets the
    matrix-multiplication value only at `k = 3` (`subsetCeiling_succ_eq_cubic_iff`).
+
+## Readings
+
+* §2. The whole's work fills space: its `n ^ w` multiplications are the record's cells. The
+  record cannot cancel, so what a cell does in one cancelling multiplication the record
+  registers as `n ^ (m - w)` separate events. Time is the cost of not cancelling. Asking that
+  this time be one crossing of the cells fixes the record's dimension at `w / (m - w) = 3`.
+* §3. `n ^ (9/16)` is the price, in degrees of freedom, of registering instead of cancelling.
+* §4. Strassen's saved multiplication is one cell holding two triples: one cell, two ticks.
+
+## Proposed test
+
+A cascade that cancels part of its work has a degrees-of-freedom exponent strictly between
+`27/16` and `9/4` with crossing ticks `N ^ (1/3)`; an intermittent cascade with the same `N`
+has ticks `Re ^ 3 / N` (`partial_vs_intermittent_ticks`). Measuring `N` and the crossing ticks
+at several `Re` tells the two apart. See `docs/NINE_FOURTHS.md`.
 -/
 
 namespace Unification.NineFourthsTime
@@ -77,7 +93,7 @@ def matTensor (S : Type*) [Semiring S] (n : ℕ) (a b c : Idx n) : S :=
   if a.2 = b.1 ∧ a.1 = c.1 ∧ b.2 = c.2 then 1 else 0
 
 /-- A bilinear (rank) decomposition of the matrix-multiplication tensor over `S`, with terms
-indexed by a finite type `ι`; its rank is `Fintype.card ι`. -/
+indexed by a finite type `ι`; its size is `Fintype.card ι`, and the rank is the least size. -/
 structure Decomp (S : Type*) [Semiring S] (n : ℕ) (ι : Type*) [Fintype ι] where
   /-- Coefficient of `A (i, k)` in term `t`. -/
   u : ι → Idx n → S
