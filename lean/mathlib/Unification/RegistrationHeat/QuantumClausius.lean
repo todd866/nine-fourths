@@ -1,5 +1,6 @@
 import Unification.RegistrationHeat.KrausBound
 import Unification.RegistrationHeat.QuantumCut
+import Unification.RegistrationHeat.Saturation
 
 /-!
 # The quantum heat law for a record of fixed capacity with correlated labels
@@ -59,6 +60,7 @@ stretch, in terms of the outcomes' Shannon entropy (`heat_ge_outcomes`).
 namespace Unification.RegistrationCore
 
 open MeasurementAsErasure Matrix Landauer Finset
+open scoped ComplexOrder
 
 noncomputable section
 
@@ -432,6 +434,151 @@ theorem heat_ge_outcomes {p q : ℕ} (hpq : p ≤ q) :
 end QuantumCutRecord
 
 end Record
+
+/-! ## Which term cannot be removed when the joint law is free -/
+
+section Counterexample
+
+variable {ι β : Type*} [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β]
+
+theorem pushDist_id' (p : ProbDist β) : pushDist (fun b => b) p = p := by
+  ext y
+  rw [pushDist_prob, Finset.filter_eq']
+  simp
+
+/-- The law of a label together with a copy of it. -/
+def copyJoint (p : ProbDist β) : ProbDist (β × β) := pushDist (fun b => (b, b)) p
+
+theorem fstDist_copyJoint (p : ProbDist β) : fstDist (copyJoint p) = p := by
+  unfold fstDist copyJoint; rw [pushDist_pushDist]; exact pushDist_id' p
+
+theorem sndDist_copyJoint (p : ProbDist β) : sndDist (copyJoint p) = p := by
+  unfold sndDist copyJoint; rw [pushDist_pushDist]; exact pushDist_id' p
+
+theorem shannonEntropy_copyJoint (p : ProbDist β) : shannonEntropy (copyJoint p) = shannonEntropy p :=
+  shannonEntropy_push_of_injective (fun _ _ h => (Prod.mk.inj h).1) p
+
+/-- A record that holds a copy of every label before it arrives: at every step the joint law of
+(record, label) is `copyJoint p`, and absorbing the label writes the label. Each step is done by
+the second-law process that exports exactly `k_B T (H(initial) − H(final))`. -/
+def copyRecord (bath : ThermalBath) (p : ProbDist β) (slot : β) : CorrRecordHistory bath β β where
+  joint _ := copyJoint p
+  absorb _ x := x.2
+  slot := slot
+  proc _ := tightProcess bath (copyJoint p) (p.prod (ProbDist.pointMass slot))
+  initial_eq _ := rfl
+  final_eq _ := by rw [fstDist_copyJoint]; rfl
+  rec_succ _ := by
+    rw [fstDist_copyJoint]
+    unfold copyJoint; rw [pushDist_pushDist]; exact (pushDist_id' p).symm
+
+theorem copyRecord_heat (bath : ThermalBath) (p : ProbDist β) (slot : β) :
+    (copyRecord bath p slot).heat 0 1 = 0 := by
+  simp only [CorrRecordHistory.heat, Nat.Ico_zero_eq_range, Finset.range_one,
+    Finset.sum_singleton, copyRecord, tightProcess]
+  rw [shannonEntropy_copyJoint, shannonEntropy_prod_pointMass, sub_self, mul_zero]
+
+theorem copyRecord_record (bath : ThermalBath) (p : ProbDist β) (slot : β) (k : ℕ) :
+    (copyRecord bath p slot).record k = p := fstDist_copyJoint p
+
+/-- The history that pinches onto the same blocks at every step, with no unitary. -/
+def QuantumHistory.repeated (ρ₀ : DensityMatrix ι) (blk : ι → β) : QuantumHistory ι β where
+  ρ₀ := ρ₀
+  U _ := 1
+  unitary _ := by simp
+  blk _ := blk
+
+theorem QuantumHistory.repeated_pre_mat (ρ₀ : DensityMatrix ι) (blk : ι → β) (k : ℕ) :
+    ((QuantumHistory.repeated ρ₀ blk).pre k).mat = ((QuantumHistory.repeated ρ₀ blk).state k).mat := by
+  change unitaryConj 1 _ = _
+  simp [unitaryConj]
+
+/-- **THEOREM**. Repeating one pinching leaves its block distribution as it was at the start. -/
+theorem QuantumHistory.repeated_blockDist (ρ₀ : DensityMatrix ι) (blk : ι → β) (k : ℕ) :
+    blockDist blk ((QuantumHistory.repeated ρ₀ blk).pre k) = blockDist blk ρ₀ := by
+  have hpre : ∀ k, blockDist blk ((QuantumHistory.repeated ρ₀ blk).pre k) =
+      blockDist blk ((QuantumHistory.repeated ρ₀ blk).state k) := fun k => by
+    ext b; simp only [blockDist_prob, QuantumHistory.repeated_pre_mat]
+  induction k with
+  | zero => rw [hpre]; rfl
+  | succ k ih =>
+    rw [hpre, QuantumHistory.state_succ]
+    change blockDist blk (pinchDensity blk _) = _
+    rw [blockDist_pinch, ih]
+
+/-- **THEOREM** (the mutual-information term cannot be dropped when the joint law is free). For
+every state `ρ₀` with an entry between two different blocks of `blk`, there is a quantum history
+whose labels are those of a `CorrRecordHistory` (`CorrRecordedQuantumHistory`) with
+`heat + k_B T ΔH(record) < k_B T ΔS_vN` over the first step; its mutual-information term is
+positive. The record holds a copy of each label before it arrives. -/
+theorem mutualInfo_term_needed (bath : ThermalBath) (ρ₀ : DensityMatrix ι) (blk : ι → β)
+    (hcoh : ∃ i j : ι, blk i ≠ blk j ∧ ρ₀.mat i j ≠ 0) :
+    ∃ Q : CorrRecordedQuantumHistory bath ι β β,
+      Q.record.heat 0 1 + bath.kT * (shannonEntropy (Q.record.record 1) -
+          shannonEntropy (Q.record.record 0)) <
+        bath.kT * (vonNeumannEntropy (Q.hist.state 1) - vonNeumannEntropy (Q.hist.state 0)) ∧
+      0 < Q.record.sharedInfo 0 1 := by
+  obtain ⟨i, j, hij, hne⟩ := hcoh
+  let Q : CorrRecordedQuantumHistory bath ι β β :=
+    { hist := QuantumHistory.repeated ρ₀ blk
+      record := copyRecord bath (blockDist blk ρ₀) (blk i)
+      label_eq := fun k => by
+        change sndDist (copyJoint _) = _
+        rw [sndDist_copyJoint]
+        exact (QuantumHistory.repeated_blockDist ρ₀ blk k).symm }
+  have hS : vonNeumannEntropy (Q.hist.state 0) < vonNeumannEntropy (Q.hist.state 1) := by
+    rw [QuantumHistory.state_succ, ← QuantumHistory.entropy_pre]
+    refine (vonNeumann_pinch_gt_iff _ _).2 ⟨i, j, hij, ?_⟩
+    rw [QuantumHistory.repeated_pre_mat]
+    exact hne
+  have hheat : Q.record.heat 0 1 = 0 := copyRecord_heat bath _ _
+  have hrec : ∀ k, Q.record.record k = blockDist blk ρ₀ := copyRecord_record bath _ _
+  have hk := bath.kT_pos
+  refine ⟨Q, ?_, ?_⟩
+  · rw [hheat, hrec, hrec, sub_self, mul_zero, add_zero]
+    exact mul_pos hk (sub_pos.2 hS)
+  · have h := Q.quantum_clausius_corr (Nat.zero_le 1)
+    rw [hheat, hrec, hrec, sub_self, sub_zero] at h
+    by_contra hle'
+    have hle := not_lt.1 hle'
+    have : 0 < vonNeumannEntropy (Q.hist.state 1) - vonNeumannEntropy (Q.hist.state 0) -
+        Q.record.sharedInfo 0 1 := by linarith
+    have := mul_pos hk this
+    linarith
+
+/-- The amplitude `1/√2`. -/
+def halfAmp : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
+
+theorem halfAmp_mul_star : halfAmp * star halfAmp = 1 / 2 := by
+  unfold halfAmp
+  rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, ← mul_inv,
+    Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+  push_cast; ring
+
+/-- The qubit state `|+⟩⟨+|`: every entry `1/2`. -/
+def coherentPair : DensityMatrix Bool where
+  mat := Matrix.vecMulVec (fun _ => halfAmp) (star fun _ => halfAmp)
+  posSemidef := Matrix.posSemidef_vecMulVec_self_star _
+  trace_eq_one := by
+    simp only [Matrix.trace, Matrix.diag, Matrix.vecMulVec_apply, Pi.star_apply, halfAmp_mul_star,
+      Fintype.univ_bool]
+    norm_num
+
+theorem coherentPair_mat (i j : Bool) : coherentPair.mat i j = 1 / 2 := by
+  simp only [coherentPair, Matrix.vecMulVec_apply, Pi.star_apply, halfAmp_mul_star]
+
+/-- **THEOREM** (the qubit case). For `|+⟩` pinched in the basis `{|0⟩, |1⟩}`, a record that holds
+a copy of the label has `heat + k_B T ΔH(record) < k_B T ΔS_vN`. -/
+theorem mutualInfo_term_needed_qubit (bath : ThermalBath) :
+    ∃ Q : CorrRecordedQuantumHistory bath Bool Bool Bool,
+      Q.record.heat 0 1 + bath.kT * (shannonEntropy (Q.record.record 1) -
+          shannonEntropy (Q.record.record 0)) <
+        bath.kT * (vonNeumannEntropy (Q.hist.state 1) - vonNeumannEntropy (Q.hist.state 0)) ∧
+      0 < Q.record.sharedInfo 0 1 :=
+  mutualInfo_term_needed bath coherentPair id
+    ⟨false, true, Bool.false_ne_true, by rw [coherentPair_mat]; norm_num⟩
+
+end Counterexample
 
 end
 
