@@ -5,7 +5,50 @@ import Mathlib.Analysis.Fourier.AddCircle
 /-!
 # The commit law of an assembly that reads a finite cut of the prime oscillators
 
-(draft)
+This module is the commit-law instance of `RegistrationCore` behind *Coherence Time*
+(BioSystems 263, 105755). See `docs/COMMIT_LAW.md` for the comparison with the paper.
+
+**Model.** The whole is the prime flow `TimeInfiniteD.primeFlow`: oscillator `p` at phase
+`t · log p`, the real `t` a label along the history, not a time. An assembly reads a finite cut
+`s` of `M` oscillators (`reading s x t`, the whole having been in state `x` at label `0`). A
+*commit* is alignment of the cut: every oscillator within `η` of one of them (`tube`) or of some
+common phase (`aligned`), held for a dwell `d`.
+
+**THEOREMS.**
+* `map_proj_primeHaar`: the whole's Haar measure, read through the cut, is the product of the
+  normalized circle measures (`cutHaar`).
+* `cutHaar_tube`: alignment with `p₀` within `η ≥ 0` has measure `min 1 (η/π) ^ (M - 1)`.
+  `cutHaar_aligned`: alignment to a common phase lies between `min 1 (η/π) ^ (M - 1)` and
+  `min 1 (2η/π) ^ (M - 1)`.
+* `occupation_upper`, `occupation_lower`: from every state of the whole, the label length that
+  the reading spends in a closed set is eventually below `γ T` for every `γ` above its measure,
+  and in an open set eventually above `γ T` for every `γ` below its measure (unique ergodicity of
+  the prime flow, `TimeInfiniteD.primeFlow_uniform_haar`).
+* `tube_rate` (the exact rate law): for `η > 0` the fraction of label spent aligned with `p₀`
+  converges to `min 1 (η/π) ^ (M - 1)`. `aligned_rate`: the same for a common phase, between the
+  two bounds above.
+* `commits_le_occupation`, `commit_rate_upper`, `aligned_commit_rate`: a record of commits, each
+  held for the dwell `d` on its own stretch, has at most `occupation / d` entries; so the long-run
+  number of commits per unit label is at most `min 1 (2η/π) ^ (M - 1) / d`, and the mean label
+  between commits is at least `d / min 1 (2η/π) ^ (M - 1)`.
+* `insideCount`, `commitCount`, `commit_two_clocks`: the turns of the assembly's own oscillators
+  (inside count) and the committed label length (commit count, what a downstream reader
+  registers) are both unending `TickCount`s; they share no clock, because there are commit-free
+  stretches on which the commit count stops while the inside count runs on (`between_commits`,
+  `exists_commit_free`); and the inside count per unit of commit count converges to
+  `(L / 2π) / (η/π) ^ (M - 1)`, `L = ∑ log p` (`inside_per_commit`).
+* `reading_law_singular`: from a definite state the law of the reading is a point mass at every
+  label, singular to Haar measure: no total-variation mixing time exists, and none is needed for
+  the rate law.
+* `slow_combination`: from `TimeInfiniteD.exists_exponential_firstOpposite`, a cut of at least
+  `8q` oscillators has a signed unit combination of at least `q` of them whose phase moves by at
+  most `|t| L / 2^q` over label length `t`. The first-opposite bound is therefore a bound on how
+  slowly the cut can decorrelate in some direction, not a bound on the wait for alignment.
+
+**READING** (not proved here). The commit count is the assembly's registration as seen by its
+readers; the inside count is its own oscillators' turns. Between commits the one stops and the
+other runs on: the case of premise 6 for a mind. The ratio law is the paper's
+`τ_subj ∝ D_eff / Γ_commit` with `D_eff` the number of oscillators read, weighted by frequency.
 -/
 
 namespace Unification.CommitLaw
@@ -627,3 +670,28 @@ theorem slow_combination {q : ℕ} (hq : 0 < q) (hn : 8 * q ≤ s.card) :
 end
 
 end Unification.CommitLaw
+
+#print axioms Unification.CommitLaw.map_proj_primeHaar
+#print axioms Unification.CommitLaw.haar_closedBall
+#print axioms Unification.CommitLaw.map_shear
+#print axioms Unification.CommitLaw.cutHaar_tube
+#print axioms Unification.CommitLaw.cutHaar_aligned
+#print axioms Unification.CommitLaw.tendsto_avg
+#print axioms Unification.CommitLaw.occupation_upper
+#print axioms Unification.CommitLaw.occupation_add_compl
+#print axioms Unification.CommitLaw.occupation_lower
+#print axioms Unification.CommitLaw.tube_rate
+#print axioms Unification.CommitLaw.aligned_rate
+#print axioms Unification.CommitLaw.commits_le_occupation
+#print axioms Unification.CommitLaw.commit_rate_upper
+#print axioms Unification.CommitLaw.aligned_commit_rate
+#print axioms Unification.CommitLaw.insideCount_unending
+#print axioms Unification.CommitLaw.commitCount_unending
+#print axioms Unification.CommitLaw.between_commits
+#print axioms Unification.CommitLaw.exists_commit_free
+#print axioms Unification.CommitLaw.no_shared_clock_commit
+#print axioms Unification.CommitLaw.inside_per_commit
+#print axioms Unification.CommitLaw.commit_two_clocks
+#print axioms Unification.CommitLaw.cutHaar_singleton
+#print axioms Unification.CommitLaw.reading_law_singular
+#print axioms Unification.CommitLaw.slow_combination
