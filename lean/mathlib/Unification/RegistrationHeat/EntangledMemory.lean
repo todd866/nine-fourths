@@ -329,6 +329,16 @@ its record basis. -/
 theorem sysMarginal_state_eq_cq (k : ℕ) : sysMarginal (E.joint.state k) = E.toCQ.mixed.state k := by
   rw [E.sysMarginal_state, E.toCQ_mixed]
 
+/-- The record's law in terms of the memory's block: `p(m, b) = tr(K_b ⟨m|ω|m⟩ K_bᴴ)`. -/
+theorem toCQ_law_prob_block (k : ℕ) (m : M) (b : Fin k → β) :
+    (E.toCQ.law k).prob (m, b) =
+      ((E.sys.seqOp k b * memBlock E.ω.mat m * (E.sys.seqOp k b)ᴴ).trace).re := by
+  rw [← E.smul_condState]
+  change E.memLaw.prob m * ((E.toCQ.comp m).seqDist k).prob b = _
+  rw [seqDist_prob, E.toCQ.seqOp_comp, E.toCQ_mixed, Matrix.mul_smul, Matrix.smul_mul,
+    trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  rfl
+
 /-- **THEOREM** (the Born rule for the record's law). The probability that the memory reads `m`
 and the first `k` outcomes are `b` is `tr((K_b ⊗ |m⟩⟨m|) ω (K_b ⊗ |m⟩⟨m|)ᴴ)`, with
 `K_b = Π_{b_{k−1}} U_{k−1} ⋯ Π_{b₀} U₀` the system's operator of those outcomes. So the record's law
@@ -337,11 +347,8 @@ theorem toCQ_law_prob (k : ℕ) (m : M) (b : Fin k → β) :
     (E.toCQ.law k).prob (m, b) =
       (((E.sys.seqOp k b ⊗ₖ Matrix.single m m (1 : ℂ)) * E.ω.mat *
         (E.sys.seqOp k b ⊗ₖ Matrix.single m m (1 : ℂ))ᴴ).trace).re := by
-  rw [← trace_memBlock_conj, ← E.smul_condState]
-  change E.memLaw.prob m * ((E.toCQ.comp m).seqDist k).prob b = _
-  rw [seqDist_prob, E.toCQ.seqOp_comp, E.toCQ_mixed, Matrix.mul_smul, Matrix.smul_mul,
-    trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
-  rfl
+  rw [← trace_memBlock_conj]
+  exact E.toCQ_law_prob_block k m b
 
 end EntangledHistory
 
@@ -506,6 +513,432 @@ theorem quantum_clausius_conditional {p q : ℕ} (hpq : p ≤ q) :
 end EntangledCutRecord
 
 end EntRecord
+
+/-! ## The new law generalises the earlier ones -/
+
+section Reduction
+
+variable {ι M β : Type*} [Fintype ι] [DecidableEq ι] [Fintype M] [DecidableEq M] [Fintype β]
+  [DecidableEq β]
+
+theorem corrRecordHistory_eq {bath : ThermalBath} {R : Type*} [Fintype R] [DecidableEq R]
+    {A B : CorrRecordHistory bath R β} (hj : A.joint = B.joint) (ha : A.absorb = B.absorb)
+    (hs : A.slot = B.slot) (hp : A.proc = B.proc) : A = B := by
+  cases A; cases B
+  cases hj; cases ha; cases hs; cases hp
+  rfl
+
+/-- The classical–quantum state `Σ_m ν(m) ρ_m ⊗ |m⟩⟨m|`. -/
+def cqState (ν : ProbDist M) (ρ : M → DensityMatrix ι) : DensityMatrix (ι × M) where
+  mat := ∑ m, ((ν.prob m : ℝ) : ℂ) • ((ρ m).mat ⊗ₖ Matrix.single m m (1 : ℂ))
+  posSemidef := posSemidef_sum _ fun m _ => by
+    rw [kron_single_eq]
+    exact ((ρ m).posSemidef.mul_mul_conjTranspose_same _).smul (by exact_mod_cast ν.nonneg m)
+  trace_eq_one := by
+    rw [trace_sum]
+    simp_rw [trace_smul, kron_single_eq, Matrix.trace_mul_comm (memSel _ * _), ← Matrix.mul_assoc,
+      memSel_isometry, Matrix.one_mul, (ρ _).trace_eq_one, smul_eq_mul, mul_one]
+    exact_mod_cast ν.sum_eq_one
+
+theorem memBlock_cqState (ν : ProbDist M) (ρ : M → DensityMatrix ι) (m : M) :
+    memBlock (cqState ν ρ).mat m = ((ν.prob m : ℝ) : ℂ) • (ρ m).mat := by
+  ext i j
+  rw [memBlock, memSel_conj_apply]
+  change (∑ m', ((ν.prob m' : ℝ) : ℂ) • ((ρ m').mat ⊗ₖ Matrix.single m' m' (1 : ℂ))) (i, m) (j, m) = _
+  rw [Matrix.sum_apply, Finset.sum_eq_single m]
+  · simp [kronecker_apply, Matrix.single_apply]
+  · intro m' _ hm'
+    simp [Matrix.single_apply, hm']
+  · simp
+
+namespace CQHistory
+
+variable (Q : CQHistory M ι β)
+
+/-- The classical–quantum history as a joint history of system and memory. -/
+def toEntangled : EntangledHistory ι M β := ⟨cqState Q.ν Q.ρ, Q.U, Q.unitary, Q.blk⟩
+
+theorem toEntangled_memLaw : Q.toEntangled.memLaw = Q.ν := by
+  ext m
+  have h := Q.toEntangled.trace_memBlock m
+  change (memBlock (cqState Q.ν Q.ρ).mat m).trace = _ at h
+  rw [memBlock_cqState, trace_smul, (Q.ρ m).trace_eq_one, smul_eq_mul, mul_one] at h
+  exact_mod_cast h.symm
+
+theorem toEntangled_condState {m : M} (hm : Q.ν.prob m ≠ 0) :
+    Q.toEntangled.condState m = Q.ρ m := by
+  apply DensityMatrix.ext
+  have h := Q.toEntangled.smul_condState m
+  change _ = memBlock (cqState Q.ν Q.ρ).mat m at h
+  rw [memBlock_cqState, Q.toEntangled_memLaw] at h
+  have hc : ((Q.ν.prob m : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hm
+  exact smul_right_injective _ hc h
+
+theorem toEntangled_law (k : ℕ) : Q.toEntangled.toCQ.law k = Q.law k := by
+  ext ⟨m, b⟩
+  change Q.toEntangled.memLaw.prob m * ((Q.toEntangled.toCQ.comp m).seqDist k).prob b =
+    Q.ν.prob m * ((Q.comp m).seqDist k).prob b
+  rw [Q.toEntangled_memLaw]
+  by_cases hm : Q.ν.prob m = 0
+  · rw [hm, zero_mul, zero_mul]
+  · have : Q.toEntangled.toCQ.comp m = Q.comp m := by
+      unfold comp
+      rw [show Q.toEntangled.toCQ.ρ m = Q.toEntangled.condState m from rfl,
+        Q.toEntangled_condState hm]
+      rfl
+    rw [this]
+
+theorem toEntangled_memJoint (u : ℕ → M → β → M) (k : ℕ) :
+    Q.toEntangled.toCQ.memJoint u k = Q.memJoint u k := by
+  unfold memJoint fullJoint
+  rw [Q.toEntangled_law]
+
+theorem sysMarginal_cqState : sysMarginal (cqState Q.ν Q.ρ) = mixDensity Q.ν Q.ρ := by
+  apply DensityMatrix.ext
+  change trMem (cqState Q.ν Q.ρ).mat = ∑ m, ((Q.ν.prob m : ℝ) : ℂ) • (Q.ρ m).mat
+  rw [trMem_eq_sum_memBlock]
+  simp_rw [memBlock_cqState]
+
+/-- **THEOREM**. The system's state of the joint history of a classical–quantum start is the
+state of the classical–quantum history. -/
+theorem toEntangled_sysMarginal_state (k : ℕ) :
+    sysMarginal (Q.toEntangled.joint.state k) = Q.mixed.state k := by
+  rw [Q.toEntangled.sysMarginal_state]
+  have : Q.toEntangled.sys = Q.mixed := by
+    unfold EntangledHistory.sys mixed
+    rw [show Q.toEntangled.ω = cqState Q.ν Q.ρ from rfl, Q.sysMarginal_cqState]
+    rfl
+  rw [this]
+
+end CQHistory
+
+namespace CQCutRecord
+
+variable {bath : ThermalBath} (R : CQCutRecord bath M ι β)
+
+/-- A record of a classical–quantum start, as the record of a joint state. -/
+def toEntangled : EntangledCutRecord bath ι M β where
+  ent := R.cq.toEntangled
+  u := R.u
+  slot := R.slot
+  proc := R.proc
+  initial_eq k := by rw [R.cq.toEntangled_memJoint]; exact R.initial_eq k
+  final_eq k := by rw [R.cq.toEntangled_memJoint]; exact R.final_eq k
+
+theorem toEntangled_toHistory : R.toEntangled.toHistory = R.toHistory :=
+  corrRecordHistory_eq (funext fun k => R.cq.toEntangled_memJoint R.u k) rfl rfl rfl
+
+theorem toEntangled_sysEntropy (k : ℕ) :
+    R.toEntangled.sysEntropy k = vonNeumannEntropy (R.cq.mixed.state k) := by
+  unfold EntangledCutRecord.sysEntropy
+  rw [show R.toEntangled.ent = R.cq.toEntangled from rfl, R.cq.toEntangled_sysMarginal_state]
+
+/-- **THEOREM** (corollary: the classical–quantum law is the case of a classical–quantum start).
+`CQCutRecord.quantum_clausius_stretch`, obtained from `EntangledCutRecord.quantum_clausius_stretch`
+applied to `toEntangled`. -/
+theorem quantum_clausius_stretch_of_entangled {p q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((vonNeumannEntropy (R.cq.mixed.state q) - vonNeumannEntropy (R.cq.mixed.state p)) -
+      (shannonEntropy (R.toHistory.record q) - shannonEntropy (R.toHistory.record p))) ≤
+      R.toHistory.heat p q := by
+  have h := R.toEntangled.quantum_clausius_stretch hpq
+  rwa [R.toEntangled_toHistory, R.toEntangled_sysEntropy, R.toEntangled_sysEntropy] at h
+
+/-- **THEOREM** (corollary). `CQCutRecord.quantum_clausius` from the entangled law, at `p = 0`. -/
+theorem quantum_clausius_of_entangled (t : ℕ) :
+    bath.kT * ((vonNeumannEntropy (R.cq.mixed.state t) - vonNeumannEntropy R.cq.mixed.ρ₀) -
+      (shannonEntropy (R.toHistory.record t) - shannonEntropy (R.toHistory.record 0))) ≤
+      R.toHistory.heat 0 t := by
+  have h := R.quantum_clausius_stretch_of_entangled (Nat.zero_le t)
+  rwa [show R.cq.mixed.state 0 = R.cq.mixed.ρ₀ from rfl] at h
+
+end CQCutRecord
+
+namespace QuantumCutRecord
+
+variable {bath : ThermalBath} (Q : QuantumCutRecord bath ι β M)
+
+/-- The product start `ρ₀ ⊗ ν` as a classical–quantum history: `ρ_m = ρ₀` for every `m`. -/
+def prodCQ : CQHistory M ι β := ⟨Q.init, fun _ => Q.hist.ρ₀, Q.hist.U, Q.hist.unitary, Q.hist.blk⟩
+
+theorem prodCQ_law (k : ℕ) : Q.prodCQ.law k = Q.init.prod (Q.hist.seqDist k) := by
+  ext x; rfl
+
+theorem prodCQ_memJoint (k : ℕ) : Q.prodCQ.memJoint Q.u k = Q.hist.recJoint Q.init Q.u k := by
+  rw [QuantumHistory.recJoint_eq_push]
+  unfold CQHistory.memJoint CQHistory.fullJoint QuantumHistory.recFullJoint
+  rw [Q.prodCQ_law]
+
+theorem prodCQ_mixed : Q.prodCQ.mixed = Q.hist := by
+  have h : mixDensity Q.init (fun _ : M => Q.hist.ρ₀) = Q.hist.ρ₀ := by
+    apply DensityMatrix.ext
+    change ∑ m, ((Q.init.prob m : ℝ) : ℂ) • Q.hist.ρ₀.mat = Q.hist.ρ₀.mat
+    rw [← Finset.sum_smul, ← Complex.ofReal_sum, Q.init.sum_eq_one, Complex.ofReal_one, one_smul]
+  unfold CQHistory.mixed
+  rw [show Q.prodCQ.ν = Q.init from rfl, show Q.prodCQ.ρ = fun _ => Q.hist.ρ₀ from rfl, h]
+  rfl
+
+/-- The product start as a record of a classical–quantum state. -/
+def toCQRecord : CQCutRecord bath M ι β where
+  cq := Q.prodCQ
+  u := Q.u
+  slot := Q.slot
+  proc := Q.proc
+  initial_eq k := by rw [Q.prodCQ_memJoint]; exact Q.initial_eq k
+  final_eq k := by
+    rw [Q.prodCQ_memJoint, QuantumHistory.fstDist_recJoint]; exact Q.final_eq k
+
+theorem toCQRecord_toHistory : Q.toCQRecord.toHistory = Q.toHistory :=
+  corrRecordHistory_eq (funext fun k => Q.prodCQ_memJoint k) rfl rfl rfl
+
+/-- **THEOREM** (corollary: the product law is the case of a product start).
+`QuantumCutRecord.quantum_clausius_stretch`, obtained from the entangled law through
+`toCQRecord.toEntangled`. -/
+theorem quantum_clausius_stretch_of_entangled {p q : ℕ} (hpq : p ≤ q) :
+    bath.kT * ((vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) -
+      (shannonEntropy (Q.toHistory.record q) - shannonEntropy (Q.toHistory.record p))) ≤
+      Q.toHistory.heat p q := by
+  have h := Q.toCQRecord.quantum_clausius_stretch_of_entangled hpq
+  rw [Q.toCQRecord_toHistory] at h
+  rwa [show Q.toCQRecord.cq.mixed = Q.hist from Q.prodCQ_mixed] at h
+
+end QuantumCutRecord
+
+end Reduction
+
+/-! ## The conditional count needs its correction: a Bell pair -/
+
+section Bell
+
+/-- The law `½ δ_{(0,0)} + ½ δ_{(1,1)}` on two bits. -/
+def bellDist : ProbDist (Bool × Bool) where
+  prob x := if x.1 = x.2 then 1 / 2 else 0
+  nonneg x := by split_ifs <;> norm_num
+  sum_eq_one := by simp [Fintype.sum_prod_type]
+
+theorem bellDist_prob_of_ne {x : Bool × Bool} (h : x.1 ≠ x.2) : bellDist.prob x = 0 := by
+  simp [bellDist, h]
+
+theorem shannonEntropy_bellDist : shannonEntropy bellDist = Real.log 2 := by
+  unfold shannonEntropy
+  simp only [bellDist, Fintype.sum_prod_type, Fintype.univ_bool, Finset.mem_insert,
+    Finset.mem_singleton, Bool.true_eq_false, not_false_eq_true, Finset.sum_insert,
+    Finset.sum_singleton, ite_true, Bool.false_eq_true, ite_false, Real.negMulLog_zero]
+  rw [Real.negMulLog, one_div, Real.log_inv]
+  ring
+
+/-- The maximally entangled state `Φ = |ψ⟩⟨ψ|`, `ψ = (|00⟩ + |11⟩)/√2`, of system and memory. -/
+def bellState : DensityMatrix (Bool × Bool) := sqrtState bellDist
+
+theorem bellState_mat (x y : Bool × Bool) :
+    bellState.mat x y = ((Real.sqrt (bellDist.prob x) * Real.sqrt (bellDist.prob y) : ℝ) : ℂ) := by
+  simp only [bellState, sqrtState, Matrix.vecMulVec_apply, Pi.star_apply, sqrtAmp,
+    Complex.star_def, Complex.conj_ofReal, Complex.ofReal_mul]
+
+theorem bellState_mat_of_ne {x y : Bool × Bool} (h : x.1 ≠ x.2 ∨ y.1 ≠ y.2) :
+    bellState.mat x y = 0 := by
+  rw [bellState_mat]
+  rcases h with h | h <;> simp [bellDist_prob_of_ne h]
+
+/-- The Bell pair with no unitary and the system pinched in `{|0⟩, |1⟩}` at every step. -/
+def bellHistory : EntangledHistory Bool Bool Bool where
+  ω := bellState
+  U _ := 1
+  unitary _ := by simp
+  blk _ := id
+
+/-- A diagonal state has the Shannon entropy of its diagonal. -/
+theorem vonNeumann_of_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (ρ : DensityMatrix ι)
+    (h : ∀ i j, i ≠ j → ρ.mat i j = 0) :
+    vonNeumannEntropy ρ = shannonEntropy (diagDist ρ) := by
+  have e : pinchDensity (fun i : ι => i) ρ = ρ := by
+    apply DensityMatrix.ext
+    rw [pinchDensity_mat, pinch_eq_self_iff]
+    exact fun i j hij => h i j hij
+  rw [← vonNeumann_pinch_id, e]
+
+theorem bellHistory_state_one :
+    bellHistory.joint.state 1 = pinchDensity (fun x : Bool × Bool => x) bellState := by
+  apply DensityMatrix.ext
+  change pinch (fun x : Bool × Bool => x.1)
+    (unitaryConj ((1 : Matrix Bool Bool ℂ) ⊗ₖ (1 : Matrix Bool Bool ℂ)) bellState.mat) = _
+  rw [one_kronecker_one]
+  unfold unitaryConj
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, pinchDensity_mat]
+  ext x y
+  rw [pinch_apply, pinch_apply]
+  by_cases hxy : x = y
+  · simp [hxy]
+  · by_cases h1 : x.1 = y.1
+    · rw [if_pos h1, if_neg hxy]
+      apply bellState_mat_of_ne
+      by_contra hc
+      push_neg at hc
+      exact hxy (Prod.ext h1 (by rw [← hc.1, ← hc.2, h1]))
+    · simp [h1, hxy]
+
+theorem bell_jointEntropy_zero : vonNeumannEntropy bellHistory.joint.ρ₀ = 0 :=
+  vonNeumann_sqrtState bellDist
+
+theorem bell_jointEntropy_one : vonNeumannEntropy (bellHistory.joint.state 1) = Real.log 2 := by
+  rw [bellHistory_state_one, vonNeumann_pinch_id]
+  change shannonEntropy (diagDist (sqrtState bellDist)) = _
+  rw [diagDist_sqrtState, shannonEntropy_bellDist]
+
+theorem bell_sysMarginal_offdiag (i j : Bool) (h : i ≠ j) : (sysMarginal bellState).mat i j = 0 := by
+  change ∑ m, bellState.mat (i, m) (j, m) = 0
+  refine Finset.sum_eq_zero fun m _ => bellState_mat_of_ne ?_
+  by_contra hc
+  push_neg at hc
+  exact h (hc.1.trans hc.2.symm)
+
+theorem bell_memMarginal_offdiag (m m' : Bool) (h : m ≠ m') :
+    (memMarginal bellState).mat m m' = 0 := by
+  change ∑ i, bellState.mat (i, m) (i, m') = 0
+  refine Finset.sum_eq_zero fun i _ => bellState_mat_of_ne ?_
+  by_contra hc
+  push_neg at hc
+  exact h (hc.1.symm.trans hc.2)
+
+theorem bell_memMarginal_diag (m : Bool) : (memMarginal bellState).mat m m = 1 / 2 := by
+  change ∑ i, bellState.mat (i, m) (i, m) = 1 / 2
+  simp only [bellState_mat, Fintype.univ_bool, Finset.sum_insert, Finset.mem_singleton,
+    Bool.true_eq_false, not_false_eq_true, Finset.sum_singleton]
+  cases m <;> simp [bellDist] <;>
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0:ℝ) ≤ 2)] <;> norm_num
+
+theorem bell_memEntropy : vonNeumannEntropy (memMarginal bellState) = Real.log 2 := by
+  rw [vonNeumann_of_diagonal _ bell_memMarginal_offdiag]
+  have : diagDist (memMarginal bellState) = ProbDist.uniform := by
+    ext m
+    change ((memMarginal bellState).mat m m).re = _
+    rw [bell_memMarginal_diag]
+    simp [ProbDist.uniform]
+  rw [this, shannonEntropy_uniform]
+  simp
+
+theorem bell_sysState_one : bellHistory.sys.state 1 = bellHistory.sys.state 0 := by
+  apply DensityMatrix.ext
+  change pinch id (unitaryConj 1 (sysMarginal bellState).mat) = (sysMarginal bellState).mat
+  unfold unitaryConj
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, pinch_eq_self_iff]
+  exact fun i j hij => bell_sysMarginal_offdiag i j hij
+
+/-- The record of the Bell pair: the memory keeps its content (it already holds the label), each
+step by the second-law process that exports exactly `k_B T (H(initial) − H(final))`. -/
+def bellRecord (bath : ThermalBath) : EntangledCutRecord bath Bool Bool Bool where
+  ent := bellHistory
+  u _ m _ := m
+  slot := false
+  proc k := tightProcess bath (bellHistory.toCQ.memJoint (fun _ m _ => m) k)
+    ((fstDist (bellHistory.toCQ.memJoint (fun _ m _ => m) (k + 1))).prod
+      (ProbDist.pointMass false))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+theorem pushDist_prob_eq_zero {Ω Ω' : Type*} [Fintype Ω] [Fintype Ω'] [DecidableEq Ω']
+    (f : Ω → Ω') (p : ProbDist Ω) (y : Ω') (h : ∀ x, f x = y → p.prob x = 0) :
+    (pushDist f p).prob y = 0 := by
+  rw [pushDist_prob]
+  exact Finset.sum_eq_zero fun x hx => h x (Finset.mem_filter.1 hx).2
+
+theorem bell_law_one_of_ne (m : Bool) (b : Fin 1 → Bool) (h : b 0 ≠ m) :
+    (bellHistory.toCQ.law 1).prob (m, b) = 0 := by
+  rw [bellHistory.toCQ_law_prob_block]
+  have e : bellHistory.sys.seqOp 1 b = blockProj id (b 0) := by
+    simp [QuantumHistory.seqOp, bellHistory, EntangledHistory.sys]
+  rw [e, blockProj_conjTranspose, Matrix.trace_mul_comm, ← Matrix.mul_assoc, blockProj_mul_same]
+  have : (blockProj id (b 0) * memBlock bellState.mat m).trace = 0 := by
+    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, blockProj_apply, id]
+    refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
+    by_cases hij : i = j
+    · subst hij
+      by_cases hi : i = b 0
+      · subst hi
+        rw [memBlock, memSel_conj_apply, bellState_mat_of_ne (Or.inl h)]
+        simp
+      · simp [hi]
+    · simp [hij]
+  change (blockProj id (b 0) * memBlock bellState.mat m).trace.re = 0
+  rw [this, Complex.zero_re]
+
+/-- **THEOREM**. In the Bell pair's record the label of the first collapse is a copy of what the
+memory reads: `H(b₀ | memory₀) = 0`. -/
+theorem bell_condEntropy_zero :
+    condEntropy (bellHistory.toCQ.memJoint (fun _ m _ => m) 0) = 0 := by
+  set J := bellHistory.toCQ.memJoint (fun _ m _ => m) 0
+  have hJ : ∀ m b, b ≠ m → J.prob (m, b) = 0 := by
+    intro m b hbm
+    refine pushDist_prob_eq_zero _ _ _ fun y hy => ?_
+    obtain ⟨⟨m', c⟩, b'⟩ := y
+    simp only [cutMemAt, Prod.mk.injEq] at hy
+    obtain ⟨rfl, rfl⟩ := hy
+    refine pushDist_prob_eq_zero _ _ _ fun z hz => ?_
+    obtain ⟨m'', d⟩ := z
+    simp only [Prod.mk.injEq] at hz
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := hz
+    exact bell_law_one_of_ne m'' d hbm
+  unfold condEntropy
+  refine Finset.sum_eq_zero fun x _ => ?_
+  obtain ⟨m, b⟩ := x
+  by_cases hbm : b = m
+  · subst hbm
+    have hf : (fstDist J).prob b = J.prob (b, b) := by
+      unfold fstDist
+      rw [pushDist_fst_prob, Fintype.sum_bool]
+      cases b
+      · rw [hJ false true (by decide), zero_add]
+      · rw [hJ true false (by decide), add_zero]
+    rw [hf]
+    by_cases h0 : J.prob (b, b) = 0
+    · simp [h0]
+    · simp [div_self h0]
+  · simp [hJ m b hbm]
+
+/-- **THEOREM** (the uncorrected conditional count fails for an entangled start). For the Bell pair
+`Φ` of system and memory, pinched once in `{|0⟩, |1⟩}`, with a record that keeps its content:
+`heat + k_B T ΔH(memory) = 0 < k_B T ln 2 = k_B T ΔS(S|M)` over the first step. The conditional
+entropy starts at `−ln 2` and rises to `0`; the system's own entropy does not change; and the
+correlation destroyed, `I(S:M)₀ − I(S:M)₁ = ln 2`, is exactly the correction term of
+`EntangledCutRecord.quantum_clausius_conditional`. -/
+theorem bell_conditional_uncorrected_fails (bath : ThermalBath) :
+    let R := bellRecord bath
+    R.toHistory.heat 0 1 +
+        bath.kT * (shannonEntropy (R.toHistory.record 1) - shannonEntropy (R.toHistory.record 0)) = 0 ∧
+      R.condVN 0 = -Real.log 2 ∧ R.condVN 1 = 0 ∧
+      R.toHistory.heat 0 1 +
+        bath.kT * (shannonEntropy (R.toHistory.record 1) - shannonEntropy (R.toHistory.record 0)) <
+        bath.kT * (R.condVN 1 - R.condVN 0) ∧
+      R.sysEntropy 1 = R.sysEntropy 0 ∧
+      R.mutualVN 0 - R.mutualVN 1 = Real.log 2 := by
+  intro R
+  have hmem : ∀ k, R.memEntropy k = Real.log 2 := fun k => by
+    rw [R.memEntropy_eq k]; exact bell_memEntropy
+  have hj0 : R.jointEntropy 0 = 0 := bell_jointEntropy_zero
+  have hj1 : R.jointEntropy 1 = Real.log 2 := bell_jointEntropy_one
+  have hs : R.sysEntropy 1 = R.sysEntropy 0 := by
+    unfold EntangledCutRecord.sysEntropy
+    rw [R.ent.sysMarginal_state, R.ent.sysMarginal_state]
+    change vonNeumannEntropy (bellHistory.sys.state 1) = vonNeumannEntropy (bellHistory.sys.state 0)
+    rw [bell_sysState_one]
+  have hheat : R.toHistory.heat 0 1 +
+      bath.kT * (shannonEntropy (R.toHistory.record 1) - shannonEntropy (R.toHistory.record 0)) = 0 := by
+    simp only [CorrRecordHistory.heat, Nat.Ico_zero_eq_range, Finset.range_one, Finset.sum_singleton]
+    change bath.kT * (shannonEntropy (bellHistory.toCQ.memJoint (fun _ m _ => m) 0) -
+      shannonEntropy ((fstDist (bellHistory.toCQ.memJoint (fun _ m _ => m) 1)).prod
+        (ProbDist.pointMass false))) +
+      bath.kT * (shannonEntropy (fstDist (bellHistory.toCQ.memJoint (fun _ m _ => m) 1)) -
+        shannonEntropy (fstDist (bellHistory.toCQ.memJoint (fun _ m _ => m) 0))) = 0
+    rw [shannonEntropy_prod_pointMass, shannonEntropy_eq_add_condEntropy, bell_condEntropy_zero]
+    ring
+  have hc0 : R.condVN 0 = -Real.log 2 := by unfold EntangledCutRecord.condVN; rw [hj0, hmem]; ring
+  have hc1 : R.condVN 1 = 0 := by unfold EntangledCutRecord.condVN; rw [hj1, hmem]; ring
+  have hlog := Real.log_pos one_lt_two
+  have hk := bath.kT_pos
+  refine ⟨hheat, hc0, hc1, ?_, hs, ?_⟩
+  · rw [hheat, hc0, hc1]; nlinarith
+  · unfold EntangledCutRecord.mutualVN; rw [hs, hj0, hj1, hmem, hmem]; ring
+
+end Bell
 
 end
 
