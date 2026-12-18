@@ -3,6 +3,8 @@ import Unification.Leray.Bootstrap
 import Unification.Leray.HeatKernel
 import Unification.Leray.Solution
 import Unification.Leray.Mild
+import Unification.Leray.Oseen
+import Unification.Leray.Duhamel
 import Unification.Leray.Emergent
 
 /-!
@@ -21,8 +23,12 @@ solution that loses regularity at `T`:
    and continuity of `‖u(t)‖_∞`. Proved.
 5. `Unification.Leray.Mild` — (B2) the Duhamel formula and (B3) the Oseen bound as the named
    hypothesis `MildOseen`; Leray's bound proved from it.
-6. `Unification.Leray.Emergent` — `LerayRegistration.LerayBlowup` and
-   `navierStokes_emergent_global` with Leray's bound derived from `MildOseen`.
+6. `Unification.Leray.Oseen` — (B3) the Oseen operator written through heat-kernel
+   derivatives, and `‖O_τ[v]‖_∞ ≤ 30√2 τ^{-1/2} ‖v‖_∞²`. Proved.
+7. `Unification.Leray.Duhamel` — (B2) the Duhamel formula with that operator as the named
+   hypothesis `Duhamel`; Leray's bound proved from it, with `c = 1/(480√2)` when unforced.
+8. `Unification.Leray.Emergent` — `LerayRegistration.LerayBlowup` and
+   `navierStokes_emergent_global` with Leray's bound derived from `MildOseen` or `Duhamel`.
 
 See `docs/LERAY_BOUND.md`.
 -/

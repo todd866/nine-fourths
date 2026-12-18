@@ -1,4 +1,4 @@
-import Unification.Leray.Mild
+import Unification.Leray.Duhamel
 import Unification.EmergentNavierStokes
 
 /-!
@@ -19,7 +19,11 @@ assumed.
 hypothesis `hLeray` replaced by: the clocked state `u(t) ∈ E` has norm `‖u(t)‖_∞` of a
 `Solution` satisfying `MildOseen` with `F = 0`, whose peak speed is unbounded as `t → T⁻`.
 
-**ASSUMED.** `MildOseen` (the Duhamel formula and the Oseen bound, steps (B2) and (B3)); see
+**THEOREM** (`navierStokes_emergent_global_of_duhamel`). The same with `MildOseen` replaced by
+`Duhamel`: the Oseen bound is proved (`Leray.Oseen`), and only the Duhamel formula is assumed.
+
+**ASSUMED.** `MildOseen` (the Duhamel formula and the Oseen bound, steps (B2) and (B3)) in the
+first form; `Duhamel` (the Duhamel formula with `oseenOp`, step (B2)) in the second. See
 `docs/LERAY_BOUND.md`.
 -/
 
@@ -75,9 +79,32 @@ theorem navierStokes_emergent_global_of_mild (Sc : ClockedSolution Fv) (S : Solu
     (Real.sqrt_pos.mpr (mul_pos (bootConst_pos H.C_pos) S.ν_pos)) hκ hL hw₀
     (fun t ht => (hnorm t ht).symm ▸ leray_lower_bound_unforced_rpow S H hF hblow ht)
 
+/-! ## From the Duhamel formula alone -/
+
+/-- An unforced solution satisfying the Duhamel formula (B2) that loses regularity at `T` is a
+`LerayBlowup` with `A = √(c₀ ν)`, `c₀ = 1/(256 (30√2)²)`. -/
+def Solution.lerayBlowupOfDuhamel (S : Solution ν T) (D : Duhamel S) (hF : D.F = 0)
+    (hblow : UnboundedNear S.speed T) : LerayRegistration.LerayBlowup :=
+  S.lerayBlowup D.toMildOseen hF hblow
+
+/-- **THEOREM** (Navier–Stokes blowup is global in emergent time, from the Duhamel formula).
+As `navierStokes_emergent_global_of_mild`, with `MildOseen` replaced by `Duhamel`: the Oseen
+bound is proved, and only the Duhamel formula (B2) is assumed. -/
+theorem navierStokes_emergent_global_of_duhamel (Sc : ClockedSolution Fv) (S : Solution ν Sc.T)
+    (D : Duhamel S) (hF : D.F = 0) (hblow : UnboundedNear S.speed Sc.T)
+    (hnorm : ∀ t ∈ Ico 0 Sc.T, ‖Sc.u t‖ = S.speed t) {κ L w₀ : ℝ} (hκ : 0 < κ) (hL : 0 < L)
+    (hw₀ : 0 < w₀) :
+    let c : Clock E := premiseClock hκ hL S.ν_pos hw₀
+    sigma Sc c 0 = 0 ∧ StrictMonoOn (sigma Sc c) (Ici 0) ∧
+    MapsTo (sigma Sc c) (Ici 0) (Ico 0 Sc.T) ∧ SurjOn (sigma Sc c) (Ici 0) (Ico 0 Sc.T) ∧
+    ∀ τ > 0, HasDerivAt (Sc.u ∘ sigma Sc c)
+      ((κ * (L * ‖(Sc.u ∘ sigma Sc c) τ‖ / ν) ^ 3 + w₀)⁻¹ • Fv ((Sc.u ∘ sigma Sc c) τ)) τ :=
+  navierStokes_emergent_global_of_mild Sc S D.toMildOseen hF hblow hnorm hκ hL hw₀
+
 end
 
 end Unification.Leray
 
 #print axioms Unification.Leray.demand_diverges_of_mild
 #print axioms Unification.Leray.navierStokes_emergent_global_of_mild
+#print axioms Unification.Leray.navierStokes_emergent_global_of_duhamel
