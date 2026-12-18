@@ -337,6 +337,7 @@ import Unification.BranchScale
 import Unification.BranchesAreCutRelative
 import Unification.CancellationMeet
 import Unification.NineFourthsTime
+import Unification.TimeFromCancellation
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
 import Unification.WholeHyperbolic
