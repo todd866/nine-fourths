@@ -26,6 +26,7 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 - `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`, since it is not yet formalised. With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
 - Premise P is the programme's physical input: a registrar must resolve the flow down to the viscous scale.
+- [PREMISE_P.md](PREMISE_P.md) replaces Premise P by a clock read off the oscillator bath: the leak-weighted count of bath channels that register the state. `bath_channel_clock_global` proves the same global-in-registered-time conclusion from Leray's bound and an energy bound, with rate exponent 5/3 against Premise P's 3/2. A clock that charges a fixed energy per tick provably converges, so the input that remains is that a tick is a channel firing, not an energy quantum.
 
 ## Reading
 

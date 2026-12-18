@@ -138,6 +138,15 @@ although the whole returns along one sequence of times to every state
 cut, which `PrimeBathArrow` reads as registration. The identification of the two arrows is an
 interpretation. The theorems are the statements in the table.
 
+## The registration clock
+
+The bath model also fixes a registration clock. [PREMISE_P.md](PREMISE_P.md) proves that a clock
+counting bath energy in fixed quanta converges (`EnergyClock`), and so does a channel count with a
+fixed energy threshold. A leak-weighted count of the bath channels that register a fixed fraction
+of the ℓ¹ readout (`ChannelCount.channelClock`) diverges under Leray's bound at least like
+$(T_\star-t)^{-5/3}$. With it, `RegistrationClock.bath_channel_clock_global` makes a blowup
+global in registered time without Premise P.
+
 ## What is assumed
 
 * `PhysicalPath`: the resolved field stays solenoidal and real along the trajectory. It is needed
