@@ -54,9 +54,10 @@ carries a hypothesis on the entropy.
   the null cone. That is why `QuantumHorizonStretch` lets `V` depend on the generator;
   `QuantumHorizonCut.toStretch` embeds the old structure.
 
-**NOT SHOWN.** `KrausGainConvex` for a general Kraus family (an instrument that is not a unitary
-followed by a pinching); no result here uses it. A prior correlated with the system in a way that is
-not a classical–quantum state; `mutualInfo_term_needed` shows that a free joint law of record and
+`KrausGainConvex` itself, for every Kraus family, is proved in `KrausConvex.lean`
+(`krausGainConvex`).
+
+**NOT SHOWN.** A prior correlated with the system in a way that is not a classical–quantum state; `mutualInfo_term_needed` shows that a free joint law of record and
 label needs the mutual-information term.
 -/
 
@@ -84,11 +85,11 @@ def KrausGainConvexFor {ι β : Type*} [Fintype ι] [DecidableEq ι] [Fintype β
     vonNeumannEntropy (krausDensity K (mixDensity w σ)) - vonNeumannEntropy (mixDensity w σ) ≤
       ∑ a, w.prob a * (vonNeumannEntropy (krausDensity K (σ a)) - vonNeumannEntropy (σ a))
 
-/-- `KrausGainConvexFor K α` for every Kraus family `K` on `ℂ^ι` with outcomes in `β`. This is the
-concavity of the conditional von Neumann entropy (comparison: equivalent to quantum strong
-subadditivity, Lieb–Ruskai 1973). No result in this module assumes it: every instrument a quantum
-history applies is a unitary followed by a pinching, for which the convexity is a theorem
-(`unitary_pinch_gain_convex`, from the joint convexity of relative entropy). -/
+/-- `KrausGainConvexFor K α` for every Kraus family `K` on `ℂ^ι` with outcomes in `β` (comparison:
+the concavity of the conditional von Neumann entropy, equivalent to quantum strong subadditivity,
+Lieb–Ruskai 1973). A **THEOREM**: `krausGainConvex` in `KrausConvex.lean`. No result in this
+module needs the general form: every instrument a quantum history applies is a unitary followed by a
+pinching (`stepKraus_gainConvex`). -/
 def KrausGainConvex (ι β α : Type*) [Fintype ι] [DecidableEq ι] [Fintype β] [Fintype α] : Prop :=
   ∀ K : KrausFamily ι β, KrausGainConvexFor K α
 
