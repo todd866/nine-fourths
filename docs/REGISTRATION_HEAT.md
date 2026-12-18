@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality).
 
 ## The law
 
@@ -187,11 +187,122 @@ What is proved about area against volume. Locality in the interval is proved: on
 
 The obstruction is exact. A density counted in whole registrars with fixed bits each cannot give the area law on the whole null cone unless `δA = 0` there, because `δA` is quadratic in the generator's normalisation and a natural number cannot be. An area law that holds needs one of: the per-emitter window `Δ/τ₀` scaling as `t²` with the generator, real-valued counts of lost ticks (which `lostCount` already is), or the area law only on a finite fan (`AreaFromCut.FanCounts`, consistent with nonzero counts by `AreaFromCut.nonzero_fan_cells`).
 
+## D″. The horizon balance: two registration counts, and Einstein's equation as their equality
+
+Lean: `RegistrationHeat/Balance.lean`.
+
+Two counts are kept apart, each with its own hypotheses, and no relation between them is built into either.
+
+* **Matter side** (`LostRegistrars.bits`, D′): the registrations lost with the emitters that cross the pencil of a null generator `k`, each counted on its own clock after its own crossing. An increment of a `TickCount`, so never negative.
+* **Geometry side** (`CrossSection.gained`): the change over the pencil of the number of registrars held on the horizon's cross-section. Signed.
+
+**The balance** (`RegistrationBalance`): on every null generator the two are equal. In entropy units it is `ln 2 · bits = η δA` with `η = σ ln 2` (`balance_iff_area_law`).
+
+### (a) The count over a pencil of extent ε
+
+An emitter whose clock reads `r` per unit label, ticking every `τ₀`, crossing at label `s` of a pencil that ends at `ε`, loses `r (ε − s)/τ₀` ticks (`lostTicksAt`; for a linear clock this is `emitter_elapsed_crossing`, see `EmitterFamily.pencilBits_linear`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `wedge_integral`, `continuumBits_eq` | Crossings at density `ν` per unit label on `[0, ε]`: `ν ∫₀^ε r (ε − s)/τ₀ ds = ν r ε²/(2τ₀)`. | THEOREM |
+| `continuumBits_smul`, `continuumBits_smul_rates` | Extent `|t| ε`, or the same window read on the generator `t k` (density and clock rate per unit label each times `|t|`): the count is multiplied by `t²`, as `δA` is (`deltaA_smul`). | THEOREM |
+| `pencilWeight`, `continuumBits_eq_weight` | With `n` crossings per unit label per unit cross-section `A`: bits `= (n r/τ₀) × A ∫₀^ε (ε − s) ds`. The second factor is Jacobson's pencil weight `c = ∫(−λ) dλ dA`, with `λ = s − ε`, so it is the weight that multiplies `k·R k` in `δA` and `k·T k` in `δQ`. | THEOREM |
+| `ContinuumPencils.weight_eq` | The horizon's `c` is the continuum pencil's weight. | NAMED HYPOTHESIS |
+| `ContinuumPencils.bits_eq_weight`, `area_law_iff` | The continuum count is `(n r/τ₀) c`. On a null `k`, bits `= σ δA` exactly when `n r/τ₀ = σ k·R k`: `c` cancels and the area law is a local statement. | THEOREM |
+| `ContinuumPencils.Covariant`, `bits_smul`, `area_law_smul` | If `n r` scales as `t²` under `k ↦ t k`, the count is quadratic along every null ray, and the area law at `k` gives it at every `t k`. | Definition, THEOREM |
+| `ContinuumPencils.exists_area_law` | For every horizon geometry with `k·R k ≥ 0` on the null cone and every `σ ≥ 0` there are covariant continuum pencils, with nonnegative density on the cone, whose count is `σ δA` on the whole null cone. For `σ > 0` the count is nonzero wherever `δA ≠ 0`. | THEOREM |
+| `EmitterFamily.pencilBits_linear` | Starting at the bifurcation, all across by `q`, one tick `τ₀`, clocks reading `r` per label from crossing labels `s i`: bits `= ∑ r (q − s i)/τ₀`. | THEOREM |
+| `sum_evenly_spaced`, `EmitterFamily.pencilBits_evenly_spaced` | `N` emitters crossing evenly spaced (midpoints of `N` equal parts of `[p, q]`) lose exactly `N r (q − p)/(2τ₀)` bits. | THEOREM |
+| `evenly_spaced_eq_continuum` | At `N = ν (q − p)` this is the continuum count, and it is `N² · r/(2ντ₀)`. | THEOREM |
+| `square_crossings_vanish`, `LostRegistrars.evenly_spaced_vanish` | Whole emitters, evenly spaced at one density `ν` per unit label, with one `r` and one `τ₀` for every generator: the area law on the whole null cone forces `N k = 0` and `δA = 0` on every null `k`. | THEOREM (obstruction) |
+
+**Check of the lead's (a).** The quadratic scaling is true and is now a theorem, in the continuum and as an exact sum for evenly spaced crossings. It is consistent with the area law on the whole cone (`exists_area_law`), where integer crossings were not. What fails is the claim that the real-valued lost count is enough by itself. With whole emitters at a fixed density per unit label, the number crossing is tied to the extent, `N = ν ε`, and the evenly spaced sum is `N²` times a fixed amount. That is a natural number times a constant, so `integer_crossings_vanish` applies again (`evenly_spaced_vanish`). The obstruction goes away only when the number of crossings is real-valued, a density, so that the pencil's extent can be any real number. A finite family whose crossing labels are not evenly spaced is not covered by this obstruction.
+
+### (b) The geometry count
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `CrossSection` | For each pencil: a density `σ > 0`, an interval of label, the cross-section's area and the registrars it holds, along the label. | Structure |
+| `CrossSection.density` | Registrars held `= σ ×` area. | NAMED HYPOTHESIS |
+| `CrossSection.area_change` | Over the interval the area changes by Raychaudhuri's `δA = c (k·R k)`. | NAMED HYPOTHESIS |
+| `CrossSection.gained`, `gained_eq` | The registrars gained over the interval are `σ δA` on every null `k`. | Definition, THEOREM |
+| `CrossSection.lattice`, `lattice_gained` | MODEL: one registrar per site of spacing `a`. `density` holds with `σ = 1/a²`, and the count is the change in the number of sites. The area change is still the input. | Construction, THEOREM |
+
+Sign convention. `gained > 0` means the cross-section holds more registrars at the end of the pencil than at the start. In the lead's wording these are registrars that the outside can no longer read through the cross-section. `δA ≥ 0` is what accompanies matter crossing under the null energy condition.
+
+### (c) The balance and Einstein's equation
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `RegistrationBalance L C` | `L.bits k = C.gained k` on every null `k`. | NAMED HYPOTHESIS (as an input) |
+| `balance_iff_area_law` | The balance is `ln 2 · bits = (σ ln 2) δA`. | THEOREM |
+| `clausius_of_balance`, `balance_of_clausius`, `balance_iff_clausius` | With reversible emitters and `flux_is_lost_heat`, the balance is exactly Jacobson's Clausius relation `δQ = T_U η δA` with `η = σ ln 2`. | THEOREM |
+| `balance_iff_einstein_pointwise`, `einstein_unique_of_balance` | `d ≥ 3`, same hypotheses: the balance holds on every null generator exactly when `(2π/ħσ ln 2) T = R + f G` for some `f`, and then `f` is unique. | THEOREM |
+| `balance_iff_einstein`, `balance_iff_einstein_standard`, `newtonG_density` | On a connected region with `SpacetimeHorizonField` (conservation, the contracted Bianchi identity, metric compatibility, connectedness), with matter and geometry counts at every point under the hypotheses above and one density `σ`: the balance at every point holds exactly when `R − ½(tr R) G + Λ G = 8π G_N T` at every point for some `Λ`, with `G_N = 1/(4ħσ ln 2)`. | THEOREM |
+| `balance_iff_null_einstein` | Given the heat law, the balance is `(2π/ħσ ln 2) k·T k = k·R k` on the null cone: the null–null component of Einstein's equation. | THEOREM |
+| `balance_density_unique` | Two geometry counts that balance the same matter count on a null `k` with `δA ≠ 0` have the same `σ`. | THEOREM |
+| `geometryWithRicci`, `LostRegistrars.transport`, `balance_not_from_matter` | If the balance holds and some null pencil loses a nonzero number of bits, the geometry with the same matter, flux and temperature and curvature `2R` carries the same matter count with every hypothesis of `LostRegistrars`. No geometry count on it at the same density balances. | THEOREM |
+
+Every hypothesis of the main theorem `balance_iff_einstein`, listed:
+1. `d ≥ 3`.
+2. `SpacetimeHorizonField`: Jacobson's geometric fields (`heat_flux`, `unruh_temp`, `raychaudhuri_area`) at every point, plus conservation, the contracted Bianchi identity, metric compatibility and connectedness.
+3. At every point, `LostRegistrars`, with the named `flux_is_lost_heat`, emitters at `T_U` with `k_B = 1`, and `Reversible`.
+4. At every point, `CrossSection`, with the named `density` and `area_change`, and one `σ > 0` for all points.
+
+The equivalence is then a theorem: Einstein's equation holds exactly when the two registration counts balance.
+
+**Does the balance follow from anything already here?** No. The proof of that is `balance_iff_null_einstein` together with `balance_not_from_matter`. Given the heat law, the balance has exactly the content of the null–null field equation. The matter side's hypotheses do not involve the curvature, so a geometry with different curvature satisfies all of them while the balance fails. The registration core gives a split of each emitter's count, `inside = outside record + lost` (`lostCount_eq`, with the record derived from light rays in `record_eq_outsideRecord`). It says nothing about where the lost part is held. The balance is the statement that the lost part is held on the horizon's cross-section, at `σ` registrars per unit area. It is a conservation law for registrations across a horizon: what the outside loses from crossing matter, the cross-section gains. READING: this matches the ontology's row that nothing is lost from the whole, only from the measured shadow, and locates where the lost registrations are held. The location and the density `σ` are the remaining physical input.
+
+### (d) Where δA < 0 or the flux is negative
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `CrossSection.gained_neg_of_shrinking` | Where `δA < 0` the geometry count is negative. | THEOREM |
+| `balance_fails_of_shrinking` | There the two counts cannot balance: the matter count is never negative. | THEOREM |
+| `balance_nullConvergence` | The balance implies `k·R k ≥ 0` on the null cone. (`k·T k ≥ 0` already follows from `flux_is_lost_heat` alone: `LostRegistrars.nullEnergy`.) | THEOREM |
+| `flux_ne_lostHeat`, `area_law_fails_of_shrinking` (D′) | Where `k·T k < 0` no family at `T_U` has the flux as its lost heat; where `δA < 0` no count satisfies the area law. | THEOREM |
+
+What each count does. The matter count stays a `TickCount` everywhere, because a registration is never undone. The geometry count follows the area and can go negative: a shrinking cross-section holds fewer registrars. So where the area shrinks, the balance as stated, a monotone count equal to a signed one, fails. A signed version would need registrations that return to the outside, and nothing in the registration core has them.
+
+### (e) The flux identification and the boost weight
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `EmitterFamily.lostHeat_linear` | Reversible emitters at `T`, `k_B = 1`, linear clocks: the lost heat over `[p, q]` is `∑ T ln 2 · r (q − s i)/τ₀`. Each share is weighted by `q − s i`, Jacobson's boost weight `−λ`. | THEOREM |
+| `boostFlux` | `∑ κ E i (q − s i)`: the boost-weighted energy of the crossing emitters. | Definition |
+| `FluxIsBoostEnergy` | `δQ` is that boost-weighted energy: the matter crossing the pencil is these emitters. | NAMED HYPOTHESIS |
+| `EnergyIsTickCost` | `κ E = T ln 2 · r/τ₀`: boost energy times `κ` equals the Landauer cost per tick times ticks per unit label. | NAMED HYPOTHESIS |
+| `lostTicks_eq_boost`, `energy_of_boostFlux` | Under `EnergyIsTickCost` the lost heat is `boostFlux`. Conversely, with one energy for all emitters and nonzero total weight, lost heat `=` boost flux forces `EnergyIsTickCost`. | THEOREM |
+| `flux_is_lost_heat_of_boost` | `FluxIsBoostEnergy` and `EnergyIsTickCost`, together with reversibility, bifurcation, all across and linear clocks, give the field `flux_is_lost_heat` for the pencil. | THEOREM |
+| `ContinuumPencils.flux_iff` | In the continuum, `δQ = T_U ln 2 · bits` on a null `k` exactly when `κ k·T k = T_U ln 2 · n r/τ₀`. `c` cancels, so the condition is the same for every extent. | THEOREM |
+
+**Answer to (e).** The weighting is a theorem: lost ticks and Jacobson's boost-weighted flux carry the same weight `(end − crossing label)`, and in the continuum the same `c`. The identification is still a hypothesis, but it is reduced from an equation between two integrals over the pencil to two local statements: `FluxIsBoostEnergy` (the crossing matter is the emitters) and the per-emitter constant `EnergyIsTickCost`. With `T = T_U` and `τ₀ = ħ/T_U` (`thermalTick_eq`), `EnergyIsTickCost` reads `E = (ln 2/2π) T_U r` (`energyIsTickCost_unruh`, THEOREM).
+
+### NOT SHOWN
+
+* The balance itself. Given the rest, it is equivalent to the field equation.
+* That the registrations lost from crossing matter are held on the cross-section. `lostCount_eq` does not locate them.
+* `CrossSection.density` with a value of `σ` derived from the core, and `CrossSection.area_change` derived from a geometry of the cross-section along the label.
+* That the named hypotheses can all hold at once with a nonzero crossing: a `LostRegistrars` and a `CrossSection` on one horizon geometry that balance with nonzero bits. `exists_area_law` gives this for the continuum count, not for a family of `Emitter` ledgers.
+* A signed balance where `δA < 0`.
+* `FluxIsBoostEnergy` and `EnergyIsTickCost` from a model of the matter.
+* Unequal crossing densities along the pencil. The continuum results assume one density and one clock rate per pencil.
+
+### Referee objections (D″)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **The balance is Einstein's equation restated** (referee). *My view:* yes, and it is proved as such (`balance_iff_null_einstein`). What the restatement adds is the form of the input: an equality of two counts, each defined without the other, so the field equation becomes a conservation law for registrations across a horizon, with `G_N` fixed by the density of registrars, `1/(4ħσ ln 2)`.
+2. **Real-valued crossings are a continuum idealisation** (referee). `evenly_spaced_vanish` shows that whole emitters at a fixed density fail on the whole cone. The continuum count is the expected number of crossings. *My view:* the null cone's rescaling symmetry is what demands a density, and a density per unit label is how a count is read along a label that is not a time.
+3. **The covariance hypothesis is chosen to make the scaling work** (referee). `Covariant` is what rescaling the generator does to a density and a clock rate per unit label (`continuumBits_smul_rates`). It is stated as a property of the pencils, not proved from a model of how the label is attached to the emitters.
+4. **`σ` is an input** (referee). As in D′. The balance fixes it uniquely (`balance_density_unique`) but does not compute it. Bekenstein–Hawking would need `σ ln 2 = 1/(4ħG_N)`.
+5. **Independence through doubling the curvature** (referee). `balance_not_from_matter` varies `R` with the matter held fixed. That shows the balance is not a consequence of the matter-side hypotheses. It does not show that no other premise of the programme implies it.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `SpeedLimit`, `RecordHistory.fresh`, `TripleCoupling` (inhabited), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh`, `TripleCoupling` (inhabited), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -225,5 +336,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * Correlated labels: replace `RecordHistory.fresh` by the conditional entropy of each label given the record, and prove the history bound with the multi-step form `S(ρ_t) − S(ρ_0) ≤ H(labels₁..t)` (needs strong subadditivity or Araki–Lieb, not yet in the library).
 * Derive the record's capacity `n^{9/4}` inside the torus model rather than taking it from the rank optimum.
 * Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
-* Derive `LostBitsPerArea` from a geometry of crossing: emitters at a fixed density per unit area on the pencil's cross-section, with the window `Δ` from the pencil's affine extent, so that bits and `δA = c (k·R k)` share the same `c`. The obstruction `integer_crossings_vanish` says the window must carry the `t²` scaling.
+* Done in D″ for the continuum: bits and `δA` share `c` (`continuumBits_eq_weight`) and the count has the `t²` scaling. Still open: whether the cross-section holds the lost registrations (the balance), and `σ`.
+* Inhabit the full set of D″ hypotheses with `Emitter` ledgers: one horizon geometry, a `LostRegistrars` and a `CrossSection` that balance with nonzero bits.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.

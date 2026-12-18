@@ -666,6 +666,22 @@ cost per tick times ticks per unit label. A **NAMED HYPOTHESIS** wherever it is 
 def EnergyIsTickCost {ι : Type*} (S : Finset ι) (κ T r τ₀ : ℝ) (E : ι → ℝ) : Prop :=
   ∀ i ∈ S, κ * E i = T * Real.log 2 * (r / τ₀)
 
+/-- **THEOREM**. At the Unruh temperature `T = ħ κ / 2π` with the thermal tick `τ₀ = ħ / T`
+(`k_B = 1`), `EnergyIsTickCost` for one emitter reads `E = (ln 2 / 2π) T r`. -/
+theorem energyIsTickCost_unruh {ħ κ T τ₀ r E : ℝ} (hħ : 0 < ħ) (hκ : 0 < κ)
+    (hT : T = ħ * κ / (2 * Real.pi)) (hτ₀ : τ₀ = ħ / T) :
+    κ * E = T * Real.log 2 * (r / τ₀) ↔ E = Real.log 2 / (2 * Real.pi) * T * r := by
+  have hpi := Real.pi_pos
+  have hTpos : 0 < T := by rw [hT]; positivity
+  subst hτ₀
+  rw [hT]
+  constructor
+  · intro h
+    apply mul_left_cancel₀ hκ.ne'
+    rw [h]; field_simp
+  · intro h
+    rw [h]; field_simp
+
 /-- **THEOREM**. Each emitter's lost heat equals its boost-weighted energy when `EnergyIsTickCost`
 holds: summed, `lostHeat_linear` is `boostFlux`. -/
 theorem lostTicks_eq_boost {ι : Type*} {S : Finset ι} {κ T r τ₀ : ℝ} {E : ι → ℝ}
@@ -780,6 +796,7 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.balance_fails_of_shrinking
 #print axioms Unification.RegistrationCore.HorizonPencil.balance_nullConvergence
 #print axioms Unification.RegistrationCore.HorizonPencil.EmitterFamily.lostHeat_linear
+#print axioms Unification.RegistrationCore.HorizonPencil.energyIsTickCost_unruh
 #print axioms Unification.RegistrationCore.HorizonPencil.lostTicks_eq_boost
 #print axioms Unification.RegistrationCore.HorizonPencil.energy_of_boostFlux
 #print axioms Unification.RegistrationCore.HorizonPencil.flux_is_lost_heat_of_boost
