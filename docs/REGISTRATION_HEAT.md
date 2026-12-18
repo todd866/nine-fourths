@@ -1296,10 +1296,10 @@ The construction. Gradients of null functions of `η` are null rays of `g`, with
 
 ### NOT SHOWN (D¹⁰)
 
-* Equilibrium congruences for an arbitrary `Geometry.Metric`. What is missing is a local construction of a null geodesic congruence with zero optical map at a given point and direction (for instance from the exponential map), smooth on the whole chart as the library's `Scalar` requires.
+* Equilibrium congruences for an arbitrary `Geometry.Metric` (D¹³: constructed for every conformally flat metric; to first order for every metric). What is missing is a local construction of a null geodesic congruence with zero optical map at a given point and direction (for instance from the exponential map), smooth on the whole chart as the library's `Scalar` requires.
 * The area beyond first order. `δA` is the integral over the pencil of the first-order expansion `θ(p) + λ dθ/dλ(p)` (`integrated_area_chart`); this is the order of Jacobson's construction. The cross-sectional area of the pencil transported along the rays, and a bound on the `O(λ²)` remainder of `θ`, are not formalised.
 * `c` from anything: it is the pencil weight, a positive constant of the construction, as in every witness.
-* A `FieldDiffGeom` for an arbitrary metric (as in D⁸). `congruenceField` takes the region as given.
+* ~~A `FieldDiffGeom` for an arbitrary metric (as in D⁸).~~ Done in D¹³ for every metric with an orthonormal frame field (`FrameRegion.geom`).
 * The matter and the pointwise data, as in D⁸.
 
 ### Referee objections (D¹⁰)
@@ -1406,11 +1406,74 @@ These are objections an outside referee would raise. Where I hold a view of my o
 4. **Full records drop arrivals for free** (referee). Not for free on the ledger (`firstBlank_merged_pos`). They are free only in the core count, which conditions on the observation. *My view:* the ledger is the right charge for a record of arrivals, since the label is part of what crosses. The core count measures the record's own collapses, and those are none.
 5. **The comparison uses accounting (A)** (referee). With writes charged (C) as well, the `R(n)` record is still at most `n³` against `2n³` for the clocked separated record (`job_merging_lt_separated`).
 
+## D¹³. Light rays and a field region for every conformally flat metric; focusing for every metric
+
+Lean: `Geometry/FrameRegion.lean`, `Geometry/JetCongruence.lean`, `Geometry/ConformallyFlat.lean`, `RegistrationHeat/WitnessFrame.lean`.
+
+D¹⁰ derived `δA` from the light rays of one metric, `e^{2x⁰} η`. For a general metric it left two gaps: the equilibrium congruences (`EquilibriumCongruences`, a NAMED HYPOTHESIS) and the field region (`FieldDiffGeom` existed only for that one metric). `x⁰` and the affine parameter `λ` of a ray are labels, as in D¹⁰.
+
+**Answers.**
+
+1. **Every conformally flat metric, exactly.** For every smooth `φ` on `ℝᵈ` and `g = e^{2φ} η`, an exact equilibrium null congruence is constructed at every point and for every null direction: null and affinely geodesic on a neighbourhood of the point, with zero expansion, shear and twist there. For this class `EquilibriumCongruences` is a theorem. The metric has a field region whose `R` is its own Ricci tensor in the frame `e^{−φ} ∂_a`, with Bianchi from the metric. On it, Clausius with `δA` read from these light rays at every point and null direction holds exactly when Einstein's equation holds with some `Λ` (`conformal_clausius_iff_einstein`). The registration capstones hold over it under strict null convergence (`capstone_conformal`), and that hypothesis holds for `φ = x⁰` (`capstone_conformal_x0`).
+2. **Every metric, to first order in the congruence.** For every `Geometry.Metric`, at every point and for every nonzero null `u`, there is a congruence that is null and affinely geodesic to first order at the point, with zero optical map there (`jetCongruence`). The proof of Raychaudhuri focusing uses exactly these conditions, so `dθ/dλ(p) = −R_{ab} u^a u^b` holds for it (`raychaudhuri_focusing_jet`). Two such congruences at `(p, u)` have the same focusing rate, and an exact light-ray congruence, where one exists, has that rate too (`focusing_independent`, `focusing_exact_eq_jet`). The rate is fixed by the metric at `p`. The congruence is exactly null and geodesic only to first order: an exact one for an arbitrary metric is NOT SHOWN, and `EquilibriumCongruences` remains the named hypothesis for that case. Route (i) of the brief, a quadratic phase in normal coordinates, also gives only a first-order congruence: a quadratic `S` makes `g^{ab} ∂_a S ∂_b S` vanish only to second order. The construction here works in the given chart and needs no change of chart.
+3. **A field region for every metric with an orthonormal frame field** (`FrameRegion.geom`). `div` and `extDeriv` are the Levi-Civita divergence and the real differential, in frame components. Metric compatibility, the contracted Bianchi identity (`Geometry.contracted_bianchi_chart`) and connectedness are proved from the metric. With it, `frame_clausius_iff_einstein`: for every metric on `ℝᵈ` with an orthonormal frame field, and every smooth conserved symmetric `T̂`, Clausius with `δA = −c dθ/dλ` along first-order equilibrium congruences at every point and null direction ⇔ `R̂ − ½ (tr R̂) η + Λ η = (2π/ħη) T̂` for some `Λ`, with `R̂` the metric's own Ricci tensor. `capstone_frame` and `capstone_frame_covariant` state the registration capstones over it.
+4. **What generality the statement now has.** "Einstein's equation ⇔ the Clausius/registration balance with the area change taken from the metric's own light rays" is proved:
+   * for **all conformally flat metrics** on `ℝᵈ`, with exact light rays;
+   * for **all smooth metrics on the chart `ℝᵈ` that carry an orthonormal frame field**, with rays that are null and geodesic to first order at each point. Their focusing rate equals that of any exact light-ray congruence through the same point and direction.
+   What is still chosen: the constant `c` (the pencil weight, `L²/2` for `λ ∈ [−L, 0]`); the order (first order in `λ`, the integral of `θ(p) + λ dθ/dλ(p)`); the frame field for a general metric (constructed for conformally flat metrics); the matter `T̂` (supplied conserved, or read off from the field equation in the capstones); and, for the capstones, strict null convergence. The chart is all of `ℝᵈ`, because `Geometry.Metric` is a metric on the whole chart.
+
+### THEOREM (D¹³)
+
+| Result | Statement |
+| --- | --- |
+| `FrameRegion.FrameField`, `co_mul_E`, `E_mul_co`, `E_eta_Et` | A smooth `E` with `Eᵀ g E = η` everywhere (named input). The coframe `Θ = η Eᵀ g` satisfies `ΘE = EΘ = 1`, and `E η Eᵀ = g⁻¹`. |
+| `lift_eta`, `metric_compat` | The coordinate tensor of `f η` is `f g`. `divF (f η) = extDerivF f`, from `Geometry.div_scalar_metric`. |
+| `Rhat`, `lift_Rhat`, `trace_Rhat`, `bianchi` | `R̂ = Eᵀ Ric(g) E`, whose coordinate tensor is `Ric(g)`. `tr_η R̂` is the scalar curvature. `divF R̂ = ½ extDerivF (tr R̂)`, from `contracted_bianchi_chart`. |
+| `connected`, `geom` | Zero frame differential ⇒ constant (`E` invertible, then the mean value theorem). A `FieldDiffGeom (ℝᵈ) d` for any smooth conserved `T̂`. |
+| `einsteinT_conserved`, `einsteinGeom`, `quad_einsteinT` | With `T̂ = α⁻¹(R̂ − ½ (tr R̂) η)`, conservation is derived. On the null cone `k·R̂ k = α k·T̂ k`. |
+| `JetEquilibrium`, `ChartEquilibrium.toJet` | At `p`: `g(k,k)` and the acceleration vanish with their first derivatives, and the optical map vanishes on the screen. Every exact equilibrium congruence is one. |
+| `raychaudhuri_focusing_jet`, `expansion_zero_jet` | `θ(p) = 0`, `dθ/dλ(p) = −R_{ab} u^a u^b`, any metric, any chart. |
+| `focusing_independent`, `focusing_exact_eq_jet` | The focusing rate at `(p, u)` is the same for every first-order or exact equilibrium congruence. |
+| `jetField`, `jetCongruence`, `jetCongruence_deformation` | For every metric, `p` and null `u ≠ 0`: `k^a = u^a − Γ^a_{ib}(p) u^b y^i + ½ Q^a_{ij} y^i y^j`, with `A^b_j = −Γ^b_{jc}(p) u^c` and `Q^a_{ij} u^i = −u^i(∂_j Γ^a_{ib} u^b + Γ^a_{ib} A^b_j)` at `p`. It is a `JetEquilibrium` whose optical map vanishes at `p`. |
+| `jetCongruences`, `jetDeltaA_eq`, `jetHorizon`, `jetField'`, `jet_clausius_iff_einstein` | At every point with a frame: first-order congruences for every null frame direction, `δA = −c dθ/dλ = c û·R̂ û`, the horizon and region built from them, and Clausius ⇔ Einstein over the region. |
+| `frame_clausius_iff_einstein`, `frame_clausius_iff_einstein'` | Every metric with a frame field, any choice of first-order congruences (or the constructed ones): Clausius from the light rays ⇔ Einstein for the metric's Ricci tensor. |
+| `ConformallyFlat.metric`, `gamma_eq` | `g = e^{2φ} η` for any smooth `φ`. `Γ^a_{bc} = δ^a_b ∂_c φ + δ^a_c ∂_b φ − η_{bc} η^{aa} ∂_a φ`, computed from `Geometry.gamma`. |
+| `ev_deformation`, `ev_acceleration`, `ev_tangentSquare`, `null_geodesic_of_null_function` | For `k = e^{−2φ} ℓ`, the velocity gradient, acceleration and norm. If `η(df, df) = 0` near `p`, then `k = e^{−2φ} η^{-1} df` is null and affinely geodesic for `g` near `p`. |
+| `Nw`, `sw`, `s_germ`, `s_first_at`, `s_second_at`, `s_grad_germ`, `wave_null` | `s = N/(1 + √(1 + κN))` with `N = 2m·ȳ + κ|ȳ|²`. Near `p`, `2s + κs² = N`, so `|∇s| = 1` and `f = −λ(x⁰ + s)` is null. At `p`, `∇s = m` and `∂_i∂_j s = κ(δ_{ij} − m_i m_j)` on spatial indices. One formula covers converging (`κ > 0`), plane (`κ = 0`) and diverging (`κ < 0`) wavefronts. |
+| `cong_tangent`, `cong_screen` | With `κ = (∂φ(p)·û)/û⁰`: the tangent is `e^{−φ(p)} û`, and `B v = (κ v⁰ − ∂φ(p)·v) k(p)` for every `v ⊥_η û`. Expansion, shear and twist vanish. |
+| `frameField`, `congruences`, `deltaA_from_congruence`, `expansion_at` | `e^{−φ} ∂_a` is an orthonormal frame field. `EquilibriumCongruences (metric φ) x _` at every `x`. `−c dθ/dλ = c û·R̂ û` and `θ = 0` there. |
+| `conformal_clausius_iff_einstein` | Every conformally flat metric: Clausius with `δA` from its exact light rays ⇔ Einstein's equation with some `Λ`. |
+| `capstone_frame`, `capstone_frame_covariant`, `capstone_conformal` | The D⁸/D¹⁰ capstone conclusions (whole-emitter or covariant counts, saturated merge-free cuts, balance, positive bits, Einstein's equation with coupling `2π/(ħσ ln 2)`) over any metric with a frame field and over every conformally flat metric, under strict null convergence. |
+| `metric_x0_eq`, `Rhat_x0`, `strictNullConvergence_x0`, `capstone_conformal_x0` | For `φ = x⁰` the metric is that of `ConformalFRW`, the hypothesis holds, and `capstone_conformal` is inhabited. |
+
+### Named hypotheses (D¹³)
+
+| Name | Where | Status |
+| --- | --- | --- |
+| `EquilibriumCongruences` (exact) | general metric | still a hypothesis. A THEOREM for every conformally flat metric (`ConformallyFlat.congruences`). For every metric the first-order version is a THEOREM (`jetCongruences`). |
+| `FrameRegion.FrameField` | general metric | an input. Constructed for every conformally flat metric (`ConformallyFlat.frameField`). |
+| `StrictNullConvergence` | capstones | `k·R̂ k > 0` on the null cone at every point. A THEOREM for `φ = x⁰` (`strictNullConvergence_x0`). |
+
+### NOT SHOWN (D¹³)
+
+* Exact equilibrium null congruences for an arbitrary metric. The obstruction is a local solution of the eikonal equation `g^{ab} ∂_a S ∂_b S = 0` with prescribed second derivatives at `p` (equivalently, the geodesic flow smooth in its initial data), smooth on the chart. Neither the repository nor the pinned Mathlib has it. The nearest true statement is `jetCongruence` with `focusing_exact_eq_jet`: congruences null and geodesic to first order exist, and their focusing rate is the one any exact congruence would have.
+* An orthonormal frame field for an arbitrary metric. It is an input of `FrameRegion`, and the signature of the metric is not assumed elsewhere.
+* A region on an open subset `U ⊊ ℝᵈ`: `Geometry.Metric` is a metric on the whole chart `ℝᵈ`.
+* A closed form of the Ricci tensor of `e^{2φ} η`. `R̂ = Eᵀ Ric(g) E` is computed by `Geometry.ricci` and used as it is.
+* The area beyond first order, and `c` from anything, as in D¹⁰.
+* The matter from anything upstream of the field equation, as in D⁸.
+
+### Referee objections (D¹³)
+
+1. **A first-order congruence is not a congruence of light rays** (referee). Correct, and the theorems say so: `jetCongruence` is null and geodesic to first order at `p` only. What is proved is that `dθ/dλ(p)` depends only on those first-order conditions (`raychaudhuri_focusing_jet`), so every exact congruence through `(p, u)` has the same rate (`focusing_exact_eq_jet`). For conformally flat metrics the rays are exact.
+2. **The frame field is assumed** (referee). Correct for a general metric. It is constructed for every conformally flat metric. The pointwise focusing statements need only a frame at the point (`PointFrame`); the field region needs the frame field.
+3. **Conformally flat is a small class** (referee). In `d = 4` it contains every spatially flat FRW metric written in conformal coordinates whose scale factor is smooth and positive for every value of the conformal label (COMPARISON, textbook). In every `d` it contains every metric `e^{2φ} η` with smooth `φ`. It excludes metrics with nonzero Weyl tensor, for which exact rays are NOT SHOWN.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every conformally flat metric in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1452,6 +1515,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D⁷: `ℓ` (lost ticks per registrar the cross-section gains) from a model of the pencil's window, which decides the branch; the horizon's write map, which decides `θ`; the cell record as a `CutRegistrar` of a whole that presents the ticks; the record's bath.
 * D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁶: a continuum witness; an `R` that is the Ricci tensor of a metric on the region.~~ Done in D⁸. Still open from D⁶: what physical count a non-integer weight `W(k) ∝ |k₀|` is.
-* ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.
-* D¹⁰: `EquilibriumCongruences` for an arbitrary metric (a local equilibrium null congruence through every point and direction, smooth on the chart); the pencil's area beyond the first-order expansion.
+* ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. ~~Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.~~ Done in D¹³ (`FrameRegion.geom`).
+* D¹⁰: `EquilibriumCongruences` for an arbitrary metric. Done in D¹³ for every conformally flat metric, and to first order for every metric. Still open: exact congruences for metrics with nonzero Weyl tensor (the eikonal equation near a point), an orthonormal frame field for an arbitrary metric, and the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
