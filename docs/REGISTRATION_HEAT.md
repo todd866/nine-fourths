@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction).
 
 ## The law
 
@@ -362,11 +362,118 @@ These are objections an outside referee would raise. Where I hold a view of my o
 4. **`σ` is an input** (referee). As in D′. The balance fixes it uniquely (`balance_density_unique`) but does not compute it. Bekenstein–Hawking would need `σ ln 2 = 1/(4ħG_N)`.
 5. **Independence through doubling the curvature** (referee). `balance_not_from_matter` varies `R` with the matter held fixed. That shows the balance is not a consequence of the matter-side hypotheses. It does not show that no other premise of the programme implies it.
 
+## D‴. The horizon as a record: the balance is saturation less merging
+
+Lean: `RegistrationHeat/Saturation.lean`.
+
+The proposal checked here: the horizon is a cut, the outside's record of what has crossed; its capacity is `ln 2` per registrar of the cross-section; the labels it absorbs are the matter's lost registrations; and the balance of D″ is the record's saturation. What is true is a little different from the proposal, and the differences are proved.
+
+### (a) The record's ledger
+
+A `HorizonRecord` is a `CorrRecordHistory` (§A3: labels with any joint law against the record, one second-law process per step) with a capacity `cap k` at each step and the field `entropy_le`: `H(record_k) ≤ cap k`. Over steps `[p, q)` three quantities are defined, none from the others: capacity growth `cap q − cap p`; information absorbed `condInfo = Σ H(label_k | record_k)`; information merged `mergedInfo = Σ (H(record, label)_k − H(record_{k+1}))`. The deficit is `cap k − H(record_k)`; `Saturated k` is deficit zero.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `HorizonRecord.ofStates`, `CutRegistrar.horizonRecord` | A record whose content at step `k` lies in a nonempty set `states k`, in particular a finite cut's memory, is a horizon record with `cap k = ln \|states k\|`; `entropy_le` is then proved. | Construction |
+| `HorizonRecord.entropy_le` for a capacity that is not `ln` of a state count | The record's entropy is bounded by a real number (an entropy bound of Bekenstein's form). | NAMED HYPOTHESIS |
+| `shannonEntropy_push_eq_iff_injOn`, `merged_eq_zero_iff_injOn`, `mergeFree_iff_injOn` | `H(f₊p) = H(p)` exactly when `f` is injective on the support of `p`. A step merges nothing exactly when the absorbing update is injective on the support of (record, label): the non-injective update of `tick_iff_collapse`, on the actual law. | THEOREM |
+| `entropy_gain_eq` | `H(record_q) − H(record_p) = condInfo − mergedInfo`. Exact. | THEOREM |
+| `growth_sub_info_eq` | `(cap q − cap p) − condInfo = deficit q − deficit p − mergedInfo`. Exact. | THEOREM |
+| `heat_ge_merged` | The record's heat is at least `k_B T · mergedInfo`. | THEOREM |
+| `growth_eq_info_of_saturated_mergeFree` | (i) Saturated at both ends and merge-free: capacity growth = information absorbed. | THEOREM |
+| `growth_eq_info_iff` | Saturated at the start: capacity growth = information exactly when the end deficit equals the information merged. | THEOREM |
+| `growth_eq_info_iff_saturated`, `growth_eq_info_iff_mergeFree` | Saturated at the start and merge-free: growth = information ⇔ saturated at the end. Saturated at both ends: growth = information ⇔ merge-free. | THEOREM |
+| `merges_of_growth_lt`, `heat_ge_info_sub_growth` | (ii) Saturated at the start, growth < information: the record merges and exports at least `k_B T (information − growth) > 0`. | THEOREM |
+| `unsaturated_of_growth_gt` | (ii) Saturated at the start, growth > information: the record is not saturated at the end, by at least the excess, whether or not it merges. | THEOREM |
+| `balance_without_saturation` | A record (two states, a fair bit, an update that writes one value) saturated at the start whose capacity grows by exactly the information absorbed and which is neither saturated at the end nor merge-free. | THEOREM (counterexample) |
+
+**Check of the lead's (ii).** The two inequalities are true as stated (`merges_of_growth_lt`, `unsaturated_of_growth_gt`). The iff "balance ⇔ saturated and merge-free" is false (`balance_without_saturation`): a record can merge exactly as much as it leaves unfilled. The true iff, given saturation at the start, is balance ⇔ deficit at the end = information merged. Either of the two conditions turns it into the other: with no merging, balance ⇔ saturated at the end; saturated at the end, balance ⇔ no merging.
+
+### (b) The horizon cut
+
+`HorizonCut L C`: for every null generator `k`, a horizon record of the pencil of `k` over an interval of steps, with two fields that are **NAMED HYPOTHESES**: `capacity_start`, `capacity_stop` (one bit per registrar: capacity `= ln 2 ×` the registrars the cross-section holds at each end) and `labels_are_lost` (information absorbed `= ln 2 ×` `L.bits k`). Saturation and merge-freedom are not fields. Their named forms are `HorizonSaturated` (saturated at both ends on every null pencil: the Bekenstein bound saturated, the horizon holds as much as its area allows) and `HorizonMergeFree` (no null pencil's record merges).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `HorizonCut.growth_eq` | Capacity growth `= ln 2 · σ δA` on every null generator. | THEOREM |
+| `HorizonCut.balance_at_iff` | On a null `k`, the balance `bits = gained` is capacity growth = information absorbed. | THEOREM |
+| `HorizonCut.balance_iff` | Saturated at the start of every null pencil: the balance holds exactly when on every null generator the end deficit equals the information merged. | THEOREM |
+| `HorizonCut.balance_of_saturated_mergeFree` | (i) Saturated at both ends and merge-free on every null pencil: the balance holds. | THEOREM |
+| `balance_iff_saturated_of_mergeFree`, `balance_iff_mergeFree_of_saturated` | Given one of the two conditions everywhere, the balance is the other. | THEOREM |
+| `HorizonCut.heat_ge` | Saturated at the start: the record exports at least `k_B T ln 2 (bits − σ δA)`. | THEOREM |
+| `HorizonCut.deltaA_eq_zero_of_finite` | If every null pencil's capacities are logarithms of natural numbers (finite records), `δA = 0` on every null generator. | THEOREM (obstruction) |
+| `HorizonCut.balance_finite_trivial` | With finite records the balance holds only with zero bits and `δA = 0` on every null generator. | THEOREM (obstruction) |
+
+**The obstruction is exact.** The proposal's record has `|M| = 2^{σA}` states. Capacity growth is then `ln b − ln a` for natural `a, b`: countably many values. `δA(t k) = t² δA(k)` (`deltaA_smul`) takes uncountably many as `t` varies. So finite records with one bit per registrar cannot carry the area on the whole null cone unless `δA ≡ 0`, which by the balance means nothing crosses. This is the record-side form of `integer_crossings_vanish`. What removes it, as in D″: a capacity that is a real number, not the logarithm of a count of states (`entropy_le` as a NAMED HYPOTHESIS), or the area law on a finite fan of generators only. With a real capacity every theorem of (a) and (b) holds unchanged; they never use that the capacity is a logarithm of a count.
+
+### (c) Einstein's equation and the horizon record
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `einstein_iff_deficit_eq_merged` | Under the hypotheses listed below and saturation at the start of every null pencil: Einstein's equation with some `Λ` and coupling `2π/(ħσ ln 2)` holds at every point exactly when, at every point and on every null generator, the record's end deficit equals the information it merged. | THEOREM |
+| `einstein_of_saturated_mergeFree`, `einstein_of_horizonSaturated_mergeFree` | `HorizonSaturated` and `HorizonMergeFree` at every point give Einstein's equation. | THEOREM |
+| `einstein_iff_saturated_of_mergeFree` | Merge-free everywhere: Einstein ⇔ saturated at the end of every null pencil. | THEOREM |
+| `einstein_iff_mergeFree_of_saturated` | Saturated at both ends everywhere: Einstein ⇔ merge-free everywhere. | THEOREM |
+
+Every hypothesis of `einstein_iff_deficit_eq_merged`:
+1. `d ≥ 3`.
+2. `SpacetimeHorizonField`: Jacobson's geometric fields at every point, conservation, the contracted Bianchi identity, metric compatibility, connectedness.
+3. At every point `LostRegistrars` with the named `flux_is_lost_heat`, emitters at `T_U` with `k_B = 1`, `Reversible`.
+4. At every point `CrossSection` with the named `density` and `area_change`, one `σ > 0` for all points.
+5. At every point `HorizonCut` with the named `capacity_start`, `capacity_stop`, `labels_are_lost` (and, for a capacity that is not `ln` of a state count, the named `entropy_le`).
+6. Saturation at the start of every null pencil (`SaturatedStart`, a NAMED HYPOTHESIS).
+
+By `deltaA_eq_zero_of_finite`, if every record in 5 is finite the hypotheses hold only where `δA = 0` on the whole null cone. The capstone with nonzero crossing needs the real capacity of (b).
+
+### (d) Where the area shrinks
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `HorizonCut.heat_ge_of_shrinking` | Saturated at the start, `δA < 0` on a null `k`: the record merges and exports at least `k_B T ln 2 (bits + σ\|δA\|) > 0`. | THEOREM |
+
+The inequality that holds in place of the balance, for every sign of `δA`, is `heat_record ≥ k_B T ln 2 (bits − σ δA)` (`heat_ge`). Where the area grows the floor can be zero; where it shrinks it is positive even with nothing crossing: a saturated record whose capacity falls has to merge, and the merge is paid. In the model nothing returns to the outside as registrations; what the record cannot keep leaves as heat. READING: this has the form of horizon emission from a shrinking horizon. It is not a theorem here about any radiation spectrum.
+
+### (e) σ
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `couplingConstant_density` | The coupling at `η = σ ln 2` is `2π/((ħσ) ln 2)`. | THEOREM |
+| `couplingConstant_rescale` | `ħ ↦ λħ`, `σ ↦ σ/λ` leaves it unchanged: the field equation fixes `ħσ`, not `σ`. | THEOREM |
+
+No statement in the library fixes `σ`. `landauer_action` gives an action per tick, `ħ ln 2`, and `thermalTick_eq` gives the Unruh tick `2π/κ` of proper time; neither is an area. A density per unit area needs a length, and with `c = k_B = 1` the only constant left is `ħ`, an action. "One registrar per thermal cell" would give an area per registrar of order `(2π/κ)²`, which depends on `κ`; `balance_iff_einstein` needs one `σ` at every point while `κ` differs from one local horizon to the next. So `σ` stays an input. `σ ln 2 = 1/(4ħG_N)` is the Bekenstein–Hawking value, and it is an identification with `G_N`, not a derivation.
+
+### Named hypotheses (D‴)
+
+`HorizonCut.capacity_start`, `capacity_stop` (one bit per registrar), `HorizonCut.labels_are_lost` (the absorbed labels are the matter's lost bits), `HorizonRecord.entropy_le` when the capacity is not `ln` of a state count, `HorizonSaturated` (and its start form `SaturatedStart`), `HorizonMergeFree`.
+
+### Which conditions follow from the core (the lead's (iii))
+
+* **Merge-freedom does not follow from the reversibility of the whole.** A finite cut's update `C.u` is data of the cut for any `ForwardWhole`, a bijective one included; `arrow_at_the_cut` concludes, for a bijective whole and a cut with a rich history, that the cut's update has no left inverse: the whole is reversible and its cut merges. Here `mergingRecord` is saturated at its start, meets every hypothesis of a horizon record, and merges. The whole loses nothing whatever the record does; `HorizonMergeFree` says more, that the horizon's own record keeps what crosses. It is a new input.
+* **Saturation does not follow either.** `mergingRecord` is unsaturated at step 1. `HorizonSaturated` is the statement that the cross-section's record is at its Bekenstein bound at both ends of every pencil.
+* READING (not a theorem here; `HorizonRecord` is not connected to `cutCount`): by `tick_iff_collapse` a merge-free record makes no ticks. Under `HorizonMergeFree` the horizon's record of what crosses keeps no count of its own over the pencil, while the emitters' own counts run on (`lostCount_unending`). Time does not stop at the horizon; the horizon record does not register.
+
+### NOT SHOWN (D‴)
+
+* `HorizonSaturated` and `HorizonMergeFree` from anything else in the library.
+* A physical record whose capacity is a real number that is not `ln` of a count of states. By `deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`.
+* That all the hypotheses of the capstone can hold together with nonzero bits.
+* `labels_are_lost` from the emitters: that the information the horizon record absorbs is the lost registrations, one bit each.
+* A value of `σ`.
+
+### Referee objections (D‴)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **Saturation plus merge-freedom is the balance with new names** (referee). Partly. `balance_iff` shows the balance is weaker than the pair: it is one equation, deficit = merged. *My view:* the gain is that each side is now a property of one record with a second-law ledger, so the balance failing has a price, `heat_ge`, and the shrinking case has a definite floor instead of no statement.
+2. **`labels_are_lost` carries the physics** (referee). It equates the record's absorbed information, a conditional entropy, with `ln 2` times the matter's lost ticks. Nothing here derives it.
+3. **A real-valued capacity is not a finite cut** (referee). Correct, and proved: finite records fail on the whole null cone (`deltaA_eq_zero_of_finite`). The real capacity is the same step D″ took for the matter count (a density of crossings).
+4. **Bekenstein saturation holds only for black holes in equilibrium** (referee). `HorizonSaturated` is asked at both ends of every local pencil. It is a named input with this content, not a consequence of the stationary case.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -403,5 +510,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * A concrete `ForwardWhole` presenting fresh triple modes at every step, so that `labelCut_triple_heat_ge` is instantiated, not only stated.
 * Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
 * Done in D″ for the continuum: bits and `δA` share `c` (`continuumBits_eq_weight`) and the count has the `t²` scaling. Still open: whether the cross-section holds the lost registrations (the balance), and `σ`.
+* D‴: a physical record with a real capacity (the finite record fails on the whole null cone, `deltaA_eq_zero_of_finite`); `labels_are_lost` from the emitters; whether anything in the core forces `HorizonMergeFree` or `HorizonSaturated`.
 * Inhabit the full set of D″ hypotheses with `Emitter` ledgers: one horizon geometry, a `LostRegistrars` and a `CrossSection` that balance with nonzero bits.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.

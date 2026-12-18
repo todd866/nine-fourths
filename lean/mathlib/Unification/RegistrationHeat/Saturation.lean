@@ -58,16 +58,20 @@ registrar: the capacity is `ln 2 ×` the registrars the cross-section holds at e
 * (obstruction) `HorizonCut.deltaA_eq_zero_of_finite`: if every pencil's record has capacities
   that are logarithms of state counts (a finite record), then `δA = 0` on the whole null cone.
   The capacity growth `ln (b/a)` takes countably many values and `δA` scales as `t²` under
-  `k ↦ t k`.
+  `k ↦ t k`. `balance_finite_trivial`: with finite records the balance holds only with zero bits
+  and `δA = 0` on every null generator.
 * (capstone) `einstein_iff_deficit_eq_merged`, `einstein_of_saturated_mergeFree`,
-  `einstein_iff_saturated_of_mergeFree`, `einstein_iff_mergeFree_of_saturated`: composed with
-  `balance_iff_einstein`.
-* (σ) `couplingConstant_density`: `σ` enters the field equation only through `ħ σ`.
+  `einstein_of_horizonSaturated_mergeFree`, `einstein_iff_saturated_of_mergeFree`,
+  `einstein_iff_mergeFree_of_saturated`: composed with `balance_iff_einstein`. The named forms of
+  the two inputs are `HorizonCut.HorizonSaturated` and `HorizonCut.HorizonMergeFree`.
+* (σ) `couplingConstant_density`, `couplingConstant_rescale`: `σ` enters the field equation only
+  through `ħ σ`; rescaling `ħ ↦ λ ħ`, `σ ↦ σ / λ` changes nothing.
 
-**NOT SHOWN.** That the horizon record is saturated, or merge-free: both are inputs, named
-`Saturated` and `MergeFree`. That a real-valued capacity (`entropy_le` for a capacity that is not
-`ln` of a state count) is the capacity of a physical record. That the hypotheses of the capstone
-can hold together with nonzero bits. A value of `σ`.
+**NOT SHOWN.** That the horizon record is saturated, or merge-free: both are inputs
+(`HorizonSaturated`, `HorizonMergeFree`). That a capacity which is not `ln` of a state count
+(`entropy_le` as a hypothesis) is the capacity of a physical record; by
+`deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`. That the hypotheses of the
+capstone can hold together with nonzero bits. A value of `σ`.
 -/
 
 namespace Unification.RegistrationCore
