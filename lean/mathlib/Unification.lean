@@ -245,6 +245,7 @@ import Unification.RegistrationHeat.AreaCut
 import Unification.RegistrationHeat.Balance
 import Unification.RegistrationHeat.Saturation
 import Unification.RegistrationHeat.QuantumClausius
+import Unification.RegistrationHeat.QuantumStretch
 import Unification.RegistrationHeat.RankRecord
 import Unification.RegistrationHeat.Witness
 import Unification.RegistrationHeat.MergingHorizon

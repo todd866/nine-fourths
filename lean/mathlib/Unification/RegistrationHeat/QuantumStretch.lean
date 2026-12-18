@@ -2,9 +2,59 @@ import Unification.RegistrationHeat.QuantumClausius
 import Unification.RegistrationHeat.Witness
 
 /-!
-# The quantum heat law over a stretch
+# The quantum heat law over a stretch, for a correlated prior, and on the horizon
 
-Header written at the end.
+`QuantumClausius.lean` proved `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` for a record fed by a quantum
+history's own collapses, from step `0`, with the memory's prior content uncorrelated with the
+system. This module treats the three cases it left open.
+
+**The obstruction, exactly.** Over a stretch `[p, q)` the statement needs
+`S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`. It is true, and it is not elementary: step by
+step it is `S(ρ_{k+1}) − S(ρ_k) ≤ Σ_b p(b) H(b_k | branch b)`, with `ρ_k = Σ_b p(b) σ_b` the
+mixture of the branch states (`QuantumHistory.mixDensity_branch`). The per-branch bound is
+`vonNeumann_kraus_sub_le`; what joins the branches is that the entropy an instrument produces is
+convex in the state, which is the concavity of the conditional von Neumann entropy, equivalent to
+quantum strong subadditivity (Lieb–Ruskai 1973). Branch states that overlap, which the previous
+module could not handle, are exactly where that convexity is needed. It is not in Mathlib or in
+this repository, so it enters as one **NAMED HYPOTHESIS**, `KrausGainConvex`; no counterexample
+exists, since it is a known theorem.
+
+**THEOREMS given `KrausGainConvex`.**
+* `QuantumHistory.step_entropy_le`, `entropy_stretch_le`: `S(ρ_q) − S(ρ_p) ≤
+  Σ_{k∈[p,q)} H(b_k | b₀ … b_{k−1}) = H(b_p … b_{q−1} | b₀ … b_{p−1})`.
+* `QuantumCutRecord.quantum_clausius_stretch`: over any stretch, `heat + k_B T ΔH(memory) ≥
+  k_B T ΔS_vN`; `quantum_clausius_stretch_of_full`: memory full at `p` ⇒ `heat ≥ k_B T ΔS_vN`.
+* `QuantumContinuation.quantum_clausius_second`: a record whose prior content is the record of an
+  earlier stretch of the same history obeys the bound on its own stretch.
+* `CQCutRecord.quantum_clausius`: a memory whose prior content is correlated with the system
+  through a classical–quantum state `Σ_m ν(m) |m⟩⟨m| ⊗ ρ_m` (`CQHistory`) obeys the bound from the
+  start, with no mutual-information term (`CQHistory.entropy_le_condLabelInfo`:
+  `S(ρ_t) − S(ρ₀) ≤ H(b₀ … b_{t−1} | prior)`).
+* `QuantumHorizonStretch.entropy_le_bits`, `heat_ge`, `entropy_le_area`: the horizon's quantum step
+  without `start_zero`.
+
+**THEOREMS with no hypothesis.**
+* `QuantumHistory.entropy_stretch_le_add_unpaid`, `QuantumCutRecord.quantum_clausius_stretch_unpaid`,
+  `QuantumContinuation.quantum_clausius_second_unpaid`, `QuantumHorizonStretch.entropy_le_bits_add_unpaid`:
+  the stretch bounds hold up to `unpaid p = H(b₀ … b_{p−1}) − (S(ρ_p) − S(ρ₀)) ≥ 0`, the label
+  information of the first `p` steps that did not become entropy; `unpaid 0 = 0`.
+* `QuantumContinuation.quantum_clausius_composite`: the two stretches together from the start.
+* `QuantumCutRecord.condInfo_le_card`, `QuantumHorizonStretch.bits_le`: a quantum cut on `ℂ^V`
+  absorbs at most `ln |V|` per step, so a pencil of `q − p` steps carries `ln 2 · bits ≤
+  (q − p) ln |V|`.
+* `WitnessData.quantumStretch`, `quantumStretch_entropy`: the witness's horizon cut (Witness.lean)
+  is realised by quantum cuts, one per null generator, on `ℂ^β` with `β` the pencil's label type:
+  `|ψ⟩`, `ψ = (√ν_k(i))ᵢ`, pinched in its own basis. The entropy produced is exactly
+  `ln 2 · bits = ln 2 σ δA(k) > 0`: the bound is attained.
+* `WitnessData.not_quantumHorizonCut`: obstruction. No `QuantumHorizonCut` of the witness's cut on one
+  fixed `ℂ^V` exists: its pencils are one step, and its bits `t² σ δA(k)` on `t k` are unbounded on
+  the null cone. That is why `QuantumHorizonStretch` lets `V` depend on the generator;
+  `QuantumHorizonCut.toStretch` embeds the old structure.
+
+**NOT SHOWN.** `KrausGainConvex` itself (quantum strong subadditivity). The stretch bound and the
+correlated-prior bound without it, beyond the `unpaid` form. A prior correlated with the system in a
+way that is not a classical–quantum state; `mutualInfo_term_needed` shows that a free joint law of
+record and label needs the mutual-information term.
 -/
 
 namespace Unification.RegistrationCore
@@ -1096,14 +1146,15 @@ theorem bits_le {k : Fin d → ℝ} (hk : IsNull k) :
 
 end QuantumHorizonStretch
 
-/-- **THEOREM**. Every `QuantumHorizonCut` with `V : Type` is a `QuantumHorizonStretch` with
-`V k = V` on every generator, with the same entropy produced. -/
+/-- **CONSTRUCTION**. Every `QuantumHorizonCut` with `V : Type` is a `QuantumHorizonStretch` with
+`V k = V` on every generator (`toStretch_entropyProduced`: with the same entropy produced). -/
 def QuantumHorizonCut.toStretch {Hc : HorizonCut L C} {V : Type} [Fintype V] [DecidableEq V]
     (Qh : QuantumHorizonCut Hc V) : QuantumHorizonStretch Hc where
   V _ := V
   quantum := Qh.quantum
   realises := Qh.realises
 
+/-- **THEOREM**. `toStretch` keeps the entropy produced on every null generator. -/
 theorem QuantumHorizonCut.toStretch_entropyProduced {Hc : HorizonCut L C} {V : Type} [Fintype V]
     [DecidableEq V] (Qh : QuantumHorizonCut Hc V) {k : Fin d → ℝ} (hk : IsNull k) :
     Qh.toStretch.entropyProduced k = Qh.entropyProduced k := by
@@ -1172,3 +1223,47 @@ end WitnessData
 end
 
 end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.mix_kraus_sub_le
+#print axioms Unification.RegistrationCore.condEntropy_eq_sum_of_cond
+#print axioms Unification.RegistrationCore.QuantumHistory.krausDensity_stepKraus
+#print axioms Unification.RegistrationCore.QuantumHistory.mixDensity_branch
+#print axioms Unification.RegistrationCore.QuantumHistory.krausDist_branch
+#print axioms Unification.RegistrationCore.QuantumHistory.condEntropy_seqJoint_eq_branch
+#print axioms Unification.RegistrationCore.QuantumHistory.step_entropy_le
+#print axioms Unification.RegistrationCore.QuantumHistory.entropy_stretch_le
+#print axioms Unification.RegistrationCore.QuantumHistory.unpaid_nonneg
+#print axioms Unification.RegistrationCore.QuantumHistory.unpaid_zero
+#print axioms Unification.RegistrationCore.QuantumHistory.entropy_stretch_le_add_unpaid
+#print axioms Unification.RegistrationCore.QuantumCutRecord.entropy_stretch_le_condInfo
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch_of_full
+#print axioms Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch_unpaid
+#print axioms Unification.RegistrationCore.cutMemAt_congr
+#print axioms Unification.RegistrationCore.QuantumContinuation.compose_record_le
+#print axioms Unification.RegistrationCore.QuantumContinuation.quantum_clausius_composite
+#print axioms Unification.RegistrationCore.QuantumContinuation.quantum_clausius_second
+#print axioms Unification.RegistrationCore.QuantumContinuation.quantum_clausius_second_unpaid
+#print axioms Unification.RegistrationCore.CQHistory.mixDensity_law_branch
+#print axioms Unification.RegistrationCore.CQHistory.step_entropy_le
+#print axioms Unification.RegistrationCore.CQHistory.entropy_le_condLabelInfo
+#print axioms Unification.RegistrationCore.CQHistory.condEntropy_fullJoint
+#print axioms Unification.RegistrationCore.CQHistory.memJoint_succ
+#print axioms Unification.RegistrationCore.CQHistory.condEntropy_fullJoint_le_memJoint
+#print axioms Unification.RegistrationCore.CQCutRecord.quantum_clausius
+#print axioms Unification.RegistrationCore.shannonEntropy_blockDist_le
+#print axioms Unification.RegistrationCore.QuantumCutRecord.condInfo_le_card
+#print axioms Unification.RegistrationCore.vonNeumann_sqrtState
+#print axioms Unification.RegistrationCore.appendQHist_entropy
+#print axioms Unification.RegistrationCore.joint_eq_prod_pointMass
+#print axioms Unification.RegistrationCore.HorizonPencil.appendQHist_recJoint
+#print axioms Unification.RegistrationCore.HorizonPencil.appendQuantum_toHistory
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.entropy_le_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.entropy_le_bits_of_start
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.entropy_le_bits_add_unpaid
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.heat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.entropy_le_area
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonStretch.bits_le
+#print axioms Unification.RegistrationCore.HorizonPencil.QuantumHorizonCut.toStretch_entropyProduced
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessData.quantumStretch_entropy
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessData.not_quantumHorizonCut
