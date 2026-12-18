@@ -2,6 +2,8 @@
 
 Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unification/`, and `Speculative/`. Every mathematical claim in these files cites the exact Lean theorem name(s) that verify it, and separates proved mathematics from named physical principles, external inputs, and open hypotheses (`P`, `H1`, `H2`).
 
+Every route through the library ends at [`Unification.Spine.emergent_spacetime`](../lean/mathlib/Unification/Spine.lean), and earlier bundles are steps toward it.
+
 | Document | Scope | Primary Lean modules |
 | --- | --- | --- |
 | [JACOBSON.md](JACOBSON.md) | Machine-checked formalization of the logical structure of the derivation of Einstein's field equation from local Rindler horizon thermodynamics (Jacobson 1995), coordinate curvature and focusing from the metric, the past-horizon sign check, verification commands, and extensions | `Unification/Jacobson.lean`, `Unification/Geometry.lean`, `Unification/Chain.lean` |
@@ -13,6 +15,9 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unificati
 | [Thermodynamics of clock records](CLOCK_THERMODYNAMICS.md) | Hidden cycle dissipation from signed turns and elapsed time, erasure with retained phase records, and a work test for two prime-gas preparations. Built with Lean 4.36.0. | `ClockTickDirection`, `ClockHiddenCurrent`, `ClockMixerReset`, `ClockPassivity` |
 | [Scale and nested clocks](SCALE.md) | Cell counts at a given resolution, joint periods of ideal oscillators, and clock-invariant readouts | `Unification/Scale.lean` |
 | [Clock-invariant patterns and ingression](PLATONIC.md) | Levin’s hypotheses as model statements about loop polynomials, thresholded writes and heat bounds | `Speculative/Platonic.lean` |
+| [Regenerative memory](REGENERATION.md) | A lineage question for planarians, partial origin records and a lower bound on changed loop patterns under a fixed reader | `Speculative/Regeneration.lean` |
+| [Local pattern recovery](LOCAL_RING.md) | Sharp error limits for two reversible detectors on the same 31-site ring | `Speculative/Regeneration/LocalRing.lean` and `PhaseReadout.lean` |
+| [Reversible clock wave](WAVE_CLOCK.md) | When identical local rules can align phases, why winding obstructs agreement and how much hidden storage is necessary | `Speculative/Regeneration/WaveClock.lean` and `ClockCapacity.lean` |
 | [Games and evolutionary stability](GAMES.md) | Finite normal-form games, von Neumann minimax, replicator dynamics, ESS, potential games, cyclic RPS regimes, shared Lyapunov bridge to `Unification`, and eight strategic models | `Games.lean`, `Games/*.lean`, `Games/Papers/*.lean` |
 | [Costly signalling](COSTLY_SIGNALLING.md) | Classical separating/pooling and cheap-talk bridges, self-opaque senders, sunk-cost commitments, and Landauer write accounting | `Unification/Signalling/*.lean` |
 | [Bandwidth saturation](SATURATION.md) | General channel-saturation lemma, kink geometry, proportional-observer inference error, ideal 3D Bose–Einstein condensation bridge, and saturation vs. handicap signalling signatures | `Unification/Saturation.lean` |
@@ -29,7 +34,7 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unificati
 
 ## Illustrated guides
 
-[Black holes](../guides/blackholes/README.md) · [Collapse](../guides/collapse/README.md) · [Entanglement](../guides/entanglement/README.md) · [Metatime](../guides/metatime/README.md) · [Orch OR](../guides/orchor/README.md)
+[Black holes](../guides/blackholes/README.md) · [Collapse](../guides/collapse/README.md) · [Entanglement](../guides/entanglement/README.md) · [Metatime](../guides/metatime/README.md) · [Orch OR](../guides/orchor/README.md) · [Record price](../guides/record-price/README.md)
 
 ## Verification convention
 

@@ -1,3 +1,4 @@
+import Unification.Collapse
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -602,11 +603,15 @@ theorem bipartite_renyiTwo_page_bound
   exact renyiTwo_le_log_card hposL htrL
 
 /-- Register of `m` computational-basis qubits (`Fin m → Bool`, Hilbert dimension `2^m`). -/
-abbrev QubitReg (m : ℕ) : Type := Fin m → Bool
+abbrev QubitReg (m : ℕ) : Type := Collapse.Cube m
+
+theorem qubitReg_eq_cube (m : ℕ) : QubitReg m = Collapse.Cube m := rfl
+
+#print axioms qubitReg_eq_cube
 
 /-- Cardinality of an `m`-qubit computational basis is `2^m`. -/
 theorem card_qubitReg (m : ℕ) : Fintype.card (QubitReg m) = 2 ^ m := by
-  simp [QubitReg]
+  simp [QubitReg, Collapse.Cube]
 
 /-- Coercion equivalence between `((min k (N - k) : ℕ) : ℝ)` and `min (k : ℝ) ((N : ℝ) - (k : ℝ))`
 for every step `k : Fin (N + 1)`. -/
