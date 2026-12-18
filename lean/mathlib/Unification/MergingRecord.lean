@@ -1,4 +1,5 @@
 import Unification.TimeFromCancellation
+import Unification.CodesFromCollisions
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -88,6 +89,13 @@ theorem mem_written_iff {f : H → κ} {c : κ} : c ∈ written f ↔ (fibre f c
 theorem fibre_eq_empty_of_not_mem {f : H → κ} {c : κ} (hc : c ∉ written f) : fibre f c = ∅ := by
   rw [← Finset.not_nonempty_iff_eq_empty, ← mem_written_iff]
   exact hc
+
+/-- The fibre is the collision class of `CodesFromCollisions`, with the readout as the cut. -/
+theorem fibre_eq_collisionClass (f : H → κ) (c : κ) :
+    fibre f c = CodesFromCollisions.collisionClass f c := rfl
+
+/-- The cells written are the code image of `CodesFromCollisions`. -/
+theorem written_eq_codeImage (f : H → κ) : written f = CodesFromCollisions.codeImage f := rfl
 
 /-- The fibres partition the histories. -/
 theorem sum_fibre_card (f : H → κ) : ∑ c, (fibre f c).card = Fintype.card H := by
@@ -970,6 +978,8 @@ end Unification.MergingRecord
 #print axioms Unification.MergingRecord.mem_fibre
 #print axioms Unification.MergingRecord.mem_written_iff
 #print axioms Unification.MergingRecord.fibre_eq_empty_of_not_mem
+#print axioms Unification.MergingRecord.fibre_eq_collisionClass
+#print axioms Unification.MergingRecord.written_eq_codeImage
 #print axioms Unification.MergingRecord.sum_fibre_card
 #print axioms Unification.MergingRecord.sum_written_fibre_card
 #print axioms Unification.MergingRecord.registrations_le_card

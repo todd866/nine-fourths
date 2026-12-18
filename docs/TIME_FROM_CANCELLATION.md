@@ -1,6 +1,6 @@
 # Time from cancellation
 
-Lean: [`Unification/TimeFromCancellation.lean`](../lean/mathlib/Unification/TimeFromCancellation.lean). Premises: [ONTOLOGY.md](ONTOLOGY.md). Companion: [NINE_FOURTHS.md](NINE_FOURTHS.md), `NineFourthsTime`, `CancellationMeet`, `MeshBridge`, `K41FromLedger`, `RegistrationCore`, `RegistrationCoreCuts`, `Landauer`.
+Lean: [`Unification/TimeFromCancellation.lean`](../lean/mathlib/Unification/TimeFromCancellation.lean). Premises: [ONTOLOGY.md](ONTOLOGY.md). Companion: [MERGING_RECORD.md](MERGING_RECORD.md) (the corrected count of registrations), [NINE_FOURTHS.md](NINE_FOURTHS.md), `NineFourthsTime`, `CancellationMeet`, `MeshBridge`, `K41FromLedger`, `RegistrationCore`, `RegistrationCoreCuts`, `Landauer`.
 
 Labels: **THEOREM** (Lean, axioms `propext`, `Classical.choice`, `Quot.sound` only), **NAMED HYPOTHESIS** (a `def` or `structure` taken as an argument), **READING** (interpretation), **REFEREE OBJECTION** (what an outside referee could raise; not the author's view and not mine unless said).
 
@@ -11,7 +11,7 @@ The job is the bilinear map of `n × n` matrix multiplication. It is done twice.
 - **Upstream, in the whole.** Amplitudes carry sign and cancel, so the carrier is a ring. The cost is the number of terms of a decomposition over it: `r`, and `n^ω` for the best one. The whole is reversible and registers nothing.
 - **In the record.** A registration is a positive count and is never undone (premises 0, 1, 6; `TickCount.mono`). The record's carrier is `ZeroSumFree`, and every decomposition over it has at least `n³` terms (`NineFourthsTime.card_triples_le_rank`), attained by the schoolbook one.
 
-Time is not an input. The ticks per cell are defined as `recordCost / wholeCost`: the number of registrations each of the whole's cells must make because the record cannot cancel. Time is the cost of not cancelling.
+Time is not an input. The ticks per cell are defined as `recordCost / wholeCost`. Each of the whole's cells is one registration, and `ticksPerCell` is the number of histories that registration merges: the size of its collision class (`MergingRecord.meanCount_is_mean_class_size`). Time is the cost of not cancelling.
 
 ## 1. The job and its two costs
 
@@ -24,6 +24,8 @@ THEOREMS:
 - `cellCount_final_of_uniform`: under `UniformCover` with `T` ticks, each cell's own count ends at `T`, and `T = n³ / wholeCost`.
 
 So each cell keeps its own count; their mean is the ratio of the two costs exactly. Individual cells equal the ratio only under `UniformCover` (the named hypothesis of `NineFourthsTime` §4).
+
+**What the count counts** ([MERGING_RECORD.md](MERGING_RECORD.md) §3). `cellCount` counts the triples a cell covers: the histories merged into its one entry. The registrations made are the cells written, `MergingRecord.registrations`, which is `r = wholeCost` under `UniformCover`, not `n³`. `meanCount` is unchanged; read it as the mean class size.
 
 ## 2. No cancellation, no time
 
@@ -99,9 +101,11 @@ THEOREMS:
 - (c) `saving_is_the_clock`: with each triple in one cell, the cells' own final counts sum to exactly `n³`; the clocked computer makes these and at least `n³` more.
 - `heatPerCell_eq`: the record's floor divided among the whole's cells is `ticksPerCell · k_B T ln 2`. The heat floor per cell is its ticks times the bit cost.
 
-**Which count the whole makes, derived.** The whole itself makes none. The record makes `Σ_t (final count of cell t)`, which is exactly `n³` when each triple lies in one cell and at least `n³` always. Cells `n^ω` times ticks `n^{3−ω}` is `n³` again. So the first of the two options in the brief is the one the definitions give: **the record's total is `n³`, and the saving is that no clock runs above the record.** Each cell's ticks are its own writes; the record's time is made of the registrations it has to make anyway, and nothing else registers. Against a clocked computer of the same record, the clocked floor is at least twice the record's (`2 n³` against `n³`). Fewer registrations than `n³` are not made.
+**Which count the record makes: corrected** ([MERGING_RECORD.md](MERGING_RECORD.md)). The account first given here read each covered triple as a separate write, so that the record made `n³` registrations and the saving was only the clock above it. That is the record which merges nothing. A registration is a collapse: it merges its collision class into one entry, and what it does not separate stays in the whole. `MergingRecord.full_registration_iff` proves that `n³` registrations happen exactly when every class is a single history, and that then the readout gets no tick from the whole; `separated_record_needs_clock` proves such a record's `n³` writes are put in order by a count that is not its own. The cancelling record makes `r = n^ω` registrations, each merging `n^{3−ω}` histories (`meanCount_is_mean_class_size`).
 
-**What does not follow, stated plainly.** A clocked machine whose registers hold signed values can run a cancelling algorithm with about `n^ω` registered products (plus additions and a clock). Asymptotically that is fewer registrations than the record's `n³`. So the record does not pay fewer registrations than every clocked computer. What the record pays beyond such a machine, per cell, is `n^{3−ω}`: exactly its time (`heatPerCell_eq`). The universe pays for the record because the record cannot cancel; it pays nothing for a clock.
+The theorems above stay true as statements about the fully separated, clocked record. (c) `saving_is_the_clock` says the class sizes sum to `n³`; that sum counts histories, not writes. Its docstring's "the saving is the clock, not the writes" describes the separated record only.
+
+**Heat, corrected.** The cancelling record writes `n^ω` entries (per-write floor `n^ω k_B T ln 2`) and merges `n^{3−ω}` histories in each (per-merge floor `n^ω (3 − ω) ln n · k_B T`). Against the separated record's `n³ k_B T ln 2`, writes plus merges are `o(n³)` (`MergingRecord.recordFloor_ratio_tendsto_zero`). The saving is the factor `n^{3−ω}` in writes, up to the logarithm, and the clock on top of that.
 
 ## Referee objections
 
@@ -116,11 +120,11 @@ Each is labelled as a referee's, not the author's.
 
 ## For the BioSystems revision
 
-Matrix multiplication can be done with fewer than `n³` multiplications because its terms can cancel: the best exponent is `ω = 9/4`. A record cannot cancel. Each registration is a positive count that is never undone, and writing the same job into a record takes `n³` entries. Read the whole's `n^{9/4}` multiplications as the cells of the record. Each cell must then register `n³/n^{9/4} = n^{3/4}` times, because what the whole cancels in one multiplication the record has to write out. Those registrations are the cell's time: time is the cost of not cancelling. Two consequences can be checked. First, Kolmogorov's cascade gives `Re^{3/4}` ticks from an energy ledger that uses no spatial dimension, and `3/4 = 3 − 9/4` is three minus the matrix exponent. Second, asking that a cell's ticks span one crossing of the cells at unit speed fixes the record's dimension at `ω/(3 − ω) = 3`, so the three dimensions of space come out rather than going in. Thermodynamically, the record pays the Landauer cost of its `n³` entries and nothing more: no clock runs above it, since each cell's count is its own writes. A clocked simulation of the same record would pay at least twice as much. The multiplication happens upstream of four-dimensional spacetime, in the whole, which registers nothing.
+Matrix multiplication can be done with fewer than `n³` multiplications because its terms can cancel: the best exponent is `ω = 9/4`. A record cannot cancel. Each registration is a positive count that is never undone, and writing the same job into a record takes `n³` entries. Read the whole's `n^{9/4}` multiplications as the cells of the record. Each cell is one registration, and it merges `n³/n^{9/4} = n^{3/4}` histories into its entry, because what the whole cancels in one multiplication the record cannot keep apart. That merging is the cell's time: time is the cost of not cancelling. Two consequences can be checked. First, Kolmogorov's cascade gives `Re^{3/4}` ticks from an energy ledger that uses no spatial dimension, and `3/4 = 3 − 9/4` is three minus the matrix exponent. Second, asking that a cell's ticks span one crossing of the cells at unit speed fixes the record's dimension at `ω/(3 − ω) = 3`, so the three dimensions of space come out rather than going in. Thermodynamically, the record pays for `n^{9/4}` registrations, each merging `n^{3/4}` histories, and nothing for a clock. A record that kept all `n³` histories apart would merge nothing, get no tick from the whole, and need a clock to order its `n³` writes; its Landauer floor is polynomially larger. The multiplication happens upstream of four-dimensional spacetime, in the whole, which registers nothing.
 
 ## Next steps
 
 1. A version of `UniformCover` with unequal fibres, tested on Strassen powers, to move per-cell equality from the mean to each cell.
-2. A history on which the adding register over a finite zero-sum-free carrier realises its merges, so `tick_iff_collapse` gives the ticks directly (§2).
+2. Done for readouts in `MergingRecord` (`readout_tick_of_merge`, `readout_elapsed_eq`): a cut on which the merge is realised, so `tick_iff_collapse` gives the tick directly. Still open for the adding register of §2.
 3. The author's decision on the branch of the partly cancelling family (§5) before the DNS test of `NINE_FOURTHS.md` §3 is run.
 4. Referee objection 2: a ledger derivation of which Kolmogorov count is the count of registrations.
