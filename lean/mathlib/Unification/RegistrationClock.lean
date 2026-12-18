@@ -208,7 +208,8 @@ theorem qm_limit {n : ℕ} (x : M) (E : Matrix (Fin n) (Fin n) ℂ) (s : ℝ)
   ring
 
 /-- **QM limit, read from the clock.** Heisenberg evolution over proper time `τ` at `x` is the
-modular flow at minus the registered time `τ / (ħβ)`: the tick count is the modular parameter. -/
+modular flow at minus the registered time `τ / (ħβ)`: in the usual sign the modular parameter is
+minus the tick count; in the Connes–Rovelli sign they are equal. -/
 theorem qm_limit_ticks {n : ℕ} (x : M) (E : Matrix (Fin n) (Fin n) ℂ) (τ : ℝ)
     (A : Matrix (Fin n) (Fin n) ℂ) :
     physicalEvolution C.ħ E τ A = ModularTime.modularFlow E (C.β x) (-(C.ticks x τ)) A := by
@@ -562,8 +563,9 @@ end NavierStokes
 
 /-- **One registration clock, three limits (and Navier–Stokes).** In a static field at
 Tolman–Ehrenfest equilibrium, with a Gibbs state `e^{-β(x)E}` at each place:
-* (QM) at every place, the global tick count `k_B T∞ t / ħ` is the modular parameter (usual sign)
-  whose flow is Heisenberg evolution over the local proper time `N x · t`;
+* (QM) at every place, minus the global tick count `k_B T∞ t / ħ` is the modular parameter (usual
+  sign; Connes–Rovelli's reversed sign makes them equal) whose flow is Heisenberg evolution over
+  the local proper time `N x · t`;
 * (thermo) every tick costs at least `k_B T ln 2`, heat is strictly increasing in the count, and
   the Landauer minimum times the tick duration is `ħ ln 2` at every place;
 * (GR) the count over a Killing interval is the same at every place, and proper time is the local
