@@ -249,6 +249,77 @@ theorem prop1_pair (hP : StripPoissonJensen) {HL : Matrix (A × B) (A × B) ℂ}
 
 end ConsistentPair
 
+/-! ### The infimum over full-rank consistent pairs -/
+
+omit [Nonempty B] in
+theorem ptrA_smul_one (c : ℂ) :
+    ptrA (c • (1 : Matrix (A × B) (A × B) ℂ)) = (c * Fintype.card A) • (1 : Matrix B B ℂ) := by
+  ext b b'
+  simp only [ptrA_apply, smul_apply, smul_eq_mul]
+  by_cases h : b = b'
+  · subst h; simp [one_apply, Finset.sum_const, mul_comm]
+  · simp [one_apply, h]
+
+omit [Nonempty B] in
+theorem ptrC_smul_one (c : ℂ) :
+    ptrC (c • (1 : Matrix (B × C) (B × C) ℂ)) = (c * Fintype.card C) • (1 : Matrix B B ℂ) := by
+  ext b b'
+  simp only [ptrC_apply, smul_apply, smul_eq_mul]
+  by_cases h : b = b'
+  · subst h; simp [one_apply, Finset.sum_const, mul_comm]
+  · simp [one_apply, h]
+
+/-- The maximally mixed consistent pair `1/d_AB`, `1/d_BC`. -/
+def maximallyMixed : ConsistentPair A B C where
+  ωAB := ((Fintype.card (A × B) : ℂ)⁻¹) • 1
+  ωBC := ((Fintype.card (B × C) : ℂ)⁻¹) • 1
+  posAB := PosDef.one.smul (by
+    have : (0 : ℝ) < (Fintype.card (A × B) : ℝ)⁻¹ := by positivity
+    have h := Complex.zero_lt_real.mpr this
+    push_cast at h
+    exact h)
+  posBC := PosDef.one.smul (by
+    have : (0 : ℝ) < (Fintype.card (B × C) : ℝ)⁻¹ := by positivity
+    have h := Complex.zero_lt_real.mpr this
+    push_cast at h
+    exact h)
+  trace_AB := by
+    rw [trace_smul, trace_one]
+    have hA : (Fintype.card A : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+    have hB : (Fintype.card B : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+    simp only [Fintype.card_prod, Nat.cast_mul, smul_eq_mul]
+    field_simp
+  consistent := by
+    rw [ptrA_smul_one, ptrC_smul_one, Fintype.card_prod, Fintype.card_prod]
+    congr 1
+    have hA : (Fintype.card A : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+    have hB : (Fintype.card B : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+    have hC : (Fintype.card C : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+    push_cast
+    field_simp
+
+/-- `F⋆_{A:C|B}` over full-rank consistent pairs. -/
+def medStar (HL : Matrix (A × B) (A × B) ℂ) (HR : Matrix (B × C) (B × C) ℂ) (β : ℝ) : ℝ :=
+  ⨅ ω : ConsistentPair A B C, ω.medFreeEnergy HL HR β
+
+/-- **Proposition 1.** Under the strip Poisson–Jensen hypothesis, for `H = H_L ⊗ 1 + 1 ⊗ H_R`
+and a finite relaxation integral,
+`F⋆ − F⋆_{A:C|B} ≤ ∫ π / sinh²(πt) · log ‖e^{-iβtH}‖_{A:C|B} dt`, the infimum taken over
+full-rank consistent pairs. -/
+theorem prop1 (hP : StripPoissonJensen) {HL : Matrix (A × B) (A × B) ℂ}
+    {HR : Matrix (B × C) (B × C) ℂ} (hHL : HL.IsHermitian) (hHR : HR.IsHermitian)
+    (hsum : H = liftAB C HL + liftBC A HR) (hJ : relaxationIntegral hH β ≠ ∞) :
+    -Real.log (partition hH β) - medStar HL HR β ≤ (relaxationIntegral hH β).toReal := by
+  have hω : ∀ ω : ConsistentPair A B C,
+      -Real.log (partition hH β) - (relaxationIntegral hH β).toReal ≤ ω.medFreeEnergy HL HR β := by
+    intro ω
+    have := (ENNReal.ofReal_le_iff_le_toReal hJ).mp (ω.prop1_pair hH β hP hHL hHR hsum)
+    linarith
+  have : -Real.log (partition hH β) - (relaxationIntegral hH β).toReal ≤ medStar HL HR β := by
+    have : Nonempty (ConsistentPair A B C) := ⟨maximallyMixed⟩
+    exact le_ciInf hω
+  linarith
+
 end
 
 end Unification.GlobalMarkov
