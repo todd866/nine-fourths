@@ -2,14 +2,14 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,334 files**, **38,036 theorems and lemmas**, **801,813 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,352 files**, **38,519 theorems and lemmas**, **810,523 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,103 files, 33,679 theorems/lemmas
-- [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,113 files, 33,999 theorems/lemmas
+- [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
 - [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 55 files, 666 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,679 theorems/lemmas, 701,908 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,113 files, 33,999 theorems/lemmas, 708,095 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -136,6 +136,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Bridges/WeilLadderLoss.lean`](../lean/mathlib/Unification/Bridges/WeilLadderLoss.lean) (3 theorems) — Oscillator loss under visible ladder gains — A visible gain `r = 4*b + 1` sends mode `j` to `r*j + b`. At frequency `r*ξ`, the total loss of these modes is the original finite bank's loss at `ξ` divided by `r`.
 - [`CancellationMeet.lean`](../lean/mathlib/Unification/CancellationMeet.lean) (28 theorems) — Cancellation Meets Spacetime: Whole Field Rank vs. Record Light-Cone Volume — **Framing (whole → record).** The reversible whole interferes: amplitudes carry phases and cancel...
 - [`CascadeRank.lean`](../lean/mathlib/Unification/CascadeRank.lean) (30 theorems) — Cascade rank — Consider a cascade model with positive rational scale ratios. For a finite family of ratios, the rational rank of their logarithms equals the rank of their prime-exponent vectors.
+- [`CascadeResponse.lean`](../lean/mathlib/Unification/CascadeResponse.lean) (33 theorems) — One pulse at the entrance to a nonlinear shell cascade — A forced quadratic shell family has a common finite-energy steady profile and unit energy flux across every cut.
+- [`CascadeTime.lean`](../lean/mathlib/Unification/CascadeTime.lean) (35 theorems) — Continuous time at the entrance to a forced cascade — The two-way tangent chain at b = 2, β = 0 is dissipative in a weighted square norm. Finite cuts give global forward solutions with common coordinate bounds.
 - [`CasimirNoAnomaly.lean`](../lean/mathlib/Unification/CasimirNoAnomaly.lean) (105 theorems) — Casimir Norms and Vanishing Dissipation in Geometric Hydrodynamics — This module abstracts the vanishing-dissipation argument of `Unification.RecordAnomaly` to finite-dimensional Euler–Arnold hydrodynamics...
 - [`CausalSaturation.lean`](../lean/mathlib/Unification/CausalSaturation.lean) (34 theorems) — Causal order as channel capacity — Causation stays atemporal. The capacity of a set of events is the longest chain under `CausalGraph.Ancestor`, not a time coordinate and not a `LinearTimeExtension`.
 - [`CausalTime.lean`](../lean/mathlib/Unification/CausalTime.lean) (56 theorems) — Atemporal Causation and Random Roots Grounding Time — Formalises the mathematical spine behind the premise that causation is an atemporal relation and that exogenous variation at causal roots plus structural...
@@ -519,7 +521,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`LedgerFromRecords.lean`](../lean/mathlib/Unification/LedgerFromRecords.lean) (41 theorems) — The horizon ledger from records — `Unification.MeasuredSpacetime` proves that the canonical registration ledger balancing at every point and null direction is equivalent to the field equation...
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
 - [`LedgerRateBalance.lean`](../lean/mathlib/Unification/LedgerRateBalance.lean) (1 theorem) — Agreement of the ledger and rate-balance cutoffs — The transfer and reset rates agree at the ledger's resolving wavenumber. Uniqueness of the positive rate-balance cutoff identifies it with that wavenumber.
-- [`LerayRegistration.lean`](../lean/mathlib/Unification/LerayRegistration.lean) (12 theorems) — A Navier–Stokes blow-up is never registered — `MetatimeBlowup` proves that divergent registration demand cannot be met in finite registered time, and applies it to a *hypothesised* self-similar scale...
+- [`LerayRegistration.lean`](../lean/mathlib/Unification/LerayRegistration.lean) (14 theorems) — A Navier–Stokes blow-up is never registered — `MetatimeBlowup` proves that divergent registration demand cannot be met in finite registered time, and applies it to a *hypothesised* self-similar scale...
 - [`LockClosure.lean`](../lean/mathlib/Unification/LockClosure.lean) (40 theorems) — Lock closure: the origin as a fixed point — **MODEL**. Lock sets select molecular repertoires, and those repertoires maintain lock sets.
 - [`LoopResonance.lean`](../lean/mathlib/Unification/LoopResonance.lean) (21 theorems) — Neighbour-assisted registration of a loop phase — Two directed triangles carry a relative phase each. A port responds to the real part of both loop products.
 - [`LoopsDetermine.lean`](../lean/mathlib/Unification/LoopsDetermine.lean) (9 theorems) — Loop records determine a semisimple whole — Word traces classify finite semisimple complex matrix actions up to simultaneous similarity.
@@ -901,7 +903,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PhaseSlipClock.lean`](../lean/mathlib/Unification/PhaseSlipClock.lean) (57 theorems) — The phase-slip clock — Two coupled phase oscillators with relative phase `φ`, detuning `Δ`, and coupling `K > 0` follow the Adler flow `dφ/dt = Δ − K sin φ`.
 - [`PhaseSlipPeriod.lean`](../lean/mathlib/Unification/PhaseSlipPeriod.lean) (7 theorems) — The phase-slip period — In the positive-drift regime of the Adler phase equation, the time per unit phase is the reciprocal phase velocity. Integrating it over a full turn gives the slip period.
 - [`PhysicalMatMulFloor.lean`](../lean/mathlib/Unification/PhysicalMatMulFloor.lean) (36 theorems) — Physical Matrix-Multiplication Heat Floor and Its Exact Scope — This module formalizes the smooth 2-jet simulation theorem, the `9/4` Landauer heat floor under Premise P, its single-tick simultaneous-cut...
-- [`PhysicsSpine.lean`](../lean/mathlib/Unification/PhysicsSpine.lean) (19 theorems) — The physics spine — Five results about records, scale and horizons, each derived from explicit premises.
+- [`PhysicsSpine.lean`](../lean/mathlib/Unification/PhysicsSpine.lean) (21 theorems) — The physics spine — Record, oscillator and horizon bounds under explicit physical hypotheses.
 - [`Physlib/Bridges.lean`](../lean/mathlib/Unification/Physlib/Bridges.lean) (33 theorems) — Bridges between this library and Physlib (PhysLean/HepLean + Lean-QuantumInfo) — Each theorem relates one of our definitions to the corresponding Physlib definition, as ported (minimally, with provenance) in...
 - [`Physlib/CanonicalEnsemble.lean`](../lean/mathlib/Unification/Physlib/CanonicalEnsemble.lean) (44 theorems) — Port of Physlib's Boltzmann constant, temperature and canonical ensemble — Provenance (ported, finite-microstate specialization): * `Physlib/StatisticalMechanics/BoltzmannConstant.lean` — `BoltzmannConstant`...
 - [`Physlib/Channels.lean`](../lean/mathlib/Unification/Physlib/Channels.lean) (9 theorems) — Port of QuantumInfo's matrix maps and CPTP channels — Provenance (ported, minimal): * `QuantumInfo/Channels/MatrixMap.lean` — `MatrixMap`, `MatrixMap.kron`, `MatrixMap.kron_def`; *...
@@ -1004,7 +1006,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationSpine/TimingEcho.lean`](../lean/mathlib/Unification/RegistrationSpine/TimingEcho.lean) (43 theorems) — One clock, a delayed challenge and a dimension test — The first preparation and the later probe use the same pulse at different delays.
 - [`RenormalizationAsCut.lean`](../lean/mathlib/Unification/RenormalizationAsCut.lean) (19 theorems) — Renormalisation as a moving cut — A coarse-graining step is the registrar redrawing its cut one level up; irrelevant directions are deep levels that participate but cannot be recorded; running couplings are...
 - [`ResetFromCollisions.lean`](../lean/mathlib/Unification/ResetFromCollisions.lean) (49 theorems) — Deriving the `ν k²` Reset Law from Bath Collisions and Pinning Both Factors of `9 / 4 = 3 × 3 / 4` — This module discharges the residual **H2'** (`StosszahlFromErasure.MomentumFluxViscousIdentification`) and...
-- [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (45 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
+- [`ResistanceWhole.lean`](../lean/mathlib/Unification/ResistanceWhole.lean) (41 theorems) — Origin of the Effective-Resistance Defect on Finite Trees: Electrical Duality, Gaussian Fields, and Coherent vs. Classical Walks — This module follows the **whole → record** direction:
 - [`Restoring.lean`](../lean/mathlib/Unification/Restoring.lean) (10 theorems) — Premise P for restoring machines — P1 is a definition: registered time counts completed writes, as in `Metatime.RegisteredClock.count`. In this finite model each completed restoring step is one write.
 - [`ReversibleRoots.lean`](../lean/mathlib/Unification/ReversibleRoots.lean) (48 theorems) — Finite permutation orbits and their prime-power decomposition — For a permutation of a finite set, each orbit is a cycle and each forward-invariant subset is the union of the orbits of its states.
 - [`ReversibleSurvival.lean`](../lean/mathlib/Unification/ReversibleSurvival.lean) (16 theorems) — Recurrence and arithmetic locks — For a conservative map, the basin outside a closed target is null in a second-countable metric space with measurable opens.
@@ -1065,9 +1067,17 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`SpectralDefect.lean`](../lean/mathlib/Unification/SpectralDefect.lean) (14 theorems) — Fixed observations, escaping spectral weight and higher norms — If every fixed shell converges but the total has a positive excess, at least that excess escapes every fixed cutoff in the limit.
 - [`Spine/AffineRecursion.lean`](../lean/mathlib/Unification/Spine/AffineRecursion.lean) (6 theorems) — Affine Recursions on ℝ: Fixed Points, Closed Forms, and Convergence — General theory of one-dimensional discrete affine recursions `x ↦ a * x + b`.
 - [`Spine/CenteredFourier.lean`](../lean/mathlib/Unification/Spine/CenteredFourier.lean) (2 theorems) — Centered finite Fourier transform on difference diagonals — Centered finite Fourier synthesis and analysis matrices on difference diagonals for square complex matrices.
+- [`Spine/ChannelSelection.lean`](../lean/mathlib/Unification/Spine/ChannelSelection.lean) (40 theorems) — Selection of two observable intensity channels — An arbitrary set of modes carries a symmetric nonnegative pair response.
 - [`Spine/Concavity.lean`](../lean/mathlib/Unification/Spine/Concavity.lean) (8 theorems) — Concavity Helpers and Monotone Comparative Statics on `(0, ∞)` — Reusable convexity and concavity lemmas over `ℝ` with no domain-specific terminology.
 - [`Spine/LeslieMatrix.lean`](../lean/mathlib/Unification/Spine/LeslieMatrix.lean) (21 theorems) — Companion Renewal (Leslie) Matrices and the Discrete Characteristic Equation — Pure matrix algebra and real analysis of `n × n` companion-type renewal matrices with first row `F` and subdiagonal `P`, together...
 - [`Spine/MarkovChain.lean`](../lean/mathlib/Unification/Spine/MarkovChain.lean) (6 theorems) — Two-State Markov Chain Stationarity — Exact detailed-balance and uniqueness theorems for the stationary distribution of a two-state Markov chain (or continuous-time two-state jump process) with off-diagonal...
+- [`Spine/NetworkEnergy.lean`](../lean/mathlib/Unification/Spine/NetworkEnergy.lean) (4 theorems) — Weighted network energy — The same symmetric network and Green identity support resistance and oscillator comparisons. The original namespace is retained.
+- [`Spine/OscillatorMass.lean`](../lean/mathlib/Unification/Spine/OscillatorMass.lean) (31 theorems) — A collective gap from reciprocal mixing — A reciprocal node and link network generates paired labels and a visible gap. A reduced model couples one real channel to a family with a common diagonal response.
+- [`Spine/PhaseAlignment.lean`](../lean/mathlib/Unification/Spine/PhaseAlignment.lean) (77 theorems) — From a phase comparison to two observable sums — One event replaces each real quadrature pair by the mean of its projections on the ensemble, weighted by squared amplitude. This is a specified relaxation rule.
+- [`Spine/PhaseMoments.lean`](../lean/mathlib/Unification/Spine/PhaseMoments.lean) (16 theorems) — An exact two-mode intensity history for a square-summable ensemble — Sum the pair interactions over any index set. The three entries of the second moment matrix suffice to predict every total intensity.
+- [`Spine/PhaseRecord.lean`](../lean/mathlib/Unification/Spine/PhaseRecord.lean) (14 theorems) — Two coherent channels and an unread comparison — Two complex amplitudes supply four real intensity coordinates. A quarter turn and balanced mixing constrain the quadratic form.
+- [`Spine/RecordTree.lean`](../lean/mathlib/Unification/Spine/RecordTree.lean) (61 theorems) — Memory and the visible gap on a binary comparison tree — A binary symmetric link transmits sign with correlation q. A report is a sign and a reliability x in [0,1], with sign accuracy (1+x)/2.
+- [`Spine/Resolution.lean`](../lean/mathlib/Unification/Spine/Resolution.lean) (9 theorems) — Oscillator readout and resolution — These conditional results compare different readout models under a shared horizon budget. The physical calibrations remain explicit.
 - [`Spine/RingContagion.lean`](../lean/mathlib/Unification/Spine/RingContagion.lean) (7 theorems) — Threshold-1 Contagion and Best-Response Spread on a Cycle — Deterministic nearest-neighbor contagion on the discrete cycle `ZMod N`: each vertex takes value `true` at the next step if at least one of its two...
 - [`Spine/Torus.lean`](../lean/mathlib/Unification/Spine/Torus.lean) (1 theorem) — Integer characters and annihilators of the unit torus — Integer characters on the finite-dimensional unit torus and their span annihilators.
 - [`Spine.lean`](../lean/mathlib/Unification/Spine.lean) (39 theorems) — The Canonical Spine Capstone (`Unification.Spine.emergent_spacetime`) — This module is the **single canonical entry point** of the `nine-fourths` Lean 4 + Mathlib library.
@@ -1175,11 +1185,19 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 
 ## Speculative models (`lean/mathlib/Speculative`)
 
-Exploratory models kept out of the core and audited separately. (3 files, 32 theorems/lemmas, 910 lines.)
+Exploratory models kept out of the core and audited separately. (11 files, 195 theorems/lemmas, 3,430 lines.)
 
 - [`Consciousness.lean`](../lean/mathlib/Speculative/Consciousness.lean) (5 theorems) — Consciousness as change in a code-bound whole — Conditional statements about the model of experience supplied by a code map and the thresholded clock of `Unification.CodeTiming`.
 - [`OrchOR.lean`](../lean/mathlib/Speculative/OrchOR.lean) (12 theorems) — Orchestrated objective reduction as a registration model — **Proof.** A periodic reduction model gives a bounded-rate write counter. A dimer contact graph admits a gauge-invariant triangle.
 - [`Platonic.lean`](../lean/mathlib/Speculative/Platonic.lean) (15 theorems) — Clock-invariant patterns and their registration — This is a model of parts of Michael Levin's *Ingressing Minds* (2026, doi:10.3390/philosophies11050161), and gives no proof of its metaphysics.
+- [`Regeneration/ClockAlignment.lean`](../lean/mathlib/Speculative/Regeneration/ClockAlignment.lean) (17 theorems) — Reciprocal clock alignment, the winding obstruction and reversible storage — A clock has p phases. Each site on an n-cycle compares only its current phase and those of both neighbours.
+- [`Regeneration/ClockCapacity.lean`](../lean/mathlib/Speculative/Regeneration/ClockCapacity.lean) (12 theorems) — Exact hidden-state cost at the wave focus — Uniform readings share equally many preimages. A nonuniform reading at this time comes from only one winding input.
+- [`Regeneration/LocalRing.lean`](../lean/mathlib/Speculative/Regeneration/LocalRing.lean) (30 theorems) — Reversible pattern readout on a ring — Two signals move one site per tick in opposite directions. At every site a local clock controls a reversible tally of unequal symbols.
+- [`Regeneration/PhaseReadout.lean`](../lean/mathlib/Speculative/Regeneration/PhaseReadout.lean) (12 theorems) — When retaining the timing of local comparisons improves correction — The local cell can compare its binary mismatch signal with a fixed periodic reference instead of always comparing it with zero.
+- [`Regeneration/RelativeTime.lean`](../lean/mathlib/Speculative/Regeneration/RelativeTime.lean) (17 theorems) — Local decoding with an unknown time origin — For the two binary rings in LocalRing a detector can correct three symbol errors even if each site begins its period at an independent phase.
+- [`Regeneration/Response.lean`](../lean/mathlib/Speculative/Regeneration/Response.lean) (30 theorems) — Selection and reset risk in a model of regenerative memory — A risk bound for selection with unchanged susceptibility, a two-mode obstruction, and the storage cost of an injective response model.
+- [`Regeneration/WaveClock.lean`](../lean/mathlib/Speculative/Regeneration/WaveClock.lean) (32 theorems) — Transient phase agreement by a reversible nearest-neighbour wave — Every site gets the full sum of the initial packets simultaneously on an odd ring.
+- [`Regeneration.lean`](../lean/mathlib/Speculative/Regeneration.lean) (13 theorems) — A lower bound on changed loop patterns from a conditional response — A fixed reader sees only the registration update in `Speculative.Platonic`.
 
 ## External proof bridges (`lean/mathlib/Bridges`)
 
@@ -1211,7 +1229,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,203 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,206 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -1263,7 +1281,7 @@ Root import files, central audit, and metadata scripts. (55 files, 666 theorems/
 - [`NeuroImaging/Sequences.lean`](../lean/mathlib/NeuroImaging/Sequences.lean) (12 theorems) — MRI Pulse Sequences: SPGR, Spin Echo, Inversion Recovery, and Contrast Regimes — Standard MRI signal equations derived directly from `NeuroImaging.Bloch` and `NeuroImaging.Echo`: * **Spoiled gradient echo...
 - [`NeuroImaging/Spin.lean`](../lean/mathlib/NeuroImaging/Spin.lean) (24 theorems) — Spin-1/2 Zeeman Physics, Larmor Precession, and Curie Magnetisation — Standard NMR/MRI single-spin and thermal-ensemble physics: * Nuclear gyromagnetic ratio table (`Nucleus`, `nucleusSpec`) for `¹H`, `¹³C`...
 - [`NeuroImaging.lean`](../lean/mathlib/NeuroImaging.lean) — NeuroImaging — Machine-checked MR physics, biological physics, and neuroradiology methods for neuroimaging written in the repository's whole–record ontology, reusing `Whole` and `Unification` definitions for...
-- [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, and orchestrated objective reduction.
+- [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, regenerative memory, and orchestrated objective reduction.
 - [`Unification.lean`](../lean/mathlib/Unification.lean) — Unification: the bridges from the clock-free whole to the rest of physics. Each file states its physical principle as a named field of a structure, never as a global assumption, and proves genuine implications...
 - [`Whole.lean`](../lean/mathlib/Whole.lean) — Root import module.
 - [`scripts/ExportGraph.lean`](../lean/mathlib/scripts/ExportGraph.lean) — The premise and hinge objects named in turbulence-ninefourths/docs/MAP.md, plus the restoring-machine and inverse-Laplacian hypotheses.
