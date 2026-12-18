@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, where each has passed the full build and axiom audit. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the record built from the crossing matter (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2218,10 +2218,24 @@ cells, an exponent of
 in the area, and any such law forces nothing to cross a local horizon.
 The area law is compatible with the nine-fourths record only if the
 horizon carries many records of one fixed size, in number proportional
-to its area. <strong>[Proved, merged]</strong> Not shown: that a
-horizon’s record follows the merging law, which is the assumed step;
-which of the two cases of fullness holds; and where the record’s bath
-is. <strong>[Open]</strong></p></li>
+to its area. <strong>[Proved, merged]</strong> Building the record from
+the matter that crosses does not yet remove the assumed step. In one
+null direction it is a theorem: when the lost count is a whole number of
+ticks, the record’s labels are those ticks, each carrying at most one
+bit, and the record follows the merging law with a stored fraction fixed
+by how histories are written into cells. Two ways of writing are
+consistent with the model and give different fractions: three quarters
+in the limit if a history’s information is counted, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msup><mi>n</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">R(n)/n^{3}</annotation></semantics></math>
+if each history counts as one tick. And records of whole ticks cannot
+sit in every null direction at once: the heat law then forces nothing to
+cross. <strong>[Proved, in review]</strong> The choice between the two
+cases of fullness comes down to one number, the lost ticks per registrar
+that the horizon gains. Einstein’s equation with the coupling unchanged
+is the case in which that number is one. Not shown: that a horizon’s
+record follows the merging law in every null direction, which is the
+assumed step; which way of writing holds; the value of that number; and
+where the record’s bath is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
