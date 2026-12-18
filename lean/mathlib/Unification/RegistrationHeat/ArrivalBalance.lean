@@ -243,7 +243,7 @@ theorem arrival_filled (k : ℕ) {x : M₀ × (Fin N → Option α)}
   rw [fstDist_prod] at hx
   exact arrLaw_filled N μ₀ lab k hx
 
-/-- **THEOREM** (the ledger is the law of the core cut's record). Every record of positive weight
+/-- **THEOREM** (every record on the ledger is a memory of the core cut). Every record of positive weight
 after `k` steps is the prior part together with the memory that `HorizonClock.arrivalCut N`, a
 finite cut of the reversible shift, holds after `k` steps from blank for some stream of
 arrivals. -/
@@ -658,7 +658,7 @@ theorem ell_eq_one_of_cells (L : LostRegistrars H ι) (hR : L.Reversible) (C : C
     (hW : 0 < W) (hg : C.gained k = W) (hb : L.bits k = W * ℓ) : ℓ = 1 :=
   (HorizonCut.balance_iff_one_tick hW hg hb).1 (balance_of_cells L hR C hc k hk)
 
-/-- **THEOREM** (where the balance fails, the mismatch grows as the pencil). Under
+/-- **THEOREM** (where the balance fails, the mismatch grows as `t²`). Under
 `CellsAreRegistrars C c`, on a null `k` the mismatch on `t k` exceeds `t² |bits − gained|(k) − 2`. -/
 theorem mismatch_grows (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
     (c : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C c) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ}
