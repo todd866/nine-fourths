@@ -28,10 +28,10 @@ law `seqDist t` is the sequential (Lüders) law of the outcomes.
   most `H(b_k)`.
 
 So a record that keeps every outcome needs no freshness: the entropy produced is bounded by what
-each outcome adds beyond the earlier outcomes. A record of fixed capacity that keeps a function
-`f(b₀ … b_{k−1})` of them would further need `H(b_k | f(…)) ≥ H(b_k | b₀ … b_{k−1})` (classical
-strong subadditivity), and a model in which a finite cut's memory is that function; neither is
-here.
+each outcome adds beyond the earlier outcomes. For a record of fixed capacity that keeps a
+function of them, `QuantumClausius.lean` proves `H(b_k | f(…)) ≥ H(b_k | b₀ … b_{k−1})` (classical
+strong subadditivity, `condEntropy_le_push`) and the model in which a finite cut's memory is that
+function (`QuantumCutRecord`).
 -/
 
 namespace Unification.RegistrationCore

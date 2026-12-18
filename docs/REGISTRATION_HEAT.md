@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction).
 
 ## The law
 
@@ -148,7 +148,70 @@ Standard formalism: `vonNeumann_pinch_sub_le` and its Kraus form (`KrausBound.le
 | `seqDist_init`, `seqDist_last`, `seqDist_succ`, `seqDist_eq_sum` | Marginals are consistent; the outcome of step `t` has the block distribution of `pre t`; `H(b₀ … b_{t−1}) = Σ_{k<t} H(b_k \| b₀ … b_{k−1})`. | THEOREM |
 | `QuantumHistory.entropy_le_sum_condEntropy` | `S(ρ_t) − S(ρ₀) ≤ Σ_{k<t} H(b_k \| b₀ … b_{k−1})`, each term at most `H(b_k)`. A record that keeps every outcome needs no freshness. | THEOREM |
 
-NOT SHOWN (quantum side). For a record of fixed capacity with correlated labels, the statement without the mutual-information term, heat `+ k_B T ΔH(record) ≥ k_B T ΔS_vN`. With `entropy_le_sum_condEntropy` proved, what is missing is exactly: (i) a model in which the record's content at step `k` is a function `f(b₀ … b_{k−1})` of the history's own earlier outcomes, with their sequential law `seqDist` (in `CorrRecordHistory` and `CutRegistrar` the joint law of record and label is an input, not derived from the quantum history); and (ii) the classical inequality `H(b_k | f(b_{<k})) ≥ H(b_k | b_{<k})` (classical strong subadditivity, provable by the Gibbs argument used for `condEntropy_eq_iff_indep`, not yet written). Without (i) the bound fails: a record whose initial content is a copy of the first label can absorb it at no heat while the pinching of `|+⟩` produces `ln 2` (a sketch, not formalised).
+Formerly NOT SHOWN here: the statement without the mutual-information term for a record of fixed capacity with correlated labels. It is proved in §A6 (`QuantumCutRecord.quantum_clausius`), and §A6 proves that the term cannot be dropped in `CorrRecordedQuantumHistory`, where the joint law of record and label is a free input (`mutualInfo_term_needed`).
+
+### A6. A record of fixed capacity fed by the history's own collapses: Clausius without the mutual-information term
+
+Lean: `RegistrationHeat/QuantumClausius.lean`, `RegistrationHeat/RankRecord.lean`. Standard formalism for the quantum side (`vonNeumann_kraus_sub_le` through `entropy_le_sum_condEntropy`); Shannon entropy and the second law for the record.
+
+**The model.** A `QuantumHistory` (unitary, then pinching onto the blocks the cut distinguishes, at every step) is registered by a finite cut with memory `M`. The labels `b₀ b₁ …` of its collapses have their sequential law `seqDist`. The memory's prior content is drawn from `ν`, uncorrelated with the system (the joint law is `ν ⊗ seqDist`: the record has not registered the system before the history starts), and at step `k` the memory absorbs `b_k` by the cut's update `u k`. So the memory at step `k` is `cutMemAt u k m₀ (b₀ … b_{k−1})`, and the joint law of (memory, label) at every step is derived (`recJoint`), not supplied. This removes the free input of `CorrRecordHistory` named in §A5 (i).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `sum_pushDist_mul` | An expectation under `f₊ p` is an expectation under `p`. | THEOREM |
+| `condEntropy_le_push` | `H(b \| a) ≤ H(b \| f a)` for every joint law of `(a, b)` and every `f`. Gibbs's inequality, termwise, as in `condEntropy_eq_iff_indep`. | THEOREM |
+| `shannonEntropy_strong_subadditivity` | Classical strong subadditivity: `H(X, Y, Z) + H(Y) ≤ H(X, Y) + H(Y, Z)`, in the repository's `shannonEntropy`. | THEOREM |
+| `pushDist_prod_map_snd` | `(id × g)₊ (p ⊗ q) = p ⊗ g₊ q`. | THEOREM |
+| `cutMemAt`, `recLaw`, `recJoint`, `recFullJoint` | The memory as a function of (prior content, earlier labels); its law at step `k`; the law of (memory, label); the law of ((prior content, earlier labels), label). | Definition |
+| `fstDist_recJoint`, `sndDist_recJoint`, `recLaw_succ`, `recLaw_zero` | The memory marginal is `recLaw k`; the label marginal is the block distribution of the pinching of step `k`; the memory's law at `k + 1` is the image of (memory, label) under `u k`; at `k = 0` it is `ν`. | THEOREM |
+| `condEntropy_seqJoint_le_recJoint` | `H(b_k \| b₀ … b_{k−1}) ≤ H(b_k \| memory_k)`. The memory is a function of (prior content, earlier labels); the prior content is uncorrelated with the labels, so conditioning on it adds nothing; then `condEntropy_le_push`. | THEOREM |
+| `QuantumCutRecord` | At every step one second-law process on (memory, label carrier) takes `recJoint k` to the updated memory, the carrier left at `slot`. The same physical input as `CutRegistrar`. | NAMED HYPOTHESIS |
+| `QuantumCutRecord.toHistory`, `toCorr` | Its registrations are a `CorrRecordHistory` and a `CorrRecordedQuantumHistory` whose record is the memory. | Definition |
+| `entropy_le_condInfo` | `S(ρ_t) − S(ρ₀) ≤ Σ_{k<t} H(b_k \| memory_k)`. | THEOREM |
+| `QuantumCutRecord.quantum_clausius` | From the start to step `t`: heat `+ k_B T ΔH(memory) ≥ k_B T ΔS_vN`. No mutual-information term; the labels may be correlated with the memory. | THEOREM |
+| `quantum_clausius_sub_capacity` | Heat `≥ k_B T (ΔS_vN − (ln \|M\| − H(ν)))`, hence `≥ k_B T (ΔS_vN − ln \|M\|)`. | THEOREM |
+| `quantum_clausius_of_full` | With the memory full at the start, `H(ν) = ln \|M\|`: heat `≥ k_B T ΔS_vN`, in bits `k_B T ln 2 · Δ entropyCount`. `δQ ≥ T dS` for a fixed-capacity record with correlated labels. | THEOREM |
+| `heat_ge_outcomes` | Over any stretch `[p, q)`: heat `+ k_B T ΔH(memory) ≥ k_B T (H(b₀ … b_{q−1}) − H(b₀ … b_{p−1}))`. | THEOREM |
+
+**Which term cannot be removed, and where it is nonzero.**
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `copyJoint`, `copyRecord`, `QuantumHistory.repeated` | A record that holds a copy of each label before it arrives; the history that pinches onto the same blocks at every step with no unitary. | Definition |
+| `repeated_blockDist` | Repeating one pinching leaves its block distribution as at the start. | THEOREM |
+| `mutualInfo_term_needed` | For every state with an entry between two different blocks there is a `CorrRecordedQuantumHistory` with heat `+ k_B T ΔH(record) < k_B T ΔS_vN` over the first step, and `Σ I(label; record) > 0`. | THEOREM |
+| `coherentPair`, `mutualInfo_term_needed_qubit` | `\|+⟩⟨+\|` (every entry `1/2`) pinched in `{\|0⟩, \|1⟩}`: the same, explicitly. | Definition, THEOREM |
+
+So the exact term is `Σₖ I(labelₖ; recordₖ)` of `quantum_clausius_corr`, and it is removable exactly in the sense proved: when the correlation between record and label is made by the history itself (the record's content is a function of earlier labels and of a prior content uncorrelated with the system). In `CorrRecordedQuantumHistory` the joint law is free, and a record correlated with a label before the collapse that produces it absorbs that label at no heat; that is where the term is nonzero. *My view:* such a joint law is not the law of any state of system and record whose system part is `ρ₀` with coherence; that is a reading, not a theorem here.
+
+**The quantum step the horizon side consumes.** `HorizonCut.heat_ge` (§D‴) takes, on each null generator, the bits `L.bits k` with `ln 2 · bits = Σ H(label | record)` (`labels_are_lost`) and gives heat `≥ k_B T ln 2 (bits − σ δA)`.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `QuantumHorizonCut` | For every null generator, the record of the pencil (`HorizonCut.pencil`) is the memory of a `QuantumCutRecord` on `ℂ^V`, from the start of its history (`start_zero`, `realises`). | NAMED HYPOTHESIS |
+| `QuantumHorizonCut.entropy_le_bits` | On every null generator, the von Neumann entropy produced by the pencil's quantum history is at most `ln 2 · L.bits k`. | THEOREM |
+| `QuantumHorizonCut.heat_ge` | Saturated at the start of the pencil: heat `≥ k_B T (ΔS_vN − ln 2 · σ δA)`. `HorizonCut.heat_ge` with `entropy_le_bits`. | THEOREM |
+| `QuantumHorizonCut.entropy_le_area` | Under `RegistrationBalance`: `ΔS_vN ≤ ln 2 · σ δA` on every null generator. | THEOREM |
+| `entropy_le_area_of_einstein` | With the hypotheses of `balance_iff_einstein` (connected region, reversible emitters, one `σ`) and every horizon record a quantum cut's memory: Einstein's equation with some `Λ` and coupling `2π/(ħ σ ln 2)` implies `ΔS_vN ≤ ln 2 · σ δA` at every point and on every null generator. | THEOREM |
+
+The types match: a `PencilRecord`'s state types and bath are those of the `QuantumCutRecord`, and the link is an equality of `CorrRecordHistory` values. What does not match is the interval: `QuantumCutRecord.quantum_clausius` is from the start of the history, so `QuantumHorizonCut` asks that each pencil start at step `0` of its history (`start_zero`). Saturation at that start is `H(ν) = ln 2 × registrars held`, which the model allows, since `ν` is free.
+
+**The record of a rank-optimal whole** (`RankRecord.lean`).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `schoolbook_wholeRecord` | The schoolbook whole (`n³` terms) satisfies `WholeRecord` for every `n`. | THEOREM |
+| `rankOptimal_wholeRecord_one` | `R(1) = 1`, and the schoolbook whole is a rank-optimal whole with `WholeRecord`. | THEOREM |
+| `strassenReal`, `strassenReal_wholeRecord` | Strassen's seven terms over `ℝ` satisfy `WholeRecord`: each of the eight histories in one term, term `0` holding two. | Definition, THEOREM |
+| `strassenReal_cells` | Its record has `7` cells; the library gives `5 ≤ R(2) ≤ 7`. | THEOREM |
+| `rankOptimal_wholeRecord_two_iff`, `rankOptimal_wholeRecord_two` | Strassen's whole is rank-optimal exactly when `R(2) = 7`; given `R(2) = 7` (an input), a rank-optimal whole over `ℝ` at `n = 2` has `WholeRecord` and `R(2)` cells. | THEOREM |
+
+### NOT SHOWN (A6)
+
+* The von Neumann form over a stretch `[p, q)` with `p > 0`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k | memory_k)`. The memory at `p` is correlated with the earlier labels, and the needed `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})` is not proved. Proved instead: the statement from the start, and the stretch form in the labels' Shannon entropy (`heat_ge_outcomes`). This is why `QuantumHorizonCut` carries `start_zero`.
+* A prior memory content correlated with the system. The model takes `ν ⊗ seqDist`; `mutualInfo_term_needed` shows a record correlated with a label before its collapse breaks the bound, and nothing here states the bound for prior correlations made by an earlier quantum history.
+* That `QuantumHorizonCut` is inhabited with nonzero bits (as for `HorizonCut` in §D‴).
+* `R(2) ≥ 7` (Winograd 1971) is not in the library; the library proves `R(2) ≥ 5` from `n^{9/4} ≤ R(n)`. For `n ≥ 3` the library knows `R(n)` only between `n^{9/4}` and `C_ε n^{9/4+ε}`; no whole with exactly `R(n)` terms is exhibited, and nothing shows that a rank-optimal whole can be chosen with each history in one term. `WholeRecord` for a rank-optimal whole is therefore a theorem at `n = 1`, a theorem given `R(2) = 7` at `n = 2`, and open for `n ≥ 3`. The heat floor of the cheapest whole (`rankRecord_heat_ge`) does not use `WholeRecord`; only `WholeRecord.cells_ge` does.
 
 ## B. A clock costs
 
@@ -473,7 +536,7 @@ These are objections an outside referee would raise. Where I hold a view of my o
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `QuantumCutRecord` and `QuantumHorizonCut` (A6), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -490,7 +553,7 @@ These are objections an outside referee would raise. Where I hold a view of my o
 9. **The lattice is a model** (referee). `cut_bits` uses nearest-neighbour registration on a cubic box; the cross-section count would change for long-range registration, where the outside registers deep sites directly.
 6. **The speed-limit constant** (referee). Margolus–Levitin gives the crossover `(2 ln 2/π) k_B T/ħ`, not `k_B T/ħ`. The identification of a tick with one thermal time remains a premise outside the Unruh case.
 7. **Units** (referee). The horizon instance uses `k_B = c = 1` with `ħ` explicit; the quantum instance keeps `k_B` free. The law is the same; the instances do not share a unit convention.
-8. **Freshness is assumed** (referee). Answered on the oscillator side: `CorrRecordHistory.heat_ge` holds for arbitrary joint laws with `H(label | record)` in place of `H(label)`, and freshness is exactly the case of equality (`condEntropy_eq_iff_indep`). If the same basis is measured twice the second label is a copy of what the record holds, `H(label | record) = 0`, and nothing more is charged. On the quantum side, for a record that keeps every outcome, `entropy_le_sum_condEntropy` bounds the entropy produced by `Σ H(b_k | b_{<k})` with no freshness; for a record of fixed capacity the corollary carries a mutual-information correction (`quantum_clausius_corr`), and removing it is NOT SHOWN (§A5).
+8. **Freshness is assumed** (referee). Answered on the oscillator side: `CorrRecordHistory.heat_ge` holds for arbitrary joint laws with `H(label | record)` in place of `H(label)`, and freshness is exactly the case of equality (`condEntropy_eq_iff_indep`). If the same basis is measured twice the second label is a copy of what the record holds, `H(label | record) = 0`, and nothing more is charged. On the quantum side, for a record that keeps every outcome, `entropy_le_sum_condEntropy` bounds the entropy produced by `Σ H(b_k | b_{<k})` with no freshness; for a record of fixed capacity the corollary with a free joint law carries a mutual-information correction (`quantum_clausius_corr`), which cannot be dropped there (`mutualInfo_term_needed`); with the record fed by the history's own collapses it is dropped (`QuantumCutRecord.quantum_clausius`, §A6).
 9. **The carrier's final state** (referee). The process ends with the label's carrier at `slot`. A referee may call that a reset. *My view:* it is the statement that the label has entered the record; a carrier that kept the label would be part of the record, and its states would count in `|R|`.
 10. **Where `n^{9/4}` comes from** (referee). `forced_merge` and `heat_ge_triples` take `n^w` as an input. §A4 derives what the model fixes: the record of a whole over `ℝ` (`WholeRecord`) has one cell per term, so at least `R(n) ≥ n^{9/4}` cells; for the cheapest whole the cells are `R(n)` and the forced heat per collapse is `k_B T ln (n³/R(n))`, exponent `3/4` in the limit. The choice of the cheapest whole is a reading of premise 13, not a theorem.
 11. **Product structure** (referee). `TripleCoupling` ties a collapse's blocks to `n × n × n` by coupling each mode through a product of three primes outside the cut. It is inhabited for every `n` and cut, but a given system has to be coupled this way; equal weights are a condition on the state.
@@ -505,8 +568,8 @@ These are objections an outside referee would raise. Where I hold a view of my o
 
 ## Next steps
 
-* Quantum side of correlated labels for a record of fixed capacity (§A5 NOT SHOWN): classical strong subadditivity `H(Y | f(X)) ≥ H(Y | X)`, and a model that makes a finite cut's memory a function of the history's own outcomes with their law `seqDist`.
-* `WholeRecord` for a rank-optimal whole: whether some whole with `R(n)` terms has every term registering a history (`exists_rankOptimal` gives the terms, not the covering).
+* §A6: the von Neumann form over a stretch starting after step `0` (`S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`), which would remove `start_zero` from `QuantumHorizonCut`.
+* `R(2) ≥ 7` (Winograd) in the library's `Whole.separatedRank`, which makes Strassen's whole a rank-optimal `WholeRecord` (`rankOptimal_wholeRecord_two`); for `n ≥ 3`, whether some rank-optimal whole has each history in one term.
 * A concrete `ForwardWhole` presenting fresh triple modes at every step, so that `labelCut_triple_heat_ge` is instantiated, not only stated.
 * Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
 * Done in D″ for the continuum: bits and `δA` share `c` (`continuumBits_eq_weight`) and the count has the `t²` scaling. Still open: whether the cross-section holds the lost registrations (the balance), and `σ`.
