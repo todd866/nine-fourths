@@ -583,3 +583,87 @@ end Counterexample
 end
 
 end Unification.RegistrationCore
+
+/-! ## The quantum step, in the form the horizon cut consumes -/
+
+namespace Unification.RegistrationCore.HorizonPencil
+
+open Landauer Jacobson MeasurementAsErasure
+
+variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*} {L : LostRegistrars H ι} {C : CrossSection H}
+
+/-- **NAMED HYPOTHESIS: the horizon record is a quantum cut's memory.** For every null generator
+`k`, the record of the pencil of `k` (`HorizonCut.pencil`) is the memory of a finite cut that
+registers the outcomes of a quantum history on `ℂ^V` (`QuantumCutRecord`), from the start of that
+history (`start_zero`). -/
+structure QuantumHorizonCut (Hc : HorizonCut L C) (V : Type*) [Fintype V] [DecidableEq V] where
+  /-- The quantum cut whose memory is the record of the pencil of `k`. -/
+  quantum : (k : Fin d → ℝ) →
+    QuantumCutRecord (Hc.pencil k).bath V (Hc.pencil k).β (Hc.pencil k).R
+  start_zero : ∀ k, IsNull k → (Hc.pencil k).p = 0
+  realises : ∀ k, IsNull k → (Hc.pencil k).hist.toCorrRecordHistory = (quantum k).toHistory
+
+namespace QuantumHorizonCut
+
+variable {Hc : HorizonCut L C} {V : Type*} [Fintype V] [DecidableEq V]
+  (Qh : QuantumHorizonCut Hc V)
+
+/-- The von Neumann entropy produced by the quantum history of the pencil of `k` over the pencil. -/
+noncomputable def entropyProduced (k : Fin d → ℝ) : ℝ :=
+  vonNeumannEntropy ((Qh.quantum k).hist.state (Hc.pencil k).q) -
+    vonNeumannEntropy (Qh.quantum k).hist.ρ₀
+
+/-- **THEOREM** (the quantum step). On every null generator, the von Neumann entropy produced by the
+pencil's quantum history is at most `ln 2 ×` the bits the crossing matter loses. -/
+theorem entropy_le_bits {k : Fin d → ℝ} (hk : IsNull k) :
+    Qh.entropyProduced k ≤ Real.log 2 * L.bits k := by
+  have h1 := (Qh.quantum k).entropy_le_condInfo (Hc.pencil k).q
+  have h2 : (Hc.pencil k).hist.condInfo (Hc.pencil k).p (Hc.pencil k).q =
+      (Qh.quantum k).toHistory.condInfo 0 (Hc.pencil k).q := by
+    have := congrArg (fun G => CorrRecordHistory.condInfo G 0 (Hc.pencil k).q) (Qh.realises k hk)
+    rw [Qh.start_zero k hk]
+    exact this
+  rw [← h2, Hc.labels_are_lost k hk] at h1
+  exact h1
+
+/-- **THEOREM** (the horizon's heat bounded by the quantum entropy produced). Saturated at the start
+of the pencil of a null `k`, the record exports at least `k_B T (ΔS_vN − ln 2 · σ δA)`. This is
+`HorizonCut.heat_ge` with `entropy_le_bits`. -/
+theorem heat_ge {k : Fin d → ℝ} (hk : IsNull k) (hs : Hc.SaturatedStart k) :
+    (Hc.pencil k).bath.kT * (Qh.entropyProduced k - Real.log 2 * (C.σ * H.deltaA k)) ≤
+      Hc.heat k := by
+  have h1 := Hc.heat_ge hk hs
+  have h2 := Qh.entropy_le_bits hk
+  have := (Hc.pencil k).bath.kT_pos
+  nlinarith
+
+/-- **THEOREM** (the balance bounds the quantum entropy by the area). If the balance holds, the von
+Neumann entropy produced by the quantum history of every null pencil is at most `ln 2 · σ δA`. -/
+theorem entropy_le_area (hB : RegistrationBalance L C) {k : Fin d → ℝ} (hk : IsNull k) :
+    Qh.entropyProduced k ≤ Real.log 2 * (C.σ * H.deltaA k) := by
+  have h := Qh.entropy_le_bits hk
+  rwa [hB k hk, C.gained_eq hk] at h
+
+end QuantumHorizonCut
+
+/-- **THEOREM** (Einstein's equation bounds the quantum entropy of what crosses). Over a connected
+region (`SpacetimeHorizonField`), with matter and geometry counts at every point under the
+hypotheses of `balance_iff_einstein` (reversible emitters, one `σ`), and every horizon record a
+quantum cut's memory: if Einstein's equation holds with some `Λ` and coupling
+`2π / (ħ σ ln 2)`, then at every point and on every null generator the von Neumann entropy produced
+by the pencil's quantum history is at most `ln 2 · σ δA`. -/
+theorem entropy_le_area_of_einstein {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (Hc : ∀ x, HorizonCut (L x) (C x)) {V : Type*} [Fintype V] [DecidableEq V]
+    (Qh : ∀ x, QuantumHorizonCut (Hc x) V)
+    (hE : ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) :
+    ∀ x k, IsNull k → (Qh x).entropyProduced k ≤ Real.log 2 * (σ * (F.horizon x).deltaA k) := by
+  intro x k hk
+  have hB := (balance_iff_einstein hd F L C hσ hCσ hR).2 hE x
+  have h := (Qh x).entropy_le_area hB hk
+  rwa [hCσ x] at h
+
+end Unification.RegistrationCore.HorizonPencil
