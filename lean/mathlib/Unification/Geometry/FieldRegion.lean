@@ -309,6 +309,34 @@ theorem field_bianchi_of_traceReversed (hd : 3 ≤ d)
   congr 1
   ring
 
+/-- **THEOREM** (conservation from the Bianchi identity). Let `div` and `extDeriv` be linear on
+admissible fields with metric compatibility, and let an admissible `R` satisfy the contracted
+Bianchi identity. If `α ≠ 0` and `α T = R − ½ (tr_G R) G` at every point for an admissible `T`,
+then `div T = 0`. In the metric instance (`Geometry/ConformalFRW.lean`) the Bianchi identity is
+the metric's, so conservation of the matter is derived, not assumed. -/
+theorem field_conservation_of_einstein
+    (scalars : Submodule ℝ (M → ℝ)) (tensors : Submodule ℝ (M → Matrix (Fin d) (Fin d) ℝ))
+    (trace_mem : ∀ A ∈ tensors, (fun x => minkowskiTrace (A x)) ∈ scalars)
+    (metric_mem : ∀ f ∈ scalars, scalarMetricField d f ∈ tensors)
+    (div : tensors →ₗ[ℝ] (M → Fin d → ℝ)) (extDeriv : scalars →ₗ[ℝ] (M → Fin d → ℝ))
+    (hmc : ∀ (f : M → ℝ) (hf : f ∈ scalars),
+      div ⟨scalarMetricField d f, metric_mem f hf⟩ = extDeriv ⟨f, hf⟩)
+    (R : M → Matrix (Fin d) (Fin d) ℝ) (hRm : R ∈ tensors)
+    (hB : div ⟨R, hRm⟩ = (1 / 2 : ℝ) • extDeriv ⟨_, trace_mem R hRm⟩)
+    (T : M → Matrix (Fin d) (Fin d) ℝ) (hTm : T ∈ tensors) {α : ℝ} (hα : α ≠ 0)
+    (hEq : ∀ x, α • T x = R x - ((1 / 2 : ℝ) * minkowskiTrace (R x)) • minkowskiMatrix d) :
+    div ⟨T, hTm⟩ = 0 := by
+  have htr := trace_mem R hRm
+  have hs : (1 / 2 : ℝ) • (fun x => minkowskiTrace (R x)) ∈ scalars := scalars.smul_mem _ htr
+  have hT : (⟨T, hTm⟩ : tensors) =
+      α⁻¹ • ((⟨R, hRm⟩ : tensors) - ⟨scalarMetricField d _, metric_mem _ hs⟩) := by
+    apply Subtype.ext; funext x
+    change T x = α⁻¹ • (R x - ((1 / 2 : ℝ) • (fun x => minkowskiTrace (R x))) x • minkowskiMatrix d)
+    rw [Pi.smul_apply, smul_eq_mul, ← hEq x, smul_smul, inv_mul_cancel₀ hα, one_smul]
+  have hsc : (⟨(1 / 2 : ℝ) • (fun x => minkowskiTrace (R x)), hs⟩ : scalars) =
+      (1 / 2 : ℝ) • ⟨_, htr⟩ := rfl
+  rw [hT, map_smul, map_sub, hB, hmc _ hs, hsc, map_smul, sub_self, smul_zero]
+
 end Unification.Jacobson
 
 #print axioms Unification.Jacobson.FieldDiffGeom.minkowskiTrace_smul_metric
@@ -321,3 +349,4 @@ end Unification.Jacobson
 #print axioms Unification.Jacobson.clausius_iff_einstein_of_field
 #print axioms Unification.Jacobson.minkowskiTrace_traceReversed_aux
 #print axioms Unification.Jacobson.field_bianchi_of_traceReversed
+#print axioms Unification.Jacobson.field_conservation_of_einstein
