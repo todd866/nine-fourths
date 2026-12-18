@@ -268,13 +268,16 @@ end Unification.RegistrationCore.LightRecord
 
 #print axioms Unification.RegistrationCore.LightRecord.timeless_iff_signal_speed
 #print axioms Unification.RegistrationCore.LightRecord.timeless_iff_null_interval
+#print axioms Unification.RegistrationCore.LightRecord.reception_on_ray
 #print axioms Unification.RegistrationCore.LightRecord.doppler_count_ratio
 #print axioms Unification.RegistrationCore.LightRecord.emitter_not_timeless
 #print axioms Unification.RegistrationCore.LightRecord.timeless_heat_zero
 #print axioms Unification.RegistrationCore.LightRecord.timeless_terms_vanish
+#print axioms Unification.RegistrationCore.LightRecord.lower_dot
 #print axioms Unification.RegistrationCore.LightRecord.streamTensor_contract
 #print axioms Unification.RegistrationCore.LightRecord.streamTensor_nonneg
 #print axioms Unification.RegistrationCore.LightRecord.streamTensor_traceless
+#print axioms Unification.RegistrationCore.LightRecord.step_comm
 #print axioms Unification.RegistrationCore.LightRecord.curv_gauge
 #print axioms Unification.RegistrationCore.LightRecord.curv_pure_gauge
 #print axioms Unification.RegistrationCore.LightRecord.cube_identity

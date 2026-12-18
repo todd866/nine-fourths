@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/EntangledMemory.lean` (a memory that starts entangled with the system: the law unchanged, the conditional form corrected, a Bell-pair counterexample, the horizon's step), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/EntangledMemory.lean` (a memory that starts entangled with the system: the law unchanged, the conditional form corrected, a Bell-pair counterexample, the horizon's step), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock), `RegistrationHeat/LightSubstrate.lean` and `RegistrationHeat/LightRecord.lean` (§L: light as the substrate pattern the record does not measure).
 
 ## The law
 
@@ -1673,11 +1673,119 @@ D¹⁰ derived `δA` from the light rays of one metric, `e^{2x⁰} η`. For a ge
 2. **The frame field is assumed** (referee). Correct for a general metric. It is constructed for every conformally flat metric. The pointwise focusing statements need only a frame at the point (`PointFrame`); the field region needs the frame field.
 3. **Conformally flat is a small class** (referee). In `d = 4` it contains every spatially flat FRW metric written in conformal coordinates whose scale factor is smooth and positive for every value of the conformal label (COMPARISON, textbook). In every `d` it contains every metric `e^{2φ} η` with smooth `φ`. It excludes every metric not of the form `e^{2φ} η` in the given chart (in `d ≥ 4`, every metric with nonzero Weyl tensor); for those, exact rays are NOT SHOWN.
 
+## L. Light from the substrate
+
+Lean: `RegistrationHeat/LightSubstrate.lean` (the unmeasured pattern on the prime torus; a whole split by what its record reads; absorption; what arrives), `RegistrationHeat/LightRecord.lean` (timeless ⇒ null as a corollary; the horizon's count; the phase field on the lattice).
+
+Premises 14 and 15 of [ONTOLOGY.md](ONTOLOGY.md) are the input. Light is defined as they state it: a pattern of the substrate that the main record does not measure. Nothing here starts from a null ray, a metric or a stress tensor; where those appear (§L3, §L4) they are corollaries or COMPARISONS and are labelled. The matter side (premise 16) is the parallel section M and is not built here.
+
+### (a) What light is in the model
+
+* **On the substrate.** The whole is the prime torus with its reversible flow; the record is a finite cut `s`, and registration is the collapse onto `s` (the Haar average over the discarded phases). A pattern `χ_k` is **unmeasured** by the cut when it reaches a prime outside `s` (`Unmeasured`). The collapse annihilates it exactly then (`collapse_eq_zero_iff_unmeasured`); a measured pattern is kept with unit modulus (`norm_collapse_of_measured`). Every observable of the record times an unmeasured pattern collapses to zero (`record_reads_no_light`): the record reads nothing of the pattern, whatever else it reads.
+* **On any whole with a finite-cut record.** The record reads the whole through a map `π` onto its read sector (`pull C π`); the unread part of the state is the light. This is the form used for counts and heat.
+
+That light is such a pattern is premise 15, used as a definition. What is derived is what follows from it.
+
+### (b) THEOREM (L1–L2): timeless, unpaid, carried whole, and blind to the record until absorbed
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `free_flow_readBy` | Along the free flow two states with the same kept phases keep the same kept phases at every label: the unmeasured phases never enter what the cut reads. | THEOREM |
+| `light_phase_carried`, `light_flow_injective` | From every state the pattern's phase advances by `exp(i (b − a) ω_k)` between labels `a` and `b`; the flow is injective. What the pattern carries does not depend on what it passes. | THEOREM |
+| `Closed`, `recordAtF_pull` | When the read sector's next state is a function of its present state (`Closed W π TR`), the record's state along every history is the record of the read sector alone. | Definition, THEOREM |
+| `light_adds_no_ticks`, `light_adds_no_heat` | With `Closed` and `π` onto, the record's count on the whole is the count of the read sector alone, and so is its Landauer ledger. The unread part adds no tick and no heat. | THEOREM |
+| `record_blind_iff` | **The exact condition.** From two states, every record that reads through `π` (any finite memory, any update) keeps the same history ⇔ every Boolean probe record does ⇔ the read sector's history is the same from both. | THEOREM |
+| `closed_blind` | `Closed` gives that condition for any two states with the same read part. | THEOREM |
+| `skew_snd_injective`, `skew_injective` | In a skew product `(r, l) ↦ (TR r, TL r l)` with every `TL r` injective, the unread part after any number of steps fixes the unread part at the start; with `TR` injective too, the whole loses nothing. | THEOREM |
+| `count_zero_iff_no_collapse` | Over a stretch, a cut's count does not advance ⇔ no step of the stretch merges a realised memory state. | THEOREM |
+| `unregistered_count_zero`, `unregistered_heat_zero` | A cut that reads a pattern without merging keeps count zero and exports no heat over every stretch. | THEOREM (premise 0 applied to premise 15: restated, not derived) |
+
+On the four parts of the brief: (a) **timeless** is `unregistered_count_zero` and, for the record, `light_adds_no_ticks`; the first restates premises 0 and 15 through `tick_iff_collapse`, the second is derived. (b) **No heat, no clock** is `light_adds_no_heat` and `unregistered_heat_zero`, through `paid_only_registered` (premise 13). (c) **Reversible, arrives whole** is `light_phase_carried`, `light_flow_injective` and `skew_snd_injective`. (d) **Non-interaction** is `record_blind_iff`, with `Closed` as the sufficient condition on the coupling and equality of read histories as the necessary and sufficient one.
+
+### (c) THEOREM (L3): absorption
+
+Absorption is a step at which the read sector takes up the unread part: the unmeasured amplitude becomes part of what the record reads, and the record registers it.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cutCount_eq_of_reads_agree` | If two wholes give the record the same observations up to step `ka`, their counts agree up to `ka + 1`. With the second whole the one in which the light never reaches the read sector, the record's count up to absorption is the count without the light. | THEOREM |
+| `Witness.free`, `Witness.absorb`, `absorb_bijective` | `Ω = Bool × Bool`, read sector the first factor (the registered mode), the second the light. Free whole: the identity. Absorbing whole: the swap, a bijection; the registered mode takes up the light and its old content leaves the record. | Definition, THEOREM |
+| `free_count_zero` | In the free whole the overwrite record's count is zero at every step. | THEOREM |
+| `counts_agree_until`, `absorb_count_one`, `absorb_count_two` | The two counts agree at steps `0` and `1` (zero); after the absorbing step the absorbing count is one bit. The count advances at absorption and not before. | THEOREM (machine-checked witness) |
+| `absorb_heat_ge` | At the absorbing step some realised branch makes every implementing process export at least `k_B T ln 2`; the free record exports nothing over any stretch. | THEOREM |
+
+### (d) What arrives: rate, energy, resonance
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `received_over_emitted` | The same `N` cycles over `ΔE` emitter ticks and `ΔA` absorber ticks give received rate / emitted rate `= ΔE / ΔA`. | Arithmetic. The physical input is that the cycles arrive whole (L1–L2). |
+| `bitCost_eq_hbar_rate` | The price of one registration is `ħ ln 2 ×` the thermal tick rate. | THEOREM (restatement of `landauer_action`). COMPARISON: `E = ħ ω`, with the registration rate in place of `ω / 2π` and `ln 2` in place of `2π`. |
+| `overlap`, `overlap_resonant` | The reading of an arriving pattern `χ_k` by an absorber mode `χ_m`: the mean over labels `[0, T]` of `χ_k · conj χ_m` along the flow. On resonance (`k = m`) it is `1` for every `T > 0`. | Definition, THEOREM |
+| `overlap_off_resonance` | Off resonance the frequencies differ (`frequency_injective`: unique factorisation) and `‖overlap‖ ≤ 2 / (|ω_k − ω_m| T)`. | THEOREM |
+| `overlap_tendsto` | The long-label limit is `1` on resonance and `0` off it (`flow_orthogonal`). | THEOREM |
+
+READING. "Tends to be absorbed" is the resonance statement: the absorber's mode reads the arriving pattern with weight `1` when their log-frequencies match exactly and with weight falling as `1 / (|Δω| T)` otherwise. Taking the overlap as the absorption amplitude is the modelling step; the theorems are about the overlap.
+
+### (e) Timeless ⇒ null, as a corollary (COMPARISON in the record's kinematics)
+
+INPUT: the record's flat `1+1` kinematics of `RegistrationCoreKinematics`. A uniformly moving pattern is represented there by a worldline `x = x₀ + v t` with `|v| ≤ 1` and own count `inertialCount v`. The bound `|v| ≤ 1` and the form of the count are inputs from that module, not derived from the substrate here.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `timeless_iff_signal_speed` | Over a stretch of positive length such a pattern keeps count zero ⇔ `|v| = 1`. The record's unit signal speed is the speed of what keeps no count. | THEOREM |
+| `timeless_iff_null_interval` | Between two of its events its count is zero ⇔ the interval is zero. | THEOREM |
+| `doppler_count_ratio` | Emitter at rest, absorber at `v`, cycles exchanged along the record's rays: emitter ticks / absorber ticks between the receptions of two cycles `= (1 − v)/√(1 − v²)`, whose square is `(1 − v)/(1 + v)`. | COMPARISON (relativistic Doppler, as a ratio of two counts) |
+| existing: `lightlike_count`, `light_no_shared_clock`, `photon_change_without_ticks` | The converse direction and the clock statements. | THEOREM |
+
+### (f) What light contributes at a horizon
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `emitter_not_timeless` | No `Emitter` keeps count zero over every stretch. An unabsorbed pattern is not an emitter of any pencil. | THEOREM |
+| `timeless_heat_zero`, `timeless_terms_vanish` | A ledger whose count does not advance exports no heat; in a weighted sum of ledgers' heat the members that keep no count contribute nothing. | THEOREM |
+| `streamTensor`, `streamTensor_contract`, `streamTensor_nonneg`, `streamTensor_traceless` | The rank-one form `n (Gk)(Gk)ᵀ`, `n ≥ 0`: `T(k′, k′) = n g(k, k′)² ≥ 0` for every `k′`, and zero Minkowski trace for null `k`. | COMPARISON (the form of the Maxwell plane-wave stress tensor) |
+
+**Answer to the brief's question.** `flux_is_lost_heat` charges the heat of registrations the outside can no longer make, summed over the pencil's emitters. A pattern that crosses unabsorbed is not an emitter and has zero count, so under that hypothesis it adds nothing to `δQ`. The horizon's count of light is therefore the count of light **absorbed beyond the cut**: the registrations of the registrars that take it up, which are lost to the outside like any other. `T(k′, k′) ≥ 0` for that contribution holds because it is a count (`nullEnergy` for the weighted family). The `k ⊗ k` form and tracelessness of a stream's absorption count are NOT SHOWN; the comparison above proves only that the rank-one null form has both properties.
+
+### Named hypotheses (L)
+
+None new. The inputs are premise 15 (as the definition `Unmeasured` and as the choice of `π`), `Closed` (a condition stated in each theorem that uses it, with `record_blind_iff` giving the exact condition), the record's kinematics in (e), the existing `flux_is_lost_heat` in (f), and the overlap as the absorption amplitude in (d).
+
+### (g) The phase field (lattice)
+
+Premise 15 read on phases: only differences of registered phases are registered, so each registered mode's phase origin is unmeasured. On `ℤ^d` with values in any additive commutative group (`ℝ`, or the circle):
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `regauge`, `curv` | A change of phase origins `θ` acts on a link field `A` by `A ↦ A + θ(x + e_μ) − θ(x)`; `curv A x μ ν` is the loop phase around a plaquette. | Definition |
+| `curv_gauge` | The loop phase does not depend on the phase origins. | THEOREM |
+| `curv_pure_gauge` | A link field made only of origin changes has zero loop phase. | THEOREM |
+| `cube_identity` | Around every elementary cube the oriented sum of the loop phases of its faces is zero, for every link field: the lattice `dF = 0`. | THEOREM |
+| existing: `Clocks.shiftInvariant_iff_factors_through_cycles`, `Clocks.entry_not_shiftInvariant` | On pair data: a function of the pair phases that does not depend on the origins is a function of the loop products; a single pair phase is not. | THEOREM |
+
+READING. The link phase is the phase an unmeasured pattern carries from one registered mode to the next; the loop phase is what the record registers. That identification is a reading: no theorem here builds the links from `LightSubstrate`. `PrimeGauge` and `PrimeTransport` fix one phase convention along each line of prime coordinates and do not supply a link field with curvature, so the lattice statements are proved directly.
+
+### NOT SHOWN (L)
+
+* A dynamics for the absorption step from the oscillators alone. The swap witness shows the count advances by one bit at absorption and not before; that physical absorption is a step of this kind is not derived.
+* Why the absorber is matter (premise 16) rather than any registered mode; that is the parallel section M.
+* That `|v| ≤ 1` in the record's kinematics follows from the substrate. It is an input of (e).
+* The `k ⊗ k` form of a stream's absorption count, and its normalisation against the Maxwell stress tensor.
+* The sourced half `d*F = J`. It needs a dynamics for the links; no action is assumed.
+* Polarisation, spin 1, why the phase group is `U(1)`.
+* Physlib's `Electromagnetism` and Lorentz modules are not used; the comparisons above are self-contained.
+
+### Referee objections (L)
+
+1. **Unabsorbed radiation gravitates** (referee). A radiation-filled universe expands as radiation-dominated whether or not the photons are ever absorbed, and Jacobson's derivation charges `T(k, k)` of the radiation crossing the horizon. Under `flux_is_lost_heat` as stated, light crossing unabsorbed adds nothing to `δQ` (`timeless_terms_vanish`, `emitter_not_timeless`). Either the horizon's ledger must count absorptions anywhere beyond the cut along the generator (so that light that is eventually absorbed is charged when it crosses), or the identification of `δQ` with lost heat fails for radiation. Which one holds is NOT SHOWN. *My view:* this is the sharpest place where the programme's horizon ledger and the stock one can differ; it should be settled before the horizon sections are read as covering radiation.
+2. **The definition does the work** (referee). `Unmeasured` and the read sector are premise 15 put into a definition. Correct, and labelled. What is not definitional: the exact non-interaction condition (`record_blind_iff`), the invariance of the record's count and heat (`light_adds_no_ticks`, `light_adds_no_heat`), the absorption witness, the resonance bound, and the kinematic corollary.
+3. **The swap is a toy** (referee). Yes: it is a machine-checked witness that the count advances at absorption and not before, not a model of a material absorber.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses).
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
