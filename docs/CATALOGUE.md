@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,334 files**, **38,032 theorems and lemmas**, **801,764 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,334 files**, **38,032 theorems and lemmas**, **801,765 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,675 theorems/lemmas, 701,859 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,675 theorems/lemmas, 701,860 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -454,7 +454,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/ShearBandEnergy.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearBandEnergy.lean) (6 theorems) — Physical energy of the bilateral shear embedding — Each real coordinate contributes a conjugate pair of Fourier waves. The factor one half in kinetic energy cancels that multiplicity.
 - [`HilbertHydrodynamics/ShearBandStencil.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearBandStencil.lean) (21 theorems) — The bilateral shear band in every finite Galerkin mask — The positive branch has wave (0, 1, 2j) for every integer j. Its conjugate has second coordinate -1.
 - [`HilbertHydrodynamics/ShearBilateral.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearBilateral.lean) (8 theorems) — Bilateral shear band — The sites j ∈ ℤ index the waves (0, 1, 2j). Translation reindexes the entire square-summable family, so its adjoint is exactly the reverse shift.
-- [`HilbertHydrodynamics/ShearBody.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearBody.lean) (6 theorems) — An informative motion can be entirely prearranged — A single threshold comparison suffices on the binary family. It is robust to bounded error even with an unknown signed drift.
+- [`HilbertHydrodynamics/ShearBody.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearBody.lean) (6 theorems) — An informative motion can be entirely prearranged — A single threshold comparison suffices on the binary family. It is robust to bounded error even with an unknown drift with |b| ≤ 2, on a grid L = 4m > 0.
 - [`HilbertHydrodynamics/ShearConsistency.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearConsistency.lean) (5 theorems) — Local consistency of the infinite band with forced Galerkin Euler — Restrict the global square-summable trajectory to any finite mask containing the carrier.
 - [`HilbertHydrodynamics/ShearConvergence.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearConvergence.lean) (2 theorems) — Strong convergence of the cut dynamics on finite time intervals — For a fixed exact trajectory the velocities visited over a compact interval form a compact set.
 - [`HilbertHydrodynamics/ShearCoupled.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearCoupled.lean) (8 theorems) — What a coupled oscillator can and cannot infer — A single calibrated force probe identifies an initial energy derivative from the local velocity trace.

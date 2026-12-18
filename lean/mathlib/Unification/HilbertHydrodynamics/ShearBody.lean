@@ -7,7 +7,8 @@ import Unification.HilbertHydrodynamics.ShearProbe
 # An informative motion can be entirely prearranged
 
 A single threshold comparison suffices on the binary family. It is
-robust to bounded error even with an unknown signed drift. Supplying
+robust to bounded error even with an unknown drift with |b| ≤ 2, on a
+grid L = 4m > 0. Supplying
 the drift separately also recovers the initial modal energy rate of
 the corresponding finite field. The sampled curve is the exact Euler
 shear, not a positive-time solution of the viscous Galerkin system.
