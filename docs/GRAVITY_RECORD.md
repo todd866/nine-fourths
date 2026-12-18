@@ -2,11 +2,91 @@
 
 Ian Todd's reading (4 December 2026) starts from "Gravity is upstream of measurement" and "The only time gravity can measure anything is at the event horizon." Both sentences are hypotheses of this programme. They are not consequences of general relativity, and neither says that an infalling clock stops. The same day's addendum raised the questions of wavelength coupling and outgoing gravitational radiation.
 
-The formalisation is `lean/mathlib/Unification/GravityRecord.lean` (Lean 4.34.1, pinned Mathlib), imported by `Unification.lean`.
+The horizon definitions live in [GravityRecord.lean](../lean/mathlib/Unification/GravityRecord.lean). The [oscillator calculation](#which-oscillator-property-could-play-the-role-of-mass) joins the same budget through PhysicsSpine.
 
 ## The reading
 
 The model assigns an area-based cap `A / (4 ħ G)` (`recordCap`). Jacobson's `newtonG` gives `recordCap ħ (newtonG ħ η) A = η A`, so `η` is the cap per unit area. The local, observer-dependent measurer's horizon carries a record assumed to satisfy the cap. The Schwarzschild horizon's entropy in nats equals its cap. The reading identifies that entropy with gravity's own record. The equality of the entropy with the cap is proved (`bhEntropy_eq_recordCap`). That the entropy is a record made by gravity is the hypothesis.
+
+## Which oscillator property could play the role of mass?
+
+A candidate is the collective response that persists when neighbouring amplitudes agree. Its interpretation as mass needs a calibration of energy and momentum. The following argument derives a minimum spectral magnitude from interactions on a network and then connects it to the earlier reduced calculation.
+
+### Before assigning directions
+
+The [network energy](../lean/mathlib/Unification/Spine/NetworkEnergy.lean) used in electrical resistance also supplies a comparison of oscillator amplitudes. Start with any finite set, symmetric nonnegative link weights $c_{ij}$, no self-loops, and $d_i=\sum_j c_{ij}$. There is no embedding, clock, wavelength, momentum or assigned rest mass. We do assume two kinds of amplitudes and a particular linear interaction. Let $f_i$ live on nodes and $z_{ij}$ on ordered links. On each occupied link the two endpoints enter with fixed gains $u,v$ and opposite signs. The return map is its weighted transpose.
+
+$$
+E z_{ij}=u f_i-v f_j,\qquad
+E d_i f_i=\sum_j c_{ij}(u z_{ij}-v z_{ji}).
+$$
+
+**Why two signs appear.** The same $f$ with $-z$ solves the equations at $-E$. This is a consequence of having only node-to-link and link-to-node terms. It pairs spectral labels. Inferring opposite physical directions or time orientations from the signs would require more input.
+
+For a mode with $A=\sum_i d_i f_i^2>0$, define the dimensionless roughness $R(f)=\sum_{ij}c_{ij}(f_i-f_j)^2/A$. It can be computed without $E$. Eliminating the links gives
+
+$$
+[E^2-(u-v)^2]d_i f_i=2uv\sum_j c_{ij}(f_i-f_j).
+$$
+
+Multiply by $f_i$, sum over nodes and use the discrete Green identity. The [checked result](../lean/mathlib/Unification/Spine/OscillatorMass.lean) is
+
+$$
+E^2=(u-v)^2+uv R(f).
+$$
+
+For $uv\ge0$ on any such network with positive total weight, the minimum visible $E^2$ is exactly $(u-v)^2$. The uniform node pattern attains it. Equal gains allow a zero minimum at arbitrarily strong coupling. A nonzero imbalance survives when all neighbours agree. The calculation excludes pure link modes and gives no gap guarantee for them.
+
+| Change to the interaction | Prediction and check |
+|---|---|
+| Hold the product fixed and change the difference | Every visible pattern can be reconstructed at the shifted nonzero label with squared value $E^2+(r-s)^2-(u-v)^2$ for $rs=uv$. For example, moving from $(1,1)$ to $(3,1/3)$ adds $64/9$ to each squared label. |
+| Hold the sum fixed | On two linked nodes the alternating pattern retains label 2 as gains go from $(1,1)$ to $(3/2,1/2)$. The minimum absolute label moves from 0 to 1. One spectral line can miss the entire change. |
+
+The relevant declarations are `NetworkMode.reflect`, `NetworkMode.spectrum`, `network_minimum`, `NetworkMode.retune` and `fixed_label`. For unequal gains `NetworkMode.toBright` constructs a mode in the reduced model below with the same label, one effective link $u-v$, and opposite diagonal entries of magnitude $\sqrt{uv R(f)}$. This gives a spectral representation. It leaves the sign of momentum and the physical identification of distance and time open. `Spine.network_resolution` uses this construction in the conditional Schwarzschild budget with $M=|u-v|$ in Planck units.
+
+Prior work includes [Bianconi's node and link Dirac equation](https://arxiv.org/abs/2106.02929) and [self-interacting network mass model](https://arxiv.org/abs/2309.07851). Here the two gains are inputs. A microscopic explanation must account for their difference, including when it vanishes. The result is finite-network mathematics. The countable reduction below concerns a separate family.
+
+### The reduced model
+
+Let $a$ be the central amplitude, $b_i$ the side amplitudes, $g_i$ the links, $x,y$ the diagonal responses and $E$ an allowed spectral label. Write
+
+$$
+(E-x)a=\sum_i g_i b_i,\qquad (E-y)b_i=g_i a,\qquad S=\sum_i g_i^2<\infty.
+$$
+
+On a bright mode $a\ne0$. Multiply the first equation by $E-y$ and substitute the second to obtain $(E-x)(E-y)=S$. Conversely, at positive $S$ every root is realised by $a=E-y,\ b_i=g_i$. Thus the bright spectrum is exactly
+
+$$
+\left(E-\frac{x+y}{2}\right)^2=\left(\frac{x-y}{2}\right)^2+S.
+$$
+
+For opposite responses $x=p,\ y=-p$, the minimum of $E^2$ is $S$, attained at $p=0$. With propagation speed set to one, **the proposed effective mass is the half-gap** $m_{\rm eff}=\sqrt S$. The full separation there is $2\sqrt S$. For a normalised positive branch, $Ea^2=(E+p)/2$ and $E\sum_i b_i^2=(E-p)/2$. Four times their product is $S$. This recovers the squared invariant of two opposite null contributions.
+
+| Test in Lean | What it distinguishes |
+|---|---|
+| `Mode.gapless_iff`, `dark_example` | A mode is gapless for opposite responses exactly when the coupling power is zero or the central amplitude vanishes. Equal links can cancel for opposite side amplitudes. |
+| `parallel_control` | With both diagonals equal to $p$, one branch is $E=p+\sqrt S$. It splits at zero but $E^2-p^2$ varies with $p$. |
+| `free_pair` | Two free opposite rays of positive energies $l,r$ already have composite mass squared $4lr$. A positive composite invariant alone gives no evidence of binding. |
+| `geometric_compression`, `cut_test` | One link of strength $\sqrt{4/3}$ and the infinite sequence $1,1/2,1/4,\ldots$ have identical bright labels for every $x,y$. Disable the largest individual link in each model. At zero detuning the infinite tail retains a bright label $\sqrt{1/3}$ inaccessible to the disconnected one-link model. |
+
+The comparison concerns the set of bright labels. It discards dark modes and multiplicities. The intervention requires access to individual links in a fixed basis. It distinguishes these two realisations without proving the second one is infinite. Neither a prime basis nor laboratory data enter the proof.
+
+The bright and dark decomposition has precedents in the [Morris–Shore transformation](https://arxiv.org/abs/2009.11191). [Longhi's photonic Dirac oscillator](https://arxiv.org/abs/1009.0159) illustrates coupled optical modes simulating a mass term. Photons in vacuum are massless and [light can interact](https://home.cern/atlas-observes-direct-evidence-light-light-scattering). An optical gap in a medium is an effective parameter.
+
+### From the gap to a readable record
+
+Assume squared memory overlap $F$ lies in $[0,1]$, obeys $F(s+t)=F(s)F(t)$ for nonnegative strengths and has $F(1)>0$. Independent memory factors and subdivision invariance motivate that equation. Then one constant $k\ge0$ gives $F(E^2-p^2)=\exp(-kS)>0$ on every bright mode. Even without the positive reference, a zero overlap at any positive strength forces zero overlap at every positive strength. See `readout` and `no_threshold`. A spectral gap alone guarantees neither distinguishability nor a stable clock. The case $k=0$ gives no distinction at all.
+
+The [binary comparison tree](RECORD_TREE.md) gives a second model with a concrete test of readability. Aligned boundaries can sustain order even while a distant free boundary loses the root sign. Under an explicit comparison rule the minimum visible squared label is $D=1-Z$ for likelihood overlap $Z$. The resulting squared overlap $(1-D)^2$ fails the additive-strength law above. Imposing a common roughness coefficient gives a calibrated gap $M$ and additive evidence $-\log Z=\log(1+M^2)$. A binary likelihood update selects the same calibration if it must preserve a nondegenerate quadratic. The coordinates describe likelihoods. Their physical interpretation remains open.
+
+The horizon argument uses a separate hypothesis. In Planck units identify the **entire Schwarzschild mass** $M>0$ with the bright half-gap. Assume a registrar at Hawking temperature with heat at most $M/2$. Then [PhysicsSpine.oscillator_budget](../lean/mathlib/Unification/PhysicsSpine.lean) gives a ceiling of $4\pi S/\log 2$ registered cells. This uses the existing horizon budget. It does not derive black-hole formation, Newton's constant, a physical clock or exact measurement at crossing. The log overlap has no assumed equality to entropy.
+
+Two different conditional conclusions use that same ceiling.
+
+- [Spine.oscillator_resolution](../lean/mathlib/Unification/Spine/Resolution.lean) needs only the resolution clause of H1 from the turbulence hypothesis. A record covering the Kolmogorov cells must satisfy $\mathrm{Re}^{9/4}\le4\pi S/\log 2$ within the budget.
+- [PhysicsSpine.oscillator_scale_bound](../lean/mathlib/Unification/PhysicsSpine.lean) assumes at least $C n^{9/4}$ separated products, a distinct registered cell per product and $S\le Bn^2$. Above the stipulated starting size, for $n\ge1$, this requires $C n^{1/4}\le4\pi B/\log 2$. The exponent is an input. No identification of $n$ with Reynolds number is needed.
+
+These are optional consequences. The original horizon theorem and the main bundle still apply without an oscillator calibration. The spectral calculation stands without either scaling hypothesis.
 
 ## Two kinds of horizon
 

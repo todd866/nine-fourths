@@ -2,30 +2,70 @@
 
 [![Verify](https://github.com/todd866/nine-fourths/actions/workflows/verify.yml/badge.svg)](https://github.com/todd866/nine-fourths/actions/workflows/verify.yml)
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+**How can a population of oscillators produce a single event that a cell could remember?** Nine fourths studies how a system with many degrees of freedom can leave a small, durable record. The Lean proofs track what that record preserves, what it hides, and when reusing memory costs heat.
 
 This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
 
-Change one assumption about how physics is written down: start from **a high-dimensional reversible whole that leaves a low-dimensional record**. Nothing is assumed about a universal clock, three-dimensional space, or an arrow of time up front. Yet once a finite physical memory must keep fresh records of a much larger whole, a large, coherent body of machine-checked physics follows — covering local clocks, the heat cost of erasure, quantum measurement, three spatial dimensions, gravity, turbulence, and biochemical turnover laws. Every step is checked in Lean 4 from explicit stated premises.
+[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Verification instructions](#check-it-yourself)
+
+## Where Nine fourths fits
+
+**[Deep Thought](https://github.com/todd866/deep-thought) → Nine fourths → [42](https://github.com/todd866/42)**
+
+- **Upstream, Deep Thought** asks how much the underlying mathematical structure can change while each observer sees the same thing.
+- **Here, Nine fourths** asks when those hidden differences affect a physical interaction, what a finite system can remember, and what it costs to reuse that memory.
+- **Downstream, 42** asks what people can infer from partial records when reasoning about cooperation, ethics, law and politics.
+
+This is a reading order. [42 also imports Nine fourths as a Lean dependency](#downstream-42).
+
+## How a shared event becomes a clock
+
+These results came after submission. They illustrate the paper's central question with a model that can be checked by hand.
+
+**One event can require the whole population.** Picture four oscillators as four arrows of length one. Add the arrows, square the length of the sum and divide by four. Four aligned arrows score 4. Any three score at most 9/4, even in perfect alignment. Set the threshold at 3 and every oscillator must participate for the event to register. Some imperfect alignments still qualify, so the event leaves the exact phases unresolved.
+
+For $N$ inputs the exact range of thresholds that accepts full alignment and rejects every smaller group is $(N-1)^2/N < \theta \le N$. The denominator stays fixed when an input goes silent. The 9/4 in this example comes from counting arrows and has no bearing on the matrix multiplication exponent. See [`order_registration_iff`](lean/mathlib/Unification/SharedEvent.lean).
+
+**A shared event can occur without a shared period.** Take two oscillators with angular frequencies $\log 2$ and $\log 3$, starting in phase. At half a beat they cancel. At a full beat they align again, even though they never both return to their starting phases at the same positive time. [`shared_event`](lean/mathlib/Unification/SharedEvent.lean) proves this for any two distinct primes and any threshold $1/2 < \theta < 2$. For two inputs the score is $\|z+w\|^2/2$: a lone input scores 1/2, the cancelled pair 0 and the aligned pair 2.
+
+**Two clocks can then be compared by counting.** In a separate model, count each system's events between consecutive shared events, including the closing event. If one counts six and the other counts two, the ratio is three. Stretching the gaps between step labels leaves that ratio unchanged. [`relative_rate`](lean/mathlib/Unification/EventCount.lean) proves this for an ordered orbit. It assumes an order of steps and leaves open how a physical system establishes that order.
+
+**Research update · proof pending public release.** For two distinct bounded integer combinations of log-prime frequencies starting in phase, we obtained a finite deadline for reaching a relative phase of 120°. At that instant the cubes of their unit phase vectors coincide, so the cubic term in a shared readout $Az+Bz^3$ drops out of the difference. The remaining separation is $\sqrt{3}|A|$ before thermal effects. In the normalized two-sector model the error is at most four times the excitation probability. The bound guarantees distinguishability only when the separation exceeds that error. The public verification below covers only the results already in this repository.
+
+The biological question is whether a cell can retain and reuse such a collective event. The threshold model specifies a detector. It leaves the origin of that detector and the mechanism of durable memory open.
+
+## Read this first
+
+Start at `emergent_spacetime` in [`lean/mathlib/Unification/Spine.lean`](lean/mathlib/Unification/Spine.lean), read its seven-part statement, and follow each part to a module that proves it:
+
+1. `BulkClause` — [`InfiniteWhole.lean`](lean/mathlib/Unification/InfiniteWhole.lean): no global clock and no finite separated-product record of the high-dimensional whole.
+2. `FixedSectorClause` — [`Clocks.lean`](lean/mathlib/Unification/Clocks.lean): observables unchanged by local clock shifts are closed-loop invariants.
+3. `MobileSectorClause` — [`TimeFromReversibleWhole.lean`](lean/mathlib/Unification/TimeFromReversibleWhole.lean): a finite cut with persistent memory merges generates an update-sensitive local clock and compressing codes.
+4. `RecordsClause` — [`RecordRequiresErasure.lean`](lean/mathlib/Unification/RecordRequiresErasure.lean): clean recording on finite memory forces erasure at the thermal bit-erasure floor, alongside unitary-plus-trace measurement.
+5. `EmergentSpacetimeClause` — [`MeasuredSpacetime.lean`](lean/mathlib/Unification/MeasuredSpacetime.lean): causal order, unique three space dimensions, local horizon temperature, and the field equation of gravity from horizon heat balance.
+6. `ObservationMatchClause` — [`BlackHole.lean`](lean/mathlib/Unification/BlackHole.lean): horizon thermodynamics and matched bounds across quantum correlations, merger areas, clocks, cosmology, turbulence, and transport turnovers.
+7. `PerPulseLawsClause` — [`NestedPulse.lean`](lean/mathlib/Unification/NestedPulse.lean): nested oscillator bands squeeze phase space most at a joint pulse, setting the clock grain by the slowest band.
 
 ## The capstone theorem
 
 The main theorem, [`Unification.Spine.emergent_spacetime`](lean/mathlib/Unification/Spine.lean), joins the library's seven core results into one machine-checked statement (full module and theorem listings live in [docs/CATALOGUE.md](docs/CATALOGUE.md); the audit of discharged and remaining premises is in [survey/SPINE_ENTRY_AUDIT.md](survey/SPINE_ENTRY_AUDIT.md)):
 
-- **The reversible whole:** no universal clock works across moving frames, a high-dimensional whole cannot be split into independent low-dimensional cuts (scaling at exponent 9/4), and it can change reversibly at zero heat cost.
-- **What stays fixed:** observables independent of local clock settings are precisely closed-loop invariants, which identify the whole up to basis change and stay conserved under reversible flow.
-- **Finite observers and steering:** keeping fresh records in finite memory forces collisions, a compressing code, and a local arrow of time whose steering advantage is bounded by mutual information, while leaving the next merge undetermined by the past record.
-- **Records and measurement:** writing clean records onto finite memory requires erasing old states at Landauer's heat floor, quantum measurement reduces to reversible coupling plus discarding the unread part, and discarding cross-cut correlations forces entropy growth.
-- **Emergent spacetime:** causal order and Lorentz symmetry hold without a global clock, bounded record maintenance uniquely selects three spatial dimensions, local horizon heat balance gives Einstein's field equation, and exported erasure heat bounds horizon area from below.
-- **Match to observation:** the framework recovers the Born rule, Bell-test entanglement bounds, black-hole and LIGO area laws, optical-clock time dilation, short-range gravity, cosmic expansion, Landauer and Szilard lab bounds, Kolmogorov turbulence scaling, and unimodal chemical and biological turnover laws.
-- **Per-pulse laws:** nested oscillator bands squeeze phase space most when they pulse together — setting the clock grain by the slowest band and paying heat per pulse — while an unread stationary whole evolves relationally at zero heat cost.
+- **The reversible whole:** no universal clock works across moving frames, a high-dimensional whole cannot be split into independent low-dimensional cuts (scaling at exponent 9/4), and it can change reversibly at zero heat cost (`BulkClause`).
+- **What stays fixed:** observables independent of local clock settings are precisely closed-loop invariants, which identify the whole up to basis change and stay conserved under reversible flow (`FixedSectorClause`).
+- **Finite observers and steering:** keeping fresh records in finite memory forces collisions, a compressing code, and a local arrow of time whose steering advantage is bounded by mutual information, while leaving the next merge undetermined by the past record (`MobileSectorClause`).
+- **Records and measurement:** writing clean records onto finite memory requires erasing old states at Landauer's heat floor, quantum measurement reduces to reversible coupling plus discarding the unread part, and discarding cross-cut correlations forces entropy growth (`RecordsClause`).
+- **Emergent spacetime:** causal order and Lorentz symmetry hold without a global clock, bounded record maintenance uniquely selects three spatial dimensions, local horizon heat balance gives Einstein's field equation, and exported erasure heat bounds horizon area from below (`EmergentSpacetimeClause`).
+- **Match to observation:** the framework recovers the Born rule, Bell-test entanglement bounds, black-hole and LIGO area laws, optical-clock time dilation, short-range gravity, cosmic expansion, Landauer and Szilard lab bounds, Kolmogorov turbulence scaling, and unimodal chemical and biological turnover laws (`ObservationMatchClause`).
+- **Per-pulse laws:** nested oscillator bands squeeze phase space most when they pulse together — setting the clock grain by the slowest band and paying heat per pulse — while an unread stationary whole evolves relationally at zero heat cost (`PerPulseLawsClause`).
 
-Results already proved elsewhere in the library (Landauer's heat floor from finite memory, the Unruh temperature, random-walk escape bounds, Kolmogorov's 3/4 cutoff from a single bath interface, molecular-chaos correlation discard, and the 9/4 upper bound) are discharged inside the proof. What remains assumed falls into five classes:
+Results already proved elsewhere in the library (Landauer's heat floor from finite memory, the Unruh temperature, random-walk escape bounds, Kolmogorov's 3/4 cutoff from a single bath interface, molecular-chaos correlation discard, and both 9/4 matrix rank bounds) are discharged inside the proof. What remains assumed falls into four classes, with one further in-library result noted below:
 
 - **Measurements:** published experimental intervals entered as hypotheses, never asserted as theorems — LIGO black-hole merger masses and spins (GW150914 and GW250114), loophole-free Bell-test bounds, optical-clock speeds, short-range torsion-balance gravity bounds (52 μm to 3.0 mm), and 2014 Landauer erasure and 2010 Szilard feedback ceilings.
 - **Physics inputs:** the measured constants (Newton's, light speed, Planck's, Boltzmann's); a local patch of spacetime with a measuring field whose heat balances across its horizon; a weak-field limit; one stable circular orbit whose bookkeeping stays bounded (the number of space dimensions is left free and comes out as 3); a turbulent cascade fed from one bath; a finite memory obeying the second law; an expanding universe in balance at its horizon; and a symmetric distribution of tidal shapes for the cosmic web.
 - **Proved-but-not-formalized:** Malament's 1977 theorem that, in past- and future-distinguishing spacetimes, any bijection preserving continuous timelike curves in both directions is a homeomorphism (published mathematics not yet formalized in Lean/Mathlib).
-- **Proved externally and unrefereed:** the matrix-multiplication bilinear rank lower bound (exponent at least 9/4); the matching upper bound (at most 9/4) is proved unconditionally inside this library, while the lower bound enters from an external, unrefereed formalization separately bridged in [lean/omega-bridge](lean/omega-bridge/README.md).
+- **Now proved inside the library:** the rank lower bound for matrix multiplication (exponent at least 9/4, a recent external result: see [Status of ω](#status-of-ω)) now has a formal proof in the main package ([`Unification.OmegaNetworks.Closed`](lean/mathlib/Unification/OmegaNetworks/Closed.lean), `separatedOmega_real`), beside the upper bound; the rank premise of the entry theorem is constructed (`omegaNineFourths`) and the premises are jointly satisfiable (`nonempty_spinePremises`); the first witness is the flat, empty model of `SpineWitness`; the premises also hold in a model whose region carries matter, so they do not fix what the region contains (`premises_do_not_fix_matter` in [`SpineWitnessFamily`](lean/mathlib/Unification/SpineWitnessFamily.lean)); measured-quantity premises hold in these models by construction, and joint satisfiability is consistency, not a claim about the world; an independent formalization remains in [lean/omega-bridge](lean/omega-bridge/README.md).
 - **Conjecture:** one physical identification — that the erasure heat dissipated by a local finite-memory cut is bounded by (exported into) the heat flux across the bounding local horizon.
 
 ## One assumption, and the two nine-fourths
@@ -41,7 +81,48 @@ Start from a single assumption: **a high-dimensional whole leaves a low-dimensio
 
 In this library, turbulence's $9/4 = 3 \times 3/4$ is derived from stated premises: finite-variance bath collisions fix both spatial dimension $d = 3$ and the $k^2$ reset law, whose crossing with the cascade transfer law gives the $3/4$ cutoff (`K41FromLedger.lean`, `ResetFromCollisions.lean`). A **third $9/4$** — Quentin Stout's light-cone optimum for no-cancellation matrix multiplication on a 3D nearest-neighbour mesh ([arXiv:2412.14441](https://arxiv.org/abs/2412.14441)) — has exactly turbulence's layout: $n^{9/4}$ cells and $n^{3/4}$ crossing ticks (`MeshBridge.lean`). By contrast, the link to the algebraic matrix-multiplication exponent $\omega = 9/4$ (which relies on additive cancellation over a ring) is a separate open question, stated here strictly as a hypothesis.
 
+## For readers coming from dynamical systems or number theory
+
+The library reads arithmetic as dynamics: each prime is an oscillator with frequency $\log p$, and a record is what a finite cut can keep of their joint motion. A short path through the relevant modules, all under [`lean/mathlib/Unification`](lean/mathlib/Unification):
+
+- **Synchronisation.** The Kuramoto order parameter as a measure of how much of a population keeps one shared clock, at most one and invariant under a common phase shift (`OrderParameter.lean`); onset of coherence in the reduced model, taking the Ott–Antonsen equation for a Lorentzian frequency distribution as its input (`CoherenceOnset.lean`); an arrow of time at the oscillator cut when phases attract (`AlignmentArrow.lean`).
+- **Primes as clocks.** Joint return of a finite family of periods is their least common multiple, which is also the number of joint phases visited (`PrimePeriodClocks.lean`); each prime power dividing $n$ contributes $\log p$ to its divisor weight (`PrimeTicks.lean`); one zero's term $x^\rho/\rho$ of the explicit formula, evaluated a mode at a time (`PrimeZeroModes.lean`); a sector measurement at the Bost–Connes critical point (`CriticalClockSectors.lean`).
+- **Zeta as a cut-independent residue.** See `ZetaResidue.lean` in the list below.
+- **What common statistics cannot decide.** A shared definition of a blind spot (two different systems with the same value of a statistic that differ on a property) and five instances: marginals below order $n$ against joint independence, a population mean against uniform individual response, a stationary snapshot against directed current, a linear correlation against independence, and a likelihood profile against a tail probability under two stopping rules; with a machine-readable registry in `audit/statistics/` (`StatAudit/`).
+- **What a record keeps.** For a system with dimension rate $k$ (mean dimension) read through $d$ channels per step, the bound $\lfloor d/(d-k) \rfloor$ on how many states share a record, with its regimes proved and the underlying fibre theorem entered as a named premise (`RecordMultiplicity.lean`); a record that discards each code distinguishes a fixed number of histories while one that inherits them distinguishes exponentially many, and code sequences form a totally disconnected tree (`CodeLayerGeometry.lean`); minus log is the only additive duration (`SurprisalUniqueness.lean`).
+- **The tensor side.** The algebraic core of the tripod comparison behind the matrix-multiplication exponent, and the statement that the $k$-leg tripod exponent $2k^2/(k^2-1)$ meets the record-volume exponent $3d/(d+1)$ only at three, where both are $9/4$ (`OmegaBridge.lean`, `CancellationMeet.lean`; see [Status of ω](#status-of-ω)).
+
+What is not here: no proof of the Riemann hypothesis, and no formalised statement about the random-matrix statistics of the zeros. The identification of these arithmetic structures with physical ones is argued in the module headers and marked there as a reading or a thesis, separately from what Lean checks.
+
 ## For readers of the BioSystems paper
+
+**After submission** · [What can we recover from a 3D fluid record?](docs/RESOLVED_SIDE.md)
+The K41 cutoff and the matrix rank theorem give logarithmic side exponent one
+when linear maps may mix Fourier modes. The guide compares a single-mode
+test, a bank of independent products and three detectors sharing a reference.
+
+**After submission** · [Which questions can a fluid clock answer?](docs/PRIME_SHEAR_CLOCK.md)
+A single import now connects the Hilbert hydrodynamics modules. The worked
+example separates exact recovery, noisy timing and a reliable sign decision.
+[How many states can share one record?](docs/ORBIT_DIMENSION.md) explains
+why a fixed prime orbit can have zero mean dimension.
+
+[The channel bound](docs/CHANNEL_BOUND.md) gives a converse constraint.
+Below the mean dimension, at least one complete history of readings is
+compatible with uncountably many initial states. The same proof entry
+now checks that each fixed prime orbit has mean dimension zero.
+
+[Reversible prime transport](docs/PRIME_TRANSPORT.md) keeps the same
+magnitude at every coordinate while shifting independently prescribed
+phases. Its mean dimension is exactly the number of real channels per
+tick. The complete record determines the state, but even an exact past
+can be followed by readings as different as zero and one.
+
+[Two local oscillator pulses](docs/PRIME_EXCHANGE.md) produce that shift
+on a folded chain. A measurement during the second pulse determines
+the next reading. The proof gives the optimal error with noise and
+shows why the pair can conserve total action while its energy weighted
+by the prime frequencies changes temporarily.
 
 **The code as submitted** is the tag [`biosystems-submitted-2026-12-05`](https://github.com/todd866/nine-fourths/tree/biosystems-submitted-2026-12-05): it holds every declaration the manuscript's appendix cites, and continuous integration passed on it. Work added since is on `main` and is marked below as added after submission; the paper does not rely on it.
 
@@ -65,7 +146,7 @@ biological question.
 | Prediction and observability of the pulse's records, in the low-dimensional corner (added after submission) | `PulseDynamics` (a collapsed record has its own update exactly when its collision classes are preserved by the dynamics; otherwise grouping states by their full future history is the coarsest repair), `PathProductGeometry` (actual path products have rank-one slices; their records are exactly the matrices of rank at most the inner width, so once the hidden width reaches the record width every matrix is reachable), `PathProductDynamics` (two exact records fix every hidden slice only when the hidden width is at most the record width and the rates are known and distinct); notes in [`writeups/pulse-dynamics-geometry`](writeups/pulse-dynamics-geometry/README.md) |
 
 ```sh
-cd lean/pulse && ./verify.sh   # builds, scans for sorry/axioms, audits every cited declaration
+(cd lean/pulse && ./verify.sh) # builds, scans for sorry/axioms, audits every cited declaration
 python3 checks/verify_weil_control.py   # interval Weil forms for the 27-state control (needs mpmath)
 ```
 
@@ -75,17 +156,21 @@ grain, the collapse of a pulse. Continuous integration builds and audits `lean/p
 
 ## Formal companion to 'Bit from It'
 
-The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*. Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **PROVED-WEAKER**, **CONDITIONAL**, **DEFINITION**, **ILLUSTRATION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
+The [Lean companion](lean/mathlib/Unification/BitFromIt.lean) imports twelve modules. The table summarises the seven targets of `bit_from_it_core_bundle` and related results. [The claim guide](docs/BIT_FROM_IT.md) maps selected claims to declarations, distinguishes interpretive theses with no corresponding declaration, and lists axiom dependencies for a subset of the companion.
 
 | Target | Lean module | Main results |
 | --- | --- | --- |
-| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | Finite traces & decidable checks, `distinct_wholes_same_cuts` (`Whole.cuts_do_not_fix_whole`), matched parity readout vs. proper subsets, factored product `∏ (1 + xᵢ)` with exact `2n - 1` binary op count (`factored_product_expansion_and_ops`), existence without fixing realisation |
-| Proof irrelevance (gear train) | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof-irrelevance illustrations (`rfl`), trace-anchored certificate irrelevance, classical case-split and vacuous-layer illustrations, idle-gear padding/stripping invariance on `GearTrain` |
-| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | Trace-only checking vs. `DigestionModel` (`IsEmpty Reader` illustration), non-determination of digestion/understanding by trace, `EpistemicStage` / Table 1 `QuadrantCase` definitions and illustrations, cues/basins and non-trivial silence-cue witness, `Prover` vs. `PedagogicalEngine` interfaces |
-| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | Relative volume `εᵈ → 0`, exact `(1 / ε)ᵈ` covering lower bounds on `[0, 1]ᵈ` and the unit `L^∞`-ball `[-1, 1]ᵈ`, `d ≤ log N / log (1 / ε)`, named `LloydResourceBound` keeping Lloyd (2002) `ops ≤ 10¹²⁰` (`d ≤ 120`, `d ≤ 398`, Eckmann–Ruelle slope `≤ 240`) and `bits ≤ 10⁹⁰` (`d ≤ 90`, `d ≤ 298`, slope `≤ 180`) separate, plus affine log-scaling shift surjectivity |
-| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | Faithful representation of modular addition on `ZMod n` by unit-circle phase characters (`phaseChar_add`), trigonometric circuit (Nanda et al. 2023), character orthogonality, unique resonance maximum at `c = a + b` |
-| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict extension chains, non-membership of strict upper bounds, named `GodelIncompletenessHypothesis` (see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2` for independent external formalisations), proved record-unpredictability (`RecordUnpredictability`, linked to `Unification.Premises.FW`), and placeholder lift-trichotomy named premise (`FreeWillNotBindingPremise`) |
-| The root is time | `Unification.BitFromIt.TimeRoot` | Direct links to `Simultaneity`, `Clocks`, `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous delay-history space `C([-τ, 0], ℝ)` (Izhikevich 2006), `ClockedSystem` vs. named `UnclockedMindPremise` and `TransformerClockedPremise` |
+| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | For `n ≥ 2`, the bundle excludes real matrix multiplication via two linear encoders, pointwise multiplication on `n²` channels and a linear decoder. `InformationVsIdea.distinct_wholes_same_cuts` also proves equal flattening ranks. For `n ≥ 1`, the factored expression for `∏ (1 + xᵢ)` uses `2n - 1` binary operations. |
+| Proof irrelevance | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof irrelevance and invariance of gear-train certification under padding or stripping idle gears. |
+| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | When two readers differ in grade or understanding on the same trace, the trace alone cannot determine that outcome. A two-reader example exhibits both differences. |
+| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | `εᵈ → 0` for `0 ≤ ε < 1`. For `ε > 0`, finite covers of `[0, 1]ᵈ` or `[-1, 1]ᵈ` with sup-metric diameters at most `ε` or `2ε`, respectively, require at least `(1 / ε)ᵈ` cells. If `0 < ε < 1` and `N ≥ (1 / ε)ᵈ`, then `d ≤ log N / log (1 / ε)`. |
+| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | For `n ≠ 0`, `phaseChar_add` sends addition on `ZMod n` to multiplication. The fundamental character `phaseChar n 1` differs from `1` at every `x ≠ 0` (`phaseChar_one_ne_one_of_ne_zero`), and `phaseChar n k 0 = 1` (`phaseChar_zero`). The resonance score peaks uniquely at `c = a + b`. |
+| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict upper bounds lie outside the chain. In the uniform-history thermal model with `1 < card B < (card K)^T`, `thermal_overflow_record_unpredictable` exhibits an instance of `RecordUnpredictability`. Incompleteness and the lift restriction are named premises. |
+| The root is time | `Unification.BitFromIt.TimeRoot` | Continuous delay histories `C([-τ, 0], ℝ)` form an infinite-dimensional space for `τ > 0`. Timing sensitivity and synchronous updates enter as named premises. |
+
+The resource corollaries require the cover-cell or sample count to fit the corresponding `LloydResourceBound` budget. For unit-cube covers at diameters `1/10` and `1/2`, the dimension bounds are `120` and `398` under the `10¹²⁰` operations cap, or `90` and `298` under the `10⁹⁰` bits cap. The respective slope bounds of `240` and `180` require at least two samples, a positive correlation sum at `r₁ > 0` and `r₂ ≥ 10 r₁`.
+
+In `FiniteLifts`, finite stages in `ℓ²` approximate the values of any finite family of continuous linear readouts at any target to any positive tolerance. The absence of a countable algebraic basis applies to infinite-dimensional real Banach spaces, using completeness.
 
 ```sh
 cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
@@ -96,7 +181,11 @@ cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
 
 Lean 4 checks every theorem from its stated premises using only its three standard axioms. File-by-file summaries live in [docs/CATALOGUE.md](docs/CATALOGUE.md); dependencies and physical inputs are in [docs/MAP.md](docs/MAP.md) and [docs/BRIDGES.md](docs/BRIDGES.md). Items marked *(added since submission)* are on `main` after the `BioSystems` tag.
 
+- **[Arrays in contact](docs/ARRAYS.md).** Start from arrays of cells, one reversible law and a wiring, with no clock and no space. See what a record held between arrays keeps, when it survives the reset of one array, what each array gains from the wiring it ends up in, and what a difference of convention costs at a boundary. The page sorts every statement into what is put in by hand, what follows from the law, and what the law leaves open.
+- **[Cell biology](docs/BIOLOGY.md).** Find the assumptions behind bounds on motor torque, proofreading costs and feedback, and see when a marker can lag behind tissue decline.
+- **[Statistics audit](audit/statistics/README.md).** Machine-checked blind spots (`Unification/StatAudit/*.lean`) and a machine-readable registry ([`audit/statistics/registry.json`](audit/statistics/registry.json)) proving what common summaries — proper-subset marginals, group means, stationary snapshots, product-moment correlation, and proportional likelihoods without a stopping rule — cannot decide on their own.
 - **Turbulence and K41.** The $3/4$ cascade cutoff is derived from a reset-vs-transfer crossing in a shell ledger without dimensional analysis, and bath collisions pin both $d = 3$ and the $k^2$ reset law *(added since submission)* (`K41FromLedger.lean`, `ResetFromCollisions.lean`). Earlier modules prove the $\mathrm{Re}^{9/4}$ cell count, why three dimensions and diffusive viscosity are selected, and the Fourier triad obstruction (`Turbulence.lean`, `Triads.lean`, `Collapse.lean`, `RecordStabilityD3.lean`, `RecordLocalityD3.lean`).
+- **One pulse through a shell cascade** *(added since submission)*. [Two quadratic models](docs/CASCADE_RESPONSE.md) carry the same steady energy flux. One has a rank-one response to small pulses. The other has unbounded response rank. In the discrete model, removing shell $n$ and deeper shells first affects the coupled response at lag $2n$. For `b = 2` and step `2⁻ⁿ`, a single noisy record through lag `2n` fits both predictions exactly when its per-slope error is at least `2^{−n(n−1)}/2` (`common_record_iff`); another experiment may separate them more easily. In [continuous time](docs/CASCADE_TIME.md), one bounded probe has zero Taylor radius at the pulse. Suitable ordinary readings within any positive time window starting at the pulse require arbitrarily many linear state coordinates as precision improves.
 - **Three arms against one.** A finite partial order has at most height × width elements, partitioned by level into antichains; the mean of $n$ independent readings has variance $\sigma^2/n$; the arm exponent $9/4 + (3/4)z$ gives $\mathrm{Re}^{11/4}$ at $z = 2/3$, $\mathrm{Re}^{15/4}$ for diffusion ($z = 2$) and exactly $\mathrm{Re}^3$ for a sweeping frame ($z = 1$), with timing uncertainty above spatial uncertainty exactly when $z < 1$; exponential error growth forces precision $\log(1/\varepsilon) + \Lambda T$ against a fixed 18-number snapshot; and for independent couplings in $[0,1]$ the mean obeys a two-sided Hoeffding bound $2e^{-2nt^2}$ while a single coupling's bound is independent of $n$ and cannot be improved (fair-coin witness) *(added since submission)* (`SpaceTimeSplit.lean`). Reading these as a thesis (an infinite-dimensional whole concentrates when packed into three spatial arms and stays open along one time arm) is labelled THESIS in the module; reading an arm's cells as independent is labelled BRIDGE.
 - **Self-prediction and the open step.** On a nonempty state space no predictor is right on every system in a class closed under "consult it, then negate" (the diagonal argument). For a computably listed family of finitely specified dynamics that simulates Turing machines (**BRIDGE**, a hypothesis; Moore 1990) no computable procedure decides whether the trajectory from a point ever enters a region, and the non-entry half is not even enumerable. The character of $n$ independent couplings concentrates to within $2e^{-2nt^2}$, while a single next step does not improve with $n$ *(added since submission)* (`SelfPrediction.lean`). Reading a system that contains its own predictor as a mind, and the open next step as free will, is labelled THESIS in the module; no statement in it concerns a living system.
 - **Landauer and records.** A finite cut has no native blank register: clean recording merges prior memory states and exports lost distinctions to the unread whole, paying at least $k_B T \ln 2$ per erased bit *(added since submission)* (`RecordRequiresErasure.lean`, `StosszahlFromErasure.lean`, `ErasureIntoGeometry.lean`, `RecordPrice.lean`, `Landauer.lean`). Copying with blank memory before reset costs zero heat.
@@ -106,7 +195,9 @@ Lean 4 checks every theorem from its stated premises using only its three standa
 - **Entanglement.** Whether a fixed state is entangled or separable depends on the choice of cut; registration at a cut destroys entanglement at Landauer cost, and bipartite shared structure peaks at intermediate coupling *(added since submission)* (`EntanglementSharedStructure.lean`, `MonogamyCHSH.lean`, `Quantum/Entanglement.lean`).
 - **Chemistry and living systems.** One unimodal turnover principle unifies environment-assisted quantum transport (ENAQT), Kramers friction turnover, Marcus electron transfer (including the inverted region), and paid kinetic proofreading *(added since submission)* (`RegistrationAssistedTransport.lean`, `CodesFromCollisions.lean`). Feedback bounds how much heat a steering code can save (`FeedbackBound.lean`); applying this to intelligence is hypothesis H2 ([docs/H2.md](docs/H2.md)).
 - **Multicellular life, surveillance, and ageing.** Coarse-graining semigroup laws, multiscale Sample Entropy profiles, and single-scale underdetermination connected directly to `Whole/CutsVsWhole.lean`; the multicellular contract of somatic restraint and fitness transfer vs. single-axis replicator cheating, marker masquerade (PD-L1 analogue), and integrated counterfactual surveillance; kinetic proofreading error bounds (`q ^ (C * L)`), Landauer registration cost, interactive probing, and graceful degradation under `ε`-forgeable commitments; ageing as declining multiscale complexity with lagging buffered markers and two-sided immunosenescence (**CONJECTURE**); and the **Honest Limit Theorem** proving every computable complexity measure is a gameable readout tied to cuts-vs-whole ([docs/MULTICELLULAR.md](docs/MULTICELLULAR.md), `Unification/Multicellular/{ComplexityProfile,Contract,Surveillance,Ageing,HonestLimit}.lean`).
+- **Zeta as what survives the cut.** $\zeta(4) = \pi^4/90$ and $\zeta(-3) = 1/120$ are proved and tied to the Stefan–Boltzmann and Casimir coefficients, read as two ends of one statement: a cut-off sum splits into a cut-dependent term and a zeta value that no choice of cut changes. The general split is a named premise, not yet a theorem *(added since submission)* (`ZetaResidue.lean`). A clock built from coincidences alone has expected duration equal to its scale times Shannon entropy, and pairwise comparisons recover order only up to reversal (`ClockFromComparisons.lean`); a number is transcendental exactly when the field it generates is infinite-dimensional (`TranscendenceIsDimension.lean`).
 - **Primes, horizons, and interlock chains.** Integer factorisation gives a collision-free prime-gas record whose 27-state control moves zeros off the critical line (`Primes.lean`, `PrimeGasControl.lean`). Jacobson's horizon balance and erasure-to-area accounting connect cut erasure to horizon area (`Jacobson.lean`, `Geometry.lean`, `ErasureIntoGeometry.lean`), composed into single-conclusion cross-domain inequalities *(added since submission)* (`Interlock.lean`, `InterlockChains.lean`, `Spine.lean`).
+- **Cut-relative branches, code selection, mean dimension, slow modes, and modular time.** In finite-dimensional complex state spaces, how many branches a unit state has depends on the chosen orthonormal basis and is fixed only when a cut registers outcomes into a record basis ([`BranchesAreCutRelative.lean`](lean/mathlib/Unification/BranchesAreCutRelative.lean)). A code selected by a cue beats every fixed single-bit code precisely above chance and spreads to fixation from any positive share, while coordination depends on initial shares and between-group covariance can outweigh within-group loss; reading this as biological code selection is labelled THESIS ([`CodeSelection.lean`](lean/mathlib/Unification/CodeSelection.lean)). Under the marker property and countable closed-sum hypothesis, a system whose mean dimension lies below the channel count has a dense $G_\delta$ family of observables with finite, bounded collision classes (and injective orbit records when channels exceed twice the mean dimension), bridging the mean-dimension and channel-bound formulations ([`MeanDimensionBridge.lean`](lean/mathlib/Unification/MeanDimensionBridge.lean)). Any $N$ free oscillators with frequencies in $[0, F]$ ($F > 0$) have a nonzero signed combination whose collective phase moves by at most one turn over a time span of $(2^N - 1)/(N F)$, slower than $F$ by a factor growing like $2^N/N$ ([`SlowCombinations.lean`](lean/mathlib/Unification/SlowCombinations.lean)). In finite dimension, a thermal equilibrium state's modular flow matches unitary time evolution rescaled by inverse temperature and obeys the equilibrium trace condition, whereas every finite matrix algebra carries a faithful positive trace so traceless type III algebras require infinite dimension ([`ModularTime.lean`](lean/mathlib/Unification/ModularTime.lean)).
 
 ## What is assumed, and what is proved
 
@@ -119,7 +210,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-682 Lean files, 16,923 theorems and lemmas, 381,396 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 26 files / 322; `Unification/`: 465 files / 12,765; `Speculative/`: 3 files / 32; `Vendor/`: 13 files / 435; `lean/pulse`: 97 files / 2,264; bridges and helpers: 69 files / 672).
+1,359 Lean files, 38,563 theorems and lemmas, 811,332 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,120 files / 34,043; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh
@@ -154,14 +245,10 @@ OpenAI's 24 November 2026 result gives $\omega = 9/4$ for division-free circuits
   - `docs/`, `guides/`, `paper/`, `note/`, `writeups/` — Module catalogue, premises, bridges, guides, and drafts.
   - `tools/`, `tests/` — Stats/catalogue/workboard scripts, CI selection tests, and preregistered H1 checks.
 
-## Multicellular life, surveillance, and ageing
-
-[`lean/mathlib/Unification/Multicellular/`](lean/mathlib/Unification/Multicellular/) develops the general mathematical physics of multicellularity, surveillance, and senescence on top of `Whole/CutsVsWhole.lean`, `Whole/SeparatingTest.lean`, `Unification/Coherence.lean`, `Unification/Registration.lean`, `Unification/Landauer.lean`, and `Unification/Premises.lean`. Five audited modules cover multiscale complexity profiles (`ComplexityProfile.lean`), the multicellular contract of somatic restraint and fitness transfer vs. single-axis replicator cheating and marker masquerade (`Contract.lean`), kinetic proofreading, interactive probing, Landauer registration cost, and graceful degradation under `ε`-forgeable commitments (`Surveillance.lean`), ageing with lagging buffered markers and two-sided immunosenescence (`Ageing.lean`), and the Honest Limit Theorem showing every computable complexity measure is a gameable readout (`HonestLimit.lean`). See [docs/MULTICELLULAR.md](docs/MULTICELLULAR.md) for the plain-English statement of what is proved, what is assumed, which biological identifications are **CONJECTURE**, and where the formal reading stops.
-
 ## Downstream: 42
 
 Nine fourths is the mathematical and physical spine of the programme. [42](https://github.com/todd866/42) is the downstream ethical, legal, political, and religious layer built on top of it, importing these foundation modules as a Lake dependency pinned to tagged nine-fourths releases.
 
 ## Licence
 
-Code and proofs: [MIT](LICENSE). Text: CC BY 4.0. See [CITATION.cff](CITATION.cff) for citation metadata.
+Code and proofs: [Apache 2.0](LICENSE). Text: CC BY 4.0. See [CITATION.cff](CITATION.cff) for citation metadata.
