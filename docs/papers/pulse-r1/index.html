@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the quantum bound over a later stretch and for a correlated starting memory (end of step 5 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions, each of which has passed the full build and axiom audit on its own branch and is being merged: the quantum bound over a later stretch and for a correlated starting memory (end of step 5 of the unification appendix) and the consistency models on a continuum region and with a curvature computed from a metric (step 11). The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2172,10 +2172,24 @@ no whole number does. There is a model with such clocks, and a model on
 an extended region, a lattice with one time label and one space label,
 on which the energy and the curvature are not constant and conservation
 is not trivial; and one model with both. <strong>[Proved,
-merged]</strong> What remains: the region is a lattice with difference
-operators, not a continuum, and the present definitions do not admit the
-ordinary derivative; the curvature is chosen to satisfy the field
-equation and is not computed from a metric; and no premise of this paper
+merged]</strong> The lattice is not needed either. The step from the
+balance to the field equation, and every theorem of steps 9 and 10, hold
+on an open connected region of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+with ordinary derivatives of smooth fields. There is a model there with
+energy and curvature that are not constant. And there is a model in
+which the curvature is computed from a metric: for the metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><msup><mi>x</mi><mn>0</mn></msup></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2x^{0}}\eta</annotation></semantics></math>
+the curvature is its Ricci tensor, the identity that makes conservation
+consistent follows from the metric, a perfect fluid solves the field
+equation exactly at every point, and every assumption of steps 8 to 10
+holds with matter crossing in every null direction. <strong>[Proved, in
+review]</strong> What remains: in these models the area change in each
+null direction is still defined from the curvature and not derived from
+the metric’s own light rays; the matter is read off from the curvature;
+the quantities at each point (the density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+the windows, the capacities) are chosen; and no premise of this paper
 says what a non-whole number of crossings counts.
 <strong>[Open]</strong></p></li>
 <li><p><strong>The nine-fourths record at the horizon.</strong> Step 10
@@ -2262,9 +2276,9 @@ account adds is that both sides of the equation are counts of the same
 kind of event, that the heat law which prices them is the one proved for
 a finite cut in step 5, and that a failure of the balance has a definite
 price in heat. Second, the limits of the consistency models in step 11:
-a lattice and not a continuum, a curvature not computed from a metric,
-and a real-valued number of crossings with no stated meaning as a count.
-Third, the density
+the area change is defined from the curvature and not derived from light
+rays, the quantities at each point are chosen, and a real-valued number
+of crossings has no stated meaning as a count. Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
@@ -2274,8 +2288,9 @@ could be derived, so Newton’s constant is an input. Fourth, the quantum
 cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>Whether the merging law of step 12 follows from the matter that
-crosses, and which case of fullness holds.</p>
+<p>Whether the premise that the universe pays for no clock selects among
+the horizon records of step 12; and a proof inside the library of the
+quantum theorem assumed at the end of step 5.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
