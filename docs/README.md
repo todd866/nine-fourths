@@ -33,6 +33,8 @@ Every route through the library ends at [`Unification.Spine.emergent_spacetime`]
 
 [Black holes](../guides/blackholes/README.md) · [Collapse](../guides/collapse/README.md) · [Entanglement](../guides/entanglement/README.md) · [Metatime](../guides/metatime/README.md) · [Orch OR](../guides/orchor/README.md) · [Record price](../guides/record-price/README.md)
 
+The figures in those guides are drawn from the formalised quantities by each guide's `make_figures.py`. [FIGURES.md](FIGURES.md) describes the mechanical checks on them — embedded fonts, resolution, the width they are placed at, and the size their smallest text reaches the page — and how to build the documents with tectonic.
+
 ## Verification convention
 
 All theorems cited from `Whole/`, `Unification/`, and `Speculative/` are checked under the spine's pinned Lean toolchain (currently `v4.36.0`) with zero `sorry`, zero `admit`, zero `native_decide`, and no axioms beyond `propext`, `Classical.choice`, and `Quot.sound`. The RH companions use the toolchains pinned in their respective packages. The full spine check runs from the Mathlib Lean project directory.
