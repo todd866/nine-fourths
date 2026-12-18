@@ -1101,7 +1101,7 @@ None new. `FieldDiffGeom` and `FieldHorizonField` are interfaces: in the three i
 
 ### NOT SHOWN (D⁸)
 
-* That `δA(k) = c k·R̂ k` comes from the metric's null congruences. In the metric witness it is the definition of `δA` in `horizonAt`, as in every witness. `Geometry.raychaudhuri_focusing` gives `dθ/dλ = −k·Ric k` for a congruence at an equilibrium cross section (`Geometry.Equilibrium`); a family of such congruences of `e^{2x⁰} η` through every point and every null `k`, tied to this `δA`, is not constructed.
+* ~~That `δA(k) = c k·R̂ k` comes from the metric's null congruences.~~ Done in D¹⁰: equilibrium congruences of `e^{2x⁰} η` through every point and every null `k`, `δA = −c dθ/dλ` along them, and `raychaudhuri_area` a theorem (`capstone_inhabited_metric_congruence`).
 * That the matter comes from anything upstream of the field equation. `ρ` and `p` are read off from the computed curvature.
 * A metric witness for a general metric. The frame region is built for this conformally flat metric, whose orthonormal frame is explicit; a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with its own frame is not built.
 * That `R` is a Ricci tensor in the flat continuum witness: there it is still the trace-reversed `T`.
@@ -1215,12 +1215,104 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **The clock slot costs one registration** (referee). From `ClockedLayout.work_le` (one slot per write) and `clocked_heat_ge` (one registration per slot). In the count accounting `c` is kept as a parameter, and the answer changes at `c = 1`.
 4. **Per readout is the wrong unit for the whole** (referee). The horizon record absorbs one label per step, so per readout is its accounting. Per job the comparison is `mergeHeatAt_lt_separated`, and the merging record wins it.
 5. **ℓ < 1 leaves empty registrars on the cross-section** (referee). Correct: such a record is not saturated at the end. The premise as written does not charge for capacity that is not filled; a premise that did would select `ℓ = 1` under form H (candidate wording in the report).
+## D¹⁰. The area change from the metric's own light rays
+
+Lean: `Geometry/ChartFocusing.lean`, `Geometry/ConformalCongruence.lean`, `RegistrationHeat/WitnessCongruence.lean`.
+
+D⁸ left `δA(k) = c k·R̂ k` as the definition of `δA` in `horizonAt`, with the field `raychaudhuri_area` holding by `rfl`. Two things stood in the way of deriving it. `Geometry.raychaudhuri_focusing` is proved only at a point where the chart is normal (`NormalAt`: `g(p) = η`, `∂g(p) = 0`), and the chart of `e^{2x⁰} η` is normal at no point (`not_normalAt`; its Christoffel symbols are nonzero constants, `gamma_eq`). And no equilibrium congruence of that metric had been constructed.
+
+**Answers.** (1) Raychaudhuri focusing is now proved in any chart of any `Geometry.Metric`, Christoffel symbols kept. (2) For `e^{2x⁰} η`, at every point and for every null `k`, an equilibrium null congruence of the metric is constructed, and the area change read from it, `−c dθ/dλ`, is `c k·R̂ k` by that theorem. `capstone_inhabited_metric_congruence` restates `capstone_inhabited_metric` with `δA` read from these light rays; `raychaudhuri_area` is a theorem there. (3) In general: any region of admissible fields whose `R` is, point by point, the frame Ricci tensor of a metric chart that carries equilibrium congruences gets horizons with `δA` read from the light rays, and Clausius at every point is then equivalent to Einstein's equation. The existence of the congruences for a general metric is the one NAMED HYPOTHESIS, `EquilibriumCongruences`.
+
+### (a) What `HorizonGeometry` assumes, field by field
+
+| Field | Before (D⁸, `horizonAt`) | Here (`congruenceHorizon`) |
+| --- | --- | --- |
+| `T`, `T_symm` | the fluid fixed by the field equation | the same (matter side) |
+| `R`, `R_symm` | `R̂ = e^{−2x⁰} R`, computed | `Eᵀ R(p) E` for an orthonormal frame `E` at `p`; equal to `R̂` (`frame_ricci`); symmetry a THEOREM (`PointFrame.ricci_symm`) |
+| `η`, `ħ`, `κ`, `c` and positivity | constants | constants; `c` is the pencil weight `∫(−λ) dλ dA`, `= L²/2` for `λ ∈ [−L, 0]` and unit cross section (`integrated_area_chart`) |
+| `deltaQ`, `heat_flux` | defined `κ c k·T k`, `rfl` | the same (matter side) |
+| `TU`, `unruh_temp` | defined `ħκ/2π`, `rfl` | the same |
+| `deltaA` | defined `c k·R̂ k` | `−c dθ/dλ (p)` along the equilibrium congruence of `k` through `p` (`congruenceDeltaA`) |
+| `raychaudhuri_area` | `rfl` | THEOREM `deltaA_from_congruence`, from `raychaudhuri_focusing_chart` |
+
+So of the geometric fields, only `deltaA` and `raychaudhuri_area` change status. `heat_flux` and `unruh_temp` remain definitions: they are the matter and temperature inputs of every Jacobson construction, handled in D′–D⁷ by the emitter counts.
+
+### (b) Focusing in any chart
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `expansion_transport_chart` | For every smooth velocity field `k`, on the whole chart: `∂_a A^a + Γ^a_{ab} A^b = k^i ∂_i θ + B^a_i B^i_a + R_{bt} k^b k^t`, with `A^a = k^i B^a_i`, `B^a_i = ∇_i k^a`, `θ = B^a_a`. | THEOREM |
+| `metric_deformation_eq` | `2 g_{ab} k^a B^b_i = ∂_i (g_{ab} k^a k^b)`. | THEOREM |
+| `ChartEquilibrium` | A congruence through `p` with tangent `u`: null and affinely geodesic on a neighbourhood of `p`, optical map zero on the screen `u^⊥/⟨u⟩` of `g(p)`. | Structure |
+| `optical_cube_zero_chart`, `expansion_zero_chart` | At such a `p`, `B³ = 0` and `θ(p) = 0`. | THEOREM |
+| `raychaudhuri_focusing_chart` | `dθ/dλ (p) = −R_{ab}(p) u^a u^b`, `R` the coordinate Ricci tensor `Geometry.ricci`. | THEOREM |
+| `Equilibrium.toChart` | At a normal point the existing `Equilibrium` is a `ChartEquilibrium`; `raychaudhuri_focusing` is the special case. | CONSTRUCTION |
+
+### (c) A local horizon from light rays, for any metric
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `PointFrame`, `PointFrame.ricci`, `PointFrame.metricForm_frame` | An orthonormal frame `Eᵀ g(p) E = η`; `R̂ = Eᵀ R(p) E`; `g(p)(E û, E û) = η(û, û)`. | Structure, Definition, THEOREM |
+| `EquilibriumCongruences m p F` | A `ChartEquilibrium` with tangent `E û` for every null `û`. | NAMED HYPOTHESIS (general metric); CONSTRUCTION for `e^{2x⁰} η` |
+| `congruenceDeltaA`, `deltaA_from_congruence` | `δA(û) = −c dθ/dλ (p)`; on every null `û` it is `c û·R̂ û`. | Definition, THEOREM |
+| `integrated_area_chart` | `∫₋L⁰ (θ(p) + λ dθ/dλ(p)) dλ = δA` with `c = L²/2 = ∫₋L⁰ (−λ) dλ`. | THEOREM |
+| `congruenceHorizon`, `congruenceHorizon_deltaA` | A `HorizonGeometry` with that `R` and that `δA`; `raychaudhuri_area` is `deltaA_from_congruence`. | CONSTRUCTION, THEOREM |
+| `congruenceField` | A `FieldHorizonField` from any `FieldDiffGeom` whose `R` is the frame Ricci tensor of metric charts with equilibrium congruences. | CONSTRUCTION |
+| `congruence_clausius_iff_einstein` | For that region, `d ≥ 3`: `κ c k·T k = T_U η (−c dθ/dλ)` on every null generator at every point ⇔ Einstein's equation with some `Λ`, coupling `2π/(ħη)`. | THEOREM |
+
+The field-level capstones of D⁸ (`field_balance_iff_einstein`, `field_einstein_of_horizonSaturated_mergeFree`, the `field_weighted_*` forms) take a `FieldHorizonField`, so each applies to a `congruenceField` under its own D″–D⁷ hypotheses, with `δA` read from the light rays.
+
+### (d) The congruences of `g = e^{2x⁰} η`
+
+`x⁰` is a chart label; the affine parameter `λ` of a ray is a label along it.
+
+The construction. Gradients of null functions of `η` are null rays of `g`, with the affine label rescaled: if `η(dφ, dφ) = 0` near `p`, then `k = e^{−2x⁰} η^{-1} dφ` is null and affinely geodesic for `g` near `p`. Equilibrium asks more, a vanishing optical map on the screen at `p`. The wave used is `φ = −λ₀ (x⁰ + r̃)`, `r̃` the spatial coordinate distance to a focus `q` placed at unit coordinate distance from `p` along the ray, smoothed far from `p` so that the congruence is a smooth field on all of `ℝᵈ`. The rays converge on `q`; at unit distance their convergence cancels the term the conformal factor adds, on every screen vector.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `not_normalAt` | The chart is normal at no point: `∂₀ g₀₀ ≠ 0`. | THEOREM |
+| `ev_deformation`, `ev_acceleration`, `ev_tangentSquare` | For `k = e^{−2x⁰} ℓ`: `B^a_i = e^{−2x⁰}(∂_i ℓ^a − δ_{i0} ℓ^a + δ_{ai} ℓ⁰ + δ_{a0} η_{ii} ℓ^i)`; `A^a = e^{−4x⁰}(ℓ·∂ ℓ^a + δ_{a0} η(ℓ, ℓ))`; `g(k, k) = e^{−2x⁰} η(ℓ, ℓ)`. From `gamma_eq`. | THEOREM |
+| `null_geodesic_of_null_function` | `η(dφ, dφ) = 0` near `p` ⇒ `k` null and affinely geodesic for `g` near `p`. | THEOREM |
+| `rdist`, `rdist_sq_germ`, `rdist_first`, `rdist_second` | `r̃ = √h(|x − q|²)` is smooth and positive on `ℝᵈ`, `r̃² = |x − q|²` near `p`; its first derivatives near `p` and second derivatives at `p` follow from that identity. | Definition, THEOREM |
+| `wave_null` | `η(dφ, dφ) = 0` on a neighbourhood of `p`. | THEOREM |
+| `cong_tangent`, `cong_deformation`, `cong_screen` | Tangent at `p`: `e^{−p⁰} û`, the frame vector `û`. The velocity gradient at `p` in closed form. `B v = 0` for every `v` with `η(û, v) = 0`: zero expansion, shear and twist. | THEOREM |
+| `frame`, `frame_ricci` | `E = e^{−p⁰} 1` is orthonormal at `p`; `Eᵀ R(p) E = R̂(p)`. | CONSTRUCTION, THEOREM |
+| `congruence` | `EquilibriumCongruences (metric d) p (frame p)` at every `p`. | CONSTRUCTION |
+| `ConformalCongruence.deltaA_from_congruence`, `focusing_eq`, `expansion_at` | `−c dθ/dλ (p) = c û·R̂(p) û` for every null `û`; `θ(p) = 0`. | THEOREM |
+
+### (e) The witness, restated
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `MetricData.regionRays`, `regionRays_horizon` | `congruenceField` for the region of D⁸ with the congruences of (d). | CONSTRUCTION |
+| `regionRays_deltaA`, `regionRays_deltaA_eq` | `δA(k) = −c dθ/dλ (x)` at every `x`, every null `k`; it equals `c k·R̂ k`. | THEOREM |
+| `MetricData.pointRays` | A `WitnessPoint` at every point; `δA > 0` on the null cone now from focusing and `quad_Rhat_pos`. | CONSTRUCTION |
+| `capstone_inhabited_metric_congruence` | In every `d ≥ 3`: everything `capstone_inhabited_metric` states, and in addition equilibrium null congruences of the metric through every point in every null direction, `θ = 0` there, and the horizon's area change on every null `k` equal to `−c dθ/dλ` along them. | THEOREM |
+| `capstone_inhabited_metric_congruence_covariant` | The same with the covariant weighted counts of D⁶. | THEOREM |
+
+### Named hypotheses (D¹⁰)
+
+* `EquilibriumCongruences` for a general metric. Discharged for `e^{2x⁰} η` by `ConformalCongruence.congruence`.
+
+### NOT SHOWN (D¹⁰)
+
+* Equilibrium congruences for an arbitrary `Geometry.Metric`. What is missing is a local construction of a null geodesic congruence with zero optical map at a given point and direction (for instance from the exponential map), smooth on the whole chart as the library's `Scalar` requires.
+* The area beyond first order. `δA` is the integral over the pencil of the first-order expansion `θ(p) + λ dθ/dλ(p)` (`integrated_area_chart`); this is the order of Jacobson's construction. The cross-sectional area of the pencil transported along the rays, and a bound on the `O(λ²)` remainder of `θ`, are not formalised.
+* `c` from anything: it is the pencil weight, a positive constant of the construction, as in every witness.
+* A `FieldDiffGeom` for an arbitrary metric (as in D⁸). `congruenceField` takes the region as given.
+* The matter and the pointwise data, as in D⁸.
+
+### Referee objections (D¹⁰)
+
+1. **The congruence is tuned to the point** (referee). Correct: the focus sits at unit coordinate distance from `p` along the ray, and a different congruence is used at each point and each direction. That is what Jacobson's construction asks: a local Rindler horizon in equilibrium at each point, for each null generator. The theorem is that one exists for every point and direction, and that its focusing gives `c k·R̂ k`.
+2. **First order only** (referee). As in Jacobson. The proved statement is the first-order one; NOT SHOWN above.
+3. **The general case is a hypothesis** (referee). Correct: for a general metric the existence of the congruences is `EquilibriumCongruences`; everything downstream of it is proved for any metric.
 
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1262,5 +1354,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D⁷: `ℓ` (lost ticks per registrar the cross-section gains) from a model of the pencil's window, which decides the branch; the horizon's write map, which decides `θ`; the cell record as a `CutRegistrar` of a whole that presents the ticks; the record's bath.
 * D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁶: a continuum witness; an `R` that is the Ricci tensor of a metric on the region.~~ Done in D⁸. Still open from D⁶: what physical count a non-integer weight `W(k) ∝ |k₀|` is.
-* D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric through every point (`Geometry.Equilibrium`, `raychaudhuri_focusing`); a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame, so that the metric witness is one instance of a general construction.
+* ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.
+* D¹⁰: `EquilibriumCongruences` for an arbitrary metric (a local equilibrium null congruence through every point and direction, smooth on the chart); the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.

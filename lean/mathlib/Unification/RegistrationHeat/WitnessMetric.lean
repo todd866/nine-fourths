@@ -34,12 +34,10 @@ about a point is used. The horizon construction uses `R̂` at each point (its nu
   `field_einstein_of_horizonSaturated_mergeFree`, with positive bits and Einstein's equation.
   `capstone_inhabited_metric_covariant`: the same with covariant weighted counts.
 
-**NOT SHOWN.** That `δA(k) = c k·R̂ k` is derived here from the metric's null congruences: it is
-the definition of `δA` in `horizonAt`, as in every witness. The repository proves Raychaudhuri
-focusing for a null congruence at an equilibrium cross section (`Geometry.Equilibrium`,
-`Geometry.raychaudhuri_focusing`: `dθ/dλ = −k·Ric k`); constructing such a congruence of
-`e^{2x⁰} η` through every point and every null `k`, and tying its `dθ/dλ` to this `δA`, is not
-done. That the fluid is the matter of any
+**NOT SHOWN here.** That `δA(k) = c k·R̂ k` is derived from the metric's null congruences: in
+`horizonAt` it is the definition. It is derived in `RegistrationHeat/WitnessCongruence.lean`
+(`capstone_inhabited_metric_congruence`), where `δA = −c dθ/dλ` along equilibrium null congruences of
+`e^{2x⁰} η` constructed through every point and every null `k`. That the fluid is the matter of any
 model upstream of the field equation: it is fixed by the equation.
 -/
 
