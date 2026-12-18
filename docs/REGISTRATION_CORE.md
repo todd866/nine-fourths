@@ -44,6 +44,7 @@ A history is parametrised by a preordered set `P`. The parameter is a label: eve
 | Folds | `FoldClock.foldCount`, `foldCount_unending`, `foldCount_rate`, `foldRate_le`, `le_foldRate`, `wholeFoldCount_ends`, `fold_no_global_clock`, `fold_durability` ([FOLDS.md](FOLDS.md)): each finite cut of the prime oscillators counts its own folds; the count is unending at the long-run rate `∫ f d(Haar)`, between two multiples of `(ε/π)^|s|` for a fold of tolerance `ε`; the whole is folded once and its count ends; no count is shared by the cuts and the whole | Proved |
 | Metatime from the fold | `FoldClock.forwardShift_hasIntrinsicForwardArrow`: the label shift on the forward orbit from the fold is a `Metatime.InjectiveWhole` with an intrinsic forward arrow, the fold having no predecessor; on the orbit closure or the two-sided orbit the shift is a bijection with no arrow | Proved |
 | Registered clock | `workCount`, `ownTimeCount`, `work_le_rate_ownTime` (from `Metatime`) | Proved |
+| Oscillator logic | `OscillatorLogic.reversible_gates_count_zero`, `layer_tick_iff`, `reversible_free_threshold_ticks` ([OSCILLATOR_LOGIC.md](OSCILLATOR_LOGIC.md)): bits are phases 0 and π against a reference mode; NOT and XOR are phase shifts and keep a cut's count at zero; every gate of two or more bits (AND, OR, majority as thresholds on summed phasors) merges inputs, so on one reversible whole its layer's count is unending and shares no clock with a reversible layer | Proved |
 
 ## Still to refit
 
