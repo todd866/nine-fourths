@@ -468,10 +468,197 @@ theorem memory_shadow_tendsto_navier_stokes {ν t R : ℝ} (hν : 0 ≤ ν) (ht 
       fun s hs => (hu.bounded L hL s hs).trans (le_max_left _ _), ?_⟩
     rw [hu.initial L hL, hv.initial]
 
+/-! ## The exact finite wholes -/
+
+theorem kernelAction_sub_kernel {K₁ K₂ g : ℝ → ℂ} (h₁ : Continuous K₁) (h₂ : Continuous K₂)
+    (hg : Continuous g) (s : ℝ) :
+    kernelAction K₁ g s - kernelAction K₂ g s = kernelAction (fun τ => K₁ τ - K₂ τ) g s := by
+  have hc : ∀ K : ℝ → ℂ, Continuous K → Continuous fun r => K (s - r) * g r :=
+    fun K hK => (hK.comp (continuous_const.sub continuous_id)).mul hg
+  unfold kernelAction
+  rw [← intervalIntegral.integral_sub ((hc _ h₁).intervalIntegrable _ _)
+    ((hc _ h₂).intervalIntegrable _ _)]
+  congr 1
+  funext r
+  ring
+
+/-- The kernel of the `n`-th concrete lattice bath of width `L` at resolved coordinate `p`. -/
+def latticeKernels (ν L : ℝ) (n : ℕ) (p : Coord T) : ℝ → ℂ :=
+  memoryKernel (galerkinWhole T (fun _ => 0) (viscousLatticeΩ L n) (viscousLatticeC ν L n)) p
+
+theorem continuous_latticeKernels (ν L : ℝ) (n : ℕ) (p : Coord T) :
+    Continuous (latticeKernels ν L n p) := by
+  unfold latticeKernels memoryKernel
+  exact continuous_finsetSum _ fun j _ => continuous_const.mul (continuous_rot _)
+
+/-- **A diagonal refinement.** For `ν ≥ 0` and `t ≥ 0` there is, for every width `L > 0`, a lattice
+refinement `m L` whose kernels are within `1/L` of the Gaussian-band kernels on `[0, t]`. -/
+theorem exists_diagonal_refinement {ν t : ℝ} (hν : 0 ≤ ν) (ht : 0 ≤ t) :
+    ∃ m : ℝ → ℕ, ∀ L, 0 < L → ∀ (p : Coord T), ∀ τ ∈ Icc 0 t,
+      ‖latticeKernels ν L (m L) p τ - bandKernels (viscousRates ν) L p τ‖ < 1 / L := by
+  have : ∀ L : ℝ, ∃ n : ℕ, 0 < L → ∀ (p : Coord T), ∀ τ ∈ Icc 0 t,
+      ‖latticeKernels ν L n p τ - bandKernels (viscousRates ν) L p τ‖ < 1 / L := by
+    intro L
+    by_cases hL : 0 < L
+    · have hev : ∀ᶠ n in atTop, ∀ k : T.K, ∀ τ ∈ Icc 0 t,
+          dist (continuumKernel (gaussianDensity (viscousRate ν k) L) τ)
+            (∑ j, (normSq (viscousLatticeC ν L n k j) : ℂ) * rot (viscousLatticeΩ L n k j) τ) <
+            1 / L :=
+        Filter.eventually_all.2 fun k => Metric.tendstoUniformlyOn_iff.1
+          ((viscousLattice_family (T := T) hν ht).dense L hL k).uniform (1 / L) (by positivity)
+      obtain ⟨n, hn⟩ := hev.exists
+      refine ⟨n, fun _ p τ hτ => ?_⟩
+      rw [← dist_eq_norm, dist_comm]
+      exact hn p.1 τ hτ
+    · exact ⟨0, fun h => (hL h).elim⟩
+  choose m hm using this
+  exact ⟨m, hm⟩
+
+/-- **Solutions of the exact conservative wholes converge to Galerkin Navier–Stokes.** Fix `ν ≥ 0`,
+`t ≥ 0` and a solenoidal real initial field `x₀`. There is a diagonal refinement `m` of the concrete
+lattice baths (`DenseBath.viscousLattice_family`) such that: if, for every width `L > 0`, the finite
+Galerkin whole with zero resolved frequencies and the bath `(L, m L)` has a solution `(u L, b L)`
+starting from `x₀` with an empty bath, and Galerkin Navier–Stokes has a solution `v` from `x₀` on
+`[0, t]`, then the resolved trajectories `u L` converge to `v` uniformly on `[0, t]` as `L → ∞`.
+
+The a priori bound is not assumed: it is energy conservation of the whole along the physical path
+(`Reflection.physicalPath_of_empty_bath`). Only existence of the solutions is assumed. -/
+theorem finite_wholes_tendsto_navier_stokes {ν t : ℝ} (hν : 0 ≤ ν) (ht : 0 ≤ t) :
+    ∃ m : ℝ → ℕ, ∀ (x₀ : Coord T → ℂ), IsIncomp T (toField T x₀) → IsReal T (toField T x₀) →
+      ∀ (u : ℝ → ℝ → Coord T → ℂ) (b : (L : ℝ) → ℝ → Coord T → LatticeIndex (m L) → ℂ)
+        (v : ℝ → Coord T → ℂ),
+      (∀ L, 0 < L → IsWholeSolution
+        (galerkinWhole T (fun _ => 0) (viscousLatticeΩ L (m L)) (viscousLatticeC ν L (m L)))
+        (u L) (b L)) →
+      (∀ L, 0 < L → u L 0 = x₀ ∧ b L 0 = 0) →
+      GalerkinNSSolution ν t v x₀ →
+      TendstoUniformlyOn u v atTop (Icc 0 t) := by
+  obtain ⟨m, hm⟩ := exists_diagonal_refinement (T := T) hν ht
+  refine ⟨m, fun x₀ hI hR u b v hsol hinit hv => ?_⟩
+  -- bounds for the Navier–Stokes solution
+  obtain ⟨Rv, hRv⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hv.continuous.continuousOn (s := Icc 0 t))
+  have hRv0 : 0 ≤ Rv := (norm_nonneg _).trans (hRv 0 ⟨le_rfl, ht⟩)
+  -- the a priori bound from energy conservation
+  set R := Real.sqrt (shadowEnergy x₀)
+  have hbound : ∀ L, 0 < L → ∀ s, ‖u L s‖ ≤ R := by
+    intro L hL s
+    have hP := physicalPath_of_empty_bath (viscousLattice_symmetric ν L (m L)) (hsol L hL)
+      (by rw [(hinit L hL).1]; exact hI) (by rw [(hinit L hL).1]; exact hR) (hinit L hL).2
+    have hE := galerkin_energy_conserved (hsol L hL) hP s
+    rw [(hinit L hL).1, (hinit L hL).2] at hE
+    have hb0 : bathEnergy (0 : Coord T → LatticeIndex (m L) → ℂ) = 0 := by simp [bathEnergy]
+    have hbs : 0 ≤ bathEnergy (b L s) :=
+      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => by positivity
+    have hle : shadowEnergy (u L s) ≤ shadowEnergy x₀ := by linarith
+    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun p => ?_
+    refine Real.le_sqrt_of_sq_le (le_trans ?_ hle)
+    exact Finset.single_le_sum (f := fun q => ‖u L s q‖ ^ 2) (fun q _ => by positivity)
+      (Finset.mem_univ p)
+  obtain ⟨Lip, hLip⟩ := galerkinF_lipschitzOnWith (T := T) (max R Rv)
+  have hγ : ∀ p : Coord T, 0 ≤ viscousRates ν p := fun p => viscousRate_nonneg hν p.1
+  set Γ := ∑ p, viscousRates (T := T) ν p
+  have hγΓ : ∀ p, viscousRates ν p ≤ Γ := fun p =>
+    Finset.single_le_sum (fun q _ => hγ q) (Finset.mem_univ p)
+  have hΓ0 : 0 ≤ Γ := Finset.sum_nonneg fun p _ => hγ p
+  set K : ℝ → Coord T → ℝ → ℂ := fun L => latticeKernels ν L (m L)
+  have hKc : ∀ L p, Continuous (K L p) := fun L p => continuous_latticeKernels ν L (m L) p
+  have hBc : ∀ L, 0 < L → ∀ p : Coord T, Continuous (bandKernels (viscousRates ν) L p) :=
+    fun L hL p => continuous_gaussianKernel _ hL
+  -- the difference kernel is small
+  have hdiff : ∀ L, 0 < L → ∀ p, ∀ r ∈ Icc 0 t,
+      ∫ τ in (0 : ℝ)..r, ‖K L p τ - bandKernels (viscousRates ν) L p τ‖ ≤ t / L := by
+    intro L hL p r hr
+    calc ∫ τ in (0 : ℝ)..r, ‖K L p τ - bandKernels (viscousRates ν) L p τ‖ ≤
+          ∫ τ in (0 : ℝ)..r, 1 / L :=
+          intervalIntegral.integral_mono_on hr.1
+            (((hKc L p).sub (hBc L hL p)).norm.intervalIntegrable _ _)
+            intervalIntegrable_const fun τ hτ => (hm L hL p τ ⟨hτ.1, hτ.2.trans hr.2⟩).le
+      _ = r / L := by rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero]; ring
+      _ ≤ t / L := div_le_div_of_nonneg_right hr.2 hL.le
+  refine memory_solutions_tendstoUniformlyOn hLip (add_nonneg hΓ0 ht) ht (K := K)
+    (γ := viscousRates ν) ?_ ?_ hv.continuous hv.markov
+    (fun s hs => (hRv s hs).trans (le_max_right _ _)) ?_
+  · -- kernel bounds, for `L ≥ 1`
+    filter_upwards [eventually_ge_atTop 1] with L hL1 p
+    have hL : 0 < L := by linarith
+    refine ⟨hKc L p, ?_⟩
+    calc ∫ τ in (0 : ℝ)..t, ‖K L p τ‖ ≤
+          ∫ τ in (0 : ℝ)..t, (‖bandKernels (viscousRates ν) L p τ‖ +
+            ‖K L p τ - bandKernels (viscousRates ν) L p τ‖) :=
+          intervalIntegral.integral_mono_on ht ((hKc L p).norm.intervalIntegrable _ _)
+            (((hBc L hL p).norm.add ((hKc L p).sub (hBc L hL p)).norm).intervalIntegrable _ _)
+            fun τ _ => by
+              have := norm_add_le (bandKernels (viscousRates ν) L p τ)
+                (K L p τ - bandKernels (viscousRates ν) L p τ)
+              rwa [add_sub_cancel] at this
+      _ = (∫ τ in (0 : ℝ)..t, ‖bandKernels (viscousRates ν) L p τ‖) +
+            ∫ τ in (0 : ℝ)..t, ‖K L p τ - bandKernels (viscousRates ν) L p τ‖ :=
+          intervalIntegral.integral_add ((hBc L hL p).norm.intervalIntegrable _ _)
+            (((hKc L p).sub (hBc L hL p)).norm.intervalIntegrable _ _)
+      _ ≤ Γ + t := by
+          refine add_le_add ((integral_norm_gaussianKernel_le (hγ p) hL ht).trans (hγΓ p)) ?_
+          refine (hdiff L hL p t ⟨ht, le_rfl⟩).trans ?_
+          exact div_le_self ht hL1
+  · -- the solutions
+    filter_upwards [eventually_gt_atTop 0] with L hL
+    have hsolL := hsol L hL
+    refine ⟨continuous_pi fun p => hsolL.continuous_shadow p, fun s _ => ?_,
+      fun s _ => (hbound L hL s).trans (le_max_left _ _), by rw [(hinit L hL).1, hv.initial]⟩
+    refine hasDerivAt_pi.2 fun p => ?_
+    refine (generalized_langevin_empty_bath hsolL (hinit L hL).2 p s).congr_deriv ?_
+    change -I * ((0 : ℝ) : ℂ) * u L s p + galerkinF T (u L s) p - memory _ (u L) p s = _
+    simp only [ofReal_zero, mul_zero, zero_mul, zero_add, Pi.sub_apply]
+    rfl
+  · -- the defect
+    have hD := gaussian_defect_tendsto hγ hv.continuous ht
+    have hupper : Tendsto (fun L => t * (t / L * Rv) +
+        ∫ r in (0 : ℝ)..t, ‖memOp (bandKernels (viscousRates ν) L) v r -
+          markovOp (viscousRates ν) (v r)‖) atTop (𝓝 0) := by
+      have h1 : Tendsto (fun L : ℝ => t * (t / L * Rv)) atTop (𝓝 0) := by
+        have := ((tendsto_const_nhds (x := t)).div_atTop tendsto_id).mul_const Rv |>.const_mul t
+        simpa using this
+      simpa using h1.add hD
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper
+      (Eventually.of_forall fun L => intervalIntegral.integral_nonneg ht fun _ _ => norm_nonneg _)
+      ?_
+    filter_upwards [eventually_gt_atTop 0] with L hL
+    have hcont : Continuous fun r => ‖memOp (K L) v r - markovOp (viscousRates ν) (v r)‖ :=
+      ((continuous_memOp (hKc L) hv.continuous).sub
+        ((continuous_markovOp _).comp hv.continuous)).norm
+    have hcontB : Continuous fun r => ‖memOp (bandKernels (viscousRates ν) L) v r -
+        markovOp (viscousRates ν) (v r)‖ :=
+      ((continuous_memOp (hBc L hL) hv.continuous).sub
+        ((continuous_markovOp _).comp hv.continuous)).norm
+    calc ∫ r in (0 : ℝ)..t, ‖memOp (K L) v r - markovOp (viscousRates ν) (v r)‖ ≤
+          ∫ r in (0 : ℝ)..t, (t / L * Rv + ‖memOp (bandKernels (viscousRates ν) L) v r -
+            markovOp (viscousRates ν) (v r)‖) := by
+          refine intervalIntegral.integral_mono_on ht (hcont.intervalIntegrable _ _)
+            ((continuous_const.add hcontB).intervalIntegrable _ _) fun r hr => ?_
+          have hsplit : memOp (K L) v r - markovOp (viscousRates ν) (v r) =
+              memOp (fun p τ => K L p τ - bandKernels (viscousRates ν) L p τ) v r +
+                (memOp (bandKernels (viscousRates ν) L) v r - markovOp (viscousRates ν) (v r)) := by
+            funext p
+            have := kernelAction_sub_kernel (g := fun r => v r p) (hKc L p) (hBc L hL p)
+              ((continuous_apply p).comp hv.continuous) r
+            simp only [Pi.add_apply, Pi.sub_apply, memOp]
+            linear_combination this
+          rw [hsplit]
+          refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
+          exact norm_memOp_le (fun p => (hKc L p).sub (hBc L hL p)) hv.continuous
+            (by positivity) hr.1 hRv0 (fun p => hdiff L hL p r hr)
+            fun q hq => hRv q ⟨hq.1, hq.2.trans hr.2⟩
+      _ = t * (t / L * Rv) + ∫ r in (0 : ℝ)..t, ‖memOp (bandKernels (viscousRates ν) L) v r -
+            markovOp (viscousRates ν) (v r)‖ := by
+          rw [intervalIntegral.integral_add intervalIntegrable_const (hcontB.intervalIntegrable _ _),
+            intervalIntegral.integral_const, smul_eq_mul, sub_zero]
+
 #print axioms memory_stability
 #print axioms memory_solutions_tendstoUniformlyOn
 #print axioms integral_norm_gaussianKernel_le
 #print axioms gaussian_defect_tendsto
 #print axioms memory_shadow_tendsto_navier_stokes
+#print axioms exists_diagonal_refinement
+#print axioms finite_wholes_tendsto_navier_stokes
 
 end Unification.OscillatorNavierStokes
