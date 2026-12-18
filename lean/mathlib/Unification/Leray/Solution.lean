@@ -14,6 +14,11 @@ This is the class of OpenAI's September 2026 construction (`CandidateProperties`
 `NavierStokes/R3/ProblemStatement.lean`, Apache-2.0), with the singular time `T` in place of `1`
 and the energy and pressure-support conditions dropped (they are not used).
 
+With `f = 0` the class is expected to contain only `u = 0`: unique continuation for the
+vorticity equation forces a solution that vanishes off `K` to vanish (not formalised; see
+`Unification.Leray.DuhamelProof`). With a force it has non-zero members
+(`exists_forced_solution` in `Unification.Leray.ForcedExample`).
+
 The peak speed is `S.speed t = ⨆ x, ‖u(t, x)‖ = ‖u(t)‖_∞`.
 
 **THEOREM** (`norm_le_speed`, `speed_nonneg`). `‖u(t, x)‖ ≤ ‖u(t)‖_∞` and `0 ≤ ‖u(t)‖_∞`.

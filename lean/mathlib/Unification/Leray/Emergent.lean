@@ -23,10 +23,16 @@ hypothesis `hLeray` replaced by: the clocked state `u(t) ∈ E` has norm `‖u(t
 `Duhamel`: the Oseen bound is proved (`Leray.Oseen`), and only the Duhamel formula is assumed.
 
 **THEOREM** (`navierStokes_emergent_global_unconditional`). The same for an unforced `Solution`
-(`f = 0`) with no analytic hypothesis: the Duhamel formula is proved
+(`f = 0`) with no analytic hypothesis (but see the restriction below): the Duhamel formula is proved
 (`Solution.duhamelOfUnforced`, in `Unification.Leray.DuhamelProof`). The premises are the
 solution class, `f = 0`, blowup of the peak speed at `T`, and that the clocked state norm is the
 peak speed.
+
+**RESTRICTION** on the last form. The unforced class is expected to contain only `u = 0`
+(unique continuation for the vorticity equation; see `Unification.Leray.DuhamelProof`), so
+`navierStokes_emergent_global_unconditional` may be vacuous. The forced form, on a class that is
+inhabited (`exists_forced_solution`), is `navierStokes_emergent_global_forced` in
+`Unification.Leray.EmergentForced`.
 
 **ASSUMED** in the first two forms only: `MildOseen` (the Duhamel formula and the Oseen bound,
 steps (B2) and (B3)) in the first; `Duhamel` (the Duhamel formula with `oseenOp`, step (B2)) in
@@ -120,7 +126,10 @@ solutions). Let `Sc` be a clocked solution of `du/dt = Fv(u)` on `[0, T)` whose 
 the peak speed of an unforced `Solution` (`f = 0`) whose peak speed is unbounded as `t → T⁻`.
 Under the Premise P clock, `v = u ∘ σ` solves `dv/dτ = Fv(v) / (κ (L ‖v‖/ν)³ + w₀)` for every
 `τ > 0`, with `σ` a strictly increasing bijection of `[0, ∞)` onto `[0, T)`. Leray's bound and
-the Duhamel formula behind it are proved, not assumed. -/
+the Duhamel formula behind it are proved, not assumed.
+
+**RESTRICTION.** The unforced class is expected to be `{u = 0}`, so this may be vacuous; the
+forced form is `navierStokes_emergent_global_forced`. -/
 theorem navierStokes_emergent_global_unconditional (Sc : ClockedSolution Fv)
     (S : Solution ν Sc.T) (hf : S.Unforced) (hblow : UnboundedNear S.speed Sc.T)
     (hnorm : ∀ t ∈ Ico 0 Sc.T, ‖Sc.u t‖ = S.speed t) {κ L w₀ : ℝ} (hκ : 0 < κ) (hL : 0 < L)
