@@ -113,72 +113,109 @@ theorem hasDerivAt_hfun {G : ℂ → ℝ → ℂ} {G' : ℝ → ℂ} {z₀ : ℂ
       (fun i => G' (hA.eigenvalues i)) z₀ := hasDerivAt_pi.mpr hG
   exact (conjDiag hA).hasFDerivAt.comp_hasDerivAt z₀ hv
 
-/-! ### Complex powers -/
+/-! ### Exponential families `exp(z e(A))` and complex powers -/
 
-/-- `A ^ z = U diag(exp(z log λᵢ)) Uᴴ`. For positive definite `A` this is the usual power. -/
-def mpow (z : ℂ) : Matrix n n ℂ := hfun hA (fun x => cexp (z * (Real.log x : ℂ)))
+/-- `exp(z · e(A)) = U diag(exp(z e(λᵢ))) Uᴴ` for a real function `e` of the eigenvalues. -/
+def epow (e : ℝ → ℝ) (z : ℂ) : Matrix n n ℂ := hfun hA (fun x => cexp (z * (e x : ℂ)))
 
-/-- `log A = U diag(log λᵢ) Uᴴ`. -/
-def mlog : Matrix n n ℂ := hfun hA (fun x => (Real.log x : ℂ))
+/-- `e(A) = U diag(e(λᵢ)) Uᴴ`, the generator of `epow`. -/
+def egen (e : ℝ → ℝ) : Matrix n n ℂ := hfun hA (fun x => (e x : ℂ))
 
-theorem mpow_mul_mpow (a b : ℂ) : mpow hA a * mpow hA b = mpow hA (a + b) := by
-  unfold mpow
+theorem epow_mul_epow (e : ℝ → ℝ) (a b : ℂ) : epow hA e a * epow hA e b = epow hA e (a + b) := by
+  unfold epow
   rw [hfun_mul]
   congr 1
   funext x
   simp only [Pi.mul_apply, ← Complex.exp_add, add_mul]
 
-theorem mpow_zero : mpow hA 0 = 1 := by
-  unfold mpow
+theorem epow_zero (e : ℝ → ℝ) : epow hA e 0 = 1 := by
+  unfold epow
   simp only [zero_mul, Complex.exp_zero]
   exact hfun_one hA
 
-theorem mpow_one (hpos : ∀ i, 0 < hA.eigenvalues i) : mpow hA 1 = A := by
-  unfold mpow
-  refine (hfun_congr hA (h := fun x => (x : ℂ)) fun i => ?_).trans (hfun_id hA)
-  rw [one_mul, ← Complex.ofReal_exp, Real.exp_log (hpos i)]
-
-theorem star_mpow (z : ℂ) : star (mpow hA z) = mpow hA (starRingEnd ℂ z) := by
-  unfold mpow
+theorem star_epow (e : ℝ → ℝ) (z : ℂ) : star (epow hA e z) = epow hA e (starRingEnd ℂ z) := by
+  unfold epow
   rw [hfun_star]
   congr 1
   funext x
   rw [star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal]
 
-theorem mpow_conjTranspose (z : ℂ) : (mpow hA z)ᴴ = mpow hA (starRingEnd ℂ z) :=
-  star_mpow hA z
+theorem epow_conjTranspose (e : ℝ → ℝ) (z : ℂ) : (epow hA e z)ᴴ = epow hA e (starRingEnd ℂ z) :=
+  star_epow hA e z
 
-theorem trace_mpow (z : ℂ) : (mpow hA z).trace = ∑ i, cexp (z * Real.log (hA.eigenvalues i)) :=
+/-- Real exponents give self-adjoint operators. -/
+theorem epow_ofReal_conjTranspose (e : ℝ → ℝ) (r : ℝ) : (epow hA e r)ᴴ = epow hA e r := by
+  rw [epow_conjTranspose, Complex.conj_ofReal]
+
+theorem trace_epow (e : ℝ → ℝ) (z : ℂ) :
+    (epow hA e z).trace = ∑ i, cexp (z * e (hA.eigenvalues i)) :=
   trace_hfun hA _
 
-theorem mlog_mul_mpow (z : ℂ) :
-    mlog hA * mpow hA z = hfun hA (fun x => (Real.log x : ℂ) * cexp (z * (Real.log x : ℂ))) := by
-  unfold mlog mpow; rw [hfun_mul]; rfl
+theorem egen_mul_epow (e : ℝ → ℝ) (z : ℂ) :
+    egen hA e * epow hA e z = hfun hA (fun x => (e x : ℂ) * cexp (z * (e x : ℂ))) := by
+  unfold egen epow; rw [hfun_mul]; rfl
 
-/-- `d/dz A^(a + b z) = b · log A · A^(a + b z)`. -/
-theorem hasDerivAt_mpow_affine (a b z₀ : ℂ) :
-    HasDerivAt (fun z => mpow hA (a + b * z)) (b • (mlog hA * mpow hA (a + b * z₀))) z₀ := by
-  rw [mlog_mul_mpow, ← hfun_smul]
-  unfold mpow
-  refine hasDerivAt_hfun hA (G := fun z x => cexp ((a + b * z) * (Real.log x : ℂ))) fun i => ?_
-  have h1 : HasDerivAt (fun z : ℂ => (a + b * z) * (Real.log (hA.eigenvalues i) : ℂ))
-      (b * (Real.log (hA.eigenvalues i) : ℂ)) z₀ := by
+/-- `d/dz exp((a + b z) e(A)) = b · e(A) · exp((a + b z₀) e(A))`. -/
+theorem hasDerivAt_epow_affine (e : ℝ → ℝ) (a b z₀ : ℂ) :
+    HasDerivAt (fun z => epow hA e (a + b * z)) (b • (egen hA e * epow hA e (a + b * z₀))) z₀ := by
+  rw [egen_mul_epow, ← hfun_smul]
+  unfold epow
+  refine hasDerivAt_hfun hA (G := fun z x => cexp ((a + b * z) * (e x : ℂ))) fun i => ?_
+  have h1 : HasDerivAt (fun z : ℂ => (a + b * z) * (e (hA.eigenvalues i) : ℂ))
+      (b * (e (hA.eigenvalues i) : ℂ)) z₀ := by
     have := ((hasDerivAt_id z₀).const_mul b).const_add a
-    simpa using this.mul_const (Real.log (hA.eigenvalues i) : ℂ)
+    simpa using this.mul_const (e (hA.eigenvalues i) : ℂ)
   convert h1.cexp using 1
   simp only [Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- `A^(it)` is unitary. -/
-theorem star_mpow_I_mul (t : ℝ) : star (mpow hA (I * t)) * mpow hA (I * t) = 1 := by
-  rw [star_mpow, mpow_mul_mpow, ← mpow_zero hA]
+/-- Imaginary exponents give unitaries. -/
+theorem star_epow_I_mul (e : ℝ → ℝ) (t : ℝ) :
+    star (epow hA e (I * t)) * epow hA e (I * t) = 1 := by
+  rw [star_epow, epow_mul_epow, ← epow_zero hA e]
   congr 1
   simp
 
-theorem mpow_I_mul_star (t : ℝ) : mpow hA (I * t) * star (mpow hA (I * t)) = 1 := by
-  rw [star_mpow, mpow_mul_mpow, ← mpow_zero hA]
+theorem epow_I_mul_star (e : ℝ → ℝ) (t : ℝ) :
+    epow hA e (I * t) * star (epow hA e (I * t)) = 1 := by
+  rw [star_epow, epow_mul_epow, ← epow_zero hA e]
   congr 1
   simp
+
+/-- `A ^ z = U diag(exp(z log λᵢ)) Uᴴ`. For positive definite `A` this is the usual power. -/
+abbrev mpow (z : ℂ) : Matrix n n ℂ := epow hA Real.log z
+
+/-- `log A = U diag(log λᵢ) Uᴴ`. -/
+abbrev mlog : Matrix n n ℂ := egen hA Real.log
+
+theorem mpow_mul_mpow (a b : ℂ) : mpow hA a * mpow hA b = mpow hA (a + b) :=
+  epow_mul_epow hA _ a b
+
+theorem mpow_zero : mpow hA 0 = 1 := epow_zero hA _
+
+theorem mpow_one (hpos : ∀ i, 0 < hA.eigenvalues i) : mpow hA 1 = A := by
+  unfold mpow epow
+  refine (hfun_congr hA (h := fun x => (x : ℂ)) fun i => ?_).trans (hfun_id hA)
+  rw [one_mul, ← Complex.ofReal_exp, Real.exp_log (hpos i)]
+
+theorem mpow_conjTranspose (z : ℂ) : (mpow hA z)ᴴ = mpow hA (starRingEnd ℂ z) :=
+  epow_conjTranspose hA _ z
+
+theorem egen_affine (c d : ℝ) : egen hA (fun x => c * x + d) = (c : ℂ) • A + (d : ℂ) • 1 := by
+  unfold egen
+  have : (fun x : ℝ => ((c * x + d : ℝ) : ℂ)) =
+      (c : ℂ) • (fun x : ℝ => (x : ℂ)) + (fun _ : ℝ => (d : ℂ)) := by
+    funext x; simp
+  rw [this, hfun_add, hfun_smul, hfun_id, hfun_const]
+
+theorem trace_mlog_mul_self :
+    (mlog hA * A).trace = ∑ i, ((hA.eigenvalues i * Real.log (hA.eigenvalues i) : ℝ) : ℂ) := by
+  have h : mlog hA * A = mlog hA * hfun hA (fun x => (x : ℂ)) := by rw [hfun_id]
+  rw [h]
+  unfold mlog egen
+  rw [hfun_mul, trace_hfun]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [mul_comm]
 
 end
 
