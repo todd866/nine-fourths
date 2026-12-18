@@ -28,11 +28,11 @@ the bath is isotropic (`galerkinWhole`).
   law of the whole reduces to its linear part; the sector's own frequencies are `log n`
   (`HilbertSpine.OrbitSector.ray_rate`). Nothing here says a trajectory stays in the sector.
 
-## What is assumed and not proved
+## What is assumed here
 
-`PhysicalPath` is a hypothesis on the trajectory. Invariance of the solenoidal real subspace
-under the coupled law needs symmetric bath data (`Ω (-k) j = -Ω k j`, `c (-k) j = conj (c k j)`
-and a real, solenoidal initial bath); that invariance is not proved here.
+`PhysicalPath` is a hypothesis on the trajectory in this file. `Reflection` proves it for symmetric
+bath data (`Ω (-k) (σ j) = -Ω k j`, `c (-k) (σ j) = conj (c k j)` for an involution `σ`) from
+solenoidal real initial data and an empty bath (`physicalPath_of_empty_bath`).
 -/
 
 noncomputable section
@@ -67,8 +67,8 @@ def galerkinWhole (ω : T.K → ℝ) (Ω : T.K → J → ℝ) (c : T.K → J →
 
 variable {T}
 
-/-- The resolved field stays solenoidal and real at every time. This is a hypothesis on the
-trajectory, not a consequence proved here. -/
+/-- The resolved field stays solenoidal and real at every time. A hypothesis on the trajectory;
+`Reflection.physicalPath_of_empty_bath` derives it for symmetric baths. -/
 structure PhysicalPath (u : ℝ → Coord T → ℂ) : Prop where
   /-- Incompressibility `k · ûₖ = 0` at every time. -/
   incomp : ∀ t, IsIncomp T (toField T (u t))

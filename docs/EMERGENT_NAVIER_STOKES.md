@@ -19,13 +19,15 @@ Premise P fixes the clock: resolving the box of side `L` down to the viscous sca
 | `sigma_strictMonoOn`, `sigma_hasDerivAt` | The change of clock `σ` from registered to coordinate time is strictly increasing with derivative `1/w(u(σ τ))` |
 | `emergent_global` | For any vector field `F` on a normed space, if registered time diverges then `v = u ∘ σ` solves `dv/dτ = F(v)/w(v)` for every `τ > 0`, and `σ` maps `[0, ∞)` strictly increasingly onto `[0, T★)` |
 | `navierStokes_emergent_global` | Under the Premise P clock, Leray's lower bound `‖u(t)‖ ≥ A (T★ − t)^{-1/2}` makes registered time diverge, so every such solution is a global solution of the emergent-time equation |
+| `navierStokes_emergent_global_of_eventually` | The same with Leray's bound assumed only on some `[t₁, T★)`: divergence of the registrar's count is decided near `T★` (`Leray/EmergentForced.lean`) |
 
 Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Premises
 
 - `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`; it is derived in `Unification/Leray/` (next item). With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
-- `Leray.navierStokes_emergent_global_unconditional` removes that hypothesis for an unforced smooth solution with compact support uniform in time: Leray's bound is proved there, including the Duhamel formula, the Oseen bound and the pressure step, and the only premises are the solution class, `f = 0` and blowup. `Leray.navierStokes_emergent_global_of_duhamel` is the earlier form, which takes the Duhamel formula (`Leray.Duhamel`) as a hypothesis. See `docs/LERAY_BOUND.md`.
+- `Leray.navierStokes_emergent_global_forced` removes that hypothesis for a forced smooth solution with compact support uniform in time, driven by a force with compact spatial support uniform in time (`Solution.CompactForce`; OpenAI's space-time compact force is one, `navierStokes_emergent_global_of_hasCompactSupport`). Leray's bound is proved there, including the Duhamel formula, the Oseen bound, the pressure step and the force bound, and the only premises are the solution class, that condition on `f`, and blowup. The class has a non-zero member (`Leray.exists_forced_solution`; it is stationary and does not blow up).
+- `Leray.navierStokes_emergent_global_unconditional` is the unforced form. Restriction: an unforced solution supported in one compact set for all `t` is expected to be zero (unique continuation for the vorticity equation, not formalised), so that form may be vacuous; it is kept as a step. `Leray.navierStokes_emergent_global_of_duhamel` is the earlier form, which takes the Duhamel formula (`Leray.Duhamel`) as a hypothesis. See `docs/LERAY_BOUND.md`.
 - Premise P is the programme's physical input: a registrar must resolve the flow down to the viscous scale.
 - [PREMISE_P.md](PREMISE_P.md) replaces Premise P by a clock read off the oscillator bath: the leak-weighted count of bath channels that register the state. `bath_channel_clock_global` proves the same global-in-registered-time conclusion from Leray's bound and an energy bound, with rate exponent 5/3 against Premise P's 3/2. A clock that charges a fixed energy per tick provably converges, so the input that remains is that a tick is a channel firing, not an energy quantum.
 
