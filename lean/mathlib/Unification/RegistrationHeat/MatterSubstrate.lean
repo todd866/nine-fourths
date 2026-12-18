@@ -206,6 +206,171 @@ theorem free_flowAmp (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ)
     free s κ (flowAmp κ a t) = free s κ a := by
   simp only [free, modeEnergy, norm_flowAmp]
 
+/-! ### Conservation: every reversible evolution that conserves the energy -/
+
+section Unitary
+
+variable [DecidableEq ι]
+
+/-- The frequency matrix: the generator of the whole's flow on the modes. -/
+def freqMat (κ : ι → Nat.Primes →₀ ℤ) : Matrix ι ι ℂ := diagonal fun i => (frequency (κ i) : ℂ)
+
+/-- A reversible evolution `a ↦ U a` of the amplitudes (`Uᴴ U = 1`) that conserves the energy
+form (`Uᴴ D U = D`, `D` the frequency matrix). By polarisation this is the same as conserving the
+energy of every pattern; it is stated in matrix form. -/
+def EnergyConserving (κ : ι → Nat.Primes →₀ ℤ) (U : Matrix ι ι ℂ) : Prop :=
+  Uᴴ * U = 1 ∧ Uᴴ * freqMat κ * U = freqMat κ
+
+/-- **THEOREM**. An energy-conserving reversible evolution commutes with the frequency matrix. -/
+theorem commute_of_energyConserving {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ}
+    (h : EnergyConserving κ U) : U * freqMat κ = freqMat κ * U := by
+  have hUU : U * Uᴴ = 1 := mul_eq_one_comm.mp h.1
+  have e : freqMat κ * U = U * (Uᴴ * freqMat κ * U) := by
+    rw [← mul_assoc, ← mul_assoc, hUU, one_mul]
+  rw [h.2] at e
+  exact e.symm
+
+/-- **THEOREM** (only equal frequencies are connected). An energy-conserving reversible evolution
+has no amplitude between two modes of different frequency. -/
+theorem entry_eq_zero_of_energyConserving {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ}
+    (h : EnergyConserving κ U) {i j : ι} (hij : frequency (κ i) ≠ frequency (κ j)) :
+    U i j = 0 := by
+  have e := congrFun (congrFun (commute_of_energyConserving h) i) j
+  simp only [freqMat, mul_diagonal, diagonal_mul] at e
+  have hne : (frequency (κ j) : ℂ) - frequency (κ i) ≠ 0 :=
+    sub_ne_zero.2 fun h' => hij (Complex.ofReal_injective h').symm
+  have : U i j * ((frequency (κ j) : ℂ) - frequency (κ i)) = 0 := by rw [mul_sub, e]; ring
+  exact (mul_eq_zero.1 this).resolve_right hne
+
+/-- **THEOREM** (only equal characters are connected). An energy-conserving reversible evolution
+only connects modes with the same character: different characters have different frequencies
+(`PrimeDuality.frequency_injective`, the rational independence of the `log p`). -/
+theorem character_eq_of_entry {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ}
+    (h : EnergyConserving κ U) {i j : ι} (hU : U i j ≠ 0) : κ i = κ j :=
+  frequency_injective (by_contra fun hne => hU (entry_eq_zero_of_energyConserving h hne))
+
+/-- A weighted sum of actions. -/
+def wsum (w : ι → ℝ) (a : ι → ℂ) : ℝ := ∑ i, w i * ‖a i‖ ^ 2
+
+theorem wsum_eq (w : ι → ℝ) (a : ι → ℂ) :
+    ((wsum w a : ℝ) : ℂ) = star a ⬝ᵥ (diagonal (fun i => (w i : ℂ)) *ᵥ a) := by
+  simp only [wsum, dotProduct, mulVec_diagonal, Pi.star_apply, Complex.ofReal_sum,
+    Complex.ofReal_mul, Complex.ofReal_pow]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← Complex.conj_mul']
+  simp only [RCLike.star_def]
+  ring
+
+/-- **THEOREM**. A unitary that commutes with a real diagonal weight conserves the weighted sum of
+actions. -/
+theorem wsum_unitary {w : ι → ℝ} {U : Matrix ι ι ℂ} (hU : Uᴴ * U = 1)
+    (hc : U * diagonal (fun i => (w i : ℂ)) = diagonal (fun i => (w i : ℂ)) * U) (a : ι → ℂ) :
+    wsum w (U *ᵥ a) = wsum w a := by
+  apply Complex.ofReal_injective
+  rw [wsum_eq, wsum_eq, mulVec_mulVec, ← hc, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec,
+    vecMul_vecMul, hU, vecMul_one]
+
+theorem commute_weight {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ} (h : EnergyConserving κ U)
+    (w : ι → ℝ) (hw : ∀ i j, κ i = κ j → w i = w j) :
+    U * diagonal (fun i => (w i : ℂ)) = diagonal (fun i => (w i : ℂ)) * U := by
+  ext i j
+  simp only [mul_diagonal, diagonal_mul]
+  by_cases hU : U i j = 0
+  · simp [hU]
+  · rw [hw i j (character_eq_of_entry h hU)]; ring
+
+theorem tied_eq_wsum (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) :
+    tied s κ a = wsum (fun i => if Registered s κ i then frequency (κ i) else 0) a := by
+  simp only [tied, sum_filter, wsum, modeEnergy]
+  refine sum_congr rfl fun i _ => ?_
+  split_ifs <;> simp
+
+theorem energy_eq_wsum (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) :
+    energy κ a = wsum (fun i => frequency (κ i)) a := rfl
+
+/-- **THEOREM**. An energy-conserving reversible evolution conserves the pattern's energy. -/
+theorem energy_conserved {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ} (h : EnergyConserving κ U)
+    (a : ι → ℂ) : energy κ (U *ᵥ a) = energy κ a := by
+  rw [energy_eq_wsum, energy_eq_wsum]
+  exact wsum_unitary h.1 (commute_weight h _ fun i j hij => by rw [hij]) a
+
+/-- **THEOREM** (the split does not move under reversible evolution). Every reversible evolution of
+the amplitudes that conserves the energy conserves the tied-up energy. -/
+theorem tied_conserved {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ} (h : EnergyConserving κ U)
+    (s : Finset Nat.Primes) (a : ι → ℂ) : tied s κ (U *ᵥ a) = tied s κ a := by
+  rw [tied_eq_wsum, tied_eq_wsum]
+  refine wsum_unitary h.1 (commute_weight h _ fun i j hij => ?_) a
+  exact if_congr (by simp only [Registered, hij]) (by rw [hij]) rfl
+
+/-- **THEOREM**. Every reversible evolution that conserves the energy conserves the free energy. -/
+theorem free_conserved {κ : ι → Nat.Primes →₀ ℤ} {U : Matrix ι ι ℂ} (h : EnergyConserving κ U)
+    (s : Finset Nat.Primes) (a : ι → ℂ) : free s κ (U *ᵥ a) = free s κ a := by
+  have h1 := tied_add_free s κ (U *ᵥ a)
+  have h2 := tied_add_free s κ a
+  rw [tied_conserved h, energy_conserved h] at h1
+  linarith
+
+end Unitary
+
+/-! ### The split moves when the record's cut grows -/
+
+/-- **THEOREM**. For modes of positive frequency, a larger cut ties up at least as much energy. -/
+theorem tied_mono {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ) {s S : Finset Nat.Primes}
+    (hsS : s ⊆ S) (a : ι → ℂ) : tied s κ a ≤ tied S κ a := by
+  refine sum_le_sum_of_subset_of_nonneg ?_ fun i _ _ => modeEnergy_nonneg hκ a i
+  intro i hi
+  simp only [mem_filter, mem_univ, true_and, Registered] at hi ⊢
+  exact hi.trans (by exact_mod_cast hsS)
+
+/-- **THEOREM** (absorption into the record). When the cut grows from `s` to `S`, the tied-up energy
+gains exactly what the free energy loses. -/
+theorem absorb (s S : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) :
+    tied S κ a - tied s κ a = free s κ a - free S κ a := by
+  linarith [tied_add_free s κ a, tied_add_free S κ a]
+
+/-- **THEOREM**. A cut that registers every mode ties up the whole energy of the pattern. -/
+theorem tied_eq_energy {S : Finset Nat.Primes} {κ : ι → Nat.Primes →₀ ℤ}
+    (hS : ∀ i, Registered S κ i) (a : ι → ℂ) : tied S κ a = energy κ a := by
+  rw [tied, filter_true_of_mem fun i _ => hS i, energy]
+
+/-! ### The energy hypothesis is needed: a swap moves the split -/
+
+/-- The prime `2`. -/
+def p₂ : Nat.Primes := ⟨2, Nat.prime_two⟩
+/-- The prime `3`. -/
+def p₃ : Nat.Primes := ⟨3, Nat.prime_three⟩
+
+/-- Two modes: the prime oscillators `2` and `3`. -/
+def twoModes : Fin 2 → Nat.Primes →₀ ℤ := ![Finsupp.single p₂ 1, Finsupp.single p₃ 1]
+
+/-- The swap of the two modes. -/
+def swapU : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
+
+/-- **THEOREM** (counterexample). The swap of the oscillator `3` (not read by the cut `{2}`) with
+the oscillator `2` (read by it) is reversible and moves the pattern `(0, 1)` from no tied-up energy
+to tied-up energy `log 2`; it does not conserve the energy. -/
+theorem swap_moves_split :
+    swapUᴴ * swapU = 1 ∧ ¬ EnergyConserving twoModes swapU ∧
+      tied {p₂} twoModes ![0, 1] = 0 ∧ tied {p₂} twoModes (swapU *ᵥ ![0, 1]) = Real.log 2 := by
+  have h23 : p₂ ≠ p₃ := by decide
+  have hreg0 : Registered {p₂} twoModes 0 := by
+    simp [Registered, twoModes, Finsupp.support_single]
+  have hreg1 : ¬ Registered {p₂} twoModes 1 := by
+    simp [Registered, twoModes, Finsupp.support_single, h23.symm]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [swapU, Matrix.mul_apply, Fin.sum_univ_two]
+  · intro h
+    have hk := character_eq_of_entry h (i := 0) (j := 1) (by simp [swapU])
+    have := congrArg (fun k : Nat.Primes →₀ ℤ => k p₂) hk
+    simp [twoModes, h23.symm] at this
+  · simp [tied, sum_filter, Fin.sum_univ_two, hreg0, hreg1, modeEnergy]
+  · have hv : swapU *ᵥ ![0, 1] = ![1, 0] := by
+      ext i; fin_cases i <;> simp [swapU, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    rw [hv, tied, sum_filter, Fin.sum_univ_two, if_pos hreg0, if_neg hreg1]
+    simp only [modeEnergy, twoModes, frequency_eq_sum, Matrix.cons_val_zero]
+    rw [Finsupp.sum_single_index (by simp)]
+    simp [p₂]
+
 end
 
 end Unification.MatterSubstrate
