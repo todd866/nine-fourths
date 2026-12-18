@@ -9,18 +9,19 @@ import Unification.RegistrationHeat.Witness
 history's own collapses, from step `0`, with the memory's prior content uncorrelated with the
 system. This module treats the three cases it left open.
 
-**The obstruction, exactly.** Over a stretch `[p, q)` the statement needs
-`S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`. It is true, and it is not elementary: step by
-step it is `S(ρ_{k+1}) − S(ρ_k) ≤ Σ_b p(b) H(b_k | branch b)`, with `ρ_k = Σ_b p(b) σ_b` the
-mixture of the branch states (`QuantumHistory.mixDensity_branch`). The per-branch bound is
-`vonNeumann_kraus_sub_le`; what joins the branches is that the entropy an instrument produces is
-convex in the state, which is the concavity of the conditional von Neumann entropy, equivalent to
-quantum strong subadditivity (Lieb–Ruskai 1973). Branch states that overlap, which the previous
-module could not handle, are exactly where that convexity is needed. It is not in Mathlib or in
-this repository, so it enters as one **NAMED HYPOTHESIS**, `KrausGainConvex`; no counterexample
-exists, since it is a known theorem.
+**What joins the branches.** Over a stretch `[p, q)` the statement needs
+`S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`. Step by step it is
+`S(ρ_{k+1}) − S(ρ_k) ≤ Σ_b p(b) H(b_k | branch b)`, with `ρ_k = Σ_b p(b) σ_b` the mixture of the
+branch states (`QuantumHistory.mixDensity_branch`). The per-branch bound is
+`vonNeumann_kraus_sub_le`; what joins the branches is that the entropy the step produces is convex
+in the state (`KrausGainConvexFor`). Branch states that overlap, which `QuantumClausius.lean` could
+not handle, are exactly where that convexity is needed. Every step of a quantum history is a unitary
+followed by a pinching, and for that instrument the convexity is a **THEOREM**
+(`QuantumHistory.stepKraus_gainConvex`, from `unitary_pinch_gain_convex` in `RelEntConvex.lean`:
+`S(P ρ) − S(ρ) = D(ρ ‖ P ρ)` and the joint convexity of quantum relative entropy). So no result here
+carries a hypothesis on the entropy.
 
-**THEOREMS given `KrausGainConvex`.**
+**THEOREMS** (each from `stepKraus_gainConvex`).
 * `QuantumHistory.step_entropy_le`, `entropy_stretch_le`: `S(ρ_q) − S(ρ_p) ≤
   Σ_{k∈[p,q)} H(b_k | b₀ … b_{k−1}) = H(b_p … b_{q−1} | b₀ … b_{p−1})`.
 * `QuantumCutRecord.quantum_clausius_stretch`: over any stretch, `heat + k_B T ΔH(memory) ≥
@@ -34,8 +35,9 @@ exists, since it is a known theorem.
 * `QuantumHorizonStretch.entropy_le_bits`, `heat_ge`, `entropy_le_area`: the horizon's quantum step
   without `start_zero`.
 
-**THEOREMS with no hypothesis.**
-* `QuantumHistory.entropy_stretch_le_add_unpaid`, `QuantumCutRecord.quantum_clausius_stretch_unpaid`,
+**Further THEOREMS.**
+* (weaker than the above, since `unpaid p ≥ 0`; proved without the convexity)
+  `QuantumHistory.entropy_stretch_le_add_unpaid`, `QuantumCutRecord.quantum_clausius_stretch_unpaid`,
   `QuantumContinuation.quantum_clausius_second_unpaid`, `QuantumHorizonStretch.entropy_le_bits_add_unpaid`:
   the stretch bounds hold up to `unpaid p = H(b₀ … b_{p−1}) − (S(ρ_p) − S(ρ₀)) ≥ 0`, the label
   information of the first `p` steps that did not become entropy; `unpaid 0 = 0`.
@@ -52,10 +54,10 @@ exists, since it is a known theorem.
   the null cone. That is why `QuantumHorizonStretch` lets `V` depend on the generator;
   `QuantumHorizonCut.toStretch` embeds the old structure.
 
-**NOT SHOWN.** `KrausGainConvex` itself (quantum strong subadditivity). The stretch bound and the
-correlated-prior bound without it, beyond the `unpaid` form. A prior correlated with the system in a
-way that is not a classical–quantum state; `mutualInfo_term_needed` shows that a free joint law of
-record and label needs the mutual-information term.
+**NOT SHOWN.** `KrausGainConvex` for a general Kraus family (an instrument that is not a unitary
+followed by a pinching); no result here uses it. A prior correlated with the system in a way that is
+not a classical–quantum state; `mutualInfo_term_needed` shows that a free joint law of record and
+label needs the mutual-information term.
 -/
 
 namespace Unification.RegistrationCore
@@ -262,7 +264,7 @@ theorem condEntropy_seqJoint_eq_branch (k : ℕ) :
     exact le_antisymm h1 ((H.seqJoint k).nonneg _)
   · rw [H.krausDist_branch h, ← mul_assoc, mul_inv_cancel₀ h, one_mul, seqJoint_prob]
 
-/-- **THEOREM** (one step, given `KrausGainConvex`). The entropy produced at step `k` is at most
+/-- **THEOREM** (one step). The entropy produced at step `k` is at most
 what its outcome adds beyond all earlier outcomes:
 `S(ρ_{k+1}) − S(ρ_k) ≤ H(b_k | b₀ … b_{k−1})`. -/
 theorem step_entropy_le (k : ℕ) :
@@ -272,7 +274,7 @@ theorem step_entropy_le (k : ℕ) :
   rw [H.mixDensity_branch, ← H.state_succ_eq_kraus] at h
   rwa [H.condEntropy_seqJoint_eq_branch]
 
-/-- **THEOREM** (the stretch bound, given `KrausGainConvex` at the steps of the stretch). Between
+/-- **THEOREM** (the stretch bound). Between
 steps `p ≤ q`, `S(ρ_q) − S(ρ_p) ≤ Σ_{k ∈ [p, q)} H(b_k | b₀ … b_{k−1}) =
 H(b_p … b_{q−1} | b₀ … b_{p−1})`. -/
 theorem entropy_stretch_le {p q : ℕ} (hpq : p ≤ q) :
@@ -333,7 +335,7 @@ namespace QuantumCutRecord
 
 variable {bath : ThermalBath} (Q : QuantumCutRecord bath ι β M)
 
-/-- **THEOREM** (given `KrausGainConvex` on the stretch). Between steps `p ≤ q`,
+/-- **THEOREM**. Between steps `p ≤ q`,
 `S(ρ_q) − S(ρ_p) ≤ Σ_{k ∈ [p, q)} H(b_k | memory_k)`. -/
 theorem entropy_stretch_le_condInfo {p q : ℕ} (hpq : p ≤ q) :
     vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p) ≤
@@ -341,7 +343,7 @@ theorem entropy_stretch_le_condInfo {p q : ℕ} (hpq : p ≤ q) :
   (Q.hist.entropy_stretch_le hpq).1.trans (Finset.sum_le_sum fun k _ =>
     Q.hist.condEntropy_seqJoint_le_recJoint Q.init Q.u k)
 
-/-- **THEOREM** (quantum Clausius over a stretch, given `KrausGainConvex` on the stretch). Between
+/-- **THEOREM** (quantum Clausius over a stretch). Between
 steps `p ≤ q`, `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`. No mutual-information term, and the memory
 at `p` may be correlated with the system through the outcomes before `p`. -/
 theorem quantum_clausius_stretch {p q : ℕ} (hpq : p ≤ q) :
@@ -353,7 +355,7 @@ theorem quantum_clausius_stretch {p q : ℕ} (hpq : p ≤ q) :
   have := bath.kT_pos
   nlinarith
 
-/-- **THEOREM** (the full record over a stretch, given `KrausGainConvex` on the stretch). If the
+/-- **THEOREM** (the full record over a stretch). If the
 memory is full at step `p`, `H(memory_p) = ln |M|`, then `heat ≥ k_B T (S(ρ_q) − S(ρ_p))`. -/
 theorem quantum_clausius_stretch_of_full {p q : ℕ} (hpq : p ≤ q)
     (hfull : shannonEntropy (Q.toHistory.record p) = Real.log (Fintype.card M : ℝ)) :
@@ -480,7 +482,7 @@ theorem quantum_clausius_composite {q : ℕ} (hpq : p ≤ q) :
   rw [e, compose_heat_first, compose_heat_second] at h
   exact h
 
-/-- **THEOREM** (the second stretch alone, given `KrausGainConvex` on it). For `p ≤ q`, a record
+/-- **THEOREM** (the second stretch alone). For `p ≤ q`, a record
 whose content at `p` is the record of the first stretch obeys
 `heat₂[p, q) + k_B T (H(memory_q) − H(memory_p)) ≥ k_B T (S(ρ_q) − S(ρ_p))`. No
 mutual-information term for the correlation of the memory at `p` with the system. -/
@@ -596,7 +598,7 @@ theorem mixDensity_law_branch (k : ℕ) :
   rw [Matrix.mul_smul, Matrix.smul_mul]
 
 omit [DecidableEq M] in
-/-- **THEOREM** (one step, correlated prior, given `KrausGainConvex`). The entropy produced at
+/-- **THEOREM** (one step, correlated prior). The entropy produced at
 step `k` is at most what its outcome adds beyond the prior content and all earlier outcomes:
 `S(ρ_{k+1}) − S(ρ_k) ≤ Σ_m ν(m) H(b_k | b₀ … b_{k−1}; prior m)`. -/
 theorem step_entropy_le (k : ℕ) :
@@ -618,7 +620,7 @@ theorem step_entropy_le (k : ℕ) :
 def condLabelInfo (t : ℕ) : ℝ := ∑ m, Q.ν.prob m * shannonEntropy ((Q.comp m).seqDist t)
 
 omit [DecidableEq M] in
-/-- **THEOREM** (correlated prior, given `KrausGainConvex` at every step). From the start,
+/-- **THEOREM** (correlated prior). From the start,
 `S(ρ_t) − S(ρ₀) ≤ H(b₀ … b_{t−1} | prior content)`. -/
 theorem entropy_le_condLabelInfo (t : ℕ) :
     vonNeumannEntropy (Q.mixed.state t) - vonNeumannEntropy Q.mixed.ρ₀ ≤ Q.condLabelInfo t := by
@@ -760,8 +762,8 @@ def toHistory : CorrRecordHistory bath M β where
   final_eq := R.final_eq
   rec_succ k := R.cq.memJoint_succ R.u k
 
-/-- **THEOREM** (quantum Clausius with a prior correlated through a state, given
-`KrausGainConvex` at every step). From the start to step `t`,
+/-- **THEOREM** (quantum Clausius with a prior correlated through a state). From the start to
+step `t`,
 `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`, where `ΔS_vN` is the entropy produced in the system's
 state `Σ_m ν(m) ρ m`. No mutual-information term, although the memory is correlated with the
 system from the start. -/
@@ -1075,7 +1077,7 @@ theorem condInfo_eq {k : Fin d → ℝ} (hk : IsNull k) :
   congrArg (fun G => CorrRecordHistory.condInfo G (Hc.pencil k).p (Hc.pencil k).q)
     (Qs.realises k hk)
 
-/-- **THEOREM** (the quantum step over the stretch, given `KrausGainConvex` on it). On every null
+/-- **THEOREM** (the quantum step over the stretch). On every null
 generator, `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k`. -/
 theorem entropy_le_bits {k : Fin d → ℝ} (hk : IsNull k) :
     Qs.entropyProduced k ≤ Real.log 2 * L.bits k := by
@@ -1111,7 +1113,7 @@ theorem entropy_le_bits_add_unpaid {k : Fin d → ℝ} (hk : IsNull k) :
   unfold entropyProduced
   linarith
 
-/-- **THEOREM** (the horizon's heat over the stretch, given `KrausGainConvex` on it). Saturated at
+/-- **THEOREM** (the horizon's heat over the stretch). Saturated at
 the start of the pencil of a null `k`, the record exports at least `k_B T (ΔS_vN − ln 2 σ δA)`. -/
 theorem heat_ge {k : Fin d → ℝ} (hk : IsNull k)
     (hs : Hc.SaturatedStart k) :
@@ -1122,8 +1124,7 @@ theorem heat_ge {k : Fin d → ℝ} (hk : IsNull k)
   have := (Hc.pencil k).bath.kT_pos
   nlinarith
 
-/-- **THEOREM** (the balance bounds the entropy of the stretch by the area, given
-`KrausGainConvex` on it). -/
+/-- **THEOREM** (the balance bounds the entropy of the stretch by the area). -/
 theorem entropy_le_area (hB : RegistrationBalance L C) {k : Fin d → ℝ} (hk : IsNull k) :
     Qs.entropyProduced k ≤ Real.log 2 * (C.σ * H.deltaA k) := by
   have h := Qs.entropy_le_bits hk
@@ -1223,6 +1224,7 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.QuantumHistory.mixDensity_branch
 #print axioms Unification.RegistrationCore.QuantumHistory.krausDist_branch
 #print axioms Unification.RegistrationCore.QuantumHistory.condEntropy_seqJoint_eq_branch
+#print axioms Unification.RegistrationCore.QuantumHistory.stepKraus_gainConvex
 #print axioms Unification.RegistrationCore.QuantumHistory.step_entropy_le
 #print axioms Unification.RegistrationCore.QuantumHistory.entropy_stretch_le
 #print axioms Unification.RegistrationCore.QuantumHistory.unpaid_nonneg

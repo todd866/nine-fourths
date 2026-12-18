@@ -719,3 +719,21 @@ end Pinch
 end
 
 end Unification.RegistrationCore
+
+#print axioms Unification.RegistrationCore.integral_relKern
+#print axioms Unification.RegistrationCore.harm_le
+#print axioms Unification.RegistrationCore.harm_eq
+#print axioms Unification.RegistrationCore.trace_quad_left
+#print axioms Unification.RegistrationCore.trace_quad_right
+#print axioms Unification.RegistrationCore.relPhi_le
+#print axioms Unification.RegistrationCore.relPhi_attained
+#print axioms Unification.RegistrationCore.relPhi_mix_ge
+#print axioms Unification.RegistrationCore.quantumRelEnt_eq_sum
+#print axioms Unification.RegistrationCore.ker_entry
+#print axioms Unification.RegistrationCore.quantumRelEnt_eq_integral
+#print axioms Unification.RegistrationCore.relInt_eq
+#print axioms Unification.RegistrationCore.relInt_mix_le
+#print axioms Unification.RegistrationCore.ker_mix
+#print axioms Unification.RegistrationCore.quantumRelEnt_mix_le
+#print axioms Unification.RegistrationCore.pinch_gain_convex
+#print axioms Unification.RegistrationCore.unitary_pinch_gain_convex

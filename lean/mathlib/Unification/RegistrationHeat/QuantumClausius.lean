@@ -55,8 +55,8 @@ outcomes already produced. `coherentPair` gives a qubit state with that coherenc
 correlated with the earlier outcomes, and `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})` is not
 proved here. The statement is proved from the start of the history (`quantum_clausius`) and, for a
 stretch, in terms of the outcomes' Shannon entropy (`heat_ge_outcomes`). `QuantumStretch.lean`
-proves the stretch form from quantum strong subadditivity (`KrausGainConvex`), and with no
-hypothesis up to the label information of the first `p` steps that did not become entropy.
+proves the stretch form, from the convexity of the entropy a unitary-then-pinching step produces
+(`unitary_pinch_gain_convex`, `RelEntConvex.lean`).
 -/
 
 namespace Unification.RegistrationCore
