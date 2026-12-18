@@ -182,6 +182,23 @@ theorem connected (hU : IsOpen U) (hc : IsPreconnected U) (f : U → ℝ) (hf : 
   obtain ⟨c, hc'⟩ := hU.exists_is_const_of_fderiv_eq_zero hc hdiff hzero
   exact ⟨c, fun x => by rw [← ext_apply U f x]; exact hc' x x.2⟩
 
+/-- **THEOREM**. The restriction of a globally smooth function is a smooth field on `U`. -/
+theorem mem_scalars_of_contDiff {f : U → ℝ} (F : (Fin d → ℝ) → ℝ) (hF : ContDiff ℝ ∞ F)
+    (h : ∀ x : U, f x = F x) : f ∈ scalars U := by
+  change ContDiffOn ℝ ∞ (ext U f) U
+  refine hF.contDiffOn.congr fun y hy => ?_
+  simp [ext, hy, h ⟨y, hy⟩]
+
+/-- **THEOREM**. On an open `U`, the partial derivative of the restriction of a globally smooth `F`
+is the partial derivative of `F`. -/
+theorem partialL_of_contDiff (hU : IsOpen U) {f : U → ℝ} (hf : f ∈ scalars U)
+    (F : (Fin d → ℝ) → ℝ) (h : ∀ x : U, f x = F x) (b : Fin d) (x : U) :
+    partialL hU b ⟨f, hf⟩ x = fderiv ℝ F x (Pi.single b 1) := by
+  change fderiv ℝ (ext U f) x _ = _
+  have hev : ext U f =ᶠ[𝓝 (x : Fin d → ℝ)] F :=
+    Filter.eventuallyEq_of_mem (hU.mem_nhds x.2) fun y hy => by simp [ext, hy, h ⟨y, hy⟩]
+  rw [hev.fderiv_eq]
+
 /-- **CONSTRUCTION** (a continuum region). On an open preconnected `U`, smooth `T` and `R` with
 `div T = 0` and `div R = ½ extDeriv (tr_G R)` give a `FieldDiffGeom`; metric compatibility and
 connectedness are proved (`metric_compat`, `connected`). -/
@@ -221,3 +238,5 @@ end Unification.Jacobson.SmoothRegion
 #print axioms Unification.Jacobson.SmoothRegion.metric_compat
 #print axioms Unification.Jacobson.SmoothRegion.clm_eq_zero_of_single
 #print axioms Unification.Jacobson.SmoothRegion.connected
+#print axioms Unification.Jacobson.SmoothRegion.mem_scalars_of_contDiff
+#print axioms Unification.Jacobson.SmoothRegion.partialL_of_contDiff
