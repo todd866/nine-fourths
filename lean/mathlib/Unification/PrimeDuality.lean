@@ -221,6 +221,115 @@ def ratCharHom : {q : ℚ // 0 < q} →* (PrimeTorus → Circle) where
 theorem ratCharHom_injective : Function.Injective ratCharHom := fun q r h =>
   Subtype.ext (ratChar_injOn q.prop r.prop h)
 
+/-! ## Contravariance: a cut keeps exactly the arithmetic supported on it -/
+
+/-- The projection of the whole onto the circles of a finite set of primes: a dimensional
+collapse that identifies every pair of states agreeing on `s`. -/
+def cutProj (s : Finset Nat.Primes) (x : PrimeTorus) : s → Phase := fun p => x p
+
+/-- Along the flow the projection is the cut's reading. -/
+theorem cutProj_flow (s : Finset Nat.Primes) (t : ℝ) :
+    cutProj s (primeFlow t) = Folds.cutReading s t := rfl
+
+/-- Extension of a state of the cut by phase zero off the cut. -/
+def cutExtend (s : Finset Nat.Primes) (y : s → Phase) : PrimeTorus := fun p =>
+  if h : p ∈ s then y ⟨p, h⟩ else 0
+
+theorem combinationPhase_congr {k : Nat.Primes →₀ ℤ} {x y : PrimeTorus}
+    (h : ∀ p ∈ k.support, x p = y p) : combinationPhase k x = combinationPhase k y :=
+  Finset.sum_congr rfl fun p hp => by show k p • x p = k p • y p; rw [h p hp]
+
+/-- **THEOREM** (item 3, contravariance). The observable `primeChar k` factors through the
+collapse onto the cut `s` exactly when the support of `k` lies in `s`. When it does, the factor is
+a continuous character of the cut. -/
+theorem primeChar_factors_iff (k : Nat.Primes →₀ ℤ) (s : Finset Nat.Primes) :
+    (∃ g : (s → Phase) → Circle, primeChar k = g ∘ cutProj s) ↔ k.support ⊆ s := by
+  classical
+  constructor
+  · rintro ⟨g, hg⟩ p hp
+    by_contra hps
+    have hkp : (k p : ℝ) ≠ 0 := by exact_mod_cast Finsupp.mem_support_iff.mp hp
+    let x : PrimeTorus := Pi.single p ((Real.pi / k p : ℝ) : Phase)
+    have hproj : cutProj s x = cutProj s 0 := by
+      funext q
+      have : (q : Nat.Primes) ≠ p := fun h => hps (h ▸ q.prop)
+      simp [cutProj, x, this]
+    have h1 : primeChar k x = primeChar k 0 := by
+      rw [hg, Function.comp_apply, Function.comp_apply, hproj]
+    have hx : combinationPhase k x = (Real.pi : Phase) := by
+      rw [combinationPhase, Finsupp.sum, Finset.sum_eq_single p]
+      · simp only [x, Pi.single_eq_same]
+        rw [← AddCircle.coe_zsmul, zsmul_eq_mul]
+        congr 1
+        field_simp
+      · intro q _ hq
+        simp [x, hq]
+      · intro h; exact absurd hp h
+    have h0 : primeChar k 0 = 1 := by
+      simp [primeChar, combinationPhase]
+    have := congrArg (fun z : Circle => (z : ℂ)) (h1.trans h0)
+    simp only [primeChar, hx, toCircle_coe, Circle.coe_one] at this
+    rw [Complex.exp_pi_mul_I] at this
+    norm_num at this
+  · intro hs
+    refine ⟨fun y => primeChar k (cutExtend s y), funext fun x => ?_⟩
+    simp only [Function.comp_apply, primeChar]
+    congr 1
+    refine combinationPhase_congr fun p hp => ?_
+    simp [cutExtend, cutProj, hs hp]
+
+/-- **THEOREM** (the cut's factor is a continuous character of the cut). -/
+theorem primeChar_factor_character (k : Nat.Primes →₀ ℤ) {s : Finset Nat.Primes}
+    (hs : k.support ⊆ s) :
+    ∃ g : (s → Phase) → Circle, Continuous g ∧ (∀ y z, g (y + z) = g y * g z) ∧
+      primeChar k = g ∘ cutProj s ∧ ∀ t, primeChar k (primeFlow t) = g (Folds.cutReading s t) := by
+  classical
+  have hext_cont : Continuous (cutExtend s) := continuous_pi fun p => by
+    by_cases h : p ∈ s
+    · simp only [cutExtend, h, dite_true]; exact continuous_apply _
+    · simp only [cutExtend, h, dite_false]; exact continuous_const
+  have hext_add : ∀ y z, cutExtend s (y + z) = cutExtend s y + cutExtend s z := by
+    intro y z; funext p; by_cases h : p ∈ s <;> simp [cutExtend, h]
+  have hfac : primeChar k = (fun y => primeChar k (cutExtend s y)) ∘ cutProj s := by
+    funext x
+    simp only [Function.comp_apply, primeChar]
+    congr 1
+    refine combinationPhase_congr fun p hp => ?_
+    simp [cutExtend, cutProj, hs hp]
+  refine ⟨fun y => primeChar k (cutExtend s y), (continuous_primeChar k).comp hext_cont,
+    fun y z => by simp only [hext_add, primeChar_translate], hfac, fun t => ?_⟩
+  rw [← cutProj_flow]
+  exact congrFun hfac _
+
+/-- The support of a rational's exponent vector is the set of primes dividing its numerator or
+its denominator. -/
+theorem mem_support_ratExponent {q : ℚ} (hq : q ≠ 0) (p : Nat.Primes) :
+    p ∈ (ratExponent q).support ↔ (p : ℕ) ∣ q.num.natAbs ∨ (p : ℕ) ∣ q.den := by
+  have hcop : Nat.Coprime q.num.natAbs q.den := q.reduced
+  have hnum : q.num.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr hq)
+  have hfac : ∀ n : ℕ, n ≠ 0 → (n.factorization p ≠ 0 ↔ (p : ℕ) ∣ n) := fun n hn =>
+    ⟨Nat.dvd_of_factorization_pos, fun h => (p.prop.factorization_pos_of_dvd hn h).ne'⟩
+  have ha := hfac _ hnum
+  have hb := hfac _ q.den_ne_zero
+  have hab : ¬ ((p : ℕ) ∣ q.num.natAbs ∧ (p : ℕ) ∣ q.den) := fun h =>
+    p.prop.ne_one (Nat.Coprime.eq_one_of_dvd (Nat.Coprime.coprime_dvd_left h.1 hcop) h.2)
+  rw [Finsupp.mem_support_iff]
+  change ((q.num.natAbs.factorization p : ℕ) : ℤ) - (q.den.factorization p : ℕ) ≠ 0 ↔ _
+  by_cases h1 : (p : ℕ) ∣ q.num.natAbs <;> by_cases h2 : (p : ℕ) ∣ q.den
+  · exact absurd ⟨h1, h2⟩ hab
+  · have := ha.mpr h1; have := not_not.mp (mt hb.mp h2); simp [h1]; omega
+  · have := hb.mpr h2; have := not_not.mp (mt ha.mp h1); simp [h2]; omega
+  · have := not_not.mp (mt ha.mp h1); have := not_not.mp (mt hb.mp h2); simp [h1, h2]; omega
+
+/-- **THEOREM** (item 3 for rationals). The observable of a nonzero rational `q` factors through
+the collapse onto `s` exactly when every prime dividing its numerator or denominator lies in `s`. -/
+theorem ratChar_factors_iff {q : ℚ} (hq : q ≠ 0) (s : Finset Nat.Primes) :
+    (∃ g : (s → Phase) → Circle, ratChar q = g ∘ cutProj s) ↔
+      ∀ p : Nat.Primes, ((p : ℕ) ∣ q.num.natAbs ∨ (p : ℕ) ∣ q.den) → p ∈ s := by
+  rw [ratChar, primeChar_factors_iff]
+  exact ⟨fun h p hp => h ((mem_support_ratExponent hq p).mpr hp),
+    fun h p hp => h p ((mem_support_ratExponent hq p).mp hp)⟩
+
 end
 
 end Unification.PrimeDuality
