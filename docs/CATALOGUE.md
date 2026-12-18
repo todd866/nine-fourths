@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,334 files**, **38,033 theorems and lemmas**, **801,821 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,334 files**, **38,036 theorems and lemmas**, **801,813 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,103 files, 33,676 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,103 files, 33,679 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,676 theorems/lemmas, 701,916 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,679 theorems/lemmas, 701,908 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -203,7 +203,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CodesFromCollisions.lean`](../lean/mathlib/Unification/CodesFromCollisions.lean) (47 theorems) — Codes from Collisions: Chemical Registers, Template Replication, Error Threshold, and Phase Alignment — This module extends the spine...
 - [`CodimTwo.lean`](../lean/mathlib/Unification/CodimTwo.lean) (56 theorems) — Discrete phase winding and the rectangular Stokes formula — Closed discrete phase paths have integer winding, and rectangular lattice sums satisfy a branch-cut correction formula.
 - [`Coherence.lean`](../lean/mathlib/Unification/Coherence.lean) (21 theorems) — Coherence and finite interior capacity — A cohering step restores the visible component (the shadow) to its class representative while preserving input distinctions in the interior `B`.
-- [`CoherenceEdgeLaw.lean`](../lean/mathlib/Unification/CoherenceEdgeLaw.lean) (10 theorems) — Coherence at a participation edge — Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`.
+- [`CoherenceEdgeLaw.lean`](../lean/mathlib/Unification/CoherenceEdgeLaw.lean) (13 theorems) — Coherence at a participation edge — Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`.
 - [`CoherenceOnset.lean`](../lean/mathlib/Unification/CoherenceOnset.lean) (9 theorems) — Onset of coherence in the reduced Kuramoto model — The model input is the Ott–Antonsen equation for the magnitude `r` of the order parameter for a Lorentzian frequency distribution with half-width `γ`.
 - [`Collapse.lean`](../lean/mathlib/Unification/Collapse.lean) (28 theorems) — Collapse and the loss of registered change — The finite-dimensional comparison uses the matrix-side cut floor from the record match. The high-dimensional result concerns uniform binary cubes.
 - [`CollectiveCut.lean`](../lean/mathlib/Unification/CollectiveCut.lean) (4 theorems) — A one-bit cut of a reversible clock bank — The cut reads phase coordinates alone. Its current observation receives no time argument. A fixed reference phase vector is part of the apparatus.

@@ -10,9 +10,10 @@ import Mathlib.NumberTheory.LSeries.RiemannZeta
 Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard
 participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`. Schwartz log-profiles
 decay superpolynomially on the Mellin imaginary line; only non-smooth edges sustain a
-`1/t` tail. The named `MellinExpansion` premise gives `zeta_floor`, an expansion with a ζ term
-at large `t`; its own fields force `φ 0 = 0` (`MellinExpansion.phi_zero`), so as stated that ζ
-term is identically zero and the floor is not yet proved for any profile.
+`1/t` tail. The named `MellinExpansion` premise carries the boundary term `ζ(it) φ(0)` of the
+mode sum at the cut. From it, `zeta_floor` bounds the discrete-to-continuum deficit below by
+`(‖ζ(it)‖ |φ(0)| − err) / N`, and `mass_expansion` recovers Euler–Maclaurin's `−φ(0)/2` at
+`t = 0`.
 
 **THESIS.** In log-depth `u = −log x` the coherence is the characteristic function of the
 participation density. How the deep levels fade does not set the long-range tail; the onset
@@ -180,118 +181,109 @@ theorem newton_tail_needs_edge (t : ℝ) :
   intro g c hc
   exact no_newton_tail_of_smooth g c hc
 
+/-- The Mellin–Dirichlet expansion of the weighted mode sum, as a named premise.
+
+`Σ_{j ≤ N} φ(j/N) j^{-it} = N^{1-it} φ̃(1-it) + ζ(it) φ(0) + R` with `‖R‖ ≤ err N t`. The ζ term is
+the boundary term of the sum at the cut `x = 0`. At `t = 0` it is Euler–Maclaurin's `−φ(0)/2`
+(`mass_expansion`). The remainder size `err` is left to the instance. **READING**: the Mellin
+pole expansion suggests that the remainder is `Σ_{k ≥ 1} ζ(it − k) φ^{(k)}(0) N^{-k} / k!` plus
+contributions from the far end `x = 1`. The premise does not assert that. -/
 structure MellinExpansion (φ : ℝ → ℝ) where
   phiTilde : ℂ → ℂ
-  phiTilde_one_ne_zero : phiTilde 1 ≠ 0
-  phiTilde_one_norm_ge_one : (1 : ℝ) ≤ ‖phiTilde 1‖
-  mass_eq_tilde : ∀ ⦃N : ℕ⦄, 1 ≤ N → (modeMass φ N : ℂ) = (N : ℂ) * phiTilde 1
+  /-- Remainder size at `N` modes and frequency `t`. -/
+  err : ℕ → ℝ → ℝ
   /-- `∑ φ(j/N) (j/N)^{-it} = N^{it} ∑ φ(j/N) j^{-it}` (finite geometric resampling). -/
   mode_sum_scaled :
     ∀ (N : ℕ) (t : ℝ),
       modeSum φ N t = (N : ℂ) ^ (t * I) *
         ∑ j ∈ Finset.Icc 1 N, (φ (j / N) : ℂ) * (j : ℂ) ^ (-t * I)
   dirichlet_remainder_bound :
-    ∀ ⦃N : ℕ⦄ (_ : 1 ≤ N) ⦃t : ℝ⦄ (_ : |t| ≤ N / 2),
-      ∃ R : ℂ, ‖R‖ ≤ (1 / (N : ℝ) ^ 2) ∧
+    ∀ ⦃N : ℕ⦄ (_ : 1 ≤ N) (t : ℝ),
+      ∃ R : ℂ, ‖R‖ ≤ err N t ∧
         (∑ j ∈ Finset.Icc 1 N, (φ (j / N) : ℂ) * (j : ℂ) ^ (-t * I)) =
           (N : ℂ) ^ (1 - t * I) * phiTilde (1 - t * I) +
             riemannZeta (t * I) * (φ 0 : ℂ) + R
 
-theorem zeta_floor {φ : ℝ → ℝ} (h : MellinExpansion φ) (N : ℕ) (hN : 1 ≤ N) (t : ℝ)
-    (ht : |t| ≤ N / 2) :
-    ∃ R : ℂ, ‖R‖ ≤ 2 / (N : ℝ) ^ 2 ∧
-      discreteCoherence φ N t =
-        h.phiTilde (1 - t * I) / h.phiTilde 1 +
-          (N : ℂ) ^ (t * I - 1) * riemannZeta (t * I) * (φ 0 : ℂ) / h.phiTilde 1 + R := by
-  rcases Nat.eq_zero_or_pos N with rfl | hNpos
-  · exact absurd hN (by omega)
-  obtain ⟨R₀, hR₀, hdir⟩ := h.dirichlet_remainder_bound hN ht
-  set R := (N : ℂ) ^ (t * I - 1) * R₀ / h.phiTilde 1
-  refine ⟨R, ?_, ?_⟩
-  · have hscale : ‖(N : ℂ) ^ (t * I - 1)‖ = (N : ℝ)⁻¹ := by
-      rw [norm_natCast_cpow_of_pos hNpos]
-      simp [sub_re, one_re, mul_re, mul_im, I_re, I_im, Real.rpow_neg (Nat.cast_nonneg N)]
-    have hφ : (1 : ℝ) ≤ ‖h.phiTilde 1‖ := h.phiTilde_one_norm_ge_one
-    have hRnorm : ‖R‖ ≤ (N : ℝ)⁻¹ ^ 3 := by
-      dsimp [R]
-      have hnum : ‖(N : ℂ) ^ (t * I - 1) * R₀‖ ≤ (N : ℝ)⁻¹ * ((N : ℝ)⁻¹) ^ 2 := by
-        rw [norm_mul, hscale]
-        gcongr
-        simpa [one_div, pow_two] using hR₀
-      calc
-        ‖R‖ ≤ ‖(N : ℂ) ^ (t * I - 1) * R₀‖ := by
-          dsimp [R]
-          rw [norm_div]
-          exact div_le_self (norm_nonneg _) hφ
-        _ ≤ (N : ℝ)⁻¹ * ((N : ℝ)⁻¹) ^ 2 := hnum
-        _ = (N : ℝ)⁻¹ ^ 3 := by field_simp
-    have hsmall : (N : ℝ)⁻¹ ^ 3 ≤ 2 / (N : ℝ) ^ 2 := by
-      have hNp : 0 < (N : ℝ) := Nat.cast_pos.mpr hNpos
-      field_simp [hNp.ne']
-      norm_cast
-      nlinarith [show (1 : ℕ) ≤ N from by omega]
-    exact hRnorm.trans hsmall
-  · unfold discreteCoherence
-    rw [h.mode_sum_scaled N t, hdir, h.mass_eq_tilde hN]
-    dsimp [R]
-    have hNℂ : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hNpos)
-    have hexp_one : t * I + (1 - t * I) = (1 : ℂ) := by ring
-    have hterm0 :
-        (N : ℂ) ^ (t * I) * ((N : ℂ) ^ (1 - t * I) * h.phiTilde (1 - t * I)) =
-          h.phiTilde (1 - t * I) * (N : ℂ) := by
-      have hpow :
-          (N : ℂ) ^ (t * I) * (N : ℂ) ^ (1 - t * I) = (N : ℂ) := by
-        rw [← Complex.cpow_add _ _ hNℂ, hexp_one, Complex.cpow_one]
-      simpa [mul_assoc, mul_comm] using congrArg (· * h.phiTilde (1 - t * I)) hpow
-    have htermZ (z : ℂ) :
-        (N : ℂ) ^ (t * I) * z = z * (N : ℂ) * (N : ℂ) ^ (t * I - 1) := by
-      have hpow :
-          (N : ℂ) ^ (t * I) = (N : ℂ) * (N : ℂ) ^ (t * I - 1) := by
-        calc
-          (N : ℂ) ^ (t * I) = (N : ℂ) ^ (1 + (t * I - 1)) := by congr 1; ring
-          _ = (N : ℂ) ^ (1 : ℂ) * (N : ℂ) ^ (t * I - 1) := Complex.cpow_add _ _ hNℂ
-          _ = (N : ℂ) * (N : ℂ) ^ (t * I - 1) := by rw [Complex.cpow_one]
-      simpa [mul_comm, mul_assoc] using congrArg (· * z) hpow
-    field_simp [h.phiTilde_one_ne_zero, cpow_add, cpow_one, cpow_neg]
-    rw [mul_add, mul_add, hterm0, htermZ (riemannZeta (t * I) * ↑(φ 0)), htermZ R₀]
-    ring_nf
+private lemma norm_N_cpow {N : ℕ} (hN : 0 < N) (t : ℝ) :
+    ‖(N : ℂ) ^ (t * I - 1)‖ = (N : ℝ)⁻¹ := by
+  rw [norm_natCast_cpow_of_pos hN]
+  simp [sub_re, one_re, mul_re, mul_im, I_re, I_im, Real.rpow_neg (Nat.cast_nonneg N)]
 
+/-- **THEOREM** (Euler–Maclaurin at the cut). At `t = 0` the premise gives the total weight
+`Σ φ(j/N) = N φ̃(1) − φ(0)/2 + R₀` with `‖R₀‖ ≤ err N 0`. The boundary term `−φ(0)/2` is
+`ζ(0) φ(0)`, so a profile with `φ(0) ≠ 0` is allowed. The earlier form of the premise, which set
+the total weight equal to `N φ̃(1)` exactly, forced `φ(0) = 0`. -/
+theorem mass_expansion {φ : ℝ → ℝ} (h : MellinExpansion φ) {N : ℕ} (hN : 1 ≤ N) :
+    ∃ R₀ : ℂ, ‖R₀‖ ≤ h.err N 0 ∧
+      (modeMass φ N : ℂ) = (N : ℂ) * h.phiTilde 1 - (φ 0 : ℂ) / 2 + R₀ := by
+  obtain ⟨R, hR, hdir⟩ := h.dirichlet_remainder_bound hN 0
+  refine ⟨R, hR, ?_⟩
+  have hsum : (∑ j ∈ Finset.Icc 1 N, (φ (j / N) : ℂ) * (j : ℂ) ^ (-(0 : ℝ) * I)) =
+      (modeMass φ N : ℂ) := by
+    simp [modeMass]
+  have hNc : (N : ℂ) ^ (1 - (0 : ℝ) * I) = N := by simp
+  rw [hsum, hNc] at hdir
+  simp only [Complex.ofReal_zero, zero_mul, sub_zero, riemannZeta_zero] at hdir
+  rw [hdir]; ring
 
-/-- **THEOREM** (the premise is degenerate at the origin). The fields of `MellinExpansion` force
-`φ 0 = 0`. At `t = 0`, `mass_eq_tilde` and `dirichlet_remainder_bound` give
-`R = φ(0)/2` with `‖R‖ ≤ 1/N²` for every `N ≥ 1`. So the ζ term of `zeta_floor` vanishes in
-every instance, and `zeta_floor` reduces to "coherence = Mellin value + O(N⁻²)". A ζ floor for a
-profile with `φ 0 ≠ 0` would need `mass_eq_tilde` to carry the boundary term `ζ(0) φ(0)`. -/
-theorem MellinExpansion.phi_zero {φ : ℝ → ℝ} (h : MellinExpansion φ) : φ 0 = 0 := by
-  have key : ∀ N : ℕ, 1 ≤ N → |φ 0| / 2 ≤ 1 / (N : ℝ) ^ 2 := by
-    intro N hN
-    have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-    obtain ⟨R, hR, hdir⟩ := h.dirichlet_remainder_bound hN (t := 0) (by
-      simp only [abs_zero]; positivity)
-    have hmass := h.mass_eq_tilde hN
-    have hsum : (∑ j ∈ Finset.Icc 1 N, (φ (j / N) : ℂ) * (j : ℂ) ^ (-(0 : ℝ) * I)) =
-        (modeMass φ N : ℂ) := by
-      simp [modeMass]
-    have hNc : (N : ℂ) ^ (1 - (0 : ℝ) * I) = N := by simp
-    rw [hsum, hmass, hNc] at hdir
-    simp only [Complex.ofReal_zero, zero_mul, sub_zero, riemannZeta_zero] at hdir
-    have hReq : R = (φ 0 : ℂ) / 2 := by linear_combination -hdir
-    rw [hReq, norm_div, Complex.norm_real, Real.norm_eq_abs] at hR
-    simpa using hR
-  by_contra hne
-  have hpos : 0 < |φ 0| := abs_pos.mpr hne
-  obtain ⟨N, hN⟩ := exists_nat_gt (2 / |φ 0|)
-  have hN1 : 1 ≤ N := by
-    have : (0 : ℝ) < N := lt_trans (by positivity) hN
-    exact_mod_cast this
-  have hNr : (1 : ℝ) ≤ N := by exact_mod_cast hN1
-  have h1 := key N hN1
-  have h2 : 1 / (N : ℝ) ^ 2 ≤ 1 / (N : ℝ) := by
-    apply one_div_le_one_div_of_le (by positivity); nlinarith
-  have h3 : 1 / (N : ℝ) < |φ 0| / 2 := by
-    rw [div_lt_iff₀ (by positivity)]
-    rw [div_lt_iff₀ hpos] at hN
-    nlinarith
+/-- **THEOREM** (exact form). The normalised mode sum is the continuum value `φ̃(1 − it)` plus
+`N^{it−1}(ζ(it) φ(0) + R)`, with `‖R‖ ≤ err N t`. -/
+theorem modeSum_expansion {φ : ℝ → ℝ} (h : MellinExpansion φ) {N : ℕ} (hN : 1 ≤ N) (t : ℝ) :
+    ∃ R : ℂ, ‖R‖ ≤ h.err N t ∧
+      modeSum φ N t / N = h.phiTilde (1 - t * I) +
+        (N : ℂ) ^ (t * I - 1) * (riemannZeta (t * I) * (φ 0 : ℂ) + R) := by
+  obtain ⟨R, hR, hdir⟩ := h.dirichlet_remainder_bound hN t
+  refine ⟨R, hR, ?_⟩
+  have hNpos : 0 < N := hN
+  have hNℂ : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hNpos)
+  rw [h.mode_sum_scaled N t, hdir]
+  have h3 : (N : ℂ) ^ (t * I - 1) * (N : ℂ) ^ (1 - t * I) = 1 := by
+    rw [← Complex.cpow_add _ _ hNℂ]; simp
+  have h2 : (N : ℂ) ^ (t * I) = N * (N : ℂ) ^ (t * I - 1) := by
+    calc (N : ℂ) ^ (t * I) = (N : ℂ) ^ (1 + (t * I - 1)) := by congr 1; ring
+      _ = N * (N : ℂ) ^ (t * I - 1) := by rw [Complex.cpow_add _ _ hNℂ, Complex.cpow_one]
+  rw [h2]
+  have key : (N : ℂ) * (N : ℂ) ^ (t * I - 1) *
+        ((N : ℂ) ^ (1 - t * I) * h.phiTilde (1 - t * I) + riemannZeta (t * I) * (φ 0 : ℂ) + R) /
+        N =
+      ((N : ℂ) ^ (t * I - 1) * (N : ℂ) ^ (1 - t * I)) * h.phiTilde (1 - t * I) +
+        (N : ℂ) ^ (t * I - 1) * (riemannZeta (t * I) * (φ 0 : ℂ) + R) := by
+    field_simp; ring
+  rw [key, h3, one_mul]
+
+/-- **THEOREM** (the ζ floor). The normalised mode sum misses the continuum value by at least
+`(‖ζ(it)‖ |φ(0)| − err N t) / N`. When the remainder is below the boundary term, the discrete
+sum cannot reach its continuum limit faster than `1/N`, and the deficit is set by `ζ(it)` and
+the participation at the cut, `φ(0)`. A hard edge has `φ(0) ≠ 0`, so the floor is present
+whenever `ζ(it) ≠ 0`. -/
+theorem zeta_floor {φ : ℝ → ℝ} (h : MellinExpansion φ) {N : ℕ} (hN : 1 ≤ N) (t : ℝ) :
+    ‖riemannZeta (t * I)‖ * |φ 0| - h.err N t ≤
+      N * ‖modeSum φ N t / N - h.phiTilde (1 - t * I)‖ := by
+  obtain ⟨R, hR, heq⟩ := modeSum_expansion h hN t
+  have hNpos : 0 < N := hN
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
+  rw [heq, add_sub_cancel_left, norm_mul, norm_N_cpow hNpos, ← mul_assoc,
+    mul_inv_cancel₀ hNr.ne', one_mul]
+  have htri := norm_sub_le (riemannZeta (t * I) * (φ 0 : ℂ) + R) R
+  rw [add_sub_cancel_right, norm_mul, Complex.norm_real, Real.norm_eq_abs] at htri
   linarith
+
+/-- **THEOREM**. The normalised coherence in exact form: numerator from `modeSum_expansion`,
+denominator from `mass_expansion`. -/
+theorem coherence_exact {φ : ℝ → ℝ} (h : MellinExpansion φ) {N : ℕ} (hN : 1 ≤ N) (t : ℝ) :
+    ∃ R R₀ : ℂ, ‖R‖ ≤ h.err N t ∧ ‖R₀‖ ≤ h.err N 0 ∧
+      discreteCoherence φ N t =
+        (h.phiTilde (1 - t * I) +
+            (N : ℂ) ^ (t * I - 1) * (riemannZeta (t * I) * (φ 0 : ℂ) + R)) /
+          (h.phiTilde 1 + (R₀ - (φ 0 : ℂ) / 2) / N) := by
+  obtain ⟨R, hR, hs⟩ := modeSum_expansion h hN t
+  obtain ⟨R₀, hR₀, hm⟩ := mass_expansion h hN
+  refine ⟨R, R₀, hR, hR₀, ?_⟩
+  have hNℂ : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  unfold discreteCoherence
+  rw [← hs]
+  have : h.phiTilde 1 + (R₀ - (φ 0 : ℂ) / 2) / N = (modeMass φ N : ℂ) / N := by
+    rw [hm]; field_simp; ring
+  rw [this, div_div_div_cancel_right₀ hNℂ]
 
 end
