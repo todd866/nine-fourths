@@ -555,7 +555,8 @@ theorem strassen_cover_once :
   unfold Covers
   decide
 
-/-- The term `(A₁₁ + A₂₂)(B₁₁ + B₂₂)` covers two triples, `(1, 1, 1)` and `(2, 2, 2)`, and every
+/-- The term `(A₁₁ + A₂₂)(B₁₁ + B₂₂)` covers two triples, `(0, 0, 0)` and `(1, 1, 1)`
+(one-based: `(1, 1, 1)` and `(2, 2, 2)`), and every
 other term covers exactly one. The multiplication the whole saves is a cell holding two
 triples. -/
 theorem strassen_first_term_two :
