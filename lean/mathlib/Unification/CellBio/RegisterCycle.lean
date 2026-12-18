@@ -43,6 +43,12 @@ when `S ρ = 0`.
   inequality is `S ρ ≥ 0` and nothing more, by the merged
   `EntanglementSharedStructure.vonNeumannEntropy_nonneg`. Nobody should mistake it
   for the general case.
+* `production_le_finest_outcomeEntropy`: and for **any** cut, coarse or fine, the
+  production is at most the entropy of the *finest* label, since a cut leaves the
+  diagonal alone and refining a readout can only raise the entropy. This is not
+  step 5 for a coarse cut -- step 5 asks for the cut's own label entropy, which is
+  smaller -- but it is a bound that holds for every readout, and
+  `heat_ge_production_of_cut` charges it.
 * `production_eq_outcomeEntropy_iff_zero_entropy`: with equality exactly when the
   state read was pure -- the draft's equal superposition.
 * `heat_ge_production`: **the chain.** A register that must be cleared before it
@@ -61,9 +67,13 @@ floor is zero, which is not the same as the cycle being free: `0 ≤ totalHeat` 
 then all that is left of the charge, and `write_heat_nonneg` gives that much
 unconditionally.
 
-**Not claimed.** Any coarser cut, where two or more basis states share a label --
-including the threshold readout just named. `production_le_outcomeEntropy` is for
-`blk = id`, whose projectors are rank one. The general statement
+**Not claimed.** Step 5's inequality for a coarser cut, where two or more basis
+states share a label -- including the threshold readout just named.
+`production_le_outcomeEntropy` is for `blk = id`, whose projectors are rank one.
+What *is* proved for every cut is the weaker
+`production_le_finest_outcomeEntropy`, whose right-hand side is the finest label's
+entropy rather than the cut's own; the two coincide exactly when the cut is the
+finest one. The general statement
 `S(P ρ) - S ρ ≤ H p` is true, but the route to it is not concavity, which points
 the other way (it gives `S(∑ pᵦ ρᵦ) ≥ ∑ pᵦ S(ρᵦ)`, whereas the step needed is
 `∑ pᵦ S(ρᵦ) ≤ S ρ`); it is the Araki-Lieb triangle inequality applied to the
@@ -132,6 +142,41 @@ theorem production_le_outcomeEntropy (ρ : DensityMatrix ι) :
   rw [entropy_pinch_self_eq_outcomeEntropy]
   linarith [EntanglementSharedStructure.vonNeumannEntropy_nonneg ρ]
 
+/-- The diagonal survives any cut: pinching only kills entries off the blocks, and
+a diagonal entry is never off its own block. -/
+theorem pinch_diag_eq {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (A : Matrix ι ι ℂ) (i : ι) : pinch blk A i i = A i i := by
+  rw [pinch_apply]; simp
+
+/-- **Step 5's first inequality for *any* cut, against the finest label.** For
+every readout `blk`, coarse or fine, the entropy produced is at most the Shannon
+entropy of the *finest* label -- the diagonal of `ρ`. The route is the merged
+`vonNeumann_pinch_ge` applied a second time: refining a coarse readout to the
+finest one can only raise the entropy, and the finest one's value is the identity
+above, because a cut leaves the diagonal alone.
+
+**This is not step 5 for a coarse cut**, and must not be read as it. Step 5 asks
+for the entropy of the *cut's own* label, `H p` over the blocks, which is smaller
+than the finest label's entropy whenever any block holds more than one state. So
+this bound is weaker exactly where a coarse cut differs from a fine one, and the
+general statement is still out of reach -- see the module header for why, and for
+why concavity is not the missing piece. -/
+theorem production_le_finest_outcomeEntropy {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (ρ : DensityMatrix ι) :
+    vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ
+      ≤ shannonEntropy (outcomeDist ρ) := by
+  have hrefine : vonNeumannEntropy (pinchDensity blk ρ)
+      ≤ vonNeumannEntropy (pinchDensity (id : ι → ι) (pinchDensity blk ρ)) :=
+    vonNeumann_pinch_ge _ _
+  have hfinest : vonNeumannEntropy (pinchDensity (id : ι → ι) (pinchDensity blk ρ))
+      = shannonEntropy (outcomeDist ρ) := by
+    rw [entropy_pinch_self_eq_outcomeEntropy]
+    unfold shannonEntropy outcomeDist
+    exact Finset.sum_congr rfl fun i _ => by
+      simp only [pinchDensity_mat, pinch_diag_eq]
+  rw [hfinest] at hrefine
+  linarith [EntanglementSharedStructure.vonNeumannEntropy_nonneg ρ]
+
 /-- **And it is an equality exactly when `S ρ = 0`.** That is the pure case -- the
 draft's equal superposition -- but purity itself is not what is proved: the
 statement is about the entropy vanishing, and `S ρ = 0 ↔ ρ` pure is not proved
@@ -167,6 +212,19 @@ theorem heat_ge_production {bath : ThermalBath} (ρ : DensityMatrix ι)
     have := production_le_outcomeEntropy ρ
     exact mul_le_mul_of_nonneg_left this bath.kT_pos.le) cycle.totalHeat_ge
 
+/-- **The chain, for any cut.** A register fine enough to hold every state read,
+cleared before it registers again, exports at least `k_B T` times the entropy
+produced by *any* readout of that state -- coarse or fine. Same caveat as
+`production_le_finest_outcomeEntropy`: the right-hand side is the finest label's
+entropy, so for a coarse cut this is weaker than step 5 asks. -/
+theorem heat_ge_production_of_cut {β : Type*} [Fintype β] [DecidableEq β]
+    {bath : ThermalBath} (blk : ι → β) (ρ : DensityMatrix ι)
+    (cycle : RegistrationCycle bath (outcomeDist ρ)) :
+    bath.kT * (vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ)
+      ≤ cycle.totalHeat :=
+  le_trans (mul_le_mul_of_nonneg_left (production_le_finest_outcomeEntropy blk ρ)
+    bath.kT_pos.le) cycle.totalHeat_ge
+
 end Unification.CellBio
 
 section Audit
@@ -177,4 +235,7 @@ open Unification.CellBio
 #print axioms Unification.CellBio.production_le_outcomeEntropy
 #print axioms Unification.CellBio.production_eq_outcomeEntropy_iff_zero_entropy
 #print axioms Unification.CellBio.heat_ge_production
+#print axioms Unification.CellBio.pinch_diag_eq
+#print axioms Unification.CellBio.production_le_finest_outcomeEntropy
+#print axioms Unification.CellBio.heat_ge_production_of_cut
 end Audit

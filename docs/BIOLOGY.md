@@ -248,6 +248,15 @@ readout produced.** Where the state has no coherence in its own basis the
 production is zero, so the floor is zero -- which is not the cycle being free, only
 the charge falling back to `0 ≤ heat`.
 
+For **any** cut, coarse or fine, a weaker bound does hold and is proved: the
+production is at most the entropy of the *finest* label, the diagonal of the state
+read (`production_le_finest_outcomeEntropy`, charged by
+`heat_ge_production_of_cut`). A cut leaves the diagonal alone, and refining a
+readout can only raise the entropy, so the finest label's entropy sits above every
+cut's production. That is **not** step 5 for a coarse cut: step 5 asks for the
+entropy of the cut's *own* label, which is smaller whenever a block holds more than
+one state, so the bound is weak exactly where a coarse cut differs from a fine one.
+
 Three things to be straight about. The chained bound is *weaker* than the merged
 `totalHeat_ge` it comes from, which already gives `k_B T` times the label entropy;
 what is added is the reading of the right-hand side as the production, not extra
