@@ -1,6 +1,6 @@
 # When does Pagliantini integrate the original Zeitlin flow?
 
-[Pagliantini, arXiv:2412.08182v3, 22 August 2025](https://arxiv.org/pdf/2412.08182v3) uses two independent approximations. Keeping fewer eigenpairs changes the initial state. Keeping fewer diagonals in the stream solve changes the vector field. This distinction answers [OPEN-RESULTS §3](https://github.com/todd866/nine-fourths/blob/a9038d66472479e91289e36aee736018413c3e34/docs/OPEN-RESULTS.md#L32-L38) and expands the [prior-art entry](https://github.com/todd866/nine-fourths/blob/a9038d66472479e91289e36aee736018413c3e34/docs/ZEITLIN_PRIOR_ART.md#L141-L143). Section and equation numbers below refer to v3 unless otherwise indicated.
+[Pagliantini, arXiv:2412.08182v3, 22 August 2025](https://arxiv.org/pdf/2412.08182v3) uses two independent approximations. Keeping fewer eigenpairs changes the initial state. Keeping fewer diagonals in the stream solve changes the vector field. This distinction answers the three reading questions of [OPEN-RESULTS §3](OPEN-RESULTS.md#3-the-exact-field-against-its-approximations) and expands the Pagliantini entry in [ZEITLIN_PRIOR_ART](ZEITLIN_PRIOR_ART.md). Section and equation numbers below refer to v3 unless otherwise indicated.
 
 ## 1. Agreement at a state and along a trajectory
 
