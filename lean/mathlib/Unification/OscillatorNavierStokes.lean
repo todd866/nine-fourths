@@ -4,6 +4,7 @@ import Unification.OscillatorNavierStokes.MarkovLimit
 import Unification.OscillatorNavierStokes.Viscosity
 import Unification.OscillatorNavierStokes.PrimeArrow
 import Unification.OscillatorNavierStokes.Derivation
+import Unification.OscillatorNavierStokes.ReversibleHandover
 import Unification.OscillatorNavierStokes.EnergyClock
 import Unification.OscillatorNavierStokes.ChannelCount
 import Unification.OscillatorNavierStokes.RegistrationClock
@@ -25,6 +26,10 @@ Fourier modes with their triad advection, each coupled linearly to a bath of osc
 * `PrimeArrow`: with prime-rooted bath frequencies `log p`, the memory of every finite cut
   returns, while that of the infinite prime bath drops on average.
 * `Derivation`: the capstone `oscillator_navier_stokes`.
+* `ReversibleHandover`: at finite bandwidth `L` a mode of frequency `Ω` is damped at the golden
+  rule rate `γ e^{-(Ω/L)²}`. A Leray blowup pushes the viscous-scale frequency past every `L`
+  before `T★`, so the Markov (Navier–Stokes) law fails there. The exact law is time-reversible.
+  Capstone `classical_fails_before_blowup`.
 * `EnergyClock`: obstruction. A clock that counts bath energy in fixed quanta has bounded
   registered time, so it cannot register a finite-energy singularity.
 * `ChannelCount`: the channel clock (least total leak rate `Σ ν |k|²` of the channels that register
@@ -33,5 +38,5 @@ Fourier modes with their triad advection, each coupled linearly to a bath of osc
 * `RegistrationClock`: the capstone `bath_channel_clock_global`. A Leray-type blowup has divergent
   channel registered time and is global in it, with no Premise P. See `docs/PREMISE_P.md`.
 
-See `docs/OSCILLATOR_NAVIER_STOKES.md`.
+See `docs/OSCILLATOR_NAVIER_STOKES.md` and `docs/REVERSIBLE_HANDOVER.md`.
 -/

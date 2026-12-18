@@ -138,6 +138,15 @@ although the whole returns along one sequence of times to every state
 cut, which `PrimeBathArrow` reads as registration. The identification of the two arrows is an
 interpretation. The theorems are the statements in the table.
 
+## 7. Where the Markov limit fails
+
+The Markov limit needs the resolved motion to be slow compared with the bath bandwidth $L$. At
+finite $L$ a mode of frequency $\Omega$ is damped at the golden-rule rate
+$\gamma e^{-(\Omega/L)^2}$, not at $\gamma$. A Leray blowup pushes the viscous-scale frequency
+$U^2/\nu$ past every finite $L$ strictly before the blowup time. On that last interval the
+classical law overstates the damping by a factor that diverges, while the exact law stays
+reversible. See [`REVERSIBLE_HANDOVER.md`](REVERSIBLE_HANDOVER.md) and the capstone
+`classical_fails_before_blowup`.
 ## The registration clock
 
 The bath model also fixes a registration clock. [PREMISE_P.md](PREMISE_P.md) proves that a clock

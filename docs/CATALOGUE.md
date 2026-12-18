@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,392 files**, **39,109 theorems and lemmas**, **819,341 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,393 files**, **39,153 theorems and lemmas**, **820,000 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,153 files, 34,589 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,154 files, 34,633 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,153 files, 34,589 theorems/lemmas, 716,898 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,154 files, 34,633 theorems/lemmas, 717,557 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -931,6 +931,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OscillatorNavierStokes/MarkovLimit.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/MarkovLimit.lean) (9 theorems) — The Markov limit of the memory term (Wigner–Weisskopf, van Hove) — The exact shadow law (`Elimination.generalized_langevin`) carries a memory term `∫₀ᵗ K(t-s) u(s) ds`.
 - [`OscillatorNavierStokes/PrimeArrow.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/PrimeArrow.lean) (8 theorems) — The viscous arrow is the prime-bath arrow — Give every resolved Fourier mode a bath of prime-rooted oscillators: one oscillator for each prime `p` of a finite set `s`, at frequency `log p` (`primeWhole`).
 - [`OscillatorNavierStokes/RegistrationClock.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/RegistrationClock.lean) (11 theorems) — The registration clock of the bath model — `EmergentNavierStokes.navierStokes_emergent_global` shows that a Navier–Stokes flow obeying Leray's lower bound is global in registered time, *given* the Premise P...
+- [`OscillatorNavierStokes/ReversibleHandover.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/ReversibleHandover.lean) (44 theorems) — Where classical Navier–Stokes stops: the reversible handover — `Viscosity.navier_stokes_markov_limit` obtains Galerkin Navier–Stokes as the Markov limit `L → ∞` of the exact resolved law of a conservative...
 - [`OscillatorNavierStokes/Viscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Viscosity.lean) (9 theorems) — Viscosity as the Markov limit of a conservative bath — The resolved Fourier modes of the Galerkin whole obey an exact generalized Langevin equation (`GalerkinWhole.galerkin_generalized_langevin`).
 - [`OscillatorNavierStokes.lean`](../lean/mathlib/Unification/OscillatorNavierStokes.lean) — Navier–Stokes as the resolved shadow of a conservative oscillator whole — Galerkin Navier–Stokes on a truncation `T` is derived from a conservative whole: the resolved Fourier modes with their triad advection...
 - [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (96 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
