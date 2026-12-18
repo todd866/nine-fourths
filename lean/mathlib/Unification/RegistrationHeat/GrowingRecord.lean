@@ -248,8 +248,8 @@ theorem clock_period (j : ℕ) :
   exact ⟨h1, h2⟩
 
 /-- **THEOREM** (clock rates depend on what was absorbed). Of two such clocks, the one at old link
-`j` has the longer period exactly when more registrations were absorbed at `j` than at `j'`; in
-any number `n` of signal steps it completes `n / (2 (1 + g j))` round trips. COMPARISON (standard
+`j` has the longer period (`clock_period`) exactly when more registrations were absorbed at `j`
+than at `j'`. COMPARISON (standard
 general relativity, not used): gravitational time dilation. -/
 theorem clock_slower_iff (j j' : ℕ) : 2 * (1 + g j') < 2 * (1 + g j) ↔ g j' < g j := by omega
 
