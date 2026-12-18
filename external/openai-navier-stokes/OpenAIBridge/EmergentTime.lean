@@ -303,3 +303,7 @@ theorem cube_clock_diverges {T κ L ν w₀ A α t₀ : ℝ} (hT : 0 < T) (hκ :
       (ht₀.1.trans ht.1) ht.2 (hlow t ht))
 
 end OpenAIBridge.EmergentTime
+
+#print axioms OpenAIBridge.EmergentTime.sigma_bijective
+#print axioms OpenAIBridge.EmergentTime.emergent_pointwise
+#print axioms OpenAIBridge.EmergentTime.cube_clock_diverges

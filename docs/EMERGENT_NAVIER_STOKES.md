@@ -31,4 +31,6 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 A finite-time blowup is a property of the clocked equation. In the time the programme admits, the same history is a global solution, defined for every registered time. Near the singular instant the emergent velocity is the clocked velocity divided by a rate that grows like `‖v‖³`, so the flow never reaches the coordinate instant `T★`. The clocked solution remains correct inside its own frame, which is why OpenAI's Lean proof stands as mathematics. What the programme denies is that its time parameter is physical time.
 
+For OpenAI's actual flow the Leray hypothesis is not needed: `docs/OPENAI_NAVIER_STOKES_BRIDGE.md` proves, on Lean 4.34 against OpenAI's library, that its speed at the origin is `j (1 − t)^{-(1/2+h)}` and that the flow is global in emergent time unconditionally.
+
 Related: `docs/METATIME_BLOWUP.md` (registration demand, degrees of freedom, hand-over to the prime-oscillator sector).
