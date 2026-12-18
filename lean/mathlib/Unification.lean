@@ -67,6 +67,7 @@ import Unification.SpectralDefect
 import Unification.ShearClosure
 import Unification.FourierBudget
 import Unification.AdvectedEulerSensor
+import Unification.Bridges.EulerSensorMoments
 import Unification.EulerProbeDimension
 import Unification.AgencyClause
 import Unification.ClockScaleComposition
@@ -96,6 +97,7 @@ import Unification.ClockRecordOrigin
 import Unification.ClockRecordTransfer
 import Unification.ClockCylinderScale
 import Unification.ThetaRecordQuotient
+import Unification.Bridges.ThetaHistoryKernel
 import Unification.AnnularVoltageClock
 import Unification.MetabolicDimension
 import Unification.Metatime
@@ -195,6 +197,7 @@ import Unification.HelicityGalerkin
 import Unification.CoherenceOnset
 import Unification.CoherenceEdgeLaw
 import Unification.CycleClock
+import Unification.Bridges.CycleJointClock
 import Unification.KirillovFloor
 import Unification.LowPassEnergy
 import Unification.MonogamyCHSH
@@ -218,6 +221,8 @@ import Unification.CubicClockSelection
 import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.LerayRegistration
+import Unification.EmergentNavierStokes
+import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
@@ -256,6 +261,7 @@ import Unification.PhysicsSpine
 import Unification.WriteResetCycle
 import Unification.GaussianEngine
 import Unification.EntropyCertificate
+import Unification.Bridges.EntropyCertificateGibbs
 import Unification.EntropyCertificateFeedback
 import Unification.LyapunovExponentAccounting
 import Unification.SliceVsContainerDelta
@@ -438,6 +444,7 @@ import Unification.LatticeLinking
 import Unification.VortexAreaLaw
 import Unification.SolenoidDensity
 import Unification.ProductMcDiarmid
+import Unification.Bridges.ShatteringConcentration
 import Unification.MasonRecords
 import Unification.PrimeRooted
 import Unification.PrimeBathArrow
@@ -497,3 +504,4 @@ import Unification.SpineWitnessFamily
 import Unification.EncounterLoop
 import Unification.ArrayKernel
 import Unification.ArrayRingLoss
+import Unification.GlobalMarkov
