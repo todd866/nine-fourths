@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: an eleven-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon. That balance is not yet derived, and the assumptions of the final theorems have not yet been shown to hold together in a model</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> On the main branch of the companion repository: the clock statements, the fold statement, the logic, the nine-fourths count without a mesh, the merging record, the condensation point, the alignment law, the prime duality, the relativity statements, the heat law, and everything in the Navier–Stokes appendix. Passed the full build and axiom audit on their own branches and being merged: the derivation of quantum heat from the oscillator model, the finite-cut record, and the horizon statements including the balance theorem. The unification appendix marks each of its steps separately and says what is still assumed. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the statements about the horizon as a record that is full and merges nothing (step 10 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -1997,18 +1997,17 @@ at each collapse, which is
 at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">w=9/4</annotation></semantics></math>.
 No density matrix or quantum entropy enters this argument.
-<strong>[Proved, in review]</strong> The standard quantum statement
-follows as a case. The entropy a dephasing produces is at most the
-information of its label; over any stretch of a history, the heat
-exported plus
+<strong>[Proved, merged]</strong> The standard quantum statement follows
+as a case. The entropy a dephasing produces is at most the information
+of its label; over any stretch of a history, the heat exported plus
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
 times the record’s own entropy gain is at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
 times the entropy produced; and once the record is full,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>Q</mi><mo>≥</mo><mi>T</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\delta Q\ge T\,dS</annotation></semantics></math>.
-<strong>[Proved, in review]</strong> The record is not an extra
-assumption. A registration is written by a cut with finite memory, and
-for every such cut the heat exported over a stretch is at least
+<strong>[Proved, merged]</strong> The record is not an extra assumption.
+A registration is written by a cut with finite memory, and for every
+such cut the heat exported over a stretch is at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
 times the information its observations add beyond what its memory
 already holds, less
@@ -2018,7 +2017,7 @@ for a memory of
 states. Successive labels may be correlated with the record;
 independence is the special case in which the bound is largest. A cut
 whose observations keep adding information pays without bound.
-<strong>[Proved, in review]</strong> For the
+<strong>[Proved, merged]</strong> For the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>×</mo><mi>n</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">n\times n\times n</annotation></semantics></math>
 whole, a record that registers the whole’s own terms has one cell for
 each term. For the cheapest whole that is
@@ -2036,10 +2035,10 @@ A record of only the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>2</mn></msup><annotation encoding="application/x-tex">n^{2}</annotation></semantics></math>
 outputs is not a record of the whole: it puts into one cell triples that
 the whole registers in different terms, and its forced heat is higher.
-<strong>[Proved, in review]</strong> What is assumed: each step of the
-cut is a physical process obeying the second law; the whole is the
-cheapest one (the premise that the universe pays for no clock); and a
-physical registration records the whole’s terms and not only the output.
+<strong>[Proved, merged]</strong> What is assumed: each step of the cut
+is a physical process obeying the second law; the whole is the cheapest
+one (the premise that the universe pays for no clock); and a physical
+registration records the whole’s terms and not only the output.
 <strong>[Assumed]</strong> Not shown: the quantum form of the bound for
 a record of fixed capacity whose labels are correlated with it, without
 a correction term for that correlation. <strong>[Open]</strong></p></li>
@@ -2078,11 +2077,11 @@ density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
 per unit area, and it changes by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
-times the change in area. <strong>[Proved, in review]</strong> Assumed
-in defining them: the energy flux across the patch is the heat its
-clocks export for their lost registrations, which implies that the flux
-is not negative; and the cross-section holds registrars at a fixed
-density. <strong>[Assumed]</strong></p></li>
+times the change in area. <strong>[Proved, merged]</strong> Assumed in
+defining them: the energy flux across the patch is the heat its clocks
+export for their lost registrations, which implies that the flux is not
+negative; and the cross-section holds registrars at a fixed density.
+<strong>[Assumed]</strong></p></li>
 <li><p><strong>Einstein’s equation is the balance of the two
 counts.</strong> Over a connected region, with conservation of energy:
 the registrations lost with crossing matter equal the registrars gained
@@ -2091,7 +2090,7 @@ only if Einstein’s equation with a cosmological constant holds, with
 Newton’s constant
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mi>ℏ</mi><mi>σ</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(4\hbar\sigma\ln 2)</annotation></semantics></math>.
 The balance is exactly the component of Einstein’s equation along null
-directions. <strong>[Proved, in review]</strong> The balance does not
+directions. <strong>[Proved, merged]</strong> The balance does not
 follow from the matter side: the same matter count is compatible with a
 doubled curvature, for which the balance fails. It is a conservation law
 for registrations across a horizon, and it is the one remaining physical
@@ -2099,8 +2098,8 @@ input on the gravitational side. <strong>[Assumed]</strong> The density
 must be real-valued: for whole clocks at fixed spacing the balance can
 hold in every null direction only where the area does not change. Where
 the area shrinks, the geometry count falls and the matter count cannot,
-so the balance as stated fails there. <strong>[Proved, in
-review]</strong></p></li>
+so the balance as stated fails there. <strong>[Proved,
+merged]</strong></p></li>
 <li><p><strong>The balance as a property of one record.</strong> Treat
 the patch as a record in the sense of step 5: the outside’s record of
 what has crossed, with a capacity of one bit for each registrar of the
@@ -2811,6 +2810,34 @@ Integer crossings with fixed bits cannot satisfy the area law on the
 null cone unless the area change vanishes. On a lattice cut the lost
 bits are independent of depth. With a density of lost bits per area,
 Jacobson’s relation follows.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.CutRecord</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.CutRegistrar.heat_ge_sub_capacity</code>,
+<code>Unification.RegistrationCore.productReadout_not_wholeRecord</code>,
+<code>Unification.RegistrationCore.rankRecord_heat_ge</code></td>
+<td style="text-align: left;">For a finite cut with memory
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>,
+heat is at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the conditional information of its observations less
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">|</mo><mi>M</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\ln|M|</annotation></semantics></math>,
+for arbitrary correlation. The product readout is not a record of the
+whole. A record of a whole with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R(n)</annotation></semantics></math>
+terms pays at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msup><mi>n</mi><mn>3</mn></msup><mi>/</mi><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln(n^3/R(n))</annotation></semantics></math>
+per collapse.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.Balance</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.balance_iff_einstein</code>,
+<code>Unification.RegistrationCore.HorizonPencil.balance_not_from_matter</code></td>
+<td style="text-align: left;">Under the named flux and density
+hypotheses, the matter and geometry counts balance on every null
+generator at every point exactly when Einstein’s equation with a
+cosmological constant holds. The balance does not follow from the
+matter-side hypotheses.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
