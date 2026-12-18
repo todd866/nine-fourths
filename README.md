@@ -96,6 +96,13 @@ What is not here: no proof of the Riemann hypothesis, and no formalised statemen
 
 ## For readers of the BioSystems paper
 
+**Working revision** · [Pulses of dimensional expansion and collapse, R1 draft](https://todd866.github.io/nine-fourths/papers/pulse-r1/)
+A readable web build of the revision in progress. Its main text argues that a turbulent flow calculates by
+quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
+connect the argument to Navier–Stokes blow-up, the prime clocks and thermodynamics. The premises are in
+[docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
+[docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
+
 **After submission** · [What can we recover from a 3D fluid record?](docs/RESOLVED_SIDE.md)
 The K41 cutoff and the matrix rank theorem give logarithmic side exponent one
 when linear maps may mix Fourier modes. The guide compares a single-mode
