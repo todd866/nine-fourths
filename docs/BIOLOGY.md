@@ -373,13 +373,26 @@ quadratic form at `u x e_k`, summed over `k`, is exactly the quadratic form of
 vanish, and for a positive semidefinite matrix a vanishing quadratic form means a
 vanishing image. Linearity in the second factor finishes it.
 
-That gives Klein's kernel hypothesis on *product* vectors. What it does not yet
-give is the hypothesis for an arbitrary vector in `ker(rho_A x rho_B)`, which needs
-that kernel to be spanned by such products -- true, and visible in the Kronecker
-eigenbasis, but not proved here. Nor is the second ingredient: the Kronecker
-logarithm identity on the support, where `log(a b) = log a + log b` fails at a zero
-eigenvalue and the discrepancy has to be shown to sit where the joint state has no
-weight. Both are named so neither is mistaken for done.
+That gives Klein's kernel hypothesis on *product* vectors, and
+[KroneckerKernel](../lean/mathlib/Unification/Quantum/KroneckerKernel.lean) removes
+the restriction: `mulVec_eq_zero_of_kroneckerMarginals` says that if
+`(rho_A x rho_B) w = 0` then `rho w = 0` for *any* `w`. The step is the spanning
+argument. The Kronecker product of the two eigenvector unitaries diagonalises
+`rho_A x rho_B` with eigenvalues `a_j b_k` -- `kronecker_mulVec_prod` gives the
+factorwise action on a product vector, and the eigenvector columns are products --
+so expanding `w` in that basis, a coefficient can be nonzero only where
+`a_j b_k = 0`, and there one factor's eigenvector is killed by its own marginal,
+which is exactly where `MarginalSupport` applies.
+
+So Klein's hypothesis for `D(rho_AB || rho_A x rho_B)` is now available with no
+faithfulness assumption at all. One ingredient remains: the Kronecker logarithm
+identity *on the support*. `matrixLog_kronecker` needs positive definiteness
+because `log(a b) = log a + log b` fails at a zero eigenvalue -- with Mathlib's
+`log 0 = 0`, the two sides differ exactly on pairs where `a_j = 0` or `b_k = 0`.
+What has to be shown is that the joint state has no weight on those pairs, which is
+the same support fact in a diagonal-matrix-element form rather than a kernel form.
+Until that is done, `vonNeumann_add_sub_eq_relEnt_kronecker` still carries its
+faithful-marginals hypothesis and step 5 for a coarse cut is not proved.
 
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a
