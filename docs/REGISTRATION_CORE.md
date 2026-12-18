@@ -38,6 +38,7 @@ A history is parametrised by a preordered set `P`. The parameter is a label: eve
 | Thermal clock | `thermalCount`, `thermal_shares`: two thermal clocks share a clock at ratio `τ₁/τ₂` | Proved |
 | Static gravity | `RegistrationClock.placeCount`, `places_share`, `static_places_share`: one count per place; any two places share a clock at the ratio of redshifted temperatures; at Tolman–Ehrenfest equilibrium all places agree tick for tick | Proved |
 | Cuts of one whole | `cutCount`, `cutCount_unending`, `cuts_no_shared_clock`, `cuts_no_global_clock` (`RegistrationCoreCuts`): each finite cut of a reversible whole keeps its own count of merged bits; a merging cut and a reversible cut share no clock; no count is shared by every cut | Proved |
+| Change without time | `change_without_time`: a reversible whole with no fixed state changes at every step while every reversible cut keeps the count zero. `tick_iff_collapse`: the count advances exactly when the update merges distinct memory states | Proved |
 | Registered clock | `workCount`, `ownTimeCount`, `work_le_rate_ownTime` (from `Metatime`) | Proved |
 
 ## Still to refit

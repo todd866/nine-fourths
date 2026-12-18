@@ -4,6 +4,7 @@ Read this before working on physics in this repository. These are the programme'
 
 ## Premises
 
+0. **Change is upstream of time.** A reversible system has change but no time. Measurement is dimensional collapse: degrees of freedom that were distinct are identified, irreversibly. Time is the count of those collapses. So change comes first, measurement second, time third; nothing needs time in order to change.
 1. **Reality is unclocked.** There is no global time. Time emerges from registration (measurement). Clock rates depend on mass and energy. Time does not stop even at a horizon.
 2. **"High-dimensional" means degrees of freedom.** It never means extra spatial directions.
 3. **Spacetime is downstream.** Three-dimensional space and clocked time are the shadow of a higher-dimensional whole.
@@ -37,6 +38,8 @@ A language model arrives with the textbook picture as its default and falls back
 | Near a singularity, compute harder with the same classical model. | Past the hand-over a classical model cannot calculate what happens next: the information is processed reversibly. | State where the classical model's validity ends before using it. |
 | Randomness is noise occurring in time. | What injects new information is upstream of time. Causation is not a temporal relation. | Do not order causes by a clock. |
 | A horizon or a divergence is where time stops. | Time does not stop. Clock rates vary with mass and energy. | Say which clock, and what it registers. |
+| Change needs time: a state changes over time, so time comes first. | Change is upstream of time. A reversible system changes without any time passing; time is the count of collapses (`change_without_time`, `tick_iff_collapse`). | Never say a reversible system "evolves in time". A parameter along its history is a label, not a time. Time appears only where something is measured. |
+| Measurement reads off a value that was already there in a low-dimensional state. | Measurement is dimensional collapse: it identifies degrees of freedom that were distinct. | Model a measurement as a non-injective update, not as a read-out. |
 | "Registered time" is one clock, so at a blowup it either stops or diverges. | Every system keeps its own count. At a blowup the outside count stops and the inside count runs on. | Say whose count. Use `RegistrationCore.TickCount`; do not define a new notion of time in a module. |
 | There are two clocks: the system's and the observer's. | There are as many clocks as registering systems. "Two" is what comparing one pair looks like. No clock is shared by all (`no_global_clock`). | Never write "the two clocks" as the ontology. State results for a family of counts; give the pair as a case. |
 | Lead with the objection a mathematician would raise. | Reason from the physics first. | Test an objection physically before raising it. Label a referee's objection as a referee's. |
