@@ -4,11 +4,37 @@
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue)](lean/mathlib/lean-toolchain)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-This library proves, in Lean 4, one seven-part theorem, [`Unification.Spine.emergent_spacetime`](lean/mathlib/Unification/Spine.lean): given its explicit stated premises (`SpinePremises`), a high-dimensional reversible whole leaving a finite low-dimensional record admits no global clock, yet yields closed-loop invariants, local cut clocks and compressing codes, erasure-priced records and quantum measurement, causal order, three space dimensions, the field equation of gravity, matched observational bounds, and per-pulse laws.
+**How can a population of oscillators produce a single event that a cell could remember?** Nine fourths studies how a system with many degrees of freedom can leave a small, durable record. The Lean proofs track what that record preserves, what it hides, and when reusing memory costs heat.
 
 This repository holds the machine-checked Lean 4 mathematics behind *Pulses of dimensional expansion and collapse: intelligence, time and the record of a high-dimensional universe* (Ian Todd, submitted to *BioSystems*, 5 December 2026). Readers coming from the paper can jump to [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper); the [manuscript can be read on a phone](https://claude.ai/artifact/Ar3sLAKhKja8cesnB5obju), figures included.
 
-Change one assumption about how physics is written down: start from **a high-dimensional reversible whole that leaves a low-dimensional record**. Nothing is assumed about a universal clock, three-dimensional space, or an arrow of time up front. Yet once a finite physical memory must keep fresh records of a much larger whole, a large, coherent body of machine-checked physics follows — covering local clocks, the heat cost of erasure, quantum measurement, three spatial dimensions, gravity, turbulence, and biochemical turnover laws. Every step is checked in Lean 4 from explicit stated premises.
+[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Verification instructions](#check-it-yourself)
+
+## Where Nine fourths fits
+
+**[Deep Thought](https://github.com/todd866/deep-thought) → Nine fourths → [42](https://github.com/todd866/42)**
+
+- **Upstream, Deep Thought** asks how much the underlying mathematical structure can change while each observer sees the same thing.
+- **Here, Nine fourths** asks when those hidden differences affect a physical interaction, what a finite system can remember, and what it costs to reuse that memory.
+- **Downstream, 42** asks what people can infer from partial records when reasoning about cooperation, ethics, law and politics.
+
+This is a reading order. [42 also imports Nine fourths as a Lean dependency](#downstream-42).
+
+## How a shared event becomes a clock
+
+These results came after submission. They illustrate the paper's central question with a model that can be checked by hand.
+
+**One event can require the whole population.** Picture four oscillators as four arrows of length one. Add the arrows, square the length of the sum and divide by four. Four aligned arrows score 4. Any three score at most 9/4, even in perfect alignment. Set the threshold at 3 and every oscillator must participate for the event to register. Some imperfect alignments still qualify, so the event leaves the exact phases unresolved.
+
+For $N$ inputs the exact range of thresholds that accepts full alignment and rejects every smaller group is $(N-1)^2/N < \theta \le N$. The denominator stays fixed when an input goes silent. The 9/4 in this example comes from counting arrows and has no bearing on the matrix multiplication exponent. See [`order_registration_iff`](lean/mathlib/Unification/SharedEvent.lean).
+
+**A shared event can occur without a shared period.** Take two oscillators with angular frequencies $\log 2$ and $\log 3$, starting in phase. At half a beat they cancel. At a full beat they align again, even though they never both return to their starting phases at the same positive time. [`shared_event`](lean/mathlib/Unification/SharedEvent.lean) proves this for any two distinct primes and any threshold $1/2 < \theta < 2$. For two inputs the score is $\|z+w\|^2/2$: a lone input scores 1/2, the cancelled pair 0 and the aligned pair 2.
+
+**Two clocks can then be compared by counting.** In a separate model, count each system's events between consecutive shared events, including the closing event. If one counts six and the other counts two, the ratio is three. Stretching the gaps between step labels leaves that ratio unchanged. [`relative_rate`](lean/mathlib/Unification/EventCount.lean) proves this for an ordered orbit. It assumes an order of steps and leaves open how a physical system establishes that order.
+
+**Research update · proof pending public release.** For two distinct bounded integer combinations of log-prime frequencies starting in phase, we obtained a finite deadline for reaching a relative phase of 120°. At that instant the cubes of their unit phase vectors coincide, so the cubic term in a shared readout $Az+Bz^3$ drops out of the difference. The remaining separation is $\sqrt{3}|A|$ before thermal effects. In the normalized two-sector model the error is at most four times the excitation probability. The bound guarantees distinguishability only when the separation exceeds that error. The public verification below covers only the results already in this repository.
+
+The biological question is whether a cell can retain and reuse such a collective event. The threshold model specifies a detector. It leaves the origin of that detector and the mechanism of durable memory open.
 
 ## Read this first
 
@@ -120,7 +146,7 @@ biological question.
 | Prediction and observability of the pulse's records, in the low-dimensional corner (added after submission) | `PulseDynamics` (a collapsed record has its own update exactly when its collision classes are preserved by the dynamics; otherwise grouping states by their full future history is the coarsest repair), `PathProductGeometry` (actual path products have rank-one slices; their records are exactly the matrices of rank at most the inner width, so once the hidden width reaches the record width every matrix is reachable), `PathProductDynamics` (two exact records fix every hidden slice only when the hidden width is at most the record width and the rates are known and distinct); notes in [`writeups/pulse-dynamics-geometry`](writeups/pulse-dynamics-geometry/README.md) |
 
 ```sh
-cd lean/pulse && ./verify.sh   # builds, scans for sorry/axioms, audits every cited declaration
+(cd lean/pulse && ./verify.sh) # builds, scans for sorry/axioms, audits every cited declaration
 python3 checks/verify_weil_control.py   # interval Weil forms for the 27-state control (needs mpmath)
 ```
 
@@ -130,17 +156,21 @@ grain, the collapse of a pulse. Continuous integration builds and audits `lean/p
 
 ## Formal companion to 'Bit from It'
 
-The modules under [`lean/mathlib/Unification/BitFromIt/`](lean/mathlib/Unification/BitFromIt.lean) form the machine-checked Lean 4.36.0 / Mathlib v4.36.0 companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*. Every claim of the paper is mapped in order to a compiled Lean declaration — classified as **PROVED**, **PROVED-WEAKER**, **CONDITIONAL**, **DEFINITION**, **ILLUSTRATION**, **NAMED PREMISE** (explicit `structure`/`Prop` parameter, never a global `axiom`), or **THESIS** (philosophical/empirical claim not formalisable in type theory) — alongside a full `#print axioms` and premise residue audit in [docs/BIT_FROM_IT.md](docs/BIT_FROM_IT.md).
+The [Lean companion](lean/mathlib/Unification/BitFromIt.lean) imports twelve modules. The table summarises the seven targets of `bit_from_it_core_bundle` and related results. [The claim guide](docs/BIT_FROM_IT.md) maps selected claims to declarations, distinguishes interpretive theses with no corresponding declaration, and lists axiom dependencies for a subset of the companion.
 
 | Target | Lean module | Main results |
 | --- | --- | --- |
-| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | Finite traces & decidable checks, `distinct_wholes_same_cuts` (`Whole.cuts_do_not_fix_whole`), matched parity readout vs. proper subsets, factored product `∏ (1 + xᵢ)` with exact `2n - 1` binary op count (`factored_product_expansion_and_ops`), existence without fixing realisation |
-| Proof irrelevance (gear train) | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof-irrelevance illustrations (`rfl`), trace-anchored certificate irrelevance, classical case-split and vacuous-layer illustrations, idle-gear padding/stripping invariance on `GearTrain` |
-| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | Trace-only checking vs. `DigestionModel` (`IsEmpty Reader` illustration), non-determination of digestion/understanding by trace, `EpistemicStage` / Table 1 `QuadrantCase` definitions and illustrations, cues/basins and non-trivial silence-cue witness, `Prover` vs. `PedagogicalEngine` interfaces |
-| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | Relative volume `εᵈ → 0`, exact `(1 / ε)ᵈ` covering lower bounds on `[0, 1]ᵈ` and the unit `L^∞`-ball `[-1, 1]ᵈ`, `d ≤ log N / log (1 / ε)`, named `LloydResourceBound` keeping Lloyd (2002) `ops ≤ 10¹²⁰` (`d ≤ 120`, `d ≤ 398`, Eckmann–Ruelle slope `≤ 240`) and `bits ≤ 10⁹⁰` (`d ≤ 90`, `d ≤ 298`, slope `≤ 180`) separate, plus affine log-scaling shift surjectivity |
-| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | Faithful representation of modular addition on `ZMod n` by unit-circle phase characters (`phaseChar_add`), trigonometric circuit (Nanda et al. 2023), character orthogonality, unique resonance maximum at `c = a + b` |
-| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict extension chains, non-membership of strict upper bounds, named `GodelIncompletenessHypothesis` (see `FormalizedFormalLogic/Foundation` and `hmonroe/lean4-logic2` for independent external formalisations), proved record-unpredictability (`RecordUnpredictability`, linked to `Unification.Premises.FW`), and placeholder lift-trichotomy named premise (`FreeWillNotBindingPremise`) |
-| The root is time | `Unification.BitFromIt.TimeRoot` | Direct links to `Simultaneity`, `Clocks`, `QuantumClassical`, and `Metatime`, infinite-dimensionality of continuous delay-history space `C([-τ, 0], ℝ)` (Izhikevich 2006), `ClockedSystem` vs. named `UnclockedMindPremise` and `TransformerClockedPremise` |
+| Information vs. idea | `Unification.BitFromIt.InformationVsIdea` | For `n ≥ 2`, the bundle excludes real matrix multiplication via two linear encoders, pointwise multiplication on `n²` channels and a linear decoder. `InformationVsIdea.distinct_wholes_same_cuts` also proves equal flattening ranks. For `n ≥ 1`, the factored expression for `∏ (1 + xᵢ)` uses `2n - 1` binary operations. |
+| Proof irrelevance | `Unification.BitFromIt.ProofIrrelevance` | Definitional proof irrelevance and invariance of gear-train certification under padding or stripping idle gears. |
+| Certification vs. digestion | `Unification.BitFromIt.CertificationVsDigestion` | When two readers differ in grade or understanding on the same trace, the trace alone cannot determine that outcome. A two-reader example exhibits both differences. |
+| Measurability horizon | `Unification.BitFromIt.MeasurabilityHorizon` | `εᵈ → 0` for `0 ≤ ε < 1`. For `ε > 0`, finite covers of `[0, 1]ᵈ` or `[-1, 1]ᵈ` with sup-metric diameters at most `ε` or `2ε`, respectively, require at least `(1 / ε)ᵈ` cells. If `0 < ε < 1` and `N ≥ (1 / ε)ᵈ`, then `d ≤ log N / log (1 / ε)`. |
+| Grokking as resonance | `Unification.BitFromIt.GrokkingResonance` | For `n ≠ 0`, `phaseChar_add` sends addition on `ZMod n` to multiplication. The fundamental character `phaseChar n 1` differs from `1` at every `x ≠ 0` (`phaseChar_one_ne_one_of_ne_zero`), and `phaseChar n k 0 = 1` (`phaseChar_zero`). The resonance score peaks uniquely at `c = a + b`. |
+| Incompleteness & extender | `Unification.BitFromIt.IncompletenessExtender` | Strict upper bounds lie outside the chain. In the uniform-history thermal model with `1 < card B < (card K)^T`, `thermal_overflow_record_unpredictable` exhibits an instance of `RecordUnpredictability`. Incompleteness and the lift restriction are named premises. |
+| The root is time | `Unification.BitFromIt.TimeRoot` | Continuous delay histories `C([-τ, 0], ℝ)` form an infinite-dimensional space for `τ > 0`. Timing sensitivity and synchronous updates enter as named premises. |
+
+The resource corollaries require the cover-cell or sample count to fit the corresponding `LloydResourceBound` budget. For unit-cube covers at diameters `1/10` and `1/2`, the dimension bounds are `120` and `398` under the `10¹²⁰` operations cap, or `90` and `298` under the `10⁹⁰` bits cap. The respective slope bounds of `240` and `180` require at least two samples, a positive correlation sum at `r₁ > 0` and `r₂ ≥ 10 r₁`.
+
+In `FiniteLifts`, finite stages in `ℓ²` approximate the values of any finite family of continuous linear readouts at any target to any positive tolerance. The absence of a countable algebraic basis applies to infinite-dimensional real Banach spaces, using completeness.
 
 ```sh
 cd lean/mathlib && lake build Unification.BitFromIt && ./verify.sh
@@ -180,7 +210,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,360 Lean files, 38,652 theorems and lemmas, 812,749 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,121 files / 34,132; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
+1,385 Lean files, 38,996 theorems and lemmas, 817,396 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,146 files / 34,476; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 78 files / 784).
 <!-- /stats -->
 
 ```sh

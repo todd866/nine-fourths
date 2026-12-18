@@ -35,12 +35,16 @@ Let $m(N)$ be the largest such $m$. What is $m(N)$?
 
 **Proved.** The two are consistent: exact evaluation in $O(N^2)$ for all $W$ would force $\omega=2$ (note, Remark "Low-rank approximations").
 
-**Not done.** Her paper was read as an abstract only. Three things must be read in it: on which $W$ her field agrees with $Q_N$; the error as a function of rank; how she states the relation to the open problem of Cifani, Viviani and Modin.
+**Read** (v3, 22 August 2025; [reading note](PAGLIANTINI.md)). The three questions have these answers, all from the paper and none proved in Lean:
+- *Where her field agrees with $Q_N$.* The unbanded fixed-spectrum flow (4.1)–(4.2) solves the exact Zeitlin equation for the truncated start $Y_0=\Pi_rW_0$, so it equals the full flow exactly when $\operatorname{rank}W_0\le r$ and not otherwise. Banding the stream ($\widehat P=PT_b$) changes the vector field: at a state $Z$ it agrees with the exact field exactly when $[P((I-T_b)Z),Z]=0$.
+- *The error as a function of rank.* With $\epsilon_r$ the spectral tail of $W_0$, Proposition 3.1 with optimality and the triangle inequality puts the full error between $\epsilon_r$ and $\tfrac12(1+e^{Kt})\epsilon_r$; it is never below $\epsilon_r$ and is not uniform in $N$. The coefficient of the banded-stream bound (5.4) fails a small-time check at $N=3$; the note gives the counterexample and a conservative replacement.
+- *The relation to Cifani, Viviani and Modin.* She cites their question for the quadratic stream solve and does not claim to settle it. Her quadratic and linear per-step counts hold for fixed rank, bandwidth and solver counts, and return to cubic at $r=N$.
+
+**Not proved.** Nothing here changes Theorem A: a step on supplied low-rank factors, or with a modified stream, is not an exact evaluation on all inputs.
 
 ## Order of work
 
-1. Read the Pagliantini paper in full (about an hour of reading).
-2. Run the finite computation for $m(N)$, $N\le8$.
-3. The Jacobian-rank computation for the inverse problem, by the same computation.
+1. Run the finite computation for $m(N)$, $N\le8$.
+2. The Jacobian-rank computation for the inverse problem, by the same computation.
 
 The fourth build on the list, the Strassen step from circuits to products of linear forms in Lean, is unchanged: `Whole/BoolGates.lean` has the gate lemma only.
