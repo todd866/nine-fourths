@@ -1,6 +1,52 @@
 import Unification.Geometry.FrameRegion
 import Unification.Geometry.ConformallyFlat
 
+/-!
+# An orthonormal frame field from the metric: smooth Gram–Schmidt
+
+`Geometry/FrameRegion.lean` takes an orthonormal frame field `E` (`Eᵀ g E = η` on all of `ℝᵈ`) as
+data. Here it is built from the metric's components, for every metric in an open class stated as
+inequalities on the components, by Gram–Schmidt on the coordinate basis `∂₀, ∂₁, …` in that order.
+
+**The class** (`TimeSplit`, on `ℝ^{n+1}`): at every point `g₀₀ < 0`, and the Schur complement
+`S_{kl} = g_{kl} − g_{k0} g_{0l} / g₀₀` (`k, l ≥ 1`) is positive definite:
+`∑_{k,l} v_k S_{kl} v_l > 0` for every nonzero `v ∈ ℝⁿ`. It contains every metric with `g₀₀ < 0`
+and positive definite spatial block `g_{kl}` (`TimeSplit.of_spatial`, since `S = g_{kl} + b bᵀ/|g₀₀|`
+there), and every diagonal metric `diag(−e^{2f₀}, e^{2f₁}, …)` (`diag_timeSplit`).
+
+**The construction.** One step (`stepMat`): the first column is `e₀/√|h₀₀|`; column `j + 1` is the
+`j`-th column of a frame of `S`, shifted to indices `≥ 1`, minus its `h`-projection on `e₀`. Then
+`Lᵀ h L` is `diag(sign h₀₀, L'ᵀ S L')` (`step_apply`, pure algebra). Smoothness is proved from the
+smoothness of the components: division by the nowhere-zero `h₀₀` and `1/√` of a positive smooth
+function. Induction on the size gives a smooth Cholesky frame for every smooth positive definite
+family (`cholesky`); one Lorentzian step on top gives `Lᵀ g L = η` (`lorentz`).
+
+**THEOREMS.**
+* `step_apply`, `qf_schur`, `qf_cons`, `schur_pos_of_pos`, `schur_pos_of_neg`: the Gram–Schmidt
+  step and the positivity of the Schur complement.
+* `cholesky`: every smooth family of symmetric positive definite matrices on a normed space has a
+  smooth `L` with `Lᵀ h L = 1`.
+* `lorentz`: every smooth symmetric family with `h₀₀ < 0` and positive definite Schur complement
+  has a smooth `L` with `Lᵀ h L = η`.
+* `frameField`: a `FrameRegion.FrameField` for every metric in `TimeSplit` (a construction; no
+  hypothesis beyond the class).
+* `coord_clausius_iff_einstein`: for any metric with a frame field and any smooth symmetric
+  coordinate tensor `T` with `∇^a T_{ab} = 0`, Clausius with `δA` along the first-order equilibrium
+  congruences `jetCongruence` of every nonzero `g`-null vector at every point ⇔
+  `Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`. Every object in the statement is a coordinate
+  object; the frame enters only the proof (`einstein_frame_iff`).
+* `split_clausius_iff_einstein`: the same for every metric in `TimeSplit`, with no frame anywhere.
+* `diagMetric`, `diagMetric_const`, `diag_not_conformal`, `diag_timeSplit`: diagonal metrics; with
+  equal exponents they are `e^{2φ} η`; with `f₀ ≠ f_i` at one point they are not of the form
+  `e^{2φ} η` in the chart; all are in `TimeSplit`.
+* `staticMetric`, `static_timeSplit`, `static_not_conformal`: `g = −e^{|x|²} (dx⁰)² + ∑ (dx^i)²`
+  (`|x|²` the spatial coordinate radius squared) is in `TimeSplit` and, for `n ≥ 1`, not of the form
+  `e^{2φ} η` in the chart.
+
+**NOT SHOWN.** A frame field for a metric outside `TimeSplit` (for example a Lorentzian metric
+with `g₀₀ ≥ 0` somewhere, where `∂₀` is not timelike). A frame field on an open `U ⊊ ℝᵈ`.
+-/
+
 namespace Unification.Geometry.FrameGramSchmidt
 
 open Matrix
@@ -505,7 +551,7 @@ theorem diag_timeSplit (f : Fin (n + 1) → Scalar (n + 1)) : TimeSplit (diagMet
     exact Finset.sum_pos' (fun j _ => mul_nonneg (Real.exp_pos _).le (mul_self_nonneg _))
       ⟨k, Finset.mem_univ _, mul_pos (Real.exp_pos _) (mul_self_pos.mpr hk)⟩
 
-/-- **THEOREM** (frame field from the metric, for every diagonal metric). -/
+/-- **CONSTRUCTION** (the frame field from the metric, for every diagonal metric). -/
 def diagFrame (f : Fin (n + 1) → Scalar (n + 1)) : FrameRegion.FrameField (diagMetric f) :=
   frameField (diag_timeSplit f)
 
@@ -544,3 +590,52 @@ end DiagonalSplit
 end
 
 end Unification.Geometry.FrameGramSchmidt
+
+#print axioms Unification.Geometry.FrameGramSchmidt.schur
+#print axioms Unification.Geometry.FrameGramSchmidt.stepMat
+#print axioms Unification.Geometry.FrameGramSchmidt.stepMat_zero_zero
+#print axioms Unification.Geometry.FrameGramSchmidt.stepMat_succ_zero
+#print axioms Unification.Geometry.FrameGramSchmidt.stepMat_zero_succ
+#print axioms Unification.Geometry.FrameGramSchmidt.stepMat_succ_succ
+#print axioms Unification.Geometry.FrameGramSchmidt.step_apply
+#print axioms Unification.Geometry.FrameGramSchmidt.qf
+#print axioms Unification.Geometry.FrameGramSchmidt.PosForm
+#print axioms Unification.Geometry.FrameGramSchmidt.qf_schur
+#print axioms Unification.Geometry.FrameGramSchmidt.qf_cons
+#print axioms Unification.Geometry.FrameGramSchmidt.schur_pos_of_pos
+#print axioms Unification.Geometry.FrameGramSchmidt.schur_pos_of_neg
+#print axioms Unification.Geometry.FrameGramSchmidt.SmoothEntries
+#print axioms Unification.Geometry.FrameGramSchmidt.smooth_schur
+#print axioms Unification.Geometry.FrameGramSchmidt.smooth_stepMat
+#print axioms Unification.Geometry.FrameGramSchmidt.symm_schur
+#print axioms Unification.Geometry.FrameGramSchmidt.cholesky
+#print axioms Unification.Geometry.FrameGramSchmidt.lorentz
+#print axioms Unification.Geometry.FrameGramSchmidt.TimeSplit
+#print axioms Unification.Geometry.FrameGramSchmidt.TimeSplit.posForm
+#print axioms Unification.Geometry.FrameGramSchmidt.smooth_g
+#print axioms Unification.Geometry.FrameGramSchmidt.symm_g
+#print axioms Unification.Geometry.FrameGramSchmidt.TimeSplit.of_spatial
+#print axioms Unification.Geometry.FrameGramSchmidt.exists_frame
+#print axioms Unification.Geometry.FrameGramSchmidt.frameField
+#print axioms Unification.Geometry.FrameGramSchmidt.at_co_E
+#print axioms Unification.Geometry.FrameGramSchmidt.at_E_co
+#print axioms Unification.Geometry.FrameGramSchmidt.conj_inj
+#print axioms Unification.Geometry.FrameGramSchmidt.frameT
+#print axioms Unification.Geometry.FrameGramSchmidt.frameT_mem
+#print axioms Unification.Geometry.FrameGramSchmidt.frameT_div
+#print axioms Unification.Geometry.FrameGramSchmidt.frameT_symm
+#print axioms Unification.Geometry.FrameGramSchmidt.einstein_frame_iff
+#print axioms Unification.Geometry.FrameGramSchmidt.coord_clausius_iff_einstein
+#print axioms Unification.Geometry.FrameGramSchmidt.split_clausius_iff_einstein
+#print axioms Unification.Geometry.FrameGramSchmidt.C_zero
+#print axioms Unification.Geometry.FrameGramSchmidt.eta_off
+#print axioms Unification.Geometry.FrameGramSchmidt.diagMetric
+#print axioms Unification.Geometry.FrameGramSchmidt.ev_diag_g
+#print axioms Unification.Geometry.FrameGramSchmidt.diagMetric_const
+#print axioms Unification.Geometry.FrameGramSchmidt.diag_not_conformal
+#print axioms Unification.Geometry.FrameGramSchmidt.diag_timeSplit
+#print axioms Unification.Geometry.FrameGramSchmidt.diagFrame
+#print axioms Unification.Geometry.FrameGramSchmidt.halfRadiusSq
+#print axioms Unification.Geometry.FrameGramSchmidt.staticMetric
+#print axioms Unification.Geometry.FrameGramSchmidt.static_timeSplit
+#print axioms Unification.Geometry.FrameGramSchmidt.static_not_conformal
