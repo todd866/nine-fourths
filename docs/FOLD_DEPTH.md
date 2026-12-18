@@ -337,11 +337,15 @@ fixes the chance an attempt lands inside `δ` and the arriving speed
 `(σ/δ)·(σ/√v)`, the spread enters **squared** (a floppy coordinate merges more
 states *and* attempts more slowly), and -- because a fold's time is the sum of its
 registrations' waits -- that sum lies between the dearest single wait and the step
-count times it. In logs, `log_total_sub_log_max_le_log_card`: **a fold's time is
-its slowest registration's time, give or take `log` of how many there are.**
+count times it. In logs that bracket is `log_total_sub_log_sup_le_log_card`, which
+pins the bound to an attained maximum: **a fold's time is its slowest
+registration's time, give or take `log` of how many there are.** The plain
+`log_total_sub_log_max_le_log_card` takes *any* upper bound, so on its own it says
+nothing about the dearest registration.
 
-With thermal amplitudes and unit masses the per-step log wait is
-`log(compliance) − log δ − log‖g‖`, which is what `rulerank.py` accumulates.
+With thermal amplitudes and unit masses `v = T‖g‖²`, so the per-step log wait is
+`log(compliance) − log δ − ½ log T − log‖g‖`, which is what `rulerank.py`
+accumulates; at the `T = 1` these runs use the `log T` term drops out.
 Four predictions, written before the join (`PREDICTION.txt`, fourth block):
 
 | | prediction | measured (two-state, n=78) | verdict |
@@ -392,9 +396,15 @@ price per registration, 0.512. Adding the waiting time to long-range order gives
 ## Seventh attempt: the alignment law, borrowed from the BioSystems draft
 
 The waiting time above failed because thermal amplitudes gave every chain the
-same attempt frequency. The R1 draft of the BioSystems paper
-([docs/papers](papers/), Appendix C.1) already contains the law that does not,
-and it is proved rather than posited:
+same attempt frequency. The R1 draft of the BioSystems paper (Appendix C.1)
+contains the law that does not. **It is not machine-checked here**: the draft is
+not on this branch -- it lives at `docs/papers/pulse-r1/` on `main`, and an earlier
+version of this page linked a path that does not exist from here -- and no Lean
+module in this repository states the exact fraction `(η/π)^(M−1)`. The nearest,
+`Unification.AlignmentRare.alignment_fraction_exponential`, proves an exponential
+*upper bound* on the upper density of alignment, which is a different statement.
+Treat what follows as borrowed and checked by its own author, not as a theorem of
+this repository:
 
 > Take `M` uncoupled rhythms running at the prime rates `log p`, from any
 > phases. The long-run fraction of the evolution parameter during which every
@@ -404,22 +414,31 @@ and it is proved rather than posited:
 
 That is both of the things that differ between oscillators: how many must agree,
 and -- through `η` -- how hard each one's wave lands on the coordinate in
-question. `Unification.JointPeriod` is the discrete form of the same fact
-(`2^n ≤ jointPeriod n`, proved): adding clocks multiplies the wait rather than
-adding to it, which is the only mechanism on offer with enough range to make ten
-orders of magnitude of folding rate.
+question. `Unification.JointPeriod` is the discrete form of the same fact, but it must be
+quoted with its hypothesis: `jointPeriod n` is the **least common multiple** of
+`1 … n`, not the product of the periods, and `jointPeriod_ge` is
+`7 ≤ n → 2^n ≤ jointPeriod n` (Nair 1982). The bound is **false** below that --
+at `n = 1, 2, 3, 4` and again at `n = 6`, where `lcm(1..6) = 60 < 64 = 2^6` -- so
+five of its first six cases fail. An earlier version of this page, and of
+`rulerank.py`'s comments, asserted `2^n ≤ jointPeriod n` flat and called it "the
+product of their periods"; both were wrong. What survives is the asymptotic
+statement, which is what the argument uses: adding clocks multiplies the wait
+rather than adding to it, and that is the only mechanism on offer with enough
+range to make ten orders of magnitude of folding rate.
 
 Measured along the same walk. At each step, the rhythms that must agree are the
-degrees of freedom still free inside the contact's own support, counted exactly
-by `stiffness · Σ_{j ∈ support} (H⁻¹)_{jj}` -- the trace of the projector onto
-what is still free. The angle is the resolution turned into a phase, `δ/‖g‖`,
+degrees of freedom still free inside the contact's own support, counted by
+`stiffness · Σ_{j ∈ support} (H⁻¹)_{jj}`. That is a *regularised* count, not an
+exact one: with `H = k·I + Σ ggᵀ` a singly-registered unit direction still
+contributes `1/2` rather than `0`, so the trace overstates how much is free, and
+this is the `M` the alignment law is fed. The angle is the resolution turned into a phase, `δ/‖g‖`,
 since `x = g ⬝ θ`. So the per-step wait is `(M − 1) · log(π‖g‖/δ)`, and
 `WaitTime` says the fold's own wait is dominated by the largest term.
 
 | | prediction | measured (two-state, n=78) | verdict |
 |---|---|---|---|
 | A1 | ln kf falls with the clocks to align | −0.477 at the rate-limiting step, −0.676 averaged, −0.331 at the worst step | **held, all four columns** |
-| A2 | slope at least `log 2` = 0.693 per clock, since `2^n` is a *lower* bound | **0.147 ± 0.031** per clock; 0.039 for the worst step; **0.005 ± 0.002** against a predicted 1 for the law's own wait | **failed, by 5× to 200×** |
+| A2 | slope at least `log 2` = 0.693 per clock, since `2^n` is a *lower* bound on the joint period -- which holds only for `n ≥ 7`, so the floor applies only to steps aligning at least seven clocks | **0.147 ± 0.031** per clock; 0.039 for the worst step; **0.005 ± 0.002** against a predicted 1 for the law's own wait | **failed, by 5× to 200×** |
 | A3 | the worst step over-predicts and should do worse than the rate-limiting one | −0.331 against −0.477, and its residual after the rivals is +0.047 against −0.164 | held |
 | A4 | it beats or adds to long-range order, held out | 0.079 alone; long-range order **+** it scores 0.425 against 0.478 for long-range order alone | **failed** |
 

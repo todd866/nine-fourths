@@ -327,14 +327,13 @@ of the latest commit on this branch.
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
 | 7 | The paper's status markings match what the companion contains | **Pending someone else.** PR #312 corrects Appendix D step 5's marking; unmerged, because it is a manuscript under review and the call is the author's |
-| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done for `FoldHeat` and `RegisterCycle`.** Both reads are recorded on #305; `CollapsePrice` and `WaitTime` have not had one |
+| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
 leg -- items 1, 2 and 4 -- which never used a folding rate and is untouched by the
 rate findings. Item 3 is the only open item that is blocked on mathematics rather
-than on a decision, and item 8 names the next piece of work that needs no decision
-from anyone.
+than on a decision; item 7 is the only one waiting on a person.
 
 ## Related work elsewhere
 

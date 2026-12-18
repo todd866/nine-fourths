@@ -260,29 +260,38 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
             total += 0.5 * math.log(compliance / (delta * delta))
             paid += 1
             # What pays for the registration: the waves arriving from the modes
-            # that project onto this coordinate. With thermal amplitudes and
-            # unit masses the arriving speed is `T * ||g||^2`, whatever the
-            # stiffnesses -- `WaitTime.logWait_eq_log_compliance`. So the log of
-            # the waiting time is log(spread^2) - log(delta) - log(||g||).
+            # that project onto this coordinate. Taking the amplitudes to be
+            # thermal, with unit masses, the arriving speed is `T * ||g||^2`,
+            # whatever the stiffnesses. That substitution is an assumption, which
+            # `WaitTime` lists under "Not claimed"; the lemma
+            # `logWait_eq_log_compliance` is only the log identity it is fed into
+            # and says nothing itself about amplitudes, masses or stiffnesses.
+            # Under it the log wait is
+            # log(compliance) - log(delta) - 0.5*log(T*||g||^2).
             speed = float(row @ row) * temperature
             if speed > 0.0:
                 waits.append(math.log(compliance) - math.log(delta)
                              - 0.5 * math.log(speed))
             # How many clocks this registration has to bring into alignment:
             # the free degrees of freedom still left inside its own support.
-            # `stiffness * H⁻¹` is the projector onto what is still free (a
-            # registered direction contributes nothing to it, a free one one),
-            # so its trace over the support counts them. `Unification.JointPeriod`
-            # is why this is the quantity and not a sum: independent clocks
-            # return together only at the product of their periods, so the wait
-            # for a joint alignment is multiplicative in this count, not
-            # additive -- `2 ^ n` is a proved lower bound on the joint period of
-            # the clocks up to `n`.
+            # `stiffness * H⁻¹` is a *regularised* projector onto what is still
+            # free: with H = stiffness*I + sum(g g^T) a singly-registered unit
+            # direction still contributes 1/2 rather than 0, so its trace over
+            # the support overstates how much is free. `Unification.JointPeriod`
+            # is why the wait is multiplicative in this count rather than
+            # additive, with its hypothesis: `jointPeriod n` is the LCM of
+            # 1..n -- not the product of the periods, which it is strictly below
+            # unless they are pairwise coprime -- and `2 ^ n <= jointPeriod n` is
+            # proved only for `n >= 7` (Nair 1982). It is false at n = 1, 2, 3, 4
+            # and again at n = 6, where lcm(1..6) = 60 < 64.
             support = np.flatnonzero(row)
             if support.size:
                 count = float(stiffness * np.diagonal(inverse)[support].sum())
                 clocks.append(count)
-                # The alignment law (BioSystems R1, Appendix C.1, proved): the
+                # The alignment law (BioSystems R1, Appendix C.1; proved there,
+                # not in this repository -- no Lean module here states the exact
+                # fraction, and `AlignmentRare` proves an upper bound on the
+                # density of alignment, which is a different statement): the
                 # long-run fraction of the evolution parameter in which every one
                 # of `M` free rhythms lies within an angle `eta` of a reference
                 # is exactly `(eta/pi)^(M-1)`, so a registration needing that

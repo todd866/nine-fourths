@@ -5,10 +5,13 @@ import Mathlib.Algebra.BigOperators.Fin
 /-!
 # What a collapse costs, and why a count of collapses cannot be a folding time
 
-`RuleRank` counts registrations. Every count it can form turns out to be the
-chain's length: in a generic system each independent rule removes exactly one
-degree of freedom, so "how many registrations to reach this state" is fixed by
-dimension counting and carries no structure. Measured in
+`RuleRank` counts registrations. Every **total** count it can form turns out to be
+the chain's length: in a generic system each independent rule removes exactly one
+degree of freedom, so "how many registrations in all to reach this state" is fixed
+by dimension counting and carries no structure. Not every count it can form is like
+that -- `depth`, the number that must be made *in sequence*, is built from the same
+`cost_insert_of_mem` filter and is the repository's best structural predictor of
+folding rate (`r = -0.72`). What saturates is the total, not the ordering. Measured in
 [FOLD_DEPTH.md](../../../../docs/FOLD_DEPTH.md): a bare backbone of `n` residues
 has exactly `3n - (n - 1)` zero modes.
 
@@ -50,7 +53,15 @@ namespace Unification.CellBio.Folding
 
 open Real
 
-/-- The price of a collapse that merges `n` distinguishable states into one. -/
+/-- The price of a collapse that merges `n` distinguishable states into one.
+
+`price n` is **negative** for `n < 1`, which in `modePrice` is the case `k δ² > T`:
+a mode already held inside the resolution, with nothing left to merge. The word
+"price" is then a misnomer, and so is every "costs" in this file's prose. Two
+consequences worth naming, since neither is proved here: `rulerank.py` charges zero
+in that regime rather than a negative amount, and no lemma here licenses that clamp;
+and in `FoldHeat` the floor `k_B T * modePrice` goes negative there, making it
+weaker than the second law's own `0 ≤ heat`. A negative floor is not a rebate. -/
 def price (n : ℝ) : ℝ := Real.log n
 
 @[simp] theorem price_one : price 1 = 0 := by simp [price]

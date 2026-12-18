@@ -43,13 +43,16 @@ time is the attempts' period over the chance each one lands:
   orders of magnitude cannot come from a sum of comparable terms; it can come
   from one term that varies.
 
-**READING.** This is the sharp prediction of the pair of files, and it is not the
-one the measurements so far have tested. Those took a mean price per
-registration, or a total. If the time is a sum of `exp` of prices then neither is
-right: the mean is pulled by the many cheap local registrations, and what sets
-the rate is the single dearest one on the path -- the registration that waits
-longest for the amplitude to arrive. The mean can only stand in for that when the
-prices are all alike, which is `totalPrice_const` again.
+**READING, and it failed.** The sharp prediction of the pair of files is that the
+rate is set by the single dearest registration on the path, not by the mean or the
+total: if the time is a sum of `exp` of prices then the mean is pulled by the many
+cheap local registrations. That has now been measured on 78 two-state chains and
+**the prediction came out backwards** -- `wait_mean` correlates at 0.714 against
+`wait_max`'s 0.354, and with the wrong sign. See `FOLD_DEPTH.md`, where it is
+recorded as prediction W3, failed, with W4 failing held out as well. Nothing in
+this file is thereby false; what fails is the reading of it as a rate law. The
+`totalPrice_const` escape -- that the mean stands in for the maximum when the
+prices are all alike -- is not what the data shows either.
 
 **Not claimed.** That the amplitudes are thermal. Taking `aᵢ = sqrt (T / kᵢ)`
 makes `v = T * gᵀM⁻¹g`, in which the stiffnesses cancel and the arriving speed
@@ -81,7 +84,8 @@ theorem waitTime_eq (σ δ v : ℝ) : waitTime σ δ v = σ ^ 2 / (δ * Real.sqr
 /-- The two halves of the waiting time, named: the price of the collapse, and
 the log of the rate at which attempts arrive.
 
-`log (σ / δ)` is exactly `CollapsePrice.modePrice` for this coordinate, and
+`log (σ / δ)` is `CollapsePrice.modePrice` for this coordinate when `σ` is that
+mode's thermal amplitude -- the choice this file does not claim -- and
 `log (sqrt v / σ)` is the attempt frequency. The waiting time is the first minus
 the second, which is why the spread appears with weight two and the arriving
 speed with weight one half. -/
@@ -95,8 +99,12 @@ theorem logWait_eq {σ δ v : ℝ} (hσ : 0 < σ) (hδ : 0 < δ) (hv : 0 < v) :
   ring
 
 /-- In full: `log (σ² / (δ sqrt v))`. With thermal amplitudes and unit masses
-this is `log (compliance) - log δ - log ‖g‖`, which is what `rulerank.py`
-accumulates along the fold's path. -/
+`v = T ‖g‖²`, so this reads `log (compliance) - log δ - (1/2) log T - log ‖g‖`,
+which is what `rulerank.py` accumulates along the fold's path; at the `T = 1` the
+measurements use, the `log T` term drops. That substitution is a choice, listed
+under "Not claimed" above, and is not part of this identity: the statement below is
+a log identity in three free reals and knows nothing of amplitudes, masses or
+stiffnesses. -/
 theorem logWait_eq_log_compliance {σ δ v : ℝ} (hσ : 0 < σ) (hδ : 0 < δ)
     (hv : 0 < v) :
     Real.log (waitTime σ δ v)
@@ -118,7 +126,7 @@ theorem waitTime_strictMono_sigma {δ v σ₁ σ₂ : ℝ} (hδ : 0 < δ) (hv : 
 /-- **Faster waves register sooner.** The amplitudes and the frequencies pull
 opposite ways: a mode that is soft delivers a wide excursion slowly, and which
 of the two wins is not settled by either alone. -/
-theorem waitTime_antitone_speed {σ δ v₁ v₂ : ℝ} (hσ : 0 < σ) (hδ : 0 < δ)
+theorem waitTime_antitone_speed {σ δ v₁ v₂ : ℝ} (hδ : 0 < δ)
     (hv : 0 < v₁) (h : v₁ ≤ v₂) : waitTime σ δ v₂ ≤ waitTime σ δ v₁ := by
   rw [waitTime_eq, waitTime_eq]
   gcongr
@@ -141,14 +149,13 @@ theorem total_le_card_nsmul_max {m : ℝ} (hm : ∀ i ∈ s, w i ≤ m) :
     totalWait s w ≤ s.card • m :=
   (Finset.sum_le_card_nsmul s w m hm)
 
-/-- **A fold's time is its dearest registration's time, give or take `log card`.**
-
-This is the shape of the claim, and it is what makes a rate possible at all: a
-sum of comparable terms varies as weakly as its number, which is the chain's
-length, but a sum dominated by one term varies as that term does. So the
-quantity to measure along a fold's path is not the mean price and not the total:
-it is the largest single waiting time, and the correction to it is only
-logarithmic in how many registrations there are. -/
+/-- **Against any upper bound `m` on the waits, the total exceeds it by at most
+`log card`.** Note what this does *not* say: `m` is an arbitrary upper bound, not
+a maximum, and nothing here requires it to be attained or even to be one of the
+waits. Taking `m` far above every wait satisfies the hypotheses and makes the
+conclusion say nothing about the dearest registration. For the bracket the prose
+wants, use `log_total_sub_log_sup_le_log_card` below, which instantiates `m` at an
+attained maximum. -/
 theorem log_total_sub_log_max_le_log_card {m : ℝ} (hm : ∀ i ∈ s, w i ≤ m)
     (hpos : 0 < m) (hcard : 0 < s.card) (ht : 0 < totalWait s w) :
     Real.log (totalWait s w) - Real.log m ≤ Real.log s.card := by
@@ -158,6 +165,25 @@ theorem log_total_sub_log_max_le_log_card {m : ℝ} (hm : ∀ i ∈ s, w i ≤ m
   have := Real.log_le_log ht hle
   rw [Real.log_mul (by positivity) hpos.ne'] at this
   linarith
+
+/-- **The dearest registration, attained.** With `s` nonempty the supremum is one
+of the waits, so this is the bracket the reading wants and the one above only
+gestures at: the fold's time is at least its dearest single wait
+(`wait_max_le_total` at the argmax) and at most `log card` above it in the log. -/
+theorem sup_le_total (hs : s.Nonempty) (hw : ∀ i ∈ s, 0 ≤ w i) :
+    s.sup' hs w ≤ totalWait s w := by
+  obtain ⟨j, hj, hval⟩ := Finset.exists_mem_eq_sup' hs w
+  rw [hval]
+  exact wait_max_le_total s w hw hj
+
+/-- **And it is above the total by at most `log card`.** The same inequality as
+`log_total_sub_log_max_le_log_card`, with `m` pinned to an attained maximum, which
+is what makes the pair of bounds a bracket around the dearest registration rather
+than around an arbitrary ceiling. -/
+theorem log_total_sub_log_sup_le_log_card (hs : s.Nonempty)
+    (hsup : 0 < s.sup' hs w) (hcard : 0 < s.card) (ht : 0 < totalWait s w) :
+    Real.log (totalWait s w) - Real.log (s.sup' hs w) ≤ Real.log s.card :=
+  log_total_sub_log_max_le_log_card s w (fun _ hi => Finset.le_sup' w hi) hsup hcard ht
 
 end Path
 
