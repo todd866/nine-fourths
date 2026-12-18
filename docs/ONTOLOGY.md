@@ -19,6 +19,31 @@ Read this before working on physics in this repository. These are the programme'
 10. **Blowup marks a hand-over.** It is the point where the clocked three-dimensional model needs the higher-dimensional description. Past it, a purely classical model cannot calculate what happens next, because information is processed reversibly there.
 11. **Energy stays finite.** Only the peak grows, as more modes add in phase. The whole stays bounded.
 
+## Stock picture against this ontology
+
+A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
+
+| Stock default | This programme | In practice |
+| --- | --- | --- |
+| Time is a background coordinate that physics happens in. | Time is produced by registration. A clock rate is a physical registration rate. | Never treat a change of clock as "just a reparametrisation". Ask what registers. |
+| A finite-time blowup is an event the fluid reaches. | It is a statement about the clocked model. In registered time nothing singular is ever registered. | Do not equate growth that is unbounded only as registered time goes to infinity with a blowup. One is an event, the other never happens. |
+| The Navier–Stokes question is regularity: does the solution stay smooth? | The question is where the clocked three-dimensional model stops being the right description, and what takes over. | Treat blowup theorems as correct and as marking the hand-over, not as a threat to answer. |
+| Viscosity is a dissipative force, or friction with a bath. | Viscosity is the measurement of the motion. Advection is the upstream, reversible, infinite-dimensional part. | Derive viscous terms from what a measurement can register (relative, local), not from a posited damping. |
+| Dissipation is energy and information lost. | Nothing is lost from the whole. It is exported from the measured shadow and conserved upstream. | State the conservation law for the whole alongside any loss in the shadow. |
+| "Higher-dimensional" suggests extra spatial dimensions. | It means degrees of freedom. | Never add a caveat explaining this. |
+| Spacetime is the arena; fields live in it. | Spacetime is downstream of the whole. | Do not require the whole (the oscillators) to have positions. Only measurement is local. |
+| Classical and quantum are separate regimes with a limit between them. | Real systems are both at once: low-dimensional classical determinism with high-dimensional reversible non-determinism. | Look for the boundary criterion in the system at hand, not a limit that removes one side. |
+| Near a singularity, compute harder with the same classical model. | Past the hand-over a classical model cannot calculate what happens next: the information is processed reversibly. | State where the classical model's validity ends before using it. |
+| Randomness is noise occurring in time. | What injects new information is upstream of time. Causation is not a temporal relation. | Do not order causes by a clock. |
+| A horizon or a divergence is where time stops. | Time does not stop. Clock rates vary with mass and energy. | Say which clock, and what it registers. |
+| Lead with the objection a mathematician would raise. | Reason from the physics first. | Test an objection physically before raising it. Label a referee's objection as a referee's. |
+
+### How to use the table
+
+1. Before sending an answer or a brief on physics, check it against the left column.
+2. When the author corrects you, add a row in the same change, with his wording on the right.
+3. Put this file's path in every brief given to another agent.
+
 ## Where each premise is formalised
 
 | Premise | Modules and docs |
