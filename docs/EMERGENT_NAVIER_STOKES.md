@@ -25,7 +25,7 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 ## Premises
 
 - `F` is arbitrary. Navier–Stokes enters only through Leray's lower bound, a 1934 theorem stated here as a hypothesis on `‖u(t)‖`, since it is not yet formalised. With `E` given the sup norm, `‖u‖` is `‖u‖_∞`.
-- `Leray.navierStokes_emergent_global_of_mild` replaces that hypothesis by the mild formulation `MildOseen` (the Duhamel formula and the Oseen bound), from which Leray's bound is proved. See `docs/LERAY_BOUND.md`.
+- `Leray.navierStokes_emergent_global_of_duhamel` replaces that hypothesis with the Duhamel formula (`Leray.Duhamel`) for a smooth compactly supported solution, from which Leray's bound is proved. The Oseen bound and the rest of Leray's argument are proved. See `docs/LERAY_BOUND.md`.
 - Premise P is the programme's physical input: a registrar must resolve the flow down to the viscous scale.
 
 ## Reading

@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,122 files**, **36,765 theorems and lemmas**, **779,494 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,124 files**, **36,789 theorems and lemmas**, **779,981 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 889 files, 32,334 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 891 files, 32,358 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (889 files, 32,334 theorems/lemmas, 680,177 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (891 files, 32,358 theorems/lemmas, 680,664 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -331,9 +331,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
 - [`LedgerRateBalance.lean`](../lean/mathlib/Unification/LedgerRateBalance.lean) (1 theorem) — Agreement of the ledger and rate-balance cutoffs — The transfer and reset rates agree at the ledger's resolving wavenumber. Uniqueness of the positive rate-balance cutoff identifies it with that wavenumber.
 - [`Leray/Bootstrap.lean`](../lean/mathlib/Unification/Leray/Bootstrap.lean) (9 theorems) — The bootstrap: the mild integral inequality gives the doubling step — This is step (B4) of the formalisation of Leray's lower bound.
-- [`Leray/Emergent.lean`](../lean/mathlib/Unification/Leray/Emergent.lean) (2 theorems) — Leray's bound discharged in the registration and emergent-time theorems — `LerayRegistration` takes Leray's bound as the field `LerayBlowup.leray`, and `EmergentNavierStokes.navierStokes_emergent_global` takes...
+- [`Leray/Duhamel.lean`](../lean/mathlib/Unification/Leray/Duhamel.lean) (5 theorems) — Leray's lower bound from the Duhamel formula alone — `Unification.Leray.Oseen` proves the Oseen bound (B3) for the operator `oseenOp`, written through derivatives of the heat kernel, with constant `30√2`.
+- [`Leray/Emergent.lean`](../lean/mathlib/Unification/Leray/Emergent.lean) (3 theorems) — Leray's bound discharged in the registration and emergent-time theorems — `LerayRegistration` takes Leray's bound as the field `LerayBlowup.leray`, and `EmergentNavierStokes.navierStokes_emergent_global` takes...
 - [`Leray/HeatKernel.lean`](../lean/mathlib/Unification/Leray/HeatKernel.lean) (20 theorems) — The heat kernel on ℝ³: unit mass, `L∞` contraction and the gradient bound — This is step (B1) of the formalisation of Leray's lower bound.
 - [`Leray/Mild.lean`](../lean/mathlib/Unification/Leray/Mild.lean) (6 theorems) — Leray's lower bound for smooth Navier–Stokes solutions, from the mild formulation — This module assembles Leray's 1934 lower bound for the solution class of `Unification.Leray.Solution`.
+- [`Leray/Oseen.lean`](../lean/mathlib/Unification/Leray/Oseen.lean) (18 theorems) — The Oseen bound — This is step (B3) of the formalisation of Leray's lower bound. The Oseen operator `O_τ[v] = e^{τΔ} P ∇·(v ⊗ v)` is written with the identity `Δ⁻¹ e^{τΔ} = −∫_τ^∞ e^{σΔ} dσ`.
 - [`Leray/Reduction.lean`](../lean/mathlib/Unification/Leray/Reduction.lean) (4 theorems) — Leray's lower bound from a short-time doubling estimate — This is step (A) of the formalisation of Leray's 1934 lower bound `‖u(t)‖_∞ ≥ c √(ν / (T − t))` for a smooth Navier–Stokes solution that loses...
 - [`Leray/Solution.lean`](../lean/mathlib/Unification/Leray/Solution.lean) (11 theorems) — Smooth compactly supported Navier–Stokes solutions on ℝ³ and their peak speed — The solution class for Leray's lower bound.
 - [`Leray.lean`](../lean/mathlib/Unification/Leray.lean) — Leray's lower bound for the three-dimensional Navier–Stokes equations — Aggregates the modules toward Leray's 1934 bound `‖u(t)‖_∞ ≥ c √(ν / (T − t))` for a smooth solution that loses regularity at `T`:
