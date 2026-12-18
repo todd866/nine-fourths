@@ -46,7 +46,14 @@ The reason to make the folds a category rather than a list of states is that it
 says which questions have answers. An arrow is "forces at least as much"; a
 functor out of that order is any quantity that cannot go down as more is forced
 and that depends on the fold, not on how the fold was reached. `priceFunctor`
-says the registered price is such a quantity. `ticks_eq_cost` is the same fact
+says the registered price is such a quantity. Be clear about how much that is:
+in a preorder every diagram commutes, so the functor's whole content is
+monotonicity, and the work is done elsewhere. It is worth writing down because it
+fixes the shape -- what the objects are, what an arrow is, what a quantity on
+folds must satisfy to be well defined -- and because the join laws below are
+statements about that shape rather than about any one pathway.
+
+`ticks_eq_cost` is the same fact
 from the other side, in the form a pathway cares about: two folding routes
 through the same contacts register the same number of collapses, even when they
 make the contacts in different orders and even when one route makes a contact the
