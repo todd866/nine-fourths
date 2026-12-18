@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the consistency models on a continuum region and with a curvature computed from a metric (step 11 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the application of the least-cost premise to the horizon's record (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2183,8 +2183,8 @@ which the curvature is computed from a metric: for the metric
 the curvature is its Ricci tensor, the identity that makes conservation
 consistent follows from the metric, a perfect fluid solves the field
 equation exactly at every point, and every assumption of steps 8 to 10
-holds with matter crossing in every null direction. <strong>[Proved, in
-review]</strong> What remains: in these models the area change in each
+holds with matter crossing in every null direction. <strong>[Proved,
+merged]</strong> What remains: in these models the area change in each
 null direction is still defined from the curvature and not derived from
 the metric’s own light rays; the matter is read off from the curvature;
 the quantities at each point (the density
@@ -2254,10 +2254,28 @@ sit in every null direction at once: the heat law then forces nothing to
 cross. <strong>[Proved, merged]</strong> The choice between the two
 cases of fullness comes down to one number, the lost ticks per registrar
 that the horizon gains. Einstein’s equation with the coupling unchanged
-is the case in which that number is one. Not shown: that a horizon’s
-record follows the merging law in every null direction, which is the
-assumed step; which way of writing holds; the value of that number; and
-where the record’s bath is. <strong>[Open]</strong></p></li>
+is the case in which that number is one. The premise that nothing is
+paid that does not have to be has been applied to this choice, in two
+readings, because the premise does not say which is meant. Read as least
+forced heat, it selects a horizon record that merges nothing: every
+record that stores less than everything it receives, the nine-fourths
+record included, exports more heat wherever anything crosses, and the
+two cases of fullness become one. It does not fix the number of lost
+ticks per registrar, so the field equation with the coupling unchanged
+is still not derived. Read as fewest registrations with the clock’s own
+registrations counted, the outcome depends on what the clock is charged
+for each step, which the premise does not state; at one registration per
+step, in the accounting where each history is one tick, the count is the
+same for every stored fraction. <strong>[Proved, in review]</strong>
+This leaves a tension that is not resolved here. Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> takes the unclocked record with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
+cells as the cheap one, and at a horizon the reading by forced heat
+prefers the record that merges nothing. Which reading of the premise
+applies at a horizon, and whether a record that merges nothing can be
+kept there without a clock, are open. <strong>[Open]</strong> Not shown:
+that a horizon’s record follows the merging law in every null direction,
+which is the assumed step; which way of writing holds; the value of that
+number; and where the record’s bath is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -3047,6 +3065,29 @@ normalisation.</td>
 non-constant energy and curvature and covariant clocks satisfies every
 assumption of the horizon theorems. The present definitions do not admit
 the ordinary derivative on a continuum region.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.FieldCapstone</code></td>
+<td style="text-align: left;"><code>Unification.Jacobson.field_jacobson_einstein_equation</code>,
+<code>Unification.RegistrationCore.HorizonPencil.field_einstein_of_horizonSaturated_mergeFree</code></td>
+<td style="text-align: left;">The step from the balance to the field
+equation, and the horizon theorems, on a region whose derivative
+operators act on admissible fields; smooth fields on an open connected
+region of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+are an instance.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessMetric</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_continuum</code>,
+<code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_metric</code></td>
+<td style="text-align: left;">Models on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+satisfying every assumption of the horizon theorems: one with
+non-constant smooth energy and curvature, and one whose curvature is the
+Ricci tensor of the metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><msup><mi>x</mi><mn>0</mn></msup></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2x^{0}}\eta</annotation></semantics></math>
+with a perfect fluid solving the field equation at every point.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
