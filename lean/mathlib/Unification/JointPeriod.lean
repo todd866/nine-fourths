@@ -18,7 +18,7 @@ clocks that carry it are the primes up to `n`, and each contributes at most a fa
 lower bound runs the other way. For `1 ≤ m ≤ n` the integral
 `I m n = ∫₀¹ x ^ (m - 1) (1 - x) ^ (n - m) dx` is `1 / (m * C n m)`, and `m * C n m` divides
 the joint period. With `n` and `m` chosen so that the central binomial coefficient appears,
-`n * C (2 * n) n` divides `L (2 * n + 1)` and `4 ^ n ≤ (2 * n + 1) * C (2 * n) n`, so
+for `n ≥ 1`, `n * C (2 * n) n` divides `L (2 * n + 1)` and `4 ^ n ≤ (2 * n + 1) * C (2 * n) n`, so
 `n * 4 ^ n ≤ L (2 * n + 1)`. Adding clocks multiplies the joint return time.
 
 **THEOREM**. `L n = ∏_{p ≤ n prime} p ^ ⌊log_p n⌋`. The joint period is carried by the
@@ -27,7 +27,7 @@ prime-power clocks alone.
 **THEOREM**. `L n ≤ n ^ π n`, with `π n` the number of primes up to `n`.
 
 **THEOREM** (Nair 1982). `2 ^ n ≤ L n` for `n ≥ 7`. Before it come `I m n = 1 / (m * C n m)` and
-`m * C n m ∣ L n` for `1 ≤ m ≤ n`, then `n * C (2 * n) n ∣ L (2 * n + 1)`,
+`m * C n m ∣ L n` for `1 ≤ m ≤ n`, then `n * C (2 * n) n ∣ L (2 * n + 1)` for `n ≥ 1`,
 `4 ^ n ≤ (2 * n + 1) * C (2 * n) n` and `n * 4 ^ n ≤ L (2 * n + 1)`.
 
 **THEOREM**. For every `k`, eventually `n ^ k < L n`: from `n ≥ max 7 ((k + 1) ^ (k + 1))` on.
@@ -247,7 +247,8 @@ theorem two_mul_add_one_mul_choose_central_dvd_jointPeriod {n : ℕ} (hn : n ≠
   rw [jointPeriod_eq_lcmUpto, hk, hE, succ_mul_choose_central]
   exact ⟨k, by ring⟩
 
-/-- **THEOREM**. `n * C (2 * n) n` divides the joint period of the clocks up to `2 * n + 1`. -/
+/-- **THEOREM**. For `n ≥ 1`, `n * C (2 * n) n` divides the joint period of the clocks up to
+`2 * n + 1`. -/
 theorem mul_choose_central_dvd_jointPeriod {n : ℕ} (hn : n ≠ 0) :
     n * (2 * n).choose n ∣ jointPeriod (2 * n + 1) := by
   have h1 : n * (2 * n).choose n ∣ n * (2 * n + 1) * (2 * n).choose n :=
@@ -313,14 +314,14 @@ private theorem pow_lt_two_pow {k n : ℕ} (hk : (k + 1) ^ (k + 1) ≤ n) : n ^ 
 
 /-- **THEOREM**. The joint period outgrows every power of the number of clocks: for every `k`
 and every `n ≥ max 7 ((k + 1) ^ (k + 1))`, `n ^ k < jointPeriod n`. -/
-theorem jointPeriod_lt_pow_of_le {k n : ℕ} (hn : max 7 ((k + 1) ^ (k + 1)) ≤ n) :
+theorem pow_lt_jointPeriod_of_le {k n : ℕ} (hn : max 7 ((k + 1) ^ (k + 1)) ≤ n) :
     n ^ k < jointPeriod n := by
   obtain ⟨h7, h1⟩ := max_le_iff.mp hn
   exact lt_of_lt_of_le (pow_lt_two_pow h1) (jointPeriod_ge h7)
 
 /-- **THEOREM**. For every `k`, eventually `n ^ k < jointPeriod n`. -/
 theorem jointPeriod_not_poly (k : ℕ) : ∀ᶠ n in Filter.atTop, n ^ k < jointPeriod n :=
-  Filter.eventually_atTop.2 ⟨max 7 ((k + 1) ^ (k + 1)), fun _ hn => jointPeriod_lt_pow_of_le hn⟩
+  Filter.eventually_atTop.2 ⟨max 7 ((k + 1) ^ (k + 1)), fun _ hn => pow_lt_jointPeriod_of_le hn⟩
 
 /-- **THEOREM**. No two of the first `jointPeriod n` ticks show the same joint state, so one
 line of time holds `jointPeriod n` distinct joint states. -/
@@ -365,7 +366,7 @@ end
 #print axioms four_pow_le_two_mul_add_one_mul_choose
 #print axioms jointPeriod_two_mul_add_one_ge
 #print axioms jointPeriod_ge
-#print axioms jointPeriod_lt_pow_of_le
+#print axioms pow_lt_jointPeriod_of_le
 #print axioms jointPeriod_not_poly
 #print axioms jointStates_injective
 #print axioms prod_add_mul_factorial
