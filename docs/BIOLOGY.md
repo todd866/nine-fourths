@@ -257,6 +257,15 @@ cut's production. That is **not** step 5 for a coarse cut: step 5 asks for the
 entropy of the cut's *own* label, which is smaller whenever a block holds more than
 one state, so the bound is weak exactly where a coarse cut differs from a fine one.
 
+How weak is now a machine-checked quantity rather than a caveat. The gap between
+the two right-hand sides is `H(diag ρ) − H(p)`, and it is nonnegative
+(`finest_bound_shortfall_nonneg`), because grouping outcomes can only lose entropy
+-- `negMulLog` is superadditive on the nonnegatives, since `x log x ≤ x log(x+y)`
+termwise, and that extends over any finite family. So the bound proved here is
+never stronger than step 5's and is weaker by exactly that much. At the finest cut
+the gap vanishes, which `labelEntropy_id_eq_outcomeEntropy` proves and which is why
+`production_le_outcomeEntropy` is the sharp statement there.
+
 Three things to be straight about. The chained bound is *weaker* than the merged
 `totalHeat_ge` it comes from, which already gives `k_B T` times the label entropy;
 what is added is the reading of the right-hand side as the production, not extra

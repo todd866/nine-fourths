@@ -212,6 +212,91 @@ theorem heat_ge_production {bath : ThermalBath} (ρ : DensityMatrix ι)
     have := production_le_outcomeEntropy ρ
     exact mul_le_mul_of_nonneg_left this bath.kT_pos.le) cycle.totalHeat_ge
 
+/-! ### How far the any-cut bound sits above step 5's target -/
+
+/-- Merging two outcomes into one loses entropy: `negMulLog` is superadditive on
+the nonnegatives, because `x log x ≤ x log (x + y)` termwise. -/
+theorem negMulLog_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Real.negMulLog (x + y) ≤ Real.negMulLog x + Real.negMulLog y := by
+  rcases eq_or_lt_of_le (by positivity : (0:ℝ) ≤ x + y) with hzero | hpos
+  · have hx0 : x = 0 := by linarith [hy, hzero.symm ▸ hx]
+    have hy0 : y = 0 := by linarith [hx, hzero.symm ▸ hy]
+    simp [hx0, hy0]
+  · have hxlog : x * Real.log x ≤ x * Real.log (x + y) := by
+      rcases eq_or_lt_of_le hx with h | h
+      · simp [← h]
+      · exact mul_le_mul_of_nonneg_left
+          (Real.log_le_log h (by linarith)) hx
+    have hylog : y * Real.log y ≤ y * Real.log (x + y) := by
+      rcases eq_or_lt_of_le hy with h | h
+      · simp [← h]
+      · exact mul_le_mul_of_nonneg_left
+          (Real.log_le_log h (by linarith)) hy
+    simp only [Real.negMulLog, neg_mul]
+    nlinarith [hxlog, hylog]
+
+/-- Merging any finite family of outcomes into one loses entropy. -/
+theorem negMulLog_sum_le_sum {ι' : Type*} (s : Finset ι') (f : ι' → ℝ)
+    (hf : ∀ i ∈ s, 0 ≤ f i) :
+    Real.negMulLog (∑ i ∈ s, f i) ≤ ∑ i ∈ s, Real.negMulLog (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha]
+      have hA : 0 ≤ f a := hf a (Finset.mem_insert_self a s)
+      have hS : 0 ≤ ∑ i ∈ s, f i :=
+        Finset.sum_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi)
+      refine le_trans (negMulLog_add_le hA hS) ?_
+      have := ih fun i hi => hf i (Finset.mem_insert_of_mem hi)
+      linarith
+
+/-- The distribution a **coarse** readout returns: each label carries the total
+diagonal weight of the basis states it merges. -/
+def labelDist {β : Type*} [Fintype β] [DecidableEq β] (blk : ι → β)
+    (ρ : DensityMatrix ι) : ProbDist β where
+  prob b := ∑ i ∈ Finset.univ.filter (fun i => blk i = b), (ρ.mat i i).re
+  nonneg b := Finset.sum_nonneg fun i _ => (ρ.diag_nonneg_re i).1
+  sum_eq_one := by
+    classical
+    rw [Finset.sum_fiberwise_of_maps_to (fun i _ => Finset.mem_univ (blk i))]
+    exact (outcomeDist ρ).sum_eq_one
+
+/-- **A coarse label carries no more entropy than the finest one.** Grouping
+outcomes can only lose entropy, so step 5's own target for a cut sits at or below
+the finest label's entropy. -/
+theorem labelEntropy_le_outcomeEntropy {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (ρ : DensityMatrix ι) :
+    shannonEntropy (labelDist blk ρ) ≤ shannonEntropy (outcomeDist ρ) := by
+  classical
+  have hgroup : ∑ b : β, ∑ i ∈ Finset.univ.filter (fun i => blk i = b),
+      Real.negMulLog ((ρ.mat i i).re)
+      = ∑ i : ι, Real.negMulLog ((ρ.mat i i).re) :=
+    Finset.sum_fiberwise_of_maps_to (fun i _ => Finset.mem_univ (blk i)) _
+  refine le_trans (Finset.sum_le_sum fun b _ => ?_) (le_of_eq hgroup)
+  exact negMulLog_sum_le_sum _ _ fun i _ => (ρ.diag_nonneg_re i).1
+
+/-- At the finest cut the coarse label *is* the finest one: each fibre of `id` is a
+single basis state, so no weight is merged. This is why the shortfall below
+vanishes there. -/
+theorem labelEntropy_id_eq_outcomeEntropy (ρ : DensityMatrix ι) :
+    shannonEntropy (labelDist (id : ι → ι) ρ) = shannonEntropy (outcomeDist ρ) := by
+  classical
+  unfold shannonEntropy labelDist outcomeDist
+  exact Finset.sum_congr rfl fun b _ => by
+    simp [Finset.filter_eq' (Finset.univ : Finset ι) b]
+
+/-- **The exact shortfall.** `production_le_finest_outcomeEntropy` bounds the
+production by the finest label's entropy; step 5 asks for the cut's own. The gap
+between the two right-hand sides is `H(diag ρ) - H(p)`, and it is nonnegative, so
+the bound proved here is never stronger than step 5's and is weaker by exactly
+that much. For `blk = id` the gap is zero and the two coincide, which is
+`production_le_outcomeEntropy`. -/
+theorem finest_bound_shortfall_nonneg {β : Type*} [Fintype β] [DecidableEq β]
+    (blk : ι → β) (ρ : DensityMatrix ι) :
+    0 ≤ shannonEntropy (outcomeDist ρ) - shannonEntropy (labelDist blk ρ) := by
+  linarith [labelEntropy_le_outcomeEntropy blk ρ]
+
 /-- **The chain, for any cut.** A register fine enough to hold every state read,
 cleared before it registers again, exports at least `k_B T` times the entropy
 produced by *any* readout of that state -- coarse or fine. Same caveat as
@@ -238,4 +323,10 @@ open Unification.CellBio
 #print axioms Unification.CellBio.pinch_diag_eq
 #print axioms Unification.CellBio.production_le_finest_outcomeEntropy
 #print axioms Unification.CellBio.heat_ge_production_of_cut
+#print axioms Unification.CellBio.negMulLog_add_le
+#print axioms Unification.CellBio.negMulLog_sum_le_sum
+#print axioms Unification.CellBio.labelDist
+#print axioms Unification.CellBio.labelEntropy_le_outcomeEntropy
+#print axioms Unification.CellBio.labelEntropy_id_eq_outcomeEntropy
+#print axioms Unification.CellBio.finest_bound_shortfall_nonneg
 end Audit
