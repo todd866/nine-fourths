@@ -24,6 +24,9 @@ import Unification.GalerkinRank
 import Unification.InfiniteWhole
 import Unification.Jacobson
 import Unification.Geometry
+import Unification.Geometry.FieldRegion
+import Unification.Geometry.SmoothRegion
+import Unification.Geometry.ConformalFRW
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient
@@ -254,6 +257,11 @@ import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.Weighted
 import Unification.RegistrationHeat.WitnessCovariant
 import Unification.RegistrationHeat.WitnessExtended
+import Unification.RegistrationHeat.FieldCapstone
+import Unification.RegistrationHeat.WitnessContinuum
+import Unification.RegistrationHeat.WitnessMetric
+import Unification.RegistrationHeat.EmitterRecord
+import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
