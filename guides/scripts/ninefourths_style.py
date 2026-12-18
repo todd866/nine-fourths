@@ -25,6 +25,8 @@ what `figcheck` found wrong with every figure in the repository:
 """
 from __future__ import annotations
 
+import math
+
 import matplotlib.pyplot as plt
 
 # ----------------------------------------------------------------- the palette
@@ -201,8 +203,35 @@ def fit_box(fig, patch, artists, pad_pt: float = 5.0) -> None:
 
 # ----------------------------------------------------------------- the audit
 
+def _crosses(box, start, end) -> bool:
+    """True if the segment `start`-`end` meets `box` (Liang-Barsky clipping)."""
+    x0, y0 = float(start[0]), float(start[1])
+    x1, y1 = float(end[0]), float(end[1])
+    if not (math.isfinite(x0) and math.isfinite(y0)
+            and math.isfinite(x1) and math.isfinite(y1)):
+        return False
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, x0 - box.x0), (dx, box.x1 - x0),
+                 (-dy, y0 - box.y0), (dy, box.y1 - y0)):
+        if p == 0.0:
+            if q < 0.0:
+                return False
+            continue
+        r = q / p
+        if p < 0.0:
+            if r > t1:
+                return False
+            t0 = max(t0, r)
+        else:
+            if r < t0:
+                return False
+            t1 = min(t1, r)
+    return t0 <= t1
+
+
 def audit(fig, name: str = "") -> list[str]:
-    """Report text that leaves the canvas, overlaps other text, or escapes its box.
+    """Report text that collides with the canvas edge, other text, its box, or a curve.
 
     The first two checks are `guides/metatime/make_figures.py`'s `audit`, which
     has been catching this class of fault in that guide for a while; this is that
@@ -214,9 +243,14 @@ def audit(fig, name: str = "") -> list[str]:
     when the text outgrows the box. So: a text whose centre lies inside a patch
     belongs to that patch, and must stay inside it.
 
+    The fourth is the same fault seen from outside: a callout box is placed by
+    hand in data coordinates, so a change of limits anywhere else in the panel
+    slides the plotted data under it. A curve may not cross a box.
+
     Returns the problems, so a caller can count them or fail on them.
     """
     import matplotlib
+    import matplotlib.transforms
     problems: list[str] = []
     try:
         fig.canvas.draw()
@@ -277,6 +311,40 @@ def audit(fig, name: str = "") -> list[str]:
                     problems.append(
                         f"text escapes its box by {out:.0f} px: {label!r}")
                 break
+
+        # A callout box must not be crossed by a plotted curve. The box is
+        # placed by hand in data coordinates, so a change of limits anywhere
+        # else in the panel can slide the data under it.
+        for text in fig.findobj(matplotlib.text.Text):
+            patch = text.get_bbox_patch()
+            label = text.get_text().strip()
+            if patch is None or not text.get_visible() or not label:
+                continue
+            ax = text.axes
+            if ax is None:
+                continue
+            pb = patch.get_window_extent(renderer=renderer)
+            pb = pb.expanded(1.0, 1.0).frozen()
+            pb = matplotlib.transforms.Bbox.from_extents(
+                pb.x0 + 1.0, pb.y0 + 1.0, pb.x1 - 1.0, pb.y1 - 1.0)
+            # An opaque box hides whatever is drawn under it, so only a line
+            # drawn on top of the box is a collision anyone can see.
+            opaque = (patch.get_alpha() in (None, 1.0)
+                      and matplotlib.colors.to_rgba(patch.get_facecolor())[3] == 1.0)
+            for line in ax.get_lines():
+                if (not line.get_visible() or line.get_linestyle() in ("None", " ", "")
+                        or line.get_linewidth() <= 0):
+                    continue
+                if opaque and line.get_zorder() < text.get_zorder():
+                    continue
+                points = line.get_xydata()
+                if len(points) < 2:
+                    continue
+                xy = ax.transData.transform(points)
+                if any(_crosses(pb, xy[k], xy[k + 1]) for k in range(len(xy) - 1)):
+                    problems.append(
+                        f"line {line.get_label()!r} crosses the box around {label!r}")
+                    break
     except Exception as error:      # the audit must never stop a figure run
         problems.append(f"audit failed: {error!r}")
 

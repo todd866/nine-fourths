@@ -1014,7 +1014,9 @@ def make_fig4() -> None:
             zorder=7,
         )
 
-    ax_scale.text(28.5, 51.0, r"$N_{\mathrm{BH}}(M) = \dfrac{4\pi G M^2}{\hbar c \ln 2} \propto M^2$"
+    # Below the curve on the right: the only corner of this panel that neither
+    # the curve nor a landmark label reaches. The audit checks it stays so.
+    ax_scale.text(31.0, 26.0, r"$N_{\mathrm{BH}}(M) = \dfrac{4\pi G M^2}{\hbar c \ln 2} \propto M^2$"
                   + "\nslope = 2, set by " + r"$\eta = \dfrac{c^3}{4G\hbar}$",
                   fontsize=8.0, color=PAL["blue"], ha="center", va="center",
                   bbox=dict(boxstyle="round,pad=0.28", facecolor="#FFFFFF", edgecolor=PAL["blue_mid"], lw=0.7))

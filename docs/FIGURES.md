@@ -160,6 +160,9 @@ So that check lives where the figure is drawn, as `audit` in
 - **Two pieces of text overlapping.** Measured from the rendered glyph boxes.
 - **Text escaping a `FancyBboxPatch` it sits in.** A callout box is drawn at a
   fixed size while the text in it is whatever mathtext makes of it.
+- **A plotted curve crossing a callout box.** The box is placed by hand in data
+  coordinates, so a change of limits anywhere else in the panel slides the data
+  under it.
 
 `guides/blackholes/make_figures.py` runs it on every figure as it is saved and
 prints `layout problems: none` or a numbered list at the end of the run.
@@ -173,6 +176,11 @@ positives. A collision is about the glyphs, so the audit calls
 `matplotlib.text.Text.get_window_extent(text, renderer=renderer)` explicitly.
 (metatime's original `audit` still has this bug; it has never bitten there.)
 
+**A line under an opaque box is not a collision.** The curve-crossing check
+compares zorder: if the box is opaque and the line is drawn beneath it, the line
+is hidden and there is nothing to see. Without that test, Figure 2's panel (a)
+reports three faults for the constant-$t$ slices passing behind its callouts.
+
 **Fit the box to the text, not the text to the box.** `fit_box` in the same
 module draws the figure once, measures the artists that belong in a box, and
 resets the patch's bounds in data coordinates with a padding in points. Figure
@@ -180,11 +188,15 @@ resets the patch's bounds in data coordinates with a padding in points. Figure
 
 The audit found five problems the eye had missed on figures that had already been
 re-laid out and looked right: three real (a twin-axis label and two panel labels
-off the canvas) and two of its own making, since fixed.
+off the canvas) and two of its own making, since fixed. The curve-crossing rule
+came later, from a reader's eye rather than the tool's: Figure 4's $N_{\mathrm{BH}}(M)$
+box sat on the capacity curve. That is the pattern worth noting — each rule here
+was added after a person saw something the checks could not.
 
 ## Known faults
 
 None. `figcheck guides --from-tex` with the six `--allow-raster` names above
 reports `OK: 72 figure files under guides pass`; the blackholes layout audit
-reports `layout problems: none`; and `blackholes.tex` builds with no LaTeX
-warnings.
+reports `layout problems: none`; and `blackholes.tex` builds with no
+`Float too large for page`. The hbox warnings it does issue are all in prose
+paragraphs (lines 141, 198, 270, 296, 303, 431, 455, 463), none at a figure.
