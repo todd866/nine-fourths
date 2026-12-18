@@ -252,6 +252,7 @@ import Unification.RegistrationHeat.Weighted
 import Unification.RegistrationHeat.WitnessCovariant
 import Unification.RegistrationHeat.WitnessExtended
 import Unification.RegistrationHeat.EmitterRecord
+import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
