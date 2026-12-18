@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions, each of which has passed the full build and axiom audit on its own branch and is being merged: the proof of quantum strong subadditivity (end of step 5 of the unification appendix) and the derivation of the area change from light rays (step 11). The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the comparison of clock cost and merging cost for a job and for a horizon (end of step 12 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2061,8 +2061,8 @@ subadditivity of quantum entropy <span class="citation" data-cites="liebruskai">
 the entropy an instrument produces is convex in the state. That theorem
 is now proved in the library, from the joint convexity of quantum
 relative entropy, so these bounds carry no assumption about entropy.
-<strong>[Proved, in review]</strong> Not shown: a memory entangled with
-the system at the start. <strong>[Open]</strong></p></li>
+<strong>[Proved, merged]</strong> Not shown: a memory entangled with the
+system at the start. <strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2189,10 +2189,10 @@ the metric’s own light rays that is, at that point, neither expanding
 nor shearing, and the change of area along it, to first order in the
 distance along the rays, is the stated multiple of the curvature. For a
 general metric the same conclusion is reduced to the existence of such
-families of rays. <strong>[Proved, in review]</strong> What remains:
-such families for an arbitrary metric, and the area beyond first order;
-the matter is read off from the curvature; the quantities at each point
-(the density
+families of rays. <strong>[Proved, merged]</strong> What remains: such
+families for an arbitrary metric, and the area beyond first order; the
+matter is read off from the curvature; the quantities at each point (the
+density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
 the windows, the capacities) are chosen; and no premise of this paper
 says what a non-whole number of crossings counts.
@@ -2272,16 +2272,36 @@ registrations counted, the outcome depends on what the clock is charged
 for each step, which the premise does not state; at one registration per
 step, in the accounting where each history is one tick, the count is the
 same for every stored fraction. <strong>[Proved, merged]</strong> This
-leaves a tension that is not resolved here. Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> takes the
-unclocked record with
+raised a tension with Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a>, which takes
+the unclocked record with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
-cells as the cheap one, and at a horizon the reading by forced heat
-prefers the record that merges nothing. Which reading of the premise
-applies at a horizon, and whether a record that merges nothing can be
-kept there without a clock, are open. <strong>[Open]</strong> Not shown:
-that a horizon’s record follows the merging law in every null direction,
-which is the assumed step; which way of writing holds; the value of that
-number; and where the record’s bath is. <strong>[Open]</strong></p></li>
+cells as the cheap one, and it has been examined. The clock of the proof
+library charges every part at every step, as the premise says, and
+separating
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>
+histories that are written at one step needs at least one such
+registration for each write. Counted for the whole job, every record
+that merges costs less than a separated record’s clock, for every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+at which it merges at all; the nine-fourths record is one of these. A
+horizon is different because its arrivals come one after another. A
+finite cut that writes each arrival into its next blank cell keeps the
+arrivals apart and in order with no count of its own: it never ticks, so
+it needs no clock, until it is full. So for a job written at one step
+the least-cost record is the merging one, and at a horizon it is the one
+that merges nothing, with the coupling of the field equation unchanged.
+<strong>[Proved, in review]</strong> The difference rests on how things
+are presented: a job’s histories at one step, a horizon’s arrivals in
+sequence. The models are built that way and nothing derives it; if a
+job’s histories were presented in sequence, the same cut would keep them
+apart at no cost, and the nine-fourths record would need a reason other
+than the clock. <strong>[Assumed]</strong> Still not shown: that a
+horizon’s arrivals are the matter’s lost registrations in every null
+direction, and that the horizon gains one registrar for each.
+<strong>[Open]</strong> Not shown: that a horizon’s record follows the
+merging law in every null direction, which is the assumed step; which
+way of writing holds; the value of that number; and where the record’s
+bath is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2312,8 +2332,7 @@ could be derived, so Newton’s constant is an input. Fourth, the quantum
 cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>The tension named at the end of step 12: what a clock is charged, and
-whether a horizon record that merges nothing needs one.</p>
+<p>The two statements left open at the end of step 12.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -3033,14 +3052,19 @@ and label is free.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.QuantumStretch</code></td>
-<td style="text-align: left;"><code>Unification.RegistrationCore.KrausGainConvex</code>,
-<code>Unification.RegistrationCore.QuantumHistory.entropy_stretch_le</code>,
+<td style="text-align: left;"><code>Unification.RegistrationCore.QuantumHistory.entropy_stretch_le</code>,
 <code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch</code></td>
-<td style="text-align: left;">Given convexity of the entropy an
-instrument produces (a form of quantum strong subadditivity, carried as
-a named assumption), the entropy produced over any stretch of a quantum
-history is at most the information of that stretch’s labels given the
-earlier ones, and the heat bound holds over the stretch.</td>
+<td style="text-align: left;">The entropy produced over any stretch of a
+quantum history is at most the information of that stretch’s labels
+given the earlier ones, and the heat bound holds over the stretch.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.KrausConvex</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.quantumRelEnt_mix_le</code>,
+<code>Unification.RegistrationCore.krausGainConvex</code></td>
+<td style="text-align: left;">Quantum relative entropy is jointly
+convex. The entropy any instrument produces is convex in the state, the
+form of strong subadditivity that the stretch bounds use.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.Witness</code></td>
@@ -3102,6 +3126,18 @@ with a perfect fluid solving the field equation at every point.</td>
 law, least forced heat selects those that merge nothing whenever one is
 available. For a selected record, Einstein’s equation with the coupling
 unchanged holds exactly when the record is full at the end.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessCongruence</code></td>
+<td style="text-align: left;"><code>Unification.Geometry.raychaudhuri_focusing_chart</code>,
+<code>Unification.Geometry.ConformalCongruence.deltaA_from_congruence</code>,
+<code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_metric_congruence</code></td>
+<td style="text-align: left;">Raychaudhuri focusing in an arbitrary
+chart. For the metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><msup><mi>x</mi><mn>0</mn></msup></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2x^{0}}\eta</annotation></semantics></math>
+an equilibrium family of null rays exists at every point and null
+direction, and the area change along it is the stated multiple of the
+curvature; the metric model with that area change.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
