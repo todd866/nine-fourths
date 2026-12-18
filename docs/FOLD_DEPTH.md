@@ -1,9 +1,12 @@
-# Folding time as a count of registrations: the first measurement
+# Folding time as registrations, counted and then priced
 
-[FOLD_RULES.md](FOLD_RULES.md) says what a fold costs: the rank of its rule set.
-This page takes that model to measured folding rates, states what it predicts
-before looking, and reports what came back -- including the comparison it does
-not win.
+[FOLD_RULES.md](FOLD_RULES.md) says what a fold costs: the rank of its rule set,
+and -- once a collapse is priced by the states it merges -- the price of each
+registration in it. This page takes both to measured folding rates, writes down
+what each predicts before looking, and reports what came back, including the
+predictions that failed and the comparisons the model does not win. Five models
+were tried in order, each less of a shortcut than the last; the fifth is the one
+that survives a held-out test, and it survives by 0.03 to 0.05 of R².
 
 Tools: [rulerank.py](../tools/folding/rulerank.py) builds the rules from a
 structure; [compare.py](../tools/folding/compare.py) puts them against published
@@ -270,33 +273,78 @@ The best combination found is every rival, plus depth, plus both prices: R² 0.6
 against 0.535 for the rivals alone.
 
 **Against all of that:** by now many quantities have been tried on the same 78
-chains. A residual of −0.36 and 0.06 of R² is weak evidence at that number of
-attempts, and this page should not be read as having established the price law on
-structures. What it has established is sharper and smaller: the law is derived,
-not fitted; it says counts cannot work and the measurements agree; and the only
-form of it that survives contact with the rivals is the per-registration price,
-whose residual has the sign the derivation asks for. The held-out test is no
-longer item 1 of the next steps -- it is the thing that decides whether any of
-this is real. Censoni and Martínez did theirs.
+chains, and in-sample R² at that number of attempts is not evidence. So the
+held-out test was run before anything else was added.
+
+## The held-out test
+
+`compare.py --holdout 400` fits on two thirds of the two-state chains and scores
+the other third against *its own* mean, 400 random splits, and repeats the whole
+thing at three seeds. The table is the mean test R², its spread, and the worst
+single split (seed 20261218; the other two seeds are in the same order and within
+0.02):
+
+| model | mean R² | sd | worst |
+|---|---|---|---|
+| contact order alone | 0.278 | 0.175 | −0.700 |
+| **long-range order alone** | **0.478** | 0.133 | −0.321 |
+| log depth alone | 0.456 | 0.146 | −0.569 |
+| long-range order + log depth | 0.486 | 0.139 | −0.473 |
+| **long-range order + path price per registration** | **0.512** | **0.117** | **−0.159** |
+| long-range order + log depth + path price | 0.495 | 0.130 | −0.414 |
+| every structural rival (4 terms) | 0.410 | 0.262 | −2.147 |
+| rivals + log depth | 0.416 | 0.229 | −1.439 |
+| rivals + log depth + both prices (7 terms) | 0.356 | 0.409 | −3.203 |
+
+Three things come out of it, and they correct the sections above.
+
+**The big in-sample fits are worthless.** Every rival together scores 0.535 in
+sample and 0.410 out of it; the seven-term model that reached 0.605 in sample
+scores 0.356, below contact order plus nothing. Those numbers were overfitting
+and are now labelled as such.
+
+**Depth does not beat long-range order.** In sample they tie at R² 0.52 against
+0.525; out of sample long-range order wins, 0.478 against 0.456, with a better
+worst case. The claim this page made -- that depth explains why long-range
+contacts govern folding rate, rather than beating them -- survives, and the
+stronger reading does not.
+
+**The price per registration is the one quantity that earns its place.** Added to
+long-range order it gives the best held-out score of anything tried, 0.512,
+0.511 and 0.525 at the three seeds against 0.478, 0.462 and 0.476 for long-range
+order alone, with the smallest spread (0.117) and the best worst split (−0.159)
+in the table. It beats adding depth (0.486). Its fitted coefficient is
+**−15.3**, the sign the derivation asks for: a fold that pays more per
+registration folds slower. And the quantity itself ranges over only 1.01 to 1.45
+nats with a standard deviation of 0.073 -- so the price per registration really is
+nearly constant, as `totalPrice_const` says, and the whole of its contribution
+comes from the small part that varies.
+
+The honest model to carry forward is therefore two terms, not seven:
+
+    ln kf ≈ 32.1 − 4.44 · (long-range order) − 15.3 · (price per registration)
 
 ## What this is and is not
 
-It is: a quantity derived from the ontology, stated in advance, that predicts
-measured folding rates about as well as the best structural predictor in the
-literature, and better than the one most often used -- with the ontology's own
-ingredient, not the topology, carrying the difference.
+It is: two quantities derived from the ontology and stated in advance -- the
+number of registrations that must be made in sequence, and the price each one
+costs -- of which the second improves the best structural predictor of folding
+rate on chains it was not fitted to, by 0.03 to 0.05 of R² at three seeds, with
+the sign the derivation requires and a coefficient that was not chosen.
 
-It is not a new best predictor, and this page does not claim one. The fair
-summary is that the registration picture **explains** why long-range contacts
-govern folding rate: a long-range contact's rule covers many modes, so it forces
-other registrations to wait. Long-range order counts those contacts; depth
-counts the ones that actually register. That the two agree to within 0.005 of R²
-is the result -- not a victory over them.
+It is not a new best predictor on its own. Depth ties long-range order in sample
+and loses to it out of sample. The fair summary is that the registration picture
+**explains** why long-range contacts govern folding rate -- a long-range
+contact's rule covers many modes, so it forces other registrations to wait -- and
+that the price law adds something on top of that explanation which no count of
+contacts supplies.
 
 ## Where it could still be wrong
 
-- **One dataset, no held-out test.** Nothing here is cross-validated, and the
-  comparisons were run on the same 78 chains that suggested them.
+- **One dataset.** The held-out test above is a repeated split of the same 78
+  chains, not a second compilation. It tells apart overfitting from signal; it
+  does not tell whether either survives a different set of proteins, a different
+  laboratory's rates, or a different structural class.
 - **Contact definitions differ.** Relative contact order recomputed here
   correlates at −0.435 where the published column gives −0.603, so our contact
   set is not theirs. Depth is computed from our weaker contacts, which makes the
@@ -345,11 +393,10 @@ is the result -- not a victory over them.
    registered so far, summed over the registration order `depth` already walks.
    That is one compliance per step rather than one spectrum per chain, and it is
    the next run.
-1. **Hold out -- first, before anything else is tried.** Fit on half, test on
-   half, repeated, and with the split by structural class. Enough quantities have
-   now been tried on these 78 chains that nothing further should be added to the
-   table before this is done. The comparison to beat is the one the prior art
-   already ran: 66 train, 29 test, five repeats, about 10% drop.
+1. **Held out: done, and it decided things.** See the section above. What is
+   still missing is a split by structural class rather than at random, and a
+   second compilation of rates. Anything new added to the table from here is
+   scored out of sample first, not in sample.
 2. **Same contacts as the baseline.** Recompute depth on the contact definition
    that reproduces the published contact order, so the comparison is like for
    like.

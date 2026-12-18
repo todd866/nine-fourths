@@ -124,17 +124,90 @@ def report(rows, title: str) -> None:
     del y
 
 
+MODELS = [
+    ("contact order alone", ["co_table"]),
+    ("long-range order alone", ["lro"]),
+    ("every structural rival", ["co_table", "lro", "aco_own", "length"]),
+    ("rivals + log depth", ["co_table", "lro", "aco_own", "length", "log_depth"]),
+    ("rivals + price per mode",
+     ["co_table", "lro", "aco_own", "length", "price_mean"]),
+    ("rivals + path price per registration",
+     ["co_table", "lro", "aco_own", "length", "walk_price_mean"]),
+    ("rivals + log depth + path price",
+     ["co_table", "lro", "aco_own", "length", "log_depth", "walk_price_mean"]),
+    ("rivals + log depth + both prices",
+     ["co_table", "lro", "aco_own", "length", "log_depth", "log_walk_price",
+      "walk_price_mean"]),
+    ("log depth alone", ["log_depth"]),
+    ("long-range order + log depth", ["lro", "log_depth"]),
+    ("long-range order + path price per registration",
+     ["lro", "walk_price_mean"]),
+    ("long-range order + log depth + path price",
+     ["lro", "log_depth", "walk_price_mean"]),
+    ("long-range order + price per mode", ["lro", "price_mean"]),
+]
+
+
+def holdout(rows: list[dict], keys: list[str], repeats: int, fraction: float,
+            seed: int) -> tuple[float, float, float]:
+    """Mean, spread and worst test R^2 over repeated random splits.
+
+    R^2 on the held-out chains is measured against the held-out chains' own
+    mean, so a model that only reproduces the training average scores zero, and
+    a model that is worse than that average scores below zero.
+    """
+    y = np.array([r["ln_kf"] for r in rows])
+    design = np.column_stack([np.ones(len(rows))]
+                             + [np.array([r[k] for r in rows]) for k in keys])
+    rng = np.random.default_rng(seed)
+    scores = []
+    cut = int(round(len(rows) * fraction))
+    for _ in range(repeats):
+        shuffled = rng.permutation(len(rows))
+        test, train = shuffled[:cut], shuffled[cut:]
+        beta = np.linalg.lstsq(design[train], y[train], rcond=None)[0]
+        predicted = design[test] @ beta
+        truth = y[test]
+        scores.append(1.0 - np.sum((truth - predicted) ** 2)
+                      / np.sum((truth - truth.mean()) ** 2))
+    scores = np.array(scores)
+    return float(scores.mean()), float(scores.std()), float(scores.min())
+
+
+def report_holdout(rows: list[dict], repeats: int, fraction: float, seed: int) -> None:
+    needed = sorted({k for _, keys in MODELS for k in keys} | {"ln_kf"})
+    usable = [r for r in rows
+              if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
+    if len(usable) < 20:
+        print("not enough chains with every quantity for a held-out test")
+        return
+    cut = int(round(len(usable) * fraction))
+    print(f"\nHeld-out test, two-state only: {repeats} random splits of "
+          f"{len(usable)} chains, {len(usable) - cut} fitted / {cut} tested")
+    print(f"  {'model':<42} {'mean R2':>8} {'sd':>7} {'worst':>8}")
+    for name, keys in MODELS:
+        mean, spread, worst = holdout(usable, keys, repeats, fraction, seed)
+        print(f"  {name:<42} {mean:>8.3f} {spread:>7.3f} {worst:>8.3f}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ranks", required=True, type=Path,
                         help="the table rulerank.py wrote")
     parser.add_argument("--table", required=True, type=Path,
                         help="the published table the rates come from")
+    parser.add_argument("--holdout", type=int, default=0,
+                        help="run this many random train/test splits as well")
+    parser.add_argument("--test-fraction", type=float, default=1 / 3,
+                        help="share of chains held out of each fit")
+    parser.add_argument("--seed", type=int, default=20261218)
     args = parser.parse_args()
     rows = load(args.ranks, args.table)
 
     two_state = [r for r in rows if r["folding_type"].lower().startswith("two")]
     report(two_state, "Two-state folders")
+    if args.holdout:
+        report_holdout(two_state, args.holdout, args.test_fraction, args.seed)
     report(rows, "Every chain with a measured rate")
 
     # Does any of it survive once the published baselines have had their say?
