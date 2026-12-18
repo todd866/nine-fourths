@@ -292,3 +292,10 @@ theorem dir_heatKernel_pressure {σ : ℝ} (hσ : 0 < σ) (z v w : Space) :
 end
 
 end Unification.Leray
+
+#print axioms Unification.Leray.conv_fderiv_eq_div
+#print axioms Unification.Leray.conv_fderiv_dir
+#print axioms Unification.Leray.conv_laplacian_eq_zero
+#print axioms Unification.Leray.conv_advection
+#print axioms Unification.Leray.conv_transport
+#print axioms Unification.Leray.dir_heatKernel_pressure

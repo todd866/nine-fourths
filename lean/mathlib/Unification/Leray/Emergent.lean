@@ -1,4 +1,4 @@
-import Unification.Leray.Duhamel
+import Unification.Leray.DuhamelProof
 import Unification.EmergentNavierStokes
 
 /-!
@@ -22,9 +22,15 @@ hypothesis `hLeray` replaced by: the clocked state `u(t) ∈ E` has norm `‖u(t
 **THEOREM** (`navierStokes_emergent_global_of_duhamel`). The same with `MildOseen` replaced by
 `Duhamel`: the Oseen bound is proved (`Leray.Oseen`), and only the Duhamel formula is assumed.
 
-**ASSUMED.** `MildOseen` (the Duhamel formula and the Oseen bound, steps (B2) and (B3)) in the
-first form; `Duhamel` (the Duhamel formula with `oseenOp`, step (B2)) in the second. See
-`docs/LERAY_BOUND.md`.
+**THEOREM** (`navierStokes_emergent_global_unconditional`). The same for an unforced `Solution`
+(`f = 0`) with no analytic hypothesis: the Duhamel formula is proved
+(`Solution.duhamelOfUnforced`, in `Unification.Leray.DuhamelProof`). The premises are the
+solution class, `f = 0`, blowup of the peak speed at `T`, and that the clocked state norm is the
+peak speed.
+
+**ASSUMED** in the first two forms only: `MildOseen` (the Duhamel formula and the Oseen bound,
+steps (B2) and (B3)) in the first; `Duhamel` (the Duhamel formula with `oseenOp`, step (B2)) in
+the second. See `docs/LERAY_BOUND.md`.
 -/
 
 namespace Unification.Leray
@@ -101,6 +107,31 @@ theorem navierStokes_emergent_global_of_duhamel (Sc : ClockedSolution Fv) (S : S
       ((κ * (L * ‖(Sc.u ∘ sigma Sc c) τ‖ / ν) ^ 3 + w₀)⁻¹ • Fv ((Sc.u ∘ sigma Sc c) τ)) τ :=
   navierStokes_emergent_global_of_mild Sc S D.toMildOseen hF hblow hnorm hκ hL hw₀
 
+/-! ## Unconditional, for unforced solutions -/
+
+/-- An unforced solution that loses regularity at `T` is a `LerayBlowup` with
+`A = √(c₀ ν)`, `c₀ = 1/(256 (30√2)²)`. No analytic hypothesis: the Duhamel formula is proved. -/
+def Solution.lerayBlowupUnforced (S : Solution ν T) (hf : S.Unforced)
+    (hblow : UnboundedNear S.speed T) : LerayRegistration.LerayBlowup :=
+  S.lerayBlowupOfDuhamel (S.duhamelOfUnforced hf) rfl hblow
+
+/-- **THEOREM** (Navier–Stokes blowup is global in emergent time, unconditional for unforced
+solutions). Let `Sc` be a clocked solution of `du/dt = Fv(u)` on `[0, T)` whose state norm is
+the peak speed of an unforced `Solution` (`f = 0`) whose peak speed is unbounded as `t → T⁻`.
+Under the Premise P clock, `v = u ∘ σ` solves `dv/dτ = Fv(v) / (κ (L ‖v‖/ν)³ + w₀)` for every
+`τ > 0`, with `σ` a strictly increasing bijection of `[0, ∞)` onto `[0, T)`. Leray's bound and
+the Duhamel formula behind it are proved, not assumed. -/
+theorem navierStokes_emergent_global_unconditional (Sc : ClockedSolution Fv)
+    (S : Solution ν Sc.T) (hf : S.Unforced) (hblow : UnboundedNear S.speed Sc.T)
+    (hnorm : ∀ t ∈ Ico 0 Sc.T, ‖Sc.u t‖ = S.speed t) {κ L w₀ : ℝ} (hκ : 0 < κ) (hL : 0 < L)
+    (hw₀ : 0 < w₀) :
+    let c : Clock E := premiseClock hκ hL S.ν_pos hw₀
+    sigma Sc c 0 = 0 ∧ StrictMonoOn (sigma Sc c) (Ici 0) ∧
+    MapsTo (sigma Sc c) (Ici 0) (Ico 0 Sc.T) ∧ SurjOn (sigma Sc c) (Ici 0) (Ico 0 Sc.T) ∧
+    ∀ τ > 0, HasDerivAt (Sc.u ∘ sigma Sc c)
+      ((κ * (L * ‖(Sc.u ∘ sigma Sc c) τ‖ / ν) ^ 3 + w₀)⁻¹ • Fv ((Sc.u ∘ sigma Sc c) τ)) τ :=
+  navierStokes_emergent_global_of_duhamel Sc S (S.duhamelOfUnforced hf) rfl hblow hnorm hκ hL hw₀
+
 end
 
 end Unification.Leray
@@ -108,3 +139,4 @@ end Unification.Leray
 #print axioms Unification.Leray.demand_diverges_of_mild
 #print axioms Unification.Leray.navierStokes_emergent_global_of_mild
 #print axioms Unification.Leray.navierStokes_emergent_global_of_duhamel
+#print axioms Unification.Leray.navierStokes_emergent_global_unconditional

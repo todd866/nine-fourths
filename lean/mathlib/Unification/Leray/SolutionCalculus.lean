@@ -105,3 +105,8 @@ end Solution
 end
 
 end Unification.Leray
+
+#print axioms Unification.Leray.Solution.hasDerivAt_ut
+#print axioms Unification.Leray.Solution.continuousOn_ut
+#print axioms Unification.Leray.Solution.ut_eq_zero
+#print axioms Unification.Leray.Solution.gradient_p_eq

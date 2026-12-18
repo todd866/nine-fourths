@@ -305,3 +305,9 @@ end Solution
 end
 
 end Unification.Leray
+
+#print axioms Unification.Leray.Solution.gradient_p_eq_unforced
+#print axioms Unification.Leray.Solution.hasCompactSupport_gradient_p
+#print axioms Unification.Leray.Solution.conv_ut_eq_zero
+#print axioms Unification.Leray.Solution.heatConv_gradient_p_deriv
+#print axioms Unification.Leray.Solution.heatConv_gradient_p

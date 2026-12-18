@@ -319,3 +319,14 @@ lemma continuousOn_heatKernelTime_comp {X : Type*} [TopologicalSpace X] {f : X â
 end
 
 end Unification.Leray
+
+#print axioms Unification.Leray.dir_comm
+#print axioms Unification.Leray.contDiff_heatKernel
+#print axioms Unification.Leray.hasDerivAt_heatKernel_time
+#print axioms Unification.Leray.heatKernelTime_eq_laplacian
+#print axioms Unification.Leray.conv_ibp
+#print axioms Unification.Leray.hasDerivAt_integral_bilin
+#print axioms Unification.Leray.heatConv_eq_scaled
+#print axioms Unification.Leray.tendsto_heatConv_atTop
+#print axioms Unification.Leray.continuousOn_heatKernel
+#print axioms Unification.Leray.continuousOn_heatKernelTime
