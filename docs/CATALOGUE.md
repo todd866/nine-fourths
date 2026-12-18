@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,108 files**, **36,510 theorems and lemmas**, **774,990 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,109 files**, **36,517 theorems and lemmas**, **775,127 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 883 files, 32,242 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 884 files, 32,249 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (883 files, 32,242 theorems/lemmas, 678,196 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (884 files, 32,249 theorems/lemmas, 678,333 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -139,6 +139,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Chemistry/Balance.lean`](../lean/mathlib/Unification/CellBio/Chemistry/Balance.lean) (3 theorems) — Stoichiometric balance with measured exchange — A linear stoichiometric map sends signed reaction extents to changes in species amounts.
 - [`CellBio/ConformationTorus.lean`](../lean/mathlib/Unification/CellBio/ConformationTorus.lean) (38 theorems) — Target occupancy on an idealized backbone torus — The model assigns two angles to each of `N` residues and fixes all remaining geometry and terminal conventions. A target is any point of this ambient torus.
 - [`CellBio/Folding/Basin.lean`](../lean/mathlib/Unification/CellBio/Folding/Basin.lean) (13 theorems) — When folded occupancy predicts its own evolution — A finite state can encode many coordinates, including the environment. Fix a subset of states called folded.
+- [`CellBio/Folding/CollapsePrice.lean`](../lean/mathlib/Unification/CellBio/Folding/CollapsePrice.lean) (7 theorems) — What a collapse costs, and why a count of collapses cannot be a folding time — `RuleRank` counts registrations.
 - [`CellBio/Folding/ContactOrder.lean`](../lean/mathlib/Unification/CellBio/Folding/ContactOrder.lean) (4 theorems) — What order of sequence statistic a contact can hide from — Contact prediction from sequence reads an alignment, forms statistics of it, and reports which residue pairs touch.
 - [`CellBio/Folding/DelayCoverage.lean`](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean) (3 theorems) — What a delay trace can resolve — A trace of length T supplies at most T minus the span of a delay window complete windows, with subtraction truncated at zero.
 - [`CellBio/Folding/RuleRank.lean`](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean) (25 theorems) — What a fold costs: the rank of its rules, not the number of its contacts — The degrees of freedom of a chain are its modes of oscillation, one coordinate each, and a state of motion is the vector of their...
