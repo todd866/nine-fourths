@@ -147,6 +147,14 @@ $U^2/\nu$ past every finite $L$ strictly before the blowup time. On that last in
 classical law overstates the damping by a factor that diverges, while the exact law stays
 reversible. See [`REVERSIBLE_HANDOVER.md`](REVERSIBLE_HANDOVER.md) and the capstone
 `classical_fails_before_blowup`.
+## The registration clock
+
+The bath model also fixes a registration clock. [PREMISE_P.md](PREMISE_P.md) proves that a clock
+counting bath energy in fixed quanta converges (`EnergyClock`), and so does a channel count with a
+fixed energy threshold. A leak-weighted count of the bath channels that register a fixed fraction
+of the ℓ¹ readout (`ChannelCount.channelClock`) diverges under Leray's bound at least like
+$(T_\star-t)^{-5/3}$. With it, `RegistrationClock.bath_channel_clock_global` makes a blowup
+global in registered time without Premise P.
 
 ## What is assumed
 
