@@ -9,12 +9,11 @@ import Unification.BoxForm
 import Unification.OmegaBridge
 
 /-!
-# Anisotropic Records and OpenAI's Rectangular Exponent `ω(1, 1, t)`
+# Anisotropic records and the rectangular exponent `ω(1, 1, t)`
 
-This module models the relationship between OpenAI's upstream three-leg trilinear
-matrix-multiplication exponent `ω(a, b, c)` on the `(1, 1, t)` slice and empirical/PDE
-data from anisotropic turbulence records (thin layers, rotating flows, and stably
-stratified flows).
+This module compares the rectangular exponent with symbolic scaling laws
+for thin layers, rotating flows and stratified flows. The physical
+identifications and empirical validation lie outside Lean.
 
 ## Upstream Source Attribution
 - Rectangular matrix-multiplication exponent formula and dual exponent `α = 1/2`:
@@ -24,62 +23,52 @@ stratified flows).
   formalized internally in `Unification.OmegaBridge` and `Unification.BoxForm`).
   On the `(1, 1, t)` slice (`0 < t ≤ 1`),
   `ω(1, 1, t) = 2` for `t ≤ 1/2` and `ω(1, 1, t) = (2t + 1)² / (4t)` for `t ≥ 1/2`.
-  On the active cone `(a + b) c > a b`, the anisotropy surplus over `(3/4)(a + b + c)` is
+  For positive `a, b, c` with `(a + b) c > a b`, the surplus of
+  `rectBenchmark a b c` over `(3/4)(a + b + c)` is
   `(a² (b - c)² + b² (c - a)² + c² (a - b)²) / (8 a b c)`.
+  `rectExponent` selects this ordering directly when `c ≤ min a b`.
 
-## Mandatory Framing (Whole → Record) and Epistemic Status
-- **Direction is strictly whole → record:** The upstream whole has no spatial dimension;
-  our 3D world and its anisotropic domains `(L, H, η)` are **records** cut from the whole.
-  OpenAI's `ω(a, b, c)` is upstream; turbulence counts are empirical/PDE data about records,
-  never the upstream mechanism. Nothing here explains `ω` via Navier–Stokes dynamics.
-- **PROVED THEOREMS (pure algebra and real analysis; standard Lean axioms
-  `propext`, `Classical.choice`, `Quot.sound` only):**
-  1. **Candidate leg-weight maps (`LegWeightMap`, `logShareMap`, `linearAspectMap`,
-     `splitFluxLogShareWeight`):** The map from aspect parameters `(L, H, η)` to leg weight `t`
-     is NOT known and is formalized strictly as a named hypothesis structure `LegWeightMap`.
-     Under the natural log-share candidate `t_log = log(H / η) / log(L / η)`:
-     - On a K41 power-law thinning family `L / η = Re^(3/4)`, `H / L = Re^(-γ)` (`0 ≤ γ < 3/4`),
+## Scope of the comparisons
+
+  1. **Candidate weights**. A `LegWeightMap` assigns `0 < t ≤ 1` to parameters
+     with `0 < η < H ≤ L`. The bundled examples are `logShareMap` and
+     `linearAspectMap`. The scalar formulas `logShareOfGamma` and
+     `splitFluxLogShareWeight` also extrapolate to zero at the boundary.
+     The log-share candidate is `t_log = log(H / η) / log(L / η)`.
+     - For `Re > 1`, `L / η = Re^(3/4)`, `H / L = Re^(-γ)` and `0 ≤ γ < 3/4`,
        `t_log = 1 - (4/3) γ` (`logShare_powerLaw_thinning`).
      - The dual switch `t_log = 1/2` occurs **if and only if**
        `H / η = (L / η)^(1/2) ↔ H = √(L η)` (`logShare_half_iff_geom_mean`,
-       `logShare_half_iff_sqrt`), equivalently `H / L = Re^(-3/8)` (`γ = 3/8`,
+       `logShare_half_iff_sqrt`). Under the same power laws this means
+       `H / L = Re^(-3/8)` (`γ = 3/8`,
        `logShare_critical_reynolds_scaling`).
      - `recordExp logShareMap p = 2` iff `H ≤ √(L η)` and strictly rises as
        `(2 t + 1)² / (4 t)` to `9/4` for `√(L η) < H ≤ L` (`recordExp_logShare_switch_iff`).
-  2. **Strict positivity of the anisotropy surplus off isotropy:**
-     - General 3-leg active cone: `0 < rectBenchmark a b c - (3/4)(a + b + c) ↔ ¬(a = b ∧ b = c)`
+  2. **Anisotropy surplus**.
+     - For positive legs with `a b < (a + b)c`, the benchmark surplus is
+       strictly positive iff the three legs are not all equal
        (`anisotropySurplus_pos_iff_nonisotropic`).
      - Full `(1, 1, t)` slice (`0 < t ≤ 1`): `0 < rectExponent 1 1 t - (3/4)(2 + t) ↔ t < 1`
        (`sliceSurplus_pos_iff_lt_one`), hence strictly positive under `logShareMap` iff `H < L`
        (`logShare_surplus_pos_iff_anisotropic`).
-  3. **Symbolic comparison against Part A data (`ThinLayerData`, `RotatingStratifiedData`):**
-     - **Agreement:** At isotropy `H = L` (`t = 1`, `γ = 0`), `recordExp = 9/4` matches the 3D
-       K41 exponent with zero surplus; under `logShareMap`, `t = 1/2` (`γ = 3/8`) lies strictly
-       inside the bidirectional split-cascade window `0 < 1/3 < 1/2 < 1`
-       (`logShare_threshold_strictly_between_measured_transitions`).
-     - **Discrepancies (reported plainly):**
-       (i) `γ_log = 3/8` (`t = 1/2`) matches **none** of the measured/proved thin-layer
-       critical scalings (`H_3D`: `γ = 0, t = 1`; `H_2D^trans`: `γ = 1/2, t = 1/3`;
-       `H_2D^cond`: `γ = 3/4, t = 0`), nor the rotating/stratified `Re^(-1/2)` and `Re^(-3/4)`
-       scales (`rotating_stratified_critical_comparison`).
-       (ii) On the inactive plateau `t ≤ 1/2`, `recordExp = 2` strictly exceeds both the 2D
-       Kraichnan enstrophy exponent `1` and the 2D K41 slice `3/2`
-       (`plateau_mismatch_with_2D_records`); rescaling to base `L / η = Re^(3/4)` gives
-       `(3/4) ω(1, 1, t)`, which hits `3/2` on the plateau but `27/16 ≠ 9/4` at isotropy
-       (`omega_scaleRatio_base_rescaling`).
-       (iii) For every `0 < γ < 1/2`, the split-flux thin-layer mode exponent `9/4 - 5γ/2`,
-       the constant-flux volumetric exponent `9/4 - γ`, and OpenAI's `ω(1, 1, 1 - 4γ/3)` obey
-       the strict ordering `1 < 9/4 - 5γ/2 < 9/4 - γ < ω(1, 1, 1 - 4γ/3) < 9/4`
-       (`splitFlux_volumetric_omega_strict_chain`): split cascades reduce resolved modes *below*
-       the linear `(3/4)(2 + t)` benchmark, whereas `ω(1, 1, t)` sits strictly *above* it.
+  3. **Conditional scaling comparisons**. `ThinLayerData` and
+     `RotatingStratifiedData` stipulate numerical exponents and a Boolean.
+     Their source strings carry no proof of provenance.
+     - At isotropy the value `9/4` equals the stipulated 3D exponent.
+       The switch `γ = 3/8` lies between the assumed exponents `0` and `1/2`.
+       The third exponent `3/4` gives the boundary value `logShareOfGamma (3/4) = 0`.
+     - The plateau value `2` exceeds the comparison values `1` and `3/2`.
+       Scaling all three weights by `3/4` gives `3/2` on the plateau and
+       `27/16` at isotropy. This expresses a power of `L / η = Re^(3/4)`
+       in `Re` units (`omega_scaleRatio_base_rescaling`).
+     - The split-flux formula has endpoint values `9/4` and `1`.
+       For `0 < γ < 1/2` the symbolic exponents satisfy
+       `1 < 9/4 - 5γ/2 < 9/4 - γ < ω(1, 1, 1 - 4γ/3) < 9/4`
+       (`splitFlux_volumetric_omega_strict_chain`).
 
-- **CONJECTURE (Physics identification — NOT proved in Lean):**
-  *Identifying OpenAI's third index weight `t` with a function of a fluid record's aspect
-  parameters `(L, H, η)` (such as `log(H / η) / log(L / η)`), identifying the base size `N`
-  with `Re` (or `L / η`), or reading the `(1, 1, t)` dual switch `t = 1/2` as a dimensional
-  transition of a quasi-2D turbulent record are all physical **CONJECTURES**. The theorems
-  below evaluate those conjectures symbolically against verified Part A record data without
-  fitting any parameters.*
+The direction of interpretation is from the trilinear exponent to a
+candidate record count. Choosing the weight map, the base of the power,
+or a physical transition corresponding to the switch remains conjectural.
 -/
 
 namespace Unification.AnisotropicRecord
@@ -138,11 +127,9 @@ lemma H_div_eta_le_L_div_eta (p : AspectParams) : p.H / p.eta ≤ p.L / p.eta :=
 
 end AspectParams
 
-/-- **CONJECTURE (Named Hypothesis Structure):**
-    A candidate map sending a record's aspect parameters `(L, H, η)` to OpenAI's third leg
-    weight `t ∈ (0, 1]` on the `(1, 1, t)` slice. Because the physical dictionary from
-    aspect ratio to trilinear leg weight is NOT known, it enters every downstream theorem
-    explicitly as an argument of type `LegWeightMap`. -/
+/-- A candidate map assigns a strictly positive third leg weight to each
+    resolved aspect ratio. Generic results take a `LegWeightMap`, while
+    specialized results can use a particular map or a scalar formula. -/
 structure LegWeightMap where
   /-- Candidate leg weight `t(L, H, η)`. -/
   weight : AspectParams → ℝ
@@ -152,13 +139,11 @@ structure LegWeightMap where
   hIsotropic : ∀ p : AspectParams, p.H = p.L → weight p = 1
   /-- Human-readable label for the candidate map. -/
   label : String
-  /-- Whether `weight` is a genuine ratio of log-sizes (matching OpenAI's log-size exponents). -/
+  /-- Descriptive flag for a log-size ratio. Its value carries no proof. -/
   isLogScaleRatio : Bool
 
-/-- **Candidate Map 1 (Natural Log-Share Map, CONJECTURE):**
-    `t_log(L, H, η) = log(H / η) / log(L / η)`, i.e. the vertical axis's share of
-    logarithmic resolved scales. This is the natural candidate because OpenAI's `(a, b, c)`
-    in `ω(a, b, c)` are log-sizes of the three index sets. -/
+/-- Candidate log-share map `log(H / η) / log(L / η)`, the vertical
+    share of the resolved logarithmic scale range. -/
 def logShareMap : LegWeightMap where
   weight p := Real.log (p.H / p.eta) / Real.log (p.L / p.eta)
   hRange p := by
@@ -173,10 +158,7 @@ def logShareMap : LegWeightMap where
   label := "log(H/eta) / log(L/eta) [natural log-scale share]"
   isLogScaleRatio := true
 
-/-- **Candidate Map 2 (Linear Aspect-Ratio Map, CONJECTURE):**
-    `t_lin(L, H, η) = H / L`. Included as a contrasting candidate: it is NOT a ratio of
-    log-sizes (`isLogScaleRatio = false`), even though `t_lin = 1/2` happens to sit near
-    Celani et al.'s (2010) non-universal `S_c = L_z / L_f ≈ 1/2` when `L = L_f`. -/
+/-- Candidate linear aspect ratio `H / L`, using lengths directly. -/
 def linearAspectMap : LegWeightMap where
   weight p := p.H / p.L
   hRange p := ⟨div_pos p.hH_pos p.hL_pos, (div_le_one p.hL_pos).2 p.hH_le_L⟩
@@ -186,19 +168,15 @@ def linearAspectMap : LegWeightMap where
   label := "H / L [linear aspect ratio; not a log-size ratio]"
   isLogScaleRatio := false
 
-/-- **Candidate Map 3 (Split-Flux Log-Share Weight, CONJECTURE):**
-    Along a thinning path `H / L = Re^(-γ)` (`0 ≤ γ ≤ 1/2`) where the direct-cascade
-    flux scales as `ε_dir / ε ~ (H / L)²` (Boffetta–De Lillo–Musacchio 2011; Alexakis–
-    Biferale 2018 §4.2.2), the effective Kolmogorov scale enlarges to
-    `η_dir = L * Re^(-3/4 + γ/2)`, giving `L / η_dir = Re^(3/4 - γ/2)` and
-    `H / η_dir = Re^(3/4 - 3γ/2)`. Their log-ratio is
-    `t_split(γ) = (3 - 6 γ) / (3 - 2 γ)`. -/
+/-- Scalar split-flux candidate. Assuming `H / L = Re^(-γ)` and
+    `η_dir / L = Re^(-3/4 + γ/2)` gives the log-share formula below for
+    `Re > 1` and `0 ≤ γ < 1/2`. At `γ = 1/2`, the extrapolation has
+    `H = η_dir`, outside the domain of `AspectParams`. -/
 def splitFluxLogShareWeight (γ : ℝ) : ℝ :=
   (3 - 6 * γ) / (3 - 2 * γ)
 
-/-- Endpoints and switch-on of the split-flux log-share map:
-    `t_split(0) = 1` (isotropic 3D), `t_split(1/2) = 0` (transient 2D-ization `H_2D^trans`),
-    and `t_split(γ) = 1/2 ↔ γ = 3/10` (still strictly inside `(0, 1/2)`). -/
+/-- The scalar formula equals one at zero and extrapolates to zero at
+    `γ = 1/2`. For `γ < 3/2`, it equals `1/2` iff `γ = 3/10`. -/
 theorem splitFluxLogShareWeight_props :
     splitFluxLogShareWeight 0 = 1 ∧
       splitFluxLogShareWeight (1 / 2) = 0 ∧
@@ -230,8 +208,9 @@ theorem logShare_powerLaw_thinning (p : AspectParams) {Re γ : ℝ}
   rw [hH_div_eta, hK41, Real.log_rpow hRe_pos, Real.log_rpow hRe_pos]
   field_simp [hlogRe.ne']
 
-/-- Linear conversion `t(γ) = 1 - (4/3) γ` from thinning exponent `γ` (in `H / L = Re^(-γ)`)
-    to log-share weight `t` under `L / η = Re^(3/4)`. -/
+/-- Scalar formula for the log share under power-law thinning. At
+    `γ = 3/4` it extrapolates to zero, where `H = η` would violate
+    `AspectParams` and zero would violate `LegWeightMap.hRange`. -/
 def logShareOfGamma (γ : ℝ) : ℝ :=
   1 - (4 : ℝ) / 3 * γ
 
@@ -425,12 +404,10 @@ theorem logShare_critical_reynolds_scaling (p : AspectParams) {Re : ℝ}
   · intro h; rw [h]
   · intro h; exact mul_right_cancel₀ hL_pos.ne' h
 
-/-- **Base-Normalization Trade-Off (Scale-Ratio Base `N₀ = L / η = Re^(3/4)`):**
-    If instead of base `Re` one uses base `N₀ = L / η = Re^(3/4)` — equivalently feeding
-    the K41 log-scales `(3/4, 3/4, (3/4) t)` directly into `ω` — degree-1 homogeneity yields
-    `ω(3/4, 3/4, (3/4) t) = (3/4) ω(1, 1, t)`. This hits `3/2` (the 2D K41 slice, still
-    above Kraichnan's `1`) on the inactive plateau `t ≤ 1/2`, but hits `27/16 ≠ 9/4` at
-    the isotropic point `t = 1`. -/
+/-- For `0 < t ≤ 1`, scaling all three inputs by `3/4` multiplies
+    `ω(1, 1, t)` by `3/4`. The scaled exponent is `3/2` for `t ≤ 1/2`
+    and `27/16` at `t = 1`. If `L / η = Re^(3/4)`, this expresses
+    `(L / η)^ω` as a power of `Re` with exponent `(3/4) ω`. -/
 theorem omega_scaleRatio_base_rescaling {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
     OmegaBridge.rectExponent ((3 : ℝ) / 4) ((3 : ℝ) / 4) ((3 : ℝ) / 4 * t) =
       ((3 : ℝ) / 4) * OmegaBridge.rectExponent 1 1 t ∧
@@ -468,10 +445,10 @@ end RecordExponentAndSwitch
 
 section AnisotropySurplus
 
-/-- **General 3-leg strict surplus theorem (active cone):**
-    For `a, b, c > 0` in the active cone `a * b < (a + b) * c`, OpenAI's rectangular
-    exponent `rectBenchmark a b c` strictly exceeds `(3/4) * (a + b + c)` **if and only if**
-    `(a, b, c)` is off the isotropic line `a = b = c`. -/
+/-- For positive legs with `a b < (a + b)c`, the benchmark
+    `rectBenchmark a b c` exceeds `(3/4)(a + b + c)` exactly off the
+    isotropic line. The symmetric `rectExponent` selects this benchmark
+    directly when `c ≤ min a b`, and otherwise permutes the legs. -/
 theorem anisotropySurplus_pos_iff_nonisotropic {a b c : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hact : a * b < (a + b) * c) :
     0 < OmegaBridge.rectBenchmark a b c - (3 : ℝ) / 4 * (a + b + c) ↔ ¬(a = b ∧ b = c) := by
@@ -539,33 +516,24 @@ theorem logShare_surplus_pos_iff_anisotropic (p : AspectParams) :
 
 end AnisotropySurplus
 
-/-! ## Section 4: Part A Record Data as Named Hypothesis Structures with Primary Sources -/
+/-! ## Section 4: Scaling hypotheses and source annotations -/
 
 section PartARecordData
 
-/-- **Part A Thin-Layer Turbulence Record Data:**
-    Records the measured/proved critical height scalings `H / L ∝ Re^(-γ)`, split-cascade
-    flux law `ε_dir / ε ∝ (H / ℓ_f)^2`, and endpoint 2D/3D mode-count exponents as an
-    explicit hypothesis structure citing Crossref-verified primary sources. -/
+/-- Assumed thinning exponents, split-flux power and endpoint exponents.
+    The fields fix numerical values. Checking that they describe a physical
+    regime requires independent evidence. -/
 structure ThinLayerData where
-  /-- Thinning exponent `γ_3D = 0` for the split-cascade onset `H_3D ~ 0.4–0.5 ℓ_f`
-      (Re-independent at high Re: Celani–Musacchio–Vincenzi 2010 `10.1103/PhysRevLett.104.184506`;
-      van Kan–Alexakis 2019 `10.1017/jfm.2019.29`, `Q_3D ≈ 2.5`). -/
+  /-- Assumed split-cascade onset exponent `γ = 0`. -/
   splitOnsetGamma : ℝ
   hSplitOnsetGamma : splitOnsetGamma = 0
-  /-- Thinning exponent `γ_2D^trans = 1/2` for transient/linear exact 2D-ization
-      `H_2D^trans ∝ ℓ_f Re^(-1/2)` (Benavides–Alexakis 2017 `10.1017/jfm.2017.293`;
-      Gallet–Doering 2015 `10.1017/jfm.2015.232`; van Kan–Alexakis 2019 `10.1017/jfm.2019.29`). -/
+  /-- Assumed transient transition exponent `γ = 1/2`. -/
   transient2DGamma : ℝ
   hTransient2DGamma : transient2DGamma = 1 / 2
-  /-- Thinning exponent `γ_2D^cond = 3/4` for steady-state condensate exact 2D-ization
-      `H_2D^cond ≈ 10 η ∝ ℓ_f Re^(-3/4)` (van Kan–Alexakis 2019 `10.1017/jfm.2019.29`,
-      `η / H_2D ≈ 0.09–0.10`; Musacchio–Boffetta 2017 `10.1063/1.4986001`). -/
+  /-- Assumed condensate transition exponent `γ = 3/4`. -/
   condensate2DGamma : ℝ
   hCondensate2DGamma : condensate2DGamma = 3 / 4
-  /-- Small-`S` direct-flux exponent `2` in `ε_dir / ε ∝ (H / ℓ_f)^2`
-      (Boffetta–De Lillo–Musacchio 2011 `10.1103/PhysRevE.83.066302`;
-      Alexakis–Biferale 2018 `10.1016/j.physrep.2018.08.001` §4.2.2). -/
+  /-- Assumed power of `H / ℓ_f` in the direct-flux fraction. -/
   splitFluxPower : ℝ
   hSplitFluxPower : splitFluxPower = 2
   /-- 2D direct-enstrophy-cascade scaling hypothesis (reused from `Unification.BoxForm`). -/
@@ -573,10 +541,10 @@ structure ThinLayerData where
   /-- Isotropic 3D K41 record exponent `9/4`. -/
   threeDExp : ℝ
   hThreeDExp : threeDExp = 9 / 4
-  /-- Verified Crossref DOI provenance. -/
+  /-- Unrestricted source annotation. -/
   sources : String
 
-/-- Canonical Part A thin-layer data witness from Crossref-verified primary sources. -/
+/-- An instance using the stipulated thin-layer values. -/
 def partAThinLayerData : ThinLayerData where
   splitOnsetGamma := 0
   hSplitOnsetGamma := rfl
@@ -598,40 +566,30 @@ def partAThinLayerData : ThinLayerData where
     "Alexakis-Biferale 2018 (10.1016/j.physrep.2018.08.001); " ++
     "van Kan-Alexakis 2019 (10.1017/jfm.2019.29)"
 
-/-- **Part A Rotating and Stratified Turbulence Record Data:**
-    Records the critical Rossby/Froude/buoyancy-Reynolds scaling exponents verified from
-    Alexakis & Biferale (2018), Deusebio et al. (2014), Seshasayanan & Alexakis (2018),
-    Brethouwer et al. (2007), Lindborg (2006), and Sozza et al. (2015). -/
+/-- Assumed exponents for rotating and stratified flows, together with a
+    Boolean premise about the inverse cascade. Lean checks consistency with
+    these fields. Empirical validation is external. -/
 structure RotatingStratifiedData where
-  /-- Rotating condensate onset Rossby number `Ro^*` is `Re`-independent (`γ = 0`;
-      Seshasayanan–Alexakis 2018 `10.1017/jfm.2018.106`, `Ro_f^* ≈ 0.6`;
-      Alexakis 2015 `10.1017/jfm.2015.82`, `Ro_f ≈ 0.4`). -/
+  /-- Assumed rotating condensate onset exponent. -/
   rotOnsetGamma : ℝ
   hRotOnsetGamma : rotOnsetGamma = 0
-  /-- Rotating viscous-condensate threshold `Ro_visc ∝ Re^(-1/2)` (`Ro_λ ~ 1`,
-      Seshasayanan–Alexakis 2018 `10.1017/jfm.2018.106` eq. (3.7)), at which the
-      Zeman scale `ℓ_Ω = L Ro^(3/2)` meets `η = L Re^(-3/4)` (`γ_Zeman = 3/4`). -/
+  /-- Assumed viscous threshold exponent for rotation. -/
   rotViscRoGamma : ℝ
   hRotViscRoGamma : rotViscRoGamma = 1 / 2
   rotZemanAtViscGamma : ℝ
   hRotZemanAtViscGamma : rotZemanAtViscGamma = 3 / 4
-  /-- Stratified buoyancy-Reynolds threshold `Re_b = Re Fr^2 ~ 1` (`Fr ~ Re^(-1/2)`,
-      Brethouwer–Billant–Lindborg–Chomaz 2007 `10.1017/S0022112007006854`):
-      pancake vertical scale `L_v / L_h ~ Fr ~ Re^(-1/2)` (`γ = 1/2`),
-      Ozmidov scale `ℓ_O / L_h ~ Fr^(3/2) ~ Re^(-3/4)` (`γ = 3/4`). -/
+  /-- Assumed vertical scale exponent for stratified layers. -/
   stratPancakeGamma : ℝ
   hStratPancakeGamma : stratPancakeGamma = 1 / 2
   stratOzmidovGamma : ℝ
   hStratOzmidovGamma : stratOzmidovGamma = 3 / 4
-  /-- Pure stable stratification suppresses the 2D inverse cascade (`S_c ≃ Fr`,
-      Sozza–Boffetta–Muratore-Ginanneschi–Musacchio 2015 `10.1063/1.4915074`),
-      even though pancake records are geometrically flat (`L_v / L_h ≪ 1`). -/
+  /-- The following field and equality stipulate inverse-cascade suppression. -/
   pureStratSuppressesInverse : Bool
   hPureStratSuppresses : pureStratSuppressesInverse = true
-  /-- Verified Crossref DOI provenance. -/
+  /-- Unrestricted source annotation. -/
   sources : String
 
-/-- Canonical Part A rotating/stratified data witness from Crossref-verified primary sources. -/
+/-- An instance using the stipulated rotating and stratified values. -/
 def partARotatingStratifiedData : RotatingStratifiedData where
   rotOnsetGamma := 0
   hRotOnsetGamma := rfl
@@ -656,7 +614,7 @@ def partARotatingStratifiedData : RotatingStratifiedData where
 
 end PartARecordData
 
-/-! ## Section 5: Symbolic Comparison of `ω(1, 1, t)` Against Part A Record Data -/
+/-! ## Section 5: Symbolic comparisons under the scaling hypotheses -/
 
 section SymbolicComparison
 
@@ -665,11 +623,8 @@ section SymbolicComparison
 def volumetricModeExp (γ : ℝ) : ℝ :=
   (9 : ℝ) / 4 - γ
 
-/-- Split-flux thin-layer resolved mode-count exponent along `H / L = Re^(-γ)` when
-    `ε_dir / ε ∝ (H / L)^s` (`s = 2` from Part A `ThinLayerData.splitFluxPower`):
-    `η_dir = L Re^(-3/4 + s γ / 4)`, so `(L / η_dir)² (H / η_dir) = Re^(9/4 - (1 + 3 s / 4) γ)`.
-    At `s = 2`, this is `9/4 - (5/2) γ`, continuously connecting `9/4` (`γ = 0`) to
-    Kraichnan's `1` (`γ = 1/2 = γ_2D^trans`). -/
+/-- Candidate mode-count exponent for split flux. The assumed power
+    `s = d.splitFluxPower` gives the formula `9/4 - (1 + 3s/4)γ`. -/
 def splitFluxModeExp (d : ThinLayerData) (γ : ℝ) : ℝ :=
   (9 : ℝ) / 4 - (1 + (3 : ℝ) / 4 * d.splitFluxPower) * γ
 
@@ -684,9 +639,9 @@ theorem splitFluxModeExp_eq (d : ThinLayerData) (γ : ℝ) :
   rw [d.hSplitFluxPower]
   ring
 
-/-- **Continuous interpolation of split-flux mode count between 3D K41 (`9/4`) and
-    2D Kraichnan (`1`):** at `γ = 0` (`H = L`) it equals `9/4`, and at `γ = γ_2D^trans = 1/2`
-    (`H = H_2D^trans = L Re^(-1/2)`) it lands **exactly** on `BoxForm.enstrophyCellExp d.twoDData 2 = 1`. -/
+/-- Under the supplied hypotheses, the split-flux formula equals the 3D
+    exponent `9/4` at `γ = 0` and the enstrophy exponent `1` at `γ = 1/2`.
+    These endpoint equalities leave physical interpolation open. -/
 theorem splitFluxModeExp_endpoints (d : ThinLayerData) :
     splitFluxModeExp d d.splitOnsetGamma = d.threeDExp ∧
       splitFluxModeExp d d.transient2DGamma = BoxForm.enstrophyCellExp d.twoDData 2 := by
@@ -694,15 +649,11 @@ theorem splitFluxModeExp_endpoints (d : ThinLayerData) :
     d.hTransient2DGamma, BoxForm.enstrophyCellExp_two]
   constructor <;> norm_num
 
-/-- **Critical Height Comparison Theorem (Thin Layers):**
-    Under the natural log-share map `t_log = log(H / η) / log(L / η)` with `L / η = Re^(3/4)`,
-    OpenAI's dual threshold `t = 1/2` (`γ_log = 3/8`, i.e., `H = √(L η) = L Re^(-3/8)`)
-    sits **strictly between** the measured/proved thin-layer transitions and matches **none**
-    of them:
-    - in thinning-exponent space: `0 = γ_3D < 3/8 < 1/2 = γ_2D^trans < 3/4 = γ_2D^cond`,
-    - in log-share space: `0 = t(γ_2D^cond) < 1/3 = t(γ_2D^trans) < 1/2 = t(3/8) < 1 = t(γ_3D)`,
-    with exact non-zero gaps `1/2`, `1/6`, and `1/2` respectively. -/
-theorem logShare_threshold_strictly_between_measured_transitions (d : ThinLayerData) :
+/-- The assumed thinning exponents satisfy `0 < 3/8 < 1/2 < 3/4`.
+    In reverse order the scalar log shares satisfy `0 < 1/3 < 1/2 < 1`.
+    The zero at `γ = 3/4` is a boundary extrapolation outside the range
+    of any bundled weight map. -/
+theorem logShare_threshold_between_assumed_exponents (d : ThinLayerData) :
     d.splitOnsetGamma < (3 : ℝ) / 8 ∧
       (3 : ℝ) / 8 < d.transient2DGamma ∧
       d.transient2DGamma < d.condensate2DGamma ∧
@@ -717,11 +668,12 @@ theorem logShare_threshold_strictly_between_measured_transitions (d : ThinLayerD
   unfold logShareOfGamma
   norm_num
 
-/-- **Plateau Mismatch with 2D Turbulence Records:**
-    On the inactive two-legged plateau (`H ≤ √(L η)`, i.e. `t_log ≤ 1/2`),
-    `recordExp logShareMap p = 2` strictly exceeds BOTH:
-    - the 2D Kraichnan direct-enstrophy-cascade exponent `1` (by `1`), and
-    - the naive 2D K41 slice exponent `3/2 = volumetricModeExp (3/4)` (by `1/2`). -/
+@[deprecated logShare_threshold_between_assumed_exponents (since := "2026-12-12")]
+alias logShare_threshold_strictly_between_measured_transitions :=
+  logShare_threshold_between_assumed_exponents
+
+/-- On the log-share plateau `H ≤ √(L η)`, the assumed enstrophy and
+    volumetric comparison values satisfy `1 < 3/2 < recordExp logShareMap p = 2`. -/
 theorem plateau_mismatch_with_2D_records (d : ThinLayerData) (p : AspectParams)
     (hflat : p.H ≤ Real.sqrt (p.L * p.eta)) :
     recordExp logShareMap p = 2 ∧
@@ -736,13 +688,9 @@ theorem plateau_mismatch_with_2D_records (d : ThinLayerData) (p : AspectParams)
     unfold volumetricModeExp; rw [d.hCondensate2DGamma]; norm_num
   refine ⟨hrec, h2d, hvol, by linarith, by linarith, by linarith⟩
 
-/-- **Strict Four-Way Separation Across the Bidirectional Window (`0 < γ < 1/2`):**
-    For every thinning exponent `γ ∈ (0, 1/2)` (between isotropic 3D `H = L` and transient
-    2D-ization `H = H_2D^trans = L Re^(-1/2)`), the four exponents obey the strict chain:
-    `1 < splitFluxModeExp d γ < volumetricModeExp γ < ω(1, 1, logShareOfGamma γ) < 9/4`.
-    In particular, split-cascade flux diversion pulls the resolved 3D mode count strictly
-    *below* the volumetric K41 line `(3/4)(2 + t)`, whereas OpenAI's `ω(1, 1, t)` lies
-    strictly *above* it by the positive anisotropy surplus. -/
+/-- With the stipulated split-flux power, for `0 < γ < 1/2` the symbolic
+    exponents satisfy
+    `1 < splitFluxModeExp d γ < volumetricModeExp γ < ω(1, 1, logShareOfGamma γ) < 9/4`. -/
 theorem splitFlux_volumetric_omega_strict_chain (d : ThinLayerData) {γ : ℝ}
     (hγ0 : 0 < γ) (hγhalf : γ < 1 / 2) :
     BoxForm.enstrophyCellExp d.twoDData 2 < splitFluxModeExp d γ ∧
@@ -767,13 +715,10 @@ theorem splitFlux_volumetric_omega_strict_chain (d : ThinLayerData) {γ : ℝ}
   refine ⟨by rw [h2d, hs]; linarith, by rw [hs]; unfold volumetricModeExp; linarith,
     by rw [hv]; linarith, by rw [d.hThreeDExp]; exact hupper⟩
 
-/-- **Rotating and Stratified Critical-Scale Comparison:**
-    Across all three anisotropic turbulence classes (thin layers, rotating flows, and stably
-    stratified flows), the physical viscous/2D-ization scales sit at `γ = 1/2` (`t = 1/3`:
-    thin-layer `H_2D^trans`, rotating `Ro_visc`, stratified pancake `L_v` at `Re_b = 1`) and
-    `γ = 3/4` (`t = 0`: thin-layer `H_2D^cond`, rotating Zeman `ℓ_Ω ~ η`, stratified Ozmidov
-    `ℓ_O ~ η`), while the onset scales sit at `γ = 0` (`t = 1`: `H_3D`, `Ro^*`). None of
-    these coincides with the log-share dual threshold `γ_log = 3/8` (`t = 1/2`). -/
+/-- The supplied exponents agree in groups at `0`, `1/2` and `3/4`.
+    The two stratified scalar log shares are `1/3` and the boundary
+    extrapolation `0`, both distinct from `1/2`. Inverse-cascade suppression
+    is restated from the Boolean hypothesis. -/
 theorem rotating_stratified_critical_comparison
     (d : ThinLayerData) (rs : RotatingStratifiedData) :
     d.splitOnsetGamma = rs.rotOnsetGamma ∧
@@ -792,15 +737,10 @@ theorem rotating_stratified_critical_comparison
   unfold logShareOfGamma
   norm_num
 
-/-- **Plain Summary Theorem (Isotropic Agreement vs. Off-Isotropic Separation):**
-    For any `AspectParams` under `logShareMap` and verified `ThinLayerData`:
-    1. *Agreement at isotropy (`H = L`):* `recordExp = 9/4 = d.threeDExp` and the anisotropy
-       surplus vanishes.
-    2. *Strict positive surplus off isotropy (`H < L`):* `recordExp` strictly exceeds the
-       volumetric K41 benchmark `(3/4)(2 + t_log)`.
-    3. *Threshold and plateau separation:* the `logShareMap` switch `H = √(L η)` (`γ = 3/8`)
-       misses `H_3D` (`γ = 0`), `H_2D^trans` (`γ = 1/2`), and `H_2D^cond` (`γ = 3/4`), and its
-       inactive plateau `2` strictly exceeds Kraichnan's 2D exponent `1`. -/
+/-- Under `logShareMap` and the supplied scaling hypotheses, isotropy gives
+    the stipulated 3D exponent and zero surplus. For `H < L` the surplus is
+    positive. The value `3/8` differs from all three assumed thinning
+    exponents, and the enstrophy exponent is less than two. -/
 theorem isotropic_agreement_and_off_isotropic_separation (d : ThinLayerData) (p : AspectParams) :
     (p.H = p.L →
       recordExp logShareMap p = d.threeDExp ∧
@@ -851,7 +791,7 @@ end Unification.AnisotropicRecord
 #print axioms Unification.AnisotropicRecord.sliceSurplus_pos_iff_lt_one
 #print axioms Unification.AnisotropicRecord.logShare_surplus_pos_iff_anisotropic
 #print axioms Unification.AnisotropicRecord.splitFluxModeExp_endpoints
-#print axioms Unification.AnisotropicRecord.logShare_threshold_strictly_between_measured_transitions
+#print axioms Unification.AnisotropicRecord.logShare_threshold_between_assumed_exponents
 #print axioms Unification.AnisotropicRecord.plateau_mismatch_with_2D_records
 #print axioms Unification.AnisotropicRecord.splitFlux_volumetric_omega_strict_chain
 #print axioms Unification.AnisotropicRecord.rotating_stratified_critical_comparison

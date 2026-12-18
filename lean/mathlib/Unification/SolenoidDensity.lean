@@ -23,13 +23,12 @@ dense in the 2-adic integers, and collapsing the diagonal integers carries the r
 line. An integer in the 2-adic place is the same point of the tower as a shift of the real time
 (`ofAdelicInt_intCast`).
 
-**THEOREM**. Finitely many levels are reached exactly, and the whole tower only in the limit.
-Levels `0` to `N` are all read off the one circle `ℝ / 2 ^ N ℤ`, which the line covers. For every
-point `x` of the solenoid and every `N`
-there is a time that agrees with `x` on levels `0` to `N` (`exists_twoTower_eq_zero_to`). In the
-tower itself one time agrees with `x` on every level from `-N` up (`exists_twoTower_eq_of_neg_le`),
-and on all levels `0, 1, 2, …` at once (`exists_twoTower_eq_of_zero_le`), because those levels
-all read the bottom circle. Only the limit over all `N` reaches the whole tower.
+**THEOREM**. For each point `x` of the solenoid, one time matches `x` on all nonnegative levels
+at once (`exists_twoTower_eq_of_zero_le`), hence on every window `0, …, N`
+(`exists_twoTower_eq_zero_to`). The expanding windows `-N, …, N` include every integer level
+as `N` grows. For each `N`, a time that may depend on `N` matches `x` on every level from `-N`
+up (`exists_twoTower_eq_of_neg_le`). Thus every point belongs to the closure of the range of
+`woundLine` (`closure_range_woundLine`), even if no single time matches it on all levels.
 
 **THEOREM**. The wound line is not the whole solenoid. A point of the tower is on the line exactly
 when the 2-adic integer it comes from is an ordinary integer

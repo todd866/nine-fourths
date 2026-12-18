@@ -1,16 +1,19 @@
 import Unification.PrimePhaseCycles
+import Unification.Spine.Torus
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Instances.AddCircle.Defs
 
 /-!
 # Nested clocks on a torus
 
-A clock counts turns modulo one. In a layer with rationally independent frequencies,
-time averages forget the starting phase. Nesting layers allows an integer combination
-of clocks to hold a fixed phase. Each independent lock removes one direction of motion.
-The frequencies choose the subtorus through zero. The starting phases choose its translate
-and the motion keeps those lock phases for all time. Building up unbounded dimension needs
-new independent clocks at successive stages. Keeping a phase record needs a lock.
+**Unproved bridge.** For rationally independent frequencies, limiting continuous-time
+averages of continuous observables are independent of the starting phase.
+
+A clock counts turns modulo one. Each independent integer relation between frequencies
+removes one direction of motion. Such a relation is a lock. The orbit from zero stays
+in the subtorus defined by the locks, and the starting phase selects its translate.
+A nontrivial integer-linear phase reading is conserved for all time exactly when
+its coefficients form a nonzero lock.
 
 **BRIDGE** (Kronecker–Weyl). A continuous linear flow fills its orbit closure uniformly.
 From zero the closure is the subtorus cut out by all integer locks, of dimension equal
@@ -31,9 +34,10 @@ chosen set of locks contributing to its identity.
 **THEOREM**. The rational span of the integer locks is the kernel of the frequency map.
 Its dimension plus the frequency rank counts all clocks. An independent layer has full
 rank and zero lock lattice, including every finite family of distinct prime logarithms.
-For two independent layers the rank loss is the dimension of their shared span. Counting
-an arbitrary independent subset of the relations would only bound that loss. For any
-finite tower the losses add when each layer is compared with the span of all earlier ones.
+For two internally independent layers the rank loss is the dimension of their shared span.
+Counting an arbitrary independent subset of the relations would only bound that loss. For any
+finite tower in which each layer is internally rationally independent, the losses add
+when each layer is compared with the span of all earlier ones.
 Lock phases are conserved on the circle and distinguish the subtori through zero.
 
 The proofs use `Fintype.linearCombination`, `IsLocalization.exist_integer_multiples_of_finite`,
@@ -156,8 +160,12 @@ def flow (ω : ι → ℝ) (t : ℝ) : ι → AddCircle (1 : ℝ) := fun i => �
 
 /-- **DEFINITION**. Phases annihilated modulo one by every integer lock. In real
 representatives this requires the weighted sum to be an integer. -/
-def lockSubtorus (L : Submodule ℤ (ι → ℤ)) : Set (ι → AddCircle (1 : ℝ)) :=
-  {θ | ∀ k ∈ L, ∑ i, k i • θ i = 0}
+abbrev lockSubtorus (L : Submodule ℤ (ι → ℤ)) : Set (ι → AddCircle (1 : ℝ)) :=
+  Spine.Torus.annihilator L
+
+/-- The lock subtorus of an integer lattice is its unit-torus annihilator. -/
+theorem lockSubtorus_eq_annihilator (L : Submodule ℤ (ι → ℤ)) :
+    lockSubtorus L = Spine.Torus.annihilator L := rfl
 
 private theorem phase_flow (ω : ι → ℝ) (k : ι → ℤ) (t : ℝ) :
     ∑ i, k i • flow ω t i =
@@ -172,13 +180,15 @@ private theorem phase_flow (ω : ι → ℝ) (k : ι → ℤ) (t : ℝ) :
 /-- **THEOREM**. The orbit from zero stays in the subtorus selected by its locks. -/
 theorem flow_mem_lockSubtorus (ω : ι → ℝ) (t : ℝ) : flow ω t ∈ lockSubtorus (lockLattice ω) := by
   intro k hk
+  unfold Spine.Torus.χ
   rw [phase_flow, (show Fintype.linearCombination ℤ ω k = 0 from hk), mul_zero, AddCircle.coe_zero]
 
 /-- **THEOREM**. Starting at any phase preserves its initial reading on each lock. -/
 theorem lock_phase_conserved (ω : ι → ℝ) (θ : ι → AddCircle (1 : ℝ))
     (k : ι → ℤ) (hk : k ∈ lockLattice ω) (t : ℝ) :
     ∑ i, k i • (θ i + flow ω t i) = ∑ i, k i • θ i := by
-  simp only [smul_add, Finset.sum_add_distrib, flow_mem_lockSubtorus ω t k hk, add_zero]
+  have h : ∑ i, k i • flow ω t i = 0 := flow_mem_lockSubtorus ω t k hk
+  simp only [smul_add, Finset.sum_add_distrib, h, add_zero]
 
 /-- **THEOREM**. A vector outside the lock lattice reads a half-turn at some time.
 Thus testing phases on the subtorus recovers every integer lock. -/
@@ -213,6 +223,7 @@ theorem lockSubtorus_eq_iff (u v : ι → ℝ) :
 #print axioms nested_rank
 #print axioms nested_rank_tower
 #print axioms phase_flow
+#print axioms lockSubtorus_eq_annihilator
 #print axioms flow_mem_lockSubtorus
 #print axioms lock_phase_conserved
 #print axioms mem_lock_iff_annihilates

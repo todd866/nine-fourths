@@ -9,6 +9,28 @@ def recordWidths (K : ℕ) : Fin 3 → ℕ := ![(K-1)/4,K/2,K/2]
 
 def retainedCount (K : ℕ) := (2*((K-1)/4)+1)*(2*(K/2)+1)*(2*(K/2))
 
+/-- For every cutoff `K ≥ 2`, the retained count is at least `K ^ 3 / 8`. -/
+theorem retainedCount_ge_cube_div_eight {K : ℕ} (hK : 2 ≤ K) :
+    (K : ℝ) ^ 3 / 8 ≤ (retainedCount K : ℝ) := by
+  have h1 : K ≤ 4 * (2 * ((K - 1) / 4) + 1) := by omega
+  have h2 : K ≤ 2 * (K / 2) + 1 := by omega
+  have h3 : K ≤ 2 * (2 * (K / 2)) := by omega
+  have h12 : K * K ≤ (4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1) :=
+    Nat.mul_le_mul h1 h2
+  have h123 : K * K * K ≤
+      ((4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1)) * (2 * (2 * (K / 2))) :=
+    Nat.mul_le_mul h12 h3
+  have hnat : K ^ 3 ≤ 8 * retainedCount K := by
+    have hpow : K ^ 3 = K * K * K := by ring
+    have hrhs :
+        ((4 * (2 * ((K - 1) / 4) + 1)) * (2 * (K / 2) + 1)) * (2 * (2 * (K / 2))) =
+          8 * retainedCount K := by
+      unfold retainedCount
+      ring
+    linarith
+  have hreal : (K : ℝ) ^ 3 ≤ 8 * (retainedCount K : ℝ) := by exact_mod_cast hnat
+  linarith
+
 /-- Leading coefficients of the exact lower and upper channel counts. -/
 theorem record_count_limits :
     Tendsto (fun K : ℕ => (retainedCount K : ℝ) / (K : ℝ)^3) atTop (𝓝 (1/2 : ℝ)) ∧

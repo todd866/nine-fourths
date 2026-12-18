@@ -1,36 +1,26 @@
 import Unification.CubeConcentration
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
-/-
-# Hoeffding's inequality on a binary cube
+/-!
+# Tail bounds on a binary cube
 
-A Rademacher sum `Z = Σ_i b_i x_i` adds the `+1`/`-1` values of the coordinates with weights
-`b_i`. Its variance under the uniform average is `σ² = Σ_i b_i²`. Hoeffding's inequality bounds
-the tail of such a sum by a Gaussian one: the fraction of cube points where `Z` reaches `t` is
-at most `exp(-t² / (2σ²))`. The proof multiplies the indicator by an exponential, averages, and
-chooses the exponential.
+For independent uniform signs `x_i`, let `Z = Σ_i b_i x_i`. If `σ² = Σ_i b_i² > 0`
+and `t ≥ 0`, then `P(Z ≥ t) ≤ exp(-t² / (2σ²))` (`hoeffding`).
 
-**THEOREM**. For every real `λ`, the average of `exp(λZ)` is the product of `cosh(λ b_i)` over
-the coordinates (`E_exp_radSum`) and is at most `exp(λ²σ² / 2)` (`E_exp_radSum_le`). For `t ≥ 0`
-and `σ² > 0`, the fraction of cube points with `t ≤ Z x` is at most `exp(-t² / (2σ²))`
-(`hoeffding`), and the fraction with `t ≤ |Z x|` is at most twice that (`hoeffding_abs`). With
-unit weights on `n` coordinates, the fraction of points whose sum of `±1` exceeds `t√n` in
-absolute value is at most `2 exp(-t²/2)`, for every `n` (`majority_margin`). The fraction is `E`
-of the indicator, as in `Unification.CubeConcentration`.
+Here `σ²` is the variance of `Z`, and probability is the fraction of cube points in
+the event. The same hypotheses give `P(|Z| ≥ t) ≤ 2 exp(-t² / (2σ²))` (`hoeffding_abs`).
 
-The coordinates are independent under the uniform average, so averaging `exp(λZ)` splits off one
-coordinate at a time and turns the sum into a product (`cube_induction`, `E_option`). Since
-`cosh x ≤ exp(x²/2)`, the product is at most `exp(λ²σ²/2)`. On the event `t ≤ Z x` the indicator
-is at most `exp(λ(Z x - t))` for `λ ≥ 0`, so the fraction is at most
-`exp(λ²σ²/2 - λt)`, which is `tail_le_exp`; `λ = t/σ²` gives the minimum, `exp(-t²/(2σ²))`. The
-two-sided bound adds the two one-sided bounds along the reflection `Z ↦ -Z`. The last statement is
-the two-sided bound with `b_i = 1` on `Fin n`, where `σ² = n`.
+With unit weights and `t ≥ 0`, the fraction with `|Z| > t√n` is at most `2 exp(-t²/2)`
+for every `n` (`majority_margin`). For any error probability `δ > 0`, choose a fixed
+`t ≥ 0` with `2 exp(-t²/2) ≤ δ`. Then at least a fraction `1 - δ` of the points satisfy
+`|Z| ≤ t√n` in every dimension.
 
-**BRIDGE**. Hoeffding (1963) proved the tail bound for sums of independent bounded variables;
-Chernoff (1952) is the exponential-moment method it is proved by.
-
-**THESIS**. Repeating one binary coordinate `n` times gives a space where almost every point sits
-within `O(√n)` of the balance, which is concentration of measure.
+For every real `λ`, independence gives `E[exp(λZ)] = ∏_i cosh(λ b_i)` (`E_exp_radSum`).
+Since `cosh x ≤ exp(x²/2)`, the product is at most `exp(λ²σ²/2)` (`E_exp_radSum_le`).
+For `λ ≥ 0`, the indicator of `Z ≥ t` is bounded by `exp(λ(Z - t))`, so its average
+is at most `exp(λ²σ²/2 - λt)` (`tail_le_exp`). For `t ≥ 0` and `σ² > 0`, choosing
+`λ = t/σ²` minimizes this bound. Applying the same argument to `-Z` and adding the
+two bounds gives the two-sided estimate.
 -/
 
 namespace Unification.CubeHoeffding
@@ -179,8 +169,8 @@ theorem hoeffding_abs (b : ι → ℝ) (hσ : 0 < pow_sum b 2) {t : ℝ} (ht : 0
   rw [E_add] at hu
   linarith
 
-/-- **THEOREM**. With unit weights on `n` coordinates, the fraction of cube points whose sum of
-`±1` exceeds `t√n` in absolute value is at most `2 exp(-t²/2)`, for every `n`. -/
+/-- For every `n` and `t ≥ 0`, the fraction of cube points whose sum of `n` signs exceeds
+`t√n` in absolute value is at most `2 exp(-t²/2)`. -/
 theorem majority_margin (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     E (fun x : Fin n → Bool => if t * Real.sqrt n < |∑ i, sgn (x i)| then (1 : ℝ) else 0) ≤
       2 * Real.exp (-(t ^ 2 / 2)) := by
@@ -226,29 +216,14 @@ end Unification.CubeHoeffding
 #print axioms Unification.CubeHoeffding.majority_margin
 
 /-
-## REPORT
+## The zero-dimensional cube
 
-**THEOREM**. New in this module, on top of `Unification.CubeFourier`, `Unification.CubeInduction`
-and `Unification.CubeHypercontractive`: `E_exp_radSum`, `E_exp_radSum_le`, `tail_le_exp`,
-`hoeffding`, `radSum_neg`, `pow_sum_neg`, `hoeffding_abs` and `majority_margin`. Nothing is
-ported, and nothing from the earlier modules is reproved. `E_exp_radSum` is the product form
-named in the brief, by induction over the coordinates with `cube_induction` and `E_option`;
-`E_exp_radSum_le` follows from it by `cosh x ≤ exp(x²/2)`. `tail_le_exp` is the Markov step that
-`hoeffding` shares with any other choice of `λ`; `radSum_neg` and `pow_sum_neg` are the reflection
-`Z ↦ -Z` that `hoeffding_abs` uses. The moment route through `E_radSum_pow_le` is not used.
+The moment identities, reflection lemmas and `tail_le_exp` apply even when the index type
+is empty. In that case `σ² = 0`, so the positive-variance hypothesis of `hoeffding` and
+`hoeffding_abs` cannot hold.
 
-`majority_margin` is stated with a strict inequality, `t√n < |∑ i, sgn (x i)|`, where the brief
-says "exceeds". With `t√n ≤ |∑ i, sgn (x i)|` the statement would be false at `n = 0`: the sum is
-`0` at the single point, the event is `0 ≤ 0` and holds, the fraction is `1`, and `2 exp(-t²/2)`
-is below `1` for `t > √(2 log 2)`. For `n ≥ 1` the non-strict event contains the strict one, so
-the same bound `2 exp(-t²/2)` holds for the non-strict event there too; the proof passes through
-that non-strict bound. The statement is written with the sum `∑ i, sgn (x i)`, which is `radSum`
-at the constant weights `1`.
-
-`hoeffding` and `hoeffding_abs` carry the hypothesis `σ² > 0` of the brief, since the bound
-`exp(-t²/(2σ²))` is not defined by that formula at `σ² = 0`.
-
-Not weakened: nothing beyond the strict inequality in `majority_margin`, explained above. Not
-proved: nothing. Every theorem here is proved for every finite index type with decidable
-equality, including the empty one.
+For `n ≥ 1` and `t ≥ 0`, `hoeffding_abs` with unit weights bounds the fraction with
+`|Z| ≥ t√n` by `2 exp(-t²/2)`. This also bounds the smaller event `|Z| > t√n` used in
+`majority_margin`. At `n = 0` the unique point has sum zero, so the strict event is empty.
+The non-strict event would have probability one, exceeding the bound for `t > √(2 log 2)`.
 -/

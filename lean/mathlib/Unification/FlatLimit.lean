@@ -2,29 +2,26 @@ import Unification.ClockCost
 import Mathlib.NumberTheory.PrimeCounting
 
 /-!
-# The flat limit: the flat case is rank one, and a flat reading is not a flat system
+# The flat limit in finite systems
 
-Many classical models are flat. All their scale ratios, or all their frequencies, lie on one
-line: one clock, one shell ratio, one kind of tie. In the language of `Unification.ClockCost`
-that is frequency rank `1`. A flat model is the special case in which everything is locked to a
-single direction. By ClockCost it is also the most locked and the most expensive arrangement.
+Nonzero flat systems have rank one. A finite reading cannot increase rank, and a flat
+reading need not imply a flat system.
 
-Measurement is a cut. It reads fewer directions than the system has, so a reading can look flat
-when the system is not. Measured flatness is a property of the measure, not of the system.
-
-* Flat means rank one. If some frequency is nonzero, the frequency rank is `1` exactly when
-  every pair of frequencies is commensurate: integers `a`, `b`, not both zero, with
-  `a * ω i = b * ω j`.
-* A cut cannot raise rank. Reading `m` of `n` clocks through an injection `e : Fin m ↪ Fin n`
-  gives rank at most the rank of the whole, and at most `m`. A one-clock reading is always flat.
+* A finite system with at least one nonzero frequency has frequency rank `1` exactly when
+  every pair of frequencies is commensurate. For each pair there are integers `a`, `b`,
+  not both zero, with `a * ω i = b * ω j`. The zero vector and the empty family are flat
+  with rank `0`.
+* Reading `m` of `n` clocks through an injection `e : Fin m ↪ Fin n` gives rank at most the
+  rank of the whole and at most `m`. The identity reading preserves rank. A one-clock reading
+  is always flat.
 * A flat reading of a non-flat system. For every `n ≥ 2` two systems agree on clock `0`, one of
   rank `1` and one of rank at least `2` (frequencies `1` and `√2`), and their one-clock
   readings coincide. Generally, for any fixed clock, any `r` with `1 ≤ r ≤ n`, and any nonzero
   value, there is a system of rank exactly `r` carrying that value on the fixed clock.
-* The flat case is the costliest. A flat arrangement of `n ≥ 1` oscillators with a nonzero
-  frequency has lock rank `n - 1`, the maximum, and the largest lock cost. Every non-flat
-  arrangement with a nonzero frequency has a strictly higher frequency rank, a strictly smaller
-  lock rank and a strictly smaller cost.
+* For `0 < c < 1`, compare systems of `n ≥ 1` oscillators, each system having at least one
+  nonzero frequency. Flat systems attain the maximum lock rank `n - 1` and the largest lock
+  cost. Every non-flat system in this class has strictly higher frequency rank, strictly
+  smaller lock rank and strictly smaller cost.
 
 **BRIDGE** (K41 and multifractals). K41 with a fixed shell ratio is a rank-1 cascade.
 Multifractal intermittency needs more than one scaling direction (Frisch 1995, ch. 8).
@@ -39,17 +36,14 @@ dimensions the measure does not read.
 ## REPORT
 
 **THEOREM**. `Flat ω` says every pair of frequencies is commensurate. For `ω : ι → ℝ` with
-`ω i₀ ≠ 0`, the frequency rank is `1` exactly when `ω` is flat, and exactly when the rational
-span of the frequencies is the line through `ω i₀`. Then every frequency is a rational multiple
-of `ω i₀`. The nonzero hypothesis is needed: the zero vector is flat and has rank `0`. Scaling
-every frequency by one nonzero constant leaves the rank unchanged.
+`ι` finite and `ω i₀ ≠ 0`, the frequency rank is `1` exactly when `ω` is flat, and exactly
+when the rational span of the frequencies is the line through `ω i₀`. Then every frequency
+is a rational multiple of `ω i₀`. Scaling a finite system by a nonzero constant preserves rank.
 
-**THEOREM**. For any reading map `f : κ → ι` the rank of `ω ∘ f` is at most the rank of `ω` and
-at most `card κ`. For an injection `e : Fin m ↪ Fin n` a reading of `m` clocks therefore has
-rank at most that of the whole and at most `m`. Injectivity is not used: both bounds hold for
-any reading map. A one-clock reading of a nonzero frequency has rank `1`, so every one-clock
-reading is flat whatever the system does. Repeating values does not change the rank: if `v`
-takes only values of `u` and agrees with `u` on enough clocks, `v` and `u` have the same rank.
+**THEOREM**. For finite `κ` and `ι` and any reading map `f : κ → ι`, the rank of `ω ∘ f`
+is at most the rank of `ω` and at most `card κ`. These bounds hold even when `f` repeats
+clocks. A one-clock reading of a nonzero frequency has rank `1`. Two finite systems `u` and
+`v` have equal rank if every value of `v` occurs in `u` and some reading of `v` equals `u`.
 
 **THEOREM**. For every `n ≥ 2`, written `m + 1` with `m ≥ 1`, the flat system with every
 frequency `1` and the system with frequency `1` on clock `0` and `√2` elsewhere agree on clock
@@ -98,7 +92,7 @@ noncomputable section
 
 variable {ι : Type*}
 
-/-! ### Flat means rank one -/
+/-! ### Nonzero finite systems are flat exactly when they have rank one -/
 
 /-- **DEFINITION**. A frequency vector is flat when every pair of frequencies is commensurate:
 there are integers `a`, `b`, not both zero, with `a * ω i = b * ω j`. -/
@@ -179,9 +173,8 @@ theorem span_eq_line_iff_flat {ω : ι → ℝ} {i₀ : ι} (h : ω i₀ ≠ 0) 
     span ℚ (Set.range ω) = ℚ ∙ ω i₀ ↔ Flat ω :=
   ⟨flat_of_span_eq_line, span_eq_line_of_flat h⟩
 
-/-- **THEOREM**. Flat iff rank one. If some frequency is nonzero, the frequency rank is `1`
-exactly when every pair of frequencies is commensurate. The nonzero hypothesis is needed: the
-zero vector is flat and has rank `0`. -/
+/-- **THEOREM**. In a finite system with a nonzero frequency, the frequency rank is `1`
+exactly when every pair of frequencies is commensurate. The zero vector is flat with rank `0`. -/
 theorem frequencyRank_eq_one_iff_flat [Fintype ι] {ω : ι → ℝ} {i₀ : ι} (h : ω i₀ ≠ 0) :
     frequencyRank ω = 1 ↔ Flat ω := by
   have hfdim : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
@@ -197,7 +190,7 @@ theorem frequencyRank_eq_one_iff_flat [Fintype ι] {ω : ι → ℝ} {i₀ : ι}
   · intro hflat
     rw [(span_eq_line_iff_flat h).mpr hflat, finrank_span_singleton h]
 
-/-- **THEOREM**. Scaling all frequencies by one nonzero constant keeps the rank. -/
+/-- **THEOREM**. Scaling a finite system by a nonzero constant preserves frequency rank. -/
 theorem frequencyRank_const_mul [Fintype ι] {c : ℝ} (hc : c ≠ 0) (ω : ι → ℝ) :
     frequencyRank (fun i => c * ω i) = frequencyRank ω := by
   have hfdim : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
@@ -214,17 +207,17 @@ theorem frequencyRank_const_mul [Fintype ι] {c : ℝ} (hc : c ≠ 0) (ω : ι �
       Submodule.ker_subtype]
   rw [frequencyRank, frequencyRank, hmap, LinearMap.finrank_range_of_inj hinj]
 
-/-! ### Restriction cannot raise rank -/
+/-! ### Finite readings of finite systems cannot raise rank -/
 
-/-- **THEOREM**. A reading cannot raise rank. For any reading map `f`, the rank of `ω ∘ f` is
-at most the rank of `ω`. -/
+/-- **THEOREM**. For finite `κ` and `ι` and any reading map `f : κ → ι`, the rank of `ω ∘ f`
+is at most the rank of `ω`. -/
 theorem frequencyRank_comp_le {κ : Type*} [Fintype κ] [Fintype ι] {ω : ι → ℝ} (f : κ → ι) :
     frequencyRank (ω ∘ f) ≤ frequencyRank ω := by
   have hfdim : FiniteDimensional ℚ (span ℚ (Set.range ω)) :=
     FiniteDimensional.span_of_finite ℚ (Set.finite_range ω)
   exact Submodule.finrank_mono (span_mono (Set.range_comp_subset_range f ω))
 
-/-- **THEOREM**. A reading of `κ` clocks has rank at most `card κ`. -/
+/-- **THEOREM**. For finite `κ` and `ι`, a reading along `f : κ → ι` has rank at most `card κ`. -/
 theorem frequencyRank_comp_le_card {κ : Type*} [Fintype κ] [Fintype ι] (ω : ι → ℝ) (f : κ → ι) :
     frequencyRank (ω ∘ f) ≤ Fintype.card κ := by
   have h := frequencyRank_add_lockRank (ω ∘ f)
@@ -246,8 +239,8 @@ theorem frequencyRank_one_clock_reading {n : ℕ} (ω : Fin n → ℝ) (i : Fin 
   simp only [Fintype.card_fin] at h1
   omega
 
-/-- **THEOREM**. Repeating values keeps the rank. If `v` takes only values of `u`, and `v`
-agrees with `u` on `κ` clocks through `g`, then `v` and `u` have the same frequency rank. -/
+/-- **THEOREM**. For finite systems `u` and `v`, if `v` takes only values of `u` and
+`v ∘ g = u`, then `v` and `u` have the same frequency rank. -/
 theorem frequencyRank_repeat {κ : Type*} [Fintype κ] [Fintype ι] {u : κ → ℝ} {v : ι → ℝ}
     (g : κ → ι) (hv : ∀ i, v i ∈ Set.range u) (hgv : ∀ i, v (g i) = u i) :
     frequencyRank v = frequencyRank u := by
@@ -430,11 +423,11 @@ theorem flat_reading_of_rank_r_system {n : ℕ} (k : Fin n) {r : ℕ} (hr2 : 2 �
     fin_cases i
     simp [hkc]
 
-/-! ### The flat case is the costliest -/
+/-! ### Lock ranks and costs of systems with a nonzero frequency -/
 
-/-- **THEOREM** (corollary). The flat case pays most. For `n ≥ 1` and `0 < c < 1`, a flat
-arrangement with a nonzero frequency has lock rank `n - 1`. Against any arrangement with a
-nonzero frequency it keeps the least frequency rank, holds the most locks and pays the most. -/
+/-- **THEOREM** (corollary). For `n ≥ 1` and `0 < c < 1`, among systems of `n` clocks with
+at least one nonzero frequency, a flat system attains the minimum frequency rank, maximum
+lock rank `n - 1` and maximum lock cost. -/
 theorem flat_arrangement_pays_most {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     {ω ψ : Fin n → ℝ} {i₀ : Fin n} (hω : Flat ω) (hi₀ : ω i₀ ≠ 0) {j : Fin n} (hψ : ψ j ≠ 0) :
     Module.finrank ℚ (lockSpan ω) = n - 1 ∧
@@ -458,8 +451,8 @@ theorem flat_arrangement_pays_most {n : ℕ} (hn : 1 ≤ n) {c : ℝ} (hc0 : 0 <
   rw [hrω]
   exact h2
 
-/-- **THEOREM**. The flat case holds the maximum lock rank. No arrangement with a nonzero
-frequency holds more locks than a flat arrangement with a nonzero frequency. -/
+/-- **THEOREM**. Among systems of `n ≥ 1` clocks with at least one nonzero frequency,
+a flat system attains the maximum lock rank. -/
 theorem lockSpan_finrank_le_flat {n : ℕ} (hn : 1 ≤ n) {ω u : Fin n → ℝ} {i₀ : Fin n}
     (hω : Flat ω) (hi₀ : ω i₀ ≠ 0) {j : Fin n} (hu : u j ≠ 0) :
     Module.finrank ℚ (lockSpan u) ≤ Module.finrank ℚ (lockSpan ω) := by
@@ -468,9 +461,9 @@ theorem lockSpan_finrank_le_flat {n : ℕ} (hn : 1 ≤ n) {ω u : Fin n → ℝ}
   rw [(ClockCost.lockRank_maximal_iff_rank_one hn).mpr ((frequencyRank_eq_one_iff_flat hi₀).mpr hω)]
   omega
 
-/-- **THEOREM**. A non-flat arrangement with a nonzero frequency has frequency rank at least
-`2`, so it keeps strictly more rank, holds strictly fewer locks and pays strictly less than a
-flat arrangement with a nonzero frequency. -/
+/-- **THEOREM**. For `0 < c < 1`, compare a non-flat system and a flat system of the same
+size, each with a nonzero frequency. The non-flat system has strictly higher frequency rank,
+strictly lower lock rank and strictly lower lock cost. -/
 theorem non_flat_arrangement_pays_strictly_less {n : ℕ} {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1)
     {ω ψ : Fin n → ℝ} {i₀ : Fin n} (hω : Flat ω) (hi₀ : ω i₀ ≠ 0) (hψ : ¬ Flat ψ)
     {j : Fin n} (hψ0 : ψ j ≠ 0) :

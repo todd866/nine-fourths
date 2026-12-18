@@ -11,25 +11,27 @@ import Unification.Primes
 /-!
 # Combination tones of the prime clocks
 
-Order-`k` combination tones of the prime clocks `log p` are the logarithms of the
-integers with `Ω(n) = k`. Integer frequencies collide; `log p` does not.
+With nonnegative integer occupations, order-`k` tones are the logarithms of
+positive integers with exactly `k` prime factors, counted with multiplicity.
 
 **THESIS.** Each prime anchors one temporal dimension: a fundamental clock of frequency
 `log p`. Complexity lives in the higher-order effects towering above the anchors: the
 combination tones `Σ m_p log p` produced when the clocks interact.
 
-Over the prime clocks, the order-`k` combination tones are exactly the logarithms of the
-integers with `k` prime factors, counted with multiplicity
+For finitely supported occupations `m_p ∈ ℕ`, the tone `Σ m_p log p` equals `log n`
+for the positive integer `n = ∏ p^m_p`. Its order `Σ m_p` counts the prime factors
+of `n` with multiplicity, so order `k` corresponds exactly to `Ω(n) = k`
 (`PROVED`: `sum_mul_log_eq_log_prod`, `ofPrimeFinsupp_bijective`,
 `combinationTone_order_iff`, via `Nat.factorization` and
-`ArithmeticFunction.cardFactors`). So the tower of higher-order effects is the integers,
+`ArithmeticFunction.cardFactors`). All orders together index the positive integers,
 and the full spectrum `Σ n^(−s)` is `ζ` for `Re s > 1`
 (`PROVED`: `fullSpectrum_eq_zeta`; the same sum written on combination tones is
 `combinationSpectrum_eq_realZeta` for real `β > 1`).
 
-Almost all of the spectrum is higher-order: primes have density tending to `0`
-(`PROVED`: `primeCounting_div_tendsto_zero`, from Chebyshev's bound
-`Chebyshev.eventually_primeCounting_le`; hence `higherOrder_density_tendsto_one`).
+Counting each positive integer up to `N` once, the proportion of primes tends to zero
+(`PROVED`: `primeCounting_div_tendsto_zero`, from `Chebyshev.eventually_primeCounting_le`).
+Only the primes and `1` have order below two, so the proportion with `Ω(n) ≥ 2`
+tends to one (`PROVED`: `higherOrder_density_tendsto_one`).
 The typical order at scale `x` is `log log x` (**BRIDGE**, Erdős–Kac; not proved here).
 
 **THESIS.** Collisions happen only in the record, the integer side, where codes form.
@@ -43,18 +45,18 @@ supported exponent vectors `Nat.Primes →₀ ℕ`. `Primes.no_finite_prime_coor
 no finite set of those axes records every integer. Erdős–Kac, the bridge below, is
 concentration of measure in the order `Σ m_p` of a combination tone.
 
-Taking the logarithm of the full tower strips the mixed tones. The L-series of `Λ` is
-`−ζ′/ζ` on `Re s > 1` (`PROVED`: `LSeries_vonMangoldt_eq_neg_logDeriv`), and `Λ n ≠ 0`
-only for a prime power (`PROVED`: `vonMangoldt_ne_zero_iff_primePow`). A tone with two
-distinct prime anchors is invisible to `Λ` (`PROVED`: `vonMangoldt_eq_zero_of_mixed`).
-This is the Euler-product step by which a logarithmic derivative returns the sum over
-all orders to single-anchor harmonics `p^j`. It does not locate the zeros of `ζ`.
+On `Re s > 1`, the negative logarithmic derivative `−ζ′/ζ` is the L-series of `Λ`
+(`PROVED`: `LSeries_vonMangoldt_eq_neg_logDeriv`). Its nonzero coefficients occur
+exactly at prime powers `p^j` (`PROVED`: `vonMangoldt_ne_zero_iff_primePow`).
+Tones with two distinct prime anchors have zero coefficient
+(`PROVED`: `vonMangoldt_eq_zero_of_mixed`). This does not locate the zeros of `ζ`.
 
 ## Bridges (named, not proved)
 
-**BRIDGE (Erdős–Kac).** For the positive integers up to `x`, the values `Ω(n)`, centred
-at `log log n` and scaled by `√(log log n)`, converge in distribution to the standard
-normal law. The mean and the variance are both `log log n`.
+**BRIDGE (Erdős–Kac).** For `n` sampled uniformly from the positive integers up to `x`,
+the mean and variance of `Ω(n)` are both asymptotic to `log log x` as `x → ∞`.
+The quantity `(Ω(n) − log log x) / √(log log x)` converges in distribution to the
+standard normal law.
 
 **BRIDGE (Landau).** For each fixed integer `k ≥ 1`, the count of positive integers
 `n ≤ x` with `Ω(n) = k` is asymptotic to
@@ -71,7 +73,7 @@ namespace Unification.CombinationTones
 open Finset
 open scoped BigOperators Topology
 
-/-! ### Combination tones are the integers -/
+/-! ### Combination tones are logarithms of positive integers -/
 
 /-- A finitely supported occupation `m` has combination tone `Σ m_p log p`, equal to the
 logarithm of the integer it reconstructs. -/
@@ -368,7 +370,7 @@ theorem higherOrder_density_tendsto_one :
   have hn0 : (N : ℝ) ≠ 0 := by exact_mod_cast hN0.ne'
   field_simp [hn0]
 
-/-! ### The logarithmic derivative sees only prime powers -/
+/-! ### The negative logarithmic derivative sees only prime powers -/
 
 /-- On `Re s > 1`, the L-series of `Λ` is the negative logarithmic derivative of `ζ`. -/
 theorem LSeries_vonMangoldt_eq_neg_logDeriv {s : ℂ} (hs : 1 < s.re) :

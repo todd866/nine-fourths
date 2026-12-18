@@ -77,6 +77,67 @@ abbrev RigidBodyBank (N : ℕ) (K : Type*) := Fin N → Fin 3 → K
 def cross3 {K : Type*} [CommRing K] (u v : Fin 3 → K) : Fin 3 → K :=
   ![u 1 * v 2 - u 2 * v 1, u 2 * v 0 - u 0 * v 2, u 0 * v 1 - u 1 * v 0]
 
+lemma cross3_apply_zero {K : Type*} [CommRing K] (u v : Fin 3 → K) :
+    cross3 u v 0 = u 1 * v 2 - u 2 * v 1 := rfl
+
+lemma cross3_apply_one {K : Type*} [CommRing K] (u v : Fin 3 → K) :
+    cross3 u v 1 = u 2 * v 0 - u 0 * v 2 := rfl
+
+lemma cross3_apply_two {K : Type*} [CommRing K] (u v : Fin 3 → K) :
+    cross3 u v 2 = u 0 * v 1 - u 1 * v 0 := rfl
+
+lemma cross3_antisymm {K : Type*} [CommRing K] (u v : Fin 3 → K) :
+    cross3 u v = -cross3 v u := by
+  funext j
+  fin_cases j <;> simp [cross3] <;> ring
+
+lemma cross3_self {K : Type*} [CommRing K] (u : Fin 3 → K) :
+    cross3 u u = 0 := by
+  funext j
+  fin_cases j <;> simp [cross3] <;> ring
+
+lemma cross3_zero_right {K : Type*} [CommRing K] (u : Fin 3 → K) :
+    cross3 u 0 = 0 := by
+  funext j
+  fin_cases j <;> simp [cross3]
+
+lemma cross3_add_left {K : Type*} [CommRing K] (u u' v : Fin 3 → K) :
+    cross3 (u + u') v = cross3 u v + cross3 u' v := by
+  funext j
+  fin_cases j <;> simp [cross3] <;> ring
+
+lemma cross3_add_right {K : Type*} [CommRing K] (u v v' : Fin 3 → K) :
+    cross3 u (v + v') = cross3 u v + cross3 u v' := by
+  funext j
+  fin_cases j <;> simp [cross3] <;> ring
+
+lemma cross3_neg_left {K : Type*} [CommRing K] (u v : Fin 3 → K) :
+    cross3 (-u) v = -cross3 u v := by
+  funext j
+  fin_cases j <;> simp [cross3] <;> ring
+
+lemma cross3_neg_right {K : Type*} [CommRing K] (u v : Fin 3 → K) :
+    cross3 u (-v) = -cross3 u v := by
+  funext j
+  fin_cases j <;> simp [cross3] <;> ring
+
+lemma cross3_smul_left {K : Type*} [CommRing K] (c : K) (u v : Fin 3 → K) :
+    cross3 (c • u) v = c • cross3 u v := by
+  funext j
+  fin_cases j <;> simp [cross3, Pi.smul_apply, smul_eq_mul] <;> ring
+
+lemma cross3_smul_right {K : Type*} [CommRing K] (c : K) (u v : Fin 3 → K) :
+    cross3 u (c • v) = c • cross3 u v := by
+  funext j
+  fin_cases j <;> simp [cross3, Pi.smul_apply, smul_eq_mul] <;> ring
+
+lemma cross3_sum_right {K : Type*} [CommRing K] {ι : Type*} (s : Finset ι)
+    (u : Fin 3 → K) (f : ι → Fin 3 → K) :
+    cross3 u (∑ i ∈ s, f i) = ∑ i ∈ s, cross3 u (f i) := by
+  induction s using Finset.cons_induction with
+  | empty => simp only [Finset.sum_empty, cross3_zero_right]
+  | cons a s ha ih => simp only [Finset.sum_cons, cross3_add_right, ih]
+
 /-- Direct-sum `(so(3))^N` Lie bracket on `RigidBodyBank N K`. -/
 def so3BankBracket (N : ℕ) (K : Type*) [CommRing K]
     (u v : RigidBodyBank N K) : RigidBodyBank N K :=
@@ -1990,6 +2051,19 @@ end Nahm
 
 end Unification.BracketClassification
 
+#print axioms Unification.BracketClassification.cross3_apply_zero
+#print axioms Unification.BracketClassification.cross3_apply_one
+#print axioms Unification.BracketClassification.cross3_apply_two
+#print axioms Unification.BracketClassification.cross3_antisymm
+#print axioms Unification.BracketClassification.cross3_self
+#print axioms Unification.BracketClassification.cross3_zero_right
+#print axioms Unification.BracketClassification.cross3_add_left
+#print axioms Unification.BracketClassification.cross3_add_right
+#print axioms Unification.BracketClassification.cross3_neg_left
+#print axioms Unification.BracketClassification.cross3_neg_right
+#print axioms Unification.BracketClassification.cross3_smul_left
+#print axioms Unification.BracketClassification.cross3_smul_right
+#print axioms Unification.BracketClassification.cross3_sum_right
 #print axioms Unification.BracketClassification.so3BankBracket_skew
 #print axioms Unification.BracketClassification.so3BankBracket_jacobi
 #print axioms Unification.BracketClassification.rigidBodyCasimir_taylor
