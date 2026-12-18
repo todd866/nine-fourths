@@ -4,6 +4,22 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- Remove merge markers left in `docs/REGISTRATION_HEAT.md` and `docs/REGISTRATION_CORE.md` by the #319 merge ([#321](https://github.com/todd866/nine-fourths/pull/321), [#322](https://github.com/todd866/nine-fourths/pull/322))
+- R1 web copy: consistency model merged; changelog through #319 ([#320](https://github.com/todd866/nine-fourths/pull/320))
+- RegistrationHeat.Witness: the horizon theorems' assumptions hold together in a model, on a one-point region with per-direction windows; covariant whole emitters cannot carry the area law ([#319](https://github.com/todd866/nine-fourths/pull/319))
+- R1 web copy: consistency model with its limits; README end point ([#318](https://github.com/todd866/nine-fourths/pull/318))
+- R1 web copy and PDF refresh ([#317](https://github.com/todd866/nine-fourths/pull/317))
+- RegistrationHeat.Saturation: a saturated, merge-free horizon record gives the balance and Einstein's equation; the converse fails; Einstein's equation iff end deficit equals information merged ([#316](https://github.com/todd866/nine-fourths/pull/316))
+- R1 web copy: balance as a property of one record; consistency named as the first open item ([#315](https://github.com/todd866/nine-fourths/pull/315))
+- RegistrationHeat: Einstein's equation iff the balance of two registration counts; the record as a finite cut's memory; correlated labels; the whole's record and the 9/4 capacity ([#314](https://github.com/todd866/nine-fourths/pull/314))
+- R1 web copy: ten-step unification appendix; README states the present end point ([#313](https://github.com/todd866/nine-fourths/pull/313))
+- R1 web copy: unification appendix with the oscillator-model heat proof and the horizon results ([#309](https://github.com/todd866/nine-fourths/pull/309))
+- RegistrationHeat/Oscillator, Capacity, QuantumBound: heat forced by a record of finite capacity, from the prime-oscillator model; quantum Clausius proved as an inequality ([#308](https://github.com/todd866/nine-fourths/pull/308))
+- RegistrationHeat/Pencil, AreaCut: a horizon patch's bits are its emitters' lost registrations; heat law derived; exact obstruction to an integer area law ([#307](https://github.com/todd866/nine-fourths/pull/307))
+- CHANGELOG through #300; R1 web copy status ([#304](https://github.com/todd866/nine-fourths/pull/304))
+- RegistrationHeat: one heat law over registration counts for a finite cut, a quantum history and a horizon pencil ([#303](https://github.com/todd866/nine-fourths/pull/303))
+- TimeFromCancellation, MergingRecord: time as record cost over whole cost; a record registers n^3 only when it merges nothing ([#302](https://github.com/todd866/nine-fourths/pull/302))
+- PrimeDuality, PrimeCollapse: arithmetic is the dual of the prime torus; collapse is Haar averaging, not restriction; collapse gives qubit dephasing ([#287](https://github.com/todd866/nine-fourths/pull/287))
 - R1 web copy: horizon and one-law steps state exactly what is assumed ([#300](https://github.com/todd866/nine-fourths/pull/300))
 - R1 web copy and PDF: merging record and heat-law rows ([#299](https://github.com/todd866/nine-fourths/pull/299))
 - R1 web copy and PDF: quantum heat step and tests reworded ([#298](https://github.com/todd866/nine-fourths/pull/298))

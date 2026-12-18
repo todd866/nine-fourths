@@ -15,24 +15,25 @@ on one concrete horizon field, so that the capstones are not vacuous.
 per pencil (`singleFamily`) loses `(q − cross) / τ₀` registrations over a label interval `[p, q]`
 it crosses inside (`singleFamily_elapsed`).
 
-**2. The geometry** (`WitnessData.field`, with the data `WitnessData`). A one-point region in dimension `d ≥ 3`, with dust
-`T = ρ e₀ e₀` (`dustT`) and Ricci curvature `R = α T`, `α = 2π / (ħ σ ln 2)`. Then
-`k·T k = ρ k₀²` (`dust_quad`), which is positive on every null `k` (`null_time_ne_zero`), and
-Einstein's equation holds with `Λ = ½ tr_G R` (`WitnessData.einstein_direct`). On one point the region's
-divergence and differential are the zero maps; conservation, the contracted Bianchi identity,
+**2. The geometry** (`WitnessData.field`, with the data `WitnessData`). A one-point region in
+dimension `d ≥ 3`, with dust `T = ρ e₀ e₀` (`dustT`) and Ricci curvature `R = α T`,
+`α = 2π / (ħ σ ln 2)`. Then `k·T k = ρ k₀²` (`dust_quad`), which is positive on every null `k`
+(`null_time_ne_zero`), and Einstein's equation holds with `Λ = ½ tr_G R`
+(`WitnessData.einstein_direct`). On one point the region's divergence and differential are the
+zero maps; conservation, the contracted Bianchi identity,
 metric compatibility and connectedness then hold as the identities `0 = 0` and "a function on
 one point is constant". `constantCurvature_deltaA_zero`: a constant-curvature geometry
 (`R = f G`, de Sitter-like) has `k·R k = 0` on the null cone, so it would only give zero bits.
 
-**3. The matter count** (`WitnessData.lost`). For every null generator `k` one whole thermal emitter at
-`T_U`, `k_B = 1`, reversible, crossing at label `0`, read on a label interval `[0, τ₀ σ δA(k)]`.
+**3. The matter count** (`WitnessData.lost`). For every null generator `k` one whole thermal
+emitter at `T_U`, `k_B = 1`, reversible, crossing at label `0`, read on a label interval `[0, τ₀ σ δA(k)]`.
 `flux_is_lost_heat` is proved, not assumed (`WitnessData.lost`); the bits are `σ δA(k)`
 (`WitnessData.lost_bits`), positive on every null generator (`WitnessData.lost_bits_pos`), and
 the balance holds (`WitnessData.balance`).
 
-**4. The cross-section and the record** (`WitnessData.crossSection`, `WitnessData.cut`). Area `A₀ + s δA(k)` at
-label `s ∈ [0, 1]`, `σ` registrars per unit area. The record of each pencil holds, before anything
-crosses, a distribution with entropy `ln 2 σ A₀`; the crossing label has entropy `ln 2 σ δA(k)`;
+**4. The cross-section and the record** (`WitnessData.crossSection`, `WitnessData.cut`). Area
+`A₀ + s δA(k)` at label `s ∈ [0, 1]`, `σ` registrars per unit area. The record of each pencil holds,
+at step `0`, a distribution with entropy `ln 2 σ A₀`; the crossing label has entropy `ln 2 σ δA(k)`;
 the update appends the label to the record (injective), so it merges nothing. Both entropies are
 real numbers, reached by a distribution on finitely many states through the intermediate value
 theorem (`exists_probDist_entropy`). The capacity `ln 2 × held` is proved to bound the record's
@@ -63,8 +64,8 @@ apply.
 **NOT SHOWN.** A witness on a region with more than one point, with `div` and `extDeriv` the
 derivatives of non-constant fields. A witness in which each emitter's lost bits are covariant
 (`|t|`) and the matter count is still `LostRegistrars` (by `covariant_whole_crossings_vanish`
-this needs a real-weighted family, not defined here). That a capacity `ln 2 σ × area`, below
-`ln` of the state count, is the capacity of a physical record. The witness is a consistency proof:
+this needs a real-weighted family, not defined here). That a capacity `ln 2 σ × area`, not
+`ln` of the record's state count, is the capacity of a physical record. The witness is a consistency proof:
 the window `τ₀ σ δA(k)` and the label entropy `ln 2 σ δA(k)` are chosen to meet the hypotheses;
 nothing here derives them.
 -/
@@ -208,7 +209,7 @@ theorem constantCurvature_bits_zero {H : HorizonGeometry d} {ι : Type*} (L : Lo
   rw [hB k hk, C.gained_eq hk, constantCurvature_deltaA_zero H hR hk, mul_zero]
 
 /-- The data of the witness: dust density `ρ`, registrar density `σ`, `ħ`, boost parameter `κ`,
-pencil weight `c` and the cross-section's area `A₀` before anything crosses. -/
+pencil weight `c` and the cross-section's area `A₀` at the start of each pencil. -/
 structure WitnessData where
   ρ : ℝ
   σ : ℝ
@@ -459,7 +460,7 @@ theorem appendHistory_record_succ (bath : ThermalBath) (μ₀ : ProbDist R₀) (
     (b₀ : β) (k : ℕ) : (appendHistory bath μ₀ ν b₀).record (k + 1) = μ₀.prod ν :=
   fstDist_prod _ _
 
-/-- The appending record with capacity `cap₀` before step `0` and `cap₁` after. The bound
+/-- The appending record with capacity `cap₀` at step `0` and `cap₁` from step `1` on. The bound
 `entropy_le` is proved from `H(μ₀) ≤ cap₀` and `H(μ₀) + H(ν) ≤ cap₁`. -/
 def appendRecord (bath : ThermalBath) (μ₀ : ProbDist R₀) (ν : ProbDist β) (b₀ : β) (cap₀ cap₁ : ℝ)
     (h₀ : shannonEntropy μ₀ ≤ cap₀) (h₁ : shannonEntropy μ₀ + shannonEntropy ν ≤ cap₁) :
@@ -502,13 +503,13 @@ theorem appendRecord_mergeFree : (appendRecord bath μ₀ ν b₀ cap₀ cap₁ 
     shannonEntropy_pointMass]
   ring
 
-/-- **THEOREM**. The appending record is saturated before step `0` exactly when `H(μ₀) = cap₀`. -/
+/-- **THEOREM**. The appending record is saturated at step `0` when `H(μ₀) = cap₀`. -/
 theorem appendRecord_saturated_zero (h : shannonEntropy μ₀ = cap₀) :
     (appendRecord bath μ₀ ν b₀ cap₀ cap₁ h₀ h₁).Saturated 0 := by
   change shannonEntropy ((appendHistory bath μ₀ ν b₀).record 0) = cap₀
   rw [appendHistory_record_zero, shannonEntropy_prod, shannonEntropy_pointMass, add_zero, h]
 
-/-- **THEOREM**. The appending record is saturated after step `0` when `H(μ₀) + H(ν) = cap₁`. -/
+/-- **THEOREM**. The appending record is saturated at step `1` when `H(μ₀) + H(ν) = cap₁`. -/
 theorem appendRecord_saturated_one (h : shannonEntropy μ₀ + shannonEntropy ν = cap₁) :
     (appendRecord bath μ₀ ν b₀ cap₀ cap₁ h₀ h₁).Saturated 1 := by
   change shannonEntropy ((appendHistory bath μ₀ ν b₀).record (0 + 1)) = cap₁
@@ -539,17 +540,17 @@ theorem h₁_nonneg [NeZero d] (k : Fin d → ℝ) : 0 ≤ Real.log 2 * (W.σ * 
 /-- The record's bath: `k_B = 1` at `T_U`. -/
 def bath : ThermalBath := ⟨1, W.TU, one_pos, W.TU_pos⟩
 
-/-- The record's content before anything crosses: entropy `ln 2 σ A₀`. -/
+/-- The record's content at step `0`: entropy `ln 2 σ A₀`. -/
 def μ₀ : ProbDist (Fin (entN W.h₀_nonneg + 1)) := entDist W.h₀_nonneg
 
 /-- The label of the pencil of `k`: entropy `ln 2 σ δA(k)`. -/
 def ν [NeZero d] (k : Fin d → ℝ) : ProbDist (Fin (entN (W.h₁_nonneg (d := d) k) + 1)) :=
   entDist (W.h₁_nonneg k)
 
-/-- The capacity before the crossing, `ln 2 σ A₀`. -/
+/-- The capacity at step `0`, `ln 2 σ A₀`. -/
 def cap₀ : ℝ := Real.log 2 * (W.σ * W.A₀)
 
-/-- The capacity after the crossing, `ln 2 σ (A₀ + δA(k))`. -/
+/-- The capacity from step `1` on, `ln 2 σ (A₀ + δA(k))`. -/
 def cap₁ [NeZero d] (k : Fin d → ℝ) : ℝ := Real.log 2 * (W.σ * (W.A₀ + (W.horizon d).deltaA k))
 
 theorem μ₀_entropy : shannonEntropy W.μ₀ = W.cap₀ := entDist_entropy _
@@ -561,8 +562,8 @@ theorem sum_entropy [NeZero d] (k : Fin d → ℝ) :
     shannonEntropy W.μ₀ + shannonEntropy (W.ν k) = W.cap₁ k := by
   rw [μ₀_entropy, ν_entropy, cap₀, cap₁]; ring
 
-/-- The record of the pencil of `k`: before the crossing it holds `ln 2 σ A₀` nats; the crossing
-label carries `ln 2 σ δA(k)` nats and is appended. Capacity `ln 2 σ ×` area at each end. -/
+/-- The record of the pencil of `k`: at step `0` it holds `ln 2 σ A₀` nats; the crossing label
+carries `ln 2 σ δA(k)` nats and is appended. Capacity `ln 2 σ ×` area at each end. -/
 def pencilRecord [NeZero d] (k : Fin d → ℝ) : PencilRecord where
   R := Fin (entN W.h₀_nonneg + 1) × Fin (entN (W.h₁_nonneg (d := d) k) + 1)
   β := Fin (entN (W.h₁_nonneg (d := d) k) + 1)
