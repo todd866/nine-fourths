@@ -34,27 +34,36 @@ acting as a separate agent.
 
 ## Main results
 
-1. **Single-level exact Price identity** (`price_equation_mul`, `price_equation`,
-   `price_equation_div`, `price_equation_uniform`):
-   `w̄ · Δz̄ = Cov(w, z) + E[w · (z' - z)]`.
-2. **Exact two-level Price identity** (`law_of_total_covariance`,
-   `multilevel_price_recursive`, `multilevel_price_expanded`):
-   `w̄ · Δz̄ = Cov_G(W, Z) + E_G[W_g · ΔZ_g]`
+Here `wMean` is the weighted sum `∑ i ∈ s, q i * f i`. Normalization means the weights
+sum to one. With nonnegative normalized weights, the sums denoted by `E` are expectations.
+The trait-change identities assume normalization and nonzero overall mean fitness `w̄`.
+Grouped versions also require nonnegative weights and a grouping that maps each unit
+into the specified set of groups at the next level.
+
+1. **Single-level identity** (`price_equation`, `price_equation_div`, `price_equation_uniform`).
+   `w̄ · Δz̄ = Cov(w, z) + E[w · (z' - z)]`. The cleared identity `price_equation_mul`
+   uses `E[w · z'] - w̄ · z̄` on the left and holds even when `w̄ = 0`.
+2. **Two-level identity** (`law_of_total_covariance`, `multilevel_price_recursive`,
+   `multilevel_price_expanded`).
+   `w̄ · Δz̄ = Cov_G(W, Z) + E_G[E_g[w · z'] - W_g · Z_g]`
    `= Cov_G(W, Z) + E_G[Cov_g(w, z)] + E[w · (z' - z)]`.
-3. **Sign-condition corollaries**:
-   * `costly_trait_rises_iff` and `between_group_must_dominate_when_within_costly`:
-     with faithful transmission (`z' = z`), a trait costly within every group rises
-     overall if and only if between-group covariance strictly exceeds the magnitude
-     of the expected within-group covariance.
-   * `within_costly_declines_without_between_variance`: if all groups share the same
-     mean trait, a within-group costly trait cannot rise.
-   * `transmission_error_overwhelms_selection` and `high_fidelity_preserves_selection`:
-     even with positive selection `Cov(w, z) > 0`, transmission loss exceeding
-     `Cov(w, z)` reverses mean trait change.
-   * `linear_public_goods_price` and `hamilton_rule_from_price`: under linear
-     individual fitness `w i = w₀ - c · z i + b · Z_{grp i}`, the two-level Price
-     equation yields `w̄ · Δz̄ = b · Var_G(Z) - c · Var(z)`, hence `Δz̄ > 0 ↔ c < r · b`
-     where `r = Var_G(Z) / Var(z)` is the between-group variance fraction.
+   The cleared group term equals `W_g · ΔZ_g` when `W_g ≠ 0`.
+3. **Sign conditions and public goods**.
+   * With positive overall mean fitness and faithful transmission (`z' = z`),
+     `costly_trait_rises_iff` characterizes a rise by between-group covariance exceeding
+     the negative of expected within-group covariance. If every within-group covariance
+     is nonpositive, a rise requires strictly positive between-group covariance exceeding
+     the magnitude of that expectation (`between_group_must_dominate_when_within_costly`).
+   * Under the same fitness and transmission assumptions, if positive-weight groups
+     have equal mean traits, strictly negative expected within-group covariance forces
+     decline (`within_costly_declines_without_between_variance`). Zero permits equality.
+   * For `w̄ > 0`, a transmission term below `-Cov(w, z)` forces decline
+     (`transmission_error_overwhelms_selection`), while absolute transmission error
+     below `Cov(w, z)` forces a rise (`high_fidelity_preserves_selection`).
+   * With faithful transmission, linear fitness `w i = w₀ - c · z i + b · Z_{grp i}`
+     and `w̄ ≠ 0`, `linear_public_goods_price` gives `w̄ · Δz̄ = b · Var_G(Z) - c · Var(z)`.
+     For `w̄ > 0` and `Var(z) > 0`, `hamilton_rule_from_price` then gives
+     `Δz̄ > 0 ↔ c < r · b` with `r = Var_G(Z) / Var(z)`.
    * `simpson_reversal_witness`: explicit four-individual, two-group witness where the
      trait is strictly costly within both groups yet rises overall.
 4. **Iterated `k`-level Price decomposition** (`iterated_total_covariance`,
@@ -72,23 +81,25 @@ section SingleLevel
 
 variable {ι : Type*}
 
-/-- Weighted mean of `f` over a finite population `s` with weights `q`. -/
+/-- Unnormalized weighted sum of `f` over `s`. It is a weighted mean when `∑ i ∈ s, q i = 1`. -/
 def wMean (s : Finset ι) (q : ι → ℝ) (f : ι → ℝ) : ℝ :=
   ∑ i ∈ s, q i * f i
 
-/-- Weighted covariance of `f` and `g` over `s` with weights `q`. -/
+/-- Weighted sum of products of deviations from `wMean`. For normalized nonnegative
+weights this is the covariance of `f` and `g`. -/
 def wCov (s : Finset ι) (q : ι → ℝ) (f g : ι → ℝ) : ℝ :=
   ∑ i ∈ s, q i * (f i - wMean s q f) * (g i - wMean s q g)
 
-/-- Weighted variance of `f` over `s` with weights `q`. -/
+/-- Weighted sum of squared deviations from `wMean`, the variance for normalized
+nonnegative weights. -/
 def wVar (s : Finset ι) (q : ι → ℝ) (f : ι → ℝ) : ℝ :=
   wCov s q f f
 
-/-- Fitness-weighted mean trait of the descendant population: `E[w · z'] / E[w]`. -/
+/-- The ratio `E[w · z'] / E[w]` gives the descendant mean for nonzero mean fitness. -/
 def descendantMean (s : Finset ι) (q w z' : ι → ℝ) : ℝ :=
   wMean s q (fun i => w i * z' i) / wMean s q w
 
-/-- Change in population mean trait across one generation: `z̄' - z̄`. -/
+/-- Change in mean trait `z̄' - z̄` for normalized weights and nonzero mean fitness. -/
 def traitChange (s : Finset ι) (q w z z' : ι → ℝ) : ℝ :=
   descendantMean s q w z' - wMean s q z
 
@@ -96,7 +107,7 @@ def traitChange (s : Finset ι) (q w z z' : ι → ℝ) : ℝ :=
 def transmissionTerm (s : Finset ι) (q w z z' : ι → ℝ) : ℝ :=
   wMean s q (fun i => w i * (z' i - z i))
 
-/-- Uniform weights `1 / |s|` on a finite population `s`. -/
+/-- Uniform weights `1 / |s|`, normalized when `s` is nonempty. -/
 def unifWeight (s : Finset ι) : ι → ℝ :=
   fun _ => (s.card : ℝ)⁻¹
 
@@ -145,7 +156,7 @@ lemma wMean_nonpos {s : Finset ι} {q f : ι → ℝ}
     wMean s q f ≤ 0 :=
   sum_nonpos fun i hi => mul_nonpos_of_nonneg_of_nonpos (hq0 i hi) (hf0 i hi)
 
-/-- Standard computational form of weighted covariance: `Cov(f, g) = E[f · g] - E[f] · E[g]`. -/
+/-- For weights summing to one, `Cov(f, g) = E[f · g] - E[f] · E[g]`. -/
 theorem wCov_eq_mean_mul_sub {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (f g : ι → ℝ) :
     wCov s q f g = wMean s q (fun i => f i * g i) - wMean s q f * wMean s q g := by
@@ -311,8 +322,8 @@ theorem wVar_unifWeight (s : Finset ι) (f : ι → ℝ) :
     wVar s (unifWeight s) f = (∑ i ∈ s, (f i - wMean s (unifWeight s) f) ^ 2) / s.card := by
   rw [wVar_eq_wMean_sq, wMean_unifWeight]
 
-/-- Parallel-axis (Steiner) identity: weighted mean squared deviation about `c` equals the
-weighted variance plus the squared shift `(wMean s q f - c)²`. -/
+/-- For weights summing to one, the parallel-axis identity expresses mean squared
+deviation about `c` as variance plus the squared shift `(wMean s q f - c)²`. -/
 theorem wMean_sq_sub_eq_wVar_add {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (f : ι → ℝ) (c : ℝ) :
     wMean s q (fun i => (f i - c) ^ 2) = wVar s q f + (wMean s q f - c) ^ 2 := by
@@ -329,7 +340,7 @@ theorem wMean_sq_sub_eq_wVar_add {s : Finset ι} {q : ι → ℝ} (hq : ∑ i �
     ring
   rw [hexp, hdev, mul_zero, add_zero, wMean_const hq]
 
-/-- Weighted mean squared deviation is minimized at the weighted mean. -/
+/-- For weights summing to one, the weighted mean minimizes mean squared deviation. -/
 theorem wVar_le_wMean_sq_sub {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (f : ι → ℝ) (c : ℝ) :
     wVar s q f ≤ wMean s q (fun i => (f i - c) ^ 2) := by
@@ -351,7 +362,7 @@ theorem wVar_le_of_bounds {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q 
         exact mul_le_mul_of_nonneg_left (by nlinarith) (hq0 i hi)
     _ = (M - m) ^ 2 / 4 := wMean_const hq _
 
-/-- Subtracting a constant leaves weighted variance unchanged. -/
+/-- For weights summing to one, subtracting a constant preserves weighted variance. -/
 theorem wVar_sub_const {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (f : ι → ℝ) (c : ℝ) :
     wVar s q (fun i => f i - c) = wVar s q f := by
@@ -359,7 +370,7 @@ theorem wVar_sub_const {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i =
   rw [wCov_sub_left hq, wCov_const_left hq, sub_zero, wCov_sub_right hq, wCov_const_right hq,
     sub_zero]
 
-/-- Adding a constant leaves weighted variance unchanged. -/
+/-- For weights summing to one, adding a constant preserves weighted variance. -/
 theorem wVar_add_const {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (f : ι → ℝ) (c : ℝ) :
     wVar s q (fun i => f i + c) = wVar s q f := by
@@ -419,8 +430,8 @@ theorem hamilton_sign {W V Δ r b c : ℝ} (hW : 0 < W) (hV : 0 < V)
     have hpos : 0 < W * Δ := h ▸ mul_pos hV (by linarith)
     exact (pos_iff_pos_of_mul_pos hpos).mp hW
 
-/-- Cleared-denominator Price equation (Price 1970, Nature 227, 520): an unconditional
-exact identity for any finite population with weights summing to `1`. -/
+/-- For normalized weights, the cleared identity with left side `E[w · z'] - w̄ · z̄`
+holds even at zero mean fitness. -/
 theorem price_equation_mul {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (w z z' : ι → ℝ) :
     wMean s q (fun i => w i * z' i) - wMean s q w * wMean s q z =
@@ -437,8 +448,8 @@ theorem price_equation_mul {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q
   rw [htr]
   ring
 
-/-- Exact Price equation in product form `w̄ · Δz̄ = Cov(w, z) + E[w · (z' - z)]`
-(Price 1970, Nature 227, 520). -/
+/-- For normalized weights and nonzero mean fitness,
+`w̄ · Δz̄ = Cov(w, z) + E[w · (z' - z)]`. -/
 theorem price_equation {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     {w : ι → ℝ} (hw : wMean s q w ≠ 0) (z z' : ι → ℝ) :
     wMean s q w * traitChange s q w z z' =
@@ -447,8 +458,8 @@ theorem price_equation {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i =
   rw [mul_sub, mul_div_cancel₀ _ hw]
   exact price_equation_mul hq w z z'
 
-/-- Exact Price equation in divided form `Δz̄ = Cov(w, z) / w̄ + E[w · (z' - z)] / w̄`
-(Price 1970, Nature 227, 520). -/
+/-- For normalized weights and nonzero mean fitness,
+`Δz̄ = Cov(w, z) / w̄ + E[w · (z' - z)] / w̄`. -/
 theorem price_equation_div {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     {w : ι → ℝ} (hw : wMean s q w ≠ 0) (z z' : ι → ℝ) :
     traitChange s q w z z' =
@@ -462,21 +473,22 @@ theorem transmissionTerm_faithful (s : Finset ι) (q w z : ι → ℝ) :
   unfold transmissionTerm wMean
   simp
 
-/-- Exact Price equation with faithful transmission: `w̄ · Δz̄ = Cov(w, z)`. -/
+/-- With normalized weights, nonzero mean fitness and faithful transmission,
+`w̄ · Δz̄ = Cov(w, z)`. -/
 theorem price_equation_faithful {s : Finset ι} {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     {w : ι → ℝ} (hw : wMean s q w ≠ 0) (z : ι → ℝ) :
     wMean s q w * traitChange s q w z z = wCov s q w z := by
   rw [price_equation hq hw z z, transmissionTerm_faithful, add_zero]
 
-/-- Uniform finite-population Price equation for any nonempty `s : Finset ι`. -/
+/-- Uniform-weight identity for a nonempty population with nonzero mean fitness. -/
 theorem price_equation_uniform {s : Finset ι} (hs : s.Nonempty)
     {w : ι → ℝ} (hw : wMean s (unifWeight s) w ≠ 0) (z z' : ι → ℝ) :
     wMean s (unifWeight s) w * traitChange s (unifWeight s) w z z' =
       wCov s (unifWeight s) w z + transmissionTerm s (unifWeight s) w z z' :=
   price_equation (unifWeight_sum hs) hw z z'
 
-/-- Transmission-bound bridge: even under strictly positive selection `Cov(w, z) > 0`, if
-transmission loss is more negative than `-Cov(w, z)`, mean trait declines. -/
+/-- With normalized weights and positive mean fitness, the mean trait declines if
+the transmission term falls below `-Cov(w, z)`, even if selection favors the trait. -/
 theorem transmission_error_overwhelms_selection {s : Finset ι} {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) {w : ι → ℝ} (hw : 0 < wMean s q w) (z z' : ι → ℝ)
     (hfail : transmissionTerm s q w z z' < -wCov s q w z) :
@@ -485,8 +497,8 @@ theorem transmission_error_overwhelms_selection {s : Finset ι} {q : ι → ℝ}
   have hneg : wMean s q w * traitChange s q w z z' < 0 := by linarith
   nlinarith
 
-/-- Transmission-bound bridge: when selection favors the trait (`Cov(w, z) > 0`) and transmission
-error is bounded strictly below `Cov(w, z)`, the trait rises overall. -/
+/-- With normalized weights and positive mean fitness, the mean trait rises if the
+absolute value of the transmission term is strictly below `Cov(w, z)`. -/
 theorem high_fidelity_preserves_selection {s : Finset ι} {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) {w : ι → ℝ} (hw : 0 < wMean s q w) (z z' : ι → ℝ)
     (hbound : |transmissionTerm s q w z z'| < wCov s q w z) :
@@ -522,7 +534,8 @@ def groupMean (s : Finset ι) (q : ι → ℝ) (grp : ι → γ) (f : ι → ℝ
 def withinGroupCov (s : Finset ι) (q : ι → ℝ) (grp : ι → γ) (f h : ι → ℝ) (g : γ) : ℝ :=
   wCov (groupFiber s grp g) (condWeight s q grp g) f h
 
-/-- Within-group fitness-weighted trait change `W_g · ΔZ_g = E_g[w · z'] - W_g · Z_g`. -/
+/-- Cleared within-group change `E_g[w · z'] - W_g · Z_g`. This equals `W_g · ΔZ_g`
+when the group mean fitness `W_g` is nonzero. -/
 def withinGroupWeightedChange (s : Finset ι) (q w z z' : ι → ℝ) (grp : ι → γ) (g : γ) : ℝ :=
   wMean (groupFiber s grp g) (condWeight s q grp g) (fun i => w i * z' i) -
     groupMean s q grp w g * groupMean s q grp z g
@@ -606,7 +619,7 @@ lemma groupWeight_mul_withinGroupCov {s : Finset ι} {q : ι → ℝ}
     unfold groupMean
     ring
 
-/-- Law of total covariance over any finite grouping:
+/-- For normalized nonnegative weights and a grouping mapping `s` into `G`,
 `Cov(w, z) = Cov_G(W, Z) + E_G[Cov_g(w, z)]`. -/
 theorem law_of_total_covariance {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
@@ -631,7 +644,7 @@ theorem law_of_total_covariance {s : Finset ι} {G : Finset γ} {grp : ι → γ
   rw [hwithin]
   ring
 
-/-- Law of total variance over any finite grouping:
+/-- For normalized nonnegative weights and a grouping mapping `s` into `G`,
 `Var(z) = Var_G(Z) + E_G[Var_g(z)]`. -/
 theorem law_of_total_variance {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
@@ -672,9 +685,9 @@ lemma wMean_withinGroupWeightedChange {s : Finset ι} {G : Finset γ} {grp : ι 
   · simp [hQ]
   · rw [withinGroupWeightedChange_eq grp hQ w z z', mul_add]
 
-/-- Exact two-level Price equation in recursive form (Price 1972, Ann. Hum. Genet. 35, 485):
-total fitness-weighted trait change equals between-group covariance plus expected
-within-group total change (`w̄ · Δz̄ = Cov_G(W, Z) + E_G[W_g · ΔZ_g]`). -/
+/-- For normalized nonnegative weights, a grouping mapping `s` into `G` and nonzero
+overall mean fitness, `w̄ · Δz̄ = Cov_G(W, Z) + E_G[E_g[w · z'] - W_g · Z_g]`.
+Group mean fitness may vanish. -/
 theorem multilevel_price_recursive {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -686,8 +699,9 @@ theorem multilevel_price_recursive {s : Finset ι} {G : Finset γ} {grp : ι →
     wMean_withinGroupWeightedChange hgrp hq0 w z z']
   ring
 
-/-- Exact two-level Price equation in fully expanded form:
-between-group selection + expected within-group selection + transmission. -/
+/-- For normalized nonnegative weights, a grouping mapping `s` into `G` and nonzero
+overall mean fitness, `w̄ · Δz̄` is the sum of between-group covariance, expected
+within-group covariance and transmission. -/
 theorem multilevel_price_expanded {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -700,9 +714,9 @@ theorem multilevel_price_expanded {s : Finset ι} {G : Finset γ} {grp : ι → 
     wMean_withinGroupWeightedChange hgrp hq0 w z z']
   ring
 
-/-- Sign condition for a trait to rise overall under faithful transmission (`z' = z`):
-`Δz̄ > 0` if and only if between-group covariance strictly exceeds the negative of
-expected within-group covariance. -/
+/-- With normalized nonnegative weights, a grouping into `G`, positive overall mean
+fitness and faithful transmission, the trait rises iff between-group covariance
+strictly exceeds the negative of expected within-group covariance. -/
 theorem costly_trait_rises_iff {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -720,9 +734,10 @@ theorem costly_trait_rises_iff {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     have hmul : 0 < wMean s q w * traitChange s q w z z := by linarith
     nlinarith
 
-/-- If a faithfully transmitted trait is costly (nonpositive covariance with fitness)
-within every group, then an overall increase in the trait forces strictly positive
-between-group covariance that exceeds the magnitude of the within-group cost. -/
+/-- Assume normalized nonnegative weights, a grouping into `G`, positive overall mean
+fitness and faithful transmission. If covariance with fitness is nonpositive in each
+group, an overall rise requires strictly positive between-group covariance exceeding
+the magnitude of expected within-group covariance. -/
 theorem between_group_must_dominate_when_within_costly {s : Finset ι} {G : Finset γ}
     {grp : ι → γ} (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -738,9 +753,10 @@ theorem between_group_must_dominate_when_within_costly {s : Finset ι} {G : Fins
   rw [abs_of_nonpos hwithin_le]
   exact ⟨by linarith, hdom⟩
 
-/-- Counterexample condition: if all populated groups have the same mean trait (zero
-between-group trait variance), then between-group covariance vanishes and any
-within-group costly trait with faithful transmission must decline overall. -/
+/-- Assume normalized nonnegative weights, a grouping into `G`, positive overall mean
+fitness and faithful transmission. If positive-weight groups share a mean trait,
+strictly negative expected within-group covariance forces strict decline.
+Nonpositive covariance alone permits equality. -/
 theorem within_costly_declines_without_between_variance {s : Finset ι} {G : Finset γ}
     {grp : ι → γ} (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -757,10 +773,9 @@ theorem within_costly_declines_without_between_variance {s : Finset ι} {G : Fin
   have hneg : wMean s q w * traitChange s q w z z < 0 := by linarith
   nlinarith
 
-/-- Linear public-goods fitness model: individual `i` pays personal cost `c · z i` and
-receives benefit `b · Z_{grp i}` from the mean trait of its group. Individuals remain
-the sole bearers of fitness; the multilevel Price equation gives
-`w̄ · Δz̄ = b · Var_G(Z) - c · Var(z)`. -/
+/-- With normalized nonnegative weights, a grouping into `G`, faithful transmission
+and nonzero overall mean fitness, linear fitness `w i = w₀ - c · z i + b · Z_{grp i}`
+gives `w̄ · Δz̄ = b · Var_G(Z) - c · Var(z)`. -/
 theorem linear_public_goods_price {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -847,8 +862,9 @@ theorem linear_public_goods_price {s : Finset ι} {G : Finset γ} {grp : ι → 
   rw [hvar]
   ring
 
-/-- Hamilton's rule (`r · b > c`) recovered from the multilevel Price equation with
-assortment coefficient `r = Var_G(Z) / Var(z)` (Price 1970; Hamilton 1964). -/
+/-- For linear public-goods fitness with faithful transmission, normalized nonnegative
+weights and a grouping into `G`, assume positive overall mean fitness and strictly
+positive trait variance. Then `Δz̄ > 0 ↔ c < r · b` with `r = Var_G(Z) / Var(z)`. -/
 theorem hamilton_rule_from_price {s : Finset ι} {G : Finset γ} {grp : ι → γ}
     (hgrp : ∀ i ∈ s, grp i ∈ G) {q : ι → ℝ}
     (hq : ∑ i ∈ s, q i = 1) (hq0 : ∀ i ∈ s, 0 ≤ q i)
@@ -1080,7 +1096,8 @@ theorem iterated_total_covariance {k : ℕ} (H : LevelHierarchy α k) {q : α �
             (H.meanAt q w m) (H.meanAt q z m)))
     linarith
 
-/-- Exact `k`-level Price equation (Price 1972 iterated `k` times):
+/-- For a valid hierarchy with normalized nonnegative individual weights and nonzero
+overall mean fitness, the iterated identity is
 `w̄ · Δz̄ = Cov_{level k}(W_k, Z_k) + ∑_{l=0}^{k-1} levelCov(l) + E[w · (z' - z)]`. -/
 theorem iterated_price_equation {k : ℕ} (H : LevelHierarchy α k) {q : α → ℝ}
     (hq : ∑ x ∈ H.units 0, q x = 1) (hq0 : ∀ x ∈ H.units 0, 0 ≤ q x)
@@ -1091,9 +1108,9 @@ theorem iterated_price_equation {k : ℕ} (H : LevelHierarchy α k) {q : α → 
         transmissionTerm (H.units 0) q w z z' := by
   rw [price_equation hq hw z z', iterated_total_covariance H hq hq0 w z k le_rfl]
 
-/-- When the coarsest level `k` is a single unit representing the whole society
-(`units k = {top}`), the top-level covariance vanishes and selection decomposes into
-exactly `k` level-specific terms plus transmission. -/
+/-- For a valid hierarchy with normalized nonnegative individual weights and nonzero
+overall mean fitness, a singleton top level has zero covariance. This leaves `k`
+within-parent selection terms plus transmission in the trait-change identity. -/
 theorem iterated_price_equation_singleton_top {k : ℕ} (H : LevelHierarchy α k) {q : α → ℝ}
     (hq : ∑ x ∈ H.units 0, q x = 1) (hq0 : ∀ x ∈ H.units 0, 0 ≤ q x)
     {w : α → ℝ} (hw : wMean (H.units 0) q w ≠ 0) (z z' : α → ℝ)
