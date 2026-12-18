@@ -1,4 +1,6 @@
 import Unification.PrimeCollapse
+import Unification.FoldClock
+import Unification.RegistrationCoreKinematics
 
 /-!
 # Matter from the substrate: the energy of the modes that the record's cut reads
@@ -370,6 +372,215 @@ theorem swap_moves_split :
     simp only [modeEnergy, twoModes, frequency_eq_sum, Matrix.cons_val_zero]
     rw [Finsupp.sum_single_index (by simp)]
     simp [p₂]
+
+/-! ## §2. The count a pattern keeps in the record; rest and motion -/
+
+/-- The turns per unit label of mode `i` as the record reads it: `ω_i / 2π` when the mode's phase
+is a function of the record's state (it factors through `cutProj s`), and `0` when it is not. One
+tick is one full turn of the phase, the mode's own return to alignment. -/
+def turnRate (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (i : ι) : ℝ :=
+  if ∃ g : (s → Phase) → Circle, primeChar (κ i) = g ∘ cutProj s then
+    frequency (κ i) / (2 * Real.pi) else 0
+
+/-- The count rate the record keeps of a pattern: the turns per label of the modes it carries
+(nonzero amplitude) whose phase the record reads. -/
+def countRate (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) : ℝ :=
+  ∑ i ∈ univ.filter (fun i => a i ≠ 0), turnRate s κ i
+
+/-- The pattern's own count rate: the turns per label of all the modes it carries, as a cut that
+reads all of them counts them. -/
+def fullRate (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) : ℝ :=
+  ∑ i ∈ univ.filter (fun i => a i ≠ 0), frequency (κ i) / (2 * Real.pi)
+
+theorem turnRate_eq (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (i : ι) :
+    turnRate s κ i = if Registered s κ i then frequency (κ i) / (2 * Real.pi) else 0 := by
+  unfold turnRate
+  exact if_congr (registered_iff_readable s κ i).symm rfl rfl
+
+theorem turnRate_nonneg {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ) (s : Finset Nat.Primes)
+    (i : ι) : 0 ≤ turnRate s κ i := by
+  rw [turnRate_eq]; split_ifs
+  · exact div_nonneg (hκ i).le (by positivity)
+  · exact le_refl 0
+
+theorem countRate_nonneg {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ) (s : Finset Nat.Primes)
+    (a : ι → ℂ) : 0 ≤ countRate s κ a :=
+  sum_nonneg fun i _ => turnRate_nonneg hκ s i
+
+/-- The record's count of a pattern along the labels of the whole's history, a `TickCount`. -/
+def recordCount {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ) (s : Finset Nat.Primes)
+    (a : ι → ℂ) : RegistrationCore.TickCount ℝ :=
+  ⟨fun t => countRate s κ a * t, fun _ _ h => mul_le_mul_of_nonneg_left h (countRate_nonneg hκ s a)⟩
+
+/-- **THEOREM**. For modes of positive frequency, a pattern has no tied-up energy exactly when it
+has zero amplitude on every registered mode. -/
+theorem tied_eq_zero_iff {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ) (s : Finset Nat.Primes)
+    (a : ι → ℂ) : tied s κ a = 0 ↔ ∀ i, Registered s κ i → a i = 0 := by
+  rw [tied, sum_eq_zero_iff_of_nonneg fun i _ => modeEnergy_nonneg hκ a i]
+  simp only [mem_filter, mem_univ, true_and, modeEnergy]
+  refine forall_congr' fun i => imp_congr_right fun _ => ?_
+  rw [mul_eq_zero, or_iff_right (hκ i).ne', pow_eq_zero_iff two_ne_zero, norm_eq_zero]
+
+/-- **THEOREM**. For modes of positive frequency, the record keeps no count of a pattern exactly when
+the pattern has zero amplitude on every registered mode. -/
+theorem countRate_eq_zero_iff {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ)
+    (s : Finset Nat.Primes) (a : ι → ℂ) : countRate s κ a = 0 ↔ ∀ i, Registered s κ i → a i = 0 := by
+  rw [countRate, sum_eq_zero_iff_of_nonneg fun i _ => turnRate_nonneg hκ s i]
+  simp only [mem_filter, mem_univ, true_and, turnRate_eq]
+  refine forall_congr' fun i => ?_
+  by_cases hr : Registered s κ i
+  · simp only [hr, if_true, forall_const]
+    have : frequency (κ i) / (2 * Real.pi) ≠ 0 := div_ne_zero (hκ i).ne' (by positivity)
+    tauto
+  · simp [hr]
+
+/-- **THEOREM** (the dividing statement). For modes of positive frequency, the record keeps a count
+of a pattern exactly when some of its energy is tied up: count rate `0` iff tied-up energy `0`.
+A pattern with none tied up keeps no count in the record (light, premise 15); one with some does. -/
+theorem countRate_eq_zero_iff_tied {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ)
+    (s : Finset Nat.Primes) (a : ι → ℂ) : countRate s κ a = 0 ↔ tied s κ a = 0 := by
+  rw [countRate_eq_zero_iff hκ, tied_eq_zero_iff hκ]
+
+/-- **THEOREM** (tied-up energy is action per tick times tick rate). If every mode the pattern
+carries has the same action `J = ‖a i‖²`, the tied-up energy is `2πJ` times the record's count rate
+of the pattern: the price of one tick (one turn) is the action `2πJ`. -/
+theorem tied_eq_action_mul_count {κ : ι → Nat.Primes →₀ ℤ} (s : Finset Nat.Primes) {a : ι → ℂ}
+    {J : ℝ} (hJ : ∀ i, a i ≠ 0 → ‖a i‖ ^ 2 = J) :
+    tied s κ a = 2 * Real.pi * J * countRate s κ a := by
+  rw [countRate, mul_sum, tied, sum_filter, sum_filter]
+  refine sum_congr rfl fun i _ => ?_
+  rw [turnRate_eq, modeEnergy]
+  by_cases ha : a i = 0
+  · simp [ha]
+  · simp only [ha, not_false_eq_true, if_true, hJ i ha]
+    split_ifs
+    · field_simp
+    · simp
+
+/-- **THEOREM**. Scaling the amplitudes by `c ≠ 0` leaves the count unchanged. -/
+theorem countRate_smul (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) {c : ℂ}
+    (hc : c ≠ 0) : countRate s κ (c • a) = countRate s κ a := by
+  simp only [countRate, Pi.smul_apply, smul_eq_mul, ne_eq, mul_eq_zero, hc, false_or]
+
+/-- **THEOREM**. Scaling the amplitudes by `c` scales the tied-up energy by `‖c‖²`. -/
+theorem tied_smul (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) (c : ℂ) :
+    tied s κ (c • a) = ‖c‖ ^ 2 * tied s κ a := by
+  simp only [tied, modeEnergy, mul_sum, Pi.smul_apply, smul_eq_mul, norm_mul]
+  refine sum_congr rfl fun i _ => ?_
+  ring
+
+/-- **THEOREM** (obstruction: the count is not proportional to the tied-up energy in general). For
+modes of positive frequency and a pattern with tied-up energy, doubling the amplitudes keeps the
+count and multiplies the tied-up energy by four. Proportionality holds exactly under a fixed action
+per mode (`tied_eq_action_mul_count`); the fixed action is an input, not derived here. -/
+theorem count_not_proportional {κ : ι → Nat.Primes →₀ ℤ} (s : Finset Nat.Primes) (a : ι → ℂ)
+    (ht : 0 < tied s κ a) :
+    countRate s κ ((2 : ℂ) • a) = countRate s κ a ∧ tied s κ ((2 : ℂ) • a) = 4 * tied s κ a ∧
+      tied s κ ((2 : ℂ) • a) ≠ tied s κ a := by
+  have h4 : tied s κ ((2 : ℂ) • a) = 4 * tied s κ a := by rw [tied_smul]; norm_num
+  refine ⟨countRate_smul s κ a two_ne_zero, h4, ?_⟩
+  rw [h4]; intro h; linarith
+
+/-! ### Rest: the pattern's own count, and the part the record reads -/
+
+/-- **THEOREM**. For modes of positive frequency, the record's count rate of a pattern is at most
+the pattern's own count rate. -/
+theorem countRate_le_fullRate {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ)
+    (s : Finset Nat.Primes) (a : ι → ℂ) : countRate s κ a ≤ fullRate κ a := by
+  refine sum_le_sum fun i _ => ?_
+  rw [turnRate_eq]; split_ifs
+  · exact le_refl _
+  · exact div_nonneg (hκ i).le (by positivity)
+
+/-- **THEOREM**. For modes of positive frequency, the record counts a pattern at the pattern's own
+rate exactly when it registers every mode the pattern carries. -/
+theorem countRate_eq_fullRate_iff {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ)
+    (s : Finset Nat.Primes) (a : ι → ℂ) :
+    countRate s κ a = fullRate κ a ↔ ∀ i, a i ≠ 0 → Registered s κ i := by
+  have hle : ∀ i ∈ univ.filter (fun i => a i ≠ 0),
+      turnRate s κ i ≤ frequency (κ i) / (2 * Real.pi) := fun i _ => by
+    rw [turnRate_eq]; split_ifs
+    · exact le_refl _
+    · exact div_nonneg (hκ i).le (by positivity)
+  rw [countRate, fullRate, eq_comm, ← sub_eq_zero, ← sum_sub_distrib,
+    sum_eq_zero_iff_of_nonneg fun i hi => sub_nonneg.2 (hle i hi)]
+  simp only [mem_filter, mem_univ, true_and, turnRate_eq]
+  refine forall_congr' fun i => imp_congr_right fun _ => ?_
+  split_ifs with hr
+  · simp [hr]
+  · have : frequency (κ i) / (2 * Real.pi) ≠ 0 := div_ne_zero (hκ i).ne' (by positivity)
+    simp [hr, this]
+
+/-- **THEOREM**. With a fixed action `J` per mode, the pattern's own energy is `2πJ` times its own
+count rate. READING: this is its rest energy, the energy of its count in its own count. -/
+theorem energy_eq_action_mul_fullRate {κ : ι → Nat.Primes →₀ ℤ} {a : ι → ℂ} {J : ℝ}
+    (hJ : ∀ i, a i ≠ 0 → ‖a i‖ ^ 2 = J) : energy κ a = 2 * Real.pi * J * fullRate κ a := by
+  rw [fullRate, mul_sum, energy, ← sum_filter_add_sum_filter_not univ (fun i => a i ≠ 0)]
+  have h0 : ∑ i ∈ univ.filter (fun i => ¬ a i ≠ 0), modeEnergy κ a i = 0 :=
+    sum_eq_zero fun i hi => by
+      simp only [mem_filter, mem_univ, true_and, not_not] at hi; simp [modeEnergy, hi]
+  rw [h0, add_zero]
+  refine sum_congr rfl fun i hi => ?_
+  simp only [mem_filter, mem_univ, true_and] at hi
+  rw [modeEnergy, hJ i hi]; field_simp
+
+/-! ### Motion relative to a record: COMPARISON with the clock-ratio theorems -/
+
+open RegistrationCore.Kinematics in
+/-- **NAMED HYPOTHESIS** (motion is the ratio of counts). The record's count rate of the pattern is
+the pattern's own count rate times the proper rate `√(1 − v²)` of a clock moving at `v` relative to
+the record. Nothing in §1–§2 derives `v`; this names how a velocity is read off two counts. -/
+def CountRatioIsProperRate (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) (v : ℝ) :
+    Prop :=
+  countRate s κ a = properRate v * fullRate κ a
+
+open RegistrationCore.Kinematics in
+/-- **THEOREM** (COMPARISON: the record's count is an inertial clock's count). Under
+`CountRatioIsProperRate`, with own count rate `1/τ₀ > 0`, the record's count of the pattern is
+`Kinematics.inertialCount v τ₀`, the count of a clock moving at `v`, so the time-dilation,
+reciprocity and twin theorems of `RegistrationCoreKinematics` apply to it. -/
+theorem recordCount_eq_inertialCount {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ)
+    {s : Finset Nat.Primes} {a : ι → ℂ} {v : ℝ} (h : CountRatioIsProperRate s κ a v)
+    (hpos : 0 < fullRate κ a) (t : ℝ) :
+    (recordCount hκ s a).count t =
+      (inertialCount v (fullRate κ a)⁻¹ (inv_pos.2 hpos)).count t := by
+  change countRate s κ a * t = t * properRate v / (fullRate κ a)⁻¹
+  rw [h, div_inv_eq_mul]; ring
+
+open RegistrationCore.Kinematics in
+/-- **THEOREM** (COMPARISON: `E² = m² + p²` as a corollary of counts). Let `m` be the pattern's own
+energy, `2πJ` times its own count rate. Under `CountRatioIsProperRate` with `|v| < 1`, put
+`E = m / √(1 − v²)` and `p = E v`. Then `E² = m² + p²`, and the record's tied-up energy times `E`
+is `m²`. These match the textbook energy–momentum relation; `E` and `p` are defined here from the
+two counts and `v`, so the relation is a corollary, not a derivation of momentum. -/
+theorem energy_momentum {κ : ι → Nat.Primes →₀ ℤ} {s : Finset Nat.Primes} {a : ι → ℂ} {J v : ℝ}
+    (hJ : ∀ i, a i ≠ 0 → ‖a i‖ ^ 2 = J) (h : CountRatioIsProperRate s κ a v) (hv : |v| < 1) :
+    let m := energy κ a
+    let E := m / properRate v
+    E ^ 2 = m ^ 2 + (E * v) ^ 2 ∧ tied s κ a * E = m ^ 2 := by
+  intro m E
+  have hp := properRate_pos hv
+  have hsq := properRate_sq hv.le
+  refine ⟨?_, ?_⟩
+  · have : E ^ 2 * (1 - v ^ 2) = m ^ 2 := by
+      simp only [E]; rw [← hsq, div_pow]; field_simp
+    linarith [this]
+  · simp only [E, m]
+    rw [tied_eq_action_mul_count s hJ, h, energy_eq_action_mul_fullRate hJ]
+    field_simp
+
+open RegistrationCore.Kinematics in
+/-- **THEOREM** (COMPARISON: no count is the light-like case). If a pattern carries modes
+(own count rate `> 0`) and the record keeps no count of it, then any `v` with `|v| ≤ 1` satisfying
+`CountRatioIsProperRate` has `|v| = 1`: the case of `Kinematics.lightlike_count`. -/
+theorem no_count_lightlike {κ : ι → Nat.Primes →₀ ℤ} {s : Finset Nat.Primes} {a : ι → ℂ} {v : ℝ}
+    (h : CountRatioIsProperRate s κ a v) (hpos : 0 < fullRate κ a) (h0 : countRate s κ a = 0)
+    (hv : |v| ≤ 1) : |v| = 1 := by
+  rcases hv.lt_or_eq with hlt | heq
+  · have := mul_pos (properRate_pos hlt) hpos
+    rw [CountRatioIsProperRate, h0] at h
+    linarith
+  · exact heq
 
 end
 
