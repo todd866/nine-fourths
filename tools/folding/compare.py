@@ -49,6 +49,11 @@ QUANTITIES = [
     ("price", "collapse price of the spectrum: -(1/2) sum log k"),
     ("price_mean", "the same per mode: -(1/2) mean log k"),
     ("price_spread", "spread of log stiffness over the modes"),
+    ("walk_price", "collapse price paid along the fold's own path"),
+    ("walk_price_mean", "the same per paid registration"),
+    ("walk_paid", "registrations that still cost something, at tolerance"),
+    ("walk_paid_frac", "that, over the contacts"),
+    ("log_walk_price", "log of the path price"),
     ("aco", "absolute contact order: published CO x length"),
     ("log_aco", "log absolute contact order"),
 ]
@@ -91,6 +96,8 @@ def load(path: Path, table: Path):
                     entry["slow_half_frac"] = entry["slow_half"] / entry["rank"]
             if entry.get("depth_all", 0) > 0:
                 entry["log_depth_all"] = math.log(entry["depth_all"])
+            if entry.get("walk_price", 0) > 0:
+                entry["log_walk_price"] = math.log(entry["walk_price"])
             if entry.get("contacts"):
                 entry["free_frac"] = entry["free"] / entry["contacts"]
             entry["pdb"] = row["pdb"] + row["chain"]
@@ -133,7 +140,8 @@ def main() -> int:
     # Does any of it survive once the published baselines have had their say?
     needed = ("co_table", "ln_kf", "log_depth", "aco", "log_aco", "length",
               "lro", "aco_own", "log_depth_all", "log_slow_half", "slow_half_frac",
-              "price", "price_mean", "price_spread")
+              "price", "price_mean", "price_spread", "walk_price",
+              "walk_price_mean", "walk_paid_frac", "log_walk_price")
     usable = [r for r in two_state
               if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
     if len(usable) >= 10:
@@ -177,7 +185,17 @@ def main() -> int:
                 ("price", ["length"]),
                 ("price_spread", ["length", "price_mean"]),
                 ("log_depth", ["price_mean"]),
-                ("lro", ["price_mean"])]:
+                ("lro", ["price_mean"]),
+                ("log_walk_price", ["length"]),
+                ("walk_price_mean", ["length"]),
+                ("walk_price_mean", ["co_table"]),
+                ("walk_price_mean", ["lro"]),
+                ("walk_price_mean", ["log_depth"]),
+                ("walk_price_mean", ["co_table", "lro", "aco_own", "length"]),
+                ("walk_price_mean", ["co_table", "lro", "aco_own", "length", "log_depth"]),
+                ("walk_paid_frac", ["length", "lro"]),
+                ("log_depth", ["walk_price_mean"]),
+                ("lro", ["walk_price_mean"])]:
             pearson, spearman = partial(target, controls)
             print(f"  {target:<12} controlling for {', '.join(controls):<34}"
                   f" {pearson:>7.3f} {spearman:>8.3f}")
@@ -209,6 +227,17 @@ def main() -> int:
                            ("price per mode + log depth", ["price_mean", "log_depth"]),
                            ("every rival + price per mode",
                             ["co_table", "lro", "aco_own", "length", "price_mean"]),
+                           ("path price per registration", ["walk_price_mean"]),
+                           ("log path price", ["log_walk_price"]),
+                           ("length + path price per registration",
+                            ["length", "walk_price_mean"]),
+                           ("path price per registration + log depth",
+                            ["walk_price_mean", "log_depth"]),
+                           ("every rival + path price per registration",
+                            ["co_table", "lro", "aco_own", "length", "walk_price_mean"]),
+                           ("every rival + log depth + path price per registration",
+                            ["co_table", "lro", "aco_own", "length", "log_depth",
+                             "walk_price_mean"]),
                            ("every rival + log depth + price per mode",
                             ["co_table", "lro", "aco_own", "length", "log_depth",
                              "price_mean"])]:

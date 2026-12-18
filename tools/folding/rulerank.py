@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import sys
 import urllib.request
 from pathlib import Path
@@ -204,6 +205,51 @@ def collapse_price(values: np.ndarray, skip: int = 6):
     return float(-0.5 * logs.sum()), float(-0.5 * logs.mean()), float(logs.std())
 
 
+def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
+               delta: float = 0.5, temperature: float = 1.0):
+    """The collapse price of a fold, paid along its own path.
+
+    `CollapsePrice.modePrice_eq` says registering a coordinate whose thermal
+    amplitude is `sqrt(T/k)` to resolution `delta` costs `(1/2) log(T/(k d^2))`.
+    The amplitude that matters is the one the coordinate has **at the moment it
+    is registered**, not in the finished structure: a contact closed while the
+    chain is still floppy merges many more states than the same contact closed
+    last. So the stiffness is recomputed at every step.
+
+    In torsion space the free chain has no restoring force but a finite range --
+    a torsion cannot turn more than about a radian before the chain is somewhere
+    else -- so the substrate itself contributes `stiffness * I`, and each
+    registered contact `g` adds `g g^T` (a unit spring on its own distance).
+    The compliance along the next contact is then `g^T H^-1 g`, kept by
+    Sherman-Morrison in `O(m^2)` a step rather than a solve.
+
+    A contact whose compliance has already fallen below `delta^2` is one the
+    contacts in place already hold to tolerance: its price is zero, and it is
+    `cost_insert_of_mem` with a resolution instead of an exact test. The count of
+    contacts that still cost something is a graded rank.
+
+    Returns `(total, mean, paid)`: the summed price, the price per paid
+    registration, and how many were paid.
+    """
+    m = rows.shape[1]
+    if m == 0:
+        return float("nan"), float("nan"), 0
+    inverse = np.eye(m) / stiffness
+    total = 0.0
+    paid = 0
+    for index in order:
+        row = rows[index]
+        moved = inverse @ row
+        compliance = float(row @ moved) * temperature
+        if compliance > delta * delta:
+            total += 0.5 * math.log(compliance / (delta * delta))
+            paid += 1
+        # Register it either way: it is a contact the native structure holds.
+        if compliance > 0.0:
+            inverse -= np.outer(moved, moved) / (1.0 + float(row @ moved))
+    return total, (total / paid if paid else float("nan")), paid
+
+
 def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
               local: int = 8, cartesian: np.ndarray | None = None,
               slow: np.ndarray | None = None,
@@ -248,6 +294,7 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
         curve.append((int(separations[index]), len(basis)))
 
     rank = len(basis)
+    walk_price, walk_price_mean, walk_paid = path_price(rows, order)
     span = int(separations.sum()) if total else 0
     co = (span / (total * n)) if total and n else float("nan")
 
@@ -321,7 +368,10 @@ def summarise(rows: np.ndarray, modes: int, contacts, n: int, tolerance: float,
             "reach50": reach_for(0.5), "reach90": reach_for(0.9),
             "depth": depth, "depth_frac": (depth / rank) if rank else float("nan"),
             "long_range": long_range, "lro": lro, "aco_own": aco,
-            "depth_all": depth_all}
+            "depth_all": depth_all,
+            "walk_price": walk_price, "walk_price_mean": walk_price_mean,
+            "walk_paid": walk_paid,
+            "walk_paid_frac": (walk_paid / total) if total else float("nan")}
 
 
 def main() -> int:
@@ -375,13 +425,15 @@ def main() -> int:
         print(f"{pdb_id}{chain}: {summary['contacts']} contacts, rank {summary['rank']}, "
               f"{summary['free']} free, {summary['modes']} modes, "
               f"local {summary['local_frac']:.2f}, reach50 {summary['reach50']:.3f}, "
-              f"depth {summary['depth']}, price/mode {summary['price_mean']:.3f}",
+              f"depth {summary['depth']}, price/mode {summary['price_mean']:.3f}, "
+              f"walk {summary['walk_price']:.0f} over {summary['walk_paid']} paid",
               flush=True)
 
     fields = ["pdb", "chain", "residues", "modes", "contacts", "rank", "free",
               "co", "local_frac", "reach50", "reach90", "depth", "depth_frac",
               "depth_all", "slow_half", "slow_basis_frac", "price",
-              "price_mean", "price_spread", "long_range", "lro", "aco_own"]
+              "price_mean", "price_spread", "walk_price", "walk_price_mean",
+              "walk_paid", "walk_paid_frac", "long_range", "lro", "aco_own"]
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()

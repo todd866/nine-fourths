@@ -46,7 +46,9 @@ and the model needs rebuilding rather than tuning.
 ## The data
 
 126 chains with measured folding rates, compiled from the literature by Censoni
-and Martínez and published with their 2018 paper
+and Martínez and published with their 2018 paper, *Prediction of kinetics of
+protein folding with non-redundant contact information*, Bioinformatics
+34(23):4034-4038
 ([doi:10.1093/bioinformatics/bty478](https://doi.org/10.1093/bioinformatics/bty478),
 data at [github.com/luciano-censoni/sarw-lnkf](https://github.com/luciano-censoni/sarw-lnkf)).
 117 chains parsed; 78 of them are marked two-state. Their table supplies the
@@ -252,12 +254,29 @@ is the result -- not a victory over them.
   native structure. A contact is really a constraint surface.
 - **Rates are not all measured alike.** Temperature and pH vary across the
   compilation, and no correction was applied here.
-- **Prior art on redundancy.** Censoni and Martínez already argue that most
-  contacts carry no new information and that a few percent of them suffice.
-  Their redundancy is nearness in index space (`|i−m| + |j−n| ≤ 8`); the
-  redundancy here is linear dependence of the constraint rows. The claims are
-  close enough that any further work must read that paper properly, which has
-  not been done.
+- **Prior art on redundancy, now read.** Censoni and Martinez, *Prediction of
+  kinetics of protein folding with non-redundant contact information*,
+  Bioinformatics 34(23):4034-4038 (2018), is the source of the rate table used
+  here, and it makes a neighbouring claim. Their quantity is not a rank: it is
+  the mean information content of a residue pair against a self-avoiding-walk
+  null distribution of the Cα-Cα distance at that sequence separation. Their
+  redundancy is a sequence rule -- pairs `(i,j)` and `(m,n)` are redundant when
+  `|i−m| + |j−n| ≤ 8` -- applied by sorting on information and discarding any
+  pair redundant with a more informative one. On 95 proteins they report Pearson
+  correlations against `−ln kf` of 0.64 for contact order, 0.69 for their measure
+  on all contacts and 0.68 after pruning to 4.1% of contacts, with overlapping
+  confidence intervals, and they do hold out (66 train / 29 test, five repeats,
+  about 10% drop).
+
+  What that settles for this page: **nothing in their work uses normal modes, an
+  elastic network, stiffness, compliance, a Jacobian or matrix rank.** Their
+  pruning says most contacts are near-duplicates in index space; the filter here
+  says most are linearly dependent on the rest, which is a different statement
+  and is the one `cost_insert_of_mem` is about. Their result does show that a
+  heavily pruned contact set predicts as well as the full one, which is
+  independent support for the premise that the informative part of a contact map
+  is small -- arrived at without this ontology. Their held-out test is also a
+  standard this page has not yet met.
 
 ## Next
 
