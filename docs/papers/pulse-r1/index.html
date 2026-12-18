@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions, each of which has passed the full build and axiom audit on its own branch and is being merged: the consistency models for a real-valued count and an extended region (step 11 of the unification appendix) and the nine-fourths record at the horizon (step 12). The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, where each has passed the full build and axiom audit. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2163,8 +2163,8 @@ forced: it scales in proportion to the direction’s normalisation, which
 no whole number does. There is a model with such clocks, and a model on
 an extended region, a lattice with one time label and one space label,
 on which the energy and the curvature are not constant and conservation
-is not trivial; and one model with both. <strong>[Proved, in
-review]</strong> What remains: the region is a lattice with difference
+is not trivial; and one model with both. <strong>[Proved,
+merged]</strong> What remains: the region is a lattice with difference
 operators, not a continuum, and the present definitions do not admit the
 ordinary derivative; the curvature is chosen to satisfy the field
 equation and is not computed from a metric; and no premise of this paper
@@ -2183,8 +2183,8 @@ equally weighted histories stores the fraction
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">w/3</annotation></semantics></math>
 of the information that arrives and merges the rest, so at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">w=9/4</annotation></semantics></math>
-it stores exactly three quarters. <strong>[Proved, in review]</strong>
-Now assume the horizon’s record stores one fixed fraction
+it stores exactly three quarters. <strong>[Proved, merged]</strong> Now
+assume the horizon’s record stores one fixed fraction
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
 of what crosses, in every null direction. <strong>[Assumed]</strong>
 Then, with nothing assumed about fullness or balance, the record’s
@@ -2205,8 +2205,8 @@ with the constant unchanged exactly when the record ends short of its
 capacity by the information it merged. If
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
 differed between null directions at one point, no coupling constant
-would satisfy the equation. <strong>[Proved, in review]</strong> The
-same counting rules something out. If the
+would satisfy the equation. <strong>[Proved, merged]</strong> The same
+counting rules something out. If the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
 of a single record is identified with the linear size of the cut, the
 horizon holds
@@ -2218,7 +2218,7 @@ cells, an exponent of
 in the area, and any such law forces nothing to cross a local horizon.
 The area law is compatible with the nine-fourths record only if the
 horizon carries many records of one fixed size, in number proportional
-to its area. <strong>[Proved, in review]</strong> Not shown: that a
+to its area. <strong>[Proved, merged]</strong> Not shown: that a
 horizon’s record follows the merging law, which is the assumed step;
 which of the two cases of fullness holds; and where the record’s bath
 is. <strong>[Open]</strong></p></li>
@@ -2980,6 +2980,43 @@ satisfies every assumption of the two horizon theorems with matter
 crossing in every null direction, on a one-point region with each
 emitter’s window chosen direction by direction. Whole emitters whose
 lost count scales covariantly cannot carry the area law.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.Weighted</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.weighted_einstein_of_horizonSaturated_mergeFree</code>,
+<code>Unification.RegistrationCore.HorizonPencil.weight_density_law</code></td>
+<td style="text-align: left;">The horizon theorems for a real-valued
+number of crossings, with the whole-number statements as the special
+case. With clocks that scale covariantly and the area law, the number of
+crossings is forced to scale in proportion to the null direction’s
+normalisation.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessExtended</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited_extended_covariant</code>,
+<code>Unification.RegistrationCore.HorizonPencil.no_linearMap_eq_deriv</code></td>
+<td style="text-align: left;">A model on a lattice region with
+non-constant energy and curvature and covariant clocks satisfies every
+assumption of the horizon theorems. The present definitions do not admit
+the ordinary derivative on a continuum region.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.fraction_nine_fourths</code>,
+<code>Unification.RegistrationCore.HorizonPencil.einstein_of_saturated_merging</code>,
+<code>Unification.RegistrationCore.HorizonPencil.einstein_iff_deficit_merging</code>,
+<code>Unification.RegistrationCore.HorizonPencil.power_law_vanish</code></td>
+<td style="text-align: left;">A record with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">N^{9/4}</annotation></semantics></math>
+cells for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mn>3</mn></msup><annotation encoding="application/x-tex">N^{3}</annotation></semantics></math>
+histories stores three quarters of what arrives. Under the merging law,
+a full horizon record gives Einstein’s equation with the coupling
+multiplied by the stored fraction; a record full only at the start gives
+it unchanged exactly when the end deficit equals the merged information.
+If the bits that cross are a power, other than the first, of the
+registrars the cross-section gains, the area does not change in any null
+direction.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
