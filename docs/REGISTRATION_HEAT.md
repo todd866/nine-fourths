@@ -475,7 +475,7 @@ Lean: `RegistrationHeat/Witness.lean`.
 
 A theorem whose hypotheses cannot hold together says nothing. D″ and D‴ listed as NOT SHOWN that the hypotheses of `balance_iff_einstein` and `einstein_of_horizonSaturated_mergeFree` can be inhabited at once with nonzero bits. They can, on the whole null cone, with whole emitters, in every dimension `d ≥ 3`.
 
-**Verdict: (A).** The capstones' hypotheses, as defined, are jointly satisfiable on the whole null cone with a positive number of lost bits on every null generator (`capstone_inhabited`). Two facts bound what that says, and both are proved or stated below: the region is one point, and each pencil's emitter window depends on the generator as `t²` under `k ↦ t k`. If each whole emitter's lost bits are instead required to scale as `|t|` (covariant linear clocks), whole emitters cannot carry the area law on the whole cone (`covariant_whole_crossings_vanish`), and only a real-valued number of crossings can; for that version the claim would drop to (B), and a real-weighted `LostRegistrars` is not defined here.
+**Verdict: (A).** The capstones' hypotheses, as defined, are jointly satisfiable on the whole null cone with a positive number of lost bits on every null generator (`capstone_inhabited`). Two facts bound what that says, and both are proved or stated below: the region is one point, and each pencil's emitter window depends on the generator as `t²` under `k ↦ t k`. If each whole emitter's lost bits are instead required to scale as `|t|` (covariant linear clocks), whole emitters cannot carry the area law on the whole cone (`covariant_whole_crossings_vanish`), and only a real-valued number of crossings can; for that version the claim would drop to (B), and a real-weighted `LostRegistrars` is not defined here. (Now defined and inhabited: D⁶, `capstone_inhabited_covariant`.)
 
 ### (a) The witness
 
@@ -517,8 +517,8 @@ None new. Every named hypothesis of D″ and D‴ is proved in the witness: `flu
 
 ### NOT SHOWN (D⁗)
 
-* A witness on a region with more than one point, with `div` and `extDeriv` the derivatives of non-constant fields.
-* A witness in which each emitter's lost bits scale as `|t|` and the matter count is a `LostRegistrars`. By `covariant_whole_crossings_vanish` this needs a real-weighted family of emitters, which is not defined; `ContinuumPencils.exists_area_law` gives the real-valued count but is not a `LostRegistrars`, so the capstones do not take it.
+* ~~A witness on a region with more than one point, with `div` and `extDeriv` the derivatives of non-constant fields.~~ Done on a lattice with difference operators (D⁶, `capstone_inhabited_extended`); a continuum region is NOT SHOWN.
+* ~~A witness in which each emitter's lost bits scale as `|t|` and the matter count is a `LostRegistrars`.~~ Done with a weighted count (D⁶, `capstone_inhabited_covariant`); by `covariant_whole_crossings_vanish` it needed a real-weighted family of emitters.
 * That a record whose capacity is `ln 2 σ × area`, not `ln` of its state count, is a physical record.
 * Anything derived. The witness is a consistency proof: the window `τ₀ σ δA(k)`, the label entropy `ln 2 σ δA(k)` and `R = α T` are chosen to meet the hypotheses.
 
@@ -666,6 +666,96 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **Three quarters contradicts microstate counts that reproduce `A/4G`** (referee). Those count states of the horizon (in branch S they would be `3/4`; in branch D they are `A/4G`). The theorem is about the record's entropy, not its count of states; in branch D they differ by exactly the merged part.
 4. **The equal-weight prior** (referee). `θ = ln r/ln(rT)` uses equally weighted histories. With unequal weights `θ` changes (`merged_uniformHist` is the general formula for equal weights; `mergeRecord_mergedInfo` holds for any law).
 5. **The witness is tuned** (referee). Correct; it is a consistency proof.
+## D⁶. Covariant counts and an extended region
+
+Lean: `RegistrationHeat/Weighted.lean`, `RegistrationHeat/WitnessCovariant.lean`, `RegistrationHeat/WitnessExtended.lean`.
+
+D⁗ left two limits on `capstone_inhabited`: the region is one point, and each whole emitter's window grows as `t²` under `k ↦ t k`, while emitters whose lost count scales as `|t|` cannot carry the area law in whole numbers (`covariant_whole_crossings_vanish`). Both are removed here, separately and together.
+
+**Answers.** The capstones' hypotheses are jointly satisfiable (i) with covariant clocks, (ii) on an extended region with non-constant fields, and (iii) with both at once. In (i) the number of crossings per pencil is real. In (ii) and (iii) the region is the lattice `ℤ × ℤ` with difference operators. The Fréchet derivative on `ℝ` cannot serve, because `SpacetimeDiffGeom` takes its operators on all functions (proved below). `R` is the trace-reversed `T`, not the Ricci tensor of a constructed metric.
+
+### (a) The weighted count
+
+`WeightedFamily` gives each emitter `i` a weight `w i ≥ 0`. The pencil's count is `Σ w i ×` (the lost count of `i`). It is a `TickCount`, and the weighted ledger is a `RegistrationHeat`: Clausius and `paid_only_registered` both survive nonnegative weights. `WeightedLostRegistrars` is `LostRegistrars` with weighted families. Its named hypothesis is the same `flux_is_lost_heat`, now with weighted heat.
+
+What a weight counts: `w i` is the number of registrars that emitter `i` stands for, as a density per unit cross-section times the pencil's cross-section (the reading of `ContinuumPencils`). In ℕ the weight is a multiplicity of whole emitters (`expand_count`). There is also a formal equivalent, proved: a weight `w > 0` on one emitter gives the same lost count as one emitter with `ħ / w` in its ledger, which registers `w` times per original thermal tick (`Emitter.scale_lost`, `Emitter.scale_ħ`). Read that way a weight is a registration rate (premise 1). But that emitter no longer ticks at the horizon's `2π / κ`, and its count is not covariant. The covariant witness keeps every emitter at the horizon's `ħ` (`AtHorizonTick`), so its weights are not a change of `ħ`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `countWSum_elapsed`, `ledgerWSum`, `ledgerWSum_reversible` | A weighted sum (weights `≥ 0`) of counts is a count; of ledgers at one temperature, a ledger; reversible if each is. | THEOREM |
+| `Emitter.scale_lost`, `Emitter.scale_ħ` | Weight `w > 0` on an emitter = one emitter with `ħ / w`: lost count `w ×` the original's at every reading. | THEOREM |
+| `WeightedFamily.pencilCount_elapsed`, `pencilBits_common` | Weighted bits are `Σ w i ×` each emitter's lost ticks; with one common loss `b`, (total weight) `× b`. | THEOREM |
+| `WeightedFamily.lostHeat_ge`, `lostHeat_eq` | Clausius for the weighted pencil; equality with reversible emitters. | THEOREM |
+| `ofFamily_count`, `ofFamily_lostHeat`, `expand_count`, `expand_lostHeat` | Weights `1` give the old count and heat; weights `m i ∈ ℕ` give the count and heat of the whole family with `m i` copies of each emitter. | THEOREM |
+| `WeightedLostRegistrars.heat_ge`, `heat_law`, `nullEnergy` | `δQ ≥ T_U ln 2 · bits`; `=` with reversible emitters; the flux identification implies the null energy condition. | THEOREM |
+| `WeightedLostRegistrars.einstein_of_lost_registrations` | Weighted bits, flux identification, reversible emitters, `σ` bits per unit area (named): `(2π/ħη) T = R + f G`, unique `f`, `d ≥ 3`. | THEOREM |
+| `weighted_balance_iff_clausius`, `weighted_balance_iff_einstein` | The weighted balance is Clausius with `η = σ ln 2`; over a connected region, it holds everywhere exactly when Einstein's equation holds with some `Λ`. | THEOREM |
+| `WeightedHorizonCut.balance_iff`, `balance_of_saturated_mergeFree` | Saturated at the start: balance ⇔ end deficit = merged information; saturated and merge-free ⇒ balance. | THEOREM |
+| `weighted_einstein_iff_deficit_eq_merged`, `weighted_einstein_of_horizonSaturated_mergeFree` | The capstones with weighted matter counts. | THEOREM |
+| `LostRegistrars.toWeighted`, `toWeighted_bits`, `heat_law_of_weighted`, `einstein_of_lost_registrations_of_weighted`, `balance_iff_einstein_of_weighted`, `einstein_iff_deficit_eq_merged_of_weighted`, `einstein_of_horizonSaturated_mergeFree_of_weighted` | The whole-emitter statements are the weighted ones at weight `1`. | THEOREM (corollaries) |
+| `weight_density_law` | Bits `= W(k) b(k)`, `b > 0`, `b(t k) = \|t\| b(k)`, area law on the null cone ⇒ `W(t k) = \|t\| W(k)`. | THEOREM |
+| `weight_eq_of_area` | Under the area law `W(k) = η δA(k) / (ln 2 · b(k))`: the weight is fixed by the geometry. | THEOREM |
+| `WeightedLostRegistrars.density_law` | The same for a weighted matter count whose emitters all lose `b(k)` over the pencil: the total weight scales as `\|t\|`. | THEOREM |
+
+**The density law is content.** A covariant per-emitter count forces the number of crossings per pencil to scale as the normalisation of the generator: `W(t k) = |t| W(k)`. This is the |t| of the label running `1/|t|` as fast (`continuumBits_smul_rates`). Whole numbers cannot do it (`covariant_whole_crossings_vanish`), and real weights can.
+
+### (b) The covariant witness
+
+`WitnessPoint H` is the data a horizon geometry must carry: `σ > 0`, `A₀ ≥ 0`, `δA ≥ 0` everywhere and `> 0` on the null cone, and `flux_eq`, `δQ = T_U ln 2 σ δA` on the null cone. `flux_eq` is the null–null component of the field equation, and every instance proves it from its `T` and `R`. On any `WitnessPoint`:
+
+| Part | Construction | Lean |
+| --- | --- | --- |
+| Emitter | Thermal at `T_U`, `k_B = 1`, the horizon's `ħ`; ticks every `horizonTick = ħ / T_U = 2π / κ`; crosses at its reading `0`. | `horizonEmitter`, `horizonEmitter_ħ` |
+| Clock | Reads `\|k₀\|` per unit label on `[0, 1]` for every generator; loses `covTicks k = \|k₀\| / horizonTick`. That `\|k₀\|` is the proper time per unit label of an emitter at rest in the frame is a reading. | `covFamily`, `cov_emitter_elapsed`, `covTicks_smul` |
+| Weight | `covWeight k = σ δA(k) horizonTick / \|k₀\|`; bits `σ δA(k)`. | `cov_totalWeight`, `covLost_bits` |
+| Record, cross-section | The appending record and the cross-section of D⁗, on `H`. | `pencilRecord`, `crossSection`, `covCut` |
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `covTicks_pos`, `covTicks_smul` | The per-emitter loss is positive on the null cone and `covTicks(t k) = \|t\| covTicks(k)`. | THEOREM |
+| `covLost_covariantClocks`, `covLost_atHorizonTick` | Every emitter of every pencil loses `covTicks k` and has the horizon's `ħ`. | THEOREM |
+| `covWeight_smul` | The total weight scales as `\|t\|` on every null ray (the density law, satisfied). | THEOREM |
+| `covBits_smul` | The bits scale as `t²`, as `δA` does. | THEOREM |
+| `covLost` (`flux_is_lost_heat`), `covCut` (capacities, lost labels), `covCut_saturated`, `covCut_mergeFree`, `covBalance` | Every named hypothesis of the weighted capstone holds. | THEOREM |
+| `region_capstone_whole`, `region_capstone_covariant` | On any region whose points carry `WitnessPoint`s with one `σ`, the whole-emitter and the covariant capstone hypotheses hold, with positive bits and Einstein's equation from the capstone. | THEOREM |
+| `WitnessData.point`, `capstone_inhabited_covariant` | The one-point witness is a `WitnessPoint`; in every `d ≥ 3`, the weighted capstone's hypotheses hold with covariant clocks at the horizon's `ħ`, the total weight scaling as `\|t\|`, positive bits, and Einstein's equation. | THEOREM (i) |
+
+### (c) The extended region
+
+A region is `SpacetimeDiffGeom`. Its `div` and `extDeriv` are linear maps on all functions `M → ℝ`, and `connected_const` covers all of them. On `M = ℝ`, Mathlib's `deriv` meets neither demand: it is not additive (`deriv_not_additive`, from the step function and `id − step`), and it is zero everywhere on the step, which is not constant (`deriv_step`, `step_not_const`). So no linear map has `deriv` as its function or as a component (`no_linearMap_eq_deriv`, `no_extDeriv_component_deriv`). The smallest honest instance is therefore a lattice.
+
+**The lattice.** Points `(m, n) ∈ ℤ × ℤ`, with `m` along the frame's timelike direction, `n` along a spatial direction `x^j`, and spacing `h > 0`. `extDeriv f = (Δ₀ f) e⁰ + (Δ₁ f) e^j` and `(div A)_b = −Δ₀ A_{0b} + Δ₁ A_{jb}`, with `Δ₀` the backward and `Δ₁` the forward difference quotient (`LatticeOperators`). `T(m, n) = ρ(n) e₀e₀ + g(n − m) ℓℓ`, with `ℓ = −e⁰ + e^j` null: static dust whose density varies along `x^j`, plus a null pulse along `+x^j`. `R = α (T − tr_G T/(d − 2) G)`, `α = 2π/(ħ σ ln 2)`. The instance `unitLattice` has `ρ(n) = 1 + n²`, `g(u) = 1` at `u = 0` and `0` elsewhere, and spacing and constants `1`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `LatticeData.metric_compat` | `div (f G) = extDeriv f` for every field. | THEOREM |
+| `LatticeData.conservation`, `space_term_ne_zero` | `div T = 0`. The two differences of the pulse cancel and the static density has zero timelike difference; the spatial term alone is nonzero where `g` changes. | THEOREM |
+| `bianchi_of_traceReversed` | On any region with linear operators, metric compatibility and `div T = 0`, the trace-reversed `R` satisfies `div R = ½ extDeriv (tr_G R)` (`d ≥ 3`). | THEOREM |
+| `trace_R`, `extDeriv_trace_R_ne_zero`, `div_R_ne_zero` | `tr_G R = 2 α ρ(n)/(d − 2)`; where `ρ` varies, both sides of the Bianchi identity are nonzero. | THEOREM |
+| `LatticeData.connected` | `extDeriv f = 0` ⇒ `f` constant on `ℤ × ℤ`. | THEOREM |
+| `T_ne_time`, `T_ne_space`, `R_ne_space` | `T` changes along both labels; `R` along `x^j`. | THEOREM |
+| `LatticeData.point` | Every lattice point carries a `WitnessPoint` (`flux_eq` from `k·R k = α k·T k` on the null cone). | THEOREM |
+| `capstone_inhabited_extended` | In every `d ≥ 3`: a horizon field on `ℤ × ℤ` with difference operators, non-constant `T`, `R`, `div R ≠ 0`, `extDeriv (tr R) ≠ 0`, and whole-emitter counts, cross-sections and cuts satisfying every hypothesis of `einstein_of_horizonSaturated_mergeFree`, with positive bits and Einstein's equation. | THEOREM (ii) |
+| `capstone_inhabited_extended_covariant` | The same region with covariant weighted counts at the horizon's `ħ`, total weight scaling as `\|t\|`, and every hypothesis of `weighted_einstein_of_horizonSaturated_mergeFree`. | THEOREM (iii) |
+| `no_linearMap_eq_deriv`, `no_extDeriv_component_deriv`, `deriv_not_additive`, `deriv_step` | The continuum obstruction above. | THEOREM (obstruction) |
+
+### Named hypotheses (D⁶)
+
+New: `WeightedLostRegistrars.flux_is_lost_heat`, `WeightedLostRegistrars.LostBitsPerArea`, `WeightedBalance`, and `WeightedHorizonCut`'s `capacity_start`, `capacity_stop`, `labels_are_lost`, `HorizonSaturated`, `HorizonMergeFree`. These are the D′–D‴ hypotheses with weighted bits. Every one is proved in the witnesses. `WitnessPoint.flux_eq` is a hypothesis of the construction only, and each instance proves it.
+
+### NOT SHOWN (D⁶)
+
+* That a non-integer weight is a count of registrations by a finite cut. No premise of `docs/ONTOLOGY.md` says what a fractional registrar is. The density reading uses the pencil's cross-section, a spacetime (downstream) area. The rate reading moves the emitter's tick off the horizon's.
+* That `R` is the Ricci tensor of a metric. It is chosen as the trace-reversed `T`, so that Einstein's equation holds. The Bianchi identity is proved for this `R` from conservation and metric compatibility, not from a metric.
+* A continuum region. This needs a form of `SpacetimeDiffGeom` whose operators act on a space of differentiable fields, with `connected_const` for those; it is not built.
+* Anything derived. The clock rate `|k₀|`, the weights (then forced, `weight_eq_of_area`), the label entropy and `R` are chosen to meet the hypotheses. These are consistency proofs.
+* That a record whose capacity is `ln 2 σ × area` is a physical record (as in D⁗).
+
+### Referee objections (D⁶)
+
+1. **A lattice is not spacetime** (referee). Correct. The operators are difference quotients, and the region's identities hold exactly for them. What the lattice shows is that the field-level hypotheses (conservation, Bianchi, metric compatibility, connectedness) can hold with non-constant fields at the same time as the pointwise ones, not trivially as `0 = 0`. The continuum version fails for a reason in the interface itself, which is stated and proved: the operators are taken on all functions.
+2. **The weight is tuned** (referee). Correct, and forced: once the per-emitter count is covariant and the area law holds, `W(k)` is determined (`weight_eq_of_area`) and must scale as `|t|` (`weight_density_law`). What is open is what physical matter realises `W` as a count.
+3. **`R` is built from `T`** (referee). Correct. Since the capstone is equivalent to Einstein's equation, any witness must have `R` and `T` related by it. The content of (ii) is that this relation, the conservation of a non-constant `T`, and the region's identities are mutually consistent on a region with more than one point.
 
 ## E. One law
 
@@ -709,5 +799,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
 * Done in D″ for the continuum: bits and `δA` share `c` (`continuumBits_eq_weight`) and the count has the `t²` scaling. Still open: whether the cross-section holds the lost registrations (the balance), and `σ`.
 * D‴: a physical record with a real capacity (the finite record fails on the whole null cone, `deltaA_eq_zero_of_finite`); `labels_are_lost` from the emitters; whether anything in the core forces `HorizonMergeFree` or `HorizonSaturated`. D⁵: the programme's own record is not merge-free; for finite cuts saturation is uniformity over the cut's states; `MergingLaw θ` from the emitters, and the accounting (history or bit) that fixes `θ`.
-* Inhabit the full set of D″ hypotheses with `Emitter` ledgers: one horizon geometry, a `LostRegistrars` and a `CrossSection` that balance with nonzero bits.
+* ~~Inhabit the full set of D″ hypotheses with `Emitter` ledgers: one horizon geometry, a `LostRegistrars` and a `CrossSection` that balance with nonzero bits.~~ Done in D⁗ and D⁶.
+* D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
