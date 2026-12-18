@@ -206,8 +206,8 @@ theorem bath_escape (k m : ℕ) :
     rw [← Nat.add_assoc, bath_step, Function.update_of_ne (by omega : -((m.succ:ℕ):ℤ)-1+1 ≠ 0),
       show -((m.succ:ℕ):ℤ)-1+1 = -(m:ℤ)-1 by omega, ih]
 
-/-- Every nonzero emitted amplitude eventually exceeds any summable
-time-independent bound on site energy. -/
+/-- If a summable time-independent bound holds at every site and time,
+every emitted amplitude is zero. -/
 theorem envelope_forces_silence (cap : ℤ → ℝ) (hs : Summable cap)
     (hb : ∀ k l, wireBath α a w k l ^ 2 ≤ cap l) (k : ℕ) :
     (scatter α (a k, w k)).2 = 0 := by

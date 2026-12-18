@@ -8,6 +8,9 @@ Write uₙ in coordinates of squared norm ∑ uₙ²/n!. In orthonormal
 coordinates the adjacent coefficients are square roots. The trajectory
 below solves one fixed system throughout, without changing the active
 pair at prescribed times. It exists for positive and negative times.
+The base action `residual` is defined as the remainder, so total action
+in `priced_ledger` holds by definition, and its energy ledger is the
+conservation of ∑ uₙ²/n! (`packet_total`) seen through that definition.
 The result concerns an explicit orbit, not uniqueness on the whole
 Hilbert space or a derivation of these coefficients from prime gaps.
 -/
