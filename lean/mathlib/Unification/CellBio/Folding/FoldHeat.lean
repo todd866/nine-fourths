@@ -23,12 +23,20 @@ so the heat law already in the repository applies to a fold with nothing added.
   cycle -- the cell-biology case, where the register is cleared and reused.
 * `heat_ge_price_of_states`: in the form `CollapsePrice` states it, for a block
   whose size is the amplitude over the resolution.
+* `states_amplitude_of_stiffness`: that such a block exists -- a mode of stiffness
+  `T / (δ n)²` resolves into exactly `n` of them -- so the theorems carrying that
+  hypothesis are not vacuous.
 * `heat_ge_modePrice`: pinning one oscillatory mode of stiffness `k` to
   resolution `δ` exports at least `k_B T * (1/2) * log (k_B T / (k δ²))`, where the
   mode's thermal energy is the bath's own -- the hypothesis `T = bath.kT` ties
   them, without which the statement admits a hot mode in a cold bath.
 * `heat_ge_totalPrice`: the floors add, so given a floor for each mode, a fold of
   total price `P` cannot be made for less than `k_B T P`.
+* `heat_ge_totalPrice_of_registrations`: and the per-mode floors need not be
+  assumed. Given one actual registration per mode -- a uniform block of that mode's
+  states taken to one, in the same bath -- each floor is `heat_ge_modePrice`, so the
+  total law follows from `second_law` alone. What remains assumed is that a fold is
+  that: one erasure per mode, from a uniform block.
 * `price_one_heat_floor_zero`: a registration that merges nothing has a heat floor
   of zero -- the second law charges a fold that forces no new relation nothing,
   which is `cost_insert_of_mem` read as a heat. A zero floor is not freeness: the
@@ -135,6 +143,47 @@ theorem heat_ge_totalPrice {m : ℕ} {T δ : ℝ} {kk : Fin m → ℝ} {bath : T
     bath.kT * totalPrice T δ kk ≤ ∑ i, heat i := by
   rw [totalPrice, Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ => hfloor i
+
+/-- **The `hcard` hypotheses are satisfiable.** A mode of stiffness `T / (δ n)²`
+has amplitude `δ n`, so it resolves into exactly `n` blocks at resolution `δ`.
+Without this the theorems carrying `hcard` could be vacuous: they ask for a block
+whose size is an amplitude over a resolution, which is a whole number only for
+particular stiffnesses. Those stiffnesses exist, for every `n`, which is what this
+says. -/
+theorem states_amplitude_of_stiffness {T δ : ℝ} (hT : 0 < T) (hδ : 0 < δ)
+    {n : ℝ} (hn : 0 < n) :
+    states (amplitude T (T / (δ * n) ^ 2)) δ = n := by
+  have hδn : (0 : ℝ) < δ * n := mul_pos hδ hn
+  have hsq : (0 : ℝ) < (δ * n) ^ 2 := by positivity
+  rw [states, amplitude]
+  rw [div_div_eq_mul_div, mul_comm, mul_div_assoc, div_self hT.ne', mul_one]
+  rw [Real.sqrt_sq hδn.le]
+  field_simp
+
+/-- **The spectrum's floor, derived rather than assumed.** Give each mode an actual
+registration: a process in the *same* bath taking a uniform block of
+`amplitude T (kk i) / δ` configurations down to one. Then no per-mode floor need be
+assumed -- each is `heat_ge_modePrice` -- and the total floor follows. This is
+`heat_ge_totalPrice` with its hypothesis discharged, and it is the form in which
+the law "a fold of total price `P` exports at least `k_B T P`" is a consequence of
+`second_law` alone.
+
+What is still assumed is that a fold *is* this: one erasure per mode, from a
+uniform block, in one bath. The modelling is in the hypotheses, not in the
+inequality. -/
+theorem heat_ge_totalPrice_of_registrations {m : ℕ} {T δ : ℝ} {kk : Fin m → ℝ}
+    {bath : ThermalBath} (hT : 0 < T) (hδ : 0 < δ) (hk : ∀ i, 0 < kk i)
+    (hTbath : T = bath.kT) (Ω : Fin m → Type*) [∀ i, Fintype (Ω i)]
+    [∀ i, Nonempty (Ω i)] [∀ i, DecidableEq (Ω i)]
+    (proc : ∀ i, ThermodynamicProcess (Ω := Ω i) bath) (ω₀ : ∀ i, Ω i)
+    (hinit : ∀ i, (proc i).initial = ProbDist.uniform (Ω := Ω i))
+    (hfinal : ∀ i, (proc i).final = ProbDist.pointMass (ω₀ i))
+    (hcard : ∀ i, (Fintype.card (Ω i) : ℝ) = states (amplitude T (kk i)) δ) :
+    bath.kT * totalPrice T δ kk ≤ ∑ i, (proc i).heat := by
+  refine heat_ge_totalPrice (fun i => (proc i).heat) fun i => ?_
+  have h := heat_ge_modePrice hT hδ (hk i) hTbath (proc i) (ω₀ i)
+    (hinit i) (hfinal i) (hcard i)
+  rwa [← modePrice_eq hT hδ (hk i)] at h
 
 /-- **A registration that merges nothing has a heat floor of zero.** `price 1 = 0`,
 so the second law charges nothing for a contact already forced by the contacts in

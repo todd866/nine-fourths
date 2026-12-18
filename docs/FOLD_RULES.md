@@ -61,7 +61,9 @@ mass, and has size `a/δ`.
 | `heat_ge_price`, `cycle_heat_ge_price` | So the second law charges it: registering a block of equally likely configurations down to one exports at least `k_B T ×` its price, and a register that must be cleared before it registers again pays that over the cycle (Bennett 1982). |
 | `heat_ge_modePrice` | Pinning one mode of stiffness `k` to resolution `δ`, from a uniform block of `amplitude T k / δ` states, exports at least `k_B T × (1/2) log(T/(k δ²))`, the mode's thermal energy `T` being the bath's own `k_B T`. |
 | `heat_ge_price_of_states` | The same floor in the form `CollapsePrice` states it, for a block whose size is an amplitude over a resolution. |
-| `heat_ge_totalPrice` | **Given** a floor for each mode, the floors add: the spectrum's total floor is `k_B T ×` the total price. The per-mode floors are a hypothesis, not reproved here. |
+| `heat_ge_totalPrice` | **Given** a floor for each mode, the floors add: the spectrum's total floor is `k_B T ×` the total price. |
+| `heat_ge_totalPrice_of_registrations` | And the per-mode floors need not be given. With one actual registration per mode -- a uniform block of that mode's states taken to one, in the same bath -- each floor *is* `heat_ge_modePrice`, so the total law follows from `second_law` alone. What stays assumed is that a fold is that. |
+| `states_amplitude_of_stiffness` | The block the heat rows ask for exists: a mode of stiffness `T/(δn)²` resolves into exactly `n` of them. So those rows are not vacuous. |
 | `price_one_heat_floor_zero` | A contact the others already force has a heat floor of zero: `cost_insert_of_mem` read as a heat. |
 
 ## Why the category, and not just the number
@@ -148,10 +150,16 @@ new assumption: a collapse's price is the Shannon entropy of what it merged, and
 given a floor for each mode the floors add, and a fold of total price `P` cannot
 then be made for less than `k_B T P` of exported heat; a fold that forces no new
 relation has a floor of zero, which is not the same as being free -- `0 ≤ heat` is
-all that is left of the charge. The per-mode floors are a hypothesis of
-`heat_ge_totalPrice`, and each needs its own mode's block to start uniform and end
-in a point mass; the total law is conditional on them, not a consequence of the
-second law alone.
+all that is left of the charge.
+
+The per-mode floors need not be assumed. `heat_ge_totalPrice_of_registrations`
+takes instead one *registration* per mode -- a process in the same bath carrying a
+uniform block of that mode's states down to one -- and derives each floor from
+`heat_ge_modePrice`, so the total law rests on `second_law` and nothing else. The
+modelling has not gone away; it has moved into hypotheses one can read: that a fold
+is one erasure per mode, from a uniform block, in one bath. And the blocks those
+hypotheses ask for exist -- `states_amplitude_of_stiffness` exhibits a stiffness
+for every block size -- so the statements are not vacuous.
 
 That is the cell-biology leg of the one heat law in the BioSystems draft's
 Appendix D. The draft applies a `k_B T ×` (an entropy) floor to a dephasing
