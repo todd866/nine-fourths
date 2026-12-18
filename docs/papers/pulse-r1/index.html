@@ -61,6 +61,7 @@ of records are machine-checked in Lean 4.</p>
 </div>
 </header><aside class="changes">
 <h2>What changed in this draft</h2>
+<p class="links"><strong>Code and versions.</strong> The machine-checked proofs are in the public repository <a href="https://github.com/todd866/nine-fourths">github.com/todd866/nine-fourths</a>. This page is the working revision; the <a href="https://github.com/todd866/nine-fourths/blob/main/docs/papers/pulse-submitted/pulse-submitted.pdf">manuscript as submitted to <em>BioSystems</em></a> and a <a href="https://todd866.github.io/nine-fourths/papers/pulse-r1/pulse-r1.pdf">PDF of this draft</a> are in the repository’s <a href="https://github.com/todd866/nine-fourths/tree/main/docs/papers">papers folder</a>.</p>
 <p>Updated 18 December 2026. The main text now tells one story: a turbulent flow calculates by quantum rules because it is unclocked, a living system is in the same position, and that is why biology is quantum. The supporting mathematics has moved to appendices. Passages with a rule in the margin are new. Nineteen wording corrections from the earlier fidelity audit are applied without marking.</p>
 <p><strong>In the main text</strong></p>
 <ol>
@@ -76,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a nine-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open, with what is missing and what is being worked on</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> The clock statements, the fold statement and everything in the Navier–Stokes appendix are on the main branch of the companion repository. The alignment law, the logic, the nine-fourths statements, the prime duality, the condensation point and the relativity statements passed the full build and axiom audit on their own branches and are queued for merging. The heat-law statements behind the unification appendix are machine-checked on a branch whose final audit is still running; that appendix marks every step with its own status and lists the three open gaps (the area law, the quantum heat inequality, and a horizon history). The account of a record that merges many registrations into one is still being formalised. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> On the main branch of the companion repository: the clock statements, the fold statement, the logic, the nine-fourths count without a mesh, and everything in the Navier–Stokes appendix. Passed the full build and axiom audit on their own branches and queued for merging: the alignment law, the prime duality, the condensation point and the relativity statements. Machine-checked on branches whose final audit is still running: the merging record and the heat law. The unification appendix marks each of its steps separately and lists what is still open. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -1073,18 +1074,47 @@ by these ticks gives
 cells, the Kolmogorov count of Eq. <a href="#eq:kdofs" data-reference-type="eqref" data-reference="eq:kdofs">3</a>. A
 record that spreads at unit speed fills that many cells in that many
 ticks exactly when it has three dimensions (<a href="#app:lean" data-reference-type="ref" data-reference="app:lean">Appendix E</a>).</p>
+<p><strong>Theorem.</strong> Consider a record that sends the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>
+index triples onto record entries. It makes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>
+registrations exactly when it merges nothing, and exactly then the count
+of the cut that writes it never advances. If each entry merges the same
+number
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+of triples, the registrations number
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mn>3</mn></msup><mi>/</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">n^{3}/T</annotation></semantics></math>;
+at the cancelling optimum they number
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mi>ω</mi></msup><annotation encoding="application/x-tex">n^{\omega}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><msup><mi>n</mi><mrow><mn>3</mn><mo>−</mo><mi>ω</mi></mrow></msup></mrow><annotation encoding="application/x-tex">T=n^{3-\omega}</annotation></semantics></math>.
+The least heat a merging record can export, as a fraction of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mn>3</mn></msup><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">n^{3}k_{\mathrm{B}}T\ln 2</annotation></semantics></math>
+floor of the fully separated record, tends to zero as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+grows whenever
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ω</mi><mo>&lt;</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\omega&lt;3</annotation></semantics></math>
+(<a href="#app:lean" data-reference-type="ref" data-reference="app:lean">Appendix E</a>).</p>
 <p><strong>Reading.</strong> The two appearances of nine fourths lie on
 the two sides of registration. Before anything is registered, the whole
 is reversible and its phases interfere, so its relations can cancel and
 its arithmetic costs
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>.
-A record is a count. Counts do not cancel, and writing the same product
-into a record costs
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>.
-The ratio,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{3/4}</annotation></semantics></math>,
-is the number of ticks. On this reading time is what a record pays for
-being unable to cancel, and the three dimensions of the record are a
+A record is a count. Counts do not cancel, and a record that writes
+every index triple separately needs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^{3}</annotation></semantics></math>
+entries. That fully separated record is the classical limit. It merges
+nothing, so the whole gives it no tick, and it has to take its ticks
+from an outside clock. The record of an unclocked whole is not of that
+kind. It makes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
+registrations, and each one merges
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{3/4}</annotation></semantics></math>
+histories into a single entry. The ratio
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{3/4}</annotation></semantics></math>
+is therefore the size of what one registration collapses, and it is the
+number of ticks. On this reading time is what a record pays for being
+unable to cancel, and the three dimensions of the record are a
 consequence: with matrix exponent
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ω</mi><annotation encoding="application/x-tex">\omega</annotation></semantics></math>,
 the dimension is
@@ -1095,7 +1125,9 @@ which is three exactly when
 It is a clocked computer, each update is a registration, and each
 registration has a thermodynamic cost (Section <a href="#sec:record-cost" data-reference-type="ref" data-reference="sec:record-cost">5.2</a>). The cubic count is the bill
 for that computer. A flow runs no such clock. It changes reversibly and
-pays only for what viscosity registers.</p>
+pays only for what viscosity registers, and the saving over the clocked
+computer grows as a power of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>.</p>
 <p><strong>Hypothesis.</strong> The matrix side length is identified
 with the Reynolds number. The checkable content is then a relation
 between two independently obtained numbers: Kolmogorov’s exponent
@@ -1949,10 +1981,20 @@ blocks, and under unitary evolution alone the state changes while the
 count stays at zero. <strong>[Proved, in review]</strong> That this
 entropy is exported as heat at temperature
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
-is at present a definition. The inequality that would derive it from the
-second law, as is done for the classical cut, is not proved. A referee
-can fairly say that pure dephasing need not export heat, and this is the
-main gap on the quantum side. <strong>[Open]</strong></p></li>
+is at present a definition, and a referee can fairly say that pure
+dephasing need not export heat at the moment it happens. The route to a
+proof puts the heat where the record is reused. The dephasing is one
+reversible interaction with a pointer, which afterwards holds the label
+of the block. The entropy produced in the system is at most the entropy
+of that label. A pointer of finite memory must be reset before it can
+register again, and the reset exports at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the entropy of the label. So a count that keeps advancing in
+finite memory pays at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the entropy it produced, over each cycle of record and reset.
+Neither inequality is yet machine-checked.
+<strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -1976,26 +2018,37 @@ constant factor. <strong>[Assumed]</strong></p></li>
 <li><p><strong>The horizon.</strong> The registrations of an infalling
 clock that the outside never receives form a count: zero up to the
 crossing, then tick for tick with the infalling clock. <strong>[Proved,
-in review]</strong> Assume that energy flux through the horizon is not
-negative, and that the bits lost across a patch of horizon are
-proportional to its change in area. <strong>[Assumed]</strong> Then the
-heat law of step 4, at the Unruh temperature, is the Clausius relation
-that Jacobson used, and Einstein’s equation with a cosmological constant
-follows. Conversely, every instance of Jacobson’s relation arises in
-this way. <strong>[Proved, in review]</strong></p></li>
+in review]</strong> Now assign to each patch of a local horizon a number
+of bits lost across it. Assume that these bits are charged by the heat
+law of step 4 at the Unruh temperature, that they are proportional to
+the patch’s change in area, and that the energy flux through the horizon
+is not negative. <strong>[Assumed]</strong> Then the Clausius relation
+that Jacobson used holds, and with it the Einstein tensor equation up to
+one undetermined term at each point; with conservation of energy that
+term is a cosmological constant and the equation is Einstein’s.
+Conversely, every instance of Jacobson’s relation arises in this way.
+<strong>[Proved, in review]</strong> The bits assigned to a patch are
+not yet tied to the count of lost registrations in the first sentence.
+<strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> A single theorem states that the
 quantum history of step 5 and the horizon patch of step 8 satisfy the
 same relation, heat
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mspace width="0.167em"></mspace><mo>×</mo></mrow><annotation encoding="application/x-tex">=k_{\mathrm{B}}T\ln 2\,\times</annotation></semantics></math>
 registrations, and that each exports heat exactly when its count
-advances. <strong>[Proved, in review]</strong></p></li>
+advances. <strong>[Proved, in review]</strong> The theorem shows a
+common form. It does not yet show a common origin, because on each side
+the equality is put in: it is a definition on the quantum side (step 5)
+and it rests on the assumed area law on the horizon side (step 8).
+<strong>[Open]</strong></p></li>
 </ol>
 <h4 data-number="11.1.0.1" id="what-is-missing."><span class="header-section-number">11.1.0.1</span> What is missing.</h4>
 <p>Three things stand between this list and a unification. First, the
-area law. It is assumed, and a referee can fairly say that it carries
-most of the content of Jacobson’s derivation. Deriving it would mean
-showing that the registrations lost behind a horizon, summed over what
-lies behind it, are proportional to its area. Second, the quantum heat
+area law, together with the link between the bits of a horizon patch and
+the count of registrations lost across it. Both are assumed, and a
+referee can fairly say that they carry most of the content of Jacobson’s
+derivation. Deriving them would mean showing that the registrations lost
+behind a horizon, summed over what lies behind it, are charged by the
+heat law and are proportional to its area. Second, the quantum heat
 inequality of step 5. Third, the horizon statement is first order and
 concerns one patch at two moments, not a history. In addition, the
 energy condition in step 8 is known to fail for quantum fields, and
@@ -2003,24 +2056,34 @@ where it fails the horizon count is not monotone and is not a clock.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
 <p>The quantum heat inequality. A derivation of the area law from the
-count of lost registrations. The account of a record that merges many
-registrations into one, which fixes how the time of the turbulent record
-in Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> is counted and what it costs. The
-merging and final audit of the branches marked as in review.</p>
+count of lost registrations. The proof of step 5 from the oscillator
+model alone: each collapse adds information to the record, the record
+admits only
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">n^{9/4}</annotation></semantics></math>
+registrations, so the information can enter only by merging, and a merge
+is where heat is paid (Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a>). Standard
+quantum mechanics should then follow as a case. The merging and final
+audit of the branches marked as in review.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
-<p>Two predictions separate this account from the standard one. An
-environment that fully dephases a qubit at temperature
+<p>Dephase a qubit by coupling it to a pointer that is reset at
+temperature
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
-should receive heat
+after each use. Over each cycle the heat exported should be at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>
-for an equal superposition and none for a state with no coherence,
-whatever the strength of the coupling. Standard models of pure dephasing
-predict no energy flow. And a detector of proper acceleration
+for an equal superposition and can be zero for a state with no
+coherence. This agrees with standard accounts of measurement and
+erasure, and a measured cost below that floor would refute the heat law.
+Two further tests go beyond the standard account. A detector of proper
+acceleration
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
 should register
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">a/2\pi</annotation></semantics></math>
 transitions per unit of its own time, a rate that does not contain
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ℏ</mi><annotation encoding="application/x-tex">\hbar</annotation></semantics></math>.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ℏ</mi><annotation encoding="application/x-tex">\hbar</annotation></semantics></math>.
+And for one computation, a device that rewrites every register at every
+tick of a global clock should have a heat floor above that of a device
+that writes only where states merge, by an amount that grows in
+proportion to the running time.</p>
 <p><strong>Reading.</strong> If the open steps close, quantum mechanics
 and general relativity are two cases of one thermodynamics of
 registration, and the quantum rules by which a flow and a living system
@@ -2571,6 +2634,51 @@ terms. Ledger crossing ticks equal
 cells are
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">\mathrm{Re}^{9/4}</annotation></semantics></math>;
 the unit-speed record has dimension three.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>TimeFromCancellation</code></td>
+<td style="text-align: left;"><code>Unification.TimeFromCancellation.ledger_ticks_iff</code>,
+<code>Unification.TimeFromCancellation.clocked_heat_ge</code></td>
+<td style="text-align: left;">For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\mathrm{Re}&gt;1</annotation></semantics></math>
+the ledger’s crossing ticks equal
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mo>−</mo><mi>ω</mi></mrow></msup><annotation encoding="application/x-tex">\mathrm{Re}^{3-\omega}</annotation></semantics></math>
+exactly when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ω</mi><mo>=</mo><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">\omega=9/4</annotation></semantics></math>.
+A clocked layout of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^3</annotation></semantics></math>
+writes exports at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msup><mi>n</mi><mn>3</mn></msup><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">2n^3k_{\mathrm{B}}T\ln 2</annotation></semantics></math>.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>MergingRecord</code></td>
+<td style="text-align: left;"><code>Unification.MergingRecord.full_registration_iff</code>,
+<code>Unification.MergingRecord.meanCount_is_mean_class_size</code>,
+<code>Unification.MergingRecord.mergeHeat_ratio_tendsto_zero</code></td>
+<td style="text-align: left;">A record makes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>3</mn></msup><annotation encoding="application/x-tex">n^3</annotation></semantics></math>
+registrations exactly when it merges nothing, and then its cut’s count
+is zero. Under a uniform cover the ticks per cell are the size of the
+merged class. The merging record’s heat floor over the separated
+record’s tends to zero for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ω</mi><mo>&lt;</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\omega&lt;3</annotation></semantics></math>.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.no_registration_no_heat_no_time</code>,
+<code>Unification.RegistrationCore.cut_tick_iff_heat</code>,
+<code>Unification.RegistrationCore.clock_costs</code>,
+<code>Unification.RegistrationCore.unruh_temperature_is_tick_rate</code>,
+<code>Unification.RegistrationCore.einstein_of_registration</code>,
+<code>Unification.RegistrationCore.one_heat_law</code></td>
+<td style="text-align: left;">Heat is exported between two moments
+exactly when the count advances. For a finite cut a tick, a merge and
+unavoidable heat coincide. A globally clocked computer’s floor exceeds
+the unclocked family’s without bound. The Unruh temperature is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ℏ</mi><annotation encoding="application/x-tex">\hbar</annotation></semantics></math>
+times a tick rate. The heat law with an assumed area law gives
+Jacobson’s relation. One law holds for a quantum history and a horizon
+patch.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
