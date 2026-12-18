@@ -16,7 +16,7 @@ moving along `+x^j`. `R = α (T − tr_G T/(d − 2) G)`, `α = 2π/(ħ σ ln 2)
 The instance `unitContinuum` has `ρ(s) = 1 + s²`, `g(s) = s²`, constants `1`.
 
 **THEOREMS.**
-* `partial_T`: `∂_c T_{ab}(x) = [e₀e₀]_{ab} ρ′(x^j) δ_{cj} + ℓ_a ℓ_b g′(x^j − x⁰)(δ_{cj} − δ_{c0})`.
+* `partial_entry`: `∂_c T_{ab}(x) = [e₀e₀]_{ab} ρ′(x^j) δ_{cj} + ℓ_a ℓ_b g′(x^j − x⁰)(δ_{cj} − δ_{c0})`.
 * `conservation`: `div T = 0`. The dust term has no `∂₀`; the two derivatives of the pulse cancel.
   `space_term`: the `∂_j` term of `(div T)_j` alone is `g′(x^j − x⁰)`, nonzero where the profile
   changes, so the conservation law is a cancellation of nonzero terms.
@@ -25,7 +25,7 @@ The instance `unitContinuum` has `ρ(s) = 1 + s²`, `g(s) = s²`, constants `1`.
 * `trace_R`, `extDeriv_trace_R`: `tr_G R = 2α ρ(x^j)/(d − 2)`, and its `x^j`-derivative is
   `2α ρ′(x^j)/(d − 2)`; `extDeriv_trace_R_ne_zero`, `div_R_ne_zero`: both sides of the identity
   are nonzero where `ρ′ ≠ 0`.
-* `region`: the `FieldHorizonField` on `ℝᵈ`; `connected` is Mathlib's mean-value argument.
+* `region`: the `FieldHorizonField` on `ℝᵈ`; connectedness is Mathlib's mean-value argument.
 * `point`: every point carries a `WitnessPoint`.
 * `capstone_inhabited_continuum`: in every `d ≥ 3`, on `ℝᵈ` with real derivatives, non-constant
   smooth `T` and `R`, `div R ≠ 0` and `extDeriv (tr R) ≠ 0`, whole-emitter counts, cross-sections

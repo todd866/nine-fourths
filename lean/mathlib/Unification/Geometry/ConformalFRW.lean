@@ -6,18 +6,44 @@ import Unification.Geometry.SmoothRegion
 # A curved metric whose Ricci tensor is computed: `g = e^{2x⁰} η` on ℝᵈ
 
 The metric `g_{ab}(x) = e^{2x⁰} η_{ab}`, `η = diag(−1, 1, …, 1)`, as a `Geometry.Metric d` on all of
-`ℝᵈ`, with inverse `e^{−2x⁰} η`. It is the spatially flat Friedmann–Robertson–Walker metric in
-conformal time `x⁰` with scale factor `a = e^{x⁰}` (COMPARISON: in proper time `t = e^{x⁰}`
-this is `a ∝ t`). Everything below is computed from the repository's definitions
-(`Geometry.gamma`, `Geometry.riemann`, `Geometry.ricci`, `Geometry.scalarCurvature`), whose
-derivative `Geometry.D` is the Fréchet derivative of smooth functions.
+`ℝᵈ`, with inverse `e^{−2x⁰} η`. `x⁰` is a chart label. COMPARISON (textbook FRW): this is the
+spatially flat Friedmann–Robertson–Walker metric with scale factor `a = e^{x⁰}`, `x⁰` read as
+conformal time; the comoving observers' clocks count `t = e^{x⁰}`, so `a ∝ t` on those clocks.
+Everything below is computed from the repository's definitions (`Geometry.gamma`,
+`Geometry.riemann`, `Geometry.ricci`, `Geometry.scalarCurvature`), whose derivative `Geometry.D`
+is the Fréchet derivative of smooth functions.
 
-**THEOREMS.**
-* `D_w`: `∂_i e^{2x⁰} = 2 δ_{i0} e^{2x⁰}`.
+**THEOREMS (the metric).**
+* `D_expS`, `D_g`: `∂_i e^{c x⁰} = c δ_{i0} e^{c x⁰}`, hence the derivative of `g`.
 * `gamma_eq`: the Christoffel symbols are the constants
   `Γ^a_{bc} = δ_{b0} δ_{ac} + δ_{c0} δ_{ab} + δ_{a0} η_{bc}`.
 * `ricci_eq`: `R_{bt} = (d − 2)(η_{bt} + δ_{b0} δ_{t0})` in the coordinate basis.
 * `scalar_eq`: the scalar curvature is `(d − 1)(d − 2) e^{−2x⁰}`.
+
+**THEOREMS (the frame region).** In the orthonormal frame `ê_a = e^{−x⁰} ∂_a`
+(`frame_orthonormal`), smooth fields form the submodules `smoothScalars`, `smoothTensors`; the
+operators are `extDerivF` (`e^{−x⁰} ∂_b`) and `divF` (frame components of the Levi-Civita
+divergence `Geometry.divTensor`).
+* `lift_Rhat`, `trace_Rhat`: `R̂ = e^{−2x⁰} R` is the metric's Ricci tensor in the frame; its
+  trace is the scalar curvature. `Rhat_apply`: `R̂ = (d − 2) e^{−2x⁰}(η + ê₀ê₀)`.
+* `bianchi`: `div R̂ = ½ extDeriv (tr R̂)`, from `Geometry.contracted_bianchi_chart`.
+* `metric_compat` (from `Geometry.div_scalar_metric`) and `connected` (mean-value theorem).
+* `extDeriv_trace_ne_zero`, `div_Rhat_ne_zero`, `Rhat_ne_time`: none of this is `0 = 0`.
+* `quad_Rhat`, `quad_Rhat_pos`: `k·R̂ k = (d − 2) e^{−2x⁰}(k·η k + k₀²)`, strictly positive on
+  the null cone when `d ≥ 3`.
+
+**THEOREMS (the matter).** `fluidT`: a perfect fluid at rest in the frame with
+`ρ = (d − 1)(d − 2) e^{−2x⁰}/(2α)` and `p = −(d − 2)(d − 3) e^{−2x⁰}/(2α)`.
+* `einstein_eq`: `α T̂ = R̂ − ½ (tr R̂) η` exactly, at every point, `Λ = 0`.
+* `conservation`: `div T̂ = 0`, derived from `einstein_eq`, `bianchi` and `metric_compat`
+  (`Jacobson.field_conservation_of_einstein`).
+* `geom`: the `FieldDiffGeom` on `ℝᵈ` assembled from these; every field is a theorem about the
+  metric except `T`, which is the fluid fixed by `einstein_eq`.
+* `quad_Rhat_null`: on the null cone `k·R̂ k = α k·T̂ k`.
+
+**NOT SHOWN.** That the fluid is produced by anything upstream of the field equation: `ρ` and
+`p` are read off from the computed curvature (COMPARISON: these are the Friedmann equations, with
+`w = p/ρ = −1/3` in `d = 4`).
 -/
 
 namespace Unification.Geometry.ConformalFRW
@@ -48,7 +74,7 @@ theorem η_apply (a b : Fin d) : minkowskiMatrix d a b = δ a b * eta a := by
   rw [Matrix.diagonal_apply]
   split_ifs <;> simp_all
 
-/-- The time coordinate `x⁰` as a linear map. -/
+/-- The coordinate `x⁰` as a linear map. -/
 def p0 [NeZero d] : (Fin d → ℝ) →L[ℝ] ℝ :=
   ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d => ℝ) 0
 

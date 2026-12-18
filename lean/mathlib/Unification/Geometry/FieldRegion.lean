@@ -33,6 +33,8 @@ horizon at every point, as `SpacetimeHorizonField` does.
 * `field_bianchi_of_traceReversed`: on any `FieldDiffGeom`-type operators with metric
   compatibility, a conserved admissible `T` has trace-reversed `R` satisfying the contracted
   Bianchi identity.
+* `field_conservation_of_einstein`: conversely, with the contracted Bianchi identity for `R`,
+  `α T = R − ½ (tr_G R) G` and `α ≠ 0` give `div T = 0`; conservation is derived.
 -/
 
 namespace Unification.Jacobson

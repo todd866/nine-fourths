@@ -16,7 +16,7 @@ of the matter is derived from the field equation and the Bianchi identity.
 These are the values for which the field equation holds for this metric (`einstein_eq`, with
 `Λ = 0`): the metric is chosen, the curvature is computed, and the fluid is the matter that solves
 the equation. COMPARISON (textbook FRW): in `d = 4` this is the spatially flat universe with
-`w = p/ρ = −1/3`, scale factor linear in proper time. `ρ > 0` and `ρ + p > 0`, so the null
+`w = p/ρ = −1/3`, scale factor linear in the comoving observers' clock count. `ρ > 0` and `ρ + p > 0`, so the null
 energy condition holds strictly.
 
 **The order.** The field equation holds exactly, at every point and to all orders: no expansion
@@ -36,8 +36,10 @@ about a point is used. The horizon construction uses `R̂` at each point (its nu
 
 **NOT SHOWN.** That `δA(k) = c k·R̂ k` is derived here from the metric's null congruences: it is
 the definition of `δA` in `horizonAt`, as in every witness. The repository proves Raychaudhuri
-focusing in normal coordinates at equilibrium pencils (`Geometry.raychaudhuri_focusing`); linking
-those pencils to this frame at every point is not done. That the fluid is the matter of any
+focusing for a null congruence at an equilibrium cross section (`Geometry.Equilibrium`,
+`Geometry.raychaudhuri_focusing`: `dθ/dλ = −k·Ric k`); constructing such a congruence of
+`e^{2x⁰} η` through every point and every null `k`, and tying its `dθ/dλ` to this `δA`, is not
+done. That the fluid is the matter of any
 model upstream of the field equation: it is fixed by the equation.
 -/
 
