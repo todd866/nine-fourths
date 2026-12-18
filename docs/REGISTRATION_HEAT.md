@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric).
 
 ## The law
 
@@ -580,7 +580,7 @@ None new. Every named hypothesis of D″ and D‴ is proved in the witness: `flu
 
 ### NOT SHOWN (D⁗)
 
-* ~~A witness on a region with more than one point, with `div` and `extDeriv` the derivatives of non-constant fields.~~ Done on a lattice with difference operators (D⁶, `capstone_inhabited_extended`); a continuum region is NOT SHOWN.
+* ~~A witness on a region with more than one point, with `div` and `extDeriv` the derivatives of non-constant fields.~~ Done on a lattice with difference operators (D⁶, `capstone_inhabited_extended`) and on `ℝᵈ` with Fréchet derivatives (D⁸, `capstone_inhabited_continuum`, `capstone_inhabited_metric`).
 * ~~A witness in which each emitter's lost bits scale as `|t|` and the matter count is a `LostRegistrars`.~~ Done with a weighted count (D⁶, `capstone_inhabited_covariant`); by `covariant_whole_crossings_vanish` it needed a real-weighted family of emitters.
 * That a record whose capacity is `ln 2 σ × area`, not `ln` of its state count, is a physical record.
 * Anything derived. The witness is a consistency proof: the window `τ₀ σ δA(k)`, the label entropy `ln 2 σ δA(k)` and `R = α T` are chosen to meet the hypotheses.
@@ -809,8 +809,8 @@ New: `WeightedLostRegistrars.flux_is_lost_heat`, `WeightedLostRegistrars.LostBit
 ### NOT SHOWN (D⁶)
 
 * That a non-integer weight is a count of registrations by a finite cut. No premise of `docs/ONTOLOGY.md` says what a fractional registrar is. The density reading uses the pencil's cross-section, a spacetime (downstream) area. The rate reading moves the emitter's tick off the horizon's.
-* That `R` is the Ricci tensor of a metric. It is chosen as the trace-reversed `T`, so that Einstein's equation holds. The Bianchi identity is proved for this `R` from conservation and metric compatibility, not from a metric.
-* A continuum region. This needs a form of `SpacetimeDiffGeom` whose operators act on a space of differentiable fields, with `connected_const` for those; it is not built.
+* ~~That `R` is the Ricci tensor of a metric.~~ In the lattice witness `R` is the trace-reversed `T`. Done in D⁸ for the metric `e^{2x⁰} η`: `R` is its Ricci tensor and the Bianchi identity is the metric's (`capstone_inhabited_metric`).
+* ~~A continuum region.~~ Done in D⁸: `FieldDiffGeom` takes its operators on submodules of admissible fields, and the instances on `ℝᵈ` use Fréchet derivatives of smooth fields.
 * Anything derived. The clock rate `|k₀|`, the weights (then forced, `weight_eq_of_area`), the label entropy and `R` are chosen to meet the hypotheses. These are consistency proofs.
 * That a record whose capacity is `ln 2 σ × area` is a physical record (as in D⁗).
 
@@ -819,6 +819,92 @@ New: `WeightedLostRegistrars.flux_is_lost_heat`, `WeightedLostRegistrars.LostBit
 1. **A lattice is not spacetime** (referee). Correct. The operators are difference quotients, and the region's identities hold exactly for them. What the lattice shows is that the field-level hypotheses (conservation, Bianchi, metric compatibility, connectedness) can hold with non-constant fields at the same time as the pointwise ones, not trivially as `0 = 0`. The continuum version fails for a reason in the interface itself, which is stated and proved: the operators are taken on all functions.
 2. **The weight is tuned** (referee). Correct, and forced: once the per-emitter count is covariant and the area law holds, `W(k)` is determined (`weight_eq_of_area`) and must scale as `|t|` (`weight_density_law`). What is open is what physical matter realises `W` as a count.
 3. **`R` is built from `T`** (referee). Correct. Since the capstone is equivalent to Einstein's equation, any witness must have `R` and `T` related by it. The content of (ii) is that this relation, the conservation of a non-constant `T`, and the region's identities are mutually consistent on a region with more than one point.
+
+## D⁸. A continuum region, and a curvature computed from a metric
+
+Lean: `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `RegistrationHeat/WitnessContinuum.lean`, `RegistrationHeat/WitnessMetric.lean`.
+
+D⁶ left two things standing: the region was a lattice, because `SpacetimeDiffGeom` takes `div` and `extDeriv` on all functions and no derivative is defined there (`no_linearMap_eq_deriv`); and `R` was the trace-reversed `T`, chosen, not computed from a metric.
+
+**Answers.** (1) The lattice is removed. The field-level step and every capstone are proved over a region whose operators act on a submodule of admissible fields, and the instances are smooth fields on `ℝᵈ` (or any open preconnected `U ⊆ ℝᵈ`) with Fréchet derivatives; the integration step (`extDeriv f = 0` ⇒ `f` constant, hence `Λ`) is the mean-value theorem on a connected open set. (2) "Curvature chosen, not computed from a metric" is removed fully, not to linear order, for one witness: `R` is the Ricci tensor of the metric `g = e^{2x⁰} η` on `ℝᵈ`, computed from the repository's `Geometry.ricci`; its contracted Bianchi identity is the metric's (`Geometry.contracted_bianchi_chart`); the field equation holds exactly at every point with `Λ = 0`; conservation of the matter is derived from it. What is still chosen there: the metric, and so the matter, which is the perfect fluid that solves the equation for it. The flat continuum witness keeps the trace-reversed `R`.
+
+### (a) The field-level step on admissible fields
+
+`FieldDiffGeom M d` has submodules `scalars ⊆ (M → ℝ)` and `tensors ⊆ (M → Matrix)`, with `T, R ∈ tensors`, traces of admissible tensors admissible, `f G` admissible for admissible `f`, and `div`, `extDeriv` linear on them. Conservation, the contracted Bianchi identity, metric compatibility and connectedness are asked only for admissible fields. What makes the step go through is that the scalar the null-cone algebra produces is admissible: if `α T = R + f G` pointwise, then `f = tr_G(α T − R)/d` (`scalar_mem_of_eq`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `FieldDiffGeom.scalar_mem_of_eq` | `α T = R + f G` pointwise, `d ≠ 0` ⇒ `f ∈ scalars`. | THEOREM |
+| `bianchi_determines_scalar`, `einstein_of_proportional_and_bianchi` | Jacobson's field step on admissible fields. | THEOREM |
+| `field_jacobson_einstein_equation`, `field_clausius_iff_einstein` | Clausius at every local horizon ⇔ Einstein's equation with some `Λ`, over a `FieldHorizonField`. | THEOREM |
+| `SpacetimeDiffGeom.toField`, `SpacetimeHorizonField.toField`, `clausius_iff_einstein_of_field` | The all-functions structures are the instances with both submodules `⊤`; `Jacobson.clausius_iff_einstein` is a corollary of the field version. | THEOREM (corollary) |
+| `field_bianchi_of_traceReversed` | A conserved admissible `T` with metric compatibility gives the trace-reversed `R` the contracted Bianchi identity (`d ≥ 3`). | THEOREM |
+| `field_conservation_of_einstein` | The converse direction: the Bianchi identity for `R`, `α T = R − ½ (tr_G R) G`, `α ≠ 0` ⇒ `div T = 0`. | THEOREM |
+| `field_balance_iff_einstein`, `field_einstein_iff_deficit_eq_merged`, `field_einstein_of_horizonSaturated_mergeFree` and the three `field_weighted_*` | The D″–D⁶ capstones over a `FieldHorizonField`. | THEOREM |
+| `balance_iff_einstein_of_field`, `einstein_of_horizonSaturated_mergeFree_of_field`, `weighted_einstein_of_horizonSaturated_mergeFree_of_field` | The all-functions capstones as corollaries at `toField`. | THEOREM (corollary) |
+| `field_region_capstone_whole`, `field_region_capstone_covariant` | On any region of admissible fields whose points carry `WitnessPoint`s with one `σ`, every hypothesis of the capstones holds, with positive bits and Einstein's equation. | THEOREM |
+
+### (b) Smooth fields with real derivatives
+
+`SmoothRegion`: on an open set `U ⊆ ℝᵈ` in the frame's coordinates (`G = diag(−1, 1, …, 1)`), `scalars U` are the fields whose extension by `0` is `C^∞` on `U`, `tensors U` the matrix fields with such entries, `∂_b f(x) = fderiv ℝ f x (e_b)`, `extDeriv f = (∂_b f)_b`, `(div A)_b = Σ_a G^{aa} ∂_a A_{ab}`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `SmoothRegion.metric_compat` | `div (f G) = extDeriv f` for every smooth `f`. | THEOREM |
+| `SmoothRegion.connected` | On open preconnected `U`, smooth `f` with `extDeriv f = 0` is constant (Mathlib `IsOpen.exists_is_const_of_fderiv_eq_zero`). | THEOREM |
+| `SmoothRegion.fieldGeom` | Smooth conserved `T` and smooth `R` with the Bianchi identity give a `FieldDiffGeom ↥U d`. | CONSTRUCTION |
+
+### (c) The flat continuum witness
+
+`ContinuumData`: `T(x) = ρ(x^j) e₀e₀ + g(x^j − x⁰) ℓℓ`, `ℓ = −e⁰ + e^j` null, on `ℝᵈ`: dust whose density varies smoothly along `x^j` plus a null pulse of smooth profile `g ≥ 0` along `+x^j`. `R = α (T − tr_G T/(d − 2) G)`, `α = 2π/(ħ σ ln 2)`. The instance `unitContinuum` has `ρ(s) = 1 + s²`, `g(s) = s²`, constants `1`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `partial_entry` | `∂_c T_{ab} = [e₀e₀]_{ab} ρ′ δ_{cj} + ℓ_a ℓ_b g′ (δ_{cj} − δ_{c0})`. | THEOREM |
+| `conservation`, `space_term` | `div T = 0`; the `∂_j` term of `(div T)_j` alone is `g′(x^j − x⁰)`, so conservation is a cancellation of nonzero terms. | THEOREM |
+| `bianchi`, `trace_R`, `extDeriv_trace_R_ne_zero`, `div_R_ne_zero` | The Bianchi identity from conservation; `tr_G R = 2αρ/(d − 2)`; both sides nonzero. | THEOREM |
+| `T_ne_space`, `T_ne_time`, `R_ne_space` | `T` changes along `x^j` and `x⁰`; `R` along `x^j`. | THEOREM |
+| `capstone_inhabited_continuum`, `capstone_inhabited_continuum_covariant` | In every `d ≥ 3`, on `ℝᵈ` with real derivatives, non-constant smooth `T`, `R`, `div R ≠ 0`, `extDeriv (tr R) ≠ 0`: every hypothesis of `field_einstein_of_horizonSaturated_mergeFree` (resp. the weighted form with covariant clocks), positive bits, Einstein's equation. | THEOREM |
+
+### (d) The metric witness: `g = e^{2x⁰} η`
+
+`x⁰` is a chart label. COMPARISON (textbook FRW): the metric is the spatially flat Friedmann–Robertson–Walker metric with scale factor `a = e^{x⁰}`, `x⁰` read as conformal time; on the comoving observers' clocks `t = e^{x⁰}` and `a ∝ t`.
+
+The order: the metric is given; the Christoffel symbols, Riemann, Ricci and scalar curvature are computed from it; the Bianchi identity is the metric's; the matter is the fluid that solves the field equation for that curvature; its conservation is derived. In the orthonormal frame `ê_a = e^{−x⁰} ∂_a`, `R̂ = e^{−2x⁰} R` and the operators are the frame components of the Levi-Civita divergence and of `df`. The field equation holds exactly at every point; no expansion about a point is used.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `gamma_eq` | `Γ^a_{bc} = δ_{b0} δ_{ac} + δ_{c0} δ_{ab} + δ_{a0} η_{bc}` (constants). | THEOREM |
+| `ricci_eq`, `scalar_eq` | `R_{bt} = (d − 2)(η_{bt} + δ_{b0} δ_{t0})`; scalar curvature `(d − 1)(d − 2) e^{−2x⁰}`. | THEOREM |
+| `frame_orthonormal`, `lift_Rhat`, `trace_Rhat` | `g(ê_a, ê_b) = η_{ab}`; `R̂` lifts to `Geometry.ricci`; `tr_η R̂` is the scalar curvature. | THEOREM |
+| `ConformalFRW.bianchi` | `div R̂ = ½ extDeriv (tr R̂)`, from `Geometry.contracted_bianchi_chart` for the metric's own Ricci tensor. | THEOREM |
+| `ConformalFRW.metric_compat`, `ConformalFRW.connected` | From `Geometry.div_scalar_metric`; mean-value theorem on `ℝᵈ`. | THEOREM |
+| `fluidT`, `einstein_eq` | Perfect fluid at rest in the frame, `ρ = (d − 1)(d − 2) e^{−2x⁰}/(2α)`, `p = −(d − 2)(d − 3) e^{−2x⁰}/(2α)`; `α T̂ = R̂ − ½ (tr R̂) η` exactly, `Λ = 0`. COMPARISON: the Friedmann equations; `w = −1/3` in `d = 4`. | THEOREM |
+| `ConformalFRW.conservation` | `div T̂ = 0`, derived from `einstein_eq` and `bianchi` (`field_conservation_of_einstein`). | THEOREM |
+| `quad_Rhat`, `quad_Rhat_pos`, `quad_Rhat_null` | `k·R̂ k = (d − 2) e^{−2x⁰}(k·η k + k₀²)`, `> 0` on the null cone for `d ≥ 3`; there `k·R̂ k = α k·T̂ k`. The null energy condition holds strictly. | THEOREM |
+| `Rhat_ne_time`, `fluidT_ne_time`, `div_Rhat_ne_zero`, `extDeriv_trace_ne_zero` | `R̂`, `T̂` change along `x⁰`; both sides of the Bianchi identity are nowhere `0 = 0`. | THEOREM |
+| `MetricData.region`, `MetricData.point` | The `FieldHorizonField` over the metric region, with `δA(k) = c k·R̂ k` at each point; every point carries a `WitnessPoint` (`δA ≥ 0` and `> 0` on null `k` from the computed Ricci tensor). | CONSTRUCTION, THEOREM |
+| `capstone_inhabited_metric` | In every `d ≥ 3`: a region on `ℝᵈ` whose `R` is at every point the Ricci tensor of `e^{2x⁰} η` in the frame, with trace its scalar curvature; non-constant `T`, `R`; `div R ≠ 0`, `extDeriv (tr R) ≠ 0`; whole-emitter counts, cross-sections with one `σ > 0` and horizon cuts satisfying every hypothesis of `field_einstein_of_horizonSaturated_mergeFree`; positive bits on every null generator; Einstein's equation with coupling `2π/(ħσ ln 2)`. | THEOREM |
+| `capstone_inhabited_metric_covariant` | The same metric region with covariant weighted counts (total weight scaling as `\|t\|`) and every hypothesis of `field_weighted_einstein_of_horizonSaturated_mergeFree`. | THEOREM |
+
+### Named hypotheses (D⁸)
+
+None new. `FieldDiffGeom` and `FieldHorizonField` are interfaces: in the three instances every field is proved (`SpacetimeDiffGeom.toField`, `SmoothRegion.fieldGeom` with `ContinuumData`, `ConformalFRW.geom`). `WitnessPoint.flux_eq` is a hypothesis of the construction and each instance proves it. The capstones' D″–D⁶ hypotheses are unchanged and are proved in all three witnesses.
+
+### NOT SHOWN (D⁸)
+
+* That `δA(k) = c k·R̂ k` comes from the metric's null congruences. In the metric witness it is the definition of `δA` in `horizonAt`, as in every witness. `Geometry.raychaudhuri_focusing` gives `dθ/dλ = −k·Ric k` for a congruence at an equilibrium cross section (`Geometry.Equilibrium`); a family of such congruences of `e^{2x⁰} η` through every point and every null `k`, tied to this `δA`, is not constructed.
+* That the matter comes from anything upstream of the field equation. `ρ` and `p` are read off from the computed curvature.
+* A metric witness for a general metric. The frame region is built for this conformally flat metric, whose orthonormal frame is explicit; a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with its own frame is not built.
+* That `R` is a Ricci tensor in the flat continuum witness: there it is still the trace-reversed `T`.
+* Anything derived in the pointwise data: the window `τ₀ σ δA(k)`, the label entropy `ln 2 σ δA(k)`, `σ` and `A₀` are chosen to meet the hypotheses, as in D⁗. That a record whose capacity is `ln 2 σ × area` is a physical record.
+
+### Referee objections (D⁸)
+
+1. **The metric is chosen and the matter read off from it** (referee). Correct. The capstone is equivalent to Einstein's equation, so any witness has `T` and `R` related by it. What changed from D⁶ is which side is computed: here `R` and its Bianchi identity come from a metric, and the conservation of `T` is a consequence, not an input.
+2. **A `w = −1/3` fluid is not ordinary matter** (referee). In every `d ≥ 3`, `ρ > 0` and `ρ + p = (d − 2)/α > 0`, so the null energy condition holds strictly (`quad_Rhat_pos`, `quad_Rhat_null`). The witness uses `k·R̂ k ≥ 0` for every `k` (`quad_Rhat_nonneg`, from `k·R̂ k = (d − 2) e^{−2x⁰} Σ_{i≥1} k_i²`) and `> 0` on the null cone; nothing else about the matter. In `d = 4`, `ρ + 3p = 0`: the strong energy condition is marginal. The witness is a consistency proof, not a model of a matter content.
+3. **Frame components are not covariant** (referee). The operators are the frame components of the Levi-Civita divergence and of `df` in an orthonormal frame (`frame_orthonormal`), so `G = η` in the interface is the metric in that frame. `lift_Rhat` and `trace_Rhat` state the link to the coordinate tensors.
+4. **One metric** (referee). Correct: one exact solution, every `d ≥ 3`. It shows that the capstones' hypotheses hold together with a computed curvature on a continuum with real derivatives; it derives neither the metric nor the matter.
 
 ## E. One law
 
@@ -863,5 +949,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * Done in D″ for the continuum: bits and `δA` share `c` (`continuumBits_eq_weight`) and the count has the `t²` scaling. Still open: whether the cross-section holds the lost registrations (the balance), and `σ`.
 * D‴: a physical record with a real capacity (the finite record fails on the whole null cone, `deltaA_eq_zero_of_finite`); `labels_are_lost` from the emitters; whether anything in the core forces `HorizonMergeFree` or `HorizonSaturated`. D⁵: the programme's own record is not merge-free; for finite cuts saturation is uniformity over the cut's states; `MergingLaw θ` from the emitters, and the accounting (history or bit) that fixes `θ`.
 * ~~Inhabit the full set of D″ hypotheses with `Emitter` ledgers: one horizon geometry, a `LostRegistrars` and a `CrossSection` that balance with nonzero bits.~~ Done in D⁗ and D⁶.
-* D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
+* ~~D⁶: a continuum witness; an `R` that is the Ricci tensor of a metric on the region.~~ Done in D⁸. Still open from D⁶: what physical count a non-integer weight `W(k) ∝ |k₀|` is.
+* D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric through every point (`Geometry.Equilibrium`, `raychaudhuri_focusing`); a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame, so that the metric witness is one instance of a general construction.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
