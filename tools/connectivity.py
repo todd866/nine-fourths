@@ -283,8 +283,15 @@ def analyse(g: Graph) -> dict:
         return seen
 
     keys = [f"Unification.{k}" for k in KEY_MODULES if f"Unification.{k}" in mods]
-    key_reach = {a: {b: ("D" if (a, b) in pair_uses else "t" if b in reach(a) else "")
+    reaches = {m: reach(m) for m in sorted(mods)}
+    key_reach = {a: {b: ("D" if (a, b) in pair_uses else "t" if b in reaches[a] else "")
                      for b in keys if b != a} for a in keys}
+    # For key pairs with no chain either way: modules whose theorems depend on both.
+    key_common = {}
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            if not key_reach[a][b] and not key_reach[b][a]:
+                key_common[f"{a} {b}"] = sorted(m for m, rs in reaches.items() if a in rs and b in rs)
 
     # Field pairs, unordered, with their joins in either direction.
     field_pairs = []
@@ -336,6 +343,7 @@ def analyse(g: Graph) -> dict:
         "hubs": hub_rows,
         "cross_field_hubs": cross_hubs,
         "key_reach": key_reach,
+        "key_common": key_common,
         "idle_imports": idle_imports,
         "registration_core_users": core_users,
         "small_components": [c for c in comps[1:] if len(c) > 1],
@@ -458,8 +466,9 @@ def render(r: dict, generated: str, commit: str) -> str:
         "## The spine's key modules",
         "",
         "Row module against column module: **D** the row uses a declaration of the column directly; "
-        "**t** the row reaches the column through a chain of uses; **·** neither module reaches the "
-        "other by any chain of uses, so no theorem yet joins them.",
+        "**t** the row reaches the column through a chain of uses; **j** neither reaches the other, "
+        "but some third module's theorems depend on both; **·** no theorem anywhere in the library "
+        "depends on both. An empty cell: the column reaches the row.",
         "",
         "| uses ↓ / used → | " + " | ".join(f"{i + 1}" for i in range(len(keys))) + " |",
         "| --- |" + " :-: |" * len(keys),
@@ -471,12 +480,18 @@ def render(r: dict, generated: str, commit: str) -> str:
                 cells.append("—")
             else:
                 v = r["key_reach"][a][b]
-                cells.append(v if v else ("" if r["key_reach"][b][a] else "·"))
+                if v or r["key_reach"][b][a]:
+                    cells.append(v)
+                else:
+                    pair = f"{a} {b}" if f"{a} {b}" in r["key_common"] else f"{b} {a}"
+                    cells.append("j" if r["key_common"][pair] else "·")
         lines.append(f"| {i + 1}. `{short(a)}` | " + " | ".join(cells) + " |")
     unjoined = [(a, b) for i, a in enumerate(keys) for b in keys[i + 1:]
                 if not r["key_reach"][a][b] and not r["key_reach"][b][a]]
+    never = [p for p, ms in r["key_common"].items() if not ms]
     lines += ["", f"Pairs of key modules with no chain of uses either way: {len(unjoined)} of "
-              f"{len(keys) * (len(keys) - 1) // 2}."]
+              f"{len(keys) * (len(keys) - 1) // 2}. Of these, {len(never)} are depended on together "
+              "by no module at all (**·**)."]
     lines += ["", "## Islands", "",
               f"Components other than the largest, with more than one module: {len(r['small_components'])}."]
     for c in r["small_components"][:30]:
