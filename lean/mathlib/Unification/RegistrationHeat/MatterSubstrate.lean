@@ -582,6 +582,173 @@ theorem no_count_lightlike {κ : ι → Nat.Primes →₀ ℤ} {s : Finset Nat.P
     linarith
   · exact heq
 
+/-! ## §3a. Tying up a pattern lowers the record's own count rate -/
+
+section Fold
+
+open FoldClock
+
+local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+
+/-- The fold of a cut with the same tolerance shape `φ` on every prime it reads:
+`f(y) = ∏_{p ∈ s} φ(y_p)`. -/
+def prodBump (φ : C(Phase, ℝ)) (h0 : ∀ y, 0 ≤ φ y) (hpos : 0 < φ 0) (s : Finset Nat.Primes) :
+    Bump s where
+  f := ⟨fun y => ∏ p, φ (y p), continuous_finsetProd _ fun p _ => φ.continuous.comp (continuous_apply p)⟩
+  nonneg y := prod_nonneg fun p _ => h0 _
+  pos := prod_pos fun p _ => by simpa using hpos
+
+/-- The fold rate of one prime with shape `φ`: `∫ φ` against the normalised circle measure. -/
+def shapeRate (φ : C(Phase, ℝ)) : ℝ := ∫ θ, φ θ ∂AddCircle.haarAddCircle
+
+/-- **THEOREM**. A cut reading `|s|` primes with one shape `φ` folds at rate `(∫ φ)^|s|`. -/
+theorem foldRate_prodBump (φ : C(Phase, ℝ)) (h0 : ∀ y, 0 ≤ φ y) (hpos : 0 < φ 0)
+    (s : Finset Nat.Primes) : foldRate s (prodBump φ h0 hpos s) = shapeRate φ ^ s.card := by
+  rw [integral_proj, cutHaar]
+  change ∫ y : s → Phase, ∏ p, φ (y p) ∂Measure.pi (fun _ => AddCircle.haarAddCircle) = _
+  rw [integral_fintype_prod_eq_pow, Fintype.card_coe, shapeRate]
+
+theorem shapeRate_pos (φ : C(Phase, ℝ)) (h0 : ∀ y, 0 ≤ φ y) (hpos : 0 < φ 0) : 0 < shapeRate φ := by
+  have := foldRate_pos {p₂} (prodBump φ h0 hpos {p₂})
+  rwa [foldRate_prodBump, card_singleton, pow_one] at this
+
+/-- The cut that ties up the whole pattern: `s` and every prime of every mode the pattern
+carries. -/
+def tieCut (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) : Finset Nat.Primes :=
+  s ∪ (univ.filter (fun i => a i ≠ 0)).biUnion fun i => (κ i).support
+
+theorem subset_tieCut (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) :
+    s ⊆ tieCut s κ a := subset_union_left
+
+/-- **THEOREM**. The cut `tieCut s κ a` ties up the pattern's whole energy. -/
+theorem tied_tieCut (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) :
+    tied (tieCut s κ a) κ a = energy κ a := by
+  rw [← tied_add_free (tieCut s κ a) κ a, left_eq_add]
+  refine sum_eq_zero fun i hi => ?_
+  simp only [mem_filter, mem_univ, true_and] at hi
+  by_cases ha : a i = 0
+  · simp [modeEnergy, ha]
+  · exfalso; apply hi
+    intro p hp
+    exact mem_union_right _ (mem_biUnion.2 ⟨i, by simp [ha], hp⟩)
+
+/-- **THEOREM** (the record's count rate falls by one factor per prime it must read). Tying up the
+pattern multiplies the record's fold rate by `(∫ φ)^n`, `n` the number of primes the pattern adds to
+the cut. -/
+theorem foldRate_tieCut (φ : C(Phase, ℝ)) (h0 : ∀ y, 0 ≤ φ y) (hpos : 0 < φ 0)
+    (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a : ι → ℂ) :
+    foldRate (tieCut s κ a) (prodBump φ h0 hpos _) =
+      foldRate s (prodBump φ h0 hpos s) * shapeRate φ ^ (tieCut s κ a \ s).card := by
+  rw [foldRate_prodBump, foldRate_prodBump, ← pow_add,
+    ← card_sdiff_add_card_eq_card (subset_tieCut s κ a), add_comm]
+
+/-- **THEOREM** (tying up lowers the rate). If the fold shape has rate `∫ φ < 1` (a fold of
+tolerance narrower than the whole circle) and the pattern has free energy in the cut `s` (modes of
+positive frequency), then the cut that ties it up folds strictly more slowly than `s`. -/
+theorem foldRate_tieCut_lt (φ : C(Phase, ℝ)) (h0 : ∀ y, 0 ≤ φ y) (hpos : 0 < φ 0)
+    (h1 : shapeRate φ < 1) {κ : ι → Nat.Primes →₀ ℤ} (hκ : PositiveModes κ) (s : Finset Nat.Primes)
+    (a : ι → ℂ) (hfree : 0 < free s κ a) :
+    foldRate (tieCut s κ a) (prodBump φ h0 hpos _) < foldRate s (prodBump φ h0 hpos s) := by
+  rw [foldRate_tieCut]
+  have hn : (tieCut s κ a \ s).Nonempty := by
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty] at hne
+    have hsub : tieCut s κ a ⊆ s := fun p hp => by
+      by_contra hps; exact (notMem_empty p) (hne ▸ mem_sdiff.2 ⟨hp, hps⟩)
+    have : free s κ a = 0 := by
+      refine sum_eq_zero fun i hi => ?_
+      simp only [mem_filter, mem_univ, true_and] at hi
+      by_cases ha : a i = 0
+      · simp [modeEnergy, ha]
+      · exfalso; apply hi
+        intro p hp
+        exact hsub (mem_union_right _ (mem_biUnion.2 ⟨i, by simp [ha], hp⟩))
+    linarith
+  have hr := foldRate_pos s (prodBump φ h0 hpos s)
+  have hc := shapeRate_pos φ h0 hpos
+  have : shapeRate φ ^ (tieCut s κ a \ s).card < 1 :=
+    pow_lt_one₀ hc.le h1 (card_pos.2 hn).ne'
+  nlinarith
+
+/-- **THEOREM**. A mode with no negative exponent reads at most `ω / log 2` primes. -/
+theorem card_support_mul_log_two_le {k : Nat.Primes →₀ ℤ} (hnn : ∀ p, 0 ≤ k p) :
+    (k.support.card : ℝ) * Real.log 2 ≤ frequency k := by
+  rw [frequency_eq_sum, Finsupp.sum, card_eq_sum_ones, Nat.cast_sum, sum_mul]
+  refine sum_le_sum fun p hp => ?_
+  have hk1 : (1 : ℝ) ≤ k p := by
+    have : (0 : ℤ) < k p := lt_of_le_of_ne (hnn p) (Ne.symm (Finsupp.mem_support_iff.1 hp))
+    exact_mod_cast this
+  have hl : Real.log 2 ≤ Real.log (p.val : ℝ) :=
+    Real.log_le_log (by norm_num) (by exact_mod_cast p.2.two_le)
+  have hl0 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  push_cast
+  nlinarith
+
+/-- **THEOREM** (the lowering is bounded by the free energy). For modes with no negative exponent
+and a fixed action `J > 0` per mode, the number `n` of primes the pattern adds to the cut satisfies
+`n log 2 ≤ (free energy) / J`. With `foldRate_tieCut`, the rate falls by a factor `(∫ φ)^n` with
+`n ≤ free / (J log 2)`: at most exponentially in the energy that is tied up. -/
+theorem card_new_le {κ : ι → Nat.Primes →₀ ℤ} (hnn : ∀ i p, 0 ≤ (κ i) p) (s : Finset Nat.Primes)
+    {a : ι → ℂ} {J : ℝ} (hJpos : 0 < J) (hJ : ∀ i, a i ≠ 0 → ‖a i‖ ^ 2 = J) :
+    ((tieCut s κ a \ s).card : ℝ) * Real.log 2 ≤ free s κ a / J := by
+  set F := univ.filter (fun i => a i ≠ 0 ∧ ¬ Registered s κ i)
+  have hsub : tieCut s κ a \ s ⊆ F.biUnion fun i => (κ i).support := by
+    intro p hp
+    rcases mem_sdiff.1 hp with ⟨hp1, hp2⟩
+    rcases mem_union.1 hp1 with h | h
+    · exact absurd h hp2
+    · obtain ⟨i, hi, hpi⟩ := mem_biUnion.1 h
+      simp only [mem_filter, mem_univ, true_and] at hi
+      refine mem_biUnion.2 ⟨i, ?_, hpi⟩
+      simp only [F, mem_filter, mem_univ, true_and]
+      exact ⟨hi, fun hr => hp2 (by exact_mod_cast hr hpi)⟩
+  have hcard : ((tieCut s κ a \ s).card : ℝ) ≤ ∑ i ∈ F, ((κ i).support.card : ℝ) := by
+    exact_mod_cast (card_le_card hsub).trans card_biUnion_le
+  have hfree : free s κ a = J * ∑ i ∈ F, frequency (κ i) := by
+    rw [free, mul_sum, ← sum_filter_add_sum_filter_not (univ.filter fun i => ¬ Registered s κ i)
+      (fun i => a i ≠ 0)]
+    have h0 : ∑ i ∈ (univ.filter fun i => ¬ Registered s κ i).filter (fun i => ¬ a i ≠ 0),
+        modeEnergy κ a i = 0 := sum_eq_zero fun i hi => by
+      simp only [mem_filter, not_not] at hi; simp [modeEnergy, hi.2]
+    rw [h0, add_zero, filter_filter]
+    have hF : (univ.filter fun i => ¬ Registered s κ i ∧ a i ≠ 0) = F := by
+      ext i; simp [F, and_comm]
+    rw [hF]
+    refine sum_congr rfl fun i hi => ?_
+    simp only [F, mem_filter, mem_univ, true_and] at hi
+    rw [modeEnergy, hJ i hi.1]; ring
+  rw [hfree, mul_div_cancel_left₀ _ hJpos.ne']
+  calc ((tieCut s κ a \ s).card : ℝ) * Real.log 2
+      ≤ (∑ i ∈ F, ((κ i).support.card : ℝ)) * Real.log 2 :=
+        mul_le_mul_of_nonneg_right hcard (Real.log_nonneg (by norm_num))
+    _ = ∑ i ∈ F, ((κ i).support.card : ℝ) * Real.log 2 := sum_mul _ _ _
+    _ ≤ _ := sum_le_sum fun i _ => card_support_mul_log_two_le (hnn i)
+
+/-- **THEOREM** (obstruction: the lowering is not monotone in the energy). From the empty cut, the
+mode `2¹⁰` (energy `10 log 2`, one prime) carries more energy than the mode `2·3` (energy `log 6`,
+two primes), and ties up fewer primes: the lowering counts primes, not energy. -/
+theorem lowering_not_monotone :
+    frequency (Finsupp.single p₂ 10) > frequency (Finsupp.single p₂ 1 + Finsupp.single p₃ 1) ∧
+      (Finsupp.single p₂ (10 : ℤ)).support.card <
+        (Finsupp.single p₂ (1 : ℤ) + Finsupp.single p₃ 1).support.card := by
+  have h23 : p₂ ≠ p₃ := by decide
+  refine ⟨?_, ?_⟩
+  · simp only [frequency_eq_sum]
+    rw [Finsupp.sum_single_index (by simp), Finsupp.sum_add_index' (by simp) (by intros; push_cast; ring),
+      Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
+    simp only [p₂, p₃, Int.cast_ofNat, Int.cast_one, one_mul]
+    rw [← Real.log_mul (by norm_num) (by norm_num), ← Real.log_rpow (by norm_num)]
+    exact Real.log_lt_log (by norm_num) (by norm_num)
+  · have h10 : (10 : ℤ) ≠ 0 := by norm_num
+    have h1 : (1 : ℤ) ≠ 0 := one_ne_zero
+    have hdisj : Disjoint (Finsupp.single p₂ (1 : ℤ)).support (Finsupp.single p₃ (1 : ℤ)).support := by
+      rw [Finsupp.support_single _ h1, Finsupp.support_single _ h1]; simp [h23]
+    rw [Finsupp.support_single _ h10, Finsupp.support_add_eq hdisj, Finsupp.support_single _ h1,
+      Finsupp.support_single _ h1]
+    simp [h23]
+
+end Fold
+
 end
 
 end Unification.MatterSubstrate
