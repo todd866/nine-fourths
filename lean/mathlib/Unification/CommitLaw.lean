@@ -1,5 +1,6 @@
 import Unification.Folds
 import Unification.RegistrationCore
+import Unification.SharedEvent
 import Mathlib.Analysis.Fourier.AddCircle
 
 /-!
@@ -44,6 +45,13 @@ common phase (`aligned`), held for a dwell `d`.
   `8q` oscillators has a signed unit combination of at least `q` of them whose phase moves by at
   most `|t| L / 2^q` over label length `t`. The first-opposite bound is therefore a bound on how
   slowly the cut can decorrelate in some direction, not a bound on the wait for alignment.
+
+* `threshold_commit_law`: a commit by `SharedEvent` threshold registration. For `θ` in the
+  window `(M - 1)²/M < θ ≤ M` (the port registers the full aligned population and no proper
+  subset, `SharedEvent.order_registration_iff`), every reading passing the threshold is aligned
+  within `arccos (√(θ M) - (M - 1))` (`threshold_subset_aligned`), so threshold commits obey the
+  same wait law. Conversely alignment within `η ≤ π/2` passes the threshold `M cos² η`
+  (`aligned_subset_threshold`).
 
 **READING** (not proved here). The commit count is the assembly's registration as seen by its
 readers; the inside count is its own oscillators' turns. Between commits the one stops and the
@@ -667,6 +675,200 @@ theorem slow_combination {q : ℕ} (hq : 0 < q) (hn : 8 * q ≤ s.card) :
     _ = |t| * |frequency k| := by rw [Real.norm_eq_abs, abs_mul]
     _ ≤ |t| * (logWidth s / 2 ^ q) := mul_le_mul_of_nonneg_left hfreq (abs_nonneg t)
 
+
+/-! ### A commit as a threshold registration (`SharedEvent`) -/
+
+/-- The unit signal of a phase. -/
+def signal (z : Phase) : ℂ := (AddCircle.toCircle z : ℂ)
+
+theorem norm_signal (z : Phase) : ‖signal z‖ = 1 := by simp [signal]
+
+theorem signal_add (a b : Phase) : signal (a + b) = signal a * signal b := by
+  simp [signal, AddCircle.toCircle_add]
+
+theorem signal_neg (a : Phase) : signal (-a) = (starRingEnd ℂ) (signal a) := by
+  simp only [signal, AddCircle.toCircle_neg]
+  exact Circle.coe_inv_eq_conj _
+
+/-- The real part of a unit signal is the cosine of the phase's distance from zero. -/
+theorem re_signal (z : Phase) : (signal z).re = Real.cos ‖z‖ := by
+  induction z using QuotientAddGroup.induction_on with
+  | H x =>
+    have hx : signal (x : Phase) = Complex.exp (x * Complex.I) := by
+      simp only [signal, AddCircle.toCircle_apply_mk, Circle.coe_exp]
+      congr 2
+      field_simp
+    rw [hx, Complex.exp_ofReal_mul_I_re, show ((x : Phase)) = ((x : ℝ) : AddCircle (2 * Real.pi)) from rfl,
+      AddCircle.norm_eq, Real.cos_abs]
+    exact (Real.cos_sub_int_mul_two_pi x _).symm
+
+/-- The amplitude of the cut's summed signal. -/
+def amplitude (y : Cut s) : ℝ := ‖∑ p, signal (y p)‖
+
+/-- The threshold registration of `SharedEvent`: the energy of the normalized sum mode,
+`‖∑ signal‖² / M`, is at least `θ`. -/
+def thresholdSet (θ : ℝ) : Set (Cut s) := {y | θ ≤ amplitude s y ^ 2 / s.card}
+
+theorem continuous_signal : Continuous signal :=
+  continuous_subtype_val.comp (AddCircle.continuous_toCircle)
+
+theorem isClosed_thresholdSet (θ : ℝ) : IsClosed (thresholdSet s θ) :=
+  isClosed_le continuous_const (((continuous_finsetSum _ fun p _ =>
+    continuous_signal.comp (continuous_apply p)).norm.pow 2).div_const _)
+
+private theorem amplitude_rotate (y : Cut s) (c : Phase) :
+    amplitude s y = ‖∑ p, signal (y p - c)‖ := by
+  have h : ∑ p, signal (y p - c) = signal (-c) * ∑ p, signal (y p) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun p _ => by rw [sub_eq_add_neg, signal_add, mul_comm]
+  rw [h, norm_mul, norm_signal, one_mul, amplitude]
+
+/-- **THEOREM** (alignment fires the threshold). If every oscillator lies within `η ≤ π` of a
+common phase, the summed amplitude is at least `M cos η`. -/
+theorem amplitude_ge_of_aligned {η : ℝ} (hη : η ≤ Real.pi) {y : Cut s} (hy : y ∈ aligned s η) :
+    s.card * Real.cos η ≤ amplitude s y := by
+  obtain ⟨c, hc⟩ := hy
+  rw [amplitude_rotate s y c]
+  refine le_trans ?_ (Complex.re_le_norm _)
+  rw [Complex.re_sum]
+  have : ∀ p ∈ (Finset.univ : Finset s), Real.cos η ≤ (signal (y p - c)).re := by
+    intro p _
+    rw [re_signal, ← dist_eq_norm]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi dist_nonneg hη (hc p)
+  calc (s.card : ℝ) * Real.cos η = ∑ _p : s, Real.cos η := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
+    _ ≤ _ := Finset.sum_le_sum this
+
+/-- **THEOREM** (the threshold forces alignment). If the summed amplitude is at least
+`(M - 1) + c₀` with `0 < c₀`, every oscillator lies within `arccos c₀` of one common phase (the
+phase of the sum). -/
+theorem aligned_of_amplitude_ge {c₀ : ℝ} (hc₀ : 0 < c₀) {y : Cut s}
+    (hy : (s.card - 1 : ℝ) + c₀ ≤ amplitude s y) : y ∈ aligned s (Real.arccos c₀) := by
+  rcases Nat.eq_zero_or_pos s.card with h0 | h0
+  · exact ⟨0, fun p => absurd (Finset.card_pos.2 ⟨p.1, p.2⟩) (by omega)⟩
+  set S := ∑ p, signal (y p)
+  have hS : 0 < ‖S‖ := by
+    have : (1 : ℝ) ≤ s.card := by exact_mod_cast h0
+    change _ ≤ ‖S‖ at hy
+    linarith
+  -- the phase of the sum
+  let w : Circle := ⟨S / ‖S‖, by
+    simp [Submonoid.unitSphere, hS.ne']⟩
+  obtain ⟨c, hc⟩ := (AddCircle.homeomorphCircle (T := 2 * Real.pi) Real.two_pi_pos.ne').surjective w
+  rw [AddCircle.homeomorphCircle_apply] at hc
+  refine ⟨c, fun q => ?_⟩
+  -- each term of `∑ Re (signal (y p - c))` is at most one, and the sum is `‖S‖`
+  have hsum : ∑ p, (signal (y p - c)).re = ‖S‖ := by
+    have : ∑ p, signal (y p - c) = (starRingEnd ℂ) (signal c) * S := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun p _ => by rw [sub_eq_add_neg, signal_add, signal_neg, mul_comm]
+    rw [← Complex.re_sum, this]
+    have hw : signal c = S / ‖S‖ := by rw [signal, hc]
+    rw [hw, map_div₀, Complex.conj_ofReal, div_mul_eq_mul_div, mul_comm, Complex.mul_conj,
+      Complex.normSq_eq_norm_sq]
+    rw [show ((‖S‖ ^ 2 : ℝ) : ℂ) / (‖S‖ : ℂ) = ((‖S‖ : ℝ) : ℂ) by
+      rw [← Complex.ofReal_div]; congr 1; field_simp]
+    exact Complex.ofReal_re _
+  have hle : ∀ p, (signal (y p - c)).re ≤ 1 := fun p =>
+    (Complex.re_le_norm _).trans (norm_signal _).le
+  have hq : (s.card - 1 : ℝ) + c₀ ≤ (s.card - 1 : ℝ) + (signal (y q - c)).re := by
+    have hrest : ∑ p ∈ Finset.univ.erase q, (signal (y p - c)).re ≤ (s.card - 1 : ℝ) := by
+      calc _ ≤ ∑ _p ∈ Finset.univ.erase q, (1 : ℝ) := Finset.sum_le_sum fun p _ => hle p
+        _ = (s.card - 1 : ℝ) := by
+          rw [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+            Fintype.card_coe, nsmul_eq_mul, mul_one, Nat.cast_sub (Finset.card_pos.2
+              ⟨q.val, q.property⟩)]
+          simp
+    have := Finset.add_sum_erase Finset.univ (fun p => (signal (y p - c)).re) (Finset.mem_univ q)
+    change _ ≤ ‖S‖ at hy
+    linarith
+  have hcos : c₀ ≤ Real.cos (dist (y q) c) := by
+    rw [dist_eq_norm, ← re_signal]; linarith
+  have hπ : dist (y q) c ≤ Real.pi := by
+    rw [dist_eq_norm]
+    have := AddCircle.norm_le_half_period (2 * Real.pi) (x := y q - c) Real.two_pi_pos.ne'
+    rwa [abs_of_pos Real.two_pi_pos, mul_div_cancel_left₀ _ two_ne_zero] at this
+  calc dist (y q) c = Real.arccos (Real.cos (dist (y q) c)) :=
+        (Real.arccos_cos dist_nonneg hπ).symm
+    _ ≤ Real.arccos c₀ := Real.arccos_le_arccos hcos
+
+theorem amplitude_nonneg (y : Cut s) : 0 ≤ amplitude s y := norm_nonneg _
+
+/-- The `SharedEvent` port energy of the cut's signals, in any order, is `amplitude² / M`. -/
+theorem portN_eq (y : Cut s) :
+    SharedEvent.portN (fun i : Fin s.card => signal (y (s.equivFin.symm i))) =
+      amplitude s y ^ 2 / s.card := by
+  rw [SharedEvent.portN, amplitude, Equiv.sum_comp s.equivFin.symm (fun p => signal (y p))]
+
+/-- **THEOREM** (alignment within `η ≤ π/2` passes the threshold `M cos² η`). -/
+theorem aligned_subset_threshold {η : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ Real.pi / 2) :
+    aligned s η ⊆ thresholdSet s (s.card * Real.cos η ^ 2) := by
+  intro y hy
+  have hc : 0 ≤ Real.cos η := Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], hη⟩
+  have h := amplitude_ge_of_aligned s (by linarith [Real.pi_pos]) hy
+  change s.card * Real.cos η ^ 2 ≤ amplitude s y ^ 2 / s.card
+  rcases Nat.eq_zero_or_pos s.card with h0 | h0
+  · simp [h0]
+  have hM : (0 : ℝ) < s.card := by exact_mod_cast h0
+  rw [le_div_iff₀ hM]
+  have := pow_le_pow_left₀ (by positivity) h 2
+  nlinarith
+
+/-- **THEOREM** (the threshold forces alignment). For `θ` with `M - 1 < √(θ M)`, every reading
+passing the threshold has all `M` oscillators within `arccos (√(θ M) - (M - 1))` of a common
+phase. -/
+theorem threshold_subset_aligned {θ : ℝ} (hθ : (s.card - 1 : ℝ) < Real.sqrt (θ * s.card)) :
+    thresholdSet s θ ⊆ aligned s (Real.arccos (Real.sqrt (θ * s.card) - (s.card - 1))) := by
+  intro y hy
+  rcases Nat.eq_zero_or_pos s.card with h0 | h0
+  · exact ⟨0, fun p => absurd (Finset.card_pos.2 ⟨p.1, p.2⟩) (by omega)⟩
+  refine aligned_of_amplitude_ge s (by linarith) ?_
+  have hM : (0 : ℝ) < s.card := by exact_mod_cast h0
+  change θ ≤ amplitude s y ^ 2 / s.card at hy
+  rw [le_div_iff₀ hM] at hy
+  have : Real.sqrt (θ * s.card) ≤ amplitude s y :=
+    Real.sqrt_le_iff.2 ⟨amplitude_nonneg s y, by nlinarith⟩
+  linarith
+
+/-- **THEOREM** (the commit law for threshold registration). Let the cut have `M ≥ 1`
+oscillators and let `θ` lie in the window of `SharedEvent.order_registration_iff`,
+`(M - 1)²/M < θ ≤ M`: the port registers the full aligned population and rejects every proper
+subset. Put `c₀ = √(θ M) - (M - 1) > 0` and `η = arccos c₀`. Then every reading that passes the
+threshold is aligned within `η`, and for dwell `0 < d` and any `γ` with
+`min 1 (2η/π) ^ (M - 1) < γ d`, eventually every record of threshold commits in `(0, T]` has
+fewer than `γ T` commits. -/
+theorem threshold_commit_law (hs : s.Nonempty) {θ : ℝ}
+    (hlo : SharedEvent.subsetCeiling s.card < θ) (hhi : θ ≤ s.card) (x : PrimeTorus)
+    {d γ : ℝ} (hd : 0 < d)
+    (hγ : min 1 (2 * Real.arccos (Real.sqrt (θ * s.card) - (s.card - 1)) / Real.pi) ^
+      (s.card - 1) < γ * d) :
+    SharedEvent.OrderRegistration s.card θ ∧
+      (s.card - 1 : ℝ) < Real.sqrt (θ * s.card) ∧
+      thresholdSet s θ ⊆ aligned s (Real.arccos (Real.sqrt (θ * s.card) - (s.card - 1))) ∧
+      ∀ᶠ T in atTop, ∀ C : Finset ℝ, (C : Set ℝ).PairwiseDisjoint (fun a => Ico a (a + d)) →
+        (∀ a ∈ C, Ico a (a + d) ⊆ Ioc 0 T ∩ reading s x ⁻¹' thresholdSet s θ) →
+          (C.card : ℝ) < γ * T := by
+  have hM : 0 < s.card := Finset.card_pos.2 hs
+  have hMr : (0 : ℝ) < s.card := by exact_mod_cast hM
+  have hsq : (s.card - 1 : ℝ) < Real.sqrt (θ * s.card) := by
+    have h1 : (0 : ℝ) ≤ s.card - 1 := by
+      have : (1 : ℝ) ≤ s.card := by exact_mod_cast hM
+      linarith
+    rw [SharedEvent.subsetCeiling, div_lt_iff₀ hMr] at hlo
+    exact Real.lt_sqrt h1 |>.2 hlo
+  have hsub := threshold_subset_aligned s hsq
+  refine ⟨SharedEvent.order_registration hM hlo hhi, hsq, hsub, ?_⟩
+  obtain ⟨p, hp⟩ := hs
+  let p₀ : s := ⟨p, hp⟩
+  set η := Real.arccos (Real.sqrt (θ * s.card) - (s.card - 1))
+  have hη : 0 ≤ η := Real.arccos_nonneg _
+  have hF : (cutHaar s (thresholdSet s θ)).toReal < γ * d := by
+    refine lt_of_le_of_lt ?_ hγ
+    rw [← cutHaar_tube_toReal s (by positivity) p₀]
+    exact ENNReal.toReal_mono (measure_ne_top _ _)
+      (measure_mono (hsub.trans (aligned_subset_tube s η p₀)))
+  exact commit_rate_upper s (isClosed_thresholdSet s θ) x hd hF
+
 end
 
 end Unification.CommitLaw
@@ -695,3 +897,16 @@ end Unification.CommitLaw
 #print axioms Unification.CommitLaw.cutHaar_singleton
 #print axioms Unification.CommitLaw.reading_law_singular
 #print axioms Unification.CommitLaw.slow_combination
+#print axioms Unification.CommitLaw.norm_signal
+#print axioms Unification.CommitLaw.signal_add
+#print axioms Unification.CommitLaw.signal_neg
+#print axioms Unification.CommitLaw.re_signal
+#print axioms Unification.CommitLaw.continuous_signal
+#print axioms Unification.CommitLaw.isClosed_thresholdSet
+#print axioms Unification.CommitLaw.amplitude_ge_of_aligned
+#print axioms Unification.CommitLaw.aligned_of_amplitude_ge
+#print axioms Unification.CommitLaw.amplitude_nonneg
+#print axioms Unification.CommitLaw.portN_eq
+#print axioms Unification.CommitLaw.aligned_subset_threshold
+#print axioms Unification.CommitLaw.threshold_subset_aligned
+#print axioms Unification.CommitLaw.threshold_commit_law

@@ -39,6 +39,7 @@ Both are `RegistrationCore.TickCount`s on labels `t ≥ 0`.
 | A record of commits held for `d` on disjoint stretches in `(0, T]` has at most `occupation/d` entries | `commits_le_occupation` | THEOREM |
 | **Wait law.** Long-run commits per unit label `≤ min(1, 2η/π)^{M−1} / d`, so the mean label between commits is at least `d / min(1, 2η/π)^{M−1}` | `aligned_commit_rate`, `commit_rate_upper` | THEOREM |
 | Inside and commit counts are both unending; they share no clock; on a commit-free stretch the commit count stops while the inside count advances by `(b − a) L / 2π`; inside count / commit count → `(L/2π) / (η/π)^{M−1}` | `commit_two_clocks`, `between_commits`, `exists_commit_free`, `inside_per_commit` | THEOREM |
+| **Threshold commits** (`SharedEvent`). For `θ` in the window `(M−1)²/M < θ ≤ M`, where the port registers the full aligned population and no proper subset, every reading with `‖Σ e^{iψ}‖²/M ≥ θ` is aligned within `arccos(√(θM) − (M−1))` of the phase of the sum, so threshold commits obey the wait law. Conversely, alignment within `η ≤ π/2` passes the threshold `M cos²η` | `threshold_commit_law`, `threshold_subset_aligned`, `aligned_subset_threshold`, `portN_eq` | THEOREM |
 | From a definite state the law of the reading is a point mass at every label, singular to Haar measure: no total-variation mixing time exists | `reading_law_singular` | THEOREM |
 | A cut of at least `8q` oscillators has a signed unit combination of at least `q` of them with frequency at most `L/2^q`. Its phase moves at most `|t| L/2^q` over label length `t`, and first reaches the antipode only at `π/|freq| ≥ π 2^q / L` | `slow_combination` | THEOREM |
 | `μ(aligned η) = M (η/π)^{M−1}` for `η ≤ π/2` (all phases in some arc of length `2η`) | — | Classical; COMPUTED check agrees to 0.4%; not in Lean |
@@ -93,6 +94,5 @@ All times are in milliseconds of the laboratory's clock.
 
 ## 6. Not done
 
-- The SharedEvent threshold (`portN ≥ θ` in the window `((M−1)²/M, M]`) is not yet linked to `aligned`. The computation is direct: if `|Σ e^{iψ}| > M − 1`, every phase is within `arccos(|Σ e^{iψ}| − (M − 1))` of the mean direction, so the threshold set lies in `aligned` and inherits the wait law. Next step.
 - The exact value `M (η/π)^{M−1}` for `aligned` and the sojourn bound `2η / |log p − log p₀|` are not formalized.
 - Coupling (`κ > 0`) is outside the model. A coupled version needs the stationary measure of a coupled oscillator flow, which is not available in the library.
