@@ -66,6 +66,7 @@ import Unification.SpectralDefect
 import Unification.ShearClosure
 import Unification.FourierBudget
 import Unification.AdvectedEulerSensor
+import Unification.Bridges.EulerSensorMoments
 import Unification.EulerProbeDimension
 import Unification.AgencyClause
 import Unification.ClockScaleComposition
@@ -95,6 +96,7 @@ import Unification.ClockRecordOrigin
 import Unification.ClockRecordTransfer
 import Unification.ClockCylinderScale
 import Unification.ThetaRecordQuotient
+import Unification.Bridges.ThetaHistoryKernel
 import Unification.AnnularVoltageClock
 import Unification.MetabolicDimension
 import Unification.Metatime
@@ -217,9 +219,9 @@ import Unification.CubicClockSelection
 import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.LerayRegistration
-import Unification.BlowupHandover
 import Unification.EmergentNavierStokes
 import Unification.NavierStokesSubstrate
+import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
