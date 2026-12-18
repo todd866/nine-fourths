@@ -706,6 +706,304 @@ theorem reversible_free_threshold_ticks (hN : 2 ≤ N) (R : (Fin N → Bool) ≃
       layer_merges (broadcast_not_injective hN gate) m₀' n⟩) _
       (fun o _ _ h => R.injective (vxor_injective o h)) m₀⟩
 
+/-! ## 4. Universality: majority, NOT and constants -/
+
+theorem maj_false (a b : Bool) : maj a b false = (a && b) := by cases a <;> cases b <;> rfl
+
+theorem maj_true (a b : Bool) : maj a b true = (a || b) := by cases a <;> cases b <;> rfl
+
+/-- Circuits over majority, NOT, constants and the input bits. -/
+inductive Circuit (n : ℕ) where
+  | var : Fin n → Circuit n
+  | const : Bool → Circuit n
+  | not : Circuit n → Circuit n
+  | maj : Circuit n → Circuit n → Circuit n → Circuit n
+
+namespace Circuit
+
+variable {n : ℕ}
+
+/-- The Boolean function a circuit computes. -/
+def eval : Circuit n → (Fin n → Bool) → Bool
+  | var i, x => x i
+  | const b, _ => b
+  | not c, x => !(eval c x)
+  | maj a b c, x => OscillatorLogic.maj (eval a x) (eval b x) (eval c x)
+
+/-- AND is majority with the constant `false`. -/
+def and (a b : Circuit n) : Circuit n := maj a b (const false)
+
+/-- OR is majority with the constant `true`. -/
+def or (a b : Circuit n) : Circuit n := maj a b (const true)
+
+theorem eval_and (a b : Circuit n) (x : Fin n → Bool) :
+    eval (and a b) x = (eval a x && eval b x) := maj_false _ _
+
+theorem eval_or (a b : Circuit n) (x : Fin n → Bool) :
+    eval (or a b) x = (eval a x || eval b x) := maj_true _ _
+
+def andAll : List (Circuit n) → Circuit n
+  | [] => const true
+  | c :: cs => and c (andAll cs)
+
+def orAll : List (Circuit n) → Circuit n
+  | [] => const false
+  | c :: cs => or c (orAll cs)
+
+theorem eval_andAll (l : List (Circuit n)) (x : Fin n → Bool) :
+    eval (andAll l) x = l.all fun c => eval c x := by
+  induction l with
+  | nil => rfl
+  | cons c cs ih => rw [andAll, eval_and, ih, List.all_cons]
+
+theorem eval_orAll (l : List (Circuit n)) (x : Fin n → Bool) :
+    eval (orAll l) x = l.any fun c => eval c x := by
+  induction l with
+  | nil => rfl
+  | cons c cs ih => rw [orAll, eval_or, ih, List.any_cons]
+
+/-- The literal "input `i` equals `b`". -/
+def literal (i : Fin n) (b : Bool) : Circuit n := if b then var i else not (var i)
+
+theorem eval_literal (i : Fin n) (b : Bool) (x : Fin n → Bool) :
+    eval (literal i b) x = (x i == b) := by
+  cases b <;> cases h : x i <;> simp [literal, eval, h]
+
+/-- The minterm of an assignment: true exactly at that assignment. -/
+def minterm (v : Fin n → Bool) : Circuit n :=
+  andAll ((List.finRange n).map fun i => literal i (v i))
+
+theorem eval_minterm (v x : Fin n → Bool) : eval (minterm v) x = decide (x = v) := by
+  rw [minterm, eval_andAll, Bool.eq_iff_iff, List.all_eq_true, decide_eq_true_iff, funext_iff]
+  simp [eval_literal]
+
+/-- The disjunctive normal form of a Boolean function. -/
+def dnf (f : (Fin n → Bool) → Bool) : Circuit n :=
+  orAll ((Finset.univ.filter fun v => f v = true).toList.map minterm)
+
+theorem eval_dnf (f : (Fin n → Bool) → Bool) (x : Fin n → Bool) : eval (dnf f) x = f x := by
+  rw [dnf, eval_orAll, Bool.eq_iff_iff, List.any_eq_true]
+  simp [eval_minterm]
+
+/-- **THEOREM** (universality). Every Boolean function of `n` bits is computed by a circuit of
+majority gates, NOT gates and constants. -/
+theorem complete (f : (Fin n → Bool) → Bool) : ∃ c : Circuit n, eval c = f :=
+  ⟨dnf f, funext (eval_dnf f)⟩
+
+end Circuit
+
+/-! ## 5. Dimensions as rules -/
+
+open CombinationTones in
+/-- **THEOREM** (the prime modes are free). The prime frequencies `log p` satisfy no nontrivial
+integer relation. -/
+theorem prime_modes_free (m : Nat.Primes →₀ ℤ) (h : integerCombinationTone m = 0) : m = 0 :=
+  integerCombinationTone_injective (h.trans (by simp [integerCombinationTone]))
+
+/-- **THEOREM** (the prime modes are free, finite form). For distinct primes `pᵢ`, the only
+integer relation `Σ kᵢ log pᵢ = 0` is `k = 0`. -/
+theorem prime_modes_free_fin {ι : Type*} [Fintype ι] (p : ι → Nat.Primes)
+    (hp : Function.Injective p) (k : ι → ℤ)
+    (h : ∑ i, (k i : ℝ) * Real.log ((p i).val : ℝ) = 0) : k = 0 := by
+  have hli : LinearIndependent ℤ (Primes.modeEnergy ∘ p) :=
+    (LinearIndependent.restrict_scalars' (R := ℤ)
+      PrimePhaseCycles.modeEnergy_linearIndependent).comp p hp
+  funext i
+  refine Fintype.linearIndependent_iff.mp hli k ?_ i
+  simpa [Primes.modeEnergy, zsmul_eq_mul] using h
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The integer relation `k` evaluated on phases: `φ ↦ Σ kᵢ φᵢ`. -/
+def ruleHom (k : ι → ℤ) : (ι → Phase) →+ Phase where
+  toFun φ := ∑ i, k i • φ i
+  map_zero' := by simp
+  map_add' φ ψ := by simp [smul_add, Finset.sum_add_distrib]
+
+/-- The phases obeying the rule `Σ kᵢ φᵢ = 0`. -/
+def rule (k : ι → ℤ) : AddSubgroup (ι → Phase) := (ruleHom k).ker
+
+theorem mem_rule (k : ι → ℤ) (φ : ι → Phase) : φ ∈ rule k ↔ ∑ i, k i • φ i = 0 :=
+  AddMonoidHom.mem_ker
+
+theorem ruleHom_continuous (k : ι → ℤ) : Continuous (ruleHom k) :=
+  continuous_finsetSum _ fun i _ => (continuous_zsmul (k i)).comp (continuous_apply i)
+
+/-- **THEOREM.** A rule cuts out a closed subgroup of the torus of free phases. -/
+theorem rule_isClosed (k : ι → ℤ) : IsClosed (rule k : Set (ι → Phase)) := by
+  have h : (rule k : Set (ι → Phase)) = ruleHom k ⁻¹' {0} := by
+    ext φ
+    simp [rule]
+  rw [h]
+  exact isClosed_singleton.preimage (ruleHom_continuous k)
+
+theorem ruleHom_surjective {k : ι → ℤ} (hk : k ≠ 0) : Function.Surjective (ruleHom k) := by
+  classical
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hk
+  intro ψ
+  induction ψ using QuotientAddGroup.induction_on with
+  | H x =>
+    refine ⟨Pi.single i ((x / k i : ℝ) : Phase), ?_⟩
+    have hk' : (k i : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hi
+    change ∑ j, k j • (Pi.single i ((x / k i : ℝ) : Phase) : ι → Phase) j = _
+    rw [Finset.sum_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
+    rw [Pi.single_eq_same, ← AddCircle.coe_zsmul, zsmul_eq_mul, mul_div_cancel₀ _ hk']
+
+/-- **THEOREM.** A nonzero rule is a proper constraint: some phases violate it. -/
+theorem rule_ne_top {k : ι → ℤ} (hk : k ≠ 0) : rule k ≠ ⊤ := by
+  obtain ⟨φ, hφ⟩ := ruleHom_surjective hk halfTurn
+  intro h
+  have hmem : φ ∈ rule k := h ▸ AddSubgroup.mem_top φ
+  exact halfTurn_ne_zero (hφ ▸ (AddMonoidHom.mem_ker.mp hmem))
+
+/-- **THEOREM** (a rule removes one dimension). The torus of free phases modulo a nonzero rule is
+one circle. -/
+def rule_quotient {k : ι → ℤ} (hk : k ≠ 0) : ((ι → Phase) ⧸ rule k) ≃+ Phase :=
+  QuotientAddGroup.quotientKerEquivOfSurjective _ (ruleHom_surjective hk)
+
+/-- The rule "mode `j` is at phase zero" leaves the other coordinates free. -/
+theorem mem_rule_single [DecidableEq ι] (j : ι) (φ : ι → Phase) :
+    φ ∈ rule (Pi.single j 1) ↔ φ j = 0 := by
+  rw [mem_rule, Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp)]
+  simp
+
+/-- Free oscillation at frequencies `ω`: phase `t ωᵢ` on mode `i` at label `t`. -/
+def flow (ω : ι → ℝ) (t : ℝ) : ι → Phase := fun i => ((t * ω i : ℝ) : Phase)
+
+/-- **THEOREM.** A flow whose frequencies obey the rule `Σ kᵢ ωᵢ = 0` stays in the rule at every
+label. -/
+theorem flow_mem_rule (k : ι → ℤ) (ω : ι → ℝ) (h : ∑ i, (k i : ℝ) * ω i = 0) (t : ℝ) :
+    flow ω t ∈ rule k := by
+  rw [mem_rule]
+  have h2 : ∑ i, k i • (t * ω i) = 0 := by
+    simp only [zsmul_eq_mul]
+    rw [show ∑ i, (k i : ℝ) * (t * ω i) = t * ∑ i, (k i : ℝ) * ω i by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring, h, mul_zero]
+  have e := map_sum (QuotientAddGroup.mk' (AddSubgroup.zmultiples (2 * Real.pi)))
+    (fun i => k i • (t * ω i)) Finset.univ
+  rw [h2, map_zero] at e
+  simp only [map_zsmul] at e
+  exact e.symm
+
+/-- **THEOREM.** The orbit closure of such a flow lies in the rule. -/
+theorem flow_closure_subset (k : ι → ℤ) (ω : ι → ℝ) (h : ∑ i, (k i : ℝ) * ω i = 0) :
+    closure (Set.range (flow ω)) ⊆ rule k :=
+  (rule_isClosed k).closure_subset_iff.mpr (by rintro _ ⟨t, rfl⟩; exact flow_mem_rule k ω h t)
+
+/-- **THEOREM.** A flow whose frequencies obey a nonzero rule is not dense in the torus. -/
+theorem flow_not_dense {k : ι → ℤ} (hk : k ≠ 0) (ω : ι → ℝ) (h : ∑ i, (k i : ℝ) * ω i = 0) :
+    ¬ Dense (Set.range (flow ω)) := by
+  intro hd
+  apply rule_ne_top hk
+  rw [eq_top_iff]
+  intro φ _
+  exact flow_closure_subset k ω h (hd.closure_eq ▸ Set.mem_univ φ)
+
+/-- **THEOREM** (the prime flow obeys no rule). On any finite set of primes, and from any label
+on, the prime flow lies in no nonzero rule. -/
+theorem primeFlow_in_no_rule (s : Finset Nat.Primes) {k : s → ℤ} (hk : k ≠ 0) (a : ℝ) :
+    ¬ ((fun t (p : s) => primeFlow t p) '' Set.Ici a ⊆ rule k) := by
+  intro hsub
+  have hcl := (rule_isClosed k).closure_subset_iff.mpr hsub
+  rw [(dense_primeFlow_projection s a).closure_eq] at hcl
+  exact rule_ne_top hk (eq_top_iff.mpr fun φ _ => hcl (Set.mem_univ φ))
+
 end Unification.OscillatorLogic
 
 end
+
+#print axioms Unification.OscillatorLogic.halfTurn_ne_zero
+#print axioms Unification.OscillatorLogic.halfTurn_add_halfTurn
+#print axioms Unification.OscillatorLogic.neg_halfTurn
+#print axioms Unification.OscillatorLogic.bitPhase_injective
+#print axioms Unification.OscillatorLogic.readBit_eq_some_iff
+#print axioms Unification.OscillatorLogic.readBit_encode
+#print axioms Unification.OscillatorLogic.readBit_gauge
+#print axioms Unification.OscillatorLogic.encodes_gauge
+#print axioms Unification.OscillatorLogic.no_shared_mode_no_bit
+#print axioms Unification.OscillatorLogic.bitPhase_not
+#print axioms Unification.OscillatorLogic.bitPhase_xor
+#print axioms Unification.OscillatorLogic.notGate_encodes
+#print axioms Unification.OscillatorLogic.xorGate_encodes
+#print axioms Unification.OscillatorLogic.xorGate_gauge
+#print axioms Unification.OscillatorLogic.cnotGate_encodes
+#print axioms Unification.OscillatorLogic.reversible_gates_bijective
+#print axioms Unification.OscillatorLogic.xorCut_phase
+#print axioms Unification.OscillatorLogic.notCut_phase
+#print axioms Unification.OscillatorLogic.notCut_slice_injective
+#print axioms Unification.OscillatorLogic.xorCut_slice_injective
+#print axioms Unification.OscillatorLogic.reversible_gates_count_zero
+#print axioms Unification.OscillatorLogic.phase_gates_change_without_time
+#print axioms Unification.OscillatorLogic.phasor_add
+#print axioms Unification.OscillatorLogic.phasor_zero
+#print axioms Unification.OscillatorLogic.norm_phasor
+#print axioms Unification.OscillatorLogic.phasor_halfTurn
+#print axioms Unification.OscillatorLogic.phasor_bitPhase
+#print axioms Unification.OscillatorLogic.encode_encodes
+#print axioms Unification.OscillatorLogic.ones_le
+#print axioms Unification.OscillatorLogic.ones_true
+#print axioms Unification.OscillatorLogic.ones_false
+#print axioms Unification.OscillatorLogic.exists_ones
+#print axioms Unification.OscillatorLogic.sum_sign
+#print axioms Unification.OscillatorLogic.sum_phasor_encode
+#print axioms Unification.OscillatorLogic.atLeast_all
+#print axioms Unification.OscillatorLogic.atLeast_one
+#print axioms Unification.OscillatorLogic.atLeast_two_three
+#print axioms Unification.OscillatorLogic.threshold_atLeast
+#print axioms Unification.OscillatorLogic.atLeast_iff
+#print axioms Unification.OscillatorLogic.portN_presence
+#print axioms Unification.OscillatorLogic.presence_strictMono
+#print axioms Unification.OscillatorLogic.presence_atLeast_iff
+#print axioms Unification.OscillatorLogic.presence_and_iff
+#print axioms Unification.OscillatorLogic.presence_and_iff_orderRegistration
+#print axioms Unification.OscillatorLogic.interference_gauge
+#print axioms Unification.OscillatorLogic.interference_encode
+#print axioms Unification.OscillatorLogic.interference_atLeast_iff
+#print axioms Unification.OscillatorLogic.interference_or_iff
+#print axioms Unification.OscillatorLogic.interference_and_iff
+#print axioms Unification.OscillatorLogic.alignment_gauge
+#print axioms Unification.OscillatorLogic.alignment_encode
+#print axioms Unification.OscillatorLogic.alignment_atLeast_iff
+#print axioms Unification.OscillatorLogic.majority_three
+#print axioms Unification.OscillatorLogic.ones_three
+#print axioms Unification.OscillatorLogic.normSq_three
+#print axioms Unification.OscillatorLogic.encode_not
+#print axioms Unification.OscillatorLogic.invariant_reading_complement
+#print axioms Unification.OscillatorLogic.no_reference_no_majority
+#print axioms Unification.OscillatorLogic.inputEnergy_gauge
+#print axioms Unification.OscillatorLogic.no_threshold_on_inputEnergy
+#print axioms Unification.OscillatorLogic.gate_not_injective
+#print axioms Unification.OscillatorLogic.bitPhase_vxor
+#print axioms Unification.OscillatorLogic.vxor_vxor_cancel
+#print axioms Unification.OscillatorLogic.vxor_injective
+#print axioms Unification.OscillatorLogic.freeShift_iterate
+#print axioms Unification.OscillatorLogic.layer_compatible
+#print axioms Unification.OscillatorLogic.layer_merges
+#print axioms Unification.OscillatorLogic.layer_tick_iff
+#print axioms Unification.OscillatorLogic.layer_count_zero
+#print axioms Unification.OscillatorLogic.layer_unending
+#print axioms Unification.OscillatorLogic.broadcast_not_injective
+#print axioms Unification.OscillatorLogic.reversible_free_threshold_ticks
+#print axioms Unification.OscillatorLogic.maj_false
+#print axioms Unification.OscillatorLogic.maj_true
+#print axioms Unification.OscillatorLogic.Circuit.eval_and
+#print axioms Unification.OscillatorLogic.Circuit.eval_or
+#print axioms Unification.OscillatorLogic.Circuit.eval_andAll
+#print axioms Unification.OscillatorLogic.Circuit.eval_orAll
+#print axioms Unification.OscillatorLogic.Circuit.eval_literal
+#print axioms Unification.OscillatorLogic.Circuit.eval_minterm
+#print axioms Unification.OscillatorLogic.Circuit.eval_dnf
+#print axioms Unification.OscillatorLogic.Circuit.complete
+#print axioms Unification.OscillatorLogic.prime_modes_free
+#print axioms Unification.OscillatorLogic.prime_modes_free_fin
+#print axioms Unification.OscillatorLogic.mem_rule
+#print axioms Unification.OscillatorLogic.ruleHom_continuous
+#print axioms Unification.OscillatorLogic.rule_isClosed
+#print axioms Unification.OscillatorLogic.ruleHom_surjective
+#print axioms Unification.OscillatorLogic.rule_ne_top
+#print axioms Unification.OscillatorLogic.mem_rule_single
+#print axioms Unification.OscillatorLogic.flow_mem_rule
+#print axioms Unification.OscillatorLogic.flow_closure_subset
+#print axioms Unification.OscillatorLogic.flow_not_dense
+#print axioms Unification.OscillatorLogic.primeFlow_in_no_rule
+#print axioms Unification.OscillatorLogic.rule_quotient
