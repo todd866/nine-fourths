@@ -41,6 +41,7 @@ import Unification.PrimePhaseCycles
 import Unification.PrimeOrbitStates
 import Unification.PrimeOrbitReadout
 import Unification.HilbertHydrodynamics.OscillatorySpine
+import Unification.OscillatorNavierStokes
 import Unification.NestedTorus
 import Unification.CascadeRank
 import Unification.ClockCost
@@ -222,6 +223,7 @@ import Unification.MetatimeBlowup
 import Unification.LerayRegistration
 import Unification.EmergentNavierStokes
 import Unification.NavierStokesSubstrate
+import Unification.Leray
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
