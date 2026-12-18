@@ -229,6 +229,7 @@ import Unification.RegistrationCoreCuts
 import Unification.RegistrationCoreHorizon
 import Unification.RegistrationCoreFluid
 import Unification.Folds
+import Unification.CommitLaw
 import Unification.CondensationAxis
 import Unification.FoldClock
 import Unification.Leray
