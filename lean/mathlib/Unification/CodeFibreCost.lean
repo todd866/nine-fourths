@@ -44,7 +44,10 @@ known to be used: across all 27 NCBI translation tables serine's class is
 disconnected in 27, and the capacity is exactly one bit in 24. That arithmetic is a
 finite computation over the code tables, not a theorem of this module; it is carried
 out in `tools/conjectures/code_frontier.py`, and the reading of it is discussed in
-`docs/CONJECTURES.md`. Nothing here says which codes any organism carries, and the
+`docs/CONJECTURES.md`, together with a first test of the reading against five
+genomes (`tools/conjectures/fibre_signal.py`), whose result is mixed: the free
+boundary carries more position-dependent structure than the paid boundaries of the
+same amino acid in three eukaryotes and in neither bacterium. Nothing here says which codes any organism carries, and the
 connectivity of codon families, with its evolutionary consequences, is studied
 independently by Clayworth and Kornilov (doi 10.64898/2026.04.25.720843).
 -/

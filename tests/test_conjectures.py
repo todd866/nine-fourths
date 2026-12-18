@@ -237,5 +237,69 @@ class CodeFrontierTests(unittest.TestCase):
             prev = cur
 
 
+class FibreSignalTests(unittest.TestCase):
+    """The clustering statistic, on synthetic coding sequence with a known answer."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(TOOLS))
+        try:
+            import fibre_signal
+        finally:
+            sys.path.pop(0)
+        cls.fs = fibre_signal
+
+    def test_rejects_sequences_that_are_not_clean_coding(self):
+        ok = "ATG" + "TCT" * 40 + "TAA"
+        self.assertIsNotNone(self.fs.codons(ok))
+        self.assertIsNone(self.fs.codons(ok[:-1]))            # not a multiple of three
+        self.assertIsNone(self.fs.codons("ATG" + "TCT" * 40))  # no stop
+        self.assertIsNone(self.fs.codons("ATG" + "TAA" * 40 + "TAA"))  # internal stop
+        self.assertIsNone(self.fs.codons("ATGNNN" + "TCT" * 40 + "TAA"))
+        self.assertIsNone(self.fs.codons("ATGTCTTAA"))        # too short
+
+    def test_lag_correlation_sees_blocks_and_alternation(self):
+        blocked = [[0] * 20 + [1] * 20]
+        r, n = self.fs.lag_corr(blocked)
+        self.assertEqual(n, 39)
+        self.assertGreater(r, 0.9)
+        alternating = [[i % 2 for i in range(40)]]
+        self.assertLess(self.fs.lag_corr(alternating)[0], -0.9)
+
+    def test_min_gap_drops_neighbouring_residues(self):
+        # Two sites one residue apart and two sites far apart.
+        tracks = [[0, 1, 0, 1]]
+        where = [[0, 1, 50, 51]]
+        self.assertEqual(self.fs.lag_corr(tracks, 1, where, 1)[1], 3)
+        self.assertEqual(self.fs.lag_corr(tracks, 1, where, 3)[1], 1)
+
+    def test_classes_cover_the_free_bit_and_its_paid_siblings(self):
+        free = [k for k, (_m, cost) in self.fs.CLASSES.items() if cost == 0]
+        self.assertEqual(free, ["S block AGY|UCN", "S block, Y only"])
+        for name in ("S within AGY", "S within UCN"):
+            self.assertEqual(self.fs.CLASSES[name][1], 1)
+        # Every class is a genuine one-bit choice inside one synonymy class.
+        for name, (m, _cost) in self.fs.CLASSES.items():
+            self.assertEqual(set(m.values()), {0, 1}, name)
+
+    def test_end_to_end_on_a_planted_signal(self):
+        """A gene whose serine block choice is blocked, not alternating, must show
+        positive excess against the within-gene shuffle."""
+        import random
+        body = ("AGC" + "GCT") * 30 + ("TCT" + "GCT") * 30
+        fasta = ">g1 planted\n" + "ATG" + body + "TAA" + "\n"
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "planted.fna"
+            path.write_text(fasta * 5)
+            tracks, where, kept, total = self.fs.collect(str(path))
+        self.assertEqual((kept, total), (5, 5))
+        tr = tracks["S block AGY|UCN"]
+        self.assertEqual(len(tr), 5)
+        r = self.fs.lag_corr(tr)[0]
+        rng = random.Random(3)
+        null = [self.fs.lag_corr(self.fs.shuffled(tr, rng))[0] for _ in range(50)]
+        self.assertGreater(r - sum(null) / len(null), 0.5)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -98,7 +98,27 @@ The asymmetry is the point. Across the 27 tables the silent-change count ranges 
 
 Part of this is forced: `UCN` and `AGY` are two changes apart, so while both are serine the split cannot close. The non-trivial half is that no code drops either block, and that the reassignments which do create components choose the one block in the table that is two changes from everything.
 
-**A prediction, and it has not been tested.** If the fibre is a carrier, a second code on it should load the free boundary preferentially: in genomes where a fibre-carried signal is claimed — the five systems above — serine sites should carry more of that signal per site than the capacity-weighted expectation, and the `AGY`/`UCN` choice should covary with the signal more than within-block synonymous choice does. I have run no sequence data against this. It is cheap to run and it is the test that would make the framing worth more than the theorem.
+### Testing it: the free bit carries more, in eukaryotes only
+
+If the fibre is a carrier, a second code should load the free boundary preferentially. That is testable on any genome, and serine supplies its own control: `AGY` against `UCN` is the free bit, while `AGC`/`AGU` and `UCC`/`UCU` are paid bits in the *same amino acid*, the *same genes* and the *same tRNA pool*. A difference between them cannot be gene-level codon bias.
+
+[`tools/conjectures/fibre_signal.py`](../tools/conjectures/fibre_signal.py) measures how much each one-bit choice clusters along a gene — the lag-one correlation of the choice — as an excess over the **within-gene synonymous shuffle**, the control the Lean module is about: it holds the protein and the gene's whole codon composition fixed and destroys only position. Two further controls matter. `S block, Y only` compares `AGY` with `UCY`, which matches G+C at all three positions, so local base composition cannot produce it. And `--min-gap 3` counts a pair only when the two residues are three or more apart, so runs of serine — which are common, and which a repeat expansion alone would explain — contribute nothing. The first run without that filter put the free bit top of 16 in every genome; the filter is what made the result informative.
+
+Excess clustering with `--min-gap 3`, five genomes, 200 permutations each:
+
+| | free: `AGY`\|`UCN` | free, Y-matched | paid: `AGC`\|`AGU` | paid: `UCC`\|`UCU` | free over paid |
+| --- | --- | --- | --- | --- | --- |
+| *E. coli* | 0.0111 | 0.0149 | 0.0134 | 0.0057 | a tie |
+| *B. subtilis* | −0.0013 | −0.0050 | 0.0106 | 0.0024 | **reversed** |
+| *S. cerevisiae* | **0.0239** | 0.0215 | 0.0077 | −0.0016 | 3× |
+| *S. pombe* | **0.0113** | 0.0106 | −0.0049 | −0.0007 | free only |
+| *A. thaliana* | 0.0206 | **0.0345** | 0.0166 | 0.0187 | 1.2–2× |
+
+Bold marks the top of all sixteen one-bit choices in that genome. The split is by domain of life, not by genome size or G+C: **the free bit beats its own paid siblings in all three eukaryotes and in neither bacterium**, and in *B. subtilis* the comparison is cleanly the other way round. In budding yeast the free bit is the single most clustered of the sixteen choices, at `z = 12.4`, and it stays first at `--min-gap 10`, though the margin over its paid sibling narrows from 3× to 1.6× — so the signal is short to medium range, not genome-wide.
+
+Two honest qualifications. First, five genomes is five genomes; three eukaryotes against two bacteria is a pattern, not a law, and the obvious next step is a few dozen genomes and a human one. Second, **the cost ordering does not survive as a general rule.** Arginine's `AGR`\|`CGN` boundary costs two silent substitutions and is in the top three of four genomes, first in *A. thaliana*; leucine's boundary costs the same two and is near the bottom in three. So cheapness alone does not rank signal, and anything that explains arginine — in *E. coli* `AGA`/`AGG` are rare codons known to cluster for translational reasons — is a live alternative for serine too. The serine blocks are read by different tRNAs, so a translational explanation is available; it would still be a second code carried on the fibre, just not a DNA-level one.
+
+What the eukaryote/bacterium split suggests is the thing to test next: the three genomes that load the free bit are the three with nucleosomes, and #90 and #178 in the catalogue are both claims about DNA-level structure inside coding sequence. If the free bit is chromatin-related, its clustering should align with nucleosome positions, and that is measurable where nucleosome maps exist — which for *S. cerevisiae* they do.
 
 **Credit.** Codon-family connectivity in this same graph, and its evolutionary consequences, are studied independently by Clayworth and Kornilov (doi 10.64898/2026.04.25.720843), who show that natural reassignments are depleted for moves that break codon-family topology (relative risk 0.32, permutation *p* ≤ 10⁻⁴). The graph, and the finding that topology matters to which reassignments occur, are theirs; serine's split assignment is textbook. What is added here is the conjugate quantity — that the same topology is a capacity, with an exact theorem for how much of it is free and an exact price for the rest — and the observation that the reassignments which break topology are the ones that *add* capacity.
 
@@ -164,13 +184,20 @@ python3 tools/conjectures/classify.py            # bucket every entry
 python3 tools/conjectures/classify.py --check    # agreement with the hand coding
 python3 tools/conjectures/nulls.py               # controls, by what they hold fixed
 python3 tools/conjectures/nulls.py --sentences   # the control sentences themselves
+python3 tools/conjectures/code_frontier.py       # the standard code: capacity and price
+python3 tools/conjectures/code_frontier.py --all # all 27 NCBI translation tables
+python3 tools/conjectures/fibre_signal.py CDS.fna.gz --min-gap 3
 ```
+
+`code_frontier.py` caches NCBI's `gc.prt` in the same place. `fibre_signal.py` downloads nothing: point it at `*_cds_from_genomic.fna.gz` files from `ftp.ncbi.nlm.nih.gov/genomes/`, kept outside the repository. The five genomes above are
+`GCF_000005845.2` (*E. coli* K-12), `GCF_000009045.1` (*B. subtilis* 168), `GCF_000146045.2` (*S. cerevisiae* S288C), `GCF_000002945.2` (*S. pombe*) and `GCF_000001735.4` (*A. thaliana*).
 
 ## What this page does not claim
 
 - **No conjecture is evidence for the ontology, and the ontology predicted none of them.** Placing a finding after the fact costs nothing. The fibre result is a case where the library's vocabulary names something the field calls "silent", which is a claim about vocabulary, not about having been right.
 - **The evidence for individual entries is not assessed.** The catalogue's own caveats are reproduced, not evaluated: #4 may be a glutamate adduct, #30 may be ordinary ribosomal slippage, #293's structural comparison predicts the opposite of its own claim.
 - **Five entries out of 270 is five.** The fibre family is sharp, not large. I have not checked whether synonymous-shuffle controls are rarer in the catalogue than in genomics generally, which is the comparison that would say whether anything unusual is going on.
+- **The genome test is five genomes, and it is an association.** Excess clustering of a synonymous choice is not a second code; it is position-dependent structure that the within-gene shuffle cannot explain. The result that the free boundary beats its own paid siblings in three eukaryotes and neither bacterium is worth following, and is not evidence that any particular signal is being carried. No nucleosome map, methylation map or binding-site annotation has been used.
 - **The grants are not open to this repository.** $120,000 plus credits per conjecture, one per conjecture, requiring an academic or nonprofit institution with its approval. A collaborating lab could apply. The [grant terms](https://conjectures.claude.com/grant-terms) did not render as text and have not been read.
 
 Work claim: [#254](https://github.com/todd866/nine-fourths/issues/254).
