@@ -2,17 +2,17 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,403 files**, **39,294 theorems and lemmas**, **822,700 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,412 files**, **39,492 theorems and lemmas**, **826,378 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,164 files, 34,774 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,172 files, 34,972 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 55 files, 666 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 56 files, 666 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 98 files, 2,271 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 7 files, 32 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,164 files, 34,774 theorems/lemmas, 720,254 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,172 files, 34,972 theorems/lemmas, 723,784 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -544,6 +544,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Leray/DuhamelForced.lean`](../lean/mathlib/Unification/Leray/DuhamelForced.lean) (7 theorems) — The Duhamel formula with a force — For a forced `Solution`, the Duhamel formula holds with the force term
 - [`Leray/DuhamelProof.lean`](../lean/mathlib/Unification/Leray/DuhamelProof.lean) (6 theorems) — The Duhamel formula for unforced solutions — This module proves step (B2) of Leray's lower bound for unforced solutions: every `Solution` with `f = 0` satisfies the hypothesis structure `Duhamel` with force...
 - [`Leray/Emergent.lean`](../lean/mathlib/Unification/Leray/Emergent.lean) (4 theorems) — Leray's bound discharged in the registration and emergent-time theorems — `LerayRegistration` takes Leray's bound as the field `LerayBlowup.leray`, and `EmergentNavierStokes.navierStokes_emergent_global` takes...
+- [`Leray/EmergentForced.lean`](../lean/mathlib/Unification/Leray/EmergentForced.lean) (4 theorems) — Forced Navier–Stokes blowup is global in emergent time — `navierStokes_emergent_global` takes Leray's bound on all of `[0, T)`.
+- [`Leray/ForceBound.lean`](../lean/mathlib/Unification/Leray/ForceBound.lean) (12 theorems) — The force term depends on the force alone, and is bounded up to `T` — For a forced `Solution` whose force has compact spatial support (`Solution.CompactForce`), the force term of the Duhamel formula is
+- [`Leray/ForceRegularity.lean`](../lean/mathlib/Unification/Leray/ForceRegularity.lean) (12 theorems) — A force with compact spatial support, and its derivatives — The force class of the forced Leray bound.
+- [`Leray/ForcedExample.lean`](../lean/mathlib/Unification/Leray/ForcedExample.lean) (11 theorems) — The forced solution class is inhabited by a non-zero solution — Any smooth, compactly supported, divergence-free field `ψ` on `ℝ³`, held fixed in time, with pressure `p = 0`, is a forced `Solution` once the...
 - [`Leray/HeatCalculus.lean`](../lean/mathlib/Unification/Leray/HeatCalculus.lean) (20 theorems) — Calculus of the heat kernel for the Duhamel formula — Tools for step (B2) of Leray's lower bound (`Unification.Leray.DuhamelProof`).
 - [`Leray/HeatKernel.lean`](../lean/mathlib/Unification/Leray/HeatKernel.lean) (20 theorems) — The heat kernel on ℝ³: unit mass, `L∞` contraction and the gradient bound — This is step (B1) of the formalisation of Leray's lower bound.
 - [`Leray/KernelIdentities.lean`](../lean/mathlib/Unification/Leray/KernelIdentities.lean) (22 theorems) — Moving derivatives from a divergence-free field onto a kernel — Identities for step (B2) of Leray's lower bound.
@@ -933,14 +937,18 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OrderParameter.lean`](../lean/mathlib/Unification/OrderParameter.lean) (5 theorems) — The Kuramoto order parameter — Reading. The order parameter measures how much of the population keeps one shared clock. At `r = 1` the phases give one shared clock record.
 - [`OrderRefinement.lean`](../lean/mathlib/Unification/OrderRefinement.lean) (1 theorem) — Refinement with a pointwise overlap bound — At a given point, each base index permits exactly one choice of a piece for each iterate.
 - [`OscillatorNavierStokes/ChannelCount.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/ChannelCount.lean) (33 theorems) — Counting the bath channels that register a state — In the oscillator whole every resolved wavevector `k` has its own bath, and in the Markov limit that bath drains the mode at the leak rate `γₖ = ν |k|²`...
-- [`OscillatorNavierStokes/Derivation.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Derivation.lean) (1 theorem) — Galerkin Navier–Stokes from a conservative oscillator whole — The capstone of `OscillatorNavierStokes`. Fix a Galerkin truncation `T` and a viscosity `ν`.
+- [`OscillatorNavierStokes/DenseBath.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/DenseBath.lean) (31 theorems) — Dense lattice baths: the Riemann-sum limit, proved — `MarkovLimit.DenseBathLimit` asks that the kernels of a sequence of finite baths converge uniformly on `[0, t]` to a continuum kernel.
+- [`OscillatorNavierStokes/Derivation.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Derivation.lean) (2 theorems) — Galerkin Navier–Stokes from a conservative oscillator whole — The capstone of `OscillatorNavierStokes`. Fix a Galerkin truncation `T`, a viscosity `ν ≥ 0` and a time `t > 0`.
 - [`OscillatorNavierStokes/Elimination.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Elimination.lean) (19 theorems) — Exact elimination of a linear oscillator bath (Mori–Zwanzig, Caldeira–Leggett) — A finite resolved shadow `u : ι → ℂ` with an arbitrary nonlinear self-interaction `F` is coupled linearly to a finite bath.
 - [`OscillatorNavierStokes/EnergyClock.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/EnergyClock.lean) (11 theorems) — Obstruction: a fixed-cost energy clock converges — A first candidate for the registration rate of the resolved shadow is the rate at which energy leaves it for the bath, counted in quanta of a fixed size...
 - [`OscillatorNavierStokes/GalerkinWhole.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/GalerkinWhole.lean) (11 theorems) — The Galerkin shadow of a conservative oscillator whole — The resolved sector is a Galerkin truncation `T` of the Fourier velocity field: a shadow coordinate is a pair `(k, a)` of a retained wavevector...
 - [`OscillatorNavierStokes/MarkovLimit.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/MarkovLimit.lean) (9 theorems) — The Markov limit of the memory term (Wigner–Weisskopf, van Hove) — The exact shadow law (`Elimination.generalized_langevin`) carries a memory term `∫₀ᵗ K(t-s) u(s) ds`.
 - [`OscillatorNavierStokes/PrimeArrow.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/PrimeArrow.lean) (8 theorems) — The viscous arrow is the prime-bath arrow — Give every resolved Fourier mode a bath of prime-rooted oscillators: one oscillator for each prime `p` of a finite set `s`, at frequency `log p` (`primeWhole`).
+- [`OscillatorNavierStokes/Reflection.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Reflection.lean) (27 theorems) — The solenoidal real sector is invariant — `GalerkinWhole.PhysicalPath` asks that the resolved field stay solenoidal (`k · ûₖ = 0`) and real (`û₋ₖ = conj ûₖ`).
 - [`OscillatorNavierStokes/RegistrationClock.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/RegistrationClock.lean) (11 theorems) — The registration clock of the bath model — `EmergentNavierStokes.navierStokes_emergent_global` shows that a Navier–Stokes flow obeying Leray's lower bound is global in registered time, *given* the Premise P...
+- [`OscillatorNavierStokes/RelationalViscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/RelationalViscosity.lean) (76 theorems) — The viscous rate from relational registration — The coupling density `γₖ = ν |k|²` of `Viscosity` is derived here, as the scaling limit of a registration rate, from one premise: **a registration channel...
 - [`OscillatorNavierStokes/ReversibleHandover.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/ReversibleHandover.lean) (44 theorems) — Where classical Navier–Stokes stops: the reversible handover — `Viscosity.navier_stokes_markov_limit` obtains Galerkin Navier–Stokes as the Markov limit `L → ∞` of the exact resolved law of a conservative...
+- [`OscillatorNavierStokes/SolutionLimit.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/SolutionLimit.lean) (24 theorems) — Convergence of solutions: the memory equation tends to Galerkin Navier–Stokes — `Viscosity` shows that the vector field of the resolved law converges along a fixed path. Here the solutions themselves converge.
 - [`OscillatorNavierStokes/Viscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Viscosity.lean) (9 theorems) — Viscosity as the Markov limit of a conservative bath — The resolved Fourier modes of the Galerkin whole obey an exact generalized Langevin equation (`GalerkinWhole.galerkin_generalized_langevin`).
 - [`OscillatorNavierStokes.lean`](../lean/mathlib/Unification/OscillatorNavierStokes.lean) — Navier–Stokes as the resolved shadow of a conservative oscillator whole — Galerkin Navier–Stokes on a truncation `T` is derived from a conservative whole: the resolved Fourier modes with their triad advection...
 - [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (96 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
@@ -1280,7 +1288,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,224 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,372 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -1335,6 +1343,7 @@ Root import files, central audit, and metadata scripts. (55 files, 666 theorems/
 - [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, regenerative memory, and orchestrated objective reduction.
 - [`Unification.lean`](../lean/mathlib/Unification.lean) — Unification: the bridges from the clock-free whole to the rest of physics. Each file states its physical principle as a named field of a structure, never as a global assumption, and proves genuine implications...
 - [`Whole.lean`](../lean/mathlib/Whole.lean) — Root import module.
+- [`scripts/Connectivity.lean`](../lean/mathlib/scripts/Connectivity.lean) — Connectivity: which modules use which, by theorem use — Run from `lean/mathlib` after `lake build Unification`:
 - [`scripts/ExportGraph.lean`](../lean/mathlib/scripts/ExportGraph.lean) — The premise and hinge objects named in turbulence-ninefourths/docs/MAP.md, plus the restoring-machine and inverse-Laplacian hypotheses.
 - [`scripts/premise_map.lean`](../lean/mathlib/scripts/premise_map.lean) — Mechanical Premise-Dependency Map Extractor (`premise_map.lean`) — Inspects compiled Lean 4 environments (both `lean/mathlib` via `lake env lean --run` and `lean/core` via `LEAN_PATH=... lean --run`) and emits...
 
