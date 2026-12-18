@@ -4,6 +4,17 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- R1 web copy: horizon and one-law steps state exactly what is assumed ([#300](https://github.com/todd866/nine-fourths/pull/300))
+- R1 web copy and PDF: merging record and heat-law rows ([#299](https://github.com/todd866/nine-fourths/pull/299))
+- R1 web copy and PDF: quantum heat step and tests reworded ([#298](https://github.com/todd866/nine-fourths/pull/298))
+- R1 web copy: repository and version links at the top ([#297](https://github.com/todd866/nine-fourths/pull/297))
+- Papers folder: version under review and R1 working draft; README guide for BioSystems readers ([#296](https://github.com/todd866/nine-fourths/pull/296))
+- R1 web copy: unification appendix as a step-by-step path with status marks ([#295](https://github.com/todd866/nine-fourths/pull/295))
+- CHANGELOG up to date; README links the R1 web draft ([#294](https://github.com/todd866/nine-fourths/pull/294))
+- Relativity on the registration core: moving clocks, twin, light, Rindler; horizon cut-off derived from null rays; spine emergent-time clause ([#286](https://github.com/todd866/nine-fourths/pull/286))
+- CommitLaw: exact rate law and dwell bound for commits of a finite cut; comparison with Coherence Time Table 1 ([#285](https://github.com/todd866/nine-fourths/pull/285))
+- NineFourthsTime: m = 3 without a mesh, ticks n^(m-w), cascade gives d = 3 with no mesh input ([#284](https://github.com/todd866/nine-fourths/pull/284))
+- CondensationAxis: partition function = zeta, splits over primes iff beta > 1, mirror at 1/2, Gibbs state on the levels ([#283](https://github.com/todd866/nine-fourths/pull/283))
 - pulse-r1 web build: reference links ([#293](https://github.com/todd866/nine-fourths/pull/293))
 - Public web build of the pulse paper's R1 working draft ([#292](https://github.com/todd866/nine-fourths/pull/292))
 - ONTOLOGY: full registration is the limit with nothing left upstream ([#291](https://github.com/todd866/nine-fourths/pull/291))
