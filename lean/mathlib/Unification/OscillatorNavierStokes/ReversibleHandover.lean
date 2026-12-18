@@ -1,5 +1,6 @@
 import Unification.OscillatorNavierStokes.PrimeArrow
 import Unification.LerayRegistration
+import Mathlib.Analysis.Calculus.Deriv.Star
 
 /-!
 # Where classical Navier–Stokes stops: the reversible handover
@@ -232,5 +233,341 @@ theorem markovError_tendsto (γ : ℝ) {L : ℝ} (hL : 0 < L) (Ω : ℝ) :
 #print axioms goldenRate_tendsto_markov
 #print axioms goldenRate_tendsto_zero
 #print axioms markovError_tendsto
+
+/-! ## 2. The Markov error at finite time -/
+
+/-- **The Markov error at finite time is controlled by the tail of the kernel.** For `t ≥ 0`,
+the damping deficit differs from its late value `γ (1 - e^{-(Ω/L)²})` by at most
+`∫_t^∞ |K_L(σ)| dσ`. -/
+theorem markovError_sub_le (γ : ℝ) {L : ℝ} (hL : 0 < L) (Ω : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    |markovError γ L Ω t - γ * (1 - Real.exp (-(Ω / L) ^ 2))| ≤
+      ∫ σ in Ioi t, ‖bandKernel γ L σ‖ := by
+  have hI := integrable_bandIntegrand γ hL Ω
+  have hsplit : lateResponse γ L Ω - bandResponse γ L Ω t =
+      ∫ σ in Ioi t, bandKernel γ L σ * rot Ω (-σ) := by
+    rw [lateResponse, bandResponse, intervalIntegral.integral_of_le ht,
+      ← Ioc_union_Ioi_eq_Ioi ht, setIntegral_union (Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
+        hI.integrableOn hI.integrableOn]
+    ring
+  have hval : markovError γ L Ω t - γ * (1 - Real.exp (-(Ω / L) ^ 2)) =
+      (lateResponse γ L Ω - bandResponse γ L Ω t).re := by
+    rw [markovError_eq, bandDamping_eq, Complex.sub_re, lateResponse_re γ hL Ω, goldenRate]
+    ring
+  rw [hval, hsplit]
+  refine (Complex.abs_re_le_norm _).trans ((MeasureTheory.norm_integral_le_integral_norm _).trans_eq ?_)
+  refine setIntegral_congr_fun measurableSet_Ioi fun σ _ => ?_
+  simp only [norm_mul, norm_rot, mul_one]
+
+/-- The tail of the Gaussian kernel: for `t > 0`,
+`∫_t^∞ |K_L| ≤ (4|γ| / (√π L t)) e^{-(Lt)²/4}`. -/
+theorem bandKernel_tail_le (γ : ℝ) {L : ℝ} (hL : 0 < L) {t : ℝ} (ht : 0 < t) :
+    ∫ σ in Ioi t, ‖bandKernel γ L σ‖ ≤
+      4 * |γ| / (√π * L * t) * Real.exp (-(L * t) ^ 2 / 4) := by
+  have hπ : 0 < √π := Real.sqrt_pos.mpr Real.pi_pos
+  set C := L * |γ| / √π
+  have hC : 0 ≤ C := by positivity
+  have hnorm : ∀ σ, ‖bandKernel γ L σ‖ = C * Real.exp (-(L * σ) ^ 2 / 4) := by
+    intro σ
+    rw [bandKernel_eq hL]
+    simp only [scaledKernel, gaussianProfile, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_div, abs_of_pos hL, abs_of_pos hπ, Real.abs_exp, C]
+    ring
+  have ha : -(L ^ 2 * t / 4) < 0 := by
+    have : 0 < L ^ 2 * t / 4 := by positivity
+    linarith
+  have hle : ∫ σ in Ioi t, ‖bandKernel γ L σ‖ ≤
+      ∫ σ in Ioi t, C * Real.exp (-(L ^ 2 * t / 4) * σ) := by
+    refine setIntegral_mono_on ?_ ((integrableOn_exp_mul_Ioi ha t).const_mul C) measurableSet_Ioi
+      fun σ hσ => ?_
+    · exact (integrable_bandKernel γ hL).norm.integrableOn
+    · rw [hnorm]
+      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hC
+      have hσ' : t ≤ σ := le_of_lt hσ
+      have hσ0 : 0 ≤ σ := ht.le.trans hσ'
+      have : L ^ 2 * σ * t ≤ L ^ 2 * σ * σ :=
+        mul_le_mul_of_nonneg_left hσ' (mul_nonneg (sq_nonneg L) hσ0)
+      nlinarith
+  refine hle.trans_eq ?_
+  rw [MeasureTheory.integral_const_mul, integral_exp_mul_Ioi ha]
+  simp only [C]
+  have hL' : L ≠ 0 := hL.ne'
+  have ht' : t ≠ 0 := ht.ne'
+  rw [show -(L ^ 2 * t / 4) * t = -(L * t) ^ 2 / 4 by ring]
+  field_simp
+
+/-- **The Markov error at finite time, explicitly.** For `t > 0`, the damping the band exerts on
+`e^{-iΩs}` falls short of the Markov damping `γ` by at least
+`γ (1 - e^{-(Ω/L)²}) - (4|γ| / (√π L t)) e^{-(Lt)²/4}`. -/
+theorem markovError_ge (γ : ℝ) {L : ℝ} (hL : 0 < L) (Ω : ℝ) {t : ℝ} (ht : 0 < t) :
+    γ * (1 - Real.exp (-(Ω / L) ^ 2)) - 4 * |γ| / (√π * L * t) * Real.exp (-(L * t) ^ 2 / 4) ≤
+      markovError γ L Ω t := by
+  have h1 := markovError_sub_le γ hL Ω ht.le
+  have h2 := bandKernel_tail_le γ hL ht
+  have := neg_abs_le (markovError γ L Ω t - γ * (1 - Real.exp (-(Ω / L) ^ 2)))
+  linarith
+
+/-! ## 3. A blowup drives the shadow past the bandwidth -/
+
+open Unification.LerayRegistration (LerayBlowup)
+
+/-- The frequency `Ω(t) = U(t)² / ν` of the viscous-scale mode: the inverse of the time `ν / U²`
+in which viscosity acts across the scale `ν / U` at which the local Reynolds number is one. -/
+def viscousFrequency (F : LerayBlowup) (t : ℝ) : ℝ := F.U t ^ 2 / F.ν
+
+/-- Leray's bound makes the viscous frequency at least `A² / (ν (T★ - t))`. -/
+theorem viscousFrequency_ge (F : LerayBlowup) {t : ℝ} (ht : t ∈ Ico 0 F.T) :
+    F.A ^ 2 / (F.ν * (F.T - t)) ≤ viscousFrequency F t := by
+  have h := F.leray t ht
+  have hpos : 0 < F.T - t := sub_pos.mpr ht.2
+  have h0 : 0 ≤ F.A * (F.T - t) ^ (-(1 / 2 : ℝ)) :=
+    mul_nonneg F.A_pos.le (Real.rpow_nonneg hpos.le _)
+  have hsq : (F.A * (F.T - t) ^ (-(1 / 2 : ℝ))) ^ 2 = F.A ^ 2 / (F.T - t) := by
+    rw [mul_pow, ← Real.rpow_natCast ((F.T - t) ^ _), ← Real.rpow_mul hpos.le]
+    norm_num [Real.rpow_neg_one, div_eq_mul_inv]
+  have h2 := pow_le_pow_left₀ h0 h 2
+  rw [hsq] at h2
+  rw [viscousFrequency, mul_comm, ← div_div]
+  exact div_le_div_of_nonneg_right h2 F.ν_pos.le
+
+/-- The handover time `t_c = max 0 (T★ - A² / (ν L))` for bandwidth `L`. -/
+def handoverTime (F : LerayBlowup) (L : ℝ) : ℝ := max 0 (F.T - F.A ^ 2 / (F.ν * L))
+
+theorem handoverTime_lt (F : LerayBlowup) {L : ℝ} (hL : 0 < L) : handoverTime F L < F.T := by
+  have : 0 < F.A ^ 2 / (F.ν * L) := by
+    have := F.A_pos
+    have := F.ν_pos
+    positivity
+  exact max_lt F.T_pos (by linarith)
+
+/-- **Past the handover time the viscous-scale mode is faster than the bath.** For every finite
+bandwidth `L > 0` and every `t ∈ (t_c, T★)`, `Ω(t) > L`. -/
+theorem viscousFrequency_gt (F : LerayBlowup) {L : ℝ} (hL : 0 < L) {t : ℝ}
+    (ht : t ∈ Ioo (handoverTime F L) F.T) : L < viscousFrequency F t := by
+  have h0 : 0 ≤ t := (le_max_left _ _).trans ht.1.le
+  have h1 : F.T - F.A ^ 2 / (F.ν * L) < t := (le_max_right _ _).trans_lt ht.1
+  have hpos : 0 < F.T - t := sub_pos.mpr ht.2
+  refine lt_of_lt_of_le ?_ (viscousFrequency_ge F ⟨h0, ht.2⟩)
+  rw [lt_div_iff₀ (mul_pos F.ν_pos hpos)]
+  have h2 : F.T - t < F.A ^ 2 / (F.ν * L) := by linarith
+  rw [lt_div_iff₀ (mul_pos F.ν_pos hL)] at h2
+  linarith [show L * (F.ν * (F.T - t)) = (F.T - t) * (F.ν * L) by ring]
+
+/-- The viscous frequency diverges at the blowup time. -/
+theorem viscousFrequency_tendsto (F : LerayBlowup) :
+    Tendsto (viscousFrequency F) (𝓝[<] F.T) atTop := by
+  have hsub : Tendsto (fun t => F.T - t) (𝓝[<] F.T) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+    · have : Tendsto (fun t => F.T - t) (𝓝 F.T) (𝓝 (F.T - F.T)) :=
+        tendsto_const_nhds.sub tendsto_id
+      rw [sub_self] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with t ht
+      exact sub_pos.mpr (Set.mem_Iio.mp ht)
+  have hA : 0 < F.A ^ 2 / F.ν := div_pos (pow_pos F.A_pos 2) F.ν_pos
+  have hlow : Tendsto (fun t => F.A ^ 2 / F.ν * (F.T - t)⁻¹) (𝓝[<] F.T) atTop :=
+    (tendsto_inv_nhdsGT_zero.comp hsub).const_mul_atTop hA
+  refine tendsto_atTop_mono' _ ?_ hlow
+  filter_upwards [Ioo_mem_nhdsLT F.T_pos] with t ht
+  refine le_trans (le_of_eq ?_) (viscousFrequency_ge F ⟨ht.1.le, ht.2⟩)
+  have hne : F.T - t ≠ 0 := (sub_pos.mpr ht.2).ne'
+  have hν : F.ν ≠ 0 := F.ν_pos.ne'
+  field_simp
+
+/-- The Markov damping `γ` over the golden-rule damping is `e^{(Ω/L)²}`. -/
+theorem damping_ratio_eq {γ : ℝ} (hγ : γ ≠ 0) (L Ω : ℝ) :
+    γ / goldenRate γ L Ω = Real.exp ((Ω / L) ^ 2) := by
+  rw [goldenRate, Real.exp_neg]
+  have := Real.exp_pos ((Ω / L) ^ 2)
+  field_simp
+
+/-- **The classical damping overestimates the true damping without bound.** As `t → T★⁻`,
+`γ / Γ_L(Ω(t)) = e^{(Ω(t)/L)²} → ∞`. -/
+theorem damping_ratio_tendsto (F : LerayBlowup) {γ L : ℝ} (hγ : γ ≠ 0) (hL : 0 < L) :
+    Tendsto (fun t => γ / goldenRate γ L (viscousFrequency F t)) (𝓝[<] F.T) atTop := by
+  simp_rw [damping_ratio_eq hγ]
+  exact Real.tendsto_exp_atTop.comp ((tendsto_pow_atTop two_ne_zero).comp
+    ((viscousFrequency_tendsto F).atTop_div_const hL))
+
+/-- A mode faster than the bandwidth is damped at less than `γ / e`. -/
+theorem goldenRate_lt_of_gt {γ L Ω : ℝ} (hγ : 0 < γ) (hL : 0 < L) (hΩ : L < Ω) :
+    goldenRate γ L Ω < γ * Real.exp (-1) := by
+  rw [goldenRate]
+  refine mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr ?_) hγ
+  have h1 : 1 < Ω / L := (one_lt_div hL).mpr hΩ
+  nlinarith
+
+/-! ## 4. The exact law is reversible; the Markov law is not -/
+
+variable {ι J : Type*}
+
+/-- The time-reversed whole: the same frequencies, conjugate couplings, and the conjugated
+nonlinearity `x ↦ -conj F(conj x)`. -/
+def Whole.reverse (W : Whole ι J) : Whole ι J where
+  ω := W.ω
+  Ω := W.Ω
+  c := fun k j => conj (W.c k j)
+  F := fun x k => -conj (W.F (fun k => conj (x k)) k)
+
+theorem Whole.reverse_reverse (W : Whole ι J) : W.reverse.reverse = W := by
+  cases W
+  simp [Whole.reverse]
+
+/-- The time-reversed shadow path `t ↦ conj u(-t)`. -/
+def reverseShadow (u : ℝ → ι → ℂ) : ℝ → ι → ℂ := fun t k => conj (u (-t) k)
+
+/-- The time-reversed bath path `t ↦ conj b(-t)`. -/
+def reverseBath (b : ℝ → ι → J → ℂ) : ℝ → ι → J → ℂ := fun t k j => conj (b (-t) k j)
+
+theorem reverseShadow_reverseShadow (u : ℝ → ι → ℂ) : reverseShadow (reverseShadow u) = u := by
+  funext t k
+  simp [reverseShadow]
+
+theorem reverseBath_reverseBath (b : ℝ → ι → J → ℂ) : reverseBath (reverseBath b) = b := by
+  funext t k j
+  simp [reverseBath]
+
+/-- Reversal keeps the memory kernel: `|conj c|² = |c|²`. -/
+theorem memoryKernel_reverse [Fintype J] (W : Whole ι J) : memoryKernel W.reverse = memoryKernel W := by
+  funext k τ
+  simp [memoryKernel, Whole.reverse]
+
+/-- **The exact law is time-reversible.** Every solution of the whole, run backwards and
+conjugated, solves the reversed whole, which has the same frequencies and the same memory
+kernels. -/
+theorem IsWholeSolution.reverse [Fintype J] {W : Whole ι J} {u : ℝ → ι → ℂ}
+    {b : ℝ → ι → J → ℂ} (h : IsWholeSolution W u b) :
+    IsWholeSolution W.reverse (reverseShadow u) (reverseBath b) where
+  shadow t k := by
+    have h1 := ((h.shadow (-t) k).scomp t (hasDerivAt_neg t)).star
+    refine h1.congr_deriv ?_
+    simp only [reverseShadow, reverseBath, Whole.reverse, Complex.star_def, map_add,
+      map_sub, map_mul, map_neg, map_sum, Complex.conj_I, Complex.conj_ofReal, Complex.conj_conj,
+      neg_smul, one_smul]
+    ring
+  bath t k j := by
+    have h1 := ((h.bath (-t) k j).scomp t (hasDerivAt_neg t)).star
+    refine h1.congr_deriv ?_
+    simp only [reverseShadow, reverseBath, Whole.reverse, Complex.star_def,
+      map_sub, map_mul, map_neg, Complex.conj_I, Complex.conj_ofReal, Complex.conj_conj,
+      neg_smul, one_smul]
+    ring
+
+theorem shadowEnergy_reverse [Fintype ι] (u : ℝ → ι → ℂ) (t : ℝ) :
+    shadowEnergy (reverseShadow u t) = shadowEnergy (u (-t)) := by
+  simp [shadowEnergy, reverseShadow]
+
+theorem bathEnergy_reverse [Fintype ι] [Fintype J] (b : ℝ → ι → J → ℂ) (t : ℝ) :
+    bathEnergy (reverseBath b t) = bathEnergy (b (-t)) := by
+  simp [bathEnergy, reverseBath]
+
+/-- **The Markov law is not time-reversible.** If `u̇ = -γ u` with `γ ≠ 0` and the reversed path
+`t ↦ conj u(-t)` also obeys `v̇ = -γ v`, then `u = 0`: reversal turns damping into growth. -/
+theorem markov_damping_irreversible {γ : ℝ} (hγ : γ ≠ 0) {u : ℝ → ℂ}
+    (hu : ∀ t, HasDerivAt u (-(γ : ℂ) * u t) t)
+    (hv : ∀ t, HasDerivAt (fun s => conj (u (-s))) (-(γ : ℂ) * conj (u (-t))) t) : u = 0 := by
+  funext t
+  have h1 := ((hu (-(-t))).scomp (-t) (hasDerivAt_neg (-t))).star
+  have h2 := h1.unique (hv (-t))
+  simp only [Complex.star_def, map_mul, map_neg, Complex.conj_ofReal, neg_smul,
+    one_smul, neg_neg] at h2
+  have h3 : (2 * (γ : ℂ)) * conj (u t) = 0 := by linear_combination h2
+  have hγ' : (2 * (γ : ℂ)) ≠ 0 := mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr hγ)
+  have h4 : conj (u t) = 0 := (mul_eq_zero.mp h3).resolve_left hγ'
+  simpa using h4
+
+/-- **Reversibility of the exact whole past the handover.** Along every solution of the whole:
+the reversed path solves the reversed whole with the same memory kernels; if the nonlinearity does
+no work, total energy is constant; and for a finite prime bath the memory returns. -/
+theorem exact_law_reversible [Fintype ι] [Fintype J] {W : Whole ι J} {u : ℝ → ι → ℂ}
+    {b : ℝ → ι → J → ℂ} (h : IsWholeSolution W u b) :
+    IsWholeSolution W.reverse (reverseShadow u) (reverseBath b) ∧
+    memoryKernel W.reverse = memoryKernel W ∧
+    W.reverse.reverse = W ∧ reverseShadow (reverseShadow u) = u ∧
+      reverseBath (reverseBath b) = b ∧
+    ((∀ t, power W (u t) = 0) →
+      ∀ t, shadowEnergy (u t) + bathEnergy (b t) = shadowEnergy (u 0) + bathEnergy (b 0)) :=
+  ⟨h.reverse, memoryKernel_reverse W, W.reverse_reverse, reverseShadow_reverseShadow u,
+    reverseBath_reverseBath b, fun hF t => total_energy_conserved h hF t⟩
+
+/-! ## 5. The physical bandwidth -/
+
+/-- The thermal registration bandwidth `k_B Θ / ħ` at temperature `Θ`. -/
+def thermalBandwidth (kB Θ ħ : ℝ) : ℝ := kB * Θ / ħ
+
+/-- The thermal bandwidth is the inverse of Kim's Markov time `ħ β`, `β = 1 / (k_B Θ)`
+(`MarkovTick`). -/
+theorem thermalBandwidth_mul_markovTime {kB Θ ħ : ℝ} (hk : 0 < kB) (hΘ : 0 < Θ) (hħ : 0 < ħ) :
+    thermalBandwidth kB Θ ħ * (ħ * (1 / (kB * Θ))) = 1 := by
+  unfold thermalBandwidth
+  field_simp
+
+/-- **The classical-validity condition.** `U² / ν < L` exactly when `|U| < √(ν L)`. -/
+theorem classical_valid_iff {U ν L : ℝ} (hν : 0 < ν) :
+    U ^ 2 / ν < L ↔ |U| < √(ν * L) := by
+  rw [div_lt_iff₀ hν, Real.lt_sqrt (abs_nonneg U), sq_abs, mul_comm]
+
+/-! ## 6. Capstone -/
+
+/-- **Classical Navier–Stokes fails before the blowup; the reversible whole does not.** Let `F` be
+a finite-time singularity with Leray's bound, `γ > 0` the Markov damping of a Gaussian band and
+`L > 0` its bandwidth. Then:
+
+1. the handover time `t_c = max 0 (T★ - A²/(νL))` lies in `[0, T★)`;
+2. for every `t ∈ (t_c, T★)`, the viscous-scale frequency `Ω(t) = U(t)²/ν` exceeds `L`; the
+   golden-rule damping of a mode at `Ω(t)` is below `γ/e`; and the Markov error in the damping of
+   that mode tends at late times to `γ (1 - e^{-(Ω/L)²}) > γ (1 - 1/e)`;
+3. the ratio of classical to true damping, `e^{(Ω(t)/L)²}`, diverges as `t → T★⁻`;
+4. for every finite whole and every solution, the exact generalized Langevin law holds at every
+   time, total energy is conserved when the nonlinearity does no work, and the time-reversed path
+   solves the reversed whole. -/
+theorem classical_fails_before_blowup (F : LerayBlowup) {γ L : ℝ} (hγ : 0 < γ) (hL : 0 < L) :
+    (0 ≤ handoverTime F L ∧ handoverTime F L < F.T ∧
+      F.T - F.A ^ 2 / (F.ν * L) ≤ handoverTime F L) ∧
+    (∀ t ∈ Ioo (handoverTime F L) F.T,
+      L < viscousFrequency F t ∧
+      goldenRate γ L (viscousFrequency F t) < γ * Real.exp (-1) ∧
+      Tendsto (markovError γ L (viscousFrequency F t)) atTop
+        (𝓝 (γ * (1 - Real.exp (-(viscousFrequency F t / L) ^ 2)))) ∧
+      γ * (1 - Real.exp (-1)) < γ * (1 - Real.exp (-(viscousFrequency F t / L) ^ 2))) ∧
+    Tendsto (fun t => γ / goldenRate γ L (viscousFrequency F t)) (𝓝[<] F.T) atTop ∧
+    (∀ (ι J : Type) [Fintype ι] [Fintype J] (W : Whole ι J) (u : ℝ → ι → ℂ)
+      (b : ℝ → ι → J → ℂ), IsWholeSolution W u b →
+      (∀ k t, HasDerivAt (fun s => u s k)
+        (-I * (W.ω k : ℂ) * u t k + W.F (u t) k - memory W u k t + noise W (b 0) k t) t) ∧
+      ((∀ t, power W (u t) = 0) →
+        ∀ t, shadowEnergy (u t) + bathEnergy (b t) = shadowEnergy (u 0) + bathEnergy (b 0)) ∧
+      IsWholeSolution W.reverse (reverseShadow u) (reverseBath b)) := by
+  refine ⟨⟨le_max_left _ _, handoverTime_lt F hL, le_max_right _ _⟩, ?_,
+    damping_ratio_tendsto F hγ.ne' hL, ?_⟩
+  · intro t ht
+    have hΩ := viscousFrequency_gt F hL ht
+    have hg := goldenRate_lt_of_gt hγ hL hΩ
+    refine ⟨hΩ, hg, markovError_tendsto γ hL _, ?_⟩
+    rw [goldenRate] at hg
+    nlinarith
+  · intro ι J _ _ W u b h
+    exact ⟨fun k t => generalized_langevin h k t, fun hF t => total_energy_conserved h hF t,
+      h.reverse⟩
+
+#print axioms markovError_sub_le
+#print axioms bandKernel_tail_le
+#print axioms markovError_ge
+#print axioms viscousFrequency_ge
+#print axioms handoverTime_lt
+#print axioms viscousFrequency_gt
+#print axioms viscousFrequency_tendsto
+#print axioms damping_ratio_eq
+#print axioms damping_ratio_tendsto
+#print axioms goldenRate_lt_of_gt
+#print axioms Whole.reverse_reverse
+#print axioms memoryKernel_reverse
+#print axioms IsWholeSolution.reverse
+#print axioms shadowEnergy_reverse
+#print axioms bathEnergy_reverse
+#print axioms markov_damping_irreversible
+#print axioms exact_law_reversible
+#print axioms thermalBandwidth_mul_markovTime
+#print axioms classical_valid_iff
+#print axioms classical_fails_before_blowup
 
 end Unification.OscillatorNavierStokes
