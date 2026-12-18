@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the counts for a cut of the three-dimensional record (end of step 12 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the counts for a cut of the three-dimensional record (end of step 12 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
 </aside>
 
 <div class="frontmatter">
@@ -3151,16 +3151,6 @@ terms pays at least
 per collapse.</td>
 </tr>
 <tr class="rone-row">
-<td style="text-align: left;"><code>RegistrationHeat.Balance</code></td>
-<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.balance_iff_einstein</code>,
-<code>Unification.RegistrationCore.HorizonPencil.balance_not_from_matter</code></td>
-<td style="text-align: left;">Under the named flux and density
-hypotheses, the matter and geometry counts balance on every null
-generator at every point exactly when Einstein’s equation with a
-cosmological constant holds. The balance does not follow from the
-matter-side hypotheses.</td>
-</tr>
-<tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.Saturation</code></td>
 <td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.einstein_of_horizonSaturated_mergeFree</code>,
 <code>Unification.RegistrationCore.balance_without_saturation</code>,
@@ -3170,21 +3160,6 @@ merge-free at every point gives Einstein’s equation. The balance does
 not imply saturation and merge-freedom. With capacities that are
 logarithms of state counts the balance holds only with nothing
 crossing.</td>
-</tr>
-<tr class="rone-row">
-<td style="text-align: left;"><code>RegistrationHeat.QuantumClausius</code></td>
-<td style="text-align: left;"><code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius</code>,
-<code>Unification.RegistrationCore.shannonEntropy_strong_subadditivity</code>,
-<code>Unification.RegistrationCore.mutualInfo_term_needed</code></td>
-<td style="text-align: left;">For the record a finite cut keeps of a
-quantum history, heat plus
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
-times the memory’s entropy gain is at least
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
-times the entropy produced, from the start of the history, with no term
-for the correlation between memory and labels. Classical strong
-subadditivity. The term cannot be dropped when the joint law of memory
-and label is free.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.QuantumStretch</code></td>
@@ -3287,18 +3262,6 @@ zero count, so it needs no clock. At a horizon least forced heat then
 selects the record that merges nothing.</td>
 </tr>
 <tr class="rone-row">
-<td style="text-align: left;"><code>RegistrationHeat.ArrivalBalance</code></td>
-<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.cells_iff_balance</code>,
-<code>Unification.RegistrationCore.HorizonPencil.quadratic_bounded_vanish</code>,
-<code>Unification.RegistrationCore.HorizonPencil.einstein_iff_bounded_mismatch</code></td>
-<td style="text-align: left;">Given the heat law, the assumed statement
-that registrars gained and cells filled agree to within one is
-equivalent to the balance. A quantity that scales as the square along a
-ray and stays bounded is zero. Einstein’s equation holds if and only if
-registrars gained and crossing registrations differ by a bounded number
-along every null ray.</td>
-</tr>
-<tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.EntangledMemory</code></td>
 <td style="text-align: left;"><code>Unification.RegistrationCore.EntangledCutRecord.quantum_clausius_stretch</code>,
 <code>Unification.RegistrationCore.EntangledCutRecord.quantum_clausius_conditional</code>,
@@ -3359,6 +3322,43 @@ most one bit. In one null direction the horizon record’s labels are the
 lost ticks exactly when the lost count is the whole number of ticks
 received. Records of whole ticks in every null direction force no bits
 to cross.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.Balance</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.balance_iff_einstein</code>,
+<code>Unification.RegistrationCore.HorizonPencil.balance_not_from_matter</code></td>
+<td style="text-align: left;">Under the named flux and density
+hypotheses, the matter and geometry counts balance on every null
+generator at every point exactly when Einstein’s equation with a
+cosmological constant holds. The balance does not follow from the
+matter-side hypotheses.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.QuantumClausius</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius</code>,
+<code>Unification.RegistrationCore.shannonEntropy_strong_subadditivity</code>,
+<code>Unification.RegistrationCore.mutualInfo_term_needed</code></td>
+<td style="text-align: left;">For the record a finite cut keeps of a
+quantum history, heat plus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the memory’s entropy gain is at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the entropy produced, from the start of the history, with no term
+for the correlation between memory and labels. Classical strong
+subadditivity. The term cannot be dropped when the joint law of memory
+and label is free.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.ArrivalBalance</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.cells_iff_balance</code>,
+<code>Unification.RegistrationCore.HorizonPencil.quadratic_bounded_vanish</code>,
+<code>Unification.RegistrationCore.HorizonPencil.einstein_iff_bounded_mismatch</code></td>
+<td style="text-align: left;">Given the heat law, the assumed statement
+that registrars gained and cells filled agree to within one is
+equivalent to the balance. A quantity that scales as the square along a
+ray and stays bounded is zero. Einstein’s equation holds if and only if
+registrars gained and crossing registrations differ by a bounded number
+along every null ray.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
