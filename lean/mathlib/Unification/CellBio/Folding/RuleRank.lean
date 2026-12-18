@@ -6,10 +6,17 @@ import Mathlib.CategoryTheory.Category.Preorder
 /-!
 # What a fold costs: the rank of its rules, not the number of its contacts
 
-A conformation is a point on a torus of phases: one coordinate per rotatable
-degree of freedom. A contact is a **rule**, a linear relation the phases must
-satisfy, written as its vector of coefficients. Making the contact is the
-registration that imposes the rule, and it collapses the admissible set.
+The degrees of freedom of a chain are its modes of oscillation, one coordinate
+each, and a state of motion is the vector of their frequencies. A contact is a
+**rule**: a relation among those modes, written as its vector of coefficients,
+that the motion obeys once the contact is made. Making the contact is the
+registration that imposes the rule, and it collapses the set of motions left.
+
+The dynamics is what makes the rule a rule. A mode's phase runs as `ω t`, so a
+relation holds along the whole history exactly when the frequency vector obeys it
+(`flow_obeys_iff`): a rule is a resonance among modes, not a condition at an
+instant. Folding is the accumulation of resonances -- each one locking modes
+together and removing a dimension of the motion.
 
 The whole content of this file is one consequence of that reading. Adding a rule
 already implied by the rules in force changes nothing -- not the admissible set,
@@ -25,12 +32,22 @@ made in.
 * `ticks_add_cost`, `ticks_eq_cost`: walking a list of contacts and counting the
   steps that collapse something gives the rank of the whole set, whatever the
   order. The count is a function of the set, not of the path.
+* `flow_obeys_iff`, `flow_admissible_iff`: a rule holds for the whole history of
+  a motion exactly when its frequency vector is admissible. Rules constrain the
+  spectrum, not a single configuration.
 * `loop_free_contact`: if the rules around a cycle sum to zero then one of them
   is implied by the others, so closing a loop of `k` contacts costs `k - 1`.
 * `priceFunctor`: folds ordered by what they force are a category, and the price
   is a functor out of it. `price_sup_of_disjoint` and `price_sup_add_price_inf`
   are what that functor does to joins: independent folds' prices add, and in
   general the price is a valuation, so rules shared by two folds are paid once.
+
+**READING.** Counting independent constraints against degrees of freedom is
+what rigidity theory already does for proteins (Maxwell counting, rigidity
+percolation, the pebble game), where a contact beyond the rank is called
+redundant. What is added here is the price: a redundant constraint is not merely
+redundant, it registers nothing, and the registered total is path-independent.
+Whether the two counts agree on real structures is to be checked, not assumed.
 
 **READING.** This is `RegistrationCore.tick_iff_collapse` for contacts: a step
 advances a count exactly when it is not injective, and `cost_insert_of_mem` is
@@ -54,11 +71,12 @@ open Module Submodule
 
 variable {m : ℕ}
 
-/-- The rotatable degrees of freedom of a chain, one coordinate each. -/
+/-- The modes of oscillation of a chain, one coordinate each. A point is a vector
+of frequencies, or of the phases they have run to. -/
 abbrev Modes (m : ℕ) := EuclideanSpace ℝ (Fin m)
 
-/-- A rule is a linear relation among the phases, given by its coefficients.
-A configuration `φ` obeys it when `⟪r, φ⟫ = 0`. -/
+/-- A rule is a linear relation among the modes, given by its coefficients.
+A vector `φ` of frequencies, or of phases, obeys it when `⟪r, φ⟫ = 0`. -/
 abbrev Rule (m : ℕ) := Modes m
 
 /-- Everything a set of rules forces, closed under combination. -/
@@ -207,6 +225,36 @@ theorem cost_loop_le {k : ℕ} (r : Fin (k + 1) → Rule m) (hsum : ∑ i, r i =
     cost (Set.range r) ≤ k := by
   rw [range_eq_insert_last, cost_insert_of_mem (loop_free_contact r hsum)]
   exact cost_range_le _
+
+section Flow
+
+/-- The phases a motion of frequencies `ω` has run to at label `t`. -/
+def flow (ω : Modes m) (t : ℝ) : Modes m := t • ω
+
+/-- **A rule is a resonance.** It holds along the whole history of a motion
+exactly when the frequency vector obeys it: a rule constrains the spectrum, not
+one configuration. -/
+theorem flow_obeys_iff (r : Rule m) (ω : Modes m) :
+    (∀ t : ℝ, inner ℝ r (flow ω t) = 0) ↔ inner ℝ r ω = 0 := by
+  constructor
+  · intro h
+    simpa [flow] using h 1
+  · intro h t
+    simp [flow, inner_smul_right, h]
+
+/-- A motion stays admissible for its whole history exactly when its frequency
+vector is admissible. Folding confines the spectrum to a smaller subspace at each
+registration; `cost_add_freedom` counts what is left. -/
+theorem flow_admissible_iff (R : Set (Rule m)) (ω : Modes m) :
+    (∀ t : ℝ, flow ω t ∈ admissible R) ↔ ω ∈ admissible R := by
+  simp only [mem_admissible_iff]
+  constructor
+  · intro h r hr
+    exact (flow_obeys_iff r ω).1 (fun t => h t r hr)
+  · intro h t r hr
+    exact (flow_obeys_iff r ω).2 (h r hr) t
+
+end Flow
 
 section Category
 

@@ -7,10 +7,13 @@ are used as logical rules". `Unification.OscillatorLogic` answers it for the
 substrate -- a rule is an integer relation among phases, and a nonzero rule
 removes exactly one dimension of the torus (`rule_quotient`).
 
-This page is that answer carried into a real system. A protein is a chain of
-rotatable bonds, so its conformations are a torus of phases, one coordinate per
-bond. A native contact is a rule. Folding is the sequence of registrations that
-impose the rules.
+This page is that answer carried into a real system. A chain's degrees of freedom
+are its modes of oscillation, and a state of motion is the vector of their
+frequencies. A native contact is a rule: a relation the modes obey once it is
+made -- a resonance, not a condition at an instant, because a relation holds along
+a whole history exactly when the frequency vector obeys it (`flow_obeys_iff`).
+Folding is the accumulation of resonances, each one locking modes together and
+removing a dimension of the motion.
 
 Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 
@@ -18,11 +21,11 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 
 | Substrate | Chain |
 | --- | --- |
-| Mode | Rotatable bond; its phase is the dihedral angle |
-| Rule: a relation among phases | A contact: the relation the bond angles satisfy when two residues touch |
-| Fold: the relations in force | A partly folded state, as the subspace of rules it has fixed |
+| Mode | A mode of oscillation of the chain; its phase runs as `ω t` |
+| Rule: a relation among modes | A contact: the resonance its modes obey once two residues touch |
+| Fold: the relations in force | A partly folded state, as the subspace of rules it has locked |
 | Registration | Making a contact |
-| Dimension removed | Conformational freedom lost |
+| Dimension removed | A mode of motion locked |
 
 ## What is proved
 
@@ -31,6 +34,7 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 
 | Theorem | Statement |
 | --- | --- |
+| `flow_obeys_iff`, `flow_admissible_iff` | A rule holds along a whole history exactly when the frequency vector obeys it. Rules constrain the spectrum, not one configuration. |
 | `cost_add_freedom` | What a fold has spent and what it has left add to the number of modes: `cost R + freedom R = m`. |
 | `cost_insert_of_mem`, `admissible_insert_of_mem` | A contact already forced by the contacts in place costs no registration and changes no admissible configuration. |
 | `cost_insert_of_notMem`, `admissible_insert_lt` | An independent contact removes exactly one dimension, and strictly shrinks the admissible set. |
@@ -78,6 +82,13 @@ Each item is an interpretation of the theorems, not a theorem.
   Landauer cost. This is the shape behind contact order -- a long-range contact
   is expensive when it is independent, and free when the loop it closes is
   already determined.
+- **READING.** Counting independent constraints against degrees of freedom is
+  what rigidity theory already does for proteins -- Maxwell counting, rigidity
+  percolation, the pebble game -- where a contact beyond the rank is called
+  redundant. What is added here is the price: a redundant constraint does not
+  merely fail to stiffen anything, it registers nothing, and the registered total
+  is path-independent. Whether the two counts agree on real structures is to be
+  checked against that literature, not assumed.
 - **READING.** `cost_insert_of_mem` is `RegistrationCore.tick_iff_collapse` for
   contacts. A step advances a count exactly when it is not injective, and an
   implied contact is injective on the admissible set.
@@ -97,7 +108,10 @@ Each item is an interpretation of the theorems, not a theorem.
 ## Next
 
 1. **Measure the gap.** For a set of solved structures, build the contact rule
-   set in a stated linearisation and compute rank against contact count. The
+   set in a stated linearisation and compute rank against contact count. Check
+   first whether a rigidity-theory implementation already computes this number
+   under another name; if it does, the work is to attach the price to it rather
+   than to recompute it. The
    prediction to test is that the gap tracks cooperativity, and that two-state
    folders have a larger gap than multi-state ones at equal contact count.
 2. **Rules from the substrate.** `OscillatorLogic.rule_quotient` is this file's
