@@ -59,6 +59,12 @@ QUANTITIES = [
     ("wait_mean", "mean log wait per registration"),
     ("wait_gap", "wait_total - wait_max, bounded by log of the step count"),
     ("neg_wait_total", "minus that, for reading the slope against ln kf"),
+    ("align_at_peak", "clocks to align at the rate-limiting registration"),
+    ("align_max", "the most clocks any one registration must align"),
+    ("align_mean", "clocks to align, averaged over registrations"),
+    ("alignwait_total", "the alignment law's wait, summed over the path"),
+    ("alignwait_max", "its largest single term"),
+    ("alignwait_mean", "its mean per registration"),
     ("aco", "absolute contact order: published CO x length"),
     ("log_aco", "log absolute contact order"),
 ]
@@ -148,6 +154,17 @@ MODELS = [
     ("log depth alone", ["log_depth"]),
     ("wait_total alone", ["wait_total"]),
     ("wait_max alone", ["wait_max"]),
+    ("align_at_peak alone", ["align_at_peak"]),
+    ("align_mean alone", ["align_mean"]),
+    ("long-range order + align_mean", ["lro", "align_mean"]),
+    ("long-range order + align_mean + path price",
+     ["lro", "align_mean", "walk_price_mean"]),
+    ("alignwait_total alone", ["alignwait_total"]),
+    ("long-range order + alignwait_total", ["lro", "alignwait_total"]),
+    ("long-range order + align_at_peak", ["lro", "align_at_peak"]),
+    ("long-range order + align_max", ["lro", "align_max"]),
+    ("long-range order + align_at_peak + path price",
+     ["lro", "align_at_peak", "walk_price_mean"]),
     ("long-range order + wait_total", ["lro", "wait_total"]),
     ("long-range order + wait_max", ["lro", "wait_max"]),
     ("long-range order + log depth", ["lro", "log_depth"]),
@@ -226,7 +243,9 @@ def main() -> int:
               "lro", "aco_own", "log_depth_all", "log_slow_half", "slow_half_frac",
               "price", "price_mean", "price_spread", "walk_price",
               "walk_price_mean", "walk_paid_frac", "log_walk_price",
-              "wait_total", "wait_max", "wait_mean", "wait_gap")
+              "wait_total", "wait_max", "wait_mean", "wait_gap",
+              "align_at_peak", "align_max", "align_mean", "alignwait_total",
+              "alignwait_max", "alignwait_mean")
     usable = [r for r in two_state
               if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
     if len(usable) >= 10:
@@ -291,7 +310,19 @@ def main() -> int:
                 ("wait_max", ["co_table", "lro", "aco_own", "length"]),
                 ("wait_total", ["log_depth"]),
                 ("log_depth", ["wait_total"]),
-                ("lro", ["wait_total"])]:
+                ("lro", ["wait_total"]),
+                ("align_at_peak", ["length"]),
+                ("align_at_peak", ["lro"]),
+                ("align_at_peak", ["co_table", "lro", "aco_own", "length"]),
+                ("align_at_peak", ["co_table", "lro", "aco_own", "length", "log_depth"]),
+                ("align_max", ["co_table", "lro", "aco_own", "length"]),
+                ("align_mean", ["co_table", "lro", "aco_own", "length"]),
+                ("lro", ["align_at_peak"]),
+                ("log_depth", ["align_at_peak"]),
+                ("alignwait_total", ["length"]),
+                ("alignwait_total", ["co_table", "lro", "aco_own", "length"]),
+                ("alignwait_mean", ["co_table", "lro", "aco_own", "length"]),
+                ("lro", ["alignwait_total"])]:
             pearson, spearman = partial(target, controls)
             print(f"  {target:<12} controlling for {', '.join(controls):<34}"
                   f" {pearson:>7.3f} {spearman:>8.3f}")
@@ -310,6 +341,27 @@ def main() -> int:
                   f"intercept {beta[0]:.3f}")
             print(f"  ln kf spans {y.max() - y.min():.1f} nats; "
                   f"the waiting time spans {w.max() - w.min():.1f}")
+
+        if all(math.isfinite(r.get("align_at_peak", float("nan"))) for r in usable):
+            for name, key, floor in [("alignment at the rate-limiting step",
+                                      "align_at_peak", math.log(2)),
+                                     ("the most clocks any step aligns",
+                                      "align_max", math.log(2)),
+                                     ("the alignment law's own wait",
+                                      "alignwait_total", 1.0)]:
+                k = np.array([r[key] for r in usable])
+                design = np.column_stack([np.ones(len(usable)), -k])
+                beta = np.linalg.lstsq(design, y, rcond=None)[0]
+                residual = y - design @ beta
+                spread = float(np.sqrt(np.sum(residual ** 2) / (len(usable) - 2)))
+                error = spread / float(np.sqrt(np.sum((k - k.mean()) ** 2)))
+                print(f"\nJointPeriod's floor on {name}: slope at least "
+                      f"log 2 = {floor:.3f} per clock")
+                print(f"  measured slope {beta[1]:.3f} +/- {error:.3f}, "
+                      f"intercept {beta[0]:.3f}")
+                print(f"  {key} spans {k.min():.1f} to {k.max():.1f}; at log 2 a "
+                      f"clock each that is {(k.max() - k.min()) * floor:.1f} nats "
+                      f"against the rates' {y.max() - y.min():.1f}")
 
         print("\nFits, two-state only (R^2):")
         for name, keys in [("contact order", ["co_table"]),
@@ -346,6 +398,12 @@ def main() -> int:
                             ["walk_price_mean", "log_depth"]),
                            ("every rival + path price per registration",
                             ["co_table", "lro", "aco_own", "length", "walk_price_mean"]),
+                           ("clocks at the rate-limiting registration",
+                            ["align_at_peak"]),
+                           ("the most clocks any registration aligns", ["align_max"]),
+                           ("clocks to align, averaged", ["align_mean"]),
+                           ("the alignment law's wait", ["alignwait_total"]),
+                           ("the alignment law's wait, per step", ["alignwait_mean"]),
                            ("the fold's own waiting time", ["wait_total"]),
                            ("the longest single wait", ["wait_max"]),
                            ("mean log wait", ["wait_mean"]),

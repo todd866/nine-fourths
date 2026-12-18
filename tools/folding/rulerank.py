@@ -241,6 +241,8 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
     total = 0.0
     paid = 0
     waits: list[float] = []
+    clocks: list[float] = []
+    align_waits: list[float] = []
     for index in order:
         row = rows[index]
         moved = inverse @ row
@@ -257,6 +259,36 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
             if speed > 0.0:
                 waits.append(math.log(compliance) - math.log(delta)
                              - 0.5 * math.log(speed))
+            # How many clocks this registration has to bring into alignment:
+            # the free degrees of freedom still left inside its own support.
+            # `stiffness * H⁻¹` is the projector onto what is still free (a
+            # registered direction contributes nothing to it, a free one one),
+            # so its trace over the support counts them. `Unification.JointPeriod`
+            # is why this is the quantity and not a sum: independent clocks
+            # return together only at the product of their periods, so the wait
+            # for a joint alignment is multiplicative in this count, not
+            # additive -- `2 ^ n` is a proved lower bound on the joint period of
+            # the clocks up to `n`.
+            support = np.flatnonzero(row)
+            if support.size:
+                count = float(stiffness * np.diagonal(inverse)[support].sum())
+                clocks.append(count)
+                # The alignment law (BioSystems R1, Appendix C.1, proved): the
+                # long-run fraction of the evolution parameter in which every one
+                # of `M` free rhythms lies within an angle `eta` of a reference
+                # is exactly `(eta/pi)^(M-1)`, so a registration needing that
+                # alignment waits at least `D * (pi/eta)^(M-1)`. Here `M` is the
+                # count above and the angle is the resolution the registration
+                # needs, turned into a phase: `x = g . theta`, so holding `x`
+                # inside `delta` holds the phase combination inside
+                # `delta / ||g||`. The dwell `D` sets the intercept, not the
+                # slope. This is the one quantity carrying both of the things
+                # that differ between oscillators -- how many must agree, and how
+                # hard each one's wave lands on this coordinate.
+                angle = delta / math.sqrt(float(row @ row))
+                if count > 1.0 and angle < math.pi:
+                    align_waits.append((count - 1.0)
+                                       * math.log(math.pi / angle))
         # Register it either way: it is a contact the native structure holds.
         if compliance > 0.0:
             inverse -= np.outer(moved, moved) / (1.0 + float(row @ moved))
@@ -265,15 +297,33 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
         return {"walk_price": float("nan"), "walk_price_mean": float("nan"),
                 "walk_paid": 0, "wait_max": float("nan"),
                 "wait_total": float("nan"), "wait_mean": float("nan"),
-                "wait_gap": float("nan")}
+                "wait_gap": float("nan"), "align_max": float("nan"),
+                "align_mean": float("nan"), "align_at_peak": float("nan"),
+                "alignwait_max": float("nan"), "alignwait_total": float("nan"),
+                "alignwait_mean": float("nan")}
     # The fold's time is the sum of the waiting times, so its log is a
     # log-sum-exp of the per-step logs, and `log_total_sub_log_max_le_log_card`
     # says that sits within `log (number of steps)` of the largest one.
     peak = max(waits)
     wait_total = peak + math.log(sum(math.exp(value - peak) for value in waits))
+    at_peak = (clocks[waits.index(peak)] if clocks and len(clocks) == len(waits)
+               else float("nan"))
+    if align_waits:
+        align_peak = max(align_waits)
+        alignwait_total = align_peak + math.log(
+            sum(math.exp(value - align_peak) for value in align_waits))
+        alignwait_mean = sum(align_waits) / len(align_waits)
+    else:
+        align_peak = alignwait_total = alignwait_mean = float("nan")
     return {"walk_price": total,
             "walk_price_mean": total / paid,
             "walk_paid": paid,
+            "align_max": max(clocks) if clocks else float("nan"),
+            "align_mean": (sum(clocks) / len(clocks)) if clocks else float("nan"),
+            "align_at_peak": at_peak,
+            "alignwait_max": align_peak,
+            "alignwait_total": alignwait_total,
+            "alignwait_mean": alignwait_mean,
             "wait_max": peak,
             "wait_total": wait_total,
             "wait_mean": sum(waits) / len(waits),
@@ -457,7 +507,9 @@ def main() -> int:
               f"local {summary['local_frac']:.2f}, reach50 {summary['reach50']:.3f}, "
               f"depth {summary['depth']}, price/mode {summary['price_mean']:.3f}, "
               f"walk {summary['walk_price']:.0f} over {summary['walk_paid']} paid, "
-              f"wait {summary['wait_total']:.2f} peak {summary['wait_max']:.2f}",
+              f"wait {summary['wait_total']:.2f} peak {summary['wait_max']:.2f}, "
+              f"clocks {summary['align_max']:.1f}, "
+              f"align wait {summary['alignwait_total']:.1f}",
               flush=True)
 
     fields = ["pdb", "chain", "residues", "modes", "contacts", "rank", "free",
@@ -465,7 +517,9 @@ def main() -> int:
               "depth_all", "slow_half", "slow_basis_frac", "price",
               "price_mean", "price_spread", "walk_price", "walk_price_mean",
               "walk_paid", "walk_paid_frac", "wait_max", "wait_total",
-              "wait_mean", "wait_gap", "long_range", "lro", "aco_own"]
+              "wait_mean", "wait_gap", "align_max", "align_mean",
+              "align_at_peak", "alignwait_max", "alignwait_total",
+              "alignwait_mean", "long_range", "lro", "aco_own"]
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()

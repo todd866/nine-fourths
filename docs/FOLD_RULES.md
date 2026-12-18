@@ -51,6 +51,9 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 | `waitTime_eq`, `waitTime_strictMono_sigma` | The spread enters **squared**: a floppy coordinate merges more states *and* its attempts are slower. |
 | `waitTime_antitone_speed` | Faster waves register sooner. Amplitude and frequency pull opposite ways and neither alone sets the time. |
 | `log_total_sub_log_max_le_log_card` | A fold's time is the time of its **dearest single registration**, give or take `log` of how many there are. |
+| `JointPeriod.jointPeriod` (borrowed) | Independent clocks return together only at the product of their periods: `2^n ≤ jointPeriod n`. Adding clocks **multiplies** a wait. |
+| Alignment law (borrowed, BioSystems R1 App. C.1) | `M` free rhythms lie within `η` of a reference for exactly `(η/π)^(M−1)` of the time, so a registration needing a dwell `D` waits at least `D (π/η)^(M−1)`. |
+| `PhaseSlipPeriod` (borrowed) | With coupling `K` and detuning `Δω`, the slip period is `2π/√((Δω)² − 4K²)`; **below threshold the relative phase is stationary** and the relation simply locks. |
 
 ## Why the category, and not just the number
 

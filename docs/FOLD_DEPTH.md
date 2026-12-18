@@ -388,6 +388,67 @@ The best held-out model is unchanged by this attempt: long-range order plus the
 price per registration, 0.512. Adding the waiting time to long-range order gives
 0.482, against 0.478 for long-range order alone -- nothing.
 
+## Seventh attempt: the alignment law, borrowed from the BioSystems draft
+
+The waiting time above failed because thermal amplitudes gave every chain the
+same attempt frequency. The R1 draft of the BioSystems paper
+([docs/papers](papers/), Appendix C.1) already contains the law that does not,
+and it is proved rather than posited:
+
+> Take `M` uncoupled rhythms running at the prime rates `log p`, from any
+> phases. The long-run fraction of the evolution parameter during which every
+> rhythm lies within an angle `η ≤ π` of a chosen reference is exactly
+> `(η/π)^(M−1)`. If a registration needs that alignment to last a dwell `D`, the
+> mean interval between registrations is at least `D (π/η)^(M−1)`.
+
+That is both of the things that differ between oscillators: how many must agree,
+and -- through `η` -- how hard each one's wave lands on the coordinate in
+question. `Unification.JointPeriod` is the discrete form of the same fact
+(`2^n ≤ jointPeriod n`, proved): adding clocks multiplies the wait rather than
+adding to it, which is the only mechanism on offer with enough range to make ten
+orders of magnitude of folding rate.
+
+Measured along the same walk. At each step, the rhythms that must agree are the
+degrees of freedom still free inside the contact's own support, counted exactly
+by `stiffness · Σ_{j ∈ support} (H⁻¹)_{jj}` -- the trace of the projector onto
+what is still free. The angle is the resolution turned into a phase, `δ/‖g‖`,
+since `x = g ⬝ θ`. So the per-step wait is `(M − 1) · log(π‖g‖/δ)`, and
+`WaitTime` says the fold's own wait is dominated by the largest term.
+
+| | prediction | measured (two-state, n=78) | verdict |
+|---|---|---|---|
+| A1 | ln kf falls with the clocks to align | −0.477 at the rate-limiting step, −0.676 averaged, −0.331 at the worst step | **held, all four columns** |
+| A2 | slope at least `log 2` = 0.693 per clock, since `2^n` is a *lower* bound | **0.147 ± 0.031** per clock; 0.039 for the worst step; **0.005 ± 0.002** against a predicted 1 for the law's own wait | **failed, by 5× to 200×** |
+| A3 | the worst step over-predicts and should do worse than the rate-limiting one | −0.331 against −0.477, and its residual after the rivals is +0.047 against −0.164 | held |
+| A4 | it beats or adds to long-range order, held out | 0.079 alone; long-range order **+** it scores 0.425 against 0.478 for long-range order alone | **failed** |
+
+A5 was written before the join, off the smoke test alone, saying A2 was already
+dead on magnitude and that the failure would be the informative part. It is, and
+now it has a number.
+
+**The direction is right four times out of four and the magnitude is wrong in
+one direction every time.** Spelled out: at `log 2` a clock, the alignment at the
+rate-limiting step would need 38 nats of rate range, the worst step 166, and the
+alignment law's own wait 1880 -- against the 15.4 nats the rates actually span.
+The fitted slope is a fifth of the free-rhythm floor (0.147 against 0.693), a
+fiftieth at the worst step, and a two-hundredth for the law proper.
+
+That ratio is the result of this attempt, and it is a measurement rather than an
+excuse. **A protein pays about a fifth of what a free rhythm would pay per
+clock**, so folding is not rhythms waiting to come into alignment. It is the
+other theorem in the same appendix: for coupling `K` and detuning `Δω`, the slip
+period is `2π/√((Δω)² − 4K²)`, and **below the locking threshold the relative
+phase is stationary** -- a coupled registration does not wait for an alignment,
+it locks. The free-rhythm law bounds the time from above; real folding sits far
+under that bound, and how far under is a measurement of the coupling. Nothing in
+this family adds anything to the structural predictors held out, and the best
+model remains long-range order plus the price per registration at 0.512.
+
+So the next model is `Unification.PhaseSlipPeriod` with `K > 0`, not another
+count: what a contact must do is drive its own relation below threshold, and the
+rate-limiting step is the relation that sits closest to threshold from above.
+That is a quantity about couplings, which this walk does not yet carry.
+
 ## What this is and is not
 
 It is: two quantities derived from the ontology and stated in advance -- the
