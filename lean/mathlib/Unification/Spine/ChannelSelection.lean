@@ -391,7 +391,7 @@ theorem determinant (G : Change D) (h : FourPoint D) (s : Finset I) (x : I → �
   simp only [diagonal,PhaseRecord.det]
   ring
 
-/-- Applying the physical gain change before compression agrees with
+/-- Applying the gain change before compression agrees with
     the calibrated binary lift after compression. -/
 theorem intertwines (G : Change D) (h : FourPoint D) (s : Finset I) (x : I → ℝ) :
     diagonal G s (fun i => G.g i*x i) = PhaseRecord.lift (link G) (diagonal G s x) := by

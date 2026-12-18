@@ -28,20 +28,20 @@ diagram `MotorStateDiagram State` and proves:
    Conversely, on any connected finite reversible state diagram whose closed walks all satisfy
    `forwardProd w = backwardProd w`, there exists a strictly positive detailed-balanced
    distribution `π`.
-3. **Schnakenberg entropy production & no perpetual motor (`entropyProduction_nonneg`,
+3. **Entropy production and edge currents (`entropyProduction_nonneg`,
    `entropyProduction_eq_zero_iff`, `zero_net_flux_of_cycleClosed`):**
-   For any positive steady-state distribution `π`, the Schnakenberg entropy production rate
+   For any strictly positive weights `π`, the entropy production rate
    `σ(π) = (1/2) ∑_{i,j} (π_i k_{ij} - π_j k_{ji}) log ((π_i k_{ij}) / (π_j k_{ji}))`
-   is nonnegative and vanishes if and only if `π` is detailed balanced (`edgeFlux π i j = 0`
-   for every edge). When the diagram is cycle-closed (zero driving force on every cycle), every
-   positive steady state has `σ(π) = 0`, hence **zero net edge flux** and **zero net rotation**
-   (no perpetual motor).
+   is nonnegative and vanishes if and only if `π` has zero current on every edge.
+   If the support graph is connected and the diagram is cycle-closed,
+   every positive steady state has zero entropy production and zero current on every edge.
+   The motor interpretation is zero net rotation.
 4. **Unicyclic `m`-state stator ring (`UnicyclicStator`):**
    Explicit specialisation to an `m`-state stator ring (`m ≥ 3`) with forward rates `k⁺_i > 0`
    and reverse rates `k⁻_i > 0`, computing the exact cycle affinity
-   `A = ∑_i log (k⁺_i / k⁻_i)` and proving that `A = 0` iff every positive steady state has
-   zero net rotational current (and `A > 0` forces strictly positive net rotation in the
-   forward direction).
+   `A = ∑_i log (k⁺_i / k⁻_i)`. Given positive weights `π` carrying the same current `J` on
+   every edge (`HasRingCurrent π J`), `ringCurrent_sign` proves `A = 0 → J = 0`,
+   `A > 0 → J > 0` and `A < 0 → J < 0`.
 -/
 
 namespace Unification.CellBio.Motors.KineticCycle
@@ -345,11 +345,9 @@ theorem entropyProduction_eq_zero_iff (d : MotorStateDiagram State) {π : State 
       · rfl
     rw [hsum, mul_zero]
 
-/-- **No Perpetual Motor Theorem (`PROVED`):**
-if a connected reversible motor state diagram is cycle-closed (zero driving force / zero cycle
-affinity on every closed walk), then **every** positive steady state `π` has zero entropy
-production and **zero net flux on every transition** (`edgeFlux d π i j = 0` for all `i, j`),
-so no sustained net rotation is possible. -/
+/-- On a connected support graph with cycle closure, every positive steady state has
+zero entropy production and zero net current on every transition. In the motor interpretation,
+vanishing currents exclude sustained net rotation. The diagram has no rotation observable. -/
 theorem zero_net_flux_of_cycleClosed (d : MotorStateDiagram State)
     (hconn : d.supportGraph.Connected) (hclosed : d.IsCycleClosed)
     {π : State → ℝ} (hss : d.IsSteadyState π) :
@@ -443,16 +441,14 @@ theorem affinity_eq_log_ratio :
   intro i _
   exact (div_pos (U.hkFwd i) (U.hkRev i)).ne'
 
-/-- Constant steady-state rotational current `J` around a unicyclic stator ring:
-every transition `i → i + 1` carries the same net current `J = π_i k⁺_i - π_{i+1} k⁻_i`. -/
+/-- Positive weights `π` carry the same net current `J = π_i k⁺_i - π_{i+1} k⁻_i` on every
+ring edge `i → i + 1`. The weights need not sum to one. -/
 def HasRingCurrent (π : ZMod m → ℝ) (J : ℝ) : Prop :=
   (∀ i, 0 < π i) ∧ ∀ i, π i * U.kFwd i - π (i + 1) * U.kRev i = J
 
-/-- **Exact sign law for a unicyclic stator motor (`PROVED`):**
-at any positive steady state with constant ring current `J`,
-- `A = 0 → J = 0` (zero driving force yields zero net rotation),
-- `A > 0 → J > 0` (positive driving affinity yields strictly positive forward rotation),
-- `A < 0 → J < 0` (negative affinity drives backward rotation). -/
+/-- Given `HasRingCurrent π J`, the affinity determines the sign of the common current.
+The hypothesis supplies the positive weights and current directly. This result neither
+constructs them nor derives them from `MotorStateDiagram.IsSteadyState`. -/
 theorem ringCurrent_sign {π : ZMod m → ℝ} {J : ℝ} (hJ : U.HasRingCurrent π J) :
     (U.affinity = 0 → J = 0) ∧ (0 < U.affinity → 0 < J) ∧ (U.affinity < 0 → J < 0) := by
   have : NeZero m := ⟨by have := U.hm; omega⟩
@@ -529,7 +525,7 @@ theorem ringCurrent_sign {π : ZMod m → ℝ} {J : ℝ} (hJ : U.HasRingCurrent 
 
 end UnicyclicStator
 
-/-- Non-vacuous 3-state balanced stator witness (`A = 0`, zero net rotation). -/
+/-- Three-state example with forward and reverse rates all equal to `2`. -/
 def balancedThreeStateWitness : UnicyclicStator 3 where
   hm := le_rfl
   kFwd := fun _ => 2
