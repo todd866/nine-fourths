@@ -188,8 +188,10 @@ theorem uniform_shear_limit (hn : 0 < n) (h : State n) {δ : ℝ} (hd : 0 < δ) 
   rw [h0,Real.dist_eq,sub_zero] at hs
   exact (viscous_limit_bound hn hε.1 h ht).trans_lt (lt_of_le_of_lt (le_abs_self _) hs)
 
-/-- In this sector the limiting velocity is an actual unforced
-incompressible shear (0, W(t,x), 0), with constant pressure. -/
+/-- The limiting signal in this sector; it obeys the scalar heat equation (`shear_heat`).
+**READING**: as the second component of `(0, W(t,x), 0)` it is divergence-free with zero advective
+term, hence an unforced incompressible shear at constant pressure. That embedding is not proved
+here. -/
 def heat (n : ℕ) (z : ℂ) (t x : ℝ) :=
   Real.exp (-viscosity n*t) * signal z x
 
