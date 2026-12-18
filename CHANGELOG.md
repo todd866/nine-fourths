@@ -4,7 +4,14 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
-- R1 web copy: entangled-memory result merged (this change)
+- R1 web copy: record-cut result merged, RecordGeometry row (this change)
+- R1 PDF: unification appendix in outline (about one page); the web copy keeps the full step-by-step log ([#356](https://github.com/todd866/nine-fourths/pull/356))
+- `RegistrationHeat.RecordGeometry`: the cut of the three-dimensional record has n^(3/2) cells; crossings equal registrars held, not gained; `CrossingsAreRegistrars` named, equivalent to `CellsAreRegistrars`; σ = 1/a² ([#353](https://github.com/todd866/nine-fourths/pull/353))
+- `docs/ONTOLOGY.md`: premise 17 (no central clock, so no separate parts); R1 web copy: the central chain stated in the main text, appendix D steps split into sub-items ([#355](https://github.com/todd866/nine-fourths/pull/355))
+- R1 web copy: frame from the metric merged (step 11); cut of the three-dimensional record (step 12, in review) ([#354](https://github.com/todd866/nine-fourths/pull/354))
+- `docs/ONTOLOGY.md`: light and matter premises 14 to 16, stated by the author on 18 Dec 2026 ([#352](https://github.com/todd866/nine-fourths/pull/352))
+- `Geometry.FrameGramSchmidt`, `StaticRicci`, `RegistrationHeat.WitnessSplit`: a frame field constructed from the metric for a stated class; a static metric outside e^{2φ}η with every capstone hypothesis proved ([#351](https://github.com/todd866/nine-fourths/pull/351))
+- R1 web copy: entangled-memory result merged ([#350](https://github.com/todd866/nine-fourths/pull/350))
 - `RegistrationHeat.EntangledMemory`: the quantum heat law for any joint start of system and memory; the conditional form needs a mutual-information term (Bell-pair counterexample) ([#348](https://github.com/todd866/nine-fourths/pull/348))
 - R1 web copy: entangled memory (step 5, in review); light rays for every conformally flat metric (step 11) ([#349](https://github.com/todd866/nine-fourths/pull/349))
 - `Geometry.FrameRegion`, `JetCongruence`, `ConformallyFlat`, `RegistrationHeat.WitnessFrame`: exact equilibrium light rays and Clausius iff Einstein for every metric e^{2φ}η; first-order form for every metric with a frame field ([#347](https://github.com/todd866/nine-fourths/pull/347))

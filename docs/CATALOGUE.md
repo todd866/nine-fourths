@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,469 files**, **41,370 theorems and lemmas**, **858,468 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,473 files**, **41,490 theorems and lemmas**, **860,316 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,229 files, 36,850 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,233 files, 36,970 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,229 files, 36,850 theorems/lemmas, 755,819 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,233 files, 36,970 theorems/lemmas, 757,663 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -339,9 +339,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Geometry/ConformalFRW.lean`](../lean/mathlib/Unification/Geometry/ConformalFRW.lean) (55 theorems) — A curved metric whose Ricci tensor is computed: `g = e^{2x⁰} η` on ℝᵈ — The metric `g_{ab}(x) = e^{2x⁰} η_{ab}`, `η = diag(−1, 1, …, 1)`, as a `Geometry.Metric d` on all of `ℝᵈ`, with inverse `e^{−2x⁰} η`.
 - [`Geometry/ConformallyFlat.lean`](../lean/mathlib/Unification/Geometry/ConformallyFlat.lean) (40 theorems) — Every conformally flat metric: exact equilibrium null congruences through every point — `Geometry/ConformalCongruence.lean` constructs the equilibrium null congruences of `e^{2x⁰} η`.
 - [`Geometry/FieldRegion.lean`](../lean/mathlib/Unification/Geometry/FieldRegion.lean) (11 theorems) — Jacobson's field-level step on a space of admissible fields — `Jacobson.SpacetimeDiffGeom` takes `div` and `extDeriv` as linear maps on *all* functions `M → Matrix` and `M → ℝ`, and asks `connected_const` for...
+- [`Geometry/FrameGramSchmidt.lean`](../lean/mathlib/Unification/Geometry/FrameGramSchmidt.lean) (36 theorems) — An orthonormal frame field from the metric: smooth Gram–Schmidt — `Geometry/FrameRegion.lean` takes an orthonormal frame field `E` (`Eᵀ g E = η` on all of `ℝᵈ`) as data.
 - [`Geometry/FrameRegion.lean`](../lean/mathlib/Unification/Geometry/FrameRegion.lean) (36 theorems) — A region of admissible fields from any metric with an orthonormal frame field — `Geometry/ConformalFRW.lean` builds a `FieldDiffGeom` for the one metric `e^{2x⁰} η`.
 - [`Geometry/JetCongruence.lean`](../lean/mathlib/Unification/Geometry/JetCongruence.lean) (28 theorems) — Focusing for every metric: congruences that are null and geodesic to first order — `Geometry.raychaudhuri_focusing_chart` takes a `ChartEquilibrium`: a congruence that is exactly null and affinely geodesic on...
 - [`Geometry/SmoothRegion.lean`](../lean/mathlib/Unification/Geometry/SmoothRegion.lean) (15 theorems) — A continuum region: smooth fields on an open connected set, with Fréchet derivatives — The instance of `FieldDiffGeom` on an open, preconnected set `U ⊆ ℝᵈ`, in the frame's own coordinates...
+- [`Geometry/StaticRicci.lean`](../lean/mathlib/Unification/Geometry/StaticRicci.lean) (21 theorems) — The Ricci tensor of an `x⁰`-independent diagonal metric, and strict null convergence for one that is not `e^{2φ} η` — For every smooth `U` on `ℝ^{n+1}`, `staticOf U` is the metric...
 - [`Geometry.lean`](../lean/mathlib/Unification/Geometry.lean) (77 theorems) — Curvature and local horizon focusing in coordinates — A Lean formalization of the logical structure of Jacobson's 1995 argument.
 - [`GibbsClausius.lean`](../lean/mathlib/Unification/GibbsClausius.lean) (8 theorems) — Clausius for finite Gibbs states — For one fixed energy the entropy produced by relaxing an arbitrary state `p` to the Gibbs state, with heat equal to the drop in mean energy, is Boltzmann's constant times the...
 - [`GlobalMarkov/OpNorm.lean`](../lean/mathlib/Unification/GlobalMarkov/OpNorm.lean) (25 theorems) — Operator and Hilbert–Schmidt norms on the tripartite system — The operator norm is Mathlib's `ℓ²` operator norm on matrices (`Matrix.Norms.L2Operator`).
@@ -1103,6 +1105,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/QuantumCut.lean`](../lean/mathlib/Unification/RegistrationHeat/QuantumCut.lean) (6 theorems) — The quantum corollary with correlated labels, and with a finite cut as the record — This module uses the standard finite-dimensional formalism (density matrices, von Neumann entropy, `MeasurementAsErasure`)...
 - [`RegistrationHeat/QuantumStretch.lean`](../lean/mathlib/Unification/RegistrationHeat/QuantumStretch.lean) (68 theorems) — The quantum heat law over a stretch, for a correlated prior, and on the horizon — `QuantumClausius.lean` proved `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` for a record fed by a quantum history's own collapses...
 - [`RegistrationHeat/RankRecord.lean`](../lean/mathlib/Unification/RegistrationHeat/RankRecord.lean) (11 theorems) — The record of a rank-optimal whole — `WholeRecord.lean` takes `WholeRecord D` (each history in exactly one term of the whole, every term registering some history) as a named hypothesis and proves the record...
+- [`RegistrationHeat/RecordGeometry.lean`](../lean/mathlib/Unification/RegistrationHeat/RecordGeometry.lean) (57 theorems) — The record's cut: what a cross-section of the derived-dimension record holds, and what crosses it — `CancellationMeet` derives the record's dimension: a record that cannot cancel does `n^m` registrations...
 - [`RegistrationHeat/RelEntConvex.lean`](../lean/mathlib/Unification/RegistrationHeat/RelEntConvex.lean) (44 theorems) — Joint convexity of quantum relative entropy, and the entropy a pinching produces — Finite dimensions, density matrices on `ℂ^ι`, `D(ρ ‖ σ) = Re tr(ρ (log ρ − log σ))` (`quantumRelEnt`).
 - [`RegistrationHeat/Saturation.lean`](../lean/mathlib/Unification/RegistrationHeat/Saturation.lean) (40 theorems) — The horizon as a record: the balance is saturation minus merging — The horizon balance of `RegistrationHeat/Balance.lean`...
 - [`RegistrationHeat/Weighted.lean`](../lean/mathlib/Unification/RegistrationHeat/Weighted.lean) (38 theorems) — A real-weighted matter count — `LostRegistrars` (`RegistrationHeat/Pencil.lean`) counts the registrations lost across a null pencil as a sum over a finite set of emitters: the number of emitters is a natural...
@@ -1114,6 +1117,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/WitnessExtended.lean`](../lean/mathlib/Unification/RegistrationHeat/WitnessExtended.lean) (49 theorems) — A witness on an extended region with non-constant fields — `capstone_inhabited` and `capstone_inhabited_covariant` use a one-point region, where `SpacetimeHorizonField`'s `div` and `extDeriv` are the zero maps...
 - [`RegistrationHeat/WitnessFrame.lean`](../lean/mathlib/Unification/RegistrationHeat/WitnessFrame.lean) (9 theorems) — The registration capstones over any metric with a frame field, with `δA` from its light rays — `WitnessCongruence` states the capstones for the one metric `e^{2x⁰} η`.
 - [`RegistrationHeat/WitnessMetric.lean`](../lean/mathlib/Unification/RegistrationHeat/WitnessMetric.lean) (6 theorems) — A witness whose curvature is the Ricci tensor of a metric — `capstone_inhabited_extended` and `capstone_inhabited_continuum` take `R` to be the trace-reversed `T`.
+- [`RegistrationHeat/WitnessSplit.lean`](../lean/mathlib/Unification/RegistrationHeat/WitnessSplit.lean) (6 theorems) — The registration capstones for every metric in `TimeSplit`, with no frame supplied — `WitnessFrame.capstone_frame` takes an orthonormal frame field as data.
 - [`RegistrationHeat.lean`](../lean/mathlib/Unification/RegistrationHeat.lean) (5 theorems) — One heat law for a quantum collapse and for a horizon — `RegistrationCore.RegistrationHeat` (in `RegistrationHeat/Law.lean`) is a count of registrations in bits, a temperature, and a heat ledger obeying...
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
 - [`RegistrationSpine/PrimeTime.lean`](../lean/mathlib/Unification/RegistrationSpine/PrimeTime.lean) (25 theorems) — Inverse concentration, prime returns and the order of time — Variance is squared norm in a real space of centred signals.
@@ -1345,7 +1349,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,427 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,431 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
