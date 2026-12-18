@@ -1845,7 +1845,7 @@ The length to be supplied is the cell side `a`, equivalently the duration of one
 ### NOT SHOWN (D¹⁵)
 
 * `CellsAreRegistrars` from the lattice record. It is not a theorem of it, and (c) gives the exact obstruction: flux through a cut against growth of the cut.
-* A model in which the cross-section's area grows by the registrations that cross it. That is the content of the balance, and with the saturated flux it is doubling.
+* ~~A model in which the cross-section's area grows by the registrations that cross it.~~ D¹⁶: the growing record's cut gains one cell per absorbed registration (`gain_eq`). That its count is the cross-section's `σ δA` is the named `AreaIsCount`, equal in strength to the balance (`cells_iff_area_is_count`).
 * That the pencil's interval is one step or one crossing time. Which one decides between `D = 3` and `D = 2` under the linear-size reading.
 * A selection of `D = 3` from the horizon side. The record side gives it (`coincidence_iff_dim`).
 * The cell side `a`, equivalently the step's duration, and so `σ`.
@@ -1860,11 +1860,124 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **The doubling theorem is arithmetic** (referee). Correct. It is the per-step identity read as a gain. *My view:* it shows exactly what would be needed for the flux identity to become `CellsAreRegistrars`. The cut would have to gain as many registrars as it has cells at every step. No nonempty cut of bounded size does that (`bounded_doubling_zero`); a cut that does grows as `2^s`.
 4. **`CrossingsAreRegistrars` is `CellsAreRegistrars` renamed** (referee). Correct, and proved (`crossings_iff_cells`). It is stated so that the identification the lattice would need is one named hypothesis, and so that its strength can be compared.
 
+## D¹⁶. A record that grows by what it absorbs, and the geometry its counts define
+
+Lean: `RegistrationHeat/GrowingRecord.lean`.
+
+D¹⁵ left one statement assumed for Einstein's equation, `CellsAreRegistrars` (≡ `CrossingsAreRegistrars` ≡ the balance, given the heat law), and found that a lattice record of fixed size does not give it: a fixed cut gains nothing (`fixed_misses_sweep`). Its NOT SHOWN asked for a model in which a cut grows by the registrations that cross it. Here the record grows. A registration that arrives and is absorbed (premises 15 and 16: absorbed amplitude becomes tied up in the record) writes one new cell next to where it was absorbed. An arrival that is not absorbed (light, premise 15: not measured) writes nothing. Distances, cut sizes and clock periods are defined by counting alone: the distance between two cells is the least number of steps of a signal that moves at most one cell per step, the size of a cut is its number of cells, and a clock's period is the number of steps of a signal sent to the next cell and back. A step is one cell passed. It is the signal's own count, not a background time.
+
+**Verdict.** The horizon statement is **not derived**. The growth rule makes "the cut gains exactly the registrations absorbed on it" a theorem, and with the heat law it gives a discrete focusing law: the count gain on every null pencil is within one cell of `(2π c/ħ ln 2) k·T k`. What it does not give is that this count is the area the horizon theorems use. That identification is a NAMED HYPOTHESIS, `AreaIsCount`. Given the heat law, it is equivalent to the balance and to `CellsAreRegistrars C L.arrivals` (`area_is_count_iff_balance`, `cells_iff_area_is_count`). The growth rule alone is strictly weaker than the balance (`growth_rule_not_balance`, a machine-checked counterexample). So the assumed statement has moved. Before, it read "the cross-section gains one registrar per filled cell". Now it reads "the horizon's area is the count of the growing record's cells". The content is the same.
+
+### (a) The chain: a `1 + 1` record
+
+`pos g j = j + Σ_{i<j} g i` is where old cell `j` sits once `g i` new cells have been inserted after each old cell `i`. The grown chain is a chain. `UnitSpeed p` says a signal moves at most one cell per step, and `Reach x y n` says some unit-speed signal goes from `x` to `y` in exactly `n` steps.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `pos_sub`, `card_newCells` | Between old cells `a ≤ b` lie `b − a` old links and exactly `Σ_{a≤i<b} g i` inserted cells. | THEOREM |
+| `steps_isLeast` | The least number of steps from cell `x` to cell `y` is `\|y − x\|` (graph distance on the chain). | THEOREM |
+| `chain_steps` | In the grown chain, between old cells `a ≤ b` the least number of steps is `(b − a) + Σ_{a≤i<b} g i`. | THEOREM |
+| `delay_eq_inserted` | The delay against the chain with nothing inserted is exactly the number of cells inserted on the path. COMPARISON: Shapiro delay. | THEOREM |
+| `growth`, `growth_insert_unabsorbed`, `growth_insert_absorbed`, `sum_growth` | The rule as a definition: the cells inserted after old cell `j` are the registrations absorbed there, one each. An unabsorbed registration changes nothing. An absorbed one adds one cell at its link and none elsewhere. Inserted cells over links `< n` = registrations absorbed there. | Definition, THEOREM |
+| `clock_period`, `clock_slower_iff`, `clock_ticks_le` | A clock that sends a signal to the next old cell and back has period `2(1 + g j)` steps of the signal, least in both directions. It is slower exactly where more was absorbed. In the same number of signal steps no clock completes more round trips than one where nothing was absorbed. COMPARISON: gravitational time dilation. | THEOREM |
+| `chain_cut_card` | Every cut of a chain is one cell. In `1 + 1` absorption lengthens paths and never changes a cut. | THEOREM |
+
+Premise 1 ("clock rates depend on mass and energy") is a theorem of this model, with "mass and energy" read as the count of absorbed registrations at the clock's place. The clock rate is compared in the steps of a signal, the only count in the model; no clock is shared by the places. The `1 + 1` chain has no cut to grow, which matches the `d ≥ 3` that Jacobson's step needs.
+
+### (b) Slabs
+
+A slab of dimension `D = e + 1`: sites `ℤ × (Fin e → Fin T)` as in `RecordGeometry`, unit speed along the axis, transverse moves unrestricted. Growth uniform across the slab inserts whole layers normal to the axis, `g j` layers after old axis position `j`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `card_layerCells` | Between old positions `a ≤ b` the slab has `(Σ g) · T^e` inserted cells, one per absorbed registration. | THEOREM |
+| `slab_steps` | At every transverse position the least number of steps from old position `a` to `b` is `(b − a) + Σ g`. | THEOREM |
+| `slab_reached_iff`, `slab_reached_card` | The bundle of axis paths reaches the far cut by step `s` at every transverse position exactly when `s ≥ (b − a) + Σ g`. The far-cut cells reached are `T^e` or `0`: uniform growth delays and never focuses. | THEOREM |
+| `normal_cut_card` | A cut normal to the growth direction holds `T^e` cells whatever was absorbed. | THEOREM |
+| `parallel_cut_gain` | A cut containing the growth direction (transverse coordinate fixed) gains `(Σ g) · T^{e−1}` cells: exactly the inserted cells lying on it. | THEOREM |
+
+The dichotomy is exact. A cell inserted next to its absorbing cell lies either in a given cut or across it. Across it, it lengthens the paths that cross the cut and leaves the cut as it was. That is the mismatch "growth changes volume and not the cut" (`normal_cut_card` against `card_layerCells`). In the cut, it adds to the cut and delays nothing that crosses it. For layer growth, which of the two happens depends on the cut's direction (0 cells for the normal cut, `Σ g · T^{e−1}` for each parallel cut). That is lattice anisotropy.
+
+**Growth that varies across the slab** (a bundle of fibres, one per transverse cell `z`, fibre `z` grown by `gY z` absorbed registrations; `fibre_steps` gives each fibre's crossing time `L + gY z` from §(a)).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `fibre_reached_card` | After `L + m` steps the bundle has reached exactly the far-cut cells whose fibre absorbed at most `m`. | THEOREM |
+| `shortfall_eq` | It falls short of the whole cut by the fibres that absorbed more than `m`. | THEOREM |
+| `sum_shortfall`, `sum_shortfall_total` | Summed over the steps `L, …, L + M − 1`, the shortfall is `Σ_z min(gY z, M)`; once `M` exceeds every fibre's count, it is exactly the number of registrations absorbed. | THEOREM |
+| `shortfall_le_absorbed` | At the flat crossing time the shortfall is the number of fibres that absorbed anything. That is at most the number absorbed, with equality exactly when no fibre absorbed more than one. | THEOREM |
+| `routeCost`, `straight_least_iff` | Crossing from transverse cell `y` via fibre `z` costs `dY y z + L + gY z + dY z y'`. The straight fibre is a least route from `y` back to `y` exactly when no fibre is shorter by more than its detour. | Definition, THEOREM |
+| `deflected` | If fibre `y` absorbed more than fibre `z` plus the detour there and back, the straight crossing is not a shortest one. COMPARISON: Fermat's principle in a gravitational lens. | THEOREM |
+
+The exact discrete statement about a bundle of parallel shortest paths is this. The far-cut cells it has reached after `L + m` steps are the fibres that absorbed at most `m` (`fibre_reached_card`). The shortfall summed over steps is the absorbed count (`sum_shortfall_total`). At one step it counts fibres, not registrations (`shortfall_le_absorbed`). That is a delay profile, a lens, and not a change in the bundle's cross-section: in this model parallel paths stay on their fibres and never converge. Convergence of a bundle (focusing of its cross-section) in a lattice with inserted cells is NOT SHOWN.
+
+### (c) The statement on the horizon
+
+`GrowingCut L`: on each pencil, the cut's cells at the start and the registrations absorbed (at most the arrivals). The growth rule: `stop = start + absorbed`. `gain_eq`: the cut gains exactly what it absorbs.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `GrowingCut`, `stop`, `gain_eq`, `gain_add_unabsorbed` | The rule; gain = absorbed exactly; gain + unabsorbed = arrivals. | Definition, THEOREM |
+| `BoundedUnabsorbed` | Along every null ray the unabsorbed arrivals are bounded. A reading of premise 15 ("it tends to be absorbed by matter"). | NAMED HYPOTHESIS |
+| `AllAbsorbed.bounded`, `ofArrivals` | The record that absorbs every arrival satisfies it. | THEOREM, construction |
+| `bits_eq_countForm` | With reversible emitters and the flux identification, the bits lost across a null pencil are `(2π c/ħ ln 2) k·T k`. | THEOREM |
+| `count_focusing` | **The discrete focusing law.** With every arrival absorbed, the count gain is within one cell of `(2π c/ħ ln 2) k·T k` on every null generator. COMPARISON: Raychaudhuri `δA = c k·R k` with `R(k, k) = (2π/ħσ ln 2) T(k, k)` at `σ = 1`. | THEOREM |
+| `count_form_near`, `count_form_unique` | With boundedly many unabsorbed arrivals, the count is within a bounded distance of that form along every null ray, and it is the only function quadratic along null rays that is. The count fixes its quadratic form on the null cone. | THEOREM |
+| `exact_count_vanish`, `count_lattice_vanish` | A `CrossSection` that gains exactly the count, for instance the unit lattice whose sites are the record's cells, forces `δA = 0` and no absorption on the cone. | THEOREM (obstruction) |
+| `unit_lattice_sigma` | The unit lattice has `σ = 1`: one registrar per cell, per unit of count-area. This is D¹⁵'s `σ = 1/a²` at `a = 1`. | THEOREM |
+| `AreaIsCount G C` | The cross-section's `σ δA` and the count gain differ by a bounded number along every null ray. | NAMED HYPOTHESIS |
+| `area_is_count_of_cells` | `CellsAreRegistrars C absorbed` gives `AreaIsCount`. | THEOREM |
+| `area_is_count_iff_balance`, `cells_iff_area_is_count` | With the heat law and `BoundedUnabsorbed`: `AreaIsCount` ⇔ the balance ⇔ `CellsAreRegistrars C L.arrivals`. | THEOREM |
+| `area_is_count_iff_pointwise` | For `d ≥ 3`, the same ⇔ `(2π/ħσ ln 2) T = R + f η` for some `f`. | THEOREM |
+| `growth_rule_not_balance` | For every `d ≥ 3`: reversible emitters with positive bits on every null generator, a cross-section, and a growing record that absorbs every arrival, with the balance failing and `AreaIsCount` failing. | THEOREM (counterexample) |
+| `growth_heat_zero_iff` | Writing `J` absorbed fair ticks into `N` new cells exports no heat exactly when `J ≤ N`. | THEOREM |
+| `einstein_of_growing_record` | `d ≥ 3`, `SpacetimeHorizonField`, reversible `LostRegistrars`, a `CrossSection` at one `σ`, a growing record with `BoundedUnabsorbed` and `AreaIsCount` at every point: Einstein's equation with coupling `2π/(ħσ ln 2)`. The proof goes through `einstein_of_arrival_cells`. | THEOREM |
+| `einstein_iff_area_is_count` | Same without `AreaIsCount`: Einstein's equation at `σ` ⇔ `AreaIsCount` at every point. | THEOREM |
+| `growing_inhabited` | The one-point witness of D⁗ with the record that absorbs every arrival satisfies every hypothesis, with positive bits. | THEOREM |
+
+**The exact mismatch.** The record's count is a whole number on every pencil. The theorems' area change is `δA = c k·R k`, a real quadratic form. An exact whole count cannot be such a form on the cone unless it is zero (`exact_count_vanish`). The nearest true statement has two parts. `count_focusing` puts the count within one cell of a quadratic form, `(2π c/ħ ln 2) T(k, k)`, from the heat law alone. `count_form_unique` makes that form unique. Whether the geometry's `σ δA` *is* that form is not decided by the record: it is `AreaIsCount`, which is the balance.
+
+**Does premise 13 select one cell per absorbed registration?** Half of it. Fewer new cells than absorbed registrations merge labels and export heat (`growth_heat_zero_iff`, from `tick_heat`). Least forced heat (form H, D⁹) excludes that. More new cells than absorbed registrations, blank spare cells, cost nothing (`tick_mergeFree`), so form H does not exclude them. This is D⁹'s `ℓ ∈ (0, 1]` again (`slackRecord_facts`). So "at least one new cell per absorbed registration" is selected by least forced heat. "No new cell without an absorbed registration" is the model's rule, a NAMED choice. With spare cells counted as area, the balance holds exactly when they are bounded along every ray (`balance_iff_spare_bounded`, D¹²). The first-blank rule of D¹¹ and D¹² (`arrival_count_zero`) is this rule for a record with no fixed capacity: there is always a blank cell, so nothing is ever dropped.
+
+### (d) What was assumed, what replaces it, and in which strength
+
+| | Statement | Content |
+| --- | --- | --- |
+| Before (D¹², D¹⁵) | `CellsAreRegistrars C L.arrivals`: the cross-section's `σ δA` is within one of the arrivals on every null pencil. | Equivalent to the balance, given the heat law (`cells_iff_balance`). |
+| Growth rule alone | `GrowingCut`: the record's cut gains one cell per absorbed registration, none otherwise. | Strictly weaker than the balance: it holds where the balance fails (`growth_rule_not_balance`). It says nothing about `δA`. |
+| Growth rule + heat law + absorption | The count gain is within one cell of `(2π c/ħ ln 2) T(k, k)` (`count_focusing`). | A theorem about the record only. |
+| Growth rule + `BoundedUnabsorbed` + `AreaIsCount` | The geometry's `σ δA` is the record's count, to within a bounded number per ray. | Equivalent to `CellsAreRegistrars C L.arrivals` and to the balance, given the heat law (`cells_iff_area_is_count`). Neither weaker nor stronger. |
+
+The circularity is not gone. The rule turns the count side into a theorem. What remains is the identification of the metric's area change with the count. It is one named hypothesis of the same strength as before, now stated as `AreaIsCount`. The inputs of `einstein_of_growing_record`: `d ≥ 3`; `SpacetimeHorizonField` (NAMED, inhabited D⁶, D⁸, D¹⁰, D¹³, D¹⁴); `LostRegistrars.flux_is_lost_heat` with reversible emitters at `T_U`, `k_B = 1` (NAMED); `CrossSection.density` and `area_change` with one `σ` (NAMED; `σ = 1` per cell for the unit lattice, `unit_lattice_sigma`, but the cross-section of the theorem is not that lattice, `count_lattice_vanish`); `BoundedUnabsorbed` (NAMED, a reading of premise 15); `AreaIsCount` (NAMED); the growth rule (the model's rule); the arrivals as whole ticks in the order of the label (D¹¹'s named choice). No continuum limit is taken: every count is a whole number and every theorem is exact.
+
+### Named hypotheses (D¹⁶)
+
+`AreaIsCount` (equal in strength to `CellsAreRegistrars C L.arrivals` given the heat law and `BoundedUnabsorbed`) and `BoundedUnabsorbed`. The growth rule ("one new cell per absorbed registration, none otherwise") is the model's rule, not a structure. Its lower half is selected by least forced heat; its upper half (no spare cells) is a named choice.
+
+### NOT SHOWN (D¹⁶)
+
+* `AreaIsCount` from the record. The record fixes the count and its quadratic form on the null cone. It does not fix that the geometry's `σ δA` is that form.
+* A geometry built from the counts in which the area change is the Ricci form of a metric with the contracted Bianchi identity. Here the count fixes `R(k, k)` on the null cone only, that is `R` up to `f η` (`area_is_count_iff_pointwise`). The trace part `f` is not seen by the count.
+* Focusing of a bundle's cross-section (convergence of parallel shortest paths) in a lattice with inserted cells. Uniform layer growth does not focus (`slab_reached_iff`). Fibres give a delay profile and deflection (`fibre_reached_card`, `deflected`), not convergence.
+* A metric from the delays (`delay_eq_inserted`, `clock_period`) and a comparison of its light-ray `δA` (D¹⁰, D¹³) with the count gain.
+* The direction dependence of the count gain in a lattice beyond the axes (cuts normal to non-axis directions are staircases).
+* `σ` in physical units, as in D¹⁵: the cell side must be supplied.
+
+### Referee objections (D¹⁶)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **"One cell per absorbed registration is the balance in other words"** (referee). Not as proved. The rule alone holds where the balance fails (`growth_rule_not_balance`): it is a statement about the record, and the balance is a statement relating the record to `δA`. The rule together with `AreaIsCount` is the balance (`cells_iff_area_is_count`), so the content sits in `AreaIsCount`, not in the rule. *My view:* the objection is right about the combination and wrong about the rule. The derivation now fails at exactly one identification, "the horizon's area is the record's count", which reads as premise 3 (spacetime is downstream of the record) applied to areas. Whether the author holds that as a premise is the author's decision; it is not proved here.
+2. **The growth rule is put in by hand** (referee). Half of it is selected by least forced heat (`growth_heat_zero_iff`); the other half, no spare cells, is named.
+3. **The fibre model forbids transverse moves inside the slab** (referee). Correct, it is the model's choice. With transverse moves at the two cuts, shortest routes go round fibres that absorbed much (`deflected`). Transverse moves inside the slab are not modelled.
+4. **The step is a global clock** (referee). *My view:* it is the count of cells a signal passes, one signal at a time. The clock comparisons are between round trips of signals, and no count is shared by the places.
+5. **`AreaIsCount` with a bounded error is weaker than `CellsAreRegistrars` with error one** (referee). It looks weaker. Given the heat law the two are equivalent, because a quadratic function bounded along a ray is zero (`quadratic_bounded_vanish`).
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars`, `crossings_iff_cells`), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1914,3 +2027,4 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D¹⁰: `EquilibriumCongruences` for an arbitrary metric. Done in D¹³ for every metric `e^{2φ} η` (smooth `φ` on `ℝᵈ`), and to first order for every metric. Still open: exact congruences for metrics with nonzero Weyl tensor (the eikonal equation near a point), an orthonormal frame field for a metric outside `TimeSplit` (constructed for every metric in it in D¹⁴), and the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
 * D¹⁵: a model in which a horizon cross-section's area grows by the registrations that cross it (the lattice record gives a flux through a fixed cut, not a gain; `gain_eq_cells_iff_doubling`); whether a pencil's interval is one step or one crossing time of the record; a lattice `CrossSection` with area `a^{D−1}` per site for record dimension `D ≠ 3`.
+* D¹⁶: `AreaIsCount` (the horizon's area is the growing record's count) from the record; a metric from the record's delays and the comparison of its light-ray `δA` with the count gain; focusing of a bundle's cross-section in a lattice with inserted cells.
