@@ -1,10 +1,11 @@
 import Unification.Geometry.FrameGramSchmidt
 
 /-!
-# The Ricci tensor of a static metric, and strict null convergence for one that is not `e^{2φ} η`
+# The Ricci tensor of an `x⁰`-independent diagonal metric, and strict null convergence for one that is not `e^{2φ} η`
 
-For smooth `U` on `ℝ^{n+1}` with `∂₀U = 0`, `staticOf U` is the metric
+For every smooth `U` on `ℝ^{n+1}`, `staticOf U` is the metric
 `g = −e^{2U} (dx⁰)² + ∑_{i ≥ 1} (dx^i)²` (`FrameGramSchmidt.diagMetric` with `f = (U, 0, …, 0)`).
+The formulas below assume `∂₀U = 0` (the components do not depend on the label `x⁰`).
 
 **THEOREMS** (all computed from `Geometry.gamma` and `Geometry.ricci`, nothing supplied).
 * `ev_gamma`, `gamma_eq`: `Γ^a_{bc} = δ_{a0} δ_{b0} ∂_c U + δ_{a0} δ_{c0} ∂_b U + δ_{b0} δ_{c0} e^{2U} ∂_a U`.
@@ -16,7 +17,7 @@ For smooth `U` on `ℝ^{n+1}` with `∂₀U = 0`, `staticOf U` is the metric
   `−(v_s·x)²` term);
   `static_null_pos`: for `n ≥ 2`, `Ric(v, v) > 0` for every nonzero null `v` at every point.
 
-So `−e^{|x|²} (dx⁰)² + |dx|²` is a metric in `TimeSplit`, not of the form `e^{2φ} η` in the chart
+So for `n ≥ 2` (`d ≥ 3`), `−e^{|x|²} (dx⁰)² + |dx|²` is a metric in `TimeSplit`, not of the form `e^{2φ} η` in the chart
 (`FrameGramSchmidt.static_not_conformal`), with strict null convergence.
 -/
 
@@ -200,7 +201,7 @@ theorem static_form (x v : Vec (n + 1)) :
 
 /-- **THEOREM** (strict null convergence of the static metric, with a bound). For
 `g = −e^{|x|²} (dx⁰)² + |dx|²` on `ℝ^{n+1}`, every `g`-null `v` has
-`Ric(v, v) ≥ (n − 1) ∑_k (v^k)²`; for `n ≥ 2` and `v ≠ 0` it is `> 0`. -/
+`Ric(v, v) ≥ (n − 1) ∑_k (v^k)²` (strictness for `n ≥ 2` is `static_null_pos`). -/
 theorem static_ricci_null (x v : Vec (n + 1))
     (hn : metricForm (staticOf (halfRadiusSq (n := n))) x v v = 0) :
     ((n : ℝ) - 1) * ∑ k : Fin n, v k.succ * v k.succ ≤

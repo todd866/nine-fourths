@@ -5,13 +5,15 @@ import Unification.Geometry.ConformallyFlat
 # An orthonormal frame field from the metric: smooth Gram–Schmidt
 
 `Geometry/FrameRegion.lean` takes an orthonormal frame field `E` (`Eᵀ g E = η` on all of `ℝᵈ`) as
-data. Here it is built from the metric's components, for every metric in an open class stated as
-inequalities on the components, by Gram–Schmidt on the coordinate basis `∂₀, ∂₁, …` in that order.
+data. Here its existence is proved from the metric's components, for every metric in a class stated
+as pointwise inequalities on the components, by Gram–Schmidt on the coordinate basis `∂₀, ∂₁, …` in
+that order; `frameField` is a frame field chosen from that existence statement.
 
-**The class** (`TimeSplit`, on `ℝ^{n+1}`): at every point `g₀₀ < 0`, and the Schur complement
+**The class** (`TimeSplit`, on `ℝ^{n+1}`; `x⁰` is a coordinate label): at every point `g₀₀ < 0`
+(`∂₀` is `g`-timelike), and the Schur complement
 `S_{kl} = g_{kl} − g_{k0} g_{0l} / g₀₀` (`k, l ≥ 1`) is positive definite:
-`∑_{k,l} v_k S_{kl} v_l > 0` for every nonzero `v ∈ ℝⁿ`. It contains every metric with `g₀₀ < 0`
-and positive definite spatial block `g_{kl}` (`TimeSplit.of_spatial`, since `S = g_{kl} + b bᵀ/|g₀₀|`
+`∑_{k,l} v_k S_{kl} v_l > 0` for every nonzero `v` on the directions `∂₁, …, ∂ₙ`. It contains every metric with `g₀₀ < 0`
+and positive definite block `g_{kl}`, `k, l ≥ 1` (`TimeSplit.of_spatial`, since `S = g_{kl} + b bᵀ/|g₀₀|`
 there), and every diagonal metric `diag(−e^{2f₀}, e^{2f₁}, …)` (`diag_timeSplit`).
 
 **The construction.** One step (`stepMat`): the first column is `e₀/√|h₀₀|`; column `j + 1` is the
@@ -28,9 +30,10 @@ family (`cholesky`); one Lorentzian step on top gives `Lᵀ g L = η` (`lorentz`
   smooth `L` with `Lᵀ h L = 1`.
 * `lorentz`: every smooth symmetric family with `h₀₀ < 0` and positive definite Schur complement
   has a smooth `L` with `Lᵀ h L = η`.
-* `frameField`: a `FrameRegion.FrameField` for every metric in `TimeSplit` (a construction; no
-  hypothesis beyond the class).
-* `coord_clausius_iff_einstein`: for any metric with a frame field and any smooth symmetric
+* `frameField`: a `FrameRegion.FrameField` for every metric in `TimeSplit`, chosen from the existence
+  proved by Gram–Schmidt (`lorentz`); no hypothesis beyond the class. The Lean statement does not
+  record that the chosen frame is the Gram–Schmidt one.
+* `coord_clausius_iff_einstein`: for any metric on `ℝᵈ`, `d ≥ 3`, with a frame field and any smooth symmetric
   coordinate tensor `T` with `∇^a T_{ab} = 0`, Clausius with `δA` along the first-order equilibrium
   congruences `jetCongruence` of every nonzero `g`-null vector at every point ⇔
   `Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`. Every object in the statement is a coordinate
@@ -40,7 +43,7 @@ family (`cholesky`); one Lorentzian step on top gives `Lᵀ g L = η` (`lorentz`
   equal exponents they are `e^{2φ} η`; with `f₀ ≠ f_i` at one point they are not of the form
   `e^{2φ} η` in the chart; all are in `TimeSplit`.
 * `staticMetric`, `static_timeSplit`, `static_not_conformal`: `g = −e^{|x|²} (dx⁰)² + ∑ (dx^i)²`
-  (`|x|²` the spatial coordinate radius squared) is in `TimeSplit` and, for `n ≥ 1`, not of the form
+  (`|x|²` the coordinate radius squared on `x¹, …, xⁿ`; the components do not depend on `x⁰`) is in `TimeSplit` and, for `n ≥ 1`, not of the form
   `e^{2φ} η` in the chart.
 
 **NOT SHOWN.** A frame field for a metric outside `TimeSplit` (for example a Lorentzian metric
@@ -254,7 +257,8 @@ theorem cholesky : ∀ (n : ℕ) (h : X → Matrix (Fin n) (Fin n) ℝ), SmoothE
 
 /-- **THEOREM** (smooth Lorentzian Gram–Schmidt). A smooth family of symmetric matrices with
 `h₀₀ < 0` and positive definite Schur complement `S = H − b bᵀ/h₀₀` has a smooth family `L` with
-`Lᵀ h L = η = diag(−1, 1, …, 1)`. Column `0` is `e₀/√(−h₀₀)`. -/
+`Lᵀ h L = η = diag(−1, 1, …, 1)`. (The proof builds it by Gram–Schmidt with first column
+`e₀/√(−h₀₀)`; the statement records only existence.) -/
 theorem lorentz (h : X → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (hs : SmoothEntries h)
     (hsym : ∀ x, (h x).IsSymm) (ha : ∀ x, h x 0 0 < 0) (hS : ∀ x, PosForm (schur (h x))) :
     ∃ L : X → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ, SmoothEntries L ∧
@@ -282,8 +286,9 @@ end Smooth
 /-! ## The frame field of a metric with `g₀₀ < 0` and positive definite Schur complement -/
 
 /-- **DEFINITION** (the class, as inequalities on the components). A metric on `ℝ^{n+1}` with
-`g₀₀ < 0` everywhere and, at every point, `∑_{k,l} v_k (g_{kl} − g_{k0} g_{0l}/g₀₀) v_l > 0` for
-every nonzero spatial `v` (indices `k, l ≥ 1`). -/
+`g₀₀ < 0` everywhere (`∂₀` is `g`-timelike) and, at every point,
+`∑_{k,l} v_k (g_{kl} − g_{k0} g_{0l}/g₀₀) v_l > 0` for every nonzero `v` on the directions
+`∂₁, …, ∂ₙ` (indices `k, l ≥ 1`). -/
 structure TimeSplit (m : Metric (n + 1)) : Prop where
   time_neg : ∀ x, ev x (m.g 0 0) < 0
   schur_pos : ∀ x (v : Fin n → ℝ), v ≠ 0 →
@@ -300,7 +305,8 @@ theorem symm_g (m : Metric (n + 1)) (x : Vec (n + 1)) : (atPoint x m.g).IsSymm :
   ext a b; exact congrArg (ev x) (m.symm b a)
 
 /-- **THEOREM**. `g₀₀ < 0` and a positive definite spatial block `g_{kl}` (`k, l ≥ 1`) give
-`TimeSplit`: the `1 + (n)` split of the brief is inside the class. -/
+`TimeSplit`: every metric with `g₀₀ < 0` and positive definite block `g_{kl}` (`k, l ≥ 1`) is in the
+class. -/
 theorem TimeSplit.of_spatial (m : Metric (n + 1)) (h0 : ∀ x, ev x (m.g 0 0) < 0)
     (hsp : ∀ x (v : Fin n → ℝ), v ≠ 0 → 0 < ∑ k, ∑ l, v k * ev x (m.g k.succ l.succ) * v l) :
     TimeSplit m :=
@@ -312,7 +318,7 @@ theorem exists_frame {m : Metric (n + 1)} (hm : TimeSplit m) :
   lorentz _ (smooth_g m) (symm_g m) hm.time_neg hm.posForm
 
 /-- **CONSTRUCTION** (the frame field, from the metric). For every metric in `TimeSplit`, the
-smooth Gram–Schmidt frame of `lorentz` as a `FrameRegion.FrameField`. -/
+smooth frame field chosen from the existence proved by Gram–Schmidt (`lorentz`). -/
 def frameField {m : Metric (n + 1)} (hm : TimeSplit m) : FrameRegion.FrameField m where
   E a b := ⟨fun x => (exists_frame hm).choose x a b, (exists_frame hm).choose_spec.1 a b⟩
   orthonormal x := (exists_frame hm).choose_spec.2 x
@@ -393,8 +399,8 @@ theorem einstein_frame_iff (T : Tensor d) (x : Vec d) (Λ α : ℝ) :
 variable [NeZero d]
 
 include F in
-/-- **THEOREM** (Clausius ⇔ Einstein, in coordinates, for any metric with a frame field). For a
-smooth symmetric coordinate tensor `T` with `∇^a T_{ab} = 0`: Clausius with `δA = −c dθ/dλ` along
+/-- **THEOREM** (Clausius ⇔ Einstein, in coordinates, for any metric on `ℝᵈ`, `d ≥ 3`, with a
+frame field). For a smooth symmetric coordinate tensor `T` with `∇^a T_{ab} = 0`: Clausius with `δA = −c dθ/dλ` along
 the first-order equilibrium congruence `jetCongruence` of every nonzero `g`-null vector `v` at every
 point holds exactly when `Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`. The frame field enters only
 the proof. -/
@@ -564,8 +570,8 @@ def halfRadiusSq : Scalar (n + 1) :=
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + 1) => ℝ) i.succ).contDiff
     exact h.mul h⟩
 
-/-- **CONSTRUCTION** (a static metric). `g = −e^{|x|²} (dx⁰)² + ∑_{i ≥ 1} (dx^i)²`, `|x|²` the
-spatial coordinate radius squared: `diagMetric` with `f₀ = ½ |x|²` and `f_i = 0`. -/
+/-- **CONSTRUCTION** (a metric whose components do not depend on the label `x⁰`). `g = −e^{|x|²} (dx⁰)² + ∑_{i ≥ 1} (dx^i)²`, `|x|²` the
+coordinate radius squared on `x¹, …, xⁿ`: `diagMetric` with `f₀ = ½ |x|²` and `f_i = 0`. -/
 def staticMetric : Metric (n + 1) := diagMetric (Pi.single 0 halfRadiusSq)
 
 /-- **THEOREM**. The static metric is in `TimeSplit`. -/

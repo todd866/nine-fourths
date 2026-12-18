@@ -4,8 +4,8 @@ import Unification.Geometry.StaticRicci
 /-!
 # The registration capstones for every metric in `TimeSplit`, with no frame supplied
 
-`WitnessFrame.capstone_frame` takes an orthonormal frame field as data. Here the frame is the
-smooth Gram–Schmidt frame `Geometry.FrameGramSchmidt.frameField`, built from the metric for every
+`WitnessFrame.capstone_frame` takes an orthonormal frame field as data. Here the frame is
+`Geometry.FrameGramSchmidt.frameField`, chosen from the existence proved by Gram–Schmidt for every
 metric on `ℝ^{n+1}` with `g₀₀ < 0` and positive definite Schur complement (`TimeSplit`), and strict
 null convergence is stated on the metric itself, with no frame.
 
@@ -19,8 +19,9 @@ coordinate vector `v` at every point.
   `capstone_frame` (whole-emitter counts, saturated merge-free cuts, balance, positive bits,
   Einstein's equation with coupling `2π/(ħσ ln 2)`) over the region of the constructed frame, with
   `δA = −c dθ/dλ` along the first-order equilibrium congruences `jetCongruences`.
-* `capstone_static`: the same for the static metric `−e^{|x|²} (dx⁰)² + |dx|²` of
-  `FrameGramSchmidt.staticMetric`, under `NullConvergence`.
+* `capstone_static`: for the metric `−e^{|x|²} (dx⁰)² + |dx|²` of `FrameGramSchmidt.staticMetric`,
+  the registration conclusions of `capstone_split` (reversibility, saturation, merge-freeness,
+  balance, positive bits, Einstein's equation), under `NullConvergence`.
 * `nullConvergence_x0`: `e^{2x⁰} η` satisfies `NullConvergence` (from `strictNullConvergence_x0`).
 * `nullConvergence_static`, `capstone_static_holds`: for `d = n + 1 ≥ 3` that metric satisfies
   `NullConvergence` (`StaticRicci.static_null_pos`), so `capstone_static` holds with no hypothesis
@@ -67,7 +68,7 @@ theorem strictNullConvergence_iff [NeZero d] {m : Metric d} (F : FrameField m) :
 
 /-- **THEOREM** (the capstone for every metric in `TimeSplit`, no frame supplied). For every
 metric `m` on `ℝ^{n+1}`, `n + 1 ≥ 3`, with `g₀₀ < 0`, positive definite Schur complement and strict
-null convergence: the region of `m` over its Gram–Schmidt frame, with the horizon at each point read
+null convergence: the region of `m` over the frame field `frameField hm`, with the horizon at each point read
 from the first-order equilibrium congruences `jetCongruences`, satisfies every hypothesis of
 `field_einstein_of_horizonSaturated_mergeFree` with whole emitters, and Einstein's equation holds.
 The matter is `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)`, defined from `R̂`, so the field equation holds by
@@ -93,7 +94,7 @@ theorem capstone_split {n : ℕ} (M : MetricData (n + 1)) {m : Metric (n + 1)} (
   capstone_frame M (frameField hm) (fun x => jetCongruences ((frameField hm).at x))
     ((strictNullConvergence_iff (frameField hm)).mpr hNC)
 
-/-- **THEOREM** (the capstone for the static metric `−e^{|x|²} (dx⁰)² + |dx|²`). `TimeSplit` is
+/-- **THEOREM** (the capstone for the `x⁰`-independent metric `−e^{|x|²} (dx⁰)² + |dx|²`). `TimeSplit` is
 proved (`static_timeSplit`); strict null convergence is the remaining hypothesis. -/
 theorem capstone_static {n : ℕ} (M : MetricData (n + 1))
     (hNC : NullConvergence (staticMetric (n := n))) :
@@ -117,14 +118,15 @@ theorem nullConvergence_x0 [NeZero d] (hd : 3 ≤ d) :
     NullConvergence (ConformallyFlat.metric (coord (0 : Fin d))) :=
   (strictNullConvergence_iff _).mp (strictNullConvergence_x0 hd)
 
-/-- **THEOREM**. For `n ≥ 2` the static metric `−e^{|x|²} (dx⁰)² + |dx|²` has strict null
+/-- **THEOREM**. For `n ≥ 2` the metric `−e^{|x|²} (dx⁰)² + |dx|²` has strict null
 convergence. -/
 theorem nullConvergence_static {n : ℕ} (hn : 2 ≤ n) : NullConvergence (staticMetric (n := n)) :=
   fun x v hv h0 => StaticRicci.static_null_pos hn x v hv h0
 
 /-- **THEOREM** (`capstone_static` holds). For every `MetricData` on `ℝ^{n+1}` (so `n + 1 ≥ 3`),
-the capstone conclusions hold over the static metric `−e^{|x|²} (dx⁰)² + |dx|²`, which is in
-`TimeSplit` and not of the form `e^{2φ} η` in the chart, with no hypothesis left. -/
+the registration conclusions of `capstone_static` hold over the metric `−e^{|x|²} (dx⁰)² + |dx|²`,
+which is in `TimeSplit` (`static_timeSplit`) and not of the form `e^{2φ} η` in the chart
+(`static_not_conformal`), with no hypothesis left. -/
 theorem capstone_static_holds {n : ℕ} (M : MetricData (n + 1)) :
     ∃ (H : FieldHorizonField (Vec (n + 1)) (n + 1))
       (L : ∀ x, LostRegistrars (H.horizon x) Unit) (C : ∀ x, CrossSection (H.horizon x))
