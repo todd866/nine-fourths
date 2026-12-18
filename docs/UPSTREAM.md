@@ -61,35 +61,28 @@ exceeds any single-scale count — is **flattening resistance**:
 
 ### 1.2 The Extender — Gödel Incompleteness and Open-Ended Chains (`Unification/Upstream/Extender.lean`)
 
-- **Incompleteness directly from Mathlib (`incompleteness_from_halting`):**
-  Using Mathlib's `ComputablePred.halting_problem_not_re` (`Mathlib.Computability.Halting`) with
-  zero external postulates, any sound, $\Sigma_1$-complete, recursively enumerable (`REPred`)
-  Hilbert formal system leaves some true non-halting sentence `neg (haltSent c)` undecided
-  (`isSoundArith_not_complete`). Adjoining that sentence via `S.adjoin φ` (`Prov' ψ := S.Prov (imp φ ψ)`)
-  preserves recursive enumerability, Hilbert schemas, $\Sigma_1$-completeness, and soundness,
-  yielding a **strictly stronger** sound r.e. extension (`isSoundArith_exists_strict_extension`).
-- **Consistency-only Gödel–Rosser interface (`GodelRosserHypothesis`):**
-  When semantic soundness is dropped in favour of consistency alone over recursively axiomatised
-  extensions of Robinson arithmetic $Q$, the classical Gödel (1931) / Rosser (1936) result is
-  stated explicitly as a named hypothesis structure whose open-ended extension operator follows
-  identically (`GodelRosserHypothesis.exists_strict_extension`).
-- **Iterated extensions and why the extender is not any system it extends:**
-  An `Extender` maps every system $S$ in a class to a strictly stronger system `step S hS` in
-  the same class, generating an infinite strictly ascending chain $C_0 \subset C_1 \subset C_2 \subset \cdots$
-  (`chain_strictMono`, `chain_injective`). Lean proves four precise statements:
-  1. **No fixed point (`extender_no_fixed_point`):** `E.step S hS ≠ S` and `¬ Extends (E.step S hS) S`.
-  2. **No upper bound in the class (`extender_no_upper_bound_in_class`):** no single system in
-     the class extends all systems in the class or all outputs of `E`.
-  3. **No upper bound in the chain (`chain_no_upper_bound_in_chain`,
-     `chain_union_consistent_and_strictly_above`):** no stage $C_k$ captures the consistent
-     chain union $\bigcup_n C_n$, which lies strictly above every stage.
-  4. **A choice function over extensions is outside the chain (`choice_function_outside_chain`):**
-     no stage $C_k$ (and no system $T$ in the class) contains all sentences selected by a
-     diagonal extension choice function, and no subset closed under `E.step` has a greatest
-     element.
-  Notice that **consciousness never appears in the Lean code or theorem names**: Lean proves
-  the structural separation between a chain of formal systems and an operator that strictly
-  extends every member of the chain.
+- **Incompleteness from halting.** `IsSoundArith` requires soundness for the supplied truth
+  predicate and completeness for the designated true halting claims at input zero.
+  With recursively enumerable provability, `incompleteness_from_halting` uses
+  `ComputablePred.halting_problem_not_re` to find a code whose halting sentence and
+  true negation are both unprovable. Adjoining that negation yields a strict extension
+  satisfying `IsSoundArith` (`isSoundArith_exists_strict_extension`). At each step
+  `godelExtender` chooses a strict extension in this class without specifying a sentence.
+- **Class assumptions.** `GodelRosserHypothesis` assumes that every member of a given class
+  is consistent and incomplete and that adjoining unrefuted sentences preserves membership.
+  Extensions of arithmetic `Q` and recursively inseparable sets motivate these assumptions
+  outside the formalisation.
+- **Iteration.** An `Extender` maps each class member to a strict extension in the class.
+  1. `extender_no_fixed_point` shows that no member equals or extends its successor.
+  2. `extender_no_upper_bound_in_class` rules out a class member extending every member
+     or every output across the class.
+  3. `chain_no_upper_bound_in_chain` shows that no stage extends all stages. If every
+     class member is consistent, the union is consistent and strictly contains each
+     stage's theorem set (`chain_union_consistent_and_strictly_above`).
+  4. `no_stage_or_member_proves_choice_range` concerns a choice of one newly provable
+     sentence per step. No stage proves all choices along its chain. No class member
+     proves all choices across the class. No subset closed under the step has a
+     greatest element.
 
 ### 1.3 The Subtraction Method — Residue Audit (`Unification/Upstream/Residue.lean`, `tools/residue_audit.py`, `docs/RESIDUE.md`)
 
@@ -135,10 +128,10 @@ exceeds any single-scale count — is **flattening resistance**:
 | Category | Status | Exact Content |
 | --- | --- | --- |
 | **Algebraic & geometric flattening resistance** | **PROVED** | `Whole.cuts_do_not_fix_whole`, `Ghosts.poincare_not_function_of_counts`, `Ghosts.connected_simple_poincare_not_function_of_counts`, `Ghosts.like_sees_like_sq_error_floor`, `Ghosts.like_sees_like_dist_error_floor`, `Ghosts.k33_defeats_realLine_tracker`, `Ghosts.ports_family_defeats_flat_tracker`. |
-| **Gödel–Kleene incompleteness & extender separation** | **PROVED** | `Extender.incompleteness_from_halting` (from Mathlib's `halting_problem_not_re`), `Extender.isSoundArith_exists_strict_extension`, `Extender.extender_no_fixed_point`, `Extender.extender_no_upper_bound_in_class`, `Extender.chain_no_upper_bound_in_chain`, `Extender.choice_function_outside_chain`, `Extender.godelExtender_outside_its_chain`. |
+| **Incompleteness and strict extension** | **PROVED** | `Extender.incompleteness_from_halting`, `Extender.isSoundArith_exists_strict_extension`, `Extender.extender_no_fixed_point`, `Extender.extender_no_upper_bound_in_class`, `Extender.chain_no_upper_bound_in_chain`, `Extender.no_stage_or_member_proves_choice_range`, `Extender.godelExtender_outside_its_chain`. |
 | **Base-system relativity & residue decomposition** | **PROVED** | `Residue.BaseSystem.residue_relative_to_base`, `stronger_base_drops_provable_hypothesis`, `base_theorem_not_in_irreducible_residue`, `unique_pairwise_disjoint`, `common_disjoint_unique`. (`FoundationalUsage` / `ModuleResidueManifest` are **DEFINITION** bookkeeping records for `tools/residue_audit.py`.) |
 | **Cost-asymmetry & joint obstruction schemas** | **PROVED** | `TurbulenceEfficiency.powerLaw_ratio_ge`, `powerLaw_ratio_tendsto_atTop`, `powerLaw_explicit_crossover`, `nineFourths_vs_cut_ratio_ge`, `nineFourths_vs_bounded_ratio_ge`, `flat_simulator_or_cost_blowup`. |
-| **Gödel–Rosser consistency-only form** | **NAMED PREMISE** (external theorem, when soundness is dropped) | `Extender.GodelRosserHypothesis` (Gödel 1931; Rosser 1936). The sound case is proved unconditionally from Mathlib. |
+| **Class assumptions** | **NAMED PREMISE** | `Extender.GodelRosserHypothesis` assumes consistency, closure under unrefuted adjunction and incompleteness. |
 | **Kolmogorov $\mathrm{Re}^{9/4}$ resolution scaling** | **NAMED PREMISE** (external physical scaling) | Entered as an explicit scaling exponent $\alpha_{\text{sim}} = 9/4$ (Kolmogorov 1941), never derived from continuum fluid PDEs in `Upstream/`. |
 | **Landauer per-bit cost $k_B T \ln 2$** | **NAMED PREMISE** (from Clausius second law) | `Unification.Registration.Registrar` (discharged from the second law in `Unification.Landauer`). |
 | **Mind / consciousness lives upstream of spacetime and mathematics** | **THESIS** (owner's philosophical thesis — **not proved**) | The claim that consciousness is upstream of spacetime (and therefore upstream of recognised formal mathematics), and the identification of the Gödelian extender with consciousness. |
@@ -155,13 +148,10 @@ exceeds any single-scale count — is **flattening resistance**:
    obstruction or inequality $C$ follows."* Whether a human brain, a neural network, or
    atmospheric airflow actually satisfies $H$ is an empirical question, not a Lean proof.
 2. **Incompleteness does not prove what sits outside a formal system.**
-   `Unification.Upstream.Extender` proves that no sound r.e. arithmetical system is complete
-   and that no member of an iterated extension chain captures the extender that generates it.
-   It does **not** prove that the extender is conscious, mental, physical, or non-computable
-   in any metaphysical sense — in fact, for a fixed computable presentation of arithmetic,
-   adding a concrete Gödel sentence $G_T$ is itself an effective step that still lies outside
-   $T$ (while any total uniform extender across *all* systems in the class lies outside every
-   system in the class). Identifying the extender with consciousness is strictly **THESIS**.
+   `Unification.Upstream.Extender` proves incompleteness under `IsSoundArith`.
+   A chain stage misses some theorems in the union. A class member outside the chain
+   could still extend every stage of that chain. Identifying the extension operator
+   with consciousness remains a **THESIS**.
 3. **Residue is relative to the base system.**
    The subtraction method (`docs/RESIDUE.md`) reveals what remains once everything derivable
    in Lean 4 + Mathlib is removed. Change the base system — drop `Classical.choice`, or add
@@ -171,7 +161,7 @@ exceeds any single-scale count — is **flattening resistance**:
 4. **The shadow is not the upstream.**
    Formalisation can carve away false reductions — showing that single-scale counts cannot
    fix flattening resistance, that flattenable trackers hit hard error floors on
-   non-flattenable sources, that no formal system in a chain contains its own extender, and
+   non-flattenable sources, that each stage misses a theorem of its successor, and
    that explicit record simulation blows up in cost relative to direct coupling. That gives
    the exact geometry of the shadow. Reaching the upstream itself is not something a proof
    assistant can do.

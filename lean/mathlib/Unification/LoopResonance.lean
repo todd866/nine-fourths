@@ -19,6 +19,9 @@ namespace Unification.LoopResonance
 
 open Clocks ThresholdRecord Landauer
 
+-- Reduce the shared two-level map when evaluating the signed triangles below.
+attribute [local simp] WriteFluctuation.latchEnergy
+
 abbrev TriangleData := PairData (Fin 3) ℂ
 
 /-- Negative real loop phase has score one, positive real loop phase has score zero

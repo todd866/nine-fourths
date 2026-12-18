@@ -32,13 +32,13 @@ equilibrium number of bound stator units `N_eq(L)` and therefore the total high-
    For any positive strictly decreasing unbinding rate `k_off(L)`, both `N_eq(L)` and high-load
    torque `τ_eq(L)` are strictly increasing in load `L`.
 3. **Exponential catch-bond Bell model (`BellCatchBond`):**
-   With `k_off(L) = k_off0 · exp(-α L)` (`α > 0`), proves strict monotonicity in `L`, exact
-   zero-load floor, and saturation `N_eq(L) → N_max` as `L → ∞` (`eqStators_tendsto_max`).
+   For `k_off(L) = k_off0 · exp(-α L)` with `α > 0`, the equilibrium mean increases strictly
+   and tends to `N_max` as `L → ∞` (`eqStators_tendsto_max`). For `L ≥ 0`, its minimum occurs
+   at zero load. Substitution gives `N_eq(0) = N_max · k_on / (k_on + k_off0)`.
 4. **Slip-bond contrast (`slipBondAdsorption`, `slipBond_eqStators_strictAnti`,
    `slipBond_eqStators_tendsto_zero`):**
-   With a slip bond `k_off(L) = k_off0 · exp(+α L)` (`α > 0`), equilibrium bound stator count is
-   strictly *decreasing* in load and vanishes as `L → ∞`, showing that force-enhanced lifetime
-   is required for positive mechanosensing.
+   For `k_off(L) = k_off0 · exp(+α L)` with `α > 0`, the equilibrium mean decreases strictly
+   with load. It remains positive at every finite load and tends to zero as `L → ∞`.
 -/
 
 namespace Unification.CellBio.Motors.StatorRecruitment
@@ -251,7 +251,7 @@ theorem slipBond_eqStators_strictAnti (B : BellCatchBond) :
   change B.kOff0 * Real.exp (B.alpha * L₁) < B.kOff0 * Real.exp (B.alpha * L₂)
   exact mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr (by nlinarith [B.halpha])) B.hkOff0
 
-/-- Under a slip bond, high load strips all stators off the ring (`N_eq(L) → 0` as `L → ∞`). -/
+/-- For the exponential slip bond, the equilibrium mean `N_eq(L)` tends to zero as `L → ∞`. -/
 theorem slipBond_eqStators_tendsto_zero (B : BellCatchBond) :
     Tendsto (slipBondAdsorption B).eqStators atTop (nhds 0) := by
   have hmul : Tendsto (fun L : ℝ => B.alpha * L) atTop atTop :=

@@ -30,8 +30,8 @@ any irrational can.
 and `max δ ε < δ + ε`. The third length is the sum of the other two, so when `δ ≠ ε` and all
 three values occur, they are the three lengths and the largest is the sum of the other two.
 `golden_gaps` starts at `n ≥ 3`: `fib 1 = fib 2 = 1` is a single arc of length 1. For `n ≥ 3`
-the two lengths are `psiAbs ^ (n - 1)` and `psiAbs ^ (n - 2)`, and the larger is `φ` times the
-smaller. Cassini's identity, the same one as `FareyLocks.cassini_pred`, sends the nearest hits to
+it states two lengths, the larger `φ` times the smaller; the proof takes them to be
+`psiAbs ^ (n - 1)` and `psiAbs ^ (n - 2)`, which the statement itself does not fix. Cassini's identity, the same one as `FareyLocks.cassini_pred`, sends the nearest hits to
 `fib (n - 1)` and `fib (n - 2)`. Those indices sum to `fib n`, so the third Steinhaus length does
 not occur. The step size uses `Real.fib_succ_sub_goldenRatio_mul_fib`.
 -/
@@ -863,11 +863,11 @@ private theorem fib_pred_sq_zmod (n : ℕ) (hn : 2 ≤ n) :
   rw [hcast]
   rw [show ((-1 : ℤ) : ZMod N) = (-1 : ZMod N) by rw [Int.cast_neg, Int.cast_one]]
 
-/-- Index of the hit closest to `0` from above, among `k < fib n`. -/
+/-- For `n ≥ 3`, index of the hit closest to `0` from above, among `k < fib n`. -/
 def goldenAbove (n : ℕ) : ℕ :=
   if Even n then Nat.fib (n - 1) else Nat.fib (n - 2)
 
-/-- Index of the hit closest to `0` from below, among `k < fib n`. -/
+/-- For `n ≥ 3`, index of the hit closest to `0` from below, among `k < fib n`. -/
 def goldenBelow (n : ℕ) : ℕ :=
   if Even n then Nat.fib (n - 2) else Nat.fib (n - 1)
 
