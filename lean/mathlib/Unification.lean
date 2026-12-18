@@ -227,6 +227,8 @@ import Unification.RegistrationCore
 import Unification.RegistrationClock
 import Unification.RegistrationCoreCuts
 import Unification.RegistrationCoreHorizon
+import Unification.RegistrationCoreFluid
+import Unification.Folds
 import Unification.Leray
 import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
