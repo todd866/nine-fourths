@@ -270,4 +270,153 @@ theorem requiredModes_tendsto (B : LerayBlowup) (H : EnergyBound B) :
         rw [div_mul_eq_mul_div, ← div_eq_mul_inv, div_div, mul_comm (B.T - t)]
     _ ≤ _ := this
 
+/-- **THEOREM**. Leray's bound makes the peak speed diverge as `t → T★⁻`. -/
+theorem peakSpeed_tendsto (B : LerayBlowup) : Tendsto B.U (𝓝[<] B.T) atTop := by
+  have hpow : Tendsto (fun t => (B.T - t) ^ (-(1 / 2 : ℝ))) (𝓝[<] B.T) atTop :=
+    (tendsto_rpow_neg_nhdsGT_zero (by norm_num)).comp tendsto_remaining_nhdsLT
+  refine tendsto_atTop_mono' _ ?_ (hpow.const_mul_atTop B.A_pos)
+  filter_upwards [Ioo_mem_nhdsLT B.T_pos] with t ht
+  exact B.leray t ⟨ht.1.le, ht.2⟩
+
+/-! ## 5. The substrate trajectory -/
+
+section Capstone
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : E → E}
+
+/-- The Leray datum of a clocked solution: peak speed `U t = ‖u(t)‖`. -/
+def lerayOf (S : ClockedSolution F) {ν A : ℝ} (hν : 0 < ν) (hA : 0 < A)
+    (hLeray : ∀ t ∈ Ico 0 S.T, A * (S.T - t) ^ (-(1 / 2 : ℝ)) ≤ ‖S.u t‖) : LerayBlowup :=
+  { T := S.T, ν := ν, A := A, T_pos := S.T_pos, ν_pos := hν, A_pos := hA,
+    U := fun t => ‖S.u t‖, leray := hLeray }
+
+/-- Under Leray's bound, registered time with the Premise P clock diverges at `T★`. -/
+theorem premise_diverges (S : ClockedSolution F) {ν A κ L w₀ : ℝ} (hν : 0 < ν)
+    (hA : 0 < A) (hκ : 0 < κ) (hL : 0 < L) (hw₀ : 0 < w₀)
+    (hLeray : ∀ t ∈ Ico 0 S.T, A * (S.T - t) ^ (-(1 / 2 : ℝ)) ≤ ‖S.u t‖) :
+    Tendsto (regTime S (premiseClock (E := E) hκ hL hν hw₀)) (𝓝[<] S.T) atTop := by
+  let c : Clock E := premiseClock hκ hL hν hw₀
+  let R : Registrar (lerayOf S hν hA hLeray) :=
+    { L := L, κ := κ, L_pos := hL, κ_pos := hκ, w := fun t => c.w (S.u t),
+      w_cont := rate_continuousOn S c,
+      resolves := fun t _ => by
+        show κ * (L * ‖S.u t‖ / ν) ^ 3 ≤ κ * (L * ‖S.u t‖ / ν) ^ 3 + w₀
+        linarith }
+  exact demand_diverges R
+
+/-- **THEOREM**. As registered time runs to infinity, the coordinate time it registers tends to
+`T★` from below. -/
+theorem sigma_tendsto {S : ClockedSolution F} {c : Clock E}
+    (hdiv : Tendsto (regTime S c) (𝓝[<] S.T) atTop) :
+    Tendsto (sigma S c) atTop (𝓝[<] S.T) := by
+  have hmaps : ∀ᶠ τ in atTop, sigma S c τ ∈ Iio S.T :=
+    (eventually_ge_atTop 0).mono fun τ hτ => (sigma_spec hdiv hτ).1.2
+  refine tendsto_nhdsWithin_iff.mpr ⟨?_, hmaps⟩
+  refine tendsto_order.mpr ⟨fun a ha => ?_, fun b hb => hmaps.mono fun τ hτ => lt_trans hτ hb⟩
+  obtain ⟨t', ht'1, ht'2⟩ := exists_between (max_lt ha S.T_pos)
+  have ht' : t' ∈ Ico 0 S.T := ⟨(le_max_right _ _).trans ht'1.le, ht'2⟩
+  have h0 : 0 ≤ regTime S c t' := by
+    rw [← regTime_zero S c]
+    exact (regTime_strictMonoOn S c).monotoneOn ⟨le_rfl, S.T_pos⟩ ht' ht'.1
+  filter_upwards [eventually_ge_atTop (regTime S c t')] with τ hτ
+  have := (sigma_strictMonoOn hdiv).monotoneOn (show (0 : ℝ) ≤ regTime S c t' from h0)
+    (show (0 : ℝ) ≤ τ from h0.trans hτ) hτ
+  rw [sigma_regTime hdiv ht'] at this
+  exact lt_of_lt_of_le (lt_of_le_of_lt (le_max_left _ _) ht'1) this
+
+end Capstone
+
+/-- The substrate mode count at coordinate time `t`: at least one, at least the Premise P count
+`modeCount B L t`, and at least the capacity count `U(t)²/E₀`. -/
+def nModes (B : LerayBlowup) (H : EnergyBound B) (L t : ℝ) : ℕ :=
+  max 1 ⌈max (modeCount B L t) (B.U t ^ 2 / H.E₀)⌉₊
+
+theorem one_le_nModes (B : LerayBlowup) (H : EnergyBound B) (L t : ℝ) :
+    1 ≤ nModes B H L t := le_max_left _ _
+
+theorem ceil_le_nModes (B : LerayBlowup) (H : EnergyBound B) (L t : ℝ) :
+    max (modeCount B L t) (B.U t ^ 2 / H.E₀) ≤ nModes B H L t :=
+  (Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _)
+
+theorem modeCount_le_nModes (B : LerayBlowup) (H : EnergyBound B) (L t : ℝ) :
+    modeCount B L t ≤ nModes B H L t := (le_max_left _ _).trans (ceil_le_nModes B H L t)
+
+theorem required_le_nModes (B : LerayBlowup) (H : EnergyBound B) (L t : ℝ) :
+    B.U t ^ 2 / H.E₀ ≤ nModes B H L t := (le_max_right _ _).trans (ceil_le_nModes B H L t)
+
+/-- The spread state with `n ≥ U²/E₀` modes covers the peak speed `U`. -/
+theorem spread_covers {E₀ u : ℝ} (hE : 0 < E₀) {n : ℕ} (hn : u ^ 2 / E₀ ≤ n) :
+    u ≤ peak (spread E₀ n) := by
+  rw [spread_peak hE.le]
+  rw [div_le_iff₀ hE] at hn
+  exact (le_abs_self u).trans (Real.abs_le_sqrt hn)
+
+section Capstone
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : E → E}
+
+/-- **THEOREM** (the substrate is global). Let `u` be a clocked solution of `du/dt = F(u)` on
+`[0, T★)` with Leray's bound `A (T★ − t)^{-1/2} ≤ ‖u(t)‖` and the energy bound `H` (the Leray
+energy inequality, a hypothesis). Take the Premise P clock. Then:
+
+* `v = u ∘ σ` solves the emergent-time equation `dv/dτ = F(v) / (κ (L ‖v‖/ν)³ + w₀)` for every
+  `τ > 0`, with `σ` a strictly increasing bijection of `[0, ∞)` onto `[0, T★)`
+  (`navierStokes_emergent_global`);
+* the substrate trajectory `Φ τ = evolve τ (spread E₀ (N τ))`, with `N τ = nModes … (σ τ)`, is a
+  state of `ℓ²` at every real `τ`, with `‖Φ τ‖² = E₀` for every `τ`;
+* `Φ τ` has exactly the `N τ` active modes `1, …, N τ`, and `N τ` is at least the Premise P count
+  `modeCount (σ τ)` and the capacity count `‖u(σ τ)‖²/E₀`;
+* `peak (Φ τ) ≥ ‖u(σ τ)‖`: the substrate state can carry the clocked peak speed;
+* for `τ ≥ 0`, every substrate state that carries at most the flow's energy `e(σ τ)` and reaches
+  the peak speed `‖u(σ τ)‖` has at least `‖u(σ τ)‖²/E₀` active modes, so `N τ` exceeds the
+  minimum by less than the ceiling and the Premise P count;
+* `N τ → ∞` and `‖u(σ τ)‖ → ∞` as `τ → ∞`.
+
+The energy of `Φ` never changes and no `τ` is singular. The divergences are in the clocked peak
+`‖u(σ τ)‖` and in the number of active modes, and both are reached only as `τ → ∞`.
+
+This is a representation and consistency theorem: `Φ` is built from the flow's peak speed and
+the energy bound, and nothing here derives the Navier–Stokes dynamics from the substrate
+dynamics. -/
+theorem substrate_global (S : ClockedSolution F) {ν A κ L w₀ : ℝ} (hν : 0 < ν)
+    (hA : 0 < A) (hκ : 0 < κ) (hL : 0 < L) (hw₀ : 0 < w₀)
+    (hLeray : ∀ t ∈ Ico 0 S.T, A * (S.T - t) ^ (-(1 / 2 : ℝ)) ≤ ‖S.u t‖)
+    (H : EnergyBound (lerayOf S hν hA hLeray)) :
+    let c : Clock E := premiseClock hκ hL hν hw₀
+    let B := lerayOf S hν hA hLeray
+    let N : ℝ → ℕ := fun τ => nModes B H L (sigma S c τ)
+    let Φ : ℝ → State := fun τ => evolve τ (spread H.E₀ (N τ))
+    (sigma S c 0 = 0 ∧ StrictMonoOn (sigma S c) (Ici 0) ∧
+      MapsTo (sigma S c) (Ici 0) (Ico 0 S.T) ∧ SurjOn (sigma S c) (Ici 0) (Ico 0 S.T) ∧
+      ∀ τ > 0, HasDerivAt (S.u ∘ sigma S c)
+        ((κ * (L * ‖(S.u ∘ sigma S c) τ‖ / ν) ^ 3 + w₀)⁻¹ • F ((S.u ∘ sigma S c) τ)) τ) ∧
+    (∀ τ, ‖Φ τ‖ ^ 2 = H.E₀) ∧
+    (∀ τ, ActiveOn (Φ τ) (Finset.Icc 1 (N τ))) ∧
+    (∀ τ, modeCount B L (sigma S c τ) ≤ N τ ∧ ‖S.u (sigma S c τ)‖ ^ 2 / H.E₀ ≤ N τ) ∧
+    (∀ τ, ‖S.u (sigma S c τ)‖ ≤ peak (Φ τ)) ∧
+    (∀ τ ≥ 0, ∀ (x : State) (s : Finset ℕ), SupportedIn x s →
+      ‖x‖ ^ 2 ≤ H.e (sigma S c τ) → ‖S.u (sigma S c τ)‖ ≤ peak x →
+      ‖S.u (sigma S c τ)‖ ^ 2 / H.E₀ ≤ s.card) ∧
+    Tendsto N atTop atTop ∧
+    Tendsto (fun τ => ‖S.u (sigma S c τ)‖) atTop atTop := by
+  intro c B N Φ
+  have hdiv : Tendsto (regTime S c) (𝓝[<] S.T) atTop := premise_diverges S hν hA hκ hL hw₀ hLeray
+  have hσ := sigma_tendsto hdiv
+  refine ⟨navierStokes_emergent_global S hν hA hκ hL hw₀ hLeray, fun τ => ?_, fun τ => ?_,
+    fun τ => ⟨modeCount_le_nModes B H L _, required_le_nModes B H L _⟩, fun τ => ?_,
+    fun τ hτ x s hs hx hp => ?_, ?_, ?_⟩
+  · show ‖evolve τ (spread H.E₀ (N τ))‖ ^ 2 = H.E₀
+    rw [evolve_isometry]
+    exact spread_norm_sq H.E₀_pos.le (one_le_nModes B H L _)
+  · exact evolve_activeOn (spread_active H.E₀_pos _) τ
+  · show ‖S.u (sigma S c τ)‖ ≤ peak (evolve τ (spread H.E₀ (N τ)))
+    rw [peak_evolve]
+    exact spread_covers H.E₀_pos (required_le_nModes B H L _)
+  · exact (required_modes B H (sigma_spec hdiv hτ).1 hs hx hp).2
+  · refine tendsto_natCast_atTop_iff.mp (tendsto_atTop_mono (fun τ => modeCount_le_nModes B H L _)
+      ((modeCount_tendsto B hL).comp hσ))
+  · exact (peakSpeed_tendsto B).comp hσ
+
+end Capstone
+
 end HilbertSpine.NavierStokesSubstrate
