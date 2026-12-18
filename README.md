@@ -90,7 +90,7 @@ now checks that each fixed prime orbit has mean dimension zero.
 magnitude at every coordinate while shifting independently prescribed
 phases. Its mean dimension is exactly the number of real channels per
 tick. The complete record determines the state, but even an exact past
-can leave a later reading anywhere between zero and one.
+can be followed by readings as different as zero and one.
 
 [Two local oscillator pulses](docs/PRIME_EXCHANGE.md) produce that shift
 on a folded chain. A measurement during the second pulse determines

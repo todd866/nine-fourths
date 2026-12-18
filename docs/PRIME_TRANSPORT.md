@@ -4,7 +4,7 @@ Pick two channels and sample a block of three ticks. In the example
 below, six real numbers per block suffice to reconstruct the state
 from the entire two-sided record. With five, at least one record is
 compatible with uncountably many states. Meanwhile, even the complete
-past of the six-number instrument cannot determine its next block.
+past of the six-number instrument cannot determine a later block.
 
 The [Lean entry](../lean/mathlib/Unification/PrimeTransportSpine.lean)
 compares two phase laws on compact subsets of the same complex Hilbert
