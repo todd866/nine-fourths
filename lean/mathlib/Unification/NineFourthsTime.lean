@@ -41,8 +41,10 @@ multiplication and where three dimensions come out.
 4. *The map.* The cover relation is the map from the whole's multiplications to record cells
    (`exists_cover`, `cover_unique`); for the schoolbook decomposition it is a bijection
    (`schoolbook_cover_bijective`) and fills `T` layers of `V` cells one triple per slot
-   (`schoolbook_layers`). For a cancelling decomposition, equal fibres are the named
-   hypothesis `UniformCover`, from which `T = n ^ 3 / r` follows (`UniformCover.ticks_mul_rank`).
+   (`schoolbook_layers`). Strassen's decomposition covers each triple once, and its first term
+   holds two triples (`strassen_cover_once`, `strassen_first_term_two`). For a cancelling
+   decomposition, equal fibres are the named hypothesis `UniformCover`, from which
+   `T = n ^ 3 / r` follows (`UniformCover.ticks_mul_rank`).
 5. *The subset ceiling.* `SharedEvent.subsetCeiling (k + 1) = k ^ 2 / (k + 1)`, the record
    exponent of `k`-index work in `k` dimensions (`subsetCeiling_succ_eq`); it meets the
    matrix-multiplication value only at `k = 3` (`subsetCeiling_succ_eq_cubic_iff`).
@@ -478,8 +480,9 @@ theorem schoolbook_layers [Nontrivial S] (s : ℕ) :
 /-- **Named hypothesis (the gap).** A decomposition covers uniformly with `T` ticks per cell:
 each triple is covered by exactly one term, and each term covers exactly `T` triples. It is the
 statement that the whole's multiplications are the record's cells and that each cell's
-registrations are its ticks. Strassen's `2 × 2` decomposition does not satisfy it for any `T`
-(`8` triples, `7` terms). -/
+registrations are its ticks. Strassen's `2 × 2` decomposition satisfies the first field
+(`strassen_cover_once`) and not the second for any `T` (`strassen_not_uniform`: `8` triples,
+`7` terms, fibres `2, 1, 1, 1, 1, 1, 1`). -/
 structure UniformCover (D : Decomp S n ι) (T : ℕ) : Prop where
   /-- Each triple is registered in exactly one cell. -/
   once : ∀ x, ∃! t, Covers D t x
@@ -511,6 +514,22 @@ theorem strassen_not_uniform (T : ℕ) : ¬ UniformCover strassen T := by
   have := h.ticks_mul_rank
   simp only [Fintype.card_fin] at this
   omega
+
+/-- **Strassen as the map in its smallest case.** Strassen's seven terms cover each of the
+eight triples exactly once, so the first half of `UniformCover` holds. -/
+theorem strassen_cover_once :
+    ∀ x : Triple 2, ∃ t, Covers strassen t x ∧ ∀ t', Covers strassen t' x → t' = t := by
+  unfold Covers
+  decide
+
+/-- The term `(A₁₁ + A₂₂)(B₁₁ + B₂₂)` covers two triples, `(1, 1, 1)` and `(2, 2, 2)`, and every
+other term covers exactly one. The multiplication the whole saves is a cell holding two
+triples. -/
+theorem strassen_first_term_two :
+    Covers strassen 0 (0, 0, 0) ∧ Covers strassen 0 (1, 1, 1) ∧
+      ∀ t : Fin 7, t ≠ 0 → ∀ x y : Triple 2, Covers strassen t x → Covers strassen t y → x = y := by
+  unfold Covers
+  decide
 
 /-- Under `UniformCover`, `n = s ^ 4` and `s ^ 9` cells, the ticks are `s ^ 3 = n ^ (3/4)`. -/
 theorem UniformCover.ticks_nine_fourths {s : ℕ} (hs : 0 < s) {D : Decomp S (s ^ 4) ι} {T : ℕ}
@@ -616,6 +635,8 @@ end Unification.NineFourthsTime
 #print axioms Unification.NineFourthsTime.schoolbook_layers
 #print axioms Unification.NineFourthsTime.UniformCover.ticks_mul_rank
 #print axioms Unification.NineFourthsTime.strassen_not_uniform
+#print axioms Unification.NineFourthsTime.strassen_cover_once
+#print axioms Unification.NineFourthsTime.strassen_first_term_two
 #print axioms Unification.NineFourthsTime.UniformCover.ticks_nine_fourths
 #print axioms Unification.NineFourthsTime.UniformCover.le_one_of_zeroSumFree
 #print axioms Unification.NineFourthsTime.subsetCeiling_succ_eq
