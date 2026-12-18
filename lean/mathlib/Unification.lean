@@ -28,6 +28,7 @@ import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient
 import Unification.CodeDepth
+import Unification.CodeFibre
 import Unification.CodeShadow
 import Unification.CodeTiming
 import Unification.Hinge
