@@ -10,7 +10,9 @@ import Mathlib.NumberTheory.LSeries.RiemannZeta
 Modes `j = 1, …, N` with weights `φ(j/N)` define discrete coherence `Z_N(t)`. A hard
 participation edge on `(0,1]` gives continuum modulus `1/√(1+t²)`. Schwartz log-profiles
 decay superpolynomially on the Mellin imaginary line; only non-smooth edges sustain a
-`1/t` tail. The named `MellinExpansion` premise yields the discrete ζ floor at large `t`.
+`1/t` tail. The named `MellinExpansion` premise gives `zeta_floor`, an expansion with a ζ term
+at large `t`; its own fields force `φ 0 = 0` (`MellinExpansion.phi_zero`), so as stated that ζ
+term is identically zero and the floor is not yet proved for any profile.
 
 **THESIS.** In log-depth `u = −log x` the coherence is the characteristic function of the
 participation density. How the deep levels fade does not set the long-range tail; the onset
@@ -253,5 +255,43 @@ theorem zeta_floor {φ : ℝ → ℝ} (h : MellinExpansion φ) (N : ℕ) (hN : 1
     field_simp [h.phiTilde_one_ne_zero, cpow_add, cpow_one, cpow_neg]
     rw [mul_add, mul_add, hterm0, htermZ (riemannZeta (t * I) * ↑(φ 0)), htermZ R₀]
     ring_nf
+
+
+/-- **THEOREM** (the premise is degenerate at the origin). The fields of `MellinExpansion` force
+`φ 0 = 0`. At `t = 0`, `mass_eq_tilde` and `dirichlet_remainder_bound` give
+`R = φ(0)/2` with `‖R‖ ≤ 1/N²` for every `N ≥ 1`. So the ζ term of `zeta_floor` vanishes in
+every instance, and `zeta_floor` reduces to "coherence = Mellin value + O(N⁻²)". A ζ floor for a
+profile with `φ 0 ≠ 0` would need `mass_eq_tilde` to carry the boundary term `ζ(0) φ(0)`. -/
+theorem MellinExpansion.phi_zero {φ : ℝ → ℝ} (h : MellinExpansion φ) : φ 0 = 0 := by
+  have key : ∀ N : ℕ, 1 ≤ N → |φ 0| / 2 ≤ 1 / (N : ℝ) ^ 2 := by
+    intro N hN
+    have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+    obtain ⟨R, hR, hdir⟩ := h.dirichlet_remainder_bound hN (t := 0) (by
+      simp only [abs_zero]; positivity)
+    have hmass := h.mass_eq_tilde hN
+    have hsum : (∑ j ∈ Finset.Icc 1 N, (φ (j / N) : ℂ) * (j : ℂ) ^ (-(0 : ℝ) * I)) =
+        (modeMass φ N : ℂ) := by
+      simp [modeMass]
+    have hNc : (N : ℂ) ^ (1 - (0 : ℝ) * I) = N := by simp
+    rw [hsum, hmass, hNc] at hdir
+    simp only [Complex.ofReal_zero, zero_mul, sub_zero, riemannZeta_zero] at hdir
+    have hReq : R = (φ 0 : ℂ) / 2 := by linear_combination -hdir
+    rw [hReq, norm_div, Complex.norm_real, Real.norm_eq_abs] at hR
+    simpa using hR
+  by_contra hne
+  have hpos : 0 < |φ 0| := abs_pos.mpr hne
+  obtain ⟨N, hN⟩ := exists_nat_gt (2 / |φ 0|)
+  have hN1 : 1 ≤ N := by
+    have : (0 : ℝ) < N := lt_trans (by positivity) hN
+    exact_mod_cast this
+  have hNr : (1 : ℝ) ≤ N := by exact_mod_cast hN1
+  have h1 := key N hN1
+  have h2 : 1 / (N : ℝ) ^ 2 ≤ 1 / (N : ℝ) := by
+    apply one_div_le_one_div_of_le (by positivity); nlinarith
+  have h3 : 1 / (N : ℝ) < |φ 0| / 2 := by
+    rw [div_lt_iff₀ (by positivity)]
+    rw [div_lt_iff₀ hpos] at hN
+    nlinarith
+  linarith
 
 end
