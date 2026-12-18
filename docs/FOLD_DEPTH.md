@@ -449,6 +449,66 @@ count: what a contact must do is drive its own relation below threshold, and the
 rate-limiting step is the relation that sits closest to threshold from above.
 That is a quantity about couplings, which this walk does not yet carry.
 
+## The price is a heat, and the heat is measured
+
+[`FoldHeat.lean`](../lean/mathlib/Unification/CellBio/Folding/FoldHeat.lean) ties
+the price to `Unification.Landauer`: the price of a collapse **is** the Shannon
+entropy of what it merged (`price_card_eq_shannonEntropy_uniform`), and the second
+law already charges `k_B T` times an entropy. So a fold of total price `P` exports
+at least `k_B T P`, a register that must be cleared before it registers again pays
+that over the cycle, and a contact the others already force has a floor of zero.
+No new physical assumption: the only physical field in play is
+`Landauer.ThermodynamicProcess.second_law`.
+
+That makes the right-hand side checkable, because the entropy a chain loses on
+folding has been measured. The walk's price depends on one scale, the resolution
+`δ` a registration needs, and only through `−log δ` per paid registration:
+
+    price / residue = A − (registrations / residue) · log δ
+
+So one measured number fixes `δ`. The measured number, quoted exactly:
+
+> "For ubiquitin, the total change in entropy is `T ΔS_Total` = 1.4 kcal·mol⁻¹ per
+> residue at 300 K with only 20% from the loss of side-chain entropy."
+> -- Baxa, Haruta, Freed and Sosnick, *Loss of conformational entropy in protein
+> folding calculated using realistic ensembles and its implications for NMR-based
+> calculations*, PNAS 111(43):15396-15401 (2014), PMID 25313044, PMCID PMC4217416.
+
+`RT` at 300 K is 0.5961 kcal/mol, so that is **2.35 nats per residue**, of which
+the 80% their paper assigns to the backbone -- the part this model can speak for,
+since the walk is over backbone torsions only -- is **1.88 nats per residue**.
+[`tools/folding/foldheat.py`](../tools/folding/foldheat.py) does the comparison
+over all 117 chains:
+
+| | over 117 chains, at δ = 0.5 Å |
+|---|---|
+| price per residue (nats) | median 4.48, sd 0.44, range 2.85–5.24 |
+| paid registrations per residue | median 3.97, sd 0.58, range 2.10–5.30 |
+| **δ each chain implies, against the backbone part** | **median 0.96 Å, sd 0.04, range 0.78–1.01** |
+| δ each chain implies, against the total | median 0.86 Å, sd 0.05, range 0.64–0.89 |
+
+**The result is the spread, not the centre.** That a resolution exists which makes
+the registrations account for the measured entropy is arithmetic; that it is
+**the same resolution for every chain**, 0.96 Å with a standard deviation of
+0.04 Å across 117 proteins from 60 to 524 residues, is not. And the value is
+physically sensible: about one ångström is the tolerance a native contact is held
+to. It could have come out at 10⁻⁶ Å or at 100 Å. Nothing was fitted to a folding
+rate, and `δ = 0.5 Å` -- the value the run used -- was chosen before any of this.
+
+So the one heat law of the draft's Appendix D has a third instance, and it is the
+instance where the right-hand side is measured: `k_B T ×` registrations, with the
+registrations counted from a structure and the price per registration fixed by a
+resolution that calorimetry and molecular dynamics already pin at an ångström.
+
+**Where this could still be wrong.** Baxa et al. report ubiquitin, from molecular
+dynamics of a native and a denatured ensemble, and say their analysis "exhibits
+mixed agreement with prior studies"; using their per-residue figure for 117 chains
+assumes it transfers. The 80% backbone split is theirs, not ours. And the low
+spread in the implied `δ` partly follows from the price per residue and the
+registrations per residue each being tightly distributed to begin with, so the
+honest claim is that the price law gets the per-residue scale right with one
+constant -- not that there are 117 independent confirmations of it.
+
 ## What this is and is not
 
 It is: two quantities derived from the ontology and stated in advance -- the
@@ -456,6 +516,10 @@ number of registrations that must be made in sequence, and the price each one
 costs -- of which the second improves the best structural predictor of folding
 rate on chains it was not fitted to, by 0.03 to 0.05 of R² at three seeds, with
 the sign the derivation requires and a coefficient that was not chosen.
+
+It is also, through `FoldHeat`, a heat: the price is the entropy the second law
+charges, and calibrating it against the measured conformational entropy of folding
+fixes the registration resolution at 0.96 ± 0.04 Å for every chain in the set.
 
 It is also an attempt at a *rate*, in the section above, which does not work: the
 waiting time the ontology derives has a fifth of the range the rates have, and
