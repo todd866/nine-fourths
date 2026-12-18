@@ -566,7 +566,8 @@ theorem whole_registers_nothing {Omega O M : Type*} [Fintype M] (W : ReversibleW
 /-- **(c) What the unclocked record saves.** A record whose cells keep their own counts makes
 exactly its writes: with `once`, `n ^ 3`. A clocked computer of the same record makes those writes
 and at least `n ^ 3` clock registrations more. The saving is the clock, not the writes: the
-record's floor is `n ^ 3 k_B T ln 2`, the clocked floor at least twice that. -/
+heat floors that follow are `record_heat_ge` (`n ^ 3 k_B T ln 2`) and `clocked_heat_ge` (at
+least twice that). -/
 theorem saving_is_the_clock {R : Type*} [Ring R] [Nontrivial R] {n : ℕ} {ι : Type*} [Fintype ι]
     (D : Decomp R n ι) (once : ∀ x, ∃! t, Covers D t x) (order : Triple n → ℕ) {k : ℕ}
     (hk : ∀ x, order x < k) {V T : ℕ} (L : ClockedLayout n V T) :
