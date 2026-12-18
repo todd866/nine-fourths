@@ -1,6 +1,52 @@
 import Unification.Folds
 import Unification.PrimeOrbitStates
 
+/-!
+# Prime duality: arithmetic is the character group of the oscillator whole
+
+The whole is the torus of prime phases `TimeInfiniteD.PrimeTorus`, with history
+`TimeInfiniteD.primeFlow` (phase `t · log p` on the circle of each prime; `t` is a label along the
+history, not a time). Its continuous characters are the lower-dimensional logic. This module proves
+that they are exactly the positive rationals, that a finite cut keeps exactly the rationals built
+from its primes, and that the integers are an orthonormal family of observables of the whole.
+
+**THEOREMS.**
+* `ratExponentEquiv`: `q ↦ (p ↦ v_p(q))` is a group isomorphism `ℚ>0 ≃* (Nat.Primes →₀ ℤ)`.
+  Both directions come from `frequency_injective`, the rational independence of the `log p`.
+* `primeChar k x = exp(i Σ k_p x_p)` and `ratChar q = primeChar (v(q))`. Along the flow
+  `ratChar q` reads `exp(i t log q) = q^{it}` (`ratChar_flow`). It is multiplicative in `q`
+  (`ratChar_mul`, `ratCharHom`) and injective on `ℚ>0` (`ratChar_injOn`, `primeChar_injective`).
+  The injectivity proof reads two characters along the flow and uses only that the tone
+  `Σ k_p log p` fixes `k`: injectivity of the characters IS unique factorisation.
+* `isCharacter_iff`, `isCharacter_iff_rat` (surjectivity, proved): every continuous character of
+  the whole is `ratChar q` for exactly one positive rational `q`. Proof by Haar orthogonality and
+  Stone–Weierstrass. So `ℚ>0` is the Pontryagin dual of the whole.
+* `primeChar_factors_iff`, `ratChar_factors_iff` (contravariance): `ratChar q` factors through the
+  collapse `cutProj s` onto a finite set of primes exactly when every prime of `q` lies in `s`.
+  The factor is a continuous character of the cut, and along the flow it reads the cut's own
+  `Folds.cutReading` (`primeChar_factor_character`). The collapse identifies distinct states
+  (`cutProj_not_injective`). A projection of the whole is dual to the inclusion of the subgroup
+  of rationals supported on the cut.
+* `flow_orthogonal`, `flow_orthogonal_rat`, `haar_orthonormal` (orthogonality): the long-label mean
+  of `χ_m · conj χ_n` along the history is `1` if `m = n` and `0` otherwise, and the Haar integral
+  agrees (`TimeInfiniteD.primeFlow_uniform_haar`).
+* `zetaObs_flow`, `zetaObs_tendsto`: the Boltzmann-weighted observable
+  `Σ_{n ≤ N} n^{-β} ratChar (1/n)` reads `Σ_{n ≤ N} n^{-(β+it)}` along the flow, and for `β > 1`
+  these readings converge to `ζ(β + it)`. Nothing is stated about `β ≤ 1` or about zeros.
+* `rotation_eq_ratChar`, `evolve_eq_ratChar`, `truncated_signal_reading`, `signal_mode_mean`
+  (join to the Hilbert side, `PrimeOrbitStates`): the unitary evolution of the prime-power Hilbert
+  state turns mode `n` by `ratChar (1/n)` read along the flow; its truncated autocorrelation is the
+  reading of an observable of the whole; and orthogonality of the characters recovers the weight
+  `Λ(m)/m^σ` of each mode from that autocorrelation.
+* `prime_duality`: (a)–(d) above in one statement.
+
+**READING** (not proved here). Quantum mechanics studies the dimensional changes of the whole;
+number theory is its lower-dimensional logic. The duality is the precise form of their lining up:
+a dimensional collapse of the whole (a cut) is dual to a restriction of the arithmetic, and the
+arithmetic objects are the orthonormal observables of the oscillator. The sign `q ↔ 1/q` that
+appears in `n^{-it}` is the contravariance of the character pairing.
+-/
+
 namespace Unification.PrimeDuality
 
 open TimeInfiniteD TimeLineHull MeasureTheory Filter Set
@@ -17,7 +63,7 @@ local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
 def primeChar (k : Nat.Primes →₀ ℤ) (x : PrimeTorus) : Circle :=
   AddCircle.toCircle (combinationPhase k x)
 
-theorem combinationPhase_flow' (k : Nat.Primes →₀ ℤ) (t : ℝ) :
+theorem combinationPhase_primeFlow (k : Nat.Primes →₀ ℤ) (t : ℝ) :
     combinationPhase k (primeFlow t) = ((t * frequency k : ℝ) : Phase) := by
   let q := QuotientAddGroup.mk' (AddSubgroup.zmultiples (2 * Real.pi))
   change _ = q (t * frequency k)
@@ -36,7 +82,7 @@ theorem toCircle_coe (θ : ℝ) : ((AddCircle.toCircle (θ : Phase) : Circle) : 
 /-- Along the flow, the character `k` reads `exp(i t Σ k_p log p)`. -/
 theorem primeChar_flow (k : Nat.Primes →₀ ℤ) (t : ℝ) :
     (primeChar k (primeFlow t) : ℂ) = Complex.exp (Complex.I * (t * frequency k)) := by
-  rw [primeChar, combinationPhase_flow', toCircle_coe, mul_comm, Complex.ofReal_mul]
+  rw [primeChar, combinationPhase_primeFlow, toCircle_coe, mul_comm, Complex.ofReal_mul]
 
 
 theorem combinationPhase_add_left (k l : Nat.Primes →₀ ℤ) (x : PrimeTorus) :
@@ -183,10 +229,11 @@ theorem primeChar_injective : Function.Injective primeChar := by
     push_cast; field_simp [Complex.ofReal_ne_zero.mpr hf], mul_comm, Complex.exp_pi_mul_I] at this
   norm_num at this
 
-/-- The character of a positive rational: `ratChar q = primeChar (p ↦ v_p(q))`. -/
+/-- The character of a rational: `ratChar q = primeChar (p ↦ v_p(q))`. For `q ≠ 0` it depends
+only on `|q|`; the statements below take `q > 0` or `q ≠ 0`. -/
 def ratChar (q : ℚ) : PrimeTorus → Circle := primeChar (ratExponent q)
 
-/-- **THEOREM** (item 1). Along the flow the character of a positive rational `q` reads
+/-- **THEOREM**. Along the flow the character of a positive rational `q` reads
 `exp(i t log q) = q^{it}`. -/
 theorem ratChar_flow {q : ℚ} (hq : 0 < q) (t : ℝ) :
     (ratChar q (primeFlow t) : ℂ) = Complex.exp (Complex.I * (t * Real.log q)) ∧
@@ -198,7 +245,7 @@ theorem ratChar_flow {q : ℚ} (hq : 0 < q) (t : ℝ) :
   rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hq'.ne'), ← Complex.ofReal_log hq'.le]
   ring_nf
 
-/-- **THEOREM** (item 2, multiplicative). `ratChar (q r) = ratChar q · ratChar r` for nonzero
+/-- **THEOREM** (multiplicative). `ratChar (q r) = ratChar q · ratChar r` for nonzero
 rationals. -/
 theorem ratChar_mul {q r : ℚ} (hq : q ≠ 0) (hr : r ≠ 0) :
     ratChar (q * r) = ratChar q * ratChar r := by
@@ -206,7 +253,7 @@ theorem ratChar_mul {q r : ℚ} (hq : q ≠ 0) (hr : r ≠ 0) :
 
 theorem ratChar_one : ratChar 1 = 1 := by rw [ratChar, ratExponent_one, primeChar_zero]
 
-/-- **THEOREM** (item 2, injective). Distinct positive rationals give distinct observables of the
+/-- **THEOREM** (injective). Distinct positive rationals give distinct observables of the
 whole. This is `primeChar_injective` composed with unique factorisation (`ratExponentEquiv`). -/
 theorem ratChar_injOn : Set.InjOn ratChar {q : ℚ | 0 < q} := by
   intro q hq r hr h
@@ -239,9 +286,9 @@ theorem combinationPhase_congr {k : Nat.Primes →₀ ℤ} {x y : PrimeTorus}
     (h : ∀ p ∈ k.support, x p = y p) : combinationPhase k x = combinationPhase k y :=
   Finset.sum_congr rfl fun p hp => by show k p • x p = k p • y p; rw [h p hp]
 
-/-- **THEOREM** (item 3, contravariance). The observable `primeChar k` factors through the
+/-- **THEOREM** (contravariance). The observable `primeChar k` factors through the
 collapse onto the cut `s` exactly when the support of `k` lies in `s`. When it does, the factor is
-a continuous character of the cut. -/
+a continuous character of the cut (`primeChar_factor_character`). -/
 theorem primeChar_factors_iff (k : Nat.Primes →₀ ℤ) (s : Finset Nat.Primes) :
     (∃ g : (s → Phase) → Circle, primeChar k = g ∘ cutProj s) ↔ k.support ⊆ s := by
   classical
@@ -321,7 +368,7 @@ theorem mem_support_ratExponent {q : ℚ} (hq : q ≠ 0) (p : Nat.Primes) :
   · have := hb.mpr h2; have := not_not.mp (mt ha.mp h1); simp [h2]; omega
   · have := not_not.mp (mt ha.mp h1); have := not_not.mp (mt hb.mp h2); simp [h1, h2]; omega
 
-/-- **THEOREM** (item 3 for rationals). The observable of a nonzero rational `q` factors through
+/-- **THEOREM** (rational form). The observable of a nonzero rational `q` factors through
 the collapse onto `s` exactly when every prime dividing its numerator or denominator lies in `s`. -/
 theorem ratChar_factors_iff {q : ℚ} (hq : q ≠ 0) (s : Finset Nat.Primes) :
     (∃ g : (s → Phase) → Circle, ratChar q = g ∘ cutProj s) ↔
@@ -344,7 +391,7 @@ theorem primeChar_mul_conj (k l : Nat.Primes →₀ ℤ) (x : PrimeTorus) :
   rw [← Circle.coe_inv_eq_conj, ← primeChar_neg, ← Circle.coe_mul, sub_eq_add_neg,
     primeChar_add, Pi.mul_apply]
 
-/-- **THEOREM** (item 4, orthogonality along the flow). The long-label mean of
+/-- **THEOREM** (orthogonality along the flow). The long-label mean of
 `χ_k · conj χ_l` along the history of the whole is `1` if `k = l` and `0` otherwise. -/
 theorem flow_orthogonal (k l : Nat.Primes →₀ ℤ) :
     Tendsto (fun T => timeAvg (fun t => (primeChar k (primeFlow t) : ℂ) *
@@ -361,7 +408,7 @@ theorem flow_orthogonal (k l : Nat.Primes →₀ ℤ) :
   funext t
   rw [primeChar_mul_conj, primeChar_flow, mul_comm (t : ℂ)]
 
-/-- **THEOREM** (item 4 for rationals). For positive rationals `m, n` the mean of
+/-- **THEOREM** (rational form). For positive rationals `m, n` the mean of
 `m^{it} · conj n^{it}` along the flow is `1` if `m = n` and `0` otherwise. -/
 theorem flow_orthogonal_rat {m n : ℚ} (hm : 0 < m) (hn : 0 < n) :
     Tendsto (fun T => timeAvg (fun t => (ratChar m (primeFlow t) : ℂ) *
@@ -381,7 +428,7 @@ theorem integrable_cont (f : C(PrimeTorus, ℂ)) : Integrable f primeHaar :=
   ⟨f.continuous.aestronglyMeasurable,
     HasFiniteIntegral.of_bounded (C := ‖f‖) (ae_of_all _ f.norm_coe_le_norm)⟩
 
-/-- **THEOREM** (item 4, Haar form). `∫ χ_k · conj χ_l d(Haar) = δ_{kl}`. Obtained from the
+/-- **THEOREM** (Haar form). `∫ χ_k · conj χ_l d(Haar) = δ_{kl}`. Obtained from the
 orbit mean `flow_orthogonal` and unique ergodicity of the flow (`primeFlow_uniform_haar`): the
 two limits of the same orbit average agree. -/
 theorem haar_orthonormal (k l : Nat.Primes →₀ ℤ) :
@@ -556,7 +603,7 @@ characters of the first `N` positive integers, with `β` the inverse temperature
 def zetaObs (β : ℝ) (N : ℕ) (x : PrimeTorus) : ℂ :=
   ∑ n ∈ Finset.range N, ((((n + 1 : ℕ) : ℝ) ^ (-β) : ℝ) : ℂ) * ratChar (((n + 1 : ℕ) : ℚ)⁻¹) x
 
-/-- **THEOREM** (item 5). Read along the flow at label `t`, `zetaObs β N` is the partial sum
+/-- **THEOREM**. Read along the flow at label `t`, `zetaObs β N` is the partial sum
 `Σ_{n=1}^{N} n^{-(β + it)}` of ζ. -/
 theorem zetaObs_flow (β : ℝ) (N : ℕ) (t : ℝ) :
     zetaObs β N (primeFlow t) =
@@ -566,7 +613,7 @@ theorem zetaObs_flow (β : ℝ) (N : ℕ) (t : ℝ) :
   push_cast
   rfl
 
-/-- **THEOREM** (item 5, the limit on the cold side). For `β > 1` the readings of `zetaObs β N`
+/-- **THEOREM** (the limit on the cold side). For `β > 1` the readings of `zetaObs β N`
 along the flow converge to `ζ(β + it)` as `N → ∞`. Nothing is claimed for `β ≤ 1`. -/
 theorem zetaObs_tendsto {β : ℝ} (hβ : 1 < β) (t : ℝ) :
     Tendsto (fun N => zetaObs β N (primeFlow t)) atTop
@@ -581,7 +628,7 @@ theorem zetaObs_tendsto {β : ℝ} (hβ : 1 < β) (t : ℝ) :
 
 /-! ## Join to the Hilbert side: the evolution is diagonal in the characters -/
 
-/-- **THEOREM** (item 6). The phase `PrimeOrbitStates.rotation t n` by which the Hilbert evolution
+/-- **THEOREM**. The phase `PrimeOrbitStates.rotation t n` by which the Hilbert evolution
 turns mode `n ≥ 1` is the character of `1/n` read along the flow of the whole. -/
 theorem rotation_eq_ratChar {n : ℕ} (hn : 0 < n) (t : ℝ) :
     PrimeOrbitStates.rotation t n = ratChar ((n : ℚ)⁻¹) (primeFlow t) := by
@@ -593,7 +640,7 @@ theorem rotation_eq_ratChar {n : ℕ} (hn : 0 < n) (t : ℝ) :
   push_cast
   ring
 
-/-- **THEOREM** (item 6). The unitary evolution `PrimeOrbitStates.evolve t` of the Hilbert state
+/-- **THEOREM**. The unitary evolution `PrimeOrbitStates.evolve t` of the Hilbert state
 acts on mode `n ≥ 1` by the reading of `ratChar (1/n)` along the flow of the whole. -/
 theorem evolve_eq_ratChar (t : ℝ) (x : PrimeOrbitStates.State) {n : ℕ} (hn : 0 < n) :
     PrimeOrbitStates.evolve t x n = (ratChar ((n : ℚ)⁻¹) (primeFlow t) : ℂ) • x n := by
@@ -605,7 +652,7 @@ prime-power state: `Σ_{1 ≤ n < N} w_σ(n) · ratChar (1/n)`, with `w_σ(n) = 
 def signalObs (σ : ℝ) (N : ℕ) (x : PrimeTorus) : ℂ :=
   ∑ n ∈ Finset.range N, (PrimeOrbitStates.weight σ n : ℂ) * ratChar ((n : ℚ)⁻¹) x
 
-/-- **THEOREM** (item 6). The Hilbert autocorrelation `⟪ψ_N, U_t ψ_N⟫` of the truncated state of
+/-- **THEOREM**. The Hilbert autocorrelation `⟪ψ_N, U_t ψ_N⟫` of the truncated state of
 `PrimeOrbitStates` is the reading along the flow of the observable `signalObs σ N` of the whole. -/
 theorem truncated_signal_reading (σ : ℝ) (N : ℕ) (t : ℝ) :
     ⟪PrimeOrbitStates.truncated σ N, PrimeOrbitStates.evolve t (PrimeOrbitStates.truncated σ N)⟫_ℂ
@@ -616,7 +663,7 @@ theorem truncated_signal_reading (σ : ℝ) (N : ℕ) (t : ℝ) :
   · simp [PrimeOrbitStates.weight]
   · rw [rotation_eq_ratChar hn, mul_comm]
 
-/-- **THEOREM** (item 6, the quantum spectrum is read by orthogonality). The long-label mean of
+/-- **THEOREM** (the quantum spectrum is read by orthogonality). The long-label mean of
 the Hilbert autocorrelation against `conj ratChar (1/m)` recovers the weight of mode `m`:
 `w_σ(m)` if `1 ≤ m < N`, and `0` for every other `m ≥ 1`. The characters of the whole are the
 orthonormal family that diagonalises the Hilbert evolution. -/
@@ -667,6 +714,76 @@ theorem signal_mode_mean (σ : ℝ) (N : ℕ) {m : ℕ} (hm : 0 < m) :
   rw [Finset.sum_ite_eq' (Finset.range N) m]
   simp [Finset.mem_range]
 
+/-- **THEOREM** (the cut is a collapse). The projection onto any finite set of primes identifies
+distinct states of the whole: it is not injective. -/
+theorem cutProj_not_injective (s : Finset Nat.Primes) : ¬ Function.Injective (cutProj s) := by
+  classical
+  obtain ⟨n, hn, hp⟩ := Nat.exists_infinite_primes ((s.image Subtype.val).sup id + 1)
+  let p : Nat.Primes := ⟨n, hp⟩
+  have hps : p ∉ s := by
+    intro h
+    have : n ≤ (s.image Subtype.val).sup id := Finset.le_sup (f := id) (Finset.mem_image_of_mem _ h)
+    omega
+  intro hinj
+  have hx : cutProj s (Pi.single p ((Real.pi : ℝ) : Phase)) = cutProj s 0 := by
+    funext q
+    have : (q : Nat.Primes) ≠ p := fun h => hps (h ▸ q.prop)
+    simp [cutProj, this]
+  have := congrFun (hinj hx) p
+  simp only [Pi.single_eq_same, Pi.zero_apply] at this
+  have hpi := (AddCircle.coe_eq_zero_iff (2 * Real.pi)).mp this
+  obtain ⟨m, hm⟩ := hpi
+  rw [zsmul_eq_mul] at hm
+  have hm' : (m : ℝ) * 2 = 1 := by
+    have := Real.pi_pos
+    nlinarith [hm]
+  have : (m : ℝ) * 2 = ((m * 2 : ℤ) : ℝ) := by push_cast; ring
+  have h2 : (m * 2 : ℤ) = 1 := by exact_mod_cast this ▸ hm'
+  omega
+
+/-- **THEOREM** (the duality, in one statement). (a) `q ↦ (p ↦ v_p(q))` is a group isomorphism
+`ℚ>0 ≃* ℤ^(primes)`; (b) the continuous characters of the whole are exactly the `ratChar q`,
+each for one positive rational; (c) along the flow `ratChar q` reads `exp(i t log q)`;
+(d) `ratChar q` factors through the collapse onto a finite cut `s` exactly when the primes
+of `q` lie in `s`. -/
+theorem prime_duality :
+    Nonempty ({q : ℚ // 0 < q} ≃* Multiplicative (Nat.Primes →₀ ℤ)) ∧
+    (∀ χ : PrimeTorus → Circle, IsCharacter χ ↔ ∃! q : {q : ℚ // 0 < q}, χ = ratChar q) ∧
+    (∀ q : ℚ, 0 < q → ∀ t, (ratChar q (primeFlow t) : ℂ) =
+      Complex.exp (Complex.I * (t * Real.log q))) ∧
+    (∀ q : ℚ, 0 < q → ∀ s : Finset Nat.Primes,
+      (∃ g : (s → Phase) → Circle, ratChar q = g ∘ cutProj s) ↔
+        ∀ p : Nat.Primes, ((p : ℕ) ∣ q.num.natAbs ∨ (p : ℕ) ∣ q.den) → p ∈ s) :=
+  ⟨⟨ratExponentEquiv⟩, isCharacter_iff_rat, fun _ hq t => (ratChar_flow hq t).1,
+    fun _ hq s => ratChar_factors_iff hq.ne' s⟩
+
 end
 
 end Unification.PrimeDuality
+
+#print axioms Unification.PrimeDuality.primeChar_flow
+#print axioms Unification.PrimeDuality.primeChar_add
+#print axioms Unification.PrimeDuality.primeChar_translate
+#print axioms Unification.PrimeDuality.frequency_ratExponent
+#print axioms Unification.PrimeDuality.ratExponentEquiv
+#print axioms Unification.PrimeDuality.primeChar_injective
+#print axioms Unification.PrimeDuality.ratChar_flow
+#print axioms Unification.PrimeDuality.ratChar_mul
+#print axioms Unification.PrimeDuality.ratChar_injOn
+#print axioms Unification.PrimeDuality.ratCharHom_injective
+#print axioms Unification.PrimeDuality.primeChar_factors_iff
+#print axioms Unification.PrimeDuality.primeChar_factor_character
+#print axioms Unification.PrimeDuality.ratChar_factors_iff
+#print axioms Unification.PrimeDuality.cutProj_not_injective
+#print axioms Unification.PrimeDuality.flow_orthogonal
+#print axioms Unification.PrimeDuality.flow_orthogonal_rat
+#print axioms Unification.PrimeDuality.haar_orthonormal
+#print axioms Unification.PrimeDuality.isCharacter_iff
+#print axioms Unification.PrimeDuality.isCharacter_iff_rat
+#print axioms Unification.PrimeDuality.zetaObs_flow
+#print axioms Unification.PrimeDuality.zetaObs_tendsto
+#print axioms Unification.PrimeDuality.rotation_eq_ratChar
+#print axioms Unification.PrimeDuality.evolve_eq_ratChar
+#print axioms Unification.PrimeDuality.truncated_signal_reading
+#print axioms Unification.PrimeDuality.signal_mode_mean
+#print axioms Unification.PrimeDuality.prime_duality

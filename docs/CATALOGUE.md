@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,402 files**, **39,262 theorems and lemmas**, **822,186 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,403 files**, **39,316 theorems and lemmas**, **822,976 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,163 files, 34,742 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,164 files, 34,796 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,163 files, 34,742 theorems/lemmas, 719,741 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,164 files, 34,796 theorems/lemmas, 720,530 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -971,6 +971,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeBathArrow.lean`](../lean/mathlib/Unification/PrimeBathArrow.lean) (66 theorems) — Prime-bath arrow: finite recurrence, diverging wait, and infinite-mode energy drop — **THESIS.** Energy exchanged at near-alignments of prime-rooted oscillators is reversible in the whole but irreversible as...
 - [`PrimeCarrier.lean`](../lean/mathlib/Unification/PrimeCarrier.lean) (9 theorems) — A compact family in the same prime Hilbert space — A d-channel bilateral sequence supplies one quarter-circle phase for each prime.
 - [`PrimeClockGap.lean`](../lean/mathlib/Unification/PrimeClockGap.lean) (5 theorems) — Gaps between prime-clock combination tones — **Reading.** The rational independence used in the prime-clock application of Kronecker's theorem rules out exact cancellation for a nonzero integer exponent vector.
+- [`PrimeDuality.lean`](../lean/mathlib/Unification/PrimeDuality.lean) (54 theorems) — Prime duality: arithmetic is the character group of the oscillator whole — The whole is the torus of prime phases `TimeInfiniteD.PrimeTorus`, with history `TimeInfiniteD.primeFlow`...
 - [`PrimeExchange.lean`](../lean/mathlib/Unification/PrimeExchange.lean) (20 theorems) — A reversible exchange of two lifted angles — The mean angle and total action stay fixed. The relative angle q and the action transferred to the first port J form a canonical pair.
 - [`PrimeExchangeMinimax.lean`](../lean/mathlib/Unification/PrimeExchangeMinimax.lean) (7 theorems) — Exact worst-case error for the exchange detector — At a quarter period, action is affine in the lifted partner angle.
 - [`PrimeExchangeReadout.lean`](../lean/mathlib/Unification/PrimeExchangeReadout.lean) (8 theorems) — Reading a lifted partner angle through the first port — With known baseline, initial angle and positive coupling, one action reading at a quarter period recovers the partner's cosine.
@@ -1279,7 +1280,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,223 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,224 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
