@@ -338,12 +338,29 @@ That is the `S(AB) = S(C)` half of Araki-Lieb. The other half, `S(A) = S(BC)`, i
 *different* bipartition of the same pure state -- rows `A`, columns `B x C` -- and
 for that the complementary marginal is not diagonal by construction. It needs the
 general statement that both marginals of a pure state carry the same entropy, i.e.
-that `N N^H` and `N^H N` have the same nonzero spectrum for rectangular `N`. That
-is the one piece of the chain still missing. Mathlib has
-`Matrix.charpoly_mul_comm_of_le` for rectangular products, and this repository
-already links charpoly roots to the entropy sum in
-`vonNeumannEntropy_diagonal` and `vonNeumannEntropy_le_log_rank_and_eq_iff`, so the
-route exists; it is not yet walked. After it: Araki-Lieb, then the dilation.
+that `N N^H` and `N^H N` have the same nonzero spectrum for rectangular `N`.
+
+That piece is now proved, in
+[Isospectral](../lean/mathlib/Unification/Quantum/Isospectral.lean), and with no
+singular value decomposition. Mathlib's `charpoly_mul_comm'` gives
+`X^|k| (N N^H).charpoly = X^|i| (N^H N).charpoly`, so the two root multisets agree
+once padded with zeros, and `Real.negMulLog` vanishes at zero, so the padding
+contributes nothing to the entropy sum: `sum_negMulLog_eigenvalues_comm`. With
+`sum_negMulLog_eigenvalues_eq_roots` reading the entropy off the roots and
+`charpoly_transpose` handling the transpose,
+`vonNeumannEntropy_reducedLeft_eq_reducedRight` gives the Schmidt statement in the
+generality Araki-Lieb needs: both marginals of a pure state carry the same entropy,
+for any bipartition.
+
+What is left is **not** the structure of Araki-Lieb, which these pieces now
+assemble, but a support condition. Subadditivity as proved here needs faithful
+marginals, and the dilation of a readout is never faithful: it is an isometry into
+a larger space, so its rank is that of the state it dilates. Closing that is either
+the support restriction for Klein's inequality -- the kernel hypothesis that
+`quantumRelEnt_nonneg_and_eq_zero_iff` already takes is the right one, and
+`supp(rho_AB)` is contained in `supp(rho_A) x supp(rho_B)`, which
+`posSemidef_eq_zero_of_trace_eq_zero` can deliver -- or purifying into a space sized
+by the rank rather than the whole doubled system. Neither is done.
 
 One tempting shortcut is now closed off, in the module itself. It looks as though
 the coarse case becomes classical as soon as the cut leaves no coherence *within* a
