@@ -159,10 +159,13 @@ theorem viscous_arrow (s : Finset Nat.Primes) (ω : T.K → ℝ) (c : T.K → Na
         Tendsto (fun n => Unification.PrimeOrbitStates.evolve (τ n) x) atTop (𝓝 x)) ∧
     (∀ ε > 0, ∀ T₀ : ℝ, ∃ τ > T₀, ‖memoryKernel (primeWhole T s ω c) (k, a) τ -
       memoryKernel (primeWhole T s ω c) (k, a) 0‖ < ε) ∧
-    ∑' p : Nat.Primes, ‖d p‖ ^ 4 < 1 :=
+    (‖infinitePrimeKernel d 0‖ ^ 2 = 1 ∧
+      Tendsto (fun T => Unification.TimeLineHull.timeAvg
+        (fun τ => ‖infinitePrimeKernel d τ‖ ^ 2) T) atTop (𝓝 (∑' p : Nat.Primes, ‖d p‖ ^ 4)) ∧
+      ∑' p : Nat.Primes, ‖d p‖ ^ 4 < 1) :=
   ⟨HilbertSpine.OrbitSector.simultaneous_return,
     fun _ hε T₀ => primeKernel_returns s ω c k a hε T₀,
-    (infinitePrimeKernel_drops hd hnorm hnoDom).2.2⟩
+    infinitePrimeKernel_drops hd hnorm hnoDom⟩
 
 #print axioms rot_log_eq_primeMode
 #print axioms primeWhole_memoryKernel

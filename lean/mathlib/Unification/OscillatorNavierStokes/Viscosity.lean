@@ -161,8 +161,8 @@ theorem bath_gain_eq_viscous_loss (ν : ℝ) {u : ℝ → Coord T → ℂ}
   rw [viscous_power_eq, neg_neg]
   exact markov_bath_gain ν hu ht
 
-/-- On solenoidal real fields the energy of Galerkin Navier–Stokes, `Σ |ûₖ|²`, changes at the rate
-`-viscousLoss`: the triad term does no work, so all loss is viscous. -/
+/-- On a solenoidal real field the Galerkin Navier–Stokes vector field changes the energy
+`Σ |ûₖ|²` at the rate `-viscousLoss`: the triad term does no work, so all loss is viscous. -/
 theorem navier_stokes_energy_rate (ν : ℝ) {x : Coord T → ℂ} (hI : IsIncomp T (toField T x))
     (hR : IsReal T (toField T x)) :
     2 * ∑ p, (conj (x p) * (navierQuad T (toField T x) (toField T x) p.1 +

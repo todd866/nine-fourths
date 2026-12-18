@@ -24,8 +24,9 @@ the bath is isotropic (`galerkinWhole`).
   the resolved modes.
 * `prime_sector_force_free`, `sample_physical`, `prime_lift_physical`: the transverse prime
   orbit sector of `HilbertSpine.OrbitSector` sits inside the resolved sector as solenoidal real
-  fields on which the triad term vanishes identically. On that sector the shadow law of the whole
-  is linear, and its frequencies are `log n` (`HilbertSpine.OrbitSector.ray_rate`).
+  fields on which the triad term vanishes identically. At every point of that sector the resolved
+  law of the whole reduces to its linear part; the sector's own frequencies are `log n`
+  (`HilbertSpine.OrbitSector.ray_rate`). Nothing here says a trajectory stays in the sector.
 
 ## What is assumed and not proved
 
@@ -148,8 +149,8 @@ theorem prime_lift_physical (s : ℝ) (x : Unification.PrimeOrbitStates.State) :
 
 omit [Fintype J] in
 /-- **The prime orbit sector is force-free.** On phase-rotated lifts of prime orbit states the
-nonlinear term of the Galerkin whole vanishes identically: in that sector the resolved law is
-the linear oscillator law of the whole. -/
+nonlinear term of the Galerkin whole vanishes identically: at every point of that sector the
+resolved law reduces to its linear part. -/
 theorem prime_sector_force_free (ω : T.K → ℝ) (Ω : T.K → J → ℝ) (c : T.K → J → ℂ)
     (ρ : Wave → ℝ) (s : ℝ) (x : Unification.PrimeOrbitStates.State) :
     (galerkinWhole T ω Ω c).F (ofField T (sample T (flow ρ s (liftField x)))) = 0 := by
