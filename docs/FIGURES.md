@@ -115,25 +115,36 @@ would have to come from a different theorem.
 
 The thresholds in the table above are this repository's, and a script decides them.
 
+## Drawing a figure for the page it goes on
+
+Two rules, both learned by getting them wrong:
+
+**Draw a figure at the width it is placed at.** Not wider. A figure drawn 860 pt
+wide for a 481 pt text block is scaled to 56%, and every label in it with it. The
+widths are in `guides/scripts/ninefourths_style.py` as `TEXT_WIDTH_IN`, measured
+per guide; `guides/blackholes/make_figures.py` keeps its own copy as a module
+constant.
+
+**Scaling a figure down in shape does not fix a figure that is too wide.** The
+text keeps its point size while the panels shrink around it, so it takes a larger
+share of the width and collides with everything. A trial of Figure 4 at 6.654 in
+buried the panel heading under its own epistemic badge and ran the panel-c title
+through the axis label. The quantity that has to change is a ratio: a label must
+be at least 6/481, or 1.25% of the figure's width, and Figure 4's smallest was
+0.66%. What changes it is giving each panel more of the width, which means
+stacking panels that used to sit side by side. Figures 1 to 6 of `blackholes` were
+one or two rows of two and three panels; they are now single columns of two and
+three. Each panel ends up *wider* than it was before — Figure 1's panels went from
+5.3 in to 6.65 in — so nothing is crowded, and the smallest labels moved from 4.0
+to 4.8 pt on the page up to 7.2 to 7.7 pt.
+
+A figure is a float, so there is a ceiling: past about 8.6 in tall, counting its
+caption, LaTeX reports `Float too large for page` and carries the figure to the
+end of the document. Figures 3 and 5 are sized just under it. The guide went from
+18 pages to 21, which is what legible figures cost here.
+
 ## Known faults
 
-Six faults remain, all of them the main figures of `guides/blackholes`:
-Figures 1 to 6 are drawn 780 to 867 pt wide for a 481 pt text block, so their
-smallest labels reach the page between 4.0 and 4.8 pt.
-
-Scaling the canvas down is not the fix, and the attempt is worth recording so the
-next person does not repeat it. Shrinking a figure in shape leaves its text at the
-same number of points while the panels around it shrink, so the text takes 1.8
-times more of the width and collides with everything: a trial run of Figure 4 at
-6.654 in buried the panel title under its own epistemic badge and ran the panel-c
-heading through the axis label. The constraint is a ratio — a label must be at
-least 6/481, or 1.25%, of the figure's width, where Figure 4's is 0.66% — and no
-resizing changes it. These six need re-laying out: fewer panels per row, or the
-annotations moved out of the plot area, or the figure split in two.
-
-Everything else now passes. `guides/scripts/ninefourths_style.py` was
-reconstructed (`guides/blackholes/make_part2_figures.py` had imported it since it
-was written, from a file that was never committed, so that script could not run at
-all); its two figures are redrawn at the width they are placed at, with TrueType
-glyphs in place of Type 3. `collapse`, `entanglement` and `metatime` now save PNGs
-at 300 dpi rather than 210 or 220, and `orchor` saves a PNG beside each PDF.
+None. `figcheck guides --from-tex` with the six `--allow-raster` names above
+reports `OK: 72 figure files under guides pass`, and `blackholes.tex` builds with
+no LaTeX warnings.

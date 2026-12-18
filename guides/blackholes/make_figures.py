@@ -74,6 +74,29 @@ PAL = {
     "white": "#FFFFFF",
 }
 
+# ---------------------------------------------------------------------------
+# Page geometry
+# ---------------------------------------------------------------------------
+# blackholes.tex places every figure at \textwidth, measured at 480.85 pt =
+# 6.654 in wide with a 10.079 in text height by
+# `python3 tools/figures/onpage.py --measure guides/blackholes/blackholes.tex`.
+#
+# A figure drawn wider than that is scaled down by LaTeX, and every label in it
+# scales with it: these figures were drawn 11.2 to 12.2 in wide, so their labels
+# reached the page near 4 pt. Note that scaling a figure down in shape does not
+# fix this -- the text keeps its point size while the panels shrink, so it
+# collides with everything. What fixes it is giving each panel the full width,
+# which means stacking panels that used to sit side by side. There is room: a
+# figure may be 9 in tall and still leave space for a caption.
+TEXT_WIDTH_IN = 6.654
+TEXT_HEIGHT_IN = 10.079
+
+# A figure is a float, so its caption and the space above it come out of the same
+# page. In practice a figure taller than about 8.6 in draws "Float too large for
+# page" and is carried to the end of the document; Figures 3 and 5 are sized just
+# under that. Check with: tectonic guides/blackholes/blackholes.tex --keep-logs
+
+
 def configure_style() -> None:
     """Configure crisp editorial serif + STIX math styling."""
     plt.rcParams.update({
@@ -293,7 +316,7 @@ def run_verification() -> None:
 def make_fig1() -> None:
     print("Generating Figure 1: Registration freezing at the horizon...")
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(11.2, 4.35), gridspec_kw={"wspace": 0.27}
+        2, 1, figsize=(TEXT_WIDTH_IN, 7.1), gridspec_kw={"hspace": 0.34}
     )
 
     # --- Panel (a): Gravitational redshift f(r) = sqrt(1 - r_s/r) ---
@@ -407,7 +430,7 @@ def make_fig1() -> None:
     style_axes(ax2)
     panel_label(ax2, "b", "Static write count vanishes at $r_{\\mathrm{s}}$", "[Theorem]")
 
-    fig.subplots_adjust(left=0.06, right=0.97, bottom=0.14, top=0.88)
+    fig.subplots_adjust(left=0.10, right=0.97, bottom=0.07, top=0.94, hspace=0.34)
     save_figure(fig, "fig1_registration_freezing")
 
 
@@ -417,7 +440,8 @@ def make_fig1() -> None:
 def make_fig2() -> None:
     print("Generating Figure 2: Silent change on Eddington-Finkelstein axes...")
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(11.4, 4.95), gridspec_kw={"width_ratios": [1.15, 1.0], "wspace": 0.28}
+        2, 1, figsize=(TEXT_WIDTH_IN, 7.6),
+        gridspec_kw={"height_ratios": [1.15, 1.0], "hspace": 0.32}
     )
 
     r0 = 4.0
@@ -636,7 +660,7 @@ def make_fig2() -> None:
     style_axes(ax2)
     panel_label(ax2, "b", "Proper time vs. exterior coordinate time", "[Theorem + Reading]")
 
-    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.13, top=0.88)
+    fig.subplots_adjust(left=0.10, right=0.97, bottom=0.07, top=0.94, hspace=0.32)
     save_figure(fig, "fig2_silent_change_geodesic")
 
 
@@ -646,7 +670,8 @@ def make_fig2() -> None:
 def make_fig3() -> None:
     print("Generating Figure 3: Hawking evaporation at the Landauer bound...")
     fig, (ax1, ax2, ax3) = plt.subplots(
-        1, 3, figsize=(12.2, 4.05), gridspec_kw={"wspace": 0.34, "width_ratios": [1.15, 1.0, 1.05]}
+        3, 1, figsize=(TEXT_WIDTH_IN, 8.45),
+        gridspec_kw={"hspace": 0.34, "height_ratios": [1.15, 1.0, 1.05]}
     )
 
     # --- Panel (a): Mass, remaining/radiated bits, and temperature over lifetime ---
@@ -681,7 +706,7 @@ def make_fig3() -> None:
     # Combined clean legend
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax1_r.get_legend_handles_labels()
-    ax1.legend(h1 + h2, l1 + l2, loc="center left", bbox_to_anchor=(0.02, 0.48), fontsize=7.3)
+    ax1.legend(h1 + h2, l1 + l2, loc="center left", bbox_to_anchor=(0.02, 0.62), fontsize=7.3)
     panel_label(ax1, "a", "Evaporation trajectory", "[Standard physics]")
 
     # --- Panel (b): Exact Landauer saturation along the entire curve ---
@@ -700,12 +725,12 @@ def make_fig3() -> None:
     ax2.text(0.50, 0.48, "Forbidden by Second Law\n" + r"$Q < k_{\mathrm{B}} T_{\mathrm{H}} \ln 2$"
              + "\n(landauer_bit_erasure)",
              ha="center", va="center", fontsize=7.8, color=PAL["vermilion"], zorder=4)
-    ax2.text(0.50, 1.77, "Irreversible dissipation\n" + r"$\Delta S_{\mathrm{tot}} > 0$",
+    ax2.text(0.145, 1.62, "Irreversible dissipation\n" + r"$\Delta S_{\mathrm{tot}} > 0$",
              ha="center", va="center", fontsize=7.8, color=PAL["ink_mid"], zorder=4)
     ax2.annotate(
         "Exact Hawking saturation\n" + r"$\mathrm{d}E/\mathrm{d}N_{\mathrm{BH}} = k_{\mathrm{B}} T_{\mathrm{H}} \ln 2$"
         + "\n" + r"($\Delta S_{\mathrm{tot}} = 0$)",
-        xy=(0.50, 1.0), xytext=(0.50, 1.19),
+        xy=(0.50, 1.0), xytext=(0.50, 1.22),
         ha="center", va="bottom", fontsize=7.7, color=PAL["teal"], fontweight="bold",
         arrowprops=dict(arrowstyle="->", color=PAL["teal"], lw=0.9),
         zorder=7,
@@ -770,7 +795,7 @@ def make_fig3() -> None:
     style_axes(ax3)
     panel_label(ax3, "c", "First law & Smarr geometry", "[Theorem]")
 
-    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.86)
+    fig.subplots_adjust(left=0.10, right=0.95, bottom=0.06, top=0.95, hspace=0.34)
     save_figure(fig, "fig3_hawking_landauer")
 
 
@@ -789,12 +814,15 @@ def fibonacci_sphere(n_points: int) -> np.ndarray:
 
 def make_fig4() -> None:
     print("Generating Figure 4: Horizon record capacity tiled sphere & Jacobson coupling...")
-    fig = plt.figure(figsize=(11.4, 4.95))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.02, 1.18], height_ratios=[1.42, 0.78],
-                          wspace=0.25, hspace=0.36)
-    ax_sph = fig.add_subplot(gs[:, 0])
-    ax_scale = fig.add_subplot(gs[0, 1])
-    ax_bridge = fig.add_subplot(gs[1, 1])
+    # Three stacked rows, each the full text width: the sphere keeps its equal
+    # aspect and sits in the middle of its row, the capacity plot gets the width
+    # its 50 decades of ticks need, and the three bridge boxes get more room than
+    # they had in the old right-hand column.
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 8.9))
+    gs = fig.add_gridspec(3, 1, height_ratios=[1.45, 1.05, 0.62], hspace=0.30)
+    ax_sph = fig.add_subplot(gs[0, 0])
+    ax_scale = fig.add_subplot(gs[1, 0])
+    ax_bridge = fig.add_subplot(gs[2, 0])
 
     # --- Panel (a): 3D equal-area SphericalVoronoi tiled horizon ---
     rng = np.random.default_rng(2026)
@@ -919,14 +947,17 @@ def make_fig4() -> None:
         ha="center", va="center", fontsize=8.8, color=PAL["ink"],
     )
     ax_sph.text(
-        0.0, -1.38,
+        0.0, -1.47,
         r"Binary record cells ($\{0,1\}$, equal area): $S = k_{\mathrm{B}} N_{\mathrm{BH}} \ln 2 = \eta A k_{\mathrm{B}}$",
         ha="center", va="center", fontsize=7.7, color=PAL["ink_mid"],
     )
 
     ax_sph.set_xlim(-1.22, 1.48)
-    ax_sph.set_ylim(-1.48, 1.24)
-    ax_sph.set_aspect("equal")
+    ax_sph.set_ylim(-1.58, 1.24)
+    # `datalim` keeps the axes box the full width of the row and widens the x
+    # range instead, so the panel heading has the whole width to sit in; with the
+    # default `box` the box shrinks to the sphere and the heading runs into the tag.
+    ax_sph.set_aspect("equal", adjustable="datalim")
     ax_sph.axis("off")
     ax_sph.text(0.0, 1.01, "a", transform=ax_sph.transAxes, fontsize=11.5, fontweight="bold", color=PAL["ink"])
     ax_sph.text(0.05, 1.01, "Horizon tiled by 1-bit record cells", transform=ax_sph.transAxes, fontsize=10.2, fontweight="normal", color=PAL["ink"])
@@ -1028,7 +1059,8 @@ def make_fig4() -> None:
 def make_fig5() -> None:
     print("Generating Figure 5: Collapse junction and Lévy measure concentration...")
     fig, (ax1, ax2, ax3) = plt.subplots(
-        1, 3, figsize=(12.2, 4.15), gridspec_kw={"wspace": 0.30, "width_ratios": [0.95, 1.15, 1.05]}
+        3, 1, figsize=(TEXT_WIDTH_IN, 7.75),
+        gridspec_kw={"hspace": 0.32, "height_ratios": [0.95, 0.82, 1.0]}
     )
 
     # --- Panel (a): 3D -> 2D -> 1D dimensional constraint (Collapse.lean) ---
@@ -1168,7 +1200,7 @@ def make_fig5() -> None:
     style_axes(ax3)
     panel_label(ax3, "c", "Readout information vanishes", "[Theorem]")
 
-    fig.subplots_adjust(left=0.055, right=0.985, bottom=0.14, top=0.86)
+    fig.subplots_adjust(left=0.10, right=0.95, bottom=0.06, top=0.95, hspace=0.34)
     save_figure(fig, "fig5_collapse_concentration")
 
 
@@ -1178,7 +1210,7 @@ def make_fig5() -> None:
 def make_fig6() -> None:
     print("Generating Figure 6: Buchdahl bound and compactness landmarks...")
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(11.2, 4.45), gridspec_kw={"wspace": 0.28}
+        2, 1, figsize=(TEXT_WIDTH_IN, 7.3), gridspec_kw={"hspace": 0.40}
     )
 
     c_buch = 4.0 / 9.0
@@ -1292,7 +1324,7 @@ def make_fig6() -> None:
     add_radius_top_axis(ax2)
     panel_label(ax2, "b", "Surface redshift at the compactness landmarks", "[Theorem + Standard physics]", y=1.15)
 
-    fig.subplots_adjust(left=0.06, right=0.98, bottom=0.13, top=0.80)
+    fig.subplots_adjust(left=0.10, right=0.96, bottom=0.06, top=0.93, hspace=0.40)
     save_figure(fig, "fig6_buchdahl_compactness")
 
 
