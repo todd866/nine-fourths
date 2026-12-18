@@ -171,6 +171,122 @@ theorem cutHaar_aligned {η : ℝ} (hη : 0 ≤ η) (hs : s.Nonempty) :
   · rw [← cutHaar_tube s (by positivity) p₀]
     exact measure_mono (aligned_subset_tube s η p₀)
 
+/-! ### The long-run occupation of a set of readings -/
+
+theorem continuous_primeFlow : Continuous primeFlow :=
+  continuous_pi fun _ => (AddCircle.continuous_mk' _).comp (continuous_id.mul continuous_const)
+
+/-- What the cut reads at label `t`, the whole having been in state `x` at label `0`. -/
+def reading (x : PrimeTorus) (t : ℝ) : Cut s := proj s (x + primeFlow t)
+
+theorem continuous_reading (x : PrimeTorus) : Continuous (reading s x) :=
+  (continuous_proj s).comp (continuous_const.add continuous_primeFlow)
+
+/-- The length of label in `(0, t]` along which the cut's reading lies in `A`. -/
+def occupation (A : Set (Cut s)) (x : PrimeTorus) (t : ℝ) : ℝ :=
+  (volume (Ioc 0 t ∩ reading s x ⁻¹' A)).toReal
+
+private theorem occ_ne_top (A : Set (Cut s)) (x : PrimeTorus) (t : ℝ) :
+    volume (Ioc 0 t ∩ reading s x ⁻¹' A) ≠ ∞ :=
+  ((measure_mono inter_subset_left).trans_lt measure_Ioc_lt_top).ne
+
+theorem occupation_mono (A : Set (Cut s)) (x : PrimeTorus) : Monotone (occupation s A x) :=
+  fun _ b hab => ENNReal.toReal_mono (occ_ne_top s A x b)
+    (measure_mono (inter_subset_inter_left _ (Ioc_subset_Ioc_right hab)))
+
+theorem occupation_mono_set {A B : Set (Cut s)} (h : A ⊆ B) (x : PrimeTorus) (t : ℝ) :
+    occupation s A x t ≤ occupation s B x t :=
+  ENNReal.toReal_mono (occ_ne_top s B x t)
+    (measure_mono (inter_subset_inter_right _ (preimage_mono h)))
+
+/-- Time averages of a continuous reading of the cut converge to its Haar average. -/
+theorem tendsto_avg (g : C(Cut s, ℝ)) (x : PrimeTorus) :
+    Tendsto (fun T => T⁻¹ * ∫ t in (0 : ℝ)..T, g (reading s x t)) atTop
+      (𝓝 (∫ y, g y ∂cutHaar s)) := by
+  let f : C(PrimeTorus, ℂ) :=
+    ⟨fun z => (g (proj s z) : ℂ), Complex.continuous_ofReal.comp (g.continuous.comp (continuous_proj s))⟩
+  have h := (primeFlow_uniform_haar f).tendsto_at x
+  have e1 : ∀ T, TimeLineHull.timeAvg (fun t => f (x + primeFlow t)) T =
+      ((T⁻¹ * ∫ t in (0 : ℝ)..T, g (reading s x t) : ℝ) : ℂ) := by
+    intro T
+    simp only [TimeLineHull.timeAvg, f, ContinuousMap.coe_mk]
+    rw [intervalIntegral.integral_ofReal, Complex.ofReal_mul, Complex.real_smul]
+    rfl
+  have e2 : ∫ y, f y ∂primeHaar = ((∫ y, g y ∂cutHaar s : ℝ) : ℂ) := by
+    simp only [f, ContinuousMap.coe_mk]
+    rw [integral_complex_ofReal, ← map_proj_primeHaar,
+      integral_map (continuous_proj s).aemeasurable g.continuous.aestronglyMeasurable]
+  rw [e2] at h
+  have h' := (Complex.continuous_re.tendsto _).comp (h.congr e1)
+  simpa only [Function.comp_def, Complex.ofReal_re] using h'
+
+private theorem occupation_le_integral {F : Set (Cut s)} (hF : MeasurableSet F)
+    (g : C(Cut s, ℝ)) (h1 : ∀ y ∈ F, 1 ≤ g y) (h0 : ∀ y, 0 ≤ g y) (x : PrimeTorus) {T : ℝ}
+    (hT : 0 ≤ T) : occupation s F x T ≤ ∫ t in (0 : ℝ)..T, g (reading s x t) := by
+  have hc : Continuous fun t => g (reading s x t) := g.continuous.comp (continuous_reading s x)
+  have hS : MeasurableSet (Ioc 0 T ∩ reading s x ⁻¹' F) :=
+    measurableSet_Ioc.inter ((continuous_reading s x).measurable hF)
+  have hint : IntegrableOn (fun t => g (reading s x t)) (Ioc 0 T) :=
+    hc.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  rw [intervalIntegral.integral_of_le hT]
+  calc occupation s F x T = ∫ _ in Ioc 0 T ∩ reading s x ⁻¹' F, (1 : ℝ) := by
+        rw [setIntegral_const, smul_eq_mul, mul_one]; rfl
+    _ ≤ ∫ t in Ioc 0 T ∩ reading s x ⁻¹' F, g (reading s x t) :=
+        setIntegral_mono_on (integrableOn_const (occ_ne_top s F x T))
+          (hint.mono_set inter_subset_left) hS fun t ht => h1 _ ht.2
+    _ ≤ ∫ t in Ioc 0 T, g (reading s x t) :=
+        setIntegral_mono_set hint (ae_of_all _ fun t => h0 _)
+          (Eventually.of_forall inter_subset_left)
+
+/-- **THEOREM** (unique ergodicity, upper half). For a closed set `F` of readings and any
+`γ` above its Haar measure, the label length spent in `F` up to `T` is eventually below `γ T`,
+from every starting state of the whole. -/
+theorem occupation_upper {F : Set (Cut s)} (hF : IsClosed F) (x : PrimeTorus) {γ : ℝ}
+    (hγ : (cutHaar s F).toReal < γ) : ∀ᶠ T in atTop, occupation s F x T < γ * T := by
+  have hlt : cutHaar s F < ENNReal.ofReal γ :=
+    (ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top _ _)).2 hγ
+  obtain ⟨U, hFU, hU, hμU⟩ := Set.exists_isOpen_lt_of_lt F _ hlt
+  obtain ⟨g, hg0, hg1, hg01⟩ := exists_continuous_zero_one_of_isClosed hU.isClosed_compl hF
+    (disjoint_compl_left_iff_subset.2 hFU)
+  have hint : ∫ y, g y ∂cutHaar s < γ := by
+    have hle : ∫ y, g y ∂cutHaar s ≤ ∫ y, U.indicator 1 y ∂cutHaar s := by
+      refine integral_mono (g.continuous.integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)) ((integrable_const 1).indicator hU.measurableSet)
+        fun y => ?_
+      by_cases hy : y ∈ U
+      · simp [hy, (hg01 y).2]
+      · simp [hy, hg0 (mem_compl hy)]
+    rw [integral_indicator_one hU.measurableSet] at hle
+    have : (cutHaar s U).toReal < γ :=
+      (ENNReal.toReal_lt_toReal (measure_ne_top _ _) ENNReal.ofReal_ne_top).2 hμU |>.trans_le
+        (by rw [ENNReal.toReal_ofReal (le_of_lt (lt_of_le_of_lt ENNReal.toReal_nonneg hγ))])
+    exact hle.trans_lt this
+  filter_upwards [(tendsto_avg s g x).eventually (gt_mem_nhds hint), eventually_gt_atTop 0]
+    with T hT hT0
+  have hocc := occupation_le_integral s hF.measurableSet g (fun y hy => (hg1 hy).ge)
+    (fun y => (hg01 y).1) x hT0.le
+  rw [inv_mul_lt_iff₀ hT0] at hT
+  linarith
+
+theorem occupation_add_compl {A : Set (Cut s)} (hA : MeasurableSet A) (x : PrimeTorus) {T : ℝ}
+    (hT : 0 ≤ T) : occupation s A x T + occupation s Aᶜ x T = T := by
+  unfold occupation
+  rw [← ENNReal.toReal_add (occ_ne_top s A x T) (occ_ne_top s Aᶜ x T), preimage_compl,
+    ← sdiff_eq, measure_inter_add_sdiff _ ((continuous_reading s x).measurable hA), Real.volume_Ioc,
+    sub_zero, ENNReal.toReal_ofReal hT]
+
+/-- **THEOREM** (unique ergodicity, lower half). For an open set `U` of readings and any `γ`
+below its Haar measure, the label length spent in `U` up to `T` eventually exceeds `γ T`. -/
+theorem occupation_lower {U : Set (Cut s)} (hU : IsOpen U) (x : PrimeTorus) {γ : ℝ}
+    (hγ : γ < (cutHaar s U).toReal) : ∀ᶠ T in atTop, γ * T < occupation s U x T := by
+  have hc : (cutHaar s Uᶜ).toReal = 1 - (cutHaar s U).toReal := by
+    rw [prob_compl_eq_one_sub hU.measurableSet, ENNReal.toReal_sub_of_le prob_le_one
+      ENNReal.one_ne_top, ENNReal.toReal_one]
+  filter_upwards [occupation_upper s hU.isClosed_compl x (γ := 1 - γ) (by rw [hc]; linarith),
+    eventually_ge_atTop 0] with T hT hT0
+  have := occupation_add_compl s hU.measurableSet x hT0
+  nlinarith
+
 end
 
 end Unification.CommitLaw
