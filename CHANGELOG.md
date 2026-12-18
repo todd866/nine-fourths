@@ -4,6 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- R1 web copy: the nine-fourths record at the horizon (step 12) ([#326](https://github.com/todd866/nine-fourths/pull/326))
+- R1 web copy: quantum bound for a correlated record (step 5); changelog through #322 ([#324](https://github.com/todd866/nine-fourths/pull/324))
+- RegistrationHeat.QuantumClausius, RankRecord: quantum heat law for a fixed-capacity record with correlated labels, without a mutual-information term; classical strong subadditivity; link to the horizon record ([#323](https://github.com/todd866/nine-fourths/pull/323))
 - Remove merge markers left in `docs/REGISTRATION_HEAT.md` and `docs/REGISTRATION_CORE.md` by the #319 merge ([#321](https://github.com/todd866/nine-fourths/pull/321), [#322](https://github.com/todd866/nine-fourths/pull/322))
 - R1 web copy: consistency model merged; changelog through #319 ([#320](https://github.com/todd866/nine-fourths/pull/320))
 - RegistrationHeat.Witness: the horizon theorems' assumptions hold together in a model, on a one-point region with per-direction windows; covariant whole emitters cannot carry the area law ([#319](https://github.com/todd866/nine-fourths/pull/319))
