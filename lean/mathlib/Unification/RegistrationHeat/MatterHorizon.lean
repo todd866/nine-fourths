@@ -84,8 +84,7 @@ theorem landauer_tick_action {P : Type*} [Preorder P] (R : RegistrationHeat P) :
     R.ħ * Real.log 2 / (2 * Real.pi) = R.bitCost * R.thermalTick / (2 * Real.pi) := by
   rw [R.landauer_action]
 
-/-- **THEOREM** (`EnergyIsTickCost` for tied-up patterns). Patterns `a i` on modes `κ` of positive
-frequency, each with a fixed action `J i` per mode, whose ticks are the turns the record counts
+/-- **THEOREM** (`EnergyIsTickCost` for tied-up patterns). Patterns `a i` on modes `κ`, each with a fixed action `J i` per mode, whose ticks are the turns the record counts
 (`countRate s κ (a i) = r / τ₀ ≠ 0`), with energy their tied-up energy: `EnergyIsTickCost` at the
 Unruh temperature holds exactly when `2π J i = ħ ln 2 / 2π` for every `i`. -/
 theorem tied_energyIsTickCost_iff {ι ι' : Type*} [Fintype ι] {S : Finset ι'}
@@ -181,7 +180,7 @@ theorem flux_iff_action {k : Fin d → ℝ} (hk : IsNull k) (hc : P.N * (P.ℓ �
 
 /-- **THEOREM** (the flux identification on the whole cone). If the patterns cross some null pencil,
 `δQ = T_U ln 2 · bits` holds on every null `k` exactly when the action per tick is `ħ ln 2 / 2π`.
-(Where `ℓ·k = 0` both sides vanish.) -/
+(Where `N (ℓ·k)² = 0` both sides vanish.) -/
 theorem flux_all_iff {k₀ : Fin d → ℝ} (hk₀ : IsNull k₀) (hc : P.N * (P.ℓ ⬝ᵥ k₀) ^ 2 ≠ 0) :
     (∀ k, IsNull k → H.deltaQ k = H.TU * (Real.log 2 * P.bits k)) ↔
       P.act = H.ħ * Real.log 2 / (2 * Real.pi) := by

@@ -502,7 +502,7 @@ theorem tied_smul (s : Finset Nat.Primes) (κ : ι → Nat.Primes →₀ ℤ) (a
   ring
 
 /-- **THEOREM** (obstruction: the count is not proportional to the tied-up energy in general). For
-modes of positive frequency and a pattern with tied-up energy, doubling the amplitudes keeps the
+a pattern with positive tied-up energy, doubling the amplitudes keeps the
 count and multiplies the tied-up energy by four. Proportionality holds exactly under a fixed action
 per mode (`tied_eq_action_mul_count`); the fixed action is an input, not derived here. -/
 theorem count_not_proportional {κ : ι → Nat.Primes →₀ ℤ} (s : Finset Nat.Primes) (a : ι → ℂ)
