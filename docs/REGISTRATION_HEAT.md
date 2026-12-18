@@ -1803,7 +1803,7 @@ These are objections an outside referee would raise. Where I hold a view of my o
 
 1. **The sweep is chosen to saturate** (referee). Correct. It shows the flux bound is attained. The bound itself (`crossings_le`) holds for every unit-speed, one-per-cell family.
 2. **Unit speed along one axis only** (referee). The bound uses only the axis coordinate. Transverse moves of any size are allowed, and the count does not change.
-3. **The doubling theorem is arithmetic** (referee). Correct. It is the per-step identity read as a gain. *My view:* it shows exactly what would be needed for the flux identity to become `CellsAreRegistrars`. The cut would have to gain as many registrars as it has cells at every step. No cut of fixed or polynomially growing size does that.
+3. **The doubling theorem is arithmetic** (referee). Correct. It is the per-step identity read as a gain. *My view:* it shows exactly what would be needed for the flux identity to become `CellsAreRegistrars`. The cut would have to gain as many registrars as it has cells at every step. No nonempty cut of bounded size does that (`bounded_doubling_zero`); a cut that does grows as `2^s`.
 4. **`CrossingsAreRegistrars` is `CellsAreRegistrars` renamed** (referee). Correct, and proved (`crossings_iff_cells`). It is stated so that the identification the lattice would need is one named hypothesis, and so that its strength can be compared.
 
 ## E. One law
