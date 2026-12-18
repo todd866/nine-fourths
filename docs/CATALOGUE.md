@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,400 files**, **39,248 theorems and lemmas**, **821,962 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,404 files**, **39,287 theorems and lemmas**, **822,929 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,161 files, 34,728 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,165 files, 34,767 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,161 files, 34,728 theorems/lemmas, 719,519 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,165 files, 34,767 theorems/lemmas, 720,486 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -542,6 +542,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Leray/DuhamelForced.lean`](../lean/mathlib/Unification/Leray/DuhamelForced.lean) (7 theorems) — The Duhamel formula with a force — For a forced `Solution`, the Duhamel formula holds with the force term
 - [`Leray/DuhamelProof.lean`](../lean/mathlib/Unification/Leray/DuhamelProof.lean) (6 theorems) — The Duhamel formula for unforced solutions — This module proves step (B2) of Leray's lower bound for unforced solutions: every `Solution` with `f = 0` satisfies the hypothesis structure `Duhamel` with force...
 - [`Leray/Emergent.lean`](../lean/mathlib/Unification/Leray/Emergent.lean) (4 theorems) — Leray's bound discharged in the registration and emergent-time theorems — `LerayRegistration` takes Leray's bound as the field `LerayBlowup.leray`, and `EmergentNavierStokes.navierStokes_emergent_global` takes...
+- [`Leray/EmergentForced.lean`](../lean/mathlib/Unification/Leray/EmergentForced.lean) (4 theorems) — Forced Navier–Stokes blowup is global in emergent time — `navierStokes_emergent_global` takes Leray's bound on all of `[0, T)`.
+- [`Leray/ForceBound.lean`](../lean/mathlib/Unification/Leray/ForceBound.lean) (12 theorems) — The force term depends on the force alone, and is bounded up to `T` — For a forced `Solution` whose force has compact spatial support (`Solution.CompactForce`), the force term of the Duhamel formula is
+- [`Leray/ForceRegularity.lean`](../lean/mathlib/Unification/Leray/ForceRegularity.lean) (12 theorems) — A force with compact spatial support, and its derivatives — The force class of the forced Leray bound.
+- [`Leray/ForcedExample.lean`](../lean/mathlib/Unification/Leray/ForcedExample.lean) (11 theorems) — The forced solution class is inhabited by a non-zero solution — Any smooth, compactly supported, divergence-free field `ψ` on `ℝ³`, held fixed in time, with pressure `p = 0`, is a forced `Solution` once the...
 - [`Leray/HeatCalculus.lean`](../lean/mathlib/Unification/Leray/HeatCalculus.lean) (20 theorems) — Calculus of the heat kernel for the Duhamel formula — Tools for step (B2) of Leray's lower bound (`Unification.Leray.DuhamelProof`).
 - [`Leray/HeatKernel.lean`](../lean/mathlib/Unification/Leray/HeatKernel.lean) (20 theorems) — The heat kernel on ℝ³: unit mass, `L∞` contraction and the gradient bound — This is step (B1) of the formalisation of Leray's lower bound.
 - [`Leray/KernelIdentities.lean`](../lean/mathlib/Unification/Leray/KernelIdentities.lean) (22 theorems) — Moving derivatives from a divergence-free field onto a kernel — Identities for step (B2) of Leray's lower bound.
