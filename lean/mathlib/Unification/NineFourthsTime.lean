@@ -31,6 +31,8 @@ multiplication and where three dimensions come out.
    `T = W / V = n ^ (m - w)`, at `(m, w) = (3, 9/4)` equal to `n ^ (3/4)`
    (`ticks_eq`, `ticks_nine_fourths`). The light-cone condition `T = V ^ (1/d)` holds iff
    `d = w / (m - w)` (`lightCone_iff_dim`), which is `3` (`lightCone_nine_fourths_iff`).
+   For the cascade, the ledger's ticks `Re ^ (3/4)` are derived without space; cells
+   `Re ^ 3 / T = Re ^ (9/4)` and `d = 3` follow (`cascade_cells_and_dim`).
    Each cell keeps its own count of the triples it covers (`cellCount`, a
    `RegistrationCore.TickCount ℕ`); the counts end, and their final values sum to at least
    `n ^ 3` (`sum_cellCount_final_ge`).
@@ -273,6 +275,37 @@ theorem lightCone_nine_fourths_iff {n d : ℝ} (hn : 1 < n) (hd : 0 < d) :
   norm_num
 
 end
+
+/-! ### The cascade: ticks first, cells and dimension after -/
+
+/-- The cascade ledger's crossing ticks, `(L / u_η) / τ_η = Re ^ (3/4)`, are derived in
+`K41FromLedger` and `MeshBridge` from shell balance and quadratic coupling, with no spatial
+dimension. They equal the ticks of not cancelling, `n ^ (m - w)` at `n = Re`, `m = 3`,
+`w = 9/4`. -/
+theorem cascade_ticks_eq_noncancel (CL : K41FromLedger.CascadeCutoffLedger) :
+    kolmogorovCrossingTicks CL = ticks CL.reynolds 3 (9 / 4) := by
+  rw [ticks_nine_fourths CL.reynolds_pos]
+  exact (turbulence_is_optimal_3space_cubic_layout CL).2.2.2.1
+
+/-- **Cells and dimension from the ticks.** Define the cascade's cells as work per tick,
+`Re ^ 3 / T`, with no mesh. They are `Re ^ (9/4)`; they agree with the ledger's `(L / η) ^ 3`;
+and for `Re > 1` the ticks are one light-cone crossing of them in `d` dimensions iff `d = 3`. -/
+theorem cascade_cells_and_dim (CL : K41FromLedger.CascadeCutoffLedger)
+    (hRe : 1 < CL.reynolds) {d : ℝ} (hd : 0 < d) :
+    work CL.reynolds 3 / kolmogorovCrossingTicks CL = cells CL.reynolds (9 / 4) ∧
+      cells CL.reynolds (9 / 4) = kolmogorovCells CL ∧
+      (kolmogorovCrossingTicks CL =
+          (work CL.reynolds 3 / kolmogorovCrossingTicks CL) ^ (1 / d) ↔ d = 3) := by
+  have hRe0 := CL.reynolds_pos
+  have hT : kolmogorovCrossingTicks CL = ticks CL.reynolds 3 (9 / 4) := cascade_ticks_eq_noncancel CL
+  have hV : work CL.reynolds 3 / kolmogorovCrossingTicks CL = cells CL.reynolds (9 / 4) := by
+    rw [hT, ← cells_mul_ticks (m := 3) (w := 9 / 4) hRe0]
+    have : ticks CL.reynolds 3 (9 / 4) ≠ 0 := by
+      rw [ticks_eq hRe0]; exact (Real.rpow_pos_of_pos hRe0 _).ne'
+    field_simp
+  refine ⟨hV, (kolmogorov_cells_eq CL).1.symm, ?_⟩
+  rw [hV, hT]
+  exact lightCone_nine_fourths_iff hRe hd
 
 /-! ### Each cell keeps its own count -/
 
@@ -617,6 +650,8 @@ end Unification.NineFourthsTime
 #print axioms Unification.NineFourthsTime.lightCone_iff_dim
 #print axioms Unification.NineFourthsTime.saturates_iff_dim
 #print axioms Unification.NineFourthsTime.lightCone_nine_fourths_iff
+#print axioms Unification.NineFourthsTime.cascade_ticks_eq_noncancel
+#print axioms Unification.NineFourthsTime.cascade_cells_and_dim
 #print axioms Unification.NineFourthsTime.cellCount_le
 #print axioms Unification.NineFourthsTime.cellCount_ends
 #print axioms Unification.NineFourthsTime.cellCount_final
