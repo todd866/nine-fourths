@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, where each has passed the full build and axiom audit. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the consistency models on a continuum region and with a curvature computed from a metric (step 11 of the unification appendix) have passed the full build and axiom audit on their own branch and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2053,9 +2053,17 @@ for a memory that starts full,
 The correction term cannot be dropped in general: if the memory may be
 correlated with a label before that label’s collapse, there is a model
 in which the bound without it fails. <strong>[Proved, merged]</strong>
-Not shown: the same bound over a stretch that starts after the first
-step, and for a memory whose starting content is already correlated with
-the system. <strong>[Open]</strong></p></li>
+The same bound holds over a stretch that starts after the first step,
+and for a memory whose starting content is classically correlated with
+the system, given one known theorem of quantum information that the
+proof library does not contain: strong subadditivity of quantum entropy
+<span class="citation" data-cites="liebruskai">(Lieb and Ruskai
+1973)</span>, used in the form that the entropy an instrument produces
+is convex in the state. It is carried as a named assumption. Without it,
+the stretch bound is proved with an explicit non-negative correction.
+<strong>[Proved, merged]</strong> Not shown: strong subadditivity itself
+inside the library, and a memory entangled with the system at the start.
+<strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2164,10 +2172,24 @@ no whole number does. There is a model with such clocks, and a model on
 an extended region, a lattice with one time label and one space label,
 on which the energy and the curvature are not constant and conservation
 is not trivial; and one model with both. <strong>[Proved,
-merged]</strong> What remains: the region is a lattice with difference
-operators, not a continuum, and the present definitions do not admit the
-ordinary derivative; the curvature is chosen to satisfy the field
-equation and is not computed from a metric; and no premise of this paper
+merged]</strong> The lattice is not needed either. The step from the
+balance to the field equation, and every theorem of steps 9 and 10, hold
+on an open connected region of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>d</mi></msup><annotation encoding="application/x-tex">\mathbb{R}^{d}</annotation></semantics></math>
+with ordinary derivatives of smooth fields. There is a model there with
+energy and curvature that are not constant. And there is a model in
+which the curvature is computed from a metric: for the metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><msup><mi>x</mi><mn>0</mn></msup></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2x^{0}}\eta</annotation></semantics></math>
+the curvature is its Ricci tensor, the identity that makes conservation
+consistent follows from the metric, a perfect fluid solves the field
+equation exactly at every point, and every assumption of steps 8 to 10
+holds with matter crossing in every null direction. <strong>[Proved, in
+review]</strong> What remains: in these models the area change in each
+null direction is still defined from the curvature and not derived from
+the metric’s own light rays; the matter is read off from the curvature;
+the quantities at each point (the density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+the windows, the capacities) are chosen; and no premise of this paper
 says what a non-whole number of crossings counts.
 <strong>[Open]</strong></p></li>
 <li><p><strong>The nine-fourths record at the horizon.</strong> Step 10
@@ -2218,10 +2240,24 @@ cells, an exponent of
 in the area, and any such law forces nothing to cross a local horizon.
 The area law is compatible with the nine-fourths record only if the
 horizon carries many records of one fixed size, in number proportional
-to its area. <strong>[Proved, merged]</strong> Not shown: that a
-horizon’s record follows the merging law, which is the assumed step;
-which of the two cases of fullness holds; and where the record’s bath
-is. <strong>[Open]</strong></p></li>
+to its area. <strong>[Proved, merged]</strong> Building the record from
+the matter that crosses does not yet remove the assumed step. In one
+null direction it is a theorem: when the lost count is a whole number of
+ticks, the record’s labels are those ticks, each carrying at most one
+bit, and the record follows the merging law with a stored fraction fixed
+by how histories are written into cells. Two ways of writing are
+consistent with the model and give different fractions: three quarters
+in the limit if a history’s information is counted, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msup><mi>n</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">R(n)/n^{3}</annotation></semantics></math>
+if each history counts as one tick. And records of whole ticks cannot
+sit in every null direction at once: the heat law then forces nothing to
+cross. <strong>[Proved, merged]</strong> The choice between the two
+cases of fullness comes down to one number, the lost ticks per registrar
+that the horizon gains. Einstein’s equation with the coupling unchanged
+is the case in which that number is one. Not shown: that a horizon’s
+record follows the merging law in every null direction, which is the
+assumed step; which way of writing holds; the value of that number; and
+where the record’s bath is. <strong>[Open]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
@@ -2240,20 +2276,21 @@ account adds is that both sides of the equation are counts of the same
 kind of event, that the heat law which prices them is the one proved for
 a finite cut in step 5, and that a failure of the balance has a definite
 price in heat. Second, the limits of the consistency models in step 11:
-a lattice and not a continuum, a curvature not computed from a metric,
-and a real-valued number of crossings with no stated meaning as a count.
-Third, the density
+the area change is defined from the curvature and not derived from light
+rays, the quantities at each point are chosen, and a real-valued number
+of crossings has no stated meaning as a count. Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">\hbar\sigma</annotation></semantics></math>,
 and nothing here supplies a length from which
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
-could be derived, so Newton’s constant is an input. Fourth, the two
-narrower quantum cases named at the end of step 5.</p>
+could be derived, so Newton’s constant is an input. Fourth, the quantum
+cases named at the end of step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>Whether the merging law of step 12 follows from the matter that
-crosses, and which case of fullness holds.</p>
+<p>Whether the premise that the universe pays for no clock selects among
+the horizon records of step 12; and a proof inside the library of the
+quantum theorem assumed at the end of step 5.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -2972,6 +3009,17 @@ subadditivity. The term cannot be dropped when the joint law of memory
 and label is free.</td>
 </tr>
 <tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.QuantumStretch</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.KrausGainConvex</code>,
+<code>Unification.RegistrationCore.QuantumHistory.entropy_stretch_le</code>,
+<code>Unification.RegistrationCore.QuantumCutRecord.quantum_clausius_stretch</code></td>
+<td style="text-align: left;">Given convexity of the entropy an
+instrument produces (a form of quantum strong subadditivity, carried as
+a named assumption), the entropy produced over any stretch of a quantum
+history is at most the information of that stretch’s labels given the
+earlier ones, and the heat bound holds over the stretch.</td>
+</tr>
+<tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.Witness</code></td>
 <td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.capstone_inhabited</code>,
 <code>Unification.RegistrationCore.HorizonPencil.covariant_whole_crossings_vanish</code></td>
@@ -3017,6 +3065,17 @@ it unchanged exactly when the end deficit equals the merged information.
 If the bits that cross are a power, other than the first, of the
 registrars the cross-section gains, the area does not change in any null
 direction.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.EmitterRecord</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonPencil.Emitter.tick_label_le</code>,
+<code>Unification.RegistrationCore.HorizonPencil.tick_labels_are_lost_iff</code>,
+<code>Unification.RegistrationCore.HorizonPencil.tick_records_vanish</code></td>
+<td style="text-align: left;">A reversible emitter’s tick carries at
+most one bit. In one null direction the horizon record’s labels are the
+lost ticks exactly when the lost count is the whole number of ticks
+received. Records of whole ticks in every null direction force no bits
+to cross.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>PrimeDuality</code></td>
@@ -3238,6 +3297,11 @@ Patterns in-Form Natural, Synthetic, and Hybrid Embodiments.”</span>
 Levin, Michael, and Christopher J. Martyniuk. 2018. <span>“The
 Bioelectric Code: An Ancient Computational Medium for Dynamic Control of
 Growth and Form.”</span> <em>BioSystems</em> 164: 76–93. <a href="https://doi.org/10.1016/j.biosystems.2017.08.009">https://doi.org/10.1016/j.biosystems.2017.08.009</a>.
+</div>
+<div id="ref-liebruskai" class="csl-entry" role="listitem">
+Lieb, Elliott H., and Mary Beth Ruskai. 1973. <span>“Proof of the Strong
+Subadditivity of Quantum-Mechanical Entropy.”</span> <em>Journal of
+Mathematical Physics</em> 14 (12): 1938–41. <a href="https://doi.org/10.1063/1.1666274">https://doi.org/10.1063/1.1666274</a>.
 </div>
 <div id="ref-liuGRH" class="csl-entry" role="listitem">
 Liu, Baiying. 2026. <em>On a Complete Written Proof of the Generalized
