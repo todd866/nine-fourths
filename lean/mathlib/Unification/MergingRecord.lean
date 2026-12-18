@@ -33,7 +33,8 @@ history) and `fibreBits = r · log₂ T` (the record of the whole job).
 1. *Readouts* (`fibre`, `written`, `registrations`, `unregisteredBits`, `fibreBits`).
 2. *The readout cut and the limit theorem.* A cut of a reversible whole that loads a history and
    applies the readout. Its count is zero at every label iff the readout is injective; a readout
-   that merges ticks at the readout step (`readout_tick_of_merge`, `readoutCount_zero_iff`).
+   that merges ticks at the readout step (`readout_tick_of_merge`, `readoutCount_zero_iff`), and
+   the tick is exactly `unregisteredBits f` merged bits (`readout_elapsed_eq`).
    `full_registration_iff`: `registrations = n ^ 3` ⇔ singleton fibres ⇔ no unregistered bits ⇔
    no merged bits ⇔ the whole gives the record no tick. `separated_record_needs_clock`.
 3. *The general count* (`cellOf`, `fibre_cellOf`, `meanCount_is_mean_class_size`). Under
@@ -190,6 +191,13 @@ theorem card_eq_registrations_mul {f : H → κ} {T : ℕ}
     Fintype.card H = registrations f * T := by
   rw [← sum_written_fibre_card f, Finset.sum_congr rfl hT, Finset.sum_const, smul_eq_mul]
   rfl
+
+/-- Uniform classes: `r · (T − 1)` histories lose an entry of their own, `T − 1` per
+registration. -/
+theorem card_sub_registrations_uniform {f : H → κ} {T : ℕ}
+    (hT : ∀ c ∈ written f, (fibre f c).card = T) :
+    Fintype.card H - registrations f = registrations f * (T - 1) := by
+  rw [card_eq_registrations_mul hT, Nat.mul_sub_one]
 
 /-- Uniform classes: the record merges `r · log₂ T` bits. -/
 theorem fibreBits_uniform {f : H → κ} {T : ℕ} (hT : ∀ c ∈ written f, (fibre f c).card = T) :
@@ -380,6 +388,29 @@ theorem readout_tick_of_merge {f : H → κ} {x y : H} (hxy : x ≠ y) (hf : f x
     simp
   have := hinj hx hy (by simp [readoutCut, readoutMap, hf])
   exact hxy (by simpa using this)
+
+/-- **The whole's tick at the readout step is the unregistered bits.** The readout cut's count
+advances from label `1` to label `2` by exactly `unregisteredBits f`; for uniform classes of size
+`T` that is `log₂ T` (`unregisteredBits_uniform`). -/
+theorem readout_elapsed_eq [Nonempty H] (f : H → κ) :
+    (readoutCount f).elapsed 1 2 = unregisteredBits f := by
+  have hel : (readoutCount f).elapsed 1 (1 + 1) =
+      stepMergedBits ⟨(phaseWhole H).T⟩ (readoutCut f) none 1 := by
+    simp only [TickCount.elapsed, readoutCount, cutCount, updateCutTime_succ]
+    ring
+  rw [show (2 : ℕ) = 1 + 1 from rfl, hel]
+  apply le_antisymm
+  · apply stepMergedBits_le_of_forall _ _ _ _ (unregisteredBits_nonneg f)
+    intro o _
+    cases o with
+    | none => rw [readout_mergedBits_eq]
+    | some x =>
+      rw [(stepMergedBitsAt_eq_zero_iff_injOn _ _ _ _ _).mpr
+        ((Equiv.swap _ _).injective.injOn)]
+      exact unregisteredBits_nonneg f
+  · rw [← readout_mergedBits_eq]
+    exact stepMergedBitsAt_le_stepMergedBits _ _ _ _
+      ⟨(Classical.arbitrary H, false), by simp [readoutCut, phaseObs, phaseWhole]⟩
 
 /-- **The readout cut makes no time iff the readout merges nothing.** Its count is zero at every
 label exactly when `f` is injective: with `f` injective this is `change_without_time`; otherwise
@@ -953,6 +984,7 @@ end Unification.MergingRecord
 #print axioms Unification.MergingRecord.fibreBits_eq_zero_iff
 #print axioms Unification.MergingRecord.fibreBits_eq_sum_written
 #print axioms Unification.MergingRecord.card_eq_registrations_mul
+#print axioms Unification.MergingRecord.card_sub_registrations_uniform
 #print axioms Unification.MergingRecord.fibreBits_uniform
 #print axioms Unification.MergingRecord.unregisteredBits_uniform
 #print axioms Unification.MergingRecord.registrations_comp_le
@@ -966,6 +998,7 @@ end Unification.MergingRecord
 #print axioms Unification.MergingRecord.compatibleMem_one_none
 #print axioms Unification.MergingRecord.readout_mergedBits_eq
 #print axioms Unification.MergingRecord.readout_tick_of_merge
+#print axioms Unification.MergingRecord.readout_elapsed_eq
 #print axioms Unification.MergingRecord.readoutCount_zero_iff
 #print axioms Unification.MergingRecord.full_registration_iff
 #print axioms Unification.MergingRecord.separated_record_needs_clock
