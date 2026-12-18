@@ -739,6 +739,36 @@ contacts supplies.
   independent support for the premise that the informative part of a contact map
   is small -- arrived at without this ontology. Their held-out test is also a
   standard this page has not yet met.
+- **Prior art on the compliance itself, now read.** A log of an inverse-Hessian
+  quantity is already an established folding-rate predictor, and this page did not
+  cite it. Micheletti, Lattanzi and Maritan, *Elastic properties of proteins:
+  insight on the folding process and evolutionary selection of native structures*
+  ([arXiv:cond-mat/0204400](https://arxiv.org/abs/cond-mat/0204400)), build a
+  harmonic Hamiltonian over Cα contacts at a 7.5 Å cutoff and correlate **the
+  logarithm of the slowest relaxation time** `log λ₀ = −log ω₀` with experimental
+  folding rates, reporting `r = 0.73` on about 26 to 30 two-state folders, with the
+  null probability `2 × 10⁻⁴`. Two caveats they state: the temperature at which the
+  correlation peaks was chosen at that peak, so the figure is an in-sample maximum,
+  and no held-out test is reported. Also relevant, though it does not touch rates:
+  Zhang et al., *Unifying constraints linking protein folding and native dynamics
+  decoded from AlphaFold*
+  ([bioRxiv 2026.01.08.698426](https://www.biorxiv.org/content/10.64898/2026.01.08.698426v1)),
+  which uses `S = log det C` over the eight lowest nonzero modes of an 8 Å Cα
+  network and correlates it with contact order and with melting temperature, not
+  with `ln kf`.
+
+  What that settles for this page: **the family is not new.** "A log of something
+  built from `H⁻¹` predicts folding rate" is 2002 work, at a correlation comparable
+  to what is reported here, and the deflation above makes this page's own quantity a
+  member of that family rather than a consequence of a collapse price. What is not
+  in either paper, as far as these readings go, is the **per-contact** form -- a mean
+  over native contacts of `log(gᶜᵀ H⁻¹ gᶜ)`, the compliance along each contact's own
+  direction, accumulated along a registration order -- as against a global
+  relaxation time or a global log-determinant over modes. That difference is the
+  only part of the quantity here that is candidate-new, it is a difference of form
+  rather than of mechanism, and on the evidence above it buys nothing across
+  structural classes. Neither paper's supplementary material was read, so this is
+  not a settled novelty claim in either direction.
 
 ## Next
 
