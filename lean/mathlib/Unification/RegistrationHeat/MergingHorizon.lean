@@ -28,7 +28,8 @@ a THEOREM for uniform classes with `θ = ln r / ln (r T)` (`mergeRecord_fraction
 power law of `MergingRecord.cellsAt`, `θ = w / 3` exactly for every `N > 1` (`fraction_power`),
 `3/4` at `w = 9/4` (`fraction_nine_fourths`); counted in one-bit registrations of one-bit histories
 it is `a / (a + b)` (`storedFraction_pow_two`, i.e. `R(n)/n³`); for the library's `R(n)` the fraction
-`ln R(n) / ln n³` depends on `n` and tends to `3/4` (`rankFraction_tendsto`).
+`ln R(n) / ln n³` tends to `3/4` and is at least `3/4` for `n ≥ 2` (`rankFraction_tendsto`,
+`rankFraction_ge`).
 
 **§4 On the horizon.** `HorizonCut.MergingLaw θ`, a **NAMED HYPOTHESIS**: on every null pencil the
 record merges the fraction `1 − θ k` of what it absorbs. THEOREMS, with no saturation:
@@ -269,8 +270,7 @@ theorem merged_uniformHist (f : H → κ) :
       (Fintype.card H : ℝ)⁻¹ * ∑ c, ((fibre f c).card : ℝ) * Real.log ((fibre f c).card : ℝ) := by
   rw [uniformHist_entropy, shannonEntropy_push_uniformHist]; ring
 
-/-- **THEOREM**. The cells hold at most `ln (registrations)`: the registration merges at least
-`ln 2 ·` `unregisteredBits f` nats. -/
+/-- **THEOREM**. Under equally weighted histories the cells hold at most `ln (registrations)`. -/
 theorem push_uniformHist_le (f : H → κ) :
     shannonEntropy (pushDist f (uniformHist H)) ≤ Real.log (registrations f : ℝ) := by
   refine shannonEntropy_le_log_card_of_support _ (written f) (Finset.univ_nonempty.image f) ?_
@@ -278,6 +278,8 @@ theorem push_uniformHist_le (f : H → κ) :
   rw [push_uniformHist_prob, fibre_eq_empty_of_not_mem hc, Finset.card_empty, Nat.cast_zero,
     zero_mul]
 
+/-- **THEOREM**. The registration of an equally weighted history merges at least
+`ln 2 · unregisteredBits f` nats. -/
 theorem merged_uniformHist_ge (f : H → κ) :
     Real.log 2 * unregisteredBits f ≤
       shannonEntropy (uniformHist H) - shannonEntropy (pushDist f (uniformHist H)) := by
@@ -413,7 +415,8 @@ theorem storedFraction_pow_two (a b : ℕ) (hab : 0 < a + b) :
 open TimeFromCancellation in
 /-- **THEOREM** (finite `n`). The stored fraction of a uniform-class record with `R(n)` cells
 (`R(n) = Whole.separatedRank ℝ n`, the fewest terms of a whole over `ℝ`) of the `n³` histories,
-`ln R(n) / ln n³`, tends to `3/4`. At finite `n` it is not `3/4`: it depends on `n`. -/
+`ln R(n) / ln n³`, tends to `3/4`. Its value at a finite `n` is not determined here beyond the
+bound `rankFraction_ge`. -/
 theorem rankFraction_tendsto :
     Tendsto (fun n : ℕ => Real.log (Whole.separatedRank ℝ n : ℝ) / Real.log ((n : ℝ) ^ 3))
       atTop (𝓝 (3 / 4)) := by
@@ -433,6 +436,21 @@ theorem rankFraction_tendsto :
   push_cast
   field_simp
   ring
+
+/-- **THEOREM** (finite `n`, lower bound). For `n ≥ 2`, `ln R(n) / ln n³ ≥ 3/4`, from
+`n^{9/4} ≤ R(n)` (`OmegaUpper.rpow_separatedOmega_le_separatedRank`). -/
+theorem rankFraction_ge {n : ℕ} (hn : 2 ≤ n) :
+    3 / 4 ≤ Real.log (Whole.separatedRank ℝ n : ℝ) / Real.log ((n : ℝ) ^ 3) := by
+  have h1 := OmegaUpper.rpow_separatedOmega_le_separatedRank ℝ (show 1 ≤ n by omega)
+  rw [OmegaNetworks.separatedOmega_real] at h1
+  have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hl := Real.log_pos hn1
+  have h2 := Real.log_le_log (by positivity) h1
+  rw [Real.log_rpow hn0] at h2
+  rw [Real.log_pow, le_div_iff₀ (by positivity)]
+  push_cast
+  linarith
 
 end Fraction
 
@@ -536,13 +554,14 @@ theorem split_clausius {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) (
   exact ⟨by rw [entropyGain_eq hθ hk, hq], by rw [merged_eq hθ hk, hq]⟩
 
 /-- **THEOREM** (the merged part is paid). The record of a null pencil exports at least
-`k_B T (1 − θ) ln 2 · bits`; with its bath at `k_B T = T_U` and reversible emitters, at least
-`(1 − θ) δQ`. -/
+`k_B T (1 − θ) ln 2 · bits` (`heat_ge_flux` gives `(1 − θ) δQ` at `k_B T = T_U`). -/
 theorem heat_ge_merging {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
     (hk : IsNull k) :
     (Hc.pencil k).bath.kT * ((1 - θ k) * (Real.log 2 * L.bits k)) ≤ Hc.heat k := by
   rw [← merged_eq hθ hk]; exact (Hc.pencil k).hist.heat_ge_merged _ _
 
+/-- **THEOREM**. With reversible emitters and the record's bath at `k_B T = T_U`, the record of a
+null pencil exports at least `(1 − θ) δQ`. -/
 theorem heat_ge_flux {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) (hR : L.Reversible)
     {k : Fin d → ℝ} (hk : IsNull k) (hT : (Hc.pencil k).bath.kT = H.TU) :
     (1 - θ k) * H.deltaQ k ≤ Hc.heat k := by
@@ -1340,6 +1359,7 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.fraction_nine_fourths
 #print axioms Unification.RegistrationCore.storedFraction_pow_two
 #print axioms Unification.RegistrationCore.rankFraction_tendsto
+#print axioms Unification.RegistrationCore.rankFraction_ge
 #print axioms Unification.RegistrationCore.HorizonPencil.CrossSection.rescale_σ
 #print axioms Unification.RegistrationCore.HorizonPencil.CrossSection.rescale_gained
 #print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.bits_smul

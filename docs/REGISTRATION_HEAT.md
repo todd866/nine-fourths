@@ -556,7 +556,7 @@ The record of an unclocked whole merges ([MERGING_RECORD.md](MERGING_RECORD.md))
 | `mergeRecord_fraction_uniform` | For uniform classes, `θ = ln r / ln (r T)`. | THEOREM |
 | `fraction_power`, `fraction_nine_fourths` | With `N^w` cells of `N^{3−w}` histories (`cellsAt`, `classAt`), `θ = w/3` for every `N > 1`; at `w = 9/4`, `θ = 3/4` exactly, independent of `N`. | THEOREM |
 | `storedFraction_pow_two` | Counted in one-bit registrations of one-bit histories (`2^a` cells of `2^b` histories), `θ = a/(a + b)`; with `a = R(n)`, `a + b = n³`, `θ = R(n)/n³ = n^{−3/4}` at the power law. | THEOREM |
-| `rankFraction_tendsto` | For the library's `R(n)` (fewest terms of a whole over `ℝ`), `ln R(n) / ln n³ → 3/4`. At finite `n` the fraction depends on `n`. | THEOREM |
+| `rankFraction_tendsto`, `rankFraction_ge` | For the library's `R(n)` (fewest terms of a whole over `ℝ`), `ln R(n) / ln n³ → 3/4`, and `≥ 3/4` for every `n ≥ 2` (from `n^{9/4} ≤ R(n)`). Its exact value at finite `n` is not determined. | THEOREM |
 
 Two accountings, both instances of one theorem. **Information**: the label is which of `n³` histories crossed, `3 ln n` nats; the cell keeps `(9/4) ln n`; `θ = 3/4`. **Count**: each history is one registration of one bit; `R(n)` bits are kept; `θ = R(n)/n³`. The horizon record's `labels_are_lost` (absorbed nats `= ln 2 ×` lost bits) does not choose between them; the choice is what one lost registration of an emitter is, one history or one bit of one.
 
@@ -590,7 +590,7 @@ The choice is what the cross-section's capacity follows: what the record holds (
 **Verdict on (1).**
 * (i) **Exact, at `σ`**, in branch D. The mechanism: the cross-section's capacity grows by everything that crosses, `ln 2 · σ δA = ln 2 · bits`; the record fills `θ` of it; the unfilled `1 − θ` is exactly the information the registration merged, exported as heat (`heat_ge_flux`), and kept by the whole (`erased_goes_to_whole`). The horizon is then never saturated after a crossing: it holds `θ` of its new capacity.
 * (ii) **Rescaled coupling**, in branch S with one `θ`: `G_N = θ/(4ħσ ln 2)`, a factor `θ = 3/4` at the power law, `ln R(n)/ln n³` at finite `n` with uniform classes, `R(n)/n³` in the count accounting. The rescaling cannot be seen in the field equation: `σ` is an input and only `ħσ` enters (`couplingConstant_rescale`), so `G_N` fixes `θ⁻¹σ`, not `σ`.
-* (iii) **Explicit failure**, in branch S when `θ` depends on the null direction (for instance records of different `n` along different generators at one point, `rankFraction_tendsto`): the extra term is `bits − gained = (1 − θ k) bits`, and no coupling works.
+* (iii) **Explicit failure**, in branch S when `θ` depends on the null direction (for instance uniform-class records of different `n` along different generators at one point whose fractions `ln R(n)/ln n³` differ; the library gives only their limit `3/4` and the bound `≥ 3/4`, or the count accounting, where `θ = R(n)/n³` falls with `n`): the extra term is `bits − gained = (1 − θ k) bits`, and no coupling works.
 
 The quantity that does not depend on the branch is the split of the Clausius entropy (`split_clausius`): the horizon record keeps `θ δQ/T_U` and merges `(1 − θ) δQ/T_U`. With Einstein's equation at `G_N`, `δQ/T_U = δA/(4ħG_N)` (`clausius_iff_einstein`), so the record keeps `θ δA/(4ħG_N)`: three quarters of the Bekenstein–Hawking entropy of what crossed, in either branch.
 
