@@ -1,6 +1,6 @@
 # What can a single Euler probe see?
 
-**One smooth inviscid flow has a compact, infinite-dimensional closure of simultaneous spatial samples.** A stationary sensor reads those samples later, one by one. The theorem specifies both the sampling locations and the metric. It holds for one solution, even if the observer misses an arbitrarily long initial part of the run.
+**One smooth inviscid flow has a compact, infinite-dimensional closure of simultaneous spatial samples.** A stationary sensor reads those samples later, one by one. The theorem fixes the metric and asserts one fixed choice of sampling locations. It holds for one solution, even if the observer misses an arbitrarily long initial part of the run.
 
 [Lean module](../lean/mathlib/Unification/EulerProbeDimension.lean) · [Rust experiment](../rust/examples/euler_probe.rs) · [Prime flow theorem](../lean/mathlib/Unification/TimeInfiniteD.lean) · [Related clock and inverse concentration proofs](https://github.com/todd866/registration-clocks/blob/25f091e3e46aca68bb146eaf462e9acce9929791/docs/prime-time.md)
 

@@ -156,7 +156,8 @@ theorem read_target {P : Polynomial ℝ} {t v : ℝ} (ht : t ∈ window) (hv : |
 
 variable {n : ℕ}
 
-/-- Every finite bounded record can be prepared by varying only the initial shear. -/
+/-- Every finite bounded record at distinct delays in `window` can be prepared by varying only the
+initial shear. -/
 theorem prescribe (t : Fin n → ℝ) (ht : ∀ i, t i ∈ window) (inj : Function.Injective t)
     (v : Fin n → ℝ) (hv : ∀ i, |v i| ≤ 1) :
     ∃ P : Polynomial ℝ, ∀ i, probe P (t i) = v i := by
