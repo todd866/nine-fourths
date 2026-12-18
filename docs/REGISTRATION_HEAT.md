@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/QuantumStretch.lean` (the stretch bound from quantum strong subadditivity; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock).
 
 ## The law
 
@@ -209,52 +209,80 @@ The types match: a `PencilRecord`'s state types and bath are those of the `Quant
 
 ### NOT SHOWN (A6)
 
-* The von Neumann form over a stretch `[p, q)` with `p > 0`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k | memory_k)`. The memory at `p` is correlated with the earlier labels, and the needed `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})` is not proved. Proved instead: the statement from the start, and the stretch form in the labels' Shannon entropy (`heat_ge_outcomes`). This is why `QuantumHorizonCut` carries `start_zero`. §A7: true, proved from quantum strong subadditivity (`KrausGainConvex`), and with no hypothesis up to `unpaid p`; `QuantumHorizonStretch` drops `start_zero`.
-* A prior memory content correlated with the system. The model takes `ν ⊗ seqDist`; `mutualInfo_term_needed` shows a record correlated with a label before its collapse breaks the bound, and nothing here states the bound for prior correlations made by an earlier quantum history. §A7: proved for a prior that is the record of an earlier stretch (`QuantumContinuation`) and for a prior correlated through a classical–quantum state (`CQCutRecord`), both given `KrausGainConvex`.
+* The von Neumann form over a stretch `[p, q)` with `p > 0`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k | memory_k)`. The memory at `p` is correlated with the earlier labels, and the needed `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})` is not proved. Proved instead: the statement from the start, and the stretch form in the labels' Shannon entropy (`heat_ge_outcomes`). This is why `QuantumHorizonCut` carries `start_zero`. §A7: a theorem with no hypothesis (`entropy_stretch_le`, from the joint convexity of quantum relative entropy proved in `RelEntConvex.lean`); `QuantumHorizonStretch` drops `start_zero`.
+* A prior memory content correlated with the system. The model takes `ν ⊗ seqDist`; `mutualInfo_term_needed` shows a record correlated with a label before its collapse breaks the bound, and nothing here states the bound for prior correlations made by an earlier quantum history. §A7: proved for a prior that is the record of an earlier stretch (`QuantumContinuation`) and for a prior correlated through a classical–quantum state (`CQCutRecord`), both theorems with no hypothesis on the entropy.
 * That `QuantumHorizonCut` is inhabited with nonzero bits (as for `HorizonCut` in §D‴). §A7: impossible on the witness with one fixed `V` (`not_quantumHorizonCut`); with `V` depending on the generator the witness is realised with equality (`WitnessData.quantumStretch`).
 * `R(2) ≥ 7` (Winograd 1971) is not in the library; the library proves `R(2) ≥ 5` from `n^{9/4} ≤ R(n)`. What remains, exactly: by `card_ge_sq_add_kills` it would follow from an invertible `A₀` at which three `A`-forms of every whole over `ℝ` vanish. Strassen's whole has such an `A₀` (checked by exhaustive search over its forms, not in Lean); that every whole, in particular a hypothetical six-term one, has one is not shown, and the case analysis of Winograd or Hopcroft–Kerr is not formalised. For `n ≥ 3` the library knows `R(n)` only between `n^{9/4}` and `C_ε n^{9/4+ε}`; no whole with exactly `R(n)` terms is exhibited, and nothing shows that a rank-optimal whole can be chosen with each history in one term. `WholeRecord` for a rank-optimal whole is therefore a theorem at `n = 1`, a theorem given `R(2) = 7` at `n = 2`, and open for `n ≥ 3`. The heat floor of the cheapest whole (`rankRecord_heat_ge`) does not use `WholeRecord`; only `WholeRecord.cells_ge` does.
 
 ### A7. Over a stretch, with a correlated prior, and on the horizon
 
-Lean: `RegistrationHeat/QuantumStretch.lean`. Standard formalism on the quantum side.
+Lean: `RegistrationHeat/QuantumStretch.lean`, `RegistrationHeat/RelEntConvex.lean`, `RegistrationHeat/KrausConvex.lean`. Standard formalism on the quantum side.
 
-**Where the stretch bound comes from, and what it needs.** At step `k` the state is the mixture of its branches, `ρ_k = Σ_b p(b) σ_b` over the outcomes `b = b₀ … b_{k−1}` (`mixDensity_branch`); step `k` is one instrument (`stepKraus`: the unitary, then the block projectors). Each branch satisfies `S(K σ_b) − S(σ_b) ≤ H(b_k | branch b)` (`vonNeumann_kraus_sub_le`), and `Σ_b p(b) H(b_k | branch b) = H(b_k | b₀ … b_{k−1})` (`condEntropy_seqJoint_eq_branch`). What joins the branches is that the entropy an instrument produces is convex in the state. That is the concavity of the conditional von Neumann entropy, equivalent to quantum strong subadditivity (Lieb–Ruskai 1973), and it is exactly what overlapping branches need: when the branches are orthogonal the mixture's spectrum is the union of theirs and nothing more is used. Quantum strong subadditivity is not in Mathlib or in this repository, so it enters as one named hypothesis. The stretch bound is therefore true (no counterexample exists), proved here from that hypothesis, and proved with no hypothesis up to an explicit term.
+**Where the stretch bound comes from, and what it needs.** At step `k` the state is the mixture of its branches, `ρ_k = Σ_b p(b) σ_b` over the outcomes `b = b₀ … b_{k−1}` (`mixDensity_branch`); step `k` is one instrument (`stepKraus`: the unitary, then the block projectors). Each branch satisfies `S(K σ_b) − S(σ_b) ≤ H(b_k | branch b)` (`vonNeumann_kraus_sub_le`), and `Σ_b p(b) H(b_k | branch b) = H(b_k | b₀ … b_{k−1})` (`condEntropy_seqJoint_eq_branch`). What joins the branches is that the entropy the step produces is convex in the state, and it is exactly what overlapping branches need: when the branches are orthogonal the mixture's spectrum is the union of theirs and nothing more is used. For a general instrument that convexity is the concavity of the conditional von Neumann entropy (comparison: equivalent to quantum strong subadditivity, Lieb–Ruskai 1973). The convexity is proved here for every instrument (`krausGainConvex`, `KrausConvex.lean`); the stretch results use only the step of a history, a unitary followed by a pinching (`stepKraus_gainConvex`), which has the shorter proof that follows. The entropy a pinching produces is a relative entropy, `S(Pρ) − S(ρ) = D(ρ ‖ Pρ)` (`vonNeumann_pinch_sub_eq_relEnt`); `P` is linear; and `D` is jointly convex (`quantumRelEnt_mix_le`, the table below). So the stretch bound is a theorem with no hypothesis.
+
+**Joint convexity of relative entropy** (`RelEntConvex.lean`; every row a THEOREM, no hypothesis). With `ρ = Σ p_i u_i u_iᴴ`, `σ = Σ q_j v_j v_jᴴ` and `ker σ ⊆ ker ρ`, `D(ρ ‖ σ) = ∫₀¹ Σ_{ij} |⟨u_i, v_j⟩|² p_i (p_i − q_j) / ((1 − u) p_i + u q_j) du`, and for each `u ∈ (0, 1)` the integrand is a decreasing affine function of a harmonic form that is a minimum of functions linear in the pair `(ρ, σ)`. A minimum of linear functions is concave, so the integrand, and with it `D`, is jointly convex.
 
 | Theorem | Statement | Status |
 | --- | --- | --- |
-| `mixDensity` | The mixture `Σ_a w(a) σ_a` of density matrices. | Definition |
-| `KrausGainConvex ι β α` | For every Kraus family `K` with outcomes in `β`, law `w` on `α` and states `σ_a`: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) (S(K σ_a) − S(σ_a))`. Quantum strong subadditivity in the form used; a known theorem, not proved here. | NAMED HYPOTHESIS |
-| `mix_kraus_sub_le` | Given it: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) H(p_a)`. | THEOREM |
+| `integral_relKern` | `∫₀¹ x (x − y) / ((1 − u) x + u y) du = x log x − x log y` for `x, y > 0`. | THEOREM |
+| `harm_le`, `harm_eq` | `a b / (a + b) ‖z + w‖² ≤ a ‖z‖² + b ‖w‖²` for `a, b ≥ 0`, with equality at `z = b c / (a + b)`, `w = a c / (a + b)`. | THEOREM |
+| `trace_quad_left`, `trace_quad_right` | `Re tr(Xᴴ ρ X) = Σ_{ij} p_i ‖(Uᴴ X V)_{ij}‖²`, `Re tr(Y σ Yᴴ) = Σ_{ij} q_j ‖(Uᴴ Y V)_{ij}‖²`. | THEOREM |
+| `relPhi_le`, `relPhi_attained` | `Φ_{α,β}(ρ, σ) = Σ_{ij} \|⟨u_i, v_j⟩\|² (α p_i)(β q_j) / (α p_i + β q_j) = min_X (α Re tr(Xᴴ ρ X) + β Re tr((1 − X) σ (1 − X)ᴴ))` for `α, β ≥ 0`. | THEOREM |
+| `relPhi_mix_ge` | `Σ_a w(a) Φ(ρ_a, σ_a) ≤ Φ(Σ w ρ, Σ w σ)`. | THEOREM |
+| `quantumRelEnt_eq_sum`, `ker_entry` | `D(ρ ‖ σ) = Σ_{ij} \|⟨u_i, v_j⟩\|² (p_i log p_i − p_i log q_j)`; if `ker σ ⊆ ker ρ` and `q_j = 0`, then `p_i \|⟨u_i, v_j⟩\|² = 0`. | THEOREM |
+| `quantumRelEnt_eq_integral`, `relInt_eq` | The integral formula; for `u ∈ (0, 1)` the integrand is `(1 − Φ_{1−u,u}(ρ, σ) / ((1 − u) u)) / (1 − u)`. | THEOREM |
+| `relInt_mix_le`, `ker_mix` | The integrand is jointly convex; `ker σ_a ⊆ ker ρ_a` for all `a` gives `ker(Σ w σ) ⊆ ker(Σ w ρ)`. | THEOREM |
+| `quantumRelEnt_mix_le` | `D(Σ w ρ ‖ Σ w σ) ≤ Σ_a w(a) D(ρ_a ‖ σ_a)` whenever `ker σ_a ⊆ ker ρ_a` (comparison: Lindblad–Uhlmann joint convexity). | THEOREM |
+| `pinch_gain_convex`, `unitary_pinch_gain_convex` | `S(P(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) (S(P σ_a) − S(σ_a))`, and the same with a unitary before the pinching. | THEOREM |
+
+**Every instrument** (`KrausConvex.lean`; every row a THEOREM, no hypothesis). The general convexity reduces to joint convexity through the dilation `V x = Σ_b K_b x ⊗ e_b`: `S(K ρ) − S(ρ) = D(V ρ Vᴴ ‖ K ρ ⊗ 1/|β|) − ln |β|`, and both arguments are linear in `ρ`.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `spectralMap_eq_of_conj` | If `A = W diag(d) Wᴴ` with `W` unitary, `g(A) = W diag(g ∘ d) Wᴴ`: the spectral map does not depend on the eigenbasis (Lagrange interpolation on the joint spectrum). | THEOREM |
+| `dil_isometry`, `vonNeumann_dilState`, `ptrB_dilState` | `Vᴴ V = 1`; `S(V ρ Vᴴ) = S(ρ)`; `tr_β (V ρ Vᴴ) = K ρ`. | THEOREM |
+| `spectralMap_prodState`, `trace_mul_kronecker_one` | `g(τ ⊗ 1/\|β\|) = g(· / \|β\|)(τ) ⊗ 1`; `tr(Ω (M ⊗ 1)) = tr(tr_β Ω · M)`. | THEOREM |
+| `kraus_gain_eq_relEnt`, `ker_prodState_le` | `S(K ρ) − S(ρ) = D(V ρ Vᴴ ‖ K ρ ⊗ 1/\|β\|) − ln \|β\|`; `ker(K ρ ⊗ 1/\|β\|) ⊆ ker(V ρ Vᴴ)`. | THEOREM |
+| `krausGainConvexFor`, `krausGainConvex` | For every Kraus family: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) (S(K σ_a) − S(σ_a))` (comparison: concavity of the conditional von Neumann entropy, equivalent to quantum strong subadditivity, Lieb–Ruskai 1973). | THEOREM |
+| `mix_kraus_sub_le'` | For every Kraus family: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) H(p_a)`. | THEOREM |
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `mixDensity` | The mixture `Σ_a w(a) σ_a` of density matrices (`RelEntConvex.lean`). | Definition |
+| `KrausGainConvexFor K α` | For the Kraus family `K`, every law `w` on `α` and states `σ_a`: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) (S(K σ_a) − S(σ_a))`. A proposition about `K`. | Definition |
+| `KrausGainConvex ι β α` | `KrausGainConvexFor K α` for every Kraus family on `ℂ^ι` with outcomes in `β`. Proved for every family, `krausGainConvex` (`KrausConvex.lean`, table below); the stretch results need only the step case. | Definition; THEOREM |
+| `mix_kraus_sub_le` | Given `KrausGainConvexFor K α`: `S(K(Σ w σ)) − S(Σ w σ) ≤ Σ_a w(a) H(p_a)`. | THEOREM |
+| `QuantumHistory.stepKraus_gainConvex` | Every step instrument of a quantum history satisfies `KrausGainConvexFor`, for every finite `α` (from `unitary_pinch_gain_convex`). | THEOREM |
 | `condEntropy_eq_sum_of_cond` | `J(a, b) = w(a) P_a(b)` ⇒ `H(b \| a) = Σ_a w(a) H(P_a)`. | THEOREM |
 | `stepKraus`, `state_succ_eq_kraus`, `branch`, `mixDensity_branch`, `krausDist_branch`, `condEntropy_seqJoint_eq_branch` | Step `k` as one instrument; the branch states; `ρ_k` is their mixture with the outcomes' law; the outcome of step `k` in branch `b` has law `p(b, c)/p(b)`; `H(b_k \| b₀ … b_{k−1})` is the branch average of its entropy. | Definition, THEOREM |
-| `QuantumHistory.step_entropy_le` | Given `KrausGainConvex`: `S(ρ_{k+1}) − S(ρ_k) ≤ H(b_k \| b₀ … b_{k−1})`. | THEOREM |
-| `QuantumHistory.entropy_stretch_le` | Given it on `[p, q)`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k \| b₀ … b_{k−1}) = H(b_p … b_{q−1} \| b₀ … b_{p−1})`. | THEOREM |
+| `QuantumHistory.step_entropy_le` | `S(ρ_{k+1}) − S(ρ_k) ≤ H(b_k \| b₀ … b_{k−1})`. | THEOREM |
+| `QuantumHistory.entropy_stretch_le` | `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k \| b₀ … b_{k−1}) = H(b_p … b_{q−1} \| b₀ … b_{p−1})`. | THEOREM |
 | `unpaid`, `unpaid_nonneg`, `unpaid_zero` | `unpaid p = H(b₀ … b_{p−1}) − (S(ρ_p) − S(ρ₀)) ≥ 0`: the label information of the first `p` steps that did not become entropy; `unpaid 0 = 0`. | Definition, THEOREM |
-| `entropy_stretch_le_add_unpaid` | No hypothesis: `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} \| b₀ … b_{p−1}) + unpaid p`. | THEOREM |
-| `QuantumCutRecord.entropy_stretch_le_condInfo`, `quantum_clausius_stretch` | Given `KrausGainConvex` on `[p, q)`: `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k \| memory_k)` and `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` over the stretch. The memory at `p` is correlated with the system through the earlier outcomes. | THEOREM |
-| `quantum_clausius_stretch_of_full` | Given it, memory full at `p`: `heat ≥ k_B T (S(ρ_q) − S(ρ_p))`. | THEOREM |
-| `quantum_clausius_stretch_unpaid` | No hypothesis: `heat + k_B T ΔH(memory) ≥ k_B T (ΔS_vN − unpaid p)`. | THEOREM |
+| `entropy_stretch_le_add_unpaid` | Weaker form, proved without the convexity: `S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} \| b₀ … b_{p−1}) + unpaid p`. | THEOREM |
+| `QuantumCutRecord.entropy_stretch_le_condInfo`, `quantum_clausius_stretch` | `S(ρ_q) − S(ρ_p) ≤ Σ_{k∈[p,q)} H(b_k \| memory_k)` and `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` over the stretch. The memory at `p` is correlated with the system through the earlier outcomes. | THEOREM |
+| `quantum_clausius_stretch_of_full` | Memory full at `p`: `heat ≥ k_B T (S(ρ_q) − S(ρ_p))`. | THEOREM |
+| `quantum_clausius_stretch_unpaid` | Weaker form: `heat + k_B T ΔH(memory) ≥ k_B T (ΔS_vN − unpaid p)`. | THEOREM |
 
-So the heat law for a stretch is: `δQ + T dS_record ≥ T dS_produced` exactly, given quantum strong subadditivity; without it, `δQ + T dS_record ≥ T (dS_produced − unpaid p)`, and the two agree when the first `p` steps turned all their label information into entropy.
+So the heat law for a stretch is `δQ + T dS_record ≥ T dS_produced`, exactly and with no hypothesis on the entropy. The `unpaid` forms are weaker (`unpaid p ≥ 0`) and are kept because they need no convexity.
 
 **Two records of one history** (task (b)). `QuantumContinuation Q p`: the memory of `Q` keeps registering the same history from step `p` on with a new update `u₂` and new second-law processes (NAMED HYPOTHESIS, the same input as `QuantumCutRecord`). Its content at `p` is the record of the first stretch. `compose` is the spliced `QuantumCutRecord` (`spliceU`, `cutMemAt_congr`); `compose_record_le`: up to `p` its memory is `Q`'s.
 
 | Theorem | Statement | Status |
 | --- | --- | --- |
 | `quantum_clausius_composite` | No hypothesis: `heat₁[0, p) + heat₂[p, q) + k_B T (H(memory_q) − H(ν)) ≥ k_B T (S(ρ_q) − S(ρ₀))`. | THEOREM |
-| `quantum_clausius_second` | Given `KrausGainConvex` on `[p, q)`: `heat₂[p, q) + k_B T (H(memory_q) − H(memory_p)) ≥ k_B T (S(ρ_q) − S(ρ_p))`. No mutual-information term. | THEOREM |
-| `quantum_clausius_second_unpaid` | No hypothesis: the same with `− unpaid p` on the right. | THEOREM |
+| `quantum_clausius_second` | `heat₂[p, q) + k_B T (H(memory_q) − H(memory_p)) ≥ k_B T (S(ρ_q) − S(ρ_p))`. No mutual-information term. | THEOREM |
+| `quantum_clausius_second_unpaid` | Weaker form: the same with `− unpaid p` on the right. | THEOREM |
 
 **A prior correlated with the system through a state.** `CQHistory`: with probability `ν(m)` the prior content is `m` and the system is in `ρ_m`, the classical–quantum state `Σ_m ν(m) |m⟩⟨m| ⊗ ρ_m`; fixed unitaries and blocks. `CQCutRecord` (NAMED HYPOTHESIS): a memory starting at `m`, updated by `u`, one second-law process per step from the derived law of (memory, outcome) (`memJoint`; its memory step is a theorem, `memJoint_succ`).
 
 | Theorem | Statement | Status |
 | --- | --- | --- |
 | `CQHistory.mixDensity_law_branch` | The system's state after `k` steps is the mixture over (prior, outcomes) of the branches. | THEOREM |
-| `CQHistory.step_entropy_le`, `entropy_le_condLabelInfo` | Given `KrausGainConvex`: `S(ρ_t) − S(ρ₀) ≤ H(b₀ … b_{t−1} \| prior) = Σ_m ν(m) H_m(b₀ … b_{t−1})`. | THEOREM |
+| `CQHistory.step_entropy_le`, `entropy_le_condLabelInfo` | `S(ρ_t) − S(ρ₀) ≤ H(b₀ … b_{t−1} \| prior) = Σ_m ν(m) H_m(b₀ … b_{t−1})`. | THEOREM |
 | `condEntropy_fullJoint`, `condEntropy_fullJoint_le_memJoint` | `H(b_k \| prior, b₀ … b_{k−1}) = Σ_m ν(m) H_m(b_k \| b₀ … b_{k−1}) ≤ H(b_k \| memory_k)`. | THEOREM |
-| `CQCutRecord.quantum_clausius` | Given `KrausGainConvex`: from the start, `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`, no mutual-information term, with the memory correlated with the system from the start. | THEOREM |
+| `CQCutRecord.quantum_clausius` | From the start, `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN`, no mutual-information term, with the memory correlated with the system from the start. | THEOREM |
 
-What cannot be removed for an arbitrary correlated prior: a correlation of record and label that no state of record and system produces. `mutualInfo_term_needed` (§A6) is that case, a free joint law with the record holding a copy of each label before the collapse that produces it; there the term `Σ I(label; record)` is nonzero and needed. A prior correlated through a classical–quantum state needs no such term (given `KrausGainConvex`). The §A6 reading ("such a joint law is not the law of any state of system and record with coherence") now has this theorem behind it, given `KrausGainConvex`: for every classical–quantum prior the bound holds, so a counterexample must come from outside that class.
+What cannot be removed for an arbitrary correlated prior: a correlation of record and label that no state of record and system produces. `mutualInfo_term_needed` (§A6) is that case, a free joint law with the record holding a copy of each label before the collapse that produces it; there the term `Σ I(label; record)` is nonzero and needed. A prior correlated through a classical–quantum state needs no such term. The §A6 reading ("such a joint law is not the law of any state of system and record with coherence") now has this theorem behind it: for every classical–quantum prior the bound holds, so a counterexample must come from outside that class.
 
 **The horizon without `start_zero`** (task (d)).
 
@@ -263,22 +291,20 @@ What cannot be removed for an arbitrary correlated prior: a correlation of recor
 | `shannonEntropy_blockDist_le`, `QuantumCutRecord.condInfo_le_card` | A pinching on `ℂ^V` produces a label of entropy `≤ ln \|V\|`; a quantum cut absorbs `≤ (q − p) ln \|V\|` over `[p, q)`. | THEOREM |
 | `QuantumHorizonStretch` | For every null generator `k`, the record of the pencil of `k` is the memory of a `QuantumCutRecord` on `ℂ^{V k}`; the pencil may start at any step and `V` may depend on `k`. | NAMED HYPOTHESIS |
 | `QuantumHorizonCut.toStretch`, `toStretch_entropyProduced` | The §A6 structure (`V : Type`) is the case `V k = V`, `p = 0`, with the same entropy produced. | Construction, THEOREM |
-| `QuantumHorizonStretch.entropy_le_bits` | Given `KrausGainConvex` on the pencil's steps: `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k`. | THEOREM |
-| `entropy_le_bits_of_start` | No hypothesis, pencil starting at `0`: the same. | THEOREM |
-| `entropy_le_bits_add_unpaid` | No hypothesis: `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k + unpaid p`. | THEOREM |
-| `QuantumHorizonStretch.heat_ge`, `entropy_le_area` | Given `KrausGainConvex`: saturated at the start, heat `≥ k_B T (ΔS_vN − ln 2 σ δA)`; under the balance, `ΔS_vN ≤ ln 2 σ δA`. | THEOREM |
+| `QuantumHorizonStretch.entropy_le_bits` | `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k`. | THEOREM |
+| `entropy_le_bits_of_start` | Pencil starting at `0`: the same, by the earlier route of §A6. | THEOREM |
+| `entropy_le_bits_add_unpaid` | Weaker form: `S(ρ_q) − S(ρ_p) ≤ ln 2 · L.bits k + unpaid p`. | THEOREM |
+| `QuantumHorizonStretch.heat_ge`, `entropy_le_area` | Saturated at the start, heat `≥ k_B T (ΔS_vN − ln 2 σ δA)`; under the balance, `ΔS_vN ≤ ln 2 σ δA`. | THEOREM |
 | `QuantumHorizonStretch.bits_le` | `ln 2 · L.bits k ≤ (q − p) ln \|V k\|`. | THEOREM |
 | `sqrtState`, `vonNeumann_sqrtState`, `appendQHist`, `appendQHist_entropy` | `\|ψ⟩`, `ψ = (√ν(i))ᵢ`, has entropy `0`; pinched in its own basis it produces exactly `H(ν)`. | Definition, THEOREM |
 | `appendQuantum`, `appendQHist_recJoint`, `appendQuantum_toHistory` | The witness's appending record (§D⁗) is the record of a quantum cut: the joint law of (memory, outcome) of that history is the appending record's at every step. | Definition, THEOREM |
 | `WitnessData.quantumStretch`, `quantumStretch_entropy` | The witness's horizon cut is realised by quantum cuts on `ℂ^β` (`β` the pencil's label type) on every null generator, and the entropy produced is exactly `ln 2 · bits = ln 2 σ δA(k) > 0`: the quantum step's bound is attained. | Definition, THEOREM |
 | `WitnessData.not_quantumHorizonCut` | Obstruction: if the witness has a null generator, no `QuantumHorizonCut` of its cut on one fixed `ℂ^V` exists. Its pencils are one step, a step on `ℂ^V` carries `≤ ln \|V\|`, and its bits `t² σ δA(k)` on `t k` are unbounded on the null cone. | THEOREM |
 
-So `start_zero` is removed, at the price of `KrausGainConvex` on the pencil's steps (or of the `unpaid` term without it). The fixed `V` of §A6 is too strong for any horizon cut whose pencils have a bounded number of steps and unbounded bits; letting the system depend on the generator removes that.
+So `start_zero` is removed, with no hypothesis on the entropy. The fixed `V` of §A6 is too strong for any horizon cut whose pencils have a bounded number of steps and unbounded bits; letting the system depend on the generator removes that.
 
 ### NOT SHOWN (A7)
 
-* `KrausGainConvex` (quantum strong subadditivity, Lieb–Ruskai). Every stretch and correlated-prior result above that is not marked "no hypothesis" uses it.
-* The exact stretch bound without it: only the `unpaid` form is proved. `unpaid p = 0` (the first `p` steps turned all their label information into entropy) gives the exact bound with no hypothesis; for orthogonal branch states the argument at the head of this section needs no convexity, but that case is not formalised.
 * A prior correlated with the system other than through a classical–quantum state (for example entangled with it): not treated. A free joint law of record and label needs the mutual-information term (`mutualInfo_term_needed`).
 * `QuantumHorizonCut` with a fixed `V` inhabited with nonzero bits: impossible for the witness (`not_quantumHorizonCut`); not attempted for multi-step pencils.
 
@@ -1075,7 +1101,7 @@ None new. `FieldDiffGeom` and `FieldHorizonField` are interfaces: in the three i
 
 ### NOT SHOWN (D⁸)
 
-* That `δA(k) = c k·R̂ k` comes from the metric's null congruences. In the metric witness it is the definition of `δA` in `horizonAt`, as in every witness. `Geometry.raychaudhuri_focusing` gives `dθ/dλ = −k·Ric k` for a congruence at an equilibrium cross section (`Geometry.Equilibrium`); a family of such congruences of `e^{2x⁰} η` through every point and every null `k`, tied to this `δA`, is not constructed.
+* ~~That `δA(k) = c k·R̂ k` comes from the metric's null congruences.~~ Done in D¹⁰: equilibrium congruences of `e^{2x⁰} η` through every point and every null `k`, `δA = −c dθ/dλ` along them, and `raychaudhuri_area` a theorem (`capstone_inhabited_metric_congruence`).
 * That the matter comes from anything upstream of the field equation. `ρ` and `p` are read off from the computed curvature.
 * A metric witness for a general metric. The frame region is built for this conformally flat metric, whose orthonormal frame is explicit; a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with its own frame is not built.
 * That `R` is a Ricci tensor in the flat continuum witness: there it is still the trace-reversed `T`.
@@ -1189,6 +1215,98 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **The clock slot costs one registration** (referee). From `ClockedLayout.work_le` (one slot per write) and `clocked_heat_ge` (one registration per slot). In the count accounting `c` is kept as a parameter, and the answer changes at `c = 1`.
 4. **Per readout is the wrong unit for the whole** (referee). The horizon record absorbs one label per step, so per readout is its accounting. Per job the comparison is `mergeHeatAt_lt_separated`, and the merging record wins it.
 5. **ℓ < 1 leaves empty registrars on the cross-section** (referee). Correct: such a record is not saturated at the end. The premise as written does not charge for capacity that is not filled; a premise that did would select `ℓ = 1` under form H (candidate wording in the report).
+## D¹⁰. The area change from the metric's own light rays
+
+Lean: `Geometry/ChartFocusing.lean`, `Geometry/ConformalCongruence.lean`, `RegistrationHeat/WitnessCongruence.lean`.
+
+D⁸ left `δA(k) = c k·R̂ k` as the definition of `δA` in `horizonAt`, with the field `raychaudhuri_area` holding by `rfl`. Two things stood in the way of deriving it. `Geometry.raychaudhuri_focusing` is proved only at a point where the chart is normal (`NormalAt`: `g(p) = η`, `∂g(p) = 0`), and the chart of `e^{2x⁰} η` is normal at no point (`not_normalAt`; its Christoffel symbols are nonzero constants, `gamma_eq`). And no equilibrium congruence of that metric had been constructed.
+
+**Answers.** (1) Raychaudhuri focusing is now proved in any chart of any `Geometry.Metric`, Christoffel symbols kept. (2) For `e^{2x⁰} η`, at every point and for every null `k`, an equilibrium null congruence of the metric is constructed, and the area change read from it, `−c dθ/dλ`, is `c k·R̂ k` by that theorem. `capstone_inhabited_metric_congruence` restates `capstone_inhabited_metric` with `δA` read from these light rays; `raychaudhuri_area` is a theorem there. (3) In general: any region of admissible fields whose `R` is, point by point, the frame Ricci tensor of a metric chart that carries equilibrium congruences gets horizons with `δA` read from the light rays, and Clausius at every point is then equivalent to Einstein's equation. The existence of the congruences for a general metric is the one NAMED HYPOTHESIS, `EquilibriumCongruences`.
+
+### (a) What `HorizonGeometry` assumes, field by field
+
+| Field | Before (D⁸, `horizonAt`) | Here (`congruenceHorizon`) |
+| --- | --- | --- |
+| `T`, `T_symm` | the fluid fixed by the field equation | the same (matter side) |
+| `R`, `R_symm` | `R̂ = e^{−2x⁰} R`, computed | `Eᵀ R(p) E` for an orthonormal frame `E` at `p`; equal to `R̂` (`frame_ricci`); symmetry a THEOREM (`PointFrame.ricci_symm`) |
+| `η`, `ħ`, `κ`, `c` and positivity | constants | constants; `c` is the pencil weight `∫(−λ) dλ dA`, `= L²/2` for `λ ∈ [−L, 0]` and unit cross section (`integrated_area_chart`) |
+| `deltaQ`, `heat_flux` | defined `κ c k·T k`, `rfl` | the same (matter side) |
+| `TU`, `unruh_temp` | defined `ħκ/2π`, `rfl` | the same |
+| `deltaA` | defined `c k·R̂ k` | `−c dθ/dλ (p)` along the equilibrium congruence of `k` through `p` (`congruenceDeltaA`) |
+| `raychaudhuri_area` | `rfl` | THEOREM `deltaA_from_congruence`, from `raychaudhuri_focusing_chart` |
+
+So of the geometric fields, only `deltaA` and `raychaudhuri_area` change status. `heat_flux` and `unruh_temp` remain definitions: they are the matter and temperature inputs of every Jacobson construction, handled in D′–D⁷ by the emitter counts.
+
+### (b) Focusing in any chart
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `expansion_transport_chart` | For every smooth velocity field `k`, on the whole chart: `∂_a A^a + Γ^a_{ab} A^b = k^i ∂_i θ + B^a_i B^i_a + R_{bt} k^b k^t`, with `A^a = k^i B^a_i`, `B^a_i = ∇_i k^a`, `θ = B^a_a`. | THEOREM |
+| `metric_deformation_eq` | `2 g_{ab} k^a B^b_i = ∂_i (g_{ab} k^a k^b)`. | THEOREM |
+| `ChartEquilibrium` | A congruence through `p` with tangent `u`: null and affinely geodesic on a neighbourhood of `p`, optical map zero on the screen `u^⊥/⟨u⟩` of `g(p)`. | Structure |
+| `optical_cube_zero_chart`, `expansion_zero_chart` | At such a `p`, `B³ = 0` and `θ(p) = 0`. | THEOREM |
+| `raychaudhuri_focusing_chart` | `dθ/dλ (p) = −R_{ab}(p) u^a u^b`, `R` the coordinate Ricci tensor `Geometry.ricci`. | THEOREM |
+| `Equilibrium.toChart` | At a normal point the existing `Equilibrium` is a `ChartEquilibrium`; `raychaudhuri_focusing` is the special case. | CONSTRUCTION |
+
+### (c) A local horizon from light rays, for any metric
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `PointFrame`, `PointFrame.ricci`, `PointFrame.metricForm_frame` | An orthonormal frame `Eᵀ g(p) E = η`; `R̂ = Eᵀ R(p) E`; `g(p)(E û, E û) = η(û, û)`. | Structure, Definition, THEOREM |
+| `EquilibriumCongruences m p F` | A `ChartEquilibrium` with tangent `E û` for every null `û`. | NAMED HYPOTHESIS (general metric); CONSTRUCTION for `e^{2x⁰} η` |
+| `congruenceDeltaA`, `deltaA_from_congruence` | `δA(û) = −c dθ/dλ (p)`; on every null `û` it is `c û·R̂ û`. | Definition, THEOREM |
+| `integrated_area_chart` | `∫₋L⁰ (θ(p) + λ dθ/dλ(p)) dλ = δA` with `c = L²/2 = ∫₋L⁰ (−λ) dλ`. | THEOREM |
+| `congruenceHorizon`, `congruenceHorizon_deltaA` | A `HorizonGeometry` with that `R` and that `δA`; `raychaudhuri_area` is `deltaA_from_congruence`. | CONSTRUCTION, THEOREM |
+| `congruenceField` | A `FieldHorizonField` from any `FieldDiffGeom` whose `R` is the frame Ricci tensor of metric charts with equilibrium congruences. | CONSTRUCTION |
+| `congruence_clausius_iff_einstein` | For that region, `d ≥ 3`: `κ c k·T k = T_U η (−c dθ/dλ)` on every null generator at every point ⇔ Einstein's equation with some `Λ`, coupling `2π/(ħη)`. | THEOREM |
+
+The field-level capstones of D⁸ (`field_balance_iff_einstein`, `field_einstein_of_horizonSaturated_mergeFree`, the `field_weighted_*` forms) take a `FieldHorizonField`, so each applies to a `congruenceField` under its own D″–D⁷ hypotheses, with `δA` read from the light rays.
+
+### (d) The congruences of `g = e^{2x⁰} η`
+
+`x⁰` is a chart label; the affine parameter `λ` of a ray is a label along it.
+
+The construction. Gradients of null functions of `η` are null rays of `g`, with the affine label rescaled: if `η(dφ, dφ) = 0` near `p`, then `k = e^{−2x⁰} η^{-1} dφ` is null and affinely geodesic for `g` near `p`. Equilibrium asks more, a vanishing optical map on the screen at `p`. The wave used is `φ = −λ₀ (x⁰ + r̃)`, `r̃` the spatial coordinate distance to a focus `q` placed at unit coordinate distance from `p` along the ray, smoothed far from `p` so that the congruence is a smooth field on all of `ℝᵈ`. The rays converge on `q`; at unit distance their convergence cancels the term the conformal factor adds, on every screen vector.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `not_normalAt` | The chart is normal at no point: `∂₀ g₀₀ ≠ 0`. | THEOREM |
+| `ev_deformation`, `ev_acceleration`, `ev_tangentSquare` | For `k = e^{−2x⁰} ℓ`: `B^a_i = e^{−2x⁰}(∂_i ℓ^a − δ_{i0} ℓ^a + δ_{ai} ℓ⁰ + δ_{a0} η_{ii} ℓ^i)`; `A^a = e^{−4x⁰}(ℓ·∂ ℓ^a + δ_{a0} η(ℓ, ℓ))`; `g(k, k) = e^{−2x⁰} η(ℓ, ℓ)`. From `gamma_eq`. | THEOREM |
+| `null_geodesic_of_null_function` | `η(dφ, dφ) = 0` near `p` ⇒ `k` null and affinely geodesic for `g` near `p`. | THEOREM |
+| `rdist`, `rdist_sq_germ`, `rdist_first`, `rdist_second` | `r̃ = √h(|x − q|²)` is smooth and positive on `ℝᵈ`, `r̃² = |x − q|²` near `p`; its first derivatives near `p` and second derivatives at `p` follow from that identity. | Definition, THEOREM |
+| `wave_null` | `η(dφ, dφ) = 0` on a neighbourhood of `p`. | THEOREM |
+| `cong_tangent`, `cong_deformation`, `cong_screen` | Tangent at `p`: `e^{−p⁰} û`, the frame vector `û`. The velocity gradient at `p` in closed form. `B v = 0` for every `v` with `η(û, v) = 0`: zero expansion, shear and twist. | THEOREM |
+| `frame`, `frame_ricci` | `E = e^{−p⁰} 1` is orthonormal at `p`; `Eᵀ R(p) E = R̂(p)`. | CONSTRUCTION, THEOREM |
+| `congruence` | `EquilibriumCongruences (metric d) p (frame p)` at every `p`. | CONSTRUCTION |
+| `ConformalCongruence.deltaA_from_congruence`, `focusing_eq`, `expansion_at` | `−c dθ/dλ (p) = c û·R̂(p) û` for every null `û`; `θ(p) = 0`. | THEOREM |
+
+### (e) The witness, restated
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `MetricData.regionRays`, `regionRays_horizon` | `congruenceField` for the region of D⁸ with the congruences of (d). | CONSTRUCTION |
+| `regionRays_deltaA`, `regionRays_deltaA_eq` | `δA(k) = −c dθ/dλ (x)` at every `x`, every null `k`; it equals `c k·R̂ k`. | THEOREM |
+| `MetricData.pointRays` | A `WitnessPoint` at every point; `δA > 0` on the null cone now from focusing and `quad_Rhat_pos`. | CONSTRUCTION |
+| `capstone_inhabited_metric_congruence` | In every `d ≥ 3`: everything `capstone_inhabited_metric` states, and in addition equilibrium null congruences of the metric through every point in every null direction, `θ = 0` there, and the horizon's area change on every null `k` equal to `−c dθ/dλ` along them. | THEOREM |
+| `capstone_inhabited_metric_congruence_covariant` | The same with the covariant weighted counts of D⁶. | THEOREM |
+
+### Named hypotheses (D¹⁰)
+
+* `EquilibriumCongruences` for a general metric. Discharged for `e^{2x⁰} η` by `ConformalCongruence.congruence`.
+
+### NOT SHOWN (D¹⁰)
+
+* Equilibrium congruences for an arbitrary `Geometry.Metric`. What is missing is a local construction of a null geodesic congruence with zero optical map at a given point and direction (for instance from the exponential map), smooth on the whole chart as the library's `Scalar` requires.
+* The area beyond first order. `δA` is the integral over the pencil of the first-order expansion `θ(p) + λ dθ/dλ(p)` (`integrated_area_chart`); this is the order of Jacobson's construction. The cross-sectional area of the pencil transported along the rays, and a bound on the `O(λ²)` remainder of `θ`, are not formalised.
+* `c` from anything: it is the pencil weight, a positive constant of the construction, as in every witness.
+* A `FieldDiffGeom` for an arbitrary metric (as in D⁸). `congruenceField` takes the region as given.
+* The matter and the pointwise data, as in D⁸.
+
+### Referee objections (D¹⁰)
+
+1. **The congruence is tuned to the point** (referee). Correct: the focus sits at unit coordinate distance from `p` along the ray, and a different congruence is used at each point and each direction. That is what Jacobson's construction asks: a local Rindler horizon in equilibrium at each point, for each null generator. The theorem is that one exists for every point and direction, and that its focusing gives `c k·R̂ k`.
+2. **First order only** (referee). As in Jacobson. The proved statement is the first-order one; NOT SHOWN above.
+3. **The general case is a hypothesis** (referee). Correct: for a general metric the existence of the congruences is `EquilibriumCongruences`; everything downstream of it is proved for any metric.
 
 ## D¹¹. Does a merge-free horizon record need a clock, and what does the clock cost?
 
@@ -1292,7 +1410,7 @@ These are objections an outside referee would raise. Where I hold a view of my o
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for `e^{2x⁰} η`), the existence of a merge-free member in the family (D⁹), and the existing `Schwarzschild.OutsideSignalsGlobal`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1334,5 +1452,6 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D⁷: `ℓ` (lost ticks per registrar the cross-section gains) from a model of the pencil's window, which decides the branch; the horizon's write map, which decides `θ`; the cell record as a `CutRegistrar` of a whole that presents the ticks; the record's bath.
 * D⁶: a continuum witness, which needs `SpacetimeDiffGeom` on a space of differentiable fields; an `R` that is the Ricci tensor of a metric on the region; what physical count a non-integer weight `W(k) ∝ |k₀|` is.
 * ~~D⁶: a continuum witness; an `R` that is the Ricci tensor of a metric on the region.~~ Done in D⁸. Still open from D⁶: what physical count a non-integer weight `W(k) ∝ |k₀|` is.
-* D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric through every point (`Geometry.Equilibrium`, `raychaudhuri_focusing`); a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame, so that the metric witness is one instance of a general construction.
+* ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.
+* D¹⁰: `EquilibriumCongruences` for an arbitrary metric (a local equilibrium null congruence through every point and direction, smooth on the chart); the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
