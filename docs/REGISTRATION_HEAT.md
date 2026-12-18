@@ -519,7 +519,11 @@ No statement in the library fixes `σ`. `landauer_action` gives an action per ti
 
 * `HorizonSaturated` and `HorizonMergeFree` from anything else in the library.
 * A physical record whose capacity is a real number that is not `ln` of a count of states. By `deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`.
+<<<<<<< HEAD
+* ~~That all the hypotheses of the capstone can hold together with nonzero bits.~~ Shown in D⁗ (`capstone_inhabited`).
+=======
 * That all the hypotheses of the capstone can hold together with nonzero bits.
+>>>>>>> origin/main
 * `labels_are_lost` from the emitters: that the information the horizon record absorbs is the lost registrations, one bit each.
 * A value of `σ`.
 
@@ -532,6 +536,67 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **A real-valued capacity is not a finite cut** (referee). Correct, and proved: finite records fail on the whole null cone (`deltaA_eq_zero_of_finite`). The real capacity is the same step D″ took for the matter count (a density of crossings).
 4. **Bekenstein saturation holds only for black holes in equilibrium** (referee). `HorizonSaturated` is asked at both ends of every local pencil. It is a named input with this content, not a consequence of the stationary case.
 
+<<<<<<< HEAD
+## D⁗. A witness: the capstones' hypotheses hold together
+
+Lean: `RegistrationHeat/Witness.lean`.
+
+A theorem whose hypotheses cannot hold together says nothing. D″ and D‴ listed as NOT SHOWN that the hypotheses of `balance_iff_einstein` and `einstein_of_horizonSaturated_mergeFree` can be inhabited at once with nonzero bits. They can, on the whole null cone, with whole emitters, in every dimension `d ≥ 3`.
+
+**Verdict: (A).** The capstones' hypotheses, as defined, are jointly satisfiable on the whole null cone with a positive number of lost bits on every null generator (`capstone_inhabited`). Two facts bound what that says, and both are proved or stated below: the region is one point, and each pencil's emitter window depends on the generator as `t²` under `k ↦ t k`. If each whole emitter's lost bits are instead required to scale as `|t|` (covariant linear clocks), whole emitters cannot carry the area law on the whole cone (`covariant_whole_crossings_vanish`), and only a real-valued number of crossings can; for that version the claim would drop to (B), and a real-weighted `LostRegistrars` is not defined here.
+
+### (a) The witness
+
+| Part | Construction | Lean |
+| --- | --- | --- |
+| Emitter | A clock with `k_B = 1` at `T`, counting `τ / τ₀` registrations at its own proper time `τ`, `τ₀ = ħ / T`; heat `T ln 2 ×` count. Reversible. | `thermalLedger`, `thermalLedger_reversible`, `thermalEmitter` |
+| Pencil family | One emitter, its clock reading the pencil's label. Crossing inside `[p, q]` it loses `(q − cross) / τ₀`. | `singleFamily`, `singleFamily_elapsed` |
+| Matter | Dust at rest in the local frame, `T = ρ e₀ e₀`; `k·T k = ρ k₀²`, and `k₀ ≠ 0` for null `k`. | `dustT`, `dust_quad`, `null_time_ne_zero` |
+| Curvature | `R = α T`, `α = 2π / (ħ σ ln 2)`; `δA(k) = c α ρ k₀² > 0` on every null `k`. | `WitnessData.horizon`, `horizon_deltaA`, `horizon_deltaA_pos` |
+| Region | One point. `div` and `extDeriv` are the zero maps; conservation, the contracted Bianchi identity and metric compatibility are `0 = 0`, connectedness is "a function on one point is constant". | `WitnessData.field` |
+| Matter count | For every null `k`, one whole thermal emitter at `T_U`, crossing at label `0`, on the interval `[0, τ₀ σ δA(k)]`. `flux_is_lost_heat` is proved: `κ c ρ k₀² = T_U ln 2 σ c α ρ k₀²`. | `WitnessData.lost`, `lost_reversible`, `lost_bits`, `lost_bits_pos` |
+| Cross-section | Area `A₀ + s δA(k)` for label `s ∈ [0, 1]`, `σ` registrars per unit area. `density` and `area_change` are proved. | `WitnessData.crossSection`, `WitnessData.balance` |
+| Horizon record | At step 0 the record holds a law of entropy `ln 2 σ A₀` with an empty slot; the label has entropy `ln 2 σ δA(k)`; the update writes the label into the slot (injective). Capacity `ln 2 σ ×` area at each end; `entropy_le`, `capacity_start`, `capacity_stop`, `labels_are_lost` are proved. | `appendRecord`, `WitnessData.pencilRecord`, `WitnessData.cut` |
+
+### (b) Results
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `exists_probDist_entropy` | For every `h ≥ 0` there is a law on finitely many states with Shannon entropy exactly `h` (the mixture of a point mass and the uniform law, by the intermediate value theorem). | THEOREM |
+| `WitnessData.einstein_direct` | In the witness, `R − ½ (tr R) G + Λ G = (2π / ħ σ ln 2) T` with `Λ = ½ tr_G R`. | THEOREM |
+| `WitnessData.lost_bits`, `lost_bits_pos` | The witness's bits on the pencil of `k` are `σ δA(k)`, positive on every null generator. | THEOREM |
+| `WitnessData.balance` | The balance holds on every null generator. | THEOREM |
+| `appendRecord_condInfo`, `appendRecord_mergeFree`, `appendRecord_saturated_zero`, `appendRecord_saturated_one` | The appending record absorbs `H(ν)`, merges nothing, and is saturated at both ends when its capacities equal its entropies. | THEOREM |
+| `WitnessData.cut_saturated`, `cut_mergeFree` | `HorizonSaturated` and `HorizonMergeFree` hold in the witness. | THEOREM |
+| `WitnessData.capstone_hypotheses` | For every choice of the data (`ρ, σ, ħ, κ, c > 0`, `A₀ ≥ 0`) and every `d ≥ 3`, all the hypotheses of `einstein_of_horizonSaturated_mergeFree` hold, with the balance and positive bits on every null generator; Einstein's equation follows from that capstone. | THEOREM |
+| `capstone_inhabited` | There exist a horizon field, matter counts, cross-sections with one `σ > 0` and horizon cuts satisfying every hypothesis of `balance_iff_einstein` and `einstein_of_horizonSaturated_mergeFree`, with positive bits on every null generator, and Einstein's equation. | THEOREM |
+| `constantCurvature_deltaA_zero`, `constantCurvature_bits_zero` | If `R = f G` (de Sitter-like), `δA = 0` on every null generator, and under the balance no null pencil loses a bit. Constant curvature cannot be the witness. | THEOREM |
+| `covariant_whole_crossings_vanish` | If the bits of every null pencil are `N(k) b(k)` with `N(k)` natural, `b > 0` and `b(t k) = \|t\| b(k)`, and the area law holds on the whole cone, then `N ≡ 0` and `δA ≡ 0`. | THEOREM (obstruction) |
+| `WitnessData.lost_bits_smul` | The witness's emitter loses `t²` times as much on `t k`: it is not covariant in the sense of `covariant_whole_crossings_vanish`. | THEOREM |
+
+### (c) Where the earlier obstructions bite, exactly
+
+* `integer_crossings_vanish`, `uniform_crossings_vanish` and `evenly_spaced_vanish` assume one per-emitter amount, or one clock rate and one density, for every generator. `LostRegistrars` gives every pencil its own interval and does not require that. The witness's window `τ₀ σ δA(k)` takes the generator's normalisation into the window, so one whole emitter per pencil suffices. The obstruction that remains is the covariant one: per-emitter bits scaling as `|t|` force `N(t k) = |t| N(k)`, which no natural number does for every `t`.
+* `deltaA_eq_zero_of_finite` assumes that every capacity is `ln` of a natural number. The witness's records have finitely many states, but their capacity is the real number `ln 2 σ × area`, and `entropy_le` is proved from the chosen laws. The obstruction is to a capacity that is the logarithm of a state count, not to a record with finitely many states.
+
+### Named hypotheses (D⁗)
+
+None new. Every named hypothesis of D″ and D‴ is proved in the witness: `flux_is_lost_heat`, `density`, `area_change`, `capacity_start`, `capacity_stop`, `labels_are_lost`, `entropy_le`, `HorizonSaturated`, `HorizonMergeFree`, `RegistrationBalance`.
+
+### NOT SHOWN (D⁗)
+
+* A witness on a region with more than one point, with `div` and `extDeriv` the derivatives of non-constant fields.
+* A witness in which each emitter's lost bits scale as `|t|` and the matter count is a `LostRegistrars`. By `covariant_whole_crossings_vanish` this needs a real-weighted family of emitters, which is not defined; `ContinuumPencils.exists_area_law` gives the real-valued count but is not a `LostRegistrars`, so the capstones do not take it.
+* That a record whose capacity is `ln 2 σ × area`, not `ln` of its state count, is a physical record.
+* Anything derived. The witness is a consistency proof: the window `τ₀ σ δA(k)`, the label entropy `ln 2 σ δA(k)` and `R = α T` are chosen to meet the hypotheses.
+
+### Referee objections (D⁗)
+
+1. **A one-point region makes conservation and Bianchi empty** (referee). Correct. `SpacetimeHorizonField` asks for a linear `div` and `extDeriv` with four identities; on one point the zero maps satisfy them. The witness shows the pointwise hypotheses are consistent; the field-level hypotheses are consistent only in this trivial way here.
+2. **The emitter's window is tuned to `δA`** (referee). Correct, and stated: the witness is about consistency, not derivation. `covariant_whole_crossings_vanish` says which tuning a covariant whole-emitter count cannot have.
+
+=======
+>>>>>>> origin/main
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.

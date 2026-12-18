@@ -70,8 +70,9 @@ registrar: the capacity is `ln 2 ×` the registrars the cross-section holds at e
 **NOT SHOWN.** That the horizon record is saturated, or merge-free: both are inputs
 (`HorizonSaturated`, `HorizonMergeFree`). That a capacity which is not `ln` of a state count
 (`entropy_le` as a hypothesis) is the capacity of a physical record; by
-`deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`. That the hypotheses of the
-capstone can hold together with nonzero bits. A value of `σ`.
+`deltaA_eq_zero_of_finite` the capstone needs one wherever `δA ≠ 0`. A value of `σ`. (That the
+hypotheses of the capstone can hold together with nonzero bits is shown in
+`RegistrationHeat/Witness.lean`, `capstone_inhabited`.)
 -/
 
 namespace Unification.RegistrationCore
