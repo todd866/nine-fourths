@@ -54,6 +54,10 @@ Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 | `JointPeriod.jointPeriod` (borrowed) | Independent clocks return together only at the product of their periods: `2^n ≤ jointPeriod n`. Adding clocks **multiplies** a wait. |
 | Alignment law (borrowed, BioSystems R1 App. C.1) | `M` free rhythms lie within `η` of a reference for exactly `(η/π)^(M−1)` of the time, so a registration needing a dwell `D` waits at least `D (π/η)^(M−1)`. |
 | `PhaseSlipPeriod` (borrowed) | With coupling `K` and detuning `Δω`, the slip period is `2π/√((Δω)² − 4K²)`; **below threshold the relative phase is stationary** and the relation simply locks. |
+| `price_card_eq_shannonEntropy_uniform` (`FoldHeat`) | The price of a collapse **is** the Shannon entropy of what it merged. |
+| `heat_ge_price`, `cycle_heat_ge_price` | So the second law charges it: registering a block of equally likely configurations down to one exports at least `k_B T ×` its price, and a register that must be cleared before it registers again pays that over the cycle (Bennett 1982). |
+| `heat_ge_modePrice` | Pinning one mode of stiffness `k` to resolution `δ` exports at least `k_B T × (1/2) log(T/(k δ²))`. |
+| `price_one_heat_floor_zero` | A contact the others already force has a heat floor of zero: `cost_insert_of_mem` read as a heat. |
 
 ## Why the category, and not just the number
 
@@ -129,6 +133,28 @@ order and tying the best existing structural predictor. Dropping the implied
 contacts -- the part that comes from this ontology and not from topology -- is
 what makes it work: without that filter the same count gives R² 0.37 instead of
 0.52.
+
+## The heat law
+
+[FoldHeat.lean](../lean/mathlib/Unification/CellBio/Folding/FoldHeat.lean) joins
+this file's price to `Unification.Landauer`. The join is an identification, not a
+new assumption: a collapse's price is the Shannon entropy of what it merged, and
+`Landauer` already charges `k_B T` times an entropy from the second law alone. So
+a fold of total price `P` cannot be made for less than `k_B T P` of exported heat,
+and a fold that forces no new relation is free.
+
+That is the cell-biology leg of the one heat law in the BioSystems draft's
+Appendix D. The draft applies `heat = k_B T ln 2 × registrations` to a dephasing
+history and to a horizon patch; a protein closing its native contacts is the
+third case, and it is the one where the right-hand side is measured chain by
+chain ([FOLD_DEPTH.md](FOLD_DEPTH.md)). Nothing is added to the physics: the only
+physical field in play is `Landauer.ThermodynamicProcess.second_law`, which the
+repository already carried.
+
+What this does **not** do: attain the floor (the second law gives an inequality),
+cover non-uniform blocks (the floors here are the uniform ones, where counting
+states and measuring entropy agree -- `shannonEntropy_le_log_card` is the general
+statement), or time a fold. Timing is `WaitTime`, and it does not work yet.
 
 ## Next
 

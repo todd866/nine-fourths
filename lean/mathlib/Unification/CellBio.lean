@@ -9,6 +9,7 @@ import Unification.CellBio.Folding.ContactOrder
 import Unification.CellBio.Folding.RuleRank
 import Unification.CellBio.Folding.CollapsePrice
 import Unification.CellBio.Folding.WaitTime
+import Unification.CellBio.Folding.FoldHeat
 import Unification.CellBio.Origins.WetDry
 import Unification.CellBio.Chemistry.Balance
 import Unification.CellBio.Networks.SubnetworkSearch
