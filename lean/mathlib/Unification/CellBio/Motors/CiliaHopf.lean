@@ -11,11 +11,10 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
 
 /-!
-# Eukaryotic Cilia: Dynein Sliding-Control Hopf Instability
+# Jacobian Signs and Hopf Conditions for Ciliary Sliding Control
 
-**Tier A** — standard biophysics (reduced two-variable axonemal dynein sliding-control
-oscillator, cf. Camalet, Jülicher & Prost 1999, *Phys. Rev. Lett.* 82:1590–1593), upstreamable,
-no programme ontology.
+**Tier A** — The reduced two-variable dynein system has a transverse trace crossing
+with positive determinant under the dynamic-recovery condition.
 
 In a reduced single-mode two-variable sliding-control model of a eukaryotic cilium / flagellum,
 the inter-doublet sliding coordinate `x` balances viscous friction `γ > 0`, passive elastic
@@ -29,15 +28,12 @@ timescale `τ₀ > 0` with feedback coupling `c > 0`:
 subject to the dynamic-recovery condition `γ < c * τ₀` (delayed motor recovery exceeds passive
 viscous damping).
 
-## Statement fidelity note
+## Scope
 
-Camalet, Jülicher & Prost (1999) derive the spontaneous-beating Hopf instability for the full
-filament PDE with a general frequency-dependent linear response function `χ(ω)`. The ODE above
-is the reduced single-mode, single-relaxation-time two-variable model; its algebraic and
-transversality Hopf conditions are **PROVED** in this model (cf. Camalet, Jülicher & Prost
-1999), and the existence of a bifurcating periodic orbit above `A_c` is **CONDITIONAL** on the
-named planar Poincaré–Andronov–Hopf premise `HopfBifurcationTheorem` (same pattern as
-`Unification.StateFormation.Cycles`).
+The calculation concerns the reduced ODE above. It establishes Jacobian signs and
+transversality. `HopfBifurcationTheorem` supplies both an abstract predicate and an
+implication about it. The predicate could be identically true. No definition links it
+to a nonconstant periodic solution of the ODE.
 
 ## Main results
 
@@ -50,16 +46,20 @@ named planar Poincaré–Andronov–Hopf premise `HopfBifurcationTheorem` (same 
      `tr J(A) = (A - A_c) / γ`,    `det J(A) = (K + c - A) / (γ * τ₀)`,
    with critical motor activity `A_c = K + γ / τ₀`.
 3. **Hopf algebraic & transversality conditions (`dyneinOscillator_hopfConditions`):**
-   - For `A < A_c`: `tr J(A) < 0` and `det J(A) > 0` (quiescent straight cilium stable);
-   - At `A = A_c`: `tr J(A_c) = 0`, `det J(A_c) = (c * τ₀ - γ) / (γ * τ₀²) > 0`, critical beat
-     frequency `ω_c = √(det J(A_c)) > 0`, and transversality `(d/dA) tr J(A_c) = 1 / γ > 0`;
-   - For `A_c < A < K + c`: `tr J(A) > 0` and `det J(A) > 0` (oscillatory instability).
-4. **Named Hopf bifurcation theorem (`beating_above_critActivity`):**
-   Under the named `HopfBifurcationTheorem` premise, spontaneous periodic beating exists in a
-   right neighborhood `(A_c, A_c + ε)`.
-5. **Scope counterexample (`static_buckling_when_no_delayed_recovery`):**
-   When `c * τ₀ ≤ γ` (insufficient delayed motor recovery), `det J(A)` vanishes at
-   `A = K + c ≤ A_c` while `tr J(K + c) ≤ 0`: static buckling precedes any Hopf oscillation.
+   - For `A < A_c`, the trace is negative and the determinant is positive.
+   - At `A_c`, the trace vanishes with derivative `1 / γ > 0`, and
+     `det J(A_c) = (c * τ₀ - γ) / (γ * τ₀²) > 0`. Thus `ω_c = √(det J(A_c)) > 0`.
+   - For `A_c < A < K + c`, the trace and determinant are positive. An oscillatory
+     interpretation of the linearization requires `(tr J(A))² < 4 det J(A)`, which need
+     not hold throughout this interval.
+4. **Abstract premise (`hasBeatingOrbit_right_of_critActivity`).**
+   Applying the supplied implication at `A_c` gives `H.HasBeatingOrbit A` throughout
+   some interval `(A_c, A_c + ε)` with `ε > 0`.
+5. **Threshold comparison (`det_zero_trace_nonpos_of_recovery_le_drag`).**
+   Outside the dynamic-recovery regime, `c * τ₀ ≤ γ` gives `K + c ≤ A_c`. At `K + c`
+   the determinant is zero and the trace is nonpositive. When `c * τ₀ = γ`, the thresholds
+   coincide and both quantities vanish. Static buckling is a physical interpretation
+   of the determinant threshold.
 -/
 
 namespace Unification.CellBio.Motors.CiliaHopf
@@ -83,8 +83,7 @@ structure DyneinOscillator where
   hβ : 0 < nonlin
   hc : 0 < recovery
   hτ₀ : 0 < relaxTime
-  /-- Dynamic recovery condition: delayed recovery exceeds viscous drag (`γ < c * τ₀`),
-  ensuring `det J(A_c) > 0` so Hopf oscillation precedes static buckling. -/
+  /-- The condition `γ < c * τ₀` gives `A_c < K + c` and `det J(A_c) > 0`. -/
   hosc : drag < recovery * relaxTime
 
 namespace DyneinOscillator
@@ -99,18 +98,18 @@ def dxdt (A x f : ℝ) : ℝ :=
 def dfdt (x f : ℝ) : ℝ :=
   (D.recovery * x - f) / D.relaxTime
 
-/-- Critical dynein motor activity `A_c = K + γ / τ₀` for the Hopf bifurcation. -/
+/-- Activity `A_c = K + γ / τ₀` at which the Jacobian trace vanishes. -/
 def critActivity : ℝ :=
   D.stiffness + D.drag / D.relaxTime
 
-/-- Static-buckling activity threshold `A_buck = K + c`, strictly above `A_c` when `γ < c τ₀`. -/
+/-- Activity `K + c` at which the determinant vanishes, interpreted as a buckling threshold. -/
 def buckleActivity : ℝ :=
   D.stiffness + D.recovery
 
 theorem critActivity_pos : 0 < D.critActivity :=
   add_pos D.hK (div_pos D.hγ D.hτ₀)
 
-/-- The Hopf threshold strictly precedes static buckling: `A_c < K + c`. -/
+/-- Under `γ < c * τ₀`, the trace zero lies below the determinant zero. -/
 theorem critActivity_lt_buckleActivity : D.critActivity < D.buckleActivity := by
   unfold critActivity buckleActivity
   have h : D.drag / D.relaxTime < D.recovery := (div_lt_iff₀ D.hτ₀).mpr D.hosc
@@ -166,7 +165,7 @@ def jacTrace (A : ℝ) : ℝ := D.J11 A + D.J22
 /-- Determinant of the linearized Jacobian at `(0, 0)`: `det J(A) = (K + c - A) / (γ τ₀)`. -/
 def jacDet (A : ℝ) : ℝ := D.J11 A * D.J22 - D.J12 * D.J21
 
-/-- Critical angular beat frequency at Hopf onset: `ω_c = √(det J(A_c))`. -/
+/-- Linearized angular frequency `ω_c = √(det J(A_c))` at zero trace. -/
 def critFreq : ℝ := Real.sqrt (D.jacDet D.critActivity)
 
 theorem hasDerivAt_dxdt_x (A : ℝ) :
@@ -263,10 +262,10 @@ theorem hasDerivAt_jacTrace (A : ℝ) :
 theorem transversality_pos : 0 < (1 / D.drag) :=
   div_pos one_pos D.hγ
 
-/-! ### Complete Algebraic Hopf Conditions and Named Bifurcation Premise -/
+/-! ### Jacobian signs, transversality and an abstract premise -/
 
-/-- Complete algebraic and transversality Hopf bifurcation conditions for the dynein
-sliding-control oscillator at critical motor activity `A_crit`. -/
+/-- The trace crosses zero with positive derivative at `A_crit`. The determinant is positive
+below `K + c`. The fields `stable_below` and `unstable_above` record only sign inequalities. -/
 structure HasHopfConditions (D : DyneinOscillator) (A_crit : ℝ) : Prop where
   below_buckle : A_crit < D.buckleActivity
   trace_zero : D.jacTrace A_crit = 0
@@ -275,9 +274,8 @@ structure HasHopfConditions (D : DyneinOscillator) (A_crit : ℝ) : Prop where
   stable_below : ∀ A, A < A_crit → D.jacTrace A < 0 ∧ 0 < D.jacDet A
   unstable_above : ∀ A, A_crit < A → A < D.buckleActivity → 0 < D.jacTrace A ∧ 0 < D.jacDet A
 
-/-- **Hopf instability at critical dynein activity (`PROVED` in `DyneinOscillator`,
-cf. Camalet, Jülicher & Prost 1999):**
-all algebraic and transversality Hopf conditions hold at `A_c = K + γ / τ₀`. -/
+/-- At `A_c = K + γ / τ₀`, the trace crosses zero transversely with positive determinant.
+The sign conditions on either side impose no discriminant bound away from `A_c`. -/
 theorem dyneinOscillator_hopfConditions (D : DyneinOscillator) :
     D.HasHopfConditions D.critActivity where
   below_buckle := D.critActivity_lt_buckleActivity
@@ -289,32 +287,32 @@ theorem dyneinOscillator_hopfConditions (D : DyneinOscillator) :
   unstable_above := fun _ hgt hlt =>
     ⟨D.jacTrace_pos_of_gt hgt, D.jacDet_pos_of_lt_buckle hlt⟩
 
-/-- Named premise for the planar supercritical Poincaré–Andronov–Hopf bifurcation theorem
-(not yet formalised in Mathlib v4.36). -/
+/-- An abstract predicate on activity together with a right-neighborhood implication. -/
 structure HopfBifurcationTheorem (D : DyneinOscillator) where
-  /-- Predicate asserting existence of a nontrivial spontaneous beating limit cycle at activity `A`. -/
+  /-- A supplied predicate with no required connection to ODE solutions. -/
   HasBeatingOrbit : ℝ → Prop
-  /-- Supercritical Hopf bifurcation: `HasHopfConditions` implies periodic beating immediately
-  above `A_crit`. -/
+  /-- Assume the predicate holds just above each activity satisfying `HasHopfConditions`. -/
   limit_cycle_exists : ∀ A_crit, D.HasHopfConditions A_crit →
     ∃ ε > 0, ∀ A, A_crit < A → A < A_crit + ε → HasBeatingOrbit A
 
-/-- **Spontaneous ciliary beating above critical motor activity (`CONDITIONAL` on
-`HopfBifurcationTheorem`):** raising dynein activity `A` past `A_c = K + γ / τ₀` triggers
-periodic oscillations. -/
-theorem beating_above_critActivity (D : DyneinOscillator) (H : HopfBifurcationTheorem D) :
+/-- Apply the supplied implication at `D.critActivity` to obtain `H.HasBeatingOrbit`
+on a right neighborhood of that activity. -/
+theorem hasBeatingOrbit_right_of_critActivity (D : DyneinOscillator)
+    (H : HopfBifurcationTheorem D) :
     ∃ ε > 0, ∀ A, D.critActivity < A → A < D.critActivity + ε → H.HasBeatingOrbit A :=
   H.limit_cycle_exists D.critActivity D.dyneinOscillator_hopfConditions
 
+@[deprecated hasBeatingOrbit_right_of_critActivity (since := "2026-12-12")]
+alias beating_above_critActivity := hasBeatingOrbit_right_of_critActivity
+
 end DyneinOscillator
 
-/-! ### Scope Counterexample: Static Buckling Without Sufficient Delayed Recovery -/
+/-! ### Thresholds when `c * τ₀ ≤ γ` -/
 
-/-- **Scope counterexample (`PROVED`):** when delayed recovery fails to exceed viscous drag
-(`c * τ₀ ≤ γ`), `det J(A)` vanishes at the static-buckling activity `A_buck = K + c` while
-`tr J(A_buck) ≤ 0` — the cilium buckles statically rather than crossing a Hopf threshold
-with `det J > 0`. -/
-theorem static_buckling_when_no_delayed_recovery {K γ c τ₀ : ℝ}
+/-- For positive `γ` and `τ₀` with `c * τ₀ ≤ γ`, the determinant vanishes and the trace
+is nonpositive at `K + c`. The trace there is `(c * τ₀ - γ) / (γ * τ₀)`, so equality
+gives simultaneous zeros. Static buckling is the physical interpretation of this threshold. -/
+theorem det_zero_trace_nonpos_of_recovery_le_drag {K γ c τ₀ : ℝ}
     (hγ : 0 < γ) (hτ₀ : 0 < τ₀) (hnodelay : c * τ₀ ≤ γ) :
     let A_buck := K + c
     let tr_buck := (A_buck - K) / γ - 1 / τ₀
@@ -327,6 +325,9 @@ theorem static_buckling_when_no_delayed_recovery {K γ c τ₀ : ℝ}
     ring
   rw [h1]
   exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hnodelay) (mul_pos hγ hτ₀).le
+
+@[deprecated det_zero_trace_nonpos_of_recovery_le_drag (since := "2026-12-12")]
+alias static_buckling_when_no_delayed_recovery := det_zero_trace_nonpos_of_recovery_le_drag
 
 /-- Non-vacuous witness for `DyneinOscillator`. -/
 def axonemeWitness : DyneinOscillator where
@@ -352,5 +353,5 @@ end Unification.CellBio.Motors.CiliaHopf
 #print axioms Unification.CellBio.Motors.CiliaHopf.DyneinOscillator.hasDerivAt_dfdt_x
 #print axioms Unification.CellBio.Motors.CiliaHopf.DyneinOscillator.hasDerivAt_dfdt_f
 #print axioms Unification.CellBio.Motors.CiliaHopf.DyneinOscillator.dyneinOscillator_hopfConditions
-#print axioms Unification.CellBio.Motors.CiliaHopf.DyneinOscillator.beating_above_critActivity
-#print axioms Unification.CellBio.Motors.CiliaHopf.static_buckling_when_no_delayed_recovery
+#print axioms Unification.CellBio.Motors.CiliaHopf.DyneinOscillator.hasBeatingOrbit_right_of_critActivity
+#print axioms Unification.CellBio.Motors.CiliaHopf.det_zero_trace_nonpos_of_recovery_le_drag

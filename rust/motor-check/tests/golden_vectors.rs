@@ -234,7 +234,7 @@ fn golden_catch_bond_stator_recruitment_reid2006_nord2017() {
 
 #[test]
 fn golden_conformational_spread_exact_boltzmann_and_hill_scaling() {
-    // Cross-check exact 2^N Boltzmann summation against closed-form ising_ring_hill for N = 2..10
+    // Cross-check exact 2^N Boltzmann summation against closed-form ising_ring_hill on the grid below.
     for n in [2usize, 4, 6, 8, 10] {
         for j in [0.0, 0.4, 1.0, 1.5] {
             let (p_coh, hill_boltz) = exact_boltzmann_ring(n, j).unwrap_or((0.0, 0.0));

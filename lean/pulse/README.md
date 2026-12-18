@@ -12,6 +12,14 @@ closed loops survive local clock shifts). It runs on Lean 4.36.0 with Mathlib v4
   kernel has dimension m·p·(n−1)); resync (closed-cycle sums are unchanged by local origin shifts, one averaging
   step does not widen the phase spread, `consensusStep_spread_le`); composition; the shape is unchanged by
   relabelling or nonzero rescaling.
+- [PredictiveLift](Unification/PredictiveLift.lean) asks when a finite record can evolve
+  autonomously and predict every reading. This is possible exactly when there are
+  finitely many distinct complete future reading sequences, including tick zero.
+  For the reversible shift $z \mapsto z+1$ on the integers, a light flashes at zero.
+  Predicting ticks $0$ through $k$ requires exactly $k+2$ record values. There is
+  one for each possible flash time and one for no flash. The encoder can use the
+  hidden initial state. The current light alone does not determine the delay.
+  This extension uses no physical hypothesis and adds no premise to the paper.
 - `Unification/PrimePulse.lean`: the integers as a pulse. The lift is the prime-exponent vector, the record is
   log n; the record is injective (no collisions), distinct records are separated by an amount set by their height,
   any finite readout collides, and the Boltzmann sum of the records is the Riemann zeta function for β > 1.

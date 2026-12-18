@@ -34,3 +34,22 @@ For the supplied radial infall equations `dr/dτ = −√(2M/r)` and `dt/dτ = 1
 `shadow_slows` proves that the ratio of the input power law `(T* − t)^{−1/2}` to the unit-demand clock rate `dτ/dt = (T* − t)^{−α}/r_max` tends to zero for `α > 1/2`. If that input power law represents an amplitude `u(t)`, the chain rule instead gives its registered-time derivative as
 `du/dτ = (r_max/2)(T* − t)^{α−3/2}`.
 This derivative tends to zero for `α > 3/2` and equals `r_max/2` at `α = 3/2`.
+
+## Without a self-similar profile
+
+The mode-count model above assumes the self-similar scale `ℓ(t) = c (T* − t)^{1/2}`. Leray's self-similar blow-up is ruled out under natural integrability conditions (Nečas–Růžička–Šverák 1996, Tsai 1998), so `Unification/LerayRegistration.lean` replaces the profile with two bounds that every finite-time singularity of a smooth three-dimensional Navier–Stokes solution satisfies, whatever its shape.
+
+- **Leray (1934).** `‖u(t)‖_∞ ≥ A (T* − t)^{−1/2}`, with Leray's `A = c √ν`. With Premise P read as "resolve the box of side `L` down to the scale `ν/‖u‖_∞` where the local Reynolds number is one, at `κ > 0` writes per cell per unit time", the write rate is at least `K (T* − t)^{−3/2}` with `K = κ (L A / ν)³` (`rate_ge`). Cumulative demand is at least `2K ((T* − t)^{−1/2} − T*^{−1/2})` (`demand_ge_power`) and diverges (`demand_diverges`).
+- **Beale–Kato–Majda (1984).** `∫₀^{T*} ‖ω‖_∞ dt = ∞`. If the write rate is at least `κ ‖ω‖_∞`, cumulative demand diverges with no rate assumed beyond the criterion (`bkm_demand_diverges`).
+
+Then every positive write-rate cap, including the Mandelstam–Tamm rate of a finite energy spread, leaves every finite registered-time budget exceeded before `T*` (`never_registered`, `never_registered_finite_energy`). At a positive heat per write and finite power, so are every finite heat budget and running time (`heat_unbounded`).
+
+Both bounds enter as premises: they are published theorems not yet formalised, entered the way the spine enters Malament's theorem. Premise P is the programme's modelling input.
+
+## Finite only in assumed time
+
+Every blowup theorem for Navier–Stokes is posed on `ℝ³ × [0, ∞)`, with time a primitive coordinate given before any measurement. That includes Fefferman's Clay statements (C) and (D) and OpenAI's September 2026 construction. This programme's thesis is that time is not primitive but counts registered events. The two settings therefore answer different questions.
+
+`global_in_registered_time` makes the difference exact. Under Premise P, registered time is strictly increasing in coordinate time (`registeredTime_strictMonoOn`) and maps `[0, T★)` onto `[0, ∞)`. Every registered time is reached exactly once before `T★`, and the singular instant sits at registered time `+∞`. Reparametrised by the only time the programme admits, the flow is global: it never blows up.
+
+So a blowup theorem is correct about the continuum model and makes no claim about emergent time. OpenAI's Lean proof builds and passes Comparator (Lean and nanoda kernels) against Formal Conjectures' (C) and (D) (checked locally on 18 December 2026). The conclusion here does not dispute that proof. It says that the proof's "finite time" is the assumed coordinate `t`, and that the step from coordinate time to physical time is exactly what the programme denies. The load-bearing physical input is Premise P: a registrar must resolve the flow down to the viscous scale `ν/‖u‖_∞`. Leray's bound and BKM are mathematics. The Leray and BKM premises carry over to a smooth bounded force, with force-dependent constants. Euler has no viscous scale, so only the BKM route applies to Euler blowups (OpenAI's, and Alpöge and Buckmaster's).
