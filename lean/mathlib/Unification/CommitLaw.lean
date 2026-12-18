@@ -395,6 +395,164 @@ theorem aligned_commit_rate {η : ℝ} (hη : 0 ≤ η) (hs : s.Nonempty) (x : P
   exact hT C hdisj fun a ha => (hin a ha).trans
     (inter_subset_inter_right _ (preimage_mono (aligned_subset_tube s η p₀)))
 
+/-! ### Two counts of one assembly -/
+
+theorem logWidth_nonneg : 0 ≤ logWidth s :=
+  Finset.sum_nonneg fun p _ => Real.log_nonneg (by exact_mod_cast p.property.one_le)
+
+theorem logWidth_pos (hs : s.Nonempty) : 0 < logWidth s :=
+  Finset.sum_pos (fun p _ => Real.log_pos (by exact_mod_cast p.property.one_lt)) hs
+
+/-- Labels at and after the state `x` of the whole. -/
+abbrev Label := Set.Ici (0 : ℝ)
+
+/-- The assembly's inside count: the turns completed by its `M` oscillators, together, from
+label `0` to label `t`. Oscillator `p` turns `log p / 2π` times per unit label. -/
+def insideCount : TickCount Label where
+  count t := t.1 * logWidth s / (2 * Real.pi)
+  mono a b h := div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (Subtype.coe_le_coe.2 h) (logWidth_nonneg s)) (by positivity)
+
+/-- The commit count: the label length in `(0, t]` along which the cut's reading lies in the
+acceptance set `A`. It is what a downstream reader registers of the assembly. -/
+def commitCount (A : Set (Cut s)) (x : PrimeTorus) : TickCount Label :=
+  ⟨fun t => occupation s A x t.1, fun _ _ h => occupation_mono s A x (Subtype.coe_le_coe.2 h)⟩
+
+theorem insideCount_unending (hs : s.Nonempty) : (insideCount s).Unending := by
+  intro K
+  have hL := logWidth_pos s hs
+  refine ⟨⟨(|K| + 1) * (2 * Real.pi) / logWidth s, by
+    change (0 : ℝ) ≤ _; positivity⟩, ?_⟩
+  change K < (|K| + 1) * (2 * Real.pi) / logWidth s * logWidth s / (2 * Real.pi)
+  rw [div_mul_cancel₀ _ hL.ne', mul_div_cancel_right₀ _ (by positivity)]
+  linarith [le_abs_self K]
+
+/-- **THEOREM**. If the acceptance set contains a nonempty open set, the commit count is
+unending: from every state of the whole, commits never stop. -/
+theorem commitCount_unending {A U : Set (Cut s)} (hU : IsOpen U) (hne : U.Nonempty)
+    (hUA : U ⊆ A) (x : PrimeTorus) : (commitCount s A x).Unending := by
+  have hpos : 0 < (cutHaar s U).toReal :=
+    ENNReal.toReal_pos (hU.measure_pos _ hne).ne' (measure_ne_top _ _)
+  intro K
+  obtain ⟨T, ⟨hT, hK⟩, hT0⟩ := (((occupation_lower s hU x (half_lt_self hpos)).and
+    (eventually_gt_atTop (|K| / ((cutHaar s U).toReal / 2)))).and (eventually_ge_atTop 0)).exists
+  refine ⟨⟨T, hT0⟩, ?_⟩
+  change K < occupation s A x T
+  have h1 : |K| < (cutHaar s U).toReal / 2 * T := by
+    rwa [div_lt_iff₀ (by positivity), mul_comm] at hK
+  linarith [le_abs_self K, occupation_mono_set s hUA x T]
+
+/-- **THEOREM** (between commits). On a stretch of label where the reading never lies in the
+acceptance set, the commit count does not advance while the inside count advances by
+`(b - a) · L / 2π`, `L = ∑ log p`. -/
+theorem between_commits {A : Set (Cut s)} (x : PrimeTorus) {a b : Label} (hab : a ≤ b)
+    (hfree : ∀ σ ∈ Ioc a.1 b.1, reading s x σ ∉ A) :
+    (commitCount s A x).elapsed a b = 0 ∧
+      (insideCount s).elapsed a b = (b.1 - a.1) * logWidth s / (2 * Real.pi) := by
+  refine ⟨?_, by simp only [TickCount.elapsed, insideCount]; ring⟩
+  have hle : occupation s A x b.1 ≤ occupation s A x a.1 := by
+    refine ENNReal.toReal_mono (occ_ne_top s A x a.1) (measure_mono ?_)
+    rintro σ ⟨⟨h0, hb⟩, hσ⟩
+    refine ⟨⟨h0, ?_⟩, hσ⟩
+    by_contra h
+    exact hfree σ ⟨lt_of_not_ge h, hb⟩ hσ
+  have := occupation_mono s A x (Subtype.coe_le_coe.2 hab)
+  simp only [TickCount.elapsed, commitCount]
+  linarith
+
+/-- **THEOREM**. If some nonempty open set of readings misses the acceptance set, then from
+every state of the whole there is a stretch of label, starting at or after `0`, with no
+commit. -/
+theorem exists_commit_free {A V : Set (Cut s)} (hV : IsOpen V) (hne : V.Nonempty)
+    (hVA : Disjoint V A) (x : PrimeTorus) :
+    ∃ a b, 0 ≤ a ∧ a < b ∧ ∀ σ ∈ Ioc a b, reading s x σ ∉ A := by
+  let V' := (fun z : Cut s => proj s x + z) ⁻¹' V
+  have hV' : IsOpen V' := hV.preimage (continuous_const.add continuous_id)
+  have hne' : V'.Nonempty := by
+    obtain ⟨y, hy⟩ := hne
+    exact ⟨y - proj s x, by simpa [V'] using hy⟩
+  obtain ⟨z, ⟨t, ht, rfl⟩, hz⟩ := (dense_primeFlow_projection s 0).exists_mem_open hV' hne'
+  have hmem : reading s x t ∈ V := hz
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 (hV.preimage (continuous_reading s x)) t hmem
+  refine ⟨t, t + δ / 2, ht, by linarith, fun σ hσ hA => ?_⟩
+  have hσV : reading s x σ ∈ V := hball (by
+    rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (by linarith [hσ.1])]
+    linarith [hσ.2])
+  exact Set.disjoint_left.1 hVA hσV hA
+
+/-- **THEOREM** (the inside and commit counts share no clock). For a nonempty cut and an
+acceptance set missing some nonempty open set of readings, no positive constant bounds the
+commit count's advance below by the inside count's over every stretch of label. -/
+theorem no_shared_clock_commit (hs : s.Nonempty) {A V : Set (Cut s)} (hV : IsOpen V)
+    (hne : V.Nonempty) (hVA : Disjoint V A) (x : PrimeTorus) :
+    ¬ (insideCount s).SharedClock (commitCount s A x) := by
+  rintro ⟨c, C, hc, -, h⟩
+  obtain ⟨a, b, ha, hab, hfree⟩ := exists_commit_free s hV hne hVA x
+  let a' : Label := ⟨a, ha⟩
+  let b' : Label := ⟨b, ha.trans hab.le⟩
+  have hab' : a' ≤ b' := Subtype.coe_le_coe.1 hab.le
+  obtain ⟨h0, hin⟩ := between_commits s x hab' hfree
+  have hlo := (h a' b' hab').1
+  rw [h0, hin] at hlo
+  have : 0 < (b - a) * logWidth s / (2 * Real.pi) :=
+    div_pos (mul_pos (by linarith) (logWidth_pos s hs)) (by positivity)
+  change c * ((b - a) * logWidth s / (2 * Real.pi)) ≤ 0 at hlo
+  nlinarith
+
+/-- **THEOREM** (inside turns per committed label). Let `0 < η` and let the acceptance set be
+alignment with `p₀` within `η`. The ratio of the inside count to the commit count converges to
+`(L / 2π) / min 1 (η/π) ^ (M - 1)`. -/
+theorem inside_per_commit {η : ℝ} (hη : 0 < η) (p₀ : s) (x : PrimeTorus) :
+    Tendsto (fun t : Label => (insideCount s).count t / (commitCount s (tube s η p₀) x).count t)
+      atTop (𝓝 (logWidth s / (2 * Real.pi) / min 1 (η / Real.pi) ^ (s.card - 1))) := by
+  have hpos : 0 < min 1 (η / Real.pi) ^ (s.card - 1) :=
+    pow_pos (lt_min one_pos (div_pos hη Real.pi_pos)) _
+  have h := ((tendsto_const_nhds (x := logWidth s / (2 * Real.pi))).div (tube_rate s hη p₀ x)
+    hpos.ne').congr fun T => (show logWidth s / (2 * Real.pi) /
+      (occupation s (tube s η p₀) x T / T) = T * logWidth s / (2 * Real.pi) /
+        occupation s (tube s η p₀) x T by rw [div_div_eq_mul_div]; ring)
+  exact (tendsto_comp_val_Ici_atTop (f := fun T : ℝ => T * logWidth s / (2 * Real.pi) /
+    occupation s (tube s η p₀) x T)).2 h
+
+private theorem norm_pi : ‖(Real.pi : Phase)‖ = Real.pi := by
+  convert AddCircle.norm_half_period_eq (2 * Real.pi) using 1 <;>
+    simp [abs_of_pos Real.pi_pos]
+
+/-- **THEOREM** (the commit law as two counts). Let the cut have at least two oscillators,
+`M` in all, let `0 < η < π`, and let a commit be alignment with `p₀` within `η`. From every
+state of the whole: the inside count is unending; the commit count is unending; they share no
+clock; and the ratio of inside count to commit count converges to `(L/2π) / (η/π)^(M-1)`. -/
+theorem commit_two_clocks (hs : 2 ≤ s.card) {η : ℝ} (hη : 0 < η) (hηπ : η < Real.pi) (p₀ : s)
+    (x : PrimeTorus) :
+    (insideCount s).Unending ∧ (commitCount s (tube s η p₀) x).Unending ∧
+      ¬ (insideCount s).SharedClock (commitCount s (tube s η p₀) x) ∧
+      Tendsto (fun t : Label =>
+          (insideCount s).count t / (commitCount s (tube s η p₀) x).count t)
+        atTop (𝓝 (logWidth s / (2 * Real.pi) / (η / Real.pi) ^ (s.card - 1))) := by
+  have hne : s.Nonempty := Finset.card_pos.1 (by omega)
+  have hmin : min 1 (η / Real.pi) = η / Real.pi :=
+    min_eq_right ((div_le_one Real.pi_pos).2 hηπ.le)
+  obtain ⟨p₁, hp₁⟩ : ∃ p₁ : s, p₁ ≠ p₀ := by
+    by_contra h
+    push Not at h
+    have : Fintype.card s ≤ 1 := Fintype.card_le_one_iff.2 fun a b => (h a).trans (h b).symm
+    rw [Fintype.card_coe] at this
+    omega
+  let V : Set (Cut s) := {y | η < dist (y p₁) (y p₀)}
+  have hV : IsOpen V := isOpen_lt continuous_const ((continuous_apply p₁).dist (continuous_apply p₀))
+  have hVne : V.Nonempty := by
+    refine ⟨fun p => if p = p₀ then 0 else (Real.pi : Phase), ?_⟩
+    change η < dist (if p₁ = p₀ then (0 : Phase) else (Real.pi : Phase))
+      (if p₀ = p₀ then 0 else (Real.pi : Phase))
+    simpa [hp₁, dist_zero_right, norm_pi] using hηπ
+  have hVA : Disjoint V (tube s η p₀) :=
+    Set.disjoint_left.2 fun y hy ht => (lt_irrefl _ (hy.trans_le (ht p₁)))
+  refine ⟨insideCount_unending s hne, commitCount_unending s (isOpen_openTube s η p₀)
+    ⟨0, fun p => by simpa [openTube] using hη⟩
+    (show openTube s η p₀ ⊆ tube s η p₀ from fun y hy p => (hy p).le) x,
+    no_shared_clock_commit s hne hV hVne hVA x, ?_⟩
+  simpa only [hmin] using inside_per_commit s hη p₀ x
+
 end
 
 end Unification.CommitLaw
