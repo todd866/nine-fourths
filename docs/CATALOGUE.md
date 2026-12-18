@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,405 files**, **39,407 theorems and lemmas**, **824,673 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,411 files**, **39,460 theorems and lemmas**, **825,864 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,165 files, 34,887 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,171 files, 34,940 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,165 files, 34,887 theorems/lemmas, 722,082 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,171 files, 34,940 theorems/lemmas, 723,271 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -324,6 +324,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`FoldRelayHeat.lean`](../lean/mathlib/Unification/FoldRelayHeat.lean) (6 theorems) — Resetting a collective symbol through a noisy chain — Local phase preferences are independent and uniform. The contact is the endpoint of the phase chain, initialised at zero.
 - [`FoldSharedMotion.lean`](../lean/mathlib/Unification/FoldSharedMotion.lean) (5 theorems) — An open common motion with a fixed relation — Two populations experience a force at their midpoint and a linear restoring force in their separation.
 - [`FoldTask.lean`](../lean/mathlib/Unification/FoldTask.lean) (4 theorems) — A disturbance is revealed after a population has been recruited. What must it be able to do, across all possible disturbances? An action can be acceptable in several situations.
+- [`Folds.lean`](../lean/mathlib/Unification/Folds.lean) (8 theorems) — Folds: once for the whole, again and again for every finite cut — The whole is the flow of all prime oscillators, `TimeInfiniteD.primeFlow`: phase `t · log p` on the circle of each prime `p`.
 - [`ForcedRecurrence.lean`](../lean/mathlib/Unification/ForcedRecurrence.lean) (65 theorems) — Forced recurrence — For fixed `0 < ε < 1`, cube volume shrinks as `ε ^ d`. Assuming the reciprocal-measure formula for that cube, the mean return time grows as `ε ^ (-d)`.
 - [`ForwardHorizon.lean`](../lean/mathlib/Unification/ForwardHorizon.lean) (34 theorems) — Forward prediction horizon from high dimension — For `N > 0` free oscillators with frequencies in `[0, F]` (`F > 0`) and any phase tolerance `η > 0`, some nonzero signed combination with coefficients in...
 - [`Foundations.lean`](../lean/mathlib/Unification/Foundations.lean) (21 theorems) — Oscillatory Foundations: Zero-Box Weyl Mode Root and Cross-Domain Spine — This module builds a zero-box Weyl mode-counting root and cross-domain spine on top of the domain modules...
@@ -542,6 +543,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Leray/DuhamelForced.lean`](../lean/mathlib/Unification/Leray/DuhamelForced.lean) (7 theorems) — The Duhamel formula with a force — For a forced `Solution`, the Duhamel formula holds with the force term
 - [`Leray/DuhamelProof.lean`](../lean/mathlib/Unification/Leray/DuhamelProof.lean) (6 theorems) — The Duhamel formula for unforced solutions — This module proves step (B2) of Leray's lower bound for unforced solutions: every `Solution` with `f = 0` satisfies the hypothesis structure `Duhamel` with force...
 - [`Leray/Emergent.lean`](../lean/mathlib/Unification/Leray/Emergent.lean) (4 theorems) — Leray's bound discharged in the registration and emergent-time theorems — `LerayRegistration` takes Leray's bound as the field `LerayBlowup.leray`, and `EmergentNavierStokes.navierStokes_emergent_global` takes...
+- [`Leray/EmergentForced.lean`](../lean/mathlib/Unification/Leray/EmergentForced.lean) (4 theorems) — Forced Navier–Stokes blowup is global in emergent time — `navierStokes_emergent_global` takes Leray's bound on all of `[0, T)`.
+- [`Leray/ForceBound.lean`](../lean/mathlib/Unification/Leray/ForceBound.lean) (12 theorems) — The force term depends on the force alone, and is bounded up to `T` — For a forced `Solution` whose force has compact spatial support (`Solution.CompactForce`), the force term of the Duhamel formula is
+- [`Leray/ForceRegularity.lean`](../lean/mathlib/Unification/Leray/ForceRegularity.lean) (12 theorems) — A force with compact spatial support, and its derivatives — The force class of the forced Leray bound.
+- [`Leray/ForcedExample.lean`](../lean/mathlib/Unification/Leray/ForcedExample.lean) (11 theorems) — The forced solution class is inhabited by a non-zero solution — Any smooth, compactly supported, divergence-free field `ψ` on `ℝ³`, held fixed in time, with pressure `p = 0`, is a forced `Solution` once the...
 - [`Leray/HeatCalculus.lean`](../lean/mathlib/Unification/Leray/HeatCalculus.lean) (20 theorems) — Calculus of the heat kernel for the Duhamel formula — Tools for step (B2) of Leray's lower bound (`Unification.Leray.DuhamelProof`).
 - [`Leray/HeatKernel.lean`](../lean/mathlib/Unification/Leray/HeatKernel.lean) (20 theorems) — The heat kernel on ℝ³: unit mass, `L∞` contraction and the gradient bound — This is step (B1) of the formalisation of Leray's lower bound.
 - [`Leray/KernelIdentities.lean`](../lean/mathlib/Unification/Leray/KernelIdentities.lean) (22 theorems) — Moving derivatives from a divergence-free field onto a kernel — Identities for step (B2) of Leray's lower bound.
@@ -1051,6 +1056,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationClock.lean`](../lean/mathlib/Unification/RegistrationClock.lean) (50 theorems) — A field of registration clocks, four limits — A **registration clock** here is a field of local registering systems: one clock per place, with no clock given in advance over all of them.
 - [`RegistrationCore.lean`](../lean/mathlib/Unification/RegistrationCore.lean) (23 theorems) — The registration core: time as a count of registrations, one clock per system — This module states once the objects that the programme's time modules share (`docs/ONTOLOGY.md`, `docs/REGISTRATION_CORE.md`).
 - [`RegistrationCoreCuts.lean`](../lean/mathlib/Unification/RegistrationCoreCuts.lean) (6 theorems) — Cuts of one whole as a family of clocks — `TimeFromReversibleWhole.updateCutTime` is the time a finite cut of a reversible whole keeps: the bits its record update has merged.
+- [`RegistrationCoreFluid.lean`](../lean/mathlib/Unification/RegistrationCoreFluid.lean) (6 theorems) — The fluid's outside count: dissipated energy in fixed quanta — Along a solenoidal real solution of Galerkin Navier–Stokes with viscosity `ν ≥ 0`, the energy the resolved modes have handed to the bath, counted...
 - [`RegistrationCoreHorizon.lean`](../lean/mathlib/Unification/RegistrationCoreHorizon.lean) (6 theorems) — A horizon as a pair of counts — A clock falls through a horizon. Its history is labelled by its own proper time `τ`, and it crosses at `τ = τh`. It ticks once per `τ₀` throughout.
 - [`RegistrationCount.lean`](../lean/mathlib/Unification/RegistrationCount.lean) (54 theorems) — Registration Count, Threshold Crossing, and the Active-Set Turbulence Floor — Upstream sits an infinitely dimensional reversible whole; downstream sits 4-dimensional spacetime; the thermodynamics of the...
 - [`RegistrationSpine/ClockShadow.lean`](../lean/mathlib/Unification/RegistrationSpine/ClockShadow.lean) (35 theorems) — A corner in a two-channel record and its removal by one delay — The state space may be infinite dimensional. The extremum on each fibre is an actual maximum, not a limiting supremum.
@@ -1281,7 +1287,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,369 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,371 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

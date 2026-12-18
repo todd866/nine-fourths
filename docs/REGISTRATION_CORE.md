@@ -40,13 +40,13 @@ A history is parametrised by a preordered set `P`. The parameter is a label: eve
 | Cuts of one whole | `cutCount`, `cutCount_unending`, `cuts_no_shared_clock`, `cuts_no_global_clock` (`RegistrationCoreCuts`): each finite cut of a reversible whole keeps its own count of merged bits; a merging cut and a reversible cut share no clock; no count is shared by every cut | Proved |
 | Change without time | `change_without_time`: a reversible whole with no fixed state changes at every step while every reversible cut keeps the count zero. `tick_iff_collapse`: the count advances exactly when the update merges distinct memory states | Proved |
 | Horizon | `Horizon.insideCount`, `outsideRecord`, `horizon_two_clocks` (`RegistrationCoreHorizon`): the infalling clock's own count is unending; the distant record of its ticks agrees with it before the crossing and then stops; they share no clock. Same conclusion as `fluid_two_clocks` | Proved, with the horizon entered as the definition of the record |
+| Fluid, outside count | `Fluid.dissipationCount`, `dissipationCount_ends`, `fluid_outside_two_clocks` (`RegistrationCoreFluid`): energy handed to the bath in fixed quanta along Galerkin Navier–Stokes. It is a count only because viscosity gives the exchange a sign; it ends, and shares no clock with any unending count | Proved (Galerkin truncation) |
 | Registered clock | `workCount`, `ownTimeCount`, `work_le_rate_ownTime` (from `Metatime`) | Proved |
 
 ## Still to refit
 
 Each is a separate change. Until it is done, the module named keeps its own notion of time.
 
-- **Fluid, outside count.** The energy-priced clock (bath energy gained, divided by a fixed price) satisfies the budget hypothesis of `two_clocks`. It is proved on the `premise-p` branch (`energyClock_integral_le`); wire it in when that lands.
 - **Fluid, inside count without an assumed clock.** The channel clock on `premise-p` gives divergence from the bath model; use it for `hdiv`.
 - **The commit law.** A neural assembly between commits: the wait for `M` incommensurate oscillators to align, from `TimeInfiniteD`. This is the instance behind *Coherence Time* (BioSystems 263, 105755).
 - **Horizon from a metric.** Derive the record's cut-off from Schwarzschild null rays (outgoing rays from `r ≤ r_s` stay inside) in place of the definition in `RegistrationCoreHorizon`.
