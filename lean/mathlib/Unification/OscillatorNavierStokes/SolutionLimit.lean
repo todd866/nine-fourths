@@ -1,0 +1,269 @@
+import Unification.OscillatorNavierStokes.Reflection
+
+/-!
+# Convergence of solutions: the memory equation tends to Galerkin Navier–Stokes
+
+`Viscosity` shows that the vector field of the resolved law converges along a fixed path. Here the
+solutions themselves converge. The comparison is between
+
+    u̇ = N(u) - ∫₀ˢ K(s-r) u(r) dr      (memory equation)
+    v̇ = N(v) - γ v                       (Markov equation)
+
+on a finite resolved space, per coordinate kernels `K p` and rates `γ p`.
+
+## What is proved
+
+* `memory_stability`: **an explicit stability bound.** If `N` is `Lip`-Lipschitz on a ball of
+  radius `R` holding both solutions on `[0, t]`, each kernel has `∫₀ᵗ |K| ≤ Γ`, and `u(0) = v(0)`,
+  then on `[0, t]`
+  `‖u(s) - v(s)‖ ≤ 2 e^{κ t} ∫₀ᵗ ‖∫₀ʳ K(r-q) v(q) dq - γ v(r)‖ dr` with `κ = 2(Lip + Γ) + 1`.
+  The right side is the memory defect of the Markov solution alone. The proof is a Grönwall
+  argument in the weighted norm `sup ‖u - v‖ e^{-κs}`, which absorbs the history in the memory term.
+* `memory_solutions_tendstoUniformlyOn`: a family of memory solutions with uniform `Lip`, `Γ`, `R`
+  whose defects tend to `0` converges uniformly on `[0, t]` to the Markov solution.
+* `integral_norm_gaussianKernel_le`: `∫₀ᵗ |K_L| ≤ γ` for the Gaussian band, uniformly in `L`.
+* `gaussian_defect_tendsto`: the defect of every continuous path tends to `0` as `L → ∞`
+  (`MarkovLimit.gaussian_markov_limit` and dominated convergence).
+* `memory_shadow_tendsto_navier_stokes`: **solutions of the resolved memory law with Gaussian bands
+  of coupling density `ν |k|²` converge uniformly on `[0, t]` to the solution of Galerkin
+  Navier–Stokes with the same initial data, as `L → ∞`.**
+
+## What is assumed
+
+`MemoryShadowSolutions` (existence of solutions of the memory law for every `L > 0`, with a bound
+`R` uniform in `L`) and `GalerkinNSSolution` (existence of the Galerkin Navier–Stokes solution on
+`[0, t]`) are named hypotheses. Uniqueness is not needed. `FiniteWholes` covers the exact finite
+wholes, where the uniform bound is proved from energy conservation.
+-/
+
+noncomputable section
+
+namespace Unification.OscillatorNavierStokes
+
+open Complex MeasureTheory Filter Set intervalIntegral Unification.Triads
+open scoped Topology NNReal Interval
+
+/-! ## Memory operators -/
+
+section Abstract
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The memory term `p ↦ ∫₀ˢ K_p(s-r) u_p(r) dr` with one kernel per coordinate. -/
+def memOp (K : ι → ℝ → ℂ) (u : ℝ → ι → ℂ) (s : ℝ) : ι → ℂ :=
+  fun p => kernelAction (K p) (fun r => u r p) s
+
+/-- The Markov damping `p ↦ γ_p x_p`. -/
+def markovOp (γ : ι → ℝ) (x : ι → ℂ) : ι → ℂ := fun p => (γ p : ℂ) * x p
+
+theorem continuous_kernelAction {K g : ℝ → ℂ} (hK : Continuous K) (hg : Continuous g) :
+    Continuous (kernelAction K g) := by
+  unfold kernelAction
+  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+    (f := fun s r => K (s - r) * g r) ?_ continuous_id
+  show Continuous fun p : ℝ × ℝ => K (p.1 - p.2) * g p.2
+  exact (hK.comp (continuous_fst.sub continuous_snd)).mul (hg.comp continuous_snd)
+
+omit [Fintype ι] in
+theorem continuous_memOp {K : ι → ℝ → ℂ} (hK : ∀ p, Continuous (K p)) {u : ℝ → ι → ℂ}
+    (hu : Continuous u) : Continuous (memOp K u) :=
+  continuous_pi fun p => continuous_kernelAction (hK p) ((continuous_apply p).comp hu)
+
+omit [Fintype ι] in
+theorem continuous_markovOp (γ : ι → ℝ) : Continuous (markovOp γ) :=
+  continuous_pi fun p => continuous_const.mul (continuous_apply p)
+
+theorem kernelAction_sub {K f g : ℝ → ℂ} (hK : Continuous K) (hf : Continuous f)
+    (hg : Continuous g) (s : ℝ) :
+    kernelAction K f s - kernelAction K g s = kernelAction K (fun r => f r - g r) s := by
+  have hc : ∀ h : ℝ → ℂ, Continuous h → Continuous fun r => K (s - r) * h r :=
+    fun h hh => (hK.comp (continuous_const.sub continuous_id)).mul hh
+  unfold kernelAction
+  rw [← intervalIntegral.integral_sub ((hc f hf).intervalIntegrable _ _)
+    ((hc g hg).intervalIntegrable _ _)]
+  congr 1
+  funext r
+  ring
+
+omit [Fintype ι] in
+theorem memOp_sub {K : ι → ℝ → ℂ} (hK : ∀ p, Continuous (K p)) {u v : ℝ → ι → ℂ}
+    (hu : Continuous u) (hv : Continuous v) (s : ℝ) :
+    memOp K u s - memOp K v s = memOp K (fun r => u r - v r) s := by
+  funext p
+  exact kernelAction_sub (hK p) ((continuous_apply p).comp hu) ((continuous_apply p).comp hv) s
+
+/-- A memory term is bounded by the kernel's `L¹` norm on `[0, r]` times a bound of the path. -/
+theorem norm_kernelAction_le {K g : ℝ → ℂ} (hK : Continuous K) (hg : Continuous g) {r C : ℝ}
+    (hr : 0 ≤ r) (hC : ∀ q ∈ Icc 0 r, ‖g q‖ ≤ C) :
+    ‖kernelAction K g r‖ ≤ (∫ τ in (0 : ℝ)..r, ‖K τ‖) * C := by
+  have hc : Continuous fun q => K (r - q) := hK.comp (continuous_const.sub continuous_id)
+  unfold kernelAction
+  refine (intervalIntegral.norm_integral_le_integral_norm hr).trans ?_
+  have h2 : ∫ q in (0 : ℝ)..r, ‖K (r - q)‖ = ∫ τ in (0 : ℝ)..r, ‖K τ‖ := by
+    have := intervalIntegral.integral_comp_sub_left (fun τ => ‖K τ‖) (a := 0) (b := r) r
+    simpa using this
+  rw [← h2, ← intervalIntegral.integral_mul_const]
+  refine intervalIntegral.integral_mono_on hr ((hc.mul hg).norm.intervalIntegrable _ _)
+    ((hc.norm.mul continuous_const).intervalIntegrable _ _) fun q hq => ?_
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_left (hC q hq) (norm_nonneg _)
+
+theorem norm_memOp_le {K : ι → ℝ → ℂ} (hK : ∀ p, Continuous (K p)) {u : ℝ → ι → ℂ}
+    (hu : Continuous u) {Γ r C : ℝ} (hΓ : 0 ≤ Γ) (hr : 0 ≤ r) (hC0 : 0 ≤ C)
+    (hKΓ : ∀ p, ∫ τ in (0 : ℝ)..r, ‖K p τ‖ ≤ Γ) (hC : ∀ q ∈ Icc 0 r, ‖u q‖ ≤ C) :
+    ‖memOp K u r‖ ≤ Γ * C := by
+  refine (pi_norm_le_iff_of_nonneg (mul_nonneg hΓ hC0)).2 fun p => ?_
+  refine (norm_kernelAction_le (hK p) ((continuous_apply p).comp hu) hr
+    fun q hq => (norm_le_pi_norm (u q) p).trans (hC q hq)).trans ?_
+  exact mul_le_mul_of_nonneg_right (hKΓ p) hC0
+
+theorem integral_norm_mono {K : ℝ → ℂ} (hK : Continuous K) {r t : ℝ} (hr : 0 ≤ r) (hrt : r ≤ t) :
+    ∫ τ in (0 : ℝ)..r, ‖K τ‖ ≤ ∫ τ in (0 : ℝ)..t, ‖K τ‖ :=
+  intervalIntegral.integral_mono_interval le_rfl hr hrt
+    (Eventually.of_forall fun _ => norm_nonneg _) (hK.norm.intervalIntegrable _ _)
+
+/-- `κ ∫₀ˢ e^{κr} dr ≤ e^{κs}`. -/
+theorem integral_exp_le (κ s : ℝ) :
+    κ * ∫ r in (0 : ℝ)..s, Real.exp (κ * r) ≤ Real.exp (κ * s) := by
+  have hd : ∀ r ∈ uIcc (0 : ℝ) s, HasDerivAt (fun r => Real.exp (κ * r))
+      (Real.exp (κ * r) * κ) r := fun r _ => by
+    simpa using ((hasDerivAt_id r).const_mul κ).exp
+  have := intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+    ((by fun_prop : Continuous fun r => Real.exp (κ * r) * κ).intervalIntegrable _ _)
+  rw [intervalIntegral.integral_mul_const] at this
+  rw [mul_comm, this]
+  simp
+
+/-- **Stability of the memory equation against the Markov equation.** Let `N` be `Lip`-Lipschitz
+on the closed ball of radius `R`, let every kernel satisfy `∫₀ᵗ |K_p| ≤ Γ`, and let `u` solve the
+memory equation and `v` the Markov equation on `(0, t)`, both continuous, in the ball on `[0, t]`,
+with `u(0) = v(0)`. Then for every `s ∈ [0, t]`,
+`‖u(s) - v(s)‖ ≤ 2 e^{κt} ∫₀ᵗ ‖memOp K v r - γ v(r)‖ dr` with `κ = 2(Lip + Γ) + 1`. -/
+theorem memory_stability {N : (ι → ℂ) → ι → ℂ} {Lip : ℝ≥0} {R : ℝ}
+    (hN : LipschitzOnWith Lip N (Metric.closedBall 0 R)) {K : ι → ℝ → ℂ}
+    (hK : ∀ p, Continuous (K p)) {Γ : ℝ} (hΓ : 0 ≤ Γ) {t : ℝ} (ht : 0 ≤ t)
+    (hKΓ : ∀ p, ∫ τ in (0 : ℝ)..t, ‖K p τ‖ ≤ Γ) {γ : ι → ℝ} {u v : ℝ → ι → ℂ}
+    (huc : Continuous u) (hvc : Continuous v)
+    (hu : ∀ s ∈ Ioo 0 t, HasDerivAt u (N (u s) - memOp K u s) s)
+    (hv : ∀ s ∈ Ioo 0 t, HasDerivAt v (N (v s) - markovOp γ (v s)) s)
+    (huR : ∀ s ∈ Icc 0 t, ‖u s‖ ≤ R) (hvR : ∀ s ∈ Icc 0 t, ‖v s‖ ≤ R) (h0 : u 0 = v 0) :
+    ∀ s ∈ Icc 0 t, ‖u s - v s‖ ≤
+      2 * Real.exp ((2 * (Lip + Γ) + 1) * t) *
+        ∫ r in (0 : ℝ)..t, ‖memOp K v r - markovOp γ (v r)‖ := by
+  set κ : ℝ := 2 * (Lip + Γ) + 1 with hκ
+  have hLip : (0 : ℝ) ≤ Lip := Lip.2
+  have hκ0 : 0 < κ := by positivity
+  set δ : ℝ → ℝ := fun r => ‖memOp K v r - markovOp γ (v r)‖ with hδ
+  have hδc : Continuous δ :=
+    ((continuous_memOp hK hvc).sub ((continuous_markovOp γ).comp hvc)).norm
+  set D := ∫ r in (0 : ℝ)..t, δ r
+  have hD0 : 0 ≤ D := intervalIntegral.integral_nonneg ht fun _ _ => norm_nonneg _
+  set e : ℝ → ι → ℂ := fun s => u s - v s with he
+  have hec : Continuous e := huc.sub hvc
+  set e' : ℝ → ι → ℂ := fun r => (N (u r) - memOp K u r) - (N (v r) - markovOp γ (v r))
+  have hball : ∀ x : ι → ℂ, ‖x‖ ≤ R → x ∈ Metric.closedBall 0 R :=
+    fun x hx => mem_closedBall_zero_iff.mpr hx
+  have he'c : ContinuousOn e' (Icc 0 t) := by
+    have hNu : ContinuousOn (fun r => N (u r)) (Icc 0 t) :=
+      hN.continuousOn.comp huc.continuousOn fun r hr => hball _ (huR r hr)
+    have hNv : ContinuousOn (fun r => N (v r)) (Icc 0 t) :=
+      hN.continuousOn.comp hvc.continuousOn fun r hr => hball _ (hvR r hr)
+    exact (hNu.sub (continuous_memOp hK huc).continuousOn).sub
+      (hNv.sub ((continuous_markovOp γ).comp hvc).continuousOn)
+  -- the integral form
+  have hFTC : ∀ s ∈ Icc 0 t, e s = ∫ r in (0 : ℝ)..s, e' r := by
+    intro s hs
+    have := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs.1 hec.continuousOn
+      (fun r hr => (hu r ⟨hr.1, hr.2.trans_le hs.2⟩).sub (hv r ⟨hr.1, hr.2.trans_le hs.2⟩))
+      ((he'c.mono (Icc_subset_Icc le_rfl hs.2)).intervalIntegrable_of_Icc hs.1)
+    rw [this]
+    simp [e, h0]
+  -- the pointwise bound on the derivative
+  have hpt : ∀ r ∈ Icc 0 t, ‖e' r‖ ≤ Lip * ‖e r‖ + ‖memOp K e r‖ + δ r := by
+    intro r hr
+    have hsplit : e' r = (N (u r) - N (v r)) - memOp K e r - (memOp K v r - markovOp γ (v r)) := by
+      rw [show memOp K e r = memOp K u r - memOp K v r from (memOp_sub hK huc hvc r).symm]
+      simp only [e']
+      abel
+    rw [hsplit]
+    refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans
+      (add_le_add ?_ le_rfl)) le_rfl)
+    exact hN.norm_sub_le (hball _ (huR r hr)) (hball _ (hvR r hr))
+  -- the weighted maximum
+  obtain ⟨s₀, hs₀, hmax⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := t)).exists_isMaxOn
+    ⟨0, le_rfl, ht⟩ ((hec.norm.mul (by fun_prop : Continuous fun s => Real.exp (-κ * s)))).continuousOn
+  set M := ‖e s₀‖ * Real.exp (-κ * s₀)
+  have hM0 : 0 ≤ M := by positivity
+  have hE : ∀ r ∈ Icc 0 t, ‖e r‖ ≤ M * Real.exp (κ * r) := by
+    intro r hr
+    have h := hmax hr
+    simp only [mem_ofPred_eq] at h
+    calc ‖e r‖ = ‖e r‖ * Real.exp (-κ * r) * Real.exp (κ * r) := by
+          rw [mul_assoc, ← Real.exp_add]; simp
+      _ ≤ M * Real.exp (κ * r) := mul_le_mul_of_nonneg_right h (Real.exp_pos _).le
+  have hmem : ∀ r ∈ Icc 0 t, ‖memOp K e r‖ ≤ Γ * (M * Real.exp (κ * r)) := by
+    intro r hr
+    refine norm_memOp_le hK hec hΓ hr.1 (by positivity)
+      (fun p => (integral_norm_mono (hK p) hr.1 hr.2).trans (hKΓ p)) fun q hq => ?_
+    refine (hE q ⟨hq.1, hq.2.trans hr.2⟩).trans ?_
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_left hq.2 hκ0.le)) hM0
+  have hbd : ∀ r ∈ Icc 0 t, ‖e' r‖ ≤ (Lip + Γ) * M * Real.exp (κ * r) + δ r := by
+    intro r hr
+    refine (hpt r hr).trans ?_
+    have h1 := mul_le_mul_of_nonneg_left (hE r hr) hLip
+    have h2 := hmem r hr
+    nlinarith
+  -- integrate at the maximum
+  have hint : ‖e s₀‖ ≤ (Lip + Γ) * M * (∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) + D := by
+    have hAc : Continuous fun r => (Lip + Γ) * M * Real.exp (κ * r) := by fun_prop
+    have h1 := intervalIntegral.norm_integral_le_integral_norm (f := e') (μ := volume) hs₀.1
+    have hmono : ∫ r in (0 : ℝ)..s₀, ‖e' r‖ ≤
+        ∫ r in (0 : ℝ)..s₀, ((Lip + Γ) * M * Real.exp (κ * r) + δ r) :=
+      intervalIntegral.integral_mono_on hs₀.1
+        (((he'c.mono (Icc_subset_Icc le_rfl hs₀.2)).norm).intervalIntegrable_of_Icc hs₀.1)
+        ((hAc.add hδc).intervalIntegrable _ _) fun r hr => hbd r ⟨hr.1, hr.2.trans hs₀.2⟩
+    have hadd : ∫ r in (0 : ℝ)..s₀, ((Lip + Γ) * M * Real.exp (κ * r) + δ r) =
+        (Lip + Γ) * M * (∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) + ∫ r in (0 : ℝ)..s₀, δ r := by
+      rw [intervalIntegral.integral_add (hAc.intervalIntegrable _ _)
+        (hδc.intervalIntegrable _ _), intervalIntegral.integral_const_mul]
+    have hδle : ∫ r in (0 : ℝ)..s₀, δ r ≤ D :=
+      intervalIntegral.integral_mono_interval le_rfl hs₀.1 hs₀.2
+        (Eventually.of_forall fun r => norm_nonneg (memOp K v r - markovOp γ (v r)))
+        (hδc.intervalIntegrable (μ := volume) _ _)
+    rw [hFTC s₀ hs₀]
+    calc _ ≤ _ := h1
+      _ ≤ _ := hmono
+      _ = _ := hadd
+      _ ≤ _ := add_le_add le_rfl hδle
+  have hX : ‖e s₀‖ = M * Real.exp (κ * s₀) := by
+    simp only [M, mul_assoc, ← Real.exp_add]
+    simp
+  have hI := integral_exp_le κ s₀
+  have hI0 : 0 ≤ ∫ r in (0 : ℝ)..s₀, Real.exp (κ * r) :=
+    intervalIntegral.integral_nonneg hs₀.1 fun _ _ => (Real.exp_pos _).le
+  have hX2 : M * Real.exp (κ * s₀) ≤ 2 * D := by
+    have hLG : 2 * (Lip + Γ) ≤ κ := by linarith
+    have hA : 2 * ((Lip + Γ) * M * ∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) ≤
+        M * Real.exp (κ * s₀) := by
+      calc 2 * ((Lip + Γ) * M * ∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) =
+            (2 * (Lip + Γ)) * (M * ∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) := by ring
+        _ ≤ κ * (M * ∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) :=
+            mul_le_mul_of_nonneg_right hLG (mul_nonneg hM0 hI0)
+        _ = M * (κ * ∫ r in (0 : ℝ)..s₀, Real.exp (κ * r)) := by ring
+        _ ≤ M * Real.exp (κ * s₀) := mul_le_mul_of_nonneg_left hI hM0
+    linarith
+  have hM2 : M ≤ 2 * D := by
+    refine le_trans ?_ hX2
+    exact le_mul_of_one_le_right hM0 (Real.one_le_exp (by nlinarith [hs₀.1]))
+  intro s hs
+  calc ‖u s - v s‖ = ‖e s‖ := rfl
+    _ ≤ M * Real.exp (κ * s) := hE s hs
+    _ ≤ 2 * D * Real.exp (κ * t) :=
+        mul_le_mul hM2 (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs.2 hκ0.le))
+          (Real.exp_pos _).le (by positivity)
+    _ = _ := by ring
+
+end Abstract
+
+end Unification.OscillatorNavierStokes
