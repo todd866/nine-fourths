@@ -218,6 +218,8 @@ import Unification.CubicClockSelection
 import Unification.Bridges.CubicClockOde
 import Unification.MetatimeBlowup
 import Unification.LerayRegistration
+import Unification.EmergentNavierStokes
+import Unification.BlowupHandover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge

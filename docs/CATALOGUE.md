@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,359 files**, **38,576 theorems and lemmas**, **811,778 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,361 files**, **38,601 theorems and lemmas**, **812,194 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,120 files, 34,056 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,122 files, 34,081 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,120 files, 34,056 theorems/lemmas, 709,349 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,122 files, 34,081 theorems/lemmas, 709,763 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -119,6 +119,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`BitPriceUniform.lean`](../lean/mathlib/Unification/BitPriceUniform.lean) (50 theorems) — Uniform Per-Bit Energy Price from Landauer Erasure at a Single Bath — In `Unification.K41FromLedger`, `CascadeLedger` still took a shell-independent positive energy per transmitted record bit (`eBit : ℝ`) as...
 - [`BlackHole.lean`](../lean/mathlib/Unification/BlackHole.lean) (68 theorems) — Black Hole Horizons, Metatime, Landauer Saturation, and Jacobson Consistency — This module formalizes the mathematical spine of the black-hole programme:
 - [`BlockSampling.lean`](../lean/mathlib/Unification/BlockSampling.lean) (4 theorems) — Packing consecutive ticks into a single observation — Block j reads the ticks from j k through j k + k − 1. Within each block the d channels of one tick occupy consecutive positions.
+- [`BlowupHandover.lean`](../lean/mathlib/Unification/BlowupHandover.lean) (5 theorems) — Hand-over at blowup: the prime-oscillator sector carries what the clocked model cannot — `LerayRegistration` shows that, under Leray's bound and Premise P, a three-dimensional clocked model of a Navier–Stokes...
 - [`BlowupOctaves.lean`](../lean/mathlib/Unification/BlowupOctaves.lean) (42 theorems) — Blow-Up Octaves and Registration-Clock Dichotomy — This module isolates the minimal PDE input needed for the registration-clock analysis of a finite-time blow-up.
 - [`BoxForm.lean`](../lean/mathlib/Unification/BoxForm.lean) (29 theorems) — The Box Isoperimetric Form `S² / (16 V)` and Dimensional Record Counts — This module formalizes the closed geometric form of OpenAI's exact rectangular matrix-multiplication exponent and compares its `d`-cube...
 - [`BoxVsSphereBudget.lean`](../lean/mathlib/Unification/BoxVsSphereBudget.lean) (8 theorems) — Equal-volume cube and sphere record budgets — The three-dimensional Euclidean record uses the usual cube and ball volume formulas.
@@ -281,6 +282,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DissipationLyapunov.lean`](../lean/mathlib/Unification/DissipationLyapunov.lean) (21 theorems) — Dissipation as a Lyapunov function on cuts — The partition pinch factor counts copies of the weighted star's effective resistance.
 - [`EchoRecord.lean`](../lean/mathlib/Unification/EchoRecord.lean) (38 theorems) — Echo recovery and record formation — A pinched echo recovers the initial state exactly when the evolved state is block diagonal. For mixed states, exact recovery gives overlap equal to the initial purity.
 - [`EffectiveDimensionOrbits.lean`](../lean/mathlib/Unification/EffectiveDimensionOrbits.lean) (54 theorems) — Scale-Dependent Effective Dimension and Circular-Orbit Stability — **THESIS.** Whether a gravitating object can hold a stable orbit depends on the effective dimension at its scale, not on the dimension of the...
+- [`EmergentNavierStokes.lean`](../lean/mathlib/Unification/EmergentNavierStokes.lean) (16 theorems) — Navier–Stokes in emergent time — A clocked solution is a curve `u : [0, T★) → E` with `du/dt = F(u)`, where `t` is a global time parameter given before any measurement.
 - [`EncounterLoop.lean`](../lean/mathlib/Unification/EncounterLoop.lean) (39 theorems) — A bit kept by its own use — One address holds one bit, read as an action: keep the present surroundings (`true`) or redraw them (`false`).
 - [`Engine/GameChoice.lean`](../lean/mathlib/Unification/Engine/GameChoice.lean) (14 theorems) — Choice of game, exit-bounded extraction, enclosure, and seasonal switching — Motivated by the author's thesis on game-choice and by David Wengrow and David Graeber (2015), "Farewell to the 'childhood of man'...
 - [`Engine/Performativity.lean`](../lean/mathlib/Unification/Engine/Performativity.lean) (20 theorems) — Camera vs. engine: performativity, equilibrium selection, and identification failure — Donald MacKenzie (2006), *An Engine, Not a Camera*, MIT Press (DOI `10.7551/mitpress/9780262134606.001.0001`); Donald...
@@ -521,7 +523,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`LedgerFromRecords.lean`](../lean/mathlib/Unification/LedgerFromRecords.lean) (41 theorems) — The horizon ledger from records — `Unification.MeasuredSpacetime` proves that the canonical registration ledger balancing at every point and null direction is equivalent to the field equation...
 - [`LedgerOrbit.lean`](../lean/mathlib/Unification/LedgerOrbit.lean) (34 theorems) — Orbits through Jacobson: The Balanced Ledger Sets the Force Law — This module composes Jacobson's local-horizon thermodynamics (`Unification.MeasuredSpacetime`) with Ehrenfest's orbital-stability theorem...
 - [`LedgerRateBalance.lean`](../lean/mathlib/Unification/LedgerRateBalance.lean) (1 theorem) — Agreement of the ledger and rate-balance cutoffs — The transfer and reset rates agree at the ledger's resolving wavenumber. Uniqueness of the positive rate-balance cutoff identifies it with that wavenumber.
-- [`LerayRegistration.lean`](../lean/mathlib/Unification/LerayRegistration.lean) (14 theorems) — A Navier–Stokes blow-up is never registered — `MetatimeBlowup` proves that divergent registration demand cannot be met in finite registered time, and applies it to a *hypothesised* self-similar scale...
+- [`LerayRegistration.lean`](../lean/mathlib/Unification/LerayRegistration.lean) (18 theorems) — A Navier–Stokes blow-up is never registered — `MetatimeBlowup` proves that divergent registration demand cannot be met in finite registered time, and applies it to a *hypothesised* self-similar scale...
 - [`LockClosure.lean`](../lean/mathlib/Unification/LockClosure.lean) (40 theorems) — Lock closure: the origin as a fixed point — **MODEL**. Lock sets select molecular repertoires, and those repertoires maintain lock sets.
 - [`LoopResonance.lean`](../lean/mathlib/Unification/LoopResonance.lean) (21 theorems) — Neighbour-assisted registration of a loop phase — Two directed triangles carry a relative phase each. A port responds to the real part of both loop products.
 - [`LoopsDetermine.lean`](../lean/mathlib/Unification/LoopsDetermine.lean) (9 theorems) — Loop records determine a semisimple whole — Word traces classify finite semisimple complex matrix actions up to simultaneous similarity.
@@ -1236,7 +1238,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,207 lines.)
+Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,209 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
