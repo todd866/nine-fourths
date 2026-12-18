@@ -310,6 +310,32 @@ precise case. When there are fewer possible readings than states, some states
 share a reading. Applying that interpretation to a particular tissue requires
 a choice of states and a measurement map.
 
+## What would finish the cell-biology leg
+
+The goal this work serves -- supporting the physics unification from the cell-biology
+side -- has no completion criterion as usually stated, which makes it impossible to
+say whether any day's work advanced it. This is an attempt at one. Each item is
+either checkable by machine or decidable by reading a number, and the status is as
+of the latest commit on this branch.
+
+| # | What would have to hold | Status |
+|---|---|---|
+| 1 | A fold's collapse price is an entropy the second law charges, from `second_law` alone and not from an assumed per-mode floor | **Done.** `heat_ge_totalPrice_of_registrations`, with `states_amplitude_of_stiffness` ruling out vacuity |
+| 2 | Step 5's first inequality, for a readout that resolves every state | **Done.** `production_le_outcomeEntropy`, chained by `heat_ge_production` |
+| 3 | Step 5's first inequality for a **coarse** cut -- the threshold readout, which is the physical case | **Open, and blocked.** Needs Araki–Lieb on the Stinespring dilation; Mathlib has no von Neumann entropy at the pinned revision and nothing here proves subadditivity. The distance to it is measured: `finest_bound_shortfall_nonneg` |
+| 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
+| 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
+| 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
+| 7 | The paper's status markings match what the companion contains | **Pending someone else.** PR #312 corrects Appendix D step 5's marking; unmerged, because it is a manuscript under review and the call is the author's |
+| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done for `FoldHeat` and `RegisterCycle`.** Both reads are recorded on #305; `CollapsePrice` and `WaitTime` have not had one |
+
+Two of these came back **failed**, and that is the useful part of writing them down:
+items 5 and 6 were the page's headline claims a day ago. What survives is the heat
+leg -- items 1, 2 and 4 -- which never used a folding rate and is untouched by the
+rate findings. Item 3 is the only open item that is blocked on mathematics rather
+than on a decision, and item 8 names the next piece of work that needs no decision
+from anyone.
+
 ## Related work elsewhere
 
 This scope check compares the stated results and available module lists. None
