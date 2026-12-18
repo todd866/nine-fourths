@@ -26,6 +26,9 @@ Each entry in `registry.json` contains:
 - `witness`: one-sentence summary of the explicit separating pair `(a, b)`.
 - `trigger_phrases`: method or summary phrases that indicate the statistic is being used.
 - `claim_patterns`: conclusion types that overreach what that statistic can support.
+- `applies_when` and `does_not_apply_when` describe when the blind spot matters.
+- `what_would_settle_it` describes the evidence needed to decide the property.
+- `question` guides the auditor to the relevant claim and evidence.
 
 ## How a checker should use it
 
@@ -40,6 +43,31 @@ Each entry in `registry.json` contains:
    beyond a cross-sectional snapshot, nonlinear dependence checks beyond linear correlation,
    full-order joint tests beyond lower-order marginals, or an explicit sampling protocol for
    tail probabilities.
+
+## Audit one paper
+
+From the repository root, generate a worksheet and an editable report template.
+Choose a new path for the report template each time.
+
+```sh
+python3 audit/statistics/make_worksheet.py "Paper title" --json-template report.json > worksheet.md
+```
+
+Read the paper alongside the worksheet. Check whether each claim needs the property
+and whether the paper already provides enough evidence. In `report.json`, keep the
+registry ID, copy the claim's exact words and location, record the statistic used,
+and set `claim_needs_property` to `true` or `false` when there is a relevant claim.
+Assign a severity using the [severity scale](SEVERITY.md). If the authors already
+state the relevant limitation, copy their words into `acknowledgment_quote`. Use
+`not_applicable` for entries outside the scope of the paper. Those entries may
+leave the quote and location blank when there is no relevant claim.
+
+```sh
+python3 audit/statistics/validate_report.py report.json
+```
+
+The validator checks registry IDs and required quotes and locations. Its finding
+total includes only decisive and material findings.
 
 ## Scope and limit
 

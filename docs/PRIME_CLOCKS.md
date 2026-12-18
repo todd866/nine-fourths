@@ -16,6 +16,17 @@ A prime contributes the phase $e^{-it\log p}$ to a local Euler factor (`Unificat
 
 `Unification.PrimeZeroModes.rh_iff_squareRootModes` proves that RH is equivalent to **every** such numerator having magnitude $\sqrt{x}$. The converse already follows by measuring at $x=e$. The corresponding weighted term has magnitude $\sqrt{x}/|\rho|$ (`weighted_zero_mode_norm`). The source checks individual modes. Controlling their sum needs a separate analytic theorem. The closed companion `Unification.PrimeZeroModes.squareRootModes` supplies the RH proof term from the community edition. [Pinned RH theorem](https://github.com/leanprover-community/riemann-hypothesis/blob/6dc438c6fe95c63fce405571d3f5d8be945ac14f/src/Main.lean)
 
+## Can one preparation recover every prime power?
+
+The [fixed-state calculation](PRIME_ORBIT_READOUT.md) uses the same
+prime phases to recover the negative logarithmic derivative of zeta
+for real part greater than one. At real part one half it recovers
+both signs of the prime contribution with a preparation specific to
+the cutoff. Equating the resulting trace to the zero sum still
+requires the explicit formula as an input. Matching the unwindowed
+total at zero parameter needs an unbounded product of state norms
+as the cutoff expands.
+
 ## A resolution bound for the prime record
 
 The record here is Chebyshev's $\psi(x)=\sum_{p^a\le x,\,a\ge1}\log p$. Combining the RH theorem with the checked Schoenfeld equivalence gives $|\psi(x)-x|<\sqrt{x}\,(\log x)^2/(8\pi)$ for $x\ge73.2$. The closed companion `Unification.PrimeRecordResolution.Verified.resolution` therefore guarantees $|\psi(x)-x|/x<\delta$ whenever $\delta>0$, $x\ge73.2$, and

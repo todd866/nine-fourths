@@ -17,14 +17,14 @@ Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics
 This module formalizes the ontology's mathematical model of an oscillator system as a closed
 loop of three coupled parts:
 
-1. **The graph (wiring / connectome):** `n` oscillating or spiking units connected by a
-   weighted directed graph `W : Fin n → Fin n → ℝ` with conduction delays along edges drawn
-   from a continuum `DelayWindow τ := Set.Icc (-τ) 0` (`τ > 0`, no common clock and no
-   fixed integer-tick grid), embedded in a compact Hausdorff continuum `K` (such as a
-   `d`-dimensional `SpatialPatch d a b` from `Unification.BitFromIt.CouplingSpace`) at unit
-   locations `unitPos : Fin n → K` and wire/synapse locations `edgePos : Fin n → Fin n → K`.
+1. **The graph (wiring / connectome)** has `n` units, directed weights and conduction
+   delays in `DelayWindow τ := Set.Icc (-τ) 0`. For `τ > 0` the interval permits a continuum
+   of delays without imposing a clock. Coincident or grid-aligned delays are allowed.
+   `unitPos` and `edgePos` locate units and wires in a topological space `K`. A compact
+   Hausdorff spatial patch and nonlinear feedback are modelling choices. The structure
+   requires neither compactness nor separation and allows any response function.
 2. **The field (ephaptic), by definition:** A continuous spatial profile `φ ∈ C(K, ℝ)`
-   defined as the linear functional `generatedField G g emb : GraphActivity n →ₗ[ℝ] C(K, ℝ)`
+   defined by the linear map `generatedField G g emb : GraphActivity n →ₗ[ℝ] C(K, ℝ)`
    of somatic and synaptic currents weighted by a continuous spatial kernel `G : C(K × K, ℝ)`:
    `φ(y) = ∑ j, G(y, unitPos j) * I_soma(j) + ∑ j, ∑ k, G(y, edgePos j k) * W j k * I_edge(j, k)`.
    For fixed `(G, g, emb)`, the instantaneous image of `generatedField` is finite-dimensional
@@ -45,83 +45,67 @@ module states and proves theorems inside the mathematical model defined above.
 
 ## Summary of Main Results (Exact Statements Proved)
 
-1. **Theorem 1 (`T1_embedding_changes_field` — The embedding changes `φ`):** Field
-   generation is the definition of `generatedField G g emb` (linear in `GraphActivity n`, and
-   a function of `(g, act)` when `emb` is held fixed). For any separating kernel `G`, every
-   wiring graph `g` admits two embeddings `emb₁ ≠ emb₂` and a graph activity `act` with
-   unequal fields, so no function of `(graph, activity)` alone equals `generatedField G g emb`
-   across all embeddings. The general witness `two_embeddings_different_fields` sets every
-   edge current `act.2 = 0` (so weights and delays do not enter); a companion lemma
-   `two_wire_embeddings_different_fields` moves only a wire on an active edge (`weight ≠ 0`)
-   with nonzero edge current.
-2. **Corollary 2 (`T2_corollary_field_couples_no_inEdges`):** A corollary of positivity and
-   monotonicity: when `G ≥ 0`, `G(x_i, x_j) > 0`, `W ≥ 0`, `s ≥ 0` is non-constant with
-   presynaptic edge currents, and `F(·, θ_i)` is strictly increasing on `[0, ∞)`, a unit `i`
-   with no incoming graph edges (`HasNoInEdges`, so `graphOnlyDrive = ω_i`) still has
-   `EffectivelyCoupled S j i` (two phase vectors differing only at `j` produce unequal
-   instantaneous drives at `i`; this is instantaneous-drive sensitivity, not an ODE trajectory
-   theorem). On `emptyWiringGraph` with `G > 0`, every distinct pair `(j, i)` is coupled.
-3. **Theorem 3 (`T3_nonlinear_nonconstant_gain_three_body` — Genuine three-body drive):**
-   - Under presynaptic currents, the linear field layer `θ ↦ S.field θ y` has
-     `mixedSecondDiff = 0`; graph-only (`F = 0`) and any affine back-action
-     `F(φ, θ_i) = α(θ_i) * φ + β(θ_i)` are star-pairwise (`IsStarPairwiseDrive i`:
-     `∑ m, g m (θ i) (θ m)`) and have `mixedSecondDiff = 0`.
-   - A quadratic term with **constant** gain `F(φ, θ_i) = α(θ_i) * φ + c * φ²` breaks only
-     the star ansatz (`mixedSecondDiff ≠ 0`): we prove explicitly that it **is** all-pairs
-     pairwise (`IsAllPairsDrive`, hence `mixedThirdDiff = 0`).
-   - With nonlinear quadratic back-action and **nonconstant** gain `β(θ_i)` (`β c' ≠ β c`,
-     instantiated by `F(φ, θ_i) = φ + (1 + (sin θ_i)²) * φ²`), the third-order mixed
-     difference `mixedThirdDiff` vanishes identically on every all-pairs pairwise model
-     (`∑ p, ∑ q, g p q (θ p) (θ q)`, and in particular every ordered all-pairs model
-     `(∑_{j < k} g(θ_j, θ_k)) + ∑_j h(θ_i, θ_j)`), yet equals
-     `2 * (β c' - β c) * C_ij * C_ik * (s a' - s a) * (s b' - s b) ≠ 0` for the loop.
-   The `Unification.Clocks` closed-triangle phase-shift theorem is independent of `field` and
-   `drive` and is placed in its own standalone section outside Theorem 3.
-4. **Theorem 4 (`T4_drive_sensitivity_and_connectome_equivalence`):**
-   - **Sensitivity of `delayedDrive` and `drive`:** Varying the spatial embedding `emb` alone,
-     the back-action `F` alone, or the conduction delay function `graph.delay` alone (holding
-     graph weights, embedding, kernel, and response fixed) changes `delayedDrive` (and for
-     embedding and `F`, also instantaneous `drive`). Varying the field-history lag changes
-     `historyDrive`.
-   - **Inverse underdetermination for instantaneous `drive` (moving embedding, `synCurrent = 0`,
-     linear `F`):** On any compact Hausdorff infinite `K` (and concretely on
-     `SpatialPatch d a b` with `ephapticKernel d a b`), for any `n ≥ 2`, two systems with
-     **strictly distinct connectomes** (`S₁.graph.weight ≠ S₂.graph.weight`, `0` edges vs
-     `2(n - 1)` strictly positive edges) that also move the spatial embedding
-     (`S₁.emb ≠ S₂.emb`) and set `synCurrent = 0` with nonzero linear `backAction`
-     (`F(φ, θ_i) = φ`) — sharing identical kernel, `omega`, non-constant `somaCurrent`, and
-     nonzero `synDrive` — yield the exact same instantaneous drive `S₁.drive = S₂.drive`.
-     (Same embedding, and the same whole — e.g. arbitrary non-constant histories `h` or
-     nonlinear `F` — are not shown.)
+1. **Embedding dependence (`T1_embedding_changes_field`).** For `n ≥ 1` and a kernel
+   separating two source positions, every graph admits two embeddings with different
+   fields for the same activity with zero edge currents. With `τ > 0`, no function of
+   graph and activity recovers the field across all embeddings. For a nonzero edge
+   weight and a separating kernel, `two_wire_embeddings_different_fields` gives equal
+   unit positions and unequal fields. Its proof moves only that wire and gives it
+   unit current.
+2. **Coupling (`T2_corollary_field_couples_no_inEdges`).** Take `j ≠ i`, no incoming
+   edges at `i`, nonnegative weights and kernel, and `G(x_i, x_j) > 0`. Assume
+   `synCurrent x y = somaCurrent x` (presynaptic currents), a nonnegative nonconstant
+   somatic current and strictly increasing feedback in the field on `[0, ∞)` at each
+   phase. Changing only phase `j` can change the instantaneous drive at `i` despite
+   the absence of a graph path. With a positive kernel and `τ > 0`, this holds for
+   every distinct pair in the edgeless `sparseGraphDenseFieldSystem`.
+3. **Three-body drive (`T3_nonlinear_nonconstant_gain_three_body`).** Graph-only drive
+   is star-pairwise. Under presynaptic currents, field mixed second differences vanish
+   for distinct sources, and affine feedback gives a star-pairwise drive.
+   For quadratic feedback `F(φ, θ_i) = α(θ_i) * φ + β(θ_i) * φ²` under the same current
+   assumption, take pairwise distinct `i, j, k` and write
+   `P = 2 * C_ij * C_ik * (s a' - s a) * (s b' - s b)`.
+   - Constant gain `β = c` gives an all-pairs drive. It violates the star form when
+     the mixed second difference `c * P` is nonzero.
+   - The mixed third difference is `(β c' - β c) * P`. A change in gain, two nonzero
+     effective weights and changes in both source values make this nonzero, ruling
+     out both all-pairs forms. T3 exhibits this at unit zero of
+     `quadraticFieldLoopSystem` for `n ≥ 3` and `τ > 0`.
+   The closed-triangle phase-shift theorem is separate.
+4. **Drive sensitivity and connectomes (`T4_drive_sensitivity_and_connectome_equivalence`).**
+   For `n ≥ 2`, `τ > 0` and infinite compact Hausdorff `K`, T4 gives a positive kernel
+   and pairs of systems witnessing unequal drives for different embeddings or responses,
+   and unequal delayed fields and drives for different delay functions at fixed weights.
+   The proof varies one parameter at a time and uses the specified delays. The statement
+   leaves intrinsic drives, currents and direct coupling unconstrained across each pair.
+   It also gives distinct weight matrices with equal instantaneous drive for that kernel.
+   The connectome lemma specifies an edgeless first graph and a positive edge `1 → 0`
+   in the second. Its construction gives exactly `2(n - 1)` positive edges, sine somatic
+   current and direct drive, zero synaptic current and identity feedback.
+   Separately, if `n ≥ 1` and `backAction(·, a)` is strictly increasing on `[0, ∞)` for
+   some phase `a`, distinct constant field lags give different `historyDrive` functions.
 5. **Theorem 5 (`T5_history_state_and_continuum_delay_dimension`):**
    - **Finite-rank instantaneous field:** For any `(G, g, emb)`, the instantaneous image
      `LinearMap.range (generatedField G g emb) ⊆ C(K, ℝ)` is finite-dimensional with
      `Module.finrank ≤ n + n²`, and every `S.field θ` and `S.delayedField θ h` lies in this
      same `≤ (n + n²)`-dimensional spatial subspace.
-   - **History state type property:** `WholeState n K τ`, `EdgeDelayState n τ`, and
-     `FieldHistoryState K τ` are infinite-dimensional (`ℵ₀ < Module.rank`) as continuous
-     function spaces over `DelayWindow τ` (`τ > 0`, `[Nonempty K]`).
-   - **Activity-history dimension vs. continuum-delay operator family:**
-     (a) **Activity-history dimension:** The generated spatiotemporal field-history image
-     `LinearMap.range (generatedFieldHistory G g emb) ⊆ FieldHistoryState K τ` is not
-     contained in any finite-dimensional subspace (`ℵ₀ < Module.rank`, for `n ≥ 1`, `G > 0`),
-     inheriting its infinite dimension from continuous somatic activity histories in
-     `GraphActivityHistory n τ` (pointwise in time; `generatedFieldHistory` does not read
-     `graph.delay`);
-     (b) **Delay-operator family:** As the conduction delay `d ∈ DelayWindow τ` on an active
-     edge ranges over the continuum `[-τ, 0]`, both the delayed-drive operator family
-     `d ↦ (fun h => (S.withEdgeDelay j₀ k₀ d).delayedDrive i θ₀ h)` in
-     `EdgeDelayState n τ → ℝ` and the delayed-field operator family
-     `d ↦ (fun h => (S.withEdgeDelay j₀ k₀ d).delayedField θ₀ h)` in
-     `EdgeDelayState n τ → C(K, ℝ)` are linearly independent over `DelayWindow τ` and hence
-     not contained in any finite-dimensional subspace (while each spatial `delayedField` still
-     lies in the rank-`≤ n + n²` image);
-     (c) **Field-lag operator family:** Likewise, as the field-history lag `d ∈ DelayWindow τ`
-     varies, the family `d ↦ (fun w => S.historyDrive (fun _ => d) i w)` in
-     `WholeState n K τ → ℝ` is linearly independent and not contained in any
-     finite-dimensional subspace.
-   - Finite-grid and clocked-lag-stack non-factorization corollaries are stated explicitly as
-     properties of the continuous history state spaces.
+   - For `τ > 0`, separate lemmas give uncountable algebraic rank for
+     `EdgeDelayState n τ` when `n ≥ 1` (the zero-unit space is trivial), and for
+     `FieldHistoryState K τ` and `WholeState n K τ` when `K` is nonempty compact Hausdorff.
+     T5 records infinite dimension for all three and uncountable rank for the whole state.
+   - For `n ≥ 1`, `τ > 0` and a positive kernel, the generated field-history range has
+     uncountable rank. Its time dependence comes from activity histories.
+   - For `n ≥ 2`, `τ > 0`, infinite compact Hausdorff `K` and a nondegenerate patch
+     of dimension `d ≥ 1`, T5 exhibits a system whose delayed-drive, delayed-field and
+     history-drive families escape every finite-dimensional subspace as the delay or lag varies.
+     The helper lemmas prove linear independence under additional hypotheses. For the
+     edge families take `i ≠ k₀`. Intrinsic drive at `i`, currents, direct drive and feedback
+     must vanish at rest, and exciting the edge must produce both a nonzero field and a nonzero
+     response at `i`. For field lags, intrinsic drive at `i`, direct drive and feedback
+     vanish at rest and `backAction b 0 ≠ 0` for some `b`.
+   - The grid results concern strictly positive field-history couplings and a positively
+     weighted integral of `h 0 0`. The stack obstruction concerns linear encoders into
+     `ClockedLagState` and injective targets on the whole state.
 
 ## What Remains Open
 
@@ -142,13 +126,12 @@ universe u
 
 /-! ## Section 1: The Closed-Loop Model (Graph, Embedding, Field, Back-Action, Delays) -/
 
-/-- The wiring diagram (connectome) of `n` units with directed synaptic weights and
-conduction delays drawn from the continuum `DelayWindow τ = [-τ, 0]`, with no common
-clock and no integer-tick grid. -/
+/-- Directed weights and delays in `DelayWindow τ = [-τ, 0]`. For `τ > 0` delays may
+range over a continuum, coincide or lie on a common grid. -/
 structure WiringGraph (n : ℕ) (τ : ℝ) where
   /-- Directed synaptic weight from pre-synaptic unit `j` to post-synaptic unit `i`. -/
   weight : Fin n → Fin n → ℝ
-  /-- Conduction delay along directed edge `j → i`, drawn from the continuum `[-τ, 0]`. -/
+  /-- Conduction delay along directed edge `j → i` in `[-τ, 0]`. -/
   delay : Fin n → Fin n → DelayWindow τ
 
 /-- Directed edge relation: unit `j` has a nonzero synaptic weight onto unit `i`. -/
@@ -178,7 +161,7 @@ def emptyWiringGraph (n : ℕ) {τ : ℝ} (hτ : 0 < τ) : WiringGraph n τ wher
   weight _ _ := 0
   delay _ _ := ⟨0, Set.right_mem_Icc.mpr (by linarith)⟩
 
-/-- Spatial embedding of `n` units and their directed wires/synapses into a continuum `K`. -/
+/-- Positions of `n` units and their directed wires in `K`. -/
 structure SpatialEmbedding (n : ℕ) (K : Type*) where
   /-- Spatial position `x_i ∈ K` of unit `i`. -/
   unitPos : Fin n → K
@@ -427,13 +410,12 @@ theorem generatedFieldHistory_apply {n : ℕ} {τ : ℝ} {K : Type*} [Topologica
   refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
   ring
 
-/-- **Closed-loop oscillator-graph-field system** (the mathematical model of unclocked units
-coupled both along an embedded directed graph and through the ephaptic field defined by
-`generatedField`). -/
+/-- A graph embedded in a topological space, with direct coupling and arbitrary feedback
+from the field defined by `generatedField`. -/
 structure FieldOscillatorSystem (n : ℕ) (τ : ℝ) (K : Type*) [TopologicalSpace K] where
-  /-- The underlying connectome (directed weights and continuum conduction delays). -/
+  /-- Directed weights and conduction delays. -/
   graph : WiringGraph n τ
-  /-- Spatial embedding of units and wires into the compact continuum `K`. -/
+  /-- Spatial positions of units and wires in `K`. -/
   emb : SpatialEmbedding n K
   /-- Continuous ephaptic propagation kernel `G : C(K × K, ℝ)`. -/
   kernel : C(K × K, ℝ)
@@ -445,7 +427,7 @@ structure FieldOscillatorSystem (n : ℕ) (τ : ℝ) (K : Type*) [TopologicalSpa
   synCurrent : ℝ → ℝ → ℝ
   /-- Direct synaptic coupling `c_syn(θ_i, θ_j)` along directed edge `j → i`. -/
   synDrive : ℝ → ℝ → ℝ
-  /-- Nonlinear ephaptic back-action `F(φ(x_i), θ_i)` acting on unit `i`. -/
+  /-- Ephaptic response `F(φ(x_i), θ_i)` at unit `i`. -/
   backAction : ℝ → ℝ → ℝ
 
 /-- Instantaneous graph activity `(I_soma, I_edge)` determined by phases `θ : Fin n → ℝ`. -/
@@ -581,9 +563,9 @@ theorem two_embeddings_different_fields {n : ℕ} (hn : 1 ≤ n) {τ : ℝ}
   rw [h1, h2] at hval
   exact hy hval
 
-/-- Companion nonzero-edge-current witness: even with identical unit (soma) positions, moving
-a single active wire/synapse `j₀ → k₀` (`g.weight j₀ k₀ ≠ 0`) in `K` changes the ephaptic
-field. -/
+/-- If `g.weight j₀ k₀ ≠ 0` and `G (y, p) ≠ G (y, q)` for some `y`, two embeddings
+with the same unit positions give different fields at a common activity. The proof
+moves only wire `j₀ → k₀` from `p` to `q` and sets its current to one. -/
 theorem two_wire_embeddings_different_fields {n : ℕ} {τ : ℝ}
     {K : Type*} [TopologicalSpace K]
     (G : C(K × K, ℝ)) (g : WiringGraph n τ) {j₀ k₀ : Fin n} (hw : g.weight j₀ k₀ ≠ 0)
@@ -650,7 +632,7 @@ theorem wiring_alone_does_not_determine_field {n : ℕ} (hn : 1 ≤ n) {τ : ℝ
 Field generation (`generatedField G g emb : GraphActivity n →ₗ[ℝ] C(K, ℝ)`) is a definition
 (linear in `GraphActivity n` by construction, and a function of `(g, act)` when `emb` is
 fixed). What this theorem proves is **embedding-dependence**:
-1. On any compact Hausdorff continuum `K` with `Infinite K` and any `n ≥ 1`, `τ > 0`, there
+1. On any infinite compact Hausdorff space `K` with `n ≥ 1` and `τ > 0`, there
    exists a strictly positive continuous kernel `G : C(K × K, ℝ)` such that for every wiring
    graph `g`, two embeddings `emb₁ ≠ emb₂` with identical zero-edge-current activity
    (`act.2 = 0`, so graph weights and delays do not enter) produce strictly different fields,
@@ -808,8 +790,8 @@ theorem field_drives_unit_with_no_inEdges {n : ℕ} {τ : ℝ} {K : Type*} [Topo
   simp only [FieldOscillatorSystem.drive, hgo1, hgo2, hθ'i]
   exact ne_of_lt (by linarith)
 
-/-- Concrete zero-edge witness system on `emptyWiringGraph n hτ` with strictly positive
-kernel `G > 0`, `s(θ) = (Real.sin θ)²`, and strictly increasing `F(φ, θ) = φ + φ²`. -/
+/-- Edgeless system with arbitrary kernel `G`, current `s(θ) = (Real.sin θ)²` and
+feedback `φ + φ²`, strictly increasing on `[0, ∞)`. T2 assumes `G > 0` for dense coupling. -/
 noncomputable def sparseGraphDenseFieldSystem (n : ℕ) {τ : ℝ} (hτ : 0 < τ)
     {K : Type*} [TopologicalSpace K]
     (emb : SpatialEmbedding n K) (G : C(K × K, ℝ)) : FieldOscillatorSystem n τ K where
@@ -1045,8 +1027,8 @@ theorem mixedThirdDiff_eq_zero_of_isAllPairsDrive {n : ℕ} {i j k : Fin n}
   refine Finset.sum_eq_zero fun p _ => Finset.sum_eq_zero fun q _ => ?_
   exact mixedThirdDiff_bivariate_eq_zero hij hik hjk c c' a a' b b' θ₀ (g p q)
 
-/-- Corollary: `mixedThirdDiff` also vanishes identically on every ordered all-pairs model
-`∑_{j < k} g(θ_j, θ_k) + ∑_j h(θ_i, θ_j)`. -/
+/-- For pairwise distinct `i, j, k`, `mixedThirdDiff i j k` vanishes on every
+ordered all-pairs drive at `i`. -/
 theorem mixedThirdDiff_eq_zero_of_isAllPairsOrderedDrive {n : ℕ} {i j k : Fin n}
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (c c' a a' b b' : ℝ) (θ₀ : Fin n → ℝ) {D : (Fin n → ℝ) → ℝ}
@@ -1078,7 +1060,8 @@ theorem zero_backAction_isStarPairwise {n : ℕ} {τ : ℝ} {K : Type*} [Topolog
 
 /-- **Flat case 2 (affine field response):** When `S.backAction φ θ_i = α θ_i * φ + β θ_i`
 is affine in `φ` (and synaptic field currents are presynaptic), the closed-loop drive reduces
-to a star-pairwise sum `∑ m, g m (θ i) (θ m)` with `mixedSecondDiff = 0`. -/
+to a star-pairwise sum `∑ m, g m (θ i) (θ m)`. Its mixed second difference in `j, k`
+therefore vanishes for pairwise distinct `i, j, k`. -/
 theorem affine_backAction_isStarPairwise {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (S : FieldOscillatorSystem n τ K)
     (hpre : S.synCurrent = fun θ_pre _ => S.somaCurrent θ_pre)
@@ -1130,12 +1113,10 @@ theorem field_layer_mixedSecondDiff_zero {n : ℕ} {τ : ℝ} {K : Type*} [Topol
     · simp only [Function.update_of_ne hmk, Function.update_of_ne hmj]
       ring
 
-/-- **Constant-gain quadratic back-action stays all-pairs pairwise:** When
-`S.backAction φ θ_i = α θ_i * φ + c * φ²` with a constant coefficient `c : ℝ` (independent
-of `θ_i`), the quadratic term `c * φ²` expands into bivariate `j–k` products
-`c * C_ij * C_ik * s(θ_j) * s(θ_k)` with no `θ_i`, so `S.drive i` IS `IsAllPairsDrive`
-(and its third-order mixed difference vanishes identically). Constant `β` only breaks the
-star ansatz `IsStarPairwiseDrive`, not the all-pairs pairwise ansatz. -/
+/-- With presynaptic currents and feedback `α θ_i * φ + c * φ²` for constant `c`,
+the quadratic term expands into products of two source values, giving an all-pairs
+drive. It can violate the star form when `c`, both effective weights and both source
+increments are nonzero for pairwise distinct `i, j, k`. -/
 theorem const_quadratic_backAction_isAllPairsDrive {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (S : FieldOscillatorSystem n τ K)
     (hpre : S.synCurrent = fun θ_pre _ => S.somaCurrent θ_pre)
@@ -1184,8 +1165,8 @@ theorem const_quadratic_backAction_isAllPairsDrive {n : ℕ} {τ : ℝ} {K : Typ
   ring
 
 /-- **Exact mixed second difference for quadratic back-action:**
-When `S.backAction φ θ_i = α θ_i * φ + β θ_i * φ²` and `i, j, k` are pairwise distinct,
-the mixed second difference of `S.drive i` with respect to `(θ_j, θ_k)` equals
+With presynaptic currents, `S.backAction φ θ_i = α θ_i * φ + β θ_i * φ²` and pairwise
+distinct `i, j, k`, the mixed second difference of `S.drive i` in `(θ_j, θ_k)` equals
 `2 * β(θ_i) * C_ij * C_ik * (s a' - s a) * (s b' - s b)`. -/
 theorem quadratic_backAction_mixedSecondDiff {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (S : FieldOscillatorSystem n τ K)
@@ -1247,9 +1228,8 @@ theorem quadratic_backAction_mixedSecondDiff {n : ℕ} {τ : ℝ} {K : Type*} [T
         (S.somaCurrent a' - S.somaCurrent a) * (S.somaCurrent b' - S.somaCurrent b) by ring]
 
 /-- **Exact third-order mixed difference for quadratic back-action with state-dependent gain:**
-When `S.backAction φ θ_i = α θ_i * φ + β θ_i * φ²` and `i, j, k` are pairwise distinct, the
-third-order mixed difference `mixedThirdDiff i j k c c' a a' b b' θ₀ (S.drive i)` isolates
-the genuine three-body coupling term
+With presynaptic currents, `S.backAction φ θ_i = α θ_i * φ + β θ_i * φ²` and pairwise
+distinct `i, j, k`, the mixed third difference of `S.drive i` equals
 `2 * (β c' - β c) * C_ij * C_ik * (s a' - s a) * (s b' - s b)`. -/
 theorem quadratic_backAction_mixedThirdDiff {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (S : FieldOscillatorSystem n τ K)
@@ -1266,9 +1246,9 @@ theorem quadratic_backAction_mixedThirdDiff {n : ℕ} {τ : ℝ} {K : Type*} [To
   simp only [Function.update_self]
   ring
 
-/-- **Breaking the star ansatz (mixed second difference):** Under quadratic back-action with
-`β(θ₀ i) ≠ 0`, `C_ij ≠ 0`, `C_ik ≠ 0`, and non-constant `s`, `S.drive i` is not
-star-pairwise (`¬ IsStarPairwiseDrive i (S.drive i)`). -/
+/-- With presynaptic currents, quadratic feedback and pairwise distinct `i, j, k`,
+`S.drive i` fails the star form if `β(θ₀ i)`, `C_ij` and `C_ik` are nonzero and both
+source values change (`s a' ≠ s a` and `s b' ≠ s b`). -/
 theorem quadratic_backAction_not_starPairwise {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (S : FieldOscillatorSystem n τ K)
     (hpre : S.synCurrent = fun θ_pre _ => S.somaCurrent θ_pre)
@@ -1290,12 +1270,10 @@ theorem quadratic_backAction_not_starPairwise {n : ℕ} {τ : ℝ} {K : Type*} [
     norm_num
   exact hne hzero
 
-/-- **Genuine three-body drive (refuting every all-pairs pairwise model):** Under quadratic
-back-action `F(φ, θ_i) = α θ_i * φ + β θ_i * φ²` with **nonconstant** gain `β c' ≠ β c`,
-two distinct units `j, k` (`i ≠ j, i ≠ k, j ≠ k`) with nonzero effective field weights onto
-`i`, and non-constant `somaCurrent`, the third-order mixed difference of `S.drive i` is
-nonzero, so `S.drive i` **cannot** be written in any all-pairs form
-`∑ p, ∑ q, g p q (θ p) (θ q)` nor in the ordered form
+/-- With presynaptic currents and quadratic feedback, take pairwise distinct `i, j, k`
+with nonzero effective weights `C_ij` and `C_ik`. If `β c' ≠ β c`, `s a' ≠ s a` and
+`s b' ≠ s b`, the mixed third difference is nonzero. This excludes the all-pairs form
+`∑ p, ∑ q, g p q (θ p) (θ q)` and the ordered form
 `∑_{j < k} g(θ_j, θ_k) + ∑_j h(θ_i, θ_j)`. -/
 theorem quadratic_backAction_not_allPairs {n : ℕ} {τ : ℝ} {K : Type*} [TopologicalSpace K]
     (S : FieldOscillatorSystem n τ K)
@@ -1319,9 +1297,8 @@ theorem quadratic_backAction_not_allPairs {n : ℕ} {τ : ℝ} {K : Type*} [Topo
     fun hord => hne (mixedThirdDiff_eq_zero_of_isAllPairsOrderedDrive hij hik hjk
       c c' a a' b b' θ₀ hord)⟩
 
-/-- Concrete `n ≥ 3` closed-loop system on `SpatialPatch d a b` with `ephapticKernel d a b`,
-`s(θ) = Real.sin θ`, and nonlinear back-action `F(φ, θ_i) = φ + (1 + (Real.sin θ_i)²) * φ²`
-carrying a strictly positive nonconstant gain `β(θ_i) = 1 + (Real.sin θ_i)²`. -/
+/-- Patch system with `ephapticKernel`, presynaptic sine currents and quadratic feedback
+`φ + (1 + (Real.sin θ_i)²) * φ²`. T3 uses `n ≥ 3` to choose three distinct units. -/
 noncomputable def quadraticFieldLoopSystem {n d : ℕ} {τ : ℝ} (hτ : 0 < τ)
     {a b : Fin d → ℝ} (emb : SpatialEmbedding n (SpatialPatch d a b)) :
     FieldOscillatorSystem n τ (SpatialPatch d a b) where
@@ -1335,15 +1312,11 @@ noncomputable def quadraticFieldLoopSystem {n d : ℕ} {τ : ℝ} (hτ : 0 < τ)
   backAction := fun φ θ_i => φ + (1 + (Real.sin θ_i) ^ 2) * φ ^ 2
 
 /-- **Theorem 3 (`T3_nonlinear_nonconstant_gain_three_body` — Genuine three-body drive):**
-1. **Linear field & affine back-action stay star-pairwise:** Under presynaptic currents,
-   the linear field layer `θ ↦ S.field θ y` has `mixedSecondDiff = 0`; graph-only (`F = 0`)
-   and any affine back-action `F(φ, θ_i) = α(θ_i) * φ + β(θ_i)` are star-pairwise
-   (`IsStarPairwiseDrive`, hence `mixedSecondDiff = 0`).
-2. **Constant-gain `φ²` only breaks the star ansatz:** Any quadratic back-action
-   `F(φ, θ_i) = α(θ_i) * φ + c * φ²` with constant `c : ℝ` is still all-pairs pairwise
-   (`IsAllPairsDrive`), so its third-order mixed difference vanishes identically.
-3. **Nonlinear back-action with nonconstant gain `β(θ_i)` is genuinely three-body:** On
-   `n ≥ 3` units embedded in `SpatialPatch d a b` with `ephapticKernel d a b`,
+1. Graph-only drive is star-pairwise. Under presynaptic currents the field has zero
+   mixed second difference for `j ≠ k`, and affine feedback gives a star-pairwise drive.
+2. Under presynaptic currents, feedback `α(θ_i) * φ + c * φ²` with constant `c` gives
+   an all-pairs drive. The separate star obstruction needs a nonzero second difference.
+3. For `τ > 0` and `n ≥ 3` units embedded in `SpatialPatch d a b` with `ephapticKernel d a b`,
    `quadraticFieldLoopSystem hτ emb` (`F(φ, θ_i) = φ + (1 + (sin θ_i)²) * φ²`) has a
    nonzero third-order mixed difference `mixedThirdDiff ≠ 0` on unit `0` and therefore is
    neither `IsAllPairsDrive` (`∑ p, ∑ q, g p q (θ p) (θ q)`) nor `IsAllPairsOrderedDrive`
@@ -1418,12 +1391,10 @@ private theorem cubic_backAction_strictMono {u v : ℝ} (h : u < v) :
       (v - u) * (1 + (u + v / 2) ^ 2 + 3 * v ^ 2 / 4) := by ring
   nlinarith
 
-/-- **Sensitivity to spatial embedding alone (both `drive` and `delayedDrive`):**
-For any `n ≥ 2`, any wiring graph `g : WiringGraph n τ`, and any continuous kernel `G` with
-`G (p, p) ≠ G (p, q)`, two `FieldOscillatorSystem` instances sharing the exact same `graph`
-(same weights and delays), `kernel`, `omega`, `somaCurrent`, `synCurrent`, `synDrive`, and
-nonlinear `backAction` (`φ ↦ φ + φ³`), differing ONLY in their spatial embedding, have
-strictly different `drive` AND strictly different `delayedDrive`. -/
+/-- For `n ≥ 2` and `G (p, p) ≠ G (p, q)`, two systems with graph `g`, kernel `G`
+and equal feedback have different embeddings, drives and delayed drives. The proof
+uses `φ ↦ φ + φ³` and changes only the embedding. Equality of intrinsic drives,
+currents and direct coupling is a property of these witnesses. -/
 theorem same_graph_different_dynamics_via_embedding {n : ℕ} (hn : 2 ≤ n) {τ : ℝ}
     {K : Type*} [TopologicalSpace K]
     (g : WiringGraph n τ) (G : C(K × K, ℝ)) {p q : K}
@@ -1499,10 +1470,10 @@ theorem same_graph_different_dynamics_via_embedding {n : ℕ} (hn : 2 ≤ n) {τ
     simpa only [delayedDrive_constEdgeHistory] using this
   exact ⟨S₁, S₂, rfl, rfl, rfl, rfl, rfl, hemb, hdrv_ne, hdel_ne⟩
 
-/-- **Sensitivity to back-action response alone (both `drive` and `delayedDrive`):**
-Comparing linear back-action `F₁(φ, θ) = φ` against quadratic back-action
-`F₂(φ, θ) = φ + φ²` on any wiring graph `g`, any embedding `emb`, and any kernel `G` with
-`G (x₀, x₀) ≠ 0` yields strictly different `drive` AND strictly different `delayedDrive`. -/
+/-- For `n ≥ 1` and `G (x₀, x₀) ≠ 0` at unit zero, two systems with graph `g`,
+embedding `emb` and kernel `G` have different responses, drives and delayed drives.
+The proof changes only the response, from `φ` to `φ + φ²`. The statement leaves
+intrinsic drives, currents and direct coupling unconstrained. -/
 theorem same_graph_different_dynamics_via_response {n : ℕ} (hn : 1 ≤ n) {τ : ℝ}
     {K : Type*} [TopologicalSpace K]
     (g : WiringGraph n τ) (emb : SpatialEmbedding n K) (G : C(K × K, ℝ))
@@ -1701,8 +1672,8 @@ theorem same_weights_different_delays_different_delayedDrive {n : ℕ} {τ : ℝ
     linarith
   exact ⟨rfl, hdel_ne, hfield_ne, hdrv_ne⟩
 
-/-- **Field-history lag changes `historyDrive`:** For any system with strictly monotone
-`backAction(·, a)` on `[0, ∞)` and any two distinct continuum lags `d₁ ≠ d₂ ∈ DelayWindow τ`,
+/-- **Field-history lag changes `historyDrive`.** For `n ≥ 1`, a phase `a` with
+`backAction(·, a)` strictly increasing on `[0, ∞)`, and distinct lags `d₁, d₂ ∈ DelayWindow τ`,
 changing the field-history readout lag from `d₁` to `d₂` changes `S.historyDrive` on
 `WholeState n K τ`. -/
 theorem different_fieldLag_different_historyDrive {n : ℕ} (hn : 1 ≤ n) {τ : ℝ}
@@ -1724,26 +1695,16 @@ theorem different_fieldLag_different_historyDrive {n : ℕ} (hn : 1 ≤ n) {τ :
   have hlt := hF_mono 0 1 le_rfl zero_lt_one
   linarith
 
-/-- **Genuine inverse underdetermination for instantaneous `drive` (two distinct connectomes
-yielding the exact same closed-loop instantaneous drive):**
-Given `n ≥ 2`, `τ > 0`, and any symmetric constant-diagonal kernel `G` with
-`G (p, q) < G (p, p)` (instantiated both on any compact Hausdorff infinite `K` and on
-`SpatialPatch d a b` with `ephapticKernel d a b`), there exist two systems `S₁, S₂` with:
-- **strictly distinct connectomes** (`S₁.graph.weight ≠ S₂.graph.weight`, hence
-  `S₁.graph ≠ S₂.graph`: `S₁` has `0` edges, while `S₂` has `2(n - 1)` strictly positive
-  directed edges of weight `G(p, p) - G(p, q) > 0` incident to unit `1`),
-- **identical** `kernel = G`, `omega`, non-constant `somaCurrent = Real.sin`,
-  `synCurrent = 0`, nonzero `synDrive = fun _ x => Real.sin x`, and nonzero linear
-  `backAction = fun φ _ => φ`,
-- compensating spatial embeddings `S₁.emb ≠ S₂.emb` (moving unit `1` from `p` to `q`),
-such that **`S₁.drive = S₂.drive`** identically for every unit `i : Fin n` and every phase
-vector `θ : Fin n → ℝ`.
+/-- **Distinct connectomes with equal instantaneous drive.**
+For `n ≥ 2`, `τ > 0` and a symmetric constant-diagonal kernel `G` with
+`G (p, q) < G (p, p)`, two systems have different weights and embeddings but identical
+`drive`. The first graph is edgeless and the second has a positive edge `1 → 0`. They
+share `G`, `omega`, `somaCurrent`, `synDrive` and `backAction`.
 
-*Scope note:* This exact connectome equivalence is proved for instantaneous `drive` by also
-moving the spatial embedding (`S₁.emb ≠ S₂.emb`) and setting `synCurrent = 0` with linear
-`backAction` (`F(φ, θ_i) = φ`), where direct synaptic weight `G(p, p) - G(p, q)` compensates
-the ephaptic attenuation caused by moving unit `1` from `p` to `q`. Same embedding, and the
-same whole, are not shown. -/
+The proof moves unit one from `p` to `q` and assigns weight `G (p, p) - G (p, q)` to
+exactly `2(n - 1)` directed edges incident to it. These witnesses use sine for the
+somatic current and nonzero direct drive, zero synaptic current and identity feedback.
+The equality concerns instantaneous drive only. -/
 theorem distinct_connectomes_same_instantaneous_drive {n : ℕ} (hn : 2 ≤ n) {τ : ℝ} (hτ : 0 < τ)
     {K : Type*} [TopologicalSpace K]
     (G : C(K × K, ℝ)) {p q : K}
@@ -1822,26 +1783,22 @@ theorem distinct_connectomes_same_instantaneous_drive {n : ℕ} (hn : 2 ≤ n) {
     hemb_ne, hdrv_eq⟩
 
 /-- **Theorem 4 (`T4_drive_sensitivity_and_connectome_equivalence`):**
-On any compact Hausdorff continuum `K` with `Infinite K`, for any `n ≥ 2` and `τ > 0`, there
-exists a strictly positive, symmetric, constant-diagonal continuous kernel `G : C(K × K, ℝ)`
-such that:
-1. **Sensitivity of `delayedDrive` and `drive` to embedding and to `F`:** For every wiring
-   graph `g`, varying `emb` alone changes both `drive` and `delayedDrive`, and varying
-   `backAction` alone changes both `drive` and `delayedDrive`. Consequently, no function of
-   `WiringGraph n τ` determines `S.drive` or `S.delayedDrive`.
-2. **Sensitivity of `delayedDrive` to conduction delays (same weights, different delays):**
-   For any two distinct continuum delays `d₁ ≠ d₂ ∈ DelayWindow τ`, there exist two systems
-   with identical graph weights, embedding, kernel, currents, and nonlinear back-action,
-   differing ONLY in `graph.delay`, that have strictly different `delayedField` and
-   `delayedDrive`. Consequently, no function of `graph.weight` alone determines `S.delayedDrive`.
-3. **Inverse underdetermination for instantaneous `drive` (moving embedding, `synCurrent = 0`,
-   linear `F`):** There exist two systems (`distinct_connectomes_same_instantaneous_drive`)
-   with **strictly distinct connectomes** (`S₁.graph.weight ≠ S₂.graph.weight`: `0` edges vs
-   `2(n - 1)` positive edges) that also move the spatial embedding (`S₁.emb ≠ S₂.emb`) and
-   set `synCurrent = 0` with linear `backAction` (`F(φ, θ_i) = φ`) — sharing identical kernel
-   `G`, `omega`, `somaCurrent`, and nonzero `synDrive` — yet yield the exact same
-   instantaneous drive `S₁.drive = S₂.drive`. Same embedding, and the same whole, are not
-   shown. -/
+For infinite compact Hausdorff `K`, `n ≥ 2` and `τ > 0`, there is a strictly positive
+continuous kernel `G` with the following witnesses.
+1. For every graph, one pair has equal feedback and unequal embeddings. Another has
+   equal embeddings and unequal feedback. Both pairs differ in `drive` and `delayedDrive`.
+2. For every `d₁ ≠ d₂` in the window, two systems with equal weights, embedding and
+   feedback have unequal delay functions, delayed fields and delayed drives.
+3. Two systems with distinct graphs and weights have equal instantaneous drive.
+
+The proof uses a symmetric constant-diagonal kernel. In (1) and (2) it varies a single
+parameter and in (2) assigns `d₁` and `d₂` to the same edge. These construction details
+and equality of intrinsic drives, currents and direct coupling are absent from the
+conjunction. The connectome clause (3) retains only the graph and weight inequalities,
+shared kernel and drive equality from `distinct_connectomes_same_instantaneous_drive`.
+
+Across systems, the graph determines neither drive function, and the weights alone
+do not determine the delayed drive. -/
 theorem T4_drive_sensitivity_and_connectome_equivalence {n : ℕ} (hn : 2 ≤ n)
     {τ : ℝ} (hτ : 0 < τ)
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K] :
@@ -1857,17 +1814,14 @@ theorem T4_drive_sensitivity_and_connectome_equivalence {n : ℕ} (hn : 2 ≤ n)
           S₁.graph = g ∧ S₂.graph = g ∧ S₁.kernel = G ∧ S₂.kernel = G ∧
           S₁.emb = S₂.emb ∧ S₁.backAction ≠ S₂.backAction ∧
           S₁.drive ≠ S₂.drive ∧ S₁.delayedDrive ≠ S₂.delayedDrive)) ∧
-      -- (2) Sensitivity of delayedDrive to delays alone (identical weights)
+      -- (2) Unequal delays and delayed drives at fixed weights, embedding, kernel and feedback
       (∀ d₁ d₂ : DelayWindow τ, d₁ ≠ d₂ →
         ∃ S₁ S₂ : FieldOscillatorSystem n τ K,
           S₁.graph.weight = S₂.graph.weight ∧ S₁.graph.delay ≠ S₂.graph.delay ∧
           S₁.emb = S₂.emb ∧ S₁.kernel = G ∧ S₂.kernel = G ∧
           S₁.backAction = S₂.backAction ∧
           S₁.delayedField ≠ S₂.delayedField ∧ S₁.delayedDrive ≠ S₂.delayedDrive) ∧
-      -- (3) Inverse underdetermination for instantaneous drive: the witness
-      -- (`distinct_connectomes_same_instantaneous_drive`) also moves the embedding
-      -- (`S₁.emb ≠ S₂.emb`) and sets `synCurrent = 0` with linear `F` (`backAction = fun φ _ => φ`);
-      -- same embedding, and the same whole, are not shown
+      -- (3) Equal instantaneous drive and kernel with different graph weights
       (∃ S₁ S₂ : FieldOscillatorSystem n τ K,
         S₁.graph ≠ S₂.graph ∧ S₁.graph.weight ≠ S₂.graph.weight ∧
         S₁.kernel = G ∧ S₂.kernel = G ∧ S₁.drive = S₂.drive)) ∧
@@ -2094,7 +2048,7 @@ private theorem exists_delayWindow_bump_on_finset {τ : ℝ}
 
 /-- **Continuum-delay delayed-drive and delayed-field families are not contained in any
 finite-dimensional subspace:**
-Fix a base system `S₀` with an active edge `(j₀, k₀)` (`S₀.graph.weight j₀ k₀ ≠ 0`) and
+For `τ > 0`, fix a base system `S₀` with an active edge `(j₀, k₀)` and
 zero-at-zero resting configuration (`omega i = 0`, `somaCurrent 0 = 0`, `synCurrent 0 0 = 0`,
 `synDrive 0 0 = 0`, `backAction 0 0 = 0`), with unit `i ≠ k₀` such that activating edge
 `(j₀, k₀)` to value `b` gives a nonzero delayed field at `unitPos i` and nonzero back-action.
@@ -2225,8 +2179,9 @@ theorem continuum_delay_drive_and_field_linearIndependent {n : ℕ} {τ : ℝ} (
     fun W hW => not_subset_finiteDimensional_of_linearIndependent_infinite hlin_drive W,
     fun W hW => not_subset_finiteDimensional_of_linearIndependent_infinite hlin_field W⟩
 
-/-- **Continuum field-history lag family for `historyDrive` is linearly independent:**
-As the field-history readout lag `d` ranges over `DelayWindow τ`, the family of functionals
+/-- **Linear independence under variation of field lag.** Assume `τ > 0`,
+`omega i = 0`, `synDrive 0 0 = 0`, `backAction 0 0 = 0` and `backAction b 0 ≠ 0`
+for some `b`. As the field lag `d` ranges over `DelayWindow τ`, the family
 `d ↦ (fun w : WholeState n K τ => S₀.historyDrive (fun _ => d) i w)` in
 `WholeState n K τ → ℝ` is linearly independent over `ℝ` and hence not contained in any
 finite-dimensional subspace. -/
@@ -2306,8 +2261,8 @@ theorem edgeDelayState_infinite_dimensional {n : ℕ} (hn : 1 ≤ n) {τ : ℝ} 
     (aleph0_lt_rank_continuousMap_of_compact_infinite (K := DelayWindow τ))
     (LinearMap.rank_le_of_injective emb hinj)
 
-/-- History state type property: the product state type `WholeState n K τ` is
-infinite-dimensional with strictly uncountable algebraic rank (`ℵ₀ < Module.rank`). -/
+/-- For `τ > 0` and nonempty compact Hausdorff `K`, the product `WholeState n K τ`
+has infinite dimension and uncountable algebraic rank for every `n`. -/
 theorem wholeState_infinite_dimensional (n : ℕ) {K : Type*} [TopologicalSpace K]
     [CompactSpace K] [T2Space K] [Nonempty K] {τ : ℝ} (hτ : 0 < τ) :
     ¬ FiniteDimensional ℝ (WholeState n K τ) ∧
@@ -2326,8 +2281,9 @@ theorem wholeState_infinite_dimensional (n : ℕ) {K : Type*} [TopologicalSpace 
   refine ⟨fun hfin => hfield.1 (Module.Finite.of_surjective proj hsurj),
     lt_of_lt_of_le hfield.2 (LinearMap.rank_le_of_injective emb hinj)⟩
 
-/-- No finite-dimensional linear stack (in particular no `ClockedLagState L N`), paired with
-any decoder, can factor an injective map on the history state type `WholeState n K τ`. -/
+/-- For `τ > 0` and nonempty compact Hausdorff `K`, no injective target on
+`WholeState n K τ` factors through a linear encoder into `ClockedLagState L N`,
+even with an arbitrary decoder. -/
 theorem no_clocked_stack_factors_wholeState_drive {n L N : ℕ}
     {K α : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K] [Nonempty K]
     {τ : ℝ} (hτ : 0 < τ) {T : WholeState n K τ → α} (hT : Function.Injective T) :
@@ -2414,15 +2370,16 @@ noncomputable def spatiotemporalIntegralCoupling {d : ℕ} {a b : Fin d → ℝ}
             simpa [Homeomorph.symm_apply_apply] using hx₀⟩ }
 
 /-- **Theorem 5 (`T5_history_state_and_continuum_delay_dimension`):**
-For any compact Hausdorff space `K` with `Infinite K` (note: the history-type clauses need
-only `[Nonempty K]` and `0 < τ`), any `n ≥ 2`, `d ≥ 1`, `τ > 0`, and nondegenerate
-`SpatialPatch d a b`:
+Assume infinite compact Hausdorff `K`, `n ≥ 2`, `d ≥ 1`, `τ > 0` and a nondegenerate
+`SpatialPatch d a b`.
 1. **Finite-rank instantaneous image:** For every `(G, g, emb)`, the instantaneous image
    `LinearMap.range (generatedField G g emb) ⊆ C(K, ℝ)` is finite-dimensional with
-   `Module.finrank ≤ n + n²` (and every `S.field θ` and `S.delayedField θ h` stays in this
-   same `≤ (n + n²)`-dimensional spatial subspace).
-2. **History state type property:** `WholeState n K τ`, `EdgeDelayState n τ`, and
-   `FieldHistoryState K τ` are infinite-dimensional (`ℵ₀ < Module.rank`).
+   `Module.finrank ≤ n + n²`. Membership of instantaneous and delayed fields in this
+   image follows separately from their definitions.
+2. **History spaces.** `WholeState n K τ`, `EdgeDelayState n τ` and `FieldHistoryState K τ`
+   are infinite-dimensional. T5 gives uncountable rank for the whole state. Separate
+   lemmas give the component ranks for `τ > 0`, assuming `n ≥ 1` for edge histories
+   and nonempty compact Hausdorff `K` for field histories.
 3. **Activity-history dimension and continuum-delay operator families:**
    - (a) **Activity-history dimension:** For any positive kernel `G > 0` and any `(g, emb)`,
      the generated spatiotemporal field-history image
@@ -2430,21 +2387,16 @@ only `[Nonempty K]` and `0 < τ`), any `n ≥ 2`, `d ≥ 1`, `τ > 0`, and nonde
      contained in any finite-dimensional subspace (`ℵ₀ < Module.rank`), inheriting its
      infinite dimension from somatic activity histories in `GraphActivityHistory n τ`
      (`generatedFieldHistory` acts pointwise in time and does not read `graph.delay`).
-   - (b) **Delay-operator family:** As the conduction delay `d ∈ DelayWindow τ` on an active
-     edge ranges over the continuum `[-τ, 0]`, there is a closed-loop system family
-     `d ↦ S₀.withEdgeDelay i0 i1 d` (with fixed weights, embedding, positive kernel, and
-     nonlinear nonconstant-gain back-action) whose delayed-drive operator family in
-     `EdgeDelayState n τ → ℝ` AND delayed-field operator family in
-     `EdgeDelayState n τ → C(K, ℝ)` are each linearly independent over `DelayWindow τ` and
-     NOT contained in any finite-dimensional subspace (while each spatial `delayedField`
-     still lies in the rank-`≤ n + n²` image).
-   - (c) **Field-lag operator family:** Likewise, as the field-history lag `d ∈ DelayWindow τ`
-     ranges over `[-τ, 0]`, the `historyDrive` operator family in `WholeState n K τ → ℝ` is
-     linearly independent and NOT contained in any finite-dimensional subspace.
-4. **Function-space grid and clocked-stack corollaries:** On the continuous history spaces
-   `FieldHistoryState`, `EdgeDelayState`, and `WholeState`, no finite sensor/time grid
-   determines a strictly positive coupling functional, and no finite clocked lag stack
-   factors an injective map on `WholeState n K τ`. -/
+   - (b, c) **Operator families.** For some `S₀, i, j₀, k₀`, varying the delay at
+     `(j₀, k₀)` gives delayed-drive and delayed-field families at zero phase, and
+     varying the constant field lag gives a history-drive family at `i`. Each range
+     escapes every finite-dimensional subspace of its function space. The proof uses
+     the linear independence lemmas for a system satisfying their zero-at-rest and
+     nonzero-response hypotheses. T5 retains the three non-containment conclusions.
+4. **Finite sampling.** No finite grid determines a strictly positive field-history
+   coupling, the stated patch integral or the positively weighted delay integral of
+   the single edge history `h 0 0`. No injective target on `WholeState n K τ` factors
+   through a linear encoder into `ClockedLagState L N` followed by any decoder. -/
 theorem T5_history_state_and_continuum_delay_dimension {n d : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ d)
     {τ : ℝ} (hτ : 0 < τ) {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K] :
@@ -2465,8 +2417,8 @@ theorem T5_history_state_and_continuum_delay_dimension {n d : ℕ} (hn : 2 ≤ n
         (∀ W : Submodule ℝ (FieldHistoryState K τ), FiniteDimensional ℝ W →
           ¬ ((LinearMap.range (generatedFieldHistory G g emb) : Set (FieldHistoryState K τ)) ⊆
             (W : Set (FieldHistoryState K τ))))) ∧
-    -- (3b, 3c) Continuum-delay delayedDrive, delayedField, and historyDrive images are
-    -- linearly independent and not contained in any finite-dimensional subspace
+    -- (3b, 3c) Some system has three operator families whose ranges each escape
+    -- every finite-dimensional subspace.
     (∃ (S₀ : FieldOscillatorSystem n τ K) (i j₀ k₀ : Fin n),
       (∀ W : Submodule ℝ (EdgeDelayState n τ → ℝ), FiniteDimensional ℝ W →
         ¬ Set.range (fun d : DelayWindow τ => fun h : EdgeDelayState n τ =>
@@ -2805,28 +2757,21 @@ theorem threeWayPhaseProd_invariant_iff_closedTriangle {n : ℕ}
 
 /-! ## Section 8: Headline Synthesis (Theorems 1–5) -/
 
-/-- **Headline synthesis (`field_oscillators_headline`):** Unites the restated Theorems 1–5:
-1. **T1 (Embedding changes `φ`):** No function of `(graph, activity)` alone determines
-   `generatedField (ephapticKernel d a b)` across embeddings (zero-edge-current witness).
-2. **T2 (Corollary — positive kernel + monotone `F`):** On `emptyWiringGraph` with
-   `ephapticKernel d a b`, every distinct pair `(j, i)` is `EffectivelyCoupled` despite zero
-   graph edges.
-3. **T3 (Genuine three-body drive):** With nonlinear back-action and nonconstant gain
-   `β(θ_i) = 1 + (sin θ_i)²`, `quadraticFieldLoopSystem` has nonzero third-order mixed
-   difference and is neither `IsAllPairsDrive` nor `IsAllPairsOrderedDrive`.
-4. **T4 (Sensitivity of `delayedDrive` + connectome equivalence for instantaneous `drive`):**
-   No function of `WiringGraph n τ` determines `S.delayedDrive`, no function of `graph.weight`
-   alone determines `S.delayedDrive` (varying delays changes `delayedDrive`), and two strictly
-   distinct connectomes (`S₁.graph.weight ≠ S₂.graph.weight`) yield identical instantaneous
-   `S₁.drive = S₂.drive` via a witness (`distinct_connectomes_same_instantaneous_drive`) that
-   also moves the spatial embedding (`S₁.emb ≠ S₂.emb`) and sets `synCurrent = 0` with linear
-   back-action `F(φ, θ_i) = φ` (same embedding, and the same whole, are not shown).
-5. **T5 (Finite-rank instantaneous field vs. infinite-dimensional history space and
-   continuum-delay operator family):** Instantaneous `generatedField` has `finrank ≤ n + n²`;
-   `WholeState n K τ` is infinite-dimensional (`ℵ₀ < Module.rank`, with the activity-history
-   dimension of `LinearMap.range (generatedFieldHistory G g emb)` proved in `T5`); and as
-   conduction delays range over `DelayWindow τ`, the delayed-drive operator family in
-   `EdgeDelayState n τ → ℝ` is not contained in any finite-dimensional subspace. -/
+/-- **Headline synthesis.** Assume `n ≥ 3`, `τ > 0`, a nondegenerate spatial patch
+with `d ≥ 1`, an embedding in that patch and infinite compact Hausdorff `K`.
+1. For the patch kernel, graph and activity alone cannot determine the field across
+   embeddings. T1 supplies a zero-edge-current witness.
+2. The patch system `sparseGraphDenseFieldSystem` with `ephapticKernel` has no edges
+   and couples every distinct pair.
+3. The drive at unit zero of `quadraticFieldLoopSystem` admits neither all-pairs form.
+   T3 also gives the explicit nonzero mixed third difference.
+4. Neither the graph nor its weights determine `delayedDrive`. Some systems have
+   distinct weights and equal instantaneous drive. Moving the embedding and using
+   zero synaptic current and identity feedback are features of the connectome proof.
+5. The instantaneous field map has `finrank ≤ n + n²` and `WholeState n K τ` has
+   uncountable rank. For some system and indices, varying one edge delay gives a
+   delayed-drive family at zero phase outside every finite-dimensional subspace.
+   T5 separately treats generated histories and the other two operator families. -/
 theorem field_oscillators_headline {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d)
     {τ : ℝ} (hτ : 0 < τ) {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
     (emb : SpatialEmbedding n (SpatialPatch d a b))
@@ -2844,18 +2789,14 @@ theorem field_oscillators_headline {n d : ℕ} (hn : 3 ≤ n) (hd : 1 ≤ d)
     (let S := quadraticFieldLoopSystem hτ emb
      let i0 : Fin n := ⟨0, by omega⟩
      ¬ IsAllPairsDrive (S.drive i0) ∧ ¬ IsAllPairsOrderedDrive i0 (S.drive i0)) ∧
-    -- T4: delayedDrive is sensitive to embedding, F, and delays; distinct connectomes share
-    -- instantaneous drive via a witness that also moves the embedding and sets `synCurrent = 0`
-    -- with linear `F` (same embedding, and the same whole, are not shown)
+    -- T4: Graph and weights each fail to determine delayed drive. Distinct weights can share drive.
     ((¬ ∃ Φ : WiringGraph n τ → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
         ∀ S : FieldOscillatorSystem n τ K, Φ S.graph = S.delayedDrive) ∧
       (¬ ∃ Φ : (Fin n → Fin n → ℝ) → (Fin n → (Fin n → ℝ) → EdgeDelayState n τ → ℝ),
         ∀ S : FieldOscillatorSystem n τ K, Φ S.graph.weight = S.delayedDrive) ∧
       (∃ S₁ S₂ : FieldOscillatorSystem n τ K,
         S₁.graph ≠ S₂.graph ∧ S₁.graph.weight ≠ S₂.graph.weight ∧ S₁.drive = S₂.drive)) ∧
-    -- T5: Instantaneous field has rank ≤ n + n², while WholeState is infinite-dimensional
-    -- and the continuum-delay delayedDrive operator family is not contained in any
-    -- finite-dimensional subspace
+    -- T5: Finite instantaneous rank, uncountable whole-state rank and a delay-family witness
     ((∀ (G : C(K × K, ℝ)) (g : WiringGraph n τ) (e : SpatialEmbedding n K),
         Module.finrank ℝ (LinearMap.range (generatedField G g e)) ≤ n + n ^ 2) ∧
       ¬ FiniteDimensional ℝ (WholeState n K τ) ∧
