@@ -4,6 +4,8 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- R1 web copy: step 11 merged; least-cost premise at the horizon (step 12); changelog through #335 ([#337](https://github.com/todd866/nine-fourths/pull/337))
+- RegistrationHeat.LeastCost: premise 13 applied to the horizon's record in two readings; least forced heat selects the merge-free record; the lost ticks per registrar stay free ([#336](https://github.com/todd866/nine-fourths/pull/336))
 - R1 web copy: quantum stretch bound merged; changelog through #334 ([#335](https://github.com/todd866/nine-fourths/pull/335))
 - Continuum region with real derivatives; consistency models on ℝᵈ, one with curvature the Ricci tensor of a metric ([#333](https://github.com/todd866/nine-fourths/pull/333))
 - R1 web copy: continuum region and curvature from a metric (step 11) ([#334](https://github.com/todd866/nine-fourths/pull/334))
