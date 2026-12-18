@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a thirteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with one exception: the heat law for a memory that starts entangled with the system (step 5 of the unification appendix) has passed the full build and axiom audit on its own branch and is being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2061,8 +2061,21 @@ subadditivity of quantum entropy <span class="citation" data-cites="liebruskai">
 the entropy an instrument produces is convex in the state. That theorem
 is now proved in the library, from the joint convexity of quantum
 relative entropy, so these bounds carry no assumption about entropy.
-<strong>[Proved, merged]</strong> Not shown: a memory entangled with the
-system at the start. <strong>[Open]</strong></p></li>
+<strong>[Proved, merged]</strong> The memory may also start entangled
+with the system. For any joint starting state of system and memory, the
+bound holds exactly as stated, in the system’s own entropy, with no
+correction: the first write reads the memory in the basis of its record,
+and the forced heat depends only on what that reading leaves. Stated
+instead in the entropy of the system given the memory, which can be
+negative for an entangled pair, the bound needs a term for the
+correlation that leaves the pair. Without that term it fails: for a
+maximally entangled pair measured once, the conditional entropy rises by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">\ln 2</annotation></semantics></math>
+and no heat is forced. The earlier cases follow from this one.
+<strong>[Proved, in review]</strong> Not shown: a record whose writes
+act on the memory without reading it; and whether what crosses a horizon
+starts entangled with the record that stays.
+<strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
@@ -2189,10 +2202,22 @@ the metric’s own light rays that is, at that point, neither expanding
 nor shearing, and the change of area along it, to first order in the
 distance along the rays, is the stated multiple of the curvature. For a
 general metric the same conclusion is reduced to the existence of such
-families of rays. <strong>[Proved, merged]</strong> What remains: such
-families for an arbitrary metric, and the area beyond first order; the
-matter is read off from the curvature; the quantities at each point (the
-density
+families of rays. <strong>[Proved, merged]</strong> The one metric was a
+special case. For every metric of the form
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>φ</mi><annotation encoding="application/x-tex">\varphi</annotation></semantics></math>
+any smooth function, such families of light rays exist at every point
+and in every null direction, and Einstein’s equation holds if and only
+if the heat balance holds with the area change read from them. For every
+metric that has an orthonormal frame at each point, varying smoothly,
+the same equivalence holds with the area change read from families of
+curves that are light rays only to first order at the point; where exact
+families exist they give the same area change. <strong>[Proved,
+merged]</strong> What remains: exact families for a metric that is not
+of that form, and the smooth frame, which is supplied and not
+constructed; the area beyond first order; the matter is read off from
+the curvature; the quantities at each point (the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
 the windows, the capacities) are chosen; and no premise of this paper
 says what a non-whole number of crossings counts.
@@ -2341,8 +2366,10 @@ registration. What the present account adds is that both sides of the
 equation are counts of the same kind of event, that the heat law which
 prices them is the one proved for a finite cut in step 5, and that a
 failure of the balance has a definite price in heat. Second, the limits
-of the consistency models in step 11: they are built for one metric, the
-quantities at each point are chosen, and a real-valued number of
+of the consistency models in step 11: the light-ray form is exact only
+for metrics of the form
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>,
+the quantities at each point are chosen, and a real-valued number of
 crossings has no stated meaning as a count. Third, the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
 The field equation fixes only the product
@@ -2350,13 +2377,15 @@ The field equation fixes only the product
 and nothing here supplies a length from which
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
 could be derived, so Newton’s constant is an input. Fourth, the quantum
-cases named at the end of step 5.</p>
+cases named at the end of step 5: none of them is known to bear on the
+horizon’s heat law, which uses the system’s own entropy.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>The light-ray derivation of step 11 for metrics beyond the one
-treated; and whether the statement assumed at the end of step 12 follows
-from a model in which the horizon’s registrars are the cells of its
-record.</p>
+<p>Exact families of light rays for an arbitrary metric, which needs
+solutions of the light-ray equation with prescribed second derivatives
+at a point; and whether the statement assumed at the end of step 12
+follows from a model in which the horizon’s registrars are the cells of
+its record.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -3190,6 +3219,29 @@ equivalent to the balance. A quantity that scales as the square along a
 ray and stays bounded is zero. Einstein’s equation holds if and only if
 registrars gained and crossing registrations differ by a bounded number
 along every null ray.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.EntangledMemory</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.EntangledCutRecord.quantum_clausius_stretch</code>,
+<code>Unification.RegistrationCore.EntangledCutRecord.quantum_clausius_conditional</code>,
+<code>Unification.RegistrationCore.bell_conditional_uncorrected_fails</code></td>
+<td style="text-align: left;">The heat law over any stretch for any
+joint start of system and memory, entangled included. The conditional
+form with its mutual-information term. A maximally entangled pair for
+which the conditional form without that term fails.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WitnessFrame</code></td>
+<td style="text-align: left;"><code>Unification.Geometry.ConformallyFlat.conformal_clausius_iff_einstein</code>,
+<code>Unification.Geometry.frame_clausius_iff_einstein</code>,
+<code>Unification.RegistrationCore.HorizonPencil.capstone_conformal</code></td>
+<td style="text-align: left;">For every metric
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>:
+the heat balance with area change from the metric’s light rays, if and
+only if Einstein’s equation. For every metric with a smooth orthonormal
+frame: the same with first-order families. The model for every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>
+that meets a strict convergence condition.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
