@@ -31,4 +31,6 @@ Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 A finite-time blowup is a property of the clocked equation. In the time the programme admits, the same history is a global solution, defined for every registered time. Near the singular instant the emergent velocity is the clocked velocity divided by a rate that grows like `‖v‖³`, so the flow never reaches the coordinate instant `T★`. The clocked solution remains correct inside its own frame, which is why OpenAI's Lean proof stands as mathematics. What the programme denies is that its time parameter is physical time.
 
+The clock rate `w(u)` is a tick rate. [REGISTRATION_CLOCK.md](REGISTRATION_CLOCK.md) shows that a registrar following `u` at temperature `T(u)` gives the clock `w = k_B T(u)/ħ`, that every clock has this form, and that `k_B T/ħ` is the ceiling for a registrar at fixed `T`.
+
 Related: `docs/METATIME_BLOWUP.md` (registration demand, degrees of freedom, hand-over to the prime-oscillator sector).
