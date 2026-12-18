@@ -1,4 +1,5 @@
 import Unification.TimeLineFourth
+import Unification.CombinationTones
 import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Finset.SymmDiff
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
@@ -46,12 +47,19 @@ private theorem flow_add (a b : ℝ) : primeFlow (a + b) = primeFlow a + primeFl
   simp only [primeFlow, add_mul, AddCircle.coe_add, Pi.add_apply]
 
 /-- Signed angular frequency of a finite-support character. -/
-def frequency (k : Nat.Primes →₀ ℤ) : ℝ := k.sum fun p z => (z : ℝ) * Real.log (p.val : ℝ)
+abbrev frequency := CombinationTones.integerCombinationTone
+
+/-- The shared combination tone has the original signed angular frequency formula. -/
+theorem frequency_eq_sum (k : Nat.Primes →₀ ℤ) :
+    frequency k = k.sum fun p z => (z : ℝ) * Real.log (p.val : ℝ) := rfl
 
 theorem frequency_ne_zero {k : Nat.Primes →₀ ℤ} (hk : k ≠ 0) : frequency k ≠ 0 := by
-  obtain ⟨p, hp⟩ := Finsupp.support_nonempty_iff.mpr hk
-  exact primeCombination_ne_zero Subtype.val Subtype.val_injective k.support
-    (fun p _ => p.property) k ⟨p, hp, Finsupp.mem_support_iff.mp hp⟩
+  intro h
+  apply hk
+  apply CombinationTones.integerCombinationTone_injective
+  change frequency k = frequency 0
+  rw [h, frequency_eq_sum]
+  simp
 
 private def character (k : Nat.Primes →₀ ℤ) : C(PrimeTorus, ℂ) where
   toFun x := k.prod fun p z => ((AddCircle.toCircle (x p) : Circle) : ℂ) ^ z
@@ -76,7 +84,7 @@ private theorem character_flow (k : Nat.Primes →₀ ℤ) (t : ℝ) :
   simp_rw [primeFlow, AddCircle.toCircle_apply_mk, Circle.coe_exp,
     div_self Real.two_pi_pos.ne', one_mul, ← Complex.exp_int_mul, ← Complex.exp_sum]
   congr 1
-  simp only [frequency, Finsupp.sum, Finset.sum_mul, Complex.ofReal_sum,
+  simp only [frequency_eq_sum, Finsupp.sum, Finset.sum_mul, Complex.ofReal_sum,
     Complex.ofReal_mul, Complex.ofReal_intCast, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ => by ring
 
@@ -341,7 +349,7 @@ private theorem combinationPhase_flow (k : Nat.Primes →₀ ℤ) (t : ℝ) :
     combinationPhase k (primeFlow t) = ((t * frequency k : ℝ) : Phase) := by
   let q := QuotientAddGroup.mk' (AddSubgroup.zmultiples (2 * Real.pi))
   change _ = q (t * frequency k)
-  simp only [frequency, Finsupp.sum, Finset.mul_sum, map_sum]
+  simp only [frequency_eq_sum, Finsupp.sum, Finset.mul_sum, map_sum]
   apply Finset.sum_congr rfl
   intro p _
   change k p • ((t * Real.log (p.val : ℝ) : ℝ) : Phase) = ((t * _ : ℝ) : Phase)
@@ -429,7 +437,7 @@ private theorem frequency_difference {u v s : Finset Nat.Primes} (hu : u ⊆ s) 
     frequency (signedDifference u v) = logWidth u - logWidth v := by
   have hsub : (signedDifference u v).support ⊆ s :=
     Finset.symmDiff_subset_union.trans (Finset.union_subset hu hv)
-  unfold frequency Finsupp.sum
+  unfold frequency CombinationTones.integerCombinationTone Finsupp.sum
   rw [Finset.sum_subset hsub (fun p _ hp => by rw [Finsupp.notMem_support_iff.mp hp]; simp)]
   change (∑ p ∈ s, (((if p ∈ u then 1 else 0) - (if p ∈ v then 1 else 0) : ℤ) : ℝ) * _) = _
   simp only [Int.cast_sub, sub_mul, Finset.sum_sub_distrib]
@@ -582,3 +590,5 @@ theorem exists_exponential_firstOpposite (s : Finset Nat.Primes) {q : ℕ} (hq :
 end
 
 end Unification.TimeInfiniteD
+
+#print axioms Unification.TimeInfiniteD.frequency_eq_sum

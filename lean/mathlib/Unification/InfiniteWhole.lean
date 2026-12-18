@@ -2,6 +2,7 @@ import Whole.BlockMul
 import Whole.CutsVsWhole
 import Whole.SeparatingTest
 import Unification.Triads
+import Unification.CodeShadow
 import Unification.Registration
 import Unification.CodeTiming
 import Mathlib.Data.ENat.Lattice
@@ -413,7 +414,10 @@ theorem HasBorderRankLe.symFirstTwo {U W : Type*}
 /-! ## Section 2: Slice Triples, Separating Test, and Border-Rank Lower Bounds -/
 
 /-- A three-slice matrix presentation `M : Fin 3 → Matrix ι ι R` of a whole on cut `ι`. -/
-abbrev SliceTriple (ι R : Type*) := Fin 3 → Matrix ι ι R
+abbrev SliceTriple (ι R : Type*) := CodeShadow.SliceTriple ι R
+
+/-- The shared slice type retains the original three-matrix representation. -/
+theorem sliceTriple_eq (ι R : Type*) : SliceTriple ι R = (Fin 3 → Matrix ι ι R) := rfl
 
 /-- The trilinear law associated with a real `|ι| × |ι|` slice triple `M`. -/
 def sliceTripleLaw {ι : Type*} [Fintype ι] (M : SliceTriple ι ℝ) :
@@ -3517,3 +3521,5 @@ end Unification.InfiniteWhole
 #print axioms Unification.InfiniteWhole.adjugate_smul_of_nonempty
 #print axioms Unification.InfiniteWhole.HasSeparatingWitness.of_restriction
 #print axioms Unification.InfiniteWhole.matMulLaw_hasSeparatingWitness
+
+#print axioms Unification.InfiniteWhole.sliceTriple_eq

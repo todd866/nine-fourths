@@ -1,3 +1,4 @@
+import Unification.WriteRate
 import Mathlib.InformationTheory.KullbackLeibler.KLFun
 import Unification.WriteFluctuation
 import Unification.Hinge
@@ -374,7 +375,12 @@ theorem gibbs_prob_pos (bath : ThermalBath) (E : X → ℝ) (x : X) :
 
 /-- Mean internal energy `⟨E⟩_p = ∑ x, p(x) E(x)` of distribution `p` in landscape `E`. -/
 def meanEnergy (p : ProbDist X) (E : X → ℝ) : ℝ :=
-  ∑ x : X, p.prob x * E x
+  WriteRate.meanEnergy p E
+
+theorem meanEnergy_eq_writeRate (p : ProbDist X) (E : X → ℝ) :
+    meanEnergy p E = WriteRate.meanEnergy p E := rfl
+
+#print axioms meanEnergy_eq_writeRate
 
 /-- Nonequilibrium free energy `F(p, E) = ⟨E⟩_p - k_B T S(p)`. -/
 def noneqFreeEnergy (bath : ThermalBath) (E : X → ℝ) (p : ProbDist X) : ℝ :=
@@ -406,7 +412,7 @@ theorem noneqFreeEnergy_eq_freeEnergy_add_klDiv (bath : ThermalBath) (E : X → 
   rw [Finset.mul_sum]
   simp_rw [hpoint, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
     p.sum_eq_one, one_mul]
-  unfold noneqFreeEnergy meanEnergy shannonEntropy
+  unfold noneqFreeEnergy meanEnergy WriteRate.meanEnergy shannonEntropy
   ring
 
 /-- Equilibrium free energy minimizes `noneqFreeEnergy`: `F_eq(E) ≤ F(p, E)`. -/
@@ -502,7 +508,7 @@ theorem feedback_work_bound {bath : ThermalBath}
   have hU₀ :
       (∑ m : M, (sndMarginal F.joint).prob m * meanEnergy (condDist F.joint m) F.E₀) =
         meanEnergy (fstMarginal F.joint) F.E₀ := by
-    unfold meanEnergy
+    unfold meanEnergy WriteRate.meanEnergy
     simp_rw [Finset.mul_sum, ← mul_assoc, sndMarginal_mul_condDist]
     rw [Finset.sum_comm]
     simp_rw [← Finset.sum_mul]
@@ -601,7 +607,7 @@ theorem idealFeedbackProcess_meanWorkExt (bath : ThermalBath) (E₀ E₁ : X →
   have hU₀ :
       (∑ m : M, (sndMarginal F.joint).prob m * meanEnergy (condDist F.joint m) E₀) =
         meanEnergy (fstMarginal F.joint) E₀ := by
-    unfold meanEnergy
+    unfold meanEnergy WriteRate.meanEnergy
     simp_rw [Finset.mul_sum, ← mul_assoc, sndMarginal_mul_condDist]
     rw [Finset.sum_comm]
     simp_rw [← Finset.sum_mul]
