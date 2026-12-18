@@ -4,7 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
-- R1 web copy: step 13, light as what the record does not measure (in review) (this change)
+- R1 web copy: light statements merged (this change)
+- `RegistrationHeat.LightSubstrate`, `LightRecord`: light as the pattern of the oscillators the record does not read; no count and no heat until absorbed; timeless iff null as a corollary; lattice cube identity ([#358](https://github.com/todd866/nine-fourths/pull/358))
+- R1 web copy: step 13, light as what the record does not measure (in review) ([#359](https://github.com/todd866/nine-fourths/pull/359))
 - R1 web copy: record-cut result merged, RecordGeometry row ([#357](https://github.com/todd866/nine-fourths/pull/357))
 - R1 PDF: unification appendix in outline (about one page); the web copy keeps the full step-by-step log ([#356](https://github.com/todd866/nine-fourths/pull/356))
 - `RegistrationHeat.RecordGeometry`: the cut of the three-dimensional record has n^(3/2) cells; crossings equal registrars held, not gained; `CrossingsAreRegistrars` named, equivalent to `CellsAreRegistrars`; σ = 1/a² ([#353](https://github.com/todd866/nine-fourths/pull/353))
