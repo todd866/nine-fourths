@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law).
 
 ## The law
 
@@ -81,7 +81,8 @@ READING. The cost of a clocked simulation is not the cost of what it simulates; 
 | `horizon_entropy_nonneg` | Under it, `η δA ≥ 0`. | THEOREM |
 | `pencilHeat`, `pencilHeat_reversible` | One pencil as a ledger on the moments before and after it crosses: count `η δA / ln 2`, temperature `T_U`, heat `δQ`. Jacobson's Clausius relation is the registration heat law with equality. | Definition, THEOREM |
 | `pencilHeat_T` | Its temperature is `ħ κ / 2π`, `ħ` times the tick rate of the Unruh count at acceleration `κ`. | THEOREM |
-| `PencilRegistration.area_law` | `ln 2 × (bits lost across the pencil) = η δA`: entropy proportional to area. | NAMED HYPOTHESIS |
+| `PencilRegistration.heat_law` | `δQ = T_U ln 2 × bits`. | Field; a THEOREM for the bits of section D′ (`LostRegistrars.heat_law`) |
+| `PencilRegistration.area_law` | `ln 2 × (bits lost across the pencil) = η δA`: entropy proportional to area. | NAMED HYPOTHESIS (split in D′) |
 | `PencilRegistration.toThermo`, `einstein_of_registration` | The registration heat law at `T_U` plus the area law give Jacobson's input and so `(2π/ħη) T = R + f G` for a unique `f` in `d ≥ 3`. | THEOREM |
 | `registration_of_thermo` | Every `HorizonThermo` arises this way. So, given the geometric fields, Jacobson's Clausius input is equivalent to the registration heat law plus the area law. | Construction |
 
@@ -89,13 +90,70 @@ What `Jacobson.lean` assumes and concludes. `HorizonGeometry` carries symmetric 
 
 Relation to earlier work. `Chain.bridge_three_einstein_of_registration_clausius` and `MeasuredSpacetime.registrationLedger_iff_ledger` already write the Clausius balance in bits, with the bits defined as `η δA / ln 2`, so the area law is built into the definition there. Here the count of lost registrations and the area law are separate, the temperature is tied to the registration core's Unruh count, and the same structure is instantiated by the quantum cut. `AreaFromCut` bounds crossing-bond entropy and also treats the identification with an area change as an input.
 
-NOT SHOWN. The area law. `lostCount` counts one emitter's lost ticks; that a horizon's entropy is the sum of such counts over what lies behind it, proportional to area, is the content `area_law` stands in for. The pencil ledger is first order and has two moments, not a history.
+NOT SHOWN here; see D′. The pencil ledger above is first order and has two moments, not a history.
+
+## D′. The pencil's bits are the registrations its emitters lose
+
+Lean: `RegistrationHeat/Pencil.lean`, `RegistrationHeat/AreaCut.lean`.
+
+**What is counted, per emitter.** An `Emitter` is a registration clock with its own ledger, ticking at its thermal tick `ħ/(k_B T)` in its own proper time, and the reading of its own clock at which it crosses. Its lost count is its own count made after that reading: exactly the registrations of it the outside can no longer make (`after_insideCount`: the part of the thermal count after the crossing is `lostCount`). An `EmitterFamily` reads each emitter's clock along the pencil's label, the affine parameter of the generator; the label orders moments on the horizon and is not a time.
+
+### The count
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `EmitterFamily.pencilCount`, `pencilCount_elapsed` | The sum of the emitters' lost counts read along the label is a `TickCount`; its increment over an interval is the sum of the emitters' increments, each on its own clock. No energy condition is used. | Definition, THEOREM |
+| `emitter_elapsed_not_crossed`, `emitter_elapsed_crossing`, `emitter_elapsed_behind` | An emitter not across by the end of the interval contributes 0; one crossing inside it contributes `(own reading at the end − crossing reading)/τ₀`; one already behind contributes every tick of its own count over the interval. | THEOREM |
+| `pencilBits_of_bifurcation` | If no emitter is behind at the start (the pencil starts at its bifurcation), the bits are the sum over the emitters crossing in the interval of their ticks after crossing. Only crossings count. | THEOREM |
+| `pencilBits_uniform` | With a common tick `τ₀` and a common window `Δ` of own proper time after crossing: bits = (number crossing) × `Δ/τ₀`. | THEOREM |
+| `pencilCount_unending` | If one emitter's clock reads past every bound along the label, the pencil's count exceeds every bound: that emitter's count runs on after its crossing and none of it reaches the outside. | THEOREM |
+
+### The heat law, derived
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `ledgerReparam`, `ledgerSum`, `ledgerSum_reversible` | A ledger read along a relabelled history is a ledger; ledgers at one `k_B` and one `T` sum to a ledger, reversible if each is. | Definition, THEOREM |
+| `lostLedger`, `Emitter.lost_count`, `lostLedger_reversible` | The part of an emitter's own ledger after its crossing is a `RegistrationHeat` whose count is its lost count. The heat law for lost registrations is the emitter's own heat law, restricted. | Definition, THEOREM |
+| `pencilLedger`, `pencilLedger_count` | The pencil's ledger: lost-heat ledgers read along the label and summed; its count is `pencilCount`. A `RegistrationHeat ℝ`, a history over the whole label. | Definition, THEOREM |
+| `lostHeat_ge`, `lostHeat_eq` | Heat exported for lost registrations over an interval `≥ T ln 2 × bits`; `=` when every emitter is reversible. | THEOREM |
+| `LostRegistrars.flux_is_lost_heat` | The energy flux `δQ` across the pencil of each null `k` is the heat its emitters, all at `T_U` with `k_B = 1`, export over the interval for their lost registrations. | NAMED HYPOTHESIS |
+| `LostRegistrars.heat_ge`, `LostRegistrars.heat_law` | `δQ ≥ T_U ln 2 × bits` on every null `k`; with reversible emitters, `δQ = T_U ln 2 × bits`. | THEOREM |
+| `LostRegistrars.toPencilRegistration` | These bits instantiate `PencilRegistration.bits`, with its `heat_law` proved; only `area_law` is still an input. | Construction |
+| `LostRegistrars.thermalTick_eq` | An emitter at `T_U` with the horizon's `ħ` ticks once per `2π/κ` of its own proper time. | THEOREM |
+| `LostRegistrars.pencilHeat_elapsed` | The two-moment ledger `pencilHeat` counts, between its moments, exactly the history's bits over the interval. | THEOREM |
+
+### The null energy condition
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `nullEnergy_of_lostHeat`, `LostRegistrars.nullEnergy` | If the flux across the pencil of `k` is the heat of lost registrations at `T_U`, then `k·T k ≥ 0`. The flux identification implies `NullEnergy`; it is no longer an extra hypothesis for these pencils. | THEOREM |
+| `flux_ne_lostHeat` | Where `k·T k < 0`, no family of emitters at `T_U` and no interval has the flux as the heat of its lost registrations. | THEOREM |
+| `area_law_fails_of_shrinking` | Where `δA < 0`, no count of registrations satisfies `ln 2 × bits = η δA` over any interval. | THEOREM |
+
+READING. Where the null energy condition fails, the count of lost registrations is still a `TickCount`: monotone, because a registration is never undone. What fails is the identification of the flux with lost heat, and with it the area law. Monotonicity is carried by the count, not by the area.
+
+### The area law
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `deltaA_smul` | Rescaling a null generator by `t ≠ 0` multiplies `δA` by `t²`. | THEOREM |
+| `integer_crossings_vanish` | If bits = `N k × b` with `N k` a natural number and one fixed `b > 0`, and the area law holds on every null `k`, then `N k = 0` and `δA = 0` on every null `k`. | THEOREM (obstruction) |
+| `LostRegistrars.uniform_crossings_vanish` | The same for emitters with one tick and one window after crossing, the same for every generator: no emitter crosses any null pencil. | THEOREM (obstruction) |
+| `cutFamily`, `cut_card`, `site_card` | MODEL (nearest-neighbour registration): registrars on a `w × h × (l + r + 2)` box; the outside registers the inside only through links crossing the plane; one emitter per crossing link. There are `w h` of them for every `l, r`; the box holds `w h (l + r + 2)` registrars. | Definition, THEOREM |
+| `cut_bits`, `cut_bits_depth_free` | Under bifurcation, all crossing by the end, one tick `τ₀` and one window `Δ`: bits = `w h Δ/τ₀`, the same for every depth. Proportional to the cross-section, not to the volume. | THEOREM |
+| `LostRegistrars.LostBitsPerArea σ` | bits = `σ δA` on every null `k`: `σ` lost bits per unit area change. | NAMED HYPOTHESIS |
+| `area_law_of_density`, `density_of_area_law` | It gives the area law with `η = σ ln 2`; the area law is it with `σ = η/ln 2`. The density fixes `η`. | THEOREM |
+| `einstein_of_lost_registrations` | Lost-registration bits, the flux identification, reversible emitters at `T_U` and the density give `(2π/ħη) T = R + f G` for a unique `f` in `d ≥ 3`, with `η = σ ln 2`. READING: with `jacobson_einstein_equation`, `G_N = 1/(4ħη) = 1/(4ħσ ln 2)`. | THEOREM |
+
+What is proved about area against volume. Locality in the interval is proved: only emitters crossing in the interval count (`pencilBits_of_bifurcation`). On a lattice cut the number crossing is the cross-section, independent of depth (`cut_bits_depth_free`). What is not proved is that this cross-section count is Jacobson's area change `δA = c (k·R k)`; that identification is `LostBitsPerArea`, and `σ` is an input.
+
+The obstruction is exact. A density counted in whole registrars with fixed bits each cannot give the area law on the whole null cone unless `δA = 0` there, because `δA` is quadratic in the generator's normalisation and a natural number cannot be. An area law that holds needs one of: the per-emitter window `Δ/τ₀` scaling as `t²` with the generator, real-valued counts of lost ticks (which `lostCount` already is), or the area law only on a finite fan (`AreaFromCut.FanCounts`, consistent with nonzero counts by `AreaFromCut.nonzero_fan_cells`).
 
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `SpeedLimit`, and the existing `Schwarzschild.OutsideSignalsGlobal`. The `clockedBits` computer is a model, not a hypothesis about nature.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `SpeedLimit`, and the existing `Schwarzschild.OutsideSignalsGlobal`. The `clockedBits` computer is a model, not a hypothesis about nature.
 
 ## Referee objections
 
@@ -104,8 +162,10 @@ These are objections an outside referee would raise. Where I hold a view of my o
 1. **Dephasing need not export heat** (referee). Pure dephasing can conserve the system's energy; the standard account puts the entropy increase into system–environment correlations, not into heat. The quantum ledger's `δQ = T dS_vN` is a definition. *My view:* this is the real gap on the quantum side. Closing it needs `S(Pρ) − S(ρ) ≤ H(p)`, so that resetting the pointer's record pays for the entropy produced through the second law, as the classical cut already does.
 2. **The uniform prior is a choice** (referee). `collapse_heat_ge` starts from the uniform distribution on the compatible states. From a non-uniform prior the floor is `k_B T ×` the entropy drop, which can be less than `k_B T ln 2 ×` the merged-state bits, because `stepMergedBits` counts states, not probability.
 3. **The clocked computer is a straw man** (referee). Real clocked logic need not erase every register at every tick (clock gating, event-driven design). The theorem is about the floor of a computer that does; the programme's claim is that the whole is the limit in which nothing unregistered is paid for.
-4. **The area law is the whole content of Jacobson** (referee). With `η` an input, the registration reading adds a temperature with a tick-rate interpretation and a monotone count, not the Einstein equation itself.
-5. **The null energy condition fails for quantum fields** (referee). Where it fails the pencil count is not monotone and is not a `TickCount`.
+4. **The area law is the whole content of Jacobson** (referee). With `η` an input, the registration reading adds a temperature with a tick-rate interpretation and a monotone count, not the Einstein equation itself. *Status after D′:* the heat law is now derived from the emitters' ledgers; the area law is reduced to `LostBitsPerArea`, a density that fixes `η`, and that density is still an input.
+5. **The null energy condition fails for quantum fields** (referee). Where it fails, `η δA` can be negative and is not a count. *My view, from D′:* the count of lost registrations stays a `TickCount` there; what fails is the identification of the flux with lost heat (`flux_ne_lostHeat`) and so the area law. This matches the generalised second law in form (a monotone total where the area alone can shrink), but that link is a reading, not a theorem here.
+8. **The flux identification** (referee). `flux_is_lost_heat` identifies Jacobson's boost-energy flux with the heat an emitter pays for registrations made after it crosses. Matter crossing a horizon need not be a thermal registrar at `T_U`; the identification is the physical content of the derived heat law.
+9. **The lattice is a model** (referee). `cut_bits` uses nearest-neighbour registration on a cubic box; the cross-section count would change for long-range registration, where the outside registers deep sites directly.
 6. **The speed-limit constant** (referee). Margolus–Levitin gives the crossover `(2 ln 2/π) k_B T/ħ`, not `k_B T/ħ`. The identification of a tick with one thermal time remains a premise outside the Unruh case.
 7. **Units** (referee). The horizon instance uses `k_B = c = 1` with `ħ` explicit; the quantum instance keeps `k_B` free. The law is the same; the instances do not share a unit convention.
 
@@ -119,5 +179,5 @@ These are objections an outside referee would raise. Where I hold a view of my o
 ## Next steps
 
 * Prove `S(Pρ) − S(ρ) ≤ H(blockDist)` and replace the quantum ledger's equality by the second-law inequality through the pointer reset.
-* A history-valued horizon ledger: a family of pencils along a generator, with `lostCount` as the count, so that the horizon instance is a `TickCount ℝ` rather than two moments.
-* Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
+* Derive `LostBitsPerArea` from a geometry of crossing: emitters at a fixed density per unit area on the pencil's cross-section, with the window `Δ` from the pencil's affine extent, so that bits and `δA = c (k·R k)` share the same `c`. The obstruction `integer_crossings_vanish` says the window must carry the `t²` scaling.
+* A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
