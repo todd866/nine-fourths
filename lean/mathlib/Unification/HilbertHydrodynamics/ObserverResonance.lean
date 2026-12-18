@@ -44,7 +44,7 @@ theorem coupled_bonds {p : Nat.Primes} {F : ℕ → PairSpace → PairSpace}
   rw [coupled_mix, split_mix]
   exact (incident_eq hf _ i).symm
 
-/-- If the difference has a positive fundamental, the relative energy
+/-- If the difference has nonnegative entries and a positive fundamental, the relative energy
 record does distinguish the input when the partner is specified. -/
 theorem relative_identification {w u v : l2}
     (hu : Prepared (splitPair (u,w)).2) (hv : Prepared (splitPair (v,w)).2)

@@ -3,8 +3,10 @@ import Unification.HilbertHydrodynamics.ContinuousFront
 /-!
 # Observability from one exact energy trace
 
-Equality on an open time interval lets us differentiate at its interior
-points. At each step the coordinate being divided out is strictly positive.
+For initial data with nonnegative entries and a positive fundamental
+(the hypothesis `Prepared`), equality on an open time interval lets us
+differentiate at its interior points. Under that hypothesis the
+coordinate being divided out at each step is strictly positive.
 Repeating the argument identifies every coordinate on the same interval,
 then the inverse flow identifies the initial data.
 -/

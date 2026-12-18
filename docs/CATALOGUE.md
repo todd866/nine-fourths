@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,334 files**, **38,032 theorems and lemmas**, **801,760 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,334 files**, **38,032 theorems and lemmas**, **801,763 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,675 theorems/lemmas, 701,855 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,103 files, 33,675 theorems/lemmas, 701,858 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -487,7 +487,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/ShearWork.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ShearWork.lean) (6 theorems) — Power transferred by a force on a finite fluid — The coupling enters the velocity equation as `-c • e`.
 - [`HilbertHydrodynamics/TidalProbe.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TidalProbe.lean) (6 theorems) — A local gravitational test for phase attraction — Use the same linear probe for displacement and acceleration. The measured response is then a sum of signed squares.
 - [`HilbertHydrodynamics/TraceResolution.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TraceResolution.lean) (4 theorems) — Exact observability and the obstruction at any fixed error tolerance — A distant pulse can have arbitrarily little influence on the measured energy, uniformly over the whole future.
-- [`HilbertHydrodynamics/TraceSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TraceSpine.lean) (3 theorems) — What the observed trace identifies — Even if two admissible descriptions use different primes, equality of the measured energy on an open positive window fixes the full real rotating-frame path.
+- [`HilbertHydrodynamics/TraceSpine.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TraceSpine.lean) (3 theorems) — What the observed trace identifies — Even if two admissible descriptions use different primes, for nonnegative initial data with a positive fundamental, equality of the measured energy on an open positive...
 - [`HilbertHydrodynamics/TransferBarrier.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TransferBarrier.lean) (2 theorems) — Two scalar tests for continuous energy transfer
 - [`HilbertHydrodynamics/TriadNetwork.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TriadNetwork.lean) (11 theorems) — Closed Fourier triads supply a balanced finite network. The edge current is the actual interference term.
 - [`HilbertHydrodynamics/TriadReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/TriadReadout.lean) (5 theorems) — For a closed triad the bilinear channel transforms with the opposite translation phase to the linear channel. Conjugating one puts both channels in the same phase.
@@ -495,7 +495,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`HilbertHydrodynamics/UniformReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/UniformReadout.lean) (10 theorems) — Uniform finite-precision prediction on the very same detector — A single delay can approximate every complex reading, simultaneously over time and over the whole sphere of preparations of squared norm two.
 - [`HilbertHydrodynamics/UnrecordedResponse.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/UnrecordedResponse.lean) (6 theorems) — A partner can respond differently under identical detector histories — For any fixed finite prefix and the same initial partner state w, place the difference in one of the next two modes.
 - [`HilbertHydrodynamics/WindowEstimate.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/WindowEstimate.lean) (5 theorems) — How fast can a discrepancy reach the fundamental? — The two incoming products at a site use only its nearest neighbours.
-- [`HilbertHydrodynamics/WindowReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/WindowReadout.lean) (4 theorems) — Observability from one exact energy trace — Equality on an open time interval lets us differentiate at its interior points. At each step the coordinate being divided out is strictly positive.
+- [`HilbertHydrodynamics/WindowReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/WindowReadout.lean) (4 theorems) — Observability from one exact energy trace — For initial data with nonnegative entries and a positive fundamental (the hypothesis `Prepared`), equality on an open time interval lets us differentiate at its...
 - [`HilbertHydrodynamics.lean`](../lean/mathlib/Unification/HilbertHydrodynamics.lean) (6 theorems) — One field, one family of recorded Fourier coefficients. The cut, the flux estimate and the storage count refer to exactly the same finite cube.
 - [`Hinge.lean`](../lean/mathlib/Unification/Hinge.lean) (25 theorems) — The Hinge of the Unification Library: Hypotheses (H1) and (H2) — > "it all hinges on the idea that turbulence is a high dimensional system upstream of 4D > spacetime, and that intelligence is turbulence tied...
 - [`HorizonCoherence.lean`](../lean/mathlib/Unification/HorizonCoherence.lean) (9 theorems) — Coherence capacity at a horizon — This is a toy-model correspondence. The Page envelope is the Rényi-2 bound of `PageCurve`'s finite unitary model.

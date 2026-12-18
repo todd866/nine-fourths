@@ -4,8 +4,9 @@ import Unification.HilbertHydrodynamics.TraceResolution
 /-!
 # What the observed trace identifies
 
-Even if two admissible descriptions use different primes, equality of
-the measured energy on an open positive window fixes the full real
+Even if two admissible descriptions use different primes, for
+nonnegative initial data with a positive fundamental, equality of the
+measured energy on an open positive window fixes the full real
 rotating-frame path. Conversely, every such input has a common solution
 for any two calibrated prime labels. The bare energy trace cannot tell
 those labels apart.
