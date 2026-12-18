@@ -1148,7 +1148,7 @@ The forced heat of each inhabited case, per crossing bit, in units of `k_B T ln 
 
 COMPARISON (existing, a different accounting). Per job, with each class merged once (`MergingRegistrar`), the merging floor `N^w ln N^{3−w}` is below the separated record's write floor `N³ ln 2` at every `w` (`MergingRecord.mergeHeatAt_lt_separated`). The horizon record absorbs one label per step (`CorrRecordHistory`), which is the per-readout accounting above, not the per-job one.
 
-**Verdict, form R.** Per readout: (v), something not among the inhabited cases, the readout that merges one pair; it is not the merge-free record and not the `R(n)` record, and the `R(n)` record eventually costs more than the merge-free record with its clock. In the count accounting: (iv), flat in `θ` at `c = 1`; the answer flips with `c`. So form R does not select the horizon's record either; what it selects depends on the write map (D⁷'s open choice) and on the price of a clock slot.
+**Verdict, form R.** (D¹⁰ (b): these comparisons are per write; per job the order reverses, `perWrite_le_perJob_gt`.) Per readout: (v), something not among the inhabited cases, the readout that merges one pair; it is not the merge-free record and not the `R(n)` record, and the `R(n)` record eventually costs more than the merge-free record with its clock. In the count accounting: (iv), flat in `θ` at `c = 1`; the answer flips with `c`. So form R does not select the horizon's record either; what it selects depends on the write map (D⁷'s open choice) and on the price of a clock slot.
 
 ### (d) The hypotheses of the capstones after D⁹
 
@@ -1175,10 +1175,10 @@ For `einstein_of_horizonSaturated_mergeFree` and `einstein_iff_deficit_merging`.
 ### NOT SHOWN (D⁹)
 
 * That premise 13 fixes the accounting: per readout or per job, the unit of an entry (D⁷'s write map), the price `c` of a clock slot.
-* That ordering the writes of a merge-free horizon record needs a clock. `separated_record_needs_clock` shows the record's own count never advances; on the horizon the arrivals are ordered by the pencil's label, which is not a time. Whether a record with a blank symbol can keep them in order by an injective update until it is full, with no count of its own, is not proved here. Form H charges nothing for that order; form R charges one slot per write.
+* ~~That ordering the writes of a merge-free horizon record needs a clock. `separated_record_needs_clock` shows the record's own count never advances; on the horizon the arrivals are ordered by the pencil's label, which is not a time. Whether a record with a blank symbol can keep them in order by an injective update until it is full, with no count of its own, is not proved here. Form H charges nothing for that order; form R charges one slot per write.~~ Refuted in D¹⁰: the first-blank arrival cut keeps arrivals apart in order with count zero (`arrival_count_zero`, `arrival_record_inj`).
 * `ℓ` from the premises. Form H leaves `(0, 1]`.
 * A merge-free member on every null pencil built from whole ticks: excluded by `tick_records_vanish`; the witness uses labels of real entropy.
-* The job-level minimiser of form R (each class merged once).
+* The job-level minimiser of form R (each class merged once). D¹⁰ (b): per job the `R(n)` record beats the separated record with its clock (`job_merging_lt_separated`); the minimiser itself is still not shown.
 
 ### Referee objections (D⁹)
 
@@ -1189,6 +1189,104 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **The clock slot costs one registration** (referee). From `ClockedLayout.work_le` (one slot per write) and `clocked_heat_ge` (one registration per slot). In the count accounting `c` is kept as a parameter, and the answer changes at `c = 1`.
 4. **Per readout is the wrong unit for the whole** (referee). The horizon record absorbs one label per step, so per readout is its accounting. Per job the comparison is `mergeHeatAt_lt_separated`, and the merging record wins it.
 5. **ℓ < 1 leaves empty registrars on the cross-section** (referee). Correct: such a record is not saturated at the end. The premise as written does not charge for capacity that is not filled; a premise that did would select `ℓ = 1` under form H (candidate wording in the report).
+
+## D¹⁰. Does a merge-free horizon record need a clock, and what does the clock cost?
+
+Lean: `RegistrationHeat/HorizonClock.lean`.
+
+D⁹ left a tension. (1) The nine-fourths claim: a fully separated record of the job's `n³` histories needs a clock (`separated_record_needs_clock`), the universe pays for none (premise 13), and the unclocked record has `R(n)` cells. (2) At a horizon, least forced heat selects the merge-free record (`least_mergeFree`). (3) With one clock slot per readout, the separated record with its clock is cheaper per readout than the `R(n)` record for large `n` (`rankReadout_cost_gt_separated`). This section computes the clock's count from the library's definitions, redoes the comparison, and builds a horizon record that keeps its arrivals apart.
+
+### (a) The clock's count
+
+The library's clock is `ClockedLayout n V T`: `V` cells, `T` global ticks, each cell registering each tick (`ClockedEvents n V T = Triple n ⊕ (Fin V × Fin T)`). Premise 13's sentence, "a clocked computer doing a job pays that cost at every step for every part", is this count: `V` parts, `T` steps, `V · T` clock registrations.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `clockedEvents_card` | A clocked computer of the job registers `n³ + V · T` events: `n³` writes, `V · T` clock registrations. | THEOREM |
+| `clock_least` | Every layout has `V · T ≥ n³` (`ClockedLayout.work_le`), and `n³` is attained, by `n³` cells at one tick (`oneTickLayout`) and by one cell over `n³` ticks (`oneCellLayout`). | THEOREM |
+| `clock_per_write` | For `n ≥ 1`, at least one clock registration per write, exactly one exactly when `V · T = n³`. | THEOREM |
+| `clockedBits_bool` | `ClockCost.clockedBits` for `V` one-bit parts over `T` steps is `V · T`: the same count. | THEOREM |
+| `clockedBits_bool_strictMono` | At a fixed number of parts the count grows strictly with the number of steps. | THEOREM |
+
+**The count.** The library supports one count, `V · T`, with two readings: per part per step (premise 13's sentence) and, at a fixed number of parts, growing with the running time. Its least value for separating the job is `n³`, one registration per write. `LeastCost.clockSlots` (one slot per readout) is that least value: the clock charge most favourable to the separated record, not an undercount.
+
+### (b) The per-job comparison
+
+A record of the job makes `registrations f` writes. Per job each class is merged once (`fibreBits`, accounting (A) of [MERGING_RECORD.md](MERGING_RECORD.md) §4).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `logb_two_le_sub_one` | `log₂ s ≤ s − 1` for every whole number `s ≥ 1`. | THEOREM |
+| `fibreBits_le_card_sub` | Every readout: `fibreBits f ≤ \|H\| − registrations f`. A class of `s` histories merges at most `s − 1` bits. | THEOREM |
+| `job_separated_cost` | An injective readout of the `n³` histories merges nothing, writes `n³` cells, and every layout of it spends `≥ n³` clock registrations. | THEOREM |
+| `job_merging_lt_separated` | Every merging readout of the `n³` histories, against every layout `L` of the separated record: merges plus writes `≤ n³`; merges `<` the clock of `L`; merges plus writes `< n³ + V · T`. | THEOREM |
+| `rank_lt_cube_eventually` | `R(n) < n³` for all large `n`. | THEOREM |
+| `rank_job_lt_separated` | A readout into `R(n) < n³` cells merges at most `n³ − R(n)` bits, below the clock of every layout. | THEOREM |
+| `perWrite_le_perJob_gt` | Separated `f₁` and uniform-class `f₂` (`T ≥ 2`) of the same histories: per write `f₁` costs no more (`separated_le_uniform`); writes times cost per write is `fibreBits f₂` for `f₂` and `\|H\|` for `f₁`, and `f₂` costs strictly less. | THEOREM |
+| `rank_perWrite_crossover` | Per write, for a readout into `R(n) < n³` cells: the separated readout with its clock is cheaper exactly when `n³/R(n) > 2`, equal exactly when `n³/R(n) = 2`. | THEOREM |
+
+**Crossover.** Per job there is none: for every `n` at which the `R(n)` record merges (all large `n`), it costs at most `n³ − R(n)` bits of merging (with its writes, at most `n³`); the separated record costs at least `n³` clock registrations (with its writes, at least `2n³`). Per write the crossover is exactly `n³/R(n) = 2`. `rankReadout_cost_gt_separated` is true and compares costs per write; the `R(n)` record makes `R(n)` writes and the separated record `n³`. Multiplied out, the order reverses. So outcome (c) does not come out of the definitions: no definition carries a disagreement with the nine-fourths claim. The one-slot charge is the library's least clock, and D⁹'s comparison is per write, not per job.
+
+**What per job does not select.** Least registrations per job does not single out `R(n)`: one cell for all `n³` histories merges `log₂ n³`, and for uniform classes with `R(n) ≥ 2` cells of `T ≥ 2` histories `log₂ (R(n) T) ≤ R(n) log₂ T` (arithmetic, not a Lean theorem here). `R(n)` is the record of the cheapest whole (`WholeRecord`, §A4), a reading of premise 13, unchanged here. What is proved is the comparison the nine-fourths claim needs: the separated record with its clock costs more than the `R(n)` record.
+
+### (c) The horizon record: write at the first blank cell
+
+The whole is a stream of arrivals `w : ℤ → α` under the shift (`arrivalWhole`, a `ReversibleWhole`); it presents arrival `k` at step `k`. `arrivalCut N` observes the current arrival and writes it at the first blank of `N` cells (`firstBlank`). The cell is `filled m`, read off the record's own content; the update is a `FiniteCut` update `M → O → M` and takes no step index.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `arrival_record_eq`, `arrival_cell_eq` | After `k` steps from blank the record holds the first `min k N` arrivals, cell `i` the `i`-th. | THEOREM |
+| `arrival_record_inj` | For `k ≤ N`, two runs leave the same record exactly when they agree on every arrival so far: the record keeps arrivals apart. | THEOREM |
+| `arrival_drops` | The record at every step depends only on the first `N` arrivals: once full it drops every further one. | THEOREM |
+| `arrival_injOn` | At every step the update slice is injective on the memories it can meet (`compatibleMem`). | THEOREM |
+| `arrival_count_zero` | The cut's count (`cutCount`) is zero at every label: while filling and once full. | THEOREM |
+| `arrival_no_tick` | By `tick_iff_collapse` it never ticks. | THEOREM |
+| `arrival_no_shared_clock` | It shares a clock with no unending count on the same labels. | THEOREM |
+| `firstBlank_injOn_level`, `firstBlank_merged_eq_zero` | On the record ledger: a `HorizonRecord` whose update is the first-blank write, with every record of positive weight at `j < N` written cells and cell `j` blank, merges nothing at that step. | THEOREM |
+| `firstBlank_merged_pos` | The same record, full, with one record arriving with two labels of positive weight, merges at that step. The core count does not advance there. | THEOREM |
+| `sequential_job_no_clock` | If the whole presents the job's `n³` histories one per step, in any order, the arrival cut with `n³` cells holds every history in exactly one cell after `n³` steps, with count zero at every label. | THEOREM |
+
+**Verdict on 2.**
+* **Arrivals are kept apart with no count and no clock.** The first-blank update is injective on everything it meets until the record is full, so its count is zero (`arrival_count_zero`), and it keeps the arrivals in their order (`arrival_cell_eq`). The order it keeps is the order in which the whole presents them, the shift's iteration, which is metatime (an order with no count), not a registration. No clock is added: the update has no step input, and its count is zero.
+* **What it is in the programme's sense.** It holds `N` distinctions and registers none of them: by the core's definition its time is zero, and it shares a clock with no unending count (`arrival_no_shared_clock`). It is the reversible side of the horizon. The registrations are the emitters', each paid for by the emitter that lost it (D′, D⁷); the record holds them without registering them again. This is now a theorem for the arrival cut, where D‴'s READING said it for `HorizonMergeFree` without a cut.
+* **When it fills.** Full, the first-blank record drops what arrives (`arrival_drops`). The record ledger counts that as merged (`firstBlank_merged_pos`). The core count does not advance, because the core conditions on the observation: it counts memory states merged, and dropping an arrival merges none. So "no tick" does not imply "merge-free" on the ledger. A record that keeps every arrival needs a cell for each. On the horizon, with the cross-section's gain as its new cells, this is `θ ℓ ≤ 1` (`theta_le_inv_ell`): `θ = 1` needs `ℓ ≤ 1`.
+* **The job.** `sequential_job_no_clock` shows that `separated_record_needs_clock` depends on the presentation. A separated record of the `n³` histories needs a clock when they are written at one readout step (`readoutCut`, `ClockedLayout`). It needs none when the whole presents them one per step.
+
+### (d) Outcome
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `horizon_clock_outcome` | (1) For all large `n`, every readout of the job into `R(n)` cells merges and merges fewer bits than the clock of every layout of the separated record. (2) For every `N`, the first-blank cut keeps the first `N` arrivals apart with count zero at every label. (3) In a family with a merge-free member, every member selected by least forced heat has `θ = 1` wherever bits cross. | THEOREM |
+
+**Outcome (a), with its hinge named.** At the horizon, arrivals come one per step (`CorrRecordHistory`: one label per step). A merge-free record keeps them apart with no count and no clock, and least forced heat selects `θ = 1`. For a job written at one readout step, the separated record needs `≥ n³` clock registrations, and every merging record, `R(n)` included, costs less per job. The two do not conflict: a job's histories are written at one step and a horizon's arrivals one per step. (b) fails: the horizon record needs no clock, so no clock cost exceeds the merge heat. (c) fails: per job the separated record is dearer. The hinge is the presentation. The same separated record of the job needs no clock if the whole presents the histories in sequence (`sequential_job_no_clock`). In that case its merge floor is zero, below the `R(n)` record's `fibreBits > 0` (accounting (A)); only a per-write charge (accounting (C), `writeHeat_ge`) keeps `R(n)` ahead, at merges plus writes `≤ n³` against `n³` writes. NAMED CHOICE (a modelling fact of the library, not a structure): the job's histories are written at one readout step (`readoutCut`); the horizon's arrive one per step.
+
+| | Clock count | Per job | At the horizon | `θ` at the horizon | Coupling |
+| --- | --- | --- | --- | --- | --- |
+| This section | `V · T ≥ n³`; least `n³`, one per write (`clock_least`, `clock_per_write`); premise 13's "every step, every part" | separated `≥ n³` (clock) or `≥ 2n³` (with writes); `R(n)` record `≤ n³ − R(n)` (merges) or `≤ n³` (with writes); no crossover; per write the crossover is `n³/R(n) = 2` | merge-free first-blank record: no count, no clock, zero merge until full; any `θ < 1` record pays `k_B T (1 − θ) ln 2` per bit | `1` (form H, given a merge-free member) | `σ` unchanged: `G_N = 1/(4ħσℓ ln 2)`, `= 1/(4ħσ ln 2)` at `ℓ = 1`; branches S and D coincide |
+| If (b) had held | — | — | clocked record dearer than merging | `3/4` | branch S: `G_N = 3/(16ħσ ln 2)`, `σ` rescaled by `3/4` |
+
+### Named hypotheses and choices (D¹⁰)
+
+The module adds no hypothesis structure. Its theorems use: `ClockedLayout` (the library's clock model, `TimeFromCancellation` §7); `fibreBits` as the per-job merge (MergingRecord accounting (A)); the shift whole and the arrival cut (constructions); for §(d)(3), the hypotheses of `least_mergeFree`. NAMED CHOICE: the presentation (one readout step for a job, one arrival per step at the horizon).
+
+### NOT SHOWN (D¹⁰)
+
+* That a job's histories are written at one step. This is the library's model of the job (`readoutCut`), not derived from the whole. If they come in sequence, the separated record needs no clock (`sequential_job_no_clock`), and the nine-fourths record is ahead only under a per-write charge.
+* That the arrivals at a horizon are the emitters' lost registrations in the order of the pencil. The arrival whole is a stream. Tying its entries to `LostRegistrars` is `labels_are_lost` (D⁷), still named on the cone.
+* A first-blank record with a real capacity on every null pencil. The arrival cut is finite, so `deltaA_eq_zero_of_finite` and `tick_records_vanish` apply to it as to every finite record.
+* `ℓ`. The arrival cut fixes its cells, `N`. Whether the cross-section gains one cell per arrival (`ℓ = 1`, Einstein at `σ`) is not decided.
+* The per-job minimiser of least registrations (one cell is cheaper than `R(n)` cells, (b)), and a principle that selects `R(n)` from premise 13 rather than from the cheapest whole.
+* A general theorem that ledger merge-freedom (`HorizonRecord.MergeFree`) implies a zero core count. The converse is false (`firstBlank_merged_pos` with `arrival_count_zero`).
+
+### Referee objections (D¹⁰)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **The fill count is a clock** (referee). The cut reads `filled m` to choose a cell, and `filled m` equals the number of arrivals. *My view:* it is a count of what the record holds, read from its content, and it is not a registration. The core charges registrations as merged states, and the update merges none (`arrival_injOn`). A clock in the library's sense is `ClockedLayout`'s `V · T`, each part registering each tick. The arrival cut has no such part.
+2. **The shift supplies the order** (referee). Correct, and that is the claim: the order is the whole's presentation (metatime), which costs nothing because the whole is reversible (`change_without_time`). The job's readout has no such order, and its clock is the price of imposing one.
+3. **Per job is the wrong unit for the horizon** (referee). Agreed: at the horizon the unit is the arrival. There the comparison is not per write against per job but merge against none, and the merge-free record wins it at every bath (`forcedHeat_eq_zero_iff`).
+4. **Full records drop arrivals for free** (referee). Not for free on the ledger (`firstBlank_merged_pos`). They are free only in the core count, which conditions on the observation. *My view:* the ledger is the right charge for a record of arrivals, since the label is part of what crosses. The core count measures the record's own collapses, and those are none.
+5. **The comparison uses accounting (A)** (referee). With writes charged (C) as well, the `R(n)` record is still at most `n³` against `2n³` for the clocked separated record (`job_merging_lt_separated`).
 
 ## E. One law
 
