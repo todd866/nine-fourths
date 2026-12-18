@@ -75,9 +75,9 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-sources">The mathematics this paper uses</a>: what is borrowed from machine-checked results and what is proposed here</li>
 <li><a href="#r1-ns">Navier–Stokes: why the blow-up is not a singularity of the flow</a></li>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
-<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a nine-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open, with the four things still missing</li>
+<li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a ten-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to one statement, a balance of two counts of registrations at a horizon, which is not yet derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> On the main branch of the companion repository: the clock statements, the fold statement, the logic, the nine-fourths count without a mesh, the merging record, the condensation point, the alignment law, the prime duality, the relativity statements, and everything in the Navier–Stokes appendix. Passed the full build and axiom audit on their own branches and being merged: the heat law, the derivation of quantum heat from the oscillator model, and the horizon statements. The unification appendix marks each of its steps separately and lists what is still open. New rows of the Lean table are shaded.</p>
+<p class="status"><strong>Status of the new theorems.</strong> On the main branch of the companion repository: the clock statements, the fold statement, the logic, the nine-fourths count without a mesh, the merging record, the condensation point, the alignment law, the prime duality, the relativity statements, the heat law, and everything in the Navier–Stokes appendix. Passed the full build and axiom audit on their own branches and being merged: the derivation of quantum heat from the oscillator model, the finite-cut record, and the horizon statements including the balance theorem. The unification appendix marks each of its steps separately and says what is still assumed. New rows of the Lean table are shaded.</p>
 </aside>
 
 <div class="frontmatter">
@@ -1972,7 +1972,7 @@ with
 per tick. Between two moments no heat is exported exactly when the count
 does not advance. For a finite cut the three statements coincide: the
 count ticks, states merge, and every physical implementation of the step
-exports heat. <strong>[Proved, in review]</strong></p></li>
+exports heat. <strong>[Proved, merged]</strong></p></li>
 <li><p><strong>The quantum side, from the oscillators up.</strong> Start
 from the oscillator model alone: the whole is the set of prime phases
 with its reversible flow, and a cut keeps finitely many of them.
@@ -2006,24 +2006,50 @@ times the record’s own entropy gain is at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
 times the entropy produced; and once the record is full,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mi>Q</mi><mo>≥</mo><mi>T</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\delta Q\ge T\,dS</annotation></semantics></math>.
-<strong>[Proved, in review]</strong> Two premises are used: successive
-labels are independent of what the record already holds, and the
-record’s exponent
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">9/4</annotation></semantics></math>
-is taken from Section <a href="#sec:nine" data-reference-type="ref" data-reference="sec:nine">6.2</a> and is not derived again here.
-<strong>[Assumed]</strong> Not shown: the case of correlated labels, and
-that a given physical environment is a record of finite capacity. A
-record with room to spare takes up to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">|</mo><mi>R</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\ln|R|</annotation></semantics></math>
-of information before it pays, and an environment of unbounded capacity
-defers the heat indefinitely. <strong>[Open]</strong></p></li>
+<strong>[Proved, in review]</strong> The record is not an extra
+assumption. A registration is written by a cut with finite memory, and
+for every such cut the heat exported over a stretch is at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T</annotation></semantics></math>
+times the information its observations add beyond what its memory
+already holds, less
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">|</mo><mi>M</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">\ln|M|</annotation></semantics></math>
+for a memory of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">|</mo><mi>M</mi><mo stretchy="false" form="prefix">|</mo></mrow><annotation encoding="application/x-tex">|M|</annotation></semantics></math>
+states. Successive labels may be correlated with the record;
+independence is the special case in which the bound is largest. A cut
+whose observations keep adding information pays without bound.
+<strong>[Proved, in review]</strong> For the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>×</mo><mi>n</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">n\times n\times n</annotation></semantics></math>
+whole, a record that registers the whole’s own terms has one cell for
+each term. For the cheapest whole that is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R(n)</annotation></semantics></math>
+cells, the least number of terms, and the forced heat at each collapse
+is at least
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msup><mi>n</mi><mn>3</mn></msup><mi>/</mi><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln\bigl(n^{3}/R(n)\bigr)</annotation></semantics></math>,
+which grows as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mn>3</mn><mn>4</mn></mfrac></mstyle><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">\tfrac34\ln n</annotation></semantics></math>
+because the exponent of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R(n)</annotation></semantics></math>
+is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">9/4</annotation></semantics></math>.
+A record of only the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>n</mi><mn>2</mn></msup><annotation encoding="application/x-tex">n^{2}</annotation></semantics></math>
+outputs is not a record of the whole: it puts into one cell triples that
+the whole registers in different terms, and its forced heat is higher.
+<strong>[Proved, in review]</strong> What is assumed: each step of the
+cut is a physical process obeying the second law; the whole is the
+cheapest one (the premise that the universe pays for no clock); and a
+physical registration records the whole’s terms and not only the output.
+<strong>[Assumed]</strong> Not shown: the quantum form of the bound for
+a record of fixed capacity whose labels are correlated with it, without
+a correction term for that correlation. <strong>[Open]</strong></p></li>
 <li><p><strong>A clock costs.</strong> A model computer with one global
 clock rewrites every register at every tick. Its Landauer floor exceeds
 that of the same parts registering only where they merge states, and the
 excess grows without bound when any part is reversible. <strong>[Proved,
-in review]</strong> This is a theorem about the model. That nature is
-the limit in which nothing unregistered is paid for is the premise of
-this paper. <strong>[Assumed]</strong></p></li>
+merged]</strong> This is a theorem about the model. That nature is the
+limit in which nothing unregistered is paid for is the premise of this
+paper. <strong>[Assumed]</strong></p></li>
 <li><p><strong>Temperature is a tick rate.</strong> Landauer’s floor
 multiplied by the thermal time
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>/</mi><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi></mrow><annotation encoding="application/x-tex">\hbar/k_{\mathrm{B}}T</annotation></semantics></math>
@@ -2033,67 +2059,77 @@ at every temperature. A clock of proper acceleration
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
 that ticks once per thermal time at its Unruh temperature <span class="citation" data-cites="unruh">(Unruh 1976)</span> registers
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>/</mi><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">a/2\pi</annotation></semantics></math>
-ticks per unit of its own time. <strong>[Proved, in review]</strong>
+ticks per unit of its own time. <strong>[Proved, merged]</strong>
 Outside the accelerated case, that a tick takes one thermal time is a
 premise. The quantum speed limit fixes the rate only to within a
 constant factor. <strong>[Assumed]</strong></p></li>
-<li><p><strong>The horizon.</strong> The registrations of an infalling
-clock that the outside never receives form a count: zero up to the
-crossing, then tick for tick with the infalling clock. <strong>[Proved,
-in review]</strong> The bits lost across a patch of a local horizon are
-the sum of these counts over the clocks that cross it. They form a count
-over the whole history of the patch, and only clocks that cross during
-an interval contribute to it. Each clock’s lost registrations are
-charged by its own heat law of step 4, so the heat law for the patch is
-derived. In a lattice model where the outside registers the inside only
-through links that cross the surface, the bits lost scale with the
-cross-section and not with the depth behind it. <strong>[Proved, in
-review]</strong> Two identifications are assumed. The energy flux across
-the patch is the heat its clocks export for their lost registrations;
-this implies that the flux is not negative, which earlier had to be
-assumed separately. And the bits lost per unit of the patch’s change in
-area are a constant
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
-<strong>[Assumed]</strong> Then Jacobson’s Clausius relation holds, and
-with it the Einstein tensor equation up to one undetermined term at each
-point; with conservation of energy that term is a cosmological constant,
-and Newton’s constant is
+<li><p><strong>The horizon: two counts.</strong> The registrations of an
+infalling clock that the outside never receives form a count: zero up to
+the crossing, then tick for tick with the infalling clock.
+<strong>[Proved, merged]</strong> There are two counts at a patch of a
+local horizon, defined without reference to each other. The matter count
+is the registrations lost with the clocks that cross the patch. It is a
+count over the patch’s whole history, each clock’s lost registrations
+are charged by its own heat law of step 4, and for a steady density of
+crossings it grows as the square of the patch’s extent, with the same
+weight that Jacobson’s heat flux and area change carry. The geometry
+count is the number of registrars the patch’s cross-section holds, at a
+density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+per unit area, and it changes by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+times the change in area. <strong>[Proved, in review]</strong> Assumed
+in defining them: the energy flux across the patch is the heat its
+clocks export for their lost registrations, which implies that the flux
+is not negative; and the cross-section holds registrars at a fixed
+density. <strong>[Assumed]</strong></p></li>
+<li><p><strong>Einstein’s equation is the balance of the two
+counts.</strong> Over a connected region, with conservation of energy:
+the registrations lost with crossing matter equal the registrars gained
+by the cross-section, in every null direction at every point, if and
+only if Einstein’s equation with a cosmological constant holds, with
+Newton’s constant
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mi>ℏ</mi><mi>σ</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(4\hbar\sigma\ln 2)</annotation></semantics></math>.
-<strong>[Proved, in review]</strong> One route to the second
-identification is closed. If the lost bits are a whole number of clocks
-times a fixed number of bits each, the area law can hold in every null
-direction only where the area does not change at all. So the count must
-be real-valued, or the bits per clock must depend on the direction. That
-the lattice cross-section is the geometric change in area is not shown.
-<strong>[Open]</strong></p></li>
+The balance is exactly the component of Einstein’s equation along null
+directions. <strong>[Proved, in review]</strong> The balance does not
+follow from the matter side: the same matter count is compatible with a
+doubled curvature, for which the balance fails. It is a conservation law
+for registrations across a horizon, and it is the one remaining physical
+input on the gravitational side. <strong>[Assumed]</strong> The density
+must be real-valued: for whole clocks at fixed spacing the balance can
+hold in every null direction only where the area does not change. Where
+the area shrinks, the geometry count falls and the matter count cannot,
+so the balance as stated fails there. <strong>[Proved, in
+review]</strong></p></li>
 <li><p><strong>One law.</strong> The quantum history of step 5 and the
 horizon patch of step 8 are both instances of the heat law of step 4,
 and each exports heat exactly when its count advances. <strong>[Proved,
-in review]</strong> On both sides the law is now the second law applied
-to registrations: those a finite record cannot hold apart, and those the
-outside can no longer make. What keeps this from being one derivation is
-listed below. <strong>[Open]</strong></p></li>
+merged]</strong> On both sides the law is the second law applied to
+registrations: those a finite record cannot hold apart, and those the
+outside can no longer make.</p></li>
 </ol>
 <h4 data-number="11.1.0.1" id="what-is-missing."><span class="header-section-number">11.1.0.1</span> What is missing.</h4>
-<p>Four things stand between this list and a unification. First, the
-area law in its geometric form: that the bits lost across a patch are
-proportional to its change in area in every null direction, with a
-derivation of the constant
+<p>The path now rests on one physical statement and four lesser ones.
+The physical statement is the balance of step 9: what the outside loses
+from crossing matter, the horizon’s cross-section gains. Given it,
+Einstein’s equation is a theorem; without it, nothing on the matter side
+supplies it. It is not yet derived from the premises of this paper, and
+a referee can fairly say that it restates the null part of Einstein’s
+equation in the vocabulary of registration. What it adds is that both
+sides of the equation are counts of the same kind of event, and that the
+heat law which prices them is the one proved for a finite cut in step 5.
+The lesser items are: the value of the density
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
-which here is an input and fixes Newton’s constant. Second, the
-identification of the energy flux with the heat of lost registrations.
-Third, on the quantum side, the independence of successive labels, and a
-derivation of the record’s exponent
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">9/4</annotation></semantics></math>
-for a general quantum history and not only for the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>×</mo><mi>n</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">n\times n\times n</annotation></semantics></math>
-whole. Fourth, a reason why physical environments are records of finite
-capacity. A referee can fairly say that the first two carry most of the
-content of Jacobson’s derivation.</p>
+which is an input and fixes Newton’s constant; a model in which lost
+registrations are in fact held on the cross-section; a balance that
+survives a shrinking area, which needs registrations that return to the
+outside; and the open quantum case named in step 5.</p>
 <h4 data-number="11.1.0.2" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.2</span> What is being worked
 on.</h4>
-<p>The four items above, in that order, and the merging and final audit
-of the branches marked as in review.</p>
+<p>A derivation of the balance, or a model in which it is a theorem; the
+density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>;
+and the merging and final audit of the branches marked as in review.</p>
 <h4 data-number="11.1.0.3" id="what-would-test-it."><span class="header-section-number">11.1.0.3</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature

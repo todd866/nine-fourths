@@ -107,7 +107,9 @@ A readable web build of the revision in progress. Its main text argues that a tu
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
 unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
-what is machine-checked, what is assumed and what is still open. The premises are in
+what is machine-checked, what is assumed and what is still open. Its present end point: Einstein's equation is
+proved equivalent to a balance of two counts of registrations at a horizon, and that balance is the one
+physical statement not yet derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
@@ -227,7 +229,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,430 Lean files, 40,072 theorems and lemmas, 835,383 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,190 files / 35,552; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
+1,433 Lean files, 40,135 theorems and lemmas, 836,528 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,193 files / 35,615; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh
