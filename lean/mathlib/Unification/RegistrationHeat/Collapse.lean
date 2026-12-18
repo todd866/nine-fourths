@@ -21,6 +21,9 @@ law) from that distribution to its image under the update.
   `A`: nothing is merged.
 * `cut_step_heat_ge`: at every step there is a realised observation at which every implementing
   process pays at least `k_B T ln 2 ×` the advance of the cut's count.
+* `collapseEntropy_eq_zero_iff`, `cut_no_tick_iff_no_entropy`: a step removes no entropy from the
+  memory exactly when it merges nothing; the count does not advance exactly when no realised
+  branch removes entropy. Zero ticks ⇔ zero entropy produced.
 * `cut_tick_iff_heat`: the count advances at a step exactly when some realised branch of the step
   cannot be implemented without exporting heat. With `tick_iff_collapse`: tick ⇔ collapse ⇔ heat.
 
@@ -249,6 +252,46 @@ theorem cut_tick_iff_heat (bath : ThermalBath) (W : ForwardWhole Omega) (C : Fin
       (compatibleMem_nonempty_of_mem_realizedObs W C m₀ k ho)).2 hinj
     exact (hpay proc himp).ne' h0
 
+/-- The entropy a step removes from the cut's memory on branch `o`, starting from the uniform
+distribution on the compatible states. -/
+noncomputable def collapseEntropy (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M)
+    (k : ℕ) (o : O) (hA : (compatibleMem W C m₀ k o).Nonempty) : ℝ :=
+  shannonEntropy (ProbDist.uniformOn _ hA) -
+    shannonEntropy (pushDist (fun m => C.u m o) (ProbDist.uniformOn _ hA))
+
+/-- **THEOREM**. A step removes no entropy on branch `o` exactly when its update is injective on
+the compatible states. -/
+theorem collapseEntropy_eq_zero_iff (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M)
+    (k : ℕ) (o : O) (hA : (compatibleMem W C m₀ k o).Nonempty) :
+    collapseEntropy W C m₀ k o hA = 0 ↔
+      Set.InjOn (fun m => C.u m o) (compatibleMem W C m₀ k o : Set M) := by
+  unfold collapseEntropy
+  constructor
+  · intro h0
+    rw [shannonEntropy_uniformOn] at h0
+    have h2 := shannonEntropy_push_uniformOn_le (fun m => C.u m o) _ hA
+    have hpre : (0 : ℝ) < (compatibleMem W C m₀ k o).card := Nat.cast_pos.2 hA.card_pos
+    have hle : ((compatibleMem W C m₀ k o).card : ℝ) ≤
+        (((compatibleMem W C m₀ k o).image (fun m => C.u m o)).card : ℝ) :=
+      (Real.log_le_log_iff hpre (Nat.cast_pos.2 (hA.image _).card_pos)).1 (by linarith)
+    have hcard := le_antisymm (Finset.card_image_le) (by exact_mod_cast hle)
+    exact Finset.injOn_of_card_image_eq hcard
+  · intro hinj
+    rw [shannonEntropy_push_uniformOn_of_injOn _ _ hA hinj, shannonEntropy_uniformOn, sub_self]
+
+/-- **THEOREM** (zero ticks ⇔ zero entropy produced). The cut's count does not advance at step `k`
+exactly when the step removes no entropy from the memory on any realised branch. -/
+theorem cut_no_tick_iff_no_entropy (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M)
+    (k : ℕ) :
+    (cutCount W C m₀).elapsed k (k + 1) = 0 ↔
+      ∀ (o : O) (ho : o ∈ realizedObs W C k),
+        collapseEntropy W C m₀ k o (compatibleMem_nonempty_of_mem_realizedObs W C m₀ k ho) = 0 := by
+  have hel : (cutCount W C m₀).elapsed k (k + 1) = stepMergedBits W C m₀ k := by
+    simp [TickCount.elapsed, cutCount, updateCutTime_succ]
+  rw [hel, stepMergedBits_eq_zero_iff]
+  exact forall_congr' fun o => ⟨fun h ho => (collapseEntropy_eq_zero_iff W C m₀ k o _).2 (h ho),
+    fun h ho => (collapseEntropy_eq_zero_iff W C m₀ k o _).1 (h ho)⟩
+
 /-- The cut's Landauer ledger: heat `k_B T ln 2` per bit merged, at the bath's temperature.
 `cut_step_heat_ge` shows every implementation of each step pays at least this. -/
 noncomputable def cutHeat (bath : ThermalBath) {ħ : ℝ} (hħ : 0 < ħ) (W : ForwardWhole Omega)
@@ -387,6 +430,8 @@ end Unification.RegistrationCore
 #print axioms Unification.RegistrationCore.collapse_free_iff
 #print axioms Unification.RegistrationCore.cut_step_heat_ge
 #print axioms Unification.RegistrationCore.cut_tick_iff_heat
+#print axioms Unification.RegistrationCore.collapseEntropy_eq_zero_iff
+#print axioms Unification.RegistrationCore.cut_no_tick_iff_no_entropy
 #print axioms Unification.RegistrationCore.QuantumHistory.quantum_tick_iff_collapse
 #print axioms Unification.RegistrationCore.QuantumHistory.quantum_no_tick_iff
 #print axioms Unification.RegistrationCore.QuantumHistory.quantum_change_without_time

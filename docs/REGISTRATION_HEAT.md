@@ -32,6 +32,7 @@ READING. The thermal rate `k_B T/ħ` is where the two floors cross, up to the co
 | `collapse_heat_ge` | Landauer per tick: every implementing process exports at least `k_B T ln 2 × stepMergedBitsAt`. | THEOREM |
 | `collapse_free_iff` | Some implementing process exports zero heat exactly when the update is injective on `A`. | THEOREM |
 | `cut_step_heat_ge` | At every step some realised branch forces every implementation to pay at least `k_B T ln 2 ×` the advance of `cutCount`. | THEOREM |
+| `collapseEntropy_eq_zero_iff`, `cut_no_tick_iff_no_entropy` | A step removes no entropy from the memory on a branch exactly when it merges nothing there; the count does not advance at a step exactly when no realised branch removes entropy. Zero ticks ⇔ zero entropy produced. | THEOREM |
 | `cut_tick_iff_heat` | The count advances at a step exactly when some realised branch cannot be done without heat. With `tick_iff_collapse`: tick ⇔ collapse ⇔ heat. | THEOREM |
 | `cutHeat` | The cut's Landauer ledger, a `RegistrationHeat ℕ`. | Definition |
 
