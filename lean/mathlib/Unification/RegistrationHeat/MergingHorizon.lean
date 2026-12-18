@@ -377,3 +377,292 @@ end Fraction
 end
 
 end Unification.RegistrationCore
+
+/-! ## 4. The merging record on the horizon -/
+
+namespace Unification.RegistrationCore.HorizonPencil
+
+open Landauer Jacobson Matrix
+
+variable {d : ℕ}
+
+noncomputable section
+
+/-- The cross-section with `l` times as many registrars on the same area: density `l σ`. -/
+def CrossSection.rescale {H : HorizonGeometry d} (C : CrossSection H) {l : ℝ} (hl : 0 < l) :
+    CrossSection H where
+  σ := l * C.σ
+  σ_pos := mul_pos hl C.σ_pos
+  start := C.start
+  stop := C.stop
+  area := C.area
+  held k s := l * C.held k s
+  density k s := by rw [C.density]; ring
+  area_change := C.area_change
+
+theorem CrossSection.rescale_σ {H : HorizonGeometry d} (C : CrossSection H) {l : ℝ}
+    (hl : 0 < l) : (C.rescale hl).σ = l * C.σ := rfl
+
+theorem CrossSection.rescale_gained {H : HorizonGeometry d} (C : CrossSection H) {l : ℝ}
+    (hl : 0 < l) (k : Fin d → ℝ) : (C.rescale hl).gained k = l * C.gained k := by
+  unfold CrossSection.gained; simp only [CrossSection.rescale]; ring
+
+/-- **THEOREM** (the matter count is quadratic along null rays). With reversible emitters and the
+named flux identification, `bits (t k) = t² bits k` on every null `k`, `t ≠ 0`: the heat law ties
+the bits to `δQ = κ c (k·T k)`. -/
+theorem LostRegistrars.bits_smul {H : HorizonGeometry d} {ι : Type*} (L : LostRegistrars H ι)
+    (hR : L.Reversible) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ} (ht : t ≠ 0) :
+    L.bits (t • k) = t ^ 2 * L.bits k := by
+  have htk := (deltaA_smul H hk ht).1
+  have h1 := L.heat_law hR (t • k) htk
+  have h2 := L.heat_law hR k hk
+  rw [H.heat_flux _ htk] at h1
+  rw [H.heat_flux _ hk] at h2
+  have scale : (t • k) ⬝ᵥ (H.T *ᵥ (t • k)) = t ^ 2 * (k ⬝ᵥ (H.T *ᵥ k)) := by
+    rw [Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]; ring
+  rw [scale] at h1
+  have hT := horizon_TU_pos H
+  have hl := Real.log_pos one_lt_two
+  have : H.TU * Real.log 2 * L.bits (t • k) = H.TU * Real.log 2 * (t ^ 2 * L.bits k) := by
+    nlinarith
+  exact mul_left_cancel₀ (mul_pos hT hl).ne' this
+
+namespace HorizonCut
+
+variable {H : HorizonGeometry d} {ι : Type*} {L : LostRegistrars H ι} {C : CrossSection H}
+  (Hc : HorizonCut L C)
+
+/-- **NAMED HYPOTHESIS** (`MergingLaw θ`): on every null generator `k` the horizon record merges
+the fraction `1 − θ k` of the information it absorbs (`HorizonRecord.MergesFraction`). For the
+merging record with uniform classes it is a theorem with `θ = ln r / ln (r T)`
+(`mergeRecord_fraction_uniform`); at the power law `N^w` cells, `θ = w / 3`
+(`fraction_power`). A constant `θ` is the case `fun _ => θ`. -/
+def MergingLaw (θ : (Fin d → ℝ) → ℝ) : Prop :=
+  ∀ k, IsNull k → (Hc.pencil k).hist.MergesFraction (θ k) (Hc.pencil k).p (Hc.pencil k).q
+
+/-- The record's entropy gain over the pencil of `k`. -/
+def entropyGain (k : Fin d → ℝ) : ℝ :=
+  shannonEntropy ((Hc.pencil k).hist.record (Hc.pencil k).q) -
+    shannonEntropy ((Hc.pencil k).hist.record (Hc.pencil k).p)
+
+variable {Hc}
+
+/-- **THEOREM** (what is merged). Under the merging law the record of a null pencil merges
+`(1 − θ) ln 2 · bits` nats. -/
+theorem merged_eq {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ} (hk : IsNull k) :
+    Hc.merged k = (1 - θ k) * (Real.log 2 * L.bits k) := by
+  unfold merged; rw [hθ k hk, Hc.labels_are_lost k hk]
+
+/-- **THEOREM** (what is kept). Under the merging law the record of a null pencil gains
+`θ ln 2 · bits` nats. No saturation is used. -/
+theorem entropyGain_eq {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) : Hc.entropyGain k = θ k * (Real.log 2 * L.bits k) := by
+  unfold entropyGain
+  rw [(Hc.pencil k).hist.entropy_gain_of_fraction (Hc.pencil k).hpq (hθ k hk),
+    Hc.labels_are_lost k hk]
+
+/-- **THEOREM** (the split of the Clausius entropy). With reversible emitters and the named flux
+identification, the record of a null pencil keeps `θ δQ / T_U` and merges `(1 − θ) δQ / T_U`:
+the Clausius entropy of what crosses, `δQ / T_U`, split in the ratio `θ : 1 − θ`. Neither
+saturation nor the balance is used. -/
+theorem split_clausius {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) (hR : L.Reversible)
+    {k : Fin d → ℝ} (hk : IsNull k) :
+    Hc.entropyGain k = θ k * (H.deltaQ k / H.TU) ∧
+      Hc.merged k = (1 - θ k) * (H.deltaQ k / H.TU) := by
+  have hq : Real.log 2 * L.bits k = H.deltaQ k / H.TU := by
+    rw [L.heat_law hR k hk]; field_simp [(horizon_TU_pos H).ne']
+  exact ⟨by rw [entropyGain_eq hθ hk, hq], by rw [merged_eq hθ hk, hq]⟩
+
+/-- **THEOREM** (the merged part is paid). The record of a null pencil exports at least
+`k_B T (1 − θ) ln 2 · bits`; with its bath at `k_B T = T_U` and reversible emitters, at least
+`(1 − θ) δQ`. -/
+theorem heat_ge_merging {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) :
+    (Hc.pencil k).bath.kT * ((1 - θ k) * (Real.log 2 * L.bits k)) ≤ Hc.heat k := by
+  rw [← merged_eq hθ hk]; exact (Hc.pencil k).hist.heat_ge_merged _ _
+
+theorem heat_ge_flux {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) (hR : L.Reversible)
+    {k : Fin d → ℝ} (hk : IsNull k) (hT : (Hc.pencil k).bath.kT = H.TU) :
+    (1 - θ k) * H.deltaQ k ≤ Hc.heat k := by
+  have h := heat_ge_merging hθ hk
+  have hTU := (horizon_TU_pos H).ne'
+  have hq : Real.log 2 * L.bits k = H.deltaQ k / H.TU := by
+    rw [L.heat_law hR k hk]; field_simp
+  rw [hT, hq] at h
+  calc (1 - θ k) * H.deltaQ k = H.TU * ((1 - θ k) * (H.deltaQ k / H.TU)) := by field_simp
+    _ ≤ Hc.heat k := h
+
+/-! ### Branch (S): the horizon is saturated at both ends -/
+
+/-- **THEOREM** (saturated horizon). If the record of a null pencil is saturated at both ends, the
+registrars the cross-section gains are `θ` times the bits that cross:
+`C.gained k = θ k · L.bits k`. -/
+theorem gained_of_saturated {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) (hq : Hc.SaturatedStop k) :
+    C.gained k = θ k * L.bits k := by
+  have hg := Hc.growth_eq hk
+  have he := entropyGain_eq hθ hk
+  unfold entropyGain at he
+  unfold SaturatedStart HorizonRecord.Saturated at hs
+  unfold SaturatedStop HorizonRecord.Saturated at hq
+  rw [← hs, ← hq, he, ← C.gained_eq hk] at hg
+  have hl := (Real.log_pos one_lt_two).ne'
+  apply mul_left_cancel₀ hl
+  linarith
+
+/-- **THEOREM** (the extra term). Saturated at both ends, the balance fails on a null pencil by
+exactly the merged bits: `L.bits k − C.gained k = (1 − θ k) · L.bits k`. -/
+theorem bits_sub_gained {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) (hq : Hc.SaturatedStop k) :
+    L.bits k - C.gained k = (1 - θ k) * L.bits k := by
+  rw [gained_of_saturated hθ hk hs hq]; ring
+
+/-- **THEOREM**. Saturated at both ends, a null pencil that loses bits and does not keep all it
+absorbs (`θ k ≠ 1`) does not balance. -/
+theorem balance_fails_of_saturated {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) (hq : Hc.SaturatedStop k) (hθ1 : θ k ≠ 1)
+    (hb : L.bits k ≠ 0) : L.bits k ≠ C.gained k := by
+  intro h
+  have := bits_sub_gained hθ hk hs hq
+  rw [h, sub_self] at this
+  rcases mul_eq_zero.1 this.symm with h1 | h1
+  · exact hθ1 (by linarith)
+  · exact hb (h ▸ h1)
+
+/-- **THEOREM** (rescaled density). Saturated on every null pencil with a constant stored
+fraction `θ > 0`, the matter count balances the cross-section with `1/θ` times as many
+registrars per unit area: `RegistrationBalance L (C.rescale θ⁻¹)`. -/
+theorem balance_rescaled {θ : ℝ} (hθ0 : 0 < θ) (hθ : Hc.MergingLaw fun _ => θ)
+    (hS : Hc.HorizonSaturated) : RegistrationBalance L (C.rescale (inv_pos.2 hθ0)) := by
+  intro k hk
+  rw [CrossSection.rescale_gained, gained_of_saturated hθ hk (hS k hk).1 (hS k hk).2]
+  field_simp
+
+/-- **THEOREM** (a stored fraction that depends on the direction). Saturated on every null pencil,
+if two null generators that both lose bits have different stored fractions, then no cross-section
+count, at any density, balances the matter count. -/
+theorem no_balance_of_varying {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ)
+    (hS : Hc.HorizonSaturated) {k₁ k₂ : Fin d → ℝ} (h₁ : IsNull k₁) (h₂ : IsNull k₂)
+    (hb₁ : L.bits k₁ ≠ 0) (hb₂ : L.bits k₂ ≠ 0) (hne : θ k₁ ≠ θ k₂) (C' : CrossSection H) :
+    ¬ RegistrationBalance L C' := by
+  intro hB
+  have key : ∀ k, IsNull k → L.bits k ≠ 0 → θ k = C.σ / C'.σ := by
+    intro k hk hb
+    have e1 := hB k hk
+    rw [C'.gained_eq hk] at e1
+    have e2 := gained_of_saturated hθ hk (hS k hk).1 (hS k hk).2
+    rw [C.gained_eq hk, e1] at e2
+    have hA : H.deltaA k ≠ 0 := by
+      intro h0; rw [h0, mul_zero] at e1; exact hb e1
+    have hσ' := C'.σ_pos.ne'
+    have : C.σ = θ k * C'.σ := by
+      have := mul_right_cancel₀ hA (show C.σ * H.deltaA k = (θ k * C'.σ) * H.deltaA k by
+        rw [e2]; ring)
+      exact this
+    field_simp; linarith
+  exact hne ((key k₁ h₁ hb₁).trans (key k₂ h₂ hb₂).symm)
+
+/-! ### Branch (D): the capacity follows the area, the record does not fill it -/
+
+/-- **THEOREM** (unsaturated end). Saturated at the start of a null pencil, the balance holds there
+exactly when the record ends short of its capacity by the merged information,
+`(1 − θ k) ln 2 · bits`. -/
+theorem balance_at_iff_deficit {θ : (Fin d → ℝ) → ℝ} (hθ : Hc.MergingLaw θ) {k : Fin d → ℝ}
+    (hk : IsNull k) (hs : Hc.SaturatedStart k) :
+    L.bits k = C.gained k ↔ Hc.deficitStop k = (1 - θ k) * (Real.log 2 * L.bits k) := by
+  rw [Hc.balance_at_iff hk, (Hc.pencil k).hist.growth_eq_info_iff (Hc.pencil k).hpq hs,
+    ← merged_eq hθ hk]
+  rfl
+
+end HorizonCut
+
+/-! ### Einstein's equation with a merging horizon record -/
+
+section Capstone
+
+variable {ι : Type*}
+
+/-- **THEOREM** (branch S: saturated horizon, rescaled coupling). Hypotheses 1–3 of
+`einstein_iff_deficit_eq_merged`, every null pencil's record saturated at both ends
+(`HorizonSaturated`) and merging with one stored fraction `θ > 0` (`MergingLaw`) at every point.
+Then Einstein's equation holds with the coupling of the density `σ / θ`:
+`R − ½ (tr R) G + Λ G = (2π θ / ħ σ ln 2) T`, i.e. `G_N = θ / (4 ħ σ ln 2)`
+(`newtonG_merging`). -/
+theorem einstein_of_saturated_merging {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (Hc : ∀ x, HorizonCut (L x) (C x)) {θ : ℝ} (hθ0 : 0 < θ)
+    (hθ : ∀ x, (Hc x).MergingLaw fun _ => θ) (hS : ∀ x, (Hc x).HorizonSaturated) :
+    ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (θ⁻¹ * σ * Real.log 2) • F.T x :=
+  (balance_iff_einstein hd F L (fun x => (C x).rescale (inv_pos.2 hθ0))
+      (mul_pos (inv_pos.2 hθ0) hσ) (fun x => by rw [CrossSection.rescale_σ, hCσ x]) hR).1
+    fun x => HorizonCut.balance_rescaled hθ0 (hθ x) (hS x)
+
+/-- **THEOREM**. Newton's constant at the density `σ / θ` is `θ / (4 ħ σ ln 2)`: `θ` times the
+value at `σ`. -/
+theorem newtonG_merging (ħ σ : ℝ) {θ : ℝ} (hθ : θ ≠ 0) :
+    newtonG ħ (θ⁻¹ * σ * Real.log 2) = θ * newtonG ħ (σ * Real.log 2) := by
+  unfold newtonG; field_simp
+
+/-- **THEOREM** (branch S: the field equation at the density `σ` fails). Under the hypotheses of
+`balance_iff_einstein`, if at some point some null pencil's record is saturated at both ends,
+merges with stored fraction `θ k ≠ 1`, and loses a nonzero number of bits, then Einstein's
+equation with coupling `2π / (ħ σ ln 2)` does not hold. -/
+theorem not_einstein_of_saturated_merging {M : Type*} (hd : 3 ≤ d)
+    (F : SpacetimeHorizonField M d) (L : ∀ x, LostRegistrars (F.horizon x) ι)
+    (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ} (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ)
+    (hR : ∀ x, (L x).Reversible) (Hc : ∀ x, HorizonCut (L x) (C x)) (x₀ : M)
+    {θ : (Fin d → ℝ) → ℝ} (hθ : (Hc x₀).MergingLaw θ) {k : Fin d → ℝ} (hk : IsNull k)
+    (hs : (Hc x₀).SaturatedStart k) (hq : (Hc x₀).SaturatedStop k) (hθ1 : θ k ≠ 1)
+    (hb : (L x₀).bits k ≠ 0) :
+    ¬ ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x := by
+  intro hE
+  have hB := (balance_iff_einstein hd F L C hσ hCσ hR).2 hE x₀ k hk
+  exact HorizonCut.balance_fails_of_saturated hθ hk hs hq hθ1 hb hB
+
+/-- **THEOREM** (branch S with a direction-dependent fraction: no coupling works). Under the
+hypotheses of `balance_iff_einstein`, if at some point the horizon is saturated on every null
+pencil and two null generators that lose bits have different stored fractions, then for no
+density `σ' > 0` does Einstein's equation hold with coupling `2π / (ħ σ' ln 2)`. -/
+theorem not_einstein_of_varying {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (Hc : ∀ x, HorizonCut (L x) (C x)) (x₀ : M) {θ : (Fin d → ℝ) → ℝ}
+    (hθ : (Hc x₀).MergingLaw θ) (hS : (Hc x₀).HorizonSaturated) {k₁ k₂ : Fin d → ℝ}
+    (h₁ : IsNull k₁) (h₂ : IsNull k₂) (hb₁ : (L x₀).bits k₁ ≠ 0) (hb₂ : (L x₀).bits k₂ ≠ 0)
+    (hne : θ k₁ ≠ θ k₂) {σ' : ℝ} (hσ' : 0 < σ') :
+    ¬ ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ' * Real.log 2) • F.T x := by
+  intro hE
+  have hl : 0 < σ' / σ := div_pos hσ' hσ
+  have hB := (balance_iff_einstein hd F L (fun x => (C x).rescale hl) hσ'
+    (fun x => by rw [CrossSection.rescale_σ, hCσ x]; field_simp) hR).2 hE x₀
+  exact HorizonCut.no_balance_of_varying hθ hS h₁ h₂ hb₁ hb₂ hne _ hB
+
+/-- **THEOREM** (branch D: unsaturated end, coupling unchanged). Hypotheses 1–4 of
+`einstein_iff_deficit_eq_merged` and the merging law at every point: Einstein's equation with
+coupling `2π / (ħ σ ln 2)` holds exactly when every null pencil's record ends short of its
+capacity by `(1 − θ) ln 2 · bits`, the information it merged. -/
+theorem einstein_iff_deficit_merging {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (Hc : ∀ x, HorizonCut (L x) (C x)) (hs : ∀ x k, IsNull k → (Hc x).SaturatedStart k)
+    {θ : M → (Fin d → ℝ) → ℝ} (hθ : ∀ x, (Hc x).MergingLaw (θ x)) :
+    (∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
+      ∀ x k, IsNull k → (Hc x).deficitStop k = (1 - θ x k) * (Real.log 2 * (L x).bits k) := by
+  rw [einstein_iff_deficit_eq_merged hd F L C hσ hCσ hR Hc hs]
+  exact forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => by
+    rw [HorizonCut.merged_eq (hθ x) hk]
+
+end Capstone
+
+end
+
+end Unification.RegistrationCore.HorizonPencil
