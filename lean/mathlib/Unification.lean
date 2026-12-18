@@ -504,3 +504,4 @@ import Unification.SpineWitnessFamily
 import Unification.EncounterLoop
 import Unification.ArrayKernel
 import Unification.ArrayRingLoss
+import Unification.GlobalMarkov
