@@ -35,7 +35,7 @@ THEOREM (proved, no extra axioms):
   `F⋆ − F⋆_{A:C|B} ≤ ∫ π/sinh²(πt) · log ‖e^{-iβtH}‖_{A:C|B} dt`, **given** `StripPoissonJensen`.
 
 ASSUMED: `StripPoissonJensen`, the strip Poisson–Jensen (Hirschman) inequality (eq. 15).
-It is a hypothesis structure, not an axiom; Mathlib v4.36 does not have it. Three other
+It enters as a hypothesis structure (a `Prop` argument); Mathlib v4.36 does not have it. Three other
 departures from the paper:
 * `F⋆` is defined as `−log Z`. The Gibbs variational principle `F⋆ = min_ρ F(ρ)` is not used
   and not proved.
