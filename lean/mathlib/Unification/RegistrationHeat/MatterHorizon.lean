@@ -234,6 +234,143 @@ theorem balance_not_from_patterns (σ : ℝ) {k : Fin d → ℝ} (hk : IsNull k)
 
 end MatterPencils
 
+/-! ## §4. Patterns against the metric witness `g = e^{2x⁰} η` -/
+
+section Witness
+
+open Unification.Geometry Unification.Geometry.ConformalFRW
+
+variable [NeZero d]
+
+/-- Conserved patterns at rest in the frame of `g = e^{2x⁰} η`: `N₀` per unit coordinate volume,
+each with tied-up energy `E`. The frame volume of a coordinate cell is `e^{(d−1)x⁰}`, so the frame
+energy density is `N₀ E e^{−(d−1)x⁰}` and `T̂ = N₀ E e^{−(d−1)x⁰} ê₀ê₀`. -/
+def patternFluid (N₀ E : ℝ) (x : Vec d) : Matrix (Fin d) (Fin d) ℝ :=
+  Matrix.of fun a b => N₀ * E * Real.exp (-((d : ℝ) - 1) * x 0) * (δ a 0 * δ b 0)
+
+/-- **THEOREM**. `patternFluid` is the pattern stress tensor `matterT` with `ℓ = ê₀`. -/
+theorem patternFluid_eq_matterT (N₀ E : ℝ) (x : Vec d) :
+    patternFluid N₀ E x =
+      matterT (N₀ * E * Real.exp (-((d : ℝ) - 1) * x 0)) (Pi.single 0 1) := by
+  ext a b
+  simp only [patternFluid, matterT, Matrix.of_apply, Matrix.smul_apply, vecMulVec_apply,
+    Pi.single_apply, δ, smul_eq_mul]
+
+/-- **THEOREM** (the patterns are the witness's fluid in `d = 3`). In `d = 3` the metric witness's
+fluid has no pressure, and conserved patterns at rest are that fluid exactly when `α N₀ E = 1`. -/
+theorem patternFluid_eq_fluidT_three {α : ℝ} (hα : α ≠ 0) (N₀ E : ℝ) :
+    (∀ x : Vec 3, patternFluid N₀ E x = fluidT α x) ↔ α * (N₀ * E) = 1 := by
+  constructor
+  · intro h
+    have := congrFun (congrFun (h 0) 0) 0
+    simp only [patternFluid, fluidT, ρ, pr, Matrix.of_apply, δ_self, η_apply, eta] at this
+    norm_num at this
+    field_simp at this
+    linarith
+  · intro h x
+    ext a b
+    simp only [patternFluid, fluidT, ρ, pr, Matrix.of_apply]
+    have hNE : N₀ * E = 1 / α := by field_simp; linarith
+    norm_num
+    left
+    rw [hNE]; field_simp
+
+/-- **THEOREM** (the field equation for patterns in `d = 3`). If `α N₀ E = 1`, the conserved
+patterns at rest satisfy `α T̂ = R̂ − ½ (tr_η R̂) η` with `R̂` the Ricci tensor computed from the
+metric `e^{2x⁰} η`, at every point. -/
+theorem einstein_of_patterns_three {α : ℝ} (hα : α ≠ 0) {N₀ E : ℝ} (h : α * (N₀ * E) = 1)
+    (x : Vec 3) :
+    α • patternFluid N₀ E x = Rhat x - ((1 / 2 : ℝ) * minkowskiTrace (Rhat x)) • minkowskiMatrix 3 := by
+  rw [(patternFluid_eq_fluidT_three hα N₀ E).2 h x]
+  exact einstein_eq α hα x
+
+/-- **THEOREM** (obstruction in `d ≥ 4`). No finite family of patterns, with energy densities
+`ρ j ≥ 0` and any covectors `ℓ j` (at rest or moving), has the metric witness's stress tensor at
+any point: its spatial diagonal entry is `Σ ρ j (ℓ j)₁² ≥ 0`, the witness's is the pressure
+`p = −(d − 2)(d − 3) e^{−2x⁰}/(2α) < 0`. -/
+theorem no_patterns_fit (hd : 4 ≤ d) {α : ℝ} (hα : 0 < α) (x : Vec d) {m : ℕ} (ρs : Fin m → ℝ)
+    (hρ : ∀ j, 0 ≤ ρs j) (ℓs : Fin m → Fin d → ℝ) :
+    ∑ j, matterT (ρs j) (ℓs j) ≠ fluidT α x := by
+  intro h
+  set i1 : Fin d := ⟨1, by omega⟩
+  have hi1 : i1 ≠ 0 := by
+    intro h'; have := congrArg Fin.val h'; simp [i1] at this
+  have e := congrFun (congrFun h i1) i1
+  rw [Matrix.sum_apply] at e
+  have hl : 0 ≤ ∑ j, matterT (ρs j) (ℓs j) i1 i1 := sum_nonneg fun j _ => by
+    simp only [matterT, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul]
+    exact mul_nonneg (hρ j) (mul_self_nonneg _)
+  have hr : fluidT α x i1 i1 < 0 := by
+    simp only [fluidT, ρ, pr, Matrix.of_apply, δ_ne hi1, η_apply, δ_self, eta]
+    have hv : i1.val ≠ 0 := by simp [i1]
+    simp only [hv, ite_false, mul_zero, zero_add, mul_one]
+    have hd' : (4 : ℝ) ≤ d := by exact_mod_cast hd
+    have : 0 < ((d : ℝ) - 2) * ((d : ℝ) - 3) / (2 * α) * Real.exp (-2 * x 0) := by
+      have : 0 < ((d : ℝ) - 2) * ((d : ℝ) - 3) := by nlinarith
+      positivity
+    rw [neg_div] ; linarith
+  linarith
+
+/-- `k·M k` on `k = e₀ + e₁`. -/
+theorem quad_e01 {i1 : Fin d} (M : Matrix (Fin d) (Fin d) ℝ) :
+    (Pi.single 0 1 + Pi.single i1 1) ⬝ᵥ (M *ᵥ (Pi.single 0 1 + Pi.single i1 1)) =
+      M 0 0 + M 0 i1 + (M i1 0 + M i1 i1) := by
+  simp only [add_dotProduct, single_dotProduct, one_mul, mulVec_add, Pi.add_apply]
+  simp only [mulVec, dotProduct_single, mul_one]
+
+/-- **THEOREM** (the null–null balance forces `d = 3`). For conserved patterns at rest, if the
+null–null part of the field equation, `α k·T̂ k = k·R̂ k`, holds at every point on the null
+generator `k = e₀ + e₁`, then `d = 3`. -/
+theorem null_balance_forces_three (hd : 3 ≤ d) {α N₀ E : ℝ}
+    (h : ∀ x : Vec d, α * ((Pi.single 0 1 + Pi.single ⟨1, by omega⟩ 1) ⬝ᵥ
+        (patternFluid N₀ E x *ᵥ (Pi.single 0 1 + Pi.single ⟨1, by omega⟩ 1))) =
+      (Pi.single 0 1 + Pi.single ⟨1, by omega⟩ 1) ⬝ᵥ
+        (Rhat x *ᵥ (Pi.single 0 1 + Pi.single ⟨1, by omega⟩ 1))) : d = 3 := by
+  set i1 : Fin d := ⟨1, by omega⟩
+  have hi1 : i1 ≠ 0 := by
+    intro h'; have := congrArg Fin.val h'; simp [i1] at this
+  have hv : i1.val ≠ 0 := by simp [i1]
+  have key : ∀ x : Vec d, α * (N₀ * E) * Real.exp (-((d : ℝ) - 1) * x 0) =
+      ((d : ℝ) - 2) * Real.exp (-2 * x 0) := by
+    intro x
+    have := h x
+    rw [quad_e01, quad_e01] at this
+    simp only [patternFluid, Rhat_apply, Matrix.of_apply, δ_self, δ_ne hi1, δ_ne hi1.symm,
+      η_apply, eta, hv, ite_false, Fin.val_zero, ite_true] at this
+    linarith
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  have h0 := key 0
+  have h1 := key (fun _ => 1)
+  simp only [Pi.zero_apply, mul_zero, Real.exp_zero, mul_one] at h0
+  rw [h0] at h1
+  have hne : (d : ℝ) - 2 ≠ 0 := by linarith
+  have he : Real.exp (-((d : ℝ) - 1) * 1) = Real.exp (-2 * 1) := mul_left_cancel₀ hne h1
+  have := Real.exp_injective he
+  have : (d : ℝ) = 3 := by linarith
+  exact_mod_cast this
+
+end Witness
+
 end
 
 end Unification.MatterSubstrate
+
+#print axioms Unification.MatterSubstrate.energyIsTickCost_iff_action
+#print axioms Unification.MatterSubstrate.landauer_tick_action
+#print axioms Unification.MatterSubstrate.tied_energyIsTickCost_iff
+#print axioms Unification.MatterSubstrate.one_quantum_ticks
+#print axioms Unification.MatterSubstrate.matterT_symm
+#print axioms Unification.MatterSubstrate.matterT_null
+#print axioms Unification.MatterSubstrate.MatterPencils.count_eq
+#print axioms Unification.MatterSubstrate.MatterPencils.covariant
+#print axioms Unification.MatterSubstrate.MatterPencils.T_as_count
+#print axioms Unification.MatterSubstrate.MatterPencils.flux_iff_action
+#print axioms Unification.MatterSubstrate.MatterPencils.flux_all_iff
+#print axioms Unification.MatterSubstrate.MatterPencils.area_law_iff
+#print axioms Unification.MatterSubstrate.MatterPencils.balance_not_from_patterns
+#print axioms Unification.MatterSubstrate.patternFluid_eq_matterT
+#print axioms Unification.MatterSubstrate.patternFluid_eq_fluidT_three
+#print axioms Unification.MatterSubstrate.einstein_of_patterns_three
+#print axioms Unification.MatterSubstrate.no_patterns_fit
+#print axioms Unification.MatterSubstrate.quad_e01
+#print axioms Unification.MatterSubstrate.null_balance_forces_three

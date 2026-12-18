@@ -45,6 +45,38 @@ unregistered mode's is not (`PrimeDuality.primeChar_factors_iff`).
   grows by exactly what the free part loses, and the total is unchanged.
 * `swap_moves_split`: a norm-preserving swap of a registered and an unregistered mode moves the
   split; it does not conserve the energy. The energy hypothesis in `tied_conserved` is needed.
+
+**§2. The count a pattern keeps, rest and motion.** One tick is one full turn of a mode's phase
+(the mode's own return to alignment). The record counts the turns of the modes whose phase it reads
+(`turnRate`, `countRate`, `recordCount`); the pattern's own count reads all of its modes
+(`fullRate`).
+* `countRate_eq_zero_iff_tied` (the dividing statement): the record keeps no count of a pattern
+  exactly when none of its energy is tied up. Light, in premise 15's sense, is the case with none.
+* `tied_eq_action_mul_count`: with one action `J` per mode, tied-up energy `= 2πJ ×` the record's
+  count rate: energy is the price of a tick (action `2πJ`) times the tick rate.
+* `count_not_proportional`: without a fixed action the count is not proportional to the tied-up
+  energy (doubling the amplitudes keeps the count and quadruples the energy).
+* `countRate_le_fullRate`, `countRate_eq_fullRate_iff`, `energy_eq_action_mul_fullRate`: the record
+  counts a pattern at most at its own rate, at its own rate exactly when it reads all its modes;
+  the own energy is `2πJ` times the own count rate (READING: the rest energy).
+* COMPARISON, under the **NAMED HYPOTHESIS** `CountRatioIsProperRate` (the ratio of the two counts
+  is the proper rate `√(1 − v²)` of a clock moving at `v`): `recordCount_eq_inertialCount`,
+  `energy_momentum` (`E² = m² + p²` with `E = m/√(1 − v²)`, `p = Ev`, and tied-up energy times `E`
+  is `m²`), `no_count_lightlike` (no count with modes present forces `|v| = 1`).
+
+**§3a. Tying up a pattern lowers the record's own count rate.** The record's own count is its fold
+count (`FoldClock.foldCount`). With one fold shape `φ` per prime (`prodBump`):
+* `foldRate_prodBump`: a cut reading `|s|` primes folds at `(∫ φ)^|s|`.
+* `tied_tieCut`, `foldRate_tieCut`, `foldRate_tieCut_lt`: the cut that ties a pattern up folds at
+  `(∫ φ)^n` times the old rate, `n` the primes the pattern adds; strictly slower when the pattern
+  had free energy and `∫ φ < 1`.
+* `card_new_le`: for modes with no negative exponent and fixed action `J`, `n log 2 ≤ free / J`:
+  the rate falls at most exponentially in the energy that becomes tied.
+* `lowering_not_monotone`: the lowering counts primes, not energy (`2¹⁰` against `2·3`).
+
+READING (not proved): premise 1 says clock rates depend on mass and energy; here the record's own
+count runs slower where it must read the primes of the matter it ties up. The model has no
+positions, so this is a count rate of a cut, not a lapse field on a region.
 -/
 
 namespace Unification.MatterSubstrate
@@ -752,3 +784,58 @@ end Fold
 end
 
 end Unification.MatterSubstrate
+
+#print axioms Unification.MatterSubstrate.tied_add_free
+#print axioms Unification.MatterSubstrate.modeEnergy_nonneg
+#print axioms Unification.MatterSubstrate.tied_nonneg
+#print axioms Unification.MatterSubstrate.free_nonneg
+#print axioms Unification.MatterSubstrate.frequency_pos_of_nonneg
+#print axioms Unification.MatterSubstrate.tied_sumElim
+#print axioms Unification.MatterSubstrate.integrable_char
+#print axioms Unification.MatterSubstrate.collapse_pattern
+#print axioms Unification.MatterSubstrate.energy_registeredPart
+#print axioms Unification.MatterSubstrate.registered_iff_readable
+#print axioms Unification.MatterSubstrate.pattern_flow
+#print axioms Unification.MatterSubstrate.norm_flowAmp
+#print axioms Unification.MatterSubstrate.tied_flowAmp
+#print axioms Unification.MatterSubstrate.free_flowAmp
+#print axioms Unification.MatterSubstrate.commute_of_energyConserving
+#print axioms Unification.MatterSubstrate.entry_eq_zero_of_energyConserving
+#print axioms Unification.MatterSubstrate.character_eq_of_entry
+#print axioms Unification.MatterSubstrate.wsum_eq
+#print axioms Unification.MatterSubstrate.wsum_unitary
+#print axioms Unification.MatterSubstrate.commute_weight
+#print axioms Unification.MatterSubstrate.tied_eq_wsum
+#print axioms Unification.MatterSubstrate.energy_eq_wsum
+#print axioms Unification.MatterSubstrate.energy_conserved
+#print axioms Unification.MatterSubstrate.tied_conserved
+#print axioms Unification.MatterSubstrate.free_conserved
+#print axioms Unification.MatterSubstrate.tied_mono
+#print axioms Unification.MatterSubstrate.absorb
+#print axioms Unification.MatterSubstrate.tied_eq_energy
+#print axioms Unification.MatterSubstrate.swap_moves_split
+#print axioms Unification.MatterSubstrate.turnRate_eq
+#print axioms Unification.MatterSubstrate.turnRate_nonneg
+#print axioms Unification.MatterSubstrate.countRate_nonneg
+#print axioms Unification.MatterSubstrate.tied_eq_zero_iff
+#print axioms Unification.MatterSubstrate.countRate_eq_zero_iff
+#print axioms Unification.MatterSubstrate.countRate_eq_zero_iff_tied
+#print axioms Unification.MatterSubstrate.tied_eq_action_mul_count
+#print axioms Unification.MatterSubstrate.countRate_smul
+#print axioms Unification.MatterSubstrate.tied_smul
+#print axioms Unification.MatterSubstrate.count_not_proportional
+#print axioms Unification.MatterSubstrate.countRate_le_fullRate
+#print axioms Unification.MatterSubstrate.countRate_eq_fullRate_iff
+#print axioms Unification.MatterSubstrate.energy_eq_action_mul_fullRate
+#print axioms Unification.MatterSubstrate.recordCount_eq_inertialCount
+#print axioms Unification.MatterSubstrate.energy_momentum
+#print axioms Unification.MatterSubstrate.no_count_lightlike
+#print axioms Unification.MatterSubstrate.foldRate_prodBump
+#print axioms Unification.MatterSubstrate.shapeRate_pos
+#print axioms Unification.MatterSubstrate.subset_tieCut
+#print axioms Unification.MatterSubstrate.tied_tieCut
+#print axioms Unification.MatterSubstrate.foldRate_tieCut
+#print axioms Unification.MatterSubstrate.foldRate_tieCut_lt
+#print axioms Unification.MatterSubstrate.card_support_mul_log_two_le
+#print axioms Unification.MatterSubstrate.card_new_le
+#print axioms Unification.MatterSubstrate.lowering_not_monotone
