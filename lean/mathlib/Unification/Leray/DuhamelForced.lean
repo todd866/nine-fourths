@@ -10,17 +10,19 @@ For a forced `Solution`, the Duhamel formula holds with the force term
 `f − ∇p = ∂ₛu + (u·∇)u − νΔu` is compactly supported, so both terms are defined without a decay
 hypothesis on `p`. In the standard theory, with `∇p = ∇p_u + Q f` split into the pressure of `u`
 and the gradient part of `f`, the first term is `e^{τΔ}(P f − ∇p_u)` and the second is
-`e^{τΔ}∇p_u`, so `forceTerm τ s = e^{τΔ} P f(s)`, the heat-propagated projected force. That
-identification is a reading and is not proved here. What is proved:
+`e^{τΔ}∇p_u`, so `forceTerm τ s = e^{τΔ} P f(s)`, the heat-propagated projected force. For a
+force with compact spatial support this is proved in `Unification.Leray.ForceBound`
+(`Solution.forceTerm_eq`). What is proved here:
 
 **THEOREM** (`Solution.forceTerm_eq_zero_of_unforced`). With `f = 0`, `forceTerm τ s x = 0` for
 `s ∈ (0, T)` and `τ > 0` (by `Solution.heatConv_gradient_p`).
 
-**HYPOTHESIS** (`Solution.ForceBound`, not proved here). `‖forceTerm τ s x‖ ≤ F` for `τ > 0`,
-`s ∈ [0, T)`. This is the `force_bound` field of `Duhamel` for this force term. It is not
-automatic: `f − ∇p` involves `∂ₛu` and `Δu`, which may grow as `t → T`. In the standard theory it
-holds when `‖P f(s)‖_∞` is bounded uniformly in `s`, for example for a force that is smooth and
-compactly supported uniformly in time.
+**HYPOTHESIS** (`Solution.ForceBound`). `‖forceTerm τ s x‖ ≤ F` for `τ > 0`,
+`s ∈ (0, T)`. Proved for a force with compact spatial support in `Unification.Leray.ForceBound`
+(`Solution.forceBound_of_compactForce`). This is the `force_bound` field of `Duhamel` for this
+force term. It is not automatic from the definition: `f − ∇p` involves `∂ₛu` and `Δu`, which
+may grow as `t → T`; the growth cancels against the pressure part, which `Solution.forceTerm_eq`
+makes explicit.
 
 **THEOREM** (`Solution.hasDerivAt_heatConv_u_forced`). `d/ds ∫ G_{ν(t−s)}(x − y) u(s, y) dy =
 −oseenOp (ν(t − s)) (u(s)) x + forceTerm (ν(t − s)) s x`.
@@ -56,11 +58,12 @@ theorem forceTerm_eq_zero_of_unforced (hf : S.Unforced) {s : ℝ} (hs : s ∈ Io
       -(heatKernel τ (x - y) • gradient (S.p s) y) := fun y => by rw [hf]; simp
   simp only [forceTerm, h0, integral_neg, S.heatConv_gradient_p hf hs hτ x, neg_add_cancel]
 
-/-- **HYPOTHESIS** (not proved here). The force term of the Duhamel formula is bounded. -/
+/-- **HYPOTHESIS**. The force term of the Duhamel formula is bounded on `(0, T)`. A theorem
+for a force with compact spatial support (`Solution.forceBound_of_compactForce`). -/
 structure ForceBound where
   F : ℝ
   F_nonneg : 0 ≤ F
-  bound : ∀ τ > 0, ∀ s ∈ Ico 0 T, ∀ x, ‖S.forceTerm τ s x‖ ≤ F
+  bound : ∀ τ > 0, ∀ s ∈ Ioo 0 T, ∀ x, ‖S.forceTerm τ s x‖ ≤ F
 
 lemma f_sub_gradient_eq {s : ℝ} (hs : s ∈ Ioo 0 T) (y : Space) :
     S.f s y - gradient (S.p s) y =
@@ -274,7 +277,7 @@ theorem duhamel_formula_forced (H : S.ForceBound) {t₀ : ℝ} (ht₀ : t₀ ∈
       refine (norm_add_le _ _).trans ?_
       rw [norm_neg]
       exact add_le_add (hO_le s hs)
-        (H.bound _ (mul_pos hν (sub_pos.2 hs.2)) s (hIcc (Ioo_subset_Icc_self hs)) x)
+        (H.bound _ (mul_pos hν (sub_pos.2 hs.2)) s ⟨ht₀.1.trans_lt hs.1, hs.2.trans ht.2⟩ x)
   have hΦ_int : IntervalIntegrable (fun s => S.forceTerm (ν * (t - s)) s x) volume t₀ t := by
     have h := hint.add hO_int
     refine h.congr fun s _ => ?_
@@ -290,14 +293,27 @@ theorem duhamel_formula_forced (H : S.ForceBound) {t₀ : ℝ} (ht₀ : t₀ ∈
         (S.u t x - ∫ y, heatKernel (ν * (t - t₀)) (x - y) • S.u t₀ y) := by abel
     _ = _ := by rw [← hftc]; abel
 
+/-- The force term set to `0` at `s ≤ 0`, where the equation is not imposed. It agrees with
+`forceTerm` on `(0, T)`, so the Duhamel integrals are unchanged. -/
+def forceTerm₀ (τ s : ℝ) (x : Space) : Space := if 0 < s then S.forceTerm τ s x else 0
+
 /-- **THEOREM** (step (B2), forced). Under `ForceBound`, `S` satisfies the Duhamel formula
-with `Φ = forceTerm` and force bound `F`. -/
+with `Φ = forceTerm₀` (the force term, set to `0` at `s = 0`) and force bound `F`. -/
 def duhamel (H : S.ForceBound) : Duhamel S where
-  Φ := S.forceTerm
+  Φ := S.forceTerm₀
   F := H.F
   F_nonneg := H.F_nonneg
-  force_bound := H.bound
-  duhamel := fun _ ht₀ _ ht x => S.duhamel_formula_forced H ht₀ ht x
+  force_bound := fun τ hτ s hs x => by
+    unfold forceTerm₀
+    split_ifs with h0
+    · exact H.bound τ hτ s ⟨h0, hs.2⟩ x
+    · simpa using H.F_nonneg
+  duhamel := fun t₀ ht₀ t ht x => by
+    rw [S.duhamel_formula_forced H ht₀ ht x]
+    congr 1
+    refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun s hs => ?_)
+    rw [uIoc_of_le ht.1.le] at hs
+    simp [forceTerm₀, ht₀.1.trans_lt hs.1]
 
 end Solution
 

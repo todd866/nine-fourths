@@ -24,6 +24,16 @@ integrand is a derivative, hence measurable, and the Oseen bound dominates it by
 
 **THEOREM** (`Solution.duhamelOfUnforced`). An unforced solution satisfies `Duhamel` with
 `Φ = 0` and `F = 0`.
+
+**RESTRICTION.** For `f = 0` the class `Solution` is expected to contain only `u = 0`, which
+would make this statement vacuous. A solution that vanishes outside the fixed compact set `K` for
+all `t ∈ [0, T)` has vorticity `ω = ∇×u` vanishing on the open set `ℝ³ ∖ K` for those `t`. `ω`
+solves the linear parabolic system `∂ₜω + (u·∇)ω − (ω·∇)u = νΔω` with smooth coefficients, so
+unique continuation for parabolic equations (Saut–Scheurer 1987) gives `ω = 0`; a field that is
+divergence-free, curl-free and compactly supported is harmonic and zero. That argument is not
+formalised here. The unforced theorem is kept as a step of the forced proof; the statement about
+a class that is certainly inhabited is `leray_lower_bound_forced_unconditional`
+(`Unification.Leray.ForceBound`, with `exists_forced_solution` in `ForcedExample`).
 -/
 
 namespace Unification.Leray
@@ -252,9 +262,13 @@ def duhamelOfUnforced (hf : S.Unforced) : Duhamel S where
 
 end Solution
 
-/-- **THEOREM** (Leray's lower bound, unconditional for unforced solutions). An unforced
-smooth solution whose peak speed is unbounded as `t → T⁻` satisfies
-`(1/(480√2)) √(ν / (T − t)) ≤ ‖u(t)‖_∞` for every `t ∈ [0, T)`. -/
+/-- **THEOREM** (Leray's lower bound for unforced solutions, no analytic hypothesis). An
+unforced smooth solution whose peak speed is unbounded as `t → T⁻` satisfies
+`(1/(480√2)) √(ν / (T − t)) ≤ ‖u(t)‖_∞` for every `t ∈ [0, T)`.
+
+**RESTRICTION.** The unforced class is expected to be `{u = 0}` (unique continuation; see the
+module docstring), so this may be vacuous. The forced form, on an inhabited class, is
+`leray_lower_bound_forced_unconditional`. -/
 theorem leray_lower_bound_unconditional {ν T : ℝ} (S : Solution ν T) (hf : S.Unforced)
     (hblow : UnboundedNear S.speed T) {t : ℝ} (ht : t ∈ Ico 0 T) :
     1 / (480 * Real.sqrt 2) * Real.sqrt (ν / (T - t)) ≤ S.speed t :=
