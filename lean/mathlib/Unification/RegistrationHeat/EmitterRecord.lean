@@ -43,7 +43,10 @@ bits on every null generator (`tick_records_vanish`).
   class `f`: `θ = H(f₊ U)/H(U)` (`infoRecord_fraction`), `ln r/ln (r T)` for uniform classes
   (`infoRecord_fraction_uniform`).
 Both absorb `ln 2` per tick and both are `cellRecord`s; which one the horizon carries is the
-choice of the cells, not a consequence of the emitter model (`accountings_differ`).
+choice of the write map, not a consequence of the emitter model.
+On one pencil both branches are inhabited by the count record: one bit of capacity per arriving
+tick gives branch D's identity (`countRecordTick_branchD`), one per written cell gives branch S
+(`countRecordCell_branchS`).
 
 **§5 The cross-section's capacity.** For a record saturated at the start whose cross-section
 gains `W` registrars while its crossers lose `ℓ` ticks each (bits `= W ℓ`): the balance holds
@@ -52,8 +55,9 @@ exactly when `ℓ = 1` (`balance_iff_one_tick`); saturation at the end needs `θ
 (`theta_le_inv_ell`). With one registrar gained per crossing emitter (`GainsCrossers`) the
 per-emitter loss cannot be covariant on a null ray with nonzero bits (`gainsCrossers_not_covariant`).
 
-**§6 The bath.** If the record's bath is at `k_B T = T_U`, the record exports at least
-`(1 − θ) δQ` on the pencil (`pencil_heat_ge_flux`). Nothing in the model places the bath.
+**§6 The bath.** If the record's bath is at `k_B T = T_U` (a **NAMED HYPOTHESIS**, the argument
+`hT`), the record exports at least `(1 − θ) δQ` on the pencil (`pencil_heat_ge_flux`). Nothing in
+the model places the bath.
 -/
 
 namespace Unification.RegistrationCore
@@ -611,8 +615,8 @@ theorem tick_labels_are_lost_iff {M₀ κ : Type} [Fintype M₀] [DecidableEq M�
   · intro h; rw [h]; ring
 
 /-- **THEOREM** (the nearest statement for a real count). If the pencil loses `bits ≥ 0` ticks,
-not necessarily a whole number, the cell record of its `⌊bits⌋` whole fair ticks absorbs less
-than `ln 2 · bits`, by less than one bit. -/
+not necessarily a whole number, the cell record of its `⌊bits⌋` whole fair ticks absorbs at most
+`ln 2 · bits`, and falls short of it by less than one bit. -/
 theorem floor_tick_labels {M₀ κ : Type} [Fintype M₀] [DecidableEq M₀] [Fintype κ] [DecidableEq κ]
     (L : LostRegistrars H ι) (k : Fin d → ℝ) (g : ℕ → (Fin 1 → Bool) → κ) (μ₀ : ProbDist M₀)
     (c₀ : κ) (bath : ThermalBath) (b₀ : Fin 1 → Bool) (cap : ℕ → ℝ)
