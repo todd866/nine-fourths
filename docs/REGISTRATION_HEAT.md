@@ -1,0 +1,122 @@
+# Thermodynamics of registration: one heat law for a collapse and for a horizon
+
+Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
+
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law).
+
+## The law
+
+`RegistrationHeat P` is a count `N : TickCount P` in bits, constants `k_B, T, ħ > 0`, and a cumulative heat `Q : P → ℝ` with two fields:
+
+* `clausius`: for `p ≤ q`, `T · k_B ln 2 · (N q − N p) ≤ Q q − Q p`. Per tick it is Landauer's floor `k_B T ln 2`; summed over the count it is `δQ ≥ T dS` with `dS = k_B ln 2 · ΔN`.
+* `paid_only_registered`: where the count does not advance, no heat is exported (premise 13).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `landauer_sum_eq_clausius` | `k_B T ln 2 · ΔN = T · (k_B ln 2 · ΔN)`. Landauer per tick summed over the count and Clausius are one identity. | THEOREM |
+| `heat_eq_zero_iff`, `heat_pos_iff`, `no_registration_no_heat_no_time` | Between two moments, no heat is exported exactly when the count does not advance. No registration, no heat, no time, and conversely. | THEOREM |
+| `landauer_action` | Landauer's floor times the thermal tick `ħ/(k_B T)` is `ħ ln 2` at every temperature. | THEOREM |
+| `Reversible`, `Reversible.heat_eq` | The equality case `δQ = T dS`. | Definition, THEOREM |
+| `SpeedLimit` | Margolus–Levitin: a registration using energy `E` takes at least `πħ/(2E)`. | NAMED HYPOTHESIS |
+| `speedLimit_energy_ge`, `landauer_dominates_iff` | Under it, a registrar making `ν` registrations per unit time pays at least `max(k_B T ln 2, πħν/2)` per registration, and the Landauer floor dominates exactly when `ν ≤ (2 ln 2/π) · k_B T/ħ`. | THEOREM |
+
+READING. The thermal rate `k_B T/ħ` is where the two floors cross, up to the constant `2 ln 2/π ≈ 0.44`. The speed limit does not force the rate to be exactly `k_B T/ħ`; in the registration clock that rate is a premise (`RegistrationClock.tickDuration`), and in the Unruh case below it is a theorem.
+
+## A. The quantum side: a tick is a collapse, and a collapse is where heat is paid
+
+**Finite cut.** At step `k`, branch `o`, the update `m ↦ C.u m o` sends the compatible memory states `A` to their image. `Implements` says a `Landauer.ThermodynamicProcess` (whose only physical field is the second law) carries the uniform distribution on `A` to its image.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `shannonEntropy_le_log_card_of_support`, `shannonEntropy_push_uniformOn_le`, `shannonEntropy_push_uniformOn_of_injOn` | A merge cannot leave more entropy than `log |f A|`; an injective update leaves it at `log |A|`. | THEOREM |
+| `collapse_heat_ge` | Landauer per tick: every implementing process exports at least `k_B T ln 2 × stepMergedBitsAt`. | THEOREM |
+| `collapse_free_iff` | Some implementing process exports zero heat exactly when the update is injective on `A`. | THEOREM |
+| `cut_step_heat_ge` | At every step some realised branch forces every implementation to pay at least `k_B T ln 2 ×` the advance of `cutCount`. | THEOREM |
+| `cut_tick_iff_heat` | The count advances at a step exactly when some realised branch cannot be done without heat. With `tick_iff_collapse`: tick ⇔ collapse ⇔ heat. | THEOREM |
+| `cutHeat` | The cut's Landauer ledger, a `RegistrationHeat ℕ`. | Definition |
+
+**Quantum history.** At each step the state is conjugated by a unitary `U k` and pinched onto blocks `blk k` (`MeasurementAsErasure.pinchDensity`). The pinching is the partial trace of one unitary system–pointer interaction, so the whole loses nothing; the entropy below is produced in the shadow.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `QuantumHistory.entropyCount` | Von Neumann entropy produced since the start, in bits, is a `TickCount` (pinching never lowers it, unitaries preserve it: `vonNeumann_pinch_ge`, `vonNeumann_unitaryConj`). | Definition (monotonicity proved) |
+| `quantum_tick_iff_collapse` | The count advances at step `k` exactly when the state before the pinching has a nonzero entry between two different blocks. | THEOREM |
+| `quantum_no_tick_iff` | It does not advance exactly when that state is already block-diagonal. | THEOREM |
+| `quantum_change_without_time` | With one block at every step, the state is conjugated by `U k` at every step and the count is zero throughout. | THEOREM |
+| `quantumHeat`, `quantumHeat_reversible`, `quantumHeat_eq`, `quantum_heat_pos_iff` | The ledger `heat = T k_B × ΔS_vN`; heat is exported at step `k` exactly when there was coherence across blocks. | Definition, THEOREM |
+
+NOT SHOWN. On the quantum side the Clausius relation is taken with equality: the entropy produced at the cut is exported at `T`. The inequality form from the second law is proved for the classical cut. The bound that would carry it over, `S(Pρ) − S(ρ) ≤ H(p)` with `p` the block distribution (recording the label costs at least `k_B T ln 2 · H(p)`, `MeasurementAsErasure.blockRecord_average_heat_ge`), is not proved.
+
+## B. A clock costs
+
+A family of cuts `C i` of one whole, memory `M`, run for `t` steps. **MODEL** (`clockedBits`): a computer with one global clock writes every part's full register at every tick, `log₂ |M|` bits per part per tick.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `unclocked_le_clocked` | `Σᵢ cutCount (C i) t ≤ n · t · log₂ |M|`. | THEOREM |
+| `clock_saving_ge` | If one cut is reversible, the clocked computer registers at least `t · log₂ |M|` bits more. | THEOREM |
+| `clock_saving_unbounded` | With `|M| ≥ 2` the excess grows without bound. | THEOREM |
+| `clock_costs` | With a persistently merging cut and a reversible cut: no count shares a clock with every cut, and the clocked computer's Landauer floor exceeds the family's by more than any bound. | THEOREM |
+
+READING. The cost of a clocked simulation is not the cost of what it simulates; the difference is the price of registering parts that change without registering anything.
+
+## C. Temperature is a tick rate
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `RegistrationHeat.tickRate_mul_thermalTick`, `landauer_action` | The ledger's thermal tick is `ħ/(k_B T)`; its floor per tick times the tick is `ħ ln 2`. | THEOREM |
+| `unruh_temperature_is_tick_rate` | A clock of proper acceleration `a` ticking at its Unruh thermal tick registers exactly `(T_U/ħ)(τ₂ − τ₁)` ticks between its own proper times `τ₁, τ₂` (`k_B = c = 1`). `T_U` is `ħ` times the accelerated count's tick rate. | THEOREM |
+| `clockHeat`, `clockHeat_tickRate` | One place of a `RegistrationClock` as a ledger; its thermal rate is the clock's `tickRate`. The Landauer inequality comes from the second law in each write-and-reset cycle. | Definition, THEOREM |
+| `clockHeat_tickRate_mul_lapse`, `clockHeat_tickRate_deeper` | At Tolman–Ehrenfest equilibrium, registration rate times lapse is `k_B T∞/ħ` at every place; deeper places register faster and pay more per tick. Gravity as a gradient of registration rate. | THEOREM |
+
+## D. The relativity side
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `Horizon.lostCount`, `lostCount_eq`, `lostCount_before`, `lostCount_after`, `lostCount_unending` | The registrations the outside never receives, inside count minus outside record, are a `TickCount`: zero up to the crossing, then tick for tick with the inside count, unending. | THEOREM |
+| `rindler_lost_eq` | For a Rindler horizon this is the emitter's count minus the accelerated clock's latest reading, the record derived from light rays. | THEOREM |
+| `schwarzschild_lost_eq` | For Schwarzschild, the infalling count minus the distant record from null rays. | THEOREM, uses `OutsideSignalsGlobal` |
+| `NullEnergy` | `T_{ab} kᵃ kᵇ ≥ 0` along the generator. | NAMED HYPOTHESIS |
+| `horizon_entropy_nonneg` | Under it, `η δA ≥ 0`. | THEOREM |
+| `pencilHeat`, `pencilHeat_reversible` | One pencil as a ledger on the moments before and after it crosses: count `η δA / ln 2`, temperature `T_U`, heat `δQ`. Jacobson's Clausius relation is the registration heat law with equality. | Definition, THEOREM |
+| `pencilHeat_T` | Its temperature is `ħ κ / 2π`, `ħ` times the tick rate of the Unruh count at acceleration `κ`. | THEOREM |
+| `PencilRegistration.area_law` | `ln 2 × (bits lost across the pencil) = η δA`: entropy proportional to area. | NAMED HYPOTHESIS |
+| `PencilRegistration.toThermo`, `einstein_of_registration` | The registration heat law at `T_U` plus the area law give Jacobson's input and so `(2π/ħη) T = R + f G` for a unique `f` in `d ≥ 3`. | THEOREM |
+| `registration_of_thermo` | Every `HorizonThermo` arises this way. So, given the geometric fields, Jacobson's Clausius input is equivalent to the registration heat law plus the area law. | Construction |
+
+What `Jacobson.lean` assumes and concludes. `HorizonGeometry` carries symmetric `T, R`, constants `η, ħ, κ, c > 0`, the heat flux `δQ = κ c (k·Tk)`, the Unruh temperature `T_U = ħκ/2π` and the Raychaudhuri area change `δA = c (k·Rk)` (supplied from coordinate metrics by `Geometry`). `HorizonThermo` adds the Clausius relation `δQ = T_U η δA` for every null `k`. `jacobson_pointwise` concludes `∃! f, (2π/ħη) T = R + f G` for `d ≥ 3`; with conservation and the contracted Bianchi identity on a connected region, `jacobson_einstein_equation` gives Einstein's equation with a cosmological constant and `G_N = 1/(4ħη)`; `clausius_iff_einstein` is the converse.
+
+Relation to earlier work. `Chain.bridge_three_einstein_of_registration_clausius` and `MeasuredSpacetime.registrationLedger_iff_ledger` already write the Clausius balance in bits, with the bits defined as `η δA / ln 2`, so the area law is built into the definition there. Here the count of lost registrations and the area law are separate, the temperature is tied to the registration core's Unruh count, and the same structure is instantiated by the quantum cut. `AreaFromCut` bounds crossing-bond entropy and also treats the identification with an area change as an input.
+
+NOT SHOWN. The area law. `lostCount` counts one emitter's lost ticks; that a horizon's entropy is the sum of such counts over what lies behind it, proportional to area, is the content `area_law` stands in for. The pencil ledger is first order and has two moments, not a history.
+
+## E. One law
+
+`one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
+
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `SpeedLimit`, and the existing `Schwarzschild.OutsideSignalsGlobal`. The `clockedBits` computer is a model, not a hypothesis about nature.
+
+## Referee objections
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **Dephasing need not export heat** (referee). Pure dephasing can conserve the system's energy; the standard account puts the entropy increase into system–environment correlations, not into heat. The quantum ledger's `δQ = T dS_vN` is a definition. *My view:* this is the real gap on the quantum side. Closing it needs `S(Pρ) − S(ρ) ≤ H(p)`, so that resetting the pointer's record pays for the entropy produced through the second law, as the classical cut already does.
+2. **The uniform prior is a choice** (referee). `collapse_heat_ge` starts from the uniform distribution on the compatible states. From a non-uniform prior the floor is `k_B T ×` the entropy drop, which can be less than `k_B T ln 2 ×` the merged-state bits, because `stepMergedBits` counts states, not probability.
+3. **The clocked computer is a straw man** (referee). Real clocked logic need not erase every register at every tick (clock gating, event-driven design). The theorem is about the floor of a computer that does; the programme's claim is that the whole is the limit in which nothing unregistered is paid for.
+4. **The area law is the whole content of Jacobson** (referee). With `η` an input, the registration reading adds a temperature with a tick-rate interpretation and a monotone count, not the Einstein equation itself.
+5. **The null energy condition fails for quantum fields** (referee). Where it fails the pencil count is not monotone and is not a `TickCount`.
+6. **The speed-limit constant** (referee). Margolus–Levitin gives the crossover `(2 ln 2/π) k_B T/ħ`, not `k_B T/ħ`. The identification of a tick with one thermal time remains a premise outside the Unruh case.
+7. **Units** (referee). The horizon instance uses `k_B = c = 1` with `ħ` explicit; the quantum instance keeps `k_B` free. The law is the same; the instances do not share a unit convention.
+
+## What would count as a checkable prediction
+
+1. **Clocked versus unclocked floor.** For one computation on `n` registers of `|M|` states run for `t` steps, a globally clocked implementation that rewrites every register at every tick has Landauer floor `n t k_B T ln |M|`; an implementation that writes only where the computation merges states has floor `k_B T ln 2 · Σᵢ cutCountᵢ`. The prediction is the difference, and that it grows linearly in `t` for every register whose update is reversible. Measurable in calorimetry on low-dissipation logic (single-electron or nanomagnetic bits, where `k_B T ln 2` has been resolved; `Anchors/LandauerErasure`).
+2. **Decoherence heat per registered bit.** If the registration reading holds on the quantum side, an environment that fully dephases a qubit at temperature `T` receives heat `k_B T ΔS_vN`: `k_B T ln 2` for an equal superposition of the two blocks and zero for a block-diagonal input, whatever the strength of the coupling. Standard pure-dephasing models predict no energy flow. This separates the two pictures.
+3. **The registration rate at the Unruh temperature.** A detector of proper acceleration `a` that registers at its thermal tick registers `a/2π` per unit proper time, one per `2π` of rapidity, independent of `ħ` (`unruhCount_own`). Any analogue-gravity realisation of the Unruh effect that can count detector transitions per proper time tests the rate directly, not only the temperature.
+4. **Fast registration costs more than Landauer.** Under the speed limit, a registrar running faster than `(2 ln 2/π) k_B T/ħ` (about `1.7 × 10¹³ s⁻¹` at 300 K) must pay at least `πħν/2` per bit, growing linearly with the rate. Finite-time Landauer bounds from stochastic thermodynamics give an excess decreasing as `1/τ` at slow rates; the crossover regime is where the two would be compared.
+
+## Next steps
+
+* Prove `S(Pρ) − S(ρ) ≤ H(blockDist)` and replace the quantum ledger's equality by the second-law inequality through the pointer reset.
+* A history-valued horizon ledger: a family of pencils along a generator, with `lostCount` as the count, so that the horizon instance is a `TickCount ℝ` rather than two moments.
+* Derive the area law, or a bound of either sign, from the cut-counting in `AreaFromCut`.
