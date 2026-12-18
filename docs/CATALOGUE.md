@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,400 files**, **39,248 theorems and lemmas**, **821,962 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,401 files**, **39,248 theorems and lemmas**, **822,110 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -12,7 +12,7 @@ Generated from module docstrings across `lean/`: **1,400 files**, **39,248 theor
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
-- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 55 files, 666 theorems/lemmas
+- [Mathlib root and scripts (`lean/mathlib`)](#mathlib-root-and-scripts-leanmathlib) — 56 files, 666 theorems/lemmas
 - [BioSystems companion (`lean/pulse`)](#biosystems-companion-leanpulse) — 98 files, 2,271 theorems/lemmas
 - [Riemann hypothesis bridge (`lean/rh-bridge`)](#riemann-hypothesis-bridge-leanrh-bridge) — 7 files, 23 theorems/lemmas
 - [Matrix-multiplication exponent bridge (`lean/omega-bridge`)](#matrix-multiplication-exponent-bridge-leanomega-bridge) — 7 files, 32 theorems/lemmas
@@ -1277,7 +1277,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (55 files, 666 theorems/lemmas, 19,221 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,369 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
@@ -1332,6 +1332,7 @@ Root import files, central audit, and metadata scripts. (55 files, 666 theorems/
 - [`Speculative.lean`](../lean/mathlib/Speculative.lean) — Conditional applications of the core library to consciousness, Platonic forms, regenerative memory, and orchestrated objective reduction.
 - [`Unification.lean`](../lean/mathlib/Unification.lean) — Unification: the bridges from the clock-free whole to the rest of physics. Each file states its physical principle as a named field of a structure, never as a global assumption, and proves genuine implications...
 - [`Whole.lean`](../lean/mathlib/Whole.lean) — Root import module.
+- [`scripts/Connectivity.lean`](../lean/mathlib/scripts/Connectivity.lean) — Connectivity: which modules use which, by theorem use — Run from `lean/mathlib` after `lake build Unification`:
 - [`scripts/ExportGraph.lean`](../lean/mathlib/scripts/ExportGraph.lean) — The premise and hinge objects named in turbulence-ninefourths/docs/MAP.md, plus the restoring-machine and inverse-Laplacian hypotheses.
 - [`scripts/premise_map.lean`](../lean/mathlib/scripts/premise_map.lean) — Mechanical Premise-Dependency Map Extractor (`premise_map.lean`) — Inspects compiled Lean 4 environments (both `lean/mathlib` via `lake env lean --run` and `lean/core` via `LEAN_PATH=... lean --run`) and emits...
 
