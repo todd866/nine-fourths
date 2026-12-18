@@ -10,6 +10,8 @@ import Unification.Leray.KernelIdentities
 import Unification.Leray.SolutionCalculus
 import Unification.Leray.Pressure
 import Unification.Leray.DuhamelProof
+import Unification.Leray.OseenContinuity
+import Unification.Leray.DuhamelForced
 import Unification.Leray.Emergent
 
 /-!
@@ -35,7 +37,11 @@ solution that loses regularity at `T`:
 8. `Unification.Leray.HeatCalculus`, `KernelIdentities`, `SolutionCalculus`, `Pressure`,
    `DuhamelProof` — (B2) proved for unforced solutions: `Solution.duhamelOfUnforced` constructs
    `Duhamel S` with `Φ = 0`, and `leray_lower_bound_unconditional` needs only blowup.
-9. `Unification.Leray.Emergent` — `LerayRegistration.LerayBlowup` and
+9. `Unification.Leray.OseenContinuity`, `DuhamelForced` — continuity of `oseenOp` in time
+   along a solution, and (B2) for forced solutions: `Solution.duhamel` constructs `Duhamel S`
+   with `Φ = Solution.forceTerm` from the named hypothesis `Solution.ForceBound`, a uniform
+   bound on that term; `leray_lower_bound_forced`.
+10. `Unification.Leray.Emergent` — `LerayRegistration.LerayBlowup` and
    `navierStokes_emergent_global` with Leray's bound derived from `MildOseen` or `Duhamel`, and
    `navierStokes_emergent_global_unconditional` for unforced solutions with no analytic
    hypothesis.
