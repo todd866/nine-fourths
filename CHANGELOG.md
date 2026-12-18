@@ -4,6 +4,8 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
+- Remove merge markers left in `docs/REGISTRATION_HEAT.md` and `docs/REGISTRATION_CORE.md` by the #319 merge ([#321](https://github.com/todd866/nine-fourths/pull/321), [#322](https://github.com/todd866/nine-fourths/pull/322))
+- R1 web copy: consistency model merged; changelog through #319 ([#320](https://github.com/todd866/nine-fourths/pull/320))
 - RegistrationHeat.Witness: the horizon theorems' assumptions hold together in a model, on a one-point region with per-direction windows; covariant whole emitters cannot carry the area law ([#319](https://github.com/todd866/nine-fourths/pull/319))
 - R1 web copy: consistency model with its limits; README end point ([#318](https://github.com/todd866/nine-fourths/pull/318))
 - R1 web copy and PDF refresh ([#317](https://github.com/todd866/nine-fourths/pull/317))
