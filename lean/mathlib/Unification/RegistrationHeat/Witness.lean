@@ -63,7 +63,11 @@ apply.
 **NOT SHOWN.** A witness on a region with more than one point, with `div` and `extDeriv` the
 derivatives of non-constant fields. A witness in which each emitter's lost bits are covariant
 (`|t|`) and the matter count is still `LostRegistrars` (by `covariant_whole_crossings_vanish`
-this needs a real-weighted family, not defined here). That a capacity `ln 2 σ × area`, below
+this needs a real-weighted family, not defined here). Both are now built:
+`capstone_inhabited_covariant` (`RegistrationHeat/WitnessCovariant.lean`, weighted counts from
+`RegistrationHeat/Weighted.lean`) and `capstone_inhabited_extended`,
+`capstone_inhabited_extended_covariant` (`RegistrationHeat/WitnessExtended.lean`, a lattice
+region). That a capacity `ln 2 σ × area`, below
 `ln` of the state count, is the capacity of a physical record. The witness is a consistency proof:
 the window `τ₀ σ δA(k)` and the label entropy `ln 2 σ δA(k)` are chosen to meet the hypotheses;
 nothing here derives them.

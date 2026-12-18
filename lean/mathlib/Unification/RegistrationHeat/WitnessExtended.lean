@@ -13,7 +13,8 @@ infinitely many points, difference operators that act on every field, and `T`, `
 `extDeriv` as linear maps on *all* functions `M → ℝ`, and for `connected_const` for *all* of them.
 Mathlib's `deriv` fails both on `M = ℝ`: it is not additive (`deriv_not_additive`, from the step
 function `step` and `id − step`, neither differentiable at `0`), so no linear map has it as its
-underlying function (`no_linearMap_eq_deriv`); and it vanishes everywhere on `step`, which is not
+underlying function, nor as a component of a linear `extDeriv` (`no_linearMap_eq_deriv`,
+`no_extDeriv_component_deriv`); and it vanishes everywhere on `step`, which is not
 constant (`deriv_step`, `step_not_const`). The missing piece for a continuum witness is a form of
 `SpacetimeDiffGeom` whose operators act on a space of differentiable fields; it is not built here.
 
@@ -661,8 +662,9 @@ theorem deriv_not_additive :
   norm_num
 
 /-- **THEOREM** (the continuum obstruction). No linear map on `ℝ → ℝ` has `deriv` as its function,
-so `deriv` cannot be the field `extDeriv` of `SpacetimeDiffGeom` on `M = ℝ`; and `deriv` vanishes on
-the non-constant `step`, so it would also fail `connected_const`. -/
+and `deriv` vanishes on the non-constant `step`. With `no_extDeriv_component_deriv`: on `M = ℝ` the
+field `extDeriv` of `SpacetimeDiffGeom` cannot have `deriv` as a component, and an operator that
+agreed with `deriv` on `step` would fail `connected_const`. -/
 theorem no_linearMap_eq_deriv :
     (¬ ∃ D : (ℝ → ℝ) →ₗ[ℝ] (ℝ → ℝ), ∀ f, ⇑D f = deriv f) ∧
       (deriv step = 0 ∧ ¬ ∃ c : ℝ, ∀ x, step x = c) := by
@@ -671,6 +673,65 @@ theorem no_linearMap_eq_deriv :
   rw [hD, Pi.add_apply, hD, hD] at this
   exact this
 
+/-- **THEOREM** (the continuum obstruction for `extDeriv`). On `M = ℝ`, no linear map
+`(ℝ → ℝ) → (ℝ → Fin d → ℝ)` has `deriv` as its component along any one direction `i`. -/
+theorem no_extDeriv_component_deriv (i : Fin d) :
+    ¬ ∃ E : (ℝ → ℝ) →ₗ[ℝ] (ℝ → Fin d → ℝ), ∀ f x, E f x i = deriv f x := fun ⟨E, hE⟩ => by
+  apply deriv_not_additive
+  have := congrFun (congrFun (E.map_add step (id - step)) 0) i
+  rw [Pi.add_apply, Pi.add_apply, hE, hE, hE] at this
+  exact this
+
 end
 
 end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.HorizonPencil.minkowskiTrace_sub_smul
+#print axioms Unification.RegistrationCore.HorizonPencil.minkowskiTrace_smul'
+#print axioms Unification.RegistrationCore.HorizonPencil.bianchi_of_traceReversed
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.extDeriv_apply
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.div_apply
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.j_val_ne
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.G_zero
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.G_j
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.extDerivFun_zero
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.extDerivFun_j
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.metric_compat
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.int_const
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.connected
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.ℓ_zero
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.ℓ_j
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.dustT_j_row
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.Tat_zero_row
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.Tat_j_row
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.conservation
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.space_term_ne_zero
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.ℓ_dotProduct
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.quad_vecMulVec
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.quad
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.quad_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.quad_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.Tat_symm
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.α_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.Rat_symm
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.Rat_quad_null
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.Tat_jj
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.T_ne_time
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.T_ne_space
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.minkowskiTrace_dustT
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.minkowskiTrace_ℓℓ
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.trace_R
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.extDeriv_trace_R_ne_zero
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.div_R_ne_zero
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.R_ne_space
+#print axioms Unification.RegistrationCore.HorizonPencil.unitLattice_ρ
+#print axioms Unification.RegistrationCore.HorizonPencil.unitLattice_g
+#print axioms Unification.RegistrationCore.HorizonPencil.LatticeData.field_operators
+#print axioms Unification.RegistrationCore.HorizonPencil.capstone_inhabited_extended
+#print axioms Unification.RegistrationCore.HorizonPencil.capstone_inhabited_extended_covariant
+#print axioms Unification.RegistrationCore.HorizonPencil.not_continuousAt_step
+#print axioms Unification.RegistrationCore.HorizonPencil.deriv_step
+#print axioms Unification.RegistrationCore.HorizonPencil.step_not_const
+#print axioms Unification.RegistrationCore.HorizonPencil.deriv_not_additive
+#print axioms Unification.RegistrationCore.HorizonPencil.no_linearMap_eq_deriv
+#print axioms Unification.RegistrationCore.HorizonPencil.no_extDeriv_component_deriv

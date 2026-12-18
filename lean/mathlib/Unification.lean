@@ -245,6 +245,9 @@ import Unification.RegistrationHeat.AreaCut
 import Unification.RegistrationHeat.Balance
 import Unification.RegistrationHeat.Saturation
 import Unification.RegistrationHeat.Witness
+import Unification.RegistrationHeat.Weighted
+import Unification.RegistrationHeat.WitnessCovariant
+import Unification.RegistrationHeat.WitnessExtended
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

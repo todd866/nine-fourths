@@ -22,9 +22,10 @@ construction, not of the capstones.
 It crosses at its own reading `0`.
 
 **Covariant clocks** (`covFamily`, `covLost`). On the pencil of `k` the emitter's clock reads
-`|k₀|` per unit of the pencil's label (`k₀` the time component in the local frame: the emitter is
-at rest in that frame, and `|k₀|` is its proper time per unit affine label), on the label interval
-`[0, 1]`, the same for every generator. Its lost count is `covTicks k = |k₀| / horizonTick`
+`|k₀|` per unit of the pencil's label, on the label interval `[0, 1]`, the same for every
+generator. `k₀` is the time component of `k` in the local frame, `|k₀| = |u·k|` for the frame's
+rest velocity `u = e₀`; that `|k₀|` is the proper time, per unit label, of an emitter at rest in
+the frame is a reading, not a theorem. Its lost count is `covTicks k = |k₀| / horizonTick`
 (`cov_emitter_elapsed`), positive on the null cone and `covTicks (t k) = |t| covTicks k`
 (`covTicks_smul`): the scaling of `continuumBits_smul_rates`. Its weight is
 `covWeight k = σ δA(k) horizonTick / |k₀|` (`cov_totalWeight`), and the bits are `σ δA(k)`
@@ -489,3 +490,44 @@ theorem capstone_inhabited_covariant {d : ℕ} (hd : 3 ≤ d) :
 end
 
 end Unification.RegistrationCore.HorizonPencil
+
+#print axioms Unification.RegistrationCore.HorizonPencil.horizonTick_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.horizonEmitter_tick
+#print axioms Unification.RegistrationCore.HorizonPencil.horizonEmitter_ħ
+#print axioms Unification.RegistrationCore.HorizonPencil.covTicks_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.covTicks_smul
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeStop_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.whole_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeLost_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeLost_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeLost_bits_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covWeight_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.cov_emitter_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.cov_totalWeight
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.cov_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covLost_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covLost_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covLost_bits_pos
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covWeight_smul
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covBits_smul
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covLost_covariantClocks
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covLost_atHorizonTick
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.h₀_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.h₁_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.μ₀_entropy
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.ν_entropy
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.sum_entropy
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.record_condInfo
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.record_saturated
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.record_mergeFree
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.record_cap_start
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.record_cap_stop
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeCut_saturated
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeCut_mergeFree
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covCut_saturated
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covCut_mergeFree
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.wholeBalance
+#print axioms Unification.RegistrationCore.HorizonPencil.WitnessPoint.covBalance
+#print axioms Unification.RegistrationCore.HorizonPencil.region_capstone_whole
+#print axioms Unification.RegistrationCore.HorizonPencil.region_capstone_covariant
+#print axioms Unification.RegistrationCore.HorizonPencil.capstone_inhabited_covariant

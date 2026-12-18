@@ -15,7 +15,7 @@ with one clock and one crossing, counted as a density per unit cross-section tim
 cross-section (the reading of `ContinuumPencils` in `RegistrationHeat/Balance.lean`, where the
 crossings are `n A` per unit label). For `w i ∈ ℕ` the weight is a multiplicity of whole emitters,
 and the weighted count is the count of a family of whole emitters (`WeightedFamily.expand_count`).
-The one formal equivalent of a weight `w > 0` proved here (`Emitter.scale_lost`,
+A formal equivalent of a weight `w > 0`, proved here (`Emitter.scale_lost`,
 `Emitter.scale_ħ`) is a single emitter whose ledger has `ħ / w` in place of `ħ`: it registers `w`
 times per thermal tick of the original. A weight is therefore also a registration rate (premise 1
 of `docs/ONTOLOGY.md`: a clock rate is a registration rate), but then the emitter's tick is not
@@ -40,7 +40,7 @@ the horizon's `2π / κ` (`LostRegistrars.thermalTick_eq` needs the horizon's `�
 * `WeightedHorizonCut` (the same **NAMED HYPOTHESES** as `HorizonCut`: one bit per registrar,
   labels are lost bits), `balance_iff`, `balance_of_saturated_mergeFree`;
   `weighted_einstein_iff_deficit_eq_merged`, `weighted_einstein_of_horizonSaturated_mergeFree`.
-* Corollaries for whole emitters (weights `1`): `LostRegistrars.ofWeighted_bits`,
+* Corollaries for whole emitters (weights `1`): `LostRegistrars.toWeighted_bits`,
   `LostRegistrars.heat_law_of_weighted`, `einstein_of_lost_registrations_of_weighted`,
   `balance_iff_einstein_of_weighted`, `einstein_iff_deficit_eq_merged_of_weighted`,
   `einstein_of_horizonSaturated_mergeFree_of_weighted`: the old capstones are the weighted ones at
@@ -440,7 +440,7 @@ namespace LostRegistrars
 variable {H : HorizonGeometry d} {ι : Type*} (L : LostRegistrars H ι)
 
 /-- **THEOREM**. At weight `1` the weighted bits are the whole-emitter bits. -/
-theorem ofWeighted_bits (k : Fin d → ℝ) : L.toWeighted.bits k = L.bits k := by
+theorem toWeighted_bits (k : Fin d → ℝ) : L.toWeighted.bits k = L.bits k := by
   change (WeightedFamily.ofFamily (L.family k)).pencilCount.elapsed (L.start k) (L.stop k) = _
   rw [WeightedFamily.ofFamily_count]; rfl
 
@@ -449,14 +449,14 @@ theorem toWeighted_reversible (hR : L.Reversible) : L.toWeighted.Reversible := h
 /-- **THEOREM** (corollary, weight `1`). `LostRegistrars.heat_law` from the weighted heat law. -/
 theorem heat_law_of_weighted (hR : L.Reversible) (k : Fin d → ℝ) (hk : IsNull k) :
     H.deltaQ k = H.TU * (Real.log 2 * L.bits k) := by
-  rw [← L.ofWeighted_bits]; exact L.toWeighted.heat_law (L.toWeighted_reversible hR) k hk
+  rw [← L.toWeighted_bits]; exact L.toWeighted.heat_law (L.toWeighted_reversible hR) k hk
 
 /-- **THEOREM** (corollary, weight `1`). `einstein_of_lost_registrations` from the weighted one. -/
 theorem einstein_of_lost_registrations_of_weighted (hd : 3 ≤ d) (hR : L.Reversible) {σ : ℝ}
     (hσ : L.LostBitsPerArea σ) (hη : H.η = σ * Real.log 2) :
     ∃! f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d :=
   L.toWeighted.einstein_of_lost_registrations hd (L.toWeighted_reversible hR)
-    (fun k hk => by rw [L.ofWeighted_bits]; exact hσ k hk) hη
+    (fun k hk => by rw [L.toWeighted_bits]; exact hσ k hk) hη
 
 end LostRegistrars
 
@@ -514,7 +514,7 @@ theorem balance_iff_einstein_of_weighted {M : Type*} (hd : 3 ≤ d) (F : Spaceti
   rw [← weighted_balance_iff_einstein hd F (fun x => (L x).toWeighted) C hσ hCσ
     (fun x => (L x).toWeighted_reversible (hR x))]
   refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
-  rw [(L x).ofWeighted_bits]
+  rw [(L x).toWeighted_bits]
 
 end Balance
 
@@ -600,7 +600,7 @@ def HorizonCut.toWeighted {H : HorizonGeometry d} {ι : Type*} {L : LostRegistra
   pencil := Hc.pencil
   capacity_start := Hc.capacity_start
   capacity_stop := Hc.capacity_stop
-  labels_are_lost k hk := by rw [L.ofWeighted_bits]; exact Hc.labels_are_lost k hk
+  labels_are_lost k hk := by rw [L.toWeighted_bits]; exact Hc.labels_are_lost k hk
 
 section Capstone
 
@@ -719,3 +719,40 @@ theorem WeightedLostRegistrars.density_law {H : HorizonGeometry d} {ι : Type*}
 end Unification.RegistrationCore.HorizonPencil
 
 #print axioms Unification.RegistrationCore.HorizonPencil.countWSum_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.countWSum_one
+#print axioms Unification.RegistrationCore.HorizonPencil.ledgerWSum_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.scale_ħ
+#print axioms Unification.RegistrationCore.HorizonPencil.Emitter.scale_lost
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.pencilCount_elapsed
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.pencilBits_common
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.pencilLedger_count
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.lostHeat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.lostHeat_eq
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.ofFamily_count
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.ofFamily_lostHeat
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.expand_count
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedFamily.expand_lostHeat
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.bits_nonneg
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.heat_ge
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.heat_law
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.nullEnergy
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.area_law_of_density
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.density_of_area_law
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.einstein_of_lost_registrations
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.toWeighted_bits
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.toWeighted_reversible
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.heat_law_of_weighted
+#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.einstein_of_lost_registrations_of_weighted
+#print axioms Unification.RegistrationCore.HorizonPencil.weighted_balance_iff_clausius
+#print axioms Unification.RegistrationCore.HorizonPencil.weighted_balance_iff_einstein
+#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_einstein_of_weighted
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedHorizonCut.balance_at_iff
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedHorizonCut.balance_iff
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedHorizonCut.balance_of_saturated_mergeFree
+#print axioms Unification.RegistrationCore.HorizonPencil.weighted_einstein_iff_deficit_eq_merged
+#print axioms Unification.RegistrationCore.HorizonPencil.weighted_einstein_of_horizonSaturated_mergeFree
+#print axioms Unification.RegistrationCore.HorizonPencil.einstein_iff_deficit_eq_merged_of_weighted
+#print axioms Unification.RegistrationCore.HorizonPencil.einstein_of_horizonSaturated_mergeFree_of_weighted
+#print axioms Unification.RegistrationCore.HorizonPencil.weight_density_law
+#print axioms Unification.RegistrationCore.HorizonPencil.weight_eq_of_area
+#print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.density_law
