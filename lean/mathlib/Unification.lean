@@ -285,6 +285,9 @@ import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.RadiationHorizon
 import Unification.RegistrationHeat.ExchangeSpace
 import Unification.RegistrationHeat.HorizonCollapse
+import Unification.RegistrationHeat.BoundaryRecord
+import Unification.RegistrationHeat.LinkArea
+import Unification.RegistrationHeat.AreaMetric
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
