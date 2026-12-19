@@ -832,4 +832,226 @@ theorem power_not_unreadBlind {k : ℝ} (hk0 : k ≠ 0) (hk2 : k ≠ 2) :
 theorem power_not_blind {k : ℝ} (hk0 : k ≠ 0) (hk2 : k ≠ 2) : ¬ Blind (powerRule k) :=
   fun h => power_not_unreadBlind hk0 hk2 (blind_unreadBlind h)
 
+/-! ## `Unoccupied` is not implied: the depolarised rule -/
+
+theorem card_pos_of_state {α : Type} [Fintype α] {c : α → ℂ} (hc : IsState c) :
+    0 < Fintype.card α := by
+  rcases isEmpty_or_nonempty α with h | h
+  · simp [IsState] at hc
+  · exact Fintype.card_pos
+
+/-- The rule `(1 - l) ‖c a‖² + l / |α|`: the weights `‖c a‖²` mixed with equal weights. -/
+noncomputable def depolRule (l : ℝ) (h0 : 0 ≤ l) (h1 : l ≤ 1) : WeightRule where
+  weight := fun α _ c a => (1 - l) * ‖c a‖ ^ 2 + l / Fintype.card α
+  nonneg := fun _ _ _ _ _ => by
+    have : 0 ≤ 1 - l := by linarith
+    positivity
+  sum_one := fun α _ c hc => by
+    have hn : (Fintype.card α : ℝ) ≠ 0 := by exact_mod_cast (card_pos_of_state hc).ne'
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, show ∑ b, ‖c b‖ ^ 2 = 1 from hc,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    field_simp
+    ring
+
+section Depol
+variable {l : ℝ} (h0 : 0 ≤ l) (h1 : l ≤ 1)
+
+theorem depol_phaseBlind : PhaseBlind (depolRule l h0 h1) := by
+  intro α _ c u hu _
+  funext a
+  simp only [depolRule, norm_mul, hu, one_mul]
+
+theorem depol_relabel : Relabel (depolRule l h0 h1) := by
+  intro α β _ _ e c _
+  funext b
+  simp only [depolRule, Function.comp_apply, Fintype.card_congr e]
+
+theorem depol_blind : Blind (depolRule l h0 h1) := by
+  intro ι κ _ _ Ψ Φ _ _ h i
+  have key : ∀ Ψ : ι × κ → ℂ, marginal (depolRule l h0 h1) Ψ i =
+      (1 - l) * marginal bornRule Ψ i + ∑ _k : κ, l / Fintype.card (ι × κ) := by
+    intro Ψ
+    simp only [marginal, depolRule, bornRule, Finset.sum_add_distrib, Finset.mul_sum]
+  rw [key, key, marginal_bornRule, marginal_bornRule, h]
+
+/-- THEOREM. For `l > 0` the depolarised rule violates `Unoccupied`. -/
+theorem depol_not_unoccupied (hl : 0 < l) : ¬ Unoccupied (depolRule l h0 h1) := by
+  intro h
+  have hs : IsState (fun _ : Unit => (1 : ℂ)) := by simp [IsState]
+  have := h Unit Unit _ hs ()
+  simp [depolRule] at this
+  linarith
+
+end Depol
+
+/-! ## A cut's count lowered: `k = 4` and `k = 1` -/
+
+/-- `(3/5)|00⟩ + (4/5)|11⟩`: the cut reading the first qubit holds `diag(9/25, 16/25)`. -/
+noncomputable def Ψ4 : Fin 2 × Fin 2 → ℂ :=
+  fun x => ((![![3 / 5, 0], ![0, 4 / 5]] x.1 x.2 : ℝ) : ℂ)
+
+theorem Ψ4_state : IsState Ψ4 := by
+  simp only [IsState, Fintype.sum_prod_type, Fin.sum_univ_two, Ψ4, nsq]
+  norm_num
+
+theorem Ψ4_reduced : reduced Ψ4 = fun i j => if i = j then ((![9 / 25, 16 / 25] i : ℝ) : ℂ)
+    else 0 := by
+  funext i j
+  fin_cases i <;> fin_cases j <;> simp [reduced, Ψ4, Fin.sum_univ_two] <;> norm_num
+
+/-- THEOREM. Under `k = 4` the record of the cut has weight `81/337` on `0`, and its binary
+entropy is below that of the diagonal state `diag(9/25, 16/25)` the cut held. -/
+theorem power_four_lowers_count :
+    marginal (powerRule 4) Ψ4 0 = 81 / 337 ∧
+      Real.binEntropy (81 / 337) < Real.binEntropy (9 / 25) := by
+  constructor
+  · have t : ∀ x : ℝ, x ^ ((4 : ℝ) / 2) = x ^ 2 := by
+      intro x; norm_num
+    simp only [powerRule, marginal_fRule, Fintype.sum_prod_type, Fin.sum_univ_two, Ψ4, nsq]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    simp only [t]
+    norm_num
+  · apply Real.binEntropy_strictMonoOn
+    · constructor <;> norm_num
+    · constructor <;> norm_num
+    · norm_num
+
+/-- `(4/5)|0⟩(3/5|0⟩ + 4/5|1⟩) + (3/5)|1⟩|2⟩`: the cut reading the qubit holds
+`diag(16/25, 9/25)`. -/
+noncomputable def Ψ1 : Fin 2 × Fin 3 → ℂ :=
+  fun x => ((![![12 / 25, 16 / 25, 0], ![0, 0, 3 / 5]] x.1 x.2 : ℝ) : ℂ)
+
+theorem Ψ1_state : IsState Ψ1 := by
+  simp only [IsState, Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_three, Ψ1, nsq]
+  norm_num
+
+theorem Ψ1_reduced : reduced Ψ1 = fun i j => if i = j then ((![16 / 25, 9 / 25] i : ℝ) : ℂ)
+    else 0 := by
+  funext i j
+  fin_cases i <;> fin_cases j <;> simp [reduced, Ψ1, Fin.sum_univ_three] <;> norm_num
+
+/-- THEOREM. Under `k = 1` the record of the cut has weight `28/43` on `0`, and its binary
+entropy is below that of the diagonal state `diag(16/25, 9/25)` the cut held. -/
+theorem power_one_lowers_count :
+    marginal (powerRule 1) Ψ1 0 = 28 / 43 ∧
+      Real.binEntropy (28 / 43) < Real.binEntropy (16 / 25) := by
+  constructor
+  · have r : ∀ x : ℝ, 0 ≤ x → (x ^ 2) ^ ((1 : ℝ) / 2) = x := by
+      intro x hx
+      rw [← Real.sqrt_eq_rpow, Real.sqrt_sq hx]
+    simp only [powerRule, marginal_fRule, Fintype.sum_prod_type, Fin.sum_univ_two,
+      Fin.sum_univ_three, Ψ1, nsq]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons]
+    rw [r _ (by norm_num), r _ (by norm_num), r _ (by norm_num), r _ (by norm_num)]
+    norm_num
+  · apply Real.binEntropy_strictAntiOn
+    · constructor <;> norm_num
+    · constructor <;> norm_num
+    · norm_num
+
+/-! ## The second law in count form does not select the weights: a flattened rule -/
+
+/-- `f x = x` up to `1/2`, `x (3/2 - min x 1)` above: large branches flattened. -/
+noncomputable def flatF (x : ℝ) : ℝ := if x ≤ 1 / 2 then x else x * (3 / 2 - min x 1)
+
+theorem flatF_nonneg (x : ℝ) (hx : 0 ≤ x) : 0 ≤ flatF x := by
+  unfold flatF
+  split_ifs
+  · exact hx
+  · have : min x 1 ≤ 1 := min_le_right _ _
+    have : 0 ≤ 3 / 2 - min x 1 := by linarith
+    positivity
+
+theorem flatF_pos (x : ℝ) (hx : 0 < x) : 0 < flatF x := by
+  unfold flatF
+  split_ifs
+  · exact hx
+  · have : min x 1 ≤ 1 := min_le_right _ _
+    have : 0 < 3 / 2 - min x 1 := by linarith
+    positivity
+
+/-- The flattened rule. -/
+noncomputable def flatRule : WeightRule := fRule flatF flatF_nonneg flatF_pos
+
+theorem flatRule_phaseBlind : PhaseBlind flatRule := fRule_phaseBlind _ _ _
+
+theorem flatRule_relabel : Relabel flatRule := fRule_relabel _ _ _
+
+theorem flatRule_unoccupied : Unoccupied flatRule :=
+  fRule_unoccupied _ _ _ (by simp [flatF])
+
+/-- THEOREM. The flattened rule violates `Blind`: `flatF (3/4) = 9/16 ≠ 3/4`. -/
+theorem flat_not_blind : ¬ Blind flatRule := by
+  intro h
+  have := fRule_linear flatF flatF_nonneg flatF_pos h (by simp [flatF])
+    (x := 3 / 4) (by norm_num) (by norm_num)
+  simp only [flatF] at this
+  norm_num at this
+
 end Unification.Quantum.BornFromHeat
+
+#print axioms Unification.Quantum.BornFromHeat.reduced_unread
+#print axioms Unification.Quantum.BornFromHeat.isState_iff_reduced
+#print axioms Unification.Quantum.BornFromHeat.isState_unread
+#print axioms Unification.Quantum.BornFromHeat.blind_unreadBlind
+#print axioms Unification.Quantum.BornFromHeat.norm_sqrt_sq
+#print axioms Unification.Quantum.BornFromHeat.isState_sqrt
+#print axioms Unification.Quantum.BornFromHeat.W_nonneg
+#print axioms Unification.Quantum.BornFromHeat.W_sum
+#print axioms Unification.Quantum.BornFromHeat.weight_eq_W
+#print axioms Unification.Quantum.BornFromHeat.W_relabel
+#print axioms Unification.Quantum.BornFromHeat.W_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.W_swap
+#print axioms Unification.Quantum.BornFromHeat.W_pad
+#print axioms Unification.Quantum.BornFromHeat.push_isProb
+#print axioms Unification.Quantum.BornFromHeat.reduced_sqrt
+#print axioms Unification.Quantum.BornFromHeat.W_coarse
+#print axioms Unification.Quantum.BornFromHeat.W_uniform
+#print axioms Unification.Quantum.BornFromHeat.W_rational
+#print axioms Unification.Quantum.BornFromHeat.bin_isProb
+#print axioms Unification.Quantum.BornFromHeat.W_eq_g
+#print axioms Unification.Quantum.BornFromHeat.g_rat
+#print axioms Unification.Quantum.BornFromHeat.g_mono
+#print axioms Unification.Quantum.BornFromHeat.g_eq
+#print axioms Unification.Quantum.BornFromHeat.born_of_blind
+#print axioms Unification.Quantum.BornFromHeat.born_additive
+#print axioms Unification.Quantum.BornFromHeat.marginal_bornRule
+#print axioms Unification.Quantum.BornFromHeat.bornRule_phaseBlind
+#print axioms Unification.Quantum.BornFromHeat.bornRule_relabel
+#print axioms Unification.Quantum.BornFromHeat.bornRule_blind
+#print axioms Unification.Quantum.BornFromHeat.bornRule_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.fsum_pos
+#print axioms Unification.Quantum.BornFromHeat.fRule_phaseBlind
+#print axioms Unification.Quantum.BornFromHeat.fRule_relabel
+#print axioms Unification.Quantum.BornFromHeat.fRule_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.fRule_linear
+#print axioms Unification.Quantum.BornFromHeat.powerRule_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.powerRule_two
+#print axioms Unification.Quantum.BornFromHeat.power_zero_not_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.Hw_unitary
+#print axioms Unification.Quantum.BornFromHeat.witness_step
+#print axioms Unification.Quantum.BornFromHeat.nsq
+#print axioms Unification.Quantum.BornFromHeat.witness_state
+#print axioms Unification.Quantum.BornFromHeat.witness_reduced
+#print axioms Unification.Quantum.BornFromHeat.marginal_fRule
+#print axioms Unification.Quantum.BornFromHeat.pyth
+#print axioms Unification.Quantum.BornFromHeat.power_not_unreadBlind
+#print axioms Unification.Quantum.BornFromHeat.power_not_blind
+#print axioms Unification.Quantum.BornFromHeat.card_pos_of_state
+#print axioms Unification.Quantum.BornFromHeat.depol_phaseBlind
+#print axioms Unification.Quantum.BornFromHeat.depol_relabel
+#print axioms Unification.Quantum.BornFromHeat.depol_blind
+#print axioms Unification.Quantum.BornFromHeat.depol_not_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.Ψ4_state
+#print axioms Unification.Quantum.BornFromHeat.Ψ4_reduced
+#print axioms Unification.Quantum.BornFromHeat.power_four_lowers_count
+#print axioms Unification.Quantum.BornFromHeat.Ψ1_state
+#print axioms Unification.Quantum.BornFromHeat.Ψ1_reduced
+#print axioms Unification.Quantum.BornFromHeat.power_one_lowers_count
+#print axioms Unification.Quantum.BornFromHeat.flatF_nonneg
+#print axioms Unification.Quantum.BornFromHeat.flatF_pos
+#print axioms Unification.Quantum.BornFromHeat.flatRule_phaseBlind
+#print axioms Unification.Quantum.BornFromHeat.flatRule_relabel
+#print axioms Unification.Quantum.BornFromHeat.flatRule_unoccupied
+#print axioms Unification.Quantum.BornFromHeat.flat_not_blind

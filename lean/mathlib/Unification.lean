@@ -161,6 +161,7 @@ import Unification.CenteredKernel
 import Unification.ZeitlinExcess
 import Unification.Quantum.PartialTrace
 import Unification.Quantum.TomographyUncertainty
+import Unification.Quantum.BornFromHeat
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus
 import Unification.Physlib.ReversibleUnitary
