@@ -47,6 +47,7 @@ flips the read qubit's record from `(16/25, 9/25)` to `(9/25, 16/25)`, `swap_sig
   swap rule's record is a permutation of the record of `‖c_a‖²`.
 * `swap_marginal_perm`, `swap_entropy` (THEOREM): every cut's record is a permutation of the Born
   record; every symmetric function of it (Shannon entropy, every count) is the Born value.
+  `swap_count_blind`: so its counts depend only on what the cut reads, while its records do not.
 * `swap_labelled_entropy` (THEOREM): the same for a registration labelled by a classical bit that
   chose a reversible change of the unread part (the signalling engine): the joint record of
   (bit, cut) has the Born entropy, although the bit is in the cut's record (`swap_bit_in_record`).
@@ -587,6 +588,13 @@ theorem swap_entropy {ι κ : Type} [Fintype ι] [Fintype κ] {Ψ : ι × κ →
     H (marginal swapRule Ψ) = H (marginal bornRule Ψ) :=
   swap_sum hΨ Real.negMulLog
 
+/-- THEOREM. The swap rule's counts are blind: two wholes in which the cut reads the same state
+give records of equal entropy. Its records are not blind (`swap_not_blind`). -/
+theorem swap_count_blind {ι κ : Type} [Fintype ι] [Fintype κ] {Ψ Φ : ι × κ → ℂ}
+    (hΨ : IsState Ψ) (hΦ : IsState Φ) (h : reduced Ψ = reduced Φ) :
+    H (marginal swapRule Ψ) = H (marginal swapRule Φ) := by
+  rw [swap_entropy hΨ, swap_entropy hΦ, H_born, H_born, h]
+
 /-- THEOREM (the signalling engine). A classical label `b` (Alice's memory, weights `μ`)
 chooses the whole `Ψ b` (a reversible change of the unread part). The joint record of label and
 cut has the same entropy under the swap rule as under the rule `‖c_a‖²`. -/
@@ -907,6 +915,7 @@ end Unification.Quantum.BlindCycle
 #print axioms Unification.Quantum.BlindCycle.swap_marginal_perm
 #print axioms Unification.Quantum.BlindCycle.swap_sum
 #print axioms Unification.Quantum.BlindCycle.swap_entropy
+#print axioms Unification.Quantum.BlindCycle.swap_count_blind
 #print axioms Unification.Quantum.BlindCycle.swap_labelled_entropy
 #print axioms Unification.Quantum.BlindCycle.swap_countForm_iff
 #print axioms Unification.Quantum.BlindCycle.swap_cycleForm
