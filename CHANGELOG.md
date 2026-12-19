@@ -4,7 +4,10 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- `docs/ONTOLOGY.md`: premise 23, the folds are also how a pure quantum system decoheres and enters the spacetime record (author, 19 Dec 2026) (this change)
+- `docs/ONTOLOGY.md`: a duplicated paragraph under fold 5 removed; changelog brought up to #383 (this change)
+- `RegistrationHeat.SchwarzschildMechanics`, `CasiniBound`, `SpeedLimits`, `Geometry.FocusingTheorem`: known horizon physics formalised and set against the assumed statements; the registration speed limit is now a theorem of the quantum speed limit; at one registration per thermal time its floor is π/(2 ln 2) times Landauer's ([#383](https://github.com/todd866/nine-fourths/pull/383))
+- `RegistrationHeat.ModularFlow`, `EntropyFirstLaw`: a record's time as the flow its own state defines; the horizon temperature from one named hypothesis (`ModularIsBoost`); the exact first law, so registration at the ceiling holds to first order only ([#380](https://github.com/todd866/nine-fourths/pull/380))
+- `docs/ONTOLOGY.md`: premise 23, the folds are also how a pure quantum system decoheres and enters the spacetime record (author, 19 Dec 2026) ([#382](https://github.com/todd866/nine-fourths/pull/382))
 - `docs/ONTOLOGY.md`: premise 22, thermodynamics is the study of energy and information; information is energy locked into a configuration (author, 19 Dec 2026); R1 web copy: the horizon with no interior, link-counted areas and the metric, ringdown ([#381](https://github.com/todd866/nine-fourths/pull/381))
 - `RegistrationHeat.BoundaryRecord`, `LinkArea`, `AreaMetric`: a horizon with no interior gains links exactly as it registers; the assumed area statement split into three strictly weaker ones; a metric from parallelogram areas exists iff the squared area is a positive quadratic form ([#376](https://github.com/todd866/nine-fourths/pull/376))
 - `RegistrationHeat.Ringdown`: a horizon that has not finished measuring; exact rate and bookkeeping; the area's lag; `ln 2` against the standard `ln 3` stated as a discrepancy ([#373](https://github.com/todd866/nine-fourths/pull/373))

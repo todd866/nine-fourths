@@ -76,6 +76,10 @@ These interpret the theorems. They are the programme's statements and are not pr
 3. **Durability.** The region where the product over primes converges (`β > 1`) is the region where Bost–Connes find the symmetry broken. This page proves the first half and cites the second; that the two regions coincide is the cited theorem.
 4. **The hot-side resonances.** Under the named hypothesis, the resonances of the hot side sit on the one line the mirror fixes.
 
+## The fold as the record's own temperature
+
+[REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §Y (`RegistrationHeat/FoldThermo.lean`) proves readings 1 and 2 on a finite cut (primes of a finite set, occupations truncated). The cut's state at `β` is the Gibbs state of `H = Σ N_p log p`, with the truncated Euler product as partition function (`partition_cut`, `cpartition_cut`; each term `CondensationAxis.occupation` times a power of `PrimeOrbitStates.rotation`, `cweight_mode`). Its own modular flow is the oscillators' reversible flow at rate `β`, and its KMS period in the oscillators' parameter is exactly `β` (`recordFlow_gibbs`, `kms_period_iff`): the measurement axis is the imaginary period of the resonance axis, and `s = β + it` is one variable (`fold_mul_flow`). On a finite cut the state is a product over primes at every `β` (`prob_cut`); the second fold is a statement about the limit of cuts, and `groundWeight_bounded_iff` shows the cuts' weights stay bounded below exactly for `β > 1`, which `fold_is_temperature` joins to `splits_iff`. The same file proves that information (entropy deficit from the unfolded state `β = 0`) is `β` times the energy locked, less a relative entropy (`info_eq_locked`), and that without a fold there is no difference (`info_eq_zero_iff`).
+
 ## What is not claimed
 
 - The Riemann hypothesis is not proved, and no theorem here depends on it except `rh_zero_on_mirror_line`, which takes it as a premise.
@@ -85,5 +89,5 @@ These interpret the theorems. They are the programme's statements and are not pr
 ## Next steps
 
 - Formalise the finite Bost–Connes-type model: the Hecke algebra over a finite set of primes, its KMS states, and the count of extremal states on either side of `β = 1`.
-- Link `gibbs_independent` to `Folds.finite_fold_recurs`: the cold-side state as the product over a finite cut, and the limit over cuts.
+- Link `gibbs_independent` to `Folds.finite_fold_recurs`. (The cold-side state as the product over a finite cut, and the limit over cuts of its ground weight, are now in `FoldThermo`: `prob_cut`, `groundWeight_bounded_iff`.)
 - State `ζ(β) < 0` for `0 < β < 1` (the whole has a value on the hot side with no partition-function reading), if Mathlib gains it.
