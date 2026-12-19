@@ -44,8 +44,8 @@ coherent energy `|Z(t)|²`, the incoherent total `Σ a_i²`, the ceiling `(Σ |a
   a payable label. `window_bits_le`: it registers at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits.
 * `payable_coherence` (THEOREM): if `κ Σ a_i² < k_B T ln 2 ≤ κ (Σ |a_i|)²`, every payable label has
   `|Z|² > Σ a_i²` and positive cross terms. `payable_iff_order`: payable exactly when the order
-  parameter `|Z| / Σ |a_i|` is at least `√(k_B T ln 2 / κ) / Σ |a_i|`, which then exceeds
-  `√(Σ a_i²) / Σ |a_i|` (`1/√n` for equal amplitudes). `payable_of_aligned`, `payable_of_spread`:
+  parameter `|Z| / Σ |a_i|` is at least `√(k_B T ln 2 / κ) / Σ |a_i|`; `tolerance_gt`: that
+  tolerance then exceeds `√(Σ a_i²) / Σ |a_i|` (`1/√n` for equal amplitudes). `payable_of_aligned`, `payable_of_spread`:
   alignment, or phases within the spread `c`, pay when the ceiling (or `(c Σ a_i)²`) covers a bit.
 * `elapsed_eq_zero_of_not_payable`, `count_le_alignedWindows`, `no_alignment_no_record`,
   `tick_needs_alignment` (THEOREMS, with `WholeBits`): windows of length `τ` without a payable label
@@ -609,8 +609,8 @@ its resolution. `κ > 0` is the coupling (the fraction of the coherent energy th
 What is assumed: that the cut reads the modes with weights `a_i` at one label (the in-phase sum,
 not a mean over a long window), and that no energy is stored between labels. Over a window much
 longer than the dephasing time the mean of the coherent energy is the incoherent total
-(`Modes.tendsto_timeAvg_coherent_of_injective`); `LightSubstrate.overlap_tendsto` is that limit
-for one arriving pattern against one absorber mode. -/
+(`Modes.tendsto_timeAvg_coherent_of_injective`). Reading: `LightSubstrate.overlap_tendsto` is the
+same long-window limit for one arriving pattern against one absorber mode. -/
 structure CoherentSupply {ι : Type*} [Fintype ι] (M : Modes ι) (R : RegistrationHeat ℝ) where
   /-- The coupling. -/
   κ : ℝ
@@ -666,13 +666,25 @@ def _root_.Unification.RegistrationCore.AlignmentThreshold.Modes.order (M : Mode
   ‖M.amplitude t‖ / ∑ i, |M.amp i|
 
 /-- **THEOREM** (the tolerance). With `Σ |a_i| > 0`, a label is payable exactly when the order
-parameter is at least `r₀ = √(k_B T ln 2 / κ) / Σ |a_i|`. When `κ Σ a_i² < k_B T ln 2`, the
-tolerance `r₀` exceeds `√(Σ a_i²) / Σ |a_i|` (which is `1/√n` for `n` equal amplitudes). -/
+parameter is at least `r₀ = √(k_B T ln 2 / κ) / Σ |a_i|` (see `tolerance_gt` for how `r₀`
+compares with the incoherent level). -/
 theorem payable_iff_order (hpos : 0 < ∑ i, |M.amp i|) (t : ℝ) :
     S.Payable t ↔ Real.sqrt (R.bitCost / S.κ) / (∑ i, |M.amp i|) ≤ M.order t := by
   rw [S.payable_iff, Modes.order, div_le_div_iff_of_pos_right hpos, Modes.coherent,
     Real.sqrt_le_iff]
   exact ⟨fun h => ⟨norm_nonneg _, h⟩, fun h => h.2⟩
+
+/-- **THEOREM** (the tolerance is above the incoherent level). If `κ Σ a_i² < k_B T ln 2` and
+`Σ |a_i| > 0`, the order parameter needed to pay, `√(k_B T ln 2 / κ) / Σ |a_i|`, exceeds
+`√(Σ a_i²) / Σ |a_i|`, the root-mean-square order parameter over long label windows when the
+frequencies are distinct (`Modes.tendsto_timeAvg_coherent_of_injective`). -/
+theorem tolerance_gt (hb : S.κ * M.incoherent < R.bitCost) (hpos : 0 < ∑ i, |M.amp i|) :
+    Real.sqrt M.incoherent / (∑ i, |M.amp i|) <
+      Real.sqrt (R.bitCost / S.κ) / (∑ i, |M.amp i|) := by
+  refine div_lt_div_of_pos_right ?_ hpos
+  refine Real.sqrt_lt_sqrt M.incoherent_nonneg ?_
+  rw [lt_div_iff₀ S.κ_pos, mul_comm]
+  exact hb
 
 /-- **THEOREM** (alignment pays). If the ceiling covers a bit, `k_B T ln 2 ≤ κ (Σ |a_i|)²`, every
 aligned label is payable. -/
