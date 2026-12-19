@@ -466,6 +466,35 @@ theorem no_global_dust_light (f : Profile) (Λ α N₀ E R₀ : ℝ) (hα : 0 < 
   refine ⟨(mul_eq_zero.1 b1).resolve_right (Real.exp_pos _).ne',
     (mul_eq_zero.1 b2).resolve_right (Real.exp_pos _).ne', hΛ, hF⟩
 
+/-- **THEOREM** (where the glued profile is constant). If `f` is constant on `t ≤ t₁`, then at every
+point with `x⁰ < t₁` the curvature vanishes, `R̂(x) = 0`; there dust with `α N₀ E ≠ 0` does not satisfy
+the field equation with `Λ = 0`, and `k·R̂ k = 0` on every `k`, so strict null convergence fails. -/
+theorem glued_flat {f : Profile} {t₁ c : ℝ} (hf : ∀ t, t ≤ t₁ → f.1 t = c) {x : Vec 4}
+    (hx : x 0 < t₁) :
+    Rhat f x = 0 ∧ ∀ {α N₀ E : ℝ}, α * (N₀ * E) ≠ 0 → einsteinL f 0 x ≠ α • dustT f N₀ E x := by
+  have hnhds : ∀ s, s < t₁ → Set.Iio t₁ ∈ 𝓝 s := fun s hs => isOpen_Iio.mem_nhds hs
+  have hfe : ∀ s, s < t₁ → f.1 =ᶠ[𝓝 s] fun _ => c := fun s hs =>
+    Filter.mem_of_superset (hnhds s hs) fun u hu => hf u (le_of_lt hu)
+  have hd1 : ∀ s, s < t₁ → deriv f.1 s = 0 := fun s hs => by
+    rw [(hfe s hs).deriv_eq]; simp
+  have hd2 : deriv (deriv f.1) (x 0) = 0 := by
+    have : deriv f.1 =ᶠ[𝓝 (x 0)] fun _ => 0 :=
+      Filter.mem_of_superset (hnhds _ hx) fun u hu => hd1 u hu
+    rw [this.deriv_eq]; simp
+  have hR : Rhat f x = 0 := by
+    rw [Rhat_eq, show f.d1.1 = deriv f.1 from rfl, show f.d1.d1.1 = deriv (deriv f.1) from rfl,
+      hd1 _ hx, hd2]
+    simp
+  refine ⟨hR, fun {α N₀ E} hne h => ?_⟩
+  have hz : einsteinL f 0 x = 0 := by
+    rw [einsteinL, hR]; simp [minkowskiTrace]
+  rw [hz, dust_eq] at h
+  have e := congrFun (congrFun h 0) 0
+  have h00 : ∀ ρ : ℝ, perfect 4 ρ 0 0 0 = ρ := fun ρ => by simp [perfect, e00, δ]
+  rw [Matrix.zero_apply, Matrix.smul_apply, smul_eq_mul, h00] at e
+  have : α * (N₀ * E) * Real.exp (-3 * f.1 (x 0)) = 0 := by linear_combination -e
+  exact hne ((mul_eq_zero.1 this).resolve_right (Real.exp_pos _).ne')
+
 /-! ## §7. The dust is conserved: `∇ᵃ T_{ab} = 0` computed from the metric -/
 
 open Unification.Geometry.ConformalFRW (smoothScalars smoothTensors)
@@ -549,7 +578,7 @@ theorem dust_conserved (f : Profile) (N₀ E : ℝ) :
     simp only [divTensor, hinv, gamma_eq, D_mul, D_const, ConformallyFlat.D_eφ, D_lift, map_sum,
       map_mul, map_sub, map_add, ev_C, ConformallyFlat.ev_eφ, ev_lift, zero_mul, zero_add]
     simp only [Fin.sum_univ_four]
-    fin_cases c <;> (simp [δ, η_apply, eta, ConformalFRW.γr]; ring)
+    fin_cases c <;> simp [δ, η_apply, eta, ConformalFRW.γr] <;> ring
   rw [hL]
   simp only [map_sum, map_mul, hdiv, mul_zero, Finset.sum_const_zero]
 
@@ -763,6 +792,7 @@ end Unification.MatterSubstrate.Dust
 #print axioms Unification.MatterSubstrate.Dust.exists_profile
 #print axioms Unification.MatterSubstrate.Dust.null_convergence_region
 #print axioms Unification.MatterSubstrate.Dust.no_global_dust_light
+#print axioms Unification.MatterSubstrate.Dust.glued_flat
 #print axioms Unification.MatterSubstrate.Dust.dustT_mem
 #print axioms Unification.MatterSubstrate.Dust.toT_dust
 #print axioms Unification.MatterSubstrate.Dust.atPoint_E

@@ -2176,7 +2176,7 @@ So the existing metric geometry fits matter built from patterns in `d = 3` and n
 * Velocity from the substrate. `CountRatioIsProperRate` names it; nothing derives the ratio of counts from the modes.
 * Positions, a lapse field or a curvature tensor from the fold-rate lowering of (c).
 * That the energy a crossing pattern takes out of the outside record is held on the horizon's cross-section (`CellsAreRegistrars`).
-* A geometry in `d = 4` whose matter is tied-up patterns.
+* ~~A geometry in `d = 4` whose matter is tied-up patterns.~~ Done in O, on the half-space `x⁰ > ε` of the chart; no profile on all of `ℝ` carries it (`no_global_dust_light`).
 * Spin, charge and statistics. Light beyond the dividing statement.
 
 ### Referee objections (M)
@@ -2186,11 +2186,106 @@ So the existing metric geometry fits matter built from patterns in `d = 3` and n
 3. **The tick is chosen as one turn** (referee). It is the mode's own return to alignment, the single-mode case of `FoldClock`'s fold. `energyIsTickCost_iff_action` is stated for any action per tick, so a different number of ticks per turn changes only which action per turn is required; `one_quantum_ticks` gives the number of ticks per turn that one quantum of action would need.
 4. **The `d = 3` fit is in the wrong dimension** (referee). Yes: the programme's record is `3+1`, and there the witness does not fit (`no_patterns_fit`). The fit in `d = 3` shows the check is not empty.
 
+## O. A 3+1 geometry with matter given first
+
+Lean: `Geometry/ConformalTime.lean` (the curvature of `e^{2f(x⁰)} η` and a singularity statement), `RegistrationHeat/WitnessDust.lean` (the matter, the field equation, the horizon theorems).
+
+Section M ends with the obstruction: patterns fit the metric witness `e^{2x⁰} η` only in `d = 3` (`no_patterns_fit`). Here the order is reversed. The matter is fixed first, by counting patterns of the substrate (§M(a): each pattern's tied-up energy is conserved), and a metric in `d = 4` is then checked against it. The metric's Ricci tensor is computed by the library (`Geometry.gamma`, `Geometry.ricci`); `T̂` is never defined from it. `x⁰` is a chart label; what any registering system counts along it is read from the metric.
+
+### (a) The matter
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `stream`, `isoMix` | A stream is a family of patterns with one covector `ℓ = ê₀ + s v êᵢ`, stress `matterT w ℓ` (§M(d)); `isoMix w v` is six equal streams, `±v` along each axis. | Definition |
+| `isoMix_eq` | **The mixture identity.** `isoMix w v = p η + (ρ + p) ê₀ê₀` with `ρ = 6w`, `p = ρ v²/3`: no momentum density, no shear. | THEOREM |
+| `mix_pressure_bounds` | For `v² ≤ 1`, `0 ≤ p ≤ ρ/3`. | THEOREM |
+| `isoMix_rest` | At rest the streams are dust: `matterT (6w) ê₀`, `p = 0`. | THEOREM |
+| `isoMix_light`, `matterT_eq_streamTensor` | At `v = 1` each stream's covector is null and the mixture is traceless; each term is section L's rank-one form `streamTensor w (η ℓ)`. | THEOREM |
+| `dustT` | `N₀` patterns per coordinate cell at rest, conserved tied-up energy `E` each; a cell has frame volume `e^{3f}`, so `T̂ = N₀ E e^{−3f} ê₀ê₀`. | Definition |
+| `lightT` | Null patterns in the six directions delivering `R₀ e^{−f}` per coordinate cell to matter at rest that absorbs them: frame density `R₀ e^{−4f}`, as six null streams. The factor `e^{−f}` per pattern is an input. | Definition |
+| `counts_conserved` | `ρ_dust e^{3f} = N₀ E` and `ρ_light e^{4f} = R₀` at every point. | THEOREM |
+
+### (b) The metric and its curvature
+
+`g = e^{2f(x⁰)} η` for any smooth `f` on all of `ℝ` (a `Profile`); `ConformalFRW` is `f = id`. COMPARISON: spatially flat FRW in conformal coordinates, scale factor `a = e^{f}`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `gamma_eq`, `ricci_eq` | `Γ^a_{bc} = (δ_{b0} δ_{ac} + δ_{c0} δ_{ab} + δ_{a0} η_{bc}) f'`; `R_{bt} = (f'' + (d − 2) f'²) η_{bt} + (d − 2)(f'² − f'') δ_{b0} δ_{t0}`. | THEOREM |
+| `Rhat_eq`, `einsteinL_00`, `einsteinL_ii` | In the frame `e^{−f} ∂_a`: `R̂ − ½ tr R̂ η + Λη` has energy entry `½ (d − 1)(d − 2) e^{−2f} f'² − Λ`, spatial entry `−(d − 2) e^{−2f}(f'' + ½ (d − 3) f'²) + Λ`, nothing else. | THEOREM |
+| `null_Rhat` | `k·R̂ k = (d − 2) e^{−2f}(f'² − f'')(k⁰)²` on null `k`. | THEOREM |
+| `dust_conserved` | The frame divergence of `dustT`, computed from the Levi-Civita connection of the metric, is zero everywhere, for **every** profile. The count per cell is the metric's conservation law; the field equation is not used. | THEOREM |
+
+### (c) The field equation, and where it holds
+
+Profile `f = log a`, `a(t) = A t² + B t`, on `t > ε > 0`, `A, B ≥ 0`, `A + B > 0`. COMPARISON: textbook dust (`A`) plus radiation (`B`) in conformal time; `B = 0` is `a ∝ (x⁰)²`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `exists_profile` | For every such `A, B, ε` there is a smooth `f` on all of `ℝ` equal to `log a` on `t > ε` and constant on `t ≤ ε/2`. | THEOREM |
+| `profile_jet` | On the region, `f' = a'/a` and `f'' = 2A/a − a'²/a²` for every smooth `f` equal to `log a` there: the curvature at a point of the region does not see the profile outside it. | THEOREM |
+| `einstein_dust_light` | If `α N₀ E = 12A` and `α R₀ = 3B²`, then `R̂ − ½ (tr_η R̂) η = α (T̂_dust + T̂_light)` at every point with `x⁰ > ε`. | THEOREM |
+| `dust_region_iff` | Dust alone, `a = t²`: the field equation with `Λ` holds at every point of the region exactly when `Λ = 0` and `α N₀ E = 12`. | THEOREM |
+| `null_convergence_region` | On the region, `k·R̂ k = (12A/a³ + 4B²/a⁴)(k⁰)² > 0` for every null `k`. | THEOREM |
+| `no_global_nonneg_matter` | **Singularity for the class, `d ≥ 4`.** If `R̂ − ½ (tr_η R̂) η + Λη = α T` at every point of `ℝᵈ`, `α > 0`, with `T₀₀ ≥ 0` and `T₁₁ ≥ 0` everywhere, then `Λ = 0`, `f` is constant and `T = 0`. | THEOREM |
+| `glued_flat` | Where a profile is constant (`t ≤ t₁`), `R̂ = 0` at every `x⁰ < t₁`: there dust with `α N₀ E ≠ 0` fails the field equation with `Λ = 0`, and `k·R̂ k = 0`. | THEOREM |
+| `no_global_dust_light` | So for every profile: the field equation with dust and light (`N₀ E, R₀ ≥ 0`) at every point of `ℝ⁴` forces `N₀ E = 0`, `R₀ = 0`, `Λ = 0`, `f` constant. | THEOREM |
+
+The singularity theorem's proof, in words. For `Λ > 0`, non-negative energy gives `|(e^{−f})'| ≥ (2Λ/((d − 1)(d − 2)))^{1/2}` everywhere, and no positive function on `ℝ` has a derivative bounded away from zero. For `Λ ≤ 0`, non-negative pressure makes `u = e^{(d − 3)f/2}` positive with `u'' ≤ 0` on all of `ℝ`, and such a function is constant. COMPARISON: Friedmann and Hawking–Penrose; proved here for the class directly. In `d = 3` the statement fails (`f = −e^{t}` has positive energy and pressure on all of `ℝ`; arithmetic, not formalised).
+
+READING (premise 10). The theorem is about the chart: a profile that carries patterns covers only part of the label line `x⁰`, and the glued profile of `exists_profile` is where the matter-first equation stops holding. It makes no claim about what registers where the chart ends.
+
+### (d) The horizon theorems for this instance
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `clausius_region` | With `α = 2π/(ħη)` and the matter of (c), Clausius `δQ = T_U η δA` holds at every point of the region on every null direction, `δA` read along the metric's exact light rays (`ConformallyFlat.cong`). | THEOREM |
+| `clausius_not_global` | For every profile and dust with `N₀ E > 0`, Clausius along those light rays fails at some point and direction of `ℝ⁴` (`conformal_clausius_iff_einstein` with `dust_conserved`, then `no_global_dust_light`). | THEOREM |
+| `horizonAt`, `dustPencils` | The horizon geometry at a point (matter `T̂_dust(x)`, curvature `R̂(x)`, weight `c = pencilWeight A ε`) and section M's `MatterPencils` on it: `N = N₀ e^{−3f}` at rest, action `act` per tick, energy `act/τ₀` per pattern. `T_eq`, `n_eq`, `r_eq` and `weight_eq` hold by construction. | Definition |
+| `horizonAt_deltaA_rays` | Its `δA` is the one read from the exact light rays. | THEOREM |
+| `dust_flux_iff` | With `N₀ ≠ 0`: `flux_is_lost_heat` (`δQ = T_U ln 2 · bits`) on every null `k` at the point exactly when `act = ħ ln 2/2π`. | THEOREM |
+| `dust_area_iff` | On the dust region (`α N₀ act/τ₀ = 12`), the area law `bits = σ δA` on a null `k` exactly when `σ α act = 1`. | THEOREM |
+| `sigma_iff` | With `act = ħ ln 2/2π` and `α = 2π/(ħη)`: `σ α act = 1` exactly when `σ = η/ln 2`. | THEOREM |
+
+Which registration hypotheses are now theorems for this instance, and which remain named:
+
+* `FluxIsBoostEnergy`: not separate (as in §M): the matter that crosses is the matter that makes `T`.
+* `EnergyIsTickCost`, hence `flux_is_lost_heat`: still exactly the named condition `act = ħ ln 2/2π` (`dust_flux_iff`). Nothing here fixes a pattern's action per tick.
+* Clausius on the region: a THEOREM (`clausius_region`), because the field equation holds there.
+* The balance (the area law at density `σ`): a THEOREM on the region exactly at `σ = η/ln 2`, given the action per tick (`dust_area_iff`, `sigma_iff`). `CellsAreRegistrars` is equivalent to the balance given the heat law (`cells_iff_balance`); that equivalence is not instantiated for this instance in Lean.
+* `NullConvergence`: a THEOREM pointwise on the region (`null_convergence_region`). On the glued profile of `exists_profile` it fails where `f` is constant (`glued_flat`: `R̂ = 0` there), so the global strict form used by the capstones of `WitnessSplit` does not hold for that metric.
+* `weight_eq`, `T_eq`, `n_eq`, `r_eq`: satisfied by the construction of the instance, not by a theorem about the substrate.
+
+### What this does and does not do for the circularity
+
+It removes the circularity of the earlier consistency models in one respect: `T̂` is built from counts (`N₀`, `E`, `R₀`) and is conserved by the metric's own connection, `R̂` is computed, and the field equation between them is a theorem. It is one consistent matter-first instance in `3 + 1`.
+
+It is not a derivation. The profile `log (A t² + B t)` was chosen because it passes (COMPARISON: it is the textbook solution), and its scale is set by the matter (`12A = α N₀ E`, `3B² = α R₀`). Nothing in the substrate selects this metric, the coupling `α`, the action per tick, or `σ`. Clausius and the balance hold on the region because the field equation does: this is Jacobson's argument run from the field equation back to the registration statements, not the registration statements producing the field equation.
+
+### Named hypotheses (O)
+
+None new. Used where stated: `EnergyIsTickCost` as the condition `act = ħ ln 2/2π` (§M), the light model's factor `e^{−f}` per null pattern (an input of `lightT`), and the choice of profile on the region.
+
+### NOT SHOWN (O)
+
+* The factor `e^{−f}` in the energy light delivers to matter at rest, from the substrate or from the metric's null congruences; and the conservation of `lightT` computed from the connection (it follows on the region from the field equation and the Bianchi identity, not formalised for this tensor).
+* A metric whose profile the patterns select, rather than one checked against them.
+* `cells_iff_balance` instantiated for this instance; the cross-section's registrars.
+* Moving or mixed-speed matter with `0 < v < 1` against a metric (the mixture identity is proved, the geometry is checked only for dust and light).
+* Static matter-first geometries (`StaticRicci`): not attempted.
+* What registers past the end of the chart.
+
+### Referee objections (O)
+
+1. **The metric was solved for, then checked** (referee). Yes. The theorem shows the check is not empty: dust fixes `Λ = 0` and `α N₀ E = 12` on the region (`dust_region_iff`), and no profile on all of `ℝ` passes (`no_global_dust_light`).
+2. **The region is a half-space** (referee). Proved necessary in this class: with non-negative energy and pressure no profile smooth on all of `ℝ` carries nonzero matter (`no_global_nonneg_matter`). *My view:* this is premise 10's case: the end of the chart is where the clocked `3 + 1` description ends, not an event the record registers.
+3. **`e^{−f}` for light is put in by hand** (referee). Correct; it is listed as an input. For dust nothing is put in beyond the count per cell and the conserved energy per pattern, and the metric's conservation law agrees with that count (`dust_conserved`).
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses).
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -2241,4 +2336,5 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
 * D¹⁵: a model in which a horizon cross-section's area grows by the registrations that cross it (the lattice record gives a flux through a fixed cut, not a gain; `gain_eq_cells_iff_doubling`); whether a pencil's interval is one step or one crossing time of the record; a lattice `CrossSection` with area `a^{D−1}` per site for record dimension `D ≠ 3`.
 * D¹⁶: `AreaIsCount` (the horizon's area is the growing record's count) from the record; a metric from the record's delays and the comparison of its light-ray `δA` with the count gain; focusing of a bundle's cross-section in a lattice with inserted cells.
-* M: the action per tick `ħ ln 2/2π` from the substrate, or its failure; velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); a dust geometry in `d = 4`.
+* M: the action per tick `ħ ln 2/2π` from the substrate, or its failure; velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); ~~a dust geometry in `d = 4`~~ (done in O).
+* O: the energy factor `e^{−f}` of light from the substrate or the null congruences; `cells_iff_balance` instantiated for the dust instance; matter at speeds `0 < v < 1` against a metric; a metric selected by the patterns rather than checked against them.
