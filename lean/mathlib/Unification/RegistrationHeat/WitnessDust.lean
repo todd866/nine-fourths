@@ -5,7 +5,74 @@ import Unification.RegistrationHeat.LightRecord
 /-!
 # A 3+1 geometry whose matter is tied-up patterns, the matter given first
 
-Scratch header; replaced below.
+Section M (`MatterSubstrate`, `MatterHorizon`) builds matter from the substrate: a pattern of prime
+modes whose tied-up energy (the energy of the modes the record's cut reads) is conserved, at
+`2πJ` per tick. Against the metric witness `e^{2x⁰} η` such patterns fit only in `d = 3`
+(`no_patterns_fit`). Here the matter is fixed first, by counting, and a metric in `d = 4` is checked
+against it: the Ricci tensor is computed by the library (`Geometry/ConformalTime.lean`) and the
+field equation is a theorem about that metric and that matter.
+
+**§1. Streams and their mixture.** A stream is a family of patterns sharing one covector
+`ℓ = ê₀ + s v êᵢ`; its stress is section M's `matterT w ℓ`.
+* `isoMix_eq`: six equal streams `±v` along the three axes are `p η + (ρ + p) ê₀ê₀` with `ρ = 6w`
+  and `p = ρ v²/3`; `mix_pressure_bounds`: `0 ≤ p ≤ ρ/3` for `v² ≤ 1`.
+* `isoMix_rest`: at rest, dust (`p = 0`). `isoMix_light`: at `v = 1` each stream is null and the
+  mixture is traceless. `matterT_eq_streamTensor`: each term is section L's rank-one form
+  `streamTensor w (η ℓ)`.
+
+**§2. The matter, counted first.** `dustT`: `N₀` patterns per coordinate cell, at rest, each with
+conserved tied-up energy `E`; a cell has frame volume `e^{3f}`, so `T̂ = N₀ E e^{−3f} ê₀ê₀`.
+`lightT`: null patterns in the six directions, energy per coordinate cell `R₀ e^{−f}`, so frame density
+`R₀ e^{−4f}`. The factor `e^{−f}` per null pattern is an input of the model (what matter at rest
+absorbs from it), not derived here. `counts_conserved`: the counts per cell are the same at every
+point. Neither tensor is defined from the curvature.
+
+**§3. The field equation on `x⁰ > ε`.** Profile `f = log a`, `a(t) = A t² + B t`, on `t > ε > 0`
+(`A, B ≥ 0`, `A + B > 0`). COMPARISON: textbook dust plus radiation in conformal time.
+* `profile_jet`: on the region `f' = a'/a`, `f'' = 2A/a − a'²/a²`, for any smooth `f` equal to
+  `log a` there: the curvature at a point of the region does not see the profile elsewhere.
+* `einstein_dust_light`: if `α N₀ E = 12A` and `α R₀ = 3B²`, then
+  `R̂ − ½ (tr_η R̂) η = α (T̂_dust + T̂_light)` at every `x⁰ > ε`.
+* `dust_region_iff`: for dust alone (`a = t²`), the field equation with `Λ` holds on the whole region
+  exactly when `Λ = 0` and `α N₀ E = 12`.
+* `region_coeffs`, `einstein_perfect_iff`: the coefficients, and the field equation for any
+  `p η + (ρ + p) ê₀ê₀`.
+
+**§4. The profile exists.** `exists_profile`: a smooth `f` on all of `ℝ` equal to `log a` on `t > ε`
+and constant on `t ≤ ε/2` (glued with `Real.smoothTransition`).
+
+**§5. Null convergence.** `null_convergence_region`: `k·R̂ k = (12A/a³ + 4B²/a⁴)(k⁰)² > 0` on every
+null `k` at every point of the region.
+
+**§6. No profile carries this matter everywhere.** `no_global_dust_light`: if the field equation holds
+at every point of `ℝ⁴` for dust and light with `N₀ E, R₀ ≥ 0`, there is no matter, `Λ = 0` and `f` is
+constant (from `ConformalTime.no_global_nonneg_matter`). So the region cannot be all of `ℝ⁴`: on the
+glued profile the field equation with this matter fails where `f` is constant.
+
+**§7. Conservation, computed.** `dust_conserved`: the frame divergence of the counted dust, computed
+from the Levi-Civita connection of `e^{2f(x⁰)} η`, vanishes everywhere, for every profile `f`. The
+counting (`N₀ E` per cell) is the metric's conservation law; it does not use the field equation.
+
+**§8. The horizon theorems for this instance.**
+* `clausius_region`: with `α = 2π/(ħη)`, Clausius `δQ = T_U η δA` holds at every point of the region
+  on every null direction, with `δA` read along the exact light rays of the metric
+  (`ConformallyFlat.cong`).
+* `clausius_not_global`: for every profile and dust with `N₀ E > 0`, Clausius along those light rays
+  fails at some point and direction (`conformal_clausius_iff_einstein` with `dust_conserved`, then
+  §6).
+* `dustPencils`: section M's `MatterPencils` at a point, `N = N₀ e^{−3f}`, energy `act/τ₀` per
+  pattern; `T_eq` holds by the definition of the horizon's matter, `n_eq`, `r_eq` by the definition of
+  the crossings, `weight_eq` by the choice `c = pencilWeight A ε`.
+* `dust_flux_iff`: `flux_is_lost_heat` on every null `k` exactly when `act = ħ ln 2/2π`.
+* `dust_area_iff`, `sigma_iff`: on the dust region the area law `bits = σ δA` holds on every null `k`
+  exactly when `σ α act = 1`; with `act = ħ ln 2/2π` and `α = 2π/(ħη)`, exactly when `σ = η/ln 2`.
+
+**What this does for the circularity.** The matter is fixed by counts and the curvature is computed;
+the field equation is checked, not imposed. The metric's profile was chosen to pass the check
+(COMPARISON: it is the textbook solution), and its scale is set by the matter (`12A = α N₀ E`,
+`3B² = α R₀`). This is one consistent matter-first instance in `d = 4`; it derives neither the field
+equation nor the balance from registration. Clausius and the balance hold on the region because the
+field equation does.
 -/
 
 namespace Unification.MatterSubstrate.Dust
@@ -101,9 +168,9 @@ def dustT (f : Profile) (N₀ E : ℝ) (x : Vec 4) : Matrix (Fin 4) (Fin 4) ℝ 
   matterT (N₀ * E * Real.exp (-3 * f.1 (x 0))) (Pi.single 0 1)
 
 /-- **Light** on `e^{2f(x⁰)} η`: null patterns in the six directions `±êᵢ`, a fixed number per unit
-coordinate volume, each delivering energy `∝ e^{−f}` where it is absorbed by matter at rest; `R₀` is
-their energy per coordinate volume at `e^{f} = 1`. Frame density `R₀ e^{−4f}`, as six null streams
-(`isoMix _ 1`). -/
+coordinate volume; `R₀ e^{−f}` is the energy per coordinate volume they deliver where matter at rest
+absorbs them (the factor `e^{−f}` per pattern is an input of this model, not derived). Frame
+density `R₀ e^{−4f}`, as six null streams (`isoMix _ 1`). -/
 def lightT (f : Profile) (R₀ : ℝ) (x : Vec 4) : Matrix (Fin 4) (Fin 4) ℝ :=
   isoMix (R₀ * Real.exp (-4 * f.1 (x 0)) / 6) 1
 
@@ -482,7 +549,7 @@ theorem dust_conserved (f : Profile) (N₀ E : ℝ) :
     simp only [divTensor, hinv, gamma_eq, D_mul, D_const, ConformallyFlat.D_eφ, D_lift, map_sum,
       map_mul, map_sub, map_add, ev_C, ConformallyFlat.ev_eφ, ev_lift, zero_mul, zero_add]
     simp only [Fin.sum_univ_four]
-    fin_cases c <;> (simp [δ, η_apply, eta, ConformalFRW.γr]; try ring)
+    fin_cases c <;> (simp [δ, η_apply, eta, ConformalFRW.γr]; ring)
   rw [hL]
   simp only [map_sum, map_mul, hdiv, mul_zero, Finset.sum_const_zero]
 
@@ -667,3 +734,50 @@ theorem sigma_iff {σ ħ η : ℝ} (hħ : 0 < ħ) (hη : 0 < η) :
 end
 
 end Unification.MatterSubstrate.Dust
+
+#print axioms Unification.MatterSubstrate.Dust.perfect
+#print axioms Unification.MatterSubstrate.Dust.stream
+#print axioms Unification.MatterSubstrate.Dust.isoMix
+#print axioms Unification.MatterSubstrate.Dust.isoMix_eq
+#print axioms Unification.MatterSubstrate.Dust.mix_pressure_bounds
+#print axioms Unification.MatterSubstrate.Dust.isoMix_rest
+#print axioms Unification.MatterSubstrate.Dust.isoMix_light
+#print axioms Unification.MatterSubstrate.Dust.matterT_eq_streamTensor
+#print axioms Unification.MatterSubstrate.Dust.perfect_add
+#print axioms Unification.MatterSubstrate.Dust.matterT_rest
+#print axioms Unification.MatterSubstrate.Dust.dustT
+#print axioms Unification.MatterSubstrate.Dust.lightT
+#print axioms Unification.MatterSubstrate.Dust.counts_conserved
+#print axioms Unification.MatterSubstrate.Dust.dust_eq
+#print axioms Unification.MatterSubstrate.Dust.light_eq
+#print axioms Unification.MatterSubstrate.Dust.comb_eq_iff
+#print axioms Unification.MatterSubstrate.Dust.einstein_perfect_iff
+#print axioms Unification.MatterSubstrate.Dust.scale
+#print axioms Unification.MatterSubstrate.Dust.scale_pos
+#print axioms Unification.MatterSubstrate.Dust.profile_jet
+#print axioms Unification.MatterSubstrate.Dust.exp_neg_nat_mul_log
+#print axioms Unification.MatterSubstrate.Dust.einstein_dust_light
+#print axioms Unification.MatterSubstrate.Dust.region_coeffs
+#print axioms Unification.MatterSubstrate.Dust.lightT_zero
+#print axioms Unification.MatterSubstrate.Dust.dust_region_iff
+#print axioms Unification.MatterSubstrate.Dust.exists_profile
+#print axioms Unification.MatterSubstrate.Dust.null_convergence_region
+#print axioms Unification.MatterSubstrate.Dust.no_global_dust_light
+#print axioms Unification.MatterSubstrate.Dust.dustT_mem
+#print axioms Unification.MatterSubstrate.Dust.toT_dust
+#print axioms Unification.MatterSubstrate.Dust.atPoint_E
+#print axioms Unification.MatterSubstrate.Dust.atPoint_co
+#print axioms Unification.MatterSubstrate.Dust.lift_eq
+#print axioms Unification.MatterSubstrate.Dust.dust_conserved
+#print axioms Unification.MatterSubstrate.Dust.Rhat_symm
+#print axioms Unification.MatterSubstrate.Dust.null_einsteinL
+#print axioms Unification.MatterSubstrate.Dust.clausius_region
+#print axioms Unification.MatterSubstrate.Dust.clausius_not_global
+#print axioms Unification.MatterSubstrate.Dust.horizonAt
+#print axioms Unification.MatterSubstrate.Dust.dustHorizon
+#print axioms Unification.MatterSubstrate.Dust.horizonAt_deltaA_rays
+#print axioms Unification.MatterSubstrate.Dust.dustPencils
+#print axioms Unification.MatterSubstrate.Dust.e01_null
+#print axioms Unification.MatterSubstrate.Dust.dust_flux_iff
+#print axioms Unification.MatterSubstrate.Dust.dust_area_iff
+#print axioms Unification.MatterSubstrate.Dust.sigma_iff

@@ -32,6 +32,7 @@ import Unification.Geometry.ConformalCongruence
 import Unification.Geometry.FrameRegion
 import Unification.Geometry.JetCongruence
 import Unification.Geometry.ConformallyFlat
+import Unification.Geometry.ConformalTime
 import Unification.Geometry.FrameGramSchmidt
 import Unification.Geometry.StaticRicci
 import Unification.CodeLayerGeometry
@@ -277,6 +278,7 @@ import Unification.RegistrationHeat.HorizonClock
 import Unification.RegistrationHeat.ArrivalBalance
 import Unification.RegistrationHeat.MatterSubstrate
 import Unification.RegistrationHeat.MatterHorizon
+import Unification.RegistrationHeat.WitnessDust
 import Unification.RegistrationHeat.LightSubstrate
 import Unification.RegistrationHeat.LightRecord
 import Unification.RegistrationHeat.RecordGeometry

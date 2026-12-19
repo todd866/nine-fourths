@@ -1,9 +1,39 @@
 import Unification.Geometry.ConformallyFlat
 
 /-!
-# The metric `e^{2f(x⁰)} η`: its Ricci tensor, computed for every smooth profile `f`
+# The metric `e^{2f(x⁰)} η`: its Ricci tensor for every smooth profile `f`, and a singularity statement
 
-Scratch header; replaced below.
+The metric `g = e^{2f(x⁰)} η` on `ℝᵈ`, `f` any smooth function on all of `ℝ` (a `Profile`), as
+`ConformallyFlat.metric` with `φ = f(x⁰)`. `x⁰` is a chart label, not a clock: the counts any
+registering system keeps along it are read from the metric, never assumed. COMPARISON (textbook
+cosmology): the spatially flat Friedmann–Robertson–Walker metric in conformal coordinates, scale
+factor `a = e^{f}`. `ConformalFRW` is the case `f = id`.
+
+**THEOREMS (the curvature, computed from `Geometry.gamma` and `Geometry.ricci`).**
+* `D_lift`: `∂_i f(x⁰) = δ_{i0} f'(x⁰)`.
+* `gamma_eq`: `Γ^a_{bc} = (δ_{b0} δ_{ac} + δ_{c0} δ_{ab} + δ_{a0} η_{bc}) f'`.
+* `ricci_eq`: `R_{bt} = (f'' + (d − 2) f'²) η_{bt} + (d − 2)(f'² − f'') δ_{b0} δ_{t0}`.
+* `Rhat_eq`: in the frame `ê_a = e^{−f} ∂_a`, `R̂ = e^{−2f}((f'' + (d − 2) f'²) η + (d − 2)(f'² − f'') ê₀ê₀)`.
+* `einstein_eq`, `einsteinL_00`, `einsteinL_ii`: `R̂ − ½ (tr_η R̂) η + Λη` has energy entry
+  `½ (d − 1)(d − 2) e^{−2f} f'² − Λ` and spatial diagonal entry `−(d − 2) e^{−2f}(f'' + ½ (d − 3) f'²) + Λ`,
+  no other entries.
+* `null_Rhat`: `k·R̂ k = (d − 2) e^{−2f}(f'² − f'')(k⁰)²` on every `η`-null `k`.
+
+The derivatives are Fréchet derivatives at a point, so `R̂(x)` depends only on the derivatives of `f`
+at `x⁰` up to order two: wherever two profiles agree on an open interval, their curvatures agree
+there (used in `RegistrationHeat/WitnessDust.lean`).
+
+**THEOREM (singularity for the class, `d ≥ 4`).** `no_global_nonneg_matter`: if a frame tensor field
+`T` satisfies `R̂ − ½ (tr_η R̂) η + Λη = α T` at every point of `ℝᵈ` with `α > 0`, and `T₀₀ ≥ 0`,
+`T₁₁ ≥ 0` everywhere, then `Λ = 0`, `f` is constant and `T = 0`. No member of the class with a
+profile smooth on all of `ℝ` carries matter of non-negative energy density and pressure, other than
+empty flat space. One-variable inputs: `deriv_eq_zero_of_pos_of_concave` (a positive function on
+`ℝ` with `u'' ≤ 0` has `u' = 0`), `no_pos_of_abs_deriv_ge` (no positive function on `ℝ` has
+`|w'| ≥ k > 0`). COMPARISON: the Hawking–Penrose and Friedmann singularity statements for this class;
+here proved directly. READING (premise 10): the statement is about the chart. A profile that carries
+such matter covers only part of the label line; it says nothing about what registers past the end of
+the chart. In `d = 3` it fails: `f = −e^{t}` has `T₀₀, T₁₁ > 0` everywhere (arithmetic, not
+formalised).
 -/
 
 namespace Unification.Geometry.ConformalTime
@@ -431,3 +461,35 @@ theorem no_global_nonneg_matter (hd : 4 ≤ d) (f : Profile) (Λ α : ℝ) (hα 
 end
 
 end Unification.Geometry.ConformalTime
+
+#print axioms Unification.Geometry.ConformalTime.Profile
+#print axioms Unification.Geometry.ConformalTime.Profile.d1
+#print axioms Unification.Geometry.ConformalTime.Profile.differentiable
+#print axioms Unification.Geometry.ConformalTime.lift
+#print axioms Unification.Geometry.ConformalTime.ev_lift
+#print axioms Unification.Geometry.ConformalTime.D_lift
+#print axioms Unification.Geometry.ConformalTime.metric
+#print axioms Unification.Geometry.ConformalTime.gamma_eq
+#print axioms Unification.Geometry.ConformalTime.D_gamma
+#print axioms Unification.Geometry.ConformalTime.γr_zero_left
+#print axioms Unification.Geometry.ConformalTime.ricci_eq
+#print axioms Unification.Geometry.ConformalTime.frame
+#print axioms Unification.Geometry.ConformalTime.frame_E
+#print axioms Unification.Geometry.ConformalTime.e00
+#print axioms Unification.Geometry.ConformalTime.sum_δ_mul
+#print axioms Unification.Geometry.ConformalTime.frame_components
+#print axioms Unification.Geometry.ConformalTime.Rhat
+#print axioms Unification.Geometry.ConformalTime.Rhat_eq
+#print axioms Unification.Geometry.ConformalTime.minkowskiTrace_eta
+#print axioms Unification.Geometry.ConformalTime.minkowskiTrace_e00
+#print axioms Unification.Geometry.ConformalTime.minkowskiTrace_comb
+#print axioms Unification.Geometry.ConformalTime.einstein_eq
+#print axioms Unification.Geometry.ConformalTime.quad_comb
+#print axioms Unification.Geometry.ConformalTime.null_Rhat
+#print axioms Unification.Geometry.ConformalTime.deriv_eq_zero_of_pos_of_concave
+#print axioms Unification.Geometry.ConformalTime.no_pos_of_abs_deriv_ge
+#print axioms Unification.Geometry.ConformalTime.einsteinL
+#print axioms Unification.Geometry.ConformalTime.einsteinL_00
+#print axioms Unification.Geometry.ConformalTime.einsteinL_ii
+#print axioms Unification.Geometry.ConformalTime.exp_neg_two
+#print axioms Unification.Geometry.ConformalTime.no_global_nonneg_matter
