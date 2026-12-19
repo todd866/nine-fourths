@@ -1963,7 +1963,7 @@ READING. The link phase is the phase an unmeasured pattern carries from one regi
 
 ### Referee objections (L)
 
-1. **Unabsorbed radiation gravitates** (referee). A radiation-filled universe expands as radiation-dominated whether or not the photons are ever absorbed, and Jacobson's derivation charges `T(k, k)` of the radiation crossing the horizon. Under `flux_is_lost_heat` as stated, light crossing unabsorbed adds nothing to `δQ` (`timeless_terms_vanish`, `emitter_not_timeless`). Either the horizon's ledger must count absorptions anywhere beyond the cut along the generator (so that light that is eventually absorbed is charged when it crosses), or the identification of `δQ` with lost heat fails for radiation. Which one holds is NOT SHOWN. *My view:* this is the sharpest place where the programme's horizon ledger and the stock one can differ; it should be settled before the horizon sections are read as covering radiation.
+1. **Unabsorbed radiation gravitates** (referee). A radiation-filled universe expands as radiation-dominated whether or not the photons are ever absorbed, and Jacobson's derivation charges `T(k, k)` of the radiation crossing the horizon. Under `flux_is_lost_heat` as stated, light crossing unabsorbed adds nothing to `δQ` (`timeless_terms_vanish`, `emitter_not_timeless`). Either the horizon's ledger must count absorptions anywhere beyond the cut along the generator (so that light that is eventually absorbed is charged when it crosses), or the identification of `δQ` with lost heat fails for radiation. Which one holds is decided in §N(c): with the ledger as stated the pricing fails for radiation (`unabsorbed_flux_fails`); with a ledger that counts absorptions beyond the cut it holds exactly when all of it is absorbed (`flux_iff_absorbed`). *My view:* this is the sharpest place where the programme's horizon ledger and the stock one can differ; it should be settled before the horizon sections are read as covering radiation.
 2. **The definition does the work** (referee). `Unmeasured` and the read sector are premise 15 put into a definition. Correct, and labelled. What is not definitional: the exact non-interaction condition (`record_blind_iff`), the invariance of the record's count and heat (`light_adds_no_ticks`, `light_adds_no_heat`), the absorption witness, the resonance bound, and the kinematic corollary.
 3. **The swap is a toy** (referee). Yes: it is a machine-checked witness that the count advances at absorption and not before, not a model of a material absorber.
 
@@ -2079,6 +2079,103 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **The fibre model forbids transverse moves inside the slab** (referee). Correct, it is the model's choice. With transverse moves at the two cuts, shortest routes go round fibres that absorbed much (`deflected`). Transverse moves inside the slab are not modelled.
 4. **The step is a global clock** (referee). *My view:* it is the count of cells a signal passes, one signal at a time. The clock comparisons are between round trips of signals, and no count is shared by the places.
 5. **`AreaIsCount` with a bounded error is weaker than `CellsAreRegistrars` with error one** (referee). It looks weaker. Given the heat law the two are equivalent, because a quadratic function bounded along a ray is zero (`quadratic_bounded_vanish`).
+
+## D¹⁷. The metric the record's counts define, and whether its area is the count
+
+Lean: `Geometry/SingleRicci.lean`, `RegistrationHeat/CountMetric.lean`.
+
+D¹⁶ moved the assumed statement to `AreaIsCount`: the geometry's `σ δA` on a horizon pencil is the growing record's count gain. There the geometry was given separately. Here it is built from the record's counts, its `δA` is computed with the library's light-ray machinery, and the two sides are compared.
+
+**Verdict.** Outcome (c). In the metric the record's counts define, `AreaIsCount` holds at a point only where the record holds no matter, for every `d ≥ 4` (`no_matter`), and Einstein's equation with the record's matter as source forces that matter to vanish everywhere (`einstein_forces_no_matter`). The obstruction is the tensor structure. The count form `κ m (k⁰)²` weighs every null direction alike. In the count metric the focusing along the fibres equals the sum of the focusings across them (`ricci_form`), and the two agree only when `(n − 1) κ m = 0`, with `n = d − 2` the number of transverse directions (`nullCount_iff`). For `d = 3` the test is a field equation, `∂_y² ρ = −κ m (1 + ρ)` (`field_equation_d3`). For uniform layer growth the count metric is flat and the test holds only without matter (`layer_nullCount_iff`). For the explicit density `ρ₀ = ½ |y|²` every null direction is defocused and the test fails at every point (`rho0_not_nullCount`).
+
+### (a) What the lattice counts fix
+
+Both counts of D¹⁶ are counts of signal steps. They fix one function, the signal's cone, and not a clock rate and a length separately.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cell_clock_period` | A clock whose arm is one cell has period `2` everywhere, whatever was absorbed anywhere. | THEOREM |
+| `old_clock_eq_cells` | The one-way count `1 + g j` of the clock at old link `j` (`clock_period`) is the number of cells on its arm, `pos g (j + 1) − pos g j`. Its period is that many one-cell periods. | THEOREM |
+| `naive_cone_mismatch` | Taking `N = 1/(1 + r)` from the old-link clock and `h = 1 + r` from the step length gives a cone `\|k⁰\| = (1 + r)² \|k¹\|`. It agrees with the lattice's `\|k⁰\| = (1 + r) \|k¹\|` (`chain_steps`) only for `r = 0`. | THEOREM |
+
+So D¹⁶'s `clock_slower_iff` says that a clock with a longer arm has a longer period. A clock of fixed size in cells runs the same everywhere. The COMPARISON with gravitational time dilation in D¹⁶ is therefore a comparison with the delay of a light clock, not with the rate of a small clock.
+
+### (b) The count metric
+
+**DEFINITION of the smooth model.** The lattice sum over old cells is replaced by an integral of a smooth density `ρ ≥ 0` of absorbed cells per old unit of length along the growth axis `x¹`. This is the definition of the smooth model, not a limit theorem. Lengths are counted in cells and the label `x⁰` in signal steps. These are the record's own units, and in them the one-cell clock fixes `g₀₀ = −1`. Along the axis there are `1 + ρ` cells per old unit (`chain_steps`, `fibre_steps`). Across it the cells are unchanged (`normal_cut_card`). With `y ∈ ℝⁿ` the transverse coordinates, `d = n + 2`:
+
+`countMetric ρ = −(dx⁰)² + (1 + ρ)² (dx¹)² + |dy|²`.
+
+Which lattice theorem fixes each component: `g₀₀ = −1` by `cell_clock_period` with steps as the label's unit; `g₁₁ = (1 + ρ)²` by `chain_steps`/`fibre_steps` (cells per old unit); `g_{yy} = 1` by `normal_cut_card` (cuts normal to the growth keep their cells). The old-link clock cannot serve as the unit: its period depends on the orientation of its arm (`2 (1 + g)` along the growth, `2` across it). Two densities are treated. A **fibre-grown** record (`ρ` independent of `x⁰` and `x¹`, varying across the bundle as in `fibre_reached_card`) and **uniform layer growth** (`ρ` a function of `x¹` alone, as in `card_layerCells`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `metricForm_eq` | `g(k, k) = −(k⁰)² + (1 + ρ)² (k¹)² + \|k_y\|²`. | THEOREM |
+| `axial_null_iff` | `(k⁰, k¹, 0)` is null exactly when `(k⁰)² = (1 + ρ)² (k¹)²`: the continuum `chain_steps`. | THEOREM |
+
+### (c) Its curvature, from the library
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `SingleRicci.ev_gamma_diag` | For every diagonal metric `diag(η_aa e^{2f_a})`: `Γ^a_{bc} = δ_{ac} ∂_b f_a + δ_{ab} ∂_c f_a − η_aa η_bc e^{2f_b − 2f_a} ∂_a f_b`. | THEOREM |
+| `SingleRicci.ricci_eq` | For `g = η + (e^{2V} − 1) η_jj (dx^j)²` with `∂_j V = 0`: `R_{bt} = −η_jj δ_bj δ_tj e^{2V} Σ_a η_aa (∂_a²V + (∂_a V)²) − ∂_b∂_t V − ∂_b V ∂_t V`. With `j = 0` it is `StaticRicci.ricci_eq`. | THEOREM |
+| `SingleRicci.ricci_layer` | If `V` depends on `x^j` alone, `Ric = 0`. | THEOREM |
+| `ricci_form` | Fibre growth, every `k`: `R(k, k) = −(1 + ρ) (Δ_y ρ) (k¹)² − (k_y · ∂²_y ρ · k_y)/(1 + ρ)`. | THEOREM |
+
+### (d) The test
+
+The count side. The record's matter is its absorbed cells (premise 16), at rest in the step count, of density `m ≥ 0`. As a tensor it is dust, `T = m δ_{a0} δ_{b0}` (`dust`, `dust_form`: `T(k, k) = m (k⁰)²`). The theorems allow any `m` and use no relation between `m` and `ρ`. By `count_focusing` the count gain on a pencil is `(2π c/ħ ln 2) T(k, k)`. The area side is `σ δA` with `δA = −c dθ/dλ` along the count metric's first-order equilibrium congruence (`jetCongruence`), which is `σ c R(k, k)` (`raychaudhuri_focusing_jet`). D¹⁶'s `AreaIsCount`, given the heat law, is the pointwise identity on the null cone (`area_is_count_iff_pointwise`). In the count metric that is `AreaIsCountAt`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `AreaIsCountAt`, `areaIsCountAt_iff` | `σ δA = (2π c/ħ ln 2) m (k⁰)²` on every nonzero null `k` at `x` ⇔ `NullCount κ m x`: `R(k, k) = κ m (k⁰)²` on the cone, `κ = 2π/(ħ σ ln 2)`. | Definition, THEOREM |
+| `cone_iff` | A form `−E (tr Q) (k¹)² − k_y·Q·k_y` equals `c (k⁰)²` on the cone `(k⁰)² = E (k¹)² + \|k_y\|²` exactly when `Q = −c δ` and `(n − 1) c = 0`. | THEOREM |
+| `nullCount_iff` | `NullCount κ m x` ⇔ `∂_a∂_b ρ = −κ m (1 + ρ) δ_ab` and `(n − 1) κ m = 0`. | THEOREM |
+| `no_matter` | `d ≥ 4`, `κ ≠ 0`: `AreaIsCount` at `x` forces `m(x) = 0`. | THEOREM (obstruction) |
+| `einstein_forces_no_matter` | `d ≥ 4`, `κ ≠ 0`: if `Ric − ½ R g + Λ g = κ T` with `T = dust m` for some `Λ`, then `m = 0` everywhere. | THEOREM (obstruction) |
+| `field_equation_d3` | `d = 3`: `AreaIsCount` at `x` ⇔ `∂_y² ρ = −κ m (1 + ρ)`. | THEOREM |
+| `layer_nullCount_iff` | Uniform layer growth: `Ric = 0` everywhere, and `AreaIsCount` at `x` ⇔ `κ m(x) = 0`. | THEOREM |
+| `unit_hessian_defocuses` | Where `∂²_y ρ = δ`: `R(k, k) = −n (1 + ρ) (k¹)² − \|k_y\|²/(1 + ρ)`, and on the cone `R(k, k) ≤ −(k⁰)²/(1 + ρ)` (`n ≥ 1`). | THEOREM |
+| `rho0`, `hess_rho0`, `rho0_not_nullCount` | `ρ₀ = ½ \|y\|²` (`≥ 0`, `∂₀ρ₀ = ∂₁ρ₀ = 0`, `∂²_y ρ₀ = δ`): `AreaIsCount` fails at every point for every `κ m ≥ 0`, on `k = (1, 0, e₁)`. | THEOREM (counterexample) |
+
+**The worked instance, every quantity.** `d = 4` (`n = 2`), `ρ₀ = ½ (y₁² + y₂²)`. The metric is `−(dx⁰)² + (1 + ρ₀)² (dx¹)² + dy₁² + dy₂²`. The nonzero Ricci components are `R₁₁ = −(1 + ρ₀) Δ_y ρ₀ = −2 (1 + ρ₀)` and `R_{y_a y_b} = −δ_ab/(1 + ρ₀)`. On the null vector `k = (1 + ρ₀, 1, 0)` along the fibres, `R(k, k) = −2 (1 + ρ₀)`. On `k = (1, 0, e₁)` across them, `R(k, k) = −1/(1 + ρ₀)`. The count side is `κ m (k⁰)² ≥ 0` on both. Along the fibres the ratio `R(k, k)/(k⁰)²` is `−2/(1 + ρ₀)`; across them it is `−1/(1 + ρ₀)`. No `m` matches either: the sign is wrong and the ratio of the two is `n = 2`, not `1`.
+
+**Why the structure is wrong.** `nullCount_iff` reads off two conditions. The transverse focusing must be isotropic, `∂²_y ρ = −κ m (1 + ρ) δ`. And the focusing along the fibres, `−(Δ_y ρ)/(1 + ρ)` per `(k⁰)²`, which is the sum of the `n` transverse ones, must equal each of them. Inserting cells along one axis makes the axial focusing the trace of the transverse focusing. Isotropic matter needs it to equal one diagonal entry.
+
+### (e) COMPARISON (standard general relativity, not used and not formalised)
+
+In the weak static field `g = −(1 + 2Φ)(dx⁰)² + (1 − 2Φ)|dx|²` with dust, `R(k, k) = 8πG m (u·k)²` and `ΔΦ = 4πG m`. A light signal's delay comes half from `g₀₀` and half from the spatial part. Its density is the potential of the matter, so it extends outside the matter. The count metric differs in both respects. Its `g₀₀` does not respond to the matter (`cell_clock_period`): no count in the model registers at a rate other than one cell per step. Its delay sits where the absorption was (`growth`: the new cell is written next to its absorbing cell), and outside the matter there is none. Reading the count metric's delay as `−2Φ` (`ρ ↔ −2Φ`) and asking for the Newtonian equation gives `Δρ = −8πG m`, with `G = a²/(4ħ ln 2)` as in D¹⁵ (`κ = 8πG` at `σ = 1/a²`). That is a Poisson equation for the inserted-cell density with the absorbed cells as source. The growth rule writes one cell per absorbed registration where it was absorbed, so the two densities are the same count, `m = ε ρ` with `ε` the energy tied up per absorbed cell. Then the equation is `Δρ + 8πG ε ρ = 0`, which has no nonnegative solution on `ℝ³` other than `0` (standard; not formalised).
+
+### (f) What this does to the circularity
+
+Neither (i) nor (iii). The assumed statement is no longer "the horizon's area is the record's count" in other words. In the geometry the record's counts define it is false wherever there is matter (`d ≥ 4`), as a theorem. So D¹⁶'s chain cannot close by identifying the metric with the count metric. Something the model does not have is needed. It is (ii), with two parts, both about where the record's counts go:
+
+1. **A clock component.** A count whose rate per signal step is lowered near matter, so that `g₀₀ ≠ −1`. In the model the only clock is a signal's round trip, and in cells it runs the same everywhere. Premise 1 ("clock rates depend on mass and energy") asks for this. The record reproduces it only for clocks whose arm spans inserted cells. For the matter section (M): matter must keep its own count, and that count's rate per step must fall around it, not only where it is.
+2. **A placement law.** The cells written by absorption must spread with the profile of a potential of the absorbed density (to first order, `Δ(inserted) ∝ −absorbed`), instead of sitting next to the absorbing cell. The growth rule of D¹⁶ is local. What is needed is a rule that writes the cells non-locally. Whether premise 17 (no separate parts, one whole entangled with itself) supplies such a rule is the open question it raises.
+
+Given both, the test becomes the static Einstein equations for the two profiles. That is a pair of field equations, not an identity. Its first-order form is the Newtonian `ΔΦ = 4πG m` with `G = a²/(4ħ ln 2)`, which would be a checkable consequence. It is NOT SHOWN here.
+
+### Named hypotheses (D¹⁷)
+
+None as structures. The count side's identification, "the record's matter is its absorbed cells, at rest in the step count, as dust of density `m`" (`dust`), is a definition of the count form. The theorems hold for every `m ≥ 0` and do not relate `m` to `ρ`. The units (cells for length, steps for the label) are part of the smooth model's definition.
+
+### NOT SHOWN (D¹⁷)
+
+* A limit theorem from the lattice sums to the integral: the smooth model is a definition.
+* Growth that varies along and across the fibres at once (`ρ(x¹, y)`); isotropic insertion (no lattice theorem for it here). For the isotropic smooth model `−(dx⁰)² + h² |dx|²`, `h³ = 1 + ρ`, the standard computation requires the spatial metric to be an Einstein space with `Ric = κ m h²δ`, so `κ m` constant (Schur) and the space of constant curvature, which a nonnegative bounded-below `ρ` on `ℝ³` allows only for `m = 0`. Not formalised.
+* A conformal rescaling `Ω² countMetric` with `Ω` a function of `ρ`. The counts do not supply `Ω`, and whether some `Ω` satisfies the test is not decided.
+* For `d = 3`, that `∂_y² ρ = −κ m (1 + ρ)` with `κ m ≥ 0` on all of `ℝ` forces `κ m = 0` (a concave positive function on `ℝ` is constant): elementary, not formalised.
+* The clock component and the placement law of §(f), and the field equations they would give.
+* Conservation of `dust m` in the count metric (`∇_a T^{ab} = 0`; true for dust at rest in an ultrastatic metric, standard), which `split_clausius_iff_einstein` would need to run Clausius ⇔ Einstein here.
+
+### Referee objections (D¹⁷)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **"`g₀₀ = −1` is a choice of units, so the result is gauge"** (referee). The counts fix only the cone (`naive_cone_mismatch`, `old_clock_eq_cells`). The metric with the cone and no further input is fixed up to a conformal factor, and the record's units fix that factor to `1`. A different factor is a different physical claim (some count other than cells and steps), not a gauge. *My view:* that missing count is the clock component of §(f).
+2. **"Dust is the wrong matter for the record"** (referee). The count side needs only `T(k, k)` on the cone. Any matter whose `T(k, k)` is a multiple of `(k⁰)²` on the cone (energy density plus pressure the same in every direction) gives the same obstruction. Matter whose energy density plus pressure along the fibres is the sum of the transverse ones, the relation `ricci_form` imposes, is not excluded by this argument. *My view:* absorbed cells carry no stress in the model, so that matter is not the record's.
+3. **"The fibre model is special"** (referee). It is the case the lattice theorems treat with growth varying across the slab. The layer case is flat. The mixed and isotropic cases are NOT SHOWN.
+
 ## M. Matter from the substrate
 
 Lean: `RegistrationHeat/MatterSubstrate.lean` (§1 to §3a), `RegistrationHeat/MatterHorizon.lean` (§3b and §4).
@@ -2186,6 +2283,101 @@ So the existing metric geometry fits matter built from patterns in `d = 3` and n
 3. **The tick is chosen as one turn** (referee). It is the mode's own return to alignment, the single-mode case of `FoldClock`'s fold. `energyIsTickCost_iff_action` is stated for any action per tick, so a different number of ticks per turn changes only which action per turn is required; `one_quantum_ticks` gives the number of ticks per turn that one quantum of action would need.
 4. **The `d = 3` fit is in the wrong dimension** (referee). Yes: the programme's record is `3+1`, and there the witness does not fit (`no_patterns_fit`). The fit in `d = 3` shows the check is not empty.
 
+## N. The action of a tick; radiation at a horizon
+
+Lean: `RegistrationHeat/TickAction.lean` (what a tick is; the budget bound; `EnergyIsTickCost` in invariant form), `RegistrationHeat/RadiationHorizon.lean` (radiation at the horizon; absorption; delayed absorption).
+
+Two open points from L and M meet here. M found that `flux_is_lost_heat` for matter built from patterns holds exactly when a tick carries the action `ħ ln 2 / 2π`, and that with one tick per turn of a one-quantum mode it fails by `4π²/ln 2`. L found that light crossing a horizon unabsorbed adds nothing to `δQ`. The tick used below is the programme's: a registration, a merge of histories by a finite record (`tick_iff_collapse`), priced at Landauer's floor `k_B T ln 2`. Standard physics appears only as labelled COMPARISON.
+
+### (a) A turn of a mode is not a registration
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `overwrite_merge_uniform`, `overwrite_count_eq` | For an overwrite record of a whole whose step is onto (every reversible whole), the bits merged at every step after the first are the bits merged at step `1`; after `t + 1` steps the count is `t` times that number. The number is fixed by the read map. | THEOREM |
+| `Turn.exact_count` | One registered mode's phase, read at quarter turns (`Fin 4`, `v ↦ v + 1`, reversible). The record that reads the quarter exactly keeps count zero at every step: the mode turns and nothing is registered. | THEOREM (witness) |
+| `Turn.half_count`, `Turn.bits_per_turn_depend_on_record` | The record of the same mode that reads only which half of the turn it is in merges one bit per step: `0` bits per turn for the first record, `4` for the second. | THEOREM (witness) |
+| `actionPerTurn_free` | On one set of modes, the tied-up energy per unit of the record's count rate takes every positive value (rescale the amplitudes: the count does not move, `countRate_smul`). | THEOREM |
+| existing: `CommitLaw.inside_per_commit` | For an assembly that commits when its `M` read oscillators align within `η`, the turns per commit converge to `(L/2π)/(η/π)^{M−1}`, `L = ∑ log p`: set by the tolerance and the number of primes read. | THEOREM (existing). READING: a commit is a registration. |
+
+Rung: `overwrite_merge_uniform`, `overwrite_count_eq`, `no_scheduled_absorption` and `no_delayed_count` hold for every whole (any state space, the prime torus included); the `Turn` and `Delay` wholes are finite witnesses. What they show is about the readout (a record of finite memory), which is what transfers to the infinite-dimensional modes; they say nothing about the state of a mode.
+
+So M's "one tick = one full turn" counts reversible change, which registers nothing (premise 0). The bits a mode's turn produces depend on the record that reads it (its resolution; for commits, `η` and `M`), never on the mode's amplitude. **Answer to "fixed, free or bounded":** free as a property of the mode, set by the record, and bounded above by the energy that pays for it, (b).
+
+### (b) What the energy fixes: a bound, saturated exactly by `flux_is_lost_heat`
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `bits_le_budget` | A record whose heat over a stretch is drawn from a budget `E` registers at most `E / (k_B T ln 2)` bits over it. | THEOREM (from the heat law's `clausius` field) |
+| `bits_eq_budget_iff` | Equality exactly when all of `E` leaves as heat and every bit is paid at the floor. | THEOREM |
+| `unruh_floor_bits`, `bits_le_boostCharge` | At `T = ħκ/2π` (`k_B = 1`), for boost energy `κK` with `K` the boost charge (energy × label, an action), the bound is `(2π / ln 2) · K / ħ` bits. `κ` cancels. | THEOREM |
+| `energyIsTickCost_iff_bits` | **M's condition in invariant form.** At `T_U`, `EnergyIsTickCost` holds exactly when each emitter's lost ticks after its crossing equal `(2π / ln 2) · K/ħ`, `K = E (q − s)` its boost charge over the stretch. Neither `κ`, `r` nor `τ₀` remains: it is the saturated bound. | THEOREM |
+| `turn_is_one_bit_iff` | For a tied-up mode with action `J` per radian, M's condition `2πJ = ħ ln 2/2π` says one turn carries exactly one floor bit: `(2π / ln 2)(2πJ/ħ) = 1`. | THEOREM |
+| `four_pi_sq_decomp`, `one_quantum_turn_charge`, `one_quantum_bits_per_turn`, `one_quantum_ticks_iff_bits` | `4π²/ln 2 = (2π) · (2π / ln 2)`: one turn of a one-quantum mode has boost charge `2πħ`; at `2π/ln 2` floor bits per `ħ` of boost charge it is worth `4π²/ln 2` bits. The tick rate `one_quantum_ticks` requires is the floor-bit rate `(2π / ln 2) · (energy per label)/ħ`. | THEOREM (the decomposition is arithmetic; its content is `energyIsTickCost_iff_bits`) |
+
+**Verdict on (A).** `one_quantum_ticks` is not a discrepancy in the pricing. The tick that `flux_is_lost_heat` charges is one bit at Landauer's floor at `T_U`, not one turn; a turn of a one-quantum mode holds `4π²/ln 2` of them, the turn's `2π` of phase times the `2π/ln 2` bits per `ħ` of boost charge. In invariant form M's condition is: **bits = (2π / ln 2) × (boost charge in units of ħ)**, equivalently action `ħ ln 2/2π` per bit. "One quantum of boost action registers `2π/ln 2` bits" is derived in this form: it is the budget bound `bits_le_boostCharge` at equality. **What remains free.** No numerical constant: `2π/ln 2` is fixed by `T_U = ħκ/2π` and `ln 2` per bit. What the model does not supply is the equality: that the registrations of what crosses use all of its boost energy as heat, every bit at the floor. That is what `EnergyIsTickCost` now says, and it stays a NAMED HYPOTHESIS. The `2π` of `T_U` is itself an input (`HorizonGeometry.unruh_temp`), not derived from the substrate here.
+
+COMPARISON (no proof uses it): Bisognano–Wichmann gives the wedge-restricted vacuum the modular Hamiltonian `2πK/ħ`, i.e. entropy `2πK/ħ` nats for boost charge `K` at equilibrium: `(2π/ln 2) K/ħ` bits, the saturated case.
+
+### (c) Radiation at the horizon (decides L's referee objection 1)
+
+`StreamPencils`: continuum pencils (D″) crossed by patterns at density `N`, energy `e` each along a covector `ℓ`, on a geometry whose matter is the stream, `T = N e ℓℓ`. For `ℓ` the lowered null vector of `k_L` this is L's `streamTensor` (`T_eq_stream`), nonnegative on every vector and traceless (`stream_nonneg`, `stream_traceless`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `unabsorbed_bits_zero`, `unabsorbed_flux_fails` | If the ledger charges each crossing its own registrations after the crossing (the emitter clock of D″, `r`), light keeps none (`r = 0`, `unregistered_count_zero`), its count is zero, and `δQ = T_U ln 2 · bits` fails on every generator the stream crosses. | THEOREM (obstruction) |
+| `unabsorbed_no_focus`, `unabsorbed_not_einstein` | With that ledger and the area law (`σ ≠ 0`), the stream does not focus the horizon (`k·R k = 0`), and `α k·T k = k·R k` fails for every `α ≠ 0`. | THEOREM (obstruction) |
+| `Absorbers` | The ledger charges instead the registrations each crossing pattern's absorber makes of it beyond the cut. Inputs: the fraction `f` absorbed beyond the cut; the absorber reads the energy it receives and the horizon's temperature on its own clock, both the outside's values divided by one count ratio `D > 0` (the content of `received_over_emitted`); and the **NAMED HYPOTHESIS** `ledger`: the count per crossing is `f · e_A/(t_A ln 2)`, the absorber's registrations at the floor (the saturated case of (b)). `AbsorbedBeyond` is `f = 1`. | Structure, NAMED HYPOTHESIS |
+| `absorbed_bits_rate` | The count ratio cancels: bits per crossing `f κ e (ℓ·k)/(T_U ln 2)`, whatever the absorber's motion. | THEOREM |
+| `T_as_absorbed_count` | `f · k·T k = (ħ ln 2/2π) · (n r/τ₀)`: the stress the ledger sees is `ħ ln 2/2π` per absorption bit, the same action per bit as matter (`MatterPencils.flux_iff_action`). | THEOREM |
+| `Absorbers.covariant` | The absorption count is quadratic along every null ray. | THEOREM |
+| `flux_iff_absorbed`, `flux_all` | On every generator the stream crosses, `flux_is_lost_heat` holds **exactly when `f = 1`**; under `AbsorbedBeyond` it holds on the whole cone, with no condition on any action. | THEOREM |
+| `area_law_iff_fraction` | The area law reads `f (2π/(ħ ln 2)) k·T k = σ k·R k`: the curvature the ledger sources is `f` times the stream's stress. | THEOREM |
+| `exists_absorbers` | Every geometry whose matter is a stream carries such a ledger, for every `f`. | THEOREM (consistency) |
+
+**Verdict on (B).** Both halves of the brief's alternative are proved, each under its ledger. (ii) With the programme's ledger as it stands (lost registrations of the crossing patterns themselves), no charge falls on light at all, and `flux_is_lost_heat` fails for radiation: machine-checked (`unabsorbed_flux_fails`). (i) With the ledger that counts absorptions beyond the cut at the floor, `flux_is_lost_heat` holds for radiation exactly in the fraction absorbed: it holds iff `f = 1`, and the null rank-one traceless form carries over. The candidate resolution is consistent and exact, but it is a NAMED HYPOTHESIS (`ledger`, `AbsorbedBeyond`), not derived from the substrate: nothing in the model says that the outside record's loss of a pattern it never read is its absorber's count.
+
+**CONSEQUENCE (labelled; what the programme predicts that differs from the standard account).** The horizon's Clausius relation charges radiation only for the registrations its absorption makes. With the absorbers' ledger the area change, and so the curvature of the field equation derived from it, is sourced by `f T_rad`, `f` the fraction of the radiation eventually absorbed beyond the cut (`area_law_iff_fraction`); with the ledger as it stands, by none of it (`unabsorbed_no_focus`). Either way, light that is never absorbed does not gravitate. COMPARISON: general relativity sources curvature with all of `T_rad`. READING: whether a pattern is charged when it crosses depends on its later absorption; this is premise 7 (what injects information is upstream of what is measured), not a signal running backwards along a clock. A possible test, not worked out here: radiation that is never absorbed after it last registers with matter (most CMB photons after decoupling) would contribute to the expansion only through the fraction ever absorbed. COMPARISON (standard values): just after decoupling the photons' energy density is about a fifth of matter's, so the expansion history and the growth of structure from decoupling into the matter era would differ from the standard account.
+
+### (d) Absorption: light becomes matter
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `absorption_bookkeeping` | When the absorber's cut grows `s ⊆ S`: the energy moved `ΔE = tied S − tied s = free s − free S ≥ 0`, tied + free unchanged; the absorber's ledger pays at least `k_B T ln 2` per bit; if its heat is drawn from `ΔE` (`hpaid`, NAMED HYPOTHESIS), it gains at most `ΔE/(k_B T ln 2)` bits, with equality exactly at saturation. | THEOREM |
+| `one_bit_threshold` | Under `hpaid`, one bit gained needs `ΔE ≥ k_B T ln 2`. | THEOREM |
+| `moved_smul` | Rescaling the pattern by `c` multiplies `ΔE` by `‖c‖²` with the same modes registered: the count does not fix the energy. | THEOREM |
+| existing: `LightSubstrate.Witness.*` | Swap witness: count `0` before, `1` bit after the absorbing step, at least `k_B T ln 2` exported. | THEOREM |
+
+In M's energy form the split moves with nothing exported (`absorb`); with `hpaid` the heat of the registration leaves the moved energy, so the matter retains `ΔE − Q` and the bath `Q ≥ k_B T ln 2 · bits`. Which source pays (the absorbed light, the absorber's own free energy, or a bath) is not fixed by the model.
+
+### (e) Delayed absorption
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `Delay.step_bijective` | The delay line `Bool × Bool × Fin (d + 2)` (registered bit, light bit, and an unread stage that fixes where the swap happens; a swap at stage `d`) is reversible. | THEOREM |
+| `Delay.read_before`, `Delay.read_after` | Along each history from stage `0`, the registered bit keeps its value for `d` steps and is the light bit after step `d`. | THEOREM |
+| `Delay.count` | The record's count over its ensemble merges one bit at every step after the first: every step is the absorbing step of some history. | THEOREM |
+| `no_scheduled_absorption` | In no whole does every history first reach a set at the same step `d ≥ 1`. A common schedule would be a clock in the whole (premise 1). | THEOREM (obstruction) |
+| `no_delayed_count` | An overwrite record of a reversible whole with count zero after two steps keeps count zero for ever. | THEOREM (obstruction) |
+
+So L's next step "count zero for `d` steps, then one bit" is false for the record's count (`cutCount` ranges over the whole's states, and an unclocked whole does not schedule an absorption for all of them). The nearest true statement holds per history of the read sector (`read_before`, `read_after`).
+
+### Named hypotheses (N)
+
+`Absorbers.ledger` (the horizon's count of a crossing pattern is its absorber's registrations at the floor) and `AbsorbedBeyond` (`f = 1`) in (c); `hpaid` (the registration's heat is drawn from the absorbed energy) in (d). `EnergyIsTickCost` is not new: (b) restates it as the saturated budget bound.
+
+### NOT SHOWN (N)
+
+* That registrations of what crosses saturate the budget bound (all of the boost energy as heat at the floor). This is the remaining content of `EnergyIsTickCost` and of `Absorbers.ledger`.
+* The `2π` of `T_U` from the substrate.
+* That the outside record's loss of an unread pattern is its absorber's count (`ledger`), or a value of `f` for any physical radiation.
+* A record's count that is zero for `d` steps and then advances: impossible for `cutCount` of a reversible whole with an overwrite record (`no_delayed_count`); open for records with memory.
+* Which energy pays the heat of an absorption.
+
+### Referee objections (N)
+
+1. **The ledger for light is chosen to make the pricing work** (referee). Partly: `ledger` is a named hypothesis and is labelled. What is not chosen: that the count ratio cancels (`absorbed_bits_rate`), the exact `iff f = 1`, and the obstruction for the ledger the programme had (`unabsorbed_flux_fails`).
+2. **Bisognano–Wichmann already gives `2π/ln 2`** (referee). As a COMPARISON, yes. Here it is the saturated Landauer bound at `T_U`; the bound is proved, the saturation is the hypothesis.
+3. **The quarter-turn witness is a discretisation** (referee). Yes; it shows that one mode's turns fix no count. `CommitLaw.inside_per_commit` gives the continuous case for commits.
 ## P. Space as unrecorded exchange; the horizon as its measurement
 
 Premise 18 (author, 19 December 2026): the spatial portion of spacetime is energy swapped around in a mode of oscillation that does not leave a record; at a black hole event horizon it does, the exchange there is a dimensional collapse to a measurement, and the result is an area in place of a three-dimensional volume. Lean: `RegistrationHeat/ExchangeSpace.lean`, `RegistrationHeat/HorizonCollapse.lean`. No record cells are placed in the bulk: modes on either side of a cut hold states and exchange them, and the only record is the cut's. Premise 18 is the input; what follows says what the model then forces.
@@ -2249,7 +2441,7 @@ A construction of exchange (copies of one frequency) from the prime oscillators;
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section P adds none; its inputs are listed in §P (Inputs).
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond` and the paid-from-absorbed condition `hpaid` (N; N restates `EnergyIsTickCost` as the saturated budget bound), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section P adds none; its inputs are listed in §P (Inputs).
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -2299,6 +2491,8 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D¹⁰: `EquilibriumCongruences` for an arbitrary metric. Done in D¹³ for every metric `e^{2φ} η` (smooth `φ` on `ℝᵈ`), and to first order for every metric. Still open: exact congruences for metrics with nonzero Weyl tensor (the eikonal equation near a point), an orthonormal frame field for a metric outside `TimeSplit` (constructed for every metric in it in D¹⁴), and the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
 * D¹⁵: a model in which a horizon cross-section's area grows by the registrations that cross it (the lattice record gives a flux through a fixed cut, not a gain; `gain_eq_cells_iff_doubling`); whether a pencil's interval is one step or one crossing time of the record; a lattice `CrossSection` with area `a^{D−1}` per site for record dimension `D ≠ 3`.
-* D¹⁶: `AreaIsCount` (the horizon's area is the growing record's count) from the record; a metric from the record's delays and the comparison of its light-ray `δA` with the count gain; focusing of a bundle's cross-section in a lattice with inserted cells.
-* M: the action per tick `ħ ln 2/2π` from the substrate, or its failure; velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); a dust geometry in `d = 4`.
+* D¹⁶: `AreaIsCount` (the horizon's area is the growing record's count) from the record; ~~a metric from the record's delays and the comparison of its light-ray `δA` with the count gain~~ (done in D¹⁷: it fails wherever there is matter, `d ≥ 4`); focusing of a bundle's cross-section in a lattice with inserted cells.
+* D¹⁷: a count whose rate per signal step falls near matter (`g₀₀ ≠ −1`), and a placement law that writes absorbed cells with the profile of a potential; the isotropic and mixed growth cases; whether a conformal factor from another count passes the test.
+* N: whether the registrations of what crosses a horizon saturate the budget bound (the remaining content of `EnergyIsTickCost`); the absorbers' ledger for light from the model, and `f` for physical radiation; the test of `f T_rad` against free-streaming radiation; a record with memory whose count is delayed.
+* M: ~~the action per tick `ħ ln 2/2π` from the substrate, or its failure~~ (N: it is the saturated budget bound at `T_U`); velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); a dust geometry in `d = 4`.
 * P: exchange as copies of one frequency from the prime oscillators; whether an accelerated record's horizon is a `LostForever` cut of the substrate (the author's choice between event horizons and every record's own horizon, §P(f)); a horizon whose link number grows by what crosses it, compared with `σ δA`; tick avoidance for returning content at any delay.
