@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,125 files**, **36,732 theorems and lemmas**, **779,643 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,126 files**, **36,749 theorems and lemmas**, **779,923 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 900 files, 32,464 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 901 files, 32,481 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (900 files, 32,464 theorems/lemmas, 682,840 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (901 files, 32,481 theorems/lemmas, 683,120 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -143,6 +143,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Folding/CollapsePrice.lean`](../lean/mathlib/Unification/CellBio/Folding/CollapsePrice.lean) (7 theorems) — What a collapse costs, and why a count of collapses cannot be a folding time — `RuleRank` counts registrations.
 - [`CellBio/Folding/ContactOrder.lean`](../lean/mathlib/Unification/CellBio/Folding/ContactOrder.lean) (4 theorems) — What order of sequence statistic a contact can hide from — Contact prediction from sequence reads an alignment, forms statistics of it, and reports which residue pairs touch.
 - [`CellBio/Folding/DelayCoverage.lean`](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean) (3 theorems) — What a delay trace can resolve — A trace of length T supplies at most T minus the span of a delay window complete windows, with subtraction truncated at zero.
+- [`CellBio/Folding/FoldAxiom.lean`](../lean/mathlib/Unification/CellBio/Folding/FoldAxiom.lean) (17 theorems) — What a fold does: the axiom, and what follows from it — The author's correction (docs/ONTOLOGY.md, 19 December 2026): applying category theory to geometric folds in oscillatory systems needs an axiomatic...
 - [`CellBio/Folding/FoldHeat.lean`](../lean/mathlib/Unification/CellBio/Folding/FoldHeat.lean) (9 theorems) — A fold's price is a heat — `CollapsePrice` prices a registration by the states it merges: `price n = log n`.
 - [`CellBio/Folding/PhaseLock.lean`](../lean/mathlib/Unification/CellBio/Folding/PhaseLock.lean) (14 theorems) — Folding as locking: the dynamics under the count — `Folding/RuleRank.lean` says what a fold *costs* -- the rank of its contact rules -- and `CollapsePrice`, `FoldHeat` and `WaitTime` say what each registration...
 - [`CellBio/Folding/RuleRank.lean`](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean) (25 theorems) — What a fold costs: the rank of its rules, not the number of its contacts — The degrees of freedom of a chain are its modes of oscillation, one coordinate each, and a state of motion is the vector of their...

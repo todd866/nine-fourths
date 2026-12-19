@@ -15,6 +15,7 @@ import Unification.CellBio.Folding.CollapsePrice
 import Unification.CellBio.Folding.WaitTime
 import Unification.CellBio.Folding.FoldHeat
 import Unification.CellBio.Folding.PhaseLock
+import Unification.CellBio.Folding.FoldAxiom
 import Unification.CellBio.Origins.WetDry
 import Unification.CellBio.Chemistry.Balance
 import Unification.CellBio.Networks.SubnetworkSearch

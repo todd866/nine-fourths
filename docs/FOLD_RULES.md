@@ -17,6 +17,38 @@ removing a dimension of the motion.
 
 Module: [RuleRank](../lean/mathlib/Unification/CellBio/Folding/RuleRank.lean).
 
+## The axiom: what a fold does
+
+The author, 19 December 2026: applying category theory to folds in oscillatory
+systems needs an axiomatic commitment about the effect a fold has, and a
+low-dimensional model of the high-dimensional thing without one is a category
+error. Everything below this section until now counted only half of a fold.
+
+[FoldAxiom](../lean/mathlib/Unification/CellBio/Folding/FoldAxiom.lean) states the
+commitment. A fold of `X` onto `Y` is a collapse `X → Y` together with a side
+`X → Bool`, and the pair loses nothing. The collapse is the measurement; the side
+is what the fold creates. Proved from that alone, with no clock anywhere:
+
+| Theorem | Statement |
+| --- | --- |
+| `fibre_le_two`, `side_ne_of_identified` | A fold identifies at most two things, and they differ exactly by their side. |
+| `side_not_of_base` | If the fold identifies anything, its side is not a function of the collapsed state: a distinction nothing downstream of the collapse could compute. |
+| `FoldsTo.exists_injective`, `FoldsTo.card_le` | `n` folds give an injection into the final state times `n` yes/no values; `card X ≤ 2ⁿ · card Z`. One fold, one bit: dimension used as logic. |
+| `later_side_blind` | A later fold's side cannot tell apart the two leaves of an earlier fold. Order matters, and only a fold's own side reads inside it. |
+| `hinge_eq_zero_iff`, `hinge_surjective`, `recover` | For an exact fold, a field on `X` splits into what the collapse keeps (the sum over leaves) and the **hinge**, the relative motion of the two leaves. The hinge vanishes iff the field is pulled back from `Y`, and every field on `Y` is some hinge. The hinge is the mode the fold adds. |
+| `reflectAll_parity`, `even_of_order_preserving`, `odd_of_order_reversing` | On a chain index a fold is a reflection about its fold point. `k` folds compose to `i ↦ (−1)ᵏ i + t`, so a parallel pairing takes an even number of folds and an antiparallel one an odd number. |
+
+How this sits with the rule count below. `RuleRank` counts the dimensions the
+collapses remove; that half is still right. It never counted what each fold
+creates: a side (a bit of logic) and a hinge (a new collective mode). A native
+structure is a composition of folds in an order, not a list of contacts acting
+as forces; the contact map records which things were identified.
+
+The parity theorem is not an independent check: in three dimensions continuity
+already forces the parity of direction reversals between two paired strands
+(the crossover connection of parallel strands is two folds). It shows the axiom
+agrees with the geometry.
+
 ## The dictionary
 
 | Substrate | Chain |
