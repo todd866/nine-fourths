@@ -849,6 +849,89 @@ theorem payable_recurs_of_aligned (hb : R.bitCost < S.κ * M.ceiling) {t₀ : �
 
 end CoherentSupply
 
+/-! ## 4. The converse: alignment permits a registration and does not force one -/
+
+section Witness
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **DEFINITION** (witness). The record that never registers, with bath constants `k_B, T, ħ`. -/
+def zeroRecord (kB T ħ : ℝ) (hkB : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) : RegistrationHeat ℝ where
+  count := ⟨fun _ => 0, monotone_const⟩
+  kB := kB
+  kB_pos := hkB
+  T := T
+  T_pos := hT
+  ħ := ħ
+  ħ_pos := hħ
+  heat := fun _ => 0
+  clausius := by intro p q _; simp [TickCount.elapsed]
+  paid_only_registered := by intro p q _ _; simp
+
+/-- **DEFINITION** (witness). The record that registers exactly one bit, at label `t₀`, paid at
+the floor `k_B T ln 2`. -/
+def oneBit (kB T ħ : ℝ) (hkB : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) (t₀ : ℝ) :
+    RegistrationHeat ℝ where
+  count := ⟨fun t => if t₀ ≤ t then 1 else 0, fun a b hab => by
+    by_cases ha : t₀ ≤ a
+    · simp [ha, ha.trans hab]
+    · by_cases hb : t₀ ≤ b <;> simp [ha, hb]⟩
+  kB := kB
+  kB_pos := hkB
+  T := T
+  T_pos := hT
+  ħ := ħ
+  ħ_pos := hħ
+  heat := fun t => kB * T * Real.log 2 * (if t₀ ≤ t then 1 else 0)
+  clausius := by
+    intro p q _
+    simp only [TickCount.elapsed]
+    apply le_of_eq
+    ring
+  paid_only_registered := by
+    intro p q _ h
+    simp only [TickCount.elapsed] at h
+    rw [← mul_sub, h, mul_zero]
+
+/-- **THEOREM** (alignment does not force a registration). For any modes, coupling and
+resolution, the record that never registers satisfies `CoherentSupply` and has whole bits: at
+every label, aligned or not, it registers nothing. -/
+theorem alignment_does_not_force (M : Modes ι) {κ τ kB T ħ : ℝ} (hκ : 0 < κ) (hτ : 0 < τ)
+    (hkB : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) :
+    ∃ S : CoherentSupply M (zeroRecord kB T ħ hkB hT hħ), S.κ = κ ∧ S.τ = τ ∧
+      WholeBits (zeroRecord kB T ħ hkB hT hħ) ∧
+      ∀ p q, (zeroRecord kB T ħ hkB hT hħ).count.elapsed p q = 0 := by
+  refine ⟨⟨κ, hκ, τ, hτ, fun p q hpq _ => ⟨p, ⟨le_rfl, hpq⟩, ?_⟩⟩, rfl, rfl,
+    fun _ => ⟨0, by simp [zeroRecord]⟩, fun p q => by simp [zeroRecord, TickCount.elapsed]⟩
+  simp only [zeroRecord, sub_self]
+  exact mul_nonneg hκ.le (M.coherent_nonneg p)
+
+/-- **THEOREM** (alignment permits a registration). If label `t₀` is payable for bath constants
+`k_B, T` and coupling `κ`, i.e. `k_B T ln 2 ≤ κ |Σ a_i e^{iθ_i(t₀)}|²`, then for every resolution
+`τ > 0` the record `oneBit` registering one bit at `t₀` satisfies `CoherentSupply` with whole
+bits: the bit is registered over `[t₀ − τ, t₀]`. -/
+theorem alignment_permits_registration (M : Modes ι) {κ τ kB T ħ : ℝ} (hκ : 0 < κ) (hτ : 0 < τ)
+    (hkB : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) {t₀ : ℝ}
+    (hpay : kB * T * Real.log 2 ≤ κ * M.coherent t₀) :
+    ∃ S : CoherentSupply M (oneBit kB T ħ hkB hT hħ t₀), S.κ = κ ∧ S.τ = τ ∧
+      WholeBits (oneBit kB T ħ hkB hT hħ t₀) ∧
+      (oneBit kB T ħ hkB hT hħ t₀).count.elapsed (t₀ - τ) t₀ = 1 := by
+  have hc0 : ∀ t, 0 ≤ κ * M.coherent t := fun t => mul_nonneg hκ.le (M.coherent_nonneg t)
+  refine ⟨⟨κ, hκ, τ, hτ, fun p q hpq _ => ?_⟩, rfl, rfl, fun t => ?_, ?_⟩
+  · simp only [oneBit]
+    by_cases hp : t₀ ≤ p
+    · exact ⟨p, ⟨le_rfl, hpq⟩, by simp [hp, hp.trans hpq, hc0 p]⟩
+    · by_cases hq : t₀ ≤ q
+      · push Not at hp
+        exact ⟨t₀, ⟨hp.le, hq⟩, by simp [hp.not_ge, hq]; exact hpay⟩
+      · exact ⟨p, ⟨le_rfl, hpq⟩, by simp [hp, hq, hc0 p]⟩
+  · by_cases h : t₀ ≤ t
+    · exact ⟨1, by simp [oneBit, h]⟩
+    · exact ⟨0, by simp [oneBit, h]⟩
+  · simp [oneBit, TickCount.elapsed, hτ]
+
+end Witness
+
 end
 
 end Unification.RegistrationCore.AlignmentThreshold
