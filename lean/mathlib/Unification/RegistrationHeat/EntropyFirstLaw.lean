@@ -433,3 +433,30 @@ theorem pinch_modEnergy_eq {β : Type*} [Fintype β] [DecidableEq β] (blk : ι 
 end
 
 end Unification.RegistrationCore.EntropyFirstLaw
+
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.entropy_eq_modEnergy
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.relEnt_eq
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.first_law
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.ker_of_faithful
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.relEnt_nonneg
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.entropy_gain_le
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.entropy_gain_eq_iff
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.re_trace_spec_mul_spec
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.modPow_neg_one_eq
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.chiSq_eq
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.chiSq_eq_sum
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.log_gap_le
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.relEnt_le_chiSq
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.chiSq_line
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.relEnt_le_line
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.chiDir_le
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.relEnt_div_tendsto
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.modEnergy_change
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.bits_first_law
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.bits_le_boost
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.lostTicks_eq
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.lostHeat_eq_boost_sub
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.energyIsTickCost_iff_unchanged
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.flux_eq_lostHeat_add
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.deficit_le_line
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.pinch_modEnergy_eq

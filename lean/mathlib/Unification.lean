@@ -285,6 +285,8 @@ import Unification.RegistrationHeat.GrowingRecord
 import Unification.RegistrationHeat.CountMetric
 import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.RadiationHorizon
+import Unification.RegistrationHeat.ModularFlow
+import Unification.RegistrationHeat.EntropyFirstLaw
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
