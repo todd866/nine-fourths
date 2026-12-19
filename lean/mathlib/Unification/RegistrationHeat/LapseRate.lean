@@ -303,7 +303,7 @@ theorem moving_rate_sq (N : ℝ) (h : Matrix (Fin 3) (Fin 3) ℝ) (w : Fin 3 →
 
 open Kinematics in
 /-- **THEOREM** (the static ratio times the kinematic ratio). For `N > 0` and a record moving with
-label velocity `w`, local speed `v = √(h(w, w))/N < 1`: its proper rate `√(−g)` is
+label velocity `w` (`h(w, w) ≥ 0`), local speed `v = √(h(w, w))/N`: its proper rate `√(−g)` is
 `N · properRate v`, the factor of §1 times the factor of section M's `CountRatioIsProperRate`. -/
 theorem moving_rate {N : ℝ} (hN : 0 < N) (h : Matrix (Fin 3) (Fin 3) ℝ) (w : Fin 3 → ℝ)
     (hw : 0 ≤ w ⬝ᵥ h *ᵥ w) :
@@ -441,8 +441,8 @@ theorem tilted_unit (N : ℝ) (h : Matrix (Fin 3) (Fin 3) ℝ) (hh : h.IsSymm) (
     AreaMetricLorentz.gram (assemble N h) (Fin.cons 0 u) (Fin.cons s w) = 1 - s ^ 2 * N ^ 2 := by
   rw [tilted_gram N h hh, AreaMetric.gram, hu, hw, huw]; ring
 
-/-- **THEOREM**. The tilted plane turns null exactly at `s N = ±1`: the cross-section moving at
-the signal speed `1/N` (label `x⁰` per unit of `h`-length) is crossed by no links. -/
+/-- **THEOREM**. The tilted plane turns null exactly at `s N = ±1`, where it contains the light
+direction `w ± e₀/N`; the count the assembled metric assigns it falls to zero there. -/
 theorem tilted_null_iff (N : ℝ) (h : Matrix (Fin 3) (Fin 3) ℝ) (hh : h.IsSymm) (s : ℝ)
     {u w : Fin 3 → ℝ} (hu : u ⬝ᵥ h *ᵥ u = 1) (hw : w ⬝ᵥ h *ᵥ w = 1) (huw : u ⬝ᵥ h *ᵥ w = 0) :
     AreaMetricLorentz.gram (assemble N h) (Fin.cons 0 u) (Fin.cons s w) = 0 ↔
