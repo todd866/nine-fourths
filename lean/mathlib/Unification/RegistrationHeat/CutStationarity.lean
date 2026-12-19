@@ -446,6 +446,391 @@ theorem finite_modEnergy_rises [Nonempty A] (ρL σL : DensityMatrix A) (ρM σM
 
 end Finite
 
+/-! ## §5. The maximally mixed link sector -/
+
+section LinkSector
+
+variable {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
+
+/-- **THEOREM** (state reading: the link sector is stationary under every variation). If the link
+sector of a region's product reference `ρ_L ⊗ ρ_M` is a faithful multiple of the identity (the held
+ends of maximally entangled cut links), then along every family `ρ_L ⊗ ρ_M + ε δ` (reversible or
+not, crossing the cut or not) the link sector's entropy has derivative `0`. -/
+theorem link_sector_stationary {ρL : DensityMatrix A} {ρM : DensityMatrix B} (hL : Faithful ρL)
+    (c : ℝ) (hc : ρL.mat = (c : ℂ) • (1 : Matrix A A ℂ)) (δ : Matrix (A × B) (A × B) ℂ)
+    (fam : ℝ → DensityMatrix (A × B))
+    (hfam : ∀ᶠ ε in 𝓝 (0 : ℝ), (fam ε).mat = ρL.mat ⊗ₖ ρM.mat + (ε : ℂ) • δ) :
+    HasDerivAt (fun ε => vonNeumannEntropy (margL (fam ε))) 0 0 := by
+  refine scalar_entropy_hasDerivAt hL c hc (partialTraceRight δ) (fun ε => margL (fam ε)) ?_
+  filter_upwards [hfam] with ε hε
+  simp only [margL]
+  rw [hε, partialTraceRight_add_smul, partialTraceRight_kron, ρM.trace_eq_one, one_smul]
+
+/-- **THEOREM** (state reading of `Equilibrium`). With a maximally mixed link sector, the first-order
+change of `S_links + S_matter` along any family is the first-order change of `S_matter` alone: in the
+state reading, `Equilibrium` says exactly that the matter's entropy is stationary. -/
+theorem state_reading_equilibrium_iff {ρL : DensityMatrix A} {ρM : DensityMatrix B}
+    (hL : Faithful ρL) (c : ℝ) (hc : ρL.mat = (c : ℂ) • (1 : Matrix A A ℂ))
+    (δ : Matrix (A × B) (A × B) ℂ) (fam : ℝ → DensityMatrix (A × B))
+    (hfam : ∀ᶠ ε in 𝓝 (0 : ℝ), (fam ε).mat = ρL.mat ⊗ₖ ρM.mat + (ε : ℂ) • δ) {dM : ℝ}
+    (hM : HasDerivAt (fun ε => vonNeumannEntropy (margM (fam ε))) dM 0) :
+    HasDerivAt (fun ε => vonNeumannEntropy (margL (fam ε)) +
+      vonNeumannEntropy (margM (fam ε))) dM 0 := by
+  have := (link_sector_stationary hL c hc δ fam hfam).add hM
+  rwa [zero_add] at this
+
+/-- **THEOREM**. The held end of a maximally entangled link is in the state `(1/|S|) · 1`. -/
+theorem maxEnt_end_scalar {S : Type*} [Fintype S] [DecidableEq S] :
+    CutEntropy.maxEntLink S * (CutEntropy.maxEntLink S)ᴴ =
+      (((1 / (Fintype.card S : ℝ) : ℝ) : ℂ)) • (1 : Matrix S S ℂ) := by
+  rw [CutEntropy.maxEntLink_mul, Matrix.smul_one_eq_diagonal]
+
+end LinkSector
+
+/-! ## §6. The join to section Z: the exchange ball -/
+
+section Ball
+
+open Unification.EntanglementEquilibrium
+open Unification.Jacobson (minkowskiMatrix basisVec basisVec_dotProduct_mulVec)
+
+variable {d : ℕ} {V L S ι : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S]
+  [DecidableEq S] [Fintype ι] [DecidableEq ι] (B : ExchangeBall d V L S ι)
+
+/-- **CLASS OF VARIATIONS** (`ReversibleInside`). In every rest frame the ball's matter variation is,
+to first order, a reversible change of the ball: `δ_u = i[h_u, ρ]`. By `reachable_matter_iff` these
+are exactly the matter marginals of the tangents `i[H, ρ_L ⊗ ρ]` of reversible changes `e^{iεH}` of
+the whole ball (link sector and matter sector together) at a product reference
+(`reversibleInside_iff_joint`). -/
+def ReversibleInside : Prop := ∀ u, IsRestFrame u → ∃ h : Matrix ι ι ℂ, B.δ u = tangent h B.ρ.mat
+
+/-- **THEOREM**. `ReversibleInside` is the same as: every matter variation is the matter marginal of
+the tangent of a reversible change of the ball's joint state, at any product reference. -/
+theorem reversibleInside_iff_joint {A : Type*} [Fintype A] [DecidableEq A] (ρL : DensityMatrix A) :
+    ReversibleInside B ↔ ∀ u, IsRestFrame u →
+      ∃ H : Matrix (A × ι) (A × ι) ℂ, partialTraceLeft (tangent H (ρL.mat ⊗ₖ B.ρ.mat)) = B.δ u := by
+  unfold ReversibleInside
+  refine forall_congr' fun u => imp_congr_right fun _ => ?_
+  rw [reachable_matter_iff]
+
+/-- **THEOREM**. Under `ReversibleInside` the matter entropy does not change at first order. -/
+theorem deltaS_matter_zero (hR : ReversibleInside B) {u : Fin d → ℝ} (hu : IsRestFrame u) :
+    B.deltaS_matter u = 0 := by
+  obtain ⟨h, hh⟩ := hR u hu
+  unfold ExchangeBall.deltaS_matter
+  refine (tangent_entropy_hasDerivAt B.faithful h (B.fam u) ?_).deriv
+  have := B.line u
+  rwa [hh] at this
+
+/-- **THEOREM**. Under `ReversibleInside` the boost charge does not change at first order. -/
+theorem deltaK_zero (hR : ReversibleInside B) {u : Fin d → ℝ} (hu : IsRestFrame u) :
+    B.deltaK u = 0 := by
+  obtain ⟨h, hh⟩ := hR u hu
+  rw [ExchangeBall.deltaK, hh]
+  exact tangent_boost_zero B.modular h
+
+/-- **THEOREM**. Under `ReversibleInside`, `Equilibrium` holds exactly when no rest frame changes the
+number of links the ball's boundary cuts. -/
+theorem equilibrium_iff_no_link_gain (hR : ReversibleInside B) :
+    B.Equilibrium ↔ ∀ u, IsRestFrame u → B.linkGain u = 0 := by
+  unfold ExchangeBall.Equilibrium
+  refine forall_congr' fun u => imp_congr_right fun hu => ?_
+  rw [deltaS_matter_zero B hR hu, add_zero, B.deltaS_area_links]
+  constructor
+  · intro h
+    have := (mul_eq_zero.mp h).resolve_left B.E_pos.ne'
+    exact_mod_cast this
+  · intro h; rw [h]; simp
+
+/-- **THEOREM** (obstruction: reversible changes inside the ball carry only vacuum energy). Under
+`ReversibleInside` and `BallModularEnergy`, `T_ab u^a u^b = −X` in every rest frame, so the stress is
+`X g_ab`: a pure vacuum term. -/
+theorem reversible_inside_forces_vacuum (hd : 2 ≤ d) (hR : ReversibleInside B)
+    (hK : B.BallModularEnergy) : B.stress = B.X • minkowskiMatrix d := by
+  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
+  have hq : ∀ u, IsRestFrame u → u ⬝ᵥ (B.stress *ᵥ u) = -B.X := by
+    intro u hu
+    have h := hK u hu
+    rw [deltaK_zero B hR hu] at h
+    have := (mul_eq_zero.mp h.symm).resolve_left hcoef.ne'
+    linarith
+  have hM := symm_eq_smul_of_restFrame_bounded hd B.stress B.stress_symm |B.X|
+    fun u hu => by rw [hq u hu, abs_neg]
+  have h00 : B.stress (z0 hd) (z0 hd) = -B.X := by
+    have := hq _ (isRestFrame_time hd)
+    rwa [basisVec_dotProduct_mulVec] at this
+  rw [hM, h00, neg_neg]
+
+/-- **THEOREM** (what Einstein's equation says on reversible changes inside the ball). Under
+`ReversibleInside`, `ExactLinkDeficit`, `BallModularEnergy` and `Equilibrium`: `G_ab + λ g_ab = 0`
+and `T_ab = X g_ab`. The equation holds, with vacuum on both sides. -/
+theorem reversible_inside_einstein (hd : 2 ≤ d) (hR : ReversibleInside B)
+    (hD : B.ExactLinkDeficit) (hK : B.BallModularEnergy) (hEq : B.Equilibrium) :
+    B.einstein + B.referenceCurvature • minkowskiMatrix d = 0 ∧
+      B.stress = B.X • minkowskiMatrix d := by
+  refine ⟨?_, reversible_inside_forces_vacuum B hd hR hK⟩
+  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
+  have hgain := (equilibrium_iff_no_link_gain B hR).1 hEq
+  have hq : ∀ u, IsRestFrame u → B.curvQuad u = 0 := by
+    intro u hu
+    have h := hD u hu
+    rw [ExchangeBall.deltaA, hgain u hu] at h
+    simp only [Int.cast_zero, mul_zero] at h
+    have : areaDeficitCoefficient d B.ℓ * B.curvQuad u = 0 := by linarith
+    exact (mul_eq_zero.mp this).resolve_left hcoef.ne'
+  have hM := symm_eq_smul_of_restFrame_bounded hd _ B.curvQuad_symm 0
+    fun u hu => by have := hq u hu; simp only [ExchangeBall.curvQuad] at this; rw [this, abs_zero]
+  have h00 : (B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd) = 0 := by
+    have := hq _ (isRestFrame_time hd)
+    rwa [ExchangeBall.curvQuad, basisVec_dotProduct_mulVec] at this
+  rw [hM, h00, neg_zero, zero_smul]
+
+end Ball
+
+/-! ## §7. Witness: two qubits in the ball, one outside -/
+
+namespace Witness
+
+open Unification.EntanglementSharedStructure (IsPureState IsUnitary reducedLeft reducedLeft_mat
+  localUnitary_isPureState)
+
+/-- A qubit. -/
+abbrev Q := Fin 2
+
+/-- The whole across the cut. The ball holds a link end `a` and a matter mode `m` (index `(a, m)`);
+the outside holds the link's other end `b`. The link `(a, b)` is maximally entangled and `m` is in
+`|0⟩`: amplitude `1/√2` at `a = b, m = 0`. -/
+def wC : Matrix (Q × Q) Q ℂ :=
+  Matrix.of fun p z => if p.2 = 0 ∧ p.1 = z then (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) else 0
+
+/-- The swap of the link end `a` and the matter mode `m`: a reversible change inside the ball. -/
+def swapU : Matrix (Q × Q) (Q × Q) ℂ := Matrix.of fun p q => if p = q.swap then 1 else 0
+
+/-- The ball's state before: `(1/2) 1 ⊗ |0⟩⟨0|`. -/
+def beforeMat : Matrix (Q × Q) (Q × Q) ℂ :=
+  diagonal fun p => if p.2 = 0 then ((1/2 : ℝ) : ℂ) else 0
+
+theorem sq_inv_sqrt_two : (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) = ((1/2 : ℝ) : ℂ) := by
+  rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num), one_div]
+
+theorem sq_inv_sqrt_two' : ((Real.sqrt 2 : ℂ))⁻¹ * ((Real.sqrt 2 : ℂ))⁻¹ = 2⁻¹ := by
+  have := sq_inv_sqrt_two; push_cast at this; simpa using this
+
+theorem sqrt_two_sq' : ((Real.sqrt 2 : ℂ)) ^ 2 = 2 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_num
+
+theorem inv_sqrt_two_sq : ((Real.sqrt 2 : ℂ))⁻¹ ^ 2 = 2⁻¹ := by
+  rw [inv_pow, sqrt_two_sq']
+
+theorem wC_mul : wC * wCᴴ = beforeMat := by
+  ext ⟨x, y⟩ ⟨x', y'⟩
+  fin_cases x <;> fin_cases y <;> fin_cases x' <;> fin_cases y' <;>
+    simp [wC, beforeMat, Matrix.mul_apply, Fin.sum_univ_two, sq_inv_sqrt_two']
+
+theorem swapU_unitary : swapUᴴ * swapU = 1 := by
+  ext ⟨x, y⟩ ⟨x', y'⟩
+  fin_cases x <;> fin_cases y <;> fin_cases x' <;> fin_cases y' <;>
+    simp [swapU, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two, Matrix.one_apply]
+
+theorem wC_pure : IsPureState wC := by
+  unfold IsPureState
+  rw [wC_mul, beforeMat, trace_diagonal]
+  simp [Fintype.sum_prod_type, Fin.sum_univ_two]
+
+/-- The ball's state after the swap: `|0⟩⟨0| ⊗ (1/2) 1`. -/
+def afterMat : Matrix (Q × Q) (Q × Q) ℂ :=
+  diagonal fun p => if p.1 = 0 then ((1/2 : ℝ) : ℂ) else 0
+
+theorem swap_before : swapU * beforeMat * swapUᴴ = afterMat := by
+  ext ⟨x, y⟩ ⟨x', y'⟩
+  fin_cases x <;> fin_cases y <;> fin_cases x' <;> fin_cases y' <;>
+    simp [swapU, beforeMat, afterMat, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two]
+
+theorem pt_before_L : partialTraceRight beforeMat = diagonal fun _ => ((1/2 : ℝ) : ℂ) := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;> simp [beforeMat, partialTraceRight, Fin.sum_univ_two]
+theorem pt_before_M : partialTraceLeft beforeMat = diagonal fun y => (((if y = 0 then 1 else 0 : ℝ)) : ℂ) := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;> simp [beforeMat, partialTraceLeft, Fin.sum_univ_two]; norm_num
+theorem pt_after_L : partialTraceRight afterMat = diagonal fun y => (((if y = 0 then 1 else 0 : ℝ)) : ℂ) := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;> simp [afterMat, partialTraceRight, Fin.sum_univ_two]; norm_num
+theorem pt_after_M : partialTraceLeft afterMat = diagonal fun _ => ((1/2 : ℝ) : ℂ) := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;> simp [afterMat, partialTraceLeft, Fin.sum_univ_two]
+
+theorem swapU_unitary' : IsUnitary swapU := by
+  refine ⟨?_, swapU_unitary⟩
+  ext ⟨x, y⟩ ⟨x', y'⟩
+  fin_cases x <;> fin_cases y <;> fin_cases x' <;> fin_cases y' <;>
+    simp [swapU, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two, Matrix.one_apply]
+
+theorem one_unitary : IsUnitary (1 : Matrix Q Q ℂ) := by
+  constructor <;> simp
+
+/-- The ball's state before, as the reduced state of the whole. -/
+def ballBefore : DensityMatrix (Q × Q) := reducedLeft wC wC_pure
+/-- The ball's state after the swap, as the reduced state of the whole. -/
+def ballAfter : DensityMatrix (Q × Q) :=
+  reducedLeft (swapU * wC * (1 : Matrix Q Q ℂ)ᵀ)
+    (localUnitary_isPureState swapU_unitary' one_unitary wC_pure)
+
+theorem ballBefore_mat : ballBefore.mat = beforeMat := by rw [ballBefore, reducedLeft_mat, wC_mul]
+theorem ballAfter_mat : ballAfter.mat = afterMat := by
+  rw [ballAfter, reducedLeft_local wC_pure swapU_unitary' one_unitary, reducedLeft_mat, wC_mul,
+    swap_before]
+
+theorem entropy_diag {ι : Type*} [Fintype ι] [DecidableEq ι] (ρ : DensityMatrix ι) (d : ι → ℝ)
+    (h : ρ.mat = diagonal fun i => (d i : ℂ)) : vonNeumannEntropy ρ = ∑ i, Real.negMulLog (d i) := by
+  have hD : (diagonal fun i => (d i : ℂ)).IsHermitian := by
+    rw [isHermitian_diagonal_iff]; intro i; exact Complex.conj_ofReal _
+  rw [vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ hD h,
+    specEntropy_diagonal d hD]
+
+theorem negMulLog_half_two : Real.negMulLog (1/2) + Real.negMulLog (1/2) = Real.log 2 := by
+  rw [Real.negMulLog, one_div, Real.log_inv]; ring
+
+theorem S_before_L : vonNeumannEntropy (margL ballBefore) = Real.log 2 := by
+  rw [entropy_diag _ (fun _ => 1/2) (by rw [margL]; simp only; rw [ballBefore_mat, pt_before_L]),
+    Fin.sum_univ_two, negMulLog_half_two]
+theorem S_before_M : vonNeumannEntropy (margM ballBefore) = 0 := by
+  rw [entropy_diag _ _ (by rw [margM]; simp only; rw [ballBefore_mat, pt_before_M]),
+    Fin.sum_univ_two]
+  simp
+theorem S_after_L : vonNeumannEntropy (margL ballAfter) = 0 := by
+  rw [entropy_diag _ _ (by rw [margL]; simp only; rw [ballAfter_mat, pt_after_L]),
+    Fin.sum_univ_two]
+  simp
+theorem S_after_M : vonNeumannEntropy (margM ballAfter) = Real.log 2 := by
+  rw [entropy_diag _ (fun _ => 1/2) (by rw [margM]; simp only; rw [ballAfter_mat, pt_after_M]),
+    Fin.sum_univ_two, negMulLog_half_two]
+theorem S_before : vonNeumannEntropy ballBefore = Real.log 2 := by
+  rw [entropy_diag _ (fun p => if p.2 = 0 then 1/2 else 0)
+    (by rw [ballBefore_mat, beforeMat]; congr 1; funext p; split_ifs <;> simp)]
+  simp [Fintype.sum_prod_type, Fin.sum_univ_two]
+  rw [Real.negMulLog, Real.log_inv]; ring
+
+/-- The half swap `(1 + i SWAP)/√2`. -/
+def halfU : Matrix (Q × Q) (Q × Q) ℂ := Matrix.of fun p q =>
+  ((Real.sqrt 2 : ℂ))⁻¹ * ((if p = q then 1 else 0) + Complex.I * (if p = q.swap then 1 else 0))
+
+theorem halfU_unitary : IsUnitary halfU := by
+  constructor <;>
+  · ext ⟨x, y⟩ ⟨x', y'⟩
+    fin_cases x <;> fin_cases y <;> fin_cases x' <;> fin_cases y' <;>
+      simp [halfU, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two, Matrix.one_apply] <;>
+      ring_nf <;> simp [sqrt_two_sq'] <;> norm_num
+
+/-- The whole after the half swap: amplitudes `(δ_{m0}δ_{ab} + i δ_{a0}δ_{mb})/2`. -/
+def midC : Matrix (Q × Q) Q ℂ := Matrix.of fun p z =>
+  (1/2 : ℂ) * ((if p.2 = 0 ∧ p.1 = z then 1 else 0) + Complex.I * (if p.1 = 0 ∧ p.2 = z then 1 else 0))
+
+theorem halfU_wC : halfU * wC * (1 : Matrix Q Q ℂ)ᵀ = midC := by
+  rw [Matrix.transpose_one, Matrix.mul_one]
+  ext ⟨x, y⟩ z
+  fin_cases x <;> fin_cases y <;> fin_cases z <;>
+    simp [halfU, wC, midC, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two] <;>
+    ring_nf <;> simp [inv_sqrt_two_sq, sqrt_two_sq'] <;> ring
+
+/-- The ball's state after the half swap, as a matrix. -/
+def midMat : Matrix (Q × Q) (Q × Q) ℂ := midC * midCᴴ
+
+theorem pt_mid_L : partialTraceRight midMat = diagonal fun x => (((if x = 0 then 3/4 else 1/4 : ℝ)) : ℂ) := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;>
+    simp [midMat, midC, partialTraceRight, Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;>
+    simp <;> norm_num
+theorem pt_mid_M : partialTraceLeft midMat = diagonal fun x => (((if x = 0 then 3/4 else 1/4 : ℝ)) : ℂ) := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;>
+    simp [midMat, midC, partialTraceLeft, Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;>
+    simp <;> norm_num
+
+/-- The ball's state after the half swap. -/
+def ballMid : DensityMatrix (Q × Q) :=
+  reducedLeft (halfU * wC * (1 : Matrix Q Q ℂ)ᵀ)
+    (localUnitary_isPureState halfU_unitary one_unitary wC_pure)
+
+theorem ballMid_mat : ballMid.mat = midMat := by rw [ballMid, reducedLeft_mat, halfU_wC]; rfl
+
+theorem S_mid : vonNeumannEntropy ballMid = Real.log 2 := by
+  rw [ballMid, region_entropy_blind wC_pure halfU_unitary one_unitary]; exact S_before
+
+theorem negMulLog_quarter : Real.negMulLog (3/4) + Real.negMulLog (1/4) =
+    2 * Real.log 2 - 3/4 * Real.log 3 := by
+  have h4 : Real.log 4 = 2 * Real.log 2 := by
+    rw [show (4:ℝ) = 2^2 by norm_num, Real.log_pow]; norm_num
+  rw [Real.negMulLog, Real.negMulLog, Real.log_div (by norm_num) (by norm_num),
+    Real.log_div (by norm_num) (by norm_num), h4, Real.log_one]
+  ring
+
+theorem S_mid_L : vonNeumannEntropy (margL ballMid) = 2 * Real.log 2 - 3/4 * Real.log 3 := by
+  rw [entropy_diag _ _ (by rw [margL]; simp only; rw [ballMid_mat, pt_mid_L]), Fin.sum_univ_two]
+  simpa using negMulLog_quarter
+theorem S_mid_M : vonNeumannEntropy (margM ballMid) = 2 * Real.log 2 - 3/4 * Real.log 3 := by
+  rw [entropy_diag _ _ (by rw [margM]; simp only; rw [ballMid_mat, pt_mid_M]), Fin.sum_univ_two]
+  simpa using negMulLog_quarter
+
+theorem mid_mutual_pos : 0 < vonNeumannEntropy (margL ballMid) + vonNeumannEntropy (margM ballMid) -
+    vonNeumannEntropy ballMid := by
+  rw [S_mid_L, S_mid_M, S_mid]
+  have h : Real.log 3 < 2 * Real.log 2 := by
+    rw [← Real.log_rpow (by norm_num)]; exact Real.log_lt_log (by norm_num) (by norm_num)
+  linarith
+
+theorem swap_tangent_L : partialTraceRight (tangent swapU beforeMat) = 0 := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;>
+    simp [tangent, swapU, beforeMat, partialTraceRight, Matrix.mul_apply, Fintype.sum_prod_type,
+      Fin.sum_univ_two]
+theorem swap_tangent_M : partialTraceLeft (tangent swapU beforeMat) = 0 := by
+  ext x x'
+  fin_cases x <;> fin_cases x' <;>
+    simp [tangent, swapU, beforeMat, partialTraceLeft, Matrix.mul_apply, Fintype.sum_prod_type,
+      Fin.sum_univ_two]
+
+/-- **THEOREM** (witness, exact). Links maximally entangled across a cut; the swap of the held link
+end with a matter mode inside the ball (a reversible change inside the ball) lowers the link
+sector's entropy by exactly one link's entanglement `ln 2` and raises the matter sector's by
+exactly the same, while the ball's entropy is unchanged. -/
+theorem witness_exact :
+    vonNeumannEntropy (margL ballAfter) - vonNeumannEntropy (margL ballBefore) =
+        -CutEntropy.linkEntropy (CutEntropy.maxEntLink Q) ∧
+      vonNeumannEntropy (margM ballAfter) - vonNeumannEntropy (margM ballBefore) =
+        CutEntropy.linkEntropy (CutEntropy.maxEntLink Q) ∧
+      vonNeumannEntropy ballAfter = vonNeumannEntropy ballBefore := by
+  have hE : CutEntropy.linkEntropy (CutEntropy.maxEntLink Q) = Real.log 2 := by
+    rw [CutEntropy.linkEntropy_maxEnt]; simp
+  refine ⟨?_, ?_, ?_⟩
+  · rw [S_after_L, S_before_L, hE]; ring
+  · rw [S_after_M, S_before_M, hE]; ring
+  · rw [ballAfter, region_entropy_blind wC_pure swapU_unitary' one_unitary]; rfl
+
+/-- **THEOREM** (witness, half way). After the half swap `(1 + i SWAP)/√2` the ball's entropy is
+still `ln 2`, but the two sectors are correlated: `S_links + S_matter` exceeds its starting value
+`ln 2` by `3 ln 2 − (3/2) ln 3 > 0`, the mutual information of the two sectors. On the way the
+equality `ΔS_links + ΔS_matter = 0` fails; it holds at the end, where the state is a product
+again. -/
+theorem witness_half_swap :
+    vonNeumannEntropy ballMid = vonNeumannEntropy ballBefore ∧
+      vonNeumannEntropy (margL ballBefore) + vonNeumannEntropy (margM ballBefore) <
+        vonNeumannEntropy (margL ballMid) + vonNeumannEntropy (margM ballMid) := by
+  refine ⟨by rw [S_mid, S_before], ?_⟩
+  have := mid_mutual_pos
+  rw [S_before_L, S_before_M, add_zero]
+  rw [S_mid] at this
+  linarith
+
+/-- **THEOREM** (witness, first order). The tangent `i[SWAP, ρ]` of the swap at the product reference
+moves neither sector at first order: both of its marginals are `0`. -/
+theorem witness_first_order :
+    partialTraceRight (tangent swapU beforeMat) = 0 ∧
+      partialTraceLeft (tangent swapU beforeMat) = 0 :=
+  ⟨swap_tangent_L, swap_tangent_M⟩
+
+end Witness
+
 end
 
 end Unification.RegistrationCore.CutStationarity
