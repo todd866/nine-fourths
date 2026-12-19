@@ -94,7 +94,7 @@ end OneWay
 
 section Crossing
 
-variable {ι S : Type*} [Fintype S] [DecidableEq S]
+variable {ι S : Type*} [DecidableEq ι] [Fintype S] [DecidableEq S]
 
 /-- The modes of the region `Q` whose content the exchange `σ` moves out of `Q`: the exchange
 links that cross the region's boundary outward. -/
@@ -108,7 +108,7 @@ content stays in `Q`. -/
 def Agrees (σ : Equiv.Perm ι) (Q : Finset ι) (m o : Q → S) : Prop :=
   ∀ (i : Q) (h : σ i.1 ∈ Q), m i = o ⟨σ i.1, h⟩
 
-omit [Fintype S] [DecidableEq S] in
+omit [DecidableEq ι] [Fintype S] [DecidableEq S] in
 theorem iterate_exchange_surjective (σ : Equiv.Perm ι) (k : ℕ) :
     Function.Surjective ((exchangeWhole (S := S) σ).toForwardWhole.T^[k]) :=
   (exchangeWhole_surjective σ).iterate k
@@ -245,6 +245,196 @@ theorem tick_iff_crossing [Nonempty S] (hS : 2 ≤ Fintype.card S) (σ : Equiv.P
 
 end Crossing
 
+/-! ## 3. Why an area: the crossing links of a box in a lattice of exchange -/
+
+section Lattice
+
+theorem crossCount_eq {ι : Type*} [DecidableEq ι] (σ : Equiv.Perm ι) (Q : Finset ι) :
+    crossCount σ Q = (Q.filter fun x => σ x ∉ Q).card := by
+  unfold crossCount
+  rw [← Fintype.card_coe]
+  refine Fintype.card_congr
+    { toFun := fun c => ⟨c.1.1, Finset.mem_filter.2 ⟨c.1.2, c.2⟩⟩
+      invFun := fun x => ⟨⟨x.1, (Finset.mem_filter.1 x.2).1⟩, (Finset.mem_filter.1 x.2).2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+
+/-- The box `[0, N)^D` of sites of the lattice `ℤ^D`. -/
+def box (D N : ℕ) : Finset (Fin D → ℤ) := Fintype.piFinset fun _ => Finset.Ico (0 : ℤ) N
+
+/-- The sites of the box all of whose neighbours lie in the box: `[1, N − 1)^D`. -/
+def interior (D N : ℕ) : Finset (Fin D → ℤ) :=
+  Fintype.piFinset fun _ => Finset.Ico (1 : ℤ) ((N : ℤ) - 1)
+
+theorem card_box (D N : ℕ) : (box D N).card = N ^ D := by
+  simp [box, Fintype.card_piFinset, Int.card_Ico]
+
+theorem card_interior (D N : ℕ) : (interior D N).card = (N - 2) ^ D := by
+  simp only [interior, Fintype.card_piFinset, Int.card_Ico, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin]
+  congr 1
+  omega
+
+theorem interior_subset (D N : ℕ) : interior D N ⊆ box D N := by
+  intro x hx
+  simp only [interior, box, Fintype.mem_piFinset, Finset.mem_Ico] at hx ⊢
+  exact fun d => ⟨by linarith [(hx d).1], by linarith [(hx d).2]⟩
+
+/-- The exchange is **local**: it moves the content of every site by at most one step in each
+lattice direction. -/
+def Local {D : ℕ} (σ : Equiv.Perm (Fin D → ℤ)) : Prop := ∀ x d, |σ x d - x d| ≤ 1
+
+/-- **THEOREM**. A local exchange keeps the content of every interior site inside the box. -/
+theorem local_interior_stays {D N : ℕ} {σ : Equiv.Perm (Fin D → ℤ)} (hσ : Local σ) {x : Fin D → ℤ}
+    (hx : x ∈ interior D N) : σ x ∈ box D N := by
+  simp only [interior, box, Fintype.mem_piFinset, Finset.mem_Ico] at hx ⊢
+  intro d
+  have h := abs_le.1 (hσ x d)
+  exact ⟨by linarith [(hx d).1, h.1], by linarith [(hx d).2, h.2]⟩
+
+/-- **THEOREM** (the boundary bound). For a local exchange, the links that carry content out of the
+box `[0, N)^D` number at most `N^D − (N − 2)^D`: only the box's boundary layer can send content
+out. -/
+theorem crossCount_le_boundary {D N : ℕ} {σ : Equiv.Perm (Fin D → ℤ)} (hσ : Local σ) :
+    crossCount σ (box D N) ≤ N ^ D - (N - 2) ^ D := by
+  rw [crossCount_eq, ← card_box, ← card_interior,
+    ← Finset.card_sdiff_of_subset (interior_subset D N)]
+  refine Finset.card_le_card fun x hx => ?_
+  obtain ⟨hxQ, hout⟩ := Finset.mem_filter.1 hx
+  exact Finset.mem_sdiff.2 ⟨hxQ, fun hint => hout (local_interior_stays hσ hint)⟩
+
+/-- The arithmetic of a boundary layer: `(b + c)^(d+1) ≤ b^(d+1) + (d+1)(b+c)^d c`. -/
+theorem pow_succ_le_layer (b c d : ℕ) :
+    (b + c) ^ (d + 1) ≤ b ^ (d + 1) + (d + 1) * (b + c) ^ d * c := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    have hb : b ^ (d + 1) ≤ (b + c) ^ (d + 1) := Nat.pow_le_pow_left (Nat.le_add_right b c) _
+    calc (b + c) ^ (d + 1 + 1) = (b + c) * (b + c) ^ (d + 1) := by ring
+      _ ≤ (b + c) * (b ^ (d + 1) + (d + 1) * (b + c) ^ d * c) := Nat.mul_le_mul_left _ ih
+      _ = b ^ (d + 1 + 1) + c * b ^ (d + 1) + (d + 1) * (b + c) ^ (d + 1) * c := by ring
+      _ ≤ b ^ (d + 1 + 1) + c * (b + c) ^ (d + 1) + (d + 1) * (b + c) ^ (d + 1) * c := by
+          gcongr
+      _ = b ^ (d + 1 + 1) + (d + 1 + 1) * (b + c) ^ (d + 1) * c := by ring
+
+/-- **THEOREM** (an area). For a local exchange in `ℤ^(d+1)` and `N ≥ 2`, the links that carry
+content out of the box `[0, N)^(d+1)` number at most `2 (d + 1) N^d`: the size of the box's
+boundary, one dimension fewer than its `N^(d+1)` sites. -/
+theorem crossCount_le_area {d N : ℕ} (hN : 2 ≤ N) {σ : Equiv.Perm (Fin (d + 1) → ℤ)}
+    (hσ : Local σ) : crossCount σ (box (d + 1) N) ≤ 2 * (d + 1) * N ^ d := by
+  have h := crossCount_le_boundary (N := N) hσ
+  have hl := pow_succ_le_layer (N - 2) 2 d
+  rw [show N - 2 + 2 = N by omega] at hl
+  have : N ^ (d + 1) - (N - 2) ^ (d + 1) ≤ 2 * (d + 1) * N ^ d := by
+    have := Nat.sub_le_of_le_add (by linarith [hl] : N ^ (d + 1) ≤ (d + 1) * N ^ d * 2 +
+      (N - 2) ^ (d + 1))
+    linarith
+  exact h.trans this
+
+/-- The unit step inward along the first lattice direction. -/
+def e0 (d : ℕ) : Fin (d + 1) → ℤ := Pi.single 0 1
+
+/-- **The conveyor**: the content of every site moves one step along `−e₀`. -/
+def conveyor (d : ℕ) : Equiv.Perm (Fin (d + 1) → ℤ) := Equiv.addRight (-e0 d)
+
+/-- **The jump**: the content of every site moves `N` steps along `−e₀`. Not local for `N ≥ 2`. -/
+def jump (d N : ℕ) : Equiv.Perm (Fin (d + 1) → ℤ) := Equiv.addRight (-((N : ℤ) • e0 d))
+
+theorem conveyor_local (d : ℕ) : Local (conveyor d) := by
+  intro x j
+  simp only [conveyor, Equiv.coe_addRight, Pi.add_apply, Pi.neg_apply, e0, add_sub_cancel_left,
+    abs_neg]
+  by_cases h : j = 0
+  · subst h; simp
+  · simp [h]
+
+/-- The face of the box at `x₀ = 0`: `N^d` sites. -/
+theorem card_face (d N : ℕ) (hN : 1 ≤ N) :
+    ((box (d + 1) N).filter fun x => x 0 = 0).card = N ^ d := by
+  have hset : ((box (d + 1) N).filter fun x => x 0 = 0) =
+      Fintype.piFinset (Fin.cons ({0} : Finset ℤ) fun _ => Finset.Ico (0 : ℤ) N) := by
+    ext x
+    simp only [box, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Ico]
+    constructor
+    · rintro ⟨hx, h0⟩ j
+      refine Fin.cases ?_ (fun j => ?_) j
+      · simp [h0]
+      · simp only [Fin.cons_succ, Finset.mem_Ico]; exact hx j.succ
+    · intro hx
+      have h0 : x 0 = 0 := by simpa using hx 0
+      refine ⟨fun j => ?_, h0⟩
+      refine Fin.cases ?_ (fun j => ?_) j
+      · rw [h0]; exact ⟨le_rfl, by exact_mod_cast hN⟩
+      · have := hx j.succ; simpa only [Fin.cons_succ, Finset.mem_Ico] using this
+  rw [hset, Fintype.card_piFinset, Fin.prod_univ_succ]
+  simp [Int.card_Ico]
+
+/-- **THEOREM** (the area is attained). Under the conveyor the links that carry content out of the
+box `[0, N)^(d+1)` are exactly those of its face `x₀ = 0`: `N^d` of them. -/
+theorem crossCount_conveyor (d N : ℕ) (hN : 1 ≤ N) : crossCount (conveyor d) (box (d + 1) N) = N ^ d := by
+  rw [crossCount_eq, ← card_face d N hN]
+  congr 1
+  ext x
+  simp only [Finset.mem_filter, box, Fintype.mem_piFinset, Finset.mem_Ico, conveyor,
+    Equiv.coe_addRight, Pi.add_apply, Pi.neg_apply, e0]
+  constructor
+  · rintro ⟨hx, hout⟩
+    refine ⟨hx, ?_⟩
+    by_contra h0
+    apply hout
+    intro j
+    by_cases hj : j = 0
+    · subst hj
+      have := hx 0
+      simp only [Pi.single_eq_same]
+      constructor <;> omega
+    · simp [hj, hx j]
+  · rintro ⟨hx, h0⟩
+    refine ⟨hx, fun h => ?_⟩
+    have := (h 0).1
+    simp only [Pi.single_eq_same, h0] at this
+    omega
+
+/-- **THEOREM** (a volume, without locality). Under the jump every site's content leaves the box:
+the links that carry content out number `N^(d+1)`, the box's whole volume. -/
+theorem crossCount_jump (d N : ℕ) : crossCount (jump d N) (box (d + 1) N) = N ^ (d + 1) := by
+  rw [crossCount_eq, ← card_box]
+  congr 1
+  refine Finset.filter_true_of_mem fun x hx h => ?_
+  simp only [box, Fintype.mem_piFinset, Finset.mem_Ico] at hx h
+  have h1 := (h 0).1
+  have h2 := (hx 0).2
+  simp only [jump, Equiv.coe_addRight, Pi.add_apply, Pi.neg_apply, Pi.smul_apply, e0,
+    Pi.single_eq_same, smul_eq_mul, mul_one] at h1
+  omega
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
+
+/-- **THEOREM** (area, not volume: the count at the box). For a local exchange in `ℤ^(d+1)`, the
+record of the description of the box `[0, N)^(d+1)` (`N ≥ 2`) merges at each step after the first
+at most `2 (d + 1) N^d · log₂ |S|` bits; under the conveyor exactly `N^d · log₂ |S|`; under the
+non-local jump `N^(d+1) · log₂ |S|`. At `d + 1 = 3`: at most `6 N²`, exactly `N²` for the
+conveyor, `N³` for the jump (in units of `log₂ |S|`). -/
+theorem area_not_volume {d N : ℕ} (hN : 2 ≤ N) (m₀ : box (d + 1) N → S) (k : ℕ) :
+    (∀ σ : Equiv.Perm (Fin (d + 1) → ℤ), Local σ →
+      stepMergedBits (exchangeWhole (S := S) σ).toForwardWhole (descRecord (restrict (box (d + 1) N)))
+        m₀ (k + 1) ≤ (2 * (d + 1) * N ^ d : ℕ) * Real.logb 2 (Fintype.card S)) ∧
+    stepMergedBits (exchangeWhole (S := S) (conveyor d)).toForwardWhole
+        (descRecord (restrict (box (d + 1) N))) m₀ (k + 1) =
+      (N ^ d : ℕ) * Real.logb 2 (Fintype.card S) ∧
+    stepMergedBits (exchangeWhole (S := S) (jump d N)).toForwardWhole
+        (descRecord (restrict (box (d + 1) N))) m₀ (k + 1) =
+      (N ^ (d + 1) : ℕ) * Real.logb 2 (Fintype.card S) := by
+  have hlog : 0 ≤ Real.logb 2 (Fintype.card S) :=
+    Real.logb_nonneg one_lt_two (by exact_mod_cast Fintype.card_pos)
+  refine ⟨fun σ hσ => ?_, ?_, ?_⟩
+  · rw [stepMergedBits_exchange]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast crossCount_le_area hN hσ) hlog
+  · rw [stepMergedBits_exchange, crossCount_conveyor d N (by omega)]
+  · rw [stepMergedBits_exchange, crossCount_jump]
+
+end Lattice
+
 end
 
 end Unification.RegistrationCore.HorizonCollapse
@@ -258,3 +448,8 @@ end Unification.RegistrationCore.HorizonCollapse
 #print axioms Unification.RegistrationCore.HorizonCollapse.stepMergedBits_exchange
 #print axioms Unification.RegistrationCore.HorizonCollapse.count_exchange
 #print axioms Unification.RegistrationCore.HorizonCollapse.tick_iff_crossing
+#print axioms Unification.RegistrationCore.HorizonCollapse.crossCount_le_boundary
+#print axioms Unification.RegistrationCore.HorizonCollapse.crossCount_le_area
+#print axioms Unification.RegistrationCore.HorizonCollapse.crossCount_conveyor
+#print axioms Unification.RegistrationCore.HorizonCollapse.crossCount_jump
+#print axioms Unification.RegistrationCore.HorizonCollapse.area_not_volume
