@@ -554,6 +554,170 @@ theorem registered_succ (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
       r * (modeAt φ r e x₀ n).energy := by
   simp only [registered, Finset.sum_range_succ, cellAt_energy h, modeAt_energy h]; ring
 
+/-! ## §3 Pencils: the balance, and settling -/
+
+open Jacobson in
+/-- A ringdown on every null pencil of a local horizon. On the pencil of `k` the energy `E₀ k`
+reaches the horizon's exchange mode (quadratic along null rays, as the heat law makes every count,
+`LostRegistrars.bits_smul`); the fractions registered and escaped per label are `r k`, `e k`,
+constant along each ray. -/
+structure RingdownPencils (d : ℕ) where
+  /-- The energy that reaches the horizon's exchange on the pencil of `k`. -/
+  E₀ : (Fin d → ℝ) → ℝ
+  /-- Fraction registered per label. -/
+  r : (Fin d → ℝ) → ℝ
+  /-- Fraction escaping unread per label. -/
+  e : (Fin d → ℝ) → ℝ
+  frac : ∀ k, Fractions (r k) (e k)
+  E₀_smul : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → E₀ (t • k) = t ^ 2 * E₀ k
+  r_smul : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → r (t • k) = r k
+  e_smul : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → e (t • k) = e k
+
+namespace RingdownPencils
+
+variable {d : ℕ} (P : RingdownPencils d)
+
+/-- The stored fraction of the pencil, `θ = r/(r + e)`. -/
+def theta (k : Fin d → ℝ) : ℝ := P.r k / (P.r k + P.e k)
+
+/-- Energy still swinging after `n` labels. -/
+def swingE (n : ℕ) (k : Fin d → ℝ) : ℝ := surv (P.r k) (P.e k) ^ n * P.E₀ k
+
+/-- Energy registered by label `n`. -/
+def regE (n : ℕ) (k : Fin d → ℝ) : ℝ :=
+  P.r k * (∑ j ∈ Finset.range n, surv (P.r k) (P.e k) ^ j) * P.E₀ k
+
+/-- Energy escaped by label `n`. -/
+def escE (n : ℕ) (k : Fin d → ℝ) : ℝ :=
+  P.e k * (∑ j ∈ Finset.range n, surv (P.r k) (P.e k) ^ j) * P.E₀ k
+
+/-- **THEOREM**. These are the energies of the substrate model of §1 for any start of energy
+`E₀ k`. -/
+theorem energies_eq (k : Fin d → ℝ) (φ : ℝ) (x₀ : Mode) (hx : x₀.energy = P.E₀ k) (n : ℕ) :
+    P.swingE n k = (modeAt φ (P.r k) (P.e k) x₀ n).energy ∧
+      P.regE n k = registered φ (P.r k) (P.e k) x₀ n ∧
+      P.escE n k = escaped φ (P.r k) (P.e k) x₀ n := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [modeAt_energy (P.frac k), hx]; rfl
+  · rw [registered_eq (P.frac k), hx]; rfl
+  · rw [escaped_eq (P.frac k), hx]; rfl
+
+/-- The mismatch at label `n` when the matter side is charged with what does not escape, `θ E₀`
+(section L: unabsorbed light charges nothing), against what the horizon has registered. -/
+def mismatch (n : ℕ) (k : Fin d → ℝ) : ℝ := P.theta k * P.E₀ k - P.regE n k
+
+/-- **THEOREM** (the mismatch is θ × the energy still swinging). -/
+theorem mismatch_eq (k : Fin d → ℝ) (hk : 0 < P.r k + P.e k) (n : ℕ) :
+    P.mismatch n k = P.theta k * P.swingE n k := by
+  unfold mismatch theta regE swingE
+  have hg := geom_surv (P.r k) (P.e k) n
+  have hne := hk.ne'
+  field_simp
+  linear_combination (-(P.r k) * P.E₀ k) * hg
+
+/-- **THEOREM** (charged with all that reached the horizon, the mismatch is the swinging plus the
+escaped). -/
+theorem mismatch_full_eq (k : Fin d → ℝ) (n : ℕ) :
+    P.E₀ k - P.regE n k = P.swingE n k + P.escE n k := by
+  unfold regE swingE escE
+  have hg := geom_surv (P.r k) (P.e k) n
+  linear_combination (-(P.E₀ k)) * hg
+
+/-- **THEOREM** (settled: the mismatch tends to zero). -/
+theorem mismatch_tendsto (k : Fin d → ℝ) (hk : 0 < P.r k + P.e k) :
+    Tendsto (fun n => P.mismatch n k) atTop (𝓝 0) := by
+  simp only [P.mismatch_eq k hk, swingE]
+  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (P.frac k).surv_nonneg
+    (surv_lt_one hk)).mul_const (P.E₀ k)).const_mul (P.theta k)
+
+/-- **THEOREM** (the mismatch summed over all labels is finite): `θ E₀/(r + e)`. -/
+theorem mismatch_hasSum (k : Fin d → ℝ) (hk : 0 < P.r k + P.e k) :
+    HasSum (fun n => P.mismatch n k) (P.theta k * P.E₀ k / (P.r k + P.e k)) := by
+  simp only [P.mismatch_eq k hk, swingE]
+  have := ((hasSum_geometric_of_lt_one (P.frac k).surv_nonneg (surv_lt_one hk)).mul_right
+    (P.E₀ k)).mul_left (P.theta k)
+  convert this using 1
+  unfold surv; rw [show (1 - (1 - P.r k - P.e k)) = P.r k + P.e k by ring]; ring
+
+/-- **THEOREM** (the settled gain is θ × the full charge). -/
+theorem settled_gain_eq (k : Fin d → ℝ) (hk : 0 < P.r k + P.e k) :
+    Tendsto (fun n => P.regE n k) atTop (𝓝 (P.theta k * P.E₀ k)) := by
+  have hc : (fun n => P.regE n k) = fun n => P.theta k * P.E₀ k - P.mismatch n k := by
+    funext n; unfold mismatch; ring
+  rw [hc]
+  simpa using (P.mismatch_tendsto k hk).const_sub (P.theta k * P.E₀ k)
+
+open Jacobson in
+/-- **THEOREM** (the mismatch is quadratic along null rays). -/
+theorem mismatch_smul (n : ℕ) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ} (ht : t ≠ 0) :
+    P.mismatch n (t • k) = t ^ 2 * P.mismatch n k := by
+  unfold mismatch theta regE
+  rw [P.E₀_smul k hk t ht, P.r_smul k hk t ht, P.e_smul k hk t ht]; ring
+
+open Jacobson in
+/-- **THEOREM** (a ringing horizon is not balanced at any finite label, along the ray of a pencil
+that rings). If on the null pencil of `k` energy reaches the horizon (`E₀ k ≠ 0`), a part is
+registered (`r k > 0`) and a part still swings (`s > 0`), then at every label `n` the mismatch is
+unbounded along the ray of `k`. -/
+theorem ringing_unbounded (n : ℕ) {k : Fin d → ℝ} (hk : IsNull k) (hE : P.E₀ k ≠ 0)
+    (hr : 0 < P.r k) (hs : 0 < surv (P.r k) (P.e k)) :
+    ∀ B : ℝ, ∃ t : ℝ, t ≠ 0 ∧ B < |P.mismatch n (t • k)| := by
+  intro B
+  have hre : 0 < P.r k + P.e k := by linarith [(P.frac k).e_nonneg]
+  have hθ : 0 < P.theta k := div_pos hr hre
+  have hm : P.mismatch n k ≠ 0 := by
+    rw [P.mismatch_eq k hre n, swingE]
+    exact mul_ne_zero hθ.ne' (mul_ne_zero (pow_pos hs n).ne' hE)
+  set m := |P.mismatch n k| with hm_def
+  have hmpos : 0 < m := abs_pos.2 hm
+  set t : ℝ := (|B| + 1) / m + 1 with ht_def
+  have ht1 : 1 ≤ t := by
+    have : 0 ≤ (|B| + 1) / m := div_nonneg (by positivity) hmpos.le
+    linarith
+  refine ⟨t, by linarith, ?_⟩
+  rw [P.mismatch_smul n hk (by linarith), abs_mul, abs_of_nonneg (sq_nonneg t)]
+  have htm : (|B| + 1) / m * m = |B| + 1 := div_mul_cancel₀ _ hmpos.ne'
+  have h2 : t * m ≤ t ^ 2 * m := by
+    apply mul_le_mul_of_nonneg_right _ hmpos.le
+    nlinarith
+  have h3 : t * m = |B| + 1 + m := by rw [ht_def, add_mul, htm, one_mul]
+  linarith [le_abs_self B]
+
+open Jacobson in
+/-- **THEOREM** (the same through `quadratic_bounded_vanish`, D¹²). If at label `n` the mismatch were
+bounded along every null ray, it would vanish on the cone: so wherever a pencil rings (`E₀ ≠ 0`,
+`r > 0`, `s > 0`) the bound fails on some null ray. -/
+theorem not_bounded_of_ringing (n : ℕ) {k : Fin d → ℝ} (hk : IsNull k) (hE : P.E₀ k ≠ 0)
+    (hr : 0 < P.r k) (hs : 0 < surv (P.r k) (P.e k)) :
+    ¬ ∀ k', IsNull k' → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |P.mismatch n (t • k')| ≤ B := by
+  intro hB
+  have hre : 0 < P.r k + P.e k := by linarith [(P.frac k).e_nonneg]
+  have h0 := RegistrationCore.HorizonPencil.quadratic_bounded_vanish (P.mismatch n)
+    (fun k' hk' t ht => P.mismatch_smul n hk' ht) hB k hk
+  rw [P.mismatch_eq k hre n, swingE] at h0
+  exact mul_ne_zero (div_pos hr hre).ne' (mul_ne_zero (pow_pos hs n).ne' hE) h0
+
+/-- **THEOREM** (a stored fraction that depends on the direction admits no constant). If two
+pencils that ring have different `θ`, no single constant `c` gives the settled gain as `c ×` the
+full charge on both (D⁵'s `no_balance_of_varying`, for the ringdown's `θ`). -/
+theorem settled_no_constant_of_varying {k₁ k₂ : Fin d → ℝ} (h₁ : P.E₀ k₁ ≠ 0)
+    (h₂ : P.E₀ k₂ ≠ 0) (hne : P.theta k₁ ≠ P.theta k₂) :
+    ¬ ∃ c : ℝ, P.theta k₁ * P.E₀ k₁ = c * P.E₀ k₁ ∧ P.theta k₂ * P.E₀ k₂ = c * P.E₀ k₂ := by
+  rintro ⟨c, e1, e2⟩
+  exact hne ((mul_right_cancel₀ h₁ e1).trans (mul_right_cancel₀ h₂ e2).symm)
+
+/-- **THEOREM** (one `θ` rescales). If every pencil has the same `θ₀ > 0`, the settled gain is
+`θ₀ ×` the full charge, so the full charge is the settled gain over `θ₀` (D⁵'s `balance_rescaled`
+form, for the ringdown's `θ`). -/
+theorem settled_rescaled {θ₀ : ℝ} (hθ₀ : 0 < θ₀) (k : Fin d → ℝ) (hk : 0 < P.r k + P.e k)
+    (hθ : P.theta k = θ₀) :
+    Tendsto (fun n => P.regE n k / θ₀) atTop (𝓝 (P.E₀ k)) := by
+  have := (P.settled_gain_eq k hk).div_const θ₀
+  rw [hθ, mul_div_assoc, mul_div_cancel₀ _ hθ₀.ne'] at this
+  exact this
+
+end RingdownPencils
+
 end
 
 end Unification.Ringdown
