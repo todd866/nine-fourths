@@ -489,6 +489,51 @@ precise case. When there are fewer possible readings than states, some states
 share a reading. Applying that interpretation to a particular tissue requires
 a choice of states and a measurement map.
 
+## The oscillator: the same result with no finite dimension anywhere
+
+Everything above is about `Matrix ι ι ℂ` with `Fintype ι`. The ontology's
+oscillators are not finite-dimensional -- that is the content of the dimension
+ladder in `BitFromIt.DimensionLadder`, where a clocked finite-dimensional model
+sits strictly below an unclocked continuous one -- so a theorem about a finite
+index type does not by itself say anything about registering a mode. The reading
+behind step 5 is about a mode, so the result has to be available there.
+
+[OscillatorRegister](../lean/mathlib/Unification/CellBio/OscillatorRegister.lean)
+does the case that matters, on an arbitrary complex inner product space with no
+finiteness hypothesis of any kind. What makes it possible without an
+infinite-dimensional entropy theory is a fact about the *readout* rather than the
+state: a coarse readout of a pure state leaves a **finite-rank record**. A readout
+with outcomes `beta` splits the state into mutually orthogonal components
+`v b = Pi_b psi` (`BlockSplit`), and the registered state is supported on their
+span, of dimension at most `|beta|` however large the mode's state space is. Its
+matrix in that frame is the Gram matrix `<v b, v b'>`, which orthogonality makes
+diagonal with the Born weights on it (`record_eq_diagonal`). Hence:
+
+* `vonNeumannEntropy_recordDensity` -- the record's entropy is exactly `H(p)`;
+* `vonNeumannEntropy_trivial` -- the state read carries none, since the readout
+  that merges everything leaves the `1 x 1` identity;
+* `production_eq_bornEntropy` -- so the entropy the readout produces is exactly
+  `H(p)`. An identity, not a bound: the finite-dimensional inequality of
+  `CoarseReadout` is **tight** here, and tight in any dimension;
+* `heat_ge_production_pure` -- and the cycle charges `k_B T` times it.
+
+The witness is the draft's own proposed test. `equalSuperposition` is two levels of
+a mode in equal superposition on `l^2(N, C)`, read by a two-outcome detector, and
+`production_equalSuperposition` computes the production as exactly `log 2`.
+`not_finiteDimensional_l2` checks the space is not finite-dimensional -- the same
+rank argument `FiniteLifts.not_finiteDimensional_l2` uses for the real case -- so
+`CoarseReadout` could not have been applied to it at all.
+
+**What this does not cover.** The *inequality* for a mixed state of a mode: a
+thermal mode, say, whose spectrum is `(1-x) x^n` over all `n`. There `S(rho)` is a
+series rather than a finite sum, and the chain through `ArakiLieb` is
+finite-dimensional throughout. The obstruction is specific and worth naming so
+nobody mistakes it for laziness: the dilation is fine, because the label space
+stays finite, but the von Neumann entropy is only *lower* semicontinuous, so the
+finite-dimensional theorem does not transfer by truncating the state to its first
+`N` levels and passing to the limit. Closing it needs the entropy of a trace-class
+operator, which Mathlib does not have, or an argument that avoids it.
+
 ## What would finish the cell-biology leg
 
 The goal this work serves -- supporting the physics unification from the cell-biology
@@ -505,17 +550,24 @@ of the latest commit on this branch.
 | 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
-| 7 | The paper's status markings match what the companion contains | **Pending someone else, and the pending change is now obsolete.** PR #312 narrowed step 5's clause and added the coarse readout to the **Not shown** list; both edits would now be wrong, because item 3 is done, so the clause is accurate as the paper already has it and the `[Proved, in review]` marking is earned. Recommended on the PR: close it unmerged. Not closed, because it is a manuscript under review and the call is the author's |
+| 7 | The paper's status markings match what the companion contains | **Done.** PR #312 would have narrowed step 5's clause and added the coarse readout to the **Not shown** list. Item 3 made both edits wrong: the clause is accurate as the paper already has it, and `[Proved, in review]` is earned. The PR is closed unmerged, with the reasoning on it. One caveat the paper does not make and neither does this row: what the companion proves for *any* cut is finite-dimensional. A mode in a mixed state is item 9 |
+| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for a pure state, open for a mixed one.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, and as an identity rather than a bound; `production_equalSuperposition` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. A mixed mode needs the entropy of a trace-class operator; the reason the finite-dimensional theorem does not transfer by truncation is recorded above |
 | 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
-leg -- items 1, 2, 3 and 4 -- which never used a folding rate and is untouched by
-the rate findings. Item 7 is the only item not done, and it waits on a person, not
-on mathematics -- and what it waits on is now a decision to *withdraw* a correction
-rather than to apply one, which is the right kind of problem to be left with. No
-item is marked done on the strength of an unread module: the read of the quantum
-chain is part of item 8 above, and the claims it corrected are corrected.
+leg -- items 1, 2, 3, 4 and now 9 -- which never used a folding rate and is
+untouched by the rate findings. Item 9 is the only one still open, and it is open in
+one direction only: a *mixed* state of a mode. The pure case, which is the draft's
+own proposed test, is done and done as an identity. No item is marked done on the
+strength of an unread module: the read of the quantum chain is part of item 8
+above, and the claims it corrected are corrected.
+
+Item 9 was added after the owner pointed out that the ontology's oscillators are
+infinitely dimensional, so a theorem about finite matrices settles nothing about
+them. That is right, and it is the kind of thing this table exists to catch: items
+2 and 3 were both marked done while the whole chain lived on the finite rung of the
+repository's own dimension ladder.
 
 ## Related work elsewhere
 
