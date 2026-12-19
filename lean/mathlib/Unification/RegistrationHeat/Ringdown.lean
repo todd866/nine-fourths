@@ -718,6 +718,355 @@ theorem settled_rescaled {θ₀ : ℝ} (hθ₀ : 0 < θ₀) (k : Fin d → ℝ) 
 
 end RingdownPencils
 
+/-! ## §4 Ticks: what a record reading in whole ticks sees of the complex rate -/
+
+/-- **THEOREM** (aliasing). A record that reads the mode `e^{−iωt}` only at whole ticks `t = δ, 2δ, …`
+sees the same factor per tick from `ω₁` and `ω₂` exactly when `ω₁ − ω₂` is a whole multiple of
+`2π/δ`, a real number. So the record's frequencies are a lattice spaced by `2π/δ` along the real
+(reversible) direction, and all of them have the same imaginary part (decay). -/
+theorem same_record_iff {δ : ℝ} (hδ : δ ≠ 0) (ω₁ ω₂ : ℂ) :
+    cexp (-(I * ω₁ * δ)) = cexp (-(I * ω₂ * δ)) ↔ ∃ m : ℤ, ω₁ = ω₂ + m * (2 * π / δ) := by
+  have hδc : (δ : ℂ) ≠ 0 := by exact_mod_cast hδ
+  rw [exp_eq_exp_iff_exists_int]
+  constructor
+  · rintro ⟨n, hn⟩
+    refine ⟨-n, ?_⟩
+    have h2 : ω₁ * δ = ω₂ * δ - 2 * π * n := by
+      linear_combination I * hn + (ω₁ * δ - ω₂ * δ + 2 * π * n) * I_sq
+    field_simp
+    push_cast
+    linear_combination h2
+  · rintro ⟨m, hm⟩
+    refine ⟨-m, ?_⟩
+    rw [hm]
+    field_simp
+    push_cast
+    ring
+
+/-- **THEOREM**. Two frequencies the tick record cannot tell apart have the same decay. -/
+theorem same_record_im {δ : ℝ} (hδ : δ ≠ 0) {ω₁ ω₂ : ℂ}
+    (h : cexp (-(I * ω₁ * δ)) = cexp (-(I * ω₂ * δ))) : ω₁.im = ω₂.im := by
+  obtain ⟨m, hm⟩ := (same_record_iff hδ ω₁ ω₂).1 h
+  rw [hm]
+  have : ((m : ℂ) * (2 * π / δ)) = (((m : ℝ) * (2 * π / δ) : ℝ) : ℂ) := by push_cast; ring
+  rw [this, add_im, ofReal_im, add_zero]
+
+/-- **THEOREM** (the spacing at the Unruh tick is `κ`). The thermal tick at the Unruh temperature,
+`ħ / T_U` with `T_U = ħκ/2π` (`k_B = 1`), is `2π/κ`, and the alias spacing `2π/δ` is `κ`. -/
+theorem alias_spacing_unruh {ħ κ : ℝ} (hħ : 0 < ħ) (hκ : 0 < κ) :
+    2 * π / (ħ / Unruh.unruhTemperature ħ κ) = κ := by
+  unfold Unruh.unruhTemperature
+  have := Real.pi_pos.ne'; have := hħ.ne'; have := hκ.ne'
+  field_simp
+
+open RegistrationCore in
+/-- **THEOREM** (the decay rate in units of the tick rate). With the label step the thermal tick
+`ħ/(k_B T)` of a ledger, `γ = (k_B T/ħ) · (−½ ln s)`: the decay rate is the tick rate times half
+the log of the fraction lost per tick. Nothing here spaces successive decay rates. -/
+theorem gamma_mul_tick {P : Type*} [Preorder P] (R : RegistrationHeat P) (r e : ℝ) :
+    gamma r e R.thermalTick = R.tickRate * (-Real.log (surv r e) / 2) := by
+  have h := R.tickRate_mul_thermalTick
+  have ht : R.thermalTick ≠ 0 := by
+    intro h0; rw [h0, mul_zero] at h; exact zero_ne_one h
+  unfold gamma
+  field_simp
+  linear_combination (Real.log (surv r e)) * h
+
+/-- **NAMED HYPOTHESIS** (the thermal monodromy). Continued one thermal tick `τ` along the measurement
+axis, the mode `e^{ωt}` (real part of `ω` along the measurement axis, fold premise 2) returns
+multiplied by `μ`. A reading, not derived from the substrate model of §1. -/
+def ThermalMonodromy (μ : ℂ) (τ : ℝ) (ω : ℂ) : Prop := cexp (ω * τ) = μ
+
+/-- **THEOREM** (the monodromy fixes the real part). Under `ThermalMonodromy μ τ ω`, `τ > 0`,
+`Re ω = ln ‖μ‖ / τ`. -/
+theorem monodromy_re {μ ω : ℂ} {τ : ℝ} (hτ : 0 < τ) (h : ThermalMonodromy μ τ ω) :
+    ω.re = Real.log ‖μ‖ / τ := by
+  unfold ThermalMonodromy at h
+  have h1 : ‖cexp (ω * τ)‖ = Real.exp (ω.re * τ) := by
+    rw [Complex.norm_exp]; simp
+  rw [h] at h1
+  rw [h1, Real.log_exp]; field_simp
+
+/-- **THEOREM** (negative monodromy: imaginary parts spaced by `2π/τ`, offset a half). For `m > 0`
+and `τ > 0`: `e^{ωτ} = −m` exactly when `Re ω = ln m / τ` and `Im ω = (2n + 1) π / τ` for some
+integer `n`. At the Unruh tick `τ = 2π/κ` that is `Re ω = κ ln m / 2π` and `Im ω = (n + ½) κ`. -/
+theorem monodromy_neg_iff {m τ : ℝ} (hm : 0 < m) (hτ : 0 < τ) (ω : ℂ) :
+    ThermalMonodromy (-(m : ℂ)) τ ω ↔
+      ω.re = Real.log m / τ ∧ ∃ n : ℤ, ω.im = (2 * n + 1) * π / τ := by
+  have hτc : (τ : ℂ) ≠ 0 := by exact_mod_cast hτ.ne'
+  have hμ : -(m : ℂ) = cexp ((Real.log m : ℂ) + π * I) := by
+    rw [Complex.exp_add, ← ofReal_exp, Real.exp_log hm, Complex.exp_pi_mul_I]; ring
+  unfold ThermalMonodromy
+  rw [hμ, exp_eq_exp_iff_exists_int]
+  constructor
+  · rintro ⟨n, hn⟩
+    have hre := congrArg Complex.re hn
+    have him := congrArg Complex.im hn
+    simp only [mul_re, mul_im, ofReal_re, ofReal_im, add_re, add_im, I_re, I_im, intCast_re,
+      intCast_im, re_ofNat, im_ofNat] at hre him
+    refine ⟨by field_simp; linarith, n, ?_⟩
+    field_simp
+    linarith
+  · rintro ⟨hre, n, him⟩
+    refine ⟨n, ?_⟩
+    apply Complex.ext
+    · simp only [mul_re, mul_im, ofReal_re, ofReal_im, add_re, I_re, I_im, intCast_re, intCast_im,
+        re_ofNat, im_ofNat]
+      rw [hre]; field_simp; ring
+    · simp only [mul_re, mul_im, ofReal_re, ofReal_im, add_im, I_re, I_im, intCast_re, intCast_im,
+        re_ofNat, im_ofNat]
+      rw [him]; field_simp; ring
+
+/-- **THEOREM**. At the Unruh tick the offset form is `(n + ½) κ`. -/
+theorem half_offset_unruh {κ : ℝ} (hκ : 0 < κ) (n : ℤ) :
+    (2 * n + 1) * π / (2 * π / κ) = (n + 1 / 2) * κ := by
+  have := Real.pi_pos.ne'; have := hκ.ne'
+  field_simp
+
+/-- **THEOREM** (the substrate model under the monodromy). For the model's normal mode
+`ω = Ω − iγ` (§1), the monodromy `−m` at the tick `τ` holds exactly when `Ω τ = ln m` and
+`γ τ = (2n + 1) π` for some integer `n`. Along the measurement axis the swing frequency sets the
+modulus and the decay sets the phase. -/
+theorem model_monodromy {Ω γ m τ : ℝ} (hm : 0 < m) (hτ : 0 < τ) :
+    ThermalMonodromy (-(m : ℂ)) τ ((Ω : ℂ) - γ * I) ↔
+      Ω * τ = Real.log m ∧ ∃ n : ℤ, γ * τ = (2 * n + 1) * π := by
+  rw [monodromy_neg_iff hm hτ]
+  simp only [sub_re, sub_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im]
+  constructor
+  · rintro ⟨h1, n, h2⟩
+    refine ⟨by field_simp at h1; linarith, -n - 1, ?_⟩
+    field_simp at h2
+    push_cast
+    linarith
+  · rintro ⟨h1, n, h2⟩
+    refine ⟨by field_simp; linarith, -n - 1, ?_⟩
+    field_simp
+    push_cast
+    linarith
+
+/-- **THEOREM** (energy kept per thermal tick under the half offset). If `γ τ = (2n + 1) π`, the
+mode's energy after one tick `τ` is `e^{−2π(2n + 1)}` of itself: `s = e^{−2π(2n+1)}` for the
+model's survival (`sqrt_surv_eq_exp`). -/
+theorem survival_of_offset {r e τ : ℝ} (hs : 0 < surv r e) (hτ : 0 < τ) (n : ℤ)
+    (h : gamma r e τ * τ = (2 * n + 1) * π) :
+    surv r e = Real.exp (-(2 * π * (2 * n + 1))) := by
+  have h1 := sqrt_surv_eq_exp hs hτ
+  rw [h] at h1
+  have h2 := Real.sq_sqrt hs.le
+  rw [h1, ← Real.exp_nat_mul] at h2
+  rw [← h2]; congr 1; push_cast; ring
+
+/-- **NAMED HYPOTHESIS** (one quantum pays one cell). One quantum `ħ ω_R` of the mode's real part
+pays exactly for one registered cell of `m` states at the Landauer floor: `ħ ω_R = k_B T ln m`. -/
+def OneQuantumOneCell (ħ kB T ωR m : ℝ) : Prop := ħ * ωR = kB * T * Real.log m
+
+/-- **THEOREM**. `OneQuantumOneCell` is the statement that the modulus of the monodromy at the
+thermal tick is `m`: `e^{ω_R ħ/(k_B T)} = m`. -/
+theorem oneQuantum_iff_modulus {ħ kB T ωR m : ℝ} (hk : 0 < kB) (hT : 0 < T)
+    (hm : 0 < m) :
+    OneQuantumOneCell ħ kB T ωR m ↔ Real.exp (ωR * (ħ / (kB * T))) = m := by
+  unfold OneQuantumOneCell
+  have hkT : 0 < kB * T := mul_pos hk hT
+  constructor
+  · intro h
+    rw [show ωR * (ħ / (kB * T)) = Real.log m by field_simp; linarith, Real.exp_log hm]
+  · intro h
+    have := congrArg Real.log h
+    rw [Real.log_exp] at this
+    field_simp at this
+    linarith
+
+/-- **THEOREM** (one bit per cell gives `ln 2`). With the programme's one-bit cell the real part
+is fixed by `ħ ω_R = k_B T ln 2`, the Landauer floor. -/
+theorem bit_cell_iff {ħ kB T ωR : ℝ} :
+    OneQuantumOneCell ħ kB T ωR 2 ↔ ħ * ωR = kB * T * Real.log 2 := Iff.rfl
+
+/-- **THEOREM** (the discrepancy, sharp). A one-bit cell and a three-state cell cannot both price
+the same quantum: `OneQuantumOneCell` at `m = 2` excludes it at `m = 3`. So the model with one-bit
+cells gives `Re ω = (k_B T/ħ) ln 2`, not the standard asymptotic `(k_B T/ħ) ln 3`. -/
+theorem bit_cell_ne_three {ħ kB T ωR : ℝ} (hk : 0 < kB) (hT : 0 < T)
+    (h2 : OneQuantumOneCell ħ kB T ωR 2) : ¬ OneQuantumOneCell ħ kB T ωR 3 := by
+  unfold OneQuantumOneCell at *
+  intro h3
+  have hkT : 0 < kB * T := mul_pos hk hT
+  have : Real.log 2 = Real.log 3 := by
+    have := h2.symm.trans h3
+    exact mul_left_cancel₀ hkT.ne' this
+  have hlt : Real.log 2 < Real.log 3 := Real.log_lt_log (by norm_num) (by norm_num)
+  linarith
+
+/-! ## §5 Viscosity: the registration of shear -/
+
+/-- The registration of a horizon's shear. `X = ∫ σ_v² dv dA` is the shear budget in the horizon's
+Killing label `v`; `dA` the area the shear focuses; `σ` cells per unit area; `θ` the fraction of the
+shear-focused area the horizon registers; heat at the Landauer floor at `T_U = ħκ/(2π k_B)`.
+**NAMED HYPOTHESIS** `focusing`: `dA = X/κ`, Raychaudhuri's shear term written in the Killing
+label (affine shear `σ_λ = σ_v/(κλ)`, `∫ λ σ_λ² dλ = (1/κ) ∫ σ_v² dv`). -/
+structure ShearRegistration where
+  ħ : ℝ
+  kB : ℝ
+  κ : ℝ
+  σ : ℝ
+  θ : ℝ
+  X : ℝ
+  dA : ℝ
+  ħ_pos : 0 < ħ
+  kB_pos : 0 < kB
+  κ_pos : 0 < κ
+  σ_pos : 0 < σ
+  X_pos : 0 < X
+  focusing : dA = X / κ
+
+namespace ShearRegistration
+
+variable (S : ShearRegistration)
+
+/-- The horizon temperature `T_U = ħκ/(2π k_B)`. -/
+def T : ℝ := S.ħ * S.κ / (2 * π * S.kB)
+
+/-- Bits registered from the shear: `θ σ dA`. -/
+def bits : ℝ := S.θ * S.σ * S.dA
+
+/-- Heat exported for them at the Landauer floor. -/
+def heat : ℝ := S.kB * S.T * Real.log 2 * S.bits
+
+/-- Entropy per unit area: `k_B ln 2` per cell. -/
+def entropyDensity : ℝ := S.kB * Real.log 2 * S.σ
+
+/-- The viscosity: the registered heat is the viscous dissipation `2η ∫ σ_v² dv dA`, so
+`η = heat / (2X)`. -/
+def viscosity : ℝ := S.heat / (2 * S.X)
+
+/-- **THEOREM**. `η = θ ħ s/(4π k_B)`, whatever `σ` and `κ`. -/
+theorem viscosity_eq : S.viscosity = S.θ * S.ħ * S.entropyDensity / (4 * π * S.kB) := by
+  unfold viscosity heat bits T entropyDensity
+  rw [S.focusing]
+  have := S.κ_pos.ne'; have := S.X_pos.ne'; have := S.kB_pos.ne'; have := Real.pi_pos.ne'
+  field_simp
+  ring
+
+theorem entropyDensity_pos : 0 < S.entropyDensity :=
+  mul_pos (mul_pos S.kB_pos (Real.log_pos one_lt_two)) S.σ_pos
+
+/-- **THEOREM** (`η/s`). `η/s = θ ħ/(4π k_B)`. -/
+theorem eta_over_s : S.viscosity / S.entropyDensity = S.θ * S.ħ / (4 * π * S.kB) := by
+  rw [S.viscosity_eq]
+  have := S.entropyDensity_pos.ne'; have := S.kB_pos.ne'; have := Real.pi_pos.ne'
+  field_simp
+
+/-- **THEOREM** (the membrane value exactly when all the shear is registered). -/
+theorem eta_over_s_membrane_iff :
+    S.viscosity / S.entropyDensity = S.ħ / (4 * π * S.kB) ↔ S.θ = 1 := by
+  rw [S.eta_over_s]
+  have h : 0 < 4 * π * S.kB := by have := S.kB_pos; positivity
+  constructor
+  · intro h1
+    rw [div_left_inj₀ h.ne'] at h1
+    exact mul_right_cancel₀ S.ħ_pos.ne' (by linarith)
+  · intro h1; rw [h1, one_mul]
+
+/-- **THEOREM** (with `s = k_B/(4ħG)`, `η = θ/(16πG)`). If the cell density gives the
+Bekenstein–Hawking entropy density `k_B ln 2 σ = k_B/(4ħG)`, the viscosity is `θ/(16πG)`. -/
+theorem viscosity_newton {G : ℝ} (hG : 0 < G)
+    (hσ : S.kB * Real.log 2 * S.σ = S.kB / (4 * S.ħ * G)) :
+    S.viscosity = S.θ / (16 * π * G) := by
+  rw [S.viscosity_eq, entropyDensity, hσ]
+  have := S.kB_pos.ne'; have := S.ħ_pos.ne'; have := hG.ne'; have := Real.pi_pos.ne'
+  field_simp
+  ring
+
+/-- **THEOREM** (premise 9: no registration, no viscosity). -/
+theorem viscosity_eq_zero_iff : S.viscosity = 0 ↔ S.θ = 0 := by
+  rw [S.viscosity_eq]
+  have h1 := S.ħ_pos.ne'; have h2 := S.entropyDensity_pos.ne'
+  have h3 : 4 * π * S.kB ≠ 0 := by have := S.kB_pos; positivity
+  constructor
+  · intro h
+    rcases (div_eq_zero_iff.1 h) with h | h
+    · rcases mul_eq_zero.1 h with h | h
+      · rcases mul_eq_zero.1 h with h | h
+        · exact h
+        · exact absurd h h1
+      · exact absurd h h2
+    · exact absurd h h3
+  · intro h; rw [h]; simp
+
+end ShearRegistration
+
 end
 
 end Unification.Ringdown
+
+#print axioms Unification.Ringdown.Mode.energy_nonneg
+#print axioms Unification.Ringdown.Mode.energy_scale
+#print axioms Unification.Ringdown.energy_swing
+#print axioms Unification.Ringdown.swing_neg_swing
+#print axioms Unification.Ringdown.swing_injective
+#print axioms Unification.Ringdown.exp_neg_mul_I
+#print axioms Unification.Ringdown.exp_mul_I'
+#print axioms Unification.Ringdown.sym_swing
+#print axioms Unification.Ringdown.anti_swing
+#print axioms Unification.Ringdown.sym_scale
+#print axioms Unification.Ringdown.anti_scale
+#print axioms Unification.Ringdown.Fractions.surv_nonneg
+#print axioms Unification.Ringdown.step_energy
+#print axioms Unification.Ringdown.step_injective
+#print axioms Unification.Ringdown.modeAt_energy
+#print axioms Unification.Ringdown.cellAt_energy
+#print axioms Unification.Ringdown.outAt_energy
+#print axioms Unification.Ringdown.sym_modeAt
+#print axioms Unification.Ringdown.anti_modeAt
+#print axioms Unification.Ringdown.sqrt_surv_eq_exp
+#print axioms Unification.Ringdown.sym_modeAt_exact
+#print axioms Unification.Ringdown.anti_modeAt_exact
+#print axioms Unification.Ringdown.modeEnergy_succ
+#print axioms Unification.Ringdown.gamma_bounds
+#print axioms Unification.Ringdown.extent_eq
+#print axioms Unification.Ringdown.oneSite_charpoly
+#print axioms Unification.Ringdown.nonreal_root
+#print axioms Unification.Ringdown.oneSite_ringing
+#print axioms Unification.Ringdown.oneSite_ringing_needs
+#print axioms Unification.Ringdown.shift_factor_ge_one
+#print axioms Unification.Ringdown.read_not_injective
+#print axioms Unification.Ringdown.bookkeeping
+#print axioms Unification.Ringdown.registered_eq
+#print axioms Unification.Ringdown.escaped_eq
+#print axioms Unification.Ringdown.registered_escaped_ratio
+#print axioms Unification.Ringdown.geom_surv
+#print axioms Unification.Ringdown.registered_closed
+#print axioms Unification.Ringdown.surv_lt_one
+#print axioms Unification.Ringdown.modeEnergy_tendsto
+#print axioms Unification.Ringdown.registered_tendsto
+#print axioms Unification.Ringdown.escaped_tendsto
+#print axioms Unification.Ringdown.swing_hasSum
+#print axioms Unification.Ringdown.horizon_heat_eq_registered_iff
+#print axioms Unification.Ringdown.registered_succ
+#print axioms Unification.Ringdown.RingdownPencils.energies_eq
+#print axioms Unification.Ringdown.RingdownPencils.mismatch_eq
+#print axioms Unification.Ringdown.RingdownPencils.mismatch_full_eq
+#print axioms Unification.Ringdown.RingdownPencils.mismatch_tendsto
+#print axioms Unification.Ringdown.RingdownPencils.mismatch_hasSum
+#print axioms Unification.Ringdown.RingdownPencils.settled_gain_eq
+#print axioms Unification.Ringdown.RingdownPencils.mismatch_smul
+#print axioms Unification.Ringdown.RingdownPencils.ringing_unbounded
+#print axioms Unification.Ringdown.RingdownPencils.not_bounded_of_ringing
+#print axioms Unification.Ringdown.RingdownPencils.settled_no_constant_of_varying
+#print axioms Unification.Ringdown.RingdownPencils.settled_rescaled
+#print axioms Unification.Ringdown.same_record_iff
+#print axioms Unification.Ringdown.same_record_im
+#print axioms Unification.Ringdown.alias_spacing_unruh
+#print axioms Unification.Ringdown.gamma_mul_tick
+#print axioms Unification.Ringdown.monodromy_re
+#print axioms Unification.Ringdown.monodromy_neg_iff
+#print axioms Unification.Ringdown.half_offset_unruh
+#print axioms Unification.Ringdown.model_monodromy
+#print axioms Unification.Ringdown.survival_of_offset
+#print axioms Unification.Ringdown.oneQuantum_iff_modulus
+#print axioms Unification.Ringdown.bit_cell_iff
+#print axioms Unification.Ringdown.bit_cell_ne_three
+#print axioms Unification.Ringdown.ShearRegistration.viscosity_eq
+#print axioms Unification.Ringdown.ShearRegistration.entropyDensity_pos
+#print axioms Unification.Ringdown.ShearRegistration.eta_over_s
+#print axioms Unification.Ringdown.ShearRegistration.eta_over_s_membrane_iff
+#print axioms Unification.Ringdown.ShearRegistration.viscosity_newton
+#print axioms Unification.Ringdown.ShearRegistration.viscosity_eq_zero_iff
