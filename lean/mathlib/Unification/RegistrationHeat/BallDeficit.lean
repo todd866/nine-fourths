@@ -227,7 +227,6 @@ end ExchangeBall
 
 end Unification.RegistrationCore.CutEquilibrium
 
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.for
 #print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.deficit_in_frame
 #print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.curvQuad_symmetric
 #print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.linkDeficit_of_spheres
