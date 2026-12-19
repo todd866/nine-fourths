@@ -121,7 +121,7 @@ theorem Preserves.det_ne_zero (hN : CountFn N) {A : Matrix (Fin n) (Fin n) ℝ}
 
 /-- **THEOREM** (transitivity and an invariant form). If a set `G` of symmetries of `N` acts
 transitively on the unit sphere `{N = 1}` and preserves a positive-definite form `P`, then `N²`
-is a positive multiple of `P`'s quadratic form. -/
+is a positive-definite quadratic form (the proof takes a positive multiple of `P`). -/
 theorem quadratic_of_transitive (hN : CountFn N) (G : Set (Matrix (Fin n) (Fin n) ℝ))
     (P : Matrix (Fin n) (Fin n) ℝ) (hP : P.PosDef)
     (hGP : ∀ A ∈ G, ∀ x, qf P (A *ᵥ x) = qf P x)
@@ -532,8 +532,8 @@ theorem blind_links_metric (hpos : ∀ x, x ≠ 0 → 0 < linkCount μ x) (hb : 
   exact ⟨g, hg, fun u v => (H u v).symm⟩
 
 /-- **THEOREM** (the converse). If a metric's areas are the link counts, the exchange records no
-direction: the symmetries of the count (the metric's orthogonal maps, acting on bivectors) are
-transitive. -/
+direction: the matrices preserving the count act transitively on its unit sphere (reflections for
+the quadratic form of the squared count in the bivector). -/
 theorem metric_links_blind
     (hm : ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
       ∀ u v, gram g u v = linkCount μ (u ⨯₃ v) ^ 2) : DirectionBlind μ := by
