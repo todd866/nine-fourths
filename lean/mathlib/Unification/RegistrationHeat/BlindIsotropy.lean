@@ -294,6 +294,232 @@ theorem euclidean_of_transitive (hN : CountFn N) (G : Set (Matrix (Fin n) (Fin n
   quadratic_of_transitive hN G _ (moment_posDef hN).inv
     (fun A hA x => invariant_form hN (hG A hA) x) htr
 
+/-! ### The converse: a quadratic count has a transitive symmetry set (reflections) -/
+
+theorem bilin_symm {g : Matrix (Fin n) (Fin n) ℝ} (hg : g.IsHermitian) (a b : Fin n → ℝ) :
+    a ⬝ᵥ g *ᵥ b = b ⬝ᵥ g *ᵥ a := by
+  have ht : gᵀ = g := by simpa [conjTranspose_eq_transpose_of_trivial] using hg.eq
+  rw [dotProduct_mulVec, ← mulVec_transpose, ht, dotProduct_comm]
+
+theorem qf_sub {g : Matrix (Fin n) (Fin n) ℝ} (hg : g.IsHermitian) (a b : Fin n → ℝ) :
+    qf g (a - b) = qf g a - 2 * (a ⬝ᵥ g *ᵥ b) + qf g b := by
+  simp only [qf, mulVec_sub, dotProduct_sub, sub_dotProduct]
+  rw [bilin_symm hg b a]; ring
+
+/-- The reflection, for the form `g`, in the hyperplane `g`-orthogonal to `v`. -/
+noncomputable def reflectG (g : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  1 - (2 / qf g v) • vecMulVec v (g *ᵥ v)
+
+theorem reflectG_mulVec (g : Matrix (Fin n) (Fin n) ℝ) (v z : Fin n → ℝ) :
+    reflectG g v *ᵥ z = z - (2 / qf g v * (z ⬝ᵥ g *ᵥ v)) • v := by
+  rw [reflectG, sub_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec, dotProduct_comm (g *ᵥ v) z]
+  ext i
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_op]
+  ring
+
+/-- **THEOREM** (the converse: reflections). For a positive-definite `g`, any two vectors with
+`xᵀ g x = yᵀ g y = 1` are exchanged by a `g`-reflection, which preserves the form. -/
+theorem reflect_transitive {g : Matrix (Fin n) (Fin n) ℝ} (hg : g.PosDef) (x y : Fin n → ℝ)
+    (hx : qf g x = 1) (hy : qf g y = 1) :
+    ∃ A : Matrix (Fin n) (Fin n) ℝ, (∀ z, qf g (A *ᵥ z) = qf g z) ∧ A *ᵥ x = y := by
+  by_cases hxy : x = y
+  · exact ⟨1, fun z => by simp, by simp [hxy]⟩
+  set v := x - y with hvdef
+  have hv : v ≠ 0 := sub_ne_zero.2 hxy
+  have hqv : 0 < qf g v := by simpa using hg.dotProduct_mulVec_pos hv
+  refine ⟨reflectG g v, fun z => ?_, ?_⟩
+  · rw [reflectG_mulVec, show ∀ t : ℝ, z - t • v = z - t • v from fun _ => rfl]
+    have e : ∀ t : ℝ, qf g (z - t • v) = qf g z - 2 * t * (z ⬝ᵥ g *ᵥ v) + t ^ 2 * qf g v := by
+      intro t
+      rw [qf_sub hg.1, qf_smul]
+      simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]; ring
+    rw [e]
+    field_simp
+    ring
+  · rw [reflectG_mulVec]
+    have e1 : qf g v = 2 - 2 * (x ⬝ᵥ g *ᵥ y) := by rw [hvdef, qf_sub hg.1, hx, hy]; ring
+    have e2 : x ⬝ᵥ g *ᵥ v = 1 - (x ⬝ᵥ g *ᵥ y) := by
+      rw [hvdef, mulVec_sub, dotProduct_sub]; simp only [qf] at hx; rw [hx]
+    have h1 : 2 / qf g v * (x ⬝ᵥ g *ᵥ v) = 1 := by
+      rw [e2, div_mul_eq_mul_div, div_eq_one_iff_eq hqv.ne', e1]; ring
+    rw [h1, one_smul, hvdef, sub_sub_cancel]
+
+/-- **THEOREM** (the converse). If `N ≥ 0` and `N²` is a positive-definite quadratic form, the
+matrices preserving `N` act transitively on `{N = 1}`. -/
+theorem transitive_of_quadratic (hN0 : ∀ x, 0 ≤ N x) {g : Matrix (Fin n) (Fin n) ℝ}
+    (hg : g.PosDef) (hq : ∀ x, N x ^ 2 = qf g x) :
+    ∀ x y, N x = 1 → N y = 1 → ∃ A ∈ {A | Preserves N A}, A *ᵥ x = y := by
+  intro x y hx hy
+  obtain ⟨A, hA, hAx⟩ := reflect_transitive hg x y (by rw [← hq, hx]; norm_num)
+    (by rw [← hq, hy]; norm_num)
+  refine ⟨A, fun z => ?_, hAx⟩
+  have : N (A *ᵥ z) ^ 2 = N z ^ 2 := by rw [hq, hq, hA]
+  exact (pow_left_inj₀ (hN0 _) (hN0 _) two_ne_zero).1 this
+
 end Classical
+
+/-! ## 2. The link count, and the exchange that records no direction -/
+
+section Links
+
+variable {μ : Measure (Fin 3 → ℝ)}
+
+/-- **THEOREM** (absolutely homogeneous, so even). `N(c x) = |c| N(x)`. -/
+theorem linkCount_smul (μ : Measure (Fin 3 → ℝ)) (c : ℝ) (x : Fin 3 → ℝ) :
+    linkCount μ (c • x) = |c| * linkCount μ x := by
+  unfold linkCount
+  rw [← integral_const_mul]
+  congr 1; ext m
+  rw [dotProduct_smul, smul_eq_mul, abs_mul]
+
+theorem linkCount_neg (μ : Measure (Fin 3 → ℝ)) (x : Fin 3 → ℝ) :
+    linkCount μ (-x) = linkCount μ x := by
+  simpa using linkCount_smul μ (-1) x
+
+theorem linkCount_nonneg (μ : Measure (Fin 3 → ℝ)) (x : Fin 3 → ℝ) : 0 ≤ linkCount μ x :=
+  integral_nonneg fun _ => abs_nonneg _
+
+/-- Every link count `|n · x|` is integrable. -/
+def LinksIntegrable (μ : Measure (Fin 3 → ℝ)) : Prop :=
+  ∀ x : Fin 3 → ℝ, Integrable (fun m : Fin 3 → ℝ => |m ⬝ᵥ x|) μ
+
+/-- **THEOREM** (subadditive). -/
+theorem linkCount_add_le (hI : LinksIntegrable μ) (x y : Fin 3 → ℝ) :
+    linkCount μ (x + y) ≤ linkCount μ x + linkCount μ y := by
+  unfold linkCount
+  rw [← integral_add (hI x) (hI y)]
+  exact integral_mono (hI (x + y)) ((hI x).add (hI y)) fun m => by
+    simp only [dotProduct_add]; exact abs_add_le _ _
+
+/-- **THEOREM** (convex). With the two theorems above, the link count is a seminorm. -/
+theorem linkCount_convex (hI : LinksIntegrable μ) : ConvexOn ℝ Set.univ (linkCount μ) := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb _ => ?_⟩
+  calc linkCount μ (a • x + b • y) ≤ linkCount μ (a • x) + linkCount μ (b • y) :=
+        linkCount_add_le hI _ _
+    _ = a • linkCount μ x + b • linkCount μ y := by
+        rw [linkCount_smul, linkCount_smul, abs_of_nonneg ha, abs_of_nonneg hb]; rfl
+
+theorem abs_dot_le (m x : Fin 3 → ℝ) : |m ⬝ᵥ x| ≤ ∑ i, |x i| * |m i| := by
+  unfold dotProduct
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
+  exact Finset.sum_congr rfl fun i _ => by rw [abs_mul, mul_comm]
+
+theorem dot_continuous_left (x : Fin 3 → ℝ) : Continuous fun m : Fin 3 → ℝ => |m ⬝ᵥ x| := by
+  unfold dotProduct; fun_prop
+
+/-- **THEOREM**. If the exchange crosses every surface (`N(x) > 0` for `x ≠ 0`), every link
+count is integrable. -/
+theorem integrable_of_pos (hpos : ∀ x, x ≠ 0 → 0 < linkCount μ x) : LinksIntegrable μ := by
+  have hb : ∀ i : Fin 3, Integrable (fun m : Fin 3 → ℝ => |m i|) μ := by
+    intro i
+    by_contra h
+    have hi : (Pi.single i 1 : Fin 3 → ℝ) ≠ 0 := by
+      intro h'; have := congrFun h' i; simp at this
+    have hp := hpos _ hi
+    unfold linkCount at hp
+    simp only [dotProduct_single, mul_one] at hp
+    rw [integral_undef h] at hp
+    exact lt_irrefl _ hp
+  intro x
+  refine Integrable.mono' (integrable_finsetSum Finset.univ fun i _ => (hb i).const_mul |x i|)
+    (dot_continuous_left x).aestronglyMeasurable (Filter.Eventually.of_forall fun m => ?_)
+  rw [Real.norm_eq_abs, abs_abs]
+  exact abs_dot_le m x
+
+/-- **THEOREM**. An integrable link count is continuous. -/
+theorem linkCount_continuous (hI : LinksIntegrable μ) : Continuous (linkCount μ) := by
+  have hb : ∀ i : Fin 3, Integrable (fun m : Fin 3 → ℝ => |m i|) μ := fun i => by
+    simpa [dotProduct_single] using hI (Pi.single i 1)
+  refine continuous_iff_continuousAt.2 fun x₀ => ?_
+  refine continuousAt_of_dominated (bound := fun m => ∑ i, (|x₀ i| + 1) * |m i|)
+    (Filter.Eventually.of_forall fun x => (dot_continuous_left x).aestronglyMeasurable) ?_
+    (integrable_finsetSum Finset.univ fun i _ => (hb i).const_mul _)
+    (Filter.Eventually.of_forall fun m => by
+      have : Continuous fun x : Fin 3 → ℝ => |m ⬝ᵥ x| := by unfold dotProduct; fun_prop
+      exact this.continuousAt)
+  filter_upwards [Metric.ball_mem_nhds x₀ one_pos] with x hx
+  refine Filter.Eventually.of_forall fun m => ?_
+  rw [Real.norm_eq_abs, abs_abs]
+  refine (abs_dot_le m x).trans (Finset.sum_le_sum fun i _ => ?_)
+  refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+  have h1 : |x i - x₀ i| ≤ ‖x - x₀‖ := by
+    simpa using norm_le_pi_norm (x - x₀) i
+  have h2 : ‖x - x₀‖ < 1 := by simpa [dist_eq_norm] using hx
+  have := abs_sub_abs_le_abs_sub (x i) (x₀ i)
+  linarith
+
+/-- **THEOREM**. A link count that is positive off zero satisfies the hypotheses of section 1. -/
+theorem countFn_of_pos (hpos : ∀ x, x ≠ 0 → 0 < linkCount μ x) : CountFn (linkCount μ) :=
+  ⟨linkCount_continuous (integrable_of_pos hpos), linkCount_smul μ, hpos⟩
+
+/-- **The exchange records no direction.** Some set `G` of linear maps of area vectors leaves the
+link count unchanged and carries any surface with unit count to any other: nothing in the counts
+distinguishes one orientation from another. -/
+def DirectionBlind (μ : Measure (Fin 3 → ℝ)) : Prop :=
+  ∃ G : Set (Matrix (Fin 3) (Fin 3) ℝ), (∀ A ∈ G, Preserves (linkCount μ) A) ∧
+    ∀ x y, linkCount μ x = 1 → linkCount μ y = 1 → ∃ A ∈ G, A *ᵥ x = y
+
+/-- **THEOREM**. A direction-blind exchange that crosses every surface has a squared count that is
+a positive-definite quadratic form in the bivector. -/
+theorem blind_quadratic (hpos : ∀ x, x ≠ 0 → 0 < linkCount μ x) (hb : DirectionBlind μ) :
+    ∃ h : Matrix (Fin 3) (Fin 3) ℝ, h.PosDef ∧ ∀ x, linkCount μ x ^ 2 = x ⬝ᵥ h *ᵥ x := by
+  obtain ⟨G, hG, htr⟩ := hb
+  exact euclidean_of_transitive (countFn_of_pos hpos) G hG htr
+
+/-- **THEOREM** (W's metric statement from blindness). If the exchange crosses every surface and
+records no direction, a positive-definite metric has as the squared area of every parallelogram
+its squared link count. -/
+theorem blind_links_metric (hpos : ∀ x, x ≠ 0 → 0 < linkCount μ x) (hb : DirectionBlind μ) :
+    ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧ ∀ u v, gram g u v = linkCount μ (u ⨯₃ v) ^ 2 := by
+  obtain ⟨h, hh, hq⟩ := blind_quadratic hpos hb
+  obtain ⟨g, hg, H⟩ := (areas_exist_iff fun u v => linkCount μ (u ⨯₃ v) ^ 2).2
+    ⟨h, hh, fun u v => hq _⟩
+  exact ⟨g, hg, fun u v => (H u v).symm⟩
+
+/-- **THEOREM** (the converse). If a metric's areas are the link counts, the exchange records no
+direction: the symmetries of the count (the metric's orthogonal maps, acting on bivectors) are
+transitive. -/
+theorem metric_links_blind
+    (hm : ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
+      ∀ u v, gram g u v = linkCount μ (u ⨯₃ v) ^ 2) : DirectionBlind μ := by
+  obtain ⟨h, hh, hA⟩ := (areas_exist_iff fun u v => linkCount μ (u ⨯₃ v) ^ 2).1
+    (by obtain ⟨g, hg, H⟩ := hm; exact ⟨g, hg, fun u v => (H u v).symm⟩)
+  have hq : ∀ x, linkCount μ x ^ 2 = qf h x := fun x => by
+    obtain ⟨u, v, rfl⟩ := cross_surj x; exact hA u v
+  exact ⟨_, fun A hA => hA, transitive_of_quadratic (linkCount_nonneg μ) hh hq⟩
+
+/-- **THEOREM** (areas counted in links are a metric's areas ⇔ no direction is recorded), for an
+exchange that crosses every surface. -/
+theorem blind_iff_metric (hpos : ∀ x, x ≠ 0 → 0 < linkCount μ x) :
+    DirectionBlind μ ↔ ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
+      ∀ u v, gram g u v = linkCount μ (u ⨯₃ v) ^ 2 :=
+  ⟨blind_links_metric hpos, metric_links_blind⟩
+
+/-- **THEOREM**. W's isotropic exchange is direction-blind. -/
+theorem isotropic_blind (hμ : Isotropic μ) (hc : 0 < linkCount μ e₀) : DirectionBlind μ :=
+  metric_links_blind (isotropic_links_metric hμ hc)
+
+/-- **THEOREM**. So is every linear image of one. -/
+theorem linear_image_blind {μ₀ : Measure (Fin 3 → ℝ)} (hμ : Isotropic μ₀)
+    (hc : 0 < linkCount μ₀ e₀) {A : Matrix (Fin 3) (Fin 3) ℝ} (hA : IsUnit A.det) :
+    DirectionBlind (μ₀.map (A *ᵥ ·)) :=
+  metric_links_blind (linear_image_links_metric hμ hc hA)
+
+/-- **THEOREM** (the witness). The uniform distribution of link directions in a ball. -/
+theorem ballDirections_blind : DirectionBlind ballDirections :=
+  isotropic_blind ballDirections_isotropic ballDirections_count_pos
+
+/-- **THEOREM** (finitely many link directions record a direction). An exchange along finitely
+many directions (one positive weight on a nonzero direction) is not both crossing every surface
+and direction-blind. -/
+theorem finite_links_not_blind {ι : Type*} [Fintype ι] (m : ι → Fin 3 → ℝ) (w : ι → NNReal)
+    (i₀ : ι) (hw0 : 0 < w i₀) (hn0 : m i₀ ≠ 0) :
+    ¬ (DirectionBlind (Measure.sum fun i => (w i : ENNReal) • Measure.dirac (m i)) ∧
+      ∀ x, x ≠ 0 → 0 < linkCount (Measure.sum fun i => (w i : ENNReal) • Measure.dirac (m i)) x) :=
+  fun ⟨hb, hpos⟩ => finite_measure_links_not_metric m w i₀ hw0 hn0 (blind_links_metric hpos hb)
+
+end Links
 
 end Unification.RegistrationCore.BlindIsotropy
