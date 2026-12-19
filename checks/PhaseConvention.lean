@@ -1,5 +1,6 @@
 import Unification.CubeFourier
 import Unification.FoldTask
+import Unification.OscillatorNavierStokes.RelationalViscosity
 import Unification.RegistrationHeat.HorizonCollapse
 import Unification.RegistrationHeat.KrausBound
 import Unification.TwoOscillatorLock
@@ -16,9 +17,10 @@ energy below rewards agreement of pairs and, with strength k, the
 product of all four relative signs. The interaction, allowed contacts
 and supply of initially empty energy carriers are modelling inputs.
 
-Stability here means strict local minimality against every single flip.
+The binary stability test requires a strict minimum against every single flip.
 This is stronger than staying put under a tie rule and weaker than
-stability against collective perturbations. Depth counts contacts.
+stability against collective perturbations. The common rotation section
+below tests the latter on a continuous model. Depth counts contacts.
 The reversible whole keeps each outgoing carrier. We follow
 the distinction after the phase memories merge and test whether
 the carrier energy can account for the heat of a thermal process.
@@ -133,16 +135,18 @@ private def classes (k : ℤ) := (locks k).image classOf
 #guard (locks 2).card == 8 && classes 2 == {0, 2}
 #guard ∀ x : Phase, stable 2 x → energy 2 x = (if classOf x = 0 then -8 else 0)
 
--- A carrier can take the largest single flip cost in the tests.
+-- A carrier can take the largest single flip cost for k = 0, 1, 2.
 -- Permit a nonzero transfer only within the carrier's capacity. Keeping the
 -- outgoing carrier makes the very same gate undo the contact.
 private abbrev Carrier := Fin 11
-private def gate (k : ℤ) (i : Site) (p : Phase × Carrier) : Phase × Carrier :=
+private def transfer (E : Phase → ℤ) (i : Site) (p : Phase × Carrier) : Phase × Carrier :=
   let y := flip i p.1
-  let next := (p.2.val : ℤ) + energy k p.1 - energy k y
+  let next := (p.2.val : ℤ) + E p.1 - E y
   if next ≠ (p.2.val : ℤ) ∧ 0 ≤ next ∧ next ≤ 10 then
     (y, Fin.ofNat 11 next.toNat)
   else p
+
+private def gate (k : ℤ) := transfer (energy k)
 
 private def conserved (k : ℤ) (i : Site) (p : Phase × Carrier) : Bool :=
   let q := gate k i p
@@ -273,6 +277,165 @@ private def restoringAtAllSites (L : ℤ) :=
     · norm_num [rate, hc]
     · simp only [potential, hc, Real.cos_pi, Real.sin_pi]
       linarith)
+
+/-! ## A common rotation and a collective displacement
+
+Ask for a continuous energy unchanged by adding one angle to all
+four relative phases. Restrict its terms to cosines with coefficients
+−1, 0, 1 on each mode. A common shift cancels when the coefficients
+sum to zero. Apart from a constant there are six pair differences
+and three ways to compare the sums of two pairs, up to overall sign.
+Equal weights within each family impose permutation symmetry.
+
+Use coordinates x = (a+b-c-d)/2, y = (a+c-b-d)/2, z = (a+d-b-c)/2
+for the phases a, b, c, d modulo common shifts of the real lifts.
+The axes compare pairs of pairs. These are three relative coordinates
+for this example. No identification with physical space is assumed.
+-/
+section
+open Unification.OscillatorNavierStokes
+
+private def directions : Fin 9 → Fin 3 → ℤ :=
+  ![![1,1,0], ![1,-1,0], ![1,0,1], ![1,0,-1], ![0,1,1], ![0,1,-1],
+    ![2,0,0], ![0,2,0], ![0,0,2]]
+
+-- Twice the coefficients of a, b, c, d in the channel argument.
+private def twiceCoeffs (i : Fin 9) : Site → ℤ :=
+  let r := directions i
+  ![r 0 + r 1 + r 2, r 0 - r 1 - r 2, r 1 - r 0 - r 2, r 2 - r 0 - r 1]
+
+private def harmonics : Finset (Site → ℤ) :=
+  let choices := Finset.univ.image fun f : Site → Fin 3 => fun j => 2 * ((f j).val : ℤ) - 2
+  choices.filter fun w => w ≠ 0 ∧ ∑ j, w j = 0
+
+#guard harmonics.card == 18
+#guard harmonics = Finset.univ.biUnion fun i => {twiceCoeffs i, -twiceCoeffs i}
+
+-- At binary phases the cosine is the product of participating signs.
+-- For each family, remove the constant from 1 − cos and check that
+-- the remaining terms reproduce exactly the earlier energy basis.
+private def atCorner (x : Phase) (i : Fin 9) : ℤ :=
+  ∏ j : Site, if twiceCoeffs i j = 0 then 1 else sign x j
+
+#guard ∀ x : Phase,
+  (∑ i : Fin 9, if i.val < 6 then atCorner x i else 0) = pairs x ∧
+  (∀ i : Fin 9, 6 ≤ i.val → atCorner x i = quartet x)
+
+private noncomputable def stencil (k : ℝ) (f : ℝ → ℝ) (x y z : ℝ) : ℝ :=
+  f (x+y) + f (x-y) + f (x+z) + f (x-z) + f (y+z) + f (y-z) +
+  k/3 * (f (2*x) + f (2*y) + f (2*z))
+
+private noncomputable def law (k : ℝ) := stencil k (fun t => 1 - Real.cos t)
+private noncomputable def disp (i : Fin 9) : Disp := fun j => (directions i j : ℝ)
+private noncomputable def weight (k : ℝ) (i : Fin 9) : ℝ := if i.val < 6 then 1 else k/3
+
+-- Same amplitude formula as the relative-motion channels. Here the
+-- sum is a phase energy with additive offset 6+k. Units, wavevector
+-- and dynamics of a fluid are not supplied by this identity.
+variable (k x y z u : ℝ) (hk : 0 ≤ k)
+#guard_msgs (drop info) in
+#check (show (∑ i : Fin 9, Complex.normSq
+    (channelAmp (fun _ => weight k i) ![x,y,z] (disp i))) = law k x y z from by
+  have hw (i : Fin 9) : 0 ≤ weight k i := by unfold weight; split <;> positivity
+  have he (i : Fin 9) := normSq_channelAmp (c := fun _ => weight k i)
+    (r := disp i) (hw i) ![x,y,z]
+  simp only [he]
+  simp [Fin.sum_univ_succ, weight, phase, disp, directions, law, stencil, sub_eq_add_neg]
+  ring)
+
+-- The quadratic term at alignment is isotropic. The existing channel
+-- bounds control the remainder for each of the nine arguments.
+#guard_msgs (drop info) in
+#check (show stencil k (fun t => t^2/2) x y z =
+    (2 + 2*k/3) * (x^2 + y^2 + z^2) from by unfold stencil; ring)
+#check And.intro (quartic_le_one_sub_cos u) (one_sub_cos_le u)
+
+-- Check the coordinates against the original four phases.
+variable (a b c d : ℝ)
+#guard_msgs (drop info) in
+#check
+  let X := (a+b-c-d)/2
+  let Y := (a+c-b-d)/2
+  let Z := (a+d-b-c)/2
+  (show (X+Y, X-Y, X+Z, X-Z, Y+Z, Y-Z, 2*X, 2*Y, 2*Z) =
+    (a-d, b-c, a-c, b-d, a-b, c-d, a+b-c-d, a+c-b-d, a+d-b-c) from by
+    dsimp [X, Y, Z]
+    simp only [Prod.mk.injEq]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> ring)
+
+-- Balanced start (π,π,0,0). Move one of the first pair by 2u,
+-- then compare a different trial moving the pair together by u.
+#guard_msgs (drop info) in
+#check (show law k (Real.pi+u) u u - law k Real.pi 0 0 =
+    (k-1) * (1-Real.cos (2*u)) from by
+  simp [law, stencil, two_mul, Real.cos_add, Real.sin_add]
+  ring)
+
+#guard_msgs (drop info) in
+#check (show law k (Real.pi+u) 0 0 - law k Real.pi 0 0 =
+    2/3 * (1-Real.cos u) * (k * (1+Real.cos u) - 6) from by
+  simp [law, stencil, two_mul, Real.cos_add, Real.sin_add]
+  linear_combination (k/3) * (Real.sin_sq_add_cos_sq u))
+
+-- For 0 ≤ k ≤ 3 every nontrivial displacement along this path lowers the energy.
+-- At k = 3 the change is −2(1−cos u)². Curvature alone would miss this.
+variable (hsmall : k ≤ 3) (hu : Real.cos u < 1)
+#guard_msgs (drop info) in
+#check (show 2/3 * (1-Real.cos u) * (k * (1+Real.cos u) - 6) < 0 from by
+  have he : k * (1+Real.cos u) < 6 := calc
+    _ ≤ 3 * (1+Real.cos u) := mul_le_mul_of_nonneg_right hsmall (by linarith [Real.neg_one_le_cos u])
+    _ < 6 := by linarith
+  exact mul_neg_of_pos_of_neg (mul_pos (by norm_num) (sub_pos.mpr hu)) (sub_neg.mpr he))
+
+-- For k > 3 test all directions using the following factorisation.
+-- A, B and C stand for 1−cos of the three coordinate displacements.
+private noncomputable def excess (k A B C : ℝ) : ℝ :=
+  (2/3) * A * (k*(2-A)-6) + 2*A*(B+C) +
+  B * (2*k/3*(2-B)-C) + C * (2*k/3*(2-C)-B)
+
+#guard_msgs (drop info) in
+#check (show law k (Real.pi+x) y z - law k Real.pi 0 0 =
+    excess k (1-Real.cos x) (1-Real.cos y) (1-Real.cos z) from by
+  simp [law, stencil, excess, two_mul, Real.cos_add, Real.cos_sub, Real.sin_add]
+  linear_combination (k/3) * (Real.sin_sq_add_cos_sq x) +
+    (k/3) * (Real.sin_sq_add_cos_sq y) + (k/3) * (Real.sin_sq_add_cos_sq z))
+
+-- When k > 3 these strict coefficient conditions hold at the origin
+-- and persist nearby by continuity. Any nonzero small displacement
+-- modulo the common rotation makes at least one of A, B, C positive.
+variable (A B C : ℝ) (ha : 0 ≤ A) (hb : 0 ≤ B) (hc : 0 ≤ C)
+  (h1 : 6 < k * (2-A)) (h2 : C < 2*k/3*(2-B)) (h3 : B < 2*k/3*(2-C))
+  (moved : 0 < A ∨ 0 < B ∨ 0 < C)
+#guard_msgs (drop info) in
+#check (show 0 < excess k A B C from by
+  have _hp := sub_pos.mpr h1
+  have _hq := sub_pos.mpr h2
+  have _hr := sub_pos.mpr h3
+  unfold excess
+  rcases moved with h | h | h <;> positivity)
+
+end
+
+-- The earlier routing experiment defines locks by single flips at
+-- k = 2. That balanced outcome fails the collective test above.
+-- Raising k alone to 4 would require fourteen units for one proposal.
+-- Use pair strength 1/2 and quartet strength 2 instead. Scaling the
+-- k = 4 energy by 1/2 leaves every strict minimum in place.
+private def scaledEnergy (x : Phase) : ℤ := energy 4 x / 2
+
+#guard
+  let x : Phase := ![false, true, true, true]
+  energy 4 x - energy 4 (flip 0 x) == 14 && decide (gate 4 0 (x, 0) = (x, 0))
+
+#guard ∀ x, 2 * scaledEnergy x = energy 4 x ∧ stable 4 x = stable 2 x
+#guard ∀ i p, let q := transfer scaledEnergy i p
+  transfer scaledEnergy i q = p ∧ scaledEnergy q.1 + q.2.val = scaledEnergy p.1 + p.2.val
+
+-- At a fresh contact all phase outputs, hence both classes and the
+-- PhaseArea routing tables, agree with k = 2. Transfer sizes change.
+#guard ∀ i x, let out := transfer scaledEnergy i (x, 0)
+  out.1 = (gate 2 i (x, 0)).1 ∧ out.2.val =
+    if classOf x = 1 then (if classOf out.1 = 0 then 7 else 3) else 0
 
 -- Contact order comes from a reversible shift. The cut keeps only the
 -- phase pattern. Each incoming carrier starts empty and is used once.

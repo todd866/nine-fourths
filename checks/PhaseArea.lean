@@ -25,6 +25,13 @@ three relative phase pattern. Record only the stable class after the
 contact. The routing rule is an input. These probabilities describe
 repeated trials, not sequential updates of an already locked pattern.
 
+The class tests single flips. Under the continuous relative phase law
+in PhaseConvention, the balanced output at pair strength 1 and quartet
+strength 2 can lower its energy by moving two modes together. Halving
+the pair strength preserves every fresh contact's phase output and
+allows a strict local minimum modulo a common rotation. The transfers
+change, so equality of the tables does not imply equality of energies.
+
 Within a sector choose uniformly among a nonempty set of eligible sites.
 Require eligibility to respect permutations of the modes and global
 sign reversal. The unique minority site can be chosen alone, all three
