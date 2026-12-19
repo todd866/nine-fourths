@@ -382,6 +382,217 @@ theorem groundWeight_bounded_iff {β : ℝ} (hβ : 0 < β) :
 
 end PrimeCut
 
+/-! ## §2. Information is energy locked into a configuration: the first law of the record's flow -/
+
+section Info
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+
+/-- The energy `⟨H⟩_σ = Re tr(σ H)` of a state of the cut. -/
+def energy (E : ι → ℝ) (σ : DensityMatrix ι) : ℝ := ((σ.mat * ham E).trace).re
+
+/-- **THEOREM**. The modular energy of any `σ` measured by `ρ_β`'s generator is
+`⟨K_β⟩_σ = β ⟨H⟩_σ + ln Z(β)`. -/
+theorem modEnergy_gibbs (E : ι → ℝ) (β : ℝ) (σ : DensityMatrix ι) :
+    modEnergy (gibbs E β) σ = β * energy E σ + Real.log (partition E β) := by
+  rw [modEnergy, modHam_gibbs, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one,
+    Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul, σ.trace_eq_one, smul_eq_mul,
+    smul_eq_mul, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul, Complex.one_re,
+    mul_one, energy]
+
+/-- **THEOREM** (the first law of the cut's own flow). For every state `σ` of the cut,
+`S(σ) − S(ρ_β) = β (⟨H⟩_σ − ⟨H⟩_β) − D(σ ‖ ρ_β)`. -/
+theorem first_law_gibbs (E : ι → ℝ) (β : ℝ) (σ : DensityMatrix ι) :
+    vonNeumannEntropy σ - vonNeumannEntropy (gibbs E β) =
+      β * (energy E σ - energy E (gibbs E β)) - quantumRelEnt σ (gibbs E β) := by
+  rw [first_law, modEnergy_gibbs, modEnergy_gibbs]; ring
+
+/-- The mean energy `Σ_c p_β(c) E(c)` of the cut at `β`. -/
+def meanE (E : ι → ℝ) (β : ℝ) : ℝ := ∑ c, prob E β c * E c
+
+theorem energy_gibbs (E : ι → ℝ) (β : ℝ) : energy E (gibbs E β) = meanE E β := by
+  rw [energy, gibbs, ham, diagonal_mul_diagonal, trace_diagonal, meanE, Complex.re_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [← Complex.ofReal_mul, Complex.ofReal_re]
+
+/-- **THEOREM**. `S(ρ_β) = β ⟨H⟩_β + ln Z(β)`. -/
+theorem entropy_gibbs (E : ι → ℝ) (β : ℝ) :
+    vonNeumannEntropy (gibbs E β) = β * meanE E β + Real.log (partition E β) := by
+  rw [entropy_eq_modEnergy, modEnergy_gibbs, energy_gibbs]
+
+/-- The **unfolded** state: `β = 0`, every configuration equally weighted. -/
+abbrev unfolded (E : ι → ℝ) : DensityMatrix ι := gibbs E 0
+
+/-- The **information** a state holds: its entropy deficit from the unfolded state,
+`I(σ) = S(ρ₀) − S(σ)` (nats). -/
+def info (E : ι → ℝ) (σ : DensityMatrix ι) : ℝ :=
+  vonNeumannEntropy (unfolded E) - vonNeumannEntropy σ
+
+/-- The **locked energy** of a state: the energy it holds below the unfolded state,
+`L(σ) = ⟨H⟩₀ − ⟨H⟩_σ`. -/
+def locked (E : ι → ℝ) (σ : DensityMatrix ι) : ℝ := energy E (unfolded E) - energy E σ
+
+/-- **THEOREM** (information is a relative entropy). `I(σ) = D(σ ‖ ρ₀)` for every state of the cut:
+the unfolded state's generator is a constant, so the first law has no energy term. -/
+theorem info_eq_relEnt (E : ι → ℝ) (σ : DensityMatrix ι) :
+    info E σ = quantumRelEnt σ (unfolded E) := by
+  have h := first_law_gibbs E 0 σ
+  rw [info]; linarith
+
+/-- **THEOREM** (information is energy locked into a configuration, exactly). At every `β`,
+`I(ρ_β) = β L(ρ_β) − D(ρ₀ ‖ ρ_β)`: the information of the folded state is `β` times the energy it
+has locked, less the relative entropy of the unfolded state from the folded one. -/
+theorem info_eq_locked (E : ι → ℝ) (β : ℝ) :
+    info E (gibbs E β) = β * locked E (gibbs E β) - quantumRelEnt (unfolded E) (gibbs E β) := by
+  have h := first_law_gibbs E β (unfolded E)
+  rw [info, locked]; linarith
+
+/-- **THEOREM** (the same in bits). `I(ρ_β)/ln 2 = β L(ρ_β)/ln 2 − D(ρ₀ ‖ ρ_β)/ln 2`. -/
+theorem info_bits (E : ι → ℝ) (β : ℝ) :
+    info E (gibbs E β) / Real.log 2 =
+      β * locked E (gibbs E β) / Real.log 2 -
+        quantumRelEnt (unfolded E) (gibbs E β) / Real.log 2 := by
+  rw [info_eq_locked, sub_div]
+
+/-- **THEOREM** (the budget). `I(ρ_β) ≤ β L(ρ_β)`. -/
+theorem info_le_locked (E : ι → ℝ) (β : ℝ) :
+    info E (gibbs E β) ≤ β * locked E (gibbs E β) := by
+  rw [info_eq_locked]
+  linarith [relEnt_nonneg (gibbs_faithful E β) (unfolded E)]
+
+theorem prob_of_const (E : ι → ℝ) (hE : ∀ c d, E c = E d) (β : ℝ) (c : ι) :
+    prob E β c = 1 / Fintype.card ι := by
+  have hw : ∀ d, weight E β d = weight E β c := fun d => by rw [weight, weight, hE d c]
+  rw [prob, partition]
+  simp_rw [hw]
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have := weight_pos E β c
+  have hc : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
+  field_simp
+
+/-- **THEOREM** (without a fold, no difference). The cut's state at `β` is the unfolded state
+exactly when `β = 0` or every configuration has the same energy. -/
+theorem gibbs_eq_unfolded_iff (E : ι → ℝ) (β : ℝ) :
+    gibbs E β = unfolded E ↔ β = 0 ∨ ∀ c d, E c = E d := by
+  constructor
+  · intro h
+    by_contra hne
+    push Not at hne
+    obtain ⟨hβ, c, d, hcd⟩ := hne
+    have hdiag : ∀ x, prob E β x = prob E 0 x := fun x => by
+      have := congrArg (fun ρ : DensityMatrix ι => ρ.mat x x) h
+      simp only [gibbs, diagonal_apply_eq] at this
+      exact_mod_cast this
+    have h0 : prob E 0 c = prob E 0 d := by
+      rw [prob, prob, weight, weight]; simp
+    exact prob_ne E hβ hcd (by rw [hdiag, hdiag, h0])
+  · rintro (rfl | hE)
+    · rfl
+    · apply DensityMatrix.ext
+      simp only [gibbs, prob_of_const E hE]
+
+/-- **THEOREM** (a first fold is needed for any information). `I(ρ_β) = 0` exactly when `β = 0` or
+the energy does not distinguish configurations. -/
+theorem info_eq_zero_iff (E : ι → ℝ) (β : ℝ) :
+    info E (gibbs E β) = 0 ↔ β = 0 ∨ ∀ c d, E c = E d := by
+  rw [info_eq_relEnt, ← gibbs_eq_unfolded_iff,
+    (quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful (gibbs_faithful E 0) _)).2]
+
+/-! ### `dS = β dE` along the cut's states -/
+
+/-- The variance of the energy at `β`: `⟨H²⟩_β − ⟨H⟩_β²`. -/
+def varE (E : ι → ℝ) (β : ℝ) : ℝ := ∑ c, prob E β c * E c ^ 2 - meanE E β ^ 2
+
+theorem varE_eq (E : ι → ℝ) (β : ℝ) : varE E β = ∑ c, prob E β c * (E c - meanE E β) ^ 2 := by
+  have h1 := sum_prob E β
+  have expand : ∀ c, prob E β c * (E c - meanE E β) ^ 2 =
+      prob E β c * E c ^ 2 - 2 * meanE E β * (prob E β c * E c) +
+        meanE E β ^ 2 * prob E β c := fun c => by ring
+  simp_rw [expand]
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, h1,
+    varE, meanE]
+  ring
+
+theorem varE_nonneg (E : ι → ℝ) (β : ℝ) : 0 ≤ varE E β := by
+  rw [varE_eq]
+  exact Finset.sum_nonneg fun c _ => mul_nonneg (prob_pos E β c).le (sq_nonneg _)
+
+theorem hasDerivAt_weight (E : ι → ℝ) (β : ℝ) (c : ι) :
+    HasDerivAt (fun b => weight E b c) (-(E c * weight E β c)) β := by
+  have h := ((hasDerivAt_id β).neg.mul_const (E c)).exp
+  convert h using 1
+  · funext b; rfl
+  · show -(E c * Real.exp (-β * E c)) = Real.exp (-β * E c) * (-1 * E c)
+    ring
+
+theorem hasDerivAt_partition (E : ι → ℝ) (β : ℝ) :
+    HasDerivAt (fun b => partition E b) (-∑ c, E c * weight E β c) β := by
+  have h := HasDerivAt.fun_sum (u := Finset.univ) fun c _ => hasDerivAt_weight E β c
+  rw [← Finset.sum_neg_distrib]
+  simpa [partition] using h
+
+theorem meanE_eq (E : ι → ℝ) (b : ℝ) : meanE E b = (∑ c, E c * weight E b c) / partition E b := by
+  rw [meanE, Finset.sum_div]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [prob]; ring
+
+/-- **THEOREM**. `d⟨H⟩_β/dβ = −Var_β(H)`. -/
+theorem hasDerivAt_meanE (E : ι → ℝ) (β : ℝ) :
+    HasDerivAt (fun b => meanE E b) (-varE E β) β := by
+  set A := ∑ c, E c ^ 2 * weight E β c
+  set B := ∑ c, E c * weight E β c
+  have hN : HasDerivAt (fun b => ∑ c, E c * weight E b c) (-A) β := by
+    have := HasDerivAt.fun_sum (u := Finset.univ)
+      fun c _ => (hasDerivAt_weight E β c).const_mul (E c)
+    convert this using 1
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    ring
+  have hZ : HasDerivAt (fun b => partition E b) (-B) β := hasDerivAt_partition E β
+  have hq := hN.div hZ (partition_pos E β).ne'
+  have hfun : (fun b => meanE E b) = fun b => (∑ c, E c * weight E b c) / partition E b :=
+    funext (meanE_eq E)
+  rw [hfun]
+  convert hq using 1
+  have hZp := (partition_pos E β).ne'
+  have hsq : ∑ c, prob E β c * E c ^ 2 = A / partition E β := by
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [prob]; ring
+  rw [varE, meanE_eq, hsq]
+  field_simp
+  ring
+
+/-- **THEOREM** (the thermodynamic identity on the cut, `dS = β dE`).
+`dS(ρ_β)/dβ = β · d⟨H⟩_β/dβ = −β Var_β(H)`. -/
+theorem hasDerivAt_entropy (E : ι → ℝ) (β : ℝ) :
+    HasDerivAt (fun b => vonNeumannEntropy (gibbs E b)) (β * -varE E β) β := by
+  have hlog : HasDerivAt (fun b => Real.log (partition E b)) (-meanE E β) β := by
+    have := (hasDerivAt_partition E β).log (partition_pos E β).ne'
+    convert this using 1
+    rw [meanE_eq]; ring
+  have h := ((hasDerivAt_id β).mul (hasDerivAt_meanE E β)).add hlog
+  have hfun : (fun b => vonNeumannEntropy (gibbs E b)) =
+      fun b => id b * meanE E b + Real.log (partition E b) := funext (entropy_gibbs E)
+  rw [hfun]
+  convert h using 1
+  simp only [id_eq, one_mul]; ring
+
+/-- **THEOREM** (information produced per unit energy locked is `β`). Along the cut's states,
+`dL/dβ = Var_β(H) ≥ 0` and `dI/dβ = β · dL/dβ`. -/
+theorem hasDerivAt_info_locked (E : ι → ℝ) (β : ℝ) :
+    HasDerivAt (fun b => locked E (gibbs E b)) (varE E β) β ∧
+      HasDerivAt (fun b => info E (gibbs E b)) (β * varE E β) β := by
+  constructor
+  · have h := (hasDerivAt_meanE E β).const_sub (meanE E 0)
+    simp_rw [locked, energy_gibbs]
+    simpa using h
+  · have h := (hasDerivAt_entropy E β).const_sub (vonNeumannEntropy (unfolded E))
+    simp_rw [info]
+    convert h using 1; ring
+
+end Info
+
 end
 
 end Unification.RegistrationCore.FoldThermo
