@@ -1,9 +1,13 @@
 import Unification.EntanglementSharedStructure
+import Unification.RegistrationHeat.HorizonCollapse
+import Unification.RegistrationHeat.QuantumClausius
+import Unification.RegistrationHeat.EntropyFirstLaw
 
 namespace Unification.RegistrationCore.FoldDecoherence
 
 open MeasurementAsErasure Matrix Finset
 open Unification.EntanglementSharedStructure
+open TimeFromReversibleWhole ExchangeSpace HorizonCollapse EntropyFirstLaw
 
 noncomputable section
 
@@ -363,6 +367,105 @@ theorem copy_inner (s : J) (φ ψ : (J → α) → ℂ) :
   Equiv.sum_comp (copy s).symm (fun x => star (φ x) * ψ x)
 
 end Copy
+
+/-! ## 3. The first fold registers nothing -/
+
+section FirstFold
+
+variable {J α R : Type*} [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α] [AddGroup α]
+
+/-- The copy as a step of a whole: the system and its parts, and the rest `R` untouched. -/
+def copyWhole (s : J) : Metatime.ForwardWhole ((J → α) × R) := ⟨Prod.map (copy s) id⟩
+
+omit [Fintype J] [Fintype α] [DecidableEq α] in
+/-- **THEOREM**. A cut that holds the system and every part can undo the copy from what it holds. -/
+theorem copy_recoverable (s : J) :
+    Recoverable (copyWhole (R := R) s).T (Prod.fst : (J → α) × R → J → α) :=
+  ⟨(copy s).symm, fun w => by simp [copyWhole]⟩
+
+omit [Fintype J] [Fintype α] [DecidableEq α] in
+theorem copyWhole_surjective (s : J) : Function.Surjective (copyWhole (α := α) (R := R) s).T :=
+  fun w => ⟨((copy s).symm w.1, w.2), by simp [copyWhole]⟩
+
+/-- **THEOREM** (the first fold is not a registration). The record of what a cut holding the
+system and every part holds has count zero at every step of the copy. -/
+theorem firstFold_count_zero (s : J) (m₀ : J → α) (t : ℕ) :
+    (cutCount (copyWhole (R := R) s) (descRecord Prod.fst) m₀).count t = 0 :=
+  desc_count_zero_of_recoverable _ (copyWhole_surjective s) (copy_recoverable s) m₀ t
+
+/-- **THEOREM** (and pays nothing). The same record's Landauer ledger exports no heat over any
+stretch. -/
+theorem firstFold_heat_zero (bath : Landauer.ThermalBath) {ħ : ℝ} (hħ : 0 < ħ) (s : J)
+    (m₀ : J → α) {p q : ℕ} (hpq : p ≤ q) :
+    (cutHeat bath hħ (copyWhole (R := R) s) (descRecord Prod.fst) m₀).heat q -
+      (cutHeat bath hħ (copyWhole (R := R) s) (descRecord Prod.fst) m₀).heat p = 0 :=
+  (cutHeat bath hħ _ _ m₀).paid_only_registered p q hpq (by
+    show (cutCount _ (descRecord Prod.fst) m₀).elapsed p q = 0
+    simp [TickCount.elapsed, firstFold_count_zero s m₀])
+
+omit [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α] [AddGroup α] in
+/-- **THEOREM** (in a finite whole nothing is lost for ever). In a whole with finitely many
+configurations, every injective step returns every configuration after a common period, and
+nothing any cut tells apart is lost for ever (`HorizonCollapse.finite_whole_returns`). -/
+theorem finite_recoheres {Q : Type*} [Finite (J → α)] [Finite R]
+    (T : (J → α) × R → (J → α) × R) (hT : Function.Injective T) :
+    (∃ n, 1 ≤ n ∧ ∀ w, T^[n] w = w) ∧ ∀ π : (J → α) × R → Q, ¬ LostForever T π :=
+  finite_whole_returns hT
+
+end FirstFold
+
+/-! ## 4. The second fold: a part lost for ever -/
+
+section Lost
+
+variable {L : Type*}
+
+/-- **THEOREM** (the lost part leaves every finite cut for ever). In the inflow whole
+(`HorizonCollapse.inflow`) what is at layer `0` now is at layer `−t` after `t` steps. For every
+finite set `F` of layers there is a step after which layer `−t` is never in `F`, and the content
+of layer `0` affects no layer of `F` again. -/
+theorem inflow_leaves (F : Finset ℤ) :
+    ∃ t₀ : ℕ, ∀ t, t₀ ≤ t → -(t : ℤ) ∉ F ∧ ∀ r ∈ F, ∀ (x : ℤ → L) (l : L),
+      ((inflowWhole (L := L)).T^[t] (Function.update x 0 l)) r = (inflowWhole.T^[t] x) r := by
+  refine ⟨F.sum (fun r => r.natAbs) + 1, fun t ht => ⟨fun hm => ?_, fun r hr x l => ?_⟩⟩
+  · have := Finset.single_le_sum (f := fun r : ℤ => r.natAbs) (fun _ _ => Nat.zero_le _) hm
+    simp only [Int.natAbs_neg, Int.natAbs_natCast] at this
+    omega
+  · have hb := Finset.single_le_sum (f := fun r : ℤ => r.natAbs) (fun _ _ => Nat.zero_le _) hr
+    have hne : r + (t : ℤ) ≠ 0 := by omega
+    rw [inflow_iterate, inflow_iterate, Function.update_of_ne hne]
+
+/-- The parts a party holds at step `t`: every part other than `k`, and `k` only while the layer
+`−t` that carries its content is one of the finitely many layers `F` the party reads. -/
+def heldAt {J : Type*} [DecidableEq J] (k : J) (F : Finset ℤ) (t : ℕ) (j : J) : Prop :=
+  j ≠ k ∨ -(t : ℤ) ∈ F
+
+instance {J : Type*} [DecidableEq J] (k : J) (F : Finset ℤ) (t : ℕ) :
+    DecidablePred (heldAt k F t) := fun _ => instDecidableOr
+
+/-- **THEOREM** (durable: no finite party can undo it). Let part `k` of the branching state be
+carried into the inflow. For every party that reads finitely many layers `F` and holds every other
+part, there is a step after which it can never undo the branching. -/
+theorem lost_cannot_undo {J α : Type*} [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α]
+    [Nonempty J] [Nontrivial α] (k : J) (F : Finset ℤ) :
+    ∃ t₀ : ℕ, ∀ t, t₀ ≤ t → ¬ CanUndo (α := α) (heldAt k F t) := by
+  obtain ⟨t₀, ht⟩ := inflow_leaves (L := α) F
+  refine ⟨t₀, fun t htt hu => ?_⟩
+  have := (canUndo_iff _).1 hu k
+  rcases this with h | h
+  · exact h rfl
+  · exact (ht t htt).1 h
+
+/-- **THEOREM** (and the loss is registered, for ever). Every finite record that reads the layer
+the lost part crosses, and keeps its latest observation, has an unending count
+(`HorizonCollapse.horizon_unending`, with the part's values as the layer's states). -/
+theorem lost_registers {α M : Type*} [Fintype α] [DecidableEq α] [Nonempty α] [Fintype M]
+    [DecidableEq M] (hα : 2 ≤ Fintype.card α) (C : FiniteCut (ℤ → α) α M)
+    (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C) (m₀ : M) :
+    (cutCount inflowWhole C m₀).Unending :=
+  horizon_unending hα C hobs hK m₀
+
+end Lost
 
 end
 
