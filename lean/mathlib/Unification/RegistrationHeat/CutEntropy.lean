@@ -231,6 +231,277 @@ theorem entropy_piKron (ρ : ∀ l, DensityMatrix (α l)) :
 
 end PiKron
 
+/-! ## Spectral entropy: three invariances -/
+
+section SpecLemmas
+
+/-- **THEOREM**. Relabelling the rows and columns of `M` by bijections does not change the spectral
+entropy of `M Mᴴ`. -/
+theorem specEntropy_submatrix {κ μ m n : Type*} [Fintype κ] [DecidableEq κ] [Fintype μ]
+    [Fintype m] [DecidableEq m] [Fintype n] (M : Matrix m n ℂ) (f : κ ≃ m) (g : μ ≃ n) :
+    specEntropy (isHermitian_mul_conjTranspose_self (M.submatrix f g)) =
+      specEntropy (isHermitian_mul_conjTranspose_self M) := by
+  have h : M.submatrix f g * (M.submatrix f g)ᴴ = (M * Mᴴ).submatrix f f := by
+    rw [conjTranspose_submatrix, submatrix_mul_equiv]
+  rw [specEntropy_eq_roots, specEntropy_eq_roots, h]
+  have h2 : (M * Mᴴ).submatrix f f = Matrix.reindex f.symm f.symm (M * Mᴴ) := rfl
+  rw [h2, Matrix.charpoly_reindex]
+
+/-- **THEOREM**. A Hermitian matrix of trace `1` on a one-point index has spectral entropy `0`. -/
+theorem specEntropy_unique {κ : Type*} [Fintype κ] [DecidableEq κ] [Unique κ] {H : Matrix κ κ ℂ}
+    (hH : H.IsHermitian) (htr : H.trace = 1) : specEntropy hH = 0 := by
+  unfold specEntropy
+  rw [Fintype.sum_unique]
+  have h := hH.trace_eq_sum_eigenvalues
+  rw [htr, Fintype.sum_unique] at h
+  have h1 : hH.eigenvalues default = 1 := by
+    have h' : ((hH.eigenvalues default : ℝ) : ℂ) = 1 := by simpa using h.symm
+    exact_mod_cast h'
+  rw [h1, Real.negMulLog_one]
+
+/-- **THEOREM**. Transposition does not change the spectral entropy. -/
+theorem specEntropy_transpose {κ : Type*} [Fintype κ] [DecidableEq κ] {H : Matrix κ κ ℂ}
+    (hH : H.IsHermitian) (hHt : Hᵀ.IsHermitian) : specEntropy hHt = specEntropy hH := by
+  rw [specEntropy_eq_roots, specEntropy_eq_roots, Matrix.charpoly_transpose]
+
+end SpecLemmas
+
+/-! ## §2. The exchange and the entropy of its cuts -/
+
+/-- An exchange graph: each link has two ends (`Bool`), and each end sits at a site. A site carries
+the state spaces of the link ends at it; no site has a position or a size. -/
+structure ExchangeGraph (V L : Type*) where
+  site : L → Bool → V
+
+/-- The entanglement entropy of a link pair with coefficient matrix `ψ` (rows: end `false`): the
+entropy of either end's reduced state, `S(ψ ψᴴ)` in nats. -/
+def linkEntropy {S : Type*} [Fintype S] [DecidableEq S] (ψ : Matrix S S ℂ) : ℝ :=
+  specEntropy (isHermitian_mul_conjTranspose_self ψ)
+
+/-- The whole's amplitude at a basis state `x` of every link end: the product over links of the
+pair's amplitude. It does not depend on where the ends sit. -/
+def wholeAmp {L S : Type*} [Fintype L] (ψ : L → Matrix S S ℂ) (x : L → Bool → S) : ℂ :=
+  ∏ l, ψ l (x l false) (x l true)
+
+namespace ExchangeGraph
+
+variable {V L S : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S] [DecidableEq S]
+variable (G : ExchangeGraph V L) (A : Finset V)
+
+/-- The ends of link `l` that the region `A` holds. -/
+abbrev Held (l : L) := {b : Bool // G.site l b ∈ A}
+
+/-- The ends of link `l` that the region does not hold. -/
+abbrev Rest (l : L) := {b : Bool // ¬ G.site l b ∈ A}
+
+/-- A state of the link's two ends from a state of the ends `A` holds and one of the rest. -/
+def join (l : L) (u : G.Held A l → S) (w : G.Rest A l → S) : Bool → S :=
+  fun b => if h : G.site l b ∈ A then u ⟨b, h⟩ else w ⟨b, h⟩
+
+/-- One link's coefficient matrix across the cut. -/
+def linkCut (ψ : Matrix S S ℂ) (l : L) : Matrix (G.Held A l → S) (G.Rest A l → S) ℂ :=
+  Matrix.of fun u w => ψ (G.join A l u w false) (G.join A l u w true)
+
+/-- Joining the region's ends and the rest is a bijection onto the basis states of all link ends. -/
+def joinEquiv : ((∀ l, G.Held A l → S) × (∀ l, G.Rest A l → S)) ≃ (L → Bool → S) where
+  toFun p := fun l => G.join A l (p.1 l) (p.2 l)
+  invFun x := (fun l b => x l b.1, fun l b => x l b.1)
+  left_inv p := by
+    refine Prod.ext (funext fun l => funext fun b => ?_) (funext fun l => funext fun b => ?_)
+    · simp [join, b.2]
+    · simp [join, b.2]
+  right_inv x := by
+    funext l b
+    by_cases h : G.site l b ∈ A <;> simp [join, h]
+
+/-- The whole's coefficient matrix across the cut `A | Aᶜ`: its entry at `(y, z)` is the whole's
+amplitude at the basis state with `y` on the ends `A` holds and `z` on the rest
+(`cutCoeff_eq_whole`). -/
+def cutCoeff (ψ : L → Matrix S S ℂ) : Matrix (∀ l, G.Held A l → S) (∀ l, G.Rest A l → S) ℂ :=
+  Matrix.of fun y z => ∏ l, G.linkCut A (ψ l) l (y l) (z l)
+
+theorem cutCoeff_eq_whole (ψ : L → Matrix S S ℂ) (y z) :
+    G.cutCoeff A ψ y z = wholeAmp ψ (G.joinEquiv A (y, z)) := rfl
+
+/-- **THEOREM**. `ρ_A` factorises over links: `C Cᴴ` is the tensor product of each link's
+`c_l c_lᴴ` on the ends `A` holds. -/
+theorem cutCoeff_mul_conjTranspose (ψ : L → Matrix S S ℂ) :
+    G.cutCoeff A ψ * (G.cutCoeff A ψ)ᴴ =
+      piKron fun l => G.linkCut A (ψ l) l * (G.linkCut A (ψ l) l)ᴴ := by
+  ext y y'
+  simp only [Matrix.mul_apply, conjTranspose_apply, piKron_apply, cutCoeff, Matrix.of_apply]
+  rw [Fintype.prod_sum]
+  refine Finset.sum_congr rfl fun z _ => ?_
+  rw [star_prod, ← Finset.prod_mul_distrib]
+
+/-- **THEOREM**. A link's coefficient matrix across the cut is normalised when the link is. -/
+theorem linkCut_pure {ψ : Matrix S S ℂ} (hψ : IsPureState ψ) (l : L) :
+    IsPureState (G.linkCut A ψ l) := by
+  rw [Unification.EntanglementSharedStructure.isPureState_iff_sum_norm_sq] at hψ ⊢
+  set e := Equiv.piEquivPiSubtypeProd (fun b => G.site l b ∈ A) (fun _ => S)
+  have hj : ∀ u w, G.join A l u w = e.symm (u, w) := fun _ _ => rfl
+  calc ∑ u, ∑ w, ‖G.linkCut A ψ l u w‖ ^ 2
+      = ∑ p : (G.Held A l → S) × (G.Rest A l → S), ‖ψ (e.symm p false) (e.symm p true)‖ ^ 2 := by
+        rw [← Fintype.sum_prod_type']; rfl
+    _ = ∑ x : Bool → S, ‖ψ (x false) (x true)‖ ^ 2 :=
+        e.symm.sum_comp (fun x : Bool → S => ‖ψ (x false) (x true)‖ ^ 2)
+    _ = ∑ p : S × S, ‖ψ p.1 p.2‖ ^ 2 :=
+        (Equiv.boolArrowEquivProd S).sum_comp (fun p : S × S => ‖ψ p.1 p.2‖ ^ 2)
+    _ = ∑ a, ∑ b, ‖ψ a b‖ ^ 2 := Fintype.sum_prod_type _
+    _ = 1 := hψ
+
+/-- **THEOREM**. The whole's coefficient matrix across any cut is normalised when every link is. -/
+theorem cutCoeff_pure {ψ : L → Matrix S S ℂ} (hψ : ∀ l, IsPureState (ψ l)) :
+    IsPureState (G.cutCoeff A ψ) := by
+  unfold IsPureState
+  rw [G.cutCoeff_mul_conjTranspose A ψ, trace_piKron]
+  exact Finset.prod_eq_one fun l _ => G.linkCut_pure A (hψ l) l
+
+/-- The links cut by the boundary of `A`: exactly one end in `A`. -/
+def cutLinks : Finset L := univ.filter fun l => ¬ (G.site l false ∈ A ↔ G.site l true ∈ A)
+
+/-- The reduced state of the region: the partial trace of the whole's pure state over the ends the
+region does not hold (`EntanglementSharedStructure.reducedLeft_eq_partialTraceRight`). -/
+def reduced (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) :
+    DensityMatrix (∀ l, G.Held A l → S) :=
+  reducedLeft (G.cutCoeff A ψ) (G.cutCoeff_pure A hψ)
+
+/-- **THEOREM** (one link). The entropy of a link's factor of `ρ_A` is the link's entanglement
+entropy if the boundary of `A` cuts it, and `0` if `A` holds both ends or neither. -/
+theorem linkCut_entropy {ψ : Matrix S S ℂ} (hψ : IsPureState ψ) (l : L) :
+    specEntropy (isHermitian_mul_conjTranspose_self (G.linkCut A ψ l)) =
+      if ¬ (G.site l false ∈ A ↔ G.site l true ∈ A) then linkEntropy ψ else 0 := by
+  have hc : (G.linkCut A ψ l * (G.linkCut A ψ l)ᴴ).trace = 1 := G.linkCut_pure A hψ l
+  by_cases h0 : G.site l false ∈ A <;> by_cases h1 : G.site l true ∈ A
+  · -- both ends held
+    rw [if_neg (not_not.mpr (iff_of_true h0 h1))]
+    haveI : IsEmpty (G.Rest A l) := ⟨fun ⟨b, hb⟩ => by cases b <;> simp_all⟩
+    letI : Unique (G.Rest A l → S) := Pi.uniqueOfIsEmpty _
+    rw [specEntropy_mul_conjTranspose]
+    exact specEntropy_unique _ (by rw [Matrix.trace_mul_comm]; exact hc)
+  · -- end `false` held, end `true` not
+    rw [if_pos (by tauto)]
+    letI : Unique (G.Held A l) :=
+      { default := ⟨false, h0⟩, uniq := fun ⟨b, hb⟩ => by cases b; rfl; exact absurd hb h1 }
+    letI : Unique (G.Rest A l) :=
+      { default := ⟨true, h1⟩, uniq := fun ⟨b, hb⟩ => by cases b; exact absurd h0 hb; rfl }
+    have hcut : G.linkCut A ψ l =
+        ψ.submatrix (Equiv.funUnique (G.Held A l) S) (Equiv.funUnique (G.Rest A l) S) := by
+      ext u w
+      simp only [linkCut, join, Matrix.of_apply, Matrix.submatrix_apply, Equiv.funUnique_apply,
+        dif_pos h0, dif_neg h1]
+      rfl
+    rw [hcut, specEntropy_submatrix]
+    rfl
+  · -- end `true` held, end `false` not
+    rw [if_pos (by tauto)]
+    letI : Unique (G.Held A l) :=
+      { default := ⟨true, h1⟩, uniq := fun ⟨b, hb⟩ => by cases b; exact absurd hb h0; rfl }
+    letI : Unique (G.Rest A l) :=
+      { default := ⟨false, h0⟩, uniq := fun ⟨b, hb⟩ => by cases b; rfl; exact absurd h1 hb }
+    have hcut : G.linkCut A ψ l =
+        ψᵀ.submatrix (Equiv.funUnique (G.Held A l) S) (Equiv.funUnique (G.Rest A l) S) := by
+      ext u w
+      simp only [linkCut, join, Matrix.of_apply, Matrix.submatrix_apply, Equiv.funUnique_apply,
+        dif_pos h1, dif_neg h0, Matrix.transpose_apply]
+      rfl
+    rw [hcut, specEntropy_submatrix, specEntropy_mul_conjTranspose]
+    have ht : (ψᵀ)ᴴ * ψᵀ = (ψ * ψᴴ)ᵀ := by
+      have hct : (ψᵀ)ᴴ = (ψᴴ)ᵀ := by ext i j; simp
+      rw [Matrix.transpose_mul, hct]
+    rw [specEntropy_congr _ ((isHermitian_mul_conjTranspose_self ψ).transpose) ht]
+    exact specEntropy_transpose _ _
+  · -- neither end held
+    rw [if_neg (not_not.mpr (iff_of_false h0 h1))]
+    haveI : IsEmpty (G.Held A l) := ⟨fun ⟨b, hb⟩ => by cases b <;> simp_all⟩
+    letI : Unique (G.Held A l → S) := Pi.uniqueOfIsEmpty _
+    exact specEntropy_unique _ hc
+
+/-- **THEOREM** (the entropy of a cut of the exchange). The entropy of the region's reduced state
+is the sum, over the links its boundary cuts, of each link's entanglement entropy. -/
+theorem cut_entropy (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) :
+    vonNeumannEntropy (G.reduced A ψ hψ) = ∑ l ∈ G.cutLinks A, linkEntropy (ψ l) := by
+  have hρ : G.reduced A ψ hψ =
+      piKronDensity fun l => reducedLeft (G.linkCut A (ψ l) l) (G.linkCut_pure A (hψ l) l) :=
+    DensityMatrix.ext (G.cutCoeff_mul_conjTranspose A ψ)
+  rw [hρ, entropy_piKron, cutLinks, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  exact G.linkCut_entropy A (hψ l) l
+
+/-- **THEOREM** (uniform links). If every link has entanglement entropy `E`, the region's entropy
+is `E` times the number of links its boundary cuts. -/
+theorem cut_entropy_uniform (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) {E : ℝ}
+    (hE : ∀ l, linkEntropy (ψ l) = E) :
+    vonNeumannEntropy (G.reduced A ψ hψ) = E * (G.cutLinks A).card := by
+  rw [G.cut_entropy A ψ hψ, Finset.sum_congr rfl fun l _ => hE l, Finset.sum_const, nsmul_eq_mul,
+    mul_comm]
+
+/-- The area of the boundary of `A`: the number of exchange links through it times the area per
+link `a` (section R's definition). -/
+def area (a : ℝ) : ℝ := a * (G.cutLinks A).card
+
+/-- **THEOREM** (the area law of the exchange). With every link of entanglement `E` and area per
+link `a > 0`, `S(ρ_A) = η · area(∂A)` with `η = E / a`. Assumed: the link state (pure pairs) and
+its uniformity. Not assumed: an area law, a registration, `NoInterior`. -/
+theorem area_law (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) {E a : ℝ}
+    (hE : ∀ l, linkEntropy (ψ l) = E) (ha : 0 < a) :
+    vonNeumannEntropy (G.reduced A ψ hψ) = E / a * G.area A a := by
+  rw [G.cut_entropy_uniform A ψ hψ hE, area]
+  field_simp
+
+end ExchangeGraph
+
+/-! ### Maximally entangled links -/
+
+section MaxEnt
+
+variable {S : Type*} [Fintype S] [DecidableEq S]
+
+/-- The maximally entangled pair on `S × S`: `ψ = |S|^{−1/2} · 1`. -/
+def maxEntLink (S : Type*) [Fintype S] [DecidableEq S] : Matrix S S ℂ :=
+  (((Real.sqrt (Fintype.card S))⁻¹ : ℝ) : ℂ) • (1 : Matrix S S ℂ)
+
+theorem maxEntLink_mul :
+    maxEntLink S * (maxEntLink S)ᴴ =
+      Matrix.diagonal fun _ => ((1 / (Fintype.card S : ℝ) : ℝ) : ℂ) := by
+  have hc : ((Real.sqrt (Fintype.card S))⁻¹ : ℝ) * (Real.sqrt (Fintype.card S))⁻¹ =
+      1 / (Fintype.card S : ℝ) := by
+    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _), one_div]
+  ext i j
+  by_cases h : i = j
+  · subst h
+    simp [maxEntLink, Matrix.mul_apply, Matrix.one_apply, ← hc]
+  · simp [maxEntLink, Matrix.mul_apply, Matrix.one_apply, h, Matrix.diagonal_apply_ne _ h]
+
+theorem maxEntLink_pure [Nonempty S] : IsPureState (maxEntLink S) := by
+  unfold IsPureState
+  rw [maxEntLink_mul, Matrix.trace_diagonal, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hn : (Fintype.card S : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  rw [← Complex.ofReal_natCast, ← Complex.ofReal_mul]
+  rw [mul_one_div_cancel hn, Complex.ofReal_one]
+
+/-- **THEOREM**. A maximally entangled link has entanglement entropy `ln |S|`. -/
+theorem linkEntropy_maxEnt [Nonempty S] : linkEntropy (maxEntLink S) = Real.log (Fintype.card S) := by
+  have hD : (Matrix.diagonal fun _ : S => ((1 / (Fintype.card S : ℝ) : ℝ) : ℂ)).IsHermitian := by
+    rw [Matrix.isHermitian_diagonal_iff]; intro _; exact Complex.conj_ofReal _
+  rw [linkEntropy, specEntropy_congr _ hD maxEntLink_mul,
+    specEntropy_diagonal (fun _ => 1 / (Fintype.card S : ℝ)) hD, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul]
+  have hn : (0 : ℝ) < Fintype.card S := Nat.cast_pos.mpr Fintype.card_pos
+  rw [Real.negMulLog, one_div, Real.log_inv]
+  field_simp
+
+end MaxEnt
+
+/-- **THEOREM** (maximally entangled links). If every link is maximally entangled, the region's
+entropy is (links cut) × `ln |S|`. -/
+theorem ExchangeGraph.cut_entropy_maxEnt {V L S : Type*} [DecidableEq V] [Fintype L]
+    [DecidableEq L] [Fintype S] [DecidableEq S] [Nonempty S] (G : ExchangeGraph V L)
+    (A : Finset V) :
+    vonNeumannEntropy (G.reduced A (fun _ => maxEntLink S) fun _ => maxEntLink_pure) =
+      (G.cutLinks A).card * Real.log (Fintype.card S) := by
+  rw [G.cut_entropy_uniform A _ _ fun _ => linkEntropy_maxEnt, mul_comm]
+
 end
 
 end Unification.RegistrationCore.CutEntropy
