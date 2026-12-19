@@ -385,6 +385,142 @@ theorem coherent_ge_near {b ρ t s : ℝ} (hb : 0 ≤ b) (ht : b ≤ M.coherent 
   unfold coherent
   linarith
 
+lemma ceiling_nonneg : 0 ≤ M.ceiling := sq_nonneg _
+
+/-- **DEFINITION**. The fraction of labels in `[0, T]` at which the coherent energy is at least
+`r`: the density of the alignment set `{t | r ≤ |Σ a_i e^{iθ_i(t)}|²}` up to `T`. -/
+def alignDensity (r T : ℝ) : ℝ :=
+  volume.real {t : ℝ | t ∈ Set.Icc 0 T ∧ r ≤ M.coherent t} / T
+
+omit [Fintype ι] in
+lemma term_sub (i : ι) (s t : ℝ) : M.term i s - M.term i t = (M.amp i : ℂ) *
+    Complex.exp ((M.angle i t : ℂ) * Complex.I) *
+    (Complex.exp (Complex.I * ((M.freq i * (s - t) : ℝ) : ℂ)) - 1) := by
+  rw [term, term, mul_sub, mul_one, mul_assoc, ← Complex.exp_add]
+  congr 3
+  push_cast
+  unfold angle
+  push_cast
+  ring
+
+end Modes
+
+/-! ## 3. Alignment recurs -/
+
+/-- **THEOREM** (simultaneous return; Dirichlet's pigeonhole argument, COMPARISON: Kronecker,
+Poincaré recurrence). For finitely many frequencies `ω_i`, any step `s` and any `K ≥ 1`, some
+multiple `m s` with `1 ≤ m ≤ K^n` (`n` the number of modes) turns every phase by a whole number of
+turns up to `2π / K`. -/
+theorem simultaneous_return {ι : Type*} [Fintype ι] (ω : ι → ℝ) (s : ℝ) {K : ℕ} (hK : 0 < K) :
+    ∃ m : ℕ, 1 ≤ m ∧ m ≤ K ^ Fintype.card ι ∧
+      ∀ i, ∃ z : ℤ, |ω i * (m * s) - z * (2 * Real.pi)| ≤ 2 * Real.pi / K := by
+  have hpi : 0 < 2 * Real.pi := Real.two_pi_pos
+  have hKr : (0 : ℝ) < K := by exact_mod_cast hK
+  set x : ℕ → ι → ℝ := fun m i => ω i * (m * s) / (2 * Real.pi) with hx
+  have hbox : ∀ m i, ⌊(K : ℝ) * Int.fract (x m i)⌋₊ < K := fun m i =>
+    (Nat.floor_lt (mul_nonneg hKr.le (Int.fract_nonneg _))).mpr
+      (mul_lt_of_lt_one_right hKr (Int.fract_lt_one _))
+  let box : ℕ → (ι → Fin K) := fun m i => ⟨⌊(K : ℝ) * Int.fract (x m i)⌋₊, hbox m i⟩
+  have key : ∀ a b : ℕ, a < b → b ≤ K ^ Fintype.card ι → box a = box b →
+      ∃ m : ℕ, 1 ≤ m ∧ m ≤ K ^ Fintype.card ι ∧
+        ∀ i, ∃ z : ℤ, |ω i * (m * s) - z * (2 * Real.pi)| ≤ 2 * Real.pi / K := by
+    intro a b hab hb heq
+    refine ⟨b - a, by omega, by omega, fun i => ?_⟩
+    have hfl : ⌊(K : ℝ) * Int.fract (x a i)⌋₊ = ⌊(K : ℝ) * Int.fract (x b i)⌋₊ :=
+      congrArg Fin.val (congrFun heq i)
+    have hd : |(K : ℝ) * Int.fract (x b i) - (K : ℝ) * Int.fract (x a i)| < 1 := by
+      have h1 := Nat.floor_le (mul_nonneg hKr.le (Int.fract_nonneg (x a i)))
+      have h2 := Nat.lt_floor_add_one ((K : ℝ) * Int.fract (x a i))
+      have h3 := Nat.floor_le (mul_nonneg hKr.le (Int.fract_nonneg (x b i)))
+      have h4 := Nat.lt_floor_add_one ((K : ℝ) * Int.fract (x b i))
+      rw [hfl] at h1 h2
+      rw [abs_lt]; constructor <;> linarith
+    have hfr : |Int.fract (x b i) - Int.fract (x a i)| < 1 / K := by
+      rw [← mul_sub, abs_mul, abs_of_pos hKr] at hd
+      rw [lt_div_iff₀ hKr]; linarith
+    refine ⟨⌊x b i⌋ - ⌊x a i⌋, ?_⟩
+    have hsplit : ω i * (((b - a : ℕ) : ℝ) * s) - ((⌊x b i⌋ - ⌊x a i⌋ : ℤ) : ℝ) * (2 * Real.pi) =
+        (Int.fract (x b i) - Int.fract (x a i)) * (2 * Real.pi) := by
+      have e1 := Int.floor_add_fract (x b i)
+      have e2 := Int.floor_add_fract (x a i)
+      have hxb : x b i * (2 * Real.pi) = ω i * (b * s) := by
+        rw [hx]; field_simp
+      have hxa : x a i * (2 * Real.pi) = ω i * (a * s) := by
+        rw [hx]; field_simp
+      rw [Nat.cast_sub hab.le]
+      push_cast
+      have : ω i * ((b - a) * s) = x b i * (2 * Real.pi) - x a i * (2 * Real.pi) := by
+        rw [hxb, hxa]; ring
+      rw [this]
+      linear_combination (-(2 * Real.pi)) * e1 + (2 * Real.pi) * e2
+    rw [hsplit, abs_mul, abs_of_pos hpi]
+    calc |Int.fract (x b i) - Int.fract (x a i)| * (2 * Real.pi) ≤ 1 / K * (2 * Real.pi) :=
+          mul_le_mul_of_nonneg_right hfr.le hpi.le
+      _ = 2 * Real.pi / K := by ring
+  have hcard : (Finset.univ : Finset (ι → Fin K)).card <
+      (Finset.range (K ^ Fintype.card ι + 1)).card := by
+    simp [Finset.card_univ, Fintype.card_fin]
+  obtain ⟨a, ha, b, hb, hne, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard
+    (f := box) (fun _ _ => Finset.mem_coe.mpr (Finset.mem_univ _))
+  have ha' : a ≤ K ^ Fintype.card ι := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+  have hb' : b ≤ K ^ Fintype.card ι := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
+  rcases lt_or_gt_of_ne hne with h | h
+  · exact key a b h hb' heq
+  · exact key b a h ha' heq.symm
+
+namespace Modes
+
+variable {ι : Type*} [Fintype ι] (M : Modes ι)
+
+/-- **THEOREM** (the coherent sum returns). For any label `t₀`, step `s` and `K ≥ 1`, some
+`m ∈ [1, K^n]` brings the coherent sum at `t₀ + m s` within `(2π / K) Σ |a_i|` of its value at
+`t₀`. -/
+theorem amplitude_return (t₀ s : ℝ) {K : ℕ} (hK : 0 < K) :
+    ∃ m : ℕ, 1 ≤ m ∧ m ≤ K ^ Fintype.card ι ∧
+      ‖M.amplitude (t₀ + m * s) - M.amplitude t₀‖ ≤ 2 * Real.pi / K * ∑ i, |M.amp i| := by
+  obtain ⟨m, hm1, hmK, hz⟩ := simultaneous_return M.freq s hK
+  refine ⟨m, hm1, hmK, ?_⟩
+  rw [amplitude, amplitude, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [M.term_sub, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_exp_ofReal_mul_I, mul_one, add_sub_cancel_left, mul_comm (2 * Real.pi / K)]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  obtain ⟨z, hzi⟩ := hz i
+  have hper : Complex.exp (Complex.I * ((M.freq i * (m * s) : ℝ) : ℂ)) =
+      Complex.exp (Complex.I * ((M.freq i * (m * s) - z * (2 * Real.pi) : ℝ) : ℂ)) := by
+    push_cast
+    rw [mul_sub, Complex.exp_sub]
+    have : Complex.I * ((z : ℂ) * (2 * (Real.pi : ℂ))) = (z : ℂ) * (2 * Real.pi * Complex.I) := by
+      ring
+    rw [this, Complex.exp_int_mul_two_pi_mul_I, div_one]
+  rw [hper]
+  calc ‖Complex.exp (Complex.I * ((M.freq i * (m * s) - z * (2 * Real.pi) : ℝ) : ℂ)) - 1‖
+      ≤ ‖M.freq i * (m * s) - z * (2 * Real.pi)‖ := Real.norm_exp_I_mul_ofReal_sub_one_le
+    _ ≤ 2 * Real.pi / K := by rw [Real.norm_eq_abs]; exact hzi
+
+/-- **THEOREM** (near return after every label). For every label `t₀`, tolerance `ε > 0` and
+label `a`, there is a label `t ≥ a` at which the coherent sum is within `ε` of its value at `t₀`. -/
+theorem amplitude_recurs (t₀ : ℝ) {ε : ℝ} (hε : 0 < ε) (a : ℝ) :
+    ∃ t, a ≤ t ∧ ‖M.amplitude t - M.amplitude t₀‖ ≤ ε := by
+  set A := ∑ i, |M.amp i|
+  have hA : 0 ≤ A := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  set K : ℕ := ⌈2 * Real.pi * A / ε⌉₊ + 1
+  have hK : 0 < K := Nat.succ_pos _
+  set s : ℝ := max (a - t₀) 0 + 1
+  have hs : 1 ≤ s := by simp only [s]; linarith [le_max_right (a - t₀) 0]
+  obtain ⟨m, hm1, _, hbound⟩ := M.amplitude_return t₀ s hK
+  refine ⟨t₀ + m * s, ?_, hbound.trans ?_⟩
+  · have hm : (1 : ℝ) ≤ m := by exact_mod_cast hm1
+    have : s ≤ m * s := le_mul_of_one_le_left (by linarith) hm
+    linarith [le_max_left (a - t₀) 0]
+  · have hKr : (0 : ℝ) < K := by exact_mod_cast hK
+    have hK2 : 2 * Real.pi * A / ε ≤ K := by
+      have := Nat.le_ceil (2 * Real.pi * A / ε)
+      simp only [K]; push_cast; linarith
+    rw [div_le_iff₀ hε] at hK2
+    rw [div_mul_eq_mul_div, div_le_iff₀ hKr]
+    linarith
+
 end Modes
 
 /-! ## 2. The threshold: a registration is paid for only where the modes line up -/
@@ -466,6 +602,250 @@ theorem payable_iff_order (hpos : 0 < ∑ i, |M.amp i|) (t : ℝ) :
   rw [S.payable_iff, Modes.order, div_le_div_iff_of_pos_right hpos, Modes.coherent,
     Real.sqrt_le_iff]
   exact ⟨fun h => ⟨norm_nonneg _, h⟩, fun h => h.2⟩
+
+/-- **THEOREM** (alignment pays). If the ceiling covers a bit, `k_B T ln 2 ≤ κ (Σ |a_i|)²`, every
+aligned label is payable. -/
+theorem payable_of_aligned (hb : R.bitCost ≤ S.κ * M.ceiling) {t : ℝ} (h : M.Aligned t) :
+    S.Payable t := by
+  rw [Payable, M.coherent_of_aligned h]; exact hb
+
+/-- **THEOREM** (near alignment pays). With nonnegative amplitudes, if every phase satisfies
+`c ≤ cos (θ_i(t) − θ)` with `c ≥ 0` and `k_B T ln 2 ≤ κ (c Σ a_i)²`, the label is payable. -/
+theorem payable_of_spread {t θ c : ℝ} (hamp : ∀ i, 0 ≤ M.amp i) (hc : 0 ≤ c)
+    (h : ∀ i, c ≤ Real.cos (M.angle i t - θ)) (hb : R.bitCost ≤ S.κ * (c * ∑ i, M.amp i) ^ 2) :
+    S.Payable t :=
+  hb.trans (mul_le_mul_of_nonneg_left (M.coherent_ge_of_spread hamp hc h) S.κ_pos.le)
+
+omit S in
+lemma elapsed_int (hW : WholeBits R) (p q : ℝ) : ∃ m : ℤ, R.count.elapsed p q = m := by
+  obtain ⟨a, ha⟩ := hW p
+  obtain ⟨b, hb⟩ := hW q
+  exact ⟨b - a, by rw [TickCount.elapsed, ha, hb]; push_cast; ring⟩
+
+/-- **THEOREM** (no payable label, no tick). With whole bits, a stretch no longer than the
+resolution with no payable label registers nothing. -/
+theorem elapsed_eq_zero_of_not_payable (hW : WholeBits R) {p q : ℝ} (hpq : p ≤ q)
+    (hτ : q - p ≤ S.τ) (hno : ∀ t ∈ Set.Icc p q, ¬ S.Payable t) : R.count.elapsed p q = 0 := by
+  obtain ⟨m, hm⟩ := elapsed_int hW p q
+  have h0 : (0 : ℝ) ≤ m := hm ▸ R.count.elapsed_nonneg hpq
+  have h1 : (m : ℝ) < 1 := by
+    by_contra h
+    push Not at h
+    obtain ⟨t, ht, hp⟩ := S.registration_needs_payable hpq hτ (by rw [hm]; exact h)
+    exact hno t ht hp
+  have h0' : (0 : ℤ) ≤ m := by exact_mod_cast h0
+  have h1' : m < 1 := by exact_mod_cast h1
+  have : m = 0 := by omega
+  rw [hm, this, Int.cast_zero]
+
+/-- The count over `N` consecutive windows of length `τ` is the sum of the window counts. -/
+lemma elapsed_windows (p : ℝ) (N : ℕ) :
+    R.count.elapsed p (p + N * S.τ) =
+      ∑ j ∈ Finset.range N, R.count.elapsed (p + j * S.τ) (p + (j + 1) * S.τ) := by
+  induction N with
+  | zero => simp [TickCount.elapsed]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← ih, R.count.elapsed_add]
+    push_cast
+    rfl
+
+lemma window_le (j : ℕ) (p : ℝ) : p + j * S.τ ≤ p + (j + 1) * S.τ := by
+  nlinarith [S.τ_pos]
+
+lemma window_len (j : ℕ) (p : ℝ) : (p + (j + 1) * S.τ) - (p + j * S.τ) ≤ S.τ := by
+  ring_nf; rfl
+
+/-- **DEFINITION**. Window `j` after `p`, the labels `[p + j τ, p + (j + 1) τ]`, contains a payable
+label. -/
+def AlignedWindow (p : ℝ) (j : ℕ) : Prop :=
+  ∃ t ∈ Set.Icc (p + j * S.τ) (p + (j + 1) * S.τ), S.Payable t
+
+/-- **THEOREM** (bits only from aligned windows). With whole bits, over `N` windows the record
+registers at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits per window that contains a payable label,
+and none in the others. -/
+theorem count_le_alignedWindows (hW : WholeBits R) (p : ℝ) (N : ℕ) :
+    R.count.elapsed p (p + N * S.τ) ≤
+      S.κ * M.ceiling / R.bitCost * ((Finset.range N).filter (S.AlignedWindow p)).card := by
+  rw [S.elapsed_windows, ← Finset.sum_filter_add_sum_filter_not _ (S.AlignedWindow p)]
+  have h0 : ∑ j ∈ (Finset.range N).filter (fun j => ¬ S.AlignedWindow p j),
+      R.count.elapsed (p + j * S.τ) (p + (j + 1) * S.τ) = 0 :=
+    Finset.sum_eq_zero fun j hj => S.elapsed_eq_zero_of_not_payable hW (S.window_le j p)
+      (S.window_len j p) fun t ht hp => (Finset.mem_filter.mp hj).2 ⟨t, ht, hp⟩
+  rw [h0, add_zero]
+  calc _ ≤ ∑ j ∈ (Finset.range N).filter (S.AlignedWindow p), S.κ * M.ceiling / R.bitCost :=
+        Finset.sum_le_sum fun j _ => S.window_bits_le (S.window_le j p) (S.window_len j p)
+    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+
+/-- **THEOREM** (no alignment, no record). With whole bits, if no label of `[p, p + N τ]` is
+payable, the record registers nothing over it. -/
+theorem no_alignment_no_record (hW : WholeBits R) (p : ℝ) (N : ℕ)
+    (hno : ∀ t ∈ Set.Icc p (p + N * S.τ), ¬ S.Payable t) :
+    R.count.elapsed p (p + N * S.τ) = 0 := by
+  have hc := S.count_le_alignedWindows hW p N
+  have hempty : (Finset.range N).filter (S.AlignedWindow p) = ∅ := by
+    refine Finset.filter_eq_empty_iff.mpr fun j hj => ?_
+    rintro ⟨t, ⟨ht1, ht2⟩, hp⟩
+    have hjN : (j : ℝ) + 1 ≤ N := by exact_mod_cast Finset.mem_range.mp hj
+    refine hno t ⟨?_, ?_⟩ hp
+    · nlinarith [S.τ_pos, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+    · nlinarith [S.τ_pos]
+  rw [hempty, Finset.card_empty, Nat.cast_zero, mul_zero] at hc
+  exact le_antisymm hc (R.count.elapsed_nonneg (by nlinarith [S.τ_pos, (Nat.cast_nonneg N : (0:ℝ) ≤ N)]))
+
+/-- **THEOREM** (a tick lies at an alignment). With whole bits, if the record registers anything
+over `[p, p + N τ]`, some label of it is payable. -/
+theorem tick_needs_alignment (hW : WholeBits R) (p : ℝ) (N : ℕ)
+    (h : 0 < R.count.elapsed p (p + N * S.τ)) :
+    ∃ t ∈ Set.Icc p (p + N * S.τ), S.Payable t := by
+  by_contra hno
+  push Not at hno
+  rw [S.no_alignment_no_record hW p N hno] at h
+  exact lt_irrefl _ h
+
+/-- **THEOREM** (a hot bath registers nothing, even at alignment). With whole bits, if the bit
+costs more than the cut can take at full alignment, `κ (Σ |a_i|)² < k_B T ln 2`, the record never
+registers. -/
+theorem hot_bath_no_record (hW : WholeBits R) (hhot : S.κ * M.ceiling < R.bitCost) {p q : ℝ}
+    (hpq : p ≤ q) : R.count.elapsed p q = 0 := by
+  obtain ⟨N, hN⟩ := exists_nat_ge ((q - p) / S.τ)
+  have hq : q ≤ p + N * S.τ := by
+    rw [div_le_iff₀ S.τ_pos] at hN; linarith
+  have h0 := S.no_alignment_no_record hW p N fun t _ hp => by
+    have := hp.trans (mul_le_mul_of_nonneg_left (M.coherent_mem_Icc t).2 S.κ_pos.le)
+    linarith
+  have hmono : R.count.elapsed p q ≤ R.count.elapsed p (p + N * S.τ) := by
+    unfold TickCount.elapsed; linarith [R.count.mono hq]
+  exact le_antisymm (h0 ▸ hmono) (R.count.elapsed_nonneg hpq)
+
+/-- **THEOREM** (windows that meet the alignment set occupy labels of high coherent energy).
+For `0 < ρ ≤ τ / 2` with `speed · ρ ≤ √(k_B T ln 2 / κ) / 2`, each window that contains a payable
+label contains an interval of length `ρ` on which the coherent energy is at least
+`k_B T ln 2 / (4 κ)`; so the number of such windows among the first `N`, times `ρ`, is at most the
+measure of `{t ∈ [p, p + N τ) | k_B T ln 2 / (4 κ) ≤ |Σ a_i e^{iθ_i(t)}|²}`. -/
+theorem alignedWindows_le_measure (p : ℝ) (N : ℕ) {ρ : ℝ} (hρ : 0 < ρ) (hρτ : ρ ≤ S.τ / 2)
+    (hρs : M.speed * ρ ≤ Real.sqrt (R.bitCost / S.κ) / 2) :
+    ((Finset.range N).filter (S.AlignedWindow p)).card * ρ ≤
+      volume.real {t : ℝ | t ∈ Set.Ico p (p + N * S.τ) ∧
+        R.bitCost / S.κ / 4 ≤ M.coherent t} := by
+  set b := R.bitCost / S.κ with hbdef
+  have hb : 0 ≤ b := div_nonneg R.bitCost_pos.le S.κ_pos.le
+  set G : Set ℝ := {t : ℝ | b / 4 ≤ M.coherent t} with hGdef
+  have hG : MeasurableSet G := measurableSet_le measurable_const M.continuous_coherent.measurable
+  set W : ℕ → Set ℝ := fun j => Set.Ico (p + j * S.τ) (p + (j + 1) * S.τ) with hW
+  set J := (Finset.range N).filter (S.AlignedWindow p) with hJ
+  have hlow : ∀ j ∈ J, ENNReal.ofReal ρ ≤ volume (G ∩ W j) := by
+    intro j hj
+    obtain ⟨t, ⟨ht1, ht2⟩, hpay⟩ := (Finset.mem_filter.mp hj).2
+    have hbt : b ≤ M.coherent t := (S.payable_iff t).mp hpay
+    have hnear : ∀ s, |s - t| ≤ ρ → s ∈ G := fun s hs => M.coherent_ge_near hb hbt hs hρs
+    have hτ := S.τ_pos
+    by_cases hcase : t + ρ ≤ p + (j + 1) * S.τ
+    · have hsub : Set.Ioo t (t + ρ) ⊆ G ∩ W j := fun s hs =>
+        ⟨hnear s (by rw [abs_le]; constructor <;> linarith [hs.1, hs.2]),
+          ⟨by linarith [hs.1], by linarith [hs.2]⟩⟩
+      calc ENNReal.ofReal ρ = volume (Set.Ioo t (t + ρ)) := by
+            rw [Real.volume_Ioo, add_sub_cancel_left]
+        _ ≤ _ := measure_mono hsub
+    · push Not at hcase
+      have hsub : Set.Ioo (t - ρ) t ⊆ G ∩ W j := fun s hs =>
+        ⟨hnear s (by rw [abs_le]; constructor <;> linarith [hs.1, hs.2]),
+          ⟨by nlinarith [hs.1], by linarith [hs.2]⟩⟩
+      calc ENNReal.ofReal ρ = volume (Set.Ioo (t - ρ) t) := by
+            rw [Real.volume_Ioo, sub_sub_cancel]
+        _ ≤ _ := measure_mono hsub
+  have hdisj : (J : Set ℕ).PairwiseDisjoint (fun j => G ∩ W j) := by
+    intro j _ k _ hjk
+    refine Disjoint.mono Set.inter_subset_right Set.inter_subset_right ?_
+    simp only [hW]
+    rw [Set.Ico_disjoint_Ico]
+    have hτ := S.τ_pos
+    rcases lt_or_gt_of_ne hjk with h | h
+    · have h' : (j : ℝ) + 1 ≤ k := by exact_mod_cast h
+      have h1 : p + (j + 1) * S.τ ≤ p + k * S.τ := by nlinarith
+      exact (min_le_left _ _).trans (h1.trans (le_max_right _ _))
+    · have h' : (k : ℝ) + 1 ≤ j := by exact_mod_cast h
+      have h1 : p + (k + 1) * S.τ ≤ p + j * S.τ := by nlinarith
+      exact (min_le_right _ _).trans (h1.trans (le_max_left _ _))
+  have hunion : volume (⋃ j ∈ J, G ∩ W j) = ∑ j ∈ J, volume (G ∩ W j) :=
+    measure_biUnion_finset hdisj fun j _ => hG.inter measurableSet_Ico
+  have hsubU : (⋃ j ∈ J, G ∩ W j) ⊆
+      {t : ℝ | t ∈ Set.Ico p (p + N * S.τ) ∧ b / 4 ≤ M.coherent t} := by
+    intro s hs
+    simp only [Set.mem_iUnion] at hs
+    obtain ⟨j, hj, hsG, hs1, hs2⟩ := hs
+    have hjN : (j : ℝ) + 1 ≤ N := by exact_mod_cast Finset.mem_range.mp (Finset.mem_filter.mp hj).1
+    have hτ := S.τ_pos
+    refine ⟨⟨?_, ?_⟩, hsG⟩
+    · nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+    · nlinarith
+  have hfin : volume {t : ℝ | t ∈ Set.Ico p (p + N * S.τ) ∧ b / 4 ≤ M.coherent t} ≠ ⊤ :=
+    ne_top_of_le_ne_top (by rw [Real.volume_Ico]; exact ENNReal.ofReal_ne_top)
+      (measure_mono fun t ht => ht.1)
+  have hsum : ENNReal.ofReal (J.card * ρ) ≤
+      volume {t : ℝ | t ∈ Set.Ico p (p + N * S.τ) ∧ b / 4 ≤ M.coherent t} := by
+    calc ENNReal.ofReal (J.card * ρ) = ∑ _j ∈ J, ENNReal.ofReal ρ := by
+          rw [Finset.sum_const, nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+            ENNReal.ofReal_natCast]
+      _ ≤ ∑ j ∈ J, volume (G ∩ W j) := Finset.sum_le_sum hlow
+      _ = volume (⋃ j ∈ J, G ∩ W j) := hunion.symm
+      _ ≤ _ := measure_mono hsubU
+  rw [measureReal_def]
+  exact (ENNReal.ofReal_le_iff_le_toReal hfin).mp hsum
+
+/-- **THEOREM** (the count's rate is at most the alignment density times the budget). With whole
+bits and `ρ` as in `alignedWindows_le_measure`, over `N ≥ 1` windows from label `0` the bits per
+unit label are at most `κ (Σ |a_i|)² / (k_B T ln 2 · ρ)` times the density of the alignment set
+`{t | k_B T ln 2 / (4 κ) ≤ |Σ a_i e^{iθ_i(t)}|²}` on `[0, N τ]`. -/
+theorem rate_le_alignDensity (hW : WholeBits R) {N : ℕ} (hN : 0 < N) {ρ : ℝ} (hρ : 0 < ρ)
+    (hρτ : ρ ≤ S.τ / 2) (hρs : M.speed * ρ ≤ Real.sqrt (R.bitCost / S.κ) / 2) :
+    R.count.elapsed 0 (N * S.τ) / (N * S.τ) ≤
+      S.κ * M.ceiling / R.bitCost / ρ * M.alignDensity (R.bitCost / S.κ / 4) (N * S.τ) := by
+  have h1 := S.count_le_alignedWindows hW 0 N
+  have h2 := S.alignedWindows_le_measure 0 N hρ hρτ hρs
+  simp only [zero_add] at h1 h2
+  have hB : 0 ≤ S.κ * M.ceiling / R.bitCost :=
+    div_nonneg (mul_nonneg S.κ_pos.le M.ceiling_nonneg) R.bitCost_pos.le
+  have hT : 0 < (N : ℝ) * S.τ := mul_pos (by exact_mod_cast hN) S.τ_pos
+  have h3 : volume.real {t : ℝ | t ∈ Set.Ico 0 (N * S.τ) ∧ R.bitCost / S.κ / 4 ≤ M.coherent t} ≤
+      volume.real {t : ℝ | t ∈ Set.Icc 0 (N * S.τ) ∧ R.bitCost / S.κ / 4 ≤ M.coherent t} := by
+    refine measureReal_mono (fun t ht => ⟨Set.Ico_subset_Icc_self ht.1, ht.2⟩) ?_
+    exact ne_top_of_le_ne_top (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
+      (measure_mono fun t ht => ht.1)
+  have h4 : R.count.elapsed 0 (N * S.τ) ≤ S.κ * M.ceiling / R.bitCost / ρ *
+      volume.real {t : ℝ | t ∈ Set.Icc 0 (N * S.τ) ∧ R.bitCost / S.κ / 4 ≤ M.coherent t} := by
+    calc R.count.elapsed 0 (N * S.τ)
+        ≤ S.κ * M.ceiling / R.bitCost * ((Finset.range N).filter (S.AlignedWindow 0)).card := h1
+      _ = S.κ * M.ceiling / R.bitCost / ρ *
+          (((Finset.range N).filter (S.AlignedWindow 0)).card * ρ) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left (h2.trans h3) (div_nonneg hB hρ.le)
+  rw [Modes.alignDensity, ← mul_div_assoc]
+  exact div_le_div_of_nonneg_right h4 hT.le
+
+/-- **THEOREM** (registrations stay possible). If the cut can take more than a bit at some label
+`t₀`, `k_B T ln 2 < κ |Σ a_i e^{iθ_i(t₀)}|²`, then after every label there is a payable label. -/
+theorem payable_recurs {t₀ : ℝ} (h : R.bitCost < S.κ * M.coherent t₀) (a : ℝ) :
+    ∃ t, a ≤ t ∧ S.Payable t := by
+  set β := Real.sqrt (R.bitCost / S.κ)
+  have hlt : R.bitCost / S.κ < M.coherent t₀ := by rw [div_lt_iff₀ S.κ_pos, mul_comm]; exact h
+  have hβ : β < ‖M.amplitude t₀‖ := by
+    rw [← Real.sqrt_sq (norm_nonneg (M.amplitude t₀))]
+    exact Real.sqrt_lt_sqrt (div_nonneg R.bitCost_pos.le S.κ_pos.le) hlt
+  obtain ⟨t, hat, hclose⟩ := M.amplitude_recurs t₀ (sub_pos.mpr hβ) a
+  refine ⟨t, hat, (S.payable_iff t).mpr ?_⟩
+  have h1 : β ≤ ‖M.amplitude t‖ := by
+    have := norm_sub_norm_le (M.amplitude t₀) (M.amplitude t)
+    rw [norm_sub_rev] at hclose
+    linarith
+  have h2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
+  rw [Real.sq_sqrt (div_nonneg R.bitCost_pos.le S.κ_pos.le)] at h2
+  exact h2
+
+/-- **THEOREM** (alignment recurs, so payable labels never run out). If the ceiling exceeds the
+price of a bit, `k_B T ln 2 < κ (Σ |a_i|)²`, and the modes are aligned at some label, then after
+every label there is a payable label. -/
+theorem payable_recurs_of_aligned (hb : R.bitCost < S.κ * M.ceiling) {t₀ : ℝ}
+    (h : M.Aligned t₀) (a : ℝ) : ∃ t, a ≤ t ∧ S.Payable t :=
+  S.payable_recurs (by rw [M.coherent_of_aligned h]; exact hb) a
 
 end CoherentSupply
 
