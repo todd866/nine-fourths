@@ -1,11 +1,12 @@
 import Unification.CubeFourier
 import Unification.RegistrationHeat.HorizonCollapse
+import Unification.RegistrationHeat.KrausBound
 
 /-!
 # Can one interaction retain inequivalent relative phases?
 
 Run from lean/mathlib with `lake env lean ../../checks/PhaseConvention.lean`
-after building the two imports.
+after building the imports.
 
 READING. Two systems have four matched modes. Each relative phase is 0
 or π (true or false). A contact proposes a half turn in one mode. The
@@ -16,8 +17,9 @@ and supply of initially empty energy carriers are modelling inputs.
 Stability here means strict local minimality against every single flip.
 This is stronger than staying put under a tie rule and weaker than
 stability against collective perturbations. Depth counts contacts.
-The last check retains the carriers in a reversible whole and follows
-the distinction after the phase memories have merged.
+The reversible whole keeps each outgoing carrier. We follow
+the distinction after the phase memories merge and test whether
+the carrier energy can account for the heat of a thermal process.
 -/
 
 namespace PhaseConvention
@@ -301,5 +303,97 @@ private def traceFor (F : Finset ℤ) := (List.range 5).map (distinguishes F)
 #guard traceFor {0, -1} == [true, false, false, false, false]
 #guard traceFor {0, -3} == [false, true, true, false, false]
 #guard traceFor {0, -1, -2, -3} == [true, true, true, false, false]
+
+/-! ## What does the carrier have to remember?
+
+Fix the proposed site. For any prior on phases, the entropy lost at
+the phase cut is the entropy of the outgoing carrier conditional on
+the new phase. This follows from injectivity and the chain rule.
+
+A thermal implementation on phases would have to satisfy the bound
+below. No bath is assumed for the reversible carrier model itself.
+-/
+open Unification.Landauer
+
+private def pack (k : ℤ) (i : Site) (x : Phase) := contact k i (x, 0)
+
+section
+variable (k : ℤ) (i : Site) (bath : ThermalBath)
+  (proc : ThermodynamicProcess (Ω := Phase) bath)
+  (hout : proc.final = fstDist (pushDist (pack k i) proc.initial))
+
+#check
+  let inj : Function.Injective (pack k i) :=
+    fun _ _ he => congrArg Prod.fst ((contact k i).injective he)
+  let joint := fun p => pushDist (pack k i) p
+  let law := fun p : ProbDist Phase =>
+    ((shannonEntropy_push_of_injective inj p).symm.trans (shannonEntropy_eq_add_condEntropy (joint p)) :
+      shannonEntropy p = shannonEntropy (fstDist (joint p)) + condEntropy (joint p))
+  (show bath.kT * condEntropy (joint proc.initial) ≤ proc.heat from by
+    have h := heat_ge_of_second_law proc
+    rw [hout, law proc.initial, add_sub_cancel_left] at h
+    exact h)
+end
+
+/-! ## Six compatible memories, two priors
+
+Extra assumption for the history weights only. Sites are proposed
+independently and uniformly, starting at balanced with k = 0. Index a
+waiting phase by its single minority site. Each of the four first
+proposals reaches a different waiting phase. Each aligned phase can
+be reached from two waiting phases.
+-/
+private def aligned (i : Site) : Phase := fun _ => !(balanced i)
+private def waiting (i : Site) : Phase := flip i (aligned i)
+
+#guard (Finset.univ.image waiting).card == 4
+#guard (Finset.univ.image (fun i => (receiver 0).u balanced i)) = Finset.univ.image waiting
+#guard ∀ i, classOf (waiting i) = 1 ∧ classOf (aligned i) = 0
+#guard (Finset.univ.image aligned).card == 2
+#guard ∀ i, (Finset.univ.filter fun j => aligned j = aligned i).card = 2
+
+-- Each fixed site merges exactly one pair. One input exports six
+-- units and the other exports zero. Every other compatible phase stays put.
+#guard ∀ i j, gate 0 i (aligned j, 0) = (aligned j, 0)
+#guard ∀ i j, gate 0 i (waiting j, 0) =
+  if i = j then (aligned i, 6) else (waiting j, 0)
+
+-- Uniform compatible memories give each input weight 1. This gives
+-- a drop of 1/3 bit and a mean transfer of 1 energy unit for every
+-- t ≥ 2. Uniform histories instead weight each aligned phase by a
+-- and each waiting phase by b.
+-- Each aligned phase keeps all four proposals and gains two inflows.
+-- Each waiting phase keeps three proposals. Start just after contact one.
+private def weightsAfterFirst (further : ℕ) : ℕ × ℕ :=
+  (List.range further).foldl (fun (a, b) _ => (4*a + 2*b, 3*b)) (0, 1)
+
+#guard weightsAfterFirst 1 == (2, 3)
+
+-- Condition on the next site. For N = 2a + 4b equally likely histories
+-- the phase entropy drop in bits is
+-- (a log₂((a+b)/a) + b log₂((a+b)/b)) / N. Mean carrier energy is 6b/N.
+-- At k_B T ln 2 = 1 energy unit the b term alone exceeds the export
+-- when a+b > 64b. Test the integer inequality after fourteen proposals.
+#guard
+  let (a, b) := weightsAfterFirst 13
+  (a, b) == (131029082, 1594323) && 2*a + 4*b == 4^14 && decide (64*b < a+b)
+
+-- Fourteen is a convenient witness. The comparison already changes
+-- between nine and ten prior contacts. For r = a/b > 0 the drop per
+-- unit b/N is F(r) = (r+1) log₂(r+1) - r log₂ r. Its derivative
+-- log₂(1+1/r) is positive. Bound r by small integers and check the
+-- resulting powers for F(18) < 6 < F(24). Only the integer inequalities
+-- are checked here. The entropy formula and calculus are the reading.
+#guard
+  let (a, b) := weightsAfterFirst 8
+  decide (a < 18*b ∧ 19^19 < 64*18^18)
+#guard
+  let (a, b) := weightsAfterFirst 9
+  decide (24*b < a ∧ 64*24^24 < 25^25)
+
+-- The price per bit was chosen for this comparison. The reversible
+-- contact supplies a fresh empty carrier and keeps its output. Energy
+-- conservation gives no licence to treat that transfer as the entire
+-- heat delivered to a bath by a process on phases alone.
 
 end PhaseConvention
