@@ -228,16 +228,17 @@ theorem capacity_bits_at_temperature {β : ℝ} (hβ : 0 < β) (σ : DensityMatr
 /-- **THEOREM** (counting against weighting). P's forced count counts the contents a record must be
 able to hold; a record that reads the crossing end in a basis (blocks `blk`) sees labels whose
 entropy is that of the pinched state. The three are ordered: `S(σ) ≤ S(Pσ) ≤ ln |S|`, the first gap
-being exactly `D(σ ‖ Pσ)` (`vonNeumann_pinch_sub_eq_relEnt`). The weighted label entropy is the
-entropy of the cut exactly when the record reads in a basis in which `σ` is block-diagonal. -/
+being exactly `D(σ ‖ Pσ)` (`vonNeumann_pinch_sub_eq_relEnt`), and zero exactly when `σ` is
+block-diagonal for the reading (`vonNeumann_pinch_eq_iff`). -/
 theorem label_entropy_chain {β' : Type*} [Fintype β'] [DecidableEq β'] (blk : S → β')
     (σ : DensityMatrix S) :
     vonNeumannEntropy σ ≤ vonNeumannEntropy (pinchDensity blk σ) ∧
       vonNeumannEntropy (pinchDensity blk σ) ≤ Real.log (Fintype.card S) ∧
       vonNeumannEntropy (pinchDensity blk σ) - vonNeumannEntropy σ =
-        quantumRelEnt σ (pinchDensity blk σ) :=
+        quantumRelEnt σ (pinchDensity blk σ) ∧
+      (vonNeumannEntropy (pinchDensity blk σ) = vonNeumannEntropy σ ↔ IsBlockDiagonal blk σ.mat) :=
   ⟨vonNeumann_pinch_ge blk σ, entropy_le_forced (pinchDensity blk σ),
-    vonNeumann_pinch_sub_eq_relEnt blk σ⟩
+    vonNeumann_pinch_sub_eq_relEnt blk σ, vonNeumann_pinch_eq_iff blk σ⟩
 
 end PerCrossing
 
@@ -577,9 +578,9 @@ open Classical in
 modes' labels satisfy section X's NAMED HYPOTHESIS `CoherentSupply` with whole bits, and let its
 count over the first `t` windows after `p` be at least the count of a finite record that reads what
 crosses the cut and keeps its latest observation (the identification of the two models is this
-condition in the statement; X (f) lists it as NOT SHOWN in general). Then the number of windows
-among the first `t` that contain a payable label is at least the forced bits less the memory, over
-the window budget. -/
+condition in the statement; X (f) lists it as NOT SHOWN in general). Then the forced bits less the
+memory are at most the window budget `κ (Σ |a_i|)² / (k_B T ln 2)` times the number of windows among
+the first `t` that contain a payable label. -/
 theorem forced_alignment {ι M : Type*} [Fintype ι] [Fintype M] [DecidableEq M] {Mo : Modes ι}
     {R : RegistrationHeat ℝ} (Sup : CoherentSupply Mo R) (hW : WholeBits R)
     (C : FiniteCut (ℤ → (Y → S)) (Y → S) M) (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C)
