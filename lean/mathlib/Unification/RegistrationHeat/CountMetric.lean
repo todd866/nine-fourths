@@ -395,7 +395,7 @@ theorem field_equation_d3 (r : Scalar (1 + 2)) (hr : ∀ x, 0 ≤ ev x r) (hr0 :
 
 
 omit h0 h1 in
-/-- **`AreaIsCount` for the count metric, with `δA` from its light rays.** At every nonzero null
+/-- **`AreaIsCount` for the count metric, with `δA` from its null congruences.** At every nonzero null
 `k` at `x`, `σ δA` along the first-order equilibrium congruence `jetCongruence` of the count metric
 (`δA = −c dθ/dλ`) equals the count gain `(2π c/ħ ln 2) T(k, k)` written as `μ c m (k⁰)²`, with
 `T(k, k) = m (k⁰)²` the record's matter at rest in the step count. -/
