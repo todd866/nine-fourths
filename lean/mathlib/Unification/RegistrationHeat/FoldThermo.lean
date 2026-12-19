@@ -15,7 +15,7 @@ namespace Unification.RegistrationCore.FoldThermo
 
 open MeasurementAsErasure Matrix Filter Unification.RegistrationCore.ModularFlow
   Unification.RegistrationCore.EntropyFirstLaw
-open scoped ComplexOrder Topology
+open scoped ComplexOrder Topology Kronecker
 
 noncomputable section
 
@@ -592,6 +592,274 @@ theorem hasDerivAt_info_locked (E : ι → ℝ) (β : ℝ) :
     convert h using 1; ring
 
 end Info
+
+/-! ## §3. Outside-blind, inside-defined: a fold's thermodynamics -/
+
+section Inside
+
+open Landauer
+
+variable {ι M β : Type*} [Fintype ι] [DecidableEq ι] [Fintype M] [DecidableEq M] [Fintype β]
+  [DecidableEq β]
+
+/-- **THEOREM** (no instrument inside changes the outside's state). For any family of Kraus
+operators `K_b` acting inside (on `ℂ^ι`), and any joint matrix `X` of inside and outside, entangled
+or not: `tr_ι Σ_b (K_b ⊗ 1) X (K_b ⊗ 1)ᴴ = tr_ι X`. Unitaries, pinchings in any basis, and
+registrations that pay their heat into a bath held inside (`ι = system × bath`) are cases.
+COMPARISON: this is the no-signalling theorem of quantum mechanics. -/
+theorem trSys_kraus (K : KrausFamily ι β) (X : Matrix (ι × M) (ι × M) ℂ) :
+    trSys (∑ b, (K.op b ⊗ₖ (1 : Matrix M M ℂ)) * X * (K.op b ⊗ₖ (1 : Matrix M M ℂ))ᴴ) =
+      trSys X := by
+  rw [trSys_sum]
+  simp_rw [conjTranspose_kronecker, conjTranspose_one, trSys_kron_conj]
+  rw [← trSys_sum, ← Finset.sum_mul, ← kron_one_sum, K.complete, trSys_one_kron_mul]
+
+omit [Fintype β] [DecidableEq β] in
+/-- **THEOREM** (outside-blind, at every step). Along any inside history (unitaries and
+registrations inside, `EntangledHistory`), every function of the outside's state takes the same
+value at every step. -/
+theorem outside_blind {α : Type*} (E : EntangledHistory ι M β) (f : DensityMatrix M → α)
+    (k : ℕ) : f (memMarginal (E.joint.state k)) = f (memMarginal E.ω) := by
+  rw [E.memMarginal_state]
+
+omit [Fintype β] [DecidableEq β] in
+/-- **THEOREM** (inside-defined: the entropy a fold produces is a function of the inside's own
+state). For any inside history, the entropy the inside's state gains at step `k` is the relative
+entropy `D(ρ'_k ‖ P_k ρ'_k)` of the inside's own state `ρ'_k` (after the step's unitary) from its
+registered version. It is computed from the inside's history `E.sys` alone (built from the inside's
+marginal, its unitaries and its blocks); the outside does not enter. -/
+theorem inside_cost (E : EntangledHistory ι M β) (k : ℕ) :
+    vonNeumannEntropy (sysMarginal (E.joint.state (k + 1))) -
+        vonNeumannEntropy (sysMarginal (E.joint.state k)) =
+      quantumRelEnt (E.sys.pre k) (pinchDensity (E.blk k) (E.sys.pre k)) := by
+  rw [E.sysMarginal_state, E.sysMarginal_state, QuantumHistory.state_succ,
+    ← vonNeumann_pinch_sub_eq_relEnt]
+  congr 1
+  exact (vonNeumann_unitaryConj (E.unitary k) (E.sys.state k)).symm
+
+/-- The mutual information `I(in : out) = S(in) + S(out) − S(whole)` at step `k`. -/
+def mutualInfo (E : EntangledHistory ι M β) (k : ℕ) : ℝ :=
+  vonNeumannEntropy (sysMarginal (E.joint.state k)) +
+    vonNeumannEntropy (memMarginal (E.joint.state k)) - vonNeumannEntropy (E.joint.state k)
+
+omit [Fintype β] [DecidableEq β] in
+/-- **THEOREM** (what the outside can see: the change of correlation, exactly). At every step of an
+inside history, `I_{k+1} − I_k = D(ρ'_in ‖ P ρ'_in) − D(ω'_k ‖ (P ⊗ 1) ω'_k)`: the inside's own
+entropy production less the whole's. The outside's state does not change; only the correlation
+does. -/
+theorem mutualInfo_step (E : EntangledHistory ι M β) (k : ℕ) :
+    mutualInfo E (k + 1) - mutualInfo E k =
+      quantumRelEnt (E.sys.pre k) (pinchDensity (E.blk k) (E.sys.pre k)) -
+        quantumRelEnt (E.joint.pre k) (pinchDensity (E.joint.blk k) (E.joint.pre k)) := by
+  have hin := inside_cost E k
+  have hj : vonNeumannEntropy (E.joint.state (k + 1)) - vonNeumannEntropy (E.joint.state k) =
+      quantumRelEnt (E.joint.pre k) (pinchDensity (E.joint.blk k) (E.joint.pre k)) := by
+    rw [QuantumHistory.state_succ, ← vonNeumann_pinch_sub_eq_relEnt]
+    congr 1
+    exact (vonNeumann_unitaryConj (E.joint.unitary k) (E.joint.state k)).symm
+  have hm : vonNeumannEntropy (memMarginal (E.joint.state (k + 1))) =
+      vonNeumannEntropy (memMarginal (E.joint.state k)) := by
+    rw [E.memMarginal_state, E.memMarginal_state]
+  unfold mutualInfo
+  linarith
+
+/-- **THEOREM** (the Bell pair: the fold shows only in the correlation). For the Bell pair with the
+inside pinched once in `{|0⟩, |1⟩}` (`bellHistory`), neither the inside's state nor the outside's
+changes, and the mutual information falls by exactly `ln 2`: one bit. -/
+theorem bell_fold_only_in_correlation :
+    sysMarginal (bellHistory.joint.state 1) = sysMarginal (bellHistory.joint.state 0) ∧
+      memMarginal (bellHistory.joint.state 1) = memMarginal (bellHistory.joint.state 0) ∧
+      mutualInfo bellHistory 1 - mutualInfo bellHistory 0 = -Real.log 2 := by
+  have hs : sysMarginal (bellHistory.joint.state 1) = sysMarginal (bellHistory.joint.state 0) := by
+    rw [bellHistory.sysMarginal_state, bellHistory.sysMarginal_state, bell_sysState_one]
+  have hm : memMarginal (bellHistory.joint.state 1) = memMarginal (bellHistory.joint.state 0) := by
+    rw [bellHistory.memMarginal_state, bellHistory.memMarginal_state]
+  refine ⟨hs, hm, ?_⟩
+  unfold mutualInfo
+  rw [hs, hm, bell_jointEntropy_one]
+  have h0 : vonNeumannEntropy (bellHistory.joint.state 0) = 0 := bell_jointEntropy_zero
+  rw [h0]; ring
+
+/-! ### The witness: two wholes the outside cannot tell apart -/
+
+/-- The product of an inside state and an outside state. -/
+def kronDensity (ρ : DensityMatrix ι) (τ : DensityMatrix M) : DensityMatrix (ι × M) where
+  mat := ρ.mat ⊗ₖ τ.mat
+  posSemidef := ρ.posSemidef.kronecker τ.posSemidef
+  trace_eq_one := by rw [trace_kronecker, ρ.trace_eq_one, τ.trace_eq_one, one_mul]
+
+theorem memMarginal_kron (ρ : DensityMatrix ι) (τ : DensityMatrix M) :
+    memMarginal (kronDensity ρ τ) = τ := by
+  apply DensityMatrix.ext
+  ext m m'
+  change ∑ i, ρ.mat i i * τ.mat m m' = τ.mat m m'
+  rw [← Finset.sum_mul]
+  change ρ.mat.trace * _ = _
+  rw [ρ.trace_eq_one, one_mul]
+
+theorem sysMarginal_kron (ρ : DensityMatrix ι) (τ : DensityMatrix M) :
+    sysMarginal (kronDensity ρ τ) = ρ := by
+  apply DensityMatrix.ext
+  ext i j
+  change ∑ m, ρ.mat i j * τ.mat m m = ρ.mat i j
+  rw [← Finset.mul_sum]
+  change _ * τ.mat.trace = _
+  rw [τ.trace_eq_one, mul_one]
+
+/-- The inside's qubit in `|+⟩`. -/
+def plusState : DensityMatrix Bool := sqrtState ProbDist.uniformBit
+
+/-- The inside at the start: the qubit in `|+⟩`, its bath qubit in `|0⟩` (`false`). -/
+def insideStart : DensityMatrix (Bool × Bool) := initialJointDensity plusState false
+
+/-- **Whole 1.** The inside (qubit × bath) registers the qubit in `{|0⟩, |1⟩}` by copying it into
+its own bath (`measurementUnitary`), at every step; the outside is in any state `τ`. -/
+def registering (τ : DensityMatrix M) : EntangledHistory (Bool × Bool) M Unit where
+  ω := kronDensity insideStart τ
+  U _ := measurementUnitary id false
+  unitary _ := (measurementUnitary_isUnitary id false).2
+  blk _ _ := ()
+
+/-- **Whole 2.** The same start; the inside does nothing. -/
+def idle (τ : DensityMatrix M) : EntangledHistory (Bool × Bool) M Unit where
+  ω := kronDensity insideStart τ
+  U _ := 1
+  unitary _ := by simp
+  blk _ _ := ()
+
+theorem pinch_unit {κ : Type*} [Fintype κ] [DecidableEq κ] (X : Matrix κ κ ℂ) :
+    pinch (fun _ : κ => ()) X = X :=
+  (pinch_eq_self_iff _ X).mpr fun _ _ h => absurd rfl h
+
+theorem registering_inside_one (τ : DensityMatrix M) :
+    (sysMarginal ((registering τ).joint.state 1)).mat =
+      measurementDilation id false plusState.mat := by
+  rw [(registering τ).sysMarginal_state]
+  change pinch (fun _ => ()) (unitaryConj (measurementUnitary id false)
+    (sysMarginal (kronDensity insideStart τ)).mat) = _
+  rw [pinch_unit, sysMarginal_kron]
+  rfl
+
+theorem idle_inside (τ : DensityMatrix M) (k : ℕ) :
+    sysMarginal ((idle τ).joint.state k) = insideStart := by
+  rw [(idle τ).sysMarginal_state]
+  induction k with
+  | zero => exact sysMarginal_kron insideStart τ
+  | succ k ih =>
+    apply DensityMatrix.ext
+    change pinch (fun _ => ()) (unitaryConj 1 ((idle τ).sys.state k).mat) = _
+    rw [pinch_unit, ih]
+    simp [unitaryConj]
+
+theorem vonNeumann_plus : vonNeumannEntropy plusState = 0 := vonNeumann_sqrtState _
+
+theorem diagDist_plus : diagDist plusState = ProbDist.uniformBit := diagDist_sqrtState _
+
+/-- The inside's qubit (trace over its bath). -/
+abbrev qubitOf (ρ : DensityMatrix (Bool × Bool)) : DensityMatrix Bool := sysMarginal ρ
+
+/-- The inside's bath (trace over its qubit). -/
+abbrev bathOf (ρ : DensityMatrix (Bool × Bool)) : DensityMatrix Bool := memMarginal ρ
+
+theorem log_card_bool : Real.log (Fintype.card Bool : ℝ) = Real.log 2 := by simp
+
+theorem bathOf_start : vonNeumannEntropy (bathOf insideStart) = 0 := by
+  have hdiag : ∀ i j : Bool, i ≠ j → (bathOf insideStart).mat i j = 0 := by
+    intro i j hij
+    change ∑ a, (plusState.mat ⊗ₖ Matrix.single false false (1 : ℂ)) (a, i) (a, j) = 0
+    refine Finset.sum_eq_zero fun a _ => ?_
+    rw [kronecker_apply, Matrix.single_apply]
+    by_cases hi : i = false <;> by_cases hj : j = false <;> simp_all
+  rw [vonNeumann_of_diagonal _ hdiag]
+  have : diagDist (bathOf insideStart) = ProbDist.pointMass false := by
+    ext b
+    change ((∑ a, (plusState.mat ⊗ₖ Matrix.single false false (1 : ℂ)) (a, b) (a, b))).re = _
+    simp only [kronecker_apply, Matrix.single_apply, ProbDist.pointMass]
+    rw [← Finset.sum_mul]
+    change (plusState.mat.trace * _).re = _
+    rw [plusState.trace_eq_one, one_mul]
+    by_cases hb : b = false <;> simp [hb]
+  rw [this, shannonEntropy_pointMass]
+
+theorem qubitOf_start : vonNeumannEntropy (qubitOf insideStart) = 0 := by
+  have : qubitOf insideStart = plusState := by
+    apply DensityMatrix.ext
+    ext i j
+    change ∑ b, (plusState.mat ⊗ₖ Matrix.single false false (1 : ℂ)) (i, b) (j, b) = _
+    simp [Matrix.single_apply]
+  rw [this, vonNeumann_plus]
+
+theorem registering_bath_one (τ : DensityMatrix M) :
+    vonNeumannEntropy (bathOf (sysMarginal ((registering τ).joint.state 1))) = Real.log 2 := by
+  have hmat : (bathOf (sysMarginal ((registering τ).joint.state 1))).mat =
+      diagonal fun b : Bool => (blockProj id b * plusState.mat).trace := by
+    change trSys (sysMarginal ((registering τ).joint.state 1)).mat = _
+    rw [registering_inside_one, ← partialTraceLeft_measurementDilation]
+    rfl
+  have hdiag : ∀ i j : Bool, i ≠ j →
+      (bathOf (sysMarginal ((registering τ).joint.state 1))).mat i j = 0 := by
+    intro i j hij; rw [hmat]; simp [hij]
+  rw [vonNeumann_of_diagonal _ hdiag]
+  have : diagDist (bathOf (sysMarginal ((registering τ).joint.state 1))) = ProbDist.uniformBit := by
+    rw [← diagDist_plus]
+    ext b
+    change ((bathOf (sysMarginal ((registering τ).joint.state 1))).mat b b).re =
+      (plusState.mat b b).re
+    rw [hmat, diagonal_apply_eq, trace_blockProj_mul]
+    simp
+  rw [this, ProbDist.uniformBit, shannonEntropy_uniform, log_card_bool]
+
+theorem registering_qubit_one (τ : DensityMatrix M) :
+    vonNeumannEntropy (qubitOf (sysMarginal ((registering τ).joint.state 1))) = Real.log 2 := by
+  have hq : qubitOf (sysMarginal ((registering τ).joint.state 1)) =
+      pinchDensity (fun i : Bool => i) plusState := by
+    apply DensityMatrix.ext
+    change trMem (sysMarginal ((registering τ).joint.state 1)).mat = _
+    rw [registering_inside_one, pinchDensity_mat]
+    exact partialTraceRight_measurementDilation id false plusState.mat
+  rw [hq, vonNeumann_pinch_id, diagDist_plus, ProbDist.uniformBit, shannonEntropy_uniform,
+    log_card_bool]
+
+/-- **THEOREM** (the two wholes). For any outside state `τ`:
+* at every step the outside's state is `τ` in both wholes;
+* in whole 1 the inside's qubit gains `ln 2` of entropy (one bit registered) and the inside's bath
+  gains `ln 2` (the heat `k_B T ln 2` paid at the bath's temperature `T`) at the first step;
+* in whole 2 the inside's state never changes.
+So no function of the outside's state, at any step, distinguishes a whole whose inside has paid
+for a bit from one whose inside has done nothing. -/
+theorem two_wholes (τ : DensityMatrix M) :
+    (∀ k, memMarginal ((registering τ).joint.state k) = τ ∧
+        memMarginal ((idle τ).joint.state k) = τ) ∧
+      vonNeumannEntropy (qubitOf (sysMarginal ((registering τ).joint.state 1))) -
+          vonNeumannEntropy (qubitOf (sysMarginal ((registering τ).joint.state 0))) =
+        Real.log 2 ∧
+      vonNeumannEntropy (bathOf (sysMarginal ((registering τ).joint.state 1))) -
+          vonNeumannEntropy (bathOf (sysMarginal ((registering τ).joint.state 0))) =
+        Real.log 2 ∧
+      ∀ k, sysMarginal ((idle τ).joint.state k) = insideStart := by
+  have h0 : sysMarginal ((registering τ).joint.state 0) = insideStart :=
+    sysMarginal_kron insideStart τ
+  refine ⟨fun k => ⟨?_, ?_⟩, ?_, ?_, idle_inside τ⟩
+  · rw [(registering τ).memMarginal_state]; exact memMarginal_kron insideStart τ
+  · rw [(idle τ).memMarginal_state]; exact memMarginal_kron insideStart τ
+  · rw [registering_qubit_one, h0, qubitOf_start, sub_zero]
+  · rw [registering_bath_one, h0, bathOf_start, sub_zero]
+
+/-- **THEOREM** (no outside count of an inside fold). For every outside state `τ`, no function of
+the outside's state changes by the bath entropy the inside's registration paid: the outside's count
+of a fold made inside is zero. -/
+theorem no_outside_count (τ : DensityMatrix M) :
+    ¬ ∃ f : DensityMatrix M → ℝ,
+      f (memMarginal ((registering τ).joint.state 1)) -
+          f (memMarginal ((registering τ).joint.state 0)) =
+        vonNeumannEntropy (bathOf (sysMarginal ((registering τ).joint.state 1))) -
+          vonNeumannEntropy (bathOf (sysMarginal ((registering τ).joint.state 0))) := by
+  rintro ⟨f, hf⟩
+  rw [(two_wholes τ).2.2.1, (registering τ).memMarginal_state 1,
+    (registering τ).memMarginal_state 0, sub_self] at hf
+  exact (Real.log_pos one_lt_two).ne' hf.symm
+
+end Inside
 
 end
 
