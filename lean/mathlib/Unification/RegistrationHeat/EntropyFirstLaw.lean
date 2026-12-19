@@ -329,6 +329,16 @@ theorem bits_le_boost {ρ : DensityMatrix ι} (hf : Faithful ρ) (M : ModularIsB
     exact (div_eq_zero_iff.mp this).resolve_right hl.ne'
   · intro h; rw [h, zero_div, sub_zero]
 
+/-- **THEOREM** (N's floor form). Under `ModularIsBoost`, at `T = ħκ/2π` the ceiling
+`(2π / ln 2) δ⟨B⟩/ħ` is the Landauer floor count `κ δ⟨B⟩ / (T ln 2)` of the boost energy
+(`TickAction.unruh_floor_bits`), so bits gained `= κ δ⟨B⟩/(T ln 2) − D(σ ‖ ρ)/ln 2`. -/
+theorem bits_first_law_floor {ρ : DensityMatrix ι} (M : ModularIsBoost ρ) (σ : DensityMatrix ι)
+    {T : ℝ} (hT : T = M.ħ * M.κ / (2 * Real.pi)) :
+    (vonNeumannEntropy σ - vonNeumannEntropy ρ) / Real.log 2 =
+      M.κ * (boostCharge M σ - boostCharge M ρ) / (T * Real.log 2) -
+        quantumRelEnt σ ρ / Real.log 2 := by
+  rw [bits_first_law M, TickAction.unruh_floor_bits M.ħ_pos M.κ_pos hT]
+
 /-! ## §4. The horizon ledger -/
 
 open Unification.RegistrationCore.HorizonPencil Unification.Jacobson
@@ -340,27 +350,27 @@ once it has crossed. Two **NAMED HYPOTHESES**:
   record's state gains from its crossing;
 * `charge_is_boost`: the boost charge it brings, `E i (q − s i)`, is the change of the record's
   `⟨B⟩`. -/
-structure ModularLedger {ρ : DensityMatrix ι} (M : ModularIsBoost ρ) {κ : Type*} (S : Finset κ)
-    (r τ₀ q : ℝ) (E s : κ → ℝ) where
-  after : κ → DensityMatrix ι
+structure ModularLedger {ρ : DensityMatrix ι} (M : ModularIsBoost ρ) {J : Type*} (S : Finset J)
+    (r τ₀ q : ℝ) (E s : J → ℝ) where
+  after : J → DensityMatrix ι
   ticks_are_entropy : ∀ i ∈ S, lostTicksAt r τ₀ q (s i) =
     (vonNeumannEntropy (after i) - vonNeumannEntropy ρ) / Real.log 2
   charge_is_boost : ∀ i ∈ S, boostCharge M (after i) - boostCharge M ρ = E i * (q - s i)
 
 namespace ModularLedger
 
-variable {ρ : DensityMatrix ι} {M : ModularIsBoost ρ} {κ : Type*} {S : Finset κ} {r τ₀ q : ℝ}
-  {E s : κ → ℝ} (L : ModularLedger M S r τ₀ q E s)
+variable {ρ : DensityMatrix ι} {M : ModularIsBoost ρ} {J : Type*} {S : Finset J} {r τ₀ q : ℝ}
+  {E s : J → ℝ} (L : ModularLedger M S r τ₀ q E s)
 
 /-- **THEOREM** (exact, per emitter). The lost ticks are the saturated count less the relative
 entropy in bits: `lost = (2π / ln 2) E (q − s)/ħ − D(σ_i ‖ ρ)/ln 2`. -/
-theorem lostTicks_eq {i : κ} (hi : i ∈ S) :
+theorem lostTicks_eq {i : J} (hi : i ∈ S) :
     lostTicksAt r τ₀ q (s i) = 2 * Real.pi / Real.log 2 * (E i * (q - s i) / M.ħ) -
       quantumRelEnt (L.after i) ρ / Real.log 2 := by
   rw [L.ticks_are_entropy i hi, bits_first_law M, L.charge_is_boost i hi]
 
 /-- **THEOREM** (exact). At `T = ħκ/2π`: `T ln 2 · lost ticks = κ E (q − s) − T · D(σ_i ‖ ρ)`. -/
-theorem lostHeat_eq_boost_sub {T : ℝ} (hT : T = M.ħ * M.κ / (2 * Real.pi)) {i : κ} (hi : i ∈ S) :
+theorem lostHeat_eq_boost_sub {T : ℝ} (hT : T = M.ħ * M.κ / (2 * Real.pi)) {i : J} (hi : i ∈ S) :
     T * Real.log 2 * lostTicksAt r τ₀ q (s i) =
       M.κ * E i * (q - s i) - T * quantumRelEnt (L.after i) ρ := by
   have hl : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
@@ -389,7 +399,7 @@ hypotheses of `flux_is_lost_heat_of_boost`, except that `EnergyIsTickCost` is re
 modular ledger (`ModularIsBoost` with the horizon's `κ`, `ħ`): `δQ` is the lost heat plus
 `T_U Σ_i D(σ_i ‖ ρ)`. -/
 theorem flux_eq_lostHeat_add {d : ℕ} (H : HorizonGeometry d) (hκ : M.κ = H.κ) (hħ : M.ħ = H.ħ)
-    (F : EmitterFamily κ) (L : ModularLedger M F.emitters r τ₀ q E s)
+    (F : EmitterFamily J) (L : ModularLedger M F.emitters r τ₀ q E s)
     (k : Fin d → ℝ) (hkB : ∀ i ∈ F.emitters, (F.emitter i).ledger.kB = 1)
     (hT : ∀ i ∈ F.emitters, (F.emitter i).ledger.T = H.TU)
     (hRev : ∀ i ∈ F.emitters, (F.emitter i).ledger.Reversible) {p : ℝ} (hpq : p ≤ q)
@@ -408,7 +418,7 @@ theorem flux_eq_lostHeat_add {d : ℕ} (H : HorizonGeometry d) (hκ : M.κ = H.�
 
 /-- **THEOREM** (the error is second order). If each crossing moves the record's state along a line,
 `σ_i = ρ + ε_i δ_i`, the error of `flux_eq_lostHeat_add` lies in `[0, T Σ ε_i² Re tr(δ_i ρ^{−1} δ_i)]`. -/
-theorem deficit_le_line (hf : Faithful ρ) {T : ℝ} (hT0 : 0 ≤ T) (δ : κ → Matrix ι ι ℂ) (ε : κ → ℝ)
+theorem deficit_le_line (hf : Faithful ρ) {T : ℝ} (hT0 : 0 ≤ T) (δ : J → Matrix ι ι ℂ) (ε : J → ℝ)
     (hline : ∀ i ∈ S, (L.after i).mat = ρ.mat + (ε i : ℂ) • δ i) :
     0 ≤ T * ∑ i ∈ S, quantumRelEnt (L.after i) ρ ∧
       T * ∑ i ∈ S, quantumRelEnt (L.after i) ρ ≤ T * ∑ i ∈ S, ε i ^ 2 * chiDir ρ (δ i) := by
@@ -454,6 +464,7 @@ end Unification.RegistrationCore.EntropyFirstLaw
 #print axioms Unification.RegistrationCore.EntropyFirstLaw.modEnergy_change
 #print axioms Unification.RegistrationCore.EntropyFirstLaw.bits_first_law
 #print axioms Unification.RegistrationCore.EntropyFirstLaw.bits_le_boost
+#print axioms Unification.RegistrationCore.EntropyFirstLaw.bits_first_law_floor
 #print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.lostTicks_eq
 #print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.lostHeat_eq_boost_sub
 #print axioms Unification.RegistrationCore.EntropyFirstLaw.ModularLedger.energyIsTickCost_iff_unchanged

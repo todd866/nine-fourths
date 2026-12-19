@@ -2453,6 +2453,7 @@ COMPARISON (no proof uses it): Bisognano–Wichmann (1975–76) prove `ModularIs
 | `modEnergy_change` | Under `ModularIsBoost`, `⟨K⟩_σ − ⟨K⟩_ρ = (2π/ħ)(⟨B⟩_σ − ⟨B⟩_ρ)`. | THEOREM |
 | `bits_first_law` | Under `ModularIsBoost`, bits gained `= (2π/ln 2) · δ⟨B⟩/ħ − D(σ ‖ ρ)/ln 2`. | THEOREM |
 | `bits_le_boost` | Bits gained `≤ (2π/ln 2) δ⟨B⟩/ħ`, with equality exactly when `σ = ρ`. | THEOREM |
+| `bits_first_law_floor` | At `T = ħκ/2π` the ceiling is N's floor count of the boost energy (`TickAction.unruh_floor_bits`): bits gained `= κ δ⟨B⟩/(T ln 2) − D(σ ‖ ρ)/ln 2`. | THEOREM |
 
 This is N's budget bound (`bits_le_boostCharge`) with the deficit identified: the shortfall from the ceiling is exactly `D(σ ‖ ρ)/ln 2` bits, which is nonnegative, zero only without change, and second order in the change. COMPARISON: the same identity gives the "first law of entanglement" (`δS = δ⟨K⟩` at first order; Blanco–Casini–Hung–Myers 2013) and Casini's Bekenstein bound (2008).
 
