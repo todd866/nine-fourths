@@ -227,6 +227,89 @@ theorem capacity_bits_at_temperature {β : ℝ} (hβ : 0 < β) (σ : DensityMatr
 
 end PerCrossing
 
+/-! ### Witnesses: a product link, and both orders of forced and capacity -/
+
+section Witness
+
+variable {S : Type*} [Fintype S] [DecidableEq S]
+
+/-- The product link `|c⟩|c⟩`: both ends in the state `c`, no entanglement. -/
+def basisLink (c : S) : Matrix S S ℂ :=
+  diagonal fun d => (((if d = c then 1 else 0 : ℝ)) : ℂ)
+
+theorem basisLink_mul (c : S) : basisLink c * (basisLink c)ᴴ = basisLink c := by
+  ext i j
+  by_cases h : i = j
+  · subst h; by_cases hc : i = c <;> simp [basisLink, diagonal_conjTranspose, hc]
+  · simp [basisLink, diagonal_conjTranspose, h]
+
+theorem basisLink_pure (c : S) : IsPureState (basisLink c) := by
+  unfold IsPureState
+  rw [basisLink_mul, basisLink, trace_diagonal, Finset.sum_eq_single c] <;> simp_all
+
+/-- The crossing end of the product link. -/
+def basisEnd (c : S) : DensityMatrix S := reducedLeft (basisLink c) (basisLink_pure c)
+
+theorem basisEnd_mat (c : S) : (basisEnd c).mat = basisLink c := by
+  rw [basisEnd, Unification.EntanglementSharedStructure.reducedLeft_mat, basisLink_mul]
+
+/-- **THEOREM**. A product link adds no entropy to the cut when it crosses. -/
+theorem basisEnd_entropy (c : S) : vonNeumannEntropy (basisEnd c) = 0 := by
+  have hH : (diagonal fun d => (((if d = c then 1 else 0 : ℝ)) : ℂ)).IsHermitian := by
+    rw [isHermitian_diagonal_iff]; intro _; exact Complex.conj_ofReal _
+  rw [vonNeumannEntropy_eq_specEntropy, specEntropy_congr _ hH (basisEnd_mat c),
+    specEntropy_diagonal]
+  refine Finset.sum_eq_zero fun d _ => ?_
+  by_cases h : d = c <;> simp [h]
+
+/-- **THEOREM** (strictness: forced > entropy). With at least two states, a product link's crossing
+forces `ln |S| > 0` nats and adds no entropy. -/
+theorem forced_gt_entropy (hS : 2 ≤ Fintype.card S) (c : S) :
+    vonNeumannEntropy (basisEnd c) < Real.log (Fintype.card S) := by
+  rw [basisEnd_entropy]
+  exact Real.log_pos (by exact_mod_cast hS)
+
+/-- The energy of the product link's crossing end is `E c`. -/
+theorem energy_basisEnd (E : S → ℝ) (c : S) :
+    FoldThermo.energy E (basisEnd c) = E c := by
+  rw [FoldThermo.energy, basisEnd_mat, basisLink, FoldThermo.ham, diagonal_mul_diagonal,
+    trace_diagonal, Finset.sum_eq_single c]
+  · simp
+  · intro d _ hd; simp [hd]
+  · simp
+
+/-- One link end with two states and energies `0` (`false`) and `1` (`true`). -/
+def boolE : Bool → ℝ := fun b => if b then 1 else 0
+
+theorem partition_boolE (β : ℝ) : partition boolE β = Real.exp (-β) + 1 := by
+  simp [partition, weight, boolE]
+
+/-- **THEOREM** (witness: capacity > forced). At any `β > 0`, the crossing of the product link in the
+excited state carries capacity `ln (1 + e^β) > ln 2`, the forced count. -/
+theorem capacity_gt_forced {β : ℝ} (hβ : 0 < β) :
+    Real.log (Fintype.card Bool) < modEnergy (gibbs boolE β) (basisEnd true) := by
+  rw [modEnergy_gibbs, energy_basisEnd, partition_boolE, Fintype.card_bool]
+  have he : Real.log (Real.exp β) = β := Real.log_exp β
+  have h1 : β * boolE true + Real.log (Real.exp (-β) + 1) = Real.log (1 + Real.exp β) := by
+    rw [show boolE true = 1 from rfl, mul_one]
+    conv_lhs => rw [← he]
+    rw [← Real.log_mul (Real.exp_pos β).ne' (by positivity)]
+    congr 1
+    rw [mul_add, ← Real.exp_add]; simp
+  rw [h1]
+  exact Real.log_lt_log (by norm_num) (by push_cast; linarith [Real.one_lt_exp_iff.2 hβ])
+
+/-- **THEOREM** (witness: capacity < forced). At any `β > 0`, the crossing of the product link in the
+ground state carries capacity `ln (1 + e^{−β}) < ln 2`. -/
+theorem capacity_lt_forced {β : ℝ} (hβ : 0 < β) :
+    modEnergy (gibbs boolE β) (basisEnd false) < Real.log (Fintype.card Bool) := by
+  rw [modEnergy_gibbs, energy_basisEnd, partition_boolE, Fintype.card_bool]
+  rw [show boolE false = 0 from rfl, mul_zero, zero_add]
+  have : Real.exp (-β) < 1 := Real.exp_lt_one_iff.2 (by linarith)
+  exact Real.log_lt_log (by positivity) (by push_cast; linarith)
+
+end Witness
+
 end
 
 end Unification.RegistrationCore.HorizonForced
