@@ -321,11 +321,15 @@ private def atCorner (x : Phase) (i : Fin 9) : ℤ :=
   (∑ i : Fin 9, if i.val < 6 then atCorner x i else 0) = pairs x ∧
   (∀ i : Fin 9, 6 ≤ i.val → atCorner x i = quartet x)
 
-private noncomputable def stencil (k : ℝ) (f : ℝ → ℝ) (x y z : ℝ) : ℝ :=
+/-- The six pair and three quartet terms in relative coordinates.
+Use f(t) = 1 − cos(t) for the energy and other kernels for its scaling limits. -/
+noncomputable def stencil (k : ℝ) (f : ℝ → ℝ) (x y z : ℝ) : ℝ :=
   f (x+y) + f (x-y) + f (x+z) + f (x-z) + f (y+z) + f (y-z) +
   k/3 * (f (2*x) + f (2*y) + f (2*z))
 
-private noncomputable def law (k : ℝ) := stencil k (fun t => 1 - Real.cos t)
+/-- Relative energy measured from alignment for unit pair strength.
+The parameter k is the ratio of quartet strength to pair strength. -/
+noncomputable def relativeEnergy (k : ℝ) := stencil k (fun t => 1 - Real.cos t)
 private noncomputable def disp (i : Fin 9) : Disp := fun j => (directions i j : ℝ)
 private noncomputable def weight (k : ℝ) (i : Fin 9) : ℝ := if i.val < 6 then 1 else k/3
 
@@ -335,12 +339,12 @@ private noncomputable def weight (k : ℝ) (i : Fin 9) : ℝ := if i.val < 6 the
 variable (k x y z u : ℝ) (hk : 0 ≤ k)
 #guard_msgs (drop info) in
 #check (show (∑ i : Fin 9, Complex.normSq
-    (channelAmp (fun _ => weight k i) ![x,y,z] (disp i))) = law k x y z from by
+    (channelAmp (fun _ => weight k i) ![x,y,z] (disp i))) = relativeEnergy k x y z from by
   have hw (i : Fin 9) : 0 ≤ weight k i := by unfold weight; split <;> positivity
   have he (i : Fin 9) := normSq_channelAmp (c := fun _ => weight k i)
     (r := disp i) (hw i) ![x,y,z]
   simp only [he]
-  simp [Fin.sum_univ_succ, weight, phase, disp, directions, law, stencil, sub_eq_add_neg]
+  simp [Fin.sum_univ_succ, weight, phase, disp, directions, relativeEnergy, stencil, sub_eq_add_neg]
   ring)
 
 -- The quadratic term at alignment is isotropic. The existing channel
@@ -366,15 +370,15 @@ variable (a b c d : ℝ)
 -- Balanced start (π,π,0,0). Move one of the first pair by 2u,
 -- then compare a different trial moving the pair together by u.
 #guard_msgs (drop info) in
-#check (show law k (Real.pi+u) u u - law k Real.pi 0 0 =
+#check (show relativeEnergy k (Real.pi+u) u u - relativeEnergy k Real.pi 0 0 =
     (k-1) * (1-Real.cos (2*u)) from by
-  simp [law, stencil, two_mul, Real.cos_add, Real.sin_add]
+  simp [relativeEnergy, stencil, two_mul, Real.cos_add, Real.sin_add]
   ring)
 
 #guard_msgs (drop info) in
-#check (show law k (Real.pi+u) 0 0 - law k Real.pi 0 0 =
+#check (show relativeEnergy k (Real.pi+u) 0 0 - relativeEnergy k Real.pi 0 0 =
     2/3 * (1-Real.cos u) * (k * (1+Real.cos u) - 6) from by
-  simp [law, stencil, two_mul, Real.cos_add, Real.sin_add]
+  simp [relativeEnergy, stencil, two_mul, Real.cos_add, Real.sin_add]
   linear_combination (k/3) * (Real.sin_sq_add_cos_sq u))
 
 -- For 0 ≤ k ≤ 3 every nontrivial displacement along this path lowers the energy.
@@ -394,9 +398,9 @@ private noncomputable def excess (k A B C : ℝ) : ℝ :=
   B * (2*k/3*(2-B)-C) + C * (2*k/3*(2-C)-B)
 
 #guard_msgs (drop info) in
-#check (show law k (Real.pi+x) y z - law k Real.pi 0 0 =
+#check (show relativeEnergy k (Real.pi+x) y z - relativeEnergy k Real.pi 0 0 =
     excess k (1-Real.cos x) (1-Real.cos y) (1-Real.cos z) from by
-  simp [law, stencil, excess, two_mul, Real.cos_add, Real.cos_sub, Real.sin_add]
+  simp [relativeEnergy, stencil, excess, two_mul, Real.cos_add, Real.cos_sub, Real.sin_add]
   linear_combination (k/3) * (Real.sin_sq_add_cos_sq x) +
     (k/3) * (Real.sin_sq_add_cos_sq y) + (k/3) * (Real.sin_sq_add_cos_sq z))
 
@@ -436,6 +440,23 @@ private def scaledEnergy (x : Phase) : ℤ := energy 4 x / 2
 #guard ∀ i x, let out := transfer scaledEnergy i (x, 0)
   out.1 = (gate 2 i (x, 0)).1 ∧ out.2.val =
     if classOf x = 1 then (if classOf out.1 = 0 then 7 else 3) else 0
+
+-- PhaseScaling compares two laws at the same quadratic coefficient.
+-- Use (pair strength, quartet strength) = (1,2) and (1/2,7/2).
+-- Adding 13 before division makes the aligned energy zero and all
+-- readings integral. The offset cancels in each energy transfer.
+private def matchedEnergy (x : Phase) : ℤ := (energy 7 x + 13) / 2
+
+#guard ∀ x, 2 * matchedEnergy x = energy 7 x + 13 ∧ stable 7 x = stable 2 x
+#guard ∀ i p, let q := transfer matchedEnergy i p
+  transfer matchedEnergy i q = p ∧ matchedEnergy q.1 + q.2.val = matchedEnergy p.1 + p.2.val
+
+#guard ∀ i x,
+  let first := gate 2 i (x, 0)
+  let second := transfer matchedEnergy i (x, 0)
+  first.1 = second.1 ∧ (first.2.val, second.2.val) =
+    if classOf x ≠ 1 then (0, 0) else
+    if classOf first.1 = 0 then (10, 10) else (2, 6)
 
 -- Contact order comes from a reversible shift. The cut keeps only the
 -- phase pattern. Each incoming carrier starts empty and is used once.
