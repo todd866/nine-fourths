@@ -55,7 +55,8 @@ not fix `ΔE`: rescaling the pattern by `c` multiplies `ΔE` by `‖c‖²` with
 (`moved_smul`).
 
 **§5. Delayed absorption.** `Delay d`: a reversible whole `Bool × Bool × Fin (d + 2)`, registered
-bit, light bit, and the light's unread position. Along each history that starts at position `0`,
+bit, light bit, and an unread stage that fixes where the swap happens. Along each history that
+starts at stage `0`,
 the registered bit keeps its value for `d` steps and takes up the light at step `d + 1`
 (`Delay.read_before`, `Delay.read_after`). The record's count over its ensemble is not delayed:
 it merges one bit at every step after the first (`Delay.count`), because in a whole with no clock
@@ -352,8 +353,9 @@ namespace Delay
 
 variable (d : ℕ)
 
-/-- The delay line: registered bit, light bit, the light's unread position. At position `d` the
-registered bit takes up the light (a swap); the position advances by one at every step. -/
+/-- The delay line: registered bit, light bit, and an unread stage. At stage `d` the registered bit
+takes up the light (a swap); the stage advances by one at every step. Nothing here is a position in
+a space: the stage is a coordinate of the whole that the record does not read. -/
 def step (x : Bool × Bool × Fin (d + 2)) : Bool × Bool × Fin (d + 2) :=
   if x.2.2.val = d then (x.2.1, x.1, x.2.2 + 1) else (x.1, x.2.1, x.2.2 + 1)
 
@@ -386,7 +388,7 @@ theorem iterate_before (r l : Bool) : ∀ j (hj : j ≤ d),
     simp only [step, hne, ite_false, Prod.mk.injEq, true_and]
     ext; simp [Fin.val_add]; omega
 
-/-- **THEOREM** (unread for `d` steps). Along the history from position `0`, the registered bit
+/-- **THEOREM** (unread for `d` steps). Along the history from stage `0`, the registered bit
 keeps its value for the first `d` steps. -/
 theorem read_before (r l : Bool) {j : ℕ} (hj : j ≤ d) :
     (rec d).obs ((whole d).T^[j] (r, l, 0)) = r := by

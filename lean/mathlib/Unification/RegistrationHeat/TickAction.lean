@@ -20,8 +20,9 @@ the quarter exactly keeps count zero for ever (`Turn.exact_count`): the mode tur
 registered. The record that reads only which half the phase is in merges one bit per step, four
 per turn (`Turn.half_count`). Same mode, same turns, counts `0` and `4` per turn
 (`Turn.bits_per_turn_depend_on_record`). So the bits per turn are a property of the record. With
-the energy of `MatterSubstrate`, they are also independent of the amplitude: the action per turn
-of the record's count takes every positive value on one set of modes (`actionPerTurn_free`).
+the energy of `MatterSubstrate`, they are also independent of the amplitude: the tied-up energy per unit
+of M's count rate (`MatterSubstrate.countRate`) takes every positive value on one set of modes
+(`actionPerTurn_free`).
 
 **§2. What the energy does fix: a bound.** A record whose heat over a stretch is drawn from a
 budget `E` registers at most `E / (k_B T ln 2)` bits (`bits_le_budget`), with equality exactly when
