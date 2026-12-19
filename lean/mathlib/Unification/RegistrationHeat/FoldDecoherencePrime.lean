@@ -1,6 +1,51 @@
 import Unification.CondensationAxis
 import Unification.RegistrationHeat.FoldDecoherence
 
+/-!
+# The folds as decoherence: the prime system's parts, and the finite case
+
+Continues `FoldDecoherence`. What can be said exactly about the join between the decoherence
+folds and the prime system's folds (`CondensationAxis`), and the standard fact behind the folds'
+fourth statement, in its smallest case.
+
+**§7. Parts in the prime system.** (THEOREMS)
+* `prime_parts_iff`: the whole splits into prime oscillators, and a normalised Gibbs state exists,
+  each exactly when `β > 1` (`CondensationAxis.splits_iff`, `gibbs_exists_iff`).
+* `cold_modes_independent`: under that state the exponents of distinct primes are independent
+  (`gibbs_independent` for `p^a`, `q^b`).
+* `finite_cut_surrogate`: the finite-rung surrogate of the hot side. For every `β > 0` each mode
+  of a finite cut of primes has a convergent partition function, so every finite cut splits; the
+  cuts' partition functions `∏_{p ∈ s} Z_p(β)` are bounded (by `ζ(β)`) exactly when `β > 1`. No
+  finite cut sees `β = 1`; only the sequence of cuts does.
+
+**§8. A finite system does not keep a broken symmetry: two levels.** (THEOREMS; formalisation of a
+KNOWN RESULT in its smallest case.) `tunnel θ = exp(i θ σₓ)` is unitary (`tunnel_unitary`) and
+composes by adding angles (`tunnel_add`). A state on one side goes to `(cos θ, i sin θ)`
+(`tunnel_left`): on the other side at `θ = π/2` (`tunnel_half_pi`), back at `θ = π`
+(`tunnel_pi`). `stationary_symmetric`: every eigenvector of the generator `σₓ` has equal weight on
+the two sides. `θ` labels the reversible change; it is not a time.
+
+**What is a theorem and what is not.**
+* Theorem: in both places, a distinction that holds for ever needs infinitely many degrees of
+  freedom. Decoherence: in a finite whole nothing is lost for ever (`finite_recoheres`), and a
+  holder of every part undoes the branching (`canUndo_iff`, `uncopy_branch`); durability needs a
+  part carried into an unbounded whole (`lost_cannot_undo`). Primes: no finite cut distinguishes
+  the two sides of `β = 1` (`finite_cut_surrogate`).
+* Theorem: at `β > 1` the prime modes are independent parts in law (`cold_modes_independent`);
+  at `β ≤ 1` there is no normalised state on the levels at all (`prime_parts_iff`).
+* NOT SHOWN: that the prime modes at `β > 1` are tensor factors that start in definite states and
+  so can hold a copy as the parts of `FoldDecoherence` do. They are thermal (Gibbs) in law; a
+  copy into a thermal part holds less than `H` (hazy environments, Zwolak, Quan and Zurek 2009).
+  The quantum statement needs the Bost–Connes KMS states as states of the prime modes (Bost and
+  Connes, Selecta Math. 1, 1995).
+* NOT SHOWN: the many-part statement that the tunnelling between two broken-symmetry states falls
+  to zero as the number of parts grows, so that only infinitely many parts keep it (standard:
+  Anderson's tower of states; Landsman, "Spontaneous symmetry breaking in quantum systems", 2013).
+* NOT SHOWN: that the cosmological first and second folds and the decoherence folds are one
+  process by a theorem. The ontology states it (premise 23); here the two share the theorems
+  above, and no theorem maps one onto the other.
+-/
+
 namespace Unification.RegistrationCore.FoldDecoherence
 
 open Unification.Primes Unification.CondensationAxis Filter Matrix
@@ -28,10 +73,7 @@ theorem cold_modes_independent {β : ℝ} {P : ℕ+ → ℝ} (hP : IsGibbs β P)
   have h := gibbs_independent hP hβ ⟨p ^ a, pow_pos hp.pos a⟩ ⟨q ^ b, pow_pos hq.pos b⟩
     (Nat.Coprime.pow a b ((Nat.coprime_primes hp hq).2 hpq))
   convert h using 2
-  all_goals first
-    | rfl
-    | (funext n; simp only [PNat.mk_coe])
-    | (congr 1 <;> funext n <;> simp only [PNat.mk_coe])
+  all_goals rfl
 
 private theorem prod_mono_one_le {f : Nat.Primes → ℝ} (hf : ∀ p, 1 ≤ f p) :
     Monotone fun s : Finset Nat.Primes => ∏ p ∈ s, f p := by
@@ -134,3 +176,14 @@ theorem stationary_symmetric {v : Fin 2 → ℂ} {μ : ℂ} (hv : v ≠ 0) (h : 
 end
 
 end Unification.RegistrationCore.FoldDecoherence
+
+#print axioms Unification.RegistrationCore.FoldDecoherence.prime_parts_iff
+#print axioms Unification.RegistrationCore.FoldDecoherence.cold_modes_independent
+#print axioms Unification.RegistrationCore.FoldDecoherence.finite_cut_surrogate
+#print axioms Unification.RegistrationCore.FoldDecoherence.tunnel_eq
+#print axioms Unification.RegistrationCore.FoldDecoherence.tunnel_unitary
+#print axioms Unification.RegistrationCore.FoldDecoherence.tunnel_add
+#print axioms Unification.RegistrationCore.FoldDecoherence.tunnel_left
+#print axioms Unification.RegistrationCore.FoldDecoherence.tunnel_half_pi
+#print axioms Unification.RegistrationCore.FoldDecoherence.tunnel_pi
+#print axioms Unification.RegistrationCore.FoldDecoherence.stationary_symmetric

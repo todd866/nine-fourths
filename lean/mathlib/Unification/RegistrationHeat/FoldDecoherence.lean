@@ -3,6 +3,85 @@ import Unification.RegistrationHeat.HorizonCollapse
 import Unification.RegistrationHeat.QuantumClausius
 import Unification.RegistrationHeat.EntropyFirstLaw
 
+/-!
+# The folds as decoherence: when a pure system enters the record
+
+Premise 23 of `docs/ONTOLOGY.md`: the first and second folds are also how a pure quantum system
+decoheres and enters the record. The folds' fourth statement: the first fold is not durable until
+the second; a distinction made reversibly can be unmade, and holds only once there are independent
+parts to hold it. This module proves what that means for a finite quantum system, where it is
+reversible, where it is not, and when the bit is paid. Rung: finitely many parts, each with
+finitely many values `α`, density matrices on `ℂ^(J → α)`; the inflow of section P for the part
+that is lost.
+
+**The objects.** Parts `J` (the system is one of them). The branching state
+`branch c = Σ_a c_a |a…a⟩` (`branch`). A holder of the parts `p : J → Prop` holds the partial
+trace over the others, `heldMat p c = M Mᴴ`, `M = coeff p c` the same pure state reshaped across
+the cut (`coeff_eq_branch`, `coeff_isPure`); `heldState` is it as a density matrix.
+
+**§1. What a holder holds.** (THEOREMS, for every amplitude vector `c`.)
+* `heldMat_eq_diagonal`: if some part is not held, the held state is `Σ_a |c_a|² |a…a⟩⟨a…a|`, a
+  classical mixture: every entry between different configurations vanishes.
+* `heldMat_weight`: its weights are `|c_a|²`. No weight rule is assumed: this is the partial trace.
+* `heldMat_phase_blind`: it depends on `c` only through `|c_a|`.
+* `entropy_heldState`: its entropy is `H(|c|²)` if some part is held and some is not, `0`
+  otherwise (the whole is pure).
+* `mutualInfo_plateau` (formalisation of a KNOWN RESULT: the redundancy plateau of quantum
+  Darwinism for the branching state; Zurek, Nature Physics 5, 181 (2009); Blume-Kohout and Zurek
+  2006): two holders of disjoint nonempty sets of parts share `I = H(|c|²)` if some part is held
+  by neither, `2 H(|c|²)` if between them they hold every part.
+* `no_restore`, `canUndo_iff`: a holder can undo the branching (some map whatsoever sends what it
+  holds to `|c⟩⟨c|` for every `c`) exactly when it holds every part. With one part missing, `c` and
+  the same `c` with one amplitude's sign flipped give the same held state.
+
+**§2. The copy.** `copy s`: every part adds the system's value (a controlled shift; CNOT for
+`ZMod 2`), a permutation of the configurations (`copy_inner`: unitary). `copy_ready`: it takes the
+system in `c` with every part at `0` (`ready`, a product: `ready_product`) to the branching state.
+`uncopy_branch`: its inverse, acting on all parts jointly, takes the branching state back, for
+every `c`. That is recoherence, with the witness.
+
+**§3. The first fold registers nothing.** `firstFold_count_zero`, `firstFold_heat_zero`: the
+record of what a cut holding the system and every part holds has count zero and pays nothing at
+the copy (`ExchangeSpace.desc_count_zero_of_recoverable`). `finite_recoheres`: in a whole with
+finitely many configurations nothing is lost for ever (`HorizonCollapse.finite_whole_returns`).
+
+**§4. The second fold: a part lost for ever.** `inflow_leaves`: in section P's inflow, the
+content of the crossing layer reaches no layer of any finite set `F` after some step.
+`lost_cannot_undo`: so a party that reads finitely many layers, and holds every other part, can
+never again undo the branching (`heldAt`). `lost_registers`: every finite record that reads the
+crossing layer and keeps its latest observation has an unending count
+(`HorizonCollapse.horizon_unending`).
+
+**§5. The bit is paid at the loss.** `heldMat_eq_pinch`: the held state after a part is lost is
+the pinching, onto the value of one held part, of the held parts' own pure branching state
+(`pureOn`, entropy `0`: `entropy_pureOn`). So the loss is the step of `QuantumHistory.repeated`,
+and `lossHistory_entropy`: it produces `H(|c|²)`. `loss_heat`: a record of the held parts that
+registers that step (`QuantumCutRecord`, the NAMED HYPOTHESIS of the quantum heat law, with a full
+memory) exports at least `k_B T H(|c|²)` over it: `k_B T ln 2` per bit; exactly one bit for two
+equal weights. `loss_entropy_eq_modEnergy`: that entropy is the modular energy `⟨K⟩` of the
+pre-loss state under the post-loss record's own generator `K = −ln ρ`, and the post-loss state's
+own `⟨K⟩`; exact, since a pinching has no first-law shortfall (`EntropyFirstLaw.pinch_modEnergy_eq`).
+
+**§6. The two folds.**
+* `first_fold`: the system and one part. The system alone is decohered (diagonal, entropy
+  `H(|c|²)`); the whole is pure; `I = 2 H(|c|²)`; a holder of both can undo it, neither alone can.
+* `second_fold`: the system, a kept part `r`, a lost part `k`. `I(s : r) = H(|c|²)`; no holder that
+  lacks `k` can undo; after `k` enters the inflow no finite party ever can.
+* `record_holds_iff`: a holder of the system that lacks a part carries, in its other parts,
+  `H(|c|²)` about the system if it holds some other part and `0` if not. Durable (a part lost) and
+  in the record (a part kept besides the system) needs two parts besides the system.
+
+**INPUTS.** Section P's inflow as the model of a part lost for ever; the quantum heat law's
+`QuantumCutRecord` for the heat. The copy is one choice of reversible step that makes the
+branching state; `heldMat` and the theorems of §1 hold for the branching state however it is made.
+
+**NOT SHOWN.** Partial branching (a part that holds an imperfect copy, `I < H`); environments that
+start mixed (hazy environments: Zwolak, Quan and Zurek, PRL 103, 110402 (2009)); the
+spectrum-broadcast structure for general interactions (Brandão, Piani and Horodecki, Nature
+Communications 6, 7908 (2015)) beyond the branching state; that a particular physical environment
+(photons scattered off the system, the prime modes) realises the parts and the inflow.
+-/
+
 namespace Unification.RegistrationCore.FoldDecoherence
 
 open MeasurementAsErasure Matrix Finset
@@ -24,6 +103,7 @@ omit [Fintype H] [DecidableEq H] [Fintype α] [DecidableEq α] in
 theorem cst_inj [Nonempty H] {a b : α} : cst H a = cst H b ↔ a = b :=
   ⟨fun h => congrFun h (Classical.arbitrary H), fun h => h ▸ rfl⟩
 
+omit [DecidableEq H] in
 /-- At most one term of `Σ_a [e = a…a] v a` survives when there is a part, so any map fixing `0`
 passes through the sum. -/
 theorem map_sum_cst {M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [Nonempty H]
@@ -49,6 +129,7 @@ theorem sum_cst_mul {R : Type*} [CommSemiring R] (X : α → R)
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun a _ => by simp
 
+omit [DecidableEq H] in
 /-- `Σ_b [a…a = b…b] Y b = Y a` when there is a part. -/
 theorem sum_cst_eq [Nonempty H] {R : Type*} [AddCommMonoid R] (a : α) (Y : α → R) :
     ∑ b, (if cst H a = cst H b then Y b else 0) = Y a := by
@@ -92,6 +173,7 @@ state of the whole cut between the parts `p` holds and the parts it does not. -/
 def coeff (c : α → ℂ) : Matrix ({j // p j} → α) ({j // ¬ p j} → α) ℂ :=
   fun e g => ∑ a, if e = cst _ a ∧ g = cst _ a then c a else 0
 
+omit [DecidableEq J] in
 /-- **THEOREM**. The matrix is the one state `branch c` of the whole, reshaped along the cut. -/
 theorem coeff_eq_branch (c : α → ℂ) (e : {j // p j} → α) (g : {j // ¬ p j} → α) :
     coeff p c e g = branch c (glue p e g) := by
@@ -360,6 +442,7 @@ theorem ready_product (s : J) (c : α → ℂ) (x : J → α) :
       have : x ≠ Function.update (0 : J → α) s a := fun he => hx (by rw [he]; simp [hj])
       simp only [this, ↓reduceIte]
 
+omit [DecidableEq α] in
 /-- **THEOREM** (the copy is unitary). It permutes the configurations, so it preserves every inner
 product: `Σ_x conj (φ (copy⁻¹ x)) ψ (copy⁻¹ x) = Σ_x conj (φ x) ψ x`. -/
 theorem copy_inner (s : J) (φ ψ : (J → α) → ℂ) :
@@ -387,12 +470,14 @@ omit [Fintype J] [Fintype α] [DecidableEq α] in
 theorem copyWhole_surjective (s : J) : Function.Surjective (copyWhole (α := α) (R := R) s).T :=
   fun w => ⟨((copy s).symm w.1, w.2), by simp [copyWhole]⟩
 
+omit [DecidableEq α] in
 /-- **THEOREM** (the first fold is not a registration). The record of what a cut holding the
 system and every part holds has count zero at every step of the copy. -/
 theorem firstFold_count_zero (s : J) (m₀ : J → α) (t : ℕ) :
     (cutCount (copyWhole (R := R) s) (descRecord Prod.fst) m₀).count t = 0 :=
   desc_count_zero_of_recoverable _ (copyWhole_surjective s) (copy_recoverable s) m₀ t
 
+omit [DecidableEq α] in
 /-- **THEOREM** (and pays nothing). The same record's Landauer ledger exports no heat over any
 stretch. -/
 theorem firstFold_heat_zero (bath : Landauer.ThermalBath) {ħ : ℝ} (hħ : 0 < ħ) (s : J)
@@ -496,10 +581,11 @@ theorem pureOn_mat (c : α → ℂ) (hc : Normed c) (e f : K → α) :
     (pureOn c hc).mat e f = branch c e * star (branch c f) := by
   simp [pureOn, column, Matrix.mul_apply]
 
-omit [Nonempty K] in
+omit [DecidableEq K] [Nonempty K] in
 theorem branch_eq_zero {c : α → ℂ} {e : K → α} (he : ∀ a, e ≠ cst K a) : branch c e = 0 :=
   Finset.sum_eq_zero fun a _ => by simp [he a]
 
+omit [DecidableEq K] in
 theorem branch_cst (c : α → ℂ) (a : α) : branch c (cst K a) = c a := sum_cst_eq a c
 
 end Heat
@@ -605,7 +691,7 @@ def isPart (s j : J) : Prop := j = s
 
 instance (s : J) : DecidablePred (isPart s) := fun j => inferInstanceAs (Decidable (j = s))
 
-omit [Fintype J] [Fintype α] [DecidableEq α] in
+omit [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α] in
 theorem isPart_iff {s j : J} : isPart s j ↔ j = s := Iff.rfl
 
 /-- **THEOREM** (the first fold: a distinction made reversibly). The system `s` and one other part
@@ -625,11 +711,11 @@ theorem first_fold [Nonempty J] [Nontrivial α] {s e : J} (hse : s ≠ e) (hJ : 
   have hls : ∃ j, ¬ isPart s j := ⟨e, fun h => hse h.symm⟩
   refine ⟨heldMat_eq_diagonal _ hls c, ?_, ?_, ?_, (canUndo_iff _).2 fun _ => trivial,
     fun h => hse.symm ((canUndo_iff _).1 h e), fun h => hse ((canUndo_iff _).1 h s)⟩
-  · rw [entropy_heldState (isPart s) hc, if_pos ⟨⟨s, rfl⟩, hls⟩]
-  · rw [entropy_heldState (fun (_ : J) => True) hc, if_neg (fun h => by obtain ⟨_, j, hj⟩ := h; exact hj trivial)]
+  · rw [entropy_heldState (isPart s) hc, ite_eq_left_of_eq_true _ _ (eq_true ⟨⟨s, rfl⟩, hls⟩)]
+  · rw [entropy_heldState (fun (_ : J) => True) hc, ite_eq_right_of_eq_false _ _ (eq_false (fun h => by obtain ⟨_, j, hj⟩ := h; exact hj trivial))]
   · rw [mutualInfo_plateau (isPart s) hc (isPart e) ⟨s, rfl⟩ ⟨e, rfl⟩
       (fun j h => hse ((isPart_iff.1 h.1).symm.trans (isPart_iff.1 h.2))),
-      if_neg (fun ⟨j, hj⟩ => hj ((hJ j).imp isPart_iff.2 isPart_iff.2))]
+      ite_eq_right_of_eq_false _ _ (eq_false (fun ⟨j, hj⟩ => hj ((hJ j).imp isPart_iff.2 isPart_iff.2)))]
 
 /-- **THEOREM** (the second fold: independent parts hold the distinction). The system `s`, a part
 `r` that is kept and a part `k` that is lost, all distinct, in the branching state:
@@ -644,8 +730,8 @@ theorem second_fold [Nonempty J] [Nontrivial α] {s r k : J} (hsr : s ≠ r) (hs
   refine ⟨?_, fun q _ hq h => hq ((canUndo_iff q).1 h k), fun F => lost_cannot_undo k F⟩
   rw [mutualInfo_plateau (isPart s) hc (isPart r) ⟨s, rfl⟩ ⟨r, rfl⟩
     (fun j h => hsr ((isPart_iff.1 h.1).symm.trans (isPart_iff.1 h.2))),
-    if_pos ⟨k, fun h => h.elim (fun h => hsk (isPart_iff.1 h).symm)
-      (fun h => hrk (isPart_iff.1 h).symm)⟩]
+    ite_eq_left_of_eq_true _ _ (eq_true ⟨k, fun h => h.elim (fun h => hsk (isPart_iff.1 h).symm)
+      (fun h => hrk (isPart_iff.1 h).symm)⟩)]
 
 /-- **THEOREM** (readable in the record exactly when a part other than the system is kept). Let a
 holder of the parts `p` hold the system `s` and lack some part `k`. The information the rest of
@@ -659,14 +745,14 @@ theorem record_holds_iff [Nonempty J] (p : J → Prop) [DecidablePred p] {s k : 
   have hsk : s ≠ k := fun h => hk (h ▸ hs)
   split_ifs with h
   · rw [mutualInfo_plateau (isPart s) hc (fun j => p j ∧ j ≠ s) ⟨s, rfl⟩ h (fun j h' => h'.2.2 (isPart_iff.1 h'.1)),
-      if_pos ⟨k, fun h' => h'.elim (fun h' => hsk (isPart_iff.1 h').symm) (fun h' => hk h'.1)⟩]
+      ite_eq_left_of_eq_true _ _ (eq_true ⟨k, fun h' => h'.elim (fun h' => hsk (isPart_iff.1 h').symm) (fun h' => hk h'.1)⟩)]
   · push Not at h
     rw [mutualInfo, entropy_heldState (isPart s) hc, entropy_heldState (fun j => p j ∧ j ≠ s) hc,
       entropy_heldState (fun j => isPart s j ∨ (p j ∧ j ≠ s)) hc,
-      if_pos ⟨⟨s, rfl⟩, k, fun h' => hsk (isPart_iff.1 h').symm⟩,
-      if_neg (fun ⟨⟨j, hj⟩, _⟩ => hj.2 (h j hj.1)),
-      if_pos ⟨⟨s, Or.inl rfl⟩, k, fun h' => h'.elim (fun h' => hsk (isPart_iff.1 h').symm)
-        (fun h' => hk h'.1)⟩]
+      ite_eq_left_of_eq_true _ _ (eq_true ⟨⟨s, rfl⟩, k, fun h' => hsk (isPart_iff.1 h').symm⟩),
+      ite_eq_right_of_eq_false _ _ (eq_false (fun ⟨⟨j, hj⟩, _⟩ => hj.2 (h j hj.1))),
+      ite_eq_left_of_eq_true _ _ (eq_true ⟨⟨s, Or.inl rfl⟩, k, fun h' => h'.elim (fun h' => hsk (isPart_iff.1 h').symm)
+        (fun h' => hk h'.1)⟩)]
     ring
 
 end Folds
@@ -674,3 +760,47 @@ end Folds
 end
 
 end Unification.RegistrationCore.FoldDecoherence
+
+#print axioms Unification.RegistrationCore.FoldDecoherence.cst_inj
+#print axioms Unification.RegistrationCore.FoldDecoherence.map_sum_cst
+#print axioms Unification.RegistrationCore.FoldDecoherence.sum_cst_mul
+#print axioms Unification.RegistrationCore.FoldDecoherence.sum_cst_eq
+#print axioms Unification.RegistrationCore.FoldDecoherence.glue_eq_cst_iff
+#print axioms Unification.RegistrationCore.FoldDecoherence.coeff_eq_branch
+#print axioms Unification.RegistrationCore.FoldDecoherence.sum_norm_branch
+#print axioms Unification.RegistrationCore.FoldDecoherence.coeff_isPure
+#print axioms Unification.RegistrationCore.FoldDecoherence.heldState_mat
+#print axioms Unification.RegistrationCore.FoldDecoherence.heldMat_apply
+#print axioms Unification.RegistrationCore.FoldDecoherence.heldMat_eq_diagonal
+#print axioms Unification.RegistrationCore.FoldDecoherence.heldMat_weight
+#print axioms Unification.RegistrationCore.FoldDecoherence.heldMat_phase_blind
+#print axioms Unification.RegistrationCore.FoldDecoherence.entropy_heldState
+#print axioms Unification.RegistrationCore.FoldDecoherence.mutualInfo_plateau
+#print axioms Unification.RegistrationCore.FoldDecoherence.no_restore
+#print axioms Unification.RegistrationCore.FoldDecoherence.canUndo_iff
+#print axioms Unification.RegistrationCore.FoldDecoherence.copy_update
+#print axioms Unification.RegistrationCore.FoldDecoherence.copy_ready
+#print axioms Unification.RegistrationCore.FoldDecoherence.uncopy_branch
+#print axioms Unification.RegistrationCore.FoldDecoherence.ready_product
+#print axioms Unification.RegistrationCore.FoldDecoherence.copy_inner
+#print axioms Unification.RegistrationCore.FoldDecoherence.copy_recoverable
+#print axioms Unification.RegistrationCore.FoldDecoherence.copyWhole_surjective
+#print axioms Unification.RegistrationCore.FoldDecoherence.firstFold_count_zero
+#print axioms Unification.RegistrationCore.FoldDecoherence.firstFold_heat_zero
+#print axioms Unification.RegistrationCore.FoldDecoherence.finite_recoheres
+#print axioms Unification.RegistrationCore.FoldDecoherence.inflow_leaves
+#print axioms Unification.RegistrationCore.FoldDecoherence.lost_cannot_undo
+#print axioms Unification.RegistrationCore.FoldDecoherence.lost_registers
+#print axioms Unification.RegistrationCore.FoldDecoherence.column_isPure
+#print axioms Unification.RegistrationCore.FoldDecoherence.entropy_pureOn
+#print axioms Unification.RegistrationCore.FoldDecoherence.pureOn_mat
+#print axioms Unification.RegistrationCore.FoldDecoherence.branch_eq_zero
+#print axioms Unification.RegistrationCore.FoldDecoherence.branch_cst
+#print axioms Unification.RegistrationCore.FoldDecoherence.heldMat_eq_pinch
+#print axioms Unification.RegistrationCore.FoldDecoherence.lossHistory_entropy
+#print axioms Unification.RegistrationCore.FoldDecoherence.loss_heat
+#print axioms Unification.RegistrationCore.FoldDecoherence.loss_entropy_eq_modEnergy
+#print axioms Unification.RegistrationCore.FoldDecoherence.isPart_iff
+#print axioms Unification.RegistrationCore.FoldDecoherence.first_fold
+#print axioms Unification.RegistrationCore.FoldDecoherence.second_fold
+#print axioms Unification.RegistrationCore.FoldDecoherence.record_holds_iff

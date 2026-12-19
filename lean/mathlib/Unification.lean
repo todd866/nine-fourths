@@ -295,6 +295,8 @@ import Unification.RegistrationHeat.AreaMetric
 import Unification.RegistrationHeat.Ringdown
 import Unification.RegistrationHeat.ModularFlow
 import Unification.RegistrationHeat.EntropyFirstLaw
+import Unification.RegistrationHeat.FoldDecoherence
+import Unification.RegistrationHeat.FoldDecoherencePrime
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
