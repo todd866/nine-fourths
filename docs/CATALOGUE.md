@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,488 files**, **41,964 theorems and lemmas**, **868,797 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,489 files**, **41,996 theorems and lemmas**, **869,607 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,248 files, 37,444 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,249 files, 37,476 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,248 files, 37,444 theorems/lemmas, 766,129 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,249 files, 37,476 theorems/lemmas, 766,938 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -359,6 +359,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`GlobalMarkov.lean`](../lean/mathlib/Unification/GlobalMarkov.lean) — Global Markov property of quantum Gibbs states: the analytic core — Companion to Isaac H. Kim, *Global Markov property of quantum Gibbs states*, hexagon:2612.03328v1 (CC BY 4.0).
 - [`GraphConsensus.lean`](../lean/mathlib/Unification/GraphConsensus.lean) (10 theorems) — Graph consensus — The real graph Laplacian governs the linear coupling equation `x' = −Lx` on a finite graph.
 - [`GravityRecord.lean`](../lean/mathlib/Unification/GravityRecord.lean) (61 theorems) — Gravity's own record — The reading is Ian Todd's (4 December 2026): "Gravity is upstream of measurement." and "The only time gravity can measure anything is at the event horizon."
+- [`Handover.lean`](../lean/mathlib/Unification/Handover.lean) (32 theorems) — One hand-over: the horizon, the Navier–Stokes blowup and the end of the expanding chart — Premise 19 (author, 19 December 2026): a horizon having no interior is a breakdown of the 3+1 structure, the same as...
 - [`HelicityGalerkin.lean`](../lean/mathlib/Unification/HelicityGalerkin.lean) (91 theorems) — Energy and Helicity in a Spectral Galerkin Truncation of Euler on a 3D Record Domain — This module continues `Unification/Triads.lean`.
 - [`HilbertHydrodynamics/AgencyReadout.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/AgencyReadout.lean) (1 theorem) — A reversible instance of the finite registrar — At the present state, a registrar encodes the last k+1 boundary energies. The commit field is the next boundary energy.
 - [`HilbertHydrodynamics/ArrowTransfer.lean`](../lean/mathlib/Unification/HilbertHydrodynamics/ArrowTransfer.lean) (4 theorems) — A fixed detector and the prime bath time average — The reference branch uses positive exponents. Conjugate both the coefficients and the rotations to transfer its continuous time average.
@@ -1364,7 +1365,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,446 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,447 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
