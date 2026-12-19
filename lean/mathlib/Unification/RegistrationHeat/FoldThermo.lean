@@ -69,8 +69,8 @@ identities of the exponential family (definitions and `ρ_β = e^{−K}`). The c
   every inside history.
 * `two_wholes`: for any outside state `τ`, two wholes whose outside states are `τ` at every step;
   in one the inside (qubit × bath) registers its qubit by copying it into its own bath, so the
-  qubit gains `ln 2` (one bit) and the bath gains `ln 2` (heat `k_B T ln 2` at the bath's `T`); in
-  the other the inside never changes. `no_outside_count`: no function of the outside's state changes
+  qubit gains `ln 2` (one bit) and the bath's entropy gains `ln 2` (read with Clausius as the heat
+  `k_B T ln 2` at the bath's `T`); in the other the inside never changes. `no_outside_count`: no function of the outside's state changes
   by the bath entropy the inside paid.
 * `inside_cost`: the entropy an inside step produces is `D(ρ' ‖ Pρ')` for the inside's own state
   `ρ'`, computed from the inside's history alone. The inside's temperature is fixed by its own state
@@ -951,7 +951,8 @@ theorem registering_qubit_one (τ : DensityMatrix M) :
 /-- **THEOREM** (the two wholes). For any outside state `τ`:
 * at every step the outside's state is `τ` in both wholes;
 * in whole 1 the inside's qubit gains `ln 2` of entropy (one bit registered) and the inside's bath
-  gains `ln 2` (the heat `k_B T ln 2` paid at the bath's temperature `T`) at the first step;
+  gains `ln 2` of entropy at the first step (READING: for a bath at temperature `T`, Clausius'
+  `δQ = T dS_bath` makes this the heat `k_B T ln 2`; the theorem proves the entropy);
 * in whole 2 the inside's state never changes.
 So no function of the outside's state, at any step, distinguishes a whole whose inside has paid
 for a bit from one whose inside has done nothing. -/
