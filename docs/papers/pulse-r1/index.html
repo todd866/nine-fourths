@@ -2596,6 +2596,53 @@ weak fields is Newton’s law of gravity. A count on a cross-section
 tilted into time must fall as one minus the square of tilt times rate;
 no model here yet computes such a count. <strong>[Proved,
 merged]</strong> <strong>[Open]</strong></p></li>
+<li><p>The third assumed statement of that route, that a small ball’s
+entropy does not change at first order, was attempted from reversibility
+and locality. The result is a theorem that says nothing about matter:
+reversible change inside a region alters neither the links’ entropy nor
+the matter’s, so the variations it covers carry only vacuum energy. The
+exact statement for whole links does hold: links are lost in exchange
+for matter entropy, one for one. A matter sector with finitely many
+states can then carry only vacuum energy in every frame.
+<strong>[Proved, merged]</strong></p></li>
+<li><p>With unboundedly many modes the exact statement becomes an
+equation with a remainder. The entanglement of the links lost equals the
+energy the matter takes on, in units of the cut’s temperature, less the
+relative entropy of the matter’s new state from its old; Einstein’s
+time–time equation then holds to within that relative entropy and one
+link. For the prime rhythms the energy available grows without bound, so
+the energy is no longer the limit. The remainder is: on the cold side of
+the first fold the prime rhythms’ thermal room is bounded by the zeta
+function, and at inverse temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">2\pi</annotation></semantics></math>
+the remainder is at least a third of the entropy moved. One prime system
+on the cold side is therefore too poor a heat bath for whole links. The
+remainder can vanish only for matter with many independent systems, or
+on the hot side of the fold; which holds for a small ball is being
+worked out. <strong>[Proved, in review]</strong>
+<strong>[Open]</strong></p></li>
+<li><p>The first assumed statement, the area deficit of a small ball, is
+a theorem of geometry for slices of constant curvature, with the
+coefficient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>π</mi><msup><mi>ℓ</mi><mn>4</mn></msup><mi>/</mi><mn>15</mn></mrow><annotation encoding="application/x-tex">4\pi\ell^{4}/15</annotation></semantics></math>
+that the route uses and an explicit remainder. Counted in links it rests
+on one statement: that the links cut by a sphere are proportional to its
+area. In the frame at rest this gives the time–time part of Einstein’s
+equation from link counts. <strong>[Proved, merged]</strong></p></li>
+<li><p>For static space that is curved, with the curvature of the slice
+read from link counts, the energy density is fixed by the slice alone
+and the remaining equations are equations for the ratio of counts, which
+is the rate of time. The equations of a static star follow, and the
+Schwarzschild solution and the static universe are checked as exact
+cases. The equation for the slice is taken from Einstein’s equation
+here, not from the links. <strong>[Proved, merged]</strong></p></li>
+<li><p>Three counts at a horizon have been computed in one model: the
+registrations forced by one-way exchange, the capacity the outside
+loses, and the entropy of the cut. For each crossing the first is the
+entropy plus the information the crossing state holds, and the second is
+the entropy plus a relative entropy. All three agree exactly when what
+crosses is maximally entangled with what stays, which is the state with
+no fold. <strong>[Proved, merged]</strong></p></li>
 <li><p>The horizon, the blowup of a fluid and the end of a chart have
 been put into one structure: a description whose load grows without
 bound as a label approaches an edge, over a whole whose every step can
@@ -2860,19 +2907,16 @@ it holds, whereas the balance needs the links it gains; a horizon with
 no interior removes this, at the price of a premise.</p>
 <h4 data-number="11.1.0.3" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.3</span> What is being worked
 on.</h4>
-<p>The third assumed statement of the registration-free route, that a
-small ball’s entropy does not change at first order. A first attempt,
-from reversibility and locality, gave a theorem that is empty at first
-order: reversible change inside a region alters neither the links’
-entropy nor the matter’s. The exact version does hold, with whole links
-lost in exchange for matter entropy, but a matter sector with finitely
-many states can then carry only vacuum energy, so the route is being
-redone with unboundedly many modes and an explicit remainder. Also in
-hand: the area deficit of a small ball as a theorem of geometry for
-slices of constant curvature; energy density as the curvature of the
-link-counted space, with the Schwarzschild solution as a check; and one
-model in which the registrations forced at a horizon, the capacity the
-outside loses and the entropy of the cut are computed together.</p>
+<p>Four derivations. First, whether a small ball’s matter sits on the
+hot side of the first fold, where the remainder of the whole-link
+equation can vanish: the ball’s own flow assigns each rhythm an inverse
+temperature proportional to the ball’s radius. Second, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">2\pi</annotation></semantics></math>
+of the horizon temperature from a pattern that continues through the
+horizon as one function, using the half turn already proved for a single
+mode. Third, that areas counted in links are a metric’s areas exactly
+when the exchange records no direction. Fourth, the time–time equation
+from link counts for a universe containing matter.</p>
 <h4 data-number="11.1.0.4" id="what-would-test-it."><span class="header-section-number">11.1.0.4</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -3835,6 +3879,43 @@ capacity lost.</td>
 of their rates. Slice areas and clock ratios fix a static metric up to
 the reference. The field equation as an equation for the rate, and its
 weak-field limit.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.CutStationarity</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.CutStationarity.finite_equilibrium</code>,
+<code>Unification.RegistrationCore.CutStationarity.finite_charge_forces_vacuum</code></td>
+<td style="text-align: left;">For reversible change of a ball, the
+links’ entropy and the matter’s change by opposite amounts. A finite
+matter sector carries only vacuum energy in every frame.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.BallDeficit</code></td>
+<td style="text-align: left;"><code>Unification.Geometry.SmallBall.area_deficit_bound</code>,
+<code>Unification.RegistrationCore.CutEquilibrium.ExchangeBall.linkDeficit_of_spheres</code>,
+<code>Unification.RegistrationCore.CutEquilibrium.ExchangeBall.time_time_within_links</code></td>
+<td style="text-align: left;">The area deficit of a small ball in a
+slice of constant curvature, with remainder. The link deficit from
+sphere counts, and the time–time equation in the frame at rest.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.LinkCurvature</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.LinkCurvature.ConformalLinks.one_system</code>,
+<code>Unification.RegistrationCore.LinkCurvature.ConformalLinks.energy_density_of_links</code>,
+<code>Unification.Geometry.StaticConformal.tov_iff</code>,
+<code>Unification.Geometry.StaticSchwarzschild.schwarzschild_vacuum</code></td>
+<td style="text-align: left;">The static field equations on a curved,
+conformally flat slice as one system in link counts and count ratios.
+Energy density from the slice alone, the equations of a static star, and
+the Schwarzschild solution.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.HorizonForced</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.HorizonForced.forced_eq_entropy_add_info</code>,
+<code>Unification.RegistrationCore.HorizonForced.capacity_eq_entropy_add_relEnt</code>,
+<code>Unification.RegistrationCore.HorizonForced.horizon_whole</code></td>
+<td style="text-align: left;">Forced registrations are the entropy plus
+the information held. Lost capacity is the entropy plus a relative
+entropy. The horizon’s totals over all crossings.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
