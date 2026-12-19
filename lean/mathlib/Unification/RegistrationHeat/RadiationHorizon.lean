@@ -65,6 +65,14 @@ the same step `d ≥ 1` for every history (`no_scheduled_absorption`), and an ov
 reversible whole whose count is zero after two steps keeps count zero for ever
 (`no_delayed_count`). "Count zero for `d` steps, then one bit" holds per history of the read
 sector, not for the record's count.
+
+**§6. The expansion the fractional ledger sources.** The ledger fixes only the null–null equation;
+on a flat homogeneous expansion it is `Ḣ = −4πG Σ f_i (ρ_i + p_i)` (`Expansion.NullNull`, NAMED
+HYPOTHESIS with the FRW COMPARISON). While the fractions are fixed, `3H² − 8πG Σ f_i ρ_i` is a
+constant (`Expansion.lambdaEff_const`); where a species stops being charged it jumps by `8πG ρ` of
+that species at that point (`Expansion.lambda_jump`, `Expansion.stop_one_jump`); and the Friedmann
+equation in `f · ρ` agrees with the null–null equation exactly where `Σ ḟ_i ρ_i = 0`
+(`Expansion.naive_nullNull_iff`).
 -/
 
 namespace Unification.RegistrationCore.RadiationHorizon
@@ -444,6 +452,146 @@ theorem count (t : ℕ) : (cutCount (whole d) (rec d) false).count (t + 1) = t :
 
 end Delay
 
+/-! ## §6. The expansion the fractional ledger sources
+
+The ledger of §3 fixes the null–null part of the field equation and nothing else. On a spatially
+flat homogeneous expansion that part is `Ḣ = −4πG Σ_i f_i (ρ_i + p_i)` (`NullNull`, a NAMED
+HYPOTHESIS carrying the COMPARISON with flat FRW geometry). The expansion rate itself is fixed only
+up to a constant: `3H² − 8πG Σ f_i ρ_i` is constant while the fractions are fixed
+(`lambdaEff_const`) and jumps by `8πG Σ (f₁ − f₂) ρ` where they change (`lambda_jump`). For light
+charged until its last absorption and not after, the jump is `8πG ρ_γ` at that point
+(`stop_one_jump`). The Friedmann equation with `f · ρ` agrees with the null–null equation exactly
+where `Σ ḟ_i ρ_i = 0` (`naive_nullNull_iff`). The numbers these give for nucleosynthesis and the
+microwave background are in `docs/UNABSORBED_LIGHT.md`. -/
+
+namespace Expansion
+
+open Set
+
+variable {ι : Type*} [Fintype ι]
+
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **NAMED HYPOTHESIS** `NullNull`: §3's field equation in its null–null form
+(`Absorbers.area_law_iff_fraction`, with `σ` normalised so that the coupling is `8πG`) on a comoving
+null vector of a spatially flat homogeneous expansion. Species `i` has density `ρ i`, pressure
+`p i`, and is charged with the fraction `f i`; `Hd` is the rate of change of the expansion rate `H`
+along the comoving label. COMPARISON (standard flat FRW geometry, not built here):
+`k·R k = −2 Ḣ (k⁰)²` and `k·T_i k = (ρ_i + p_i)(k⁰)²`, so the null–null equation is
+`Ḣ = −4πG Σ f_i (ρ_i + p_i)`. Nothing else of the field equation is assumed: the ledger fixes only
+the null–null part. -/
+def NullNull (G : ℝ) (f : ι → ℝ) (Hd : ℝ) (ρ p : ι → ℝ) : Prop :=
+  Hd = -(4 * Real.pi * G) * ∑ i, f i * (ρ i + p i)
+
+/-- `3H² − 8πG Σ f_i ρ_i`: what is left of `3H²` after the charged densities. It plays the part of the
+cosmological constant (COMPARISON: `3H² = 8πG ρ + Λ`). -/
+def lambdaEff (G : ℝ) (f : ι → ℝ) (H : ℝ → ℝ) (ρ : ι → ℝ → ℝ) (t : ℝ) : ℝ :=
+  3 * H t ^ 2 - 8 * Real.pi * G * ∑ i, f i * ρ i t
+
+/-- **THEOREM**. With each density changed only by the expansion (`ρ̇_i = −3H(ρ_i + p_i)`) and the
+null–null equation for fixed fractions `f`, `lambdaEff` has derivative zero (within any set). -/
+theorem lambdaEff_hasDerivWithinAt_zero {G : ℝ} {f : ι → ℝ} {H : ℝ → ℝ} {Hd : ℝ}
+    {ρ p : ι → ℝ → ℝ} {ρd : ι → ℝ} {s : Set ℝ} {t : ℝ}
+    (hH : HasDerivWithinAt H Hd s t) (hρ : ∀ i, HasDerivWithinAt (ρ i) (ρd i) s t)
+    (hcons : ∀ i, ρd i = -3 * H t * (ρ i t + p i t))
+    (hnn : NullNull G f Hd (fun i => ρ i t) (fun i => p i t)) :
+    HasDerivWithinAt (lambdaEff G f H ρ) 0 s t := by
+  have h1 := (hH.pow 2).const_mul 3
+  have h2 := (HasDerivWithinAt.fun_sum (u := Finset.univ)
+    (fun i _ => (hρ i).const_mul (f i))).const_mul (8 * Real.pi * G)
+  have h := h1.sub h2
+  unfold lambdaEff
+  convert h using 1
+  have hs : ∑ i, f i * ρd i = -3 * H t * ∑ i, f i * (ρ i t + p i t) := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl (fun i _ => by rw [hcons]; ring)
+  unfold NullNull at hnn
+  rw [hs, hnn]; push_cast; ring
+
+/-- **THEOREM** (a fixed ledger keeps a constant). On a stretch `[a, b]` of the label where the
+fractions are fixed, `3H² − 8πG Σ f_i ρ_i` is constant. Only right derivatives are used, so the
+stretch may end where the fractions change. -/
+theorem lambdaEff_const {G : ℝ} {f : ι → ℝ} {H Hd : ℝ → ℝ} {ρ p ρd : ι → ℝ → ℝ} {a b : ℝ}
+    (hHc : ContinuousOn H (Icc a b)) (hρc : ∀ i, ContinuousOn (ρ i) (Icc a b))
+    (hH : ∀ t ∈ Ico a b, HasDerivWithinAt H (Hd t) (Ici t) t)
+    (hρ : ∀ i, ∀ t ∈ Ico a b, HasDerivWithinAt (ρ i) (ρd i t) (Ici t) t)
+    (hcons : ∀ i, ∀ t ∈ Ico a b, ρd i t = -3 * H t * (ρ i t + p i t))
+    (hnn : ∀ t ∈ Ico a b, NullNull G f (Hd t) (fun i => ρ i t) (fun i => p i t)) :
+    ∀ t ∈ Icc a b, lambdaEff G f H ρ t = lambdaEff G f H ρ a := by
+  refine constant_of_has_deriv_right_zero ?_ (fun t ht =>
+    lambdaEff_hasDerivWithinAt_zero (hH t ht) (fun i => hρ i t ht) (fun i => hcons i t ht)
+      (hnn t ht))
+  exact (continuousOn_const.mul (hHc.pow 2)).sub (continuousOn_const.mul
+    (continuousOn_finsetSum _ fun i _ => continuousOn_const.mul (hρc i)))
+
+/-- **THEOREM** (the jump). If the fractions are `f₁` on `[a, t_d]` and `f₂` on `[t_d, b]`, with the
+expansion rate and the densities continuous at `t_d`, the constant after exceeds the constant before by
+`8πG Σ_i (f₁ i − f₂ i) ρ_i(t_d)`. -/
+theorem lambda_jump {G : ℝ} {f₁ f₂ : ι → ℝ} {H : ℝ → ℝ} {ρ : ι → ℝ → ℝ} {a td b s t : ℝ}
+    (h₁ : ∀ x ∈ Icc a td, lambdaEff G f₁ H ρ x = lambdaEff G f₁ H ρ a)
+    (h₂ : ∀ x ∈ Icc td b, lambdaEff G f₂ H ρ x = lambdaEff G f₂ H ρ td)
+    (hs : s ∈ Icc a td) (ht : t ∈ Icc td b) :
+    lambdaEff G f₂ H ρ t - lambdaEff G f₁ H ρ s = 8 * Real.pi * G * ∑ i, (f₁ i - f₂ i) * ρ i td := by
+  rw [h₂ t ht, h₁ s hs, ← h₁ td ⟨hs.1.trans hs.2, le_rfl⟩]
+  unfold lambdaEff
+  simp only [sub_mul, Finset.sum_sub_distrib]; ring
+
+/-- **THEOREM** (light that stops being charged). If one species `γ` is charged in full before `t_d`
+and not at all after (every other fraction unchanged), the constant jumps by exactly `8πG ρ_γ(t_d)`:
+the density the species had when it stopped being charged stays in the expansion as a constant
+term. -/
+theorem stop_one_jump [DecidableEq ι] {G : ℝ} {f₁ f₂ : ι → ℝ} {H : ℝ → ℝ} {ρ : ι → ℝ → ℝ}
+    {a td b s t : ℝ} (γ : ι) (hf : ∀ i, f₁ i - f₂ i = if i = γ then 1 else 0)
+    (h₁ : ∀ x ∈ Icc a td, lambdaEff G f₁ H ρ x = lambdaEff G f₁ H ρ a)
+    (h₂ : ∀ x ∈ Icc td b, lambdaEff G f₂ H ρ x = lambdaEff G f₂ H ρ td)
+    (hs : s ∈ Icc a td) (ht : t ∈ Icc td b) :
+    lambdaEff G f₂ H ρ t - lambdaEff G f₁ H ρ s = 8 * Real.pi * G * ρ γ td := by
+  rw [lambda_jump h₁ h₂ hs ht]
+  simp [hf]
+
+/-- **THEOREM** (the naive Friedmann equation). Suppose `3H² = 8πG Σ_i f_i ρ_i + Λ` for every label,
+with fractions `f_i` that may change. Where `H ≠ 0` and `G ≠ 0`, the null–null equation holds
+exactly when `Σ_i ḟ_i ρ_i = 0`. So the Friedmann equation with `f · ρ` is not what the ledger
+sources while a fraction changes. -/
+theorem naive_nullNull_iff {G Λ : ℝ} {f : ι → ℝ → ℝ} {fd : ι → ℝ} {H : ℝ → ℝ} {Hd : ℝ}
+    {ρ p : ι → ℝ → ℝ} {ρd : ι → ℝ} {t : ℝ}
+    (hH : HasDerivAt H Hd t) (hρ : ∀ i, HasDerivAt (ρ i) (ρd i) t)
+    (hf : ∀ i, HasDerivAt (f i) (fd i) t)
+    (hcons : ∀ i, ρd i = -3 * H t * (ρ i t + p i t))
+    (hnaive : ∀ s, 3 * H s ^ 2 = 8 * Real.pi * G * ∑ i, f i s * ρ i s + Λ)
+    (hG : G ≠ 0) (hHt : H t ≠ 0) :
+    NullNull G (fun i => f i t) Hd (fun i => ρ i t) (fun i => p i t) ↔
+      ∑ i, fd i * ρ i t = 0 := by
+  have h1 := (hH.pow 2).const_mul 3
+  have h2 := ((HasDerivAt.fun_sum (u := Finset.univ)
+    (fun i _ => (hf i).mul (hρ i))).const_mul (8 * Real.pi * G)).add_const Λ
+  have h1' : HasDerivAt (fun s => 8 * Real.pi * G * ∑ i, (f i * ρ i) s + Λ)
+      (3 * (↑2 * H t ^ (2 - 1) * Hd)) t := by
+    convert h1 using 1; funext s; simp only [Pi.pow_apply, Pi.mul_apply]; exact (hnaive s).symm
+  have e := h1'.unique h2
+  have hs : ∑ i, (fd i * ρ i t + f i t * ρd i) =
+      ∑ i, fd i * ρ i t + -3 * H t * ∑ i, f i t * (ρ i t + p i t) := by
+    rw [Finset.sum_add_distrib, Finset.mul_sum]
+    congr 1; exact Finset.sum_congr rfl (fun i _ => by rw [hcons]; ring)
+  rw [hs] at e
+  push_cast at e
+  have hpi := Real.pi_pos.ne'
+  unfold NullNull
+  constructor
+  · intro hn
+    rw [hn] at e
+    have : 8 * Real.pi * G * ∑ i, fd i * ρ i t = 0 := by linear_combination -e
+    rcases mul_eq_zero.1 this with h | h
+    · exfalso; simp_all
+    · exact h
+  · intro h0
+    rw [h0] at e
+    have : (6 * H t) * Hd = (6 * H t) * (-(4 * Real.pi * G) * ∑ i, f i t * (ρ i t + p i t)) := by
+      linear_combination e
+    exact mul_left_cancel₀ (mul_ne_zero (by norm_num) hHt) this
+
+end Expansion
+
 end
 
 end Unification.RegistrationCore.RadiationHorizon
@@ -477,3 +625,8 @@ end Unification.RegistrationCore.RadiationHorizon
 #print axioms Unification.RegistrationCore.RadiationHorizon.Delay.stepAt
 #print axioms Unification.RegistrationCore.RadiationHorizon.Delay.step_one
 #print axioms Unification.RegistrationCore.RadiationHorizon.Delay.count
+#print axioms Unification.RegistrationCore.RadiationHorizon.Expansion.lambdaEff_hasDerivWithinAt_zero
+#print axioms Unification.RegistrationCore.RadiationHorizon.Expansion.lambdaEff_const
+#print axioms Unification.RegistrationCore.RadiationHorizon.Expansion.lambda_jump
+#print axioms Unification.RegistrationCore.RadiationHorizon.Expansion.stop_one_jump
+#print axioms Unification.RegistrationCore.RadiationHorizon.Expansion.naive_nullNull_iff
