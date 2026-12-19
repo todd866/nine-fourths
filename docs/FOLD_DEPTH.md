@@ -789,6 +789,45 @@ contacts supplies.
   structural classes. Neither paper's supplementary material was read, so this is
   not a settled novelty claim in either direction.
 
+## Eighth attempt, not yet run: the threshold margin
+
+The seventh attempt's failure is a measurement, and it points at a different
+quantity. A protein pays about a fifth of a free rhythm's cost per clock, and the
+alignment law bounds the wait from above, so folding sits far under that bound --
+which is what a *coupled* registration does: it does not wait for an alignment, it
+locks. [`PhaseLock`](../lean/mathlib/Unification/CellBio/Folding/PhaseLock.lean)
+now proves that side, and `slipPeriod_strictAnti_of_gt` says where the slow step
+is: at the **smallest positive margin**, not the largest detuning.
+
+The quantity, stated before any rate is looked at. Walk the contacts in reach
+order, as the fifth attempt does. At each step, with `H` the Hessian of backbone
+plus contacts registered so far and `g` the contact's own direction:
+
+* the coupling the contact supplies is its own spring, `K = 1` in the walk's units;
+* the detuning left on its relation is the frequency the direction still has,
+  `Δω = 1 / √(gᵀH⁻¹g)` -- the slower that is, the closer the relation already sits
+  to its lock;
+* the **margin** is `|Δω| − 2K`, and the step's wait is `2π/√(Δω² − 4K²)` where
+  that is positive, and zero where it is not.
+
+Three predictions, with the conditions for being wrong:
+
+* **T1.** `ln kf` falls with `log` of the largest per-step wait of the walk, on
+  two-state folders, and the correlation survives controlling for long-range order
+  and the price per registration. If it does not survive that control, the margin
+  is another tightness proxy and adds nothing.
+* **T2.** The count of steps that lock outright -- margin at or below zero, so no
+  registration -- exceeds the count of implied contacts the rank filter already
+  drops. `implied_locks_without_coupling` says the implied ones must all be in
+  that set, so a count below it falsifies the mapping rather than the physics.
+* **T3.** The fitted slope of `ln kf` on the largest log wait is of order one, as
+  the sum-of-exponentials bracket asks. The seventh attempt failed by 5× to 200×
+  on exactly this; anything outside a factor of three is the same failure again.
+
+Unlike the price columns this has a free scale in it -- the units of `K` -- so T3
+is the test that matters, and the honest statement until the run is made is that
+**no number here has yet met a rate**.
+
 ## Next
 
 0. **The price along the path, not at the destination.** Done in part: the price

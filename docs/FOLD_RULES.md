@@ -66,6 +66,12 @@ mass, and has size `a/δ`.
 | `heat_ge_totalPrice_of_registrations` | And the per-mode floors need not be given. With one actual registration per mode -- a uniform block of that mode's states taken to one, in the same bath -- each floor *is* `heat_ge_modePrice`, so the total law follows from `second_law` alone. What stays assumed is that a fold is that. |
 | `states_amplitude_of_stiffness` | The block the heat rows ask for exists: a mode of stiffness `T/(δn)²` resolves into exactly `n` of them. So those rows are not vacuous. |
 | `price_one_heat_floor_zero` | A contact the others already force has a heat floor of zero: `cost_insert_of_mem` read as a heat. |
+| `locks_iff` (`PhaseLock`) | A relation has a stationary relative phase **exactly** when its detuning is within twice its coupling, `\|Δω\| ≤ 2K`. Below that it locks; above it the phase slips for ever. |
+| `exists_followsAdler_no_turn` | Locked, there is a trajectory of the phase equation that never completes a turn: the two modes make **no registrations of each other at all**. |
+| `detuning_eq_zero_of_mem_span` | Once a set of relations is locked, every relation in their integer span has detuning **exactly zero**. |
+| `implied_locks_without_coupling` | So an implied contact locks at **zero coupling**: it needs no interaction to hold and cannot slip. `cost_insert_of_mem` as a fact about the motion, not about a rank. |
+| `slipPeriod_strictAnti_of_gt` | Above threshold the slip period falls strictly as the detuning grows, so the slowest slipping relation is the one **nearest its threshold**, not the one furthest from it. |
+| `slipPeriod_diverges_at_threshold` (borrowed from `PhaseSlipPeriod`) | And the time between a relation's registrations diverges as it is driven down to its threshold. |
 
 ## Why the category, and not just the number
 
@@ -91,6 +97,50 @@ cooperativity lives. Two sub-folds that share rules cost less together than
 apart, by exactly the rank of what they share. A cooperative unit is not a set of
 contacts that happen to form together; it is a set of contacts whose rules are
 dependent, so that the first few force the rest for free.
+
+## The dynamics under the count: locking
+
+Everything above is a count or a price; nothing in it moves. The dynamics was put
+to data once, as free rhythms *waiting* to align ([FOLD_DEPTH.md](FOLD_DEPTH.md),
+seventh attempt), and it failed on magnitude four times out of four in the same
+direction: a protein pays about a fifth of a free rhythm's cost per clock. The
+measurement says folding is not alignment waited for. It is **locking**.
+
+[PhaseLock](../lean/mathlib/Unification/CellBio/Folding/PhaseLock.lean) states that
+side. A rule's own phase runs at its **detuning** `Δω(r) = Σ rᵢ ωᵢ`, linear in the
+rule; the contact couples the modes it joins with strength `K`; the relative phase
+obeys Adler's equation. The repository already had the slipping side
+(`PhaseSlipPeriod`); the locked side was proved nowhere, and it is the side the
+measurement points at.
+
+Two things come out that the rank picture could not say.
+
+**An implied contact needs no interaction.** After a set of locks the remaining
+motion annihilates each locked rule, so every rule in their integer span has
+detuning exactly zero and locks at `K = 0`. `cost_insert_of_mem` stops being a
+convention about what to count and becomes a fact about the motion: a forced
+contact cannot slip, whatever the chemistry does or does not supply.
+
+**The rate-limiting relation is the marginal one.** `slipPeriod_strictAnti_of_gt`
+puts the longest wait at the *smallest* positive margin `|Δω| − 2K`, and the wait
+diverges as the margin goes to zero. Combined with `WaitTime`'s bracket -- a fold's
+time is its dearest single registration, give or take `log` of how many there are
+-- the fold's clock is set by the one relation sitting just above its threshold,
+not by the whole spectrum. That is a different quantity from anything measured in
+[FOLD_DEPTH.md](FOLD_DEPTH.md), and the predictions it makes are written down
+there, before the measurement.
+
+**Where the boundary sits.** Premise 5 of [ONTOLOGY.md](ONTOLOGY.md) asks where
+classical determinism in the record gives way to reversible high-dimensional
+change. For a chain this threshold answers it relation by relation: below it the
+pair keeps no count of itself and is reversible and unregistered; above it each
+slip is a registration. The locking threshold is the registration bandwidth, made
+of the chain's own couplings.
+
+What is **not** claimed: that the chain's modes obey Adler's equation. That is the
+standard reduction of a coupled pair, stated here and not derived, exactly as the
+rules themselves are given. And no rate is predicted: the margin is a quantity to
+measure along the walk, and the measurement has not been made.
 
 ## Readings
 
