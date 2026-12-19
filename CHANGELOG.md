@@ -4,7 +4,13 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-18
 
-- R1 web copy: growing record (step 12) and matter from the substrate (step 14), both in review (this change)
+- `docs/ONTOLOGY.md`: stock-picture row, "cells" are not upstream of spacetime (author, 19 Dec 2026) (this change)
+- `docs/ONTOLOGY.md`: premise 18 (space is exchange that leaves no record; a horizon measures it, giving an area); premise 3 note and stock-picture row corrected to the author's words ([#366](https://github.com/todd866/nine-fourths/pull/366))
+- `docs/ONTOLOGY.md`: premise 3 note and a stock-picture row, after an author correction ([#365](https://github.com/todd866/nine-fourths/pull/365))
+- R1 web copy: growing record and matter merged ([#364](https://github.com/todd866/nine-fourths/pull/364))
+- `RegistrationHeat.MatterSubstrate`, `MatterHorizon`: matter as energy tied up in the rhythms the record reads; the horizon flux as a count, holding iff a tick carries action ħ ln 2/2π; no pattern family fits the metric witness in d ≥ 4 ([#363](https://github.com/todd866/nine-fourths/pull/363))
+- R1 web copy: growing record (step 12) and matter from the substrate (step 14), both in review ([#362](https://github.com/todd866/nine-fourths/pull/362))
+- `RegistrationHeat.GrowingRecord`: a record that grows by what it absorbs; discrete focusing law; `AreaIsCount` named, equivalent to the balance; the growth rule alone strictly weaker ([#361](https://github.com/todd866/nine-fourths/pull/361))
 - R1 web copy: light statements merged ([#360](https://github.com/todd866/nine-fourths/pull/360))
 - `RegistrationHeat.LightSubstrate`, `LightRecord`: light as the pattern of the oscillators the record does not read; no count and no heat until absorbed; timeless iff null as a corollary; lattice cube identity ([#358](https://github.com/todd866/nine-fourths/pull/358))
 - R1 web copy: step 13, light as what the record does not measure (in review) ([#359](https://github.com/todd866/nine-fourths/pull/359))
