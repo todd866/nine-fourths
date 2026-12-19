@@ -9,7 +9,73 @@ import Unification.RegistrationHeat.KrausConvex
 
 Section AJ of `docs/REGISTRATION_HEAT.md`; premise 19 of `docs/ONTOLOGY.md`.
 
-HEADER PLACEHOLDER
+Every route to Einstein's equation in this library carried section T's named hypothesis
+`ModularFlow.ModularIsBoost`: a horizon cut's modular Hamiltonian is `(2π/ħ)` times a boost charge.
+Here it is a THEOREM for the cut's state of a finite family of patterns that continue through the
+horizon, and the `2π` is two half-turns of the continuation.
+
+**What the pattern is.** Premise 19: at a horizon nothing ends; the 3+1 structure breaks down and the
+whole continues through it. A pattern of the whole read at a horizon of surface gravity `κ` with
+boost frequency `ω/κ` is `x^{iω/κ}` on the near side. Continued as one analytic function to the far
+side (`x ↦ −x`: half a turn of boost angle, `arg(−1) = π`) it picks up `e^{−πω/κ}`
+(`Unruh.wedgeContinuation_eq`); the modulus is `t = Unruh.bogoliubovRatio (ω/κ)`.
+
+**Inputs, and nothing else.** (i) the pattern is `x^{iω_j/κ}` on the near side (`WedgeModes`:
+frequencies `ω_j > 0`, `κ > 0`, `ħ > 0`); (ii) it continues through the horizon as one analytic
+function, so its far-side modulus is `t_j = |(−1)^{iω_j/κ}|` (premise 19, READING); (iii) the whole's
+state of the pair is annihilated by the lowering operators of the continued pattern,
+`a_R − t a_L†` and `a_L − t a_R†` (`Continued`, READING of (ii) for the state; COMPARISON: Unruh
+1976; the mode expansion that produces these combinations from a field is not formalised).
+
+**Rungs.** §1: one pattern on its whole ladder, amplitudes `ψ : ℕ → ℕ → ℝ`, coefficientwise (no
+operator algebra). §2–§8: finitely many patterns, levels `0..N` of each (`Levels J N`), density
+matrices.
+
+**§1. The continuation forces the pairing.** `continued_iff`: `Continued t ψ` exactly when
+`ψ(m, n) = δ_{mn} tⁿ ψ(0, 0)`. `continued_weights`, `continued_rindler`: normalised, the Schmidt
+weights are `(1 − q) qⁿ` with `q = t² = e^{−2πω/κ}` (`Unruh.rindlerBase`), derived from the
+continuation, not put in. `continued_reduced`: one side's state is diagonal with these weights,
+entry by entry on the whole ladder. `continued_eq_squeeze`: they are the squared amplitudes of
+`Unruh.squeezeAmplitude` at `artanh t`, so the field `RindlerModeReading.reduced_is_positive_squeeze`
+follows from `Continued` up to signs. `continuedPair_spec`: the continued pair exists.
+
+**§2. The cut's state.** Truncation: levels `0..N` of every mode kept and the pair weights
+renormalised over them, `p_N(c) = w(c)/Σ_{c'} w(c')`, `w(c) = Π_j (1 − q_j) q_j^{c_j}`
+(`truncWeight`, `cutState`). `pairWeight_of_continued`: `w(c) = Π_j ψ_j(c_j, c_j)²` for continued
+pairs. `ptrB_pairVec`: the cut's state is one side of the pure truncated pair. `cutState_eq_gibbs`:
+it is the Gibbs state of the boost charge `B(c) = Σ_j (ħω_j/κ) c_j` at `β = 2π/ħ`.
+
+**§3. `ModularIsBoost` constructed** (`modular`, `modHam_cut`): `K = −ln ρ = (2π/ħ) B + ln Z`,
+`B = Σ_j (ħω_j/κ) n̂_j`. One `2π/ħ` for every mode, whatever `ω_j`, `κ`, `N`.
+
+**§4. The temperature, with no named hypothesis.** `kms_temperature_iff`: for one mode at least and
+`N ≥ 1`, the cut's state is KMS for the boost clock at `T > 0` exactly when `T = ħκ/2π`.
+`unruh_temperature`: the field `HorizonGeometry.unruh_temp` follows for a horizon with the family's
+`κ`, `ħ`. `properFlow_eq_oscFlow`: the boost clock (angle `κt`) acts on the cut as each mode turning
+at its own frequency `ω_j`.
+
+**§5. The fold reading.** `kms_boost_angle_iff`: in boost angle the KMS period is exactly `2π`, for
+every family. `kms_own_period_iff`: in the modes' own parameter it is `2π/κ`. `one_mode_period`: one
+mode in its own ladder has `β = 2πω/κ` (section Y's `kms_period_iff`). `full_turn_two_half_turns`: the
+period is `2 arg(−1)`, and `q_j = |(−1)^{iω_j/κ}|² = e^{−2 arg(−1) ω_j/κ}`. One period of the record's
+own time (its modular flow) is one full turn of boost angle; the continuation from one side of the
+cut to the other is half of it.
+
+**§6. The prime oscillators as wedge modes** (`primeModes`, `prime_wedge_modes`): frequencies `log p`
+give section Y's prime cut at `β = 2π/κ`; the cuts' weights stay bounded below over all finite sets
+of primes (the whole splits into prime oscillators) exactly when `κ < 2π`.
+
+**§7–§8. The capstones with `ModularIsBoost` discharged.** `heat_is_boost` (section AC's
+`qHeat_boost`), `bits` (section T's `bits_first_law`). `ModeBall.toExchangeBall`: section Z's ball
+with its matter sector these modes; `deltaS_matter_modes`: `δS_matter = (2π/κ) × (frequency added)`;
+`einstein_eq`, `einstein_eq_within`: Einstein's equation with remaining hypotheses `ExactLinkDeficit`
+(or `LinkDeficit τ`), `BallModularEnergy`, `Equilibrium`. `boostCharge_mem`: every state of the cut
+has `0 ≤ ⟨B⟩ ≤ (ħN/κ) Σ_j ω_j`; `finite_charge_vacuum`: section AD's obstruction holds with
+`|T_ab u^a u^b + X| ≤ B_max/coef` in every rest frame, so `T_ab ∝ g_ab`.
+
+**Not shown.** The untruncated cut (a `DensityMatrix` on `Levels J ℕ` needs trace-class operators
+on `ℓ²`); a field's worth of modes; a horizon that is not a Rindler wedge; the operator step from a
+field's mode expansion to `Continued`.
 -/
 
 namespace Unification.RegistrationCore.RindlerModes
@@ -616,7 +682,168 @@ theorem finite_charge_vacuum {d : ℕ} (hd : 2 ≤ d) (N : ℕ) (T : Matrix (Fin
   constructor <;> linarith
 
 end WedgeModes
+/-! ## §8. Section Z's ball with its matter sector made of wedge modes -/
+
+section Ball
+
+open Unification.RegistrationCore.CutEntropy Unification.RegistrationCore.CutEquilibrium
+open Unification.EntanglementSharedStructure (IsPureState)
+
+/-- Section Z's `ExchangeBall` with the matter sector a family of wedge modes truncated at `N`:
+every field of `ExchangeBall` except the matter state, its faithfulness and `ModularIsBoost`, which
+are now constructed (`WedgeModes.cutState`, `cut_faithful`, `modular`). -/
+structure ModeBall (d : ℕ) (V L S J : Type*) [DecidableEq V] [Fintype L] [DecidableEq L]
+    [Fintype S] [DecidableEq S] [Fintype J] [DecidableEq J] (N : ℕ) where
+  einstein : Matrix (Fin d) (Fin d) ℝ
+  stress : Matrix (Fin d) (Fin d) ℝ
+  einstein_symm : einstein.IsSymm
+  stress_symm : stress.IsSymm
+  ℓ : ℝ
+  ℓ_pos : 0 < ℓ
+  referenceCurvature : ℝ
+  X : ℝ
+  graph₀ : ExchangeGraph V L
+  graph : (Fin d → ℝ) → ExchangeGraph V L
+  ball₀ : Finset V
+  ball : (Fin d → ℝ) → Finset V
+  ψ : L → Matrix S S ℂ
+  ψ_pure : ∀ l, IsPureState (ψ l)
+  E : ℝ
+  E_pos : 0 < E
+  uniform : ∀ l, linkEntropy (ψ l) = E
+  a : ℝ
+  a_pos : 0 < a
+  modes : WedgeModes J
+  δ : (Fin d → ℝ) → Matrix (Levels J N) (Levels J N) ℂ
+  fam : (Fin d → ℝ) → ℝ → DensityMatrix (Levels J N)
+  line : ∀ u, ∀ᶠ ε in 𝓝 (0 : ℝ), (fam u ε).mat = (modes.cutState N).mat + (ε : ℂ) • δ u
+
+namespace ModeBall
+
+variable {d : ℕ} {V L S : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S]
+  [DecidableEq S] {N : ℕ} (B : ModeBall d V L S J N)
+
+/-- **THEOREM** (the ball, with `ModularIsBoost` discharged). -/
+def toExchangeBall : ExchangeBall d V L S (Levels J N) where
+  einstein := B.einstein
+  stress := B.stress
+  einstein_symm := B.einstein_symm
+  stress_symm := B.stress_symm
+  ħ := B.modes.ħ
+  ħ_pos := B.modes.ħ_pos
+  ℓ := B.ℓ
+  ℓ_pos := B.ℓ_pos
+  referenceCurvature := B.referenceCurvature
+  X := B.X
+  graph₀ := B.graph₀
+  graph := B.graph
+  ball₀ := B.ball₀
+  ball := B.ball
+  ψ := B.ψ
+  ψ_pure := B.ψ_pure
+  E := B.E
+  E_pos := B.E_pos
+  uniform := B.uniform
+  a := B.a
+  a_pos := B.a_pos
+  ρ := B.modes.cutState N
+  faithful := B.modes.cut_faithful N
+  modular := B.modes.modular N
+  modular_ħ := rfl
+  δ := B.δ
+  fam := B.fam
+  line := B.line
+
+/-- **THEOREM** (the matter sector's entropy change in the modes' own frequency). To first order,
+`δS_matter = (2π/κ) Σ_c Re δ_cc Σ_j ω_j c_j`: `2π/κ` times the frequency the perturbation adds. -/
+theorem deltaS_matter_modes (u : Fin d → ℝ) :
+    B.toExchangeBall.deltaS_matter u =
+      2 * Real.pi / B.modes.κ * ∑ c, (B.δ u c c).re * B.modes.freqEnergy c := by
+  rw [ExchangeBall.deltaS_matter_eq]
+  change 2 * Real.pi / B.modes.ħ * ((B.δ u * ham B.modes.boostEig).trace).re = _
+  rw [WedgeModes.re_trace_mul_ham, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [B.modes.boostEig_eq]
+  have := B.modes.ħ_pos.ne'; have := B.modes.κ_pos.ne'
+  field_simp
+
+/-- **THEOREM** (Einstein's equation from the exchange, the matter sector wedge modes). Section Z's
+`einstein_without_registration` with `ModularIsBoost` a theorem. Remaining hypotheses:
+`ExactLinkDeficit`, `BallModularEnergy`, `Equilibrium`. -/
+theorem einstein_eq (hd : 2 ≤ d) (hD : B.toExchangeBall.ExactLinkDeficit)
+    (hK : B.toExchangeBall.BallModularEnergy) (hEq : B.toExchangeBall.Equilibrium) :
+    B.einstein + (B.referenceCurvature +
+        8 * Real.pi * Unification.Jacobson.newtonG B.modes.ħ B.toExchangeBall.η * B.X) •
+          Unification.Jacobson.minkowskiMatrix d =
+      (8 * Real.pi * Unification.Jacobson.newtonG B.modes.ħ B.toExchangeBall.η) • B.stress :=
+  B.toExchangeBall.einstein_without_registration hd hD hK hEq
+
+/-- **THEOREM** (the same with the deficit to within `τ`). Section Z's `einstein_within_links` with
+`ModularIsBoost` a theorem. Remaining hypotheses: `LinkDeficit τ`, `BallModularEnergy`,
+`Equilibrium`. -/
+theorem einstein_eq_within (hd : 2 ≤ d) {τ : ℝ} (hD : B.toExchangeBall.LinkDeficit τ)
+    (hK : B.toExchangeBall.BallModularEnergy) (hEq : B.toExchangeBall.Equilibrium) :
+    ∃ Λ : ℝ, B.einstein + Λ • Unification.Jacobson.minkowskiMatrix d =
+        (8 * Real.pi * Unification.Jacobson.newtonG B.modes.ħ B.toExchangeBall.η) • B.stress ∧
+      |Λ - (B.referenceCurvature +
+          8 * Real.pi * Unification.Jacobson.newtonG B.modes.ħ B.toExchangeBall.η * B.X)| ≤
+        τ / Unification.EntanglementEquilibrium.areaDeficitCoefficient d B.ℓ :=
+  B.toExchangeBall.einstein_within_links hd hD hK hEq
+
+end ModeBall
+
+end Ball
 
 end
 
 end Unification.RegistrationCore.RindlerModes
+
+#print axioms Unification.RegistrationCore.RindlerModes.sqrt_succ_ne
+#print axioms Unification.RegistrationCore.RindlerModes.continued_iff
+#print axioms Unification.RegistrationCore.RindlerModes.continued_weights
+#print axioms Unification.RegistrationCore.RindlerModes.continued_reduced
+#print axioms Unification.RegistrationCore.RindlerModes.continued_rindler
+#print axioms Unification.RegistrationCore.RindlerModes.continued_eq_squeeze
+#print axioms Unification.RegistrationCore.RindlerModes.continuedPair_spec
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.base_eq_rindler
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.base_mem
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.boostEig_eq
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.prod_one_sub_base_ne
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.pairWeight_eq
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.div_sum_eq_prob
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.truncWeight_eq
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.truncWeight_pos
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.truncMat_eq_gibbs
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.cutState_eq_gibbs
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.cut_faithful
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.pairWeight_of_continued
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.ptrB_pairVec
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.ham_isHermitian
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.modular
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.modHam_cut
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.boostEig_nonconst
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.two_pi_div_ħ_ne
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.cut_nontrivial
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.kms_temperature_iff
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.unruh_temperature
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.properFlow_eq_oscFlow
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.gibbs_rescale
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.cutState_eq_freq
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.kms_boost_angle_iff
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.freqEnergy_nonconst
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.kms_own_period_iff
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.one_mode_period
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.full_turn_two_half_turns
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.heat_is_boost
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.bits
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.re_trace_mul_ham
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.boostCharge_eq
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.boostEig_le
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.boostEig_nonneg
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.boostCharge_mem
+#print axioms Unification.RegistrationCore.RindlerModes.WedgeModes.finite_charge_vacuum
+#print axioms Unification.RegistrationCore.RindlerModes.prime_wedge_modes
+#print axioms Unification.RegistrationCore.RindlerModes.ModeBall.toExchangeBall
+#print axioms Unification.RegistrationCore.RindlerModes.ModeBall.deltaS_matter_modes
+#print axioms Unification.RegistrationCore.RindlerModes.ModeBall.einstein_eq
+#print axioms Unification.RegistrationCore.RindlerModes.ModeBall.einstein_eq_within
