@@ -594,6 +594,83 @@ theorem loss_entropy_eq_modEnergy [Nonempty J] [Nonempty {j // p j}] (hl : ∃ j
 
 end HeatHeld
 
+/-! ## 6. The two folds side by side -/
+
+section Folds
+
+variable {J α : Type*} [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α]
+
+/-- Holding the single part `s`. -/
+def isPart (s j : J) : Prop := j = s
+
+instance (s : J) : DecidablePred (isPart s) := fun j => inferInstanceAs (Decidable (j = s))
+
+omit [Fintype J] [Fintype α] [DecidableEq α] in
+theorem isPart_iff {s j : J} : isPart s j ↔ j = s := Iff.rfl
+
+/-- **THEOREM** (the first fold: a distinction made reversibly). The system `s` and one other part
+`e`, and nothing else, in the branching state `Σ c_a |a⟩|a⟩`:
+* the system alone is decohered: its state is diagonal with entropy `H(|c|²)`;
+* the whole is pure (entropy `0`), and the mutual information is `2 H(|c|²)`: all of the system's
+  entropy is correlation with `e`, none is registered;
+* the branching can be undone by a holder of both, and by neither alone. -/
+theorem first_fold [Nonempty J] [Nontrivial α] {s e : J} (hse : s ≠ e) (hJ : ∀ j, j = s ∨ j = e)
+    {c : α → ℂ} (hc : Normed c) :
+    heldMat (isPart s) c = diagonal (fun x => ((heldDiag (isPart s) c x : ℝ) : ℂ)) ∧
+      vonNeumannEntropy (heldState (isPart s) c hc) = branchEntropy c ∧
+      vonNeumannEntropy (heldState (fun (_ : J) => True) c hc) = 0 ∧
+      mutualInfo (isPart s) c hc (isPart e) = 2 * branchEntropy c ∧
+      CanUndo (α := α) (fun (_ : J) => True) ∧ ¬ CanUndo (α := α) (isPart s) ∧
+      ¬ CanUndo (α := α) (isPart e) := by
+  have hls : ∃ j, ¬ isPart s j := ⟨e, fun h => hse h.symm⟩
+  refine ⟨heldMat_eq_diagonal _ hls c, ?_, ?_, ?_, (canUndo_iff _).2 fun _ => trivial,
+    fun h => hse.symm ((canUndo_iff _).1 h e), fun h => hse ((canUndo_iff _).1 h s)⟩
+  · rw [entropy_heldState (isPart s) hc, if_pos ⟨⟨s, rfl⟩, hls⟩]
+  · rw [entropy_heldState (fun (_ : J) => True) hc, if_neg (fun h => by obtain ⟨_, j, hj⟩ := h; exact hj trivial)]
+  · rw [mutualInfo_plateau (isPart s) hc (isPart e) ⟨s, rfl⟩ ⟨e, rfl⟩
+      (fun j h => hse ((isPart_iff.1 h.1).symm.trans (isPart_iff.1 h.2))),
+      if_neg (fun ⟨j, hj⟩ => hj ((hJ j).imp isPart_iff.2 isPart_iff.2))]
+
+/-- **THEOREM** (the second fold: independent parts hold the distinction). The system `s`, a part
+`r` that is kept and a part `k` that is lost, all distinct, in the branching state:
+* the kept part alone holds the full classical information, `I(s : r) = H(|c|²)`;
+* no holder that lacks `k` can undo the branching, whatever else it holds;
+* after `k` is carried into the inflow, no party reading finitely many layers ever can. -/
+theorem second_fold [Nonempty J] [Nontrivial α] {s r k : J} (hsr : s ≠ r) (hsk : s ≠ k)
+    (hrk : r ≠ k) {c : α → ℂ} (hc : Normed c) :
+    mutualInfo (isPart s) c hc (isPart r) = branchEntropy c ∧
+      (∀ (q : J → Prop) [DecidablePred q], ¬ q k → ¬ CanUndo (α := α) q) ∧
+      ∀ F : Finset ℤ, ∃ t₀ : ℕ, ∀ t, t₀ ≤ t → ¬ CanUndo (α := α) (heldAt k F t) := by
+  refine ⟨?_, fun q _ hq h => hq ((canUndo_iff q).1 h k), fun F => lost_cannot_undo k F⟩
+  rw [mutualInfo_plateau (isPart s) hc (isPart r) ⟨s, rfl⟩ ⟨r, rfl⟩
+    (fun j h => hsr ((isPart_iff.1 h.1).symm.trans (isPart_iff.1 h.2))),
+    if_pos ⟨k, fun h => h.elim (fun h => hsk (isPart_iff.1 h).symm)
+      (fun h => hrk (isPart_iff.1 h).symm)⟩]
+
+/-- **THEOREM** (readable in the record exactly when a part other than the system is kept). Let a
+holder of the parts `p` hold the system `s` and lack some part `k`. The information the rest of
+what it holds carries about the system is `H(|c|²)` if it holds some part other than `s`, and `0`
+if it holds only `s`. So a distinction that is both durable (a part lost) and in the record (a
+part kept, other than the system) needs at least two parts besides the system. -/
+theorem record_holds_iff [Nonempty J] (p : J → Prop) [DecidablePred p] {s k : J} (hs : p s)
+    (hk : ¬ p k) {c : α → ℂ} (hc : Normed c) :
+    mutualInfo (isPart s) c hc (fun j => p j ∧ j ≠ s) =
+      if ∃ j, p j ∧ j ≠ s then branchEntropy c else 0 := by
+  have hsk : s ≠ k := fun h => hk (h ▸ hs)
+  split_ifs with h
+  · rw [mutualInfo_plateau (isPart s) hc (fun j => p j ∧ j ≠ s) ⟨s, rfl⟩ h (fun j h' => h'.2.2 (isPart_iff.1 h'.1)),
+      if_pos ⟨k, fun h' => h'.elim (fun h' => hsk (isPart_iff.1 h').symm) (fun h' => hk h'.1)⟩]
+  · push Not at h
+    rw [mutualInfo, entropy_heldState (isPart s) hc, entropy_heldState (fun j => p j ∧ j ≠ s) hc,
+      entropy_heldState (fun j => isPart s j ∨ (p j ∧ j ≠ s)) hc,
+      if_pos ⟨⟨s, rfl⟩, k, fun h' => hsk (isPart_iff.1 h').symm⟩,
+      if_neg (fun ⟨⟨j, hj⟩, _⟩ => hj.2 (h j hj.1)),
+      if_pos ⟨⟨s, Or.inl rfl⟩, k, fun h' => h'.elim (fun h' => hsk (isPart_iff.1 h').symm)
+        (fun h' => hk h'.1)⟩]
+    ring
+
+end Folds
+
 end
 
 end Unification.RegistrationCore.FoldDecoherence
