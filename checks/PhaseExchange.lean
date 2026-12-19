@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import PhaseConvention
 import Unification.FoldContinuousExchange
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
@@ -9,6 +10,9 @@ Hold three phases aligned and move the fourth by θ. Interpret the
 mismatch amplitude d of FoldContinuousExchange as tan(θ/2). This
 choice of phase coordinate and the incoming wave are physical inputs.
 The exchange is reversible when incoming and outgoing waves are kept.
+Extending the phase law to π lets us compare a prescribed input with
+a second phase connected by a lossless pair of waves. In the latter
+case we test whether the first phase can reach alignment and stay there.
 
 Run from lean/mathlib after building the library imports.
 
@@ -412,6 +416,252 @@ end
     constructor
     · linarith [Real.pi_lt_four]
     · ring)
+
+/-! ## A second phase instead of a prescribed drive
+
+Connect the two outgoing waves to the opposite inputs, reversing
+one sign. The connection preserves power. This is a chosen boundary
+condition on the extended phase equations. It supplies no prescribed
+function of the evolution parameter. The initial angles π and π/2
+place 2H in the first system and G in the second, with room for
+another G. These quantities measure stored energy. The integral of
+outgoing power can count the same energy as it circulates.
+-/
+
+private def coupled (H G : ℝ) (θ φ : ℝ → ℝ) : Prop :=
+  ∀ t, HasDerivAt θ (-(G * Real.sin (φ t))) t ∧
+       HasDerivAt φ (H * Real.sin (θ t)) t
+
+section
+variable (H G : ℝ) (θ φ : ℝ → ℝ)
+
+#guard_msgs (drop info) in
+#check (show coupled H G θ φ ↔
+    ∃ I O, Ports H θ I O ∧ Ports G φ O (fun t => -I t) from by
+  constructor
+  · intro h
+    let I := fun t => (H * Real.sin (θ t) - G * Real.sin (φ t))/2
+    let O := fun t => (H * Real.sin (θ t) + G * Real.sin (φ t))/2
+    refine ⟨I, O, fun t => ?_, fun t => ?_⟩
+    · constructor
+      · convert (h t).1 using 1
+        unfold I O
+        ring
+      · unfold I O
+        ring
+    · constructor
+      · convert (h t).2 using 1
+        unfold I O
+        ring
+      · unfold I O
+        ring
+  · rintro ⟨I, O, h₁, h₂⟩ t
+    obtain ⟨hd,hs⟩ := h₁ t
+    obtain ⟨he,hg⟩ := h₂ t
+    constructor
+    · convert hd using 1
+      linarith
+    · convert he using 1
+      linarith)
+
+-- Reversing the parameter also reflects the second phase.
+#guard_msgs (drop info) in
+#check (show coupled H G θ φ → coupled H G (fun t => θ (-t)) (fun t => -φ (-t)) from by
+  intro h t
+  have hn := (hasDerivAt_id' t).neg
+  constructor
+  · convert (h (-t)).1.comp t hn using 1
+    · rfl
+    rw [Real.sin_neg]
+    ring
+  · convert ((h (-t)).2.comp t hn).neg using 1
+    · rfl
+    ring)
+end
+
+/-! ### Necessity of spare capacity
+
+Conservation excludes G < 2H. At equality the two systems would
+simultaneously have to reach their respective energy extrema. An
+exponential lower bound keeps the first energy positive at every
+finite nonnegative label. With room to spare, conservation fixes
+the speed at any complete transfer. It is strictly positive, so
+no such crossing can be a lasting alignment.
+-/
+section
+variable (H G : ℝ) (θ φ : ℝ → ℝ) (h : coupled H G θ φ)
+  (hH : 0 < H) (hG : 0 < G)
+  (hθ : θ 0 = Real.pi) (hφ : φ 0 = Real.pi/2)
+
+#guard_msgs (drop info) in
+#check (show ∀ T : ℝ, 0 ≤ T → storage H (θ T) = 0 →
+    2*H < G ∧ (deriv θ T)^2 = G^2 - (2*H)^2 ∧ deriv θ T ≠ 0 from by
+  let E := fun t => storage H (θ t) + storage G (φ t)
+  have he (t : ℝ) : HasDerivAt E 0 t := by
+    obtain ⟨ha,hb⟩ := h t
+    unfold E storage
+    convert ((ha.cos.const_sub 1).const_mul H).add ((hb.cos.const_sub 1).const_mul G) using 1
+    ring
+  have conserved (t : ℝ) : storage H (θ t) + storage G (φ t) = 2*H + G := by
+    have hu := is_const_of_deriv_eq_zero (fun t => (he t).differentiableAt)
+      (fun t => (he t).deriv) t 0
+    simp only [E, hθ, hφ, storage, Real.cos_pi, Real.cos_pi_div_two] at hu
+    unfold storage
+    linarith
+  intro T ht hz
+  have hcos : G * Real.cos (φ T) = -(2*H) := by
+    have heq := conserved T
+    rw [hz, storage] at heq
+    linarith
+  have hge : 2*H ≤ G := by nlinarith [Real.neg_one_le_cos (φ T)]
+  have hspeed : (deriv θ T)^2 = G^2 - (2*H)^2 := by
+    rw [((h T).1).deriv, neg_sq, mul_pow, Real.sin_sq, mul_sub, mul_one, ← mul_pow,
+      hcos, neg_sq]
+  have hroom : 2*H < G := by
+    refine hge.lt_of_ne (fun heq => ?_)
+    have eq (t : ℝ) : G * (1 + Real.cos (φ t)) = storage H (θ t) := by
+      have hh := conserved t
+      unfold storage at *
+      linarith
+    let f := fun t => Real.exp ((H+G)*t) * storage H (θ t)
+    let rateAt := fun t => Real.exp ((H+G)*t) *
+      ((H+G)*storage H (θ t) - H*G*Real.sin (θ t)*Real.sin (φ t))
+    have hd (t : ℝ) : HasDerivAt f (rateAt t) t := by
+      unfold f rateAt storage
+      convert (((hasDerivAt_id' t).const_mul (H+G)).exp).mul
+        (((h t).1.cos.const_sub 1).const_mul H) using 1
+      ring
+    have hm : Monotone f := by
+      apply monotone_of_deriv_nonneg (fun t => (hd t).differentiableAt)
+      intro t
+      rw [(hd t).deriv]
+      apply mul_nonneg (Real.exp_pos _).le
+      have hxy : Real.sin (θ t) * Real.sin (φ t) ≤
+          (1 - Real.cos (θ t)) + (1 + Real.cos (φ t)) := by
+        nlinarith [sq_nonneg (Real.sin (θ t) - Real.sin (φ t)),
+          sq_nonneg (1 - Real.cos (θ t)), sq_nonneg (1 + Real.cos (φ t)),
+          Real.sin_sq_add_cos_sq (θ t), Real.sin_sq_add_cos_sq (φ t)]
+      have hh := mul_le_mul_of_nonneg_left hxy (mul_pos hH hG).le
+      have hs := congrArg (fun r => H*r) (eq t)
+      unfold storage at hs ⊢
+      linarith
+    have impossible := hm ht
+    simp only [f, hz, mul_zero, hθ] at impossible
+    simp only [storage, Real.cos_pi, Real.exp_zero, one_mul] at impossible
+    linarith
+  refine ⟨hroom, hspeed, fun hz' => ?_⟩
+  rw [hz'] at hspeed
+  nlinarith [mul_pos (sub_pos.mpr hroom) (show 0 < G + 2*H by positivity)])
+end
+
+/-! ### A full trajectory when G > 2H
+
+Parameterise by the amount s through which the first phase has
+turned. Energy conservation fixes cos φ. Taking the branch with
+sin φ positive gives a positive speed v. The inverse of the integral
+of 1/v is the phase advance at a given evolution label.
+-/
+private def ratio (H G s : ℝ) := -H * (1 - Real.cos s) / G
+private def speed (H G s : ℝ) := G * Real.sqrt (1 - ratio H G s ^ 2)
+private def travel (H G s : ℝ) := ∫ u in (0:ℝ)..s, (speed H G u)⁻¹
+
+section
+variable (H G : ℝ) (hH : 0 < H) (hroom : 2*H < G)
+#guard_msgs (drop info) in
+#check (show ∃ θ φ : ℝ → ℝ, coupled H G θ φ ∧ θ 0 = Real.pi ∧ φ 0 = Real.pi/2 ∧
+    0 < travel H G Real.pi ∧ travel H G Real.pi < travel H G (2*Real.pi) ∧
+    θ (travel H G Real.pi) = 0 ∧ storage G (φ (travel H G Real.pi)) = G + 2*H ∧
+    θ (travel H G (2*Real.pi)) = -Real.pi ∧ φ (travel H G (2*Real.pi)) = Real.pi/2 ∧
+    StrictAnti θ from by
+  have hG : 0 < G := by linarith
+  have hq (s : ℝ) : -1 < ratio H G s ∧ ratio H G s < 1 := by
+    unfold ratio
+    rw [lt_div_iff₀ hG, div_lt_iff₀ hG]
+    constructor <;> nlinarith [Real.neg_one_le_cos s, Real.cos_le_one s]
+  have hs (s : ℝ) : 0 < 1 - ratio H G s ^ 2 := by
+    obtain ⟨hl,hu⟩ := hq s
+    nlinarith
+  have hv (s : ℝ) : 0 < speed H G s :=
+    mul_pos hG (Real.sqrt_pos.mpr (hs s))
+  have hvle (s : ℝ) : speed H G s ≤ G := by
+    apply mul_le_of_le_one_right hG.le
+    exact Real.sqrt_le_one.mpr (by nlinarith [sq_nonneg (ratio H G s)])
+  have hc : Continuous (fun s => (speed H G s)⁻¹) := by
+    have hc' : Continuous (speed H G) := by unfold speed ratio; fun_prop
+    exact hc'.inv₀ (fun s => (hv s).ne')
+  have hd (s : ℝ) : HasDerivAt (travel H G) (speed H G s)⁻¹ s :=
+    intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 s)
+      hc.stronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+  have ht : StrictMono (travel H G) := strictMono_of_deriv_pos fun s => by
+    rw [(hd s).deriv]
+    exact inv_pos.mpr (hv s)
+  have ht0 : travel H G 0 = 0 := by simp [travel]
+  have htc : Continuous (travel H G) := continuous_iff_continuousAt.mpr fun s => (hd s).continuousAt
+  have hbound : Monotone (fun s => travel H G s - s/G) := by
+    have hdiff (s : ℝ) : HasDerivAt (fun x => travel H G x - x/G)
+        ((speed H G s)⁻¹ - 1/G) s := (hd s).sub ((hasDerivAt_id' s).div_const G)
+    apply monotone_of_deriv_nonneg (fun s => (hdiff s).differentiableAt)
+    intro s
+    rw [(hdiff s).deriv, one_div, sub_nonneg]
+    simpa only [one_div] using one_div_le_one_div_of_le (hv s) (hvle s)
+  have onto : Function.Surjective (travel H G) := by
+    intro t
+    rcases le_total 0 t with hp | hn
+    · have hpos := mul_nonneg hp hG.le
+      have hh := hbound hpos
+      simp only [ht0, zero_div, sub_zero, mul_div_cancel_right₀ _ hG.ne'] at hh
+      have hmem : t ∈ Set.Icc (travel H G 0) (travel H G (t*G)) := ⟨by linarith, by linarith⟩
+      obtain ⟨u, _, hu⟩ := intermediate_value_Icc hpos htc.continuousOn hmem
+      exact ⟨u, hu⟩
+    · have hneg := mul_nonpos_of_nonpos_of_nonneg hn hG.le
+      have hh := hbound hneg
+      simp only [ht0, zero_div, sub_zero, mul_div_cancel_right₀ _ hG.ne'] at hh
+      have hmem : t ∈ Set.Icc (travel H G (t*G)) (travel H G 0) := ⟨by linarith, by linarith⟩
+      obtain ⟨u, _, hu⟩ := intermediate_value_Icc hneg htc.continuousOn hmem
+      exact ⟨u, hu⟩
+  let turn := (StrictMono.orderIsoOfSurjective (travel H G) ht onto).symm
+  have hl (s : ℝ) : turn (travel H G s) = s := turn.apply_symm_apply s
+  have hr (t : ℝ) : travel H G (turn t) = t := turn.symm_apply_apply t
+  have hturn (t : ℝ) : HasDerivAt turn (speed H G (turn t)) t := by
+    have ht' := HasDerivAt.of_local_left_inverse turn.continuous.continuousAt
+      (hd (turn t)) (inv_ne_zero (hv _).ne') (Eventually.of_forall hr)
+    simpa using ht'
+  have hzero : turn 0 = 0 := by simpa [ht0] using hl 0
+  refine ⟨fun t => Real.pi - turn t, fun t => Real.arccos (ratio H G (turn t)), ?_,
+    by simp [hzero], by simp [hzero, ratio], ht0 ▸ ht Real.pi_pos,
+    ht (by linarith [Real.pi_pos]), by simp [hl], ?_, ?_, by simp [hl, ratio],
+    fun _ _ hab => sub_lt_sub_left (turn.strictMono hab) _⟩
+  · intro t
+    have hqt := hq (turn t)
+    constructor
+    · rw [Real.sin_arccos]
+      convert (hturn t).const_sub Real.pi using 1
+      rfl
+    · have hrat := (((hturn t).cos.const_sub 1).const_mul (-H)).div_const G
+      have hder := (Real.hasDerivAt_arccos hqt.1.ne' hqt.2.ne).comp t hrat
+      convert hder using 1
+      · rfl
+      rw [Real.sin_pi_sub]
+      unfold speed
+      have hnn := (Real.sqrt_pos.mpr (hs (turn t))).ne'
+      field_simp
+  · dsimp only
+    rw [hl, storage, Real.cos_arccos (hq _).1.le (hq _).2.le, ratio, Real.cos_pi]
+    field_simp
+    ring
+  · dsimp only
+    rw [hl]
+    ring)
+end
+
+/-! With G = 10 the receiver initially has ten units free. For H = 5
+these checks exclude complete transfer at any finite label. For
+H = 7/2 the trajectory transfers seven units, strictly crosses
+alignment, then brings the energy back. A return from π to −π is
+a full turn. This exchange supplies a pulse but no enduring lock.
+A bound on free storage is different from the earlier bound on
+integrated outgoing power. -/
+#guard (10 : ℚ)^2 - (2 * 5)^2 = 0 ∧ (10 : ℚ)^2 - (2 * (7/2))^2 = 51
 
 end
 end PhaseExchange
