@@ -4,7 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: the whole tensor in a window, the untruncated and integer ladders, links into matter, weak links, frame-blind areas; the walls read as one shape (this change)
+- R1 web copy: the fold as a commitment about the whole, Einstein from it and no finite cut carrying it (this change)
+- `RegistrationHeat.FoldedWhole`: the fold stated on the whole as the limit of its cuts; Einstein's equation with matter follows; no finite cut carries it unless the matter is a cosmological constant ([#410](https://github.com/todd866/nine-fourths/pull/410))
+- R1 web copy: the whole tensor in a window, the untruncated and integer ladders, links into matter, weak links, frame-blind areas; the walls read as one shape ([#409](https://github.com/todd866/nine-fourths/pull/409))
 - `RegistrationHeat.SectorArea`, `WeakLinks`, `FrameBlindArea`, `IntegerLadder`: `SectorIsArea` split into a theorem and `SectorDeficit`; weak links and the two Newton constants; Lorentz-invariant areas in 3+1 and the tilt law; the integers' entropy linear in the charge and the coupling `G/β₀` ([#408](https://github.com/todd866/nine-fourths/pull/408))
 - `RegistrationHeat.InfiniteLadder`: one untruncated ladder for every rest frame; the remainder tends to the whole signal for finitely many modes; a finite link sector forces vacuum ([#407](https://github.com/todd866/nine-fourths/pull/407))
 - `Geometry.GaussPoint`, `Geometry.NormalJet`, `RegistrationHeat.BoostedDeficit`: every component of the field equation with matter from link counts in ten frames, to a tolerance ([#406](https://github.com/todd866/nine-fourths/pull/406))
