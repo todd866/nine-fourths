@@ -4,7 +4,8 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: Einstein's equation with no registration at the horizon, the lost-capacity count, the lapse as a ratio of counts; premise on light and gravity (this change)
+- R1 web copy: fixed keyword separators, 25 broken rows in the Lean record table, and equation references that linked nowhere (equations now carry numbers and anchors) (this change)
+- R1 web copy: Einstein's equation with no registration at the horizon, the lost-capacity count, the lapse as a ratio of counts; premise on light and gravity ([#392](https://github.com/todd866/nine-fourths/pull/392))
 - `RegistrationHeat.LapseRate`, `Geometry.StaticEinstein`, `RegistrationHeat.LostCapacity`: the lapse is the ratio of records' counts and the static field equation is an equation for it; the horizon's count as the outside's lost capacity, on which the horizon pricing is a theorem and light is charged in full ([#389](https://github.com/todd866/nine-fourths/pull/389))
 - `docs/ONTOLOGY.md`: premise 24, light interacts only through gravity, and gravity forces a registration only at an event horizon (author, 19 Dec 2026) ([#390](https://github.com/todd866/nine-fourths/pull/390))
 - `RegistrationHeat.CutEntropy`, `CutEquilibrium`: Einstein's equation with no registration at the horizon, from the entropy of a cut of the exchange and three named inputs (link deficit, modular energy, stationarity) ([#387](https://github.com/todd866/nine-fourths/pull/387))

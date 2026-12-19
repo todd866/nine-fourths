@@ -26,6 +26,8 @@ caption{text-align:left;color:var(--mut);padding-bottom:.4rem}th,td{vertical-ali
 @media(max-width:640px){table thead{display:none}table,tbody,tr,td{display:block}td{min-width:0;border-top:0;padding:.15rem .6rem}tr{border-top:1px solid var(--rule);padding:.45rem 0}td:first-child{font-weight:600}}
 
 a { overflow-wrap: anywhere; }
+
+.eqn{display:flex;align-items:center;gap:.6rem;margin:.6rem 0;scroll-margin-top:4rem}.eqn math[display=block]{flex:1;min-width:0}.eqno{flex:none;font-size:.9rem;color:var(--mut,#666)}
 </style></head><body><main>
 <header id="title-block-header"><p class="kicker">BIOSYS-D-26-02095 · R1 working draft</p>
 <h1 class="title">Pulses of dimensional expansion and collapse:
@@ -82,8 +84,8 @@ of records are machine-checked in Lean 4.</p>
 
 <div class="frontmatter">
 <div class="keyword">
-<p>biological time ,coherence ,dimensional collapse ,biological codes
-,intelligence ,formal verification</p>
+<p>biological time; coherence; dimensional collapse; biological codes;
+intelligence; formal verification</p>
 </div>
 </div>
 <h1 data-number="1" id="introduction"><span class="header-section-number">1</span> Introduction</h1>
@@ -202,10 +204,10 @@ the rule that writes a record. The symbol
 denotes the record written from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
 The composition gives the record from the input.
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>C</mi><mo stretchy="false" form="prefix">(</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:pulse"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>C</mi><mo stretchy="false" form="prefix">(</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 r(x)=C(E(L(x))).
 \label{eq:pulse}
-\end{equation}</annotation></semantics></math> The lift keeps the
+\end{equation}</annotation></semantics></math><span class="eqno">(1)</span></span> The lift keeps the
 distinctions present at entry, evolution changes the lifted state, and
 distinct attained states collide when the write gives them the same
 record. In the finite-dimensional linear model the lift places the input
@@ -623,10 +625,10 @@ and positive detuning
 the time
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow></msub><annotation encoding="application/x-tex">T_{\mathrm{slip}}</annotation></semantics></math>
 for one advance through a full turn is
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><msqrt><mrow><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">Δ</mi><mi>ω</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>−</mo><mn>4</mn><msup><mi>K</mi><mn>2</mn></msup></mrow></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:slip"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><msqrt><mrow><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">Δ</mi><mi>ω</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>−</mo><mn>4</mn><msup><mi>K</mi><mn>2</mn></msup></mrow></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 T_{\mathrm{slip}}=\frac{2\pi}{\sqrt{(\Delta\omega)^2-4K^2}}.
 \label{eq:slip}
-\end{equation}</annotation></semantics></math> Both the detuning
+\end{equation}</annotation></semantics></math><span class="eqno">(2)</span></span> Both the detuning
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>ω</mi></mrow><annotation encoding="application/x-tex">\Delta\omega</annotation></semantics></math>
 and the coupling
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
@@ -891,11 +893,11 @@ scales as
 in the regime considered. The viscous length
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>ν</mi><mn>3</mn></msup><mi>/</mi><mi>ϵ</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>1</mn><mi>/</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\eta=(\nu^3/\epsilon)^{1/4}</annotation></semantics></math>
 has units of length. Substituting the dissipation scaling gives
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mi>/</mi><mi>η</mi><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>ℓ</mi><mi>/</mi><mi>η</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>3</mn></msup><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:kdofs"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mi>/</mi><mi>η</mi><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>ℓ</mi><mi>/</mi><mi>η</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>3</mn></msup><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 \ell/\eta \sim \mathrm{Re}^{3/4},\qquad
 (\ell/\eta)^3 \sim \mathrm{Re}^{9/4}.
 \label{eq:kdofs}
-\end{equation}</annotation></semantics></math> Here
+\end{equation}</annotation></semantics></math><span class="eqno">(3)</span></span> Here
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∼</mo><annotation encoding="application/x-tex">\sim</annotation></semantics></math>
 denotes scaling up to a constant in this estimate. There are of order
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">\mathrm{Re}^{3/4}</annotation></semantics></math>
@@ -1418,11 +1420,11 @@ denote the inverse temperature in these model units, so the product of
 inverse temperature and energy is dimensionless. The partition sum
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
 the sum of the exponential weights of the states, obeys
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>ζ</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>p</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mrow></munder><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mrow><mi>−</mi><mi>β</mi></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>β</mi><mo>&gt;</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:gas"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>ζ</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>p</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mrow></munder><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mrow><mi>−</mi><mi>β</mi></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>β</mi><mo>&gt;</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 Z(\beta)=\zeta(\beta)=\prod_{p\ {\mathrm{prime}}}(1-p^{-\beta})^{-1},
 \qquad \beta&gt;1.
 \label{eq:gas}
-\end{equation}</annotation></semantics></math> Here
+\end{equation}</annotation></semantics></math><span class="eqno">(4)</span></span> Here
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
 denotes the Riemann zeta function. The equality expresses the same
 weight sum as a sum over integers or a product over independent prime
@@ -3077,46 +3079,10 @@ the Boltzmann sum of the records is the Riemann zeta function.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>PrimeGasControl</code>*</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_count</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_locations</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_off</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_line</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_zeros</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_product</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_one</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_sub</td>
+<td style="text-align: left;"><code>Unification.PrimeGasControl.state_count</code>,
+<code>Unification.PrimeGasControl.zero_locations</code>,
+<code>Unification.PrimeGasControl.product_off_line_zeros</code>,
+<code>Unification.PrimeGasControl.completed_product_one_sub</code></td>
 <td style="text-align: left;">The 27-state control has 27 states and
 partition factor
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>2</mn><mo>⋅</mo><msup><mn>16</mn><mrow><mi>−</mi><mi>s</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>8</mn><mo>⋅</mo><msup><mn>16</mn><mrow><mi>−</mi><mi>s</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1+2\cdot16^{-s})(1+8\cdot16^{-s})</annotation></semantics></math>.
@@ -3128,25 +3094,11 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">3/4</annotation></semantics></math>,
 and its completion is symmetric under
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>↦</mo><mn>1</mn><mo>−</mo><mi>s</mi></mrow><annotation encoding="application/x-tex">s\mapsto1-s</annotation></semantics></math>.</td>
-<td style="text-align: left;"></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>TimeRecordMobius</code>*</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_abs</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_lower</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_neighbor</td>
+<td style="text-align: left;"><code>Unification.TimeRecordMobius.coeff_abs_lower</code>,
+<code>Unification.TimeRecordMobius.summatory_neighbor</code></td>
 <td style="text-align: left;">The reciprocal coefficient of the control
 at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>16</mn><mi>k</mi></msup><annotation encoding="application/x-tex">16^k</annotation></semantics></math>
@@ -3158,72 +3110,19 @@ and at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>16</mn><mi>k</mi></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">16^k-1</annotation></semantics></math>,
 has magnitude at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>8</mn><mi>k</mi></msup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">8^k/2</annotation></semantics></math>.</td>
-<td style="text-align: left;"></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>PulseBridge</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^\dagger</annotation></semantics></math></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_cap</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_is</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_hadamard</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_floor</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_is</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_grain</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_star</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_is</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_squeeze</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_eq</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_zeta</td>
+<td style="text-align: left;"><code>PulseBridge.rh_cap_is_hadamard</code>,
+<code>PulseBridge.rh_floor_is_grain</code>,
+<code>PulseBridge.rh_star_is_squeeze</code>,
+<code>PulseBridge.PrimonGas.partition_eq_zeta</code></td>
 <td style="text-align: left;">The Hadamard cap and the product-formula
 floor of the Riemann hypothesis proof are the two sides of one squeeze
 on the log-size of a Gram-determinant record, and the main inequality is
 an instance of it under the proof’s own estimates. The proof’s zeta is
 the partition function of the prime gas for real
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\beta&gt;1</annotation></semantics></math>.</td>
-<td style="text-align: left;"></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>CollisionDimension</code>*</td>
