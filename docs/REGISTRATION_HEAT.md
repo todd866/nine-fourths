@@ -2712,7 +2712,7 @@ Premise 20 (author, 19 December 2026): waves in an infinite-dimensional space ha
 
 * `coherent_mem_Icc`: `|Z(t)|² ∈ [0, (Σ |a_i|)²]`. `coherent_eq_incoherent_add_cross`: `|Z|² = Σ a_i² + Σ_{i≠j} a_i a_j cos (θ_i − θ_j)`.
 * `coherent_eq_ceiling_iff`: `|Z(t)|² = (Σ |a_i|)²` **exactly** when the modes are aligned at `t` (every `a_i e^{iθ_i(t)}` is `|a_i|` times one unit `u`). `aligned_of_common_angle`: a common phase modulo `2π` is an alignment. `coherent_ge_of_spread`: phases with `cos (θ_i − θ) ≥ c ≥ 0` give `|Z|² ≥ (c Σ a_i)²`.
-* `tendsto_timeAvg_coherent`: the mean over labels `[0, T]` tends to `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`; `tendsto_timeAvg_coherent_of_injective`: with pairwise distinct frequencies (no rational independence needed) it tends to `Σ a_i²`. Each cross term's mean is at most `2 / (|ω_i − ω_j| T)`.
+* `tendsto_timeAvg_coherent`: the mean over labels `[0, T]` tends to `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`; `tendsto_timeAvg_coherent_of_injective`: with pairwise distinct frequencies (no rational independence needed) it tends to `Σ a_i²`. The mean of each `cos (θ_i − θ_j)` with `ω_i ≠ ω_j` is at most `2 / (|ω_i − ω_j| T)` in size (`abs_timeAvg_cos_add_le`).
 * `equal_amplitudes`: for equal amplitudes the ceiling is `n² a²` and the incoherent total `n a²`: alignment gives `n` times the energy.
 
 ### (b) THEOREM: the threshold
@@ -2741,7 +2741,7 @@ For the prime clocks (`primeModes P a`: amplitude `a`, frequency `log p`, phase 
 | a fraction `c²` of the ceiling, `r = c² n² a²` | `≤ exp (−⌊c² n / e⌋)` | `prime_alignment_exponential` |
 | a multiple `λ` of the incoherent energy, `r = λ n a²` | `≤ k! / λ^k` for every `k`, free of `n` | `prime_alignment_at_multiple` |
 
-So the count of a record fed by the prime clocks advances only on a set of labels whose density falls exponentially in the number of clocks once the price is a fixed fraction of the aligned energy: time is rare relative to change, with the explicit bound above times the budget. `primeModes_re`: `Re Z = a S_P(t)`, so `AlignmentRare`'s event `S_P ≥ c n` (density `≤ 2 exp(−c² n)`) lies inside the alignment set at `c² n² a²`; the bound here is on the larger, phase-free set, which is what a cut that reads relative alignment of the modes, with no external phase, can use. COMPARISON (not proved): for large `n`, `|Z|² / (n a²)` is asymptotically exponentially distributed, so the density at `λ n a²` tends to `e^{−λ}`; the proved bound at `k = ⌊λ⌋` is within a factor of order `√λ` of it.
+So the count of a record fed by the prime clocks advances only on a set of labels whose density falls exponentially in the number of clocks once the price is a fixed fraction of the aligned energy: time is rare relative to change. Explicitly, if `k_B T ln 2 / (4κ) = c² n² a²`, `rate_eventually_le` with `k = ⌊c² n / e⌋` (and `factorial_mul_pow_le_exp`) bounds the bits per unit label eventually by the budget `κ n² a² / (k_B T ln 2 · ρ)` times `exp (−⌊c² n / e⌋) + ε`. `primeModes_re`: `Re Z = a S_P(t)`, so `AlignmentRare`'s event `S_P ≥ c n` (density `≤ 2 exp(−c² n)`) lies inside the alignment set at `c² n² a²`; the bound here is on the larger, phase-free set, which is what a cut that reads relative alignment of the modes, with no external phase, can use. COMPARISON (not proved): for large `n`, `|Z|² / (n a²)` is asymptotically exponentially distributed, so the density at `λ n a²` tends to `e^{−λ}`; the proved bound at `k = ⌊λ⌋` is within a factor of order `√λ` of it.
 
 ### (d) THEOREM: alignment recurs, so the count never stops being possible
 

@@ -24,7 +24,8 @@ coherent energy `|Z(t)|²`, the incoherent total `Σ a_i²`, the ceiling `(Σ |a
 * `tendsto_timeAvg_coherent` (THEOREM): the mean of `|Z|²` over labels `[0, T]` tends to
   `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`. `tendsto_timeAvg_coherent_of_injective`: with pairwise
   distinct frequencies it tends to the incoherent total `Σ a_i²`; the cross terms average out.
-  Each cross term's mean is at most `2 / (|ω_i − ω_j| T)` in size (`tendsto_timeAvg_cos_add`).
+  The mean of each `cos (θ_i − θ_j)` with `ω_i ≠ ω_j` is at most `2 / (|ω_i − ω_j| T)` in size
+  (`abs_timeAvg_cos_add_le`).
 * `equal_amplitudes` (THEOREM): for `n` modes of amplitude `a`, ceiling `n² a²`, incoherent `n a²`,
   ratio `n`.
 * `norm_amplitude_sub_le`, `coherent_ge_near` (THEOREMS): `|Z(s) − Z(t)| ≤ (Σ |a_i| |ω_i|) |s − t|`,
@@ -318,8 +319,36 @@ lemma timeAvg_const_mul (c : ℝ) (f : ℝ → ℝ) (T : ℝ) :
   ring
 
 omit [Fintype ι] in
+lemma integral_cos_add {w : ℝ} (hw : w ≠ 0) (φ T : ℝ) :
+    ∫ t in (0:ℝ)..T, Real.cos (w * t + φ) = (Real.sin (w * T + φ) - Real.sin φ) / w := by
+  have hd : ∀ x ∈ Set.uIcc (0:ℝ) T,
+      HasDerivAt (fun y : ℝ => Real.sin (w * y + φ) / w) (Real.cos (w * x + φ)) x := by
+    intro x _
+    have h2 := ((((hasDerivAt_id x).const_mul w).add_const φ).sin).div_const w
+    refine h2.congr_deriv ?_
+    simp only [id, mul_one]
+    field_simp
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+    ((by fun_prop : Continuous fun t : ℝ => Real.cos (w * t + φ)).intervalIntegrable 0 T)]
+  simp [sub_div]
+
+omit [Fintype ι] in
+/-- **THEOREM** (a cross term's mean is small). For `w ≠ 0` and `T > 0`, the mean over labels
+`[0, T]` of `cos (w t + φ)` is at most `2 / (|w| T)` in size. -/
+theorem abs_timeAvg_cos_add_le {w : ℝ} (hw : w ≠ 0) (φ : ℝ) {T : ℝ} (hT : 0 < T) :
+    |timeAvg (fun t => Real.cos (w * t + φ)) T| ≤ 2 / |w| * T⁻¹ := by
+  have h2 : |Real.sin (w * T + φ) - Real.sin φ| ≤ 2 := by
+    refine abs_le.mpr ⟨?_, ?_⟩ <;>
+      linarith [Real.neg_one_le_sin (w * T + φ), Real.sin_le_one (w * T + φ),
+        Real.neg_one_le_sin φ, Real.sin_le_one φ]
+  simp only [timeAvg, integral_cos_add hw φ T, smul_eq_mul, abs_mul, abs_div,
+    abs_of_pos (inv_pos.mpr hT)]
+  calc T⁻¹ * (|Real.sin (w * T + φ) - Real.sin φ| / |w|) ≤ T⁻¹ * (2 / |w|) := by gcongr
+    _ = 2 / |w| * T⁻¹ := by ring
+
+omit [Fintype ι] in
 /-- **THEOREM**. The mean over labels `[0, T]` of `cos (w t + φ)` tends to `cos φ` when `w = 0`
-and to `0` otherwise; for `w ≠ 0` it is at most `2 / (|w| T)` in size. -/
+and to `0` otherwise (at the rate of `abs_timeAvg_cos_add_le`). -/
 theorem tendsto_timeAvg_cos_add (w φ : ℝ) :
     Tendsto (fun T => timeAvg (fun t => Real.cos (w * t + φ)) T) atTop
       (nhds (if w = 0 then Real.cos φ else 0)) := by
@@ -329,29 +358,10 @@ theorem tendsto_timeAvg_cos_add (w φ : ℝ) :
     filter_upwards [eventually_gt_atTop 0] with T hT
     exact (timeAvg_const hT _).symm
   simp only [hw, ite_false]
-  have hint : ∀ T : ℝ, ∫ t in (0:ℝ)..T, Real.cos (w * t + φ) =
-      (Real.sin (w * T + φ) - Real.sin φ) / w := by
-    intro T
-    have hd : ∀ x ∈ Set.uIcc (0:ℝ) T,
-        HasDerivAt (fun y : ℝ => Real.sin (w * y + φ) / w) (Real.cos (w * x + φ)) x := by
-      intro x _
-      have h2 := ((((hasDerivAt_id x).const_mul w).add_const φ).sin).div_const w
-      refine h2.congr_deriv ?_
-      simp only [id, mul_one]
-      field_simp
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-      ((by fun_prop : Continuous fun t : ℝ => Real.cos (w * t + φ)).intervalIntegrable 0 T)]
-    simp [sub_div]
   refine tendsto_timeAvg_zero_of_bound (C := 2 / |w|) ?_
   filter_upwards [eventually_gt_atTop 0] with T hT
-  have h2 : |Real.sin (w * T + φ) - Real.sin φ| ≤ 2 := by
-    refine abs_le.mpr ⟨?_, ?_⟩ <;>
-      linarith [Real.neg_one_le_sin (w * T + φ), Real.sin_le_one (w * T + φ),
-        Real.neg_one_le_sin φ, Real.sin_le_one φ]
-  simp only [timeAvg, hint T, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_div,
-    abs_of_pos (inv_pos.mpr hT)]
-  calc T⁻¹ * (|Real.sin (w * T + φ) - Real.sin φ| / |w|) ≤ T⁻¹ * (2 / |w|) := by gcongr
-    _ = 2 / |w| * T⁻¹ := by ring
+  rw [Real.norm_eq_abs]
+  exact abs_timeAvg_cos_add_le hw φ hT
 
 /-- **THEOREM** (the long-label mean of the coherent energy). The mean of `|Σ a_i e^{iθ_i}|²`
 over labels `[0, T]` tends to `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`: only pairs of modes with
