@@ -2202,6 +2202,8 @@ Two open points from L and M meet here. M found that `flux_is_lost_heat` for mat
 | `actionPerTurn_free` | On one set of modes, the tied-up energy per unit of the record's count rate takes every positive value (rescale the amplitudes: the count does not move, `countRate_smul`). | THEOREM |
 | existing: `CommitLaw.inside_per_commit` | For an assembly that commits when its `M` read oscillators align within `η`, the turns per commit converge to `(L/2π)/(η/π)^{M−1}`, `L = ∑ log p`: set by the tolerance and the number of primes read. | THEOREM (existing). READING: a commit is a registration. |
 
+Rung: `overwrite_merge_uniform`, `overwrite_count_eq`, `no_scheduled_absorption` and `no_delayed_count` hold for every whole (any state space, the prime torus included); the `Turn` and `Delay` wholes are finite witnesses. What they show is about the readout (a record of finite memory), which is what transfers to the infinite-dimensional modes; they say nothing about the state of a mode.
+
 So M's "one tick = one full turn" counts reversible change, which registers nothing (premise 0). The bits a mode's turn produces depend on the record that reads it (its resolution; for commits, `η` and `M`), never on the mode's amplitude. **Answer to "fixed, free or bounded":** free as a property of the mode, set by the record, and bounded above by the energy that pays for it, (b).
 
 ### (b) What the energy fixes: a bound, saturated exactly by `flux_is_lost_heat`
