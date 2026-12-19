@@ -56,6 +56,12 @@ Stated by the author on 18 December 2026.
 
 20. **Structure needs alignment, and alignment is when energy enters the record.** Waves in an infinite-dimensional space have to line up at some point if they are to create any kind of structure. When they do line up, there can be sufficient energy for energy transfer to happen in the spacetime record: enough to erase a bit. (Author, 19 December 2026.)
 
+21. **A fold is a dimensional change from which information can be extracted; its thermodynamics is defined from the inside.** The key to a lot of quantum mechanics is that you can create a kind of fold: a dimensional change from which you can extract information. The thermodynamics of that fold is impossible to measure from the outside, but it can be ontologically defined from the inside. (Author, 19 December 2026.)
+
+22. **Thermodynamics is the study of energy and information; information is energy locked into a configuration.** In an infinite-dimensional substrate where energy moves around, information is produced when the energy gets locked into a certain configuration. This is the cosmology of the folds: a first fold is necessary to have any kind of difference, and a second fold produces the prime numbers. (Author, 19 December 2026.)
+
+23. **The folds are also decoherence.** The mathematics of the primes already talks about temperature, and so it involves thermodynamics. The first fold and the second fold are not only the cosmology of how the universe is created: they are directly relevant to how a pure quantum system experiences decoherence and enters the spacetime record. (Author, 19 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
@@ -87,6 +93,7 @@ A language model arrives with the textbook picture as its default and falls back
 | Light is a field or particle that travels through spacetime along null rays; matter is stuff placed in spacetime, described by a stress tensor that is given separately and then sources curvature. | Both come from the infinite-dimensional substrate. Light is what is not measured: timeless, keeping no count, outside the main 3+1 record until it is absorbed, usually by matter. Matter is oscillating energy whose amplitude is mostly tied up in spacetime, and it is what curves spacetime's main oscillatory mode. | Never start light from a null ray in a given spacetime, or matter from a stress tensor on a given metric. Start from the substrate's modes: which are registered by the 3+1 record (matter), which are not (light), and what absorption registers. Kinematic statements are corollaries. |
 | "Spacetime is the shadow of the record", or space modelled as a lattice of record cells that fills the volume. | The record is the low-dimensional thing and a shadow is a dimensional reduction. The spatial portion of spacetime is energy swapped around in a mode of oscillation that leaves no record. Only at a black hole event horizon is that exchange measured, and the measurement is a dimensional collapse: an area, not a volume. | Never say "shadow of the record". Do not put record cells in the bulk of space: bulk exchange is unregistered and costs nothing. Cells belong to the horizon, where the exchange is registered. Ask what makes the exchange irreversible there, and why the record it leaves has one dimension fewer. |
 | The record, or anything upstream of spacetime, is described as made of "cells": little boxes with a side length that tile a surface or fill a volume. | Upstream of spacetime there are modes, which are degrees of freedom, and registrations, which are distinctions made. A record is counted in registrations (bits), or in the entries of its matrix. Area is what such a count is called once there is spacetime. | Count degrees of freedom and registrations. Do not give a registration a side length or a position: say "area per registered bit" for the conversion, never "cell size". Keep "cell" only for an entry of the record matrix, as in the paper. |
+| 3+1 spacetime is the record (the lead's slip, twice). | 3+1 spacetime is a mode of energy transfer. It is the dominant mode, and the record lives within it. Do not say "spacetime is the record" or "the record of those bits is spacetime". (Author, 19 December 2026.) |
 
 ### How to use the table
 
@@ -98,12 +105,13 @@ A language model arrives with the textbook picture as its default and falls back
 
 | Premise | Modules and docs |
 | --- | --- |
-| 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`; [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
+| 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`, `RegistrationHeat/ModularFlow` (a record's time is the flow its own state defines); [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
 | 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover` |
 | 5 | `QuantumClassicalCrossover`, `TimeFromReversibleWhole` |
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
 | 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
 | 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
+| 19 | `Handover` (`Breakdown`, `Handover`, instances `fluid`, `horizon`, `dustBreakdown`; `who_registers`, `crossing_diffracts`, `noInterior_iff`); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §V |
 | 20 | `RegistrationHeat/AlignmentThreshold`, `RegistrationHeat/AlignmentDensity`, `AlignmentRare`, `Folds`; [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §X |
 
 Work in progress on premises 8, 9, 11 and 12 (the oscillator derivation of Navier–Stokes, relational viscosity, the reversible hand-over, the finite-energy substrate) is listed in the open pull requests.

@@ -4,7 +4,13 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- `docs/ONTOLOGY.md`: premise 20, structure needs alignment, and alignment is when energy enters the record (author, 19 Dec 2026) (this change)
+- `docs/ONTOLOGY.md`: premise 23, the folds are also how a pure quantum system decoheres and enters the spacetime record (author, 19 Dec 2026) (this change)
+- `docs/ONTOLOGY.md`: premise 22, thermodynamics is the study of energy and information; information is energy locked into a configuration (author, 19 Dec 2026); R1 web copy: the horizon with no interior, link-counted areas and the metric, ringdown ([#381](https://github.com/todd866/nine-fourths/pull/381))
+- `RegistrationHeat.BoundaryRecord`, `LinkArea`, `AreaMetric`: a horizon with no interior gains links exactly as it registers; the assumed area statement split into three strictly weaker ones; a metric from parallelogram areas exists iff the squared area is a positive quadratic form ([#376](https://github.com/todd866/nine-fourths/pull/376))
+- `RegistrationHeat.Ringdown`: a horizon that has not finished measuring; exact rate and bookkeeping; the area's lag; `ln 2` against the standard `ln 3` stated as a discrepancy ([#373](https://github.com/todd866/nine-fourths/pull/373))
+- `docs/ONTOLOGY.md`: premise 21, a fold is a dimensional change from which information can be extracted; its thermodynamics is defined from the inside and cannot be measured from the outside (author, 19 Dec 2026) ([#379](https://github.com/todd866/nine-fourths/pull/379))
+- `docs/ONTOLOGY.md`: stock-picture row, 3+1 spacetime is the dominant mode of energy transfer and the record lives within it (author, 19 Dec 2026) ([#378](https://github.com/todd866/nine-fourths/pull/378))
+- `docs/ONTOLOGY.md`: premise 20, structure needs alignment, and alignment is when energy enters the record (author, 19 Dec 2026) ([#377](https://github.com/todd866/nine-fourths/pull/377))
 - `docs/ONTOLOGY.md`: premise 19, a horizon has no interior: the 3+1 structure breaks down there as at a Navier–Stokes singularity, and diffracts into the substrate (author, 19 Dec 2026) ([#375](https://github.com/todd866/nine-fourths/pull/375))
 - R1 web copy: space as exchange that leaves no record, one-way exchange as registration, the 3+1 geometry with matter given first ([#374](https://github.com/todd866/nine-fourths/pull/374))
 - `Geometry.ConformalTime`, `RegistrationHeat.WitnessDust`: a 3+1 geometry whose matter (patterns at rest, light as streams) is given first; the field equation holds on part of the chart and no smooth profile over all of it carries matter ([#372](https://github.com/todd866/nine-fourths/pull/372))
