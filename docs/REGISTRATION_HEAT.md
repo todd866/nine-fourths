@@ -3754,7 +3754,7 @@ A horizon is a cut beyond which the outside cannot exchange back (premise 19: th
 
 Gravity, Einstein's equation and the area law hold under both; what is chosen is whether the horizon keeps a record.
 
-**What the premises say (lead's reading, corrected 19 December 2026).** Neither (A) nor (B) as written. Premise 24: "Gravity does not influence anything hard enough to force a registration, except at an event horizon." So a registration is forced at a horizon, as premise 18 says ("a dimensional collapse to a measurement"), and section P's `forced_count_ge` is that statement for a one-way exchange: away from a horizon the cut can undo the exchange and no record is left (`no_exchange_of_injective`). Premise 6: "the inside count runs on while the outside count stops." So the record of what crosses is not the outside's. What the outside has is the loss: the registrations it can no longer make (section AC's capacity) and the entropy of the links the cut severs (this section). For maximally entangled links the forced rate, the lost capacity and the cut's entropy gain are the same number, by separate proved formulas; a theorem that links them is NOT SHOWN. An earlier version of this note said the horizon keeps no record; that overstated premise 6.
+**What the premises say (lead's reading, corrected 19 December 2026).** Neither (A) nor (B) as written. Premise 24: "Gravity does not influence anything hard enough to force a registration, except at an event horizon." So a registration is forced at a horizon, as premise 18 says ("a dimensional collapse to a measurement"), and section P's `forced_count_ge` is that statement for a one-way exchange: away from a horizon the cut can undo the exchange and no record is left (`registers_iff_cannot_undo`, `twoWay_buffer_count_zero`). Premise 6: "the inside count runs on while the outside count stops." So the record of what crosses is not the outside's. What the outside has is the loss: the registrations it can no longer make (section AC's capacity) and the entropy of the links the cut severs (this section). The three are linked on one history in section AG: forced count `=` the cut's entropy gain `+` the information the crossings carried `=` the lost capacity at the unfolded reference, so they are one number exactly when every crossed link is maximally entangled. An earlier version of this note said the horizon keeps no record; that overstated premise 6.
 
 ### Named hypotheses (Z)
 
@@ -4109,6 +4109,307 @@ None new. `ReversibleInside` is a class of variations. The theorems use Z's `Exa
 2. **A non-product reference would escape the first-order obstruction** (referee). It would escape `partialTraceLeft_tangent`, but at a correlated reference the mutual information is not at its minimum and its first-order change need not vanish, so the proposal's argument does not start. NOT SHOWN either way.
 3. *My view.* The proposal's picture, matter as exchange energy locked in place inside the ball, is exactly right as a finite statement about whole links, and the obstruction is about order and rung, not about the picture: Jacobson's first-order variation is a continuum limit of whole-link moves, and the continuum needs the matter's modes to be infinite-dimensional.
 
+## AF. Energy density is link curvature; the lapse is the count ratio
+
+Lean: `Geometry/StaticConformal.lean` (the Ricci and Einstein tensors of `−e^{2U} (dx⁰)² + e^{2V} |dx|²`, the static system, conservation), `Geometry/StaticWitness.lean` (the Einstein static universe), `Geometry/StaticSchwarzschild.lean` (isotropic Schwarzschild, with a chain rule and a smoothed radius), `RegistrationHeat/LinkCurvature.lean` (the reading: links and counts as one system, the horizon's count, static matter, D¹⁷'s test). Known physics is formalised and tied to the programme's objects; standard results not formalised appear as COMPARISON.
+
+AB assembled a static metric from two separate supplies: the slice metric `h` from the areas counted in exchange links (premise 18, section W) and the lapse `N` from the ratio of a record's count to a reference count (premises 1 and 6). It reached only flat `h`, where the equations force `ρ = −Λ/α`. This section takes the next rung: `h = e^{2V} δ` with any `V`, any `N = e^U`, any number `n` of spatial directions. In three dimensions every spherically symmetric static configuration has this form (isotropic coordinates; COMPARISON), so the rung holds stars, black holes and the static universe.
+
+**Verdict.** The two supplies meet in one system, and each carries one equation. (i) The time–time equation does not contain the lapse at all: `(G + Λg)₀₀ = N² (½ R[h] − Λ)` (`einC_00`). So Einstein's equation says `R[h] = 2αρ + 2Λ` (for `n = 3`, `α = 8πG`, `Λ = 0`: `R[h] = 16πG ρ`), a statement about the link counts alone, given the energy density the record at rest reads. Energy density is the curvature of the link geometry. (ii) The trace-reversed equation is an equation for the count ratio, `(n − 1) Δ_h N = N (α((n − 2)ρ + tr S) − 2Λ)` (`n = 3`, `Λ = 0`: `Δ_h N = 4πG N (ρ + tr S)`), with `Δ_h` the Laplacian of the link-counted metric. Einstein's equation is exactly these two, no momentum, and the trace-free space–space equation (`einstein_iff_split`, `one_system`). Isotropic Schwarzschild is a vacuum solution at every point outside `r = m/2`, where the count ratio goes to zero and the link-counted spheres are least, of area `16π m²`. The Einstein static universe is a solution with dust at every point. Static matter is allowed exactly when its stress balances the count ratio's gradient (`∇P = −(ρ + P) ∇ln N`, Tolman–Oppenheimer–Volkoff, proved as the conservation equation); section M's patterns at rest carry no stress, so they are static only where the count ratio is uniform, and then only with `Λ`. D¹⁷'s "area is count only where there is no matter" is replaced: wherever the system holds, D¹⁷'s pointwise test holds with matter, its density read off the link curvature.
+
+### What each piece is
+
+* **The links' equation (premises 16, 18).** Premise 18: "The spatial portion of spacetime is energy being swapped around in a mode of oscillation that does not leave a record." W reads `h` off the link counts, and with isotropic links of count `e^{2V}` per unit coordinate area `h = e^{2V} δ` (`ConformalLinks`, `toLinkLapse`, `V_of_links`). Premise 16: matter "is what causes the curvature" in spacetime's main oscillatory mode. The Hamiltonian constraint is that sentence, for the exchange: the energy density at a place fixes how the link count per unit coordinate area varies around it (`R[h]` is built from `ΔV` and `|∇V|²`). The equation contains no count ratio, as premise 18 requires of exchange that keeps no count.
+* **The counts' equation (premises 1, 6).** "Clock rates depend on mass and energy." The ratio `N` of a record's count to the reference count obeys `Δ_h N = 4πG N (ρ + tr S)`: lowered by energy density and by stress, with the Laplacian of the link-counted metric. The links enter the counts' equation; the counts do not enter the links' equation.
+* **The horizon (premises 6, 18, 19).** At `r = m/2` the count ratio of a record at rest against any record outside goes to zero (`horizon_count_stops`): the outside count stops. The record's own count is not touched by the theorem (premise 1: time does not stop). The same place is where the link-counted spheres are least (`areal_radius`): the horizon is an area, `16π m²`, not a volume (premise 18).
+* **Static matter (premises 14, 16).** Matter is not started from a stress tensor on a given metric: section M's matter is oscillating energy tied up in the 3+1 mode, and what the record at rest registers of it is an energy density `ρ` and, for patterns moving inside it, a stress `P` (section O's `isoMix`). The fluid `T` below is that registered summary; M's patterns at rest give `P = 0`. Conservation of a fluid at rest in this geometry is exactly `∇P = −(ρ + P) ∇ln N` (`div_fluid`, `stressSupport_iff`).
+
+### (a) The Ricci and Einstein tensors (step 1)
+
+`confStatic U V = diagMetric (U, V, …, V)`, `∂₀U = ∂₀V = 0`, all components computed from `Geometry.gamma`, `Geometry.ricci`, `Geometry.scalarCurvature` (D¹⁷'s `SingleRicci.ev_gamma_diag` for the connection).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `ev_gamma`, `gamma_eq`, `ev_D_gamma` | `Γ^a_{bc} = δ_{ac}∂_b f_a + δ_{ab}∂_c f_a + δ_{bc}(δ_{b0} e^{2U−2V} ∂_aU − (1 − δ_{b0}) ∂_aV)` and its derivatives. | THEOREM |
+| `ricci_sum`, `ricci_eq` | `R₀₀ = e^{2U−2V}(ΔU + |∇U|² + (n − 2)∇U·∇V)`, `R₀ᵢ = 0`, `R_{ij} = −∂_i∂_jU − ∂_iU∂_jU + ∂_iU∂_jV + ∂_jU∂_iV − (n − 2)(∂_i∂_jV − ∂_iV∂_jV) − δ_{ij}(ΔV + (n − 2)|∇V|² + ∇U·∇V)`, flat `Δ`, `∇`, any `n`. | THEOREM |
+| `spatial_trace`, `scalar_eq` | `R = −2 e^{−2V} A + R[h]`, `A = ΔU + |∇U|² + (n − 2)∇U·∇V`, `R[h] = −(n − 1) e^{−2V}(2ΔV + (n − 2)|∇V|²)`. | THEOREM |
+| `scalarH_eq` | `R[h]` is the library's scalar curvature of `−(dx⁰)² + h`. | THEOREM |
+| `lapH_eq` | `Δ_h N = e^{−2V}(ΔN + (n − 2)∇V·∇N) = e^{−2V} N A`. | THEOREM |
+| `einC_00`, `einC_0s`, `einC_s0`, `einC_ss`, `trace_einC` | `(G + Λg)₀₀ = N²(½R[h] − Λ)`; mixed components zero; space–space and its trace `(n − 1)A + e^{2V}((1 − n/2)R[h] + nΛ)`. | THEOREM |
+| `einstein_iff` | Einstein at a point ⇔ `R[h] = 2αρ + 2Λ` (`ρ = T₀₀/N²`), `αT₀ᵢ = αTᵢ₀ = 0`, space–space. | THEOREM |
+| `lapse_equation` | Einstein ⇒ `(n − 1) Δ_h N = N (α((n − 2)ρ + tr S) − 2Λ)`, `tr S = h^{ij}T_{ij}`. | THEOREM |
+| `einstein_iff_split` | `n ≥ 1`: Einstein ⇔ Hamiltonian constraint ∧ lapse equation ∧ no momentum ∧ trace-free space–space (`TraceFree`). | THEOREM |
+| `confStatic_zero`, `lapH_zero`, `lapseEqH_zero_iff`, `energy_density_zero` | With `V = 0`: AB's `staticOf`, AB's `ΔN`, AB's `LapseEq`, AB's `energy_density_flat`. | THEOREM |
+
+### (b) One system (step 2)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `ConformalLinks` | Isotropic links with count `e^{2V(x)}` per unit coordinate area at every place, and records at rest with `StaticRates` at ratio `N = e^U`. | NAMED HYPOTHESIS |
+| `toLinkLapse`, `metric_eq` | They form AB's `LinkLapse` with `h = e^{2V}·1`, and AB's assembled metric is `confStatic U V` at every place. | THEOREM |
+| `one_system` | At every place: slice areas are link counts; records at rest share clocks at `N x/N y`; Einstein's equation with matter `T` ⇔ (i) `R[h] = 2αρ + 2Λ`, (ii) `2 Δ_h N = N(α(ρ + tr S) − 2Λ)`, (iii) no momentum, (iv) trace-free space–space. | THEOREM |
+| `V_of_links`, `energy_density_of_links` | `V = ½ log N_μ(e₀)`; Einstein ⇒ `αρ = ½ R[h] − Λ`, `R[h]` the scalar curvature of the link-counted metric. | THEOREM |
+| `scalarH_sign` | `Λ = 0`, `α > 0`, `ρ ≥ 0`: `R[h] ≥ 0`, and `R[h] = 0` exactly where `ρ = 0`. | THEOREM |
+
+Not "(a) and (b) suffice": the trace-free space–space equation is a third condition. For isotropic stress it involves only `U` and `V`; it is what selects Schwarzschild among the solutions of (i) and (ii) in vacuum.
+
+### (c) Witnesses (step 3)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `comp1`, `D_comp1`, `DD_comp1` | A function smooth on `(c, ∞)` of a scalar field `> c` is a scalar field; first- and second-order chain rules. | THEOREM |
+| `rsm`, `rsm_germ`, `rsm_first`, `rsm_second`, `rsm_unit` | A smoothed radius `r̃`, smooth on `ℝ^{n+1}`, `> m/2` everywhere, `= |x|` where `|x|² ≥ m²/4 + ε/2`, with its jets there. | THEOREM |
+| `ricciJ_radial` | For radial jets the Ricci tensor vanishes when three numbers do. | THEOREM |
+| `schwarzschild_ricci`, `schwarzschild_vacuum`, `schwarzschild_values` | `N = (1 − m/2r)/(1 + m/2r)`, `h = (1 + m/2r)⁴ δ`: Ricci zero, hence `ρ = 0`, `S = 0`, `Λ = 0`, at every point with `|p|² > m²/4 + ε/2` (every `|p| > m/2` for small `ε`). | THEOREM (witness) |
+| `isoLapse_horizon` | `N > 0` for `r > m/2`, `N(m/2) = 0`, `N → 0` as `r → m/2⁺`. | THEOREM |
+| `horizon_count_stops` | Records at rest with `StaticRates` at `N = isoLapse m r`: AB's `redshift` gives a shared clock at `N(r)/N(r_y)`, and the ratio tends to `0` at `r = m/2`. | THEOREM |
+| `areal_radius` | The sphere `|x| = r` has `h`-areal radius `(2r + m)²/(4r) ≥ 2m`, equality exactly at `r = m/2`. | THEOREM |
+| `esuV`, `esu_j1`, `esu_j2`, `esu_scalarH` | `h = (1 + |x|²/4a²)⁻² δ`, the round `n`-sphere of radius `a`: `R[h] = n(n − 1)/a²`. | THEOREM |
+| `esu_einstein` | `N = 1`, dust `αρ₀ = (n − 1)/a²`, `Λ = (n − 1)(n − 2)/(2a²)`: Einstein's equation at every point of `ℝ^{n+1}`. | THEOREM (witness) |
+
+The constant-density interior Schwarzschild solution is not formalised.
+
+### (d) Static matter (step 4)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `fluid` | Fluid at rest: `T₀₀ = N²ρ`, `T_{ij} = P h_{ij}` (`rho_fluid`, `trS_fluid`: `ρ`, `tr S = nP`). | Definition; THEOREM |
+| `div_fluid`, `div_fluid_zero`, `tov_iff` | `∇^aT_{aj} = ∂_jP + (ρ + P)∂_jU`, `∇^aT_{a0} = 0`, computed from the connection: conservation ⇔ `∇P = −(ρ + P)∇ln N`, for every `V`. | THEOREM; COMPARISON: Tolman 1939, Oppenheimer–Volkoff 1939 |
+| `StressSupport`, `stressSupport_iff` | `∂_jP = −(ρ + P)∂_jU` at every point ⇔ the fluid at rest is conserved everywhere. | NAMED HYPOTHESIS; THEOREM |
+| `static_dust_iff`, `dust_support_iff` | With `P = 0`: conserved ⇔ `ρ ∇U = 0`. | THEOREM |
+| `uniform_dust_needs_lambda` | `N = 1`, dust, Einstein ⇒ `α(n − 2)ρ = 2Λ`. | THEOREM |
+
+**Mismatch, as compatibility work.** Section M's matter at rest is pressureless, and section O's matter at rest is dust (`isoMix_rest`). In a non-uniform count ratio such matter is not conserved (`dust_support_iff`), and at a uniform ratio it needs `Λ = α(n − 2)ρ/2` (`uniform_dust_needs_lambda`; the Einstein static universe is that case). For M's matter to sit at rest where clock rates differ, the ontology's matter needs `StressSupport`: a stress `P` whose gradient balances `(ρ + P) ∇ln N`. O already has the source of one: patterns moving in all directions at speed `v` carry `0 ≤ P ≤ ρ/3` (`mix_pressure_bounds`). What M would need is a statement that tied-up patterns in a place with a count-ratio gradient carry internal motion of that size; no premise supplies it, and none is assumed.
+
+### (e) D¹⁷ again (step 5)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `null_ricci_of_einstein`, `fluid_null` | Einstein ⇒ `R(k, k) = αT(k, k)` on the cone; for the fluid `T(k, k) = N²(ρ + P)(k⁰)²`. | THEOREM |
+| `null_test_links` | Einstein with the fluid ⇒ on every null `k`, `R(k, k) = N²(½R[h] − Λ + αP)(k⁰)²`: D¹⁷'s pointwise test (`κ = α`) with density `N²(ρ + P)`, and `αρ = ½R[h] − Λ`. | THEOREM |
+| `esu_null_test` | Einstein static universe: on every null `k` at every point `R(k, k) = αρ₀(k⁰)²`, `ρ₀ > 0`; the dust is conserved. | THEOREM (witness) |
+
+D¹⁷ found that in its count metric (`g₀₀ = −1`, curvature along one axis) area is count only where there is no matter (`no_matter`), and AB moved the obstruction into the flatness of `h` (`einstein_dust_flat`). With the energy density in the link curvature, the obstruction is gone: wherever the static system holds, D¹⁷'s pointwise test holds with matter, and its density is read off the links (`null_test_links`); the Einstein static universe passes it at every point with positive density (`esu_null_test`). What survives of D¹⁷ is narrower and exact: at a uniform clock rate (D¹⁷'s `g₀₀ = −1`) dust needs `Λ` (`uniform_dust_needs_lambda`), and in a non-uniform one it needs stress (`dust_support_iff`). "Area is count only where there is no matter" is replaced by "link curvature is energy density".
+
+### Inputs (AF)
+
+Premises 1, 6, 16, 18. Named: `ConformalLinks` (W's isotropic links with count `e^{2V}`, AB's `StaticRates` with `N = e^U`), `StressSupport` (equivalent to conservation, `stressSupport_iff`). Definitions: `confStatic`, `ricciJ`, `lapseA`, `scalarH`, `lapH`, `einC`, `rho`, `trS`, `Einstein`, `LapseEqH`, `TraceFree`, `fluid`, `comp1`, `rsm`, `gU`, `gV`, `schU`, `schV`, `isoLapse`, `esuW`, `esuV`. Existing: `SingleRicci.ev_gamma_diag`, `StaticEinstein.lapse`, `StaticRicci.staticOf`, `ConformalCongruence.sqDist`, `hfun`, `germ_D`, `LapseRate.LinkLapse`, `StaticRates`, `redshift`, `LinkCrofton.linkCount_isotropic`.
+
+### NOT SHOWN (AF)
+
+* Why the substrate's exchange curves where energy is tied up: the Hamiltonian constraint is derived from Einstein's equation (from Clausius, D¹⁴), not from the links. A model in which tied-up patterns (M) change the isotropic link count per unit area as `R[h] = 2αρ` would derive it.
+* `StressSupport` from the substrate (see (d)).
+* `h` that is not conformally flat (the Cotton tensor; non-spherical static configurations); the shift.
+* The constant-density interior Schwarzschild solution; a global witness gluing an interior with `ρ > 0` to the isotropic exterior.
+* That the capstone's `T` is section M's tied-up energy (AB's READING stands).
+
+### Referee objections (AF)
+
+1. **"Conformally flat `h` is special"** (referee). In three dimensions every spherically symmetric static metric is conformally flat; the rung holds every static star and black hole of that symmetry. Non-spherical static configurations need the full Ricci tensor of `h` and are not reached.
+2. **"The witnesses are textbook"** (referee). Yes: known physics, formalised and tied to the counts. What is new is the reading: the time–time equation is free of the count ratio (`einC_00`), so the energy density is fixed by the link counts alone, and the horizon is where the count ratio stops and the link-counted area is least.
+3. **"Schwarzschild is checked only away from the horizon"** (referee). The library's fields are smooth on all of `ℝ⁴`, and `N = (2r − m)/(2r + m)` has `log N → −∞` at `r = m/2`; the witness is a smoothed field equal to the isotropic one wherever `|p|² > m²/4 + ε/2`, for every `ε > 0`. At the horizon the chart ends (section V's hand-over).
+
+## AE. The area deficit of a small ball, proved for constant-curvature slices
+
+Lean: `Geometry/SmallBall.lean` (the slices of constant curvature: the sphere's area, the ball's volume, closed forms, bounds, the fixed-volume deficit and its limit), `Geometry/SymmetricCentre.lean` (the Einstein tensor at the centre of a maximally symmetric conformal metric, from `Geometry.ricci`), `RegistrationHeat/BallDeficit.lean` (the join to section Z: `LinkDeficit` from a statement about link counts alone, and Einstein's equation for the family).
+
+**Verdict, plain words first.** Section Z's route to Einstein's equation with nothing registered had three inputs; one of them, the area deficit of a small ball (`LinkDeficit τ`), mixed two claims: a fact of geometry (at fixed volume a curved ball's boundary is smaller than a flat one's by `(Ω₂ℓ⁴/15) G₀₀`) and a fact about the exchange (the links crossing the boundary count its area). For the slices of constant curvature the geometric fact is now a theorem, with Jacobson's coefficient machine-checked (`4πℓ⁴/15` is `areaDeficitCoefficient 4 ℓ` exactly) and an explicit remainder `(6π/5)K²ℓ⁶`. What is left of `LinkDeficit` is the exchange's half alone: the links crossing each geodesic sphere number its area over `a`, to within `τ/a` (`SpheresCounted`). At the centre of a maximally symmetric geometry this holds in every rest frame and gives Einstein's equation from `SpheresCounted`, `BallModularEnergy` and `Equilibrium`; such a centre carries vacuum energy only. In one rest frame it gives Einstein's time-time equation for a static slice of constant curvature. The rung reached is `D = 3` and constant curvature; a general slice needs normal coordinates and a surface measure, which neither Mathlib nor the library has (§(e)).
+
+**What the deficit is, in the ontology's terms.** Space is exchange that leaves no record (premise 18); the area of a surface is the exchange crossing it, counted in links with `a` per link (sections R, W, Z). Matter is what curves the main mode (premise 16), and all energy does so (premise 1). The deficit is the statement that, at fixed volume, curvature lowers the exchange crossing a ball's boundary below its flat count by `(Ω₂ℓ⁴/15) G_ab u^a u^b / a` links. The link entropy (`cut_entropy`) then turns that shortfall into the entropy that `Equilibrium` balances against the matter's modular energy.
+
+### (a) The model and its closed forms
+
+The slice of constant curvature `K` is `dr² + S_K(r)² dΩ²`, `S_K(r) = sin(√K r)/√K`, `r`, `sinh(√(−K) r)/√(−K)` (`sk`). The library has no surface measure on a Riemannian manifold, so **the area and the volume are defined by the radial formulas** (DEFINITION OF THE MODEL): `sphereArea K r = 4π S_K(r)²`, `ballVolume K r = ∫₀^r sphereArea K s ds`. COMPARISON: for the round sphere, flat space and hyperbolic space these are the areas of geodesic spheres and volumes of geodesic balls (any text on spaces of constant curvature; the slice is also `h_K = (1 + K|x|²/4)^{−2} δ` under `|x| = (2/√K) tan(√K r/2)`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cos_bound6`, `sin_bound7`, `cosh_bound6`, `sinh_bound7` | Taylor bounds one order past Mathlib's, `|x| ≤ 1`: remainders `x⁶/600` and `|x|⁷/4000`. | THEOREM |
+| `sphereArea_pos_closed`, `sphereArea_neg_closed`, `sphereArea_zero` | `A = 2π(1 − cos 2√K r)/K`, `2π(cosh 2√(−K) r − 1)/(−K)`, `4πr²`. | THEOREM |
+| `ballVolume_pos_closed`, `ballVolume_neg_closed`, `ballVolume_zero` | `V = π(2√K r − sin 2√K r)/√K³`, `π(sinh 2√(−K) r − 2√(−K) r)/√(−K)³`, `4πr³/3`. | THEOREM |
+| `sk_sq_bound` | `4|K|r² ≤ 1 ⇒ |S_K(r)² − (r² − Kr⁴/3)| ≤ K²r⁶/15`. | THEOREM |
+| `ballVolume_bound` | `0 ≤ r`, `4|K|r² ≤ 1 ⇒ |3V/(4π) − (r³ − Kr⁵/5)| ≤ K²r⁷/40`. | THEOREM |
+
+These are the small-ball expansions `A = A_flat(1 − R_s r²/(6D))`, `V = V_flat(1 − R_s r²/(6(D+2)))` at `D = 3`, `R_s = 6K`, with explicit remainders.
+
+### (b) The fixed-volume deficit and the coefficient
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `exists_fixed_volume`, `fixed_volume_radius_lt`, `ballVolume_mono` | For `ℓ > 0`, `16|K|ℓ² ≤ 1`: a ball of the curved slice has the flat volume `4πℓ³/3`, and every such ball has radius in `(0, 2ℓ)`. | THEOREM |
+| `fixed_volume_core`, `fixed_volume_radius` | The algebra of fixed volume: `|S_K(r)² − ℓ² + (K/5)ℓ⁴| ≤ K²r⁶/4` and `r ≤ (50/49)ℓ`. | THEOREM |
+| `unitSphereArea_three`, `areaDeficitCoefficient_four` | `Ω₂ = 4π`; **`areaDeficitCoefficient 4 ℓ = 4πℓ⁴/15`**: the library's `Ω_{d−2} ℓ^d/(d² − 1)` at `d = 4` is the coefficient the expansions give. | THEOREM |
+| `area_deficit_bound` | **`|δA + (4πℓ⁴/15)·3K| ≤ (6π/5)K²ℓ⁶`**, `δA = A_K(r) − A_flat(ℓ)`, for every ball of the curved slice with the flat volume, whenever `16|K|ℓ² ≤ 1`. | THEOREM |
+| `area_deficit_relative` | Against a reference slice `K'`: `|(A_K(r) − A_{K'}(r')) + (4πℓ⁴/15)(3K − 3K')| ≤ (6π/5)(K² + K'²)ℓ⁶`. | THEOREM |
+| `tendsto_area_deficit` | **`δA/ℓ⁴ → −(Ω₂/15)·3K`** as `ℓ → 0⁺`, `K` fixed. | THEOREM |
+
+**The coefficient and `λ`.** With `G₀₀ = 3K` (§(c)) the theorem is Jacobson's eq. (22), `δA = −(Ω_{d−2}ℓ^d/(d² − 1))(G_ab + λg_ab)u^a u^b`, in the static frame: against the flat reference `λ = 0`; against a reference slice of curvature `K'`, `λ = 3K'`, since `(G + λg)(u,u) = G₀₀ − λ` for `g(u,u) = −1` and the maximally symmetric reference of curvature `K'` has `G₀₀ = 3K'`. Exact match: coefficient, sign and the role of `λ`; no mismatch.
+
+**Explicit bounds: within one link.** The remainder is `(6π/5)K²ℓ⁶`, so the deficit holds to within `τ` for every `ℓ` with `16|K|ℓ² ≤ 1` and `(6π/5)K²ℓ⁶ ≤ τ`. Relative to the deficit itself the remainder is `(3/2)|K|ℓ²` of it: a deficit of `N = (4π/5)|K|ℓ⁴/a` links has a remainder below one link (`τ = a`) exactly when `N ≤ 2/(3|K|ℓ²)`. Both "the deficit spans many links" and "the remainder is below one link" hold together for every ball with `|K|ℓ² ≪ 1` and `ℓ⁴ ≫ a/|K|`, that is, for balls much larger than the area per link and much smaller than the curvature radius: the window Jacobson requires (Z(c)(3)), now with constants.
+
+### (c) `G_ab u^a u^b = 3K` from the library's Ricci tensor
+
+The four-dimensional spacetime of constant curvature `κ` (de Sitter, Minkowski, anti-de Sitter) is `e^{2φ}η` with `φ = −ln(1 + κη(x,x)/4)`, whose `t = 0` slice is `h_K` with `K = κ` and no extrinsic curvature (COMPARISON). That `φ` is not smooth on all of `ℝ⁴`, which the library's scalars require, so the theorem is stated for every conformal factor with its 2-jet at the centre (`SymmetricJet`: value `0`, gradient `0`, Hessian `−(κ/2)η_ab`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `metric_at_jet` | The metric at the centre is `η`: the coordinates are orthonormal there. | THEOREM |
+| `ricci_at_symmetric_jet` | `R_bt(p) = 3κ η_bt`, computed from `Geometry.ricci` through `ConformallyFlat.gamma_eq`. | THEOREM |
+| `einstein_at_symmetric_jet` | `G_ab(p) = −3κ η_ab`. | THEOREM |
+| `einstein_restFrame` | **`G_ab u^a u^b = 3κ` in every rest frame `u`**. | THEOREM |
+| `jetWitness_jet` | `φ = −(κ/4)η(x,x)` is a smooth factor with that jet. | THEOREM |
+
+Rung reached: the curvature at the centre from the 2-jet of the maximally symmetric metric in its conformally flat form. The static metric `−dt² + h_K` (whose `G₀₀ = 3K` and `G_ij = −K h_ij` are standard) is not expressed in the library's conformal or static modules; its `G₀₀ = 3K` enters `time_time_within_links` as a hypothesis, labelled COMPARISON.
+
+### (d) The join to section Z
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `SphereCountedIn K τ u`, `ReferenceCounted K' τ`, `SpheresCounted K K' τ` | The link area `a ·` (links cut) of the varied ball in frame `u` is within `τ` of the area of a geodesic sphere of the slice `K` whose ball has the flat volume of radius `ℓ`; the reference's is within `τ` of the slice `K'`'s; in every rest frame. With `τ = a`: **each sphere's crossing links number its area over `a`, to within one.** | NAMED HYPOTHESIS |
+| `deficit_in_frame` | Frame by frame: `|δA(u) + coef·(3K − 3K')| ≤ 2τ + (6π/5)(K² + K'²)ℓ⁶`. | THEOREM |
+| `linkDeficit_of_spheres` | At a centre with `G_ab = −3Kη_ab`, `λ = 3K'`: `SpheresCounted ⇒ LinkDeficit (2τ + (6π/5)(K² + K'²)ℓ⁶)`. **`LinkDeficit` is a theorem for this family, given the link statement.** | THEOREM |
+| `einstein_symmetric` | **Capstone.** At the centre of a metric with the maximally symmetric jet of curvature `K` (its Einstein tensor computed, not assumed), with `16|K|ℓ², 16|K'|ℓ² ≤ 1` and the fields of `ExchangeBall` as in Z: from `SpheresCounted`, `BallModularEnergy` and `Equilibrium`, `G_ab + Λg_ab = 8πG T_ab` exactly, `G = a/(4ħE)`, with `|Λ − (3K' + 8πG X)| ≤ (2τ + (6π/5)(K² + K'²)ℓ⁶)/(4πℓ⁴/15)`. | THEOREM |
+| `einstein_symmetric_vacuum` | Under the same hypotheses, `8πG T_ab = (Λ − 3K)η_ab`: the family carries vacuum energy only. | THEOREM |
+| `frame_equation` | One rest frame: deficit within `τ`, `BallModularEnergy` and `Equilibrium` in that frame ⇒ `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ τ/coef`. | THEOREM |
+| `time_time_within_links` | **Einstein's time-time equation.** In the static frame, with `G₀₀ = 3K` (`−dt² + h_K`; COMPARISON), `λ = 3K'`, the link statement in that frame and for the reference: `|3K − 3K' − 8πG(T₀₀ + X)| ≤ (2τ + (6π/5)(K² + K'²)ℓ⁶)/(4πℓ⁴/15)`. | THEOREM |
+
+**How sharply the cosmological term is fixed** (arithmetic of the proved bound, `K' = 0`, `τ = a`). The bound on `Λ` is `15a/(2πℓ⁴) + (9/2)K²ℓ²`: the link term wants large balls, the curvature remainder small ones. Its least value over `ℓ` is `3(1215 aK⁴/(32π))^{1/3}`, that is `3|K|·(1215 a|K|/(32π))^{1/3}`: the cosmological term is fixed to within a fraction `≈ (12.1 a|K|)^{1/3}` of the curvature itself. This is a property of the bound, not a proved optimum.
+
+**Mismatches between the pieces, stated exactly.**
+
+1. *Vacuum only in every frame.* The family proves the deficit in every rest frame only at a centre that is maximally symmetric, and there `einstein_symmetric_vacuum` leaves only vacuum energy. That is not a failure: Z's `exact_link_deficit_stress` and the boundedness lemma already say that a deficit whose geometric part is a multiple of the metric in every frame carries `T ∝ g`. Matter of any other kind curves the centre so that a boosted ball is not a constant-curvature ball; for the two pieces to meet there, the deficit is needed in a general slice (§(e)).
+2. *The volume is the metric's.* `SpheresCounted` picks out the sphere whose ball has the flat volume, and that volume is the metric's, not a count. The exchange model has links (areas) and sites with no position and no size; it has no count that is a volume. For the link statement to be a statement about the exchange alone, the exchange must say which balls have equal volume: a count of the unrecorded exchange inside a cut that the metric's volume is. NOT SHOWN; it is the same gap as Z's "that the fixed-volume variation of a ball is a change of the exchange graph or of its region".
+3. *Integer counts against a continuous deficit.* Unchanged from Z(c)(3): the link side is exact and discrete, the geometric side continuous; with `τ = a` the granularity goes into the cosmological term only, now with an explicit geometric remainder beside it.
+
+### (e) What a general proof needs
+
+For a general Riemannian slice the expansions `A = Ω_{D−1}r^{D−1}(1 − R_s r²/(6D) + O(r³))`, `V = (Ω_{D−1}r^D/D)(1 − R_s r²/(6(D+2)) + O(r³))` follow from Riemann normal coordinates: `g_ij = δ_ij − (1/3)R_ikjl x^k x^l + O(|x|³)`, so `√det g = 1 − (1/6)R_ij x^i x^j + O(|x|³)`, and the second moments `∫_{|x|<r} x^i x^j = δ^{ij} Ω_{D−1} r^{D+2}/(D(D+2))` (and on the sphere `δ^{ij} Ω_{D−1} r^{D+1}/D`). Needed in Lean: (i) the exponential map of a smooth metric and the fact that geodesic balls are coordinate balls in normal coordinates (Mathlib has neither geodesic flow nor normal coordinates for a Riemannian metric; the library's `Geometry` chart has Christoffel symbols and curvature, no geodesics); (ii) the second-order expansion of the metric in those coordinates (algebra once (i) exists); (iii) the second moments of the Euclidean ball and sphere (Mathlib has polar coordinates and `integral_fun_norm_addHaar` for radial functions, not these moments, though they are within reach); (iv) the area of the geodesic sphere as an induced surface measure (Mathlib has Hausdorff measure, no area formula for submanifolds). NOT SHOWN. The fixed-volume algebra of §(b) generalises with `D`-th roots in place of cubes; `D = 3` is the rung reached for step 2 (general `D` for constant curvature needs bounds on `S_K^{D−1}` and its integral, same method, not done).
+
+### Named hypotheses (AE)
+
+`SpheresCounted K K' τ` (with its parts `SphereCountedIn`, `ReferenceCounted`). For `time_time_within_links`, `G₀₀ = 3K` at the centre (COMPARISON for `−dt² + h_K`). `BallModularEnergy` and `Equilibrium` from Z, unchanged.
+
+### NOT SHOWN (AE)
+
+* The deficit for a general slice (§(e)), and so `LinkDeficit` at a centre carrying matter other than vacuum energy in every rest frame.
+* General `D` for the constant-curvature slices.
+* The static metric `−dt² + h_K` in the library's geometry (its `G₀₀ = 3K`).
+* `SpheresCounted` from the exchange: that the links crossing a geodesic sphere number its area over `a`; and a volume from the exchange (mismatch 2).
+
+## AG. At a horizon: forced registrations, lost capacity and the entropy of the cut
+
+Lean: `RegistrationHeat/HorizonForced.lean`. Rung: finite cuts and a finite history (`N` steps, `|Y|` links crossing per step, each end with `|S|` states). Standard results appear as labelled COMPARISON.
+
+Premise 24 (author, 19 December 2026): "Light has no clock rate. It is a non-interacting oscillator in every way except gravity. Gravity does not influence anything hard enough to force a registration, except at an event horizon." With premise 18 (at a horizon the exchange causes a dimensional collapse to a measurement, and the result is an area) and premise 6 (the inside count runs on while the outside count stops).
+
+**Verdict, plain words first.** The three numbers of Z(d) and AC are now computed on one history, and they are not three names for one number: they are ordered, and every difference is an exact relative entropy. Per crossing, with `σ` the state of the end that crosses:
+
+* the **forced** count (P) is the entropy the crossing adds to the cut (Z) **plus the information the crossing end carried**, `I(σ) = D(σ ‖ ρ₀)`, section Y's information measured from the unfolded state: `ln |S| = S(σ) + I(σ)`;
+* the **lost capacity** (AC), with the energy measured by the cut's own state at `β`, is the entropy plus `D(σ ‖ ρ_β)`;
+* at the **unfolded reference** (folds 1–2: one symmetric state on the hot side; it is the equilibrium state) the cut's own generator is the constant `ln |S|`, so **lost capacity = forced count, exactly, for every crossing**: what the outside can no longer register is what any finite record of the crossing is forced to register.
+
+So `forced = capacity₀ = entropy + information`, and the agreement Z(d) and AC found for maximally entangled links is the equality case: the cut's entropy reaches the other two exactly when every crossed link is maximally entangled (`I = 0`). A product link crossing adds no entropy and still forces `log₂ |S|` bits (`forced_gt_entropy`). At a cut with a temperature (`β > 0`) forced and capacity are not ordered (witnesses both ways); for crossings in the cut's own state forced exceeds capacity by exactly `I(ρ_β)`.
+
+Whose record: no instrument beyond the cut, registration and its heat included, changes the outside's state (`outside_kraus_blind`); the outside sees the crossings only as the entropy of the cut (`outside_sees_entropy`). The forced registrations are the inside count of premise 6, made where the content crosses. "Hard enough" is one-wayness, not an energy threshold: whether a registration is forced is decided by whether the cut can undo the exchange (P, `registers_iff_cannot_undo`); energy decides only whether it can be paid (X), and at the unfolded reference the energy that crosses pays exactly the floor price of the forced bits (`threshold_unfolded`). Area: the capacity route (`LinksAreCapacity`, AC) and the entropy route (`LinkDeficit`, Z) are one statement exactly when every crossing is in the cut's own state, at the unfolded reference exactly when every crossed link is maximally entangled; otherwise they differ by `a Σ_l D(σ_l ‖ ρ_β)/ln 2`, at the unfolded reference `a Σ_l (ln |S| − E_l)/ln 2`.
+
+### (a) One model
+
+| Object | Definition | Source |
+| --- | --- | --- |
+| link ends | copies of one mode with energies `E : S → ℝ`: exchange conserves energy only between modes with one energy function | P (b), `exchange_conserves_iff` |
+| `crossGraph Y N t` | Z's `ExchangeGraph` on sites `{outside, beyond}`; link `(k, y)` has its staying end outside throughout and its crossing end beyond from stage `k + 1` on | Z |
+| `crossed Y N t` | the links with `k < t`; `cutLinks_crossGraph`: exactly the links the cut severs at stage `t`; `card_crossed`: `t · |Y|` for `t ≤ N` | Z |
+| `crossEnd ψ hψ l` | the crossing end's state `ψ_l ψ_lᴴ`; its entropy is the link's entanglement (`crossEnd_entropy`) | Z |
+| the cut's own state | `gibbs E β`: generator `K_β = β H + ln Z(β)` (`modHam_gibbs`), KMS period `β` in the oscillators' parameter (`kms_period_iff`) | T, Y |
+| the reference | `unfolded E = gibbs E 0`, every state equally weighted | Y, folds 1–2 |
+| the inflow | P's `inflowWhole` on `ℤ → (Y → S)`: the content at layer `0` at step `k` is the basis state of the `|Y|` crossing ends of step `k`; it never returns | P (e) |
+| `forcedNats S Y N t` | `|crossed| · ln |S|`; `forced_bits_eq`: `/ln 2` it is P's `t · |Y| · log₂ |S|` | P |
+| `entropyNats ψ hψ t` | the entropy of the outside's reduced state | Z |
+| `capacityNats E ψ hψ β t` | `Σ_{crossed} ⟨K_β⟩_{σ_l}`, the crossed ends' modular energy measured by the cut's generator | AC, T |
+
+**What the capacity counts.** `capacity_eq_heat_above_free_energy`: for `β > 0`, `k_B = 1`, `T = 1/β`, `T ⟨K_β⟩_σ = ⟨H⟩_σ − F_β` with `F_β = −T ln Z(β)`: the energy of the crossing end above the cut's free energy. The zero is the one the cut's own state fixes (`K = −ln ρ` has no free constant, T's `partition_eq_one`); no external zero of energy is used. `capacity_eq_lostCapacity`, `capacity_bits_at_temperature`: that energy's lost capacity in AC's sense (`lostCapacity`, a supremum over every record the outside could keep) is `⟨K_β⟩_σ / ln 2` bits. At `β = 0` there is no finite temperature (the unfolded state has one eigenvalue, so `kms_iff` fixes no period: the hot side has change and no clock), but the capacity in bits, `⟨K_0⟩_σ/ln 2 = log₂ |S|`, does not involve `T` (`capacity_eq_lostCapacity` holds at every `k_B, T > 0`).
+
+**Mismatch with AC's quantum ledger, stated exactly.** AC's `qHeat` prices a crossing that changes the state of a fixed cut from `ρ` to `σ`, from the reference's mean (`⟨K_ρ⟩_σ − ⟨K_ρ⟩_ρ`); at the unfolded reference it is `0` for every `σ` (`quantumCapacity_of_not_canTakeHeat`). Here a crossing does not change the state of what stays outside (the staying end's state is `σ` before and after: `outside_kraus_blind`); it removes the partner, and the outside's entropy rises from the pair's `0` to `S(σ)`. The first law then applies in its absolute form (`relEnt_eq`: `S(σ) = ⟨K_ρ⟩_σ − D(σ ‖ ρ)`), and the capacity is the modular energy of what left. The two ledgers carry the same deficit `D(σ ‖ ρ)` (`capacity_sub_qBits` is the same identity with both sides shifted by `S(ρ)`); they price different events, a change of state of a fixed cut and the loss of a partner, and they are compatible as two cases of one first law.
+
+### (b) The chain, per crossing
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `modEnergy_unfolded`, `entropy_unfolded` | The unfolded generator is the constant `ln |S|`: every state has modular energy `ln |S|` measured by it; `S(ρ₀) = ln |S|`. | THEOREM |
+| `forced_eq_entropy_add_info`, `forced_eq_entropy_add_info'` | **`ln |S| = S(σ) + D(σ ‖ ρ₀) = S(σ) + I(σ)`**. | THEOREM |
+| `entropy_le_forced`, `entropy_eq_forced_iff` | `S(σ) ≤ ln |S|`, equality exactly when `σ = ρ₀` (the link is maximally entangled). COMPARISON: the maximum of von Neumann entropy. | THEOREM |
+| `capacity_eq_entropy_add_relEnt` | **`⟨K_β⟩_σ = S(σ) + D(σ ‖ ρ_β)`** (section T's first law). | THEOREM |
+| `entropy_le_capacity`, `capacity_eq_entropy_iff`, `capacity_nonneg` | `S(σ) ≤ ⟨K_β⟩_σ`, equality exactly when `σ = ρ_β`. | THEOREM |
+| `forced_sub_capacity` | `ln |S| − ⟨K_β⟩_σ = D(σ ‖ ρ₀) − D(σ ‖ ρ_β)`. | THEOREM |
+| `capacity_unfolded` | At `β = 0`: **capacity = forced** for every crossing state. | THEOREM |
+| `forced_sub_capacity_equilibrium` | For crossings in the cut's own state: forced − capacity `= I(ρ_β) ≥ 0`, zero exactly when `β = 0` or `E` is constant (`info_eq_zero_iff`). | THEOREM |
+| `all_three_eq_iff` | Forced = capacity = entropy exactly when `σ = ρ₀` and `ρ_β = ρ₀`. | THEOREM |
+| `basisLink`, `basisEnd_entropy`, `forced_gt_entropy` | A product link `|c⟩|c⟩` adds entropy `0` and forces `ln |S| > 0` (for `|S| ≥ 2`): forced > entropy strictly. | THEOREM (witness) |
+| `capacity_gt_forced`, `capacity_lt_forced` | Two levels, energies `0, 1`, any `β > 0`: the excited product link has capacity `ln (1 + e^β) > ln 2`; the ground one `ln (1 + e^{−β}) < ln 2`. Forced and capacity have no fixed order. | THEOREM (witnesses) |
+| `label_entropy_chain` | A record that reads the crossing end in a basis sees labels of entropy `S(Pσ)`, and `S(σ) ≤ S(Pσ) ≤ ln |S|`, the first gap exactly `D(σ ‖ Pσ)`, zero exactly when `σ` is block-diagonal for the reading. P's count is the count of contents; the weighted floor (E's referee objection 2, `RecordHistory.heat_ge`) lies between it and the cut's entropy. | THEOREM |
+
+The full chain, with its equality cases: `forced = S + I ≥ S`, `capacity_β = S + D(σ‖ρ_β) ≥ S`, `capacity₀ = forced`; strictness of `forced > S` by the product link, of `capacity_β > S` whenever `σ ≠ ρ_β`; `forced` and `capacity_β` unordered for `β > 0`.
+
+### (c) The history
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `outside_entropy`, `entropyNats_zero`, `entropyNats_mono` | The cut's entropy at stage `t` is `Σ_{crossed} E(ψ_l)`; `0` before anything crosses; never decreases (`second_law_of_one_way`). | THEOREM |
+| `history_forced` | `forced(t) = S_out(t) + Σ_l D(σ_l ‖ ρ₀)`. | THEOREM |
+| `history_capacity` | `capacity_β(t) = S_out(t) + Σ_l D(σ_l ‖ ρ_β)`. | THEOREM |
+| `history_unfolded` | `capacity₀(t) = forced(t)`. | THEOREM |
+| `history_le` | `S_out ≤ forced`, `S_out ≤ capacity_β`. | THEOREM |
+| `maxEnt_iff`, `history_entropy_eq_forced_iff` | `S_out(t) = forced(t)` exactly when every crossed link has entanglement `ln |S|`. | THEOREM |
+| `history_capacity_eq_entropy_iff` | `capacity_β(t) = S_out(t)` exactly when every crossed end is in `ρ_β`. | THEOREM |
+| `horizon_whole` | Every finite record (memory `M`) that reads what crosses and keeps its latest observation has, by stage `t ≤ N`, count `≥ (S_out(t) + Σ_l I(σ_l))/ln 2 − log₂ |M|`, and `S_out(t) + Σ_l I(σ_l) = capacity₀(t)`. | THEOREM |
+
+### (d) "Not hard enough, except at a horizon" (premise 24)
+
+**Hard enough = the cut cannot undo the exchange.** This is section P's, and it is exact: the description record's count is zero throughout exactly when the cut can undo the step (`registers_iff_cannot_undo`, `desc_count_zero_iff`); every finite record that keeps what crosses a one-way-forever cut is forced (`forced_count_ge`, `horizon_links_count_ge`); for two-way exchange a record with one more slot registers nothing (`twoWay_buffer_count_zero`, `swap_dichotomy`), whatever energy moves. (Z(d) cited `no_exchange_of_injective` for this; that theorem says which modes can exchange at all, not that two-way exchange leaves no record.) So the "except at a horizon" of premise 24 is one-wayness, and no energy enters the condition.
+
+**The energy side.** `threshold_unfolded`: at the unfolded reference the energy that crosses, `k_B T ⟨K_0⟩_σ`, is exactly `k_B T ln 2 × log₂ |S|`, the floor price of the forced bits, for every crossing: the threshold is met at every crossing, with equality. At `β > 0` it need not be: for crossings in the cut's state the forced bits exceed what the crossed energy can pay at the cut's temperature by `I(ρ_β)/ln 2` (`forced_sub_capacity_equilibrium`); the weighted floor `S(Pσ)` lies below the count (`label_entropy_chain`).
+
+**Joined to section X.** `forced_alignment` (THEOREM, under X's NAMED HYPOTHESIS `CoherentSupply` with whole bits, and the condition that the alignment record counts at least what the forced record counts, one step per resolution window): `t |Y| log₂ |S| − log₂ |M|` is at most the window budget `κ (Σ|a_i|)²/(k_B T ln 2)` times the number of the first `t` windows that contain a payable label. `no_hot_horizon_record` (THEOREM): if the bit costs more than the cut can take at full alignment, no such record exists once a link has two states. So a one-way cut forces alignments at a rate fixed by the forced count; it does not make every crossing an alignment. The statement "below the threshold no registration is forced" is **false** as a statement about forcing: forcing depends on one-wayness alone, and what a hot supply does is make the forced record impossible (`no_hot_horizon_record`), not unforced. The identification of X's record with P's (the condition `hjoin`) is not derived; X (f) lists it as NOT SHOWN.
+
+**The same exchange read away from a one-way cut (premise 1).** Covered: a cut that can undo the exchange registers nothing (`region_count_zero`, `twoWay_buffer_count_zero`); a reversible history local to either side keeps the count at `0` while the cut holds entropy `Σ E` (`history_cut_entropy`), and a crossing raises it with nothing registered (`crossing_entropy`); matter and light change it at first order whether or not anything absorbs them (`matter_hasDerivAt`). Clock rates: AB's `StaticRates` makes the lapse a ratio of counts, and `clausius_lapse` gives `ΔN = 4πG N (ρ + tr S)`, so the energy present sets the rate through Einstein's equation. **Missing:** a single model in which a record that is not at a one-way cut has its count rate computed from the exchange's energy. AB's lapse equation needs the field equation, which needs the area statement ((f)); no theorem yet runs from "energy present in the exchange" to "this record's count rate" without it.
+
+### (e) Whose record (premise 6)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `outsideAfter`, `outside_kraus_blind` | For a pure whole with coefficients `C` (rows outside, columns beyond) and any Kraus family `K_b` acting beyond, `Σ_b (C K_bᵀ)(C K_bᵀ)ᴴ = C Cᴴ`: no instrument beyond changes the outside's state. COMPARISON: no-signalling; section Y's `trSys_kraus` is the same fact in the other factor order. | THEOREM |
+| `outside_sees_entropy` | At every stage, whatever acts beyond (a record making the forced registrations and paying into a bath there, or nothing), the outside's state is the cut's reduced state and its entropy is `Σ_{crossed} E(ψ_l)`. | THEOREM |
+
+So the forced registrations are not the outside's: the outside's state is the same in the whole where a record beyond made them and in the whole where nothing did. What the forced count is the count of: a record that reads the content at the layer where it crosses and keeps it. **READING (lead's), from premises 6 and 24:** gravity forces the registration where the content crosses (premise 24), the record goes with what crossed, and its count is the inside count that runs on (premise 6). The outside holds two things about it, both proved here: the entropy of the cut (`outside_sees_entropy`) and the registrations it can no longer make (the capacity, `history_unfolded`: equal to the forced count at the unfolded reference). A record kept outside that copied the content before it crossed would be a registration made away from the horizon, which premise 24 says gravity does not force; the model does not exclude it, and it would no longer leave the link entangled with the outside (section AA: a copy is a reversible fold until a holder is lost). Not formalised here.
+
+### (f) Area
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `area_routes_gap` | With area `a` per registered bit: `a · capacity_β/ln 2 − a · S_out/ln 2 = a Σ_l D(σ_l ‖ ρ_β)/ln 2`. | THEOREM |
+| `area_routes_agree_iff` | The two area statements agree exactly when every crossed end is in the cut's state `ρ_β`. | THEOREM |
+| `area_routes_unfolded` | At the unfolded reference the gap is `a Σ_l (ln |S| − E(ψ_l))/ln 2`, and the two agree exactly when every crossed link is maximally entangled. | THEOREM |
+
+What remains of the area statement on each route. AC's route needs `LinksAreCapacity` (links gained = whole bits of lost capacity, to within one link); Z's needs `LinkDeficit` (the link-count area obeys the ball's deficit, with entropy `E` per link). On the history of this section, `capacity₀` counts `log₂ |S|` bits per crossed link and the cut's entropy `E/ln 2`; with one area `a` per bit the two statements are one exactly at maximal entanglement (`area_routes_unfolded`). In Newton's constant (arithmetic of `newtonG_eq` and `einstein_of_capacity_links`, not formalised separately): Z gives `G = a_Z/(4ħE)` with `a_Z` the area per link; AC gives `G = a/(4ħ ln 2)` with `a` the area per bit; they agree when `a_Z = a E/ln 2`, while counting each link's lost capacity gives `a_Z = a log₂ |S|`; the two coincide exactly when `E = ln |S|`. Off maximal entanglement the remaining gap is exactly `Σ_l (ln |S| − E_l)/ln 2` bits, the information the crossings carried. The area statement itself (`LinksAreCapacity` or `LinkDeficit`) remains a NAMED HYPOTHESIS on either route; this section removes the question of which one to name at maximal entanglement and gives the exact price of the choice otherwise.
+
+### Named hypotheses (AG)
+
+None new. `forced_alignment` and `no_hot_horizon_record` use section X's `CoherentSupply` and `WholeBits`, with the identification of X's record with P's as a condition in the statement (`hjoin`).
+
+### NOT SHOWN (AG)
+
+* That a physical horizon's link state is the maximally entangled one, or that the crossings are in the cut's own state: the equality cases are proved, their realisation is not.
+* The identification of X's alignment record with P's forced record (`hjoin`), and that the content crossing at layer `0` is the crossing ends' basis state (the model shares the alphabet `Y → S` and the schedule, `|Y|` per step; the classical inflow and the quantum link state are not one object).
+* A model in which a record away from a one-way cut has its count rate computed from the exchange's energy without the field equation ((d)).
+* The record of the forced registrations as an object beyond the cut (the READING of (e)); a channel that moves the crossing end beyond and carries its record (section Y's NOT SHOWN, the same object).
+* The infinite-dimensional case: links with infinite-dimensional ends have no unfolded state (`ln |S|` is infinite), so the identity `capacity₀ = forced` is a finite-cut statement; what replaces the reference there is open.
+* The area statement (`LinksAreCapacity` or `LinkDeficit`) from the premises.
+
+### Referee objections (AG)
+
+1. **`capacity₀ = forced` is the constancy of the unfolded generator** (referee). Yes: `modEnergy_unfolded` is one line. The content is that the unfolded state is the reference the premises fix (folds 1–2), and that with it P's state count and AC's supremum are one number on every crossing, while the cut's entropy is that number less the information carried (`forced_eq_entropy_add_info`), with exact equality cases.
+2. **The energy zero is the free energy, not the ground state** (referee). Yes, and it is stated (`capacity_eq_heat_above_free_energy`). The cut's own state fixes `K = −ln ρ` with no free constant; a zero chosen from outside would be an external clock's energy, which the programme does not have.
+3. **P's count is a worst case, not an expectation** (referee). Yes. `label_entropy_chain` places the weighted label entropy between the count and the cut's entropy; at maximal entanglement all three are equal.
+
 ## AH. Unboundedly many modes: the whole-link equation with its remainder
 
 Lean: `RegistrationHeat/UnboundedModes.lean`. Rung: finite matter sectors along a family whose charge grows without bound, the family being Y's prime cuts (`Config S N`: primes in `S`, occupations up to `N`, energy `Σ n_p log p`). The infinite object is not built. Standard results appear as labelled formalisations or COMPARISON.
@@ -4216,7 +4517,7 @@ Neither reading is derived. COMPARISON (cited, not formalised): Bost and Connes 
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond`, the paid-from-absorbed condition `hpaid` and `Expansion.NullNull` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section Z adds `ExactLinkDeficit` / `LinkDeficit`, `BallModularEnergy` and `Equilibrium` (Z; with them Einstein's equation holds with nothing registered, `einstein_within_links`, and none of N's or R's registration hypotheses is used). Section AD adds none: `ReversibleInside` is a class of variations; for it `Equilibrium` is a theorem and the stress is `X g_ab` (`reversible_inside_forces_vacuum`), and for variations that carry matter `Equilibrium` is restated as the crossing balance `E · (link gain) = −δS_crossing` (AD(d), NOT SHOWN). Section AA adds none; it uses `QuantumCutRecord`. Section U adds `Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri`, `Focusing.NullEnergy`, `CasiniBound.ModularFirstLaw` and `CasiniBound.WedgeModular`, and discharges `SpeedLimit` (`SpeedLimits.speedLimit_of_margolusLevitin`). Section W adds `LinkMetricField` (the link counts are a Lorentzian metric's areas at every point) and `WholeLinks` (whole links on each cross-section; with it `LinkMetric` is a theorem, `linkMetric_of_wholeLinks`). Section Y adds none. Section AC adds `LinksAreCapacity` and uses `NoInterior` and `NullEnergy`; on its capacity ledger (the horizon's count is the outside's lost capacity, `capacityBits`) `LostRegistrars.flux_is_lost_heat` (`capacity_heat_law`, wherever `δQ ≥ 0`), `EnergyIsTickCost` (`energyIsTickCost_capacity`), `CrossedAreLost` (by construction of `CapacityBoundary`), `Absorbers.ledger` with `AbsorbedBeyond` (`capacity_eq_absorbers_iff`: the ledger counts light at `f = 1`), `FluxIsBoostEnergy` and `ModularLedger`'s two hypotheses are not needed; the old ledgers' statements above stand as statements about those ledgers. Section AH adds `SectorIsArea` (the link sector's entropy change is `E` times the link gain) and restates `LinkDeficit` and `BallModularEnergy` (finite form) on `WholeLinkBall`; it replaces `Equilibrium` for product-to-product reversible changes by the whole-link equation `E k = (2π/ħ)Δ⟨B⟩ − D` and Einstein's time–time equation with remainder `(τ + 4ħG D)/coef` (`einstein_remainder`), and proves the remainder does not vanish for the prime cuts on the cold side (`prime_cold_obstruction`). Section AB adds `StaticRates` (records at rest count in fixed ratios to a reference record: the lapse) and `LinkLapse` (W's link metric together with `StaticRates`); D¹⁷'s pointwise test with a lapse, `NullDust`, is a definition.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond`, the paid-from-absorbed condition `hpaid` and `Expansion.NullNull` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section Z adds `ExactLinkDeficit` / `LinkDeficit`, `BallModularEnergy` and `Equilibrium` (Z; with them Einstein's equation holds with nothing registered, `einstein_within_links`, and none of N's or R's registration hypotheses is used). Section AD adds none: `ReversibleInside` is a class of variations; for it `Equilibrium` is a theorem and the stress is `X g_ab` (`reversible_inside_forces_vacuum`), and for variations that carry matter `Equilibrium` is restated as the crossing balance `E · (link gain) = −δS_crossing` (AD(d), NOT SHOWN). Section AA adds none; it uses `QuantumCutRecord`. Section U adds `Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri`, `Focusing.NullEnergy`, `CasiniBound.ModularFirstLaw` and `CasiniBound.WedgeModular`, and discharges `SpeedLimit` (`SpeedLimits.speedLimit_of_margolusLevitin`). Section W adds `LinkMetricField` (the link counts are a Lorentzian metric's areas at every point) and `WholeLinks` (whole links on each cross-section; with it `LinkMetric` is a theorem, `linkMetric_of_wholeLinks`). Section Y adds none. Section AC adds `LinksAreCapacity` and uses `NoInterior` and `NullEnergy`; on its capacity ledger (the horizon's count is the outside's lost capacity, `capacityBits`) `LostRegistrars.flux_is_lost_heat` (`capacity_heat_law`, wherever `δQ ≥ 0`), `EnergyIsTickCost` (`energyIsTickCost_capacity`), `CrossedAreLost` (by construction of `CapacityBoundary`), `Absorbers.ledger` with `AbsorbedBeyond` (`capacity_eq_absorbers_iff`: the ledger counts light at `f = 1`), `FluxIsBoostEnergy` and `ModularLedger`'s two hypotheses are not needed; the old ledgers' statements above stand as statements about those ledgers. Section AH adds `SectorIsArea` (the link sector's entropy change is `E` times the link gain) and restates `LinkDeficit` and `BallModularEnergy` (finite form) on `WholeLinkBall`; it replaces `Equilibrium` for product-to-product reversible changes by the whole-link equation `E k = (2π/ħ)Δ⟨B⟩ − D` and Einstein's time–time equation with remainder `(τ + 4ħG D)/coef` (`einstein_remainder`), and proves the remainder does not vanish for the prime cuts on the cold side (`prime_cold_obstruction`). Section AE adds `SpheresCounted` (the links crossing each geodesic sphere number its area over `a`, to within `τ/a`) and makes the geometric half of `LinkDeficit τ` a theorem for the slices of constant curvature (`area_deficit_bound`, `linkDeficit_of_spheres`; `LinkDeficit` stays a named hypothesis at a general centre). Section AB adds `StaticRates` (records at rest count in fixed ratios to a reference record: the lapse) and `LinkLapse` (W's link metric together with `StaticRates`); D¹⁷'s pointwise test with a lapse, `NullDust`, is a definition. Section AG adds none; it uses `CoherentSupply` and `WholeBits` (X) in `forced_alignment` and `no_hot_horizon_record`, and links P's forced count, AC's lost capacity and Z's cut entropy on one history: forced `=` cut entropy `+` information `=` lost capacity at the unfolded reference (`horizon_whole`, `history_unfolded`). Section AF adds `ConformalLinks` (W's isotropic links with count `e^{2V}` per unit coordinate area together with `StaticRates` at `N = e^U`) and `StressSupport` (the stress balances the count ratio's gradient, `∇P = −(ρ + P)∇ln N`; equivalent to conservation of the fluid at rest, `stressSupport_iff`).
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -4247,6 +4548,7 @@ These are objections an outside referee would raise. Where I hold a view of my o
 4. **Fast registration costs more than Landauer.** Under the speed limit, a registrar running faster than `(2 ln 2/π) k_B T/ħ` (about `1.7 × 10¹³ s⁻¹` at 300 K) must pay at least `πħν/2` per bit, growing linearly with the rate. Finite-time Landauer bounds from stochastic thermodynamics give an excess decreasing as `1/τ` at slow rates; the crossover regime is where the two would be compared.
 
 ## Next steps
+* AF: the Hamiltonian constraint from the links (a model in which tied-up patterns change the isotropic link count per unit area as `R[h] = 2αρ`); `StressSupport` from the substrate (internal motion of tied-up patterns); `h` beyond conformally flat; the interior Schwarzschild solution glued to the isotropic exterior.
 
 * §A8: the quantum side-information bound `S(b_k | M)` with the memory unread, and `I_p ≥ I_q` (monotonicity of relative entropy under `P ⊗ id`, from `quantumRelEnt_mix_le` and a phase twirl).
 * §A6: the von Neumann form over a stretch starting after step `0` (`S(ρ_q) − S(ρ_p) ≤ H(b_p … b_{q−1} | b₀ … b_{p−1})`), which would remove `start_zero` from `QuantumHorizonCut`.
@@ -4278,3 +4580,4 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * T: `ModularIsBoost` for a model of the programme's horizon (a faithful state of the horizon's cut and the boost charge of what it exchanges); the infinite-dimensional version (Tomita–Takesaki, Araki relative entropy); `Absorbers.ledger` in the modular form; whether the pencil API should state `flux_is_lost_heat` at first order.
 * Z: `Equilibrium` (fixed total modular energy of the ball) from the exchange's own dynamics; a link count in the ball's cross-section that tracks `δA` to within one link (`LinkDeficit τ`) for a real exchange graph; `BallModularEnergy` (the CHM generator) for the exchange's own state rather than as input; non-maximal and non-uniform links in the area law; the infinite-dimensional (type III) version of `cut_entropy`.
 * W: a time-direction law for the link counts (the count on a time-tilted cross-section falling to zero at the signal cone) and the lapse from it, with D¹⁷'s matter dependence; the Crofton integral over a finite cross-section and the whole links crossing it (the content of `WholeLinks`); isotropy, or the linear-image condition, of the exchange from premise 4; the converse of the closure condition (Toupin–Schönberg) and zonoid uniqueness in Lean.
+* AG: a realisation of the equality cases (a horizon whose links are maximally entangled, or whose crossings are in the cut's own state); the identification of X's alignment record with P's forced record (`hjoin`); one object carrying both the classical inflow and the quantum link state; a model in which a record away from a one-way cut has its count rate computed from the exchange's energy without the field equation; the reference state for infinite-dimensional link ends.
