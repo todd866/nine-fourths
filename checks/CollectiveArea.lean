@@ -278,6 +278,17 @@ private def diagnostic (n : Bool → Bool → ℕ) : Option (ℤ × ℤ) := do
 -- on both probes, even though the row totals differ.
 #guard diagnostic (fun d s => (if d then 24 else 10) * (if s then 2 else 1)) == some (0, 0)
 
+/-- Raw crossing counts for PhaseArea. Rows are x+y and x-y, columns
+are the two sectors. The control replaces sector two by two copies of
+sector one. Both cases count the tags of actual crossing channels. -/
+def probeCounts (control : Bool) : Option (Matrix (Fin 2) (Fin 2) ℚ) := do
+  let plus ← allocation (x + y)
+  let minus ← allocation (x - y)
+  let n := fun (d s : Bool) =>
+    let row := if d then minus else plus
+    if control && s then 2 * row false else row s
+  return Matrix.of fun i j => (entries n (i == 1) (j == 1) : ℚ)
+
 /-! ## What is forced by the four counts?
 
 Hold the totals on x, y, x+y, x-y fixed at (h,h,p,m). Keep two sectors,

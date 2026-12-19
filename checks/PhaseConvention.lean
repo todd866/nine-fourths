@@ -169,6 +169,19 @@ private def afterContact (i : Site) :=
 #guard ∀ i : Site, stable 2 (afterContact i)
 #guard afterContact 0 = (fun _ => true) ∧ afterContact 1 = balanced
 
+/-- All relabellings of the one-against-three seed for PhaseArea. -/
+def phaseSeeds : Finset (Fin 4 → Bool) := orbit seed
+
+/-- Report the stable class after the first contact at k = 2.
+An unsettled pattern or an unrecognised class gets no tag. -/
+def firstLock (x : Fin 4 → Bool) (i : Fin 4) : Option (Fin 2) := do
+  let y := (receiver 2).u x i
+  guard (stable 2 y)
+  match classOf y with
+  | 0 => return 0
+  | 2 => return 1
+  | _ => none
+
 -- Two different inputs to the local gate give the same visible output.
 -- This alone does not establish a tick from a fixed starting memory.
 #guard (receiver 2).u seed 1 = (receiver 2).u balanced 1
