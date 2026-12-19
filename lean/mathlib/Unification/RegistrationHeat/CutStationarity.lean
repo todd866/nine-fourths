@@ -4,7 +4,57 @@ import Unification.RegistrationHeat.CutEquilibrium
 # Stationarity from reversibility and locality
 
 Section AD of `docs/REGISTRATION_HEAT.md`. Rung: finite cuts (density matrices on finite index
-types), as in sections T and Z.
+types), as in sections T and Z. The ontology's modes are infinite-dimensional; §7 shows where the
+finite rung itself decides the answer.
+
+**The question.** Section Z proved Einstein's equation with no registration at the horizon from the
+link deficit, the ball's modular energy and `Equilibrium` (`δS_area + δS_matter = 0` in every rest
+frame). Proposal tested here: the whole changes reversibly and exchange is local, so a reversible
+change inside a ball cannot change the ball's entropy (`CutEntropy.cut_entropy_blind`); at a product
+reference the mutual information of the ball's link and matter sectors is at its minimum; so
+`δS_links + δS_matter = 0`.
+
+**§1–§3 (THEOREMS).** The tangent of a reversible change `e^{iεh}` at `ρ` is `i[h, ρ]` (`tangent`).
+It is traceless, and against anything commuting with `ρ` it has zero expectation; `ρ` commutes with
+its modular Hamiltonian, so a reversible change of a state changes neither its entropy nor its
+modular energy at first order (`tangent_entropy_hasDerivAt`, `tangent_boost_zero`). At a product
+reference `ρ_L ⊗ ρ_M`, the marginals of the tangent `i[H, ρ_L ⊗ ρ_M]` of a reversible change of the
+whole region are tangents `i[h_L, ρ_L]`, `i[h_M, ρ_M]` of the sectors alone
+(`partialTraceRight_tangent`, `partialTraceLeft_tangent`), so the link sector's entropy and the
+matter sector's entropy are each stationary (`reversible_inside_stationary`), and the matter
+variations reachable this way are exactly the `i[h, ρ_M]` (`reachable_matter_iff`). Inside a pure
+whole, changes inside and outside the region act on its state as `U ρ Uᴴ` (`reducedLeft_local`).
+
+**§4 (THEOREMS, finite).** A reversible change of the region from a product to a product moves
+entropy between the sectors exactly: `ΔS_links + ΔS_matter = 0` (`finite_equilibrium`, from
+`entropy_kron`). If the link sector starts maximally mixed, `ΔS_links ≤ 0 ≤ ΔS_matter`
+(`finite_sign`) and the matter's modular energy rises by at least its entropy gain
+(`finite_modEnergy_rises`).
+
+**§5 (THEOREMS).** A maximally mixed link sector (the held ends of maximally entangled cut links,
+`maxEnt_end_scalar`) is stationary under every first-order variation, crossing or not
+(`link_sector_stationary`); so in the state reading `Equilibrium` is `δS_matter = 0`
+(`state_reading_equilibrium_iff`).
+
+**§6 (the join to Z; OBSTRUCTION).** `ReversibleInside` (the class of variations: every matter
+variation is first-order reversible inside the ball, `reversibleInside_iff_joint`). Under it
+`δS_matter = δK = 0` (`deltaS_matter_zero`, `deltaK_zero`), `Equilibrium` is "no link gain"
+(`equilibrium_iff_no_link_gain`), and with `BallModularEnergy` the stress is `X g_ab`
+(`reversible_inside_forces_vacuum`); with the exact deficit too, `G_ab + λ g_ab = 0`
+(`reversible_inside_einstein`). The proposal's stationarity is a theorem, and it is empty: the
+variations it covers carry no matter.
+
+**§7.** `sectors_balance`: `ΔS_links + ΔS_matter = ΔS_region + ΔI` for any change; `mutualInfo_kron`.
+`finite_charge_forces_vacuum` (OBSTRUCTION at the finite rung): finite changes of a finite matter
+sector have bounded charge (`charge_bound`), and the ball's modular energy in every rest frame then
+forces `T_ab ∝ g_ab`.
+
+**§8 (WITNESS).** Two qubits in the ball (a link end `a`, a matter mode `m`), the link's other end
+outside. The swap `a ↔ m` lowers the link sector's entropy by one link's entanglement `ln 2` and
+raises the matter's by `ln 2`, exactly, with the ball's entropy fixed (`witness_exact`). Half way
+(`(1 + i SWAP)/√2`) the sectors are correlated and `S_links + S_matter` exceeds its start by
+`3 ln 2 − (3/2) ln 3 > 0` (`witness_half_swap`). The swap's tangent moves neither sector
+(`witness_first_order`).
 -/
 
 namespace Unification.RegistrationCore.CutStationarity
@@ -587,7 +637,99 @@ theorem reversible_inside_einstein (hd : 2 ≤ d) (hR : ReversibleInside B)
 
 end Ball
 
-/-! ## §7. Witness: two qubits in the ball, one outside -/
+/-! ## §7. What crosses, and finite changes of a finite matter sector -/
+
+section Crossing
+
+variable {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
+
+/-- The mutual information of the link and matter sectors of a region's state. -/
+def mutualInfo (ρ : DensityMatrix (A × B)) : ℝ :=
+  vonNeumannEntropy (margL ρ) + vonNeumannEntropy (margM ρ) - vonNeumannEntropy ρ
+
+/-- **THEOREM**. A product state has zero mutual information. -/
+theorem mutualInfo_kron (ρL : DensityMatrix A) (ρM : DensityMatrix B) :
+    mutualInfo (kronDensity ρL ρM) = 0 := by
+  have hL : margL (kronDensity ρL ρM) = ρL := DensityMatrix.ext (by
+    show partialTraceRight (ρL.mat ⊗ₖ ρM.mat) = ρL.mat
+    rw [partialTraceRight_kron, ρM.trace_eq_one, one_smul])
+  have hM : margM (kronDensity ρL ρM) = ρM := DensityMatrix.ext (by
+    show partialTraceLeft (ρL.mat ⊗ₖ ρM.mat) = ρM.mat
+    rw [partialTraceLeft_kron, ρL.trace_eq_one, one_smul])
+  rw [mutualInfo, hL, hM, entropy_kron, sub_self]
+
+/-- **THEOREM** (the balance of the two sectors, any change). For any two states of the region,
+`ΔS_links + ΔS_matter = ΔS_region + ΔI`. With no crossing, `ΔS_region = 0`
+(`region_entropy_blind`); with a crossing it is what crossed (`CutEntropy.crossing_entropy`). -/
+theorem sectors_balance (ρ σ : DensityMatrix (A × B)) :
+    (vonNeumannEntropy (margL σ) - vonNeumannEntropy (margL ρ)) +
+        (vonNeumannEntropy (margM σ) - vonNeumannEntropy (margM ρ)) =
+      (vonNeumannEntropy σ - vonNeumannEntropy ρ) + (mutualInfo σ - mutualInfo ρ) := by
+  unfold mutualInfo; ring
+
+end Crossing
+
+section FiniteCharge
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open Unification.EntanglementEquilibrium
+open Unification.Jacobson (minkowskiMatrix)
+
+/-- **THEOREM**. Every entry of a density matrix has norm at most `1`. -/
+theorem entry_norm_le_one (σ : DensityMatrix ι) (i j : ι) : ‖σ.mat i j‖ ≤ 1 := by
+  have hp : Quantum.purity σ.mat ≤ 1 :=
+    PageCurve.purity_le_one_of_density σ.posSemidef σ.trace_eq_one
+  rw [Quantum.purity_eq_sum_norm_sq] at hp
+  have h1 : ‖σ.mat i j‖ ^ 2 ≤ ∑ i, ∑ j, ‖σ.mat i j‖ ^ 2 :=
+    (Finset.single_le_sum (f := fun j => ‖σ.mat i j‖ ^ 2) (fun _ _ => sq_nonneg _)
+      (Finset.mem_univ j)).trans
+    (Finset.single_le_sum (f := fun i => ∑ j, ‖σ.mat i j‖ ^ 2)
+      (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ i))
+  nlinarith [norm_nonneg (σ.mat i j)]
+
+/-- **THEOREM** (a finite sector carries a bounded charge). For every state `σ` and every `K`,
+`|Re tr(σ K)| ≤ Σ_{ij} ‖K_ji‖`. -/
+theorem charge_bound (σ : DensityMatrix ι) (K : Matrix ι ι ℂ) :
+    |(σ.mat * K).trace.re| ≤ ∑ i, ∑ j, ‖K j i‖ := by
+  refine (Complex.abs_re_le_norm _).trans ?_
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => (norm_sum_le _ _).trans
+    (Finset.sum_le_sum fun j _ => ?_))
+  rw [norm_mul]
+  calc ‖σ.mat i j‖ * ‖K j i‖ ≤ 1 * ‖K j i‖ :=
+        mul_le_mul_of_nonneg_right (entry_norm_le_one σ i j) (norm_nonneg _)
+    _ = ‖K j i‖ := one_mul _
+
+/-- **THEOREM** (obstruction at the finite rung: finite changes of a finite matter sector carry only
+vacuum energy). Suppose that in every rest frame `u` some state `σ_u` of a finite matter sector
+changes the charge `K` from its value at `ρ` by `coef · (T_ab u^a u^b + X)`, `coef > 0`
+(`BallModularEnergy` for finite, not first-order, changes). Then `T_ab` is a multiple of `g_ab`:
+the boosted energy density grows without bound, and a finite sector's charge cannot. -/
+theorem finite_charge_forces_vacuum {d : ℕ} (hd : 2 ≤ d) (T : Matrix (Fin d) (Fin d) ℝ)
+    (hT : T.IsSymm) (X coef : ℝ) (hcoef : 0 < coef) (ρ : DensityMatrix ι) (K : Matrix ι ι ℂ)
+    (σ : (Fin d → ℝ) → DensityMatrix ι)
+    (h : ∀ u, IsRestFrame u →
+      ((σ u).mat * K).trace.re - (ρ.mat * K).trace.re = coef * (u ⬝ᵥ (T *ᵥ u) + X)) :
+    ∃ c : ℝ, T = c • minkowskiMatrix d := by
+  set C := ∑ i, ∑ j, ‖K j i‖
+  refine ⟨_, symm_eq_smul_of_restFrame_bounded hd T hT (2 * C / coef + |X|) fun u hu => ?_⟩
+  have h1 := h u hu
+  have hb : |((σ u).mat * K).trace.re - (ρ.mat * K).trace.re| ≤ 2 * C := by
+    have := charge_bound (σ u) K
+    have := charge_bound ρ K
+    calc _ ≤ |((σ u).mat * K).trace.re| + |(ρ.mat * K).trace.re| := abs_sub _ _
+      _ ≤ 2 * C := by linarith
+  rw [h1, abs_mul, abs_of_pos hcoef] at hb
+  have hq : |u ⬝ᵥ (T *ᵥ u) + X| ≤ 2 * C / coef := by
+    rw [le_div_iff₀ hcoef]; linarith
+  calc |u ⬝ᵥ (T *ᵥ u)| = |(u ⬝ᵥ (T *ᵥ u) + X) - X| := by ring_nf
+    _ ≤ |u ⬝ᵥ (T *ᵥ u) + X| + |X| := abs_sub _ _
+    _ ≤ 2 * C / coef + |X| := by linarith
+
+end FiniteCharge
+
+/-! ## §8. Witness: two qubits in the ball, one outside -/
 
 namespace Witness
 
@@ -834,3 +976,87 @@ end Witness
 end
 
 end Unification.RegistrationCore.CutStationarity
+
+#print axioms Unification.RegistrationCore.CutStationarity.trace_tangent
+#print axioms Unification.RegistrationCore.CutStationarity.trace_tangent_mul_of_commute
+#print axioms Unification.RegistrationCore.CutStationarity.modHam_commute
+#print axioms Unification.RegistrationCore.CutStationarity.tangent_modEnergy_zero
+#print axioms Unification.RegistrationCore.CutStationarity.tangent_entropy_hasDerivAt
+#print axioms Unification.RegistrationCore.CutStationarity.tangent_boost_zero
+#print axioms Unification.RegistrationCore.CutStationarity.entropy_conj
+#print axioms Unification.RegistrationCore.CutStationarity.ew_of_scalar
+#print axioms Unification.RegistrationCore.CutStationarity.modHam_of_scalar
+#print axioms Unification.RegistrationCore.CutStationarity.scalar_entropy_hasDerivAt
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceLeft_apply
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceRight_apply
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceLeft_add_smul
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceRight_add_smul
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceLeft_kron
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceRight_kron
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceLeft_mul_kron
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceLeft_kron_mul
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceRight_mul_kron
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceRight_kron_mul
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceLeft_tangent
+#print axioms Unification.RegistrationCore.CutStationarity.partialTraceRight_tangent
+#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_stationary
+#print axioms Unification.RegistrationCore.CutStationarity.reachable_matter_iff
+#print axioms Unification.RegistrationCore.CutStationarity.reducedLeft_local
+#print axioms Unification.RegistrationCore.CutStationarity.region_entropy_blind
+#print axioms Unification.RegistrationCore.CutStationarity.entropy_kron
+#print axioms Unification.RegistrationCore.CutStationarity.finite_equilibrium
+#print axioms Unification.RegistrationCore.CutStationarity.entropy_of_scalar
+#print axioms Unification.RegistrationCore.CutStationarity.finite_sign
+#print axioms Unification.RegistrationCore.CutStationarity.finite_modEnergy_rises
+#print axioms Unification.RegistrationCore.CutStationarity.link_sector_stationary
+#print axioms Unification.RegistrationCore.CutStationarity.state_reading_equilibrium_iff
+#print axioms Unification.RegistrationCore.CutStationarity.maxEnt_end_scalar
+#print axioms Unification.RegistrationCore.CutStationarity.reversibleInside_iff_joint
+#print axioms Unification.RegistrationCore.CutStationarity.deltaS_matter_zero
+#print axioms Unification.RegistrationCore.CutStationarity.deltaK_zero
+#print axioms Unification.RegistrationCore.CutStationarity.equilibrium_iff_no_link_gain
+#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_forces_vacuum
+#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_einstein
+#print axioms Unification.RegistrationCore.CutStationarity.mutualInfo_kron
+#print axioms Unification.RegistrationCore.CutStationarity.sectors_balance
+#print axioms Unification.RegistrationCore.CutStationarity.entry_norm_le_one
+#print axioms Unification.RegistrationCore.CutStationarity.charge_bound
+#print axioms Unification.RegistrationCore.CutStationarity.finite_charge_forces_vacuum
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.sq_inv_sqrt_two
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.sq_inv_sqrt_two'
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.sqrt_two_sq'
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.inv_sqrt_two_sq
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.wC_mul
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.swapU_unitary
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.wC_pure
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.swap_before
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.pt_before_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.pt_before_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.pt_after_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.pt_after_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.swapU_unitary'
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.one_unitary
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.ballBefore_mat
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.ballAfter_mat
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.entropy_diag
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.negMulLog_half_two
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_before_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_before_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_after_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_after_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_before
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.halfU_unitary
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.halfU_wC
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.pt_mid_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.pt_mid_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.ballMid_mat
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_mid
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.negMulLog_quarter
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_mid_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.S_mid_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.mid_mutual_pos
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.swap_tangent_L
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.swap_tangent_M
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.witness_exact
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.witness_half_swap
+#print axioms Unification.RegistrationCore.CutStationarity.Witness.witness_first_order
