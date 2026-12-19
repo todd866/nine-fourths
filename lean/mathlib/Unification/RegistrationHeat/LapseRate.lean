@@ -643,3 +643,48 @@ theorem rates_fix_lapse_shift {N N' : ℝ} {β β' : Fin 3 → ℝ} {h : Matrix 
 end Shift
 
 end Unification.RegistrationCore.LapseRate
+
+#print axioms Unification.RegistrationCore.LapseRate.StaticRates
+#print axioms Unification.RegistrationCore.LapseRate.staticRates_iff_shares
+#print axioms Unification.RegistrationCore.LapseRate.redshift
+#print axioms Unification.RegistrationCore.LapseRate.redshift_eq
+#print axioms Unification.RegistrationCore.LapseRate.rate_unique
+#print axioms Unification.RegistrationCore.LapseRate.reference_change
+#print axioms Unification.RegistrationCore.LapseRate.rates_unique_up_to_scale
+#print axioms Unification.RegistrationCore.LapseRate.thermalRates
+#print axioms Unification.RegistrationCore.LapseRate.perTicks
+#print axioms Unification.RegistrationCore.LapseRate.tolman_iff
+#print axioms Unification.RegistrationCore.LapseRate.assemble
+#print axioms Unification.RegistrationCore.LapseRate.form_assemble
+#print axioms Unification.RegistrationCore.LapseRate.assemble_symm
+#print axioms Unification.RegistrationCore.LapseRate.schur_assemble
+#print axioms Unification.RegistrationCore.LapseRate.posForm_of_posDef
+#print axioms Unification.RegistrationCore.LapseRate.isLorentzian_of_split
+#print axioms Unification.RegistrationCore.LapseRate.isLorentzian_assemble
+#print axioms Unification.RegistrationCore.LapseRate.slice_gram
+#print axioms Unification.RegistrationCore.LapseRate.static_rate_sq
+#print axioms Unification.RegistrationCore.LapseRate.moving_rate_sq
+#print axioms Unification.RegistrationCore.LapseRate.moving_rate
+#print axioms Unification.RegistrationCore.LapseRate.timeScale
+#print axioms Unification.RegistrationCore.LapseRate.assemble_smul
+#print axioms Unification.RegistrationCore.LapseRate.assemble_unique
+#print axioms Unification.RegistrationCore.LapseRate.LinkLapse
+#print axioms Unification.RegistrationCore.LapseRate.LinkLapse.metric
+#print axioms Unification.RegistrationCore.LapseRate.LinkLapse.assembled
+#print axioms Unification.RegistrationCore.LapseRate.LinkLapse.ofIsotropic
+#print axioms Unification.RegistrationCore.LapseRate.linkLapse_inhabited
+#print axioms Unification.RegistrationCore.LapseRate.tilted_gram
+#print axioms Unification.RegistrationCore.LapseRate.tilted_unit
+#print axioms Unification.RegistrationCore.LapseRate.tilted_null_iff
+#print axioms Unification.RegistrationCore.LapseRate.posDef_00_pos
+#print axioms Unification.RegistrationCore.LapseRate.cone_fixes_lapse
+#print axioms Unification.RegistrationCore.LapseRate.gram01_pos
+#print axioms Unification.RegistrationCore.LapseRate.slices_fix_conformal
+#print axioms Unification.RegistrationCore.LapseRate.cone_slices_fix
+#print axioms Unification.RegistrationCore.LapseRate.assembleShift
+#print axioms Unification.RegistrationCore.LapseRate.form_shift
+#print axioms Unification.RegistrationCore.LapseRate.assembleShift_zero
+#print axioms Unification.RegistrationCore.LapseRate.shift_slice_gram
+#print axioms Unification.RegistrationCore.LapseRate.shift_rate_sq
+#print axioms Unification.RegistrationCore.LapseRate.shift_rate_eq_iff
+#print axioms Unification.RegistrationCore.LapseRate.rates_fix_lapse_shift
