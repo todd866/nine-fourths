@@ -37,6 +37,8 @@ unit sphere is Euclidean). For `N` on `ℝⁿ` continuous, `N(c x) = |c| N(x)`, 
   exchange records no direction.** W's isotropy becomes a theorem's consequence
   (`isotropic_blind`, `linear_image_blind`, `ballDirections_blind`).
 * `finite_links_not_blind`: finitely many link directions are never both crossing and blind.
+  `single_direction_blind`, `single_direction_not_metric`: the crossing hypothesis is needed; one
+  link direction is blind, crosses no surface containing it, and is no metric's.
 
 **3. A preferred direction is information** (premise 22):
 * `klDiv_ne_zero_of_not_invariant`: a distribution of link directions that some symmetry of an
@@ -571,6 +573,40 @@ theorem finite_links_not_blind {ι : Type*} [Fintype ι] (m : ι → Fin 3 → �
       ∀ x, x ≠ 0 → 0 < linkCount (Measure.sum fun i => (w i : ENNReal) • Measure.dirac (m i)) x) :=
   fun ⟨hb, hpos⟩ => finite_measure_links_not_metric m w i₀ hw0 hn0 (blind_links_metric hpos hb)
 
+/-- **THEOREM** (blindness needs crossing). An exchange along the single direction `m` is
+direction-blind: the maps `z ↦ z + ((m·z)/(m·x)) (y − x)` preserve `|m · z|` whenever
+`|m · x| = |m · y|`. Its count vanishes on every surface containing `m`, so it does not cross every
+surface; no metric has its counts as areas (`single_direction_not_metric`). -/
+theorem single_direction_blind (m : Fin 3 → ℝ) : DirectionBlind (Measure.dirac m) := by
+  have hN : ∀ z, linkCount (Measure.dirac m) z = |m ⬝ᵥ z| := fun z => by
+    simp [linkCount, integral_dirac]
+  refine ⟨{A | Preserves (linkCount (Measure.dirac m)) A}, fun A hA => hA, fun x y hx hy => ?_⟩
+  rw [hN] at hx hy
+  have hmx : m ⬝ᵥ x ≠ 0 := by intro h; rw [h, abs_zero] at hx; exact zero_ne_one hx
+  set A : Matrix (Fin 3) (Fin 3) ℝ := 1 + (m ⬝ᵥ x)⁻¹ • vecMulVec (y - x) m
+  have hA : ∀ z, A *ᵥ z = z + ((m ⬝ᵥ z) / (m ⬝ᵥ x)) • (y - x) := fun z => by
+    simp only [A, add_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec]
+    ext i
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
+      MulOpposite.unop_op]
+    ring
+  refine ⟨A, fun z => ?_, ?_⟩
+  · rw [hN, hN, hA, dotProduct_add, dotProduct_smul, smul_eq_mul, dotProduct_sub]
+    have : m ⬝ᵥ z + m ⬝ᵥ z / (m ⬝ᵥ x) * (m ⬝ᵥ y - m ⬝ᵥ x) =
+        (m ⬝ᵥ z) * ((m ⬝ᵥ y) / (m ⬝ᵥ x)) := by field_simp; ring
+    rw [this, abs_mul, abs_div, hx, hy, div_one, mul_one]
+  · rw [hA, div_self hmx, one_smul, add_sub_cancel]
+
+/-- **THEOREM**. The single-direction exchange is not a metric's. -/
+theorem single_direction_not_metric {m : Fin 3 → ℝ} (hm : m ≠ 0) :
+    ¬ ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
+      ∀ u v, gram g u v = linkCount (Measure.dirac m) (u ⨯₃ v) ^ 2 := by
+  rintro ⟨g, hg, H⟩
+  refine finite_links_not_metric (fun _ : Unit => m) (fun _ => 1) (fun _ => zero_le_one) ()
+    one_pos hm ⟨g, hg, fun u v => ?_⟩
+  rw [H]
+  simp [atomCount, linkCount, integral_dirac]
+
 end Links
 
 /-! ## 3. A preferred direction is information (premise 22) -/
@@ -944,6 +980,8 @@ end Unification.RegistrationCore.BlindIsotropy
 #print axioms Unification.RegistrationCore.BlindIsotropy.linear_image_blind
 #print axioms Unification.RegistrationCore.BlindIsotropy.ballDirections_blind
 #print axioms Unification.RegistrationCore.BlindIsotropy.finite_links_not_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.single_direction_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.single_direction_not_metric
 #print axioms Unification.RegistrationCore.BlindIsotropy.klDiv_ne_zero_of_not_invariant
 #print axioms Unification.RegistrationCore.BlindIsotropy.orbitAvg_smul
 #print axioms Unification.RegistrationCore.BlindIsotropy.orbitAvg_sum
