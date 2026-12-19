@@ -2,6 +2,7 @@ import Unification.CubeFourier
 import Unification.FoldTask
 import Unification.RegistrationHeat.HorizonCollapse
 import Unification.RegistrationHeat.KrausBound
+import Unification.TwoOscillatorLock
 
 /-!
 # Can one interaction retain inequivalent relative phases?
@@ -148,6 +149,130 @@ private def conserved (k : ℤ) (i : Site) (p : Phase × Carrier) : Bool :=
   decide (gate k i q = p ∧ energy k q.1 + q.2.val = energy k p.1 + p.2.val)
 
 #guard [0, 1, 2].all fun k => decide (∀ i p, conserved k i p = true)
+
+/-! ## Does the binary contact determine a continuous phase law?
+
+Hold the three other signs fixed. Let θ be the relative phase at
+the proposed site, with true at 0 and false at π. Replacing the
+site's sign by cos θ gives an energy slice C − H cos θ. C is constant
+on the slice. The local field H is the sum of the three other signs
+plus k times their product.
+
+Consider also an extra energy L sin² θ. This term vanishes on every
+binary input, and is invariant under reflection and a half turn. Use
+negative gradient motion with unit mobility for this comparison only.
+The reversible gate above takes a discrete proposal. It does not
+assume a gradient flow or supply a perturbation away from rest.
+-/
+private def field (k : ℤ) (x : Phase) (i : Site) : ℤ :=
+  let others := Finset.univ.erase i
+  (∑ j ∈ others, sign x j) + k * ∏ j ∈ others, sign x j
+
+private noncomputable def potential (H L θ : ℝ) : ℝ :=
+  -H * Real.cos θ + L * Real.sin θ ^ 2
+
+private noncomputable def rate (H L θ : ℝ) : ℝ :=
+  -(H + 2 * L * Real.cos θ) * Real.sin θ
+
+section
+variable (H L θ : ℝ) (hne : H ≠ 0) (hbin : Real.sin θ = 0)
+
+#check (show HasDerivAt (potential H L) (-rate H L θ) θ from by
+  unfold potential rate
+  convert ((Real.hasDerivAt_cos θ).const_mul (-H)).add
+    (((Real.hasDerivAt_sin θ).pow 2).const_mul L) using 1
+  ring)
+
+-- The cost of the proposed half turn is independent of L.
+#check (show potential H L (θ + Real.pi) - potential H L θ = 2 * H * Real.cos θ from by
+  simp only [potential, Real.cos_add_pi, Real.sin_add_pi]
+  ring)
+
+-- Without the extra term this is the zero-detuning Adler rate.
+-- Nonzero H forces a stationary phase to have cosine ±1.
+#check (show rate H 0 θ = Unification.WeakEntrainment.adlerRate 0 H θ from by
+  simp [rate, Unification.WeakEntrainment.adlerRate])
+#check (show rate H 0 θ = 0 ↔ Real.cos θ = 1 ∨ Real.cos θ = -1 from by
+  simp [rate, hne, Real.sin_eq_zero_iff_cos_eq])
+
+-- Every binary point has zero instantaneous velocity for either law.
+-- Its linearised rate changes by −2L even though its energy is unchanged.
+#check (show potential H L θ = potential H 0 θ ∧ rate H L θ = 0 from by
+  simp [potential, rate, hbin])
+#check (show HasDerivAt (rate H L) (-(H * Real.cos θ + 2 * L)) θ from by
+  have hc : Real.cos θ ^ 2 = 1 := by
+    simpa [hbin] using Real.sin_sq_add_cos_sq θ
+  unfold rate
+  convert ((((Real.hasDerivAt_cos θ).const_mul (2 * L)).const_add H).neg).mul
+    (Real.hasDerivAt_sin θ) using 1
+  simp only [hbin, Pi.neg_apply]
+  linear_combination 2 * L * hc)
+
+-- An extra reading at a quarter turn identifies the missing term.
+-- Subtracting the endpoint mean cancels the slice constant C.
+#check (show potential H L (Real.pi / 2) -
+    (potential H L 0 + potential H L Real.pi) / 2 = L from by
+  simp [potential])
+
+-- Detuning can allow a stationary phase without a binary reading.
+-- At either binary endpoint the detuned rate is exactly the detuning.
+variable (Δ K : ℝ)
+#check (Unification.TwoOscillatorLock.adler_fixed_point_iff Δ K :
+  (∃ φ, Unification.WeakEntrainment.adlerRate Δ (2*K) φ = 0) ↔ |Δ| ≤ 2 * |K|)
+#check (show Unification.WeakEntrainment.adlerRate Δ (2*K) θ = Δ from by
+  simp [Unification.WeakEntrainment.adlerRate, hbin])
+end
+
+-- Match each integer sign to the continuous slice.
+section
+variable (x : Phase) (i : Site)
+#check
+  let θ := if x i then (0 : ℝ) else Real.pi
+  (show Real.sin θ = 0 ∧ Real.cos θ = (sign x i : ℝ) from by
+    by_cases h : x i <;> simp [θ, sign, h])
+end
+
+-- Positive restoring coefficient means a negative linearised rate.
+private def restoring (k L : ℤ) (x : Phase) (i : Site) : ℤ :=
+  field k x i * sign x i + 2 * L
+
+#guard [0, 1, 2].all fun k => decide (∀ x i,
+  energy k (flip i x) - energy k x = 2 * restoring k 0 x i)
+
+-- At k = 2 the field has magnitude 1 or 5. The local energy drop
+-- on accepting a flip is the transfer to the fresh carrier.
+#guard ∀ x i, (field 2 x i).natAbs ∈ ([1, 5] : List ℕ)
+#guard ∀ x i, (gate 2 i (x, 0)).2.val = (-2 * restoring 2 0 x i).toNat
+
+private def restoringAtAllSites (L : ℤ) :=
+  Finset.univ.filter fun x : Phase => ∀ i, 0 < restoring 2 L x i
+
+#guard restoringAtAllSites 0 == locks 2
+#guard (restoringAtAllSites 0).card == 8
+#guard (restoringAtAllSites 3).card == 16
+#guard (restoringAtAllSites (-3)).card == 0
+
+-- A concrete disagreement. For a lone minus sign, proposing that site
+-- releases ten units in the binary gate. An infinitesimal displacement
+-- there has linearised growth rate +5 at L = 0 and −1 at L = 3.
+#guard
+  let x : Phase := ![false, true, true, true]
+  (gate 2 0 (x, 0)).2.val == 10 && -restoring 2 0 x 0 == 5 && -restoring 2 3 x 0 == -1
+
+-- At L = 3 a point between the endpoints lies above the starting
+-- energy, despite the lower energy at the other end. This is a
+-- stationary point of the same continuous rate.
+#check
+  let b := Real.arccos (-5/6)
+  (show 0 < b ∧ b < Real.pi ∧ rate 5 3 b = 0 ∧
+      potential 5 3 b - potential 5 3 Real.pi = 1/12 from by
+    have hc : Real.cos b = -5/6 := Real.cos_arccos (by norm_num) (by norm_num)
+    have hs := Real.sin_sq_add_cos_sq b
+    rw [hc] at hs
+    refine ⟨Real.arccos_pos.mpr (by norm_num), Real.arccos_lt_pi.mpr (by norm_num), ?_, ?_⟩
+    · norm_num [rate, hc]
+    · simp only [potential, hc, Real.cos_pi, Real.sin_pi]
+      linarith)
 
 -- Contact order comes from a reversible shift. The cut keeps only the
 -- phase pattern. Each incoming carrier starts empty and is used once.
