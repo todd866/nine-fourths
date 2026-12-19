@@ -6,10 +6,12 @@ import Mathlib.Analysis.InnerProductSpace.l2Space
 
 `CoarseReadout` proves step 5 for a coarse readout of a state on a **finite**
 index type. The ontology's oscillators are not finite-dimensional -- that is the
-whole point of the dimension ladder in `BitFromIt.DimensionLadder`, where a clocked
-finite-dimensional model sits strictly below an unclocked continuous one -- so a
-theorem about `Matrix ι ι ℂ` with `Fintype ι` does not by itself say anything about
-registering a mode. This file does the case that matters, with no finiteness
+point of the dimension ladder in `BitFromIt.DimensionLadder`, where a clocked
+finite-dimensional model sits strictly below an unclocked continuous one; that ladder
+is about real state spaces and encodings rather than a mode's complex Hilbert space,
+so it is the framing here and not the support. Either way a theorem about
+`Matrix ι ι ℂ` with `Fintype ι` does not by itself say anything about registering a
+mode. This file does the case that matters, with no finiteness
 assumption on the state space at all.
 
 What makes it possible without any infinite-dimensional entropy theory is a fact
@@ -37,7 +39,9 @@ is tight on a state space of any size. `l2Split`, `equalSuperposition` and
 `production_equalSuperposition` carry this out on `ℓ²(ℕ, ℂ)` -- two levels of a
 mode in equal superposition read by a two-outcome detector, where the production is
 exactly `log 2` -- and `not_finiteDimensional_l2` checks that the space really is
-not finite-dimensional, so that `CoarseReadout` could not have been applied to it.
+not finite-dimensional, so that `CoarseReadout`'s hypotheses do not fit it. That is a
+statement about the hypotheses: the two components span a two-dimensional subspace,
+and `CoarseReadout` applied inside that subspace returns the same `log 2`.
 
 ## A mixed state of finite rank: the inequality
 
@@ -68,13 +72,44 @@ components `comp b j = Π_b (w j)`, orthogonal across outcomes. Then
 the `J = Unit` case, where the state's own record is `1 × 1` and the inequality
 degenerates to the identity above.
 
-**Not claimed.** A state of infinite rank -- a thermal mode, whose spectrum is
-`(1-x) xⁿ` over all `n`. That needs `S(ρ)` for infinite support, a `tsum` rather
-than a finite sum, and the von Neumann entropy is only lower semicontinuous, so the
-finite-rank theorem does not transfer by truncating and passing to the limit.
-Nothing here should be read as covering a thermal mode -- but note that a mode
-which has undergone finitely many registrations has a finite-rank state, so the
-case proved is the one a cell's chemistry actually presents.
+**Not claimed, and the limit is real.** A state of infinite rank -- a thermal mode,
+whose spectrum is `(1-x) xⁿ` over all `n`. That needs `S(ρ)` for infinite support, a
+`tsum` rather than a finite sum, and the von Neumann entropy is only lower
+semicontinuous, so the finite-rank theorem does not transfer by truncating and
+passing to the limit.
+
+Registration does not rescue this. **Pinching never lowers rank**: if `u ∈ ran Π_b`
+and `Π_b ρ Π_b u = 0` then `⟪u, ρ u⟫ = 0`, so Cauchy-Schwarz for the positive form
+`(x, y) ↦ ⟪x, ρ y⟫` puts `u ∈ ker ρ`; since the pinch is block diagonal this gives
+`ker (pinch ρ) ⊆ ker ρ`, i.e. `rank ρ ≤ rank (pinch ρ)`. A thermal mode read by a
+detector whose blocks are infinite-dimensional therefore still has infinite rank
+after any number of registrations. What the finite-rank case covers is a mode
+*prepared* at finite rank -- a pure state and finitely many registrations of it,
+which is the draft's test case -- not a thermally occupied mode. An earlier draft of
+this header claimed the opposite; it was wrong.
+
+**What the generality here actually buys.** Not escape from finite dimension: every
+inhabitant of `BlockSplit` or `MixedReadout` is supported on the span of its
+components, of dimension at most `|β| * |J|`, so the mathematics is
+finite-dimensional mathematics re-presented. What it buys is that no frame has to be
+chosen and the blocks need not be basis-aligned: `CoarseReadout` quantifies over a
+labelling `blk : ι → β` of basis vectors, while a readout here is onto arbitrary
+mutually orthogonal subspaces of an arbitrary space.
+
+**One step is prose, and only in the mixed case.** That `S(state)` *is* the entropy
+of `ρ` and `S(joint)` that of the pinch rests on `WᴴW` and `WWᴴ = ρ` having the same
+nonzero spectrum. The repo proves that for matrices
+(`Quantum.sum_negMulLog_eigenvalues_comm`), but `W : ℂ^J → H` is not a matrix when
+`H` is infinite-dimensional, so in the mixed case the identification is argued, not
+formalised: the theorem as stated is a fact about two Gram matrices. The **pure**
+case needs none of this -- `record_eq_diagonal` makes the record literally the
+pinch's matrix in the orthonormal frame `comp b / ‖comp b‖`.
+
+**Also not proved here.** That the mixed production is nonnegative. `S(pinch) ≥ S(ρ)`
+is true, but in this presentation it is the Holevo-type statement
+`S(⊕_b G_b) ≥ S(∑_b G_b)`, which does not follow from the subadditivity used above;
+only the upper bound is proved. In the pure case nonnegativity is immediate from
+`vonNeumannEntropy_trivial`.
 -/
 
 noncomputable section
@@ -95,7 +130,9 @@ section Gram
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **The Gram matrix** of a finite family: `⟪v i, v i'⟫`. -/
+/-- **The Gram matrix** of a finite family: `⟪v i, v i'⟫`. For matrices the same
+`WᴴW` versus `WWᴴ` relation is `Quantum.sum_negMulLog_eigenvalues_comm`, used by
+`Quantum.Purification`; here the left factor is a space rather than an index. -/
 def gramMatrix (v : ι → H) : Matrix ι ι ℂ :=
   Matrix.of fun i i' => ⟪v i, v i'⟫_ℂ
 
@@ -311,7 +348,9 @@ namespace MixedReadout
 
 variable (S : MixedReadout H β J)
 
-/-- Ensemble member `j` of the state read: its components summed. -/
+/-- Ensemble member `j` of the state read: its components summed. This is the `w j`
+of the header -- `∑_b Π_b (w j) = w j` because the projections are complete on the
+state's support, which is how the structure presents a readout. -/
 def vec (j : J) : H := ∑ b : β, S.comp b j
 
 /-- The distribution of outcomes: Born's rule for a mixed state. -/
@@ -355,9 +394,12 @@ theorem sum_norm_sq_comp : ∑ p : β × J, ‖S.comp p.1 p.2‖ ^ 2 = 1 := by
   exact S.normalised
 
 /-- **The joint record: the cq-state.** The Gram matrix of the whole doubly-indexed
-family of components. Cross-outcome orthogonality makes it block-diagonal in the
-outcome, so it is the record of the *pinched* state, whose ensemble is exactly the
-components. -/
+family of components. It is the record of the *pinched* state, because the pinch's
+own ensemble is exactly the components `{Π_b w j}` -- that holds whatever the inner
+products are. Cross-outcome orthogonality is a separate hypothesis doing separate
+work: it makes this matrix block-diagonal in the outcome, and it is what makes
+`marginalRight_joint` return the record of the state read rather than of something
+else. -/
 def joint : DensityMatrix (β × J) :=
   gramDensity (fun p : β × J => S.comp p.1 p.2) S.sum_norm_sq_comp
 
@@ -514,10 +556,12 @@ def equalSuperposition : BlockSplit (lp (fun _ : ℕ => ℂ) 2) Bool :=
   l2Split ((((Real.sqrt 2)⁻¹ : ℝ)) : ℂ) ((((Real.sqrt 2)⁻¹ : ℝ)) : ℂ)
     (by rw [norm_sq_inv_sqrt_two]; norm_num)
 
-/-- **The equal superposition costs exactly `log 2`.** On a state space of infinite
-dimension, a two-outcome readout of an equal superposition of two levels produces
-exactly one nat of entropy, and by `heat_ge_production_pure` the cycle pays
-`k_B T log 2` for it. -/
+/-- **The equal superposition's Born entropy is exactly `log 2`.** On a state space
+of infinite dimension, a two-outcome readout of an equal superposition of two levels
+records exactly one bit, which is `log 2` nats in the natural-log convention
+`shannonEntropy` uses. `production_equalSuperposition_eq` turns this into the
+production itself, and `heat_ge_production_pure` then charges the cycle at least
+`k_B T log 2` -- a floor, not an amount. -/
 theorem production_equalSuperposition :
     shannonEntropy equalSuperposition.bornDist = Real.log 2 := by
   have hhalf : Real.negMulLog (1 / 2 : ℝ) = Real.log 2 / 2 := by
@@ -527,6 +571,16 @@ theorem production_equalSuperposition :
   simp only [equalSuperposition, l2Split_bornDist, Bool.cond_false, Bool.cond_true, norm_sq_inv_sqrt_two,
     hhalf]
   ring
+
+/-- **The production for the witness.** What the previous theorem computes is the
+Born entropy; this is the quantity the chain is about -- the entropy the readout
+produces, on a state space of infinite dimension, exactly `log 2`. -/
+theorem production_equalSuperposition_eq :
+    vonNeumannEntropy equalSuperposition.recordDensity
+        - vonNeumannEntropy (BlockSplit.trivial equalSuperposition.whole
+            equalSuperposition.norm_whole).recordDensity
+      = Real.log 2 := by
+  rw [BlockSplit.production_eq_bornEntropy, production_equalSuperposition]
 
 end Unification.CellBio
 end
@@ -544,6 +598,7 @@ open Unification.CellBio Unification.CellBio.BlockSplit
 #print axioms Unification.CellBio.l2Split
 #print axioms Unification.CellBio.equalSuperposition
 #print axioms Unification.CellBio.production_equalSuperposition
+#print axioms Unification.CellBio.production_equalSuperposition_eq
 #print axioms Unification.CellBio.gramDensity
 #print axioms Unification.CellBio.MixedReadout.marginalLeft_joint
 #print axioms Unification.CellBio.MixedReadout.marginalRight_joint
