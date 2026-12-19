@@ -634,7 +634,7 @@ theorem tendsto_area_deficit (K : ℝ) :
     have hex := exists_fixed_volume hℓ hs.le
     have hspec : 0 ≤ fixedVolumeRadius K ℓ ∧
         ballVolume K (fixedVolumeRadius K ℓ) = ballVolume 0 ℓ := by
-      rw [fixedVolumeRadius, dite_cond_eq_true (eq_true hex)]; exact hex.choose_spec
+      unfold fixedVolumeRadius; simp only [hex, ↓reduceDIte]; exact hex.choose_spec
     have hb := area_deficit_bound hℓ hs.le hspec.1 hspec.2
     rw [areaDeficitCoefficient_four] at hb
     have hℓ4 : 0 < ℓ ^ 4 := by positivity
