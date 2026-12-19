@@ -2734,6 +2734,53 @@ a unit below about
 if the unit were an electron’s rest energy, the window would be shut for
 ordinary matter. The size of the unit is not derived. <strong>[Proved,
 merged]</strong> <strong>[Open]</strong></p></li>
+<li><p>Every component of the field equation with matter now follows
+from link counts, to a stated tolerance. In any rest frame, the
+curvature of the slice orthogonal to the frame is twice the time–time
+component of Einstein’s tensor in that frame, and a small ball’s area
+depends on the slice only through that curvature. Counting the links of
+small spheres in ten rest frames, each against its own slice, then
+bounds every component of the field equation with matter. The exact form
+needs every rest frame at once, and the slices of highly boosted frames
+leave the range where a small ball is small; with matter they always do.
+<strong>[Proved, merged]</strong></p></li>
+<li><p>An untruncated ladder of quanta carries the energy that every
+rest frame asks for, which no finite matter sector can. But for any
+fixed number of rhythms, the entropy the matter can take grows only like
+the logarithm of the energy, so at large boost the remainder of the
+whole-link equation is almost all of the signal; and a link sector of
+finite capacity forces vacuum curvature whatever the matter.
+<strong>[Proved, merged]</strong></p></li>
+<li><p>The whole prime system, the integers with energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">\log n</annotation></semantics></math>,
+does have entropy that grows in proportion to its energy, with slope
+exactly one in the rhythms’ own units, so the remainder becomes a fixed
+fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>1</mn><mi>/</mi><msub><mi>β</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">1-1/\beta_0</annotation></semantics></math>
+of the signal, set by how far the reference state sits from the first
+fold. The equation then holds with Newton’s constant divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\beta_0</annotation></semantics></math>.
+In a ball of the size found above that coupling would run with the
+ball’s radius, which is not observed; only many independent systems
+sharing the signal remove it. <strong>[Proved, merged]</strong>
+<strong>[Open]</strong></p></li>
+<li><p>The statement that a link whose entanglement has moved into
+matter no longer counts as area has been split. Counted as entanglement
+lost, the links lost obey the whole-link equation with no assumption at
+all, and need not be whole numbers; what remains assumed is that
+geometry tracks that count. Where matter and links end up correlated,
+curvature can only fall short of the equation, never exceed it.
+<strong>[Proved, merged]</strong></p></li>
+<li><p>Weakly entangled links would open the window of the hot side, but
+the horizon’s routes then give two Newton constants; one constant forces
+maximally entangled links, and the conflict over the size of the energy
+unit stands. <strong>[Proved, merged]</strong>
+<strong>[Open]</strong></p></li>
+<li><p>With time included in three space dimensions, a squared area that
+records no frame is the Lorentzian area up to one scale, and that
+statement is equivalent to the law by which a count falls on a surface
+tilted in time. Assumed: that the squared count of a tilted surface is
+quadratic in it. <strong>[Proved, merged]</strong></p></li>
 <li><p>The horizon, the blowup of a fluid and the end of a chart have
 been put into one structure: a description whose load grows without
 bound as a label approaches an edge, over a whole whose every step can
@@ -3009,12 +3056,14 @@ it holds, whereas the balance needs the links it gains; a horizon with
 no interior removes this, at the price of a premise.</p>
 <h4 data-number="11.1.0.3" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.3</span> What is being worked
 on.</h4>
-<p>Two derivations. First, the infinite object: a single matter sector
-with unboundedly many quanta, on which the whole-link equation holds in
-every rest frame at once; every finite model so far is forced to vacuum
-energy or to a bounded set of frames. Second, the link count on a slice
-tilted in time, which would give every component of the field equation
-with matter from links, and not the time–time part alone.</p>
+<p>Every wall met above has one shape: a finite stand-in for the fold
+yields only vacuum. Finite matter, finite links, a fixed number of
+rhythms and a bounded set of frames each give nothing. The work in hand
+states the fold’s effect once, as a commitment about the whole taken as
+the limit of its cuts, proves that Einstein’s equation follows from it,
+and proves that no finite cut carries it. On that reading the walls are
+not failures of the route but the theorem that the commitment is about
+the whole.</p>
 <h4 data-number="11.1.0.4" id="what-would-test-it."><span class="header-section-number">11.1.0.4</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -4072,6 +4121,65 @@ temperature in proportion to its radius. The thermal room is bounded
 exactly on the cold side. The remainder is a chosen fraction of the
 signal on the hot side and for many systems. The condition for a ball to
 be hot and still move whole links.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.BoostedDeficit</code></td>
+<td style="text-align: left;"><code>Unification.Geometry.GaussPoint.gauss_scalar</code>,
+<code>Unification.Geometry.NormalJet.SliceCurvature.only_scalar</code>,
+<code>Unification.RegistrationCore.BoostedDeficit.einstein_within_window</code>,
+<code>Unification.RegistrationCore.BoostedDeficit.slice_window_bounded_iff</code></td>
+<td style="text-align: left;">A frame’s slice curvature is twice its
+time–time Einstein component. A small ball sees only the scalar
+curvature. Every component of the field equation with matter from ten
+frames, to a tolerance; the slices leave the window under unbounded
+boosts unless there is no matter.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.InfiniteLadder</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.InfiniteLadder.every_frame</code>,
+<code>Unification.RegistrationCore.InfiniteLadder.remainder_ratio_tendsto</code>,
+<code>Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.curvature_vacuum_finite_links</code></td>
+<td style="text-align: left;">One untruncated ladder supplies every
+frame’s energy. For finitely many rhythms the remainder tends to the
+whole signal. A finite link sector forces vacuum curvature.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.IntegerLadder</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.IntegerLadder.partitionSummable_iff</code>,
+<code>Unification.RegistrationCore.IntegerLadder.entropy_slope_tendsto</code>,
+<code>Unification.RegistrationCore.IntegerLadder.ratio_tendsto</code>,
+<code>Unification.RegistrationCore.IntegerLadder.coupling_tendsto</code></td>
+<td style="text-align: left;">The integers have a state exactly on the
+cold side. Entropy grows with slope one in the energy. The remainder is
+a fixed fraction of the signal, and the coupling is divided by the
+reference’s inverse temperature.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.SectorArea</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.SectorArea.swap_sectorIsArea_iff</code>,
+<code>Unification.RegistrationCore.SectorArea.SectorBall.kEff_equation</code>,
+<code>Unification.RegistrationCore.SectorArea.SectorBall.einstein_signed</code></td>
+<td style="text-align: left;">A swap keeps the area reading exactly when
+the matter swapped in is pure. The whole-link equation for entanglement
+lost, with no hypothesis. Correlations make curvature fall short, never
+exceed.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.WeakLinks</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.WeakLinks.window_iff_le</code>,
+<code>Unification.RegistrationCore.WeakLinks.newtonG_ratio_eq_one_iff</code></td>
+<td style="text-align: left;">The hot-side window in terms of a link’s
+entanglement. The capacity and cut-entropy routes give one Newton
+constant exactly when the crossing state is the reference.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.FrameBlindArea</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.FrameBlindArea.frameBlind_eta_iff</code>,
+<code>Unification.RegistrationCore.FrameBlindArea.frame_blind_metric</code>,
+<code>Unification.RegistrationCore.FrameBlindArea.tiltLaw_iff_frameBlind</code></td>
+<td style="text-align: left;">Lorentz-invariant quadratic forms on
+surface elements. A frame-blind area is a Lorentzian metric’s, up to
+scale. The tilt law is frame-blindness.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>

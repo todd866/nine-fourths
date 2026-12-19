@@ -4,7 +4,11 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: section 7 opening rewritten, spacetime as the bottom of the well of synchronisation; log marks for #402 (this change)
+- R1 web copy: the whole tensor in a window, the untruncated and integer ladders, links into matter, weak links, frame-blind areas; the walls read as one shape (this change)
+- `RegistrationHeat.SectorArea`, `WeakLinks`, `FrameBlindArea`, `IntegerLadder`: `SectorIsArea` split into a theorem and `SectorDeficit`; weak links and the two Newton constants; Lorentz-invariant areas in 3+1 and the tilt law; the integers' entropy linear in the charge and the coupling `G/β₀` ([#408](https://github.com/todd866/nine-fourths/pull/408))
+- `RegistrationHeat.InfiniteLadder`: one untruncated ladder for every rest frame; the remainder tends to the whole signal for finitely many modes; a finite link sector forces vacuum ([#407](https://github.com/todd866/nine-fourths/pull/407))
+- `Geometry.GaussPoint`, `Geometry.NormalJet`, `RegistrationHeat.BoostedDeficit`: every component of the field equation with matter from link counts in ten frames, to a tolerance ([#406](https://github.com/todd866/nine-fourths/pull/406))
+- R1 web copy: section 7 opening rewritten, spacetime as the bottom of the well of synchronisation; log marks for #402 ([#405](https://github.com/todd866/nine-fourths/pull/405))
 - `RegistrationHeat.BlindIsotropy`, `HotSide`: link counts are a metric's areas exactly when the exchange records no direction; a small ball's matter is on the hot side of the first fold, with the condition for whole links still to move ([#402](https://github.com/todd866/nine-fourths/pull/402))
 - `docs/ONTOLOGY.md`: premise 25, time describes what oscillators do as they synchronise; four-dimensional spacetime is the bottom of an informational well (author, 19 Dec 2026) ([#404](https://github.com/todd866/nine-fourths/pull/404))
 - R1 web copy: the time–time equation with matter, the 2π for continued patterns, direction-blind areas, the hot side and its window; "What is missing" rewritten ([#403](https://github.com/todd866/nine-fourths/pull/403))
