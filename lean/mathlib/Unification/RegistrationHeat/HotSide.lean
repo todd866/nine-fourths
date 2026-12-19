@@ -34,7 +34,8 @@ of any nonconstant system at any `β > 0`, `D ≤ r Q` once `M` is large (`many_
 **The window (step 4).** The signal `Q(ℓ) = (2π/ħ) coef(ℓ) q`; with one link's rounding the
 relative rounding is exactly `E/Q`, one over the links moved (`rounding_relative`); links stop as
 the ball shrinks (`links_stop`); a ball with `β(ℓ) ≤ 1` and `Q/E ≥ K` exists iff `Q(ℓ₁)/E ≥ K`
-(`window`, `window_four`). In the ball: `D = Q − E k` (`remainder_eq`) and the relative error of
+(`window`, `window_four`); equivalently the first-fold ball holds at least `K E` quanta `ε₀` of
+matter energy (`signal_eq_beta_quanta`, `window_quanta`). In the ball: `D = Q − E k` (`remainder_eq`) and the relative error of
 Einstein's time–time equation is at most `E/Q + r` (`einstein_relative`). Capstone:
 `small_ball_hot_side`.
 
@@ -772,6 +773,28 @@ theorem window_four {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq 
   rw [e, le_div_iff₀ (by positivity)]
   constructor <;> intro h <;> nlinarith
 
+/-- **THEOREM** (the signal is `β` times the ball's energy in quanta). For `ε₀ ≠ 0`,
+`Q(ℓ) = β(ℓ) · (q V(ℓ)/ε₀)`: the modular energy the ball's signal moves is its inverse temperature
+times the matter energy in the ball counted in units of `ε₀`. At the first fold (`β = 1`) one nat
+of modular energy is one quantum `ε₀`. -/
+theorem signal_eq_beta_quanta {d : ℕ} (hd : 2 ≤ d) {ℓ ħ ε₀ q : ℝ} (hℓ : 0 < ℓ) (hε : ε₀ ≠ 0) :
+    signal d ℓ ħ q = ballBeta d ℓ ε₀ ħ * (q * ballVol d ℓ / ε₀) := by
+  have hV := (ballVol_pos hd hℓ).ne'
+  rw [signal, ballBeta, ballUnit]
+  field_simp
+
+/-- **THEOREM** (step 4, the window in plain terms). A ball whose matter is on the hot side and
+whose signal moves at least `K` links exists exactly when the first-fold ball `ℓ₁` holds at least
+`K E` quanta of matter energy: `K E ≤ q V(ℓ₁)/ε₀`. -/
+theorem window_quanta {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
+    (hq : 0 < q) (hE : 0 < E) :
+    (∃ ℓ > 0, K ≤ signal d ℓ ħ q / E ∧ ballBeta d ℓ ε₀ ħ ≤ 1) ↔
+      K * E ≤ q * ballVol d (foldRadius d ε₀ ħ) / ε₀ := by
+  have hR : 0 < foldRadius d ε₀ ħ := by
+    unfold foldRadius; have := Real.pi_pos; positivity
+  rw [window hd hħ hε hq hE, signal_eq_beta_quanta hd hR hε.ne',
+    (hot_iff_small hd hR hε hħ).2.1, one_mul, le_div_iff₀ hE]
+
 end Window
 
 /-! ## Whole links: the matter state that moves exactly `k` links -/
@@ -1071,6 +1094,8 @@ end Unification.RegistrationCore.HotSide
 #print axioms Unification.RegistrationCore.HotSide.signal_mono
 #print axioms Unification.RegistrationCore.HotSide.window
 #print axioms Unification.RegistrationCore.HotSide.window_four
+#print axioms Unification.RegistrationCore.HotSide.signal_eq_beta_quanta
+#print axioms Unification.RegistrationCore.HotSide.window_quanta
 #print axioms Unification.RegistrationCore.HotSide.exists_entropy_between
 #print axioms Unification.RegistrationCore.HotSide.hot_side_whole_links
 #print axioms Unification.RegistrationCore.HotSide.remainder_eq
