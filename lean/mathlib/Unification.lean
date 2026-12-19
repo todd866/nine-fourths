@@ -32,6 +32,7 @@ import Unification.Geometry.ConformalCongruence
 import Unification.Geometry.FrameRegion
 import Unification.Geometry.JetCongruence
 import Unification.Geometry.ConformallyFlat
+import Unification.Geometry.ConformalTime
 import Unification.Geometry.FrameGramSchmidt
 import Unification.Geometry.StaticRicci
 import Unification.Geometry.SingleRicci
@@ -278,6 +279,7 @@ import Unification.RegistrationHeat.HorizonClock
 import Unification.RegistrationHeat.ArrivalBalance
 import Unification.RegistrationHeat.MatterSubstrate
 import Unification.RegistrationHeat.MatterHorizon
+import Unification.RegistrationHeat.WitnessDust
 import Unification.RegistrationHeat.LightSubstrate
 import Unification.RegistrationHeat.LightRecord
 import Unification.RegistrationHeat.RecordGeometry
@@ -287,6 +289,12 @@ import Unification.RegistrationHeat.HorizonCollapse
 import Unification.RegistrationHeat.CountMetric
 import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.RadiationHorizon
+import Unification.RegistrationHeat.BoundaryRecord
+import Unification.RegistrationHeat.LinkArea
+import Unification.RegistrationHeat.AreaMetric
+import Unification.RegistrationHeat.Ringdown
+import Unification.RegistrationHeat.ModularFlow
+import Unification.RegistrationHeat.EntropyFirstLaw
 import Unification.RegistrationHeat.SchwarzschildMechanics
 import Unification.RegistrationHeat.CasiniBound
 import Unification.RegistrationHeat.SpeedLimits
