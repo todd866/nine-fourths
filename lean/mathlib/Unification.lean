@@ -314,11 +314,12 @@ import Unification.RegistrationHeat.CutEntropy
 import Unification.RegistrationHeat.CutEquilibrium
 import Unification.Geometry.StaticEinstein
 import Unification.RegistrationHeat.LapseRate
+import Unification.RegistrationHeat.LostCapacity
+import Unification.RegistrationHeat.CutStationarity
 import Unification.Geometry.StaticConformal
 import Unification.Geometry.StaticWitness
 import Unification.Geometry.StaticSchwarzschild
 import Unification.RegistrationHeat.LinkCurvature
-import Unification.RegistrationHeat.LostCapacity
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
