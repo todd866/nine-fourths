@@ -524,15 +524,53 @@ a mode in equal superposition on `l^2(N, C)`, read by a two-outcome detector, an
 rank argument `FiniteLifts.not_finiteDimensional_l2` uses for the real case -- so
 `CoarseReadout` could not have been applied to it at all.
 
-**What this does not cover.** The *inequality* for a mixed state of a mode: a
-thermal mode, say, whose spectrum is `(1-x) x^n` over all `n`. There `S(rho)` is a
-series rather than a finite sum, and the chain through `ArakiLieb` is
-finite-dimensional throughout. The obstruction is specific and worth naming so
-nobody mistakes it for laziness: the dilation is fine, because the label space
-stays finite, but the von Neumann entropy is only *lower* semicontinuous, so the
-finite-dimensional theorem does not transfer by truncating the state to its first
-`N` levels and passing to the limit. Closing it needs the entropy of a trace-class
-operator, which Mathlib does not have, or an argument that avoids it.
+### A mixed state of finite rank, with no operator anywhere
+
+The pure case is an identity, but a cell's modes are not in pure states. The
+mixed case does not need a trace-class entropy either, and saying it did was a
+shortcut: a state of **finite rank** needs no operator at all. It is an
+*ensemble* -- a finite family of vectors `w j` with `sum_j ||w j||^2 = 1`, with
+`rho = sum_j |w j><w j|` -- and its record is the Gram matrix `<w j, w j'>`,
+which carries the state's spectrum, since the nonzero spectrum of `W^H W` is that
+of `W W^H = rho`. Nothing in the module constructs `rho` as an operator; the
+finite data is the whole content.
+
+`gramDensity` is the one construction everything rests on: a finite family of
+vectors in *any* inner product space whose squared norms sum to one has a Gram
+matrix that is a density matrix. `MixedReadout` is such an ensemble together with
+a readout, written as its components `comp b j = Pi_b (w j)`, orthogonal across
+outcomes. Then
+
+* `joint` -- the Gram matrix of the doubly-indexed family is a state on
+  `beta x J`, the cq-state. Cross-outcome orthogonality makes it block-diagonal
+  in the outcome, so it is the record of the *pinched* state, whose ensemble is
+  exactly the components `{Pi_b w j}`;
+* `marginalRight_joint` -- tracing out the outcome returns the Gram matrix of the
+  `w j`, i.e. the record of the state that was read;
+* `marginalLeft_joint` -- tracing out the ensemble returns `diagonal p` with
+  `p b = sum_j ||Pi_b w j||^2`, Born's rule for the outcome;
+* `production_le_bornEntropy` -- **unconditional subadditivity**, the result
+  `KroneckerLog.vonNeumannEntropy_le_add_marginals'` proved above for every joint
+  state, then gives step 5: the entropy the readout produces is at most the
+  outcome's. For every finite-rank state on an arbitrary inner product space, with
+  no limit taken and no trace-class theory used;
+* `heat_ge_production_mixed` -- and the cycle charges `k_B T` times it.
+
+What carries the argument is the same fact as in the pure case: a coarse readout
+of a finite-rank state leaves a finite record, so the dimension of the mode's
+state space never enters. `vonNeumannEntropy_state_ofBlockSplit` checks the two
+halves fit: a pure state is the `J = Unit` case, where the state's own record is
+the `1 x 1` identity and the inequality degenerates to the identity above.
+
+**What this does not cover.** A state of **infinite rank** -- a thermal mode, say,
+whose spectrum is `(1-x) x^n` over all `n`. There `S(rho)` is a series rather than
+a finite sum, and the von Neumann entropy is only *lower* semicontinuous, so the
+finite-rank theorem does not transfer by truncating to the first `N` levels and
+passing to the limit. Closing that needs the entropy of a trace-class operator,
+which Mathlib does not have. It is worth being exact about what is left out: a
+mode that has undergone finitely many registrations has a finite-rank state, so
+the case now proved is the one a cell's chemistry presents, and the thermal mode
+is the idealisation that is not covered.
 
 ## What would finish the cell-biology leg
 
@@ -551,17 +589,20 @@ of the latest commit on this branch.
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
 | 7 | The paper's status markings match what the companion contains | **Done.** PR #312 would have narrowed step 5's clause and added the coarse readout to the **Not shown** list. Item 3 made both edits wrong: the clause is accurate as the paper already has it, and `[Proved, in review]` is earned. The PR is closed unmerged, with the reasoning on it. One caveat the paper does not make and neither does this row: what the companion proves for *any* cut is finite-dimensional. A mode in a mixed state is item 9 |
-| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for a pure state, open for a mixed one.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, and as an identity rather than a bound; `production_equalSuperposition` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. A mixed mode needs the entropy of a trace-class operator; the reason the finite-dimensional theorem does not transfer by truncation is recorded above |
-| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read |
+| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for every finite-rank state.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, as an identity rather than a bound, and `production_le_bornEntropy` and `heat_ge_production_mixed` give the inequality for any finite-rank mixed state presented as an ensemble, from `gramDensity` and unconditional subadditivity, again with no finiteness hypothesis on the space. `production_equalSuperposition` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. A state of infinite rank -- a thermal mode -- is not covered, for the reason recorded above |
+| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read. One exception, stated so the row is not read as covering more than it does: the oscillator module of item 9 has not yet been read as of this commit |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
 leg -- items 1, 2, 3, 4 and now 9 -- which never used a folding rate and is
-untouched by the rate findings. Item 9 is the only one still open, and it is open in
-one direction only: a *mixed* state of a mode. The pure case, which is the draft's
-own proposed test, is done and done as an identity. No item is marked done on the
-strength of an unread module: the read of the quantum chain is part of item 8
-above, and the claims it corrected are corrected.
+untouched by the rate findings. Item 9 was half open when it was added, on the
+reading that a mixed mode needs the entropy of a trace-class operator; that was a
+shortcut, and redoing it from the premises closed it for every state of finite
+rank, which is every state finitely many registrations can produce. What is left
+out of item 9 is an idealisation, the thermal mode, and not the physical case.
+The read of the quantum chain is part of item 8 above, and the claims it corrected
+are corrected; the oscillator module of item 9 has not been read as of this commit,
+which item 8 now says.
 
 Item 9 was added after the owner pointed out that the ontology's oscillators are
 infinitely dimensional, so a theorem about finite matrices settles nothing about

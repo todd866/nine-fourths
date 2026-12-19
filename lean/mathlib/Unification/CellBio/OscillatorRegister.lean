@@ -13,13 +13,17 @@ registering a mode. This file does the case that matters, with no finiteness
 assumption on the state space at all.
 
 What makes it possible without any infinite-dimensional entropy theory is a fact
-about the readout rather than about the state: **a coarse readout of a pure state
-produces a finite-rank record**. A readout with finitely many outcomes splits the
-state into finitely many mutually orthogonal components `v b = Π_b ψ`, and the
-registered state -- the pinch -- is supported on their span, which has dimension at
-most the number of outcomes however large the oscillator's state space is. Its
-matrix in that frame is the Gram matrix of the components, which orthogonality
-makes diagonal, with the Born weights `‖v b‖²` on the diagonal. So
+about the readout rather than about the state: **a coarse readout leaves a
+finite-rank record**. A readout with finitely many outcomes splits the state into
+finitely many mutually orthogonal components `v b = Π_b ψ`, and the registered
+state -- the pinch -- is supported on their span, which has dimension at most the
+number of outcomes however large the oscillator's state space is. Its matrix in
+that frame is the Gram matrix of the components, and a Gram matrix of a family
+whose squared norms sum to one is a density matrix whatever the space (`gramDensity`).
+
+## A pure state: an identity
+
+Orthogonality makes the record diagonal, with the Born weights on the diagonal, so
 
 * `vonNeumannEntropy_recordDensity`: the record's entropy is exactly the Shannon
   entropy of the Born distribution;
@@ -35,24 +39,127 @@ mode in equal superposition read by a two-outcome detector, where the production
 exactly `log 2` -- and `not_finiteDimensional_l2` checks that the space really is
 not finite-dimensional, so that `CoarseReadout` could not have been applied to it.
 
-**Not claimed.** The *inequality* for a mixed state of an oscillator. That needs
-`S(ρ)` for a state with infinite support, which is a `tsum` rather than a finite
-sum, and the chain in `Quantum/ArakiLieb` is finite-dimensional throughout. The
-obstruction is not the dilation -- the label space stays finite -- but that the von
-Neumann entropy is only lower semicontinuous, so the finite-dimensional theorem
-does not transfer by truncating the state and passing to the limit. Nothing here
-should be read as covering a thermal mode.
+## A mixed state of finite rank: the inequality
+
+A state of finite rank needs no operator either: it is an **ensemble** `w j`, a
+finite family of vectors with `∑ ‖w j‖² = 1`, and `ρ = ∑ j |w j⟩⟨w j|`. Its record
+is the Gram matrix `⟪w j, w j'⟫`, which carries the state's spectrum: the nonzero
+spectrum of `WᴴW` is that of `WWᴴ = ρ`, which is why its entropy is the state's.
+Nothing below constructs `ρ` as an operator; everything is the finite data.
+
+`MixedReadout` is such an ensemble together with a readout, written as the
+components `comp b j = Π_b (w j)`, orthogonal across outcomes. Then
+
+* `joint`: the Gram matrix of the doubly-indexed family is a state on `β × J` --
+  the cq-state. Cross-outcome orthogonality makes it block-diagonal in `b`, so it
+  is the record of the *pinched* state, whose ensemble is exactly `{Π_b w j}`;
+* `marginalRight_joint`: tracing out the outcome returns the Gram matrix of the
+  `w j`, i.e. the record of the state read;
+* `marginalLeft_joint`: tracing out the ensemble returns `diagonal p` with
+  `p b = ∑ j ‖Π_b w j‖²`, Born's rule for the outcome;
+* `production_le_bornEntropy`: **unconditional subadditivity**
+  (`Quantum.vonNeumannEntropy_le_add_marginals'`) then gives step 5 -- the entropy
+  the readout produces is at most the outcome's -- for every finite-rank state on
+  an arbitrary inner product space. No limit is taken and no trace-class theory is
+  used; what carries the argument is again that the record is finite.
+* `heat_ge_production_mixed`: and the cycle charges `k_B T` times the production.
+
+`vonNeumannEntropy_state_ofBlockSplit` checks the two fit together: a pure state is
+the `J = Unit` case, where the state's own record is `1 × 1` and the inequality
+degenerates to the identity above.
+
+**Not claimed.** A state of infinite rank -- a thermal mode, whose spectrum is
+`(1-x) xⁿ` over all `n`. That needs `S(ρ)` for infinite support, a `tsum` rather
+than a finite sum, and the von Neumann entropy is only lower semicontinuous, so the
+finite-rank theorem does not transfer by truncating and passing to the limit.
+Nothing here should be read as covering a thermal mode -- but note that a mode
+which has undergone finitely many registrations has a finite-rank state, so the
+case proved is the one a cell's chemistry actually presents.
 -/
 
 noncomputable section
 namespace Unification.CellBio
 
-open Unification.MeasurementAsErasure Unification.Landauer Matrix
+open Unification.MeasurementAsErasure Unification.Landauer Unification.Quantum Matrix
 open scoped InnerProductSpace ComplexOrder
 
-/-! ### What a readout with finitely many outcomes does to a state -/
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+
+/-! ### The record of a finite family of vectors
+
+The one construction the whole file rests on: a finite family of vectors in any
+inner product space, whose squared norms sum to one, has a Gram matrix that is a
+density matrix. The space's dimension never enters. -/
+
+section Gram
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **The Gram matrix** of a finite family: `⟪v i, v i'⟫`. -/
+def gramMatrix (v : ι → H) : Matrix ι ι ℂ :=
+  Matrix.of fun i i' => ⟪v i, v i'⟫_ℂ
+
+omit [Fintype ι] in
+@[simp]
+theorem gramMatrix_apply (v : ι → H) (i i' : ι) :
+    gramMatrix v i i' = ⟪v i, v i'⟫_ℂ := rfl
+
+omit [Fintype ι] in
+theorem gramMatrix_isHermitian (v : ι → H) : (gramMatrix v).IsHermitian := by
+  ext i i'
+  simp only [Matrix.conjTranspose_apply, gramMatrix, Matrix.of_apply, RCLike.star_def]
+  exact inner_conj_symm (v i) (v i')
+
+/-- The Gram matrix's quadratic form is the squared norm of the corresponding
+combination -- which is why it is positive semidefinite. -/
+theorem dotProduct_gramMatrix (v : ι → H) (x : ι → ℂ) :
+    star x ⬝ᵥ (gramMatrix v *ᵥ x) = ((‖∑ i : ι, x i • v i‖ ^ 2 : ℝ) : ℂ) := by
+  have hinner : ⟪∑ i : ι, x i • v i, ∑ i : ι, x i • v i⟫_ℂ
+      = ∑ i : ι, ∑ i' : ι, (starRingEnd ℂ) (x i) * (x i' * ⟪v i, v i'⟫_ℂ) := by
+    rw [sum_inner]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [inner_smul_left, inner_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i' _ => ?_
+    rw [inner_smul_right]
+  have hnorm : ((‖∑ i : ι, x i • v i‖ ^ 2 : ℝ) : ℂ)
+      = ⟪∑ i : ι, x i • v i, ∑ i : ι, x i • v i⟫_ℂ := by
+    rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+    simp only [RCLike.ofReal_eq_complex_ofReal]
+  rw [hnorm, hinner]
+  simp only [dotProduct, Pi.star_apply, RCLike.star_def, Matrix.mulVec, gramMatrix,
+    Matrix.of_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => ?_
+  ring
+
+theorem gramMatrix_posSemidef (v : ι → H) : (gramMatrix v).PosSemidef :=
+  Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (gramMatrix_isHermitian v) fun x => by
+    rw [dotProduct_gramMatrix]
+    exact Complex.zero_le_real.mpr (by positivity)
+
+theorem gramMatrix_trace (v : ι → H) :
+    (gramMatrix v).trace = ((∑ i : ι, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
+  rw [Complex.ofReal_sum]
+  simp only [Matrix.trace, Matrix.diag_apply, gramMatrix, Matrix.of_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+  simp only [RCLike.ofReal_eq_complex_ofReal]
+
+/-- **The record as a state.** A finite family of vectors whose squared norms sum
+to one has a Gram matrix that is a density matrix -- in any dimension. -/
+def gramDensity [DecidableEq ι] (v : ι → H) (hv : ∑ i : ι, ‖v i‖ ^ 2 = 1) :
+    DensityMatrix ι where
+  mat := gramMatrix v
+  posSemidef := gramMatrix_posSemidef v
+  trace_eq_one := by rw [gramMatrix_trace, hv, Complex.ofReal_one]
+
+@[simp]
+theorem gramDensity_mat [DecidableEq ι] (v : ι → H) (hv : ∑ i : ι, ‖v i‖ ^ 2 = 1) :
+    (gramDensity v hv).mat = gramMatrix v := rfl
+
+end Gram
+
+/-! ### What a readout with finitely many outcomes does to a pure state -/
+
 variable {β : Type*} [Fintype β] [DecidableEq β]
 
 /-- A readout with outcomes `β`, applied to a unit vector: the state is split into
@@ -81,58 +188,30 @@ def bornDist (S : BlockSplit H β) : ProbDist β where
 /-- **The record.** The registered state, written in the frame of the components:
 the Gram matrix `⟪Π_b ψ, Π_b' ψ⟫`. This is a `β × β` matrix whatever `H` is, which
 is the point -- a readout with finitely many outcomes leaves a finite record. -/
-def record (S : BlockSplit H β) : Matrix β β ℂ :=
-  Matrix.of fun b b' => ⟪S.comp b, S.comp b'⟫_ℂ
+def record (S : BlockSplit H β) : Matrix β β ℂ := gramMatrix S.comp
 
 omit [DecidableEq β] in
-theorem record_isHermitian (S : BlockSplit H β) : S.record.IsHermitian := by
-  ext b b'
-  simp only [Matrix.conjTranspose_apply, record, Matrix.of_apply, RCLike.star_def]
-  exact inner_conj_symm (S.comp b) (S.comp b')
+theorem record_isHermitian (S : BlockSplit H β) : S.record.IsHermitian :=
+  gramMatrix_isHermitian S.comp
 
 omit [DecidableEq β] in
 /-- The Gram matrix's quadratic form is the squared norm of the corresponding
 combination of components -- which is why it is positive semidefinite. -/
 theorem dotProduct_record (S : BlockSplit H β) (x : β → ℂ) :
-    star x ⬝ᵥ (S.record *ᵥ x) = ((‖∑ b : β, x b • S.comp b‖ ^ 2 : ℝ) : ℂ) := by
-  have hinner : ⟪∑ b : β, x b • S.comp b, ∑ b : β, x b • S.comp b⟫_ℂ
-      = ∑ b : β, ∑ b' : β, (starRingEnd ℂ) (x b) * (x b' * ⟪S.comp b, S.comp b'⟫_ℂ) := by
-    rw [sum_inner]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [inner_smul_left, inner_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b' _ => ?_
-    rw [inner_smul_right]
-  have hnorm : ((‖∑ b : β, x b • S.comp b‖ ^ 2 : ℝ) : ℂ)
-      = ⟪∑ b : β, x b • S.comp b, ∑ b : β, x b • S.comp b⟫_ℂ := by
-    rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
-    simp only [RCLike.ofReal_eq_complex_ofReal]
-  rw [hnorm, hinner]
-  simp only [dotProduct, Pi.star_apply, RCLike.star_def, Matrix.mulVec, record, Matrix.of_apply,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun b' _ => ?_
-  ring
+    star x ⬝ᵥ (S.record *ᵥ x) = ((‖∑ b : β, x b • S.comp b‖ ^ 2 : ℝ) : ℂ) :=
+  dotProduct_gramMatrix S.comp x
 
 omit [DecidableEq β] in
 theorem record_posSemidef (S : BlockSplit H β) : S.record.PosSemidef :=
-  Matrix.PosSemidef.of_dotProduct_mulVec_nonneg S.record_isHermitian fun x => by
-    rw [dotProduct_record]
-    exact Complex.zero_le_real.mpr (by positivity)
+  gramMatrix_posSemidef S.comp
 
 omit [DecidableEq β] in
 theorem record_trace (S : BlockSplit H β) : S.record.trace = 1 := by
-  have h : S.record.trace = ((∑ b : β, ‖S.comp b‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_sum]
-    simp only [Matrix.trace, Matrix.diag_apply, record, Matrix.of_apply]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
-    simp only [RCLike.ofReal_eq_complex_ofReal]
-  rw [h, S.normalised, Complex.ofReal_one]
+  rw [record, gramMatrix_trace, S.normalised, Complex.ofReal_one]
 
 /-- The record as a state in its own right. -/
-def recordDensity (S : BlockSplit H β) : DensityMatrix β where
-  mat := S.record
-  posSemidef := S.record_posSemidef
-  trace_eq_one := S.record_trace
+def recordDensity (S : BlockSplit H β) : DensityMatrix β :=
+  gramDensity S.comp S.normalised
 
 /-- **Orthogonality makes the record diagonal**, with the Born weights on it. -/
 theorem record_eq_diagonal (S : BlockSplit H β) :
@@ -141,7 +220,7 @@ theorem record_eq_diagonal (S : BlockSplit H β) :
   by_cases h : b = b'
   · subst h
     rw [Matrix.diagonal_apply_eq]
-    simp only [record, Matrix.of_apply]
+    simp only [record, gramMatrix, Matrix.of_apply]
     rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
     simp only [RCLike.ofReal_eq_complex_ofReal]
   · rw [Matrix.diagonal_apply_ne _ h]
@@ -207,6 +286,167 @@ theorem heat_ge_production_pure {bath : ThermalBath} (S : BlockSplit H β)
   exact cycle.totalHeat_ge
 
 end BlockSplit
+
+/-! ### A mixed state of finite rank, in any dimension
+
+The state is given as an ensemble `w j` with `∑ ‖w j‖² = 1`; the readout splits
+each ensemble member into components `comp b j = Π_b (w j)`, orthogonal across
+outcomes. Nothing is assumed about `H`. -/
+
+variable {J : Type*} [Fintype J] [DecidableEq J]
+
+/-- A readout with outcomes `β` applied to a finite-rank mixed state presented as
+an ensemble indexed by `J`. -/
+structure MixedReadout (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    (β : Type*) [Fintype β] (J : Type*) [Fintype J] where
+  /-- The component in outcome `b` of ensemble member `j`, i.e. `Π_b (w j)`. -/
+  comp : β → J → H
+  /-- Distinct outcomes are orthogonal -- across the whole ensemble, since the
+  projections do not see the ensemble index. -/
+  ortho : ∀ b b' : β, b ≠ b' → ∀ j j' : J, ⟪comp b j, comp b' j'⟫_ℂ = 0
+  /-- The ensemble is normalised: `Tr ρ = 1`. -/
+  normalised : ∑ b : β, ∑ j : J, ‖comp b j‖ ^ 2 = 1
+
+namespace MixedReadout
+
+variable (S : MixedReadout H β J)
+
+/-- Ensemble member `j` of the state read: its components summed. -/
+def vec (j : J) : H := ∑ b : β, S.comp b j
+
+/-- The distribution of outcomes: Born's rule for a mixed state. -/
+def bornDist : ProbDist β where
+  prob b := ∑ j : J, ‖S.comp b j‖ ^ 2
+  nonneg b := by positivity
+  sum_eq_one := S.normalised
+
+omit [DecidableEq β] [DecidableEq J] in
+/-- Cross terms vanish, so the ensemble's Gram matrix is the outcome-sum of the
+components' Gram matrices. -/
+theorem inner_vec (j j' : J) :
+    ⟪S.vec j, S.vec j'⟫_ℂ = ∑ b : β, ⟪S.comp b j, S.comp b j'⟫_ℂ := by
+  rw [vec, vec, sum_inner]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [inner_sum]
+  refine Finset.sum_eq_single b (fun b' _ hb' => S.ortho b b' (Ne.symm hb') j j')
+    (fun h => absurd (Finset.mem_univ b) h)
+
+omit [DecidableEq β] [DecidableEq J] in
+/-- Pythagoras, per ensemble member. -/
+theorem norm_sq_vec (j : J) : ‖S.vec j‖ ^ 2 = ∑ b : β, ‖S.comp b j‖ ^ 2 := by
+  have h := S.inner_vec j j
+  rw [inner_self_eq_norm_sq_to_K] at h
+  have h2 : ∀ b : β, ⟪S.comp b j, S.comp b j⟫_ℂ = ((‖S.comp b j‖ ^ 2 : ℝ) : ℂ) := fun b => by
+    rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+    simp only [RCLike.ofReal_eq_complex_ofReal]
+  simp only [h2, ← Complex.ofReal_sum, RCLike.ofReal_eq_complex_ofReal] at h
+  rw [← Complex.ofReal_pow] at h
+  exact Complex.ofReal_inj.mp h
+
+omit [DecidableEq β] [DecidableEq J] in
+theorem sum_norm_sq_vec : ∑ j : J, ‖S.vec j‖ ^ 2 = 1 := by
+  simp only [S.norm_sq_vec]
+  rw [Finset.sum_comm]
+  exact S.normalised
+
+omit [DecidableEq β] [DecidableEq J] in
+theorem sum_norm_sq_comp : ∑ p : β × J, ‖S.comp p.1 p.2‖ ^ 2 = 1 := by
+  rw [Fintype.sum_prod_type]
+  exact S.normalised
+
+/-- **The joint record: the cq-state.** The Gram matrix of the whole doubly-indexed
+family of components. Cross-outcome orthogonality makes it block-diagonal in the
+outcome, so it is the record of the *pinched* state, whose ensemble is exactly the
+components. -/
+def joint : DensityMatrix (β × J) :=
+  gramDensity (fun p : β × J => S.comp p.1 p.2) S.sum_norm_sq_comp
+
+/-- **The record of the state read**: the Gram matrix of the ensemble. Its nonzero
+spectrum is the state's own, since `WᴴW` and `WWᴴ = ρ` are isospectral. -/
+def state : DensityMatrix J := gramDensity S.vec S.sum_norm_sq_vec
+
+/-- **Tracing out the outcome returns the state read.** -/
+theorem marginalRight_joint : (marginalRight S.joint).mat = S.state.mat := by
+  ext j j'
+  simp only [marginalRight, state, joint, gramDensity_mat, gramMatrix, Matrix.of_apply,
+    Unification.Quantum.partialTraceLeft, Matrix.of_apply]
+  rw [S.inner_vec j j']
+
+/-- **Tracing out the ensemble returns Born's rule.** -/
+theorem marginalLeft_joint :
+    (marginalLeft S.joint).mat
+      = Matrix.diagonal (fun b => ((S.bornDist.prob b : ℝ) : ℂ)) := by
+  ext b b'
+  simp only [marginalLeft, joint, gramDensity_mat, gramMatrix, Matrix.of_apply,
+    Unification.Quantum.partialTraceRight, Matrix.of_apply]
+  by_cases h : b = b'
+  · subst h
+    rw [Matrix.diagonal_apply_eq]
+    simp only [bornDist, Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+    simp only [RCLike.ofReal_eq_complex_ofReal]
+  · rw [Matrix.diagonal_apply_ne _ h]
+    exact Finset.sum_eq_zero fun j _ => S.ortho b b' h j j
+
+theorem vonNeumannEntropy_marginalLeft_joint :
+    vonNeumannEntropy (marginalLeft S.joint) = shannonEntropy S.bornDist :=
+  EntanglementSharedStructure.vonNeumannEntropy_diagonal _ _ S.marginalLeft_joint
+
+theorem vonNeumannEntropy_marginalRight_joint :
+    vonNeumannEntropy (marginalRight S.joint) = vonNeumannEntropy S.state :=
+  Unification.Quantum.vonNeumannEntropy_congr S.marginalRight_joint
+
+/-- **Step 5 for a finite-rank mixed state, in any dimension.** The entropy a
+coarse readout produces is at most the entropy of the outcome it records. The state
+space is an arbitrary inner product space: no limit is taken, and no entropy of an
+infinite-dimensional operator appears, because the record of a finite-rank state
+read by finitely many outcomes is a finite matrix. -/
+theorem production_le_bornEntropy :
+    vonNeumannEntropy S.joint - vonNeumannEntropy S.state ≤ shannonEntropy S.bornDist := by
+  have h := Unification.Quantum.vonNeumannEntropy_le_add_marginals' S.joint
+  rw [S.vonNeumannEntropy_marginalLeft_joint, S.vonNeumannEntropy_marginalRight_joint] at h
+  linarith
+
+/-- **The heat charge for a mixed state.** The cycle that registers the outcome and
+clears the register exports at least `k_B T` times the entropy the readout
+produced. -/
+theorem heat_ge_production_mixed {bath : ThermalBath}
+    (cycle : RegistrationCycle bath S.bornDist) :
+    bath.kT * (vonNeumannEntropy S.joint - vonNeumannEntropy S.state)
+      ≤ cycle.totalHeat := by
+  have hkT : (0 : ℝ) ≤ bath.kT := le_of_lt bath.kT_pos
+  have h1 : bath.kT * (vonNeumannEntropy S.joint - vonNeumannEntropy S.state)
+      ≤ bath.kT * shannonEntropy S.bornDist :=
+    mul_le_mul_of_nonneg_left S.production_le_bornEntropy hkT
+  exact h1.trans cycle.totalHeat_ge
+
+end MixedReadout
+
+/-- A pure state is the one-member ensemble. -/
+def BlockSplit.toMixedReadout (S : BlockSplit H β) : MixedReadout H β Unit where
+  comp b _ := S.comp b
+  ortho b b' h _ _ := S.ortho b b' h
+  normalised := by simpa using S.normalised
+
+/-- **The two agree where they overlap.** For a one-member ensemble the state's own
+record is the `1 × 1` identity, so the inequality `production_le_bornEntropy`
+degenerates to the identity `production_eq_bornEntropy`. -/
+theorem vonNeumannEntropy_state_ofBlockSplit (S : BlockSplit H β) :
+    vonNeumannEntropy S.toMixedReadout.state = 0 := by
+  have hdiag : S.toMixedReadout.state.mat
+      = Matrix.diagonal (fun _ : Unit => ((1 : ℝ) : ℂ)) := by
+    ext u u'
+    have huu : u = u' := Subsingleton.elim u u'
+    subst huu
+    rw [Matrix.diagonal_apply_eq]
+    have hvec : S.toMixedReadout.vec u = S.whole := by
+      simp only [MixedReadout.vec, BlockSplit.toMixedReadout, BlockSplit.whole]
+    simp only [MixedReadout.state, gramDensity_mat, gramMatrix, Matrix.of_apply, hvec]
+    rw [inner_self_eq_norm_sq_to_K, S.norm_whole]
+    norm_num
+  rw [EntanglementSharedStructure.vonNeumannEntropy_diagonal _ _ hdiag]
+  simp [Real.negMulLog_one]
 
 /-! ### A mode of an oscillator, read by a threshold
 
@@ -304,4 +544,10 @@ open Unification.CellBio Unification.CellBio.BlockSplit
 #print axioms Unification.CellBio.l2Split
 #print axioms Unification.CellBio.equalSuperposition
 #print axioms Unification.CellBio.production_equalSuperposition
+#print axioms Unification.CellBio.gramDensity
+#print axioms Unification.CellBio.MixedReadout.marginalLeft_joint
+#print axioms Unification.CellBio.MixedReadout.marginalRight_joint
+#print axioms Unification.CellBio.MixedReadout.production_le_bornEntropy
+#print axioms Unification.CellBio.MixedReadout.heat_ge_production_mixed
+#print axioms Unification.CellBio.vonNeumannEntropy_state_ofBlockSplit
 end Audit
