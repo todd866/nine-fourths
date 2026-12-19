@@ -329,5 +329,155 @@ private def pairCost (m : ℕ) (t : ℝ) := 1-Real.cos t + extra m t
   have hh : Real.pi/4 + Real.pi/4 = Real.pi/2 := by ring
   norm_num [extended, stencil, extra, hh])
 
+/-! ## Does the readout measure displacement of the whole?
+
+Start from alignment and displace just one site by t. Suppose a
+π/4 increment is represented by the same isometry at each step and
+the reading is a fixed nonnegative multiple of squared distance
+from the initial state. The triangle inequality then bounds the
+quarter-turn reading by four times the eighth-turn reading. There
+is no dimension, smoothness or spectral assumption in this test.
+-/
+private def single (m : ℕ) (u : ℝ) := extended m (u/2) (u/2) (u/2)
+
+section
+variable {X : Type*} [PseudoMetricSpace X]
+
+#guard_msgs (drop info) in
+#check (show ¬ ∃ (T : X → X) (p : X) (c : ℝ), Isometry T ∧ 0 ≤ c ∧
+    single m (Real.pi/4) = c * dist p (T p)^2 ∧
+    single m (Real.pi/2) = c * dist p (T (T p))^2 from by
+  have formula (u : ℝ) : single m u = 5 * (1-Real.cos u) + 3 * extra m u := by
+    have hh : u/2 + u/2 = u := by ring
+    simp [single, extended, relativeEnergy, stencil, two_mul, hh, extra]
+    ring
+  have large : single m (Real.pi/2) = 8 := by
+    rw [formula]
+    norm_num [extra]
+  have small : single m (Real.pi/4) < 2 := by
+    have hc : 7/10 ≤ Real.cos (Real.pi/4) := by
+      rw [Real.cos_pi_div_four]
+      nlinarith [Real.sqrt_nonneg 2, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    have hb := Real.cos_le_one (Real.pi/4)
+    have hp : (1-Real.cos (Real.pi/4))^(m+3) ≤ (3/10 : ℝ)^3 :=
+      (pow_le_pow_left₀ (by linarith) (by linarith : 1-Real.cos (Real.pi/4) ≤ 3/10) _).trans
+        (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega))
+    have hq := mul_le_mul hp (show 1 + Real.cos (Real.pi/4) ≤ 2 by linarith)
+      (by linarith) (by norm_num)
+    rw [formula, extra]
+    linarith
+  rintro ⟨T, p, c, hi, hc, h₁, h₂⟩
+  have ht := dist_triangle p (T p) (T (T p))
+  rw [hi.dist_eq, ← two_mul] at ht
+  have hs := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg ht 2) hc
+  nlinarith)
+
+end
+
+/-! ## A reversible whole with a different measurement
+
+Use two rotation modes. A fixed detector combines their imaginary
+components before squaring. This implements the m = 0 single-site
+reading. It need not preserve distances under a common phase advance.
+-/
+private abbrev Rotor := ℂ × ℂ
+private def wave (u : ℝ) := Complex.exp (u * Complex.I)
+private def advance (u : ℝ) (p : Rotor) : Rotor := (wave u * p.1, wave (2*u) * p.2)
+private def readout (p : Rotor) : ℂ × ℝ := (p.1, p.1.im - p.2.im / 2)
+private def measured (r : ℂ × ℝ) := (5/2) * Complex.normSq (r.1 - 1) + 3 * r.2^2
+
+variable (p : Rotor) (u v : ℝ)
+#guard_msgs (drop info) in
+#check (show Isometry (advance u) from by
+  apply Isometry.of_dist_eq
+  intro a b
+  rw [Prod.dist_eq, Prod.dist_eq]
+  simp only [advance, dist_eq_norm, ← mul_sub, norm_mul, wave,
+    Complex.norm_exp_ofReal_mul_I, one_mul])
+
+#guard_msgs (drop info) in
+#check (show advance u (advance v p) = advance (u+v) p ∧ advance (-u) (advance u p) = p from by
+  have step (s r : ℝ) : advance s (advance r p) = advance (s+r) p := by
+    simp [advance, wave, mul_add, add_mul, Complex.exp_add, mul_assoc]
+  rw [step, step, neg_add_cancel]
+  simp [advance, wave])
+
+#guard_msgs (drop info) in
+#check (show measured (readout (advance u (1,1))) = single 0 u from by
+  have hh : u/2 + u/2 = u := by ring
+  have base : Complex.normSq (wave u - 1) = 2 * (1 - Real.cos u) := by
+    rw [Complex.normSq_apply]
+    simp [wave, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+    linear_combination Real.sin_sq_add_cos_sq u
+  have mixed : extra 0 u = (Real.sin u - Real.sin (2*u) / 2)^2 := by
+    rw [extra, Real.sin_two_mul]
+    linear_combination -(1-Real.cos u)^2 * Real.sin_sq_add_cos_sq u
+  have ez : extra 0 0 = 0 := by norm_num [extra]
+  have hw (r : ℝ) : (wave r).im = Real.sin r := Complex.exp_ofReal_mul_I_im r
+  simp only [measured, readout, advance, mul_one, base, hw]
+  simp [single, extended, relativeEnergy, stencil, two_mul, hh, mixed, ez]
+  ring)
+
+-- On this orbit the second mode equals the square of the first.
+-- The two-component readout recovers both modes even though its
+-- squared distance fails the isometry test. Recovery uses the
+-- full record, before assigning the scalar score.
+private def recover (r : ℂ × ℝ) : Rotor := (r.1, r.1^2)
+
+#guard_msgs (drop info) in
+#check (show recover (readout (advance u (1,1))) = advance u (1,1) from by
+  simp [recover, readout, advance, wave, two_mul, add_mul, Complex.exp_add, pow_two])
+
+-- Opposite quarter turns on this same orbit have equal scalar scores.
+-- Their records still separate the direction of the turn.
+#guard_msgs (drop info) in
+#check (show measured (readout (Complex.I,-1)) = measured (readout (-Complex.I,-1)) ∧
+    readout (Complex.I,-1) ≠ readout (-Complex.I,-1) from by
+  norm_num [measured, readout, Complex.normSq_apply])
+
+-- When the two initial phases are independent, the same detector
+-- identifies two states whose next records differ under the same step.
+#guard_msgs (drop info) in
+#check (show readout (1,1) = readout (1,-1) ∧
+    readout (advance (Real.pi/4) (1,1)) ≠ readout (advance (Real.pi/4) (1,-1)) from by
+  have hh : 2 * (Real.pi/4) = Real.pi/2 := by ring
+  have hw : (wave (Real.pi/2)).im = 1 := by
+    rw [wave, Complex.exp_ofReal_mul_I_im, Real.sin_pi_div_two]
+  simp [advance, readout, hh, hw]
+  linarith)
+
+-- Two retained records recover independent modes exactly when the
+-- second mode rotates through an angle with nonzero sine. The imaginary
+-- part at the second reading then determines the missing real part.
+-- The increments are known and the samples are exact. No count
+-- of registrations is assumed.
+private def imSecond (r : ℂ × ℝ) := 2 * (r.1.im - r.2)
+private def fromTwo (δ : ℝ) (r s : ℂ × ℝ) : Rotor :=
+  let b := imSecond r
+  let a := (imSecond s - Real.cos (2*δ)*b) / Real.sin (2*δ)
+  (r.1, ⟨a, b⟩)
+
+#guard_msgs (drop info) in
+#check (show Real.sin (2*u) ≠ 0 →
+    fromTwo u (readout p) (readout (advance u p)) = p from by
+  intro hn
+  apply Prod.ext
+  · rfl
+  · apply Complex.ext
+    · simp only [fromTwo, imSecond, readout, advance, Complex.mul_im,
+        wave, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+      rw [div_eq_iff hn]
+      ring
+    · simp only [fromTwo, imSecond, readout]
+      ring)
+
+#guard_msgs (drop info) in
+#check (show Real.sin (2*u) = 0 →
+    ((1,1) : Rotor) ≠ (1,-1) ∧ readout (1,1) = readout (1,-1) ∧
+    readout (advance u (1,1)) = readout (advance u (1,-1)) from by
+  intro hn
+  have hw : (wave (2*u)).im = 0 := (Complex.exp_ofReal_mul_I_im (2*u)).trans hn
+  norm_num [advance, readout, hw])
+
 end
 end PhaseScaling
