@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/EntangledMemory.lean` (a memory that starts entangled with the system: the law unchanged, the conditional form corrected, a Bell-pair counterexample, the horizon's step), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock), `RegistrationHeat/LightSubstrate.lean` and `RegistrationHeat/LightRecord.lean` (§L: light as the substrate pattern the record does not measure), `RegistrationHeat/MatterSubstrate.lean` and `RegistrationHeat/MatterHorizon.lean` (M: matter as the energy the record's cut ties up), `RegistrationHeat/Ringdown.lean` (Q: ringdown, a horizon that has not finished measuring), `RegistrationHeat/ModularFlow.lean` and `RegistrationHeat/EntropyFirstLaw.lean` (T: the record's time is its modular flow; the 2π and saturation).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/EntangledMemory.lean` (a memory that starts entangled with the system: the law unchanged, the conditional form corrected, a Bell-pair counterexample, the horizon's step), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock), `RegistrationHeat/LightSubstrate.lean` and `RegistrationHeat/LightRecord.lean` (§L: light as the substrate pattern the record does not measure), `RegistrationHeat/MatterSubstrate.lean` and `RegistrationHeat/MatterHorizon.lean` (M: matter as the energy the record's cut ties up), `RegistrationHeat/Ringdown.lean` (Q: ringdown, a horizon that has not finished measuring), `RegistrationHeat/ModularFlow.lean` and `RegistrationHeat/EntropyFirstLaw.lean` (T: the record's time is its modular flow; the 2π and saturation), `Quantum/BornFromHeat.lean` (S: the weights of a registration, fixed by the record's blindness to what it does not read), `Quantum/BlindCycle.lean` (S′: the cycle form is the count form; a non-blind rule that satisfies it).
 
 ## The law
 
@@ -2336,7 +2336,7 @@ COMPARISON (no proof uses it): Bisognano–Wichmann gives the wedge-restricted v
 
 **Verdict on (B).** Both halves of the brief's alternative are proved, each under its ledger. (ii) With the programme's ledger as it stands (lost registrations of the crossing patterns themselves), no charge falls on light at all, and `flux_is_lost_heat` fails for radiation: machine-checked (`unabsorbed_flux_fails`). (i) With the ledger that counts absorptions beyond the cut at the floor, `flux_is_lost_heat` holds for radiation exactly in the fraction absorbed: it holds iff `f = 1`, and the null rank-one traceless form carries over. The candidate resolution is consistent and exact, but it is a NAMED HYPOTHESIS (`ledger`, `AbsorbedBeyond`), not derived from the substrate: nothing in the model says that the outside record's loss of a pattern it never read is its absorber's count.
 
-**CONSEQUENCE (labelled; what the programme predicts that differs from the standard account).** The horizon's Clausius relation charges radiation only for the registrations its absorption makes. With the absorbers' ledger the area change, and so the curvature of the field equation derived from it, is sourced by `f T_rad`, `f` the fraction of the radiation eventually absorbed beyond the cut (`area_law_iff_fraction`); with the ledger as it stands, by none of it (`unabsorbed_no_focus`). Either way, light that is never absorbed does not gravitate. COMPARISON: general relativity sources curvature with all of `T_rad`. READING: whether a pattern is charged when it crosses depends on its later absorption; this is premise 7 (what injects information is upstream of what is measured), not a signal running backwards along a clock. A possible test, not worked out here: radiation that is never absorbed after it last registers with matter (most CMB photons after decoupling) would contribute to the expansion only through the fraction ever absorbed. COMPARISON (standard values): just after decoupling the photons' energy density is about a fifth of matter's, so the expansion history and the growth of structure from decoupling into the matter era would differ from the standard account.
+**CONSEQUENCE (labelled; what the programme predicts that differs from the standard account).** The horizon's Clausius relation charges radiation only for the registrations its absorption makes. With the absorbers' ledger the area change, and so the curvature of the field equation derived from it, is sourced by `f T_rad`, `f` the fraction of the radiation eventually absorbed beyond the cut (`area_law_iff_fraction`); with the ledger as it stands, by none of it (`unabsorbed_no_focus`). Either way, under this ledger light that is never absorbed does not gravitate. (Premise 1 rules this ledger out as the programme's; see (f). The theorems stand as statements about the absorbers' ledger.) COMPARISON: general relativity sources curvature with all of `T_rad`. READING: whether a pattern is charged when it crosses depends on its later absorption; this is premise 7 (what injects information is upstream of what is measured), not a signal running backwards along a clock. Worked out in (f) and [UNABSORBED_LIGHT.md](UNABSORBED_LIGHT.md). The original note: radiation that is never absorbed after it last registers with matter (most CMB photons after decoupling) would contribute to the expansion only through the fraction ever absorbed. COMPARISON (standard values): just after decoupling the photons' energy density is about a fifth of matter's, so the expansion history and the growth of structure from decoupling into the matter era would differ from the standard account.
 
 ### (d) Absorption: light becomes matter
 
@@ -2360,10 +2360,24 @@ In M's energy form the split moves with nothing exported (`absorb`); with `hpaid
 | `no_delayed_count` | An overwrite record of a reversible whole with count zero after two steps keeps count zero for ever. | THEOREM (obstruction) |
 
 So L's next step "count zero for `d` steps, then one bit" is false for the record's count (`cutCount` ranges over the whole's states, and an unclocked whole does not schedule an absorption for all of them). The nearest true statement holds per history of the read sector (`read_before`, `read_after`).
+### (f) The expansion the ledger sources; the observations
+
+The ledger of (c) fixes only the null–null equation. On a flat homogeneous expansion that is `Ḣ = −4πG Σ fᵢ(ρᵢ + pᵢ)` (`Expansion.NullNull`, NAMED HYPOTHESIS; the contraction `k·R k = −2Ḣ(k⁰)²` is a COMPARISON with FRW geometry).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `Expansion.lambdaEff_const` | While the fractions are fixed, `3H² − 8πG Σ fᵢρᵢ` is constant. | THEOREM |
+| `Expansion.lambda_jump`, `Expansion.stop_one_jump` | Where the fractions change it jumps by `8πG Σ (f₁ − f₂)ρ`; for one species that stops being charged, by `8πG ρ` of that species at that point. | THEOREM |
+| `Expansion.naive_nullNull_iff` | The Friedmann equation with `f·ρ` agrees with the null–null equation exactly where `Σ ḟᵢρᵢ = 0`. | THEOREM |
+
+[UNABSORBED_LIGHT.md](UNABSORBED_LIGHT.md) compares the result with nucleosynthesis and the microwave background. If neutrinos that are never absorbed again (after `T ≈ 1.5 MeV`) are charged like light, the ledger gives `Y_p = 0.195` against `0.2453 ± 0.0034` and gravitating radiation equivalent to `N_eff ≈ −0.2` against `2.99 ± 0.17`. Only the classification in which scattering is absorption and every neutrino is charged in full meets the background observables, and the premises decide neither reading. The smallest change that removes the conflict is that the horizon's own record registers what crosses it (premise 18 at every local horizon), which gives `f = 1` and contradicts no theorem above.
+
+**Settled by the premises (lead's reading, 19 December 2026).** Premise 1: "Clock rates depend on mass and energy." Energy enters without qualification, so energy that is never absorbed changes clock rates like any other, and `f = 1`. Premise 6 gives the ledger that does this: when the outside count stops, the horizon's entropy is the registrations the outside can no longer make, and the absorption of a crossing pattern is one of them whether or not anything beyond the cut absorbs it. The sentence "light that is never absorbed does not gravitate" in (c) is therefore retired as the programme's reading; (c)'s theorems remain true of the absorbers' ledger, and the measured values above are what that ledger would have cost. NOT SHOWN: a Lean ledger in which the lost registrations of an unread pattern are counted (premise 6's ledger for light), with `f = 1` as its theorem.
+
 
 ### Named hypotheses (N)
 
-`Absorbers.ledger` (the horizon's count of a crossing pattern is its absorber's registrations at the floor) and `AbsorbedBeyond` (`f = 1`) in (c); `hpaid` (the registration's heat is drawn from the absorbed energy) in (d). `EnergyIsTickCost` is not new: (b) restates it as the saturated budget bound.
+`Absorbers.ledger` (the horizon's count of a crossing pattern is its absorber's registrations at the floor) and `AbsorbedBeyond` (`f = 1`) in (c); `hpaid` (the registration's heat is drawn from the absorbed energy) in (d). `Expansion.NullNull` (the null–null equation on a flat homogeneous expansion) in (f). `EnergyIsTickCost` is not new: (b) restates it as the saturated budget bound.
 
 ### NOT SHOWN (N)
 
@@ -2774,7 +2788,7 @@ Premise 18; premise 0 (least forced heat). Named: `NoInterior`, `EntryPerBit`, `
 
 ### NOT SHOWN (R)
 
-`NoInterior` and the upper half of `EntryPerBit` from the premises; `CrossedAreLost` (section N's saturation); the Lorentzian existence condition and smoothness of the link metric; a lapse from local registration counts (D¹⁷'s mismatch); that a horizon's added links keep `LinkAreasQuadratic`; a concrete exchange graph that passes `LinkAreasQuadratic`; a lattice count proving the cubic link density.
+`NoInterior` and the upper half of `EntryPerBit` from the premises; `CrossedAreLost` (section N's saturation); the Lorentzian existence condition and smoothness of the link metric; a lapse from local registration counts (D¹⁷'s mismatch); that a horizon's added links keep `LinkAreasQuadratic`; a concrete exchange graph that passes `LinkAreasQuadratic`; a lattice count proving the cubic link density. (Section W answers the Lorentzian condition at a point, shows that no finite set of link directions passes and an isotropic continuum does, and shows that counts in one slice give no lapse.)
 
 ### Referee objections (R)
 
@@ -2902,6 +2916,565 @@ The area statement is untouched. COMPARISON: Jacobson (2015, entanglement equili
 2. **The `2π` is put in by hand** (referee). Yes: it is the normalisation in `ModularIsBoost`. The theorem is that no other temperature is then possible, and that the same premise gives first-order saturation with the exact deficit.
 3. **The ledger's two hypotheses restate what was assumed before** (referee). Partly. `ticks_are_entropy` identifies the pencil's lost ticks with the record's entropy gain; `charge_is_boost` identifies the emitter's boost charge with the record's. What is proved, not assumed: the deficit is exactly `T_U D`, it is never negative, it vanishes only without change, and it is second order.
 
+## U. Known horizon physics, formalised, and what the assumed statements say against it
+
+Lean: `RegistrationHeat/SchwarzschildMechanics.lean`, `Geometry/FocusingTheorem.lean`, `RegistrationHeat/CasiniBound.lean`, `RegistrationHeat/SpeedLimits.lean`. Standard results that the spine touches but did not contain, each tied to the programme's own objects so that the programme's assumed statements can be proved or refuted against them. Already in the library and not repeated: `BlackHole` (Schwarzschild `T_H`, `S`, `dE/dS = T_H`, `Mc² = 2T_H S`, Landauer at `T_H`), `KerrNewman` (first law with `Ω_H dJ + Φ_H dQ`, Smarr), `WriteRate` (Mandelstam–Tamm, Margolus–Levitin), `Jacobson`, `Geometry.raychaudhuri_focusing_chart` (Raychaudhuri at an equilibrium point), `Unruh`. All constants `G, c, ħ, k_B` are positive real parameters.
+
+### (a) Schwarzschild mechanics, and the first law as registration at the ceiling
+
+What it is here: the horizon is where exchange is measured (premise 18), and its record is counted in bits. Bekenstein–Hawking says how many: `S/(k_B ln 2)`. The first law says what each one costs.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `hawkingTemp_eq_surfaceGravity` | `T_H = ħκ/(2πc k_B)`, `κ = c⁴/(4GM)` (Hawking 1975). | THEOREM |
+| `first_law_area`, `first_law_area_curve` | `d(Mc²) = (κc²/8πG) dA` at every `M > 0` and along every differentiable family `M(t)` (Bardeen, Carter, Hawking 1973). | THEOREM |
+| `smarr_surfaceGravity` | `Mc² = κc²A/(4πG)` (Smarr 1973). | THEOREM |
+| `first_law_entropy_curve` | `dE = T_H dS` along every differentiable family. | THEOREM |
+| `bhBits_eq_bitsPerArea_mul_area`, `bitsPerArea_unique` | `S/(k_B ln 2) = σA` with `σ = 1/(4 ln 2 ℓ_P²)`, `ℓ_P² = ħG/c³`; it is the only `σ` that reproduces the count at any one mass. The area per registered bit is `4 ln 2 ℓ_P²`. | THEOREM |
+| `jacobsonEta_eq_bitsPerArea`, `newtonG_of_bitsPerArea` | Jacobson's `η = σ ln 2` (the conversion of `balance_iff_area_law`); `G_N = 1/(4ħη) = G/c³` at this `σ`. | THEOREM |
+| `bitsPerArea_mul_floor` | `σ · k_B T_H ln 2 = κc²/(8πG)`: the first law's coefficient is bits per area times the floor price of a bit. | THEOREM |
+| `bits_rate_at_floor` | As a function of `E = Mc²`, the count has derivative exactly `1/(k_B T_H ln 2)`: the section-N ceiling. | THEOREM |
+| `area_gain_exact` | For `M → M + δ`, `δE = c²δ`: `σΔA = ΔN = δE/(k_B T_H(M) ln 2) + 4πGδ²/(ħc ln 2)`. | THEOREM |
+| `bits_gain_trapezoid`, `bits_gain_bracket` | `ΔN = (δE/k_B ln 2) · ½(1/T_H(M) + 1/T_H(M+δ))` exactly (`1/T_H` is linear in `M`); for `δ ≥ 0`, `ΔN` lies between the ceilings at the two end temperatures. | THEOREM |
+| `windowLedger`, `window_bits_le_budget` | On a mass window `[M₀, M₁]`, count `S/(k_B ln 2)`, heat `Mc²` (energy taken in), temperature `T_H(M₁)`: both fields of `RegistrationHeat` hold. `bits_le_budget` applies. | CONSTRUCTION, THEOREM |
+| `window_saturates_iff` | That ledger saturates `bits_eq_budget_iff` over a stretch exactly when the stretch is empty. | THEOREM |
+| `initial_temperature_ledger_lt` | Any `RegistrationHeat` at `T_H(M)` fed at most `c²δ` (`δ > 0`) registers at least `4πGδ²/(ħc ln 2)` fewer bits than `σΔA`. | THEOREM |
+
+**Against the assumed statements.** For Schwarzschild, `AreaIsCount` with `σ = 1/(4 ln 2 ℓ_P²)` (count `= σA`) and saturation (every bit taken in at the floor `k_B T_H ln 2`) together are the first law, and neither alone is. With `σ` alone the budget bound gives only `σ dA ≤ dE/(k_B T_H ln 2)`, i.e. `c² dM ≥ (κc²/8πG) dA`. With saturation alone the count gains `dE/(k_B T_H ln 2)` but nothing says that count is an area. With both, `bitsPerArea_mul_floor` turns `σ dA · k_B T_H ln 2 = dE` into `c² dM = (κc²/8πG) dA`, and `bitsPerArea_unique` says no other `σ` does it.
+
+**Mismatch, stated exactly.** `RegistrationHeat` carries one temperature per ledger. The horizon's temperature is set by its own count (`T_H ∝ 1/M ∝ 1/√N`). So saturation holds as a rate (`bits_rate_at_floor`), and over a finite stretch the horizon registers exactly `∫ dE/(k_B T_H(E) ln 2)` (`bits_gain_trapezoid`): more than the ceiling at the initial temperature (`initial_temperature_ledger_lt`), less than the ceiling at the final one. For the two to be compatible at finite absorption, one of: (i) the ledger is taken per infinitesimal step (the first-order form used by `LostRegistrars` and `RegistrationBalance`, which are pointwise and first-order already); or (ii) `RegistrationHeat` is generalised to a count-dependent temperature, `heat q − heat p ≥ ∫ k_B T(N) ln 2 dN`, whose saturation is then exactly the Schwarzschild relation. Nothing in the horizon's account conflicts with section N's pricing; what differs is that N's ledger fixes `T`.
+
+### (b) Any thermal family, and Kerr–Newman
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `family_bits_rate` | If `dS/dE = 1/T`, the count `S/(k_B ln 2)` grows at `1/(k_B T ln 2)` per unit energy. | THEOREM |
+| `familyLedger`, `family_bits_le_budget` | On any energy window where `T ≥ T_min > 0`, the family is a `RegistrationHeat` at `T_min`; `bits_le_budget` holds for it. | CONSTRUCTION, THEOREM |
+| `schwarzschild_isThermalFamily` | Schwarzschild is such a family: `d S_BH(E/c²)/dE = 1/T_H`. | THEOREM |
+| `kn_bits_rate` | Strictly subextremal Kerr–Newman, any differentiable `(N, J, Q)`: `dN = (dE − Ω_H dJ − Φ_H dQ)/(k_B T_H ln 2)`. | THEOREM |
+| `kn_work_carries_no_bits` | If `dE = Ω_H dJ + Φ_H dQ`, then `dN = 0`. | THEOREM |
+
+**Against the assumed statements.** Every equilibrium family is registration at the ceiling to first order; the first law adds nothing beyond `T = (dS/dE)⁻¹` and `ln 2` per bit. For Kerr–Newman, only the heat part of what crosses is registered: rotational and electrostatic work leave the count unchanged. `LostRegistrars.flux_is_lost_heat` identifies `δQ` with the heat of lost registrations. For a rotating or charged horizon that is compatible only if `δQ` is the energy measured along the horizon's own generator `∂_t + Ω_H ∂_φ` with the electrostatic work removed, which is what `dE − Ω_H dJ − Φ_H dQ` is. If `δQ` were read as `dE`, the identification would charge bits for work. NOT SHOWN: that Jacobson's local boost energy reduces to this combination for a Kerr–Newman horizon.
+
+### (c) Focusing and the area theorem
+
+What it is here: the generators of a horizon are where exchange is measured. Hawking's theorem says the measured area does not shrink. The programme's own statement is that a registration is never undone (`TickCount.mono`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `riccati_bound` | If `u' ≤ −u²/n` on `[0, L)`, `n > 0`, `u(0) = u₀ < 0`: `n + u₀λ > 0` and `u(λ) ≤ n u₀/(n + u₀λ)`. Proved in full (antitone, then `1/u − λ/n` monotone). | THEOREM |
+| `caustic_within` | Such a `u` exists on `[0, L)` only if `L ≤ n/|u₀|`. | THEOREM |
+| `focusing`, `focusing_caustic` | With Raychaudhuri `θ' = −θ²/(d−2) − σ̂² − R(k,k)`, Einstein `R(k,k) = (8πG/c⁴)T(k,k)` and the NEC: `θ' ≤ −θ²/(d−2)`, and `θ(0) < 0` forces a caustic within affine distance `(d−2)/|θ(0)|` (Penrose 1965; Hawking and Ellis 1973). | THEOREM (from the named Raychaudhuri input) |
+| `area_theorem_expansion`, `area_theorem` | A generator with no future caustic has `θ ≥ 0` for all `λ ≥ 0`, and an area element with `a' = θa`, `a > 0` is non-decreasing (Hawking 1971). | THEOREM (same input) |
+| `tickCount_of_monotone_area`, `monotone_area_of_tickCount` | At `σ > 0` registered bits per unit area, `σa` is the count of a `TickCount` along the generator exactly when `a` is non-decreasing. | CONSTRUCTION, THEOREM |
+| `area_theorem_count` | Under the area theorem's inputs, `σa` is such a count for every `σ`. | THEOREM |
+
+**Against the assumed statements.** Under `AreaIsCount` (the count and `σδA` differ by a bounded amount on every null ray), the count's monotonicity and the area theorem are the same statement read from the two sides: `monotone_area_of_tickCount` makes a shrinking area incompatible with a count held at a fixed area per registered bit, and `area_theorem_count` says the NEC with Einstein's equation supplies exactly the monotonicity a count needs. Where the area along a generator would shrink, the generator ends within `(d−2)/|θ|` (`focusing_caustic`): the count held on it is not undone, the generator leaves the horizon.
+
+**Mismatch, stated exactly.** Where the NEC fails (Hawking emission), the area shrinks while no `TickCount` decreases. Compatibility needs the count of the horizon not to be `σA` alone there: the registrations made by the emission must be counted with it (the generalised second law's form, referee objection 5 above). Section N's `bits_le_budget` and (a)'s `windowLedger` both count absorption only; a ledger for emission is NOT SHOWN.
+
+### (d) Bekenstein's bound in Casini's form
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `casini_bound`, `casini_eq_iff` | From the exact first law `ΔS = Δ⟨K⟩ − S(ρ′‖ρ)` and `S(ρ′‖ρ) ≥ 0`: `ΔS ≤ Δ⟨K⟩`, with equality exactly when `S(ρ′‖ρ) = 0` (Casini 2008). | THEOREM (from `ModularFirstLaw`) |
+| `boost_energy_le` | Nonnegative energies `eᵢ` at distances `xᵢ ≤ R` from the edge: `Σ xᵢeᵢ ≤ R Σ eᵢ`. | THEOREM |
+| `bekenstein_bound`, `bekenstein_bound_kB` | Under `WedgeModular` (`K = (2π/ħc) K_b`, Bisognano–Wichmann): `ΔS ≤ 2πER/(ħc)`; `k_B ΔS ≤ 2πk_B ER/(ħc)` (Bekenstein 1981). | THEOREM (from the two named inputs) |
+| `bekenstein_bits_eq_unruh_floor`, `budget_bits_le_bekenstein` | In bits the bound is `(2π/ln 2)(ER/c)/ħ`: the floor price at the Unruh temperature of any `κ` of boost energy `κ(ER/c)`. A ledger at `T_U` fed that boost energy registers at most this many bits (`bits_le_boostCharge`). | THEOREM |
+| `schwarzschild_saturates_bekenstein` | `S_BH = 2πk_B (Mc²) r_s/(ħc)`: the hole saturates the bound at `E = Mc²`, `R = r_s`. | THEOREM |
+
+**Against the assumed statements.** Bekenstein's bound in bits and section N's budget bound at `T_U` are the same inequality with boost charge `ER/c`. `EnergyIsTickCost` (TickAction §3) is its saturation, emitter by emitter. Under the identification "bits lost = `ΔS/ln 2`", saturation is `S(ρ′‖ρ) = 0` (`casini_eq_iff`). Relative entropy vanishes only for `ρ′ = ρ` (Klein's equality case; not formalised here), and it is second order in `ρ′ − ρ`. So exact saturation for a finite crossing is impossible under that identification, and first-order saturation holds automatically. This is the same verdict as (a): the ceiling is met as a rate, not over a finite stretch. For `EnergyIsTickCost` and Casini to be compatible, `EnergyIsTickCost` must be read as the first-order statement, which is the form in which Jacobson uses Clausius.
+
+**Dependency.** `ModularFirstLaw` is the `modular-time` branch's identity, stated here as a hypothesis because that branch is not on `main`. When it lands, construct `ModularFirstLaw` from it.
+
+### (e) The speed limit of a registration
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `speedLimit_of_margolusLevitin`, `speedLimit_of_mandelstamTamm` | `RegistrationCore.SpeedLimit` holds for every registration that takes a finite state to an orthogonal one, with `E` the mean energy above the ground level, or the spread. | THEOREM |
+| `registration_energy_ge_ml` | `speedLimit_energy_ge` with its hypothesis proved: excitation `≥ max(k_B T ln 2, πħν/2)`. | THEOREM |
+| `crossover_at_unruh`, `crossover_at_hawking` | The crossover rate `(2 ln 2/π) k_B T/ħ` is `(ln 2/π²)κ` at `T_U` and `(ln 2/π²)κ/c` at `T_H`; `ħ` cancels. | THEOREM |
+| `thermal_rate_speed_floor` | At one registration per thermal time `ħ/(k_B T)`, the speed-limit floor is `π/(2 ln 2) ≈ 2.27` times Landauer's, strictly above it. | THEOREM |
+
+**Against the assumed statements.** Referee objection 6 is now a theorem, not a premise: `SpeedLimit` is supplied by Margolus–Levitin. Section C reads temperature as a tick rate `k_B T/ħ`. At that rate each registration needs at least `(π/2) k_B T`, not `k_B T ln 2`, if the registration is an orthogonalisation of a finite state. For section C and section N to be compatible, either (i) registrations at a horizon run at most at `(ln 2/π²)κ/c`, a factor `2 ln 2/π` below the thermal rate `κ/(2πc)`, or (ii) a registration is not an orthogonalisation of a finite state (a merge of histories by a finite record, `tick_iff_collapse`, need not orthogonalise the substrate's state; premise 0's collapse is upstream of any finite state space, and `WriteRate`'s bound is for a finite one). This is a named conflict; which side gives is NOT SHOWN.
+
+### Named hypotheses (U)
+
+`Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri` (the full Raychaudhuri equation along a generator); `Focusing.NullEnergy.einstein`, `Focusing.NullEnergy.nec`; `CasiniBound.ModularFirstLaw.first_law`, `.relEnt_nonneg` (pending `modular-time`); `CasiniBound.WedgeModular.modular_is_boost` (Bisognano–Wichmann). Section U adds no hypothesis about the programme: every bridge to the programme's objects is a theorem.
+
+### NOT SHOWN (U)
+
+The Raychaudhuri equation along a whole generator from a metric (the library has it at an equilibrium point); a ledger for emission (NEC violation); Jacobson's local boost energy for a Kerr–Newman horizon as `dE − Ω_H dJ − Φ_H dQ`; Klein's equality case; whether section C's thermal tick or section N's pricing gives way in (e).
+
+### Referee objections (U)
+
+1. **The bridges are algebra** (referee). They are; their content is which programme statement each standard result fixes: `σ` (`bitsPerArea_unique`), saturation as a rate and not over a stretch (`window_saturates_iff`, `casini_eq_iff`), monotone counts as the area theorem (`monotone_area_of_tickCount`), and the speed limit as a theorem.
+2. **The Schwarzschild ledger's heat is energy taken in, not exported** (referee). `RegistrationHeat.heat` is the energy that pays for registrations. At a horizon it is the energy that crosses, as in Jacobson's `δQ` and `flux_is_lost_heat`.
+
+## S. The weights of a registration from the heat law
+
+Lean: `Unification/Quantum/BornFromHeat.lean`.
+
+The question (owner, 19 December 2026): what blocks the sentence "quantum mechanics is thermodynamic"? In the library the Born weights came from Busch's theorem (`Quantum.EffectProbability.born_rule`), whose inputs are positivity, normalisation and finite additivity on effects, while the heat-law sections A to A8 and L take density matrices with the weights `tr(ρP)` as given. This section asks which of the record's own conditions fix the weights, and whether the second law is one of them.
+
+### (a) What a weight rule is
+
+A whole changes reversibly; a cut reads some of its modes; a registration is a dimensional collapse of the whole onto alternatives. A **weight rule** gives the weights with which the alternatives occur in the record. The record's averaged state is the weighted mixture, and its count is computed from those weights. In Lean (`WeightRule`) the rule takes the state of a finite whole, written in the coordinates `c : α → ℂ` of the alternatives of a **complete** registration (each alternative is one mode of the whole), and returns a probability vector on `α`. Nothing assumes the weights are `‖c a‖²`. The f-rules `f(‖c_a‖²) / Σ_b f(‖c_b‖²)` (`fRule`) and the power rules `|c_a|^k / Σ_b |c_b|^k` (`powerRule k`) are instances.
+
+When two cuts register the parts `ι` and `κ` of one whole, the registration of the whole is joint: alternatives `(i, k)`. The record of the cut that reads `ι` is the joint record with the alternatives of `κ` forgotten, `marginal R Ψ i = Σ_k weight(Ψ)(i, k)`. That is how a classical record is coarse-grained, and it relates alternatives of one registration only.
+
+### (b) The conditions, in the programme's terms
+
+| Condition | Statement | Status |
+| --- | --- | --- |
+| H1 `Blind` | The record of the cut reading `ι` depends only on the state it reads, `reduced Ψ` (`ρ_ι`). This is §L's blindness (`record_blind_iff`: a record that reads through `π` keeps the same history exactly when the read sector does) stated for weighted records. It is the programme's form of no-signalling. | NAMED HYPOTHESIS |
+| `UnreadBlind` | A reversible change `U` of the unread part (`unread U Ψ`, `Uᴴ U = 1`) leaves the record of the read part. `reduced_unread` proves that `U` leaves `ρ_ι`; `blind_unreadBlind`: `Blind` contains `UnreadBlind`. The converse is the uniqueness of purifications, which is not formalised here. | NAMED HYPOTHESIS; inclusion THEOREM |
+| H1′ `Unoccupied` | Adjoining alternatives in which the whole has no amplitude leaves the weights of the others. The whole has infinitely many modes (premise 4); a finite cut's weights cannot depend on how many of them are unoccupied. | NAMED HYPOTHESIS |
+| `PhaseBlind` | A change of phase of each alternative's amplitude leaves the weights. This is H1 for reversible change inside an alternative, which the registration does not read. | NAMED HYPOTHESIS |
+| `Relabel` | The weights do not depend on the names of the alternatives. | NAMED HYPOTHESIS |
+| H2 (count form) | A registration does not lower a cut's count: the entropy of the cut's record is at least the entropy of the state the cut held. Section A's ledger has this for the weights `tr(ρP)` (`vonNeumann_pinch_ge`). | Prose only; its violation on two witnesses is a THEOREM (e) |
+| H3 | Registering in two stages gives the weights of registering at once when nothing is merged between the stages. | Not used. See (c) |
+
+### (c) H3 is additivity renamed
+
+Summing the two-stage weights over the second stage gives: the weight of a coarse alternative equals the sum of the weights of the fine alternatives it contains. For a complete registration that is finite additivity on commuting projections, the case of Busch's (and Gleason's) additivity for one orthogonal decomposition and its coarse-grainings. H3 together with `Relabel` already gives the weights `‖c a‖²` by the argument in (d), so it would put the conclusion into the input. It is not assumed. `W_coarse` proves it from H1, H1′ and `Relabel`.
+
+### (d) THEOREM: the weights are `‖c_a‖²`
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `weight_eq_W` | With `PhaseBlind`, the weights depend on the state only through the branch weights `‖c a‖²`: `weight c = W (‖c‖²)`, where `W p` is the rule on the real amplitudes `√p`. | THEOREM |
+| `W_pad` | With `Relabel` and `Unoccupied`, a branch-weight vector with zeros adjoined along an injection keeps its weights, and the adjoined alternatives get weight zero. | THEOREM |
+| `W_coarse` | **Additivity derived.** With `Relabel`, `Unoccupied` and `Blind`, for every coarse-graining `π : α → β`, the weight of `b` under the coarse branch weights equals the sum of the fine weights over `π⁻¹ b`. Proof: two states of the whole `β × (α ⊕ β)`, one carrying the fine branches of `b` in the unread part and one carrying the coarse branch in a single unread mode, have the same `ρ_β` (`reduced_sqrt`); `Blind` equates their records; `W_pad` reads each record. | THEOREM |
+| `W_swap`, `W_uniform` | Equal branch weights get equal weights; uniform branch weights get uniform weights. | THEOREM |
+| `W_rational` | Branch weights `m a / N` get the weights `m a / N` (coarse-grain the uniform vector on `Σ a, Fin (m a)`). | THEOREM |
+| `W_eq_g`, `g_mono`, `g_eq` | Every weight is the weight `g(t)` of a branch of weight `t` against the rest; `g` is monotone (two coarse-grainings of `(s, t − s, 1 − t)`) and equals `t` on rationals, so `g(t) = t` for every `t ∈ [0, 1]`. Monotonicity replaces any continuity condition. | THEOREM |
+| `born_of_blind` | **A weight rule with `PhaseBlind`, `Relabel`, `Blind` and `Unoccupied` gives every alternative of every complete registration of every finite whole the weight `‖c_a‖²`.** The number of alternatives is any finite number, two included. | THEOREM |
+| `bornRule_phaseBlind`, `bornRule_relabel`, `bornRule_blind`, `bornRule_unoccupied` | The rule `‖c_a‖²` has all four properties, so the hypotheses are consistent. | THEOREM |
+| `fRule_linear` | An f-rule with `Blind` and `f 0 = 0` has `f x = 2 f(1/2) x` on `[0, 1)`. | THEOREM |
+
+Dimension two. Gleason's theorem needs a space of dimension at least three, because in dimension two additivity on one decomposition constrains nothing across decompositions. Here the cut may have two alternatives: the constraint comes from the unread part of the whole, through `Blind`, and the whole in `W_coarse` always has more than two modes.
+
+### (e) Violation witnesses
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `Ψw`, `Hw`, `Φw`, `Hw_unitary`, `witness_step`, `witness_reduced` | Two qubits. The read qubit `ι`, the unread qubit `κ`; `Ψw = (3/5)|00⟩ + (4/5)|1⟩(3/5|0⟩ + 4/5|1⟩)`. `Hw = [[3/5, 4/5], [4/5, −3/5]]` is a rational reflection of `κ` (`Hwᴴ Hw = 1`) exchanging `|0⟩` and `3/5|0⟩ + 4/5|1⟩`; `Φw = (1 ⊗ Hw) Ψw = (3/5)|0⟩(3/5|0⟩ + 4/5|1⟩) + (4/5)|10⟩`. The cut reading `ι` holds the same state in both. | Definition, THEOREM |
+| `power_not_unreadBlind`, `power_not_blind` | For every real `k ≠ 0, 2` the power rule violates `UnreadBlind` on this witness, so it violates H1. With `A = (9/25)^{k/2}`, `B = (16/25)^{k/2}` the two records of `ι` agree exactly when `AB((A + B)² − 1) = 0`, that is when `(3/5)^k + (4/5)^k = 1` (`pyth`): the 3-4-5 triangle, true only at `k = 2`. | THEOREM |
+| `power_zero_not_unoccupied` | `k = 0` (every alternative weighted alike) violates `Unoccupied` instead. | THEOREM |
+| `powerRule_two` | `k = 2` is the rule `‖c_a‖²`. | THEOREM |
+| `depol_phaseBlind`, `depol_relabel`, `depol_blind`, `depol_not_unoccupied` | The rule `(1 − l)‖c_a‖² + l/|α|` has `PhaseBlind`, `Relabel` and `Blind` but not `Unoccupied` for `l > 0`. `Unoccupied` is independent of the other three, and needed. | THEOREM |
+| `Ψ4`, `power_four_lowers_count` | `k = 4`, the whole `(3/5)|00⟩ + (4/5)|11⟩`: the cut reading the first qubit holds `diag(9/25, 16/25)` (`Ψ4_reduced`); the record of the joint registration gives it weights `(81/337, 256/337)`, whose binary entropy is lower. The cut's count falls (H2 count form violated). | THEOREM |
+| `Ψ1`, `power_one_lowers_count` | `k = 1`, the whole `(4/5)|0⟩(3/5|0⟩ + 4/5|1⟩) + (3/5)|1⟩|2⟩` (qubit and qutrit): the cut holds `diag(16/25, 9/25)` (`Ψ1_reduced`); its record has weights `(28/43, 15/43)`, binary entropy lower. | THEOREM |
+
+READING. A power rule with `k > 2` concentrates the record on the larger branch; with `k < 2` it favours a branch that is split into more pieces in the unread part. Either way the record of the cut depends on what the cut does not read, and on these witnesses the cut's count goes down.
+
+### (f) The second law does not select the weights
+
+The flattened rule `flatRule`: `f(x) = x` for `x ≤ 1/2`, `f(x) = x (3/2 − x)` for `1/2 < x ≤ 1`. It has `PhaseBlind`, `Relabel` and `Unoccupied` (`flatRule_*`) and violates `Blind` (`flat_not_blind`: `f(3/4) = 9/16 ≠ 3/4`). THEOREM.
+
+NOT SHOWN in Lean (argument): it satisfies H2 in count form for every whole and every pair of cuts. At most one alternative `x₀` of a joint registration has branch weight `v > 1/2`; every other is weighted linearly. So the record of a cut is the vector `p` of row sums (the diagonal of `ρ_ι`) with mass `δ = v (v − 1/2)` removed from the row `i₀` containing `x₀` and every entry renormalised: `w_{i₀} = (p_{i₀} − δ)/(1 − δ)`, `w_j = p_j/(1 − δ)`. Since `δ ≤ 2 p_{i₀} − 1`, `w_{i₀}` stays the largest entry, and every partial sum of the largest entries of `w` is at most that of `p`: `w` is majorised by `p`, so `H(w) ≥ H(p) ≥ S(ρ_ι)`. The cut's count never falls.
+
+So the second law in count form does not fix the weights: a rule can obey it for every cut and still not be `‖c_a‖²`. What fixes them is H1, that a cut's record is a function of what the cut reads.
+
+COMPARISON. Peres (1989) showed that a nonlinear modification of quantum mechanics that could distinguish two preparations with the same density matrix would let a cycle with semipermeable membranes violate the second law. The premise of that argument, that the thermodynamic state of a system is fixed by its density matrix, is H1 read thermodynamically: the cut's thermodynamic state is fixed by what it reads. Hänggi and Wehner (2013) derive a similar link between a violation of the uncertainty relations and a violation of the second law. Section S′ asks whether a cycle turns a violation of H1 into net negative heat at one temperature. It does not in any ledger whose entropy is a state function: the swap rule violates H1 and satisfies the cycle form (`cycleForm_not_blind`).
+
+### (g) What the theorem covers, and the rung
+
+* **Complete registrations.** `WeightRule` gives weights to alternatives that are single modes of the whole, and a cut's coarser record is the marginal of a joint complete registration. A registration whose alternatives have dimension greater than one with the rest left unregistered (the label blocks of §A1) needs two further steps, NOT SHOWN in Lean: covariance under every reversible change inside each alternative (the general form of `PhaseBlind`), which makes the weights a function of the branch weights and the dimensions of the alternatives; and `Unoccupied` applied inside an alternative, which removes the dimensions. Alternatively, a block registration is the marginal of a complete one when the cut's weights do not depend on whether an unread part is registered by another cut; that condition is additivity over refinements on an unread tensor factor and is not used.
+* **Inputs that remain.** Complex amplitudes; the whole as a tensor product of the parts the cuts read; unitary change; the rule taking the state's coordinates in the registration's basis (covariance under the whole's unitaries). None of these is derived.
+* **Rung.** Every whole in the Lean is finite. The ontology's modes are infinite-dimensional. What transfers: each hypothesis is required only on wholes with finitely many occupied modes, which are states of the infinite whole too, and with `Unoccupied` a statement about a finite whole is a statement about the same state in any larger one. The conclusion concerns the branch weights of finitely many alternatives, which is what a readout with finitely many outcomes produces whatever the dimension of the whole: its components `Π_b ψ` are mutually orthogonal and finitely many. NOT SHOWN: a rule defined for states with infinitely many occupied modes, or registrations with infinitely many outcomes.
+
+### (h) Compatibility with the other pieces
+
+* **Section A.** The ledger of A to A8 uses the pinching with weights `tr(ρP)`. Section S supplies those weights for complete registrations under H1 and H1′; nothing in A changes.
+* **Section L.** `record_blind_iff` is a statement about deterministic records reading through a map `π`. `Blind` is the same statement for the weights of a probabilistic record. The two agree in content but are different Lean objects: NOT SHOWN, a lemma deriving `Blind` from `record_blind_iff` applied to records that store the alternative registered.
+* **Busch's theorem.** `EffectProbability.born_rule` assumes additivity on all effects and gets `tr(ρE)` for every effect. Section S assumes no additivity and gets `‖c_a‖²` for complete registrations; it says nothing about effects that are not projections.
+
+### Verdict
+
+* "The quantum rules for observation are the second law applied to registrations" is **not** a theorem, and on the evidence of (f) it is not true in the count form of the second law: the flattened rule keeps every cut's count from falling and does not give the weights `‖c_a‖²`.
+* What is a theorem (`born_of_blind`): **given complex amplitudes, the whole as a tensor product of what the cuts read, and unitary change, the weights of every complete registration are `‖c_a‖²` exactly when the record of each cut depends only on what that cut reads (H1, the programme's no-signalling, §L's blindness), does not count unoccupied modes (H1′), and does not see the phases inside an alternative or the names of the alternatives.** Additivity, the input of Busch's theorem, is derived (`W_coarse`).
+* Which conditions are thermodynamic: H1 can be read as "a cut's thermodynamic state is fixed by what it reads", the premise of Peres's second-law argument; it is not the second law itself. H1′ is the infinite-dimensional whole: a finite cut cannot count modes nothing occupies. The second law in count form excludes the power rules on the witnesses of (e) but does not select the weights.
+* New or known: a formalisation of a known line of argument. COMPARISON: Zurek's derivation from envariance (2003, 2005) uses phase invariance (here `PhaseBlind`), invariance under swaps undone on the environment (here `Blind`), fine-graining with an ancilla to reach rational weights (here `W_coarse`, `W_rational`) and continuity (here replaced by monotonicity, `g_mono`). Gleason's theorem and Busch (2003) assume additivity. What is specific here: `Unoccupied` is isolated as the condition that zero amplitude carries no weight, and shown independent (`depol_*`); the derivation is machine-checked; the 3-4-5 witness rules out every power rule `k ≠ 0, 2` on one two-qubit whole.
+
+### Referee objections (S)
+
+1. **"`marginal` already assumes additivity"** (referee). It sums the weights of alternatives of one joint registration, which is how a classical record is coarse-grained. Busch's additivity relates the weights of different registrations; here that relation (`W_coarse`) is proved, by comparing two different wholes with the same reduced state.
+2. **"`Unoccupied` is noncontextuality in disguise"** (referee). It concerns only alternatives with zero amplitude. The depolarised rule satisfies everything else and fails it, so it carries content the others lack; it does not say that the weight of an occupied alternative is independent of the rest of the registration.
+3. **"A cut's entropy may fall when it becomes correlated with another record"** (referee, against reading (e) as a second-law violation). The joint record's entropy rises in both witnesses; standard thermodynamics allows a marginal to fall. My view, labelled as mine: under premise 6 each cut keeps its own count, so a fall in one cut's count with no registration it pays for is a violation of that cut's ledger. This is the programme's reading, not the textbook one, and (f) shows it does not select the weights anyway.
+
+### Next steps (S)
+
+1. The cycle: done in S′, with a negative result. The cycle form is the count form, and the swap rule violates H1 while satisfying it.
+2. Block registrations: formalise covariance inside an alternative and `Unoccupied` inside an alternative, covering the label blocks of §A1.
+3. Derive `Blind` from `record_blind_iff`.
+
+## S′. The cycle
+
+Lean: `Unification/Quantum/BlindCycle.lean`.
+
+The question left by S: does a weight rule that is not blind to the unread part run a cycle at one temperature that exports net negative heat? If so, `Blind` would follow from the second law in cycle form (Kelvin), and "the weights of a registration are forced by the second law" would be a theorem. COMPARISON, labelled: Peres (1989) showed that nonlinear variants of the Schrödinger evolution violate the second law; Hänggi and Wehner (2013) link a violation of the uncertainty relations to one; the standard link between signalling and work runs a Szilard engine on a signalled bit.
+
+**Answer: no.** In every ledger in which entropy is a function of the state, the cycle form is equivalent to the count form, and a rule that signals can satisfy the count form wherever `‖c_a‖²` does. The second law excludes a rule only where the rule lowers some count. It does not exclude signalling.
+
+### (a) The cycle form, and how it differs from the count form
+
+| Statement | Content | Status |
+| --- | --- | --- |
+| `Ledger`, `Run`, `CycleForm` | A ledger has states, an entropy `S` (nats) and allowed steps `x ⟶ y`, each exporting a heat `q` (units of `k_B T`) to one bath. A run is a chain of steps. **Cycle form:** no closed run exports net negative heat. | Definition |
+| `StepClausius` | Every step exports at least the entropy it removes, `S x − S y ≤ q`. | Definition |
+| `run_clausius`, `cycleForm_of_stepClausius` | Clausius for each step, against one state function, gives the cycle form (by telescoping). | THEOREM |
+| `stepClausius_of_cycleForm`, `negative_cycle` | The converse holds for a step that can be undone at its floor (`Reversal`): the cycle form gives Clausius for that step, and a step below its floor, once undone, is a closed run with negative heat. | THEOREM |
+| `landauerLedger_cycleForm` | The library's `Landauer.ThermodynamicProcess` (one bath, the second law as its one field) is such a ledger, so chains of these processes satisfy the cycle form. This formalises the standard step from Clausius to Kelvin. | THEOREM |
+| `RegLedger`, `toLedger` | A registration ledger on a whole `ι × κ`. A cut's entropy is a function `σ` of the state it reads, `ρ_ι` (Peres's premise, granted in full). A record's entropy is its Shannon entropy. Any other steps are allowed: reversible changes, Landauer processes, preparations. The rule `R` adds the registrations `cut Ψ ⟶ record (marginal R Ψ)`, each exporting the entropy it produces, `H(record) − σ(ρ_ι)` (the programme's floor, `RegistrationHeat.Reversible`). | Definition |
+| `CountForm` | The count form of S: `σ(ρ_ι) ≤ H(marginal R Ψ)` for every whole. A registration does not lower the cut's count below the entropy of what it read. | Definition |
+| `cycleForm_of_countForm` | If the other steps obey Clausius, the count form gives the cycle form. | THEOREM |
+| `countForm_of_cycleForm`, `cycleForm_iff_countForm` | The cycle form gives the count form for every registration that can be undone at its floor. | THEOREM, under `Restorable` (NAMED HYPOTHESIS) |
+
+How the two forms differ. The count form is a statement about each registration taken alone. The cycle form is a statement about closed runs. In a ledger whose entropy is a state function, they differ only by reversibility: the count form implies the cycle form unconditionally, and the converse needs the registration to be undone at its floor. `RegistrationHeat` itself satisfies the cycle form by construction: its count is a `TickCount` and `heat_mono` gives nonnegative heat over every stretch. A rule whose count falls therefore cannot be written in that ledger, and `RegLedger` exists to let such rules be stated and refuted.
+
+### (b) The engines: where the cycle form bites
+
+`witnessLedger`: `σ` is the entropy of the diagonal of `ρ_ι`, which for a diagonal state is its von Neumann entropy. Its other steps prepare any whole from any record at the floor. This ledger is `Restorable`, so in it the cycle form is the count form (`witness_cycleForm_iff`), and the rule `‖c_a‖²` satisfies it (`born_witness_cycleForm`, with equality: `H_born`).
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `power_four_engine` | `k = 4`, the whole `Ψ4`. The cut holds `diag(9/25, 16/25)`. Registration lowers its count from `h(9/25)` to `h(81/337)`; preparing `Ψ4` again at the floor closes the run with negative heat `2(h(81/337) − h(9/25))`. | THEOREM |
+| `power_one_engine` | `k = 1`, the whole `Ψ1`: the same, from `h(16/25)` to `h(28/43)`. | THEOREM |
+| `power_gt_two_not_cycleForm` | Every power rule with `k > 2` violates the cycle form, on `Ψ4`: the record `A/(A + B)` with `A = (9/25)^{k/2}` and `B = (16/25)^{k/2}` lies below `9/25` because `9^{k/2−1} < 16^{k/2−1}`. | THEOREM |
+
+These engines turn a lowered count into heat. None of them uses the unread part.
+
+### (c) The signalling engine, computed
+
+The engine named in S: two cuts, `A` reading `ι` and `B` holding the unread `κ`. Alice's classical bit `b` chooses whether to apply the reflection `Hw` to `κ` in `Ψ4`. The state `ρ_ι` that `A` reads is the same either way (`reduced_unread`).
+
+The rule that signals is `swapRule` (d). Under it, `A`'s record flips from `(16/25, 9/25)` to `(9/25, 16/25)` (`swap_signal`), so the bit is written into `A`'s record with no exchange through the cut. With `b` uniform, `A`'s record averaged over the bit is `(1/2, 1/2)`, with entropy `ln 2`, while given the bit its entropy is `h(9/25) ≈ 0.653`. The mutual information is `I = ln 2 − h(9/25) ≈ 0.040` nats (`swap_bit_in_record`). Under `‖c_a‖²` it is zero.
+
+The cycle at the floors, in units of `k_B T`:
+
+| Step | Heat, swap rule | Heat, `‖c_a‖²` |
+| --- | --- | --- |
+| Szilard: write the uniform bit `b` | `−ln 2` | `−ln 2` |
+| Reflect `κ` if `b = 1` (reversible, unread) | `0` | `0` |
+| Register `A`: the joint (bit, record) entropy minus that of (bit, cut) | `0` | `0` |
+| Erase the bit using `A`'s record | `ln 2 − I` | `ln 2` |
+| Erase `A`'s record | `ln 2` | `h(9/25)` |
+| Prepare `Ψ4` again | `−h(9/25)` | `−h(9/25)` |
+| **Net** | **`0`** | **`0`** |
+
+The `I` that the signal saves when the bit is erased is paid back exactly when `A`'s record is erased: the bit that arrived in the record raised its entropy by `I`. Run in either order, the cycle exports zero at the floors. The registration step has the same joint entropy under both rules: for every classical label and every family of wholes, the joint record of (label, cut) has the Born entropy (`swap_labelled_entropy`). So a bit that crosses with no exchange is not free energy in any ledger whose entropy is a state function, and the Szilard closing step does not produce negative heat.
+
+### (d) The swap rule: not blind, and invisible to every such ledger
+
+`swapRule`: when exactly two alternatives are occupied, each gets the branch weight of the other, `1 − ‖c_a‖²`; otherwise every alternative gets `‖c_a‖²`.
+
+| Theorem | Statement | Status |
+| --- | --- | --- |
+| `swapRule_phaseBlind`, `swapRule_relabel`, `swapRule_unoccupied` | It has `PhaseBlind`, `Relabel` and `Unoccupied`. | THEOREM |
+| `swap_signal`, `swap_not_unreadBlind`, `swap_not_blind` | On `Ψ4` the reflection `Hw` of the unread qubit flips the read qubit's record (`Φ4` has four occupied alternatives and gets the Born weights). It violates `UnreadBlind` and hence `Blind`. | THEOREM |
+| `swapWeight_two`, `swap_push_perm` | For every whole and every coarse-graining `π` of its registration, the swap rule's record is a permutation of the record of `‖c_a‖²`. | THEOREM |
+| `swap_marginal_perm`, `swap_sum`, `swap_entropy` | Every cut's record is a permutation of its Born record. Every symmetric function of it (its Shannon entropy, every count) takes the Born value. | THEOREM |
+| `swap_count_blind` | Its counts are blind: two wholes in which the cut reads the same state give records of equal entropy. Its records are not blind. | THEOREM |
+| `swap_countForm_iff`, `swap_cycleForm`, `swap_cycleForm_of_born`, `swap_witness_cycleForm` | In every registration ledger, the swap rule satisfies the count form exactly when `‖c_a‖²` does. When the other steps obey Clausius it then satisfies the cycle form; in particular it does so whenever the Born registrations satisfy the cycle form and are restorable. | THEOREM |
+| `cycleForm_not_blind` | **There is a rule with `PhaseBlind`, `Relabel` and `Unoccupied` that violates `UnreadBlind` and satisfies the cycle form in every registration ledger whose other steps obey Clausius and in which `‖c_a‖²` satisfies the count form.** The cycle form does not imply `UnreadBlind`. | THEOREM |
+
+So the general theorem asked for ("any weight rule violating `UnreadBlind` violates the cycle form") is false in this ledger, and the swap rule is a machine-checked counterexample. Unlike the flattened rule of S(f), whose count form is only argued, the swap rule's count form is a theorem.
+
+### (e) Where Peres's line stops
+
+COMPARISON. Peres's cycle needs a step that separates two preparations of a system with the same density matrix **before** they are registered: semipermeable membranes. In his setting the step exists because the nonlinear evolution makes the two preparations orthogonal. A weight rule leaves the reversible change unitary and alters only the weights of a registration, and a registration is a dimensional collapse. No step separates two wholes with the same `ρ_ι` without registering them, so no membrane exists. The membrane step (a reversible step that writes which preparation the cut holds, at no cost) is exactly the input the programme does not supply. NOT SHOWN: a Lean statement of the membrane step and of Peres's cycle under it.
+
+### (f) The other inputs
+
+| Statement | Content | Status |
+| --- | --- | --- |
+| `ZeroWeight` | An alternative with zero amplitude has weight zero. | Definition |
+| `BranchPays` | An outcome of positive weight is at least one registration (one tick of a `RegistrationHeat` ledger) whose heat is drawn from the energy of its own branch, `ε ‖c_a‖²`. | NAMED HYPOTHESIS |
+| `zeroWeight_of_branchPays` | `BranchPays ⇒ ZeroWeight`, by `TickAction.bits_le_budget` at `E = 0`: an empty mode holds no energy and pays for no bit. | THEOREM |
+| `zeroWeight_of_unoccupied` | `Unoccupied` (with `PhaseBlind`, `Relabel`) contains `ZeroWeight`. | THEOREM |
+| `primeRule_*`, `zeroWeight_not_enough` | `primeRule`: `|c_a|⁴` normalised when the number of alternatives is prime, `‖c_a‖²` otherwise. It has `PhaseBlind`, `Relabel`, `Blind` and `ZeroWeight`, and violates `Unoccupied` and the Born weights (`81/337 ≠ 9/25` on the qubit `(3/5, 4/5)`). | THEOREM |
+
+READING. A joint registration of two cuts with at least two alternatives each has a composite number of alternatives, so `Blind` never compares a registration with a prime number of alternatives to anything. `Unoccupied` is the condition that ties registrations with different numbers of alternatives together. The energy budget supplies `ZeroWeight`, an empty alternative is never recorded, and that is strictly weaker. `Unoccupied` itself is a statement about the infinite whole (premise 4): how many of its unoccupied modes a registration lists is not physical. The budget is not what supplies it. `PhaseBlind` and `Relabel` are symmetry inputs: `PhaseBlind` is blindness to a reversible change inside an alternative, and `Relabel` says the names of alternatives are not physical.
+
+### (g) Compatibility with premise 6
+
+Premise 6 says that two systems share time only to the extent that they register each other: it is stated for counts. `swap_count_blind` shows that the swap rule keeps every count blind (a cut's count depends only on what it reads), yet `swap_not_blind` shows that it changes the content of a cut's record through an unregistered, reversible change of another part. The two pieces become compatible with `born_of_blind` exactly when premise 6 holds for the contents of records as well as their counts: no system's record changes except through what it registers. Then `Blind` is premise 6, and the Born weights follow from premises 4 and 6 and the symmetries. Whether premise 6 is meant this way is the author's statement to make. It is not added here.
+
+### Verdict (S′)
+
+* **Plain words.** A record that is not blind to the unread part does not, by that alone, run a cycle with negative heat. In every ledger whose entropy is a function of the state (the cut's entropy a function of what it reads), the second law in cycle form is equivalent to the count form, and a rule can signal while keeping every count at its Born value (the swap rule). The second law excludes the rules that lower a count (`k > 2`, `k = 4`, `k = 1`). It does not exclude signalling, because a bit that arrives in a record without exchange raises that record's entropy by exactly the information it carries.
+* **The exact theorem available** remains `born_of_blind` from S: *given complex amplitudes, the whole as a tensor product of what the cuts read, and unitary change, the weights of every complete registration are `‖c_a‖²` under `Blind`, `Unoccupied`, `PhaseBlind` and `Relabel`.* The second law is not among its inputs. It is a consequence for the Born weights (the ledger of section A), and by `cycleForm_not_blind` it cannot replace `Blind`. The remaining inputs:
+  * `Blind`: the locality of records, which is premise 6 for contents (g).
+  * `Unoccupied`: a statement about the infinite whole. The budget gives only `ZeroWeight` (f).
+  * `PhaseBlind`, `Relabel`: symmetries.
+* **"The quantum rules for observation are the second law applied to registrations"** is not a theorem. In the form "the second law forces the weights" it is refuted in Lean (`cycleForm_not_blind`). The sentence the Lean supports is: *the quantum rules for observation are the locality of records applied to registrations of an infinite whole; the second law is then satisfied, and on its own it excludes only the rules that lower a count.*
+* **Known or new.** (a) formalises standard thermodynamics: Clausius for each step against a state function is equivalent to Kelvin given reversibility. (e) is a reading of Peres's argument and names its non-thermodynamic input, the membrane. The swap rule as a counterexample to "second law ⇒ no-signalling" was not looked up in the literature for this section, so its novelty is not claimed.
+
+### Referee objections (S′)
+
+1. **"Your ledger is too weak: Peres's cycle uses membranes"** (referee). Yes, and that is the result: the membrane is the input that the second law needs and that a registration, being a collapse, does not supply (e).
+2. **"An adaptive protocol (later steps chosen by earlier records) distinguishes the swap rule from Born"** (referee). It does, in its statistics. Its heat still obeys the cycle form, because every step of a run in a `RegLedger` obeys Clausius against one state function (`cycleForm_of_countForm`). That is the content of the theorem.
+3. **"`σ` might not be the von Neumann entropy"** (referee). Every theorem in (a) and (d) holds for any `σ` that is a function of `ρ_ι`. Only the engines in (b) fix `σ` (the diagonal entropy), and on the diagonal states they use, it is the von Neumann entropy.
+
+### NOT SHOWN (S′)
+
+* The membrane step and Peres's cycle under it, in Lean.
+* Power rules with `0 < k < 2` other than `k = 1`: count lowering on `Ψ1` (argued by convexity of `(4/5)^t + (16/15)^t`, not in Lean). `k < 0`.
+* One ledger containing wholes of several shapes `ι × κ`. The proof is the same step by step (each registration step is Clausius), but it is not stated as one Lean theorem.
+* Wholes with infinitely many occupied modes (rung: everything is finite, as in S).
+
+### Next steps (S′)
+
+1. The author's statement on (g): does premise 6 cover the contents of records? If it does, `Blind` is a premise and `born_of_blind` reads as Born from premises 4 and 6.
+2. Formalise the membrane step and Peres's cycle, to show what it adds and that it is not supplied by a registration.
+
+### Settled by the premises (lead, 19 December 2026)
+
+S′(g) asks whether premise 6 covers a record's contents. The author's instruction on being asked was to check the ontology, and the premises answer it. Premise 6: "Two systems share time only to the extent that they register each other." Premise 21: the thermodynamics of a fold "is impossible to measure from the outside". A record whose contents changed through a reversible change of a part it does not read would share something with that part without registering it. So `Blind`, contents included, is premise 6 read with premise 21; the swap rule (`swapRule`) is excluded by premise 6 and not by the second law. With premise 4 (the infinite whole, which supplies `Unoccupied`) and the two symmetries, `born_of_blind` gives the weights `‖c_a‖²`. The sentence the theorems support: the quantum weights are the locality of records, applied to registrations of an infinite whole; the second law then holds, and on its own excludes only rules that lower a count. That `Blind` is premise 6 is a reading of the author's words by the lead, not a theorem.
+
+## V. One hand-over: horizon, blowup and the end of the chart
+
+Lean: `Handover.lean` (namespace `Unification.OneHandover`). Standard physics appears as formalised theorems or as labelled COMPARISON.
+
+**Verdict.** The three cases share one structure. The fluid instantiates every field from its existing theorems. The horizon instantiates it once one input is added that `RadialEmitter` does not carry (the infalling clock's radius continuous from below at the crossing), and its two halves come from two developments that no theorem links (Schwarzschild rays for the description, section P's inflow for the whole). The chart fits the description half and not the whole half: sections M and O give no reversible whole past `x⁰ = 0`. Of the transfer candidates, (a) holds once it says whose count; (b) is a theorem for the fluid and is not shown to transfer: the chart's density diverges at fixed content with no mode model behind it; (c) is reconciled exactly for section P's inflow, and leaves a mismatch with the fluid's continuation; (d) is proved for section P's inflow, and it exposes a mismatch with section R's links. Premise 19, on the lead's reading, is by definition the "nothing behind" half of `NoInterior`; the other half (one outside link per entry) does not follow from it, and that is proved.
+
+### (a) The structure (THEOREMS)
+
+`Breakdown`: an `edge : ℝ` and a `load : ℝ → ℝ` with `load → +∞` as the label approaches the edge from below. The label is an ordering parameter of the description: coordinate `t`, the infalling clock's own count, `−x⁰`. `load l` is what the clocked 3+1 description must carry to hold at `l`. `Handover G W` adds the whole: a flow `G → W → W` with `flow 0 = id` and `flow (a + b) = flow a ∘ flow b`, and an energy it conserves. The structure does not tie the description's labels to the whole's steps.
+
+* `Breakdown.no_finite_load`, `load_unbounded`, `covered_below`: for every bound `K` there is `l₀ < edge` past which every label needs more than `K`. What a description of load at most `K` covers stops at or below `l₀`.
+* `Handover.whole_continues`, `Handover.handover`: every step of the whole, of any size, is undone by the opposite step, is injective, and keeps the energy. No step is singular.
+
+| Field | Fluid (`fluid`) | Horizon (`horizon`) | Chart (`dustBreakdown`) |
+| --- | --- | --- | --- |
+| label, edge | coordinate `t`, `T★` | the infalling clock's own count `σ`, its crossing `τh` | `l = −x⁰`, `0` |
+| load | `modeCount` (Leray's bound with Premise P) | `horizonLoad`: the advanced-time coordinate `v` that must elapse before any registration at `R > r_s` (a coordinate, not a `TickCount`; that a static clock at `R` counts in proportion to `v` is COMPARISON, not formalised) | the dust's frame density `N₀E/(A t² + B t)³` |
+| load → ∞ | `modeCount_tendsto` | `horizonLoad_tendsto`, given continuity of `r` from below at `τh` (an input not in `RadialEmitter`) | `dustLoad_tendsto` |
+| sense of "cannot continue" | Leray's lower bound on the peak; no fixed dimension (`no_fixed_dimension`) | readings capped at `τh/τ₀` (`record_capped`); the record ends under `OutsideSignalsGlobal` (`horizon_two_clocks_derived`); at every finite advanced-time wait the registered ticks stop short of `τh` (`finite_wait_capped`, under the continuity input) | no profile on all of `ℝ⁴` (`no_global_dust_light`); one on `x⁰ > ε` for every `ε` (`chart_breakdown`) |
+| whole | prime sector, `evolve`, energy `‖x‖²` | section P's inflow, `inflowFlow`, energy `inflowEnergy e = ∑ᶠ r, e (x r)` | **NOT SUPPLIED** |
+| labels tied to the whole's steps | NOT SHOWN (both real parameters; not identified) | NOT SHOWN | — |
+
+**Findings for step 1.** Horizon: the field that fails without an added input is `load_tendsto`. The proof of the field uses the input; whether `RadialEmitter` alone gives it is NOT SHOWN. With the input, the delay theorem (`delay_ge`, `delay_log`, `registration_delay`) is the standard exponential redshift (COMPARISON), derived here from the ray equation by a Grönwall estimate. Chart: the field that fails is the whole. The content per unit coordinate volume, `N₀E`, is the same at every point of every profile (`counts_per_cell`, true by construction of `dustT`), but that is a number carried by the chart, not a reversible whole defined past `x⁰ = 0`. To make the chart a `Handover`, section M's tied-up modes would need a reversible flow whose restriction to `x⁰ > 0` is the dust and whose energy is `N₀E` per unit coordinate volume.
+
+### (b) Transfers
+
+**(a) Does the description's count stay finite up to the hand-over while the whole's change goes on?** It depends whose count, and the label it is read against.
+* Read by the description's label, what a description of bounded load covers stops short of the edge (`covered_below`). Fluid: every finite registered time covers only `t < T★` (`global_in_registered_time`). Horizon: every finite advanced-time wait covers only `σ` below some `σ₀ < τh` (`finite_wait_capped`, under the continuity input), complementing `record_capped`.
+* Read in what the description must spend, it is unbounded at the edge in both developments: the fluid's registered time diverges at `T★`, and so does the outside advanced-time delay before a tick sent at `σ` is registered, as `σ → τh⁻` (`registration_delay`, `horizonLoad_tendsto`). "The count stays finite" is proved for counts paid at a fixed price from a finite budget (`two_clocks`, `fluid_two_clocks`) and for the distant record under `OutsideSignalsGlobal` (`horizon_two_clocks_derived`), not for what the description must spend.
+* The whole's change does not stop: `whole_continues` in every instance that has a whole.
+
+**(b) Finite energy, unbounded peak ⇒ modes adding in phase.**
+* THEOREM for amplitudes (`peak_sq_le`, `in_phase_attains`, `modes_ge`): `(∑ ‖aₖ‖)² ≤ N ∑ ‖aₖ‖²`, attained by equal amplitudes. A peak `P` at energy `E` needs `N ≥ P²/E` modes, and only in-phase addition reaches the bound.
+* Fluid: `PeakDescription` (NAMED HYPOTHESIS: a finite-mode description whose ℓ¹ amplitude bounds the peak speed, at energy `≤ E`, the Leray–Hopf energy inequality). `modes_from_energy`: at least `A²/(E (T★ − t))` modes, diverging, without Premise P. Premise P's count `(L U/ν)³ ≥ (LA/ν)³ (T★ − t)^{−3/2}` is eventually the larger lower bound (not formalised). The two conditions of `PeakDescription` are motivated by the triangle inequality and Leray–Hopf; Leray–Hopf does not imply them jointly for a truncation of the solution's own coefficients. `handover_fixed_energy`: the prime sector carries every mode budget at fixed lifted energy `2` (the earlier `handover` used energy `2n`); it says nothing of a peak, and the state is not tied to the flow.
+* Horizon: in section P's model the registration per link per step is fixed at `log₂ |S|` (`count_exchange`). Nothing peaks per link. What grows is links × steps. The peak-like quantity in the Schwarzschild description is the delay (the redshift), and it diverges in the label at fixed links.
+* Chart: the frame density diverges at fixed content `N₀E` per unit coordinate volume (`chart_breakdown` items 3 to 5). No mode is added; the frame volume per unit coordinate volume, `e^{3f}`, goes to zero.
+* So the transfer is **not shown**: the chart's density diverges at fixed content by `e^{3f} → 0`, with no mode model behind it. On the present accounts a peak at fixed content grows either by modes adding in phase (fluid) or by the description's own volume element vanishing (chart). For the two to be compatible, the chart's volume factor would have to be a count of modes: `e^{3f}` would have to count the substrate modes the dust's comoving content is spread over. NOT SHOWN.
+
+**(c) The hand-over is not a registration (premise 19), yet a one-way crossing is one (section P).** Who registers what (`who_registers`): in the inflow the step is recoverable from the whole's state, so (reading `Recoverable` with `desc_count_zero_iff`) a record of the whole's full state makes no registration. The same step is one-way for the cut that reads the horizon layer, and that cut's record ticks at every step. Any two distinct states stay distinct in the whole at every step. "Nothing ends" is a statement about the whole. "It registers" is a statement about the outside description's cut. Both hold at once. Fluid: `prime_cut_closed`: the prime-sector rotation is one-way for no finite mode cut. Two states that agree on the cut agree there at every label. **Mismatch:** on the horizon's account a hand-over registers for the description because content crosses its cut. The prime sector, as built in `BlowupHandover`, moves no content between modes. It carries the capacity the clocked model lacks, but no crossing. For the fluid account to match, the continuation needs an exchange that moves content from the modes a truncation reads to modes it does not (in Navier–Stokes, the transfer the advection term makes). The prime sector's advection is zero (`advection_zero`). NOT SHOWN.
+
+**(d) "Diffracts into the high-dimensional substrate."** Section P's inflow (THEOREMS; the inflow is not identified with the Schwarzschild description): the outside layers are closed under the inflow (`outside_closed`). Two states that agree outside give every record reading the outside the same history forever (`behind_unread_kept`, through `record_blind_iff`). In `crossing_diffracts`, two states differing only at the horizon layer are told apart by the outside cut now. One step later no outside record ever tells them apart again, and the whole keeps them distinct at every step. What crossed is carried by modes the description never reads again, and it is not lost. Fluid: the same holds trivially in the prime sector (`prime_cut_closed`), where nothing crosses. Chart: no whole, so NOT SHOWN.
+
+**Are the boundary record's links the description's remaining access?** Not in section P's model: after the crossing the outside has no exchange link to what crossed (`outside_closed`). Section R's `NoInterior` gives each entry one exchange link to the outside. If that link could return content, the crossing would be two-way, and a record with one more slot need not register a two-way exchange (`twoWay_buffer_count_zero`). **Mismatch, stated as compatibility work:** for (d) and section R to agree, `out e` must be read as "the outside's record holds the bit entry `e` registered", an entry of the record, and not as a channel through which `e` can swap content back. On that reading the remaining access is the record, not the content.
+
+### (c) Premise 19 and `NoInterior`
+
+**The lead's reading** (the lead's, not the author's words): "the 3+1 structure breaks down at the horizon" means no 3+1 region continues behind it. Space is exchange that leaves no record (premise 18), so the reading is `NoContinuation`: no entry has an exchange link to an entry behind it.
+* `noInterior_iff` (THEOREM): `NoInterior ⇔ NoContinuation ∧` every entry has exactly one outside link.
+* `noContinuation_not_noInterior` (THEOREM): a storage with nothing behind whose single entry has no outside link (`0` links for `1` entry), and one whose entry has two (`2` links). Neither is `NoInterior`, and in neither are the links the entries, so `L_t = L₀ + Σ crossed` does not follow.
+* So premise 19, on this reading, **is by definition the "nothing behind" half of `NoInterior`, and does not give the "one outside link each" half** (proved). The gap is exactly the number of outside links per entry. Reading (lead's, NOT SHOWN): by (d), an outside link of an entry is a bit held by the outside's record, not an exchange channel, so the missing half is "each entry is one registered bit held by the outside", close to but not the same as the upper half of `EntryPerBit` (which counts entries, not links per entry). That is section R's open point, now isolated.
+
+### (d) From the horizon back to the fluid
+
+* `wavenumber_area` (THEOREM, section P's `area_not_volume` read on wavenumbers; an exchange model of mode contents, a permutation, not the Navier–Stokes nonlinearity): if the cut holds the wavenumber box `[0, N)³` and the exchange of mode contents moves content by at most one unit in each wavenumber component (`Local`, a condition: a triad couples `p`, `q`, `p + q`, which need not be neighbours), the cut's description record registers at most `6 N² log₂ |S|` bits a step. That is the box's shell, not its `N³` modes.
+* `steps_from_area`, `steps_diverge` (THEOREMS): if Premise P's demand `κ N³` registrations per unit coordinate time is met by steps that each register at most the shell `6 N² b`, then at least `κ N/(6b)` steps are needed per unit coordinate time. With `N = L ‖u‖_∞/ν` at a Leray blowup, `s t ≥ (κLA/(6bν)) (T★ − t)^{−1/2}`, which diverges.
+* A first-law-like identity: `links_gain_eq_bits` is stated for any finite region of any exchange, so it covers the wavenumber cut under `NoInterior` and `EntryPerBit` (not instantiated separately). Nothing new is derived for the fluid by it.
+* NOT SHOWN: that viscous dissipation (premise 9) is such a local exchange in wavenumber space; a blowup set in physical space whose links bound the registrations; any identity tying the fluid's registrations to an area of the flow.
+
+### Named hypotheses (V)
+
+`PeakDescription` (new: a finite-mode description of a Leray blowup at bounded energy). Inputs used where stated: continuity of the infalling clock's radius from below at `τh` (`horizonLoad_tendsto`); `Local` on wavenumbers (`wavenumber_area`); Premise P's demand met by shell-bounded steps (`steps_diverge`, an antecedent). `NoContinuation` is the lead's reading of premise 19, used only in §(c).
+
+### NOT SHOWN (V)
+
+A theorem linking the inflow's steps to the infalling clock's count; a reversible whole past the end of the chart; an exchange in the fluid's continuation that moves content across a mode cut; the "one outside link per entry" half of `NoInterior` from any premise; viscous dissipation as a local wavenumber exchange.
+
+### Referee objections (V)
+
+1. **The structure is thin** (referee). `Breakdown` is one limit and `Handover` a group action. *My view:* that is what the three cases share, and no more was found. The content is in the instances: the delay theorem, the fixed-energy continuation, the mode bound from energy, the reconciliation of (c), the blindness of (d), and the two gaps (the chart's whole, absent from sections M and O; `NoInterior`'s second half, proved not to follow from the reading).
+2. **`PeakDescription` assumes finitely many modes** (referee). A smooth solution has infinitely many nonzero Fourier coefficients. The theorem is about descriptions: any finite-mode description that reproduces the peak at the whole's energy needs that many modes. This is the dimension rung: the bound is about the clocked description, not the infinite-dimensional modes.
+
+## W. Areas counted in links and the metric they define
+
+Lean: `RegistrationHeat/AreaMetricLorentz.lean` (the algebra at a point, every signature, and `d = 4`), `RegistrationHeat/LinkCrofton.lean` (link counts from a distribution of link directions), `RegistrationHeat/LinkMetricField.lean` (the link metric as a field, its Ricci tensor, whole links). Known mathematics is formalised and labelled; standard physics appears as COMPARISON.
+
+**Verdict.** Section R left (iii), `LinkMetric`, as the one bare assumption: areas counted in exchange links change along light rays as a metric's areas do. It is now split into pieces that are each either proved or sharply located. (1) At a point, areas of 2-planes fix a metric of any signature up to sign in every `d ≥ 3`, and the areas of the spacelike 2-planes alone (local horizon cross-sections in every frame) fix a Lorentzian one exactly. (2) A metric whose areas are link counts exists only if the exchange runs in infinitely many link directions: every finite set of directions gives a piecewise-linear count that no metric has, and an isotropic continuum gives one (a witness is machine-checked). (3) With the metric fixed by the counts, its Ricci tensor is fixed by the counts, so the focusing the library computes from a metric (D¹⁰, D¹³, D¹⁴) is a property of the exchange, not an independent input. (4) What remains of (iii) is whole-number counting on finite cross-sections (`WholeLinks`) and the existence of counts on time-tilted cross-sections: link counts taken in one spatial slice determine the 3-metric and give **no lapse** (proved). The lapse is NOT SHOWN.
+
+### (a) What an area is, at a point (THEOREMS; known mathematics: area metrics, Schuller and Wohlfarth 2006)
+
+`gram g u v = g(u,u) g(v,v) − g(u,v)²`, the squared area of the parallelogram on `u, v`: positive on spacelike 2-planes, negative on timelike, zero on null ones, for Lorentzian `g`.
+
+* `gram_eq_wedge`: for symmetric `g`, `gram g u v = ½ Σ b_{ij} b_{kl} g_{ik} g_{jl}`, `b = u ∧ v`. The squared area is a quadratic form in the bivector, in every dimension.
+* `gram_congr`, `gram_smul`: `gram (Pᵀ g P) u v = gram g (Pu) (Pv)`; `gram (c g) = c² gram g`, so `g` and `−g` give every 2-plane the same area.
+* `gram_unique` (every signature) and `lorentz_unique`: in `d ≥ 3`, a symmetric `h` with the same squared areas as a nondegenerate `g` (`g = Pᵀ D P`, `D` diagonal with nonzero entries) is `g` or `−g`. The proof reads off the 2 × 2 minors through one index (`minor_diag`, `minor_mixed`) and shows that a third index forces the off-diagonal entries to vanish (`eq_of_gram_diagonal`).
+* `two_dim_not_unique`: in `d = 2` it fails (`1` and `diag(2, ½)`). One number per 2-plane fixes the determinant of the 2-metric, nothing else. **One element of a horizon cross-section carries one number, its area element; its 2-metric is not in the count.**
+* `gram_eq_of_open`, `gram_unique_of_open`: the squared area is a polynomial, so agreement on any nonempty open set of pairs `(u, v)` is agreement everywhere.
+* `spacelike_counts_fix_metric`: in `d ≥ 3`, a Lorentzian `g` is fixed up to sign by the areas of the 2-planes it calls spacelike. These are the cross-sections of local horizons through the point in every frame.
+* `neg_not_lorentzian`, `lorentz_unique_exact` (`LinkMetricField`): if `g` has signature `(−, +, …, +)`, `−g` does not (a positive-definite 2-plane of `g` would be a negative-definite 2-plane of `η`, and `η` has none). So two Lorentzian forms with the same spacelike areas are equal.
+* `null_plane_zero`, `null_planes_conformal`: null 2-planes have area zero, and `c g` has the same null 2-planes as `g`. Counts on null surfaces alone see the light cone and no scale.
+
+**Dimension 4: the 21 = 20 + 1 count and the closure condition.** Bivector coordinates `(b₀₁, b₀₂, b₀₃, b₂₃, b₃₁, b₁₂)`; an area form is a symmetric `6 × 6` matrix `Q`, read on simple bivectors `b = u ∧ v`.
+
+* `gram_eq_compound`: `gram g u v = bᵀ C(g) b`, `C(g)` the matrix of 2 × 2 minors of `g`.
+* `plucker_biv`, `quad_zero_on_simple`: every simple bivector has `bᵀ E b = 0` (`E = [[0, 1], [1, 0]]`, the Plücker relation), and a symmetric `Q` vanishing on every simple bivector is a multiple of `E`. **The areas of 2-planes see 20 of the 21 components of an area form; the one they miss is the Plücker direction.** A metric has 10.
+* `closure`, `trace_plE_compound`: `(E C(g))² = det g · 1` and `tr(E C(g)) = 0` for every symmetric `g`.
+* `areaForm_eq`, `axionFree_eq_compound`, `closure_of_metric_areas`: if an area form gives every 2-plane the squared area of a symmetric `g`, its Plücker-free part `Q₀ = Q − (tr(EQ)/6) E` is `C(g)`, and `(E Q₀)² = det g · 1`, with `det g < 0` for Lorentzian `g` (`lorentz_det_neg`). This is a condition on the areas alone.
+* `nonmetric_example`: `−b₀₁² − b₀₂² − b₀₃² + 2 b₂₃² + b₃₁² + b₁₂²` is the squared area function of no symmetric `g`. Its signs are those of `η` (timelike 2-planes negative, spacelike positive); only one spacelike plane is doubled, and the closure condition fails.
+
+COMPARISON (published, not formalised here): the converse of `closure_of_metric_areas`, that a symmetric Plücker-free area form satisfying closure with a negative constant comes from a Lorentzian metric fixed up to a conformal factor, is the Toupin–Schönberg result in premetric electrodynamics ([Obukhov and Hehl 1999](https://arxiv.org/abs/gr-qc/9904067)). The conformal factor is then fixed by the scale of the areas (`gram_smul`).
+
+### (b) Which exchange gives a metric (THEOREMS)
+
+At a point, the exchange has a distribution `μ` over link directions `n` (the length of `n` weights the link). The links through a flat parallelogram with bivector `x = u × v` number
+
+  `N(x) = ∫ |n · x| dμ(n)`  (the Cauchy–Crofton count).
+
+By `AreaMetric.areas_exist_iff` the spatial metric whose areas are these counts exists exactly when `N²` is a positive-definite quadratic form in `x`.
+
+* `linkCount_atoms`, `atomCount_cubic`: for finitely many directions the count is `Σ wᵢ |nᵢ · x|`; the cubic lattice gives section R's `|x₀| + |x₁| + |x₂|`.
+* `atomCount_not_quadratic`, `finite_links_not_metric`, `finite_measure_links_not_metric`: **for every finite set of link directions (one positive weight on a nonzero direction), no metric has the link counts as its areas.** Across the plane `n₀ · x = 0` the count has a kink: `N(x₀ + εb) + N(x₀ − εb) − 2N(x₀) ≥ 2 w₀ (n₀ · b) ε`, of first order in `ε`; for `N² = q` the parallelogram law for `q` makes the same second difference of order `ε²`. The count of finitely many directions is the support function of a zonotope; a metric's is that of an ellipsoid.
+* `linkCount_isotropic`: if `μ` is invariant under every reflection, `N(x) = N(e₀) |x|`; no integral is evaluated, invariance and homogeneity are enough. `isotropic_links_metric`: with `N(e₀) > 0` it is the area function of `N(e₀) · 1`.
+* `linkCount_map`, `linear_image_links_metric`: for `μ = A_* μ₀` (`A` invertible, `μ₀` isotropic), `N(x) = N₀(e₀) |Aᵀ x|` and a metric exists; its squared area is the form `N₀(e₀)² A Aᵀ` in the bivector. This is the sufficient half of the exact condition on `μ`.
+* `ballDirections_isotropic`, `ballDirections_count_pos`, `ballDirections_metric`: the uniform distribution of link directions and weights in a ball is isotropic and has positive count, so the hypotheses are inhabited.
+
+COMPARISON (standard, not formalised): for the uniform distribution on the unit sphere the constant is `N₀(e₀) = 2π` (Crofton). The necessary half, that an ellipsoidal count forces the even part of `μ`'s angular distribution (weighted by `|n|`) to be a linear image of the uniform one, is the uniqueness of the generating measure of a zonoid (Alexandrov; Petty; Schneider, *Convex Bodies*, §3.5): NOT SHOWN here.
+
+**What the pieces say together.** Premise 4 puts infinitely many modes in the substrate. `finite_links_not_metric` is the matching statement on the exchange side: a metric exists only if the exchange at a point runs in infinitely many link directions. It does not derive isotropy (or the linear-image condition) from premise 4; that is a separate statement about how the substrate's modes exchange, NOT SHOWN.
+
+### (c) The link metric as a field, and its light rays (THEOREMS)
+
+* `AreasCountLinks count g`: a 2-plane is spacelike for `g` exactly when links cross it, and then its squared area is the squared count (area in units of the area per link). `areasCountLinks_unique`: two Lorentzian forms whose areas count the same links are equal. `areasCountLinks_self`: every form satisfies it with its own areas.
+* `LinkMetricField count m` (NAMED HYPOTHESIS, (a) and (b) at every point): the `Geometry.Metric` `m` is Lorentzian at every point and its areas count the links there. `linkMetricField_flat`: inhabited by the flat metric.
+* `linkMetricField_unique`, `inv_unique`, `ricci_unique`: two smooth metrics with the same link counts have the same components, inverse and Ricci tensor. The library computes the focusing of light rays from the metric alone: `raychaudhuri_focusing_jet` (D¹³: `dθ/dλ = −Ric(u,u)` for every metric, along congruences null and geodesic to first order), `conformal_clausius_iff_einstein` (exact light rays for `e^{2φ} η`), `split_clausius_iff_einstein` (D¹⁴, every metric in `TimeSplit`). So under `LinkMetricField`, the `δA = c k·R k` of `SpacetimeHorizonField.raychaudhuri_area` is a property of the link counts, at exactly the order those theorems hold: exact rays for `e^{2φ} η`, first order at the point for every other metric.
+
+### (d) What then remains of `LinkMetric`: whole links (THEOREMS)
+
+* `WholeLinks` (NAMED HYPOTHESIS): on every null generator the cross-section holds `⌊N₀⌋` links at the start of the pencil and `⌊N₁⌋` at the end (real counts `N₀, N₁ ≥ 0`), and `δA = a (N₁ − N₀)`. The last clause is (c) when `a N` is the link metric's area of the cross-section.
+* `linkMetric_of_wholeLinks`: `WholeLinks` ⇒ `LinkMetric`; the error is two roundings, each in `[0, a)`, so the difference lies in `(−a, a)`. This is the bounded mismatch that section R needs to avoid `exact_linkMetric_vanish`, and it arises here from whole links, not from a choice.
+* `einstein_of_whole_links`: Einstein's equation from `NoInterior`, (ii) `CrossedAreLost` and `WholeLinks`.
+
+`WholeLinks` takes the real counts as data. It does not compute them as integrals of the link density over a finite cross-section, and it is satisfiable for any `δA` by choosing them; its content is the identification "the real count of a cross-section is its Crofton integral and its link metric area over `a`". That integral, and the whole number of links crossing a finite surface, are NOT SHOWN.
+
+### (e) The time direction: no lapse from counts in one slice (THEOREMS)
+
+* `static_links_no_lapse`, `static_links_not_lorentzian`: suppose every 2-plane is given the squared area of its projection on the slice `x⁰ = 0` under a 3-metric. That is what links at rest in one frame give: the Crofton count of (b) taken in one slice. Then every symmetric `h` with those areas has `h₀ᵢ = 0` for every `i`, so it is degenerate and not Lorentzian.
+* `slice_areas_miss_lapse`: `η` and `diag(−4, 1, 1, 1)` (lapse 2, `lapse2_lorentzian`) agree on every 2-plane in the slice, and give the plane on `e₁` and `(¼, 0, 1, 0)`, spacelike for both, the areas `15/16` and `3/4`.
+
+So the spatial Crofton count fixes the 3-metric and nothing in the time direction. The lapse is in the counts on **time-tilted** cross-sections (`spacelike_counts_fix_metric` fixes it from them). For a Lorentzian metric the count on the plane spanned by `e₁` and `e₂ + s e₀` must fall as `1 − s² N²` (lapse `N`) and reach zero where the plane turns null.
+
+**Mismatches, stated as compatibility work.**
+
+1. *Spatial Crofton count against the Lorentzian area.* The Crofton count of (b) does not change when a cross-section is tilted in time (it sees only the projection; `static_links_no_lapse`). A Lorentzian area falls with the tilt. For the two to be compatible, the exchange links must have their own spread in the time direction (links that are themselves moving, so a tilted surface is crossed by fewer), with the count reaching zero at the tilt of the signal cone. Equivalently: in `d = 4` what crosses a 2-surface is a link's 2-dimensional history, and the count is `∫ |b ∧ ω| dμ(ω)` over such histories. Whether that count closes (`closure_of_metric_areas`) is NOT SHOWN.
+2. *D¹⁷ against (e).* D¹⁷ found that a uniform lapse (`g₀₀ = −1`, one link per step) makes `AreaIsCount` fail wherever there is matter in `d ≥ 4`. (e) says the lapse cannot come from counts in one slice at all; it is the tilt at which a moving cross-section stops being crossed. For D¹⁷ and (e) to be compatible, that tilt must vary with the local registration rate (premise 6: every registering system keeps its own count), falling near matter. A lapse built from the rate of registration per link is a candidate, NOT SHOWN.
+3. *Closure against isotropy.* A spatially isotropic count with any time-tilt law gives a 4D area form; it is a metric's exactly when its Plücker-free part closes with a negative constant. Which tilt laws close is NOT SHOWN beyond the metric ones.
+
+### Inputs (W)
+
+Premise 18; premise 4 (only as the comparison in (b)). Named: `LinkMetricField`, `WholeLinks`. Definitions, not hypotheses: `HasSignature`, `IsLorentzian` (congruence to a diagonal form, Sylvester), `Isotropic`, `AreasCountLinks`. Existing: `NoInterior`, `CrossedAreLost`, `flux_is_lost_heat`, `Reversible`, `SpacetimeHorizonField`.
+
+### NOT SHOWN (W)
+
+The converse of the closure condition (published: Toupin–Schönberg); the necessary half of the condition on `μ` (zonoid uniqueness); isotropy of the exchange from premise 4; the Crofton integral over a finite cross-section and the whole links crossing it (the content of `WholeLinks`); a time-direction law for the link counts, hence the lapse; smoothness of the link metric from a smooth field of link distributions; exact light rays for metrics outside `e^{2φ} η` (as in D¹³).
+
+### Referee objections (W)
+
+1. **`WholeLinks` is `LinkMetric` again** (referee). As a Lean statement it is sufficient for `LinkMetric` and satisfiable for every `δA`, so on its own it adds nothing; the module says so. What is new is everything around it: with the metric fixed by the counts (a), (c), the `δA` in it is that metric's focusing, so the only content left is that the whole links crossing a finite cross-section are its integrated link density. That is a counting statement about the exchange, with no geometry in it.
+2. **Spatial link counts cannot give a Lorentzian metric** (referee). Correct, and proved (`static_links_no_lapse`). It is stated as mismatch 1, with the condition the time direction of the exchange would have to meet.
+3. **Isotropy is assumed** (referee). It is a hypothesis of `isotropic_links_metric`, inhabited by `ballDirections`. The theorem that does not assume it is the negative one: no finite set of directions works.
+
+## X. Alignment is when energy enters the record
+
+Premise 20 (author, 19 December 2026): waves in an infinite-dimensional space have to line up if they are to create any kind of structure, and when they line up there can be enough energy for energy transfer to happen in the spacetime record, enough to erase a bit. Lean: `RegistrationHeat/AlignmentThreshold.lean`, `RegistrationHeat/AlignmentDensity.lean`. The modes are read by one cut; `t` is a label along the reversible history, and time is the count the record keeps. The price of a bit is `RadiationHorizon.one_bit_threshold` (`ΔE ≥ k_B T ln 2`) and `TickAction.bits_le_budget`.
+
+### (a) THEOREM: the energy at a cut from many modes
+
+`n` modes with amplitudes `a_i`, frequencies `ω_i` and phases `θ_i(t) = ω_i t + φ_i`. The coherent sum is `Z(t) = Σ a_i e^{iθ_i(t)}`; the coherent energy `|Z(t)|²`; the incoherent total `Σ a_i²`; the ceiling `(Σ |a_i|)²`.
+
+* `coherent_mem_Icc`: `|Z(t)|² ∈ [0, (Σ |a_i|)²]`. `coherent_eq_incoherent_add_cross`: `|Z|² = Σ a_i² + Σ_{i≠j} a_i a_j cos (θ_i − θ_j)`.
+* `coherent_eq_ceiling_iff`: `|Z(t)|² = (Σ |a_i|)²` **exactly** when the modes are aligned at `t` (every `a_i e^{iθ_i(t)}` is `|a_i|` times one unit `u`). `aligned_of_common_angle`: a common phase modulo `2π` is an alignment. `coherent_ge_of_spread`: phases with `cos (θ_i − θ) ≥ c ≥ 0` give `|Z|² ≥ (c Σ a_i)²`.
+* `tendsto_timeAvg_coherent`: the mean over labels `[0, T]` tends to `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`; `tendsto_timeAvg_coherent_of_injective`: with pairwise distinct frequencies (no rational independence needed) it tends to `Σ a_i²`. The mean of each `cos (θ_i − θ_j)` with `ω_i ≠ ω_j` is at most `2 / (|ω_i − ω_j| T)` in size (`abs_timeAvg_cos_add_le`).
+* `equal_amplitudes`: for equal amplitudes the ceiling is `n² a²` and the incoherent total `n a²`: alignment gives `n` times the energy.
+
+### (b) THEOREM: the threshold
+
+NAMED HYPOTHESIS `CoherentSupply M R` (the cut's available energy is the coherent sum): over any stretch no longer than the cut's resolution `τ`, the heat the record exports is at most `κ |Z(t)|²` at one label `t` of the stretch. What is assumed: the cut takes the in-phase sum at a single label and pools nothing across labels within `τ`. This is the opposite limit to section L's resonance overlap: a cut that averages over a window much longer than the label span over which the modes dephase gets the mean, which is the incoherent total by (a), and `LightSubstrate.overlap_tendsto` is that long-window limit for one pattern against one absorber mode. `WholeBits R` (the count is a whole number of bits) is a condition in the statements that use it.
+
+A label is payable when `k_B T ln 2 ≤ κ |Z(t)|²`; **the alignment set is that superlevel set of `|Z|²`**.
+
+* `registration_needs_payable`: a stretch of length `≤ τ` over which the record registers a bit contains a payable label. `window_bits_le`: such a stretch registers at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits.
+* `payable_coherence`: in the window `κ Σ a_i² < k_B T ln 2 ≤ κ (Σ |a_i|)²` (for equal amplitudes `κ n a² < k_B T ln 2 ≤ κ n² a²`), every payable label has `|Z|² > Σ a_i²` and positive cross terms: the modes are partly in phase there. `payable_iff_order`: payable exactly when the order parameter `|Z| / Σ |a_i|` is at least `r₀ = √(k_B T ln 2 / κ) / Σ |a_i|`; `tolerance_gt`: then `r₀ > √(Σ a_i²) / Σ |a_i|` (`1/√n` for equal amplitudes), the long-window root-mean-square order parameter. `payable_of_aligned`, `payable_of_spread`: an alignment, or phases within the spread `c`, pays when the ceiling, or `κ (c Σ a_i)²`, covers a bit.
+* `no_alignment_no_record`, `tick_needs_alignment` (with whole bits): a stretch `[p, p + N τ]` with no payable label registers nothing; if the count advances over it, some label of it is payable. `count_le_alignedWindows`: over `N` windows the count is at most the window budget times the number of windows that meet the alignment set.
+* `hot_bath_no_record`: if `κ (Σ |a_i|)² < k_B T ln 2` the record never registers, at exact alignment included.
+* **The count's rate is at most the alignment density times the budget** (`rate_le_alignDensity`): for `0 < ρ ≤ τ / 2` with `(Σ |a_i| |ω_i|) ρ ≤ √(k_B T ln 2 / κ) / 2`, the bits per unit label over `[0, N τ]` are at most `κ (Σ |a_i|)² / (k_B T ln 2 · ρ)` times the density on `[0, N τ]` of `{t | k_B T ln 2 / (4κ) ≤ |Z(t)|²}`. The factor `4` and `ρ` come from the speed bound `|Z(s) − Z(t)| ≤ (Σ |a_i| |ω_i|) |s − t|` (`norm_amplitude_sub_le`): a payable label is surrounded by an interval of length `ρ` of labels with at least a quarter of the price.
+
+### (c) THEOREM: how rare alignment is; time is rare relative to change
+
+`AlignmentDensity.lean`. The `k`-th power of `Z` is the coherent sum of the words of `k` modes (`power_amplitude`), so the mean of `|Z|^{2k}` converges (`tendsto_timeAvg_coherent_pow`; COMPARISON: the Bohr mean of an almost-periodic function). When two words of equal total frequency are always rearrangements of each other (`PermResonant`, implied by independence of the frequencies over the integers, `permResonant_of_intIndependent`), the limit is at most `k! (Σ a_i²)^k` (`moment_limit_le`), and Markov's inequality on `[0, T]` gives:
+
+* `alignDensity_limsup_le`: the upper density of `{r ≤ |Z|²}` is at most `k! (Σ a_i² / r)^k` for every `k`; `alignDensity_limsup_le_exp`: at most `exp (−k)` when `e k Σ a_i² ≤ r`.
+* `CoherentSupply.rate_eventually_le`: the bits per unit label are eventually at most the budget `κ (Σ |a_i|)² / (k_B T ln 2 · ρ)` times `k! (4 κ Σ a_i² / k_B T ln 2)^k + ε`.
+
+For the prime clocks (`primeModes P a`: amplitude `a`, frequency `log p`, phase `0`, for `p ≤ P`; `n = π(P)`): the frequencies are independent over the integers by unique factorisation (`primeModes_intIndependent`); the incoherent total is `n a²`, the ceiling `n² a²`, and the clocks are aligned at label `0` (`primeModes_energies`).
+
+| Price, as the threshold `r` for `|Z|²` | Upper density of the alignment set | Theorem |
+| --- | --- | --- |
+| a fraction `c²` of the ceiling, `r = c² n² a²` | `≤ exp (−⌊c² n / e⌋)` | `prime_alignment_exponential` |
+| a multiple `λ` of the incoherent energy, `r = λ n a²` | `≤ k! / λ^k` for every `k`, free of `n` | `prime_alignment_at_multiple` |
+
+So the count of a record fed by the prime clocks advances only on a set of labels whose density falls exponentially in the number of clocks once the price is a fixed fraction of the aligned energy: time is rare relative to change. Explicitly, if `k_B T ln 2 / (4κ) = c² n² a²`, `rate_eventually_le` with `k = ⌊c² n / e⌋` (and `factorial_mul_pow_le_exp`) bounds the bits per unit label eventually by the budget `κ n² a² / (k_B T ln 2 · ρ)` times `exp (−⌊c² n / e⌋) + ε`. `primeModes_re`: `Re Z = a S_P(t)`, so `AlignmentRare`'s event `S_P ≥ c n` (density `≤ 2 exp(−c² n)`) lies inside the alignment set at `c² n² a²`; the bound here is on the larger, phase-free set, which is what a cut that reads relative alignment of the modes, with no external phase, can use. COMPARISON (not proved): for large `n`, `|Z|² / (n a²)` is asymptotically exponentially distributed, so the density at `λ n a²` tends to `e^{−λ}`; the proved bound at `k = ⌊λ⌋` is within a factor of order `√λ` of it.
+
+### (d) THEOREM: alignment recurs, so the count never stops being possible
+
+* `simultaneous_return` (Dirichlet's pigeonhole argument; COMPARISON: Kronecker's theorem, Poincaré recurrence): for any finite family, any step `s` and `K ≥ 1`, some `m ∈ [1, K^n]` turns every phase by whole turns up to `2π / K` over `m s`.
+* `amplitude_recurs`: `Z` returns within any `ε` of its value at any label, after every label. `payable_recurs`: if some label pays strictly more than a bit, payable labels occur after every label. `payable_recurs_of_aligned`: in particular after one alignment, when `k_B T ln 2 < κ (Σ |a_i|)²`.
+
+With premise 1 (time does not stop): for every finite family, registrations remain payable after every label. That they are made is the record's (e). With the folds: the prime clocks are aligned at label `0` (`primeModes_energies`), and every finite cut's alignment returns after every label, to every tolerance (`Folds.finite_fold_recurs`, and here with the energy: `payable_recurs_of_aligned`). **The infinite family**: the whole of all prime clocks is aligned at exactly one label (`Folds.primeFlow_eq_zero_iff`). With amplitude `1/p` on the clock `p`, `primeModesInv_energy_peak`: the incoherent total stays `≤ 2` for every cutoff while the coherent energy at that alignment, `(Σ_{p ≤ P} 1/p)²`, tends to infinity (premise 12: energy finite, the peak grows as modes add in phase). For the infinite family itself the ceiling is infinite, so `CoherentSupply` is not defined there: what holds is the finite-cut statements and the single alignment of the whole.
+
+### (e) THEOREM: structure needs alignment, in both directions exactly
+
+A record entry that persists is a registered bit; a registered bit is a collapse (`tick_iff_collapse`) and costs at least `k_B T ln 2` (`one_bit_threshold`); under `CoherentSupply` that energy is available only at payable labels. So:
+
+* **No alignment ⇒ no registration ⇒ no record**: `no_alignment_no_record`, `tick_needs_alignment` (with whole bits).
+* **Alignment does not force a registration**: `alignment_does_not_force`: the record that never registers satisfies `CoherentSupply` for every family, aligned or not.
+* **Alignment permits one**: `alignment_permits_registration`: at any payable label `t₀`, the record registering one bit at `t₀`, paid at the floor, satisfies `CoherentSupply`.
+* **Alignment with too hot a bath registers nothing**: `hot_bath_no_record`.
+
+So alignment is necessary for structure in the record and is not sufficient; whether a payable label is used is the record's.
+
+### (f) Is the record a projection?
+
+The record map is many-to-one: a tick is a merge of histories (`tick_iff_collapse`), a projection in the plain sense. What (b) adds is **when** the projection can act (only in windows that meet the alignment set: `tick_needs_alignment`), **what it costs** (at least `k_B T ln 2` per bit, at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits per window: `window_bits_le`), and **how often** (`rate_le_alignDensity`, `rate_eventually_le`). The record is the projection taken at the alignment events. What the alignment account does not fix is which histories are merged: that is the cut's read map. That a bit counted under `CoherentSupply` is a merge of a `FiniteCut`'s memory is NOT SHOWN as a theorem: the two models share no type.
+
+### (g) Consequences
+
+1. **The factor `n` and the nine-fourths counts.** The factor `n` between aligned and incoherent energy is a theorem (`equal_amplitudes`). Whether the alignment density of the relevant family is `n^{9/4}/n³ = n^{−3/4}`: for the prime clocks with equal amplitudes it is not forced. At a price fixed relative to the ceiling the density falls exponentially in `n`; at a price fixed relative to the incoherent energy the bound does not depend on `n` (table in (c)). By the COMPARISON law `e^{−λ}`, a density `n^{−3/4}` needs `λ = (3/4) ln n`: the price of a bit would have to be `(3/4) ln n` times the incoherent energy. Nothing in the model sets that. NOT SHOWN.
+2. **Light** (section L): a pattern whose phases do not line up with the cut. Over long windows the cut gets only the incoherent total (`tendsto_timeAvg_coherent_of_injective`); when that is below the price, no window registers. A reading consistent with premise 15 (light keeps no count until absorbed); the identification of a physical light field with such a pattern is NOT SHOWN.
+3. **Matter** (section M): M's tied/free split moves only by registration; here registration occurs only at payable labels. Read together, the split moves only at alignment events. The two models are not joined in Lean; that matter is energy that stays tied after an alignment is NOT SHOWN.
+
+### Named hypotheses (X)
+
+`CoherentSupply` (the cut's available energy is the coherent sum at one label, with no pooling within its resolution). `WholeBits` and `PermResonant` are conditions in theorem statements; `PermResonant` is proved for the prime clocks.
+
+### NOT SHOWN (X)
+
+That a physical cut reading the substrate satisfies `CoherentSupply`, and `κ`, `τ` from the oscillators; a lower bound on the alignment density; a coherent energy for the infinite family; that a bit counted here is a `FiniteCut` merge; an alignment density `n^{−3/4}` for any family; matter as energy tied after an alignment.
+
+### Referee objections (X)
+
+1. **A cut that averages over a long window would see only the mean** (referee). Yes: (a) proves the long-window mean is the incoherent total, and `CoherentSupply` is stated with a resolution `τ` for that reason. The threshold story needs a cut that resolves labels finer than the span over which the modes it reads dephase; that is the named hypothesis, not a theorem.
+2. **The energy at the cut should be the in-phase component with the cut's own rhythm, not the modulus** (referee). The modulus is phase-free: it measures how the modes line up with each other, with no external clock. The in-phase reading `Re Z = a S_P` is bounded by the modulus (`primeModes_re`), so every bound on the modulus set holds for it.
+
 ## Y. The fold as thermodynamics defined from the inside
 
 Lean: `RegistrationHeat/FoldThermo.lean`. Premises 21 and 22 of [ONTOLOGY.md](ONTOLOGY.md): "you can create a kind of a fold, like a dimensional change from which you can extract information. But the thermodynamics of that is impossible to measure from the outside, but you can ontologically define it from the inside"; "thermodynamics is the study of energy and information … information is produced when [energy] gets locked into a certain configuration … a first fold is necessary to have any kind of a difference, and then a second fold produces the prime numbers."
@@ -2989,7 +3562,7 @@ None new. (d) uses `ModularLedger` (`ticks_are_entropy`, `charge_is_boost`) from
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond` and the paid-from-absorbed condition `hpaid` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section Y adds none.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond`, the paid-from-absorbed condition `hpaid` and `Expansion.NullNull` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section U adds `Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri`, `Focusing.NullEnergy`, `CasiniBound.ModularFirstLaw` and `CasiniBound.WedgeModular`, and discharges `SpeedLimit` (`SpeedLimits.speedLimit_of_margolusLevitin`). Section W adds `LinkMetricField` (the link counts are a Lorentzian metric's areas at every point) and `WholeLinks` (whole links on each cross-section; with it `LinkMetric` is a theorem, `linkMetric_of_wholeLinks`). Section Y adds none.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -3045,5 +3618,8 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * M: ~~the action per tick `ħ ln 2/2π` from the substrate, or its failure~~ (N: it is the saturated budget bound at `T_U`); velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); ~~a dust geometry in `d = 4`~~ (done in O).
 * P: exchange as copies of one frequency from the prime oscillators; whether an accelerated record's horizon is a `LostForever` cut of the substrate (the author's choice between event horizons and every record's own horizon, §P(f)); a horizon whose link number grows by what crosses it, compared with `σ δA`; tick avoidance for returning content at any delay.
 * O: the energy factor `e^{−f}` of light from the substrate or the null congruences; `cells_iff_balance` instantiated for the dust instance; matter at speeds `0 < v < 1` against a metric; a metric selected by the patterns rather than checked against them.
+* V: a theorem linking section P's inflow steps to the infalling clock's count; a reversible whole past the end of the expanding chart (section M's tied-up modes); an exchange in the fluid's continuation that moves content across a mode cut (the prime sector moves none); the "one outside link per entry" half of `NoInterior`, now isolated from premise 19.
+* R: `NoInterior` and the upper half of `EntryPerBit` from the premises, or the author's statement of them; the Lorentzian existence condition for the link metric and a lapse from local registration counts (D¹⁷); an exchange graph that passes `LinkAreasQuadratic`; whether a horizon's added links keep it.
 * R: `NoInterior` and the upper half of `EntryPerBit` from the premises, or the author's statement of them; the Lorentzian existence condition for the link metric and a lapse from local registration counts (D¹⁷); an exchange graph that passes `LinkAreasQuadratic`; whether a horizon's added links keep it.
 * T: `ModularIsBoost` for a model of the programme's horizon (a faithful state of the horizon's cut and the boost charge of what it exchanges); the infinite-dimensional version (Tomita–Takesaki, Araki relative entropy); `Absorbers.ledger` in the modular form; whether the pencil API should state `flux_is_lost_heat` at first order.
+* W: a time-direction law for the link counts (the count on a time-tilted cross-section falling to zero at the signal cone) and the lapse from it, with D¹⁷'s matter dependence; the Crofton integral over a finite cross-section and the whole links crossing it (the content of `WholeLinks`); isotropy, or the linear-image condition, of the exchange from premise 4; the converse of the closure condition (Toupin–Schönberg) and zonoid uniqueness in Lean.

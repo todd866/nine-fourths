@@ -58,6 +58,10 @@ Stated by the author on 18 December 2026.
 
 21. **A fold is a dimensional change from which information can be extracted; its thermodynamics is defined from the inside.** The key to a lot of quantum mechanics is that you can create a kind of fold: a dimensional change from which you can extract information. The thermodynamics of that fold is impossible to measure from the outside, but it can be ontologically defined from the inside. (Author, 19 December 2026.)
 
+22. **Thermodynamics is the study of energy and information; information is energy locked into a configuration.** In an infinite-dimensional substrate where energy moves around, information is produced when the energy gets locked into a certain configuration. This is the cosmology of the folds: a first fold is necessary to have any kind of difference, and a second fold produces the prime numbers. (Author, 19 December 2026.)
+
+23. **The folds are also decoherence.** The mathematics of the primes already talks about temperature, and so it involves thermodynamics. The first fold and the second fold are not only the cosmology of how the universe is created: they are directly relevant to how a pure quantum system experiences decoherence and enters the spacetime record. (Author, 19 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
@@ -107,6 +111,8 @@ A language model arrives with the textbook picture as its default and falls back
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
 | 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
 | 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
+| 19 | `Handover` (`Breakdown`, `Handover`, instances `fluid`, `horizon`, `dustBreakdown`; `who_registers`, `crossing_diffracts`, `noInterior_iff`); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §V |
+| 20 | `RegistrationHeat/AlignmentThreshold`, `RegistrationHeat/AlignmentDensity`, `AlignmentRare`, `Folds`; [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §X |
 | 21 | `RegistrationHeat/FoldThermo` §3–§4 (`trSys_kraus`, `two_wholes`, `no_outside_count`: no record held outside changes when the inside pays for a fold; `inside_cost`: the cost is a function of the inside's own state; `mutualInfo_step`, `bell_fold_only_in_correlation`: the outside sees a fold only through the correlation); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §Y |
 | 22 | `RegistrationHeat/FoldThermo` §1–§2 (`fold_is_temperature`: the first fold's `β` is the period of the record's own flow, and the cuts' limit exists exactly where the primes split; `info_eq_locked`, `hasDerivAt_info_locked`: information is `β` times the energy locked, less a relative entropy; `info_eq_zero_iff`: no fold, no difference); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §Y, [CONDENSATION_AXIS.md](CONDENSATION_AXIS.md) |
 
