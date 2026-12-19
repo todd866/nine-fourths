@@ -4,7 +4,11 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: fixed keyword separators, 25 broken rows in the Lean record table, and equation references that linked nowhere (equations now carry numbers and anchors) (this change)
+- R1 web copy: introduction and abstract rewritten as one line of argument (this change)
+- R1 web copy: what stationarity gives, the whole-link equation with its remainder, the small-ball deficit, curved static space, the three counts at a horizon ([#396](https://github.com/todd866/nine-fourths/pull/396))
+- `Geometry.SmallBall`, `RegistrationHeat.BallDeficit`, `Geometry.StaticConformal`, `StaticSchwarzschild`, `RegistrationHeat.LinkCurvature`, `HorizonForced`: the small-ball area deficit proved for constant-curvature slices; energy density as the curvature of the link-counted slice, with the Schwarzschild solution as a check; forced registrations, lost capacity and cut entropy in one model ([#394](https://github.com/todd866/nine-fourths/pull/394))
+- `RegistrationHeat.CutStationarity`: stationarity from reversibility and locality holds only for variations that carry no matter; the exact whole-link balance; a finite matter sector forces vacuum ([#391](https://github.com/todd866/nine-fourths/pull/391))
+- R1 web copy: fixed keyword separators, 25 broken rows in the Lean record table, and equation references that linked nowhere (equations now carry numbers and anchors) ([#393](https://github.com/todd866/nine-fourths/pull/393))
 - R1 web copy: Einstein's equation with no registration at the horizon, the lost-capacity count, the lapse as a ratio of counts; premise on light and gravity ([#392](https://github.com/todd866/nine-fourths/pull/392))
 - `RegistrationHeat.LapseRate`, `Geometry.StaticEinstein`, `RegistrationHeat.LostCapacity`: the lapse is the ratio of records' counts and the static field equation is an equation for it; the horizon's count as the outside's lost capacity, on which the horizon pricing is a theorem and light is charged in full ([#389](https://github.com/todd866/nine-fourths/pull/389))
 - `docs/ONTOLOGY.md`: premise 24, light interacts only through gravity, and gravity forces a registration only at an event horizon (author, 19 Dec 2026) ([#390](https://github.com/todd866/nine-fourths/pull/390))
