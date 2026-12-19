@@ -278,4 +278,37 @@ private def diagnostic (n : Bool → Bool → ℕ) : Option (ℤ × ℤ) := do
 -- on both probes, even though the row totals differ.
 #guard diagnostic (fun d s => (if d then 24 else 10) * (if s then 2 else 1)) == some (0, 0)
 
+/-! ## What is forced by the four counts?
+
+Hold the totals on x, y, x+y, x-y fixed at (h,h,p,m). Keep two sectors,
+positive integral widths and orthogonality of x+y and x-y in each sector.
+Then a sector with widths (a,b) on the latter two probes has width
+√(a²+b²)/2 on each of x,y. Enumerate *all* positive splits of p and m.
+Remove only the simultaneous exchange of sector names. No proportionality
+or independence condition is imposed. These tests concern the probe plane
+and say nothing about which admissible split an interaction selects.
+-/
+private def halfWidth (a b : ℕ) : Option ℕ := do
+  let r := Nat.sqrt (a^2 + b^2)
+  guard (r^2 = a^2 + b^2 ∧ r % 2 = 0)
+  return r / 2
+
+private def splits (h p m : ℕ) : List (ℕ × ℕ) :=
+  (List.range p).flatMap fun a =>
+    (List.range m).filterMap fun b => do
+      guard (0 < a ∧ 0 < b)
+      let c := p - a
+      let d := m - b
+      guard (a < c ∨ (a = c ∧ b ≤ d))
+      let first ← halfWidth a b
+      let second ← halfWidth c d
+      guard (first + second = h)
+      return (a,b)
+
+-- Each pair gives one sector. Subtraction from (p,m) gives the other.
+-- The original nonmetric example also has a unique split.
+#guard splits 50 80 48 == [(10,24)]
+#guard splits 39 30 72 == [(10,24)]
+#guard splits 78 60 144 == [(10,24), (20,48), (30,72)]
+
 end CollectiveArea
