@@ -1,5 +1,6 @@
 import Unification.RegistrationHeat.RadiationHorizon
 import Unification.TimeLineHull
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Alignment is when energy enters the record
@@ -236,7 +237,237 @@ theorem coherent_ge_of_spread {t θ c : ℝ} (hamp : ∀ i, 0 ≤ M.amp i) (hc :
       _ = ‖M.amplitude t‖ := by rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
   exact pow_le_pow_left₀ (mul_nonneg hc (Finset.sum_nonneg fun i _ => hamp i)) hlow 2
 
+/-! ### The long-label mean: the cross terms average out -/
+
+omit [Fintype ι] in
+/-- The mean over `[0, T]` of `c · f`. -/
+lemma timeAvg_const_mul (c : ℝ) (f : ℝ → ℝ) (T : ℝ) :
+    timeAvg (fun t => c * f t) T = c * timeAvg f T := by
+  simp only [timeAvg, intervalIntegral.integral_const_mul, smul_eq_mul]
+  ring
+
+omit [Fintype ι] in
+/-- **THEOREM**. The mean over labels `[0, T]` of `cos (w t + φ)` tends to `cos φ` when `w = 0`
+and to `0` otherwise; for `w ≠ 0` it is at most `2 / (|w| T)` in size. -/
+theorem tendsto_timeAvg_cos_add (w φ : ℝ) :
+    Tendsto (fun T => timeAvg (fun t => Real.cos (w * t + φ)) T) atTop
+      (nhds (if w = 0 then Real.cos φ else 0)) := by
+  by_cases hw : w = 0
+  · simp only [hw, zero_mul, zero_add, ite_true]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with T hT
+    exact (timeAvg_const hT _).symm
+  simp only [hw, ite_false]
+  have hint : ∀ T : ℝ, ∫ t in (0:ℝ)..T, Real.cos (w * t + φ) =
+      (Real.sin (w * T + φ) - Real.sin φ) / w := by
+    intro T
+    have hd : ∀ x ∈ Set.uIcc (0:ℝ) T,
+        HasDerivAt (fun y : ℝ => Real.sin (w * y + φ) / w) (Real.cos (w * x + φ)) x := by
+      intro x _
+      have h2 := ((((hasDerivAt_id x).const_mul w).add_const φ).sin).div_const w
+      refine h2.congr_deriv ?_
+      simp only [id, mul_one]
+      field_simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+      ((by fun_prop : Continuous fun t : ℝ => Real.cos (w * t + φ)).intervalIntegrable 0 T)]
+    simp [sub_div]
+  refine tendsto_timeAvg_zero_of_bound (C := 2 / |w|) ?_
+  filter_upwards [eventually_gt_atTop 0] with T hT
+  have h2 : |Real.sin (w * T + φ) - Real.sin φ| ≤ 2 := by
+    refine abs_le.mpr ⟨?_, ?_⟩ <;>
+      linarith [Real.neg_one_le_sin (w * T + φ), Real.sin_le_one (w * T + φ),
+        Real.neg_one_le_sin φ, Real.sin_le_one φ]
+  simp only [timeAvg, hint T, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_div,
+    abs_of_pos (inv_pos.mpr hT)]
+  calc T⁻¹ * (|Real.sin (w * T + φ) - Real.sin φ| / |w|) ≤ T⁻¹ * (2 / |w|) := by gcongr
+    _ = 2 / |w| * T⁻¹ := by ring
+
+/-- **THEOREM** (the long-label mean of the coherent energy). The mean of `|Σ a_i e^{iθ_i}|²`
+over labels `[0, T]` tends to `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`: only pairs of modes with
+equal frequency survive. -/
+theorem tendsto_timeAvg_coherent :
+    Tendsto (fun T => timeAvg M.coherent T) atTop
+      (nhds (∑ i, ∑ j, if M.freq i = M.freq j then
+        M.amp i * M.amp j * Real.cos (M.phase i - M.phase j) else 0)) := by
+  have hfun : M.coherent = fun t => ∑ i, ∑ j, M.amp i * M.amp j *
+      Real.cos ((M.freq i - M.freq j) * t + (M.phase i - M.phase j)) := by
+    funext t
+    rw [coherent_eq_pairs]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    congr 2
+    unfold angle
+    ring
+  rw [hfun]
+  refine tendsto_timeAvg_sum _ _ _ (fun i _ => by fun_prop) fun i _ => ?_
+  refine tendsto_timeAvg_sum _ _ _ (fun j _ => by fun_prop) fun j _ => ?_
+  have h := (tendsto_timeAvg_cos_add (M.freq i - M.freq j) (M.phase i - M.phase j)).const_mul
+    (M.amp i * M.amp j)
+  simp only [← timeAvg_const_mul] at h
+  convert h using 2
+  by_cases hij : M.freq i = M.freq j
+  · simp [hij]
+  · simp [hij, sub_eq_zero]
+
+/-- **THEOREM** (the incoherent mean). When the frequencies are pairwise distinct, the mean of the
+coherent energy over labels `[0, T]` tends to the incoherent total `Σ a_i²`: every cross term
+averages out. -/
+theorem tendsto_timeAvg_coherent_of_injective (h : Function.Injective M.freq) :
+    Tendsto (fun T => timeAvg M.coherent T) atTop (nhds M.incoherent) := by
+  have e : (∑ i, ∑ j, if M.freq i = M.freq j then
+      M.amp i * M.amp j * Real.cos (M.phase i - M.phase j) else 0) = M.incoherent := by
+    rw [incoherent]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [h.eq_iff]
+    rw [Finset.sum_ite_eq Finset.univ i]
+    simp [sq]
+  rw [← e]
+  exact M.tendsto_timeAvg_coherent
+
+/-! ### Equal amplitudes: the factor `n` -/
+
+/-- **THEOREM** (the factor `n`). For `n` modes of one amplitude `a`, the ceiling is `n² a²` and
+the incoherent total is `n a²`: alignment gives `n` times the incoherent energy. -/
+theorem equal_amplitudes {a : ℝ} (h : ∀ i, M.amp i = a) :
+    M.ceiling = (Fintype.card ι : ℝ) ^ 2 * a ^ 2 ∧
+      M.incoherent = (Fintype.card ι : ℝ) * a ^ 2 ∧
+      M.ceiling = (Fintype.card ι : ℝ) * M.incoherent := by
+  have hc : M.ceiling = (Fintype.card ι : ℝ) ^ 2 * a ^ 2 := by
+    simp only [ceiling, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_pow, sq_abs]
+  have hi : M.incoherent = (Fintype.card ι : ℝ) * a ^ 2 := by
+    simp only [incoherent, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  exact ⟨hc, hi, by rw [hc, hi]; ring⟩
+
+/-! ### Continuity in the label -/
+
+/-- **DEFINITION**. The speed bound `Σ |a_i| |ω_i|` of the coherent sum. -/
+def speed : ℝ := ∑ i, |M.amp i| * |M.freq i|
+
+lemma speed_nonneg : 0 ≤ M.speed :=
+  Finset.sum_nonneg fun _ _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)
+
+/-- **THEOREM**. The coherent sum moves by at most `speed · |s − t|` between labels `s` and `t`. -/
+theorem norm_amplitude_sub_le (s t : ℝ) :
+    ‖M.amplitude s - M.amplitude t‖ ≤ M.speed * |s - t| := by
+  rw [amplitude, amplitude, ← Finset.sum_sub_distrib, speed, Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  have hsplit : M.term i s - M.term i t = (M.amp i : ℂ) *
+      Complex.exp ((M.angle i t : ℂ) * Complex.I) *
+      (Complex.exp (Complex.I * ((M.freq i * (s - t) : ℝ) : ℂ)) - 1) := by
+    rw [term, term, mul_sub, mul_one, mul_assoc, ← Complex.exp_add]
+    congr 3
+    push_cast
+    unfold angle
+    push_cast
+    ring
+  rw [hsplit, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_exp_ofReal_mul_I, mul_one, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  calc ‖Complex.exp (Complex.I * ((M.freq i * (s - t) : ℝ) : ℂ)) - 1‖
+      ≤ ‖M.freq i * (s - t)‖ := Real.norm_exp_I_mul_ofReal_sub_one_le
+    _ = |M.freq i| * |s - t| := by rw [Real.norm_eq_abs, abs_mul]
+
+/-- **THEOREM**. If the coherent energy is at least `b ≥ 0` at `t`, it is at least `b / 4` at
+every label within `ρ` of `t`, provided `speed · ρ ≤ √b / 2`. -/
+theorem coherent_ge_near {b ρ t s : ℝ} (hb : 0 ≤ b) (ht : b ≤ M.coherent t)
+    (hs : |s - t| ≤ ρ) (hρ : M.speed * ρ ≤ Real.sqrt b / 2) : b / 4 ≤ M.coherent s := by
+  have h1 : Real.sqrt b ≤ ‖M.amplitude t‖ := by
+    rw [← Real.sqrt_sq (norm_nonneg (M.amplitude t))]
+    exact Real.sqrt_le_sqrt ht
+  have h2 : ‖M.amplitude s - M.amplitude t‖ ≤ Real.sqrt b / 2 :=
+    (M.norm_amplitude_sub_le s t).trans
+      ((mul_le_mul_of_nonneg_left hs M.speed_nonneg).trans hρ)
+  have h3 : Real.sqrt b / 2 ≤ ‖M.amplitude s‖ := by
+    have := norm_sub_norm_le (M.amplitude t) (M.amplitude s)
+    rw [norm_sub_rev] at h2
+    linarith
+  have h4 := pow_le_pow_left₀ (by positivity) h3 2
+  rw [div_pow, Real.sq_sqrt hb] at h4
+  unfold coherent
+  linarith
+
 end Modes
+
+/-! ## 2. The threshold: a registration is paid for only where the modes line up -/
+
+/-- **DEFINITION**. The record's count is a whole number of bits at every label. -/
+def WholeBits (R : RegistrationHeat ℝ) : Prop := ∀ t, ∃ m : ℤ, R.count.count t = m
+
+/-- **NAMED HYPOTHESIS** (`CoherentSupply`: the cut's available energy is the coherent sum).
+A record `R`, labelled by the label of the modes `M`, takes the heat of its registrations from the
+modes at the cut. Over any stretch no longer than the cut's resolution `τ`, the heat it exports is
+at most `κ` times the coherent energy `|Σ a_i e^{iθ_i(t)}|²` at one label `t` of the stretch: the
+cut takes the energy present at one label and does not pool energy from different labels within
+its resolution. `κ > 0` is the coupling (the fraction of the coherent energy the cut can take).
+
+What is assumed: that the cut reads the modes with weights `a_i` at one label (the in-phase sum,
+not a mean over a long window), and that no energy is stored between labels. Over a window much
+longer than the dephasing time the mean of the coherent energy is the incoherent total
+(`Modes.tendsto_timeAvg_coherent_of_injective`); `LightSubstrate.overlap_tendsto` is that limit
+for one arriving pattern against one absorber mode. -/
+structure CoherentSupply {ι : Type*} [Fintype ι] (M : Modes ι) (R : RegistrationHeat ℝ) where
+  /-- The coupling. -/
+  κ : ℝ
+  κ_pos : 0 < κ
+  /-- The cut's resolution in label. -/
+  τ : ℝ
+  τ_pos : 0 < τ
+  supply : ∀ p q : ℝ, p ≤ q → q - p ≤ τ →
+    ∃ t ∈ Set.Icc p q, R.heat q - R.heat p ≤ κ * M.coherent t
+
+namespace CoherentSupply
+
+variable {ι : Type*} [Fintype ι] {M : Modes ι} {R : RegistrationHeat ℝ} (S : CoherentSupply M R)
+
+/-- **DEFINITION**. A label is **payable** when the energy the cut can take there covers one bit:
+`k_B T ln 2 ≤ κ |Σ a_i e^{iθ_i(t)}|²`. The alignment set is the superlevel set
+`{t | k_B T ln 2 / κ ≤ |Σ a_i e^{iθ_i(t)}|²}`. -/
+def Payable (t : ℝ) : Prop := R.bitCost ≤ S.κ * M.coherent t
+
+theorem payable_iff (t : ℝ) : S.Payable t ↔ R.bitCost / S.κ ≤ M.coherent t := by
+  rw [Payable, div_le_iff₀ S.κ_pos, mul_comm]
+
+/-- **THEOREM** (a bit needs a payable label). Under `CoherentSupply`, a stretch no longer than
+the resolution over which the record registers at least one bit contains a payable label. -/
+theorem registration_needs_payable {p q : ℝ} (hpq : p ≤ q) (hτ : q - p ≤ S.τ)
+    (h1 : 1 ≤ R.count.elapsed p q) : ∃ t ∈ Set.Icc p q, S.Payable t := by
+  obtain ⟨t, ht, hheat⟩ := S.supply p q hpq hτ
+  exact ⟨t, ht, RadiationHorizon.one_bit_threshold R hpq hheat h1⟩
+
+/-- **THEOREM** (the window budget). Over a stretch no longer than the resolution the record
+registers at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits. -/
+theorem window_bits_le {p q : ℝ} (hpq : p ≤ q) (hτ : q - p ≤ S.τ) :
+    R.count.elapsed p q ≤ S.κ * M.ceiling / R.bitCost := by
+  obtain ⟨t, _, hheat⟩ := S.supply p q hpq hτ
+  refine TickAction.bits_le_budget R hpq (hheat.trans ?_)
+  exact mul_le_mul_of_nonneg_left (M.coherent_mem_Icc t).2 S.κ_pos.le
+
+/-- **THEOREM** (above the incoherent price, payable means partly aligned). If the bit costs more
+than the cut can take from the incoherent total, `κ Σ a_i² < k_B T ln 2`, then at every payable
+label the coherent energy exceeds the incoherent total and the cross terms
+`Σ_{i≠j} a_i a_j cos (θ_i − θ_j)` are positive. -/
+theorem payable_coherence (hb : S.κ * M.incoherent < R.bitCost) {t : ℝ} (ht : S.Payable t) :
+    M.incoherent < M.coherent t ∧ 0 < M.cross t := by
+  have h1 : M.incoherent < M.coherent t := by
+    have := hb.trans_le ht
+    exact lt_of_mul_lt_mul_left this S.κ_pos.le
+  refine ⟨h1, ?_⟩
+  have := M.coherent_eq_incoherent_add_cross t
+  linarith
+
+/-- **DEFINITION**. The order parameter `|Σ a_i e^{iθ_i}| / Σ |a_i|` in `[0, 1]`. -/
+def _root_.Unification.RegistrationCore.AlignmentThreshold.Modes.order (M : Modes ι) (t : ℝ) : ℝ :=
+  ‖M.amplitude t‖ / ∑ i, |M.amp i|
+
+/-- **THEOREM** (the tolerance). With `Σ |a_i| > 0`, a label is payable exactly when the order
+parameter is at least `r₀ = √(k_B T ln 2 / κ) / Σ |a_i|`. When `κ Σ a_i² < k_B T ln 2`, the
+tolerance `r₀` exceeds `√(Σ a_i²) / Σ |a_i|` (which is `1/√n` for `n` equal amplitudes). -/
+theorem payable_iff_order (hpos : 0 < ∑ i, |M.amp i|) (t : ℝ) :
+    S.Payable t ↔ Real.sqrt (R.bitCost / S.κ) / (∑ i, |M.amp i|) ≤ M.order t := by
+  rw [S.payable_iff, Modes.order, div_le_div_iff_of_pos_right hpos, Modes.coherent,
+    Real.sqrt_le_iff]
+  exact ⟨fun h => ⟨norm_nonneg _, h⟩, fun h => h.2⟩
+
+end CoherentSupply
 
 end
 
