@@ -315,6 +315,9 @@ import Unification.RegistrationHeat.CutEquilibrium
 import Unification.Geometry.StaticEinstein
 import Unification.RegistrationHeat.LapseRate
 import Unification.RegistrationHeat.LostCapacity
+import Unification.Geometry.SmallBall
+import Unification.Geometry.SymmetricCentre
+import Unification.RegistrationHeat.BallDeficit
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

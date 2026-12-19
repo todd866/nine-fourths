@@ -121,3 +121,11 @@ theorem jetWitness_jet (κ : ℝ) : SymmetricJet (jetWitness (d := d) κ) 0 κ w
 end
 
 end Unification.Geometry.SymmetricCentre
+
+#print axioms Unification.Geometry.SymmetricCentre.metric_at_jet
+#print axioms Unification.Geometry.SymmetricCentre.gamma_at_jet
+#print axioms Unification.Geometry.SymmetricCentre.D_gamma_at_jet
+#print axioms Unification.Geometry.SymmetricCentre.ricci_at_symmetric_jet
+#print axioms Unification.Geometry.SymmetricCentre.einstein_at_symmetric_jet
+#print axioms Unification.Geometry.SymmetricCentre.einstein_restFrame
+#print axioms Unification.Geometry.SymmetricCentre.jetWitness_jet

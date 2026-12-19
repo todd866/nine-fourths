@@ -654,3 +654,35 @@ theorem tendsto_area_deficit (K : ℝ) :
   exact this.mono_left nhdsWithin_le_nhds
 
 end Unification.Geometry.SmallBall
+
+#print axioms Unification.Geometry.SmallBall.cos_bound6
+#print axioms Unification.Geometry.SmallBall.sin_bound7
+#print axioms Unification.Geometry.SmallBall.cosh_bound6
+#print axioms Unification.Geometry.SmallBall.sinh_bound7
+#print axioms Unification.Geometry.SmallBall.sk_pos
+#print axioms Unification.Geometry.SmallBall.sk_neg
+#print axioms Unification.Geometry.SmallBall.sk_zero
+#print axioms Unification.Geometry.SmallBall.continuous_sk
+#print axioms Unification.Geometry.SmallBall.continuous_sphereArea
+#print axioms Unification.Geometry.SmallBall.sphereArea_nonneg
+#print axioms Unification.Geometry.SmallBall.sphereArea_zero
+#print axioms Unification.Geometry.SmallBall.sphereArea_pos_closed
+#print axioms Unification.Geometry.SmallBall.sphereArea_neg_closed
+#print axioms Unification.Geometry.SmallBall.ballVolume_pos_closed
+#print axioms Unification.Geometry.SmallBall.ballVolume_neg_closed
+#print axioms Unification.Geometry.SmallBall.ballVolume_zero
+#print axioms Unification.Geometry.SmallBall.abs_le_one_of_sq
+#print axioms Unification.Geometry.SmallBall.sk_sq_bound
+#print axioms Unification.Geometry.SmallBall.ballVolume_bound
+#print axioms Unification.Geometry.SmallBall.fixed_volume_core
+#print axioms Unification.Geometry.SmallBall.fixed_volume_radius
+#print axioms Unification.Geometry.SmallBall.unitSphereArea_three
+#print axioms Unification.Geometry.SmallBall.areaDeficitCoefficient_four
+#print axioms Unification.Geometry.SmallBall.continuous_ballVolume
+#print axioms Unification.Geometry.SmallBall.ballVolume_mono
+#print axioms Unification.Geometry.SmallBall.ballVolume_two_gt
+#print axioms Unification.Geometry.SmallBall.exists_fixed_volume
+#print axioms Unification.Geometry.SmallBall.fixed_volume_radius_lt
+#print axioms Unification.Geometry.SmallBall.area_deficit_bound
+#print axioms Unification.Geometry.SmallBall.area_deficit_relative
+#print axioms Unification.Geometry.SmallBall.tendsto_area_deficit
