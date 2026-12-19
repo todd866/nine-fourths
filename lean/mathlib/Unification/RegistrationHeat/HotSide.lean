@@ -2,6 +2,46 @@ import Unification.RegistrationHeat.UnboundedModes
 import Mathlib.NumberTheory.SumPrimeReciprocals
 import Unification.Geometry.SmallBall
 
+/-!
+# A small ball's matter is on the hot side
+
+Section AL of `docs/REGISTRATION_HEAT.md`. Rung: finite cuts (density matrices on finite index
+types), Y's prime cuts and `M` copies of one finite system; the ball of Z/AH with its link sector
+and matter sector. The infinite prime system is not built.
+
+**The unit (step 1).** The ball's conformal Killing field `ζ = ((ℓ² − r² − t²)/2ℓ) ∂_t − (rt/ℓ) ∂_r`
+solves the conformal Killing equations (`ckv_equations`), is `(ℓ/2) ∂_t` at the centre, vanishes on
+the edge with unit surface gravity (`ckv_centre_edge`), and `∫_ball ζ^t dV` is exactly Z's
+`BallModularEnergy` coefficient `Ω_{d−2} ℓ^d/(d² − 1)` (`coef_eq_integral`): the normalisation is
+fixed, no new freedom. For matter whose energy `ε₀ H` (`H = Σ n_p log p`) is spread through the ball,
+`BallModularEnergy` forces the boost charge per unit `H` to be `u = ε₀ coef/V = ε₀ ℓ/(d + 1)`
+(`ball_unit`, `ballUnit_unique`, `coef_div_vol`), so `β(ℓ) = 2π ε₀ ℓ/((d + 1) ħ)`; matter held at
+the centre would give `ε₀ ℓ/2` (`ballUnit_lt_centre`). `β(ℓ) ≤ 1` exactly when
+`ℓ ≤ ℓ₁ = (d + 1) ħ/(2π ε₀)` (`hot_iff_small`).
+
+**Hot side (step 2).** On the qubit prime cuts at `0 ≤ b ≤ 1`: `ln Z ≥ (1/2) Σ_{p∈S} 1/p`
+(`logPartition_cut_ge`, any `N ≥ 1`), `Var ≥ ((ln 2)²/4) Σ_{p∈S} 1/p` (`varE_cut_ge`), reference
+energy `⟨H⟩ ≥ (ln 2/2) Σ_{p∈S} 1/p` (`meanE_cut_ge`); `Σ 1/p` is unbounded (`exists_recipSum_ge`).
+`logPartition_bounded_iff`: `ln Z_{S,N}(β)` is bounded over all cuts exactly when `β > 1`. A hotter
+Gibbs state is a witness with no window (`gibbs_witness`: `D ≤ ((β − b)/β) Q`), so on the hot side
+every `Q` is moved with `D ≤ r Q` (`hot_side_room`), and with exactly `k` whole links and
+`D = Q − e k ≤ r Q + e` (`hot_side_whole_links`).
+
+**Many systems (step 3).** `ln Z`, `⟨H⟩`, `Var` and the Gibbs relative entropy add over independent
+parts (`logPartition_sum`, `meanE_sum`, `varE_sum`, `relEnt_gibbs_sum`; `copies`); for `M` copies
+of any nonconstant system at any `β > 0`, `D ≤ r Q` once `M` is large (`many_systems`).
+
+**The window (step 4).** The signal `Q(ℓ) = (2π/ħ) coef(ℓ) q`; with one link's rounding the
+relative rounding is exactly `E/Q`, one over the links moved (`rounding_relative`); links stop as
+the ball shrinks (`links_stop`); a ball with `β(ℓ) ≤ 1` and `Q/E ≥ K` exists iff `Q(ℓ₁)/E ≥ K`
+(`window`, `window_four`). In the ball: `D = Q − E k` (`remainder_eq`) and the relative error of
+Einstein's time–time equation is at most `E/Q + r` (`einstein_relative`). Capstone:
+`small_ball_hot_side`.
+
+Named hypotheses used (none new): `ModularIsBoost` (field of `gibbsBoost`), `SectorIsArea`,
+`LinkDeficit`, `BallModularEnergy` (AH).
+-/
+
 namespace Unification.RegistrationCore.HotSide
 
 open MeasurementAsErasure Matrix Filter Topology
@@ -734,6 +774,305 @@ theorem window_four {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq 
 
 end Window
 
+/-! ## Whole links: the matter state that moves exactly `k` links -/
+
+section WholeLinks
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+
+/-- **THEOREM** (entropy at fixed energy runs continuously). Two diagonal laws `w₀`, `w₁` with the
+same mean energy `x`: every entropy between theirs is the entropy of a diagonal state of energy `x`
+(a mixture of the two). -/
+theorem exists_entropy_between (E : ι → ℝ) (w₀ w₁ : ι → ℝ) (h0 : ∀ c, 0 ≤ w₀ c)
+    (h1 : ∀ c, 0 ≤ w₁ c) (s0 : ∑ c, w₀ c = 1) (s1 : ∑ c, w₁ c = 1)
+    (hx : ∑ c, w₀ c * E c = ∑ c, w₁ c * E c) {s : ℝ}
+    (hs0 : ∑ c, Real.negMulLog (w₀ c) ≤ s) (hs1 : s ≤ ∑ c, Real.negMulLog (w₁ c)) :
+    ∃ σ : DensityMatrix ι, energy E σ = ∑ c, w₁ c * E c ∧ vonNeumannEntropy σ = s := by
+  set mix : ℝ → ι → ℝ := fun t c => (1 - t) * w₀ c + t * w₁ c
+  set f : ℝ → ℝ := fun t => ∑ c, Real.negMulLog (mix t c)
+  have hf : ContinuousOn f (Set.Icc 0 1) := by
+    apply Continuous.continuousOn
+    exact continuous_finsetSum _ fun c _ => Real.continuous_negMulLog.comp (by fun_prop)
+  have hmem : s ∈ Set.Icc (f 0) (f 1) := ⟨by simpa [f, mix] using hs0, by simpa [f, mix] using hs1⟩
+  obtain ⟨t, ht, hft⟩ := intermediate_value_Icc zero_le_one hf hmem
+  have hq : ∀ c, 0 ≤ mix t c := fun c => by
+    have := h0 c; have := h1 c
+    simp only [mix]; nlinarith [ht.1, ht.2]
+  have hs : ∑ c, mix t c = 1 := by
+    simp only [mix, Finset.sum_add_distrib, ← Finset.mul_sum, s0, s1]; ring
+  refine ⟨diagState (mix t) hq hs, ?_, ?_⟩
+  · rw [energy_diagState]
+    simp only [mix, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum, hx]; ring
+  · rw [Unification.EntanglementSharedStructure.vonNeumannEntropy_diagonal _ (mix t) rfl]
+    exact hft
+
+end WholeLinks
+
+section PrimeLinks
+
+open Unification.Primes Unification.CondensationAxis
+
+/-- **THEOREM** (step 2 with whole links, hot side). For `0 < β ≤ 1`, `0 < r ≤ 1`, `Q ≥ 0` and a
+link entanglement `e > 0` there is a qubit prime cut `S`, a number of links `k`, and a state `σ` of
+the cut that moves modular energy exactly `β Δ⟨H⟩ = Q`, takes exactly `k` links' entanglement,
+`ΔS = e k`, and so (first law) has remainder `D(σ ‖ ρ_β) = Q − e k`, with `Q − e k ≤ r Q + e`. -/
+theorem hot_side_whole_links {β r Q e : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hr0 : 0 < r)
+    (hr1 : r ≤ 1) (hQ : 0 ≤ Q) (he : 0 < e) :
+    ∃ (S : Finset Nat.Primes) (k : ℕ) (σ : DensityMatrix (Config S 1)),
+      β * (energy (cutEnergy S 1) σ - meanE (cutEnergy S 1) β) = Q ∧
+      vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S 1) β) = e * k ∧
+      quantumRelEnt σ (gibbs (cutEnergy S 1) β) = Q - e * k ∧
+      Q - e * k ≤ r * Q + e := by
+  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  set c := r * β ^ 2 * (Real.log 2 ^ 2 / 4)
+  have hc : 0 < c := by positivity
+  obtain ⟨S, hS⟩ := exists_recipSum_ge (max (Q / c) (2 * Real.log 2 + 1))
+  have hS1 : Q / c ≤ recipSum S := (le_max_left _ _).trans hS
+  have hS2 : 2 * Real.log 2 + 1 ≤ recipSum S := (le_max_right _ _).trans hS
+  -- the Gibbs witness
+  set b := (1 - r) * β
+  have hb0 : 0 ≤ b := mul_nonneg (by linarith) hβ0.le
+  have hbβ : b ≤ β := by nlinarith
+  have hdrop := meanE_drop_ge S hb0 hbβ hβ1
+  have hQle : Q ≤ β * (meanE (cutEnergy S 1) b - meanE (cutEnergy S 1) β) := by
+    have h1 : Q ≤ c * recipSum S := by rwa [div_le_iff₀ hc, mul_comm] at hS1
+    have h2 : c * recipSum S = β * ((β - b) * (Real.log 2 ^ 2 / 4 * recipSum S)) := by
+      simp only [c, b]; ring
+    rw [h2] at h1
+    exact h1.trans (mul_le_mul_of_nonneg_left hdrop hβ0.le)
+  obtain ⟨b', hb', he', h0, hD⟩ := gibbs_witness (cutEnergy S 1) hβ0 hbβ hQ hQle
+  have hrb : (β - b) / β = r := by simp only [b]; field_simp; ring
+  rw [hrb] at hD
+  set E := cutEnergy S 1
+  set ρ := gibbs E β
+  set dS := vonNeumannEntropy (gibbs E b') - vonNeumannEntropy ρ
+  have hfl := first_law_gibbs E β (gibbs E b')
+  have hdS : dS = Q - quantumRelEnt (gibbs E b') ρ := by
+    simp only [dS, ρ]; rw [hfl, energy_gibbs E β, he']
+  have hdS0 : 0 ≤ dS := by rw [hdS]; nlinarith
+  -- whole links
+  set k := ⌊dS / e⌋₊
+  have hk1 : e * k ≤ dS := by
+    have := Nat.floor_le (div_nonneg hdS0 he.le)
+    rw [le_div_iff₀ he] at this; linarith
+  have hk2 : dS < e * (k + 1) := by
+    have := Nat.lt_floor_add_one (dS / e)
+    rw [div_lt_iff₀ he] at this; linarith
+  -- the cut's own entropy is at least `ln 2`
+  have hSρ : Real.log 2 ≤ vonNeumannEntropy ρ := by
+    have := logPartition_cut_ge S (N := 1) le_rfl hβ0.le hβ1
+    have hm := meanE_nonneg E (cutEnergy_nonneg S 1) β
+    rw [entropy_gibbs]
+    nlinarith
+  -- two configurations: empty and top
+  have hSne : S.Nonempty := by
+    by_contra hne
+    rw [Finset.not_nonempty_iff_eq_empty] at hne
+    simp [recipSum, hne] at hS2
+    linarith
+  set g : Config S 1 := fun _ => 0
+  set tp : Config S 1 := top S 1
+  have hθ : 0 < logSum S := by
+    have := logSum_ge S
+    have : (0 : ℝ) < S.card := by exact_mod_cast hSne.card_pos
+    nlinarith
+  have hgt : g ≠ tp := by
+    intro h
+    obtain ⟨p, hp⟩ := hSne
+    have := congrFun h ⟨p, hp⟩
+    simp [g, tp, top] at this
+  have hEg : E g = 0 := by simp [E, g, cutEnergy]
+  have hEt : E tp = logSum S := by simpa using cutEnergy_top S 1
+  set x := meanE E b'
+  have hx0 : 0 ≤ x := meanE_nonneg E (cutEnergy_nonneg S 1) b'
+  have hxθ : x ≤ logSum S := by
+    have := meanE_le_half S 1 (le_trans hb0 hb'.1)
+    simp only [Nat.cast_one, one_mul] at this
+    linarith
+  set lam := x / logSum S
+  have hl0 : 0 ≤ lam := div_nonneg hx0 hθ.le
+  have hl1 : lam ≤ 1 := (div_le_one hθ).mpr hxθ
+  set w₀ : Config S 1 → ℝ := fun d =>
+    lam * (if d = tp then 1 else 0) + (1 - lam) * (if d = g then 1 else 0)
+  have hw0 : ∀ d, 0 ≤ w₀ d := fun d => by
+    simp only [w₀]; split_ifs <;> nlinarith
+  have hs0 : ∑ d, w₀ d = 1 := by
+    simp only [w₀, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true]; ring
+  have hx0' : ∑ d, w₀ d * E d = x := by
+    simp only [w₀, add_mul, Finset.sum_add_distrib, mul_assoc, ite_mul, one_mul, zero_mul,
+      ← Finset.mul_sum, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hEg, hEt, mul_zero,
+      add_zero]
+    simp only [lam]; field_simp
+  have hH0 : ∑ d, Real.negMulLog (w₀ d) = Real.binEntropy lam := by
+    rw [Finset.sum_eq_add tp g hgt.symm]
+    · simp only [w₀, ite_eq_right hgt.symm, ite_eq_right hgt, mul_zero, add_zero, zero_add, ite_true, mul_one]
+      rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+    · intro d _ hd
+      simp [w₀, hd.1, hd.2]
+    · simp
+    · simp
+  have hx1 : ∑ d, prob E b' d * E d = x := rfl
+  have hH1 : ∑ d, Real.negMulLog (prob E b' d) = vonNeumannEntropy (gibbs E b') :=
+    (Unification.EntanglementSharedStructure.vonNeumannEntropy_diagonal _ _ rfl).symm
+  obtain ⟨σ, hσE, hσS⟩ := exists_entropy_between E w₀ (prob E b') hw0 (fun d => (prob_pos E b' d).le)
+    hs0 (sum_prob E b') (by rw [hx0', hx1]) (s := vonNeumannEntropy ρ + e * k)
+    (by
+      rw [hH0]
+      have := Real.binEntropy_le_log_two (p := lam)
+      have := mul_nonneg he.le (Nat.cast_nonneg (α := ℝ) k)
+      linarith)
+    (by rw [hH1]; simp only [dS] at hk1; linarith)
+  have hEσ : energy E σ = x := by rw [hσE, hx1]
+  have hQσ : β * (energy E σ - meanE E β) = Q := by
+    rw [hEσ]; rwa [energy_gibbs] at he'
+  have hflσ := first_law_gibbs E β σ
+  rw [energy_gibbs] at hflσ
+  refine ⟨S, k, σ, hQσ, by rw [hσS]; ring, ?_, ?_⟩
+  · rw [hσS] at hflσ; simp only [ρ] at hflσ ⊢; linarith
+  · rw [hdS] at hk2; linarith
+
+end PrimeLinks
+
+/-! ## In the ball -/
+
+section InBall
+
+open UnboundedModes.WholeLinkBall
+
+variable {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι] [DecidableEq ι]
+  (B : WholeLinkBall d A ι)
+
+/-- **THEOREM** (the remainder is fixed by the links). Under `SectorIsArea` and `BallModularEnergy`
+the remainder in a rest frame is the signal less the links' entanglement:
+`D(σ_u ‖ ρ) = Q_u − E k`, `Q_u = (2π/ħ) coef (T(u,u) + X)`, `k = −linkGain`. -/
+theorem remainder_eq (hA : B.SectorIsArea) (hK : B.BallModularEnergy) {u : Fin d → ℝ}
+    (hu : IsRestFrame u) :
+    B.remainder u = signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) - B.E * (-(B.linkGain u : ℝ)) := by
+  have h := B.whole_link_equation hA hu
+  rw [hK u hu] at h
+  rw [signal]; linarith
+
+/-- **THEOREM** (Einstein's time–time equation, relative error). Under `SectorIsArea`,
+`LinkDeficit a` (one link's rounding) and `BallModularEnergy`, in a rest frame with
+`q = T(u,u) + X > 0` and remainder `D ≤ r Q_u`:
+`|(G + λg)(u,u) − 8πG q| ≤ 8πG q (E/Q_u + r)`. `E/Q_u` is one over the number of whole links the
+signal moves; `r` is the matter's share. -/
+theorem einstein_relative (hd : 2 ≤ d) (hA : B.SectorIsArea) (hD : B.LinkDeficit B.a)
+    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u)
+    (hq : 0 < u ⬝ᵥ (B.stress *ᵥ u) + B.X) {r : ℝ}
+    (hr : B.remainder u ≤ r * signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) :
+    |B.curvQuad u - 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η *
+        (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
+      8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) *
+        (B.E / signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) + r) := by
+  have h := B.einstein_remainder hd hA hD hK hu
+  set q := u ⬝ᵥ (B.stress *ᵥ u) + B.X
+  have hc : 0 < areaDeficitCoefficient d B.ℓ := areaDeficitCoefficient_pos hd B.ℓ_pos
+  have hE := B.E_pos
+  have ha := B.a_pos
+  have hħ := B.ħ_pos
+  have hπ := Real.pi_pos
+  have hmono : (B.a + B.a / B.E * B.remainder u) / areaDeficitCoefficient d B.ℓ ≤
+      (B.a + B.a / B.E * (r * signal d B.ℓ B.ħ q)) / areaDeficitCoefficient d B.ℓ := by
+    apply div_le_div_of_nonneg_right _ hc.le
+    have := mul_le_mul_of_nonneg_left hr (div_pos ha hE).le
+    linarith
+  refine h.trans (hmono.trans (le_of_eq ?_))
+  rw [B.eightPiG, signal]
+  field_simp
+
+end InBall
+
+/-! ## Capstone: a small ball's matter is on the hot side -/
+
+/-- **THEOREM** (steps 1, 2 and 4 together). Let `d ≥ 2`, `ħ, ε₀ > 0`, `q = T(u,u) + X > 0`, a link
+entanglement `e > 0`, `K > 0` and `0 < r ≤ 1`. If the window is open, `K ≤ Q(ℓ₁)/e`, then there is a
+ball radius `ℓ` with the ball's matter on the hot side (`β(ℓ) ≤ 1`) and signal moving at least `K`
+links, and a qubit prime cut `S`, a number of links `k` and a matter state `σ` such that: the
+modular energy moved is exactly the ball's signal `Q(ℓ) = (2π/ħ) coef q` (`BallModularEnergy`'s
+charge, with the unit `ballUnit`), the entanglement taken is exactly `k` links, `ΔS = e k`, and the
+remainder `D = Q − e k` is at most `(r + 1/K) Q`. -/
+theorem small_ball_hot_side {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q e K r : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
+    (hq : 0 < q) (he : 0 < e) (hK : 0 < K) (hr0 : 0 < r) (hr1 : r ≤ 1)
+    (hwin : K ≤ signal d (foldRadius d ε₀ ħ) ħ q / e) :
+    ∃ ℓ > 0, ballBeta d ℓ ε₀ ħ ≤ 1 ∧ K ≤ signal d ℓ ħ q / e ∧
+      ∃ (S : Finset Nat.Primes) (k : ℕ) (σ : DensityMatrix (Config S 1)),
+        ballBeta d ℓ ε₀ ħ * (energy (cutEnergy S 1) σ - meanE (cutEnergy S 1) (ballBeta d ℓ ε₀ ħ)) =
+          signal d ℓ ħ q ∧
+        vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S 1) (ballBeta d ℓ ε₀ ħ)) =
+          e * k ∧
+        quantumRelEnt σ (gibbs (cutEnergy S 1) (ballBeta d ℓ ε₀ ħ)) = signal d ℓ ħ q - e * k ∧
+        signal d ℓ ħ q - e * k ≤ (r + 1 / K) * signal d ℓ ħ q := by
+  obtain ⟨ℓ, hℓ, hKℓ, hβ⟩ := (window hd hħ hε hq he).mpr hwin
+  have hβ0 : 0 < ballBeta d ℓ ε₀ ħ := by
+    rw [ballBeta_eq hd hℓ]; have := Real.pi_pos; positivity
+  have hQ : 0 < signal d ℓ ħ q := by
+    have := areaDeficitCoefficient_pos hd hℓ; have := Real.pi_pos
+    unfold signal; positivity
+  obtain ⟨S, k, σ, h1, h2, h3, h4⟩ := hot_side_whole_links hβ0 hβ hr0 hr1 hQ.le he
+  refine ⟨ℓ, hℓ, hβ, hKℓ, S, k, σ, h1, h2, h3, h4.trans ?_⟩
+  have : e ≤ signal d ℓ ħ q / K := by
+    rw [le_div_iff₀ hK]; rw [le_div_iff₀ he] at hKℓ; linarith
+  have h5 : signal d ℓ ħ q / K = 1 / K * signal d ℓ ħ q := by ring
+  nlinarith
+
 end
 
 end Unification.RegistrationCore.HotSide
+
+#print axioms Unification.RegistrationCore.HotSide.hasDerivAt_logPartition
+#print axioms Unification.RegistrationCore.HotSide.continuous_meanE
+#print axioms Unification.RegistrationCore.HotSide.meanE_antitone'
+#print axioms Unification.RegistrationCore.HotSide.relEnt_gibbs_gibbs
+#print axioms Unification.RegistrationCore.HotSide.logPartition_tangent
+#print axioms Unification.RegistrationCore.HotSide.relEnt_gibbs_le
+#print axioms Unification.RegistrationCore.HotSide.gibbs_witness
+#print axioms Unification.RegistrationCore.HotSide.weight_sum
+#print axioms Unification.RegistrationCore.HotSide.partition_sum
+#print axioms Unification.RegistrationCore.HotSide.logPartition_sum
+#print axioms Unification.RegistrationCore.HotSide.meanE_sum
+#print axioms Unification.RegistrationCore.HotSide.varE_sum
+#print axioms Unification.RegistrationCore.HotSide.relEnt_gibbs_sum
+#print axioms Unification.RegistrationCore.HotSide.cutEnergy_eq_sum
+#print axioms Unification.RegistrationCore.HotSide.recipSum_eq
+#print axioms Unification.RegistrationCore.HotSide.exists_recipSum_ge
+#print axioms Unification.RegistrationCore.HotSide.log_two_le_modeEnergy
+#print axioms Unification.RegistrationCore.HotSide.occ_bounds
+#print axioms Unification.RegistrationCore.HotSide.meanE_qubit
+#print axioms Unification.RegistrationCore.HotSide.varE_qubit
+#print axioms Unification.RegistrationCore.HotSide.qubit_bounds
+#print axioms Unification.RegistrationCore.HotSide.varE_cut_ge
+#print axioms Unification.RegistrationCore.HotSide.meanE_cut_ge
+#print axioms Unification.RegistrationCore.HotSide.logPartition_cut_ge
+#print axioms Unification.RegistrationCore.HotSide.logPartition_bounded_iff
+#print axioms Unification.RegistrationCore.HotSide.meanE_drop_ge
+#print axioms Unification.RegistrationCore.HotSide.hot_side_room
+#print axioms Unification.RegistrationCore.HotSide.logPartition_copies
+#print axioms Unification.RegistrationCore.HotSide.meanE_copies
+#print axioms Unification.RegistrationCore.HotSide.varE_copies
+#print axioms Unification.RegistrationCore.HotSide.relEnt_copies
+#print axioms Unification.RegistrationCore.HotSide.varE_pos
+#print axioms Unification.RegistrationCore.HotSide.many_systems
+#print axioms Unification.RegistrationCore.HotSide.ckv_equations
+#print axioms Unification.RegistrationCore.HotSide.ckv_centre_edge
+#print axioms Unification.RegistrationCore.HotSide.coef_eq_integral
+#print axioms Unification.RegistrationCore.HotSide.ballVol_eq_integral
+#print axioms Unification.RegistrationCore.HotSide.coef_div_vol
+#print axioms Unification.RegistrationCore.HotSide.ballVol_pos
+#print axioms Unification.RegistrationCore.HotSide.ballUnit_eq
+#print axioms Unification.RegistrationCore.HotSide.ballBeta_eq
+#print axioms Unification.RegistrationCore.HotSide.ball_unit
+#print axioms Unification.RegistrationCore.HotSide.ballUnit_unique
+#print axioms Unification.RegistrationCore.HotSide.ballUnit_lt_centre
+#print axioms Unification.RegistrationCore.HotSide.hot_iff_small
+#print axioms Unification.RegistrationCore.HotSide.rounding_relative
+#print axioms Unification.RegistrationCore.HotSide.links_stop
+#print axioms Unification.RegistrationCore.HotSide.signal_mono
+#print axioms Unification.RegistrationCore.HotSide.window
+#print axioms Unification.RegistrationCore.HotSide.window_four
+#print axioms Unification.RegistrationCore.HotSide.exists_entropy_between
+#print axioms Unification.RegistrationCore.HotSide.hot_side_whole_links
+#print axioms Unification.RegistrationCore.HotSide.remainder_eq
+#print axioms Unification.RegistrationCore.HotSide.einstein_relative
+#print axioms Unification.RegistrationCore.HotSide.small_ball_hot_side
