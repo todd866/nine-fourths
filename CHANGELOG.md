@@ -4,7 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: introduction and abstract rewritten as one line of argument (this change)
+- R1 web copy: sections 2 to 6 given openings that state their argument and sentences that connect their parts (this change)
+- `RegistrationHeat.UnboundedModes`: the whole-link equation with its remainder; Einstein's time–time equation to within a relative entropy; for one prime system on the cold side the remainder does not vanish ([#395](https://github.com/todd866/nine-fourths/pull/395))
+- R1 web copy: introduction and abstract rewritten as one line of argument ([#397](https://github.com/todd866/nine-fourths/pull/397))
 - R1 web copy: what stationarity gives, the whole-link equation with its remainder, the small-ball deficit, curved static space, the three counts at a horizon ([#396](https://github.com/todd866/nine-fourths/pull/396))
 - `Geometry.SmallBall`, `RegistrationHeat.BallDeficit`, `Geometry.StaticConformal`, `StaticSchwarzschild`, `RegistrationHeat.LinkCurvature`, `HorizonForced`: the small-ball area deficit proved for constant-curvature slices; energy density as the curvature of the link-counted slice, with the Schwarzschild solution as a check; forced registrations, lost capacity and cut entropy in one model ([#394](https://github.com/todd866/nine-fourths/pull/394))
 - `RegistrationHeat.CutStationarity`: stationarity from reversibility and locality holds only for variations that carry no matter; the exact whole-link balance; a finite matter sector forces vacuum ([#391](https://github.com/todd866/nine-fourths/pull/391))
