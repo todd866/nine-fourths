@@ -28,10 +28,15 @@ private abbrev Phase := Site → Bool
 private def flip (i : Site) (x : Phase) : Phase :=
   reflectMask (fun j => decide (i = j)) x
 
+private def sign (x : Phase) (i : Site) : ℤ := if x i then 1 else -1
+
+private def pairs (x : Phase) : ℤ :=
+  ∑ i : Site, ∑ j : Site, if i < j then sign x i * sign x j else 0
+
+private def quartet (x : Phase) : ℤ := ∏ i : Site, sign x i
+
 private def energy (k : ℤ) (x : Phase) : ℤ :=
-  let s := fun i => if x i then (1 : ℤ) else -1
-  let pairs := ∑ i : Site, ∑ j : Site, if i < j then s i * s j else 0
-  0 - pairs - k * (∏ i : Site, s i)
+  -(pairs x) - k * quartet x
 
 private def stable (k : ℤ) (x : Phase) : Bool :=
   decide (∀ i : Site, energy k x < energy k (flip i x))
@@ -43,6 +48,77 @@ private def classOf (x : Phase) : ℕ :=
   let m := (Finset.univ.filter fun i => x i).card
   min m (4 - m)
 
+/-! ## Which energy terms do the symmetries leave free?
+
+Check the orbits directly, independently of the choice of energy.
+The relabellings are a permutation of the four positions and an optional
+simultaneous reversal of every relative sign. -/
+private def permutations : Finset (Site → Site) :=
+  Finset.univ.filter fun p => ∀ i j, p i = p j → i = j
+
+private def orbit (x : Phase) : Finset Phase :=
+  permutations.biUnion fun p => {x ∘ p, fun i => !(x (p i))}
+
+#guard permutations.card == 24
+#guard ∀ x : Phase, orbit x = Finset.univ.filter fun y => classOf y = classOf x
+
+-- Each row gives the coefficients of (C,J,K) in C - J·pairs - K·quartet
+-- for one orbit. The two products certify an inverse over the rationals
+-- and reals without sampling values of the three orbit energies.
+private def basis : Matrix (Fin 3) (Fin 3) ℤ :=
+  !![1, -6, -1; 1, 0, 1; 1, 2, -1]
+
+private def inverseTimesEight : Matrix (Fin 3) (Fin 3) ℤ :=
+  !![1, 4, 3; -1, 0, 1; -1, 4, -3]
+
+private def matchesRow (x : Phase) (i : Fin 3) : Bool :=
+  classOf x == i.val && basis i 0 == 1 &&
+    basis i 1 == -(pairs x) && basis i 2 == -(quartet x)
+
+#guard ∀ x : Phase, ∃ i : Fin 3, matchesRow x i = true
+#guard ∀ i : Fin 3, ∃ x : Phase, classOf x = i.val
+#guard basis * inverseTimesEight == (8 : ℤ) • (1 : Matrix (Fin 3) (Fin 3) ℤ)
+#guard inverseTimesEight * basis == (8 : ℤ) • (1 : Matrix (Fin 3) (Fin 3) ℤ)
+
+-- Under one-site proposals the only neighbouring classes are 0–1–2.
+-- Thus the cost to leave class 2 is 2(K-J), and from 0 it is 2(K+3J).
+#guard ∀ x : Phase, (Finset.univ.image fun i => classOf (flip i x)) =
+  if classOf x = 1 then ({0, 2} : Finset ℕ) else {1}
+
+/-! ## When does the mean response retain the second minimum?
+
+Extra assumption for this check only. Each relative sign is reported
+independently, correctly with probability (1+ρ)/2. Average the reported
+energy before comparing neighbours. This changes the receiver's energy
+table, not the physical gate below. No independence of the phases is
+assumed. This is not a transition rate for random flips.
+-/
+section
+variable (ρ : ℝ) (x : Phase) (S : Finset Site)
+#check (T_chi ρ S x : T ρ (chi S) x = ρ ^ S.card * chi S x)
+end
+
+-- Evaluate the full CubeFourier kernel on rational inputs. Compare
+-- against the two terms attenuated by their respective orders.
+private def meanEnergy (ρ : ℚ) (x : Phase) : ℚ :=
+  ∑ y : Phase, (∏ i : Site, if x i = y i then (1+ρ)/2 else (1-ρ)/2) * energy 2 y
+
+private def meanLocks (ρ : ℚ) :=
+  let e := meanEnergy ρ
+  (Finset.univ.filter fun x : Phase => ∀ i, e x < e (flip i x)).image classOf
+
+-- J = 1, K = 2. At ρ > 0 the balanced minimum requires 2ρ² > 1.
+#guard ([0, 7/10, 3/4, 1] : List ℚ).all fun ρ =>
+  decide (∀ x : Phase, meanEnergy ρ x =
+    -(ρ^2 * (pairs x : ℚ)) - 2 * ρ^4 * (quartet x : ℚ))
+#guard meanLocks 0 == ∅ && meanLocks (7/10) == {0}
+#guard meanLocks (3/4) == {0, 2} && meanLocks 1 == {0, 2}
+
+-- A common reversal with the same marginal error probability leaves
+-- every energy unchanged. Marginal accuracy alone gives no threshold.
+#guard ∀ x : Phase, energy 2 (reflectMask (fun _ => true) x) = energy 2 x
+
+/-! ## Contacts with J = 1 and C = 0 -/
 private def locks (k : ℤ) := Finset.univ.filter fun x : Phase => stable k x = true
 private def classes (k : ℤ) := (locks k).image classOf
 
