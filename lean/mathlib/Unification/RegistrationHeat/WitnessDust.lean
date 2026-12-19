@@ -236,6 +236,169 @@ theorem einstein_dust_light {f : Profile} {A B ε : ℝ} (hε : 0 < ε) (hA : 0 
     field_simp
     ring
 
+/-- **THEOREM** (the coefficients on the region). Under the hypotheses of `einstein_dust_light`, at
+`x⁰ > ε`: `−2 e^{−2f}(f'' + ½ f'²) = B²/a⁴`, `2 e^{−2f}(f'² − f'') = 12A/a³ + 4B²/a⁴`,
+`e^{−3f} = 1/a³` and `e^{−4f} = 1/a⁴`, with `a = A (x⁰)² + B x⁰`. -/
+theorem region_coeffs {f : Profile} {A B ε : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hAB : 0 < A + B) (hf : ∀ t, ε < t → f.1 t = Real.log (scale A B t)) {x : Vec 4}
+    (hx : ε < x 0) :
+    -2 * Real.exp (-2 * f.1 (x 0)) * (f.d1.d1.1 (x 0) + 1 / 2 * f.d1.1 (x 0) ^ 2) =
+        B ^ 2 * (scale A B (x 0) ^ 4)⁻¹ ∧
+      2 * Real.exp (-2 * f.1 (x 0)) * (f.d1.1 (x 0) ^ 2 - f.d1.d1.1 (x 0)) =
+        12 * A * (scale A B (x 0) ^ 3)⁻¹ + 4 * B ^ 2 * (scale A B (x 0) ^ 4)⁻¹ ∧
+      Real.exp (-3 * f.1 (x 0)) = (scale A B (x 0) ^ 3)⁻¹ ∧
+      Real.exp (-4 * f.1 (x 0)) = (scale A B (x 0) ^ 4)⁻¹ := by
+  obtain ⟨h1, h2⟩ := profile_jet hε hA hB hAB hf hx
+  have ha := scale_pos hA hB hAB (lt_trans hε hx)
+  rw [show f.d1.1 = deriv f.1 from rfl, show f.d1.d1.1 = deriv (deriv f.1) from rfl, h1, h2,
+    hf _ hx]
+  have e2 := exp_neg_nat_mul_log ha 2
+  have e3 := exp_neg_nat_mul_log ha 3
+  have e4 := exp_neg_nat_mul_log ha 4
+  push_cast at e2 e3 e4
+  rw [e2, e3, e4]
+  set a := scale A B (x 0)
+  have hadef : a = A * x 0 ^ 2 + B * x 0 := rfl
+  have hne := ha.ne'
+  clear_value a
+  subst hadef
+  refine ⟨?_, ?_, rfl, rfl⟩
+  · field_simp; ring
+  · field_simp; ring
+
+theorem lightT_zero (f : Profile) (x : Vec 4) : lightT f 0 x = 0 := by
+  rw [light_eq]; ext a b; simp [perfect]
+
+/-- **THEOREM** (dust alone, both ways). Let `f = log t² = 2 log t` on `t > ε > 0` (`a ∝ t²`). Conserved
+dust at rest, counted as in §2, satisfies `R̂ − ½ (tr_η R̂) η + Λ η = α T̂_dust` at every point with
+`x⁰ > ε` exactly when `Λ = 0` and `α N₀ E = 12`. -/
+theorem dust_region_iff {f : Profile} {ε : ℝ} (hε : 0 < ε)
+    (hf : ∀ t, ε < t → f.1 t = Real.log (scale 1 0 t)) (Λ α N₀ E : ℝ) :
+    (∀ x : Vec 4, ε < x 0 → einsteinL f Λ x = α • dustT f N₀ E x) ↔ Λ = 0 ∧ α * (N₀ * E) = 12 := by
+  constructor
+  · intro h
+    set x : Vec 4 := fun _ => ε + 1
+    have hx : ε < x 0 := by simp [x]
+    have e := h x hx
+    rw [dust_eq, einstein_perfect_iff] at e
+    obtain ⟨c1, c2, c3, -⟩ := region_coeffs hε zero_le_one le_rfl (by norm_num) hf hx
+    rw [c1] at e
+    rw [c2, c3] at e
+    have ha := scale_pos (A := 1) (B := 0) zero_le_one le_rfl (by norm_num) (lt_trans hε hx)
+    have hΛ : Λ = 0 := by simpa using e.1
+    refine ⟨hΛ, ?_⟩
+    have e2 := e.2
+    simp only [add_zero, mul_one] at e2
+    have hne : (scale 1 0 (x 0) ^ 3)⁻¹ ≠ 0 := inv_ne_zero (pow_pos ha 3).ne'
+    have : (α * (N₀ * E) - 12) * (scale 1 0 (x 0) ^ 3)⁻¹ = 0 := by linear_combination -e2
+    exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right hne)
+  · rintro ⟨rfl, hN⟩ x hx
+    have := einstein_dust_light (A := 1) (B := 0) (α := α) (N₀ := N₀) (E := E) (R₀ := 0) hε zero_le_one le_rfl (by norm_num) hf (by rw [mul_one]; exact hN) (by simp) hx
+    rwa [lightT_zero, add_zero] at this
+
+/-! ## §4. The profile exists: a smooth `f` on all of `ℝ` that is `log (A t² + B t)` on `t > ε` -/
+
+/-- **THEOREM** (a smooth profile with the region). For `ε > 0`, `A, B ≥ 0`, `A + B > 0` there is a
+smooth `f` on all of `ℝ` with `f = log (A t² + B t)` on `t > ε` and `f` constant on `t ≤ ε/2`. -/
+theorem exists_profile {A B ε : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A + B) :
+    ∃ f : Profile, (∀ t, ε < t → f.1 t = Real.log (scale A B t)) ∧
+      ∀ t, t ≤ ε / 2 → f.1 t = Real.log (scale A B (ε / 2)) := by
+  set c := scale A B (ε / 2)
+  have hc : 0 < c := scale_pos hA hB hAB (by positivity)
+  set σ : ℝ → ℝ := fun t => Real.smoothTransition (2 / ε * t - 1)
+  set h : ℝ → ℝ := fun t => σ t * scale A B t + (1 - σ t) * c
+  have hσ : ContDiff ℝ ∞ σ :=
+    (Real.smoothTransition.contDiff (n := ⊤)).comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
+  have hsc : ContDiff ℝ ∞ (scale A B) := by
+    unfold scale; fun_prop
+  have hh : ContDiff ℝ ∞ h := (hσ.mul hsc).add ((contDiff_const.sub hσ).mul contDiff_const)
+  have hge : ∀ t, c ≤ h t := fun t => by
+    have h0 := Real.smoothTransition.nonneg (2 / ε * t - 1)
+    have h1 := Real.smoothTransition.le_one (2 / ε * t - 1)
+    rcases le_or_gt t (ε / 2) with ht | ht
+    · have : σ t = 0 := Real.smoothTransition.zero_of_nonpos (by
+        have : 2 / ε * t ≤ 2 / ε * (ε / 2) := mul_le_mul_of_nonneg_left ht (by positivity)
+        rw [show 2 / ε * (ε / 2) = 1 by field_simp] at this; linarith)
+      simp [h, this]
+    · have hmono : c ≤ scale A B t := by
+        simp only [c, scale]
+        have h2 : 0 ≤ ε / 2 := by positivity
+        have h3 : (ε / 2) ^ 2 ≤ t ^ 2 := pow_le_pow_left₀ h2 ht.le 2
+        nlinarith [mul_nonneg hA (sub_nonneg.2 h3), mul_nonneg hB (sub_nonneg.2 ht.le)]
+      simp only [h]
+      nlinarith
+  have hpos : ∀ t, h t ≠ 0 := fun t => (lt_of_lt_of_le hc (hge t)).ne'
+  refine ⟨⟨fun t => Real.log (h t), hh.log hpos⟩, fun t ht => ?_, fun t ht => ?_⟩
+  · have : σ t = 1 := Real.smoothTransition.one_of_one_le (by
+      have : 2 / ε * ε < 2 / ε * t := mul_lt_mul_of_pos_left ht (by positivity)
+      rw [show 2 / ε * ε = 2 by field_simp] at this; linarith)
+    simp [h, this]
+  · have : σ t = 0 := Real.smoothTransition.zero_of_nonpos (by
+      have : 2 / ε * t ≤ 2 / ε * (ε / 2) := mul_le_mul_of_nonneg_left ht (by positivity)
+      rw [show 2 / ε * (ε / 2) = 1 by field_simp] at this; linarith)
+    simp [h, this]
+
+/-! ## §5. Null convergence on the region -/
+
+/-- **THEOREM** (null convergence for dust and light). On the region `x⁰ > ε` of `einstein_dust_light`,
+every null `k` has `k·R̂ k = (12A/a³ + 4B²/a⁴)(k⁰)² > 0`. -/
+theorem null_convergence_region {f : Profile} {A B ε : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hAB : 0 < A + B) (hf : ∀ t, ε < t → f.1 t = Real.log (scale A B t)) {x : Vec 4}
+    (hx : ε < x 0) {k : Vec 4} (hk : IsNull k) : 0 < k ⬝ᵥ (Rhat f x *ᵥ k) := by
+  rw [null_Rhat f x hk]
+  obtain ⟨-, c2, -, -⟩ := region_coeffs hε hA hB hAB hf hx
+  have ha := scale_pos hA hB hAB (lt_trans hε hx)
+  have hk0 := Unification.Geometry.ConformalCongruence.null_time_ne_zero hk
+  have hP : 0 < 12 * A * (scale A B (x 0) ^ 3)⁻¹ + 4 * B ^ 2 * (scale A B (x 0) ^ 4)⁻¹ := by
+    rcases hA.lt_or_eq with h | h
+    · have : 0 < 12 * A * (scale A B (x 0) ^ 3)⁻¹ := by positivity
+      have : 0 ≤ 4 * B ^ 2 * (scale A B (x 0) ^ 4)⁻¹ := by positivity
+      linarith
+    · subst h
+      have hB' : 0 < B := by simpa using hAB
+      have : 0 < 4 * B ^ 2 * (scale 0 B (x 0) ^ 4)⁻¹ := by positivity
+      simpa using this
+  have : ((4 : ℕ) : ℝ) - 2 = 2 := by norm_num
+  rw [this]
+  have hsq : 0 < k 0 ^ 2 := by positivity
+  calc (0 : ℝ) < (12 * A * (scale A B (x 0) ^ 3)⁻¹ + 4 * B ^ 2 * (scale A B (x 0) ^ 4)⁻¹) *
+        k 0 ^ 2 := mul_pos hP hsq
+    _ = _ := by rw [← c2]
+
+/-! ## §6. No profile carries this matter on all of `ℝ⁴` -/
+
+/-- **THEOREM** (the singularity, for this matter). For every smooth profile `f` on all of `ℝ`, every
+`Λ`, `α > 0`, and dust and light with `N₀ E ≥ 0`, `R₀ ≥ 0`: if the field equation
+`R̂ − ½ (tr_η R̂) η + Λ η = α (T̂_dust + T̂_light)` holds at every point of `ℝ⁴`, then there is no
+matter (`N₀ E = 0`, `R₀ = 0`), `Λ = 0` and `f` is constant. -/
+theorem no_global_dust_light (f : Profile) (Λ α N₀ E R₀ : ℝ) (hα : 0 < α) (hN : 0 ≤ N₀ * E)
+    (hR : 0 ≤ R₀) (h : ∀ x, einsteinL f Λ x = α • (dustT f N₀ E x + lightT f R₀ x)) :
+    N₀ * E = 0 ∧ R₀ = 0 ∧ Λ = 0 ∧ ∀ t, deriv f.1 t = 0 := by
+  have hT : ∀ x, dustT f N₀ E x + lightT f R₀ x =
+      perfect 4 (N₀ * E * Real.exp (-3 * f.1 (x 0)) + R₀ * Real.exp (-4 * f.1 (x 0)))
+        (0 + R₀ * Real.exp (-4 * f.1 (x 0)) / 3) := fun x => by
+    rw [dust_eq, light_eq, perfect_add]
+  have e00' : ∀ ρ p, perfect 4 ρ p 0 0 = ρ := fun ρ p => by
+    simp [perfect, e00, η_apply, δ, eta]
+  have e11' : ∀ ρ p, perfect 4 ρ p 1 1 = p := fun ρ p => by
+    simp [perfect, e00, η_apply, δ, eta]
+  obtain ⟨hΛ, hF, hzero⟩ := no_global_nonneg_matter (d := 4) le_rfl f Λ α hα _ h
+    (fun x => by rw [hT, e00']; positivity)
+    (fun x => by
+      have := e11' (N₀ * E * Real.exp (-3 * f.1 (x 0)) + R₀ * Real.exp (-4 * f.1 (x 0)))
+        (0 + R₀ * Real.exp (-4 * f.1 (x 0)) / 3)
+      rw [hT]; erw [this]; positivity)
+  have h0 := congrFun (congrFun (hzero 0) 0) 0
+  rw [hT, e00'] at h0
+  have a1 : 0 ≤ N₀ * E * Real.exp (-3 * f.1 ((0 : Vec 4) 0)) := by positivity
+  have a2 : 0 ≤ R₀ * Real.exp (-4 * f.1 ((0 : Vec 4) 0)) := by positivity
+  have b1 : N₀ * E * Real.exp (-3 * f.1 ((0 : Vec 4) 0)) = 0 := by
+    simp only [Matrix.zero_apply] at h0; linarith
+  have b2 : R₀ * Real.exp (-4 * f.1 ((0 : Vec 4) 0)) = 0 := by
+    simp only [Matrix.zero_apply] at h0; linarith
+  refine ⟨(mul_eq_zero.1 b1).resolve_right (Real.exp_pos _).ne',
+    (mul_eq_zero.1 b2).resolve_right (Real.exp_pos _).ne', hΛ, hF⟩
+
 end
 
 end Unification.MatterSubstrate.Dust
