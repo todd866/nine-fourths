@@ -4,7 +4,10 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- `docs/ONTOLOGY.md`: premise 19, a horizon has no interior: the 3+1 structure breaks down there as at a Navier–Stokes singularity, and diffracts into the substrate (author, 19 Dec 2026) (this change)
+- `docs/ONTOLOGY.md`: premise 21, a fold is a dimensional change from which information can be extracted; its thermodynamics is defined from the inside and cannot be measured from the outside (author, 19 Dec 2026) (this change)
+- `docs/ONTOLOGY.md`: stock-picture row, 3+1 spacetime is the dominant mode of energy transfer and the record lives within it (author, 19 Dec 2026) ([#378](https://github.com/todd866/nine-fourths/pull/378))
+- `docs/ONTOLOGY.md`: premise 20, structure needs alignment, and alignment is when energy enters the record (author, 19 Dec 2026) ([#377](https://github.com/todd866/nine-fourths/pull/377))
+- `docs/ONTOLOGY.md`: premise 19, a horizon has no interior: the 3+1 structure breaks down there as at a Navier–Stokes singularity, and diffracts into the substrate (author, 19 Dec 2026) ([#375](https://github.com/todd866/nine-fourths/pull/375))
 - R1 web copy: space as exchange that leaves no record, one-way exchange as registration, the 3+1 geometry with matter given first ([#374](https://github.com/todd866/nine-fourths/pull/374))
 - `Geometry.ConformalTime`, `RegistrationHeat.WitnessDust`: a 3+1 geometry whose matter (patterns at rest, light as streams) is given first; the field equation holds on part of the chart and no smooth profile over all of it carries matter ([#372](https://github.com/todd866/nine-fourths/pull/372))
 - `RegistrationHeat.ExchangeSpace`, `HorizonCollapse`: exchange leaves no record unless it is one-way for the cut; with local exchange the registered bits are bounded by the boundary's links; the area statement is not supplied ([#370](https://github.com/todd866/nine-fourths/pull/370))
