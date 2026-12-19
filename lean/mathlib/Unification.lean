@@ -293,6 +293,15 @@ import Unification.RegistrationHeat.BoundaryRecord
 import Unification.RegistrationHeat.LinkArea
 import Unification.RegistrationHeat.AreaMetric
 import Unification.RegistrationHeat.Ringdown
+import Unification.RegistrationHeat.ModularFlow
+import Unification.RegistrationHeat.EntropyFirstLaw
+import Unification.RegistrationHeat.SchwarzschildMechanics
+import Unification.RegistrationHeat.CasiniBound
+import Unification.RegistrationHeat.SpeedLimits
+import Unification.Geometry.FocusingTheorem
+import Unification.Quantum.BornFromHeat
+import Unification.Quantum.BlindCycle
+import Unification.Handover
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
@@ -300,7 +309,6 @@ import Unification.CondensationAxis
 import Unification.FoldClock
 import Unification.Leray
 import Unification.BlowupHandover
-import Unification.Handover
 import Unification.PseudoRiemannian.LeviCivita
 import Unification.MeanDimension
 import Unification.MeanDimensionBridge
