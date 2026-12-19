@@ -4488,8 +4488,8 @@ Neither reading is derived here. Section AL derives the unit from `BallModularEn
 | `ModularIsBoost` (the `2π`) | NAMED HYPOTHESIS. For the prime cuts it holds by construction at `β = 2πu/ħ` (`gibbsBoost`). The unit is no longer open: AL derives it from `BallModularEnergy`, `u = ε₀ ℓ/(d + 1)`, `β(ℓ) = 2π ε₀ ℓ/((d + 1)ħ)` (`ball_unit`, `ballUnit_unique`). |
 | `BallModularEnergy` | NAMED HYPOTHESIS, now in finite form (the boost charge a finite change moves). As a statement about the family: carried by a finite member for every bounded set of frames (`carries_frames`); for every rest frame only by the infinite object. |
 | `LinkDeficit τ` | NAMED HYPOTHESIS (branch `ball-deficit` is proving it for constant-curvature slices). |
-| `SectorIsArea` | NAMED HYPOTHESIS, new: the link sector's entropy change is `E` times the link gain (AD's state reading equals Z's graph reading). |
-| Product → product reversible changes of the ball | CLASS OF CHANGES (fields of `WholeLinkBall`). Correlated intermediate states (AD's `witness_half_swap`) are not covered. |
+| `SectorIsArea` | **Reduced** (section AP): its non-geometric part is a theorem, `E k_eff = Q − D` with `k_eff = −ΔS_links/E` and no hypothesis (`WholeLinkBallExt.kEff_equation`); what remains is `SectorDeficit τ`, the geometry's deficit equals `a · k_eff` (NAMED HYPOTHESIS, implied by `SectorIsArea` + `LinkDeficit τ`). In the swap model `SectorIsArea` holds iff the swapped-in matter was pure, else fails by its entropy `s` (`swap_sectorIsArea_iff`). |
+| Product → product reversible changes of the ball | CLASS OF CHANGES (fields of `WholeLinkBall`). Correlated end states: section AP's `SectorBall`, `E k_eff = Q − D − I` with `I ≥ 0` (`kEff_equation`, `mutualInfo_nonneg`). |
 | Uniform links, link sector starting maximally mixed | Fields of `WholeLinkBall` (as in Z). |
 | `Equilibrium` | **Replaced** by `whole_link_equation` + `einstein_remainder`: a theorem with remainder `D`. |
 | `D → 0` | THEOREM on the hot side (AL: `hot_side_room`, `D ≤ rQ`; with whole links `hot_side_whole_links`, `D = Q − Ek ≤ rQ + E`) and for many systems at any `β` (`many_systems`); false for one prime system on the cold side (`prime_cold_obstruction`, `two_pi_third`). A small ball's matter is on the hot side; the hot side and whole links meet only in a window of ball sizes, open iff the first-fold ball holds `≥ K ln 2` quanta `ε₀` (`window_quanta`). Section AM: false in every frame at once for any fixed number of untruncated modes (`D/Q → 1`), and at fixed `Q` true as the number of modes grows (`many_modes`). |
@@ -4500,11 +4500,11 @@ Neither reading is derived here. Section AL derives the unit from `BallModularEn
 
 ### NOT SHOWN (AH)
 
-* `SectorIsArea` from the exchange model (the link sector's marginal against the links the boundary cuts).
+* ~~`SectorIsArea` from the exchange model (the link sector's marginal against the links the boundary cuts).~~ Section AP: a theorem in the swap model iff the swapped-in state is pure; in general reduced to `SectorDeficit τ`.
 * ~~A matter sector in which the remainder vanishes: many independent prime systems with `k/M → 0`, or the matter at `β ≤ 1`; the heat capacity of the prime cuts at `β ≤ 1` growing with `N` and `S`.~~ Done in AL (`many_systems`, `hot_side_room`, `varE_cut_ge`).
 * ~~The unit `u` (READING A against READING B).~~ Done in AL: `u` is fixed by `BallModularEnergy`; the two readings are two ball sizes (`ball_unit`, `hot_iff_small`).
 * The infinite object as an operator algebra; its modular flow. (Its diagonal states are built in section AM; there, with this section's ball, a finite link sector forces `G + λg ∝ g` under `SectorIsArea` and `LinkDeficit τ`, `InfiniteLadder.WholeLinkBall.curvature_vacuum_finite_links`, so the hypotheses of `einstein_of_uniform_remainder` leave vacuum on both sides.)
-* Changes that pass through correlated states of the two sectors.
+* ~~Changes that pass through correlated states of the two sectors.~~ Section AP (d): the mutual information enters as a second one-sided remainder.
 
 ### Referee objections (AH)
 
@@ -5053,6 +5053,91 @@ None new. `SectorIsArea`, `LinkDeficit τ` and `BallModularEnergy` are AH's, res
 1. **Jacobson's argument is first order; `D` is second order** (referee). In each frame separately, yes (`target_remainder_le`: `D ≤ Q²/C`). The statement here is about all frames with one ball: `Q_u` grows as `(u⁰)²` and `D_u/Q_u → 1` for any fixed number of modes. Jacobson's limit takes the ball size to zero frame by frame; `LinkDeficit τ` with one `coef` does not.
 2. **The link-side wall is an artefact of a finite link sector** (referee). It is a statement about any link sector that starts in a state of finite entropy: the links lost cannot exceed `S(ρ_L)/E`. A ball's cut has finitely many links.
 3. *My view.* The infinite rung settles the charge question AD left and replaces it by an entropy question: the matter must take entropy in proportion to the modular energy it takes, which is what a heat bath at the reference temperature does and a finite number of modes does not. Both walls are the same requirement seen from the two sides of the balance.
+
+## AP. When a link's entanglement moves into matter
+
+Lean: `RegistrationHeat/SectorArea.lean`. Rung: finite cuts, as in Z, AD and AH. Standard results appear as labelled formalisations or COMPARISON.
+
+**Verdict, plain words first.** `SectorIsArea` splits into a theorem and a hypothesis about geometry. (1) In the explicit swap model it is a theorem exactly when the matter subsystem swapped in was pure; otherwise the link sector falls short of losing `k` links by that subsystem's entropy `s`: `ΔS_links = −kE + s` (`swap_k_links`, `swap_sectorIsArea_iff`). The boundary still cuts the same entanglement after the swap; it is carried by the matter subsystem, whose outside partners are the links' old partners (`outsideAfter_marginals`). (2) For every product-to-product reversible change of the ball, AH's equation holds with the effective link loss `k_eff = −ΔS_links/E` in place of the integer `k`, with **no hypothesis** (`WholeLinkBallExt.kEff_equation`: `E k_eff = Q − D`). So the whole content of `SectorIsArea` is that the geometry's area change is `a · k_eff`, the reduced named hypothesis `SectorDeficit τ`; AH's `SectorIsArea` + `LinkDeficit τ` imply it (`sectorDeficit_of`), and it does not need `k_eff` to be an integer. With it the whole-link rounding is gone from the entropy side and AL's `E/Q` term disappears (`einstein_relative_eff`). (3) If the area were the boundary's total entanglement, no reversible change inside the ball could move it, and the geometry would not see the matter at all (`readingB_no_gravity`). (4) When the change ends with the two sectors correlated, `E k_eff = Q − D − I` exactly (`SectorBall.kEff_equation`), `I` their mutual information, with `I ≥ 0` (subadditivity, formalised here for faithful marginals, `mutualInfo_nonneg`); the remainder is one-sided: the curvature can fall short of what the matter's charge asks, never exceed it (`einstein_signed`). Counting only the entanglement the link sector shares across the cut halves the correlation term, `E k_× = Q − D − I/2` (`kCross_equation`).
+
+### (a) The swap model (step 1)
+
+The ball holds `n` link ends, `k` of them (`K = S^k`, `|S| = d_L`) to be moved and `n − k` spectators (`R`), each the inside end of a maximally entangled cut link, so in the state `(1/|K|)·1` (`maxMixed`; AD's `maxEnt_end_scalar`); and matter `P × W` in a state `ρ`, with `P ≅ K` a `d_L^k`-level subsystem. The outside holds the partner ends `O`. The move is the swap `(a, (p, w)) ↦ (p, (a, w))` of the `k` ends with `P`, a permutation unitary of the ball (`swapU`, `swapU_unitary`, `swapU_conj`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `after_links` | After the swap the `k` ends hold exactly `ρ_P = tr_W ρ`. | THEOREM |
+| `after_matter` | After the swap the matter is `(1/|K|)·1_P ⊗ ρ_W`: `P` holds the inside ends of the links and is uncorrelated with `W`. | THEOREM |
+| `swap_deltaS_links`, `swap_k_links` | **(a)** `ΔS_links = −kE + S(ρ_P)`, `E = ln d_L` (`log_card_links`: `ln |S^k| = k ln |S|`). | THEOREM |
+| `swap_deltaS_matter`, `swap_k_links` | **(b)** `ΔS_matter = kE + S(ρ_W) − S(ρ)`. | THEOREM |
+| `swap_ball` | **(c)** The ball's entropy is `kE + S(ρ)` before and after: the boundary cuts the same entanglement. | THEOREM |
+| `swap_balance` | `ΔS_links + ΔS_matter = I(P : W)_ρ`: zero when the matter's two parts were uncorrelated; otherwise the ends leave correlated with `W` (section (d)). | THEOREM |
+| `swap_sectorIsArea_iff` | `ΔS_links = −kE` **iff** `S(ρ_P) = 0`. | THEOREM |
+| `spectator_links` | The `n − k` untouched links add `(n − k)E` to the link sector before and after and drop out of `ΔS_links`. | THEOREM |
+| `outsideBefore_marginals` | **(d), before.** With the end and its partners in any joint state `Φ` (for a cut link, the pure maximally entangled pair): the state of `(end, O)` is `Φ`; the state of `(P, O)` is `ρ_P ⊗ Φ_O`. | THEOREM |
+| `outsideAfter_marginals` | **(d), after.** The state of `(P, O)` is `Φ`: the partners are now entangled with the matter subsystem exactly as they were with the end. The state of `(end, O)` is `ρ_P ⊗ Φ_O`: the end shares nothing with its old partners. | THEOREM |
+
+So in state terms the swap rewires which inside system the outside partners exchange with; the entanglement across the boundary is unchanged, and its inside half is now in the matter. Exactly: if the swapped-in subsystem was pure, the `k` ends end pure and `ΔS_links = −kE`; if it held entropy `s`, the ends hold that entropy and `ΔS_links = −kE + s`. For a pure whole (ball and outside one pure state, as in Z), `s` is entanglement `P` shared with whatever purified it: with `W` inside, or with outside systems. The general formula replacing AH's whole-link equation for the swap: `E(k − s/E) = Q − D` when `ρ = ρ_P ⊗ ρ_W` (product end state, (c) below), and `E(k − s/E) = Q − D − I(P : W)_ρ` in general ((d) below).
+
+### (b) What "area" is (step 2)
+
+Three counts of the area after the move, each exact in the model:
+
+* **(A) Links of the link sector.** The count of cut links whose inside end is in the link sector and maximally entangled across the boundary; in the state reading, the link sector's entropy over `E`. For swaps of maximally mixed ends this drops by `k` exactly when the swapped-in state was pure, by `k − s/E` otherwise (`swap_sectorIsArea_iff`). This is AH's reading; on it `SectorIsArea` is the theorem `sectorIsArea_iff`: it holds iff the graph's integer link loss equals `k_eff` in every rest frame.
+* **(B) The boundary's total entanglement over `E`.** Constant under every reversible change inside the ball (`ball_entropy_const`), so AD's first-order emptiness returns at finite order: if the geometry's deficit tracked it, `G_ab + λ g_ab ∝ g_ab` whatever the matter (`readingB_no_gravity`).
+* **(C) Z's geometric count (`LinkDeficit`).** The metric's area deficit. Then `SectorIsArea` is the statement that the geometry tracks (A), not (B). Reduced exactly in (c): `SectorDeficit τ`.
+
+**Which the premises pick (READING).** Premise 18: "The spatial portion of spacetime is energy being swapped around in a mode of oscillation that does not leave a record." Premise 16: "Matter is infinite-dimensional oscillating energy whose amplitude is mostly tied up in spacetime ... matter is what causes the curvature in it." Premise 22: "information is produced when the energy gets locked into a certain configuration." After the swap the partners' exchange partner is the matter subsystem: energy locked into the matter's configuration (22), no longer exchange in the spatial mode (18). So the area counts exchange in the spatial mode across the cut, which is (A) read as a state count, and (C) is the claim that the metric measures it. (B) is excluded by premise 16 directly: on (B) matter causes no curvature, proved (`readingB_no_gravity`). One refinement the model forces. For a pure whole the link sector's entropy splits as `S_L = ½ I(L : outside) + ½ I(L : matter)` (standard identity for pure tripartite states, COMPARISON, not formalised). Only the first half is exchange across the cut; the second is shared with the matter inside the ball. At a product end state the second half is `0` and (A) is the marginal `S_L`, AH's reading; at a correlated end state (A) is `S_L − I/2`, the cross-boundary count `k_×` of (d). On the same reading Z's graph count, which follows fixed exchange pairs, is not the area: when the swapped-in subsystem was entangled with the outside (`s > 0` with the purifier outside), the ends acquire `s` of entanglement with new outside partners, which is exchange across the cut that the fixed-pair count misses. For Z and AH to be compatible, Z's link count must be read as the state's cross-cut entanglement over `E`, fractional, not as an integer count of fixed pairs.
+
+### (c) General moves: the reduced form of the hypothesis (step 3)
+
+`SectorBall` is AH's ball with the change ending in any joint state; `WholeLinkBallExt.toSectorBall` embeds AH's `WholeLinkBall`, whose end state is a product.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `WholeLinkBallExt.kEff`, `kEff_equation` | `k_eff = −ΔS_links/E`; **`E k_eff = (2π/ħ) Δ⟨B⟩ − D(σ_u‖ρ)`** in every frame, no hypothesis (`balance` + the first law). | THEOREM |
+| `kEff_nonneg` | `k_eff ≥ 0`. | THEOREM |
+| `sectorIsArea_iff` | `SectorIsArea ⇔` in every rest frame `k_eff = −linkGain`. | THEOREM |
+| `SectorDeficit τ` | `|a·(−k_eff) + coef (G + λg)(u,u)| ≤ τ` in every rest frame: the geometry's fixed-volume deficit is the area of the state reading's link loss. | NAMED HYPOTHESIS (reading (C); the reduced form of `SectorIsArea`) |
+| `sectorDeficit_of` | `SectorIsArea` and `LinkDeficit τ` give `SectorDeficit τ`. | THEOREM |
+| `einstein_remainder_eff` | Under `SectorDeficit τ` and `BallModularEnergy`: `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ (τ + (a/E) D)/coef`. AH's `einstein_remainder` is its case via `sectorDeficit_of`. | THEOREM |
+| `einstein_relative_eff` | If moreover `D ≤ rQ`: `|(G + λg)(u,u) − 8πG q| ≤ τ/coef + r · 8πG|q|`. | THEOREM |
+
+The rounding. AH's `einstein_remainder` carries `τ` from two sources: the integer link gain against Jacobson's continuous deficit (Z's `exact_link_deficit_forces_metric`: an exact integer count forces vacuum), and the identification of the count with the geometry. In the reduced form `k_eff` is real, so the entropy side has no rounding; `τ` is only the tolerance of `SectorDeficit`, the geometric identification, and nothing in the model forces it to be at least one link's area. Bearing on AL's window conflict: AL's `einstein_relative` has relative error `E/Q + r`, the `E/Q` from one link's rounding, which is why AL needed `Q ≥ K E` (at least `K` whole links) and found the window `ℓ ≤ ℓ₁` with `Q(ℓ)/E ≥ K` open only if the first-fold ball holds `≥ K ln 2` quanta. In state terms a fractional `k_eff < 1` is allowed (the half swap below moves `0.19` of a link), and with `SectorDeficit 0` the bound is `r · 8πG|q|`: AL's `hot_side_room` gives `D ≤ rQ` for every `Q` on the hot side, so the whole-link side of the conflict is gone. What remains is the geometric side: whether the metric's deficit can follow a fractional `k_eff` (`τ → 0`), which is `SectorDeficit` itself. NOT SHOWN: that the hot-side states AL constructs are reached from `(1/|A|)·1 ⊗ ρ` by a unitary of the ball ending in a product (the joint spectra must agree).
+
+### (d) Correlated end states (step 4)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `balance_corr` | `ΔS_links + ΔS_matter = I(σ_u)`, the mutual information the change leaves between the sectors. | THEOREM |
+| `kEff_equation` (`SectorBall`) | **`E k_eff = (2π/ħ) Δ⟨B⟩ − D − I`**. | THEOREM |
+| `matrixLog_kron`, `modEnergy_kron`, `mutualInfo_eq_relEnt`, `mutualInfo_nonneg` | For faithful marginals, `ln(ρ_A ⊗ ρ_B) = ln ρ_A ⊗ 1 + 1 ⊗ ln ρ_B` and `I(σ) = D(σ ‖ σ_A ⊗ σ_B) ≥ 0`. | THEOREM (formalisation of subadditivity, for faithful marginals; AD listed it as not in the library) |
+| `einstein_identity` | `coef((G + λg)(u,u) − 8πG q) = [a(−k_eff) + coef(G + λg)(u,u)] − (a/E)(D + I)`. | THEOREM under `BallModularEnergy` |
+| `einstein_remainder` (`SectorBall`) | Under `SectorDeficit τ`: `|(G + λg)(u,u) − 8πG q| ≤ (τ + (a/E)|D + I|)/coef`. | THEOREM |
+| `einstein_signed` | If `I ≥ 0`: `−τ − (a/E)(D + I) ≤ coef((G + λg)(u,u) − 8πG q) ≤ τ`. | THEOREM |
+| `einstein_of_uniform` | `|D + I| ≤ M` in every rest frame ⇒ `G_ab + Λ g_ab = 8πG T_ab` exactly, `|Λ − (λ + 8πG X)| ≤ (τ + (a/E)M)/coef`. | THEOREM |
+| `kCross`, `kCross_equation`, `einstein_cross` | With the cross-boundary count `k_× = −(ΔS_links − I/2)/E`: `E k_× = Q − D − I/2`, and the same bound with `D + I/2`. | THEOREM (the identification of `k_×` with `½ΔI(L : outside)/E` for a pure whole is the cited identity of (b)) |
+| `half_swap_kEff` | AD's half swap: `k_eff = (3/4) log₂ 3 − 1 ≈ 0.19 ∈ (0, 1)`; the matter gains `2 − (3/4) log₂ 3 ≈ 0.81` links' worth; `E k_eff = ΔS_matter − I`, `I/E = 3 − (3/2) log₂ 3 ≈ 0.62`. | THEOREM |
+
+Sign and size. The correlation enters exactly as the relative entropy does: modular energy the matter took without taking link entanglement. Both push the same way. With `BallModularEnergy` the signal is `(a/E)Q = 8πG coef q`, the area actually lost is `a k_eff = (a/E)(Q − D − I)`, so the curvature falls short of `8πG q` by `(a/E)(D + I)/coef` (up to `τ`) and never exceeds it: relative error `(D + I)/Q` in the state count, `(D + I/2)/Q` in the cross-boundary count. In the half swap the correlation is more than three times the link loss (`0.62` against `0.19` links; computed directly, the witness's matter starts pure and is not a `SectorBall`): along a change that passes through correlated states, most of what the matter takes is correlation, not link entanglement. A change that ends in a product has `I = 0`; AH's class is exactly that.
+
+### Named hypotheses (AP)
+
+`SectorDeficit τ` (new: the reduced form of `SectorIsArea`; with AH's `LinkDeficit τ` it is implied by them, `sectorDeficit_of`); `BallModularEnergy` and `ModularIsBoost` as in AH. `SectorIsArea` itself is no longer needed by any equation: its non-geometric part is the theorem `kEff_equation`.
+
+### NOT SHOWN (AP)
+
+* `SectorDeficit τ`: that the metric's fixed-volume deficit is `a · k_eff` (reading (C)), and that `τ` can go below one link's area.
+* The identity `S_L = ½ I(L : outside) + ½ I(L : matter)` for a pure whole, and the whole itself as a pure state of ball and outside in `SectorBall` (the model works with the ball's state).
+* That AL's hot-side witnesses are reached by a unitary of the ball from `(1/|A|)·1 ⊗ ρ` ending in a product.
+* Subadditivity without faithful marginals.
+* The infinite-dimensional case (as in Z, AD, AH).
+
+### Referee objections (AP)
+
+1. **The reduced hypothesis is `SectorIsArea` renamed** (referee). No: it is strictly weaker (`sectorDeficit_of` one way; `SectorDeficit τ` does not need `k_eff` integral), and the part of `SectorIsArea` that is not about geometry is now a theorem with no hypothesis (`kEff_equation`).
+2. **A mixed swapped-in state is just a failure of the model** (referee). It is a mismatch between two pieces, stated exactly: Z's fixed-pair count says `k` links are lost; the state count says `k − s/E`, because the ends now share `s` with other partners. For the two to agree Z's count must follow the state's cross-cut entanglement, not fixed pairs.
+3. *My view.* The route's area is the entanglement the link sector shares across the cut, a real number; reading it as an integer count of fixed pairs is what produced both the whole-link rounding and AL's window conflict.
 
 ## E. One law
 
