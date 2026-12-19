@@ -2437,11 +2437,106 @@ A construction of exchange (copies of one frequency) from the prime oscillators;
 2. **The description record is one choice of record** (referee). (e) answers for horizons: under fresh inflow every finite record that keeps its latest observation is forced, not only the description record. For two-way exchange the buffer record shows the count is not forced.
 3. **Locality is put in** (referee, and stated in (d)). It is; the jump shows the area fails without it. In this programme the exchange is what space is, so adjacency is one-step exchange; the lattice dimension is the further input.
 
+## U. Known horizon physics, formalised, and what the assumed statements say against it
+
+Lean: `RegistrationHeat/SchwarzschildMechanics.lean`, `Geometry/FocusingTheorem.lean`, `RegistrationHeat/CasiniBound.lean`, `RegistrationHeat/SpeedLimits.lean`. Standard results that the spine touches but did not contain, each tied to the programme's own objects so that the programme's assumed statements can be proved or refuted against them. Already in the library and not repeated: `BlackHole` (Schwarzschild `T_H`, `S`, `dE/dS = T_H`, `Mc² = 2T_H S`, Landauer at `T_H`), `KerrNewman` (first law with `Ω_H dJ + Φ_H dQ`, Smarr), `WriteRate` (Mandelstam–Tamm, Margolus–Levitin), `Jacobson`, `Geometry.raychaudhuri_focusing_chart` (Raychaudhuri at an equilibrium point), `Unruh`. All constants `G, c, ħ, k_B` are positive real parameters.
+
+### (a) Schwarzschild mechanics, and the first law as registration at the ceiling
+
+What it is here: the horizon is where exchange is measured (premise 18), and its record is counted in bits. Bekenstein–Hawking says how many: `S/(k_B ln 2)`. The first law says what each one costs.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `hawkingTemp_eq_surfaceGravity` | `T_H = ħκ/(2πc k_B)`, `κ = c⁴/(4GM)` (Hawking 1975). | THEOREM |
+| `first_law_area`, `first_law_area_curve` | `d(Mc²) = (κc²/8πG) dA` at every `M > 0` and along every differentiable family `M(t)` (Bardeen, Carter, Hawking 1973). | THEOREM |
+| `smarr_surfaceGravity` | `Mc² = κc²A/(4πG)` (Smarr 1973). | THEOREM |
+| `first_law_entropy_curve` | `dE = T_H dS` along every differentiable family. | THEOREM |
+| `bhBits_eq_bitsPerArea_mul_area`, `bitsPerArea_unique` | `S/(k_B ln 2) = σA` with `σ = 1/(4 ln 2 ℓ_P²)`, `ℓ_P² = ħG/c³`; it is the only `σ` that reproduces the count at any one mass. The area per registered bit is `4 ln 2 ℓ_P²`. | THEOREM |
+| `jacobsonEta_eq_bitsPerArea`, `newtonG_of_bitsPerArea` | Jacobson's `η = σ ln 2` (the conversion of `balance_iff_area_law`); `G_N = 1/(4ħη) = G/c³` at this `σ`. | THEOREM |
+| `bitsPerArea_mul_floor` | `σ · k_B T_H ln 2 = κc²/(8πG)`: the first law's coefficient is bits per area times the floor price of a bit. | THEOREM |
+| `bits_rate_at_floor` | As a function of `E = Mc²`, the count has derivative exactly `1/(k_B T_H ln 2)`: the section-N ceiling. | THEOREM |
+| `area_gain_exact` | For `M → M + δ`, `δE = c²δ`: `σΔA = ΔN = δE/(k_B T_H(M) ln 2) + 4πGδ²/(ħc ln 2)`. | THEOREM |
+| `bits_gain_trapezoid`, `bits_gain_bracket` | `ΔN = (δE/k_B ln 2) · ½(1/T_H(M) + 1/T_H(M+δ))` exactly (`1/T_H` is linear in `M`); for `δ ≥ 0`, `ΔN` lies between the ceilings at the two end temperatures. | THEOREM |
+| `windowLedger`, `window_bits_le_budget` | On a mass window `[M₀, M₁]`, count `S/(k_B ln 2)`, heat `Mc²` (energy taken in), temperature `T_H(M₁)`: both fields of `RegistrationHeat` hold. `bits_le_budget` applies. | CONSTRUCTION, THEOREM |
+| `window_saturates_iff` | That ledger saturates `bits_eq_budget_iff` over a stretch exactly when the stretch is empty. | THEOREM |
+| `initial_temperature_ledger_lt` | Any `RegistrationHeat` at `T_H(M)` fed at most `c²δ` (`δ > 0`) registers at least `4πGδ²/(ħc ln 2)` fewer bits than `σΔA`. | THEOREM |
+
+**Against the assumed statements.** For Schwarzschild, `AreaIsCount` with `σ = 1/(4 ln 2 ℓ_P²)` (count `= σA`) and saturation (every bit taken in at the floor `k_B T_H ln 2`) together are the first law, and neither alone is. With `σ` alone the budget bound gives only `σ dA ≤ dE/(k_B T_H ln 2)`, i.e. `c² dM ≥ (κc²/8πG) dA`. With saturation alone the count gains `dE/(k_B T_H ln 2)` but nothing says that count is an area. With both, `bitsPerArea_mul_floor` turns `σ dA · k_B T_H ln 2 = dE` into `c² dM = (κc²/8πG) dA`, and `bitsPerArea_unique` says no other `σ` does it.
+
+**Mismatch, stated exactly.** `RegistrationHeat` carries one temperature per ledger. The horizon's temperature is set by its own count (`T_H ∝ 1/M ∝ 1/√N`). So saturation holds as a rate (`bits_rate_at_floor`), and over a finite stretch the horizon registers exactly `∫ dE/(k_B T_H(E) ln 2)` (`bits_gain_trapezoid`): more than the ceiling at the initial temperature (`initial_temperature_ledger_lt`), less than the ceiling at the final one. For the two to be compatible at finite absorption, one of: (i) the ledger is taken per infinitesimal step (the first-order form used by `LostRegistrars` and `RegistrationBalance`, which are pointwise and first-order already); or (ii) `RegistrationHeat` is generalised to a count-dependent temperature, `heat q − heat p ≥ ∫ k_B T(N) ln 2 dN`, whose saturation is then exactly the Schwarzschild relation. Nothing in the horizon's account conflicts with section N's pricing; what differs is that N's ledger fixes `T`.
+
+### (b) Any thermal family, and Kerr–Newman
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `family_bits_rate` | If `dS/dE = 1/T`, the count `S/(k_B ln 2)` grows at `1/(k_B T ln 2)` per unit energy. | THEOREM |
+| `familyLedger`, `family_bits_le_budget` | On any energy window where `T ≥ T_min > 0`, the family is a `RegistrationHeat` at `T_min`; `bits_le_budget` holds for it. | CONSTRUCTION, THEOREM |
+| `schwarzschild_isThermalFamily` | Schwarzschild is such a family: `d S_BH(E/c²)/dE = 1/T_H`. | THEOREM |
+| `kn_bits_rate` | Strictly subextremal Kerr–Newman, any differentiable `(N, J, Q)`: `dN = (dE − Ω_H dJ − Φ_H dQ)/(k_B T_H ln 2)`. | THEOREM |
+| `kn_work_carries_no_bits` | If `dE = Ω_H dJ + Φ_H dQ`, then `dN = 0`. | THEOREM |
+
+**Against the assumed statements.** Every equilibrium family is registration at the ceiling to first order; the first law adds nothing beyond `T = (dS/dE)⁻¹` and `ln 2` per bit. For Kerr–Newman, only the heat part of what crosses is registered: rotational and electrostatic work leave the count unchanged. `LostRegistrars.flux_is_lost_heat` identifies `δQ` with the heat of lost registrations. For a rotating or charged horizon that is compatible only if `δQ` is the energy measured along the horizon's own generator `∂_t + Ω_H ∂_φ` with the electrostatic work removed, which is what `dE − Ω_H dJ − Φ_H dQ` is. If `δQ` were read as `dE`, the identification would charge bits for work. NOT SHOWN: that Jacobson's local boost energy reduces to this combination for a Kerr–Newman horizon.
+
+### (c) Focusing and the area theorem
+
+What it is here: the generators of a horizon are where exchange is measured. Hawking's theorem says the measured area does not shrink. The programme's own statement is that a registration is never undone (`TickCount.mono`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `riccati_bound` | If `u' ≤ −u²/n` on `[0, L)`, `n > 0`, `u(0) = u₀ < 0`: `n + u₀λ > 0` and `u(λ) ≤ n u₀/(n + u₀λ)`. Proved in full (antitone, then `1/u − λ/n` monotone). | THEOREM |
+| `caustic_within` | Such a `u` exists on `[0, L)` only if `L ≤ n/|u₀|`. | THEOREM |
+| `focusing`, `focusing_caustic` | With Raychaudhuri `θ' = −θ²/(d−2) − σ̂² − R(k,k)`, Einstein `R(k,k) = (8πG/c⁴)T(k,k)` and the NEC: `θ' ≤ −θ²/(d−2)`, and `θ(0) < 0` forces a caustic within affine distance `(d−2)/|θ(0)|` (Penrose 1965; Hawking and Ellis 1973). | THEOREM (from the named Raychaudhuri input) |
+| `area_theorem_expansion`, `area_theorem` | A generator with no future caustic has `θ ≥ 0` for all `λ ≥ 0`, and an area element with `a' = θa`, `a > 0` is non-decreasing (Hawking 1971). | THEOREM (same input) |
+| `tickCount_of_monotone_area`, `monotone_area_of_tickCount` | At `σ > 0` registered bits per unit area, `σa` is the count of a `TickCount` along the generator exactly when `a` is non-decreasing. | CONSTRUCTION, THEOREM |
+| `area_theorem_count` | Under the area theorem's inputs, `σa` is such a count for every `σ`. | THEOREM |
+
+**Against the assumed statements.** Under `AreaIsCount` (the count and `σδA` differ by a bounded amount on every null ray), the count's monotonicity and the area theorem are the same statement read from the two sides: `monotone_area_of_tickCount` makes a shrinking area incompatible with a count held at a fixed area per registered bit, and `area_theorem_count` says the NEC with Einstein's equation supplies exactly the monotonicity a count needs. Where the area along a generator would shrink, the generator ends within `(d−2)/|θ|` (`focusing_caustic`): the count held on it is not undone, the generator leaves the horizon.
+
+**Mismatch, stated exactly.** Where the NEC fails (Hawking emission), the area shrinks while no `TickCount` decreases. Compatibility needs the count of the horizon not to be `σA` alone there: the registrations made by the emission must be counted with it (the generalised second law's form, referee objection 5 above). Section N's `bits_le_budget` and (a)'s `windowLedger` both count absorption only; a ledger for emission is NOT SHOWN.
+
+### (d) Bekenstein's bound in Casini's form
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `casini_bound`, `casini_eq_iff` | From the exact first law `ΔS = Δ⟨K⟩ − S(ρ′‖ρ)` and `S(ρ′‖ρ) ≥ 0`: `ΔS ≤ Δ⟨K⟩`, with equality exactly when `S(ρ′‖ρ) = 0` (Casini 2008). | THEOREM (from `ModularFirstLaw`) |
+| `boost_energy_le` | Nonnegative energies `eᵢ` at distances `xᵢ ≤ R` from the edge: `Σ xᵢeᵢ ≤ R Σ eᵢ`. | THEOREM |
+| `bekenstein_bound`, `bekenstein_bound_kB` | Under `WedgeModular` (`K = (2π/ħc) K_b`, Bisognano–Wichmann): `ΔS ≤ 2πER/(ħc)`; `k_B ΔS ≤ 2πk_B ER/(ħc)` (Bekenstein 1981). | THEOREM (from the two named inputs) |
+| `bekenstein_bits_eq_unruh_floor`, `budget_bits_le_bekenstein` | In bits the bound is `(2π/ln 2)(ER/c)/ħ`: the floor price at the Unruh temperature of any `κ` of boost energy `κ(ER/c)`. A ledger at `T_U` fed that boost energy registers at most this many bits (`bits_le_boostCharge`). | THEOREM |
+| `schwarzschild_saturates_bekenstein` | `S_BH = 2πk_B (Mc²) r_s/(ħc)`: the hole saturates the bound at `E = Mc²`, `R = r_s`. | THEOREM |
+
+**Against the assumed statements.** Bekenstein's bound in bits and section N's budget bound at `T_U` are the same inequality with boost charge `ER/c`. `EnergyIsTickCost` (TickAction §3) is its saturation, emitter by emitter. Under the identification "bits lost = `ΔS/ln 2`", saturation is `S(ρ′‖ρ) = 0` (`casini_eq_iff`). Relative entropy vanishes only for `ρ′ = ρ` (Klein's equality case; not formalised here), and it is second order in `ρ′ − ρ`. So exact saturation for a finite crossing is impossible under that identification, and first-order saturation holds automatically. This is the same verdict as (a): the ceiling is met as a rate, not over a finite stretch. For `EnergyIsTickCost` and Casini to be compatible, `EnergyIsTickCost` must be read as the first-order statement, which is the form in which Jacobson uses Clausius.
+
+**Dependency.** `ModularFirstLaw` is the `modular-time` branch's identity, stated here as a hypothesis because that branch is not on `main`. When it lands, construct `ModularFirstLaw` from it.
+
+### (e) The speed limit of a registration
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `speedLimit_of_margolusLevitin`, `speedLimit_of_mandelstamTamm` | `RegistrationCore.SpeedLimit` holds for every registration that takes a finite state to an orthogonal one, with `E` the mean energy above the ground level, or the spread. | THEOREM |
+| `registration_energy_ge_ml` | `speedLimit_energy_ge` with its hypothesis proved: excitation `≥ max(k_B T ln 2, πħν/2)`. | THEOREM |
+| `crossover_at_unruh`, `crossover_at_hawking` | The crossover rate `(2 ln 2/π) k_B T/ħ` is `(ln 2/π²)κ` at `T_U` and `(ln 2/π²)κ/c` at `T_H`; `ħ` cancels. | THEOREM |
+| `thermal_rate_speed_floor` | At one registration per thermal time `ħ/(k_B T)`, the speed-limit floor is `π/(2 ln 2) ≈ 2.27` times Landauer's, strictly above it. | THEOREM |
+
+**Against the assumed statements.** Referee objection 6 is now a theorem, not a premise: `SpeedLimit` is supplied by Margolus–Levitin. Section C reads temperature as a tick rate `k_B T/ħ`. At that rate each registration needs at least `(π/2) k_B T`, not `k_B T ln 2`, if the registration is an orthogonalisation of a finite state. For section C and section N to be compatible, either (i) registrations at a horizon run at most at `(ln 2/π²)κ/c`, a factor `2 ln 2/π` below the thermal rate `κ/(2πc)`, or (ii) a registration is not an orthogonalisation of a finite state (a merge of histories by a finite record, `tick_iff_collapse`, need not orthogonalise the substrate's state; premise 0's collapse is upstream of any finite state space, and `WriteRate`'s bound is for a finite one). This is a named conflict; which side gives is NOT SHOWN.
+
+### Named hypotheses (U)
+
+`Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri` (the full Raychaudhuri equation along a generator); `Focusing.NullEnergy.einstein`, `Focusing.NullEnergy.nec`; `CasiniBound.ModularFirstLaw.first_law`, `.relEnt_nonneg` (pending `modular-time`); `CasiniBound.WedgeModular.modular_is_boost` (Bisognano–Wichmann). Section U adds no hypothesis about the programme: every bridge to the programme's objects is a theorem.
+
+### NOT SHOWN (U)
+
+The Raychaudhuri equation along a whole generator from a metric (the library has it at an equilibrium point); a ledger for emission (NEC violation); Jacobson's local boost energy for a Kerr–Newman horizon as `dE − Ω_H dJ − Φ_H dQ`; Klein's equality case; whether section C's thermal tick or section N's pricing gives way in (e).
+
+### Referee objections (U)
+
+1. **The bridges are algebra** (referee). They are; their content is which programme statement each standard result fixes: `σ` (`bitsPerArea_unique`), saturation as a rate and not over a stretch (`window_saturates_iff`, `casini_eq_iff`), monotone counts as the area theorem (`monotone_area_of_tickCount`), and the speed limit as a theorem.
+2. **The Schwarzschild ledger's heat is energy taken in, not exported** (referee). `RegistrationHeat.heat` is the energy that pays for registrations. At a horizon it is the energy that crosses, as in Jacobson's `δQ` and `flux_is_lost_heat`.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond` and the paid-from-absorbed condition `hpaid` (N; N restates `EnergyIsTickCost` as the saturated budget bound), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section P adds none; its inputs are listed in §P (Inputs).
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond` and the paid-from-absorbed condition `hpaid` (N; N restates `EnergyIsTickCost` as the saturated budget bound), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section P adds none; its inputs are listed in §P (Inputs). Section U adds `Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri`, `Focusing.NullEnergy`, `CasiniBound.ModularFirstLaw` and `CasiniBound.WedgeModular`, and discharges `SpeedLimit` (`SpeedLimits.speedLimit_of_margolusLevitin`).
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
