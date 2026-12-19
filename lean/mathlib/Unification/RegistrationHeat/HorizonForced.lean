@@ -225,6 +225,20 @@ theorem capacity_bits_at_temperature {β : ℝ} (hβ : 0 < β) (σ : DensityMatr
   rw [← capacity_eq_heat_above_free_energy E hβ σ]
   exact h
 
+/-- **THEOREM** (counting against weighting). P's forced count counts the contents a record must be
+able to hold; a record that reads the crossing end in a basis (blocks `blk`) sees labels whose
+entropy is that of the pinched state. The three are ordered: `S(σ) ≤ S(Pσ) ≤ ln |S|`, the first gap
+being exactly `D(σ ‖ Pσ)` (`vonNeumann_pinch_sub_eq_relEnt`). The weighted label entropy is the
+entropy of the cut exactly when the record reads in a basis in which `σ` is block-diagonal. -/
+theorem label_entropy_chain {β' : Type*} [Fintype β'] [DecidableEq β'] (blk : S → β')
+    (σ : DensityMatrix S) :
+    vonNeumannEntropy σ ≤ vonNeumannEntropy (pinchDensity blk σ) ∧
+      vonNeumannEntropy (pinchDensity blk σ) ≤ Real.log (Fintype.card S) ∧
+      vonNeumannEntropy (pinchDensity blk σ) - vonNeumannEntropy σ =
+        quantumRelEnt σ (pinchDensity blk σ) :=
+  ⟨vonNeumann_pinch_ge blk σ, entropy_le_forced (pinchDensity blk σ),
+    vonNeumann_pinch_sub_eq_relEnt blk σ⟩
+
 end PerCrossing
 
 /-! ### Witnesses: a product link, and both orders of forced and capacity -/
@@ -652,3 +666,56 @@ end Area
 end
 
 end Unification.RegistrationCore.HorizonForced
+
+#print axioms Unification.RegistrationCore.HorizonForced.partition_zero
+#print axioms Unification.RegistrationCore.HorizonForced.modEnergy_unfolded
+#print axioms Unification.RegistrationCore.HorizonForced.entropy_unfolded
+#print axioms Unification.RegistrationCore.HorizonForced.forced_eq_entropy_add_info
+#print axioms Unification.RegistrationCore.HorizonForced.forced_eq_entropy_add_info'
+#print axioms Unification.RegistrationCore.HorizonForced.entropy_le_forced
+#print axioms Unification.RegistrationCore.HorizonForced.entropy_eq_forced_iff
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_eq_entropy_add_relEnt
+#print axioms Unification.RegistrationCore.HorizonForced.entropy_le_capacity
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_eq_entropy_iff
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_nonneg
+#print axioms Unification.RegistrationCore.HorizonForced.forced_sub_capacity
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_unfolded
+#print axioms Unification.RegistrationCore.HorizonForced.forced_sub_capacity_equilibrium
+#print axioms Unification.RegistrationCore.HorizonForced.all_three_eq_iff
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_eq_lostCapacity
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_eq_heat_above_free_energy
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_bits_at_temperature
+#print axioms Unification.RegistrationCore.HorizonForced.label_entropy_chain
+#print axioms Unification.RegistrationCore.HorizonForced.basisLink_mul
+#print axioms Unification.RegistrationCore.HorizonForced.basisLink_pure
+#print axioms Unification.RegistrationCore.HorizonForced.basisEnd_mat
+#print axioms Unification.RegistrationCore.HorizonForced.basisEnd_entropy
+#print axioms Unification.RegistrationCore.HorizonForced.forced_gt_entropy
+#print axioms Unification.RegistrationCore.HorizonForced.energy_basisEnd
+#print axioms Unification.RegistrationCore.HorizonForced.partition_boolE
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_gt_forced
+#print axioms Unification.RegistrationCore.HorizonForced.capacity_lt_forced
+#print axioms Unification.RegistrationCore.HorizonForced.cutLinks_crossGraph
+#print axioms Unification.RegistrationCore.HorizonForced.card_crossed
+#print axioms Unification.RegistrationCore.HorizonForced.crossed_mono
+#print axioms Unification.RegistrationCore.HorizonForced.crossEnd_entropy
+#print axioms Unification.RegistrationCore.HorizonForced.outside_entropy
+#print axioms Unification.RegistrationCore.HorizonForced.entropyNats_zero
+#print axioms Unification.RegistrationCore.HorizonForced.entropyNats_mono
+#print axioms Unification.RegistrationCore.HorizonForced.history_forced
+#print axioms Unification.RegistrationCore.HorizonForced.history_capacity
+#print axioms Unification.RegistrationCore.HorizonForced.history_unfolded
+#print axioms Unification.RegistrationCore.HorizonForced.history_le
+#print axioms Unification.RegistrationCore.HorizonForced.maxEnt_iff
+#print axioms Unification.RegistrationCore.HorizonForced.history_entropy_eq_forced_iff
+#print axioms Unification.RegistrationCore.HorizonForced.history_capacity_eq_entropy_iff
+#print axioms Unification.RegistrationCore.HorizonForced.forced_bits_eq
+#print axioms Unification.RegistrationCore.HorizonForced.horizon_whole
+#print axioms Unification.RegistrationCore.HorizonForced.outside_kraus_blind
+#print axioms Unification.RegistrationCore.HorizonForced.outside_sees_entropy
+#print axioms Unification.RegistrationCore.HorizonForced.threshold_unfolded
+#print axioms Unification.RegistrationCore.HorizonForced.forced_alignment
+#print axioms Unification.RegistrationCore.HorizonForced.no_hot_horizon_record
+#print axioms Unification.RegistrationCore.HorizonForced.area_routes_gap
+#print axioms Unification.RegistrationCore.HorizonForced.area_routes_agree_iff
+#print axioms Unification.RegistrationCore.HorizonForced.area_routes_unfolded

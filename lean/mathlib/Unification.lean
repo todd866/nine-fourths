@@ -316,6 +316,7 @@ import Unification.Geometry.StaticEinstein
 import Unification.RegistrationHeat.LapseRate
 import Unification.RegistrationHeat.LostCapacity
 import Unification.RegistrationHeat.CutStationarity
+import Unification.RegistrationHeat.HorizonForced
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
