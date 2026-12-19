@@ -304,6 +304,7 @@ import Unification.Quantum.BlindCycle
 import Unification.Handover
 import Unification.RegistrationHeat.AreaMetricLorentz
 import Unification.RegistrationHeat.LinkCrofton
+import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat.LinkMetricField
 import Unification.RegistrationHeat.AlignmentThreshold
 import Unification.RegistrationHeat.AlignmentDensity

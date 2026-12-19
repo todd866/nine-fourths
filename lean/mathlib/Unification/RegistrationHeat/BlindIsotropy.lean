@@ -4,7 +4,58 @@ import Unification.RegistrationHeat.LinkCrofton
 /-!
 # An exchange that records no direction counts areas as a metric does
 
-Section AI. (Docstring completed below.)
+Section AI of `docs/REGISTRATION_HEAT.md`. Section W showed that the links of the exchange
+through a flat parallelogram with bivector `x`, `N(x) = ∫ |n · x| dμ(n)` (`LinkCrofton.linkCount`),
+are the areas of a metric when the distribution `μ` of link directions is isotropic or a linear
+image of an isotropic one, and never when it has finitely many directions. Isotropy was assumed.
+
+READING (premises 18 and 22). Premise 18: the spatial portion of spacetime is energy swapped
+around in a mode of oscillation that does not leave a record. Premise 22: information is produced
+when energy gets locked into a certain configuration. A link count that told one orientation of a
+surface from another would be such a configuration: a record of direction. `DirectionBlind μ`
+says the counts record none: some set of linear maps of area vectors leaves `N` unchanged and
+carries any surface of unit count to any other. Identifying "leaves no record" with
+`DirectionBlind` is the reading; everything below is proved.
+
+**1. The classical theorem** (known mathematics: a norm whose symmetries act transitively on its
+unit sphere is Euclidean). For `N` on `ℝⁿ` continuous, `N(c x) = |c| N(x)`, `N > 0` off zero
+(`CountFn`):
+* `invariant_form`: every symmetry of `N` preserves the positive-definite form `M⁻¹`, `M` the
+  second-moment matrix of the unit ball `{N ≤ 1}` (Binet). A symmetry maps the ball onto itself,
+  so `|det A| = 1` (`Preserves.abs_det`) and `A M Aᵀ = M` (`moment_invariant`). The average is
+  over the ball, not over a group, so no compactness or Haar measure is needed.
+* `quadratic_of_transitive`, `euclidean_of_transitive`: if a set of symmetries acts transitively
+  on `{N = 1}`, then `N² = xᵀ g x` with `g` positive definite.
+* `transitive_of_quadratic` (converse, by `g`-reflections, `reflect_transitive`).
+
+**2. Joined to W** (`n = 3`, `N = linkCount μ`):
+* `linkCount_smul`, `linkCount_neg`, `linkCount_add_le`, `linkCount_convex`: the count is a
+  seminorm; `integrable_of_pos`, `linkCount_continuous`, `countFn_of_pos`: if it is positive off
+  zero (the exchange crosses every surface), it satisfies `CountFn`.
+* `blind_links_metric`, `metric_links_blind`, `blind_iff_metric`: for an exchange that crosses
+  every surface, **the link counts are the areas of a positive-definite metric if and only if the
+  exchange records no direction.** W's isotropy becomes a theorem's consequence
+  (`isotropic_blind`, `linear_image_blind`, `ballDirections_blind`).
+* `finite_links_not_blind`: finitely many link directions are never both crossing and blind.
+
+**3. A preferred direction is information** (premise 22):
+* `klDiv_ne_zero_of_not_invariant`: a distribution of link directions that some symmetry of an
+  invariant reference changes has positive relative entropy to it (Gibbs, Mathlib).
+* `relEnt_orbit_nonneg`, `relEnt_orbit_eq_zero_iff`: for finitely many directions and a finite
+  symmetry group, the relative entropy of a weighting to its symmetry average is zero exactly
+  when the weighting is invariant. The continuum orbit version is NOT SHOWN.
+
+**4. With time.** `lorentz_of_transitive`: a quadratic form on `ℝ^{1+k}` preserved by a set of
+maps that carries the vector at rest to every point of the future unit hyperboloid (every frame)
+is a multiple of the Lorentz form. `mink_boost`, `boost_transitive`, `boost_invariant_form`: in
+`1 + 1` the boosts do this. `gram_eta3`, `area_form_2p1`: in `2 + 1` the squared Lorentzian area
+is minus the Lorentz form of the bivector, so an area form that records no frame (invariant under
+maps transitive on the unit spacelike planes of one orientation) is the Lorentzian area form up to
+scale. In `3 + 1` (six bivector components, the Plücker direction) this is NOT SHOWN.
+
+**5. Field.** `blind_field_metric`: blindness at every point gives a unique metric at every
+point. Smoothness in the point and the count over a finite curved surface (section AE's
+`SpheresCounted`) are NOT SHOWN.
 -/
 
 namespace Unification.RegistrationCore.BlindIsotropy
@@ -522,4 +573,395 @@ theorem finite_links_not_blind {ι : Type*} [Fintype ι] (m : ι → Fin 3 → �
 
 end Links
 
+/-! ## 3. A preferred direction is information (premise 22) -/
+
+section Information
+
+/-- **THEOREM** (measure form; Gibbs, from Mathlib's `klDiv_eq_zero_iff`). Let `ν` be a finite
+distribution of link directions left unchanged by every map in `G`. A finite distribution `μ`
+that some `T ∈ G` changes has strictly positive relative entropy to `ν`. -/
+theorem klDiv_ne_zero_of_not_invariant {μ ν : Measure (Fin 3 → ℝ)} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (G : Set ((Fin 3 → ℝ) → (Fin 3 → ℝ))) (hν : ∀ T ∈ G, ν.map T = ν)
+    (h : ∃ T ∈ G, μ.map T ≠ μ) : InformationTheory.klDiv μ ν ≠ 0 := by
+  intro h0
+  obtain ⟨T, hT, hne⟩ := h
+  have := (InformationTheory.klDiv_eq_zero_iff).1 h0
+  subst this
+  exact hne (hν T hT)
+
+variable {Ω Γ : Type*} [Fintype Ω] [Fintype Γ] [Group Γ] [MulAction Γ Ω]
+
+/-- The relative entropy `Σ p log(p/q)` of two weightings of finitely many link directions. -/
+noncomputable def relEnt (p q : Ω → ℝ) : ℝ := ∑ ω, p ω * Real.log (p ω / q ω)
+
+/-- The average of `p` over the symmetry group `Γ`: what is left of `p` once directions that a
+symmetry exchanges are not told apart. -/
+noncomputable def orbitAvg (Γ : Type*) [Fintype Γ] [Group Γ] [MulAction Γ Ω] (p : Ω → ℝ)
+    (ω : Ω) : ℝ :=
+  (Fintype.card Γ : ℝ)⁻¹ * ∑ g : Γ, p (g • ω)
+
+omit [Fintype Ω] in
+theorem orbitAvg_smul (p : Ω → ℝ) (h : Γ) (ω : Ω) : orbitAvg Γ p (h • ω) = orbitAvg Γ p ω := by
+  unfold orbitAvg
+  congr 1
+  simp_rw [smul_smul]
+  exact Fintype.sum_equiv (Equiv.mulRight h) _ _ (fun g => rfl)
+
+theorem orbitAvg_sum (p : Ω → ℝ) : ∑ ω, orbitAvg Γ p ω = ∑ ω, p ω := by
+  unfold orbitAvg
+  rw [← Finset.mul_sum, Finset.sum_comm]
+  have : ∀ g : Γ, ∑ ω, p (g • ω) = ∑ ω, p ω := fun g =>
+    Fintype.sum_equiv (MulAction.toPerm g) _ _ (fun ω => rfl)
+  simp_rw [this, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have : (Fintype.card Γ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  field_simp
+
+omit [Fintype Ω] in
+theorem orbitAvg_ge {p : Ω → ℝ} (hp : ∀ ω, 0 ≤ p ω) (ω : Ω) :
+    (Fintype.card Γ : ℝ)⁻¹ * p ω ≤ orbitAvg Γ p ω := by
+  unfold orbitAvg
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have := Finset.single_le_sum (f := fun g : Γ => p (g • ω)) (fun g _ => hp _)
+    (Finset.mem_univ (1 : Γ))
+  simpa using this
+
+omit [Fintype Ω] in
+theorem orbitAvg_of_invariant {p : Ω → ℝ} (hp : ∀ (g : Γ) ω, p (g • ω) = p ω) :
+    orbitAvg Γ p = p := by
+  ext ω
+  unfold orbitAvg
+  simp_rw [hp, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have : (Fintype.card Γ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  field_simp
+
+theorem relEnt_eq_klFun {p : Ω → ℝ} (hp : ∀ ω, 0 ≤ p ω) :
+    relEnt p (orbitAvg Γ p) =
+      ∑ ω, orbitAvg Γ p ω * InformationTheory.klFun (p ω / orbitAvg Γ p ω) := by
+  have hc : (0 : ℝ) < (Fintype.card Γ : ℝ)⁻¹ := by
+    have : (0 : ℝ) < Fintype.card Γ := by exact_mod_cast Fintype.card_pos
+    positivity
+  have hpt : ∀ ω, orbitAvg Γ p ω * InformationTheory.klFun (p ω / orbitAvg Γ p ω) =
+      p ω * Real.log (p ω / orbitAvg Γ p ω) + orbitAvg Γ p ω - p ω := by
+    intro ω
+    by_cases hq : orbitAvg Γ p ω = 0
+    · have h0 : p ω = 0 := by
+        have := orbitAvg_ge (Γ := Γ) hp ω
+        rw [hq] at this
+        nlinarith [hp ω]
+      simp [hq, h0]
+    · unfold InformationTheory.klFun
+      field_simp
+  simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_add_distrib, orbitAvg_sum]
+  unfold relEnt; ring
+
+/-- **THEOREM** (finite orbit form, Gibbs). For a weighting `p ≥ 0` of finitely many link
+directions and a finite symmetry group `Γ` acting on them, the relative entropy of `p` to its
+`Γ`-average is `≥ 0`. -/
+theorem relEnt_orbit_nonneg {p : Ω → ℝ} (hp : ∀ ω, 0 ≤ p ω) : 0 ≤ relEnt p (orbitAvg Γ p) := by
+  rw [relEnt_eq_klFun hp]
+  have hq : ∀ ω, 0 ≤ orbitAvg Γ p ω := fun ω =>
+    le_trans (mul_nonneg (by positivity) (hp ω)) (orbitAvg_ge hp ω)
+  exact Finset.sum_nonneg fun ω _ =>
+    mul_nonneg (hq ω) (InformationTheory.klFun_nonneg (div_nonneg (hp ω) (hq ω)))
+
+/-- **THEOREM** (finite orbit form). The relative entropy of `p` to its `Γ`-average is zero
+exactly when `p` is unchanged by every symmetry: a distribution holds information about direction
+exactly when it singles directions out. -/
+theorem relEnt_orbit_eq_zero_iff {p : Ω → ℝ} (hp : ∀ ω, 0 ≤ p ω) :
+    relEnt p (orbitAvg Γ p) = 0 ↔ ∀ (g : Γ) ω, p (g • ω) = p ω := by
+  have hq : ∀ ω, 0 ≤ orbitAvg Γ p ω := fun ω =>
+    le_trans (mul_nonneg (by positivity) (hp ω)) (orbitAvg_ge hp ω)
+  constructor
+  · intro h0
+    rw [relEnt_eq_klFun hp, Finset.sum_eq_zero_iff_of_nonneg fun ω _ =>
+      mul_nonneg (hq ω) (InformationTheory.klFun_nonneg (div_nonneg (hp ω) (hq ω)))] at h0
+    have hpq : ∀ ω, p ω = orbitAvg Γ p ω := by
+      intro ω
+      rcases mul_eq_zero.1 (h0 ω (Finset.mem_univ ω)) with h | h
+      · have := orbitAvg_ge (Γ := Γ) hp ω
+        rw [h] at this ⊢
+        have hc : (0 : ℝ) < (Fintype.card Γ : ℝ)⁻¹ := by
+          have : (0 : ℝ) < Fintype.card Γ := by exact_mod_cast Fintype.card_pos
+          positivity
+        nlinarith [hp ω]
+      · rw [InformationTheory.klFun_eq_zero_iff (div_nonneg (hp ω) (hq ω))] at h
+        have hne : orbitAvg Γ p ω ≠ 0 := by intro h'; rw [h'] at h; simp at h
+        exact (div_eq_one_iff_eq hne).1 h
+    intro g ω
+    rw [hpq, hpq ω, orbitAvg_smul]
+  · intro hinv
+    rw [orbitAvg_of_invariant hinv]
+    unfold relEnt
+    refine Finset.sum_eq_zero fun ω _ => ?_
+    by_cases h : p ω = 0
+    · simp [h]
+    · rw [div_self h, Real.log_one, mul_zero]
+
+end Information
+
+/-! ## 4. With time: a form that records no frame -/
+
+section Lorentz
+
+variable {k : ℕ}
+
+/-- The Lorentz form `−x₀² + Σᵢ xᵢ²` on `ℝ^{1+k}`. -/
+def mink (x : Fin (k + 1) → ℝ) : ℝ := -(x 0) ^ 2 + ∑ i : Fin k, (x i.succ) ^ 2
+
+/-- The future sheet of the unit hyperboloid: unit timelike vectors pointing forward. -/
+def sheet (k : ℕ) : Set (Fin (k + 1) → ℝ) := {x | mink x = -1 ∧ 0 < x 0}
+
+/-- The unit vector at rest. -/
+def t0 (k : ℕ) : Fin (k + 1) → ℝ := Pi.single 0 1
+
+theorem mink_t0 : mink (t0 k) = -1 := by simp [mink, t0]
+
+theorem t0_mem_sheet : t0 k ∈ sheet k := ⟨mink_t0, by simp [t0]⟩
+
+theorem mink_smul (c : ℝ) (x : Fin (k + 1) → ℝ) : mink (c • x) = c ^ 2 * mink x := by
+  simp only [mink, Pi.smul_apply, smul_eq_mul, mul_pow]
+  rw [mul_add, Finset.mul_sum]
+  ring
+
+theorem mink_parallelogram (a b : Fin (k + 1) → ℝ) :
+    mink (a + b) + mink (a - b) = 2 * mink a + 2 * mink b := by
+  simp only [mink, Pi.add_apply, Pi.sub_apply]
+  have : ∑ i : Fin k, (a i.succ + b i.succ) ^ 2 + ∑ i : Fin k, (a i.succ - b i.succ) ^ 2 =
+      2 * ∑ i : Fin k, a i.succ ^ 2 + 2 * ∑ i : Fin k, b i.succ ^ 2 := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  linarith
+
+theorem qf_parallelogram {m : ℕ} (Q : Matrix (Fin m) (Fin m) ℝ) (a b : Fin m → ℝ) :
+    qf Q (a + b) + qf Q (a - b) = 2 * qf Q a + 2 * qf Q b := by
+  simp only [qf, mulVec_add, mulVec_sub, dotProduct_add, dotProduct_sub, add_dotProduct,
+    sub_dotProduct]
+  ring
+
+/-- **THEOREM** (a form that records no frame is the Lorentz form). Let `Q` be any quadratic form
+on `ℝ^{1+k}` and `G` a set of matrices preserving it that carries the unit vector at rest to
+every point of the future unit hyperboloid (every frame). Then `Q = c · (−x₀² + Σ xᵢ²)` with
+`c = −Q(t₀)`. -/
+theorem lorentz_of_transitive (Q : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ)
+    (G : Set (Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ))
+    (hGQ : ∀ A ∈ G, ∀ x, qf Q (A *ᵥ x) = qf Q x)
+    (htr : ∀ x ∈ sheet k, ∃ A ∈ G, A *ᵥ t0 k = x) :
+    ∀ y, qf Q y = -qf Q (t0 k) * mink y := by
+  -- on the open future cone
+  have cone : ∀ x : Fin (k + 1) → ℝ, mink x < 0 → 0 < x 0 → qf Q x = -mink x * qf Q (t0 k) := by
+    intro x hm hx0
+    set s := Real.sqrt (-mink x)
+    have hs : 0 < s := Real.sqrt_pos.2 (by linarith)
+    have hs2 : s ^ 2 = -mink x := Real.sq_sqrt (by linarith)
+    have hmem : s⁻¹ • x ∈ sheet k := by
+      refine ⟨?_, ?_⟩
+      · rw [mink_smul, inv_pow, hs2, inv_mul_eq_iff_eq_mul₀ (by linarith)]; ring
+      · simp only [Pi.smul_apply, smul_eq_mul]; positivity
+    obtain ⟨A, hA, hAx⟩ := htr _ hmem
+    have := hGQ A hA (t0 k)
+    rw [hAx, qf_smul] at this
+    rw [← this, ← hs2]; field_simp
+  intro y
+  set S := ∑ i, y i ^ 2
+  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hy0 : y 0 ^ 2 ≤ S := Finset.single_le_sum (f := fun i => y i ^ 2)
+    (fun i _ => sq_nonneg _) (Finset.mem_univ 0)
+  have hys : ∑ i : Fin k, y i.succ ^ 2 ≤ S := by
+    have : S = y 0 ^ 2 + ∑ i : Fin k, y i.succ ^ 2 := Fin.sum_univ_succ _
+    nlinarith [sq_nonneg (y 0)]
+  set t : ℝ := (4 * (1 + S))⁻¹
+  have ht : 0 < t := by positivity
+  have htS : t ^ 2 * S ≤ 1 / 16 := by
+    have h1 : t * (4 * (1 + S)) = 1 := inv_mul_cancel₀ (by positivity)
+    nlinarith [mul_nonneg ht.le hS, sq_nonneg (t * S)]
+  have hty : (t * y 0) ^ 2 ≤ 1 / 16 := by nlinarith [sq_nonneg t]
+  have hty' : |t * y 0| ≤ 1 / 4 := by
+    rw [← Real.sqrt_sq (abs_nonneg _), sq_abs]
+    calc Real.sqrt ((t * y 0) ^ 2) ≤ Real.sqrt (1 / 16) := Real.sqrt_le_sqrt hty
+      _ = 1 / 4 := by
+        rw [show (1 / 16 : ℝ) = (1 / 4) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have hab := abs_le.1 hty'
+  have hrest : t ^ 2 * ∑ i : Fin k, y i.succ ^ 2 ≤ 1 / 16 :=
+    le_trans (mul_le_mul_of_nonneg_left hys (sq_nonneg t)) htS
+  have hmk : ∀ σ : ℝ, σ = 1 ∨ σ = -1 →
+      mink (t0 k + (σ * t) • y) < 0 ∧ 0 < (t0 k + (σ * t) • y) 0 := by
+    intro σ hσ
+    have hσ2 : σ ^ 2 = 1 := by rcases hσ with h | h <;> simp [h]
+    have e0 : (t0 k + (σ * t) • y) 0 = 1 + σ * (t * y 0) := by
+      simp [t0]; ring
+    have es : ∀ i : Fin k, (t0 k + (σ * t) • y) i.succ = σ * t * y i.succ := by
+      intro i; simp [t0, Fin.succ_ne_zero]
+    have hpos : 0 < 1 + σ * (t * y 0) := by rcases hσ with h | h <;> subst h <;> linarith
+    refine ⟨?_, by rw [e0]; exact hpos⟩
+    simp only [mink, e0, es]
+    have : ∑ i : Fin k, (σ * t * y i.succ) ^ 2 = t ^ 2 * ∑ i : Fin k, y i.succ ^ 2 := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by rw [mul_pow, mul_pow, hσ2]; ring
+    rw [this]
+    have : (3 / 4 : ℝ) ≤ 1 + σ * (t * y 0) := by
+      rcases hσ with h | h <;> subst h <;> linarith
+    nlinarith
+  obtain ⟨hp1, hp1'⟩ := hmk 1 (Or.inl rfl)
+  obtain ⟨hm1, hm1'⟩ := hmk (-1) (Or.inr rfl)
+  have ep : t0 k + (1 * t) • y = t0 k + t • y := by rw [one_mul]
+  have em : t0 k + (-1 * t) • y = t0 k - t • y := by rw [neg_one_mul, neg_smul, ← sub_eq_add_neg]
+  rw [ep] at hp1 hp1'
+  rw [em] at hm1 hm1'
+  have hQ := qf_parallelogram Q (t0 k) (t • y)
+  have hM := mink_parallelogram (t0 k) (t • y)
+  rw [cone _ hp1 hp1', cone _ hm1 hm1', qf_smul] at hQ
+  rw [mink_smul, mink_t0] at hM
+  have ht2 : t ^ 2 ≠ 0 := by positivity
+  have : t ^ 2 * (qf Q y + qf Q (t0 k) * mink y) = 0 := by
+    linear_combination (-1 / 2 : ℝ) * hQ + (-(qf Q (t0 k)) / 2) * hM
+  rcases mul_eq_zero.1 this with h | h
+  · exact absurd h ht2
+  · linarith
+
+/-- The boost of rapidity `φ` in `1 + 1` dimensions. -/
+noncomputable def boost (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![Real.cosh φ, Real.sinh φ; Real.sinh φ, Real.cosh φ]
+
+theorem mink_two (x : Fin 2 → ℝ) : mink x = -(x 0) ^ 2 + (x 1) ^ 2 := by
+  simp [mink]
+
+/-- **THEOREM**. Boosts preserve the Lorentz form. -/
+theorem mink_boost (φ : ℝ) (x : Fin 2 → ℝ) : mink (boost φ *ᵥ x) = mink x := by
+  rw [mink_two, mink_two]
+  simp [boost, mulVec, dotProduct, Fin.sum_univ_two]
+  have := Real.cosh_sq_sub_sinh_sq φ
+  nlinarith [this]
+
+/-- **THEOREM**. The boosts carry the vector at rest to every point of the future unit
+hyperbola. -/
+theorem boost_transitive (x : Fin 2 → ℝ) (hx : x ∈ sheet 1) :
+    boost (Real.arsinh (x 1)) *ᵥ t0 1 = x := by
+  obtain ⟨hm, hx0⟩ := hx
+  rw [mink_two] at hm
+  have h0 : x 0 = Real.sqrt (1 + x 1 ^ 2) := by
+    rw [← Real.sqrt_sq hx0.le]; congr 1; linarith
+  ext i
+  fin_cases i
+  · simp [boost, t0, mulVec, dotProduct, Fin.sum_univ_two, Real.cosh_arsinh, h0]
+  · simp [boost, t0, mulVec, dotProduct, Fin.sum_univ_two, Real.sinh_arsinh]
+
+/-- **THEOREM** (1 + 1: a form that records no frame). A quadratic form unchanged by every boost
+is `−Q(t₀)` times the Lorentz form (that the Lorentz form itself is unchanged is `mink_boost`). -/
+theorem boost_invariant_form (Q : Matrix (Fin 2) (Fin 2) ℝ)
+    (hQ : ∀ φ x, qf Q (boost φ *ᵥ x) = qf Q x) : ∀ y, qf Q y = -qf Q (t0 1) * mink y :=
+  lorentz_of_transitive Q (Set.range boost) (by rintro _ ⟨φ, rfl⟩ x; exact hQ φ x)
+    (fun x hx => ⟨_, ⟨_, rfl⟩, boost_transitive x hx⟩)
+
+/-- The squared area of the 2-plane on `u, v` in `2 + 1` dimensions for `η = diag(−1, 1, 1)`,
+written in its bivector `b₁₂ = u₁v₂ − u₂v₁, b₀₁, b₀₂` (ordered `(b₁₂, b₀₁, b₀₂)`). -/
+def biv3 (u v : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  ![u 1 * v 2 - u 2 * v 1, u 0 * v 1 - u 1 * v 0, u 0 * v 2 - u 2 * v 0]
+
+/-- The Minkowski metric in `2 + 1`. -/
+def eta3 : Matrix (Fin 3) (Fin 3) ℝ := diagonal ![-1, 1, 1]
+
+/-- **THEOREM**. In `2 + 1` the Lorentzian squared area is minus the Lorentz form of the
+bivector, with `b₁₂` in the time slot: spacelike planes have `b₁₂² > b₀₁² + b₀₂²`, and the unit
+spacelike planes of one orientation are the future sheet `sheet 2` of the bivector space. -/
+theorem gram_eta3 (u v : Fin 3 → ℝ) : gram eta3 u v = -mink (biv3 u v) := by
+  simp [AreaMetric.gram, eta3, biv3, mink, dotProduct, mulVec, Fin.sum_univ_three,
+    Fin.sum_univ_two, diagonal]
+  ring
+
+/-- **THEOREM** (2 + 1: an area form that records no frame). Let the squared area of every
+2-plane be a quadratic form `Q` in its bivector (ordered as in `biv3`), unchanged by a set of
+maps of bivectors that carries one unit spacelike plane to every unit spacelike plane of the same
+orientation. Then the squared areas are `Q(t₀)` times the Lorentzian squared areas of `η`. -/
+theorem area_form_2p1 (Q : Matrix (Fin 3) (Fin 3) ℝ) (G : Set (Matrix (Fin 3) (Fin 3) ℝ))
+    (hGQ : ∀ A ∈ G, ∀ b, qf Q (A *ᵥ b) = qf Q b)
+    (htr : ∀ b ∈ sheet 2, ∃ A ∈ G, A *ᵥ t0 2 = b) (u v : Fin 3 → ℝ) :
+    qf Q (biv3 u v) = qf Q (t0 2) * gram eta3 u v := by
+  rw [lorentz_of_transitive Q G hGQ htr, gram_eta3]; ring
+
+end Lorentz
+
+/-! ## 5. From a point to a field -/
+
+section Field
+
+/-- **THEOREM** (a metric at every point). If at every point `p` the exchange crosses every
+surface and records no direction, there is a positive-definite metric at every point whose areas
+are the link counts there, and it is unique at each point. No smoothness in `p` is claimed. -/
+theorem blind_field_metric {P : Type*} (μ : P → Measure (Fin 3 → ℝ))
+    (hpos : ∀ p x, x ≠ 0 → 0 < linkCount (μ p) x) (hb : ∀ p, DirectionBlind (μ p)) :
+    ∃ g : P → Matrix (Fin 3) (Fin 3) ℝ, ∀ p, (g p).PosDef ∧
+      (∀ u v, gram (g p) u v = linkCount (μ p) (u ⨯₃ v) ^ 2) ∧
+      ∀ g' : Matrix (Fin 3) (Fin 3) ℝ, g'.PosDef →
+        (∀ u v, gram g' u v = linkCount (μ p) (u ⨯₃ v) ^ 2) → g' = g p := by
+  choose g hg hA using fun p => blind_links_metric (hpos p) (hb p)
+  refine ⟨g, fun p => ⟨hg p, hA p, fun g' hg' hA' => ?_⟩⟩
+  exact AreaMetric.metric_of_areas_unique hg' (hg p) fun u v => by rw [hA', hA]
+
+end Field
+
 end Unification.RegistrationCore.BlindIsotropy
+
+#print axioms Unification.RegistrationCore.BlindIsotropy.qf_smul
+#print axioms Unification.RegistrationCore.BlindIsotropy.CountFn.zero
+#print axioms Unification.RegistrationCore.BlindIsotropy.CountFn.nonneg
+#print axioms Unification.RegistrationCore.BlindIsotropy.CountFn.normalize
+#print axioms Unification.RegistrationCore.BlindIsotropy.Preserves.det_ne_zero
+#print axioms Unification.RegistrationCore.BlindIsotropy.quadratic_of_transitive
+#print axioms Unification.RegistrationCore.BlindIsotropy.CountFn.lower
+#print axioms Unification.RegistrationCore.BlindIsotropy.unitBall_compact
+#print axioms Unification.RegistrationCore.BlindIsotropy.unitBall_measurable
+#print axioms Unification.RegistrationCore.BlindIsotropy.unitBall_volume_pos
+#print axioms Unification.RegistrationCore.BlindIsotropy.unitBall_volume_real_pos
+#print axioms Unification.RegistrationCore.BlindIsotropy.setIntegral_comp
+#print axioms Unification.RegistrationCore.BlindIsotropy.Preserves.abs_det
+#print axioms Unification.RegistrationCore.BlindIsotropy.setIntegral_preserves
+#print axioms Unification.RegistrationCore.BlindIsotropy.integral_bilin
+#print axioms Unification.RegistrationCore.BlindIsotropy.moment_invariant
+#print axioms Unification.RegistrationCore.BlindIsotropy.moment_posDef
+#print axioms Unification.RegistrationCore.BlindIsotropy.dotProduct_mulVec_left
+#print axioms Unification.RegistrationCore.BlindIsotropy.invariant_form
+#print axioms Unification.RegistrationCore.BlindIsotropy.euclidean_of_transitive
+#print axioms Unification.RegistrationCore.BlindIsotropy.bilin_symm
+#print axioms Unification.RegistrationCore.BlindIsotropy.qf_sub
+#print axioms Unification.RegistrationCore.BlindIsotropy.reflectG_mulVec
+#print axioms Unification.RegistrationCore.BlindIsotropy.reflect_transitive
+#print axioms Unification.RegistrationCore.BlindIsotropy.transitive_of_quadratic
+#print axioms Unification.RegistrationCore.BlindIsotropy.linkCount_smul
+#print axioms Unification.RegistrationCore.BlindIsotropy.linkCount_neg
+#print axioms Unification.RegistrationCore.BlindIsotropy.linkCount_nonneg
+#print axioms Unification.RegistrationCore.BlindIsotropy.linkCount_add_le
+#print axioms Unification.RegistrationCore.BlindIsotropy.linkCount_convex
+#print axioms Unification.RegistrationCore.BlindIsotropy.abs_dot_le
+#print axioms Unification.RegistrationCore.BlindIsotropy.dot_continuous_left
+#print axioms Unification.RegistrationCore.BlindIsotropy.integrable_of_pos
+#print axioms Unification.RegistrationCore.BlindIsotropy.linkCount_continuous
+#print axioms Unification.RegistrationCore.BlindIsotropy.countFn_of_pos
+#print axioms Unification.RegistrationCore.BlindIsotropy.blind_quadratic
+#print axioms Unification.RegistrationCore.BlindIsotropy.blind_links_metric
+#print axioms Unification.RegistrationCore.BlindIsotropy.metric_links_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.blind_iff_metric
+#print axioms Unification.RegistrationCore.BlindIsotropy.isotropic_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.linear_image_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.ballDirections_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.finite_links_not_blind
+#print axioms Unification.RegistrationCore.BlindIsotropy.klDiv_ne_zero_of_not_invariant
+#print axioms Unification.RegistrationCore.BlindIsotropy.orbitAvg_smul
+#print axioms Unification.RegistrationCore.BlindIsotropy.orbitAvg_sum
+#print axioms Unification.RegistrationCore.BlindIsotropy.orbitAvg_ge
+#print axioms Unification.RegistrationCore.BlindIsotropy.orbitAvg_of_invariant
+#print axioms Unification.RegistrationCore.BlindIsotropy.relEnt_eq_klFun
+#print axioms Unification.RegistrationCore.BlindIsotropy.relEnt_orbit_nonneg
+#print axioms Unification.RegistrationCore.BlindIsotropy.relEnt_orbit_eq_zero_iff
+#print axioms Unification.RegistrationCore.BlindIsotropy.mink_t0
+#print axioms Unification.RegistrationCore.BlindIsotropy.t0_mem_sheet
+#print axioms Unification.RegistrationCore.BlindIsotropy.mink_smul
+#print axioms Unification.RegistrationCore.BlindIsotropy.mink_parallelogram
+#print axioms Unification.RegistrationCore.BlindIsotropy.qf_parallelogram
+#print axioms Unification.RegistrationCore.BlindIsotropy.lorentz_of_transitive
+#print axioms Unification.RegistrationCore.BlindIsotropy.mink_two
+#print axioms Unification.RegistrationCore.BlindIsotropy.mink_boost
+#print axioms Unification.RegistrationCore.BlindIsotropy.boost_transitive
+#print axioms Unification.RegistrationCore.BlindIsotropy.boost_invariant_form
+#print axioms Unification.RegistrationCore.BlindIsotropy.gram_eta3
+#print axioms Unification.RegistrationCore.BlindIsotropy.area_form_2p1
+#print axioms Unification.RegistrationCore.BlindIsotropy.blind_field_metric
