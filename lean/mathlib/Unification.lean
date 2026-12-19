@@ -323,6 +323,7 @@ import Unification.RegistrationHeat.LinkCurvature
 import Unification.Geometry.SmallBall
 import Unification.Geometry.SymmetricCentre
 import Unification.RegistrationHeat.BallDeficit
+import Unification.RegistrationHeat.LinkHamiltonian
 import Unification.RegistrationHeat.HorizonForced
 import Unification.RegistrationHeat
 import Unification.Folds

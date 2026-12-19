@@ -52,6 +52,7 @@ open Matrix
 open Unification.Geometry
 open Unification.Geometry.StaticConformal
 open Unification.Geometry.StaticWitness
+open Unification.Geometry.ConformallyFlat (eφ ev_eφ)
 open Unification.Geometry.ConformalFRW (δ δ_self δ_ne ev_C η_apply eta_of_zero eta_of_ne)
 open Unification.Geometry.ConformalCongruence (coord ev_coord D_coord spw spw_zero sqDist ev_sqDist
   D_sqDist)
@@ -321,6 +322,306 @@ theorem links_meet_einstein (B : ExchangeBall 4 Vx L S ι) {U V : Scalar (3 + 1)
 
 end TimeTime
 
+/-! ## Frame components of a fluid at rest and of the Einstein tensor where Einstein holds -/
+
+section FrameFluid
+
+variable {n : ℕ} {U V : Scalar (n + 1)}
+
+/-- **THEOREM**. A fluid at rest in the static observer's frame: `T(e₀, e₀) = ρ`,
+`T(eᵢ, eⱼ) = P δᵢⱼ`, no mixed components. -/
+theorem frameT_fluid (ρ P : Scalar (n + 1)) (p : Vec (n + 1)) (b c : Fin (n + 1)) :
+    frameT U V (fluid U V ρ P) p b c =
+      ev p ρ * δ b 0 * δ c 0 + ev p P * (1 - δ b 0) * δ b c := by
+  have hU := Real.exp_pos (ev p U)
+  have hV := Real.exp_pos (ev p V)
+  simp only [frameT, frame, scale, fluid, map_add, map_mul, ev_C, ev_eφ]
+  rcases Fin.eq_zero_or_eq_succ b with rfl | ⟨i, rfl⟩ <;>
+  rcases Fin.eq_zero_or_eq_succ c with rfl | ⟨j, rfl⟩
+  · simp only [δ_self, Fin.cons_zero, exp_split]; field_simp; ring
+  · simp [δ_ne (Fin.succ_ne_zero j).symm, δ_ne (Fin.succ_ne_zero j)]
+  · simp [δ_ne (Fin.succ_ne_zero i)]
+  · simp only [δ_ne (Fin.succ_ne_zero _), Fin.cons_succ, exp_split]; field_simp; ring
+
+theorem einC_lam (Λ : ℝ) (p : Vec (n + 1)) (b c : Fin (n + 1)) :
+    einC U V Λ p b c = einC U V 0 p b c + Λ * ev p ((confStatic U V).g b c) := by
+  simp only [einC]; ring
+
+/-- **THEOREM** (the frame Einstein tensor where Einstein holds). If Einstein's equation holds at
+`p`, then in the static observer's frame `G = α T − Λ η`. -/
+theorem frameEin_of_einstein {T : Tensor (n + 1)} {Λ α : ℝ} {p : Vec (n + 1)}
+    (hE : Einstein U V T Λ α p) :
+    frameEin U V p = α • frameT U V T p - Λ • minkowskiMatrix (n + 1) := by
+  ext b c
+  have h := congrFun (congrFun hE b) c
+  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, atPoint] at h
+  have hm := congrFun (congrFun (frame_metric (U := U) (V := V) p) b) c
+  simp only [frame] at hm
+  have hs := mul_pos (scale_pos U V p b) (scale_pos U V p c)
+  have h' : einC U V 0 p b c = α * ev p (T b c) - Λ * ev p ((confStatic U V).g b c) := by
+    have := einC_lam (U := U) (V := V) Λ p b c
+    simp only [einC] at this h ⊢
+    linarith
+  simp only [frameEin, frameT, frame, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, h', ← hm]
+  field_simp
+
+end FrameFluid
+
+/-! ## §5 The Einstein static universe: link route against AF's exact solution -/
+
+section ESU
+
+/-- The dust of the Einstein static universe: density `ρ₀` at rest, no stress, `N = 1`. -/
+def esuT (a ρ₀ : ℝ) : Tensor (3 + 1) := fluid 0 (esuV (n := 3) a) (C ρ₀) 0
+
+theorem esu_frameT_00 (a ρ₀ : ℝ) (p : Vec (3 + 1)) :
+    frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p 0 0 = ρ₀ := by
+  rw [frameT_00, esuT, rho_fluid, ev_C]
+
+/-- **THEOREM** (`G(e₀, e₀) = 3/a²` in the Einstein static universe, at every point). -/
+theorem esu_G00 {a : ℝ} (ha : a ≠ 0) (p : Vec (3 + 1)) :
+    frameEin 0 (esuV (n := 3) a) p 0 0 = 3 * (1 / a ^ 2) :=
+  G00_of_slice (map_zero _) (D0_esuV a) (esu_scalarH_six ha p)
+
+/-- **THEOREM** (AF's solution in `n = 3`). With `α ρ₀ = 2/a²`, Einstein's equation holds at every
+point with `Λ = 1/a²`. -/
+theorem esu_einstein_three {a α ρ₀ : ℝ} (ha : a ≠ 0) (hρ : α * ρ₀ = 2 / a ^ 2) (p : Vec (3 + 1)) :
+    Einstein 0 (esuV (n := 3) a) (esuT a ρ₀) (1 / a ^ 2) α p := by
+  have h := esu_einstein (n := 3) (α := α) (ρ₀ := ρ₀) ha (by rw [hρ]; norm_num) p
+  have e : ((3 : ℕ) - 1 : ℝ) * ((3 : ℕ) - 2 : ℝ) / (2 * a ^ 2) = 1 / a ^ 2 := by
+    norm_num; field_simp
+  rw [e] at h
+  exact h
+
+variable {Vx L S ι : Type*} [DecidableEq Vx] [Fintype L] [DecidableEq L] [Fintype S]
+  [DecidableEq S] [Fintype ι] [DecidableEq ι]
+
+/-- **THEOREM** (the time–time equation with matter, from link counts). In the Einstein static
+universe at any point, with the exchange ball's matter its dust in the static frame, the links of
+the static frame's ball counting spheres of the slice `K = 1/a²` (the round 3-sphere of radius `a`)
+and the reference's those of `K'`, and `BallModularEnergy` and stationarity in that frame:
+`|3/a² − 3K' − α (ρ₀ + X)| ≤ tol/(4πℓ⁴/15)`. -/
+theorem esu_time_time (B : ExchangeBall 4 Vx L S ι) {a ρ₀ K' τ : ℝ} {p : Vec (3 + 1)}
+    (hT : B.stress = frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p)
+    (hK : 16 * |1 / a ^ 2| * B.ℓ ^ 2 ≤ 1) (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1)
+    (hu : B.SphereCountedIn (1 / a ^ 2) τ (basisVec (0 : Fin 4))) (h0 : B.ReferenceCounted K' τ)
+    (hM : B.deltaK (basisVec 0) = areaDeficitCoefficient 4 B.ℓ *
+      (basisVec (0 : Fin 4) ⬝ᵥ (B.stress *ᵥ basisVec 0) + B.X))
+    (hEq : B.deltaS_area (basisVec 0) + B.deltaS_matter (basisVec 0) = 0) :
+    |3 * (1 / a ^ 2) - 3 * K' - α B * (ρ₀ + B.X)| ≤
+      ExchangeBall.tol (1 / a ^ 2) K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15) := by
+  have hb := sphere_frame_bound B hK hK' hu h0 hM hEq
+  rwa [quad_e0, hT, esu_frameT_00] at hb
+
+/-- **THEOREM** (what the link route fixes in the Einstein static universe). With AF's dust
+`α ρ₀ = 2/a²` (`α = 8πG`, `G = a_link/(4ħE)`), Einstein's equation holds at `p` with `Λ = 1/a²`,
+and the link route of `esu_time_time` says `|1/a² − (3K' + αX)| ≤ tol/(4πℓ⁴/15)`: it fixes the
+combination `3K' + αX` to be AF's `Λ`; `K'` and `X` enter only through it. -/
+theorem esu_link_lambda (B : ExchangeBall 4 Vx L S ι) {a ρ₀ K' τ : ℝ} (ha : a ≠ 0)
+    {p : Vec (3 + 1)} (hρ : α B * ρ₀ = 2 / a ^ 2)
+    (hT : B.stress = frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p)
+    (hK : 16 * |1 / a ^ 2| * B.ℓ ^ 2 ≤ 1) (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1)
+    (hu : B.SphereCountedIn (1 / a ^ 2) τ (basisVec (0 : Fin 4))) (h0 : B.ReferenceCounted K' τ)
+    (hM : B.deltaK (basisVec 0) = areaDeficitCoefficient 4 B.ℓ *
+      (basisVec (0 : Fin 4) ⬝ᵥ (B.stress *ᵥ basisVec 0) + B.X))
+    (hEq : B.deltaS_area (basisVec 0) + B.deltaS_matter (basisVec 0) = 0) :
+    Einstein 0 (esuV (n := 3) a) (esuT a ρ₀) (1 / a ^ 2) (α B) p ∧
+      |1 / a ^ 2 - (3 * K' + α B * B.X)| ≤
+        ExchangeBall.tol (1 / a ^ 2) K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15) := by
+  have hE := esu_einstein_three ha hρ p
+  exact ⟨hE, links_meet_einstein B (map_zero _) (D0_esuV a) (esu_scalarH_six ha p) hE hT hK hK'
+    hu h0 hM hEq⟩
+
+theorem lapH_one (V : Scalar (3 + 1)) (p : Vec (3 + 1)) : lapH (0 : Scalar (3 + 1)) V p = 0 := by
+  have hl : StaticEinstein.lapse (0 : Scalar (3 + 1)) = C 1 := by
+    apply Subtype.ext; funext x
+    change Real.exp (1 * (0 : ℝ)) = 1
+    simp
+  simp [lapH, hl]
+
+/-- **THEOREM** (links and counts together fix `ρ₀` and `Λ`). In the Einstein static universe, with
+`ρ₀` free: if the link route of `esu_time_time` holds and the count ratio's equation (`LapseEqH`,
+here `N = 1`) holds at `p` with `Λ = 3K' + αX`, then
+`|α ρ₀ − 2/a²| ≤ (2/3) tol/(4πℓ⁴/15)` and `|(3K' + αX) − 1/a²| ≤ (1/3) tol/(4πℓ⁴/15)`: the link
+route fixes `3K − αρ₀ − Λ`, the uniform count ratio fixes `αρ₀ = 2Λ`, and together they give AF's
+values. -/
+theorem esu_links_and_counts (B : ExchangeBall 4 Vx L S ι) {a ρ₀ K' τ : ℝ} {p : Vec (3 + 1)}
+    (hT : B.stress = frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p)
+    (hK : 16 * |1 / a ^ 2| * B.ℓ ^ 2 ≤ 1) (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1)
+    (hu : B.SphereCountedIn (1 / a ^ 2) τ (basisVec (0 : Fin 4))) (h0 : B.ReferenceCounted K' τ)
+    (hM : B.deltaK (basisVec 0) = areaDeficitCoefficient 4 B.ℓ *
+      (basisVec (0 : Fin 4) ⬝ᵥ (B.stress *ᵥ basisVec 0) + B.X))
+    (hEq : B.deltaS_area (basisVec 0) + B.deltaS_matter (basisVec 0) = 0)
+    (hL : LapseEqH 0 (esuV (n := 3) a) (esuT a ρ₀) (3 * K' + α B * B.X) (α B) p) :
+    |α B * ρ₀ - 2 / a ^ 2| ≤
+        2 / 3 * (ExchangeBall.tol (1 / a ^ 2) K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15)) ∧
+      |(3 * K' + α B * B.X) - 1 / a ^ 2| ≤
+        1 / 3 * (ExchangeBall.tol (1 / a ^ 2) K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15)) := by
+  have hb := esu_time_time B hT hK hK' hu h0 hM hEq
+  rw [LapseEqH, lapH_one, esuT, rho_fluid, trS_fluid, ev_C, StaticEinstein.ev_lapse] at hL
+  simp only [map_zero, Real.exp_zero] at hL
+  have hc : α B * ρ₀ = 2 * (3 * K' + α B * B.X) := by push_cast at hL; linarith
+  set ε := ExchangeBall.tol (1 / a ^ 2) K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15)
+  have e : 3 * (1 / a ^ 2) - 3 * K' - α B * (ρ₀ + B.X) =
+      3 * (1 / a ^ 2 - (3 * K' + α B * B.X)) := by linear_combination (-1 : ℝ) * hc
+  rw [e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3)] at hb
+  have h1 : |1 / a ^ 2 - (3 * K' + α B * B.X)| ≤ ε / 3 := by
+    rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 3)]; linarith
+  refine ⟨?_, ?_⟩
+  · have e2 : α B * ρ₀ - 2 / a ^ 2 = -2 * (1 / a ^ 2 - (3 * K' + α B * B.X)) := by
+      rw [hc]; ring
+    rw [e2, abs_mul, abs_neg, abs_two]; linarith
+  · rw [abs_sub_comm]; linarith
+
+end ESU
+
+/-! ## §6 Other rest frames -/
+
+section Frames
+
+variable {Vx L S ι : Type*} [DecidableEq Vx] [Fintype L] [DecidableEq L] [Fintype S]
+  [DecidableEq S] [Fintype ι] [DecidableEq ι]
+
+/-- **THEOREM** (one slice counted in two frames). If in rest frames `u` and `v` the links count
+spheres of the same slice `K` (reference `K'`), with `BallModularEnergy` and stationarity in both,
+then `|α (T(u, u) − T(v, v))| ≤ 2 tol/(4πℓ⁴/15)`. -/
+theorem two_frames (B : ExchangeBall 4 Vx L S ι) {K K' τ : ℝ}
+    (hK : 16 * |K| * B.ℓ ^ 2 ≤ 1) (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1) {u v : Fin 4 → ℝ}
+    (hu : B.SphereCountedIn K τ u) (hv : B.SphereCountedIn K τ v) (h0 : B.ReferenceCounted K' τ)
+    (hMu : B.deltaK u = areaDeficitCoefficient 4 B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X))
+    (hMv : B.deltaK v = areaDeficitCoefficient 4 B.ℓ * (v ⬝ᵥ (B.stress *ᵥ v) + B.X))
+    (hEu : B.deltaS_area u + B.deltaS_matter u = 0)
+    (hEv : B.deltaS_area v + B.deltaS_matter v = 0) :
+    |α B * (u ⬝ᵥ (B.stress *ᵥ u) - v ⬝ᵥ (B.stress *ᵥ v))| ≤
+      2 * (ExchangeBall.tol K K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15)) := by
+  have bu := abs_le.1 (sphere_frame_bound B hK hK' hu h0 hMu hEu)
+  have bv := abs_le.1 (sphere_frame_bound B hK hK' hv h0 hMv hEv)
+  rw [abs_le]; constructor <;> nlinarith [bu.1, bu.2, bv.1, bv.2]
+
+theorem quad_dust {d : ℕ} [NeZero d] (r : ℝ) (u : Fin d → ℝ) :
+    u ⬝ᵥ ((Matrix.of fun b c : Fin d => r * δ b 0 * δ c 0) *ᵥ u) = r * u 0 ^ 2 := by
+  simp only [dotProduct, mulVec, Matrix.of_apply]
+  rw [Finset.sum_eq_single 0]
+  · rw [Finset.sum_eq_single 0]
+    · simp; ring
+    · intro c _ hc; simp [δ_ne hc]
+    · simp
+  · intro b _ hb
+    simp [δ_ne hb]
+  · simp
+
+/-- The spatial part of a rest frame: `(u⁰)² − 1 = Σᵢ uᵢ²`. -/
+theorem restFrame_spatial {u : Fin 4 → ℝ} (hu : IsRestFrame u) :
+    u 0 ^ 2 - 1 = u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2 := by
+  have h := hu.1
+  simp only [IsUnitTimelike, minkowskiForm, Unification.Jacobson.minkowskiMatrix, dotProduct,
+    mulVec, Matrix.diagonal_apply, Fin.sum_univ_four] at h
+  simp at h
+  linarith
+
+/-- **THEOREM** (the Einstein static universe in every rest frame). With `α ρ₀ = 2/a²`, at every
+point and in every rest frame `u`: `G(u, u) = 2(u⁰)²/a² + 1/a² = 3/a² + (2/a²) Σᵢ uᵢ²` and
+`T(u, u) = ρ₀ (u⁰)²`. So `G(u, u) − λ − α (T(u, u) + X) = 1/a² − (λ + αX)` in every frame: Einstein's
+frame equation holds in all frames at once exactly when `λ + αX = 1/a²`. -/
+theorem esu_every_frame {a α ρ₀ : ℝ} (ha : a ≠ 0) (hρ : α * ρ₀ = 2 / a ^ 2) (p : Vec (3 + 1))
+    {u : Fin 4 → ℝ} (hu : IsRestFrame u) (lam X : ℝ) :
+    u ⬝ᵥ (frameEin 0 (esuV (n := 3) a) p *ᵥ u) = 3 * (1 / a ^ 2) + 2 / a ^ 2 * (u 0 ^ 2 - 1) ∧
+      u ⬝ᵥ (frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p *ᵥ u) = ρ₀ * u 0 ^ 2 ∧
+      u ⬝ᵥ (frameEin 0 (esuV (n := 3) a) p *ᵥ u) - lam -
+          α * (u ⬝ᵥ (frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p *ᵥ u) + X) =
+        1 / a ^ 2 - (lam + α * X) := by
+  have hT : frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p =
+      Matrix.of fun b c : Fin 4 => ρ₀ * δ b 0 * δ c 0 := by
+    ext b c; rw [esuT, frameT_fluid]; simp
+  have hTq : u ⬝ᵥ (frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p *ᵥ u) = ρ₀ * u 0 ^ 2 := by
+    rw [hT]; exact quad_dust ρ₀ u
+  have hG := frameEin_of_einstein (esu_einstein_three ha hρ p)
+  have hη : minkowskiForm u u = -1 := hu.1
+  have hGq : u ⬝ᵥ (frameEin 0 (esuV (n := 3) a) p *ᵥ u) = α * (ρ₀ * u 0 ^ 2) + 1 / a ^ 2 := by
+    rw [hG, Matrix.sub_mulVec, dotProduct_sub, Matrix.smul_mulVec, Matrix.smul_mulVec,
+      dotProduct_smul, dotProduct_smul, hTq]
+    rw [minkowskiForm] at hη
+    rw [hη, smul_eq_mul, smul_eq_mul]; ring
+  refine ⟨?_, hTq, ?_⟩
+  · rw [hGq, show α * (ρ₀ * u 0 ^ 2) = α * ρ₀ * u 0 ^ 2 by ring, hρ]; ring
+  · rw [hGq, hTq]; ring
+
+/-- **THEOREM** (constant-curvature counts in a boosted frame). In the Einstein static universe with
+`α ρ₀ = 2/a²`, if the links count spheres of the round slice `K = 1/a²` both in the static frame and
+in a rest frame `u` (reference `K'`), with `BallModularEnergy` and stationarity in both, then
+`(2/a²) ((u⁰)² − 1) ≤ 2 tol/(4πℓ⁴/15)`, with `(u⁰)² − 1 = Σᵢ uᵢ²` (`restFrame_spatial`). A frame
+boosted by more than the link granularity allows cannot have constant-curvature sphere counts: the
+needed deficit is `G(u, u) = 3/a² + (2/a²) Σᵢ uᵢ²` (`esu_every_frame`), not `3/a²`. -/
+theorem esu_boosted_counts (B : ExchangeBall 4 Vx L S ι) {a ρ₀ K' τ : ℝ} {p : Vec (3 + 1)}
+    (hρ : α B * ρ₀ = 2 / a ^ 2)
+    (hT : B.stress = frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p)
+    (hK : 16 * |1 / a ^ 2| * B.ℓ ^ 2 ≤ 1) (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1) {u : Fin 4 → ℝ}
+    (hu : B.SphereCountedIn (1 / a ^ 2) τ u)
+    (he : B.SphereCountedIn (1 / a ^ 2) τ (basisVec (0 : Fin 4))) (h0 : B.ReferenceCounted K' τ)
+    (hMu : B.deltaK u = areaDeficitCoefficient 4 B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X))
+    (hMe : B.deltaK (basisVec 0) = areaDeficitCoefficient 4 B.ℓ *
+      (basisVec (0 : Fin 4) ⬝ᵥ (B.stress *ᵥ basisVec 0) + B.X))
+    (hEu : B.deltaS_area u + B.deltaS_matter u = 0)
+    (hEe : B.deltaS_area (basisVec 0) + B.deltaS_matter (basisVec 0) = 0) :
+    2 / a ^ 2 * (u 0 ^ 2 - 1) ≤
+      2 * (ExchangeBall.tol (1 / a ^ 2) K' τ B.ℓ / (4 * Real.pi * B.ℓ ^ 4 / 15)) := by
+  have h := two_frames B hK hK' hu he h0 hMu hMe hEu hEe
+  have hTq : u ⬝ᵥ (B.stress *ᵥ u) = ρ₀ * u 0 ^ 2 := by
+    rw [hT]
+    have : frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p =
+        Matrix.of fun b c : Fin 4 => ρ₀ * δ b 0 * δ c 0 := by
+      ext b c; rw [esuT, frameT_fluid]; simp
+    rw [this]; exact quad_dust ρ₀ u
+  rw [hTq, quad_e0, hT, esu_frameT_00] at h
+  have e : α B * (ρ₀ * u 0 ^ 2 - ρ₀) = 2 / a ^ 2 * (u 0 ^ 2 - 1) := by
+    rw [show α B * (ρ₀ * u 0 ^ 2 - ρ₀) = α B * ρ₀ * (u 0 ^ 2 - 1) by ring, hρ]
+  rw [e] at h
+  exact (le_abs_self _).trans h
+
+end Frames
+
 end
 
 end Unification.RegistrationCore.LinkHamiltonian
+
+#print axioms Unification.RegistrationCore.LinkHamiltonian.scale
+#print axioms Unification.RegistrationCore.LinkHamiltonian.scale_pos
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frame
+#print axioms Unification.RegistrationCore.LinkHamiltonian.exp_two
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frame_metric
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frameEin
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frameT
+#print axioms Unification.RegistrationCore.LinkHamiltonian.scale_zero
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frameEin_00
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frameT_00
+#print axioms Unification.RegistrationCore.LinkHamiltonian.quad_e0
+#print axioms Unification.RegistrationCore.LinkHamiltonian.SliceJet
+#print axioms Unification.RegistrationCore.LinkHamiltonian.scalarH_of_jet
+#print axioms Unification.RegistrationCore.LinkHamiltonian.jetV
+#print axioms Unification.RegistrationCore.LinkHamiltonian.D0_jetV
+#print axioms Unification.RegistrationCore.LinkHamiltonian.jetV_jet
+#print axioms Unification.RegistrationCore.LinkHamiltonian.G00_of_slice
+#print axioms Unification.RegistrationCore.LinkHamiltonian.scalarH_six
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_scalarH_six
+#print axioms Unification.RegistrationCore.LinkHamiltonian.α
+#print axioms Unification.RegistrationCore.LinkHamiltonian.time_time_static
+#print axioms Unification.RegistrationCore.LinkHamiltonian.deltaA_balance
+#print axioms Unification.RegistrationCore.LinkHamiltonian.sphere_frame_bound
+#print axioms Unification.RegistrationCore.LinkHamiltonian.hamiltonian_from_links
+#print axioms Unification.RegistrationCore.LinkHamiltonian.links_meet_einstein
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frameT_fluid
+#print axioms Unification.RegistrationCore.LinkHamiltonian.einC_lam
+#print axioms Unification.RegistrationCore.LinkHamiltonian.frameEin_of_einstein
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esuT
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_frameT_00
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_G00
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_einstein_three
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_time_time
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_link_lambda
+#print axioms Unification.RegistrationCore.LinkHamiltonian.lapH_one
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_links_and_counts
+#print axioms Unification.RegistrationCore.LinkHamiltonian.two_frames
+#print axioms Unification.RegistrationCore.LinkHamiltonian.quad_dust
+#print axioms Unification.RegistrationCore.LinkHamiltonian.restFrame_spatial
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_every_frame
+#print axioms Unification.RegistrationCore.LinkHamiltonian.esu_boosted_counts
