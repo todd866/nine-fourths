@@ -31,7 +31,7 @@ product state, in each rest frame. THEOREMS: `whole_link_equation` (`E k = (2π/
 0` in every rest frame); `einstein_remainder`: `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ (τ + 4ħG D)/coef`;
 `einstein_of_uniform_remainder`: with `D` bounded over all rest frames, Einstein's equation holds
 exactly with `Λ` fixed to within `(τ + 4ħG D_max)/coef`; `whole_link_finite_vacuum`: for a finite
-matter sector that bound can hold only for vacuum.
+matter sector, `BallModularEnergy` in every rest frame forces `T ∝ g`.
 
 **§4. The remainder (step 3).** `tilt_regime`: on any finite cut, for `0 ≤ Q` inside an explicit
 window there is a state moving modular energy `Q` with `0 ≤ D ≤ Q²/C`, `C = β² Var_β(H)` the heat
@@ -46,7 +46,8 @@ least `ln 2`, `D ≥ ΔS/3`, for every prime cut. `prime_ball_obstruction`: in t
 
 **§5. The unit (step 4).** `gibbsBoost` at `u = ħ` (one unit of the oscillators' parameter per
 radian of boost) is `β = 2π`, on the cold side (`two_pi_cold`); at `u = ħ/2π` it is `β = 1`, the
-transition (`unit_turn_transition`). Which unit is right is a READING.
+transition (`unit_turn_transition`). Both are arithmetic; which unit is right is a READING, not
+derived.
 -/
 
 namespace Unification.RegistrationCore.UnboundedModes
@@ -877,14 +878,16 @@ end Remainder
 
 /-! ## §5. The unit -/
 
-/-- **THEOREM**. The reading "one unit of the oscillators' parameter per radian of boost"
-(`u = ħ` in `gibbsBoost`) puts the matter at `β = 2π`, on the cold side `β > 1`. -/
+/-- **THEOREM** (the arithmetic of READING A; the reading itself is not derived). With `u = ħ` in
+`gibbsBoost` ("one unit of the oscillators' parameter per radian of boost"), `β = 2πu/ħ = 2π`, and
+`2π > 1`: the cold side. -/
 theorem two_pi_cold {ħ : ℝ} (hħ : 0 < ħ) :
     2 * Real.pi * ħ / ħ = 2 * Real.pi ∧ 1 < 2 * Real.pi := by
   refine ⟨by field_simp, by linarith [Real.pi_gt_three]⟩
 
-/-- **THEOREM**. The reading "one unit of the oscillators' parameter per full turn of the record's
-flow" (`u = ħ/2π`) puts the matter at `β = 1`, the transition. -/
+/-- **THEOREM** (the arithmetic of READING B; the reading itself is not derived). With `u = ħ/2π`
+("one unit of the oscillators' parameter per full turn of the record's flow"), `β = 2πu/ħ = 1`: the
+transition. -/
 theorem unit_turn_transition {ħ : ℝ} (hħ : 0 < ħ) : 2 * Real.pi * (ħ / (2 * Real.pi)) / ħ = 1 := by
   have := Real.pi_pos
   field_simp
