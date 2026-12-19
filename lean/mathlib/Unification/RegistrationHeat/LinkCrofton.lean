@@ -311,4 +311,151 @@ theorem linear_image_links_metric {μ₀ : Measure (Fin 3 → ℝ)} (hμ : Isotr
     ⟨c ^ 2 • (A * Aᵀ), hPD.smul (by positivity), fun u v => hq _⟩
   exact ⟨g, hg, fun u v => (H u v).symm⟩
 
+/-! ## A witness: the uniform distribution of directions in a ball -/
+
+theorem reflect_reflect {v : Fin 3 → ℝ} (hv : v ≠ 0) (m : Fin 3 → ℝ) :
+    reflect v (reflect v m) = m := by
+  have hvv : v ⬝ᵥ v ≠ 0 := fun h => hv (dotProduct_self_eq_zero.1 h)
+  have hr : reflect v m ⬝ᵥ v = -(m ⬝ᵥ v) := by
+    simp only [reflect, sub_dotProduct, smul_dotProduct, smul_eq_mul]
+    field_simp; ring
+  rw [reflect, hr]
+  simp only [reflect]
+  ext i
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  field_simp; ring
+
+theorem reflect_dot_self {v : Fin 3 → ℝ} (hv : v ≠ 0) (m : Fin 3 → ℝ) :
+    reflect v m ⬝ᵥ reflect v m = m ⬝ᵥ m := by
+  rw [reflect_dot, reflect_reflect hv]
+
+/-- The matrix of `reflect v`. -/
+noncomputable def reflectMat (v : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  1 - (2 / (v ⬝ᵥ v)) • vecMulVec v v
+
+theorem reflect_eq_toLin (v : Fin 3 → ℝ) : reflect v = ⇑(toLin' (reflectMat v)) := by
+  funext m
+  ext i
+  simp only [reflect, reflectMat, toLin'_apply, sub_mulVec, one_mulVec, smul_mulVec,
+    Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [mulVec, vecMulVec, dotProduct, of_apply, Fin.sum_univ_three]
+  ring
+
+theorem reflectMat_sq {v : Fin 3 → ℝ} (hv : v ≠ 0) : reflectMat v * reflectMat v = 1 := by
+  apply (toLin' (R := ℝ) (m := Fin 3) (n := Fin 3)).injective
+  apply LinearMap.ext; intro m
+  rw [toLin'_mul, LinearMap.comp_apply, ← reflect_eq_toLin, reflect_reflect hv, toLin'_one]
+  rfl
+
+theorem reflect_volume {v : Fin 3 → ℝ} (hv : v ≠ 0) :
+    (volume : Measure (Fin 3 → ℝ)).map (reflect v) = volume := by
+  have hdet : (reflectMat v).det ^ 2 = 1 := by
+    rw [sq, ← det_mul, reflectMat_sq hv, det_one]
+  have habs : |(reflectMat v).det| = 1 := by
+    have := sq_abs (reflectMat v).det
+    nlinarith [abs_nonneg (reflectMat v).det]
+  have hne : (reflectMat v).det ≠ 0 := by intro h; rw [h] at habs; simp at habs
+  rw [reflect_eq_toLin, Real.map_matrix_volume_pi_eq_smul_volume_pi hne, abs_inv, habs]
+  simp
+
+/-- The unit ball of link directions. -/
+def ball3 : Set (Fin 3 → ℝ) := {n | n ⬝ᵥ n ≤ 1}
+
+/-- The uniform distribution of link directions and weights in the unit ball. -/
+noncomputable def ballDirections : Measure (Fin 3 → ℝ) := volume.restrict ball3
+
+theorem dot_continuous : Continuous fun n : Fin 3 → ℝ => n ⬝ᵥ n := by
+  unfold dotProduct; fun_prop
+
+theorem ball3_measurable : MeasurableSet ball3 :=
+  measurableSet_le dot_continuous.measurable measurable_const
+
+/-- **THEOREM** (an isotropic distribution exists). -/
+theorem ballDirections_isotropic : Isotropic ballDirections := by
+  intro v hv
+  have hm : Measurable (reflect v) := (reflect_continuous v).measurable
+  have hpre : reflect v ⁻¹' ball3 = ball3 := by
+    ext n; simp [ball3, reflect_dot_self hv]
+  unfold ballDirections
+  calc (volume.restrict ball3).map (reflect v)
+      = (volume.restrict (reflect v ⁻¹' ball3)).map (reflect v) := by rw [hpre]
+    _ = (volume.map (reflect v)).restrict ball3 :=
+        (Measure.restrict_map hm ball3_measurable).symm
+    _ = volume.restrict ball3 := by rw [reflect_volume hv]
+
+/-- **THEOREM** (its count is positive). `N(e₀) = ∫_{|n| ≤ 1} |n₀| dn > 0`. -/
+theorem ballDirections_count_pos : 0 < linkCount ballDirections e₀ := by
+  unfold linkCount ballDirections
+  have hcompact : IsCompact ball3 := by
+    apply Metric.isCompact_of_isClosed_isBounded
+    · exact isClosed_le dot_continuous continuous_const
+    · refine (Metric.isBounded_closedBall (x := (0 : Fin 3 → ℝ)) (r := 1)).subset fun n hn => ?_
+      rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
+      intro i
+      have hn' : n ⬝ᵥ n ≤ 1 := hn
+      simp only [dotProduct, Fin.sum_univ_three] at hn'
+      rw [Real.norm_eq_abs, abs_le]
+      fin_cases i <;> simp <;> constructor <;>
+        nlinarith [mul_self_nonneg (n 0), mul_self_nonneg (n 1), mul_self_nonneg (n 2)]
+  have hf : Continuous fun n : Fin 3 → ℝ => |n ⬝ᵥ e₀| := by unfold dotProduct; fun_prop
+  have hint : Integrable (fun n : Fin 3 → ℝ => |n ⬝ᵥ e₀|) (volume.restrict ball3) :=
+    hf.continuousOn.integrableOn_compact hcompact
+  rw [integral_pos_iff_support_of_nonneg (fun n => abs_nonneg _) hint]
+  set lo : Fin 3 → ℝ := ![1 / 4, 0, 0]
+  set hi : Fin 3 → ℝ := ![1 / 2, 1 / 4, 1 / 4]
+  set box : Set (Fin 3 → ℝ) := Set.pi Set.univ fun i => Set.Ioo (lo i) (hi i)
+  have hbox : box ⊆ Function.support (fun n : Fin 3 → ℝ => |n ⬝ᵥ e₀|) ∩ ball3 := by
+    intro n hn
+    simp only [box, Set.mem_pi, Set.mem_univ, true_implies] at hn
+    have h0 := hn 0; have h1 := hn 1; have h2 := hn 2
+    simp [lo, hi] at h0 h1 h2
+    refine ⟨?_, ?_⟩
+    · simp [e₀]; linarith [h0.1]
+    · show n ⬝ᵥ n ≤ 1
+      simp only [dotProduct, Fin.sum_univ_three]
+      nlinarith [h0.1, h0.2, h1.1, h1.2, h2.1, h2.2]
+  rw [Measure.restrict_apply' ball3_measurable]
+  refine lt_of_lt_of_le ?_ (measure_mono hbox)
+  rw [Real.volume_pi_Ioo]
+  simp [Fin.prod_univ_three, lo, hi]
+  norm_num
+
+/-- **THEOREM** (the witness gives a metric). The uniform distribution of link directions in a
+ball counts the Euclidean area, scaled by its Crofton constant. -/
+theorem ballDirections_metric :
+    ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
+      ∀ u v, gram g u v = linkCount ballDirections (u ⨯₃ v) ^ 2 :=
+  isotropic_links_metric ballDirections_isotropic ballDirections_count_pos
+
 end Unification.RegistrationCore.LinkCrofton
+
+#print axioms Unification.RegistrationCore.LinkCrofton.linkCount_atoms
+#print axioms Unification.RegistrationCore.LinkCrofton.atomCount_cubic
+#print axioms Unification.RegistrationCore.LinkCrofton.exists_orth
+#print axioms Unification.RegistrationCore.LinkCrofton.dot_self_nonneg
+#print axioms Unification.RegistrationCore.LinkCrofton.cross_cross_self
+#print axioms Unification.RegistrationCore.LinkCrofton.cross_surj
+#print axioms Unification.RegistrationCore.LinkCrofton.qform_parallelogram
+#print axioms Unification.RegistrationCore.LinkCrofton.qform_smul
+#print axioms Unification.RegistrationCore.LinkCrofton.atomCount_not_quadratic
+#print axioms Unification.RegistrationCore.LinkCrofton.finite_links_not_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.finite_measure_links_not_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.reflect_dot
+#print axioms Unification.RegistrationCore.LinkCrofton.reflect_continuous
+#print axioms Unification.RegistrationCore.LinkCrofton.linkCount_reflect
+#print axioms Unification.RegistrationCore.LinkCrofton.linkCount_smul_e₀
+#print axioms Unification.RegistrationCore.LinkCrofton.linkCount_isotropic
+#print axioms Unification.RegistrationCore.LinkCrofton.cross_self_dot
+#print axioms Unification.RegistrationCore.LinkCrofton.isotropic_links_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.linkCount_map
+#print axioms Unification.RegistrationCore.LinkCrofton.linear_image_links_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.reflect_reflect
+#print axioms Unification.RegistrationCore.LinkCrofton.reflect_dot_self
+#print axioms Unification.RegistrationCore.LinkCrofton.reflect_eq_toLin
+#print axioms Unification.RegistrationCore.LinkCrofton.reflectMat_sq
+#print axioms Unification.RegistrationCore.LinkCrofton.reflect_volume
+#print axioms Unification.RegistrationCore.LinkCrofton.dot_continuous
+#print axioms Unification.RegistrationCore.LinkCrofton.ball3_measurable
+#print axioms Unification.RegistrationCore.LinkCrofton.ballDirections_isotropic
+#print axioms Unification.RegistrationCore.LinkCrofton.ballDirections_count_pos
+#print axioms Unification.RegistrationCore.LinkCrofton.ballDirections_metric

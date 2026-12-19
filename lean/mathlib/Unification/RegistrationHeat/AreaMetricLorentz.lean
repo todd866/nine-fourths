@@ -665,3 +665,50 @@ theorem slice_areas_miss_lapse :
 end Time
 
 end Unification.RegistrationCore.AreaMetricLorentz
+
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.form_symm
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.sum4_eq
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_eq_wedge
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.form_congr
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_congr
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_smul
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_neg
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.form_e
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.minor_diag
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.minor_mixed
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.exists_third
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.eq_of_gram_diagonal
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.minkowski_ne
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.isLorentzian_iff
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_unique
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.lorentz_unique
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.two_dim_not_unique
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_analytic
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_continuous
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_eq_of_open
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_unique_of_open
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.spacelike_counts_fix_metric
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.null_plane_zero
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.null_planes_conformal
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.qform6
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.symm4
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.gram_eq_compound
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.plucker_biv
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.compound_symm
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.plE_symm
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.quad_zero_on_simple
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.det4
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.plE_mul_apply
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.closure
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.trace_plE_compound
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.trace_plE_plE
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.areaForm_eq
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.axionFree_eq_compound
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.closure_of_metric_areas
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.det_minkowski4
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.lorentz_det_neg
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.nonmetric_example
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.static_links_no_lapse
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.static_links_not_lorentzian
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.lapse2_lorentzian
+#print axioms Unification.RegistrationCore.AreaMetricLorentz.slice_areas_miss_lapse

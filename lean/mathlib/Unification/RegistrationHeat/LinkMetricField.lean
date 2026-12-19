@@ -284,3 +284,16 @@ theorem einstein_of_whole_links {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizon
 end Whole
 
 end Unification.RegistrationCore.LinkMetricField
+
+#print axioms Unification.RegistrationCore.LinkMetricField.minkowski_form_nonneg_of_zero
+#print axioms Unification.RegistrationCore.LinkMetricField.lorentz_symm
+#print axioms Unification.RegistrationCore.LinkMetricField.neg_not_lorentzian
+#print axioms Unification.RegistrationCore.LinkMetricField.lorentz_unique_exact
+#print axioms Unification.RegistrationCore.LinkMetricField.areasCountLinks_self
+#print axioms Unification.RegistrationCore.LinkMetricField.areasCountLinks_unique
+#print axioms Unification.RegistrationCore.LinkMetricField.linkMetricField_unique
+#print axioms Unification.RegistrationCore.LinkMetricField.inv_unique
+#print axioms Unification.RegistrationCore.LinkMetricField.ricci_unique
+#print axioms Unification.RegistrationCore.LinkMetricField.linkMetricField_flat
+#print axioms Unification.RegistrationCore.LinkMetricField.linkMetric_of_wholeLinks
+#print axioms Unification.RegistrationCore.LinkMetricField.einstein_of_whole_links

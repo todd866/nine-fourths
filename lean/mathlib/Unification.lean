@@ -292,6 +292,9 @@ import Unification.RegistrationHeat.RadiationHorizon
 import Unification.RegistrationHeat.BoundaryRecord
 import Unification.RegistrationHeat.LinkArea
 import Unification.RegistrationHeat.AreaMetric
+import Unification.RegistrationHeat.AreaMetricLorentz
+import Unification.RegistrationHeat.LinkCrofton
+import Unification.RegistrationHeat.LinkMetricField
 import Unification.RegistrationHeat.Ringdown
 import Unification.RegistrationHeat
 import Unification.Folds
