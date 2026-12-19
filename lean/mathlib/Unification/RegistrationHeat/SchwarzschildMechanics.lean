@@ -26,6 +26,8 @@ natural units.
 * `bhBits_eq_bitsPerArea_mul_area`: the Bekenstein–Hawking count in bits is `σ A` with this `σ`.
 * `bitsPerArea_unique`: it is the only `σ` for which "one registered bit per `1/σ` of area"
   reproduces `S/(k_B ln 2)` at any one mass.
+* `bitsPerArea_mul_floor`: `σ · k_B T_H ln 2 = κc²/(8πG)`: the first law's coefficient is the
+  bits per area times the floor price of a bit.
 * `jacobsonEta_eq_bitsPerArea`: Jacobson's `η` is `σ ln 2`, the conversion of
   `HorizonPencil.balance_iff_area_law`; `newtonG_of_bitsPerArea`: Jacobson's `G_N = 1/(4ħη)`
   at this `σ` is `G/c³` (`G` at `c = 1`).
@@ -169,6 +171,17 @@ theorem newtonG_of_bitsPerArea :
     Jacobson.newtonG pc.ħ (bitsPerArea pc * Real.log 2) = pc.G / pc.c ^ 3 := by
   rw [← jacobsonEta_eq_bitsPerArea]; unfold Jacobson.newtonG jacobsonEta
   have := pc.hG.ne'; have := pc.hc.ne'; have := pc.hħ.ne'
+  field_simp
+
+/-- **THEOREM** (the first law's coefficient). The bits per area times the floor price of a bit
+at `T_H` is the first law's coefficient: `σ · k_B T_H ln 2 = κc²/(8πG)`. So `σ dA` bits, each
+paid at the floor, is the energy `(κc²/8πG) dA`. -/
+theorem bitsPerArea_mul_floor {M : ℝ} (hM : 0 < M) :
+    bitsPerArea pc * (pc.kB * hawkingTemp pc M * Real.log 2) =
+      surfaceGravity pc M * pc.c ^ 2 / (8 * π * pc.G) := by
+  unfold bitsPerArea planckArea hawkingTemp surfaceGravity
+  have := pc.hG.ne'; have := pc.hc.ne'; have := pc.hħ.ne'; have := pc.hkB.ne'
+  have := Real.pi_pos.ne'; have := hM.ne'; have := (Real.log_pos one_lt_two).ne'
   field_simp
 
 /-! ## §3. The first law as saturation of the budget bound -/
@@ -498,6 +511,7 @@ end Unification.RegistrationCore.SchwarzschildMechanics
 #print axioms Unification.RegistrationCore.SchwarzschildMechanics.bitsPerArea_unique
 #print axioms Unification.RegistrationCore.SchwarzschildMechanics.jacobsonEta_eq_bitsPerArea
 #print axioms Unification.RegistrationCore.SchwarzschildMechanics.newtonG_of_bitsPerArea
+#print axioms Unification.RegistrationCore.SchwarzschildMechanics.bitsPerArea_mul_floor
 #print axioms Unification.RegistrationCore.SchwarzschildMechanics.bits_rate_at_floor
 #print axioms Unification.RegistrationCore.SchwarzschildMechanics.area_gain_exact
 #print axioms Unification.RegistrationCore.SchwarzschildMechanics.bits_gain_trapezoid

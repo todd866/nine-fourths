@@ -24,6 +24,8 @@ orthogonal one, and evaluates the crossover at a horizon.
 * `crossover_at_unruh`: at the Unruh temperature `k_B T = ħκ/2π` the crossover rate is
   `(ln 2/π²) κ`; `crossover_at_hawking`: at the Schwarzschild Hawking temperature it is
   `(ln 2/π²) κ/c` with `κ = c⁴/(4GM)`. In both, `ħ` cancels.
+* `thermal_rate_speed_floor`: at one registration per thermal time `ħ/(k_B T)` the speed-limit
+  floor is `π/(2 ln 2) ≈ 2.27` times Landauer's, strictly above it.
 -/
 
 namespace Unification.RegistrationCore.SpeedLimits
@@ -64,6 +66,18 @@ theorem crossover_at_unruh {ħ kB T κ : ℝ} (hħ : 0 < ħ) (hT : kB * T = ħ *
   rw [hT]; have := Real.pi_pos.ne'; have := hħ.ne'
   field_simp
 
+/-- **THEOREM** (one registration per thermal time). At the rate `ν = k_B T/ħ` the speed-limit
+floor `πħν/2` is `π/(2 ln 2)` times Landauer's floor `k_B T ln 2`, and strictly above it. -/
+theorem thermal_rate_speed_floor {ħ kB T : ℝ} (hħ : 0 < ħ) (hkT : 0 < kB * T) :
+    π * ħ * (kB * T / ħ) / 2 = π / (2 * Real.log 2) * (kB * T * Real.log 2) ∧
+      kB * T * Real.log 2 < π * ħ * (kB * T / ħ) / 2 := by
+  have hl := Real.log_pos one_lt_two
+  have hl2 : Real.log 2 < π / 2 := by
+    have := Real.log_two_lt_d9; have := Real.pi_gt_three; linarith
+  refine ⟨by field_simp, ?_⟩
+  have e : π * ħ * (kB * T / ħ) / 2 = kB * T * (π / 2) := by field_simp
+  rw [e]; exact mul_lt_mul_of_pos_left hl2 hkT
+
 open Unification.BlackHole in
 /-- **THEOREM** (the crossover at the Hawking temperature). For a Schwarzschild hole of mass
 `M > 0`, `(2 ln 2/π) k_B T_H/ħ = (ln 2/π²) κ/c`, `κ = c⁴/(4GM)`. -/
@@ -81,3 +95,4 @@ end Unification.RegistrationCore.SpeedLimits
 #print axioms Unification.RegistrationCore.SpeedLimits.registration_energy_ge_ml
 #print axioms Unification.RegistrationCore.SpeedLimits.crossover_at_unruh
 #print axioms Unification.RegistrationCore.SpeedLimits.crossover_at_hawking
+#print axioms Unification.RegistrationCore.SpeedLimits.thermal_rate_speed_floor
