@@ -1,11 +1,11 @@
 import Unification.RegistrationHeat.LinkCrofton
-import Unification.RegistrationHeat.ExchangeSpace
+import Unification.RegistrationHeat.HorizonCollapse
 
 /-!
 # Does averaging two sector counts preserve metric area?
 
 Run from lean/mathlib with `lake env lean ../../checks/CollectiveArea.lean`
-after building Unification.RegistrationHeat.{LinkCrofton,ExchangeSpace}.
+after building Unification.RegistrationHeat.{LinkCrofton,HorizonCollapse}.
 
 Take one isotropic direction law μ with finite, nonzero first absolute moment.
 In each sector apply an invertible diagonal map A to the collective direction.
@@ -140,5 +140,74 @@ private def detects (p : Bool × (Fin 3 → ℚ)) : Bool :=
   mixture u axis && mixture v axis && mixture (u + v) diag && mixture (u - v) diag &&
     diag + diag != 2 * axis + 2 * axis
 #guard !mixture u 9
+
+/-! ## One-way loss on a common exchange
+
+READING: allocate one binary channel per unit of normalised sector count
+on probes with integral counts. The allocation is an input. A receiver
+keeps the latest bits from both sectors separately. The total is twice
+the equal-weight average, a common factor irrelevant to the identity.
+
+Every cut reads layer zero of the same shift. Channels are labelled by
+sector and index within that sector. The four probes below need neither
+rounding nor a change of dynamics. -/
+open HorizonCollapse
+
+private abbrev Channel := Bool × ℕ
+private def shift : Equiv.Perm (Channel × ℤ) :=
+  Equiv.prodCongr (Equiv.refl Channel) (Equiv.addRight (1 : ℤ)).symm
+
+private def layer (n : Bool → ℕ) : Finset (Channel × ℤ) :=
+  let channels := Finset.univ.biUnion fun s : Bool =>
+    (Finset.range (n s)).image (fun i => (s, i))
+  channels ×ˢ {0}
+
+section
+variable (n : Bool → ℕ) (m : layer n → Bool) (k : ℕ)
+  (stream : Channel × ℤ → Bool) (j : Channel)
+
+-- Each channel follows the existing inflow. In particular at layer zero
+-- it reads the initial layer k. Two streams differing solely at one
+-- selected channel at layer zero agree on the entire cut for every k ≥ 1.
+#check
+  let W := (exchangeWhole (S := Bool) shift).toForwardWhole
+  let lane := fun w : Channel × ℤ → Bool => fun r : ℤ => w (j, r)
+  let h : Function.Semiconj lane W.T inflowWhole.T := fun _ => rfl
+  ((congrFun (h.iterate_right k stream) 0).trans (inflow_iterate k (lane stream) 0) :
+    (W.T^[k] stream) (j, 0) = stream (j, 0 + (k : ℤ)))
+
+-- The coefficient tested below is the actual description count per
+-- step after filling, in units of log₂ |Bool| = 1 bit.
+#check
+  (count_exchange shift (layer n) m k :
+    (cutCount (exchangeWhole shift).toForwardWhole (descRecord (restrict (layer n))) m).count
+      (k + 1) = k * (crossCount shift (layer n) * Real.logb 2 (Fintype.card Bool)))
+end
+
+-- Accept a channel allocation only if it gives the sector form exactly.
+private def width (r : ℚ) : Option ℕ := do
+  let w := Nat.sqrt r.num.toNat
+  guard ((w : ℚ)^2 = r)
+  return w
+
+private def bits (x : Fin 3 → ℚ) : Option ℕ := do
+  let a ← width (q false x)
+  let b ← width (q true x)
+  let n := fun s : Bool => if s then b else a
+  return crossCount shift (layer n)
+
+-- Each sector by itself satisfies the identity, with widths 13,13,10,24
+-- and 37,37,70,24 respectively. Compare the actual combined counts.
+private def probes : Option (ℕ × ℕ × ℕ × ℕ) := do
+  let x : Fin 3 → ℚ := ![5, 0, 12/5]
+  let y : Fin 3 → ℚ := ![5, 0, -12/5]
+  return (← bits x, ← bits y, ← bits (x + y), ← bits (x - y))
+
+#guard bits (u + v) == none  -- √50 cannot be a whole number of channels
+#guard probes == some (50, 50, 80, 48)
+#guard
+  match probes with
+  | some (a, b, plus, minus) => plus^2 + minus^2 != 2 * a^2 + 2 * b^2
+  | none => false
 
 end CollectiveArea
