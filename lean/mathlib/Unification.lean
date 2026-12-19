@@ -331,6 +331,7 @@ import Unification.Geometry.NormalJet
 import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.BlindIsotropy
+import Unification.RegistrationHeat.FrameBlindArea
 import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat.SectorArea

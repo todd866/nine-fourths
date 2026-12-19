@@ -53,7 +53,8 @@ is a multiple of the Lorentz form. `mink_boost`, `boost_transitive`, `boost_inva
 `1 + 1` the boosts do this. `gram_eta3`, `area_form_2p1`: in `2 + 1` the squared Lorentzian area
 is minus the Lorentz form of the bivector, so an area form that records no frame (invariant under
 maps transitive on the unit spacelike planes of one orientation) is the Lorentzian area form up to
-scale. In `3 + 1` (six bivector components, the Plücker direction) this is NOT SHOWN.
+scale. In `3 + 1` (six bivector components, the Plücker direction) it is proved in
+`FrameBlindArea` (section AQ).
 
 **5. Field.** `blind_field_metric`: blindness at every point gives a unique metric at every
 point. Smoothness in the point and the count over a finite curved surface (section AE's
