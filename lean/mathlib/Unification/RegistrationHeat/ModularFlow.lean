@@ -284,6 +284,232 @@ theorem kms_shifted {ρ : DensityMatrix ι} (hf : Faithful ρ) (τ : ℂ) (A B :
       (ρ.mat * recordFlow ρ τ B * A).trace := by
   rw [add_comm, recordFlow_add]; exact kms hf A (recordFlow ρ τ B)
 
+/-! ### The period is fixed by the state -/
+
+theorem diagonal_mul_single' (a : ι → ℂ) (i j : ι) (c : ℂ) :
+    diagonal a * single i j c = single i j (a i * c) := by
+  ext k l
+  simp only [diagonal_mul, single_apply]
+  by_cases hk : i = k <;> by_cases hl : j = l <;> simp [hk, hl]
+
+theorem single_mul_diagonal' (b : ι → ℂ) (i j : ι) (c : ℂ) :
+    single i j c * diagonal b = single i j (c * b j) := by
+  ext k l
+  simp only [mul_diagonal, single_apply]
+  by_cases hk : i = k <;> by_cases hl : j = l <;> simp [hk, hl]
+
+/-- `ρ^θ` for real `θ`, as a real spectral function. -/
+theorem modPow_ofReal (ρ : DensityMatrix ι) (θ : ℝ) :
+    modPow ρ (θ : ℂ) = spec ρ (fun x => ((Real.exp (θ * Real.log x) : ℝ) : ℂ)) := by
+  unfold modPow
+  refine congrArg (spec ρ) (funext fun x => ?_)
+  rw [Complex.ofReal_exp]; push_cast; rfl
+
+/-- `α_{iθ}(B) = ρ^θ B ρ^{−θ}`. -/
+theorem recordFlow_imag (ρ : DensityMatrix ι) (θ : ℝ) (B : Matrix ι ι ℂ) :
+    recordFlow ρ ((θ : ℂ) * Complex.I) B = modPow ρ (θ : ℂ) * B * modPow ρ ((-θ : ℝ) : ℂ) := by
+  have h1 : -(Complex.I * ((θ : ℂ) * Complex.I)) = (θ : ℂ) := by
+    rw [mul_comm, mul_assoc, Complex.I_mul_I]; ring
+  have h2 : Complex.I * ((θ : ℂ) * Complex.I) = ((-θ : ℝ) : ℂ) := by
+    push_cast; rw [mul_comm, mul_assoc, Complex.I_mul_I]; ring
+  rw [recordFlow, h1, h2]
+
+/-- **THEOREM** (the KMS period is the state's). For a faithful state that is not maximally mixed
+(two different eigenvalues), the KMS identity `tr(ρ A α_{iθ}(B)) = tr(ρ B A)` holds for all `A, B`
+exactly when `θ = 1`. -/
+theorem kms_iff {ρ : DensityMatrix ι} (hf : Faithful ρ) (hnt : ∃ i j, ew ρ i ≠ ew ρ j) (θ : ℝ) :
+    (∀ A B : Matrix ι ι ℂ, (ρ.mat * A * recordFlow ρ ((θ : ℂ) * Complex.I) B).trace =
+      (ρ.mat * B * A).trace) ↔ θ = 1 := by
+  constructor
+  · intro h
+    obtain ⟨i, j, hij⟩ := hnt
+    have hh := h (eb ρ * single i j 1 * star (eb ρ)) (eb ρ * single j i 1 * star (eb ρ))
+    rw [recordFlow_imag, modPow_ofReal, modPow_ofReal, mat_eq_spec ρ] at hh
+    unfold spec at hh
+    simp only [conj_mul_conj, trace_conj, diagonal_mul_single', single_mul_diagonal',
+      single_mul_single_same, trace_single_eq_same, mul_one] at hh
+    have hpi := hf.ew_pos i
+    have hpj := hf.ew_pos j
+    have hre : ew ρ i * Real.exp (θ * Real.log (ew ρ j)) * Real.exp (-θ * Real.log (ew ρ i)) =
+        ew ρ j := by
+      rw [mul_assoc]; exact_mod_cast hh
+    have hlog : Real.log (ew ρ i) + θ * Real.log (ew ρ j) + -θ * Real.log (ew ρ i) =
+        Real.log (ew ρ j) := by
+      have := congrArg Real.log hre
+      rwa [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity)
+        (by positivity), Real.log_exp, Real.log_exp] at this
+    have hne : Real.log (ew ρ i) ≠ Real.log (ew ρ j) := fun e =>
+      hij (Real.log_injOn_pos (Set.mem_Ioi.mpr hpi) (Set.mem_Ioi.mpr hpj) e)
+    have : (1 - θ) * (Real.log (ew ρ i) - Real.log (ew ρ j)) = 0 := by linarith
+    rcases mul_eq_zero.mp this with h1 | h2
+    · linarith
+    · exact absurd (sub_eq_zero.mp h2) hne
+  · rintro rfl A B
+    simpa using kms hf A B
+
+/-! ### `ρ = e^{−K}` is the Gibbs state of `K` at `β = 1` -/
+
+/-- **THEOREM**. For `ι = Fin n`, every faithful state equals `ModularTime.gibbsState K 1` for its
+own modular Hamiltonian: partition function `1`, inverse temperature `1`. -/
+theorem eq_gibbsState {n : ℕ} {ρ : DensityMatrix (Fin n)} (hf : Faithful ρ) :
+    ρ.mat = Unification.ModularTime.gibbsState (modHam ρ) 1 := by
+  have hu : Unification.ModularTime.gibbsUnnormalized (modHam ρ) 1 = ρ.mat := by
+    unfold Unification.ModularTime.gibbsUnnormalized
+    rw [← modPow_one hf, modPow_eq_exp]; norm_num
+  unfold Unification.ModularTime.gibbsState Unification.ModularTime.partitionFunction
+  rw [hu, ρ.trace_eq_one, inv_one, one_smul]
+
+/-- **THEOREM**. For `ι = Fin n` the record's flow is `ModularTime.heisenbergComplex K`. -/
+theorem recordFlow_eq_heisenberg {n : ℕ} (ρ : DensityMatrix (Fin n)) (τ : ℂ)
+    (A : Matrix (Fin n) (Fin n) ℂ) :
+    recordFlow ρ τ A = Unification.ModularTime.heisenbergComplex (modHam ρ) τ A := by
+  rw [recordFlow_eq_exp]; rfl
+
+/-! ## §2. Weights of a registration in the state's own basis -/
+
+/-- The rank-one projector onto the `i`-th eigenvector of `ρ`. -/
+def eigenProj (ρ : DensityMatrix ι) (i : ι) : Matrix ι ι ℂ := eb ρ * single i i 1 * star (eb ρ)
+
+/-- **THEOREM** (Boltzmann weights). `p_i = e^{−k_i}` with `k_i = −ln p_i` the modular energy. -/
+theorem boltzmann {ρ : DensityMatrix ι} (hf : Faithful ρ) (i : ι) :
+    ew ρ i = Real.exp (-(modEig ρ i)) := by
+  rw [modEig, neg_neg, Real.exp_log (hf.ew_pos i)]
+
+/-- **THEOREM**. The weight of the registration outcome `i` (the `i`-th eigenvector) is the
+Boltzmann factor `e^{−k_i}` of the record's own generator. -/
+theorem trace_mul_eigenProj {ρ : DensityMatrix ι} (hf : Faithful ρ) (i : ι) :
+    (ρ.mat * eigenProj ρ i).trace = ((Real.exp (-(modEig ρ i)) : ℝ) : ℂ) := by
+  rw [mat_eq_spec ρ, eigenProj]
+  unfold spec
+  rw [conj_mul_conj, trace_conj, diagonal_mul_single', trace_single_eq_same, mul_one,
+    ← boltzmann hf]
+
+/-- **THEOREM** (`Z = 1`). -/
+theorem partition_eq_one {ρ : DensityMatrix ι} (hf : Faithful ρ) :
+    ∑ i, Real.exp (-(modEig ρ i)) = 1 := by
+  simp_rw [← boltzmann hf]; exact ρ.sum_eigenvalues_eq_one
+
+/-- **THEOREM**. `S(ρ) = Σ_i e^{−k_i} k_i`: the entropy is the mean modular energy (`ln Z = 0`). -/
+theorem entropy_eq_mean_modEig {ρ : DensityMatrix ι} (hf : Faithful ρ) :
+    vonNeumannEntropy ρ = ∑ i, Real.exp (-(modEig ρ i)) * modEig ρ i := by
+  unfold vonNeumannEntropy
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← boltzmann hf, modEig, Real.negMulLog]; ring
+
+/-! ## §3. `ModularIsBoost` and the `2π` -/
+
+theorem commute_smul_one' (A : Matrix ι ι ℂ) (c : ℂ) : Commute A (c • (1 : Matrix ι ι ℂ)) :=
+  (Commute.one_right A).smul_right c
+
+theorem exp_smul_one' (c : ℂ) :
+    NormedSpace.exp (c • (1 : Matrix ι ι ℂ)) = Complex.exp c • (1 : Matrix ι ι ℂ) := by
+  rw [smul_one_eq_diagonal, Matrix.exp_diagonal, smul_one_eq_diagonal, Pi.exp_def]
+  simp [Complex.exp_eq_exp_ℂ]
+
+/-- **NAMED HYPOTHESIS** (`ModularIsBoost`). The record's modular Hamiltonian is `2π/ħ` times a
+boost charge `B` (an action: energy × label), up to a scalar: `K = (2π/ħ) B + c`. Equivalently, the
+record's own flow at parameter `s` is the boost by angle `2πs` (`recordFlow_eq_boostFlow`). The
+programme's reading: the horizon record's time is its modular flow. COMPARISON:
+Bisognano–Wichmann prove this for the vacuum of a Wightman field on a Rindler wedge. -/
+structure ModularIsBoost (ρ : DensityMatrix ι) where
+  ħ : ℝ
+  ħ_pos : 0 < ħ
+  /-- The boost rate of the clock that reads the record: boost angle `η = κ t`. -/
+  κ : ℝ
+  κ_pos : 0 < κ
+  /-- The boost charge. -/
+  boost : Matrix ι ι ℂ
+  boost_isHermitian : boost.IsHermitian
+  shift : ℝ
+  modHam_eq : modHam ρ = ((2 * Real.pi / ħ : ℝ) : ℂ) • boost + (shift : ℂ) • (1 : Matrix ι ι ℂ)
+
+namespace ModularIsBoost
+
+variable {ρ : DensityMatrix ι} (M : ModularIsBoost ρ)
+
+/-- The boost by angle `η`: `A ↦ e^{iηB/ħ} A e^{−iηB/ħ}`. -/
+def boostFlow (η : ℂ) (A : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
+  NormedSpace.exp ((Complex.I * η / M.ħ) • M.boost) * A *
+    NormedSpace.exp ((-(Complex.I * η / M.ħ)) • M.boost)
+
+/-- The flow of the clock whose boost angle is `η = κ t`. -/
+def properFlow (t : ℂ) (A : Matrix ι ι ℂ) : Matrix ι ι ℂ := M.boostFlow (M.κ * t) A
+
+/-- **THEOREM**. Under `ModularIsBoost`, the record's flow at parameter `s` is the boost by angle
+`2πs`. -/
+theorem recordFlow_eq_boostFlow (s : ℂ) (A : Matrix ι ι ℂ) :
+    recordFlow ρ s A = M.boostFlow (2 * Real.pi * s) A := by
+  rw [recordFlow_eq_exp, M.modHam_eq, smul_add, smul_add, smul_smul, smul_smul, smul_smul,
+    smul_smul, Matrix.exp_add_of_commute _ _ (commute_smul_one' _ _),
+    Matrix.exp_add_of_commute _ _ (commute_smul_one' _ _), exp_smul_one', exp_smul_one']
+  simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, smul_smul]
+  have hscalar : Complex.exp (-(Complex.I * s) * (M.shift : ℂ)) *
+      Complex.exp (Complex.I * s * (M.shift : ℂ)) = 1 := by
+    rw [← Complex.exp_add]; ring_nf; exact Complex.exp_zero
+  rw [hscalar, one_smul]
+  unfold boostFlow
+  have hħ : (M.ħ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr M.ħ_pos.ne'
+  congr 3 <;> push_cast <;> field_simp
+
+/-- **THEOREM**. The clock's flow at `t` is the record's flow at `s = κ t / 2π`. -/
+theorem properFlow_eq_recordFlow (t : ℂ) (A : Matrix ι ι ℂ) :
+    M.properFlow t A = recordFlow ρ (M.κ * t / (2 * Real.pi)) A := by
+  rw [M.recordFlow_eq_boostFlow, properFlow]
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  congr 1; field_simp
+
+/-- **THEOREM** (the `2π` is the KMS period). For a faithful, not maximally mixed record state
+under `ModularIsBoost`, the KMS identity in the clock's parameter at imaginary `t = iβ` holds for
+all observables exactly when `β = 2π/κ`. -/
+theorem kms_proper_iff (hf : Faithful ρ) (hnt : ∃ i j, ew ρ i ≠ ew ρ j) (β : ℝ) :
+    (∀ A B : Matrix ι ι ℂ, (ρ.mat * A * M.properFlow ((β : ℂ) * Complex.I) B).trace =
+      (ρ.mat * B * A).trace) ↔ β = 2 * Real.pi / M.κ := by
+  have hpi := Real.pi_pos
+  have hκ := M.κ_pos
+  have hθ : (M.κ : ℂ) * ((β : ℂ) * Complex.I) / (2 * Real.pi) =
+      ((M.κ * β / (2 * Real.pi) : ℝ) : ℂ) * Complex.I := by push_cast; ring
+  simp_rw [M.properFlow_eq_recordFlow, hθ]
+  rw [kms_iff hf hnt]
+  constructor
+  · intro h; field_simp at h ⊢; linarith
+  · intro h; rw [h]; field_simp
+
+/-- **THEOREM** (the temperature). With `k_B = 1`, imaginary clock time `ħ/T`: the record state is
+KMS for the clock exactly at `T = ħκ/2π`. -/
+theorem kms_temperature_iff (hf : Faithful ρ) (hnt : ∃ i j, ew ρ i ≠ ew ρ j) {T : ℝ} (hT : 0 < T) :
+    (∀ A B : Matrix ι ι ℂ, (ρ.mat * A * M.properFlow (((M.ħ / T : ℝ) : ℂ) * Complex.I) B).trace =
+      (ρ.mat * B * A).trace) ↔ T = M.ħ * M.κ / (2 * Real.pi) := by
+  rw [M.kms_proper_iff hf hnt]
+  have hpi := Real.pi_pos
+  have hκ := M.κ_pos
+  have hħ := M.ħ_pos
+  constructor
+  · intro h; field_simp at h ⊢; linarith
+  · intro h; rw [h]; field_simp
+
+/-- **THEOREM** (`HorizonGeometry.unruh_temp` from KMS). If the horizon's `κ` and `ħ` are those of
+`ModularIsBoost`, any temperature `T > 0` at which the record's state is KMS for the boost clock is
+`ħκ/2π`: the content of the field `unruh_temp` follows. -/
+theorem unruh_temp_of_kms {d : ℕ} (H : Unification.Jacobson.HorizonGeometry d) (hκ : M.κ = H.κ)
+    (hħ : M.ħ = H.ħ) (hf : Faithful ρ) (hnt : ∃ i j, ew ρ i ≠ ew ρ j) {T : ℝ} (hT : 0 < T)
+    (hkms : ∀ A B : Matrix ι ι ℂ,
+      (ρ.mat * A * M.properFlow (((M.ħ / T : ℝ) : ℂ) * Complex.I) B).trace =
+        (ρ.mat * B * A).trace) :
+    T = H.ħ * H.κ / (2 * Real.pi) := by
+  rw [← hκ, ← hħ]; exact (M.kms_temperature_iff hf hnt hT).mp hkms
+
+/-- **THEOREM**. Conversely the horizon's `T_U` is a KMS temperature of the record's state. -/
+theorem kms_at_TU {d : ℕ} (H : Unification.Jacobson.HorizonGeometry d) (hκ : M.κ = H.κ)
+    (hħ : M.ħ = H.ħ) (hf : Faithful ρ) (hnt : ∃ i j, ew ρ i ≠ ew ρ j) :
+    ∀ A B : Matrix ι ι ℂ,
+      (ρ.mat * A * M.properFlow (((M.ħ / H.TU : ℝ) : ℂ) * Complex.I) B).trace =
+        (ρ.mat * B * A).trace := by
+  have hTU : 0 < H.TU := by rw [H.unruh_temp]; have := H.ħ_pos; have := H.κ_pos; positivity
+  refine (M.kms_temperature_iff hf hnt hTU).mpr ?_
+  rw [H.unruh_temp, hκ, hħ]
+
+end ModularIsBoost
+
 end
 
 end Unification.RegistrationCore.ModularFlow
