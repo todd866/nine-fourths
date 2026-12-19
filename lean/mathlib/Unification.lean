@@ -340,6 +340,7 @@ import Unification.RegistrationHeat.IntegerLadder
 import Unification.RegistrationHeat.FoldedWhole
 import Unification.RegistrationHeat.ThreeFaces
 import Unification.RegistrationHeat.GeometricWhole
+import Unification.RegistrationHeat.CutDirection
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
