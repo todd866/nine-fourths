@@ -26,6 +26,8 @@ caption{text-align:left;color:var(--mut);padding-bottom:.4rem}th,td{vertical-ali
 @media(max-width:640px){table thead{display:none}table,tbody,tr,td{display:block}td{min-width:0;border-top:0;padding:.15rem .6rem}tr{border-top:1px solid var(--rule);padding:.45rem 0}td:first-child{font-weight:600}}
 
 a { overflow-wrap: anywhere; }
+
+.eqn{display:flex;align-items:center;gap:.6rem;margin:.6rem 0;scroll-margin-top:4rem}.eqn math[display=block]{flex:1;min-width:0}.eqno{flex:none;font-size:.9rem;color:var(--mut,#666)}
 </style></head><body><main>
 <header id="title-block-header"><p class="kicker">BIOSYS-D-26-02095 · R1 working draft</p>
 <h1 class="title">Pulses of dimensional expansion and collapse:
@@ -82,8 +84,8 @@ of records are machine-checked in Lean 4.</p>
 
 <div class="frontmatter">
 <div class="keyword">
-<p>biological time ,coherence ,dimensional collapse ,biological codes
-,intelligence ,formal verification</p>
+<p>biological time; coherence; dimensional collapse; biological codes;
+intelligence; formal verification</p>
 </div>
 </div>
 <h1 data-number="1" id="introduction"><span class="header-section-number">1</span> Introduction</h1>
@@ -202,10 +204,10 @@ the rule that writes a record. The symbol
 denotes the record written from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
 The composition gives the record from the input.
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>C</mi><mo stretchy="false" form="prefix">(</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:pulse"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>C</mi><mo stretchy="false" form="prefix">(</mo><mi>E</mi><mo stretchy="false" form="prefix">(</mo><mi>L</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 r(x)=C(E(L(x))).
 \label{eq:pulse}
-\end{equation}</annotation></semantics></math> The lift keeps the
+\end{equation}</annotation></semantics></math><span class="eqno">(1)</span></span> The lift keeps the
 distinctions present at entry, evolution changes the lifted state, and
 distinct attained states collide when the write gives them the same
 record. In the finite-dimensional linear model the lift places the input
@@ -623,10 +625,10 @@ and positive detuning
 the time
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow></msub><annotation encoding="application/x-tex">T_{\mathrm{slip}}</annotation></semantics></math>
 for one advance through a full turn is
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><msqrt><mrow><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">Δ</mi><mi>ω</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>−</mo><mn>4</mn><msup><mi>K</mi><mn>2</mn></msup></mrow></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:slip"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">p</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><msqrt><mrow><mo stretchy="false" form="prefix">(</mo><mi mathvariant="normal">Δ</mi><mi>ω</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>−</mo><mn>4</mn><msup><mi>K</mi><mn>2</mn></msup></mrow></msqrt></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 T_{\mathrm{slip}}=\frac{2\pi}{\sqrt{(\Delta\omega)^2-4K^2}}.
 \label{eq:slip}
-\end{equation}</annotation></semantics></math> Both the detuning
+\end{equation}</annotation></semantics></math><span class="eqno">(2)</span></span> Both the detuning
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>ω</mi></mrow><annotation encoding="application/x-tex">\Delta\omega</annotation></semantics></math>
 and the coupling
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
@@ -891,11 +893,11 @@ scales as
 in the regime considered. The viscous length
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>ν</mi><mn>3</mn></msup><mi>/</mi><mi>ϵ</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mn>1</mn><mi>/</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\eta=(\nu^3/\epsilon)^{1/4}</annotation></semantics></math>
 has units of length. Substituting the dissipation scaling gives
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mi>/</mi><mi>η</mi><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>ℓ</mi><mi>/</mi><mi>η</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>3</mn></msup><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:kdofs"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mi>/</mi><mi>η</mi><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>ℓ</mi><mi>/</mi><mi>η</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>3</mn></msup><mo>∼</mo><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>9</mn><mi>/</mi><mn>4</mn></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 \ell/\eta \sim \mathrm{Re}^{3/4},\qquad
 (\ell/\eta)^3 \sim \mathrm{Re}^{9/4}.
 \label{eq:kdofs}
-\end{equation}</annotation></semantics></math> Here
+\end{equation}</annotation></semantics></math><span class="eqno">(3)</span></span> Here
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>∼</mo><annotation encoding="application/x-tex">\sim</annotation></semantics></math>
 denotes scaling up to a constant in this estimate. There are of order
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi></mrow><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow></msup><annotation encoding="application/x-tex">\mathrm{Re}^{3/4}</annotation></semantics></math>
@@ -1418,11 +1420,11 @@ denote the inverse temperature in these model units, so the product of
 inverse temperature and energy is dimensionless. The partition sum
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
 the sum of the exponential weights of the states, obeys
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>ζ</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>p</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mrow></munder><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mrow><mi>−</mi><mi>β</mi></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>β</mi><mo>&gt;</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
+<span class="eqn" id="eq:gas"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>ζ</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>p</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mrow></munder><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mrow><mi>−</mi><mi>β</mi></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>β</mi><mo>&gt;</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">\begin{equation}
 Z(\beta)=\zeta(\beta)=\prod_{p\ {\mathrm{prime}}}(1-p^{-\beta})^{-1},
 \qquad \beta&gt;1.
 \label{eq:gas}
-\end{equation}</annotation></semantics></math> Here
+\end{equation}</annotation></semantics></math><span class="eqno">(4)</span></span> Here
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
 denotes the Riemann zeta function. The equality expresses the same
 weight sum as a sum over integers or a product over independent prime
@@ -2552,6 +2554,48 @@ assumed until now, is a theorem of the quantum speed limit. One conflict
 is exact: at one registration per thermal time, the speed limit costs
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mn>2.27</mn></mrow><annotation encoding="application/x-tex">\pi/(2\ln 2)\approx 2.27</annotation></semantics></math>
 times Landauer’s floor. <strong>[Proved, merged]</strong></p></li>
+<li><p>Einstein’s equation has been derived with no registration at the
+horizon. Treat the horizon as a cut of the exchange. The entropy of the
+region on one side is the sum of the entanglement of the links the cut
+severs, so it is proportional to the area counted in links, and no
+reversible change on either side alters it. Einstein’s equation then
+follows from three assumed statements, with Newton’s constant equal to
+the area for each link divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>ℏ</mi></mrow><annotation encoding="application/x-tex">4\hbar</annotation></semantics></math>
+times the entanglement of each link. The three are: the area deficit of
+a small ball, counted in links; the energy that the ball’s own flow
+assigns to matter; and that the ball’s entropy does not change at first
+order. A horizon with no interior, registration at the ceiling and the
+balance are not used, and light gravitates in full. If the link count
+obeys the deficit exactly in every frame, only vacuum energy is allowed;
+if to within one link, the field equation is exact and the error sits in
+the cosmological constant. <strong>[Proved, merged]</strong></p></li>
+<li><p>The horizon’s count can also be defined with no record at the
+horizon: the most that outside records at the horizon’s temperature
+could have registered from the energy that crossed. That supremum is
+exactly the energy divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub><mi>T</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn></mrow><annotation encoding="application/x-tex">k_{\mathrm{B}}T\ln 2</annotation></semantics></math>.
+A quantum record approaches it and does not reach it in finitely many
+steps. On this count the pricing of step 8, assumed until now, is a
+theorem, exact wherever the crossing energy is not negative, and light
+is charged in full whether or not anything absorbs it. The count differs
+from the entropy of the cut by a relative entropy, so the two agree to
+first order. Still assumed on this route: that nothing is stored behind
+the horizon, and that the area gained is the capacity lost, to within
+one link. <strong>[Proved, merged]</strong></p></li>
+<li><p>The rate of time is not in the links. It is the ratio of two
+records’ counts. With the areas of a slice of space counted in links,
+and the rate at each place given by that ratio, the metric is fixed up
+to the choice of reference record, and the redshift between two places
+is the ratio of their rates. For flat space and any rate, Einstein’s
+equation is an equation for the rate: in three space dimensions its
+Laplacian equals
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>π</mi><mi>G</mi></mrow><annotation encoding="application/x-tex">4\pi G</annotation></semantics></math>
+times the rate times the sum of energy density and pressures, which for
+weak fields is Newton’s law of gravity. A count on a cross-section
+tilted into time must fall as one minus the square of tilt times rate;
+no model here yet computes such a count. <strong>[Proved,
+merged]</strong> <strong>[Open]</strong></p></li>
 <li><p>The horizon, the blowup of a fluid and the end of a chart have
 been put into one structure: a description whose load grows without
 bound as a label approaches an edge, over a whole whose every step can
@@ -2575,7 +2619,10 @@ holds; the value of that number; and where the record’s bath is.
 </ul></li>
 <li><p><strong>Light.</strong> Light is taken to be what the record does
 not measure: a pattern of the oscillators that reaches rhythms the cut
-does not keep. <strong>[Assumed]</strong></p>
+does not keep. It has no clock rate, and it interacts with nothing
+except through gravity until it is absorbed. Gravity does not act on
+anything strongly enough to force a registration, except at an event
+horizon. <strong>[Assumed]</strong></p>
 <ul>
 <li><p>From that definition alone: the record reads nothing of such a
 pattern; while the part the record reads is not driven by the unread
@@ -2760,14 +2807,23 @@ at the ceiling, which holds to first order and not exactly; and that
 areas counted in exchange links are the areas of a metric, which now
 rests on the exchange running in a continuum of directions at every
 point and on a rate of time that link counts do not supply. None of the
-three is derived from the premises of this paper. A referee can fairly
-say that the balance restates the null part of Einstein’s equation in
-the vocabulary of registration. What the present account adds is that
-both sides of the equation are counts of the same kind of event, that
-the heat law which prices them is the one proved for a finite cut in
-step 5, and that a failure of the balance has a definite price in heat.
-Second, the limits of the consistency models in step 11: the light-ray
-form is exact only for metrics of the form
+three is derived from the premises of this paper. A second route, in the
+later items of step 12, asks no registration of the horizon. On it the
+second of the three becomes a theorem, once the horizon’s count is
+defined as the registrations the outside can no longer make, and the
+three are replaced by: the area deficit of a small ball counted in
+links; the energy that the ball’s own flow assigns to matter, which
+carries the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>π</mi></mrow><annotation encoding="application/x-tex">2\pi</annotation></semantics></math>;
+and that the ball’s entropy does not change at first order. On either
+route the statement about area, now a statement about links, is still
+assumed. A referee can fairly say that the balance restates the null
+part of Einstein’s equation in the vocabulary of registration. What the
+present account adds is that both sides of the equation are counts of
+the same kind of event, that the heat law which prices them is the one
+proved for a finite cut in step 5, and that a failure of the balance has
+a definite price in heat. Second, the limits of the consistency models
+in step 11: the light-ray form is exact only for metrics of the form
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>2</mn><mi>φ</mi></mrow></msup><mi>η</mi></mrow><annotation encoding="application/x-tex">e^{2\varphi}\eta</annotation></semantics></math>,
 the matter in them is defined from the curvature so the field equation
 holds there by construction, the quantities at each point are chosen,
@@ -2804,10 +2860,19 @@ it holds, whereas the balance needs the links it gains; a horizon with
 no interior removes this, at the price of a premise.</p>
 <h4 data-number="11.1.0.3" id="what-is-being-worked-on."><span class="header-section-number">11.1.0.3</span> What is being worked
 on.</h4>
-<p>A route to Einstein’s equation that asks no registration of the
-horizon, from the entropy of a cut of the exchange; the rate of time as
-a ratio of counts, joined to the areas counted in links; and the second
-fold as the step at which a quantum system enters the record.</p>
+<p>The third assumed statement of the registration-free route, that a
+small ball’s entropy does not change at first order. A first attempt,
+from reversibility and locality, gave a theorem that is empty at first
+order: reversible change inside a region alters neither the links’
+entropy nor the matter’s. The exact version does hold, with whole links
+lost in exchange for matter entropy, but a matter sector with finitely
+many states can then carry only vacuum energy, so the route is being
+redone with unboundedly many modes and an explicit remainder. Also in
+hand: the area deficit of a small ball as a theorem of geometry for
+slices of constant curvature; energy density as the curvature of the
+link-counted space, with the Schwarzschild solution as a check; and one
+model in which the registrations forced at a horizon, the capacity the
+outside loses and the entropy of the cut are computed together.</p>
 <h4 data-number="11.1.0.4" id="what-would-test-it."><span class="header-section-number">11.1.0.4</span> What would test it.</h4>
 <p>Dephase a qubit by coupling it to a pointer that is reset at
 temperature
@@ -3014,46 +3079,10 @@ the Boltzmann sum of the records is the Riemann zeta function.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>PrimeGasControl</code>*</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_count</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_locations</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_off</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_line</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_zeros</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_product</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_one</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_sub</td>
+<td style="text-align: left;"><code>Unification.PrimeGasControl.state_count</code>,
+<code>Unification.PrimeGasControl.zero_locations</code>,
+<code>Unification.PrimeGasControl.product_off_line_zeros</code>,
+<code>Unification.PrimeGasControl.completed_product_one_sub</code></td>
 <td style="text-align: left;">The 27-state control has 27 states and
 partition factor
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>2</mn><mo>⋅</mo><msup><mn>16</mn><mrow><mi>−</mi><mi>s</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>8</mn><mo>⋅</mo><msup><mn>16</mn><mrow><mi>−</mi><mi>s</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1+2\cdot16^{-s})(1+8\cdot16^{-s})</annotation></semantics></math>.
@@ -3065,25 +3094,11 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">3/4</annotation></semantics></math>,
 and its completion is symmetric under
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>↦</mo><mn>1</mn><mo>−</mo><mi>s</mi></mrow><annotation encoding="application/x-tex">s\mapsto1-s</annotation></semantics></math>.</td>
-<td style="text-align: left;"></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>TimeRecordMobius</code>*</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_abs</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_lower</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_neighbor</td>
+<td style="text-align: left;"><code>Unification.TimeRecordMobius.coeff_abs_lower</code>,
+<code>Unification.TimeRecordMobius.summatory_neighbor</code></td>
 <td style="text-align: left;">The reciprocal coefficient of the control
 at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>16</mn><mi>k</mi></msup><annotation encoding="application/x-tex">16^k</annotation></semantics></math>
@@ -3095,72 +3110,19 @@ and at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>16</mn><mi>k</mi></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">16^k-1</annotation></semantics></math>,
 has magnitude at least
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>8</mn><mi>k</mi></msup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">8^k/2</annotation></semantics></math>.</td>
-<td style="text-align: left;"></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>PulseBridge</code><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^\dagger</annotation></semantics></math></td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_cap</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_is</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_hadamard</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_floor</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_is</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_grain</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_star</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_is</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_squeeze</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_eq</td>
-<td style="text-align: left;"></td>
-<td style="text-align: left;"></td>
-</tr>
-<tr>
-<td style="text-align: left;">_zeta</td>
+<td style="text-align: left;"><code>PulseBridge.rh_cap_is_hadamard</code>,
+<code>PulseBridge.rh_floor_is_grain</code>,
+<code>PulseBridge.rh_star_is_squeeze</code>,
+<code>PulseBridge.PrimonGas.partition_eq_zeta</code></td>
 <td style="text-align: left;">The Hadamard cap and the product-formula
 floor of the Riemann hypothesis proof are the two sides of one squeeze
 on the log-size of a Gram-determinant record, and the main inequality is
 an instance of it under the proof’s own estimates. The proof’s zeta is
 the partition function of the prime gas for real
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\beta&gt;1</annotation></semantics></math>.</td>
-<td style="text-align: left;"></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>CollisionDimension</code>*</td>
@@ -3840,6 +3802,39 @@ inside.</td>
 heat. Once a part is lost beyond every finite cut the branching cannot
 be undone, and the loss costs at least the entropy of the weights in
 heat.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.CutEntropy</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.CutEntropy.ExchangeGraph.cut_entropy</code>,
+<code>Unification.RegistrationCore.CutEquilibrium.ExchangeBall.einstein_without_registration</code>,
+<code>Unification.RegistrationCore.CutEquilibrium.ExchangeBall.einstein_within_links</code></td>
+<td style="text-align: left;">The entropy of a cut of the exchange is
+the sum of the severed links’ entanglement. Einstein’s equation from the
+link deficit, the ball’s modular energy and stationarity, with no
+hypothesis about a record.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.LostCapacity</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.LostCapacity.lostCapacity_eq</code>,
+<code>Unification.RegistrationCore.LostCapacity.quantumCapacity_eq</code>,
+<code>Unification.RegistrationCore.LostCapacity.energyIsTickCost_capacity</code>,
+<code>Unification.RegistrationCore.LostCapacity.einstein_of_capacity_links</code></td>
+<td style="text-align: left;">The most that outside records could
+register from an energy is that energy over the floor price, for
+abstract and quantum records. On that count the horizon pricing is a
+theorem; Einstein’s equation from no interior and area gained equal to
+capacity lost.</td>
+</tr>
+<tr class="rone-row">
+<td style="text-align: left;"><code>RegistrationHeat.LapseRate</code></td>
+<td style="text-align: left;"><code>Unification.RegistrationCore.LapseRate.redshift</code>,
+<code>Unification.RegistrationCore.LapseRate.assemble_unique</code>,
+<code>Unification.Geometry.StaticEinstein.lapse_equation</code>,
+<code>Unification.Geometry.StaticEinstein.poisson_limit</code></td>
+<td style="text-align: left;">Records at rest share a clock at the ratio
+of their rates. Slice areas and clock ratios fix a static metric up to
+the reference. The field equation as an equation for the rate, and its
+weak-field limit.</td>
 </tr>
 <tr class="rone-row">
 <td style="text-align: left;"><code>RegistrationHeat.MergingHorizon</code></td>
