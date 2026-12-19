@@ -677,8 +677,80 @@ theorem crossing_entropy (G' : ExchangeGraph V L) (l₀ : L)
       simp [cutLinks, hf, ht, hl]
   rw [G'.cut_entropy A ψ hψ, G.cut_entropy A ψ hψ, hcut, Finset.sum_insert hnot, add_comm]
 
+/-- **THEOREM**. The cut links of a region and of its complement are the same links. -/
+theorem cutLinks_compl [Fintype V] : G.cutLinks Aᶜ = G.cutLinks A := by
+  ext l
+  simp only [cutLinks, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl]
+  tauto
+
+/-- **THEOREM** (the outside and the inside hold the same entropy). For a pure whole the region and
+its complement have the same entropy, `Σ_{cut} E(ψ_l)`. -/
+theorem cut_entropy_compl [Fintype V] (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) :
+    vonNeumannEntropy (G.reduced Aᶜ ψ hψ) = vonNeumannEntropy (G.reduced A ψ hψ) := by
+  rw [G.cut_entropy, G.cut_entropy, G.cutLinks_compl]
+
+/-- A link's entanglement entropy is nonnegative. -/
+theorem linkEntropy_nonneg {ψ : Matrix S S ℂ} (hψ : IsPureState ψ) : 0 ≤ linkEntropy ψ :=
+  Unification.EntanglementSharedStructure.vonNeumannEntropy_nonneg (reducedLeft ψ hψ)
+
+/-- **THEOREM** (a one-way cut: the second law as growing ignorance). For a family of exchanges
+`G t` in which links cut by `∂A` stay cut (what crosses does not come back), the region's entropy
+never decreases. Nothing in the statement is registered or paid. -/
+theorem second_law_of_one_way (Gt : ℕ → ExchangeGraph V L)
+    (hmono : ∀ t, (Gt t).cutLinks A ⊆ (Gt (t + 1)).cutLinks A)
+    (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) {p q : ℕ} (hpq : p ≤ q) :
+    vonNeumannEntropy ((Gt p).reduced A ψ hψ) ≤ vonNeumannEntropy ((Gt q).reduced A ψ hψ) := by
+  rw [(Gt p).cut_entropy, (Gt q).cut_entropy]
+  have hsub : (Gt p).cutLinks A ⊆ (Gt q).cutLinks A := by
+    induction hpq with
+    | refl => exact le_rfl
+    | step _ ih => exact ih.trans (hmono _)
+  exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun l _ _ => linkEntropy_nonneg (hψ l)
+
 end ExchangeGraph
 
 end
 
 end Unification.RegistrationCore.CutEntropy
+
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_apply
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_mul
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_conjTranspose
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_one
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_diagonal
+#print axioms Unification.RegistrationCore.CutEntropy.trace_piKron
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_unitary
+#print axioms Unification.RegistrationCore.CutEntropy.sum_negMulLog_prod
+#print axioms Unification.RegistrationCore.CutEntropy.piEigU_unitary
+#print axioms Unification.RegistrationCore.CutEntropy.piKron_eq_conj
+#print axioms Unification.RegistrationCore.CutEntropy.piKronDensity_mat
+#print axioms Unification.RegistrationCore.CutEntropy.specEntropy_conj
+#print axioms Unification.RegistrationCore.CutEntropy.entropy_piKron
+#print axioms Unification.RegistrationCore.CutEntropy.specEntropy_submatrix
+#print axioms Unification.RegistrationCore.CutEntropy.specEntropy_unique
+#print axioms Unification.RegistrationCore.CutEntropy.specEntropy_transpose
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cutCoeff_eq_whole
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cutCoeff_mul_conjTranspose
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.linkCut_pure
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cutCoeff_pure
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.linkCut_entropy
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cut_entropy
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cut_entropy_uniform
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.area_law
+#print axioms Unification.RegistrationCore.CutEntropy.maxEntLink_mul
+#print axioms Unification.RegistrationCore.CutEntropy.maxEntLink_pure
+#print axioms Unification.RegistrationCore.CutEntropy.linkEntropy_maxEnt
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cut_entropy_maxEnt
+#print axioms Unification.RegistrationCore.CutEntropy.entropy_blind
+#print axioms Unification.RegistrationCore.CutEntropy.localCoeff_pure
+#print axioms Unification.RegistrationCore.CutEntropy.localCoeff_entropy
+#print axioms Unification.RegistrationCore.CutEntropy.pureDensityMat_local
+#print axioms Unification.RegistrationCore.CutEntropy.entropy_pureDensity
+#print axioms Unification.RegistrationCore.CutEntropy.history_no_registration
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cut_entropy_blind
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.history_cut_entropy
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.crossing_entropy
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cutLinks_compl
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.cut_entropy_compl
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.linkEntropy_nonneg
+#print axioms Unification.RegistrationCore.CutEntropy.ExchangeGraph.second_law_of_one_way
