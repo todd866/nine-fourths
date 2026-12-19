@@ -60,6 +60,7 @@ Stated by the author on 18 December 2026.
 22. **Thermodynamics is the study of energy and information; information is energy locked into a configuration.** In an infinite-dimensional substrate where energy moves around, information is produced when the energy gets locked into a certain configuration. This is the cosmology of the folds: a first fold is necessary to have any kind of difference, and a second fold produces the prime numbers. (Author, 19 December 2026.)
 
 23. **The folds are also decoherence.** The mathematics of the primes already talks about temperature, and so it involves thermodynamics. The first fold and the second fold are not only the cosmology of how the universe is created: they are directly relevant to how a pure quantum system experiences decoherence and enters the spacetime record. (Author, 19 December 2026.)
+24. **Light interacts only through gravity, and gravity forces a registration only at an event horizon.** Light has no clock rate. It is a non-interacting oscillator in every way except gravity. Gravity does not influence anything hard enough to force a registration, except at an event horizon. (Author, 19 December 2026.)
 
 ## Stock picture against this ontology
 
