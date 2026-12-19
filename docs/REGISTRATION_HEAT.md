@@ -2,7 +2,7 @@
 
 Premises are in [ONTOLOGY.md](ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 
-Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/EntangledMemory.lean` (a memory that starts entangled with the system: the law unchanged, the conditional form corrected, a Bell-pair counterexample, the horizon's step), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock), `RegistrationHeat/MatterSubstrate.lean` and `RegistrationHeat/MatterHorizon.lean` (M: matter as the energy the record's cut ties up).
+Lean: `Unification/RegistrationHeat/Law.lean` (the structure and the law), `RegistrationHeat/Collapse.lean` (finite cut and quantum history), `RegistrationHeat/Capacity.lean` (a record of finite capacity), `RegistrationHeat/Oscillator.lean` (the heat of dephasing from the prime oscillators), `RegistrationHeat/QuantumBound.lean` (the quantum form, and Clausius proved), `RegistrationHeat/CutRecord.lean` (the record is a finite cut's memory; correlated labels), `RegistrationHeat/WholeRecord.lean` (the capacity of the record of the bilinear whole), `RegistrationHeat/QuantumCut.lean` (the quantum corollaries of both), `RegistrationHeat/KrausBound.lean` (Kraus instruments; the multi-step bound of a quantum history), `RegistrationHeat/QuantumClausius.lean` (classical strong subadditivity; the record of a quantum history; Clausius without the mutual-information term; the link to the horizon cut), `RegistrationHeat/RankRecord.lean` (the record of a rank-optimal whole), `RegistrationHeat/RelEntConvex.lean` (joint convexity of quantum relative entropy; the entropy a unitary-then-pinching step produces is convex in the state), `RegistrationHeat/KrausConvex.lean` (the entropy any instrument produces is convex in the state: `KrausGainConvex` proved), `RegistrationHeat/QuantumStretch.lean` (the stretch bound; two records of one history; a prior correlated through a state; the horizon's quantum step without `start_zero`, realised on the witness), `RegistrationHeat/EntangledMemory.lean` (a memory that starts entangled with the system: the law unchanged, the conditional form corrected, a Bell-pair counterexample, the horizon's step), `RegistrationHeat/ClockCost.lean` (premise 13 as a theorem), `RegistrationHeat/Horizon.lean` (lost registrations, Unruh rate, Jacobson), `Unification/RegistrationHeat.lean` (registration clock ledger and the one law), `RegistrationHeat/Pencil.lean` (a pencil's bits as its emitters' lost registrations, the heat law derived, the area law split), `RegistrationHeat/AreaCut.lean` (lost registrations across a lattice cut), `RegistrationHeat/Balance.lean` (the horizon balance: matter and geometry counts, Einstein's equation as their equality), `RegistrationHeat/Saturation.lean` (the horizon as a record: the balance as saturation less merging, the finite-record obstruction), `RegistrationHeat/Witness.lean` (the capstones' hypotheses inhabited), `RegistrationHeat/MergingHorizon.lean` (the merging record on the horizon: the stored fraction, the two branches, the area exponents), `RegistrationHeat/EmitterRecord.lean` (the horizon record built from the emitters' ticks: one bit per tick at most, `labels_are_lost` on one pencil, the stored fraction from the write map, the capacity per gained registrar, the bath), `RegistrationHeat/Weighted.lean`, `WitnessCovariant.lean`, `WitnessExtended.lean` (D⁶), `Geometry/FieldRegion.lean`, `Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`, `RegistrationHeat/FieldCapstone.lean`, `WitnessContinuum.lean`, `WitnessMetric.lean` (D⁸: the field step on admissible fields, a continuum region, a curvature computed from a metric), `RegistrationHeat/LeastCost.lean` (premise 13 applied to the horizon family: the forced heat, the least-heat selection, the readout cost with the clock), `RegistrationHeat/LightSubstrate.lean` and `RegistrationHeat/LightRecord.lean` (§L: light as the substrate pattern the record does not measure), `RegistrationHeat/MatterSubstrate.lean` and `RegistrationHeat/MatterHorizon.lean` (M: matter as the energy the record's cut ties up).
 
 ## The law
 
@@ -1655,7 +1655,7 @@ D¹⁰ derived `δA` from the light rays of one metric, `e^{2x⁰} η`. For a ge
 | Name | Where | Status |
 | --- | --- | --- |
 | `EquilibriumCongruences` (exact) | general metric | still a hypothesis. A THEOREM for every conformally flat metric (`ConformallyFlat.congruences`). For every metric the first-order version is a THEOREM (`jetCongruences`). |
-| `FrameRegion.FrameField` | general metric | NAMED HYPOTHESIS (data). Constructed for every conformally flat metric (`ConformallyFlat.frameField`). |
+| `FrameRegion.FrameField` | general metric | NAMED HYPOTHESIS (data). Constructed for every conformally flat metric (`ConformallyFlat.frameField`), and in D¹⁴ for every metric in `TimeSplit`. |
 | `StrictNullConvergence` | capstones | `k·R̂ k > 0` on the null cone at every point. A THEOREM for `φ = x⁰` (`strictNullConvergence_x0`). |
 
 ### NOT SHOWN (D¹³)
@@ -1673,6 +1673,412 @@ D¹⁰ derived `δA` from the light rays of one metric, `e^{2x⁰} η`. For a ge
 2. **The frame field is assumed** (referee). Correct for a general metric. It is constructed for every conformally flat metric. The pointwise focusing statements need only a frame at the point (`PointFrame`); the field region needs the frame field.
 3. **Conformally flat is a small class** (referee). In `d = 4` it contains every spatially flat FRW metric written in conformal coordinates whose scale factor is smooth and positive for every value of the conformal label (COMPARISON, textbook). In every `d` it contains every metric `e^{2φ} η` with smooth `φ`. It excludes every metric not of the form `e^{2φ} η` in the given chart (in `d ≥ 4`, every metric with nonzero Weyl tensor); for those, exact rays are NOT SHOWN.
 
+## D¹⁴. The frame field from the metric: smooth Gram–Schmidt, and a metric outside `e^{2φ} η` with every capstone hypothesis proved
+
+Lean: `Geometry/FrameGramSchmidt.lean`, `Geometry/StaticRicci.lean`, `RegistrationHeat/WitnessSplit.lean`.
+
+D¹³ proved Clausius ⇔ Einstein (`frame_clausius_iff_einstein`) and the capstones (`capstone_frame`) for any `Geometry.Metric` given together with an orthonormal frame field `FrameRegion.FrameField`, and constructed the frame field only for `e^{2φ} η`. Here the frame field is built from the metric's components for an open class of metrics, and the two results are restated with no frame in their hypotheses. `x⁰` is a coordinate label, as in D¹⁰ and D¹³.
+
+**Answers.**
+
+1. **The class** (`TimeSplit`, on `ℝ^{n+1}`), as inequalities on the components at every point: `g₀₀ < 0` (`∂₀` is `g`-timelike), and `∑_{k,l ≥ 1} v_k (g_{kl} − g_{k0} g_{0l}/g₀₀) v_l > 0` for every nonzero `v` on the directions `∂₁, …, ∂ₙ` (the Schur complement of `g₀₀` is positive definite). Every metric with `g₀₀ < 0` and positive definite block `g_{kl}` (`k, l ≥ 1`) is in it (`TimeSplit.of_spatial`: the Schur complement is `g_{kl} + b_k b_l/|g₀₀|`), and so is every diagonal metric `diag(−e^{2f₀}, e^{2f₁}, …, e^{2f_n})` with smooth `f_a` (`diag_timeSplit`). Remark (arithmetic, no theorem states it): the class is larger than the first, for example `g₀₀ = −1, g₀₁ = 2, g₁₁ = −1` has Schur complement `3 > 0` while `g₁₁ < 0`.
+2. **The frame field is a construction** (`FrameGramSchmidt.frameField`), chosen from an existence theorem proved by Gram–Schmidt on `∂₀, ∂₁, …` in that order (the Lean statement records existence, not that the chosen frame is the Gram–Schmidt one): the first frame vector is `∂₀/√(−g₀₀)`; the others are a frame of the Schur complement, shifted to indices `≥ 1`, minus their `g`-projection on `∂₀` (`stepMat`). The algebra of one step is `step_apply`: `Lᵀ h L = diag(sign h₀₀, L'ᵀ S L')`. Smoothness on all of `ℝ^{n+1}` is proved from the smoothness of the components: division by the nowhere-zero `g₀₀` and `1/√` of a positive smooth function. Induction on the size gives a smooth Cholesky frame `Lᵀ h L = 1` for every smooth family of symmetric positive definite matrices on a normed space (`cholesky`); one Lorentzian step gives `Lᵀ g L = η` (`lorentz`). No hypothesis beyond the class is used.
+3. **Clausius ⇔ Einstein with no frame anywhere** (`split_clausius_iff_einstein`). For every metric in `TimeSplit` with `n + 1 ≥ 3`, and every symmetric coordinate tensor `T` (smooth components) with `∇^a T_{ab} = 0`: Clausius `(κc) T(v, v) = (ħκ/2π) η (−c dθ/dλ)`, with `θ` the expansion of the first-order equilibrium congruence `jetCongruence` of `v`, for every nonzero `g`-null coordinate vector `v` at every point, holds exactly when `Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`. Every object in the statement is a coordinate object of the metric. The same holds for any metric with any frame field (`coord_clausius_iff_einstein`); the frame enters only the proof, through `einstein_frame_iff` (the field equation in the frame is the field equation in coordinates) and the bijection `k ↦ E k` between `η`-null and `g`-null vectors. As in D¹³, `δA` is read from congruences null and geodesic to first order at the point; exact light rays are still proved only for `e^{2φ} η`.
+4. **Strict null convergence is a property of the metric** (`strictNullConvergence_iff`): for any frame field, the frame hypothesis `StrictNullConvergence F` of D¹³ is equivalent to `NullConvergence m`: `Ric(v, v) > 0` for every nonzero `g`-null `v`. `capstone_split`: for every metric in `TimeSplit` with `NullConvergence`, the conclusions of `capstone_frame` hold over its Gram–Schmidt frame.
+5. **A metric not of the form `e^{2φ} η` with every capstone hypothesis proved.** `g = −e^{|x|²} (dx⁰)² + ∑_{i≥1} (dx^i)²`, `|x|²` the coordinate radius squared on `x¹, …, xⁿ` (`staticMetric`). Its components do not depend on `x⁰`. It is in `TimeSplit` (`static_timeSplit`) and, for `n ≥ 1`, is not `e^{2φ} η` in the chart for any smooth `φ` (`static_not_conformal`: at `x¹ = 1`, `g₀₀ = −e` while `g₁₁ = 1`). Its Christoffel symbols and Ricci tensor are computed from `Geometry.gamma` and `Geometry.ricci` for every `U` with `∂₀U = 0` and metric `−e^{2U} (dx⁰)² + |dx|²` (`StaticRicci.ev_gamma`, `ricci_eq`): `R_{bt} = δ_{b0} δ_{t0} e^{2U} (ΔU + |∇U|²) − ∂_b∂_t U − ∂_b U ∂_t U` (with `N = e^U`: `R₀₀ = N ΔN`, `R_{ij} = −∂_i∂_j N/N`). For `U = ½|x|²` and every null `v`, `Ric(v, v) ≥ (n − 1) |v_s|²` with `v_s = (v¹, …, vⁿ)` (`static_ricci_null`, by Cauchy–Schwarz on the `−(v_s·x)²` term), so strict null convergence holds for `n ≥ 2` (`static_null_pos`). Hence `capstone_static_holds`: for every `MetricData` on `ℝ^{n+1}` (`n + 1 ≥ 3`) the registration conclusions of the capstone (reversibility, saturation, merge-freeness, balance, positive bits, Einstein's equation) hold over this metric with no hypothesis left. As in D¹³, the capstone's matter is `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)`, defined from `R̂`, so the field equation holds there by construction; what is shown is that all the registration hypotheses are inhabited together with it, now for a metric outside the conformally flat class.
+
+### THEOREM (D¹⁴)
+
+| Result | Statement |
+| --- | --- |
+| `schur`, `stepMat`, `step_apply` | For symmetric `h` with `h₀₀ ≠ 0` and `s² h₀₀ = ε`: `Lᵀ h L` is `ε` at `(0,0)`, zero on the rest of row and column `0`, and `L'ᵀ S L'` on indices `≥ 1`, with `S = H − b bᵀ/h₀₀`. |
+| `qf_schur`, `qf_cons`, `schur_pos_of_pos`, `schur_pos_of_neg` | `vᵀ S v = vᵀ H v − (b·v)²/h₀₀`; positive definite `h` has `h₀₀ > 0` and positive definite `S`; `h₀₀ < 0` with positive definite `H` gives positive definite `S`. |
+| `cholesky` | Every smooth family of symmetric positive definite `n × n` matrices on a normed space has a smooth `L` with `Lᵀ h L = 1`. |
+| `lorentz` | Every smooth symmetric family with `h₀₀ < 0` and positive definite Schur complement has a smooth `L` with `Lᵀ h L = η`. |
+| `TimeSplit`, `TimeSplit.of_spatial`, `frameField` | The class; it contains `g₀₀ < 0` with positive definite block `g_{kl}` (`k, l ≥ 1`); a `FrameRegion.FrameField` for every metric in it, chosen from `lorentz`. |
+| `conj_inj`, `frameT`, `frameT_div`, `frameT_symm`, `einstein_frame_iff` | `Eᵀ A E = Eᵀ B E ⇒ A = B`; the frame components `Eᵀ T E` of a conserved symmetric coordinate tensor are smooth, conserved (`divF = 0`) and symmetric; `R̂ − ½ (tr R̂) η + Λη = α Eᵀ T E` at `x` ⇔ `Ric − ½ R g + Λ g = α T` at `x`. |
+| `coord_clausius_iff_einstein` | Any metric with a frame field, `d ≥ 3`: Clausius on every nonzero `g`-null `v` along `jetCongruence` ⇔ `Ric − ½ R g + Λ g = (2π/ħη) T` for some `Λ`, everything in coordinates. |
+| `split_clausius_iff_einstein` | The same for every metric in `TimeSplit`, no frame supplied. |
+| `diagMetric`, `diagMetric_const`, `diag_not_conformal`, `diag_timeSplit`, `diagFrame` | `diag(−e^{2f₀}, e^{2f₁}, …)`; with all `f_a = φ` it is `e^{2φ} η` (`rfl`); with `f₀(x) ≠ f_i(x)` at one point, `i ≠ 0`, it is not `e^{2φ} η` for any `φ`; it is in `TimeSplit`. |
+| `staticMetric`, `static_timeSplit`, `static_not_conformal` | `−e^{|x|²} (dx⁰)² + |dx|²` is in `TimeSplit` and, for `n ≥ 1`, not `e^{2φ} η`. |
+| `StaticRicci.ev_gamma`, `gamma_eq`, `D_gamma`, `ricci_eq` | For `−e^{2U} (dx⁰)² + |dx|²` with `∂₀U = 0`: `Γ^a_{bc} = δ_{a0} δ_{b0} ∂_c U + δ_{a0} δ_{c0} ∂_b U + δ_{b0} δ_{c0} e^{2U} ∂_a U`, and the Ricci tensor above. |
+| `static_form`, `static_ricci_null`, `static_null_pos` (`n ≥ 2` for strictness) | For `U = ½|x|²`: `g(v, v) = −e^{|x|²} (v⁰)² + |v_s|²`; on the null cone `Ric(v, v) ≥ (n − 1)|v_s|²`; for `n ≥ 2`, `Ric(v, v) > 0` for every nonzero null `v`. |
+| `NullConvergence`, `strictNullConvergence_iff`, `nullConvergence_x0` | `Ric(v, v) > 0` on nonzero `g`-null `v` (NAMED HYPOTHESIS); equivalent to `StrictNullConvergence F` for every frame field `F`; it holds for `e^{2x⁰} η`, `d ≥ 3`. |
+| `capstone_split`, `capstone_static`, `nullConvergence_static`, `capstone_static_holds` | The capstone conclusions for every metric in `TimeSplit` under `NullConvergence`; for `staticMetric` `NullConvergence` is a theorem, so the capstone holds with no hypothesis. |
+
+### Named hypotheses (D¹⁴)
+
+| Name | Where | Status |
+| --- | --- | --- |
+| `FrameRegion.FrameField` | general metric | A CONSTRUCTION for every metric in `TimeSplit` (`FrameGramSchmidt.frameField`), and for `e^{2φ} η` (D¹³). Still data for a metric outside `TimeSplit`. |
+| `NullConvergence` | `capstone_split` | `Ric(v, v) > 0` on the null cone. A THEOREM for `−e^{|x|²} (dx⁰)² + |dx|²` with `n ≥ 2` (`nullConvergence_static`) and for `e^{2x⁰} η` (`nullConvergence_x0`). |
+| `EquilibriumCongruences` (exact) | general metric | Unchanged from D¹³: a THEOREM for `e^{2φ} η`; for every other metric, including every metric in `TimeSplit` not of that form, only the first-order version is a THEOREM. |
+
+### NOT SHOWN (D¹⁴)
+
+* A frame field for a metric outside `TimeSplit`, for example a Lorentzian metric with `g₀₀ ≥ 0` somewhere (where `∂₀` is not timelike). Gram–Schmidt in another coordinate order, or after a change of chart, is not formalised. That the Schur condition is equivalent to "Lorentzian with `g₀₀ < 0`" is not proved here.
+* Exact light-ray congruences for `staticMetric`, or for any metric in `TimeSplit` not of the form `e^{2φ} η`: the obstruction of D¹³ (a local eikonal solution with prescribed second derivatives) is unchanged. `δA` for these metrics is read from first-order congruences, whose focusing rate equals that of any exact congruence (`focusing_exact_eq_jet`).
+* That `staticMetric` is not conformally flat after a change of chart (its Weyl tensor is not computed). What is proved is that it is not of the form `e^{2φ} η` in the given chart, which is the class of D¹³.
+* `NullConvergence` for metrics in `TimeSplit` other than `staticMetric` and `e^{2x⁰} η`.
+* A frame field or region on an open `U ⊊ ℝᵈ`, as in D¹³.
+
+### Referee objections (D¹⁴)
+
+1. **`TimeSplit` depends on the chart** (referee). Correct: it is stated on the components in the given chart, as the brief asks. A metric outside it may enter it after a change of chart; that is not formalised.
+2. **The example was chosen to make the capstone hold** (referee). It was chosen to have every hypothesis checkable, and they are all proved from `Geometry.ricci`. What it shows is that the registration capstones are inhabited for a metric outside the conformally flat class of D¹³; it is not a claim about which metrics occur.
+3. **The capstone matter is read off from the field equation** (referee). Correct, as in D⁸ and D¹³. `split_clausius_iff_einstein` is the statement with arbitrary conserved matter `T`.
+## D¹⁵. The horizon's cut as a cut of the record whose dimension is derived
+
+Lean: `RegistrationHeat/RecordGeometry.lean`.
+
+The question (author, 18 December 2026, on `CellsAreRegistrars` being the one statement still assumed): why a three-dimensional geometry? `CancellationMeet` derives the record's dimension: a record that cannot cancel does `n^m` registrations, packs them at unit speed in `D` dimensions into `V = n^{mD/(D+1)}` cells with crossing time `T = V^{1/D} = n^{m/(D+1)}`, and has the whole's count `n^w` exactly when `D = w/(m − w)`, which is `3` at `m = 3`, `w = 9/4` (`coincidence_iff_dim`). D⁵ (f) took the record's `n` to be the linear size of the horizon's cut. By the packing law the linear size is the crossing time `T`, not `n`. This section builds the smallest lattice model of a `D`-dimensional unit-speed record, counts what its cut holds and what crosses it, and puts the counts into the vocabulary of `ArrivalBalance`.
+
+A step is the record's own count: one registration per cell per step. `T` is the number of those steps a signal needs to cross the record. It is not a background time.
+
+**Verdicts.**
+1. **What crosses a cut.** Per step, at most one registration crosses each cell of the cut, so at most `T^{D−1}` cross. Over a crossing time at most `T^D = V` cross. A record sweeping across the cut attains both bounds exactly: one crossing per cut cell per step for `T` steps, and each registration crosses once. These are theorems at every `D`.
+2. **D⁵ with the linear size `T`.** The cut has `T^{D−1} = n^{m(D−1)/(D+1)}` cells: `n^{3/2}` at `m = D = 3`, not `n²`. A cut of `n²` cells is a five-dimensional record (`cutExp_three_eq_two_iff`). Registrations held against cut cells: `V = A^{D/(D−1)}`, so `A^{3/2}` at `D = 3`. That is not an area law in any dimension `D > 1`, and on a local horizon it forces `δA = 0` (the D⁵ obstruction, with exponent `D/(D−1)` in place of `9/8`). Registrations crossing per step against cut cells: one per cell, an area law with constant `1`, in every dimension. Neither count selects `D`.
+3. **`CellsAreRegistrars` is not a theorem of the lattice record.** "Each cut cell is crossed once per step" says the crossings per step equal the registrars the cut *holds*. `CellsAreRegistrars` says the crossings over a pencil equal the registrars the cut *gains*. A cut of fixed size gains nothing. As a `CrossSection` it exists only where `δA = 0` on the cone, and it misses the sweep's `T^D` crossings by all of them. A cut that gains one registrar per cell per step doubles at every step. The identification of the record's crossings with the cross-section's registrars is a named hypothesis, `CrossingsAreRegistrars`. Given the heat law, holding it for some crossing count is **equivalent** to the balance and to `CellsAreRegistrars C L.arrivals`. It restates the hypothesis; it does not replace it.
+4. **The horizon side selects no dimension.** The `t²` in `quadratic_bounded_vanish` is the degree of the quadratic forms `δA = c k·Rk` and `δQ = κc k·Tk` in the generator `k`. It is the same in every dimension. It is not the scaling of a two-dimensional cut. The balance, `CellsAreRegistrars` and Einstein's equation are inhabited in every spacetime dimension `d ≥ 3` (`arrival_inhabited`, which takes any such `d`). Under an added reading, "the ray parameter is the record's linear size", the cut's cells `T^{D−1}` are quadratic along the ray exactly when `D = 3`. The crossings over a crossing time, `T^D`, are quadratic exactly when `D = 2`. No `D` makes both quadratic. So `D = 3` comes from the record side (`coincidence_iff_dim`) and from nowhere on the horizon side.
+5. **σ.** One registrar per cell of side `a` gives `σ = 1/a²` and `G_N = a²/(4ħ ln 2)`. With cells of unit size in units of the step at unit speed, `σ = 1` and `G_N = 1/(4ħ ln 2)` in those units. Matching Newton's constant needs `a = 2 √(ħ G ln 2) = 2 √(ln 2) ℓ_P ≈ 1.67 ℓ_P` (with `c = 1`). That is a step of about `1.67` Planck times, and it is supplied, not derived.
+
+### (a) The lattice record and its cut
+
+Cells `Fin D → Fin T`. For crossings, a site is `ℤ × (Fin e → Fin T)` with `D = e + 1`: a position along the crossing axis and `e` coordinates across it. `UnitSpeed p`: the axis position changes by at most one per step. `OnePerCell S p`: no two signals share a site at any step. `crossings S p j s`: the signals that pass from below `j` to `j` or beyond between steps `s` and `s + 1`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `card_cell` | A `D`-dimensional record of linear size `T` has `T^D` cells. | THEOREM |
+| `card_cut`, `sum_card_cut`, `cut_disjoint` | The cut at one axis position has `T^{D−1}` cells. The `T` cuts are disjoint and hold `T^D` cells together. | THEOREM |
+| `UnitSpeed.lands` | A unit-speed signal that passes the cut at `j` is on the cut at the next step. | THEOREM |
+| `crossingsAt_le_one`, `crossings_eq_sum` | With unit speed and one registration per cell per step, each cut cell is crossed at most once per step; the crossings are the sum over cut cells. | THEOREM |
+| `crossings_le` | At most `T^{D−1}` registrations cross the cut per step. | THEOREM |
+| `crossings_window_le`, `crossings_crossingTime_le` | At most `n T^{D−1}` over `n` steps; at most `T^D = V` over a crossing time. | THEOREM |
+| `sweep`, `sweep_unitSpeed`, `sweep_onePerCell` | The record's `T^D` cells, cell `(a, y)` at axis position `a + s` at step `s`: unit speed, one per cell. | Definition, THEOREM |
+| `sweep_crosses_iff`, `sweep_crosses_once` | Cell `(a, y)` crosses the cut at `T` exactly at step `T − 1 − a`, and at no other step. | THEOREM |
+| `sweep_one_per_cell`, `sweep_crossings` | For each of the first `T` steps, exactly one crossing into each cut cell: `T^{D−1}` per step. None afterwards. | THEOREM |
+| `sweep_per_cell_total` | Each cut cell is crossed exactly `T` times in one crossing time. | THEOREM |
+| `sweep_total` | `T^D` registrations cross in one crossing time: every cell of the record, once. | THEOREM |
+| `sweep_saturates_packing` | `V = T^D` cells crossing in `T` steps saturate the `D`-dimensional packing law (`MeshBridge.SaturatesPacking`). | THEOREM |
+
+`MeshBridge`'s mesh is three-dimensional (`Coord3D`), and its packing law is real analysis with no lattice. So the `D`-dimensional lattice is built here. It is the smallest model with cells, one registration per cell per step, and signals moving one cell per step.
+
+At `D = 3` and `T = n^{3/4}`, each cut cell is crossed `n^{3/4}` times in one crossing time. That is the count of ticks between the whole's `n^{9/4}` and the record's `n³`.
+
+### (b) The exponents: D⁵ redone with the linear size `T`
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cutExp`, `cut_rpow` | `(n^{m/(D+1)})^{D−1} = n^{m(D−1)/(D+1)}`. | Definition, THEOREM |
+| `cutExp_three_three` | At `m = D = 3`: crossing time `n^{3/4}`, cut `n^{3/2}`. | THEOREM |
+| `cutExp_three_eq_two_iff` | With `m = 3`, the cut has `n²` cells exactly when `D = 5`. | THEOREM |
+| `cutExp_add_timeExp` | Cut cells times crossing time is the volume: `m(D−1)/(D+1) + m/(D+1) = mD/(D+1)`. | THEOREM |
+| `crossingTime_flux_eq_whole_iff` | The crossings through one cut over one crossing time are `n^w` exactly when `w < m` and `D = w/(m − w)`. | THEOREM |
+| `volume_eq_cut_pow`, `volume_rpow_cut` | `V = A^{D/(D−1)}` for `D > 1`. | THEOREM |
+| `record_not_area_law` | For every `D > 1`, no `σ` makes `A^{D/(D−1)} = σ A` for all `A > 0`. | THEOREM |
+| `record_law_vanish` | With the heat law, bits `= b · gained^{D/(D−1)}` on every null pencil with `δA ≥ 0` forces `δA = 0` there. | THEOREM (obstruction) |
+
+| Count against cut cells `A = T^{D−1}` | Law | `D` selected |
+| --- | --- | --- |
+| Registrations held, `V = T^D` | `A^{D/(D−1)}` (`A^{3/2}` at `D = 3`); not an area law, forces `δA = 0` on a horizon | none: fails at every `D > 1` |
+| Crossings per step | `≤ A`, `= A` at saturation | none: holds at every `D` |
+| Crossings over one crossing time | `≤ A T = V`, `= V` at saturation | `D = w/(m − w)` if this is to be the whole's count; that is `coincidence_iff_dim` again |
+| D⁵'s I1: one job, `n² = A` | `A^{9/8}` | the cut of a `D = 5` record at `m = 3`, not of the `D = 3` record |
+
+### (c) In the vocabulary of `ArrivalBalance`
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `nat_within_one_iff` | Two whole numbers within less than one are equal. | THEOREM |
+| `fixedCut`, `fixed_gained_zero` | The cut of a record of fixed size as `CrossSection.lattice` (constant sites): it gains no registrar on any pencil. | Definition, THEOREM |
+| `fixed_area_change_iff`, `fixed_deltaA_zero` | Its `area_change` field holds exactly when `δA = 0` on every null generator. | THEOREM (obstruction) |
+| `fixed_cells_iff` | `CellsAreRegistrars (fixedCut …) c` holds exactly when `c = 0` on the cone. | THEOREM |
+| `fixed_misses_sweep` | On every pencil the fixed cut misses the sweep's crossings over one crossing time by exactly `T^D`, so not to within one for `T ≥ 1`. | THEOREM (counterexample) |
+| `fixed_balance_iff` | Against a fixed cut the balance holds exactly when no bit crosses any null pencil. | THEOREM |
+| `gain_eq_cells_iff_doubling` | A cut of `A s` cells that gains `A s` registrars at every step (one per cell, the saturated crossing count) satisfies `A s = 2^s A 0`, and conversely. | THEOREM |
+| `bounded_doubling_zero` | A bounded cut that doubles at every step is empty. | THEOREM |
+| `CrossingsAreRegistrars L C X` | The cross-section gains the record's crossing count `X` to within one registrar, and `X` is the arrivals to within a bounded number along every null ray. | NAMED HYPOTHESIS |
+| `balance_of_crossings`, `crossings_of_balance`, `exists_crossings_iff_balance` | With the heat law: `CrossingsAreRegistrars L C X` for some `X` ⇔ the balance. | THEOREM |
+| `crossings_iff_cells`, `crossings_arrivals_iff_cells` | ⇔ `CellsAreRegistrars C L.arrivals`. With `X` the arrivals the two are the same statement. | THEOREM |
+| `lattice_grows_along_ray`, `lattice_record_grows_along_ray` | If the arrivals of the pencil of `t k` are crossings of a unit-speed, one-per-cell record with `(T t)^{D−1}` cut cells over `n t` steps, then `n t · (T t)^{D−1} > t² bits k − 1`. | THEOREM |
+| `einstein_of_crossings` | `d ≥ 3`, `SpacetimeHorizonField`, reversible `LostRegistrars`, a `CrossSection` at one `σ`, and `CrossingsAreRegistrars` at every point: Einstein's equation with coupling `2π/(ħ σ ln 2)`. | THEOREM |
+
+**The exact mismatch.** The lattice record's identity is a flux through a cut: crossings per step equal the cut's cells. `CrossSection.gained` is an area *change*, `σ δA`. Read as a gain, the flux identity says the cut's area grows by its own size at every step (`gain_eq_cells_iff_doubling`). A record of fixed linear size has a fixed cut, so it gains nothing and balances only where nothing crosses (`fixed_balance_iff`). The nearest true statement is the flux bound (`crossings_le`, attained by `sweep_one_per_cell`), together with what it implies on a ray (`lattice_record_grows_along_ray`). Whatever carries a ray's arrivals across a lattice cut must have steps × cut cells growing at least as `t²` along the ray.
+
+The null cone is not the obstruction. `CrossSection` takes `area`, `held` and `start`/`stop` as functions of the generator. A lattice of sites per pencil fits it (`CrossSection.lattice`), with `δA` the real quadratic form of `HorizonGeometry`. The obstruction is held against gained, and it holds on a single pencil.
+
+**Replaced or restated.** Restated. `CrossingsAreRegistrars` is the weakest form of the identification that gives the balance: for some count `X`, gained ≈ `X` to within one, and `X` ≈ arrivals to within a bounded number per ray. Given the heat law, holding it for some `X` is equivalent to `CellsAreRegistrars C L.arrivals` (`crossings_iff_cells`). It is neither weaker nor stronger. The lattice adds a constraint on `X` (at most steps × cut cells, attained by the sweep). It adds nothing to the gain.
+
+The inputs of `einstein_of_crossings`, all still in place: `d ≥ 3`; `SpacetimeHorizonField`, NAMED and inhabited (D⁶, D⁸, D¹⁰, D¹³); `LostRegistrars.flux_is_lost_heat`, NAMED, with emitters at `T_U`, `k_B = 1`, reversible; `CrossSection.density` and `area_change`, NAMED, with one `σ` as an input; `CrossingsAreRegistrars` (≡ `CellsAreRegistrars`), NAMED. The presentation of arrivals as whole ticks in the order of the label is D¹¹'s named choice; it enters through `LostRegistrars.arrivals`.
+
+### (d) The dimension, from the horizon side
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `horizon_quadratic_every_dim` | For every `d`, along every null ray the lost bits, the gain and `δA` scale as `t²`. | THEOREM |
+| `pow_quadratic_iff` | For `b ≠ 0`, `b t^e = t² b` for all `t > 0` exactly when `e = 2`. | THEOREM |
+| `cut_quadratic_iff` | Reading "ray parameter = linear size": cut cells `b T^{D−1}` are quadratic along the ray exactly when `D = 3`. | THEOREM (under the reading) |
+| `crossingTime_quadratic_iff` | Same reading: crossings over a crossing time `b T^D` are quadratic exactly when `D = 2`. | THEOREM (under the reading) |
+| `cut_and_crossingTime_not_both` | No `D` makes both quadratic. | THEOREM |
+
+The `t²` has one source: the bits and the gain are values of quadratic forms in `k` (`deltaA_smul`, `LostRegistrars.bits_smul`). The dimension of the cut enters both through the shared pencil weight `c = ∫(−λ) dλ dA` of `HorizonGeometry`, and it cancels from the balance. So `quadratic_bounded_vanish`, `count_balance_iff`, `balance_iff_bounded_mismatch` and `einstein_iff_bounded_mismatch` hold for every `d`, and `arrival_inhabited` inhabits them for every `d ≥ 3`. The balance is consistent in every dimension. It does not select one.
+
+The reading "ray parameter = linear size" is not in the model. Under it, the horizon's `t²` matches the cut's cells at `D = 3` and the crossings over a crossing time at `D = 2`. Which count is the pencil's lost count depends on the pencil's interval: one step, or one crossing time. The library leaves that interval free (`LostRegistrars.start`, `stop`).
+
+One dimensional fact holds exactly without the reading. The cut of a `D`-dimensional record has dimension `D − 1`, and a horizon cross-section in a `(D + 1)`-dimensional spacetime has dimension `D − 1` too. `CrossSection.lattice` takes area `a²` per site, which is the case `D = 3`. For other `D` the area per site would be `a^{D−1}`, and `G_N` would carry units of length^{D−1}. That general-`D` lattice cross-section is not built.
+
+### (e) σ
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `lattice_sigma` | `CrossSection.lattice` with spacing `a` has `σ = 1/a²`. | THEOREM |
+| `lattice_newtonG` | `G_N = 1/(4ħσ ln 2) = a²/(4ħ ln 2)`. | THEOREM |
+| `unit_newtonG` | Cells of unit side in units of the step at unit speed: `σ = 1`, `G_N = 1/(4ħ ln 2)`. | THEOREM |
+| `spacing_of_newtonG` | `G_N = G` exactly when `a = 2 √(ħ G ln 2)`. | THEOREM |
+
+The length to be supplied is the cell side `a`, equivalently the duration of one step at unit speed. `G` fixes it at `2 √(ln 2) ℓ_P`. `couplingConstant_rescale` still applies: only `ħσ` enters, so this is a statement about `a²/ħ`.
+
+### Named hypotheses (D¹⁵)
+
+`CrossingsAreRegistrars` (equal in strength to `CellsAreRegistrars` given the heat law). The reading "ray parameter = linear size" is used only in `cut_quadratic_iff` and `crossingTime_quadratic_iff`, and only as the form of their statements. It is not a hypothesis of any other theorem.
+
+### NOT SHOWN (D¹⁵)
+
+* `CellsAreRegistrars` from the lattice record. It is not a theorem of it, and (c) gives the exact obstruction: flux through a cut against growth of the cut.
+* ~~A model in which the cross-section's area grows by the registrations that cross it.~~ D¹⁶: the growing record's cut gains one cell per absorbed registration (`gain_eq`). That its count is the cross-section's `σ δA` is the named `AreaIsCount`, equal in strength to the balance (`cells_iff_area_is_count`).
+* That the pencil's interval is one step or one crossing time. Which one decides between `D = 3` and `D = 2` under the linear-size reading.
+* A selection of `D = 3` from the horizon side. The record side gives it (`coincidence_iff_dim`).
+* The cell side `a`, equivalently the step's duration, and so `σ`.
+* A lattice `CrossSection` for record dimension `D ≠ 3` (area `a^{D−1}` per site).
+
+### Referee objections (D¹⁵)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **The sweep is chosen to saturate** (referee). Correct. It shows the flux bound is attained. The bound itself (`crossings_le`) holds for every unit-speed, one-per-cell family.
+2. **Unit speed along one axis only** (referee). The bound uses only the axis coordinate. Transverse moves of any size are allowed, and the count does not change.
+3. **The doubling theorem is arithmetic** (referee). Correct. It is the per-step identity read as a gain. *My view:* it shows exactly what would be needed for the flux identity to become `CellsAreRegistrars`. The cut would have to gain as many registrars as it has cells at every step. No nonempty cut of bounded size does that (`bounded_doubling_zero`); a cut that does grows as `2^s`.
+4. **`CrossingsAreRegistrars` is `CellsAreRegistrars` renamed** (referee). Correct, and proved (`crossings_iff_cells`). It is stated so that the identification the lattice would need is one named hypothesis, and so that its strength can be compared.
+## L. Light from the substrate
+
+Lean: `RegistrationHeat/LightSubstrate.lean` (the unmeasured pattern on the prime torus; a whole split by what its record reads; absorption; what arrives), `RegistrationHeat/LightRecord.lean` (timeless ⇒ null as a corollary; the horizon's count; the phase field on the lattice).
+
+Premises 14 and 15 of [ONTOLOGY.md](ONTOLOGY.md) are the input. Light is defined as they state it: a pattern of the substrate that the main record does not measure. Nothing here starts from a null ray, a metric or a stress tensor; where those appear (§L3, §L4) they are corollaries or COMPARISONS and are labelled. The matter side (premise 16) is the parallel section M and is not built here.
+
+### (a) What light is in the model
+
+* **On the substrate.** The whole is the prime torus with its reversible flow; the record is a finite cut `s`, and registration is the collapse onto `s` (the Haar average over the discarded phases). A pattern `χ_k` is **unmeasured** by the cut when it reaches a prime outside `s` (`Unmeasured`). The collapse annihilates it exactly then (`collapse_eq_zero_iff_unmeasured`); a measured pattern is kept with unit modulus (`norm_collapse_of_measured`). Every observable of the record times an unmeasured pattern collapses to zero (`record_reads_no_light`): the record reads nothing of the pattern, whatever else it reads.
+* **On any whole with a finite-cut record.** The record reads the whole through a map `π` onto its read sector (`pull C π`); the unread part of the state is the light. This is the form used for counts and heat.
+
+That light is such a pattern is premise 15, used as a definition. What is derived is what follows from it.
+
+### (b) THEOREM (L1–L2): timeless, unpaid, carried whole, and blind to the record until absorbed
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `free_flow_readBy` | Along the free flow two states with the same kept phases keep the same kept phases at every label: the unmeasured phases never enter what the cut reads. | THEOREM |
+| `light_phase_carried`, `light_flow_injective` | From every state the pattern's phase advances by `exp(i (b − a) ω_k)` between labels `a` and `b`; the flow is injective. What the pattern carries does not depend on what it passes. | THEOREM |
+| `Closed`, `recordAtF_pull` | When the read sector's next state is a function of its present state (`Closed W π TR`), the record's state along every history is the record of the read sector alone. | Definition, THEOREM |
+| `light_adds_no_ticks`, `light_adds_no_heat` | With `Closed` and `π` onto, the record's count on the whole is the count of the read sector alone, and so is its Landauer ledger. The unread part adds no tick and no heat. | THEOREM |
+| `record_blind_iff` | **The exact condition.** From two states, every record that reads through `π` (any finite memory, any update) keeps the same history ⇔ every Boolean probe record does ⇔ the read sector's history is the same from both. | THEOREM |
+| `closed_blind` | `Closed` gives that condition for any two states with the same read part. | THEOREM |
+| `skew_snd_injective`, `skew_injective` | In a skew product `(r, l) ↦ (TR r, TL r l)` with every `TL r` injective, the unread part after any number of steps fixes the unread part at the start; with `TR` injective too, the whole loses nothing. | THEOREM |
+| `count_zero_iff_no_collapse` | Over a stretch, a cut's count does not advance ⇔ no step of the stretch merges a realised memory state. | THEOREM |
+| `unregistered_count_zero`, `unregistered_heat_zero` | A cut that reads a pattern without merging keeps count zero and exports no heat over every stretch. | THEOREM (premise 0 applied to premise 15: restated, not derived) |
+
+On the four parts of the brief: (a) **timeless** is `unregistered_count_zero` and, for the record, `light_adds_no_ticks`; the first restates premises 0 and 15 through `tick_iff_collapse`, the second is derived. (b) **No heat, no clock** is `light_adds_no_heat` and `unregistered_heat_zero`, through `paid_only_registered` (premise 13). (c) **Reversible, arrives whole** is `light_phase_carried`, `light_flow_injective` and `skew_snd_injective`. (d) **Non-interaction** is `record_blind_iff`, with `Closed` as the sufficient condition on the coupling and equality of read histories as the necessary and sufficient one.
+
+### (c) THEOREM (L3): absorption
+
+Absorption is a step at which the read sector takes up the unread part: the unmeasured amplitude becomes part of what the record reads, and the record registers it.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cutCount_eq_of_reads_agree` | If two wholes give the record the same observations up to step `ka`, their counts agree up to `ka + 1`. With the second whole the one in which the light never reaches the read sector, the record's count up to absorption is the count without the light. | THEOREM |
+| `Witness.free`, `Witness.absorb`, `absorb_bijective` | `Ω = Bool × Bool`, read sector the first factor (the registered mode), the second the light. Free whole: the identity. Absorbing whole: the swap, a bijection; the registered mode takes up the light and its old content leaves the record. | Definition, THEOREM |
+| `free_count_zero` | In the free whole the overwrite record's count is zero at every step. | THEOREM |
+| `counts_agree_until`, `absorb_count_one`, `absorb_count_two` | The two counts agree at steps `0` and `1` (zero); after the absorbing step the absorbing count is one bit. The count advances at absorption and not before. | THEOREM (machine-checked witness) |
+| `absorb_heat_ge` | At the absorbing step some realised branch makes every implementing process export at least `k_B T ln 2`; the free record exports nothing over any stretch. | THEOREM |
+
+### (d) What arrives: rate, energy, resonance
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `received_over_emitted` | The same `N` cycles over `ΔE` emitter ticks and `ΔA` absorber ticks give received rate / emitted rate `= ΔE / ΔA`. | Arithmetic. The physical input is that the cycles arrive whole (L1–L2). |
+| `bitCost_eq_hbar_rate` | The price of one registration is `ħ ln 2 ×` the thermal tick rate. | THEOREM (restatement of `landauer_action`). COMPARISON: `E = ħ ω`, with the registration rate in place of `ω / 2π` and `ln 2` in place of `2π`. |
+| `overlap`, `overlap_resonant` | The reading of an arriving pattern `χ_k` by an absorber mode `χ_m`: the mean over labels `[0, T]` of `χ_k · conj χ_m` along the flow. On resonance (`k = m`) it is `1` for every `T > 0`. | Definition, THEOREM |
+| `overlap_off_resonance` | Off resonance the frequencies differ (`frequency_injective`: unique factorisation) and `‖overlap‖ ≤ 2 / (|ω_k − ω_m| T)`. | THEOREM |
+| `overlap_tendsto` | The long-label limit is `1` on resonance and `0` off it (`flow_orthogonal`). | THEOREM |
+
+READING. "Tends to be absorbed" is the resonance statement: the absorber's mode reads the arriving pattern with weight `1` when their log-frequencies match exactly and with weight falling as `1 / (|Δω| T)` otherwise. Taking the overlap as the absorption amplitude is the modelling step; the theorems are about the overlap.
+
+### (e) Timeless ⇒ null, as a corollary (COMPARISON in the record's kinematics)
+
+INPUT: the record's flat `1+1` kinematics of `RegistrationCoreKinematics`. A uniformly moving pattern is represented there by a worldline `x = x₀ + v t` with `|v| ≤ 1` and own count `inertialCount v`. The bound `|v| ≤ 1` and the form of the count are inputs from that module, not derived from the substrate here.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `timeless_iff_signal_speed` | Over a stretch of positive length such a pattern keeps count zero ⇔ `|v| = 1`. The record's unit signal speed is the speed of what keeps no count. | THEOREM |
+| `timeless_iff_null_interval` | Between two of its events its count is zero ⇔ the interval is zero. | THEOREM |
+| `doppler_count_ratio` | Emitter at rest, absorber at `v`, cycles exchanged along the record's rays: emitter ticks / absorber ticks between the receptions of two cycles `= (1 − v)/√(1 − v²)`, whose square is `(1 − v)/(1 + v)`. | COMPARISON (relativistic Doppler, as a ratio of two counts) |
+| existing: `lightlike_count`, `light_no_shared_clock`, `photon_change_without_ticks` | The converse direction and the clock statements. | THEOREM |
+
+### (f) What light contributes at a horizon
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `emitter_not_timeless` | No `Emitter` keeps count zero over every stretch. An unabsorbed pattern is not an emitter of any pencil. | THEOREM |
+| `timeless_heat_zero`, `timeless_terms_vanish` | A ledger whose count does not advance exports no heat; in a weighted sum of ledgers' heat the members that keep no count contribute nothing. | THEOREM |
+| `streamTensor`, `streamTensor_contract`, `streamTensor_nonneg`, `streamTensor_traceless` | The rank-one form `n (Gk)(Gk)ᵀ`, `n ≥ 0`: `T(k′, k′) = n g(k, k′)² ≥ 0` for every `k′`, and zero Minkowski trace for null `k`. | COMPARISON (the form of the Maxwell plane-wave stress tensor) |
+
+**Answer to the brief's question.** `flux_is_lost_heat` charges the heat of registrations the outside can no longer make, summed over the pencil's emitters. A pattern that crosses unabsorbed is not an emitter and has zero count, so under that hypothesis it adds nothing to `δQ`. The horizon's count of light is therefore the count of light **absorbed beyond the cut**: the registrations of the registrars that take it up, which are lost to the outside like any other. `T(k′, k′) ≥ 0` for that contribution holds because it is a count (`nullEnergy` for the weighted family). The `k ⊗ k` form and tracelessness of a stream's absorption count are NOT SHOWN; the comparison above proves only that the rank-one null form has both properties.
+
+### Named hypotheses (L)
+
+None new. The inputs are premise 15 (as the definition `Unmeasured` and as the choice of `π`), `Closed` (a condition stated in each theorem that uses it, with `record_blind_iff` giving the exact condition), the record's kinematics in (e), the existing `flux_is_lost_heat` in (f), and the overlap as the absorption amplitude in (d).
+
+### (g) The phase field (lattice)
+
+Premise 15 read on phases: only differences of registered phases are registered, so each registered mode's phase origin is unmeasured. On `ℤ^d` with values in any additive commutative group (`ℝ`, or the circle):
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `regauge`, `curv` | A change of phase origins `θ` acts on a link field `A` by `A ↦ A + θ(x + e_μ) − θ(x)`; `curv A x μ ν` is the loop phase around a plaquette. | Definition |
+| `curv_gauge` | The loop phase does not depend on the phase origins. | THEOREM |
+| `curv_pure_gauge` | A link field made only of origin changes has zero loop phase. | THEOREM |
+| `cube_identity` | Around every elementary cube the oriented sum of the loop phases of its faces is zero, for every link field: the lattice `dF = 0`. | THEOREM |
+| existing: `Clocks.shiftInvariant_iff_factors_through_cycles`, `Clocks.entry_not_shiftInvariant` | On pair data: a function of the pair phases that does not depend on the origins is a function of the loop products; a single pair phase is not. | THEOREM |
+
+READING. The link phase is the phase an unmeasured pattern carries from one registered mode to the next; the loop phase is what the record registers. That identification is a reading: no theorem here builds the links from `LightSubstrate`. `PrimeGauge` and `PrimeTransport` fix one phase convention along each line of prime coordinates and do not supply a link field with curvature, so the lattice statements are proved directly.
+
+### NOT SHOWN (L)
+
+* A dynamics for the absorption step from the oscillators alone. The swap witness shows the count advances by one bit at absorption and not before; that physical absorption is a step of this kind is not derived.
+* Why the absorber is matter (premise 16) rather than any registered mode; that is the parallel section M.
+* That `|v| ≤ 1` in the record's kinematics follows from the substrate. It is an input of (e).
+* The `k ⊗ k` form of a stream's absorption count, and its normalisation against the Maxwell stress tensor.
+* The sourced half `d*F = J`. It needs a dynamics for the links; no action is assumed.
+* Polarisation, spin 1, why the phase group is `U(1)`.
+* Physlib's `Electromagnetism` and Lorentz modules are not used; the comparisons above are self-contained.
+
+### Referee objections (L)
+
+1. **Unabsorbed radiation gravitates** (referee). A radiation-filled universe expands as radiation-dominated whether or not the photons are ever absorbed, and Jacobson's derivation charges `T(k, k)` of the radiation crossing the horizon. Under `flux_is_lost_heat` as stated, light crossing unabsorbed adds nothing to `δQ` (`timeless_terms_vanish`, `emitter_not_timeless`). Either the horizon's ledger must count absorptions anywhere beyond the cut along the generator (so that light that is eventually absorbed is charged when it crosses), or the identification of `δQ` with lost heat fails for radiation. Which one holds is NOT SHOWN. *My view:* this is the sharpest place where the programme's horizon ledger and the stock one can differ; it should be settled before the horizon sections are read as covering radiation.
+2. **The definition does the work** (referee). `Unmeasured` and the read sector are premise 15 put into a definition. Correct, and labelled. What is not definitional: the exact non-interaction condition (`record_blind_iff`), the invariance of the record's count and heat (`light_adds_no_ticks`, `light_adds_no_heat`), the absorption witness, the resonance bound, and the kinematic corollary.
+3. **The swap is a toy** (referee). Yes: it is a machine-checked witness that the count advances at absorption and not before, not a model of a material absorber.
+
+## D¹⁶. A record that grows by what it absorbs, and the geometry its counts define
+
+Lean: `RegistrationHeat/GrowingRecord.lean`.
+
+D¹⁵ left one statement assumed for Einstein's equation, `CellsAreRegistrars` (≡ `CrossingsAreRegistrars` ≡ the balance, given the heat law), and found that a lattice record of fixed size does not give it: a fixed cut gains nothing (`fixed_misses_sweep`). Its NOT SHOWN asked for a model in which a cut grows by the registrations that cross it. Here the record grows. A registration that arrives and is absorbed (premises 15 and 16: absorbed amplitude becomes tied up in the record) writes one new cell next to where it was absorbed. An arrival that is not absorbed (light, premise 15: not measured) writes nothing. Distances, cut sizes and clock periods are defined by counting alone: the distance between two cells is the least number of steps of a signal that moves at most one cell per step, the size of a cut is its number of cells, and a clock's period is the number of steps of a signal sent to the next cell and back. A step is one cell passed. It is the signal's own count, not a background time.
+
+**Verdict.** The horizon statement is **not derived**. The growth rule makes "the cut gains exactly the registrations absorbed on it" a theorem, and with the heat law it gives a discrete focusing law: the count gain on every null pencil is within one cell of `(2π c/ħ ln 2) k·T k`. What it does not give is that this count is the area the horizon theorems use. That identification is a NAMED HYPOTHESIS, `AreaIsCount`. Given the heat law, it is equivalent to the balance and to `CellsAreRegistrars C L.arrivals` (`area_is_count_iff_balance`, `cells_iff_area_is_count`). The growth rule alone is strictly weaker than the balance (`growth_rule_not_balance`, a machine-checked counterexample). So the assumed statement has moved. Before, it read "the cross-section gains one registrar per filled cell". Now it reads "the horizon's area is the count of the growing record's cells". The content is the same.
+
+### (a) The chain: a `1 + 1` record
+
+`pos g j = j + Σ_{i<j} g i` is where old cell `j` sits once `g i` new cells have been inserted after each old cell `i`. The grown chain is a chain. `UnitSpeed p` says a signal moves at most one cell per step, and `Reach x y n` says some unit-speed signal goes from `x` to `y` in exactly `n` steps.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `pos_sub`, `card_newCells` | Between old cells `a ≤ b` lie `b − a` old links and exactly `Σ_{a≤i<b} g i` inserted cells. | THEOREM |
+| `steps_isLeast` | The least number of steps from cell `x` to cell `y` is `\|y − x\|` (graph distance on the chain). | THEOREM |
+| `chain_steps` | In the grown chain, between old cells `a ≤ b` the least number of steps is `(b − a) + Σ_{a≤i<b} g i`. | THEOREM |
+| `delay_eq_inserted` | The delay against the chain with nothing inserted is exactly the number of cells inserted on the path. COMPARISON: Shapiro delay. | THEOREM |
+| `growth`, `growth_insert_unabsorbed`, `growth_insert_absorbed`, `sum_growth` | The rule as a definition: the cells inserted after old cell `j` are the registrations absorbed there, one each. An unabsorbed registration changes nothing. An absorbed one adds one cell at its link and none elsewhere. Inserted cells over links `< n` = registrations absorbed there. | Definition, THEOREM |
+| `clock_period`, `clock_slower_iff`, `clock_ticks_le` | A clock that sends a signal to the next old cell and back has period `2(1 + g j)` steps of the signal, least in both directions. It is slower exactly where more was absorbed. In the same number of signal steps no clock completes more round trips than one where nothing was absorbed. COMPARISON: gravitational time dilation. | THEOREM |
+| `chain_cut_card` | Every cut of a chain is one cell. In `1 + 1` absorption lengthens paths and never changes a cut. | THEOREM |
+
+Premise 1 ("clock rates depend on mass and energy") is a theorem of this model, with "mass and energy" read as the count of absorbed registrations at the clock's place. The clock rate is compared in the steps of a signal, the only count in the model; no clock is shared by the places. The `1 + 1` chain has no cut to grow, which matches the `d ≥ 3` that Jacobson's step needs.
+
+### (b) Slabs
+
+A slab of dimension `D = e + 1`: sites `ℤ × (Fin e → Fin T)` as in `RecordGeometry`, unit speed along the axis, transverse moves unrestricted. Growth uniform across the slab inserts whole layers normal to the axis, `g j` layers after old axis position `j`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `card_layerCells` | Between old positions `a ≤ b` the slab has `(Σ g) · T^e` inserted cells, one per absorbed registration. | THEOREM |
+| `slab_steps` | At every transverse position the least number of steps from old position `a` to `b` is `(b − a) + Σ g`. | THEOREM |
+| `slab_reached_iff`, `slab_reached_card` | The bundle of axis paths reaches the far cut by step `s` at every transverse position exactly when `s ≥ (b − a) + Σ g`. The far-cut cells reached are `T^e` or `0`: uniform growth delays and never focuses. | THEOREM |
+| `normal_cut_card` | A cut normal to the growth direction holds `T^e` cells whatever was absorbed. | THEOREM |
+| `parallel_cut_gain` | A cut containing the growth direction (transverse coordinate fixed) gains `(Σ g) · T^{e−1}` cells: exactly the inserted cells lying on it. | THEOREM |
+
+The dichotomy is exact. A cell inserted next to its absorbing cell lies either in a given cut or across it. Across it, it lengthens the paths that cross the cut and leaves the cut as it was. That is the mismatch "growth changes volume and not the cut" (`normal_cut_card` against `card_layerCells`). In the cut, it adds to the cut and delays nothing that crosses it. For layer growth, which of the two happens depends on the cut's direction (0 cells for the normal cut, `Σ g · T^{e−1}` for each parallel cut). That is lattice anisotropy.
+
+**Growth that varies across the slab** (a bundle of fibres, one per transverse cell `z`, fibre `z` grown by `gY z` absorbed registrations; `fibre_steps` gives each fibre's crossing time `L + gY z` from §(a)).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `fibre_reached_card` | After `L + m` steps the bundle has reached exactly the far-cut cells whose fibre absorbed at most `m`. | THEOREM |
+| `shortfall_eq` | It falls short of the whole cut by the fibres that absorbed more than `m`. | THEOREM |
+| `sum_shortfall`, `sum_shortfall_total` | Summed over the steps `L, …, L + M − 1`, the shortfall is `Σ_z min(gY z, M)`; once `M` exceeds every fibre's count, it is exactly the number of registrations absorbed. | THEOREM |
+| `shortfall_le_absorbed` | At the flat crossing time the shortfall is the number of fibres that absorbed anything. That is at most the number absorbed, with equality exactly when no fibre absorbed more than one. | THEOREM |
+| `routeCost`, `straight_least_iff` | Crossing from transverse cell `y` via fibre `z` costs `dY y z + L + gY z + dY z y'`. The straight fibre is a least route from `y` back to `y` exactly when no fibre is shorter by more than its detour. | Definition, THEOREM |
+| `deflected` | If fibre `y` absorbed more than fibre `z` plus the detour there and back, the straight crossing is not a shortest one. COMPARISON: Fermat's principle in a gravitational lens. | THEOREM |
+
+The exact discrete statement about a bundle of parallel shortest paths is this. The far-cut cells it has reached after `L + m` steps are the fibres that absorbed at most `m` (`fibre_reached_card`). The shortfall summed over steps is the absorbed count (`sum_shortfall_total`). At one step it counts fibres, not registrations (`shortfall_le_absorbed`). That is a delay profile, a lens, and not a change in the bundle's cross-section: in this model parallel paths stay on their fibres and never converge. Convergence of a bundle (focusing of its cross-section) in a lattice with inserted cells is NOT SHOWN.
+
+### (c) The statement on the horizon
+
+`GrowingCut L`: on each pencil, the cut's cells at the start and the registrations absorbed (at most the arrivals). The growth rule: `stop = start + absorbed`. `gain_eq`: the cut gains exactly what it absorbs.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `GrowingCut`, `stop`, `gain_eq`, `gain_add_unabsorbed` | The rule; gain = absorbed exactly; gain + unabsorbed = arrivals. | Definition, THEOREM |
+| `BoundedUnabsorbed` | Along every null ray the unabsorbed arrivals are bounded. A reading of premise 15 ("it tends to be absorbed by matter"). | NAMED HYPOTHESIS |
+| `AllAbsorbed.bounded`, `ofArrivals` | The record that absorbs every arrival satisfies it. | THEOREM, construction |
+| `bits_eq_countForm` | With reversible emitters and the flux identification, the bits lost across a null pencil are `(2π c/ħ ln 2) k·T k`. | THEOREM |
+| `count_focusing` | **The discrete focusing law.** With every arrival absorbed, the count gain is within one cell of `(2π c/ħ ln 2) k·T k` on every null generator. COMPARISON: Raychaudhuri `δA = c k·R k` with `R(k, k) = (2π/ħσ ln 2) T(k, k)` at `σ = 1`. | THEOREM |
+| `count_form_near`, `count_form_unique` | With boundedly many unabsorbed arrivals, the count is within a bounded distance of that form along every null ray, and it is the only function quadratic along null rays that is. The count fixes its quadratic form on the null cone. | THEOREM |
+| `exact_count_vanish`, `count_lattice_vanish` | A `CrossSection` that gains exactly the count, for instance the unit lattice whose sites are the record's cells, forces `δA = 0` and no absorption on the cone. | THEOREM (obstruction) |
+| `unit_lattice_sigma` | The unit lattice has `σ = 1`: one registrar per cell, per unit of count-area. This is D¹⁵'s `σ = 1/a²` at `a = 1`. | THEOREM |
+| `AreaIsCount G C` | The cross-section's `σ δA` and the count gain differ by a bounded number along every null ray. | NAMED HYPOTHESIS |
+| `area_is_count_of_cells` | `CellsAreRegistrars C absorbed` gives `AreaIsCount`. | THEOREM |
+| `area_is_count_iff_balance`, `cells_iff_area_is_count` | With the heat law and `BoundedUnabsorbed`: `AreaIsCount` ⇔ the balance ⇔ `CellsAreRegistrars C L.arrivals`. | THEOREM |
+| `area_is_count_iff_pointwise` | For `d ≥ 3`, the same ⇔ `(2π/ħσ ln 2) T = R + f η` for some `f`. | THEOREM |
+| `growth_rule_not_balance` | For every `d ≥ 3`: reversible emitters with positive bits on every null generator, a cross-section, and a growing record that absorbs every arrival, with the balance failing and `AreaIsCount` failing. | THEOREM (counterexample) |
+| `growth_heat_zero_iff` | Writing `J` absorbed fair ticks into `N` new cells exports no heat exactly when `J ≤ N`. | THEOREM |
+| `einstein_of_growing_record` | `d ≥ 3`, `SpacetimeHorizonField`, reversible `LostRegistrars`, a `CrossSection` at one `σ`, a growing record with `BoundedUnabsorbed` and `AreaIsCount` at every point: Einstein's equation with coupling `2π/(ħσ ln 2)`. The proof goes through `einstein_of_arrival_cells`. | THEOREM |
+| `einstein_iff_area_is_count` | Same without `AreaIsCount`: Einstein's equation at `σ` ⇔ `AreaIsCount` at every point. | THEOREM |
+| `growing_inhabited` | The one-point witness of D⁗ with the record that absorbs every arrival satisfies every hypothesis, with positive bits. | THEOREM |
+
+**The exact mismatch.** The record's count is a whole number on every pencil. The theorems' area change is `δA = c k·R k`, a real quadratic form. An exact whole count cannot be such a form on the cone unless it is zero (`exact_count_vanish`). The nearest true statement has two parts. `count_focusing` puts the count within one cell of a quadratic form, `(2π c/ħ ln 2) T(k, k)`, from the heat law alone. `count_form_unique` makes that form unique. Whether the geometry's `σ δA` *is* that form is not decided by the record: it is `AreaIsCount`, which is the balance.
+
+**Does premise 13 select one cell per absorbed registration?** Half of it. Fewer new cells than absorbed registrations merge labels and export heat (`growth_heat_zero_iff`, from `tick_heat`). Least forced heat (form H, D⁹) excludes that. More new cells than absorbed registrations, blank spare cells, cost nothing (`tick_mergeFree`), so form H does not exclude them. This is D⁹'s `ℓ ∈ (0, 1]` again (`slackRecord_facts`). So "at least one new cell per absorbed registration" is selected by least forced heat. "No new cell without an absorbed registration" is the model's rule, a NAMED choice. With spare cells counted as area, the balance holds exactly when they are bounded along every ray (`balance_iff_spare_bounded`, D¹²). The first-blank rule of D¹¹ and D¹² (`arrival_count_zero`) is this rule for a record with no fixed capacity: there is always a blank cell, so nothing is ever dropped.
+
+### (d) What was assumed, what replaces it, and in which strength
+
+| | Statement | Content |
+| --- | --- | --- |
+| Before (D¹², D¹⁵) | `CellsAreRegistrars C L.arrivals`: the cross-section's `σ δA` is within one of the arrivals on every null pencil. | Equivalent to the balance, given the heat law (`cells_iff_balance`). |
+| Growth rule alone | `GrowingCut`: the record's cut gains one cell per absorbed registration, none otherwise. | Strictly weaker than the balance: it holds where the balance fails (`growth_rule_not_balance`). It says nothing about `δA`. |
+| Growth rule + heat law + absorption | The count gain is within one cell of `(2π c/ħ ln 2) T(k, k)` (`count_focusing`). | A theorem about the record only. |
+| Growth rule + `BoundedUnabsorbed` + `AreaIsCount` | The geometry's `σ δA` is the record's count, to within a bounded number per ray. | Equivalent to `CellsAreRegistrars C L.arrivals` and to the balance, given the heat law (`cells_iff_area_is_count`). Neither weaker nor stronger. |
+
+The circularity is not gone. The rule turns the count side into a theorem. What remains is the identification of the metric's area change with the count. It is one named hypothesis of the same strength as before, now stated as `AreaIsCount`. The inputs of `einstein_of_growing_record`: `d ≥ 3`; `SpacetimeHorizonField` (NAMED, inhabited D⁶, D⁸, D¹⁰, D¹³, D¹⁴); `LostRegistrars.flux_is_lost_heat` with reversible emitters at `T_U`, `k_B = 1` (NAMED); `CrossSection.density` and `area_change` with one `σ` (NAMED; `σ = 1` per cell for the unit lattice, `unit_lattice_sigma`, but the cross-section of the theorem is not that lattice, `count_lattice_vanish`); `BoundedUnabsorbed` (NAMED, a reading of premise 15); `AreaIsCount` (NAMED); the growth rule (the model's rule); the arrivals as whole ticks in the order of the label (D¹¹'s named choice). No continuum limit is taken: every count is a whole number and every theorem is exact.
+
+### Named hypotheses (D¹⁶)
+
+`AreaIsCount` (equal in strength to `CellsAreRegistrars C L.arrivals` given the heat law and `BoundedUnabsorbed`) and `BoundedUnabsorbed`. The growth rule ("one new cell per absorbed registration, none otherwise") is the model's rule, not a structure. Its lower half is selected by least forced heat; its upper half (no spare cells) is a named choice.
+
+### NOT SHOWN (D¹⁶)
+
+* `AreaIsCount` from the record. The record fixes the count and its quadratic form on the null cone. It does not fix that the geometry's `σ δA` is that form.
+* A geometry built from the counts in which the area change is the Ricci form of a metric with the contracted Bianchi identity. Here the count fixes `R(k, k)` on the null cone only, that is `R` up to `f η` (`area_is_count_iff_pointwise`). The trace part `f` is not seen by the count.
+* Focusing of a bundle's cross-section (convergence of parallel shortest paths) in a lattice with inserted cells. Uniform layer growth does not focus (`slab_reached_iff`). Fibres give a delay profile and deflection (`fibre_reached_card`, `deflected`), not convergence.
+* A metric from the delays (`delay_eq_inserted`, `clock_period`) and a comparison of its light-ray `δA` (D¹⁰, D¹³) with the count gain.
+* The direction dependence of the count gain in a lattice beyond the axes (cuts normal to non-axis directions are staircases).
+* `σ` in physical units, as in D¹⁵: the cell side must be supplied.
+
+### Referee objections (D¹⁶)
+
+These are objections an outside referee would raise. Where I hold a view of my own it is marked.
+
+1. **"One cell per absorbed registration is the balance in other words"** (referee). Not as proved. The rule alone holds where the balance fails (`growth_rule_not_balance`): it is a statement about the record, and the balance is a statement relating the record to `δA`. The rule together with `AreaIsCount` is the balance (`cells_iff_area_is_count`), so the content sits in `AreaIsCount`, not in the rule. *My view:* the objection is right about the combination and wrong about the rule. The derivation now fails at exactly one identification, "the horizon's area is the record's count", which reads as premise 3 (spacetime is downstream of the record) applied to areas. Whether the author holds that as a premise is the author's decision; it is not proved here.
+2. **The growth rule is put in by hand** (referee). Half of it is selected by least forced heat (`growth_heat_zero_iff`); the other half, no spare cells, is named.
+3. **The fibre model forbids transverse moves inside the slab** (referee). Correct, it is the model's choice. With transverse moves at the two cuts, shortest routes go round fibres that absorbed much (`deflected`). Transverse moves inside the slab are not modelled.
+4. **The step is a global clock** (referee). *My view:* it is the count of cells a signal passes, one signal at a time. The clock comparisons are between round trips of signals, and no count is shared by the places.
+5. **`AreaIsCount` with a bounded error is weaker than `CellsAreRegistrars` with error one** (referee). It looks weaker. Given the heat law the two are equivalent, because a quadratic function bounded along a ray is zero (`quadratic_bounded_vanish`).
 ## M. Matter from the substrate
 
 Lean: `RegistrationHeat/MatterSubstrate.lean` (§1 to §3a), `RegistrationHeat/MatterHorizon.lean` (§3b and §4).
@@ -1784,7 +2190,7 @@ So the existing metric geometry fits matter built from patterns in `d = 3` and n
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), and the existing `Schwarzschild.OutsideSignalsGlobal`.
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses).
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -1831,6 +2237,8 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * D¹²: derive `CellsAreRegistrars` (the cross-section gains one registrar per filled cell, to within one per pencil) from a model in which the cross-section's registrars are the record's cells; a model of the tick phase; correlated ticks.
 * D¹⁰: `EquilibriumCongruences` for an arbitrary metric (a local equilibrium null congruence through every point and direction, smooth on the chart); the pencil's area beyond the first-order expansion.
 * ~~D⁸: derive `δA(k) = c k·R̂ k` in the metric witness from null congruences of the metric.~~ Done in D¹⁰. ~~Still open from D⁸: a `FieldDiffGeom` from an arbitrary `Geometry.Metric` with an orthonormal frame.~~ Done in D¹³ (`FrameRegion.geom`).
-* D¹⁰: `EquilibriumCongruences` for an arbitrary metric. Done in D¹³ for every metric `e^{2φ} η` (smooth `φ` on `ℝᵈ`), and to first order for every metric. Still open: exact congruences for metrics with nonzero Weyl tensor (the eikonal equation near a point), an orthonormal frame field for an arbitrary metric, and the pencil's area beyond the first-order expansion.
+* D¹⁰: `EquilibriumCongruences` for an arbitrary metric. Done in D¹³ for every metric `e^{2φ} η` (smooth `φ` on `ℝᵈ`), and to first order for every metric. Still open: exact congruences for metrics with nonzero Weyl tensor (the eikonal equation near a point), an orthonormal frame field for a metric outside `TimeSplit` (constructed for every metric in it in D¹⁴), and the pencil's area beyond the first-order expansion.
 * A horizon geometry along the label (`HorizonGeometry` at each moment of the pencil's history), so that `flux_is_lost_heat` is stated per sub-interval and the history ledger is tied to `δQ` at every moment, not only over one interval.
+* D¹⁵: a model in which a horizon cross-section's area grows by the registrations that cross it (the lattice record gives a flux through a fixed cut, not a gain; `gain_eq_cells_iff_doubling`); whether a pencil's interval is one step or one crossing time of the record; a lattice `CrossSection` with area `a^{D−1}` per site for record dimension `D ≠ 3`.
+* D¹⁶: `AreaIsCount` (the horizon's area is the growing record's count) from the record; a metric from the record's delays and the comparison of its light-ray `δA` with the count gain; focusing of a bundle's cross-section in a lattice with inserted cells.
 * M: the action per tick `ħ ln 2/2π` from the substrate, or its failure; velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); a dust geometry in `d = 4`.

@@ -48,6 +48,8 @@ Stated by the author on 18 December 2026.
 15. **Light is what is not measured.** It is timeless: it keeps no count. It does not interact with the main 3+1 record until it does, and at that point it tends to be absorbed by matter.
 16. **Matter is oscillating energy tied up in spacetime.** Matter is infinite-dimensional oscillating energy whose amplitude is mostly tied up in spacetime. Spacetime has a main oscillatory mode, and matter is what causes the curvature in it.
 
+17. **No central clock, so no separate parts.** The whole lacks a central clock, but it is entangled to itself in time. As a result there is no classical separation between parts: there is one high-dimensional whole. It evolves at the exponent 9/4, the greatest efficiency possible for matrix arithmetic. (Author, 18 December 2026. One direction is proved: keeping a job's histories apart at one step needs a clock registration for each, and every merging record costs less, `HorizonClock.job_merging_lt_separated`.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
